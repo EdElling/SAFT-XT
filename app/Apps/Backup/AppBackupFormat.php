@@ -25,6 +25,10 @@ final class AppBackupFormat
 
     public const string SIDECAR = '.saftapp.json';
 
+    public const string MANIFEST = 'manifest.json';
+
+    public const string RECORD_FILES = 'record_files.jsonl';
+
     /** Arten einer Sicherung (Manifest „kind“). */
     public const string SCHEDULED = 'scheduled';
 
@@ -34,7 +38,9 @@ final class AppBackupFormat
 
     public const string BEFORE_REMOVAL = 'before_removal';
 
-    public const array KINDS = [self::SCHEDULED, self::MANUAL, self::BEFORE_UPDATE, self::BEFORE_REMOVAL];
+    public const string BEFORE_RESTORE = 'before_restore';
+
+    public const array KINDS = [self::SCHEDULED, self::MANUAL, self::BEFORE_UPDATE, self::BEFORE_REMOVAL, self::BEFORE_RESTORE];
 
     /** @var array<string, string> Systemspalte => Art des Werts */
     private const array SYSTEM_COLUMNS = [
@@ -99,6 +105,22 @@ final class AppBackupFormat
             FieldType::DateTime->value => str_replace(' ', 'T', (string) $raw),
             FieldType::File->value => is_string($raw) ? json_decode($raw, true) : $raw,
             default => (string) $raw,
+        };
+    }
+
+    /**
+     * Wert der Sicherung (Form von value()) für die Datenbank: Dateifelder als JSON, Zeitpunkte mit Leerzeichen. Hat das
+     * Feld seither einen anderen Typ, wird zuerst in die Form des heutigen Typs gebracht (Werte sind vorher geprüft).
+     */
+    public static function decode(mixed $value, string $type): mixed
+    {
+        $value = self::value(is_array($value) ? json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : $value, $type);
+
+        return match (true) {
+            $value === null => null,
+            $type === FieldType::File->value => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            $type === FieldType::DateTime->value => str_replace('T', ' ', (string) $value),
+            default => $value,
         };
     }
 

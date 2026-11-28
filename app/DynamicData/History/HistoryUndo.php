@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DynamicData\History;
 
+use App\Apps\Backup\AppActivity;
 use App\DynamicData\DataAccess;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\TableDefinition;
@@ -60,10 +61,16 @@ final class HistoryUndo
         return $table->supports('update') && DataAccess::current($table, 'update') && ! ($record->hasSoftDeleteColumn() && $record->trashed());
     }
 
-    /** Symbol „Rückgängig“ zeigen: Eintrag „Geändert“ mit mindestens einem Feld, das sich zurücknehmen lässt. */
+    /**
+     * Symbol „Rückgängig“ zeigen: Eintrag „Geändert“ mit mindestens einem Feld, das sich zurücknehmen lässt – nicht für
+     * Einträge vor einer Wiederherstellung der Tabelle (B-141 W2, ARCHITECTURE Nr. 34).
+     */
     public function offered(): bool
     {
+        $restored = AppActivity::lastRestore($this->table);
+
         return $this->entry->event === 'updated'
+            && ($restored === null || $this->entry->created_at === null || $this->entry->created_at->greaterThan($restored))
             && collect($this->statuses())->contains(static fn (array $status): bool => in_array($status[0], [self::SELECT, self::CHANGED], true));
     }
 

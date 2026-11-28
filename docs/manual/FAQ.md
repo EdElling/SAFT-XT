@@ -48,6 +48,7 @@
    - [How do I find records in which a field is empty?](#how-do-i-find-records-in-which-a-field-is-empty)
    - [When saving, SAFT says the app is being backed up.](#when-saving-saft-says-the-app-is-being-backed-up)
    - [How do I get back an earlier state of the data after a mistake?](#how-do-i-get-back-an-earlier-state-of-the-data-after-a-mistake)
+   - [An app is locked because it is being restored.](#an-app-is-locked-because-it-is-being-restored)
 
 ---
 ## Frequently asked questions
@@ -297,5 +298,14 @@ backup, other apps are not affected. The scheduled backup usually runs at night.
 
 By default SAFT backs up the data of each app separately every night, and also before every update and removal of an
 app. The list is available at the app under **Backups** (permission *Apps: back up*). You undo single changes in the
-record's history, a bulk edit under “Recent bulk edits”. Resetting a whole app to a backup is not yet possible through
-the interface; contact your administrators. See [Administrator guide, chapter 15](ADMIN_GUIDE.md#15-apps-business-applications).
+record's history, a bulk edit under “Recent bulk edits”. The super admin resets a whole app to a
+backup under **Backups → Restore …**: the preview first shows what changes and whose work since the backup is lost;
+other apps stay untouched, and the current state is backed up first. See [Administrator guide, chapter 15](ADMIN_GUIDE.md#15-apps-business-applications).
+
+### An app is locked because it is being restored.
+
+While the super admin restores the data of an app from a backup, the app is locked for everyone: its tables show
+“Restore running”, its menu entries are missing, reports and tiles on its data state the reason. This usually takes a
+few minutes; afterwards everything is back, at the state of the backup. Enter again what you recorded since the
+backup – the restore preview tells the administrators who is affected. Other apps keep working normally. See
+[Administrator guide, chapter 15](ADMIN_GUIDE.md#15-apps-business-applications).

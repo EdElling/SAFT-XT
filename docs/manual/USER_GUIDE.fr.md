@@ -340,6 +340,12 @@ supprimé.
 > signale alors « L’app … est en cours de sauvegarde », et la fenêtre reste ouverte avec vos saisies ; enregistrez à
 > nouveau dans un instant. La lecture et l’export continuent.
 
+> **« Restauration en cours » ?** Lorsque le super-admin restaure les données d’une app depuis une sauvegarde, l’app
+> est verrouillée pour tous : ses tables affichent « Restauration en cours », ses entrées de menu manquent, les rapports
+> en indiquent la raison. Ensuite l’app est de retour, à l’état de la sauvegarde ; ressaisissez ce que vous avez saisi
+> depuis. L’historique d’un enregistrement indique alors « Restauré depuis la sauvegarde du … », et les entrées plus
+> anciennes ne peuvent plus être annulées.
+
 ### 4.3 Tables liées : la vue maître-détail
 
 Les tables sont souvent liées entre elles : un **client** a des **commandes**, une commande a des **lignes de

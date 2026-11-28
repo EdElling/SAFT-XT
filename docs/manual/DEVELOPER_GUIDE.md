@@ -57,7 +57,7 @@ A plugin is an ordinary **Composer package** with a plugin class and a service p
 | Kinds of scheduled tasks | classes implementing `App\Tasks\TaskType` |
 
 **What is guaranteed:** the programming interface for plugins (plugin API) has its **own version number**,
-independent of SAFT – currently **1.11**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
+independent of SAFT – currently **1.12**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, all classes under `App\Plugins\Api` (except
 `ApiManifest`), the test base `App\Plugins\Testing\PluginTestCase`, for kinds of scheduled tasks
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` and `App\Tasks\TaskSkipped`, for kinds of jobs `App\Work\WorkType`,
@@ -516,6 +516,12 @@ scheduled task – SAFT fires events (`App\Plugins\Api\Events`):
 | `RecordSaved` | after saving | follow-up bookings in other tables, notifications |
 | `RecordDeleting` | before deleting (also to the recycle bin) | reject deletion |
 | `RecordDeleted` | after deleting | reverse follow-up bookings |
+
+**App restored** (since API 1.12): When the super admin restores the data of an app from an app backup, SAFT writes
+past the write path, without phases (ARCHITECTURE no. 34): none of the four events, no defaults, no validation rules.
+Afterwards, after the commit, `AppDataRestored` follows once with `$app` (uuid), `$backup` (name of the backup) and
+`$tables` (internal names). Plugins with their own caches or follow-up data for records reconcile them there; register
+like any Laravel listener (`Event::listen(AppDataRestored::class, …)` in the `PluginServiceProvider`).
 
 A plugin registers its listeners in the plugin class; they only run for the given table:
 
@@ -992,7 +998,7 @@ other entry.
 
 ## 18. API versions and change log
 
-The plugin API has its own version number **major.minor** (currently **1.11**). It is set in `config/saft.php`
+The plugin API has its own version number **major.minor** (currently **1.12**). It is set in `config/saft.php`
 (`api_versions`) and shown under **Documentation › About SAFT XT** and on the **Plugins** page.
 
 | Change | Version | Effect on plugins |
@@ -1020,6 +1026,7 @@ the guaranteed classes; `php artisan saft:plugins --check` checks this.
 
 | API | SAFT | Changes |
 |---|---|---|
+| **1.12** | 0.11.0 | Event `AppDataRestored` (app, backup, tables): the data of an app was restored from an app backup, after the commit; the restore does not raise `RecordSaving`/`RecordSaved`/`RecordDeleting`/`RecordDeleted` (chapter 10). Writes into an app that is being backed up or restored are rejected with `BusinessRuleException` (code `apps.locked`) |
 | **1.11** | 0.10.0 | `DataAction::BULK` – bulk action for the selected records (Filament `BulkAction`, records as `$records`); SAFT hides it with the trash filter, checks `APP_DATA_BULK_MAX` and clears the selection afterwards (chapter 11). `ReportsPhaseProgress` – progress per phase of a job (appendix A.8) |
 | **1.10** | 0.6.0 | Every change through `DataTable` (also `$record->save()` on a record) runs in its own transaction across data and activity log; `RecordSaved` and `RecordDeleted` run **inside** that transaction – if a listener throws there, the triggering change is rolled back (previously only described that way in the documentation). `Saft::transaction()` and `DataTable::transaction()` combine several changes into one transaction (unchanged). Optimistic locking: `DataTable::version()`, `update()` with `$expectedVersion`, `StaleRecordException`. Kinds of jobs: `SaftPlugin::workTypes()`, `Saft::startWork()`, `WorkType`, `WorkPlan`, `WorkStep`, `StepOutcome`, `WritesRecords`, `CleansUp` (clean up on failure or cancellation), `LongSteps` (indivisible long steps such as AI requests). `Saft::afterCommit()` for outward effects only after the commit. New: `DynamicRecord::definition()` (internal, not part of the contract) |
 | **1.9** | 0.5.0 | `DataTable::url()` – address of the data view with a selected record, e.g. for links from a timetable |

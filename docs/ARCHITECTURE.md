@@ -140,6 +140,10 @@ overwrites deliberately ("Save anyway", recorded in the log). `DynamicRecord::sa
 **forward to it**, so that old code, seeders and plugins still get the transaction; application code calls the writer
 explicitly, because only then are the options visible (architecture test 3).
 
+**Restore exception** (no. 34): the job “Restore app” reconciles the tables of an app with an app backup and writes
+raw values with the query builder, without phases, in the transaction of its step. Architecture test 5 checks raw
+writes into `app_data` outside the writer against a list of justified exceptions.
+
 Structure changes follow the same idea on the metadata level: `DynamicSchemaService` is the only way to create,
 change and remove tables and fields; it takes a lock per table, checks existing values (required, type change,
 uniqueness, table rules), writes metadata and DDL through the dialect and creates the permissions
@@ -466,3 +470,25 @@ no. n".
     unaffected); recomputing computed fields (`RecordWriter::persist()`) does not check the lock, computed fields are
     not part of the backup; plugin API unchanged, plugins see the rejection as a `BusinessRuleException`. The restore
     (W2) extends the lock with “fully locked”.
+
+34. **Restoring an app reconciles, past the RecordWriter, without phases** (28.11.2026, B-141 W2, BACKUP_RESTORE.md
+    §6). The job `app_restore` locks the app completely (`AppLock` kind `restore`, reading too: `DataAccess` and reports
+    report “restore running”), checks at a fixed state, backs up the current state (kind `before_restore`) and then
+    reconciles as a stream: the backup's JSON Lines sorted by `id` against the table sorted by `id`, fields by their
+    uuid. `AppDataReconciler` writes raw values with the query builder (`insert`, `update` per `id`,
+    `whereIn('id')->delete()`) in the transaction the runner opens for `WritesRecords` through `RecordWriter::batch()`,
+    each step in a savepoint: delete first (new since the backup, so unique values are free), then insert and update,
+    then relations within the app, then `record_files`. No defaults, no number assignment, no plugin events, no e-mails,
+    no log entry per record; afterwards one entry per table (`data_restored`, run `restore:<uuid>`), computed fields
+    recomputed, id counters (`DdlDialect::ensureIdentityAtLeast()`) and number sequences only raised, event
+    `AppDataRestored` after the commit. If a writing step fails, the same job restores the backup “before restore” with
+    the same procedure; if that fails too, the app stays locked (`restore_failed`, `app:restore --recover`). *Why:* The
+    state of the backup has already passed all checks; phases would change values (defaults, number sequences, copy
+    from) and trigger rules and notifications that already reacted to that state back then. Reconcile instead of
+    replace because `nullOnDelete` would empty references of other apps when deleting and re-creating; references from
+    outside to records that would be deleted are an obstacle, references to missing records outside are emptied. No
+    work tables and no swap via DDL (decision 8 of the concept). *Consequence:* origin “restore” is the only write path
+    without phases; architecture test 5 allows raw writes into `app_data` only in the write path, the dialects, the
+    seeders and listed exceptions (among them `AppDataReconciler`); undo in the history (no. 30) and for bulk changes
+    (no. 28) is blocked for entries before a restore; no new read site (reads use the query builder); plugin API 1.12;
+    no migration.

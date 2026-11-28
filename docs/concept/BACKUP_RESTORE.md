@@ -1,6 +1,6 @@
 # Konzept: Sicherung je App und Wiederherstellen über die Oberfläche
 
-Stand: 28.11.2026 · Status: **auf Fundament 2 nachgeführt, Fragen §11 entschieden; W1 umgesetzt (28.11.2026), W2 geplant** · Backlog: B-141
+Stand: 28.11.2026 · Status: **auf Fundament 2 nachgeführt, Fragen §11 entschieden; W1 und W2 umgesetzt (28.11.2026), W3/W4 offen** · Backlog: B-141
 (Bezug B-107, B-109, B-133, B-135, B-187)
 
 Erster Vorschlag vom 23.11.2026. Nachgeführt am 28.11.2026 auf Fundament 2 (B-143): Sicherung und Wiederherstellung
@@ -338,7 +338,7 @@ Systemspalten der Designer-Tabellen ändern sich selten; kommt eine dazu, liefer
 | Etappe | Inhalt | Umfang |
 |---|---|---|
 | **W1 App-Sicherung** | Sperre der App „nur lesbar“ (Migration, Writer, Oberfläche, Arbeiten, Aufgaben, Nr. 33); Format `saft-appdata/1` mit Manifest, Definition, Tabellen, Datei-Angaben und Dateien; Arbeit `app_backup`; Aufgabenart „App sichern“ mit Aufgabe ab Werk; Recht `apps.backup`; `app:backup`; „Sicherungen …“ auf der Seite „Apps“ mit Liste, „Jetzt sichern“, Herunterladen, Löschen; Aufräumen je App; App-Sicherung vor Aktualisieren und Entfernen | mittel |
-| **W2 App wiederherstellen** | Arbeit `app_restore` mit Prüf- und Schreibphase, Vorschau mit „Änderungen seit der Sicherung“ und wer zuletzt geschrieben hat, Sperre „ganz“, Abgleich im Strom, Verweise von aussen und nach aussen, Zuordnung über Feld-uuid, Zähler, automatische Rücknahme, Bericht und Protokoll, Rückgängig sperren, `AppDataRestored`, `app:restore` mit `--dry-run`, Architekturentscheidung Nr. 34 | gross |
+| **W2 App wiederherstellen** (umgesetzt 28.11.2026, Abschnitt 13) | Arbeit `app_restore` mit Prüf- und Schreibphase, Vorschau mit „Änderungen seit der Sicherung“ und wer zuletzt geschrieben hat, Sperre „ganz“, Abgleich im Strom, Verweise von aussen und nach aussen, Zuordnung über Feld-uuid, Zähler, automatische Rücknahme, Bericht und Protokoll, Rückgängig sperren, `AppDataRestored`, `app:restore` mit `--dry-run`, Architekturentscheidung Nr. 34 | gross |
 | **W3 Erweiterungen** | Hochladen von Sicherungen anderer Systeme; Aufbau mit zurückholen (Aktualisieren mit `definition.json`); Sicherung als Kopie der App einspielen; einzelne Tabellen statt ganzer App; Excel „Änderungen seit der Sicherung“; Verschlüsselung | mittel |
 | **W4 Ganze Datenbank** | Wiederherstellen der Vollsicherung über die Oberfläche: Wartungsmodus für alle, Sicherung des aktuellen Stands, Ausführen ausserhalb des Web-Requests (`db:restore` als Prozess), Prüfung des Migrationsstands (neuer → ablehnen, älter → danach `migrate`), Seitendatei `<name>.json` mit SAFT-Version und Migration bei jeder neuen Vollsicherung | mittel |
 
@@ -374,3 +374,22 @@ meist ohnehin den Server, und für den häufigen Fall „eine App hat etwas kapu
 | Rückgängig | Sammeländerung gesperrt | auch Rückgängig je Eintrag im Verlauf (Nr. 30) |
 | Liste der Sicherungen | aus den ZIP-Dateien | Seitendatei `.saftapp.json` je Sicherung |
 | Vor Aktualisieren/Entfernen | zusätzlich „App-Daten zurücksetzen“ | nur Aktualisieren und Entfernen (Zurücksetzen gibt es nur als Demo-Reset) |
+
+## 13. Umsetzung W2 (28.11.2026)
+
+W2 ist umgesetzt wie in Abschnitt 5–7 beschrieben, mit diesen Abweichungen und Präzisierungen:
+
+| Thema | Konzept | Umgesetzt |
+|---|---|---|
+| Schreibweg | `BackupReconciler` im Namensraum `App\DynamicData\Write`, `WriteOptions::restore()` | `App\Apps\Backup\AppDataReconciler` ausserhalb des Writer-Namensraums, Rohwerte in der Transaktion des Schritts (`WritesRecords`, `RecordWriter::batch()`), je Schritt ein Sicherungspunkt; neue Architekturregel 5 mit begründeten Ausnahmen; Entscheidung Nr. 34 |
+| Reihenfolge | einfügen, ändern, zuletzt löschen | **zuerst löschen** (Datensätze seit der Sicherung neu), dann einfügen/ändern ohne Verknüpfungen innerhalb der App, dann Verknüpfungen, dann `record_files`: so ist ein eindeutiger Wert frei, bevor ein zurückkommender Datensatz ihn braucht; `nullOnDelete` innerhalb der App schadet nicht, weil die Werte der Sicherung danach gesetzt werden |
+| Prüfen | Probelauf, danach zweite Arbeit prüft erneut ohne Sperre, dann sperren | Probelauf (`dry_run`) ohne Sperre für die Vorschau; die zweite Arbeit **sperrt zuerst** (wartet bis 10 Min. auf schreibende Arbeiten) und prüft dann bei festem Stand |
+| Sperre | „ganz gesperrt“ | Art `restore` sperrt auch das Lesen über `DataAccess` (alle, auch Super-Admin): Datenansicht 423 „Wiederherstellung läuft“, Menüeinträge ausgeblendet, Auswertungen und Kacheln mit eigener Meldung; `app_restore` zählt in der Sperre nicht als schreibende Arbeit (sie sperrt selbst) |
+| Neuberechnen | Unterarbeit `recompute` | direkt in den Schritten (`Recalculator::recomputeBlock()`), weil eine neue schreibende Arbeit bei gesperrter App nicht startet |
+| Rücknahme | `CleansUp::abort()` | Fehler in einem schreibenden Schritt: Umschalten auf Modus „rollback“ in derselben Arbeit, Schritt für Schritt mit der Sicherung „vor Wiederherstellen“, danach endet die Arbeit als fehlgeschlagen; Abbruch durch die Person oder abgebrochene Prozesse: `abort()` nimmt in einem Zug zurück. Scheitert auch das: Art `restore_failed` (5 Jahre, TIMESTAMP-Grenze von MySQL), Nachricht an die Super-Admins, `app:restore … --recover` |
+| Verweise von aussen | Hindernis, wahlweise „Verweise in anderen Apps leeren“ | nur Hindernis; das Häkchen kommt mit B-187/W3 in Frage. Seither neue Tabellen der App gelten wie andere Apps als „von aussen“ |
+| Zähler | `ensureIdentityAtLeast()` | PostgreSQL `setval` (nie zurück); MySQL/MariaDB ohne Wirkung, InnoDB hebt `AUTO_INCREMENT` beim Einfügen selbst an, ein `ALTER TABLE` würde die Transaktion committen |
+| Dialog | vier Schritte | „Wiederherstellen …“ startet den Probelauf; Vorschau und Bestätigung als Assistent mit zwei Schritten (Vorschau mit Häkchen; Sperre, wer in den letzten 15 Minuten geschrieben hat, Name der App); grosse Apps über die Seite der Arbeit mit „Vorschau öffnen“; Bericht auf der Seite der Arbeit |
+| Protokoll | je Tabelle ein Eintrag | `data_restored` je Tabelle und für die App (bzw. `restore_rolled_back`), im Verlauf jedes Datensatzes als Zeile „Wiederhergestellt aus Sicherung vom …“; Rückgängig im Verlauf und bei Sammeländerungen für ältere Einträge gesperrt |
+| Plugin-API | Minor | 1.12 mit `AppDataRestored` (App-uuid, Sicherung, Tabellen) nach dem Commit |
+| Aufräumen | Sicherung „vor Wiederherstellen“ nicht vor der Wiederherstellung löschen | zusätzlich bleibt die Quelle der Wiederherstellung beim Aufräumen nach der Sicherung „vor Wiederherstellen“ stehen |

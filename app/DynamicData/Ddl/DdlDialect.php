@@ -41,4 +41,10 @@ interface DdlDialect
 
     /** Vom Dialekt angelegte Hilfsspalte (z. B. MariaDB für eindeutige Werte), kein Feld. */
     public function isHelperColumn(string $column): bool;
+
+    /**
+     * Den Zähler der Spalte „id“ mindestens auf $id stellen, nie zurück (App wiederherstellen, B-141 W2): neue Datensätze
+     * erhalten danach keine id, die schon vergeben war. In einer laufenden Transaktion aufrufbar (kein implizites Commit).
+     */
+    public function ensureIdentityAtLeast(Connection $connection, string $qualifiedTable, int $id): void;
 }

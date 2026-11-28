@@ -1,5 +1,5 @@
 {
-    "version": "1.11",
+    "version": "1.12",
     "surface": {
         "App\\DynamicData\\Write\\StaleRecordException": [
             "class extends App\\Exceptions\\BusinessRuleException",
@@ -58,6 +58,13 @@
             "function validate(array $values, ?App\\Models\\DynamicRecord $existing = null): void",
             "function version(App\\Models\\DynamicRecord|string|int $record): string",
             "function withoutAuthorization(): App\\Plugins\\Api\\DataTable"
+        ],
+        "App\\Plugins\\Api\\Events\\AppDataRestored": [
+            "class",
+            "function __construct(string $app, string $backup, array $tables)",
+            "property array $tables",
+            "property string $app",
+            "property string $backup"
         ],
         "App\\Plugins\\Api\\Events\\RecordDeleted": [
             "class extends App\\Plugins\\Api\\Events\\RecordEvent",

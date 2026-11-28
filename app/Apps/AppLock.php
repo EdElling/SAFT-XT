@@ -10,6 +10,7 @@ use App\Models\App;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\WorkItem;
+use App\Work\Types\AppRestoreWork;
 use App\Work\Types\SnapshotRefreshWork;
 use App\Work\WorkRegistry;
 use App\Work\WritesRecords;
@@ -18,13 +19,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Sperre einer App (B-141, BACKUP_RESTORE.md §4.2, ARCHITECTURE Nr. 33): während einer App-Sicherung nur lesbar.
+ * Sperre einer App (B-141, BACKUP_RESTORE.md §4.2, ARCHITECTURE Nr. 33, 34): während einer App-Sicherung nur lesbar,
+ * während einer Wiederherstellung ganz gesperrt (auch Lesen, DataAccess über App::isRestoringId()).
  *
  * - Gesperrt wird erst, wenn keine schreibende Arbeit der App offen ist; danach starten keine neuen.
  * - Der RecordWriter liest die Sperre in der Vorher-Phase mit sharedLock() auf der App-Zeile, einmal je Transaktion.
  *   acquire() ändert dieselbe Zeile und wartet so, bis laufende Schreibvorgänge committet sind.
  * - Die Sperre trägt ein Kennzeichen (im Zustand der sperrenden Arbeit) und gilt bis locked_until; jeder Schritt
  *   verlängert sie mit renew(). Bleibt die Arbeit liegen, hebt sie sich nach LEASE_MINUTES selbst auf.
+ * - Scheitert auch die Rücknahme einer Wiederherstellung, bleibt die App mit „restore_failed“ ohne Ablauf gesperrt
+ *   (hold()); nur eine neue Wiederherstellung mit recover (app:restore) übernimmt diese Sperre.
  *
  * Geschrieben wird mit dem Query Builder: Die Sperre ist Laufzeit, keine Änderung an der App (kein Protokoll, kein
  * updated_at).
@@ -33,22 +37,37 @@ final readonly class AppLock
 {
     public const string BACKUP = 'backup';
 
+    public const string RESTORE = 'restore';
+
+    public const string RESTORE_FAILED = 'restore_failed';
+
+    /** Arten, während der niemand die Daten der App liest. */
+    public const array BLOCKS_READING = [self::RESTORE, self::RESTORE_FAILED];
+
     public const string ERROR_CODE = 'apps.locked';
 
     /** So lange gilt eine Sperre ohne Verlängerung. */
     public const int LEASE_MINUTES = 10;
 
-    /** Arten, die zwar schreiben, aber nicht in die Tabellen der App (Datenstände ds_* angebundener Tabellen). */
-    private const array NOT_APP_DATA = [SnapshotRefreshWork::KEY];
+    /** „restore_failed“ läuft praktisch nicht ab (TIMESTAMP von MySQL reicht nur bis 2038). */
+    private const int HOLD_YEARS = 5;
+
+    /**
+     * Arten, die nicht als schreibende Arbeit der App zählen: Datenstände ds_* angebundener Tabellen und die
+     * Wiederherstellung, die die App selbst sperrt (sie wartet in ihrer Phase „lock“ auf die übrigen).
+     */
+    private const array NOT_APP_DATA = [SnapshotRefreshWork::KEY, AppRestoreWork::KEY];
 
     public function __construct(private WorkRegistry $registry) {}
 
     /**
      * Sperren; liefert das Kennzeichen für renew() und release().
      *
+     * @param  bool  $recover  eine Sperre „restore_failed“ übernehmen (Wiederherstellung nach gescheiterter Rücknahme)
+     *
      * @throws BusinessRuleException wenn die App schon gesperrt ist oder eine schreibende Arbeit der App läuft
      */
-    public function acquire(App $app, string $kind): string
+    public function acquire(App $app, string $kind, bool $recover = false): string
     {
         if (($work = $this->openWritingWork($app->id)) !== null) {
             throw new BusinessRuleException(__('apps.lock.work_running', ['work' => $work->type()->label()]), self::ERROR_CODE);
@@ -57,14 +76,24 @@ final readonly class AppLock
         $token = (string) Str::uuid();
         $now = Carbon::now();
         $updated = DB::table('apps')->where('id', $app->id)
-            ->where(static fn ($query) => $query->whereNull('locked_until')->orWhere('locked_until', '<', $now))
+            ->where(static fn ($query) => $query->whereNull('locked_until')->orWhere('locked_until', '<', $now)
+                ->when($recover, static fn ($query) => $query->orWhere('locked_kind', self::RESTORE_FAILED)))
             ->update(['locked_kind' => $kind, 'lock_token' => $token, 'locked_at' => $now, 'locked_until' => $now->copy()->addMinutes(self::LEASE_MINUTES)]);
+        App::forgetStates();
 
         if ($updated !== 1) {
             throw new BusinessRuleException(__('apps.lock.already', ['name' => $app->displayName()]), self::ERROR_CODE);
         }
 
         return $token;
+    }
+
+    /** Gescheiterte Rücknahme: die App bleibt ohne Ablauf gesperrt, bis eine Wiederherstellung mit recover gelingt. */
+    public function hold(int $appId, string $token): void
+    {
+        DB::table('apps')->where('id', $appId)->where('lock_token', $token)
+            ->update(['locked_kind' => self::RESTORE_FAILED, 'locked_until' => Carbon::now()->addYears(self::HOLD_YEARS)]);
+        App::forgetStates();
     }
 
     /** Verlängern; false, wenn die Sperre inzwischen abgelaufen oder von einer anderen Arbeit genommen ist. */
@@ -83,6 +112,7 @@ final readonly class AppLock
     {
         DB::table('apps')->where('id', $appId)->where('lock_token', $token)
             ->update(['locked_kind' => null, 'lock_token' => null, 'locked_at' => null, 'locked_until' => null]);
+        App::forgetStates();
     }
 
     /**

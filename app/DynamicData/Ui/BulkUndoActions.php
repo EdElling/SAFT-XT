@@ -253,6 +253,10 @@ final class BulkUndoActions
     {
         $undo = $head->undoneBy;
 
+        if ($undo === null && ($restored = BulkChangeAccess::restoredSince($head)) !== null) {
+            return __('data.bulk.undo.state_restored', ['when' => AppLocale::dateTime($restored) ?? '—']);
+        }
+
         if ($undo === null) {
             return null;
         }

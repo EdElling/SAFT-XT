@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Apps\AppLock;
 use App\Apps\CurrentApp;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Base\App as BaseApp;
@@ -73,10 +74,38 @@ class App extends BaseApp
     /** @return list<int> IDs der deaktivierten Apps (einmal je Anfrage gelesen) */
     public static function inactiveIds(): array
     {
+        return self::states()['inactive'];
+    }
+
+    /**
+     * Apps, deren Daten gerade wiederhergestellt werden (B-141 W2, AppLock „restore“ bzw. „restore_failed“): für niemanden
+     * lesbar. In derselben Abfrage wie die inaktiven Apps, einmal je Anfrage.
+     */
+    public static function isRestoringId(?int $id): bool
+    {
+        return $id !== null && in_array($id, self::states()['restoring'], true);
+    }
+
+    /** Den Anfrage-Cache verwerfen (die Sperre wird mit dem Query Builder gesetzt, ohne Model-Ereignis). */
+    public static function forgetStates(): void
+    {
+        request()->attributes->remove(self::INACTIVE_CACHE);
+    }
+
+    /** @return array{inactive: list<int>, restoring: list<int>} */
+    private static function states(): array
+    {
         $attributes = request()->attributes;
 
         if (! $attributes->has(self::INACTIVE_CACHE)) {
-            $attributes->set(self::INACTIVE_CACHE, self::query()->where('is_active', false)->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all());
+            $rows = self::query()->toBase()
+                ->where('is_active', false)
+                ->orWhere(static fn ($query) => $query->whereIn('locked_kind', AppLock::BLOCKS_READING)->where('locked_until', '>=', now()))
+                ->get(['id', 'is_active', 'locked_kind', 'locked_until']);
+            $attributes->set(self::INACTIVE_CACHE, [
+                'inactive' => $rows->filter(static fn (object $row): bool => ! (bool) $row->is_active)->map(static fn (object $row): int => (int) $row->id)->values()->all(),
+                'restoring' => $rows->filter(static fn (object $row): bool => in_array($row->locked_kind, AppLock::BLOCKS_READING, true))->map(static fn (object $row): int => (int) $row->id)->values()->all(),
+            ]);
         }
 
         return $attributes->get(self::INACTIVE_CACHE);

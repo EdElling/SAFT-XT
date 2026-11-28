@@ -9,6 +9,7 @@ use App\Apps\Backup\AppBackups;
 use App\Exceptions\BusinessRuleException;
 use App\Models\App;
 use Illuminate\Console\Command;
+use Illuminate\Support\Str;
 
 /**
  * App-Sicherung „saft-appdata/1“ auf der Konsole (B-141, W1): eine App (ID, Präfix oder uuid) oder alle. Treibt die
@@ -27,7 +28,7 @@ final class AppBackupCommand extends Command
         $key = $this->argument('app');
         $apps = $key === null
             ? App::query()->where('is_active', true)->orderBy('sort_order')->get()
-            : App::query()->where(static fn ($query) => $query->where('uuid', (string) $key)->orWhere('prefix', (string) $key)->orWhere('prefix', $key.'_')
+            : App::query()->where(static fn ($query) => $query->where('prefix', (string) $key)->when(Str::isUuid((string) $key), static fn ($q) => $q->orWhere('uuid', (string) $key))->orWhere('prefix', $key.'_')
                 ->when(ctype_digit((string) $key), static fn ($q) => $q->orWhere('id', (int) $key)))->get();
 
         if ($apps->isEmpty()) {

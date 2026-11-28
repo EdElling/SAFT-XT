@@ -141,6 +141,10 @@ bewusst überschrieben wird („Trotzdem speichern“, steht im Protokoll). `Dyn
 des Writers **leiten an ihn weiter**, damit alter Code, Seeder und Plugins die Transaktion trotzdem bekommen; App-Code
 ruft den Writer aber ausdrücklich, weil nur so Optionen sichtbar sind (Architekturtest 3).
 
+**Ausnahme Wiederherstellen** (Nr. 34): Die Arbeit „App wiederherstellen“ gleicht die Tabellen einer App mit einer
+App-Sicherung ab und schreibt dabei Rohwerte mit dem Query Builder, ohne Phasen, in der Transaktion ihres Schritts.
+Rohes Schreiben in `app_data` ausserhalb des Writers prüft Architekturtest 5 mit einer Liste begründeter Ausnahmen.
+
 Strukturänderungen gehen denselben Gedanken auf der Metadaten-Ebene: `DynamicSchemaService` ist der einzige Weg,
 Tabellen und Felder anzulegen, zu ändern und zu entfernen; er nimmt eine Sperre je Tabelle, prüft vorhandene Werte
 (Pflichtfeld, Typwechsel, Eindeutigkeit, Tabellenregeln), schreibt Metadaten und DDL über den Dialekt und legt die
@@ -480,3 +484,27 @@ durch Nr. n“ markiert.
     (nicht je Lesen, `QueryBudgetTest` unberührt); Nachberechnen berechneter Felder (`RecordWriter::persist()`) prüft die
     Sperre nicht, berechnete Felder gehören nicht in die Sicherung; Plugin-API unverändert, Plugins sehen die Ablehnung
     als `BusinessRuleException`. Die Wiederherstellung (W2) erweitert die Sperre um „ganz gesperrt“.
+
+34. **Wiederherstellen einer App gleicht ab, am RecordWriter vorbei, ohne Phasen** (28.11.2026, B-141 W2,
+    BACKUP_RESTORE.md §6). Die Arbeit `app_restore` sperrt die App ganz (`AppLock` Art `restore`, auch Lesen:
+    `DataAccess` und Auswertungen melden „Wiederherstellung läuft“), prüft bei festem Stand, sichert den aktuellen Stand
+    (Art `before_restore`) und gleicht dann im Strom ab: die nach `id` sortierten JSON Lines der Sicherung gegen die nach
+    `id` sortierte Tabelle, Felder über ihre uuid. `AppDataReconciler` schreibt Rohwerte mit dem Query Builder (`insert`,
+    `update` je `id`, `whereIn('id')->delete()`) in der Transaktion, die der Runner für `WritesRecords` über
+    `RecordWriter::batch()` öffnet, je Schritt in einem Sicherungspunkt: zuerst löschen (seit der Sicherung neu, damit
+    eindeutige Werte frei sind), dann einfügen und ändern, dann Verknüpfungen innerhalb der App, dann `record_files`.
+    Keine Vorgaben, keine Nummernvergabe, keine Plugin-Ereignisse, keine E-Mails, kein Protokoll je Datensatz; danach
+    ein Eintrag je Tabelle (`data_restored`, Kennung `restore:<uuid>`), berechnete Felder neu berechnet, id-Zähler
+    (`DdlDialect::ensureIdentityAtLeast()`) und Nummernkreise nur angehoben, Ereignis `AppDataRestored` nach dem
+    Commit. Scheitert ein schreibender Schritt, spielt dieselbe Arbeit die Sicherung „vor Wiederherstellen“ mit
+    demselben Verfahren wieder ein; scheitert auch das, bleibt die App gesperrt (`restore_failed`, `app:restore
+    --recover`). *Warum:* Der Stand der Sicherung hat alle Prüfungen schon bestanden; Phasen würden Werte verändern
+    (Vorgaben, Nummernkreise, Übernehmen) und Regeln und Benachrichtigungen auslösen, die auf den Zustand von damals
+    schon reagiert haben. Abgleichen statt Ersetzen, weil `nullOnDelete` beim Löschen und Neuanlegen die Verweise
+    anderer Apps leeren würde; Verweise von aussen auf Datensätze, die gelöscht würden, sind ein Hindernis, Verweise
+    nach aussen auf fehlende Datensätze werden geleert. Keine Arbeitstabellen und kein Tausch per DDL (Entscheid 8 des
+    Konzepts). *Folge:* Herkunft „Wiederherstellen“ ist der einzige Schreibweg ohne Phasen; Architekturtest 5 erlaubt
+    rohes Schreiben in `app_data` nur im Schreibweg, in den Dialekten, den Seedern und an begründeten Ausnahmen
+    (darunter `AppDataReconciler`); Rückgängig im Verlauf (Nr. 30) und bei Sammeländerungen (Nr. 28) ist für Einträge
+    vor einer Wiederherstellung gesperrt; keine neue Lesestelle (gelesen wird mit dem Query Builder); Plugin-API 1.12;
+    keine Migration.

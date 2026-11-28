@@ -111,15 +111,16 @@ final readonly class AppBackups
      * übrigen werden alle gelöscht, die älter als $days Tage sind.
      *
      * @param  list<string>  $kinds
+     * @param  list<string>  $protect  Dateien, die bleiben (Quelle einer laufenden Wiederherstellung)
      * @return list<string> gelöschte Dateien
      */
-    public function prune(App $app, array $kinds, int $keep, int $days): array
+    public function prune(App $app, array $kinds, int $keep, int $days, array $protect = []): array
     {
         $candidates = array_values(array_filter($this->list($app), static fn (array $b): bool => in_array($b['kind'] ?? null, $kinds, true)));
         $deleted = [];
 
         foreach (array_slice($candidates, max(0, $keep)) as $backup) {
-            if ($days > 0 && Carbon::parse((string) $backup['finished_at'])->greaterThan(now()->subDays($days))) {
+            if (in_array($backup['file'], $protect, true) || ($days > 0 && Carbon::parse((string) $backup['finished_at'])->greaterThan(now()->subDays($days)))) {
                 continue;
             }
 

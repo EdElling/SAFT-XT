@@ -69,6 +69,8 @@ return [
     ],
     'history' => [
         'label' => 'Cronologia',
+        'restored' => 'Ripristinato dal backup del :when (:backup)',
+        'restore_rolled_back' => 'Ripristino annullato (:backup reinserito)',
         'when' => 'Data',
         'who' => 'Da',
         'what' => 'Modifica',
@@ -267,6 +269,7 @@ return [
             'restored' => 'ripristinati',
             'undo_of' => 'Annullamento del :when',
             'state_done' => 'annullata il :when da :who',
+            'state_restored' => 'non più annullabile: tabella ripristinata il :when',
             'state_partial' => '{1} annullata in parte il :when da :who (1 saltato)|[2,*] annullata in parte il :when da :who (:count saltati)',
             'hint_later' => '{1} In seguito c’è stata 1 altra modifica multipla su questa tabella; i suoi record restano. Annulli prima quella successiva.|[2,*] In seguito ci sono state :count altre modifiche multiple su questa tabella; i loro record restano. Annulli prima quelle successive.',
             'hint_again' => 'Questa modifica multipla è già stata annullata in parte; i record già ripristinati restano invariati.',

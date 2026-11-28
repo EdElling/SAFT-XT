@@ -24,6 +24,7 @@ return [
         'number_backfill' => 'Leere Nummern vergeben',
         'bulk_records' => 'Sammeländerung',
         'app_backup' => 'App sichern',
+        'app_restore' => 'App wiederherstellen',
     ],
     'export' => [
         'done' => '1 Zeile exportiert.|:count Zeilen exportiert.',

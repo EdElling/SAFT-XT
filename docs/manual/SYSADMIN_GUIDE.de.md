@@ -41,6 +41,7 @@ und [Anhang C](INSTALL_PRODUCTION.de.md) (Produktionsserver, z. B. ein Managed S
 | Datenbank wählen: PostgreSQL, MySQL oder MariaDB, mit den Zugangsdaten `PGSQL_*`, `MYSQL_*` bzw. `MARIADB_*` | `DB_CONNECTION=pgsql`, `mysql` bzw. `mariadb` in der `.env` |
 | Datenbank sichern (nach `storage/backups`; MySQL/MariaDB: Hauptdatenbank und `…_app_data` in einer `.sql`-Datei, bei eigenen Zugangsdaten für `app_data` (`DB_APP_DATA_*`) in zwei Teilen; ohne passendes `mysqldump` mit `DB_BACKUP_METHOD=php` bzw. `--php` in PHP; Pfad zum Programm bei Bedarf in `PGSQL_DUMP_BINARY`, `MYSQL_DUMP_BINARY` bzw. `MARIADB_DUMP_BINARY`; die Dateien aus Dateifeldern und das Briefpapier daneben als `<gleicher Name>_files.zip`, ohne sie mit `--without-files`) | `php artisan db:backup` |
 | Daten einer App sichern (`saft-appdata/1` nach `storage/backups/apps/<uuid der App>/`; ohne Angabe alle aktiven Apps; die App ist währenddessen nur lesbar) | `php artisan app:backup [app]` |
+| Daten einer App aus einer App-Sicherung wiederherstellen (vorher prüfen mit `--dry-run`; nach gescheiterter Rücknahme `--recover`) | `php artisan app:restore <app> <datei>` |
 | Berechnete Felder neu berechnen (nach Änderungen an SAFT vorbei; optional Tabellennamen) | `php artisan computed:recompute` |
 | Höchstzahl der Datensätze je Export ändern (Vorgabe 500'000, `0` = ohne Grenze; der Export läuft als Arbeit in Blöcken von `APP_DATA_EXPORT_CHUNK` Zeilen, Vorgabe 1000) | `APP_DATA_EXPORT_MAX_ROWS=500000` in der `.env` |
 | Höchstzahl der Zeilen je Datenimport in eine bestehende Tabelle ändern (Vorgabe 100'000, `0` = ohne Grenze); bis `APP_DATA_IMPORT_CHECK_ROWS` Zeilen (Vorgabe 2000) prüft der Assistent die Datei schon im Dialog, darüber erst die Arbeit | `APP_DATA_IMPORT_MAX_RECORD_ROWS=100000` in der `.env` |
@@ -67,6 +68,10 @@ Hinweise:
 - **App-Sicherungen** (`storage/backups/apps`, je App ein Ordner) enthalten die Daten einzelner Apps samt ihren
   Dateien, auch wenn diese in S3 liegen. Kopieren Sie den Ordner mit den Vollsicherungen an einen anderen Ort. Er
   wird nicht von *Sicherungen aufräumen* bereinigt, sondern von der Aufgabe *App sichern* je App.
+- **Wiederherstellen einer App** läuft ohne Werkzeuge wie `pg_restore` und auch ohne Cron (der Browser treibt die
+  Arbeit). Scheitert die Wiederherstellung und auch die automatische Rücknahme, bleibt die App gesperrt (Hinweis
+  „Wiederherstellung gescheitert“ auf der Seite „Sicherungen“, Nachricht an die Super-Admins). Dann eine Sicherung mit
+  `php artisan app:restore <app> <datei> --recover` einspielen, meist die Sicherung „vor Wiederherstellen“.
 - **Dateien aus Dateifeldern** und das **Briefpapier** der Dokumente (`documents/`) sichert `db:backup` als ZIP neben
   der Datenbanksicherung (gleicher Name mit `_files.zip`, ohne Vorschaubilder). Zum Wiederherstellen nach dem Einspielen der Datenbank das ZIP in
   `storage/app/private` entpacken (`unzip <datei>_files.zip -d storage/app/private`); Vorschaubilder entstehen beim
@@ -332,6 +337,7 @@ Alle Befehle im Hauptverzeichnis von SAFT ausführen, auf einem Produktionsserve
 |---|---|---|
 | `php artisan db:backup` | Sicherung der Datenbank von SAFT (PostgreSQL, MySQL oder MariaDB), dazu die Dateien aus Dateifeldern und das Briefpapier als ZIP | `--path=` Zielordner (Vorgabe `storage/backups`), `--without-files` ohne Dateien |
 | `php artisan app:backup [app]` | Sichert die Daten einer App (ID, Präfix oder uuid) bzw. aller aktiven Apps als `saft-appdata/1` nach `storage/backups/apps`; läuft als [Arbeit](ADMIN_GUIDE.de.md#arbeiten), die App ist währenddessen nur lesbar | `--without-files` ohne Dateien |
+| `php artisan app:restore <app> <datei>` | Stellt die Daten einer App (ID, Präfix oder uuid) aus einer Sicherung in `storage/backups/apps/<uuid der App>/` wieder her, wie „Wiederherstellen …“ in der Oberfläche: sichert vorher den aktuellen Stand, sperrt die App ganz und nimmt bei einem Fehler zurück; läuft als [Arbeit](ADMIN_GUIDE.de.md#arbeiten) | `--dry-run` nur prüfen und Vorschau zeigen (Exit-Code 1 bei Hindernissen), `--recover` auch eine App wiederherstellen, die nach gescheiterter Rücknahme gesperrt ist |
 | `php artisan files:prune` | Räumt verwaiste Dateien aus Dateifeldern auf: nie gespeicherte Uploads, Dateien ohne Datensatz und Dateien ohne Eintrag (nach 24 Stunden); meldet Einträge, deren Datei fehlt | `--dry-run` nur zählen, `--hours=` Wartezeit |
 | `php artisan app-data:verify` | Prüft, ob die Metadaten des Table-Designers und die Tabellen im Namensraum `app_data` übereinstimmen; Exit-Code 1 bei Abweichungen (für die Überwachung) | – |
 | `php artisan auth:mode [local\|sso\|hybrid]` | Zeigt oder setzt den Anmeldemodus, z. B. als Notausgang `auth:mode local`, wenn kein Identity Provider erreichbar ist | – |

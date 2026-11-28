@@ -110,4 +110,10 @@ abstract class MySqlFamilyDialect implements DdlDialect
 
         return $connection->getSchemaGrammar();
     }
+
+    /**
+     * InnoDB hebt AUTO_INCREMENT beim Einfügen einer grösseren id selbst an und senkt ihn nie; ein ALTER TABLE würde
+     * die laufende Transaktion committen. Darum nichts zu tun.
+     */
+    public function ensureIdentityAtLeast(Connection $connection, string $qualifiedTable, int $id): void {}
 }

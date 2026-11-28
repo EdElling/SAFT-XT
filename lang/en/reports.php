@@ -90,6 +90,7 @@ return [
         'not_shared_field' => 'The field “:label” of “:table” is not shared with other apps.',
         'interface_depth' => '“:label”: an interface (“:table”) does not lead further into the other app.',
         'unavailable' => 'This report uses an interface of a deactivated app: :tables – currently not available.',
+        'restoring' => 'The data of “:apps” is being restored from a backup right now. The report is available again afterwards.',
         'forbidden' => 'You lack read permission for this report on: :tables.',
         'timeout' => 'The report took longer than :seconds seconds and was cancelled. Please set filters or choose fewer fields.',
     ],

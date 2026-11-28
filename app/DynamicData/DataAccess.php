@@ -10,7 +10,8 @@ use App\Models\User;
 
 /**
  * Rechte auf Datensätze einer Designer-Tabelle (data.<tabelle>.<aktion>).
- * Inaktive Tabellen sind für niemanden nutzbar, Tabellen einer deaktivierten App nur für den Super-Admin (B-107).
+ * Inaktive Tabellen sind für niemanden nutzbar, Tabellen einer deaktivierten App nur für den Super-Admin (B-107),
+ * Tabellen einer App, deren Daten gerade wiederhergestellt werden, für niemanden (B-141 W2).
  */
 final class DataAccess
 {
@@ -19,6 +20,7 @@ final class DataAccess
         return $user !== null
             && $table->is_active
             && (App::isActiveId($table->app_id) || $user->isSuperAdmin())
+            && ! App::isRestoringId($table->app_id)
             && in_array($action, DataPermissions::ACTIONS, true)
             && $table->supports($action)
             && $user->can(DataPermissions::name($table->name, $action));

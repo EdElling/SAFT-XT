@@ -55,6 +55,8 @@ final class ApiManifest
         Events\RecordSaved::class,
         Events\RecordDeleting::class,
         Events\RecordDeleted::class,
+        // Daten einer App aus einer App-Sicherung wiederhergestellt, seit API 1.12.
+        Events\AppDataRestored::class,
         LimitsFormWidth::class,
         PluginTestCase::class,
         // Arten geplanter Aufgaben (SaftPlugin::taskTypes()), seit API 1.5.

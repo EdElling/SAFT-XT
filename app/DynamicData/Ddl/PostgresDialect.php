@@ -82,4 +82,20 @@ final class PostgresDialect implements DdlDialect
     {
         return false;
     }
+
+    /** Sequenz der Spalte (serial oder identity); setval ist kein DDL und läuft in der Transaktion. */
+    public function ensureIdentityAtLeast(Connection $connection, string $qualifiedTable, int $id): void
+    {
+        $sequence = $connection->selectOne('SELECT pg_get_serial_sequence(?, ?) AS name', [$qualifiedTable, 'id'])?->name;
+
+        if ($sequence === null || $id < 1) {
+            return;
+        }
+
+        $current = $connection->selectOne('SELECT last_value, is_called FROM '.$sequence);
+
+        if ($current === null || (int) $current->last_value < $id || ((int) $current->last_value === $id && ! $current->is_called)) {
+            $connection->selectOne('SELECT setval(?, ?, true)', [$sequence, $id]);
+        }
+    }
 }

@@ -69,6 +69,8 @@ return [
     ],
     'history' => [
         'label' => 'History',
+        'restored' => 'Restored from backup of :when (:backup)',
+        'restore_rolled_back' => 'Restore rolled back (:backup restored)',
         'when' => 'Time',
         'who' => 'By',
         'what' => 'Change',
@@ -267,6 +269,7 @@ return [
             'restored' => 'restored',
             'undo_of' => 'Undo of :when',
             'state_done' => 'undone on :when by :who',
+            'state_restored' => 'can no longer be undone: table restored on :when',
             'state_partial' => '{1} partly undone on :when by :who (1 skipped)|[2,*] partly undone on :when by :who (:count skipped)',
             'hint_later' => '{1} There was 1 later bulk edit on this table; its records stay. Undo the later one first.|[2,*] There were :count later bulk edits on this table; their records stay. Undo the later ones first.',
             'hint_again' => 'This bulk edit was already partly undone; records already undone stay unchanged.',

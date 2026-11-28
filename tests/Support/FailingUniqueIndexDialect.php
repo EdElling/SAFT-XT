@@ -71,4 +71,9 @@ final class FailingUniqueIndexDialect implements DdlDialect
     {
         return $this->inner->isHelperColumn($column);
     }
+
+    public function ensureIdentityAtLeast(Connection $connection, string $qualifiedTable, int $id): void
+    {
+        $this->inner->ensureIdentityAtLeast($connection, $qualifiedTable, $id);
+    }
 }

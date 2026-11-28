@@ -48,6 +48,7 @@
    - [Wie finde ich Datensätze, bei denen ein Feld leer ist?](#wie-finde-ich-datensätze-bei-denen-ein-feld-leer-ist)
    - [Beim Speichern meldet SAFT, die App werde gerade gesichert.](#beim-speichern-meldet-saft-die-app-werde-gerade-gesichert)
    - [Wie komme ich nach einem Fehler an einen früheren Stand der Daten?](#wie-komme-ich-nach-einem-fehler-an-einen-früheren-stand-der-daten)
+   - [Eine App ist gesperrt, weil sie wiederhergestellt wird.](#eine-app-ist-gesperrt-weil-sie-wiederhergestellt-wird)
 
 ---
 ## Häufige Fragen
@@ -310,6 +311,16 @@ Siehe [Administratorhandbuch, Kapitel 15](ADMIN_GUIDE.de.md#15-apps-fachanwendun
 
 SAFT sichert die Daten jeder App ab Werk jede Nacht einzeln, dazu vor jedem Aktualisieren und Entfernen einer App.
 Die Liste steht bei der App unter **Sicherungen** (Recht *Apps: sichern*). Einzelne Änderungen nehmen Sie im Verlauf
-des Datensatzes zurück, eine Sammeländerung unter „Letzte Sammeländerungen“. Eine ganze App auf eine Sicherung
-zurücksetzen lässt sich über die Oberfläche noch nicht; wenden Sie sich an die Administration. Siehe
+des Datensatzes zurück, eine Sammeländerung unter „Letzte Sammeländerungen“. Eine ganze App setzt der Super-Admin
+unter **Sicherungen → Wiederherstellen …** auf eine Sicherung zurück: Die Vorschau zeigt vorher, was sich ändert und
+wessen Arbeit seit der Sicherung verloren geht; andere Apps bleiben unberührt, und der aktuelle Stand wird vorher
+gesichert. Siehe [Administratorhandbuch, Kapitel 15](ADMIN_GUIDE.de.md#15-apps-fachanwendungen).
+
+### Eine App ist gesperrt, weil sie wiederhergestellt wird.
+
+Während der Super-Admin die Daten einer App aus einer Sicherung wiederherstellt, ist die App für alle gesperrt: Ihre
+Tabellen zeigen „Wiederherstellung läuft“, ihre Menüeinträge fehlen, Auswertungen und Kacheln auf ihre Daten nennen den
+Grund. Das dauert meist einige Minuten; danach ist alles wieder da, auf dem Stand der Sicherung. Was Sie seit der
+Sicherung erfasst haben, tragen Sie danach nach – die Vorschau der Wiederherstellung nennt der Administration, wer
+betroffen ist. Andere Apps arbeiten normal weiter. Siehe
 [Administratorhandbuch, Kapitel 15](ADMIN_GUIDE.de.md#15-apps-fachanwendungen).

@@ -90,6 +90,7 @@ return [
         'not_shared_field' => 'Le champ « :label » de « :table » n’est pas partagé avec d’autres apps.',
         'interface_depth' => '« :label » : une interface (« :table ») ne mène pas plus loin dans l’autre app.',
         'unavailable' => 'Ce rapport utilise une interface d’une app désactivée : :tables – actuellement non disponible.',
+        'restoring' => 'Les données de « :apps » sont en cours de restauration depuis une sauvegarde. Le rapport sera de nouveau disponible ensuite.',
         'forbidden' => 'Il vous manque le droit de lecture pour ce rapport sur : :tables.',
         'timeout' => 'Le rapport a duré plus de :seconds secondes et a été interrompu. Veuillez définir des filtres ou choisir moins de champs.',
     ],

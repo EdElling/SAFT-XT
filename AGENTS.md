@@ -18,7 +18,7 @@ erzeugt (eigene `AGENTS.md`, `api-reference.md`, `schema.md`; siehe Entwicklerha
 
 ## Regeln, die die Maschine prüft
 
-- Datensätze des Table-Designers werden nur über `App\DynamicData\Write\RecordWriter` mit `WriteOptions` geschrieben.
+- Datensätze des Table-Designers werden nur über `App\DynamicData\Write\RecordWriter` mit `WriteOptions` geschrieben; einzige Ausnahme ohne Phasen ist das Wiederherstellen einer App (`AppDataReconciler`, ARCHITECTURE Nr. 34, Architekturtest 5).
 - Kein dialektspezifisches Raw-SQL ausserhalb von `app/DynamicData/Ddl`, `app/Reports/Dialects`, `app/Database`.
 - Super-Admin nur über `User::isSuperAdmin()` bzw. `User::superAdmins()`.
 - Jede neue Lesestelle über `DynamicRecord::forTable()`/`forTableName()` wird in `tests/Fixtures/read-sites.json`

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\DynamicData\Bulk;
 
+use App\Apps\Backup\AppActivity;
 use App\DynamicData\DataAccess;
 use App\Models\BulkChange as BulkChangeHead;
 use App\Models\CustomTable;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 
 /**
  * Wer sieht welche Sammelaktionen in „Letzte Sammeländerungen“ und darf sie zurücknehmen (B-133 S3, BULK_EDIT.md §13
@@ -54,10 +56,22 @@ final class BulkChangeAccess
         return self::canSee($user, $head) && self::undoable($head);
     }
 
-    /** Noch nicht zurückgenommen, oder die Rücknahme hat Datensätze übersprungen (erneut starten). */
+    /**
+     * Noch nicht zurückgenommen, oder die Rücknahme hat Datensätze übersprungen (erneut starten). Nie für Sammelaktionen
+     * vor einer Wiederherstellung der Tabelle (B-141 W2): ihre Werte beziehen sich auf einen Stand, den es nicht mehr gibt.
+     */
     public static function undoable(BulkChangeHead $head): bool
     {
-        return $head->undone_by_id === null || self::partial($head->undoneBy);
+        return ($head->undone_by_id === null || self::partial($head->undoneBy)) && self::restoredSince($head) === null;
+    }
+
+    /** Zeitpunkt einer Wiederherstellung der Tabelle nach der Sammelaktion; null = keine. */
+    public static function restoredSince(BulkChangeHead $head): ?Carbon
+    {
+        $table = $head->custom_table;
+        $restored = $table instanceof CustomTable ? AppActivity::lastRestore($table) : null;
+
+        return $restored !== null && $head->created_at !== null && $head->created_at->lessThanOrEqualTo($restored) ? $restored : null;
     }
 
     /** Hat eine Rücknahme Datensätze übersprungen? */

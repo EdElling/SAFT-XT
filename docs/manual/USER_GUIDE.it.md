@@ -325,6 +325,11 @@ un campo univoco, compare il messaggio «Conflitto di dati» e il record resta e
 > fase di backup», e la finestra resta aperta con i vostri dati; salvate di nuovo tra un momento. Lettura ed
 > esportazione continuano.
 
+> **«Ripristino in corso»?** Quando il super-admin ripristina i dati di un’app da un backup, l’app è bloccata per
+> tutti: le sue tabelle mostrano «Ripristino in corso», le sue voci di menu mancano, i report ne indicano il motivo.
+> Dopo l’app è di nuovo lì, allo stato del backup; reinserite quanto registrato nel frattempo. La cronologia di un
+> record mostra allora «Ripristinato dal backup del …», e le voci più vecchie non si possono più annullare.
+
 ### 4.3 Tabelle collegate: la vista master-detail
 
 Le tabelle sono spesso collegate tra loro: un **cliente** ha **ordini**, un ordine ha **righe d’ordine**. La vista

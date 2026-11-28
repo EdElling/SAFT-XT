@@ -6,9 +6,11 @@ namespace App\Filament\Resources\WorkItems\Pages;
 
 use App\DynamicData\Ui\BulkUndoActions;
 use App\Filament\Concerns\LimitsFormWidth;
+use App\Filament\Resources\Apps\Pages\AppBackupsPage;
 use App\Filament\Resources\WorkItems\WorkItemResource;
 use App\Models\BulkChange;
 use App\Models\WorkItem;
+use App\Work\Types\AppRestoreWork;
 use App\Work\Types\BulkRecordsWork;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
@@ -29,6 +31,13 @@ class ViewWorkItem extends ViewRecord
     protected function getHeaderActions(): array
     {
         $undo = BulkUndoActions::notificationAction($this->bulkChange());
+        $item = $this->getRecord();
+
+        // Probelauf einer Wiederherstellung (B-141 W2): zurück zur Vorschau auf der Seite „Sicherungen“.
+        if ($item instanceof WorkItem && $item->type === AppRestoreWork::KEY && $item->status === WorkItem::DONE && ($item->parameters['dry_run'] ?? false) && $item->app_id !== null) {
+            return [Action::make('restorePreview')->label(__('apps.restore.open_preview'))->icon('heroicon-o-arrow-path')->color('warning')
+                ->url(AppBackupsPage::previewUrl($item))];
+        }
 
         return $undo === null ? [] : [$undo->button()->icon('heroicon-o-arrow-uturn-left')->color('warning')];
     }

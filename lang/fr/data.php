@@ -69,6 +69,8 @@ return [
     ],
     'history' => [
         'label' => 'Historique',
+        'restored' => 'Restauré depuis la sauvegarde du :when (:backup)',
+        'restore_rolled_back' => 'Restauration annulée (:backup réimporté)',
         'when' => 'Date',
         'who' => 'Par',
         'what' => 'Modification',
@@ -267,6 +269,7 @@ return [
             'restored' => 'restaurés',
             'undo_of' => 'Annulation du :when',
             'state_done' => 'annulée le :when par :who',
+            'state_restored' => 'ne peut plus être annulée : table restaurée le :when',
             'state_partial' => '{1} annulée en partie le :when par :who (1 ignoré)|[2,*] annulée en partie le :when par :who (:count ignorés)',
             'hint_later' => '{1} Il y a eu ensuite 1 autre modification groupée sur cette table ; ses enregistrements restent. Annulez d’abord la plus récente.|[2,*] Il y a eu ensuite :count autres modifications groupées sur cette table ; leurs enregistrements restent. Annulez d’abord les plus récentes.',
             'hint_again' => 'Cette modification groupée a déjà été annulée en partie ; les enregistrements déjà rétablis restent inchangés.',

@@ -48,6 +48,7 @@
    - [Comment trouver les enregistrements dont un champ est vide ?](#comment-trouver-les-enregistrements-dont-un-champ-est-vide-)
    - [Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.](#lors-de-lenregistrement-saft-indique-que-lapp-est-en-cours-de-sauvegarde)
    - [Comment retrouver un état antérieur des données après une erreur ?](#comment-retrouver-un-état-antérieur-des-données-après-une-erreur-)
+   - [Une app est verrouillée parce qu’elle est restaurée.](#une-app-est-verrouillée-parce-quelle-est-restaurée)
 
 ---
 ## Questions fréquentes
@@ -318,5 +319,15 @@ sauvegarde planifiée a lieu en général la nuit. Voir [Manuel d’administrati
 Par défaut, SAFT sauvegarde chaque nuit les données de chaque app séparément, ainsi qu’avant chaque mise à jour et
 suppression d’une app. La liste se trouve dans l’app sous **Sauvegardes** (droit *Apps : sauvegarder*). Vous annulez
 une modification isolée dans l’historique de l’enregistrement, une modification groupée sous « Dernières modifications
-groupées ». Remettre toute une app à l’état d’une sauvegarde n’est pas encore possible via l’interface ; adressez-vous à
-l’administration. Voir [Manuel d’administration, chapitre 15](ADMIN_GUIDE.fr.md#15-apps-applications-métier).
+groupées ». Le super-admin remet toute une app à l’état d’une sauvegarde sous **Sauvegardes → Restaurer …** : l’aperçu montre
+d’abord ce qui change et quel travail depuis la sauvegarde est perdu ; les autres apps restent intactes et l’état
+actuel est sauvegardé auparavant. Voir [Manuel d’administration, chapitre 15](ADMIN_GUIDE.fr.md#15-apps-applications-métier).
+
+### Une app est verrouillée parce qu’elle est restaurée.
+
+Pendant que le super-admin restaure les données d’une app depuis une sauvegarde, l’app est verrouillée pour tous : ses
+tables affichent « Restauration en cours », ses entrées de menu manquent, les rapports et tuiles sur ses données en
+indiquent la raison. Cela dure en général quelques minutes ; ensuite tout est de retour, à l’état de la sauvegarde.
+Ressaisissez ensuite ce que vous avez saisi depuis la sauvegarde – l’aperçu de la restauration indique à
+l’administration qui est concerné. Les autres apps fonctionnent normalement. Voir
+[Manuel d’administration, chapitre 15](ADMIN_GUIDE.fr.md#15-apps-applications-métier).

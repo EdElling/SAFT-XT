@@ -48,6 +48,7 @@
    - [Come trovo i record in cui un campo è vuoto?](#come-trovo-i-record-in-cui-un-campo-è-vuoto)
    - [Al salvataggio SAFT segnala che è in corso il backup dell’app.](#al-salvataggio-saft-segnala-che-è-in-corso-il-backup-dellapp)
    - [Come recupero uno stato precedente dei dati dopo un errore?](#come-recupero-uno-stato-precedente-dei-dati-dopo-un-errore)
+   - [Un’app è bloccata perché viene ripristinata.](#unapp-è-bloccata-perché-viene-ripristinata)
 
 ---
 ## Domande frequenti
@@ -309,6 +310,15 @@ continuano durante il backup, le altre app non sono toccate. Il backup pianifica
 
 Di fabbrica SAFT esegue ogni notte il backup dei dati di ogni app separatamente, e anche prima di ogni aggiornamento e
 rimozione di un’app. L’elenco si trova presso l’app in **Backup** (diritto *App: eseguire backup*). Le singole
-modifiche si annullano nella cronologia del record, una modifica multipla in «Ultime modifiche multiple». Riportare
-un’intera app allo stato di un backup non è ancora possibile tramite l’interfaccia; si rivolga all’amministrazione. Vedi
+modifiche si annullano nella cronologia del record, una modifica multipla in «Ultime modifiche multiple». Il super-admin riporta
+un’intera app allo stato di un backup in **Backup → Ripristina …**: l’anteprima mostra prima cosa cambia e quale lavoro
+dopo il backup va perso; le altre app restano intatte e lo stato attuale viene salvato prima. Vedi
+[Manuale di amministrazione, capitolo 15](ADMIN_GUIDE.it.md#15-app-applicazioni-specialistiche).
+
+### Un’app è bloccata perché viene ripristinata.
+
+Mentre il super-admin ripristina i dati di un’app da un backup, l’app è bloccata per tutti: le sue tabelle mostrano
+«Ripristino in corso», le sue voci di menu mancano, report e riquadri sui suoi dati ne indicano il motivo. Di solito
+dura alcuni minuti; dopo è tutto di nuovo lì, allo stato del backup. Reinserisca poi quanto registrato dopo il backup
+– l’anteprima del ripristino indica all’amministrazione chi è interessato. Le altre app funzionano normalmente. Vedi
 [Manuale di amministrazione, capitolo 15](ADMIN_GUIDE.it.md#15-app-applicazioni-specialistiche).

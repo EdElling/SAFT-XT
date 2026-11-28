@@ -90,6 +90,7 @@ return [
         'not_shared_field' => 'Das Feld „:label“ von „:table“ ist nicht für andere Apps freigegeben.',
         'interface_depth' => '„:label“: Über eine Schnittstelle („:table“) geht es nicht weiter in die andere App.',
         'unavailable' => 'Diese Auswertung nutzt eine Schnittstelle einer deaktivierten App: :tables – zurzeit nicht verfügbar.',
+        'restoring' => 'Die Daten von „:apps“ werden gerade aus einer Sicherung wiederhergestellt. Die Auswertung ist danach wieder verfügbar.',
         'forbidden' => 'Für diese Auswertung fehlt Ihnen das Leserecht auf: :tables.',
         'timeout' => 'Die Auswertung hat länger als :seconds Sekunden gedauert und wurde abgebrochen. Bitte Filter setzen oder weniger Felder wählen.',
     ],

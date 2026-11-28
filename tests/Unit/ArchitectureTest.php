@@ -20,6 +20,10 @@ use PHPUnit\Framework\TestCase;
  * 4. Jede Stelle, die Datensätze über DynamicRecord::forTable()/forTableName() liest, steht in tests/Fixtures/read-sites.json
  *    mit Begründung und Einordnung („person“: im Namen der Person, „system“: SAFTs eigene Regeln, „none“: keine Abfrage).
  *    Das ist die Inventur für den Zeilenrechte-Scope (ROW_ACCESS.md §7): eine vergessene Stelle wäre ein Datenleck.
+ * 5. Rohes Schreiben in den Namensraum app_data (Query Builder auf einer mit qualify() benannten Tabelle: insert,
+ *    update, delete …) nur im Schreibweg, in den Dialekten, den Seedern und an begründeten Ausnahmen. Die wichtigste
+ *    ist die Wiederherstellung einer App (ARCHITECTURE Nr. 34): Abgleich am RecordWriter vorbei, ohne Phasen.
+ *    Geprüft wird heuristisch: Zeilen mit Schreibmethoden in Dateien, die Tabellen über qualify() ansprechen.
  *
  * Eine neue Ausnahme braucht einen Grund in der Liste unten; der Zähler je Datei verhindert, dass
  * eine erlaubte Datei unbemerkt weitere Stellen bekommt.
@@ -61,6 +65,23 @@ class ArchitectureTest extends TestCase
     /** @var array<string, array{0: int, 1: string}> */
     private const array RECORD_WRITE_EXCEPTIONS = [];
 
+    private const string RAW_WRITE_PATTERN = '/->(insert|insertGetId|insertOrIgnore|upsert|update|updateOrInsert|delete|truncate)\(/';
+
+    /** Schreibweg (RecordWriter, persist), Dialekte und Seeder. */
+    private const array RAW_WRITE_HOMES = ['app/DynamicData/Write/', 'app/DynamicData/Ddl/', 'database/seeders/'];
+
+    /** @var array<string, array{0: int, 1: string}> */
+    private const array RAW_WRITE_EXCEPTIONS = [
+        'app/Apps/Backup/AppDataReconciler.php' => [8, 'Wiederherstellen einer App ohne Phasen (ARCHITECTURE Nr. 34), unter der Sperre „restore“'],
+        'app/Apps/AppRemover.php' => [10, 'App entfernen: Tabellen und Systemzeilen der App werden abgebaut, keine fachliche Änderung'],
+        'app/DynamicData/Import/DataImporter.php' => [2, 'Import in neu angelegte Tabellen (App-Designer, Datei-Import) vor jeder fachlichen Nutzung'],
+        'app/DynamicData/Numbering/NumberConversion.php' => [1, 'Typwechsel zu Nummernkreis im Lock des DynamicSchemaService: Ganzzahlen umformatieren'],
+        'app/DynamicData/Numbering/NumberSequences.php' => [3, 'Zählertabelle der Nummernkreise neben den Daten (Nr. 26), keine Designer-Tabelle'],
+        'app/ExternalData/Snapshots/SnapshotService.php' => [11, 'Datenstände ds_* angebundener Tabellen, keine Designer-Tabellen'],
+        'app/Models/DynamicRecord.php' => [2, 'Model selbst: leitet an den RecordWriter'],
+        'app/Services/DynamicSchemaService.php' => [5, 'Strukturänderungen (Werte beim Typwechsel umsetzen) im Lock des DynamicSchemaService'],
+    ];
+
     private const string READ_SITE_PATTERN = '/(?:DynamicRecord|self|static)::forTable(?:Name)?\(/';
 
     /** Das Model selbst (forTableName, Morph) und die Demo-Seeder, die ihre Daten mit festen Tabellen anlegen. */
@@ -85,6 +106,13 @@ class ArchitectureTest extends TestCase
         $this->assertRule(self::RECORD_WRITE_PATTERN, self::RECORD_WRITE_HOMES, self::RECORD_WRITE_EXCEPTIONS,
             'Datensatz direkt geschrieben: RecordWriter (create/update/save/delete/restore/batch) mit WriteOptions nutzen',
             static fn (string $file, string $source): bool => str_contains($source, 'DynamicRecord'));
+    }
+
+    public function test_raw_writes_into_app_data_only_in_the_write_path_and_listed_exceptions(): void
+    {
+        $this->assertRule(self::RAW_WRITE_PATTERN, self::RAW_WRITE_HOMES, self::RAW_WRITE_EXCEPTIONS,
+            'Rohes Schreiben in app_data ausserhalb des Schreibwegs: RecordWriter nutzen oder Ausnahme mit Grund eintragen (Nr. 34)',
+            static fn (string $file, string $source): bool => str_contains($source, '->qualify('));
     }
 
     public function test_every_read_site_is_listed_with_a_reason(): void

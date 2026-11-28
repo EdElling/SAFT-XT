@@ -328,6 +328,12 @@ bleibt gelöscht.
 > und das Fenster bleibt mit Ihren Eingaben offen; speichern Sie nach einem Moment nochmals. Lesen und Exportieren gehen
 > weiter.
 
+> **„Wiederherstellung läuft“?** Stellt der Super-Admin die Daten einer App aus einer Sicherung wieder her, ist die
+> App für alle gesperrt: Ihre Tabellen zeigen „Wiederherstellung läuft“, ihre Menüeinträge fehlen, Auswertungen nennen
+> den Grund. Danach ist die App wieder da, auf dem Stand der Sicherung; was Sie seither erfasst haben, tragen Sie nach.
+> Im Verlauf eines Datensatzes steht dann „Wiederhergestellt aus Sicherung vom …“, und ältere Einträge lassen sich nicht
+> mehr rückgängig machen.
+
 ### 4.3 Verknüpfte Tabellen: die Master-Detail-Ansicht
 
 Tabellen sind oft miteinander verknüpft: Ein **Kunde** hat **Bestellungen**, eine Bestellung hat

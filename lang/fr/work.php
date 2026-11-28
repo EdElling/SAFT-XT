@@ -24,6 +24,7 @@ return [
         'number_backfill' => 'Attribuer les numéros vides',
         'bulk_records' => 'Modification groupée',
         'app_backup' => 'Sauvegarder l’app',
+        'app_restore' => 'Restaurer l’app',
     ],
     'export' => [
         'done' => '1 ligne exportée.|:count lignes exportées.',

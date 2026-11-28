@@ -1737,7 +1737,7 @@ vengono ripulite. Se un passo non riesce, la pianificazione resta con il messagg
 nuovo tentativo riprende. Pianificazione, annullamento e rimozione sono registrati nel registro delle modifiche.
 
 **Backup per app:** **«Backup»** nel menu delle azioni di un’app (diritto *App: eseguire backup*) elenca i backup dei
-dati di questa app: momento, tipo (pianificato, manuale, prima dell’aggiornamento, prima della rimozione), record, file,
+dati di questa app: momento, tipo (pianificato, manuale, prima dell’aggiornamento, prima della rimozione, prima del ripristino), record, file,
 dimensione, versione di SAFT e chi l’ha eseguito. Un backup contiene tutte le tabelle del progettista di tabelle
 dell’app con i loro record (cestino compreso), le schede e i contenuti dei loro file e documenti generati e la struttura
 dell’app per confronto – ma non i campi calcolati (vengono ricalcolati), le tabelle collegate, gli stati dei dati, il
@@ -1758,8 +1758,44 @@ registro delle modifiche né le altre app. Formato `saft-appdata/1`, un file ZIP
 - **Conservazione:** i backup pianificati secondo i valori dell’attività, gli altri per app almeno 5 e altrimenti 90
   giorni.
 
-Il ripristino tramite l’interfaccia seguirà in una prossima versione; fino ad allora resta la via del backup completo
-([Amministrazione di sistema](SYSADMIN_GUIDE.md)). I backup completi precedenti ai backup per app si possono usare solo a
+**Ripristinare** (solo il super-admin) riporta i dati dell’app allo stato di un backup. Il lavoro nelle altre app dopo
+il backup resta, così come la struttura dell’app, il registro delle modifiche e i contatori delle numerazioni.
+
+1. **«Ripristina …»** su un backup verifica prima senza modificare nulla (per app grandi sulla pagina del lavoro, da cui
+   **«Apri anteprima»** riporta indietro). L’**anteprima** mostra per tabella i record oggi e nel backup e quanti
+   saranno modificati, ritornano (eliminati definitivamente nel frattempo) e saranno eliminati (nuovi nel frattempo),
+   oltre a note e alle **modifiche dopo il backup** per persona e tabella – questo lavoro andrà perso. Casella
+   «controllato».
+2. **Conferma:** avviso sul blocco, chi ha scritto nell’app negli ultimi 15 minuti, digitare il nome dell’app.
+
+Svolgimento e regole:
+
+- **Durante il ripristino l’app è bloccata per tutti**, anche per il super-admin: le sue tabelle mostrano «Ripristino
+  in corso», le sue voci di menu sono nascoste, report e riquadri sui suoi dati ne indicano il motivo, anche in altre
+  app. Se è ancora in corso un’importazione o un altro lavoro di scrittura dell’app, il ripristino lo attende fino a 10
+  minuti.
+- **Prima viene salvato lo stato attuale** (tipo «prima del ripristino»). Se l’inserimento non riesce o il lavoro viene
+  annullato, SAFT reinserisce automaticamente questo stato; il lavoro termina allora con «non riuscito, lo stato
+  precedente è stato reinserito». Se non riesce neanche questo, l’app resta bloccata, i super-admin ricevono un
+  messaggio e l’amministrazione di sistema ripristina un backup con `app:restore … --recover`.
+- **Allineamento invece di sostituzione:** i record vengono modificati, inseriti o eliminati in base al loro numero
+  (id); quelli uguali restano intatti. I riferimenti di altre app a record esistenti restano quindi. Se un’altra app (o
+  una tabella nuova nel frattempo) rimanda a un record che verrebbe eliminato, il ripristino non è possibile –
+  l’anteprima indica il punto. Se il backup rimanda a un record di un’altra app che non esiste più, il riferimento
+  viene svuotato e citato nel rapporto.
+- **Struttura cambiata nel frattempo:** i campi vengono associati tramite il loro identificativo, quelli rinominati
+  ritrovano i loro valori. Campi e tabelle rimossi decadono, i campi nuovi mantengono il loro valore nei record
+  esistenti. Sono ostacoli un campo obbligatorio nuovo per record che ritornano, valori che non corrispondono più al
+  tipo del campo e doppioni in un campo diventato univoco.
+- **Senza regole né notifiche:** è un ripristino, non una modifica di merito. Valori predefiniti, controlli dei plugin,
+  e-mail e webhook non vengono eseguiti; i campi calcolati vengono ricalcolati dopo. I nuovi record non ricevono mai un
+  numero già assegnato; le numerazioni non tornano indietro.
+- **Registro:** per tabella una voce «ripristinata dal backup …» con i numeri, visibile nella cronologia di ogni record
+  come riga «Ripristinato dal backup del …». **Annullare** nella cronologia e per le modifiche multiple non è più
+  possibile per voci precedenti al ripristino. La pagina del lavoro mostra il rapporto.
+- I file ritornano se il backup li contiene; i file senza riferimento vengono rimossi più tardi da *Ripulire i file*.
+
+I backup completi precedenti ai backup per app si possono usare solo a
 mano: ripristinarli in un database ausiliario vuoto, farvi puntare SAFT ed eseguirvi il backup dell’app.
 
 **Dopo l’aggiornamento:** le installazioni esistenti ricevono un’app «Dati esistenti» con tutte le tabelle, i menu, i

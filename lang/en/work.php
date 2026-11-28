@@ -24,6 +24,7 @@ return [
         'number_backfill' => 'Assign empty numbers',
         'bulk_records' => 'Bulk edit',
         'app_backup' => 'Back up app',
+        'app_restore' => 'Restore app',
     ],
     'export' => [
         'done' => '1 row exported.|:count rows exported.',

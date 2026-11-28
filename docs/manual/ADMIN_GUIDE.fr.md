@@ -1787,7 +1787,7 @@ reste avec le message (statut *Échec du retrait*) ; une nouvelle tentative repr
 figurent dans le journal des modifications.
 
 **Sauvegardes par app :** **« Sauvegardes »** dans le menu d’actions d’une app (droit *Apps : sauvegarder*) liste les
-sauvegardes des données de cette app : moment, type (planifiée, manuelle, avant mise à jour, avant suppression),
+sauvegardes des données de cette app : moment, type (planifiée, manuelle, avant mise à jour, avant suppression, avant restauration),
 enregistrements, fichiers, taille, version de SAFT et auteur. Une sauvegarde contient toutes les tables du concepteur de
 tables de l’app avec leurs enregistrements (corbeille comprise), les fiches et contenus de leurs fichiers et documents
 générés ainsi que la structure de l’app pour comparaison – mais pas les champs calculés (ils sont recalculés), les
@@ -1809,8 +1809,47 @@ fichier ZIP par sauvegarde sous `storage/backups/apps/<identifiant de l’app>/`
 - **Conservation :** les sauvegardes planifiées selon les valeurs de la tâche, les autres par app au moins 5 et sinon
   90 jours.
 
-La restauration via l’interface suivra dans une prochaine version ; d’ici là, la sauvegarde complète reste la voie
-([Administration système](SYSADMIN_GUIDE.md)). Les sauvegardes complètes antérieures aux sauvegardes par app ne
+**Restaurer** (super-admin uniquement) ramène les données de l’app à l’état d’une sauvegarde. Le travail dans les
+autres apps depuis la sauvegarde est conservé, de même que la structure de l’app, le journal des modifications et les
+compteurs des séries de numéros.
+
+1. **« Restaurer … »** sur une sauvegarde vérifie d’abord sans rien modifier (pour les grandes apps sur la page du
+   travail, d’où **« Ouvrir l’aperçu »** ramène). L’**aperçu** montre par table les enregistrements aujourd’hui et dans
+   la sauvegarde et combien seront modifiés, reviennent (supprimés définitivement depuis) et seront supprimés (nouveaux
+   depuis), ainsi que des remarques et les **modifications depuis la sauvegarde** par personne et table – ce travail
+   sera perdu. Case « vérifié ».
+2. **Confirmer :** remarque sur le verrou, qui a écrit dans l’app ces 15 dernières minutes, saisir le nom de l’app.
+
+Déroulement et règles :
+
+- **L’app est verrouillée pour tous pendant la restauration**, y compris pour le super-admin : ses tables affichent
+  « Restauration en cours », ses entrées de menu sont masquées, les rapports et tuiles sur ses données en indiquent la
+  raison, aussi dans d’autres apps. Si un import ou un autre travail d’écriture de l’app est encore en cours, la
+  restauration l’attend jusqu’à 10 minutes.
+- **L’état actuel est d’abord sauvegardé** (type « avant restauration »). Si l’import échoue ou si le travail est
+  annulé, SAFT réimporte automatiquement cet état ; le travail se termine alors par « échoué, l’état précédent a été
+  réimporté ». Si cela échoue aussi, l’app reste verrouillée, les super-admins reçoivent un message et
+  l’administration système réimporte une sauvegarde avec `app:restore … --recover`.
+- **Rapprochement plutôt que remplacement :** les enregistrements sont modifiés, insérés ou supprimés selon leur numéro
+  (id) ; les identiques restent intacts. Les références d’autres apps vers des enregistrements existants sont donc
+  conservées. Si une autre app (ou une table nouvelle depuis) renvoie à un enregistrement qui serait supprimé, la
+  restauration n’est pas possible – l’aperçu indique l’endroit. Si la sauvegarde renvoie à un enregistrement d’une autre
+  app qui n’existe plus, la référence est vidée et citée dans le rapport.
+- **Structure modifiée depuis :** les champs sont associés par leur identifiant, les champs renommés retrouvent leurs
+  valeurs. Les champs et tables supprimés sont abandonnés, les nouveaux champs gardent leur valeur dans les
+  enregistrements existants. Sont des obstacles : un champ obligatoire nouveau depuis pour des enregistrements qui
+  reviennent, des valeurs qui ne correspondent plus au type du champ et des doublons dans un champ devenu unique.
+- **Sans règles ni notifications :** c’est une restauration, pas une modification métier. Valeurs par défaut,
+  contrôles des plugins, e-mails et webhooks ne s’exécutent pas ; les champs calculés sont recalculés ensuite. Les
+  nouveaux enregistrements ne reçoivent jamais un numéro déjà attribué ; les séries de numéros ne reculent pas.
+- **Journal :** par table une entrée « restaurée depuis la sauvegarde … » avec les chiffres, visible dans l’historique
+  de chaque enregistrement comme ligne « Restauré depuis la sauvegarde du … ». **Annuler** dans l’historique et pour les
+  modifications multiples n’est plus possible pour les entrées antérieures à la restauration. La page du travail
+  affiche le rapport.
+- Les fichiers reviennent si la sauvegarde les contient ; les fichiers sans référence sont supprimés plus tard par
+  *Nettoyer les fichiers*.
+
+Les sauvegardes complètes antérieures aux sauvegardes par app ne
 s’exploitent qu’à la main : les restaurer dans une base auxiliaire vide, y faire pointer SAFT et y sauvegarder l’app.
 
 **Après la mise à jour :** les installations existantes reçoivent une app « Données existantes » avec toutes les

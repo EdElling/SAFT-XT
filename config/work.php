@@ -6,6 +6,7 @@ use App\Work\Types\AppBackupWork;
 use App\Work\Types\AppDesignerCreateWork;
 use App\Work\Types\AppDesignerReportsWork;
 use App\Work\Types\AppDesignerTurnWork;
+use App\Work\Types\AppRestoreWork;
 use App\Work\Types\BulkRecordsWork;
 use App\Work\Types\DocumentsWork;
 use App\Work\Types\ExportWork;
@@ -33,6 +34,7 @@ return [
         AppDesignerCreateWork::class,
         AppDesignerReportsWork::class,
         AppBackupWork::class,
+        AppRestoreWork::class,
     ],
 
     // Treiber: auto = Browser der startenden Person und Scheduler; queue = ein Queue-Worker (php artisan queue:work)

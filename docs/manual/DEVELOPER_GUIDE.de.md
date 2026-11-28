@@ -58,7 +58,7 @@ mitbringen:
 | Arten geplanter Aufgaben | Klassen, die `App\Tasks\TaskType` umsetzen |
 
 **Was zugesichert ist:** Die Programmierschnittstelle für Plugins (Plugin-API) hat eine **eigene Versionsnummer**,
-unabhängig von SAFT – derzeit **1.11**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
+unabhängig von SAFT – derzeit **1.12**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, alle Klassen unter `App\Plugins\Api` (ausser
 `ApiManifest`), die Test-Basis `App\Plugins\Testing\PluginTestCase`, für Arten geplanter Aufgaben
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` und `App\Tasks\TaskSkipped`, für Arten von Arbeiten `App\Work\WorkType`,
@@ -525,6 +525,12 @@ Schnittstelle oder eine geplante Aufgabe – löst SAFT Ereignisse aus (`App\Plu
 | `RecordSaved` | nach dem Speichern | Folgebuchungen in anderen Tabellen, Benachrichtigungen |
 | `RecordDeleting` | vor dem Löschen (auch in den Papierkorb) | Löschen ablehnen |
 | `RecordDeleted` | nach dem Löschen | Folgebuchungen zurücknehmen |
+
+**App wiederhergestellt** (seit API 1.12): Stellt der Super-Admin die Daten einer App aus einer App-Sicherung wieder her,
+schreibt SAFT am Schreibweg vorbei, ohne Phasen (ARCHITECTURE Nr. 34): keines der vier Ereignisse, keine Vorgaben, keine
+Prüfregeln. Danach, nach dem Commit, folgt einmal `AppDataRestored` mit `$app` (uuid), `$backup` (Name der Sicherung)
+und `$tables` (interne Namen). Plugins mit eigenen Zwischenspeichern oder Folgedaten zu Datensätzen gleichen sie dort ab;
+anmelden wie jeden Laravel-Listener (`Event::listen(AppDataRestored::class, …)` im `PluginServiceProvider`).
 
 Ein Plugin meldet seine Listener in der Plugin-Klasse an; sie laufen nur für die genannte Tabelle:
 
@@ -1009,7 +1015,7 @@ wie bei jeder anderen Erfassung.
 
 ## 18. API-Versionen und Änderungsprotokoll
 
-Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.11**). Sie steht in `config/saft.php`
+Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.12**). Sie steht in `config/saft.php`
 (`api_versions`) und erscheint unter **Dokumentation › Über SAFT XT** sowie auf der Seite **Plugins**.
 
 | Änderung | Version | Wirkung für Plugins |
@@ -1038,6 +1044,7 @@ nicht bei jedem SAFT-Release. Verwenden Sie nur die zugesicherten Klassen; `php 
 
 | API | SAFT | Änderungen |
 |---|---|---|
+| **1.12** | 0.11.0 | Ereignis `AppDataRestored` (App, Sicherung, Tabellen): die Daten einer App wurden aus einer App-Sicherung wiederhergestellt, nach dem Commit; die Wiederherstellung löst kein `RecordSaving`/`RecordSaved`/`RecordDeleting`/`RecordDeleted` aus (Kapitel 10). Schreibvorgänge in eine App, die gesichert oder wiederhergestellt wird, lehnt SAFT mit `BusinessRuleException` (Code `apps.locked`) ab |
 | **1.11** | 0.10.0 | `DataAction::BULK` – Sammelaktion für die ausgewählten Datensätze (Filament-`BulkAction`, Datensätze als `$records`); SAFT blendet sie im Papierkorb-Filter aus, prüft `APP_DATA_BULK_MAX` und hebt die Auswahl danach auf (Kapitel 11). `ReportsPhaseProgress` – Fortschritt je Phase einer Arbeit (Anhang A.8) |
 | **1.10** | 0.6.0 | Jede Änderung über `DataTable` (auch `$record->save()` auf einem Datensatz) läuft in einer eigenen Transaktion über Daten und Protokoll; `RecordSaved` und `RecordDeleted` laufen **innerhalb** dieser Transaktion – wirft ein Listener dort, wird die auslösende Änderung zurückgerollt (bisher nur in der Dokumentation so beschrieben). `Saft::transaction()` und `DataTable::transaction()` fassen mehrere Änderungen in einer Transaktion zusammen (unverändert). Optimistische Sperre: `DataTable::version()`, `update()` mit `$expectedVersion`, `StaleRecordException`. Arten von Arbeiten: `SaftPlugin::workTypes()`, `Saft::startWork()`, `WorkType`, `WorkPlan`, `WorkStep`, `StepOutcome`, `WritesRecords`, `CleansUp` (aufräumen bei Fehlschlag oder Abbruch), `LongSteps` (unteilbare lange Schritte, etwa KI-Anfragen). `Saft::afterCommit()` für Wirkungen nach aussen erst nach dem Commit. Neu: `DynamicRecord::definition()` (intern, kein Vertrag) |
 | **1.9** | 0.5.0 | `DataTable::url()` – Adresse der Datenansicht mit ausgewähltem Datensatz, z. B. für Links aus einem Stundenplan |

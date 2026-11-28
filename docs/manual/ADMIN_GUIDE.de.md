@@ -1712,7 +1712,7 @@ der Personen werden bereinigt. Scheitert ein Schritt, bleibt die Vormerkung mit 
 fehlgeschlagen*); ein neuer Versuch setzt fort. Vormerken, Abbrechen und Entfernen stehen im Änderungsprotokoll.
 
 **Sicherungen je App:** **„Sicherungen“** im Aktionsmenü einer App (Recht *Apps: sichern*) listet die Sicherungen
-der Daten dieser App: Zeitpunkt, Art (geplant, von Hand, vor Aktualisieren, vor Entfernen), Datensätze, Dateien, Grösse,
+der Daten dieser App: Zeitpunkt, Art (geplant, von Hand, vor Aktualisieren, vor Entfernen, vor Wiederherstellen), Datensätze, Dateien, Grösse,
 SAFT-Version und wer gesichert hat. Eine Sicherung enthält alle Tabellen des Table-Designers der App mit ihren
 Datensätzen (auch im Papierkorb), die Angaben und Inhalte ihrer Dateien und erzeugten Dokumente sowie den Aufbau der App
 zum Vergleich – nicht aber berechnete Felder (sie werden neu berechnet), angebundene Tabellen, Datenstände, das
@@ -1732,8 +1732,46 @@ zum Vergleich – nicht aber berechnete Felder (sie werden neu berechnet), angeb
   Aktualisieren und Entfernen** legt SAFT neben der Vollsicherung zusätzlich eine Sicherung der App an.
 - **Aufbewahrung:** geplante Sicherungen nach den Werten der Aufgabe, die übrigen je App mindestens 5 und sonst 90 Tage.
 
-Wiederherstellen über die Oberfläche folgt in einer nächsten Version; bis dahin bleibt die Vollsicherung der Weg
-([Systemadministration](SYSADMIN_GUIDE.de.md)). Ältere Vollsicherungen von vor den App-Sicherungen lassen sich nur von
+**Wiederherstellen** (nur der Super-Admin) setzt die Daten der App auf den Stand einer Sicherung zurück. Die Arbeit in
+anderen Apps seit der Sicherung bleibt erhalten, ebenso der Aufbau der App, das Änderungsprotokoll und die Zähler der
+Nummernkreise.
+
+1. **„Wiederherstellen …“** bei einer Sicherung prüft zuerst, ohne etwas zu ändern (bei grossen Apps auf der Seite der
+   Arbeit, von dort führt **„Vorschau öffnen“** zurück). Die **Vorschau** zeigt je Tabelle die Datensätze heute und in
+   der Sicherung und wie viele geändert werden, zurückkommen (seither endgültig gelöscht) und gelöscht werden (seither
+   neu), dazu Hinweise und darunter die **Änderungen seit der Sicherung** je Person und Tabelle – diese Arbeit geht
+   verloren. Häkchen „geprüft“.
+2. **Bestätigen:** Hinweis auf die Sperre, wer in den letzten 15 Minuten in der App geschrieben hat, Namen der App
+   eintippen.
+
+Ablauf und Regeln:
+
+- **Die App ist während der Wiederherstellung für alle gesperrt**, auch für den Super-Admin: Ihre Tabellen zeigen
+  „Wiederherstellung läuft“, ihre Menüeinträge sind ausgeblendet, Auswertungen und Kacheln auf ihre Daten melden den
+  Grund, auch in anderen Apps. Läuft noch ein Import oder eine andere schreibende Arbeit der App, wartet die
+  Wiederherstellung bis zu 10 Minuten darauf.
+- **Zuerst wird der aktuelle Stand gesichert** (Art „vor Wiederherstellen“). Scheitert das Einspielen oder bricht man
+  die Arbeit ab, spielt SAFT diesen Stand automatisch wieder ein; die Arbeit endet dann mit „fehlgeschlagen, der
+  vorherige Stand ist wieder eingespielt“. Scheitert auch das, bleibt die App gesperrt, die Super-Admins erhalten eine
+  Nachricht, und die Systemadministration spielt eine Sicherung mit `app:restore … --recover` ein.
+- **Abgleich statt Austausch:** Datensätze werden über ihre Nummer (id) geändert, eingefügt oder gelöscht; Gleiches
+  bleibt unberührt. Verweise anderer Apps auf bestehende Datensätze bleiben deshalb erhalten. Zeigt eine andere App
+  (oder eine seither neue Tabelle) auf einen Datensatz, der gelöscht würde, lässt sich nicht wiederherstellen – die
+  Vorschau nennt die Stelle. Zeigt die Sicherung auf einen Datensatz einer anderen App, den es nicht mehr gibt, wird der
+  Verweis geleert und im Bericht genannt.
+- **Aufbau seither geändert:** Felder werden über ihre Kennung zugeordnet, umbenannte finden ihre Werte. Entfernte
+  Felder und Tabellen entfallen, neue Felder behalten bei bestehenden Datensätzen ihren Wert. Hindernisse sind ein
+  seither neues Pflichtfeld für zurückkommende Datensätze, Werte, die nicht mehr zum Feldtyp passen, und Doppel in einem
+  seither eindeutigen Feld.
+- **Ohne Regeln und Benachrichtigungen:** Es ist eine Wiederherstellung, keine fachliche Änderung. Vorgaben, Prüfungen
+  von Plugins, E-Mails und Webhooks laufen nicht; berechnete Felder werden danach neu berechnet. Neue Datensätze
+  erhalten nie eine Nummer, die schon vergeben war; Nummernkreise gehen nicht zurück.
+- **Protokoll:** je Tabelle ein Eintrag „aus Sicherung … wiederhergestellt“ mit den Zahlen, im Verlauf jedes
+  Datensatzes als Zeile „Wiederhergestellt aus Sicherung vom …“. **Rückgängig** im Verlauf und bei Sammeländerungen
+  ist für Einträge vor der Wiederherstellung nicht mehr möglich. Den Bericht zeigt die Seite der Arbeit.
+- Dateien kommen zurück, wenn die Sicherung sie enthält; Dateien ohne Angabe räumt später *Dateien aufräumen* weg.
+
+Ältere Vollsicherungen von vor den App-Sicherungen lassen sich nur von
 Hand verwerten: in eine leere Hilfsdatenbank einspielen, SAFT darauf zeigen lassen und dort die App sichern.
 
 **Nach dem Update:** Bestehende Installationen erhalten eine App „Bestehende Daten“ mit allen vorhandenen Tabellen,

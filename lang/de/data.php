@@ -69,6 +69,8 @@ return [
     ],
     'history' => [
         'label' => 'Verlauf',
+        'restored' => 'Wiederhergestellt aus Sicherung vom :when (:backup)',
+        'restore_rolled_back' => 'Wiederherstellung zurückgenommen (:backup eingespielt)',
         'when' => 'Zeitpunkt',
         'who' => 'Durch',
         'what' => 'Änderung',
@@ -267,6 +269,7 @@ return [
             'restored' => 'wiederhergestellt',
             'undo_of' => 'Rücknahme vom :when',
             'state_done' => 'zurückgenommen am :when von :who',
+            'state_restored' => 'nicht mehr zurücknehmbar: Tabelle am :when wiederhergestellt',
             'state_partial' => '{1} teilweise zurückgenommen am :when von :who (1 übersprungen)|[2,*] teilweise zurückgenommen am :when von :who (:count übersprungen)',
             'hint_later' => '{1} Danach gab es auf dieser Tabelle 1 weitere Sammeländerung; ihre Datensätze bleiben. Zuerst die spätere zurücknehmen.|[2,*] Danach gab es auf dieser Tabelle :count weitere Sammeländerungen; ihre Datensätze bleiben. Zuerst die späteren zurücknehmen.',
             'hint_again' => 'Diese Sammeländerung wurde schon teilweise zurückgenommen; Datensätze, die schon zurück sind, bleiben unverändert.',

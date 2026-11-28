@@ -26,6 +26,7 @@ use App\Filament\Concerns\HandlesStaleRecords;
 use App\Filament\Concerns\RemembersTableColumns;
 use App\Filament\Concerns\RemembersTableState;
 use App\Livewire\DynamicDetailTable;
+use App\Models\App;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
@@ -139,6 +140,8 @@ class DynamicDataPage extends Page implements HasTable
         $customTable = $this->customTable();
 
         abort_unless($customTable->is_active, 404);
+        // App wird wiederhergestellt (B-141 W2): eigene Meldung statt „keine Berechtigung“.
+        abort_if(App::isRestoringId($customTable->app_id), 423);
         abort_unless(DataAccess::current($customTable, 'view'), 403);
         // Link auf eine Tabelle einer anderen App: in diese App wechseln (B-107).
         app(CurrentApp::class)->follow(($user = auth()->user()) instanceof User ? $user : null, $customTable->app_id);
@@ -219,6 +222,7 @@ class DynamicDataPage extends Page implements HasTable
     {
         $customTable = $this->customTable();
 
+        abort_if(App::isRestoringId($customTable->app_id), 423);
         abort_unless($customTable->is_active && DataAccess::current($customTable, 'view'), 403);
     }
 

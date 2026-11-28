@@ -1658,7 +1658,7 @@ fails, the scheduled removal stays with the message (status *Removal failed*); a
 cancelling and removing are recorded in the change log.
 
 **Backups per app:** **“Backups”** in the action menu of an app (permission *Apps: back up*) lists the backups of
-this app's data: time, kind (scheduled, manual, before update, before removal), records, files, size, SAFT version and
+this app's data: time, kind (scheduled, manual, before update, before removal, before restore), records, files, size, SAFT version and
 who made the backup. A backup contains all table designer tables of the app with their records (including the trash),
 the records and contents of their files and generated documents, and the structure of the app for comparison – but not
 computed fields (they are recomputed), connected tables, snapshots, the change log or other apps. Format
@@ -1678,8 +1678,40 @@ server.
   removal** SAFT additionally makes a backup of the app besides the full backup.
 - **Retention:** scheduled backups according to the task's values, the others per app at least 5 and otherwise 90 days.
 
-Restoring through the interface follows in a next version; until then the full backup remains the way
-([System administration](SYSADMIN_GUIDE.md)). Older full backups from before app backups can only be used by hand:
+**Restore** (super admin only) resets the app data to the state of a backup. Work in other apps since the backup is
+kept, as are the structure of the app, the change log and the number sequence counters.
+
+1. **“Restore …”** on a backup first checks without changing anything (for large apps on the job page, from where
+   **“Open preview”** leads back). The **preview** shows per table the records today and in the backup and how many
+   will change, come back (permanently deleted since) and be deleted (new since), plus notes and the **changes since the
+   backup** per person and table – this work will be lost. Tick “checked”.
+2. **Confirm:** note on the lock, who wrote in the app in the last 15 minutes, type the name of the app.
+
+Process and rules:
+
+- **The app is locked for everyone during the restore**, including the super admin: its tables show “Restore
+  running”, its menu entries are hidden, reports and tiles on its data state the reason, also in other apps. If an
+  import or another writing job of the app is still running, the restore waits for it for up to 10 minutes.
+- **The current state is backed up first** (kind “before restore”). If restoring fails or the job is cancelled, SAFT
+  restores this state automatically; the job then ends with “failed, the previous state has been restored”. If that
+  fails too, the app stays locked, the super admins get a message, and system administration restores a backup with
+  `app:restore … --recover`.
+- **Reconcile instead of replace:** records are changed, inserted or deleted by their number (id); identical ones stay
+  untouched. References of other apps to existing records are therefore kept. If another app (or a table new since)
+  refers to a record that would be deleted, the restore is not possible – the preview names the place. If the backup
+  refers to a record of another app that no longer exists, the reference is emptied and listed in the report.
+- **Structure changed since:** fields are matched by their key, renamed ones find their values. Removed fields and
+  tables are dropped, new fields keep their value in existing records. Obstacles are a required field new since for
+  returning records, values that no longer fit the field type, and duplicates in a field that is unique since.
+- **Without rules and notifications:** it is a restore, not a business change. Defaults, plugin checks, e-mails and
+  webhooks do not run; computed fields are recomputed afterwards. New records never get a number that was already
+  used; number sequences do not go back.
+- **Log:** per table one entry “restored from backup …” with the counts, shown in each record's history as a line
+  “Restored from backup of …”. **Undo** in the history and for bulk changes is no longer possible for entries before
+  the restore. The job page shows the report.
+- Files come back if the backup contains them; files without an entry are removed later by *Clean up files*.
+
+Older full backups from before app backups can only be used by hand:
 restore them into an empty helper database, point SAFT to it and back up the app there.
 
 **After the update:** existing installations get an app “Existing data” with all existing tables, menus, reports,

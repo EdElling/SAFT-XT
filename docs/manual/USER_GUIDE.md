@@ -313,6 +313,11 @@ message "Data conflict" appears, and the record stays deleted.
 > now” also during the day, a few seconds to minutes. Saving then reports “The app … is being backed up”, and the
 > window stays open with your input; save again after a moment. Reading and exporting continue.
 
+> **“Restore running”?** When the super admin restores the data of an app from a backup, the app is locked for
+> everyone: its tables show “Restore running”, its menu entries are missing, reports state the reason. Afterwards the
+> app is back, at the state of the backup; enter again what you recorded since. A record's history then shows
+> “Restored from backup of …”, and older entries can no longer be undone.
+
 ### 4.3 Related tables: the master-detail view
 
 Tables are often related: a **customer** has **orders**, an order has **order lines**. The master-detail view shows

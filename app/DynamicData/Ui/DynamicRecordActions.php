@@ -37,6 +37,7 @@ use App\Models\DynamicRecord;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Support\AppLocale;
+use App\Work\Types\AppRestoreWork;
 use App\Work\Types\DocumentsWork;
 use App\Work\Types\ExportWork;
 use App\Work\Types\RecordImportWork;
@@ -75,6 +76,7 @@ use Filament\Tables\Contracts\HasTable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
@@ -1140,7 +1142,7 @@ final class DynamicRecordActions
         // B-173: Rückgängig nur mit Recht „ändern“; eingeordnet wird am heutigen Stand des Datensatzes.
         $current = $table !== null && HistoryUndo::allowed($table, $record) ? $record->newQuery()->withTrashed()->find($record->getKey()) : null;
 
-        return $activities
+        $rows = $activities
             ->map(fn (Activity $a): array => [
                 'id' => (int) $a->getKey(),
                 'when' => AppLocale::dateTime($a->created_at) ?? '—',
@@ -1150,8 +1152,31 @@ final class DynamicRecordActions
                     ."\n".ActivityChanges::lines($a),
                 'undo' => $table !== null && $current instanceof DynamicRecord && $a->event === 'updated'
                     && (new HistoryUndo($a, $table, $current))->offered(),
-            ])
-            ->values()
-            ->all();
+            ]);
+
+        // B-141 W2: Wiederherstellungen der Tabelle im selben Zeitraum, als eigene Zeile („aus Sicherung vom …“).
+        $owner = $table ?? $record->customTable();
+
+        if ($owner instanceof CustomTable) {
+            $oldest = $activities->count() >= RecordHistory::LIMIT ? $activities->last()?->getKey() : null;
+            $restores = Activity::query()->with('causer')
+                ->where('subject_type', $owner->getMorphClass())->where('subject_id', $owner->id)
+                ->whereIn('event', [AppRestoreWork::LOG_EVENT, AppRestoreWork::ROLLBACK_EVENT])
+                ->when($oldest !== null, static fn ($query) => $query->where('id', '>', $oldest))
+                ->orderByDesc('id')->limit(RecordHistory::LIMIT)->get();
+
+            $rows = $rows->concat($restores->map(static fn (Activity $a): array => [
+                'id' => (int) $a->getKey(),
+                'when' => AppLocale::dateTime($a->created_at) ?? '—',
+                'who' => ActivityChanges::causerLabel($a),
+                'what' => __($a->event === AppRestoreWork::LOG_EVENT ? 'data.history.restored' : 'data.history.restore_rolled_back', [
+                    'when' => AppLocale::dateTime(filled($at = $a->properties['backup_at'] ?? null) ? Carbon::parse((string) $at) : null) ?? '—',
+                    'backup' => (string) ($a->properties['backup'] ?? ''),
+                ]),
+                'undo' => false,
+            ]))->sortByDesc('id')->take(RecordHistory::LIMIT);
+        }
+
+        return $rows->values()->all();
     }
 }

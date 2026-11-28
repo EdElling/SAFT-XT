@@ -8,6 +8,7 @@ use App\Apps\AppInterfaces;
 use App\DynamicData\DataAccess;
 use App\DynamicData\DynamicDataNamespace;
 use App\Exceptions\BusinessRuleException;
+use App\Models\App;
 use App\Models\CustomTable;
 use App\Models\Report;
 use App\Models\User;
@@ -61,6 +62,16 @@ final class ReportRunner
     public function resolve(Report|ReportDefinition $report, ?User $user): ResolvedReport
     {
         $resolved = $this->resolver->resolve($report instanceof Report ? $report->definitionObject() : $report);
+        // App wird gerade wiederhergestellt (B-141 W2): für niemanden lesbar, mit eigener Meldung statt „fehlendes Leserecht“.
+        $restoring = array_filter($resolved->tables, static fn (CustomTable $table): bool => App::isRestoringId($table->app_id));
+
+        if ($restoring !== []) {
+            $apps = App::query()->whereIn('id', array_unique(array_map(static fn (CustomTable $t): int => (int) $t->app_id, $restoring)))->get()
+                ->map(static fn (App $app): string => $app->displayName())->implode(', ');
+
+            throw new InvalidReportException([__('reports.errors.restoring', ['apps' => $apps])], 'report.restoring');
+        }
+
         // Schnittstellen anderer Apps (B-107, Etappe 5b): freigegebene Felder ohne eigenes Leserecht, solange die App aktiv ist.
         $interfaces = array_filter($resolved->tables, fn (CustomTable $table): bool => in_array($table->id, $resolved->interfaces, true));
         $unavailable = array_filter($interfaces, fn (CustomTable $table): bool => AppInterfaces::unavailable($table, $user));
