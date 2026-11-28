@@ -30,6 +30,9 @@ final class WriteContext
     /** @var list<Closure(): void> Wirkungen nach aussen, die auf den Commit des äussersten Schreibvorgangs warten. */
     private static array $afterCommit = [];
 
+    /** @var array<string, true> Prüfungen, die im äussersten Schreibvorgang schon gelaufen sind (once()). */
+    private static array $done = [];
+
     public static function active(): bool
     {
         return self::$stack !== [];
@@ -54,6 +57,30 @@ final class WriteContext
             return $callback();
         } finally {
             array_pop(self::$stack);
+
+            if (self::$stack === []) {
+                self::$done = [];
+            }
+        }
+    }
+
+    /**
+     * Eine Prüfung nur einmal je äusserstem Schreibvorgang ausführen (z. B. die Sperre einer App, AppLock): Was sie mit
+     * einer Sperre in der Transaktion festhält, gilt bis zum Commit. Ohne laufenden Schreibvorgang jedes Mal. Wirft die
+     * Prüfung, gilt sie nicht als erledigt.
+     *
+     * @param  Closure(): void  $check
+     */
+    public static function once(string $key, Closure $check): void
+    {
+        if (isset(self::$done[$key])) {
+            return;
+        }
+
+        $check();
+
+        if (self::active()) {
+            self::$done[$key] = true;
         }
     }
 

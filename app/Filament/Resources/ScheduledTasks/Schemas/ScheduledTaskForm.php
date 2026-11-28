@@ -9,6 +9,7 @@ use App\Models\ScheduledTask;
 use App\Tasks\Frequency;
 use App\Tasks\TaskRegistry;
 use App\Tasks\TaskSchedule;
+use App\Tasks\Types\AppBackupTask;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -50,10 +51,11 @@ class ScheduledTaskForm
                     ->label(__('tasks.fields.name'))
                     ->placeholder(fn (Get $get): string => is_string($get('type')) && $registry->has($get('type')) ? $registry->get($get('type'))->label() : '')
                     ->maxLength(120),
-                // App (B-107): System-Aufgaben haben keine; Aufgaben zu einer Tabelle übernehmen deren App beim Speichern.
+                // App (B-107): System-Aufgaben haben keine; Aufgaben zu einer Tabelle übernehmen deren App beim Speichern,
+                // „App sichern“ die App aus ihrem eigenen Feld (leer = alle Apps, B-141).
                 AppSelect::make()
-                    ->required(fn (Get $get): bool => blank($get('parameters.table_id')))
-                    ->hidden(fn (Get $get, ?ScheduledTask $record): bool => (bool) $record?->is_system || filled($get('parameters.table_id')))
+                    ->required(fn (Get $get, ?ScheduledTask $record): bool => ! self::ownAppField($get, $record))
+                    ->hidden(fn (Get $get, ?ScheduledTask $record): bool => (bool) $record?->is_system || self::ownAppField($get, $record))
                     ->helperText(__('tasks.fields.app_help')),
                 // Felder der gewählten Art; $get liest hier im umgebenden Formular (die Gruppe setzt nur ihren statePath).
                 Group::make(function (Get $get, ?ScheduledTask $record) use ($registry): array {
@@ -109,6 +111,12 @@ class ScheduledTaskForm
                     ->columnSpanFull(),
             ]),
         ]);
+    }
+
+    /** Die Art bestimmt die App selbst: über die Tabelle oder, bei „App sichern“, über ihr Feld „app“. */
+    private static function ownAppField(Get $get, ?ScheduledTask $record): bool
+    {
+        return filled($get('parameters.table_id')) || ($record->type ?? $get('type')) === AppBackupTask::KEY;
     }
 
     /**

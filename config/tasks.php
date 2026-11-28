@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Tasks\Types\ActivityPruneTask;
+use App\Tasks\Types\AppBackupTask;
 use App\Tasks\Types\BackupPruneTask;
 use App\Tasks\Types\DatabaseBackupTask;
 use App\Tasks\Types\DemoResetTask;
@@ -32,6 +33,7 @@ return [
         DemoResetTask::class,
         WorkPruneTask::class,
         SessionsPruneTask::class,
+        AppBackupTask::class,
     ],
 
     // Ein Lauf, der länger als so viele Stunden auf „läuft“ steht, gilt als abgebrochen.

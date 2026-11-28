@@ -335,6 +335,11 @@ supprimé.
 > l’enregistrement des modifications est refusé. Il en va de même pour les formulaires de l’administration (rôles,
 > utilisateurs, menus, tables …).
 
+> **L’app est en cours de sauvegarde ?** Pendant une sauvegarde, l’app est en lecture seule pour tous – en général la
+> nuit, après « Sauvegarder maintenant » aussi en journée, de quelques secondes à quelques minutes. L’enregistrement
+> signale alors « L’app … est en cours de sauvegarde », et la fenêtre reste ouverte avec vos saisies ; enregistrez à
+> nouveau dans un instant. La lecture et l’export continuent.
+
 ### 4.3 Tables liées : la vue maître-détail
 
 Les tables sont souvent liées entre elles : un **client** a des **commandes**, une commande a des **lignes de

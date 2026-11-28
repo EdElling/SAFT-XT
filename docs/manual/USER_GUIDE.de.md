@@ -323,6 +323,11 @@ bleibt gelöscht.
 > (im Verlauf als bewusstes Überschreiben vermerkt). Wurde der Datensatz gelöscht, wird das Speichern abgelehnt. Dasselbe
 > gilt für die Formulare der Verwaltung (Rollen, Benutzer, Menüs, Tabellen …).
 
+> **Die App wird gerade gesichert?** Während einer Sicherung ist die App für alle nur lesbar – meist nachts, nach
+> „Jetzt sichern“ auch tagsüber, einige Sekunden bis Minuten. Speichern meldet dann „Die App … wird gerade gesichert“,
+> und das Fenster bleibt mit Ihren Eingaben offen; speichern Sie nach einem Moment nochmals. Lesen und Exportieren gehen
+> weiter.
+
 ### 4.3 Verknüpfte Tabellen: die Master-Detail-Ansicht
 
 Tabellen sind oft miteinander verknüpft: Ein **Kunde** hat **Bestellungen**, eine Bestellung hat

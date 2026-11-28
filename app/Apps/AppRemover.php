@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Apps;
 
+use App\Apps\Backup\AppBackupFormat;
+use App\Apps\Backup\AppBackups;
 use App\Database\DatabaseBackup;
 use App\DynamicData\DynamicDataNamespace;
 use App\Exceptions\BusinessRuleException;
@@ -161,6 +163,7 @@ final readonly class AppRemover
             @set_time_limit(0);
             $dump = $this->backup->create();
             $this->backup->backupFiles($dump);
+            app(AppBackups::class)->run($app, AppBackupFormat::BEFORE_REMOVAL, $user);
 
             $this->removeContents($app);
             $app->delete();

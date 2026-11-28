@@ -190,7 +190,8 @@ class AppUpdateTest extends DynamicDataTestCase
         $this->assertSame('2.0', $this->sales->fresh()->version);
         $baseline = AppBaseline::query()->where('app_id', $this->sales->id)->latest('id')->first();
         $this->assertSame([AppBaseline::UPDATED, '2.0'], [$baseline->kind, $baseline->version]);
-        $this->assertCount(1, File::glob($this->storage.'/backups/*'), 'Vorher gesichert.');
+        $this->assertCount(1, File::files($this->storage.'/backups'), 'Vorher gesichert.');
+        $this->assertCount(1, File::glob($this->storage.'/backups/apps/'.$this->sales->uuid.'/*.saftapp.zip'), 'Die App allein auch.');
 
         // Dasselbe Paket noch einmal: nichts mehr zu tun (deaktiviertes Feld bleibt, bis man es löscht).
         $this->assertSame([], array_map(static fn (ChangeStep $s): string => $s->id, $this->plan($package)->steps));
@@ -375,7 +376,7 @@ class AppUpdateTest extends DynamicDataTestCase
             ->assertHasNoTableActionErrors()
             ->assertNotNotified(__('apps.update.done', ['name' => 'Verkauf']));
         $this->assertSame($baselines, AppBaseline::query()->where('app_id', $this->sales->id)->count());
-        $this->assertCount(1, File::glob($this->storage.'/backups/*'), 'Nur die Sicherung des ersten Laufs.');
+        $this->assertCount(1, File::files($this->storage.'/backups'), 'Nur die Sicherung des ersten Laufs.');
 
         // Ohne Recht keine Aktion.
         $this->actingAs($this->userWithPermissions(['apps.view', 'apps.manage', 'apps.install']));

@@ -229,7 +229,7 @@ and cursor are one unit), `LongSteps` allows exactly one indivisibly long step p
 tidies up on failure or cancellation (import takes back created records, snapshot discards the copy),
 `DescribesProgress` supplies the progress text. Results (files) are available for download for 24 h; the system task
 `work_prune` tidies hourly. Today export, data import, documents, snapshots, recomputation of computed fields,
-number backfill, bulk edit and the AI app designer run as work items.
+number backfill, bulk edit, app backup and the AI app designer run as work items.
 
 ## 9. Portability and quality assurance
 
@@ -449,3 +449,20 @@ no. n".
     *Consequence:* without cron, expired sessions remain (harmless, Laravel no longer reads them); no new `.env`
     variable, no read site, plugin API unchanged. A test with parallel processes is deliberately missing: the error
     occurred at random, and such a test would mostly pass with the old way too.
+
+33. **App lock in the write path, with token and expiry** (28.11.2026, B-141 W1, BACKUP_RESTORE.md §4.2). During an app
+    backup (job `app_backup`, format `saft-appdata/1`) the app is read-only: `AppLock` sets `apps.locked_kind`,
+    `lock_token`, `locked_at` and `locked_until` with the query builder, but only once no job of the app is open that
+    writes to its tables (`WritesRecords`, snapshots excluded). The before phase of the `RecordWriter` reads the lock
+    once per outermost write with `sharedLock()` on the app row (`WriteContext::once()`); setting the lock updates the
+    same row and therefore waits until running writes have committed. Writes are rejected with a
+    `BusinessRuleException` (code `apps.locked`), as are structure changes through `DynamicSchemaService`, new writing
+    jobs in `WorkService` and tasks of the app (skipped). The token lives in the job's state; every step extends the
+    lock by 10 minutes, `CleansUp` releases it on failure or cancellation, without extension it expires, and the backup
+    then fails instead of delivering a mixed state. *Why:* a job runs in steps of different processes, there is no read
+    transaction across all steps (no. 19); a lock in the UI only would let plugins, jobs and the plugin API through; a
+    binding to the job id is not possible because `WorkStep` (plugin API) does not know its job, and a lock without
+    expiry would stay after an aborted process. *Consequence:* one more query per write (not per read, `QueryBudgetTest`
+    unaffected); recomputing computed fields (`RecordWriter::persist()`) does not check the lock, computed fields are
+    not part of the backup; plugin API unchanged, plugins see the rejection as a `BusinessRuleException`. The restore
+    (W2) extends the lock with “fully locked”.

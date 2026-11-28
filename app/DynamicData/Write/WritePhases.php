@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DynamicData\Write;
 
+use App\Apps\AppLock;
 use App\DynamicData\DeleteGuard;
 use App\DynamicData\Files\RecordFiles;
 use App\DynamicData\Formula\Recalculator;
@@ -38,6 +39,7 @@ final class WritePhases
         private readonly RecordFiles $files,
         private readonly DeleteGuard $deleteGuard,
         private readonly NumberAssigner $numbers,
+        private readonly AppLock $lock,
     ) {}
 
     public function beforeSave(DynamicRecord $record, bool $creating, WriteOptions $options): void
@@ -153,6 +155,9 @@ final class WritePhases
         if (! $record->isWritable()) {
             throw new LogicException("Tabelle {$record->definitionName()} ist nur lesbar.");
         }
+
+        // Gesperrte App (B-141): während einer Sicherung nur lesbar.
+        $this->lock->assertRecordWritable($record);
     }
 
     /** Summen & Co. in Master-Datensätzen nachführen (berechnete Felder, Table-Designer). */

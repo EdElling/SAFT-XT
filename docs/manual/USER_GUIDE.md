@@ -309,6 +309,10 @@ message "Data conflict" appears, and the record stays deleted.
 > history as a deliberate overwrite). If the record has been deleted, saving is rejected. The same applies to the forms
 > of the administration (roles, users, menus, tables …).
 
+> **Is the app being backed up?** During a backup the app is read-only for everyone – usually at night, after “Back up
+> now” also during the day, a few seconds to minutes. Saving then reports “The app … is being backed up”, and the
+> window stays open with your input; save again after a moment. Reading and exporting continue.
+
 ### 4.3 Related tables: the master-detail view
 
 Tables are often related: a **customer** has **orders**, an order has **order lines**. The master-detail view shows

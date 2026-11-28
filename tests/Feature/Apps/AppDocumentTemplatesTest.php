@@ -106,6 +106,10 @@ class AppDocumentTemplatesTest extends DynamicDataTestCase
 
             return Process::result(output: "-- dump\n");
         });
+        // Sicherungen (Datenbank und App) in einen eigenen Ordner, nicht nach storage/backups der Installation.
+        $storage = sys_get_temp_dir().'/saft-app-templates-'.uniqid();
+        $this->app->useStoragePath($storage);
+        $this->beforeApplicationDestroyed(static fn () => File::deleteDirectory($storage));
         $admin = $this->superAdmin();
         $base = $this->export();
         AppBaseline::query()->create(['app_id' => $this->shop->id, 'kind' => AppBaseline::INSTALLED, 'version' => '1.0', 'definition' => $base, 'installed_by' => $admin->id]);

@@ -88,6 +88,12 @@ class App extends BaseApp
         return $id === null || ! in_array($id, self::inactiveIds(), true);
     }
 
+    /** Name in der Sprache der Anwendung (mit Ersatzsprache); typisiert statt (string) auf das übersetzbare Attribut. */
+    public function displayName(): string
+    {
+        return (string) $this->getTranslation('name', app()->getLocale());
+    }
+
     public function removalPending(): bool
     {
         return $this->removal_due_at !== null;

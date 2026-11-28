@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Apps\Update;
 
+use App\Apps\Backup\AppBackupFormat;
+use App\Apps\Backup\AppBackups;
 use App\Apps\Definition\AppInstaller;
 use App\Apps\Definition\DefinitionObjects;
 use App\Apps\Definition\References;
@@ -54,6 +56,7 @@ final class ChangeExecutor
         private readonly SchemaImporter $importer,
         private readonly References $refs,
         private readonly DatabaseBackup $backup,
+        private readonly AppBackups $appBackups,
         private readonly DefinitionObjects $objects,
         private readonly AppInstaller $installer,
     ) {}
@@ -84,6 +87,8 @@ final class ChangeExecutor
         $this->target = $plan->target;
         $dump = $this->backup->create();
         $this->backup->backupFiles($dump);
+        // Dazu die Daten der App allein (B-141): lassen sich ohne die übrigen Apps zurückholen.
+        $this->appBackups->run($app, AppBackupFormat::BEFORE_UPDATE, $user);
         $this->done = [];
 
         try {

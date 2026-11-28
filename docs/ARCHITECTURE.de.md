@@ -232,7 +232,7 @@ Zusätze zum Vertrag: `WritesRecords` führt Schritt und Fortschritt in einer `R
 `CleansUp` räumt bei Fehlschlag oder Abbruch auf (Import nimmt angelegte Datensätze zurück, Datenstand verwirft die
 Kopie), `DescribesProgress` liefert den Fortschrittstext. Ergebnisse (Dateien) stehen 24 h zum Download; die
 System-Aufgabe `work_prune` räumt stündlich. Als Arbeiten laufen heute Export, Datenimport, Dokumente, Datenstände,
-Nachberechnung berechneter Felder, Nachnummerieren, Sammeländerung und der KI-App-Designer.
+Nachberechnung berechneter Felder, Nachnummerieren, Sammeländerung, App-Sicherung und der KI-App-Designer.
 
 ## 9. Portabilität und Qualitätssicherung
 
@@ -462,3 +462,21 @@ durch Nr. n“ markiert.
     bleiben abgelaufene Sitzungen liegen (harmlos, Laravel liest sie nicht mehr); keine neue `.env`-Variable, keine
     Lesestelle, Plugin-API unverändert. Ein Test mit parallelen Prozessen fehlt bewusst: Der Fehler trat zufällig auf,
     ein solcher Test wäre auch mit dem alten Weg meist grün.
+
+33. **Sperre einer App im Schreibweg, mit Kennzeichen und Ablaufzeit** (28.11.2026, B-141 W1, BACKUP_RESTORE.md §4.2).
+    Während einer App-Sicherung (Arbeit `app_backup`, Format `saft-appdata/1`) ist die App nur lesbar: `AppLock` setzt
+    `apps.locked_kind`, `lock_token`, `locked_at` und `locked_until` mit dem Query Builder, aber erst, wenn keine Arbeit
+    der App offen ist, die in ihre Tabellen schreibt (`WritesRecords`, ohne Datenstände). Die Vorher-Phase des
+    `RecordWriter` liest die Sperre einmal je äusserstem Schreibvorgang mit `sharedLock()` auf der App-Zeile
+    (`WriteContext::once()`); das Setzen ändert dieselbe Zeile und wartet so, bis laufende Schreibvorgänge committet
+    sind. Abgelehnt wird mit `BusinessRuleException` (Code `apps.locked`), ebenso Strukturänderungen über
+    `DynamicSchemaService`, neue schreibende Arbeiten in `WorkService` und Aufgaben der App (übersprungen). Das
+    Kennzeichen steht im Zustand der Arbeit; jeder Schritt verlängert die Sperre um 10 Minuten, `CleansUp` hebt sie bei
+    Fehler oder Abbruch auf, ohne Verlängerung verfällt sie, und die Sicherung scheitert dann, statt einen gemischten
+    Stand zu liefern. *Warum:* Eine Arbeit läuft in Schritten verschiedener Prozesse, eine Lese-Transaktion über alle
+    Schritte gibt es nicht (Nr. 19); eine Sperre nur in der Oberfläche liesse Plugins, Arbeiten und die Plugin-API durch;
+    eine Bindung an die ID der Arbeit ginge nicht, weil `WorkStep` (Plugin-API) seine Arbeit nicht kennt, und eine
+    Sperre ohne Ablauf bliebe nach einem abgebrochenen Prozess stehen. *Folge:* eine Abfrage mehr je Schreibvorgang
+    (nicht je Lesen, `QueryBudgetTest` unberührt); Nachberechnen berechneter Felder (`RecordWriter::persist()`) prüft die
+    Sperre nicht, berechnete Felder gehören nicht in die Sicherung; Plugin-API unverändert, Plugins sehen die Ablehnung
+    als `BusinessRuleException`. Die Wiederherstellung (W2) erweitert die Sperre um „ganz gesperrt“.

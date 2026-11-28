@@ -1133,6 +1133,7 @@ deren **Parameter** und einen **Zeitplan**:
 | Sitzungen aufräumen (System) | – | löscht abgelaufene Anmeldesitzungen (älter als die Sitzungsdauer, Vorgabe 120 Minuten) aus der Datenbank bzw. als Dateien; ersetzt das Aufräumen, das Laravel sonst nebenbei in Anfragen erledigt. Bei Sitzungen in Redis oder Memcached „übersprungen“, dort laufen sie selbst ab; Vorgabe stündlich zur Minute 40 |
 | Datenbank sichern (System) | Dateien aus Dateifeldern mitsichern (Vorgabe an) | Sicherung wie `php artisan db:backup` nach `storage/backups`, die Dateien aus Dateifeldern als ZIP daneben (nur wenn sie auf dem Server liegen); scheitert sie, nennt der Lauf den Grund und die Glocke meldet es den Super-Admins; Vorgabe täglich 02:30 |
 | Sicherungen aufräumen (System) | Sicherungen aufbewahren (Tage, Vorgabe 14); mindestens behalten (Vorgabe 3) | löscht ältere Sicherungen in `storage/backups` (eine Sicherung und ihr ZIP zählen als eine), die neuesten bleiben immer; Vorgabe täglich 02:45 |
+| App sichern | App (leer: alle aktiven Apps); Dateien mitsichern (Vorgabe an); mindestens behalten (Vorgabe 7); Sicherungen aufbewahren (Tage, Vorgabe 30) | sichert die Daten jeder App einzeln nach `storage/backups/apps` ([Sicherungen je App](#15-apps-fachanwendungen)); während der Sicherung ist die App nur lesbar; ist sie gesperrt oder läuft dort ein Import oder eine andere schreibende Arbeit, wird sie übersprungen und beim nächsten Termin gesichert; ab Werk eine Aufgabe für alle Apps, täglich 02:50, die sich ändern und löschen lässt |
 | Dateien aufräumen (System) | – | löscht verwaiste Dateien aus Dateifeldern: Uploads aus abgebrochenen Formularen, Dateien von Datensätzen, die es nicht mehr gibt, und Dateien ohne Eintrag – jeweils erst nach 24 Stunden; fehlende Dateien nennt der Lauf nur; Vorgabe täglich 03:00 |
 | App-Daten zurücksetzen (System) | Apps (die installierten Demo-Apps, mit dem Namen ihrer App); vorher sichern (Vorgabe an) | löscht die **Daten** der gewählten Apps und lädt den Auslieferungsstand neu – Tabellen, Menüs, Auswertungen und Rechte bleiben; angehängte Dateien der Demo-Tabellen werden gelöscht (vorher mitgesichert). Für öffentliche Demos; ausgeliefert ausgeschaltet und nur wirksam, wenn der Server es mit `DEMO_RESET=true` erlaubt (sonst „übersprungen“); Vorgabe täglich 04:00 |
 
@@ -1194,7 +1195,7 @@ einspielen; bei Fehler oder Abbruch alles zurück), **Dokumente erstellen** (Sam
 gespeicherten Schritt), **Datenstand ziehen** (Table-Connector), **Berechnete Felder neu berechnen** (nach einer
 Formeländerung im Table-Designer oder `php artisan computed:recompute`, siehe
 [Systemadministration](SYSADMIN_GUIDE.de.md#4-geplante-aufgaben-und-cron)) sowie **App entwerfen**, **App erzeugen**
-und **Auswertungen der App anlegen** (KI-App-Designer). Plugins können eigene Arten mitbringen.
+und **Auswertungen der App anlegen** (KI-App-Designer). Dazu **App sichern** (siehe [Apps](#15-apps-fachanwendungen)). Plugins können eigene Arten mitbringen.
 
 **Starten und kurz mitarbeiten:** Eine Aktion wie „Exportieren“ startet die Arbeit und arbeitet einige Sekunden im
 Hintergrund der Anfrage mit. Ist sie dann fertig – der Normalfall bei kleinen Mengen –, bekommt die Person das Ergebnis
@@ -1710,6 +1711,31 @@ Rollen, Tabellen mit Daten und Dateien, das Handbuch und die App gelöscht; die 
 der Personen werden bereinigt. Scheitert ein Schritt, bleibt die Vormerkung mit der Meldung stehen (Status *Entfernen
 fehlgeschlagen*); ein neuer Versuch setzt fort. Vormerken, Abbrechen und Entfernen stehen im Änderungsprotokoll.
 
+**Sicherungen je App:** **„Sicherungen“** im Aktionsmenü einer App (Recht *Apps: sichern*) listet die Sicherungen
+der Daten dieser App: Zeitpunkt, Art (geplant, von Hand, vor Aktualisieren, vor Entfernen), Datensätze, Dateien, Grösse,
+SAFT-Version und wer gesichert hat. Eine Sicherung enthält alle Tabellen des Table-Designers der App mit ihren
+Datensätzen (auch im Papierkorb), die Angaben und Inhalte ihrer Dateien und erzeugten Dokumente sowie den Aufbau der App
+zum Vergleich – nicht aber berechnete Felder (sie werden neu berechnet), angebundene Tabellen, Datenstände, das
+Änderungsprotokoll und andere Apps. Format `saft-appdata/1`, eine ZIP-Datei je Sicherung unter
+`storage/backups/apps/<Kennung der App>/`, lesbar nur für den Webserver.
+
+- **„Jetzt sichern“** startet die Sicherung als [Arbeit](#arbeiten); kleine Apps sind nach wenigen Sekunden fertig,
+  sonst öffnet sich die Seite der Arbeit mit dem Fortschritt.
+- **Während der Sicherung ist die App für alle nur lesbar:** Lesen, Auswertungen und Export gehen weiter; wer speichert,
+  erhält „Die App wird gerade gesichert …“ und speichert nach der Sicherung nochmals – die Eingaben bleiben im
+  Formular. Den Aufbau der App (Tabellen, Felder) ändert in dieser Zeit niemand, Importe, Sammeländerungen und andere
+  schreibende Arbeiten der App starten nicht, ihre Aufgaben laufen beim nächsten Termin. Andere Apps sind nicht
+  betroffen. Läuft beim Start schon eine schreibende Arbeit der App, beginnt die Sicherung nicht.
+- **Herunterladen** und **Löschen** nur der Super-Admin: Die Sicherungen enthalten alle Personendaten der App. Beides
+  steht im Änderungsprotokoll.
+- **Geplant** über die Aufgabe [App sichern](#12-geplante-aufgaben) (ab Werk täglich für alle Apps). **Vor
+  Aktualisieren und Entfernen** legt SAFT neben der Vollsicherung zusätzlich eine Sicherung der App an.
+- **Aufbewahrung:** geplante Sicherungen nach den Werten der Aufgabe, die übrigen je App mindestens 5 und sonst 90 Tage.
+
+Wiederherstellen über die Oberfläche folgt in einer nächsten Version; bis dahin bleibt die Vollsicherung der Weg
+([Systemadministration](SYSADMIN_GUIDE.de.md)). Ältere Vollsicherungen von vor den App-Sicherungen lassen sich nur von
+Hand verwerten: in eine leere Hilfsdatenbank einspielen, SAFT darauf zeigen lassen und dort die App sichern.
+
 **Nach dem Update:** Bestehende Installationen erhalten eine App „Bestehende Daten“ mit allen vorhandenen Tabellen,
 Menüs, Auswertungen, Rollen und Aufgaben; System-Menüs, Systemrollen und System-Aufgaben bleiben ohne App. Neue
 Installationen beginnen ohne App; die Demo-Daten legen je eine eigene App an (Shop, Lager, Forschung). Aufteilen lässt sich „Bestehende Daten“ mit „In andere App verschieben“
@@ -1983,6 +2009,7 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | Apps: anzeigen | Seite „Apps“ und Datenmodell je App öffnen |
 | Apps: verwalten | Apps anlegen, bearbeiten, aktivieren und deaktivieren, Handbuch hochladen, Tabellen verschieben, leere Apps löschen |
 | Apps: exportieren | eine App als Datei (`saft-app/1`) herunterladen |
+| Apps: sichern | Sicherungen einer App ansehen und „Jetzt sichern“ (Herunterladen, Löschen: nur Super-Admin) |
 | Apps: installieren | eine App aus einer solchen Datei installieren, auch als Kopie |
 | Apps: aktualisieren | eine installierte App aus einer neueren Datei derselben App aktualisieren (Änderungsplan) |
 | Apps: mit KI entwerfen | eine neue App mit dem KI-App-Designer entwerfen und erzeugen |

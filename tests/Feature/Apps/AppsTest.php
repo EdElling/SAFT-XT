@@ -190,6 +190,8 @@ class AppsTest extends DynamicDataTestCase
     public function test_migration_creates_no_app_for_a_fresh_installation(): void
     {
         App::query()->each(static fn (App $app) => $app->delete());
+        // Die Aufgabe „App sichern“ legt erst Migration 106 an, auf einer frischen Installation also nach 075.
+        ScheduledTask::query()->where('type', 'app_backup')->delete();
 
         (require database_path('migrations/0001_01_01_000075_assign_existing_objects_to_app.php'))->up();
 

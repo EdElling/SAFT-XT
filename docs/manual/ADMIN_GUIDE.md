@@ -1095,6 +1095,7 @@ foreign key). For large connected tables the source field should have an index i
 | Clean up sessions (system) | – | deletes expired login sessions (older than the session lifetime, default 120 minutes) from the database or as files; replaces the cleanup Laravel otherwise does on the side in requests. With sessions in Redis or Memcached “skipped”, they expire there on their own; default hourly at minute 40 |
 | Back up database (system) | include files from file fields (default on) | backup like `php artisan db:backup` to `storage/backups`, the files from file fields as a ZIP alongside (only if they are stored on the server); if it fails, the run names the reason and the bell notifies the super admins; default daily 02:30 |
 | Clean up backups (system) | keep backups (days, default 14); always keep at least (default 3) | deletes older backups in `storage/backups` (a backup and its ZIP count as one), the newest always stay; default daily 02:45 |
+| Back up app | app (empty: all active apps); include files (default on); always keep at least (default 7); keep backups (days, default 30) | backs up the data of each app separately to `storage/backups/apps` ([backups per app](#15-apps-business-applications)); during the backup the app is read-only; if it is locked or an import or another writing job is running there, it is skipped and backed up at the next run; by default one task for all apps, daily 02:50, which can be changed and deleted |
 | Clean up files (system) | – | deletes orphaned files from file fields: uploads from cancelled forms, files of records that no longer exist and files without entry – each only after 24 hours; the run only names missing files; default daily 03:00 |
 | Reset app data (system) | apps (the installed demo apps, with the name of their app); back up first (default on) | deletes the **data** of the chosen apps and reloads the delivered state – tables, menus, reports and permissions stay; attached files of the demo tables are deleted (backed up first). For public demos; delivered switched off and only effective if the server allows it with `DEMO_RESET=true` (otherwise "skipped"); default daily 04:00 |
 
@@ -1152,7 +1153,7 @@ web server. Types: **Export** (list as Excel or CSV), **Import data** (check, th
 is rolled back), **Create documents** (bulk action, emails after each saved step), **Take snapshot** (table connector),
 **Recompute computed fields** (after a formula change in the table designer or `php artisan computed:recompute`, see
 [System administration](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)) as well as **Design app**, **Create app** and
-**Create the app's reports** (AI app designer). Plugins can bring their own types.
+**Create the app's reports** (AI app designer). In addition **Back up app** (see [Apps](#15-apps-business-applications)). Plugins can bring their own types.
 
 **Start and help briefly:** An action such as "Export" starts the job and works along for a few seconds within the
 request. If the job is done by then – the normal case for small amounts –, the person gets the result as usual
@@ -1656,6 +1657,31 @@ with data and files, the manual and the app; the current app and dashboard layou
 fails, the scheduled removal stays with the message (status *Removal failed*); a new attempt continues. Scheduling,
 cancelling and removing are recorded in the change log.
 
+**Backups per app:** **“Backups”** in the action menu of an app (permission *Apps: back up*) lists the backups of
+this app's data: time, kind (scheduled, manual, before update, before removal), records, files, size, SAFT version and
+who made the backup. A backup contains all table designer tables of the app with their records (including the trash),
+the records and contents of their files and generated documents, and the structure of the app for comparison – but not
+computed fields (they are recomputed), connected tables, snapshots, the change log or other apps. Format
+`saft-appdata/1`, one ZIP file per backup under `storage/backups/apps/<id of the app>/`, readable only by the web
+server.
+
+- **“Back up now”** starts the backup as a [job](#jobs); small apps are done after a few seconds, otherwise the job's
+  page opens with the progress.
+- **During the backup the app is read-only for everyone:** reading, reports and export continue; whoever saves gets
+  “The app is being backed up …” and saves again after the backup – the entries stay in the form. Nobody changes the
+  app's structure (tables, fields) during that time, imports, bulk edits and other writing jobs of the app do not
+  start, its tasks run at their next time. Other apps are not affected. If a writing job of the app is already running
+  at the start, the backup does not begin.
+- **Download** and **Delete** only for the super admin: the backups contain all personal data of the app. Both are
+  recorded in the change log.
+- **Scheduled** via the task [Back up app](#12-scheduled-tasks) (by default daily for all apps). **Before update and
+  removal** SAFT additionally makes a backup of the app besides the full backup.
+- **Retention:** scheduled backups according to the task's values, the others per app at least 5 and otherwise 90 days.
+
+Restoring through the interface follows in a next version; until then the full backup remains the way
+([System administration](SYSADMIN_GUIDE.md)). Older full backups from before app backups can only be used by hand:
+restore them into an empty helper database, point SAFT to it and back up the app there.
+
 **After the update:** existing installations get an app “Existing data” with all existing tables, menus, reports,
 roles and tasks; system menus, system roles and system tasks stay without an app. New installations start without an
 app; the demo data create one app each (Shop, Warehouse, Research). “Existing data” can be split with “Move to another app” (above).
@@ -1928,6 +1954,7 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Apps: view | open the “Apps” page and the data model per app |
 | Apps: manage | create, edit, activate and deactivate apps, upload the manual, move tables, delete empty apps |
 | Apps: export | download an app as a file (`saft-app/1`) |
+| Apps: back up | view the backups of an app and “Back up now” (download, delete: super admin only) |
 | Apps: install | install an app from such a file, also as a copy |
 | Apps: update | update an installed app from a newer file of the same app (change plan) |
 | Apps: design with AI | design and create a new app with the AI app designer |

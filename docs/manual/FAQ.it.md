@@ -46,6 +46,8 @@
    - [Quando e da chi è stato creato un record?](#quando-e-da-chi-è-stato-creato-un-record)
    - [Come annullo una singola modifica?](#come-annullo-una-singola-modifica)
    - [Come trovo i record in cui un campo è vuoto?](#come-trovo-i-record-in-cui-un-campo-è-vuoto)
+   - [Al salvataggio SAFT segnala che è in corso il backup dell’app.](#al-salvataggio-saft-segnala-che-è-in-corso-il-backup-dellapp)
+   - [Come recupero uno stato precedente dei dati dopo un errore?](#come-recupero-uno-stato-precedente-dei-dati-dopo-un-errore)
 
 ---
 ## Domande frequenti
@@ -295,3 +297,18 @@ compilati**) accanto all’immissione; per elenchi di selezione, collegamenti e 
 Sopra la tabella compare un’etichetta come «Numero fattura: vuoto». Con l’elenco filtrato proseguite: esportare, oppure
 selezionare tutto e modificare insieme. I campi obbligatori non hanno questa scelta perché non sono mai vuoti. Vedi
 [Manuale utente 4.1](USER_GUIDE.it.md#41-la-vista-tabella).
+
+### Al salvataggio SAFT segnala che è in corso il backup dell’app.
+
+Durante il backup di un’app, questa è solo in lettura per tutti – pochi secondi per le app piccole, alcuni minuti per
+quelle grandi. I dati inseriti restano nel modulo: attenda un momento e salvi di nuovo. Lettura, report ed esportazione
+continuano durante il backup, le altre app non sono toccate. Il backup pianificato avviene di solito di notte. Vedi
+[Manuale di amministrazione, capitolo 15](ADMIN_GUIDE.it.md#15-app-applicazioni-specialistiche).
+
+### Come recupero uno stato precedente dei dati dopo un errore?
+
+Di fabbrica SAFT esegue ogni notte il backup dei dati di ogni app separatamente, e anche prima di ogni aggiornamento e
+rimozione di un’app. L’elenco si trova presso l’app in **Backup** (diritto *App: eseguire backup*). Le singole
+modifiche si annullano nella cronologia del record, una modifica multipla in «Ultime modifiche multiple». Riportare
+un’intera app allo stato di un backup non è ancora possibile tramite l’interfaccia; si rivolga all’amministrazione. Vedi
+[Manuale di amministrazione, capitolo 15](ADMIN_GUIDE.it.md#15-app-applicazioni-specialistiche).

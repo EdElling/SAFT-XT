@@ -320,6 +320,11 @@ un campo univoco, compare il messaggio «Conflitto di dati» e il record resta e
 > cronologia come sovrascrittura voluta). Se il record è stato eliminato, il salvataggio viene rifiutato. Lo stesso vale
 > per i moduli dell’amministrazione (ruoli, utenti, menu, tabelle …).
 
+> **È in corso il backup dell’app?** Durante un backup l’app è solo in lettura per tutti – di solito di notte, dopo
+> «Esegui backup ora» anche di giorno, da pochi secondi ad alcuni minuti. Il salvataggio segnala allora «L’app … è in
+> fase di backup», e la finestra resta aperta con i vostri dati; salvate di nuovo tra un momento. Lettura ed
+> esportazione continuano.
+
 ### 4.3 Tabelle collegate: la vista master-detail
 
 Le tabelle sono spesso collegate tra loro: un **cliente** ha **ordini**, un ordine ha **righe d’ordine**. La vista

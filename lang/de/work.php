@@ -23,6 +23,7 @@ return [
         'app_designer_reports' => 'Auswertungen der App anlegen',
         'number_backfill' => 'Leere Nummern vergeben',
         'bulk_records' => 'Sammeländerung',
+        'app_backup' => 'App sichern',
     ],
     'export' => [
         'done' => '1 Zeile exportiert.|:count Zeilen exportiert.',

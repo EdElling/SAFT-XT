@@ -1185,6 +1185,7 @@ devant le libellé.
 | Nettoyer les sessions (système) | – | supprime les sessions de connexion expirées (plus anciennes que la durée de session, 120 minutes par défaut) de la base de données ou sous forme de fichiers ; remplace le nettoyage que Laravel fait sinon au passage dans les requêtes. Avec des sessions dans Redis ou Memcached « ignorée », elles y expirent d’elles-mêmes ; par défaut toutes les heures à la minute 40 |
 | Sauvegarder la base de données (système) | sauvegarder aussi les fichiers des champs de fichiers (activé par défaut) | sauvegarde comme `php artisan db:backup` vers `storage/backups`, les fichiers des champs de fichiers en ZIP à côté (seulement s’ils se trouvent sur le serveur) ; en cas d’échec, l’exécution en indique la raison et la cloche avertit les super-admins ; par défaut tous les jours à 02:30 |
 | Nettoyer les sauvegardes (système) | conserver les sauvegardes (jours, 14 par défaut) ; conserver au moins (3 par défaut) | supprime les sauvegardes plus anciennes dans `storage/backups` (une sauvegarde et son ZIP comptent pour une), les plus récentes restent toujours ; par défaut tous les jours à 02:45 |
+| Sauvegarder l’app | app (vide : toutes les apps actives) ; sauvegarder aussi les fichiers (activé par défaut) ; conserver au moins (7 par défaut) ; conserver les sauvegardes (jours, 30 par défaut) | sauvegarde les données de chaque app séparément vers `storage/backups/apps` ([sauvegardes par app](#15-apps-applications-métier)) ; pendant la sauvegarde, l’app est en lecture seule ; si elle est verrouillée ou si un import ou un autre travail d’écriture y est en cours, elle est ignorée et sauvegardée à la prochaine échéance ; par défaut une tâche pour toutes les apps, tous les jours à 02:50, modifiable et supprimable |
 | Nettoyer les fichiers (système) | – | supprime les fichiers orphelins des champs de fichiers : téléversements de formulaires interrompus, fichiers d’enregistrements qui n’existent plus et fichiers sans entrée – chaque fois seulement après 24 heures ; l’exécution ne fait que signaler les fichiers manquants ; par défaut tous les jours à 03:00 |
 | Réinitialiser les données d’app (système) | apps (les apps de démo installées, avec le nom de leur app) ; sauvegarder auparavant (activé par défaut) | supprime les **données** des apps choisies et recharge l’état livré – tables, menus, analyses et droits restent ; les fichiers joints des tables de démo sont supprimés (sauvegardés auparavant). Pour les démos publiques ; livrée désactivée et effective seulement si le serveur l’autorise avec `DEMO_RESET=true` (sinon « ignorée ») ; par défaut tous les jours à 04:00 |
 
@@ -1249,7 +1250,7 @@ puis importer ; en cas d’erreur ou d’annulation, tout est retiré), **Créer
 chaque étape enregistrée), **Prendre un état des données** (Connecteur de tables), **Recalculer les champs calculés**
 (après une modification de formule dans le concepteur de tables ou `php artisan computed:recompute`, voir
 [Administration système](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)) ainsi que **Concevoir une app**, **Créer une
-app** et **Créer les rapports de l’app** (concepteur d’app IA). Les plugins peuvent apporter leurs propres types.
+app** et **Créer les rapports de l’app** (concepteur d’app IA). En plus **Sauvegarder l’app** (voir [Apps](#15-apps-applications-métier)). Les plugins peuvent apporter leurs propres types.
 
 **Démarrer et aider brièvement :** une action comme « Exporter » démarre le travail et y participe quelques secondes
 dans la requête. S’il est alors terminé – le cas normal pour de petites quantités –, la personne obtient le résultat
@@ -1785,6 +1786,33 @@ l’app actuelle et la disposition du tableau de bord des personnes sont nettoy�
 reste avec le message (statut *Échec du retrait*) ; une nouvelle tentative reprend. Planification, annulation et retrait
 figurent dans le journal des modifications.
 
+**Sauvegardes par app :** **« Sauvegardes »** dans le menu d’actions d’une app (droit *Apps : sauvegarder*) liste les
+sauvegardes des données de cette app : moment, type (planifiée, manuelle, avant mise à jour, avant suppression),
+enregistrements, fichiers, taille, version de SAFT et auteur. Une sauvegarde contient toutes les tables du concepteur de
+tables de l’app avec leurs enregistrements (corbeille comprise), les fiches et contenus de leurs fichiers et documents
+générés ainsi que la structure de l’app pour comparaison – mais pas les champs calculés (ils sont recalculés), les
+tables connectées, les états des données, le journal des modifications ni les autres apps. Format `saft-appdata/1`, un
+fichier ZIP par sauvegarde sous `storage/backups/apps/<identifiant de l’app>/`, lisible uniquement par le serveur web.
+
+- **« Sauvegarder maintenant »** lance la sauvegarde comme [travail](#travaux) ; les petites apps sont prêtes en
+  quelques secondes, sinon la page du travail s’ouvre avec l’avancement.
+- **Pendant la sauvegarde, l’app est en lecture seule pour tous :** lecture, rapports et export continuent ; qui
+  enregistre reçoit « L’app est en cours de sauvegarde … » et enregistre à nouveau après la sauvegarde – les saisies
+  restent dans le formulaire. Personne ne modifie la structure de l’app (tables, champs) pendant ce temps, les imports,
+  modifications groupées et autres travaux d’écriture de l’app ne démarrent pas, ses tâches s’exécutent à la prochaine
+  échéance. Les autres apps ne sont pas concernées. Si un travail d’écriture de l’app est déjà en cours au départ, la
+  sauvegarde ne commence pas.
+- **Télécharger** et **Supprimer** uniquement pour le super-admin : les sauvegardes contiennent toutes les données
+  personnelles de l’app. Les deux sont consignés dans le journal des modifications.
+- **Planifiée** via la tâche [Sauvegarder l’app](#12-tâches-planifiées) (par défaut tous les jours pour toutes les
+  apps). **Avant la mise à jour et la suppression**, SAFT crée en plus de la sauvegarde complète une sauvegarde de l’app.
+- **Conservation :** les sauvegardes planifiées selon les valeurs de la tâche, les autres par app au moins 5 et sinon
+  90 jours.
+
+La restauration via l’interface suivra dans une prochaine version ; d’ici là, la sauvegarde complète reste la voie
+([Administration système](SYSADMIN_GUIDE.md)). Les sauvegardes complètes antérieures aux sauvegardes par app ne
+s’exploitent qu’à la main : les restaurer dans une base auxiliaire vide, y faire pointer SAFT et y sauvegarder l’app.
+
 **Après la mise à jour :** les installations existantes reçoivent une app « Données existantes » avec toutes les
 tables, menus, rapports, rôles et tâches existants ; les menus, rôles et tâches système restent sans app. Les nouvelles
 installations commencent sans app ; les données de démo créent chacune leur propre app (Boutique, Entrepôt, Recherche). « Données existantes » se répartit avec « Déplacer vers une autre
@@ -2066,6 +2094,7 @@ entrée de menu).
 | Apps: afficher | ouvrir la page « Apps » et le modèle de données par app |
 | Apps: gérer | créer, modifier, activer et désactiver des apps, téléverser le manuel, déplacer des tables, supprimer les apps vides |
 | Apps: exporter | télécharger une app sous forme de fichier (`saft-app/1`) |
+| Apps : sauvegarder | voir les sauvegardes d’une app et « Sauvegarder maintenant » (télécharger, supprimer : super-admin uniquement) |
 | Apps: installer | installer une app à partir d’un tel fichier, aussi comme copie |
 | Apps: mettre à jour | mettre à jour une app installée à partir d’un fichier plus récent de la même app (plan de modifications) |
 | Apps: concevoir avec l’IA | concevoir et créer une nouvelle app avec le concepteur d’apps IA |

@@ -23,6 +23,7 @@ return [
         'app_designer_reports' => 'Creare i report dell’app',
         'number_backfill' => 'Assegnare i numeri vuoti',
         'bulk_records' => 'Modifica multipla',
+        'app_backup' => 'Backup dell’app',
     ],
     'export' => [
         'done' => '1 riga esportata.|:count righe esportate.',

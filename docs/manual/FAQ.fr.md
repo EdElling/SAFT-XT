@@ -46,6 +46,8 @@
    - [Quand et par qui un enregistrement a-t-il été créé ?](#quand-et-par-qui-un-enregistrement-a-t-il-été-créé-)
    - [Comment annuler une seule modification ?](#comment-annuler-une-seule-modification-)
    - [Comment trouver les enregistrements dont un champ est vide ?](#comment-trouver-les-enregistrements-dont-un-champ-est-vide-)
+   - [Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.](#lors-de-lenregistrement-saft-indique-que-lapp-est-en-cours-de-sauvegarde)
+   - [Comment retrouver un état antérieur des données après une erreur ?](#comment-retrouver-un-état-antérieur-des-données-après-une-erreur-)
 
 ---
 ## Questions fréquentes
@@ -303,3 +305,18 @@ uniquement**) à côté de la saisie ; pour les listes de sélection, les liaiso
 la liste. Une étiquette telle que « Numéro de facture : vide » apparaît au-dessus du tableau. Vous continuez avec la
 liste filtrée : exporter, ou tout sélectionner et modifier ensemble. Les champs obligatoires n’ont pas ce choix, car
 ils ne sont jamais vides. Voir [Manuel d’utilisation 4.1](USER_GUIDE.fr.md#41-la-vue-tableau).
+
+### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.
+
+Pendant la sauvegarde d’une app, celle-ci est en lecture seule pour tous – quelques secondes pour les petites apps,
+quelques minutes pour les grandes. Vos saisies restent dans le formulaire : attendez un instant et enregistrez à
+nouveau. Lecture, rapports et export continuent pendant la sauvegarde, les autres apps ne sont pas concernées. La
+sauvegarde planifiée a lieu en général la nuit. Voir [Manuel d’administration, chapitre 15](ADMIN_GUIDE.fr.md#15-apps-applications-métier).
+
+### Comment retrouver un état antérieur des données après une erreur ?
+
+Par défaut, SAFT sauvegarde chaque nuit les données de chaque app séparément, ainsi qu’avant chaque mise à jour et
+suppression d’une app. La liste se trouve dans l’app sous **Sauvegardes** (droit *Apps : sauvegarder*). Vous annulez
+une modification isolée dans l’historique de l’enregistrement, une modification groupée sous « Dernières modifications
+groupées ». Remettre toute une app à l’état d’une sauvegarde n’est pas encore possible via l’interface ; adressez-vous à
+l’administration. Voir [Manuel d’administration, chapitre 15](ADMIN_GUIDE.fr.md#15-apps-applications-métier).

@@ -1,6 +1,6 @@
 # Konzept: Sicherung je App und Wiederherstellen über die Oberfläche
 
-Stand: 28.11.2026 · Status: **Entwurf, auf Fundament 2 nachgeführt, Fragen §11 entschieden (28.11.2026); W1 und W2 geplant** · Backlog: B-141
+Stand: 28.11.2026 · Status: **auf Fundament 2 nachgeführt, Fragen §11 entschieden; W1 umgesetzt (28.11.2026), W2 geplant** · Backlog: B-141
 (Bezug B-107, B-109, B-133, B-135, B-187)
 
 Erster Vorschlag vom 23.11.2026. Nachgeführt am 28.11.2026 auf Fundament 2 (B-143): Sicherung und Wiederherstellung
@@ -59,13 +59,13 @@ ein anderes Schema. Bei der `.sql`-Datei müsste SAFT MySQL-Skripte zerlegen.
 | Wann App-Sicherungen entstehen | **Aufgabenart „App sichern“** (`app_backup`, `config/tasks.php`, in der Verwaltung anlegbar): eine App oder alle Apps, eigener Zeitplan, Aufbewahrung je Aufgabe; ab Werk eine Aufgabe „Alle Apps sichern“, täglich nachts, eingeschaltet (Entscheid 3). Knopf **„Jetzt sichern“** je App auf der Seite „Apps“. Automatisch vor Wiederherstellen, Aktualisieren und Entfernen. `php artisan app:backup {app?}` (treibt die Arbeit mit `startAndDrive()`). |
 | Was wiederhergestellt wird | **Daten** der App: alle Designer-Tabellen (ohne angebundene), deren `record_files`-Zeilen und Dateien. **Nicht:** Aufbau (Tabellen, Felder), Menüs, Auswertungen, Rollen, Aufgaben, Änderungsprotokoll, Datenstände `ds_*`, Zähler der Nummernkreise. |
 | Art des Einspielens | **Abgleich statt Austausch:** über die Schlüssel `id` Datensätze ändern, fehlende einfügen, überzählige löschen. Kein „alles löschen, neu einfügen“, weil `nullOnDelete` dabei Verweise anderer Apps leeren würde (Abschnitt 6). |
-| Schreibweg | Der Abgleich ist Teil des Schreibwegs: Klasse im Namensraum `App\DynamicData\Write`, je Block in `RecordWriter::batch()` mit `WriteOptions::restore()` (Herkunft `restore`, ohne Phasen, ohne Plugin-Ereignisse, Protokoll als Sammeleintrag). Neue Architekturentscheidung Nr. 33 (Abschnitt 6). |
+| Schreibweg | Der Abgleich ist Teil des Schreibwegs: Klasse im Namensraum `App\DynamicData\Write`, je Block in `RecordWriter::batch()` mit `WriteOptions::restore()` (Herkunft `restore`, ohne Phasen, ohne Plugin-Ereignisse, Protokoll als Sammeleintrag). Neue Architekturentscheidung Nr. 34 (Abschnitt 6). |
 | Sperre | **Nur die App ist gesperrt**, nicht die Installation; andere Apps arbeiten weiter. Während einer Sicherung ist die App **nur lesbar**, während einer Wiederherstellung **ganz gesperrt** (Abschnitt 4.2). |
 | Wer | Liste der Sicherungen und „Jetzt sichern“ mit dem neuen Recht *Apps: sichern* (`apps.backup`); Herunterladen, Löschen und Wiederherstellen nur der **Super-Admin** (Entscheid 1). |
 
 ## 4. Format `saft-appdata/1`
 
-Datei: `storage/backups/apps/<präfix>/<präfix>_<JJJJMMTT_HHMMSS>.saftapp.zip`, Rechte 0600, daneben
+Datei: `storage/backups/apps/<uuid der App>/<präfix>_<JJJJMMTT_HHMMSS>.saftapp.zip`, Rechte 0600, daneben
 `<…>.saftapp.json` mit einer Kopie des Manifests, damit die Liste der Sicherungen kein ZIP öffnen muss (keine
 Systemtabelle: eine Tabelle wäre eine zweite Wahrheit neben dem Ordner und ginge bei einer Vollwiederherstellung aus dem
 Takt). Die Arbeit schreibt das ZIP im Ordner der Arbeit und verschiebt es erst am Ende; eine abgebrochene Sicherung
@@ -82,7 +82,7 @@ definition.json        App-Definition saft-app/1 zum Zeitpunkt der Sicherung (nu
 tables/<uuid>.jsonl    je Zeile ein Datensatz, aufsteigend nach id: alle Spalten inkl. id, created_by, updated_by,
                        Zeitstempel, deleted_at; ohne Hilfsspalten des Dialekts (DdlDialect::isHelperColumn())
 record_files.jsonl     Datei-Angaben der Tabellen (custom_table über die Tabellen-uuid statt id)
-files/…                Dateien wie im Speicher (files/<tabelle>/<feld>/<uuid>.<ext>, documents/…), ohne Vorschaubilder
+files/<id>             je Datei-Angabe die Datei (Name = id in record_files), ohne Vorschaubilder; ungepackt
 ```
 
 Werte: Datum und Zeit als ISO 8601, Dezimalzahlen als Text (keine Rundung über `float`), Ja/Nein als `true`/`false`,
@@ -135,8 +135,8 @@ Die **Sperre der App** ist damit schon Teil von W1 und wird in W2 um „ganz ges
 | Neue schreibende Arbeiten der App (Import, Sammeländerung, Dokumente, Nachnummerieren, Nachberechnen) | starten nicht, Meldung | starten nicht, Meldung |
 | Aufgaben der App | übersprungen (`TaskSkipped`), laufen beim nächsten Termin | übersprungen |
 
-Gespeichert in `apps.locked_kind` (`backup`/`restore`), `locked_at`, `locked_by_work_id` (Migration). Regeln
-(Entscheid 5):
+Gespeichert in `apps.locked_kind` (`backup`/`restore`), `lock_token`, `locked_at`, `locked_until` (Migration 105).
+Regeln (Entscheid 5):
 
 - **Warten, dann sperren:** Eine Sicherung beginnt erst, wenn keine schreibende Arbeit der App offen ist; sonst meldet
   „Jetzt sichern“ das mit Namen der Arbeit, und die Aufgabe endet mit `TaskSkipped` und läuft beim nächsten Termin.
@@ -147,9 +147,11 @@ Gespeichert in `apps.locked_kind` (`backup`/`restore`), `locked_at`, `locked_by_
   einen festen Stand.
 - **Eingaben gehen nicht verloren:** Die Ablehnung ist eine `BusinessRuleException` mit Code; das Formular bleibt
   offen, die Person speichert nach der Sicherung nochmals.
-- **Keine hängende Sperre:** Die Sperre gilt nur, solange die Arbeit `locked_by_work_id` offen ist. Endet sie (fertig,
-  fehlgeschlagen, abgebrochen, nach drei Übernahmen ohne Fortschritt, Nr. 19), entsperrt `CleansUp`; findet der Writer
-  eine Sperre mit geschlossener Arbeit, gilt sie als aufgehoben und wird geleert.
+- **Keine hängende Sperre:** Die Sperre trägt ein Kennzeichen, das im Zustand der sperrenden Arbeit steht, und gilt bis
+  `locked_until` (10 Minuten); jeder Schritt verlängert sie. Endet die Arbeit, entsperrt sie (auch über `CleansUp`
+  bei Fehler oder Abbruch). Bleibt sie liegen (kein Treiber), verfällt die Sperre; der nächste Schritt findet sein
+  Kennzeichen nicht mehr und lässt die Sicherung scheitern, statt einen gemischten Stand zu liefern. (Eine Bindung an
+  die ID der Arbeit ginge nicht: `WorkStep` gehört zur Plugin-API und kennt seine Arbeit nicht.)
 - Die Sicherung dauert für eine App mit einigen zehntausend Datensätzen Sekunden bis wenige Minuten. Wer eine App
   stündlich sichert, nimmt diese kurze Sperre in Kauf; das Administratorhandbuch nennt es.
 
@@ -266,7 +268,7 @@ Datensatzes zeigt danach „wiederhergestellt aus Sicherung vom …“ über die
 Sammeländerung (`bulk_changes`, Nr. 28) und je Eintrag im Verlauf (`HistoryUndo`, Nr. 30) ist für Einträge vor der
 Wiederherstellung gesperrt: Ihre Werte beziehen sich auf einen Stand, den es nicht mehr gibt.
 
-**Neue Architekturentscheidung Nr. 33 (Entwurf): Wiederherstellen schreibt im Writer-Namensraum ohne Phasen.**
+**Neue Architekturentscheidung Nr. 34 (Entwurf): Wiederherstellen schreibt im Writer-Namensraum ohne Phasen.**
 Der Abgleich liegt in `App\DynamicData\Write` (z. B. `BackupReconciler`) und läuft in `RecordWriter::batch()` mit
 `WriteOptions::restore()`; er schreibt Rohwerte mit dem Query Builder ohne Vorher-/Nachher-Phasen, Plugin-Ereignisse und
 Protokoll je Datensatz. *Warum:* Eine Wiederherstellung setzt einen früheren Zustand, der alle Prüfungen schon bestanden
@@ -275,11 +277,11 @@ damals schon reagiert haben. Mit `batch()` bleiben Transaktion auf beiden Verbin
 beim übrigen Schreibweg (Nr. 10, 20). *Folge:* Herkunft `restore` ist die einzige ohne Phasen; die Sperre der App
 schliesst aus, dass während des Abgleichs fachlich geschrieben wird; Architekturtest 3 erlaubt den Namensraum ohnehin.
 
-**Neue Architekturentscheidung Nr. 34 (Entwurf, schon W1): Sperre der App im Schreibweg.** Die Sperre aus Abschnitt
+**Neue Architekturentscheidung Nr. 33 (Entwurf, schon W1): Sperre der App im Schreibweg.** Die Sperre aus Abschnitt
 4.2 prüft der `RecordWriter` in der Vorher-Phase mit `sharedLock()` auf der App-Zeile; Setzen wartet so auf laufende
-Schreibvorgänge. Sie hängt an einer offenen Arbeit und hebt sich mit deren Ende selbst auf. *Warum:* Eine Sperre nur in
-der Oberfläche liesse Plugins, Arbeiten und die Plugin-API durch; eine Sperre ohne Bindung an eine Arbeit bliebe nach
-einem abgebrochenen Prozess stehen. *Folge:* eine Abfrage mehr je Schreibvorgang (nicht je Lesen, `QueryBudgetTest`
+Schreibvorgänge. Sie trägt ein Kennzeichen aus dem Zustand der Arbeit und verfällt ohne Verlängerung nach 10 Minuten. *Warum:* Eine Sperre nur in
+der Oberfläche liesse Plugins, Arbeiten und die Plugin-API durch; eine Sperre ohne Ablauf bliebe nach einem
+abgebrochenen Prozess stehen. *Folge:* eine Abfrage mehr je Schreibvorgang (nicht je Lesen, `QueryBudgetTest`
 unberührt); Plugins sehen die Ablehnung als `BusinessRuleException` mit Code (Plugin-API: Code dokumentieren).
 
 ## 7. Aufbau hat sich seit der Sicherung geändert
@@ -335,8 +337,8 @@ Systemspalten der Designer-Tabellen ändern sich selten; kommt eine dazu, liefer
 
 | Etappe | Inhalt | Umfang |
 |---|---|---|
-| **W1 App-Sicherung** | Sperre der App „nur lesbar“ (Migration, Writer, Oberfläche, Arbeiten, Aufgaben, Nr. 34); Format `saft-appdata/1` mit Manifest, Definition, Tabellen, Datei-Angaben und Dateien; Arbeit `app_backup`; Aufgabenart „App sichern“ mit Aufgabe ab Werk; Recht `apps.backup`; `app:backup`; „Sicherungen …“ auf der Seite „Apps“ mit Liste, „Jetzt sichern“, Herunterladen, Löschen; Aufräumen je App; App-Sicherung vor Aktualisieren und Entfernen | mittel |
-| **W2 App wiederherstellen** | Arbeit `app_restore` mit Prüf- und Schreibphase, Vorschau mit „Änderungen seit der Sicherung“ und wer zuletzt geschrieben hat, Sperre „ganz“, Abgleich im Strom, Verweise von aussen und nach aussen, Zuordnung über Feld-uuid, Zähler, automatische Rücknahme, Bericht und Protokoll, Rückgängig sperren, `AppDataRestored`, `app:restore` mit `--dry-run`, Architekturentscheidung Nr. 33 | gross |
+| **W1 App-Sicherung** | Sperre der App „nur lesbar“ (Migration, Writer, Oberfläche, Arbeiten, Aufgaben, Nr. 33); Format `saft-appdata/1` mit Manifest, Definition, Tabellen, Datei-Angaben und Dateien; Arbeit `app_backup`; Aufgabenart „App sichern“ mit Aufgabe ab Werk; Recht `apps.backup`; `app:backup`; „Sicherungen …“ auf der Seite „Apps“ mit Liste, „Jetzt sichern“, Herunterladen, Löschen; Aufräumen je App; App-Sicherung vor Aktualisieren und Entfernen | mittel |
+| **W2 App wiederherstellen** | Arbeit `app_restore` mit Prüf- und Schreibphase, Vorschau mit „Änderungen seit der Sicherung“ und wer zuletzt geschrieben hat, Sperre „ganz“, Abgleich im Strom, Verweise von aussen und nach aussen, Zuordnung über Feld-uuid, Zähler, automatische Rücknahme, Bericht und Protokoll, Rückgängig sperren, `AppDataRestored`, `app:restore` mit `--dry-run`, Architekturentscheidung Nr. 34 | gross |
 | **W3 Erweiterungen** | Hochladen von Sicherungen anderer Systeme; Aufbau mit zurückholen (Aktualisieren mit `definition.json`); Sicherung als Kopie der App einspielen; einzelne Tabellen statt ganzer App; Excel „Änderungen seit der Sicherung“; Verschlüsselung | mittel |
 | **W4 Ganze Datenbank** | Wiederherstellen der Vollsicherung über die Oberfläche: Wartungsmodus für alle, Sicherung des aktuellen Stands, Ausführen ausserhalb des Web-Requests (`db:restore` als Prozess), Prüfung des Migrationsstands (neuer → ablehnen, älter → danach `migrate`), Seitendatei `<name>.json` mit SAFT-Version und Migration bei jeder neuen Vollsicherung | mittel |
 
@@ -365,9 +367,9 @@ meist ohnehin den Server, und für den häufigen Fall „eine App hat etwas kapu
 | Geplante Sicherung | Option „Apps zusätzlich einzeln sichern“ in „Datenbank sichern“ | eigene Aufgabenart „App sichern“; `db_backup` bleibt unverändert |
 | Gleicher Stand | eine Lese-Transaktion `REPEATABLE READ` über alles | App während der Sicherung nur lesbar (Abschnitt 4.2) |
 | Einspielen | eine Transaktion über den ganzen Abgleich auf `app_data`, Rücknahme nur bei Fehlern in Schritt 5/6 | Blöcke mit eigener Transaktion über `RecordWriter::batch()`, Rücknahme über `CleansUp::abort()` auch bei Abbruch (Nr. 20, 21, 27) |
-| Schreibweg | „Query Builder, nicht Eloquent“ ohne Einordnung | im Writer-Namensraum mit `WriteOptions::restore()`, Architekturentscheidung Nr. 33 |
+| Schreibweg | „Query Builder, nicht Eloquent“ ohne Einordnung | im Writer-Namensraum mit `WriteOptions::restore()`, Architekturentscheidung Nr. 34 |
 | Arbeitstabellen | `rs_*` über `DynamicSchemaService` | Abgleich im Strom (Entscheid 8) |
-| Sperre | nur bei der Wiederherstellung, nur Oberfläche | schon bei der Sicherung („nur lesbar“, W1), im `RecordWriter` mit `sharedLock()`, an eine offene Arbeit gebunden, Aufgaben und Arbeiten der App eingeschlossen (Nr. 34) |
+| Sperre | nur bei der Wiederherstellung, nur Oberfläche | schon bei der Sicherung („nur lesbar“, W1), im `RecordWriter` mit `sharedLock()`, mit Kennzeichen und Ablaufzeit, Aufgaben und Arbeiten der App eingeschlossen (Nr. 33) |
 | Rechte | Super-Admin | `apps.backup` für Liste und „Jetzt sichern“, Rest Super-Admin |
 | Rückgängig | Sammeländerung gesperrt | auch Rückgängig je Eintrag im Verlauf (Nr. 30) |
 | Liste der Sicherungen | aus den ZIP-Dateien | Seitendatei `.saftapp.json` je Sicherung |

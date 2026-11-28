@@ -9,6 +9,8 @@ use App\Filament\Resources\Apps\Actions\AppLifecycleActions;
 use App\Filament\Resources\Apps\Actions\AppManualAction;
 use App\Filament\Resources\Apps\Actions\ExportAppAction;
 use App\Filament\Resources\Apps\Actions\UpdateAppAction;
+use App\Filament\Resources\Apps\AppResource;
+use App\Filament\Resources\Apps\Pages\AppBackupsPage;
 use App\Filament\Support\MoveToAppAction;
 use App\Filament\Support\RowIcons;
 use App\Models\App;
@@ -118,6 +120,12 @@ class AppsTable
                         ->modalSubmitAction(false)
                         ->modalCancelActionLabel(__('common.close')),
                     ExportAppAction::make(),
+                    // Sicherungen der App (B-141): Liste, „Jetzt sichern“, Herunterladen.
+                    Action::make('backups')
+                        ->label(__('apps.backups.action'))
+                        ->icon('heroicon-o-archive-box')
+                        ->visible(fn (): bool => AppBackupsPage::canView())
+                        ->url(fn (App $record): string => AppResource::getUrl('backups', ['record' => $record])),
                     UpdateAppAction::make(),
                     ...AppLifecycleActions::make(),
                     // Leere Apps direkt löschen; mit Inhalt deaktivieren und „Entfernen …“ (nur Super-Admin).

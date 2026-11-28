@@ -11,6 +11,7 @@ use App\Models\Concerns\HasStableKey;
 use App\Tasks\TaskRegistry;
 use App\Tasks\TaskSchedule;
 use App\Tasks\TaskType;
+use App\Tasks\Types\AppBackupTask;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Throwable;
@@ -45,6 +46,12 @@ class ScheduledTask extends BaseScheduledTask
 
             if (! $task->is_system && $tableId > 0 && ($appId = CustomTable::query()->whereKey($tableId)->value('app_id')) !== null) {
                 $task->app_id = (int) $appId;
+            }
+
+            // „App sichern“ für eine App (B-141) gehört zu dieser App und ruht, wenn sie deaktiviert ist.
+            if (! $task->is_system && $task->type === AppBackupTask::KEY) {
+                $app = (int) (((array) ($task->parameters ?? []))['app'] ?? 0);
+                $task->app_id = $app > 0 ? $app : null;
             }
 
             if ($task->isDirty(['frequency', 'interval_hours', 'at_time', 'weekday', 'is_active']) || ($task->is_active && $task->next_run_at === null)) {

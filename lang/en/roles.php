@@ -44,6 +44,7 @@ return [
         'install' => 'install',
         'upgrade' => 'update',
         'design' => 'design with AI',
+        'backup' => 'back up',
         'last_login' => 'My last sign-in',
         'my_logins' => 'My sign-ins',
         'my_changes' => 'My recent changes',

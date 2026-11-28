@@ -1152,6 +1152,7 @@ ha un **tipo**, i relativi **parametri** e una **pianificazione**:
 | Pulire le sessioni (sistema) | – | elimina le sessioni di accesso scadute (più vecchie della durata della sessione, predefinito 120 minuti) dal database o come file; sostituisce la pulizia che Laravel altrimenti fa di passaggio nelle richieste. Con sessioni in Redis o Memcached «saltata», lì scadono da sole; predefinito ogni ora al minuto 40 |
 | Eseguire il backup del database (sistema) | salvare anche i file dei campi file (predefinito attivo) | backup come `php artisan db:backup` in `storage/backups`, i file dei campi file come ZIP accanto (solo se si trovano sul server); se non riesce, l’esecuzione ne indica il motivo e la campanella avvisa i super-admin; predefinito ogni giorno alle 02:30 |
 | Ripulire i backup (sistema) | conservare i backup (giorni, predefinito 14); conservare almeno (predefinito 3) | elimina i backup più vecchi in `storage/backups` (un backup e il suo ZIP contano come uno), i più recenti restano sempre; predefinito ogni giorno alle 02:45 |
+| Backup dell’app | app (vuoto: tutte le app attive); salvare anche i file (predefinito attivo); conservare almeno (predefinito 7); conservare i backup (giorni, predefinito 30) | esegue il backup dei dati di ogni app separatamente in `storage/backups/apps` ([backup per app](#15-app-applicazioni-specialistiche)); durante il backup l’app è solo in lettura; se è bloccata o vi è in corso un’importazione o un altro lavoro di scrittura, viene saltata e salvata alla prossima scadenza; di fabbrica un’attività per tutte le app, ogni giorno alle 02:50, modificabile ed eliminabile |
 | Ripulire i file (sistema) | – | elimina i file orfani dei campi file: caricamenti da moduli interrotti, file di record che non esistono più e file senza voce – ogni volta solo dopo 24 ore; l’esecuzione segnala soltanto i file mancanti; predefinito ogni giorno alle 03:00 |
 | Reimpostare i dati dell’app (sistema) | app (le app demo installate, con il nome della loro app); eseguire prima il backup (predefinito attivo) | elimina i **dati** delle app scelte e ricarica lo stato di consegna – tabelle, menu, analisi e diritti restano; i file allegati delle tabelle demo vengono eliminati (salvati prima). Per demo pubbliche; consegnata disattivata ed efficace solo se il server lo consente con `DEMO_RESET=true` (altrimenti «saltata»); predefinito ogni giorno alle 04:00 |
 
@@ -1214,7 +1215,7 @@ caso di errore o annullamento tutto viene rimosso), **Creare documenti** (azione
 salvato), **Acquisire stato dei dati** (Connettore di tabelle), **Ricalcolare i campi calcolati** (dopo una modifica di
 formula nel progettista di tabelle o `php artisan computed:recompute`, vedi
 [Amministrazione di sistema](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)) nonché **Progettare app**, **Creare app** e
-**Creare i report dell’app** (progettista di app IA). I plugin possono portare tipi propri.
+**Creare i report dell’app** (progettista di app IA). Inoltre **Backup dell’app** (vedi [App](#15-app-applicazioni-specialistiche)). I plugin possono portare tipi propri.
 
 **Avviare e collaborare brevemente:** un’azione come «Esporta» avvia il lavoro e vi collabora per qualche secondo
 nella richiesta. Se a quel punto è terminato – il caso normale per quantità piccole –, la persona ottiene il risultato
@@ -1735,6 +1736,32 @@ ruoli, tabelle con dati e file, il manuale e l’app; l’app attuale e la dispo
 vengono ripulite. Se un passo non riesce, la pianificazione resta con il messaggio (stato *Rimozione non riuscita*); un
 nuovo tentativo riprende. Pianificazione, annullamento e rimozione sono registrati nel registro delle modifiche.
 
+**Backup per app:** **«Backup»** nel menu delle azioni di un’app (diritto *App: eseguire backup*) elenca i backup dei
+dati di questa app: momento, tipo (pianificato, manuale, prima dell’aggiornamento, prima della rimozione), record, file,
+dimensione, versione di SAFT e chi l’ha eseguito. Un backup contiene tutte le tabelle del progettista di tabelle
+dell’app con i loro record (cestino compreso), le schede e i contenuti dei loro file e documenti generati e la struttura
+dell’app per confronto – ma non i campi calcolati (vengono ricalcolati), le tabelle collegate, gli stati dei dati, il
+registro delle modifiche né le altre app. Formato `saft-appdata/1`, un file ZIP per backup in
+`storage/backups/apps/<identificativo dell’app>/`, leggibile solo dal server web.
+
+- **«Esegui backup ora»** avvia il backup come [lavoro](#lavori); le app piccole sono pronte in pochi secondi,
+  altrimenti si apre la pagina del lavoro con l’avanzamento.
+- **Durante il backup l’app è solo in lettura per tutti:** lettura, report ed esportazione continuano; chi salva riceve
+  «L’app è in fase di backup …» e salva di nuovo dopo il backup – i dati restano nel modulo. Nessuno modifica la
+  struttura dell’app (tabelle, campi) in questo periodo, importazioni, modifiche di gruppo e altri lavori di scrittura
+  dell’app non partono, le sue attività vengono eseguite alla prossima scadenza. Le altre app non sono toccate. Se
+  all’avvio è già in corso un lavoro di scrittura dell’app, il backup non inizia.
+- **Scaricare** ed **Eliminare** solo per il super-admin: i backup contengono tutti i dati personali dell’app. Entrambi
+  restano nel registro delle modifiche.
+- **Pianificato** tramite l’attività [Backup dell’app](#12-attività-pianificate) (di fabbrica ogni giorno per tutte le
+  app). **Prima dell’aggiornamento e della rimozione** SAFT crea, oltre al backup completo, anche un backup dell’app.
+- **Conservazione:** i backup pianificati secondo i valori dell’attività, gli altri per app almeno 5 e altrimenti 90
+  giorni.
+
+Il ripristino tramite l’interfaccia seguirà in una prossima versione; fino ad allora resta la via del backup completo
+([Amministrazione di sistema](SYSADMIN_GUIDE.md)). I backup completi precedenti ai backup per app si possono usare solo a
+mano: ripristinarli in un database ausiliario vuoto, farvi puntare SAFT ed eseguirvi il backup dell’app.
+
 **Dopo l’aggiornamento:** le installazioni esistenti ricevono un’app «Dati esistenti» con tutte le tabelle, i menu, i
 report, i ruoli e le attività esistenti; menu, ruoli e attività di sistema restano senza app. Le nuove installazioni
 iniziano senza app; i dati demo creano ciascuno la propria app (Negozio, Magazzino, Ricerca). «Dati esistenti» si suddivide con «Sposta in un’altra app» (sopra).
@@ -2012,6 +2039,7 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | App: visualizzare | aprire la pagina «App» e il modello di dati per app |
 | App: gestire | creare, modificare, attivare e disattivare app, caricare il manuale, spostare tabelle, eliminare app vuote |
 | App: esportare | scaricare un’app come file (`saft-app/1`) |
+| App: eseguire backup | vedere i backup di un’app ed «Esegui backup ora» (scaricare, eliminare: solo super-admin) |
 | App: installare | installare un’app da un tale file, anche come copia |
 | App: aggiornare | aggiornare un’app installata da un file più recente della stessa app (piano delle modifiche) |
 | App: progettare con l’IA | progettare e creare una nuova app con il progettista di app IA |

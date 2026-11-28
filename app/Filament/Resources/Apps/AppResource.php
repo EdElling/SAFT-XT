@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Apps;
 
 use App\Filament\RelationManagers\ActivitiesRelationManager;
+use App\Filament\Resources\Apps\Pages\AppBackupsPage;
 use App\Filament\Resources\Apps\Pages\CreateApp;
 use App\Filament\Resources\Apps\Pages\EditApp;
 use App\Filament\Resources\Apps\Pages\ListApps;
@@ -76,6 +77,7 @@ class AppResource extends Resource
             'index' => ListApps::route('/'),
             'create' => CreateApp::route('/create'),
             'edit' => EditApp::route('/{record}/edit'),
+            'backups' => AppBackupsPage::route('/{record}/backups'),
         ];
     }
 }

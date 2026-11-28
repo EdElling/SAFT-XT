@@ -44,6 +44,7 @@ return [
         'install' => 'installare',
         'upgrade' => 'aggiornare',
         'design' => 'progettare con l’IA',
+        'backup' => 'eseguire backup',
         'last_login' => 'Il mio ultimo accesso',
         'my_logins' => 'I miei accessi',
         'my_changes' => 'Le mie ultime modifiche',

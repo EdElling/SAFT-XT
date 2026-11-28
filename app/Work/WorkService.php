@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Work;
 
+use App\Apps\AppLock;
 use App\Auth\RoleSimulation;
 use App\Jobs\AdvanceWork;
 use App\Models\User;
@@ -64,6 +65,12 @@ final readonly class WorkService
     private function create(string $type, array $parameters, ?User $user, ?int $appId, array $files): WorkItem
     {
         $this->registry->get($type);
+
+        // Während einer App-Sicherung starten keine Arbeiten, die in die Tabellen der App schreiben (B-141).
+        if ($appId !== null && app(AppLock::class)->writesAppData($type)) {
+            app(AppLock::class)->assertUnlocked($appId);
+        }
+
         $simulated = $user !== null && Auth::id() === $user->id && $this->simulation->isActive()
             ? $this->simulation->active()?->modelKeys()
             : null;

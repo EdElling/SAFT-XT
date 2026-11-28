@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tasks;
 
+use App\Apps\AppLock;
 use App\Exceptions\BusinessRuleException;
 use App\Models\App;
 use App\Models\ScheduledTask;
@@ -66,6 +67,7 @@ final readonly class TaskRunner
             try {
                 $this->assertPluginActive($task);
                 $this->assertAppActive($task);
+                $this->assertAppUnlocked($task);
                 $result = $task->type()->run($task->parameterValues());
 
                 return $this->finish($task, $run, ScheduledTask::SUCCESS, $result->message, $result->data);
@@ -101,6 +103,14 @@ final readonly class TaskRunner
     {
         if (! App::isActiveId($task->app_id)) {
             throw new TaskSkipped(__('tasks.app_inactive', ['app' => (string) $task->app?->name]));
+        }
+    }
+
+    /** Aufgaben einer gesperrten App (Sicherung läuft, B-141) laufen beim nächsten Termin. */
+    private function assertAppUnlocked(ScheduledTask $task): void
+    {
+        if ($task->app_id !== null && app(AppLock::class)->state((int) $task->app_id) !== null) {
+            throw new TaskSkipped(__('tasks.app_locked', ['app' => (string) App::query()->find($task->app_id)?->displayName()]));
         }
     }
 

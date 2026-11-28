@@ -46,6 +46,8 @@
    - [Wann und von wem wurde ein Datensatz angelegt?](#wann-und-von-wem-wurde-ein-datensatz-angelegt)
    - [Wie mache ich eine einzelne Änderung rückgängig?](#wie-mache-ich-eine-einzelne-änderung-rückgängig)
    - [Wie finde ich Datensätze, bei denen ein Feld leer ist?](#wie-finde-ich-datensätze-bei-denen-ein-feld-leer-ist)
+   - [Beim Speichern meldet SAFT, die App werde gerade gesichert.](#beim-speichern-meldet-saft-die-app-werde-gerade-gesichert)
+   - [Wie komme ich nach einem Fehler an einen früheren Stand der Daten?](#wie-komme-ich-nach-einem-fehler-an-einen-früheren-stand-der-daten)
 
 ---
 ## Häufige Fragen
@@ -296,3 +298,18 @@ zum Bearbeiten. Ganze Sammeländerungen nehmen Sie über „Letzte Sammeländeru
 Tabelle erscheint ein Kärtchen wie „Rechnungsnummer: leer“. Mit der gefilterten Liste arbeiten Sie weiter: exportieren
 oder alle auswählen und gemeinsam ändern. Pflichtfelder haben die Auswahl nicht, weil sie nie leer sind. Siehe
 [Anwenderhandbuch 4.1](USER_GUIDE.de.md#41-die-tabellenansicht).
+
+### Beim Speichern meldet SAFT, die App werde gerade gesichert.
+
+Während eine App gesichert wird, ist sie für alle nur lesbar – bei kleinen Apps einige Sekunden, bei grossen einige
+Minuten. Ihre Eingaben bleiben im Formular: Warten Sie einen Moment und speichern Sie nochmals. Lesen, Auswertungen und
+Export gehen während der Sicherung weiter, andere Apps sind nicht betroffen. Die geplante Sicherung läuft meist nachts.
+Siehe [Administratorhandbuch, Kapitel 15](ADMIN_GUIDE.de.md#15-apps-fachanwendungen).
+
+### Wie komme ich nach einem Fehler an einen früheren Stand der Daten?
+
+SAFT sichert die Daten jeder App ab Werk jede Nacht einzeln, dazu vor jedem Aktualisieren und Entfernen einer App.
+Die Liste steht bei der App unter **Sicherungen** (Recht *Apps: sichern*). Einzelne Änderungen nehmen Sie im Verlauf
+des Datensatzes zurück, eine Sammeländerung unter „Letzte Sammeländerungen“. Eine ganze App auf eine Sicherung
+zurücksetzen lässt sich über die Oberfläche noch nicht; wenden Sie sich an die Administration. Siehe
+[Administratorhandbuch, Kapitel 15](ADMIN_GUIDE.de.md#15-apps-fachanwendungen).

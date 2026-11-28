@@ -46,6 +46,8 @@
    - [When and by whom was a record created?](#when-and-by-whom-was-a-record-created)
    - [How do I undo a single change?](#how-do-i-undo-a-single-change)
    - [How do I find records in which a field is empty?](#how-do-i-find-records-in-which-a-field-is-empty)
+   - [When saving, SAFT says the app is being backed up.](#when-saving-saft-says-the-app-is-being-backed-up)
+   - [How do I get back an earlier state of the data after a mistake?](#how-do-i-get-back-an-earlier-state-of-the-data-after-a-mistake)
 
 ---
 ## Frequently asked questions
@@ -284,3 +286,16 @@ input; for selection lists, relations and Yes/No choose the entry **"(empty)"** 
 number: empty" appears above the table. You can keep working with the filtered list: export it, or select all and
 change them together. Required fields do not have the choice because they are never empty. See
 [User guide 4.1](USER_GUIDE.md#41-the-table-view).
+
+### When saving, SAFT says the app is being backed up.
+
+While an app is being backed up it is read-only for everyone – a few seconds for small apps, a few minutes for large
+ones. Your entries stay in the form: wait a moment and save again. Reading, reports and export continue during the
+backup, other apps are not affected. The scheduled backup usually runs at night. See [Administrator guide, chapter 15](ADMIN_GUIDE.md#15-apps-business-applications).
+
+### How do I get back an earlier state of the data after a mistake?
+
+By default SAFT backs up the data of each app separately every night, and also before every update and removal of an
+app. The list is available at the app under **Backups** (permission *Apps: back up*). You undo single changes in the
+record's history, a bulk edit under “Recent bulk edits”. Resetting a whole app to a backup is not yet possible through
+the interface; contact your administrators. See [Administrator guide, chapter 15](ADMIN_GUIDE.md#15-apps-business-applications).

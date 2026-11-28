@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Work\Types\AppBackupWork;
 use App\Work\Types\AppDesignerCreateWork;
 use App\Work\Types\AppDesignerReportsWork;
 use App\Work\Types\AppDesignerTurnWork;
@@ -31,6 +32,7 @@ return [
         AppDesignerTurnWork::class,
         AppDesignerCreateWork::class,
         AppDesignerReportsWork::class,
+        AppBackupWork::class,
     ],
 
     // Treiber: auto = Browser der startenden Person und Scheduler; queue = ein Queue-Worker (php artisan queue:work)

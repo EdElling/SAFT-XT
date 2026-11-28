@@ -40,6 +40,7 @@ Installing SAFT step by step is described in [Appendix B](INSTALL_DEVELOPMENT.md
 | Bulk link on the console: all tables not linked yet (`--all`) or single ones (`--table=…`), with `--app=<ID>` (required if there are several apps), `--prefix=`, `--menu-group=<ID>` or `none`, `--role=<name>`, `--export`, `--create`, `--update`, `--delete`, `--inactive`, `--schema=`, `--no-details` | `php artisan table-connector:connect "<connection>" --all` |
 | Choose the database: PostgreSQL, MySQL or MariaDB, with the credentials `PGSQL_*`, `MYSQL_*` or `MARIADB_*` | `DB_CONNECTION=pgsql`, `mysql` or `mariadb` in `.env` |
 | Back up the database (to `storage/backups`; MySQL/MariaDB: main database and `…_app_data` in one `.sql` file, in two parts if `app_data` has its own credentials (`DB_APP_DATA_*`); without a suitable `mysqldump` in PHP with `DB_BACKUP_METHOD=php` or `--php`; path to the program if needed in `PGSQL_DUMP_BINARY`, `MYSQL_DUMP_BINARY` or `MARIADB_DUMP_BINARY`; the files from file fields and the letterhead alongside as `<same name>_files.zip`, without them with `--without-files`) | `php artisan db:backup` |
+| Back up the data of an app (`saft-appdata/1` to `storage/backups/apps/<uuid of the app>/`; without argument all active apps; the app is read-only meanwhile) | `php artisan app:backup [app]` |
 | Recalculate computed fields (after changes outside SAFT; optionally table names) | `php artisan computed:recompute` |
 | Change the maximum number of records per export (default 500,000, `0` = no limit; the export runs as a job in blocks of `APP_DATA_EXPORT_CHUNK` rows, default 1000) | `APP_DATA_EXPORT_MAX_ROWS=500000` in `.env` |
 | Change the maximum number of rows per data import into an existing table (default 100,000, `0` = no limit); up to `APP_DATA_IMPORT_CHECK_ROWS` rows (default 2000) the wizard checks the file in the dialog already, above that the job does | `APP_DATA_IMPORT_MAX_RECORD_ROWS=100000` in `.env` |
@@ -63,6 +64,9 @@ Notes:
   Otherwise a test route is available through which anyone can sign in without a password.
 - **Backups** contain all data. Keep an additional copy outside the server. How to restore a backup is described in
   the [README](../../README.md#operations).
+- **App backups** (`storage/backups/apps`, one folder per app) contain the data of single apps including their files,
+  even if these are stored in S3. Copy the folder to another place along with the full backups. It is not cleaned up
+  by *Clean up backups* but by the task *Back up app* per app.
 - **Files from file fields** and the documents' **letterhead** (`documents/`) are saved by `db:backup` as a ZIP next
   to the database backup (same name with `_files.zip`, without thumbnails). To restore, unzip it into `storage/app/private` after restoring the database
   (`unzip <file>_files.zip -d storage/app/private`); thumbnails are recreated when first shown. If the files from file
@@ -254,7 +258,10 @@ over after `WORK_TAKEOVER_SECONDS` as without a worker.
 **System tasks for backups and demos:** *Back up database* (02:30, with the files from file fields), *Clean up
 backups* (02:45, 14 days, at least 3; a backup and its ZIP count as one) and *Clean up files* (03:00) run from
 installation on; the scheduler thus replaces a separate cron entry for `db:backup`. If you still have such
-an entry, remove it or switch off the task, otherwise backups are made twice. *Reset app data* is destructive:
+an entry, remove it or switch off the task, otherwise backups are made twice.
+The task *Back up app* (02:50, all active apps, 7 backups and 30 days per app) is not a system task: schedule and
+scope can be changed, and further tasks per app can be added, for example hourly for a very active app.
+*Reset app data* is destructive:
 delivered switched off and, even when switched on, only effective with `DEMO_RESET=true` in `.env` – set this only on
 public demo or training systems.
 
@@ -318,6 +325,7 @@ shows all available commands, `php artisan help <command>` the options of a comm
 | Command | Purpose | Important options |
 |---|---|---|
 | `php artisan db:backup` | Backup of SAFT's database (PostgreSQL, MySQL or MariaDB), plus the files from file fields and the letterhead as a ZIP | `--path=` target folder (default `storage/backups`), `--without-files` without files |
+| `php artisan app:backup [app]` | Backs up the data of an app (id, prefix or uuid) or of all active apps as `saft-appdata/1` to `storage/backups/apps`; runs as a [job](ADMIN_GUIDE.md#jobs), the app is read-only meanwhile | `--without-files` without files |
 | `php artisan files:prune` | Removes orphaned files from file fields: uploads never saved, files without record and files without entry (after 24 hours); reports entries whose file is missing | `--dry-run` only count, `--hours=` waiting time |
 | `php artisan app-data:verify` | Checks whether the table designer's metadata and the tables in the `app_data` namespace match; exit code 1 on differences (for monitoring) | – |
 | `php artisan auth:mode [local\|sso\|hybrid]` | Shows or sets the sign-in mode, e.g. `auth:mode local` as an emergency exit when no identity provider is reachable | – |

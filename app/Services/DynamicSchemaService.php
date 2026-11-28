@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Apps\AppInterfaces;
+use App\Apps\AppLock;
 use App\Apps\CurrentApp;
 use App\DynamicData\DataMenu;
 use App\DynamicData\DataPermissions;
@@ -85,6 +86,7 @@ final class DynamicSchemaService
         private readonly DatabaseErrorClassifier $errors,
         private readonly DataPermissions $permissions,
         private readonly DataMenu $menu,
+        private readonly AppLock $lock,
     ) {}
 
     /**
@@ -95,6 +97,7 @@ final class DynamicSchemaService
     {
         $name = (string) ($data['name'] ?? '');
         $this->identifiers->assertValidTableName($name);
+        $this->lock->assertUnlocked(filled($data['app_id'] ?? null) ? (int) $data['app_id'] : null);
 
         return $this->mutate($name, function () use ($name, $data, $fields): CustomTable {
             if (CustomTable::query()->where('name', $name)->exists()) {
@@ -1061,6 +1064,9 @@ final class DynamicSchemaService
         if ($table->isExternal()) {
             $this->fail(__('tables.errors.external_table', ['name' => $table->name]));
         }
+
+        // Während einer App-Sicherung bleibt der Aufbau der App fest (B-141).
+        $this->lock->assertTableUnlocked($table);
     }
 
     private function schema(): Builder

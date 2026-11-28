@@ -27,6 +27,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property Carbon|null $removal_due_at
  * @property int|null $removal_requested_by
  * @property string|null $removal_error
+ * @property string|null $locked_kind
+ * @property string|null $lock_token
+ * @property Carbon|null $locked_at
+ * @property Carbon|null $locked_until
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -40,6 +44,8 @@ class App extends Model
         'is_active' => 'bool',
         'removal_due_at' => 'datetime',
         'removal_requested_by' => 'int',
+        'locked_at' => 'datetime',
+        'locked_until' => 'datetime',
     ];
 
     protected $fillable = [

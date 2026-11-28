@@ -315,7 +315,8 @@ class AppLifecycleTest extends DynamicDataTestCase
         $this->assertNull(Role::query()->where('name', 'vertrieb')->first());
         $this->assertSame(0, Permission::query()->where('name', 'like', 'data.kunden.%')->count());
         $this->assertNull($this->person->fresh()->current_app_id);
-        $this->assertCount(1, File::glob($storage.'/backups/*'), 'Vorher gesichert.');
+        $this->assertCount(1, File::files($storage.'/backups'), 'Vorher gesichert.');
+        $this->assertCount(1, File::glob($storage.'/backups/apps/'.$this->sales->uuid.'/*.saftapp.zip'), 'Die App allein auch.');
         File::deleteDirectory($storage);
     }
 
