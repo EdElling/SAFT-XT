@@ -7,6 +7,7 @@ namespace Tests\Feature\Apps;
 use App\Apps\AppLock;
 use App\Apps\Backup\AppBackupFormat;
 use App\Apps\Backup\AppBackups;
+use App\DynamicData\DynamicDataNamespace;
 use App\DynamicData\Files\RecordFiles;
 use App\DynamicData\Write\RecordWriter;
 use App\Exceptions\BusinessRuleException;
@@ -25,7 +26,6 @@ use App\Work\Types\RecordImportWork;
 use App\Work\WorkService;
 use App\Work\WorkStep;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -77,6 +77,14 @@ class AppBackupTest extends DynamicDataTestCase
         ]);
         $this->admin = $this->superAdmin();
         $this->actingAs($this->admin);
+    }
+
+    /** Zeilen einer App-Tabelle; auf MySQL/MariaDB liegt app_data in eigener Datenbank, daher qualifiziert. */
+    private function rows(string $table): int
+    {
+        $namespace = app(DynamicDataNamespace::class);
+
+        return $namespace->connection()->table($namespace->qualify($table))->count();
     }
 
     private function writer(): RecordWriter
@@ -160,8 +168,8 @@ class AppBackupTest extends DynamicDataTestCase
 
         $this->writer()->create($this->staff->fresh(), ['name' => 'Weiter']);
 
-        $this->assertSame(0, DB::connection('app_data')->table('bk_kunden')->count());
-        $this->assertSame(1, DB::connection('app_data')->table('hr_personen')->count());
+        $this->assertSame(0, $this->rows('bk_kunden'));
+        $this->assertSame(1, $this->rows('hr_personen'));
     }
 
     public function test_structure_and_new_writing_work_of_a_locked_app_are_refused(): void
@@ -192,7 +200,7 @@ class AppBackupTest extends DynamicDataTestCase
         $this->writer()->create($this->customers->fresh(), ['firma' => 'Später AG']);
 
         $this->assertNull(app(AppLock::class)->state($this->shop->id));
-        $this->assertSame(1, DB::connection('app_data')->table('bk_kunden')->count());
+        $this->assertSame(1, $this->rows('bk_kunden'));
     }
 
     public function test_backup_does_not_start_while_a_writing_work_of_the_app_is_open(): void
