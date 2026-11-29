@@ -9,6 +9,7 @@ use App\Apps\CurrentApp;
 use App\DynamicData\Files\RecordFiles;
 use App\DynamicData\Numbering\NumberCondition;
 use App\DynamicData\RelationDisplay;
+use App\DynamicData\Rules\MeDefault;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Ui\DynamicRecordActions;
 use App\Filament\Resources\CustomTables\Schemas\FieldForm;
@@ -285,6 +286,7 @@ class CustomFieldsRelationManager extends RelationManager
             FieldType::Relation => RelationDisplay::describe($o),
             FieldType::Computed => '= '.($o['formula'] ?? ''),
             FieldType::Number => (string) ($o['pattern'] ?? ''),
+            FieldType::User => ($o[MeDefault::OPTION] ?? false) ? __('tables.fields.details_prefill_me') : null,
             default => null,
         };
     }

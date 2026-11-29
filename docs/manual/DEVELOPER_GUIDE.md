@@ -453,7 +453,12 @@ designer. Unknown and computed fields are rejected.
 
 **Values:** relations expect the key of the linked record, select lists the stored value (not the label), date and time
 a text such as `2026-11-15` or `2026-11-15 10:30:00` or a date object. SAFT sets computed fields, sequences and “copy
-from” itself; all changes go to the activity log.
+from” itself; all changes go to the activity log. **User fields** (type `user`, B-020) expect the user ID as an integer (`$user->id`); in
+the database this is a `bigint` column with an index and no foreign key, because `users` lives on the main connection
+and the data in `app_data`. If “Prefill with the creating user” (option `prefill_me`) is on and the field is empty on
+create, the write path (`WritePhases`, after “copy from”, before `RecordSaving`) fills in the signed-in person – also
+for `create()` from a plugin; without a signed-in person it stays empty. Code that evaluates types with `match` needs a
+branch for `'user'`; the plugin API does not change.
 
 **Connected tables** (table connector) are read-only through the interface.
 
@@ -517,7 +522,7 @@ scheduled task – SAFT fires events (`App\Plugins\Api\Events`):
 
 | Event | When | Typical use |
 |---|---|---|
-| `RecordSaving` | before saving, after the defaults (sequence, copy from, number sequences without condition) and **before** computed fields and number sequences with "Assign when" | complete or correct values, reject the change |
+| `RecordSaving` | before saving, after the defaults (sequence, copy from, creating user, number sequences without condition) and **before** computed fields and number sequences with "Assign when" | complete or correct values, reject the change |
 | `RecordSaved` | after saving | follow-up bookings in other tables, notifications |
 | `RecordDeleting` | before deleting (also to the recycle bin) | reject deletion |
 | `RecordDeleted` | after deleting | reverse follow-up bookings |

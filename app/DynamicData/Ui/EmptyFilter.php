@@ -22,8 +22,28 @@ final class EmptyFilter
 
     public const string FILLED = '__filled';
 
+    /** Eintrag „(ich)“ in Filtern über Personen (Benutzer-Felder, angelegt/geändert von): die angemeldete Person. */
+    public const string ME = '__me';
+
     /** Zustandsschlüssel der Auswahl „Inhalt“ in Filtern mit Eingabe. */
     public const string CONTENT = 'content';
+
+    /**
+     * Personen-Filter: „(ich)“ vor den Benutzern.
+     *
+     * @param  array<int|string, string>  $users
+     * @return array<int|string, string>
+     */
+    public static function withMe(array $users): array
+    {
+        return [self::ME => __('data.filters.me_entry')] + $users;
+    }
+
+    /** Person (Benutzer-Feld oder angelegt/geändert von): Wert ist eine Benutzer-ID. */
+    public static function isPerson(CustomField $field): bool
+    {
+        return SystemFields::isPerson($field) || $field->type === FieldType::User;
+    }
 
     /**
      * Einträge „(leer)“ und „(gefüllt)“ zuoberst in einer Auswahlliste.
@@ -79,10 +99,23 @@ final class EmptyFilter
             return $query;
         }
 
-        $values = array_values(array_filter($chosen, static fn (mixed $v): bool => ! in_array($v, [self::EMPTY, self::FILLED], true)));
+        $values = array_values(array_filter($chosen, static fn (mixed $v): bool => ! in_array($v, [self::EMPTY, self::FILLED, self::ME], true)));
+
+        // „(ich)“: die angemeldete Person; ohne Person trifft der Eintrag nichts (wie is_me der Auswertungen).
+        if (in_array(self::ME, $chosen, true) && auth()->id() !== null) {
+            $values[] = auth()->id();
+        }
+
+        $onlyMe = $values === [] && in_array(self::ME, $chosen, true) && array_intersect([self::EMPTY, self::FILLED], $chosen) === [];
         $column = $query->qualifyColumn($field->name);
 
-        return $query->where(function (Builder $q) use ($field, $chosen, $values, $column, $cast): void {
+        return $query->where(function (Builder $q) use ($field, $chosen, $values, $column, $cast, $onlyMe): void {
+            if ($onlyMe) {
+                $q->whereIn($column, []);
+
+                return;
+            }
+
             if ($values !== []) {
                 $q->orWhereIn($column, $cast === null ? $values : array_map($cast, $values));
             }
@@ -112,7 +145,7 @@ final class EmptyFilter
     /** Leertext zählt bei Textspalten als leer (wie Art „text“ der Auswertungen); Personen sind Benutzer-IDs. */
     public static function isText(CustomField $field): bool
     {
-        return ! SystemFields::isPerson($field) && in_array($field->valueType(), [FieldType::String, FieldType::Text, FieldType::Select], true);
+        return ! self::isPerson($field) && in_array($field->valueType(), [FieldType::String, FieldType::Text, FieldType::Select], true);
     }
 
     /** @param  Builder<*>  $query */

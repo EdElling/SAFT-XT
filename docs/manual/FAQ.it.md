@@ -49,6 +49,7 @@
    - [Al salvataggio SAFT segnala che è in corso il backup dell’app.](#al-salvataggio-saft-segnala-che-è-in-corso-il-backup-dellapp)
    - [Come recupero uno stato precedente dei dati dopo un errore?](#come-recupero-uno-stato-precedente-dei-dati-dopo-un-errore)
    - [Un’app è bloccata perché viene ripristinata.](#unapp-è-bloccata-perché-viene-ripristinata)
+   - [Come assegno i record a una persona?](#come-assegno-i-record-a-una-persona)
 
 ---
 ## Domande frequenti
@@ -324,3 +325,11 @@ Mentre il super-admin ripristina i dati di un’app da un backup, l’app è blo
 dura alcuni minuti; dopo è tutto di nuovo lì, allo stato del backup. Reinserisca poi quanto registrato dopo il backup
 – l’anteprima del ripristino indica all’amministrazione chi è interessato. Le altre app funzionano normalmente. Vedi
 [Manuale di amministrazione, capitolo 15](ADMIN_GUIDE.it.md#15-app-applicazioni-specialistiche).
+
+### Come assegno i record a una persona?
+
+Nel designer di tabelle create un campo di tipo **Utente**, ad es. *Responsabile*. Nel modulo scegliete la persona fra
+gli utenti attivi con un ruolo nell’app; con «Precompila con chi crea il record» vi compare automaticamente chi crea il
+record. Nell’elenco trovate i vostri record con il filtro **«(io)»**. A differenza di *Creato da* il campo si può
+modificare, ad es. quando un ordine passa ad altri. Vedere
+[Manuale di amministrazione, capitolo 4](ADMIN_GUIDE.it.md#4-designer-di-tabelle).

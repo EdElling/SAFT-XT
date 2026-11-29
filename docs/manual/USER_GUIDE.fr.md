@@ -214,6 +214,7 @@ Dans le menu, ouvrez une table sous **Données**, p. ex. **Clients**.
    - texte : « contient … »
    - nombre et date : « de … à … »
    - oui/non, listes de sélection et liaisons : choix dans une liste
+   - utilisateurs : choix parmi tous les utilisateurs, plus **« (moi) »** pour la personne connectée – aussi pour **Créé par** et **Modifié par**. Un utilisateur supprimé apparaît comme « utilisateur supprimé (#5) ».
    - **Vide ou rempli :** pour le texte, les nombres et les dates, le choix *tous · vides uniquement · remplis
      uniquement* à côté de la saisie ; pour les listes de sélection et les liaisons, les entrées « (vide) » et
      « (rempli) » en tête de liste, pour oui/non « (vide) ». Vous trouvez ainsi p. ex. les factures sans numéro. Un
@@ -433,6 +434,7 @@ sont affichées au champ concerné :
 | Unique | « … est déjà utilisé » (les enregistrements supprimés ne comptent pas) |
 | Liste de sélection | uniquement les valeurs prédéfinies |
 | Liaison | uniquement des enregistrements existants et non supprimés |
+| Utilisateur | uniquement des utilisateurs actifs ayant un rôle dans l’app, ou vous-même ; une autre valeur déjà enregistrée peut rester |
 | Fichier | uniquement les types de fichiers autorisés, au plus la taille et le nombre définis |
 
 ### 4.7 Exporter des données
@@ -821,6 +823,7 @@ la table. Au maximum 5 000 enregistrements par modification groupée, sauf régl
 | Date et heure | Moment | |
 | Liste de sélection | Statut, pays | valeurs fixes avec libellé affiché |
 | Liaison | Client d’une commande | table cible et champ affiché ; base des détails et de l’aperçu |
+| Utilisateur | Responsable, enseignant | une personne de la gestion des utilisateurs. Choix avec recherche (nom, e-mail) parmi les utilisateurs actifs ayant un rôle dans l’app, plus vous-même ; en option prérempli avec la personne qui crée. Le nom est affiché, un utilisateur supprimé comme « utilisateur supprimé (#5) » ; recherche par nom, non triable, filtre avec « (moi) ». Import, analyses et espaces réservés des documents suivront dans une version ultérieure |
 | Fichier | Contrat, photo de produit | images, PDF, documents Office, texte/CSV ou fichiers quelconques ; taille maximale et nombre par champ ; aperçu dans la liste et les détails. Pas dans l’import ; l’export ne contient que les noms de fichiers (voir [4.2](#42-consulter-créer-modifier-et-supprimer-des-enregistrements)) |
 | Calculé | Montant = quantité × prix unitaire | résultat en nombre entier ou décimal, formule ; calculé à l’enregistrement, non saisi (voir [Champs calculés](ADMIN_GUIDE.fr.md#champs-calculés)) |
 | Plage de numéros | Numéro de facture R-2026-0042 | modèle avec année, mois et numéro courant, au besoin avec un compteur propre par type de justificatif (p. ex. V-2026-001 pour les recettes, E-2026-001 pour les dépenses) ; attribué à la création (ou seulement quand une condition est vraie, p. ex. statut *Envoyée* ; jusque-là le formulaire affiche « attribué si … »), unique et non modifiable ensuite (voir [Plages de numéros](ADMIN_GUIDE.fr.md#plages-de-numéros)) |

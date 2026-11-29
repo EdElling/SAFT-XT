@@ -336,6 +336,12 @@ final class FormulaAnalyzer
      */
     private static function assertType(CustomField $field, string $label, int $pos, bool $comparable): void
     {
+        // Benutzer-Felder (B-020 Z1-c): erst mit dem Kontext Zeilenrecht (Z2a); ein gespeicherter Wert darf nicht davon
+        // abhängen, wer gespeichert hat.
+        if ($field->type === FieldType::User) {
+            throw FormulaException::at($pos, __('tables.formula.errors.user_field', ['field' => $label]));
+        }
+
         if ($comparable ? $field->valueType() === FieldType::File : ! in_array($field->valueType(), [FieldType::Integer, FieldType::Decimal, FieldType::Boolean], true)) {
             throw FormulaException::at($pos, __($comparable ? 'tables.formula.errors.not_comparable' : 'tables.formula.errors.not_number', ['field' => $label]));
         }

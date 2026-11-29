@@ -8,6 +8,7 @@ use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\Formula\Recalculator;
 use App\DynamicData\Rules\CopySource;
+use App\DynamicData\Rules\MeDefault;
 use App\DynamicData\Rules\SequenceSuggester;
 use App\DynamicData\Schema\FieldType;
 use App\ExternalData\ConnectionDriver;
@@ -35,6 +36,7 @@ final readonly class TableDefinition
      * @param  bool  $uuidKey  SAFT vergibt den UUID-Schlüssel beim Anlegen (MySQL meldet DEFAULT (uuid()) nicht zurück)
      * @param  list<string>  $files  Felder vom Typ „Datei“ (nach dem Speichern abgleichen, beim Löschen mitlöschen)
      * @param  array<string, array{id: int, options: array<string, mixed>}>  $numbers  Nummernkreise (B-135): Feld => Kennung und Optionen
+     * @param  list<string>  $prefillMe  Benutzer-Felder, die beim Anlegen leer die anlegende Person bekommen (B-020 Z1a)
      */
     public function __construct(
         public string $name,
@@ -57,6 +59,7 @@ final readonly class TableDefinition
         public bool $uuidKey = false,
         public array $files = [],
         public array $numbers = [],
+        public array $prefillMe = [],
     ) {}
 
     public static function fromCustomTable(CustomTable $table, string $qualifiedTable): self
@@ -80,6 +83,7 @@ final readonly class TableDefinition
             numbers: $fields->filter(fn (CustomField $f): bool => $f->type === FieldType::Number)
                 ->mapWithKeys(fn (CustomField $f): array => [$f->name => ['id' => (int) $f->id, 'options' => [...$f->optionsArray(), 'active' => (bool) $f->is_active]]])
                 ->all(),
+            prefillMe: $fields->filter(fn (CustomField $f): bool => $f->is_active && MeDefault::applies($f))->pluck('name')->values()->all(),
         );
     }
 

@@ -15,6 +15,7 @@ use App\DynamicData\Numbering\NumberPattern;
 use App\DynamicData\Numbering\NumberSequences;
 use App\DynamicData\RelationDisplay;
 use App\DynamicData\Rules\CopySource;
+use App\DynamicData\Rules\MeDefault;
 use App\DynamicData\Rules\NowDefault;
 use App\DynamicData\Rules\SequenceSuggester;
 use App\DynamicData\Schema\FieldDefinitionNormalizer;
@@ -109,7 +110,8 @@ final class FieldForm
                     ->rule(self::identifierRule()),
                 Select::make('type')
                     ->label(__('common.type'))
-                    ->options(FieldType::options())
+                    // Benutzer (B-020 Z1-d): kein Typwechsel zu oder von „Benutzer“ – ein bestehendes Feld bietet nur passende.
+                    ->options(static fn (mixed $record): array => self::typeChoices($record))
                     ->default(FieldType::String->value)
                     ->required()
                     ->live()
@@ -162,12 +164,31 @@ final class FieldForm
     {
         return array_values(array_filter([
             in_array($type, [FieldType::Computed->value, FieldType::Number->value], true) ? null : 'is_required',
-            in_array($type, [FieldType::Text->value, FieldType::Boolean->value, FieldType::Computed->value, FieldType::File->value, FieldType::Number->value], true) ? null : 'is_unique',
-            in_array($type, [FieldType::String->value, FieldType::Text->value, FieldType::Select->value, FieldType::Number->value], true) ? 'is_searchable' : null,
-            in_array($type, [FieldType::Text->value, FieldType::File->value], true) ? null : 'is_sortable',
+            in_array($type, [FieldType::Text->value, FieldType::Boolean->value, FieldType::Computed->value, FieldType::File->value, FieldType::Number->value, FieldType::User->value], true) ? null : 'is_unique',
+            in_array($type, [FieldType::String->value, FieldType::Text->value, FieldType::Select->value, FieldType::Number->value, FieldType::User->value], true) ? 'is_searchable' : null,
+            // Benutzer-Felder haben immer einen Index und sind nicht sortierbar (Nr. 31).
+            in_array($type, [FieldType::Text->value, FieldType::File->value, FieldType::User->value], true) ? null : 'is_sortable',
             'show_in_table',
             'show_in_form',
         ]));
+    }
+
+    /**
+     * Typen zur Auswahl: neu alle; ein bestehendes Benutzer-Feld bleibt Benutzer, andere Felder werden es nicht (Z1-d).
+     *
+     * @return array<string, string>
+     */
+    private static function typeChoices(mixed $record): array
+    {
+        $options = FieldType::options();
+
+        if (! $record instanceof CustomField || ! $record->exists) {
+            return $options;
+        }
+
+        return $record->type === FieldType::User
+            ? [FieldType::User->value => $options[FieldType::User->value]]
+            : array_diff_key($options, [FieldType::User->value => true]);
     }
 
     /**
@@ -1033,7 +1054,7 @@ final class FieldForm
                     ->options(fn (Get $get): array => $owner === null || ($type = FieldType::tryFrom((string) $get('type'))) === null
                         ? []
                         : CopySource::options($owner, $type))
-                    ->disabled(fn (Get $get): bool => $owner === null || (bool) $get('options.'.SequenceSuggester::OPTION) || (bool) $get('options.'.NowDefault::OPTION))
+                    ->disabled(fn (Get $get): bool => $owner === null || (bool) $get('options.'.SequenceSuggester::OPTION) || (bool) $get('options.'.NowDefault::OPTION) || (bool) $get('options.'.MeDefault::OPTION))
                     ->live()
                     ->columnSpanFull(),
                 Toggle::make('options.'.CustomField::GROUP_DIGITS)->inlineLabel(false)
@@ -1051,6 +1072,14 @@ final class FieldForm
                     ->label(fn (Get $get): string => $get('type') === FieldType::Date->value ? __('tables.fields.prefill_today') : __('tables.fields.prefill_now'))
                     ->helperText(__('tables.fields.prefill_now_help'))
                     ->visible(fn (Get $get): bool => in_array($get('type'), [FieldType::Date->value, FieldType::DateTime->value], true))
+                    ->disabled(fn (Get $get): bool => filled($get('options.'.CopySource::OPTION)))
+                    ->live(),
+                // Benutzer-Felder (B-020 Z1a): beim Anlegen die anlegende Person; setzt der Schreibweg auch bei Import,
+                // Kopieren und Plugins, sofern das Feld leer ist.
+                Toggle::make('options.'.MeDefault::OPTION)->inlineLabel(false)
+                    ->label(__('tables.fields.prefill_me'))
+                    ->helperText(__('tables.fields.prefill_me_help'))
+                    ->visible(fn (Get $get): bool => $get('type') === FieldType::User->value)
                     ->disabled(fn (Get $get): bool => filled($get('options.'.CopySource::OPTION)))
                     ->live(),
                 Select::make('options.'.SequenceSuggester::SCOPE)

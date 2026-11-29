@@ -49,6 +49,7 @@
    - [When saving, SAFT says the app is being backed up.](#when-saving-saft-says-the-app-is-being-backed-up)
    - [How do I get back an earlier state of the data after a mistake?](#how-do-i-get-back-an-earlier-state-of-the-data-after-a-mistake)
    - [An app is locked because it is being restored.](#an-app-is-locked-because-it-is-being-restored)
+   - [How do I assign records to a person?](#how-do-i-assign-records-to-a-person)
 
 ---
 ## Frequently asked questions
@@ -311,3 +312,11 @@ While the super admin restores the data of an app from a backup, the app is lock
 few minutes; afterwards everything is back, at the state of the backup. Enter again what you recorded since the
 backup – the restore preview tells the administrators who is affected. Other apps keep working normally. See
 [Administrator guide, chapter 15](ADMIN_GUIDE.md#15-apps-business-applications).
+
+### How do I assign records to a person?
+
+Create a field of type **User** in the table designer, e.g. *Responsible*. In the form you choose the person from
+the active users with a role in the app; with "Prefill with the creating user" the person creating the record is
+filled in automatically. In the list you find your own records with the filter **"(me)"**. Unlike *Created by* the
+field can be changed, e.g. when an order is handed over. See
+[Administrator guide, chapter 4](ADMIN_GUIDE.md#4-table-designer).

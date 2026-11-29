@@ -13,6 +13,7 @@ use App\DynamicData\Numbering\NumberCondition;
 use App\DynamicData\Numbering\NumberPattern;
 use App\DynamicData\RelationDisplay;
 use App\DynamicData\Rules\CopySource;
+use App\DynamicData\Rules\MeDefault;
 use App\DynamicData\Rules\NowDefault;
 use App\DynamicData\Rules\SequenceSuggester;
 use App\DynamicData\Validation\FieldRuleCheck;
@@ -75,9 +76,11 @@ final class FieldDefinitionNormalizer
             'validation_rules' => $this->rules($type, (array) ($data['validation_rules'] ?? [])),
             // Berechnete Felder und Nummernkreise füllt SAFT: keine Pflicht. Nummern sind immer eindeutig.
             'is_required' => (bool) ($data['is_required'] ?? false) && ! $type->isGenerated(),
-            'is_unique' => $type === FieldType::Number || ((bool) ($data['is_unique'] ?? false) && ! in_array($type, [FieldType::Text, FieldType::Boolean, FieldType::Computed, FieldType::File], true)),
-            'is_searchable' => (bool) ($data['is_searchable'] ?? false) && in_array($type, [FieldType::String, FieldType::Text, FieldType::Select, FieldType::Number], true),
-            'is_sortable' => (bool) ($data['is_sortable'] ?? false) && ! in_array($type, [FieldType::Text, FieldType::File], true),
+            // Benutzer-Felder (B-020 Z1a): nie eindeutig; Index immer (needsIndex), sortiert wird nicht (Namen aus einer
+            // anderen Datenbank, Nr. 31); gesucht wird über die Namen.
+            'is_unique' => $type === FieldType::Number || ((bool) ($data['is_unique'] ?? false) && ! in_array($type, [FieldType::Text, FieldType::Boolean, FieldType::Computed, FieldType::File, FieldType::User], true)),
+            'is_searchable' => (bool) ($data['is_searchable'] ?? false) && in_array($type, [FieldType::String, FieldType::Text, FieldType::Select, FieldType::Number, FieldType::User], true),
+            'is_sortable' => (bool) ($data['is_sortable'] ?? false) && ! in_array($type, [FieldType::Text, FieldType::File, FieldType::User], true),
             'show_in_table' => (bool) ($data['show_in_table'] ?? true),
             'show_in_form' => (bool) ($data['show_in_form'] ?? true),
             'is_active' => (bool) ($data['is_active'] ?? true),
@@ -102,6 +105,8 @@ final class FieldDefinitionNormalizer
             FieldType::Date, FieldType::DateTime => filter_var($options[NowDefault::OPTION] ?? false, FILTER_VALIDATE_BOOLEAN) ? [NowDefault::OPTION => true] : [],
             FieldType::File => $this->fileOptions($options),
             FieldType::Number => $this->numberOptions($options, $owner, $name),
+            // Mit der anlegenden Person vorbelegen (nur gespeichert, wenn gewählt).
+            FieldType::User => filter_var($options[MeDefault::OPTION] ?? false, FILTER_VALIDATE_BOOLEAN) ? [MeDefault::OPTION => true] : [],
             default => [],
         };
 
@@ -118,6 +123,10 @@ final class FieldDefinitionNormalizer
 
         if ($copy !== [] && isset($typed[NowDefault::OPTION])) {
             $this->fail(__('tables.errors.copy_and_now'));
+        }
+
+        if ($copy !== [] && isset($typed[MeDefault::OPTION])) {
+            $this->fail(__('tables.errors.copy_and_me'));
         }
 
         return [...$typed, ...$copy];

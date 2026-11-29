@@ -7,6 +7,7 @@ namespace App\DynamicData\Ui;
 use App\DynamicData\Files\RecordFiles;
 use App\DynamicData\RelationDisplay;
 use App\DynamicData\Schema\FieldType;
+use App\DynamicData\UserNames;
 use App\Models\CustomField;
 use App\Models\DynamicRecord;
 use App\Support\AppLocale;
@@ -48,6 +49,8 @@ final class DynamicValueFormatter
             FieldType::Select => (string) (Translations::pick(collect((array) ($options['options'] ?? []))->firstWhere('value', $value)['label'] ?? null, (string) $value)),
             FieldType::Relation => $relation !== null ? ($relation($field, $value) ?? '#'.$value) : self::relationLabel($options, $value),
             FieldType::File => implode(', ', RecordFiles::names(is_string($value) ? (json_decode($value, true) ?? []) : $value)),
+            // Benutzer (B-020 Z1a): Name, gelöschte als „gelöschter Benutzer (#5)“.
+            FieldType::User => (string) app(UserNames::class)->name($value),
             default => (string) $value,
         };
     }

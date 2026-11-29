@@ -123,11 +123,11 @@ class ReportSystemFieldsTest extends DynamicDataTestCase
         $descending = $this->report([...$definition, 'sort' => [['key' => 'von', 'dir' => 'desc']]]);
         $this->assertSame(['Zoe Zimmer', 'Anna Admin'], $names($descending));
 
-        // Ein gelöschter Benutzer bleibt als Nummer sichtbar.
+        // Ein gelöschter Benutzer bleibt mit Nummer sichtbar (B-020 Z1-b).
         $id = $this->zoe->id;
         $this->zoe->delete();
         app()->forgetScopedInstances();
-        $this->assertContains('#'.$id, $names($this->report($definition)));
+        $this->assertContains(__('data.users.deleted', ['id' => $id]), $names($this->report($definition)));
     }
 
     public function test_person_as_second_group_keeps_the_order_of_the_first(): void

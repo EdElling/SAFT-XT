@@ -11,11 +11,14 @@ use App\DynamicData\Files\RecordFiles;
 use App\DynamicData\Numbering\NumberCondition;
 use App\DynamicData\RelationDisplay;
 use App\DynamicData\Rules\CopySource;
+use App\DynamicData\Rules\MeDefault;
 use App\DynamicData\Rules\NowDefault;
 use App\DynamicData\Rules\SequenceSuggester;
 use App\DynamicData\Rules\TableRuleValidator;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\TableDefinition;
+use App\DynamicData\UserChoices;
+use App\DynamicData\UserNames;
 use App\DynamicData\Validation\FieldRuleCheck;
 use App\ExternalData\TableConnectorService;
 use App\Models\CustomField;
@@ -73,6 +76,7 @@ final class DynamicFormBuilder
             $this->suggestSequences($table, $components, $preset);
             $this->copyFromMaster($table, $components, $preset);
             $this->prefillNow($table, $components, $preset);
+            $this->prefillMe($table, $components, $preset);
         }
 
         return $components;
@@ -190,6 +194,7 @@ final class DynamicFormBuilder
                     ->in(collect((array) ($options['options'] ?? []))->pluck('value')->all()),
                 FieldType::Relation => $this->relationSelect($field),
                 FieldType::File => $this->fileUpload($table, $field),
+                FieldType::User => $this->userSelect($table, $field),
             };
 
         $component->label($field->label)->required($table->isExternal() ? ($options['db_required'] ?? false) : $field->is_required);
@@ -292,6 +297,24 @@ final class DynamicFormBuilder
     }
 
     /**
+     * Benutzer-Felder mit „Mit der anlegenden Person vorbelegen“ (B-020 Z1a): die angemeldete Person vorzeigen. Massgeblich
+     * ist der Schreibweg (WritePhases), der ein leeres Feld beim Anlegen ebenso füllt.
+     *
+     * @param  list<Field>  $components
+     * @param  array<string, mixed>  $preset
+     */
+    private function prefillMe(CustomTable $table, array $components, array $preset): void
+    {
+        foreach ($components as $component) {
+            $field = $table->fields->firstWhere('name', $component->getName());
+
+            if ($field instanceof CustomField && MeDefault::applies($field) && ! array_key_exists($field->name, $preset)) {
+                $component->default(static fn (): ?int => auth()->id());
+            }
+        }
+    }
+
+    /**
      * Vorgabe aus dem Master-Datensatz: beim Anlegen mit vorgegebener Verknüpfung sofort; bei Wahl oder
      * Wechsel der Verknüpfung (Anlegen und Bearbeiten), solange das Feld leer ist oder noch den
      * übernommenen Wert hat – eine eigene Eingabe bleibt.
@@ -366,6 +389,31 @@ final class DynamicFormBuilder
             ->getOptionLabelUsing(fn (mixed $value): ?string => RelationDisplay::label($target()->newQuery()->withTrashed()->find($value), $options))
             ->rule(fn (): Exists => Rule::exists($this->ruleTable($targetName), $target()->getKeyName())
                 ->when(! $targetIsExternal(), fn (Exists $rule): Exists => $rule->whereNull('deleted_at')));
+    }
+
+    /**
+     * Benutzer-Feld (B-020 Z1a): Auswahl mit Suche aus aktiven Benutzern mit einer Rolle der App (UserChoices). Ein
+     * gespeicherter Wert ausserhalb der Auswahl wird mit Namen angezeigt und darf bleiben, neu wählen lässt er sich nicht.
+     */
+    private function userSelect(CustomTable $table, CustomField $field): Select
+    {
+        $choices = app(UserChoices::class);
+
+        return Select::make($field->name)
+            ->searchable()
+            ->options(static fn (): array => $choices->options($table))
+            ->getSearchResultsUsing(static fn (string $search): array => $choices->options($table, $search))
+            ->getOptionLabelUsing(static fn (mixed $value): ?string => app(UserNames::class)->name($value))
+            ->helperText($table->app_id === null ? null : __('data.users.choices_hint'))
+            ->rule(static fn (?Model $record): Closure => static function (string $attribute, mixed $value, Closure $fail) use ($choices, $table, $field, $record): void {
+                if ($value === null || $value === '' || ($record !== null && (string) $record->getAttribute($field->name) === (string) $value)) {
+                    return;
+                }
+
+                if (! $choices->allows($table, $value)) {
+                    $fail(__('data.users.not_allowed', ['field' => $field->label]));
+                }
+            });
     }
 
     /** "verbindung.schema.tabelle": Laravel trennt die Verbindung am ersten Punkt ab. */

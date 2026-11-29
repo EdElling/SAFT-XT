@@ -95,6 +95,6 @@ class CustomField extends BaseCustomField
     /** Spalte braucht einen Index (Sortierung, Verknüpfung). */
     public function needsIndex(): bool
     {
-        return $this->type === FieldType::Relation || $this->is_sortable;
+        return $this->type === FieldType::Relation || $this->type === FieldType::User || $this->is_sortable;
     }
 }

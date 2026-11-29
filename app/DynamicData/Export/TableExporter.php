@@ -233,7 +233,8 @@ final class TableExporter
 
         $text = match (true) {
             // B-159: angelegt/geändert von – Name statt Benutzer-ID.
-            SystemFields::isPerson($field) => app(UserNames::class)->name($state),
+            // B-020 Z1a: Benutzer-Felder ebenso mit Namen.
+            SystemFields::isPerson($field), $field->type === FieldType::User => app(UserNames::class)->name($state),
             default => match ($field->valueType()) {
                 FieldType::Boolean => $state === null ? null : ($state ? __('common.yes') : __('common.no')),
                 FieldType::Select => Translations::pick(collect((array) ($field->optionsArray()['options'] ?? []))->firstWhere('value', $state)['label'] ?? null, (string) $state),

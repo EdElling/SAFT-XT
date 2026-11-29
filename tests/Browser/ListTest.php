@@ -584,4 +584,36 @@ class ListTest extends DuskTestCase
             $this->assertEqualsCanonicalizing(['A-1', 'A-2', 'A-3'], $this->firstColumn($browser));
         });
     }
+
+    /** LIS-23: Benutzer-Feld (B-020 Z1a) – Namen, gelöschter Benutzer, Filter „(ich)“ und Suche nach dem Namen. */
+    public function test_user_field_shows_names_filters_by_me_and_searches_by_name(): void
+    {
+        $table = app(DynamicSchemaService::class)->createTable(['name' => 'kurse', 'label' => 'Kurse'], [
+            ['name' => 'titel', 'label' => 'Titel', 'type' => 'string', 'is_required' => true, 'is_searchable' => true],
+            ['name' => 'lehrperson', 'label' => 'Lehrperson', 'type' => 'user', 'is_searchable' => true],
+        ]);
+        app(DataMenu::class)->ensure($table);
+        $admin = User::query()->where('email', self::ADMIN)->sole();
+        $lea = User::factory()->create(['name' => 'Lea Lehrerin']);
+        $gone = User::factory()->create(['name' => 'Gina Gelöscht']);
+        DynamicRecord::forTable($table)->create(['titel' => 'Klavier', 'lehrperson' => $admin->id]);
+        DynamicRecord::forTable($table)->create(['titel' => 'Geige', 'lehrperson' => $lea->id]);
+        DynamicRecord::forTable($table)->create(['titel' => 'Floete', 'lehrperson' => $gone->id]);
+        $goneId = $gone->id;
+        $gone->delete();
+
+        $this->browse(function (Browser $browser) use ($goneId): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/data/kurse')->waitForText('Geige', 15)
+                ->assertSee('Lea Lehrerin')
+                ->assertSee("gelöschter Benutzer (#{$goneId})");
+
+            $this->applyFilters($browser, function (Browser $b): void {
+                $this->pickOption($b, 'tableFiltersForm.lehrperson.value', '(ich)');
+            });
+            $browser->waitUntilMissingText('Geige', 15)->assertSee('Klavier')->assertDontSee('Floete');
+
+            $this->resetFilters($browser)->waitForText('Geige', 15);
+            $browser->type('.fi-ta-search-field input', 'lehrerin')->waitUntilMissingText('Klavier', 15)->assertSee('Geige');
+        });
+    }
 }

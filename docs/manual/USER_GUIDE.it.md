@@ -205,6 +205,7 @@ Nel menu aprite una tabella sotto **Dati**, ad es. **Clienti**.
    - testo: «contiene …»
    - numero e data: «da … a …»
    - sì/no, elenchi di selezione e collegamenti: scelta da un elenco
+   - utenti: scelta fra tutti gli utenti, più **«(io)»** per la persona connessa – anche per **Creato da** e **Modificato da**. Un utente eliminato appare come «utente eliminato (#5)».
    - **Vuoto o compilato:** per testo, numeri e date la scelta *tutti · solo vuoti · solo compilati* accanto
      all’immissione; per elenchi di selezione e collegamenti le voci «(vuoto)» e «(compilato)» in cima all’elenco, per
      sì/no «(vuoto)». Così trovate ad es. le fatture senza numero. Un campo senza valore è vuoto, per il testo anche
@@ -414,6 +415,7 @@ vengono mostrati presso il campo interessato:
 | Univoco | «… è già in uso» (i record eliminati non contano) |
 | Elenco di selezione | solo i valori predefiniti |
 | Collegamento | solo record esistenti e non eliminati |
+| Utente | solo utenti attivi con un ruolo nell’app, oppure voi stessi; un altro valore già salvato può restare |
 | File | solo i tipi di file ammessi, al massimo la dimensione e il numero impostati |
 
 ### 4.7 Esportare i dati
@@ -783,6 +785,7 @@ la tabella. Al massimo 5’000 record per modifica multipla, salvo diversa impos
 | Data e ora | Momento | |
 | Elenco di selezione | Stato, paese | valori fissi con etichetta visualizzata |
 | Collegamento | Cliente di un ordine | tabella di destinazione e campo visualizzato; base per dettagli e anteprima |
+| Utente | Responsabile, docente | una persona della gestione utenti. Scelta con ricerca (nome, e-mail) fra gli utenti attivi con un ruolo nell’app, più voi stessi; opzionalmente precompilato con chi crea il record. Viene mostrato il nome, un utente eliminato come «utente eliminato (#5)»; ricerca per nome, non ordinabile, filtro con «(io)». Importazione, analisi e segnaposto nei documenti seguiranno in una versione successiva |
 | File | Contratto, foto del prodotto | immagini, PDF, documenti Office, testo/CSV o file qualsiasi; dimensione massima e numero per campo; anteprima nell’elenco e nei dettagli. Non nell’importazione; l’esportazione contiene solo i nomi dei file (vedi [4.2](#42-visualizzare-creare-modificare-ed-eliminare-record)) |
 | Calcolato | Importo = quantità × prezzo unitario | risultato come numero intero o decimale, formula; calcolato al salvataggio, non inserito (vedere [Campi calcolati](ADMIN_GUIDE.it.md#campi-calcolati)) |
 | Intervallo di numerazione | Numero di fattura R-2026-0042 | modello con anno, mese e numero progressivo, a richiesta con un contatore proprio per tipo di documento (p. es. V-2026-001 per le entrate, E-2026-001 per le uscite); assegnato alla creazione (o solo quando una condizione è vera, p. es. stato *Inviata*; fino ad allora il modulo mostra «assegnato se …»), univoco e poi non modificabile (vedere [Intervalli di numerazione](ADMIN_GUIDE.it.md#intervalli-di-numerazione)) |

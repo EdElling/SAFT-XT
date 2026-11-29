@@ -200,6 +200,7 @@ In the menu under **Data**, open a table, e.g. **Customers**.
    - Text: "… contains"
    - Number and date: "… from" and "… until"
    - Yes/No, selection lists and relations: choice from a list
+   - Users: choice from all users, plus **"(me)"** for the signed-in person – also for **Created by** and **Changed by**. A deleted user appears as "deleted user (#5)".
    - **Empty or filled:** for text, number and date the choice *all · empty only · filled only* next to the input;
      for selection lists and relations the entries "(empty)" and "(filled)" at the top of the list, for Yes/No
      "(empty)". This finds, for example, invoices without a number. A field without a value is empty, for text also
@@ -396,6 +397,7 @@ field concerned:
 | Unique | "… has already been taken" (deleted records do not count) |
 | Selection list | only the predefined values |
 | Relation | only existing, non-deleted records |
+| User | only active users with a role in the app, or yourself; a different value already saved may stay |
 | File | only allowed file kinds, at most the configured size and number |
 
 ### 4.7 Exporting data
@@ -742,6 +744,7 @@ You see the button “Change …” with the *Edit* permission if the administra
 | Date and time | Timestamp | |
 | Selection list | Status, country | fixed values with display label |
 | Relation | Customer of an order | related table and displayed field; basis for details and preview |
+| User | Responsible, teacher | a person from user management. Choice with search (name, e-mail) from the active users with a role in the app, plus yourself; optionally prefilled with the creating user. The name is shown, a deleted user as "deleted user (#5)"; search by name, not sortable, filter with "(me)". Import, reports and document placeholders follow in a later version |
 | File | Contract, product photo | images, PDF, Office documents, text/CSV or any files; maximum size and number per field; preview in list and details. Not in the import; the export contains only the file names (see [4.2](#42-viewing-creating-editing-and-deleting-records)) |
 | Computed | Amount = quantity × unit price | result as integer or decimal, formula; calculated when saving, not entered (see [Computed fields](ADMIN_GUIDE.md#computed-fields)) |
 | Number sequence | Invoice number R-2026-0042 | pattern with year, month and running number, optionally with a counter of its own per document type (e.g. V-2026-001 for income, E-2026-001 for expenses); assigned on create (or only once a condition is true, e.g. status *Sent*; until then the form shows "assigned when …"), unique and not changeable afterwards (see [Number sequences](ADMIN_GUIDE.md#number-sequences)) |

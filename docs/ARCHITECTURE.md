@@ -121,8 +121,8 @@ Records are written exclusively through `App\DynamicData\Write\RecordWriter` (`c
 2. on changes checks the **version** (`WriteOptions::expectedVersion`, `RecordVersion` from `updated_at` or from the
    original values read for connected tables without timestamps) with `lockForUpdate()` and throws
    `StaleRecordException` if someone saved in the meantime;
-3. runs the **before phase** (`WritePhases`): read-only? → protected documents → database defaults or "copy from"
-   and sequential numbers → assign or protect number sequences → plugin event `RecordSaving` (numbers must not differ
+3. runs the **before phase** (`WritePhases`): read-only? → protected documents → database defaults or "copy from",
+   creating user in user fields (no. 40) and sequential numbers → assign or protect number sequences → plugin event `RecordSaving` (numbers must not differ
    afterwards) → computed fields → `created_by`/`updated_by`;
 4. writes the record;
 5. runs the **after phase**: sums in master records → reconcile files → `RecordSaved`; on delete the delete guard
@@ -614,3 +614,15 @@ no. n".
     per tree, not in JSON.
     *Addendum (29.11.2026, review):* Only active users with a role of the table's app can be chosen (no. 5); a stored
     value outside is still shown. The filter of the system columns stays as before.
+    *Addendum (29.11.2026, Z1a implemented, EdElling/SAFT-XT-planung#86):* Field type `user` as `unsignedBigInteger`
+    with index `cf_<id>_idx` via `CustomField::needsIndex()`, never unique, not sortable, searchable by name
+    (`UserNames::idsMatching()`); no type change to or from `user`, not even with an empty column. The “me” default
+    (`prefill_me`, `MeDefault`) is set by `WritePhases` on create after “copy from” into an empty field, for every
+    origin with a signed-in person; the form shows it beforehand. “Copy from” works only from another user field and
+    excludes `prefill_me`. Choosable (`UserChoices`) are the active users with a role of the app **and the signed-in
+    person**, because the write path sets that person anyway; checked in the form, in the write path only with Z1b.
+    `UserNames::name()` shows deleted users as “deleted user (#5)”, also for the system columns. The entry “(me)”
+    (`EmptyFilter::ME`) applies to the filters of user fields **and** of the system columns “created/changed by”. Excel
+    and CSV export already show the name; import mapping, reports and document fields leave user fields out until Z1b,
+    formulas reject them (until Z2a). No migration, no new read site, plugin API unchanged (`FieldType` is not in the
+    `ApiManifest`).

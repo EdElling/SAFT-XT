@@ -25,8 +25,8 @@ use LogicException;
  * Die Phasen eines Schreibvorgangs – früher die Model-Hooks in DynamicRecord::booted(). Die Reihenfolge ist Teil des
  * Vertrags mit Plugins und Formeln und bleibt deshalb genau so:
  *
- * Vorher (Speichern): nur lesbar? → geschützte Dokumente → Vorgaben der Datenbank bzw. „Übernehmen aus“ und
- * fortlaufende Nummern → Nummernkreise (vergeben bzw. schützen) → RecordSaving (Plugins setzen Werte) → Nummernkreise
+ * Vorher (Speichern): nur lesbar? → geschützte Dokumente → Vorgaben der Datenbank bzw. „Übernehmen aus“, „Mit der
+ * anlegenden Person vorbelegen“ (Benutzer-Felder) und fortlaufende Nummern → Nummernkreise (vergeben bzw. schützen) → RecordSaving (Plugins setzen Werte) → Nummernkreise
  * mit „Vergeben, wenn“ (N3; Plugins sehen diese Nummer erst in RecordSaved) → berechnete Felder → created_by/updated_by.
  * Nachher (Speichern): Summen in Master-Datensätzen → Dateien abgleichen → RecordSaved.
  * Vorher (Löschen): nur lesbar? → Löschsperre → RecordDeleting. Nachher: Summen → RecordDeleted → Dateien (endgültig).
@@ -80,6 +80,14 @@ final class WritePhases
             foreach ($definition->copies ?? [] as $field => $copy) {
                 if ($record->getAttribute($field) === null) {
                     $record->setAttribute($field, CopySource::lookup($copy['table'], $copy['source'], $record->getAttribute($copy['relation'])));
+                }
+            }
+
+            // Benutzer-Felder mit „Mit der anlegenden Person vorbelegen“ (B-020 Z1a): leer → angemeldete Person, auch bei
+            // Import, Kopieren und Plugins; nach „Übernehmen aus“, damit ein Wert aus dem Master Vorrang hat.
+            foreach ($definition->prefillMe ?? [] as $field) {
+                if ($record->getAttribute($field) === null && auth()->id() !== null) {
+                    $record->setAttribute($field, auth()->id());
                 }
             }
 

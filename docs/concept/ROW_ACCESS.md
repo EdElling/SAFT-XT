@@ -1,7 +1,7 @@
 # Konzept: Rechte auf Zeilenebene in SAFT XT
 
 Stand: 29.11.2026 · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 geplant für
-v0.12.0, Entscheide zu Z1a in Abschnitt 13 (Nr. 14), Review-Entscheide (Nr. 15), Entscheide zu Z1b (Nr. 16) und Z2a (Nr. 17)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
+v0.12.0, Z1a umgesetzt am 29.11.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14), Review-Entscheide (Nr. 15), Entscheide zu Z1b (Nr. 16) und Z2a (Nr. 17)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
 27.11.2026, ergänzt um Hierarchien (Abschnitt 5) und Datenstufen des KI-Agenten (Abschnitt 10) · Backlog: B-020
 (Grundlage für B-134) · Architekturentscheidungen Nr. 37–40
 
@@ -135,7 +135,7 @@ Speichern der Rolle, ob die Formel gültig ist und nur diese Teilmenge nutzt.
 ### 4.3 Person und Datensatz verbinden
 
 **Feldtyp „Benutzer“** (Nr. 40): ein Feld, das auf einen SAFT-Benutzer verweist, z. B. `benutzer` in *Lehrpersonen*,
-`verantwortlich` in *Aufträgen*. Auswahl aus den aktiven Benutzern **mit einer Rolle der App der Tabelle** (Nr. 5; Review 29.11.2026), mit Name und E-Mail; ein gespeicherter Wert ausserhalb wird weiter angezeigt. Der Filter der Systemspalten bleibt wie bisher. In der Datenbank eine Ganzzahl
+`verantwortlich` in *Aufträgen*. Auswahl aus den aktiven Benutzern **mit einer Rolle der App der Tabelle** (Nr. 5; Review 29.11.2026) und der angemeldeten Person (Z1a), mit Name und E-Mail; ein gespeicherter Wert ausserhalb wird weiter angezeigt. Der Filter der Systemspalten bleibt wie bisher. In der Datenbank eine Ganzzahl
 mit der Benutzer-ID und einem Index. Weil `users` auf der Hauptverbindung liegt und die Daten in `app_data` (Nr. 1),
 gibt es **keinen Fremdschlüssel** und keinen Join: Gelesen, gefiltert und gruppiert wird die ID, die Namen setzt
 `UserNames` danach ein (einmal je Anfrage), wie bei den Personen-Systemspalten (Nr. 31). Wird ein Benutzer gelöscht,
@@ -498,6 +498,14 @@ Begründung und hält das im Abschnitt „Ergebnis“ des Etappen-Issues fest.
     - **Z1-c Formeln:** Benutzer-Felder sind in Formeln gesperrt (`FormulaCheck`), bis Z2a den Kontext Zeilenrecht
       bringt.
     - **Z1-d Typwechsel** zu oder von „Benutzer“ ist nicht erlaubt (`DynamicSchemaService`).
+    - **Ergebnis (29.11.2026, umgesetzt, #86):** Z1-a bis Z1-d bestätigt. Zusätzlich entschieden: (1) „(ich)“ gilt
+      auch im Filter der Systemspalten „angelegt/geändert von“; (2) die angemeldete Person ist immer wählbar, auch ohne
+      Rolle der App (z. B. Super-Admin), weil der Schreibweg sie ohnehin vorbelegt; (3) „Übernehmen aus“ geht für
+      Benutzer-Felder nur aus einem anderen Benutzer-Feld und schliesst die Vorbelegung aus; (4) Excel-/CSV-Export
+      zeigt schon in Z1a den Namen, Import-Zuordnung, Auswertungen und Dokumentfelder lassen Benutzer-Felder bis Z1b
+      aus; (5) ein beim Anlegen bewusst geleertes Feld mit Vorbelegung bekommt trotzdem die anlegende Person (Folge von
+      Z1-a, im Hilfetext genannt). Die Prüfung „nur wählbare Benutzer“ macht in Z1a das Formular; im Schreibweg folgt
+      sie mit Z1b-b. Nachtrag zu Nr. 40 in ARCHITECTURE.
 15. **Entscheide aus dem Review** (29.11.2026, alle elf Vorschläge übernommen; Nachträge zu Nr. 37–40):
     `withoutGlobalScopes()` ohne Argument verboten (§7); `RowAccess` je Person, simulierten Rollen, simulierter Person
     und App (§3); Klammerung *sehen* ∧ *ändern* je Rolle, Oder nur über Rollen mit dem Recht (§6.1); Hinweis im

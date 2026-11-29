@@ -193,6 +193,10 @@ final class DynamicTableBuilder
                         ->multiple(),
                     FieldType::Relation => $this->entriesFilter($field, fn (): array => $this->relationOptions($options), $empty)
                         ->searchable(),
+                    // Benutzer (B-020 Z1a): wie angelegt/geändert von – alle Benutzer (auch inaktive, damit gespeicherte Werte
+                    // auffindbar sind), dazu „(ich)“.
+                    FieldType::User => $this->entriesFilter($field, static fn (): array => EmptyFilter::withMe(app(UserNames::class)->all()), $empty)
+                        ->searchable(),
                     FieldType::String, FieldType::Text => Filter::make($field->name)
                         // Eine Zeile je Feld (Bezeichnung links, Eingaben rechts verbunden): der Dialog bleibt kurz.
                         ->schema([FusedGroup::make([
@@ -239,7 +243,7 @@ final class DynamicTableBuilder
         // B-159: Zeitraum für angelegt/geändert am, Person für angelegt/geändert von (B-158: auch ohne Person).
         foreach (SystemFields::for($table) as $field) {
             $filters[] = (SystemFields::isPerson($field)
-                ? $this->entriesFilter($field, static fn (): array => app(UserNames::class)->all())->searchable()
+                ? $this->entriesFilter($field, static fn (): array => EmptyFilter::withMe(app(UserNames::class)->all()))->searchable()
                 : Filter::make($field->name)
                     ->schema([FusedGroup::make([
                         DatePicker::make('from')->label(__('data.filters.from', ['field' => $field->label]))->prefix(__('data.filters.from_short')),
@@ -342,6 +346,9 @@ final class DynamicTableBuilder
                 ->state(fn (DynamicRecord $record): ?string => self::relationLabel($field, $record))
                 ->action(RelationPreview::make($field, fn (DynamicRecord $record): mixed => $record->getAttribute($field->name), 'preview_'.$field->name)),
             FieldType::Text => TextColumn::make($field->name)->limit(60)->wrap(),
+            // Benutzer (B-020 Z1a): Name statt ID, gelöschte als „gelöschter Benutzer (#5)“.
+            FieldType::User => TextColumn::make($field->name)
+                ->formatStateUsing(static fn (mixed $state): ?string => app(UserNames::class)->name($state)),
             FieldType::File => TextColumn::make($field->name)
                 // HtmlString statt html(): Filaments Bereinigung entfernte onclick, data-Attribute und den Knopf „+N“.
                 // fileSummary() maskiert alle Werte selbst.
@@ -356,11 +363,18 @@ final class DynamicTableBuilder
         }
 
         if ($field->is_searchable) {
-            $column->searchable();
+            // Benutzer: gesucht wird über die Namen, abgefragt die passenden IDs (Namen liegen auf der Hauptverbindung).
+            $field->type === FieldType::User
+                ? $column->searchable(query: static fn (Builder $query, string $search): Builder => $query->orWhereIn(
+                    $query->qualifyColumn($field->name),
+                    app(UserNames::class)->idsMatching($search),
+                ))
+                : $column->searchable();
         }
 
-        // Alle Spalten sortierbar (ausser Dateien); "Index anlegen" im Designer beschleunigt große Tabellen.
-        if ($field->type !== FieldType::File) {
+        // Alle Spalten sortierbar (ausser Dateien und Benutzern, deren Namen in einer anderen Datenbank liegen, Nr. 31);
+        // "Index anlegen" im Designer beschleunigt große Tabellen.
+        if (! in_array($field->type, [FieldType::File, FieldType::User], true)) {
             $column->sortable($field->type === FieldType::Relation ? [$field->name.self::RELATION_SUFFIX] : true);
         }
 

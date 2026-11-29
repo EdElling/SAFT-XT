@@ -49,6 +49,7 @@
    - [Beim Speichern meldet SAFT, die App werde gerade gesichert.](#beim-speichern-meldet-saft-die-app-werde-gerade-gesichert)
    - [Wie komme ich nach einem Fehler an einen früheren Stand der Daten?](#wie-komme-ich-nach-einem-fehler-an-einen-früheren-stand-der-daten)
    - [Eine App ist gesperrt, weil sie wiederhergestellt wird.](#eine-app-ist-gesperrt-weil-sie-wiederhergestellt-wird)
+   - [Wie ordne ich Datensätze einer Person zu?](#wie-ordne-ich-datensätze-einer-person-zu)
 
 ---
 ## Häufige Fragen
@@ -326,3 +327,11 @@ Grund. Das dauert meist einige Minuten; danach ist alles wieder da, auf dem Stan
 Sicherung erfasst haben, tragen Sie danach nach – die Vorschau der Wiederherstellung nennt der Administration, wer
 betroffen ist. Andere Apps arbeiten normal weiter. Siehe
 [Administratorhandbuch, Kapitel 15](ADMIN_GUIDE.de.md#15-apps-fachanwendungen).
+
+### Wie ordne ich Datensätze einer Person zu?
+
+Legen Sie im Table-Designer ein Feld vom Typ **Benutzer** an, z. B. *Verantwortlich*. Im Formular wählen Sie die
+Person aus den aktiven Benutzern mit einer Rolle der App; mit „Mit der anlegenden Person vorbelegen“ steht dort
+automatisch, wer den Datensatz anlegt. In der Liste finden Sie Ihre eigenen Datensätze mit dem Filter **„(ich)“**.
+Anders als *Angelegt von* lässt sich das Feld ändern, z. B. wenn ein Auftrag weitergegeben wird. Siehe
+[Administratorhandbuch, Kapitel 4](ADMIN_GUIDE.de.md#4-table-designer).

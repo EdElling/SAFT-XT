@@ -47,8 +47,9 @@ final class RecordImporter
     public function fields(CustomTable $table): array
     {
         return $table->fields()->where('is_active', true)->orderBy('sort_order')->get()
-            // Berechnete Felder füllt SAFT, Dateien lassen sich nicht aus einer Tabelle importieren.
-            ->reject(fn (CustomField $field): bool => in_array($field->type, [FieldType::Computed, FieldType::File], true))
+            // Berechnete Felder füllt SAFT, Dateien lassen sich nicht aus einer Tabelle importieren. Benutzer-Felder folgen
+            // mit der Zuordnung über die E-Mail (B-020 Z1b); bis dahin füllt sie nur die Vorbelegung.
+            ->reject(fn (CustomField $field): bool => in_array($field->type, [FieldType::Computed, FieldType::File, FieldType::User], true))
             ->values()
             ->all();
     }

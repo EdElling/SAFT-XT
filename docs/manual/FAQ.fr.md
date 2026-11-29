@@ -49,6 +49,7 @@
    - [Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.](#lors-de-lenregistrement-saft-indique-que-lapp-est-en-cours-de-sauvegarde)
    - [Comment retrouver un état antérieur des données après une erreur ?](#comment-retrouver-un-état-antérieur-des-données-après-une-erreur-)
    - [Une app est verrouillée parce qu’elle est restaurée.](#une-app-est-verrouillée-parce-quelle-est-restaurée)
+   - [Comment attribuer des enregistrements à une personne ?](#comment-attribuer-des-enregistrements-à-une-personne-)
 
 ---
 ## Questions fréquentes
@@ -333,3 +334,11 @@ indiquent la raison. Cela dure en général quelques minutes ; ensuite tout est 
 Ressaisissez ensuite ce que vous avez saisi depuis la sauvegarde – l’aperçu de la restauration indique à
 l’administration qui est concerné. Les autres apps fonctionnent normalement. Voir
 [Manuel d’administration, chapitre 15](ADMIN_GUIDE.fr.md#15-apps-applications-métier).
+
+### Comment attribuer des enregistrements à une personne ?
+
+Créez dans le concepteur de tables un champ de type **Utilisateur**, p. ex. *Responsable*. Dans le formulaire, vous
+choisissez la personne parmi les utilisateurs actifs ayant un rôle dans l’app ; avec « Préremplir avec la personne qui
+crée », la personne qui crée l’enregistrement y figure automatiquement. Dans la liste, vous trouvez vos propres
+enregistrements avec le filtre **« (moi) »**. Contrairement à *Créé par*, le champ peut être modifié, p. ex. quand une
+commande est transmise. Voir [Manuel d’administration, chapitre 4](ADMIN_GUIDE.fr.md#4-concepteur-de-tables).

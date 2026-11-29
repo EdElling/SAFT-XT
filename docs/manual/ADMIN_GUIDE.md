@@ -287,6 +287,7 @@ calculated (the check reports duplicate results). Linked tables have no bulk edi
 | Unique | may only occur once (deleted records do not count) |
 | Default when creating (integer) | **Suggest next number:** in the "New record" dialog the highest existing value + 1 is filled in and can be changed; if the field stays empty, SAFT sets the value when saving. With **Count per** (a relation, e.g. *Order*) it counts per master record: below an order with two lines, 3 is suggested; in the list the suggestion appears as soon as the order is chosen. Deleted records do not count. |
 | Default when creating (date, date and time) | **Prefill with today's date** or **Prefill with the current date and time:** in the "New record" dialog the field shows the current date (or date and time to the minute) when it opens and stays editable. When editing, importing and through the API SAFT sets nothing. Not together with "Copy from". |
+| Default when creating (user) | **Prefill with the creating user:** in the "New record" dialog the signed-in user is filled in and can be changed. If the field is left empty, SAFT fills it in on save – also when copying, through plugins and the API; without a signed-in person (e.g. demo data) it stays empty. When editing, SAFT sets nothing. Not together with "Copy from"; a user field can only copy from another user field (e.g. *advisor* from **Customer → Advisor**). |
 | Copy from | Take the value from the master record, e.g. *unit price* from **Item → Price**: as soon as an item is chosen in the form (or immediately below an item as detail table), its price is filled in and can be changed. When the item changes, the value follows as long as it was not changed by hand; fields saved empty are filled by SAFT. A copy: later changes to the item do not change existing lines. Only fitting fields are offered (number ← number, date ← date, text ← text/selection, yes/no ← yes/no). A source field cannot be deleted while a field copies from it; renaming is carried over. |
 | Searchable | is included in the search |
 | Create index | speeds up sorting and filtering in large tables |
@@ -322,6 +323,8 @@ removed files are deleted on saving, as well as when a record is deleted permane
 Deleted records in the trash keep their files (visible only with delete permission). File fields are not unique, not
 sortable and have no index; they are not available in the data import, in reports or as a source for "Copy from".
 The export contains the file names; the history shows which files were added or removed.
+
+**User fields:** A field of type **User** assigns a record to a person, e.g. *Responsible* in orders or *User* in a *Teachers* table. Unlike **Created by** it does not say who wrote the record but whom it belongs to; it is the basis for row-level permissions later on. The choice offers the active users with a role in the table's app and the signed-in person; a different value already saved (other app, inactive, deleted) stays visible with its name. If the app has no roles, the choice is empty apart from yourself. SAFT stores the user ID with an index; if a user is deleted, the ID remains and appears as "deleted user (#5)" – also for *Created by* and *Changed by*. User fields are never unique and not sortable, "Searchable" searches by name; the type cannot be changed. The export contains the name. They are not yet available in formulas, rules, reports, document placeholders and the data import; this follows in a later version.
 
 **Rules** (figure below, 1): Checks across fields when saving a record, e.g. "Delivery date ≥ Order date" or "Quantity > 0".
 For every rule you choose the **field**, the **comparison** and whether it is compared with **another field** or a
@@ -423,6 +426,7 @@ further entry if the table should appear in a second place in the menu.
 | Rename a field | at any time, data is kept |
 | Change the type | at any time if lossless (e.g. integer → decimal, text → multi-line text, date → date and time); multi-line → single-line text if all values fit the length; otherwise only if the column is empty |
 | Change the type to or from number sequence | from text, multi-line text, integer and choice also with values, if they are unique; back to text always; otherwise only if no record has a value in the field (including the recycle bin); see [Number sequences](#number-sequences) |
+| Change the type to or from user | never, not even with an empty column; create a new field instead |
 | Text length | increase at any time, reduce only if all existing values fit the new length (otherwise the message says how many are too long) |
 | Switch on "Unique" | only if the existing data contains no duplicates |
 | Remove a value from a selection list | at any time; if the value is in use, a warning shows the number of records. They keep their value, but a valid one must be chosen when they are next edited. |

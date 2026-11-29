@@ -208,6 +208,7 @@ einer anderen App, wechselt SAFT von selbst dorthin. Mit Zugang zu nur einer App
    - Text: „enthält …“
    - Zahl und Datum: „von … bis …“
    - Ja/Nein, Auswahllisten und Verknüpfungen: Auswahl aus einer Liste
+   - Benutzer: Auswahl aus allen Benutzern, dazu **„(ich)“** für die angemeldete Person – auch bei **Angelegt von** und **Geändert von**. Ein gelöschter Benutzer erscheint als „gelöschter Benutzer (#5)“.
    - **Leer oder gefüllt:** bei Text, Zahl und Datum die Auswahl *alle · nur leere · nur gefüllte* neben der Eingabe;
      bei Auswahllisten und Verknüpfungen die Einträge „(leer)“ und „(gefüllt)“ zuoberst in der Liste, bei Ja/Nein
      „(leer)“. So finden Sie z. B. Rechnungen ohne Nummer. Leer ist ein Feld ohne Wert, bei Text auch ein leerer
@@ -420,6 +421,7 @@ jeweiligen Feld angezeigt:
 | Eindeutig | „… ist bereits vergeben“ (gelöschte Datensätze zählen nicht) |
 | Auswahlliste | nur die vorgegebenen Werte |
 | Verknüpfung | nur vorhandene, nicht gelöschte Datensätze |
+| Benutzer | nur aktive Benutzer mit einer Rolle der App oder Sie selbst; ein schon gespeicherter anderer Wert darf bleiben |
 | Datei | nur erlaubte Dateiarten, höchstens die eingestellte Grösse und Anzahl |
 
 ### 4.7 Daten exportieren
@@ -786,6 +788,7 @@ erlaubt. Höchstens 5'000 Datensätze je Sammeländerung, sofern die Administrat
 | Datum und Uhrzeit | Zeitpunkt | |
 | Auswahlliste | Status, Land | feste Werte mit Anzeige-Bezeichnung |
 | Verknüpfung | Kunde einer Bestellung | Zieltabelle und angezeigtes Feld; Grundlage für Details und Vorschau |
+| Benutzer | Verantwortlich, Lehrperson | eine Person aus der Benutzerverwaltung. Auswahl mit Suche (Name, E-Mail) aus den aktiven Benutzern mit einer Rolle der App, dazu Sie selbst; optional mit der anlegenden Person vorbelegt. Angezeigt wird der Name, ein gelöschter Benutzer als „gelöschter Benutzer (#5)“; Suche nach dem Namen, nicht sortierbar, Filter mit „(ich)“. Import, Auswertungen und Platzhalter in Dokumenten folgen in einer späteren Version |
 | Datei | Vertrag, Produktfoto | Bilder, PDF, Office-Dokumente, Text/CSV oder beliebige Dateien; Höchstgrösse und Anzahl je Feld; Vorschau in Liste und Details. Nicht im Import, im Export nur die Dateinamen (siehe [4.2](#42-datensätze-ansehen-anlegen-bearbeiten-löschen)) |
 | Berechnet | Betrag = Menge × Einzelpreis | Ergebnis als Ganz- oder Dezimalzahl, Formel; wird beim Speichern berechnet, nicht eingegeben (siehe [Berechnete Felder](ADMIN_GUIDE.de.md#berechnete-felder)) |
 | Nummernkreis | Rechnungsnummer R-2026-0042 | Muster mit Jahr, Monat und laufender Nummer, auf Wunsch je Belegart mit eigenem Zähler (z. B. V-2026-001 für Einnahmen, E-2026-001 für Ausgaben); wird beim Anlegen vergeben (oder erst, wenn eine Bedingung zutrifft, z. B. Status *Versendet*; bis dahin steht im Formular „wird vergeben, wenn …“), ist eindeutig und danach nicht änderbar (siehe [Nummernkreise](ADMIN_GUIDE.de.md#nummernkreise)) |

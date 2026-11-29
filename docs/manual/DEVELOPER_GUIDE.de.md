@@ -462,7 +462,12 @@ berechnete Felder werden abgewiesen.
 **Werte:** Verknüpfungen erwarten den Schlüssel des verknüpften Datensatzes, Auswahllisten den gespeicherten Wert
 (nicht die Bezeichnung), Datum und Zeit einen Text wie `2026-11-15` bzw. `2026-11-15 10:30:00` oder ein Datumsobjekt.
 Berechnete Felder, fortlaufende Nummern und „Übernehmen aus“ setzt SAFT selbst; alle Änderungen landen im
-Änderungsprotokoll.
+Änderungsprotokoll. **Benutzer-Felder** (Typ `user`, B-020) erwarten die Benutzer-ID als Ganzzahl (`$user->id`); in der
+Datenbank ist das eine Spalte `bigint` mit Index, ohne Fremdschlüssel, weil `users` auf der Hauptverbindung liegt und
+die Daten in `app_data`. Ist am Feld „Mit der anlegenden Person vorbelegen“ (Option `prefill_me`) eingeschaltet und das
+Feld beim Anlegen leer, setzt der Schreibweg (`WritePhases`, nach „Übernehmen aus“, vor `RecordSaving`) die
+angemeldete Person ein – auch bei `create()` aus einem Plugin; ohne angemeldete Person bleibt es leer. Wer Typen mit
+`match` auswertet, braucht einen Zweig für `'user'`; die Plugin-API ändert sich dadurch nicht.
 
 **Angebundene Tabellen** (Table-Connector) sind über die Schnittstelle nur lesbar.
 
@@ -526,7 +531,7 @@ Schnittstelle oder eine geplante Aufgabe – löst SAFT Ereignisse aus (`App\Plu
 
 | Ereignis | Wann | Typische Verwendung |
 |---|---|---|
-| `RecordSaving` | vor dem Speichern, nach den Vorgaben (fortlaufend, Übernehmen aus, Nummernkreise ohne Bedingung) und **vor** den berechneten Feldern und Nummernkreisen mit „Vergeben, wenn“ | Werte ergänzen oder korrigieren, Änderung ablehnen |
+| `RecordSaving` | vor dem Speichern, nach den Vorgaben (fortlaufend, Übernehmen aus, anlegende Person, Nummernkreise ohne Bedingung) und **vor** den berechneten Feldern und Nummernkreisen mit „Vergeben, wenn“ | Werte ergänzen oder korrigieren, Änderung ablehnen |
 | `RecordSaved` | nach dem Speichern | Folgebuchungen in anderen Tabellen, Benachrichtigungen |
 | `RecordDeleting` | vor dem Löschen (auch in den Papierkorb) | Löschen ablehnen |
 | `RecordDeleted` | nach dem Löschen | Folgebuchungen zurücknehmen |

@@ -123,7 +123,7 @@ Datensätze werden ausschliesslich über `App\DynamicData\Write\RecordWriter` ge
    gelesenen Originalwerten bei angebundenen Tabellen ohne Zeitstempel) mit `lockForUpdate()` und wirft
    `StaleRecordException`, wenn jemand inzwischen gespeichert hat;
 3. durchläuft die **Vorher-Phase** (`WritePhases`): nur lesbar? → geschützte Dokumente → Vorgaben der Datenbank bzw.
-   „Übernehmen aus“ und fortlaufende Nummern → Nummernkreise vergeben bzw. schützen → Plugin-Ereignis `RecordSaving`
+   „Übernehmen aus“, anlegende Person in Benutzer-Feldern (Nr. 40) und fortlaufende Nummern → Nummernkreise vergeben bzw. schützen → Plugin-Ereignis `RecordSaving`
    (danach dürfen Nummern nicht anders sein) → berechnete Felder → `created_by`/`updated_by`;
 4. schreibt den Datensatz;
 5. durchläuft die **Nachher-Phase**: Summen in Master-Datensätzen → Dateien abgleichen → `RecordSaved`; beim Löschen
@@ -638,3 +638,15 @@ durch Nr. n“ markiert.
     Baum, nicht in JSON.
     *Nachtrag (29.11.2026, Review):* Zur Auswahl stehen nur aktive Benutzer mit einer Rolle der App der Tabelle
     (Nr. 5); ein gespeicherter Wert ausserhalb wird weiter angezeigt. Der Filter der Systemspalten bleibt wie bisher.
+    *Nachtrag (29.11.2026, Z1a umgesetzt, EdElling/SAFT-XT-planung#86):* Feldtyp `user` als `unsignedBigInteger` mit
+    Index `cf_<id>_idx` über `CustomField::needsIndex()`, nie eindeutig, nicht sortierbar, durchsuchbar über die Namen
+    (`UserNames::idsMatching()`); kein Typwechsel zu oder von `user`, auch nicht bei leerer Spalte. Die Vorbelegung
+    „ich“ (`prefill_me`, `MeDefault`) setzt `WritePhases` beim Anlegen nach „Übernehmen aus“ in ein leeres Feld, für
+    jede Herkunft mit angemeldeter Person; das Formular zeigt sie vor. „Übernehmen aus“ geht nur aus einem anderen
+    Benutzer-Feld und schliesst `prefill_me` aus. Wählbar (`UserChoices`) sind die aktiven Benutzer mit einer Rolle der
+    App **und die angemeldete Person**, weil der Schreibweg sie ohnehin einsetzt; Prüfung im Formular, im Schreibweg
+    erst mit Z1b. `UserNames::name()` zeigt Gelöschte als „gelöschter Benutzer (#5)“, auch bei den Systemspalten. Der
+    Eintrag „(ich)“ (`EmptyFilter::ME`) gilt in den Filtern der Benutzer-Felder **und** der Systemspalten „angelegt/
+    geändert von“. Excel- und CSV-Export zeigen schon den Namen; Import-Zuordnung, Auswertungen und Dokumentfelder
+    lassen Benutzer-Felder bis Z1b aus, Formeln lehnen sie ab (bis Z2a). Keine Migration, keine neue Lesestelle,
+    Plugin-API unverändert (`FieldType` steht nicht im `ApiManifest`).

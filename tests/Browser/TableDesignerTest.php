@@ -11,6 +11,7 @@ use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\Menu;
+use App\Models\User;
 use App\Services\DynamicSchemaService;
 use Facebook\WebDriver\WebDriverBy;
 use Laravel\Dusk\Browser;
@@ -164,7 +165,12 @@ class TableDesignerTest extends DuskTestCase
                 $b->waitForText('Nächste Nummer: R-'.now()->format('Y').'-0001', 15);
             });
 
-            $this->assertSame(12, $table->fields()->count());
+            // Benutzer (B-020 Z1a): mit der anlegenden Person vorbelegt.
+            $this->addField($browser, 'Betreuer', FieldType::User->value, function (Browser $b): void {
+                $b->waitForText('Mit der anlegenden Person vorbelegen', 15)->click($this->input('options.prefill_me'))->pause(300);
+            });
+
+            $this->assertSame(13, $table->fields()->count());
             $this->assertEqualsCanonicalizing(
                 array_map(static fn (FieldType $type): string => $type->value, FieldType::cases()),
                 $table->fields()->get()->map(static fn (CustomField $f): string => $f->type->value)->unique()->values()->all(),
@@ -177,6 +183,7 @@ class TableDesignerTest extends DuskTestCase
 
             DynamicRecord::forget('alle_typen');
             $this->assertSame(1, DynamicRecord::forTableName('alle_typen')->newQuery()->count());
+            $this->assertSame((int) User::query()->where('email', self::ADMIN)->value('id'), (int) DynamicRecord::forTableName('alle_typen')->newQuery()->value('betreuer'));
             $this->assertSame('R-'.now()->format('Y').'-0001', DynamicRecord::forTableName('alle_typen')->newQuery()->value('beleg_nr'));
             $this->assertSame('14.00', DynamicRecord::forTableName('alle_typen')->newQuery()->value('doppelt'));
         });
@@ -676,6 +683,32 @@ class TableDesignerTest extends DuskTestCase
             $this->assertCount(3, $browser->driver->findElements(WebDriverBy::xpath($button)), 'Tabelle und beide Felder.');
             $browser->mouseover('.fi-header [aria-disabled="true"]')
                 ->waitForText('Zuerst die Tabelle deaktivieren (Schalter „Aktiv“) und speichern.', 15);
+        });
+    }
+
+    /** TDE-41: Benutzer-Feld (B-020 Z1a) – Schalter je Typ, kein Typwechsel zu oder von „Benutzer“. */
+    public function test_user_field_offers_its_own_settings_and_keeps_its_type(): void
+    {
+        $orders = $this->orders();
+
+        $this->browse(function (Browser $browser) use ($orders): void {
+            $this->openDesigner($browser, $orders);
+            $this->addField($browser, 'Verantwortlich', FieldType::User->value, function (Browser $b): void {
+                $b->waitForText('Mit der anlegenden Person vorbelegen', 15)
+                    ->assertMissing($this->input('is_unique'))
+                    ->assertMissing($this->input('is_sortable'));
+            });
+
+            $field = $this->field($orders, 'verantwortlich');
+            $this->assertSame(FieldType::User, $field->type);
+
+            // Ein bestehendes Benutzer-Feld bietet nur „Benutzer“ an, ein anderes Feld nie „Benutzer“.
+            $this->rowAction($browser, 'verantwortlich', 'Bearbeiten')->waitFor($this->input('type'), 15);
+            $this->assertSame([FieldType::User->value], $this->selectOptions($browser, $this->input('type')));
+            $this->clickVisibleButton($browser, 'Abbrechen')->waitUntilMissing($this->input('type'), 15);
+
+            $this->rowAction($browser, 'nummer', 'Bearbeiten')->waitFor($this->input('type'), 15);
+            $this->assertNotContains(FieldType::User->value, $this->selectOptions($browser, $this->input('type')));
         });
     }
 }

@@ -117,6 +117,12 @@ return [
         'created_by' => 'Created by',
         'updated_by' => 'Changed by',
     ],
+    // B-020 Z1a: Benutzer-Felder und Personen.
+    'users' => [
+        'deleted' => 'deleted user (#:id)',
+        'choices_hint' => 'Active users with a role in this app can be selected.',
+        'not_allowed' => 'This person cannot be selected for “:field” (inactive or without a role in this app).',
+    ],
     'filters' => [
         'with_files' => 'with files',
         'without_files' => 'without files',
@@ -135,6 +141,7 @@ return [
         'is_filled' => 'filled',
         'empty_entry' => '(empty)',
         'filled_entry' => '(filled)',
+        'me_entry' => '(me)',
     ],
     'preview' => [
         'show' => 'Show :field',

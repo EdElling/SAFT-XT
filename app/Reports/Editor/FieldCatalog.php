@@ -228,8 +228,9 @@ final class FieldCatalog
             $interface = AppInterfaces::foreign($table, $appId);
 
             foreach ($table->fields as $field) {
-                // Dateien lassen sich nicht auswerten (B-021); hinter einer Schnittstelle nur freigegebene Felder.
-                if (! $field->is_active || $field->type === FieldType::File || ($interface && ! AppInterfaces::fieldShared($table, $field->name))) {
+                // Dateien lassen sich nicht auswerten (B-021), Benutzer-Felder erst mit B-020 Z1b; hinter einer Schnittstelle nur
+                // freigegebene Felder.
+                if (! $field->is_active || in_array($field->type, [FieldType::File, FieldType::User], true) || ($interface && ! AppInterfaces::fieldShared($table, $field->name))) {
                     continue;
                 }
 
@@ -330,7 +331,7 @@ final class FieldCatalog
 
             foreach ($table->fields as $field) {
                 // Dateien lassen sich nicht auswerten (B-021); Schnittstellen nur mit freigegebenen Feldern, ohne Verknüpfungen.
-                if (! $field->is_active || $field->type === FieldType::File
+                if (! $field->is_active || in_array($field->type, [FieldType::File, FieldType::User], true)
                     || ($interface && (! AppInterfaces::fieldShared($table, $field->name) || $field->type === FieldType::Relation))) {
                     continue;
                 }

@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Tests\Browser;
 
 use App\DynamicData\DataMenu;
+use App\DynamicData\Rules\MeDefault;
 use App\DynamicData\Write\RecordWriter;
 use App\DynamicData\Write\WriteOptions;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Models\Role;
+use App\Models\User;
 use App\Services\DynamicSchemaService;
 use Facebook\WebDriver\WebDriverBy;
 use Laravel\Dusk\Browser;
@@ -472,5 +475,40 @@ class DataEntryTest extends DuskTestCase
 
         $record->refresh();
         $this->assertSame(['wip', true], [$record->status, (bool) $record->aktiv]);
+    }
+
+    /** EIN-24: Benutzer-Feld (B-020 Z1a) – mit der anlegenden Person vorbelegt, Auswahl mit Suche nur aus der App. */
+    public function test_user_field_is_prefilled_and_offers_users_of_the_app(): void
+    {
+        $table = app(DynamicSchemaService::class)->createTable(['name' => 'kurse', 'label' => 'Kurse'], [
+            ['name' => 'titel', 'label' => 'Titel', 'type' => 'string', 'is_required' => true],
+            ['name' => 'lehrperson', 'label' => 'Lehrperson', 'type' => 'user', 'options' => [MeDefault::OPTION => true]],
+        ]);
+        app(DataMenu::class)->ensure($table);
+        User::query()->where('email', self::ADMIN)->update(['name' => 'Ada Admin']);
+        $role = Role::query()->create(['name' => 'Lehrpersonen', 'guard_name' => 'web', 'app_id' => $table->app_id]);
+        $lea = User::factory()->create(['name' => 'Lea Lehrerin', 'email' => 'lea@example.com'])->assignRole($role);
+        User::factory()->create(['name' => 'Fritz Fremd', 'email' => 'fritz@example.com']);
+        $select = '.fi-select-input:has([id="mountedActionSchema0.lehrperson"])';
+
+        $this->browse(function (Browser $browser) use ($select): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/data/kurse')->waitForText('Neuer Datensatz', 15);
+            $this->clickVisibleButton($browser, 'Neuer Datensatz')->waitFor($this->input('titel'), 15)
+                ->waitForTextIn($select, 'Ada Admin', 15)
+                ->type($this->input('titel'), 'Klavier');
+
+            $browser->click($this->input('lehrperson'))->waitFor($select.' .fi-select-input-search-ctn input', 15)
+                ->append($select.' .fi-select-input-search-ctn input', 'fri')->pause(900);
+            $this->assertStringNotContainsString('Fritz Fremd', $browser->text($select), 'Ohne Rolle der App nicht wählbar.');
+
+            $browser->keys($select.' .fi-select-input-search-ctn input', ['{control}', 'a'], '{backspace}', 'lea')
+                ->waitForTextIn($select.' ul[role="listbox"]', 'Lea Lehrerin (lea@example.com)', 15)
+                ->clickAtXPath("//button[@id='mountedActionSchema0.lehrperson']/ancestor::*[contains(@class, 'fi-select-input-ctn')][1]//*[contains(@class, 'fi-select-input-option')][contains(., 'Lea Lehrerin')]")
+                ->pause(300);
+            $this->submit($browser)->waitForText('Klavier', 15)->assertSee('Lea Lehrerin');
+        });
+
+        DynamicRecord::forget('kurse');
+        $this->assertSame((int) $lea->id, (int) DynamicRecord::forTableName('kurse')->newQuery()->where('titel', 'Klavier')->value('lehrperson'));
     }
 }

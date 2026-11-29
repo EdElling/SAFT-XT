@@ -256,12 +256,26 @@ final class DynamicSchemaService
             $table = $field->customTable;
             $new = $this->normalizer->normalize([...$this->fieldState($field), ...$data], $table);
             $this->assertIndexable($new);
+            $this->assertUserTypeKept($field, $new);
             $this->assertNumberChange($table, $field, $new);
             $this->columnChangeStrategy($table, $field, $new);
 
             return null;
         } catch (BusinessRuleException $e) {
             return $e->getMessage();
+        }
+    }
+
+    /**
+     * Benutzer-Felder (B-020 Z1-d): kein Typwechsel zu oder von „Benutzer“, auch nicht bei leerer Spalte. Eine Zahl ist
+     * keine Benutzer-ID, und eine Benutzer-ID als Zahl verlöre ihre Bedeutung.
+     *
+     * @param  array<string, mixed>  $new  normalisierte Attribute
+     */
+    private function assertUserTypeKept(CustomField $field, array $new): void
+    {
+        if (($new['type'] === FieldType::User) !== ($field->type === FieldType::User)) {
+            $this->fail(__('tables.errors.type_change_user', ['name' => $field->name]));
         }
     }
 
@@ -297,6 +311,8 @@ final class DynamicSchemaService
                 $this->assertNotRequiredByPlugin($table->name, $field->name);
                 $this->assertNotUsedByOtherApps($table, $field->name);
             }
+
+            $this->assertUserTypeKept($field, $new);
 
             $fromType = $field->type;
             $numberBefore = $field->optionsArray();

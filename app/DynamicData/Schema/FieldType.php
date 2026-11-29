@@ -29,6 +29,9 @@ enum FieldType: string
     case File = 'file';
     // Nummernkreis (B-135): formatierte Nummer als Text, von SAFT beim Anlegen vergeben, nie änderbar.
     case Number = 'number';
+    // Benutzer (B-020 Z1a, Nr. 40): Benutzer-ID als Ganzzahl mit Index, ohne Fremdschlüssel (users liegt auf der
+    // Hauptverbindung); Namen setzt UserNames nach der Abfrage ein.
+    case User = 'user';
 
     public const int SELECT_LENGTH = 255;
 
@@ -51,7 +54,7 @@ enum FieldType: string
             self::Date => $table->date($column),
             self::DateTime => $table->dateTime($column),
             self::Select => $table->string($column, self::SELECT_LENGTH),
-            self::Relation => $table->unsignedBigInteger($column),
+            self::Relation, self::User => $table->unsignedBigInteger($column),
             self::File => $table->json($column),
             self::Number => $table->string($column, NumberPattern::COLUMN_LENGTH),
             // Berechnete Felder speichern als Ganz- oder Dezimalzahl (Option „result“).
@@ -70,7 +73,7 @@ enum FieldType: string
     {
         return match ($this) {
             self::Computed => $this->valueType($options)->cast($options),
-            self::Integer, self::Relation => 'integer',
+            self::Integer, self::Relation, self::User => 'integer',
             self::Decimal => 'decimal:'.(int) ($options['scale'] ?? 2),
             self::Boolean => 'boolean',
             self::Date => 'date',
