@@ -492,3 +492,20 @@ no. n".
     seeders and listed exceptions (among them `AppDataReconciler`); undo in the history (no. 30) and for bulk changes
     (no. 28) is blocked for entries before a restore; no new read site (reads use the query builder); plugin API 1.12;
     no migration.
+35. *Reserved for B-186* (the entry follows with the implementation).
+36. **Languages from one list, one fallback chain, open storage** (29.11.2026, EdElling/SAFT-XT-planung#78,
+    I18N.md). Available languages come with a SAFT release: an entry in `config/locales.php` (formats, `bcp47`, number
+    notation for import, name and hint for the AI, fallback) and complete texts in `lang/`, checked by a test. Active
+    languages and the default language are app settings. If content is missing, the language's chain applies, then
+    the default, then any (`AppLocale::chain()`); the same rule for content, manuals and AI, interface texts need no
+    chain because they are complete. Translatable values are `{language: text}`; languages an installation does not
+    know are kept. System menus are found by `menus.system_key`, their texts are in `lang/*/menus.php`, stored labels
+    override them. Reports become translatable, roles and tasks stay single-language, document templates per language
+    are a separate project. Mandatory manual languages stay de, en, fr, it and de, en; a new language may come without
+    a manual. “Add language” translates content with AI as a proposal to review. Sorting by language happens in PHP
+    (`Collator`), not in the database. *Why:* A new language should need no code, migration or data structure; today
+    there are three fallback rules, language lists in constants and menus found by their German text. *Consequence:*
+    From now on no new language list in code (always `AppLocale`), no constants with translations, no lookup by
+    `label->de`, new translatable values as `{language: text}`. Plugin API 1.13 names no fixed list
+    (`Saft::locales()`, `Manual::LANGUAGES` deprecated); `saft-app/1` stays, the name suffices in one language. Stages
+    E1–E6 as sub-issues of #78.

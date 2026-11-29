@@ -508,3 +508,21 @@ durch Nr. n“ markiert.
     (darunter `AppDataReconciler`); Rückgängig im Verlauf (Nr. 30) und bei Sammeländerungen (Nr. 28) ist für Einträge
     vor einer Wiederherstellung gesperrt; keine neue Lesestelle (gelesen wird mit dem Query Builder); Plugin-API 1.12;
     keine Migration.
+35. *Reserviert für B-186* (der Eintrag folgt mit der Umsetzung).
+36. **Sprachen aus einer Liste, eine Rückfallkette, offene Speicherung** (29.11.2026, EdElling/SAFT-XT-planung#78,
+    I18N.md). Verfügbare Sprachen bringt ein SAFT-Release mit: Eintrag in `config/locales.php` (Formate, `bcp47`,
+    Zahlenschreibweise beim Import, Name und Hinweis für die KI, Rückfall) und vollständige Texte in `lang/`, geprüft
+    durch einen Test. Aktive Sprachen und Vorgabesprache sind App-Einstellungen. Fehlt ein Inhalt, gilt die Kette der
+    Sprache, dann die Vorgabe, dann irgendeine (`AppLocale::chain()`); für Inhalte, Handbücher und KI dieselbe Regel,
+    Oberflächentexte brauchen dank Vollständigkeit keine Kette. Übersetzbare Werte sind `{sprache: text}`; Sprachen,
+    die eine Installation nicht kennt, bleiben erhalten. Systemmenüs werden über `menus.system_key` gefunden, ihre
+    Texte stehen in `lang/*/menus.php`, gespeicherte Bezeichnungen überschreiben sie. Auswertungen werden übersetzbar,
+    Rollen und Aufgaben bleiben einsprachig, Dokumentvorlagen je Sprache sind ein eigenes Vorhaben. Pflichtsprachen
+    der Handbücher bleiben de, en, fr, it bzw. de, en; eine neue Sprache darf ohne Handbuch kommen. „Sprache ergänzen“
+    übersetzt Inhalte mit KI als Vorschlag mit Durchsicht. Sortiert nach Sprache wird in PHP (`Collator`), nicht in der
+    Datenbank. *Warum:* Eine neue Sprache soll ohne Code, Migration und Datenstruktur auskommen; heute gibt es drei
+    Rückfallregeln, Sprachlisten in Konstanten und Menüs, die über ihren deutschen Text gefunden werden. *Folge:* Ab
+    sofort keine neue Sprachliste im Code (immer `AppLocale`), keine Konstanten mit Übersetzungen, keine Suche über
+    `label->de`, neue übersetzbare Werte als `{sprache: text}`. Plugin-API 1.13 nennt keine feste Liste
+    (`Saft::locales()`, `Manual::LANGUAGES` veraltet); `saft-app/1` bleibt, der Name genügt in einer Sprache. Etappen
+    E1–E6 als Sub-Issues von #78.
