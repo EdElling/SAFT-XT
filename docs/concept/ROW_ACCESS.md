@@ -1,7 +1,7 @@
 # Konzept: Rechte auf Zeilenebene in SAFT XT
 
 Stand: 29.11.2026 · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 geplant für
-v0.12.0, Entscheide zu Z1a in Abschnitt 13 (Nr. 14), Review-Entscheide (Nr. 15), Entscheide zu Z1b (Nr. 16)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
+v0.12.0, Entscheide zu Z1a in Abschnitt 13 (Nr. 14), Review-Entscheide (Nr. 15), Entscheide zu Z1b (Nr. 16) und Z2a (Nr. 17)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
 27.11.2026, ergänzt um Hierarchien (Abschnitt 5) und Datenstufen des KI-Agenten (Abschnitt 10) · Backlog: B-020
 (Grundlage für B-134) · Architekturentscheidungen Nr. 37–40
 
@@ -87,19 +87,29 @@ Auswertungen (`ReportExpression`), Nr. 38. FORMULA_SPEC bekommt dafür den Konte
 Funktionsmatrix, mit Leer-Regel und Fällen in der Konformitätstabelle auf allen drei Datenbanken. Erlaubt ist eine
 Teilmenge:
 
-- Felder der Tabelle und Systemspalten (`created_by`, `updated_by`, `created_at`, `updated_at`), Vergleiche
-  (`= <> < <= > >=`), `and`, `or`, Klammern, Text, Zahl, leer (`= ''` bzw. `isblank()`)
+- Felder der Tabelle vom Typ Auswahl, Zahl, Dezimal, Datum, Datum/Zeit, Ja/Nein, Verknüpfung, Benutzer und
+  Nummernkreis sowie die Systemspalten (`created_by`, `updated_by`, `created_at`, `updated_at`); **keine freien
+  Textfelder**, weil `=` auf Text in PostgreSQL Gross-/Kleinschreibung unterscheidet, in MySQL/MariaDB je nach
+  Kollation nicht (Z2a-a)
+- Vergleiche `=` und `<>`; `<`, `<=`, `>`, `>=` nur bei Zahl und Datum (Z2a-b); `and`, `or`, Klammern, Text und Zahl
+  als Wert, leer (`= ''` bzw. `isblank()`)
 - **Pfade über Verknüpfungen** zu Master-Datensätzen, **mehrere Ebenen** (`kurs.lehrperson.benutzer`). Der Parser
   lernt Pfade über mehrere Ebenen für alle Kontexte; erlaubt sind sie vorerst nur im Kontext Zeilenrecht (Regeln
   später, Konzept Regel-Engine, offene Frage 4).
-- `exists(kindtabelle, bedingung)` für Kind-Datensätze (wird zu `whereExists`)
+- `exists(kindtabelle, bedingung)` für Kind-Datensätze (wird zu `whereExists`, **ohne** Papierkorb: eine gelöschte
+  Anmeldung zählt nicht mehr; bei mehreren Verknüpfungen mit `via` wie bei den Aggregaten)
 - **„wie Master-Tabelle“** (Review 29.11.2026): Eine Detailtabelle übernimmt die Einschränkung ihres Masters über eine
   Verknüpfung, z. B. *Lektionen* wie *Kurse* über `kurs`; übersetzt zu `whereIn(kurs, gefilterte Kurse)`. So brauchen
   Lektionen, Präsenzen und Positionen keine eigene Formel mit dem Pfad, und eine Änderung am Master wirkt auf alle.
-  Im Rollenformular als Kurzwahl (Z2d), im Compiler als eigener Knoten (Z2a).
+  Im Rollenformular als Kurzwahl (Z2d), im Compiler als eigener Knoten (Z2a). Geschrieben als **`master(kurs)`**:
+  wahr, wenn der verknüpfte Master für die Person sichtbar ist, über alle ihre Rollen; ein leeres Feld heisst nicht
+  sichtbar; ohne Einschränkung auf dem Master sind alle mit gesetztem Feld sichtbar (Z2a-d).
+- Höchstens **5 Ebenen** für Pfade und Ketten aus `master()`; Zyklen (Selbstverweis, A ↔ B) lehnt der Analyzer ab
+  (Z2a-e).
 - `user()` (Z2); `me('tabelle')`, `has_role('Name')` (Z4), `today()` (mit B-142), `within(knotenfeld)` (Z6)
 
-**Papierkorb in Pfaden:** Unterabfragen über Pfade und `exists` lesen **mit** Papierkorb, denn die Zuordnung besteht
+**Papierkorb in Pfaden:** Unterabfragen über Pfade und `master()` lesen **mit** Papierkorb (`exists` ohne, siehe
+oben), denn die Zuordnung besteht
 weiter (liegt die Lehrperson im Papierkorb, sieht sie ihre Kurse trotzdem). Nur die gefilterte Tabelle selbst beachtet
 `deleted_at` wie bisher.
 
@@ -112,6 +122,10 @@ umgekehrt). Diese lassen sich nicht portabel bzw. nicht als Unterabfrage überse
 
 **`user()` nur im Kontext Zeilenrecht** (und später Regel), nicht in berechneten Feldern: Ein gespeicherter Wert hinge
 sonst davon ab, wer zuletzt gespeichert hat. Auswertungen haben dafür den Filter `is_me` (Nr. 31).
+
+Gespeichert wird **nur der Baum mit IDs** (`field_id`, `system`, Pfade als Liste von Feld-IDs, Tabelle bei `exists`),
+kein Formeltext (Z2a-f). `user()` ist ohne Person (Ansicht als Rolle ohne Person, Konsole, Aufgaben) leer; eine
+Bedingung damit gilt als nicht erfüllt (Z2a-g).
 
 Ein **`RowFilterCompiler`** übersetzt den JSON-Baum der Formel in Aufrufe des Query Builders. Pfade werden zu
 `whereIn(fk, Unterabfrage)`, `exists()` zu `whereExists`; Werte der Person (`user()`, später `me()`, Knotenlisten)
@@ -500,3 +514,13 @@ Entschieden am 29.11.2026 mit der Planung von v0.12.0 (die Fragen bleiben zur Na
     - **Z1b-f Excel-/CSV-Export** nur mit dem Namen.
     - Ein Begriff „Person“: `SystemFields::isPerson()` erkennt auch Benutzer-Felder, Auswertungen und Export gehen
       denselben Weg wie die Systemspalten.
+17. **Entscheide zur Umsetzung von Z2a** (29.11.2026, nach Empfehlung; Teilschritte #128–#136 unter #88):
+    - **Z2a-a** keine freien Textfelder in Einschränkungen (Kollation), erlaubt sind Auswahl, Zahl, Dezimal, Datum,
+      Datum/Zeit, Ja/Nein, Verknüpfung, Benutzer, Nummernkreis und die Systemspalten.
+    - **Z2a-b** `<`/`>` nur bei Zahl und Datum, Auswahl nur `=`/`<>`.
+    - **Z2a-c** `exists()` ohne Papierkorb, Pfade und `master()` mit Papierkorb.
+    - **Z2a-d** `master(x)`: Master für die Person sichtbar (alle Rollen); leeres Feld → nicht sichtbar.
+    - **Z2a-e** höchstens 5 Ebenen, Zyklen abgelehnt.
+    - **Z2a-f** gespeichert nur der Baum mit IDs.
+    - **Z2a-g** `user()` ohne Person leer, Bedingung nicht erfüllt.
+    - **Z2a-h** `RowRestriction` mit `LogsActivity`.
