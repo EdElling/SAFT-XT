@@ -8,11 +8,14 @@ use App\Ai\AiConfig;
 use App\Ai\AiConnectionTester;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Settings\AppSettings;
+use App\Support\AppLocale;
 use App\Support\Branding;
 use App\Support\ColorScheme;
 use App\Support\MailConnectionTester;
 use App\Support\MailSettings;
+use Closure;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
@@ -93,6 +96,39 @@ class AppSettingsPage extends SettingsPage
                             ->options(ColorScheme::options())
                             ->descriptions(array_map(self::swatches(...), array_combine(array_column(ColorScheme::cases(), 'value'), ColorScheme::cases())))
                             ->in(array_column(ColorScheme::cases(), 'value'))
+                            ->required(),
+                    ]),
+                // Sprachen (B-194 E1, Nr. 36): aktive Sprachen, Vorgabesprache und Zahlenformat in Dokumenten.
+                Section::make(__('settings.locales.section'))
+                    ->description(__('settings.locales.description'))
+                    ->columnSpanFull()
+                    ->columns(2)
+                    ->schema([
+                        CheckboxList::make('locales_active')
+                            ->label(__('settings.locales.active'))
+                            ->helperText(__('settings.locales.active_help'))
+                            ->options(AppLocale::labels())
+                            ->in(AppLocale::available())
+                            ->required()
+                            ->live()
+                            ->columnSpanFull(),
+                        Select::make('locale_default')
+                            ->label(__('settings.locales.default'))
+                            ->helperText(__('settings.locales.default_help'))
+                            ->options(AppLocale::labels())
+                            ->required()
+                            ->rule(static fn (Get $get): Closure => static function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                                if (! in_array($value, (array) $get('locales_active'), true)) {
+                                    $fail(__('settings.locales.default_inactive'));
+                                }
+                            }),
+                        Select::make('document_number_region')
+                            ->label(__('settings.locales.document_region'))
+                            ->helperText(__('settings.locales.document_region_help'))
+                            ->options([
+                                self::REGION_BY_LANGUAGE => __('settings.locales.document_regions.lang'),
+                                ...collect(array_keys((array) config('locales.regions')))->mapWithKeys(static fn (string $region): array => [$region => __('settings.locales.document_regions.'.$region)])->all(),
+                            ])
                             ->required(),
                     ]),
                 Section::make(__('assistant.settings.section'))
@@ -232,6 +268,9 @@ class AppSettingsPage extends SettingsPage
 
     private const string MODELS_CACHE = 'ai:models';
 
+    /** Zahlenformat in Dokumenten „wie die Sprache“ im Formular; gespeichert als null. */
+    private const string REGION_BY_LANGUAGE = 'lang';
+
     /** Anbieter laut Formular (leer = aus der .env). */
     private function formProvider(Get $get): string
     {
@@ -271,6 +310,7 @@ class AppSettingsPage extends SettingsPage
     protected function mutateFormDataBeforeFill(array $data): array
     {
         unset($data['ai_api_key'], $data['mail_password']);
+        $data['document_number_region'] ??= self::REGION_BY_LANGUAGE;
 
         return [...$data, 'ai_api_key_new' => null, 'ai_api_key_remove' => false, 'mail_password_new' => null, 'mail_password_remove' => false];
     }
@@ -301,6 +341,10 @@ class AppSettingsPage extends SettingsPage
         }
 
         $data['mail_port'] = filled($data['mail_port'] ?? null) ? (int) $data['mail_port'] : null;
+
+        // Sprachen: in der Reihenfolge der Konfiguration, Vorgabe immer dabei; „wie die Sprache“ wird null.
+        $data['locales_active'] = array_values(array_intersect(AppLocale::available(), [...(array) ($data['locales_active'] ?? []), (string) $data['locale_default']]));
+        $data['document_number_region'] = ($data['document_number_region'] ?? self::REGION_BY_LANGUAGE) === self::REGION_BY_LANGUAGE ? null : (string) $data['document_number_region'];
 
         // Ersetztes oder entferntes Logo: die alte Datei löschen.
         $data['logo_path'] = filled($data['logo_path'] ?? null) ? (string) $data['logo_path'] : null;

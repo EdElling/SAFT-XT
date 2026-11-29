@@ -52,12 +52,15 @@ class LocalizationTest extends TestCase
         $this->assertSame('de', $this->loginPageLocale(['Accept-Language' => 'ja']));
     }
 
-    public function test_french_and_italian_are_offered(): void
+    public function test_every_available_language_is_active_after_installation_and_recognised_from_the_browser(): void
     {
-        $this->assertSame(['de', 'en', 'fr', 'it'], AppLocale::available());
-        $this->assertSame('fr', $this->loginPageLocale(['Accept-Language' => 'fr-CH,fr;q=0.9']));
-        $this->flushSession();
-        $this->assertSame('it', $this->loginPageLocale(['Accept-Language' => 'it-CH']));
+        $this->assertNotEmpty(AppLocale::available());
+        $this->assertSame(AppLocale::available(), AppLocale::active());
+
+        foreach (AppLocale::available() as $locale) {
+            $this->flushSession();
+            $this->assertSame($locale, $this->loginPageLocale(['Accept-Language' => "{$locale}-CH,{$locale};q=0.9"]));
+        }
 
         $value = Carbon::parse('2026-02-01 14:30');
         app()->setLocale('fr');

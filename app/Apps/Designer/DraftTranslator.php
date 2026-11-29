@@ -9,6 +9,7 @@ use App\Ai\AiUsage;
 use App\DynamicData\Assistant\TableProposalSchema;
 use App\Models\User;
 use App\Reports\Assistant\AssistantClient;
+use App\Support\AppLocale;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -39,7 +40,7 @@ final class DraftTranslator
      */
     public function translate(User $user, array $definition): array
     {
-        $locales = array_keys((array) config('locales.available'));
+        $locales = AppLocale::active();
         $texts = [];
         $this->walk($definition, $locales, static function (array $value, array $missing) use (&$texts): array {
             $source = self::source($value);

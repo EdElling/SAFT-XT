@@ -53,4 +53,16 @@ return [
             'other' => 'Verbindung mit :host nicht möglich.',
         ],
     ],
+    'locales' => [
+        'section' => 'Sprachen',
+        'description' => 'Welche Sprachen diese Installation anbietet. Eine neue Sprache eines SAFT-Releases wird hier eingeschaltet; Bezeichnungen in anderen Sprachen (Tabellen, Felder, Menüs) pflegt die Administration oder die KI.',
+        'active' => 'Aktive Sprachen',
+        'active_help' => 'Mindestens eine. Eine ausgeschaltete Sprache verschwindet aus dem Umschalter und den Formularen; wer sie gewählt hatte, sieht die Vorgabesprache, bis sie wieder eingeschaltet wird. Vorhandene Texte bleiben erhalten.',
+        'default' => 'Vorgabesprache',
+        'default_help' => 'Gilt ohne Wahl der Person und des Browsers. In ihr sind Bezeichnungen Pflicht; fehlt ein Text in einer anderen Sprache, erscheint er in der Vorgabesprache.',
+        'default_inactive' => 'Die Vorgabesprache muss eine aktive Sprache sein.',
+        'document_region' => 'Zahlenformat in Dokumenten',
+        'document_region_help' => 'Zahlen und lange Datumsangaben in PDF und DOCX. Für die Anzeige gilt die persönliche Einstellung jeder Person.',
+        'document_regions' => ['lang' => 'Wie die Sprache des Dokuments (1.234,50)', 'CH' => 'Schweiz (1\'234.50, auf Französisch 1 234,50)'],
+    ],
 ];

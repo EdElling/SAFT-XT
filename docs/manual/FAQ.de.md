@@ -97,11 +97,13 @@ bleiben“ übersteht die Anmeldung das Schliessen des Browsers, höchstens aber
 ### In welcher Sprache erscheint die Anwendung?
 
 In dieser Reihenfolge gilt: die im Konto gespeicherte Wahl, die Wahl in dieser Sitzung oder auf diesem Gerät, die
-Sprache des Browsers, zuletzt die Vorgabe der Administration.
+Sprache des Browsers, zuletzt die Vorgabesprache der Installation. Hat die Administration Ihre gespeicherte Sprache
+ausgeschaltet, gilt die Vorgabesprache, bis sie wieder eingeschaltet ist; Ihre Wahl bleibt gespeichert.
 
 ### Ich habe Englisch gewählt, aber ein Menüeintrag oder eine Tabelle heisst weiterhin deutsch.
 
-Für diesen Eintrag ist keine englische Bezeichnung gepflegt; dann erscheint die deutsche. Die Administration kann
+Für diesen Eintrag ist keine englische Bezeichnung gepflegt; dann erscheint der Text in der Vorgabesprache der
+Installation (meist Deutsch). Die Administration kann
 sie unter Menüs bzw. im Table-Designer ergänzen. Daten wie Firmennamen werden nie übersetzt.
 
 ### Ich sehe keine Schaltfläche „Exportieren“.

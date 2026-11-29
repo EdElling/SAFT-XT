@@ -1054,6 +1054,15 @@ This chapter is for everyone who changes SAFT itself instead of writing a plugin
 **Languages.** SAFT is meant to take on further languages without changes to code, migrations and data structures
 (concept [`I18N.md`](../concept/I18N.md), in German, stages E1–E6). Until that is implemented, the guard rails in
 [architecture decision no. 36](../ARCHITECTURE.md#10-decisions) (*consequence*) apply to every new feature.
+Since E1 (v0.12.0) `App\Support\AppLocale` is the single source: `available()` (languages from `config/locales.php`,
+for values from files and from outside), `active()` and `activeLabels()` (switched on by the installation, for the
+switcher and forms), `default()` (default language, labels are mandatory in it), `chain($locale)` (fallback chain:
+language, `fallback` from the configuration, default) and `pick($texts)` (text along the chain, otherwise any one –
+the single rule behind `Translations::pick`, `HasTranslatedAttributes` and `AppLock`), `forUser($user)` (stored
+language if active, otherwise the default – for mails, notifications and the steps of work),
+`documentRegion()`/`documentNumberLocale()` (number format in documents) as well as `bcp47()`, `english()`, `aiHint()`
+and `importNumberFormat()` instead of mappings in code. The settings are read once per request (`LocaleSettings`,
+scoped); `Translations::clean()` always stores `{language: text}`, never a plain text.
 
 ## Appendix A – Step-by-step guides
 

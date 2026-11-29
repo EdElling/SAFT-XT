@@ -6,6 +6,7 @@ namespace App\Documents\QrBill;
 
 use App\Documents\PdfDocument;
 use App\Documents\PdfFonts;
+use App\Support\AppLocale;
 use Sprain\SwissQrBill\PaymentPart\Output\AbstractOutput;
 use Sprain\SwissQrBill\PaymentPart\Output\Element\OutputElementInterface;
 use Sprain\SwissQrBill\PaymentPart\Output\Element\Placeholder;
@@ -38,9 +39,14 @@ final class QrBillPainter extends AbstractOutput
 
     private const float INFO_WIDTH = 87.0;
 
+    /** Sprachen des Zahlteils laut Swiss QR-Bill (Grenze des Standards, keine Sprachliste von SAFT). */
+    private const array LANGUAGES = ['de', 'fr', 'it', 'en'];
+
     public function __construct(QrBill $qrBill, string $language, private readonly PdfDocument $pdf, private readonly int $pid)
     {
-        parent::__construct($qrBill, in_array($language, ['de', 'fr', 'it', 'en'], true) ? $language : 'de');
+        // Die Beschriftung des Zahlteils kennt der Standard nur in diesen Sprachen; andere fallen über die Kette zurück.
+        $supported = collect(AppLocale::chain($language))->first(static fn (string $locale): bool => in_array($locale, self::LANGUAGES, true));
+        parent::__construct($qrBill, $supported ?? self::LANGUAGES[0]);
         $this->setQrCodeImageFormat(QrCode::FILE_FORMAT_SVG);
     }
 

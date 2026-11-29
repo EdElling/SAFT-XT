@@ -13,6 +13,7 @@ use App\Models\Concerns\HasAuditLog;
 use App\Models\Concerns\HasStableKey;
 use App\Models\Concerns\HasTranslatedAttributes;
 use App\Navigation\MenuNavigationBuilder;
+use App\Support\AppLocale;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -44,7 +45,7 @@ class Menu extends BaseMenu
     #[Scope]
     protected function orderedByLabel(Builder $query): void
     {
-        $query->orderBy('label->'.app()->getLocale())->orderBy('label->'.config('locales.default'));
+        $query->orderBy('label->'.app()->getLocale())->orderBy('label->'.AppLocale::default());
     }
 
     /** Während der Grundausstattung (MenuSeeder) entstehen System-Menüs ohne App. */

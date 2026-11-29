@@ -21,6 +21,7 @@ use App\Navigation\MenuNavigationBuilder;
 use App\Plugins\Context\SchemaExporter;
 use App\Plugins\Context\SchemaMarkdown;
 use App\Settings\AppSettings;
+use App\Support\AppLocale;
 use Filament\Navigation\NavigationBuilder;
 use Filament\Navigation\NavigationItem;
 use Illuminate\Support\Facades\Log;
@@ -39,8 +40,6 @@ final class HelpAssistant
 
     /** Nachrichten des Verlaufs, die mit einer neuen Frage mitgehen (je Frage und Antwort eine). */
     public const int HISTORY = 6;
-
-    private const array LANGUAGES = ['de' => 'German (Swiss spelling: ss instead of ß)', 'en' => 'English', 'fr' => 'French', 'it' => 'Italian'];
 
     public function __construct(
         private readonly ChatClient $client,
@@ -168,7 +167,8 @@ final class HelpAssistant
      */
     private function system(User $user, array $sources): array
     {
-        $language = self::LANGUAGES[app()->getLocale()] ?? 'English';
+        $hint = AppLocale::aiHint(app()->getLocale());
+        $language = AppLocale::english(app()->getLocale()).($hint === null ? '' : " ({$hint})");
         $knowledge = array_map(static fn (KnowledgeSource $s): string => "<document id=\"{$s->id()}\" title=\"{$s->label()}\">\n{$s->markdown()}\n</document>", $sources);
 
         $system = [[

@@ -116,7 +116,7 @@
                 @else
                     <div>
                         <p class="text-base font-semibold" data-designer-app-name>
-                            {{ ($definition['app']['name'] ?? [])[app()->getLocale()] ?? ($definition['app']['name'] ?? [])[config('locales.default')] ?? '' }}
+                            {{ ($definition['app']['name'] ?? [])[app()->getLocale()] ?? ($definition['app']['name'] ?? [])[\App\Support\AppLocale::default()] ?? '' }}
                             <span class="font-normal text-gray-500">({{ __('apps.prefix') }}: {{ $definition['app']['prefix'] }})</span>
                         </p>
                         @if (filled(($definition['app']['description'] ?? [])[app()->getLocale()] ?? null))

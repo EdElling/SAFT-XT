@@ -9,6 +9,7 @@ use App\Models\CustomTable;
 use App\Models\Menu;
 use App\Models\Report;
 use App\Models\ReportLink;
+use App\Support\AppLocale;
 
 /**
  * Verweise einer Installation als Namen statt IDs (und zurück): Tabelle „kunden“, Feld „kunden.firma“, Verknüpfung
@@ -95,7 +96,7 @@ final class References
     {
         $translations = (array) $translations;
 
-        return (string) ($translations[config('locales.default')] ?? reset($translations) ?: '');
+        return (string) ($translations[AppLocale::default()] ?? reset($translations) ?: '');
     }
 
     /** @return array<int, string> */

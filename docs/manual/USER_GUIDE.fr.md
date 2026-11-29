@@ -94,13 +94,14 @@ l’administration l’a désactivée. Ne la cochez pas sur des appareils d’au
 
 ![Tableau de bord](images/fr/02-dashboard.png)
 
-- **Langue :** l’icône de langue en haut à droite, à côté de la recherche, permet de choisir **Deutsch**,
-  **English**, **Français** ou **Italiano**, dès la page de connexion. Le choix s’applique immédiatement et est
-  enregistré avec votre compte, donc aussi sur d’autres appareils. Tous les textes de l’interface, les messages, les
+- **Langue :** l’icône de langue en haut à droite, à côté de la recherche, permet de choisir l’une des langues que
+  l’administration a activées (livrées : **Deutsch**, **English**, **Français** et **Italiano**), dès la page de
+  connexion. Le choix s’applique immédiatement et est enregistré avec votre compte, donc aussi sur d’autres appareils.
+  Si l’administration désactive votre langue, vous voyez la langue par défaut jusqu’à sa réactivation. Tous les textes de l’interface, les messages, les
   dates et les nombres suivent la langue. Les entrées de menu, les noms des tables et des champs ainsi que l’affichage
   des valeurs de sélection peuvent être traduits par l’administration pour chaque langue (voir
-  [Guide d’administration, chapitre 3](ADMIN_GUIDE.fr.md#3-menus) et [Guide d’administration, chapitre 4](ADMIN_GUIDE.fr.md#4-concepteur-de-tables)) ; si une traduction manque, la désignation allemande
-  s’affiche. Les enregistrements et les noms de rôles restent tels qu’ils ont été saisis.
+  [Guide d’administration, chapitre 3](ADMIN_GUIDE.fr.md#3-menus) et [Guide d’administration, chapitre 4](ADMIN_GUIDE.fr.md#4-concepteur-de-tables)) ; si une traduction manque, le texte s’affiche dans
+  la langue par défaut de l’installation. Les enregistrements et les noms de rôles restent tels qu’ils ont été saisis.
 - **Mes paramètres :** le menu utilisateur (1, vos initiales en haut à droite) contient **Mes paramètres**. Vous y
   activez ou désactivez le **Contraste élevé** (2) pour votre compte ; le choix vaut alors sur tous les appareils.
   **Automatique** (par défaut) utilise le contraste élevé lorsque le système d’exploitation est réglé sur « Plus de
@@ -482,7 +483,7 @@ un modèle vide, le remplir en dehors de SAFT et le réimporter. Le bouton appar
 - **Télécharger le modèle :** un fichier Excel vide avec tous les champs que l’on peut remplir ; les champs obligatoires
   sont marqués d’un `*`. Un export de la table convient aussi comme modèle.
 - **Importer un fichier … :** Excel (.xlsx) ou CSV, au plus 20 Mo et 100 000 lignes. La première ligne contient les
-  en-têtes de colonnes – le libellé du champ dans l’une des quatre langues ou son nom technique. Les colonnes sans champ
+  en-têtes de colonnes – le libellé du champ dans l’une des langues actives ou son nom technique. Les colonnes sans champ
   correspondant, p. ex. des champs calculés issus d’un export, sont ignorées et indiquées.
 - **Contrôle :** SAFT contrôle le fichier comme lors d’une saisie manuelle : champs obligatoires, longueur, plage de
   valeurs, e-mail/URL, valeurs uniques (aussi à l’intérieur du fichier) et règles de la table. Jusqu’à 2 000 lignes,
@@ -658,7 +659,8 @@ fenêtre de détails. Elle n’apparaît que si votre rôle a le droit *Document
 3. **Créer** télécharge le PDF.
 
 Le PDF figure sur le papier à lettres de votre organisation, avec champ d’adresse pour enveloppes à fenêtre et numéros
-de page. Nombres, dates et valeurs de sélection apparaissent dans la langue du modèle ou de l’enregistrement.
+de page. Nombres, dates et valeurs de sélection apparaissent dans la langue du modèle ou de l’enregistrement ; l’administration
+définit dans les réglages globaux si les nombres suivent la notation suisse (1'234.50) ou celle de la langue (1 234,50).
 
 Les **documents déposés** sont protégés en écriture : une nouvelle création dépose une **nouvelle version** à côté
 (`Rechnung-V-2025-001 (2).pdf`) ; rien n’est jamais écrasé. Seules les personnes autorisées à supprimer les

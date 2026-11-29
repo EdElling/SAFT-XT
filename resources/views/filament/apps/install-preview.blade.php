@@ -1,7 +1,7 @@
 {{-- Vorschau beim Installieren einer App (B-107, Etappe 4b): was angelegt wird, was es verhindert, Hinweise, Diagramm. --}}
 @php
     /** @var \App\Apps\Definition\InstallAnalysis $analysis */
-    $default = (string) config('locales.default');
+    $default = \App\Support\AppLocale::default();
     $name = (string) (($app['name'] ?? [])[app()->getLocale()] ?? ($app['name'] ?? [])[$default] ?? '');
 @endphp
 <div class="space-y-3 text-sm" data-app-install-preview>

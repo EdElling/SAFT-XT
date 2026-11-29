@@ -11,6 +11,7 @@ use App\Models\Base\App as BaseApp;
 use App\Models\Concerns\HasAuditLog;
 use App\Models\Concerns\HasStableKey;
 use App\Models\Concerns\HasTranslatedAttributes;
+use App\Support\AppLocale;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -187,13 +188,18 @@ class App extends BaseApp
         return $this->hasMany(AppManual::class);
     }
 
-    /** Handbuch in der Sprache, sonst in der Vorgabesprache; null, wenn es keines gibt. */
+    /** Handbuch in der Sprache der Rückfallkette, sonst irgendeines; null, wenn es keines gibt. */
     public function manual(?string $locale = null): ?string
     {
         $manuals = $this->manuals->keyBy('locale');
-        $manual = $manuals->get($locale ?? app()->getLocale()) ?? $manuals->get((string) config('locales.default')) ?? $manuals->first();
 
-        return $manual?->content;
+        foreach (AppLocale::chain($locale) as $candidate) {
+            if ($manuals->has($candidate)) {
+                return $manuals->get($candidate)?->content;
+            }
+        }
+
+        return $manuals->first()?->content;
     }
 
     /** @return HasMany<CustomTable, $this> */

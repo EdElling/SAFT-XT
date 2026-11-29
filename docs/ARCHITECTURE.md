@@ -70,8 +70,10 @@ no rules themselves. The most important namespaces:
 | `database/migrations`, `database/settings` | one number sequence `0001_01_01_0000NN_…` across both directories |
 | `docs/concept`, `docs/manual` | concepts per undertaking; manuals, which are also the online help |
 
-Translations live under `lang/{de,en,fr,it}`; every interface string has a key. The manuals for users, FAQ and
-administration exist in four languages, the technical ones in German and English.
+Translations live under `lang/<language>/` for every available language from `config/locales.php` (today de, en, fr,
+it); every interface string has a key. Which of them an installation offers and which is the default are app settings
+(no. 36). The manuals for users, FAQ and administration exist in the four mandatory languages, the technical ones in
+German and English.
 
 ## 3. The two connections
 
@@ -240,8 +242,10 @@ number backfill, bulk edit, app backup and the AI app designer run as work items
 - **Three databases as equals:** PostgreSQL 16, MySQL 8, MariaDB; CI runs the feature tests on all three, the
   browser tests before a release. No dialect-specific raw SQL outside `DynamicData/Ddl`, `Reports/Dialects` and
   `Database` (architecture test 1 with a justified exception list).
-- **Languages:** Available languages, default and formats only through `AppLocale` or `config/locales.php`, texts in
-  `lang/`, translatable values as `{language: text}`; guard rails until implementation in no. 36.
+- **Languages:** Available languages and their formats only through `AppLocale` or `config/locales.php`; active
+  languages, default language and number format in documents are app settings (`AppLocale::active()/default()`),
+  missing texts follow a fallback chain (`AppLocale::chain()/pick()`); texts in `lang/`, translatable values always as
+  `{language: text}`; guard rails for the remaining stages in no. 36.
 - **Static analysis:** Larastan level 5 (`composer analyse`), baseline for the existing code that may only shrink
   (`StaticAnalysisBaselineTest`); own CI job before the tests. Target level 7 by 1.0.
 - **Architecture tests** (`tests/Unit/ArchitectureTest.php`): raw SQL, super admin detection, write path, read
@@ -522,6 +526,12 @@ no. n".
     determined in one place by `AppLocale::forUser()` (mails, notifications, work items); `SetLocale` skips inactive
     candidates. Saving translatable values follows one rule (`HasTranslatedAttributes`, `Translations::merge()`):
     shown languages replace, languages not shown are kept (E3).
+    *Addendum (29.11.2026, E1 implemented, EdElling/SAFT-XT-planung#79):* Active languages (`locales_active`), default
+    language (`locale_default`) and number format in documents (`document_number_region`, null = as the language) are
+    app settings; the scoped holder `LocaleSettings` reads them once per request and catches a missing table. The
+    single rule "chain, then any" is `AppLocale::pick()`; `HasTranslatedAttributes` hooks it in via `normalizeLocale()`.
+    Only choice lists had plain texts (migration 108). The app name must exist in one language (pulled forward from
+    E3). `regions.CH` carries `bcp47` and `number_format` so that DOCX and import need no mappings in code.
 37. **Row-level access as a default scope, exceptions from the read-site inventory** (29.11.2026, B-020,
     EdElling/SAFT-XT-planung#23, ROW_ACCESS.md). Restrictions per role and table (system table `row_restrictions`,
     *view* and *change*) are read once per request by the scoped service `RowAccess`; several roles are combined with

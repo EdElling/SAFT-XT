@@ -21,6 +21,7 @@ use App\Filament\Support\TranslatableInputs;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DatabaseConnection;
+use App\Support\AppLocale;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -98,7 +99,7 @@ class ConnectedTableForm
                             return;
                         }
 
-                        $default = (string) config('locales.default');
+                        $default = AppLocale::default();
                         $info = self::table($get('database_connection_id'), $get('external_schema'), $state);
                         $set('name', app(TableConnectorService::class)->suggestName((string) $get('external_schema'), $state));
                         $set("label.{$default}", TableConnectorService::labelFor($state));
@@ -159,7 +160,7 @@ class ConnectedTableForm
                 // Anzeigename und Beschreibung unter denselben Sprachreitern.
                 TranslatableInputs::tabs([
                     ['name' => 'label', 'label' => __('tables.form.display_name'), 'required' => true, 'configure' => static function ($input, string $locale): void {
-                        if ($locale === config('locales.default')) {
+                        if ($locale === AppLocale::default()) {
                             TableLabelHint::apply($input, $locale);
                         }
                     }],

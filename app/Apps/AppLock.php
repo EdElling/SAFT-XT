@@ -10,6 +10,7 @@ use App\Models\App;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\WorkItem;
+use App\Support\AppLocale;
 use App\Work\Types\AppRestoreWork;
 use App\Work\Types\SnapshotRefreshWork;
 use App\Work\WorkRegistry;
@@ -205,6 +206,6 @@ final readonly class AppLock
     {
         $names = is_string($json) ? (array) json_decode($json, true) : (array) $json;
 
-        return (string) ($names[app()->getLocale()] ?? $names[config('app.fallback_locale')] ?? reset($names) ?: '');
+        return AppLocale::pick($names) ?? '';
     }
 }

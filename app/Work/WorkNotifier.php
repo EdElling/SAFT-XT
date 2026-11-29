@@ -7,6 +7,7 @@ namespace App\Work;
 use App\Filament\Resources\WorkItems\WorkItemResource;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\Support\AppLocale;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\App;
@@ -28,7 +29,7 @@ final class WorkNotifier
         $previous = App::getLocale();
 
         try {
-            App::setLocale($user->locale ?: (string) config('app.locale'));
+            App::setLocale(AppLocale::forUser($user));
             $notification = Notification::make()
                 ->title(__('work.notifications.'.$item->status, ['work' => $item->typeLabel()]))
                 ->body((string) $item->message)

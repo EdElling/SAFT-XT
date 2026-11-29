@@ -28,6 +28,7 @@ use App\Models\User;
 use App\Plugins\Context\SchemaExporter;
 use App\Plugins\Context\SchemaImporter;
 use App\Plugins\PluginRegistry;
+use App\Support\AppLocale;
 use App\Tasks\TaskRegistry;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -617,7 +618,7 @@ final class AppInstaller
             return $f;
         }, $fields);
 
-        $definition['app'] = [...$definition['app'], 'name' => [(string) config('locales.default') => $name], 'prefix' => $prefix, 'interface_version' => 1];
+        $definition['app'] = [...$definition['app'], 'name' => [AppLocale::default() => $name], 'prefix' => $prefix, 'interface_version' => 1];
         $definition['tables'] = array_map(static fn (array $t): array => [...$t, 'name' => $table($t['name']), 'fields' => $fields($t['fields']),
             'details' => array_map($ref, (array) ($t['details'] ?? []))], $definition['tables']);
         $definition['external_tables'] = array_map(static fn (array $t): array => [...$t, 'name' => $table($t['name']), 'fields' => $fields((array) $t['fields'])], $definition['external_tables']);

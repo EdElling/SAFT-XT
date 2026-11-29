@@ -90,12 +90,13 @@ other people's or shared devices.
 
 ![Dashboard](images/en/02-dashboard.png)
 
-- **Language:** With the language icon at the top right next to the search, you choose **Deutsch**, **English**,
-  **Français** or **Italiano**, also on the sign-in page. The choice applies immediately and is stored with your
-  account, so it also applies on other devices. All interface texts, messages, dates and numbers follow the
+- **Language:** With the language icon at the top right next to the search, you choose one of the languages the
+  administration has switched on (shipped: **Deutsch**, **English**, **Français** and **Italiano**), also on the
+  sign-in page. The choice applies immediately and is stored with your account, so it also applies on other devices.
+  If the administration switches your language off, you see the default language until it is switched on again. All interface texts, messages, dates and numbers follow the
   language. The administrator can maintain menu entries, names of tables and fields, and the display of selection
-  values per language (see [Administrator guide, chapter 3](ADMIN_GUIDE.md#3-menus) and [Administrator guide, chapter 4](ADMIN_GUIDE.md#4-table-designer)); if a translation is missing, the German
-  text appears. Records and role names stay as they were entered.
+  values per language (see [Administrator guide, chapter 3](ADMIN_GUIDE.md#3-menus) and [Administrator guide, chapter 4](ADMIN_GUIDE.md#4-table-designer)); if a translation is missing, the text
+  appears in the default language of the installation. Records and role names stay as they were entered.
 - **My settings:** In the user menu (1, your initials at the top right) you find **My settings**. There you switch
   **High contrast** (2) on or off for your account; it then applies on all devices. **Automatic** (default) uses high
   contrast if "Increase contrast" is set in your operating system. High contrast uses darker text (lighter in dark
@@ -442,7 +443,7 @@ in outside SAFT and read it back in. The button appears if import is allowed for
 - **Download template:** an empty Excel file with all fields that can be filled in; required fields are marked with `*`.
   An export of the table is also suitable as a template.
 - **Import file …:** Excel (.xlsx) or CSV, at most 20 MB and 100,000 rows. The first row contains the column headings –
-  the label of the field in one of the four languages or its technical name. Columns without a matching field, e.g.
+  the label of the field in one of the active languages or its technical name. Columns without a matching field, e.g.
   computed fields from an export, are skipped and listed.
 - **Check:** SAFT checks the file as when entering data by hand: required fields, length, range, email/URL, unique
   values (also within the file) and the rules of the table. Up to 2,000 rows this happens at once in the dialog: if
@@ -599,7 +600,8 @@ permission *Documents: generate*.
 3. **Create** downloads the PDF.
 
 The PDF is on your organisation's letterhead, with an address field for window envelopes and page numbers. Numbers,
-dates and selection values appear in the language of the template or the record.
+dates and selection values appear in the language of the template or the record; whether numbers use the Swiss
+notation (1'234.50) or that of the language (1,234.50) is set by the administration in the global settings.
 
 **Stored documents** are write-protected: creating again places a **new version** next to it
 (`Rechnung-V-2025-001 (2).pdf`); nothing is ever overwritten. Only those who may delete records of the table may remove

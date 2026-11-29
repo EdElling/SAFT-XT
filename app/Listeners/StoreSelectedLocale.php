@@ -15,7 +15,7 @@ final class StoreSelectedLocale
     public function handle(LocaleChanged $event): void
     {
         // Der Wert kommt aus dem Browser.
-        if (! AppLocale::isAvailable($event->locale)) {
+        if (! AppLocale::isActive($event->locale)) {
             return;
         }
 

@@ -53,4 +53,16 @@ return [
             'other' => 'Connexion avec :host impossible.',
         ],
     ],
+    'locales' => [
+        'section' => 'Langues',
+        'description' => 'Les langues que cette installation propose. Une nouvelle langue livrée avec une version de SAFT est activée ici ; les désignations dans d\'autres langues (tables, champs, menus) sont gérées par l\'administration ou l\'IA.',
+        'active' => 'Langues actives',
+        'active_help' => 'Au moins une. Une langue désactivée disparaît du sélecteur et des formulaires ; les personnes qui l\'avaient choisie voient la langue par défaut jusqu\'à sa réactivation. Les textes existants sont conservés.',
+        'default' => 'Langue par défaut',
+        'default_help' => 'S\'applique sans choix de la personne ni du navigateur. Les désignations y sont obligatoires ; si un texte manque dans une autre langue, il apparaît dans la langue par défaut.',
+        'default_inactive' => 'La langue par défaut doit être une langue active.',
+        'document_region' => 'Format des nombres dans les documents',
+        'document_region_help' => 'Nombres et dates longues dans les PDF et DOCX. L\'affichage suit le réglage personnel de chaque personne.',
+        'document_regions' => ['lang' => 'Comme la langue du document (1 234,50)', 'CH' => 'Suisse (1\'234.50, en français 1 234,50)'],
+    ],
 ];

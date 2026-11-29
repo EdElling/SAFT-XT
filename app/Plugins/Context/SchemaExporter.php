@@ -36,7 +36,7 @@ final class SchemaExporter
             'format' => self::FORMAT,
             'saft' => (string) config('saft.version'),
             'api' => ApiManifest::current(),
-            'locales' => AppLocale::available(),
+            'locales' => AppLocale::active(),
             'tables' => $tables->map(fn (CustomTable $t): array => $this->table($t))->values()->all(),
         ];
     }

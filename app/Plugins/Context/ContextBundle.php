@@ -113,7 +113,7 @@ final readonly class ContextBundle
         $environment = implode("\n", [
             '- SAFT '.config('saft.version').', plugin API '.ApiManifest::current().' (state `"api": "^'.ApiManifest::current().'"` in `extra.saft` of the plugin\'s composer.json)',
             '- PHP '.PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION.', Laravel '.$version('laravel/framework').', Filament '.$version('filament/filament').', Livewire '.$version('livewire/livewire'),
-            '- User interface languages: '.implode(', ', AppLocale::available()).' (default '.config('locales.default').')',
+            '- User interface languages: '.implode(', ', AppLocale::active()).' (default '.AppLocale::default().')',
             '- Databases: PostgreSQL, MySQL, MariaDB – code must run on all of them',
         ]);
 

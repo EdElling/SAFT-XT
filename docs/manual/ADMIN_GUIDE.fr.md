@@ -793,6 +793,14 @@ charte web de la HfH : boutons en #BE1925, ligne sélectionnée marquée dans la
 fond de bouton, le texte blanc n’y atteint que 4,1:1). Le contraste élevé est un réglage personnel (voir
 [Guide utilisateur, chapitre 3](USER_GUIDE.fr.md#3-interface-et-tableau-de-bord)).
 
+**Langues :** les langues que cette installation propose.
+
+| Réglage | Signification |
+|---|---|
+| **Langues actives** | Au moins une des langues livrées avec SAFT (Deutsch, English, Français, Italiano). Seules les langues actives apparaissent dans le sélecteur de langue et comme onglets dans les formulaires de libellés. Une langue désactivée en disparaît ; les personnes qui l’avaient choisie voient la langue par défaut jusqu’à sa réactivation – le choix reste enregistré dans le compte. Les traductions existantes sont conservées. Une nouvelle langue livrée avec une version de SAFT est activée ici |
+| **Langue par défaut** | S’applique lorsque ni le compte ni le navigateur ne choisissent une langue active ; doit être active. Les libellés y sont obligatoires. Si un texte manque dans une autre langue, il apparaît dans la langue par défaut, sinon dans une langue existante. La valeur initiale provient de `APP_LOCALE` du `.env` à l’installation ; ensuite seul ce réglage compte. Un changement ne modifie aucun texte enregistré |
+| **Format des nombres dans les documents** | Nombres et dates longues dans les PDF et DOCX : **Suisse** (1'234.50, en français 1 234,50 ; par défaut) ou **Comme la langue du document** (1 234,50). L’affichage dans les listes et les détails suit toujours le réglage personnel de chaque personne ([Guide utilisateur, chapitre 3](USER_GUIDE.fr.md#3-interface-et-tableau-de-bord)) |
+
 La section **Assistant IA pour les rapports** configure le fournisseur, le modèle et la clé des fonctions IA (voir
 [chapitre 13](#13-fonctions-ia)).
 

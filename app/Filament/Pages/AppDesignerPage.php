@@ -15,6 +15,7 @@ use App\Filament\Resources\Reports\ReportResource;
 use App\Models\AppDraft;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\Support\AppLocale;
 use App\Work\Types\AppDesignerCreateWork;
 use App\Work\Types\AppDesignerReportsWork;
 use App\Work\Types\AppDesignerTurnWork;
@@ -234,7 +235,7 @@ class AppDesignerPage extends Page
                 ->modalDescription(__('app_designer.create_help').' '.__('app_designer.translation_help'))
                 ->modalSubmitActionLabel(__('app_designer.create'))
                 ->fillForm(fn (): array => [
-                    'name' => (string) (($this->current()?->definition['app']['name'] ?? [])[app()->getLocale()] ?? ($this->current()?->definition['app']['name'] ?? [])[config('locales.default')] ?? ''),
+                    'name' => (string) (($this->current()?->definition['app']['name'] ?? [])[app()->getLocale()] ?? ($this->current()?->definition['app']['name'] ?? [])[AppLocale::default()] ?? ''),
                     'prefix' => (string) ($this->current()?->definition['app']['prefix'] ?? ''),
                     // Alle vorgeschlagenen Auswertungen vorgewählt; einzeln abwählbar.
                     'reports' => array_keys(DraftReports::fromProposal((array) $this->current()?->proposal)),
@@ -337,7 +338,7 @@ class AppDesignerPage extends Page
     private static function tableSummary(array $definition): array
     {
         $locale = app()->getLocale();
-        $default = (string) config('locales.default');
+        $default = AppLocale::default();
         $pick = static fn (mixed $label, string $fallback): string => is_array($label) ? (string) ($label[$locale] ?? $label[$default] ?? $fallback) : (filled($label) ? (string) $label : $fallback);
 
         return array_map(static fn (array $table): array => [

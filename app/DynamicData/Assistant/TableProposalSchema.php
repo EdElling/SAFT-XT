@@ -6,6 +6,7 @@ namespace App\DynamicData\Assistant;
 
 use App\DynamicData\Files\FileKinds;
 use App\DynamicData\Numbering\NumberPattern;
+use App\Support\AppLocale;
 
 /**
  * JSON-Schemas der Antworten des Tabellen-Assistenten (neue Tabelle bzw. Änderungen an einer bestehenden) und die
@@ -19,7 +20,7 @@ final class TableProposalSchema
     /** @return list<string> */
     public static function locales(): array
     {
-        return array_keys((array) config('locales.available'));
+        return AppLocale::active();
     }
 
     /** @return array<string, mixed> neue Tabelle */

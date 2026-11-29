@@ -7,6 +7,7 @@ namespace App\Apps\Definition;
 use App\DynamicData\DataPermissions;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Schema\IdentifierValidator;
+use App\Support\AppLocale;
 use Illuminate\Support\Str;
 
 /**
@@ -47,10 +48,9 @@ final class AppDefinitionValidator
         }
 
         $this->key('app.key', $app['key'] ?? null);
-        $default = (string) config('locales.default');
-
-        if (! is_array($app['name'] ?? null) || blank($app['name'][$default] ?? null)) {
-            $this->fail('app.name.'.$default, __('apps.definition.errors.missing'));
+        // Der Name muss in einer Sprache vorhanden sein, nicht in der Vorgabesprache dieser Installation (I18N.md 8.2); angezeigt wird er über die Kette.
+        if (! is_array($app['name'] ?? null) || blank(AppLocale::pick($app['name']))) {
+            $this->fail('app.name.'.AppLocale::default(), __('apps.definition.errors.missing'));
         }
 
         foreach (['tables', 'external_tables', 'report_links', 'reports', 'menus', 'roles', 'tasks', 'documents'] as $list) {

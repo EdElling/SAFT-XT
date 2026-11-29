@@ -16,6 +16,7 @@ use App\Models\CustomTable;
 use App\Models\Menu;
 use App\Models\Report;
 use App\Navigation\MenuTree;
+use App\Support\AppLocale;
 use Closure;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\KeyValue;
@@ -156,10 +157,10 @@ class MenuForm
                             ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
                                 $set('data_columns', self::defaultColumns($state));
 
-                                $field = 'label.'.config('locales.default');
+                                $field = 'label.'.AppLocale::default();
 
                                 if (blank($get($field)) && $state !== null) {
-                                    $set($field, CustomTable::query()->where('name', $state)->first()?->getTranslation('label', (string) config('locales.default')));
+                                    $set($field, CustomTable::query()->where('name', $state)->first()?->getTranslation('label', AppLocale::default()));
                                 }
                             })
                             ->helperText(__('menus.form.data_table_help'))

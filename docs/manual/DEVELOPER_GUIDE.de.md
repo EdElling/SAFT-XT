@@ -1072,6 +1072,15 @@ Dieses Kapitel richtet sich an alle, die SAFT selbst ändern statt ein Plugin zu
 **Sprachen.** SAFT soll weitere Sprachen ohne Änderung an Code, Migrationen und Datenstrukturen aufnehmen können
 (Konzept [`I18N.md`](../concept/I18N.md), Etappen E1–E6). Bis das umgesetzt ist, gelten für jede neue Funktion die
 Leitplanken in [Architekturentscheidung Nr. 36](../ARCHITECTURE.de.md#10-entscheidungen) (*Folge*).
+Seit E1 (v0.12.0) ist `App\Support\AppLocale` die einzige Quelle: `available()` (Sprachen aus `config/locales.php`,
+für Werte aus Dateien und von aussen), `active()` und `activeLabels()` (von der Installation eingeschaltete, für
+Umschalter und Formulare), `default()` (Vorgabesprache, in ihr sind Bezeichnungen Pflicht), `chain($locale)`
+(Rückfallkette: Sprache, `fallback` aus der Konfiguration, Vorgabe) und `pick($texts)` (Text nach der Kette, sonst
+irgendeiner – die eine Regel hinter `Translations::pick`, `HasTranslatedAttributes` und `AppLock`), `forUser($user)`
+(gespeicherte Sprache, wenn aktiv, sonst Vorgabe – für Mails, Benachrichtigungen und die Schritte von Arbeiten),
+`documentRegion()`/`documentNumberLocale()` (Zahlenformat in Dokumenten) sowie `bcp47()`, `english()`, `aiHint()` und
+`importNumberFormat()` statt Abbildungen im Code. Die Einstellungen werden einmal je Request gelesen
+(`LocaleSettings`, scoped); `Translations::clean()` speichert immer `{sprache: text}`, nie einen einfachen Text.
 
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 

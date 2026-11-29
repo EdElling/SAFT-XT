@@ -739,6 +739,14 @@ HfH: buttons in #BE1925, the selected row marked in the corporate colour #E74011
 background because white text on it only reaches 4.1:1). High contrast is a personal setting (see
 [User guide, chapter 3](USER_GUIDE.md#3-interface-and-dashboard)).
 
+**Languages:** Which languages this installation offers.
+
+| Setting | Meaning |
+|---|---|
+| **Active languages** | At least one of the languages SAFT ships with (Deutsch, English, Français, Italiano). Only active languages appear in the language switcher and as tabs in the forms for labels. A language that is switched off disappears there; people who had chosen it see the default language until it is switched on again – the choice in the account stays stored. Existing translations are kept. A new language shipped with a SAFT release is switched on here |
+| **Default language** | Applies when neither the account nor the browser selects an active language; must be active. Labels are mandatory in it. If a text is missing in another language, it appears in the default language, otherwise in any existing one. The initial value comes from `APP_LOCALE` in `.env` at installation; afterwards only this setting counts. Changing it does not alter stored texts |
+| **Number format in documents** | Numbers and long dates in PDF and DOCX: **Switzerland** (1'234.50, in French 1 234,50; default) or **As the language of the document** (1,234.50). The display in lists and details still follows the personal setting of each person ([User guide, chapter 3](USER_GUIDE.md#3-interface-and-dashboard)) |
+
 The section **AI assistant for reports** sets up provider, model and key of the AI functions (see
 [chapter 13](#13-ai-functions)).
 

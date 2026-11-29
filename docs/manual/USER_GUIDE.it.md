@@ -92,13 +92,14 @@ dispositivi altrui o condivisi.
 
 ![Dashboard](images/it/02-dashboard.png)
 
-- **Lingua:** con l’icona della lingua in alto a destra, accanto alla ricerca, scegliete **Deutsch**, **English**,
-  **Français** o **Italiano**, già nella pagina di accesso. La scelta vale subito e viene salvata con il vostro
-  account, quindi anche su altri dispositivi. Tutti i testi dell’interfaccia, i messaggi, le date e i numeri seguono la
+- **Lingua:** con l’icona della lingua in alto a destra, accanto alla ricerca, scegliete una delle lingue che
+  l’amministrazione ha attivato (fornite: **Deutsch**, **English**, **Français** e **Italiano**), già nella pagina di
+  accesso. La scelta vale subito e viene salvata con il vostro account, quindi anche su altri dispositivi.
+  Se l’amministrazione disattiva la vostra lingua, vedete la lingua predefinita finché non viene riattivata. Tutti i testi dell’interfaccia, i messaggi, le date e i numeri seguono la
   lingua. Le voci di menu, i nomi delle tabelle e dei campi e la visualizzazione dei valori di selezione possono essere
   tradotti dall’amministrazione per ogni lingua (vedere [Guida all’amministrazione, capitolo 3](ADMIN_GUIDE.it.md#3-menu)
-  e [Guida all’amministrazione, capitolo 4](ADMIN_GUIDE.it.md#4-designer-di-tabelle)); se manca una traduzione, compare quella
-  tedesca. I record e i nomi dei ruoli restano come sono stati inseriti.
+  e [Guida all’amministrazione, capitolo 4](ADMIN_GUIDE.it.md#4-designer-di-tabelle)); se manca una traduzione, il testo compare
+  nella lingua predefinita dell’installazione. I record e i nomi dei ruoli restano come sono stati inseriti.
 - **Le mie impostazioni:** nel menu utente (1, le vostre iniziali in alto a destra) trovate **Le mie impostazioni**.
   Lì attivate o disattivate il **Contrasto elevato** (2) per il vostro account; la scelta vale poi su tutti i
   dispositivi. **Automatico** (predefinito) usa il contrasto elevato quando nel sistema operativo è impostato «Aumenta
@@ -464,7 +465,7 @@ compilarlo al di fuori di SAFT e reimportarlo. Il pulsante compare se l’import
 - **Scarica modello:** un file Excel vuoto con tutti i campi compilabili; i campi obbligatori sono contrassegnati con
   `*`. Anche un’esportazione della tabella è adatta come modello.
 - **Importa file …:** Excel (.xlsx) o CSV, al massimo 20 MB e 100’000 righe. La prima riga contiene le intestazioni
-  delle colonne – l’etichetta del campo in una delle quattro lingue o il suo nome tecnico. Le colonne senza campo
+  delle colonne – l’etichetta del campo in una delle lingue attive o il suo nome tecnico. Le colonne senza campo
   corrispondente, ad es. campi calcolati di un’esportazione, vengono ignorate e indicate.
 - **Controllo:** SAFT controlla il file come nell’inserimento manuale: campi obbligatori, lunghezza, intervallo di
   valori, e-mail/URL, valori univoci (anche all’interno del file) e regole della tabella. Fino a 2’000 righe avviene
@@ -630,7 +631,8 @@ se il vostro ruolo ha il diritto *Documenti: generare*.
 3. **Crea** scarica il PDF.
 
 Il PDF sta sulla carta intestata della vostra organizzazione, con campo indirizzo per buste a finestra e numeri di
-pagina. Numeri, date e valori di selezione appaiono nella lingua del modello o del record.
+pagina. Numeri, date e valori di selezione appaiono nella lingua del modello o del record; l’amministrazione stabilisce nelle
+impostazioni globali se i numeri seguono la notazione svizzera (1'234.50) o quella della lingua (1.234,50).
 
 I **documenti depositati** sono protetti da scrittura: una nuova creazione deposita una **nuova versione** accanto
 (`Rechnung-V-2025-001 (2).pdf`); nulla viene mai sovrascritto. Può rimuovere un tale documento dal campo file solo chi

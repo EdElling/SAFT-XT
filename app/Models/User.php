@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Models\Base\User as BaseUser;
 use App\Models\Concerns\HasAuditLog;
+use App\Support\AppLocale;
 use Database\Factories\UserFactory;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
@@ -90,10 +91,10 @@ class User extends BaseUser implements FilamentUser, HasAppAuthentication, HasAp
         return $this->social_accounts();
     }
 
-    /** Sprache für E-Mails an diesen Benutzer, etwa beim Zurücksetzen des Passworts. */
-    public function preferredLocale(): ?string
+    /** Sprache für E-Mails an diesen Benutzer, etwa beim Zurücksetzen des Passworts: die gespeicherte, wenn aktiv, sonst die Vorgabe. */
+    public function preferredLocale(): string
     {
-        return $this->locale;
+        return AppLocale::forUser($this);
     }
 
     public function canAccessPanel(Panel $panel): bool

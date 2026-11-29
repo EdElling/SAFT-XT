@@ -88,7 +88,7 @@ final class FieldForm
             // Kopf über die ganze Breite: Bezeichnung und Spaltenname nebeneinander, darunter der Typ (halbe Breite).
             Grid::make(2)->columnSpanFull()->inlineLabel()->schema([
                 TranslatableInputs::make('label', __('common.label'), required: true, configure: static function ($input, string $locale): void {
-                    if ($locale !== config('locales.default')) {
+                    if ($locale !== AppLocale::default()) {
                         return;
                     }
 
@@ -343,7 +343,7 @@ final class FieldForm
                     ->label(__('tables.fields.options'))
                     ->table([
                         TableColumn::make(__('tables.fields.option_value'))->markAsRequired(),
-                        ...array_map(static fn (string $locale): TableColumn => TableColumn::make(__('tables.fields.option_label').' '.strtoupper($locale)), array_keys(AppLocale::labels())),
+                        ...array_map(static fn (string $locale): TableColumn => TableColumn::make(__('tables.fields.option_label').' '.strtoupper($locale)), AppLocale::active()),
                     ])
                     ->compact()
                     ->schema([
@@ -351,10 +351,10 @@ final class FieldForm
                         ...array_map(
                             static fn (string $locale): TextInput => TextInput::make('label.'.$locale)->hiddenLabel()->maxLength(255)
                                 ->label(__('tables.fields.option_label').' '.strtoupper($locale))
-                                ->placeholder(static fn (Get $get): ?string => $locale === config('locales.default')
+                                ->placeholder(static fn (Get $get): ?string => $locale === AppLocale::default()
                                     ? $get('value')
-                                    : (filled($get('label.'.config('locales.default'))) ? $get('label.'.config('locales.default')) : $get('value'))),
-                            array_keys(AppLocale::labels()),
+                                    : (filled($get('label.'.AppLocale::default())) ? $get('label.'.AppLocale::default()) : $get('value'))),
+                            AppLocale::active(),
                         ),
                     ])
                     ->minItems(1)

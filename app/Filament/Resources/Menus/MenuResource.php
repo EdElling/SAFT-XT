@@ -34,7 +34,7 @@ class MenuResource extends Resource
      */
     public static function getGloballySearchableAttributes(): array
     {
-        return array_map(static fn (string $locale): string => "label->{$locale}", AppLocale::available());
+        return array_map(static fn (string $locale): string => "label->{$locale}", AppLocale::active());
     }
 
     public static function getModelLabel(): string

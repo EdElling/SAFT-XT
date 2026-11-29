@@ -7,6 +7,7 @@ namespace App\Documents\Templates;
 use App\DynamicData\Files\RecordFiles;
 use App\DynamicData\Schema\FieldType;
 use App\Models\CustomField;
+use App\Support\AppLocale;
 use App\Support\Translations;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Number;
@@ -51,10 +52,10 @@ final readonly class FieldValue implements Stringable
         };
     }
 
-    /** Zahlen in Schweizer Schreibweise der Dokumentsprache (de_CH: 1'234.50, fr_CH: 1 234,50). */
+    /** Zahlen in der Dokumentsprache mit der Region der App-Einstellung „Zahlenformat in Dokumenten“ (de_CH: 1'234.50, de: 1.234,50). */
     public static function numberLocale(string $locale): string
     {
-        return $locale.'_CH';
+        return AppLocale::documentNumberLocale($locale);
     }
 
     public static function dateFormat(string $locale, string $kind): string

@@ -92,11 +92,13 @@ Administration es abgeschaltet hat. Auf fremden oder gemeinsam genutzten Geräte
 
 ![Dashboard](images/de/02-dashboard.png)
 
-- **Sprache:** Über das Sprach-Symbol oben rechts neben der Suche wählen Sie **Deutsch**, **English**, **Français** oder **Italiano**, auch schon
+- **Sprache:** Über das Sprach-Symbol oben rechts neben der Suche wählen Sie eine der Sprachen, die die Administration
+  eingeschaltet hat (ausgeliefert **Deutsch**, **English**, **Français** und **Italiano**), auch schon
   auf der Anmeldeseite. Die Wahl gilt sofort und wird mit Ihrem Konto gespeichert, also auch auf anderen Geräten.
+  Schaltet die Administration Ihre Sprache aus, sehen Sie die Vorgabesprache, bis sie wieder eingeschaltet ist.
   Alle Texte der Oberfläche, Meldungen, Datumsangaben und Zahlen folgen der Sprache. Menüeinträge, Namen von
   Tabellen und Feldern sowie die Anzeige von Auswahlwerten kann die Administration je Sprache pflegen (siehe
-  [Administratorhandbuch, Kapitel 3](ADMIN_GUIDE.de.md#3-menüs) und [Administratorhandbuch, Kapitel 4](ADMIN_GUIDE.de.md#4-table-designer)); fehlt eine Übersetzung, erscheint die deutsche. Datensätze und
+  [Administratorhandbuch, Kapitel 3](ADMIN_GUIDE.de.md#3-menüs) und [Administratorhandbuch, Kapitel 4](ADMIN_GUIDE.de.md#4-table-designer)); fehlt eine Übersetzung, erscheint der Text in der Vorgabesprache der Installation. Datensätze und
   Rollennamen bleiben, wie sie eingegeben wurden.
 - **Meine Einstellungen:** Im Benutzermenü (1, Ihre Initialen oben rechts) finden Sie **Meine Einstellungen**. Dort
   schalten Sie **Hoher Kontrast** (2) für Ihr Konto ein oder aus; die Wahl gilt dann auf allen Geräten. **Automatisch**
@@ -468,7 +470,7 @@ Rolle die Rechte **Anlegen** und **Importieren** hat.
 - **Vorlage herunterladen:** eine leere Excel-Datei mit allen Feldern, die sich befüllen lassen; Pflichtfelder sind mit
   `*` markiert. Auch ein Export der Tabelle eignet sich als Vorlage.
 - **Datei importieren …:** Excel (.xlsx) oder CSV, höchstens 20 MB und 100'000 Zeilen. In der ersten Zeile stehen die
-  Spaltenüberschriften – die Bezeichnung des Felds in einer der vier Sprachen oder sein technischer Name. Spalten ohne
+  Spaltenüberschriften – die Bezeichnung des Felds in einer der aktiven Sprachen oder sein technischer Name. Spalten ohne
   passendes Feld, z. B. berechnete Felder aus einem Export, werden übergangen und genannt.
 - **Prüfung:** SAFT prüft die Datei wie beim Erfassen von Hand: Pflichtfelder, Länge, Wertebereich, E-Mail/URL,
   eindeutige Werte (auch innerhalb der Datei) und die Regeln der Tabelle. Bis 2'000 Zeilen geschieht das sofort im
@@ -634,7 +636,8 @@ wenn Ihre Rolle das Recht *Dokumente: erzeugen* hat.
 3. **Erstellen** lädt das PDF herunter.
 
 Das PDF steht auf dem Briefpapier Ihrer Organisation, mit Adressfeld für Fensterkuverts und Seitenzahlen. Zahlen, Daten
-und Auswahlwerte erscheinen in der Sprache der Vorlage bzw. des Datensatzes.
+und Auswahlwerte erscheinen in der Sprache der Vorlage bzw. des Datensatzes; ob Zahlen in Schweizer Schreibweise
+(1'234.50) oder wie in der Sprache (1.234,50) stehen, legt die Administration in den Globalen Einstellungen fest.
 
 **Abgelegte Dokumente** sind schreibgeschützt: Ein erneutes Erstellen legt eine **neue Fassung** daneben
 (`Rechnung-V-2025-001 (2).pdf`), überschrieben wird nie. Aus dem Dateifeld entfernen darf ein solches Dokument nur, wer

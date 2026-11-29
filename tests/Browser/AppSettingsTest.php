@@ -46,6 +46,36 @@ class AppSettingsTest extends DuskTestCase
         });
     }
 
+    /** SPR-14 */
+    public function test_languages_can_be_switched_off_and_the_default_changed(): void
+    {
+        $this->superAdmin();
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN);
+            $browser->visit('/admin/app-settings')->waitFor(self::NAME, 15)->assertSee('Sprachen');
+            $browser->clickAtXPath("//input[@type='checkbox'][@value='it']")->pause(300)
+                ->select('select[id="form.locale_default"]', 'en')->pause(300)
+                ->select('select[id="form.document_number_region"]', 'lang')->pause(300)
+                ->press('Änderungen speichern')
+                ->waitUsing(15, 100, static fn (): bool => app(AppSettings::class)->refresh()->locale_default === 'en')
+                ->pause(800);
+            $this->assertSame(['de', 'en', 'fr'], app(AppSettings::class)->locales_active);
+            $this->assertNull(app(AppSettings::class)->document_number_region, '„Wie die Sprache“ wird null.');
+
+            // Der Umschalter kennt Italiano nicht mehr; die Seite bleibt deutsch (Wahl der Sitzung).
+            $browser->visit('/admin')->waitFor(self::SELECTOR_SIDEBAR, 15)->assertSourceHas('lang="de"');
+            $this->clickVisible($browser, '.fi-ls .fi-dropdown-trigger');
+            $browser->pause(300)->assertSee('English')->assertSee('Français')->assertDontSee('Italiano');
+
+            // Die Vorgabesprache muss aktiv bleiben: Meldung am Feld, nichts gespeichert.
+            $browser->visit('/admin/app-settings')->waitFor(self::NAME, 15)
+                ->clickAtXPath("//input[@type='checkbox'][@value='en']")->pause(300)
+                ->press('Änderungen speichern')->waitForText('Die Vorgabesprache muss eine aktive Sprache sein.', 15);
+            $this->assertSame(['de', 'en', 'fr'], app(AppSettings::class)->refresh()->locales_active);
+        });
+    }
+
     /** APP-02 */
     public function test_reset_mail_uses_the_display_name_as_sender(): void
     {

@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Apps\Schemas;
 use App\Filament\Forms\Components\IconPicker;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\App;
+use App\Support\AppLocale;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -24,7 +25,7 @@ class AppForm
                 // Name und Beschreibung unter denselben Sprachreitern.
                 TranslatableInputs::tabs([
                     ['name' => 'name', 'label' => __('apps.name'), 'required' => true, 'maxLength' => 120, 'configure' => static function ($input, string $locale): void {
-                        if ($locale !== config('locales.default')) {
+                        if ($locale !== AppLocale::default()) {
                             return;
                         }
 

@@ -6,6 +6,7 @@ namespace App\DynamicData\Import;
 
 use App\DynamicData\Schema\FieldType;
 use App\Models\CustomField;
+use App\Support\AppLocale;
 use DateTimeInterface;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -189,8 +190,7 @@ final class ImportAnalyzer
     {
         return match (true) {
             $reader->format === ImportFormat::Csv => $reader->delimiter === ',' ? ImportValueParser::FORMAT_EN : ImportValueParser::FORMAT_DE,
-            app()->getLocale() === 'en' => ImportValueParser::FORMAT_EN,
-            default => ImportValueParser::FORMAT_DE,
+            default => AppLocale::importNumberFormat(),
         };
     }
 

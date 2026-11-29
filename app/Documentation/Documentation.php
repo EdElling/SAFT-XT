@@ -12,6 +12,7 @@ use App\Plugins\Api\Manual;
 use App\Plugins\PluginDependencies;
 use App\Plugins\PluginRegistry;
 use App\Plugins\SaftPlugin;
+use App\Support\AppLocale;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
 use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
@@ -152,7 +153,7 @@ final class Documentation
         if ($doc !== null && ($app = self::appManuals()[$doc] ?? null) !== null) {
             $locales = $app->manuals->pluck('locale')->all();
 
-            return in_array($locale, $locales, true) ? $locale : (in_array((string) config('locales.default'), $locales, true) ? (string) config('locales.default') : (string) ($locales[0] ?? $locale));
+            return collect(AppLocale::chain($locale))->first(static fn (string $candidate): bool => in_array($candidate, $locales, true)) ?? (string) ($locales[0] ?? $locale);
         }
 
         if ($doc !== null && ($entry = self::pluginManuals()[$doc] ?? null) !== null) {

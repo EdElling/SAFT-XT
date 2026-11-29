@@ -19,6 +19,7 @@ use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DatabaseConnection;
 use App\Models\DynamicRecord;
+use App\Support\AppLocale;
 use App\Support\Translations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -98,7 +99,7 @@ final class TableConnectorService
         $imported = array_map(static fn (ColumnInfo $c): string => $c->name, $columns);
         // Schlüssel nur, wenn alle seine Spalten übernommen werden können.
         $keys = array_diff($info->keyColumns, $imported) === [] ? $info->keyColumns : [];
-        $default = (string) config('locales.default');
+        $default = AppLocale::default();
 
         try {
             $table = DB::transaction(function () use ($connection, $info, $columns, $keys, $name, $data, $default): CustomTable {
@@ -466,7 +467,7 @@ final class TableConnectorService
 
         try {
             DB::transaction(function () use ($table, $difference, &$notices): void {
-                $default = (string) config('locales.default');
+                $default = AppLocale::default();
                 $position = (int) $table->fields()->max('sort_order');
 
                 foreach ($difference->added as $column) {

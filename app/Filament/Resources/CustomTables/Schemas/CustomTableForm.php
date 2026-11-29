@@ -82,7 +82,7 @@ class CustomTableForm
                         // Anzeigename und Beschreibung kompakt: ein Reiter je Sprache.
                         TranslatableInputs::tabs([
                             ['name' => 'label', 'label' => __('tables.form.display_name'), 'required' => true, 'configure' => static function ($input, string $locale): void {
-                                if ($locale !== config('locales.default')) {
+                                if ($locale !== AppLocale::default()) {
                                     return;
                                 }
 

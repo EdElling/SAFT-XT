@@ -19,6 +19,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Reports\Assistant\AssistantClient;
 use App\Settings\AppSettings;
+use App\Support\AppLocale;
 use App\Support\IconCatalog;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -238,7 +239,7 @@ final class AppDesigner
             throw new BusinessRuleException(__('app_designer.errors.already_created'));
         }
 
-        $default = (string) config('locales.default');
+        $default = AppLocale::default();
         $prefix = filled($prefix) ? strtolower(trim((string) $prefix)) : $definition['app']['prefix'];
 
         $locale = app()->getLocale();

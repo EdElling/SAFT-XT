@@ -25,6 +25,7 @@ use App\Models\App;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Plugins\Api\ApiManifest;
+use App\Support\AppLocale;
 use App\Support\IconCatalog;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -376,7 +377,7 @@ final readonly class DraftCompiler
     private function definition(array $name, array $description, string $prefix, ?string $icon, array $tables, array $forms, array $rules, array $menus): array
     {
         $key = static fn (): string => (string) Str::uuid();
-        $default = (string) config('locales.default');
+        $default = AppLocale::default();
         $details = [];
 
         // Detailtabellen: Unter jeder Tabelle stehen die Tabellen des Entwurfs, die auf sie verweisen.

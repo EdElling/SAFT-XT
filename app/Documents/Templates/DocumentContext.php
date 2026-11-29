@@ -61,7 +61,7 @@ final class DocumentContext implements ArrayAccess
             ? (string) Number::format((float) $raw($value), $digits, $digits === null ? 3 : null, $locale)
             : (string) $value;
         $lang = $this->locale;
-        $date = static function (mixed $value, ?string $kind) use ($raw, $lang): string {
+        $date = static function (mixed $value, ?string $kind) use ($raw, $lang, $locale): string {
             if (blank($raw($value))) {
                 return '';
             }
@@ -74,7 +74,7 @@ final class DocumentContext implements ArrayAccess
 
             return $kind === null
                 ? $carbon->format(FieldValue::dateFormat($lang, 'date'))
-                : (string) (new IntlDateFormatter($lang.'_CH', IntlDateFormatter::LONG, IntlDateFormatter::NONE))->format($carbon);
+                : (string) (new IntlDateFormatter($locale, IntlDateFormatter::LONG, IntlDateFormatter::NONE))->format($carbon);
         };
 
         if (preg_match('/^Zahl:(\d)$/', $name, $m) === 1) {

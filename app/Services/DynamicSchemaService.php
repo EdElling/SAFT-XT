@@ -39,6 +39,7 @@ use App\Models\RecordFile;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Plugins\PluginDependencies;
+use App\Support\AppLocale;
 use App\Support\Translations;
 use App\Work\Types\RecomputeWork;
 use App\Work\WorkService;
@@ -111,7 +112,7 @@ final class DynamicSchemaService
             $table = CustomTable::create([
                 'app_id' => App::resolve($data['app_id'] ?? null)->id,
                 'name' => $name,
-                'label' => Translations::isEmpty($label = Translations::clean($data['label'] ?? null)) ? $name : $label,
+                'label' => Translations::isEmpty($label = Translations::clean($data['label'] ?? null)) ? [AppLocale::default() => $name] : $label,
                 'description' => Translations::isEmpty($description = Translations::clean($data['description'] ?? null, 5000)) ? null : $description,
                 'icon' => $data['icon'] ?? null,
                 'is_active' => (bool) ($data['is_active'] ?? true),

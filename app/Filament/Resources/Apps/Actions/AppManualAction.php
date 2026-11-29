@@ -40,7 +40,7 @@ final class AppManualAction
                 $existing = $record->manuals()->pluck('locale')->all();
                 $fields = [];
 
-                foreach (AppLocale::labels() as $locale => $language) {
+                foreach (AppLocale::activeLabels() as $locale => $language) {
                     $fields[] = Grid::make(2)->schema([
                         FileUpload::make("files.{$locale}")
                             ->label($language)
@@ -60,7 +60,7 @@ final class AppManualAction
             ->action(static function (App $record, array $data): void {
                 $changed = [];
 
-                foreach (AppLocale::labels() as $locale => $language) {
+                foreach (AppLocale::activeLabels() as $locale => $language) {
                     // Ein einzelnes Upload-Objekt nicht mit (array) umwandeln – das ergäbe seine Eigenschaften.
                     $file = collect(Arr::wrap($data['files'][$locale] ?? null))->first(static fn (mixed $f): bool => $f instanceof UploadedFile);
 

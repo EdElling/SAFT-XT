@@ -75,6 +75,20 @@ class AppSettings extends Settings
 
     public ?string $mail_from_name;
 
+    /**
+     * Sprachen (Nr. 36, I18N.md 4.1): aktive Sprachen der Installation aus den verfügbaren (config/locales.php),
+     * nie leer; die Migration füllt sie einmalig mit de, en, fr, it. Eine neue Sprache eines Releases wird hier eingeschaltet.
+     *
+     * @var list<string>
+     */
+    public array $locales_active;
+
+    /** Vorgabesprache: muss aktiv sein; in ihr sind Bezeichnungen Pflicht; letztes festes Glied der Rückfallkette. Startwert APP_LOCALE. */
+    public string $locale_default;
+
+    /** Zahlenformat in Dokumenten (PDF, DOCX): Region (z. B. „CH“: 1'234.50) oder null = wie die Sprache des Dokuments. */
+    public ?string $document_number_region;
+
     public static function encrypted(): array
     {
         return ['ai_api_key', 'mail_password'];

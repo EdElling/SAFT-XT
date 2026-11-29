@@ -36,7 +36,7 @@ class MenusTable
                     ->label(__('common.label'))
                     // Die Spalte ist JSON: in jeder Sprache suchen.
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(function (Builder $q) use ($search): void {
-                        foreach (AppLocale::available() as $locale) {
+                        foreach (AppLocale::active() as $locale) {
                             $q->orWhereLike("label->{$locale}", "%{$search}%");
                         }
                     }))

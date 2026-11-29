@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Support;
 
 use App\Models\CustomTable;
+use App\Support\AppLocale;
 use Filament\Forms\Components\Field;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
@@ -19,7 +20,7 @@ final class TableLabelHint
 {
     public static function apply(Field $input, ?string $locale = null): Field
     {
-        $locale ??= (string) config('locales.default');
+        $locale ??= AppLocale::default();
 
         return $input
             ->live(onBlur: true)

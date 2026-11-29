@@ -8,6 +8,7 @@ use App\Filament\Resources\ScheduledTasks\ScheduledTaskResource;
 use App\Models\ScheduledTask;
 use App\Models\TaskRun;
 use App\Models\User;
+use App\Support\AppLocale;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\App;
@@ -28,13 +29,11 @@ final class TaskNotifier
     private function send(ScheduledTask $task, TaskRun $run, string $kind): void
     {
         $previous = App::getLocale();
-        // Vorgabe vor der Schleife festhalten: App::setLocale() ändert auch config('app.locale') – sonst bekäme eine
-        // Person ohne eigene Sprache die Sprache der zuvor benachrichtigten (B-059).
-        $default = (string) config('app.locale');
 
         try {
             foreach (User::query()->superAdmins()->where('is_active', true)->orderBy('id')->get() as $admin) {
-                App::setLocale($admin->locale ?: $default);
+                // Jede Person in ihrer Sprache, ohne eigene die Vorgabe der Installation (B-059).
+                App::setLocale(AppLocale::forUser($admin));
 
                 $notification = Notification::make()
                     ->title(__("tasks.notifications.{$kind}", ['task' => $task->displayName()]))

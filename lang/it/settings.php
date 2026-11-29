@@ -53,4 +53,16 @@ return [
             'other' => 'Connessione con :host non possibile.',
         ],
     ],
+    'locales' => [
+        'section' => 'Lingue',
+        'description' => 'Le lingue offerte da questa installazione. Una nuova lingua fornita con una versione di SAFT viene attivata qui; le denominazioni nelle altre lingue (tabelle, campi, menu) sono curate dall\'amministrazione o dall\'IA.',
+        'active' => 'Lingue attive',
+        'active_help' => 'Almeno una. Una lingua disattivata scompare dal selettore e dai moduli; chi l\'aveva scelta vede la lingua predefinita finché non viene riattivata. I testi esistenti restano.',
+        'default' => 'Lingua predefinita',
+        'default_help' => 'Vale senza scelta della persona e del browser. In essa le denominazioni sono obbligatorie; se manca un testo in un\'altra lingua, appare nella lingua predefinita.',
+        'default_inactive' => 'La lingua predefinita deve essere una lingua attiva.',
+        'document_region' => 'Formato dei numeri nei documenti',
+        'document_region_help' => 'Numeri e date lunghe in PDF e DOCX. La visualizzazione segue l\'impostazione personale di ogni persona.',
+        'document_regions' => ['lang' => 'Come la lingua del documento (1.234,50)', 'CH' => 'Svizzera (1\'234.50, in francese 1 234,50)'],
+    ],
 ];

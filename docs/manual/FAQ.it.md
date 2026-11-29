@@ -97,11 +97,13 @@ digitazione, scorrimento e cambi di pagina. Cinque minuti prima appare un avviso
 ### In quale lingua compare l’applicazione?
 
 Vale quest’ordine: la scelta salvata nell’account, la scelta fatta in questa sessione o su questo dispositivo, la
-lingua del browser e infine la lingua predefinita dall’amministrazione.
+lingua del browser e infine la lingua predefinita dell’installazione. Se l’amministrazione ha disattivato la lingua
+salvata nel vostro account, vale la lingua predefinita finché non viene riattivata; la vostra scelta resta salvata.
 
 ### Ho scelto l’italiano, ma una voce di menu o una tabella resta in tedesco.
 
-Per questa voce non è stata inserita una denominazione italiana; compare allora quella tedesca. L’amministrazione può
+Per questa voce non è stata inserita una denominazione italiana; compare allora il testo nella lingua predefinita
+dell’installazione (di solito il tedesco). L’amministrazione può
 aggiungerla in Menu o nel Designer di tabelle. I dati, come i nomi delle aziende, non vengono mai tradotti.
 
 ### Non vedo il pulsante «Esporta».

@@ -333,8 +333,8 @@ final class RecordImporter
         // Schweizer und französische Tausendertrennzeichen (1'234.50, 1 234,50) zuerst entfernen.
         $text = str_replace(["'", '’', "\u{202F}", "\u{00A0}"], '', $text);
 
-        // Schreibweise der Oberfläche zuerst (Englisch und Schweiz 1234.50; sonst 1.234,50), dann die andere.
-        $formats = app()->getLocale() === 'en' || AppLocale::region() === 'CH'
+        // Schreibweise der Oberfläche zuerst (config/locales.php: Englisch und Schweiz 1234.50; sonst 1.234,50), dann die andere.
+        $formats = AppLocale::importNumberFormat() === ImportValueParser::FORMAT_EN
             ? [ImportValueParser::FORMAT_EN, ImportValueParser::FORMAT_DE]
             : [ImportValueParser::FORMAT_DE, ImportValueParser::FORMAT_EN];
 
@@ -355,7 +355,7 @@ final class RecordImporter
 
         $word = mb_strtolower($text);
 
-        foreach (['de', 'en', 'fr', 'it'] as $locale) {
+        foreach (AppLocale::available() as $locale) {
             if ($word === mb_strtolower((string) __('common.yes', [], $locale))) {
                 return true;
             }

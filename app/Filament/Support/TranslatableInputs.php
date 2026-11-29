@@ -38,8 +38,8 @@ final class TranslatableInputs
      */
     public static function tabs(array $fields): Tabs
     {
-        $default = (string) config('locales.default');
-        $languages = AppLocale::labels();
+        $default = AppLocale::default();
+        $languages = AppLocale::activeLabels();
         $fallback = __('common.translation_fallback', ['language' => $languages[$default] ?? $default]);
         $tabs = [];
 

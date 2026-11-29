@@ -8,7 +8,8 @@ namespace App\Support;
 final class Translations
 {
     /**
-     * Text in der aktuellen Sprache, sonst in der Vorgabesprache, sonst irgendein vorhandener.
+     * Text nach der Rückfallkette der aktuellen Sprache (AppLocale::pick), sonst irgendein vorhandener. Ein einfacher
+     * Text (ältere Daten, Definitionen von aussen) gilt als der Text selbst.
      *
      * @param  array<string, mixed>|string|null  $value
      */
@@ -18,19 +19,11 @@ final class Translations
             return filled($value) ? (string) $value : $fallback;
         }
 
-        foreach ([app()->getLocale(), (string) config('locales.default')] as $locale) {
-            if (filled($value[$locale] ?? null)) {
-                return (string) $value[$locale];
-            }
-        }
-
-        $any = array_filter($value, filled(...));
-
-        return $any === [] ? $fallback : (string) reset($any);
+        return AppLocale::pick($value) ?? $fallback;
     }
 
     /**
-     * Für Formulare: ein Text gilt als Text der Vorgabesprache.
+     * Für Formulare: ein einfacher Text (ältere Daten) gilt als Text der Vorgabesprache.
      *
      * @param  array<string, mixed>|string|null  $value
      * @return array<string, string>
@@ -41,19 +34,22 @@ final class Translations
             return array_map('strval', array_filter($value, filled(...)));
         }
 
-        return filled($value) ? [(string) config('locales.default') => (string) $value] : [];
+        return filled($value) ? [AppLocale::default() => (string) $value] : [];
     }
 
     /**
-     * Leere Sprachen entfernen, Texte kürzen; ein einfacher Text bleibt ein Text.
+     * Leere Sprachen entfernen, Texte kürzen. Gespeichert wird immer ein Objekt je Sprache (Nr. 36): Ein einfacher
+     * Text wird zum Text der Vorgabesprache, damit ein späterer Wechsel der Vorgabe keine Bedeutung ändert.
      *
      * @param  array<string, mixed>|string|null  $value
-     * @return array<string, string>|string
+     * @return array<string, string>
      */
-    public static function clean(array|string|null $value, int $maxLength = 255): array|string
+    public static function clean(array|string|null $value, int $maxLength = 255): array
     {
         if (! is_array($value)) {
-            return mb_substr(trim((string) $value), 0, $maxLength);
+            $text = mb_substr(trim((string) $value), 0, $maxLength);
+
+            return $text === '' ? [] : [AppLocale::default() => $text];
         }
 
         $clean = [];
@@ -70,10 +66,10 @@ final class Translations
     }
 
     /**
-     * @param  array<string, string>|string  $value
+     * @param  array<string, string>  $value
      */
-    public static function isEmpty(array|string $value): bool
+    public static function isEmpty(array $value): bool
     {
-        return is_array($value) ? $value === [] : $value === '';
+        return $value === [];
     }
 }

@@ -94,11 +94,13 @@ the browser, but for at most 12 hours from sign-in. See [User guide, chapter 2](
 ### In which language does the application appear?
 
 The following order applies: the choice stored in your account, the choice in this session or on this device, the
-language of the browser, and finally the administrator's default.
+language of the browser, and finally the default language of the installation. If the administration has switched
+off your stored language, the default language applies until it is switched on again; your choice stays stored.
 
 ### I chose English, but a menu entry or a table still has a German name.
 
-No English label is maintained for this entry, so the German one appears. The administrator can add it under Menus
+No English label is maintained for this entry, so the text appears in the default language of the installation
+(usually German). The administrator can add it under Menus
 or in the table designer. Data such as company names is never translated.
 
 ### I do not see an "Export" button.

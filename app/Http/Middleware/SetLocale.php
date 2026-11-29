@@ -11,7 +11,9 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Sprache je Anfrage: Einstellung des Benutzers, dann Sitzung, Cookie, Browser, Vorgabe.
+ * Sprache je Anfrage: Einstellung des Benutzers, dann Sitzung, Cookie, Browser, zuletzt die Vorgabesprache der
+ * Installation. Kandidaten, die nicht aktiv sind (ausgeschaltete Sprache, fremder Wert), werden übersprungen; der
+ * gespeicherte Wert der Person bleibt, damit er nach dem Wiedereinschalten wieder gilt (E1-b).
  * Die Sitzung wird mitgeschrieben, denn der Sprachumschalter liest sie zuerst.
  */
 final class SetLocale
@@ -41,11 +43,11 @@ final class SetLocale
         ];
 
         foreach ($candidates as $candidate) {
-            if (is_string($candidate) && AppLocale::isAvailable($candidate)) {
+            if (is_string($candidate) && AppLocale::isActive($candidate)) {
                 return $candidate;
             }
         }
 
-        return (string) config('locales.default');
+        return AppLocale::default();
     }
 }

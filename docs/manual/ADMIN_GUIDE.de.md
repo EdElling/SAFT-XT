@@ -763,6 +763,14 @@ HfH: Schaltflächen in #BE1925, die ausgewählte Zeile in der Grundfarbe #E74011
 Schaltflächen ungeeignet, weisse Schrift erreicht darauf nur 4,1:1). Hoher Kontrast ist eine persönliche Einstellung
 (siehe [Anwenderhandbuch, Kapitel 3](USER_GUIDE.de.md#3-oberfläche-und-dashboard)).
 
+**Sprachen:** Welche Sprachen diese Installation anbietet.
+
+| Einstellung | Bedeutung |
+|---|---|
+| **Aktive Sprachen** | Mindestens eine der Sprachen, die SAFT mitbringt (Deutsch, English, Français, Italiano). Nur aktive Sprachen stehen im Sprachumschalter und als Reiter in den Formularen für Bezeichnungen. Eine ausgeschaltete Sprache verschwindet dort; wer sie gewählt hatte, sieht die Vorgabesprache, bis sie wieder eingeschaltet wird – die Wahl im Konto bleibt gespeichert. Vorhandene Übersetzungen bleiben erhalten. Eine neue Sprache eines SAFT-Releases wird hier eingeschaltet |
+| **Vorgabesprache** | Gilt, wenn weder Konto noch Browser eine aktive Sprache festlegen; muss aktiv sein. In ihr sind Bezeichnungen Pflicht. Fehlt ein Text in einer anderen Sprache, erscheint er in der Vorgabesprache, sonst in irgendeiner vorhandenen. Der Startwert kommt bei der Installation aus `APP_LOCALE` der `.env`; danach zählt nur diese Einstellung. Ein Wechsel ändert keine gespeicherten Texte |
+| **Zahlenformat in Dokumenten** | Zahlen und lange Datumsangaben in PDF und DOCX: **Schweiz** (1'234.50, auf Französisch 1 234,50; Vorgabe) oder **Wie die Sprache des Dokuments** (1.234,50). Die Anzeige in Listen und Details folgt weiterhin der persönlichen Einstellung jeder Person ([Anwenderhandbuch, Kapitel 3](USER_GUIDE.de.md#3-oberfläche-und-dashboard)) |
+
 Der Abschnitt **KI-Assistent für Auswertungen** richtet Anbieter, Modell und Schlüssel der KI-Funktionen ein (siehe
 [Kapitel 13](#13-ki-funktionen)).
 

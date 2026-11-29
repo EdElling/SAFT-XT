@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace App\Documents;
 
 use App\Models\DocumentLetterhead;
+use App\Support\AppLocale;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
+use PhpOffice\PhpWord\Element\Footer;
+use PhpOffice\PhpWord\Element\Header;
 use PhpOffice\PhpWord\Element\Section;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
 use PhpOffice\PhpWord\Shared\Converter;
 use PhpOffice\PhpWord\Shared\Html;
 use PhpOffice\PhpWord\SimpleType\Jc;
+use PhpOffice\PhpWord\Style\Language;
 
 /**
  * Word-Fassung eines Dokuments (B-124, D4b) aus demselben HTML wie das PDF, zum Nachbearbeiten: Kopf mit Logo und
@@ -36,7 +40,7 @@ final class DocxRenderer
         $word->setDefaultFontName(self::FONT);
         $word->setDefaultFontSize(10);
         $word->setDefaultParagraphStyle(['spaceAfter' => self::twip(2.5), 'spacing' => 40]);
-        $word->getSettings()->setThemeFontLang(new \PhpOffice\PhpWord\Style\Language(self::language($options['lang'] ?? app()->getLocale())));
+        $word->getSettings()->setThemeFontLang(new Language(self::language($options['lang'] ?? app()->getLocale())));
         $word->getDocInfo()->setTitle((string) ($options['title'] ?? ''))->setCreator((string) ($letterhead->sender['firma'] ?? ''))
             ->setCompany((string) ($letterhead->sender['firma'] ?? ''))->setLastModifiedBy('SAFT XT');
 
@@ -95,7 +99,7 @@ final class DocxRenderer
     /** Kopf der ersten Seite: Logo und Absender gegenüber dem Adressfeld; Folgeseiten ohne Kopf. */
     private function head(Section $section, Letterhead $letterhead): void
     {
-        $header = $section->addHeader(\PhpOffice\PhpWord\Element\Header::FIRST);
+        $header = $section->addHeader(Header::FIRST);
         $section->addHeader();
         $align = $letterhead->addressPosition === DocumentLetterhead::RIGHT ? Jc::START : Jc::END;
         $logo = $letterhead->logo !== null ? PdfRenderer::dataUri($letterhead->logo) : null;
@@ -122,7 +126,7 @@ final class DocxRenderer
     /** Fusszeile „Seite 1 / 2“ wie im PDF, auf allen Seiten. */
     private function footer(Section $section, Letterhead $letterhead): void
     {
-        foreach ([\PhpOffice\PhpWord\Element\Footer::FIRST, \PhpOffice\PhpWord\Element\Footer::AUTO] as $type) {
+        foreach ([Footer::FIRST, Footer::AUTO] as $type) {
             $section->addFooter($type)->addPreserveText(__('documents.page').' {PAGE} / {NUMPAGES}', ['size' => 8, 'color' => self::hex($letterhead->secondary)], ['alignment' => Jc::END]);
         }
     }
@@ -229,8 +233,9 @@ final class DocxRenderer
         return ltrim($color, '#');
     }
 
+    /** Sprache des Dokuments für Word (Rechtschreibprüfung): bcp47 der Sprache, mit der Region der Dokumente (de-CH). */
     private static function language(string $locale): string
     {
-        return ['de' => 'de-CH', 'fr' => 'fr-CH', 'it' => 'it-CH', 'en' => 'en-GB'][$locale] ?? 'de-CH';
+        return AppLocale::bcp47($locale);
     }
 }

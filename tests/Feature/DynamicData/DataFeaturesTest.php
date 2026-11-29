@@ -113,7 +113,7 @@ class DataFeaturesTest extends DynamicDataTestCase
 
         $countries = collect($customers->fields->firstWhere('name', 'land')->optionsArray()['options'])->keyBy('value');
         $this->assertSame('Germany', $countries['DE']['label']['en']);
-        $this->assertSame('Helvetien', $countries['CH']['label'], 'Geänderter Auswahlwert bleibt unberührt');
+        $this->assertSame(['de' => 'Helvetien'], $countries['CH']['label'], 'Geänderter Auswahlwert bleibt unberührt, als Objekt je Sprache gespeichert (Nr. 36)');
         $this->assertSame([], app(SchemaVerifier::class)->issues());
 
         // Ein weiterer Lauf ändert nichts mehr.

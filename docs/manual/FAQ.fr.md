@@ -97,11 +97,13 @@ plus 12 heures à partir de la connexion. Voir [Guide utilisateur, chapitre 2](U
 ### Dans quelle langue l’application s’affiche-t-elle ?
 
 L’ordre est le suivant : le choix enregistré dans le compte, le choix fait pendant cette session ou sur cet appareil,
-la langue du navigateur, et enfin la langue par défaut définie par l’administration.
+la langue du navigateur, et enfin la langue par défaut de l’installation. Si l’administration a désactivé la langue
+enregistrée dans votre compte, la langue par défaut s’applique jusqu’à sa réactivation ; votre choix reste enregistré.
 
 ### J’ai choisi le français, mais une entrée de menu ou une table reste en allemand.
 
-Aucune désignation française n’est saisie pour cette entrée ; la désignation allemande s’affiche alors. L’administration
+Aucune désignation française n’est saisie pour cette entrée ; le texte s’affiche alors dans la langue par défaut de
+l’installation (généralement l’allemand). L’administration
 peut la compléter sous Menus ou dans le Concepteur de tables. Les données, comme les noms d’entreprises, ne sont jamais
 traduites.
 

@@ -46,6 +46,7 @@ use App\Policies\WorkItemPolicy;
 use App\Reports\Assistant\AnthropicAssistantClient;
 use App\Reports\Assistant\AssistantClient;
 use App\Support\AppLocale;
+use App\Support\LocaleSettings;
 use App\Tasks\TaskRegistry;
 use BezhanSalleh\LanguageSwitch\LanguageSwitch;
 use Filament\Auth\Http\Responses\Contracts\LogoutResponse as LogoutResponseContract;
@@ -60,6 +61,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Spatie\Activitylog\Models\Activity;
+use Spatie\LaravelSettings\Events\SettingsSaved;
 use Spatie\Translatable\Facades\Translatable;
 
 use function Livewire\on;
@@ -106,6 +108,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singletonIf(PluginRegistry::class);
         $this->app->singleton(PluginDependencies::class);
         $this->app->scoped(PluginStates::class);
+        // Aktive Sprachen, Vorgabe und Dokument-Region einmal je Request bzw. Arbeitsschritt (Nr. 36).
+        $this->app->scoped(LocaleSettings::class);
     }
 
     public function boot(): void
@@ -133,6 +137,9 @@ class AppServiceProvider extends ServiceProvider
                 Event::listen("eloquent.{$event}: {$model}", static fn () => app(PluginDependencies::class)->flush());
             }
         }
+
+        // Gespeicherte Sprach-Einstellungen gelten sofort, auch im selben Request (Tests, Einstellungsseite).
+        Event::listen(SettingsSaved::class, static fn () => AppLocale::refresh());
 
         // Rechte neuer Plugins nach jedem „migrate“ anlegen.
         Event::listen(MigrationsEnded::class, static function (MigrationsEnded $event): void {
@@ -189,13 +196,14 @@ class AppServiceProvider extends ServiceProvider
         });
         Schema::configureUsing(self::useLocaleDateFormats(...));
 
-        // Fehlt eine Übersetzung (z. B. Menübezeichnung), gilt die Vorgabesprache, sonst irgendeine.
+        // Rückfall für Models mit HasTranslations ohne HasTranslatedAttributes; die eigenen Models nehmen die Kette
+        // (HasTranslatedAttributes::normalizeLocale). Läuft beim Boot ohne Datenbank, darum der Startwert statt AppLocale::default().
         Translatable::fallback(fallbackLocale: (string) config('locales.default'), fallbackAny: true);
 
         LanguageSwitch::configureUsing(static function (LanguageSwitch $switch): void {
             $switch
-                ->locales(AppLocale::available())
-                ->labels(AppLocale::labels())
+                ->locales(AppLocale::active())
+                ->labels(AppLocale::activeLabels())
                 ->visible(outsidePanels: true)
                 ->outsidePanelRoutes(['auth.login', 'auth.password-reset.request', 'auth.password-reset.reset']);
         });

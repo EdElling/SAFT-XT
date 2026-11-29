@@ -61,7 +61,7 @@ class ConnectedTablesTable
             ->columns([
                 TextColumn::make('label')->label(__('tables.form.display_name'))
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(function (Builder $q) use ($search): void {
-                        foreach (AppLocale::available() as $locale) {
+                        foreach (AppLocale::active() as $locale) {
                             $q->orWhereLike("label->{$locale}", "%{$search}%");
                         }
                     })),
@@ -100,7 +100,7 @@ class ConnectedTablesTable
                 TextColumn::make('fields_count')->label(__('table_connector.columns.title'))->numeric()->alignEnd(),
                 IconColumn::make('is_active')->label(__('common.active'))->boolean(),
             ])
-            ->defaultSort(fn (Builder $query): Builder => $query->orderBy('label->'.app()->getLocale())->orderBy('label->'.config('locales.default')))
+            ->defaultSort(fn (Builder $query): Builder => $query->orderBy('label->'.app()->getLocale())->orderBy('label->'.AppLocale::default()))
             // „Abgleich“ wird je Zeile live in der externen Datenbank ermittelt und ist daher nicht filterbar.
             ->filters([
                 SelectFilter::make('database_connection_id')

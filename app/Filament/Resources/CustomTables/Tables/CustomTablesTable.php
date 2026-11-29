@@ -32,11 +32,11 @@ class CustomTablesTable
                     ->iconPosition(IconPosition::After)
                     ->tooltip(fn (CustomTable $record): ?string => app(PluginDependencies::class)->hint($record->name))
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(function (Builder $q) use ($search): void {
-                        foreach (AppLocale::available() as $locale) {
+                        foreach (AppLocale::active() as $locale) {
                             $q->orWhereLike("label->{$locale}", "%{$search}%");
                         }
                     }))
-                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('label->'.app()->getLocale(), $direction)->orderBy('label->'.config('locales.default'), $direction)),
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => $query->orderBy('label->'.app()->getLocale(), $direction)->orderBy('label->'.AppLocale::default(), $direction)),
                 TextColumn::make('name')->label(__('tables.list.name'))->fontFamily('mono')->searchable(),
                 TextColumn::make('fields_count')->label(__('tables.fields.title'))->counts('fields')->numeric()->alignEnd(),
                 TextColumn::make('records')
@@ -53,7 +53,7 @@ class CustomTablesTable
                 TextColumn::make('updated_at')->label(__('common.changed'))->since()->dateTimeTooltip()->sortable(),
                 AppFilter::column(),
             ])
-            ->defaultSort(fn (Builder $query): Builder => $query->orderBy('label->'.app()->getLocale())->orderBy('label->'.config('locales.default')))
+            ->defaultSort(fn (Builder $query): Builder => $query->orderBy('label->'.app()->getLocale())->orderBy('label->'.AppLocale::default()))
             ->filters([
                 TernaryFilter::make('is_active')->label(__('common.active')),
             ])

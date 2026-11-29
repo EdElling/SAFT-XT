@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\WorkItem;
 use App\Plugins\PluginDependencies;
 use App\Plugins\PluginRegistry;
+use App\Support\AppLocale;
 use App\Tasks\TaskRunner;
 use Closure;
 use Illuminate\Auth\SessionGuard;
@@ -251,8 +252,15 @@ final readonly class WorkRunner
     {
         $guard = Auth::guard();
         $previous = $guard->user();
+        $previousLocale = app()->getLocale();
         $simulated = $this->simulation->active();
         $user = $item->user_id === null ? null : User::query()->find($item->user_id);
+
+        // Im Hintergrund (Scheduler, Queue: niemand angemeldet) laufen die Schritte in der Sprache der Person, ohne
+        // Person in der Vorgabe (E1-b). Im Request der Person gilt schon die Sprache der Anfrage (SetLocale).
+        if ($previous === null) {
+            app()->setLocale(AppLocale::forUser($user));
+        }
 
         if ($user !== null) {
             $user->current_app_id = $item->app_id ?? $user->current_app_id;
@@ -269,6 +277,7 @@ final readonly class WorkRunner
         try {
             $callback();
         } finally {
+            app()->setLocale($previousLocale);
             $this->simulation->restore($simulated);
 
             if ($previous !== null) {

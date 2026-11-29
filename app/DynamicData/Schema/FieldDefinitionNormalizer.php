@@ -19,6 +19,7 @@ use App\DynamicData\Validation\FieldRuleCheck;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CustomField;
 use App\Models\CustomTable;
+use App\Support\AppLocale;
 use App\Support\Translations;
 
 /**
@@ -66,7 +67,7 @@ final class FieldDefinitionNormalizer
 
         return [
             'name' => $name,
-            'label' => Translations::isEmpty($label) ? $name : $label,
+            'label' => Translations::isEmpty($label) ? [AppLocale::default() => $name] : $label,
             'type' => $type,
             'options' => $type === FieldType::Computed
                 ? $this->computedOptions((array) ($data['options'] ?? []), $owner, $name)
@@ -370,7 +371,7 @@ final class FieldDefinitionNormalizer
 
     /**
      * @param  array<int|string, mixed>  $items
-     * @return list<array{value: string, label: string}>
+     * @return list<array{value: string, label: array<string, string>}>
      */
     private function selectOptions(array $items): array
     {
@@ -388,7 +389,7 @@ final class FieldDefinitionNormalizer
                 $this->fail(__('tables.errors.duplicate_option', ['value' => $value]));
             }
 
-            $result[$value] = ['value' => $value, 'label' => Translations::isEmpty($label) ? $value : $label];
+            $result[$value] = ['value' => $value, 'label' => Translations::isEmpty($label) ? [AppLocale::default() => $value] : $label];
         }
 
         if ($result === [] || count($result) > self::MAX_SELECT_OPTIONS) {

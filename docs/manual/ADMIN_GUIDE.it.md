@@ -770,6 +770,14 @@ web della HfH: pulsanti in #BE1925, riga selezionata marcata nel colore di base 
 pulsanti, il testo bianco vi raggiunge solo 4,1:1). Il contrasto elevato è un’impostazione personale (vedere
 [Guida utente, capitolo 3](USER_GUIDE.it.md#3-interfaccia-e-dashboard)).
 
+**Lingue:** le lingue offerte da questa installazione.
+
+| Impostazione | Significato |
+|---|---|
+| **Lingue attive** | Almeno una delle lingue fornite con SAFT (Deutsch, English, Français, Italiano). Solo le lingue attive compaiono nel selettore della lingua e come schede nei moduli per le denominazioni. Una lingua disattivata scompare da lì; chi l’aveva scelta vede la lingua predefinita finché non viene riattivata – la scelta resta salvata nell’account. Le traduzioni esistenti restano. Una nuova lingua fornita con una versione di SAFT viene attivata qui |
+| **Lingua predefinita** | Vale quando né l’account né il browser scelgono una lingua attiva; deve essere attiva. In essa le denominazioni sono obbligatorie. Se manca un testo in un’altra lingua, appare nella lingua predefinita, altrimenti in una lingua esistente. Il valore iniziale proviene da `APP_LOCALE` del `.env` all’installazione; in seguito conta solo questa impostazione. Un cambio non modifica i testi salvati |
+| **Formato dei numeri nei documenti** | Numeri e date lunghe in PDF e DOCX: **Svizzera** (1'234.50, in francese 1 234,50; predefinito) o **Come la lingua del documento** (1.234,50). La visualizzazione in elenchi e dettagli segue ancora l’impostazione personale di ogni persona ([Guida utente, capitolo 3](USER_GUIDE.it.md#3-interfaccia-e-dashboard)) |
+
 La sezione **Assistente IA per i report** configura provider, modello e chiave delle funzioni IA (vedere
 [capitolo 13](#13-funzioni-ia)).
 

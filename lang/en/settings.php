@@ -53,4 +53,16 @@ return [
             'other' => 'Connection with :host not possible.',
         ],
     ],
+    'locales' => [
+        'section' => 'Languages',
+        'description' => 'Which languages this installation offers. A new language shipped with a SAFT release is switched on here; labels in other languages (tables, fields, menus) are maintained by the administration or the AI.',
+        'active' => 'Active languages',
+        'active_help' => 'At least one. A language that is switched off disappears from the switcher and the forms; people who had chosen it see the default language until it is switched on again. Existing texts are kept.',
+        'default' => 'Default language',
+        'default_help' => 'Applies when neither the person nor the browser has chosen. Labels are mandatory in it; if a text is missing in another language, it appears in the default language.',
+        'default_inactive' => 'The default language must be an active language.',
+        'document_region' => 'Number format in documents',
+        'document_region_help' => 'Numbers and long dates in PDF and DOCX. The display follows the personal setting of each person.',
+        'document_regions' => ['lang' => 'As the language of the document (1,234.50)', 'CH' => 'Switzerland (1\'234.50, in French 1 234,50)'],
+    ],
 ];

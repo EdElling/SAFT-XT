@@ -9,6 +9,7 @@ use App\DynamicData\Rules\NowDefault;
 use App\DynamicData\Rules\SequenceSuggester;
 use App\DynamicData\Validation\FieldRuleCheck;
 use App\Plugins\PluginRegistry;
+use App\Support\AppLocale;
 
 /** schema.md des Entwickler-Kontexts: das Schema aus SchemaExporter kompakt und lesbar (Englisch). */
 final class SchemaMarkdown
@@ -154,7 +155,7 @@ final class SchemaMarkdown
     private static function label(mixed $translations): string
     {
         $translations = array_filter((array) $translations);
-        $default = (string) ($translations[config('locales.default')] ?? reset($translations) ?: '');
+        $default = (string) ($translations[AppLocale::default()] ?? reset($translations) ?: '');
         $english = (string) ($translations['en'] ?? '');
 
         return $english === '' || $english === $default ? $default : $english.' ('.$default.')';

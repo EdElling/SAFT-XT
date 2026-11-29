@@ -71,8 +71,10 @@ enthalten selbst keine Regeln. Die wichtigsten Namensräume:
 | `database/migrations`, `database/settings` | eine Nummernfolge `0001_01_01_0000NN_…` über beide Verzeichnisse |
 | `docs/concept`, `docs/manual` | Konzepte je Vorhaben; Handbücher, die auch die Online-Hilfe sind |
 
-Übersetzungen liegen unter `lang/{de,en,fr,it}`; jede Zeichenkette der Oberfläche hat einen Schlüssel. Die
-Handbücher für Anwender, FAQ und Administration gibt es in vier Sprachen, die technischen in Deutsch und Englisch.
+Übersetzungen liegen unter `lang/<sprache>/` für jede verfügbare Sprache aus `config/locales.php` (heute de, en, fr,
+it); jede Zeichenkette der Oberfläche hat einen Schlüssel. Welche davon eine Installation anbietet und welche die
+Vorgabe ist, sind App-Einstellungen (Nr. 36). Die Handbücher für Anwender, FAQ und Administration gibt es in den vier
+Pflichtsprachen, die technischen in Deutsch und Englisch.
 
 ## 3. Die zwei Verbindungen
 
@@ -243,8 +245,10 @@ Nachberechnung berechneter Felder, Nachnummerieren, Sammeländerung, App-Sicheru
 - **Drei Datenbanken gleichwertig:** PostgreSQL 16, MySQL 8, MariaDB; CI führt die Feature-Tests auf allen dreien aus,
   die Browser-Tests vor einem Release. Kein dialektspezifisches Raw-SQL ausserhalb von `DynamicData/Ddl`,
   `Reports/Dialects` und `Database` (Architekturtest 1 mit begründeter Ausnahmeliste).
-- **Sprachen:** Verfügbare Sprachen, Vorgabe und Formate nur über `AppLocale` bzw. `config/locales.php`, Texte in
-  `lang/`, übersetzbare Werte als `{sprache: text}`; Leitplanken bis zur Umsetzung in Nr. 36.
+- **Sprachen:** Verfügbare Sprachen und ihre Formate nur über `AppLocale` bzw. `config/locales.php`; aktive Sprachen,
+  Vorgabesprache und Zahlenformat in Dokumenten sind App-Einstellungen (`AppLocale::active()/default()`), fehlende
+  Texte folgen einer Rückfallkette (`AppLocale::chain()/pick()`); Texte in `lang/`, übersetzbare Werte immer als
+  `{sprache: text}`; Leitplanken für die weiteren Etappen in Nr. 36.
 - **Statische Analyse:** Larastan Level 5 (`composer analyse`), Baseline für den Bestand, die nur kleiner werden darf
   (`StaticAnalysisBaselineTest`); eigener CI-Job vor den Tests. Ziel Level 7 bis 1.0.
 - **Architekturtests** (`tests/Unit/ArchitectureTest.php`): Raw-SQL, Super-Admin-Erkennung, Schreibweg,
@@ -539,6 +543,13 @@ durch Nr. n“ markiert.
     Die Sprache einer Person bestimmt an einem Ort `AppLocale::forUser()` (Mails, Benachrichtigungen, Arbeiten);
     `SetLocale` überspringt inaktive Kandidaten. Beim Speichern übersetzbarer Werte gilt eine Regel
     (`HasTranslatedAttributes`, `Translations::merge()`): gezeigte Sprachen ersetzen, nicht gezeigte bleiben (E3).
+    *Nachtrag (29.11.2026, E1 umgesetzt, EdElling/SAFT-XT-planung#79):* Aktive Sprachen (`locales_active`),
+    Vorgabesprache (`locale_default`) und Zahlenformat in Dokumenten (`document_number_region`, null = wie die Sprache)
+    sind App-Einstellungen; der scoped Halter `LocaleSettings` liest sie einmal je Request und fängt eine fehlende
+    Tabelle ab. Die eine Regel „Kette, dann irgendeine“ ist `AppLocale::pick()`; `HasTranslatedAttributes` hängt sie
+    über `normalizeLocale()` ein. Nur Wertelisten hatten einfache Texte (Migration 108). Der App-Name muss in einer
+    Sprache vorhanden sein (aus E3 vorgezogen). `regions.CH` trägt `bcp47` und `number_format`, damit DOCX und Import
+    ohne Abbildungen im Code auskommen.
 37. **Zeilenrechte als voreingestellter Scope, Ausnahmen aus der Inventur der Lesestellen** (29.11.2026, B-020,
     EdElling/SAFT-XT-planung#23, ROW_ACCESS.md). Einschränkungen je Rolle und Tabelle (Systemtabelle
     `row_restrictions`, *sehen* und *ändern*) liest der scoped Dienst `RowAccess` einmal je Request; mehrere Rollen

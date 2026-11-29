@@ -10,6 +10,7 @@ use App\Apps\Definition\InstallAnalysis;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Pages\DataModelPage;
 use App\Models\User;
+use App\Support\AppLocale;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
@@ -58,7 +59,7 @@ final class InstallAppAction
                     // Vorgaben für eine Kopie aus der Datei: „Name (Kopie)“ und Präfix mit angehängter 2.
                     ->afterValidation(function (Get $get, Set $set): void {
                         $definition = self::definition($get('file'));
-                        $set('copy_name', __('apps.install.copy_name_default', ['name' => (string) (($definition['app']['name'] ?? [])[config('locales.default')] ?? '')]));
+                        $set('copy_name', __('apps.install.copy_name_default', ['name' => (string) (($definition['app']['name'] ?? [])[AppLocale::default()] ?? '')]));
                         $set('copy_prefix', rtrim((string) ($definition['app']['prefix'] ?? 'app'), '_').'2');
                     }),
                 Step::make(__('apps.install.step_preview'))
