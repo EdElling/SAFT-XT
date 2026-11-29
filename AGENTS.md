@@ -70,8 +70,10 @@ einem Release. Test-Läufe nie parallel starten: sie teilen die Testdatenbank.
 - Die Planung liegt im privaten Repository `EdElling/SAFT-XT-planung`: ein Issue je Thema, Labels je Bereich
   (`apps`, `datenmodell`, `grundfunktionen`, `plugins`, `ki`, `schnittstellen`, `betrieb`, dazu `bug`, `konzept`,
   `beobachten`), ein Milestone je Release (`vX.Y.Z`, dazu „später“), Etappen als Sub-Issues. Das Project
-  „SAFT XT Planung“ führt Status (offen, geplant, in Arbeit, zurückgestellt, erledigt), Priorität (1–3) und die
-  B-Nummer.
+  „SAFT XT Planung“ führt Status (offen, geplant, in Arbeit, zurückgestellt, erledigt), Priorität (1–3), die
+  B-Nummer und den Aufwand (S = Stunden, M = 1–2 Tage, L = 3–5 Tage, XL = mehr als eine Woche, besser in Etappen
+  aufteilen). Der Aufwand wird gesetzt, sobald ein Konzept oder Issue ihn schätzt; das Elternthema trägt die Summe
+  seiner Etappen.
 - **B-Nummern werden weitergeführt:** Jedes neue Thema bekommt die nächste freie Nummer (höchste im Feld „B-Nummer“
   plus 1; bis B-192 im Archiv `BACKLOG.md`) im Feld und vorn im Titel, z. B. „B-195 Plugins: Infoseite …“. Etappen
   tragen im Feld `B-NNN/<Etappe>` und im Titel „B-NNN <Etappe> …“, z. B. `B-194/E1` und „B-194 E1 Sprachliste …“.
