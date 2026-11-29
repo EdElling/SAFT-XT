@@ -281,7 +281,7 @@ eigene Liste. Regeln (Nr. 37):
   `person` für die Liste und `system` für die Bezeichnung nicht sichtbarer verknüpfter Datensätze (Frage 1);
   ebenso `DynamicValueFormatter` und `LoggedChanges`, deren Begründungen auf Frage 1 angepasst werden.
 - **`withoutGlobalScopes()` ohne Argument** entfernt auch den Zeilen-Scope und ist an `DynamicRecord`-Abfragen
-  verboten (Architekturtest). Erlaubt sind `withoutGlobalScope(SoftDeletingScope::class)` und `withoutRowAccess()`.
+  verboten (**Architekturtest 7**; Nr. 6 ist der Test gegen `label->de` aus B-194 E2). Erlaubt sind `withoutGlobalScope(SoftDeletingScope::class)` und `withoutRowAccess()`.
   Umgestellt werden die heutigen vier Stellen: `SnapshotService` (2 ×, `system`) auf `withoutRowAccess()`,
   `ExportWork` und der Eltern-Datensatz in `DynamicDetailTable` (`person`) auf den Papierkorb-Scope allein.
 - **Lesestellen mit dem Query Builder** auf `app_data` und angebundenen Verbindungen bekommen einen eigenen Teil in

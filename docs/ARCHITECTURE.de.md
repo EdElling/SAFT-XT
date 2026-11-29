@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 24.11.2026 (Fundament 2, F5; Release 0.6.0) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 29.11.2026 (Release 0.11.0; Entscheidungen bis Nr. 40) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -191,7 +191,7 @@ Plugin angemeldet. Die Kernklassen werden über den Container erzeugt.
 | Erweiterung | Vertrag | Anmeldung |
 |---|---|---|
 | **Plugin** | `App\Plugins\SaftPlugin` (Rechte, Menüvorschläge, benötigte Tabellen, Seiten, Ressourcen, Widgets, Handbücher) | Composer-Paket unter `plugins/` oder aus eigenem Repository mit `PluginServiceProvider`; ruht, wenn Abhängigkeiten fehlen |
-| **Plugin-API** | `App\Plugins\Api\*` (`Saft`, `DataTable`, Ereignisse, `RecordListener`, `DataAction`, `FormulaFunction`, `FieldRule`, `DashboardWidget`, `Manual`) und die als `@api` markierten Verträge | `ApiManifest` listet die zugesicherten Klassen; `PluginApiContractTest` vergleicht Signaturen mit `plugin-api.json`; eigene Versionsnummer (1.11), Plugins nennen die verlangte Version |
+| **Plugin-API** | `App\Plugins\Api\*` (`Saft`, `DataTable`, Ereignisse, `RecordListener`, `DataAction`, `FormulaFunction`, `FieldRule`, `DashboardWidget`, `Manual`) und die als `@api` markierten Verträge | `ApiManifest` listet die zugesicherten Klassen; `PluginApiContractTest` vergleicht Signaturen mit `plugin-api.json`; eigene Versionsnummer (1.12), Plugins nennen die verlangte Version |
 | **Art einer geplanten Aufgabe** | `App\Tasks\TaskType` (`key`, Parameterfelder, `run()` ohne Person) | `config/tasks.php` oder `SaftPlugin::taskTypes()` |
 | **Art einer Arbeit** | `App\Work\WorkType` (`prepare()`, `step()`), optional `WritesRecords`, `CleansUp`, `LongSteps`, `DescribesProgress` | `config/work.php` oder `SaftPlugin::workTypes()`; gestartet mit `WorkService` bzw. `Saft::startWork()` |
 | **Formelfunktion** | `App\Plugins\Api\FormulaFunction` (Name, Argumente, Auswertung in PHP; für SQL gesperrt, wenn nicht übersetzbar) | `SaftPlugin::formulaFunctions()` |
@@ -532,6 +532,13 @@ durch Nr. n“ markiert.
     E1–E6 als Sub-Issues von #78.
     *Nachtrag (29.11.2026, Planung v0.12.0):* Plugin-API 1.13 geht an die Zeilenrechte (B-020 Z2, Nr. 37); die
     Verträge dieser Entscheidung (E3) kommen mit **1.14**.
+    *Nachtrag (29.11.2026, Review I18N.md 13.2):* Einfache Texte (Wertelisten, Regelmeldungen, angebundene Tabellen)
+    stellt E1 einmalig auf `{vorgabe: text}` um, bevor die Vorgabesprache änderbar wird; danach werden nur noch
+    Objekte geschrieben, und ein Wechsel der Vorgabe ändert keine Bedeutung. `locales_active` wird einmalig mit den
+    verfügbaren Sprachen gefüllt und ist nie leer; eine neue Sprache eines Releases wird ausdrücklich eingeschaltet.
+    Die Sprache einer Person bestimmt an einem Ort `AppLocale::forUser()` (Mails, Benachrichtigungen, Arbeiten);
+    `SetLocale` überspringt inaktive Kandidaten. Beim Speichern übersetzbarer Werte gilt eine Regel
+    (`HasTranslatedAttributes`, `Translations::merge()`): gezeigte Sprachen ersetzen, nicht gezeigte bleiben (E3).
 37. **Zeilenrechte als voreingestellter Scope, Ausnahmen aus der Inventur der Lesestellen** (29.11.2026, B-020,
     EdElling/SAFT-XT-planung#23, ROW_ACCESS.md). Einschränkungen je Rolle und Tabelle (Systemtabelle
     `row_restrictions`, *sehen* und *ändern*) liest der scoped Dienst `RowAccess` einmal je Request; mehrere Rollen

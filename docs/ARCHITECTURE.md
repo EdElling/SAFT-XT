@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 24 November 2026 (Foundation 2, F5; release 0.6.0) · For: core development, plugin development, AI agents
+As of: 29 November 2026 (release 0.11.0; decisions up to no. 40) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -188,7 +188,7 @@ the plugin. Core classes are created through the container.
 | Extension | Contract | Registration |
 |---|---|---|
 | **Plugin** | `App\Plugins\SaftPlugin` (permissions, menu suggestions, required tables, pages, resources, widgets, manuals) | Composer package under `plugins/` or from its own repository with a `PluginServiceProvider`; dormant when dependencies are missing |
-| **Plugin API** | `App\Plugins\Api\*` (`Saft`, `DataTable`, events, `RecordListener`, `DataAction`, `FormulaFunction`, `FieldRule`, `DashboardWidget`, `Manual`) and the contracts marked `@api` | `ApiManifest` lists the guaranteed classes; `PluginApiContractTest` compares signatures with `plugin-api.json`; own version number (1.11), plugins state the version they require |
+| **Plugin API** | `App\Plugins\Api\*` (`Saft`, `DataTable`, events, `RecordListener`, `DataAction`, `FormulaFunction`, `FieldRule`, `DashboardWidget`, `Manual`) and the contracts marked `@api` | `ApiManifest` lists the guaranteed classes; `PluginApiContractTest` compares signatures with `plugin-api.json`; own version number (1.12), plugins state the version they require |
 | **Scheduled task type** | `App\Tasks\TaskType` (`key`, parameter fields, `run()` without a person) | `config/tasks.php` or `SaftPlugin::taskTypes()` |
 | **Work type** | `App\Work\WorkType` (`prepare()`, `step()`), optionally `WritesRecords`, `CleansUp`, `LongSteps`, `DescribesProgress` | `config/work.php` or `SaftPlugin::workTypes()`; started with `WorkService` or `Saft::startWork()` |
 | **Formula function** | `App\Plugins\Api\FormulaFunction` (name, arguments, evaluation in PHP; blocked for SQL when not translatable) | `SaftPlugin::formulaFunctions()` |
@@ -515,6 +515,13 @@ no. n".
     E1–E6 as sub-issues of #78.
     *Addendum (29.11.2026, planning v0.12.0):* Plugin API 1.13 goes to row-level access (B-020 Z2, no. 37); the
     contracts of this decision (E3) come with **1.14**.
+    *Addendum (29.11.2026, review I18N.md 13.2):* Plain texts (value lists, rule messages, connected tables) are
+    converted once to `{default: text}` by E1 before the default language becomes changeable; afterwards only objects
+    are written, and changing the default changes no meaning. `locales_active` is filled once with the available
+    languages and is never empty; a new language of a release is switched on explicitly. The language of a person is
+    determined in one place by `AppLocale::forUser()` (mails, notifications, work items); `SetLocale` skips inactive
+    candidates. Saving translatable values follows one rule (`HasTranslatedAttributes`, `Translations::merge()`):
+    shown languages replace, languages not shown are kept (E3).
 37. **Row-level access as a default scope, exceptions from the read-site inventory** (29.11.2026, B-020,
     EdElling/SAFT-XT-planung#23, ROW_ACCESS.md). Restrictions per role and table (system table `row_restrictions`,
     *view* and *change*) are read once per request by the scoped service `RowAccess`; several roles are combined with
