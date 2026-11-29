@@ -28,6 +28,7 @@
 - [16. Security](#16-security)
 - [17. Examples: stock transfer, stock board, Swiss checks and music school planning](#17-examples-stock-transfer-stock-board-swiss-checks-and-music-school-planning)
 - [18. API versions and change log](#18-api-versions-and-change-log)
+- [19. Developing the core](#19-developing-the-core)
 - [Appendix A – Step-by-step guides](#appendix-a--step-by-step-guides)
 
 ---
@@ -1048,6 +1049,29 @@ the guaranteed classes; `php artisan saft:plugins --check` checks this.
 | **1.2** | 0.1 | `DashboardWidget` (tile label), `FormulaFunction` and `SaftPlugin::formulaFunctions()`, `FieldRule` and `SaftPlugin::fieldRules()` |
 | **1.1** | 0.1 | Test base `PluginTestCase` (`actingAsSuperAdmin`, `actingWithPermissions`, `createTable`, `withoutPluginEvents`, `dataView`); protected methods are part of the contract (`PluginServiceProvider::plugin()`). Tools (not part of the API): `saft:make-plugin`, `saft:plugins --check`, test suite "Plugins" |
 | **1.0** | 0.1 | First version: `SaftPlugin` (permissions, menu suggestions, task kinds, `requiredTables()`, `recordListeners()`, `dataActions()`), `PluginServiceProvider`, `MenuSuggestion`; `Saft` (`table`, `hasTable`, `plugin`, `transaction`, `notify`), `DataTable` (reading, writing with permissions and validation rules, `formFields`, `withoutAuthorization`), events `RecordSaving`, `RecordSaved`, `RecordDeleting`, `RecordDeleted`, `RecordRejected`, `RecordListener`, `DataAction`; trait `LimitsFormWidth` |
+
+## 19. Developing the core
+
+This chapter is for everyone who changes SAFT itself instead of writing a plugin. Binding are
+[`AGENTS.md`](../../AGENTS.md) (rules, commands, when a task is done, in German) and the numbered decisions in
+[`ARCHITECTURE.md`](../ARCHITECTURE.md); only the rules that no test checks yet are listed here.
+
+**Languages (architecture decision no. 36).** SAFT is meant to take on further languages without changes to code,
+migrations and data structures (concept [`I18N.md`](../concept/I18N.md), in German, stages E1–E6). Until that is
+implemented, every new feature follows these rules:
+
+- No new list of languages in code. Available languages, default language and formats come from
+  `App\Support\AppLocale` or `config/locales.php`.
+- No constants with translations (`['de' => …, 'en' => …]`); texts belong in `lang/`, in all available languages.
+- Do not look up an object by its label in one language (`where('label->de', …)`); use an identifier. Existing system
+  menus are still found that way until stage E2, afterwards by `menus.system_key`.
+- Store new translatable values as `{language: text}`: as a JSON column with `HasTranslatedAttributes` or as part of a
+  JSON column with `App\Support\Translations` (`pick`, `perLocale`, `clean`). No column and no form field per
+  language; forms build the languages with `TranslatableInputs`.
+- New menus in migrations keep getting their texts in all available languages until stage E2.
+
+The rules are also in `AGENTS.md`, `CLAUDE.md` and `.ai/rules`; they are dropped once the stages replace them with
+tests.
 
 ## Appendix A – Step-by-step guides
 

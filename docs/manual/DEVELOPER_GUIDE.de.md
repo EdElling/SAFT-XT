@@ -28,6 +28,7 @@
 - [16. Sicherheit](#16-sicherheit)
 - [17. Beispiele: Lager-Umbuchung, Lager-Tafel, CH-Prüfungen und Musikschule-Planung](#17-beispiele-lager-umbuchung-lager-tafel-ch-prüfungen-und-musikschule-planung)
 - [18. API-Versionen und Änderungsprotokoll](#18-api-versionen-und-änderungsprotokoll)
+- [19. Am Kern entwickeln](#19-am-kern-entwickeln)
 - [Anhang A – Schritt-für-Schritt-Anleitungen](#anhang-a--schritt-für-schritt-anleitungen)
 
 ---
@@ -1068,6 +1069,30 @@ nicht bei jedem SAFT-Release. Verwenden Sie nur die zugesicherten Klassen; `php 
 | **1.2** | 0.1 | `DashboardWidget` (Bezeichnung der Kachel), `FormulaFunction` und `SaftPlugin::formulaFunctions()`, `FieldRule` und `SaftPlugin::fieldRules()` |
 | **1.1** | 0.1 | Test-Basis `PluginTestCase` (`actingAsSuperAdmin`, `actingWithPermissions`, `createTable`, `withoutPluginEvents`, `dataView`); geschützte Methoden gehören zum Vertrag (`PluginServiceProvider::plugin()`). Werkzeuge (nicht Teil der API): `saft:make-plugin`, `saft:plugins --check`, Testsuite „Plugins“ |
 | **1.0** | 0.1 | Erste Fassung: `SaftPlugin` (Rechte, Menüvorschläge, Aufgaben-Arten, `requiredTables()`, `recordListeners()`, `dataActions()`), `PluginServiceProvider`, `MenuSuggestion`; `Saft` (`table`, `hasTable`, `plugin`, `transaction`, `notify`), `DataTable` (Lesen, Schreiben mit Rechten und Prüfregeln, `formFields`, `withoutAuthorization`), Ereignisse `RecordSaving`, `RecordSaved`, `RecordDeleting`, `RecordDeleted`, `RecordRejected`, `RecordListener`, `DataAction`; Trait `LimitsFormWidth` |
+
+## 19. Am Kern entwickeln
+
+Dieses Kapitel richtet sich an alle, die SAFT selbst ändern statt ein Plugin zu schreiben. Verbindlich sind
+[`AGENTS.md`](../../AGENTS.md) (Regeln, Befehle, wann eine Aufgabe fertig ist) und die nummerierten Entscheidungen in
+[`ARCHITECTURE.de.md`](../ARCHITECTURE.de.md); hier stehen nur die Regeln, die noch kein Test prüft.
+
+**Sprachen (Architekturentscheidung Nr. 36).** SAFT soll weitere Sprachen ohne Änderung an Code, Migrationen und
+Datenstrukturen aufnehmen können (Konzept [`I18N.md`](../concept/I18N.md), Etappen E1–E6). Bis das umgesetzt ist,
+gilt für jede neue Funktion:
+
+- Keine neue Liste von Sprachen im Code. Verfügbare Sprachen, Vorgabesprache und Formate kommen aus
+  `App\Support\AppLocale` bzw. `config/locales.php`.
+- Keine Konstanten mit Übersetzungen (`['de' => …, 'en' => …]`); Texte gehören nach `lang/`, in allen verfügbaren
+  Sprachen.
+- Kein Objekt über seine Bezeichnung in einer Sprache finden (`where('label->de', …)`); eine Kennung verwenden.
+  Bestehende Systemmenüs werden bis Etappe E2 noch so gefunden, danach über `menus.system_key`.
+- Neue übersetzbare Werte als `{sprache: text}` speichern: als JSON-Spalte mit `HasTranslatedAttributes` oder als
+  Teil einer JSON-Spalte mit `App\Support\Translations` (`pick`, `perLocale`, `clean`). Keine Spalte und kein
+  Formularfeld je Sprache; Formulare bauen die Sprachen mit `TranslatableInputs` auf.
+- Neue Menüs in Migrationen bekommen ihre Texte bis Etappe E2 weiter in allen verfügbaren Sprachen.
+
+Die Regeln stehen auch in `AGENTS.md`, `CLAUDE.md` und `.ai/rules`; sie entfallen, sobald die Etappen sie durch Tests
+ersetzen.
 
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 
