@@ -335,9 +335,14 @@ php artisan down                                        # 2. maintenance mode: u
 git fetch --tags && git checkout v<new-version>         # 3. fetch the new version
 composer install --no-dev --optimize-autoloader         # 4. update the packages
 php artisan migrate --force                             # 5. adjust the database
-php artisan optimize && php artisan filament:optimize   # 6. rebuild the caches
-php artisan up                                          # 7. end maintenance mode
+php artisan cache:clear                                 # 6. clear the cache (settings)
+php artisan optimize && php artisan filament:optimize   # 7. rebuild the caches
+php artisan up                                          # 8. end maintenance mode
 ```
+
+Step 6 is needed when the settings are cached (`SETTINGS_CACHE_ENABLED=true`): an update can bring new settings while
+the cache still holds the old version. Without `cache:clear` every page then ends with "500". Signed-in users stay
+signed in; sessions are not kept in the cache.
 
 If something goes wrong: `git checkout v<old-version>`, `composer install --no-dev --optimize-autoloader`, restore the
 backup into a new database and point `PGSQL_DATABASE` or `MYSQL_DATABASE` in `.env` to it.
@@ -371,6 +376,8 @@ backup into a new database and point `PGSQL_DATABASE` or `MYSQL_DATABASE` in `.e
 | The command line reports an old PHP version | The command line uses another PHP version; change it at the provider or use the matching command (often `php8.4`). |
 | `permission denied to create schema` | The database user may not create a schema in the database – the provider must make the user the owner or grant `CREATE`. |
 | Sign-in page without styling | Run `php artisan filament:upgrade`; check that the domain points to `public`. |
+| "500" on every page after an update, the log says `Typed property App\Settings\… must not be accessed before initialization` | The cached settings come from the old version: `php artisan cache:clear`. |
+| `There are no commands defined in the "settings" namespace` | The command ran with the CGI PHP instead of the command-line PHP (the output shows `X-Powered-By: PHP/…`); Laravel then does not register some commands. At Strato use `/opt/RZphp84/bin/php-cli` (alias in chapter 12). |
 | Changes in `.env` have no effect | Run `php artisan optimize` (and `filament:optimize`) again. |
 | Links or redirects show `http://` instead of `https://`, the activity log always shows the same IP address | HTTPS ends before the server (load balancer): set `TRUSTED_PROXIES` (step 4), then `php artisan optimize`. |
 | After switching back to http, the browser still insists on HTTPS | HSTS: after one visit over HTTPS, the browser remembers this for a year. Keep HTTPS; only if there is really no other way, set `SECURITY_HSTS=false` and clear the site data in the browser ([System administration guide, chapter 3](SYSADMIN_GUIDE.md#3-updates-and-security)). |
@@ -484,6 +491,7 @@ php artisan db:backup
 git fetch --tags && git checkout v<new-version>    # the server is on a release tag, `git pull` does not work there
 php composer.phar install --optimize-autoloader   # demo with example plugins: without --no-dev
 php artisan migrate --force
+php artisan cache:clear                            # settings from the cache (SETTINGS_CACHE_ENABLED=true)
 php artisan optimize && php artisan filament:optimize
 php artisan up
 ```

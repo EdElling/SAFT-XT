@@ -383,6 +383,7 @@ beim nächsten Lauf und lädt alle ihre Daten neu; bei den anderen Demos ihre Da
 | `php artisan migrate --force` | nach jedem Update: legt neue Tabellen, Spalten, Rechte und Menüeinträge an |
 | `php artisan optimize` und `php artisan filament:optimize` | nach jedem Update in der Produktion (Konfiguration, Routen, Ansichten, Filament-Komponenten zwischenspeichern) |
 | `php artisan optimize:clear` | Zwischenspeicher leeren, z. B. nach Änderungen an der `.env` |
+| `php artisan cache:clear` | nach jedem Update nach `migrate`: leert den Cache, darin auch die Einstellungen (`SETTINGS_CACHE_ENABLED=true`), deren alte Fassung nach einem Update sonst zu „500“ führt |
 | `php artisan key:generate` | einmalig bei der Installation (Schlüssel `APP_KEY`) |
 | `php artisan storage:link` | einmalig bei der Installation (öffentlicher Speicher für hochgeladene Logos) |
 | `php artisan queue:work` | nur wenn `QUEUE_CONNECTION` nicht `sync` ist (z. B. für den Mailversand) oder mit `WORK_DRIVER=queue` für die [Arbeiten](#4-geplante-aufgaben-und-cron) |
@@ -398,7 +399,8 @@ beim nächsten Lauf und lädt alle ihre Daten neu; bei den anderen Demos ihre Da
   Konfiguration ignoriert Laravel die Testdatenbank aus `phpunit*.xml`, die Tests würden die Datenbank aus der `.env`
   leeren. Die Feature-Tests brechen in diesem Fall deshalb sofort ab; vor dem Testlauf `php artisan optimize:clear`.
 - **Schema-Änderungen** (`migrate`): im Wartungsmodus – `php artisan down`, `php artisan db:backup`,
-  `php artisan migrate --force`, `php artisan optimize`, `php artisan filament:optimize`, `php artisan up`.
+  `php artisan migrate --force`, `php artisan cache:clear`, `php artisan optimize`, `php artisan filament:optimize`,
+  `php artisan up`.
 - **Zerstörerische Befehle** (`migrate:fresh`, `migrate:refresh`, `migrate:reset`, `migrate:rollback`, `db:wipe`)
   leeren bzw. entfernen Tabellen. Mit `APP_ENV=production` verweigert SAFT sie. `db:seed` ist wiederholbar, Demo-Daten
   gehören trotzdem nicht in die Produktion.
