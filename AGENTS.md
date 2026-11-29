@@ -12,7 +12,8 @@ erzeugt (eigene `AGENTS.md`, `api-reference.md`, `schema.md`; siehe Entwicklerha
 2. [`docs/ARCHITECTURE.de.md`](docs/ARCHITECTURE.de.md) ([English](docs/ARCHITECTURE.md)) – Schichten, die zwei
    Verbindungen, der eine Schreibweg, Rechte, Erweiterungspunkte, Hintergrundarbeit und die nummerierten
    Architekturentscheidungen. Eine Änderung, die einer Entscheidung widerspricht, braucht eine neue Entscheidung dort.
-3. Das Konzept des Vorhabens unter [`docs/concept/`](docs/concept/) und den Eintrag in [`BACKLOG.md`](BACKLOG.md).
+3. Das Konzept des Vorhabens unter [`docs/concept/`](docs/concept/) und sein Issue im privaten Planungs-Repository
+   `EdElling/SAFT-XT-planung`; ältere Einträge B-001 bis B-192 im Archiv [`BACKLOG.md`](BACKLOG.md).
 4. Für Oberfläche und Verhalten: die [Handbücher](docs/manual/README.de.md); für die Plugin-API das
    [Entwicklerhandbuch](docs/manual/DEVELOPER_GUIDE.de.md).
 
@@ -54,5 +55,19 @@ einem Release. Test-Läufe nie parallel starten: sie teilen die Testdatenbank.
 - Die betroffenen Tests sind grün, `composer analyse` meldet nichts Neues, Pint ist gelaufen.
 - Neue oder geänderte Oberfläche steht in den Handbüchern aller Sprachen; neue Umgebungsvariablen in der
   `.env`-Tabelle des Sysadmin-Handbuchs; neue Entscheidungen in `docs/ARCHITECTURE.de.md` und `.md`.
-- Konzept und `BACKLOG.md` sind nachgeführt (Stand, Datum, Commit).
-- Commit erst nach grünem Test, danach Push und Feature-Lauf auf GitHub.
+- Konzept und Issue sind nachgeführt (Stand, Datum, Commit); Zurückgestelltes ist ein neues Issue in
+  `EdElling/SAFT-XT-planung`.
+- Commit erst nach grünem Test, danach Push und Feature-Lauf auf GitHub. Die Commit-Nachricht nennt das Issue mit
+  `Refs EdElling/SAFT-XT-planung#n` (Teilschritt) bzw. `Fixes EdElling/SAFT-XT-planung#n` (fertig).
+
+## Planung und Release
+
+- Die Planung liegt im privaten Repository `EdElling/SAFT-XT-planung`: ein Issue je Thema, Labels je Bereich
+  (`apps`, `datenmodell`, `grundfunktionen`, `plugins`, `ki`, `schnittstellen`, `betrieb`, dazu `bug`, `konzept`,
+  `beobachten`), ein Milestone je Release (`vX.Y.Z`, dazu „später“), Etappen als Sub-Issues. Das Project
+  „SAFT XT Planung“ führt Status (offen, geplant, in Arbeit, zurückgestellt, erledigt), Priorität (1–3) und die alte
+  B-Nummer. Neue Themen bekommen keine B-Nummer mehr; die Kennung ist die Issue-Nummer.
+- Release-Notes entstehen aus der Liste des Milestones:
+  `gh issue list -R EdElling/SAFT-XT-planung --milestone vX.Y.Z --state all`.
+- Nach dem Release: noch offene, erledigte Issues des Milestones schliessen (auf das automatische Schliessen über
+  `Fixes` aus einem anderen Repository nicht verlassen), den Milestone schliessen und den nächsten anlegen; Offenes in den nächsten Milestone verschieben.
