@@ -389,6 +389,15 @@ Afterwards they are ordinary menu entries that can be moved and renamed. Step by
 - **Translations** live under `lang/<language>/<file>.php` and are called with `__('<id>::<file>.<key>')`. Provide
   German and English; French and Italian otherwise fall back to English. German texts use Swiss spelling (ss instead
   of ß), like the rest of SAFT.
+- **Preparing for more languages:** SAFT is meant to take on further languages without code changes (architecture
+  decision no. 36, concept [`I18N.md`](../concept/I18N.md), in German). Follow these rules already today:
+  - No list of languages of your own in code (`['de', 'en', 'fr', 'it']`); `app()->getLocale()` gives the current
+    language. A query for the offered languages is planned for API 1.13 (`Saft::locales()`).
+  - No constants with translations (`['de' => …, 'en' => …]`); texts belong in `lang/`. The exception is the texts
+    per language that the API asks for (`MenuSuggestion`, `Manual`): give every language you have translated there.
+  - Do not look up an object by its label in one language (e.g. a menu by `label->de`); use an identifier.
+  - Store translatable values in your own tables as JSON `{language: text}`, no column and no form field per language;
+    when a language is missing on reading, the default language applies.
 - **Views** under `resources/views/` are called with `view('<id>::<name>')`.
 - **Own tables** are created with migrations under `database/migrations/`; they run with `php artisan migrate`. SAFT's
   rules apply:

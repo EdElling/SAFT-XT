@@ -396,6 +396,17 @@ wählt. Danach sind es gewöhnliche Menüeinträge, die sich verschieben und umb
 - **Übersetzungen** liegen unter `lang/<sprache>/<datei>.php` und heissen `__('<id>::<datei>.<schlüssel>')`. Liefern
   Sie Deutsch und Englisch; Französisch und Italienisch fallen sonst auf Englisch zurück. Deutsche Texte in Schweizer
   Rechtschreibung (Doppel-s statt Eszett), wie im Rest von SAFT.
+- **Weitere Sprachen vorbereiten:** SAFT soll künftig weitere Sprachen aufnehmen können, ohne dass Code angepasst wird
+  (Architekturentscheidung Nr. 36, Konzept [`I18N.md`](../concept/I18N.md)). Halten Sie sich schon heute daran:
+  - Keine eigene Liste von Sprachen im Code (`['de', 'en', 'fr', 'it']`); die aktuelle Sprache liefert
+    `app()->getLocale()`. Eine Abfrage der angebotenen Sprachen ist für API 1.13 vorgesehen (`Saft::locales()`).
+  - Keine Konstanten mit Übersetzungen (`['de' => …, 'en' => …]`); Texte gehören nach `lang/`. Ausgenommen sind die
+    Texte je Sprache, die die API verlangt (`MenuSuggestion`, `Manual`): Dort geben Sie alle Sprachen an, die Sie
+    übersetzt haben.
+  - Kein Objekt über seine Bezeichnung in einer Sprache suchen (z. B. ein Menü über `label->de`); verwenden Sie eine
+    Kennung.
+  - Übersetzbare Werte in eigenen Tabellen als JSON `{sprache: text}` speichern, keine Spalte und kein Formularfeld je
+    Sprache; beim Lesen fehlt eine Sprache, gilt die Vorgabesprache.
 - **Views** unter `resources/views/` heissen `view('<id>::<name>')`.
 - **Eigene Tabellen** legen Sie mit Migrationen unter `database/migrations/` an; sie laufen mit `php artisan migrate`.
   Es gelten die Regeln von SAFT:
