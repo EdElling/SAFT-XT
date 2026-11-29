@@ -1,7 +1,7 @@
 # Konzept: Rechte auf Zeilenebene in SAFT XT
 
 Stand: 29.11.2026 · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 geplant für
-v0.12.0** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
+v0.12.0, Entscheide zu Z1a in Abschnitt 13 (Nr. 14)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
 27.11.2026, ergänzt um Hierarchien (Abschnitt 5) und Datenstufen des KI-Agenten (Abschnitt 10) · Backlog: B-020
 (Grundlage für B-134) · Architekturentscheidungen Nr. 37–40
 
@@ -445,3 +445,12 @@ Entschieden am 29.11.2026 mit der Planung von v0.12.0 (die Fragen bleiben zur Na
     `row_restrictions`; Verknüpfungsziel muss sichtbar sein; Pfade nur innerhalb einer Verbindung; ungültige
     Einschränkung lässt nichts durch; Plugin-Listener lesen gefiltert, Systemlogik über `withoutAuthorization()`;
     Plugin-API 1.13 an Z2 (I18N E3 dann 1.14).
+14. **Entscheide zur Umsetzung von Z1a** (29.11.2026, nach Empfehlung; Teilschritte #110–#117 unter #86):
+    - **Z1-a Vorbelegung „ich“** setzt der Schreibweg: `WritePhases::beforeSave` beim Anlegen, neben „Übernehmen aus“,
+      wenn das Feld leer und die Option „mit der anlegenden Person vorbelegen“ an ist. Sie wirkt damit gleich für
+      Oberfläche, Import, Kopieren und Plugin-API; die Reihenfolge der Phasen bleibt, es kommt ein Schritt dazu.
+    - **Z1-b Gelöschte Benutzer** erscheinen als „gelöschter Benutzer (#5)“, auch bei den Systemspalten „angelegt
+      von“/„geändert von“ (heute „#5“). Inaktive Benutzer sind nicht wählbar, ein gespeicherter Wert wird angezeigt.
+    - **Z1-c Formeln:** Benutzer-Felder sind in Formeln gesperrt (`FormulaCheck`), bis Z2a den Kontext Zeilenrecht
+      bringt.
+    - **Z1-d Typwechsel** zu oder von „Benutzer“ ist nicht erlaubt (`DynamicSchemaService`).
