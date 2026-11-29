@@ -486,7 +486,10 @@ Entschieden am 29.11.2026 mit der Planung von v0.12.0 (die Fragen bleiben zur Na
     `row_restrictions`; Verknüpfungsziel muss sichtbar sein; Pfade nur innerhalb einer Verbindung; ungültige
     Einschränkung lässt nichts durch; Plugin-Listener lesen gefiltert, Systemlogik über `withoutAuthorization()`;
     Plugin-API 1.13 an Z2 (I18N E3 dann 1.14).
-14. **Entscheide zur Umsetzung von Z1a** (29.11.2026, nach Empfehlung; Teilschritte #110–#117 unter #86):
+Die Entscheide 14, 16 und 17 sind **Vorentscheide**: Die Sitzung der Etappe bestätigt sie oder ändert sie mit
+Begründung und hält das im Abschnitt „Ergebnis“ des Etappen-Issues fest.
+
+14. **Entscheide zur Umsetzung von Z1a** (29.11.2026, nach Empfehlung; Vorplanung in #86):
     - **Z1-a Vorbelegung „ich“** setzt der Schreibweg: `WritePhases::beforeSave` beim Anlegen, neben „Übernehmen aus“,
       wenn das Feld leer und die Option „mit der anlegenden Person vorbelegen“ an ist. Sie wirkt damit gleich für
       Oberfläche, Import, Kopieren und Plugin-API; die Reihenfolge der Phasen bleibt, es kommt ein Schritt dazu.
@@ -502,7 +505,7 @@ Entschieden am 29.11.2026 mit der Planung von v0.12.0 (die Fragen bleiben zur Na
     gesperrt (§3); Benutzer-Feld nur mit Benutzern einer Rolle der App (§4.3); mehrere Einordnungen je Datei in
     `read-sites.json` (§7); „wie Master-Tabelle“ (§4.2); Messfall mit zwei Rollen (§9); Pfade mit Papierkorb (§4.2);
     Datenstände (§7).
-16. **Entscheide zur Umsetzung von Z1b** (29.11.2026, nach Empfehlung; Teilschritte #118–#126 unter #87):
+16. **Entscheide zur Umsetzung von Z1b** (29.11.2026, nach Empfehlung; Vorplanung in #87):
     - **Z1b-a Import** über die E-Mail, sonst über den eindeutigen Namen, beides nur unter Benutzern mit einer Rolle
       der App; ein Export lässt sich so wieder importieren.
     - **Z1b-b Prüfung beim Schreiben:** `RecordChecker` verlangt bei geändertem Wert einen vorhandenen Benutzer; die
@@ -514,7 +517,7 @@ Entschieden am 29.11.2026 mit der Planung von v0.12.0 (die Fragen bleiben zur Na
     - **Z1b-f Excel-/CSV-Export** nur mit dem Namen.
     - Ein Begriff „Person“: `SystemFields::isPerson()` erkennt auch Benutzer-Felder, Auswertungen und Export gehen
       denselben Weg wie die Systemspalten.
-17. **Entscheide zur Umsetzung von Z2a** (29.11.2026, nach Empfehlung; Teilschritte #128–#136 unter #88):
+17. **Entscheide zur Umsetzung von Z2a** (29.11.2026, nach Empfehlung; Vorplanung in #88):
     - **Z2a-a** keine freien Textfelder in Einschränkungen (Kollation), erlaubt sind Auswahl, Zahl, Dezimal, Datum,
       Datum/Zeit, Ja/Nein, Verknüpfung, Benutzer, Nummernkreis und die Systemspalten.
     - **Z2a-b** `<`/`>` nur bei Zahl und Datum, Auswahl nur `=`/`<>`.
