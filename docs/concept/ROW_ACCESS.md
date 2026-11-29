@@ -1,7 +1,7 @@
 # Konzept: Rechte auf Zeilenebene in SAFT XT
 
 Stand: 29.11.2026 · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 geplant für
-v0.12.0, Entscheide zu Z1a in Abschnitt 13 (Nr. 14), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
+v0.12.0, Entscheide zu Z1a in Abschnitt 13 (Nr. 14), Review-Entscheide (Nr. 15), Entscheide zu Z1b (Nr. 16)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
 27.11.2026, ergänzt um Hierarchien (Abschnitt 5) und Datenstufen des KI-Agenten (Abschnitt 10) · Backlog: B-020
 (Grundlage für B-134) · Architekturentscheidungen Nr. 37–40
 
@@ -488,3 +488,15 @@ Entschieden am 29.11.2026 mit der Planung von v0.12.0 (die Fragen bleiben zur Na
     gesperrt (§3); Benutzer-Feld nur mit Benutzern einer Rolle der App (§4.3); mehrere Einordnungen je Datei in
     `read-sites.json` (§7); „wie Master-Tabelle“ (§4.2); Messfall mit zwei Rollen (§9); Pfade mit Papierkorb (§4.2);
     Datenstände (§7).
+16. **Entscheide zur Umsetzung von Z1b** (29.11.2026, nach Empfehlung; Teilschritte #118–#126 unter #87):
+    - **Z1b-a Import** über die E-Mail, sonst über den eindeutigen Namen, beides nur unter Benutzern mit einer Rolle
+      der App; ein Export lässt sich so wieder importieren.
+    - **Z1b-b Prüfung beim Schreiben:** `RecordChecker` verlangt bei geändertem Wert einen vorhandenen Benutzer; die
+      Rolle der App wird nicht erzwungen (Plugins und Verwaltung dürfen andere zuweisen).
+    - **Z1b-c Dokumente:** `{feld}` ergibt den Namen, `{feld.email}` die E-Mail.
+    - **Z1b-d App-Export:** Filter auf bestimmte Benutzer entfallen wie bei den Systemspalten (Nr. 31), `is_me` bleibt.
+    - **Z1b-e `app.saft_min`** nur, wenn die App etwas enthält, das eine Mindestversion braucht; für Benutzer-Felder
+      `0.12.0`.
+    - **Z1b-f Excel-/CSV-Export** nur mit dem Namen.
+    - Ein Begriff „Person“: `SystemFields::isPerson()` erkennt auch Benutzer-Felder, Auswertungen und Export gehen
+      denselben Weg wie die Systemspalten.
