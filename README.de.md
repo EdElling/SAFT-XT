@@ -11,7 +11,7 @@ PostgreSQL, MySQL oder MariaDB.
 - [Administratorhandbuch](docs/manual/ADMIN_GUIDE.de.md)
 - [Häufige Fragen](docs/manual/FAQ.de.md)
 - [Systemadministration](docs/manual/SYSADMIN_GUIDE.de.md)
-- [Entwicklerhandbuch: Plugins](docs/manual/DEVELOPER_GUIDE.de.md)
+- [Entwicklerhandbuch für Plugins und Kern](docs/manual/DEVELOPER_GUIDE.de.md)
 - [Architektur](docs/ARCHITECTURE.de.md) (Schichten, Schreibweg, Rechte, Erweiterungspunkte, Entscheidungen)
 - [Projekt in Zahlen](METRICS.de.md) (Codezeilen, Dateien, Tests, Handbücher, Abhängigkeiten)
 

@@ -1,8 +1,8 @@
-# SAFT XT – Developer guide: plugins
+# SAFT XT – Developer guide for plugins and core
 
 **English** · [Deutsch](DEVELOPER_GUIDE.de.md)
 
-**Version:** 0.1 · **Audience:** programmers who extend SAFT with their own pages and functions
+**Version:** 0.1 · **Audience:** programmers who extend SAFT with their own pages and functions or work on the core (chapter 19)
 
 **Other guides:** [Administrator guide](ADMIN_GUIDE.md) · [System administration](SYSADMIN_GUIDE.md) · [Installation on a development machine](INSTALL_DEVELOPMENT.md)
 

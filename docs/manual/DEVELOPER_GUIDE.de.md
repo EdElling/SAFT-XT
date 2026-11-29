@@ -1,8 +1,8 @@
-# SAFT XT – Entwicklerhandbuch: Plugins
+# SAFT XT – Entwicklerhandbuch für Plugins und Kern
 
 [English](DEVELOPER_GUIDE.md) · **Deutsch**
 
-**Stand:** Version 0.1 · **Zielgruppe:** Programmiererinnen und Programmierer, die SAFT um eigene Seiten und Funktionen erweitern
+**Stand:** Version 0.1 · **Zielgruppe:** Programmiererinnen und Programmierer, die SAFT um eigene Seiten und Funktionen erweitern oder am Kern arbeiten (Kapitel 19)
 
 **Weitere Handbücher:** [Administratorhandbuch](ADMIN_GUIDE.de.md) · [Systemadministration](SYSADMIN_GUIDE.de.md) · [Installation auf einem Entwickler-Rechner](INSTALL_DEVELOPMENT.de.md)
 

@@ -496,4 +496,4 @@ picture together with "Details". New figures are added in the script; every view
 - [Appendix B – Installation on a development machine](INSTALL_DEVELOPMENT.md)
 - [Appendix C – Installation on a production server](INSTALL_PRODUCTION.md)
 - [Appendix D – Setting up single sign-on with Microsoft Entra ID](SSO_ENTRA.md)
-- [Developer guide: plugins](DEVELOPER_GUIDE.md)
+- [Developer guide for plugins and core](DEVELOPER_GUIDE.md)

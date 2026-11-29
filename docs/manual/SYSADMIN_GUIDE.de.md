@@ -504,4 +504,4 @@ Für die Kundenliste blendet das Skript die Spalten Ansprechpartner, E-Mail und 
 - [Anhang B – Installation auf einem Entwickler-Rechner](INSTALL_DEVELOPMENT.de.md)
 - [Anhang C – Installation auf einem Produktionsserver](INSTALL_PRODUCTION.de.md)
 - [Anhang D – Single Sign-On mit Microsoft Entra ID einrichten](SSO_ENTRA.de.md)
-- [Entwicklerhandbuch: Plugins](DEVELOPER_GUIDE.de.md)
+- [Entwicklerhandbuch für Plugins und Kern](DEVELOPER_GUIDE.de.md)
