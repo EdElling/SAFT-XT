@@ -75,6 +75,12 @@ einem Release. Test-Läufe nie parallel starten: sie teilen die Testdatenbank.
   erst in Etappen (Sub-Issues) aufgeteilt, wenn es einem Release-Milestone zugeteilt wird, nicht auf Vorrat. Der
   Aufwand wird gesetzt, sobald ein Konzept oder Issue ihn schätzt; das Elternthema trägt die Summe
   seiner Etappen.
+- **Milestones bei Etappen:** Jede Etappe (und jeder Teilschritt) trägt den Milestone des Releases, in dem sie
+  umgesetzt wird. Das Elternthema trägt den Milestone, in dem es **abgeschlossen** wird, also den seiner letzten
+  Etappe; solange Etappen auf „später“ stehen, steht es auf „später“. Ein Thema wird nicht geteilt, weil es über
+  mehrere Releases geht, nur wenn ein Teil fachlich ein eigenes Thema wird. So enthalten Milestone-Liste und
+  Release-Notes genau das Gelieferte, und beim Schliessen des Milestones bleibt das Elternthema offen. In Ansichten,
+  die nach Milestone gruppieren, „Show hierarchy“ ausschalten, sonst stehen Etappen in der Gruppe ihres Elternthemas.
 - **B-Nummern werden weitergeführt:** Jedes neue Thema bekommt die nächste freie Nummer (höchste im Feld „B-Nummer“
   plus 1; bis B-192 im Archiv `BACKLOG.md`) im Feld und vorn im Titel, z. B. „B-195 Plugins: Infoseite …“. Etappen
   tragen im Feld `B-NNN/<Etappe>` und im Titel „B-NNN <Etappe> …“, z. B. `B-194/E1` und „B-194 E1 Sprachliste …“.
