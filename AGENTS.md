@@ -71,8 +71,8 @@ einem Release. Test-Läufe nie parallel starten: sie teilen die Testdatenbank.
   (`apps`, `datenmodell`, `grundfunktionen`, `plugins`, `ki`, `schnittstellen`, `betrieb`, dazu `bug`, `konzept`,
   `beobachten`), ein Milestone je Release (`vX.Y.Z`, dazu „später“), Etappen als Sub-Issues. Das Project
   „SAFT XT Planung“ führt Status (offen, geplant, in Arbeit, zurückgestellt, erledigt), Priorität (1–3), die
-  B-Nummer und den Aufwand (S = Stunden, M = 1–2 Tage, L = 3–5 Tage, XL = mehr als eine Woche, besser in Etappen
-  aufteilen). Der Aufwand wird gesetzt, sobald ein Konzept oder Issue ihn schätzt; das Elternthema trägt die Summe
+  B-Nummer und den Aufwand (S = Stunden, M = 1–2 Tage, L = 3–5 Tage, XL = mehr als eine Woche). Ein XL-Thema wird erst
+  in Etappen (Sub-Issues) aufgeteilt, wenn es einem Release-Milestone zugeteilt wird, nicht auf Vorrat. Der Aufwand wird gesetzt, sobald ein Konzept oder Issue ihn schätzt; das Elternthema trägt die Summe
   seiner Etappen.
 - **B-Nummern werden weitergeführt:** Jedes neue Thema bekommt die nächste freie Nummer (höchste im Feld „B-Nummer“
   plus 1; bis B-192 im Archiv `BACKLOG.md`) im Feld und vorn im Titel, z. B. „B-195 Plugins: Infoseite …“. Etappen
