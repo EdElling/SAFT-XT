@@ -1,7 +1,7 @@
 # Konzept: Rechte auf Zeilenebene in SAFT XT
 
 Stand: 29.11.2026 · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 geplant für
-v0.12.0, Entscheide zu Z1a in Abschnitt 13 (Nr. 14)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
+v0.12.0, Entscheide zu Z1a in Abschnitt 13 (Nr. 14), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
 27.11.2026, ergänzt um Hierarchien (Abschnitt 5) und Datenstufen des KI-Agenten (Abschnitt 10) · Backlog: B-020
 (Grundlage für B-134) · Architekturentscheidungen Nr. 37–40
 
@@ -56,11 +56,11 @@ Mit der Planung von v0.12.0 am 29.11.2026 übernommen; Architekturentscheidungen
 | Frage | Entscheid |
 |---|---|
 | Wo festlegen | **Im Rollenformular**, je Tabelle neben den Häkchen: eine **Einschränkung** für *sehen* und optional eine engere für *ändern und löschen*. |
-| Speicherort | eigene Systemtabelle `row_restrictions` (Rolle, Tabelle, Einschränkung *sehen*, Einschränkung *ändern*, als Formel und JSON-Baum), eine Zeile je Rolle und Tabelle; wird mit Rolle bzw. Tabelle entfernt |
+| Speicherort | eigene Systemtabelle `row_restrictions` (Rolle, Tabelle, Einschränkung *sehen*, Einschränkung *ändern*) als JSON-Baum, der Felder **über ihre ID** nennt; den Formeltext erzeugt der `Printer` beim Anzeigen (Review 29.11.2026). Eine Zeile je Rolle und Tabelle; wird mit Rolle bzw. Tabelle entfernt |
 | Schreibweise | **Formel** in der vorhandenen Sprache, z. B. `lehrperson.benutzer = user()` oder `created_by = user()`. Im Formular gibt es Bausteine (Feld, Vergleich, Wert bzw. „ich“). |
-| Mehrere Rollen | **Oder-Verknüpfung:** Eine Person sieht einen Datensatz, wenn **eine** ihrer Rollen mit dem Recht ihn zulässt. Eine Rolle mit Recht und ohne Einschränkung lässt alle zu. Kein Und zwischen Rollen. |
-| Durchsetzung | **Voreingestellt** (Nr. 37): globaler Scope `RowAccessScope` an `DynamicRecord` für Eloquent, `RowFilter::apply($query, $table, $alias)` für Lesestellen mit dem Query Builder. Beide holen die Einschränkungen aus dem scoped Dienst `RowAccess` (einmal je Request). Ausnahmen (`withoutRowAccess()`) sind genau die Lesestellen mit `scope: system` in `read-sites.json`. |
-| Fehlerhafte Einschränkung | **zu:** Ist eine Einschränkung nicht (mehr) übersetzbar, sieht die Rolle in dieser Tabelle nichts. Ein Feld, das eine Einschränkung verwendet, lässt sich nicht entfernen (`Usages`). |
+| Mehrere Rollen | **Oder-Verknüpfung:** Eine Person sieht einen Datensatz, wenn **eine** ihrer Rollen mit dem Recht ihn zulässt. Eine Rolle mit Recht und ohne Einschränkung lässt alle zu. Kein Und zwischen Rollen. Für *ändern* bzw. *löschen* gilt je Rolle *sehen* ∧ *ändern*, verknüpft mit Oder nur über die Rollen mit dem Recht `update` bzw. `delete` (Abschnitt 6.1). |
+| Durchsetzung | **Voreingestellt** (Nr. 37): globaler Scope `RowAccessScope` an `DynamicRecord` für Eloquent, `RowFilter::apply($query, $table, $alias)` für Lesestellen mit dem Query Builder. Beide holen die Einschränkungen aus dem Dienst `RowAccess`, geschlüsselt nach Person, simulierten Rollen, simulierter Person und App (nicht einfach je Request: `WorkRunner::within()` wechselt die Person im selben Prozess). Ausnahmen (`withoutRowAccess()`) sind genau die Lesestellen mit `scope: system` in `read-sites.json`. |
+| Fehlerhafte Einschränkung | **zu:** Ist eine Einschränkung nicht (mehr) übersetzbar, sieht die Rolle in dieser Tabelle nichts. Ein Feld, das eine Einschränkung verwendet, lässt sich nicht entfernen, deaktivieren oder im Typ ändern (`Usages`), auch über Pfade und `exists` aus anderen Tabellen. Umbenennen ist frei, weil der Baum Feld-IDs nennt. |
 | Prüfung beim Anlegen, Ändern, Löschen | **Phase „Zeilenrecht“ im `RecordWriter`** (Nr. 39): vorher der alte Stand, nachher der neue, je als `exists`-Abfrage in der Transaktion |
 | Verbindung Person ↔ Datensatz | **Feldtyp „Benutzer“** (Nr. 40) und die Funktion `user()`. Die Systemspalten `created_by`/`updated_by` sagen, wer geschrieben hat, nicht wem der Datensatz gehört, und bleiben unveränderlich. Für Gruppen und Abteilungen kommt `me('tabelle')` dazu (Z4). |
 | Hierarchien | **Optional** je App ein oder mehrere **Bäume** (Abschnitt 5, Z6), eine weitere Art von Bedingung im selben Mechanismus |
@@ -93,7 +93,15 @@ Teilmenge:
   lernt Pfade über mehrere Ebenen für alle Kontexte; erlaubt sind sie vorerst nur im Kontext Zeilenrecht (Regeln
   später, Konzept Regel-Engine, offene Frage 4).
 - `exists(kindtabelle, bedingung)` für Kind-Datensätze (wird zu `whereExists`)
+- **„wie Master-Tabelle“** (Review 29.11.2026): Eine Detailtabelle übernimmt die Einschränkung ihres Masters über eine
+  Verknüpfung, z. B. *Lektionen* wie *Kurse* über `kurs`; übersetzt zu `whereIn(kurs, gefilterte Kurse)`. So brauchen
+  Lektionen, Präsenzen und Positionen keine eigene Formel mit dem Pfad, und eine Änderung am Master wirkt auf alle.
+  Im Rollenformular als Kurzwahl (Z2d), im Compiler als eigener Knoten (Z2a).
 - `user()` (Z2); `me('tabelle')`, `has_role('Name')` (Z4), `today()` (mit B-142), `within(knotenfeld)` (Z6)
+
+**Papierkorb in Pfaden:** Unterabfragen über Pfade und `exists` lesen **mit** Papierkorb, denn die Zuordnung besteht
+weiter (liegt die Lehrperson im Papierkorb, sieht sie ihre Kurse trotzdem). Nur die gefilterte Tabelle selbst beachtet
+`deleted_at` wie bisher.
 
 Die Leer-Regel passt: `=` und `<>` liefern in PHP 0, sobald eine Seite leer ist; SQL mit NULL filtert dieselben
 Zeilen heraus. Die Konformitätsfälle halten das fest.
@@ -113,7 +121,7 @@ Speichern der Rolle, ob die Formel gültig ist und nur diese Teilmenge nutzt.
 ### 4.3 Person und Datensatz verbinden
 
 **Feldtyp „Benutzer“** (Nr. 40): ein Feld, das auf einen SAFT-Benutzer verweist, z. B. `benutzer` in *Lehrpersonen*,
-`verantwortlich` in *Aufträgen*. Auswahl aus den aktiven Benutzern mit Name und E-Mail. In der Datenbank eine Ganzzahl
+`verantwortlich` in *Aufträgen*. Auswahl aus den aktiven Benutzern **mit einer Rolle der App der Tabelle** (Nr. 5; Review 29.11.2026), mit Name und E-Mail; ein gespeicherter Wert ausserhalb wird weiter angezeigt. Der Filter der Systemspalten bleibt wie bisher. In der Datenbank eine Ganzzahl
 mit der Benutzer-ID und einem Index. Weil `users` auf der Hauptverbindung liegt und die Daten in `app_data` (Nr. 1),
 gibt es **keinen Fremdschlüssel** und keinen Join: Gelesen, gefiltert und gruppiert wird die ID, die Namen setzt
 `UserNames` danach ein (einmal je Anfrage), wie bei den Personen-Systemspalten (Nr. 31). Wird ein Benutzer gelöscht,
@@ -251,6 +259,10 @@ Die Phase „Zeilenrecht“ kommt in `WritePhases` an zwei Stellen dazu:
   Einschränkungen? Dieselbe Abfrage; sonst rollt der Vorgang zurück (Code `row_access.left_view`).
 - Geänderte Verknüpfungsfelder: Ziel sichtbar, eine Abfrage je geändertem Feld.
 
+**Klammerung:** Je Rolle gilt *sehen* ∧ *ändern*; verknüpft mit Oder werden nur die Rollen mit dem jeweiligen Recht,
+getrennt für `update` und `delete`. Hat eine Person Rolle A (darf ändern, Einschränkung `x`) und Rolle B (darf nur
+sehen, ohne Einschränkung), darf sie nur Datensätze mit `x` ändern, sieht aber alle. Test in Z3a.
+
 Die Prüfung gilt für Herkunft im Namen einer Person (`ui`, `import`, `bulk`, `copy`, `document`, `plugin` mit
 Rechteprüfung). Ausgenommen sind verschachtelte Schreibvorgänge der Phasen selbst (Summen in Master-Datensätzen),
 System-Herkünfte (`recompute`, `seed`, Wiederherstellen Nr. 34) und `WriteOptions::withoutRowAccess()`, das die
@@ -265,6 +277,13 @@ eigene Liste. Regeln (Nr. 37):
   `withoutRowAccess()` nicht auf.
 - `scope: system` setzt SAFTs eigene Regeln um und ruft **`withoutRowAccess()`** auf. Der Architekturtest prüft beides.
 - `scope: none` liest nicht.
+- Eine Datei kann **mehrere Einordnungen** haben, mit Anzahl je `scope` (Review 29.11.2026): z. B. die Datenansicht
+  `person` für die Liste und `system` für die Bezeichnung nicht sichtbarer verknüpfter Datensätze (Frage 1);
+  ebenso `DynamicValueFormatter` und `LoggedChanges`, deren Begründungen auf Frage 1 angepasst werden.
+- **`withoutGlobalScopes()` ohne Argument** entfernt auch den Zeilen-Scope und ist an `DynamicRecord`-Abfragen
+  verboten (Architekturtest). Erlaubt sind `withoutGlobalScope(SoftDeletingScope::class)` und `withoutRowAccess()`.
+  Umgestellt werden die heutigen vier Stellen: `SnapshotService` (2 ×, `system`) auf `withoutRowAccess()`,
+  `ExportWork` und der Eltern-Datensatz in `DynamicDetailTable` (`person`) auf den Papierkorb-Scope allein.
 - **Lesestellen mit dem Query Builder** auf `app_data` und angebundenen Verbindungen bekommen einen eigenen Teil in
   `read-sites.json` mit derselben Einordnung; `person`-Stellen rufen `RowFilter::apply()` je Tabelle bzw. Alias auf.
   Der Architekturtest sucht `->table(` auf diesen Verbindungen ausserhalb des Schreibwegs.
@@ -287,7 +306,10 @@ Kopieren, Zuordnung von Verknüpfungen beim Import, Verlauf am Datensatz, Plugin
 
 **Auswertungen** (`ReportQuery`, `ReportRunner`): jede beteiligte Tabelle mit ihrer Einschränkung, bei der Basis im
 `WHERE`, bei Joins in der `ON`-Bedingung (ein nicht sichtbarer Master ergibt leere Spalten, die Zeile bleibt), auch
-für Summen, Gruppen, Kreuztabellen und Datenstände. Freigegebene Tabellen anderer Apps: Frage 3.
+für Summen, Gruppen, Kreuztabellen und Datenstände. Natürliche Stelle ist `ReportQuery::current()` je Alias;
+`ReportQuery` kennt die ausführende Person schon (`userId`). **Datenstände** (`ds_…`): Die Einschränkung der
+Quelltabelle wirkt auf die Kopie über deren eigene Spalten; Pfade gehen auf die lebenden Master (Entscheid
+29.11.2026). Freigegebene Tabellen anderer Apps: Frage 3.
 
 **Protokoll:** Die Seite *Protokoll* und das Widget „Letzte Änderungen“ verlangen `activity_log.view` und zeigen das
 **ganze** Protokoll; das Recht ist ein Verwaltungsrecht. Hat eine Rolle Einschränkungen und `activity_log.view`, warnt
@@ -297,7 +319,10 @@ Hauptverbindung liegt (Nr. 12). Das Widget „Meine Änderungen“ zeigt die eig
 **Plugin-API 1.13:** `DataTable::query()` und `find()` sind gefiltert, solange `authorizing` an ist. Weil
 `DynamicRecord` ein zugesicherter Typ ist, sind auch direkte Abfragen eines Plugins gefiltert, solange eine Person
 angemeldet ist, auch in `RecordListener`s. Fachlogik, die alle Datensätze braucht (Bestand prüfen), nutzt
-`withoutAuthorization()`. Das steht im Changelog und im Entwicklerhandbuch; die Beispiel-Plugins werden geprüft.
+`withoutAuthorization()`. **Das kehrt das Risiko um:** Ein vergessenes `withoutAuthorization()` ergibt kein Leck,
+aber ein stillschweigend falsches Ergebnis statt einer Meldung. Darum steht ein Hinweis im Systemprotokoll, wenn ein
+Listener auf eine für die Person eingeschränkte Tabelle liest (einmal je Request, Plugin und Tabelle), und
+Changelog, Entwicklerhandbuch und die Beispiel-Plugins nennen das ausdrücklich.
 
 **KI:** Der KI-App-Designer kennt den Feldtyp „Benutzer“. Agenten mit Werkzeugen gibt es noch nicht
 ([AI_AGENTS.md](AI_AGENTS.md)); ihre Lesestellen werden mit `scope: person` eingetragen (Abschnitt 10).
@@ -354,7 +379,9 @@ eine Formel und nicht übersetzbar.
 - Felder in Einschränkungen brauchen einen **Index**. Der Table-Designer legt ihn für Verknüpfungs-, Benutzer- und
   Knotenfelder an; bei anderen Feldern weist das Rollenformular darauf hin.
 - Pfade über mehrere Ebenen und `exists()` werden zu Unterabfragen. Bei normalen Mengen unkritisch; ein Messfall mit
-  der Lager-Demo auf MySQL in Z2b.
+  der Lager-Demo auf MySQL und MariaDB in Z2b, ausdrücklich mit **zwei Rollen mit Pfaden**: `fk IN (…) OR fk IN (…)`
+  nutzt dort den Index oft nicht. Ist es zu langsam, übersetzt der Compiler je Rolle mit `whereExists` (ebenfalls
+  Query Builder).
 - Die Closure-Tabelle wächst mit Knotenzahl × Tiefe. Bei Organigrammen mit einigen hundert Knoten ist das
   unerheblich; sehr lange Knotenlisten sind in Z6 zu prüfen.
 
@@ -386,13 +413,13 @@ eine Einschränkung anlegen; Commits davor ändern für Anwender nichts.
 
 | Etappe | Inhalt | Aufwand |
 |---|---|---|
-| **Z1a Benutzer-Feld** | Feldtyp `user` (Ganzzahl mit Index, kein Fremdschlüssel), Auswahl aus aktiven Benutzern, Anzeige über `UserNames`, „gelöschter Benutzer“, Filter in der Datenansicht (leer, nicht leer, bestimmte, `is_me`), Vorgabe „ich“ | M |
+| **Z1a Benutzer-Feld** | Feldtyp `user` (Ganzzahl mit Index, kein Fremdschlüssel), Auswahl aus aktiven Benutzern mit einer Rolle der App, Anzeige über `UserNames`, „gelöschter Benutzer“, Filter in der Datenansicht (leer, nicht leer, bestimmte, `is_me`), Vorgabe „ich“ | M |
 | **Z1b Benutzer-Feld überall** | Import über E-Mail, Export mit Namen, Auswertungen wie Nr. 31, Platzhalter in Dokumenten, `saft-app/1` (Typ, keine Werte), KI-App-Designer, Sicherung und Wiederherstellen | M |
-| **Z2a Einschränkung als Formel** | Tabelle `row_restrictions` (Migration), Parser mit Pfaden über mehrere Ebenen, `RowFilterCompiler` (Teilmenge, `exists`, `user()`, Systemspalten), `FormulaCheck` im Kontext Zeilenrecht, FORMULA_SPEC und Konformitätsfälle auf drei Datenbanken, Dienst `RowAccess` (Oder, zu bei Fehler), `Usages`. Noch ohne Wirkung | L |
-| **Z2b Durchsetzung in der Oberfläche** | `RowAccessScope`, `withoutRowAccess()` an allen `system`-Stellen, Architekturtest, Datenansicht, Detailtabelle, Kaskade, Auswahl und Bezeichnung von Verknüpfungen, Vorschau, Papierkorb, Direktaufruf → 404, `QueryBudgetTest`, Messfall, Sicherheitstests | L |
-| **Z2c Übrige Lesestellen** | Auswertungen je Alias, `ReportLinks`, Export, Dokumente, Dateien, Sammeländerung, Kopieren, Import-Zuordnung, Verlauf, Inventur der Query-Builder-Lesestellen, **Plugin-API 1.13** (Schnappschuss, Changelog, Entwicklerhandbuch, Beispiel-Plugins), Sicherheitstests mit Meta-Test | L |
-| **Z2d Rollenformular und Ansicht** | Einschränkung *sehen* im Rollenformular (Editor mit Pfaden, Zusammenfassung, Zähler, Hinweise), „Eingeschränkte Ansicht“, „Ansicht als Rolle und Person“ (Session, `work_items.simulated_user_id`, Migration), `saft-app/1` mit `row_access` und `saft_min`, Änderungsplan „heikel“, Handbücher | L |
-| **Z3a Schreibphase** | Phase „Zeilenrecht“ (Abschnitt 6.1), `WriteOptions::withoutRowAccess()`, Verknüpfungsziel sichtbar, Import, Sammeländerung, Rückgängig, Papierkorb, Plugin-API (Verhalten, ohne neue Signatur), Meldungen | M |
+| **Z2a Einschränkung als Formel** | Tabelle `row_restrictions` (Migration), Parser mit Pfaden über mehrere Ebenen, `RowFilterCompiler` (Teilmenge, `exists`, `user()`, Systemspalten), `FormulaCheck` im Kontext Zeilenrecht, FORMULA_SPEC und Konformitätsfälle auf drei Datenbanken, Baum mit Feld-IDs und `Printer`, „wie Master-Tabelle“, Pfade mit Papierkorb, Dienst `RowAccess` (Oder, zu bei Fehler, Schlüssel je Person/Rollen/App), `Usages` (entfernen, deaktivieren, Typwechsel). Noch ohne Wirkung | L |
+| **Z2b Durchsetzung in der Oberfläche** | `RowAccessScope`, `withoutRowAccess()` an allen `system`-Stellen, Architekturtest (auch gegen `withoutGlobalScopes()` ohne Argument), `read-sites.json` mit mehreren Einordnungen je Datei, Test zweier Arbeiten verschiedener Personen in einem Prozess, Datenansicht, Detailtabelle, Kaskade, Auswahl und Bezeichnung von Verknüpfungen, Vorschau, Papierkorb, Direktaufruf → 404, `QueryBudgetTest`, Messfall, Sicherheitstests | L |
+| **Z2c Übrige Lesestellen** | Auswertungen je Alias, `ReportLinks`, Export, Dokumente, Dateien, Sammeländerung, Kopieren, Import-Zuordnung, Verlauf, Inventur der Query-Builder-Lesestellen, Datenstände, **Plugin-API 1.13** (Schnappschuss, Changelog, Entwicklerhandbuch, Beispiel-Plugins, Hinweis im Systemprotokoll bei Listenern), Sicherheitstests mit Meta-Test | L |
+| **Z2d Rollenformular und Ansicht** | Einschränkung *sehen* im Rollenformular (Editor mit Pfaden, Kurzwahl „wie Master-Tabelle“, Zusammenfassung, Zähler, Hinweise), „Eingeschränkte Ansicht“, „Ansicht als Rolle und Person“ (Session, `work_items.simulated_user_id`, Migration), `saft-app/1` mit `row_access` und `saft_min`, Änderungsplan „heikel“, Handbücher | L |
+| **Z3a Schreibphase** | Phase „Zeilenrecht“ (Abschnitt 6.1) mit Klammerung je Rolle und Test, `WriteOptions::withoutRowAccess()`, Verknüpfungsziel sichtbar, Import, Sammeländerung, Rückgängig, Papierkorb, Plugin-API (Verhalten, ohne neue Signatur), Meldungen | M |
 | **Z3b Ändern im Rollenformular** | zweite Einschränkung „Ändern und Löschen nur, wenn …“, Knöpfe je Zeile, App-Definition, Handbücher | M |
 | **Z4 Personen-Tabellen** | `me('tabelle')`, `has_role()`; Musikschule: *Lehrpersonen* mit Benutzer-Feld, Rolle „Lehrperson“ (B-134) als Prüfstein | später |
 | **Z5 Über App-Grenzen** | Einschränkung für Leser anderer Apps auf freigegebenen Tabellen; KI-Assistent im Rollenformular | später |
@@ -435,7 +462,7 @@ Entschieden am 29.11.2026 mit der Planung von v0.12.0 (die Fragen bleiben zur Na
 9. **Vorbelegung des Knotens beim Anlegen:** Hauptknoten der anlegenden Person (Vorschlag), oder je Tabelle aus einem
    anderen Feld ableitbar (z. B. Auftrag erbt den Knoten des Kunden über „Wert übernehmen aus“)? *Offen bis Z6.*
 10. **Bäume über App-Grenzen:** Soll ein Baum für alle Apps gelten (installationsweit) statt je App? *Offen bis Z6.*
-11. **Kurzwahl und Detailtabellen** (neu 29.11.2026): Gilt die Kurzwahl „nach Baum“ in einer Tabelle ohne Knotenfeld
+11. **Kurzwahl und Detailtabellen** (neu 29.11.2026; für Formeln entschieden mit „wie Master-Tabelle“, Abschnitt 4.2, für Bäume offen bis Z6): Gilt die Kurzwahl „nach Baum“ in einer Tabelle ohne Knotenfeld
     automatisch über die Verknüpfung zum Master (`within(auftrag.einheit)`), statt dass jede Detailtabelle ein eigenes
     Knotenfeld führt? Vorschlag: ja, eine Ebene zum Master; so tragen nur Master-Tabellen das Feld, und es gibt keine
     Felder auf Vorrat. Kostet je Detailtabelle eine Unterabfrage. *Offen bis Z6.*
@@ -454,3 +481,10 @@ Entschieden am 29.11.2026 mit der Planung von v0.12.0 (die Fragen bleiben zur Na
     - **Z1-c Formeln:** Benutzer-Felder sind in Formeln gesperrt (`FormulaCheck`), bis Z2a den Kontext Zeilenrecht
       bringt.
     - **Z1-d Typwechsel** zu oder von „Benutzer“ ist nicht erlaubt (`DynamicSchemaService`).
+15. **Entscheide aus dem Review** (29.11.2026, alle elf Vorschläge übernommen; Nachträge zu Nr. 37–40):
+    `withoutGlobalScopes()` ohne Argument verboten (§7); `RowAccess` je Person, simulierten Rollen, simulierter Person
+    und App (§3); Klammerung *sehen* ∧ *ändern* je Rolle, Oder nur über Rollen mit dem Recht (§6.1); Hinweis im
+    Systemprotokoll bei Plugin-Listenern (§7); Felder über ID im Baum, Umbenennen frei, Typwechsel und Deaktivieren
+    gesperrt (§3); Benutzer-Feld nur mit Benutzern einer Rolle der App (§4.3); mehrere Einordnungen je Datei in
+    `read-sites.json` (§7); „wie Master-Tabelle“ (§4.2); Messfall mit zwei Rollen (§9); Pfade mit Papierkorb (§4.2);
+    Datenstände (§7).

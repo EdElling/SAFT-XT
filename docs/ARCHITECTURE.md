@@ -536,6 +536,14 @@ no. n".
     (meta test), on all three databases. “View as role” gets a person (`work_items.simulated_user_id`). Accepted and in
     the admin guide: sums in the master, “value already taken” and the delete guard also see records that are not
     visible.
+    *Addendum (29.11.2026, review):* `withoutGlobalScopes()` without an argument also removes the row scope and is
+    forbidden on `DynamicRecord` queries (architecture test); allowed are `withoutGlobalScope(SoftDeletingScope::class)`
+    and `withoutRowAccess()`. `RowAccess` keeps the restrictions per key of person, simulated roles, simulated person
+    and app, not simply per request; `WorkRunner::within()` switches the key along. When a plugin listener reads a
+    table that is restricted for the person, the system log gets a notice once per request, plugin and table: the
+    filtered result is the safe default, but a wrong result instead of a message when business logic needs all records
+    (`withoutAuthorization()`). `read-sites.json` allows several classifications per file with a count per `scope`
+    (list `person`, label of linked records that are not visible `system`).
 38. **Restriction as a third evaluation path of the formula language** (29.11.2026, B-020, ROW_ACCESS.md §4.2). The
     `RowFilterCompiler` translates the JSON tree of a formula into query-builder calls: fields, system columns,
     comparisons, `and`/`or`, empty, paths over several levels as `whereIn(fk, subquery)`, `exists()` as `whereExists`;
@@ -546,6 +554,12 @@ no. n".
     language as formulas, rules and number sequences (no. 14); the query builder keeps the translation portable; a
     stored computed value must not depend on who saved. *Consequence:* sums, text functions with dialect differences,
     plugin functions and paths across connections are not allowed in restrictions.
+    *Addendum (29.11.2026, review):* The JSON tree of a restriction refers to fields by their ID; the formula text is
+    produced by the `Printer` for display. Renaming therefore costs nothing, also across paths and `exists`; changing
+    the type of or deactivating a field in use is blocked like removing it. Subqueries in paths read including the
+    trash (the assignment still holds), only the filtered table observes `deleted_at`. New “like master table”: a
+    detail table takes over the restriction of its master via the relation (`whereIn(fk, filtered master)`) instead of
+    repeating the path as a formula of its own.
 39. **A phase in the RecordWriter checks change, create and delete** (29.11.2026, B-020 Z3, ROW_ACCESS.md §6.1). The
     “row access” phase checks before (change, delete, restore, right after “read only?” and the app lock) the stored
     state and after (create, change, right after the write, before the sums) the new state, each with a query
@@ -558,6 +572,8 @@ no. n".
     push a record out of their own view; hand-overs are done by a role without a restriction. *Consequence:* +1–2
     queries per write, +1 per changed relation; import fails per block with rollback (no. 21); plugin API without a
     new signature.
+    *Addendum (29.11.2026, review):* Grouping: per role *view* ∧ *change* applies; combined with or are only the
+    roles with the respective permission, separately for `update` and `delete`. Test in Z3a.
 40. **Field type “user” like the person system columns; minimum version in the app definition** (29.11.2026, B-020
     Z1, ROW_ACCESS.md §4.3, §10). A user field stores the user ID as an integer with an index, without a foreign key
     and without a join; names are filled in by `UserNames` after the query (no. 31), import by e-mail, export with the
@@ -570,3 +586,5 @@ no. n".
     restrictions of a definition. *Consequence:* When a user is deleted the ID stays (“deleted user”); from 0.12 on the
     validator rejects definitions with a higher `saft_min`. Trees (Z6) likewise store the node in a column of its own
     per tree, not in JSON.
+    *Addendum (29.11.2026, review):* Only active users with a role of the table's app can be chosen (no. 5); a stored
+    value outside is still shown. The filter of the system columns stays as before.

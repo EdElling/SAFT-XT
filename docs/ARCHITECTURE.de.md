@@ -554,6 +554,15 @@ durch Nr. n“ markiert.
     `withoutAuthorization()`. Sicherheitstest je `person`-Lesestelle (Meta-Test), auf allen drei Datenbanken.
     „Ansicht als Rolle“ bekommt eine Person (`work_items.simulated_user_id`). Hingenommen und im Admin-Handbuch: Summen
     im Master, „Wert schon vergeben“ und die Löschsperre sehen auch nicht sichtbare Datensätze.
+    *Nachtrag (29.11.2026, Review):* `withoutGlobalScopes()` ohne Argument entfernt auch den Zeilen-Scope und ist an
+    `DynamicRecord`-Abfragen verboten (Architekturtest); erlaubt sind `withoutGlobalScope(SoftDeletingScope::class)` und
+    `withoutRowAccess()`. `RowAccess` hält die Einschränkungen je Schlüssel aus Person, simulierten Rollen,
+    simulierter Person und App, nicht einfach je Request; `WorkRunner::within()` wechselt den Schlüssel mit. Liest ein
+    Plugin-Listener auf eine für die Person eingeschränkte Tabelle, steht einmal je Request, Plugin und Tabelle ein
+    Hinweis im Systemprotokoll: Das gefilterte Ergebnis ist die sichere Voreinstellung, aber ein falsches Ergebnis
+    statt einer Meldung, wenn Fachlogik alle Datensätze braucht (`withoutAuthorization()`). `read-sites.json` erlaubt
+    mehrere Einordnungen je Datei mit Anzahl je `scope` (Liste `person`, Bezeichnung nicht sichtbarer verknüpfter
+    Datensätze `system`).
 38. **Einschränkung als dritter Auswertungsweg der Formelsprache** (29.11.2026, B-020, ROW_ACCESS.md §4.2). Der
     `RowFilterCompiler` übersetzt den JSON-Baum einer Formel in Aufrufe des Query Builders: Felder, Systemspalten,
     Vergleiche, `and`/`or`, leer, Pfade über mehrere Ebenen als `whereIn(fk, Unterabfrage)`, `exists()` als
@@ -565,6 +574,12 @@ durch Nr. n“ markiert.
     der Query Builder hält die Übersetzung portabel; ein gespeicherter berechneter Wert darf nicht davon abhängen, wer
     gespeichert hat. *Folge:* Summen, Textfunktionen mit Dialektunterschieden, Plugin-Funktionen und Pfade über
     Verbindungen sind in Einschränkungen nicht erlaubt.
+    *Nachtrag (29.11.2026, Review):* Der JSON-Baum einer Einschränkung verweist auf Felder über ihre ID; den
+    Formeltext erzeugt der `Printer` beim Anzeigen. Umbenennen kostet damit nichts, auch über Pfade und `exists`;
+    Typwechsel und Deaktivieren eines verwendeten Feldes sind gesperrt wie das Entfernen. Unterabfragen in Pfaden lesen
+    mit Papierkorb (die Zuordnung besteht weiter), nur die gefilterte Tabelle beachtet `deleted_at`. Neu „wie
+    Master-Tabelle“: Eine Detailtabelle übernimmt die Einschränkung ihres Masters über die Verknüpfung
+    (`whereIn(fk, gefilterter Master)`), statt den Pfad als eigene Formel zu wiederholen.
 39. **Ändern, Anlegen und Löschen prüft eine Phase im RecordWriter** (29.11.2026, B-020 Z3, ROW_ACCESS.md §6.1). Die
     Phase „Zeilenrecht“ prüft vorher (Ändern, Löschen, Wiederherstellen, direkt nach „nur lesbar?“ und der
     App-Sperre) den gespeicherten Stand und nachher (Anlegen, Ändern, direkt nach dem Schreiben, vor den Summen) den
@@ -578,6 +593,8 @@ durch Nr. n“ markiert.
     nicht aus ihrer Sicht schieben; Übergaben macht eine Rolle ohne Einschränkung. *Folge:* +1–2 Abfragen je
     Schreibvorgang, +1 je geänderter Verknüpfung; Import scheitert blockweise mit Rücknahme (Nr. 21); Plugin-API ohne
     neue Signatur.
+    *Nachtrag (29.11.2026, Review):* Klammerung: Je Rolle gilt *sehen* ∧ *ändern*; verknüpft mit Oder werden nur
+    die Rollen mit dem jeweiligen Recht, getrennt für `update` und `delete`. Test in Z3a.
 40. **Feldtyp „Benutzer“ wie die Personen-Systemspalten; Mindestversion in der App-Definition** (29.11.2026, B-020
     Z1, ROW_ACCESS.md §4.3, §10). Ein Benutzer-Feld speichert die Benutzer-ID als Ganzzahl mit Index, ohne
     Fremdschlüssel und ohne Join; Namen setzt `UserNames` nach der Abfrage ein (Nr. 31), Import über die E-Mail,
@@ -591,3 +608,5 @@ durch Nr. n“ markiert.
     stillschweigend. *Folge:* Wird ein Benutzer gelöscht, bleibt die ID („gelöschter Benutzer“); ab 0.12 lehnt der
     Validator Definitionen mit höherer `saft_min` ab. Bäume (Z6) speichern den Knoten ebenso in einer eigenen Spalte je
     Baum, nicht in JSON.
+    *Nachtrag (29.11.2026, Review):* Zur Auswahl stehen nur aktive Benutzer mit einer Rolle der App der Tabelle
+    (Nr. 5); ein gespeicherter Wert ausserhalb wird weiter angezeigt. Der Filter der Systemspalten bleibt wie bisher.
