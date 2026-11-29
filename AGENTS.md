@@ -67,6 +67,14 @@ einem Release. Test-Läufe nie parallel starten: sie teilen die Testdatenbank.
   `beobachten`), ein Milestone je Release (`vX.Y.Z`, dazu „später“), Etappen als Sub-Issues. Das Project
   „SAFT XT Planung“ führt Status (offen, geplant, in Arbeit, zurückgestellt, erledigt), Priorität (1–3) und die alte
   B-Nummer. Neue Themen bekommen keine B-Nummer mehr; die Kennung ist die Issue-Nummer.
+- Releases sind bewusst grösser (mehrere Features je Milestone), damit die lange Browser-Suite seltener läuft;
+  einzelne Fehler gehen als Patch-Release (`vX.Y.1`). Jedes Feature hat weiterhin seinen Feature-Lauf nach dem
+  Push und die betroffenen Browser-Batches lokal, damit die Suite vor dem Release selten Neues findet.
+- Release über einen Ast: `git switch -c release/X.Y main`, Push, dann
+  `gh workflow run tests.yml --ref release/X.Y -f suites=browser` (vorher Feature-Lauf auf demselben Ast).
+  Auf `main` geht die Entwicklung währenddessen weiter. Korrekturen für rote Tests auf dem Ast committen; Version, Tag
+  und GitHub-Release auf dem Ast, danach den Ast mit `git merge` in `main` zusammenführen (so kommen auch die
+  Korrekturen nach `main`) und löschen.
 - Release-Notes entstehen aus der Liste des Milestones:
   `gh issue list -R EdElling/SAFT-XT-planung --milestone vX.Y.Z --state all`.
 - Nach dem Release: noch offene, erledigte Issues des Milestones schliessen (auf das automatische Schliessen über
