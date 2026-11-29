@@ -70,8 +70,12 @@ einem Release. Test-Läufe nie parallel starten: sie teilen die Testdatenbank.
 - Die Planung liegt im privaten Repository `EdElling/SAFT-XT-planung`: ein Issue je Thema, Labels je Bereich
   (`apps`, `datenmodell`, `grundfunktionen`, `plugins`, `ki`, `schnittstellen`, `betrieb`, dazu `bug`, `konzept`,
   `beobachten`), ein Milestone je Release (`vX.Y.Z`, dazu „später“), Etappen als Sub-Issues. Das Project
-  „SAFT XT Planung“ führt Status (offen, geplant, in Arbeit, zurückgestellt, erledigt), Priorität (1–3) und die alte
-  B-Nummer. Neue Themen bekommen keine B-Nummer mehr; die Kennung ist die Issue-Nummer.
+  „SAFT XT Planung“ führt Status (offen, geplant, in Arbeit, zurückgestellt, erledigt), Priorität (1–3) und die
+  B-Nummer.
+- **B-Nummern werden weitergeführt:** Jedes neue Thema bekommt die nächste freie Nummer (höchste im Feld „B-Nummer“
+  plus 1; bis B-192 im Archiv `BACKLOG.md`) im Feld und vorn im Titel, z. B. „B-195 Plugins: Infoseite …“. Etappen
+  tragen im Feld `B-NNN/<Etappe>` und im Titel „B-NNN <Etappe> …“, z. B. `B-194/E1` und „B-194 E1 Sprachliste …“.
+  Commits verweisen weiter auf die Issue-Nummer (`Refs EdElling/SAFT-XT-planung#n`), weil GitHub nur diese verlinkt.
 - Releases sind bewusst grösser (mehrere Features je Milestone), damit die lange Browser-Suite seltener läuft;
   einzelne Fehler gehen als Patch-Release (`vX.Y.1`). Jedes Feature hat weiterhin seinen Feature-Lauf nach dem
   Push und die betroffenen Browser-Batches lokal, damit die Suite vor dem Release selten Neues findet.

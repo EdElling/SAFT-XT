@@ -3,7 +3,7 @@
 > **Die Planung findet seit dem 29.11.2026 im privaten Repository `EdElling/SAFT-XT-planung` statt** – ein Issue je
 > Thema, Milestones je Release und das Project „SAFT XT Planung“ (Status, Priorität, B-Nummer). Diese Datei ist nur
 > noch Archiv: erledigte und verworfene Einträge B-001 bis B-192 bleiben mit Status und Bezug stehen, die offenen
-> verweisen auf ihr Issue. Neue Themen bekommen keine B-Nummer mehr.
+> verweisen auf ihr Issue. Neue Themen bekommen ihre B-Nummer (ab B-193) nur noch im Issue, nicht mehr hier.
 
 **Status:** `umgesetzt` · `verworfen` – wird nicht gemacht (mit Grund) · `aufgegangen in …` · `übernommen` – weiter
 als Issue in SAFT-XT-planung
