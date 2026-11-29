@@ -240,6 +240,11 @@ number backfill, bulk edit, app backup and the AI app designer run as work items
 - **Three databases as equals:** PostgreSQL 16, MySQL 8, MariaDB; CI runs the feature tests on all three, the
   browser tests before a release. No dialect-specific raw SQL outside `DynamicData/Ddl`, `Reports/Dialects` and
   `Database` (architecture test 1 with a justified exception list).
+- **Languages:** Available languages, default and formats only through `AppLocale` or `config/locales.php`, texts in
+  `lang/`, translatable values as `{language: text}` (no. 36, concept `I18N.md`). Until stages E1–E6 secure this with
+  tests, guard rails apply to every new feature: no language list in code, no constants with translations, no lookup of
+  an object by its label (`label->de`) but by an identifier, no column and no form field per language; new menus in
+  migrations get texts in all available languages until E2.
 - **Static analysis:** Larastan level 5 (`composer analyse`), baseline for the existing code that may only shrink
   (`StaticAnalysisBaselineTest`); own CI job before the tests. Target level 7 by 1.0.
 - **Architecture tests** (`tests/Unit/ArchitectureTest.php`): raw SQL, super admin detection, write path, read

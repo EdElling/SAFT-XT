@@ -243,6 +243,11 @@ Nachberechnung berechneter Felder, Nachnummerieren, Sammeländerung, App-Sicheru
 - **Drei Datenbanken gleichwertig:** PostgreSQL 16, MySQL 8, MariaDB; CI führt die Feature-Tests auf allen dreien aus,
   die Browser-Tests vor einem Release. Kein dialektspezifisches Raw-SQL ausserhalb von `DynamicData/Ddl`,
   `Reports/Dialects` und `Database` (Architekturtest 1 mit begründeter Ausnahmeliste).
+- **Sprachen:** Verfügbare Sprachen, Vorgabe und Formate nur über `AppLocale` bzw. `config/locales.php`, Texte in
+  `lang/`, übersetzbare Werte als `{sprache: text}` (Nr. 36, Konzept `I18N.md`). Bis die Etappen E1–E6 das durch Tests
+  absichern, gelten Leitplanken für jede neue Funktion: keine Sprachliste im Code, keine Konstanten mit Übersetzungen,
+  kein Objekt über seine Bezeichnung finden (`label->de`), sondern über eine Kennung, keine Spalte und kein
+  Formularfeld je Sprache; neue Menüs in Migrationen bis E2 mit Texten in allen verfügbaren Sprachen.
 - **Statische Analyse:** Larastan Level 5 (`composer analyse`), Baseline für den Bestand, die nur kleiner werden darf
   (`StaticAnalysisBaselineTest`); eigener CI-Job vor den Tests. Ziel Level 7 bis 1.0.
 - **Architekturtests** (`tests/Unit/ArchitectureTest.php`): Raw-SQL, Super-Admin-Erkennung, Schreibweg,
