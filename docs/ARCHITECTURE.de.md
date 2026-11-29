@@ -176,7 +176,7 @@ zurücknehmen). Eine App lässt sich als Definition `saft-app/1` exportieren, al
 Änderungsplan (Drei-Wege-Vergleich, Einstufung sicher/heikel/zerstörend) aktualisieren.
 
 **Lesen** von Datensätzen ist heute auf der Ebene Tabelle und Aktion geschützt (`data.<tabelle>.view`). Zeilenrechte
-(Konzept [`ROW_ACCESS.md`](concept/ROW_ACCESS.md), B-020) werden als globaler Scope auf `DynamicRecord` dazukommen.
+(Konzept [`ROW_ACCESS.md`](concept/ROW_ACCESS.md), B-020) werden als globaler Scope auf `DynamicRecord` und als Filter für Lesestellen mit dem Query Builder dazukommen (Nr. 37–40, geplant für v0.12.0).
 Als Vorbereitung steht jede Lesestelle in `tests/Fixtures/read-sites.json` mit einer Einordnung: `person` liest im
 Namen der angemeldeten Person (Datenansicht, Detailtabellen, Auswahl von Verknüpfungen, Dokumente, Export, Dateien,
 Plugin-API mit Rechteprüfung), `system` setzt SAFTs eigene Regeln um und muss alle Datensätze sehen (Summen,
@@ -530,3 +530,64 @@ durch Nr. n“ markiert.
     Leitplanken stehen nur hier, andere Dokumente verweisen auf Nr. 36. Plugin-API 1.13 nennt keine feste Liste
     (`Saft::locales()`, `Manual::LANGUAGES` veraltet); `saft-app/1` bleibt, der Name genügt in einer Sprache. Etappen
     E1–E6 als Sub-Issues von #78.
+    *Nachtrag (29.11.2026, Planung v0.12.0):* Plugin-API 1.13 geht an die Zeilenrechte (B-020 Z2, Nr. 37); die
+    Verträge dieser Entscheidung (E3) kommen mit **1.14**.
+37. **Zeilenrechte als voreingestellter Scope, Ausnahmen aus der Inventur der Lesestellen** (29.11.2026, B-020,
+    EdElling/SAFT-XT-planung#23, ROW_ACCESS.md). Einschränkungen je Rolle und Tabelle (Systemtabelle
+    `row_restrictions`, *sehen* und *ändern*) liest der scoped Dienst `RowAccess` einmal je Request; mehrere Rollen
+    verknüpft er mit Oder, eine Rolle mit Recht und ohne Einschränkung lässt alle zu. Durchgesetzt wird für Eloquent
+    über den globalen Scope `RowAccessScope` an `DynamicRecord`, für Lesestellen mit dem Query Builder über
+    `RowFilter::apply()` je Tabelle bzw. Alias (Auswertungen: Basis im `WHERE`, Joins in der `ON`-Bedingung). Aktiv
+    ist er, sobald eine Person angemeldet ist, auch in Schritten ihrer Arbeiten und in Plugin-Listenern. Ausnahmen
+    (`withoutRowAccess()`) sind genau die Lesestellen mit `scope: system` in `read-sites.json`; die Inventur bekommt
+    einen Teil für Query-Builder-Lesestellen auf `app_data` und angebundenen Verbindungen, Architekturtest 4 prüft
+    `system` ⇔ Ausnahme. Eine Einschränkung, die sich nicht übersetzen lässt, lässt nichts durch; ein Feld, das eine
+    verwendet, ist nicht entfernbar. Pfade nur innerhalb einer Verbindung. `activity_log.view` bleibt das Recht auf
+    das ganze Protokoll; freigegebene Tabellen lesen andere Apps bis Z5 ungefiltert; die Bezeichnung eines nicht
+    sichtbaren verknüpften Datensatzes wird angezeigt, nicht verlinkt. *Warum:* Eine Einschränkung, die man an jeder
+    Stelle einschalten muss, wird irgendwo vergessen; voreingestellt muss die Ausnahme begründet werden, und die
+    Inventur aus Nr. 24 ist schon die Liste der Ausnahmen. Auswertungen lesen am Model vorbei (Nr. 31), ein Scope
+    allein liesse sie offen. Filtern in PHP verfälschte Anzahl, Seiten und Summen. `activity_log` liegt auf der
+    Hauptverbindung (Nr. 12) und lässt sich nicht nach Sichtbarkeit in `app_data` filtern. *Folge:* +1 Abfrage je
+    Request (`QueryBudgetTest`); Plugin-API 1.13: `DataTable::query()`/`find()` gefiltert, solange `authorizing` an
+    ist, auch direkte Abfragen über `DynamicRecord`; Fachlogik, die alle Datensätze braucht, nutzt
+    `withoutAuthorization()`. Sicherheitstest je `person`-Lesestelle (Meta-Test), auf allen drei Datenbanken.
+    „Ansicht als Rolle“ bekommt eine Person (`work_items.simulated_user_id`). Hingenommen und im Admin-Handbuch: Summen
+    im Master, „Wert schon vergeben“ und die Löschsperre sehen auch nicht sichtbare Datensätze.
+38. **Einschränkung als dritter Auswertungsweg der Formelsprache** (29.11.2026, B-020, ROW_ACCESS.md §4.2). Der
+    `RowFilterCompiler` übersetzt den JSON-Baum einer Formel in Aufrufe des Query Builders: Felder, Systemspalten,
+    Vergleiche, `and`/`or`, leer, Pfade über mehrere Ebenen als `whereIn(fk, Unterabfrage)`, `exists()` als
+    `whereExists`; Werte der Person (`user()`, später `me()`, Knotenlisten) als feste Werte. Kein Raw-SQL, kein
+    Dialekt-Code. FORMULA_SPEC bekommt den Kontext „Zeilenrecht“ in der Funktionsmatrix mit Leer-Regel und
+    Konformitätsfällen auf drei Datenbanken; der `FormulaCheck` lässt nur diese Teilmenge zu. `user()` gibt es nur im
+    Kontext Zeilenrecht (später Regel), nicht in berechneten Feldern. Der Parser lernt Pfade über mehrere Ebenen,
+    erlaubt vorerst nur in diesem Kontext. *Warum:* dieselbe Sprache wie Formeln, Regeln und Nummernkreise (Nr. 14);
+    der Query Builder hält die Übersetzung portabel; ein gespeicherter berechneter Wert darf nicht davon abhängen, wer
+    gespeichert hat. *Folge:* Summen, Textfunktionen mit Dialektunterschieden, Plugin-Funktionen und Pfade über
+    Verbindungen sind in Einschränkungen nicht erlaubt.
+39. **Ändern, Anlegen und Löschen prüft eine Phase im RecordWriter** (29.11.2026, B-020 Z3, ROW_ACCESS.md §6.1). Die
+    Phase „Zeilenrecht“ prüft vorher (Ändern, Löschen, Wiederherstellen, direkt nach „nur lesbar?“ und der
+    App-Sperre) den gespeicherten Stand und nachher (Anlegen, Ändern, direkt nach dem Schreiben, vor den Summen) den
+    neuen Stand, je mit einer Abfrage `whereKey(id)` und der Einschränkung in der Transaktion; geänderte
+    Verknüpfungen müssen auf sichtbare Datensätze zeigen. Ablehnung als `BusinessRuleException` (Codes
+    `row_access.denied`, `row_access.left_view`). Die Phase gilt für Herkunft im Namen einer Person; ausgenommen sind
+    verschachtelte Schreibvorgänge der Phasen, System-Herkünfte und `WriteOptions::withoutRowAccess()` (Plugin-API
+    nach `withoutAuthorization()`). *Warum:* Der Writer ist der einzige Schreibweg (Nr. 11); Import, Sammeländerung
+    (Probelauf), Rückgängig und Plugins bekommen die Prüfung ohne eigenen Mechanismus. Die Abfrage prüft genau das,
+    was auch das Lesen filtert, statt die Formel ein zweites Mal in PHP auszuwerten. Eine Person kann einen Datensatz
+    nicht aus ihrer Sicht schieben; Übergaben macht eine Rolle ohne Einschränkung. *Folge:* +1–2 Abfragen je
+    Schreibvorgang, +1 je geänderter Verknüpfung; Import scheitert blockweise mit Rücknahme (Nr. 21); Plugin-API ohne
+    neue Signatur.
+40. **Feldtyp „Benutzer“ wie die Personen-Systemspalten; Mindestversion in der App-Definition** (29.11.2026, B-020
+    Z1, ROW_ACCESS.md §4.3, §10). Ein Benutzer-Feld speichert die Benutzer-ID als Ganzzahl mit Index, ohne
+    Fremdschlüssel und ohne Join; Namen setzt `UserNames` nach der Abfrage ein (Nr. 31), Import über die E-Mail,
+    Export mit dem Namen, Vorgabe „ich“, Filter wie bei den Systemspalten. `created_by`/`updated_by` bleiben
+    unveränderlich und sagen, wer geschrieben hat; das Benutzer-Feld sagt, wem der Datensatz gehört. `saft-app/1`
+    bleibt und wird additiv: Feldtyp `user` (nie Werte), `roles[].row_access` mit Feldern über ihre uuid,
+    `app.saft_min` als kleinste SAFT-Version; eine geänderte Einschränkung gilt beim Aktualisieren als heikel.
+    *Warum:* `users` liegt auf der Hauptverbindung, die Daten in `app_data` (Nr. 1). Die Systemspalten taugen nicht
+    zur Zuordnung: Kurse legt das Sekretariat an, Verantwortliche wechseln, Import und Sammeländerung setzen die
+    ausführende Person ein. Ohne Mindestversion verlöre eine ältere Installation die Einschränkungen einer Definition
+    stillschweigend. *Folge:* Wird ein Benutzer gelöscht, bleibt die ID („gelöschter Benutzer“); ab 0.12 lehnt der
+    Validator Definitionen mit höherer `saft_min` ab. Bäume (Z6) speichern den Knoten ebenso in einer eigenen Spalte je
+    Baum, nicht in JSON.

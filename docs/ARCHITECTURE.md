@@ -174,7 +174,7 @@ them, a contract (no deleting, renaming, withdrawing). An app can be exported as
 as a package and updated through a change plan (three-way comparison, classified safe/delicate/destructive).
 
 **Reading** records is protected today at the level of table and action (`data.<table>.view`). Row-level access
-(concept [`ROW_ACCESS.md`](concept/ROW_ACCESS.md), B-020) will be added as a global scope on `DynamicRecord`. In
+(concept [`ROW_ACCESS.md`](concept/ROW_ACCESS.md), B-020) will be added as a global scope on `DynamicRecord` and as a filter for query-builder read sites (nos. 37–40, planned for v0.12.0). In
 preparation, every read site is listed in `tests/Fixtures/read-sites.json` with a classification: `person` reads on
 behalf of the signed-in person (data view, detail tables, choosing links, documents, export, files, plugin API with
 authorization), `system` implements SAFT's own rules and must see all records (sums, uniqueness, sequential numbers,
@@ -513,3 +513,60 @@ no. n".
     guard rails live only here, other documents refer to no. 36. Plugin API 1.13 names no fixed list
     (`Saft::locales()`, `Manual::LANGUAGES` deprecated); `saft-app/1` stays, the name suffices in one language. Stages
     E1–E6 as sub-issues of #78.
+    *Addendum (29.11.2026, planning v0.12.0):* Plugin API 1.13 goes to row-level access (B-020 Z2, no. 37); the
+    contracts of this decision (E3) come with **1.14**.
+37. **Row-level access as a default scope, exceptions from the read-site inventory** (29.11.2026, B-020,
+    EdElling/SAFT-XT-planung#23, ROW_ACCESS.md). Restrictions per role and table (system table `row_restrictions`,
+    *view* and *change*) are read once per request by the scoped service `RowAccess`; several roles are combined with
+    or, a role with the permission and without a restriction admits all. Enforcement for Eloquent is the global scope
+    `RowAccessScope` on `DynamicRecord`, for query-builder read sites `RowFilter::apply()` per table or alias
+    (reports: base in `WHERE`, joins in the `ON` condition). It is active as soon as a person is signed in, also in
+    the steps of their work items and in plugin listeners. Exceptions (`withoutRowAccess()`) are exactly the read sites
+    with `scope: system` in `read-sites.json`; the inventory gets a part for query-builder read sites on `app_data` and
+    connected databases, architecture test 4 checks `system` ⇔ exception. A restriction that cannot be translated
+    admits nothing; a field used by one cannot be removed. Paths only within one connection. `activity_log.view` stays
+    the permission for the whole log; shared tables are read by other apps unfiltered until Z5; the label of a linked
+    record that is not visible is shown, not linked. *Why:* A restriction that must be switched on everywhere is
+    forgotten somewhere; as a default, the exception must be justified, and the inventory from no. 24 already is the
+    list of exceptions. Reports read past the model (no. 31), a scope alone would leave them open. Filtering in PHP
+    would falsify counts, pages and sums. `activity_log` is on the main connection (no. 12) and cannot be filtered by
+    visibility in `app_data`. *Consequence:* +1 query per request (`QueryBudgetTest`); plugin API 1.13:
+    `DataTable::query()`/`find()` filtered while `authorizing` is on, direct queries via `DynamicRecord` as well;
+    business logic that needs all records uses `withoutAuthorization()`. A security test per `person` read site
+    (meta test), on all three databases. “View as role” gets a person (`work_items.simulated_user_id`). Accepted and in
+    the admin guide: sums in the master, “value already taken” and the delete guard also see records that are not
+    visible.
+38. **Restriction as a third evaluation path of the formula language** (29.11.2026, B-020, ROW_ACCESS.md §4.2). The
+    `RowFilterCompiler` translates the JSON tree of a formula into query-builder calls: fields, system columns,
+    comparisons, `and`/`or`, empty, paths over several levels as `whereIn(fk, subquery)`, `exists()` as `whereExists`;
+    values of the person (`user()`, later `me()`, node lists) as fixed values. No raw SQL, no dialect code. FORMULA_SPEC
+    gets the context “row access” in the function matrix with empty rule and conformance cases on three databases; the
+    `FormulaCheck` admits only this subset. `user()` exists only in the row-access context (later rules), not in
+    computed fields. The parser learns paths over several levels, allowed only in this context for now. *Why:* the same
+    language as formulas, rules and number sequences (no. 14); the query builder keeps the translation portable; a
+    stored computed value must not depend on who saved. *Consequence:* sums, text functions with dialect differences,
+    plugin functions and paths across connections are not allowed in restrictions.
+39. **A phase in the RecordWriter checks change, create and delete** (29.11.2026, B-020 Z3, ROW_ACCESS.md §6.1). The
+    “row access” phase checks before (change, delete, restore, right after “read only?” and the app lock) the stored
+    state and after (create, change, right after the write, before the sums) the new state, each with a query
+    `whereKey(id)` and the restriction inside the transaction; changed relations must point to visible records.
+    Rejection as `BusinessRuleException` (codes `row_access.denied`, `row_access.left_view`). The phase applies to
+    origins on behalf of a person; exempt are nested writes of the phases, system origins and
+    `WriteOptions::withoutRowAccess()` (plugin API after `withoutAuthorization()`). *Why:* The writer is the only write
+    path (no. 11); import, bulk edit (trial run), undo and plugins get the check without a mechanism of their own. The
+    query checks exactly what reading filters instead of evaluating the formula a second time in PHP. A person cannot
+    push a record out of their own view; hand-overs are done by a role without a restriction. *Consequence:* +1–2
+    queries per write, +1 per changed relation; import fails per block with rollback (no. 21); plugin API without a
+    new signature.
+40. **Field type “user” like the person system columns; minimum version in the app definition** (29.11.2026, B-020
+    Z1, ROW_ACCESS.md §4.3, §10). A user field stores the user ID as an integer with an index, without a foreign key
+    and without a join; names are filled in by `UserNames` after the query (no. 31), import by e-mail, export with the
+    name, default “me”, filters as for the system columns. `created_by`/`updated_by` stay immutable and say who wrote;
+    the user field says whom the record belongs to. `saft-app/1` stays and grows additively: field type `user` (never
+    values), `roles[].row_access` with fields by their uuid, `app.saft_min` as the minimum SAFT version; a changed
+    restriction is sensitive when updating. *Why:* `users` is on the main connection, the data in `app_data` (no. 1).
+    The system columns are no assignment: courses are created by the office, responsibilities change, import and bulk
+    edit set the executing person. Without a minimum version an older installation would silently lose the
+    restrictions of a definition. *Consequence:* When a user is deleted the ID stays (“deleted user”); from 0.12 on the
+    validator rejects definitions with a higher `saft_min`. Trees (Z6) likewise store the node in a column of its own
+    per tree, not in JSON.
