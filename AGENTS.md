@@ -38,17 +38,8 @@ Die Prüfungen stehen in `tests/Unit/ArchitectureTest.php`, `MigrationNamingTest
 
 ## Sprachen: Leitplanken bis zur Umsetzung von Nr. 36
 
-Noch ohne Test, bis die Etappen aus [`docs/concept/I18N.md`](docs/concept/I18N.md) umgesetzt sind
-(ARCHITECTURE Nr. 36, `EdElling/SAFT-XT-planung#78`). Sie gelten für jede neue Funktion, damit der Umbau nicht wächst:
-
-- Keine neue Liste von Sprachen im Code; verfügbare Sprachen, Vorgabe und Formate immer über `App\Support\AppLocale`
-  bzw. `config/locales.php`.
-- Keine neue Konstante mit Übersetzungen (`['de' => …, 'en' => …]`); Texte gehören nach `lang/`.
-- Kein Objekt über seine Bezeichnung in einer Sprache finden (`where('label->de', …)`); eine Kennung verwenden.
-- Neue übersetzbare Werte als `{sprache: text}` speichern, mit `HasTranslatedAttributes` bzw. `App\Support\Translations`;
-  keine Spalte und kein Formularfeld je Sprache.
-- Neue Menüs in Migrationen: Texte wie bisher in allen verfügbaren Sprachen, bis Etappe E2 (#80) die Systemmenüs auf
-  eine Kennung umstellt.
+Noch ohne Test: Für jede neue Funktion gelten die Leitplanken für Sprachen in ARCHITECTURE Nr. 36 (*Folge*), bis die
+Etappen aus [`docs/concept/I18N.md`](docs/concept/I18N.md) sie durch Tests ersetzen (`EdElling/SAFT-XT-planung#78`).
 
 ## Befehle
 

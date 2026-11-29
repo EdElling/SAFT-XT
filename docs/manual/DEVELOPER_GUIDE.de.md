@@ -1074,25 +1074,11 @@ nicht bei jedem SAFT-Release. Verwenden Sie nur die zugesicherten Klassen; `php 
 
 Dieses Kapitel richtet sich an alle, die SAFT selbst ändern statt ein Plugin zu schreiben. Verbindlich sind
 [`AGENTS.md`](../../AGENTS.md) (Regeln, Befehle, wann eine Aufgabe fertig ist) und die nummerierten Entscheidungen in
-[`ARCHITECTURE.de.md`](../ARCHITECTURE.de.md); hier stehen nur die Regeln, die noch kein Test prüft.
+[`ARCHITECTURE.de.md`](../ARCHITECTURE.de.md).
 
-**Sprachen (Architekturentscheidung Nr. 36).** SAFT soll weitere Sprachen ohne Änderung an Code, Migrationen und
-Datenstrukturen aufnehmen können (Konzept [`I18N.md`](../concept/I18N.md), Etappen E1–E6). Bis das umgesetzt ist,
-gilt für jede neue Funktion:
-
-- Keine neue Liste von Sprachen im Code. Verfügbare Sprachen, Vorgabesprache und Formate kommen aus
-  `App\Support\AppLocale` bzw. `config/locales.php`.
-- Keine Konstanten mit Übersetzungen (`['de' => …, 'en' => …]`); Texte gehören nach `lang/`, in allen verfügbaren
-  Sprachen.
-- Kein Objekt über seine Bezeichnung in einer Sprache finden (`where('label->de', …)`); eine Kennung verwenden.
-  Bestehende Systemmenüs werden bis Etappe E2 noch so gefunden, danach über `menus.system_key`.
-- Neue übersetzbare Werte als `{sprache: text}` speichern: als JSON-Spalte mit `HasTranslatedAttributes` oder als
-  Teil einer JSON-Spalte mit `App\Support\Translations` (`pick`, `perLocale`, `clean`). Keine Spalte und kein
-  Formularfeld je Sprache; Formulare bauen die Sprachen mit `TranslatableInputs` auf.
-- Neue Menüs in Migrationen bekommen ihre Texte bis Etappe E2 weiter in allen verfügbaren Sprachen.
-
-Die Regeln stehen auch in `AGENTS.md`, `CLAUDE.md` und `.ai/rules`; sie entfallen, sobald die Etappen sie durch Tests
-ersetzen.
+**Sprachen.** SAFT soll weitere Sprachen ohne Änderung an Code, Migrationen und Datenstrukturen aufnehmen können
+(Konzept [`I18N.md`](../concept/I18N.md), Etappen E1–E6). Bis das umgesetzt ist, gelten für jede neue Funktion die
+Leitplanken in [Architekturentscheidung Nr. 36](../ARCHITECTURE.de.md#10-entscheidungen) (*Folge*).
 
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 

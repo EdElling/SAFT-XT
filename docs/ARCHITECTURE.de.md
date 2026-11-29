@@ -244,10 +244,7 @@ Nachberechnung berechneter Felder, Nachnummerieren, Sammeländerung, App-Sicheru
   die Browser-Tests vor einem Release. Kein dialektspezifisches Raw-SQL ausserhalb von `DynamicData/Ddl`,
   `Reports/Dialects` und `Database` (Architekturtest 1 mit begründeter Ausnahmeliste).
 - **Sprachen:** Verfügbare Sprachen, Vorgabe und Formate nur über `AppLocale` bzw. `config/locales.php`, Texte in
-  `lang/`, übersetzbare Werte als `{sprache: text}` (Nr. 36, Konzept `I18N.md`). Bis die Etappen E1–E6 das durch Tests
-  absichern, gelten Leitplanken für jede neue Funktion: keine Sprachliste im Code, keine Konstanten mit Übersetzungen,
-  kein Objekt über seine Bezeichnung finden (`label->de`), sondern über eine Kennung, keine Spalte und kein
-  Formularfeld je Sprache; neue Menüs in Migrationen bis E2 mit Texten in allen verfügbaren Sprachen.
+  `lang/`, übersetzbare Werte als `{sprache: text}`; Leitplanken bis zur Umsetzung in Nr. 36.
 - **Statische Analyse:** Larastan Level 5 (`composer analyse`), Baseline für den Bestand, die nur kleiner werden darf
   (`StaticAnalysisBaselineTest`); eigener CI-Job vor den Tests. Ziel Level 7 bis 1.0.
 - **Architekturtests** (`tests/Unit/ArchitectureTest.php`): Raw-SQL, Super-Admin-Erkennung, Schreibweg,
@@ -528,6 +525,8 @@ durch Nr. n“ markiert.
     Datenbank. *Warum:* Eine neue Sprache soll ohne Code, Migration und Datenstruktur auskommen; heute gibt es drei
     Rückfallregeln, Sprachlisten in Konstanten und Menüs, die über ihren deutschen Text gefunden werden. *Folge:* Ab
     sofort keine neue Sprachliste im Code (immer `AppLocale`), keine Konstanten mit Übersetzungen, keine Suche über
-    `label->de`, neue übersetzbare Werte als `{sprache: text}`. Plugin-API 1.13 nennt keine feste Liste
+    `label->de` (bestehende Systemmenüs bis E2 ausgenommen), neue übersetzbare Werte als `{sprache: text}` ohne Spalte
+    und Formularfeld je Sprache, neue Menüs in Migrationen bis E2 mit Texten in allen verfügbaren Sprachen; diese
+    Leitplanken stehen nur hier, andere Dokumente verweisen auf Nr. 36. Plugin-API 1.13 nennt keine feste Liste
     (`Saft::locales()`, `Manual::LANGUAGES` veraltet); `saft-app/1` bleibt, der Name genügt in einer Sprache. Etappen
     E1–E6 als Sub-Issues von #78.

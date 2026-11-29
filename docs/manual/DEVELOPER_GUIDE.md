@@ -1054,24 +1054,11 @@ the guaranteed classes; `php artisan saft:plugins --check` checks this.
 
 This chapter is for everyone who changes SAFT itself instead of writing a plugin. Binding are
 [`AGENTS.md`](../../AGENTS.md) (rules, commands, when a task is done, in German) and the numbered decisions in
-[`ARCHITECTURE.md`](../ARCHITECTURE.md); only the rules that no test checks yet are listed here.
+[`ARCHITECTURE.md`](../ARCHITECTURE.md).
 
-**Languages (architecture decision no. 36).** SAFT is meant to take on further languages without changes to code,
-migrations and data structures (concept [`I18N.md`](../concept/I18N.md), in German, stages E1–E6). Until that is
-implemented, every new feature follows these rules:
-
-- No new list of languages in code. Available languages, default language and formats come from
-  `App\Support\AppLocale` or `config/locales.php`.
-- No constants with translations (`['de' => …, 'en' => …]`); texts belong in `lang/`, in all available languages.
-- Do not look up an object by its label in one language (`where('label->de', …)`); use an identifier. Existing system
-  menus are still found that way until stage E2, afterwards by `menus.system_key`.
-- Store new translatable values as `{language: text}`: as a JSON column with `HasTranslatedAttributes` or as part of a
-  JSON column with `App\Support\Translations` (`pick`, `perLocale`, `clean`). No column and no form field per
-  language; forms build the languages with `TranslatableInputs`.
-- New menus in migrations keep getting their texts in all available languages until stage E2.
-
-The rules are also in `AGENTS.md`, `CLAUDE.md` and `.ai/rules`; they are dropped once the stages replace them with
-tests.
+**Languages.** SAFT is meant to take on further languages without changes to code, migrations and data structures
+(concept [`I18N.md`](../concept/I18N.md), in German, stages E1–E6). Until that is implemented, the guard rails in
+[architecture decision no. 36](../ARCHITECTURE.md#10-decisions) (*consequence*) apply to every new feature.
 
 ## Appendix A – Step-by-step guides
 

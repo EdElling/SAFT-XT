@@ -241,10 +241,7 @@ number backfill, bulk edit, app backup and the AI app designer run as work items
   browser tests before a release. No dialect-specific raw SQL outside `DynamicData/Ddl`, `Reports/Dialects` and
   `Database` (architecture test 1 with a justified exception list).
 - **Languages:** Available languages, default and formats only through `AppLocale` or `config/locales.php`, texts in
-  `lang/`, translatable values as `{language: text}` (no. 36, concept `I18N.md`). Until stages E1–E6 secure this with
-  tests, guard rails apply to every new feature: no language list in code, no constants with translations, no lookup of
-  an object by its label (`label->de`) but by an identifier, no column and no form field per language; new menus in
-  migrations get texts in all available languages until E2.
+  `lang/`, translatable values as `{language: text}`; guard rails until implementation in no. 36.
 - **Static analysis:** Larastan level 5 (`composer analyse`), baseline for the existing code that may only shrink
   (`StaticAnalysisBaselineTest`); own CI job before the tests. Target level 7 by 1.0.
 - **Architecture tests** (`tests/Unit/ArchitectureTest.php`): raw SQL, super admin detection, write path, read
@@ -511,6 +508,8 @@ no. n".
     (`Collator`), not in the database. *Why:* A new language should need no code, migration or data structure; today
     there are three fallback rules, language lists in constants and menus found by their German text. *Consequence:*
     From now on no new language list in code (always `AppLocale`), no constants with translations, no lookup by
-    `label->de`, new translatable values as `{language: text}`. Plugin API 1.13 names no fixed list
+    `label->de` (existing system menus excepted until E2), new translatable values as `{language: text}` without a
+    column or form field per language, new menus in migrations with texts in all available languages until E2; these
+    guard rails live only here, other documents refer to no. 36. Plugin API 1.13 names no fixed list
     (`Saft::locales()`, `Manual::LANGUAGES` deprecated); `saft-app/1` stays, the name suffices in one language. Stages
     E1–E6 as sub-issues of #78.
