@@ -182,7 +182,7 @@ class AppsTest extends DynamicDataTestCase
         $this->assertSame($app->id, $group->fresh()->app_id);
         $this->assertNull(Role::findByName(User::ROLE_SUPER_ADMIN)->app_id);
         $this->assertNull(Role::findByName(User::ROLE_DEFAULT)->app_id);
-        $this->assertNull(Menu::query()->whereNull('parent_id')->where('label->de', 'Administration')->value('app_id'), 'Administration bleibt System.');
+        $this->assertNull(Menu::query()->whereNull('parent_id')->where('system_key', 'admin')->value('app_id'), 'Administration bleibt System.');
         $this->assertSame(0, Menu::query()->where('route', 'like', 'filament.admin.resources.%')->whereNotNull('app_id')->count());
         $this->assertSame(0, ScheduledTask::query()->where('is_system', true)->whereNotNull('app_id')->count());
     }

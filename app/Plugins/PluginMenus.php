@@ -48,12 +48,15 @@ final class PluginMenus
 
     /**
      * Untermenü einer Gruppe (dritte Ebene): ohne eigenes Ziel; Filament öffnet beim Klick die erste Seite darin.
+     * Gefunden über eine übereinstimmende Bezeichnung in irgendeiner Sprache (Menu::matchesLabel), auch bei Systemmenüs
+     * über ihren Text aus lang/; groupKey kommt mit API 1.14 (E3).
      *
      * @param  array<string, string>  $label
      */
     private function subgroup(Menu $group, array $label): Menu
     {
-        $subgroup = Menu::query()->where('parent_id', $group->id)->whereNull('route')->whereNull('url')->where('label->de', $label['de'] ?? reset($label))->first();
+        $subgroup = Menu::query()->where('parent_id', $group->id)->whereNull('route')->whereNull('url')->orderBy('sort_order')->get()
+            ->first(static fn (Menu $m): bool => $m->matchesLabel($label));
 
         return $subgroup ?? Menu::create([
             'parent_id' => $group->id,
@@ -66,7 +69,8 @@ final class PluginMenus
     /** @param  array<string, string>  $label */
     private function group(array $label): Menu
     {
-        $group = Menu::query()->whereNull('parent_id')->whereNull('route')->whereNull('url')->where('label->de', $label['de'] ?? reset($label))->first();
+        $group = Menu::query()->whereNull('parent_id')->whereNull('route')->whereNull('url')->orderBy('sort_order')->get()
+            ->first(static fn (Menu $m): bool => $m->matchesLabel($label));
 
         return $group ?? Menu::create([
             'parent_id' => null,

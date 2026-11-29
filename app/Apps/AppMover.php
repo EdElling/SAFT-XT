@@ -20,6 +20,7 @@ use App\Models\ReportLink;
 use App\Models\Role;
 use App\Models\ScheduledTask;
 use App\Models\User;
+use App\Navigation\SystemMenus;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -372,10 +373,16 @@ final class AppMover
             $old = $old->parent;
         }
 
-        $label = $old?->getTranslations('label') ?: [...DataMenu::GROUP_LABELS, 'de' => DataMenu::GROUP_LABEL];
+        // Gleiche Kennung (Systemgruppe „Daten“) oder gleiche Bezeichnung in einer Sprache; ohne bisherige Gruppe „Daten“.
+        $key = $old === null ? SystemMenus::DATA : $old->system_key;
+        $candidates = Menu::query()->whereNull('parent_id')->whereNull('route')->whereNull('url')->where('app_id', $target->id)->get();
+        $existing = $key === null ? null : $candidates->first(static fn (Menu $m): bool => $m->system_key === $key);
+        $existing ??= $old === null ? null : $candidates->first(static fn (Menu $m): bool => $m->matchesLabel($old->displayTexts()));
 
-        return Menu::query()->whereNull('parent_id')->whereNull('route')->where('app_id', $target->id)->where('label->de', $label['de'] ?? '')->first()
-            ?? Menu::create(['app_id' => $target->id, 'label' => $label, 'icon' => $old?->icon, 'sort_order' => (int) ($old?->sort_order ?? 500), 'is_active' => true]);
+        return $existing ?? Menu::create([
+            'app_id' => $target->id, 'system_key' => $key, 'label' => $old?->getTranslations('label'), 'icon' => $old?->icon,
+            'sort_order' => (int) ($old?->sort_order ?? 500), 'is_active' => true,
+        ]);
     }
 
     /** @return list<int> Gruppe und alle Einträge darunter */

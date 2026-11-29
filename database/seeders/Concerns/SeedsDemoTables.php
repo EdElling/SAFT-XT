@@ -159,13 +159,19 @@ trait SeedsDemoTables
      * Untermenüs einer Demo-Gruppe (dritte Ebene) anlegen und Einträge dorthin umhängen – nur solche, die noch direkt in
      * der Gruppe oder schon im Untermenü liegen; anderswohin verschobene bleiben. Wiederholbar.
      *
-     * @param  list<array{label: array<string, string>, icon: string, sort_order: int, entries: list<array{0: 'table'|'report'|'route', 1: string}>}>  $submenus
+     * Ein Untermenü mit `key` ist ein Systemmenü (z. B. „Auswertungen“ = SystemMenus::REPORTS) ohne eigene Texte; die
+     * übrigen werden über eine übereinstimmende Bezeichnung in irgendeiner Sprache wiedergefunden.
+     *
+     * @param  list<array{key?: string, label?: array<string, string>, icon: string, sort_order: int, entries: list<array{0: 'table'|'report'|'route', 1: string}>}>  $submenus
      */
     protected function demoSubmenus(Menu $group, array $submenus): void
     {
         foreach ($submenus as $submenu) {
-            $parent = Menu::query()->where('parent_id', $group->id)->whereNull('route')->whereNull('url')->where('label->de', $submenu['label']['de'])->first()
-                ?? Menu::create(['parent_id' => $group->id, 'label' => $submenu['label'], 'icon' => $submenu['icon'], 'sort_order' => $submenu['sort_order'], 'is_active' => true]);
+            $groups = Menu::query()->where('parent_id', $group->id)->whereNull('route')->whereNull('url')->orderBy('sort_order')->get();
+            $parent = (isset($submenu['key'])
+                ? $groups->first(static fn (Menu $m): bool => $m->system_key === $submenu['key'])
+                : $groups->first(static fn (Menu $m): bool => $m->matchesLabel($submenu['label'] ?? [])))
+                ?? Menu::create(['parent_id' => $group->id, 'system_key' => $submenu['key'] ?? null, 'label' => $submenu['label'] ?? null, 'icon' => $submenu['icon'], 'sort_order' => $submenu['sort_order'], 'is_active' => true]);
 
             foreach ($submenu['entries'] as $index => [$kind, $key]) {
                 $query = Menu::query()->whereIn('parent_id', [$group->id, $parent->id]);
@@ -292,11 +298,19 @@ trait SeedsDemoTables
         $row->save();
     }
 
-    /** @param  array<string, string>  $labels  Bezeichnung je Sprache */
+    /**
+     * Oberste Gruppe der Demo: die Wurzelgruppe ihrer App, sonst eine mit übereinstimmender Bezeichnung, sonst neu.
+     *
+     * @param  array<string, string>  $labels  Bezeichnung je Sprache
+     */
     protected function demoGroup(array $labels, int $sortOrder): Menu
     {
-        return Menu::query()->whereNull('parent_id')->whereNull('route')->whereNull('url')->where('label->de', $labels['de'])->first()
-            ?? Menu::create(['app_id' => $this->demoApp()->id, 'label' => $labels, 'sort_order' => $sortOrder, 'is_active' => true]);
+        $app = $this->demoApp();
+        $roots = Menu::query()->whereNull('parent_id')->whereNull('route')->whereNull('url')->orderBy('sort_order')->get();
+
+        return $roots->first(static fn (Menu $m): bool => $m->app_id === $app->id && $m->system_key === null)
+            ?? $roots->first(static fn (Menu $m): bool => $m->matchesLabel($labels))
+            ?? Menu::create(['app_id' => $app->id, 'label' => $labels, 'sort_order' => $sortOrder, 'is_active' => true]);
     }
 
     /**

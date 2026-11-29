@@ -42,7 +42,7 @@ final class MenuTree
     public static function fromDatabase(): self
     {
         return new self(
-            Menu::query()->orderBy('sort_order')->orderedByLabel()->get(['id', 'parent_id', 'label']),
+            Menu::sortByLabel(Menu::query()->orderBy('sort_order')->get(['id', 'parent_id', 'system_key', 'label'])),
         );
     }
 

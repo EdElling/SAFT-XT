@@ -16,6 +16,7 @@ use App\Models\CustomTable;
 use App\Models\Menu;
 use App\Models\Report;
 use App\Navigation\MenuTree;
+use App\Navigation\SystemMenus;
 use App\Support\AppLocale;
 use Closure;
 use Filament\Forms\Components\CheckboxList;
@@ -25,6 +26,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -58,7 +60,21 @@ class MenuForm
                 Section::make(__('menus.form.entry'))
                     ->columns(2)
                     ->schema([
-                        TranslatableInputs::make('label', __('common.label'), required: true),
+                        // Systemmenü (Nr. 36): Text aus lang/ als Platzhalter, Pflicht nur ohne Kennung; gespeichert wird nur,
+                        // was die Person eingibt, geleert gilt wieder der mitgelieferte Text.
+                        TranslatableInputs::make('label', __('common.label'), required: true, configure: static function (TextInput $input, string $locale): void {
+                            $fallback = $input->getPlaceholder();
+                            $input
+                                ->required(static fn (?Menu $record): bool => $locale === AppLocale::default() && $record?->system_key === null)
+                                ->placeholder(static fn (?Menu $record): ?string => $record?->system_key === null
+                                    ? $fallback
+                                    : __('menus.form.system_placeholder', ['text' => (string) SystemMenus::text($record->system_key, $locale)]))
+                                ->extraInputAttributes(static fn (?Menu $record): array => $record?->system_key === null ? [] : ['class' => TranslatableInputs::FALLBACK_CLASS], merge: true);
+                        }),
+                        Text::make(static fn (?Menu $record): string => __('menus.form.system_menu', ['key' => (string) $record?->system_key]))
+                            ->color('gray')
+                            ->visible(static fn (?Menu $record): bool => $record?->system_key !== null)
+                            ->columnSpanFull(),
                         Select::make('parent_id')
                             ->label(__('menus.parent'))
                             ->placeholder(__('menus.root'))
@@ -275,8 +291,9 @@ class MenuForm
         $data['view_config'] = null;
 
         if ($type === self::TYPE_DIAGRAM) {
-            // Parameter {menu} = eigene ID; bei neuen Einträgen setzt ihn das Model nach dem Speichern.
-            return [...$data, 'route' => DataModelPage::ROUTE, 'route_parameters' => null, 'url' => null];
+            // Parameter {menu} = eigene ID; bei neuen Einträgen setzt ihn das Model nach dem Speichern. Einträge auf die
+            // Systemseite tragen deren Kennung: ohne eigenen Text gilt der aus lang/ (Nr. 36).
+            return [...$data, 'system_key' => SystemMenus::DATA_MODEL, 'route' => DataModelPage::ROUTE, 'route_parameters' => null, 'url' => null];
         }
 
         $data['route'] = $type === self::TYPE_ROUTE ? ($data['route'] ?? null) : null;

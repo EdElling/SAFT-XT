@@ -25,6 +25,7 @@ use App\Models\ReportLink;
 use App\Models\Role;
 use App\Models\ScheduledTask;
 use App\Models\User;
+use App\Navigation\SystemMenus;
 use App\Plugins\Context\SchemaExporter;
 use App\Plugins\Context\SchemaImporter;
 use App\Plugins\PluginRegistry;
@@ -364,11 +365,15 @@ final class AppInstaller
 
         foreach ($definition['menus'] as $menu) {
             $parent = $this->objects->menuParent($menu['parent'] === null ? null : (string) $menu['parent'], $menus);
+            // Systemmenü (Kennung): nur Texte speichern, die vom mitgelieferten Text dieser Installation abweichen.
+            $systemKey = filled($menu['system_key'] ?? null) ? (string) $menu['system_key'] : null;
+            $label = (array) ($menu['label'] ?? []);
             $menus[$menu['path']] = (int) Menu::query()->create([
                 'uuid' => $menu['key'],
                 'app_id' => $app->id,
                 'parent_id' => $parent,
-                'label' => $menu['label'],
+                'system_key' => $systemKey,
+                'label' => $systemKey === null ? $label : array_diff_assoc($label, SystemMenus::texts($systemKey)),
                 'icon' => $menu['icon'] ?? null,
                 'permission_name' => $menu['permission_name'] ?? null,
                 'sort_order' => (int) ($menu['sort_order'] ?? 0),

@@ -219,6 +219,14 @@ final class AppDefinitionValidator
 
         foreach ($menus as $i => $menu) {
             $this->key("menus[{$i}].key", $menu['key'] ?? null);
+
+            // Kennung eines Systemmenüs (I18N.md 6.1), additiv seit v0.12.0; ohne Kennung braucht der Eintrag einen Text.
+            if (isset($menu['system_key']) && (! is_string($menu['system_key']) || preg_match('/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/', $menu['system_key']) !== 1)) {
+                $this->fail("menus[{$i}].system_key", __('apps.definition.errors.name', ['name' => is_scalar($menu['system_key']) ? (string) $menu['system_key'] : '']));
+            } elseif (! isset($menu['system_key']) && (! is_array($menu['label'] ?? null) || blank(AppLocale::pick($menu['label'])))) {
+                $this->fail("menus[{$i}].label", __('apps.definition.errors.missing'));
+            }
+
             // Die übergeordnete Gruppe darf ausserhalb der App liegen (z. B. eine Systemgruppe); das Installieren legt
             // fehlende Gruppen an.
             $target = (array) ($menu['target'] ?? []);

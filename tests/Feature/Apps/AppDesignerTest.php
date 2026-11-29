@@ -24,6 +24,7 @@ use App\Models\Report;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\Navigation\SystemMenus;
 use App\Reports\Assistant\AssistantClient;
 use App\Reports\Assistant\AssistantReply;
 use App\Settings\AppSettings;
@@ -391,7 +392,8 @@ class AppDesignerTest extends DynamicDataTestCase
         $report = Report::query()->findOrFail($draft->reports[0]['report_id']);
         $this->assertTrue($report->is_shared);
         $this->assertSame($draft->app_id, $report->app_id, 'Gehört zur neuen App.');
-        $group = Menu::query()->where('app_id', $draft->app_id)->where('label->de', 'Auswertungen')->sole();
+        $group = Menu::query()->where('app_id', $draft->app_id)->where('system_key', SystemMenus::REPORTS)->sole();
+        $this->assertSame('Auswertungen', $group->getTranslation('label', 'de'), 'Text der Kennung aus lang/.');
         $this->assertSame(['Einnahmen je Kurs'], Menu::query()->where('parent_id', $group->id)->get()->map(fn (Menu $m): string => $m->getTranslation('label', 'de'))->all());
 
         // Nicht möglich: Grund und „Erneut versuchen“; das startet eine neue Arbeit, danach gelingt sie.

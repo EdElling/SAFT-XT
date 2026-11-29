@@ -384,9 +384,9 @@ damit die Administration sie mit vergibt.
 | `label` | Bezeichnung je Sprache (`de`, `en`, `fr`, `it`) |
 | `icon` | Heroicon, z. B. `heroicon-o-arrows-right-left` |
 | `permission` | Recht, das den Eintrag sichtbar macht (vollständiger Name) |
-| `group` | Menügruppe je Sprache; gefunden über die deutsche Bezeichnung, sonst neu angelegt; `null` = oberste Ebene |
+| `group` | Menügruppe je Sprache; gefunden über eine übereinstimmende Bezeichnung in irgendeiner Sprache (Systemgruppen wie „Daten“ über ihren mitgelieferten Text), sonst neu angelegt; `null` = oberste Ebene |
 | `sortOrder` | Reihenfolge innerhalb der Gruppe bzw. des Untermenüs |
-| `subgroup` | Untermenü innerhalb der Gruppe je Sprache (seit API 1.7), z. B. „Lager führen“; gefunden über die deutsche Bezeichnung, sonst neu angelegt; `null` = direkt in der Gruppe |
+| `subgroup` | Untermenü innerhalb der Gruppe je Sprache (seit API 1.7), z. B. „Lager führen“; gefunden wie die Gruppe, sonst neu angelegt; `null` = direkt in der Gruppe |
 
 Übernommen werden die Vorschläge erst, wenn die Administration auf der Seite **Plugins** „Menüeinträge anlegen“
 wählt. Danach sind es gewöhnliche Menüeinträge, die sich verschieben und umbenennen lassen. Schritt für Schritt:
@@ -1081,6 +1081,16 @@ irgendeiner – die eine Regel hinter `Translations::pick`, `HasTranslatedAttrib
 `documentRegion()`/`documentNumberLocale()` (Zahlenformat in Dokumenten) sowie `bcp47()`, `english()`, `aiHint()` und
 `importNumberFormat()` statt Abbildungen im Code. Die Einstellungen werden einmal je Request gelesen
 (`LocaleSettings`, scoped); `Translations::clean()` speichert immer `{sprache: text}`, nie einen einfachen Text.
+
+**Systemmenüs (E2).** Menüeinträge, die SAFT mitbringt, tragen eine Kennung in `menus.system_key` und keinen
+gespeicherten Text; die Texte stehen in `lang/<sprache>/menus.php` unter `system` und werden nur über
+`App\Navigation\SystemMenus` gelesen (`text()`, `texts()`, `keysMatching()`; die Kennungen enthalten Punkte, darum nie
+`__('menus.system.…')`). `Menu::getTranslation()` liefert den gespeicherten Text der Sprache, sonst den aus `lang/`;
+`getTranslations()` nur das Gespeicherte. Eine **Migration legt ein neues Systemmenü nur mit `system_key` an**, ohne
+Texte, und trägt den Text in allen verfügbaren Sprachen in `lang/*/menus.php` nach (`SystemMenusTest` prüft die
+Vollständigkeit); gefunden wird es über `where('system_key', …)`, nie über `label->de` (Architekturtest 6). Gruppen
+ohne Kennung (Plugins, Demos, Verschieben) findet `Menu::matchesLabel()` über eine übereinstimmende Bezeichnung in
+irgendeiner Sprache. Sortiert wird in PHP (`Menu::sortByLabel()`), weil Systemmenüs keinen gespeicherten Text haben.
 
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 

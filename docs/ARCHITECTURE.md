@@ -248,7 +248,7 @@ number backfill, bulk edit, app backup and the AI app designer run as work items
   `{language: text}`; guard rails for the remaining stages in no. 36.
 - **Static analysis:** Larastan level 5 (`composer analyse`), baseline for the existing code that may only shrink
   (`StaticAnalysisBaselineTest`); own CI job before the tests. Target level 7 by 1.0.
-- **Architecture tests** (`tests/Unit/ArchitectureTest.php`): raw SQL, super admin detection, write path, read
+- **Architecture tests** (`tests/Unit/ArchitectureTest.php`): raw SQL, super admin detection, write path, raw writes into `app_data`, no lookup by a label in a fixed language (`label->de`, no. 6), read
   sites. Also `MigrationNamingTest` (one gapless number sequence across `database/migrations` and
   `database/settings`), `PluginApiContractTest` (API contract), `FormulaSpecTest` and `FormulaConformanceTest`
   (formula language), `ManualStructureTest` (manuals and this document: anchors, same outline per language).
@@ -532,6 +532,15 @@ no. n".
     single rule "chain, then any" is `AppLocale::pick()`; `HasTranslatedAttributes` hooks it in via `normalizeLocale()`.
     Only choice lists had plain texts (migration 108). The app name must exist in one language (pulled forward from
     E3). `regions.CH` carries `bcp47` and `number_format` so that DOCX and import need no mappings in code.
+    *Addendum (29.11.2026, E2 implemented, EdElling/SAFT-XT-planung#80):* System menus carry `menus.system_key`
+    (`SystemMenus`, texts in `lang/*/menus.php` under `system`; migration 109 maps the existing rows by route or, one
+    last time, by `label->de` and removes only texts equal to the literals of the old migrations). Per language the
+    stored text is shown, otherwise the one from `lang/`; an own label applies only in its language. Groups without a
+    key (plugins, demos) are found by `Menu::matchesLabel()` through a match in any language; sorting happens in PHP
+    (`Menu::sortByLabel()`). `saft-app/1` gains `menus[].system_key` additively, the export includes the texts of all
+    available languages, the installer keeps only deviations. *Consequence:* New menus in migrations only with
+    `system_key` and without texts (text in `lang/*/menus.php`, `SystemMenusTest`); the exception "existing system
+    menus until E2" is gone, architecture test 6 checks `label->de` in `app/` and `database/seeders`.
 37. **Row-level access as a default scope, exceptions from the read-site inventory** (29.11.2026, B-020,
     EdElling/SAFT-XT-planung#23, ROW_ACCESS.md). Restrictions per role and table (system table `row_restrictions`,
     *view* and *change*) are read once per request by the scoped service `RowAccess`; several roles are combined with

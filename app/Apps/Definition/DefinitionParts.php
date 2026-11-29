@@ -93,10 +93,13 @@ final class DefinitionParts
             default => ['type' => 'group'],
         };
 
+        // Systemmenü: Kennung, als label die angezeigten Texte aller verfügbaren Sprachen – ältere Versionen brauchen einen
+        // Text, neuere finden die Gruppe über die Kennung und speichern nur Abweichungen (I18N.md 8.2, Punkt 5).
         return [
             'path' => (string) $this->refs->menuPath((int) $menu->id),
             'parent' => $menu->parent_id === null ? null : $this->refs->menuPath((int) $menu->parent_id),
-            'label' => $menu->getTranslations('label'),
+            ...($menu->system_key === null ? [] : ['system_key' => $menu->system_key]),
+            'label' => $menu->system_key === null ? $menu->getTranslations('label') : $menu->displayTexts(),
             'icon' => $menu->icon,
             'permission_name' => $menu->permission_name,
             'sort_order' => (int) $menu->sort_order,

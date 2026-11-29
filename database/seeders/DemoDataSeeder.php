@@ -8,6 +8,7 @@ use App\DynamicData\DataMenu;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\Menu;
+use App\Navigation\SystemMenus;
 use App\Services\DynamicSchemaService;
 use App\Support\Translations;
 use Database\Seeders\Concerns\SeedsDemoTables;
@@ -98,8 +99,8 @@ class DemoDataSeeder extends Seeder
      */
     private function shopGroup(): Menu
     {
-        $root = fn () => Menu::query()->whereNull('parent_id')->whereNull('route')->whereNull('url');
-        $existing = $root()->where('label->de', self::SHOP_GROUP['de'])->first();
+        $roots = Menu::query()->whereNull('parent_id')->whereNull('route')->whereNull('url')->orderBy('sort_order')->get();
+        $existing = $roots->first(static fn (Menu $m): bool => $m->matchesLabel(self::SHOP_GROUP));
 
         if ($existing instanceof Menu) {
             return $existing;
@@ -107,8 +108,8 @@ class DemoDataSeeder extends Seeder
 
         $legacy = Menu::query()->where('route', DataMenu::ROUTE)->where('route_parameters->table', 'kunden')->first()?->parent;
 
-        if ($legacy instanceof Menu && $legacy->parent_id === null && $legacy->getTranslation('label', 'de') === DataMenu::GROUP_LABEL) {
-            $legacy->update(['label' => self::SHOP_GROUP]);
+        if ($legacy instanceof Menu && $legacy->parent_id === null && $legacy->system_key === SystemMenus::DATA) {
+            $legacy->update(['system_key' => null, 'label' => self::SHOP_GROUP]);
 
             return $legacy;
         }

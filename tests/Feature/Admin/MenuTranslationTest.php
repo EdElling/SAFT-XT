@@ -13,6 +13,7 @@ use App\Models\CustomTable;
 use App\Models\Menu;
 use App\Navigation\MenuNavigationBuilder;
 use App\Navigation\MenuTree;
+use App\Navigation\SystemMenus;
 use Filament\Navigation\NavigationBuilder;
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
@@ -76,7 +77,7 @@ class MenuTranslationTest extends TestCase
 
     public function test_missing_translation_falls_back_to_german(): void
     {
-        $admin = Menu::where('label->de', 'Administration')->firstOrFail();
+        $admin = Menu::where('system_key', 'admin')->firstOrFail();
         Menu::create(['parent_id' => $admin->id, 'label' => ['de' => 'Nur Deutsch'], 'url' => 'https://example.com', 'sort_order' => 1]);
 
         app()->setLocale('en');
@@ -95,7 +96,7 @@ class MenuTranslationTest extends TestCase
 
         app()->setLocale('en');
         $this->assertSame(['Alpha', 'Zulu'], array_values(MenuTree::fromDatabase()->parentOptions()));
-        $this->assertSame('https://z.example', Menu::query()->orderedByLabel()->first()->url);
+        $this->assertSame('https://z.example', Menu::sortByLabel(Menu::query()->get())->first()->url);
     }
 
     public function test_form_saves_and_shows_every_language(): void
@@ -132,13 +133,13 @@ class MenuTranslationTest extends TestCase
     public function test_list_search_and_global_search_find_every_language(): void
     {
         $this->actingAs($this->superAdmin());
-        $admin = Menu::where('label->de', 'Administration')->firstOrFail();
-        $users = Menu::where('label->de', 'Benutzer')->firstOrFail();
+        $admin = Menu::where('system_key', 'admin')->firstOrFail();
+        $users = Menu::where('system_key', 'admin.access.users')->firstOrFail();
 
         Livewire::test(ListMenus::class)
             ->set('activeTab', 'all')
             ->searchTable('Activity')
-            ->assertCanSeeTableRecords([Menu::where('label->de', 'Änderungsprotokoll')->firstOrFail()])
+            ->assertCanSeeTableRecords([Menu::where('system_key', 'admin.operations.activity_log')->firstOrFail()])
             ->assertCanNotSeeTableRecords([$users, $admin])
             ->searchTable('Benutz')
             ->assertCanSeeTableRecords([$users]);
@@ -147,16 +148,79 @@ class MenuTranslationTest extends TestCase
         $this->assertSame(['Benutzer und Zugriff', 'Benutzer'], MenuResource::getGlobalSearchResults('Users')->map(fn ($result): string => (string) $result->title)->values()->all());
     }
 
-    public function test_data_group_is_created_in_both_languages_and_found_again(): void
+    public function test_data_group_is_a_system_menu_and_found_again(): void
     {
         $table = CustomTable::create(['name' => 'projekte', 'label' => 'Projekte']);
         $menu = app(DataMenu::class);
 
         $first = $menu->ensure($table);
         $group = $first->parent;
-        $this->assertEqualsCanonicalizing(['de' => 'Daten', 'en' => 'Data', 'fr' => 'Données', 'it' => 'Dati'], $group->getTranslations('label'));
+        $this->assertSame(SystemMenus::DATA, $group->system_key);
+        $this->assertSame([], $group->getTranslations('label'), 'Kein gespeicherter Text: der kommt aus lang/.');
+        $this->assertSame(['de' => 'Daten', 'en' => 'Data', 'fr' => 'Données', 'it' => 'Dati'], $group->displayTexts());
+        app()->setLocale('fr');
+        $this->assertSame('Données', $group->label);
+        app()->setLocale('de');
 
         $other = CustomTable::create(['name' => 'kunden', 'label' => 'Kunden']);
         $this->assertSame($group->id, $menu->ensure($other)->parent_id, 'Keine zweite Gruppe');
+    }
+
+    public function test_system_menu_form_shows_supplied_text_as_placeholder_and_stores_only_overrides(): void
+    {
+        $this->actingAs($this->superAdmin());
+        $users = Menu::where('system_key', 'admin.access.users')->firstOrFail();
+        $this->assertNull($users->getRawOriginal('label'), 'Der Seeder speichert keinen Text.');
+
+        // Ohne eigene Bezeichnung: Felder leer, Platzhalter mit dem mitgelieferten Text; Speichern ohne Text ist erlaubt.
+        Livewire::test(EditMenu::class, ['record' => $users->getRouteKey()])
+            ->assertFormSet(['label.de' => null, 'label.en' => null])
+            ->assertSee('Benutzer (mitgeliefert)')
+            ->assertSee('Users (mitgeliefert)')
+            ->assertSee('admin.access.users')
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertNull($users->fresh()->getRawOriginal('label'));
+
+        // Eigene Bezeichnung nur auf Deutsch: Englisch zeigt weiter den mitgelieferten Text.
+        Livewire::test(EditMenu::class, ['record' => $users->getRouteKey()])
+            ->fillForm(['label.de' => 'Personen'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $users->refresh();
+        $this->assertSame(['de' => 'Personen'], $users->getTranslations('label'));
+        $this->assertSame('Personen', $users->getTranslation('label', 'de'));
+        $this->assertSame('Users', $users->getTranslation('label', 'en'));
+        app()->setLocale('en');
+        $this->assertSame('Users', $users->label);
+        app()->setLocale('de');
+
+        // Geleert: wieder der mitgelieferte Text.
+        Livewire::test(EditMenu::class, ['record' => $users->getRouteKey()])
+            ->assertFormSet(['label.de' => 'Personen'])
+            ->fillForm(['label.de' => ''])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertSame([null, 'Benutzer'], [$users->fresh()->getRawOriginal('label'), $users->fresh()->label]);
+    }
+
+    public function test_unknown_system_key_falls_back_to_stored_texts(): void
+    {
+        $menu = Menu::create(['system_key' => 'future.key', 'label' => ['en' => 'Future'], 'url' => 'https://example.com', 'sort_order' => 1]);
+
+        app()->setLocale('de');
+        $this->assertSame('Future', $menu->label, 'Kein Text in lang/: Kette über die gespeicherten Texte.');
+    }
+
+    public function test_matching_label_in_any_language(): void
+    {
+        $data = app(DataMenu::class)->ensure(CustomTable::create(['name' => 'projekte', 'label' => 'Projekte']))->parent;
+        $own = Menu::create(['label' => ['de' => 'Lager', 'en' => 'Warehouse'], 'sort_order' => 1]);
+
+        $this->assertTrue($data->matchesLabel(['de' => 'Daten']), 'Systemgruppe über ihren Text aus lang/.');
+        $this->assertTrue($data->matchesLabel(['fr' => 'Données', 'de' => 'Anders']));
+        $this->assertFalse($data->matchesLabel(['de' => 'Lager']));
+        $this->assertTrue($own->matchesLabel(['en' => 'Warehouse']));
+        $this->assertFalse($own->matchesLabel(['fr' => 'Lager']), 'Gleicher Text in einer anderen Sprache zählt nicht.');
     }
 }

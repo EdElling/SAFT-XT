@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Filament\Concerns;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 /**
  * Für Create-/Edit-Pages: protokolliert Pivot-Änderungen (z. B. Rollen, Permissions),
  * die Filament per sync() schreibt und das Model-Audit daher nicht sieht.
  *
- * Die Page definiert auditedRelations(): ['relation' => 'titel_spalte'].
+ * Die Page definiert auditedRelations(): ['relation' => 'titel_spalte'] (auch qualifiziert, z. B. 'menus.label'); der
+ * Titel wird über das Model gelesen, damit Zugriffsmethoden greifen (z. B. der Text eines Systemmenüs aus lang/).
  */
 trait AuditsRelationChanges
 {
@@ -55,7 +57,8 @@ trait AuditsRelationChanges
 
         foreach ($this->auditedRelations() as $relation => $titleColumn) {
             /** @var list<string> $values */
-            $values = $record->{$relation}()->pluck($titleColumn)->map(fn (mixed $v): string => (string) $v)->values()->all();
+            $attribute = Str::afterLast($titleColumn, '.');
+            $values = $record->{$relation}()->get()->map(fn (Model $related): string => (string) $related->{$attribute})->values()->all();
             $snapshot[$relation] = $values;
         }
 

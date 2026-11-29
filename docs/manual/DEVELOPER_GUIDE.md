@@ -377,8 +377,8 @@ them as well.
 | `label` | label per language (`de`, `en`, `fr`, `it`) |
 | `icon` | Heroicon, e.g. `heroicon-o-arrows-right-left` |
 | `permission` | permission that makes the entry visible (full name) |
-| `group` | menu group per language; found by its German label, otherwise created; `null` = top level |
-| `subgroup` | submenu within the group per language (since API 1.7), e.g. "Warehouse operations"; found by its German label, otherwise created; `null` = directly in the group |
+| `group` | menu group per language; found by a matching label in any language (system groups such as “Data” by their supplied text), otherwise created; `null` = top level |
+| `subgroup` | submenu within the group per language (since API 1.7), e.g. "Warehouse operations"; found like the group, otherwise created; `null` = directly in the group |
 | `sortOrder` | order within the group or submenu |
 
 The suggestions are only adopted when the administration chooses “Create menu entries” on the **Plugins** page.
@@ -1063,6 +1063,16 @@ language if active, otherwise the default – for mails, notifications and the s
 `documentRegion()`/`documentNumberLocale()` (number format in documents) as well as `bcp47()`, `english()`, `aiHint()`
 and `importNumberFormat()` instead of mappings in code. The settings are read once per request (`LocaleSettings`,
 scoped); `Translations::clean()` always stores `{language: text}`, never a plain text.
+
+**System menus (E2).** Menu entries supplied by SAFT carry a key in `menus.system_key` and no stored text; the texts
+live in `lang/<language>/menus.php` under `system` and are read only through `App\Navigation\SystemMenus` (`text()`,
+`texts()`, `keysMatching()`; the keys contain dots, so never `__('menus.system.…')`). `Menu::getTranslation()` returns
+the stored text of the language, otherwise the one from `lang/`; `getTranslations()` only what is stored. A
+**migration creates a new system menu with `system_key` only**, without texts, and adds the text in every available
+language to `lang/*/menus.php` (`SystemMenusTest` checks completeness); it is found with `where('system_key', …)`,
+never by `label->de` (architecture test 6). Groups without a key (plugins, demos, moving) are found by
+`Menu::matchesLabel()` through a matching label in any language. Sorting happens in PHP (`Menu::sortByLabel()`)
+because system menus have no stored text.
 
 ## Appendix A – Step-by-step guides
 

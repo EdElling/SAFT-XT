@@ -9,6 +9,7 @@ use App\Filament\Pages\DataModelPage;
 use App\Models\CustomTable;
 use App\Models\Menu;
 use App\Navigation\MenuTree;
+use App\Navigation\SystemMenus;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -19,13 +20,8 @@ final class DataMenu
 {
     public const string ROUTE = 'filament.admin.pages.data';
 
-    public const string GROUP_LABEL = 'Daten';
-
     /** Einrückung je Ebene in der Gruppenauswahl (geschützte Leerzeichen, sonst kürzt der Browser sie). */
     private const string INDENT = "\u{00A0}\u{00A0}\u{00A0}\u{00A0}";
-
-    /** @var array<string, string> Bezeichnung der Gruppe in den übrigen Sprachen */
-    public const array GROUP_LABELS = ['en' => 'Data', 'fr' => 'Données', 'it' => 'Dati'];
 
     /**
      * Ansicht für Links ins Datenmodul: der erste aktive Menüeintrag der Tabelle, sofern er eine
@@ -121,7 +117,8 @@ final class DataMenu
         // Mit App: nur ihre Gruppen (B-107); System-Gruppen wie die Administration gehören zu keiner App.
         $groups = Menu::query()->whereNull('route')->whereNull('url')
             ->when($appId !== null, static fn ($q) => $q->where('app_id', $appId))
-            ->orderBy('sort_order')->orderedByLabel()->get(['id', 'parent_id', 'label', 'sort_order']);
+            ->orderBy('sort_order')->get(['id', 'parent_id', 'system_key', 'label', 'sort_order']);
+        $groups = Menu::sortByLabel($groups);
         $children = $groups->groupBy(fn (Menu $menu): string => (string) ($menu->parent_id ?? 'root'));
         $options = [];
 
@@ -141,7 +138,7 @@ final class DataMenu
 
         if ($this->findDataGroup($appId) === null) {
             // Vereinigung statt Spread: Spread nummeriert die Gruppen-IDs (numerische Schlüssel) neu.
-            $options = [self::NEW_DATA_GROUP => __('menus.form.data_group_new', ['group' => __('menus.form.data_group')])] + $options;
+            $options = [self::NEW_DATA_GROUP => __('menus.form.data_group_new', ['group' => SystemMenus::text(SystemMenus::DATA)])] + $options;
         }
 
         return $options;
@@ -153,10 +150,10 @@ final class DataMenu
         return (string) ($this->findDataGroup($appId)?->id ?? self::NEW_DATA_GROUP);
     }
 
-    /** Gruppe „Daten“ – mit App die dieser App (B-107). */
+    /** Gruppe „Daten“ (Systemmenü mit Kennung, Text aus lang/) – mit App die dieser App (B-107). */
     private function findDataGroup(?int $appId = null): ?Menu
     {
-        return Menu::query()->whereNull('parent_id')->whereNull('route')->whereNull('url')->where('label->de', self::GROUP_LABEL)
+        return Menu::query()->whereNull('parent_id')->whereNull('route')->whereNull('url')->where('system_key', SystemMenus::DATA)
             ->when($appId !== null, static fn ($q) => $q->where('app_id', $appId))
             ->first();
     }
@@ -164,11 +161,8 @@ final class DataMenu
     private function dataGroup(?int $appId = null): Menu
     {
         return $this->findDataGroup($appId)
-            ?? Menu::create(['app_id' => $appId, 'label' => [...self::GROUP_LABELS, 'de' => self::GROUP_LABEL], 'sort_order' => 500, 'is_active' => true]);
+            ?? Menu::create(['app_id' => $appId, 'system_key' => SystemMenus::DATA, 'sort_order' => 500, 'is_active' => true]);
     }
-
-    /** Bezeichnung des Menüeintrags „Datenmodell“ je Sprache (Demo-Daten). */
-    public const array DATA_MODEL_LABELS = ['de' => 'Datenmodell', 'en' => 'Data model', 'fr' => 'Modèle de données', 'it' => 'Modello dati'];
 
     /**
      * Legt in der Gruppe einen Eintrag „Datenmodell“ am Ende an, falls sie noch keinen hat
@@ -181,7 +175,7 @@ final class DataMenu
 
         return $existing ?? Menu::create([
             'parent_id' => $group->id,
-            'label' => self::DATA_MODEL_LABELS,
+            'system_key' => SystemMenus::DATA_MODEL,
             'route' => DataModelPage::ROUTE,
             'icon' => 'heroicon-o-share',
             'sort_order' => ((int) Menu::query()->where('parent_id', $group->id)->max('sort_order')) + 10,

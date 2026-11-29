@@ -113,7 +113,8 @@ final class ExternalDemoTablesSeeder
 
     private function researchGroup(): Menu
     {
-        return Menu::query()->whereNull('parent_id')->whereNull('route')->whereNull('url')->where('label->de', self::GROUP)->first()
+        return Menu::query()->whereNull('parent_id')->whereNull('route')->whereNull('url')->orderBy('sort_order')->get()
+            ->first(static fn (Menu $m): bool => $m->matchesLabel(self::GROUP_LABELS))
             ?? Menu::create(['label' => self::GROUP_LABELS, 'sort_order' => 450, 'is_active' => true]);
     }
 

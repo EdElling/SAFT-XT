@@ -252,7 +252,8 @@ Nachberechnung berechneter Felder, Nachnummerieren, Sammeländerung, App-Sicheru
 - **Statische Analyse:** Larastan Level 5 (`composer analyse`), Baseline für den Bestand, die nur kleiner werden darf
   (`StaticAnalysisBaselineTest`); eigener CI-Job vor den Tests. Ziel Level 7 bis 1.0.
 - **Architekturtests** (`tests/Unit/ArchitectureTest.php`): Raw-SQL, Super-Admin-Erkennung, Schreibweg,
-  Lesestellen. Dazu `MigrationNamingTest` (eine lückenlose Nummernfolge über `database/migrations` und
+  Lesestellen, rohes Schreiben in `app_data`, keine Suche über eine Bezeichnung in fester Sprache (`label->de`,
+  Nr. 6). Dazu `MigrationNamingTest` (eine lückenlose Nummernfolge über `database/migrations` und
   `database/settings`), `PluginApiContractTest` (API-Vertrag), `FormulaSpecTest` und `FormulaConformanceTest`
   (Formelsprache), `ManualStructureTest` (Handbücher und dieses Dokument: Sprungmarken, gleiche Gliederung je Sprache).
 - **Code-Stil:** Pint mit Preset `laravel` und `declare_strict_types`; nach `code:models` Pint laufen lassen, weil
@@ -550,6 +551,15 @@ durch Nr. n“ markiert.
     über `normalizeLocale()` ein. Nur Wertelisten hatten einfache Texte (Migration 108). Der App-Name muss in einer
     Sprache vorhanden sein (aus E3 vorgezogen). `regions.CH` trägt `bcp47` und `number_format`, damit DOCX und Import
     ohne Abbildungen im Code auskommen.
+    *Nachtrag (29.11.2026, E2 umgesetzt, EdElling/SAFT-XT-planung#80):* Systemmenüs tragen `menus.system_key`
+    (`SystemMenus`, Texte in `lang/*/menus.php` unter `system`, Migration 109 ordnet den Bestand über Route bzw. ein
+    letztes Mal über `label->de` zu und entfernt nur Texte, die den Literalen der alten Migrationen gleichen). Angezeigt
+    wird je Sprache der gespeicherte Text, sonst der aus `lang/`; eine eigene Bezeichnung gilt nur in ihrer Sprache.
+    Gruppen ohne Kennung (Plugins, Demos) findet `Menu::matchesLabel()` über eine Übereinstimmung in irgendeiner
+    Sprache; sortiert wird in PHP (`Menu::sortByLabel()`). `saft-app/1` bekommt additiv `menus[].system_key`, der
+    Export gibt die Texte aller verfügbaren Sprachen mit, der Installer behält nur Abweichungen. *Folge:* Neue Menüs in
+    Migrationen nur mit `system_key` und ohne Texte (Text in `lang/*/menus.php`, `SystemMenusTest`); die Ausnahme
+    „bestehende Systemmenüs bis E2“ entfällt, Architekturtest 6 prüft `label->de` in `app/` und `database/seeders`.
 37. **Zeilenrechte als voreingestellter Scope, Ausnahmen aus der Inventur der Lesestellen** (29.11.2026, B-020,
     EdElling/SAFT-XT-planung#23, ROW_ACCESS.md). Einschränkungen je Rolle und Tabelle (Systemtabelle
     `row_restrictions`, *sehen* und *ändern*) liest der scoped Dienst `RowAccess` einmal je Request; mehrere Rollen

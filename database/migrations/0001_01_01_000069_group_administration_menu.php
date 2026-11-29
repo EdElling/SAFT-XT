@@ -29,8 +29,10 @@ return new class extends Migration
             return;
         }
 
-        foreach (MenuSeeder::ADMIN_SUBMENUS as $submenu) {
-            $parent = Menu::query()->where('parent_id', $admin->id)->whereNull('route')->where('label->de', $submenu['label']['de'])->first();
+        // Deutsche Bezeichnungen der Untermenüs zur Zeit dieser Migration; seit Migration 000109 tragen sie eine Kennung,
+        // deren Rücknahme die Texte wieder einträgt.
+        foreach (['Benutzer und Zugriff', 'Datenbank', 'Anwendung', 'Betrieb'] as $label) {
+            $parent = Menu::query()->where('parent_id', $admin->id)->whereNull('route')->where('label->de', $label)->first();
 
             if ($parent !== null) {
                 Menu::query()->where('parent_id', $parent->id)->update(['parent_id' => $admin->id]);

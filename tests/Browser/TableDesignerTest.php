@@ -419,7 +419,7 @@ class TableDesignerTest extends DuskTestCase
         $table = $this->service()->createTable(['name' => 'ohne_menue', 'label' => 'Ohne Menü'], [
             ['name' => 'wert', 'label' => 'Wert', 'type' => 'string'],
         ]);
-        $data = Menu::query()->whereNull('parent_id')->where('label->de', 'Daten')->firstOrFail();
+        $data = Menu::query()->whereNull('parent_id')->where('system_key', 'data')->firstOrFail();
         $archive = Menu::create(['label' => ['de' => 'Archiv'], 'parent_id' => $data->id, 'sort_order' => 900, 'is_active' => true]);
 
         $this->browse(function (Browser $browser) use ($table, $data, $archive): void {

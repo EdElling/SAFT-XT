@@ -21,7 +21,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $uuid
  * @property int|null $app_id
  * @property int|null $parent_id
- * @property string $label übersetzbar, gespeichert als JSON je Sprache
+ * @property string|null $system_key Kennung eines Systemmenüs (Text aus lang/<sprache>/menus.php)
+ * @property string|null $label übersetzbar, gespeichert als JSON je Sprache; null = Text der Kennung
  * @property string|null $route
  * @property string|null $url
  * @property string|null $icon
@@ -52,6 +53,7 @@ class Menu extends Model
         'uuid',
         'app_id',
         'parent_id',
+        'system_key',
         'label',
         'route',
         'url',

@@ -11,11 +11,13 @@ use App\Models\AppDraft;
 use App\Models\Menu;
 use App\Models\Report;
 use App\Models\User;
+use App\Navigation\SystemMenus;
 use App\Reports\Assistant\AssistantResult;
 use App\Reports\Assistant\ReportAssistant;
 use App\Reports\Editor\DesignerState;
 use App\Reports\InvalidReportException;
 use App\Reports\ReportRunner;
+use App\Support\AppLocale;
 use Throwable;
 
 /**
@@ -31,9 +33,6 @@ final readonly class DraftReports
     public const string CREATED = 'created';
 
     public const string FAILED = 'failed';
-
-    /** Untermenü der App für die angelegten Auswertungen. */
-    public const array MENU = ['de' => 'Auswertungen', 'en' => 'Reports', 'fr' => 'Rapports', 'it' => 'Report'];
 
     public function __construct(
         private ReportAssistant $assistant,
@@ -166,14 +165,15 @@ final readonly class DraftReports
             return;
         }
 
-        $group = Menu::query()->where('parent_id', $root->id)->whereNull('route')->whereNull('url')->where('label->de', self::MENU['de'])->first()
-            ?? Menu::create(['app_id' => $draft->app_id, 'parent_id' => $root->id, 'label' => self::MENU, 'icon' => 'heroicon-o-presentation-chart-bar',
+        // Untergruppe „Auswertungen“ der App: Systemmenü mit Kennung, Text aus lang/.
+        $group = Menu::query()->where('parent_id', $root->id)->whereNull('route')->whereNull('url')->where('system_key', SystemMenus::REPORTS)->first()
+            ?? Menu::create(['app_id' => $draft->app_id, 'parent_id' => $root->id, 'system_key' => SystemMenus::REPORTS, 'icon' => 'heroicon-o-presentation-chart-bar',
                 'sort_order' => ((int) Menu::query()->where('parent_id', $root->id)->max('sort_order')) + 10, 'is_active' => true]);
 
         Menu::create([
             'app_id' => $draft->app_id,
             'parent_id' => $group->id,
-            'label' => array_fill_keys(array_keys(self::MENU), (string) $report->name),
+            'label' => array_fill_keys(AppLocale::available(), (string) $report->name),
             'route' => ReportResource::VIEW_ROUTE,
             'route_parameters' => ['record' => (string) $report->id],
             'icon' => 'heroicon-o-chart-bar',

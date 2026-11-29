@@ -8,6 +8,7 @@ use App\DynamicData\Rules\CopySource;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\Menu;
+use App\Navigation\SystemMenus;
 use App\Services\DynamicSchemaService;
 use Database\Seeders\Concerns\SeedsDemoTables;
 use Illuminate\Database\Seeder;
@@ -105,7 +106,7 @@ class VertriebDemoSeeder extends Seeder
                 'entries' => [['table', 'vertrieb_kunden'], ['table', 'vertrieb_events']],
             ],
             [
-                'label' => self::demoText('Auswertungen', 'Reports', 'Rapports', 'Report'), 'icon' => 'heroicon-o-presentation-chart-bar', 'sort_order' => 30,
+                'key' => SystemMenus::REPORTS, 'icon' => 'heroicon-o-presentation-chart-bar', 'sort_order' => 30,
                 'entries' => [['report', self::REPORT_STATUS], ['report', self::REPORT_ITEMS], ['report', self::REPORT_WON]],
             ],
         ]);

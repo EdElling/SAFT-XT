@@ -10,6 +10,7 @@ use App\DynamicData\Rules\CopySource;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\Menu;
+use App\Navigation\SystemMenus;
 use App\Reports\ReportExpression;
 use App\Services\DynamicSchemaService;
 use Database\Seeders\Concerns\SeedsDemoTables;
@@ -108,7 +109,7 @@ class LagerDemoSeeder extends Seeder
                 'entries' => [['table', 'lager_artikel'], ['table', 'lager_artikelgruppen'], ['table', 'lager_lieferanten'], ['table', 'lager_orte'], ['table', 'lager_mitarbeitende']],
             ],
             [
-                'label' => self::demoText('Auswertungen', 'Reports', 'Rapports', 'Report'), 'icon' => 'heroicon-o-presentation-chart-bar', 'sort_order' => 30,
+                'key' => SystemMenus::REPORTS, 'icon' => 'heroicon-o-presentation-chart-bar', 'sort_order' => 30,
                 'entries' => array_map(static fn (string $name): array => ['report', $name], [
                     self::REPORT_BELOW_MINIMUM, self::REPORT_BELOW_MINIMUM_COUNT, self::REPORT_STOCK_VALUE, self::REPORT_CALCULATION,
                     self::REPORT_MOVEMENT_FIGURES, self::REPORT_PURCHASES, self::REPORT_TEMPERATURE,

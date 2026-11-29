@@ -187,11 +187,22 @@ group. The following applies:
 - Like every entry, this one can be restricted by a **permission**. The diagram follows the colour scheme
   (light/dark); wide diagrams can be scrolled sideways.
 
-**Label per language:** The label has one tab per language: **Deutsch** (required), **English**, **Français** and
-**Italiano**. If a field stays empty, the German label appears in that language; a grey placeholder in the empty field
-points this out (“Leave empty to use Deutsch.”). The entries
-supplied with the application are already named in all four languages. Entries that the table designer creates for
-a table take over its display name in all languages and follow it whenever it changes.
+**Label per language:** The label has one tab per active language (e.g. **Deutsch**, **English**, **Français**,
+**Italiano**); it is required in the default language. If a field stays empty, the label of the default language
+appears in that language; a grey placeholder in the empty field points this out (“Leave empty to use Deutsch.”).
+Entries that the table designer creates for a table take over its display name in all languages and follow it
+whenever it changes.
+
+**System menus:** The entries supplied with the application (dashboard, documentation, reports, the administration
+with its submenus and pages, and per app the group “Data”, the “Data model” and the subgroup “Reports”) carry a
+**key** (e.g. `admin.access.users`); SAFT supplies their texts in every language, including languages added later. In
+the form these fields are therefore empty, the supplied text appears as a grey placeholder (“Users (supplied)”), and
+the key is shown below the field. A **label of your own** replaces the supplied text only in the language you enter
+it in; the other languages keep showing the supplied text. Clear the field and the supplied text applies again. The
+search of the menu administration and the global search find system menus even without a label of their own, in every
+active language. The key cannot be changed; re-running the basic setup (`php artisan db:seed --class=MenuSeeder`)
+resets own labels of system menus. When an app is exported, key and texts travel with it; an older installation shows
+the texts, a current one recognises the group by its key and keeps only labels that differ from the supplied text.
 
 **Icons:** The button on the right of the **Icon** field opens a dialog with all available icons, sorted by style on
 the tabs **Outline**, **Solid**, **Mini** and **Micro**. The search field filters immediately (e.g. "user"), the

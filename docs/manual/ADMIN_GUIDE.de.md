@@ -193,11 +193,23 @@ wird ein Eintrag verschoben, zeigt er automatisch die neue Gruppe. Es gilt:
 - Wie jeder Eintrag lässt sich auch dieser über ein **Recht** einschränken. Das Diagramm passt sich dem
   Farbschema (hell/dunkel) an; breite Diagramme lassen sich seitlich verschieben.
 
-**Bezeichnung je Sprache:** Die Bezeichnung hat einen Reiter je Sprache: **Deutsch** (Pflicht), **English**,
-**Français** und **Italiano**. Bleibt ein Feld leer, erscheint in dieser Sprache die deutsche Bezeichnung; darauf
-weist ein grauer Platzhalter im leeren Feld hin („Leer lassen, um Deutsch zu verwenden.“). Die
-mitgelieferten Einträge sind bereits in allen vier Sprachen benannt. Einträge, die der Table-Designer für eine Tabelle anlegt, übernehmen deren Anzeigenamen
-in allen Sprachen und folgen ihm bei jeder Änderung.
+**Bezeichnung je Sprache:** Die Bezeichnung hat einen Reiter je aktiver Sprache (z. B. **Deutsch**, **English**,
+**Français**, **Italiano**); in der Vorgabesprache ist sie Pflicht. Bleibt ein Feld leer, erscheint in dieser Sprache
+die Bezeichnung der Vorgabesprache; darauf weist ein grauer Platzhalter im leeren Feld hin („Leer lassen, um Deutsch zu
+verwenden.“). Einträge, die der Table-Designer für eine Tabelle anlegt, übernehmen deren Anzeigenamen in allen
+Sprachen und folgen ihm bei jeder Änderung.
+
+**Systemmenüs:** Die mitgelieferten Einträge (Dashboard, Dokumentation, Auswertungen, die Administration mit ihren
+Untermenüs und Seiten, je App die Gruppe „Daten“, das „Datenmodell“ und die Untergruppe „Auswertungen“) tragen eine
+**Kennung** (z. B. `admin.access.users`); ihre Texte bringt SAFT in allen Sprachen mit, auch in Sprachen, die später
+dazukommen. Im Formular stehen diese Felder deshalb leer, der mitgelieferte Text erscheint als grauer Platzhalter
+(„Benutzer (mitgeliefert)“), und unter dem Feld steht die Kennung. Eine **eigene Bezeichnung** ersetzt den
+mitgelieferten Text nur in der Sprache, in der Sie sie eintragen; die anderen Sprachen zeigen weiter den mitgelieferten
+Text. Leeren Sie das Feld, gilt wieder der mitgelieferte Text. Die Suche der Menüverwaltung und die globale Suche
+finden Systemmenüs auch ohne eigene Bezeichnung, in jeder aktiven Sprache. Die Kennung lässt sich nicht ändern; ein
+erneutes Einspielen der Grundausstattung (`php artisan db:seed --class=MenuSeeder`) setzt eigene Bezeichnungen der
+Systemmenüs zurück. Beim Export einer App reisen Kennung und Texte mit; eine ältere Installation zeigt die Texte, eine
+aktuelle erkennt die Gruppe an der Kennung und übernimmt nur Bezeichnungen, die vom mitgelieferten Text abweichen.
 
 **Icons:** Die Schaltfläche rechts im Feld **Icon** öffnet einen Auswahldialog mit allen vorhandenen Icons, getrennt
 nach Stil auf den Reitern **Outline**, **Solid**, **Mini** und **Micro**. Das Suchfeld filtert sofort (z. B. „user“),

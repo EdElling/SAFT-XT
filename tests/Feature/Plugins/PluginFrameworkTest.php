@@ -190,6 +190,18 @@ class PluginFrameworkTest extends TestCase
         $this->assertSame('Transfert', $entry->getTranslation('label', 'fr'));
     }
 
+    public function test_menu_suggestion_finds_its_group_by_any_matching_language(): void
+    {
+        // Gruppe nur auf Englisch benannt (E2: Übereinstimmung in irgendeiner Sprache statt label->de).
+        $group = Menu::create(['label' => ['en' => 'Warehouse (demo)'], 'sort_order' => 500, 'is_active' => true]);
+
+        app(PluginMenus::class)->adopt($this->plugin());
+
+        $entry = Menu::query()->where('route', Umbuchung::ROUTE)->sole();
+        $this->assertSame($group->id, $entry->parent?->parent_id, 'Vorhandene Gruppe wiederverwendet.');
+        $this->assertSame(1, Menu::query()->whereNull('parent_id')->whereNull('route')->whereNull('url')->where('app_id', $group->app_id)->count());
+    }
+
     public function test_plugins_page_needs_view_and_adopting_needs_manage(): void
     {
         $this->actingAs($this->userWithPermissions([]));

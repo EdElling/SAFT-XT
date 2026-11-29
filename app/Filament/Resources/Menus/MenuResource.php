@@ -12,10 +12,12 @@ use App\Filament\Resources\Menus\Schemas\MenuForm;
 use App\Filament\Resources\Menus\Tables\MenusTable;
 use App\Filament\Support\LocalizedTitleCase;
 use App\Models\Menu;
+use App\Navigation\SystemMenus;
 use App\Support\AppLocale;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class MenuResource extends Resource
 {
@@ -35,6 +37,14 @@ class MenuResource extends Resource
     public static function getGloballySearchableAttributes(): array
     {
         return array_map(static fn (string $locale): string => "label->{$locale}", AppLocale::active());
+    }
+
+    /** Systemmenüs ohne gespeicherten Text: über die Kennungen, deren Text aus lang/ passt (Nr. 36). */
+    public static function modifyGlobalSearchQuery(Builder $query, string $search): void
+    {
+        if (($keys = SystemMenus::keysMatching($search)) !== []) {
+            $query->orWhereIn('system_key', $keys);
+        }
     }
 
     public static function getModelLabel(): string

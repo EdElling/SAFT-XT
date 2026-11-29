@@ -13,9 +13,11 @@ use App\Models\Concerns\HasAuditLog;
 use App\Models\Concerns\HasStableKey;
 use App\Models\Concerns\HasTranslatedAttributes;
 use App\Navigation\MenuNavigationBuilder;
+use App\Navigation\SystemMenus;
 use App\Support\AppLocale;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -25,28 +27,81 @@ class Menu extends BaseMenu
     use BelongsToApp;
     use HasAuditLog;
     use HasStableKey;
-    use HasTranslatedAttributes;
+    use HasTranslatedAttributes {
+        getTranslation as private storedTranslation;
+    }
 
     /** Bezeichnung je Sprache; fehlt sie, erscheint eine vorhandene (siehe AppServiceProvider). */
     public array $translatable = ['label'];
+
+    /**
+     * Bezeichnung in der Sprache. Systemmenü (system_key, Nr. 36): die gespeicherte Bezeichnung dieser Sprache, sonst der
+     * Text aus lang/ derselben Sprache; erst eine unbekannte Kennung (App aus einer neueren Version) fällt auf die Kette
+     * der gespeicherten Texte zurück. getTranslations() liefert weiter nur das Gespeicherte (Formular, Export).
+     */
+    public function getTranslation(string $key, string $locale, bool $useFallbackLocale = true): mixed
+    {
+        if ($key !== 'label' || $this->system_key === null) {
+            return $this->storedTranslation($key, $locale, $useFallbackLocale);
+        }
+
+        $stored = $this->storedTranslation($key, $locale, false);
+
+        if (filled($stored)) {
+            return $stored;
+        }
+
+        return SystemMenus::text($this->system_key, $locale)
+            ?? ($useFallbackLocale ? AppLocale::pick($this->getTranslations($key), $locale) : null)
+            ?? ($useFallbackLocale ? $this->system_key : '');
+    }
+
+    /**
+     * Angezeigte Bezeichnung in allen verfügbaren Sprachen (Export, Vergleich mit Vorschlägen).
+     *
+     * @return array<string, string>
+     */
+    public function displayTexts(): array
+    {
+        $texts = [];
+
+        foreach (AppLocale::available() as $locale) {
+            // Ohne Rückfall: nur, was in dieser Sprache gespeichert ist oder aus lang/ kommt.
+            $texts[$locale] = (string) $this->getTranslation('label', $locale, false);
+        }
+
+        return array_filter($texts, filled(...));
+    }
+
+    /**
+     * Passt die Bezeichnung (je Sprache) zu diesem Eintrag? Ja, wenn beide in irgendeiner gemeinsamen Sprache denselben
+     * Text haben – für Gruppen ohne Kennung (Plugins, Demos, Verschieben), ohne eine Sprache zu bevorzugen.
+     *
+     * @param  array<string, string>  $label
+     */
+    public function matchesLabel(array $label): bool
+    {
+        return array_intersect_assoc($this->displayTexts(), array_filter($label, 'is_string')) !== [];
+    }
+
+    /**
+     * Sortiert Einträge nach Reihenfolge, bei gleicher Reihenfolge nach der angezeigten Bezeichnung in der aktuellen
+     * Sprache. In PHP, weil Systemmenüs keinen gespeicherten Text haben und JSON-Pfade je Datenbank anders sortieren
+     * (I18N.md 10); Collator folgt mit E4.
+     *
+     * @param  Collection<int, Menu>  $menus
+     * @return Collection<int, Menu>
+     */
+    public static function sortByLabel(Collection $menus): Collection
+    {
+        return $menus->sortBy([static fn (Menu $a, Menu $b): int => $a->sort_order <=> $b->sort_order ?: strnatcasecmp((string) $a->label, (string) $b->label)])->values();
+    }
 
     /** Spiegelt die DB-Defaults, damit das Audit-Log keine Phantom-Änderungen erzeugt. */
     protected $attributes = [
         'sort_order' => 0,
         'is_active' => true,
     ];
-
-    /**
-     * Sortierung nach der Bezeichnung in der aktuellen Sprache. JSON-Spalten selbst sind in
-     * PostgreSQL nicht sortierbar.
-     *
-     * @param  Builder<self>  $query
-     */
-    #[Scope]
-    protected function orderedByLabel(Builder $query): void
-    {
-        $query->orderBy('label->'.app()->getLocale())->orderBy('label->'.AppLocale::default());
-    }
 
     /** Während der Grundausstattung (MenuSeeder) entstehen System-Menüs ohne App. */
     private static bool $systemMenus = false;

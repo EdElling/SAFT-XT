@@ -202,11 +202,24 @@ dans plusieurs groupes, et si une entrée est déplacée, elle montre automatiqu
 - Comme toute entrée, celle-ci peut être restreinte par un **droit**. Le diagramme s’adapte au thème de couleurs
   (clair/sombre) ; les diagrammes larges peuvent être déplacés latéralement.
 
-**Libellé par langue :** le libellé a un onglet par langue : **Deutsch** (obligatoire), **English**, **Français** et
-**Italiano**. Si un champ reste vide, le libellé allemand s’affiche dans cette langue ; un texte gris dans le champ vide
-le rappelle (« Laisser vide pour utiliser Deutsch. »). Les entrées
-fournies sont déjà nommées dans les quatre langues. Les entrées que le Concepteur de tables crée pour une table
-reprennent son nom affiché dans toutes les langues et le suivent à chaque modification.
+**Libellé par langue :** le libellé a un onglet par langue active (p. ex. **Deutsch**, **English**, **Français**,
+**Italiano**) ; il est obligatoire dans la langue par défaut. Si un champ reste vide, le libellé de la langue par
+défaut s’affiche dans cette langue ; un texte gris dans le champ vide le rappelle (« Laisser vide pour utiliser
+Deutsch. »). Les entrées que le Concepteur de tables crée pour une table reprennent son nom affiché dans toutes les
+langues et le suivent à chaque modification.
+
+**Menus système :** les entrées fournies (tableau de bord, documentation, rapports, l’administration avec ses
+sous-menus et pages, et par app le groupe « Données », le « Modèle de données » et le sous-groupe « Rapports »)
+portent un **identifiant** (p. ex. `admin.access.users`) ; SAFT fournit leurs textes dans toutes les langues, y
+compris celles ajoutées plus tard. Dans le formulaire, ces champs sont donc vides, le texte fourni apparaît en gris
+comme texte indicatif (« Utilisateurs (fourni) ») et l’identifiant figure sous le champ. Un **libellé personnel** ne
+remplace le texte fourni que dans la langue où vous le saisissez ; les autres langues continuent d’afficher le texte
+fourni. Videz le champ et le texte fourni s’applique de nouveau. La recherche de la gestion des menus et la recherche
+globale trouvent les menus système même sans libellé personnel, dans chaque langue active. L’identifiant ne se modifie
+pas ; relancer l’installation de base (`php artisan db:seed --class=MenuSeeder`) réinitialise les libellés personnels
+des menus système. À l’export d’une app, identifiant et textes voyagent avec elle ; une installation plus ancienne
+affiche les textes, une installation actuelle reconnaît le groupe à son identifiant et ne reprend que les libellés qui
+diffèrent du texte fourni.
 
 **Icônes :** le bouton à droite du champ **Icône** ouvre une boîte de dialogue avec toutes les icônes disponibles,
 réparties par style dans les onglets **Contour**, **Plein**, **Mini** et **Micro**. Le champ de recherche filtre

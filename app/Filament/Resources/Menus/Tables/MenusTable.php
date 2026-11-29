@@ -9,6 +9,7 @@ use App\Filament\Support\MoveToAppAction;
 use App\Filament\Support\RowIcons;
 use App\Models\Menu;
 use App\Navigation\MenuTree;
+use App\Navigation\SystemMenus;
 use App\Support\AppLocale;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -34,10 +35,15 @@ class MenusTable
             ->columns([
                 TextColumn::make('label')
                     ->label(__('common.label'))
-                    // Die Spalte ist JSON: in jeder Sprache suchen.
+                    // Die Spalte ist JSON: in jeder aktiven Sprache suchen; Systemmenüs ohne gespeicherten Text über die
+                    // Kennungen, deren Text aus lang/ passt (Nr. 36).
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(function (Builder $q) use ($search): void {
                         foreach (AppLocale::active() as $locale) {
                             $q->orWhereLike("label->{$locale}", "%{$search}%");
+                        }
+
+                        if (($keys = SystemMenus::keysMatching($search)) !== []) {
+                            $q->orWhereIn('system_key', $keys);
                         }
                     }))
                     ->description(function (Menu $record) use ($tree): ?string {

@@ -12,6 +12,7 @@ use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\Menu;
 use App\Models\Role;
+use App\Navigation\SystemMenus;
 use App\Services\DynamicSchemaService;
 use Database\Seeders\Concerns\SeedsDemoTables;
 use Illuminate\Database\Seeder;
@@ -160,7 +161,7 @@ class GitarrenshopDemoSeeder extends Seeder
                 'entries' => [['table', 'gitarren_artikel'], ['table', 'gitarren_kunden'], ['table', 'gitarren_lieferanten']],
             ],
             [
-                'label' => self::demoText('Auswertungen', 'Reports', 'Rapports', 'Report'), 'icon' => 'heroicon-o-presentation-chart-bar', 'sort_order' => 30,
+                'key' => SystemMenus::REPORTS, 'icon' => 'heroicon-o-presentation-chart-bar', 'sort_order' => 30,
                 'entries' => [['report', self::REPORT_YEARS], ['report', self::REPORT_BALANCE], ['report', self::REPORT_BOOKINGS], ['report', self::REPORT_ITEMS]],
             ],
         ]);

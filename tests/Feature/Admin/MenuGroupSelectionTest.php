@@ -12,6 +12,7 @@ use App\Filament\Resources\TableConnector\Pages\CreateConnectedTable;
 use App\Models\App;
 use App\Models\CustomTable;
 use App\Models\Menu;
+use App\Navigation\SystemMenus;
 use App\Services\DynamicSchemaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -40,7 +41,7 @@ class MenuGroupSelectionTest extends TestCase
         parent::setUp();
         $this->seedAdminStructure();
 
-        $this->data = Menu::create(['label' => ['de' => 'Daten'], 'sort_order' => 500, 'is_active' => true]);
+        $this->data = Menu::create(['system_key' => SystemMenus::DATA, 'sort_order' => 500, 'is_active' => true]);
         $this->research = Menu::create(['label' => ['de' => 'Forschung'], 'parent_id' => $this->data->id, 'sort_order' => 10, 'is_active' => true]);
     }
 
@@ -60,10 +61,10 @@ class MenuGroupSelectionTest extends TestCase
             (string) $this->data->id => 'Daten',
             (string) $this->research->id => self::INDENT.'Daten › Forschung',
             (string) Menu::query()->where('label->de', 'Kennzahlen')->value('id') => 'Kennzahlen',
-            (string) Menu::query()->where('label->de', 'Administration')->value('id') => 'Administration',
-        ] + collect(['Benutzer und Zugriff', 'Datenbank', 'Anwendung', 'Betrieb'])->mapWithKeys(static fn (string $label): array => [
+            (string) Menu::query()->where('system_key', 'admin')->value('id') => 'Administration',
+        ] + collect(['admin.access' => 'Benutzer und Zugriff', 'admin.database' => 'Datenbank', 'admin.application' => 'Anwendung', 'admin.operations' => 'Betrieb'])->mapWithKeys(static fn (string $label, string $key): array => [
             // Vereinigung statt Spread: Spread nummeriert die numerischen Schlüssel (Menü-IDs) neu.
-            (string) Menu::query()->where('label->de', $label)->value('id') => self::INDENT.'Administration › '.$label,
+            (string) Menu::query()->where('system_key', $key)->value('id') => self::INDENT.'Administration › '.$label,
         ])->all(), $options);
         $this->assertArrayNotHasKey((string) $third->id, $options);
         // Einträge mit Seite (z. B. Dashboard) sind keine Gruppen.
@@ -159,7 +160,7 @@ class MenuGroupSelectionTest extends TestCase
         $first = self::ensureTestApp();
         $second = App::query()->create(['name' => ['de' => 'Zweite'], 'prefix' => 'zw', 'sort_order' => 99]);
         $this->data->update(['app_id' => $first->id]);
-        $secondData = Menu::create(['app_id' => $second->id, 'label' => ['de' => 'Daten'], 'sort_order' => 700, 'is_active' => true]);
+        $secondData = Menu::create(['app_id' => $second->id, 'system_key' => SystemMenus::DATA, 'sort_order' => 700, 'is_active' => true]);
         $this->prepareExternalDatabase();
         $connection = $this->researchConnection();
         $this->actingAs($this->superAdmin());

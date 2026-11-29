@@ -11,6 +11,7 @@ use App\Models\AppManual;
 use App\Models\CustomTable;
 use App\Models\Menu;
 use App\Models\Report;
+use App\Navigation\SystemMenus;
 use App\Reports\ChartData;
 use App\Reports\ReportRunner;
 use App\Services\DynamicSchemaService;
@@ -32,7 +33,7 @@ class DemoShopTest extends DynamicDataTestCase
             ['artikel', 'kunden', 'bestellungen', 'bestellpositionen'],
             Menu::query()->where('parent_id', $shop->id)->where('route', DataMenu::ROUTE)->get()->map(fn (Menu $m): string => $m->route_parameters['table'])->all(),
         );
-        $this->assertSame(0, Menu::query()->whereNull('parent_id')->where('label->de', DataMenu::GROUP_LABEL)->count(), 'Keine leere Gruppe „Daten“.');
+        $this->assertSame(0, Menu::query()->whereNull('parent_id')->where('system_key', SystemMenus::DATA)->count(), 'Keine leere Gruppe „Daten“.');
 
         $report = Report::query()->where('name', DemoDataSeeder::REPORT_NAME)->sole();
         $this->assertTrue($report->is_shared);
@@ -52,7 +53,8 @@ class DemoShopTest extends DynamicDataTestCase
 
         // Neue Tabellen landen weiterhin in „Daten“ (wird bei Bedarf angelegt).
         $table = app(DynamicSchemaService::class)->createTable(['app_id' => self::ensureTestApp()->id, 'name' => 'notizen', 'label' => 'Notizen']);
-        $this->assertSame(DataMenu::GROUP_LABEL, app(DataMenu::class)->ensure($table)->parent->getTranslation('label', 'de'));
+        $parent = app(DataMenu::class)->ensure($table)->parent;
+        $this->assertSame([SystemMenus::DATA, 'Daten', []], [$parent->system_key, $parent->getTranslation('label', 'de'), $parent->getTranslations('label')], 'Systemgruppe ohne gespeicherten Text.');
     }
 
     public function test_older_installation_renames_its_data_group(): void
@@ -60,11 +62,11 @@ class DemoShopTest extends DynamicDataTestCase
         // Zustand wie früher: Demo-Tabellen in der Gruppe „Daten“.
         $this->seed(DemoDataSeeder::class);
         $group = Menu::query()->whereNull('parent_id')->where('label->de', 'Shop (Demo)')->sole();
-        $group->update(['label' => [...DataMenu::GROUP_LABELS, 'de' => DataMenu::GROUP_LABEL]]);
+        $group->update(['system_key' => SystemMenus::DATA, 'label' => null]);
 
         $this->seed(DemoDataSeeder::class);
 
-        $this->assertSame('Shop (Demo)', $group->fresh()->getTranslation('label', 'de'));
+        $this->assertSame(['Shop (Demo)', null], [$group->fresh()->getTranslation('label', 'de'), $group->fresh()->system_key]);
         $this->assertSame(4, Menu::query()->where('parent_id', $group->id)->where('route', DataMenu::ROUTE)->count());
         $this->assertSame(1, Menu::query()->whereNull('parent_id')->whereNull('route')->whereNull('url')->count() - 1, 'Neben der Administration nur die Shop-Gruppe.');
     }

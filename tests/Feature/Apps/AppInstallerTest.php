@@ -19,6 +19,7 @@ use App\Models\ReportLink;
 use App\Models\Role;
 use App\Models\ScheduledTask;
 use App\Models\User;
+use App\Navigation\SystemMenus;
 use Illuminate\Support\Str;
 use Tests\Feature\DynamicData\DynamicDataTestCase;
 
@@ -56,6 +57,7 @@ class AppInstallerTest extends DynamicDataTestCase
         app(DataMenu::class)->create($orders, $group->id);
         $report = Report::query()->create(['name' => 'Umsatz', 'owner_id' => $this->admin->id, 'is_shared' => true, 'definition' => ['base' => $orders->id, 'fields' => [['key' => 'f1', 'path' => [$this->fieldId('vk_bestellungen', 'kunde_id')], 'field' => $this->fieldId('vk_kunden', 'firma')]]]]);
         Menu::create(['parent_id' => $group->id, 'label' => ['de' => 'Umsatz'], 'route' => 'filament.admin.resources.reports.view', 'route_parameters' => ['record' => (string) $report->id], 'sort_order' => 90]);
+        Menu::create(['parent_id' => $group->id, 'system_key' => SystemMenus::REPORTS, 'label' => ['en' => 'Statistics'], 'sort_order' => 95]);
         ReportLink::query()->create(['label' => ['de' => 'Zur Firma'], 'source_table_id' => $orders->id, 'source_field_id' => $this->fieldId('vk_bestellungen', 'nummer'), 'target_table_id' => $customers->id, 'target_field_id' => $this->fieldId('vk_kunden', 'firma')]);
 
         $role = Role::query()->create(['name' => 'vertrieb', 'guard_name' => 'web', 'app_id' => $this->sales->id]);
@@ -99,7 +101,7 @@ class AppInstallerTest extends DynamicDataTestCase
 
         $analysis = $this->installer()->analyze($definition);
         $this->assertSame([], $analysis->blockers);
-        $this->assertSame(['tables' => 2, 'fields' => 6, 'external_tables' => 0, 'report_links' => 1, 'reports' => 1, 'menus' => 4, 'roles' => 1, 'tasks' => 1, 'documents' => 0, 'manuals' => 1], $analysis->counts);
+        $this->assertSame(['tables' => 2, 'fields' => 6, 'external_tables' => 0, 'report_links' => 1, 'reports' => 1, 'menus' => 5, 'roles' => 1, 'tasks' => 1, 'documents' => 0, 'manuals' => 1], $analysis->counts);
 
         $app = $this->installer()->install($definition, null, $this->admin);
 
@@ -117,6 +119,9 @@ class AppInstallerTest extends DynamicDataTestCase
         $this->assertSame([$orders->id, $app->id, $this->admin->id], [(int) $report->definition['base'], $report->app_id, $report->owner_id]);
         $menu = Menu::query()->where('route', 'filament.admin.resources.reports.view')->sole();
         $this->assertSame((string) $report->id, $menu->route_parameters['record']);
+        // Systemgruppe (E2): Kennung übernommen, von den mitgegebenen Texten bleibt nur die Abweichung vom Text aus lang/.
+        $reports = Menu::query()->where('app_id', $app->id)->where('system_key', SystemMenus::REPORTS)->sole();
+        $this->assertSame([['en' => 'Statistics'], 'Auswertungen', 'Statistics'], [$reports->getTranslations('label'), $reports->getTranslation('label', 'de'), $reports->getTranslation('label', 'en')]);
         $this->assertSame($app->id, ReportLink::query()->sole()->app_id);
 
         $role = Role::findByName('vertrieb');
@@ -198,7 +203,7 @@ class AppInstallerTest extends DynamicDataTestCase
         $report = Report::query()->where('app_id', $copy->id)->sole();
         $this->assertSame($orders->id, (int) $report->definition['base']);
         $this->assertSame((string) $report->id, Menu::query()->where('app_id', $copy->id)->where('route', 'filament.admin.resources.reports.view')->sole()->route_parameters['record'], 'Menü zeigt auf die Auswertung der Kopie.');
-        $this->assertSame(1, Menu::query()->where('app_id', $copy->id)->whereNull('route')->count(), 'Eigene Gruppe, nicht die des Originals.');
+        $this->assertSame(1, Menu::query()->where('app_id', $copy->id)->whereNull('parent_id')->whereNull('route')->count(), 'Eigene Gruppe, nicht die des Originals.');
 
         $role = Role::findByName('vertrieb-vk2');
         $this->assertSame($copy->id, $role->app_id);

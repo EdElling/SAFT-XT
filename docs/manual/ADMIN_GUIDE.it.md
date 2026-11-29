@@ -197,11 +197,23 @@ viene spostata, mostra automaticamente il nuovo gruppo. Vale quanto segue:
 - Come ogni voce, anche questa si può limitare con un **diritto**. Il diagramma si adatta allo schema di colori
   (chiaro/scuro); i diagrammi larghi si possono spostare lateralmente.
 
-**Etichetta per lingua:** l’etichetta ha una scheda per lingua: **Deutsch** (obbligatorio), **English**, **Français**
-e **Italiano**. Se un campo resta vuoto, in quella lingua compare l’etichetta tedesca; lo ricorda un testo grigio nel
-campo vuoto («Lasciare vuoto per usare Deutsch.»). Le voci fornite
-sono già denominate in tutte e quattro le lingue. Le voci che il Designer di tabelle crea per una tabella riprendono
-il suo nome visualizzato in tutte le lingue e lo seguono a ogni modifica.
+**Etichetta per lingua:** l’etichetta ha una scheda per ogni lingua attiva (ad es. **Deutsch**, **English**,
+**Français**, **Italiano**); nella lingua predefinita è obbligatoria. Se un campo resta vuoto, in quella lingua compare
+l’etichetta della lingua predefinita; lo ricorda un testo grigio nel campo vuoto («Lasciare vuoto per usare Deutsch.»).
+Le voci che il Designer di tabelle crea per una tabella riprendono il suo nome visualizzato in tutte le lingue e lo
+seguono a ogni modifica.
+
+**Menu di sistema:** le voci fornite (dashboard, documentazione, report, l’amministrazione con i suoi sottomenu e
+pagine e, per ogni app, il gruppo «Dati», il «Modello dati» e il sottogruppo «Report») portano un **identificativo**
+(ad es. `admin.access.users`); SAFT fornisce i loro testi in tutte le lingue, anche in quelle aggiunte in seguito. Nel
+modulo questi campi sono quindi vuoti, il testo fornito compare in grigio come segnaposto («Utenti (fornito)») e sotto
+il campo è indicato l’identificativo. Una **denominazione propria** sostituisce il testo fornito solo nella lingua in
+cui la inserite; le altre lingue continuano a mostrare il testo fornito. Svuotando il campo vale di nuovo il testo
+fornito. La ricerca nella gestione dei menu e la ricerca globale trovano i menu di sistema anche senza denominazione
+propria, in ogni lingua attiva. L’identificativo non si può modificare; ripetere l’installazione di base (`php artisan
+db:seed --class=MenuSeeder`) ripristina le denominazioni proprie dei menu di sistema. Nell’esportazione di un’app
+identificativo e testi viaggiano insieme; un’installazione più vecchia mostra i testi, una attuale riconosce il gruppo
+dall’identificativo e riprende solo le denominazioni che differiscono dal testo fornito.
 
 **Icone:** il pulsante a destra nel campo **Icona** apre una finestra di selezione con tutte le icone disponibili,
 suddivise per stile nelle schede **Contorno**, **Pieno**, **Mini** e **Micro**. Il campo di ricerca filtra subito (ad

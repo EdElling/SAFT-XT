@@ -161,8 +161,8 @@ class ResourceFormsTest extends TestCase
 
     public function test_menu_cannot_become_its_own_descendant(): void
     {
-        $administration = Menu::where('label->de', 'Administration')->firstOrFail();
-        $users = Menu::where('label->de', 'Benutzer')->firstOrFail();
+        $administration = Menu::where('system_key', 'admin')->firstOrFail();
+        $users = Menu::where('system_key', 'admin.access.users')->firstOrFail();
 
         Livewire::test(EditMenu::class, ['record' => $administration->getRouteKey()])
             ->fillForm(['parent_id' => $users->id])
@@ -172,7 +172,7 @@ class ResourceFormsTest extends TestCase
 
     public function test_menu_depth_is_limited_to_three_levels(): void
     {
-        $users = Menu::where('label->de', 'Benutzer')->firstOrFail();
+        $users = Menu::where('system_key', 'admin.access.users')->firstOrFail();
         $level3 = Menu::create(['parent_id' => $users->id, 'label' => 'Ebene 3', 'route' => 'filament.admin.resources.users.index']);
 
         Livewire::test(CreateMenu::class)
@@ -183,7 +183,7 @@ class ResourceFormsTest extends TestCase
 
     public function test_switching_menu_type_clears_stale_target(): void
     {
-        $users = Menu::where('label->de', 'Benutzer')->firstOrFail();
+        $users = Menu::where('system_key', 'admin.access.users')->firstOrFail();
 
         Livewire::test(EditMenu::class, ['record' => $users->getRouteKey()])
             ->fillForm(['type' => 'url', 'url' => 'https://example.com'])

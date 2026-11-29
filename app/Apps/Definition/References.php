@@ -140,14 +140,14 @@ final class References
     private function menuPaths(): array
     {
         if ($this->menuPaths === null) {
-            $menus = Menu::query()->get(['id', 'parent_id', 'label'])->keyBy('id');
+            $menus = Menu::query()->get(['id', 'parent_id', 'system_key', 'label'])->keyBy('id');
             $this->menuPaths = [];
 
             foreach ($menus as $menu) {
                 $labels = [];
 
                 for ($current = $menu, $depth = 0; $current !== null && $depth < 10; $current = $menus->get((int) $current->parent_id), $depth++) {
-                    array_unshift($labels, self::defaultLabel($current->getTranslations('label')));
+                    array_unshift($labels, self::defaultLabel($current->displayTexts()));
                 }
 
                 $this->menuPaths[(int) $menu->id] = implode(' › ', $labels);

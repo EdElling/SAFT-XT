@@ -57,13 +57,12 @@ final class MenuNavigationBuilder
 
         // System-Einträge und die Menüs der aktuellen App (B-107).
         $appId = app(CurrentApp::class)->id($user);
-        $menus = Menu::query()
+        $menus = Menu::sortByLabel(Menu::query()
             ->active()
             ->visibleFor($user)
             ->where(static fn ($q) => $q->whereNull('app_id')->when($appId !== null, static fn ($q) => $q->orWhere('app_id', $appId)))
             ->orderBy('sort_order')
-            ->orderedByLabel()
-            ->get();
+            ->get());
 
         $reportIds = $menus->where('route', ReportResource::VIEW_ROUTE)->map(static fn (Menu $menu): int => (int) ($menu->route_parameters['record'] ?? 0))->filter()->unique()->values()->all();
         $this->reports = $reportIds === [] ? [] : Report::query()->whereIn('id', $reportIds)->get()->keyBy('id')->all();

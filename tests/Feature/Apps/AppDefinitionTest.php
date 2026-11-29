@@ -19,6 +19,7 @@ use App\Models\ReportLink;
 use App\Models\Role;
 use App\Models\ScheduledTask;
 use App\Models\User;
+use App\Navigation\SystemMenus;
 use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
@@ -68,6 +69,8 @@ class AppDefinitionTest extends DynamicDataTestCase
         app(DataMenu::class)->create($this->orders, $this->group->id);
         $this->report = Report::query()->create(['name' => 'Umsatz', 'owner_id' => auth()->id(), 'is_shared' => true, 'definition' => ['base' => $this->orders->id, 'fields' => []]]);
         Menu::create(['parent_id' => $this->group->id, 'label' => ['de' => 'Umsatz'], 'route' => 'filament.admin.resources.reports.view', 'route_parameters' => ['record' => (string) $this->report->id], 'sort_order' => 90]);
+        // Systemgruppe der App (E2): Kennung, eigener Text nur auf Englisch.
+        Menu::create(['parent_id' => $this->group->id, 'system_key' => SystemMenus::REPORTS, 'label' => ['en' => 'Statistics'], 'sort_order' => 95]);
         ReportLink::query()->create(['label' => ['de' => 'Zur Firma'], 'source_table_id' => $this->orders->id, 'source_field_id' => $this->fieldId('bestellungen', 'nummer'), 'target_table_id' => $this->customers->id, 'target_field_id' => $this->fieldId('kunden', 'firma')]);
 
         $this->role = Role::query()->create(['name' => 'vertrieb', 'guard_name' => 'web', 'app_id' => $this->sales->id]);
@@ -117,6 +120,10 @@ class AppDefinitionTest extends DynamicDataTestCase
         $this->assertSame('Verkauf', $definition['menus'][0]['path']);
         $this->assertContains('Verkauf › Umsatz', array_column($definition['menus'], 'path'));
         $this->assertNotContains('Administration', array_column($definition['menus'], 'path'));
+        // Systemgruppe: Kennung und die angezeigten Texte aller verfügbaren Sprachen (ältere Versionen brauchen einen Text).
+        $reports = collect($definition['menus'])->firstWhere('path', 'Verkauf › Auswertungen');
+        $this->assertSame(['reports', ['de' => 'Auswertungen', 'en' => 'Statistics', 'fr' => 'Rapports', 'it' => 'Report']], [$reports['system_key'], $reports['label']]);
+        $this->assertArrayNotHasKey('system_key', $definition['menus'][0], 'Gewöhnliche Gruppen ohne Kennung.');
         $json = json_encode($definition, JSON_UNESCAPED_UNICODE);
         $this->assertStringNotContainsString('hr_personen', $json);
         $this->assertStringNotContainsString(User::ROLE_SUPER_ADMIN, $json);

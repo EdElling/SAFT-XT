@@ -9,7 +9,6 @@ use App\Apps\Definition\AppDefinition;
 use App\Apps\Definition\AppInstaller;
 use App\DynamicData\Assistant\RuleText;
 use App\DynamicData\Assistant\TableProposalSchema;
-use App\DynamicData\DataMenu;
 use App\DynamicData\DataPermissions;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaCheck;
@@ -24,6 +23,7 @@ use App\Filament\Support\TableNameRule;
 use App\Models\App;
 use App\Models\CustomField;
 use App\Models\CustomTable;
+use App\Navigation\SystemMenus;
 use App\Plugins\Api\ApiManifest;
 use App\Support\AppLocale;
 use App\Support\IconCatalog;
@@ -451,9 +451,11 @@ final readonly class DraftCompiler
             }
         }
 
-        $modelPath = $root.' › '.$pick(DataMenu::DATA_MODEL_LABELS, 'Datenmodell');
+        // Systemmenü „Datenmodell“: Kennung, dazu die Texte aller verfügbaren Sprachen für ältere Versionen (I18N.md 8.2).
+        $modelLabels = SystemMenus::texts(SystemMenus::DATA_MODEL);
+        $modelPath = $root.' › '.$pick($modelLabels, SystemMenus::DATA_MODEL);
         $menuEntries[] = [
-            'key' => $key(), 'path' => $modelPath, 'parent' => $root, 'label' => DataMenu::DATA_MODEL_LABELS, 'icon' => 'heroicon-o-share',
+            'key' => $key(), 'path' => $modelPath, 'parent' => $root, 'system_key' => SystemMenus::DATA_MODEL, 'label' => $modelLabels, 'icon' => 'heroicon-o-share',
             'permission_name' => null, 'sort_order' => $order + 50, 'is_active' => true,
             'target' => ['type' => 'route', 'route' => DataModelPage::ROUTE, 'parameters' => ['menu' => 'menu:'.$modelPath]],
         ];

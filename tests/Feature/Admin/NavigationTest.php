@@ -55,7 +55,7 @@ class NavigationTest extends TestCase
 
     public function test_entry_with_unknown_route_is_hidden_without_error(): void
     {
-        $admin = Menu::where('label->de', 'Administration')->firstOrFail();
+        $admin = Menu::where('system_key', 'admin')->firstOrFail();
         Menu::create(['parent_id' => $admin->id, 'label' => 'Kaputt', 'route' => 'does.not.exist', 'sort_order' => 1]);
 
         $nav = $this->labels($this->superAdmin());
@@ -65,7 +65,7 @@ class NavigationTest extends TestCase
 
     public function test_inactive_entries_are_hidden(): void
     {
-        Menu::where('label->de', 'Rollen')->update(['is_active' => false]);
+        Menu::where('system_key', 'admin.access.roles')->update(['is_active' => false]);
 
         $nav = $this->labels($this->superAdmin());
 
@@ -87,7 +87,7 @@ class NavigationTest extends TestCase
         $this->assertNull($item->getUrl(), 'Container ohne Seite: Klick klappt auf/zu (PanelAppearance::submenuScript).');
 
         // Eine vierte Ebene wird nicht angezeigt.
-        $users = Menu::where('label->de', 'Benutzer')->firstOrFail();
+        $users = Menu::where('system_key', 'admin.access.users')->firstOrFail();
         Menu::create(['parent_id' => $users->id, 'label' => 'Zu tief', 'route' => 'filament.admin.resources.roles.index']);
         $builder = app(MenuNavigationBuilder::class)->build(new NavigationBuilder, $this->superAdmin());
         $group = collect($builder->getNavigation())->first(fn (NavigationGroup $g): bool => $g->getLabel() === 'Administration');
@@ -98,7 +98,7 @@ class NavigationTest extends TestCase
     public function test_navigation_is_built_once_per_request(): void
     {
         // B-068: Filament ruft die Navigation mehrfach ab; jeder Aufbau kostete bei einer entfernten Datenbank Sekunden.
-        $group = Menu::where('label->de', 'Administration')->firstOrFail();
+        $group = Menu::where('system_key', 'admin')->firstOrFail();
         foreach (range(1, 5) as $n) {
             $report = Report::query()->create(['name' => "Auswertung {$n}", 'definition' => ['base' => 0, 'fields' => []], 'is_shared' => true]);
             Menu::create(['parent_id' => $group->id, 'label' => "Auswertung {$n}", 'route' => 'filament.admin.resources.reports.view', 'route_parameters' => ['record' => (string) $report->id], 'sort_order' => 900 + $n, 'is_active' => true]);

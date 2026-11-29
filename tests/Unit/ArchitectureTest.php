@@ -24,6 +24,9 @@ use PHPUnit\Framework\TestCase;
  *    update, delete …) nur im Schreibweg, in den Dialekten, den Seedern und an begründeten Ausnahmen. Die wichtigste
  *    ist die Wiederherstellung einer App (ARCHITECTURE Nr. 34): Abgleich am RecordWriter vorbei, ohne Phasen.
  *    Geprüft wird heuristisch: Zeilen mit Schreibmethoden in Dateien, die Tabellen über qualify() ansprechen.
+ * 6. Kein Objekt wird über seine Bezeichnung in einer festen Sprache gefunden (`label->de`, Nr. 36, I18N.md 6.1):
+ *    Systemmenüs über `menus.system_key` (SystemMenus), Gruppen ohne Kennung über Menu::matchesLabel(). Die Suche der
+ *    Menüverwaltung über alle aktiven Sprachen (`label->{$locale}`) ist erlaubt. Alte Migrationen bleiben (Nr. 16).
  *
  * Eine neue Ausnahme braucht einen Grund in der Liste unten; der Zähler je Datei verhindert, dass
  * eine erlaubte Datei unbemerkt weitere Stellen bekommt.
@@ -82,6 +85,11 @@ class ArchitectureTest extends TestCase
         'app/Services/DynamicSchemaService.php' => [5, 'Strukturänderungen (Werte beim Typwechsel umsetzen) im Lock des DynamicSchemaService'],
     ];
 
+    /** Bezeichnung in einer festen Sprache als Suchpfad, z. B. 'label->de'. */
+    private const string FIXED_LANGUAGE_PATTERN = '/[\'"]label->[a-z]{2}[\'"]/';
+
+    private const array FIXED_LANGUAGE_HOMES = ['database/migrations/'];
+
     private const string READ_SITE_PATTERN = '/(?:DynamicRecord|self|static)::forTable(?:Name)?\(/';
 
     /** Das Model selbst (forTableName, Morph) und die Demo-Seeder, die ihre Daten mit festen Tabellen anlegen. */
@@ -113,6 +121,12 @@ class ArchitectureTest extends TestCase
         $this->assertRule(self::RAW_WRITE_PATTERN, self::RAW_WRITE_HOMES, self::RAW_WRITE_EXCEPTIONS,
             'Rohes Schreiben in app_data ausserhalb des Schreibwegs: RecordWriter nutzen oder Ausnahme mit Grund eintragen (Nr. 34)',
             static fn (string $file, string $source): bool => str_contains($source, '->qualify('));
+    }
+
+    public function test_no_lookup_by_label_in_a_fixed_language(): void
+    {
+        $this->assertRule(self::FIXED_LANGUAGE_PATTERN, self::FIXED_LANGUAGE_HOMES, [],
+            'Suche über die Bezeichnung in einer festen Sprache (Nr. 36): Systemmenüs über system_key (SystemMenus), andere Gruppen über Menu::matchesLabel()');
     }
 
     public function test_every_read_site_is_listed_with_a_reason(): void
