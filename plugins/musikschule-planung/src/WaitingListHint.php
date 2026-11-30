@@ -29,6 +29,8 @@ final class WaitingListHint
             return;
         }
 
+        // Alle Anmeldungen des Kurses, auch die, die die Zeilenrechte der Person ausblenden (API 1.13): sonst zählte der
+        // Listener freie Plätze und Wartende still falsch.
         $enrolments = Saft::table(School::ENROLMENTS)->withoutAuthorization()->query()->where('kurs', $course->getKey())->get();
         $free = (int) $course->getAttribute('max_teilnehmer') - $enrolments->where('status', 'aktiv')->count();
         $waiting = $enrolments->where('status', SemesterRollover::WAITING)->sortBy([['datum', 'asc'], ['id', 'asc']]);

@@ -31,7 +31,9 @@ final class LockArticleNumber
             return;
         }
 
-        // Ohne Rechteprüfung lesen: Die Regel gilt auch für Personen, die Lagerbewegungen nicht sehen dürfen.
+        // Ohne Rechteprüfung lesen: Die Regel gilt auch für Personen, die Lagerbewegungen nicht sehen dürfen – und
+        // über alle Bewegungen, nicht nur die, die ihre Zeilenrechte zeigen (API 1.13): mit Rechten wäre die Nummer
+        // für eine eingeschränkte Rolle still frei, statt dass eine Meldung käme.
         $used = Saft::table(self::MOVEMENTS)->withoutAuthorization()->query()
             ->where('artikel_id', $event->record->getKey())
             ->exists();

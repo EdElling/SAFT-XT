@@ -31,6 +31,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Plugins\PluginDependencies;
+use App\Plugins\PluginListenerScope;
 use App\Plugins\PluginPermissions;
 use App\Plugins\PluginRegistry;
 use App\Plugins\PluginStates;
@@ -111,6 +112,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singletonIf(PluginRegistry::class);
         $this->app->singleton(PluginDependencies::class);
         $this->app->scoped(PluginStates::class);
+        // Welches Plugin gerade einen Listener ausführt; Hinweis bei gefiltertem Lesen einmal je Request (B-020 Z2c-i).
+        $this->app->scoped(PluginListenerScope::class);
         // Aktive Sprachen, Vorgabe und Dokument-Region einmal je Request bzw. Arbeitsschritt (Nr. 36).
         $this->app->scoped(LocaleSettings::class);
     }

@@ -41,7 +41,10 @@
     "app/Filament/Resources/DocumentTemplates/Schemas/DocumentTemplateForm.php": {"count": 1, "scope": "person", "reason": "Auswahlliste der Beispieldatensätze für die Vorschau."},
     "app/Http/Controllers/RecordFileController.php": {"count": 1, "scope": "person", "reason": "Datei nur für einen sichtbaren Datensatz ausliefern."},
     "app/Livewire/DynamicDetailTable.php": {"count": 3, "scope": "person", "reason": "Detailtabelle: Kind-Datensätze und der Eltern-Datensatz, dazu der Schlüsseltyp."},
-    "app/Plugins/Api/DataTable.php": {"count": 2, "scope": "person", "reason": "Plugin-API query()/find(): gefiltert, solange authorizing an ist; nach withoutAuthorization() als System (ROW_ACCESS.md §7, Änderung der Plugin-API)."},
+    "app/Plugins/Api/DataTable.php": {"sites": [
+        {"scope": "person", "count": 1, "reason": "Plugin-API 1.13 (Z2c-h): records() für query(), find() und resolve() liest gefiltert, solange authorizing an ist (ROW_ACCESS.md §7)."},
+        {"scope": "system", "count": 1, "reason": "Nach withoutAuthorization() liest records() alle Datensätze: Hintergrundarbeit und Fachlogik eines Plugins, die den ganzen Bestand braucht."}
+    ]},
     "app/Services/DynamicSchemaService.php": {"count": 1, "scope": "system", "reason": "Tabellenregel gegen vorhandene Werte prüfen, bevor sie gespeichert wird."},
     "app/Work/Types/DocumentsWork.php": {"count": 1, "scope": "person", "reason": "Dokumente für die gewählten Datensätze; der Schritt läuft als die startende Person."},
     "app/Work/Types/ExportWork.php": {"count": 1, "scope": "person", "reason": "Export mit der Abfrage der Datenansicht; der Schritt läuft als die startende Person."},

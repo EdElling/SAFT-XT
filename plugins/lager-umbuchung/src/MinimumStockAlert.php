@@ -24,7 +24,9 @@ final class MinimumStockAlert
             return;
         }
 
-        // Lesen ohne Rechteprüfung: die Meldung soll auch kommen, wenn die Person Artikel nicht sehen darf.
+        // Lesen ohne Rechteprüfung: die Meldung soll auch kommen, wenn die Person Artikel nicht sehen darf – und der
+        // Gesamtbestand zählt alle Lagerorte, nicht nur die ihrer Zeilenrechte (API 1.13; sonst ein stiller Fehlalarm
+        // statt einer Meldung).
         $articleId = (int) $event->value('artikel_id');
         $article = Saft::table(StockTransfer::ARTICLES)->withoutAuthorization()->find($articleId);
         $minimum = $article?->getAttribute('mindestbestand');

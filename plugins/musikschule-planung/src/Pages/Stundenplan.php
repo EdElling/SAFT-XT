@@ -22,6 +22,9 @@ use Saft\MusikschulePlanung\School;
  * Stundenplan: Wochenraster eines Semesters je Lehrperson, Raum oder Schüler. Kurse als farbige Blöcke (Farbe je
  * Fach), Höhe nach Dauer, ein Klick öffnet den Kurs; Überschneidungen nebeneinander und rot umrandet. Kurse ohne Tag oder
  * Zeit stehen darunter.
+ *
+ * Liest ohne Rechteprüfung und damit ohne Zeilenrechte (API 1.13): Kurse und Anmeldungen, die die Zeilenrechte der
+ * Person ausblenden würden, erscheinen hier noch – Umstellung in EdElling/SAFT-XT-planung#138.
  */
 final class Stundenplan extends Page
 {

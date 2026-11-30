@@ -592,6 +592,15 @@ no. n".
     the copy in `app_data` (`SnapshotSources`, Z2c-c). If a column is missing in the snapshot, the restriction lets
     nothing through for its role (Z2c-d). `read-sites.json` has a `query_builder` part; architecture test 8 checks
     `person` ⇔ `RowFilter::apply()`, architecture test 4 also counts `forMorphType()` (subject of a log entry, `person`).
+    *Addendum (30.11.2026, Z2c implemented, EdElling/SAFT-XT-planung#90):* Plugin API 1.13: `DataTable::records()` is
+    the one read site of the plugin API (filtered while the permission check is on, otherwise `withoutRowAccess()`); a
+    key that is not visible is “not found” for `update`, `delete`, `version` and the file methods. The notice for
+    listeners comes from the scoped `PluginListenerScope` (stack of plugin ids, `PluginRegistry::listen()`), which
+    `RowAccessScope` asks when the rule is not “all” – once per plugin and table, without another query. The meta test
+    is a unit class of its own (`ReadSiteCoverageTest`, attribute `#[CoversReadSite]`), not an architecture test:
+    architecture tests check the app code, the meta test checks the tests. All `person` read sites were already
+    filtered after Z2b; part B only added their security tests. The pages of the example plugin Musikschule-Planung keep
+    reading without row access until EdElling/SAFT-XT-planung#138 (comment in the code).
 38. **Restriction as a third evaluation path of the formula language** (29.11.2026, B-020, ROW_ACCESS.md §4.2). The
     `RowFilterCompiler` translates the JSON tree of a formula into query-builder calls: fields, system columns,
     comparisons, `and`/`or`, empty, paths over several levels as `whereIn(fk, subquery)`, `exists()` as `whereExists`;

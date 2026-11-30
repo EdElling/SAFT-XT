@@ -210,6 +210,11 @@ final class StockLedger
         return $this->stocks()->query()->where('artikel_id', $article)->where('lagerort_id', $location)->first();
     }
 
+    /**
+     * Bestände ohne Rechteprüfung und ohne Zeilenrechte (API 1.13): Der Bestand eines Lagerorts ist ein Wert über alle
+     * Bewegungen. Mit Rechten sähe der Listener für eine eingeschränkte Rolle nur einen Teil und buchte still falsch,
+     * statt dass eine Meldung käme.
+     */
     private function stocks(): DataTable
     {
         return Saft::table(StockTransfer::STOCKS)->withoutAuthorization();

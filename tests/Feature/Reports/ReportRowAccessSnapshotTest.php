@@ -21,6 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Tests\Concerns\InteractsWithAdmin;
 use Tests\Concerns\UsesExternalResearchDatabase;
+use Tests\Support\CoversReadSite;
 use Tests\TestCase;
 
 /**
@@ -28,6 +29,7 @@ use Tests\TestCase;
  * auf die Kopie über deren eigene Spalten; Pfade gehen auf den Datenstand des Masters (ohne Stand nicht erfüllt); fehlt
  * eine Spalte im Datenstand, lässt die Einschränkung nichts durch und die Auswertung läuft weiter.
  */
+#[CoversReadSite('app/Reports/ReportQuery.php')]
 class ReportRowAccessSnapshotTest extends TestCase
 {
     use InteractsWithAdmin;

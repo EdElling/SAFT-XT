@@ -22,6 +22,9 @@ use Saft\MusikschulePlanung\School;
  * Präsenz erfassen: zu einer Lektion alle aktiv angemeldeten Schüler mit Status (Vorgabe: anwesend) und Bemerkung;
  * vorhandene Präsenzen werden geladen – auch von Schülern, die inzwischen nicht mehr aktiv angemeldet sind. Speichern
  * legt fehlende Präsenzen an und ändert geänderte, ohne Doppel, in einer Transaktion.
+ *
+ * Liest ohne Rechteprüfung und damit ohne Zeilenrechte (API 1.13): Eine Lehrperson mit der Einschränkung „nur eigene
+ * Kurse“ sieht hier noch alle Lektionen – Umstellung in EdElling/SAFT-XT-planung#138.
  */
 final class Praesenz extends Page
 {

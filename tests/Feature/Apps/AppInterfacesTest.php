@@ -34,6 +34,7 @@ use App\Reports\ReportRunner;
 use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 use Tests\Feature\DynamicData\DynamicDataTestCase;
+use Tests\Support\CoversReadSite;
 
 /** Schnittstellen zwischen Apps (B-107, Etappe 5a): freigeben, verknüpfen, Vertrag, Rechte, Lebenszyklus. */
 class AppInterfacesTest extends DynamicDataTestCase
@@ -273,6 +274,7 @@ class AppInterfacesTest extends DynamicDataTestCase
     }
 
     /** Freigegebene Tabellen lesen andere Apps bis Z5 ohne die Einschränkungen der freigebenden App (ROW_ACCESS.md Frage 3, B-020 Z2c). */
+    #[CoversReadSite('app/Reports/ReportQuery.php')]
     public function test_reports_read_shared_tables_without_row_restrictions(): void
     {
         $this->share(['name']);

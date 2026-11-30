@@ -58,7 +58,7 @@ A plugin is an ordinary **Composer package** with a plugin class and a service p
 | Kinds of scheduled tasks | classes implementing `App\Tasks\TaskType` |
 
 **What is guaranteed:** the programming interface for plugins (plugin API) has its **own version number**,
-independent of SAFT – currently **1.12**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
+independent of SAFT – currently **1.13**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, all classes under `App\Plugins\Api` (except
 `ApiManifest`), the test base `App\Plugins\Testing\PluginTestCase`, for kinds of scheduled tasks
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` and `App\Tasks\TaskSkipped`, for kinds of jobs `App\Work\WorkType`,
@@ -434,7 +434,7 @@ Saft::transaction(function (): void { /* several changes: all or nothing */ });
 | `->formFields(only: [...], except: [...])` | form fields from the table designer for your own forms |
 | `->files($record, 'field')`, `->attachFile($record, 'field', $file, $name)`, `->detachFile($record, 'field', $id)` | read, attach and remove files of a field of type “File” (since API 1.8, see below) |
 | `->url($record)` | address of the data view with the record selected (without `$record`: the table) – for links from your own pages; the data view checks the permissions (since API 1.9) |
-| `->withoutAuthorization()` | copy without permission checks, for background work |
+| `->withoutAuthorization()` | copy without permission checks and without row access (all records), for background work and business logic that needs the whole stock (since API 1.13, see below) |
 | `Saft::transaction(fn …)` | several changes as one unit. Each single change (`create`, `update`, `delete`) is already a transaction of its own across the record, totals in master records, files and the activity log (since API 1.10) |
 | `Saft::startWork($kind, $parameters)` | Start a [job](#a8-scheduled-tasks) (since API 1.10) as the signed-in person in their current app; returns the address of the job with its progress |
 | `Saft::afterCommit($callback)` | An outward effect (e-mail, call to a service) only after the running write has been committed (since API 1.10) – from a `RecordSaved` listener or inside `Saft::transaction()`; it does not run after a rollback, and runs at once when no write is in progress |
@@ -445,11 +445,18 @@ Saft::transaction(function (): void { /* several changes: all or nothing */ });
 scheduled task) or for deliberate system bookings, switch the check off with `withoutAuthorization()` – only where it
 is intended.
 
-**Row access (from v0.12.0):** If a role may only see certain records of a table, queries on records return only
-those while a person is signed in and may view the table – including `query()`, `find()` and direct queries on
-`DynamicRecord`, for example in a listener. Without a signed-in person (console, tasks) nothing is filtered. How this
-works together with `withoutAuthorization()` is settled by API 1.13 (follows with B-020 Z2c); until restrictions can be
-created in the role form (Z2d), nothing changes for plugins.
+**Row access (API 1.13, from v0.12.0):** If a role may only see certain records of a table, `query()`, `find()` and
+the resolution of a key in `update()`, `delete()`, `version()` and the file methods return only those records while a
+person is signed in and may view the table; a key that is not visible is “not found”. The same applies to direct
+queries on `DynamicRecord`, for example in a listener. Without a signed-in person (console, tasks) nothing is filtered.
+**`withoutAuthorization()` also switches row access off** and reads all records – for business logic that needs the
+whole stock (checking stock, locking a number, finding conflicts). The risk is the reverse of the data permissions: a
+forgotten `withoutAuthorization()` is not a leak, but a **silently wrong result** instead of a message – the listener
+of a person with a restricted role sees only a part and calculates with it. SAFT therefore writes a notice to the
+system log (`notice`, `row_access.listener_filtered` with plugin and table, once per request, plugin and table) as
+soon as a listener reads filtered from a table that is restricted for the person. Check these notices after setting up
+restrictions and give the reason for every `withoutAuthorization()` in a comment; the example plugins show this
+(`LockArticleNumber`, `StockLedger`, `School`).
 
 **Validation rules:** `create` and `update` check the same rules as data entry in SAFT: required fields, length,
 minimum and maximum, e-mail and URL, unique values, valid values of select lists, existing linked records and the
@@ -1016,7 +1023,7 @@ other entry.
 
 ## 18. API versions and change log
 
-The plugin API has its own version number **major.minor** (currently **1.12**). It is set in `config/saft.php`
+The plugin API has its own version number **major.minor** (currently **1.13**). It is set in `config/saft.php`
 (`api_versions`) and shown under **Documentation › About SAFT XT** and on the **Plugins** page.
 
 | Change | Version | Effect on plugins |
@@ -1044,6 +1051,7 @@ the guaranteed classes; `php artisan saft:plugins --check` checks this.
 
 | API | SAFT | Changes |
 |---|---|---|
+| **1.13** | 0.12.0 | **Row access** (B-020): `DataTable::query()`, `find()` and the resolution of a key (`update`, `delete`, `version`, files) return only the records the signed-in person sees under the restrictions of their roles; `withoutAuthorization()` reads all. If a `RecordListener` reads filtered from a table restricted for the person, a notice `row_access.listener_filtered` goes to the system log (chapter 9). No new classes; behaviour changed, but visible only once a role has restrictions (role form from Z2d) |
 | **1.12** | 0.11.0 | Event `AppDataRestored` (app, backup, tables): the data of an app was restored from an app backup, after the commit; the restore does not raise `RecordSaving`/`RecordSaved`/`RecordDeleting`/`RecordDeleted` (chapter 10). Writes into an app that is being backed up or restored are rejected with `BusinessRuleException` (code `apps.locked`) |
 | **1.11** | 0.10.0 | `DataAction::BULK` – bulk action for the selected records (Filament `BulkAction`, records as `$records`); SAFT hides it with the trash filter, checks `APP_DATA_BULK_MAX` and clears the selection afterwards (chapter 11). `ReportsPhaseProgress` – progress per phase of a job (appendix A.8) |
 | **1.10** | 0.6.0 | Every change through `DataTable` (also `$record->save()` on a record) runs in its own transaction across data and activity log; `RecordSaved` and `RecordDeleted` run **inside** that transaction – if a listener throws there, the triggering change is rolled back (previously only described that way in the documentation). `Saft::transaction()` and `DataTable::transaction()` combine several changes into one transaction (unchanged). Optimistic locking: `DataTable::version()`, `update()` with `$expectedVersion`, `StaleRecordException`. Kinds of jobs: `SaftPlugin::workTypes()`, `Saft::startWork()`, `WorkType`, `WorkPlan`, `WorkStep`, `StepOutcome`, `WritesRecords`, `CleansUp` (clean up on failure or cancellation), `LongSteps` (indivisible long steps such as AI requests). `Saft::afterCommit()` for outward effects only after the commit. New: `DynamicRecord::definition()` (internal, not part of the contract) |
@@ -1120,6 +1128,22 @@ reads the label without row access and, only for a restricted target table, a co
 (`DynamicTableBuilder::relationVisible()`). A record in `?sel=` that does not exist or is not visible gives 404 when the
 address is called. Restrictions cost one query per request (`QueryBudgetTest`); the measurement with many records runs
 with `SAFT_MEASURE=1 vendor/bin/phpunit -c phpunit.mysql.xml --filter RowAccessMeasureTest`.
+
+**Row access on the query builder, plugin API and meta test (B-020 Z2c, no. 37).** Read sites that bypass the model and
+read `app_data` or a connected connection with the query builder (`->table(` in a file with `qualify()`, `qualified()`
+or `ConnectionRegistry`) are listed in the **`query_builder`** part of `read-sites.json`; a `person` site calls
+**`RowFilter::apply($query, $table, $alias)`** per table or alias (reports: base in `WHERE`, joins in the `ON`
+condition, snapshots through `SnapshotSources`), **architecture test 8** checks `person` ⇔ `RowFilter::apply()`.
+Architecture test 4 also counts `DynamicRecord::forMorphType()` (subject of a log entry: only visible records give a
+link and a subject). `DataTable::records()` (private) is the one read site of the plugin API: filtered while the
+permission check is on, otherwise `withoutRowAccess()` (`person` 1, `system` 1 in the inventory). While a
+`RecordListener` runs, `App\Plugins\PluginListenerScope` (scoped) keeps the plugin id on a stack; `RowAccessScope`
+reports through `noticeFiltered()` once per plugin and table when the rule is not “all”. **Every `person` site needs a
+security test** with a restricted role (trait `Tests\Concerns\RestrictsRows`), marked with `#[CoversReadSite('app/…')]`
+(`tests/Support/CoversReadSite.php`) on the class or method in `tests/Feature`; `tests/Unit/ReadSiteCoverageTest.php`
+searches the attributes as text and fails when a `person` file has no test or an attribute points to a file that is not
+`person`. A new read site therefore means: an entry in `read-sites.json`, for `person` a test with the attribute, for
+`system` `withoutRowAccess()` with a reason.
 
 ## Appendix A – Step-by-step guides
 

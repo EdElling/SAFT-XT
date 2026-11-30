@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DynamicData\RowAccess;
 
 use App\Models\DynamicRecord;
+use App\Plugins\PluginListenerScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
@@ -18,6 +19,10 @@ use Illuminate\Database\Eloquent\Scope;
  * Ausnahmen sind genau die Lesestellen mit scope „system“ in tests/Fixtures/read-sites.json; sie rufen
  * withoutRowAccess() auf (lokaler Scope an DynamicRecord, Architekturtest 4). withoutGlobalScopes() ohne Argument würde auch diesen Scope entfernen
  * und ist an DynamicRecord-Abfragen verboten (Architekturtest 7).
+ *
+ * Liest ein Plugin-Listener (PluginListenerScope) eine Tabelle, die für die Person eingeschränkt ist, steht einmal je
+ * Plugin und Tabelle ein Hinweis im Systemprotokoll (Z2c-i): gefiltert ist die sichere Voreinstellung, aber Fachlogik,
+ * die alle Datensätze braucht, liest über die Plugin-API mit withoutAuthorization().
  */
 final class RowAccessScope implements Scope
 {
@@ -30,9 +35,18 @@ final class RowAccessScope implements Scope
             return;
         }
 
+        $rule = app(RowAccess::class)->forScope($table);
+
+        if ($rule->isAll()) {
+            return;
+        }
+
+        // Ein Plugin-Listener liest gefiltert: Hinweis im Systemprotokoll, einmal je Plugin und Tabelle (Z2c-i).
+        app(PluginListenerScope::class)->noticeFiltered($table->name);
+
         // Spalte für „keine“ (whereIn(…, []) wird zu 0 = 1): der Schlüssel bzw. bei angebundenen Tabellen ohne
         // Schlüssel die erste Spalte (TableDefinition::fromExternalTable), Z2b-a′.
-        app(RowAccess::class)->forScope($table)->apply($builder, self::qualifier($builder, $model), $model->getKeyName());
+        $rule->apply($builder, self::qualifier($builder, $model), $model->getKeyName());
     }
 
     /**

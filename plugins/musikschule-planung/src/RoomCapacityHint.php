@@ -25,6 +25,7 @@ final class RoomCapacityHint
             return;
         }
 
+        // Der Raum auch, wenn die Person Räume nicht oder nach ihren Zeilenrechten nicht sehen darf (API 1.13).
         $record = Saft::table(School::ROOMS)->withoutAuthorization()->find((int) $room);
         $places = $record?->getAttribute('plaetze');
         $max = (int) $event->value('max_teilnehmer');

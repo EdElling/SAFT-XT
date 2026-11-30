@@ -613,6 +613,15 @@ durch Nr. n“ markiert.
     `app_data` (`SnapshotSources`, Z2c-c). Fehlt eine Spalte im Datenstand, lässt die Einschränkung für ihre Rolle nichts
     durch (Z2c-d). `read-sites.json` hat einen Teil `query_builder`; Architekturtest 8 prüft `person` ⇔
     `RowFilter::apply()`, Architekturtest 4 zählt auch `forMorphType()` (Subjekt eines Protokolleintrags, `person`).
+    *Nachtrag (30.11.2026, Z2c umgesetzt, EdElling/SAFT-XT-planung#90):* Plugin-API 1.13: `DataTable::records()` ist
+    die eine Lesestelle der Plugin-API (gefiltert, solange die Rechteprüfung an ist, sonst `withoutRowAccess()`); ein
+    nicht sichtbarer Schlüssel ist für `update`, `delete`, `version` und die Dateimethoden „nicht gefunden“. Der Hinweis
+    bei Listenern kommt aus dem scoped `PluginListenerScope` (Stapel der Plugin-IDs, `PluginRegistry::listen()`), den
+    `RowAccessScope` fragt, wenn die Regel nicht „alle“ ist – einmal je Plugin und Tabelle, ohne weitere Abfrage. Der
+    Meta-Test ist eine eigene Unit-Klasse (`ReadSiteCoverageTest`, Attribut `#[CoversReadSite]`), kein Architekturtest:
+    Architekturtests prüfen den App-Code, der Meta-Test die Tests. Alle `person`-Lesestellen waren nach Z2b schon
+    gefiltert; Teil B brachte nur ihre Sicherheitstests. Die Seiten des Beispiel-Plugins Musikschule-Planung lesen bis
+    EdElling/SAFT-XT-planung#138 weiter ohne Zeilenrechte (Kommentar im Code).
 38. **Einschränkung als dritter Auswertungsweg der Formelsprache** (29.11.2026, B-020, ROW_ACCESS.md §4.2). Der
     `RowFilterCompiler` übersetzt den JSON-Baum einer Formel in Aufrufe des Query Builders: Felder, Systemspalten,
     Vergleiche, `and`/`or`, leer, Pfade über mehrere Ebenen als `whereIn(fk, Unterabfrage)`, `exists()` als

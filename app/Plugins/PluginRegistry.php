@@ -103,7 +103,11 @@ final class PluginRegistry
             Event::listen($listener->event, static function (RecordEvent $event) use ($listener, $plugin): void {
                 // Fehlen Tabellen oder Felder, die das Plugin braucht, ruht es.
                 if ($event->table === $listener->table && app(PluginDependencies::class)->satisfied($plugin)) {
-                    ($listener->handler instanceof Closure ? $listener->handler : app($listener->handler))($event);
+                    // Im Scope des Plugins: Liest der Handler eine für die Person eingeschränkte Tabelle gefiltert,
+                    // steht ein Hinweis im Systemprotokoll (PluginListenerScope, Z2c-i).
+                    app(PluginListenerScope::class)->within($plugin->id(), static function () use ($listener, $event): void {
+                        ($listener->handler instanceof Closure ? $listener->handler : app($listener->handler))($event);
+                    });
                 }
             });
         }

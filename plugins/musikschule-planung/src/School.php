@@ -12,6 +12,11 @@ use Illuminate\Support\Collection;
  * Zugriff auf die Tabellen der Musikschul-App (Demo „Musikschule“): Kurse mit Wochentag, Beginn und Dauer (aus der
  * Kursart), Überschneidungen. Gemeinsam für Stundenplan, Konfliktprüfung und Fortschreibung. Liest ohne Rechteprüfung –
  * wer was sehen bzw. ändern darf, prüfen Seite und Aktionen selbst.
+ *
+ * Ohne Rechteprüfung heisst seit API 1.13 auch ohne Zeilenrechte: Die Konfliktprüfung (CourseConflictGuard) und die
+ * Fortschreibung brauchen alle Kurse eines Semesters – mit Rechten übersähe ein Listener für eine eingeschränkte Rolle
+ * Konflikte, statt dass eine Meldung käme. Die Seiten Stundenplan und Präsenz zeigen damit aber auch Kurse, Lektionen
+ * und Anmeldungen, die die Zeilenrechte der Person ausblenden würden; das stellt EdElling/SAFT-XT-planung#138 um.
  */
 final class School
 {

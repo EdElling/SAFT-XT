@@ -28,10 +28,11 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Eine Tabelle für Plugins (über Saft::table()). Jede Methode prüft die Datenrechte der angemeldeten Person –
- * ausser nach withoutAuthorization() für Hintergrundarbeit. Anlegen und Ändern prüfen dieselben Regeln wie die
- * Erfassung in SAFT und schreiben ins Änderungsprotokoll; berechnete Felder werden berechnet. Schreiben ist nur in
- * Tabellen des Table-Designers möglich, angebundene Tabellen sind über die Schnittstelle nur lesbar.
+ * Eine Tabelle für Plugins (über Saft::table()). Jede Methode prüft die Datenrechte der angemeldeten Person, und
+ * gelesen werden nur die Datensätze, die sie nach den Zeilenrechten ihrer Rollen sieht (API 1.13) – ausser nach
+ * withoutAuthorization() für Hintergrundarbeit und Fachlogik, die alle Datensätze braucht. Anlegen und Ändern prüfen
+ * dieselben Regeln wie die Erfassung in SAFT und schreiben ins Änderungsprotokoll; berechnete Felder werden berechnet.
+ * Schreiben ist nur in Tabellen des Table-Designers möglich, angebundene Tabellen sind über die Schnittstelle nur lesbar.
  *
  * @api
  */
@@ -42,7 +43,11 @@ final class DataTable
     /** @internal Plugins erhalten Tabellen über Saft::table(). */
     public function __construct(private readonly CustomTable $table) {}
 
-    /** Kopie ohne Rechteprüfung, z. B. für geplante Aufgaben oder Ereignisse. Bewusst einsetzen. */
+    /**
+     * Kopie ohne Rechteprüfung und ohne Zeilenrechte (alle Datensätze), z. B. für geplante Aufgaben oder Listener, die
+     * den ganzen Bestand prüfen. Bewusst einsetzen: Ohne sie liefert ein Listener einer Person mit eingeschränkter Rolle
+     * ein gefiltertes, also fachlich falsches Ergebnis statt einer Meldung (Hinweis im Systemprotokoll, API 1.13).
+     */
     public function withoutAuthorization(): self
     {
         $copy = clone $this;
@@ -91,12 +96,12 @@ final class DataTable
         return DynamicDataPage::urlFor($this->table->name, $record instanceof DynamicRecord ? $record->getKey() : $record);
     }
 
-    /** Abfrage über alle Datensätze (ohne Papierkorb). */
+    /** Abfrage über die Datensätze, die die Person sehen darf (ohne Papierkorb); nach withoutAuthorization() alle. */
     public function query(): Builder
     {
         $this->authorize('view');
 
-        return DynamicRecord::forTable($this->table)->newQuery();
+        return $this->records();
     }
 
     public function find(int|string $id): ?DynamicRecord
@@ -284,7 +289,20 @@ final class DataTable
             return $record;
         }
 
-        return DynamicRecord::forTable($this->table)->newQuery()->findOrFail($record);
+        return $this->records()->findOrFail($record);
+    }
+
+    /**
+     * Die Datensätze der Tabelle (API 1.13, ROW_ACCESS.md §7): mit Zeilenrechten der angemeldeten Person, solange die
+     * Rechteprüfung an ist; nach withoutAuthorization() ohne (wie SAFTs eigene Regeln, scope system).
+     *
+     * @return Builder<DynamicRecord>
+     */
+    private function records(): Builder
+    {
+        $query = DynamicRecord::forTable($this->table)->newQuery();
+
+        return $this->authorizing ? $query : $query->withoutRowAccess();
     }
 
     /** Aktueller Stand des Datensatzes (ein übergebenes Objekt wird aufgefrischt), damit keine Datei verloren geht. */

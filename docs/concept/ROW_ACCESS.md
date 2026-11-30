@@ -1,7 +1,7 @@
 # Konzept: Rechte auf Zeilenebene in SAFT XT
 
 Stand: 30.11.2026 · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 geplant für
-v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b, Z2a, Z2b und Z2c Teil A am 30.11.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14, 16, 17, 18 und 19), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
+v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b, Z2a, Z2b und Z2c am 30.11.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14, 16, 17, 18 und 19), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
 27.11.2026, ergänzt um Hierarchien (Abschnitt 5) und Datenstufen des KI-Agenten (Abschnitt 10) · Backlog: B-020
 (Grundlage für B-134) · Architekturentscheidungen Nr. 37–40
 
@@ -352,7 +352,8 @@ Changelog, Entwicklerhandbuch und die Beispiel-Plugins nennen das ausdrücklich.
 - **Architekturtest 4** (erweitert): jede Lesestelle in der Inventur, `system` ⇔ `withoutRowAccess()`, auch für den
   Query Builder.
 - **Sicherheitstests:** Jede `person`-Lesestelle hat einen Test mit einer eingeschränkten Rolle (Anzahl, Seitenzahl,
-  Summe, Direktaufruf). Ein Meta-Test prüft, dass es zu jeder `person`-Stelle einen gibt. Compiler, Scope und
+  Summe, Direktaufruf), markiert mit `#[CoversReadSite('app/…')]`. Der Meta-Test `ReadSiteCoverageTest` prüft, dass es
+  zu jeder `person`-Stelle einen gibt und kein Attribut auf eine andere Datei zeigt (Z2c-j). Compiler, Scope und
   Auswertungen laufen auf allen drei Datenbanken.
 
 Bewusst **in Kauf genommen** (gehört ins Admin-Handbuch):
@@ -602,9 +603,38 @@ Begründung und hält das im Abschnitt „Ergebnis“ des Etappen-Issues fest.
     - **Z2c-f** Teil `query_builder` in `read-sites.json`, Architekturtest 8: `person` ⇔ `RowFilter::apply()`.
     - **Z2c-g** `forMorphType()` in der Inventur (RecordLink, Activity, DynamicAwareMorphTo): `person`, Link und Subjekt
       nur für sichtbare Datensätze.
-    - **Z2c-h** bis **Z2c-j** (Plugin-API 1.13, Hinweis bei Listenern, Meta-Test) folgen mit Teil B.
+    - **Z2c-h** Plugin-API 1.13: `DataTable` hat eine private Lesestelle `records()` für `query()`, `find()` und das
+      Auflösen eines Schlüssels (`update`, `delete`, `version`, Dateien): gefiltert, solange `authorizing` an ist, sonst
+      `withoutRowAccess()`; in `read-sites.json` `person` 1, `system` 1. Direkte Abfragen eines Plugins über
+      `DynamicRecord` bleiben gefiltert. Keine neuen Klassen, Schnappschuss mit Version 1.13.
+    - **Z2c-i** Hinweis bei Listenern: `PluginRegistry::listen()` führt den Handler im scoped `PluginListenerScope` aus
+      (Stapel von Plugin-IDs); `RowAccessScope::apply()` meldet über `noticeFiltered()` einmal je Plugin und Tabelle je
+      Instanz `Log::notice('row_access.listener_filtered', [plugin, table])`, wenn die Regel nicht „alle“ ist. Keine
+      zusätzliche Abfrage; mit `withoutAuthorization()` fehlt der Scope, also kein Hinweis.
+    - **Z2c-j** Meta-Test: Attribut `#[CoversReadSite('app/…')]` (`tests/Support`, Klasse oder Methode, wiederholbar),
+      in `tests/Feature` als Text gesucht; jede `person`-Datei beider Teile der Inventur braucht ≥ 1 Treffer, ein Attribut
+      auf eine Datei, die nicht `person` ist, schlägt fehl.
+    - **Z2c-k** Der Meta-Test ist eine eigene Unit-Klasse `ReadSiteCoverageTest`, nicht Architekturtest 9: Die
+      Architekturtests prüfen Regeln am App-Code, der Meta-Test durchsucht die Tests.
+    - **Z2c-l** Beispiel-Plugins: Listener (`LockArticleNumber`, `StockLedger`, `MinimumStockAlert`, `School`,
+      `WaitingListHint`, `RoomCapacityHint`) lesen mit `withoutAuthorization()` und nennen das Risiko im Kommentar.
+      `lager-tafel` liest auf Seiten mit Rechten (gefiltert), `lager-umbuchung` nur in Listenern. Die Seiten *Stundenplan*
+      und *Präsenz erfassen* von `musikschule-planung` zeigen Kurse, Lektionen und Anmeldungen ohne Zeilenrechte; die
+      Umstellung (Personen-Daten mit Rechten, Stammdaten ohne; verlangt das Tabellenrecht *sehen*) ist
+      EdElling/SAFT-XT-planung#138 (B-197, nach Z2d, v0.13.0), hier nur der Kommentar.
+    - **Z2c-m** Die Entdoppelung des Hinweises liegt im `PluginListenerScope` (je Request bzw. Arbeit), nicht im Dienst
+      `RowAccess`.
     - **Ergebnis Teil A (30.11.2026):** Z2c-a bis Z2c-g umgesetzt. In der Sitzung dazu entschieden: Der Join für die
       Bezeichnung eines Verknüpfungsfelds ist immer ein eigener Join ohne Zeilenrechte, sonst verschwände die
       Bezeichnung, sobald ein Pfadfeld über dieselbe Verknüpfung liest (Frage 1). Zeilenrechte folgen der angemeldeten
       Person (`auth()`), nicht dem an `ReportRunner::run()` übergebenen Benutzer; Arbeiten laufen als die startende
       Person (Nr. 19).
+    - **Ergebnis Teil B (30.11.2026):** Z2c-h bis Z2c-m umgesetzt. Sicherheitstests zu allen `person`-Lesestellen
+      (`RowAccessSitesTest`: Export, Datei-Download → 404, Sammeländerung – Auswahl schlägt bei einem nicht sichtbaren
+      Datensatz fehl und ändert nichts, Vorschau und Rücknahme überspringen –, Kopieren nur sichtbare Kinder,
+      Import-Zuordnung „nicht gefunden“, `RelationPreview`, `RecordLink`/`Activity`/`DynamicAwareMorphTo`;
+      `DocumentRowAccessTest`: Dokumente nur für sichtbare Datensätze, `RecordContext` ohne nicht sichtbare Verknüpfung
+      und Positionen, Vorschau nur mit sichtbaren Beispielen; `PluginRowAccessTest`: API 1.13 mit und ohne
+      `withoutAuthorization()`, Hinweis genau einmal). Alle vorhandenen Lesestellen waren schon gefiltert, kein Code musste
+      nachgezogen werden; neu nur `PluginListenerScope` (scoped im `AppServiceProvider`) und `DataTable::records()`. Trait
+      `Tests\Concerns\RestrictsRows` für Rollen mit Einschränkungen. Grün auf PostgreSQL, MySQL und MariaDB.

@@ -59,7 +59,7 @@ mitbringen:
 | Arten geplanter Aufgaben | Klassen, die `App\Tasks\TaskType` umsetzen |
 
 **Was zugesichert ist:** Die Programmierschnittstelle für Plugins (Plugin-API) hat eine **eigene Versionsnummer**,
-unabhängig von SAFT – derzeit **1.12**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
+unabhängig von SAFT – derzeit **1.13**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, alle Klassen unter `App\Plugins\Api` (ausser
 `ApiManifest`), die Test-Basis `App\Plugins\Testing\PluginTestCase`, für Arten geplanter Aufgaben
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` und `App\Tasks\TaskSkipped`, für Arten von Arbeiten `App\Work\WorkType`,
@@ -441,7 +441,7 @@ Saft::transaction(function (): void { /* mehrere Änderungen: alles oder nichts 
 | `->formFields(only: [...], except: [...])` | Formularfelder aus dem Table-Designer für eigene Masken |
 | `->files($datensatz, 'feld')`, `->attachFile($datensatz, 'feld', $datei, $name)`, `->detachFile($datensatz, 'feld', $id)` | Dateien eines Felds vom Typ „Datei“ lesen, anhängen und entfernen (seit API 1.8, siehe unten) |
 | `->url($datensatz)` | Adresse der Datenansicht, mit dem Datensatz ausgewählt (ohne `$datensatz`: die Tabelle) – für Links aus eigenen Seiten; die Rechte prüft die Datenansicht (seit API 1.9) |
-| `->withoutAuthorization()` | Kopie ohne Rechteprüfung, für Hintergrundarbeit |
+| `->withoutAuthorization()` | Kopie ohne Rechteprüfung und ohne Zeilenrechte (alle Datensätze), für Hintergrundarbeit und Fachlogik, die den ganzen Bestand braucht (seit API 1.13, siehe unten) |
 | `Saft::transaction(fn …)` | Mehrere Änderungen als Einheit. Jede einzelne Änderung (`create`, `update`, `delete`) ist für sich schon eine Transaktion über Datensatz, Summen in Master-Datensätzen, Dateien und Protokoll (seit API 1.10) |
 | `Saft::startWork($art, $parameter)` | Eine [Arbeit](#a8-geplante-aufgaben) starten (seit API 1.10), als angemeldete Person in ihrer aktuellen App; liefert die Adresse der Arbeit mit Fortschritt |
 | `Saft::afterCommit($callback)` | Wirkung nach aussen (E-Mail, Aufruf eines Dienstes) erst nach dem Commit des laufenden Schreibvorgangs (seit API 1.10) – aus einem `RecordSaved`-Listener oder innerhalb von `Saft::transaction()`; nach einem Rollback läuft sie nicht, ohne Schreibvorgang sofort |
@@ -452,11 +452,19 @@ Saft::transaction(function (): void { /* mehrere Änderungen: alles oder nichts 
 geplante Aufgabe) oder für bewusst systemseitige Buchungen schalten Sie die Prüfung mit `withoutAuthorization()` ab –
 nur dort, wo es fachlich gewollt ist.
 
-**Zeilenrechte (ab v0.12.0):** Darf eine Rolle in einer Tabelle nur bestimmte Datensätze sehen, liefern Abfragen auf
-Datensätze nur diese, solange eine Person angemeldet ist und die Tabelle sehen darf – auch `query()` und `find()` und
-direkte Abfragen auf `DynamicRecord`, etwa in einem Listener. Ohne angemeldete Person (Konsole, Aufgaben) wird nicht
-gefiltert. Wie sich das mit `withoutAuthorization()` verhält, regelt API 1.13 (folgt mit B-020 Z2c); bis jemand im
-Rollenformular eine Einschränkung anlegen kann (Z2d), ändert sich für Plugins nichts.
+**Zeilenrechte (API 1.13, ab v0.12.0):** Darf eine Rolle in einer Tabelle nur bestimmte Datensätze sehen, liefern
+`query()`, `find()` und das Auflösen eines Schlüssels in `update()`, `delete()`, `version()` und den Dateimethoden nur
+diese Datensätze, solange eine Person angemeldet ist und die Tabelle sehen darf; ein nicht sichtbarer Schlüssel ist
+„nicht gefunden“. Dasselbe gilt für direkte Abfragen auf `DynamicRecord`, etwa in einem Listener. Ohne angemeldete
+Person (Konsole, Aufgaben) wird nicht gefiltert. **`withoutAuthorization()` schaltet auch die Zeilenrechte ab** und
+liest alle Datensätze – für Fachlogik, die den ganzen Bestand braucht (Bestand prüfen, Nummer sperren, Konflikte
+suchen). Das Risiko ist umgekehrt wie bei den Datenrechten: Ein vergessenes `withoutAuthorization()` ergibt kein Leck,
+aber ein **stillschweigend falsches Ergebnis** statt einer Meldung – der Listener einer Person mit eingeschränkter
+Rolle sieht nur einen Teil und rechnet damit. Darum schreibt SAFT einen Hinweis ins Systemprotokoll (`notice`,
+`row_access.listener_filtered` mit Plugin und Tabelle, einmal je Request, Plugin und Tabelle), sobald ein Listener
+gefiltert auf eine Tabelle liest, die für die Person eingeschränkt ist. Prüfen Sie diese Hinweise nach dem Einrichten
+von Einschränkungen und begründen Sie jedes `withoutAuthorization()` im Kommentar; die Beispiel-Plugins zeigen das
+(`LockArticleNumber`, `StockLedger`, `School`).
 
 **Prüfregeln:** `create` und `update` prüfen dieselben Regeln wie die Erfassung in SAFT: Pflichtfelder, Länge,
 Minimum und Maximum, E-Mail und URL, eindeutige Werte, gültige Werte von Auswahllisten, vorhandene verknüpfte
@@ -1033,7 +1041,7 @@ wie bei jeder anderen Erfassung.
 
 ## 18. API-Versionen und Änderungsprotokoll
 
-Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.12**). Sie steht in `config/saft.php`
+Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.13**). Sie steht in `config/saft.php`
 (`api_versions`) und erscheint unter **Dokumentation › Über SAFT XT** sowie auf der Seite **Plugins**.
 
 | Änderung | Version | Wirkung für Plugins |
@@ -1062,6 +1070,7 @@ nicht bei jedem SAFT-Release. Verwenden Sie nur die zugesicherten Klassen; `php 
 
 | API | SAFT | Änderungen |
 |---|---|---|
+| **1.13** | 0.12.0 | **Zeilenrechte** (B-020): `DataTable::query()`, `find()` und das Auflösen eines Schlüssels (`update`, `delete`, `version`, Dateien) liefern nur die Datensätze, die die angemeldete Person nach den Einschränkungen ihrer Rollen sieht; `withoutAuthorization()` liest alle. Liest ein `RecordListener` gefiltert auf eine für die Person eingeschränkte Tabelle, steht ein Hinweis `row_access.listener_filtered` im Systemprotokoll (Kapitel 9). Keine neuen Klassen; Verhalten geändert, aber nur sichtbar, sobald eine Rolle Einschränkungen hat (Rollenformular ab Z2d) |
 | **1.12** | 0.11.0 | Ereignis `AppDataRestored` (App, Sicherung, Tabellen): die Daten einer App wurden aus einer App-Sicherung wiederhergestellt, nach dem Commit; die Wiederherstellung löst kein `RecordSaving`/`RecordSaved`/`RecordDeleting`/`RecordDeleted` aus (Kapitel 10). Schreibvorgänge in eine App, die gesichert oder wiederhergestellt wird, lehnt SAFT mit `BusinessRuleException` (Code `apps.locked`) ab |
 | **1.11** | 0.10.0 | `DataAction::BULK` – Sammelaktion für die ausgewählten Datensätze (Filament-`BulkAction`, Datensätze als `$records`); SAFT blendet sie im Papierkorb-Filter aus, prüft `APP_DATA_BULK_MAX` und hebt die Auswahl danach auf (Kapitel 11). `ReportsPhaseProgress` – Fortschritt je Phase einer Arbeit (Anhang A.8) |
 | **1.10** | 0.6.0 | Jede Änderung über `DataTable` (auch `$record->save()` auf einem Datensatz) läuft in einer eigenen Transaktion über Daten und Protokoll; `RecordSaved` und `RecordDeleted` laufen **innerhalb** dieser Transaktion – wirft ein Listener dort, wird die auslösende Änderung zurückgerollt (bisher nur in der Dokumentation so beschrieben). `Saft::transaction()` und `DataTable::transaction()` fassen mehrere Änderungen in einer Transaktion zusammen (unverändert). Optimistische Sperre: `DataTable::version()`, `update()` mit `$expectedVersion`, `StaleRecordException`. Arten von Arbeiten: `SaftPlugin::workTypes()`, `Saft::startWork()`, `WorkType`, `WorkPlan`, `WorkStep`, `StepOutcome`, `WritesRecords`, `CleansUp` (aufräumen bei Fehlschlag oder Abbruch), `LongSteps` (unteilbare lange Schritte, etwa KI-Anfragen). `Saft::afterCommit()` für Wirkungen nach aussen erst nach dem Commit. Neu: `DynamicRecord::definition()` (intern, kein Vertrag) |
@@ -1139,6 +1148,22 @@ Zeilenrechte und, nur bei eingeschränkter Zieltabelle, eine Spalte `feld__visib
 ergibt beim Aufruf über die Adresse 404. Die Einschränkungen kosten eine Abfrage je Request (`QueryBudgetTest`); den
 Messfall mit vielen Datensätzen startet `SAFT_MEASURE=1 vendor/bin/phpunit -c phpunit.mysql.xml --filter
 RowAccessMeasureTest`.
+
+**Zeilenrechte am Query Builder, Plugin-API und Meta-Test (B-020 Z2c, Nr. 37).** Lesestellen, die am Model vorbei mit
+dem Query Builder auf `app_data` oder eine angebundene Verbindung lesen (`->table(` in einer Datei mit `qualify()`,
+`qualified()` oder `ConnectionRegistry`), stehen im Teil **`query_builder`** von `read-sites.json`; eine `person`-Stelle
+ruft **`RowFilter::apply($query, $tabelle, $alias)`** je Tabelle bzw. Alias auf (Auswertungen: Basis im `WHERE`, Joins in
+der `ON`-Bedingung, Datenstände über `SnapshotSources`), **Architekturtest 8** prüft `person` ⇔ `RowFilter::apply()`.
+Architekturtest 4 zählt auch `DynamicRecord::forMorphType()` (Subjekt eines Protokolleintrags: nur sichtbare
+Datensätze ergeben Link und Subjekt). `DataTable::records()` (privat) ist die eine Lesestelle der Plugin-API: gefiltert,
+solange die Rechteprüfung an ist, sonst `withoutRowAccess()` (`person` 1, `system` 1 in der Inventur). Läuft ein
+`RecordListener`, hält `App\Plugins\PluginListenerScope` (scoped) die Plugin-ID auf einem Stapel; `RowAccessScope`
+meldet über `noticeFiltered()` einmal je Plugin und Tabelle, wenn die Regel nicht „alle“ ist. **Jede `person`-Stelle
+braucht einen Sicherheitstest** mit einer eingeschränkten Rolle (Trait `Tests\Concerns\RestrictsRows`), markiert mit
+`#[CoversReadSite('app/…')]` (`tests/Support/CoversReadSite.php`) an der Klasse oder Methode in `tests/Feature`;
+`tests/Unit/ReadSiteCoverageTest.php` sucht die Attribute als Text und schlägt fehl, wenn eine `person`-Datei keinen Test
+hat oder ein Attribut auf eine Datei zeigt, die nicht `person` ist. Eine neue Lesestelle heisst also: Eintrag in
+`read-sites.json`, bei `person` ein Test mit Attribut, bei `system` `withoutRowAccess()` mit Begründung.
 
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 

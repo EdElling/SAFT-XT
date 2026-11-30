@@ -17,6 +17,7 @@ use App\Reports\ReportDefinition;
 use App\Reports\ReportResult;
 use App\Reports\ReportRunner;
 use Tests\Feature\DynamicData\DynamicDataTestCase;
+use Tests\Support\CoversReadSite;
 
 /**
  * Zeilenrechte in Auswertungen (B-020 Z2c, ARCHITECTURE Nr. 37, ROW_ACCESS.md §7): jede beteiligte Tabelle mit der
@@ -25,6 +26,8 @@ use Tests\Feature\DynamicData\DynamicDataTestCase;
  * bleibt (Frage 1). Dazu die Abdeckung einer Verknüpfung für Auswertungen (ReportLinks). Läuft auf allen drei
  * Datenbanken.
  */
+#[CoversReadSite('app/Reports/ReportQuery.php')]
+#[CoversReadSite('app/Reports/Links/ReportLinks.php')]
 class ReportRowAccessTest extends DynamicDataTestCase
 {
     protected function setUp(): void

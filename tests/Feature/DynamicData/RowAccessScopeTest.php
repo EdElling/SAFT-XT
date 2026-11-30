@@ -26,6 +26,7 @@ use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Select;
 use Livewire\Livewire;
 use Tests\Fixtures\Work\VisibleRecordsWork;
+use Tests\Support\CoversReadSite;
 
 /**
  * Zeilenrechte in der Oberfläche (B-020 Z2b, ARCHITECTURE Nr. 37, ROW_ACCESS.md §6/§7): Sicherheitstests der
@@ -33,6 +34,10 @@ use Tests\Fixtures\Work\VisibleRecordsWork;
  * Detailtabelle und Kaskade, Auswahl einer Verknüpfung, Bezeichnung nicht sichtbarer verknüpfter Datensätze (anzeigen,
  * nicht verlinken), Verlauf; dazu system-Stellen, die alle Datensätze sehen, und zwei Arbeiten im selben Prozess.
  */
+#[CoversReadSite('app/DynamicData/Ui/DynamicTableBuilder.php')]
+#[CoversReadSite('app/Livewire/DynamicDetailTable.php')]
+#[CoversReadSite('app/DynamicData/Cascade/CascadeResolver.php')]
+#[CoversReadSite('app/DynamicData/Ui/DynamicFormBuilder.php')]
 class RowAccessScopeTest extends DynamicDataTestCase
 {
     private CustomTable $kunden;
