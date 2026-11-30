@@ -262,12 +262,16 @@ class CascadeTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($acme): void {
             $this->login($browser, self::ADMIN);
 
-            foreach (['abc', '999999', '99999999999999999999'] as $invalid) {
-                $browser->visit('/admin/data/kunden?sel='.$invalid)
-                    ->waitForText('ACME GmbH', 15)
-                    ->assertPresent(self::SELECTOR_SIDEBAR)
-                    ->waitUsing(15, 100, fn (): bool => ! str_contains($this->urlQuery($browser), 'sel='));
-                $this->assertSame([], $this->selectedRows($browser), $invalid);
+            // Kein Schlüssel: Auswahl verschwindet aus der Adresse.
+            $browser->visit('/admin/data/kunden?sel=abc')
+                ->waitForText('ACME GmbH', 15)
+                ->assertPresent(self::SELECTOR_SIDEBAR)
+                ->waitUsing(15, 100, fn (): bool => ! str_contains($this->urlQuery($browser), 'sel='));
+            $this->assertSame([], $this->selectedRows($browser));
+
+            // Nicht vorhandener (oder nicht sichtbarer) Datensatz über die Adresse: 404 (B-020 Z2b-d).
+            foreach (['999999', '99999999999999999999'] as $missing) {
+                $browser->visit('/admin/data/kunden?sel='.$missing)->waitForText('Nicht gefunden', 15)->assertDontSee('ACME GmbH');
             }
 
             $browser->visit("/admin/data/kunden?sel={$acme},99999:1")
@@ -331,6 +335,11 @@ class CascadeTest extends DuskTestCase
         return $browser->clickAtXPath("(//table[contains(@class, 'fi-ta-table')])[{$table}]//tr[contains(@class, 'fi-ta-row')][contains(., '{$text}')]//td[".self::DATA_CELL.'][1]');
     }
 
+    private function clickRowByFirstCell(Browser $browser, int $table, string $text): Browser
+    {
+        return $browser->clickAtXPath("(//table[contains(@class, 'fi-ta-table')])[{$table}]//tr[contains(@class, 'fi-ta-row')]//td[".self::DATA_CELL."][1][contains(., '{$text}')]");
+    }
+
     /** KAS-14 */
     public function test_cascade_stops_after_four_levels(): void
     {
@@ -388,10 +397,12 @@ class CascadeTest extends DuskTestCase
         $this->browse(function (Browser $browser): void {
             $this->login($browser, self::ADMIN)->visit('/admin/data/kategorien')->waitForText('Oberste', 15);
 
-            $this->clickRowInTable($browser, 1, 'Oberste')->waitUsing(15, 100, fn (): bool => count($browser->elements('table.fi-ta-table')) === 2);
+            // Erste Spalte: Seit die Bezeichnung der Verknüpfung auf die eigene Tabelle erscheint, steht „Oberste“ auch
+            // in der Spalte „Eltern“ der Zeile „Mittlere“.
+            $this->clickRowByFirstCell($browser, 1, 'Oberste')->waitUsing(15, 100, fn (): bool => count($browser->elements('table.fi-ta-table')) === 2);
             $this->assertStringContainsString('Mittlere', $this->firstRowText($browser, 2));
 
-            $this->clickRowInTable($browser, 2, 'Mittlere')->waitUsing(15, 100, fn (): bool => count($browser->elements('table.fi-ta-table')) === 3);
+            $this->clickRowByFirstCell($browser, 2, 'Mittlere')->waitUsing(15, 100, fn (): bool => count($browser->elements('table.fi-ta-table')) === 3);
             $this->assertStringContainsString('Unterste', $this->firstRowText($browser, 3));
             $this->assertCount(2, $this->selectedRows($browser));
             $browser->assertDontSee('Unerwarteter Fehler');
