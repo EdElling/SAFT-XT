@@ -2,7 +2,7 @@
 
 [English](METRICS.md) · **Deutsch**
 
-Stand: 27.11.2026, Version 0.9.0 (Commit `76701a7`). Gezählt werden nur Dateien unter Versionskontrolle
+Stand: 30.11.2026, Version 0.11.0, 0.12.0 in Arbeit (Commit `ea673fc`). Gezählt werden nur Dateien unter Versionskontrolle
 (`git ls-files`), ohne `vendor/` und `node_modules/`. Die Zahlen veralten mit jedem Commit; wie sie entstehen, steht
 am Ende.
 
@@ -10,13 +10,13 @@ am Ende.
 
 | Kennzahl | Wert |
 |---|---:|
-| PHP-Zeilen gesamt | 163'806 in 1'352 Dateien |
-| davon Anwendung (`app/`) | 77'962 in 630 Dateien (ca. 54'000 ohne Leer- und Kommentarzeilen) |
-| davon Tests (`tests/`) | 47'842 in 243 Dateien |
-| Testfälle Unit, Feature, Plugins | 1'480 |
-| Testfälle Browser (Dusk) | 304 |
-| Handbuchzeilen (fünf Handbücher, alle Sprachen) | 17'228 |
-| Commits / Releases | 224 / 12 (v0.1.0 bis v0.8.0; 0.9.0 noch ohne Tag) |
+| PHP-Zeilen gesamt | 185'099 in 1'461 Dateien |
+| davon Anwendung (`app/`) | 88'310 in 686 Dateien (ca. 61'000 ohne Leer- und Kommentarzeilen) |
+| davon Tests (`tests/`) | 55'968 in 279 Dateien |
+| Testfälle Unit, Feature, Plugins | 1'752 |
+| Testfälle Browser (Dusk) | 324 |
+| Handbuchzeilen (fünf Handbücher, alle Sprachen) | 19'167 |
+| Commits / Releases | 308 / 15 (v0.1.0 bis v0.11.0; 0.12.0 in Arbeit) |
 
 ## Codezeilen
 
@@ -24,15 +24,15 @@ Zeilen einschliesslich Leer- und Kommentarzeilen.
 
 | Bereich | Dateien | Zeilen |
 |---|---:|---:|
-| `app/` (PHP) | 630 | 77'962 |
-| `plugins/` (PHP, vier Beispiel-Plugins) | 59 | 6'126 |
-| `tests/` (PHP) | 243 | 47'842 |
-| `database/` (Migrationen, Settings, Seeder, Factories) | 119 | 8'642 |
-| `config/` | 23 | 2'762 |
-| `lang/` (PHP-Sprachdateien) | 214 | 17'664 |
+| `app/` (PHP) | 686 | 88'310 |
+| `plugins/` (PHP, vier Beispiel-Plugins) | 59 | 6'215 |
+| `tests/` (PHP) | 279 | 55'968 |
+| `database/` (Migrationen, Settings, Seeder, Factories) | 128 | 9'165 |
+| `config/` | 23 | 2'803 |
+| `lang/` (PHP-Sprachdateien) | 218 | 19'477 |
 | `lang/` (JSON) | 3 | 693 |
-| Blade-Vorlagen | 62 | 2'865 |
-| Markdown (Handbücher, Konzepte, Readme, Backlog) | 73 | 30'958 |
+| Blade-Vorlagen | 66 | 3'211 |
+| Markdown (Handbücher, Konzepte, Readme, Backlog) | 124 | 40'988 |
 
 Nicht mitgezählt: `resources/js/vendor/mermaid.min.js` (mitgeliefert, 4'330 Zeilen).
 
@@ -40,34 +40,34 @@ Nicht mitgezählt: `resources/js/vendor/mermaid.min.js` (mitgeliefert, 4'330 Zei
 
 | Verzeichnis | Dateien | Zeilen |
 |---|---:|---:|
-| `Filament` (Oberfläche) | 157 | 19'063 |
-| `DynamicData` (Table-Designer, Schreibweg, DDL) | 106 | 16'979 |
-| `Models` (davon 26 Base-Models) | 61 | 4'914 |
-| `Plugins` (Plugin-API) | 34 | 3'490 |
-| `Auth` | 29 | 2'007 |
-| `Reports` | 29 | 4'321 |
-| `Apps` | 26 | 6'351 |
-| `Documents` | 26 | 3'332 |
-| `Work` (Arbeiten) | 23 | 2'865 |
-| `ExternalData` (Table-Connector) | 22 | 3'421 |
-| `Tasks` (Aufgaben) | 19 | 1'541 |
-| `Console` | 17 | 1'373 |
-| `Http` | 15 | 830 |
+| `Filament` (Oberfläche) | 160 | 20'317 |
+| `DynamicData` (Table-Designer, Schreibweg, DDL) | 131 | 20'855 |
+| `Models` (davon 27 Base-Models) | 63 | 5'212 |
+| `Plugins` (Plugin-API) | 36 | 3'680 |
+| `Auth` | 30 | 2'229 |
+| `Reports` | 29 | 4'503 |
+| `Apps` | 36 | 8'886 |
+| `Documents` | 27 | 3'422 |
+| `Work` (Arbeiten) | 26 | 3'633 |
+| `ExternalData` (Table-Connector) | 22 | 3'422 |
+| `Tasks` (Aufgaben) | 21 | 1'819 |
+| `Console` | 19 | 1'499 |
+| `Http` | 17 | 928 |
 | `Policies` | 12 | 491 |
-| übrige 17 Verzeichnisse | 54 | 6'984 |
-| **Summe** | **630** | **77'962** |
+| übrige 17 Verzeichnisse | 57 | 7'414 |
+| **Summe** | **686** | **88'310** |
 
 Bausteine im Einzelnen:
 
 | Baustein | Anzahl |
 |---|---:|
-| Eloquent-Models (Base / Fachlogik) | 26 / 35 |
-| Filament-Ressourcen / eigene Seiten / Widgets | 14 / 16 / 12 |
+| Eloquent-Models (Base / Fachlogik) | 27 / 36 |
+| Filament-Ressourcen / eigene Seiten / Widgets | 14 / 16 / 13 |
 | Policies | 12 |
-| Artisan-Befehle | 17 |
-| Arten von Arbeit (`config/work.php`) | 10 |
-| Aufgabenarten (`config/tasks.php`) | 10 |
-| Migrationen / Settings-Migrationen | 92 / 10 |
+| Artisan-Befehle | 19 |
+| Arten von Arbeit (`config/work.php`) | 12 |
+| Aufgabenarten (`config/tasks.php`) | 12 |
+| Migrationen / Settings-Migrationen | 99 / 12 |
 | Beispiel-Plugins | 4 |
 
 ## Tests
@@ -76,10 +76,10 @@ Testfälle laut `phpunit --list-tests` (Datenprovider zählen je Datensatz).
 
 | Suite | Dateien | Testmethoden | Testfälle | Zeilen |
 |---|---:|---:|---:|---:|
-| Feature | 159 | 1'229 | 1'275 | 33'425 |
-| Unit (u. a. Architektur-, Migrations-, Handbuchregeln) | 21 | 74 | 162 | 1'540 |
-| Plugins (`plugins/*/tests`) | 4 | 43 | 43 | – |
-| Browser (Laravel Dusk) | 42 | 304 | 304 | 10'583 |
+| Feature | 188 | 1'467 | 1'534 | 40'287 |
+| Unit (u. a. Architektur-, Migrations-, Handbuchregeln) | 24 | 86 | 174 | 1'905 |
+| Plugins (`plugins/*/tests`) | 4 | 44 | 44 | – |
+| Browser (Laravel Dusk) | 43 | 324 | 324 | 11'346 |
 | Handbuch-Screenshots (`tests/Manual`) | 1 | – | 68 | – |
 
 Unit-, Feature- und Plugin-Tests laufen auf GitHub gegen PostgreSQL, MySQL und MariaDB, die Browser-Suite vor jedem
@@ -91,13 +91,13 @@ Zeilen der Handbücher je Sprache:
 
 | Handbuch | DE | EN | FR | IT |
 |---|---:|---:|---:|---:|
-| Anwenderhandbuch | 735 | 699 | 768 | 735 |
-| Administratorhandbuch | 2'029 | 1'976 | 2'109 | 2'057 |
-| Häufige Fragen | 242 | 233 | 249 | 242 |
-| Systemadministration | 474 | 466 | – | – |
-| Entwicklerhandbuch | 2'122 | 2'092 | – | – |
+| Anwenderhandbuch | 825 | 780 | 862 | 822 |
+| Administratorhandbuch | 2'189 | 2'124 | 2'277 | 2'218 |
+| Häufige Fragen | 360 | 342 | 366 | 357 |
+| Systemadministration | 507 | 499 | – | – |
+| Entwicklerhandbuch | 2'337 | 2'302 | – | – |
 
-Dazu 72 Screenshots, 11 Konzepte unter `docs/concept/` und 28 nummerierte Architekturentscheidungen in
+Dazu 72 Screenshots, 16 Konzepte unter `docs/concept/` und 40 nummerierte Architekturentscheidungen in
 [docs/ARCHITECTURE.de.md](docs/ARCHITECTURE.de.md). Die Oberfläche ist in vier Sprachen übersetzt (Deutsch,
 Englisch, Französisch, Italienisch).
 
@@ -106,11 +106,11 @@ Englisch, Französisch, Italienisch).
 | Kennzahl | Wert |
 |---|---:|
 | Larastan-Level | 5 |
-| Einträge in der Baseline (`phpstan-baseline.neon`) | 203 |
-| Composer-Pakete direkt (require / require-dev) | 21 / 15 |
-| Composer-Pakete installiert (inkl. transitiv) | 166 / 67 |
+| Einträge in der Baseline (`phpstan-baseline.neon`) | 202 |
+| Composer-Pakete direkt (require / require-dev) | 21 / 16 |
+| Composer-Pakete installiert (inkl. transitiv) | 166 / 71 |
 | npm-Pakete (dependencies / devDependencies) | 1 / 6 |
-| Backlog-Einträge in [BACKLOG.md](BACKLOG.md) (B-001 bis B-172) | 123, davon 57 erledigt |
+| Planungs-Issues (privates Repository, seit 29.11.2026; Archiv [BACKLOG.md](BACKLOG.md) B-001 bis B-192) | 136, davon 52 geschlossen |
 | GitHub-Workflows | 2 (`tests.yml`, `security-audit.yml`) |
 
 ## Projektverlauf
@@ -118,9 +118,9 @@ Englisch, Französisch, Italienisch).
 | Kennzahl | Wert |
 |---|---:|
 | Erster Commit in diesem Repository | 16.11.2026 |
-| Commits | 224 |
-| Releases | 12 (v0.1.0 bis v0.8.0) |
-| Aktuelle Version (`config/saft.php`) | 0.9.0 |
+| Commits | 308 |
+| Releases | 15 (v0.1.0 bis v0.11.0) |
+| Aktuelle Version (`config/saft.php`) | 0.11.0 (0.12.0 in Arbeit) |
 
 ## So entstehen die Zahlen
 
