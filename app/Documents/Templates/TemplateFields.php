@@ -27,8 +27,8 @@ final class TemplateFields
     /** @return Collection<int, CustomField> aktive Felder in der Reihenfolge der Tabelle */
     public static function fields(CustomTable $table): Collection
     {
-        // Benutzer-Felder als Platzhalter folgen mit B-020 Z1b ({feld} = Name, {feld.email}).
-        return once(static fn (): Collection => $table->fields()->where('is_active', true)->where('type', '!=', FieldType::User->value)->orderBy('sort_order')->orderBy('id')->get()
+        // Benutzer-Felder (B-020 Z1b): {{feld}} = Name, {{feld.email}} = E-Mail (UserValue).
+        return once(static fn (): Collection => $table->fields()->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
             ->each(static fn (CustomField $field) => $field->setRelation('customTable', $table)));
     }
 

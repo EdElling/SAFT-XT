@@ -324,7 +324,7 @@ Deleted records in the trash keep their files (visible only with delete permissi
 sortable and have no index; they are not available in the data import, in reports or as a source for "Copy from".
 The export contains the file names; the history shows which files were added or removed.
 
-**User fields:** A field of type **User** assigns a record to a person, e.g. *Responsible* in orders or *User* in a *Teachers* table. Unlike **Created by** it does not say who wrote the record but whom it belongs to; it is the basis for row-level permissions later on. The choice offers the active users with a role in the table's app and the signed-in person; a different value already saved (other app, inactive, deleted) stays visible with its name. If the app has no roles, the choice is empty apart from yourself. SAFT stores the user ID with an index; if a user is deleted, the ID remains and appears as "deleted user (#5)" – also for *Created by* and *Changed by*. User fields are never unique and not sortable, "Searchable" searches by name; the type cannot be changed. The export contains the name. They are not yet available in formulas, rules, reports, document placeholders and the data import; this follows in a later version.
+**User fields:** A field of type **User** assigns a record to a person, e.g. *Responsible* in orders or *User* in a *Teachers* table. Unlike **Created by** it does not say who wrote the record but whom it belongs to; it is the basis for row-level permissions later on. The choice offers the active users with a role in the table's app and the signed-in person; a different value already saved (other app, inactive, deleted) stays visible with its name. If the app has no roles, the choice is empty apart from yourself. SAFT stores the user ID with an index; if a user is deleted, the ID remains and appears as "deleted user (#5)" – also for *Created by* and *Changed by*. User fields are never unique and not sortable, "Searchable" searches by name; the type cannot be changed. The export contains the name, the data import matches by e-mail or unique name (only people with a role in the app), reports treat them like *Created by*, and in documents `{{field}}` gives the name, `{{field.email}}` the e-mail. Through plugins and the interface a changed value must be an existing user; the role in the app is not required there. They are not yet available in formulas and rules; this follows in a later version.
 
 **Rules** (figure below, 1): Checks across fields when saving a record, e.g. "Delivery date ≥ Order date" or "Quantity > 0".
 For every rule you choose the **field**, the **comparison** and whether it is compared with **another field** or a
@@ -1565,7 +1565,7 @@ permission *Apps: export*). Always included are the tables with fields, rules an
 menus of the app; optional are reports (shared and own), roles with permissions, scheduled tasks, document templates and the manual. Never
 included are records, the letterhead, credentials of database connections (connected tables only as a reference), system menus,
 system roles and system tasks. Every object carries its stable key so that an installed app can be updated later.
-SAFT checks the file for consistency before downloading; the export is recorded in the change log. In reports, “created/changed at and by” are included; filters on **specific people** are not exported (users exist only in this installation), “is me”, “is empty” and “is not empty” remain. **Interfaces:**
+SAFT checks the file for consistency before downloading; the export is recorded in the change log. In reports, “created/changed at and by” are included; filters on **specific people** – also on user fields – are not exported (users exist only in this installation), “is me”, “is empty” and “is not empty” remain. User fields are included as a field type, never with values. If the app contains user fields, the package names the minimum SAFT version (`saft_min`, 0.12.0); a package for a newer version is rejected with a message. **Interfaces:**
 shares of tables and fields and the version of the interface are included. What the app uses from other apps is listed
 under `requires` (app, version, tables, used fields). Roles only take the read permission on shared tables of other
 apps along; other permissions outside the app do not belong to the definition.
@@ -1888,6 +1888,7 @@ preview inserts placeholders at the cursor with a click, in the recipient or in 
 | Notation | Meaning |
 |---|---|
 | `{{belegnummer}}` | field of the base table |
+| `{{verantwortlich}}`, `{{verantwortlich.email}}` | user field: the person's name (a deleted user as in the list) or their e-mail, e.g. as recipient of an e-mail |
 | `{{kunde_id}}`, `{{kunde_id.ort}}` | display of the relation or a field of the related record (up to three steps, e.g. `{{kunde_id.firma_id.ort}}`) |
 | `{{#gitarren_buchungen}} … {{/gitarren_buchungen}}` | repeat per child record (e.g. one table row per item), in the order of entry; inside, the fields of the child table |
 | `{{#bemerkung}} … {{/bemerkung}}` | only if the field has a value (yes/no: if yes) |

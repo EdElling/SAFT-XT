@@ -467,7 +467,9 @@ Datenbank ist das eine Spalte `bigint` mit Index, ohne Fremdschlüssel, weil `us
 die Daten in `app_data`. Ist am Feld „Mit der anlegenden Person vorbelegen“ (Option `prefill_me`) eingeschaltet und das
 Feld beim Anlegen leer, setzt der Schreibweg (`WritePhases`, nach „Übernehmen aus“, vor `RecordSaving`) die
 angemeldete Person ein – auch bei `create()` aus einem Plugin; ohne angemeldete Person bleibt es leer. Wer Typen mit
-`match` auswertet, braucht einen Zweig für `'user'`; die Plugin-API ändert sich dadurch nicht.
+`match` auswertet, braucht einen Zweig für `'user'`; die Plugin-API ändert sich dadurch nicht. `create()` und
+`update()` prüfen einen geänderten Wert: Es muss ein vorhandener Benutzer sein, sonst gibt es einen Prüffehler. Die
+Rolle der App wird nicht verlangt, und ein unveränderter Wert eines inzwischen gelöschten Benutzers bleibt gültig.
 
 **Angebundene Tabellen** (Table-Connector) sind über die Schnittstelle nur lesbar.
 
@@ -895,7 +897,7 @@ erzeugt (`App\Apps\Definition\AppDefinition`).
 | Schlüssel | Inhalt |
 |---|---|
 | `format`, `saft`, `api`, `exported_at` | `saft-app/1`, SAFT- und API-Version, Zeitpunkt |
-| `app` | `key`, Name und Beschreibung je Sprache, Symbol, Präfix, Version, Handbuch je Sprache (Markdown) |
+| `app` | `key`, Name und Beschreibung je Sprache, Symbol, Präfix, Version, Handbuch je Sprache (Markdown); `saft_min` (kleinste SAFT-Version) nur, wenn die App etwas enthält, das sie braucht – Benutzer-Felder: `0.12.0`. Der Validator lehnt eine Definition mit höherem `saft_min` ab |
 | `plugins` | benötigte Plugins mit installierter Version |
 | `tables` | Tabellen im Eingabeformat des Table-Designers wie `saft-schema/1` (Felder mit Optionen und Feldregeln, Tabellenregeln, Details), zusätzlich `key` je Tabelle und Feld |
 | `external_tables` | angebundene Tabellen nur als Verweis (Name, Bezeichnung, Name der Verbindung – ohne Zugangsdaten) |

@@ -50,7 +50,7 @@ final readonly class ResolvedField
         return $this->field->valueType();
     }
 
-    /** Angelegt bzw. geändert von (B-183): der Wert ist eine Benutzer-ID, angezeigt wird der Name. */
+    /** Angelegt bzw. geändert von (B-183) oder Benutzer-Feld (B-020 Z1b): der Wert ist eine Benutzer-ID, angezeigt wird der Name. */
     public function isPerson(): bool
     {
         return SystemFields::isPerson($this->field);

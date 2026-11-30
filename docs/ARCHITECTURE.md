@@ -626,3 +626,15 @@ no. n".
     and CSV export already show the name; import mapping, reports and document fields leave user fields out until Z1b,
     formulas reject them (until Z2a). No migration, no new read site, plugin API unchanged (`FieldType` is not in the
     `ApiManifest`).
+    *Addendum (29.11.2026, Z1b implemented, EdElling/SAFT-XT-planung#87):* One notion of “person”:
+    `SystemFields::isPerson()` covers the system columns and user fields; reports (kind `person`, names after the query,
+    groups by name, lists not sortable by it, filters specific/`is_me`/empty), export and description take the same path,
+    the AI assistant gets the type, never names. Import by e-mail, otherwise “Name (e-mail)” or the unique name, only
+    among the users the form offers (`UserChoices::candidates()`); an export can thus be imported again, an inactive or
+    deleted user cannot. With `references` (plugin API, bulk edit, undo) `RecordChecker` requires an existing user for a
+    changed value, without a role in the app; `hasDefault()` knows `prefill_me` with a signed-in person. Documents:
+    `{{field}}` name, `{{field.email}}` e-mail (`UserValue`). App definition: filters on specific users are dropped,
+    `app.saft_min = 0.12.0` only with user fields; the validator compares with `max(saft.version,
+    AppDefinition::SAFT_MIN_USER_FIELDS)` so that own exports are valid before `saft.version` is bumped. AI: type `user`
+    in the proposal schema without prefill (no further property because of the grammar limit). Backup: `user` as an
+    integer; restore without prefill (no. 34). No migration, no new read site, plugin API unchanged.

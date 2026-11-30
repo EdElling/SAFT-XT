@@ -6,6 +6,7 @@ namespace App\DynamicData\Validation;
 
 use App\DynamicData\DynamicDataNamespace;
 use App\DynamicData\Formula\Evaluator;
+use App\DynamicData\Rules\MeDefault;
 use App\DynamicData\Rules\RuleEvaluator;
 use App\DynamicData\Rules\TableRuleValidator;
 use App\DynamicData\Schema\FieldType;
@@ -13,16 +14,20 @@ use App\DynamicData\TableDefinition;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Models\User;
 
 /**
  * Prüfungen eines Datensatzes einer Designer-Tabelle wie beim Erfassen – ausserhalb eines Formulars (Datenimport,
  * Programmierschnittstelle für Plugins): Pflicht, Länge, Minimum/Maximum, E-Mail/URL, eindeutig, auf Wunsch
- * Auswahlwerte und vorhandene Verknüpfungen, dazu die Regeln der Tabelle.
+ * Auswahlwerte, vorhandene Verknüpfungen und Benutzer, dazu die Regeln der Tabelle.
  */
 final class RecordChecker
 {
     /** @var array<string, TableDefinition|null> */
     private array $definitions = [];
+
+    /** @var array<int, bool> Benutzer-ID => vorhanden (Benutzer-Felder, je Instanz einmal nachgeschlagen) */
+    private array $users = [];
 
     public function __construct(
         private readonly DynamicDataNamespace $namespace,
@@ -43,9 +48,13 @@ final class RecordChecker
             ->all();
     }
 
-    /** Pflichtfelder, die SAFT selbst füllen kann (fortlaufend, Übernehmen aus). */
+    /** Pflichtfelder, die SAFT selbst füllen kann (fortlaufend, Übernehmen aus, „ich“ bei angemeldeter Person). */
     public function hasDefault(CustomTable $table, CustomField $field): bool
     {
+        if (MeDefault::applies($field) && auth()->id() !== null) {
+            return true;
+        }
+
         $definition = $this->definitions[$table->name] ??= TableDefinition::fromCustomTable($table, $this->namespace->qualify($table->name));
 
         return array_key_exists($field->name, $definition?->sequences ?? []) || array_key_exists($field->name, $definition?->copies ?? []);
@@ -141,6 +150,14 @@ final class RecordChecker
                 $problems[] = [$field, __('import.records.not_found', ['value' => $value])];
             }
 
+            // B-020 Z1b-b: ein geänderter Wert muss ein vorhandener Benutzer sein; die Rolle der App wird nicht erzwungen,
+            // ein unveränderter Wert eines inzwischen gelöschten Benutzers bleibt gültig.
+            if ($references && $field->type === FieldType::User
+                && (string) $value !== (string) $existing?->getAttribute($field->name)
+                && ! $this->userExists($value)) {
+                $problems[] = [$field, __('import.records.user_unknown', ['value' => $value])];
+            }
+
             if ($field->is_unique) {
                 $key = mb_strtolower((string) $value);
 
@@ -168,6 +185,15 @@ final class RecordChecker
         }
 
         return $problems;
+    }
+
+    private function userExists(mixed $value): bool
+    {
+        if (filter_var($value, FILTER_VALIDATE_INT) === false) {
+            return false;
+        }
+
+        return $this->users[(int) $value] ??= User::query()->whereKey((int) $value)->exists();
     }
 
     /**

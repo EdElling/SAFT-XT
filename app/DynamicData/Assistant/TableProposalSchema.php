@@ -14,8 +14,11 @@ use App\Support\AppLocale;
  */
 final class TableProposalSchema
 {
-    /** Feldtypen, die der Assistent vorschlagen darf; berechnete Felder mit Formel (B-122), Nummernkreise (B-135). */
-    public const array TYPES = ['string', 'text', 'integer', 'decimal', 'boolean', 'date', 'datetime', 'select', 'relation', 'file', 'computed', 'number'];
+    /**
+     * Feldtypen, die der Assistent vorschlagen darf; berechnete Felder mit Formel (B-122), Nummernkreise (B-135),
+     * Benutzer-Felder ohne Vorbelegung (B-020 Z1b: keine weitere Eigenschaft wegen der Grenze der Grammatik).
+     */
+    public const array TYPES = ['string', 'text', 'integer', 'decimal', 'boolean', 'date', 'datetime', 'select', 'relation', 'file', 'computed', 'number', 'user'];
 
     /** @return list<string> */
     public static function locales(): array
@@ -109,10 +112,11 @@ final class TableProposalSchema
             'options' => $options,
             'validation_rules' => self::fieldRules($field['rules'] ?? null),
             'is_required' => (bool) ($field['required'] ?? false),
-            // Dateifelder sind weder eindeutig noch durchsuchbar noch sortierbar; Nummernkreise immer eindeutig.
-            'is_unique' => $type === 'number' || ($type !== 'file' && (bool) ($field['unique'] ?? false)),
+            // Dateifelder sind weder eindeutig noch durchsuchbar noch sortierbar; Nummernkreise immer eindeutig; Benutzer-
+            // Felder nie eindeutig und nicht sortierbar.
+            'is_unique' => $type === 'number' || (! in_array($type, ['file', 'user'], true) && (bool) ($field['unique'] ?? false)),
             'is_searchable' => $type !== 'file' && (bool) ($field['searchable'] ?? false),
-            'is_sortable' => $type !== 'file' && (bool) ($field['sortable'] ?? false),
+            'is_sortable' => ! in_array($type, ['file', 'user'], true) && (bool) ($field['sortable'] ?? false),
             'show_in_table' => true,
             'show_in_form' => true,
         ];

@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\DynamicData;
 
-use App\Documents\Templates\TemplateFields;
 use App\DynamicData\Formula\FormulaException;
-use App\DynamicData\Import\RecordImporter;
 use App\DynamicData\RecordCopier;
 use App\DynamicData\Rules\MeDefault;
 use App\DynamicData\UserChoices;
@@ -19,7 +17,6 @@ use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\Role;
 use App\Models\User;
-use App\Reports\Editor\FieldCatalog;
 use Filament\Actions\CreateAction;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Storage;
@@ -243,18 +240,5 @@ class UserFieldTest extends DynamicDataTestCase
         $this->expectExceptionMessage('Benutzer-Feld');
 
         $this->service()->addField($this->auftraege, ['name' => 'meins', 'label' => 'Meins', 'type' => 'computed', 'options' => ['result' => 'integer', 'formula' => 'if(verantwortlich = 1, 1, 0)']]);
-    }
-
-    public function test_import_reports_and_documents_leave_user_fields_out_until_z1b(): void
-    {
-        $names = static fn (iterable $fields): array => collect($fields)->map(static fn (CustomField $f): string => $f->name)->values()->all();
-
-        $this->assertNotContains('verantwortlich', $names(app(RecordImporter::class)->fields($this->auftraege)));
-        $this->assertNotContains('verantwortlich', $names(TemplateFields::fields($this->auftraege)));
-
-        $admin = $this->superAdmin();
-        $labels = array_column(app(FieldCatalog::class)->entries($this->auftraege->id, $admin), 'field');
-        $this->assertNotContains('verantwortlich', $names($labels));
-        $this->assertContains('titel', $names($labels));
     }
 }

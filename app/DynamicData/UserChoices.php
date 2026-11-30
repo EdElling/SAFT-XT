@@ -46,6 +46,19 @@ final class UserChoices
         return $this->query($table)->whereKey((int) $id)->exists();
     }
 
+    /**
+     * Alle wählbaren Benutzer mit ID, Name und E-Mail, ohne Suche und Höchstzahl (Zuordnung beim Import, Z1b-a).
+     *
+     * @return list<array{id: int, name: string, email: string}>
+     */
+    public function candidates(CustomTable $table): array
+    {
+        return $this->query($table)->orderBy('name')->get(['id', 'name', 'email'])
+            ->map(static fn (User $user): array => ['id' => (int) $user->id, 'name' => (string) $user->name, 'email' => (string) $user->email])
+            ->values()
+            ->all();
+    }
+
     public static function label(User $user): string
     {
         return $user->name.' ('.$user->email.')';

@@ -6,11 +6,13 @@ namespace App\DynamicData\Import;
 
 use App\DynamicData\RelationDisplay;
 use App\DynamicData\Schema\FieldType;
+use App\DynamicData\UserChoices;
 use App\DynamicData\Validation\RecordChecker;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Models\User;
 use App\Support\AppLocale;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -47,9 +49,8 @@ final class RecordImporter
     public function fields(CustomTable $table): array
     {
         return $table->fields()->where('is_active', true)->orderBy('sort_order')->get()
-            // Berechnete Felder füllt SAFT, Dateien lassen sich nicht aus einer Tabelle importieren. Benutzer-Felder folgen
-            // mit der Zuordnung über die E-Mail (B-020 Z1b); bis dahin füllt sie nur die Vorbelegung.
-            ->reject(fn (CustomField $field): bool => in_array($field->type, [FieldType::Computed, FieldType::File, FieldType::User], true))
+            // Berechnete Felder füllt SAFT, Dateien lassen sich nicht aus einer Tabelle importieren.
+            ->reject(fn (CustomField $field): bool => in_array($field->type, [FieldType::Computed, FieldType::File], true))
             ->values()
             ->all();
     }
@@ -306,6 +307,7 @@ final class RecordImporter
             FieldType::DateTime => $this->date($raw, $text, true),
             FieldType::Select => $this->choice((array) ($options['options'] ?? []), $text),
             FieldType::Relation => $this->relation($field, $text, $lookups),
+            FieldType::User => $this->user($table, $text, $lookups),
             default => $text,
         };
     }
@@ -456,5 +458,49 @@ final class RecordImporter
         }
 
         throw new BusinessRuleException(__('import.records.not_found', ['value' => $text]));
+    }
+
+    /**
+     * Benutzer-Feld (B-020 Z1b-a): über die E-Mail, sonst über den eindeutigen Namen (wie im Export) oder „Name (E-Mail)“
+     * wie in der Auswahl – nur unter den wählbaren Benutzern des Formulars (UserChoices: Rolle der App, die angemeldete
+     * Person). Gross- und Kleinschreibung zählt nicht.
+     *
+     * @param  array<string, array<string, list<int|string>>>  $lookups
+     */
+    private function user(CustomTable $table, string $text, array &$lookups): int
+    {
+        $key = '@users|'.$table->name;
+
+        if (! isset($lookups[$key])) {
+            $map = [];
+
+            foreach (app(UserChoices::class)->candidates($table) as $user) {
+                $map['email:'.mb_strtolower($user['email'])][] = $user['id'];
+                $map['name:'.mb_strtolower(trim($user['name']))][] = $user['id'];
+                $map['label:'.mb_strtolower(trim($user['name']).' ('.$user['email'].')')][] = $user['id'];
+            }
+
+            $lookups[$key] = $map;
+        }
+
+        $needle = mb_strtolower($text);
+
+        foreach (['email', 'label', 'name'] as $kind) {
+            $ids = array_values(array_unique($lookups[$key][$kind.':'.$needle] ?? []));
+
+            if (count($ids) === 1) {
+                return (int) $ids[0];
+            }
+
+            if (count($ids) > 1) {
+                throw new BusinessRuleException(__('import.records.user_ambiguous', ['value' => $text]));
+            }
+        }
+
+        // Unterscheiden, ob es den Benutzer gar nicht gibt oder er nur keine Rolle der App hat.
+        $literal = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $text);
+        $exists = User::query()->whereLike('email', $literal)->orWhereLike('name', $literal)->exists();
+
+        throw new BusinessRuleException(__($exists ? 'import.records.user_not_in_app' : 'import.records.user_unknown', ['value' => $text]));
     }
 }

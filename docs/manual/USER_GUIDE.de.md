@@ -488,6 +488,10 @@ Rolle die Rechte **Anlegen** und **Importieren** hat.
 - **Werte** dürfen so geschrieben sein, wie der Export sie liefert: Auswahllisten mit Bezeichnung oder gespeichertem
   Wert, Ja/Nein (auch Yes/No, Oui/Non, Sì/No, 1/0), Verknüpfungen mit dem angezeigten Namen (z. B. „ACME AG“) oder der
   Nummer, Datum als 31.12.2026, 31/12/2026 oder 2026-12-31, Zahlen als 1234,50, 1234.50 oder 1'234.50.
+- **Benutzer-Felder** mit der E-Mail oder dem Namen der Person (wie im Export), Gross- und Kleinschreibung egal. In
+  Frage kommen die Personen, die auch das Formular anbietet: aktive Benutzer mit einer Rolle der App und Sie selbst.
+  Passt ein Name auf mehrere Personen, geben Sie die E-Mail an; eine Person ohne Rolle der App wird als Fehler mit
+  Zeile gemeldet. Ist das Feld leer und „Mit der anlegenden Person vorbelegen“ eingeschaltet, setzt SAFT Sie ein.
 - **Dateifelder** stehen nicht in der Vorlage und bleiben beim Import leer, auch wenn sie Pflichtfelder sind; der
   Dialog weist darauf hin.
 - **Nur neue Datensätze:** Vorhandene Datensätze werden nie geändert. Ein unverändert wieder eingelesener Export meldet
@@ -519,7 +523,7 @@ verhalten sich wie Datumsfelder. Die Personen erscheinen mit Namen; sie lassen s
 Anzahl verwenden, und eine gruppierte Auswertung ist nach dem Namen sortiert. In einer Liste lässt sich nach einer
 Person nicht sortieren. Als Filter gibt es bestimmte Personen, *ist leer*, *ist nicht leer* und **„bin ich“**: die
 Person, die die Auswertung gerade ausführt. So zeigt eine freigegebene Auswertung „Meine Aufträge“ jeder Person ihre
-eigenen.
+eigenen. **Benutzer-Felder** (z. B. *Verantwortlich*) verhalten sich genauso.
 
 Felder **zieht** man aus der Liste in einen Bereich oder ordnet sie mit **＋** zu (auch per Tastatur); innerhalb und
 zwischen den Bereichen lassen sie sich verschieben, ✎ ändert Bezeichnung bzw. Filter, ✕ entfernt. Über der Vorschau
@@ -788,7 +792,7 @@ erlaubt. Höchstens 5'000 Datensätze je Sammeländerung, sofern die Administrat
 | Datum und Uhrzeit | Zeitpunkt | |
 | Auswahlliste | Status, Land | feste Werte mit Anzeige-Bezeichnung |
 | Verknüpfung | Kunde einer Bestellung | Zieltabelle und angezeigtes Feld; Grundlage für Details und Vorschau |
-| Benutzer | Verantwortlich, Lehrperson | eine Person aus der Benutzerverwaltung. Auswahl mit Suche (Name, E-Mail) aus den aktiven Benutzern mit einer Rolle der App, dazu Sie selbst; optional mit der anlegenden Person vorbelegt. Angezeigt wird der Name, ein gelöschter Benutzer als „gelöschter Benutzer (#5)“; Suche nach dem Namen, nicht sortierbar, Filter mit „(ich)“. Import, Auswertungen und Platzhalter in Dokumenten folgen in einer späteren Version |
+| Benutzer | Verantwortlich, Lehrperson | eine Person aus der Benutzerverwaltung. Auswahl mit Suche (Name, E-Mail) aus den aktiven Benutzern mit einer Rolle der App, dazu Sie selbst; optional mit der anlegenden Person vorbelegt. Angezeigt wird der Name, ein gelöschter Benutzer als „gelöschter Benutzer (#5)“; Suche nach dem Namen, nicht sortierbar, Filter mit „(ich)“. Import über E-Mail oder Namen, in Auswertungen wie *Angelegt von*, in Dokumenten mit Namen bzw. E-Mail |
 | Datei | Vertrag, Produktfoto | Bilder, PDF, Office-Dokumente, Text/CSV oder beliebige Dateien; Höchstgrösse und Anzahl je Feld; Vorschau in Liste und Details. Nicht im Import, im Export nur die Dateinamen (siehe [4.2](#42-datensätze-ansehen-anlegen-bearbeiten-löschen)) |
 | Berechnet | Betrag = Menge × Einzelpreis | Ergebnis als Ganz- oder Dezimalzahl, Formel; wird beim Speichern berechnet, nicht eingegeben (siehe [Berechnete Felder](ADMIN_GUIDE.de.md#berechnete-felder)) |
 | Nummernkreis | Rechnungsnummer R-2026-0042 | Muster mit Jahr, Monat und laufender Nummer, auf Wunsch je Belegart mit eigenem Zähler (z. B. V-2026-001 für Einnahmen, E-2026-001 für Ausgaben); wird beim Anlegen vergeben (oder erst, wenn eine Bedingung zutrifft, z. B. Status *Versendet*; bis dahin steht im Formular „wird vergeben, wenn …“), ist eindeutig und danach nicht änderbar (siehe [Nummernkreise](ADMIN_GUIDE.de.md#nummernkreise)) |

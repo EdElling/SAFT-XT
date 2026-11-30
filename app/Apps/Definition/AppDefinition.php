@@ -42,6 +42,13 @@ final readonly class AppDefinition
 {
     public const string FORMAT = 'saft-app/1';
 
+    /**
+     * Kleinste SAFT-Version für eine App mit Benutzer-Feldern (B-020 Z1b-e, Nr. 40): `app.saft_min` steht nur in der
+     * Definition, wenn die App etwas enthält, das sie braucht. Diese Fassung versteht alles bis hierher, auch bevor
+     * `saft.version` beim Release nachgeführt ist.
+     */
+    public const string SAFT_MIN_USER_FIELDS = '0.12.0';
+
     /** Was neben Tabellen und Menüs (immer dabei) mitkommen kann. */
     public const array PARTS = ['reports', 'roles', 'tasks', 'documents', 'manual'];
 
@@ -128,6 +135,10 @@ final readonly class AppDefinition
         ], $definition['roles']);
 
         $definition['roles'] = array_map(fn (array $role): array => [...$role, 'permissions' => $this->rolePermissions($app, $role['permissions'])], $definition['roles']);
+        if ($designer->contains(static fn (CustomTable $t): bool => $t->fields->contains(static fn (CustomField $f): bool => $f->type === FieldType::User))) {
+            $definition['app']['saft_min'] = self::SAFT_MIN_USER_FIELDS;
+        }
+
         $definition['requires'] = $this->requires($definition);
         $definition['plugins'] = $this->requiredPlugins($app, $definition);
 
@@ -213,6 +224,14 @@ final readonly class AppDefinition
         }
 
         return $parameters;
+    }
+
+    /** Höchste `app.saft_min`, die diese Installation versteht. */
+    public static function understoodVersion(): string
+    {
+        $version = (string) config('saft.version');
+
+        return version_compare($version, self::SAFT_MIN_USER_FIELDS, '>=') ? $version : self::SAFT_MIN_USER_FIELDS;
     }
 
     /** Dateiname für den Download, z. B. „lager-1.2.saft-app.json“. */

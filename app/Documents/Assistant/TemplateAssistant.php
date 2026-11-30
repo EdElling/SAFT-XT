@@ -59,7 +59,8 @@ final class TemplateAssistant
 
         Placeholders are Mustache: {{field}} shows the value as in SAFT (formatted number, date, label of a choice,
         display of a relation). Fields of the base table by technical name; fields of a related record with a dot,
-        e.g. {{kunde_id.ort}} (at most 3 steps). Child tables ("children" in the data model) repeat a block per child
+        e.g. {{kunde_id.ort}} (at most 3 steps). A field of type user shows the person's name; {{field.email}} gives
+        their e-mail (e.g. as recipient). Child tables ("children" in the data model) repeat a block per child
         record: {{#section}} … {{/section}} with the child's fields inside, e.g. one table row per item; fields of a
         child table are only valid inside its section. {{#field}} … {{/field}} shows a block only when the field has a
         value (yes/no: when yes); {{^name}} … {{/name}} only when it is empty or there are no child records. Sender data:

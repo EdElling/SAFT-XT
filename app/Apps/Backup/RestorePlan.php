@@ -165,7 +165,7 @@ final class RestorePlan
         }
 
         return match ($column['type']) {
-            FieldType::Integer->value, FieldType::Relation->value => is_int($value) || (is_string($value) && preg_match('/^-?\d{1,18}$/', $value) === 1),
+            FieldType::Integer->value, FieldType::Relation->value, FieldType::User->value => is_int($value) || (is_string($value) && preg_match('/^-?\d{1,18}$/', $value) === 1),
             FieldType::Decimal->value => is_numeric($value),
             FieldType::Boolean->value => in_array($value, [true, false, 0, 1, '0', '1'], true),
             FieldType::Date->value => is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}/', $value) === 1,

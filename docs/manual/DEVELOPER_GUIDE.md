@@ -458,7 +458,9 @@ the database this is a `bigint` column with an index and no foreign key, because
 and the data in `app_data`. If “Prefill with the creating user” (option `prefill_me`) is on and the field is empty on
 create, the write path (`WritePhases`, after “copy from”, before `RecordSaving`) fills in the signed-in person – also
 for `create()` from a plugin; without a signed-in person it stays empty. Code that evaluates types with `match` needs a
-branch for `'user'`; the plugin API does not change.
+branch for `'user'`; the plugin API does not change. `create()` and `update()` check a changed value: it must be an
+existing user, otherwise there is a validation error. The role in the app is not required, and an unchanged value of a
+user deleted in the meantime stays valid.
 
 **Connected tables** (table connector) are read-only through the interface.
 
@@ -879,7 +881,7 @@ tools; the database remains authoritative, the definition is generated anew with
 | Key | Content |
 |---|---|
 | `format`, `saft`, `api`, `exported_at` | `saft-app/1`, SAFT and API version, time |
-| `app` | `key`, name and description per language, icon, prefix, version, manual per language (Markdown) |
+| `app` | `key`, name and description per language, icon, prefix, version, manual per language (Markdown); `saft_min` (minimum SAFT version) only when the app contains something that needs it – user fields: `0.12.0`. The validator rejects a definition with a higher `saft_min` |
 | `plugins` | required plugins with installed version |
 | `tables` | tables in the input format of the table designer like `saft-schema/1` (fields with options and field rules, table rules, details), plus `key` per table and field |
 | `external_tables` | connected tables only as a reference (name, label, name of the connection – without credentials) |

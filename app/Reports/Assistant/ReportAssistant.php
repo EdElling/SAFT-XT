@@ -40,7 +40,7 @@ final class ReportAssistant
         only with JSON that matches the given schema.
 
         The data model lists the tables this user may evaluate. Each table has an id, a label and fields with id, label
-        and type (text, number, date, boolean, relation). A relation field points to another table (`to`); in rows,
+        and type (text, number, date, boolean, relation, person). A relation field points to another table (`to`); in rows,
         columns or a list it shows the related record by the fields listed in `shows` (e.g. first and last name) and
         keeps records with equal names apart. For "per person", "which customers" and the like, use the relation field
         itself; add further fields of the related table only when the user asks for them. `links` are further
@@ -49,7 +49,8 @@ final class ReportAssistant
         relation or link, never be the base, and the path ends there (only their listed fields, no further steps).
         Fields whose id is a name (created_at, updated_at: type date; created_by, updated_by: type person) tell when and
         by whom a record was created and last changed; reference them by that name, e.g. `:created_at`, `12:updated_by`.
-        A person field shows the user's name; it can be a row, a column or counted (count, count_distinct), never
+        A person field (also a user field such as "responsible" or "teacher's account") holds a SAFT user and shows the
+        user's name; it can be a row, a column or counted (count, count_distinct), never
         summed, never the sort of a plain list. You do not know the users: never filter a person field by eq, neq or in.
 
         Field references (`ref`) have the form `<path>:<field id>`. The path lists the relation field ids and link ids,

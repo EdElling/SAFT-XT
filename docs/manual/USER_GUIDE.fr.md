@@ -504,6 +504,11 @@ un modèle vide, le remplir en dehors de SAFT et le réimporter. Le bouton appar
   enregistrée, oui/non (aussi Ja/Nein, Yes/No, Sì/No, 1/0), liaisons avec le nom affiché (p. ex. « ACME AG ») ou le
   numéro, dates sous la forme 31.12.2026, 31/12/2026 ou 2026-12-31, nombres sous la forme 1234,50, 1234.50 ou
   1'234.50.
+- **Les champs utilisateur** avec l’e-mail ou le nom de la personne (comme dans l’export), sans tenir compte des
+  majuscules. Seules les personnes proposées par le formulaire entrent en ligne de compte : utilisateurs actifs avec un
+  rôle de l’app, et vous-même. Si un nom correspond à plusieurs personnes, indiquez l’e-mail ; une personne sans rôle
+  de l’app est signalée comme erreur avec la ligne. Si le champ est vide et que « Préremplir avec la personne qui crée »
+  est activé, SAFT vous y inscrit.
 - **Les champs de fichiers** ne figurent pas dans le modèle et restent vides lors de l’import, même s’ils sont
   obligatoires ; la boîte de dialogue le signale.
 - **Uniquement de nouveaux enregistrements :** les enregistrements existants ne sont jamais modifiés. Un export
@@ -535,6 +540,7 @@ comportent comme des champs de date. Les personnes apparaissent avec leur nom ; 
 regroupement et de nombre, et une évaluation regroupée est triée par nom. Une liste ne peut pas être triée par
 personne. Comme filtres, il y a des personnes précises, *est vide*, *n’est pas vide* et **« c’est moi »** : la
 personne qui exécute l’évaluation. Une évaluation partagée « Mes commandes » montre ainsi à chacun les siennes.
+**Les champs utilisateur** (p. ex. *Responsable*) se comportent de la même manière.
 
 On **fait glisser** les champs de la liste vers une zone ou on les attribue avec **＋** (aussi au clavier) ; ils peuvent
 être déplacés à l’intérieur d’une zone et entre les zones, ✎ modifie le libellé ou le filtre, ✕ supprime. Au-dessus de
@@ -823,7 +829,7 @@ la table. Au maximum 5 000 enregistrements par modification groupée, sauf régl
 | Date et heure | Moment | |
 | Liste de sélection | Statut, pays | valeurs fixes avec libellé affiché |
 | Liaison | Client d’une commande | table cible et champ affiché ; base des détails et de l’aperçu |
-| Utilisateur | Responsable, enseignant | une personne de la gestion des utilisateurs. Choix avec recherche (nom, e-mail) parmi les utilisateurs actifs ayant un rôle dans l’app, plus vous-même ; en option prérempli avec la personne qui crée. Le nom est affiché, un utilisateur supprimé comme « utilisateur supprimé (#5) » ; recherche par nom, non triable, filtre avec « (moi) ». Import, analyses et espaces réservés des documents suivront dans une version ultérieure |
+| Utilisateur | Responsable, enseignant | une personne de la gestion des utilisateurs. Choix avec recherche (nom, e-mail) parmi les utilisateurs actifs ayant un rôle dans l’app, plus vous-même ; en option prérempli avec la personne qui crée. Le nom est affiché, un utilisateur supprimé comme « utilisateur supprimé (#5) » ; recherche par nom, non triable, filtre avec « (moi) ». import par e-mail ou nom, dans les évaluations comme *Créé par*, dans les documents avec nom ou e-mail |
 | Fichier | Contrat, photo de produit | images, PDF, documents Office, texte/CSV ou fichiers quelconques ; taille maximale et nombre par champ ; aperçu dans la liste et les détails. Pas dans l’import ; l’export ne contient que les noms de fichiers (voir [4.2](#42-consulter-créer-modifier-et-supprimer-des-enregistrements)) |
 | Calculé | Montant = quantité × prix unitaire | résultat en nombre entier ou décimal, formule ; calculé à l’enregistrement, non saisi (voir [Champs calculés](ADMIN_GUIDE.fr.md#champs-calculés)) |
 | Plage de numéros | Numéro de facture R-2026-0042 | modèle avec année, mois et numéro courant, au besoin avec un compteur propre par type de justificatif (p. ex. V-2026-001 pour les recettes, E-2026-001 pour les dépenses) ; attribué à la création (ou seulement quand une condition est vraie, p. ex. statut *Envoyée* ; jusque-là le formulaire affiche « attribué si … »), unique et non modifiable ensuite (voir [Plages de numéros](ADMIN_GUIDE.fr.md#plages-de-numéros)) |

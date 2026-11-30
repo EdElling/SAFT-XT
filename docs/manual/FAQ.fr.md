@@ -341,4 +341,5 @@ Créez dans le concepteur de tables un champ de type **Utilisateur**, p. ex. *Re
 choisissez la personne parmi les utilisateurs actifs ayant un rôle dans l’app ; avec « Préremplir avec la personne qui
 crée », la personne qui crée l’enregistrement y figure automatiquement. Dans la liste, vous trouvez vos propres
 enregistrements avec le filtre **« (moi) »**. Contrairement à *Créé par*, le champ peut être modifié, p. ex. quand une
-commande est transmise. Voir [Manuel d’administration, chapitre 4](ADMIN_GUIDE.fr.md#4-concepteur-de-tables).
+commande est transmise. Une évaluation avec le filtre **« c’est moi »** sur le champ montre à chacun ses propres
+enregistrements ; lors d’un import, indiquez l’e-mail ou le nom de la personne. Voir [Manuel d’administration, chapitre 4](ADMIN_GUIDE.fr.md#4-concepteur-de-tables).

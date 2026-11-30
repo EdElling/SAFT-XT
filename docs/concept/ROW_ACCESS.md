@@ -1,7 +1,7 @@
 # Konzept: Rechte auf Zeilenebene in SAFT XT
 
 Stand: 29.11.2026 · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 geplant für
-v0.12.0, Z1a umgesetzt am 29.11.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14), Review-Entscheide (Nr. 15), Entscheide zu Z1b (Nr. 16) und Z2a (Nr. 17)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
+v0.12.0, Z1a und Z1b umgesetzt am 29.11.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14 und Nr. 16), Review-Entscheide (Nr. 15), Entscheide zu Z2a (Nr. 17)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
 27.11.2026, ergänzt um Hierarchien (Abschnitt 5) und Datenstufen des KI-Agenten (Abschnitt 10) · Backlog: B-020
 (Grundlage für B-134) · Architekturentscheidungen Nr. 37–40
 
@@ -525,6 +525,14 @@ Begründung und hält das im Abschnitt „Ergebnis“ des Etappen-Issues fest.
     - **Z1b-f Excel-/CSV-Export** nur mit dem Namen.
     - Ein Begriff „Person“: `SystemFields::isPerson()` erkennt auch Benutzer-Felder, Auswertungen und Export gehen
       denselben Weg wie die Systemspalten.
+    - **Ergebnis (29.11.2026, umgesetzt, #87):** Z1b-a bis Z1b-f bestätigt. Abweichungen: (1) Import nur unter den
+      wählbaren Benutzern des Formulars (aktiv, Rolle der App, die importierende Person), auch „Name (E-Mail)“ wird
+      erkannt; ein inaktiver oder gelöschter Benutzer lässt sich nicht wieder importieren. (2) Der Validator vergleicht
+      `saft_min` mit `max(saft.version, 0.12.0)`, weil `saft.version` erst beim Release nachgeführt wird. (3) Die KI
+      schlägt Benutzer-Felder ohne Vorbelegung vor (Grenze der Grammatik). (4) Kopieren bleibt ohne Prüfung im
+      `RecordChecker` (übernimmt die ID des Originals). (5) Die Prüfung beim Schreiben gilt mit `references`, also für
+      Plugin-API, Sammeländerung und Rückgängig; der Import sichert die Existenz schon bei der Zuordnung. Nachtrag zu
+      Nr. 40 in ARCHITECTURE.
 17. **Entscheide zur Umsetzung von Z2a** (29.11.2026, nach Empfehlung; Vorplanung in #88):
     - **Z2a-a** keine freien Textfelder in Einschränkungen (Kollation), erlaubt sind Auswahl, Zahl, Dezimal, Datum,
       Datum/Zeit, Ja/Nein, Verknüpfung, Benutzer, Nummernkreis und die Systemspalten.

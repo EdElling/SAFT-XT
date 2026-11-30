@@ -650,3 +650,16 @@ durch Nr. n“ markiert.
     geändert von“. Excel- und CSV-Export zeigen schon den Namen; Import-Zuordnung, Auswertungen und Dokumentfelder
     lassen Benutzer-Felder bis Z1b aus, Formeln lehnen sie ab (bis Z2a). Keine Migration, keine neue Lesestelle,
     Plugin-API unverändert (`FieldType` steht nicht im `ApiManifest`).
+    *Nachtrag (29.11.2026, Z1b umgesetzt, EdElling/SAFT-XT-planung#87):* Ein Begriff „Person“:
+    `SystemFields::isPerson()` gilt für die Systemspalten und Benutzer-Felder; Auswertungen (Art `person`, Namen nach der
+    Abfrage, Gruppen nach Namen, Listen nicht danach sortierbar, Filter bestimmte/`is_me`/leer), Export und Beschreibung
+    gehen denselben Weg, der KI-Assistent bekommt den Typ, nie Namen. Import über die E-Mail, sonst „Name (E-Mail)“ oder
+    den eindeutigen Namen, nur unter den wählbaren Benutzern des Formulars (`UserChoices::candidates()`); ein Export
+    lässt sich so wieder importieren, ein inaktiver oder gelöschter Benutzer nicht. `RecordChecker` verlangt mit
+    `references` (Plugin-API, Sammeländerung, Rückgängig) für einen geänderten Wert einen vorhandenen Benutzer, ohne Rolle
+    der App; `hasDefault()` kennt `prefill_me` bei angemeldeter Person. Dokumente: `{{feld}}` Name, `{{feld.email}}`
+    E-Mail (`UserValue`). App-Definition: Filter auf bestimmte Benutzer entfallen, `app.saft_min = 0.12.0` nur mit
+    Benutzer-Feldern; der Validator vergleicht mit `max(saft.version, AppDefinition::SAFT_MIN_USER_FIELDS)`, damit eigene
+    Exporte vor dem Nachführen von `saft.version` gültig sind. KI: Typ `user` im Vorschlagsschema ohne Vorbelegung (keine
+    weitere Eigenschaft wegen der Grenze der Grammatik). Sicherung: `user` als Ganzzahl; Wiederherstellen ohne
+    Vorbelegung (Nr. 34). Keine Migration, keine neue Lesestelle, Plugin-API unverändert.

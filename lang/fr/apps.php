@@ -156,6 +156,7 @@ return [
     'definition' => [
         'errors' => [
             'format' => 'Pas un paquet d’app au format :format.',
+            'saft_min' => 'Le paquet d’app nécessite SAFT :version ou plus récent ; cette installation utilise :current.',
             'missing' => 'Indication manquante.',
             'list' => 'Doit être une liste.',
             'key' => 'Clé non valide (UUID).',

@@ -79,6 +79,10 @@ final class RecordContext implements ArrayAccess, Stringable
             return $type === FieldType::Boolean ? false : null;
         }
 
+        if ($type === FieldType::User) {
+            return new UserValue((int) $raw);
+        }
+
         if ($type !== FieldType::Relation) {
             return new FieldValue($raw, $type, $field->optionsArray(), $this->locale);
         }

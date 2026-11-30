@@ -461,6 +461,10 @@ in outside SAFT and read it back in. The button appears if import is allowed for
 - **Values** may be written as the export delivers them: selection lists with label or stored value, yes/no (also
   Ja/Nein, Oui/Non, Sì/No, 1/0), relations with the displayed name (e.g. "ACME AG") or the number, dates as 31.12.2026,
   31/12/2026 or 2026-12-31, numbers as 1234.50, 1234,50 or 1'234.50.
+- **User fields** with the person's e-mail or name (as in the export), upper or lower case does not matter. Only the
+  people the form offers qualify: active users with a role in the app, and you yourself. If a name matches several
+  people, give the e-mail; a person without a role in the app is reported as an error with the row. If the field is
+  empty and "Prefill with the creating user" is switched on, SAFT puts you in.
 - **File fields** are not in the template and stay empty on import, even if they are required; the dialog points
   this out.
 - **Only new records:** existing records are never changed. An export read back in unchanged therefore reports
@@ -491,7 +495,7 @@ are required.
 like date fields. The people appear with their names; you can use them as a column, for grouping and as a count, and
 a grouped report is sorted by name. A list cannot be sorted by a person. As filters there are specific people, *is
 empty*, *is not empty* and **"is me"**: the person who is running the report. A shared report "My orders" thus shows
-everyone their own.
+everyone their own. **User fields** (e.g. *Responsible*) behave the same way.
 
 You **drag** fields from the list into an area or assign them with **＋** (also by keyboard); they can be moved within
 and between areas, ✎ changes the label or filter, ✕ removes. Above the preview a **sentence describes the report**,
@@ -744,7 +748,7 @@ You see the button “Change …” with the *Edit* permission if the administra
 | Date and time | Timestamp | |
 | Selection list | Status, country | fixed values with display label |
 | Relation | Customer of an order | related table and displayed field; basis for details and preview |
-| User | Responsible, teacher | a person from user management. Choice with search (name, e-mail) from the active users with a role in the app, plus yourself; optionally prefilled with the creating user. The name is shown, a deleted user as "deleted user (#5)"; search by name, not sortable, filter with "(me)". Import, reports and document placeholders follow in a later version |
+| User | Responsible, teacher | a person from user management. Choice with search (name, e-mail) from the active users with a role in the app, plus yourself; optionally prefilled with the creating user. The name is shown, a deleted user as "deleted user (#5)"; search by name, not sortable, filter with "(me)". imported by e-mail or name, in reports like *Created by*, in documents with name or e-mail |
 | File | Contract, product photo | images, PDF, Office documents, text/CSV or any files; maximum size and number per field; preview in list and details. Not in the import; the export contains only the file names (see [4.2](#42-viewing-creating-editing-and-deleting-records)) |
 | Computed | Amount = quantity × unit price | result as integer or decimal, formula; calculated when saving, not entered (see [Computed fields](ADMIN_GUIDE.md#computed-fields)) |
 | Number sequence | Invoice number R-2026-0042 | pattern with year, month and running number, optionally with a counter of its own per document type (e.g. V-2026-001 for income, E-2026-001 for expenses); assigned on create (or only once a condition is true, e.g. status *Sent*; until then the form shows "assigned when …"), unique and not changeable afterwards (see [Number sequences](ADMIN_GUIDE.md#number-sequences)) |

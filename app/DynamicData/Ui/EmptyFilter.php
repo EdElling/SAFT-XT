@@ -42,7 +42,7 @@ final class EmptyFilter
     /** Person (Benutzer-Feld oder angelegt/geändert von): Wert ist eine Benutzer-ID. */
     public static function isPerson(CustomField $field): bool
     {
-        return SystemFields::isPerson($field) || $field->type === FieldType::User;
+        return SystemFields::isPerson($field);
     }
 
     /**

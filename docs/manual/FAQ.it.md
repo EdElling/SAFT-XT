@@ -331,5 +331,6 @@ dura alcuni minuti; dopo è tutto di nuovo lì, allo stato del backup. Reinseris
 Nel designer di tabelle create un campo di tipo **Utente**, ad es. *Responsabile*. Nel modulo scegliete la persona fra
 gli utenti attivi con un ruolo nell’app; con «Precompila con chi crea il record» vi compare automaticamente chi crea il
 record. Nell’elenco trovate i vostri record con il filtro **«(io)»**. A differenza di *Creato da* il campo si può
-modificare, ad es. quando un ordine passa ad altri. Vedere
+modificare, ad es. quando un ordine passa ad altri. Un’analisi con il filtro **«sono io»** sul campo mostra a
+ciascuno i propri record; nell’importazione indicate l’e-mail o il nome della persona. Vedere
 [Manuale di amministrazione, capitolo 4](ADMIN_GUIDE.it.md#4-designer-di-tabelle).

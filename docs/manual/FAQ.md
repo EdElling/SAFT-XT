@@ -318,5 +318,6 @@ backup – the restore preview tells the administrators who is affected. Other a
 Create a field of type **User** in the table designer, e.g. *Responsible*. In the form you choose the person from
 the active users with a role in the app; with "Prefill with the creating user" the person creating the record is
 filled in automatically. In the list you find your own records with the filter **"(me)"**. Unlike *Created by* the
-field can be changed, e.g. when an order is handed over. See
+field can be changed, e.g. when an order is handed over. A report with the filter **"is me"** on the field shows
+everyone their own records; when importing, give the person's e-mail or name. See
 [Administrator guide, chapter 4](ADMIN_GUIDE.md#4-table-designer).

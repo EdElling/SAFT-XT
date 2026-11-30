@@ -333,5 +333,7 @@ betroffen ist. Andere Apps arbeiten normal weiter. Siehe
 Legen Sie im Table-Designer ein Feld vom Typ **Benutzer** an, z. B. *Verantwortlich*. Im Formular wählen Sie die
 Person aus den aktiven Benutzern mit einer Rolle der App; mit „Mit der anlegenden Person vorbelegen“ steht dort
 automatisch, wer den Datensatz anlegt. In der Liste finden Sie Ihre eigenen Datensätze mit dem Filter **„(ich)“**.
-Anders als *Angelegt von* lässt sich das Feld ändern, z. B. wenn ein Auftrag weitergegeben wird. Siehe
+Anders als *Angelegt von* lässt sich das Feld ändern, z. B. wenn ein Auftrag weitergegeben wird. Eine Auswertung mit
+dem Filter **„bin ich“** auf dem Feld zeigt jeder Person ihre eigenen Datensätze; beim Import geben Sie die E-Mail oder
+den Namen der Person an. Siehe
 [Administratorhandbuch, Kapitel 4](ADMIN_GUIDE.de.md#4-table-designer).

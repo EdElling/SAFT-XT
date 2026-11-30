@@ -47,6 +47,16 @@ final class AppDefinitionValidator
             return $this->errors;
         }
 
+        // B-020 Z1b-e: Definition für eine neuere SAFT-Version ablehnen, statt Teile stillschweigend zu verlieren.
+        $minimum = $app['saft_min'] ?? null;
+
+        if ($minimum !== null && (! is_string($minimum) || preg_match('/^\d+\.\d+\.\d+$/', $minimum) !== 1
+            || version_compare($minimum, AppDefinition::understoodVersion(), '>'))) {
+            $this->fail('app.saft_min', __('apps.definition.errors.saft_min', ['version' => is_scalar($minimum) ? (string) $minimum : '', 'current' => (string) config('saft.version')]));
+
+            return $this->errors;
+        }
+
         $this->key('app.key', $app['key'] ?? null);
         // Der Name muss in einer Sprache vorhanden sein, nicht in der Vorgabesprache dieser Installation (I18N.md 8.2); angezeigt wird er über die Kette.
         if (! is_array($app['name'] ?? null) || blank(AppLocale::pick($app['name']))) {

@@ -342,7 +342,7 @@ solo con il diritto di eliminazione). I campi file non sono univoci né ordinabi
 disponibili nell’importazione dei dati, nei rapporti né come origine di «Riprendi da». L’esportazione contiene i nomi
 dei file; la cronologia mostra quali file sono stati aggiunti o rimossi.
 
-**Campi utente:** un campo di tipo **Utente** assegna un record a una persona, ad es. *Responsabile* negli ordini o *Utente* in una tabella *Docenti*. A differenza di **Creato da** non dice chi ha scritto il record, ma a chi appartiene; è la base per i futuri diritti a livello di riga. La scelta offre gli utenti attivi con un ruolo nell’app della tabella e la persona connessa; un altro valore già salvato (altra app, inattivo, eliminato) resta visibile con il nome. Se l’app non ha ruoli, la scelta è vuota tranne voi stessi. SAFT salva l’ID dell’utente con un indice; se un utente viene eliminato, l’ID resta e appare come «utente eliminato (#5)» – lo stesso per *Creato da* e *Modificato da*. I campi utente non sono mai univoci né ordinabili, «Ricercabile» cerca per nome; il tipo non si può cambiare. L’esportazione contiene il nome. Non sono ancora disponibili in formule, regole, analisi, segnaposto dei documenti e importazione dati; seguirà in una versione successiva.
+**Campi utente:** un campo di tipo **Utente** assegna un record a una persona, ad es. *Responsabile* negli ordini o *Utente* in una tabella *Docenti*. A differenza di **Creato da** non dice chi ha scritto il record, ma a chi appartiene; è la base per i futuri diritti a livello di riga. La scelta offre gli utenti attivi con un ruolo nell’app della tabella e la persona connessa; un altro valore già salvato (altra app, inattivo, eliminato) resta visibile con il nome. Se l’app non ha ruoli, la scelta è vuota tranne voi stessi. SAFT salva l’ID dell’utente con un indice; se un utente viene eliminato, l’ID resta e appare come «utente eliminato (#5)» – lo stesso per *Creato da* e *Modificato da*. I campi utente non sono mai univoci né ordinabili, «Ricercabile» cerca per nome; il tipo non si può cambiare. L’esportazione contiene il nome, l’importazione dati abbina tramite e-mail o nome univoco (solo persone con un ruolo dell’app), le analisi li trattano come *Creato da* e nei documenti `{{campo}}` dà il nome, `{{campo.email}}` l’e-mail. Tramite plugin e interfaccia un valore modificato deve essere un utente esistente; il ruolo dell’app lì non è richiesto. Non sono ancora disponibili in formule e regole; seguirà in una versione successiva.
 
 **Regole** (illustrazione sotto, 1): controlli su più campi al salvataggio di un record, ad es. «data di consegna ≥
 data d’ordine» o «quantità > 0». Per ogni regola scegliete il **campo**, il **confronto** e se il confronto avviene con
@@ -1643,7 +1643,7 @@ tabelle e i menu dell’app; a scelta: report (condivisi e propri), ruoli con di
 inclusi: record, carta intestata, credenziali delle connessioni ai database (tabelle collegate solo come riferimento), menu, ruoli e
 attività di sistema. Ogni oggetto porta la sua chiave stabile, affinché un’app installata possa essere aggiornata in
 seguito. SAFT controlla la coerenza del file prima del download; l’esportazione è registrata nel registro delle modifiche.
-Nelle analisi sono inclusi «creato/modificato il e da»; i filtri su **persone specifiche** non vengono esportati (gli utenti esistono solo in questa installazione), «sono io», «è vuoto» e «non è vuoto» restano. **Interfacce:** le condivisioni di tabelle e campi e la versione dell’interfaccia sono incluse. Ciò che l’app usa di
+Nelle analisi sono inclusi «creato/modificato il e da»; i filtri su **persone specifiche** – anche su campi utente – non vengono esportati (gli utenti esistono solo in questa installazione), «sono io», «è vuoto» e «non è vuoto» restano. I campi utente sono inclusi come tipo di campo, mai con valori. Se l’app contiene campi utente, il pacchetto indica la versione minima di SAFT (`saft_min`, 0.12.0); un pacchetto per una versione più recente viene rifiutato con un messaggio. **Interfacce:** le condivisioni di tabelle e campi e la versione dell’interfaccia sono incluse. Ciò che l’app usa di
 altre app figura sotto `requires` (app, versione, tabelle, campi usati). I ruoli portano con sé delle tabelle di altre
 app solo il diritto di lettura sulle tabelle condivise; gli altri diritti fuori dall’app non appartengono alla
 definizione.
@@ -1977,6 +1977,7 @@ contenuto.
 | Scrittura | Significato |
 |---|---|
 | `{{belegnummer}}` | campo della tabella di base |
+| `{{verantwortlich}}`, `{{verantwortlich.email}}` | campo utente: nome della persona (utente eliminato come nell’elenco) o la sua e-mail, p. es. come destinatario di un’e-mail |
 | `{{kunde_id}}`, `{{kunde_id.ort}}` | visualizzazione del collegamento o campo del record collegato (fino a tre passi, p. es. `{{kunde_id.firma_id.ort}}`) |
 | `{{#gitarren_buchungen}} … {{/gitarren_buchungen}}` | ripetere per ogni record figlio (p. es. una riga di tabella per posizione), nell’ordine di registrazione; all’interno i campi della tabella figlia |
 | `{{#bemerkung}} … {{/bemerkung}}` | solo se il campo ha un valore (sì/no: se sì) |

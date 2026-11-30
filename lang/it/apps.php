@@ -156,6 +156,7 @@ return [
     'definition' => [
         'errors' => [
             'format' => 'Non è un pacchetto app nel formato :format.',
+            'saft_min' => 'Il pacchetto app richiede SAFT :version o successivo; questa installazione usa :current.',
             'missing' => 'Indicazione mancante.',
             'list' => 'Deve essere un elenco.',
             'key' => 'Chiave non valida (UUID).',

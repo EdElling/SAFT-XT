@@ -50,9 +50,11 @@ final class TableAssistant
         languages), relation (link to an existing table of the table designer: relation_table = its technical name,
         relation_display = 1-3 non-relation fields of that table shown as the name, e.g. first and last name), file
         (attachments such as photos, contracts or documents: file_kinds = images, pdf, office, text or any; max_mb =
-        maximum size per file, 1-200, usually 10; max_files = 1-50, 1 for a single photo or contract).
-        Flags: required, unique (not for text, boolean and file), searchable (string, text, select), sortable (an index
-        for fields often filtered or sorted; not for text and file). Use 0 for length/precision/scale/max_mb/max_files
+        maximum size per file, 1-200, usually 10; max_files = 1-50, 1 for a single photo or contract), user (a SAFT
+        user account, e.g. the person responsible for an order or the account of a teacher; not for "created by" or
+        "changed by", which SAFT records itself, and not for people without an account such as customers).
+        Flags: required, unique (not for text, boolean, file and user), searchable (string, text, select, user),
+        sortable (an index for fields often filtered or sorted; not for text, file and user). Use 0 for length/precision/scale/max_mb/max_files
         and "" for relation_table when they do not apply, empty lists for choices/relation_display/file_kinds when they do
         not apply.
 

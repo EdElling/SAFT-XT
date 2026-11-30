@@ -21,6 +21,9 @@ use Mustache\Tokenizer;
  */
 final class TemplateChecker
 {
+    /** Kennzeichen eines Benutzer-Felds beim Auflösen eines Platzhalters (kein Text einer Meldung). */
+    private const string USER_FIELD = "\0user";
+
     /** Hinweise auf HTML und CSS, das im PDF nicht wie im Browser aussieht. */
     private const array UNSUPPORTED = [
         '/display\s*:\s*(flex|grid|inline-flex|inline-grid)/i' => 'layout',
@@ -177,6 +180,17 @@ final class TemplateChecker
         $steps = 0;
 
         foreach ($segments as $segment) {
+            // Benutzer-Feld (B-020 Z1b-c): {{feld}} ist der Name, dahinter nur {{feld.email}}.
+            if ($current === self::USER_FIELD) {
+                if ($segment !== UserValue::EMAIL) {
+                    return false;
+                }
+
+                $current = true;
+
+                continue;
+            }
+
             if (! $current instanceof CustomTable || ($next = $this->member($current, $segment)) === null) {
                 return false;
             }
@@ -188,16 +202,23 @@ final class TemplateChecker
             $current = $next;
         }
 
-        return $current;
+        return $current === self::USER_FIELD ? true : $current;
     }
 
-    /** Feld (true), Verknüpfung (Zieltabelle) oder Kind-Tabelle einer Tabelle; null, wenn es den Namen nicht gibt. */
-    private function member(CustomTable $table, string $name): CustomTable|bool|null
+    /**
+     * Feld (true), Benutzer-Feld (USER_FIELD), Verknüpfung (Zieltabelle) oder Kind-Tabelle einer Tabelle; null, wenn es
+     * den Namen nicht gibt.
+     */
+    private function member(CustomTable $table, string $name): CustomTable|bool|string|null
     {
         $field = TemplateFields::field($table, $name);
 
         if ($field !== null) {
-            return $field->valueType() === FieldType::Relation ? (TemplateFields::target($field) ?? true) : true;
+            return match ($field->valueType()) {
+                FieldType::Relation => TemplateFields::target($field) ?? true,
+                FieldType::User => self::USER_FIELD,
+                default => true,
+            };
         }
 
         $child = TemplateFields::children($table)[$name] ?? null;

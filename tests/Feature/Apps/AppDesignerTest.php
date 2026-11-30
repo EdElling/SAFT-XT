@@ -200,6 +200,17 @@ class AppDesignerTest extends DynamicDataTestCase
         $this->assertStringContainsString('Das Präfix „kurse“ verwendet schon eine andere App.', implode(' ', $compiler->compile($this->courses())['problems']));
     }
 
+    public function test_the_compiler_keeps_a_user_field_b020(): void
+    {
+        $draft = $this->courses();
+        $draft['tables'][1]['fields'][] = $this->field('leitung', 'user', ['searchable' => true, 'sortable' => true]);
+        $compiled = app(DraftCompiler::class)->compile($draft);
+
+        $this->assertSame([], $compiled['problems']);
+        $field = collect(collect($compiled['definition']['tables'])->firstWhere('name', 'kurse_kurse')['fields'])->firstWhere('name', 'leitung');
+        $this->assertSame(['user', true, false], [$field['type'], $field['is_searchable'], $field['is_sortable']]);
+    }
+
     public function test_create_installs_an_active_app_with_menus_role_and_working_formulas(): void
     {
         $designer = app(AppDesigner::class);

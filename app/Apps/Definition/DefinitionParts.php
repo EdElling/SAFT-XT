@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Apps\Definition;
 
 use App\DynamicData\DataMenu;
+use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Schema\SystemFields;
 use App\DynamicData\Validation\FieldRuleCheck;
 use App\Filament\Resources\Reports\ReportResource;
+use App\Models\CustomField;
 use App\Models\Menu;
 use App\Models\Report;
 use App\Models\ReportLink;
@@ -58,11 +60,13 @@ final class DefinitionParts
             'field' => $this->refs->field((int) ($f['field'] ?? 0)),
         ] : $f, (array) ($definition['fields'] ?? []));
 
-        // Filter auf bestimmte Personen (B-183) gelten nur in dieser Installation: Benutzer-IDs gehören nicht ins Paket.
-        // „bin ich“, „leer“ und „nicht leer“ bleiben.
+        // Filter auf bestimmte Personen (B-183, Benutzer-Felder B-020 Z1b-d) gelten nur in dieser Installation:
+        // Benutzer-IDs gehören nicht ins Paket. „bin ich“, „leer“ und „nicht leer“ bleiben.
+        $fieldIds = array_filter(array_map(static fn (mixed $f): int => is_array($f) ? (int) ($f['field'] ?? 0) : 0, (array) ($report->definition['fields'] ?? [])));
+        $userFields = $fieldIds === [] ? [] : CustomField::query()->whereIn('id', $fieldIds)->where('type', FieldType::User->value)->pluck('id')->all();
         $persons = array_column(array_filter(
-            (array) $definition['fields'],
-            static fn (mixed $f): bool => is_array($f) && in_array($f['system'] ?? null, SystemFields::PERSONS, true),
+            (array) ($report->definition['fields'] ?? []),
+            static fn (mixed $f): bool => is_array($f) && (in_array($f['system'] ?? null, SystemFields::PERSONS, true) || in_array((int) ($f['field'] ?? 0), $userFields, true)),
         ), 'key');
         $definition['filters'] = array_values(array_filter(
             (array) ($definition['filters'] ?? []),

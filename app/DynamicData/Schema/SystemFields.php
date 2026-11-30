@@ -63,9 +63,12 @@ final class SystemFields
         return ! $field->exists && in_array($field->name, [...self::DATES, ...self::PERSONS], true);
     }
 
-    /** Angelegt bzw. geändert von – der Wert ist eine Benutzer-ID, angezeigt wird der Name. */
+    /**
+     * Person: angelegt bzw. geändert von oder ein Benutzer-Feld (B-020 Z1b) – der Wert ist eine Benutzer-ID, angezeigt
+     * wird der Name (UserNames, Nr. 31).
+     */
     public static function isPerson(CustomField $field): bool
     {
-        return ! $field->exists && in_array($field->name, self::PERSONS, true);
+        return $field->type === FieldType::User || (! $field->exists && in_array($field->name, self::PERSONS, true));
     }
 }

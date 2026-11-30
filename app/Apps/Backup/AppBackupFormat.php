@@ -100,7 +100,7 @@ final class AppBackupFormat
 
         return match ($type) {
             FieldType::Boolean->value => (bool) $raw,
-            FieldType::Integer->value, FieldType::Relation->value => (int) $raw,
+            FieldType::Integer->value, FieldType::Relation->value, FieldType::User->value => (int) $raw,
             FieldType::Date->value => substr((string) $raw, 0, 10),
             FieldType::DateTime->value => str_replace(' ', 'T', (string) $raw),
             FieldType::File->value => is_string($raw) ? json_decode($raw, true) : $raw,

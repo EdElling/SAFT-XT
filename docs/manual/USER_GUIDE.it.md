@@ -483,6 +483,10 @@ compilarlo al di fuori di SAFT e reimportarlo. Il pulsante compare se l’import
 - **I valori** possono essere scritti come li fornisce l’esportazione: elenchi di selezione con etichetta o valore
   salvato, sì/no (anche Ja/Nein, Yes/No, Oui/Non, 1/0), collegamenti con il nome visualizzato (ad es. «ACME AG») o il
   numero, date come 31.12.2026, 31/12/2026 o 2026-12-31, numeri come 1234,50, 1234.50 o 1'234.50.
+- **I campi utente** con l’e-mail o il nome della persona (come nell’esportazione), maiuscole e minuscole indifferenti.
+  Entrano in considerazione solo le persone offerte dal modulo: utenti attivi con un ruolo dell’app e voi stessi. Se un
+  nome corrisponde a più persone, indicate l’e-mail; una persona senza ruolo dell’app viene segnalata come errore con
+  la riga. Se il campo è vuoto e «Precompila con chi crea il record» è attivo, SAFT inserisce voi.
 - **I campi file** non sono nel modello e restano vuoti all’importazione, anche se obbligatori; la finestra lo
   segnala.
 - **Solo nuovi record:** i record esistenti non vengono mai modificati. Un’esportazione reimportata senza modifiche
@@ -513,7 +517,8 @@ il**, **Creato da** e **Modificato da** (non per le tabelle collegate né per le
 comportano come campi data. Le persone compaiono con il nome; si usano come colonna, per raggruppare e come conteggio,
 e un’analisi raggruppata è ordinata per nome. Un elenco non può essere ordinato per persona. Come filtri ci sono
 persone specifiche, *è vuoto*, *non è vuoto* e **«sono io»**: la persona che esegue l’analisi. Un’analisi condivisa
-«I miei ordini» mostra così a ciascuno i propri.
+«I miei ordini» mostra così a ciascuno i propri. **I campi utente** (ad es. *Responsabile*) si comportano allo stesso
+modo.
 
 I campi si **trascinano** dall’elenco in un’area o si assegnano con **＋** (anche da tastiera); si possono spostare
 all’interno di un’area e tra le aree, ✎ modifica l’etichetta o il filtro, ✕ rimuove. Sopra l’anteprima compare una
@@ -785,7 +790,7 @@ la tabella. Al massimo 5’000 record per modifica multipla, salvo diversa impos
 | Data e ora | Momento | |
 | Elenco di selezione | Stato, paese | valori fissi con etichetta visualizzata |
 | Collegamento | Cliente di un ordine | tabella di destinazione e campo visualizzato; base per dettagli e anteprima |
-| Utente | Responsabile, docente | una persona della gestione utenti. Scelta con ricerca (nome, e-mail) fra gli utenti attivi con un ruolo nell’app, più voi stessi; opzionalmente precompilato con chi crea il record. Viene mostrato il nome, un utente eliminato come «utente eliminato (#5)»; ricerca per nome, non ordinabile, filtro con «(io)». Importazione, analisi e segnaposto nei documenti seguiranno in una versione successiva |
+| Utente | Responsabile, docente | una persona della gestione utenti. Scelta con ricerca (nome, e-mail) fra gli utenti attivi con un ruolo nell’app, più voi stessi; opzionalmente precompilato con chi crea il record. Viene mostrato il nome, un utente eliminato come «utente eliminato (#5)»; ricerca per nome, non ordinabile, filtro con «(io)». importazione tramite e-mail o nome, nelle analisi come *Creato da*, nei documenti con nome o e-mail |
 | File | Contratto, foto del prodotto | immagini, PDF, documenti Office, testo/CSV o file qualsiasi; dimensione massima e numero per campo; anteprima nell’elenco e nei dettagli. Non nell’importazione; l’esportazione contiene solo i nomi dei file (vedi [4.2](#42-visualizzare-creare-modificare-ed-eliminare-record)) |
 | Calcolato | Importo = quantità × prezzo unitario | risultato come numero intero o decimale, formula; calcolato al salvataggio, non inserito (vedere [Campi calcolati](ADMIN_GUIDE.it.md#campi-calcolati)) |
 | Intervallo di numerazione | Numero di fattura R-2026-0042 | modello con anno, mese e numero progressivo, a richiesta con un contatore proprio per tipo di documento (p. es. V-2026-001 per le entrate, E-2026-001 per le uscite); assegnato alla creazione (o solo quando una condizione è vera, p. es. stato *Inviata*; fino ad allora il modulo mostra «assegnato se …»), univoco e poi non modificabile (vedere [Intervalli di numerazione](ADMIN_GUIDE.it.md#intervalli-di-numerazione)) |
