@@ -586,6 +586,23 @@ no. n".
     trash (the assignment still holds), only the filtered table observes `deleted_at`. New “like master table”: a
     detail table takes over the restriction of its master via the relation (`whereIn(fk, filtered master)`) instead of
     repeating the path as a formula of its own.
+    *Addendum (30.11.2026, Z2a implemented, EdElling/SAFT-XT-planung#88):* `row_restrictions` (migration 110) with
+    `view_filter`/`change_filter` (not `view`, a reserved word in MySQL), model `RowRestriction` with audit log; an empty
+    tree means no restriction, if both are empty the row is removed. `RowFilterAnalyzer` checks the subset
+    (FORMULA_SPEC section 13), `RowFilterTree` holds the tree with field IDs, `RowFilterCompiler::prepare()` resolves it
+    against the metadata and returns a condition for the query builder. Compared with the concept: **no number
+    sequences** (text, collation), **no fixed IDs** of users and records (valid in one installation only; persons only
+    with `user()`, relations only as a path, `master()` or `isblank()`), **no field against field**, empty only as
+    `isblank(x)` (`= ''` is always 0 under the empty rule), choice values spelled as stored, dates as `'YYYY-MM-DD'`.
+    `exists(child, condition[, relation])` with the relation as third value. Cycles through `master()` also count across
+    `exists()` (the child records decide visibility). `RowAccess` (scoped) returns the `RowRule` per table and action;
+    the key of person, simulated roles, simulated person and app is built from the current state on every call, so it
+    changes with `WorkRunner::within()` without any change there. Without a person all (scope off), direct permissions
+    of the user like a role without restriction, an invalid restriction closes only its role. Flushed when a role or a
+    restriction is saved and with `CustomTableLookup::forget()`. `RowRestrictionUsages` blocks removing, deactivating,
+    changing the type and the target of a relation of fields in use, and dropping a table that another one names in
+    `exists()`; tab “Used in” with the area “Restriction”. User fields stay blocked in field formulas. No effect on read
+    sites and the write path yet; no new read site, plugin API unchanged.
 39. **A phase in the RecordWriter checks change, create and delete** (29.11.2026, B-020 Z3, ROW_ACCESS.md §6.1). The
     “row access” phase checks before (change, delete, restore, right after “read only?” and the app lock) the stored
     state and after (create, change, right after the write, before the sums) the new state, each with a query

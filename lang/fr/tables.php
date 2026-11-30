@@ -203,6 +203,8 @@ return [
         'used_as_copy_source_type' => 'Le nouveau type de « :name » ne convient pas à « :field », qui reprend sa valeur. Veuillez d’abord y modifier « Reprendre de ».',
         'used_in_formula' => 'Le champ « :name » est utilisé dans la formule de « :field ». Veuillez d’abord modifier la formule.',
         'used_in_aggregate' => '« :name » est agrégé dans la formule de « :field ». Veuillez d’abord modifier la formule.',
+        'used_in_row_restriction' => 'Le champ « :name » est utilisé dans la restriction des droits sur les lignes « :restriction ». Veuillez d’abord modifier la restriction du rôle.',
+        'table_used_in_row_restriction' => 'La table « :name » est utilisée dans la restriction des droits sur les lignes « :restriction ». Veuillez d’abord modifier la restriction du rôle.',
     ],
     'what' => [
         'field' => 'Champ',
@@ -335,6 +337,7 @@ return [
             'formula' => 'Formule',
             'copy' => 'Reprise',
             'role' => 'Rôle',
+            'row_restriction' => 'Restriction',
             'task' => 'Tâche planifiée',
         ],
         'counts' => [
@@ -346,6 +349,7 @@ return [
             'formula' => '{1} 1 formule|[2,*] :count formules',
             'copy' => '{1} 1 reprise|[2,*] :count reprises',
             'role' => '{1} 1 rôle|[2,*] :count rôles',
+            'row_restriction' => '{1} 1 restriction d’un rôle|[2,*] :count restrictions de rôles',
             'task' => '{1} 1 tâche planifiée|[2,*] :count tâches planifiées',
         ],
         'plugin_requires_table' => 'a besoin de la table',
@@ -360,6 +364,8 @@ return [
         'menu_inactive' => 'vue des données (masquée)',
         'relation' => 'liaison « :label »',
         'copy' => 'reprend :field',
+        'row_restriction_own' => 'droits sur les lignes de cette table',
+        'row_restriction_other' => 'les droits sur les lignes d’une autre table utilisent des champs d’ici',
         'drop_heading' => 'Cette table est utilisée',
         'drop_description' => 'Utilisée dans : :list. Ces références ne fonctionneront plus après la suppression. Détails dans l’onglet « Utilisée dans ».',
     ],

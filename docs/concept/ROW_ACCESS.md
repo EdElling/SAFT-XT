@@ -1,7 +1,7 @@
 # Konzept: Rechte auf Zeilenebene in SAFT XT
 
 Stand: 30.11.2026 · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 geplant für
-v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b am 30.11.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14 und Nr. 16), Review-Entscheide (Nr. 15), Entscheide zu Z2a (Nr. 17)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
+v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b und Z2a am 30.11.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14, 16 und 17), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
 27.11.2026, ergänzt um Hierarchien (Abschnitt 5) und Datenstufen des KI-Agenten (Abschnitt 10) · Backlog: B-020
 (Grundlage für B-134) · Architekturentscheidungen Nr. 37–40
 
@@ -87,12 +87,13 @@ Auswertungen (`ReportExpression`), Nr. 38. FORMULA_SPEC bekommt dafür den Konte
 Funktionsmatrix, mit Leer-Regel und Fällen in der Konformitätstabelle auf allen drei Datenbanken. Erlaubt ist eine
 Teilmenge:
 
-- Felder der Tabelle vom Typ Auswahl, Zahl, Dezimal, Datum, Datum/Zeit, Ja/Nein, Verknüpfung, Benutzer und
-  Nummernkreis sowie die Systemspalten (`created_by`, `updated_by`, `created_at`, `updated_at`); **keine freien
-  Textfelder**, weil `=` auf Text in PostgreSQL Gross-/Kleinschreibung unterscheidet, in MySQL/MariaDB je nach
-  Kollation nicht (Z2a-a)
-- Vergleiche `=` und `<>`; `<`, `<=`, `>`, `>=` nur bei Zahl und Datum (Z2a-b); `and`, `or`, Klammern, Text und Zahl
-  als Wert, leer (`= ''` bzw. `isblank()`)
+- Felder der Tabelle vom Typ Auswahl, Zahl, Dezimal, Datum, Datum/Zeit, Ja/Nein, Verknüpfung und Benutzer sowie die
+  Systemspalten (`created_by`, `updated_by`, `created_at`, `updated_at`); **keine freien Textfelder und keine
+  Nummernkreise**, weil `=` auf Text in PostgreSQL Gross-/Kleinschreibung unterscheidet, in MySQL/MariaDB je nach
+  Kollation nicht (Z2a-a, Z2a-a′)
+- Vergleiche `=` und `<>`; `<`, `<=`, `>`, `>=` nur bei Zahl und Datum (Z2a-b); `and`, `or`, Klammern; links ein Feld,
+  ein Pfad oder eine Systemspalte, rechts ein fester Wert oder `user()` (Z2a-j); Personen nur mit `user()`,
+  Verknüpfungen nur als Pfad, mit `master()` oder `isblank()`, keine festen IDs (Z2a-k); leer als `isblank(x)` (Z2a-i)
 - **Pfade über Verknüpfungen** zu Master-Datensätzen, **mehrere Ebenen** (`kurs.lehrperson.benutzer`). Der Parser
   lernt Pfade über mehrere Ebenen für alle Kontexte; erlaubt sind sie vorerst nur im Kontext Zeilenrecht (Regeln
   später, Konzept Regel-Engine, offene Frage 4).
@@ -543,3 +544,15 @@ Begründung und hält das im Abschnitt „Ergebnis“ des Etappen-Issues fest.
     - **Z2a-f** gespeichert nur der Baum mit IDs.
     - **Z2a-g** `user()` ohne Person leer, Bedingung nicht erfüllt.
     - **Z2a-h** `RowRestriction` mit `LogsActivity`.
+    - **Ergebnis (30.11.2026, umgesetzt, #88):** Z2a-a bis Z2a-h bestätigt, Z2a-a ohne Nummernkreise (Z2a-a′). In der
+      Sitzung dazu entschieden: **Z2a-i** leer nur als `isblank(x)`, `= ''` abgelehnt (nach der Leer-Regel immer 0);
+      **Z2a-j** Vergleich nur Feld/Pfad/Systemspalte gegen Wert oder `user()`, kein Feld gegen Feld; **Z2a-k** keine festen
+      IDs von Benutzern und Datensätzen; **Z2a-l** Werte beim Speichern geprüft (Auswahl gleich geschrieben, Datum
+      `'JJJJ-MM-TT'`, Ganzzahl ganz); **Z2a-m** Benutzer-Felder bleiben in Feldformeln gesperrt; **Z2a-n** eigener
+      `RowFilterAnalyzer`, `FormulaCheck` unverändert; **Z2a-o** Spalten `view_filter`/`change_filter`; **Z2a-p** ohne
+      Person alle, direkte Rechte wie eine Rolle ohne Einschränkung, eine ungültige Einschränkung sperrt nur ihre Rolle.
+      Weiter: `exists(kind, bedingung[, verknüpfung])`; Kreise über `master()` zählen auch über `exists()`; `isblank()` über
+      einen Pfad ist auch bei leerer Verknüpfung erfüllt; Wert links wird umgedreht (`3 > stufe`). Der Schlüssel von
+      `RowAccess` entsteht bei jedem Aufruf aus dem Zustand, `WorkRunner` bleibt unverändert. Gesperrt ist zusätzlich das
+      Ändern des Ziels einer verwendeten Verknüpfung und das Löschen einer Tabelle, die eine andere in `exists()` nennt.
+      Nachtrag zu Nr. 38 in ARCHITECTURE.

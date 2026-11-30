@@ -1081,6 +1081,22 @@ never by `label->de` (architecture test 6). Groups without a key (plugins, demos
 `Menu::matchesLabel()` through a matching label in any language. Sorting happens in PHP (`Menu::sortByLabel()`)
 because system menus have no stored text.
 
+**Row access: the row access context of the formula language (B-020 Z2a).** A restriction per role and table is stored
+in `row_restrictions` (`view_filter`, `change_filter`) as a **tree with field IDs**
+(`App\DynamicData\RowAccess\RowFilterTree`), never as text; `RowFilterTree::print()` produces the text through the
+`Printer`. It is checked on saving with `RowFilterAnalyzer::compile($formula, $table)`: a subset of the formula language
+(comparison of a field, path or system column with a fixed value or `user()`, `and`/`or`, `isblank()`,
+`exists(child, condition[, relation])`, `master(relation)`; no text or number sequence fields, no fixed IDs, at most 5
+levels, paths only within one connection), details in [FORMULA_SPEC.md](../concept/FORMULA_SPEC.md) section 13
+(German). `RowFilterCompiler::prepare()` translates the tree into query builder calls (no raw SQL, no dialect) and
+throws when it is no longer valid. `App\DynamicData\RowAccess\RowAccess::rule($table, $action)` returns the person's
+`RowRule` (all, none, or OR across the roles; per role *view* ∧ *change* for `create`, `update`, `delete`), held per
+person, simulated roles and app; `RowRule::apply($query, $alias, $key)` attaches it to a query. It does not act on any
+read site yet (Z2b, Z2c) nor in the write path (Z3a). A field named by a restriction cannot be removed, deactivated or
+changed in type (`RowRestrictionUsages`); renaming is free. New formula functions for this context go into the
+specification's matrix first (`FormulaSpecTest` compares the column “Zeilenrecht” with `RowFilterAnalyzer::FUNCTIONS`
+and `RESERVED`), together with cases in context `row` in the conformance table.
+
 ## Appendix A – Step-by-step guides
 
 Chapters 1–18 describe each building block on its own. This appendix takes the nine most common tasks from an empty

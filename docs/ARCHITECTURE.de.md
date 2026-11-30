@@ -608,6 +608,24 @@ durch Nr. n“ markiert.
     mit Papierkorb (die Zuordnung besteht weiter), nur die gefilterte Tabelle beachtet `deleted_at`. Neu „wie
     Master-Tabelle“: Eine Detailtabelle übernimmt die Einschränkung ihres Masters über die Verknüpfung
     (`whereIn(fk, gefilterter Master)`), statt den Pfad als eigene Formel zu wiederholen.
+    *Nachtrag (30.11.2026, Z2a umgesetzt, EdElling/SAFT-XT-planung#88):* `row_restrictions` (Migration 110) mit
+    `view_filter`/`change_filter` (nicht `view`, reserviertes Wort in MySQL), Model `RowRestriction` mit Protokoll; ein
+    leerer Baum heisst keine Einschränkung, sind beide leer, entfällt die Zeile. `RowFilterAnalyzer` prüft die
+    Teilmenge (FORMULA_SPEC Abschnitt 13), `RowFilterTree` hält den Baum mit Feld-IDs, `RowFilterCompiler::prepare()`
+    löst ihn gegen die Metadaten auf und liefert eine Bedingung für den Query Builder. Gegenüber dem Konzept: **keine
+    Nummernkreise** (Text, Kollation), **keine festen IDs** von Benutzern und Datensätzen (gelten nur in einer
+    Installation; Personen nur mit `user()`, Verknüpfungen nur als Pfad, `master()` oder `isblank()`), **kein Feld gegen
+    Feld**, Leer nur als `isblank(x)` (`= ''` ist nach der Leer-Regel immer 0), Auswahlwerte gleich geschrieben wie
+    gespeichert, Datumswerte als `'JJJJ-MM-TT'`. `exists(kind, bedingung[, verknüpfung])` mit der Verknüpfung als
+    drittem Wert. Kreise über `master()` zählen auch über `exists()` (die Kind-Datensätze entscheiden über die
+    Sichtbarkeit). `RowAccess` (scoped) liefert die `RowRule` je Tabelle und Aktion; der Schlüssel aus Person,
+    simulierten Rollen, simulierter Person und App wird bei jedem Aufruf aus dem Zustand gebildet, darum wechselt er mit
+    `WorkRunner::within()` ohne Änderung dort. Ohne Person alle (Scope aus), direkte Rechte am Benutzer wie eine Rolle
+    ohne Einschränkung, eine ungültige Einschränkung sperrt nur ihre Rolle. Geleert beim Speichern einer Rolle, einer
+    Einschränkung und mit `CustomTableLookup::forget()`. `RowRestrictionUsages` sperrt Entfernen, Deaktivieren,
+    Typwechsel und das Ziel einer Verknüpfung verwendeter Felder sowie das Löschen einer Tabelle, die eine andere in
+    `exists()` nennt; Reiter „Verwendet in“ mit Bereich „Einschränkung“. Benutzer-Felder bleiben in Feldformeln
+    gesperrt. Noch ohne Wirkung auf Lesestellen und Schreibweg; keine neue Lesestelle, Plugin-API unverändert.
 39. **Ändern, Anlegen und Löschen prüft eine Phase im RecordWriter** (29.11.2026, B-020 Z3, ROW_ACCESS.md §6.1). Die
     Phase „Zeilenrecht“ prüft vorher (Ändern, Löschen, Wiederherstellen, direkt nach „nur lesbar?“ und der
     App-Sperre) den gespeicherten Stand und nachher (Anlegen, Ändern, direkt nach dem Schreiben, vor den Summen) den

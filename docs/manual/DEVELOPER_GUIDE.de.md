@@ -1099,6 +1099,22 @@ Vollständigkeit); gefunden wird es über `where('system_key', …)`, nie über 
 ohne Kennung (Plugins, Demos, Verschieben) findet `Menu::matchesLabel()` über eine übereinstimmende Bezeichnung in
 irgendeiner Sprache. Sortiert wird in PHP (`Menu::sortByLabel()`), weil Systemmenüs keinen gespeicherten Text haben.
 
+**Zeilenrechte: Kontext Zeilenrecht der Formelsprache (B-020 Z2a).** Eine Einschränkung je Rolle und Tabelle steht in
+`row_restrictions` (`view_filter`, `change_filter`) als **Baum mit Feld-IDs** (`App\DynamicData\RowAccess\RowFilterTree`),
+nie als Text; den Text erzeugt `RowFilterTree::print()` über den `Printer`. Geprüft wird beim Speichern mit
+`RowFilterAnalyzer::compile($formel, $tabelle)`: eine Teilmenge der Formelsprache (Vergleich Feld, Pfad oder Systemspalte
+gegen festen Wert bzw. `user()`, `and`/`or`, `isblank()`, `exists(kind, bedingung[, verknüpfung])`, `master(verknüpfung)`;
+keine Text- und Nummernkreisfelder, keine festen IDs, höchstens 5 Ebenen, Pfade nur innerhalb einer Verbindung), die
+Einzelheiten in [FORMULA_SPEC.md](../concept/FORMULA_SPEC.md) Abschnitt 13. `RowFilterCompiler::prepare()` übersetzt den
+Baum in Aufrufe des Query Builders (kein Raw-SQL, kein Dialekt) und wirft, wenn er nicht mehr gültig ist.
+`App\DynamicData\RowAccess\RowAccess::rule($tabelle, $aktion)` liefert die `RowRule` der Person (alle, keine oder Oder
+über die Rollen; je Rolle *sehen* ∧ *ändern* für `create`, `update`, `delete`), gehalten je Person, simulierten Rollen
+und App; `RowRule::apply($query, $alias, $schlüssel)` hängt sie an eine Abfrage. Noch wirkt das an keiner Lesestelle
+(Z2b, Z2c) und nicht im Schreibweg (Z3a). Ein Feld, das eine Einschränkung nennt, lässt sich nicht entfernen,
+deaktivieren oder im Typ ändern (`RowRestrictionUsages`); Umbenennen ist frei. Neue Formelfunktionen für diesen Kontext
+trägt man zuerst in die Matrix der Spezifikation ein (`FormulaSpecTest` vergleicht die Spalte „Zeilenrecht“ mit
+`RowFilterAnalyzer::FUNCTIONS` und `RESERVED`) und ergänzt Fälle mit Kontext `row` in der Konformitätstabelle.
+
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 
 Die Kapitel 1–18 beschreiben jeden Baustein für sich. Dieser Anhang führt für die neun häufigsten Aufgaben von der

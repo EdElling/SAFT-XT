@@ -203,6 +203,8 @@ return [
         'used_as_copy_source_type' => 'Der neue Typ von „:name“ passt nicht zu „:field“, das den Wert übernimmt. Bitte zuerst dort „Übernehmen aus“ ändern.',
         'used_in_formula' => 'Das Feld „:name“ wird in der Formel von „:field“ verwendet. Bitte zuerst die Formel ändern.',
         'used_in_aggregate' => '„:name“ wird in der Formel von „:field“ zusammengefasst. Bitte zuerst die Formel ändern.',
+        'used_in_row_restriction' => 'Das Feld „:name“ wird in der Einschränkung der Zeilenrechte „:restriction“ verwendet. Bitte zuerst die Einschränkung der Rolle ändern.',
+        'table_used_in_row_restriction' => 'Die Tabelle „:name“ wird in der Einschränkung der Zeilenrechte „:restriction“ verwendet. Bitte zuerst die Einschränkung der Rolle ändern.',
     ],
     'what' => [
         'field' => 'Feld',
@@ -335,6 +337,7 @@ return [
             'formula' => 'Formel',
             'copy' => 'Übernahme',
             'role' => 'Rolle',
+            'row_restriction' => 'Einschränkung',
             'task' => 'Geplante Aufgabe',
         ],
         'counts' => [
@@ -346,6 +349,7 @@ return [
             'formula' => '{1} 1 Formel|[2,*] :count Formeln',
             'copy' => '{1} 1 Übernahme|[2,*] :count Übernahmen',
             'role' => '{1} 1 Rolle|[2,*] :count Rollen',
+            'row_restriction' => '{1} 1 Einschränkung einer Rolle|[2,*] :count Einschränkungen von Rollen',
             'task' => '{1} 1 geplante Aufgabe|[2,*] :count geplante Aufgaben',
         ],
         'plugin_requires_table' => 'braucht die Tabelle',
@@ -360,6 +364,8 @@ return [
         'menu_inactive' => 'Datenansicht (ausgeblendet)',
         'relation' => 'Verknüpfung „:label“',
         'copy' => 'übernimmt :field',
+        'row_restriction_own' => 'Zeilenrechte dieser Tabelle',
+        'row_restriction_other' => 'Zeilenrechte einer anderen Tabelle nennen Felder von hier',
         'drop_heading' => 'Diese Tabelle wird verwendet',
         'drop_description' => 'Verwendet in: :list. Diese Verweise funktionieren nach dem Löschen nicht mehr. Einzelheiten im Reiter „Verwendet in“.',
     ],

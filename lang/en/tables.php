@@ -203,6 +203,8 @@ return [
         'used_as_copy_source_type' => 'The new type of “:name” does not fit “:field”, which copies the value. Please change “Copy from” there first.',
         'used_in_formula' => 'The field “:name” is used in the formula of “:field”. Please change the formula first.',
         'used_in_aggregate' => '“:name” is summarised in the formula of “:field”. Please change the formula first.',
+        'used_in_row_restriction' => 'The field “:name” is used in the row access restriction “:restriction”. Please change the restriction of the role first.',
+        'table_used_in_row_restriction' => 'The table “:name” is used in the row access restriction “:restriction”. Please change the restriction of the role first.',
     ],
     'what' => [
         'field' => 'Field',
@@ -335,6 +337,7 @@ return [
             'formula' => 'Formula',
             'copy' => 'Copy',
             'role' => 'Role',
+            'row_restriction' => 'Restriction',
             'task' => 'Scheduled task',
         ],
         'counts' => [
@@ -346,6 +349,7 @@ return [
             'formula' => '{1} 1 formula|[2,*] :count formulas',
             'copy' => '{1} 1 copy|[2,*] :count copies',
             'role' => '{1} 1 role|[2,*] :count roles',
+            'row_restriction' => '{1} 1 restriction of a role|[2,*] :count restrictions of roles',
             'task' => '{1} 1 scheduled task|[2,*] :count scheduled tasks',
         ],
         'plugin_requires_table' => 'requires the table',
@@ -360,6 +364,8 @@ return [
         'menu_inactive' => 'data view (hidden)',
         'relation' => 'relation “:label”',
         'copy' => 'copies :field',
+        'row_restriction_own' => 'row access of this table',
+        'row_restriction_other' => 'row access of another table uses fields from here',
         'drop_heading' => 'This table is in use',
         'drop_description' => 'Used in: :list. These references no longer work after deleting. Details in the “Used in” tab.',
     ],

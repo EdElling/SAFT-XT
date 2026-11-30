@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Apps\SystemObjects;
 use App\DynamicData\DataPermissions;
+use App\DynamicData\RowAccess\RowAccess;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Concerns\BelongsToApp;
 use App\Models\Concerns\HasAuditLog;
@@ -70,6 +71,10 @@ class Role extends SpatieRole
                 $role->app_id = App::onlyId();
             }
         });
+
+        // Zeilenrechte (B-020) hängen an Rollen und ihren Rechten.
+        static::saved(static fn () => app(RowAccess::class)->flush());
+        static::deleted(static fn () => app(RowAccess::class)->flush());
 
         static::deleting(static function (self $role): void {
             $role->assertNotProtected();

@@ -7,6 +7,7 @@ namespace App\DynamicData\Usages;
 use App\DynamicData\DataPermissions;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\Parser;
+use App\DynamicData\RowAccess\RowRestrictionUsages;
 use App\DynamicData\Rules\CopySource;
 use App\DynamicData\Schema\FieldType;
 use App\Filament\Pages\PluginsPage;
@@ -22,6 +23,7 @@ use App\Models\Menu;
 use App\Models\Report;
 use App\Models\ReportLink;
 use App\Models\Role;
+use App\Models\RowRestriction;
 use App\Models\ScheduledTask;
 use App\Plugins\Api\DataAction;
 use App\Plugins\Api\RecordListener;
@@ -33,7 +35,7 @@ use Throwable;
 
 /**
  * Wo eine Tabelle verwendet wird: Plugins, Auswertungen, Verknüpfungen von Auswertungen, Menüs, Verknüpfungen,
- * Formeln und Übernahmen anderer Tabellen, Rollen und geplante Aufgaben. Nur zur Information (Reiter „Verwendet in“,
+ * Formeln und Übernahmen anderer Tabellen, Rollen, Einschränkungen der Zeilenrechte und geplante Aufgaben. Nur zur Information (Reiter „Verwendet in“,
  * Warnung beim Löschen); Links nur, wo die angemeldete Person das Ziel öffnen darf.
  */
 final readonly class TableUsages
@@ -52,6 +54,7 @@ final readonly class TableUsages
             ...$this->formulas($table),
             ...$this->copies($table),
             ...$this->roles($table),
+            ...$this->rowRestrictions($table),
             ...$this->tasks($table),
         ];
     }
@@ -260,6 +263,24 @@ final readonly class TableUsages
                 implode(', ', $role->permissions->pluck('name')->intersect($names)
                     ->map(static fn (string $p): string => __('roles.actions.'.substr($p, strrpos($p, '.') + 1)))->values()->all()),
                 $this->link($role, RoleResource::class),
+            ))
+            ->all();
+    }
+
+    /**
+     * Einschränkungen der Zeilenrechte: die eigenen und die anderer Tabellen, die Felder dieser Tabelle über Pfade,
+     * master() oder exists() nennen (B-020 Z2a).
+     *
+     * @return list<TableUsage>
+     */
+    private function rowRestrictions(CustomTable $table): array
+    {
+        return app(RowRestrictionUsages::class)->usingTable($table, others: false)
+            ->map(fn (RowRestriction $restriction): TableUsage => new TableUsage(
+                TableUsage::ROW_RESTRICTION,
+                RowRestrictionUsages::describe($restriction),
+                __((int) $restriction->custom_table_id === (int) $table->id ? 'tables.usages.row_restriction_own' : 'tables.usages.row_restriction_other'),
+                $restriction->role === null ? null : $this->link($restriction->role, RoleResource::class),
             ))
             ->all();
     }

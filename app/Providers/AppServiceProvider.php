@@ -16,6 +16,7 @@ use App\Auth\Sso\SsoDriverRegistry;
 use App\Database\Migrations\NumberedMigrationCreator;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\History\LoggedChanges;
+use App\DynamicData\RowAccess\RowAccess;
 use App\DynamicData\UserNames;
 use App\Filament\Pages\DataModelPage;
 use App\Http\Responses\LogoutResponse;
@@ -98,6 +99,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(ChatClient::class, AnthropicChatClient::class);
         $this->app->scoped(RoleSimulation::class);
         $this->app->scoped(CustomTableLookup::class);
+        // Zeilenrechte (B-020): Einschränkungen je Person, simulierten Rollen und App, eine Abfrage je Schlüssel.
+        $this->app->scoped(RowAccess::class);
         // Namen für die Systemspalten angelegt/geändert von (B-159), einmal je Anfrage.
         $this->app->scoped(UserNames::class);
         // Lesbarer Verlauf (B-174): verknüpfte Datensätze einmal je Anzeige nachgeschlagen.

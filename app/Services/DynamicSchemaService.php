@@ -19,6 +19,7 @@ use App\DynamicData\Numbering\NumberConversion;
 use App\DynamicData\Numbering\NumberPattern;
 use App\DynamicData\Numbering\NumberSequences;
 use App\DynamicData\RelationDisplay;
+use App\DynamicData\RowAccess\RowRestrictionUsages;
 use App\DynamicData\Rules\CopySource;
 use App\DynamicData\Rules\Operand;
 use App\DynamicData\Rules\RuleFieldTypes;
@@ -279,6 +280,17 @@ final class DynamicSchemaService
         }
     }
 
+    /**
+     * Zeilenrechte (B-020 Z2a): Ein Feld, das eine Einschränkung nennt (auch über Pfade, master() und exists() aus anderen
+     * Tabellen), lässt sich nicht entfernen, deaktivieren oder im Typ ändern; Umbenennen ist frei (Baum mit IDs).
+     */
+    private function assertNotInRowRestriction(CustomField $field): void
+    {
+        if (($restriction = app(RowRestrictionUsages::class)->usingField($field)->first()) !== null) {
+            $this->fail(__('tables.errors.used_in_row_restriction', ['name' => $field->name, 'restriction' => RowRestrictionUsages::describe($restriction)]));
+        }
+    }
+
     /** @return array<string, mixed> aktueller Stand eines Felds im Eingabeformat von updateField */
     private function fieldState(CustomField $field): array
     {
@@ -313,6 +325,12 @@ final class DynamicSchemaService
             }
 
             $this->assertUserTypeKept($field, $new);
+
+            // Zeilenrechte (B-020 Z2a): ein verwendetes Feld bleibt aktiv, im Typ und (Verknüpfung) beim Ziel.
+            if ($new['type'] !== $field->type || (! $new['is_active'] && $field->is_active)
+                || ($field->type === FieldType::Relation && ($new['options']['table'] ?? null) !== ($field->optionsArray()['table'] ?? null))) {
+                $this->assertNotInRowRestriction($field);
+            }
 
             $fromType = $field->type;
             $numberBefore = $field->optionsArray();
@@ -854,6 +872,8 @@ final class DynamicSchemaService
                 $this->fail(__('tables.errors.used_in_rule', ['name' => $field->name]));
             }
 
+            $this->assertNotInRowRestriction($field);
+
             if (($formula = $this->formulasUsing($table, $field->name)->first()) !== null) {
                 $this->fail(__('tables.errors.used_in_formula', ['name' => $field->name, 'field' => $formula->name]));
             }
@@ -922,6 +942,11 @@ final class DynamicSchemaService
                 $this->fail(__('tables.errors.used_in_aggregate', ['name' => $table->name, 'field' => $formula->custom_table->name.'.'.$formula->name]));
             }
 
+            // Einschränkungen anderer Tabellen (exists, Pfade); die eigenen gehen mit der Tabelle (Fremdschlüssel).
+            if (($restriction = app(RowRestrictionUsages::class)->usingTable($table)->first()) !== null) {
+                $this->fail(__('tables.errors.table_used_in_row_restriction', ['name' => $table->name, 'restriction' => RowRestrictionUsages::describe($restriction)]));
+            }
+
             $this->schema()->dropIfExists($this->namespace->qualify($table->name));
             $table->fields()->get()->each->delete();
             $this->permissions->remove($table);
@@ -965,6 +990,15 @@ final class DynamicSchemaService
 
         if ($outside->isNotEmpty()) {
             $blockers[] = __('tables.errors.still_referenced', ['fields' => $outside->map(fn (CustomField $f): string => $f->custom_table->name.'.'.$f->name)->implode(', ')]);
+        }
+
+        foreach ($tables as $table) {
+            $restriction = app(RowRestrictionUsages::class)->usingTable($table)
+                ->first(static fn ($r): bool => ! in_array((int) $r->custom_table_id, array_map('intval', $ids), true));
+
+            if ($restriction !== null) {
+                $blockers[] = __('tables.errors.table_used_in_row_restriction', ['name' => $table->name, 'restriction' => RowRestrictionUsages::describe($restriction)]);
+            }
         }
 
         foreach ($names as $name) {

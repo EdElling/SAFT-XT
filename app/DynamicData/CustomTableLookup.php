@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DynamicData;
 
+use App\DynamicData\RowAccess\RowAccess;
 use App\Models\CustomTable;
 
 /**
@@ -71,6 +72,11 @@ final class CustomTableLookup
     public function forget(?string $name = null): void
     {
         $this->remembered = [];
+
+        // Vorbereitete Zeilenrechte nennen Felder und Tabellen: mit der Struktur verwerfen (B-020 Z2a).
+        if (app()->resolved(RowAccess::class)) {
+            app(RowAccess::class)->flush();
+        }
 
         if ($name === null) {
             $this->tables = [];

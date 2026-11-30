@@ -203,6 +203,8 @@ return [
         'used_as_copy_source_type' => 'Il nuovo tipo di «:name» non è adatto a «:field», che ne riprende il valore. Modificare prima lì «Riprendi da».',
         'used_in_formula' => 'Il campo «:name» è usato nella formula di «:field». Modificare prima la formula.',
         'used_in_aggregate' => '«:name» è aggregato nella formula di «:field». Modificare prima la formula.',
+        'used_in_row_restriction' => 'Il campo «:name» è usato nella restrizione dei diritti sulle righe «:restriction». Modificare prima la restrizione del ruolo.',
+        'table_used_in_row_restriction' => 'La tabella «:name» è usata nella restrizione dei diritti sulle righe «:restriction». Modificare prima la restrizione del ruolo.',
     ],
     'what' => [
         'field' => 'Campo',
@@ -335,6 +337,7 @@ return [
             'formula' => 'Formula',
             'copy' => 'Ripresa',
             'role' => 'Ruolo',
+            'row_restriction' => 'Restrizione',
             'task' => 'Attività pianificata',
         ],
         'counts' => [
@@ -346,6 +349,7 @@ return [
             'formula' => '{1} 1 formula|[2,*] :count formule',
             'copy' => '{1} 1 ripresa|[2,*] :count riprese',
             'role' => '{1} 1 ruolo|[2,*] :count ruoli',
+            'row_restriction' => '{1} 1 restrizione di un ruolo|[2,*] :count restrizioni di ruoli',
             'task' => '{1} 1 attività pianificata|[2,*] :count attività pianificate',
         ],
         'plugin_requires_table' => 'richiede la tabella',
@@ -360,6 +364,8 @@ return [
         'menu_inactive' => 'vista dei dati (nascosta)',
         'relation' => 'collegamento «:label»',
         'copy' => 'riprende :field',
+        'row_restriction_own' => 'diritti sulle righe di questa tabella',
+        'row_restriction_other' => 'i diritti sulle righe di un’altra tabella usano campi di qui',
         'drop_heading' => 'Questa tabella è in uso',
         'drop_description' => 'Usata in: :list. Questi riferimenti non funzioneranno più dopo l’eliminazione. Dettagli nella scheda «Usata in».',
     ],
