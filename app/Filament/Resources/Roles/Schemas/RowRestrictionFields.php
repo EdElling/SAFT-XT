@@ -98,7 +98,7 @@ final class RowRestrictionFields
     {
         $state = is_array($permissions) && $permissions !== [] ? $permissions : DataPermissionMatrix::grantedFor($record?->exists ? $record : null);
 
-        return array_values(array_keys(array_filter($state, static fn (mixed $actions): bool => (array) $actions !== [])));
+        return array_map(strval(...), array_keys(array_filter($state, static fn (mixed $actions): bool => (array) $actions !== [])));
     }
 
     /** Zeile einer Tabelle, anfangs zugeklappt; die Zusammenfassung steht in der Kopfzeile. */
