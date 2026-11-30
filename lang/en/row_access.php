@@ -102,4 +102,12 @@ return [
         'restricted' => '{1} Restricted view (role :roles)|[2,*] Restricted view (roles :roles)',
         'restricted_help' => 'You only see records that meet the restriction of your role.',
     ],
+    // Phase „Zeilenrecht“ im Schreibweg (B-020 Z3a)
+    'write' => [
+        'denied_update' => 'You may not change this record.',
+        'denied_delete' => 'You may not delete this record.',
+        'left_view_update' => 'After this change you would no longer be allowed to edit the record. Handing it over to others is done by a role without restriction.',
+        'left_view_create' => 'You may not create this record like this; it lies outside your row permissions.',
+        'target_hidden' => '“:field”: the linked record is not visible to you.',
+    ],
 ];

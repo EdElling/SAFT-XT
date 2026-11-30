@@ -231,6 +231,10 @@ i numeri compaiono come `1'234.50`.
 può vedere – per esempio solo i vostri corsi o solo i clienti della vostra regione. Non è un errore: conteggio, pagine,
 tabelle di dettaglio, esportazione, report e documenti mostrano la stessa selezione. L’avviso nomina il ruolo la cui
 condizione vale; quali record ne fanno parte lo stabilisce l’amministrazione. Se vi manca un record, rivolgetevi a lei.
+Potete modificare, eliminare e ripristinare solo i record che il vostro ruolo può modificare, e un record nuovo o
+modificato deve continuare a farne parte: chi modifica solo i clienti della propria regione non può assegnare a un
+cliente un’altra regione («Dopo questa modifica non potresti più modificare il record»). Questi passaggi li fa
+l’amministrazione o un ruolo senza restrizione.
 
 **Larghezza:** una tabella è larga quanto le sue colonne. Con poche colonne resta spazio libero a destra, e
 i pulsanti della riga si trovano subito accanto all’ultima colonna. Se le colonne non entrano nella finestra, la tabella è larga

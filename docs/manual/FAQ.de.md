@@ -51,6 +51,7 @@
    - [Eine App ist gesperrt, weil sie wiederhergestellt wird.](#eine-app-ist-gesperrt-weil-sie-wiederhergestellt-wird)
    - [Wie ordne ich Datensätze einer Person zu?](#wie-ordne-ich-datensätze-einer-person-zu)
    - [Ich sehe nicht alle Datensätze.](#ich-sehe-nicht-alle-datensätze)
+   - [Beim Speichern steht „Nach dieser Änderung dürften Sie den Datensatz nicht mehr bearbeiten“.](#beim-speichern-steht-nach-dieser-änderung-dürften-sie-den-datensatz-nicht-mehr-bearbeiten)
 
 ---
 ## Häufige Fragen
@@ -346,4 +347,14 @@ Beispiel die eigenen Kurse oder die Kunden Ihrer Region. Liste, Detailtabellen, 
 zeigen dieselbe Auswahl, und Verknüpfungen bieten nur sichtbare Datensätze an. Die Bedingung legt die Administration
 in der Rolle fest; dort kann sie mit dem *Zähler zur Probe* prüfen, wie viele Datensätze Sie sehen. Brauchen Sie einen
 fehlenden Datensatz, wenden Sie sich an Ihre Administration. Siehe
+[Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).
+
+### Beim Speichern steht „Nach dieser Änderung dürften Sie den Datensatz nicht mehr bearbeiten“.
+
+Ihre Rolle darf nur bestimmte Datensätze bearbeiten (siehe oben), und nach Ihrer Änderung gehörte der Datensatz nicht
+mehr dazu – z. B. weil Sie einem Kunden eine andere Region geben. Gespeichert wurde nichts. Übergaben an andere macht
+die Administration oder eine Rolle ohne Einschränkung. Dieselbe Prüfung gilt beim Anlegen („Diesen Datensatz dürfen
+Sie so nicht anlegen“), beim Import (die Meldung nennt die Zeile, nichts wird importiert), bei der Sammeländerung und
+beim Rückgängigmachen. „Der verknüpfte Datensatz ist für Sie nicht sichtbar“ heisst: Die gewählte Verknüpfung zeigt
+auf einen Datensatz, den Ihre Rolle nicht sieht. Siehe
 [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).

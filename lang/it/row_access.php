@@ -102,4 +102,12 @@ return [
         'restricted' => '{1} Vista limitata (ruolo :roles)|[2,*] Vista limitata (ruoli :roles)',
         'restricted_help' => 'Vedi solo i record che soddisfano la restrizione del tuo ruolo.',
     ],
+    // Phase „Zeilenrecht“ im Schreibweg (B-020 Z3a)
+    'write' => [
+        'denied_update' => 'Non puoi modificare questo record.',
+        'denied_delete' => 'Non puoi eliminare questo record.',
+        'left_view_update' => 'Dopo questa modifica non potresti più modificare il record. Il passaggio ad altri lo fa un ruolo senza restrizione.',
+        'left_view_create' => 'Non puoi creare questo record così; si trova al di fuori dei tuoi diritti sulle righe.',
+        'target_hidden' => '«:field»: il record collegato non è visibile per te.',
+    ],
 ];

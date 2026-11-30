@@ -51,6 +51,7 @@
    - [Une app est verrouillée parce qu’elle est restaurée.](#une-app-est-verrouillée-parce-quelle-est-restaurée)
    - [Comment attribuer des enregistrements à une personne ?](#comment-attribuer-des-enregistrements-à-une-personne-)
    - [Je ne vois pas tous les enregistrements.](#je-ne-vois-pas-tous-les-enregistrements)
+   - [À l’enregistrement, il est écrit « Après cette modification, vous ne pourriez plus modifier l’enregistrement ».](#à-lenregistrement-il-est-écrit--après-cette-modification-vous-ne-pourriez-plus-modifier-lenregistrement-)
 
 ---
 ## Questions fréquentes
@@ -352,4 +353,14 @@ enregistrements – par exemple vos propres cours ou les clients de votre régio
 rapports et documents montrent la même sélection, et les liaisons ne proposent que des enregistrements visibles. La
 condition est définie par l’administration dans le rôle ; elle peut y vérifier avec le *compteur d’essai* combien
 d’enregistrements vous voyez. S’il vous manque un enregistrement, adressez-vous à votre administration. Voir
+[Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).
+
+### À l’enregistrement, il est écrit « Après cette modification, vous ne pourriez plus modifier l’enregistrement ».
+
+Votre rôle ne peut modifier que certains enregistrements (voir ci-dessus), et après votre modification
+l’enregistrement n’en ferait plus partie – p. ex. parce que vous attribuez une autre région à un client. Rien n’a été
+enregistré. Les remises à d’autres personnes sont faites par l’administration ou par un rôle sans restriction. Le même
+contrôle s’applique à la création (« Vous ne pouvez pas créer cet enregistrement ainsi »), à l’import (le message
+nomme la ligne, rien n’est importé), à la modification groupée et à l’annulation. « L’enregistrement lié n’est pas
+visible pour vous » signifie : la liaison choisie pointe vers un enregistrement que votre rôle ne voit pas. Voir
 [Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).

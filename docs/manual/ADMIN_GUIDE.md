@@ -124,8 +124,16 @@ last tab **Permissions outside this app** (with a warning sign). Tabs without co
   condition cannot be removed, deactivated or changed in type; renaming is free. Deliberately not restricted: sums in
   the master record also count invisible child records, “value already taken” and the delete guard see all records,
   the label of an invisible related record is shown (not linked), shared tables are read by other apps without these
-  conditions, and the activity log shows everything with `activity_log.view`. Creating, editing and deleting do not
-  check the condition yet; that follows in a later version.
+  conditions, and the activity log shows everything with `activity_log.view`. **Writing:** Editing, deleting and restoring from
+  the recycle bin only work for records the role sees; a new or changed record must still meet the condition
+  afterwards (“You may not create this record like this”, “After this change you would no longer be allowed to edit
+  the record”). Nobody can push a record out of their own view this way; handovers (e.g. to another region) are done by
+  a role without condition. A changed link must point to a visible record. This also applies to import (the message
+  names the row, the whole import is rolled back), bulk edit (the check reports the records concerned), undo (records
+  concerned stay and are reported), copying, documents and plugins. With several roles, only the roles with the *Edit*
+  permission count for editing and only those with *Delete* for deleting: someone who sees all customers through one
+  role but may edit only through another role with a condition edits only the customers of that condition. SAFT keeps
+  totals in the master record up to date regardless.
 
 **Save** below the tabs saves all tabs together; each tab only changes its own permissions. The chosen tab stays
 open after saving and is part of the address (e.g. `…/edit?tab=data-rights`), so a link or reloading the page opens

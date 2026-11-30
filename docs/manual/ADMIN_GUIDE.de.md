@@ -127,8 +127,17 @@ letzter Reiter **Rechte ausserhalb dieser App** (mit Warnzeichen). Reiter ohne I
   deaktivieren oder im Typ ändern; Umbenennen ist frei. Bewusst nicht eingeschränkt: Summen im Master-Datensatz zählen
   auch nicht sichtbare Kind-Datensätze, „Wert schon vergeben“ und die Löschsperre sehen alle Datensätze, die
   Bezeichnung eines nicht sichtbaren verknüpften Datensatzes wird angezeigt (nicht verlinkt), freigegebene Tabellen
-  lesen andere Apps ohne diese Bedingungen, und das Änderungsprotokoll zeigt mit `activity_log.view` alles. Anlegen,
-  Ändern und Löschen prüfen die Bedingung noch nicht; das folgt in einer späteren Version.
+  lesen andere Apps ohne diese Bedingungen, und das Änderungsprotokoll zeigt mit `activity_log.view` alles. **Schreiben:** Ändern, Löschen und
+  Wiederherstellen aus dem Papierkorb gehen nur bei Datensätzen, die die Rolle sieht; ein neuer oder geänderter
+  Datensatz muss die Bedingung danach weiter erfüllen („Diesen Datensatz dürfen Sie so nicht anlegen“, „Nach dieser
+  Änderung dürften Sie den Datensatz nicht mehr bearbeiten“). Niemand schiebt so einen Datensatz aus der eigenen Sicht;
+  Übergaben (z. B. eine andere Region) macht eine Rolle ohne Bedingung. Eine geänderte Verknüpfung muss auf einen
+  sichtbaren Datensatz zeigen. Das gilt auch für Import (die Meldung nennt die Zeile, der ganze Import wird
+  zurückgenommen), Sammeländerung (die Prüfung meldet die betroffenen Datensätze), Rückgängig (betroffene Datensätze
+  bleiben und werden gemeldet), Kopieren, Dokumente und Plugins. Bei mehreren Rollen zählen fürs Ändern nur die Rollen
+  mit dem Recht *Bearbeiten*, fürs Löschen nur die mit *Löschen*: Wer über eine Rolle alle Kunden sieht, aber nur über
+  eine andere mit Bedingung bearbeiten darf, bearbeitet nur die Kunden dieser Bedingung. Summen im Master-Datensatz
+  führt SAFT unabhängig davon nach.
 
 **Speichern** unter den Reitern speichert alle Reiter zusammen; jeder Reiter ändert dabei nur seine eigenen Rechte.
 Der gewählte Reiter bleibt nach dem Speichern offen und steht in der Adresse (z. B. `…/edit?tab=data-rights`), so

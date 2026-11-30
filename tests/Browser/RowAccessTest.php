@@ -9,10 +9,12 @@ use App\DynamicData\DataPermissions;
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\DynamicData\Write\RecordWriter;
 use App\Models\CustomTable;
+use App\Models\DynamicRecord;
 use App\Models\Role;
 use App\Models\RowRestriction;
 use App\Models\User;
 use App\Services\DynamicSchemaService;
+use Illuminate\Support\Facades\File;
 use Laravel\Dusk\Browser;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\DuskTestCase;
@@ -71,6 +73,19 @@ class RowAccessTest extends DuskTestCase
             'custom_table_id' => $this->kunden->id,
             'view_filter' => app(RowFilterAnalyzer::class)->compile($formula, $this->kunden),
         ]);
+    }
+
+    /** Der Rolle weitere Datenrechte auf „kunden“ geben (Z3a). */
+    private function grant(string ...$actions): void
+    {
+        $this->role->givePermissionTo(array_map(static fn (string $action): string => DataPermissions::name('kunden', $action), $actions));
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+
+    /** @return array<string, string> Firma => Region aller Kunden, ohne Zeilenrechte */
+    private function regions(): array
+    {
+        return DynamicRecord::forTable($this->kunden)->newQuery()->withoutRowAccess()->orderBy('id')->pluck('region', 'firma')->all();
     }
 
     /** ROL-27 */
@@ -154,5 +169,77 @@ class RowAccessTest extends DuskTestCase
                 ->visit('/admin/data/kunden')->waitForText('West AG', 15)
                 ->assertDontSee('Eingeschränkte Ansicht');
         });
+    }
+
+    /** ROL-30: Wer nur Kunden der Region Ost bearbeitet, kann einem Kunden nicht die Region West geben (Z3a). */
+    public function test_editing_a_record_out_of_ones_own_view_is_refused(): void
+    {
+        $this->restrict("region = 'ost'");
+        $this->grant('update');
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ANNA)->visit('/admin/data/kunden')->waitForText('Ost GmbH', 15);
+            $browser->clickAtXPath("//tr[contains(@class, 'fi-ta-row')][contains(., 'Ost GmbH')]//button[normalize-space(.)='Bearbeiten' or @aria-label='Bearbeiten']")
+                ->waitFor('select[id$=".region"]', 15)
+                ->select('select[id$=".region"]', 'west')->pause(300);
+            $this->clickVisibleButton($browser, 'Speichern')
+                ->waitForText('Nach dieser Änderung dürften Sie den Datensatz nicht mehr bearbeiten.', 15)
+                ->assertSee('Aktion nicht möglich');
+        });
+
+        $this->assertSame(['Ost AG' => 'ost', 'Ost GmbH' => 'ost', 'West AG' => 'west'], $this->regions());
+    }
+
+    /** ROL-31: Ein Import ausserhalb der Zeilenrechte scheitert mit der Zeile und legt nichts an (Z3a). */
+    public function test_import_outside_ones_rows_names_the_row_and_creates_nothing(): void
+    {
+        $this->restrict("region = 'ost'");
+        $this->grant('create', 'import');
+        app(DynamicSchemaService::class)->updateTable($this->kunden, ['import_enabled' => true]);
+        $directory = sys_get_temp_dir().'/saft-row-import-'.bin2hex(random_bytes(4));
+        File::ensureDirectoryExists($directory);
+        file_put_contents($path = $directory.'/kunden.csv', "Firma;Region\nNord AG;ost\nSüd AG;west\n");
+
+        $this->browse(function (Browser $browser) use ($path): void {
+            $this->login($browser, self::ANNA)->visit('/admin/data/kunden')->waitForText('Ost GmbH', 15);
+            $browser->clickAtXPath("//button[contains(., 'Importieren')]")->pause(300);
+            $this->clickVisibleButton($browser, 'Datei importieren …');
+            $browser->waitForText('Daten importieren: Kunden', 15)
+                ->waitUntil('document.querySelector(\'.filepond--root input[type="file"]\') !== null', 15)->pause(300)
+                ->attach('.filepond--root input[type="file"]', $path)
+                ->waitFor('.filepond--item[data-filepond-item-state="processing-complete"]', 30);
+            $this->clickVisibleButton($browser, 'Weiter')->waitForText('Die Datei ist in Ordnung', 30);
+            $this->clickVisibleButton($browser, 'Importieren')
+                ->waitForText('Zeile 3: Diesen Datensatz dürfen Sie so nicht anlegen; er liegt ausserhalb Ihrer Zeilenrechte.', 30);
+        });
+
+        File::deleteDirectory($directory);
+        $this->assertSame(['Ost AG' => 'ost', 'Ost GmbH' => 'ost', 'West AG' => 'west'], $this->regions(), 'Auch „Nord AG“ ist zurückgenommen.');
+    }
+
+    /** ROL-32: Die Prüfung der Sammeländerung meldet Datensätze, die aus der eigenen Sicht fielen (Z3a). */
+    public function test_bulk_edit_check_reports_records_that_would_leave_the_view(): void
+    {
+        $this->restrict("region = 'ost'");
+        $this->grant('update');
+        app(DynamicSchemaService::class)->updateTable($this->kunden, ['bulk_enabled' => true]);
+        $ids = DynamicRecord::forTable($this->kunden)->newQuery()->withoutRowAccess()->where('region', 'ost')->pluck('id')->all();
+
+        $this->browse(function (Browser $browser) use ($ids): void {
+            $this->login($browser, self::ANNA)->visit('/admin/data/kunden')->waitForText('Ost GmbH', 15);
+
+            foreach ($ids as $id) {
+                $browser->clickAtXPath("(//input[contains(@class, 'fi-ta-record-checkbox')][@value='{$id}'])[1]")->pause(300);
+            }
+
+            $browser->clickAtXPath("//button[contains(normalize-space(.), 'Ändern …')]")->waitFor('[data-bulk-preview]', 15)->pause(300)
+                ->click('input[id="mountedActionSchema0.changes.region.on"]')->pause(800)
+                ->select('select[id="mountedActionSchema0.changes.region.region"]', 'west')->pause(800);
+            $this->clickVisibleButton($browser, 'Nur prüfen')
+                ->waitForText('Nichts geändert: 2 Datensätze bestehen die Prüfungen nicht.', 20)
+                ->assertSee('Nach dieser Änderung dürften Sie den Datensatz nicht mehr bearbeiten.');
+        });
+
+        $this->assertSame(['Ost AG' => 'ost', 'Ost GmbH' => 'ost', 'West AG' => 'west'], $this->regions());
     }
 }

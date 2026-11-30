@@ -1,7 +1,7 @@
 # Konzept: Rechte auf Zeilenebene in SAFT XT
 
 Stand: 30.11.2026 · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 geplant für
-v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b, Z2a, Z2b, Z2c und Z2d am 30.11.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14, 16, 17, 18, 19 und 20), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
+v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b, Z2a, Z2b, Z2c, Z2d und Z3a am 30.11.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14, 16, 17, 18, 19, 20 und 21), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
 27.11.2026, ergänzt um Hierarchien (Abschnitt 5) und Datenstufen des KI-Agenten (Abschnitt 10) · Backlog: B-020
 (Grundlage für B-134) · Architekturentscheidungen Nr. 37–40
 
@@ -279,9 +279,10 @@ getrennt für `update` und `delete`. Hat eine Person Rolle A (darf ändern, Eins
 sehen, ohne Einschränkung), darf sie nur Datensätze mit `x` ändern, sieht aber alle. Test in Z3a.
 
 Die Prüfung gilt für Herkunft im Namen einer Person (`ui`, `import`, `bulk`, `copy`, `document`, `plugin` mit
-Rechteprüfung). Ausgenommen sind verschachtelte Schreibvorgänge der Phasen selbst (Summen in Master-Datensätzen),
-System-Herkünfte (`recompute`, `seed`, Wiederherstellen Nr. 34) und `WriteOptions::withoutRowAccess()`, das die
-Plugin-API nach `withoutAuthorization()` setzt.
+Rechteprüfung, auch `work` und `direct`, sobald eine Person angemeldet ist). Ausgenommen sind verschachtelte
+Schreibvorgänge der Phasen selbst (Summen in Master-Datensätzen), System-Herkünfte (`recompute`, `seed`, `numbering`;
+Wiederherstellen Nr. 34 geht am Writer vorbei) und `WriteOptions::withoutRowAccessCheck()`, das die Plugin-API nach
+`withoutAuthorization()` und die Rücknahme eines Imports setzen (umgesetzt in Z3a, §13 Nr. 21).
 
 ## 7. Durchsetzung: wo gefiltert wird und wo nicht
 
@@ -452,7 +453,7 @@ eine Einschränkung anlegen; Commits davor ändern für Anwender nichts.
 | **Z2b Durchsetzung in der Oberfläche** | `RowAccessScope`, `withoutRowAccess()` an allen `system`-Stellen, Architekturtest (auch gegen `withoutGlobalScopes()` ohne Argument), `read-sites.json` mit mehreren Einordnungen je Datei, Test zweier Arbeiten verschiedener Personen in einem Prozess, Datenansicht, Detailtabelle, Kaskade, Auswahl und Bezeichnung von Verknüpfungen, Vorschau, Papierkorb, Direktaufruf → 404, `QueryBudgetTest`, Messfall, Sicherheitstests | L |
 | **Z2c Übrige Lesestellen** | Auswertungen je Alias, `ReportLinks`, Export, Dokumente, Dateien, Sammeländerung, Kopieren, Import-Zuordnung, Verlauf, Inventur der Query-Builder-Lesestellen, Datenstände, **Plugin-API 1.13** (Schnappschuss, Changelog, Entwicklerhandbuch, Beispiel-Plugins, Hinweis im Systemprotokoll bei Listenern), Sicherheitstests mit Meta-Test | L |
 | **Z2d Rollenformular und Ansicht** (umgesetzt 30.11.2026) | Einschränkung *sehen* im Rollenformular (Editor mit Pfaden, Kurzwahl „wie Master-Tabelle“, Zusammenfassung, Zähler, Hinweise), „Eingeschränkte Ansicht“, „Ansicht als Rolle und Person“ (Session, `work_items.simulated_user_id`, Migration), `saft-app/1` mit `row_access` und `saft_min`, Änderungsplan „heikel“, Handbücher | L |
-| **Z3a Schreibphase** | Phase „Zeilenrecht“ (Abschnitt 6.1) mit Klammerung je Rolle und Test, `WriteOptions::withoutRowAccess()`, Verknüpfungsziel sichtbar, Import, Sammeländerung, Rückgängig, Papierkorb, Plugin-API (Verhalten, ohne neue Signatur), Meldungen | M |
+| **Z3a Schreibphase** (umgesetzt 30.11.2026) | Phase „Zeilenrecht“ (Abschnitt 6.1) mit Klammerung je Rolle und Test, `WriteOptions::withoutRowAccessCheck()`, Verknüpfungsziel sichtbar, Import, Sammeländerung, Rückgängig, Papierkorb, Plugin-API (Verhalten, ohne neue Signatur), Meldungen | M |
 | **Z3b Ändern im Rollenformular** | zweite Einschränkung „Ändern und Löschen nur, wenn …“, Knöpfe je Zeile, App-Definition, Handbücher | M |
 | **Z4 Personen-Tabellen** | `me('tabelle')`, `has_role()`; Musikschule: *Lehrpersonen* mit Benutzer-Feld, Rolle „Lehrperson“ (B-134) als Prüfstein | später |
 | **Z5 Über App-Grenzen** | Einschränkung für Leser anderer Apps auf freigegebenen Tabellen; KI-Assistent im Rollenformular | später |
@@ -686,3 +687,27 @@ Begründung und hält das im Abschnitt „Ergebnis“ des Etappen-Issues fest.
       Datensätze“, Admin Kap. 2 (Bedingung, Bausteine, Kurzwahl, Zusammenfassung, Zähler, Hinweise, hingenommene
       Punkte, Ansicht als Rolle und Person) und Kap. 12, Entwickler Kap. 19 und App-Definition, je de/en/fr/it bzw.
       de/en. Browser: `RowAccessTest` (ROL-27 bis ROL-29). Nachtrag zu Nr. 37 und 40 in ARCHITECTURE.
+21. **Entscheide zur Umsetzung von Z3a** (30.11.2026, nach Empfehlung; #92):
+    - **Z3a-a** Wiederherstellen aus dem Papierkorb prüft mit `update` (wie §6), endgültiges Löschen mit `delete`.
+    - **Z3a-b** Auch die Herkünfte `direct` und `work` werden geprüft, sobald eine Person angemeldet ist; sonst wäre
+      `$record->save()` im eigenen Code eine Lücke. Ausgenommen sind `recompute`, `seed` und `numbering`.
+    - **Z3a-c** Beim Kopieren entfällt die Prüfung des Verknüpfungsziels (die Kopie übernimmt die ID des Originals,
+      wie Z1b (4)); die Zeilenprüfung bleibt.
+    - **Z3a-d** Angebundene Tabelle ohne eindeutigen Schlüssel mit Einschränkung: Ablehnung (`denied`).
+    - **Ergebnis (30.11.2026, umgesetzt, #92):** Z3a-a bis Z3a-d bestätigt. In der Sitzung dazu entschieden:
+      **Z3a-e** Hat die Person das Recht der Aktion gar nicht, filtert die Phase nicht (`RowAccess::forWrite()`), wie
+      beim Lesen (Z2b-i): Das Tabellenrecht prüfen die Einstiegsstellen; `rule()` allein hätte jeden Schreibvorgang
+      ohne Recht abgelehnt, auch Listener und eigenen Code, die nie über die Oberfläche gehen. **Z3a-f** Das
+      Verknüpfungsziel folgt der Sicht der Auswahl im Formular (`forScope()` der Zieltabelle), dritter Code
+      `row_access.target_hidden`. **Z3a-g** Die Option heisst `WriteOptions::withoutRowAccessCheck()`, nicht
+      `withoutRowAccess()`: Architekturtest 4 zählt diesen Aufruf textuell als Lesestelle. Sie wird über `nested()`
+      vererbt und gesetzt von `Recalculator::propagate()`, der Rücknahme eines Imports und `DataTable` nach
+      `withoutAuthorization()`. **Z3a-h** Der Import meldet jede `BusinessRuleException` eines Schreibvorgangs mit der
+      Zeilennummer (`import.records.row_error`). Neue Klasse `RowWriteGuard` (`system` 2 in `read-sites.json`), keine
+      Migration, Plugin-API unverändert (1.13, Changelog ergänzt). Ist die Regel „alle“, kostet die Phase keine
+      Abfrage; sonst je Prüfung ein `exists()`. Tests `RowAccessWriteTest` (Ändern, Anlegen, Löschen, Papierkorb,
+      aus der Sicht schieben, Klammerung getrennt für `update`/`delete`, Verknüpfungsziel, Ausnahmen, Plugin-API,
+      Import, Sammeländerung, Rückgängig, Abfragen; pgsql, MySQL, MariaDB), Browser `RowAccessTest` (ROL-30 bis
+      ROL-32). Handbücher: Anwender 4.1, FAQ (neue Frage), Admin Kap. 2,
+      Entwickler (Plugin-API, Changelog 1.13, Schreibweg), je de/en/fr/it bzw. de/en. Nachtrag zu Nr. 39 in
+      ARCHITECTURE.

@@ -133,8 +133,17 @@ omis ; les rôles système n’ont que « Autorisations ».
   non restreint : les sommes dans l’enregistrement maître comptent aussi les enregistrements enfants invisibles,
   « valeur déjà attribuée » et le verrou de suppression voient tous les enregistrements, le libellé d’un
   enregistrement lié invisible est affiché (sans lien), les tables partagées sont lues par d’autres apps sans ces
-  conditions, et le journal des modifications montre tout avec `activity_log.view`. Créer, modifier et supprimer ne
-  vérifient pas encore la condition ; cela suivra dans une version ultérieure.
+  conditions, et le journal des modifications montre tout avec `activity_log.view`. **Écriture :** Modifier, supprimer et
+  restaurer depuis la corbeille ne fonctionnent que pour les enregistrements que le rôle voit ; un enregistrement
+  nouveau ou modifié doit encore remplir la condition ensuite (« Vous ne pouvez pas créer cet enregistrement ainsi »,
+  « Après cette modification, vous ne pourriez plus modifier l’enregistrement »). Personne ne pousse ainsi un
+  enregistrement hors de sa propre vue ; les remises (p. ex. à une autre région) se font par un rôle sans condition.
+  Une liaison modifiée doit pointer vers un enregistrement visible. Cela vaut aussi pour l’import (le message nomme la
+  ligne, tout l’import est annulé), la modification groupée (le contrôle signale les enregistrements concernés),
+  l’annulation (les enregistrements concernés restent et sont signalés), la copie, les documents et les plugins. Avec
+  plusieurs rôles, seuls les rôles ayant le droit *Modifier* comptent pour modifier, et seuls ceux ayant *Supprimer*
+  pour supprimer : qui voit tous les clients par un rôle mais ne peut modifier que par un autre rôle avec condition ne
+  modifie que les clients de cette condition. SAFT met à jour les sommes dans l’enregistrement master indépendamment.
 
 **Sauvegarder les modifications** sous les onglets enregistre tous les onglets ensemble ; chaque onglet ne modifie que ses propres
 droits. L’onglet choisi reste ouvert après l’enregistrement et figure dans l’adresse (p. ex. `…/edit?tab=data-rights`),

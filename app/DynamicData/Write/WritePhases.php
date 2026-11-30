@@ -9,6 +9,7 @@ use App\DynamicData\DeleteGuard;
 use App\DynamicData\Files\RecordFiles;
 use App\DynamicData\Formula\Recalculator;
 use App\DynamicData\Numbering\NumberAssigner;
+use App\DynamicData\RowAccess\RowWriteGuard;
 use App\DynamicData\Rules\CopySource;
 use App\DynamicData\Rules\SequenceSuggester;
 use App\Models\DynamicRecord;
@@ -25,12 +26,14 @@ use LogicException;
  * Die Phasen eines Schreibvorgangs – früher die Model-Hooks in DynamicRecord::booted(). Die Reihenfolge ist Teil des
  * Vertrags mit Plugins und Formeln und bleibt deshalb genau so:
  *
- * Vorher (Speichern): nur lesbar? → geschützte Dokumente → Vorgaben der Datenbank bzw. „Übernehmen aus“, „Mit der
+ * Vorher (Speichern): nur lesbar? → Zeilenrecht am gespeicherten Stand (Ändern, B-020 Z3a) → geschützte Dokumente → Vorgaben der Datenbank bzw. „Übernehmen aus“, „Mit der
  * anlegenden Person vorbelegen“ (Benutzer-Felder) und fortlaufende Nummern → Nummernkreise (vergeben bzw. schützen) → RecordSaving (Plugins setzen Werte) → Nummernkreise
  * mit „Vergeben, wenn“ (N3; Plugins sehen diese Nummer erst in RecordSaved) → berechnete Felder → created_by/updated_by.
- * Nachher (Speichern): Summen in Master-Datensätzen → Dateien abgleichen → RecordSaved.
- * Vorher (Löschen): nur lesbar? → Löschsperre → RecordDeleting. Nachher: Summen → RecordDeleted → Dateien (endgültig).
- * Später kommen hier Regeln (B-142) und Zeilenrechte (B-020) hinzu.
+ * Nachher (Speichern): Zeilenrecht am neuen Stand und Ziele geänderter Verknüpfungen (Z3a) → Summen in
+ * Master-Datensätzen → Dateien abgleichen → RecordSaved.
+ * Vorher (Löschen): nur lesbar? → Zeilenrecht am gespeicherten Stand (Z3a) → Löschsperre → RecordDeleting. Nachher:
+ * Summen → RecordDeleted → Dateien (endgültig).
+ * Später kommen hier Regeln (B-142) hinzu.
  */
 final class WritePhases
 {
@@ -40,11 +43,17 @@ final class WritePhases
         private readonly DeleteGuard $deleteGuard,
         private readonly NumberAssigner $numbers,
         private readonly AppLock $lock,
+        private readonly RowWriteGuard $rowAccess,
     ) {}
 
     public function beforeSave(DynamicRecord $record, bool $creating, WriteOptions $options): void
     {
         $this->assertWritable($record);
+
+        if (! $creating) {
+            $this->rowAccess->assertStored($record, 'update', $options);
+        }
+
         $definition = $record->definition();
 
         if ($definition !== null && $definition->files !== [] && ($table = $record->customTable()) !== null) {
@@ -127,6 +136,8 @@ final class WritePhases
 
     public function afterSave(DynamicRecord $record, bool $creating, WriteOptions $options): void
     {
+        // Vor den Summen: ein abgelehnter Stand rollt zurück, bevor Master-Datensätze nachgeführt werden.
+        $this->rowAccess->assertWritten($record, $creating, $options);
         $this->propagate($record);
 
         // Dateifelder (B-021): neue Dateien zuordnen, ersetzte und entfernte löschen.
@@ -140,6 +151,7 @@ final class WritePhases
     public function beforeDelete(DynamicRecord $record, WriteOptions $options): void
     {
         $this->assertWritable($record);
+        $this->rowAccess->assertStored($record, 'delete', $options);
         // Löschsperre, solange aktive Detail-Datensätze per Verknüpfung auf diesen zeigen.
         $this->deleteGuard->assertDeletable($record);
         $this->event(RecordDeleting::class, $record, false, $options);

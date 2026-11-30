@@ -51,6 +51,7 @@
    - [Un’app è bloccata perché viene ripristinata.](#unapp-è-bloccata-perché-viene-ripristinata)
    - [Come assegno i record a una persona?](#come-assegno-i-record-a-una-persona)
    - [Non vedo tutti i record.](#non-vedo-tutti-i-record)
+   - [Al salvataggio compare «Dopo questa modifica non potresti più modificare il record».](#al-salvataggio-compare-dopo-questa-modifica-non-potresti-più-modificare-il-record)
 
 ---
 ## Domande frequenti
@@ -343,4 +344,14 @@ esempio i vostri corsi o i clienti della vostra regione. Elenco, tabelle di dett
 mostrano la stessa selezione, e le relazioni propongono solo record visibili. La condizione la stabilisce
 l’amministrazione nel ruolo; lì può verificare con il *conteggio di prova* quanti record vedete. Se vi manca un record,
 rivolgetevi alla vostra amministrazione. Vedere
+[Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).
+
+### Al salvataggio compare «Dopo questa modifica non potresti più modificare il record».
+
+Il vostro ruolo può modificare solo determinati record (vedi sopra), e dopo la vostra modifica il record non ne farebbe
+più parte – ad es. perché assegnate a un cliente un’altra regione. Non è stato salvato nulla. I passaggi ad altri li
+fa l’amministrazione o un ruolo senza restrizione. Lo stesso controllo vale alla creazione («Non puoi creare questo
+record così»), all’importazione (il messaggio indica la riga, non viene importato nulla), alla modifica multipla e
+all’annullamento. «Il record collegato non è visibile per te» significa: il collegamento scelto punta a un record che
+il vostro ruolo non vede. Vedere
 [Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).

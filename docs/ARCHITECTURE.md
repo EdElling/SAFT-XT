@@ -657,6 +657,16 @@ no. n".
     new signature.
     *Addendum (29.11.2026, review):* Grouping: per role *view* ∧ *change* applies; combined with or are only the
     roles with the respective permission, separately for `update` and `delete`. Test in Z3a.
+    *Addendum (30.11.2026, Z3a implemented, EdElling/SAFT-XT-planung#92):* The phase is `RowWriteGuard`, the rule
+    `RowAccess::forWrite()`: if the person lacks the permission of the action altogether, the phase does not filter –
+    as when reading (Z2b-i), the entry points check the table permission, not the writer. Restoring checks like
+    changing, permanent deletion like deleting. The link target follows the view of the choice (`forScope()` of the
+    target table, code `row_access.target_hidden`), not when copying (the copy takes over the original's ID). Without
+    a unique key and with a restriction the write is rejected. Every origin with a signed-in person is checked except
+    `recompute`, `seed` and `numbering`; the option is called `WriteOptions::withoutRowAccessCheck()` (not
+    `withoutRowAccess()`, which architecture test 4 counts as a read site) and is inherited via `nested()`. It is set
+    for totals in the master, the rollback of an import and `DataTable` after `withoutAuthorization()`. If the rule is
+    “all”, the phase costs no query.
 40. **Field type “user” like the person system columns; minimum version in the app definition** (29.11.2026, B-020
     Z1, ROW_ACCESS.md §4.3, §10). A user field stores the user ID as an integer with an index, without a foreign key
     and without a join; names are filled in by `UserNames` after the query (no. 31), import by e-mail, export with the

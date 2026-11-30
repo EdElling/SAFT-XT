@@ -102,4 +102,12 @@ return [
         'restricted' => '{1} Eingeschränkte Ansicht (Rolle :roles)|[2,*] Eingeschränkte Ansicht (Rollen :roles)',
         'restricted_help' => 'Sie sehen nur Datensätze, die die Einschränkung Ihrer Rolle erfüllen.',
     ],
+    // Phase „Zeilenrecht“ im Schreibweg (B-020 Z3a)
+    'write' => [
+        'denied_update' => 'Diesen Datensatz dürfen Sie nicht ändern.',
+        'denied_delete' => 'Diesen Datensatz dürfen Sie nicht löschen.',
+        'left_view_update' => 'Nach dieser Änderung dürften Sie den Datensatz nicht mehr bearbeiten. Übergaben an andere macht eine Rolle ohne Einschränkung.',
+        'left_view_create' => 'Diesen Datensatz dürfen Sie so nicht anlegen; er liegt ausserhalb Ihrer Zeilenrechte.',
+        'target_hidden' => '„:field“: Der verknüpfte Datensatz ist für Sie nicht sichtbar.',
+    ],
 ];

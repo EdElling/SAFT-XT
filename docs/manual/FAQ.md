@@ -51,6 +51,7 @@
    - [An app is locked because it is being restored.](#an-app-is-locked-because-it-is-being-restored)
    - [How do I assign records to a person?](#how-do-i-assign-records-to-a-person)
    - [I do not see all records.](#i-do-not-see-all-records)
+   - [When saving, it says “After this change you would no longer be allowed to edit the record”.](#when-saving-it-says-after-this-change-you-would-no-longer-be-allowed-to-edit-the-record)
 
 ---
 ## Frequently asked questions
@@ -330,3 +331,12 @@ own courses or the customers of your region. List, detail tables, export, report
 selection, and relations only offer visible records. The condition is set by the administration in the role; there
 they can check with the *test count* how many records you see. If you need a missing record, contact your
 administration. See [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).
+
+### When saving, it says “After this change you would no longer be allowed to edit the record”.
+
+Your role may only edit certain records (see above), and after your change the record would no longer belong to them
+– e.g. because you give a customer another region. Nothing was saved. Handovers to others are done by the
+administration or a role without restriction. The same check applies when creating (“You may not create this record
+like this”), importing (the message names the row, nothing is imported), bulk editing and undoing. “The linked record
+is not visible to you” means: the chosen link points to a record your role does not see. See
+[Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).

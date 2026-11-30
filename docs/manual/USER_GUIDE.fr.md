@@ -243,6 +243,10 @@ enregistrements que votre rôle peut voir – par exemple seulement vos propres 
 région. Ce n’est pas une erreur : nombre, pages, tables de détail, export, rapports et documents montrent la même
 sélection. L’indication nomme le rôle dont la condition s’applique ; l’administration définit quels enregistrements en
 font partie. S’il vous manque un enregistrement, adressez-vous à elle.
+Vous ne pouvez modifier, supprimer et restaurer que les enregistrements que votre rôle peut modifier, et un
+enregistrement nouveau ou modifié doit encore en faire partie ensuite : qui ne modifie que les clients de sa région ne
+peut pas attribuer une autre région à un client (« Après cette modification, vous ne pourriez plus modifier
+l’enregistrement »). De telles remises sont faites par l’administration ou par un rôle sans restriction.
 
 **Largeur :** un tableau est aussi large que ses colonnes. S’il y a peu de colonnes, il reste de la place à droite, et
 les boutons de la ligne se trouvent juste à côté de la dernière colonne. Si les colonnes ne tiennent pas dans la fenêtre, le tableau

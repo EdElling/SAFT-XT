@@ -153,7 +153,8 @@ final readonly class RecordImportWork implements CleansUp, DescribesProgress, Re
         }
 
         $this->timeLimit->extend(self::ABORT_SECONDS);
-        $options = WriteOptions::import()->withoutPluginEvents();
+        // Rücknahme setzt SAFTs eigene Regel um: ohne Zeilenrecht (ROW_ACCESS.md §7, B-020 Z3a).
+        $options = WriteOptions::import()->withoutPluginEvents()->withoutRowAccessCheck();
 
         foreach (array_chunk($ids, self::ABORT_CHUNK) as $chunk) {
             $this->writer->batch(function () use ($table, $chunk, $options): void {
@@ -263,6 +264,9 @@ final readonly class RecordImportWork implements CleansUp, DescribesProgress, Re
                 } catch (RecordRejected $e) {
                     // Abgelehnt von einem Plugin (Ereignis beim Speichern): als Fehler der Zeile melden.
                     throw new BusinessRuleException(__('import.records.row_error', ['row' => $number, 'message' => $e->getMessage()]), previous: $e);
+                } catch (BusinessRuleException $e) {
+                    // Z. B. Zeilenrecht (B-020 Z3a): Der Block scheitert, die Meldung nennt die Zeile.
+                    throw new BusinessRuleException(__('import.records.row_error', ['row' => $number, 'message' => $e->getMessage()]), $e->errorCode, previous: $e);
                 }
 
                 $line = $number;

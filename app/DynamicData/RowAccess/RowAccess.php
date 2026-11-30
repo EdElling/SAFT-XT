@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Zeilenrechte der Person (B-020, ARCHITECTURE Nr. 37): welche Datensätze einer Tabelle sie für eine Aktion sieht bzw.
- * ändern darf, als RowRule für den Query Builder. Für Eloquent-Lesestellen über RowAccessScope (Z2b); der Schreibweg
- * folgt mit Z3a.
+ * ändern darf, als RowRule für den Query Builder. Für Eloquent-Lesestellen über RowAccessScope (Z2b), für den
+ * Schreibweg über RowWriteGuard (Z3a).
  *
  * - **Oder über die Rollen** mit dem Recht: Eine Rolle mit Recht und ohne Einschränkung lässt alle zu.
  * - **Klammerung** je Rolle (Nr. 39): *sehen* allein für `view` und `export`; *sehen* ∧ *ändern* für `create`,
@@ -78,12 +78,25 @@ final class RowAccess
             return RowRule::all();
         }
 
-        $permission = DataPermissions::name($table->name, 'view');
-        $user->loadMissing('roles.permissions');
-        $granted = $user->permissions->contains('name', $permission)
-            || $user->roles->contains(static fn (mixed $role): bool => $role instanceof Role && $role->permissions->contains('name', $permission));
+        return self::granted($user, $table, 'view') ? $this->rule($table, 'view', $sources) : RowRule::all();
+    }
 
-        return $granted ? $this->rule($table, 'view', $sources) : RowRule::all();
+    /**
+     * Regel für die Phase „Zeilenrecht“ im Schreibweg (RowWriteGuard, B-020 Z3a): *sehen* ∧ *ändern* je Rolle mit dem
+     * Recht der Aktion, aber ohne Filter, wenn die Person das Recht der Aktion gar nicht hat – wie beim Lesen (Z2b-i)
+     * prüfen das Tabellenrecht die Einstiegsstellen (Oberfläche, Import, Sammeländerung, Plugin-API), nicht der Writer.
+     *
+     * @param  'create'|'update'|'delete'  $action
+     */
+    public function forWrite(CustomTable $table, string $action): RowRule
+    {
+        $user = auth()->user();
+
+        if (! $user instanceof User || $user->isSuperAdmin()) {
+            return RowRule::all();
+        }
+
+        return self::granted($user, $table, $action) ? $this->rule($table, $action) : RowRule::all();
     }
 
     /**
@@ -151,6 +164,16 @@ final class RowAccess
         return RowRule::any([static function (EloquentBuilder|QueryBuilder $query, string $qualifier) use ($prepared): void {
             $query->where(static fn ($q) => $prepared($q, $qualifier));
         }]);
+    }
+
+    /** Hat die Person das Recht der Aktion auf die Tabelle, direkt oder über eine Rolle? */
+    private static function granted(User $user, CustomTable $table, string $action): bool
+    {
+        $permission = DataPermissions::name($table->name, $action);
+        $user->loadMissing('roles.permissions');
+
+        return $user->permissions->contains('name', $permission)
+            || $user->roles->contains(static fn (mixed $role): bool => $role instanceof Role && $role->permissions->contains('name', $permission));
     }
 
     /** Alles vergessen (Rolle, Einschränkung oder Struktur gespeichert). */

@@ -681,6 +681,16 @@ durch Nr. n“ markiert.
     neue Signatur.
     *Nachtrag (29.11.2026, Review):* Klammerung: Je Rolle gilt *sehen* ∧ *ändern*; verknüpft mit Oder werden nur
     die Rollen mit dem jeweiligen Recht, getrennt für `update` und `delete`. Test in Z3a.
+    *Nachtrag (30.11.2026, Z3a umgesetzt, EdElling/SAFT-XT-planung#92):* Die Phase ist `RowWriteGuard`, die Regel
+    `RowAccess::forWrite()`: Hat die Person das Recht der Aktion gar nicht, filtert die Phase nicht – wie beim Lesen
+    (Z2b-i) prüfen das Tabellenrecht die Einstiegsstellen, nicht der Writer. Wiederherstellen prüft wie Ändern,
+    endgültiges Löschen wie Löschen. Das Verknüpfungsziel folgt der Sicht der Auswahl (`forScope()` der Zieltabelle,
+    Code `row_access.target_hidden`), beim Kopieren nicht (die Kopie übernimmt die ID des Originals). Ohne eindeutigen
+    Schlüssel und mit Einschränkung wird abgelehnt. Geprüft wird jede Herkunft mit angemeldeter Person ausser
+    `recompute`, `seed` und `numbering`; die Option heisst `WriteOptions::withoutRowAccessCheck()` (nicht
+    `withoutRowAccess()`, das Architekturtest 4 als Lesestelle zählt) und wird über `nested()` vererbt. Gesetzt wird sie
+    für Summen im Master, die Rücknahme eines Imports und `DataTable` nach `withoutAuthorization()`. Ist die Regel
+    „alle“, kostet die Phase keine Abfrage.
 40. **Feldtyp „Benutzer“ wie die Personen-Systemspalten; Mindestversion in der App-Definition** (29.11.2026, B-020
     Z1, ROW_ACCESS.md §4.3, §10). Ein Benutzer-Feld speichert die Benutzer-ID als Ganzzahl mit Index, ohne
     Fremdschlüssel und ohne Join; Namen setzt `UserNames` nach der Abfrage ein (Nr. 31), Import über die E-Mail,

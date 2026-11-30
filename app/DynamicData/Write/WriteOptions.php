@@ -14,6 +14,8 @@ namespace App\DynamicData\Write;
  * - overwriting: bewusstes Überschreiben nach einer Meldung („Trotzdem speichern“), kommt ins Protokoll
  * - run: Kennung zusammengehöriger Änderungen (z. B. „work:42“ für einen Lauf), kommt als „run“ ins Protokoll
  * - reverts: Protokolleintrag, den dieser Schreibvorgang zurücknimmt (B-173, Verlauf), kommt als „reverts“ ins Protokoll
+ * - rowAccess: Phase „Zeilenrecht“ prüfen (B-020 Z3a); aus für Summen im Master, die Rücknahme eines Imports und die
+ *   Plugin-API nach withoutAuthorization() (withoutRowAccessCheck()). System-Herkünfte prüfen nie (checksRowAccess()).
  */
 final readonly class WriteOptions
 {
@@ -43,6 +45,9 @@ final readonly class WriteOptions
     /** Aufruf ohne ausdrückliche Optionen, z. B. $record->save() in eigenem Code. */
     public const string DIRECT = 'direct';
 
+    /** Herkünfte, die SAFTs eigene Regeln umsetzen statt im Namen einer Person zu schreiben: ohne Zeilenrecht (Nr. 39). */
+    public const array SYSTEM_ORIGINS = [self::RECOMPUTE, self::SEED, self::NUMBERING];
+
     public function __construct(
         public string $origin = self::DIRECT,
         public bool $pluginEvents = true,
@@ -51,6 +56,7 @@ final readonly class WriteOptions
         public bool $overwriting = false,
         public ?string $run = null,
         public ?int $reverts = null,
+        public bool $rowAccess = true,
     ) {}
 
     public static function defaults(): self
@@ -88,23 +94,23 @@ final readonly class WriteOptions
 
     public function withOrigin(string $origin): self
     {
-        return new self($origin, $this->pluginEvents, $this->log, $this->expectedVersion, $this->overwriting, $this->run, $this->reverts);
+        return new self($origin, $this->pluginEvents, $this->log, $this->expectedVersion, $this->overwriting, $this->run, $this->reverts, $this->rowAccess);
     }
 
     public function withoutLog(): self
     {
-        return new self($this->origin, $this->pluginEvents, false, $this->expectedVersion, $this->overwriting, $this->run, $this->reverts);
+        return new self($this->origin, $this->pluginEvents, false, $this->expectedVersion, $this->overwriting, $this->run, $this->reverts, $this->rowAccess);
     }
 
     public function withoutPluginEvents(): self
     {
-        return new self($this->origin, false, $this->log, $this->expectedVersion, $this->overwriting, $this->run, $this->reverts);
+        return new self($this->origin, false, $this->log, $this->expectedVersion, $this->overwriting, $this->run, $this->reverts, $this->rowAccess);
     }
 
     /** @param  bool  $overwriting  die Version ist die nach einer Meldung „inzwischen geändert“ neu gelesene */
     public function expecting(?string $version, bool $overwriting = false): self
     {
-        return new self($this->origin, $this->pluginEvents, $this->log, $version, $overwriting, $this->run, $this->reverts);
+        return new self($this->origin, $this->pluginEvents, $this->log, $version, $overwriting, $this->run, $this->reverts, $this->rowAccess);
     }
 
     /**
@@ -114,18 +120,33 @@ final readonly class WriteOptions
      */
     public function nested(): self
     {
-        return new self($this->origin, $this->pluginEvents, $this->log, null, false, $this->run);
+        return new self($this->origin, $this->pluginEvents, $this->log, null, false, $this->run, null, $this->rowAccess);
     }
 
     /** Kennung zusammengehöriger Änderungen im Protokoll, z. B. „work:42“ (Sammeländerung „bulk:<uuid>“). */
     public function withRun(string $run): self
     {
-        return new self($this->origin, $this->pluginEvents, $this->log, $this->expectedVersion, $this->overwriting, $run, $this->reverts);
+        return new self($this->origin, $this->pluginEvents, $this->log, $this->expectedVersion, $this->overwriting, $run, $this->reverts, $this->rowAccess);
     }
 
     /** Rücknahme eines Eintrags im Verlauf (B-173): kommt als „reverts“ (Kennung des Eintrags) ins Protokoll. */
     public function reverting(int $entry): self
     {
-        return new self($this->origin, $this->pluginEvents, $this->log, $this->expectedVersion, $this->overwriting, $this->run, $entry);
+        return new self($this->origin, $this->pluginEvents, $this->log, $this->expectedVersion, $this->overwriting, $this->run, $entry, $this->rowAccess);
+    }
+
+    /**
+     * Ohne Phase „Zeilenrecht“ (B-020 Z3a): für Schreibvorgänge, die SAFTs eigene Regeln umsetzen (Summen im Master,
+     * Rücknahme eines Imports) und für die Plugin-API nach withoutAuthorization().
+     */
+    public function withoutRowAccessCheck(): self
+    {
+        return new self($this->origin, $this->pluginEvents, $this->log, $this->expectedVersion, $this->overwriting, $this->run, $this->reverts, false);
+    }
+
+    /** Prüft der Schreibvorgang Zeilenrechte? Nur im Namen einer Person, nicht für System-Herkünfte. */
+    public function checksRowAccess(): bool
+    {
+        return $this->rowAccess && ! in_array($this->origin, self::SYSTEM_ORIGINS, true);
     }
 }

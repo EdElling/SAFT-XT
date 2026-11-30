@@ -7,6 +7,7 @@ namespace App\DynamicData\Formula;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Write\RecordWriter;
+use App\DynamicData\Write\WriteContext;
 use App\DynamicData\Write\WriteOptions;
 use App\Models\CustomField;
 use App\Models\CustomTable;
@@ -126,7 +127,8 @@ final class Recalculator
                         $parent->recalculate();
 
                         if ($parent->isDirty()) {
-                            app(RecordWriter::class)->save($parent);
+                            // Summen setzt SAFT, nicht die Person: ohne Zeilenrecht (B-020 Z3a, Nr. 39).
+                            app(RecordWriter::class)->save($parent, WriteContext::options()->nested()->withoutRowAccessCheck());
                         }
                     }
                 }

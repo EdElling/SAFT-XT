@@ -44,8 +44,8 @@ final class DataTable
     public function __construct(private readonly CustomTable $table) {}
 
     /**
-     * Kopie ohne Rechteprüfung und ohne Zeilenrechte (alle Datensätze), z. B. für geplante Aufgaben oder Listener, die
-     * den ganzen Bestand prüfen. Bewusst einsetzen: Ohne sie liefert ein Listener einer Person mit eingeschränkter Rolle
+     * Kopie ohne Rechteprüfung und ohne Zeilenrechte (alle Datensätze lesen, jeden schreiben), z. B. für geplante
+     * Aufgaben oder Listener, die den ganzen Bestand prüfen oder nachführen. Bewusst einsetzen: Ohne sie liefert ein Listener einer Person mit eingeschränkter Rolle
      * ein gefiltertes, also fachlich falsches Ergebnis statt einer Meldung (Hinweis im Systemprotokoll, API 1.13).
      */
     public function withoutAuthorization(): self
@@ -121,7 +121,7 @@ final class DataTable
         $this->assertWritable();
         $this->validate($values);
 
-        return app(RecordWriter::class)->create($this->table, $values, WriteOptions::plugin());
+        return app(RecordWriter::class)->create($this->table, $values, $this->options());
     }
 
     /**
@@ -147,7 +147,7 @@ final class DataTable
         $record = $this->resolve($record);
         $this->validate($values, $record);
 
-        return app(RecordWriter::class)->update($record, $values, WriteOptions::plugin()->expecting($expectedVersion));
+        return app(RecordWriter::class)->update($record, $values, $this->options()->expecting($expectedVersion));
     }
 
     /** @throws RecordRejected */
@@ -155,7 +155,7 @@ final class DataTable
     {
         $this->authorize('delete');
         $this->assertWritable();
-        app(RecordWriter::class)->delete($this->resolve($record), WriteOptions::plugin());
+        app(RecordWriter::class)->delete($this->resolve($record), $this->options());
     }
 
     /**
@@ -252,7 +252,7 @@ final class DataTable
         }
 
         $stored = app(RecordFiles::class)->store($this->table, $definition, $upload);
-        app(RecordWriter::class)->update($record, [$field => [...$references, $stored->toReference()]], WriteOptions::plugin());
+        app(RecordWriter::class)->update($record, [$field => [...$references, $stored->toReference()]], $this->options());
 
         return StoredFile::from($stored->fresh() ?? $stored);
     }
@@ -269,7 +269,7 @@ final class DataTable
             static fn (mixed $item): bool => ! is_array($item) || ($item['id'] ?? null) !== $fileId,
         ));
 
-        app(RecordWriter::class)->update($record, [$field => $references === [] ? null : $references], WriteOptions::plugin());
+        app(RecordWriter::class)->update($record, [$field => $references === [] ? null : $references], $this->options());
     }
 
     /**
@@ -281,6 +281,15 @@ final class DataTable
     public function transaction(Closure $callback): mixed
     {
         return app(RecordWriter::class)->batch($callback, WriteOptions::plugin());
+    }
+
+    /**
+     * Schreiben mit Herkunft „plugin“: Zeilenrechte der Person geprüft (B-020 Z3a), solange die Rechteprüfung an ist;
+     * nach withoutAuthorization() ohne, wie das Lesen.
+     */
+    private function options(): WriteOptions
+    {
+        return $this->authorizing ? WriteOptions::plugin() : WriteOptions::plugin()->withoutRowAccessCheck();
     }
 
     private function resolve(DynamicRecord|int|string $record): DynamicRecord

@@ -131,8 +131,17 @@ sistema hanno solo «Autorizzazioni».
   somme nel record master contano anche i record figli invisibili, «valore già assegnato» e il blocco di eliminazione
   vedono tutti i record, l’etichetta di un record collegato invisibile viene mostrata (senza link), le tabelle
   condivise sono lette da altre app senza queste condizioni, e il registro modifiche mostra tutto con
-  `activity_log.view`. Creare, modificare ed eliminare non verificano ancora la condizione; seguirà in una versione
-  successiva.
+  `activity_log.view`. **Scrittura:** modificare, eliminare e
+  ripristinare dal cestino funzionano solo per i record che il ruolo vede; un record nuovo o modificato deve
+  continuare a soddisfare la condizione («Non puoi creare questo record così», «Dopo questa modifica non potresti più
+  modificare il record»). Nessuno sposta così un record fuori dalla propria vista; i passaggi (ad es. a un’altra
+  regione) li fa un ruolo senza condizione. Un collegamento modificato deve puntare a un record visibile. Questo vale
+  anche per l’importazione (il messaggio indica la riga, tutta l’importazione viene annullata), la modifica multipla
+  (il controllo segnala i record interessati), l’annullamento (i record interessati restano e vengono segnalati), la
+  copia, i documenti e i plugin. Con più ruoli contano per modificare solo i ruoli con il diritto *Modificare*, per
+  eliminare solo quelli con *Eliminare*: chi vede tutti i clienti tramite un ruolo ma può modificare solo tramite un
+  altro ruolo con condizione modifica solo i clienti di questa condizione. SAFT aggiorna le somme nel record master
+  indipendentemente.
 
 **Salva** sotto le schede salva tutte le schede insieme; ogni scheda modifica solo i propri diritti. La scheda scelta
 resta aperta dopo il salvataggio e figura nell’indirizzo (ad es. `…/edit?tab=data-rights`), così un link o il

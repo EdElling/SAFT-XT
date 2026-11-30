@@ -441,7 +441,7 @@ Saft::transaction(function (): void { /* mehrere Änderungen: alles oder nichts 
 | `->formFields(only: [...], except: [...])` | Formularfelder aus dem Table-Designer für eigene Masken |
 | `->files($datensatz, 'feld')`, `->attachFile($datensatz, 'feld', $datei, $name)`, `->detachFile($datensatz, 'feld', $id)` | Dateien eines Felds vom Typ „Datei“ lesen, anhängen und entfernen (seit API 1.8, siehe unten) |
 | `->url($datensatz)` | Adresse der Datenansicht, mit dem Datensatz ausgewählt (ohne `$datensatz`: die Tabelle) – für Links aus eigenen Seiten; die Rechte prüft die Datenansicht (seit API 1.9) |
-| `->withoutAuthorization()` | Kopie ohne Rechteprüfung und ohne Zeilenrechte (alle Datensätze), für Hintergrundarbeit und Fachlogik, die den ganzen Bestand braucht (seit API 1.13, siehe unten) |
+| `->withoutAuthorization()` | Kopie ohne Rechteprüfung und ohne Zeilenrechte (alle Datensätze lesen, jeden schreiben), für Hintergrundarbeit und Fachlogik, die den ganzen Bestand braucht (seit API 1.13, siehe unten) |
 | `Saft::transaction(fn …)` | Mehrere Änderungen als Einheit. Jede einzelne Änderung (`create`, `update`, `delete`) ist für sich schon eine Transaktion über Datensatz, Summen in Master-Datensätzen, Dateien und Protokoll (seit API 1.10) |
 | `Saft::startWork($art, $parameter)` | Eine [Arbeit](#a8-geplante-aufgaben) starten (seit API 1.10), als angemeldete Person in ihrer aktuellen App; liefert die Adresse der Arbeit mit Fortschritt |
 | `Saft::afterCommit($callback)` | Wirkung nach aussen (E-Mail, Aufruf eines Dienstes) erst nach dem Commit des laufenden Schreibvorgangs (seit API 1.10) – aus einem `RecordSaved`-Listener oder innerhalb von `Saft::transaction()`; nach einem Rollback läuft sie nicht, ohne Schreibvorgang sofort |
@@ -465,6 +465,15 @@ Rolle sieht nur einen Teil und rechnet damit. Darum schreibt SAFT einen Hinweis 
 gefiltert auf eine Tabelle liest, die für die Person eingeschränkt ist. Prüfen Sie diese Hinweise nach dem Einrichten
 von Einschränkungen und begründen Sie jedes `withoutAuthorization()` im Kommentar; die Beispiel-Plugins zeigen das
 (`LockArticleNumber`, `StockLedger`, `School`).
+
+**Schreiben mit Zeilenrechten (ab v0.12.0, Z3a):** `create()`, `update()`, `delete()` und die Dateimethoden prüfen wie
+die Oberfläche, ob die Person den Datensatz bearbeiten bzw. löschen darf (gespeicherter Stand), ob der neue Stand ihre
+Bedingung weiter erfüllt und ob geänderte Verknüpfungen auf sichtbare Datensätze zeigen; sonst eine
+`BusinessRuleException` mit `errorCode` `row_access.denied`, `row_access.left_view` bzw. `row_access.target_hidden`,
+und der Schreibvorgang samt Transaktion rollt zurück. Ein Listener, der im Namen der Person einen anderen Datensatz
+nachführt (Bestand, Zähler), schreibt darum mit `withoutAuthorization()` – sonst scheitert das Speichern der Person an
+einer Tabelle, die sie gar nicht bearbeitet. Direktes `$record->save()` im eigenen Code wird ebenso geprüft, solange
+eine Person angemeldet ist.
 
 **Prüfregeln:** `create` und `update` prüfen dieselben Regeln wie die Erfassung in SAFT: Pflichtfelder, Länge,
 Minimum und Maximum, E-Mail und URL, eindeutige Werte, gültige Werte von Auswahllisten, vorhandene verknüpfte
@@ -1070,7 +1079,7 @@ nicht bei jedem SAFT-Release. Verwenden Sie nur die zugesicherten Klassen; `php 
 
 | API | SAFT | Änderungen |
 |---|---|---|
-| **1.13** | 0.12.0 | **Zeilenrechte** (B-020): `DataTable::query()`, `find()` und das Auflösen eines Schlüssels (`update`, `delete`, `version`, Dateien) liefern nur die Datensätze, die die angemeldete Person nach den Einschränkungen ihrer Rollen sieht; `withoutAuthorization()` liest alle. Liest ein `RecordListener` gefiltert auf eine für die Person eingeschränkte Tabelle, steht ein Hinweis `row_access.listener_filtered` im Systemprotokoll (Kapitel 9). Keine neuen Klassen; Verhalten geändert, aber nur sichtbar, sobald eine Rolle Einschränkungen hat (Rollenformular ab Z2d) |
+| **1.13** | 0.12.0 | **Zeilenrechte** (B-020): `DataTable::query()`, `find()` und das Auflösen eines Schlüssels (`update`, `delete`, `version`, Dateien) liefern nur die Datensätze, die die angemeldete Person nach den Einschränkungen ihrer Rollen sieht; `withoutAuthorization()` liest alle. Liest ein `RecordListener` gefiltert auf eine für die Person eingeschränkte Tabelle, steht ein Hinweis `row_access.listener_filtered` im Systemprotokoll (Kapitel 9). Schreiben (`create`, `update`, `delete`, Dateien) prüft ab Z3a die Zeilenrechte (`row_access.denied`, `row_access.left_view`, `row_access.target_hidden`), nach `withoutAuthorization()` nicht. Keine neuen Klassen; Verhalten geändert, aber nur sichtbar, sobald eine Rolle Einschränkungen hat (Rollenformular ab Z2d) |
 | **1.12** | 0.11.0 | Ereignis `AppDataRestored` (App, Sicherung, Tabellen): die Daten einer App wurden aus einer App-Sicherung wiederhergestellt, nach dem Commit; die Wiederherstellung löst kein `RecordSaving`/`RecordSaved`/`RecordDeleting`/`RecordDeleted` aus (Kapitel 10). Schreibvorgänge in eine App, die gesichert oder wiederhergestellt wird, lehnt SAFT mit `BusinessRuleException` (Code `apps.locked`) ab |
 | **1.11** | 0.10.0 | `DataAction::BULK` – Sammelaktion für die ausgewählten Datensätze (Filament-`BulkAction`, Datensätze als `$records`); SAFT blendet sie im Papierkorb-Filter aus, prüft `APP_DATA_BULK_MAX` und hebt die Auswahl danach auf (Kapitel 11). `ReportsPhaseProgress` – Fortschritt je Phase einer Arbeit (Anhang A.8) |
 | **1.10** | 0.6.0 | Jede Änderung über `DataTable` (auch `$record->save()` auf einem Datensatz) läuft in einer eigenen Transaktion über Daten und Protokoll; `RecordSaved` und `RecordDeleted` laufen **innerhalb** dieser Transaktion – wirft ein Listener dort, wird die auslösende Änderung zurückgerollt (bisher nur in der Dokumentation so beschrieben). `Saft::transaction()` und `DataTable::transaction()` fassen mehrere Änderungen in einer Transaktion zusammen (unverändert). Optimistische Sperre: `DataTable::version()`, `update()` mit `$expectedVersion`, `StaleRecordException`. Arten von Arbeiten: `SaftPlugin::workTypes()`, `Saft::startWork()`, `WorkType`, `WorkPlan`, `WorkStep`, `StepOutcome`, `WritesRecords`, `CleansUp` (aufräumen bei Fehlschlag oder Abbruch), `LongSteps` (unteilbare lange Schritte, etwa KI-Anfragen). `Saft::afterCommit()` für Wirkungen nach aussen erst nach dem Commit. Neu: `DynamicRecord::definition()` (intern, kein Vertrag) |
@@ -1187,6 +1196,22 @@ angelegte Tabelle neu (ein ungültiger Baum bricht ab, damit keine Rolle stillsc
 (`asCopy()`) setzt die Schlüssel über die Abbildung aus `newKeys()` um. Im Änderungsplan ist ein geändertes
 `row_access` **heikel** (`apps.update.notes.row_access`), `ChangeExecutor` ersetzt den Stand der Rolle. `Role::copyAs()`
 kopiert die Einschränkungen der Ziel-App mit.
+
+**Zeilenrechte im Schreibweg (B-020 Z3a, Nr. 39).** `App\DynamicData\RowAccess\RowWriteGuard` ist die Phase
+„Zeilenrecht“ in `WritePhases`: `beforeSave` (Ändern, auch Wiederherstellen) und `beforeDelete` prüfen direkt nach
+„nur lesbar?“ den **gespeicherten** Stand (`row_access.denied`), `afterSave` vor den Summen den **neuen** Stand
+(`row_access.left_view`) und je geändertem Verknüpfungsfeld das Ziel (`row_access.target_hidden`, mit
+`RowAccess::forScope()` der Zieltabelle wie die Auswahl im Formular; beim Kopieren nicht). Die Regel liefert
+`RowAccess::forWrite($tabelle, $aktion)`: Klammerung *sehen* ∧ *ändern* je Rolle mit dem Recht der Aktion, Oder
+darüber; hat die Person das Recht der Aktion gar nicht, filtert sie nicht – das Tabellenrecht prüfen die
+Einstiegsstellen. Ist die Regel „alle“, gibt es keine Abfrage, sonst je Prüfung ein `exists()` über den Schlüssel in
+der Transaktion (`system` 2 in `read-sites.json`). Ausgenommen sind `WriteOptions::checksRowAccess() === false`: die
+System-Herkünfte `recompute`, `seed`, `numbering` und `withoutRowAccessCheck()` – gesetzt von `Recalculator::propagate()`
+(Summen im Master), der Rücknahme eines Imports und `DataTable` nach `withoutAuthorization()`; verschachtelte
+Schreibvorgänge erben die Option über `nested()`. Der Name ist bewusst nicht `withoutRowAccess()`, weil
+Architekturtest 4 diesen Aufruf als Lesestelle zählt. Import, Sammeländerung (Probelauf), Rückgängig und Papierkorb
+brauchen keinen eigenen Mechanismus: Die `BusinessRuleException` der Phase scheitert dort je Zeile bzw. Datensatz
+wie jede andere Prüfung; der Import meldet sie mit Zeilennummer. Tests: `RowAccessWriteTest`.
 
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 

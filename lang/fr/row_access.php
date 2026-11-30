@@ -102,4 +102,12 @@ return [
         'restricted' => '{1} Vue restreinte (rôle :roles)|[2,*] Vue restreinte (rôles :roles)',
         'restricted_help' => 'Vous ne voyez que les enregistrements qui remplissent la restriction de votre rôle.',
     ],
+    // Phase „Zeilenrecht“ im Schreibweg (B-020 Z3a)
+    'write' => [
+        'denied_update' => 'Vous ne pouvez pas modifier cet enregistrement.',
+        'denied_delete' => 'Vous ne pouvez pas supprimer cet enregistrement.',
+        'left_view_update' => 'Après cette modification, vous ne pourriez plus modifier l’enregistrement. La remise à d’autres personnes se fait par un rôle sans restriction.',
+        'left_view_create' => 'Vous ne pouvez pas créer cet enregistrement ainsi ; il se trouve en dehors de vos droits sur les lignes.',
+        'target_hidden' => '« :field » : l’enregistrement lié n’est pas visible pour vous.',
+    ],
 ];
