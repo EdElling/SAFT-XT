@@ -626,7 +626,7 @@ no. n".
     and CSV export already show the name; import mapping, reports and document fields leave user fields out until Z1b,
     formulas reject them (until Z2a). No migration, no new read site, plugin API unchanged (`FieldType` is not in the
     `ApiManifest`).
-    *Addendum (29.11.2026, Z1b implemented, EdElling/SAFT-XT-planung#87):* One notion of “person”:
+    *Addendum (30.11.2026, Z1b implemented, EdElling/SAFT-XT-planung#87):* One notion of “person”:
     `SystemFields::isPerson()` covers the system columns and user fields; reports (kind `person`, names after the query,
     groups by name, lists not sortable by it, filters specific/`is_me`/empty), export and description take the same path,
     the AI assistant gets the type, never names. Import by e-mail, otherwise “Name (e-mail)” or the unique name, only

@@ -650,7 +650,7 @@ durch Nr. n“ markiert.
     geändert von“. Excel- und CSV-Export zeigen schon den Namen; Import-Zuordnung, Auswertungen und Dokumentfelder
     lassen Benutzer-Felder bis Z1b aus, Formeln lehnen sie ab (bis Z2a). Keine Migration, keine neue Lesestelle,
     Plugin-API unverändert (`FieldType` steht nicht im `ApiManifest`).
-    *Nachtrag (29.11.2026, Z1b umgesetzt, EdElling/SAFT-XT-planung#87):* Ein Begriff „Person“:
+    *Nachtrag (30.11.2026, Z1b umgesetzt, EdElling/SAFT-XT-planung#87):* Ein Begriff „Person“:
     `SystemFields::isPerson()` gilt für die Systemspalten und Benutzer-Felder; Auswertungen (Art `person`, Namen nach der
     Abfrage, Gruppen nach Namen, Listen nicht danach sortierbar, Filter bestimmte/`is_me`/leer), Export und Beschreibung
     gehen denselben Weg, der KI-Assistent bekommt den Typ, nie Namen. Import über die E-Mail, sonst „Name (E-Mail)“ oder
