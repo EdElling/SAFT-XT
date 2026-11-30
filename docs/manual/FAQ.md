@@ -50,6 +50,7 @@
    - [How do I get back an earlier state of the data after a mistake?](#how-do-i-get-back-an-earlier-state-of-the-data-after-a-mistake)
    - [An app is locked because it is being restored.](#an-app-is-locked-because-it-is-being-restored)
    - [How do I assign records to a person?](#how-do-i-assign-records-to-a-person)
+   - [I do not see all records.](#i-do-not-see-all-records)
 
 ---
 ## Frequently asked questions
@@ -321,3 +322,11 @@ filled in automatically. In the list you find your own records with the filter *
 field can be changed, e.g. when an order is handed over. A report with the filter **"is me"** on the field shows
 everyone their own records; when importing, give the person's e-mail or name. See
 [Administrator guide, chapter 4](ADMIN_GUIDE.md#4-table-designer).
+
+### I do not see all records.
+
+If **“Restricted view (role …)”** appears above the table, your role may only see certain records – for example your
+own courses or the customers of your region. List, detail tables, export, reports and documents show the same
+selection, and relations only offer visible records. The condition is set by the administration in the role; there
+they can check with the *test count* how many records you see. If you need a missing record, contact your
+administration. See [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).

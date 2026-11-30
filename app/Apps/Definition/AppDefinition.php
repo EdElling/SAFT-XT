@@ -43,7 +43,8 @@ final readonly class AppDefinition
     public const string FORMAT = 'saft-app/1';
 
     /**
-     * Kleinste SAFT-Version für eine App mit Benutzer-Feldern (B-020 Z1b-e, Nr. 40): `app.saft_min` steht nur in der
+     * Kleinste SAFT-Version für eine App mit Benutzer-Feldern oder Einschränkungen der Zeilenrechte (B-020 Z1b-e, Z2d,
+     * Nr. 40): `app.saft_min` steht nur in der
      * Definition, wenn die App etwas enthält, das sie braucht. Diese Fassung versteht alles bis hierher, auch bevor
      * `saft.version` beim Release nachgeführt ist.
      */
@@ -135,7 +136,9 @@ final readonly class AppDefinition
         ], $definition['roles']);
 
         $definition['roles'] = array_map(fn (array $role): array => [...$role, 'permissions' => $this->rolePermissions($app, $role['permissions'])], $definition['roles']);
-        if ($designer->contains(static fn (CustomTable $t): bool => $t->fields->contains(static fn (CustomField $f): bool => $f->type === FieldType::User))) {
+        // Benutzer-Felder und Einschränkungen der Zeilenrechte (Z2d) brauchen SAFT 0.12 (Nr. 40).
+        if ($designer->contains(static fn (CustomTable $t): bool => $t->fields->contains(static fn (CustomField $f): bool => $f->type === FieldType::User))
+            || collect($definition['roles'])->contains(static fn (array $role): bool => ($role['row_access'] ?? []) !== [])) {
             $definition['app']['saft_min'] = self::SAFT_MIN_USER_FIELDS;
         }
 

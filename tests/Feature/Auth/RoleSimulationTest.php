@@ -84,6 +84,38 @@ class RoleSimulationTest extends DynamicDataTestCase
         $this->assertTrue($this->admin->fresh()->roles()->where('name', User::ROLE_SUPER_ADMIN)->exists(), 'Datenbank unverändert.');
     }
 
+    public function test_view_as_role_and_person_keeps_the_person_in_the_session_and_the_banner(): void
+    {
+        $this->actingAs($this->admin);
+        $anna = User::factory()->create(['name' => 'Anna Muster']);
+
+        Livewire::test(RoleSimulationPage::class)
+            ->fillForm(['roles' => [$this->sales->id], 'person' => $anna->id])
+            ->call('start')
+            ->assertRedirect();
+
+        $this->assertSame($anna->id, session(RoleSimulation::SESSION_USER_KEY));
+        $this->assertEquals(['rollen' => ['vertrieb'], 'person' => 'Anna Muster'], Activity::query()->where('event', 'role_simulation_started')->sole()->properties->all());
+        $this->get('/admin')->assertOk()->assertSee('Ansicht als Rolle „vertrieb“, als Anna Muster.');
+
+        // Die Rechte bleiben die der Rolle, nicht die der Person; die Person ist nur für user() da.
+        $user = $this->admin->fresh();
+        app(RoleSimulation::class)->apply($user);
+        $this->assertSame($anna->id, app(RoleSimulation::class)->person()?->id);
+        $this->assertFalse($user->can('users.view'));
+
+        // Eine inzwischen gelöschte Person wird stillschweigend weggelassen; beenden räumt beides auf.
+        $anna->delete();
+        app()->forgetScopedInstances();
+        app(RoleSimulation::class)->apply($this->admin->fresh());
+        $this->assertNull(app(RoleSimulation::class)->person());
+        $this->assertTrue(app(RoleSimulation::class)->isActive());
+
+        $this->post(route('role-simulation.stop'))->assertRedirect();
+        $this->assertNull(session(RoleSimulation::SESSION_USER_KEY));
+        $this->assertNull(session(RoleSimulation::SESSION_KEY));
+    }
+
     public function test_only_real_super_admins_can_simulate(): void
     {
         $manager = $this->userWithPermissions(['roles.view', 'roles.update', 'users.view']);

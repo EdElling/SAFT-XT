@@ -15,13 +15,21 @@ use Illuminate\Database\Eloquent\Collection;
  * im Speicher (die Datenbank bleibt unverändert). Damit greifen Spatie-Rechte, Policies und die
  * Super-Admin-Sonderregel (Gate::after) wie für die Rollen. Eigentümerschaft (eigene Auswertungen)
  * zählt währenddessen nicht – eine andere Person mit diesen Rollen hätte sie auch nicht.
+ *
+ * „Ansicht als Rolle und Person“ (B-020 Z2d, ROW_ACCESS.md §8): Zusätzlich lässt sich eine Person wählen. Sie
+ * bestimmt nur `user()` in den Einschränkungen der Zeilenrechte; die Rechte bleiben die der gewählten Rollen. Ohne
+ * Person ist `user()` leer (Z2a-g).
  */
 final class RoleSimulation
 {
     public const string SESSION_KEY = 'saft.simulated_roles';
 
+    public const string SESSION_USER_KEY = 'saft.simulated_user';
+
     /** @var Collection<int, Role>|null */
     private ?Collection $active = null;
+
+    private ?User $person = null;
 
     /** Darf diese Person simulieren? Maßgeblich sind die echten Rollen in der Datenbank. */
     public function canSimulate(User $user): bool
@@ -30,27 +38,40 @@ final class RoleSimulation
     }
 
     /** @param  iterable<Role>  $roles */
-    public function start(User $user, iterable $roles): void
+    public function start(User $user, iterable $roles, ?User $person = null): void
     {
         $roles = collect($roles);
         abort_unless($this->canSimulate($user) && $roles->isNotEmpty() && $roles->every(fn (Role $role): bool => $role->name !== User::ROLE_SUPER_ADMIN), 403);
 
         session()->put(self::SESSION_KEY, $roles->map(fn (Role $role): int => (int) $role->getKey())->values()->all());
-        activity('auth')->causedBy($user)->event('role_simulation_started')->withProperties(['rollen' => $roles->pluck('name')->all()])->log('role_simulation_started');
+        session()->forget(self::SESSION_USER_KEY);
+
+        if ($person !== null) {
+            session()->put(self::SESSION_USER_KEY, (int) $person->getKey());
+        }
+
+        activity('auth')->causedBy($user)->event('role_simulation_started')
+            ->withProperties(array_filter(['rollen' => $roles->pluck('name')->all(), 'person' => $person?->name]))
+            ->log('role_simulation_started');
     }
 
     public function stop(User $user): void
     {
         $roles = Role::query()->whereKey((array) session()->pull(self::SESSION_KEY, []))->pluck('name');
+        $personId = session()->pull(self::SESSION_USER_KEY);
 
         if ($roles->isNotEmpty()) {
-            activity('auth')->causedBy($user)->event('role_simulation_stopped')->withProperties(['rollen' => $roles->all()])->log('role_simulation_stopped');
+            $person = $personId === null ? null : User::query()->find((int) $personId);
+            activity('auth')->causedBy($user)->event('role_simulation_stopped')
+                ->withProperties(array_filter(['rollen' => $roles->all(), 'person' => $person?->name]))
+                ->log('role_simulation_stopped');
         }
 
         // Ersetzte Rollen im Speicher verwerfen: Sie werden beim nächsten Zugriff neu geladen.
         $user->unsetRelation('roles');
         $user->unsetRelation('permissions');
         $this->active = null;
+        $this->person = null;
     }
 
     /** Für die laufende Anfrage anwenden (Middleware); ungültige Wahl wird verworfen. */
@@ -62,18 +83,21 @@ final class RoleSimulation
             return;
         }
 
-        if (! $this->applyRoles($user, array_map('intval', (array) $ids))) {
-            session()->forget(self::SESSION_KEY);
+        $personId = session(self::SESSION_USER_KEY);
+
+        if (! $this->applyRoles($user, array_map('intval', (array) $ids), $personId === null ? null : (int) $personId)) {
+            session()->forget([self::SESSION_KEY, self::SESSION_USER_KEY]);
         }
     }
 
     /**
      * Die Rollen ohne Sitzung anwenden, z. B. für eine Arbeit, die unter „Ansicht als Rolle“ gestartet wurde und im
-     * Hintergrund weiterläuft (Fundament 2, F3a). Ungültige Wahl → false, nichts angewendet.
+     * Hintergrund weiterläuft (Fundament 2, F3a). Ungültige Wahl → false, nichts angewendet. Eine Person, die es nicht
+     * mehr gibt, wird stillschweigend weggelassen (user() dann leer).
      *
      * @param  list<int>  $roleIds
      */
-    public function applyRoles(User $user, array $roleIds): bool
+    public function applyRoles(User $user, array $roleIds, ?int $personId = null): bool
     {
         $roles = Role::query()->with('permissions')->whereKey($roleIds)->orderBy('name')->get();
 
@@ -84,6 +108,7 @@ final class RoleSimulation
         $user->setRelation('roles', $roles);
         $user->setRelation('permissions', new Collection);
         $this->active = $roles;
+        $this->person = $personId === null ? null : User::query()->find($personId);
 
         return true;
     }
@@ -92,12 +117,14 @@ final class RoleSimulation
      * Den Stand vor applyRoles() wiederherstellen (Arbeiten im Scheduler: die nächste Arbeit läuft ohne Simulation).
      *
      * @param  Collection<int, Role>|null  $active  der frühere Wert von active()
+     * @param  User|null  $person  der frühere Wert von person()
      *
      * @internal
      */
-    public function restore(?Collection $active): void
+    public function restore(?Collection $active, ?User $person = null): void
     {
         $this->active = $active;
+        $this->person = $active === null ? null : $person;
     }
 
     /** @return Collection<int, Role>|null die simulierten Rollen oder null */
@@ -109,5 +136,11 @@ final class RoleSimulation
     public function isActive(): bool
     {
         return $this->active !== null;
+    }
+
+    /** Die gewählte Person („Ansicht als Rolle und Person“), nur während einer Ansicht. */
+    public function person(): ?User
+    {
+        return $this->active === null ? null : $this->person;
     }
 }

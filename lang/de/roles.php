@@ -68,14 +68,16 @@ return [
     'copy' => [
         'action' => 'Kopieren',
         'heading' => 'Rolle „:name“ kopieren',
-        'description' => 'Die neue Rolle erhält die Rechte und ausgeblendeten Menüeinträge dieser Rolle – Datenrechte nur für Tabellen der gewählten App. Mitglieder werden nicht übernommen.',
+        'description' => 'Die neue Rolle erhält die Rechte, Einschränkungen der Zeilenrechte und ausgeblendeten Menüeinträge dieser Rolle – Datenrechte und Einschränkungen nur für Tabellen der gewählten App. Mitglieder werden nicht übernommen.',
         'done' => 'Rolle „:name“ angelegt.',
     ],
     'form' => [
         'system_role_hint' => 'Systemrolle: gilt in allen Apps und enthält nur app-übergreifende Rechte (z. B. Dashboard, Hilfe). Datenrechte und Menüeinträge vergeben Sie über die Rollen der einzelnen Apps.',
         'app_help' => 'Die Rolle gilt in dieser App und gibt Rechte auf ihre Tabellen. Systemrollen gehören zu keiner App.',
         'permissions_help' => 'Rechte auf Funktionen der Anwendung. Rechte auf Datentabellen siehe „Datenrechte“.',
-        'data_permissions' => 'Datenrechte',
+        'data_permissions' => 'Tabellenrechte',
+        'row_permissions' => 'Zeilenrechte',
+        'row_permissions_help' => 'Welche Datensätze der Tabellen die Rolle sieht. Aufgeführt sind die Tabellen, die im Reiter „Tabellenrechte“ ein Recht haben; die Bedingung wirkt mit dem Recht „Anzeigen“.',
         'data_permissions_help' => 'Rechte auf die Datensätze der Tabellen des Table-Designers (Schema app_data).',
         'inactive_table' => ':table (inaktiv)',
         'external_table' => ':table (extern, nur lesen)',

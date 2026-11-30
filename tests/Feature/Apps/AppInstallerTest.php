@@ -5,8 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Apps;
 
 use App\Apps\Definition\AppDefinition;
+use App\Apps\Definition\AppDefinitionValidator;
 use App\Apps\Definition\AppInstaller;
+use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataMenu;
+use App\DynamicData\RowAccess\RowFilterAnalyzer;
+use App\DynamicData\RowAccess\RowFilterTree;
+use App\Exceptions\BusinessRuleException;
 use App\Models\App;
 use App\Models\AppBaseline;
 use App\Models\AppManual;
@@ -17,6 +22,7 @@ use App\Models\Menu;
 use App\Models\Report;
 use App\Models\ReportLink;
 use App\Models\Role;
+use App\Models\RowRestriction;
 use App\Models\ScheduledTask;
 use App\Models\User;
 use App\Navigation\SystemMenus;
@@ -139,6 +145,37 @@ class AppInstallerTest extends DynamicDataTestCase
         $blockers = $this->installer()->analyze($definition)->blockers;
         $this->assertContains(__('apps.install.errors.installed', ['app' => 'Verkauf']), $blockers);
         $this->assertContains(__('apps.install.errors.table_exists', ['table' => 'vk_kunden', 'app' => 'Verkauf']), $blockers);
+    }
+
+    public function test_row_restrictions_are_installed_with_the_role_and_checked_against_the_new_tables(): void
+    {
+        $role = Role::findByName('vertrieb');
+        $orders = app(CustomTableLookup::class)->byName('vk_bestellungen');
+        RowRestriction::query()->create(['role_id' => $role->id, 'custom_table_id' => $orders->id, 'view_filter' => app(RowFilterAnalyzer::class)->compile('menge > 1 and kunde_id.created_by = user()', $orders)]);
+        $definition = $this->definition();
+        $this->assertSame('0.12.0', $definition['app']['saft_min']);
+        $this->wipe();
+
+        $this->installer()->install($definition, null, $this->admin);
+
+        $installed = Role::findByName('vertrieb')->rowRestrictions()->with('custom_table')->sole();
+        $this->assertSame('vk_bestellungen', $installed->custom_table?->name);
+        $this->assertSame('menge > 1 and kunde_id.created_by = user()', RowFilterTree::print((array) $installed->view_filter));
+        $this->assertSame($this->fieldId('vk_bestellungen', 'menge'), $installed->view_filter['left']['left']['field_id'], 'Neue IDs der installierten Felder.');
+
+        // Als Kopie mit neuen Schlüsseln: die Einschränkung folgt den umbenannten Tabellen.
+        $copy = $this->installer()->install($definition, ['name' => 'Verkauf 2', 'prefix' => 'v2'], $this->admin);
+        $restriction = Role::query()->where('app_id', $copy->id)->sole()->rowRestrictions()->with('custom_table')->sole();
+        $this->assertSame('v2_bestellungen', $restriction->custom_table?->name);
+        $this->assertSame('menge > 1 and kunde_id.created_by = user()', RowFilterTree::print((array) $restriction->view_filter));
+
+        // Ein Baum, der sich nicht übersetzen lässt (Feld entfernt): Abbruch statt stillschweigend offener Rolle.
+        $broken = $definition;
+        $broken['tables'][0]['fields'] = array_values(array_filter($broken['tables'][0]['fields'], static fn (array $f): bool => $f['name'] !== 'menge'));
+        $broken['roles'][0]['row_access'][0]['view'] = ['op' => '=', 'left' => ['field_key' => $broken['tables'][1]['fields'][0]['key']], 'right' => ['str' => 'x']];
+        $this->assertSame([], array_filter(app(AppDefinitionValidator::class)->errors($broken), static fn (string $e): bool => str_contains($e, 'row_access')));
+        $this->expectException(BusinessRuleException::class);
+        $this->installer()->install($broken, ['name' => 'Verkauf 3', 'prefix' => 'v3'], $this->admin);
     }
 
     public function test_number_sequence_settings_travel_without_counters(): void

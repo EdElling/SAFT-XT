@@ -238,6 +238,12 @@ nombres suivent la langue choisie : en français p. ex. `01/02/2026 14:30`, en a
 [chapitre 3](#3-interface-et-tableau-de-bord)), les nombres s’affichent sous la forme `1'234.50` (en français
 `1 234,50`).
 
+**Vue restreinte :** si « Vue restreinte (rôle …) » apparaît au-dessus du tableau, vous ne voyez que les
+enregistrements que votre rôle peut voir – par exemple seulement vos propres cours ou seulement les clients de votre
+région. Ce n’est pas une erreur : nombre, pages, tables de détail, export, rapports et documents montrent la même
+sélection. L’indication nomme le rôle dont la condition s’applique ; l’administration définit quels enregistrements en
+font partie. S’il vous manque un enregistrement, adressez-vous à elle.
+
 **Largeur :** un tableau est aussi large que ses colonnes. S’il y a peu de colonnes, il reste de la place à droite, et
 les boutons de la ligne se trouvent juste à côté de la dernière colonne. Si les colonnes ne tiennent pas dans la fenêtre, le tableau
 prend la largeur de la fenêtre et défile horizontalement. Les aperçus et les tableaux de détails de la vue

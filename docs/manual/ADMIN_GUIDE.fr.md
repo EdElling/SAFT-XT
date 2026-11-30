@@ -87,13 +87,13 @@ Règles de protection : personne ne peut se supprimer ni se désactiver soi-mêm
 Un rôle regroupe des droits. Les utilisateurs reçoivent leurs droits exclusivement par des rôles.
 
 En modification, le **nom** et l’**app** du rôle figurent en haut, les droits en dessous dans des onglets :
-**Autorisations**, **Droits sur les données**, **Tables partagées d’autres apps** et **Entrées de menu**, si besoin en
-dernier l’onglet **Droits en dehors de cette app** (avec un signe d’avertissement). Les onglets sans contenu sont
+**Autorisations**, **Droits sur les tables**, **Droits sur les lignes**, **Tables partagées d’autres apps** et
+**Entrées de menu**, si besoin en dernier l’onglet **Droits en dehors de cette app** (avec un signe d’avertissement). Les onglets sans contenu sont
 omis ; les rôles système n’ont que « Autorisations ».
 
 - **Autorisations** – droits sur les fonctions de l’application, p. ex. « Utilisateurs : modifier »,
   « Concepteur de tables : afficher » ou les **widgets du tableau de bord**.
-- **Droits sur les données** – une matrice avec toutes les tables du Concepteur de tables et les colonnes
+- **Droits sur les tables** (droits sur les données) – une matrice avec toutes les tables du Concepteur de tables et les colonnes
   **Afficher, Créer, Modifier, Supprimer, Exporter, Importer**. Les nouvelles tables y apparaissent automatiquement.
   **Importer** n’agit qu’avec **Créer** et si l’import est autorisé pour la table.
   **Exporter** n’a d’effet que si l’export est autorisé pour la table (voir [chapitre 4](#4-concepteur-de-tables)) et
@@ -110,6 +110,31 @@ omis ; les rôles système n’ont que « Autorisations ».
   visibles. Il ne s’agit que d’affichage : les droits sur les données déterminent si la table peut être affichée. Une
   entrée masquée reste accessible via des liens, la vue maître-détail et l’aperçu. Avec plusieurs rôles, il suffit, pour les tables de données, d’un rôle disposant du droit de lecture qui affiche l’entrée, pour les autres
   entrées d’un rôle de l’app ; `super-admin` voit toujours toutes les entrées.
+- **Droits sur les lignes** (B-020) – l’onglet « Seulement les enregistrements pour lesquels … » avec une ligne par
+  table ayant un droit dans l’onglet Droits sur les tables (une coche là-bas fait apparaître la ligne aussitôt). Une **condition** dans le langage de formules restreint les
+  enregistrements que le rôle voit – liste, tables de détail, export, rapports et documents ; vide signifie tous.
+  Exemples : `responsable = user()` (la personne connectée dans le champ utilisateur *Responsable*),
+  `statut = 'ouvert'`, `cours.enseignant.utilisateur = user()` (chemin via des liaisons),
+  `exists(inscriptions, participant = user())` (il existe un enregistrement enfant). Sont permis les champs de choix,
+  nombre, date, oui/non, liaison et utilisateur ainsi que les colonnes système, les comparaisons `=`, `<>`, `<`, `<=`,
+  `>`, `>=`, `and`, `or`, les parenthèses, `isblank(champ)`, `user()`, `exists()` et `master()` ; pas de champs
+  texte. Les **blocs** sous la saisie insèrent d’un clic champs, chemins via des liaisons, colonnes système, tables
+  enfants et fonctions ; le **raccourci « comme la table maître »** écrit `master(liaison)` : une table de détail (p.
+  ex. *Leçons*) reprend ainsi la restriction de sa table maître (*Cours*) – une modification là-bas agit sur toutes.
+  La condition est vérifiée pendant la saisie (erreurs avec position), le **résumé en mots** au-dessus de la saisie
+  dit ce qu’elle signifie (« Seulement Cours où ‹ Responsable › est la personne connectée. »). Le **compteur d’essai**
+  indique pour une personne à choisir (membre du rôle, sinon une personne active de l’app) combien
+  d’enregistrements seraient visibles (« Pour Anna Muster, 12 enregistrements sur 340 dans ‹ Cours › seraient
+  visibles. »). Des indications apparaissent pour les champs sans index (un index accélère la requête ; « Triable »
+  dans le Concepteur de tables en crée un) et lorsque le rôle a aussi *Journal des modifications : afficher* (le
+  journal montre toutes les entrées). Une personne ayant plusieurs rôles voit ce que l’un d’eux voit ; un rôle avec le
+  droit et sans condition voit tout. La condition n’agit qu’avec le droit *Afficher* sur la table. Un champ utilisé
+  dans une condition ne peut être ni retiré, ni désactivé, ni changé de type ; le renommer est libre. Volontairement
+  non restreint : les sommes dans l’enregistrement maître comptent aussi les enregistrements enfants invisibles,
+  « valeur déjà attribuée » et le verrou de suppression voient tous les enregistrements, le libellé d’un
+  enregistrement lié invisible est affiché (sans lien), les tables partagées sont lues par d’autres apps sans ces
+  conditions, et le journal des modifications montre tout avec `activity_log.view`. Créer, modifier et supprimer ne
+  vérifient pas encore la condition ; cela suivra dans une version ultérieure.
 
 **Sauvegarder les modifications** sous les onglets enregistre tous les onglets ensemble ; chaque onglet ne modifie que ses propres
 droits. L’onglet choisi reste ouvert après l’enregistrement et figure dans l’adresse (p. ex. `…/edit?tab=data-rights`),
@@ -135,6 +160,13 @@ rôles : leurs propres rapports ne comptent alors pas comme les leurs. Une bande
 reste inchangée, le début et la fin figurent dans le journal des modifications. Attention : ce que le rôle peut faire
 est réellement enregistré pendant la vue – avec vous comme auteur.
 
+**Afficher en tant que rôle et personne :** si un rôle contient des conditions avec `user()`, personne n’est « la
+personne connectée » sous *Afficher en tant que rôle*, et ces enregistrements manquent. C’est pourquoi on peut
+choisir en plus une **personne** sur la page : elle compte comme personne connectée dans les conditions, les droits
+restent ceux des rôles choisis. La bande nomme les deux (« Affichage en tant que rôle « Enseignant », en tant que Anna
+Muster »), le journal aussi. Les travaux démarrés pendant l’affichage (export, documents, modification groupée)
+s’exécutent en arrière-plan avec les mêmes rôles et la même personne.
+
 **App et copie** (B-107) : chaque rôle appartient à une [app](#15-apps-applications-métier) ; le formulaire n’affiche
 les droits sur les données, les entrées de menu et les droits des plugins que pour cette app (les droits généraux de
 SAFT toujours). Sans app choisie, une indication invite à choisir d’abord l’app à la place des droits sur les données.
@@ -149,8 +181,7 @@ seulement *Afficher*, pour ouvrir la table étrangère ; tous voient les champs 
 droit. Les rôles système *super-admin* et
 *benutzer* n’appartiennent à aucune app et ne contiennent que des droits communs (p. ex. tableau de bord, aide) ;
 attribuez les droits sur les données via les rôles des apps. **Copier** (dans la liste et en modification) crée un
-nouveau rôle avec un nom et une app cible – avec les mêmes droits (droits sur les données seulement pour les tables de
-l’app cible) et les entrées de menu masquées, sans membres.
+nouveau rôle avec un nom et une app cible – avec les mêmes droits (droits sur les données et conditions au niveau des lignes seulement pour les tables de l’app cible) et les entrées de menu masquées, sans membres.
 
 ## 3. Menus
 
@@ -1296,8 +1327,7 @@ démarrage, et la page ne fait plus qu’afficher (« S’exécute en arrière-p
 comme une requête IA ne sont exécutées par le navigateur que si la limite de temps de PHP peut être relevée ; sinon, le
 planificateur prend le relais. Si une étape est interrompue (p. ex. par la limite de temps du serveur), la suivante reprend à
 l’état enregistré ; si la même étape est interrompue trois fois, le travail est considéré comme échoué. En arrière-plan,
-un travail s’exécute avec les droits de la personne qui l’a démarré – sous *Afficher en tant que rôle* avec les rôles
-choisis – et dans l’app où il a été démarré. Sans planificateur (cron), les travaux ne progressent que page ouverte.
+un travail s’exécute avec les droits de la personne qui l’a démarré – sous *Afficher en tant que rôle* avec les rôles choisis et la personne choisie – et dans l’app où il a été démarré. Sans planificateur (cron), les travaux ne progressent que page ouverte.
 
 **Annuler :** vos propres travaux toujours, ceux des autres avec le droit *Travaux : annuler ceux des autres*. Un
 travail en attente s’arrête immédiatement, un travail en cours après l’étape actuelle. Ce qu’un travail d’écriture a

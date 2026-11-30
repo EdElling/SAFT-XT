@@ -106,7 +106,7 @@ class AdminPanelProvider extends PanelProvider
             // Seiten aus Plugins: Hinweis „Plugin: …“ unter dem Titel (B-063).
             ->renderHook(PanelsRenderHook::PAGE_HEADER_HEADING_AFTER, fn (array $scopes): string => isset($scopes[0]) ? app(PluginOrigin::class)->badge((string) $scopes[0]) : '')
             // „Ansicht als Rolle“: Hinweisband mit „Beenden“ auf jeder Seite.
-            ->renderHook(PanelsRenderHook::BODY_START, fn (): string => ($roles = app(RoleSimulation::class)->active()) === null ? '' : view('filament.role-simulation-banner', ['roles' => $roles])->render())
+            ->renderHook(PanelsRenderHook::BODY_START, fn (): string => ($roles = app(RoleSimulation::class)->active()) === null ? '' : view('filament.role-simulation-banner', ['roles' => $roles, 'person' => app(RoleSimulation::class)->person()])->render())
             ->userMenuItems([
                 Action::make('mySettings')
                     ->label(fn (): string => __('my_settings.title'))

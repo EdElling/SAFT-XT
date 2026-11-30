@@ -116,7 +116,7 @@ class AppsTest extends DuskTestCase
         $role->givePermissionTo(['data.kunden.view', 'reports.view']);
 
         $this->browse(function (Browser $browser) use ($role): void {
-            $this->login($browser, self::ADMIN)->visit('/admin/roles/'.$role->id.'/edit?tab=data-rights')->waitForText('Datenrechte', 15)
+            $this->login($browser, self::ADMIN)->visit('/admin/roles/'.$role->id.'/edit?tab=data-rights')->waitForText('Tabellenrechte', 15)
                 ->assertSee('Kunden')
                 ->assertDontSee('Mitarbeitende');
 
@@ -127,9 +127,9 @@ class AppsTest extends DuskTestCase
                 ->select('.fi-modal-window select[id$="app_id"]', (string) $this->second->id)->pause(500);
             $this->clickVisibleButton($browser, 'Absenden');
             $browser->waitForText('Rolle „personal-lesen“ angelegt.', 15)
-                ->waitForText('Datenrechte', 15);
+                ->waitForText('Tabellenrechte', 15);
             // Die Kopie öffnet mit dem ersten Reiter (B-175).
-            $browser->driver->findElement(WebDriverBy::xpath("//*[@role='tab'][normalize-space(.)='Datenrechte']"))->click();
+            $browser->driver->findElement(WebDriverBy::xpath("//*[@role='tab'][normalize-space(.)='Tabellenrechte']"))->click();
             $browser->pause(300)
                 ->assertSee('Mitarbeitende')
                 ->assertDontSee('Kunden');

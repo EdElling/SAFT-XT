@@ -68,14 +68,16 @@ return [
     'copy' => [
         'action' => 'Copier',
         'heading' => 'Copier le rôle « :name »',
-        'description' => 'Le nouveau rôle reçoit les droits et les entrées de menu masquées de ce rôle – les droits sur les données seulement pour les tables de l’app choisie. Les membres ne sont pas repris.',
+        'description' => 'Le nouveau rôle reçoit les droits, les restrictions au niveau des lignes et les entrées de menu masquées de ce rôle – les droits sur les données et les restrictions seulement pour les tables de l’app choisie. Les membres ne sont pas repris.',
         'done' => 'Rôle « :name » créé.',
     ],
     'form' => [
         'system_role_hint' => 'Rôle système : s’applique dans toutes les apps et ne contient que des droits communs (p. ex. tableau de bord, aide). Attribuez les droits sur les données et les entrées de menu via les rôles de chaque app.',
         'app_help' => 'Le rôle s’applique dans cette app et donne des droits sur ses tables. Les rôles système n’appartiennent à aucune app.',
         'permissions_help' => 'Autorisations sur les fonctions de l’application. Pour les tables de données, voir « Droits sur les données ».',
-        'data_permissions' => 'Droits sur les données',
+        'data_permissions' => 'Droits sur les tables',
+        'row_permissions' => 'Droits sur les lignes',
+        'row_permissions_help' => 'Quels enregistrements des tables le rôle voit. Sont listées les tables ayant un droit dans l’onglet « Droits sur les tables » ; la condition agit avec le droit « Afficher ».',
         'data_permissions_help' => 'Droits sur les enregistrements des tables du concepteur (schéma app_data).',
         'inactive_table' => ':table (inactive)',
         'external_table' => ':table (externe, lecture seule)',

@@ -54,7 +54,7 @@ final class ChangePlanner
         'report_links' => ['report_link', ['label', 'source', 'target_table', 'target_field']],
         'reports' => ['report', ['name', 'description', 'is_shared', 'definition']],
         'menus' => ['menu', ['label', 'icon', 'parent', 'permission_name', 'sort_order', 'is_active', 'target']],
-        'roles' => ['role', ['name', 'permissions', 'hidden_menus']],
+        'roles' => ['role', ['name', 'permissions', 'hidden_menus', 'row_access']],
         'tasks' => ['task', ['name', 'type', 'parameters', 'frequency', 'interval_hours', 'at_time', 'weekday', 'is_active']],
         'documents' => ['document', ['name', 'table', 'recipient', 'body', 'file_name', 'language_field', 'file_field', 'email_to', 'email_subject', 'email_body', 'email_reply_to', 'qr_bill', 'formats', 'is_active', 'sort_order']],
     ];
@@ -663,6 +663,8 @@ final class ChangePlanner
                 // Rechte entziehen: Mitglieder verlieren Zugriff.
                 $kind === 'role' && $attr === 'permissions' && array_diff((array) $from, (array) $to) !== [] => trans_choice('apps.update.notes.role_revoked', $members = $this->members($key), ['count' => $members]),
                 $kind === 'role' && $attr === 'name' => __('apps.update.notes.role_renamed'),
+                // Einschränkungen der Zeilenrechte ändern sich: heikel (B-020 Z2d, Nr. 40).
+                $kind === 'role' && $attr === 'row_access' => trans_choice('apps.update.notes.row_access', $members = $this->members($key), ['count' => $members]),
                 // Schreiben auf eine angebundene Tabelle einschalten.
                 $kind === 'external_table' && $attr === 'allow' && collect((array) $to)->contains(static fn (mixed $on, string $right): bool => (bool) $on && empty(((array) $from)[$right])) => __('apps.update.notes.external_write'),
                 // Quelle, Verbindung, Schlüssel: ändert das Aktualisieren nicht.

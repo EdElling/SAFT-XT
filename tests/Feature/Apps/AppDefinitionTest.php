@@ -6,17 +6,21 @@ namespace Tests\Feature\Apps;
 
 use App\Apps\Definition\AppDefinition;
 use App\Apps\Definition\AppDefinitionValidator;
+use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataMenu;
+use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\Filament\Pages\AppDataModelPage;
 use App\Filament\Resources\Apps\Pages\EditApp;
 use App\Filament\Resources\Apps\Pages\ListApps;
 use App\Models\App;
 use App\Models\AppManual;
+use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\Menu;
 use App\Models\Report;
 use App\Models\ReportLink;
 use App\Models\Role;
+use App\Models\RowRestriction;
 use App\Models\ScheduledTask;
 use App\Models\User;
 use App\Navigation\SystemMenus;
@@ -82,6 +86,11 @@ class AppDefinitionTest extends DynamicDataTestCase
         AppManual::query()->create(['app_id' => $this->sales->id, 'locale' => 'de', 'content' => "# Verkauf\n"]);
     }
 
+    private function key(string $table, string $field): string
+    {
+        return (string) CustomField::query()->where('name', $field)->whereHas('custom_table', static fn ($q) => $q->where('name', $table))->value('uuid');
+    }
+
     /** @return array<string, mixed> */
     private function definition(array $parts = AppDefinition::PARTS): array
     {
@@ -128,6 +137,35 @@ class AppDefinitionTest extends DynamicDataTestCase
         $this->assertStringNotContainsString('hr_personen', $json);
         $this->assertStringNotContainsString(User::ROLE_SUPER_ADMIN, $json);
         $this->assertStringNotContainsString('password', $json);
+    }
+
+    public function test_row_restrictions_travel_with_the_role_as_keys_and_raise_saft_min(): void
+    {
+        $this->assertArrayNotHasKey('saft_min', $this->definition()['app']);
+        $this->assertArrayNotHasKey('row_access', $this->definition()['roles'][0]);
+
+        $bestellungen = app(CustomTableLookup::class)->byName('bestellungen');
+        RowRestriction::query()->create(['role_id' => $this->role->id, 'custom_table_id' => $bestellungen->id, 'view_filter' => app(RowFilterAnalyzer::class)->compile('menge > 2 and kunde_id.created_by = user()', $bestellungen)]);
+        $definition = $this->definition();
+        $this->assertSame('0.12.0', $definition['app']['saft_min']);
+        $restriction = $definition['roles'][0]['row_access'][0];
+        $this->assertSame($this->orders->uuid, $restriction['table']);
+        $this->assertSame('menge > 2 and kunde_id.created_by = user()', $restriction['formula']);
+        // assertEquals: MySQL ordnet die Schlüssel eines JSON-Objekts um.
+        $this->assertEquals([
+            'op' => 'and',
+            'left' => ['op' => '>', 'left' => ['field_key' => $this->key('bestellungen', 'menge')], 'right' => ['num' => '2']],
+            'right' => ['op' => '=', 'left' => ['path_keys' => [$this->key('bestellungen', 'kunde_id')], 'system' => 'created_by'], 'right' => ['call' => 'user']],
+        ], $restriction['view']);
+        $this->assertStringNotContainsString('field_id', json_encode($restriction));
+        $this->assertSame([], app(AppDefinitionValidator::class)->errors($definition));
+
+        $definition['roles'][0]['row_access'][0]['view']['left']['field_key'] = 'fremd';
+        $definition['roles'][0]['row_access'][] = ['table' => 'nicht-da', 'view' => []];
+        $errors = app(AppDefinitionValidator::class)->errors($definition);
+        $this->assertContains('roles[0].row_access[0].view: '.__('apps.definition.errors.row_access_field', ['table' => $this->orders->uuid, 'field' => 'fremd']), $errors);
+        $this->assertContains('roles[0].row_access[1].table: '.__('apps.definition.errors.row_access_table', ['table' => 'nicht-da']), $errors);
+        $this->assertContains('roles[0].row_access[1].view: '.__('apps.definition.errors.row_access_tree', ['table' => 'nicht-da']), $errors);
     }
 
     public function test_parts_can_be_left_out(): void

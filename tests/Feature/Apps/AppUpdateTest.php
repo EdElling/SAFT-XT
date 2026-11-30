@@ -10,7 +10,10 @@ use App\Apps\Update\ChangePlan;
 use App\Apps\Update\ChangePlanner;
 use App\Apps\Update\ChangeStep;
 use App\Apps\Update\ChangeText;
+use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataMenu;
+use App\DynamicData\RowAccess\RowFilterAnalyzer;
+use App\DynamicData\RowAccess\RowFilterTree;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\Apps\Pages\ListApps;
 use App\Models\App;
@@ -23,6 +26,7 @@ use App\Models\Menu;
 use App\Models\Report;
 use App\Models\ReportLink;
 use App\Models\Role;
+use App\Models\RowRestriction;
 use App\Models\ScheduledTask;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -453,6 +457,48 @@ class AppUpdateTest extends DynamicDataTestCase
         $this->assertSame([$group->id, (string) Report::query()->where('uuid', $newReport)->value('id')], [$entry->parent_id, $entry->route_parameters['record']]);
         $this->assertNotNull(ReportLink::query()->find($link->id));
         $this->assertSame("# Vertrieb\n", AppManual::query()->where('app_id', $this->sales->id)->where('locale', 'de')->value('content'));
+    }
+
+    public function test_changed_row_restrictions_are_risky_and_applied(): void
+    {
+        $sales = Role::query()->create(['name' => 'vertrieb', 'guard_name' => 'web', 'app_id' => $this->sales->id]);
+        $sales->givePermissionTo('data.vk_kunden.view', 'data.vk_bestellungen.view');
+        User::factory()->create()->assignRole($sales);
+        $orders = app(CustomTableLookup::class)->byName('vk_bestellungen');
+        $customers = app(CustomTableLookup::class)->byName('vk_kunden');
+        RowRestriction::query()->create(['role_id' => $sales->id, 'custom_table_id' => $orders->id, 'view_filter' => app(RowFilterAnalyzer::class)->compile('created_by = user()', $orders)]);
+        AppBaseline::query()->where('app_id', $this->sales->id)->update(['definition' => json_encode($this->definition())]);
+
+        // Paket: Bestellungen anders eingeschränkt, Kunden neu eingeschränkt.
+        $package = $this->package(static function (array $d) use ($customers): array {
+            $d['roles'][0]['row_access'][0]['view'] = ['op' => '=', 'left' => ['system' => 'updated_by'], 'right' => ['call' => 'user']];
+            $d['roles'][0]['row_access'][0]['formula'] = 'updated_by = user()';
+            $d['roles'][0]['row_access'][] = ['table' => $customers->uuid, 'view' => ['op' => '=', 'left' => ['system' => 'created_by'], 'right' => ['call' => 'user']], 'formula' => 'created_by = user()'];
+
+            return $d;
+        });
+        $plan = $this->plan($package);
+        $step = $plan->step('role:'.$sales->uuid);
+        $this->assertSame(ChangeStep::RISKY, $step->level);
+        $this->assertStringContainsString('Zeilenrechte ändern sich – betrifft 1 Person', implode(' ', $step->notes));
+        $this->assertStringContainsString('Einschränkungen (Zeilenrechte) geändert', ChangeText::summary($step));
+
+        app(ChangeExecutor::class)->apply($this->sales, $plan, $plan->preselected(), true, $this->admin);
+
+        $restrictions = $sales->rowRestrictions()->with('custom_table')->get()->mapWithKeys(static fn (RowRestriction $r): array => [(string) $r->custom_table?->name => RowFilterTree::print((array) $r->view_filter)])->sortKeys()->all();
+        $this->assertSame(['vk_bestellungen' => 'updated_by = user()', 'vk_kunden' => 'created_by = user()'], $restrictions);
+        $this->assertSame('0.12.0', $this->sales->fresh()->baseline()->definition['app']['saft_min']);
+
+        // Paket ohne Einschränkungen: sie entfallen (heikel).
+        $plan = $this->plan($this->package(static function (array $d): array {
+            unset($d['roles'][0]['row_access']);
+            $d['app']['version'] = '3.0';
+
+            return $d;
+        }));
+        $this->assertSame(ChangeStep::RISKY, $plan->step('role:'.$sales->uuid)->level);
+        app(ChangeExecutor::class)->apply($this->sales, $plan, $plan->preselected(), true, $this->admin);
+        $this->assertSame(0, $sales->rowRestrictions()->count());
     }
 
     public function test_roles_tasks_and_connected_tables_are_updated(): void

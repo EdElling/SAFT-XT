@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Apps\Definition;
 
 use App\DynamicData\DataMenu;
+use App\DynamicData\RowAccess\RowFilterKeys;
+use App\DynamicData\RowAccess\RowFilterTree;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Schema\SystemFields;
 use App\DynamicData\Validation\FieldRuleCheck;
@@ -14,6 +16,7 @@ use App\Models\Menu;
 use App\Models\Report;
 use App\Models\ReportLink;
 use App\Models\Role;
+use App\Models\RowRestriction;
 use App\Models\User;
 use App\Plugins\PluginRegistry;
 use Illuminate\Database\Eloquent\Builder;
@@ -112,13 +115,31 @@ final class DefinitionParts
         ];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * Rolle mit Rechten, ausgeblendeten Menüs und – nur wenn vorhanden – den Einschränkungen der Zeilenrechte
+     * (B-020 Z2d-d, Nr. 40): je Tabelle ihr Schlüssel, der Baum *sehen* mit Feldschlüsseln (RowFilterKeys) und der
+     * Formeltext nur zur Lesbarkeit.
+     *
+     * @return array<string, mixed>
+     */
     public function role(Role $role): array
     {
+        $restrictions = $role->rowRestrictions()->with('custom_table')->get()
+            ->filter(static fn (RowRestriction $r): bool => is_array($r->view_filter) && $r->custom_table !== null)
+            ->sortBy(static fn (RowRestriction $r): string => (string) $r->custom_table?->name)
+            ->map(static fn (RowRestriction $r): array => [
+                'table' => (string) $r->custom_table?->uuid,
+                'view' => RowFilterKeys::toKeys((array) $r->view_filter),
+                'formula' => RowFilterTree::print((array) $r->view_filter),
+            ])
+            ->values()
+            ->all();
+
         return [
             'name' => (string) $role->name,
             'permissions' => $role->permissions->pluck('name')->sort()->values()->all(),
             'hidden_menus' => $role->hiddenMenus->map(fn (Menu $m): ?string => $this->refs->menuPath((int) $m->id))->filter()->sort()->values()->all(),
+            ...($restrictions === [] ? [] : ['row_access' => $restrictions]),
         ];
     }
 

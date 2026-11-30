@@ -160,8 +160,8 @@ class DataPermissionMatrix extends Field
         return $this->granted ??= self::grantedFor($record instanceof Role ? $record : null);
     }
 
-    /** @return array<string, list<string>> */
-    private static function grantedFor(?Role $role): array
+    /** @return array<string, list<string>> gespeicherte Datenrechte: Tabelle => Rechte (auch für den Reiter Zeilenrechte) */
+    public static function grantedFor(?Role $role): array
     {
         $granted = [];
 

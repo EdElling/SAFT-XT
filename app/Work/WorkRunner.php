@@ -242,8 +242,8 @@ final readonly class WorkRunner
     }
 
     /**
-     * Den Schritt als die startende Person in der App der Arbeit ausführen, mit den simulierten Rollen, falls unter
-     * „Ansicht als Rolle“ gestartet. Die App wird nur im Speicher gesetzt (CurrentApp liest current_app_id), nicht
+     * Den Schritt als die startende Person in der App der Arbeit ausführen, mit den simulierten Rollen und der
+     * simulierten Person, falls unter „Ansicht als Rolle (und Person)“ gestartet. Die App wird nur im Speicher gesetzt (CurrentApp liest current_app_id), nicht
      * gespeichert. Danach gilt wieder, was vorher galt.
      *
      * @param  Closure(): void  $callback
@@ -254,6 +254,7 @@ final readonly class WorkRunner
         $previous = $guard->user();
         $previousLocale = app()->getLocale();
         $simulated = $this->simulation->active();
+        $simulatedPerson = $this->simulation->person();
         $user = $item->user_id === null ? null : User::query()->find($item->user_id);
 
         // Im Hintergrund (Scheduler, Queue: niemand angemeldet) laufen die Schritte in der Sprache der Person, ohne
@@ -266,7 +267,7 @@ final readonly class WorkRunner
             $user->current_app_id = $item->app_id ?? $user->current_app_id;
 
             if ($item->simulated_roles !== null) {
-                $this->simulation->applyRoles($user, array_map('intval', (array) $item->simulated_roles));
+                $this->simulation->applyRoles($user, array_map('intval', (array) $item->simulated_roles), $item->simulated_user_id);
             }
 
             $guard->setUser($user);
@@ -278,7 +279,7 @@ final readonly class WorkRunner
             $callback();
         } finally {
             app()->setLocale($previousLocale);
-            $this->simulation->restore($simulated);
+            $this->simulation->restore($simulated, $simulatedPerson);
 
             if ($previous !== null) {
                 $guard->setUser($previous);

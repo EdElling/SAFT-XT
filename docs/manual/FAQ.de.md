@@ -50,6 +50,7 @@
    - [Wie komme ich nach einem Fehler an einen früheren Stand der Daten?](#wie-komme-ich-nach-einem-fehler-an-einen-früheren-stand-der-daten)
    - [Eine App ist gesperrt, weil sie wiederhergestellt wird.](#eine-app-ist-gesperrt-weil-sie-wiederhergestellt-wird)
    - [Wie ordne ich Datensätze einer Person zu?](#wie-ordne-ich-datensätze-einer-person-zu)
+   - [Ich sehe nicht alle Datensätze.](#ich-sehe-nicht-alle-datensätze)
 
 ---
 ## Häufige Fragen
@@ -337,3 +338,12 @@ Anders als *Angelegt von* lässt sich das Feld ändern, z. B. wenn ein Auftrag w
 dem Filter **„bin ich“** auf dem Feld zeigt jeder Person ihre eigenen Datensätze; beim Import geben Sie die E-Mail oder
 den Namen der Person an. Siehe
 [Administratorhandbuch, Kapitel 4](ADMIN_GUIDE.de.md#4-table-designer).
+
+### Ich sehe nicht alle Datensätze.
+
+Steht über der Tabelle **„Eingeschränkte Ansicht (Rolle …)“**, darf Ihre Rolle nur bestimmte Datensätze sehen – zum
+Beispiel die eigenen Kurse oder die Kunden Ihrer Region. Liste, Detailtabellen, Export, Auswertungen und Dokumente
+zeigen dieselbe Auswahl, und Verknüpfungen bieten nur sichtbare Datensätze an. Die Bedingung legt die Administration
+in der Rolle fest; dort kann sie mit dem *Zähler zur Probe* prüfen, wie viele Datensätze Sie sehen. Brauchen Sie einen
+fehlenden Datensatz, wenden Sie sich an Ihre Administration. Siehe
+[Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).

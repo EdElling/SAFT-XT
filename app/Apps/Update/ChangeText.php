@@ -23,7 +23,7 @@ final class ChangeText
             static fn (array $c): string => match (true) {
                 $c['attr'] === 'options' && is_array($c['from']) && is_array($c['to']) => self::options($c['from'], $c['to']),
                 // Inhalte ohne sinnvolle Kurzform: nur „geändert“.
-                in_array($c['attr'], ['definition', 'content', 'fields', 'parameters'], true) => __('apps.update.attr.'.$c['attr']).' '.__('apps.update.text.update'),
+                in_array($c['attr'], ['definition', 'content', 'fields', 'parameters', 'row_access'], true) => __('apps.update.attr.'.$c['attr']).' '.__('apps.update.text.update'),
                 $c['attr'] === 'target' => __('apps.update.attr.target').' '.self::target($c['from']).' → '.self::target($c['to']),
                 // Listen von Namen (Rechte, ausgeblendete Menüs): + neu, − entfällt.
                 in_array($c['attr'], ['permissions', 'hidden_menus'], true) => __('apps.update.attr.'.$c['attr']).': '.self::listDiff((array) $c['from'], (array) $c['to']),

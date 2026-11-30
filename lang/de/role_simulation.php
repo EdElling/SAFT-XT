@@ -12,5 +12,8 @@ return [
     'stop' => 'Beenden',
     'roles' => 'Rollen',
     'roles_help' => 'Eine oder mehrere – so, wie eine Person sie hat (meist „benutzer“ und eine Fachrolle).',
+    'person' => 'Person',
+    'person_help' => 'Wahlweise: Die Person, die in den Einschränkungen der Zeilenrechte als „angemeldete Person“ gilt (user()). Die Rechte bleiben die der gewählten Rollen. Ohne Person sieht man nur, was ohne Personenbezug sichtbar ist.',
+    'banner_with_person' => '{1} Ansicht als Rolle :roles, als :person.|[2,*] Ansicht als Rollen :roles, als :person.',
     'quoted' => '„:role“',
 ];

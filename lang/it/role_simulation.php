@@ -12,5 +12,8 @@ return [
     'stop' => 'Termina',
     'roles' => 'Ruoli',
     'roles_help' => 'Uno o più – come li ha una persona (di solito «benutzer» e un ruolo specialistico).',
+    'person' => 'Persona',
+    'person_help' => 'Facoltativo: la persona che nelle restrizioni a livello di riga vale come «persona connessa» (user()). I diritti restano quelli dei ruoli scelti. Senza persona si vede solo ciò che è visibile senza riferimento a una persona.',
+    'banner_with_person' => '{1} Visualizzazione come ruolo :roles, come :person.|[2,*] Visualizzazione come ruoli :roles, come :person.',
     'quoted' => '«:role»',
 ];

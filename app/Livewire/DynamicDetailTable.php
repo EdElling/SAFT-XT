@@ -8,12 +8,14 @@ use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataAccess;
 use App\DynamicData\DetailRelations;
 use App\DynamicData\DetailSource;
+use App\DynamicData\RowAccess\RowAccess;
 use App\DynamicData\Ui\BulkRecordActions;
 use App\DynamicData\Ui\DynamicRecordActions;
 use App\DynamicData\Ui\DynamicTableBuilder;
 use App\DynamicData\Ui\KeylessRow;
 use App\Filament\Concerns\HandlesStaleRecords;
 use App\Filament\Concerns\RemembersTableColumns;
+use App\Filament\Pages\DynamicDataPage;
 use App\Models\DynamicRecord;
 use App\Plugins\Api\DataAction;
 use App\Plugins\PluginRegistry;
@@ -136,6 +138,8 @@ class DynamicDetailTable extends Component implements HasActions, HasSchemas, Ha
             // Eigene Sitzungsschlüssel je Detailbeziehung (alle Detailtabellen teilen diese Klasse).
             ->identifier('detail.'.$field->id)
             ->heading($field->label())
+            // „Eingeschränkte Ansicht (Rolle …)“ auch je Detailtabelle (B-020 Z2d), aus den geladenen Einschränkungen.
+            ->description(static fn (): ?string => ($roles = app(RowAccess::class)->restrictingRoles($child)) === [] ? null : DynamicDataPage::restrictedText($roles))
             // Ohne Wert in der Elternspalte (nur bei Tabellenverknüpfungen möglich) gibt es keine Details.
             ->query(fn () => $builder->query($child, null, [$fk], toggleable: true)->when($value === null, fn ($q) => $q->whereNull($fk)->whereNotNull($fk), fn ($q) => $q->where($fk, $value)))
             // Spaltenauswahl und Reihenfolge wie in der Liste, je Person und Detailbeziehung gespeichert.

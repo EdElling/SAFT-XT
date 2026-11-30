@@ -76,7 +76,7 @@ class RolesTest extends DuskTestCase
         $this->browse(function (Browser $browser): void {
             $this->login($browser, self::ADMIN)->visit('/admin/roles/create')->waitFor('input[id="form.name"]', 15)
                 ->type('input[id="form.name"]', 'vertrieb');
-            $this->openTab($browser, 'Datenrechte')
+            $this->openTab($browser, 'Tabellenrechte')
                 ->click($this->dataRight('kunden', 'view'))
                 ->click($this->dataRight('kunden', 'create'));
             $this->clickVisibleButton($browser, 'Erstellen')
@@ -152,6 +152,8 @@ class RolesTest extends DuskTestCase
             $this->login($admin, self::ADMIN)->visit("/admin/roles/{$role->id}/edit?tab=data-rights")
                 ->waitFor($this->dataRight('kunden', 'view'), 15)
                 ->click($this->dataRight('kunden', 'view'))
+                // Die Matrix meldet den Haken live (Reiter Zeilenrechte): kurz warten, bis die Seite neu gezeichnet ist.
+                ->pause(700)
                 ->press('Speichern')
                 ->waitForText('Gespeichert', 15);
 
@@ -236,7 +238,7 @@ class RolesTest extends DuskTestCase
     {
         $this->browse(function (Browser $browser): void {
             // Kurz warten: Livewire rendert die Liste nach, sonst werden Elemente beim Lesen ersetzt.
-            $this->login($browser, self::ADMIN)->visit('/admin/roles/create')->waitForText('Datenrechte', 15)->pause(500);
+            $this->login($browser, self::ADMIN)->visit('/admin/roles/create')->waitForText('Tabellenrechte', 15)->pause(500);
 
             $labels = array_map(
                 static fn ($label): string => trim($label->getText()),
@@ -273,7 +275,7 @@ class RolesTest extends DuskTestCase
                 ->assertMissing($this->dataRight('kunden', 'view'));
 
             // Reiter wechseln: Inhalt sichtbar, Reiter in der Adresse.
-            $this->openTab($browser, 'Datenrechte')->waitFor($this->dataRight('kunden', 'view'), 15)
+            $this->openTab($browser, 'Tabellenrechte')->waitFor($this->dataRight('kunden', 'view'), 15)
                 ->assertDontSee('Benutzer: anzeigen')
                 ->assertQueryStringHas('tab', 'data-rights');
 

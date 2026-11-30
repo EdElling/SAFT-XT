@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $app_id
  * @property int|null $user_id
  * @property array|null $simulated_roles
+ * @property int|null $simulated_user_id
  * @property array|null $parameters
  * @property string $status
  * @property int|null $total
@@ -50,6 +51,7 @@ class WorkItem extends Model
         'app_id' => 'int',
         'user_id' => 'int',
         'simulated_roles' => 'json',
+        'simulated_user_id' => 'int',
         'parameters' => 'json',
         'total' => 'int',
         'done' => 'int',
@@ -70,6 +72,7 @@ class WorkItem extends Model
         'app_id',
         'user_id',
         'simulated_roles',
+        'simulated_user_id',
         'parameters',
         'status',
         'total',

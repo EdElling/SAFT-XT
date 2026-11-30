@@ -13,6 +13,7 @@ use App\Models\Concerns\HasAuditLog;
 use App\Models\Concerns\HasStableKey;
 use App\Settings\AuthSettings;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Permission\Models\Role as SpatieRole;
 
 /**
@@ -31,8 +32,8 @@ class Role extends SpatieRole
     protected $casts = ['app_id' => 'int'];
 
     /**
-     * Kopie als Vorlage für eine neue Rolle (B-107): Funktionsrechte, Datenrechte auf Tabellen der Ziel-App und
-     * ausgeblendete Menüeinträge – ohne Mitglieder.
+     * Kopie als Vorlage für eine neue Rolle (B-107): Funktionsrechte, Datenrechte und Einschränkungen der Zeilenrechte auf
+     * Tabellen der Ziel-App und ausgeblendete Menüeinträge – ohne Mitglieder.
      */
     public function copyAs(string $name, ?int $appId): self
     {
@@ -51,7 +52,20 @@ class Role extends SpatieRole
         $copy->syncPermissions($permissions);
         $copy->hiddenMenus()->sync($this->hiddenMenus()->pluck('menus.id')->all());
 
+        // Einschränkungen der Zeilenrechte (B-020 Z2d) für Tabellen der Ziel-App, wie die Datenrechte.
+        foreach ($this->rowRestrictions()->with('custom_table')->get() as $restriction) {
+            if ($restriction->custom_table !== null && in_array($restriction->custom_table->name, $tables, true)) {
+                $copy->rowRestrictions()->create(['custom_table_id' => $restriction->custom_table_id, 'view_filter' => $restriction->view_filter, 'change_filter' => $restriction->change_filter]);
+            }
+        }
+
         return $copy;
+    }
+
+    /** @return HasMany<RowRestriction, $this> Einschränkungen der Zeilenrechte je Tabelle (B-020) */
+    public function rowRestrictions(): HasMany
+    {
+        return $this->hasMany(RowRestriction::class);
     }
 
     /** @return BelongsToMany<Menu, $this> Menüeinträge, die diese Rolle ausblendet (siehe Menu::visibleFor). */

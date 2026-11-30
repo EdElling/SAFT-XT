@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Apps\Definition;
 
 use App\DynamicData\DataPermissions;
+use App\DynamicData\RowAccess\RowFilterKeys;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Schema\IdentifierValidator;
 use App\Support\AppLocale;
@@ -93,7 +94,7 @@ final class AppDefinitionValidator
         $reports = $this->reports((array) ($definition['reports'] ?? []), $known);
         $menus = $this->menus((array) ($definition['menus'] ?? []), $known, $reports);
         $this->links((array) ($definition['report_links'] ?? []), $known, $reachable);
-        $this->roles((array) ($definition['roles'] ?? []), $reachable, $menus);
+        $this->roles((array) ($definition['roles'] ?? []), $reachable, $menus, (array) ($definition['tables'] ?? []));
 
         // Dokumentvorlagen (B-124): Grundtabelle aus der Definition, Sprach- und Ablagefeld ihre Felder.
         $fieldsOf = collect((array) ($definition['tables'] ?? []))->mapWithKeys(static fn (mixed $t): array => is_array($t) ? [(string) ($t['name'] ?? '') => array_column((array) ($t['fields'] ?? []), 'name')] : [])->all();
@@ -277,14 +278,51 @@ final class AppDefinitionValidator
      * @param  array<int, mixed>  $roles
      * @param  list<string>  $known
      * @param  list<string>  $menus
+     * @param  array<int, mixed>  $tables  Tabellen der Definition (Schlüssel der Tabellen und Felder für row_access)
      */
-    private function roles(array $roles, array $known, array $menus): void
+    private function roles(array $roles, array $known, array $menus, array $tables): void
     {
+        $tableKeys = array_map('strval', array_filter(array_column($tables, 'key'), 'is_string'));
+        $fieldKeys = [];
+
+        foreach ($tables as $table) {
+            foreach ((array) ($table['fields'] ?? []) as $field) {
+                if (is_string($field['key'] ?? null)) {
+                    $fieldKeys[] = $field['key'];
+                }
+            }
+        }
+
         foreach ($roles as $i => $role) {
             $this->key("roles[{$i}].key", $role['key'] ?? null);
 
             if (blank($role['name'] ?? null)) {
                 $this->fail("roles[{$i}].name", __('apps.definition.errors.missing'));
+            }
+
+            // Einschränkungen der Zeilenrechte (B-020 Z2d-d): Tabelle und alle Felder gehören zur Definition; den Baum
+            // selbst prüft der Installer gegen die angelegten Tabellen (RowFilterAnalyzer).
+            foreach ((array) ($role['row_access'] ?? []) as $j => $restriction) {
+                $path = "roles[{$i}].row_access[{$j}]";
+                $tableKey = (string) ($restriction['table'] ?? '');
+
+                if (! in_array($tableKey, $tableKeys, true)) {
+                    $this->fail("{$path}.table", __('apps.definition.errors.row_access_table', ['table' => $tableKey]));
+                }
+
+                if (! is_array($restriction['view'] ?? null) || $restriction['view'] === []) {
+                    $this->fail("{$path}.view", __('apps.definition.errors.row_access_tree', ['table' => $tableKey]));
+
+                    continue;
+                }
+
+                foreach (array_diff(RowFilterKeys::fieldKeys($restriction['view']), $fieldKeys) as $missing) {
+                    $this->fail("{$path}.view", __('apps.definition.errors.row_access_field', ['table' => $tableKey, 'field' => $missing]));
+                }
+
+                foreach (array_diff(RowFilterKeys::tableKeys($restriction['view']), $tableKeys) as $missing) {
+                    $this->fail("{$path}.view", __('apps.definition.errors.row_access_table', ['table' => $missing]));
+                }
             }
 
             foreach ((array) ($role['permissions'] ?? []) as $j => $permission) {

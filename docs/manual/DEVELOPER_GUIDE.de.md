@@ -911,11 +911,11 @@ erzeugt (`App\Apps\Definition\AppDefinition`).
 | Schlüssel | Inhalt |
 |---|---|
 | `format`, `saft`, `api`, `exported_at` | `saft-app/1`, SAFT- und API-Version, Zeitpunkt |
-| `app` | `key`, Name und Beschreibung je Sprache, Symbol, Präfix, Version, Handbuch je Sprache (Markdown); `saft_min` (kleinste SAFT-Version) nur, wenn die App etwas enthält, das sie braucht – Benutzer-Felder: `0.12.0`. Der Validator lehnt eine Definition mit höherem `saft_min` ab |
+| `app` | `key`, Name und Beschreibung je Sprache, Symbol, Präfix, Version, Handbuch je Sprache (Markdown); `saft_min` (kleinste SAFT-Version) nur, wenn die App etwas enthält, das sie braucht – Benutzer-Felder und Einschränkungen der Zeilenrechte: `0.12.0`. Der Validator lehnt eine Definition mit höherem `saft_min` ab |
 | `plugins` | benötigte Plugins mit installierter Version |
 | `tables` | Tabellen im Eingabeformat des Table-Designers wie `saft-schema/1` (Felder mit Optionen und Feldregeln, Tabellenregeln, Details), zusätzlich `key` je Tabelle und Feld |
 | `external_tables` | angebundene Tabellen nur als Verweis (Name, Bezeichnung, Name der Verbindung – ohne Zugangsdaten) |
-| `report_links`, `reports`, `menus`, `roles`, `tasks` | wie im Konfigurationspaket, je mit `key`; Menüs mit Pfad („Lager › Artikel“), Eltern vor Kindern |
+| `report_links`, `reports`, `menus`, `roles`, `tasks` | wie im Konfigurationspaket, je mit `key`; Menüs mit Pfad („Lager › Artikel“), Eltern vor Kindern; Rollen zusätzlich `row_access` (nur wenn vorhanden): je Tabelle `table` (Schlüssel der Tabelle), `view` (Baum der Einschränkung *sehen* mit `field_key`, `path_keys`, `master_key`, `exists.table_key`/`via_key` statt IDs) und `formula` (Text nur zur Lesbarkeit) |
 | `documents` | Dokumentvorlagen (Teil `documents`): `key`, `name`, `table` (Grundtabelle), `recipient`, `body`, `file_name`, `language_field`, `file_field` (Feldnamen der Grundtabelle), `email_to`, `email_subject`, `email_body`, `email_reply_to` (E-Mail mit Platzhaltern), `qr_bill` (QR-Rechnung: `enabled`, `position` `page`/`bottom`, `amount`, `currency`, `reference`, `message`, `debtor_name`, `debtor_street`, `debtor_building_number`, `debtor_postal_code`, `debtor_city`, `debtor_country` – Texte mit Platzhaltern), `formats` (`pdf`, `docx` oder `both`; fehlt der Schlüssel, gilt `pdf`), `is_active`, `sort_order`. Abschnitte `{{#tabelle}}` nennen Kind-Tabellen beim Namen; eine Kopie mit neuem Präfix benennt sie um. Das Briefpapier gehört nicht dazu |
 | `parts` | die gewählten Teile: `reports`, `roles`, `tasks`, `documents`, `manual` (`AppDefinition::PARTS`) |
 
@@ -1164,6 +1164,29 @@ braucht einen Sicherheitstest** mit einer eingeschränkten Rolle (Trait `Tests\C
 `tests/Unit/ReadSiteCoverageTest.php` sucht die Attribute als Text und schlägt fehl, wenn eine `person`-Datei keinen Test
 hat oder ein Attribut auf eine Datei zeigt, die nicht `person` ist. Eine neue Lesestelle heisst also: Eintrag in
 `read-sites.json`, bei `person` ein Test mit Attribut, bei `system` `withoutRowAccess()` mit Begründung.
+
+**Zeilenrechte im Rollenformular, Ansicht als Person, App-Definition (B-020 Z2d, Nr. 37/40).**
+`App\Filament\Resources\Roles\Schemas\RowRestrictionFields` baut im Reiter „Zeilenrechte“ je Tabelle mit einem Recht im Reiter „Tabellenrechte“ (Matrix `->live()`, Rückfall auf
+die gespeicherten Rechte beim Laden) eine Zeile mit
+Formeleingabe (Textarea mit `data-formula-input`, Bausteine aus `filament.components.formula-picker`, Kurzwahl
+`master(verknüpfung)`), prüft beim Tippen über `RowFilterAnalyzer::compile()` und speichert den Baum in `RowRestriction`
+(`saveRelationshipsUsing`; die Textarea wird nicht dehydriert). Die Zusammenfassung in Worten erzeugt
+`RowFilterSummary` aus dem Baum mit den Texten `row_access.summary.*`; den Zähler zur Probe liefert `RowRestrictionProbe`
+über `RowAccess::ruleForPerson($person, $tabelle, $baum)` – die eine Methode, die eine Regel für eine **andere** Person
+baut, ohne die Anmeldung zu wechseln (zwei `system`-Lesestellen). Der Hinweis „Eingeschränkte Ansicht (Rolle …)“ kommt
+aus `RowAccess::restrictingRoles($tabelle)` (Rollen mit Recht *sehen* und Einschränkung, leer, wenn eine Rolle alles
+zulässt), ohne weitere Abfrage; `DynamicDataPage::restrictedHint()` zeigt ihn über der Liste, `DynamicDetailTable` als
+Beschreibung der Detailtabelle. „Ansicht als Rolle und Person“: `RoleSimulation::start($user, $rollen, $person)` legt
+`saft.simulated_user` in die Session, `applyRoles($user, $ids, $personId)` und `person()` tragen sie durch den Request,
+`work_items.simulated_user_id` (Migration 111) durch Arbeiten (`WorkService::create()`, `WorkRunner::within()`); der
+Schlüssel von `RowAccess` hat die Person als dritten Teil, `user()` ist unter der Ansicht die gewählte Person, sonst
+leer. In `saft-app/1` gehen Einschränkungen als `roles[].row_access` mit (`RowFilterKeys::toKeys()`/`toIds()`,
+`DefinitionParts::role()`); `app.saft_min` steht dann auf `0.12.0`. Der Validator prüft Tabellen- und Feldschlüssel
+gegen die Definition, `AppInstaller::rowRestrictions()` übersetzt Schlüssel in IDs und kompiliert den Baum gegen die
+angelegte Tabelle neu (ein ungültiger Baum bricht ab, damit keine Rolle stillschweigend alles sieht); eine Kopie
+(`asCopy()`) setzt die Schlüssel über die Abbildung aus `newKeys()` um. Im Änderungsplan ist ein geändertes
+`row_access` **heikel** (`apps.update.notes.row_access`), `ChangeExecutor` ersetzt den Stand der Rolle. `Role::copyAs()`
+kopiert die Einschränkungen der Ziel-App mit.
 
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 

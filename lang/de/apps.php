@@ -167,6 +167,9 @@ return [
             'unknown_field' => 'Feld „:field“ ist nicht Teil der App.',
             'unknown_report' => 'Auswertung „:report“ ist nicht Teil der App.',
             'unknown_menu' => 'Menüeintrag „:menu“ ist nicht Teil der App.',
+            'row_access_table' => 'Einschränkung der Rolle: Tabelle „:table“ ist nicht Teil der App.',
+            'row_access_field' => 'Einschränkung der Rolle für „:table“: Feld „:field“ ist nicht Teil der App.',
+            'row_access_tree' => 'Einschränkung der Rolle für „:table“: kein gültiger Baum.',
         ],
     ],
     'install' => [
@@ -207,6 +210,7 @@ return [
         'errors' => [
             'file' => 'Die Datei ist zu gross (höchstens 10 MB) oder fehlt.',
             'json' => 'Die Datei enthält kein gültiges JSON.',
+            'row_access_invalid' => 'Einschränkung der Rolle „:role“ für „:table“ nicht übernommen: :error',
             'installed' => 'Diese App ist bereits installiert („:app“). Aktualisieren folgt später; als Kopie lässt sie sich mit neuem Namen und Präfix installieren.',
             'table_exists' => 'Die Tabelle „:table“ gibt es schon (App „:app“).',
             'table_name_long' => 'Der Tabellenname „:table“ ist zu lang (höchstens 63 Zeichen).',
@@ -281,7 +285,7 @@ return [
             'is_searchable' => 'durchsuchbar', 'is_sortable' => 'sortierbar', 'show_in_table' => 'in der Liste', 'show_in_form' => 'im Formular',
             'is_active' => 'aktiv', 'sort_order' => 'Reihenfolge', 'export_enabled' => 'Export', 'import_enabled' => 'Import',
             'rules' => 'Tabellenregeln', 'details' => 'Details', 'is_shared' => 'für andere Apps freigegeben', 'shared_fields' => 'freigegebene Felder',
-            'title' => 'Name', 'source' => 'Quellfeld', 'target_table' => 'Zieltabelle', 'target_field' => 'Zielfeld', 'definition' => 'Definition', 'parent' => 'Gruppe', 'permission_name' => 'Recht', 'target' => 'Ziel', 'content' => 'Inhalt', 'permissions' => 'Rechte', 'hidden_menus' => 'ausgeblendete Menüs', 'frequency' => 'Häufigkeit', 'interval_hours' => 'Intervall (Stunden)', 'at_time' => 'Uhrzeit', 'weekday' => 'Wochentag', 'parameters' => 'Parameter', 'connection' => 'Verbindung', 'key_columns' => 'Schlüssel', 'allow' => 'Schreiben', 'fields' => 'Spalten',
+            'title' => 'Name', 'source' => 'Quellfeld', 'target_table' => 'Zieltabelle', 'target_field' => 'Zielfeld', 'definition' => 'Definition', 'parent' => 'Gruppe', 'permission_name' => 'Recht', 'target' => 'Ziel', 'content' => 'Inhalt', 'permissions' => 'Rechte', 'hidden_menus' => 'ausgeblendete Menüs', 'frequency' => 'Häufigkeit', 'interval_hours' => 'Intervall (Stunden)', 'at_time' => 'Uhrzeit', 'weekday' => 'Wochentag', 'parameters' => 'Parameter', 'connection' => 'Verbindung', 'key_columns' => 'Schlüssel', 'allow' => 'Schreiben', 'fields' => 'Spalten', 'row_access' => 'Einschränkungen (Zeilenrechte)',
         ],
         'target' => ['data' => 'Tabelle :name', 'report' => 'Auswertung :name', 'route' => 'Seite :name', 'group' => 'Gruppe'],
         'notes' => [
@@ -309,6 +313,7 @@ return [
             'role_members' => '{1} 1 Person hat diese Rolle und verliert ihre Rechte.|[2,*] :count Personen haben diese Rolle und verlieren ihre Rechte.',
             'role_revoked' => '{0} Rechte werden entzogen (die Rolle hat keine Mitglieder).|{1} Rechte werden entzogen – betrifft 1 Person.|[2,*] Rechte werden entzogen – betrifft :count Personen.',
             'role_renamed' => 'Rolle wird umbenannt – Zuordnungen über den Namen (z. B. Identity Provider) prüfen.',
+            'row_access' => '{0} Zeilenrechte ändern sich (die Rolle hat keine Mitglieder).|{1} Zeilenrechte ändern sich – betrifft 1 Person.|[2,*] Zeilenrechte ändern sich – betrifft :count Personen.',
             'external_write' => 'Schreiben in die externe Datenbank wird eingeschaltet.',
             'external_source' => 'Quelle, Verbindung oder Schlüssel weichen ab – ändert das Aktualisieren nicht (Table-Connector).',
             'external_kept' => 'Wird nur deaktiviert; die Anbindung entfernen Sie im Table-Connector.',

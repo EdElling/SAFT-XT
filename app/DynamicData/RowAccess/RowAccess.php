@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Log;
  * - Super-Admin (ohne „Ansicht als Rolle“) und direkte Rechte am Benutzer: alle. Ohne angemeldete Person: alle (Scope
  *   aus, Nr. 37).
  *
- * Gehalten je Schlüssel aus Person, simulierten Rollen, simulierter Person (Z2d) und App, nicht einfach je Request:
+ * Gehalten je Schlüssel aus Person, simulierten Rollen, simulierter Person und App, nicht einfach je Request:
  * WorkRunner::within() wechselt die Person im selben Prozess, der Schlüssel wechselt damit von selbst. Je Schlüssel
  * eine Abfrage (die Einschränkungen der Rollen); geleert beim Speichern einer Rolle, einer Einschränkung oder der
  * Struktur (CustomTableLookup::forget()).
@@ -86,6 +86,73 @@ final class RowAccess
         return $granted ? $this->rule($table, 'view', $sources) : RowRule::all();
     }
 
+    /**
+     * Die Rollen der Person, die ihre Sicht auf die Tabelle einschränken: mit Recht *sehen* und einer Einschränkung
+     * *sehen*. Leer, wenn eine Rolle mit dem Recht alles zulässt (dann filtert nichts), wenn die Person das Recht gar
+     * nicht hat, für den Super-Admin und ohne Person. Für den Hinweis „Eingeschränkte Ansicht“ (Z2d), aus den schon
+     * geladenen Einschränkungen, ohne weitere Abfrage.
+     *
+     * @return list<string> Namen der Rollen, sortiert
+     */
+    public function restrictingRoles(CustomTable $table): array
+    {
+        $user = auth()->user();
+
+        if (! $user instanceof User || $user->isSuperAdmin()) {
+            return [];
+        }
+
+        $permission = DataPermissions::name($table->name, 'view');
+
+        if ($user->permissions->contains('name', $permission)) {
+            return [];
+        }
+
+        $user->loadMissing('roles.permissions');
+        $restrictions = $this->restrictions[$this->key($user)] ??= $this->load($user);
+        $names = [];
+
+        foreach ($user->roles as $role) {
+            if (! $role instanceof Role || ! $role->permissions->contains('name', $permission)) {
+                continue;
+            }
+
+            if (! is_array($restrictions[(int) $role->getKey()][(int) $table->id]->view_filter ?? null)) {
+                return [];
+            }
+
+            $names[] = (string) $role->name;
+        }
+
+        sort($names);
+
+        return $names;
+    }
+
+    /**
+     * Regel *sehen* einer Einschränkung für eine **gegebene** Person, ohne die Anmeldung zu wechseln: `user()` ist diese
+     * Person, `master()` folgt ihren Rollen. Nur für den Zähler zur Probe im Rollenformular (RowRestrictionProbe,
+     * Z2d-b); die Lesestellen folgen weiter `auth()`.
+     *
+     * @param  array<string, mixed>  $tree  Baum der Einschränkung *sehen*
+     *
+     * @throws FormulaException wenn der Baum nicht gültig ist
+     */
+    public function ruleForPerson(User $person, CustomTable $table, array $tree): RowRule
+    {
+        $person->loadMissing('roles.permissions');
+        $key = 'probe|'.(int) $person->getKey();
+        $context = new RowFilterContext(
+            (int) $person->getKey(),
+            fn (CustomTable $master, array $chain): RowRule => $this->ruleFor($person, $key, $master, 'view', $chain, null),
+        );
+        $prepared = $this->compiler->prepare($table, $tree, $context);
+
+        return RowRule::any([static function (EloquentBuilder|QueryBuilder $query, string $qualifier) use ($prepared): void {
+            $query->where(static fn ($q) => $prepared($q, $qualifier));
+        }]);
+    }
+
     /** Alles vergessen (Rolle, Einschränkung oder Struktur gespeichert). */
     public function flush(): void
     {
@@ -93,12 +160,13 @@ final class RowAccess
         $this->rules = [];
     }
 
-    /** Person, simulierte Rollen, simulierte Person (folgt mit Z2d) und App. */
+    /** Person, simulierte Rollen, simulierte Person und App. */
     private function key(User $user): string
     {
         $roles = $this->simulation->active()?->map(static fn (Role $role): int => (int) $role->getKey())->sort()->implode(',');
+        $person = $this->simulation->person()?->getKey();
 
-        return implode('|', [(int) $user->getKey(), $roles ?? '-', '-', (int) $user->current_app_id]);
+        return implode('|', [(int) $user->getKey(), $roles ?? '-', $person === null ? '-' : (int) $person, (int) $user->current_app_id]);
     }
 
     /**
@@ -148,9 +216,9 @@ final class RowAccess
      */
     private function prepare(User $user, string $key, CustomTable $table, Role $role, array $trees, array $chain, ?SnapshotSources $sources): ?Closure
     {
-        // Unter „Ansicht als Rolle“ ohne Person ist user() leer (Z2a-g); die simulierte Person folgt mit Z2d.
+        // Unter „Ansicht als Rolle“ ist user() die gewählte Person (Z2d), ohne Person leer (Z2a-g).
         $context = new RowFilterContext(
-            $this->simulation->isActive() ? null : (int) $user->getKey(),
+            $this->simulation->isActive() ? $this->simulation->person()?->getKey() : (int) $user->getKey(),
             fn (CustomTable $master, array $masterChain): RowRule => $this->ruleFor($user, $key, $master, 'view', $masterChain, $sources),
             $sources,
         );

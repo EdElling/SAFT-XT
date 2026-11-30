@@ -221,6 +221,11 @@ numbers follow the chosen language: in English e.g. `01/02/2026 14:30` and `1,23
 and `1.234,50`, in French and Italian `01/02/2026 14:30`. With the number format **Switzerland** (see
 [chapter 3](#3-interface-and-dashboard)) numbers appear as `1'234.50`.
 
+**Restricted view:** If “Restricted view (role …)” appears above the table, you only see the records your role may
+see – for example only your own courses or only customers of your region. This is not an error: count, pages, detail
+tables, export, reports and documents show the same selection. The hint names the role whose condition applies; which
+records belong to it is set by the administration. If a record you need is missing, contact them.
+
 **Width:** A table is as wide as its columns. With few columns there is free space to the right, and the buttons of the row sit right next to the last column. If the columns do not fit into the window, the table is as wide as the window and can
 be scrolled horizontally. Summaries and detail tables in the master-detail view behave the same way.
 

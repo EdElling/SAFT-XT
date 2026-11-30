@@ -894,11 +894,11 @@ tools; the database remains authoritative, the definition is generated anew with
 | Key | Content |
 |---|---|
 | `format`, `saft`, `api`, `exported_at` | `saft-app/1`, SAFT and API version, time |
-| `app` | `key`, name and description per language, icon, prefix, version, manual per language (Markdown); `saft_min` (minimum SAFT version) only when the app contains something that needs it – user fields: `0.12.0`. The validator rejects a definition with a higher `saft_min` |
+| `app` | `key`, name and description per language, icon, prefix, version, manual per language (Markdown); `saft_min` (minimum SAFT version) only when the app contains something that needs it – user fields and row-level restrictions: `0.12.0`. The validator rejects a definition with a higher `saft_min` |
 | `plugins` | required plugins with installed version |
 | `tables` | tables in the input format of the table designer like `saft-schema/1` (fields with options and field rules, table rules, details), plus `key` per table and field |
 | `external_tables` | connected tables only as a reference (name, label, name of the connection – without credentials) |
-| `report_links`, `reports`, `menus`, `roles`, `tasks` | as in the configuration package, each with `key`; menus with path (“Lager › Artikel”), parents before children |
+| `report_links`, `reports`, `menus`, `roles`, `tasks` | as in the configuration package, each with `key`; menus with path (“Lager › Artikel”), parents before children; roles additionally `row_access` (only when present): per table `table` (key of the table), `view` (tree of the *view* restriction with `field_key`, `path_keys`, `master_key`, `exists.table_key`/`via_key` instead of ids) and `formula` (text for readability only) |
 | `documents` | document templates (part `documents`): `key`, `name`, `table` (base table), `recipient`, `body`, `file_name`, `language_field`, `file_field` (field names of the base table), `email_to`, `email_subject`, `email_body`, `email_reply_to` (email with placeholders), `qr_bill` (QR bill: `enabled`, `position` `page`/`bottom`, `amount`, `currency`, `reference`, `message`, `debtor_name`, `debtor_street`, `debtor_building_number`, `debtor_postal_code`, `debtor_city`, `debtor_country` – texts with placeholders), `formats` (`pdf`, `docx` or `both`; if the key is missing, `pdf` applies), `is_active`, `sort_order`. Sections `{{#table}}` name child tables by name; a copy with a new prefix renames them. The letterhead is not included |
 | `parts` | the selected parts: `reports`, `roles`, `tasks`, `documents`, `manual` (`AppDefinition::PARTS`) |
 
@@ -1144,6 +1144,27 @@ security test** with a restricted role (trait `Tests\Concerns\RestrictsRows`), m
 searches the attributes as text and fails when a `person` file has no test or an attribute points to a file that is not
 `person`. A new read site therefore means: an entry in `read-sites.json`, for `person` a test with the attribute, for
 `system` `withoutRowAccess()` with a reason.
+
+**Row access in the role form, view as person, app definition (B-020 Z2d, no. 37/40).**
+`App\Filament\Resources\Roles\Schemas\RowRestrictionFields` builds, in the “Row permissions” tab, a row per table with a permission in the “Table permissions” tab (matrix
+`->live()`, falling back to the saved permissions while loading) with a formula input (textarea with `data-formula-input`, building blocks from `filament.components.formula-picker`,
+shortcut `master(relation)`), checks while typing via `RowFilterAnalyzer::compile()` and stores the tree in
+`RowRestriction` (`saveRelationshipsUsing`; the textarea is not dehydrated). The summary in words comes from
+`RowFilterSummary` using the tree and the texts `row_access.summary.*`; the test count comes from `RowRestrictionProbe`
+via `RowAccess::ruleForPerson($person, $table, $tree)` – the one method that builds a rule for **another** person
+without changing the login (two `system` read sites). The hint “Restricted view (role …)” comes from
+`RowAccess::restrictingRoles($table)` (roles with the *view* permission and a restriction, empty when one role allows
+everything), without another query; `DynamicDataPage::restrictedHint()` shows it above the list, `DynamicDetailTable`
+as the description of the detail table. “View as role and person”: `RoleSimulation::start($user, $roles, $person)`
+puts `saft.simulated_user` into the session, `applyRoles($user, $ids, $personId)` and `person()` carry it through the
+request, `work_items.simulated_user_id` (migration 111) through jobs (`WorkService::create()`,
+`WorkRunner::within()`); the key of `RowAccess` has the person as its third part, `user()` is the chosen person under
+the view, otherwise empty. In `saft-app/1` restrictions travel as `roles[].row_access` (`RowFilterKeys::toKeys()`/
+`toIds()`, `DefinitionParts::role()`); `app.saft_min` is then `0.12.0`. The validator checks table and field keys
+against the definition, `AppInstaller::rowRestrictions()` translates keys into ids and recompiles the tree against the
+created table (an invalid tree aborts so that no role silently sees everything); a copy (`asCopy()`) remaps the keys
+with the map from `newKeys()`. In the change plan a changed `row_access` is **risky** (`apps.update.notes.row_access`),
+`ChangeExecutor` replaces the role's state. `Role::copyAs()` copies the restrictions of the target app along.
 
 ## Appendix A – Step-by-step guides
 

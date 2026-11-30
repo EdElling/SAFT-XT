@@ -6,10 +6,14 @@ namespace App\Apps\Definition;
 
 use App\Apps\AppInterfaces;
 use App\Documents\Templates\TemplateChecker;
+use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataPermissions;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\Parser;
 use App\DynamicData\Formula\Printer;
+use App\DynamicData\RowAccess\RowFilterAnalyzer;
+use App\DynamicData\RowAccess\RowFilterKeys;
+use App\DynamicData\RowAccess\RowFilterTree;
 use App\Exceptions\BusinessRuleException;
 use App\ExternalData\TableConnectorService;
 use App\Models\App;
@@ -23,6 +27,7 @@ use App\Models\Menu;
 use App\Models\Report;
 use App\Models\ReportLink;
 use App\Models\Role;
+use App\Models\RowRestriction;
 use App\Models\ScheduledTask;
 use App\Models\User;
 use App\Navigation\SystemMenus;
@@ -34,6 +39,7 @@ use App\Tasks\TaskRegistry;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 use Throwable;
@@ -62,6 +68,7 @@ final class AppInstaller
         private readonly TaskRegistry $tasks,
         private readonly Parser $parser,
         private readonly DefinitionObjects $objects,
+        private readonly RowFilterAnalyzer $analyzer,
     ) {}
 
     /**
@@ -325,6 +332,48 @@ final class AppInstaller
         return $app;
     }
 
+    /**
+     * Einschränkungen der Zeilenrechte einer Rolle aus der Definition (B-020 Z2d-d, Nr. 40): Schlüssel → IDs über die
+     * vorhandenen Tabellen und Felder, dann den Baum als Formel neu kompiliert (geprüft und normiert, RowFilterAnalyzer).
+     * Vorhandene Einschränkungen der Rolle, die die Definition nicht mehr nennt, entfallen (Aktualisieren). Eine
+     * Einschränkung, die sich nicht übersetzen lässt, bricht ab: Ohne sie sähe die Rolle alles (Nr. 40).
+     *
+     * @param  array<int, mixed>  $rowAccess  `roles[].row_access`
+     */
+    public function rowRestrictions(Role $role, array $rowAccess): void
+    {
+        app(CustomTableLookup::class)->forget();
+        $tables = CustomTable::query()->whereIn('uuid', array_map(static fn (mixed $r): string => (string) (((array) $r)['table'] ?? ''), $rowAccess))->get()->keyBy('uuid');
+        $keep = [];
+
+        foreach ($rowAccess as $restriction) {
+            $restriction = (array) $restriction;
+            $table = $tables[(string) ($restriction['table'] ?? '')] ?? null;
+
+            if (! $table instanceof CustomTable) {
+                continue;
+            }
+
+            $table->load('fields');
+            $view = (array) ($restriction['view'] ?? []);
+            $fieldIds = CustomField::query()->whereIn('uuid', RowFilterKeys::fieldKeys($view))->pluck('id', 'uuid')->map(static fn (mixed $id): int => (int) $id)->all();
+            $tableIds = CustomTable::query()->whereIn('uuid', RowFilterKeys::tableKeys($view))->pluck('id', 'uuid')->map(static fn (mixed $id): int => (int) $id)->all();
+
+            try {
+                $tree = $this->analyzer->compile(RowFilterTree::print(RowFilterKeys::toIds($view, $fieldIds, $tableIds)), $table);
+            } catch (InvalidArgumentException|BusinessRuleException $e) {
+                throw new BusinessRuleException(__('apps.install.errors.row_access_invalid', ['role' => $role->name, 'table' => $table->name, 'error' => $e->getMessage()]), 'apps.row_access', previous: $e);
+            }
+
+            $keep[] = (int) $table->id;
+            RowRestriction::query()->updateOrCreate(['role_id' => $role->id, 'custom_table_id' => $table->id], ['view_filter' => $tree]);
+        }
+
+        foreach ($role->rowRestrictions()->whereNotIn('custom_table_id', $keep)->get() as $stale) {
+            $stale->delete();
+        }
+    }
+
     /** @return list<string> Hinweise des letzten install() (z. B. Abgleich angebundener Tabellen) */
     public function notes(): array
     {
@@ -386,6 +435,7 @@ final class AppInstaller
             $model = Role::query()->create(['uuid' => $role['key'], 'name' => $this->roleName((string) $role['name'], (string) ($app->prefix ?? '')), 'guard_name' => 'web', 'app_id' => $app->id]);
             $model->syncPermissions(Permission::query()->where('guard_name', 'web')->whereIn('name', (array) $role['permissions'])->get());
             $model->hiddenMenus()->sync(array_values(array_filter(array_map(static fn (string $path): ?int => $menus[$path] ?? null, (array) $role['hidden_menus']))));
+            $this->rowRestrictions($model, (array) ($role['row_access'] ?? []));
         }
 
         foreach ($definition['tasks'] as $task) {
@@ -657,7 +707,18 @@ final class AppInstaller
             ...(is_array($d['qr_bill'] ?? null) ? ['qr_bill' => array_map(static fn (mixed $v): mixed => is_string($v) ? self::renameSections($v, $table) : $v, $d['qr_bill'])] : []),
         ], $definition['documents']);
 
-        return $this->newKeys($definition);
+        $keyMap = [];
+        $definition = $this->newKeys($definition, $keyMap);
+        // Einschränkungen der Zeilenrechte nennen Tabellen und Felder über ihre Schlüssel: auf die neuen umsetzen.
+        $definition['roles'] = array_map(static fn (array $r): array => isset($r['row_access'])
+            ? [...$r, 'row_access' => array_map(static fn (mixed $a): mixed => is_array($a) ? [
+                ...$a,
+                'table' => $keyMap[(string) ($a['table'] ?? '')] ?? ($a['table'] ?? null),
+                'view' => RowFilterKeys::rekey((array) ($a['view'] ?? []), $keyMap),
+            ] : $a, (array) $r['row_access'])]
+            : $r, $definition['roles']);
+
+        return $definition;
     }
 
     /**
@@ -713,15 +774,16 @@ final class AppInstaller
      * Neue stabile Schlüssel für alle Objekte (eine Kopie ist eine eigenständige App).
      *
      * @param  array<string, mixed>  $value
+     * @param  array<string, string>  $map  alter Schlüssel => neuer (für Verweise über Schlüssel, z. B. row_access)
      * @return array<string, mixed>
      */
-    private function newKeys(array $value): array
+    private function newKeys(array $value, array &$map = []): array
     {
         foreach ($value as $key => $item) {
             if ($key === 'key' && is_string($item) && Str::isUuid($item)) {
-                $value[$key] = (string) Str::uuid();
-            } elseif (is_array($item) && $key !== 'options' && $key !== 'definition' && $key !== 'parameters') {
-                $value[$key] = $this->newKeys($item);
+                $value[$key] = $map[$item] ??= (string) Str::uuid();
+            } elseif (is_array($item) && $key !== 'options' && $key !== 'definition' && $key !== 'parameters' && $key !== 'row_access') {
+                $value[$key] = $this->newKeys($item, $map);
             }
         }
 

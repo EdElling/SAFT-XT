@@ -68,14 +68,16 @@ return [
     'copy' => [
         'action' => 'Copy',
         'heading' => 'Copy role “:name”',
-        'description' => 'The new role receives the permissions and hidden menu entries of this role – data permissions only for tables of the chosen app. Members are not copied.',
+        'description' => 'The new role receives the permissions, row-level restrictions and hidden menu entries of this role – data permissions and restrictions only for tables of the chosen app. Members are not copied.',
         'done' => 'Role “:name” created.',
     ],
     'form' => [
         'system_role_hint' => 'System role: applies in all apps and contains only app-wide rights (e.g. dashboard, help). Grant data rights and menu entries through the roles of the individual apps.',
         'app_help' => 'The role applies in this app and grants rights on its tables. System roles belong to no app.',
         'permissions_help' => 'Permissions for functions of the application. For data tables see “Data permissions”.',
-        'data_permissions' => 'Data permissions',
+        'data_permissions' => 'Table permissions',
+        'row_permissions' => 'Row permissions',
+        'row_permissions_help' => 'Which records of the tables the role sees. Listed are the tables that have a permission in the “Table permissions” tab; the condition takes effect with the permission “View”.',
         'data_permissions_help' => 'Permissions for the records of the table designer tables (schema app_data).',
         'inactive_table' => ':table (inactive)',
         'external_table' => ':table (external, read only)',

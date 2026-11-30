@@ -83,12 +83,12 @@ admins, and other users are not even offered the `super-admin` role.
 A role bundles permissions. Users receive permissions exclusively through roles.
 
 When editing, the role's **Name** and **App** are at the top, the permissions below in tabs: **Permissions**,
-**Data permissions**, **Shared tables of other apps** and **Menu entries**, if needed as the last tab **Permissions
-outside this app** (with a warning sign). Tabs without content are left out; system roles only have “Permissions”.
+**Table permissions**, **Row permissions**, **Shared tables of other apps** and **Menu entries**, if needed as the
+last tab **Permissions outside this app** (with a warning sign). Tabs without content are left out; system roles only have “Permissions”.
 
 - **Permissions**: permissions for functions of the application, e.g. "Users: edit", "Table designer: view" or
   **dashboard widgets**.
-- **Data permissions**: a matrix with all tables of the table designer and the columns **View, Create, Edit,
+- **Table permissions** (data permissions): a matrix with all tables of the table designer and the columns **View, Create, Edit,
   Delete, Export, Import**. New tables appear here automatically. **Import** only works together with **Create** and
   if import is allowed for the table. **Export** only takes effect if export is allowed for the
   table (see [chapter 4](#4-table-designer)) and the role may also view the table. Linked external tables (see [chapter 10](#10-table-connector))
@@ -104,6 +104,28 @@ outside this app** (with a warning sign). Tabs without content are left out; sys
   table may be viewed is set by the data permissions. A hidden entry can still be reached through links, the
   master-detail view and the preview. With several roles, for data tables one role with read permission that shows the entry is enough, for other entries
   one role of the app; `super-admin` always sees all entries.
+- **Row permissions** (B-020): the tab “Only records where …” with a row per table that has a permission in the
+  Table permissions tab (a tick there makes the row appear immediately). A **condition** in the formula language restricts which records the role sees – in the list,
+  detail tables, export, reports and documents; empty means all. Examples: `responsible = user()` (the signed-in
+  person in the user field *Responsible*), `status = 'open'`, `course.teacher.user = user()` (path via relations),
+  `exists(registrations, participant = user())` (there is a child record). Allowed are choice, number, date, yes/no,
+  relation and user fields and the system columns, the comparisons `=`, `<>`, `<`, `<=`, `>`, `>=`, `and`, `or`,
+  brackets, `isblank(field)`, `user()`, `exists()` and `master()`; no text fields. The **building blocks** below the
+  input insert fields, paths via relations, system columns, child tables and functions with a click; the **shortcut
+  “like the master table”** writes `master(relation)`: a detail table (e.g. *Lessons*) thereby takes over the
+  restriction of its master table (*Courses*) – a change there applies to all. The condition is checked while typing
+  (errors with position), the **summary in words** above the input says what it means (“Only Courses where
+  ‘Responsible’ is the signed-in person.”). The **test count** tells for a selectable person (member of the role,
+  otherwise an active person of the app) how many records would be visible (“For Anna Muster, 12 of 340 records in
+  ‘Courses’ would be visible.”). Hints appear for fields without an index (an index speeds up the query; “Sortable” in
+  the table designer creates one) and when the role also has *Activity log: view* (the log shows all entries). A
+  person with several roles sees what any of them sees; a role with the permission and without a condition sees
+  everything. The condition only takes effect together with the permission *View* on the table. A field used in a
+  condition cannot be removed, deactivated or changed in type; renaming is free. Deliberately not restricted: sums in
+  the master record also count invisible child records, “value already taken” and the delete guard see all records,
+  the label of an invisible related record is shown (not linked), shared tables are read by other apps without these
+  conditions, and the activity log shows everything with `activity_log.view`. Creating, editing and deleting do not
+  check the condition yet; that follows in a later version.
 
 **Save** below the tabs saves all tabs together; each tab only changes its own permissions. The chosen tab stays
 open after saving and is part of the address (e.g. `…/edit?tab=data-rights`), so a link or reloading the page opens
@@ -126,6 +148,12 @@ like another person with exactly these roles: their own reports do not count as 
 permissions (signing out also ends the view). The database stays unchanged; start and end are recorded in the
 activity log. Note: what the role is allowed to do is really saved during the view – with you as the causer.
 
+**View as role and person:** If a role has conditions with `user()`, nobody is “the signed-in person” under *View as
+role*, and such records are missing. Therefore a **person** can be chosen on the page as well: they count as the
+signed-in person in the conditions, the permissions remain those of the chosen roles. The bar names both (“Viewing as
+role “Teacher”, as Anna Muster”), the log as well. Jobs started during the view (export, documents, bulk edit) run in
+the background with the same roles and the same person.
+
 **App and copy** (B-107): each role belongs to an [app](#15-apps-business-applications); the form shows data
 permissions, menu entries and plugin permissions only for that app (the general SAFT permissions always). Without a
 chosen app, a hint to choose the app first appears instead of the data permissions. If the role still has permissions
@@ -137,8 +165,7 @@ untick them there. Read permissions on **shared tables of other apps** (interfac
 [chapter 15](#15-apps-business-applications)) are granted in the separate tab “Shared tables of other apps” – only
 *View*, for opening the other table; everyone sees the shared fields in relations even without this permission. The system roles *super-admin* and *benutzer* belong to no
 app and contain only app-wide permissions (e.g. dashboard, help); grant data permissions through the roles of the apps.
-**Copy** (in the list and when editing) creates a new role with a name and target app – with the same permissions (data
-permissions only for tables of the target app) and hidden menu entries, without members.
+**Copy** (in the list and when editing) creates a new role with a name and target app – with the same permissions (data permissions and row-level conditions only for tables of the target app) and hidden menu entries, without members.
 
 ## 3. Menus
 
@@ -1196,7 +1223,7 @@ indivisible steps such as an AI request are run by the browser only if PHP's tim
 scheduler takes over. If a
 step is aborted (for example at the server's time limit), the next one continues from the saved state; if the same step
 is aborted three times, the job counts as failed. In the background a job runs with the permissions of the person who
-started it – under *View as role* with the chosen roles – and in the app in which it was started. Without the
+started it – under *View as role* with the chosen roles and the chosen person – and in the app in which it was started. Without the
 scheduler (cron), jobs only continue while the page is open.
 
 **Cancel:** your own jobs always, other people's with the permission *Jobs: cancel other people's*. A queued job ends

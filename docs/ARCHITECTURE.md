@@ -601,6 +601,15 @@ no. n".
     architecture tests check the app code, the meta test checks the tests. All `person` read sites were already
     filtered after Z2b; part B only added their security tests. The pages of the example plugin Musikschule-Planung keep
     reading without row access until EdElling/SAFT-XT-planung#138 (comment in the code).
+    *Addendum (30.11.2026, Z2d implemented, EdElling/SAFT-XT-planung#91):* The *view* restriction can be formulated in
+    the role form per table of the app (`RowRestrictionFields`: formula input as in the table designer, shortcut
+    `master(…)`, summary in words from `RowFilterSummary`, test count from `RowRestrictionProbe` via
+    `RowAccess::ruleForPerson()` – the one rule for another person, two `system` read sites –, hints for fields without
+    an index and for `activity_log.view`). The data view and every restricted detail table show “Restricted view (role
+    …)” from `RowAccess::restrictingRoles()` without another query. “View as role and person”: `RoleSimulation`
+    carries the person (`saft.simulated_user`, `work_items.simulated_user_id`, migration 111) through the request and
+    jobs; the key of `RowAccess` has it as its third part, `user()` is the chosen person under the view, otherwise
+    empty. `Role::copyAs()` copies the restrictions along. The plugin API stays at 1.13.
 38. **Restriction as a third evaluation path of the formula language** (29.11.2026, B-020, ROW_ACCESS.md §4.2). The
     `RowFilterCompiler` translates the JSON tree of a formula into query-builder calls: fields, system columns,
     comparisons, `and`/`or`, empty, paths over several levels as `whereIn(fk, subquery)`, `exists()` as `whereExists`;
@@ -686,3 +695,10 @@ no. n".
     AppDefinition::SAFT_MIN_USER_FIELDS)` so that own exports are valid before `saft.version` is bumped. AI: type `user`
     in the proposal schema without prefill (no further property because of the grammar limit). Backup: `user` as an
     integer; restore without prefill (no. 34). No migration, no new read site, plugin API unchanged.
+    *Addendum (30.11.2026, Z2d implemented, EdElling/SAFT-XT-planung#91):* `roles[].row_access = [{table, view,
+    formula}]` in `saft-app/1`: the table by its uuid, the *view* tree with `field_key`, `path_keys`, `master_key`,
+    `exists.table_key`/`via_key` instead of ids (`RowFilterKeys`), the formula text for readability only;
+    `app.saft_min = 0.12.0` as soon as a role has restrictions. The validator checks the keys against the definition,
+    `AppInstaller::rowRestrictions()` translates them into ids and recompiles the tree against the created table – an
+    invalid tree aborts the installation, otherwise the role would silently see everything; a copy remaps the keys with
+    the map from `newKeys()`. In the change plan a changed `row_access` is risky, the executor replaces the role's state.

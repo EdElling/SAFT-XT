@@ -13,6 +13,7 @@ use App\DynamicData\DataAccess;
 use App\DynamicData\DataView;
 use App\DynamicData\DetailRelations;
 use App\DynamicData\DetailSource;
+use App\DynamicData\RowAccess\RowAccess;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Ui\BulkRecordActions;
 use App\DynamicData\Ui\BulkUndoActions;
@@ -45,8 +46,10 @@ use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Components\Attributes\Unexposed;
+use Filament\Support\Enums\TextSize;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\TrashedFilter;
@@ -277,6 +280,36 @@ class DynamicDataPage extends Page implements HasTable
     }
 
     /**
+     * Hinweis „Eingeschränkte Ansicht (Rolle …)“ über der Liste (B-020 Z2d, ROW_ACCESS.md §8), damit niemand fehlende
+     * Datensätze für einen Fehler hält. Aus den schon geladenen Einschränkungen, ohne weitere Abfrage.
+     *
+     * @return list<Component>
+     */
+    public static function restrictedHint(CustomTable $table): array
+    {
+        $roles = app(RowAccess::class)->restrictingRoles($table);
+
+        if ($roles === []) {
+            return [];
+        }
+
+        return [
+            Text::make(self::restrictedText($roles))
+                ->icon('heroicon-o-eye-slash')
+                ->color('gray')
+                ->size(TextSize::Small)
+                ->tooltip(__('row_access.hint.restricted_help'))
+                ->extraAttributes(['data-row-access-hint' => true]),
+        ];
+    }
+
+    /** @param  list<string>  $roles */
+    public static function restrictedText(array $roles): string
+    {
+        return trans_choice('row_access.hint.restricted', count($roles), ['roles' => implode(', ', array_map(static fn (string $role): string => __('role_simulation.quoted', ['role' => $role]), $roles))]);
+    }
+
+    /**
      * Für die Breitenregeln der Datenansicht (siehe AdminPanelProvider).
      *
      * @return array<string>
@@ -297,6 +330,7 @@ class DynamicDataPage extends Page implements HasTable
 
         // Kurzanzeige der ersten Ebene gemeinsam mit der Tabelle darüber: gleiche Breite.
         return $schema->components([
+            ...self::restrictedHint($this->customTable()),
             self::withRecord(EmbeddedTable::make(), array_shift($cascade)),
             ...$cascade,
         ]);

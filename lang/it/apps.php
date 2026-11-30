@@ -167,6 +167,9 @@ return [
             'unknown_field' => 'Il campo «:field» non fa parte dell’app.',
             'unknown_report' => 'Il report «:report» non fa parte dell’app.',
             'unknown_menu' => 'La voce di menu «:menu» non fa parte dell’app.',
+            'row_access_table' => 'Restrizione del ruolo: la tabella «:table» non fa parte dell’app.',
+            'row_access_field' => 'Restrizione del ruolo per «:table»: il campo «:field» non fa parte dell’app.',
+            'row_access_tree' => 'Restrizione del ruolo per «:table»: albero non valido.',
         ],
     ],
     'install' => [
@@ -207,6 +210,7 @@ return [
         'errors' => [
             'file' => 'Il file è troppo grande (al massimo 10 MB) o manca.',
             'json' => 'Il file non contiene JSON valido.',
+            'row_access_invalid' => 'Restrizione del ruolo «:role» per «:table» non applicata: :error',
             'installed' => 'Questa app è già installata («:app»). L’aggiornamento seguirà più tardi; si può installare come copia con nuovo nome e prefisso.',
             'table_exists' => 'La tabella «:table» esiste già (app «:app»).',
             'table_name_long' => 'Il nome della tabella «:table» è troppo lungo (al massimo 63 caratteri).',
@@ -281,7 +285,7 @@ return [
             'is_searchable' => 'ricercabile', 'is_sortable' => 'ordinabile', 'show_in_table' => 'nell’elenco', 'show_in_form' => 'nel modulo',
             'is_active' => 'attivo', 'sort_order' => 'ordine', 'export_enabled' => 'esportazione', 'import_enabled' => 'importazione',
             'rules' => 'regole della tabella', 'details' => 'dettagli', 'is_shared' => 'condivisa con altre app', 'shared_fields' => 'campi condivisi',
-            'title' => 'nome', 'source' => 'campo di origine', 'target_table' => 'tabella di destinazione', 'target_field' => 'campo di destinazione', 'definition' => 'definizione', 'parent' => 'gruppo', 'permission_name' => 'diritto', 'target' => 'destinazione', 'content' => 'contenuto', 'permissions' => 'diritti', 'hidden_menus' => 'menu nascosti', 'frequency' => 'frequenza', 'interval_hours' => 'intervallo (ore)', 'at_time' => 'ora', 'weekday' => 'giorno della settimana', 'parameters' => 'parametri', 'connection' => 'connessione', 'key_columns' => 'chiave', 'allow' => 'scrittura', 'fields' => 'colonne',
+            'title' => 'nome', 'source' => 'campo di origine', 'target_table' => 'tabella di destinazione', 'target_field' => 'campo di destinazione', 'definition' => 'definizione', 'parent' => 'gruppo', 'permission_name' => 'diritto', 'target' => 'destinazione', 'content' => 'contenuto', 'permissions' => 'diritti', 'hidden_menus' => 'menu nascosti', 'frequency' => 'frequenza', 'interval_hours' => 'intervallo (ore)', 'at_time' => 'ora', 'weekday' => 'giorno della settimana', 'parameters' => 'parametri', 'connection' => 'connessione', 'key_columns' => 'chiave', 'allow' => 'scrittura', 'fields' => 'colonne', 'row_access' => 'restrizioni (diritti a livello di riga)',
         ],
         'target' => ['data' => 'tabella :name', 'report' => 'report :name', 'route' => 'pagina :name', 'group' => 'gruppo'],
         'notes' => [
@@ -309,6 +313,7 @@ return [
             'role_members' => '{1} 1 persona ha questo ruolo e perde i suoi diritti.|[2,*] :count persone hanno questo ruolo e perdono i loro diritti.',
             'role_revoked' => '{0} Vengono tolti diritti (il ruolo non ha membri).|{1} Vengono tolti diritti – riguarda 1 persona.|[2,*] Vengono tolti diritti – riguarda :count persone.',
             'role_renamed' => 'Il ruolo viene rinominato – verificare le assegnazioni per nome (ad es. identity provider).',
+            'row_access' => '{0} I diritti a livello di riga cambiano (il ruolo non ha membri).|{1} I diritti a livello di riga cambiano – riguarda 1 persona.|[2,*] I diritti a livello di riga cambiano – riguarda :count persone.',
             'external_write' => 'La scrittura nel database esterno viene attivata.',
             'external_source' => 'Origine, connessione o chiave differiscono – l’aggiornamento non le modifica (Connettore di tabelle).',
             'external_kept' => 'Viene solo disattivata; la connessione si rimuove nel Connettore di tabelle.',

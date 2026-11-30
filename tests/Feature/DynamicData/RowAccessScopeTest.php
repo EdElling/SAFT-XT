@@ -268,6 +268,28 @@ class RowAccessScopeTest extends DynamicDataTestCase
         $this->assertCount(4, DynamicRecord::forTable($this->kunden)->newQuery()->get(), 'Ohne Person ungefiltert.');
     }
 
+    public function test_work_started_under_view_as_role_and_person_sees_what_the_person_sees(): void
+    {
+        config(['work.types' => [...(array) config('work.types'), VisibleRecordsWork::class]]);
+        $this->service()->addField($this->kunden->refresh(), ['name' => 'betreuer', 'label' => 'Betreuer', 'type' => 'user']);
+        $anna = User::factory()->create();
+        app(RecordWriter::class)->update(DynamicRecord::forTable($this->kunden->refresh())->newQuery()->findOrFail($this->kunde['West AG']->id), ['betreuer' => $anna->id]);
+        $role = $this->role('Betreut', 'betreuer = user()');
+        $admin = User::factory()->create()->assignRole(User::ROLE_SUPER_ADMIN);
+        $this->actingAs($admin);
+
+        $work = app(WorkService::class);
+        $this->assertTrue(app(RoleSimulation::class)->applyRoles($admin, [(int) $role->id], (int) $anna->id));
+        $item = $work->start(VisibleRecordsWork::KEY, ['table' => 'kunden', 'column' => 'firma'], $admin);
+        $this->assertSame([[$role->id], $anna->id], [$item->simulated_roles, $item->simulated_user_id]);
+
+        // Wie im Scheduler: niemand angemeldet, keine Simulation im Prozess – die Arbeit bringt beides selbst mit.
+        auth()->logout();
+        app(RoleSimulation::class)->restore(null);
+        $this->assertSame(['West AG'], $work->drive($item)->result['values'], 'Im Hintergrund gilt user() = Anna.');
+        $this->assertNull(app(RoleSimulation::class)->person(), 'Danach ohne Simulation.');
+    }
+
     public function test_without_view_right_on_the_table_the_scope_does_not_filter(): void
     {
         // Rolle sieht nur Bestellungen; die Auswahl des Kunden findet alle Kunden (Z2b-i).

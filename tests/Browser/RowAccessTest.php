@@ -1,0 +1,158 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Browser;
+
+use App\DynamicData\DataMenu;
+use App\DynamicData\DataPermissions;
+use App\DynamicData\RowAccess\RowFilterAnalyzer;
+use App\DynamicData\Write\RecordWriter;
+use App\Models\CustomTable;
+use App\Models\Role;
+use App\Models\RowRestriction;
+use App\Models\User;
+use App\Services\DynamicSchemaService;
+use Laravel\Dusk\Browser;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\DuskTestCase;
+
+/** Zeilenrechte in der Oberfläche (B-020 Z2d, Bereich ROL): Rollenformular, Hinweis, Ansicht als Rolle und Person. */
+class RowAccessTest extends DuskTestCase
+{
+    private const string ADMIN = 'admin@example.com';
+
+    private const string ANNA = 'anna@example.com';
+
+    private CustomTable $kunden;
+
+    private Role $role;
+
+    private User $anna;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->superAdmin();
+        $schema = app(DynamicSchemaService::class);
+        $this->kunden = $schema->createTable(['name' => 'kunden', 'label' => 'Kunden'], [
+            ['name' => 'firma', 'label' => 'Firma', 'type' => 'string', 'is_required' => true],
+            ['name' => 'region', 'label' => 'Region', 'type' => 'select', 'options' => ['options' => [['value' => 'ost', 'label' => ['de' => 'Osten']], ['value' => 'west', 'label' => ['de' => 'Westen']]]]],
+            ['name' => 'betreuer', 'label' => 'Betreuer', 'type' => 'user'],
+        ]);
+        $bestellungen = $schema->createTable(['name' => 'bestellungen', 'label' => 'Bestellungen'], [
+            ['name' => 'nummer', 'label' => 'Nummer', 'type' => 'string', 'is_required' => true],
+            ['name' => 'kunde_id', 'label' => 'Kunde', 'type' => 'relation', 'options' => ['table' => 'kunden', 'display_field' => 'firma']],
+        ]);
+        $schema->updateTable($this->kunden, ['detail_field_ids' => [$bestellungen->fields()->where('name', 'kunde_id')->value('id')]]);
+        app(DataMenu::class)->ensure($this->kunden);
+        app(DataMenu::class)->ensure($bestellungen);
+
+        $schema->createTable(['name' => 'artikel', 'label' => 'Artikel'], [['name' => 'name', 'label' => 'Name', 'type' => 'string']]);
+        $this->role = Role::create(['name' => 'vertrieb', 'guard_name' => 'web']);
+        $this->role->givePermissionTo([DataPermissions::name('kunden', 'view'), DataPermissions::name('bestellungen', 'view')]);
+        $this->anna = $this->activeUser(self::ANNA);
+        $this->anna->forceFill(['name' => 'Anna Muster'])->save();
+        $this->anna->assignRole($this->role, User::ROLE_DEFAULT);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $writer = app(RecordWriter::class);
+        $ost = $writer->create($this->kunden, ['firma' => 'Ost AG', 'region' => 'ost', 'betreuer' => $this->anna->id]);
+        $writer->create($this->kunden, ['firma' => 'Ost GmbH', 'region' => 'ost']);
+        $writer->create($this->kunden, ['firma' => 'West AG', 'region' => 'west']);
+        $writer->create($bestellungen, ['nummer' => 'B-1', 'kunde_id' => $ost->id]);
+    }
+
+    private function restrict(string $formula): void
+    {
+        RowRestriction::query()->create([
+            'role_id' => $this->role->id,
+            'custom_table_id' => $this->kunden->id,
+            'view_filter' => app(RowFilterAnalyzer::class)->compile($formula, $this->kunden),
+        ]);
+    }
+
+    /** ROL-27 */
+    public function test_restriction_is_entered_in_the_role_form_with_summary_probe_and_hints(): void
+    {
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)->visit("/admin/roles/{$this->role->id}/edit?tab=row-rights")
+                ->waitForText('Nur Datensätze, für die gilt …', 15)
+                ->assertSee('Keine Einschränkung: alle Datensätze.')
+                ->assertSee('Kunden')
+                ->assertDontSee('Artikel');
+
+            // Zeile „Kunden“ aufklappen, Bedingung per Hand eingeben.
+            $browser->script("document.querySelector('[data-row-access-table=\"kunden\"] button').click()");
+            $browser->pause(400)
+                ->type('textarea[data-row-access-input="kunden"]', "region = 'nord'")
+                ->waitForText('ist kein Wert der Auswahl', 15)
+                ->type('textarea[data-row-access-input="kunden"]', "region = 'ost' or betreuer = user()")
+                ->waitForText('Nur Kunden, bei denen „Region“ „Osten“ ist oder „Betreuer“ die angemeldete Person ist.', 15)
+                ->assertSee('Ohne Index: „Region“');
+
+            // Zähler zur Probe für Anna (Mitglied der Rolle).
+            // Zähler zur Probe: Person wählen (nur die sichtbare Liste; jede Tabelle hat ihre eigene).
+            $browser->click('[data-row-access-probe="kunden"] button')->pause(700);
+            $browser->script("Array.from(document.querySelectorAll('.fi-select-input-option')).find((o) => o.offsetParent !== null && o.textContent.includes('Anna Muster'))?.click()");
+            $browser->waitForText('Für Anna Muster wären 2 von 3 Datensätzen in „Kunden“ sichtbar.', 15);
+
+            $browser->press('Speichern')->waitForText('Gespeichert', 15);
+            $this->assertSame('or', RowRestriction::query()->where('role_id', $this->role->id)->sole()->view_filter['op']);
+
+            // Beim erneuten Öffnen sind die Zeilen zugeklappt, die Kopfzeile zeigt die Zusammenfassung, die Formel steht im Feld;
+            // die Kurzwahl für Bestellungen schreibt master(kunde_id).
+            $browser->visit("/admin/roles/{$this->role->id}/edit?tab=row-rights")->waitFor('[data-row-access-table="kunden"]', 15)
+                ->assertSee('Nur Kunden, bei denen „Region“ „Osten“ ist oder „Betreuer“ die angemeldete Person ist.');
+            $browser->script("document.querySelector('[data-row-access-table=\"kunden\"] button').click()");
+            $browser->waitFor('textarea[data-row-access-input="kunden"]', 15)
+                ->assertInputValue('textarea[data-row-access-input="kunden"]', "region = 'ost' or betreuer = user()");
+            $browser->script("document.querySelector('[data-row-access-table=\"bestellungen\"] button').click()");
+            $browser->pause(400)->clickAtXPath("//button[contains(., 'wie „Kunden“ über „Kunde“')]")
+                ->waitForText('Nur Bestellungen, bei denen der verknüpfte Datensatz in „Kunde“ sichtbar ist.', 15)
+                ->press('Speichern')->waitForText('Gespeichert', 15);
+            $this->assertSame(2, RowRestriction::query()->where('role_id', $this->role->id)->count());
+        });
+    }
+
+    /** ROL-28 */
+    public function test_restricted_person_sees_only_her_records_with_a_hint(): void
+    {
+        $this->restrict("region = 'ost'");
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ANNA)->visit('/admin/data/kunden')
+                ->waitForText('Eingeschränkte Ansicht (Rolle „vertrieb“)', 15)
+                ->assertSee('Ost AG')
+                ->assertSee('Ost GmbH')
+                ->assertDontSee('West AG');
+        });
+    }
+
+    /** ROL-29 */
+    public function test_super_admin_views_saft_as_role_and_person(): void
+    {
+        $this->restrict('betreuer = user()');
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/role-simulation')->waitForText('Rollen', 15)
+                ->check('input[type="checkbox"][value="'.$this->role->id.'"]');
+            $this->pickOption($browser, 'form.person', 'Anna Muster');
+            $browser->press('Ansicht starten')
+                ->waitFor('[data-role-simulation-banner]', 15)
+                ->assertSeeIn('[data-role-simulation-banner]', 'Ansicht als Rollen „benutzer“, „vertrieb“, als Anna Muster.')
+                ->visit('/admin/data/kunden')
+                ->waitForText('Eingeschränkte Ansicht (Rolle „vertrieb“)', 15)
+                ->assertSee('Ost AG')
+                ->assertDontSee('Ost GmbH')
+                ->assertDontSee('West AG');
+
+            $browser->pause(500)
+                ->click('[data-role-simulation-banner] button[type="submit"]')
+                ->waitUntilMissing('[data-role-simulation-banner]', 15)
+                ->visit('/admin/data/kunden')->waitForText('West AG', 15)
+                ->assertDontSee('Eingeschränkte Ansicht');
+        });
+    }
+}

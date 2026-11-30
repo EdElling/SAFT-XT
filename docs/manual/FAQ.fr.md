@@ -50,6 +50,7 @@
    - [Comment retrouver un état antérieur des données après une erreur ?](#comment-retrouver-un-état-antérieur-des-données-après-une-erreur-)
    - [Une app est verrouillée parce qu’elle est restaurée.](#une-app-est-verrouillée-parce-quelle-est-restaurée)
    - [Comment attribuer des enregistrements à une personne ?](#comment-attribuer-des-enregistrements-à-une-personne-)
+   - [Je ne vois pas tous les enregistrements.](#je-ne-vois-pas-tous-les-enregistrements)
 
 ---
 ## Questions fréquentes
@@ -343,3 +344,12 @@ crée », la personne qui crée l’enregistrement y figure automatiquement. Dan
 enregistrements avec le filtre **« (moi) »**. Contrairement à *Créé par*, le champ peut être modifié, p. ex. quand une
 commande est transmise. Une évaluation avec le filtre **« c’est moi »** sur le champ montre à chacun ses propres
 enregistrements ; lors d’un import, indiquez l’e-mail ou le nom de la personne. Voir [Manuel d’administration, chapitre 4](ADMIN_GUIDE.fr.md#4-concepteur-de-tables).
+
+### Je ne vois pas tous les enregistrements.
+
+Si **« Vue restreinte (rôle …) »** apparaît au-dessus du tableau, votre rôle ne peut voir que certains
+enregistrements – par exemple vos propres cours ou les clients de votre région. Liste, tables de détail, export,
+rapports et documents montrent la même sélection, et les liaisons ne proposent que des enregistrements visibles. La
+condition est définie par l’administration dans le rôle ; elle peut y vérifier avec le *compteur d’essai* combien
+d’enregistrements vous voyez. S’il vous manque un enregistrement, adressez-vous à votre administration. Voir
+[Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).

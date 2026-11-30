@@ -117,11 +117,21 @@ class RoleForm
                                 Callout::make(__('roles.form.choose_app_first'))
                                     ->warning()
                                     ->visible(fn (Get $get): bool => blank($get('app_id'))),
-                                DataPermissionMatrix::make('data_permissions')->hiddenLabel()->app(fn (Get $get): mixed => $get('app_id'))
+                                // live: Der Reiter „Zeilenrechte“ zeigt die hier angehakten Tabellen.
+                                DataPermissionMatrix::make('data_permissions')->hiddenLabel()->app(fn (Get $get): mixed => $get('app_id'))->live()
                                     ->visible(fn (Get $get): bool => filled($get('app_id'))),
                             ])
                             // Systemrollen enthalten nur app-übergreifende Rechte (B-107).
                             ->visible(fn (?Role $record): bool => CustomTable::query()->exists() && ! SystemObjects::isSystemRole($record?->name)),
+                        // Zeilenrechte (B-020 Z2d): je angehakter Tabelle „Nur Datensätze, für die gilt …“.
+                        Tab::make(__('roles.form.row_permissions'))
+                            ->key('row-rights')
+                            ->icon('heroicon-o-funnel')
+                            ->schema([
+                                Text::make(__('roles.form.row_permissions_help'))->color('gray'),
+                                ...RowRestrictionFields::section(),
+                            ])
+                            ->visible(fn (Get $get, ?Role $record): bool => filled($get('app_id')) && CustomTable::query()->exists() && ! SystemObjects::isSystemRole($record?->name)),
                         // Freigegebene Tabellen anderer Apps (B-107, Schnittstellen): nur „Anzeigen“ – zum Öffnen der fremden
                         // Tabelle; die freigegebenen Felder in Verknüpfungen sieht man auch ohne dieses Recht.
                         Tab::make(__('roles.form.shared_permissions'))
@@ -219,6 +229,12 @@ class RoleForm
     private static function appId(mixed $value): ?int
     {
         return filled($value) ? (int) $value : null;
+    }
+
+    /** App-ID aus dem Formularzustand (für RowRestrictionFields). */
+    public static function appIdOf(mixed $value): ?int
+    {
+        return self::appId($value);
     }
 
     /** Aktionen der Datenrechte (Spalten der Matrix). */

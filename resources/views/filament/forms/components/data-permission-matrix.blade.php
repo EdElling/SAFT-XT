@@ -1,6 +1,7 @@
 {{-- Datenrechte als Matrix (Zeile je Tabelle, Spalte je Recht). Zustand: Tabellenname => Rechte.
      Reiter eigene/verknüpfte Tabellen, Suche blendet nur Zeilen aus; „Alle“ je Zeile und je Spalte
-     wirkt auf die sichtbaren Zeilen des Reiters. --}}
+     wirkt auf die sichtbaren Zeilen des Reiters. Mit ->live() meldet jeder Haken sofort an den Server
+     (Reiter „Zeilenrechte“ zeigt die angehakten Tabellen). --}}
 @php
     $groups = $field->groups();
     $actions = \App\Filament\Forms\Components\DataPermissionMatrix::ACTIONS;
@@ -14,7 +15,7 @@
         class="saft-matrix"
         data-permission-matrix
         x-data="{
-            state: $wire.$entangle(@js($getStatePath())),
+            state: $wire.$entangle(@js($getStatePath())){{ $field->isLive() ? '.live' : '' }},
             tab: @js(array_key_first($tabs) ?? 'own'),
             search: '',
             rows: @js($groups),

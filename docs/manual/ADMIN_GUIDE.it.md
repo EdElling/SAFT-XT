@@ -86,13 +86,13 @@ solo da super-admin, e agli altri utenti il ruolo `super-admin` non viene nemmen
 Un ruolo raggruppa diritti. Gli utenti ricevono diritti esclusivamente tramite ruoli.
 
 In modifica, il **nome** e l’**app** del ruolo stanno in alto, i diritti sotto in schede: **Autorizzazioni**,
-**Diritti sui dati**, **Tabelle condivise di altre app** e **Voci di menu**, se necessario come ultima scheda
-**Diritti al di fuori di questa app** (con un segno di avvertimento). Le schede senza contenuto mancano; i ruoli di
+**Diritti sulle tabelle**, **Diritti sulle righe**, **Tabelle condivise di altre app** e **Voci di menu**, se
+necessario come ultima scheda **Diritti al di fuori di questa app** (con un segno di avvertimento). Le schede senza contenuto mancano; i ruoli di
 sistema hanno solo «Autorizzazioni».
 
 - **Autorizzazioni** – diritti sulle funzioni dell’applicazione, ad es. «Utenti: modificare», «Designer di tabelle:
   visualizzare» o i **widget della dashboard**.
-- **Diritti sui dati** – una matrice con tutte le tabelle del Designer di tabelle e le colonne **Visualizzare,
+- **Diritti sulle tabelle** (diritti sui dati) – una matrice con tutte le tabelle del Designer di tabelle e le colonne **Visualizzare,
   Creare, Modificare, Eliminare, Esportare, Importare**. Le nuove tabelle vi compaiono automaticamente.
   **Importare** ha effetto solo insieme a **Creare** e se l’importazione è consentita per la tabella. **Esportare** ha effetto
   solo se l’esportazione è consentita per la tabella (vedere [capitolo 4](#4-designer-di-tabelle)) e il ruolo può
@@ -109,6 +109,30 @@ sistema hanno solo «Autorizzazioni».
   visualizzazione: se la tabella può essere mostrata lo decidono i diritti sui dati. Una voce nascosta resta
   raggiungibile tramite link, la vista master-detail e l’anteprima. Con più ruoli basta, per le tabelle di dati, un ruolo con diritto di lettura che mostri la voce, per le altre voci un
   ruolo dell’app; `super-admin` vede sempre tutte le voci.
+- **Diritti sulle righe** (B-020) – la scheda «Solo i record per cui vale …» con una riga per ogni tabella che ha un
+  diritto nella scheda Diritti sulle tabelle (una spunta lì fa comparire subito la riga). Una **condizione** nel linguaggio delle formule limita i record che il ruolo
+  vede – elenco, tabelle di dettaglio, esportazione, report e documenti; vuoto significa tutti. Esempi:
+  `responsabile = user()` (la persona connessa nel campo utente *Responsabile*), `stato = 'aperto'`,
+  `corso.docente.utente = user()` (percorso tramite relazioni), `exists(iscrizioni, partecipante = user())` (esiste un
+  record figlio). Sono ammessi campi di selezione, numero, data, sì/no, relazione e utente nonché le colonne di
+  sistema, i confronti `=`, `<>`, `<`, `<=`, `>`, `>=`, `and`, `or`, parentesi, `isblank(campo)`, `user()`, `exists()`
+  e `master()`; nessun campo di testo. I **blocchi** sotto l’immissione inseriscono con un clic campi, percorsi
+  tramite relazioni, colonne di sistema, tabelle figlie e funzioni; la **scelta rapida «come la tabella master»**
+  scrive `master(relazione)`: una tabella di dettaglio (ad es. *Lezioni*) riprende così la restrizione della sua
+  tabella master (*Corsi*) – una modifica lì vale per tutte. La condizione viene verificata durante la digitazione
+  (errori con posizione), il **riepilogo a parole** sopra l’immissione dice cosa significa («Solo Corsi in cui
+  ‹Responsabile› è la persona connessa.»). Il **conteggio di prova** indica per una persona a scelta (membro del
+  ruolo, altrimenti una persona attiva dell’app) quanti record sarebbero visibili («Per Anna Muster sarebbero visibili
+  12 record su 340 in ‹Corsi›.»). Compaiono avvisi per campi senza indice (un indice accelera la query; «Ordinabile»
+  nel Designer di tabelle ne crea uno) e se il ruolo ha anche *Registro modifiche: visualizzare* (il registro mostra
+  tutte le voci). Una persona con più ruoli vede ciò che vede uno di essi; un ruolo con il diritto e senza condizione
+  vede tutto. La condizione ha effetto solo con il diritto *Visualizzare* sulla tabella. Un campo usato in una
+  condizione non si può rimuovere, disattivare o cambiare di tipo; rinominarlo è libero. Volutamente non limitato: le
+  somme nel record master contano anche i record figli invisibili, «valore già assegnato» e il blocco di eliminazione
+  vedono tutti i record, l’etichetta di un record collegato invisibile viene mostrata (senza link), le tabelle
+  condivise sono lette da altre app senza queste condizioni, e il registro modifiche mostra tutto con
+  `activity_log.view`. Creare, modificare ed eliminare non verificano ancora la condizione; seguirà in una versione
+  successiva.
 
 **Salva** sotto le schede salva tutte le schede insieme; ogni scheda modifica solo i propri diritti. La scheda scelta
 resta aperta dopo il salvataggio e figura nell’indirizzo (ad es. `…/edit?tab=data-rights`), così un link o il
@@ -133,6 +157,12 @@ propri. Una banda gialla in alto indica il ruolo; **Termina** nella banda ripris
 termina la vista). Il database resta invariato, inizio e fine figurano nel registro modifiche. Attenzione: ciò che il
 ruolo può fare viene davvero salvato durante la vista – con voi come autore.
 
+**Visualizza come ruolo e persona:** se un ruolo contiene condizioni con `user()`, sotto *Visualizza come ruolo*
+nessuno è «la persona connessa» e quei record mancano. Perciò nella pagina si può scegliere in più una **persona**:
+nelle condizioni vale come persona connessa, i diritti restano quelli dei ruoli scelti. La banda nomina entrambi
+(«Visualizzazione come ruolo «Docente», come Anna Muster»), così anche il registro. I lavori avviati durante la vista
+(esportazione, documenti, modifica multipla) vengono eseguiti in background con gli stessi ruoli e la stessa persona.
+
 **App e copia** (B-107): ogni ruolo appartiene a un’[app](#15-app-applicazioni-specialistiche); il modulo mostra
 diritti sui dati, voci di menu e diritti dei plugin solo per quell’app (i diritti generali di SAFT sempre). Senza app
 scelta, al posto dei diritti sui dati compare l’indicazione di scegliere prima l’app. Se il ruolo ha ancora diritti
@@ -146,7 +176,7 @@ i diritti restano finché non li togliete lì. I diritti di lettura sulle **tabe
 diritto. I ruoli di sistema *super-admin* e *benutzer* non
 appartengono ad alcuna app e contengono solo diritti comuni (ad es. dashboard, guida); i diritti sui dati si assegnano
 tramite i ruoli delle app. **Copia** (nell’elenco e in modifica) crea un nuovo ruolo con nome e app di destinazione –
-con gli stessi diritti (diritti sui dati solo per le tabelle dell’app di destinazione) e le voci di menu nascoste,
+con gli stessi diritti (diritti sui dati e condizioni a livello di riga solo per le tabelle dell’app di destinazione) e le voci di menu nascoste,
 senza membri.
 
 ## 3. Menu
@@ -1260,7 +1290,7 @@ dopo l’avvio, e la pagina si limita a mostrare («In esecuzione in background.
 richiesta all’IA vengono eseguiti dal browser solo se il limite di tempo di PHP può essere alzato; altrimenti subentra
 lo scheduler. Se un passo si interrompe (ad es. per il limite di tempo del server), il successivo riprende dallo stato
 salvato; se lo stesso passo si interrompe tre volte, il lavoro è considerato fallito. In background un lavoro viene
-eseguito con i diritti della persona che l’ha avviato – con *Visualizza come ruolo* con i ruoli scelti – e nell’app in
+eseguito con i diritti della persona che l’ha avviato – con *Visualizza come ruolo* con i ruoli scelti e la persona scelta – e nell’app in
 cui è stato avviato. Senza scheduler (cron) i lavori proseguono solo con la pagina aperta.
 
 **Annullare:** i propri lavori sempre, quelli altrui con il diritto *Lavori: annullare quelli altrui*. Un lavoro in

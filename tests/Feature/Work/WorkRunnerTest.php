@@ -9,6 +9,7 @@ use App\DynamicData\DynamicDataNamespace;
 use App\Models\Activity;
 use App\Models\DynamicRecord;
 use App\Models\Role;
+use App\Models\User;
 use App\Models\WorkItem;
 use App\Work\TimeLimit;
 use App\Work\WorkRunner;
@@ -180,6 +181,15 @@ class WorkRunnerTest extends DynamicDataTestCase
 
         $item = app(WorkService::class)->start(CountingWork::KEY, ['total' => 1], $admin);
         $this->assertSame([$role->id], $item->simulated_roles);
+        $this->assertNull($item->simulated_user_id);
+
+        // Mit Person („Ansicht als Rolle und Person“, B-020 Z2d).
+        $anna = User::factory()->create();
+        session()->put(RoleSimulation::SESSION_USER_KEY, $anna->id);
+        app()->forgetScopedInstances();
+        app(RoleSimulation::class)->apply($admin);
+        $item = app(WorkService::class)->start(CountingWork::KEY, ['total' => 1], $admin);
+        $this->assertSame([[$role->id], $anna->id], [$item->simulated_roles, $item->simulated_user_id]);
     }
 
     public function test_the_scheduler_takes_over_abandoned_work_only(): void

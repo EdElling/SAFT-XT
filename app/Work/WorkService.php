@@ -71,16 +71,16 @@ final readonly class WorkService
             app(AppLock::class)->assertUnlocked($appId);
         }
 
-        $simulated = $user !== null && Auth::id() === $user->id && $this->simulation->isActive()
-            ? $this->simulation->active()?->modelKeys()
-            : null;
+        // Unter „Ansicht als Rolle (und Person)“ gestartet: Rollen und Person gelten auch im Hintergrund (Z2d).
+        $simulating = $user !== null && Auth::id() === $user->id && $this->simulation->isActive();
 
         $item = WorkItem::query()->create([
             'type' => $type,
             'parameters' => $parameters,
             'user_id' => $user?->id,
             'app_id' => $appId,
-            'simulated_roles' => $simulated,
+            'simulated_roles' => $simulating ? $this->simulation->active()?->modelKeys() : null,
+            'simulated_user_id' => $simulating ? $this->simulation->person()?->getKey() : null,
             'status' => WorkItem::QUEUED,
         ]);
 

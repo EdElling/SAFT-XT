@@ -167,6 +167,9 @@ return [
             'unknown_field' => 'Le champ « :field » ne fait pas partie de l’app.',
             'unknown_report' => 'Le rapport « :report » ne fait pas partie de l’app.',
             'unknown_menu' => 'L’entrée de menu « :menu » ne fait pas partie de l’app.',
+            'row_access_table' => 'Restriction du rôle : la table « :table » ne fait pas partie de l’app.',
+            'row_access_field' => 'Restriction du rôle pour « :table » : le champ « :field » ne fait pas partie de l’app.',
+            'row_access_tree' => 'Restriction du rôle pour « :table » : arbre non valide.',
         ],
     ],
     'install' => [
@@ -207,6 +210,7 @@ return [
         'errors' => [
             'file' => 'Le fichier est trop volumineux (10 Mo au plus) ou manquant.',
             'json' => 'Le fichier ne contient pas de JSON valide.',
+            'row_access_invalid' => 'Restriction du rôle « :role » pour « :table » non reprise : :error',
             'installed' => 'Cette app est déjà installée (« :app »). La mise à jour suivra plus tard ; elle peut être installée comme copie avec un nouveau nom et préfixe.',
             'table_exists' => 'La table « :table » existe déjà (app « :app »).',
             'table_name_long' => 'Le nom de table « :table » est trop long (63 caractères au plus).',
@@ -281,7 +285,7 @@ return [
             'is_searchable' => 'recherchable', 'is_sortable' => 'triable', 'show_in_table' => 'dans la liste', 'show_in_form' => 'dans le formulaire',
             'is_active' => 'actif', 'sort_order' => 'ordre', 'export_enabled' => 'export', 'import_enabled' => 'import',
             'rules' => 'règles de la table', 'details' => 'détails', 'is_shared' => 'partagée avec d’autres apps', 'shared_fields' => 'champs partagés',
-            'title' => 'nom', 'source' => 'champ source', 'target_table' => 'table cible', 'target_field' => 'champ cible', 'definition' => 'définition', 'parent' => 'groupe', 'permission_name' => 'droit', 'target' => 'cible', 'content' => 'contenu', 'permissions' => 'droits', 'hidden_menus' => 'menus masqués', 'frequency' => 'fréquence', 'interval_hours' => 'intervalle (heures)', 'at_time' => 'heure', 'weekday' => 'jour de la semaine', 'parameters' => 'paramètres', 'connection' => 'connexion', 'key_columns' => 'clé', 'allow' => 'écriture', 'fields' => 'colonnes',
+            'title' => 'nom', 'source' => 'champ source', 'target_table' => 'table cible', 'target_field' => 'champ cible', 'definition' => 'définition', 'parent' => 'groupe', 'permission_name' => 'droit', 'target' => 'cible', 'content' => 'contenu', 'permissions' => 'droits', 'hidden_menus' => 'menus masqués', 'frequency' => 'fréquence', 'interval_hours' => 'intervalle (heures)', 'at_time' => 'heure', 'weekday' => 'jour de la semaine', 'parameters' => 'paramètres', 'connection' => 'connexion', 'key_columns' => 'clé', 'allow' => 'écriture', 'fields' => 'colonnes', 'row_access' => 'restrictions (droits au niveau des lignes)',
         ],
         'target' => ['data' => 'table :name', 'report' => 'rapport :name', 'route' => 'page :name', 'group' => 'groupe'],
         'notes' => [
@@ -309,6 +313,7 @@ return [
             'role_members' => '{1} 1 personne a ce rôle et perd ses droits.|[2,*] :count personnes ont ce rôle et perdent leurs droits.',
             'role_revoked' => '{0} Des droits sont retirés (le rôle n’a pas de membres).|{1} Des droits sont retirés – concerne 1 personne.|[2,*] Des droits sont retirés – concerne :count personnes.',
             'role_renamed' => 'Le rôle est renommé – vérifier les attributions par nom (p. ex. fournisseur d’identité).',
+            'row_access' => '{0} Les droits au niveau des lignes changent (le rôle n’a pas de membres).|{1} Les droits au niveau des lignes changent – concerne 1 personne.|[2,*] Les droits au niveau des lignes changent – concerne :count personnes.',
             'external_write' => 'L’écriture dans la base de données externe est activée.',
             'external_source' => 'Source, connexion ou clé diffèrent – la mise à jour ne les modifie pas (Connecteur de tables).',
             'external_kept' => 'Est seulement désactivée ; retirez la connexion dans le Connecteur de tables.',

@@ -229,6 +229,12 @@ Seitenzahlen und Pfeilen zwischen den Seiten (auf schmalen Bildschirmen mit „V
 `1.234,50`, auf Englisch `01/02/2026 14:30` und `1,234.50`, auf Französisch und Italienisch `01/02/2026 14:30`. Mit
 dem Zahlenformat **Schweiz** (siehe [Kapitel 3](#3-oberfläche-und-dashboard)) erscheinen Zahlen als `1'234.50`.
 
+**Eingeschränkte Ansicht:** Steht über der Tabelle „Eingeschränkte Ansicht (Rolle …)“, sehen Sie nur die Datensätze,
+die Ihre Rolle sehen darf – zum Beispiel nur Ihre eigenen Kurse oder nur Kunden Ihrer Region. Das ist kein Fehler:
+Anzahl, Seiten, Detailtabellen, Export, Auswertungen und Dokumente zeigen dieselbe Auswahl. Der Hinweis nennt die
+Rolle, deren Bedingung gilt; welche Datensätze dazugehören, legt die Administration fest. Fehlt ein Datensatz, den Sie
+brauchen, wenden Sie sich an sie.
+
 **Breite:** Eine Tabelle ist so breit wie ihre Spalten. Bei wenigen Spalten bleibt rechts daneben Platz frei, und die Schaltflächen der Zeile stehen direkt neben der letzten Spalte. Passen die Spalten nicht ins Fenster, ist die Tabelle so breit wie
 das Fenster und lässt sich waagrecht scrollen. Kurzanzeigen und Detailtabellen der Master-Detail-Ansicht verhalten
 sich genauso.

@@ -227,6 +227,11 @@ scelta: in italiano ad es. `01/02/2026 14:30`, in tedesco `01.02.2026 14:30` e `
 `01/02/2026 14:30` e `1,234.50`. Con il formato dei numeri **Svizzera** (vedere [capitolo 3](#3-interfaccia-e-dashboard))
 i numeri compaiono come `1'234.50`.
 
+**Vista limitata:** se sopra la tabella compare «Vista limitata (ruolo …)», vedete solo i record che il vostro ruolo
+può vedere – per esempio solo i vostri corsi o solo i clienti della vostra regione. Non è un errore: conteggio, pagine,
+tabelle di dettaglio, esportazione, report e documenti mostrano la stessa selezione. L’avviso nomina il ruolo la cui
+condizione vale; quali record ne fanno parte lo stabilisce l’amministrazione. Se vi manca un record, rivolgetevi a lei.
+
 **Larghezza:** una tabella è larga quanto le sue colonne. Con poche colonne resta spazio libero a destra, e
 i pulsanti della riga si trovano subito accanto all’ultima colonna. Se le colonne non entrano nella finestra, la tabella è larga
 quanto la finestra e si può scorrere orizzontalmente. Le anteprime brevi e le tabelle di dettaglio della vista

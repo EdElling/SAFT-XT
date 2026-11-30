@@ -84,12 +84,12 @@ Super-Admins bearbeitet werden, und anderen Benutzern wird die Rolle `super-admi
 Eine Rolle bündelt Rechte. Benutzer erhalten Rechte ausschliesslich über Rollen.
 
 Beim Bearbeiten stehen oben **Name** und **App** der Rolle, darunter die Rechte in Reitern: **Berechtigungen**,
-**Datenrechte**, **Freigegebene Tabellen anderer Apps** und **Menüeinträge**, bei Bedarf als letzter Reiter **Rechte
-ausserhalb dieser App** (mit Warnzeichen). Reiter ohne Inhalt fehlen, Systemrollen haben nur „Berechtigungen“.
+**Tabellenrechte**, **Zeilenrechte**, **Freigegebene Tabellen anderer Apps** und **Menüeinträge**, bei Bedarf als
+letzter Reiter **Rechte ausserhalb dieser App** (mit Warnzeichen). Reiter ohne Inhalt fehlen, Systemrollen haben nur „Berechtigungen“.
 
 - **Berechtigungen** – Rechte auf Funktionen der Anwendung, z. B. „Benutzer: bearbeiten“,
   „Table-Designer: anzeigen“ oder **Dashboard-Widgets**.
-- **Datenrechte** – eine Matrix mit allen Tabellen des Table-Designers und den Spalten **Anzeigen, Anlegen,
+- **Tabellenrechte** (Datenrechte) – eine Matrix mit allen Tabellen des Table-Designers und den Spalten **Anzeigen, Anlegen,
   Bearbeiten, Löschen, Exportieren, Importieren**. Neue Tabellen erscheinen hier automatisch. **Importieren** wirkt
   nur zusammen mit **Anlegen** und wenn der Import für die Tabelle freigegeben ist. **Exportieren** wirkt nur, wenn
   der Export für die Tabelle freigegeben ist (siehe [Kapitel 4](#4-table-designer)) und die Rolle die Tabelle auch
@@ -106,6 +106,29 @@ ausserhalb dieser App** (mit Warnzeichen). Reiter ohne Inhalt fehlen, Systemroll
   Tabelle angezeigt werden darf, legen die Datenrechte fest. Ein ausgeblendeter Eintrag bleibt über Links, die
   Master-Detail-Ansicht und die Vorschau erreichbar. Bei mehreren Rollen genügt bei Datentabellen eine Rolle mit Leserecht, die den Eintrag zeigt, bei anderen Einträgen
   eine Rolle der App; `super-admin` sieht immer alle Einträge.
+- **Zeilenrechte** (B-020) – der Reiter „Nur Datensätze, für die gilt …“ mit einer Zeile je Tabelle, die im Reiter
+  Tabellenrechte ein Recht hat (ein Haken dort lässt die Zeile sofort erscheinen). Eine **Bedingung** in der Formelsprache schränkt ein, welche Datensätze die Rolle sieht – in Liste,
+  Detailtabellen, Export, Auswertungen und Dokumenten; leer heisst alle. Beispiele: `verantwortlich = user()` (die
+  angemeldete Person im Benutzer-Feld *Verantwortlich*), `status = 'offen'`, `kurs.lehrperson.benutzer = user()`
+  (Pfad über Verknüpfungen), `exists(anmeldungen, teilnehmer = user())` (es gibt einen Kind-Datensatz). Erlaubt sind
+  Auswahl-, Zahl-, Datum-, Ja/Nein-, Verknüpfungs- und Benutzer-Felder sowie die Systemspalten, Vergleiche `=`, `<>`,
+  `<`, `<=`, `>`, `>=`, `and`, `or`, Klammern, `isblank(feld)`, `user()`, `exists()` und `master()`; keine Textfelder.
+  Die **Bausteine** unter der Eingabe fügen Felder, Pfade über Verknüpfungen, Systemspalten, Kind-Tabellen und
+  Funktionen per Klick ein; die **Kurzwahl „wie Master-Tabelle“** schreibt `master(verknüpfung)`: Eine Detailtabelle
+  (z. B. *Lektionen*) übernimmt damit die Einschränkung ihrer Master-Tabelle (*Kurse*) – eine Änderung dort wirkt auf
+  alle. Beim Tippen wird die Bedingung geprüft (Fehler mit Stelle), die **Zusammenfassung in Worten** über der Eingabe
+  zeigt, was sie bedeutet („Nur Kurse, bei denen ‚Verantwortlich‘ die angemeldete Person ist.“). Der **Zähler zur
+  Probe** nennt für eine wählbare Person (Mitglied der Rolle, sonst eine aktive Person der App), wie viele Datensätze
+  sichtbar wären („Für Anna Muster wären 12 von 340 Datensätzen in ‚Kurse‘ sichtbar.“). Hinweise erscheinen bei
+  Feldern ohne Index (ein Index beschleunigt die Abfrage; „Sortierbar“ im Table-Designer legt einen an) und wenn die
+  Rolle zugleich *Änderungsprotokoll: anzeigen* hat (das Protokoll zeigt alle Einträge). Hat eine Person mehrere
+  Rollen, sieht sie, was eine davon sieht; eine Rolle mit Recht und ohne Bedingung sieht alles. Die Bedingung wirkt
+  erst mit dem Recht *Anzeigen* auf die Tabelle. Ein Feld, das eine Bedingung verwendet, lässt sich nicht entfernen,
+  deaktivieren oder im Typ ändern; Umbenennen ist frei. Bewusst nicht eingeschränkt: Summen im Master-Datensatz zählen
+  auch nicht sichtbare Kind-Datensätze, „Wert schon vergeben“ und die Löschsperre sehen alle Datensätze, die
+  Bezeichnung eines nicht sichtbaren verknüpften Datensatzes wird angezeigt (nicht verlinkt), freigegebene Tabellen
+  lesen andere Apps ohne diese Bedingungen, und das Änderungsprotokoll zeigt mit `activity_log.view` alles. Anlegen,
+  Ändern und Löschen prüfen die Bedingung noch nicht; das folgt in einer späteren Version.
 
 **Speichern** unter den Reitern speichert alle Reiter zusammen; jeder Reiter ändert dabei nur seine eigenen Rechte.
 Der gewählte Reiter bleibt nach dem Speichern offen und steht in der Adresse (z. B. `…/edit?tab=data-rights`), so
@@ -130,6 +153,12 @@ eigenen Rechte wieder her (auch die Abmeldung beendet die Ansicht). Die Datenban
 stehen im Änderungsprotokoll. Achtung: Was die Rolle darf, wird während der Ansicht wirklich gespeichert – mit Ihnen
 als Verursacher.
 
+**Ansicht als Rolle und Person:** Enthält eine Rolle Bedingungen mit `user()`, ist unter *Ansicht als Rolle* niemand
+„die angemeldete Person“, und solche Datensätze fehlen. Darum lässt sich auf der Seite zusätzlich eine **Person**
+wählen: Sie gilt in den Bedingungen als angemeldete Person, die Rechte bleiben die der gewählten Rollen. Das Band
+nennt beide („Ansicht als Rolle „Lehrperson“, als Anna Muster“), das Protokoll ebenso. Arbeiten, die während der
+Ansicht starten (Export, Dokumente, Sammeländerung), laufen im Hintergrund mit denselben Rollen und derselben Person.
+
 **App und Kopie** (B-107): Jede Rolle gehört zu einer [App](#15-apps-fachanwendungen); Datenrechte, Menüeinträge und
 die Rechte von Plugins zeigt das Formular nur für diese App (die allgemeinen Rechte von SAFT immer). Ohne gewählte App
 erscheint statt der Datenrechte der Hinweis, zuerst die App zu wählen. Hat die Rolle noch Rechte **ausserhalb** ihrer
@@ -142,7 +171,7 @@ erhalten, bis Sie sie dort abwählen. Leserechte auf **freigegebene Tabellen and
 *Anzeigen*, zum Öffnen der fremden Tabelle; die freigegebenen Felder in Verknüpfungen sehen alle auch ohne dieses Recht. Die Systemrollen *super-admin* und *benutzer* gehören zu keiner App und
 enthalten nur app-übergreifende Rechte (z. B. Dashboard, Hilfe); Datenrechte vergeben Sie über die Rollen der Apps.
 **Kopieren** (in der Liste und beim Bearbeiten) legt eine neue Rolle mit Namen und Ziel-App an – mit denselben Rechten
-(Datenrechte nur für Tabellen der Ziel-App) und ausgeblendeten Menüeinträgen, ohne Mitglieder.
+((Datenrechte und Bedingungen der Zeilenrechte nur für Tabellen der Ziel-App)) und ausgeblendeten Menüeinträgen, ohne Mitglieder.
 
 ## 3. Menüs
 
@@ -1239,7 +1268,7 @@ Schliesst sie die Seite, übernimmt der Scheduler nach 30 Sekunden, und die Gloc
 Start, und die Seite zeigt nur noch an („Läuft im Hintergrund.“). Lange, unteilbare Schritte wie eine KI-Anfrage
 führt der Browser nur aus, wenn sich das Zeitlimit von PHP anheben lässt; sonst übernimmt der Scheduler. Bricht ein Schritt ab (etwa am Zeitlimit des Servers), setzt der nächste beim gespeicherten Stand
 fort; bricht derselbe Schritt dreimal ab, gilt die Arbeit als fehlgeschlagen. Im Hintergrund läuft eine Arbeit mit den
-Rechten der startenden Person – unter *Ansicht als Rolle* mit den gewählten Rollen – und in der App, in der sie
+Rechten der startenden Person – unter *Ansicht als Rolle* mit den gewählten Rollen und der gewählten Person – und in der App, in der sie
 gestartet wurde. Ohne Scheduler (Cron) laufen Arbeiten nur bei offener Seite weiter.
 
 **Abbrechen:** eigene Arbeiten immer, fremde mit dem Recht *Arbeiten: fremde abbrechen*. Eine wartende Arbeit endet

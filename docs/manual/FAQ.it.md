@@ -50,6 +50,7 @@
    - [Come recupero uno stato precedente dei dati dopo un errore?](#come-recupero-uno-stato-precedente-dei-dati-dopo-un-errore)
    - [Un’app è bloccata perché viene ripristinata.](#unapp-è-bloccata-perché-viene-ripristinata)
    - [Come assegno i record a una persona?](#come-assegno-i-record-a-una-persona)
+   - [Non vedo tutti i record.](#non-vedo-tutti-i-record)
 
 ---
 ## Domande frequenti
@@ -334,3 +335,12 @@ record. Nell’elenco trovate i vostri record con il filtro **«(io)»**. A diff
 modificare, ad es. quando un ordine passa ad altri. Un’analisi con il filtro **«sono io»** sul campo mostra a
 ciascuno i propri record; nell’importazione indicate l’e-mail o il nome della persona. Vedere
 [Manuale di amministrazione, capitolo 4](ADMIN_GUIDE.it.md#4-designer-di-tabelle).
+
+### Non vedo tutti i record.
+
+Se sopra la tabella compare **«Vista limitata (ruolo …)»**, il vostro ruolo può vedere solo determinati record – per
+esempio i vostri corsi o i clienti della vostra regione. Elenco, tabelle di dettaglio, esportazione, report e documenti
+mostrano la stessa selezione, e le relazioni propongono solo record visibili. La condizione la stabilisce
+l’amministrazione nel ruolo; lì può verificare con il *conteggio di prova* quanti record vedete. Se vi manca un record,
+rivolgetevi alla vostra amministrazione. Vedere
+[Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).

@@ -167,6 +167,9 @@ return [
             'unknown_field' => 'Field “:field” is not part of the app.',
             'unknown_report' => 'Report “:report” is not part of the app.',
             'unknown_menu' => 'Menu entry “:menu” is not part of the app.',
+            'row_access_table' => 'Role restriction: table “:table” is not part of the app.',
+            'row_access_field' => 'Role restriction for “:table”: field “:field” is not part of the app.',
+            'row_access_tree' => 'Role restriction for “:table”: not a valid tree.',
         ],
     ],
     'install' => [
@@ -207,6 +210,7 @@ return [
         'errors' => [
             'file' => 'The file is too large (at most 10 MB) or missing.',
             'json' => 'The file does not contain valid JSON.',
+            'row_access_invalid' => 'Restriction of role “:role” for “:table” not applied: :error',
             'installed' => 'This app is already installed (“:app”). Updating follows later; it can be installed as a copy with a new name and prefix.',
             'table_exists' => 'Table “:table” already exists (app “:app”).',
             'table_name_long' => 'Table name “:table” is too long (at most 63 characters).',
@@ -281,7 +285,7 @@ return [
             'is_searchable' => 'searchable', 'is_sortable' => 'sortable', 'show_in_table' => 'in the list', 'show_in_form' => 'in the form',
             'is_active' => 'active', 'sort_order' => 'order', 'export_enabled' => 'export', 'import_enabled' => 'import',
             'rules' => 'table rules', 'details' => 'details', 'is_shared' => 'shared with other apps', 'shared_fields' => 'shared fields',
-            'title' => 'name', 'source' => 'source field', 'target_table' => 'target table', 'target_field' => 'target field', 'definition' => 'definition', 'parent' => 'group', 'permission_name' => 'permission', 'target' => 'target', 'content' => 'content', 'permissions' => 'permissions', 'hidden_menus' => 'hidden menus', 'frequency' => 'frequency', 'interval_hours' => 'interval (hours)', 'at_time' => 'time', 'weekday' => 'weekday', 'parameters' => 'parameters', 'connection' => 'connection', 'key_columns' => 'key', 'allow' => 'writing', 'fields' => 'columns',
+            'title' => 'name', 'source' => 'source field', 'target_table' => 'target table', 'target_field' => 'target field', 'definition' => 'definition', 'parent' => 'group', 'permission_name' => 'permission', 'target' => 'target', 'content' => 'content', 'permissions' => 'permissions', 'hidden_menus' => 'hidden menus', 'frequency' => 'frequency', 'interval_hours' => 'interval (hours)', 'at_time' => 'time', 'weekday' => 'weekday', 'parameters' => 'parameters', 'connection' => 'connection', 'key_columns' => 'key', 'allow' => 'writing', 'fields' => 'columns', 'row_access' => 'restrictions (row-level permissions)',
         ],
         'target' => ['data' => 'table :name', 'report' => 'report :name', 'route' => 'page :name', 'group' => 'group'],
         'notes' => [
@@ -309,6 +313,7 @@ return [
             'role_members' => '{1} 1 person has this role and loses its permissions.|[2,*] :count people have this role and lose its permissions.',
             'role_revoked' => '{0} Permissions are revoked (the role has no members).|{1} Permissions are revoked – affects 1 person.|[2,*] Permissions are revoked – affects :count people.',
             'role_renamed' => 'Role is renamed – check assignments by name (e.g. identity provider).',
+            'row_access' => '{0} Row-level permissions change (the role has no members).|{1} Row-level permissions change – affects 1 person.|[2,*] Row-level permissions change – affects :count people.',
             'external_write' => 'Writing to the external database is switched on.',
             'external_source' => 'Source, connection or key differ – updating does not change them (table connector).',
             'external_kept' => 'Is only deactivated; remove the connection in the table connector.',

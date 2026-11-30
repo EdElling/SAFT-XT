@@ -68,14 +68,16 @@ return [
     'copy' => [
         'action' => 'Copia',
         'heading' => 'Copiare il ruolo «:name»',
-        'description' => 'Il nuovo ruolo riceve i diritti e le voci di menu nascoste di questo ruolo – i diritti sui dati solo per le tabelle dell’app scelta. I membri non vengono ripresi.',
+        'description' => 'Il nuovo ruolo riceve i diritti, le restrizioni a livello di riga e le voci di menu nascoste di questo ruolo – i diritti sui dati e le restrizioni solo per le tabelle dell’app scelta. I membri non vengono ripresi.',
         'done' => 'Ruolo «:name» creato.',
     ],
     'form' => [
         'system_role_hint' => 'Ruolo di sistema: vale in tutte le app e contiene solo diritti comuni (ad es. dashboard, guida). I diritti sui dati e le voci di menu si assegnano tramite i ruoli delle singole app.',
         'app_help' => 'Il ruolo vale in quest’app e concede diritti sulle sue tabelle. I ruoli di sistema non appartengono ad alcuna app.',
         'permissions_help' => 'Autorizzazioni sulle funzioni dell’applicazione. Per le tabelle di dati vedere «Diritti sui dati».',
-        'data_permissions' => 'Diritti sui dati',
+        'data_permissions' => 'Diritti sulle tabelle',
+        'row_permissions' => 'Diritti sulle righe',
+        'row_permissions_help' => 'Quali record delle tabelle vede il ruolo. Sono elencate le tabelle che hanno un diritto nella scheda «Diritti sulle tabelle»; la condizione ha effetto con il diritto «Visualizzare».',
         'data_permissions_help' => 'Diritti sui record delle tabelle del designer (schema app_data).',
         'inactive_table' => ':table (inattiva)',
         'external_table' => ':table (esterna, sola lettura)',

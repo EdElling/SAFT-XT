@@ -160,6 +160,45 @@ class RowAccessTest extends DynamicDataTestCase
         // Ansicht als Rolle ohne Person: user() ist leer (Z2a-g), es bleibt stufe = 5.
         $this->assertTrue(app(RoleSimulation::class)->applyRoles($admin, [(int) $role->id]));
         $this->assertSame(['b', 'c'], $this->allowed());
+
+        // Ansicht als Rolle und Person (Z2d): user() ist die gewählte Person, der Schlüssel wechselt mit.
+        $anna = User::factory()->create();
+        DB::connection('app_data')->table(app(DynamicDataNamespace::class)->qualify('kurse'))->where('id', $this->ids['d'])->update(['verantwortlich' => $anna->id]);
+        $this->assertTrue(app(RoleSimulation::class)->applyRoles($admin, [(int) $role->id], (int) $anna->id));
+        $this->assertSame(['b', 'c', 'd'], $this->allowed());
+        $this->assertTrue(app(RoleSimulation::class)->applyRoles($admin, [(int) $role->id], (int) $admin->id));
+        $this->assertSame(['a', 'b', 'c'], $this->allowed());
+        $this->assertSame([], app(RowAccess::class)->restrictingRoles($this->lektionen), 'Ohne Recht auf die Tabelle kein Hinweis.');
+        $this->assertSame(['Verantwortliche'], app(RowAccess::class)->restrictingRoles($this->kurse));
+    }
+
+    public function test_rule_for_a_given_person_follows_her_roles_without_changing_the_login(): void
+    {
+        $admin = $this->superAdmin();
+        Auth::setUser($admin);
+        $anna = User::factory()->create();
+        $this->person($this->role('Offene', $this->kurse, ['view'], "status = 'offen'"));
+        Auth::setUser($admin);
+        DB::connection('app_data')->table(app(DynamicDataNamespace::class)->qualify('kurse'))->where('id', $this->ids['a'])->update(['verantwortlich' => $anna->id]);
+        $lehrer = Role::query()->create(['name' => 'Lehrer', 'guard_name' => 'web']);
+        $lehrer->givePermissionTo(DataPermissions::name('kurse', 'view'));
+        $this->restrict($lehrer, $this->kurse, "status = 'offen'");
+        $anna->assignRole($lehrer);
+        $analyzer = app(RowFilterAnalyzer::class);
+
+        // user() ist Anna; master() auf Kurse folgt Annas Rollen (nur offene Kurse).
+        $model = DynamicRecord::forTable($this->kurse);
+        $query = $model->newQuery();
+        app(RowAccess::class)->ruleForPerson($anna->fresh(), $this->kurse, $analyzer->compile('verantwortlich = user()', $this->kurse))->apply($query, $model->getTable(), 'id');
+        $this->assertSame(['a'], $query->pluck('titel')->all());
+
+        $this->record($this->lektionen, ['kurs' => $this->ids['a'], 'thema' => 'A1']);
+        $this->record($this->lektionen, ['kurs' => $this->ids['c'], 'thema' => 'C1']);
+        $model = DynamicRecord::forTable($this->lektionen);
+        $query = $model->newQuery();
+        app(RowAccess::class)->ruleForPerson($anna->fresh(), $this->lektionen, $analyzer->compile('master(kurs)', $this->lektionen))->apply($query, $model->getTable(), 'id');
+        $this->assertSame(['A1'], $query->pluck('thema')->all());
+        $this->assertSame($admin->id, Auth::id(), 'Die Anmeldung bleibt.');
     }
 
     public function test_two_people_in_one_process_get_their_own_rows(): void

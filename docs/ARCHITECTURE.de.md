@@ -622,6 +622,15 @@ durch Nr. n“ markiert.
     Architekturtests prüfen den App-Code, der Meta-Test die Tests. Alle `person`-Lesestellen waren nach Z2b schon
     gefiltert; Teil B brachte nur ihre Sicherheitstests. Die Seiten des Beispiel-Plugins Musikschule-Planung lesen bis
     EdElling/SAFT-XT-planung#138 weiter ohne Zeilenrechte (Kommentar im Code).
+    *Nachtrag (30.11.2026, Z2d umgesetzt, EdElling/SAFT-XT-planung#91):* Die Einschränkung *sehen* ist im
+    Rollenformular je Tabelle der App formulierbar (`RowRestrictionFields`: Formeleingabe wie im Table-Designer, Kurzwahl
+    `master(…)`, Zusammenfassung in Worten aus `RowFilterSummary`, Zähler zur Probe aus `RowRestrictionProbe` über
+    `RowAccess::ruleForPerson()` – die eine Regel für eine andere Person, zwei `system`-Lesestellen –, Hinweise bei
+    Feldern ohne Index und bei `activity_log.view`). Die Datenansicht und jede eingeschränkte Detailtabelle zeigen
+    „Eingeschränkte Ansicht (Rolle …)“ aus `RowAccess::restrictingRoles()` ohne weitere Abfrage. „Ansicht als Rolle
+    und Person“: `RoleSimulation` trägt die Person (`saft.simulated_user`, `work_items.simulated_user_id`, Migration
+    111) durch Request und Arbeiten; der Schlüssel von `RowAccess` hat sie als dritten Teil, `user()` ist unter der
+    Ansicht die gewählte Person, sonst leer. `Role::copyAs()` kopiert die Einschränkungen mit. Plugin-API bleibt 1.13.
 38. **Einschränkung als dritter Auswertungsweg der Formelsprache** (29.11.2026, B-020, ROW_ACCESS.md §4.2). Der
     `RowFilterCompiler` übersetzt den JSON-Baum einer Formel in Aufrufe des Query Builders: Felder, Systemspalten,
     Vergleiche, `and`/`or`, leer, Pfade über mehrere Ebenen als `whereIn(fk, Unterabfrage)`, `exists()` als
@@ -712,3 +721,11 @@ durch Nr. n“ markiert.
     Exporte vor dem Nachführen von `saft.version` gültig sind. KI: Typ `user` im Vorschlagsschema ohne Vorbelegung (keine
     weitere Eigenschaft wegen der Grenze der Grammatik). Sicherung: `user` als Ganzzahl; Wiederherstellen ohne
     Vorbelegung (Nr. 34). Keine Migration, keine neue Lesestelle, Plugin-API unverändert.
+    *Nachtrag (30.11.2026, Z2d umgesetzt, EdElling/SAFT-XT-planung#91):* `roles[].row_access = [{table, view,
+    formula}]` in `saft-app/1`: Tabelle über ihre uuid, der Baum *sehen* mit `field_key`, `path_keys`, `master_key`,
+    `exists.table_key`/`via_key` statt IDs (`RowFilterKeys`), der Formeltext nur zur Lesbarkeit; `app.saft_min =
+    0.12.0`, sobald eine Rolle Einschränkungen hat. Der Validator prüft die Schlüssel gegen die Definition,
+    `AppInstaller::rowRestrictions()` übersetzt sie in IDs und kompiliert den Baum gegen die angelegte Tabelle neu – ein
+    ungültiger Baum bricht die Installation ab, sonst sähe die Rolle stillschweigend alles; eine Kopie setzt die
+    Schlüssel über die Abbildung aus `newKeys()` um. Im Änderungsplan ist ein geändertes `row_access` heikel, der
+    Ausführer ersetzt den Stand der Rolle.

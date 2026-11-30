@@ -339,6 +339,7 @@ final class ChangeExecutor
             $role = Role::query()->create(['uuid' => $step->key, 'name' => $this->installer->roleName((string) $step->target['name'], (string) ($app->prefix ?? '')), 'guard_name' => 'web', 'app_id' => $app->id]);
             $role->syncPermissions($permissions((array) ($step->target['permissions'] ?? [])));
             $role->hiddenMenus()->sync($this->menuIds((array) ($step->target['hidden_menus'] ?? [])));
+            $this->installer->rowRestrictions($role, (array) ($step->target['row_access'] ?? []));
             $this->done[] = $step->label;
         }
 
@@ -359,6 +360,8 @@ final class ChangeExecutor
                         $role->hiddenMenus()->syncWithoutDetaching($this->menuIds(array_values(array_diff((array) $to, (array) $from))));
                         $role->hiddenMenus()->detach($this->menuIds(array_values(array_diff((array) $from, (array) $to))));
                     })(),
+                    // Einschränkungen der Zeilenrechte: der Stand des Pakets ersetzt den vorhandenen (B-020 Z2d).
+                    'row_access' => $this->installer->rowRestrictions($role, (array) ($to ?? [])),
                     default => null,
                 };
             }

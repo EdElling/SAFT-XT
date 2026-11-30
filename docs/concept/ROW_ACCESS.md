@@ -1,7 +1,7 @@
 # Konzept: Rechte auf Zeilenebene in SAFT XT
 
 Stand: 30.11.2026 · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 geplant für
-v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b, Z2a, Z2b und Z2c am 30.11.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14, 16, 17, 18 und 19), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
+v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b, Z2a, Z2b, Z2c und Z2d am 30.11.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14, 16, 17, 18, 19 und 20), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
 27.11.2026, ergänzt um Hierarchien (Abschnitt 5) und Datenstufen des KI-Agenten (Abschnitt 10) · Backlog: B-020
 (Grundlage für B-134) · Architekturentscheidungen Nr. 37–40
 
@@ -366,23 +366,33 @@ Bewusst **in Kauf genommen** (gehört ins Admin-Handbuch):
 
 ## 8. Bedienung
 
-**Rollenformular:** Je Tabelle mit Recht *sehen* gibt es eine aufklappbare Zeile „**Nur Datensätze, für die gilt …**“
-mit dem Formeleditor (Feldauswahl inklusive Pfade über Verknüpfungen) und optional „**Ändern und Löschen nur, wenn …**“.
-Neben jeder Einschränkung stehen:
+**Rollenformular** (Z2d umgesetzt): Der Reiter **Zeilenrechte** (nach „Tabellenrechte“, dem bisherigen Reiter
+„Datenrechte“) zeigt den Abschnitt „**Nur Datensätze, für die gilt …**“ mit einer Zeile je Tabelle, die im Reiter
+Tabellenrechte ein Recht hat (`RowRestrictionFields`; die Matrix ist live, ein Haken lässt die Zeile sofort
+erscheinen; Z2d-j). Je Zeile
+der Formeleditor wie im Table-Designer (Textarea mit Prüfung beim Tippen über `RowFilterAnalyzer::compile()`, Fehler
+mit Stelle am Feld; Bausteine: Felder, Pfade über Verknüpfungen eine Ebene tief, Systemspalten, Kind-Tabellen für
+`exists()`, Funktionen und Vergleiche; **Kurzwahl „wie Master-Tabelle“** je Verknüpfung schreibt `master(…)`) und
+optional ab Z3b „**Ändern und Löschen nur, wenn …**“. Neben jeder Einschränkung stehen:
 
-- eine **Zusammenfassung in Worten**: „Nur Kurse, deren Lehrperson ich bin“. Sie wird aus der Formel erzeugt (Texte in
-  `lang/`), nicht gespeichert.
-- ein **Zähler zur Probe**: „Für *Anna Muster* wären 12 von 340 Kursen sichtbar“, für eine wählbare Person mit dieser
-  Rolle
-- ein Hinweis bei Feldern ohne Index und bei `activity_log.view` (Abschnitt 7)
+- eine **Zusammenfassung in Worten** als Beschreibung der Zeile: „Nur Kurse, bei denen ‚Verantwortlich‘ die angemeldete
+  Person ist.“ (`RowFilterSummary`, Texte `row_access.summary.*` in `lang/`), nicht gespeichert.
+- ein **Zähler zur Probe**: „Für Anna Muster wären 12 von 340 Datensätzen in ‚Kurse‘ sichtbar.“ für eine wählbare
+  Person (Mitglieder der Rolle, sonst aktive Personen mit einer Rolle der App; `RowRestrictionProbe` über
+  `RowAccess::ruleForPerson()`, Z2d-b)
+- ein Hinweis bei Feldern ohne Index (`CustomField::needsIndex()`, nicht eindeutig) unter der Eingabe und ein Callout
+  bei `activity_log.view` (Abschnitt 7)
 
-**Datenansicht:** Ein kleiner Hinweis über der Liste „Eingeschränkte Ansicht (Rolle *Lehrperson*)“, damit niemand
-fehlende Datensätze für einen Fehler hält.
+**Datenansicht:** Ein kleiner Hinweis über der Liste „Eingeschränkte Ansicht (Rolle „Lehrperson“)“ und als
+Beschreibung jeder eingeschränkten Detailtabelle, damit niemand fehlende Datensätze für einen Fehler hält. Genannt
+werden die Rollen der Person mit Recht *sehen* und Einschränkung; kein Hinweis, wenn eine Rolle alles zulässt
+(`RowAccess::restrictingRoles()`, aus den geladenen Einschränkungen, keine Abfrage).
 
 **„Ansicht als Rolle und Person“:** Unter „Ansicht als Rolle“ gibt es keine echte Person, `user()` und `me()` wären
-leer. Der Super-Admin kann deshalb zusätzlich eine **Person wählen**. Die Wahl steht in der Session und für Arbeiten
-in `work_items.simulated_user_id` (neben `simulated_roles`), damit Export, Dokumente und Sammeländerung im Hintergrund
-dieselbe Sicht haben.
+leer. Der Super-Admin kann deshalb auf der Seite „Ansicht als Rolle“ zusätzlich eine **Person wählen**. Die Wahl steht
+in der Session (`saft.simulated_user`) und für Arbeiten in `work_items.simulated_user_id` (neben `simulated_roles`),
+damit Export, Dokumente und Sammeländerung im Hintergrund dieselbe Sicht haben. Das Band nennt Rollen und Person; die
+Rechte bleiben die der Rollen.
 
 **Sprachen:** Alle neuen Texte stehen in `lang/` in allen verfügbaren Sprachen (Nr. 36); die Einschränkung selbst ist
 eine Formel und nicht übersetzbar.
@@ -409,8 +419,10 @@ eine Formel und nicht übersetzbar.
 ## 10. Apps, App-Definition, KI
 
 - Einschränkungen gehören zu den **Rechten einer Rolle** und gehen mit der Rolle in die App-Definition `saft-app/1`
-  (additiv `roles[].row_access`, Felder über ihre uuid). Beim Aktualisieren gilt eine geänderte Einschränkung als
-  **heikel** (Rechte ändern sich).
+  (additiv `roles[].row_access = [{table, view, formula}]`: Tabelle über ihre uuid, der Baum *sehen* mit `field_key`,
+  `path_keys`, `master_key`, `exists.table_key`/`via_key` statt IDs, der Formeltext nur zur Lesbarkeit; Z2d-d). Der
+  Installer übersetzt die Schlüssel in IDs und kompiliert den Baum gegen die angelegte Tabelle neu; ein ungültiger
+  Baum bricht ab. Beim Aktualisieren gilt eine geänderte Einschränkung als **heikel** (Rechte ändern sich).
 - **`app.saft_min`** (neu, Nr. 40): Enthält eine Definition Einschränkungen oder Benutzer-Felder, steht dort die
   kleinste SAFT-Version. Ab 0.12 lehnt der Validator Definitionen für eine neuere Version ab; so verliert eine
   künftige Definition keine Rechte stillschweigend in einer älteren Installation.
@@ -439,7 +451,7 @@ eine Einschränkung anlegen; Commits davor ändern für Anwender nichts.
 | **Z2a Einschränkung als Formel** | Tabelle `row_restrictions` (Migration), Parser mit Pfaden über mehrere Ebenen, `RowFilterCompiler` (Teilmenge, `exists`, `user()`, Systemspalten), `FormulaCheck` im Kontext Zeilenrecht, FORMULA_SPEC und Konformitätsfälle auf drei Datenbanken, Baum mit Feld-IDs und `Printer`, „wie Master-Tabelle“, Pfade mit Papierkorb, Dienst `RowAccess` (Oder, zu bei Fehler, Schlüssel je Person/Rollen/App), `Usages` (entfernen, deaktivieren, Typwechsel). Noch ohne Wirkung | L |
 | **Z2b Durchsetzung in der Oberfläche** | `RowAccessScope`, `withoutRowAccess()` an allen `system`-Stellen, Architekturtest (auch gegen `withoutGlobalScopes()` ohne Argument), `read-sites.json` mit mehreren Einordnungen je Datei, Test zweier Arbeiten verschiedener Personen in einem Prozess, Datenansicht, Detailtabelle, Kaskade, Auswahl und Bezeichnung von Verknüpfungen, Vorschau, Papierkorb, Direktaufruf → 404, `QueryBudgetTest`, Messfall, Sicherheitstests | L |
 | **Z2c Übrige Lesestellen** | Auswertungen je Alias, `ReportLinks`, Export, Dokumente, Dateien, Sammeländerung, Kopieren, Import-Zuordnung, Verlauf, Inventur der Query-Builder-Lesestellen, Datenstände, **Plugin-API 1.13** (Schnappschuss, Changelog, Entwicklerhandbuch, Beispiel-Plugins, Hinweis im Systemprotokoll bei Listenern), Sicherheitstests mit Meta-Test | L |
-| **Z2d Rollenformular und Ansicht** | Einschränkung *sehen* im Rollenformular (Editor mit Pfaden, Kurzwahl „wie Master-Tabelle“, Zusammenfassung, Zähler, Hinweise), „Eingeschränkte Ansicht“, „Ansicht als Rolle und Person“ (Session, `work_items.simulated_user_id`, Migration), `saft-app/1` mit `row_access` und `saft_min`, Änderungsplan „heikel“, Handbücher | L |
+| **Z2d Rollenformular und Ansicht** (umgesetzt 30.11.2026) | Einschränkung *sehen* im Rollenformular (Editor mit Pfaden, Kurzwahl „wie Master-Tabelle“, Zusammenfassung, Zähler, Hinweise), „Eingeschränkte Ansicht“, „Ansicht als Rolle und Person“ (Session, `work_items.simulated_user_id`, Migration), `saft-app/1` mit `row_access` und `saft_min`, Änderungsplan „heikel“, Handbücher | L |
 | **Z3a Schreibphase** | Phase „Zeilenrecht“ (Abschnitt 6.1) mit Klammerung je Rolle und Test, `WriteOptions::withoutRowAccess()`, Verknüpfungsziel sichtbar, Import, Sammeländerung, Rückgängig, Papierkorb, Plugin-API (Verhalten, ohne neue Signatur), Meldungen | M |
 | **Z3b Ändern im Rollenformular** | zweite Einschränkung „Ändern und Löschen nur, wenn …“, Knöpfe je Zeile, App-Definition, Handbücher | M |
 | **Z4 Personen-Tabellen** | `me('tabelle')`, `has_role()`; Musikschule: *Lehrpersonen* mit Benutzer-Feld, Rolle „Lehrperson“ (B-134) als Prüfstein | später |
@@ -638,3 +650,39 @@ Begründung und hält das im Abschnitt „Ergebnis“ des Etappen-Issues fest.
       `withoutAuthorization()`, Hinweis genau einmal). Alle vorhandenen Lesestellen waren schon gefiltert, kein Code musste
       nachgezogen werden; neu nur `PluginListenerScope` (scoped im `AppServiceProvider`) und `DataTable::records()`. Trait
       `Tests\Concerns\RestrictsRows` für Rollen mit Einschränkungen. Grün auf PostgreSQL, MySQL und MariaDB.
+20. **Entscheide zur Umsetzung von Z2d** (30.11.2026, nach Empfehlung; #91):
+    - **Z2d-a Formeleingabe:** Textarea und Bausteine des Table-Designers wiederverwendet (`data-formula-input`,
+      `filament.components.formula-picker`), eigene Bausteine für den Kontext Zeilenrecht in `RowRestrictionFields`;
+      Pfade eine Ebene tief als Bausteine, tiefere tippt man; Kurzwahl „wie Master-Tabelle“ je Verknüpfung.
+    - **Z2d-b Zähler:** `RowAccess::ruleForPerson($person, $tabelle, $baum)` baut die Regel für die gegebene Person
+      (`user()` = sie, `master()` über ihre Rollen), ohne die Anmeldung zu wechseln; `RowRestrictionProbe` zählt sichtbar
+      und gesamt mit `withoutRowAccess()` – beide `system` in `read-sites.json`, weil der Filter der angemeldeten Person
+      an beiden Stellen falsch wäre.
+    - **Z2d-c Hinweis:** in der Liste (Text über der Tabelle, nicht im Subheading) und je Detailtabelle (Beschreibung);
+      genannt werden alle Rollen mit Recht *sehen* und Einschränkung, keiner, wenn eine Rolle alles zulässt.
+    - **Z2d-d `row_access`:** Baum mit uuids (`RowFilterKeys`), Formeltext nur zur Lesbarkeit; Validator prüft die
+      Schlüssel, der Installer kompiliert `print(baum)` gegen die angelegte Tabelle; ein ungültiger Baum bricht die
+      Installation ab (sonst sähe die Rolle stillschweigend alles); eine Kopie (`asCopy()`) setzt die Schlüssel über die
+      Abbildung alter → neuer Schlüssel um.
+    - **Z2d-e Person wählen:** optionales durchsuchbares `Select` auf der Seite „Ansicht als Rolle“; der Menüeintrag
+      bleibt, das Band nennt Rollen und Person („…, als Anna Muster“); Protokoll mit Person.
+    - **Z2d-f Arbeiten:** Migration 111 `work_items.simulated_user_id` (ohne Fremdschlüssel wie Benutzer-Felder),
+      `WorkService::create()` schreibt, `WorkRunner::within()` wendet an; eine gelöschte Person wird weggelassen.
+    - **Z2d-g `RowAccess`:** Schlüssel mit der Person als drittem Teil; `user()` unter der Ansicht die gewählte Person,
+      sonst leer (Z2a-g bleibt).
+    - **Z2d-h Kopieren:** `Role::copyAs()` kopiert Einschränkungen der Tabellen der Ziel-App.
+    - **Z2d-i Hinweise:** Felder im Baum ohne Index (`needsIndex()` falsch und nicht eindeutig) als Hilfetext;
+      `activity_log.view` angehakt und eine Einschränkung gesetzt → Callout.
+    - **Z2d-j** (vom Nutzer entschieden): eigener Reiter **Zeilenrechte** nach **Tabellenrechte** (so heisst der Reiter
+      „Datenrechte“ jetzt); der Abschnitt ist immer aufgeklappt, die Zeilen der Tabellen anfangs zugeklappt (die Zusammenfassung
+      steht in der Kopfzeile), mit genau den Tabellen, die im Reiter Tabellenrechte ein Recht haben.
+      Dafür meldet die Matrix jeden Haken live an den Server (`DataPermissionMatrix::live()`); beim Laden des Formulars
+      kommen die Tabellen aus den gespeicherten Rechten, damit die Formelfelder ihren Text bekommen. Ohne Recht *sehen*
+      wirkt die Bedingung nicht (Z2b-i), der Hilfetext sagt das.
+    - **Ergebnis (30.11.2026, umgesetzt, #91):** Z2d-a bis Z2d-j umgesetzt. Zusammenfassung `RowFilterSummary` mit
+      Bezeichnungen der Felder (Pfad mit „›“), Auswahlwerte mit ihrer Bezeichnung, Ja/Nein als Ja/Nein, `and`/`or`
+      geklammert, wo die Stufe wechselt. Lesestellen: `RowRestrictionProbe` `system` 2. `QueryBudgetTest` bleibt bei
+      +1 (`RowAccessHintTest`). Plugin-API unverändert (1.13). Handbücher: Anwender 4.1, FAQ „Ich sehe nicht alle
+      Datensätze“, Admin Kap. 2 (Bedingung, Bausteine, Kurzwahl, Zusammenfassung, Zähler, Hinweise, hingenommene
+      Punkte, Ansicht als Rolle und Person) und Kap. 12, Entwickler Kap. 19 und App-Definition, je de/en/fr/it bzw.
+      de/en. Browser: `RowAccessTest` (ROL-27 bis ROL-29). Nachtrag zu Nr. 37 und 40 in ARCHITECTURE.
