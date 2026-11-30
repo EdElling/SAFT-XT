@@ -1,0 +1,335 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\DynamicData\RowAccess;
+
+use App\DynamicData\CustomTableLookup;
+use App\DynamicData\DynamicDataNamespace;
+use App\DynamicData\Formula\FormulaException;
+use App\Models\CustomField;
+use App\Models\CustomTable;
+use Closure;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+
+/**
+ * Übersetzt den Baum einer Einschränkung (RowFilterTree) in Aufrufe des Query Builders – der dritte Auswertungsweg der
+ * Formelsprache (B-020 Z2a, ARCHITECTURE Nr. 38). Kein Raw-SQL, keine Dialektklasse:
+ *
+ * - Vergleich → `where`; Leer wie die Leer-Regel: ein Vergleich mit leerer Seite ist nicht erfüllt (NULL in SQL, bei
+ *   Auswahlfeldern zusätzlich `''`), `isblank()` wie EmptyFilter
+ * - Pfad → verschachteltes `whereIn(verknüpfung, Unterabfrage)`, **mit** Papierkorb (Z2a-c); `isblank()` über einen
+ *   Pfad ist auch bei leerer Verknüpfung erfüllt
+ * - `exists()` → `whereExists`, **ohne** Papierkorb
+ * - `master(x)` → `whereIn(x, gefilterter Master)` mit Papierkorb; Master ohne Einschränkung: Feld gesetzt (Z2a-d)
+ * - `user()` als fester Wert; ohne Person nicht erfüllt (Z2a-g)
+ *
+ * prepare() löst den Baum gegen die aktuellen Metadaten auf und wirft, wenn er nicht (mehr) gültig ist; die gelieferte
+ * Funktion hängt die Bedingung an eine Abfrage und wirft nicht mehr.
+ */
+final class RowFilterCompiler
+{
+    /** Fortlaufend über alle Abfragen, damit Aliase verschiedener Bedingungen in einer Abfrage nie zusammenfallen. */
+    private static int $aliases = 0;
+
+    public function __construct(private readonly CustomTableLookup $lookup, private readonly DynamicDataNamespace $namespace) {}
+
+    /**
+     * @param  array<string, mixed>  $tree
+     * @param  list<int>  $chain  Tabellen-IDs der master()-Kette bis hier (Kreis- und Tiefenprüfung)
+     * @return Closure(EloquentBuilder<*>|QueryBuilder, string): void Bedingung für die Spalten unter einem Tabellennamen bzw. Alias
+     *
+     * @throws FormulaException wenn der Baum nicht gültig ist
+     */
+    public function prepare(CustomTable $table, array $tree, RowFilterContext $context, array $chain = []): Closure
+    {
+        return $this->condition($tree, $table, $context, $chain, 0);
+    }
+
+    /** Tabellenname in Abfragen: Designer-Tabelle im Namensraum oder die angebundene Tabelle. */
+    public function tableName(CustomTable $table): string
+    {
+        return $table->isExternal() ? $table->external_schema.'.'.$table->external_table : $this->namespace->qualify($table->name);
+    }
+
+    /**
+     * @param  array<string, mixed>  $node
+     * @param  list<int>  $chain
+     * @return Closure(EloquentBuilder<*>|QueryBuilder, string): void
+     */
+    private function condition(array $node, CustomTable $table, RowFilterContext $context, array $chain, int $depth): Closure
+    {
+        if (isset($node['op']) && in_array($node['op'], ['and', 'or'], true)) {
+            $left = $this->condition((array) $node['left'], $table, $context, $chain, $depth);
+            $right = $this->condition((array) $node['right'], $table, $context, $chain, $depth);
+
+            if ($node['op'] === 'and') {
+                return static function (EloquentBuilder|QueryBuilder $q, string $a) use ($left, $right): void {
+                    $q->where(static fn ($x) => $left($x, $a))->where(static fn ($x) => $right($x, $a));
+                };
+            }
+
+            return static function (EloquentBuilder|QueryBuilder $q, string $a) use ($left, $right): void {
+                $q->where(static fn ($x) => $x->where(static fn ($y) => $left($y, $a))->orWhere(static fn ($y) => $right($y, $a)));
+            };
+        }
+
+        if (isset($node['op'])) {
+            return $this->comparison($node, $table, $context, $depth);
+        }
+
+        if (($node['call'] ?? null) === 'isblank') {
+            return $this->reference((array) ($node['args'][0] ?? []), $table, $depth, null, static function (EloquentBuilder|QueryBuilder $q, string $column, string $kind): void {
+                if ($kind === RowFilterTypes::SELECT) {
+                    $q->where(static fn ($w) => $w->whereNull($column)->orWhere($column, ''));
+                } else {
+                    $q->whereNull($column);
+                }
+            }, true);
+        }
+
+        if (isset($node['master_id'])) {
+            return $this->master((int) $node['master_id'], $table, $context, $chain);
+        }
+
+        if (isset($node['exists'])) {
+            return $this->exists((array) $node['exists'], $table, $context, $chain, $depth);
+        }
+
+        if (isset($node['field_id']) || isset($node['system'])) {
+            return $this->reference($node, $table, $depth, RowFilterTypes::BOOLEAN, static function (EloquentBuilder|QueryBuilder $q, string $column): void {
+                $q->where($column, true);
+            });
+        }
+
+        throw self::invalid();
+    }
+
+    /**
+     * @param  array<string, mixed>  $node
+     * @return Closure(EloquentBuilder<*>|QueryBuilder, string): void
+     */
+    private function comparison(array $node, CustomTable $table, RowFilterContext $context, int $depth): Closure
+    {
+        $op = (string) $node['op'];
+        $right = (array) $node['right'];
+        $user = ($right['call'] ?? null) === 'user';
+
+        if (! $user && ! isset($right['num']) && ! isset($right['str'])) {
+            throw self::invalid();
+        }
+
+        $userId = $context->userId;
+
+        return $this->reference((array) $node['left'], $table, $depth, null, static function (EloquentBuilder|QueryBuilder $q, string $column, string $kind) use ($op, $right, $user, $userId): void {
+            if ($user) {
+                // Ohne Person ist user() leer: kein Vergleich erfüllt (Z2a-g).
+                $userId === null ? $q->whereIn($column, []) : $q->where($column, $op, $userId);
+
+                return;
+            }
+
+            $value = match ($kind) {
+                RowFilterTypes::INTEGER => (int) $right['num'],
+                RowFilterTypes::BOOLEAN => (string) $right['num'] === '1',
+                RowFilterTypes::DECIMAL => (string) $right['num'],
+                default => (string) ($right['str'] ?? ''),
+            };
+
+            $q->where($column, $op, $value);
+
+            // Leertext ist bei Auswahlfeldern leer: auch `<>` ist dann nicht erfüllt (Leer-Regel).
+            if ($kind === RowFilterTypes::SELECT && $op === '<>') {
+                $q->where($column, '<>', '');
+            }
+        }, check: static function (string $kind) use ($op, $user, $right): bool {
+            return in_array($op, RowFilterTypes::OPERATORS[$kind], true)
+                && ($kind === RowFilterTypes::PERSON) === $user
+                && match ($kind) {
+                    RowFilterTypes::INTEGER, RowFilterTypes::DECIMAL, RowFilterTypes::BOOLEAN => isset($right['num']),
+                    RowFilterTypes::PERSON => true,
+                    default => isset($right['str']),
+                };
+        });
+    }
+
+    /**
+     * Feld, Systemspalte oder Pfad; $terminal setzt die Bedingung auf die Spalte des letzten Glieds.
+     *
+     * @param  array<string, mixed>  $node
+     * @param  Closure(EloquentBuilder<*>|QueryBuilder, string, string): void  $terminal  Abfrage, Spalte, Art
+     * @param  (Closure(string): bool)|null  $check  Art passt zur Bedingung?
+     * @return Closure(EloquentBuilder<*>|QueryBuilder, string): void
+     */
+    private function reference(array $node, CustomTable $table, int $depth, ?string $expectedKind, Closure $terminal, bool $blank = false, ?Closure $check = null): Closure
+    {
+        $hops = [];
+        $current = $table;
+        $pathIds = array_map('intval', (array) ($node['path_ids'] ?? []));
+
+        if ($depth + count($pathIds) > RowFilterAnalyzer::MAX_DEPTH) {
+            throw self::invalid();
+        }
+
+        foreach ($pathIds as $id) {
+            $relation = $this->field($current, $id);
+
+            if (RowFilterTypes::kind($relation) !== RowFilterTypes::RELATION) {
+                throw self::invalid();
+            }
+
+            $target = $this->target($current, $relation);
+            $hops[] = [$relation->name, $this->tableName($target), (string) $target->keyColumn()];
+            $current = $target;
+        }
+
+        if (isset($node['system'])) {
+            $column = (string) $node['system'];
+            $kind = RowFilterTypes::isSystem($column) && ! $current->isExternal() ? RowFilterTypes::SYSTEM[$column] : throw self::invalid();
+        } else {
+            $field = $this->field($current, (int) ($node['field_id'] ?? 0));
+            $column = $field->name;
+            $kind = RowFilterTypes::kind($field) ?? throw self::invalid();
+        }
+
+        if (($expectedKind !== null && $kind !== $expectedKind) || ($check !== null && ! $check($kind)) || ($kind === RowFilterTypes::RELATION && ! $blank)) {
+            throw self::invalid();
+        }
+
+        $apply = function (EloquentBuilder|QueryBuilder $q, string $qualifier, int $index) use (&$apply, $hops, $column, $kind, $terminal, $blank): void {
+            if ($index === count($hops)) {
+                $terminal($q, $qualifier.'.'.$column, $kind);
+
+                return;
+            }
+
+            [$relation, $targetTable, $key] = $hops[$index];
+            $alias = $this->alias();
+            // Mit Papierkorb: Die Zuordnung besteht weiter, auch wenn der Master gelöscht ist (Z2a-c).
+            $sub = static function (QueryBuilder $s) use ($apply, $targetTable, $alias, $key, $index): void {
+                $s->from($targetTable.' as '.$alias)->select($alias.'.'.$key);
+                $apply($s, $alias, $index + 1);
+            };
+
+            if ($blank) {
+                $q->where(static fn ($w) => $w->whereNull($qualifier.'.'.$relation)->orWhereIn($qualifier.'.'.$relation, $sub));
+            } else {
+                $q->whereIn($qualifier.'.'.$relation, $sub);
+            }
+        };
+
+        return static fn (EloquentBuilder|QueryBuilder $q, string $qualifier) => $apply($q, $qualifier, 0);
+    }
+
+    /**
+     * @param  list<int>  $chain
+     * @return Closure(EloquentBuilder<*>|QueryBuilder, string): void
+     */
+    private function master(int $relationId, CustomTable $table, RowFilterContext $context, array $chain): Closure
+    {
+        $relation = $this->field($table, $relationId);
+
+        if (RowFilterTypes::kind($relation) !== RowFilterTypes::RELATION) {
+            throw self::invalid();
+        }
+
+        $target = $this->target($table, $relation);
+        $chain = [...$chain, (int) $table->id];
+
+        // Zur Sicherheit auch hier (der Analyzer lehnt Kreise beim Speichern ab, Z2a-e).
+        if (in_array((int) $target->id, $chain, true) || count($chain) > RowFilterAnalyzer::MAX_DEPTH) {
+            throw self::invalid();
+        }
+
+        $rule = ($context->masterRule)($target, $chain);
+        $column = $relation->name;
+        $targetTable = $this->tableName($target);
+        $key = (string) $target->keyColumn();
+
+        if ($rule->isAll()) {
+            return static function (EloquentBuilder|QueryBuilder $q, string $a) use ($column): void {
+                $q->whereNotNull($a.'.'.$column);
+            };
+        }
+
+        if ($rule->isNone()) {
+            return static function (EloquentBuilder|QueryBuilder $q, string $a) use ($column): void {
+                $q->whereIn($a.'.'.$column, []);
+            };
+        }
+
+        return function (EloquentBuilder|QueryBuilder $q, string $a) use ($rule, $column, $targetTable, $key): void {
+            $alias = $this->alias();
+            $q->whereIn($a.'.'.$column, static function (QueryBuilder $s) use ($rule, $targetTable, $alias, $key): void {
+                $s->from($targetTable.' as '.$alias)->select($alias.'.'.$key);
+                $rule->apply($s, $alias, $key);
+            });
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $exists
+     * @param  list<int>  $chain
+     * @return Closure(EloquentBuilder<*>|QueryBuilder, string): void
+     */
+    private function exists(array $exists, CustomTable $table, RowFilterContext $context, array $chain, int $depth): Closure
+    {
+        $child = $this->lookup->byId((int) ($exists['table_id'] ?? 0));
+
+        if ($child === null || $child->isExternal() || $table->isExternal() || $depth + 1 > RowFilterAnalyzer::MAX_DEPTH) {
+            throw self::invalid();
+        }
+
+        $via = $this->field($child, (int) ($exists['via_id'] ?? 0));
+
+        if (RowFilterTypes::kind($via) !== RowFilterTypes::RELATION || ($via->optionsArray()['table'] ?? null) !== $table->name) {
+            throw self::invalid();
+        }
+
+        // Die Kind-Datensätze entscheiden über die Sichtbarkeit dieser Tabelle: master() darin gehört zur Kette.
+        $condition = $this->condition((array) ($exists['cond'] ?? []), $child, $context, [...$chain, (int) $table->id], $depth + 1);
+        $childTable = $this->tableName($child);
+        $column = $via->name;
+        $key = (string) $table->keyColumn();
+
+        return function (EloquentBuilder|QueryBuilder $q, string $a) use ($condition, $childTable, $column, $key): void {
+            $alias = $this->alias();
+            // Ohne Papierkorb: Ein gelöschter Kind-Datensatz zählt nicht mehr (Z2a-c).
+            $q->whereExists(static function (QueryBuilder $s) use ($condition, $childTable, $column, $key, $alias, $a): void {
+                $s->from($childTable.' as '.$alias)->select($alias.'.'.$column)
+                    ->whereColumn($alias.'.'.$column, $a.'.'.$key)
+                    ->whereNull($alias.'.deleted_at');
+                $condition($s, $alias);
+            });
+        };
+    }
+
+    /** Aktives Feld einer Tabelle über seine ID. */
+    private function field(CustomTable $table, int $id): CustomField
+    {
+        return $table->fields->first(static fn (CustomField $f): bool => (int) $f->id === $id && $f->is_active) ?? throw self::invalid();
+    }
+
+    /** Zieltabelle einer Verknüpfung in derselben Verbindung, mit einzelnem Schlüssel. */
+    private function target(CustomTable $table, CustomField $relation): CustomTable
+    {
+        $target = $this->lookup->byName((string) ($relation->optionsArray()['table'] ?? ''));
+
+        if ($target === null || $target->keyColumn() === null || RowFilterAnalyzer::connectionOf($target) !== RowFilterAnalyzer::connectionOf($table)) {
+            throw self::invalid();
+        }
+
+        return $target;
+    }
+
+    private function alias(): string
+    {
+        return 'rf'.(++self::$aliases);
+    }
+
+    private static function invalid(): FormulaException
+    {
+        return FormulaException::general(__('row_access.errors.invalid'));
+    }
+}

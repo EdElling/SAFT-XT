@@ -336,8 +336,8 @@ final class FormulaAnalyzer
      */
     private static function assertType(CustomField $field, string $label, int $pos, bool $comparable): void
     {
-        // Benutzer-Felder (B-020 Z1-c): erst mit dem Kontext Zeilenrecht (Z2a); ein gespeicherter Wert darf nicht davon
-        // abhängen, wer gespeichert hat.
+        // Benutzer-Felder (B-020 Z1-c, Z2a-m): nur im Kontext Zeilenrecht (RowFilterAnalyzer); ein gespeicherter Wert darf
+        // nicht davon abhängen, wer gespeichert hat, und eine Benutzer-ID als fester Wert gilt nur in einer Installation.
         if ($field->type === FieldType::User) {
             throw FormulaException::at($pos, __('tables.formula.errors.user_field', ['field' => $label]));
         }
@@ -476,6 +476,11 @@ final class FormulaAnalyzer
         }
 
         if (isset($node['path'])) {
+            // Pfade über mehrere Ebenen gibt es nur im Kontext Zeilenrecht (B-020 Z2a).
+            if (count($node['path']) !== 2) {
+                throw FormulaException::at($pos, __('tables.formula.errors.aggregate_path_depth', ['path' => implode('.', $node['path'])]));
+            }
+
             [$tableName, $fieldName] = $node['path'];
 
             if ($tableName !== $childName) {

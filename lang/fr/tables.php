@@ -317,7 +317,8 @@ return [
             'text_outside_comparison' => 'Un texte entre guillemets n’est possible que dans une comparaison, p. ex. type = \'Dépense\'.',
             'unterminated_text' => 'Le guillemet fermant manque.',
             'not_comparable' => '« :field » ne peut pas être comparé (fichier).',
-            'user_field' => '« :field » est un champ utilisateur et ne peut pas encore être utilisé dans les formules.',
+            'user_field' => '« :field » est un champ utilisateur et ne peut être utilisé que dans les restrictions des rôles, pas dans les formules.',
+            'aggregate_path_depth' => '« :path » : une agrégation n’accepte que « table.champ ».',
         ],
     ],
     'usages' => [

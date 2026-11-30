@@ -1,0 +1,405 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\DynamicData\RowAccess;
+
+use App\DynamicData\CustomTableLookup;
+use App\DynamicData\Formula\FormulaAnalyzer;
+use App\DynamicData\Formula\FormulaException;
+use App\DynamicData\Formula\Parser;
+use App\DynamicData\Schema\FieldDefinitionNormalizer;
+use App\Models\CustomField;
+use App\Models\CustomTable;
+use App\Models\RowRestriction;
+
+/**
+ * Prüft eine Einschränkung im Kontext Zeilenrecht (B-020 Z2a, ARCHITECTURE Nr. 38, FORMULA_SPEC) und liefert den Baum
+ * mit Feld-IDs (RowFilterTree). Erlaubt ist eine Teilmenge der Formelsprache, alles andere ist ein Fehler mit Position:
+ *
+ * - Bedingungen: Vergleich, `and`, `or`, Klammern, `isblank(x)`, ein Ja/Nein-Feld allein, `exists(kind, bedingung[,
+ *   verknüpfung])`, `master(verknüpfung)`
+ * - Vergleich: links ein Feld, ein Pfad über Verknüpfungen (`kurs.lehrperson.benutzer`) oder eine Systemspalte, rechts
+ *   ein fester Wert oder `user()` (Z2a-j); Werte passend zur Art des Felds (Z2a-l), Personen nur mit `user()` (Z2a-k)
+ * - höchstens 5 Ebenen für Pfade, exists() und Ketten aus master(); Pfade nur innerhalb einer Verbindung; Kreise über
+ *   master() abgelehnt (Z2a-e)
+ */
+final class RowFilterAnalyzer
+{
+    public const int MAX_DEPTH = 5;
+
+    /** Funktionen des Kontexts; `user`, `isblank`, `exists`, `master` sind gebaut. */
+    public const array FUNCTIONS = ['user' => [0, 0], 'isblank' => [1, 1], 'exists' => [2, 3], 'master' => [1, 1]];
+
+    /** Reserviert für spätere Etappen (FORMULA_SPEC §11): me/has_role (Z4), within (Z6), today/now (B-142). */
+    public const array RESERVED = ['me', 'has_role', 'within', 'today', 'now'];
+
+    private const array MIRRORED = ['=' => '=', '<>' => '<>', '<' => '>', '<=' => '>=', '>' => '<', '>=' => '<='];
+
+    public function __construct(private readonly Parser $parser, private readonly CustomTableLookup $lookup) {}
+
+    /**
+     * Formel lesen und prüfen.
+     *
+     * @return array<string, mixed> Baum mit Feld-IDs
+     *
+     * @throws FormulaException
+     */
+    public function compile(string $formula, CustomTable $table): array
+    {
+        $tree = $this->condition($this->parser->parse($formula), $table, 0);
+        $this->assertNoMasterCycle($table, $tree);
+
+        return $tree;
+    }
+
+    /**
+     * @param  array<string, mixed>  $node
+     * @return array<string, mixed>
+     */
+    private function condition(array $node, CustomTable $table, int $depth): array
+    {
+        $pos = (int) ($node['pos'] ?? 1);
+
+        if (isset($node['op']) && in_array($node['op'], ['and', 'or'], true)) {
+            return ['op' => $node['op'], 'left' => $this->condition((array) $node['left'], $table, $depth), 'right' => $this->condition((array) $node['right'], $table, $depth)];
+        }
+
+        if (isset($node['op']) && in_array($node['op'], Parser::COMPARISONS, true)) {
+            return $this->comparison($node, $table, $depth);
+        }
+
+        if (isset($node['op']) || isset($node['neg'])) {
+            throw FormulaException::at($pos, __('row_access.errors.arithmetic'));
+        }
+
+        if (isset($node['call'])) {
+            return $this->call($node, $table, $depth);
+        }
+
+        // Ein Ja/Nein-Feld allein ist eine Bedingung (bezahlt = bezahlt = 1).
+        if (isset($node['field']) || isset($node['path'])) {
+            [$ref, $kind, $label] = $this->reference($node, $table, $depth);
+
+            if ($kind === RowFilterTypes::BOOLEAN) {
+                return $ref;
+            }
+
+            throw FormulaException::at($pos, $kind === RowFilterTypes::RELATION
+                ? __('row_access.errors.relation', ['field' => $label])
+                : __('row_access.errors.condition_expected'));
+        }
+
+        throw FormulaException::at($pos, __('row_access.errors.condition_expected'));
+    }
+
+    /**
+     * @param  array<string, mixed>  $node
+     * @return array<string, mixed>
+     */
+    private function call(array $node, CustomTable $table, int $depth): array
+    {
+        $pos = (int) ($node['pos'] ?? 1);
+        $name = (string) $node['call'];
+        $args = array_values((array) $node['args']);
+
+        if (in_array($name, self::RESERVED, true)) {
+            throw FormulaException::at($pos, __('row_access.errors.reserved', ['function' => $name]));
+        }
+
+        [$min, $max] = self::FUNCTIONS[$name] ?? throw FormulaException::at($pos, __('row_access.errors.unknown_function', ['function' => $name]));
+
+        if (count($args) < $min || count($args) > $max) {
+            throw FormulaException::at($pos, __('row_access.errors.arguments', ['function' => $name]));
+        }
+
+        return match ($name) {
+            'isblank' => ['call' => 'isblank', 'args' => [$this->reference($args[0], $table, $depth)[0]]],
+            'exists' => $this->exists($args, $pos, $table, $depth),
+            'master' => $this->master($args[0], $table, $depth),
+            default => throw FormulaException::at($pos, __('row_access.errors.user_position')),
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $node
+     * @return array<string, mixed>
+     */
+    private function comparison(array $node, CustomTable $table, int $depth): array
+    {
+        $pos = (int) ($node['pos'] ?? 1);
+        $op = (string) $node['op'];
+        $left = (array) $node['left'];
+        $right = (array) $node['right'];
+
+        // user() = verantwortlich, 5 < menge: Wert links, Bezug rechts → umdrehen.
+        if (! self::isReference($left) && self::isReference($right)) {
+            [$left, $right, $op] = [$right, $left, self::MIRRORED[$op]];
+        }
+
+        if (! self::isReference($left)) {
+            throw FormulaException::at($pos, __('row_access.errors.value_expected'));
+        }
+
+        [$ref, $kind, $label] = $this->reference($left, $table, $depth);
+
+        if ($kind === RowFilterTypes::RELATION) {
+            throw FormulaException::at((int) ($left['pos'] ?? $pos), __('row_access.errors.relation', ['field' => $label]));
+        }
+
+        if (! in_array($op, RowFilterTypes::OPERATORS[$kind], true)) {
+            throw FormulaException::at($pos, __('row_access.errors.operator', ['operator' => $op, 'field' => $label, 'allowed' => implode(' ', RowFilterTypes::OPERATORS[$kind])]));
+        }
+
+        return ['op' => $op, 'left' => $ref, 'right' => $this->value($right, $kind, $label, $ref, $pos)];
+    }
+
+    /**
+     * Fester Wert passend zur Art (Z2a-l) oder user() bei Personen (Z2a-k).
+     *
+     * @param  array<string, mixed>  $node
+     * @param  array<string, mixed>  $ref
+     * @return array<string, mixed>
+     */
+    private function value(array $node, string $kind, string $label, array $ref, int $pos): array
+    {
+        $pos = (int) ($node['pos'] ?? $pos);
+        $isUser = ($node['call'] ?? null) === 'user' && ($node['args'] ?? []) === [];
+
+        if ($kind === RowFilterTypes::PERSON) {
+            return $isUser ? ['call' => 'user'] : throw FormulaException::at($pos, __('row_access.errors.person', ['field' => $label]));
+        }
+
+        if ($isUser) {
+            throw FormulaException::at($pos, __('row_access.errors.user_position'));
+        }
+
+        // -5: Vorzeichen vor einer Zahl
+        if (isset($node['neg']['num']) && ! isset($node['neg']['neg'])) {
+            $node = ['num' => '-'.$node['neg']['num']];
+        }
+
+        if (isset($node['str']) && (string) $node['str'] === '') {
+            throw FormulaException::at($pos, __('row_access.errors.empty_text', ['field' => $label]));
+        }
+
+        $number = isset($node['num']) ? (string) $node['num'] : null;
+        $text = isset($node['str']) ? (string) $node['str'] : null;
+
+        return match ($kind) {
+            RowFilterTypes::INTEGER => $number !== null && preg_match('/^-?\d+$/', $number) === 1 ? ['num' => $number] : throw FormulaException::at($pos, __('row_access.errors.integer', ['field' => $label])),
+            RowFilterTypes::DECIMAL => $number !== null ? ['num' => $number] : throw FormulaException::at($pos, __('row_access.errors.number', ['field' => $label])),
+            RowFilterTypes::BOOLEAN => in_array($number, ['0', '1'], true) ? ['num' => $number] : throw FormulaException::at($pos, __('row_access.errors.boolean', ['field' => $label])),
+            RowFilterTypes::DATE => $text !== null && self::isDate($text, false) ? ['str' => $text] : throw FormulaException::at($pos, __('row_access.errors.date', ['field' => $label])),
+            RowFilterTypes::DATETIME => $text !== null && self::isDate($text, true) ? ['str' => $text] : throw FormulaException::at($pos, __('row_access.errors.datetime', ['field' => $label])),
+            RowFilterTypes::SELECT => $this->choice($text, $ref, $label, $pos),
+            default => throw FormulaException::at($pos, __('row_access.errors.value_expected')),
+        };
+    }
+
+    /**
+     * Wert einer Auswahl: genau einer der gespeicherten Werte, gleich geschrieben (sonst verglichen MySQL und PostgreSQL
+     * verschieden).
+     *
+     * @param  array<string, mixed>  $ref
+     * @return array<string, mixed>
+     */
+    private function choice(?string $text, array $ref, string $label, int $pos): array
+    {
+        $field = CustomField::query()->find((int) ($ref['field_id'] ?? 0));
+        $values = $field instanceof CustomField ? FieldDefinitionNormalizer::choiceValues($field) : [];
+
+        if ($text === null || ! in_array($text, $values, true)) {
+            throw FormulaException::at($pos, __('row_access.errors.choice', ['value' => (string) $text, 'field' => $label, 'values' => implode(', ', $values)]));
+        }
+
+        return ['str' => $text];
+    }
+
+    private static function isDate(string $text, bool $withTime): bool
+    {
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}):(\d{2}))?$/', $text, $m) !== 1 || ! checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            return false;
+        }
+
+        return ! isset($m[4]) || ($withTime && (int) $m[4] < 24 && (int) $m[5] < 60 && (int) $m[6] < 60);
+    }
+
+    /** @param  array<string, mixed>  $node */
+    private static function isReference(array $node): bool
+    {
+        return isset($node['field']) || isset($node['path']);
+    }
+
+    /**
+     * Feld, Systemspalte oder Pfad über Verknüpfungen.
+     *
+     * @param  array<string, mixed>  $node
+     * @return array{0: array<string, mixed>, 1: string, 2: string} Baum, Art, Name für Meldungen
+     */
+    private function reference(array $node, CustomTable $table, int $depth): array
+    {
+        $pos = (int) ($node['pos'] ?? 1);
+
+        if (! self::isReference($node)) {
+            throw FormulaException::at($pos, ($node['call'] ?? null) === 'user'
+                ? __('row_access.errors.user_position')
+                : __('row_access.errors.value_expected'));
+        }
+
+        $names = isset($node['path']) ? array_map('strval', (array) $node['path']) : [(string) $node['field']];
+        $label = implode('.', $names);
+        $hops = [];
+        $current = $table;
+
+        if ($depth + count($names) - 1 > self::MAX_DEPTH) {
+            throw FormulaException::at($pos, __('row_access.errors.depth', ['max' => self::MAX_DEPTH]));
+        }
+
+        foreach (array_slice($names, 0, -1) as $name) {
+            $relation = $this->field($current, $name, $pos);
+
+            if (RowFilterTypes::kind($relation) !== RowFilterTypes::RELATION) {
+                throw FormulaException::at($pos, __('row_access.errors.not_relation', ['field' => $name, 'path' => $label]));
+            }
+
+            $current = $this->target($current, $relation, $label, $pos);
+            $hops[] = (int) $relation->id;
+        }
+
+        $last = $names[array_key_last($names)];
+        $field = $current->fields->first(static fn (CustomField $f): bool => $f->name === $last && $f->is_active);
+
+        if ($field === null && ! $current->isExternal() && RowFilterTypes::isSystem($last)) {
+            return [[...($hops === [] ? [] : ['path_ids' => $hops]), 'system' => $last], RowFilterTypes::SYSTEM[$last], $label];
+        }
+
+        $field = $this->field($current, $last, $pos);
+        $kind = RowFilterTypes::kind($field) ?? throw FormulaException::at($pos, __('row_access.errors.field_type', ['field' => $label]));
+
+        return [[...($hops === [] ? [] : ['path_ids' => $hops]), 'field_id' => (int) $field->id], $kind, $label];
+    }
+
+    private function field(CustomTable $table, string $name, int $pos): CustomField
+    {
+        $field = $table->fields->first(static fn (CustomField $f): bool => $f->name === $name && $f->is_active);
+
+        return $field ?? throw FormulaException::at($pos, __('row_access.errors.unknown_field', ['field' => $name, 'table' => $table->name]));
+    }
+
+    /** Zieltabelle einer Verknüpfung, nur innerhalb derselben Verbindung. */
+    private function target(CustomTable $table, CustomField $relation, string $label, int $pos): CustomTable
+    {
+        $target = $this->lookup->byName((string) ($relation->optionsArray()['table'] ?? ''));
+
+        if ($target === null) {
+            throw FormulaException::at($pos, __('row_access.errors.unknown_field', ['field' => $relation->name, 'table' => $table->name]));
+        }
+
+        if (self::connectionOf($target) !== self::connectionOf($table)) {
+            throw FormulaException::at($pos, __('row_access.errors.other_connection', ['path' => $label]));
+        }
+
+        return $target;
+    }
+
+    /** Verbindung einer Tabelle: app_data oder die angebundene Datenbank. */
+    public static function connectionOf(CustomTable $table): string
+    {
+        return $table->isExternal() ? 'ext:'.(int) $table->database_connection_id : 'app_data';
+    }
+
+    /**
+     * exists(kind, bedingung[, verknüpfung]): Kind-Datensätze, die über eine Verknüpfung auf den Datensatz zeigen.
+     *
+     * @param  list<array<string, mixed>>  $args
+     * @return array<string, mixed>
+     */
+    private function exists(array $args, int $pos, CustomTable $table, int $depth): array
+    {
+        if ($depth + 1 > self::MAX_DEPTH) {
+            throw FormulaException::at($pos, __('row_access.errors.depth', ['max' => self::MAX_DEPTH]));
+        }
+
+        $childName = isset($args[0]['field']) ? (string) $args[0]['field'] : throw FormulaException::at((int) ($args[0]['pos'] ?? $pos), __('row_access.errors.condition_expected'));
+        // Nur Designer-Tabellen haben Kind-Tabellen (in app_data); angebundene Tabellen bleiben in ihrer Verbindung.
+        $children = $table->isExternal() ? [] : FormulaAnalyzer::children($table->name);
+        $child = $children[$childName] ?? throw FormulaException::at($pos, __('row_access.errors.unknown_child', ['table' => $childName, 'parent' => $table->name]));
+        $via = isset($args[2]) ? (string) ($args[2]['field'] ?? '') : null;
+
+        if ($via === null && count($child['relations']) > 1) {
+            throw FormulaException::at($pos, __('row_access.errors.via_needed', ['table' => $childName, 'parent' => $table->name, 'relations' => implode(', ', $child['relations'])]));
+        }
+
+        if ($via !== null && ! in_array($via, $child['relations'], true)) {
+            throw FormulaException::at((int) ($args[2]['pos'] ?? $pos), __('row_access.errors.unknown_via', ['field' => $via, 'table' => $childName, 'parent' => $table->name]));
+        }
+
+        $childTable = $this->lookup->byName($childName) ?? $child['table'];
+        $relation = $this->field($childTable, $via ?? $child['relations'][0], $pos);
+
+        return ['exists' => [
+            'table_id' => (int) $childTable->id,
+            'via_id' => (int) $relation->id,
+            'explicit' => $via !== null,
+            'cond' => $this->condition($args[1], $childTable, $depth + 1),
+        ]];
+    }
+
+    /**
+     * master(verknüpfung): sichtbar, wenn der verknüpfte Master für die Person sichtbar ist (Z2a-d).
+     *
+     * @param  array<string, mixed>  $arg
+     * @return array<string, mixed>
+     */
+    private function master(array $arg, CustomTable $table, int $depth): array
+    {
+        $pos = (int) ($arg['pos'] ?? 1);
+        $name = isset($arg['field']) ? (string) $arg['field'] : throw FormulaException::at($pos, __('row_access.errors.condition_expected'));
+        $relation = $this->field($table, $name, $pos);
+
+        if (RowFilterTypes::kind($relation) !== RowFilterTypes::RELATION) {
+            throw FormulaException::at($pos, __('row_access.errors.not_relation', ['field' => $name, 'path' => 'master('.$name.')']));
+        }
+
+        $this->target($table, $relation, 'master('.$name.')', $pos);
+
+        return ['master_id' => (int) $relation->id];
+    }
+
+    /**
+     * Ketten aus master() über die gespeicherten Einschränkungen *sehen* aller Rollen: kein Kreis (auch kein Selbstverweis),
+     * höchstens MAX_DEPTH Glieder. Der Compiler prüft zur Laufzeit noch einmal.
+     *
+     * @param  array<string, mixed>  $tree
+     */
+    private function assertNoMasterCycle(CustomTable $table, array $tree): void
+    {
+        $visit = function (CustomTable $current, array $tree, array $trail) use (&$visit): void {
+            foreach (RowFilterTree::masterIds($tree) as $id) {
+                $relation = CustomField::query()->find($id);
+                $target = $relation === null ? null : $this->lookup->byName((string) ($relation->optionsArray()['table'] ?? ''));
+
+                if ($target === null) {
+                    continue;
+                }
+
+                $names = [...array_map(static fn (CustomTable $t): string => $t->name, $trail), $target->name];
+
+                if (in_array((int) $target->id, array_map(static fn (CustomTable $t): int => (int) $t->id, $trail), true)) {
+                    throw FormulaException::general(__('row_access.errors.cycle', ['tables' => implode(' → ', $names)]));
+                }
+
+                if (count($trail) >= self::MAX_DEPTH) {
+                    throw FormulaException::general(__('row_access.errors.depth', ['max' => self::MAX_DEPTH]));
+                }
+
+                foreach (RowRestriction::query()->where('custom_table_id', $target->id)->whereNotNull('view_filter')->pluck('view_filter') as $next) {
+                    $visit($target, (array) $next, [...$trail, $target]);
+                }
+            }
+        };
+
+        $visit($table, $tree, [$table]);
+    }
+}

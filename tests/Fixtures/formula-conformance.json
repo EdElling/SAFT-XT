@@ -1066,5 +1066,326 @@
       "bulk"
     ],
     "note": "Tarif um 5 %, auf 0.05 gerundet"
+  },
+  {
+    "formula": "a > 1",
+    "fields": {
+      "a": "2"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: Vergleich wahr"
+  },
+  {
+    "formula": "a > 1",
+    "fields": {},
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: Vergleich mit leer ist 0"
+  },
+  {
+    "formula": "a <> 1",
+    "fields": {},
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: ungleich mit leer ist 0 (SQL: NULL)"
+  },
+  {
+    "formula": "a >= -1.5",
+    "fields": {
+      "a": "-1.5"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: negative Dezimalzahl"
+  },
+  {
+    "formula": "i = 3",
+    "fields": {
+      "i": "3"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: Ganzzahl gleich"
+  },
+  {
+    "formula": "i < 3",
+    "fields": {
+      "i": "3"
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: Ganzzahl kleiner"
+  },
+  {
+    "formula": "s = 'offen'",
+    "fields": {
+      "s": "offen"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: Auswahl gleich"
+  },
+  {
+    "formula": "s <> 'offen'",
+    "fields": {
+      "s": "erledigt"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: Auswahl ungleich"
+  },
+  {
+    "formula": "s <> 'offen'",
+    "fields": {},
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: Auswahl ungleich, leer (NULL) ist 0"
+  },
+  {
+    "formula": "s <> 'offen'",
+    "fields": {
+      "s": ""
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: Auswahl ungleich, Leertext ist leer"
+  },
+  {
+    "formula": "d >= '2026-05-10'",
+    "fields": {
+      "d": "2026-05-10"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: Datum"
+  },
+  {
+    "formula": "d < '2026-05-10'",
+    "fields": {},
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: Datum leer ist 0"
+  },
+  {
+    "formula": "j",
+    "fields": {
+      "j": "1"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: Ja/Nein allein"
+  },
+  {
+    "formula": "j",
+    "fields": {
+      "j": "0"
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: Nein allein"
+  },
+  {
+    "formula": "j = 0",
+    "fields": {
+      "j": "0"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: Nein ist 0"
+  },
+  {
+    "formula": "j = 0",
+    "fields": {},
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: Ja/Nein leer ist nicht 0"
+  },
+  {
+    "formula": "j <> 1",
+    "fields": {},
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: Ja/Nein ungleich, leer ist 0"
+  },
+  {
+    "formula": "a > 1 or i = 3 and j",
+    "fields": {
+      "a": "0",
+      "i": "3",
+      "j": "1"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: and bindet stärker als or"
+  },
+  {
+    "formula": "a > 1 or i = 3 and j",
+    "fields": {
+      "a": "0",
+      "i": "3",
+      "j": "0"
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: and bindet stärker als or"
+  },
+  {
+    "formula": "(a > 1 or i = 3) and j",
+    "fields": {
+      "a": "2",
+      "j": "0"
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht: Klammern"
+  },
+  {
+    "formula": "isblank(a)",
+    "fields": {},
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "row"
+    ],
+    "note": "Zeilenrecht: leer"
+  },
+  {
+    "formula": "isblank(a)",
+    "fields": {
+      "a": "0"
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "row"
+    ],
+    "note": "Zeilenrecht: 0 ist nicht leer"
+  },
+  {
+    "formula": "isblank(s)",
+    "fields": {
+      "s": ""
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "row"
+    ],
+    "note": "Zeilenrecht: Leertext einer Auswahl ist leer"
+  },
+  {
+    "formula": "isblank(s)",
+    "fields": {
+      "s": "offen"
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "row"
+    ],
+    "note": "Zeilenrecht: Auswahl gesetzt"
+  },
+  {
+    "formula": "isblank(d)",
+    "fields": {},
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "row"
+    ],
+    "note": "Zeilenrecht: Datum leer"
+  },
+  {
+    "formula": "isblank(j)",
+    "fields": {
+      "j": "0"
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "row"
+    ],
+    "note": "Zeilenrecht: Nein ist nicht leer"
   }
 ]

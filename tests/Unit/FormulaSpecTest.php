@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\DynamicData\Formula\FormulaAnalyzer;
+use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -17,9 +18,9 @@ class FormulaSpecTest extends TestCase
     private const string SPEC = __DIR__.'/../../docs/concept/FORMULA_SPEC.md';
 
     /**
-     * Zeilen der Matrix: Name => [feld: Zeichen, auswertung: Zeichen, aggregat: bool].
+     * Zeilen der Matrix: Name => [feld: Zeichen, auswertung: Zeichen, zeilenrecht: Zeichen, aggregat: bool].
      *
-     * @return array<string, array{feld: string, auswertung: string, aggregat: bool}>
+     * @return array<string, array{feld: string, auswertung: string, zeilenrecht: string, aggregat: bool}>
      */
     private function matrix(): array
     {
@@ -41,6 +42,7 @@ class FormulaSpecTest extends TestCase
                 $rows[$name.(str_contains($cells[0], '(Aggregat)') ? '#agg' : '')] = [
                     'feld' => $cells[2],
                     'auswertung' => $cells[3],
+                    'zeilenrecht' => $cells[4],
                     'aggregat' => str_contains($cells[0], '(Aggregat)'),
                 ];
             }
@@ -67,13 +69,36 @@ class FormulaSpecTest extends TestCase
 
         foreach (FormulaAnalyzer::AGGREGATES as $name) {
             $this->assertArrayHasKey($name.'#agg', $matrix, "Aggregat {$name} fehlt in der Matrix.");
-            $this->assertSame(['✔', '–'], [$matrix[$name.'#agg']['feld'], $matrix[$name.'#agg']['auswertung']], "Aggregat {$name}: nur Feldkontext.");
+            $this->assertSame(['✔', '–', '–'], [$matrix[$name.'#agg']['feld'], $matrix[$name.'#agg']['auswertung'], $matrix[$name.'#agg']['zeilenrecht']], "Aggregat {$name}: nur Feldkontext.");
+        }
+    }
+
+    /** Kontext Zeilenrecht (B-020 Z2a): genau die Funktionen des RowFilterAnalyzer, dazu Vergleiche und and/or. */
+    public function test_the_row_access_context_matches_the_row_filter_analyzer(): void
+    {
+        $matrix = $this->matrix();
+        $allowed = [...array_keys(RowFilterAnalyzer::FUNCTIONS), 'and', 'or'];
+
+        foreach ($matrix as $key => $row) {
+            $name = explode('#', $key)[0];
+            $expected = match (true) {
+                $row['aggregat'] => '–',
+                in_array($name, $allowed, true) => '✔',
+                in_array($name, RowFilterAnalyzer::RESERVED, true) => '◇',
+                default => '–',
+            };
+
+            $this->assertSame($expected, $row['zeilenrecht'], "{$name}: Spalte Zeilenrecht stimmt nicht mit RowFilterAnalyzer überein.");
+        }
+
+        foreach ([...$allowed, ...RowFilterAnalyzer::RESERVED] as $name) {
+            $this->assertArrayHasKey($name, $matrix, "{$name} fehlt in der Matrix.");
         }
     }
 
     public function test_every_specified_function_exists_and_planned_ones_do_not(): void
     {
-        $known = [...array_keys(FormulaAnalyzer::FUNCTIONS), ...FormulaAnalyzer::TEXT_FUNCTIONS, 'if', 'and', 'or'];
+        $known = [...array_keys(FormulaAnalyzer::FUNCTIONS), ...FormulaAnalyzer::TEXT_FUNCTIONS, 'if', 'and', 'or', ...array_keys(RowFilterAnalyzer::FUNCTIONS)];
 
         foreach ($this->matrix() as $key => $row) {
             $name = explode('#', $key)[0];
@@ -84,7 +109,7 @@ class FormulaSpecTest extends TestCase
                 continue;
             }
 
-            if ($row['feld'] === '◇' || $row['auswertung'] === '◇') {
+            if (in_array('◇', [$row['feld'], $row['auswertung'], $row['zeilenrecht']], true)) {
                 $this->assertNotContains($name, $known, "{$name} ist in der Matrix als geplant markiert, existiert aber schon – Matrix nachführen.");
 
                 continue;

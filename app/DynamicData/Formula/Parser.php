@@ -13,7 +13,7 @@ namespace App\DynamicData\Formula;
  *
  * Grammatik: expr = and ('or' and)* · and = compare ('and' compare)* · compare = sum [vergleich sum] ·
  * sum = term (('+'|'-') term)* · term = unary (('*'|'/') unary)* · unary = '-' unary | primary ·
- * primary = Zahl | 'Text' | Name ['.' Name] | Name '(' [expr (',' expr)*] ')' | '(' expr ')'
+ * primary = Zahl | 'Text' | Name ('.' Name)* | Name '(' [expr (',' expr)*] ')' | '(' expr ')'
  * Werte in Funktionen trennt ein Komma; ein Semikolon gilt ebenso (wie in den Formeln der Auswertungen).
  */
 final class Parser
@@ -232,14 +232,21 @@ final class Parser
             return ['call' => $token['value'], 'args' => $args, 'pos' => $token['pos']];
         }
 
-        if ($this->accept('.')) {
+        // Pfade über mehrere Ebenen (kurs.lehrperson.benutzer, B-020 Z2a); wo sie erlaubt sind, entscheidet der Kontext.
+        $path = [$token['value']];
+
+        while ($this->accept('.')) {
             $field = $this->next();
 
             if ($field['type'] !== 'name') {
                 throw FormulaException::at($field['pos'], __('tables.formula.errors.field_expected'));
             }
 
-            return ['path' => [$token['value'], $field['value']], 'pos' => $token['pos']];
+            $path[] = $field['value'];
+        }
+
+        if (count($path) > 1) {
+            return ['path' => $path, 'pos' => $token['pos']];
         }
 
         return ['field' => $token['value'], 'pos' => $token['pos']];

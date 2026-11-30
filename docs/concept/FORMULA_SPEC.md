@@ -1,6 +1,6 @@
 # Spezifikation der Formelsprache
 
-Stand: 27.11.2026 (Kontext Sammeländerung, B-133 S2) · Status: **verbindlich für Feld- und Auswertungskontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
+Stand: 30.11.2026 (Kontext Zeilenrecht, B-020 Z2a) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs- und Zeilenrechtkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
 
 ## 1. Zweck und Geltung
 
@@ -11,7 +11,7 @@ SAFT hat **eine** Formelsprache mit **einem** Parser (`App\DynamicData\Formula\P
 | **Feld** | berechnete Felder des Table-Designers | PHP, exakte Dezimalarithmetik (bcmath) je Datensatz beim Speichern | `Formula\FormulaAnalyzer` (Prüfung), `Formula\Evaluator` |
 | **Auswertung** | berechnete Werte und Spalten in Auswertungen | SQL, die Datenbank rechnet je Zeile bzw. Gruppe | `Reports\ReportExpression` mit `Reports\Dialects` |
 | **Regel** (geplant, B-142) | Bedingungen und Werte von Regeln | PHP wie Feld, plus Datums- und Benutzerfunktionen | – |
-| **Zeilenrecht** (geplant, B-020) | Einschränkung je Rolle | SQL über den Query Builder (`RowFilterCompiler`) | – |
+| **Zeilenrecht** (B-020 Z2a) | Einschränkung je Rolle und Tabelle (*sehen*, *ändern*): eine Bedingung, ob ein Datensatz zählt. Eine **Teilmenge** der Sprache (Abschnitt 13), gespeichert als Baum mit Feld-IDs | SQL über den Query Builder, kein Raw-SQL und kein Dialekt; ausgewählt heisst wahr | `RowAccess\RowFilterAnalyzer` (Prüfung), `RowAccess\RowFilterCompiler` |
 | **Sammeländerung** (B-133 S2) | Art „Formel“ der Sammeländerung: je Datensatz ein neuer Wert für ein Ganzzahl-, Dezimal- oder Ja/Nein-Feld (`BULK_EDIT.md` §12). Wie Feld, aber **streng**: Division durch 0 ist ein Fehler je Datensatz statt leer (auch innerhalb von `coalesce`; nur gerechnete Zweige zählen). Das **eigene Feld ist erlaubt** und meint den bisherigen Wert; berechnete Felder und Aggregate lesen den gespeicherten Stand vor der Änderung. Ein leeres Ergebnis lässt den Datensatz unverändert | PHP wie Feld, `Evaluator::evaluateStrict()` | `Bulk\BulkFormula` |
 | **Nummernkreis** (B-135) | Bausteine einer Nummer: keine Formel, sondern ein Muster mit Platzhaltern (`NUMBERING.md` Abschnitt 5). Die Bedingung „Vergeben, wenn“ (N3) ist eine Formel wie Feld, ausgewertet als wahr/falsch (ungleich 0), **ohne berechnete Felder und Aggregate**, weil sie vor den Formeln läuft | PHP wie Feld | `Numbering\NumberPattern`, `Numbering\NumberCondition` |
 
@@ -23,25 +23,32 @@ Nicht Teil dieser Sprache: die *Tabellenregeln* (`Rules\TableRule`, Vergleich zw
 
 Die Tabelle ist der Vertrag; `tests/Unit/FormulaSpecTest.php` liest sie und vergleicht sie mit `FormulaAnalyzer::FUNCTIONS`, `FormulaAnalyzer::TEXT_FUNCTIONS`, `FormulaAnalyzer::AGGREGATES`, den Schlüsselwörtern und den in `ReportExpression` erlaubten Knoten. Spalten: Argumente (mindestens–höchstens), Kontexte (✔ erlaubt, – nicht erlaubt, ◇ geplant).
 
-| Name | Argumente | Feld | Auswertung | Ergebnis | Leer-Regel |
-|---|---|---|---|---|---|
-| `+` `-` `*` `/` | 2 | ✔ | ✔ | Zahl | leer, sobald eine Seite leer; `/ 0` leer |
-| `-x` (Vorzeichen) | 1 | ✔ | ✔ | Zahl | leer, wenn x leer |
-| `=` `<>` `<` `<=` `>` `>=` | 2 | ✔ | – | 1 oder 0 | **0**, sobald eine Seite leer – auch bei `<>` |
-| `and` `or` | 2 | ✔ | – | 1 oder 0 | leer gilt als 0; kurzgeschlossen |
-| `round` | 1–2 | ✔ | ✔ | Zahl | leer, wenn x leer |
-| `abs` | 1 | ✔ | ✔ | Zahl | leer, wenn x leer |
-| `min` | 2–∞ | ✔ | ✔ | Zahl | leer, sobald ein Wert leer |
-| `max` | 2–∞ | ✔ | ✔ | Zahl | leer, sobald ein Wert leer |
-| `coalesce` | 2–∞ | ✔ | ✔ | Zahl | erster nicht leerer Wert; leer, wenn alle leer |
-| `if` | 2–3 | ✔ | – | wie der gewählte Zweig | leere Bedingung gilt als 0; ohne „sonst“ leer |
-| `contains` `startswith` `endswith` | 2 | ✔ | – | 1 oder 0 | 0, sobald eine Seite leer |
-| `sum` `avg` `min` `max` (Aggregat) | 1–2 | ✔ | – | Zahl | `sum` ohne Kinder 0, übrige leer; leere Kindwerte zählen nicht |
-| `count` (Aggregat) | 1–2 | ✔ | – | Zahl | ohne Kinder 0 |
-| Plugin-Funktionen | je Plugin | ✔ | – | Zahl | leer, sobald ein Argument leer (Funktion wird nicht aufgerufen) |
-| `today` `now` `days_between` `add_days` | 0 bzw. 2 | ◇ | ◇ | Datum/Zahl | – (B-142) |
-| `changed` `old` | 1 | ◇ | – | 1/0 bzw. Wert | – (B-142, nur Regelkontext) |
-| `user` `has_role` `me` `exists` | 0–2 | ◇ | ◇ | Verweis/1/0 | – (B-020, B-142) |
+| Name | Argumente | Feld | Auswertung | Zeilenrecht | Ergebnis | Leer-Regel |
+|---|---|---|---|---|---|---|
+| `+` `-` `*` `/` | 2 | ✔ | ✔ | – | Zahl | leer, sobald eine Seite leer; `/ 0` leer |
+| `-x` (Vorzeichen) | 1 | ✔ | ✔ | – | Zahl | leer, wenn x leer (im Zeilenrecht nur vor einer Zahl als Wert) |
+| `=` `<>` `<` `<=` `>` `>=` | 2 | ✔ | – | ✔ | 1 oder 0 | **0**, sobald eine Seite leer – auch bei `<>` |
+| `and` `or` | 2 | ✔ | – | ✔ | 1 oder 0 | leer gilt als 0; kurzgeschlossen |
+| `round` | 1–2 | ✔ | ✔ | – | Zahl | leer, wenn x leer |
+| `abs` | 1 | ✔ | ✔ | – | Zahl | leer, wenn x leer |
+| `min` | 2–∞ | ✔ | ✔ | – | Zahl | leer, sobald ein Wert leer |
+| `max` | 2–∞ | ✔ | ✔ | – | Zahl | leer, sobald ein Wert leer |
+| `coalesce` | 2–∞ | ✔ | ✔ | – | Zahl | erster nicht leerer Wert; leer, wenn alle leer |
+| `if` | 2–3 | ✔ | – | – | wie der gewählte Zweig | leere Bedingung gilt als 0; ohne „sonst“ leer |
+| `contains` `startswith` `endswith` | 2 | ✔ | – | – | 1 oder 0 | 0, sobald eine Seite leer |
+| `sum` `avg` `min` `max` (Aggregat) | 1–2 | ✔ | – | – | Zahl | `sum` ohne Kinder 0, übrige leer; leere Kindwerte zählen nicht |
+| `count` (Aggregat) | 1–2 | ✔ | – | – | Zahl | ohne Kinder 0 |
+| Plugin-Funktionen | je Plugin | ✔ | – | – | Zahl | leer, sobald ein Argument leer (Funktion wird nicht aufgerufen) |
+| `user` | 0 | – | – | ✔ | Benutzer-ID | leer ohne Person (Ansicht als Rolle ohne Person, Konsole, Aufgaben): jeder Vergleich 0 |
+| `isblank` | 1 | – | – | ✔ | 1 oder 0 | 1, wenn leer (Auswahl auch bei Leertext); über einen Pfad auch bei leerer Verknüpfung |
+| `exists` | 2–3 | – | – | ✔ | 1 oder 0 | 0 ohne passenden Kind-Datensatz; gelöschte zählen nicht |
+| `master` | 1 | – | – | ✔ | 1 oder 0 | 0 bei leerer Verknüpfung |
+| `today` `now` | 0 | ◇ | ◇ | ◇ | Datum | – (B-142) |
+| `days_between` `add_days` | 2 | ◇ | ◇ | – | Zahl/Datum | – (B-142) |
+| `changed` `old` | 1 | ◇ | – | – | 1/0 bzw. Wert | – (B-142, nur Regelkontext) |
+| `has_role` | 1 | ◇ | – | ◇ | 1 oder 0 | – (B-142, B-020 Z4) |
+| `me` | 1–2 | – | – | ◇ | Datensatz | – (B-020 Z4) |
+| `within` | 1 | – | – | ◇ | 1 oder 0 | – (B-020 Z6) |
 
 Die Funktionsnamen sind in allen Sprachen gleich und werden klein geschrieben; Gross-/Kleinschreibung im Quelltext spielt keine Rolle (`Round` = `round`).
 
@@ -56,12 +63,12 @@ vergleich  = summe [ ( '=' | '<>' | '<' | '<=' | '>' | '>=' ) summe ]
 summe      = term ( ( '+' | '-' ) term )*
 term       = vorzeichen ( ( '*' | '/' ) vorzeichen )*
 vorzeichen = '-' vorzeichen | primär
-primär     = Zahl | 'Text' | Name | Name '.' Name | Name '(' [ ausdruck ( ',' ausdruck )* ] ')' | '(' ausdruck ')'
+primär     = Zahl | 'Text' | Name ( '.' Name )* | Name '(' [ ausdruck ( ',' ausdruck )* ] ')' | '(' ausdruck ')'
 ```
 
 - **Zahl:** Ziffern mit optionalem Dezimalpunkt (`12`, `0.081`). Kein Komma, kein Tausendertrennzeichen, kein Exponent. Negative Zahlen entstehen durch das Vorzeichen (`-5`).
 - **Text:** in einfachen Anführungszeichen; ein Anführungszeichen im Text wird verdoppelt (`'l''Ourson'`). Text ist nur in Vergleichen und in den Textfunktionen erlaubt.
-- **Name:** Buchstabe oder `_`, dann Buchstaben, Ziffern, `_`; bezeichnet ein Feld der Tabelle (technischer Name) oder eine Funktion. `tabelle.feld` ist ein Pfad in eine Kind-Tabelle (nur in Aggregaten).
+- **Name:** Buchstabe oder `_`, dann Buchstaben, Ziffern, `_`; bezeichnet ein Feld der Tabelle (technischer Name) oder eine Funktion. `tabelle.feld` ist ein Pfad in eine Kind-Tabelle (nur in Aggregaten, genau zwei Teile). Pfade über mehrere Ebenen (`kurs.lehrperson.benutzer`) liest der Parser in allen Kontexten; erlaubt sind sie nur im Kontext Zeilenrecht (Abschnitt 13).
 - **Trennzeichen** in Funktionen: Komma; ein Semikolon gilt gleich (Auswertungen schreiben mit Semikolon, SAFT speichert mit Komma). Auswertungen schreiben Felder als `[Bezeichnung]` und erlauben `×`, `÷`, `−` als Rechenzeichen; der Editor setzt sie in `*`, `/`, `-` um.
 - **Vorrang** (schwach nach stark): `or` · `and` · Vergleich · `+ -` · `* /` · Vorzeichen · Funktionsaufruf, Klammern. Vergleiche sind nicht verkettbar (`a < b < c` ist ein Fehler).
 - **Grenzen:** höchstens 100 Knoten je Formel in Auswertungen (`ReportExpression::MAX_NODES`); `round` mit fester ganzer Stellenzahl 0–10.
@@ -120,7 +127,7 @@ Das Ergebnis eines berechneten Felds ist leer, wenn die Formel leer ergibt; die 
 - **Wahr** ist jede Zahl ungleich 0; leer ist falsch.
 - `contains(text, teil)`, `startswith(text, anfang)`, `endswith(text, ende)`: **ohne** Gross-/Kleinschreibung (`mb_strtolower`), Teiltext als Text-Literal oder Feld; beide Seiten dürfen Text-, Auswahl-, Datums- oder Zahl-Felder sein.
 
-In Auswertungen gibt es Vergleiche, Logik, `if` und Textfunktionen heute nicht (Matrix). Sie kommen mit den Zeilenrechten (B-020) als SQL-Übersetzung mit denselben Regeln: Textvergleich binär (`COLLATE`/`BINARY` je Dialekt), Leer ergibt 0 (`COALESCE(…, 0)` um den Vergleich), `contains` über `LOWER(...) LIKE`.
+In Auswertungen gibt es Vergleiche, Logik, `if` und Textfunktionen heute nicht (Matrix). Das Zeilenrecht übersetzt Vergleiche und Logik über den Query Builder (Abschnitt 13); **Textvergleiche schliesst es aus**, statt sie dialektabhängig binär zu machen.
 
 ## 9. Aggregate (Feldkontext)
 
@@ -147,12 +154,12 @@ In Auswertungen gibt es Vergleiche, Logik, `if` und Textfunktionen heute nicht (
 | `days_between(a, b)` | B-142 | Feld, Regel, Auswertung | ganze Tage von a bis b (negativ, wenn b vor a) |
 | `add_days(datum, n)` | B-142 | Feld, Regel, Auswertung | Datum plus n Tage |
 | `changed(feld)`, `old(feld)` | B-142 | Regel | hat sich das Feld in dieser Änderung geändert; Wert vor der Änderung |
-| `user()` | B-020, B-142 | Regel, Zeilenrecht | Schlüssel der angemeldeten Person (Feldtyp „Benutzer“) |
-| `has_role('name')` | B-142 | Regel | 1, wenn die auslösende Person die Rolle hat |
-| `me('tabelle')` | B-020 | Zeilenrecht | Datensätze, die über ein Benutzer-Feld zur Person gehören |
-| `exists(kind, bedingung)` | B-020 | Zeilenrecht | 1, wenn ein Kind-Datensatz die Bedingung erfüllt |
+| `user()` | B-142 | Regel | Schlüssel der angemeldeten Person (im Zeilenrecht gebaut, Abschnitt 13) |
+| `has_role('name')` | B-142, B-020 Z4 | Regel, Zeilenrecht | 1, wenn die auslösende Person die Rolle hat |
+| `me('tabelle')` | B-020 Z4 | Zeilenrecht | Datensätze, die über ein Benutzer-Feld zur Person gehören |
+| `within(knotenfeld)` | B-020 Z6 | Zeilenrecht | 1, wenn der Knoten zu den Knoten der Person gehört bzw. darunter liegt |
 
-Wer eine davon baut, ergänzt zuerst die Matrix (Abschnitt 2), die Leer-Regel und Fälle in der Konformitätstabelle; `FormulaSpecTest` und `FormulaConformanceTest` sichern das ab.
+Der `RowFilterAnalyzer` meldet die reservierten Namen des Zeilenrechts als „noch nicht verfügbar“ (`RowFilterAnalyzer::RESERVED`). Wer eine davon baut, ergänzt zuerst die Matrix (Abschnitt 2), die Leer-Regel und Fälle in der Konformitätstabelle; `FormulaSpecTest` und `FormulaConformanceTest` sichern das ab.
 
 ## 12. Konformitätstabelle
 
@@ -164,8 +171,41 @@ Wer eine davon baut, ergänzt zuerst die Matrix (Abschnitt 2), die Leer-Regel un
 
 - `fields`: Werte der Hilfstabelle `formel_konformitaet` (Spalten `a`, `b`, `c` Dezimal 18,6; `i` Ganzzahl; `t` Text; `s` Auswahl; `d` Datum; `j` Ja/Nein). Fehlende Felder sind leer.
 - `expected`: erwartetes Ergebnis nach Rundung auf `scale` Nachkommastellen (Vorgabe 2), `null` für leer.
-- `contexts`: `field` (PHP über `FormulaAnalyzer` und `Evaluator`), `report` (SQL über `ReportExpression::sql()` auf der Hilfstabelle, Rundung durch die Datenbank), `bulk` (PHP streng über `Evaluator::evaluateStrict()`, Kontext Sammeländerung). Vorgabe: `field` und `report`, wenn die Formel in Auswertungen erlaubt ist.
+- `contexts`: `field` (PHP über `FormulaAnalyzer` und `Evaluator`), `report` (SQL über `ReportExpression::sql()` auf der Hilfstabelle, Rundung durch die Datenbank), `bulk` (PHP streng über `Evaluator::evaluateStrict()`, Kontext Sammeländerung), `row` (Zeilenrecht: `RowFilterAnalyzer` und `RowFilterCompiler` als Bedingung auf die Hilfstabelle; erwartet `1` = ausgewählt, `0` = nicht; ohne das Textfeld `t`). Fälle mit `field` und `row` sichern, dass die Abfrage genau die Datensätze wählt, für die PHP wahr rechnet. Vorgabe: `field` und `report`, wenn die Formel in Auswertungen erlaubt ist.
 - `error`: nur im Kontext `bulk`, erwarteter Fehler statt eines Ergebnisses (`division_by_zero`); ein Fall mit `error` nennt nur diesen Kontext.
 - `FormulaConformanceTest` rechnet jeden Fall in jedem genannten Kontext und vergleicht exakt als Dezimalzahl. Er läuft in der CI auf PostgreSQL, MySQL und MariaDB.
 
 Regel: Jede Änderung an `Evaluator`, `ReportExpression` oder einem Dialekt, die ein Ergebnis verändert, braucht einen Fall, der sie zeigt.
+
+## 13. Kontext Zeilenrecht (B-020 Z2a)
+
+Eine Einschränkung ist eine **Bedingung**: Ein Datensatz zählt, wenn sie wahr ist. Sie wird nicht in PHP gerechnet, sondern als Abfrage übersetzt (`RowFilterCompiler`, ARCHITECTURE Nr. 38); die Bedeutung ist dieselbe wie im Feldkontext (Leer-Regel, `and`/`or`, Klammern), die Konformitätsfälle mit `field` und `row` halten das fest.
+
+**Erlaubt** (`RowFilterAnalyzer`, alles andere ist ein Fehler mit Stelle):
+
+| Baustein | Schreibweise | Abfrage |
+|---|---|---|
+| Vergleich | links ein Feld, ein Pfad oder eine Systemspalte, rechts ein fester Wert oder `user()`; ein Wert links wird umgedreht (`3 > stufe` = `stufe < 3`). **Kein** Feld gegen Feld, kein Rechnen | `where` |
+| Ja/Nein-Feld allein | `aktiv` (= `aktiv = 1`) | `where(feld, true)` |
+| `isblank(x)` | x ein Feld, Pfad oder eine Systemspalte. Leer heisst `isblank`, nicht `= ''` (das ist nach Abschnitt 5 immer 0 und wird abgelehnt) | `whereNull`, bei Auswahl auch `''` |
+| Pfad | `kurs.lehrperson.benutzer`: jedes Glied ausser dem letzten eine Verknüpfung, höchstens 5 Ebenen, nur innerhalb einer Verbindung | verschachteltes `whereIn(fk, Unterabfrage)` **mit** Papierkorb |
+| `exists(kind, bedingung[, verknüpfung])` | Kind-Datensätze, die über eine Verknüpfung auf den Datensatz zeigen; die Bedingung gilt für Felder der Kind-Tabelle. Bei mehreren Verknüpfungen nennt der dritte Wert die gewünschte (wie bei den Aggregaten) | `whereExists`, **ohne** Papierkorb |
+| `master(verknüpfung)` | wahr, wenn der verknüpfte Master für die Person sichtbar ist (über alle ihre Rollen); leer → 0; Master ohne Einschränkung → alle mit gesetztem Feld. Kreise (auch über `exists`) und Ketten über 5 Glieder werden abgelehnt | `whereIn(fk, gefilterter Master)` mit Papierkorb |
+| `user()` | Schlüssel der Person; ohne Person leer, jeder Vergleich damit 0 | fester Wert |
+
+**Felder und Werte:**
+
+| Art | Feldtypen | Vergleiche | Wert |
+|---|---|---|---|
+| Auswahl | Auswahl | `=` `<>` | einer der gespeicherten Werte, gleich geschrieben |
+| Zahl | Ganzzahl, Dezimalzahl | alle | Zahl; bei Ganzzahl eine ganze |
+| Datum | Datum, Datum/Zeit, `created_at`, `updated_at` | alle | `'JJJJ-MM-TT'`, bei Datum/Zeit auch `'JJJJ-MM-TT HH:MM:SS'` |
+| Ja/Nein | Ja/Nein | `=` `<>` | `1` oder `0` |
+| Person | Benutzer, `created_by`, `updated_by` | `=` `<>` | nur `user()` |
+| Verknüpfung | Verknüpfung | keine | nur als Pfad, in `master()` oder `isblank()` |
+
+**Nicht erlaubt:** Text-, mehrzeilige Text- und Nummernkreisfelder (`=` auf Text vergleicht je Datenbank und Kollation verschieden), berechnete Felder, Dateien, feste IDs von Benutzern und Datensätzen (sie gelten nur in einer Installation), Rechnen, Aggregate, Text- und Plugin-Funktionen, Pfade über Verbindungen hinweg.
+
+**Leer:** wie Abschnitt 5. `<>` mit leerer Seite ist 0 (SQL: `NULL`; Auswahlfelder schliessen zusätzlich `''` aus). Ein Pfad über eine leere Verknüpfung ist leer.
+
+**Gespeichert** wird der Baum mit Feld-IDs (`RowAccess\RowFilterTree`), nie der Text; den Text erzeugt der `Printer`. Umbenennen ändert nichts, ein Feld, das eine Einschränkung verwendet, lässt sich nicht entfernen, deaktivieren oder im Typ ändern.

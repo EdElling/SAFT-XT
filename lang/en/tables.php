@@ -317,7 +317,8 @@ return [
             'text_outside_comparison' => 'Quoted text is only possible in a comparison, e.g. type = \'Expense\'.',
             'unterminated_text' => 'The closing quotation mark is missing.',
             'not_comparable' => '":field" cannot be compared (file).',
-            'user_field' => '":field" is a user field and cannot be used in formulas yet.',
+            'user_field' => '“:field” is a user field and can only be used in role restrictions, not in formulas.',
+            'aggregate_path_depth' => '“:path”: a summary only takes “table.field”.',
         ],
     ],
     'usages' => [

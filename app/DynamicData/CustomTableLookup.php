@@ -37,6 +37,14 @@ final class CustomTableLookup
         return $this->tables[$name];
     }
 
+    /** Tabelle samt Feldern über ihre ID (Einschränkungen nennen Kind-Tabellen über die ID, B-020 Z2a). */
+    public function byId(int $id): ?CustomTable
+    {
+        $name = $this->remember('table-name:'.$id, static fn (): ?string => CustomTable::query()->whereKey($id)->value('name'));
+
+        return $name === null ? null : $this->byName($name);
+    }
+
     /**
      * Abgeleitete Angabe je Request einmal berechnen.
      *

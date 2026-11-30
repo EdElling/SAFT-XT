@@ -317,7 +317,8 @@ return [
             'text_outside_comparison' => 'Un testo tra virgolette è possibile solo in un confronto, ad es. tipo = \'Uscita\'.',
             'unterminated_text' => 'Manca la virgoletta di chiusura.',
             'not_comparable' => '«:field» non può essere confrontato (file).',
-            'user_field' => '«:field» è un campo utente e non si può ancora usare nelle formule.',
+            'user_field' => '«:field» è un campo utente e si può usare solo nelle restrizioni dei ruoli, non nelle formule.',
+            'aggregate_path_depth' => '«:path»: un’aggregazione accetta solo «tabella.campo».',
         ],
     ],
     'usages' => [

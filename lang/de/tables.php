@@ -317,7 +317,8 @@ return [
             'text_outside_comparison' => 'Text in Anführungszeichen ist nur in einem Vergleich möglich, z. B. typ = \'Ausgabe\'.',
             'unterminated_text' => 'Das schliessende Anführungszeichen fehlt.',
             'not_comparable' => '„:field“ lässt sich nicht vergleichen (Datei).',
-            'user_field' => '„:field“ ist ein Benutzer-Feld und lässt sich in Formeln noch nicht verwenden.',
+            'user_field' => '„:field“ ist ein Benutzer-Feld und lässt sich nur in Einschränkungen von Rollen verwenden, nicht in Formeln.',
+            'aggregate_path_depth' => '„:path“: In einer Zusammenfassung steht nur „tabelle.feld“.',
         ],
     ],
     'usages' => [

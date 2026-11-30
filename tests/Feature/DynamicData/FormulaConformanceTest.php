@@ -8,6 +8,9 @@ use App\DynamicData\DynamicDataNamespace;
 use App\DynamicData\Formula\Evaluator;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaException;
+use App\DynamicData\RowAccess\RowFilterAnalyzer;
+use App\DynamicData\RowAccess\RowFilterCompiler;
+use App\DynamicData\RowAccess\RowFilterContext;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Reports\Dialects\QueryDialectResolver;
@@ -18,7 +21,8 @@ use Illuminate\Support\Facades\DB;
  * Konformität der Formelsprache (docs/concept/FORMULA_SPEC.md, Abschnitt 12): jeder Fall aus
  * tests/Fixtures/formula-conformance.json wird im Feldkontext (PHP, Evaluator) und – wo erlaubt – im
  * Auswertungskontext (SQL, ReportExpression auf der Datenbank des Testlaufs) gerechnet und exakt verglichen; der Kontext
- * „bulk“ (Sammeländerung) rechnet streng: Division durch 0 ist ein Fehler (Schlüssel „error“).
+ * „bulk“ (Sammeländerung) rechnet streng: Division durch 0 ist ein Fehler (Schlüssel „error“); der Kontext „row“
+ * (Zeilenrecht, B-020 Z2a) übersetzt die Formel über den RowFilterCompiler in eine Abfrage: ausgewählt heisst 1.
  * Läuft in der CI auf PostgreSQL, MySQL und MariaDB.
  */
 class FormulaConformanceTest extends DynamicDataTestCase
@@ -153,10 +157,42 @@ class FormulaConformanceTest extends DynamicDataTestCase
         $this->assertSame([], $failures, "Auswertungskontext weicht von FORMULA_SPEC.md ab:\n- ".implode("\n- ", $failures));
     }
 
+    public function test_row_context_matches_the_specification(): void
+    {
+        $table = $this->table->fresh('fields');
+        $model = DynamicRecord::forTable($table);
+        $failures = [];
+
+        foreach (self::cases() as $case) {
+            if (! in_array('row', $case['contexts'], true)) {
+                continue;
+            }
+
+            $record = $this->record($case);
+            $tree = app(RowFilterAnalyzer::class)->compile($case['formula'], $table);
+            $filter = app(RowFilterCompiler::class)->prepare($table, $tree, RowFilterContext::forUser(null));
+            $query = $model->newQuery()->whereKey($record->getKey());
+            $query->where(static fn ($q) => $filter($q, $model->getTable()));
+            $actual = $query->exists() ? '1' : '0';
+
+            if ($case['expected'] !== $actual) {
+                $failures[] = sprintf('%s mit %s: erwartet %s, %s wählt %s (%s)', $case['formula'], json_encode($case['fields']), $case['expected'], $model->getConnection()->getDriverName(), $actual, $case['note'] ?? '');
+            }
+        }
+
+        $this->assertSame([], $failures, "Kontext Zeilenrecht weicht von FORMULA_SPEC.md ab:\n- ".implode("\n- ", $failures));
+    }
+
     public function test_every_case_names_only_known_contexts_and_fields(): void
     {
         foreach (self::cases() as $case) {
-            $this->assertSame([], array_diff($case['contexts'], ['field', 'report', 'bulk']), $case['formula']);
+            $this->assertSame([], array_diff($case['contexts'], ['field', 'report', 'bulk', 'row']), $case['formula']);
+
+            if (in_array('row', $case['contexts'], true)) {
+                $this->assertContains($case['expected'], ['0', '1'], 'Im Kontext Zeilenrecht ist ein Datensatz ausgewählt (1) oder nicht (0): '.$case['formula']);
+                $this->assertArrayNotHasKey('t', $case['fields'], 'Keine Textfelder im Kontext Zeilenrecht: '.$case['formula']);
+            }
+
             $this->assertSame([], array_diff(array_keys($case['fields']), ['a', 'b', 'c', 'i', 't', 's', 'd', 'j']), $case['formula']);
             $this->assertTrue(! isset($case['error']) || $case['contexts'] === ['bulk'], 'Fehler gibt es nur im Kontext Sammeländerung: '.$case['formula']);
 

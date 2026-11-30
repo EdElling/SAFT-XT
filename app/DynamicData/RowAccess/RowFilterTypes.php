@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\DynamicData\RowAccess;
+
+use App\DynamicData\Schema\FieldType;
+use App\Models\CustomField;
+
+/**
+ * Was ein Feld in einer Einschränkung ist (B-020 Z2a-a, Z2a-a′): Auswahl, Ganzzahl, Dezimalzahl, Datum, Datum/Zeit,
+ * Ja/Nein, Verknüpfung, Person (Benutzer-Feld, angelegt/geändert von). Keine Textfelder und keine Nummernkreise, weil
+ * `=` auf Text je Datenbank und Kollation verschieden vergleicht; keine berechneten Felder und Dateien.
+ */
+final class RowFilterTypes
+{
+    public const string SELECT = 'select';
+
+    public const string INTEGER = 'integer';
+
+    public const string DECIMAL = 'decimal';
+
+    public const string DATE = 'date';
+
+    public const string DATETIME = 'datetime';
+
+    public const string BOOLEAN = 'boolean';
+
+    public const string RELATION = 'relation';
+
+    public const string PERSON = 'person';
+
+    /** Systemspalten der Designer-Tabellen (SystemFields::DATES, SystemFields::PERSONS) => Art. */
+    public const array SYSTEM = [
+        'created_by' => self::PERSON,
+        'updated_by' => self::PERSON,
+        'created_at' => self::DATETIME,
+        'updated_at' => self::DATETIME,
+    ];
+
+    /** Vergleichszeichen je Art (Z2a-b): `<`/`>` nur bei Zahl und Datum. */
+    public const array OPERATORS = [
+        self::SELECT => ['=', '<>'],
+        self::INTEGER => ['=', '<>', '<', '<=', '>', '>='],
+        self::DECIMAL => ['=', '<>', '<', '<=', '>', '>='],
+        self::DATE => ['=', '<>', '<', '<=', '>', '>='],
+        self::DATETIME => ['=', '<>', '<', '<=', '>', '>='],
+        self::BOOLEAN => ['=', '<>'],
+        self::PERSON => ['=', '<>'],
+        self::RELATION => [],
+    ];
+
+    /** Art eines Felds oder null, wenn es in Einschränkungen nicht erlaubt ist. */
+    public static function kind(CustomField $field): ?string
+    {
+        return match ($field->type) {
+            FieldType::Select => self::SELECT,
+            FieldType::Integer => self::INTEGER,
+            FieldType::Decimal => self::DECIMAL,
+            FieldType::Date => self::DATE,
+            FieldType::DateTime => self::DATETIME,
+            FieldType::Boolean => self::BOOLEAN,
+            FieldType::Relation => self::RELATION,
+            FieldType::User => self::PERSON,
+            default => null,
+        };
+    }
+
+    public static function isSystem(string $name): bool
+    {
+        return isset(self::SYSTEM[$name]);
+    }
+}

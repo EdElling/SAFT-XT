@@ -219,6 +219,9 @@ class AggregateFieldsTest extends DynamicDataTestCase
             'sum(positionen.menge * positionen.preis)' => 'Zeichen 24: Unbekanntes Feld „preis“ in „positionen“.',
             'sum(sum(positionen.menge))' => 'Zeichen 5: Zusammenfassungen lassen sich nicht verschachteln.',
             'count(positionen.menge)' => 'Zeichen 1: count() zählt Kind-Datensätze: count(tabelle), ohne Feld.',
+            // Pfade über mehrere Ebenen gibt es nur im Kontext Zeilenrecht (B-020 Z2a).
+            'sum(positionen.bestellung.menge)' => 'Zeichen 5: „positionen.bestellung.menge“: In einer Zusammenfassung steht nur „tabelle.feld“.',
+            'menge.x.y' => 'Zeichen 1: „menge.x.y“ ist nur in sum(), count(), min(), max() oder avg() möglich.',
         ] as $formula => $message) {
             try {
                 $analyzer->compile($formula, $fields, 'neu', 'bestellungen');
