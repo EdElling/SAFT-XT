@@ -445,6 +445,12 @@ Saft::transaction(function (): void { /* several changes: all or nothing */ });
 scheduled task) or for deliberate system bookings, switch the check off with `withoutAuthorization()` – only where it
 is intended.
 
+**Row access (from v0.12.0):** If a role may only see certain records of a table, queries on records return only
+those while a person is signed in and may view the table – including `query()`, `find()` and direct queries on
+`DynamicRecord`, for example in a listener. Without a signed-in person (console, tasks) nothing is filtered. How this
+works together with `withoutAuthorization()` is settled by API 1.13 (follows with B-020 Z2c); until restrictions can be
+created in the role form (Z2d), nothing changes for plugins.
+
 **Validation rules:** `create` and `update` check the same rules as data entry in SAFT: required fields, length,
 minimum and maximum, e-mail and URL, unique values, valid values of select lists, existing linked records and the
 table's rules. Violations throw an `Illuminate\Validation\ValidationException` with messages per field name. There is
@@ -1091,11 +1097,29 @@ levels, paths only within one connection), details in [FORMULA_SPEC.md](../conce
 (German). `RowFilterCompiler::prepare()` translates the tree into query builder calls (no raw SQL, no dialect) and
 throws when it is no longer valid. `App\DynamicData\RowAccess\RowAccess::rule($table, $action)` returns the person's
 `RowRule` (all, none, or OR across the roles; per role *view* ∧ *change* for `create`, `update`, `delete`), held per
-person, simulated roles and app; `RowRule::apply($query, $alias, $key)` attaches it to a query. It does not act on any
-read site yet (Z2b, Z2c) nor in the write path (Z3a). A field named by a restriction cannot be removed, deactivated or
+person, simulated roles and app; `RowRule::apply($query, $alias, $key)` attaches it to a query. It does not act in the
+write path yet (Z3a). A field named by a restriction cannot be removed, deactivated or
 changed in type (`RowRestrictionUsages`); renaming is free. New formula functions for this context go into the
 specification's matrix first (`FormulaSpecTest` compares the column “Zeilenrecht” with `RowFilterAnalyzer::FUNCTIONS`
 and `RESERVED`), together with cases in context `row` in the conformance table.
+
+**Row access at the read sites (B-020 Z2b, no. 37).** The global scope `RowAccessScope` on `DynamicRecord` filters
+**every** Eloquent query on records with `RowAccess::forScope()`: unfiltered without a signed-in person, for the super
+admin without “view as role”, without a restriction and without the *view* permission on the table (the entry points
+check that through `DataAccess` as before). Count, pages, “select all”, recycle bin, detail tables, cascade, the choice
+of a relation and jobs (as the person who started them) follow by themselves. Code that needs **all** records because
+it implements SAFT's own rules (totals, delete guard, unique values, numbers, counting in the table designer, the label
+of a linked record) writes `->withoutRowAccess()` (local scope on the model) and lists the site in
+[`tests/Fixtures/read-sites.json`](../../tests/Fixtures/read-sites.json) with `scope: system`; a file with several
+classifications gets `"sites": [{scope, count, reason}, …]`. **Architecture test 4** requires exactly as many calls of
+`withoutRowAccess()` per file as `system` sites, **architecture test 7** forbids `withoutGlobalScopes()` without an
+argument and `newQueryWithoutScopes()` (both would also remove row access); for the recycle bin use `withTrashed()` or
+`withoutGlobalScope(SoftDeletingScope::class)`. Subqueries on the same table (a relation to itself) read with
+`from('table as alias')`; the scope then uses the alias. Hidden linked records are **shown, not linked**: the list
+reads the label without row access and, only for a restricted target table, a column `field__visible` with the scope
+(`DynamicTableBuilder::relationVisible()`). A record in `?sel=` that does not exist or is not visible gives 404 when the
+address is called. Restrictions cost one query per request (`QueryBudgetTest`); the measurement with many records runs
+with `SAFT_MEASURE=1 vendor/bin/phpunit -c phpunit.mysql.xml --filter RowAccessMeasureTest`.
 
 ## Appendix A – Step-by-step guides
 

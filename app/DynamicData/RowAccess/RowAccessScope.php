@@ -32,6 +32,23 @@ final class RowAccessScope implements Scope
 
         // Spalte für „keine“ (whereIn(…, []) wird zu 0 = 1): der Schlüssel bzw. bei angebundenen Tabellen ohne
         // Schlüssel die erste Spalte (TableDefinition::fromExternalTable), Z2b-a′.
-        app(RowAccess::class)->forScope($table)->apply($builder, $model->getTable(), $model->getKeyName());
+        app(RowAccess::class)->forScope($table)->apply($builder, self::qualifier($builder, $model), $model->getKeyName());
+    }
+
+    /**
+     * Tabellenname bzw. Alias in der Abfrage: Unterabfragen auf dieselbe Tabelle (Verknüpfung auf sich selbst) lesen
+     * mit from('tabelle as alias').
+     *
+     * @param  Builder<covariant Model>  $builder
+     */
+    private static function qualifier(Builder $builder, Model $model): string
+    {
+        $from = $builder->getQuery()->from;
+
+        if (is_string($from) && preg_match('/\s+as\s+([^\s]+)$/i', $from, $match) === 1) {
+            return $match[1];
+        }
+
+        return $model->getTable();
     }
 }

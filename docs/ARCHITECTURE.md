@@ -176,7 +176,7 @@ them, a contract (no deleting, renaming, withdrawing). An app can be exported as
 as a package and updated through a change plan (three-way comparison, classified safe/delicate/destructive).
 
 **Reading** records is protected today at the level of table and action (`data.<table>.view`). Row-level access
-(concept [`ROW_ACCESS.md`](concept/ROW_ACCESS.md), B-020) will be added as a global scope on `DynamicRecord` and as a filter for query-builder read sites (nos. 37–40, planned for v0.12.0). In
+(concept [`ROW_ACCESS.md`](concept/ROW_ACCESS.md), B-020) act since Z2b as the global scope `RowAccessScope` on `DynamicRecord`; the filter for query-builder read sites follows with Z2c (nos. 37–40, v0.12.0). In
 preparation, every read site is listed in `tests/Fixtures/read-sites.json` with a classification: `person` reads on
 behalf of the signed-in person (data view, detail tables, choosing links, documents, export, files, plugin API with
 authorization), `system` implements SAFT's own rules and must see all records (sums, uniqueness, sequential numbers,
@@ -570,6 +570,18 @@ no. n".
     filtered result is the safe default, but a wrong result instead of a message when business logic needs all records
     (`withoutAuthorization()`). `read-sites.json` allows several classifications per file with a count per `scope`
     (list `person`, label of linked records that are not visible `system`).
+    *Addendum (30.11.2026, Z2b implemented, EdElling/SAFT-XT-planung#89):* `withoutRowAccess()` is a local scope on the
+    model (typed for Larastan). Without the *view* permission on the table the scope does not filter
+    (`RowAccess::forScope()`, Z2b-i): the entry points check the table permission as before, row access only restricts
+    roles that have the permission – otherwise, for example, the choice of a relation would find nothing when the role
+    may not view the target table; `master()` stays strict. Architecture test 4 compares the calls of
+    `withoutRowAccess()` per file with the sum of `system` sites, architecture test 7 also forbids
+    `newQueryWithoutScopes()` outside the model (there only for the writer's version check; the phase in Z3a checks the
+    permission itself). Connected tables without a key can be restricted (“none” becomes `0 = 1` on any column,
+    Z2b-a′). A record in `?sel=` that does not exist or is not visible gives 404 when the address is called, both alike
+    (Z2b-d). The +1 query per request applies to every person with roles, also without restrictions; the measurement
+    with 50,000 records and two roles with paths costs about 20–25 ms on all three databases, `whereExists` per role is
+    not needed.
 38. **Restriction as a third evaluation path of the formula language** (29.11.2026, B-020, ROW_ACCESS.md §4.2). The
     `RowFilterCompiler` translates the JSON tree of a formula into query-builder calls: fields, system columns,
     comparisons, `and`/`or`, empty, paths over several levels as `whereIn(fk, subquery)`, `exists()` as `whereExists`;

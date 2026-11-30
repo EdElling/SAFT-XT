@@ -150,6 +150,10 @@ class DynamicDataPage extends Page implements HasTable
         if ($customTable->isExternal()) {
             $this->unavailable = $this->checkExternal($customTable);
         }
+
+        // Datensatz über die Adresse (?sel=), der nicht vorhanden oder nicht sichtbar ist: 404, für beides gleich
+        // (B-020 Z2b-d, ROW_ACCESS.md §6).
+        abort_if($this->selection !== null && $this->unavailable === null && $this->resolvedPath()['missing'], 404);
     }
 
     /**
@@ -503,7 +507,7 @@ class DynamicDataPage extends Page implements HasTable
     }
 
     /**
-     * @return array{path: CascadePath, levels: list<array{table: CustomTable, record: DynamicRecord, field: ?CustomField}>}
+     * @return array{path: CascadePath, levels: list<array{table: CustomTable, record: DynamicRecord, field: ?CustomField}>, missing: bool}
      */
     private function resolvedPath(): array
     {

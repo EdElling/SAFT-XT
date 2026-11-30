@@ -104,6 +104,23 @@ class RelationDisplayTest extends DynamicDataTestCase
         $this->service()->dropField($city->fresh(), 'stadt');
     }
 
+    public function test_relation_to_the_own_table_shows_the_label_of_the_other_record(): void
+    {
+        // Obergruppe (Verknüpfung auf die eigene Tabelle): Die Unterabfrage braucht einen Alias, sonst verweist sie auf
+        // die Zeile selbst und bleibt leer (behoben mit B-020 Z2b).
+        $groups = $this->service()->createTable(['name' => 'gruppen', 'label' => 'Gruppen'], [
+            ['name' => 'name', 'label' => 'Name', 'type' => 'string'],
+        ]);
+        $this->service()->addField($groups, ['name' => 'obergruppe_id', 'label' => 'Obergruppe', 'type' => 'relation', 'options' => ['table' => 'gruppen', 'display_field' => 'name']]);
+        $groups = $groups->fresh('fields');
+        $top = DynamicRecord::forTable($groups)->create(['name' => 'Werkzeuge']);
+        DynamicRecord::forTable($groups)->create(['name' => 'Zangen', 'obergruppe_id' => $top->id]);
+
+        $row = app(DynamicTableBuilder::class)->query($groups)->where('name', 'Zangen')->sole();
+
+        $this->assertSame('Werkzeuge', DynamicTableBuilder::relationLabel($groups->fields()->where('name', 'obergruppe_id')->sole(), $row));
+    }
+
     public function test_invalid_display_fields_are_rejected(): void
     {
         $this->expectException(BusinessRuleException::class);

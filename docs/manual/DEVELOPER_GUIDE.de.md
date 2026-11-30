@@ -452,6 +452,12 @@ Saft::transaction(function (): void { /* mehrere Änderungen: alles oder nichts 
 geplante Aufgabe) oder für bewusst systemseitige Buchungen schalten Sie die Prüfung mit `withoutAuthorization()` ab –
 nur dort, wo es fachlich gewollt ist.
 
+**Zeilenrechte (ab v0.12.0):** Darf eine Rolle in einer Tabelle nur bestimmte Datensätze sehen, liefern Abfragen auf
+Datensätze nur diese, solange eine Person angemeldet ist und die Tabelle sehen darf – auch `query()` und `find()` und
+direkte Abfragen auf `DynamicRecord`, etwa in einem Listener. Ohne angemeldete Person (Konsole, Aufgaben) wird nicht
+gefiltert. Wie sich das mit `withoutAuthorization()` verhält, regelt API 1.13 (folgt mit B-020 Z2c); bis jemand im
+Rollenformular eine Einschränkung anlegen kann (Z2d), ändert sich für Plugins nichts.
+
 **Prüfregeln:** `create` und `update` prüfen dieselben Regeln wie die Erfassung in SAFT: Pflichtfelder, Länge,
 Minimum und Maximum, E-Mail und URL, eindeutige Werte, gültige Werte von Auswahllisten, vorhandene verknüpfte
 Datensätze und die Regeln der Tabelle. Verstösse werfen eine `Illuminate\Validation\ValidationException` mit Meldungen
@@ -1109,11 +1115,30 @@ Einzelheiten in [FORMULA_SPEC.md](../concept/FORMULA_SPEC.md) Abschnitt 13. `Row
 Baum in Aufrufe des Query Builders (kein Raw-SQL, kein Dialekt) und wirft, wenn er nicht mehr gültig ist.
 `App\DynamicData\RowAccess\RowAccess::rule($tabelle, $aktion)` liefert die `RowRule` der Person (alle, keine oder Oder
 über die Rollen; je Rolle *sehen* ∧ *ändern* für `create`, `update`, `delete`), gehalten je Person, simulierten Rollen
-und App; `RowRule::apply($query, $alias, $schlüssel)` hängt sie an eine Abfrage. Noch wirkt das an keiner Lesestelle
-(Z2b, Z2c) und nicht im Schreibweg (Z3a). Ein Feld, das eine Einschränkung nennt, lässt sich nicht entfernen,
+und App; `RowRule::apply($query, $alias, $schlüssel)` hängt sie an eine Abfrage. Im Schreibweg wirkt das noch nicht (Z3a). Ein Feld, das eine Einschränkung nennt, lässt sich nicht entfernen,
 deaktivieren oder im Typ ändern (`RowRestrictionUsages`); Umbenennen ist frei. Neue Formelfunktionen für diesen Kontext
 trägt man zuerst in die Matrix der Spezifikation ein (`FormulaSpecTest` vergleicht die Spalte „Zeilenrecht“ mit
 `RowFilterAnalyzer::FUNCTIONS` und `RESERVED`) und ergänzt Fälle mit Kontext `row` in der Konformitätstabelle.
+
+**Zeilenrechte an den Lesestellen (B-020 Z2b, Nr. 37).** Der globale Scope `RowAccessScope` an `DynamicRecord` filtert
+**jede** Eloquent-Abfrage auf Datensätze nach `RowAccess::forScope()`: ungefiltert ohne angemeldete Person, für den
+Super-Admin ohne „Ansicht als Rolle“, ohne Einschränkung und ohne Recht *sehen* auf die Tabelle (das prüfen wie bisher
+die Einstiegsstellen über `DataAccess`). Anzahl, Seiten, „alle auswählen“, Papierkorb, Detailtabellen, Kaskade,
+Auswahl einer Verknüpfung und Arbeiten (als die startende Person) folgen damit von selbst. Wer **alle** Datensätze
+braucht, weil er SAFTs eigene Regeln umsetzt (Summen, Löschsperre, eindeutige Werte, Nummern, Zählen im
+Table-Designer, Bezeichnung eines verknüpften Datensatzes), schreibt `->withoutRowAccess()` (lokaler Scope am Model)
+und trägt die Stelle in [`tests/Fixtures/read-sites.json`](../../tests/Fixtures/read-sites.json) mit `scope: system`
+ein; eine Datei mit mehreren Einordnungen bekommt `"sites": [{scope, count, reason}, …]`. Der **Architekturtest 4**
+verlangt je Datei genau so viele Aufrufe von `withoutRowAccess()` wie `system`-Stellen, **Architekturtest 7**
+verbietet `withoutGlobalScopes()` ohne Argument und `newQueryWithoutScopes()` (beide entfernten auch die Zeilenrechte);
+für den Papierkorb gibt es `withTrashed()` bzw. `withoutGlobalScope(SoftDeletingScope::class)`. Unterabfragen auf
+dieselbe Tabelle (Verknüpfung auf sich selbst) lesen mit `from('tabelle as alias')`; der Scope nimmt dann den Alias.
+Nicht sichtbare verknüpfte Datensätze werden **angezeigt, nicht verlinkt**: Die Liste holt die Bezeichnung ohne
+Zeilenrechte und, nur bei eingeschränkter Zieltabelle, eine Spalte `feld__visible` mit dem Scope
+(`DynamicTableBuilder::relationVisible()`). Ein Datensatz in `?sel=`, der nicht vorhanden oder nicht sichtbar ist,
+ergibt beim Aufruf über die Adresse 404. Die Einschränkungen kosten eine Abfrage je Request (`QueryBudgetTest`); den
+Messfall mit vielen Datensätzen startet `SAFT_MEASURE=1 vendor/bin/phpunit -c phpunit.mysql.xml --filter
+RowAccessMeasureTest`.
 
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 

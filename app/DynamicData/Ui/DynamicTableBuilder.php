@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\DynamicData\Ui;
 
+use App\DynamicData\DataAccess;
 use App\DynamicData\RelationDisplay;
+use App\DynamicData\RowAccess\RowAccess;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Schema\SystemFields;
 use App\DynamicData\UserNames;
@@ -39,6 +41,9 @@ final class DynamicTableBuilder
 {
     public const string RELATION_SUFFIX = '__label';
 
+    /** Spalte „verknüpfter Datensatz sichtbar“ (Schlüssel oder leer), nur bei eingeschränkter Zieltabelle. */
+    public const string VISIBLE_SUFFIX = '__visible';
+
     /**
      * Abfrage inkl. Anzeigewerten von Verknüpfungen als Subquery (kein N+1, portabel).
      *
@@ -67,18 +72,56 @@ final class DynamicTableBuilder
                 continue;
             }
 
-            // Je Anzeigefeld eine Unterabfrage; verbunden wird in PHP (portabel, ohne SQL-Dialekt).
+            $key = $target->getKeyName();
+            $alias = 'rel_'.$field->name;
+            $qualified = $target->getTable().' as '.$alias;
+
+            // Je Anzeigefeld eine Unterabfrage; verbunden wird in PHP (portabel, ohne SQL-Dialekt). Mit Alias, sonst
+            // verwiese eine Verknüpfung auf die eigene Tabelle (Obergruppe) in der Unterabfrage auf sich selbst.
+            // Die Bezeichnung auch nicht sichtbarer Datensätze (scope „system“, ROW_ACCESS.md §13 Frage 1).
             foreach (RelationDisplay::fields($options) as $index => $display) {
                 $query->addSelect([
-                    RelationDisplay::alias($field->name, $index) => $target->newQuery()->withTrashed()
-                        ->select($display)
-                        ->whereColumn($target->qualifyColumn($target->getKeyName()), $model->qualifyColumn($field->name))
+                    RelationDisplay::alias($field->name, $index) => $target->newQuery()->withoutRowAccess()->withTrashed()
+                        ->from($qualified)
+                        ->select($alias.'.'.$display)
+                        ->whereColumn($alias.'.'.$key, $model->qualifyColumn($field->name))
+                        ->limit(1),
+                ]);
+            }
+
+            // Ob der verknüpfte Datensatz für die Person sichtbar ist (Link zur Vorschau, Z2b-c); nur bei
+            // eingeschränkter Zieltabelle, sonst bleibt die Abfrage wie bisher. Gelöschte nur mit Löschrecht, wie in
+            // Vorschau und Kaskade.
+            $targetTable = $target->customTable();
+
+            if ($targetTable !== null && ! app(RowAccess::class)->forScope($targetTable)->isAll()) {
+                $query->addSelect([
+                    $field->name.self::VISIBLE_SUFFIX => $target->newQuery()->withTrashed()
+                        ->from($qualified)
+                        ->when(
+                            $target->hasSoftDeleteColumn() && ! DataAccess::current($targetTable, 'delete'),
+                            static fn (Builder $visible) => $visible->whereNull($alias.'.deleted_at'),
+                        )
+                        ->select($alias.'.'.$key)
+                        ->whereColumn($alias.'.'.$key, $model->qualifyColumn($field->name))
                         ->limit(1),
                 ]);
             }
         }
 
         return $query;
+    }
+
+    /**
+     * Darf die Vorschau des verknüpften Datensatzes geöffnet werden? Ohne die Spalte aus query() ist die Zieltabelle
+     * nicht eingeschränkt; sonst nur, wenn die Unterabfrage ihn gefunden hat (anzeigen, nicht verlinken, Frage 1).
+     */
+    public static function relationVisible(CustomField $field, DynamicRecord $record): bool
+    {
+        $attributes = $record->getAttributes();
+        $column = $field->name.self::VISIBLE_SUFFIX;
+
+        return ! array_key_exists($column, $attributes) || $attributes[$column] !== null;
     }
 
     /** Anzeigewert einer Verknüpfung aus den Unterabfragen von query(). */
@@ -344,7 +387,11 @@ final class DynamicTableBuilder
             // Klick auf den Anzeigewert öffnet den verknüpften Datensatz im Slide-over.
             FieldType::Relation => TextColumn::make($field->name.self::RELATION_SUFFIX)
                 ->state(fn (DynamicRecord $record): ?string => self::relationLabel($field, $record))
-                ->action(RelationPreview::make($field, fn (DynamicRecord $record): mixed => $record->getAttribute($field->name), 'preview_'.$field->name)),
+                ->action(RelationPreview::make(
+                    $field,
+                    fn (DynamicRecord $record): mixed => self::relationVisible($field, $record) ? $record->getAttribute($field->name) : null,
+                    'preview_'.$field->name,
+                )),
             FieldType::Text => TextColumn::make($field->name)->limit(60)->wrap(),
             // Benutzer (B-020 Z1a): Name statt ID, gelöschte als „gelöschter Benutzer (#5)“.
             FieldType::User => TextColumn::make($field->name)

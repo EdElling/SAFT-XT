@@ -1,7 +1,7 @@
 # Konzept: Rechte auf Zeilenebene in SAFT XT
 
 Stand: 30.11.2026 · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 geplant für
-v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b und Z2a am 30.11.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14, 16 und 17), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
+v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b, Z2a und Z2b am 30.11.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14, 16, 17 und 18), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
 27.11.2026, ergänzt um Hierarchien (Abschnitt 5) und Datenstufen des KI-Agenten (Abschnitt 10) · Backlog: B-020
 (Grundlage für B-134) · Architekturentscheidungen Nr. 37–40
 
@@ -304,6 +304,9 @@ eigene Liste. Regeln (Nr. 37):
   Der Architekturtest sucht `->table(` auf diesen Verbindungen ausserhalb des Schreibwegs.
 - Ohne angemeldete Person (Cron, Befehle, Aufgaben) ist der Scope aus; Schritte einer Arbeit laufen als die startende
   Person und sind gefiltert (Nr. 19).
+- Ohne Recht *sehen* auf die Tabelle filtert der Scope nicht (Z2b-i): Das Tabellenrecht prüfen die Einstiegsstellen
+  (`DataAccess`); so findet die Auswahl einer Verknüpfung weiter alle Ziele, wenn die Rolle die Zieltabelle nicht sehen
+  darf. `master()` bleibt streng.
 
 **Ohne Einschränkung** (`system`, Auswahl): berechnete Felder und Summen (`Recalculator`), Löschsperre, eindeutige
 Werte und Verknüpfungsziel (`RecordChecker`), fortlaufende Nummern, Nummernkreise und Nachnummerieren, „Wert
@@ -556,3 +559,29 @@ Begründung und hält das im Abschnitt „Ergebnis“ des Etappen-Issues fest.
       `RowAccess` entsteht bei jedem Aufruf aus dem Zustand, `WorkRunner` bleibt unverändert. Gesperrt ist zusätzlich das
       Ändern des Ziels einer verwendeten Verknüpfung und das Löschen einer Tabelle, die eine andere in `exists()` nennt.
       Nachtrag zu Nr. 38 in ARCHITECTURE.
+18. **Entscheide zur Umsetzung von Z2b** (30.11.2026, nach Empfehlung; #89):
+    - **Z2b-a′** Der Scope holt die Tabelle über `DynamicRecord::customTable()` (`CustomTableLookup`, ohne Abfrage).
+      Einschränkungen sind auf allen Tabellen erlaubt, auch auf angebundenen ohne Schlüssel: „keine“ ist
+      `whereIn(spalte, [])` = `0 = 1` über irgendeine Spalte.
+    - **Z2b-b** `withoutRowAccess()` als lokaler Scope am Model (geplant als Builder-Makro; der lokale Scope ist für
+      Larastan typisiert). Architekturtest 4 vergleicht je Datei die Aufrufe mit der Summe der `system`-Stellen,
+      `read-sites.json` erlaubt `"sites": [{scope, count, reason}, …]`; Architekturtest 7 verbietet
+      `withoutGlobalScopes()` ohne Argument und `newQueryWithoutScopes()` ausserhalb des Models.
+    - **Z2b-c** Nicht sichtbare verknüpfte Datensätze: Text ohne Link, ohne Kennzeichnung. Die Liste holt dafür, nur bei
+      eingeschränkter Zieltabelle, eine Spalte `feld__visible` als Unterabfrage mit dem Scope (keine Abfrage je Zeile).
+    - **Z2b-d** Ein Datensatz in `?sel=`, der nicht vorhanden oder nicht sichtbar ist, ergibt beim Aufruf über die
+      Adresse 404, beides gleich; Klicks kürzen den Pfad wie bisher, ein vorhandener, nicht zugehöriger Datensatz
+      ebenfalls.
+    - **Z2b-e** Die Versionsprüfung des Writers (`currentRow()`) bleibt im Model ohne Scopes; die Phase in Z3a prüft das
+      Recht selbst.
+    - **Z2b-f** Die Eloquent-Lesestellen von Z2c (Export, Dokumente, Dateien, Sammeländerung, Kopieren, Import,
+      `DataTable`) sind ab Z2b gefiltert; Z2c bringt ihre Tests, die Plugin-API 1.13 und die Query-Builder-Lesestellen.
+    - **Z2b-g** `QueryBudgetTest`: eine Abfrage `row_restrictions` je Request und Klick für eine Person mit Rollen (auch
+      ohne Einschränkung), keine für den Super-Admin; die Grenzen 50/35 gelten unverändert.
+    - **Z2b-h** Messfall `RowAccessMeasureTest` (nur mit `SAFT_MEASURE=1`): 50 000 Lagerbewegungen, zwei Rollen mit
+      Pfaden. Anzahl und erste Seite: MySQL 17/67 ms → 40/83 ms, MariaDB 15/18 ms → 37/32 ms, PostgreSQL 12/14 ms →
+      38/33 ms. `whereExists` je Rolle ist nicht nötig.
+    - **Z2b-i** (in der Sitzung entschieden) Ohne Recht *sehen* auf die Tabelle filtert der Scope nicht
+      (`RowAccess::forScope()`); `RowAccess::rule()` und `master()` bleiben streng.
+    - Nebenbei behoben: Die Bezeichnung einer Verknüpfung auf die eigene Tabelle (z. B. Obergruppe) blieb in der Liste
+      leer; die Unterabfrage liest jetzt mit Alias, der Scope erkennt ihn.

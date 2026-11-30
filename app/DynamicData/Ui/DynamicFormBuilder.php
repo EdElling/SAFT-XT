@@ -386,7 +386,9 @@ final class DynamicFormBuilder
             // Suche über alle Anzeigefelder, z. B. Vor- oder Nachname.
             ->getSearchResultsUsing(fn (string $search): array => RelationDisplay::options(RelationDisplay::search($target()->newQuery(), $options, $search), $options, 50))
             ->options(fn (): array => RelationDisplay::options($target()->newQuery(), $options, 50))
-            ->getOptionLabelUsing(fn (mixed $value): ?string => RelationDisplay::label($target()->newQuery()->withTrashed()->find($value), $options))
+            // Der gespeicherte Wert wird auch angezeigt, wenn die Person ihn nicht sieht (scope „system“, ROW_ACCESS.md §13 Frage 1);
+            // wählen lassen sich nur sichtbare (options, Suche).
+            ->getOptionLabelUsing(fn (mixed $value): ?string => RelationDisplay::label($target()->newQuery()->withoutRowAccess()->withTrashed()->find($value), $options))
             ->rule(fn (): Exists => Rule::exists($this->ruleTable($targetName), $target()->getKeyName())
                 ->when(! $targetIsExternal(), fn (Exists $rule): Exists => $rule->whereNull('deleted_at')));
     }

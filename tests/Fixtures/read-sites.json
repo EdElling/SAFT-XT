@@ -2,7 +2,10 @@
     "_comment": "Lesestellen (Fundament 2, F5; Architekturtest 4): jede Datei, die DynamicRecord::forTable()/forTableName() aufruft oder withoutRowAccess() verwendet, mit höchstens erlaubter Anzahl, Begründung und 'scope'. scope 'person' = liest im Namen der angemeldeten Person und wird vom Zeilenrechte-Scope gefiltert (RowAccessScope, ROW_ACCESS.md §7); 'system' = setzt SAFTs eigene Regeln um, liest alle Datensätze und ruft dafür withoutRowAccess() auf (genau so oft, wie hier Stellen stehen); 'none' = keine Abfrage, nur das Model (Schlüsseltyp, Verbindung, Felder) oder Anlegen über den Writer. Mehrere Einordnungen in einer Datei: 'sites' als Liste von {scope, count, reason}. Zu Hause ist der Aufruf in App\\Models\\DynamicRecord und den Seedern.",
     "app/Apps/Update/ChangePlanner.php": {"count": 3, "scope": "system", "reason": "Änderungsplan einer App prüft vorhandene Werte der ganzen Tabelle (Pflichtfeld, Typwechsel, Eindeutigkeit) für den Super-Admin."},
     "app/Documents/Templates/RecordContext.php": {"count": 2, "scope": "person", "reason": "Dokumente lesen verknüpfte und Kind-Datensätze für Platzhalter und Abschnitte; nur sichtbare Datensätze (ROW_ACCESS.md §7)."},
-    "app/DynamicData/History/LoggedChanges.php": {"count": 2, "scope": "person", "reason": "Lesbarer Verlauf (B-174): schlägt die verknüpften Datensätze der angezeigten Protokolleinträge nach (eine Abfrage je Zieltabelle, mit Papierkorb), dazu ein leeres Model für die Casts; mit Zeilenrechten erscheint ein nicht sichtbarer Datensatz nur als #Schlüssel."},
+    "app/DynamicData/History/LoggedChanges.php": {"sites": [
+        {"scope": "none", "count": 1, "reason": "Lesbarer Verlauf (B-174): leeres Model für die Casts der Werte."},
+        {"scope": "system", "count": 1, "reason": "Bezeichnungen der verknüpften Datensätze der angezeigten Protokolleinträge (eine Abfrage je Zieltabelle, mit Papierkorb), auch nicht sichtbare: anzeigen, nicht verlinken (ROW_ACCESS.md §13 Frage 1). Der Verlauf selbst folgt der Sichtbarkeit des Datensatzes, an dem er hängt."}
+    ]},
     "app/DynamicData/Bulk/BulkPreview.php": {"count": 1, "scope": "person", "reason": "Vorschau der Sammeländerung (B-133): Beispiele und Anzahl mit Nummer aus den ausgewählten Datensätzen der Person."},
     "app/DynamicData/Bulk/BulkUndo.php": {"count": 1, "scope": "person", "reason": "Vorschau der Rücknahme einer Sammeländerung (B-133 S3): ordnet die ersten 500 Datensätze im Namen der Person ein, ohne zu schreiben."},
     "app/DynamicData/Cascade/CascadeResolver.php": {"count": 1, "scope": "person", "reason": "Kaskade abhängiger Auswahllisten zeigt Datensätze zur Auswahl."},
@@ -15,10 +18,17 @@
     "app/DynamicData/Rules/CopySource.php": {"count": 1, "scope": "system", "reason": "„Wert übernehmen aus“: der Wert kommt aus dem Datensatz, den die Person gewählt hat (ROW_ACCESS.md §7)."},
     "app/DynamicData/Rules/SequenceSuggester.php": {"count": 1, "scope": "system", "reason": "Fortlaufende Nummer über alle Datensätze, sonst doppelte Werte."},
     "app/DynamicData/Ui/BulkUndoActions.php": {"count": 1, "scope": "none", "reason": "„Letzte Sammeländerungen“ (B-133 S3): leeres Model, um den gesetzten Wert einer Sammeländerung anzuzeigen; keine Abfrage."},
-    "app/DynamicData/Ui/DynamicFormBuilder.php": {"count": 2, "scope": "person", "reason": "Auswahl einer Verknüpfung im Formular (man wählt aus sichtbaren Datensätzen) und Tabellenname für die Eindeutigkeitsregel."},
+    "app/DynamicData/Ui/DynamicFormBuilder.php": {"sites": [
+        {"scope": "person", "count": 1, "reason": "Auswahl und Suche einer Verknüpfung im Formular: man wählt aus sichtbaren Datensätzen."},
+        {"scope": "none", "count": 1, "reason": "Tabellenname für die Eindeutigkeitsregel."},
+        {"scope": "system", "count": 1, "reason": "Bezeichnung des gespeicherten Werts einer Verknüpfung, auch wenn die Person den Datensatz nicht sieht (ROW_ACCESS.md §13 Frage 1)."}
+    ]},
     "app/DynamicData/Ui/DynamicRecordActions.php": {"count": 1, "scope": "none", "reason": "Anlegen eines Datensatzes über den RecordWriter."},
-    "app/DynamicData/Ui/DynamicTableBuilder.php": {"count": 3, "scope": "person", "reason": "Datenansicht: Abfrage der Tabelle und Anzeige verknüpfter Datensätze."},
-    "app/DynamicData/Ui/DynamicValueFormatter.php": {"count": 1, "scope": "person", "reason": "Bezeichnung eines verknüpften Datensatzes; nicht sichtbare werden angezeigt, aber nicht verlinkt (ROW_ACCESS.md §7, Entscheid in §13 offen)."},
+    "app/DynamicData/Ui/DynamicTableBuilder.php": {"sites": [
+        {"scope": "person", "count": 2, "reason": "Datenansicht und Detailtabelle: Abfrage der Tabelle (Anzahl, Seiten, alle auswählen, Papierkorb), dazu die Spalte „verknüpfter Datensatz sichtbar“ für den Link zur Vorschau und die Auswahl im Filter einer Verknüpfung."},
+        {"scope": "system", "count": 1, "reason": "Bezeichnung verknüpfter Datensätze als Unterabfrage, auch nicht sichtbarer: anzeigen, nicht verlinken (ROW_ACCESS.md §13 Frage 1)."}
+    ]},
+    "app/DynamicData/Ui/DynamicValueFormatter.php": {"count": 1, "scope": "system", "reason": "Bezeichnung eines verknüpften Datensatzes in Details, Vorschau und Sammeländerung, auch eines nicht sichtbaren: anzeigen, nicht verlinken (ROW_ACCESS.md §13 Frage 1)."},
     "app/DynamicData/Ui/RelationPreview.php": {"count": 1, "scope": "person", "reason": "Vorschau eines verknüpften Datensatzes in Datenansicht und Formular."},
     "app/DynamicData/Validation/RecordChecker.php": {"count": 2, "scope": "system", "reason": "Prüfungen „Verknüpfungsziel vorhanden“ und „eindeutig“ gelten über alle Datensätze."},
     "app/DynamicData/Write/RecordWriter.php": {"count": 1, "scope": "none", "reason": "Model für create()."},

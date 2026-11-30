@@ -62,7 +62,7 @@ final class DynamicValueFormatter
     {
         try {
             $label = RelationDisplay::label(
-                DynamicRecord::forTableName((string) $options['table'])->newQuery()->withTrashed()->find($id),
+                DynamicRecord::forTableName((string) $options['table'])->newQuery()->withoutRowAccess()->withTrashed()->find($id),
                 $options,
             );
         } catch (ModelNotFoundException) {

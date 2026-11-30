@@ -181,7 +181,9 @@ final class LoggedChanges
 
         try {
             $model = DynamicRecord::forTableName($target);
-            $query = $model->newQuery();
+            // Bezeichnung auch nicht sichtbarer Datensätze (scope „system“, ROW_ACCESS.md §13 Frage 1); der Verlauf
+            // verlinkt nicht.
+            $query = $model->newQuery()->withoutRowAccess();
 
             if ($model->hasSoftDeleteColumn()) {
                 $query->withTrashed();

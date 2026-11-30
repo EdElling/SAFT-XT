@@ -178,7 +178,7 @@ zurücknehmen). Eine App lässt sich als Definition `saft-app/1` exportieren, al
 Änderungsplan (Drei-Wege-Vergleich, Einstufung sicher/heikel/zerstörend) aktualisieren.
 
 **Lesen** von Datensätzen ist heute auf der Ebene Tabelle und Aktion geschützt (`data.<tabelle>.view`). Zeilenrechte
-(Konzept [`ROW_ACCESS.md`](concept/ROW_ACCESS.md), B-020) werden als globaler Scope auf `DynamicRecord` und als Filter für Lesestellen mit dem Query Builder dazukommen (Nr. 37–40, geplant für v0.12.0).
+(Konzept [`ROW_ACCESS.md`](concept/ROW_ACCESS.md), B-020) wirken seit Z2b als globaler Scope `RowAccessScope` auf `DynamicRecord`; der Filter für Lesestellen mit dem Query Builder folgt mit Z2c (Nr. 37–40, v0.12.0).
 Als Vorbereitung steht jede Lesestelle in `tests/Fixtures/read-sites.json` mit einer Einordnung: `person` liest im
 Namen der angemeldeten Person (Datenansicht, Detailtabellen, Auswahl von Verknüpfungen, Dokumente, Export, Dateien,
 Plugin-API mit Rechteprüfung), `system` setzt SAFTs eigene Regeln um und muss alle Datensätze sehen (Summen,
@@ -591,6 +591,17 @@ durch Nr. n“ markiert.
     statt einer Meldung, wenn Fachlogik alle Datensätze braucht (`withoutAuthorization()`). `read-sites.json` erlaubt
     mehrere Einordnungen je Datei mit Anzahl je `scope` (Liste `person`, Bezeichnung nicht sichtbarer verknüpfter
     Datensätze `system`).
+    *Nachtrag (30.11.2026, Z2b umgesetzt, EdElling/SAFT-XT-planung#89):* `withoutRowAccess()` ist ein lokaler Scope am
+    Model (typisiert für Larastan). Ohne Recht *sehen* auf die Tabelle filtert der Scope nicht (`RowAccess::forScope()`,
+    Z2b-i): Das Tabellenrecht prüfen wie bisher die Einstiegsstellen, Zeilenrechte schränken nur Rollen mit dem Recht ein
+    – sonst fände z. B. die Auswahl einer Verknüpfung nichts mehr, wenn die Rolle die Zieltabelle nicht sehen darf;
+    `master()` bleibt streng. Architekturtest 4 vergleicht je Datei die Aufrufe von `withoutRowAccess()` mit der Summe
+    der `system`-Stellen, Architekturtest 7 verbietet zusätzlich `newQueryWithoutScopes()` ausserhalb des Models (dort
+    nur die Versionsprüfung des Writers, die Phase in Z3a prüft das Recht selbst). Angebundene Tabellen ohne Schlüssel
+    können eingeschränkt werden („keine“ wird zu `0 = 1` über irgendeine Spalte, Z2b-a′). Ein nicht vorhandener oder
+    nicht sichtbarer Datensatz in `?sel=` ergibt beim Aufruf über die Adresse 404, beides gleich (Z2b-d). Die +1
+    Abfrage je Request gilt für jede Person mit Rollen, auch ohne Einschränkung; der Messfall mit 50 000 Datensätzen
+    und zwei Rollen mit Pfaden kostet auf allen drei Datenbanken rund 20–25 ms, `whereExists` je Rolle ist nicht nötig.
 38. **Einschränkung als dritter Auswertungsweg der Formelsprache** (29.11.2026, B-020, ROW_ACCESS.md §4.2). Der
     `RowFilterCompiler` übersetzt den JSON-Baum einer Formel in Aufrufe des Query Builders: Felder, Systemspalten,
     Vergleiche, `and`/`or`, leer, Pfade über mehrere Ebenen als `whereIn(fk, Unterabfrage)`, `exists()` als
