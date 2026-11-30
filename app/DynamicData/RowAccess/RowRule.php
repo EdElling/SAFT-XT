@@ -53,7 +53,8 @@ final readonly class RowRule
      *
      * @param  EloquentBuilder<*>|QueryBuilder  $query
      * @param  string  $qualifier  Tabellenname bzw. Alias der Tabelle in der Abfrage
-     * @param  string  $key  Schlüsselspalte (für „keine“)
+     * @param  string  $key  eine Spalte der Tabelle für „keine“ (whereIn(…, []) wird zu 0 = 1): der Schlüssel, bei
+     *                       angebundenen Tabellen ohne Schlüssel irgendeine Spalte (Z2b-a′)
      */
     public function apply(EloquentBuilder|QueryBuilder $query, string $qualifier, string $key): void
     {

@@ -18,7 +18,8 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Zeilenrechte der Person (B-020, ARCHITECTURE Nr. 37): welche Datensätze einer Tabelle sie für eine Aktion sieht bzw.
- * ändern darf, als RowRule für den Query Builder. Noch ohne Wirkung auf Lesestellen und Schreibweg (Z2b, Z3a).
+ * ändern darf, als RowRule für den Query Builder. Für Eloquent-Lesestellen über RowAccessScope (Z2b); der Schreibweg
+ * folgt mit Z3a.
  *
  * - **Oder über die Rollen** mit dem Recht: Eine Rolle mit Recht und ohne Einschränkung lässt alle zu.
  * - **Klammerung** je Rolle (Nr. 39): *sehen* allein für `view` und `export`; *sehen* ∧ *ändern* für `create`,
@@ -57,6 +58,28 @@ final class RowAccess
         $key = $this->key($user);
 
         return $this->rules[$key.'|'.$table->id.'|'.$action] ??= $this->ruleFor($user, $key, $table, $action, []);
+    }
+
+    /**
+     * Regel für den Scope der Lesestellen (RowAccessScope): *sehen*, aber ohne Filter, wenn die Person gar kein Recht
+     * *sehen* auf die Tabelle hat (Z2b-i). Das Tabellenrecht prüfen wie bisher die Einstiegsstellen (DataAccess);
+     * Zeilenrechte schränken nur Rollen mit dem Recht ein. So findet z. B. die Auswahl einer Verknüpfung weiter alle
+     * Ziele, wenn die Rolle die Zieltabelle nicht sehen darf. master() bleibt streng (rule(): ohne Recht keine).
+     */
+    public function forScope(CustomTable $table): RowRule
+    {
+        $user = auth()->user();
+
+        if (! $user instanceof User || $user->isSuperAdmin()) {
+            return RowRule::all();
+        }
+
+        $permission = DataPermissions::name($table->name, 'view');
+        $user->loadMissing('roles.permissions');
+        $granted = $user->permissions->contains('name', $permission)
+            || $user->roles->contains(static fn (mixed $role): bool => $role instanceof Role && $role->permissions->contains('name', $permission));
+
+        return $granted ? $this->rule($table) : RowRule::all();
     }
 
     /** Alles vergessen (Rolle, Einschränkung oder Struktur gespeichert). */

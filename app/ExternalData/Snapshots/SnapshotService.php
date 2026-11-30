@@ -228,7 +228,7 @@ final class SnapshotService
     /** Zeilen der Quelle (für den Fortschritt). */
     public function countSource(CustomTable $table): int
     {
-        return DynamicRecord::forTable($table)->newQuery()->withoutGlobalScopes()->toBase()->count();
+        return DynamicRecord::forTable($table)->newQuery()->withoutRowAccess()->toBase()->count();
     }
 
     /**
@@ -242,7 +242,7 @@ final class SnapshotService
     public function copyBlock(CustomTable $table, DataSnapshot $snapshot, array $columns, ?array $after, int $limit): array
     {
         $keys = $table->keyColumns();
-        $source = DynamicRecord::forTable($table)->newQuery()->withoutGlobalScopes()->toBase()->select($columns);
+        $source = DynamicRecord::forTable($table)->newQuery()->withoutRowAccess()->toBase()->select($columns);
 
         if ($keys === []) {
             $records = $source->cursor();

@@ -153,7 +153,7 @@ final readonly class NumberBackfillWork implements WorkType, WritesRecords
         $column = $field->name;
         $date = self::dateField($field);
 
-        return DynamicRecord::forTable($field->customTable)->newQuery()
+        return DynamicRecord::forTable($field->customTable)->newQuery()->withoutRowAccess()
             ->where(static fn (Builder $query) => $query->whereNull($column)->orWhere($column, ''))
             ->when($date !== null, static fn (Builder $query) => $query->whereNotNull($date)->orderBy($date))
             ->orderBy('created_at')
@@ -170,7 +170,7 @@ final readonly class NumberBackfillWork implements WorkType, WritesRecords
     {
         $date = self::dateField($field);
 
-        return $date === null ? 0 : DynamicRecord::forTable($field->customTable)->newQuery()
+        return $date === null ? 0 : DynamicRecord::forTable($field->customTable)->newQuery()->withoutRowAccess()
             ->where(static fn (Builder $query) => $query->whereNull($field->name)->orWhere($field->name, ''))
             ->whereNull($date)
             ->count();

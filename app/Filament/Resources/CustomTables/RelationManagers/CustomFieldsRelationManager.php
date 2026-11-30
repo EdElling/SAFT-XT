@@ -254,7 +254,7 @@ class CustomFieldsRelationManager extends RelationManager
                 continue;
             }
 
-            $count = DynamicRecord::forTable($field->customTable)->newQuery()->withTrashed()
+            $count = DynamicRecord::forTable($field->customTable)->newQuery()->withoutRowAccess()->withTrashed()
                 ->where($field->name, $option['value'])
                 ->count();
 

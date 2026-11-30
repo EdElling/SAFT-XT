@@ -133,7 +133,7 @@ final class NumberAssigner
             $number['id'],
             $pattern,
             $period,
-            static fn (string $candidate): bool => $record->newQueryWithoutScopes()->where($field, $candidate)->exists(),
+            static fn (string $candidate): bool => $record->newQuery()->withTrashed()->withoutRowAccess()->where($field, $candidate)->exists(),
             $this->group($record, $field, $number['options']),
         ));
     }

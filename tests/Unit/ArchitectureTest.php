@@ -20,6 +20,9 @@ use PHPUnit\Framework\TestCase;
  * 4. Jede Stelle, die Datensätze über DynamicRecord::forTable()/forTableName() liest, steht in tests/Fixtures/read-sites.json
  *    mit Begründung und Einordnung („person“: im Namen der Person, „system“: SAFTs eigene Regeln, „none“: keine Abfrage).
  *    Das ist die Inventur für den Zeilenrechte-Scope (ROW_ACCESS.md §7): eine vergessene Stelle wäre ein Datenleck.
+ *    Eine Datei kann mehrere Einordnungen haben („sites“, je mit Anzahl). „system“ ⇔ withoutRowAccess(): Die Zahl der
+ *    Aufrufe von withoutRowAccess() in einer Datei ist genau die Summe ihrer „system“-Stellen (B-020 Z2b, Nr. 37);
+ *    eine Datei nur mit „person“/„none“ ruft es nie auf, und jede Datei mit dem Aufruf steht in der Inventur.
  * 5. Rohes Schreiben in den Namensraum app_data (Query Builder auf einer mit qualify() benannten Tabelle: insert,
  *    update, delete …) nur im Schreibweg, in den Dialekten, den Seedern und an begründeten Ausnahmen. Die wichtigste
  *    ist die Wiederherstellung einer App (ARCHITECTURE Nr. 34): Abgleich am RecordWriter vorbei, ohne Phasen.
@@ -27,6 +30,9 @@ use PHPUnit\Framework\TestCase;
  * 6. Kein Objekt wird über seine Bezeichnung in einer festen Sprache gefunden (`label->de`, Nr. 36, I18N.md 6.1):
  *    Systemmenüs über `menus.system_key` (SystemMenus), Gruppen ohne Kennung über Menu::matchesLabel(). Die Suche der
  *    Menüverwaltung über alle aktiven Sprachen (`label->{$locale}`) ist erlaubt. Alte Migrationen bleiben (Nr. 16).
+ * 7. Kein withoutGlobalScopes() ohne Argument und kein newQueryWithoutScopes() (Nr. 37, ROW_ACCESS.md §7): Beide
+ *    entfernen auch den Zeilenrechte-Scope. Erlaubt sind withoutGlobalScope(SoftDeletingScope::class), withTrashed()
+ *    und withoutRowAccess(); den Scope über seinen Klassennamen entfernt nur der lokale Scope am Model.
  *
  * Eine neue Ausnahme braucht einen Grund in der Liste unten; der Zähler je Datei verhindert, dass
  * eine erlaubte Datei unbemerkt weitere Stellen bekommt.
@@ -97,6 +103,13 @@ class ArchitectureTest extends TestCase
 
     private const string READ_SITES = __DIR__.'/../Fixtures/read-sites.json';
 
+    private const string WITHOUT_ROW_ACCESS_PATTERN = '/->withoutRowAccess\(/';
+
+    private const string ALL_SCOPES_PATTERN = '/->withoutGlobalScopes\(\s*\)|newQueryWithoutScopes\(|withoutGlobalScope\(\s*RowAccessScope::class/';
+
+    /** Das Model: Versionsprüfung des Writers (Z2b-e) und der lokale Scope withoutRowAccess() selbst. */
+    private const array ALL_SCOPES_HOMES = ['app/Models/DynamicRecord.php'];
+
     public function test_raw_sql_only_in_dialects_and_listed_exceptions(): void
     {
         $this->assertRule(self::RAW_SQL_PATTERN, self::RAW_SQL_HOMES, self::RAW_SQL_EXCEPTIONS,
@@ -131,22 +144,85 @@ class ArchitectureTest extends TestCase
 
     public function test_every_read_site_is_listed_with_a_reason(): void
     {
-        $sites = json_decode((string) file_get_contents(self::READ_SITES), true, flags: JSON_THROW_ON_ERROR);
-        $this->assertIsArray($sites);
-        unset($sites['_comment']);
         $exceptions = [];
 
-        foreach ($sites as $file => $site) {
-            $this->assertIsString($file);
-            $this->assertIsArray($site, $file);
-            $this->assertContains($site['scope'] ?? null, ['person', 'system', 'none'], "{$file}: scope muss person, system oder none sein");
-            $this->assertIsInt($site['count'] ?? null, "{$file}: count fehlt");
-            $this->assertNotSame('', trim((string) ($site['reason'] ?? '')), "{$file}: Begründung fehlt");
-            $exceptions[$file] = [$site['count'], $site['reason']];
+        foreach ($this->readSites() as $file => $classifications) {
+            $exceptions[$file] = [array_sum(array_column($classifications, 'count')), 'siehe read-sites.json'];
         }
 
-        $this->assertRule(self::READ_SITE_PATTERN, self::READ_SITE_HOMES, $exceptions,
+        // Dateien, die nur über withoutRowAccess() lesen (ohne forTable), zählen beim Abgleich unten.
+        $withoutForTable = array_filter($exceptions, fn (string $file): bool => $this->hits($file, self::READ_SITE_PATTERN) === [], ARRAY_FILTER_USE_KEY);
+
+        $this->assertRule(self::READ_SITE_PATTERN, self::READ_SITE_HOMES, array_diff_key($exceptions, $withoutForTable),
             'Lesestelle ohne Eintrag in tests/Fixtures/read-sites.json (Fundament 2, F5): mit Begründung und scope eintragen');
+
+        foreach (array_keys($withoutForTable) as $file) {
+            $this->assertNotSame([], $this->hits($file, self::WITHOUT_ROW_ACCESS_PATTERN), "{$file}: Eintrag ohne Lesestelle – aus read-sites.json streichen");
+        }
+    }
+
+    public function test_system_read_sites_and_only_those_skip_row_access(): void
+    {
+        $sites = $this->readSites();
+        $violations = [];
+
+        foreach ($this->phpFiles() as $file) {
+            $calls = count($this->hits($file, self::WITHOUT_ROW_ACCESS_PATTERN));
+            $system = array_sum(array_map(
+                static fn (array $site): int => $site['scope'] === 'system' ? $site['count'] : 0,
+                $sites[$file] ?? [],
+            ));
+
+            if ($calls !== $system) {
+                $violations[] = "{$file}: {$calls} × withoutRowAccess(), {$system} Stellen mit scope system";
+            }
+        }
+
+        $this->assertSame([], $violations,
+            "„system“ ⇔ withoutRowAccess() (Nr. 37): eine Lesestelle für SAFTs eigene Regeln ruft withoutRowAccess() auf und steht mit scope system in tests/Fixtures/read-sites.json, eine im Namen der Person nie:\n- ".implode("\n- ", $violations));
+    }
+
+    public function test_row_access_is_not_removed_with_all_global_scopes(): void
+    {
+        $this->assertRule(self::ALL_SCOPES_PATTERN, self::ALL_SCOPES_HOMES, [],
+            'withoutGlobalScopes() ohne Argument bzw. newQueryWithoutScopes() entfernt auch die Zeilenrechte (Nr. 37): withTrashed(), withoutGlobalScope(SoftDeletingScope::class) oder an einer system-Stelle withoutRowAccess() nutzen');
+    }
+
+    /**
+     * Die Inventur, je Datei als Liste von Einordnungen (Kurzform: eine Einordnung; Langform „sites“: mehrere).
+     *
+     * @return array<string, list<array{scope: string, count: int, reason: string}>>
+     */
+    private function readSites(): array
+    {
+        $entries = json_decode((string) file_get_contents(self::READ_SITES), true, flags: JSON_THROW_ON_ERROR);
+        $this->assertIsArray($entries);
+        unset($entries['_comment']);
+        $sites = [];
+
+        foreach ($entries as $file => $entry) {
+            $this->assertIsString($file);
+            $this->assertIsArray($entry, $file);
+            $classifications = isset($entry['sites']) ? $entry['sites'] : [$entry];
+            $this->assertIsArray($classifications, $file);
+
+            if (isset($entry['sites'])) {
+                $scopes = array_column($classifications, 'scope');
+                $this->assertGreaterThan(1, count($classifications), "{$file}: „sites“ nur bei mehreren Einordnungen, sonst Kurzform");
+                $this->assertSame(count($scopes), count(array_unique($scopes)), "{$file}: jeder scope höchstens einmal");
+            }
+
+            foreach ($classifications as $site) {
+                $this->assertIsArray($site, $file);
+                $this->assertContains($site['scope'] ?? null, ['person', 'system', 'none'], "{$file}: scope muss person, system oder none sein");
+                $this->assertIsInt($site['count'] ?? null, "{$file}: count fehlt");
+                $this->assertGreaterThan(0, $site['count'], "{$file}: count muss positiv sein");
+                $this->assertNotSame('', trim((string) ($site['reason'] ?? '')), "{$file}: Begründung fehlt");
+                $sites[$file][] = ['scope' => (string) $site['scope'], 'count' => (int) $site['count'], 'reason' => (string) $site['reason']];
+            }
+        }
+
+        return $sites;
     }
 
     /**

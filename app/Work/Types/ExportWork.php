@@ -17,6 +17,7 @@ use App\Work\WorkPlan;
 use App\Work\WorkStep;
 use App\Work\WorkType;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 /**
  * Arbeit „Exportieren“ (Fundament 2, F3b): die gefilterte und sortierte Abfrage einer Liste blockweise in eine CSV-
@@ -145,7 +146,9 @@ final readonly class ExportWork implements WorkType
     /**
      * Die serialisierte Abfrage an das Model der Tabelle hängen: Der entpackte Grundbauplan trägt Filter, Suche,
      * Sortierung und die Unterabfragen der Anzeigefelder, das Model die Casts und die Definition der Tabelle. Die
-     * globalen Scopes stecken schon im Bauplan (das Paket wendet sie beim Verpacken an).
+     * globalen Scopes stecken schon im Bauplan (das Paket wendet sie beim Verpacken an); weggelassen wird nur der
+     * Papierkorb (der Bauplan entscheidet, ob gelöschte dabei sind). Die Zeilenrechte bleiben und gelten noch einmal
+     * für die startende Person, mit ihren Rechten bei der Ausführung (B-020 Z2b, scope „person“).
      *
      * @return Builder<DynamicRecord>
      */
@@ -153,6 +156,6 @@ final readonly class ExportWork implements WorkType
     {
         $restored = EloquentSerializeFacade::unserialize($serialized);
 
-        return DynamicRecord::forTable($table)->newQuery()->withoutGlobalScopes()->setQuery($restored->getQuery());
+        return DynamicRecord::forTable($table)->newQuery()->withoutGlobalScope(SoftDeletingScope::class)->setQuery($restored->getQuery());
     }
 }

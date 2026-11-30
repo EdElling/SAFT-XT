@@ -94,7 +94,7 @@ final class CopySource
         }
 
         try {
-            return DynamicRecord::forTableName($table)->newQuery()->whereKey($key)->value($field);
+            return DynamicRecord::forTableName($table)->newQuery()->withoutRowAccess()->whereKey($key)->value($field);
         } catch (ModelNotFoundException) {
             return null;
         }

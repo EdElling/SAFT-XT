@@ -46,7 +46,7 @@ final class SequenceSuggester
             return null;
         }
 
-        $max = $model->newQuery()
+        $max = $model->newQuery()->withoutRowAccess()
             ->when($scope !== null, fn ($q) => $q->where($scope, $scopeValue))
             ->max($field);
 

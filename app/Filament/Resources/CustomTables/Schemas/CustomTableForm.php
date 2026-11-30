@@ -344,7 +344,7 @@ class CustomTableForm
         $qualified = app(DynamicDataNamespace::class)->qualify($table->name);
 
         try {
-            $count = DynamicRecord::forTable($table)->newQuery()->withTrashed()->count();
+            $count = DynamicRecord::forTable($table)->newQuery()->withoutRowAccess()->withTrashed()->count();
 
             return __('tables.form.physical_count', ['table' => $qualified, 'count' => Number::format($count, locale: AppLocale::numberLocale())]);
         } catch (Throwable) {

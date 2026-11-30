@@ -8,6 +8,7 @@ use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DynamicDataNamespace;
 use App\DynamicData\Eloquent\OptionalSoftDeletingScope;
 use App\DynamicData\Formula\Recalculator;
+use App\DynamicData\RowAccess\RowAccessScope;
 use App\DynamicData\Schema\IdentifierValidator;
 use App\DynamicData\TableDefinition;
 use App\DynamicData\Ui\KeylessRow;
@@ -19,6 +20,7 @@ use App\Exceptions\BusinessRuleException;
 use App\ExternalData\ConnectionRegistry;
 use App\ExternalData\ExternalTableUnavailable;
 use App\Models\Concerns\HasAuditLog;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -75,6 +77,18 @@ class DynamicRecord extends Model
     public static function bootSoftDeletes(): void
     {
         static::addGlobalScope(SoftDeletingScope::class, new OptionalSoftDeletingScope);
+    }
+
+    /**
+     * Ohne Zeilenrechte lesen (B-020 Z2b, Nr. 37): nur an Lesestellen mit scope „system“ in
+     * tests/Fixtures/read-sites.json, die SAFTs eigene Regeln umsetzen (Architekturtest 4).
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function withoutRowAccess(Builder $query): void
+    {
+        $query->withoutGlobalScope(RowAccessScope::class);
     }
 
     /** Angebundene Tabellen haben kein deleted_at: Löschen ist dort endgültig. */
@@ -252,7 +266,8 @@ class DynamicRecord extends Model
 
     /**
      * Die Zeile dieses Datensatzes, wie sie jetzt in der Datenbank steht (auch im Papierkorb), für die optimistische
-     * Sperre des Writers – mit lock: true gesperrt bis zum Ende der Transaktion (FOR UPDATE, portabel).
+     * Sperre des Writers – mit lock: true gesperrt bis zum Ende der Transaktion (FOR UPDATE, portabel). Ohne Scopes,
+     * also auch ohne Zeilenrechte (scope „system“, Z2b-e): Die Phase „Zeilenrecht“ (Z3a) prüft das Recht selbst.
      *
      * @internal
      */
@@ -389,6 +404,9 @@ class DynamicRecord extends Model
      */
     protected static function booted(): void
     {
+        // Zeilenrechte voreingestellt (B-020 Z2b, Nr. 37); Ausnahmen mit withoutRowAccess().
+        static::addGlobalScope(new RowAccessScope);
+
         static::saved(static function (self $record): void {
             if (WriteContext::performing($record)) {
                 app(WritePhases::class)->afterSave($record, WriteContext::creating($record), WriteContext::options());

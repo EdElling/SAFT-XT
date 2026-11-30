@@ -60,7 +60,7 @@ final class Recalculator
         }
 
         try {
-            $query = DynamicRecord::forTableName((string) $node['table'])->newQuery()->where((string) $node['via'], $key);
+            $query = DynamicRecord::forTableName((string) $node['table'])->newQuery()->withoutRowAccess()->where((string) $node['via'], $key);
         } catch (ModelNotFoundException) {
             return null;
         }
@@ -120,7 +120,7 @@ final class Recalculator
                 $keys = array_unique(array_filter([$child->getAttribute($dependent['via']), $child->getOriginal($dependent['via'])], static fn (mixed $k): bool => $k !== null));
 
                 foreach ($keys as $key) {
-                    $parent = DynamicRecord::forTableName($dependent['table'])->newQuery()->withTrashed()->find($key);
+                    $parent = DynamicRecord::forTableName($dependent['table'])->newQuery()->withoutRowAccess()->withTrashed()->find($key);
 
                     if ($parent instanceof DynamicRecord) {
                         $parent->recalculate();
@@ -203,7 +203,7 @@ final class Recalculator
         }
 
         $model = DynamicRecord::forTable($table->loadMissing('fields'));
-        $records = $model->newQuery()->withTrashed()->where($model->getKeyName(), '>', $afterId)->orderBy($model->getKeyName())->limit($limit)->get();
+        $records = $model->newQuery()->withoutRowAccess()->withTrashed()->where($model->getKeyName(), '>', $afterId)->orderBy($model->getKeyName())->limit($limit)->get();
         $writer = app(RecordWriter::class);
         $changed = 0;
 

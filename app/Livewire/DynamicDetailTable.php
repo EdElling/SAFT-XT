@@ -209,7 +209,7 @@ class DynamicDetailTable extends Component implements HasActions, HasSchemas, Ha
         }
 
         if (! $this->parentValueLoaded) {
-            $parent = DynamicRecord::forTableName($this->parentTable)->newQuery()->withoutGlobalScopes()->find($this->parentId);
+            $parent = DynamicRecord::forTableName($this->parentTable)->newQuery()->withTrashed()->find($this->parentId);
             $this->parentValue = $parent === null ? null : $this->relationField()->parentValue($parent);
             $this->parentValueLoaded = true;
         }

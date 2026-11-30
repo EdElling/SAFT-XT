@@ -90,7 +90,7 @@ final class FilePruner
         $existing = [];
 
         foreach ($files->pluck('record_id')->unique()->chunk(500) as $ids) {
-            $existing = [...$existing, ...DynamicRecord::forTable($table)->newQuery()->withTrashed()->whereKey($ids->all())->pluck('id')->map(static fn (mixed $id): string => (string) $id)->all()];
+            $existing = [...$existing, ...DynamicRecord::forTable($table)->newQuery()->withoutRowAccess()->withTrashed()->whereKey($ids->all())->pluck('id')->map(static fn (mixed $id): string => (string) $id)->all()];
         }
 
         $existing = array_flip($existing);

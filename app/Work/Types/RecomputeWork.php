@@ -65,7 +65,7 @@ final readonly class RecomputeWork implements WorkType, WritesRecords
         $total = 0;
 
         foreach ($order as $table) {
-            $total += DynamicRecord::forTable($table)->newQuery()->withTrashed()->count();
+            $total += DynamicRecord::forTable($table)->newQuery()->withoutRowAccess()->withTrashed()->count();
         }
 
         return new WorkPlan(['tables' => array_map(fn (CustomTable $table): string => $table->name, $order), 'index' => 0, 'after' => 0, 'changed' => []], $total);

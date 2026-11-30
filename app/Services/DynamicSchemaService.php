@@ -813,7 +813,7 @@ final class DynamicSchemaService
     {
         $negated = ['=' => '<>', '<>' => '=', '<' => '>=', '<=' => '>', '>' => '<=', '>=' => '<'][$rule->operator];
         $left = (string) $rule->left->fieldName();
-        $query = DynamicRecord::forTable($table)->newQuery();
+        $query = DynamicRecord::forTable($table)->newQuery()->withoutRowAccess();
 
         $compare = static fn ($q) => $rule->right->isField()
             ? $q->whereColumn($left, $negated, (string) $rule->right->fieldName())

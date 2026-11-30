@@ -146,7 +146,7 @@ final class RecordChecker
             }
 
             if ($references && $field->type === FieldType::Relation
-                && ! DynamicRecord::forTableName((string) ($options['table'] ?? ''))->newQuery()->whereKey($value)->exists()) {
+                && ! DynamicRecord::forTableName((string) ($options['table'] ?? ''))->newQuery()->withoutRowAccess()->whereKey($value)->exists()) {
                 $problems[] = [$field, __('import.records.not_found', ['value' => $value])];
             }
 
@@ -163,7 +163,7 @@ final class RecordChecker
 
                 if (isset($unique[$field->name][$key])) {
                     $problems[] = [$field, __('import.records.duplicate_in_file', ['value' => $value])];
-                } elseif (DynamicRecord::forTableName($table->name)->newQuery()->where($field->name, $value)
+                } elseif (DynamicRecord::forTableName($table->name)->newQuery()->withoutRowAccess()->where($field->name, $value)
                     ->when($existing !== null, fn ($query) => $query->whereKeyNot($existing->getKey()))
                     ->exists()) {
                     $problems[] = [$field, __('import.records.duplicate', ['value' => $value])];

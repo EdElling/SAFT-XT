@@ -157,7 +157,7 @@ final readonly class RecordImportWork implements CleansUp, DescribesProgress, Re
 
         foreach (array_chunk($ids, self::ABORT_CHUNK) as $chunk) {
             $this->writer->batch(function () use ($table, $chunk, $options): void {
-                foreach (DynamicRecord::forTable($table)->newQuery()->withTrashed()->whereKey($chunk)->get() as $record) {
+                foreach (DynamicRecord::forTable($table)->newQuery()->withoutRowAccess()->withTrashed()->whereKey($chunk)->get() as $record) {
                     $this->writer->forceDelete($record, $options);
                 }
             }, $options);

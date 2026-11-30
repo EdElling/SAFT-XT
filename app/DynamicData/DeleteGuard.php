@@ -24,7 +24,7 @@ final class DeleteGuard
         foreach (DetailRelations::referencing($record->definitionName()) as $field) {
             /** @var CustomField $field */
             try {
-                $count = DynamicRecord::forTableName($field->custom_table->name)->newQuery()->where($field->name, $record->getKey())->count();
+                $count = DynamicRecord::forTableName($field->custom_table->name)->newQuery()->withoutRowAccess()->where($field->name, $record->getKey())->count();
             } catch (ModelNotFoundException) {
                 continue;
             }

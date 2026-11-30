@@ -454,7 +454,7 @@ final class ChangePlanner
         }
 
         try {
-            $query = DynamicRecord::forTableName($table)->newQuery();
+            $query = DynamicRecord::forTableName($table)->newQuery()->withoutRowAccess();
 
             return $column === null ? $query->count() : $query->whereNotNull($column)->count();
         } catch (Throwable) {
@@ -479,7 +479,7 @@ final class ChangePlanner
         $broken = 0;
 
         try {
-            foreach (DynamicRecord::forTableName($table)->newQuery()->whereNotNull($column)->orderBy('id')->select(['id', $column])->lazy(1000) as $record) {
+            foreach (DynamicRecord::forTableName($table)->newQuery()->withoutRowAccess()->whereNotNull($column)->orderBy('id')->select(['id', $column])->lazy(1000) as $record) {
                 $value = $record->getAttribute($column);
                 $text = (string) $value;
                 $length = mb_strlen($text);
@@ -502,7 +502,7 @@ final class ChangePlanner
     private function duplicates(string $table, string $column): bool
     {
         try {
-            $query = DynamicRecord::forTableName($table)->newQuery()->whereNotNull($column);
+            $query = DynamicRecord::forTableName($table)->newQuery()->withoutRowAccess()->whereNotNull($column);
 
             return $query->clone()->count() > $query->clone()->distinct()->count($column);
         } catch (Throwable) {

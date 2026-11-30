@@ -44,7 +44,7 @@ class CustomTablesTable
                     ->alignEnd()
                     ->state(function (CustomTable $record): string {
                         try {
-                            return (string) DynamicRecord::forTable($record)->newQuery()->count();
+                            return (string) DynamicRecord::forTable($record)->newQuery()->withoutRowAccess()->count();
                         } catch (Throwable) {
                             return '—';
                         }
