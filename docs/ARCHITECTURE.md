@@ -582,6 +582,16 @@ no. n".
     (Z2b-d). The +1 query per request applies to every person with roles, also without restrictions; the measurement
     with 50,000 records and two roles with paths costs about 20–25 ms on all three databases, `whereExists` per role is
     not needed.
+    *Addendum (30.11.2026, Z2c part A implemented, EdElling/SAFT-XT-planung#90):* `RowFilter::apply($query, $table,
+    $alias)` is the counterpart of the scope for the query builder, with the same rule (`forScope()`). Reports call it
+    in `ReportQuery::current()` per alias (base in `WHERE`, joins in the `ON` condition); excepted are tables behind an
+    interface (unfiltered until Z5) and the join that only fetches the label of a relation field – it is now always a
+    join of its own, so the label stays as in the list. **Deviation from the decision of 29.11 on snapshots:** paths and
+    `master()` in the restriction of a connected table do not go to the live master but to its snapshot (the same as in
+    the report, otherwise the latest; without one not fulfilled), because the master lives on another connection than
+    the copy in `app_data` (`SnapshotSources`, Z2c-c). If a column is missing in the snapshot, the restriction lets
+    nothing through for its role (Z2c-d). `read-sites.json` has a `query_builder` part; architecture test 8 checks
+    `person` ⇔ `RowFilter::apply()`, architecture test 4 also counts `forMorphType()` (subject of a log entry, `person`).
 38. **Restriction as a third evaluation path of the formula language** (29.11.2026, B-020, ROW_ACCESS.md §4.2). The
     `RowFilterCompiler` translates the JSON tree of a formula into query-builder calls: fields, system columns,
     comparisons, `and`/`or`, empty, paths over several levels as `whereIn(fk, subquery)`, `exists()` as `whereExists`;

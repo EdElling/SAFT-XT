@@ -7,11 +7,13 @@ namespace App\DynamicData\RowAccess;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DynamicDataNamespace;
 use App\DynamicData\Formula\FormulaException;
+use App\ExternalData\Snapshots\SnapshotService;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use Closure;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Übersetzt den Baum einer Einschränkung (RowFilterTree) in Aufrufe des Query Builders – der dritte Auswertungsweg der
@@ -24,6 +26,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * - `exists()` → `whereExists`, **ohne** Papierkorb
  * - `master(x)` → `whereIn(x, gefilterter Master)` mit Papierkorb; Master ohne Einschränkung: Feld gesetzt (Z2a-d)
  * - `user()` als fester Wert; ohne Person nicht erfüllt (Z2a-g)
+ * - mit Datenständen (RowFilterContext::$sources, Auswertungen): angebundene Tabellen aus ihrer Kopie `ds_…`, Pfade und
+ *   `master()` auf den Stand des Masters; ohne Stand nicht erfüllt, eine fehlende Spalte macht die Einschränkung
+ *   ungültig (Z2c-c, Z2c-d)
  *
  * prepare() löst den Baum gegen die aktuellen Metadaten auf und wirft, wenn er nicht (mehr) gültig ist; die gelieferte
  * Funktion hängt die Bedingung an eine Abfrage und wirft nicht mehr.
@@ -80,7 +85,7 @@ final class RowFilterCompiler
         }
 
         if (($node['call'] ?? null) === 'isblank') {
-            return $this->reference((array) ($node['args'][0] ?? []), $table, $depth, null, static function (EloquentBuilder|QueryBuilder $q, string $column, string $kind): void {
+            return $this->reference((array) ($node['args'][0] ?? []), $table, $context, $depth, null, static function (EloquentBuilder|QueryBuilder $q, string $column, string $kind): void {
                 if ($kind === RowFilterTypes::SELECT) {
                     $q->where(static fn ($w) => $w->whereNull($column)->orWhere($column, ''));
                 } else {
@@ -98,7 +103,7 @@ final class RowFilterCompiler
         }
 
         if (isset($node['field_id']) || isset($node['system'])) {
-            return $this->reference($node, $table, $depth, RowFilterTypes::BOOLEAN, static function (EloquentBuilder|QueryBuilder $q, string $column): void {
+            return $this->reference($node, $table, $context, $depth, RowFilterTypes::BOOLEAN, static function (EloquentBuilder|QueryBuilder $q, string $column): void {
                 $q->where($column, true);
             });
         }
@@ -122,7 +127,7 @@ final class RowFilterCompiler
 
         $userId = $context->userId;
 
-        return $this->reference((array) $node['left'], $table, $depth, null, static function (EloquentBuilder|QueryBuilder $q, string $column, string $kind) use ($op, $right, $user, $userId): void {
+        return $this->reference((array) $node['left'], $table, $context, $depth, null, static function (EloquentBuilder|QueryBuilder $q, string $column, string $kind) use ($op, $right, $user, $userId): void {
             if ($user) {
                 // Ohne Person ist user() leer: kein Vergleich erfüllt (Z2a-g).
                 $userId === null ? $q->whereIn($column, []) : $q->where($column, $op, $userId);
@@ -162,7 +167,7 @@ final class RowFilterCompiler
      * @param  (Closure(string): bool)|null  $check  Art passt zur Bedingung?
      * @return Closure(EloquentBuilder<*>|QueryBuilder, string): void
      */
-    private function reference(array $node, CustomTable $table, int $depth, ?string $expectedKind, Closure $terminal, bool $blank = false, ?Closure $check = null): Closure
+    private function reference(array $node, CustomTable $table, RowFilterContext $context, int $depth, ?string $expectedKind, Closure $terminal, bool $blank = false, ?Closure $check = null): Closure
     {
         $hops = [];
         $current = $table;
@@ -180,7 +185,8 @@ final class RowFilterCompiler
             }
 
             $target = $this->target($current, $relation);
-            $hops[] = [$relation->name, $this->tableName($target), (string) $target->keyColumn()];
+            $this->assertColumn($context, $current, $relation->name);
+            $hops[] = [$relation->name, ...$this->source($target, $context), (string) $target->keyColumn()];
             $current = $target;
         }
 
@@ -193,6 +199,8 @@ final class RowFilterCompiler
             $kind = RowFilterTypes::kind($field) ?? throw self::invalid();
         }
 
+        $this->assertColumn($context, $current, $column);
+
         if (($expectedKind !== null && $kind !== $expectedKind) || ($check !== null && ! $check($kind)) || ($kind === RowFilterTypes::RELATION && ! $blank)) {
             throw self::invalid();
         }
@@ -204,11 +212,20 @@ final class RowFilterCompiler
                 return;
             }
 
-            [$relation, $targetTable, $key] = $hops[$index];
+            [$relation, $targetTable, $snapshot, $key] = $hops[$index];
+
+            // Master ohne Datenstand (Z2c-c): kein Ziel, nur „leer“ ist erfüllt.
+            if ($snapshot === false) {
+                $blank ? $q->whereNull($qualifier.'.'.$relation) : $q->whereIn($qualifier.'.'.$relation, []);
+
+                return;
+            }
+
             $alias = $this->alias();
             // Mit Papierkorb: Die Zuordnung besteht weiter, auch wenn der Master gelöscht ist (Z2a-c).
-            $sub = static function (QueryBuilder $s) use ($apply, $targetTable, $alias, $key, $index): void {
+            $sub = static function (QueryBuilder $s) use ($apply, $targetTable, $snapshot, $alias, $key, $index): void {
                 $s->from($targetTable.' as '.$alias)->select($alias.'.'.$key);
+                self::inSnapshot($s, $alias, $snapshot);
                 $apply($s, $alias, $index + 1);
             };
 
@@ -242,10 +259,18 @@ final class RowFilterCompiler
             throw self::invalid();
         }
 
+        $this->assertColumn($context, $table, $relation->name);
         $rule = ($context->masterRule)($target, $chain);
         $column = $relation->name;
-        $targetTable = $this->tableName($target);
+        [$targetTable, $snapshot] = $this->source($target, $context);
         $key = (string) $target->keyColumn();
+
+        // Master ohne Datenstand (Z2c-c): nicht sichtbar.
+        if ($snapshot === false) {
+            return static function (EloquentBuilder|QueryBuilder $q, string $a) use ($column): void {
+                $q->whereIn($a.'.'.$column, []);
+            };
+        }
 
         if ($rule->isAll()) {
             return static function (EloquentBuilder|QueryBuilder $q, string $a) use ($column): void {
@@ -259,10 +284,11 @@ final class RowFilterCompiler
             };
         }
 
-        return function (EloquentBuilder|QueryBuilder $q, string $a) use ($rule, $column, $targetTable, $key): void {
+        return function (EloquentBuilder|QueryBuilder $q, string $a) use ($rule, $column, $targetTable, $snapshot, $key): void {
             $alias = $this->alias();
-            $q->whereIn($a.'.'.$column, static function (QueryBuilder $s) use ($rule, $targetTable, $alias, $key): void {
+            $q->whereIn($a.'.'.$column, static function (QueryBuilder $s) use ($rule, $targetTable, $snapshot, $alias, $key): void {
                 $s->from($targetTable.' as '.$alias)->select($alias.'.'.$key);
+                self::inSnapshot($s, $alias, $snapshot);
                 $rule->apply($s, $alias, $key);
             });
         };
@@ -303,6 +329,46 @@ final class RowFilterCompiler
                 $condition($s, $alias);
             });
         };
+    }
+
+    /**
+     * Woraus eine Tabelle in Unterabfragen gelesen wird: Name, Datenstand (null: lebende Tabelle, false: angebunden, aber
+     * ohne Datenstand – Z2c-c).
+     *
+     * @return array{0: string, 1: int|false|null}
+     */
+    private function source(CustomTable $table, RowFilterContext $context): array
+    {
+        if ($context->sources === null || ! $table->isExternal()) {
+            return [$this->tableName($table), null];
+        }
+
+        $snapshot = $context->sources->snapshot($table);
+
+        return [$this->namespace->qualify(SnapshotService::tableName($table)), $snapshot === null ? false : (int) $snapshot->id];
+    }
+
+    private static function inSnapshot(QueryBuilder $query, string $alias, int|false|null $snapshot): void
+    {
+        if (is_int($snapshot)) {
+            $query->where($alias.'.'.SnapshotService::SNAPSHOT_COLUMN, $snapshot);
+        }
+    }
+
+    /**
+     * Im Datenstand fehlt eine Spalte, die die Einschränkung braucht (Feld nach dem Stand angelegt): Die Einschränkung
+     * gilt als ungültig und lässt für ihre Rolle nichts durch (Z2c-d).
+     */
+    private function assertColumn(RowFilterContext $context, CustomTable $table, string $column): void
+    {
+        if ($context->sources === null || ! $table->isExternal() || $context->sources->snapshot($table) === null
+            || $context->sources->hasColumn($table, $column)) {
+            return;
+        }
+
+        Log::warning('row_access.snapshot_column', ['table' => $table->name, 'column' => $column]);
+
+        throw self::invalid();
     }
 
     /** Aktives Feld einer Tabelle über seine ID. */

@@ -47,7 +47,10 @@ final class RowAccess
 
     public function __construct(private readonly RowFilterCompiler $compiler, private readonly RoleSimulation $simulation) {}
 
-    public function rule(CustomTable $table, string $action = 'view'): RowRule
+    /**
+     * @param  SnapshotSources|null  $sources  angebundene Tabellen aus ihren Datenständen lesen (Auswertungen, Z2c-c)
+     */
+    public function rule(CustomTable $table, string $action = 'view', ?SnapshotSources $sources = null): RowRule
     {
         $user = auth()->user();
 
@@ -57,7 +60,7 @@ final class RowAccess
 
         $key = $this->key($user);
 
-        return $this->rules[$key.'|'.$table->id.'|'.$action] ??= $this->ruleFor($user, $key, $table, $action, []);
+        return $this->rules[$key.'|'.$table->id.'|'.$action.'|'.($sources?->key() ?? '-')] ??= $this->ruleFor($user, $key, $table, $action, [], $sources);
     }
 
     /**
@@ -65,8 +68,9 @@ final class RowAccess
      * *sehen* auf die Tabelle hat (Z2b-i). Das Tabellenrecht prüfen wie bisher die Einstiegsstellen (DataAccess);
      * Zeilenrechte schränken nur Rollen mit dem Recht ein. So findet z. B. die Auswahl einer Verknüpfung weiter alle
      * Ziele, wenn die Rolle die Zieltabelle nicht sehen darf. master() bleibt streng (rule(): ohne Recht keine).
+     * Auch für Lesestellen mit dem Query Builder (RowFilter, Z2c).
      */
-    public function forScope(CustomTable $table): RowRule
+    public function forScope(CustomTable $table, ?SnapshotSources $sources = null): RowRule
     {
         $user = auth()->user();
 
@@ -79,7 +83,7 @@ final class RowAccess
         $granted = $user->permissions->contains('name', $permission)
             || $user->roles->contains(static fn (mixed $role): bool => $role instanceof Role && $role->permissions->contains('name', $permission));
 
-        return $granted ? $this->rule($table) : RowRule::all();
+        return $granted ? $this->rule($table, 'view', $sources) : RowRule::all();
     }
 
     /** Alles vergessen (Rolle, Einschränkung oder Struktur gespeichert). */
@@ -100,7 +104,7 @@ final class RowAccess
     /**
      * @param  list<int>  $chain  Tabellen-IDs der master()-Kette bis hier
      */
-    private function ruleFor(User $user, string $key, CustomTable $table, string $action, array $chain): RowRule
+    private function ruleFor(User $user, string $key, CustomTable $table, string $action, array $chain, ?SnapshotSources $sources): RowRule
     {
         $permission = DataPermissions::name($table->name, $action);
 
@@ -125,7 +129,7 @@ final class RowAccess
                 return RowRule::all();
             }
 
-            $filter = $this->prepare($user, $key, $table, $role, $trees, $chain);
+            $filter = $this->prepare($user, $key, $table, $role, $trees, $chain, $sources);
 
             if ($filter !== null) {
                 $filters[] = $filter;
@@ -142,12 +146,13 @@ final class RowAccess
      * @param  list<int>  $chain
      * @return (Closure(EloquentBuilder<*>|QueryBuilder, string): void)|null
      */
-    private function prepare(User $user, string $key, CustomTable $table, Role $role, array $trees, array $chain): ?Closure
+    private function prepare(User $user, string $key, CustomTable $table, Role $role, array $trees, array $chain, ?SnapshotSources $sources): ?Closure
     {
         // Unter „Ansicht als Rolle“ ohne Person ist user() leer (Z2a-g); die simulierte Person folgt mit Z2d.
         $context = new RowFilterContext(
             $this->simulation->isActive() ? null : (int) $user->getKey(),
-            fn (CustomTable $master, array $masterChain): RowRule => $this->ruleFor($user, $key, $master, 'view', $masterChain),
+            fn (CustomTable $master, array $masterChain): RowRule => $this->ruleFor($user, $key, $master, 'view', $masterChain, $sources),
+            $sources,
         );
 
         try {

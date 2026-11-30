@@ -13,7 +13,7 @@ final readonly class ResolvedReport
 {
     /**
      * @param  array<string, ResolvedField>  $fields  nach Schlüssel
-     * @param  list<array{alias: string, parent: string, relation: CustomField, table: CustomTable, key: string}>  $joins
+     * @param  list<array{alias: string, parent: string, relation: CustomField, table: CustomTable, key: string, display?: bool}>  $joins
      * @param  array<int, CustomTable>  $tables  alle beteiligten Tabellen (auch nur im Filter)
      * @param  array<int, DataSnapshot>  $snapshots  verwendeter Datenstand je angebundener Tabelle
      * @param  list<int>  $interfaces  über eine Schnittstelle einer anderen App erreichte Tabellen (ohne eigenes Leserecht)

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Reports;
 
 use App\DynamicData\DynamicDataNamespace;
+use App\DynamicData\RowAccess\RowFilter;
+use App\DynamicData\RowAccess\SnapshotSources;
 use App\DynamicData\Schema\FieldType;
 use App\ExternalData\Snapshots\SnapshotService;
 use App\Models\CustomTable;
@@ -22,6 +24,12 @@ use Illuminate\Support\Facades\DB;
  * Verknüpfte Tabellen werden per LEFT JOIN zur übergeordneten Tabelle angehängt, gelöschte
  * Datensätze zählen nie mit (auch nicht als übergeordneter Datensatz). Angebundene Tabellen
  * kommen aus ihrem Datenstand (Kopie mit _snapshot), verknüpft über ihren Schlüssel.
+ *
+ * Zeilenrechte (B-020 Z2c, ARCHITECTURE Nr. 37): jede beteiligte Tabelle mit der Einschränkung der Person
+ * (RowFilter), bei der Basis im WHERE, bei Joins in der ON-Bedingung – ein nicht sichtbarer Master ergibt leere
+ * Spalten, die Zeile bleibt; Summen, Gruppen und Kreuztabellen rechnen damit nur über Sichtbares. Ausgenommen sind
+ * Tabellen anderer Apps hinter einer Schnittstelle (bis Z5 ungefiltert, ROW_ACCESS.md Frage 3) und Joins, die nur die
+ * Bezeichnung eines Verknüpfungsfelds holen (wie in der Liste angezeigt, Frage 1). Datenstände: Z2c-c.
  */
 final class ReportQuery
 {
@@ -31,13 +39,14 @@ final class ReportQuery
     public function build(ResolvedReport $report, QueryDialect $dialect, ?int $userId = null): Builder
     {
         $connection = $this->namespace->connection();
+        $sources = new SnapshotSources($report->snapshots);
         $query = $connection->table($this->source($report, $report->base).' as t0');
-        $this->current($query, $report, $report->base, 't0');
+        $this->current($query, $report, $report->base, 't0', $sources);
 
         foreach ($report->joins as $join) {
-            $query->leftJoin($this->source($report, $join['table']).' as '.$join['alias'], function (JoinClause $on) use ($join, $report): void {
+            $query->leftJoin($this->source($report, $join['table']).' as '.$join['alias'], function (JoinClause $on) use ($join, $report, $sources): void {
                 $on->on($join['alias'].'.'.$join['key'], '=', $join['parent'].'.'.$join['relation']->name);
-                $this->current($on, $report, $join['table'], $join['alias']);
+                $this->current($on, $report, $join['table'], $join['alias'], ($join['display'] ?? false) ? null : $sources);
             });
         }
 
@@ -83,13 +92,21 @@ final class ReportQuery
             : $this->namespace->qualify(SnapshotService::tableName($table));
     }
 
-    /** Nur gültige Zeilen: nicht gelöscht bzw. aus dem verwendeten Datenstand. */
-    private function current(Builder $query, ResolvedReport $report, CustomTable $table, string $alias): void
+    /**
+     * Nur gültige Zeilen: nicht gelöscht bzw. aus dem verwendeten Datenstand, und für die Person sichtbar.
+     *
+     * @param  SnapshotSources|null  $sources  null: ohne Zeilenrechte (reine Bezeichnung eines Verknüpfungsfelds)
+     */
+    private function current(Builder $query, ResolvedReport $report, CustomTable $table, string $alias, ?SnapshotSources $sources): void
     {
         $snapshot = $report->snapshot($table);
         $snapshot === null
             ? $query->whereNull($alias.'.deleted_at')
             : $query->where($alias.'.'.SnapshotService::SNAPSHOT_COLUMN, $snapshot->id);
+
+        if ($sources !== null && ! in_array((int) $table->id, $report->interfaces, true)) {
+            RowFilter::apply($query, $table, $alias, $sources);
+        }
     }
 
     private function grouped(Builder $query, ResolvedReport $report, QueryDialect $dialect): void

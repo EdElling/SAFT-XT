@@ -133,7 +133,7 @@ final class DefinitionResolver
 
     /**
      * @param  array{key: string, path: list<int>, field: int, bucket: string|null, label: string|null, system?: string}  $spec
-     * @param  array<string, array{alias: string, parent: string, relation: CustomField, table: CustomTable}>  $joins
+     * @param  array<string, array{alias: string, parent: string, relation: CustomField, table: CustomTable, key: string, display?: bool}>  $joins
      * @param  array<int, CustomTable>  $involved
      */
     private function resolveField(array $spec, CustomTable $base, array &$joins, array &$involved): ?ResolvedField
@@ -259,7 +259,7 @@ final class DefinitionResolver
      * Datenstand, Feld nicht in der Kopie), bleibt es ohne Fehler beim Schlüssel.
      *
      * @param  array<string, ResolvedField>  $fields
-     * @param  array<string, array{alias: string, parent: string, relation: CustomField, table: CustomTable, key: string}>  $joins
+     * @param  array<string, array{alias: string, parent: string, relation: CustomField, table: CustomTable, key: string, display?: bool}>  $joins
      */
     private function attachDisplays(ReportDefinition $definition, array &$fields, array &$joins): void
     {
@@ -303,7 +303,11 @@ final class DefinitionResolver
             }
 
             $pathKey = implode('', array_map(fn (int $id): string => '/'.$id, $definition->field($key)['path'] ?? [])).'/'.$resolved->field->id;
-            $joins[$pathKey] ??= ['alias' => 't'.(count($joins) + 1), 'parent' => $resolved->alias, 'relation' => $resolved->field, 'table' => $target, 'key' => $targetKey];
+            // Nur für die Bezeichnung, darum ein eigener Join ohne Zeilenrechte: Die Bezeichnung eines nicht sichtbaren
+            // Datensatzes bleibt wie in der Liste (ROW_ACCESS.md Frage 1), auch wenn ein Pfadfeld über dieselbe
+            // Verknüpfung liest und dort leer ist (B-020 Z2c).
+            $pathKey .= '#label';
+            $joins[$pathKey] ??= ['alias' => 't'.(count($joins) + 1), 'parent' => $resolved->alias, 'relation' => $resolved->field, 'table' => $target, 'key' => $targetKey, 'display' => true];
             $fields[$key] = $resolved->withDisplay(['alias' => $joins[$pathKey]['alias'], 'columns' => $columns, 'separator' => RelationDisplay::separator($options)]);
         }
     }

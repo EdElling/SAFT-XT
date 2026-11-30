@@ -1087,12 +1087,6 @@ parameters:
 			path: app/Plugins/Api/DataTable.php
 
 		-
-			message: '#^Parameter \#3 \$joins of method App\\Reports\\DefinitionResolver\:\:attachDisplays\(\) expects array\<string, array\{alias\: string, parent\: string, relation\: App\\Models\\CustomField, table\: App\\Models\\CustomTable, key\: string\}\>, array\<string, array\{alias\: string, parent\: string, relation\: App\\Models\\CustomField, table\: App\\Models\\CustomTable\}\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Reports/DefinitionResolver.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>label" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 3

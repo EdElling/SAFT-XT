@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
  *    Optionen (Herkunft, Protokoll, Ereignisse, Version) sichtbar sind. Geprüft wird heuristisch: Aufrufketten auf
  *    DynamicRecord::forTable…() und Schreibmethoden auf Variablen, die Datensätze halten, in Dateien, die DynamicRecord
  *    verwenden.
- * 4. Jede Stelle, die Datensätze über DynamicRecord::forTable()/forTableName() liest, steht in tests/Fixtures/read-sites.json
+ * 4. Jede Stelle, die Datensätze über DynamicRecord::forTable()/forTableName()/forMorphType() liest, steht in tests/Fixtures/read-sites.json
  *    mit Begründung und Einordnung („person“: im Namen der Person, „system“: SAFTs eigene Regeln, „none“: keine Abfrage).
  *    Das ist die Inventur für den Zeilenrechte-Scope (ROW_ACCESS.md §7): eine vergessene Stelle wäre ein Datenleck.
  *    Eine Datei kann mehrere Einordnungen haben („sites“, je mit Anzahl). „system“ ⇔ withoutRowAccess(): Die Zahl der
@@ -33,6 +33,10 @@ use PHPUnit\Framework\TestCase;
  * 7. Kein withoutGlobalScopes() ohne Argument und kein newQueryWithoutScopes() (Nr. 37, ROW_ACCESS.md §7): Beide
  *    entfernen auch den Zeilenrechte-Scope. Erlaubt sind withoutGlobalScope(SoftDeletingScope::class), withTrashed()
  *    und withoutRowAccess(); den Scope über seinen Klassennamen entfernt nur der lokale Scope am Model.
+ * 8. Lesestellen mit dem Query Builder auf app_data bzw. angebundenen Verbindungen ((connection()|$connection)->table(
+ *    in Dateien, die Tabellen über qualify()/qualified() oder die ConnectionRegistry ansprechen) stehen im Teil
+ *    „query_builder“ von read-sites.json (B-020 Z2c, Nr. 37). „person“ ⇔ RowFilter::apply(): Eine Datei mit
+ *    person-Stellen ruft es auf, eine nur mit „system“/„none“ nie, und jede Datei mit dem Aufruf steht dort als person.
  *
  * Eine neue Ausnahme braucht einen Grund in der Liste unten; der Zähler je Datei verhindert, dass
  * eine erlaubte Datei unbemerkt weitere Stellen bekommt.
@@ -96,7 +100,7 @@ class ArchitectureTest extends TestCase
 
     private const array FIXED_LANGUAGE_HOMES = ['database/migrations/'];
 
-    private const string READ_SITE_PATTERN = '/(?:DynamicRecord|self|static)::forTable(?:Name)?\(/';
+    private const string READ_SITE_PATTERN = '/(?:DynamicRecord|self|static)::for(?:Table(?:Name)?|MorphType)\(/';
 
     /** Das Model selbst (forTableName, Morph) und die Demo-Seeder, die ihre Daten mit festen Tabellen anlegen. */
     private const array READ_SITE_HOMES = ['app/Models/DynamicRecord.php', 'database/seeders/'];
@@ -104,6 +108,13 @@ class ArchitectureTest extends TestCase
     private const string READ_SITES = __DIR__.'/../Fixtures/read-sites.json';
 
     private const string WITHOUT_ROW_ACCESS_PATTERN = '/->withoutRowAccess\(/';
+
+    private const string QUERY_BUILDER_READ_PATTERN = '/(?:connection\(\)|\$connection)->table\(/';
+
+    /** Dialekte (DDL) und Seeder; die Unterabfragen der Einschränkung selbst baut der RowFilterCompiler mit from(). */
+    private const array QUERY_BUILDER_READ_HOMES = ['app/DynamicData/Ddl/', 'app/DynamicData/RowAccess/', 'database/seeders/'];
+
+    private const string ROW_FILTER_PATTERN = '/RowFilter::apply\(/';
 
     private const string ALL_SCOPES_PATTERN = '/->withoutGlobalScopes\(\s*\)|newQueryWithoutScopes\(|withoutGlobalScope\(\s*RowAccessScope::class/';
 
@@ -188,16 +199,47 @@ class ArchitectureTest extends TestCase
             'withoutGlobalScopes() ohne Argument bzw. newQueryWithoutScopes() entfernt auch die Zeilenrechte (Nr. 37): withTrashed(), withoutGlobalScope(SoftDeletingScope::class) oder an einer system-Stelle withoutRowAccess() nutzen');
     }
 
+    public function test_query_builder_read_sites_are_listed_and_person_sites_filter_rows(): void
+    {
+        $sites = $this->readSites('query_builder');
+        $exceptions = array_map(static fn (array $classifications): array => [array_sum(array_column($classifications, 'count')), 'siehe read-sites.json'], $sites);
+
+        $this->assertRule(self::QUERY_BUILDER_READ_PATTERN, self::QUERY_BUILDER_READ_HOMES, $exceptions,
+            'Lesestelle mit dem Query Builder ohne Eintrag im Teil query_builder von tests/Fixtures/read-sites.json (Nr. 37): mit Begründung und scope eintragen',
+            static fn (string $file, string $source): bool => str_contains($source, '->qualify(') || str_contains($source, '->qualified(') || str_contains($source, 'ConnectionRegistry'));
+
+        $violations = [];
+
+        foreach ($this->phpFiles() as $file) {
+            if ($this->inHome($file, ['app/DynamicData/RowAccess/'])) {
+                continue;
+            }
+
+            $calls = count($this->hits($file, self::ROW_FILTER_PATTERN));
+            $person = array_sum(array_map(static fn (array $site): int => $site['scope'] === 'person' ? $site['count'] : 0, $sites[$file] ?? []));
+
+            if (($calls > 0) !== ($person > 0)) {
+                $violations[] = "{$file}: {$calls} × RowFilter::apply(), {$person} Stellen mit scope person";
+            }
+        }
+
+        $this->assertSame([], $violations,
+            "„person“ ⇔ RowFilter::apply() (Nr. 37): eine Query-Builder-Lesestelle im Namen der Person filtert je Tabelle bzw. Alias, eine für SAFTs eigene Regeln nie:\n- ".implode("\n- ", $violations));
+    }
+
     /**
      * Die Inventur, je Datei als Liste von Einordnungen (Kurzform: eine Einordnung; Langform „sites“: mehrere).
      *
+     * @param  string|null  $part  null: Eloquent-Lesestellen; „query_builder“: Lesestellen mit dem Query Builder
      * @return array<string, list<array{scope: string, count: int, reason: string}>>
      */
-    private function readSites(): array
+    private function readSites(?string $part = null): array
     {
         $entries = json_decode((string) file_get_contents(self::READ_SITES), true, flags: JSON_THROW_ON_ERROR);
         $this->assertIsArray($entries);
-        unset($entries['_comment']);
+        $entries = $part === null ? $entries : ($entries[$part] ?? []);
+        $this->assertIsArray($entries);
+        unset($entries['_comment'], $entries['query_builder']);
         $sites = [];
 
         foreach ($entries as $file => $entry) {

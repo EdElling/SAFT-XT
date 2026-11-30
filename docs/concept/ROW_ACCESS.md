@@ -1,7 +1,7 @@
 # Konzept: Rechte auf Zeilenebene in SAFT XT
 
 Stand: 30.11.2026 · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 geplant für
-v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b, Z2a und Z2b am 30.11.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14, 16, 17 und 18), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
+v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b, Z2a, Z2b und Z2c Teil A am 30.11.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14, 16, 17, 18 und 19), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
 27.11.2026, ergänzt um Hierarchien (Abschnitt 5) und Datenstufen des KI-Agenten (Abschnitt 10) · Backlog: B-020
 (Grundlage für B-134) · Architekturentscheidungen Nr. 37–40
 
@@ -326,8 +326,10 @@ Kopieren, Zuordnung von Verknüpfungen beim Import, Verlauf am Datensatz, Plugin
 `WHERE`, bei Joins in der `ON`-Bedingung (ein nicht sichtbarer Master ergibt leere Spalten, die Zeile bleibt), auch
 für Summen, Gruppen, Kreuztabellen und Datenstände. Natürliche Stelle ist `ReportQuery::current()` je Alias;
 `ReportQuery` kennt die ausführende Person schon (`userId`). **Datenstände** (`ds_…`): Die Einschränkung der
-Quelltabelle wirkt auf die Kopie über deren eigene Spalten; Pfade gehen auf die lebenden Master (Entscheid
-29.11.2026). Freigegebene Tabellen anderer Apps: Frage 3.
+Quelltabelle wirkt auf die Kopie über deren eigene Spalten; Pfade und `master()` gehen auf den **Datenstand** des
+Masters, nicht auf den lebenden Master (Z2c-c, ändert den Entscheid vom 29.11.2026: der Master liegt auf einer anderen
+Verbindung). Freigegebene Tabellen anderer Apps: Frage 3. Der Join, der nur die Bezeichnung eines Verknüpfungsfelds
+holt, bleibt ungefiltert (Frage 1).
 
 **Protokoll:** Die Seite *Protokoll* und das Widget „Letzte Änderungen“ verlangen `activity_log.view` und zeigen das
 **ganze** Protokoll; das Recht ist ein Verwaltungsrecht. Hat eine Rolle Einschränkungen und `activity_log.view`, warnt
@@ -585,3 +587,24 @@ Begründung und hält das im Abschnitt „Ergebnis“ des Etappen-Issues fest.
       (`RowAccess::forScope()`); `RowAccess::rule()` und `master()` bleiben streng.
     - Nebenbei behoben: Die Bezeichnung einer Verknüpfung auf die eigene Tabelle (z. B. Obergruppe) blieb in der Liste
       leer; die Unterabfrage liest jetzt mit Alias, der Scope erkennt ihn.
+19. **Entscheide zur Umsetzung von Z2c** (30.11.2026, nach Empfehlung; #90; geteilt in Teil A und Teil B):
+    - **Z2c-a** `RowFilter::apply($query, $table, $alias)` als eigene Klasse mit der Regel des Scopes (`forScope()`);
+      Auswertungen prüfen das Tabellenrecht schon selbst, Tabellen hinter einer Schnittstelle werden übersprungen
+      (Frage 3).
+    - **Z2c-b** Joins in der `ON`-Bedingung über die vorhandene Closure; Unterabfragen und Bindings bleiben im
+      `JoinClause`, kein Raw-SQL, keine Änderung an den Dialekten.
+    - **Z2c-c** Datenstände: eigene Spalten der Kopie; Pfade und `master()` auf den Datenstand des Masters (derselbe wie
+      in der Auswertung, sonst der neueste), ohne Stand nicht erfüllt (`SnapshotSources`). Abweichung vom 29.11.: Der
+      lebende Master liegt auf einer anderen Verbindung.
+    - **Z2c-d** Fehlt eine Spalte im Datenstand, gilt die Einschränkung als ungültig (nichts für ihre Rolle), Log
+      `row_access.snapshot_column`; die Auswertung läuft.
+    - **Z2c-e** Abdeckung einer Verknüpfung für Auswertungen (`ReportLinks`) zählt, was die Person sieht.
+    - **Z2c-f** Teil `query_builder` in `read-sites.json`, Architekturtest 8: `person` ⇔ `RowFilter::apply()`.
+    - **Z2c-g** `forMorphType()` in der Inventur (RecordLink, Activity, DynamicAwareMorphTo): `person`, Link und Subjekt
+      nur für sichtbare Datensätze.
+    - **Z2c-h** bis **Z2c-j** (Plugin-API 1.13, Hinweis bei Listenern, Meta-Test) folgen mit Teil B.
+    - **Ergebnis Teil A (30.11.2026):** Z2c-a bis Z2c-g umgesetzt. In der Sitzung dazu entschieden: Der Join für die
+      Bezeichnung eines Verknüpfungsfelds ist immer ein eigener Join ohne Zeilenrechte, sonst verschwände die
+      Bezeichnung, sobald ein Pfadfeld über dieselbe Verknüpfung liest (Frage 1). Zeilenrechte folgen der angemeldeten
+      Person (`auth()`), nicht dem an `ReportRunner::run()` übergebenen Benutzer; Arbeiten laufen als die startende
+      Person (Nr. 19).

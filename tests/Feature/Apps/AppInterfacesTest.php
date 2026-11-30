@@ -12,6 +12,7 @@ use App\Apps\Definition\AppDefinition;
 use App\Apps\Definition\AppInstaller;
 use App\DynamicData\DetailRelations;
 use App\DynamicData\RelationDisplay;
+use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\CustomTables\Pages\EditCustomTable;
 use App\Filament\Resources\CustomTables\RelationManagers\CustomFieldsRelationManager;
@@ -23,6 +24,7 @@ use App\Models\DynamicRecord;
 use App\Models\Report;
 use App\Models\ReportLink;
 use App\Models\Role;
+use App\Models\RowRestriction;
 use App\Models\User;
 use App\Reports\Editor\FieldCatalog;
 use App\Reports\InvalidReportException;
@@ -268,6 +270,24 @@ class AppInterfacesTest extends DynamicDataTestCase
         $this->stock->update(['is_active' => false]);
         $this->assertFalse($runner->canRun($this->orderReport('name'), $seller));
         $this->assertTrue($runner->canRun($this->orderReport('name'), $this->superAdmin()));
+    }
+
+    /** Freigegebene Tabellen lesen andere Apps bis Z5 ohne die Einschränkungen der freigebenden App (ROW_ACCESS.md Frage 3, B-020 Z2c). */
+    public function test_reports_read_shared_tables_without_row_restrictions(): void
+    {
+        $this->share(['name']);
+        $this->relate();
+        $article = DynamicRecord::forTableName('lg_artikel')->create(['name' => 'Schraube', 'preis' => 2]);
+        DynamicRecord::forTableName('shop_bestellungen')->create(['menge' => 3, 'artikel_id' => $article->id]);
+
+        $role = Role::query()->create(['name' => 'Verkauf', 'guard_name' => 'web']);
+        $role->givePermissionTo(['data.shop_bestellungen.view', 'data.lg_artikel.view']);
+        RowRestriction::query()->create(['role_id' => $role->id, 'custom_table_id' => $this->articles->id, 'view_filter' => app(RowFilterAnalyzer::class)->compile('preis > 5', $this->articles->refresh())]);
+        $seller = User::factory()->create()->assignRole($role);
+        $this->actingAs($seller);
+
+        $this->assertSame(0, DynamicRecord::forTableName('lg_artikel')->newQuery()->count(), 'Im Lager selbst eingeschränkt');
+        $this->assertSame('Schraube', app(ReportRunner::class)->run($this->orderReport('name'), $seller)->rows[0]['a_name']);
     }
 
     public function test_fields_used_by_reports_and_links_of_other_apps_are_a_contract(): void

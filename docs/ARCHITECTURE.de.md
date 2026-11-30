@@ -602,6 +602,17 @@ durch Nr. n“ markiert.
     nicht sichtbarer Datensatz in `?sel=` ergibt beim Aufruf über die Adresse 404, beides gleich (Z2b-d). Die +1
     Abfrage je Request gilt für jede Person mit Rollen, auch ohne Einschränkung; der Messfall mit 50 000 Datensätzen
     und zwei Rollen mit Pfaden kostet auf allen drei Datenbanken rund 20–25 ms, `whereExists` je Rolle ist nicht nötig.
+    *Nachtrag (30.11.2026, Z2c Teil A umgesetzt, EdElling/SAFT-XT-planung#90):* `RowFilter::apply($query, $table,
+    $alias)` ist das Gegenstück zum Scope für den Query Builder, mit derselben Regel (`forScope()`). Auswertungen rufen
+    es in `ReportQuery::current()` je Alias auf (Basis im `WHERE`, Joins in der `ON`-Bedingung); ausgenommen sind
+    Tabellen hinter einer Schnittstelle (bis Z5 ungefiltert) und der Join, der nur die Bezeichnung eines
+    Verknüpfungsfelds holt – er ist jetzt immer ein eigener Join, damit die Bezeichnung wie in der Liste bleibt.
+    **Abweichung vom Entscheid 29.11. zu Datenständen:** Pfade und `master()` in der Einschränkung einer angebundenen
+    Tabelle gehen nicht auf den lebenden Master, sondern auf seinen Datenstand (derselbe wie in der Auswertung, sonst
+    der neueste; ohne Stand nicht erfüllt), weil der Master auf einer anderen Verbindung liegt als die Kopie in
+    `app_data` (`SnapshotSources`, Z2c-c). Fehlt eine Spalte im Datenstand, lässt die Einschränkung für ihre Rolle nichts
+    durch (Z2c-d). `read-sites.json` hat einen Teil `query_builder`; Architekturtest 8 prüft `person` ⇔
+    `RowFilter::apply()`, Architekturtest 4 zählt auch `forMorphType()` (Subjekt eines Protokolleintrags, `person`).
 38. **Einschränkung als dritter Auswertungsweg der Formelsprache** (29.11.2026, B-020, ROW_ACCESS.md §4.2). Der
     `RowFilterCompiler` übersetzt den JSON-Baum einer Formel in Aufrufe des Query Builders: Felder, Systemspalten,
     Vergleiche, `and`/`or`, leer, Pfade über mehrere Ebenen als `whereIn(fk, Unterabfrage)`, `exists()` als

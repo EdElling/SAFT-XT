@@ -6,6 +6,8 @@ namespace App\Reports\Links;
 
 use App\Apps\AppInterfaces;
 use App\DynamicData\DynamicDataNamespace;
+use App\DynamicData\RowAccess\RowFilter;
+use App\DynamicData\RowAccess\SnapshotSources;
 use App\DynamicData\Schema\FieldType;
 use App\ExternalData\Snapshots\SnapshotService;
 use App\ExternalData\TableConnectorService;
@@ -132,7 +134,8 @@ final class ReportLinks
 
     /**
      * Wie viele Zeilen der Quelle mit Wert finden ein Ziel? Angebundene Tabellen über ihren neuesten
-     * Datenstand; fehlt er, null.
+     * Datenstand; fehlt er, null. Gezählt wird, was die Person sieht (Zeilenrechte, B-020 Z2c): Quelle im WHERE, Ziel in
+     * der ON-Bedingung.
      *
      * @return array{matched: int, total: int}|null
      */
@@ -142,11 +145,12 @@ final class ReportLinks
             return null;
         }
 
-        $query = $this->from($source, 's')
+        $sources = new SnapshotSources([]);
+        $query = $this->from($source, 's', $sources)
             ->whereNotNull('s.'.$sourceField->name)
-            ->leftJoin($this->name($target).' as t', function (JoinClause $on) use ($sourceField, $target, $targetColumn): void {
+            ->leftJoin($this->name($target).' as t', function (JoinClause $on) use ($sourceField, $target, $targetColumn, $sources): void {
                 $on->on('t.'.$targetColumn, '=', 's.'.$sourceField->name);
-                $this->current($on, $target, 't');
+                $this->current($on, $target, 't', $sources);
             });
 
         try {
@@ -183,10 +187,10 @@ final class ReportLinks
         ]);
     }
 
-    private function from(CustomTable $table, string $alias): Builder
+    private function from(CustomTable $table, string $alias, SnapshotSources $sources): Builder
     {
         $query = $this->namespace->connection()->table($this->name($table).' as '.$alias);
-        $this->current($query, $table, $alias);
+        $this->current($query, $table, $alias, $sources);
 
         return $query;
     }
@@ -196,10 +200,11 @@ final class ReportLinks
         return $table->isExternal() ? $this->snapshots->qualified($table) : $this->namespace->qualify($table->name);
     }
 
-    private function current(Builder $query, CustomTable $table, string $alias): void
+    private function current(Builder $query, CustomTable $table, string $alias, SnapshotSources $sources): void
     {
         $table->isExternal()
-            ? $query->where($alias.'.'.SnapshotService::SNAPSHOT_COLUMN, (int) $table->latestSnapshot()?->id)
+            ? $query->where($alias.'.'.SnapshotService::SNAPSHOT_COLUMN, (int) $sources->snapshot($table)?->id)
             : $query->whereNull($alias.'.deleted_at');
+        RowFilter::apply($query, $table, $alias, $sources);
     }
 }
