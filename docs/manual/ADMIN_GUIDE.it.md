@@ -1234,6 +1234,11 @@ ha un **tipo**, i relativi **parametri** e una **pianificazione**:
 | Ripulire i file (sistema) | – | elimina i file orfani dei campi file: caricamenti da moduli interrotti, file di record che non esistono più e file senza voce – ogni volta solo dopo 24 ore; l’esecuzione segnala soltanto i file mancanti; predefinito ogni giorno alle 03:00 |
 | Reimpostare i dati dell’app (sistema) | app (le app demo installate, con il nome della loro app); eseguire prima il backup (predefinito attivo) | elimina i **dati** delle app scelte e ricarica lo stato di consegna – tabelle, menu, analisi e diritti restano; i file allegati delle tabelle demo vengono eliminati (salvati prima). Per demo pubbliche; consegnata disattivata ed efficace solo se il server lo consente con `DEMO_RESET=true` (altrimenti «saltata»); predefinito ogni giorno alle 04:00 |
 
+L'elenco è ordinato secondo il **nome visualizzato**, nella lingua della persona (lettere accentate come la lettera di
+base); l'intestazione della colonna «Nome» permette di invertire l'ordine (secondo clic; il primo ordina esplicitamente
+in modo crescente). Il **campo di ricerca** sopra l'elenco trova le attività per nome e per la descrizione sottostante,
+senza distinguere maiuscole e minuscole, p. es. «backup» o il nome di una tabella.
+
 I plugin possono aggiungere altri tipi; compaiono in **Nuovo** alla voce «Tipo». Il plugin di esempio *Tabellone delle
 giacenze* aggiunge **Magazzino: promemoria inventario** (segnala nel registro le giacenze non contate da un numero di
 giorni impostabile) e **Magazzino: segnalare la scorta minima** (notifica nella campanella a tutte le persone con il

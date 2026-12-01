@@ -12,6 +12,7 @@ use App\Tasks\TaskRegistry;
 use App\Tasks\TaskSchedule;
 use App\Tasks\TaskType;
 use App\Tasks\Types\AppBackupTask;
+use Collator;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Throwable;
@@ -92,6 +93,45 @@ class ScheduledTask extends BaseScheduledTask
     public function displayName(): string
     {
         return filled($this->name) ? (string) $this->name : $this->typeLabel();
+    }
+
+    /**
+     * IDs aller Aufgaben, sortiert nach dem angezeigten Namen in der aktuellen Sprache (Collator: „Ä“ wie „A“, Zahlen
+     * nach Wert). In PHP, weil mitgelieferte Aufgaben keinen gespeicherten Namen haben (Bezeichnung der Art aus lang/,
+     * B-199).
+     *
+     * @return list<int>
+     */
+    public static function idsSortedByName(): array
+    {
+        $collator = new Collator(app()->getLocale());
+        $collator->setAttribute(Collator::NUMERIC_COLLATION, Collator::ON);
+
+        return self::query()->get()
+            ->sortBy([static fn (self $a, self $b): int => (int) $collator->compare($a->displayName(), $b->displayName()) ?: $a->id <=> $b->id])
+            ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * IDs der Aufgaben, deren angezeigter Name oder Beschreibung den Suchtext enthält, ohne Gross-/Kleinschreibung.
+     *
+     * @return list<int>
+     */
+    public static function idsMatching(string $search): array
+    {
+        $search = trim($search);
+
+        return self::query()->get()
+            ->filter(static fn (self $task): bool => $search === ''
+                || mb_stripos($task->displayName(), $search) !== false
+                || mb_stripos($task->description(), $search) !== false)
+            ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->values()
+            ->all();
     }
 
     public function typeLabel(): string

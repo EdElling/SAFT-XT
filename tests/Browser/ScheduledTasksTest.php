@@ -162,6 +162,48 @@ class ScheduledTasksTest extends DuskTestCase
         });
     }
 
+    /** TSK-15: Liste nach dem angezeigten Namen sortiert (Umlaute wie der Grundbuchstabe), umkehrbar und durchsuchbar (B-199). */
+    public function test_list_sorted_by_name_and_searchable(): void
+    {
+        ScheduledTask::create(['type' => 'task_runs_prune', 'name' => 'Ärzte informieren', 'frequency' => 'daily', 'at_time' => '07:00', 'parameters' => ['days' => 30]]);
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/scheduled-tasks?tab=all')
+                ->waitForText('Ärzte informieren', 15);
+            $this->assertNamesInOrder($browser, ['Änderungsprotokoll kürzen', 'Arbeiten aufräumen', 'Ärzte informieren', 'Datenbank sichern', 'Sitzungen aufräumen']);
+
+            // Filament: der erste Klick sortiert ausdrücklich aufsteigend (wie die Vorgabe), der zweite absteigend.
+            $browser->click('th.fi-ta-header-cell-name button')->pause(800)
+                ->click('th.fi-ta-header-cell-name button')
+                ->waitUsing(15, 300, static fn (): bool => str_starts_with(trim((string) $browser->driver->executeScript(
+                    'return document.querySelector(".fi-ta-table tbody tr.fi-ta-row")?.innerText ?? "";',
+                )), 'Sitzungen aufräumen'));
+            $this->assertNamesInOrder($browser, ['Sitzungen aufräumen', 'Datenbank sichern', 'Ärzte informieren', 'Arbeiten aufräumen', 'Änderungsprotokoll kürzen']);
+
+            $browser->type('.fi-ta-search-field input', 'ärzte')
+                ->waitUntilMissingText('Datenbank sichern', 15)
+                ->assertSee('Ärzte informieren')
+                ->assertDontSee('Sitzungen aufräumen');
+        });
+    }
+
+    /**
+     * Die Namen stehen in dieser Reihenfolge in der Tabelle (andere Zeilen dazwischen erlaubt).
+     *
+     * @param  list<string>  $names
+     */
+    private function assertNamesInOrder(Browser $browser, array $names): void
+    {
+        $text = (string) $browser->driver->executeScript('return document.querySelector(".fi-ta-table tbody").innerText;');
+        $positions = array_map(static fn (string $name): int|false => mb_strpos($text, $name), $names);
+
+        $this->assertNotContains(false, $positions, 'Alle Namen sind sichtbar: '.$text);
+        $sorted = $positions;
+        sort($sorted);
+        $this->assertSame($sorted, $positions, 'Reihenfolge: '.implode(', ', $names));
+    }
+
     /** Der Verlauf lädt erst, wenn er sichtbar wird: scrollen, bis der fehlgeschlagene Testlauf da ist. */
     private function scrollToRuns(Browser $browser): void
     {

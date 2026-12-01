@@ -288,6 +288,63 @@ class ScheduledTasksTest extends TestCase
         $this->assertArrayNotHasKey('task_runs_prune', app(TaskRegistry::class)->creatableOptions());
     }
 
+    /**
+     * B-199: Mitgelieferte Aufgaben haben keinen gespeicherten Namen; Sortierung und Suche gehen über den angezeigten
+     * Text in der Sprache der Person.
+     *
+     * @return array{0: ScheduledTask, 1: ScheduledTask, 2: ScheduledTask, 3: ScheduledTask, 4: ScheduledTask}
+     */
+    private function tasksForSortingAndSearch(): array
+    {
+        ScheduledTask::query()->whereNotIn('type', ['demo_reset', 'db_backup', 'snapshot_prune'])->delete();
+        $this->actingAs($this->userWithPermissions(['tasks.view']));
+
+        $byType = ScheduledTask::query()->get()->keyBy('type');
+
+        return [$byType['demo_reset'], $byType['db_backup'], $byType['snapshot_prune'], $this->fakeTask(['name' => 'Zeugnisse drucken']), $this->fakeTask(['name' => 'Ärzte informieren'])];
+    }
+
+    public function test_list_is_sorted_by_the_displayed_name_in_the_language_of_the_person(): void
+    {
+        [$demoReset, $backup, $snapshots, $own, $umlaut] = $this->tasksForSortingAndSearch();
+        $this->assertNull($backup->name, 'Mitgelieferte Aufgaben haben keinen gespeicherten Namen.');
+
+        // App-Daten zurücksetzen, Ärzte informieren (Ä wie A, nicht nach Z), Datenbank sichern, Datenstände bereinigen,
+        // Zeugnisse drucken
+        Livewire::test(ListScheduledTasks::class)->set('activeTab', 'all')
+            ->assertCanSeeTableRecords([$demoReset, $umlaut, $backup, $snapshots, $own], inOrder: true);
+
+        // Ärzte informieren, Back up database, Clean up snapshots, Reset app data, Zeugnisse drucken; absteigend zuletzt,
+        // Filament merkt sich die Sortierung in der Session.
+        app()->setLocale('en');
+        Livewire::test(ListScheduledTasks::class)->set('activeTab', 'all')
+            ->assertCanSeeTableRecords([$umlaut, $backup, $snapshots, $demoReset, $own], inOrder: true)
+            ->sortTable('name', 'desc')
+            ->assertCanSeeTableRecords([$own, $demoReset, $snapshots, $backup, $umlaut], inOrder: true);
+    }
+
+    public function test_search_finds_displayed_name_and_description_ignoring_case(): void
+    {
+        [$demoReset, $backup, $snapshots, $own, $umlaut] = $this->tasksForSortingAndSearch();
+
+        Livewire::test(ListScheduledTasks::class)->set('activeTab', 'all')
+            ->searchTable('SICHERN')
+            ->assertCanSeeTableRecords([$backup])
+            ->assertCanNotSeeTableRecords([$demoReset, $snapshots, $own])
+            ->searchTable('testaufgabe')
+            ->assertCanSeeTableRecords([$own, $umlaut])
+            ->assertCanNotSeeTableRecords([$demoReset, $backup, $snapshots])
+            ->searchTable('ärzte')
+            ->assertCanSeeTableRecords([$umlaut])
+            ->assertCanNotSeeTableRecords([$demoReset, $backup, $snapshots, $own]);
+
+        app()->setLocale('en');
+        Livewire::test(ListScheduledTasks::class)->set('activeTab', 'all')
+            ->searchTable('snapshots')
+            ->assertCanSeeTableRecords([$snapshots])
+            ->assertCanNotSeeTableRecords([$demoReset, $backup, $own]);
+    }
+
     public function test_seeder_restores_missing_system_tasks_without_overwriting_changes(): void
     {
         $prune = ScheduledTask::query()->where('type', 'task_runs_prune')->sole();

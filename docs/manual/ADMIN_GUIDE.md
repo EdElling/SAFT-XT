@@ -1170,6 +1170,11 @@ foreign key). For large connected tables the source field should have an index i
 | Clean up files (system) | – | deletes orphaned files from file fields: uploads from cancelled forms, files of records that no longer exist and files without entry – each only after 24 hours; the run only names missing files; default daily 03:00 |
 | Reset app data (system) | apps (the installed demo apps, with the name of their app); back up first (default on) | deletes the **data** of the chosen apps and reloads the delivered state – tables, menus, reports and permissions stay; attached files of the demo tables are deleted (backed up first). For public demos; delivered switched off and only effective if the server allows it with `DEMO_RESET=true` (otherwise "skipped"); default daily 04:00 |
 
+The list is sorted by the **displayed name**, in the person's language (umlauts like their base letter); the "Name"
+column header reverses the order (second click; the first sorts explicitly in ascending order). The **search field**
+above the list finds tasks by their name and the description below it, ignoring case, e.g. "back up" or the name of a
+table.
+
 Plugins can bring further kinds; they appear under **New** in "Type". The example plugin *Stock board* brings
 **Warehouse: stocktaking reminder** (reports stock not counted for a configurable number of days in the run log) and
 **Warehouse: report minimum stock** (notification in the bell to everyone with the permission *Stock board: View stock

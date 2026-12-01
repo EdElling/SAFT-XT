@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\ScheduledTasks\Tables;
 
+use App\Database\OrderByIdList;
 use App\Filament\Support\AppFilter;
 use App\Filament\Support\RowIcons;
 use App\Models\ScheduledTask;
@@ -16,17 +17,22 @@ use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class ScheduledTasksTable
 {
     public static function configure(Table $table): Table
     {
         return $table
-            ->defaultSort('id')
+            ->defaultSort('name')
             ->columns([
+                // Name und Beschreibung entstehen in PHP (Bezeichnung der Art aus lang/): Suche und Sortierung über die
+                // daraus berechneten IDs (B-199).
                 TextColumn::make('name')
                     ->label(__('tasks.fields.name'))
                     ->state(fn (ScheduledTask $record): string => $record->displayName())
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereKey(ScheduledTask::idsMatching($search)))
+                    ->sortable(query: fn (Builder $query, string $direction): Builder => OrderByIdList::apply($query, ScheduledTask::idsSortedByName(), $direction))
                     ->description(fn (ScheduledTask $record): string => $record->description())
                     ->wrap(),
                 TextColumn::make('frequency')

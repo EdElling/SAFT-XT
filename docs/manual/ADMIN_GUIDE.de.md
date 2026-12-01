@@ -1214,6 +1214,11 @@ deren **Parameter** und einen **Zeitplan**:
 | Dateien aufräumen (System) | – | löscht verwaiste Dateien aus Dateifeldern: Uploads aus abgebrochenen Formularen, Dateien von Datensätzen, die es nicht mehr gibt, und Dateien ohne Eintrag – jeweils erst nach 24 Stunden; fehlende Dateien nennt der Lauf nur; Vorgabe täglich 03:00 |
 | App-Daten zurücksetzen (System) | Apps (die installierten Demo-Apps, mit dem Namen ihrer App); vorher sichern (Vorgabe an) | löscht die **Daten** der gewählten Apps und lädt den Auslieferungsstand neu – Tabellen, Menüs, Auswertungen und Rechte bleiben; angehängte Dateien der Demo-Tabellen werden gelöscht (vorher mitgesichert). Für öffentliche Demos; ausgeliefert ausgeschaltet und nur wirksam, wenn der Server es mit `DEMO_RESET=true` erlaubt (sonst „übersprungen“); Vorgabe täglich 04:00 |
 
+Die Liste ist nach dem **angezeigten Namen** sortiert, in der Sprache der Person (Umlaute wie der Grundbuchstabe); über
+den Spaltenkopf „Name“ lässt sie sich umkehren (zweiter Klick; der erste sortiert ausdrücklich aufsteigend). Das
+**Suchfeld** über der Liste findet Aufgaben über den Namen und die Beschreibung darunter, ohne Gross-/Kleinschreibung,
+z. B. „sichern“ oder den Namen einer Tabelle.
+
 Plugins können weitere Arten mitbringen; sie erscheinen unter **Neu** bei „Art“. Das Beispiel-Plugin *Lager-Tafel* bringt
 **Lager: Inventur-Erinnerung** (meldet Bestände, die seit einer einstellbaren Zahl von Tagen nicht gezählt wurden, im
 Laufprotokoll) und **Lager: Mindestbestand melden** (Meldung in die Glocke an alle Personen mit dem Recht

@@ -1270,6 +1270,11 @@ devant le libellé.
 | Nettoyer les fichiers (système) | – | supprime les fichiers orphelins des champs de fichiers : téléversements de formulaires interrompus, fichiers d’enregistrements qui n’existent plus et fichiers sans entrée – chaque fois seulement après 24 heures ; l’exécution ne fait que signaler les fichiers manquants ; par défaut tous les jours à 03:00 |
 | Réinitialiser les données d’app (système) | apps (les apps de démo installées, avec le nom de leur app) ; sauvegarder auparavant (activé par défaut) | supprime les **données** des apps choisies et recharge l’état livré – tables, menus, analyses et droits restent ; les fichiers joints des tables de démo sont supprimés (sauvegardés auparavant). Pour les démos publiques ; livrée désactivée et effective seulement si le serveur l’autorise avec `DEMO_RESET=true` (sinon « ignorée ») ; par défaut tous les jours à 04:00 |
 
+La liste est triée selon le **nom affiché**, dans la langue de la personne (lettres accentuées comme leur lettre de
+base) ; l'en-tête de colonne « Nom » permet d'inverser l'ordre (deuxième clic ; le premier trie explicitement par ordre
+croissant). Le **champ de recherche** au-dessus de la liste trouve les tâches par leur nom et la description en dessous,
+sans tenir compte des majuscules, p. ex. « sauvegarder » ou le nom d'une table.
+
 Les plugins peuvent apporter d’autres types ; ils apparaissent sous **Nouveau** dans « Type ». Le plugin d’exemple
 *Tableau des stocks* apporte **Entrepôt : rappel d’inventaire** (signale dans le journal les stocks non comptés depuis
 un nombre de jours réglable) et **Entrepôt : signaler le stock minimum** (notification dans la cloche à toutes les
