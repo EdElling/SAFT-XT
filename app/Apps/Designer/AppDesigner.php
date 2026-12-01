@@ -279,7 +279,7 @@ final class AppDesigner
         }
 
         if (trim($text) === '' || mb_strlen(trim($text)) > 4000) {
-            throw new BusinessRuleException(__('assistant.errors.prompt_length', ['max' => 4000]));
+            throw new BusinessRuleException(__(trim($text) === '' ? 'assistant.errors.prompt_empty' : 'assistant.errors.prompt_length', ['max' => 4000]));
         }
 
         if (($limit = AiUsage::limitMessage($user)) !== null) {

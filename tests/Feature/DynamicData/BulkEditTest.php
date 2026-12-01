@@ -448,6 +448,39 @@ class BulkEditTest extends DynamicDataTestCase
         $this->assertSame([true, false, false], DynamicRecord::forTable($table)->newQuery()->orderBy('id')->get()->map(static fn (DynamicRecord $r): bool => (bool) $r->voll)->all());
     }
 
+    /** B-167: Formel auf Datumsfelder – eigenes Feld verschieben, Frist ab heute, Zeitpunkt beim Start; Ergebnistyp passt. */
+    public function test_formula_on_date_fields_moves_dates_and_fixes_now_at_the_start(): void
+    {
+        $table = $this->courses();
+        $ids = $this->seedCourses($table, [['beginn' => '2026-11-20', 'termin' => '2026-11-20 09:30:00'], ['beginn' => null, 'termin' => null]]);
+
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', BulkChange::fromArray($table, ['termin' => ['op' => 'formula', 'formula' => 'now()']])->toArray()['termin']['now'], 'Beim Start festgehalten.');
+
+        $item = $this->bulk($table, [
+            'beginn' => ['op' => 'formula', 'formula' => 'add_days(beginn, 7)'],
+            'termin' => ['op' => 'formula', 'formula' => 'coalesce(add_days(termin, 1), now())', 'now' => '2026-11-25 14:00:00'],
+        ], $ids);
+
+        $this->assertSame(WorkItem::DONE, $item->status, (string) $item->message);
+        $records = DynamicRecord::forTable($table)->newQuery()->orderBy('id')->get();
+        $this->assertSame(['2026-11-27', null], $records->map(static fn (DynamicRecord $r): ?string => $r->beginn?->toDateString())->all(), 'Ohne Beginn bleibt der Wert leer.');
+        $this->assertSame(['2026-11-21 09:30:00', '2026-11-25 14:00:00'], $records->map(static fn (DynamicRecord $r): ?string => $r->termin?->format('Y-m-d H:i:s'))->all());
+
+        foreach ([
+            'beginn' => ['formula' => 'plaetze + 1', 'message' => 'Die Formel ergibt eine Zahl, erwartet wird ein Datum.'],
+            'plaetze' => ['formula' => 'add_days(beginn, 1)', 'message' => 'Die Formel ergibt ein Datum, erwartet wird eine Zahl.'],
+            // In ein Datum ohne Uhrzeit kein Zeitpunkt: kein stilles Abschneiden.
+            'beginn ' => ['formula' => 'now()', 'message' => 'Die Formel ergibt Datum und Uhrzeit, erwartet wird ein Datum.'],
+        ] as $field => $case) {
+            try {
+                BulkChange::fromArray($table, [trim($field) => ['op' => 'formula', 'formula' => $case['formula']]])->validate();
+                $this->fail('Angenommen: '.$case['formula']);
+            } catch (BusinessRuleException $e) {
+                $this->assertStringContainsString($case['message'], $e->getMessage(), $case['formula']);
+            }
+        }
+    }
+
     public function test_numbers_that_do_not_fit_the_field_fail_the_check(): void
     {
         $table = $this->courses();
@@ -492,7 +525,7 @@ class BulkEditTest extends DynamicDataTestCase
         $this->assertSame(['set', 'replace'], BulkChange::ops($fields['bezeichnung']));
         $this->assertSame(['replace'], BulkChange::ops($fields['kuerzel']), 'eindeutig und Pflicht');
         $this->assertSame(['set', 'clear', 'calc', 'formula'], BulkChange::ops($fields['tarif']));
-        $this->assertSame(['set', 'clear', 'calc'], BulkChange::ops($fields['beginn']));
+        $this->assertSame(['set', 'clear', 'calc', 'formula'], BulkChange::ops($fields['beginn']), 'Formel mit Ergebnis Datum (B-167).');
         $this->assertSame(['set', 'clear', 'formula'], BulkChange::ops($fields['voll']));
         $this->assertSame(['set', 'clear', 'replace'], BulkChange::ops($fields['notiz']));
     }

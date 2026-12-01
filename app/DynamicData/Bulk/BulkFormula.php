@@ -9,6 +9,7 @@ use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\Formula\Printer;
 use App\DynamicData\Formula\Recalculator;
+use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use Carbon\CarbonImmutable;
@@ -22,13 +23,14 @@ use Carbon\CarbonImmutable;
 final class BulkFormula
 {
     /**
-     * Formel prüfen und in einen Baum übersetzen.
+     * Formel prüfen und in einen Baum übersetzen. Mit $target muss das Ergebnis zum Feld passen (Zahl für Zahl- und
+     * Ja/Nein-Felder, Datum für Datumsfelder, FORMULA_SPEC Abschnitt 4).
      *
      * @return array<string, mixed>
      *
      * @throws FormulaException
      */
-    public static function compile(CustomTable $table, string $formula, ?string $today = null): array
+    public static function compile(CustomTable $table, string $formula, ?string $today = null, ?string $now = null, ?CustomField $target = null): array
     {
         if (trim($formula) === '') {
             throw FormulaException::general(__('data.bulk.errors.formula_empty'));
@@ -36,10 +38,33 @@ final class BulkFormula
 
         // Kein „eigenes Feld“: In einer Sammeländerung ist es der bisherige Wert, kein Kreis. today() ist erlaubt, weil
         // das Ergebnis einmal geschrieben wird, und wird hier als festes Datum eingesetzt (FORMULA_SPEC Abschnitt 14).
-        $ast = app(FormulaAnalyzer::class)->compile($formula, $table->fields->keyBy('name')->all(), '', $table->name, allowToday: true)['ast'];
-        $today ??= CarbonImmutable::today()->toDateString();
+        $compiled = app(FormulaAnalyzer::class)->compile($formula, $table->fields->keyBy('name')->all(), '', $table->name, allowToday: true);
 
-        return Printer::map($ast, static fn (array $node): array => ($node['call'] ?? null) === 'today' ? ['str' => $today] : $node);
+        if ($target !== null) {
+            FormulaAnalyzer::assertResult($compiled['type'], (string) FormulaAnalyzer::targetOf($target->type));
+        }
+
+        $today ??= CarbonImmutable::today()->toDateString();
+        $now ??= self::moment(null);
+
+        return Printer::map($compiled['ast'], static fn (array $node): array => match ($node['call'] ?? null) {
+            'today' => ['str' => $today, 'type' => FormulaAnalyzer::DATE],
+            'now' => ['str' => (string) Evaluator::value($now), 'type' => FormulaAnalyzer::DATETIME],
+            default => $node,
+        });
+    }
+
+    /**
+     * Zeitpunkt für now(): der übergebene 'JJJJ-MM-TT HH:MM:SS' (Start der Sammeländerung) oder jetzt, in der Zeitzone der
+     * Anwendung.
+     */
+    public static function moment(mixed $value): string
+    {
+        if (is_string($value) && preg_match('/^(\d{4}-\d{2}-\d{2}) \d{2}:\d{2}:\d{2}$/', $value, $m) === 1 && FormulaAnalyzer::isDate($m[1])) {
+            return $value;
+        }
+
+        return CarbonImmutable::now()->format('Y-m-d H:i:s');
     }
 
     /**

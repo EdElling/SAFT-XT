@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Reports\Dialects;
 
+use App\DynamicData\Formula\Evaluator;
 use Closure;
 use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Connection;
@@ -59,6 +60,22 @@ final class PostgresQueryDialect implements QueryDialect
     public function dateLiteral(string $date): string
     {
         return "CAST('".DateLiteral::checked($date)."' AS date)";
+    }
+
+    public function dateTimeLiteral(string $moment): string
+    {
+        return "CAST('".DateLiteral::checkedMoment($moment)."' AS timestamp)";
+    }
+
+    public function addDays(string $date, string $days, bool $withTime): string
+    {
+        // ROUND(numeric) rundet ab 5 weg von 0 wie bcround; date + integer bleibt date, timestamp + interval timestamp.
+        $rounded = 'ROUND('.$days.', 0)';
+        $shifted = $withTime
+            ? '('.$date.' + CAST('.$rounded.' AS integer) * INTERVAL \'1 day\')'
+            : '('.$date.' + CAST('.$rounded.' AS integer))';
+
+        return '(CASE WHEN ABS('.$rounded.') > '.Evaluator::MAX_DAYS.' THEN NULL ELSE '.$shifted.' END)';
     }
 
     public function daysBetween(string $from, string $to): string

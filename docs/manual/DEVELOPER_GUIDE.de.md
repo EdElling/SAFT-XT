@@ -717,10 +717,15 @@ public function formulaFunctions(): array
 - **Semantik:** Was Leer, Rundung, Vergleiche und Kontexte bedeuten, legt die [Spezifikation der
   Formelsprache](../concept/FORMULA_SPEC.md) fest; sie nennt auch die reservierten Namen künftiger Funktionen, die ein
   Plugin nicht belegen darf.
-- **Datum:** Plugin-Funktionen bekommen nur Zahlen. Die eingebauten Datumsfunktionen `days_between` und `today`
-  (B-184) sind reserviert und rechnen in PHP (`Evaluator`) und in SQL (`ReportExpression`). `today()` kommt immer aus
-  PHP in der Zeitzone der Anwendung, nie aus der Datenbank (ARCHITECTURE Nr. 42): Ein neuer Abfrage-Dialekt liefert
-  `QueryDialect::dateLiteral()` und `daysBetween()` und muss die Datumsfälle in `formula-conformance.json` bestehen.
+- **Datum:** Plugin-Funktionen bekommen nur Zahlen. Die eingebauten Datumsfunktionen `days_between`, `add_days`,
+  `today` und `now` (B-184, B-167) sind reserviert und rechnen in PHP (`Evaluator`) und in SQL (`ReportExpression`).
+  `today()` und `now()` kommen immer aus PHP in der Zeitzone der Anwendung, nie aus der Datenbank (ARCHITECTURE
+  Nr. 42): Ein neuer Abfrage-Dialekt liefert `QueryDialect::dateLiteral()`, `dateTimeLiteral()`, `daysBetween()` und
+  `addDays()` und muss die Datumsfälle in `formula-conformance.json` bestehen, auch die mit Ergebnis Datum (`type`).
+- **Ergebnistyp (B-167, ARCHITECTURE Nr. 43):** `FormulaAnalyzer::compile()` liefert neben dem Baum den Typ
+  (`number`, `date`, `datetime`, `FormulaAnalyzer::typeOf()`), Datumsknoten tragen `'type'`. Wer eine Formel an ein Ziel
+  bindet, prüft mit `FormulaAnalyzer::assertResult($typ, FormulaAnalyzer::targetOf($feldtyp))`. Ein Datum ist im
+  `Evaluator` Text `JJJJ-MM-TT[ HH:MM:SS]`; gerundet wird nur eine Zahl.
 - **Name:** Kleinbuchstaben, Ziffern und `_`; eingebaute Funktionen (`round`, `sum` …) lassen sich nicht ersetzen. Gibt
   es den Namen in zwei Plugins, gilt das erste nach Kennung – `saft:plugins --check` meldet den Konflikt.
 - Die Funktion erscheint in der Eingabehilfe des Formelfelds unter **Funktionen aus Plugins**. In den Ausdrücken des

@@ -70,6 +70,7 @@ return [
     'errors' => [
         'not_configured' => 'Der KI-Assistent ist nicht eingerichtet.',
         'not_available' => 'Der KI-Assistent steht Ihnen nicht zur Verfügung.',
+        'prompt_empty' => 'Bitte zuerst beschreiben, was der Assistent tun soll.',
         'prompt_length' => 'Bitte eine Beschreibung mit höchstens :max Zeichen eingeben.',
         'daily_limit' => 'Das Tageslimit von :limit Anfragen ist erreicht. Morgen geht es weiter.',
         'blocked' => 'Für Ihr Konto sind keine KI-Anfragen freigegeben.',

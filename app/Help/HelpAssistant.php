@@ -73,7 +73,7 @@ final class HelpAssistant
         }
 
         if ($question === '' || mb_strlen($question) > self::MAX_QUESTION) {
-            throw new BusinessRuleException(__('assistant.errors.prompt_length', ['max' => self::MAX_QUESTION]));
+            throw new BusinessRuleException(__($question === '' ? 'assistant.errors.prompt_empty' : 'assistant.errors.prompt_length', ['max' => self::MAX_QUESTION]));
         }
 
         if (($limit = AiUsage::limitMessage($user)) !== null) {

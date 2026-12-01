@@ -18,4 +18,14 @@ final class DateLiteral
 
         return $date;
     }
+
+    /** Zeitpunkt 'JJJJ-MM-TT HH:MM:SS' mit gültigem Datum (now(), B-167). */
+    public static function checkedMoment(string $moment): string
+    {
+        if (preg_match('/^(\d{4}-\d{2}-\d{2}) ([01]\d|2[0-3]):[0-5]\d:[0-5]\d$/', $moment, $m) !== 1 || ! FormulaAnalyzer::isDate($m[1])) {
+            throw new InvalidArgumentException("Kein Zeitpunkt JJJJ-MM-TT HH:MM:SS: {$moment}");
+        }
+
+        return $moment;
+    }
 }

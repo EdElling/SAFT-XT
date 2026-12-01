@@ -520,7 +520,7 @@ visualizzare** (consultare) o **creare** (crearne di propri).
 | A destra: Colonne dell’elenco | Senza valori le **colonne di un elenco** (un record per riga); con valori i campi in base ai quali si raggruppa. I campi data si possono riassumere per giorno, settimana, mese, trimestre o anno. |
 | A destra: Colonne della tabella pivot | facoltativo: un campo i cui valori diventano colonne (**tabella incrociata**). |
 | A destra: Valori | Calcoli: somma, media, minimo, massimo (numeri), numero, numero distinti; «Numero di record» senza campo; **＋ Valore calcolato** con una formula propria e **＋ Indicatore dai valori** (vedere sotto). |
-| A destra: Filtri | Condizione e valore in una finestra di dialogo, secondo il tipo di campo; per le date anche «quest’anno», «mese scorso», «ultimi N giorni». |
+| A destra: Filtri | Condizione e valore in una finestra di dialogo, secondo il tipo di campo; per le date anche periodi a partire dal giorno dell’esecuzione: «oggi», «fino a oggi», «da oggi», «questa settimana / settimana scorsa / settimana prossima» (da lunedì a domenica), «questo mese / mese scorso / mese prossimo», «quest’anno / anno scorso / anno prossimo», «ultimi N giorni», «prossimi N giorni». Un report salvato «fino a oggi» domani mostra anche le date di domani. |
 | Al centro: Anteprima | ricalcola dopo ogni modifica (al massimo 100 righe). Sopra, la visualizzazione (tabella, tabella incrociata, barre, linee, torta, indicatore); quelle non adatte sono bloccate, il tooltip ne indica il motivo. Un clic sull’intestazione di una colonna ordina. |
 
 **Creato e modificato:** alla fine dell’elenco dei campi di ogni tabella si trovano **Creato il**, **Modificato
@@ -552,11 +552,15 @@ contati.
   orario dell’applicazione, ricalcolata a ogni apertura del report – oppure una data fissa `'2026-12-31'`. I campi data
   formano un gruppo a sé nella finestra di dialogo, con i pulsanti `days_between` e `today`. Esempi: *In ritardo* =
   `days_between([Scadenza]; today())`, *durata media* = media di `days_between([Inizio]; [Fine])`.
+  **`add_days([Data]; n)`** dà una data n giorni dopo (n può essere negativo), ad es. *Pagabile entro* =
+  `add_days([Data fattura]; 30)`; `now()` è la data e l’ora attuali. Una colonna con risultato data mostra una data;
+  come valore calcolato su una data sono possibili solo minimo e massimo, ad es. l’ultimo termine di pagamento.
 - **Filtro su questa colonna:** in fondo alla finestra di dialogo di una colonna calcolata scegliete una condizione
   (uguale a, diverso da, maggiore di, almeno, minore di, al massimo, tra, è vuoto, non è vuoto) e il valore; l’elenco
   mostra allora solo i record corrispondenti. Il confronto usa il valore visualizzato, arrotondato. L’elemento nella
   struttura indica il filtro, ad es. «ƒ In ritardo · Filtro su questa colonna: maggiore di 0». Si ottengono così «in
-  ritardo» (maggiore di 0) o «in scadenza tra 14 giorni» (`days_between(today(); [Scadenza])` tra 0 e 14).
+  ritardo» (maggiore di 0) o «in scadenza tra 14 giorni» (`days_between(today(); [Scadenza])` tra 0 e 14). Se la
+  colonna dà una data, scegliete una data o un periodo come per un campo data, ad es. *Pagabile entro* «fino a oggi».
 - **Controllo durante l’inserimento:** a destra sopra il campo della formula compare «La formula è valida.» oppure
   l’errore, ad es. ««Nome» non è un numero». Scegliete inoltre l’etichetta e i **decimali** (predefinito 2).
 - **Valori vuoti:** se un campo è vuoto, il risultato è vuoto – tranne con `coalesce([campo]; 0)`. Anche una
@@ -593,7 +597,7 @@ Budget (CHF), valore Numero di record, indicatore `[Budget (CHF)] ÷ [Publikatio
 barre»; la proposta riempie l’editor e si può verificare e modificare come di consueto. Si salva solo con **Salva**.
 Con un ulteriore inserimento adattate la proposta («solo entrate», «a linee»); **Ricominciare** avvia una nuova
 conversazione. L’assistente imposta il nome del report finché non lo inserite o modificate voi; **Ricominciare** cancella
-un nome impostato così. L’assistente crea anche formule e indicatori dai valori. Vengono trasmessi la vostra descrizione e i nomi delle tabelle e dei campi dell’app attuale che potete analizzare, più i campi condivisi di altre app – **mai
+un nome impostato così. L’assistente crea anche formule, indicatori dai valori e filtri di data come «fino a oggi» o «settimana prossima». Vengono trasmessi la vostra descrizione e i nomi delle tabelle e dei campi dell’app attuale che potete analizzare, più i campi condivisi di altre app – **mai
 record**. Il numero di richieste al giorno è limitato; l’assistente indica quante
 ne restano oggi.
 
@@ -741,10 +745,12 @@ la tariffa di tutti i corsi di una materia.
   «strasse» con «Mantenere maiuscole/minuscole» trasforma «Bahnhofstr. 3» in «Bahnhofstrasse 3» e «Str. des 1. Mai» in
   «Strasse des 1. Mai». È sempre un testo cercato per campo e per passaggio; non ci sono caratteri jolly né espressioni
   regolari.
-- **formula** per numeri e sì/no: una formula come per i campi calcolati, calcolata per ogni record. Il nome del campo
+- **formula** per numeri, sì/no e date: una formula come per i campi calcolati, calcolata per ogni record. Il nome del campo
   indica il suo valore precedente; altri campi, campi calcolati e somme sui record di dettaglio sono ammessi. Esempio:
   `round(tarif * 1.05 / 0.05, 0) * 0.05`. Con date: `days_between(inizio, today())` o un campo sì/no
-  `scadenza < today()`; `today()` è il giorno in cui inizia la modifica multipla, anche se prosegue oltre mezzanotte. Sotto il campo si vede se la formula è corretta. Una divisione per 0 è un
+  `scadenza < today()`; per un campo data ad es. `add_days(termine, 7)` (una settimana dopo) o `add_days(today(), 14)`,
+  per data e ora anche `now()`. `today()` e `now()` sono fissati all’avvio della modifica multipla, anche se prosegue
+  oltre mezzanotte. Se la formula dà un numero per un campo data o viceversa, il controllo lo segnala. Sotto il campo si vede se la formula è corretta. Una divisione per 0 è un
   errore e impedisce la modifica multipla.
 
 Se il valore precedente è vuoto, un testo non ha corrispondenze o una formula non dà risultato, il record resta

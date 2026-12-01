@@ -47,6 +47,7 @@
    - [Comment annuler une seule modification ?](#comment-annuler-une-seule-modification-)
    - [Comment trouver les enregistrements dont un champ est vide ?](#comment-trouver-les-enregistrements-dont-un-champ-est-vide-)
    - [Comment afficher les enregistrements dont la date est dépassée ?](#comment-afficher-les-enregistrements-dont-la-date-est-dépassée-)
+   - [Comment calculer la durée de la première à la dernière leçon ?](#comment-calculer-la-durée-de-la-première-à-la-dernière-leçon-)
    - [Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.](#lors-de-lenregistrement-saft-indique-que-lapp-est-en-cours-de-sauvegarde)
    - [Comment retrouver un état antérieur des données après une erreur ?](#comment-retrouver-un-état-antérieur-des-données-après-une-erreur-)
    - [Une app est verrouillée parce qu’elle est restaurée.](#une-app-est-verrouillée-parce-quelle-est-restaurée)
@@ -324,6 +325,19 @@ l’application, chaque jour à nouveau. `today()` n’est pas possible dans un 
 l’enregistrement et serait fausse dès le lendemain. Vous y calculez des durées entre deux champs, p. ex.
 `days_between(debut, fin) + 1`. Voir [manuel d’utilisation 4.9](USER_GUIDE.fr.md#49-rapports) et [Champs
 calculés](ADMIN_GUIDE.fr.md#champs-calculés).
+
+Pour des périodes à partir d’aujourd’hui, aucune formule n’est nécessaire : le filtre d’un champ date propose
+**« jusqu’à aujourd’hui »**, **« à partir d’aujourd’hui »**, **« la semaine prochaine »**, **« N prochains jours »** et
+d’autres. Ils s’appliquent à nouveau à chaque exécution ; « toutes les leçons de la semaine suivante » est donc le
+filtre *la semaine prochaine* sur la date de la leçon.
+
+### Comment calculer la durée de la première à la dernière leçon ?
+
+Avec un **champ calculé** dans la table parente, p. ex. dans le cours : *Durée du cours* =
+`days_between(min(lecons.date), max(lecons.date)) + 1` avec le résultat *Nombre entier*. `min(lecons.date)` est la date
+de la première leçon, `max(…)` celle de la dernière ; le `+ 1` compte le premier jour. Un champ *Première leçon* =
+`min(lecons.date)` avec le résultat *Date* affiche la date elle-même. Si une leçon change, SAFT recalcule le cours ;
+sans leçons, les champs sont vides. Voir [Champs calculés](ADMIN_GUIDE.fr.md#champs-calculés).
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.
 

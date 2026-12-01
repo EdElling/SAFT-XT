@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Reports;
 
+use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\RelationDisplay;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\UserNames;
@@ -136,6 +137,20 @@ final readonly class ReportResult
         return $this->report->definition->columns === [] ? null : CrossTab::from($this);
     }
 
+    /**
+     * Wertetyp einer Formel mit Ergebnis Datum (B-167); null bei einer Zahl.
+     *
+     * @param  array<string, mixed>  $expr
+     */
+    private static function computedType(ResolvedReport $report, array $expr): ?FieldType
+    {
+        return match (ReportExpression::type($expr, ReportQuery::dateTypes($report))) {
+            FormulaAnalyzer::DATE => FieldType::Date,
+            FormulaAnalyzer::DATETIME => FieldType::DateTime,
+            default => null,
+        };
+    }
+
     /** @return list<ReportColumn> */
     private static function columnsOf(ResolvedReport $report): array
     {
@@ -144,7 +159,7 @@ final readonly class ReportResult
         if (! $definition->isGrouped()) {
             return array_values(array_map(
                 fn (string $key): ReportColumn => ($expression = $definition->expression($key)) !== null
-                    ? new ReportColumn($key, self::expressionLabel($report, $expression['label'], $expression['expr']), ReportColumn::FIELD, scale: $expression['scale'], computed: true)
+                    ? new ReportColumn($key, self::expressionLabel($report, $expression['label'], $expression['expr']), ReportColumn::FIELD, scale: $expression['scale'], computed: true, computedType: self::computedType($report, $expression['expr']))
                     : new ReportColumn($key, $report->field($key)->label, ReportColumn::FIELD, $report->field($key)),
                 $definition->shownKeys(),
             ));
@@ -159,7 +174,8 @@ final readonly class ReportResult
 
         foreach ($definition->measures as $measure) {
             if (isset($measure['expr']) || $measure['agg'] === ReportDefinition::CALC) {
-                $columns[] = new ReportColumn($measure['key'], $labels[$measure['key']], ReportColumn::MEASURE, aggregate: $measure['agg'], scale: (int) ($measure['scale'] ?? 2), computed: true);
+                $columns[] = new ReportColumn($measure['key'], $labels[$measure['key']], ReportColumn::MEASURE, aggregate: $measure['agg'], scale: (int) ($measure['scale'] ?? 2), computed: true,
+                    computedType: isset($measure['expr']) ? self::computedType($report, (array) $measure['expr']) : null);
 
                 continue;
             }

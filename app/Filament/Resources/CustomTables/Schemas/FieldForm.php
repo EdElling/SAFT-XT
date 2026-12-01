@@ -288,9 +288,9 @@ final class FieldForm
     {
         $is = static fn (FieldType ...$types): Closure => static fn (Get $get): bool => in_array($get('type'), array_map(static fn (FieldType $t): string => $t->value, $types), true);
 
-        // Dezimalstellen: Dezimalzahl oder berechnetes Feld mit Dezimal-Ergebnis.
+        // Dezimalstellen: Dezimalzahl oder berechnetes Feld mit Dezimal-Ergebnis (nicht Ganzzahl oder Datum).
         $decimal = static fn (Get $get): bool => $get('type') === FieldType::Decimal->value
-            || ($get('type') === FieldType::Computed->value && $get('options.result') !== 'integer');
+            || ($get('type') === FieldType::Computed->value && ! in_array($get('options.result'), ['integer', 'date', 'datetime'], true));
 
         return Fieldset::make(__('tables.fields.type_settings'))
             ->columnSpanFull()
@@ -303,10 +303,20 @@ final class FieldForm
                     ->schema([
                         Select::make('options.result')
                             ->label(__('tables.formula.result'))
-                            ->options(['decimal' => FieldType::Decimal->label(), 'integer' => FieldType::Integer->label()])
+                            ->options(['decimal' => FieldType::Decimal->label(), 'integer' => FieldType::Integer->label(), 'date' => FieldType::Date->label(), 'datetime' => FieldType::DateTime->label()])
                             ->default('decimal')
                             ->selectablePlaceholder(false)
                             ->live()
+                            // Die Formel muss zur Ergebnisart passen (B-167): nach dem Wechsel gleich neu prüfen.
+                            ->afterStateUpdated(static function (Select $component, Get $get): void {
+                                if (blank($get('options.formula'))) {
+                                    return;
+                                }
+
+                                $formula = preg_replace('/options\.result$/', 'options.formula', $component->getStatePath());
+                                $component->getLivewire()->resetErrorBag($formula);
+                                $component->getLivewire()->validateOnly($formula);
+                            })
                             ->visible($is(FieldType::Computed)),
                         TextInput::make('options.precision')
                             ->label(__('tables.fields.precision'))
@@ -447,7 +457,14 @@ final class FieldForm
                 ->required(fn (Get $get): bool => $isComputed($get))
                 ->live(debounce: 600)
                 // Nach jeder Änderung neu prüfen: alter Fehler weg, neuer Fehler sofort sichtbar (nicht erst beim Speichern).
-                ->afterStateUpdated(static function (Textarea $component): void {
+                // Ergibt die Formel ein Datum bzw. eine Zahl, passt sich die Ergebnisart an (B-167).
+                ->afterStateUpdated(static function (Textarea $component, Get $get, Set $set, mixed $record) use ($owner): void {
+                    $result = self::fittingResult($owner, (string) $component->getState(), (string) ($get('name') ?: ($record instanceof CustomField ? $record->name : '')), (string) ($get('options.result') ?: 'decimal'));
+
+                    if ($result !== null) {
+                        $set('options.result', $result);
+                    }
+
                     $component->getLivewire()->resetErrorBag($component->getStatePath());
                     $component->getLivewire()->validateOnly($component->getStatePath());
                 })
@@ -462,12 +479,14 @@ final class FieldForm
                         $self = (string) ($get('name') ?: ($record instanceof CustomField ? $record->name : ''));
                         $compiled = app(FormulaAnalyzer::class)->compile((string) $value, $fields, $self, $owner->name);
                         FormulaAnalyzer::assertNoCycle($fields, $self, $compiled['ast']);
+                        // Ergebnis Datum braucht eine Formel mit Datum, Ganz- und Dezimalzahl eine mit Zahl (B-167).
+                        self::assertResultChoice($compiled['type'], (string) ($get('options.result') ?: 'decimal'));
                     } catch (BusinessRuleException $e) {
                         $fail($e->getMessage());
                     }
                 })
                 // Beim Anlegen einer Tabelle ist $record nach dem Speichern die Tabelle, nicht das Feld.
-                ->helperText(fn (Get $get, mixed $record): string => self::formulaHelp($owner, (string) $get('options.formula'), (string) ($get('name') ?: ($record instanceof CustomField ? $record->name : ''))))
+                ->helperText(fn (Get $get, mixed $record): string => self::formulaHelp($owner, (string) $get('options.formula'), (string) ($get('name') ?: ($record instanceof CustomField ? $record->name : '')), (string) ($get('options.result') ?: 'decimal')))
                 ->columnSpanFull()
                 ->visible($isComputed),
             // Klickbare Felder (technische Namen), Zusammenfassungen über Kind-Tabellen, Rechenzeichen und Funktionen.
@@ -559,8 +578,8 @@ final class FieldForm
             'buttons' => [
                 ...array_map(fn (string $s): array => ['label' => $s, 'insert' => $s === ',' ? ', ' : ' '.$s.' ', 'title' => __('tables.formula.tips.'.self::TIP_KEYS[$s])], ['+', '-', '*', '/', '(', ')', ',', '=', '<>', '<', '>', 'and', 'or']),
                 ...array_map(fn (string $f): array => ['label' => $f, 'insert' => $f.'(', 'title' => __('tables.formula.tips.'.$f)], $condition
-                    ? ['round', 'abs', 'min', 'max', 'coalesce', 'if', 'contains', 'startswith', 'endswith', 'days_between']
-                    : ['round', 'abs', 'min', 'max', 'coalesce', 'if', 'contains', 'startswith', 'endswith', 'days_between', 'sum', 'avg', 'count']),
+                    ? ['round', 'abs', 'min', 'max', 'coalesce', 'if', 'contains', 'startswith', 'endswith', 'days_between', 'add_days']
+                    : ['round', 'abs', 'min', 'max', 'coalesce', 'if', 'contains', 'startswith', 'endswith', 'days_between', 'add_days', 'sum', 'avg', 'count']),
             ],
             'empty' => __('tables.formula.picker_empty'),
         ];
@@ -629,8 +648,55 @@ final class FieldForm
         }
     }
 
+    /**
+     * Ergebnisart, die zur Formel passt, wenn die gewählte nicht passt: ein Datum braucht *Datum* bzw. *Datum und
+     * Uhrzeit*, eine Zahl *Dezimalzahl*. Null, wenn sie passt oder die Formel (noch) nicht gültig ist.
+     */
+    private static function fittingResult(?CustomTable $owner, string $formula, string $self, string $chosen): ?string
+    {
+        if ($owner === null || trim($formula) === '') {
+            return null;
+        }
+
+        try {
+            $type = app(FormulaAnalyzer::class)->compile($formula, $owner->fields()->get()->keyBy('name')->all(), $self, $owner->name)['type'];
+        } catch (BusinessRuleException) {
+            return null;
+        }
+
+        $target = FormulaAnalyzer::targetOf(FieldType::Computed->valueType(['result' => $chosen]));
+
+        return match (true) {
+            $type === $target || ($target === FormulaAnalyzer::DATETIME && $type === FormulaAnalyzer::DATE) => null,
+            $type === FormulaAnalyzer::NUMBER => 'decimal',
+            default => $type,
+        };
+    }
+
+    /**
+     * Passt die Formel zur gewählten Ergebnisart? Die Meldung nennt die passende Wahl.
+     *
+     * @throws BusinessRuleException
+     */
+    private static function assertResultChoice(string $type, string $chosen): void
+    {
+        $target = (string) FormulaAnalyzer::targetOf(FieldType::Computed->valueType(['result' => $chosen]));
+
+        if ($type === $target || ($target === FormulaAnalyzer::DATETIME && $type === FormulaAnalyzer::DATE)) {
+            return;
+        }
+
+        $label = static fn (string $result): string => FieldType::Computed->valueType(['result' => $result])->label();
+
+        throw new BusinessRuleException(__('tables.formula.errors.result_choice', [
+            'actual' => __('tables.formula.types.'.$type),
+            'chosen' => $label($chosen),
+            'suggested' => $type === FormulaAnalyzer::NUMBER ? $label('decimal').' / '.$label('integer') : $label($type),
+        ]), 'tables.formula.result');
+    }
+
     /** Ergebnis der Prüfung unter dem Formelfeld: Fehler oder die Felder, von denen das Ergebnis abhängt. */
-    private static function formulaHelp(?CustomTable $owner, string $formula, string $self): string
+    private static function formulaHelp(?CustomTable $owner, string $formula, string $self, string $result = 'decimal'): string
     {
         if ($owner === null) {
             return __('tables.formula.check_later');
@@ -644,6 +710,8 @@ final class FieldForm
             $fields = $owner->fields()->get()->keyBy('name')->all();
             $compiled = app(FormulaAnalyzer::class)->compile($formula, $fields, $self, $owner->name);
             FormulaAnalyzer::assertNoCycle($fields, $self, $compiled['ast']);
+            // „In Ordnung“ nur, wenn auch die Ergebnisart passt (B-167).
+            self::assertResultChoice($compiled['type'], $result);
 
             // Felder des Datensatzes und der zusammengefassten Kind-Tabellen, z. B. „positionen.menge“.
             $fields = [...$compiled['fields']];

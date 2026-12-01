@@ -325,6 +325,100 @@ class ReportExpressionTest extends DynamicDataTestCase
         $this->assertSame("days_between([Termin]; '2026-12-31') + 1", $empty->column('stichtag')->label);
     }
 
+    /** B-167: Listenspalte mit Ergebnis Datum (Anzeige, Datumsfilter, Sortierung) und max über einen Datumsausdruck. */
+    public function test_date_results_in_list_columns_and_measures(): void
+    {
+        $this->withDueDates();
+
+        $due = $this->report([
+            'fields' => $this->dueFields(),
+            'show' => ['nr', 'zahlbar'],
+            'expressions' => [['key' => 'zahlbar', 'expr' => $this->dueExpr('add_days([Termin]; 30)'), 'label' => 'Zahlbar bis', 'scale' => 0]],
+            'filters' => [['field' => 'zahlbar', 'op' => 'lt', 'value' => '2026-04-20']],
+            'sort' => [['key' => 'zahlbar', 'dir' => 'desc']],
+        ]);
+        $this->assertSame(['B2' => '14.04.2026', 'B1' => '09.04.2026'], array_map(fn (array $row): string => $row['zahlbar'], $this->formatted($due, 'nr')), 'Datum angezeigt, gefiltert und sortiert wie ein Datumsfeld.');
+
+        $open = $this->report([
+            'fields' => $this->dueFields(),
+            'show' => ['nr', 'stichtag'],
+            'expressions' => [['key' => 'stichtag', 'expr' => $this->dueExpr("coalesce([Termin]; '2099-12-31')"), 'label' => 'Stichtag', 'scale' => 0]],
+            'filters' => [['field' => 'stichtag', 'op' => 'this_year', 'value' => null]],
+        ]);
+        $this->assertSame(['B1', 'B2', 'B3'], array_keys($this->formatted($open, 'nr')), 'B4 ohne Termin hat den Ersatz 2099.');
+
+        $latest = $this->report([
+            'fields' => $this->dueFields(),
+            'groups' => ['artikel'],
+            'measures' => [['key' => 'spaetestens', 'agg' => 'max', 'expr' => $this->dueExpr('add_days([Termin]; [Menge])'), 'scale' => 0, 'label' => 'Spätestens']],
+        ]);
+        $this->assertSame(['Hammer' => '18.03.2026', 'Zange' => '01.04.2026'], array_map(fn (array $row): string => $row['spaetestens'], $this->formatted($latest, 'artikel')));
+
+        try {
+            app(DefinitionResolver::class)->resolve($this->definition([
+                'fields' => $this->dueFields(),
+                'groups' => ['artikel'],
+                'measures' => [['key' => 'summe', 'agg' => 'sum', 'expr' => $this->dueExpr('add_days([Termin]; 1)'), 'scale' => 0]],
+            ]));
+            $this->fail('Summe über ein Datum angenommen');
+        } catch (InvalidReportException $e) {
+            $this->assertStringContainsString('Hier steht ein Datum, erwartet wird eine Zahl', implode(' ', $e->errors));
+        }
+    }
+
+    /** B-167: „bis heute“ und „ab heute“ gelten bei jeder Ausführung, heute eingeschlossen – auf Feld und Datumsspalte. */
+    public function test_until_and_from_today_move_with_the_day(): void
+    {
+        $this->withDueDates();
+        $list = fn (array $filters, array $expressions = []): ReportResult => $this->report([
+            'fields' => $this->dueFields(),
+            'show' => ['nr', ...array_column($expressions, 'key')],
+            'expressions' => $expressions,
+            'filters' => $filters,
+        ]);
+
+        $until = $list([['field' => 'termin', 'op' => 'until_today', 'value' => null]]);
+        $this->assertSame(['B1', 'B2'], array_keys($this->formatted($until, 'nr')));
+        $this->assertStringContainsString('Termin: bis heute', app(ReportDescriber::class)->describe($until->report));
+        $this->assertSame(['B2', 'B3'], array_keys($this->formatted($list([['field' => 'termin', 'op' => 'from_today', 'value' => null]]), 'nr')));
+
+        $later = [['key' => 'erinnerung', 'expr' => $this->dueExpr('add_days([Termin]; 5)'), 'label' => 'Erinnerung', 'scale' => 0]];
+        $this->assertSame(['B1'], array_keys($this->formatted($list([['field' => 'erinnerung', 'op' => 'until_today', 'value' => null]], $later), 'nr')));
+
+        // Zehn Tage später ist auch B3 erreicht: kein festes Datum in der gespeicherten Auswertung.
+        $this->travelTo(Carbon::parse('2026-03-25 08:00:00', (string) config('app.timezone')));
+        $this->assertSame(['B1', 'B2', 'B3'], array_keys($this->formatted($list([['field' => 'termin', 'op' => 'until_today', 'value' => null]]), 'nr')));
+    }
+
+    /** B-167: Wochen (Montag bis Sonntag), nächster Monat und nächste N Tage, je ab dem Tag der Ausführung. */
+    public function test_weeks_and_coming_periods(): void
+    {
+        $this->withDueDates();
+        $nr = fn (string $op, ?string $value = null): array => array_keys($this->formatted($this->report([
+            'fields' => $this->dueFields(),
+            'show' => ['nr'],
+            'filters' => [['field' => 'termin', 'op' => $op, 'value' => $value]],
+        ]), 'nr'));
+
+        // Mittwoch, 18. März: diese Woche 16.–22., letzte 9.–15., nächste 23.–29.
+        $this->travelTo(Carbon::parse('2026-03-18 09:00:00', (string) config('app.timezone')));
+        $this->assertSame([], $nr('this_week'));
+        $this->assertSame(['B1', 'B2'], $nr('last_week'));
+        $this->assertSame(['B3'], $nr('next_week'), 'Die folgende Woche.');
+        $this->assertSame([], $nr('next_days', '7'), '18. bis 24. März.');
+        $this->assertSame(['B3'], $nr('next_days', '8'), '18. bis 25. März.');
+
+        $this->travelTo(Carbon::parse('2026-02-20 09:00:00', (string) config('app.timezone')));
+        $this->assertSame(['B1', 'B2', 'B3'], $nr('next_month'));
+        $this->assertSame([], $nr('next_year'));
+
+        $this->assertStringContainsString('Termin in den nächsten 14 Tagen', app(ReportDescriber::class)->describe(app(DefinitionResolver::class)->resolve($this->definition([
+            'fields' => $this->dueFields(),
+            'show' => ['nr'],
+            'filters' => [['field' => 'termin', 'op' => 'next_days', 'value' => '14']],
+        ]))));
+    }
+
     public function test_date_formulas_and_column_filters_are_checked(): void
     {
         $this->withDueDates();
@@ -336,9 +430,11 @@ class ReportExpressionTest extends DynamicDataTestCase
         ]);
 
         foreach ([
-            'today allein' => [$list($this->dueExpr('today()')), 'nur in days_between()'],
+            'Zahl und Datum gemischt' => [$list($this->dueExpr('coalesce([Termin]; 0)')), 'coalesce() mischt Zahlen und Datumswerte'],
             'kein Datum' => [$list($this->dueExpr('days_between([Menge]; today())')), '„Menge“ ist kein Datum'],
-            'Datum zum Rechnen' => [$list($this->dueExpr('[Termin] + 1')), '„Termin“ ist keine Zahl'],
+            'Datum zum Rechnen' => [$list($this->dueExpr('[Termin] + 1')), 'Mit einem Datum rechnet add_days'],
+            'Datum als Zahl' => [$list($this->dueExpr('round(add_days([Termin]; 1))')), 'Hier steht ein Datum, erwartet wird eine Zahl'],
+            'Datumsfilter mit Zahl' => [$list($this->dueExpr('add_days([Termin]; 30)'), [['field' => 'x', 'op' => 'gt', 'value' => '5']]), 'Filterwert für „X“'],
             'ungültiges Datum' => [$list($this->dueExpr("days_between([Termin]; '2026-02-30')")), '„2026-02-30“ ist kein gültiges Datum'],
             'Zahl als Datum' => [$list($this->dueExpr('days_between([Termin]; 5)')), 'days_between() erwartet ein Datum'],
             'Operator' => [$list($this->dueExpr('days_between([Termin]; today())'), [['field' => 'x', 'op' => 'contains', 'value' => '1']]), 'passt nicht zum Feld „X“'],

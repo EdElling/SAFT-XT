@@ -41,13 +41,39 @@ final class FormulaAnalyzer
     public const array TEXT_FUNCTIONS = ['contains', 'startswith', 'endswith'];
 
     /**
-     * Datumsfunktionen (B-184, FORMULA_SPEC Abschnitt 14): Name => [mindestens, höchstens] Argumente. Nicht in FUNCTIONS,
-     * weil ihre Argumente Datumswerte sind; today() nur dort, wo kein Ergebnis gespeichert wird (compile(allowToday)).
+     * Datumsfunktionen (B-184, B-167, FORMULA_SPEC Abschnitt 14): Name => [mindestens, höchstens] Argumente. Nicht in
+     * FUNCTIONS, weil ihre Argumente Datumswerte sind; today() und now() nur dort, wo kein Ergebnis gespeichert wird
+     * (compile(allowToday)).
      */
-    public const array DATE_FUNCTIONS = ['days_between' => [2, 2], 'today' => [0, 0]];
+    public const array DATE_FUNCTIONS = ['days_between' => [2, 2], 'add_days' => [2, 2], 'today' => [0, 0], 'now' => [0, 0]];
 
-    /** today() erlaubt: nur während compile() mit allowToday (Sammeländerung). */
+    /** Heute und jetzt: ihr Wert gilt nur im Augenblick und wird darum nie in einem berechneten Feld gespeichert. */
+    public const array CLOCK_FUNCTIONS = ['today', 'now'];
+
+    /** Funktionen, die Zahlen oder Datumswerte nehmen (alle Werte vom selben Typ, FORMULA_SPEC Abschnitt 4). */
+    public const array UNIFORM_FUNCTIONS = ['min', 'max', 'coalesce'];
+
+    /** Ergebnistypen einer Formel (B-167): Zahl, Datum, Datum und Uhrzeit. */
+    public const string NUMBER = 'number';
+
+    public const string DATE = 'date';
+
+    public const string DATETIME = 'datetime';
+
+    /** Stellen, an denen ein Knoten stehen kann: Zahl, Datum, Zahl oder Datum, Seite eines Vergleichs (auch Text). */
+    private const string AS_NUMBER = 'number';
+
+    private const string AS_DATE = 'date';
+
+    private const string AS_VALUE = 'value';
+
+    private const string AS_COMPARED = 'compared';
+
+    /** today() und now() erlaubt: nur während compile() mit allowToday (Sammeländerung). */
     private bool $allowToday = false;
+
+    /** Datumsfunktion, deren Argument gerade geprüft wird (für die Meldung). */
+    private ?string $dateFunction = null;
 
     /**
      * Eingebaute Funktionen und die Formelfunktionen der Plugins: Name => [mindestens, höchstens] Argumente.
@@ -101,8 +127,8 @@ final class FormulaAnalyzer
      *
      * @param  array<string, CustomField>  $fields  Felder der Tabelle nach Name
      * @param  string|null  $table  Name der Tabelle (für Summen über Kind-Datensätze)
-     * @param  bool  $allowToday  today() erlauben: nur wo kein Ergebnis gespeichert wird (Sammeländerung)
-     * @return array{ast: array<string, mixed>, fields: list<string>}
+     * @param  bool  $allowToday  today() und now() erlauben: nur wo kein Ergebnis gespeichert wird (Sammeländerung)
+     * @return array{ast: array<string, mixed>, fields: list<string>, type: string}
      */
     public function compile(string $formula, array $fields, string $self, ?string $table = null, bool $allowToday = false): array
     {
@@ -110,12 +136,48 @@ final class FormulaAnalyzer
         $this->allowToday = $allowToday;
 
         try {
-            $ast = $this->check($this->parser->parse($formula), $fields, $self, $table);
+            $ast = $this->check($this->parser->parse($formula), ['fields' => $fields, 'self' => $self, 'table' => $table], self::AS_VALUE);
         } finally {
             $this->allowToday = $before;
         }
 
-        return ['ast' => self::strip($ast), 'fields' => self::fields($ast)];
+        return ['ast' => self::strip($ast), 'fields' => self::fields($ast), 'type' => self::typeOf($ast)];
+    }
+
+    /**
+     * Ergebnistyp eines geprüften Formelbaums (oder Teilbaums): number, date oder datetime.
+     *
+     * @param  array<string, mixed>  $node
+     */
+    public static function typeOf(array $node): string
+    {
+        return (string) ($node['type'] ?? self::NUMBER);
+    }
+
+    /**
+     * Passt das Ergebnis zum Ziel? Datum und Uhrzeit nimmt auch ein Datum (00:00); sonst muss der Typ gleich sein.
+     *
+     * @throws FormulaException
+     */
+    public static function assertResult(string $type, string $target): void
+    {
+        if ($type !== $target && ! ($target === self::DATETIME && $type === self::DATE)) {
+            throw FormulaException::general(__('tables.formula.errors.result', [
+                'actual' => __('tables.formula.types.'.$type),
+                'expected' => __('tables.formula.types.'.$target),
+            ]));
+        }
+    }
+
+    /** Ergebnistyp, den ein Feld aufnimmt: Zahl (auch Ja/Nein), Datum, Datum und Uhrzeit; null für andere Felder. */
+    public static function targetOf(FieldType $valueType): ?string
+    {
+        return match ($valueType) {
+            FieldType::Integer, FieldType::Decimal, FieldType::Boolean => self::NUMBER,
+            FieldType::Date => self::DATE,
+            FieldType::DateTime => self::DATETIME,
+            default => null,
+        };
     }
 
     /** Datum als Text 'JJJJ-MM-TT', das es im Kalender gibt. */
@@ -266,23 +328,45 @@ final class FormulaAnalyzer
     }
 
     /**
+     * Knoten prüfen und Datumswerte mit ihrem Typ vermerken ('type' => 'date'|'datetime'). $as ist die Stelle, an der der
+     * Knoten steht: Zahl, Datum, Wert (Zahl oder Datum) oder Seite eines Vergleichs (auch Text). Im Scope steht, ob
+     * Felder des Datensatzes gemeint sind oder (in einer Zusammenfassung) Felder einer Kind-Tabelle.
+     *
      * @param  array<string, mixed>  $node
-     * @param  array<string, CustomField>  $fields
+     * @param  array{fields: array<string, CustomField>, self: string, table: string|null, child?: CustomTable, childName?: string}  $scope
      * @return array<string, mixed>
      */
-    private function check(array $node, array $fields, string $self, ?string $table, bool $comparable = false): array
+    private function check(array $node, array $scope, string $as): array
     {
         $pos = (int) ($node['pos'] ?? 1);
+        $child = $scope['child'] ?? null;
 
         if (isset($node['str'])) {
-            return $comparable ? $node : throw FormulaException::at($pos, __('tables.formula.errors.text_outside_comparison'));
+            $text = (string) $node['str'];
+            $looksLikeDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $text) === 1;
+
+            return match (true) {
+                $as === self::AS_COMPARED => $node,
+                in_array($as, [self::AS_DATE, self::AS_VALUE], true) && self::isDate($text) => [...$node, 'type' => self::DATE],
+                $as === self::AS_DATE || ($as === self::AS_VALUE && $looksLikeDate) => throw FormulaException::at($pos, __('tables.formula.errors.invalid_date', ['value' => $text])),
+                default => throw FormulaException::at($pos, __('tables.formula.errors.text_outside_comparison')),
+            };
+        }
+
+        if (isset($node['num'])) {
+            return $this->expect($node, $as, $pos);
         }
 
         if (isset($node['field'])) {
             $name = (string) $node['field'];
-            $field = $fields[$name] ?? null;
 
-            if ($name === $self) {
+            if ($child instanceof CustomTable) {
+                throw FormulaException::at($pos, __('tables.formula.errors.aggregate_parent_field', ['field' => $name, 'table' => $scope['childName']]));
+            }
+
+            $field = $scope['fields'][$name] ?? null;
+
+            if ($name === $scope['self']) {
                 throw FormulaException::at($pos, __('tables.formula.errors.self', ['field' => $name]));
             }
 
@@ -290,94 +374,205 @@ final class FormulaAnalyzer
                 throw FormulaException::at($pos, __('tables.formula.errors.unknown_field', ['field' => $name]));
             }
 
-            self::assertType($field, $name, $pos, $comparable);
-
-            return $node;
+            return $this->typed($node, $field, $name, $pos, $as);
         }
 
         if (isset($node['path'])) {
-            throw FormulaException::at($pos, __('tables.formula.errors.path_outside_aggregate', ['path' => implode('.', $node['path'])]));
+            return $this->childField($node, $scope, $pos, $as);
         }
 
         if (isset($node['call'])) {
-            $name = (string) $node['call'];
-            $args = (array) $node['args'];
-
-            if ($this->isAggregate($name, $args, $fields)) {
-                return $this->aggregate($name, $args, $pos, $self, $table);
-            }
-
-            if ($name === 'if') {
-                $node['args'] = array_map(fn (array $arg): array => $this->check($arg, $fields, $self, $table), self::ifArguments($args, $pos));
-
-                return $node;
-            }
-
-            if (in_array($name, self::TEXT_FUNCTIONS, true)) {
-                $node['args'] = array_map(fn (array $arg): array => $this->check($arg, $fields, $self, $table, true), self::textArguments($name, $args, $pos));
-
-                return $node;
-            }
-
-            if ($name === 'today') {
-                return $this->today($node, $comparable);
-            }
-
-            if ($name === 'days_between') {
-                $node['args'] = array_map(fn (array $arg): array => $this->dateArgument($arg, $name, function (array $field) use ($fields, $self, $table): array {
-                    // Felder einer Kind-Tabelle sind viele Werte: nur in einer Zusammenfassung um days_between herum.
-                    if (isset($field['path'])) {
-                        throw FormulaException::at((int) ($field['pos'] ?? 1), __('tables.formula.errors.date_child_field', ['path' => implode('.', (array) $field['path'])]));
-                    }
-
-                    $checked = $this->check($field, $fields, $self, $table, true);
-                    self::assertDate($fields[(string) $checked['field']], (string) $checked['field'], (int) ($field['pos'] ?? 1));
-
-                    return $checked;
-                }), self::countedArguments($name, $args, $pos));
-
-                return $node;
-            }
-
-            [$min, $max] = self::functions()[$name] ?? throw FormulaException::at($pos, __('tables.formula.errors.unknown_function', ['function' => $name]));
-
-            if (count($args) < $min || ($max !== null && count($args) > $max)) {
-                throw FormulaException::at($pos, __('tables.formula.errors.arguments', ['function' => $name]));
-            }
-
-            // Nachkommastellen von round: feste ganze Zahl 0–10.
-            if ($name === 'round' && isset($args[1]) && ! (isset($args[1]['num']) && ctype_digit((string) $args[1]['num']) && (int) $args[1]['num'] <= 10)) {
-                throw FormulaException::at((int) ($args[1]['pos'] ?? $pos), __('tables.formula.errors.round_digits'));
-            }
-
-            $node['args'] = array_map(fn (array $arg): array => $this->check($arg, $fields, $self, $table), $args);
-
-            return $node;
+            return $this->expect($this->call($node, $scope, $pos, $as), $as, $pos);
         }
 
-        // Die Seiten eines Vergleichs dürfen auch Text und Felder ohne Zahl sein (Auswahl, Text, Datum, Ja/Nein).
-        $sides = self::isComparison($node);
+        if (isset($node['neg'])) {
+            $node['neg'] = $this->check($node['neg'], $scope, self::AS_NUMBER);
 
-        foreach (['left', 'right', 'neg'] as $key) {
-            if (isset($node[$key])) {
-                $node[$key] = $this->check($node[$key], $fields, $self, $table, $sides);
+            return $this->expect($node, $as, $pos);
+        }
+
+        if (isset($node['op'])) {
+            $op = (string) $node['op'];
+
+            if (in_array($op, ['+', '-'], true)) {
+                // datum + 5: mit einem Datum rechnet add_days(), nicht das Pluszeichen.
+                foreach (['left', 'right'] as $key) {
+                    $node[$key] = $this->check($node[$key], $scope, self::AS_VALUE);
+                }
+
+                if (self::typeOf($node['left']) !== self::NUMBER || self::typeOf($node['right']) !== self::NUMBER) {
+                    throw FormulaException::at((int) ($node['left']['pos'] ?? $pos), __('tables.formula.errors.date_arithmetic'));
+                }
+            } else {
+                // Die Seiten eines Vergleichs dürfen auch Text und Felder ohne Zahl sein (Auswahl, Text, Datum, Ja/Nein).
+                $sides = in_array($op, Parser::COMPARISONS, true) ? self::AS_COMPARED : self::AS_NUMBER;
+
+                foreach (['left', 'right'] as $key) {
+                    $node[$key] = $this->check($node[$key], $scope, $sides);
+                }
             }
+
+            return $this->expect($node, $as, $pos);
         }
 
         return $node;
     }
 
-    /** @param  array<string, mixed>  $node */
-    private static function isComparison(array $node): bool
+    /**
+     * Funktionsaufruf prüfen (ohne die Stelle, an der er steht; die prüft check()).
+     *
+     * @param  array<string, mixed>  $node
+     * @param  array{fields: array<string, CustomField>, self: string, table: string|null, child?: CustomTable, childName?: string}  $scope
+     * @return array<string, mixed>
+     */
+    private function call(array $node, array $scope, int $pos, string $as): array
     {
-        return isset($node['op']) && in_array($node['op'], Parser::COMPARISONS, true);
+        $name = (string) $node['call'];
+        $args = (array) $node['args'];
+        $nested = isset($scope['child']);
+
+        if (! $nested && $this->isAggregate($name, $args, $scope['fields'])) {
+            return $this->aggregate($name, $args, $pos, $scope);
+        }
+
+        if ($name === 'if') {
+            $args = self::ifArguments($args, $pos);
+            $condition = $this->check($args[0], $scope, self::AS_NUMBER);
+            $branches = array_map(fn (array $arg): array => $this->check($arg, $scope, self::branch($as)), array_slice($args, 1));
+
+            return [...$node, 'args' => [$condition, ...$branches], ...self::uniform('if', $branches, $pos)];
+        }
+
+        if (in_array($name, self::TEXT_FUNCTIONS, true)) {
+            $node['args'] = array_map(fn (array $arg): array => $this->check($arg, $scope, self::AS_COMPARED), self::textArguments($name, $args, $pos));
+
+            return $node;
+        }
+
+        if (in_array($name, self::CLOCK_FUNCTIONS, true)) {
+            if (! $this->allowToday) {
+                throw FormulaException::at($pos, __('tables.formula.errors.today_stored', ['function' => $name]));
+            }
+
+            self::countedArguments($name, $args, $pos);
+
+            return [...$node, 'type' => $name === 'now' ? self::DATETIME : self::DATE];
+        }
+
+        if ($name === 'days_between') {
+            $node['args'] = array_map(fn (array $arg): array => $this->dateArgument($name, $arg, $scope), self::countedArguments($name, $args, $pos));
+
+            return $node;
+        }
+
+        if ($name === 'add_days') {
+            [$date, $days] = self::countedArguments($name, $args, $pos);
+            $date = $this->dateArgument($name, $date, $scope);
+
+            return [...$node, 'args' => [$date, $this->check($days, $scope, self::AS_NUMBER)], 'type' => self::typeOf($date)];
+        }
+
+        [$min, $max] = self::functions()[$name] ?? throw FormulaException::at($pos, $nested && in_array($name, self::AGGREGATES, true)
+            ? __('tables.formula.errors.aggregate_nested')
+            : __('tables.formula.errors.unknown_function', ['function' => $name]));
+
+        if (count($args) < $min || ($max !== null && count($args) > $max)) {
+            throw FormulaException::at($pos, __('tables.formula.errors.arguments', ['function' => $name]));
+        }
+
+        // Nachkommastellen von round: feste ganze Zahl 0–10.
+        if ($name === 'round' && isset($args[1]) && ! (isset($args[1]['num']) && ctype_digit((string) $args[1]['num']) && (int) $args[1]['num'] <= 10)) {
+            throw FormulaException::at((int) ($args[1]['pos'] ?? $pos), __('tables.formula.errors.round_digits'));
+        }
+
+        // min, max und coalesce nehmen Zahlen oder Datumswerte (alle gleich), die übrigen nur Zahlen.
+        if (in_array($name, self::UNIFORM_FUNCTIONS, true)) {
+            $args = array_map(fn (array $arg): array => $this->check($arg, $scope, self::branch($as)), $args);
+
+            return [...$node, 'args' => $args, ...self::uniform($name, $args, $pos)];
+        }
+
+        $node['args'] = array_map(fn (array $arg): array => $this->check($arg, $scope, self::AS_NUMBER), $args);
+
+        return $node;
     }
 
     /**
-     * Zahlenfeld zum Rechnen (Ja/Nein zählt als 1 oder 0, z. B. if(bezahlt, betrag, 0)); in Vergleichen jedes Feld
-     * ausser Dateien.
+     * Argument einer Datumsfunktion: ein Datumswert (Feld, today(), now(), add_days(), 'JJJJ-MM-TT', …). Die Meldung
+     * nennt die Funktion.
+     *
+     * @param  array<string, mixed>  $node
+     * @param  array{fields: array<string, CustomField>, self: string, table: string|null, child?: CustomTable, childName?: string}  $scope
+     * @return array<string, mixed>
      */
-    private static function assertType(CustomField $field, string $label, int $pos, bool $comparable): void
+    private function dateArgument(string $function, array $node, array $scope): array
+    {
+        $before = $this->dateFunction;
+        $this->dateFunction = $function;
+
+        try {
+            return $this->check($node, $scope, self::AS_DATE);
+        } finally {
+            $this->dateFunction = $before;
+        }
+    }
+
+    /**
+     * Feld einer Kind-Tabelle (tabelle.feld): nur innerhalb einer Zusammenfassung, dort wird es zum Feld des
+     * Kind-Datensatzes.
+     *
+     * @param  array<string, mixed>  $node
+     * @param  array{fields: array<string, CustomField>, self: string, table: string|null, child?: CustomTable, childName?: string}  $scope
+     * @return array<string, mixed>
+     */
+    private function childField(array $node, array $scope, int $pos, string $as): array
+    {
+        $path = (array) $node['path'];
+        $child = $scope['child'] ?? null;
+
+        if (! $child instanceof CustomTable) {
+            // Felder einer Kind-Tabelle sind viele Werte: als Datum nur in einer Zusammenfassung um die Datumsfunktion.
+            throw FormulaException::at($pos, $as === self::AS_DATE
+                ? __('tables.formula.errors.date_child_field', ['path' => implode('.', $path)])
+                : __('tables.formula.errors.path_outside_aggregate', ['path' => implode('.', $path)]));
+        }
+
+        // Pfade über mehrere Ebenen gibt es nur im Kontext Zeilenrecht (B-020 Z2a).
+        if (count($path) !== 2) {
+            throw FormulaException::at($pos, __('tables.formula.errors.aggregate_path_depth', ['path' => implode('.', $path)]));
+        }
+
+        [$tableName, $fieldName] = $path;
+        $childName = (string) $scope['childName'];
+
+        if ($tableName !== $childName) {
+            throw FormulaException::at($pos, __('tables.formula.errors.aggregate_one_table', ['table' => $childName]));
+        }
+
+        $field = $child->fields->firstWhere('name', $fieldName);
+
+        if (! $field instanceof CustomField || ! $field->is_active) {
+            throw FormulaException::at($pos, __('tables.formula.errors.unknown_child_field', ['field' => $fieldName, 'table' => $childName]));
+        }
+
+        $checked = $this->typed(['field' => $fieldName, 'pos' => $pos], $field, $childName.'.'.$fieldName, $pos, $as);
+
+        // Über die eigene Tabelle (Baum): keine berechneten Felder, sonst rechnete es im Kreis.
+        if ($childName === $scope['table'] && ($field->type === FieldType::Computed || $fieldName === $scope['self'])) {
+            throw FormulaException::at($pos, __('tables.formula.errors.self_aggregate'));
+        }
+
+        return $checked;
+    }
+
+    /**
+     * Feld an seiner Stelle: Rechnen nur mit Zahlen (Ja/Nein zählt als 1 oder 0, z. B. if(bezahlt, betrag, 0)), ein
+     * Datum nur, wo ein Datum stehen darf, in Vergleichen jedes Feld ausser Dateien. Datumsfelder tragen ihren Typ.
+     *
+     * @param  array<string, mixed>  $node
+     * @return array<string, mixed>
+     */
+    private function typed(array $node, CustomField $field, string $label, int $pos, string $as): array
     {
         // Benutzer-Felder (B-020 Z1-c, Z2a-m): nur im Kontext Zeilenrecht (RowFilterAnalyzer); ein gespeicherter Wert darf
         // nicht davon abhängen, wer gespeichert hat, und eine Benutzer-ID als fester Wert gilt nur in einer Installation.
@@ -385,61 +580,71 @@ final class FormulaAnalyzer
             throw FormulaException::at($pos, __('tables.formula.errors.user_field', ['field' => $label]));
         }
 
-        if ($comparable ? $field->valueType() === FieldType::File : ! in_array($field->valueType(), [FieldType::Integer, FieldType::Decimal, FieldType::Boolean], true)) {
-            throw FormulaException::at($pos, __($comparable ? 'tables.formula.errors.not_comparable' : 'tables.formula.errors.not_number', ['field' => $label]));
-        }
-    }
+        $value = $field->valueType();
 
-    /** Datums- oder Datum-und-Uhrzeit-Feld (Argument von days_between). */
-    private static function assertDate(CustomField $field, string $label, int $pos): void
-    {
-        if (! in_array($field->valueType(), [FieldType::Date, FieldType::DateTime], true)) {
-            throw FormulaException::at($pos, __('tables.formula.errors.not_date', ['field' => $label]));
+        if (in_array($value, [FieldType::Date, FieldType::DateTime], true)) {
+            if ($as === self::AS_NUMBER) {
+                throw FormulaException::at($pos, __('tables.formula.errors.not_number', ['field' => $label]));
+            }
+
+            return [...$node, 'type' => $value === FieldType::Date ? self::DATE : self::DATETIME];
         }
+
+        return match (true) {
+            $as === self::AS_DATE => throw FormulaException::at($pos, __('tables.formula.errors.not_date', ['field' => $label])),
+            $as === self::AS_COMPARED => $value === FieldType::File ? throw FormulaException::at($pos, __('tables.formula.errors.not_comparable', ['field' => $label])) : $node,
+            ! in_array($value, [FieldType::Integer, FieldType::Decimal, FieldType::Boolean], true) => throw FormulaException::at($pos, __('tables.formula.errors.not_number', ['field' => $label])),
+            default => $node,
+        };
     }
 
     /**
-     * today(): nur wo kein Ergebnis gespeichert wird, und nur als Seite eines Vergleichs oder in days_between
-     * (Formeln liefern bis B-167 nur Zahlen).
+     * Passt der Typ eines geprüften Knotens an seine Stelle? Ein Datum, wo eine Zahl stehen muss, und umgekehrt sind
+     * Fehler.
      *
      * @param  array<string, mixed>  $node
      * @return array<string, mixed>
      */
-    private function today(array $node, bool $comparable): array
+    private function expect(array $node, string $as, int $pos): array
     {
-        $pos = (int) ($node['pos'] ?? 1);
+        $type = self::typeOf($node);
 
-        if (! $this->allowToday) {
-            throw FormulaException::at($pos, __('tables.formula.errors.today_stored'));
+        if ($as === self::AS_NUMBER && $type !== self::NUMBER) {
+            throw FormulaException::at($pos, __('tables.formula.errors.date_not_number'));
         }
 
-        self::countedArguments('today', (array) $node['args'], $pos);
-
-        if (! $comparable) {
-            throw FormulaException::at($pos, __('tables.formula.errors.today_position'));
+        if ($as === self::AS_DATE && $type === self::NUMBER) {
+            throw FormulaException::at($pos, __('tables.formula.errors.date_argument', ['function' => $this->dateFunction ?? 'days_between']));
         }
 
         return $node;
     }
 
-    /**
-     * Argument einer Datumsfunktion: ein Datumsfeld (geprüft von $field), today() oder ein Datum als Text 'JJJJ-MM-TT'.
-     *
-     * @param  array<string, mixed>  $node
-     * @param  \Closure(array<string, mixed>): array<string, mixed>  $field
-     * @return array<string, mixed>
-     */
-    private function dateArgument(array $node, string $function, \Closure $field): array
+    /** Stelle der Werte von if, min, max und coalesce: wie die Stelle der Funktion, ein Vergleich nimmt Zahl oder Datum. */
+    private static function branch(string $as): string
     {
-        $pos = (int) ($node['pos'] ?? 1);
+        return in_array($as, [self::AS_NUMBER, self::AS_DATE], true) ? $as : self::AS_VALUE;
+    }
+
+    /**
+     * Typ von Werten, die einer sein müssen (if-Zweige, min, max, coalesce): alle Zahlen oder alle Datumswerte; mit
+     * einer Uhrzeit irgendwo ist das Ergebnis Datum und Uhrzeit.
+     *
+     * @param  list<array<string, mixed>>  $values
+     * @return array{type?: string}
+     */
+    private static function uniform(string $function, array $values, int $pos): array
+    {
+        $types = array_unique(array_map(self::typeOf(...), $values));
+
+        if (in_array(self::NUMBER, $types, true) && count($types) > 1) {
+            throw FormulaException::at($pos, __('tables.formula.errors.mixed_types', ['function' => $function]));
+        }
 
         return match (true) {
-            isset($node['str']) => self::isDate((string) $node['str']) ? $node : throw FormulaException::at($pos, __('tables.formula.errors.invalid_date', ['value' => (string) $node['str']])),
-            isset($node['call']) && $node['call'] === 'today' => $this->today($node, true),
-            isset($node['field']) || isset($node['path']) => $field($node),
-            // datum + 5: Rechnen mit einem Datum ergäbe ein Datum, das kommt mit add_days (B-167).
-            isset($node['op']) && in_array($node['op'], ['+', '-'], true) => throw FormulaException::at((int) ($node['left']['pos'] ?? $pos), __('tables.formula.errors.date_arithmetic')),
-            default => throw FormulaException::at($pos, __('tables.formula.errors.date_argument', ['function' => $function])),
+            in_array(self::DATETIME, $types, true) => ['type' => self::DATETIME],
+            in_array(self::DATE, $types, true) => ['type' => self::DATE],
+            default => [],
         };
     }
 
@@ -529,16 +734,18 @@ final class FormulaAnalyzer
 
     /**
      * sum/avg/min/max(kind.feld) – oder über einen Ausdruck je Kind-Datensatz, z. B.
-     * sum(positionen.menge * positionen.einzelpreis) – sowie count(kind); optional mit Verknüpfung.
+     * sum(positionen.menge * positionen.einzelpreis) – sowie count(kind); optional mit Verknüpfung. min und max gehen
+     * auch über Datumswerte und liefern dann ein Datum.
      *
      * @param  list<array<string, mixed>>  $args
+     * @param  array{fields: array<string, CustomField>, self: string, table: string|null}  $scope
      * @return array<string, mixed>
      */
-    private function aggregate(string $name, array $args, int $pos, string $self, ?string $table): array
+    private function aggregate(string $name, array $args, int $pos, array $scope): array
     {
         $paths = self::paths($args[0]);
         $childName = $paths === [] ? (string) $args[0]['field'] : (string) $paths[0]['path'][0];
-        $children = $table === null ? [] : self::children($table);
+        $children = $scope['table'] === null ? [] : self::children($scope['table']);
         $child = $children[$childName] ?? throw FormulaException::at($pos, __('tables.formula.errors.unknown_child', ['table' => $childName]));
 
         if ($name !== 'count' && $paths === []) {
@@ -551,7 +758,12 @@ final class FormulaAnalyzer
 
         // Ein einzelnes Feld rechnet die Datenbank zusammen, ein Ausdruck wird je Kind-Datensatz berechnet.
         $simple = isset($args[0]['path']);
-        $expression = $paths === [] ? null : $this->childExpression($args[0], $child['table'], $childName, $self, $table);
+        $expression = $paths === [] ? null : $this->check($args[0], [...$scope, 'child' => $child['table'], 'childName' => $childName], self::AS_VALUE);
+        $type = $expression === null ? self::NUMBER : self::typeOf($expression);
+
+        if ($type !== self::NUMBER && in_array($name, ['sum', 'avg'], true)) {
+            throw FormulaException::at($pos, __('tables.formula.errors.aggregate_date', ['function' => $name]));
+        }
 
         $via = isset($args[1]) ? (string) $args[1]['field'] : null;
 
@@ -566,118 +778,12 @@ final class FormulaAnalyzer
         return array_filter([
             'agg' => $name,
             'table' => $childName,
-            'field' => $simple ? (string) $args[0]['path'][1] : null,
+            'field' => $simple && $expression !== null ? (string) $expression['field'] : null,
             'expr' => ! $simple && $expression !== null ? self::strip($expression) : null,
             'via' => $via ?? $child['relations'][0],
             'explicit' => $via !== null,
+            'type' => $type === self::NUMBER ? null : $type,
         ], static fn (mixed $v): bool => $v !== null);
-    }
-
-    /**
-     * Ausdruck über Felder einer Kind-Tabelle: Pfade werden zu Feldern des Kind-Datensatzes. Felder des
-     * Master-Datensatzes, andere Tabellen und verschachtelte Zusammenfassungen sind nicht erlaubt.
-     *
-     * @param  array<string, mixed>  $node
-     * @return array<string, mixed>
-     */
-    private function childExpression(array $node, CustomTable $child, string $childName, string $self, ?string $table, bool $comparable = false): array
-    {
-        $pos = (int) ($node['pos'] ?? 1);
-
-        if (isset($node['str'])) {
-            return $comparable ? $node : throw FormulaException::at($pos, __('tables.formula.errors.text_outside_comparison'));
-        }
-
-        if (isset($node['path'])) {
-            // Pfade über mehrere Ebenen gibt es nur im Kontext Zeilenrecht (B-020 Z2a).
-            if (count($node['path']) !== 2) {
-                throw FormulaException::at($pos, __('tables.formula.errors.aggregate_path_depth', ['path' => implode('.', $node['path'])]));
-            }
-
-            [$tableName, $fieldName] = $node['path'];
-
-            if ($tableName !== $childName) {
-                throw FormulaException::at($pos, __('tables.formula.errors.aggregate_one_table', ['table' => $childName]));
-            }
-
-            $field = $child->fields->firstWhere('name', $fieldName);
-
-            if (! $field instanceof CustomField || ! $field->is_active) {
-                throw FormulaException::at($pos, __('tables.formula.errors.unknown_child_field', ['field' => $fieldName, 'table' => $childName]));
-            }
-
-            self::assertType($field, $childName.'.'.$fieldName, $pos, $comparable);
-
-            // Über die eigene Tabelle (Baum): keine berechneten Felder, sonst rechnete es im Kreis.
-            if ($childName === $table && ($field->type === FieldType::Computed || $fieldName === $self)) {
-                throw FormulaException::at($pos, __('tables.formula.errors.self_aggregate'));
-            }
-
-            return ['field' => $fieldName, 'pos' => $pos];
-        }
-
-        if (isset($node['field'])) {
-            throw FormulaException::at($pos, __('tables.formula.errors.aggregate_parent_field', ['field' => $node['field'], 'table' => $childName]));
-        }
-
-        if (isset($node['call']) && $node['call'] === 'if') {
-            $node['args'] = array_map(fn (array $arg): array => $this->childExpression($arg, $child, $childName, $self, $table), self::ifArguments((array) $node['args'], $pos));
-
-            return $node;
-        }
-
-        if (isset($node['call']) && in_array($node['call'], self::TEXT_FUNCTIONS, true)) {
-            $node['args'] = array_map(fn (array $arg): array => $this->childExpression($arg, $child, $childName, $self, $table, true), self::textArguments((string) $node['call'], (array) $node['args'], $pos));
-
-            return $node;
-        }
-
-        if (isset($node['call']) && $node['call'] === 'today') {
-            return $this->today($node, $comparable);
-        }
-
-        if (isset($node['call']) && $node['call'] === 'days_between') {
-            $node['args'] = array_map(fn (array $arg): array => $this->dateArgument($arg, 'days_between', function (array $path) use ($child, $childName, $self, $table): array {
-                $checked = $this->childExpression($path, $child, $childName, $self, $table, true);
-                /** @var CustomField $field */
-                $field = $child->fields->firstWhere('name', $checked['field']);
-                self::assertDate($field, $childName.'.'.$checked['field'], (int) ($path['pos'] ?? 1));
-
-                return $checked;
-            }), self::countedArguments('days_between', (array) $node['args'], $pos));
-
-            return $node;
-        }
-
-        if (isset($node['call'])) {
-            $function = (string) $node['call'];
-            $args = (array) $node['args'];
-            [$min, $max] = self::functions()[$function] ?? throw FormulaException::at($pos, in_array($function, self::AGGREGATES, true)
-                ? __('tables.formula.errors.aggregate_nested')
-                : __('tables.formula.errors.unknown_function', ['function' => $function]));
-
-            if (count($args) < $min || ($max !== null && count($args) > $max)) {
-                throw FormulaException::at($pos, __('tables.formula.errors.arguments', ['function' => $function]));
-            }
-
-            if ($function === 'round' && isset($args[1]) && ! (isset($args[1]['num']) && ctype_digit((string) $args[1]['num']) && (int) $args[1]['num'] <= 10)) {
-                throw FormulaException::at((int) ($args[1]['pos'] ?? $pos), __('tables.formula.errors.round_digits'));
-            }
-
-            $node['args'] = array_map(fn (array $arg): array => $this->childExpression($arg, $child, $childName, $self, $table), $args);
-
-            return $node;
-        }
-
-        $sides = self::isComparison($node);
-
-        foreach (['left', 'right', 'neg'] as $key) {
-            if (isset($node[$key])) {
-                $node[$key] = $this->childExpression($node[$key], $child, $childName, $self, $table, $sides);
-            }
-        }
-
-        return $node;
     }
 
     /**

@@ -6,6 +6,7 @@ namespace App\Reports;
 
 use App\Apps\AppInterfaces;
 use App\DynamicData\DynamicDataNamespace;
+use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\RelationDisplay;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Schema\SystemFields;
@@ -49,7 +50,7 @@ final class DefinitionResolver
     public const array OPERATORS = [
         'text' => ['eq', 'neq', 'contains', 'starts_with', 'in'],
         'number' => ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'in'],
-        'date' => ['eq', 'gt', 'gte', 'lt', 'lte', 'between', 'today', 'this_month', 'last_month', 'this_year', 'last_year', 'last_days'],
+        'date' => ['eq', 'gt', 'gte', 'lt', 'lte', 'between', 'today', 'until_today', 'from_today', 'this_week', 'last_week', 'next_week', 'this_month', 'last_month', 'next_month', 'this_year', 'last_year', 'next_year', 'last_days', 'next_days'],
         'boolean' => ['is_true', 'is_false'],
         'relation' => ['eq', 'neq', 'in'],
         // Angelegt/geändert von (B-183): bestimmte Benutzer oder die Person, die die Auswertung ausführt.
@@ -59,6 +60,12 @@ final class DefinitionResolver
     public const array ANY_OPERATORS = ['is_empty', 'not_empty'];
 
     /** Filter auf eine berechnete Listenspalte (B-184): Zahl-Vergleiche auf den gerundeten Wert, leer/nicht leer. */
+    /** Filter ohne Wert: Zustand, Person oder ein Zeitraum, der bei jeder Ausführung ab heute gilt (bis/ab heute: B-167). */
+    public const array NO_VALUE_OPERATORS = ['is_empty', 'not_empty', 'is_true', 'is_false', 'is_me', 'today', 'until_today', 'from_today', 'this_week', 'last_week', 'next_week', 'this_month', 'last_month', 'next_month', 'this_year', 'last_year', 'next_year'];
+
+    /** Datumsfilter mit einer Anzahl Tage als Wert (1–3660). */
+    public const array DAYS_OPERATORS = ['last_days', 'next_days'];
+
     public const array EXPRESSION_OPERATORS = ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'is_empty', 'not_empty'];
 
     /** @var list<string> */
@@ -481,7 +488,8 @@ final class DefinitionResolver
                     $this->error('expression_aggregate');
                 }
 
-                $this->checkExpression((array) $measure['expr'], $fields);
+                // Über Datumswerte nur Minimum und Maximum (B-167).
+                $this->checkExpression((array) $measure['expr'], $fields, in_array($measure['agg'], ['min', 'max'], true) ? ReportExpression::AS_VALUE : ReportExpression::AS_NUMBER);
 
                 continue;
             }
@@ -567,10 +575,12 @@ final class DefinitionResolver
                 continue;
             }
 
+            // Die Kennzahl aus Werten bleibt eine Zahl (days_between über Kennzahlen ist geplant, FORMULA_SPEC Abschnitt 14).
             foreach (ReportExpression::problems(
                 $measure['calc'],
                 static fn (string $key): ?bool => $numeric[$key] ?? null,
                 static fn (string $key): string => $labels[$key] ?? $key,
+                as: ReportExpression::AS_NUMBER,
             ) as $problem) {
                 $this->errors[] = $problem;
             }
@@ -595,14 +605,15 @@ final class DefinitionResolver
      * @param  array<string, mixed>  $expr
      * @param  array<string, ResolvedField>  $fields
      */
-    private function checkExpression(array $expr, array $fields): void
+    private function checkExpression(array $expr, array $fields, string $as = ReportExpression::AS_VALUE): void
     {
         foreach (ReportExpression::problems(
             $expr,
             static fn (string $key): ?bool => isset($fields[$key]) ? $fields[$key]->isNumeric() : null,
             static fn (string $key): string => $fields[$key]->label ?? $key,
-            // days_between: Datumsfelder ohne Stufe (eine Stufe macht aus dem Datum Text).
-            static fn (string $key): bool => isset($fields[$key]) && $fields[$key]->bucket === null && $fields[$key]->isTemporal(),
+            // Datumswerte: Datumsfelder ohne Stufe (eine Stufe macht aus dem Datum Text).
+            static fn (string $key): ?string => isset($fields[$key]) ? $fields[$key]->formulaDateType() : null,
+            $as,
         ) as $problem) {
             $this->errors[] = $problem;
         }
@@ -617,7 +628,8 @@ final class DefinitionResolver
 
         foreach ($definition->filters as $filter) {
             if (! $definition->isGrouped() && ($expression = $definition->expression($filter['field'])) !== null) {
-                $this->checkExpressionFilter($filter, (string) ($expression['label'] ?? $expression['key']));
+                $type = ReportExpression::type($expression['expr'], static fn (string $key): ?string => isset($fields[$key]) ? $fields[$key]->formulaDateType() : null);
+                $this->checkExpressionFilter($filter, (string) ($expression['label'] ?? $expression['key']), $type !== FormulaAnalyzer::NUMBER);
 
                 continue;
             }
@@ -645,18 +657,24 @@ final class DefinitionResolver
     }
 
     /** @param  array{field: string, op: string, value: mixed}  $filter */
-    private function checkExpressionFilter(array $filter, string $label): void
+    private function checkExpressionFilter(array $filter, string $label, bool $date = false): void
     {
-        if (! in_array($filter['op'], self::EXPRESSION_OPERATORS, true)) {
+        // Ergebnis Datum (B-167): dieselben Vergleiche wie bei einem Datumsfeld.
+        if (! in_array($filter['op'], $date ? [...self::OPERATORS['date'], 'is_empty', 'not_empty'] : self::EXPRESSION_OPERATORS, true)) {
             $this->error('invalid_operator', ['label' => $label]);
 
             return;
         }
 
-        $valid = match ($filter['op']) {
-            'is_empty', 'not_empty' => true,
-            'between' => is_array($filter['value']) && count($filter['value']) === 2 && array_filter($filter['value'], 'is_numeric') === $filter['value'],
-            default => is_numeric($filter['value']),
+        $day = static fn (mixed $v): bool => is_string($v) && strtotime($v) !== false;
+        $pair = static fn (mixed $v, callable $valid): bool => is_array($v) && count($v) === 2 && $valid(array_values($v)[0]) && $valid(array_values($v)[1]);
+        $valid = match (true) {
+            in_array($filter['op'], self::NO_VALUE_OPERATORS, true) => true,
+            ! $date && $filter['op'] === 'between' => $pair($filter['value'], is_numeric(...)),
+            ! $date => is_numeric($filter['value']),
+            in_array($filter['op'], self::DAYS_OPERATORS, true) => is_numeric($filter['value']) && (int) $filter['value'] >= 1 && (int) $filter['value'] <= 3660,
+            $filter['op'] === 'between' => $pair($filter['value'], $day),
+            default => $day($filter['value']),
         };
 
         if (! $valid) {
@@ -674,8 +692,8 @@ final class DefinitionResolver
         };
 
         return match ($op) {
-            'is_empty', 'not_empty', 'is_true', 'is_false', 'is_me', 'today', 'this_month', 'last_month', 'this_year', 'last_year' => true,
-            'last_days' => is_numeric($value) && (int) $value >= 1 && (int) $value <= 3660,
+            'is_empty', 'not_empty', 'is_true', 'is_false', 'is_me', 'today', 'until_today', 'from_today', 'this_week', 'last_week', 'next_week', 'this_month', 'last_month', 'next_month', 'this_year', 'last_year', 'next_year' => true,
+            'last_days', 'next_days' => is_numeric($value) && (int) $value >= 1 && (int) $value <= 3660,
             'between' => is_array($value) && count($value) === 2 && $scalar(array_values($value)[0]) && $scalar(array_values($value)[1]),
             'in' => is_array($value) && $value !== [] && count($value) <= 100 && array_filter($value, fn (mixed $v): bool => ! $scalar($v)) === [],
             default => $scalar($value),

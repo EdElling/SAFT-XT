@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 01.12.2026 (B-184; Entscheidungen bis Nr. 42) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 01.12.2026 (B-167; Entscheidungen bis Nr. 43) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -781,3 +781,21 @@ durch Nr. n“ markiert.
     Konformitätstabelle; wer `now()` baut (B-167), folgt derselben Regel. „Überfällig“ ist eine Auswertung mit gefilterter
     berechneter Spalte, kein gespeichertes Feld. Keine Migration, keine neue Lesestelle, Plugin-API unverändert (die Namen
     `days_between` und `today` sind für Plugin-Funktionen gesperrt).
+43. **Formeln haben einen Ergebnistyp: Zahl oder Datum** (01.12.2026, B-167, EdElling/SAFT-XT-planung#69,
+    FORMULA_SPEC §4 und §14). Der `FormulaAnalyzer` bestimmt für jede Formel den Typ *Zahl*, *Datum* oder *Datum und
+    Uhrzeit* und vermerkt ihn im gespeicherten Baum (`'type'` an Knoten mit Datumswert); `ReportExpression::type()` tut
+    dasselbe für Auswertungen. Ein Datum ist in PHP Text `JJJJ-MM-TT[ HH:MM:SS]` und vergleicht sich als Text. Neu sind
+    `add_days(datum, n)` (n kaufmännisch gerundet, Uhrzeit bleibt, leer ausserhalb 1000–9999) und `now()`, das wie
+    `today()` nach Nr. 42 aus PHP kommt; `min`, `max`, `coalesce` und `if` nehmen Werte eines Typs, Zusammenfassungen
+    `min`/`max` gehen über Datumsfelder. Das Ziel bestimmt, was passt: Ergebnisart eines berechneten Felds (neu *Datum*,
+    *Datum und Uhrzeit*), Feldtyp in der Sammeländerung, Zahl in der Kennzahl aus Werten und in der Bedingung eines
+    Nummernkreises; eine Formel mit Uhrzeit in ein Datum ist ein Fehler, kein Abschneiden. Wechselt die Ergebnisart eines
+    berechneten Felds zwischen Zahl und Datum, legt `DynamicSchemaService` die Spalte neu an und rechnet neu. Auswertungen
+    filtern eine Spalte mit Ergebnis Datum wie ein Datumsfeld; Zeiträume relativ zu heute (bis/ab heute, Wochen, nächster
+    Monat/nächstes Jahr, nächste N Tage) sind Filter, die bei jeder Ausführung aus PHP gelten. *Warum:* Fälligkeiten,
+    Fristen und „erste bis letzte Lektion“ sind Datumsrechnungen; ohne Typ wäre jede Stelle (Speichern, SQL, Anzeige,
+    Filter) auf Raten angewiesen, und ein still abgeschnittenes Datum oder ein fest eingesetztes Tagesdatum in einer
+    gespeicherten Auswertung wäre ein unsichtbarer Fehler. *Folge:* Neue Dialekte liefern zusätzlich `dateTimeLiteral()`
+    und `addDays()` und bestehen die Fälle mit `type` der Konformitätstabelle. Text als Ergebnis (B-203) baut auf dem
+    Typvermerk auf. Keine Migration (die Ergebnisart steht in den Optionen), keine neue Lesestelle, Plugin-API
+    unverändert (die Namen `add_days` und `now` sind für Plugin-Funktionen gesperrt).

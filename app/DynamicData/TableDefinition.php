@@ -31,7 +31,7 @@ final readonly class TableDefinition
      * @param  list<string>  $compositeKey  Spalten eines zusammengesetzten Schlüssels (sonst leer)
      * @param  array<string, string|null>  $sequences  fortlaufend vorgeschlagene Felder => Zählbereich (Verknüpfung) oder null
      * @param  array<string, array{relation: string, table: string, source: string}>  $copies  Vorgaben aus dem Master-Datensatz
-     * @param  array<string, array{ast: array<string, mixed>, scale: int}>  $computed  berechnete Felder in Rechenreihenfolge
+     * @param  array<string, array{ast: array<string, mixed>, scale: int, result: string|null}>  $computed  berechnete Felder in Rechenreihenfolge
      * @param  list<array{table: string, via: string}>  $dependents  Master-Tabellen, die über diese Tabelle summieren
      * @param  bool  $uuidKey  SAFT vergibt den UUID-Schlüssel beim Anlegen (MySQL meldet DEFAULT (uuid()) nicht zurück)
      * @param  list<string>  $files  Felder vom Typ „Datei“ (nach dem Speichern abgleichen, beim Löschen mitlöschen)
@@ -120,7 +120,7 @@ final readonly class TableDefinition
 
     /**
      * @param  iterable<CustomField>  $fields
-     * @return array<string, array{ast: array<string, mixed>, scale: int}>
+     * @return array<string, array{ast: array<string, mixed>, scale: int, result: string|null}>
      */
     private static function computed(iterable $fields): array
     {
@@ -138,6 +138,7 @@ final readonly class TableDefinition
             $computed[$field->name] = [
                 'ast' => (array) $options['ast'],
                 'scale' => $field->valueType() === FieldType::Integer ? 0 : (int) ($options['scale'] ?? 2),
+                'result' => FormulaAnalyzer::targetOf($field->valueType()),
             ];
         }
 

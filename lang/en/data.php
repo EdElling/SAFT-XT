@@ -213,6 +213,7 @@ return [
         'formula' => [
             'label' => 'Formula',
             'help' => 'Calculated per record; “:field” is the previous value. Example: round(:field * 1.05 / 0.05, 0) * 0.05 Dates: days_between(start, today()); today() is the day the bulk edit starts.',
+            'help_date' => 'Calculated per record; “:field” is the previous value. Examples: add_days(:field, 7) moves it by one week, add_days(today(), 14) sets a deadline in two weeks; today() and now() are fixed when the bulk edit starts.',
             'ok' => 'Formula is valid.',
         ],
         'submit' => '{1} Change 1 record|[2,*] Change :count records',

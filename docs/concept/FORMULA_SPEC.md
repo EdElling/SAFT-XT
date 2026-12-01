@@ -1,6 +1,6 @@
 # Spezifikation der Formelsprache
 
-Stand: 01.12.2026 (Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs- und Zeilenrechtkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
+Stand: 01.12.2026 (Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs- und Zeilenrechtkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
 
 ## 1. Zweck und Geltung
 
@@ -12,7 +12,7 @@ SAFT hat **eine** Formelsprache mit **einem** Parser (`App\DynamicData\Formula\P
 | **Auswertung** | berechnete Werte und Spalten in Auswertungen | SQL, die Datenbank rechnet je Zeile bzw. Gruppe | `Reports\ReportExpression` mit `Reports\Dialects` |
 | **Regel** (geplant, B-142) | Bedingungen und Werte von Regeln | PHP wie Feld, plus Datums- und Benutzerfunktionen | – |
 | **Zeilenrecht** (B-020 Z2a) | Einschränkung je Rolle und Tabelle (*sehen*, *ändern*): eine Bedingung, ob ein Datensatz zählt. Eine **Teilmenge** der Sprache (Abschnitt 13), gespeichert als Baum mit Feld-IDs | SQL über den Query Builder, kein Raw-SQL und kein Dialekt; ausgewählt heisst wahr | `RowAccess\RowFilterAnalyzer` (Prüfung), `RowAccess\RowFilterCompiler` |
-| **Sammeländerung** (B-133 S2) | Art „Formel“ der Sammeländerung: je Datensatz ein neuer Wert für ein Ganzzahl-, Dezimal- oder Ja/Nein-Feld (`BULK_EDIT.md` §12). Wie Feld, aber **streng**: Division durch 0 ist ein Fehler je Datensatz statt leer (auch innerhalb von `coalesce`; nur gerechnete Zweige zählen). Das **eigene Feld ist erlaubt** und meint den bisherigen Wert; berechnete Felder und Aggregate lesen den gespeicherten Stand vor der Änderung. Ein leeres Ergebnis lässt den Datensatz unverändert | PHP wie Feld, `Evaluator::evaluateStrict()` | `Bulk\BulkFormula` |
+| **Sammeländerung** (B-133 S2) | Art „Formel“ der Sammeländerung: je Datensatz ein neuer Wert für ein Ganzzahl-, Dezimal-, Ja/Nein-, Datums- oder Datum-und-Uhrzeit-Feld (`BULK_EDIT.md` §12; Datum B-167). Der Ergebnistyp muss zum Feld passen (Abschnitt 4). Wie Feld, aber **streng**: Division durch 0 ist ein Fehler je Datensatz statt leer (auch innerhalb von `coalesce`; nur gerechnete Zweige zählen). Das **eigene Feld ist erlaubt** und meint den bisherigen Wert; berechnete Felder und Aggregate lesen den gespeicherten Stand vor der Änderung. Ein leeres Ergebnis lässt den Datensatz unverändert | PHP wie Feld, `Evaluator::evaluateStrict()` | `Bulk\BulkFormula` |
 | **Nummernkreis** (B-135) | Bausteine einer Nummer: keine Formel, sondern ein Muster mit Platzhaltern (`NUMBERING.md` Abschnitt 5). Die Bedingung „Vergeben, wenn“ (N3) ist eine Formel wie Feld, ausgewertet als wahr/falsch (ungleich 0), **ohne berechnete Felder und Aggregate**, weil sie vor den Formeln läuft | PHP wie Feld | `Numbering\NumberPattern`, `Numbering\NumberCondition` |
 
 Wer dieselbe Formel als Feld und als Auswertungsspalte sieht, erwartet dasselbe Ergebnis. Diese Spezifikation legt die Bedeutung fest; die **PHP-Auswertung ist die Referenz**. Wo SQL abweicht, wird das SQL angepasst oder die Funktion für den Kontext gesperrt (Abschnitt 2). **Neue Funktionen und Operatoren werden zuerst hier eingetragen** – mit Kontext, Leer-Regel und Fällen in der Konformitätstabelle – und erst dann gebaut.
@@ -31,12 +31,12 @@ Die Tabelle ist der Vertrag; `tests/Unit/FormulaSpecTest.php` liest sie und verg
 | `and` `or` | 2 | ✔ | – | ✔ | 1 oder 0 | leer gilt als 0; kurzgeschlossen |
 | `round` | 1–2 | ✔ | ✔ | – | Zahl | leer, wenn x leer |
 | `abs` | 1 | ✔ | ✔ | – | Zahl | leer, wenn x leer |
-| `min` | 2–∞ | ✔ | ✔ | – | Zahl | leer, sobald ein Wert leer |
-| `max` | 2–∞ | ✔ | ✔ | – | Zahl | leer, sobald ein Wert leer |
-| `coalesce` | 2–∞ | ✔ | ✔ | – | Zahl | erster nicht leerer Wert; leer, wenn alle leer |
+| `min` | 2–∞ | ✔ | ✔ | – | Zahl oder Datum (alle Werte gleich) | leer, sobald ein Wert leer |
+| `max` | 2–∞ | ✔ | ✔ | – | Zahl oder Datum (alle Werte gleich) | leer, sobald ein Wert leer |
+| `coalesce` | 2–∞ | ✔ | ✔ | – | Zahl oder Datum (alle Werte gleich) | erster nicht leerer Wert; leer, wenn alle leer |
 | `if` | 2–3 | ✔ | – | – | wie der gewählte Zweig | leere Bedingung gilt als 0; ohne „sonst“ leer |
 | `contains` `startswith` `endswith` | 2 | ✔ | – | – | 1 oder 0 | 0, sobald eine Seite leer |
-| `sum` `avg` `min` `max` (Aggregat) | 1–2 | ✔ | – | – | Zahl | `sum` ohne Kinder 0, übrige leer; leere Kindwerte zählen nicht |
+| `sum` `avg` `min` `max` (Aggregat) | 1–2 | ✔ | – | – | Zahl; `min` `max` auch Datum | `sum` ohne Kinder 0, übrige leer; leere Kindwerte zählen nicht |
 | `count` (Aggregat) | 1–2 | ✔ | – | – | Zahl | ohne Kinder 0 |
 | Plugin-Funktionen | je Plugin | ✔ | – | – | Zahl | leer, sobald ein Argument leer (Funktion wird nicht aufgerufen) |
 | `user` | 0 | – | – | ✔ | Benutzer-ID | leer ohne Person (Ansicht als Rolle ohne Person, Konsole, Aufgaben): jeder Vergleich 0 |
@@ -44,15 +44,15 @@ Die Tabelle ist der Vertrag; `tests/Unit/FormulaSpecTest.php` liest sie und verg
 | `exists` | 2–3 | – | – | ✔ | 1 oder 0 | 0 ohne passenden Kind-Datensatz; gelöschte zählen nicht |
 | `master` | 1 | – | – | ✔ | 1 oder 0 | 0 bei leerer Verknüpfung |
 | `days_between` | 2 | ✔ | ✔ | – | ganze Zahl (Tage) | leer, sobald a oder b leer oder kein Datum ist (Abschnitt 14) |
-| `today` | 0 | ✔ nur Sammeländerung | ✔ | ◇ | Datum, nur in `days_between` und als Seite eines Vergleichs | nie leer (Abschnitt 14) |
-| `now` | 0 | ◇ | ◇ | ◇ | Zeitpunkt | – (B-167) |
-| `add_days` | 2 | ◇ | ◇ | – | Datum | – (B-167) |
+| `add_days` | 2 | ✔ | ✔ | – | Datum bzw. Datum und Uhrzeit wie a | leer, sobald a oder n leer ist oder das Ergebnis ausserhalb von 1000–9999 liegt (Abschnitt 14) |
+| `today` | 0 | ✔ nur Sammeländerung | ✔ | ◇ | Datum | nie leer (Abschnitt 14) |
+| `now` | 0 | ✔ nur Sammeländerung | ✔ | ◇ | Datum und Uhrzeit | nie leer (Abschnitt 14) |
 | `changed` `old` | 1 | ◇ | – | – | 1/0 bzw. Wert | – (B-142, nur Regelkontext) |
 | `has_role` | 1 | ◇ | – | ◇ | 1 oder 0 | – (B-142, B-020 Z4) |
 | `me` | 1–2 | – | – | ◇ | Datensatz | – (B-020 Z4) |
 | `within` | 1 | – | – | ◇ | 1 oder 0 | – (B-020 Z6) |
 
-Spalte *Feld* meint die Kontexte, die in PHP rechnen (berechnete Felder, Sammeländerung, Bedingung eines Nummernkreises). `today()` ist davon nur in der Sammeländerung erlaubt, weil ein gespeicherter Wert sonst ab dem nächsten Tag nicht mehr stimmt (Abschnitt 14).
+Spalte *Feld* meint die Kontexte, die in PHP rechnen (berechnete Felder, Sammeländerung, Bedingung eines Nummernkreises). `today()` und `now()` sind davon nur in der Sammeländerung erlaubt, weil ein gespeicherter Wert sonst ab dem nächsten Tag nicht mehr stimmt (Abschnitt 14).
 
 Die Funktionsnamen sind in allen Sprachen gleich und werden klein geschrieben; Gross-/Kleinschreibung im Quelltext spielt keine Rolle (`Round` = `round`).
 
@@ -84,12 +84,18 @@ primär     = Zahl | 'Text' | Name ( '.' Name )* | Name '(' [ ausdruck ( ',' aus
 | **Zahl** | Ganzzahl, Dezimalzahl, berechnetes Feld, Zahl-Literal, Ergebnis von Rechnung, Vergleich und Logik | Dezimalzahl als Text, z. B. `12.35`, `-3`, intern ohne Rundungsfehler |
 | **Wahrheitswert** | Ja/Nein-Feld, Vergleich, `and`/`or`, Textfunktionen | `1` (wahr) oder `0` (falsch); jede Zahl ungleich 0 gilt als wahr |
 | **Text** | Text-, mehrzeiliges Text-, Auswahlfeld, Text-Literal | Zeichenkette; Auswahlfelder liefern den **gespeicherten Wert**, nicht die Bezeichnung |
-| **Datum** | Datum, Datum und Uhrzeit, `today()`, Text-Literal `'JJJJ-MM-TT'` in `days_between` | Text `JJJJ-MM-TT` bzw. `JJJJ-MM-TT HH:MM:SS` (Uhrzeit nur, wenn nicht 00:00:00); Vergleich als Text, damit chronologisch. Rechnen mit Datum nur über `days_between` (Abschnitt 14) |
+| **Datum** | Datum, Datum und Uhrzeit (auch berechnete Felder mit Ergebnis Datum), `today()`, `now()`, `add_days()`, `min`/`max` über Datumsfelder, Text-Literal `'JJJJ-MM-TT'` an einer Stelle, die ein Datum erwartet | Text `JJJJ-MM-TT` bzw. `JJJJ-MM-TT HH:MM:SS` (Uhrzeit nur, wenn nicht 00:00:00); Vergleich als Text, damit chronologisch. Rechnen mit Datum nur über `days_between` und `add_days` (Abschnitt 14) |
 | **Verweis** | Verknüpfungsfeld | der Schlüssel des verknüpften Datensatzes als Zahl bzw. Text |
 | **Leer** | leeres Feld, `null`, leerer Text, nicht numerischer Text an einer Zahl-Stelle | kein Wert |
 | Datei | Dateifeld | **nicht** in Formeln erlaubt |
 
-Rechnen (`+ - * /`, Zahlfunktionen) ist nur mit Zahl-Feldern erlaubt: Ganzzahl, Dezimalzahl, Ja/Nein (als 1/0). Vergleiche und Textfunktionen nehmen zusätzlich Text-, Auswahl-, Datums- und Verknüpfungsfelder. Ein Text-Literal ausserhalb eines Vergleichs ist ein Fehler bei der Prüfung; zur Laufzeit wäre es leer.
+Rechnen (`+ - * /`, Zahlfunktionen) ist nur mit Zahl-Feldern erlaubt: Ganzzahl, Dezimalzahl, Ja/Nein (als 1/0). Vergleiche und Textfunktionen nehmen zusätzlich Text-, Auswahl-, Datums- und Verknüpfungsfelder. Ein Text-Literal ausserhalb eines Vergleichs ist ein Fehler bei der Prüfung; zur Laufzeit wäre es leer – ausser als Datum `'JJJJ-MM-TT'` an einer Stelle, die ein Datum erwartet.
+
+**Ergebnistyp (B-167):** Jede Formel hat einen Ergebnistyp, **Zahl**, **Datum** oder **Datum und Uhrzeit**; die Prüfung bestimmt ihn und vermerkt ihn im gespeicherten Baum (`'type' => 'date'|'datetime'` an Knoten mit Datumswert). Datum und Uhrzeit hat ein Ausdruck, sobald ein Wert darin eine Uhrzeit hat (Datum-und-Uhrzeit-Feld, `now()`), sonst Datum.
+
+- `if`, `coalesce`, `min`, `max` verlangen Werte **eines** Typs: alle Zahlen oder alle Datumswerte (Datum und Datum und Uhrzeit mischen ist erlaubt, das Ergebnis hat dann eine Uhrzeit). `coalesce(ende, 0)` ist ein Fehler. Ein Literal `'JJJJ-MM-TT'` zählt neben einem Datumswert als Datum: `coalesce(ende, '2099-12-31')`.
+- Ein Datum steht nur als Ergebnis, als Argument von `days_between`/`add_days`, als Wert von `if`/`coalesce`/`min`/`max` (siehe oben) und als Seite eines Vergleichs.
+- **Ziel:** Ein berechnetes Feld mit Ergebnis *Datum* nimmt eine Formel mit Ergebnis Datum; mit Ergebnis *Datum und Uhrzeit* auch eine mit Ergebnis Datum (dann 00:00). Mit Ergebnis *Ganzzahl* oder *Dezimalzahl* nur Zahlen. Dasselbe gilt für das Feld einer Sammeländerung (Ja/Nein nimmt Zahlen). Eine Formel mit Uhrzeit in ein Datumsfeld ist ein Fehler bei der Prüfung, kein stilles Abschneiden.
 
 ## 5. Leer
 
@@ -100,10 +106,11 @@ Leer breitet sich aus: Jede Rechnung, jedes Vorzeichen und jede Zahlfunktion (`r
 - `and`/`or` behandeln leer wie 0.
 - `if(bedingung, dann, sonst)`: eine leere Bedingung gilt als 0 und wählt „sonst“; ohne „sonst“ ist das Ergebnis leer. Nur der gewählte Zweig wird gerechnet.
 - Textfunktionen mit leerer Seite ergeben 0.
-- `days_between(a, b)` ist leer, sobald a oder b leer oder kein gültiges Datum ist; `today()` ist nie leer.
-- In Aggregaten zählen Kind-Datensätze, deren Wert bzw. Ausdruck leer ist, nicht mit (wie `SUM` in SQL); `sum` und `count` ohne passende Kinder sind 0, `avg`, `min`, `max` leer.
+- `days_between(a, b)` ist leer, sobald a oder b leer oder kein gültiges Datum ist; `today()` und `now()` sind nie leer.
+- `add_days(a, n)` ist leer, sobald a oder n leer ist, und wenn das Ergebnis vor 1000-01-01 oder nach 9999-12-31 läge (Abschnitt 14).
+- In Aggregaten zählen Kind-Datensätze, deren Wert bzw. Ausdruck leer ist, nicht mit (wie `SUM` in SQL); `sum` und `count` ohne passende Kinder sind 0, `avg`, `min`, `max` leer – auch `min`/`max` über Datumswerte.
 
-Das Ergebnis eines berechneten Felds ist leer, wenn die Formel leer ergibt; die Spalte wird dann `NULL`.
+Das Ergebnis eines berechneten Felds ist leer, wenn die Formel leer ergibt; die Spalte wird dann `NULL`. Das gilt für Zahlen und Datumswerte.
 
 ## 6. Arithmetik und Genauigkeit
 
@@ -140,7 +147,8 @@ In Auswertungen gibt es Vergleiche, Logik, `if` und Textfunktionen heute nicht (
 - Statt eines Felds darf ein **Ausdruck je Kind-Datensatz** stehen: `sum(positionen.menge * positionen.preis)`, `sum(if(positionen.art = 'Zoll', positionen.betrag, 0))`, `sum(positionen.menge > 10)`. Darin nur Felder dieser einen Kind-Tabelle, keine Felder des Master-Datensatzes, keine verschachtelten Aggregate. Ein Feld summiert die Datenbank; einen Ausdruck rechnet PHP je Kind-Datensatz exakt und fasst dann zusammen.
 - **Gelöschte** Kind-Datensätze (Papierkorb) zählen nicht.
 - Leere Werte zählen nicht; `sum` und `count` ohne Kinder 0, `avg`/`min`/`max` leer (Abschnitt 5).
-- `min`/`max` mit zwei oder mehr Werten sind die normalen Zahlfunktionen; mit einem Pfad das Aggregat.
+- `min`/`max` mit zwei oder mehr Werten sind die normalen Funktionen; mit einem Pfad das Aggregat.
+- **Datum (B-167):** `min`/`max` über ein Datums- oder Datum-und-Uhrzeit-Feld der Kind-Tabelle bzw. über einen Ausdruck mit Ergebnis Datum liefern ein Datum, z. B. die erste Lektion `min(lektionen.datum)` oder die Dauer `days_between(min(lektionen.datum), max(lektionen.datum)) + 1`. `sum`/`avg` über Datumswerte sind ein Fehler bei der Prüfung.
 - Über die **eigene Tabelle** (Baum) sind berechnete Felder und das Feld selbst ausgeschlossen (Kreis).
 - Nachführung: beim Anlegen, Ändern, Löschen und Wiederherstellen eines Kind-Datensatzes rechnet SAFT den alten und den neuen Master-Datensatz neu, und weiter nach oben (`Recalculator::propagate`, höchstens 20 Ebenen).
 
@@ -155,8 +163,6 @@ In Auswertungen gibt es Vergleiche, Logik, `if` und Textfunktionen heute nicht (
 
 | Name | Für | Kontext | Bedeutung |
 |---|---|---|---|
-| `now()` | B-167 | Regel, Auswertung, Sammeländerung | Zeitpunkt in der Zeitzone der Anwendung (wie `today()`, Abschnitt 14) |
-| `add_days(datum, n)` | B-167 | Feld, Regel, Auswertung | Datum plus n Tage; braucht Formeln mit Ergebnis Datum |
 | `changed(feld)`, `old(feld)` | B-142 | Regel | hat sich das Feld in dieser Änderung geändert; Wert vor der Änderung |
 | `user()` | B-142 | Regel | Schlüssel der angemeldeten Person (im Zeilenrecht gebaut, Abschnitt 13) |
 | `has_role('name')` | B-142, B-020 Z4 | Regel, Zeilenrecht | 1, wenn die auslösende Person die Rolle hat |
@@ -174,9 +180,10 @@ Der `RowFilterAnalyzer` meldet die reservierten Namen des Zeilenrechts als „no
 ```
 
 - `fields`: Werte der Hilfstabelle `formel_konformitaet` (Spalten `a`, `b`, `c` Dezimal 18,6; `i` Ganzzahl; `t` Text; `s` Auswahl; `d` und `e` Datum; `z` Datum und Uhrzeit; `j` Ja/Nein). Fehlende Felder sind leer.
-- `today`: optional, das Datum, das `today()` in diesem Fall liefert (der Test hält die Uhr an); Vorgabe `2026-03-15`.
+- `today`: optional, das Datum, das `today()` in diesem Fall liefert (der Test hält die Uhr an, `now()` liefert dann 12:00:00 dieses Tages); Vorgabe `2026-03-15`.
+- `type`: optional `date` oder `datetime` für Formeln mit Ergebnis Datum (B-167); `expected` ist dann Text `JJJJ-MM-TT` bzw. `JJJJ-MM-TT HH:MM:SS` und wird genau verglichen, `scale` entfällt. In Auswertungen liest der Test den Wert der Spalte als Datum.
 - `expected`: erwartetes Ergebnis nach Rundung auf `scale` Nachkommastellen (Vorgabe 2), `null` für leer.
-- `contexts`: `field` (PHP über `FormulaAnalyzer` und `Evaluator`; Fälle mit `today()` rechnen wie die Sammeländerung, die es als einziger Feldkontext erlaubt), `report` (SQL über `ReportExpression::sql()` auf der Hilfstabelle, Rundung durch die Datenbank), `bulk` (PHP streng über `Evaluator::evaluateStrict()`, Kontext Sammeländerung), `row` (Zeilenrecht: `RowFilterAnalyzer` und `RowFilterCompiler` als Bedingung auf die Hilfstabelle; erwartet `1` = ausgewählt, `0` = nicht; ohne das Textfeld `t`). Fälle mit `field` und `row` sichern, dass die Abfrage genau die Datensätze wählt, für die PHP wahr rechnet. Vorgabe: `field` und `report`, wenn die Formel in Auswertungen erlaubt ist.
+- `contexts`: `field` (PHP über `FormulaAnalyzer` und `Evaluator`; Fälle mit `today()` oder `now()` rechnen wie die Sammeländerung, die sie als einziger Feldkontext erlaubt), `report` (SQL über `ReportExpression::sql()` auf der Hilfstabelle, Rundung durch die Datenbank), `bulk` (PHP streng über `Evaluator::evaluateStrict()`, Kontext Sammeländerung), `row` (Zeilenrecht: `RowFilterAnalyzer` und `RowFilterCompiler` als Bedingung auf die Hilfstabelle; erwartet `1` = ausgewählt, `0` = nicht; ohne das Textfeld `t`). Fälle mit `field` und `row` sichern, dass die Abfrage genau die Datensätze wählt, für die PHP wahr rechnet. Vorgabe: `field` und `report`, wenn die Formel in Auswertungen erlaubt ist.
 - `error`: nur im Kontext `bulk`, erwarteter Fehler statt eines Ergebnisses (`division_by_zero`); ein Fall mit `error` nennt nur diesen Kontext.
 - `FormulaConformanceTest` rechnet jeden Fall in jedem genannten Kontext und vergleicht exakt als Dezimalzahl. Er läuft in der CI auf PostgreSQL, MySQL und MariaDB.
 
@@ -218,7 +225,7 @@ Eine Einschränkung ist eine **Bedingung**: Ein Datensatz zählt, wenn sie wahr 
 
 **Gespeichert** wird der Baum mit Feld-IDs (`RowAccess\RowFilterTree`), nie der Text; den Text erzeugt der `Printer`. Umbenennen ändert nichts, ein Feld, das eine Einschränkung verwendet, lässt sich nicht entfernen, deaktivieren oder im Typ ändern.
 
-## 14. Datum (B-184)
+## 14. Datum (B-184, B-167)
 
 **`days_between(a, b)`** zählt die **Kalendertage** von a bis b, also b − a; ist b früher als a, ist das Ergebnis negativ, am selben Tag 0. Bei Datum und Uhrzeit zählt nur das Datum: 23:30 bis 00:10 am Folgetag ist 1. Damit spielen Uhrzeiten, Bruchteile von Tagen und die Umstellung auf Sommer- oder Winterzeit keine Rolle. Das Ergebnis ist eine ganze Zahl und lässt sich weiterrechnen (`days_between(start, ende) + 1`, `round(days_between(a, b) / 7, 1)`).
 
@@ -228,20 +235,28 @@ Erlaubt sind als a und b:
 - `today()`,
 - ein Datum als Text-Literal `'JJJJ-MM-TT'`, z. B. ein Stichtag `days_between(eintritt, '2026-12-31')`. Ein ungültiges Datum (`'2026-02-30'`) ist ein Fehler bei der Prüfung.
 
+- jeder andere Ausdruck mit Ergebnis Datum (B-167): `add_days(start, 30)`, `now()`, `min(lektionen.datum)`, `coalesce(ende, today())`.
+
 Andere Werte (Zahlen, Textfelder, Rechnungen) sind ein Fehler bei der Prüfung. In Aggregaten dürfen es Felder der Kind-Tabelle sein: `sum(days_between(einsaetze.von, einsaetze.bis))`.
 
-**`today()`** ist das heutige Datum in der **Zeitzone der Anwendung** (`APP_TIMEZONE`). Es darf nur als Argument von `days_between` oder als Seite eines Vergleichs stehen (`soll_termin < today()`); allein ergäbe es ein Datum, und Formeln liefern bis B-167 nur Zahlen. Ein Vergleich mit einem Datum-und-Uhrzeit-Feld behandelt `today()` als Tagesbeginn (00:00): `termin < today()` heisst „vor heute“; „heute“ schreibt man `days_between(termin, today()) = 0`.
+**`add_days(a, n)`** (B-167) zählt n **Kalendertage** zu a: `add_days(rechnungsdatum, 30)`; n darf negativ sein (`add_days(termin, -7)`) und ein beliebiger Zahl-Ausdruck. Ist n nicht ganz, wird es kaufmännisch auf ganze Tage gerundet (`1.5` → 2, `-2.5` → −3, Abschnitt 7). a ist ein Datumswert wie bei `days_between`; hat a eine Uhrzeit, **bleibt sie**: `add_days(beginn, 1)` ist derselbe Zeitpunkt am Folgetag. Weil die Werte ohne Zeitzone gespeichert sind, spielt die Umstellung auf Sommer- oder Winterzeit keine Rolle. Leer, sobald a oder n leer ist, und wenn das Ergebnis vor 1000-01-01 oder nach 9999-12-31 läge (in Auswertungen ist ein solches Ergebnis nicht festgelegt: die Datenbanken liefern dort einen Wert, leer oder einen Fehler; |n| über 3 660 000 ist auch dort leer). Rechnen mit `+`/`-` an einem Datum bleibt ein Fehler bei der Prüfung mit dem Hinweis auf `add_days`.
 
-Wann `today()` festgelegt wird:
+**`today()`** ist das heutige Datum in der **Zeitzone der Anwendung** (`APP_TIMEZONE`), **`now()`** (B-167) der Zeitpunkt in derselben Zeitzone, auf die Sekunde. Beide sind Datumswerte (Abschnitt 4): Ergebnis einer Sammeländerung (`frist = add_days(today(), 14)`, `erledigt_am = now()`), Argument von `days_between`/`add_days`, Seite eines Vergleichs (`soll_termin < today()`). Ein Vergleich mit einem Datum-und-Uhrzeit-Feld behandelt `today()` als Tagesbeginn (00:00): `termin < today()` heisst „vor heute“; „heute“ schreibt man `days_between(termin, today()) = 0`.
+
+Wann `today()` und `now()` festgelegt werden:
 
 | Kontext | Erlaubt | Festgelegt |
 |---|---|---|
 | Berechnetes Feld, Bedingung „Vergeben, wenn“ eines Nummernkreises | **nein** – der gespeicherte Wert wäre ab dem nächsten Tag falsch; eine nächtliche Nachberechnung gibt es nicht | – |
-| Sammeländerung | ja | **beim Start**: das Datum steht in den Parametern der Arbeit, damit ein Lauf über Mitternacht für alle Datensätze dasselbe rechnet |
+| Sammeländerung | ja | **beim Start**: Datum und Zeitpunkt stehen in den Parametern der Arbeit, damit ein Lauf über Mitternacht für alle Datensätze dasselbe rechnet |
 | Auswertung | ja | **je Ausführung**: PHP setzt das Datum als festes Literal in die Abfrage, auch bei einem älteren Datenstand (es ist der Tag der Ausführung, nicht der des Datenstands) |
 | Zeilenrecht | geplant (◇) | – |
 
-**Nie aus der Datenbank:** SQL verwendet nicht `CURRENT_DATE`. Die Sitzungszeitzone der Datenbank kann von der Anwendung abweichen (UTC), sonst gälte zwischen Mitternacht und der Verschiebung das falsche Datum; Datums- und Zeitfelder sind ohne Zeitzone gespeichert, in der Zeit der Anwendung. Die Dialekte liefern dafür `QueryDialect::dateLiteral()` und `QueryDialect::daysBetween()` (PostgreSQL Differenz zweier `date`, MySQL und MariaDB `DATEDIFF`).
+**Nie aus der Datenbank:** SQL verwendet nicht `CURRENT_DATE` und nicht `NOW()`. Die Sitzungszeitzone der Datenbank kann von der Anwendung abweichen (UTC), sonst gälte zwischen Mitternacht und der Verschiebung das falsche Datum; Datums- und Zeitfelder sind ohne Zeitzone gespeichert, in der Zeit der Anwendung. Die Dialekte liefern dafür `QueryDialect::dateLiteral()`, `QueryDialect::dateTimeLiteral()` (B-167), `QueryDialect::daysBetween()` (PostgreSQL Differenz zweier `date`, MySQL und MariaDB `DATEDIFF`) und `QueryDialect::addDays()` (B-167; PostgreSQL `date + integer` bzw. `+ n * interval '1 day'`, MySQL und MariaDB `DATE_ADD(…, INTERVAL n DAY)`, n vorher mit `ROUND` gerundet).
 
 **Auswertungen:** `days_between` und `today()` stehen in berechneten Listenspalten, in Werten je Datensatz (`avg(days_between([Start]; [Ende]))`) – nicht in der Kennzahl aus Werten. Eine berechnete Listenspalte lässt sich filtern (gleich, ungleich, grösser, kleiner, zwischen, leer) und sortieren: „überfällig“ ist die Spalte `days_between([Soll-Termin]; today())` mit Filter „grösser als 0“, „fällig in 14 Tagen“ `days_between(today(); [Soll-Termin])` zwischen 0 und 14. Vergleiche gibt es in Auswertungen weiterhin nicht (Abschnitt 8).
+
+**Berechnete Felder mit Ergebnis Datum (B-167):** Ergebnisart *Datum* oder *Datum und Uhrzeit* neben *Ganzzahl* und *Dezimalzahl*. Gespeichert wird in einer Spalte `date` bzw. `datetime`; Anzeige, Filter, Sortierung, Export und Dokumentvorlagen behandeln das Feld wie ein Datumsfeld. `today()` und `now()` bleiben gesperrt, `add_days(start, 30)`, `min(lektionen.datum)` und `coalesce(ende, start)` gehen. Wechselt die Ergebnisart zwischen Zahl und Datum, legt SAFT die Spalte neu an und rechnet alle Werte neu (eine Umwandlung der alten Werte gibt es nicht).
+
+**Auswertungen mit Ergebnis Datum (B-167):** Eine berechnete Listenspalte mit Ergebnis Datum (`add_days([Rechnungsdatum]; 30)`, `coalesce([Ende]; today())`) zeigt ein Datum und lässt sich wie ein Datumsfeld filtern (gleich, vor, nach, zwischen, leer, heute, bis heute, ab heute, diese/letzte/nächste Woche, Monat und Jahr, letzte und nächste N Tage) und sortieren. **Bis heute**, **ab heute**, die **Wochen** (Montag bis Sonntag), **nächster Monat**, **nächstes Jahr** und **nächste N Tage** (heute und die folgenden N − 1 Tage, Gegenstück zu *letzte N Tage*) sind mit B-167 dazugekommen und gelten für Datumsfelder ebenso: Sie gelten bei jeder Ausführung ab dem Tag der Ausführung, heute eingeschlossen, wie `today()` aus PHP (ARCHITECTURE Nr. 42) – „alle Lektionen bis heute“ ist der Filter *bis heute*, „die Lektionen der folgenden Woche“ *nächste Woche*, nie ein Datum der Erstellung als fester Wert. Als Wert je Datensatz einer Kennzahl sind über Datumswerte nur `min` und `max` erlaubt. Die Kennzahl aus Werten bleibt Zahl: `days_between` über Kennzahlen ist geplant (◇).
 

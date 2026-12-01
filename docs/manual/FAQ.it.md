@@ -47,6 +47,7 @@
    - [Come annullo una singola modifica?](#come-annullo-una-singola-modifica)
    - [Come trovo i record in cui un campo è vuoto?](#come-trovo-i-record-in-cui-un-campo-è-vuoto)
    - [Come mostro i record con una scadenza superata?](#come-mostro-i-record-con-una-scadenza-superata)
+   - [Come calcolo la durata dalla prima all’ultima lezione?](#come-calcolo-la-durata-dalla-prima-allultima-lezione)
    - [Al salvataggio SAFT segnala che è in corso il backup dell’app.](#al-salvataggio-saft-segnala-che-è-in-corso-il-backup-dellapp)
    - [Come recupero uno stato precedente dei dati dopo un errore?](#come-recupero-uno-stato-precedente-dei-dati-dopo-un-errore)
    - [Un’app è bloccata perché viene ripristinata.](#unapp-è-bloccata-perché-viene-ripristinata)
@@ -315,6 +316,18 @@ Oggi è la data nel fuso orario dell’applicazione, ogni giorno di nuovo. In un
 possibile: il suo valore viene mantenuto al salvataggio e dal giorno dopo non sarebbe più corretto. Lì calcolate durate
 tra due campi, ad es. `days_between(inizio, fine) + 1`. Vedi [manuale utente 4.9](USER_GUIDE.it.md#49-report) e [Campi
 calcolati](ADMIN_GUIDE.it.md#campi-calcolati).
+
+Per periodi a partire da oggi non serve una formula: il filtro di un campo data offre **«fino a oggi»**, **«da oggi»**,
+**«settimana prossima»**, **«prossimi N giorni»** e altri. Valgono di nuovo a ogni esecuzione; «tutte le lezioni della
+settimana successiva» è quindi il filtro *settimana prossima* sulla data della lezione.
+
+### Come calcolo la durata dalla prima all’ultima lezione?
+
+Con un **campo calcolato** nella tabella superiore, ad es. nel corso: *Durata del corso* =
+`days_between(min(lezioni.data), max(lezioni.data)) + 1` con il risultato *Numero intero*. `min(lezioni.data)` è la data
+della prima lezione, `max(…)` quella dell’ultima; il `+ 1` conta il primo giorno. Un campo *Prima lezione* =
+`min(lezioni.data)` con il risultato *Data* mostra la data stessa. Se una lezione cambia, SAFT ricalcola il corso; senza
+lezioni i campi sono vuoti. Vedi [Campi calcolati](ADMIN_GUIDE.it.md#campi-calcolati).
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.
 

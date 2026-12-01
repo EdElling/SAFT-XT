@@ -275,7 +275,7 @@ final class TableAssistant
         $text = trim($text);
 
         if ($text === '' || mb_strlen($text) > 2000) {
-            throw new BusinessRuleException(__('assistant.errors.prompt_length', ['max' => 2000]));
+            throw new BusinessRuleException(__($text === '' ? 'assistant.errors.prompt_empty' : 'assistant.errors.prompt_length', ['max' => 2000]));
         }
 
         if (($limit = AiUsage::limitMessage($user)) !== null) {

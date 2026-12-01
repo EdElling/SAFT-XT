@@ -43,6 +43,8 @@ final class NumberCondition
         }
 
         $compiled = app(FormulaAnalyzer::class)->compile($formula, $fields, $self, $table);
+        // Eine Bedingung ist wahr oder falsch, also eine Zahl, kein Datum.
+        FormulaAnalyzer::assertResult($compiled['type'], FormulaAnalyzer::NUMBER);
 
         if (FormulaAnalyzer::aggregates($compiled['ast']) !== []) {
             throw FormulaException::general(__('numbering.errors.condition_aggregate'));

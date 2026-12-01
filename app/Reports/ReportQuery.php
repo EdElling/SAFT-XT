@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Reports;
 
 use App\DynamicData\DynamicDataNamespace;
+use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\RowAccess\RowFilter;
 use App\DynamicData\RowAccess\SnapshotSources;
 use App\DynamicData\Schema\FieldType;
@@ -12,6 +13,8 @@ use App\ExternalData\Snapshots\SnapshotService;
 use App\Models\CustomTable;
 use App\Reports\Dialects\QueryDialect;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
+use Closure;
 use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -69,9 +72,17 @@ final class ReportQuery
         }
 
         foreach ($definition->filters as $filter) {
-            // Berechnete Listenspalte (B-184): auf den Wert, wie er angezeigt wird (gerundet auf ihre Stellen).
+            // Berechnete Listenspalte (B-184): auf den Wert, wie er angezeigt wird (gerundet auf ihre Stellen); mit Ergebnis
+            // Datum (B-167) wie ein Datumsfeld.
             if (! $definition->isGrouped() && ($expression = $definition->expression($filter['field'])) !== null) {
-                $this->expressionFilter($query, 'ROUND('.$this->formula($query, $report, $expression['expr'], $dialect).', '.(int) $expression['scale'].')', $filter['op'], $filter['value']);
+                $type = ReportExpression::type($expression['expr'], self::dateTypes($report));
+                $sql = $this->formula($query, $report, $expression['expr'], $dialect);
+
+                if ($type === FormulaAnalyzer::NUMBER) {
+                    $this->expressionFilter($query, 'ROUND('.$sql.', '.(int) $expression['scale'].')', $filter['op'], $filter['value']);
+                } else {
+                    $this->expressionFilter($query, $sql, $filter['op'], $filter['value'], $type === FormulaAnalyzer::DATETIME);
+                }
 
                 continue;
             }
@@ -167,7 +178,17 @@ final class ReportQuery
      */
     private function formula(Builder $query, ResolvedReport $report, array $expr, QueryDialect $dialect): string
     {
-        return ReportExpression::sql($expr, fn (string $key): string => $this->wrap($query, $report->field($key)->column()), $dialect);
+        return ReportExpression::sql($expr, fn (string $key): string => $this->wrap($query, $report->field($key)->column()), $dialect, self::dateTypes($report));
+    }
+
+    /**
+     * Feldschlüssel → 'date', 'datetime' oder null: Datumsfelder einer Formel (B-167).
+     *
+     * @return Closure(string): (string|null)
+     */
+    public static function dateTypes(ResolvedReport $report): Closure
+    {
+        return static fn (string $key): ?string => isset($report->fields[$key]) ? $report->field($key)->formulaDateType() : null;
     }
 
     /** Anzeigefelder eines Verknüpfungsfelds mitlesen (bei Gruppen mitgruppiert; sie hängen am Schlüssel). */
@@ -237,10 +258,17 @@ final class ReportQuery
         };
     }
 
-    private function expressionFilter(Builder $query, string $sql, string $op, mixed $value): void
+    /** @param  bool|null  $dateTime  Ergebnis Datum (B-167): false = Datum, true = Datum und Uhrzeit; null = Zahl */
+    private function expressionFilter(Builder $query, string $sql, string $op, mixed $value, ?bool $dateTime = null): void
     {
         $expression = DB::raw($sql);
         $number = static fn (mixed $v): int|float => is_numeric($v) ? $v + 0 : 0;
+
+        if ($dateTime !== null && ! in_array($op, ['is_empty', 'not_empty'], true)) {
+            $this->dateFilter($query, $expression, $op, $value, $dateTime);
+
+            return;
+        }
 
         match ($op) {
             'is_empty' => $query->whereNull($expression),
@@ -264,7 +292,7 @@ final class ReportQuery
      * Datumsfilter als halboffene Bereiche [von, bis), damit „gleich 01.03.“ bei Datum und Uhrzeit
      * den ganzen Tag trifft.
      */
-    private function dateFilter(Builder $query, string $column, string $op, mixed $value, bool $dateTime): void
+    private function dateFilter(Builder $query, string|Expression $column, string $op, mixed $value, bool $dateTime): void
     {
         $today = CarbonImmutable::today();
         $day = fn (mixed $v): CarbonImmutable => CarbonImmutable::parse((string) $v)->startOfDay();
@@ -277,11 +305,22 @@ final class ReportQuery
             'lte' => [null, $day($value)->addDay()],
             'between' => [$day(array_values((array) $value)[0]), $day(array_values((array) $value)[1])->addDay()],
             'today' => [$today, $today->addDay()],
+            // Bis bzw. ab heute (B-167): bei jeder Ausführung neu, heute eingeschlossen.
+            'until_today' => [null, $today->addDay()],
+            'from_today' => [$today, null],
+            // Wochen von Montag bis Sonntag (B-167).
+            'this_week' => [$today->startOfWeek(CarbonInterface::MONDAY), $today->startOfWeek(CarbonInterface::MONDAY)->addWeek()],
+            'last_week' => [$today->startOfWeek(CarbonInterface::MONDAY)->subWeek(), $today->startOfWeek(CarbonInterface::MONDAY)],
+            'next_week' => [$today->startOfWeek(CarbonInterface::MONDAY)->addWeek(), $today->startOfWeek(CarbonInterface::MONDAY)->addWeeks(2)],
             'this_month' => [$today->startOfMonth(), $today->startOfMonth()->addMonth()],
+            'next_month' => [$today->startOfMonth()->addMonth(), $today->startOfMonth()->addMonths(2)],
             'last_month' => [$today->startOfMonth()->subMonth(), $today->startOfMonth()],
             'this_year' => [$today->startOfYear(), $today->startOfYear()->addYear()],
             'last_year' => [$today->startOfYear()->subYear(), $today->startOfYear()],
+            'next_year' => [$today->startOfYear()->addYear(), $today->startOfYear()->addYears(2)],
             'last_days' => [$today->subDays((int) $value - 1), $today->addDay()],
+            // Gegenstück zu last_days: heute und die folgenden N − 1 Tage.
+            'next_days' => [$today, $today->addDays((int) $value)],
             default => [null, null],
         };
 

@@ -70,6 +70,7 @@ return [
     'errors' => [
         'not_configured' => 'L’assistente IA non è configurato.',
         'not_available' => 'L’assistente IA non è disponibile per lei.',
+        'prompt_empty' => 'Descrivere prima che cosa deve fare l’assistente.',
         'prompt_length' => 'Inserire una descrizione di al massimo :max caratteri.',
         'daily_limit' => 'Il limite giornaliero di :limit richieste è stato raggiunto. Si potrà continuare domani.',
         'blocked' => 'Le richieste IA non sono abilitate per il suo account.',

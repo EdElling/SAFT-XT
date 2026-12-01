@@ -47,6 +47,7 @@
    - [Wie mache ich eine einzelne Änderung rückgängig?](#wie-mache-ich-eine-einzelne-änderung-rückgängig)
    - [Wie finde ich Datensätze, bei denen ein Feld leer ist?](#wie-finde-ich-datensätze-bei-denen-ein-feld-leer-ist)
    - [Wie zeige ich Datensätze mit überfälligem Termin?](#wie-zeige-ich-datensätze-mit-überfälligem-termin)
+   - [Wie berechne ich die Dauer von der ersten bis zur letzten Lektion?](#wie-berechne-ich-die-dauer-von-der-ersten-bis-zur-letzten-lektion)
    - [Beim Speichern meldet SAFT, die App werde gerade gesichert.](#beim-speichern-meldet-saft-die-app-werde-gerade-gesichert)
    - [Wie komme ich nach einem Fehler an einen früheren Stand der Daten?](#wie-komme-ich-nach-einem-fehler-an-einen-früheren-stand-der-daten)
    - [Eine App ist gesperrt, weil sie wiederhergestellt wird.](#eine-app-ist-gesperrt-weil-sie-wiederhergestellt-wird)
@@ -316,6 +317,18 @@ lässt sich sortieren. „Fällig in den nächsten 14 Tagen“ ist `days_between
 `today()` nicht: Sein Wert wird beim Speichern festgehalten und stimmte ab dem nächsten Tag nicht mehr. Dort rechnen
 Sie Dauern zwischen zwei Feldern, z. B. `days_between(beginn, ende) + 1`. Siehe [Anwenderhandbuch
 4.9](USER_GUIDE.de.md#49-auswertungen) und [Berechnete Felder](ADMIN_GUIDE.de.md#berechnete-felder).
+
+Für Zeiträume ab heute brauchen Sie keine Formel: Der Filter eines Datumsfelds kennt **„bis heute“**, **„ab heute“**,
+**„nächste Woche“**, **„nächste N Tage“** und weitere. Sie gelten bei jeder Ausführung neu; „alle Lektionen der
+folgenden Woche“ ist also der Filter *nächste Woche* auf das Datum der Lektion.
+
+### Wie berechne ich die Dauer von der ersten bis zur letzten Lektion?
+
+Mit einem **berechneten Feld** in der übergeordneten Tabelle, z. B. im Kurs: *Kursdauer* =
+`days_between(min(lektionen.datum), max(lektionen.datum)) + 1` mit dem Ergebnis *Ganzzahl*. `min(lektionen.datum)` ist
+das Datum der ersten Lektion, `max(…)` das der letzten; das `+ 1` zählt den ersten Tag mit. Das Datum selbst zeigt ein
+Feld *Erste Lektion* = `min(lektionen.datum)` mit dem Ergebnis *Datum*. Ändert sich eine Lektion, rechnet SAFT den Kurs
+neu; ohne Lektionen sind die Felder leer. Siehe [Berechnete Felder](ADMIN_GUIDE.de.md#berechnete-felder).
 
 ### Beim Speichern meldet SAFT, die App werde gerade gesichert.
 

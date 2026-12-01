@@ -16,12 +16,16 @@ use Throwable;
 
 /**
  * Rechnet einen Formelbaum exakt mit Dezimalarithmetik (bcmath). Leere Werte ergeben ein leeres
- * Ergebnis (außer mit coalesce), Division durch 0 ebenso.
+ * Ergebnis (außer mit coalesce), Division durch 0 ebenso. Datumswerte (B-167) sind Text 'JJJJ-MM-TT' bzw.
+ * 'JJJJ-MM-TT HH:MM:SS' (Uhrzeit nur, wenn nicht 00:00:00) und vergleichen sich als Text chronologisch.
  */
 final class Evaluator
 {
     /** Nachkommastellen für Zwischenergebnisse; gerundet wird erst auf das Feld. */
     private const int SCALE = 12;
+
+    /** Mehr Tage verschiebt add_days() nicht (gut 10 000 Jahre); darüber ist das Ergebnis leer, auch in SQL. */
+    public const int MAX_DAYS = 3660000;
 
     /** Strenge Auswertung (Sammeländerung): Division durch 0 ist ein Fehler statt leer. */
     private bool $strict = false;
@@ -34,11 +38,11 @@ final class Evaluator
     public function evaluate(array $node, Closure $field, ?Closure $aggregate = null): ?string
     {
         return match (true) {
-            isset($node['agg']) => $aggregate === null ? null : self::decimal($aggregate($node)),
+            isset($node['agg']) => $aggregate === null ? null : self::value($aggregate($node)),
             isset($node['num']) => (string) $node['num'],
-            // Text hat nur in Vergleichen einen Wert (FormulaAnalyzer erlaubt ihn nur dort).
-            isset($node['str']) => null,
-            isset($node['field']) => self::decimal($field((string) $node['field'])),
+            // Text hat nur in Vergleichen einen Wert, ausser als Datum 'JJJJ-MM-TT' (vom FormulaAnalyzer vermerkt).
+            isset($node['str']) => isset($node['type']) ? (string) $node['str'] : null,
+            isset($node['field']) => self::value($field((string) $node['field'])),
             isset($node['neg']) => ($v = $this->evaluate($node['neg'], $field, $aggregate)) === null ? null : bcsub('0', $v, self::SCALE),
             isset($node['op']) => $this->operation($node, $field, $aggregate),
             isset($node['call']) => $this->call($node, $field, $aggregate),
@@ -72,6 +76,30 @@ final class Evaluator
     public static function round(?string $value, int $scale): ?string
     {
         return $value === null ? null : bcround($value, $scale, RoundingMode::HalfAwayFromZero);
+    }
+
+    /**
+     * Wert eines Felds oder einer Zusammenfassung: ein Datum als Text 'JJJJ-MM-TT[ HH:MM:SS]', sonst als Dezimalzahl.
+     */
+    public static function value(mixed $value): ?string
+    {
+        return match (true) {
+            $value instanceof DateTimeInterface => self::dateText($value),
+            is_string($value) && preg_match('/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}:\d{2}))?/', $value, $m) === 1 && FormulaAnalyzer::isDate($m[1]) => ($m[2] ?? '00:00:00') === '00:00:00' ? $m[1] : $m[1].' '.$m[2],
+            default => self::decimal($value),
+        };
+    }
+
+    /** Datumswert als Text: die Uhrzeit nur, wenn sie nicht 00:00:00 ist. */
+    public static function dateText(DateTimeInterface $value): string
+    {
+        return $value->format($value->format('H:i:s') === '00:00:00' ? 'Y-m-d' : 'Y-m-d H:i:s');
+    }
+
+    /** Ist der Wert ein Datum (Text 'JJJJ-MM-TT…') statt einer Zahl? */
+    public static function isDateValue(string $value): bool
+    {
+        return preg_match('/^\d{4}-\d{2}-\d{2}/', $value) === 1;
     }
 
     /** Wert als Dezimalzahl-Text für bcmath; null bei leer oder nicht numerisch. */
@@ -168,7 +196,8 @@ final class Evaluator
             return (string) $node['str'];
         }
 
-        if (! isset($node['field'])) {
+        // Eine Zusammenfassung trägt auch „field“ (das Feld der Kind-Tabelle), ist aber kein Feld dieses Datensatzes.
+        if (! isset($node['field']) || isset($node['agg'])) {
             return $this->evaluate($node, $field, $aggregate);
         }
 
@@ -176,7 +205,7 @@ final class Evaluator
 
         return match (true) {
             $value === null, $value === '' => null,
-            $value instanceof DateTimeInterface => $value->format($value->format('H:i:s') === '00:00:00' ? 'Y-m-d' : 'Y-m-d H:i:s'),
+            $value instanceof DateTimeInterface => self::dateText($value),
             $value instanceof BackedEnum => (string) $value->value,
             is_bool($value) => $value ? '1' : '0',
             is_scalar($value) => self::decimal($value) ?? (string) $value,
@@ -187,7 +216,7 @@ final class Evaluator
     /** Bedingung erfüllt: ein Wert ungleich 0 (Vergleiche liefern 1 oder 0, Ja/Nein-Felder ebenso). */
     private static function truthy(?string $value): bool
     {
-        return $value !== null && bccomp($value, '0', self::SCALE) !== 0;
+        return $value !== null && self::decimal($value) !== null && bccomp($value, '0', self::SCALE) !== 0;
     }
 
     /**
@@ -215,9 +244,18 @@ final class Evaluator
             } ? '1' : '0';
         }
 
-        // today(): Datum in der Zeitzone der Anwendung; nur in Vergleichen und days_between (FormulaAnalyzer).
+        // today() und now(): Datum bzw. Zeitpunkt in der Zeitzone der Anwendung, nie aus der Datenbank (Nr. 42).
         if ($node['call'] === 'today') {
             return CarbonImmutable::today()->toDateString();
+        }
+
+        if ($node['call'] === 'now') {
+            return self::dateText(CarbonImmutable::now()->startOfSecond());
+        }
+
+        // add_days(datum, n): n Kalendertage, n kaufmännisch auf ganze Tage gerundet; eine Uhrzeit bleibt.
+        if ($node['call'] === 'add_days') {
+            return self::addDays($this->evaluate($args[0], $field, $aggregate), $this->evaluate($args[1], $field, $aggregate));
         }
 
         // days_between(a, b): Kalendertage von a bis b, nur das Datum zählt; leer, sobald eine Seite kein Datum ist.
@@ -256,10 +294,47 @@ final class Evaluator
         return match ($node['call']) {
             'round' => bcround($values[0], (int) ($values[1] ?? 0), RoundingMode::HalfAwayFromZero),
             'abs' => ltrim($values[0], '-'),
-            'min' => array_reduce(array_slice($values, 1), static fn (string $carry, string $v): string => bccomp($v, $carry, self::SCALE) < 0 ? $v : $carry, $values[0]),
-            'max' => array_reduce(array_slice($values, 1), static fn (string $carry, string $v): string => bccomp($v, $carry, self::SCALE) > 0 ? $v : $carry, $values[0]),
+            'min' => array_reduce(array_slice($values, 1), static fn (string $carry, string $v): string => self::order($v, $carry) < 0 ? $v : $carry, $values[0]),
+            'max' => array_reduce(array_slice($values, 1), static fn (string $carry, string $v): string => self::order($v, $carry) > 0 ? $v : $carry, $values[0]),
             default => $this->plugin((string) $node['call'], $values),
         };
+    }
+
+    /** Reihenfolge zweier Werte: Zahlen exakt, Datumswerte als Text (chronologisch). */
+    public static function order(string $a, string $b): int
+    {
+        return self::decimal($a) !== null && self::decimal($b) !== null ? bccomp($a, $b, self::SCALE) : strcmp($a, $b) <=> 0;
+    }
+
+    /**
+     * Datum plus n Tage; leer, sobald eine Seite leer ist, n zu gross ist oder das Ergebnis vor 1000 bzw. nach 9999
+     * läge (FORMULA_SPEC Abschnitt 14).
+     */
+    public static function addDays(?string $date, ?string $days): ?string
+    {
+        $days = self::decimal($days);
+
+        if ($date === null || $days === null || ! FormulaAnalyzer::isDate(substr($date, 0, 10))) {
+            return null;
+        }
+
+        $days = bcround($days, 0, RoundingMode::HalfAwayFromZero);
+
+        if (bccomp(ltrim($days, '-'), (string) self::MAX_DAYS) > 0) {
+            return null;
+        }
+
+        $time = strlen($date) > 10 ? substr($date, 11, 8) : '00:00:00';
+        $start = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', substr($date, 0, 10).' '.$time, new DateTimeZone('UTC'));
+
+        if ($start === false) {
+            return null;
+        }
+
+        $result = $start->modify(((int) $days >= 0 ? '+' : '').(int) $days.' days');
+        $year = (int) $result->format('Y');
+
+        return $year < 1000 || $year > 9999 ? null : self::dateText($result);
     }
 
     /** Datum eines Werts 'JJJJ-MM-TT[ HH:MM:SS]' (Uhrzeit fällt weg); null, wenn es keins ist. */

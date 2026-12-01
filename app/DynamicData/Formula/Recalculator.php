@@ -31,18 +31,26 @@ final class Recalculator
     /**
      * Berechnete Felder des Datensatzes setzen (in Rechenreihenfolge).
      *
-     * @param  array<string, array{ast: array<string, mixed>, scale: int}>  $computed
+     * @param  array<string, array{ast: array<string, mixed>, scale: int, result?: string|null}>  $computed
      */
     public function apply(DynamicRecord $record, array $computed): void
     {
         $aggregate = static fn (array $node): mixed => self::aggregate($node, $record->getKey());
 
         foreach ($computed as $name => $definition) {
-            $value = Evaluator::round(
-                $this->evaluator->evaluate($definition['ast'], static fn (string $field): mixed => $record->getAttribute($field), $aggregate),
-                $definition['scale'],
-            );
+            $value = $this->evaluator->evaluate($definition['ast'], static fn (string $field): mixed => $record->getAttribute($field), $aggregate);
 
+            // Ergebnis Datum (B-167): der Text 'JJJJ-MM-TT[ HH:MM:SS]' geht in die Spalte, bei Datum ohne Uhrzeit (die
+            // Prüfung lässt keine zu; ein Feld der Formel kann aber später Datum und Uhrzeit werden). Gerundet wird nur
+            // eine Zahl.
+            if (in_array($definition['result'] ?? null, [FormulaAnalyzer::DATE, FormulaAnalyzer::DATETIME], true)) {
+                $date = $value !== null && Evaluator::isDateValue($value) ? $value : null;
+                $record->setAttribute($name, $date !== null && $definition['result'] === FormulaAnalyzer::DATE ? substr($date, 0, 10) : $date);
+
+                continue;
+            }
+
+            $value = Evaluator::round($value, $definition['scale']);
             $record->setAttribute($name, $value === null ? null : ($definition['scale'] === 0 ? (int) $value : $value));
         }
     }
@@ -90,13 +98,12 @@ final class Recalculator
             return $function === 'sum' ? '0' : null;
         }
 
-        $sum = array_reduce($values, static fn (string $carry, string $v): string => bcadd($carry, $v, 12), '0');
-
+        // min und max gehen auch über Datumswerte (B-167); sum und avg nur über Zahlen (FormulaAnalyzer).
         return match ($function) {
-            'sum' => $sum,
-            'avg' => bcdiv($sum, (string) count($values), 12),
-            'min' => array_reduce($values, static fn (?string $carry, string $v): string => $carry === null || bccomp($v, $carry, 12) < 0 ? $v : $carry),
-            'max' => array_reduce($values, static fn (?string $carry, string $v): string => $carry === null || bccomp($v, $carry, 12) > 0 ? $v : $carry),
+            'sum' => array_reduce($values, static fn (string $carry, string $v): string => bcadd($carry, $v, 12), '0'),
+            'avg' => bcdiv(array_reduce($values, static fn (string $carry, string $v): string => bcadd($carry, $v, 12), '0'), (string) count($values), 12),
+            'min' => array_reduce($values, static fn (?string $carry, string $v): string => $carry === null || Evaluator::order($v, $carry) < 0 ? $v : $carry),
+            'max' => array_reduce($values, static fn (?string $carry, string $v): string => $carry === null || Evaluator::order($v, $carry) > 0 ? $v : $carry),
             default => null,
         };
     }

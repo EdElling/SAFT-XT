@@ -544,7 +544,7 @@ diagramme à barres, linéaire ou circulaire, ou d’indicateur unique. Les droi
 | À droite : Colonnes de la liste | Sans valeurs, les **colonnes d’une liste** (un enregistrement par ligne) ; avec des valeurs, les champs selon lesquels on regroupe. Les champs de date peuvent être résumés par jour, semaine, mois, trimestre ou année. |
 | À droite : Colonnes du tableau croisé | facultatif : un champ dont les valeurs deviennent des colonnes (**tableau croisé**). |
 | À droite : Valeurs | Calculs : somme, moyenne, minimum, maximum (nombres), nombre, nombre distinct ; « Nombre d’enregistrements » sans champ ; **＋ Valeur calculée** avec sa propre formule et **＋ Indicateur à partir des valeurs** (voir ci-dessous). |
-| À droite : Filtres | Condition et valeur dans une boîte de dialogue, selon le type de champ ; pour les dates aussi « cette année », « le mois dernier », « les N derniers jours ». |
+| À droite : Filtres | Condition et valeur dans une boîte de dialogue, selon le type de champ ; pour les dates aussi des périodes à partir du jour de l’exécution : « aujourd’hui », « jusqu’à aujourd’hui », « à partir d’aujourd’hui », « cette semaine / la semaine dernière / la semaine prochaine » (lundi à dimanche), « ce mois-ci / le mois dernier / le mois prochain », « cette année / l’année dernière / l’année prochaine », « les N derniers jours », « N prochains jours ». Un rapport enregistré « jusqu’à aujourd’hui » montre demain aussi les dates de demain. |
 | Au centre : Aperçu | recalcule après chaque modification (au plus 100 lignes). Au-dessus, l’affichage (tableau, tableau croisé, barres, lignes, secteurs, indicateur) ; ceux qui ne conviennent pas sont bloqués, l’info-bulle en donne la raison. Un clic sur un en-tête de colonne trie. |
 
 **Créé et modifié :** à la fin de la liste des champs de chaque table se trouvent **Créé le**, **Modifié le**,
@@ -576,13 +576,17 @@ Les enregistrements supprimés ne sont jamais comptés.
   jour dans le fuseau horaire de l’application, recalculée à chaque ouverture du rapport – ou une date fixe
   `'2026-12-31'`. Les champs date forment un groupe à part dans la boîte de dialogue, avec les boutons `days_between` et
   `today`. Exemples : *En retard* = `days_between([Échéance]; today())`, *durée moyenne* = moyenne de
-  `days_between([Début]; [Fin])`.
+  `days_between([Début]; [Fin])`. **`add_days([Date]; n)`** donne une date n jours plus tard (n peut être négatif),
+  p. ex. *Payable jusqu’au* = `add_days([Date de facture]; 30)` ; `now()` est la date et l’heure actuelles. Une colonne
+  dont le résultat est une date affiche une date ; comme valeur calculée sur une date, seuls le minimum et le maximum
+  sont possibles, p. ex. le dernier délai de paiement.
 - **Filtre sur cette colonne :** en bas de la boîte de dialogue d’une colonne calculée, vous choisissez une condition
   (égal à, différent de, supérieur à, au moins, inférieur à, au plus, entre, est vide, n’est pas vide) et la valeur ; la
   liste n’affiche alors que les enregistrements correspondants. La comparaison porte sur la valeur affichée, arrondie.
   L’élément dans la construction indique le filtre, p. ex. « ƒ En retard · Filtre sur cette colonne : supérieur à 0 ».
   On obtient ainsi « en retard » (supérieur à 0) ou « échéance dans 14 jours » (`days_between(today(); [Échéance])`
-  entre 0 et 14).
+  entre 0 et 14). Si la colonne donne une date, vous choisissez une date ou une période comme pour un champ date, p. ex.
+  *Payable jusqu’au* « jusqu’à aujourd’hui ».
 - **Contrôle pendant la saisie :** à droite au-dessus du champ de formule figure « La formule est valide. » ou
   l’erreur, p. ex. « « Nom » n’est pas un nombre ». Vous choisissez aussi le libellé et les **décimales** (2 par
   défaut).
@@ -622,7 +626,8 @@ fournisseur 2026 en barres » ; la proposition remplit l’éditeur et peut êtr
 Rien n’est enregistré avant **Sauvegarder**. Une saisie supplémentaire adapte la proposition (« seulement les entrées »,
 « en lignes ») ; **Recommencer** démarre une nouvelle conversation. L’assistant définit le nom du rapport tant que vous
 ne le saisissez ou ne le modifiez pas vous-même ; **Recommencer** efface un nom ainsi défini. L’assistant crée aussi des
-formules et des indicateurs à partir des valeurs. Sont transmis
+formules, des indicateurs à partir des valeurs et des filtres de date comme « jusqu’à aujourd’hui » ou « la semaine
+prochaine ». Sont transmis
 votre description et les noms des tables et champs de l’app actuelle que vous pouvez analyser, ainsi que les champs partagés d’autres apps –
 **jamais d’enregistrements**. Le nombre
 de demandes par jour est limité ; l’assistant indique combien il en reste aujourd’hui.
@@ -780,10 +785,13 @@ précédente.
   casse »** (le remplacement s’écrit en majuscules ou minuscules comme l’occurrence). Exemple : « str. » → « strasse »
   avec « Reprendre la casse » fait de « Bahnhofstr. 3 » « Bahnhofstrasse 3 » et de « Str. des 1. Mai » « Strasse des 1.
   Mai ». C’est toujours un texte recherché par champ et par passage ; il n’y a ni jokers ni expressions régulières.
-- **formule** pour les nombres et oui/non : une formule comme pour les champs calculés, calculée pour chaque
+- **formule** pour les nombres, oui/non et dates : une formule comme pour les champs calculés, calculée pour chaque
   enregistrement. Le nom du champ désigne sa valeur précédente ; les autres champs, les champs calculés et les sommes
   sur les enregistrements de détail sont permis. Exemple : `round(tarif * 1.05 / 0.05, 0) * 0.05`. Avec des dates : `days_between(debut, today())` ou un champ oui/non
-  `echeance < today()` ; `today()` est le jour où la modification groupée démarre, même si elle dure au-delà de minuit. Sous la saisie
+  `echeance < today()` ; pour un champ date p. ex. `add_days(delai, 7)` (une semaine plus tard) ou
+  `add_days(today(), 14)`, pour date et heure aussi `now()`. `today()` et `now()` sont fixés au démarrage de la
+  modification groupée, même si elle dure au-delà de minuit. Si la formule donne un nombre pour un champ date ou
+  inversement, le contrôle le signale. Sous la saisie
   s’affiche si la formule est correcte. Une division par 0 est une erreur et empêche la modification groupée.
 
 Si la valeur précédente est vide, si un texte n’a pas d’occurrence ou si une formule ne donne rien, l’enregistrement

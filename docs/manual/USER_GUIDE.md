@@ -498,7 +498,7 @@ are required.
 | Right: list columns | Without values the **columns of a list** (one record per row); with values the fields to group by. Date fields can be summarised by day, week, month, quarter or year. |
 | Right: crosstab columns | Optionally one field whose values become columns (**cross table**). |
 | Right: values | Calculations: sum, average, minimum, maximum (numbers), count, count distinct; "number of records" without a field; **＋ Calculated value** with your own formula and **＋ Figure from values** (see below). |
-| Right: filters | Condition and value in a dialog matching the field type; for date fields also "this year", "last month", "last N days". |
+| Right: filters | Condition and value in a dialog matching the field type; for date fields also periods from the day the report runs: "today", "until today", "from today", "this/last/next week" (Monday to Sunday), "this/last/next month", "this/last/next year", "last N days", "next N days". A saved report "until today" shows tomorrow's dates tomorrow. |
 | Centre: preview | Recalculates after every change (at most 100 rows). Above it the display (table, cross table, bar, line, pie, key figure); unsuitable ones are locked, the tooltip names the reason. Clicking a column header sorts. |
 
 **Created and changed:** At the end of the field list of every table you find **Created at**, **Changed at**,
@@ -528,11 +528,15 @@ appears on the result page and in the list. Deleted records never count.
   time zone, new each time the report is opened – or a fixed date `'2026-12-31'`. The date fields appear in the dialog
   as a group of their own, together with the buttons `days_between` and `today`. Examples: *Overdue* =
   `days_between([Due]; today())`, *average duration* = average of `days_between([Start]; [End])`.
+  **`add_days([Date]; n)`** gives a date n days later (n may be negative), e.g. *payable by* =
+  `add_days([Invoice date]; 30)`; `now()` is the date and time now. A column with a date result shows a date; as a
+  calculated value over a date only minimum and maximum are possible, e.g. the latest payment date.
 - **Filter on this column:** At the bottom of the dialog of a calculated column you choose a condition (equals, does
   not equal, greater than, at least, less than, at most, between, is empty, is not empty) and the value; the list then
   shows only matching records. The comparison uses the displayed, rounded value. The chip in the layout names the
   filter, e.g. “ƒ Overdue · Filter on this column: greater than 0”. This gives “overdue” (greater than 0) or “due in 14
-  days” (`days_between(today(); [Due])` between 0 and 14).
+  days” (`days_between(today(); [Due])` between 0 and 14). If the column results in a date, you choose a date or a
+  period as for a date field, e.g. *payable by* “until today”.
 - **Checked while typing:** Above the formula field on the right it says "Formula is valid." or shows the error, e.g.
   "“Name” is not a number". You also choose a label and the **decimal places** (default 2).
 - **Empty values:** If a field is empty, the result is empty – except with `coalesce([field]; 0)`. Division by 0 also
@@ -567,7 +571,7 @@ Describe in your own words what you want to see, e.g. "purchase volume per suppl
 fills the editor and can be checked and changed as usual. Nothing is saved until you click **Save**. A further entry
 adjusts the proposal ("only receipts", "as a line"); **Start over** begins a new conversation. The assistant sets the
 name of the report as long as you do not enter or change it yourself; **Start over** clears a name set this way. The
-assistant also builds formulas and figures from values. Your description and the names of the tables and fields of the current app you may evaluate, plus shared fields of other apps, are
+assistant also builds formulas, figures from values and date filters such as “until today” or “next week”. Your description and the names of the tables and fields of the current app you may evaluate, plus shared fields of other apps, are
 transmitted – **never records**. The number of requests per day is limited; the assistant shows how many are left today.
 
 **Sharing:** A report is private or **shared**. Who sees and runs it is always decided by the **data permissions of
@@ -704,10 +708,12 @@ a subject by 5 %.
   upper or lower case like the match). Example: “str.” → “strasse” with “Keep the case of the match” turns “Bahnhofstr.
   3” into “Bahnhofstrasse 3” and “Str. des 1. Mai” into “Strasse des 1. Mai”. It is always one search text per field
   and run; there are no wildcards or regular expressions.
-- **formula** for numbers and yes/no: a formula as for computed fields, calculated per record. The field's name stands
+- **formula** for numbers, yes/no and dates: a formula as for computed fields, calculated per record. The field's name stands
   for its previous value; other fields, computed fields and sums over detail records are allowed. Example:
   `round(tarif * 1.05 / 0.05, 0) * 0.05`. With dates: `days_between(start, today())` or a yes/no field
-  `due < today()`; `today()` is the day the bulk edit starts, even if it runs past midnight. Below the input it says whether the formula is valid. A division by 0 is an
+  `due < today()`; for a date field e.g. `add_days(deadline, 7)` (one week later) or `add_days(today(), 14)`, for
+  date and time also `now()`. `today()` and `now()` are fixed when the bulk edit starts, even if it runs past midnight.
+  If the formula gives a number for a date field or the other way round, the check says so. Below the input it says whether the formula is valid. A division by 0 is an
   error and prevents the bulk edit.
 
 If the previous value is empty, a text has no match or a formula yields nothing, the record stays unchanged; preview

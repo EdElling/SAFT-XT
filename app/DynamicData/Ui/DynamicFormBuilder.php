@@ -162,7 +162,12 @@ final class DynamicFormBuilder
             ->in(array_map('strval', $values))
             : match ($field->type) {
                 // Wird beim Speichern berechnet: nur anzeigen, nie aus dem Formular übernehmen.
-                FieldType::Computed => TextInput::make($field->name)
+                // Ergebnis Datum (B-167): angezeigt wie ein Datumsfeld.
+                FieldType::Computed => (match ($field->valueType()) {
+                    FieldType::Date => DatePicker::make($field->name),
+                    FieldType::DateTime => DateTimePicker::make($field->name),
+                    default => TextInput::make($field->name),
+                })
                     ->disabled()
                     ->dehydrated(false)
                     ->placeholder(__('data.computed_placeholder'))

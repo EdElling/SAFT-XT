@@ -212,6 +212,17 @@ class ReportAssistantTest extends DynamicDataTestCase
         $this->fake->push($this->proposal($list));
         app(ReportAssistant::class)->propose($this->admin, 'sortiere absteigend', $result->state);
         $this->assertStringContainsString('"formula":"round(['.$betrag.'] ÷ 3; 1)"', end($this->fake->requests[4]['messages'])['content']);
+
+        // Datumsfunktionen (B-184, B-167): eine Spalte mit Ergebnis Datum geht ohne Korrektur durch.
+        $datum = $this->ref('bestellungen.datum');
+        $due = ['rows' => [['ref' => $this->ref('bestellungen.nummer'), 'bucket' => null, ...$formula(null)], ['ref' => '', 'bucket' => null, ...$formula('add_days(['.$datum.']; 30)', 'Zahlbar bis', 0)]], 'values' => [], 'filters' => [], 'visual' => 'table'];
+        $this->fake->push($this->proposal($due));
+
+        $result = app(ReportAssistant::class)->propose($this->admin, 'Liste mit Zahlungsziel 30 Tage', []);
+        $this->assertSame('report', $result->status);
+        $this->assertSame(['call' => 'add_days', 'args' => [['field' => $datum], ['num' => '30']]], $result->state['rows'][1]['expr']);
+        $this->assertCount(6, $this->fake->requests, 'Keine Korrekturrunde.');
+        $this->assertStringContainsString('add_days(date; n)', (string) json_encode($this->fake->requests[5]['system']));
     }
 
     public function test_figures_from_values_refer_to_values_and_grouped_number_columns(): void
@@ -302,6 +313,11 @@ class ReportAssistantTest extends DynamicDataTestCase
 
     public function test_refusal_limits_and_availability(): void
     {
+        // Leere Eingabe (z. B. noch einmal senden nach einer Antwort): eigene Meldung, keine Anfrage.
+        Livewire::test(ReportDesigner::class)->set('assistantPrompt', '  ')->call('askAssistant')
+            ->assertNotified('Bitte zuerst beschreiben, was der Assistent tun soll.');
+        $this->assertCount(0, $this->fake->requests);
+
         $this->fake->push(new AssistantReply(null, 'refusal'));
         Livewire::test(ReportDesigner::class)->set('assistantPrompt', 'x')->call('askAssistant')
             ->assertSet('assistantReplyKind', 'error')

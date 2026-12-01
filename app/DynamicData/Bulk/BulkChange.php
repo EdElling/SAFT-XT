@@ -90,8 +90,9 @@ final class BulkChange
                 self::FORMULA => [
                     'op' => $op,
                     'formula' => trim(is_scalar($change['formula'] ?? null) ? (string) $change['formula'] : ''),
-                    // today() gilt ab dem Start für alle Datensätze, auch über Mitternacht (FORMULA_SPEC Abschnitt 14).
+                    // today() und now() gelten ab dem Start für alle Datensätze, auch über Mitternacht (FORMULA_SPEC Abschnitt 14).
                     'today' => is_string($change['today'] ?? null) && FormulaAnalyzer::isDate($change['today']) ? $change['today'] : CarbonImmutable::today()->toDateString(),
+                    'now' => BulkFormula::moment($change['now'] ?? null),
                 ],
                 default => ['op' => $op, 'value' => null],
             };
@@ -176,10 +177,10 @@ final class BulkChange
         return in_array($field->type, [FieldType::String, FieldType::Text], true);
     }
 
-    /** Formel: die Formelsprache liefert nur Zahlen, also Ganzzahl, Dezimalzahl und Ja/Nein. */
+    /** Formel: die Formelsprache liefert Zahlen und Datumswerte (B-167), also Ganzzahl, Dezimalzahl, Ja/Nein und Datum. */
     public static function canFormula(CustomField $field): bool
     {
-        return in_array($field->type, [FieldType::Integer, FieldType::Decimal, FieldType::Boolean], true);
+        return in_array($field->type, [FieldType::Integer, FieldType::Decimal, FieldType::Boolean, FieldType::Date, FieldType::DateTime], true);
     }
 
     public static function isDate(CustomField $field): bool
@@ -283,7 +284,8 @@ final class BulkChange
     {
         if (! isset($this->compiled[$field->name])) {
             try {
-                $this->compiled[$field->name] = BulkFormula::compile($this->table, (string) $this->changes[$field->name]['formula'], (string) $this->changes[$field->name]['today']);
+                $change = $this->changes[$field->name];
+                $this->compiled[$field->name] = BulkFormula::compile($this->table, (string) $change['formula'], (string) $change['today'], BulkFormula::moment($change['now'] ?? null), $field);
             } catch (FormulaException $e) {
                 throw new BusinessRuleException(__('data.bulk.errors.formula', ['field' => $field->label, 'message' => $e->getMessage()]), 'bulk.formula');
             }
@@ -348,11 +350,13 @@ final class BulkChange
         return ['values' => $values, 'skipped' => $skipped, 'errors' => $errors];
     }
 
-    /** Formelergebnis für das Feld: auf die Nachkommastellen gerundet, Ja/Nein ungleich 0 = ja. */
+    /** Formelergebnis für das Feld: auf die Nachkommastellen gerundet, Ja/Nein ungleich 0 = ja, ein Datum als Text. */
     private function formulaValue(CustomField $field, ?string $result): mixed
     {
         return match (true) {
             $result === null => null,
+            $field->type === FieldType::Date => substr($result, 0, 10),
+            $field->type === FieldType::DateTime => $result,
             $field->type === FieldType::Boolean => bccomp($result, '0', 12) !== 0,
             default => Evaluator::round($result, self::scale($field)),
         };

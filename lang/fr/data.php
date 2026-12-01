@@ -213,6 +213,7 @@ return [
         'formula' => [
             'label' => 'Formule',
             'help' => 'Calculée pour chaque enregistrement ; « :field » est la valeur précédente. Exemple : round(:field * 1.05 / 0.05, 0) * 0.05 Dates : days_between(debut, today()) ; today() est le jour où la modification groupée démarre.',
+            'help_date' => 'Calculée pour chaque enregistrement ; « :field » est la valeur précédente. Exemples : add_days(:field, 7) décale d’une semaine, add_days(today(), 14) fixe une échéance dans deux semaines ; today() et now() sont fixés au démarrage de la modification groupée.',
             'ok' => 'Formule correcte.',
         ],
         'submit' => '{1} Modifier 1 enregistrement|[2,*] Modifier :count enregistrements',

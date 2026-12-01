@@ -405,7 +405,11 @@ its child records, e.g. *amount* from quantity and unit price, or *total* as the
 order. The value is stored and can therefore be sorted, filtered, exported and used in
 rules.
 
-- **Result:** integer or decimal (with digits and decimal places); the result is rounded to it.
+- **Result:** integer or decimal (with digits and decimal places; the result is rounded to it), **date** or **date and
+  time**. When the formula results in a date, the form sets the result type to *Date* by itself; if you then choose an
+  unsuitable one, the message below the formula names the right one. A field with a date result behaves like a date
+  field in lists, filters, exports and reports. When the result type changes between number and date, SAFT recalculates
+  all values.
 - **Formula:** number fields of the table (by column name), numbers, `+ - * /` and brackets as well as the functions
   `round(x, digits)`, `min(a, b, …)`, `max(a, b, …)`, `abs(x)` and `coalesce(a, fallback)`. Example:
   `round(quantity * unit_price, 2)`. The function names are the same in all languages. Plugins can bring further
@@ -437,9 +441,13 @@ rules.
 - **Dates:** `days_between(a, b)` counts the calendar days from a to b (negative if b is earlier, 0 on the same day);
   with date and time only the date counts, daylight saving time plays no role. a and b are date or date-and-time
   fields or a fixed date `'2026-12-31'`, e.g. duration = `days_between(start, end) + 1` or days deployed =
-  `sum(days_between(assignments.from, assignments.to) + 1)`. If a date is empty, the result is empty. Calculating with a
-  date itself (`start + 5`) is not possible yet. **`today()`** is not available in computed fields or in the condition of
-  a number sequence: the value is kept when saving and would be wrong from the next day. For “overdue” or “due in 14
+  `sum(days_between(assignments.from, assignments.to) + 1)`. If a date is empty, the result is empty.
+  **`add_days(date, n)`** adds n days (n may be negative, fractions are rounded, a time of day is kept), e.g. due on =
+  `add_days(invoice_date, 30)` with result *Date*; `start + 5` is an error that points to `add_days`.
+  **`min(table.date)`** and **`max(table.date)`** give the first and last date of the child records, e.g. first lesson =
+  `min(lessons.date)` or course length in days = `days_between(min(lessons.date), max(lessons.date)) + 1`. `min`, `max`
+  and `coalesce` take only numbers or only dates, e.g. `coalesce(end, '2099-12-31')`. **`today()`** and **`now()`** (date
+  and time now) are not available in computed fields or in the condition of a number sequence: the value is kept when saving and would be wrong from the next day. For “overdue” or “due in 14
   days” use a calculated column of a report ([user guide 4.9](USER_GUIDE.md#49-reports)) or, once, a bulk edit.
 - **Input help:** Below the formula field the fields of the table appear as buttons, e.g. "Quantity
   (quantity)"; a click inserts the technical name at the cursor. Number fields are for calculating, text, select, date and

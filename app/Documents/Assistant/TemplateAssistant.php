@@ -111,7 +111,7 @@ final class TemplateAssistant
         }
 
         if ($text === '' || mb_strlen($text) > self::MAX_PROMPT) {
-            throw new BusinessRuleException(__('assistant.errors.prompt_length', ['max' => self::MAX_PROMPT]));
+            throw new BusinessRuleException(__($text === '' ? 'assistant.errors.prompt_empty' : 'assistant.errors.prompt_length', ['max' => self::MAX_PROMPT]));
         }
 
         if (($limit = AiUsage::limitMessage($user)) !== null) {

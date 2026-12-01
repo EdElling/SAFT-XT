@@ -425,7 +425,11 @@ oder aus den zugehörigen Kind-Datensätzen berechnet, z. B. *Betrag* aus Menge 
 Summe der Beträge aller Positionen einer Bestellung. Der Wert wird gespeichert und lässt sich daher sortieren,
 filtern, exportieren und in Regeln verwenden.
 
-- **Ergebnis:** Ganzzahl oder Dezimalzahl (mit Stellen und Nachkommastellen); das Ergebnis wird darauf gerundet.
+- **Ergebnis:** Ganzzahl oder Dezimalzahl (mit Stellen und Nachkommastellen; das Ergebnis wird darauf gerundet), **Datum**
+  oder **Datum und Uhrzeit**. Ergibt die Formel ein Datum, stellt das Formular die Ergebnisart selbst auf *Datum*;
+  wählen Sie danach eine unpassende, nennt die Meldung unter der Formel die richtige. Ein Feld mit Ergebnis Datum
+  verhält sich in Liste, Filter, Export und Auswertung wie ein Datumsfeld. Wechselt die Ergebnisart zwischen Zahl und
+  Datum, rechnet SAFT alle Werte neu.
 - **Formel:** Zahlenfelder der Tabelle (per Spaltenname), Zahlen, `+ - * /` und Klammern sowie die Funktionen
   `round(x, Stellen)`, `min(a, b, …)`, `max(a, b, …)`, `abs(x)` und `coalesce(a, Ersatz)`. Beispiel:
   `round(menge * einzelpreis, 2)`. Die Funktionsnamen sind in allen Sprachen gleich. Plugins können weitere
@@ -458,9 +462,14 @@ filtern, exportieren und in Regeln verwenden.
 - **Datum:** `days_between(a, b)` zählt die Kalendertage von a bis b (negativ, wenn b früher ist, am selben Tag 0);
   bei Datum und Uhrzeit zählt nur das Datum, Sommer- und Winterzeit spielen keine Rolle. a und b sind Datums- oder
   Datum-und-Uhrzeit-Felder oder ein Stichtag `'2026-12-31'`, z. B. Dauer = `days_between(beginn, ende) + 1` oder
-  Einsatztage = `sum(days_between(einsaetze.von, einsaetze.bis) + 1)`. Ist ein Datum leer, ist das Ergebnis leer. Mit
-  einem Datum selbst rechnen (`beginn + 5`) geht noch nicht. **`today()`** gibt es in berechneten Feldern und in der
-  Bedingung eines Nummernkreises nicht: Der Wert wird beim Speichern festgehalten und stimmte ab dem nächsten Tag nicht
+  Einsatztage = `sum(days_between(einsaetze.von, einsaetze.bis) + 1)`. Ist ein Datum leer, ist das Ergebnis leer.
+  **`add_days(datum, n)`** zählt n Tage dazu (n darf negativ sein, Bruchteile werden gerundet, eine Uhrzeit bleibt),
+  z. B. Fällig am = `add_days(rechnungsdatum, 30)` mit Ergebnis *Datum*; `beginn + 5` ist ein Fehler mit dem Hinweis auf
+  `add_days`. **`min(tabelle.datum)`** und **`max(tabelle.datum)`** liefern das erste bzw. letzte Datum der
+  Kind-Datensätze, z. B. Erste Lektion = `min(lektionen.datum)` oder Kursdauer in Tagen =
+  `days_between(min(lektionen.datum), max(lektionen.datum)) + 1`. `min`, `max` und `coalesce` nehmen nur Zahlen oder nur
+  Daten, z. B. `coalesce(ende, '2099-12-31')`. **`today()`** und **`now()`** (Datum und Uhrzeit jetzt) gibt es in
+  berechneten Feldern und in der Bedingung eines Nummernkreises nicht: Der Wert wird beim Speichern festgehalten und stimmte ab dem nächsten Tag nicht
   mehr. Für „überfällig“ oder „fällig in 14 Tagen“ nehmen Sie eine berechnete Spalte einer Auswertung
   ([Anwenderhandbuch 4.9](USER_GUIDE.de.md#49-auswertungen)) oder einmalig die Sammeländerung.
 - **Eingabehilfe:** Unter dem Formelfeld stehen die Felder der Tabelle als Knöpfe, z. B. „Menge (menge)“; ein

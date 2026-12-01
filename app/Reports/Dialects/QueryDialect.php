@@ -37,8 +37,24 @@ interface QueryDialect
      */
     public function dateLiteral(string $date): string;
 
+    /**
+     * Fester Zeitpunkt für now() (B-167), nie NOW(): wie dateLiteral() aus PHP in der Zeitzone der Anwendung.
+     *
+     * @param  string  $moment  geprüft 'JJJJ-MM-TT HH:MM:SS'
+     */
+    public function dateTimeLiteral(string $moment): string;
+
     /** Kalendertage von $from bis $to als ganze Zahl, nur das Datum zählt (days_between); NULL, sobald eine Seite NULL ist. */
     public function daysBetween(string $from, string $to): string;
+
+    /**
+     * $date plus $days Kalendertage (add_days, B-167): $days kaufmännisch auf ganze Tage gerundet, eine Uhrzeit bleibt;
+     * Ergebnis vom Typ von $date (Datum bzw. Zeitpunkt). NULL, sobald eine Seite NULL ist oder |$days| über
+     * Evaluator::MAX_DAYS liegt.
+     *
+     * @param  bool  $withTime  $date ist ein Zeitpunkt (Datum und Uhrzeit)
+     */
+    public function addDays(string $date, string $days, bool $withTime): string;
 
     /** Enthält bzw. beginnt mit, ohne Unterscheidung von Groß- und Kleinschreibung. */
     public function whereLike(Builder $query, string $column, string $pattern): void;

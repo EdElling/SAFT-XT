@@ -70,6 +70,7 @@ return [
     'errors' => [
         'not_configured' => 'The AI assistant is not set up.',
         'not_available' => 'The AI assistant is not available to you.',
+        'prompt_empty' => 'Please first describe what the assistant should do.',
         'prompt_length' => 'Please enter a description of at most :max characters.',
         'daily_limit' => 'The daily limit of :limit requests has been reached. You can continue tomorrow.',
         'blocked' => 'AI requests are not enabled for your account.',

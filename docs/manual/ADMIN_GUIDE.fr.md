@@ -442,7 +442,11 @@ enregistrement ou des enregistrements enfants associés, p. ex. *Montant* à par
 ou *Prix total* comme somme des montants de toutes les lignes d’une commande. La valeur est enregistrée et peut donc
 être triée, filtrée, exportée et utilisée dans des règles.
 
-- **Résultat :** nombre entier ou décimal (avec chiffres et décimales) ; le résultat est arrondi en conséquence.
+- **Résultat :** nombre entier ou décimal (avec chiffres et décimales ; le résultat est arrondi en conséquence),
+  **date** ou **date et heure**. Si la formule donne une date, le formulaire règle lui-même le résultat sur *Date* ; si
+  vous choisissez ensuite un type inadapté, le message sous la formule indique le bon. Un champ avec un résultat date se
+  comporte comme un champ date dans les listes, filtres, exports et rapports. Si le type de résultat passe de nombre à
+  date ou inversement, SAFT recalcule toutes les valeurs.
 - **Formule :** champs numériques de la table (par nom de colonne), nombres, `+ - * /` et parenthèses ainsi que les
   fonctions `round(x, décimales)`, `min(a, b, …)`, `max(a, b, …)`, `abs(x)` et `coalesce(a, remplacement)`.
   Exemple : `round(menge * einzelpreis, 2)`. Les noms de fonctions sont identiques dans toutes les langues. Des plugins
@@ -478,8 +482,13 @@ ou *Prix total* comme somme des montants de toutes les lignes d’une commande. 
   avec date et heure, seule la date compte, l’heure d’été et d’hiver ne joue aucun rôle. a et b sont des champs date
   ou date et heure ou une date fixe `'2026-12-31'`, p. ex. durée = `days_between(debut, fin) + 1` ou jours
   d’intervention = `sum(days_between(interventions.du, interventions.au) + 1)`. Si une date est vide, le résultat est
-  vide. Calculer avec une date elle-même (`debut + 5`) n’est pas encore possible. **`today()`** n’existe pas dans les
-  champs calculés ni dans la condition d’une numérotation : la valeur est conservée à l’enregistrement et serait fausse
+  vide. **`add_days(date, n)`** ajoute n jours (n peut être négatif, les fractions sont arrondies, l’heure est
+  conservée), p. ex. échéance = `add_days(date_facture, 30)` avec le résultat *Date* ; `debut + 5` est une erreur qui
+  renvoie à `add_days`. **`min(table.date)`** et **`max(table.date)`** donnent la première et la dernière date des
+  enregistrements enfants, p. ex. première leçon = `min(lecons.date)` ou durée du cours en jours =
+  `days_between(min(lecons.date), max(lecons.date)) + 1`. `min`, `max` et `coalesce` prennent uniquement des nombres ou
+  uniquement des dates, p. ex. `coalesce(fin, '2099-12-31')`. **`today()`** et **`now()`** (date et heure actuelles)
+  n’existent pas dans les champs calculés ni dans la condition d’une numérotation : la valeur est conservée à l’enregistrement et serait fausse
   dès le lendemain. Pour « en retard » ou « échéance dans 14 jours », utilisez une colonne calculée d’un rapport
   ([manuel d’utilisation 4.9](USER_GUIDE.fr.md#49-rapports)) ou, une fois, la modification groupée.
 - **Aide à la saisie :** sous le champ de formule, les champs de la table apparaissent sous forme de

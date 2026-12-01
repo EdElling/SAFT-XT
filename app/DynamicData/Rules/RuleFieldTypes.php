@@ -27,10 +27,18 @@ final class RuleFieldTypes
 
     private const array EQUALITY = ['=', '<>'];
 
-    public static function group(?FieldType $type): ?string
+    /** Gruppe eines Felds; berechnete Felder nach ihrer Ergebnisart (Zahl oder Datum, B-167). */
+    public static function of(?CustomField $field): ?string
+    {
+        return $field === null ? null : self::group($field->type, $field->optionsArray());
+    }
+
+    /** @param  array<string, mixed>  $options  Optionen des Felds (bei berechneten Feldern die Ergebnisart) */
+    public static function group(?FieldType $type, array $options = []): ?string
     {
         return match ($type) {
-            FieldType::Integer, FieldType::Decimal, FieldType::Computed => self::NUMBER,
+            FieldType::Computed => self::group($type->valueType($options)),
+            FieldType::Integer, FieldType::Decimal => self::NUMBER,
             FieldType::Date, FieldType::DateTime => self::DATE,
             FieldType::String, FieldType::Select => self::TEXT,
             FieldType::Boolean => self::BOOLEAN,

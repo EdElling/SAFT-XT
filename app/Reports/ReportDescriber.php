@@ -135,8 +135,8 @@ final class ReportDescriber
         return match ($op) {
             'between' => __('reports.describe.between', ['field' => $field->label, 'from' => $this->value($field, $values[0] ?? null), 'to' => $this->value($field, $values[1] ?? null)]),
             'in' => __('reports.describe.in', ['field' => $field->label, 'values' => $this->join(array_map(fn (mixed $v): string => $this->value($field, $v), $values), 'or')]),
-            'is_empty', 'not_empty', 'is_true', 'is_false', 'is_me', 'today', 'this_month', 'last_month', 'this_year', 'last_year' => __('reports.describe.state', ['field' => $field->label, 'op' => __('reports.operators.'.$op)]),
-            'last_days' => __('reports.describe.last_days', ['field' => $field->label, 'days' => (int) $value]),
+            'is_empty', 'not_empty', 'is_true', 'is_false', 'is_me', 'today', 'until_today', 'from_today', 'this_week', 'last_week', 'next_week', 'this_month', 'last_month', 'next_month', 'this_year', 'last_year', 'next_year' => __('reports.describe.state', ['field' => $field->label, 'op' => __('reports.operators.'.$op)]),
+            'last_days', 'next_days' => __('reports.describe.'.$op, ['field' => $field->label, 'days' => (int) $value]),
             default => __('reports.describe.compare', ['field' => $field->label, 'op' => __('reports.operators.'.$op), 'value' => $this->value($field, $value)]),
         };
     }

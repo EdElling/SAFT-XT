@@ -66,6 +66,20 @@ final readonly class ResolvedField
         return in_array($this->type(), [FieldType::Date, FieldType::DateTime], true);
     }
 
+    /**
+     * Datumswert in einer Formel (B-167): 'date' bzw. 'datetime' für Datumsfelder ohne Stufe (eine Stufe macht aus dem
+     * Datum Text), sonst null.
+     */
+    public function formulaDateType(): ?string
+    {
+        return match (true) {
+            $this->bucket !== null => null,
+            $this->type() === FieldType::Date => 'date',
+            $this->type() === FieldType::DateTime => 'datetime',
+            default => null,
+        };
+    }
+
     public function column(): string
     {
         return $this->alias.'.'.$this->field->name;

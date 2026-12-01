@@ -141,6 +141,47 @@ class ReportsTest extends DuskTestCase
         $this->assertSame('gt', $definition['filters'][0]['op']);
     }
 
+    /** RPT-23: berechnete Spalte mit Ergebnis Datum (B-167) – Anzeige als Datum, Filter „bis heute“ ohne Wert. */
+    public function test_calculated_column_with_date_result_and_until_today(): void
+    {
+        $orders = CustomTable::query()->where('name', 'bestellungen')->sole();
+        app(DynamicSchemaService::class)->addField($orders, ['name' => 'faellig', 'label' => 'Fällig', 'type' => 'date']);
+        DynamicRecord::forTableName('bestellungen')->where('nummer', 'B-1')->update(['faellig' => now()->subDays(5)->toDateString()]);
+        DynamicRecord::forTableName('bestellungen')->where('nummer', 'B-2')->update(['faellig' => now()->addDays(3)->toDateString()]);
+        $nummer = ':'.$this->fieldIdOf('bestellungen', 'nummer');
+        $reminder = now()->subDays(3)->format('d.m.Y');
+
+        $this->browse(function (Browser $browser) use ($orders, $nummer, $reminder): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/reports/create')
+                ->waitFor('[data-report-designer]', 15)
+                ->click('[data-base-picker] > button')
+                ->waitFor('[data-base-filter]', 5)
+                ->click('[data-base-option="'.$orders->id.'"]')
+                ->waitFor('[data-zone="catalog"]', 15)
+                ->click("[data-zone=\"catalog\"] [data-ref=\"{$nummer}\"] button")->pause(400);
+            $this->clickVisibleButton($browser, 'Spalten der Liste')->waitForText('Liste: Nummer', 15);
+
+            $this->clickVisibleButton($browser, 'Berechnete Spalte')->waitFor('textarea[data-formula-input]', 15);
+            $this->clickVisibleButton($browser, 'add_days');
+            $this->clickVisibleButton($browser, 'Fällig');
+            $browser->keys('textarea[data-formula-input]', '; 2)')
+                ->assertInputValue('textarea[data-formula-input]', 'add_days([Fällig]; 2)')
+                ->waitForText('Formel ist gültig.', 15)
+                ->type('input[id="'.self::MODAL.'label"]', 'Erinnerung')
+                // Ergebnis Datum: die Filter eines Datumsfelds, „bis heute“ ohne Wert.
+                ->waitUsing(15, 200, fn (): bool => str_contains($browser->text('select[id="'.self::MODAL.'filter_op"]'), 'bis heute'))
+                ->select('select[id="'.self::MODAL.'filter_op"]', 'until_today')
+                ->pause(500)
+                ->assertMissing('input[id="'.self::MODAL.'filter_value"]');
+            $this->clickVisibleButton($browser, 'Absenden')
+                ->waitForText('Filter auf diese Spalte: bis heute', 15)
+                ->waitUsing(15, 200, fn (): bool => ! str_contains($browser->text('[data-report-table]'), 'B-3'))
+                ->assertSeeIn('[data-report-table]', 'B-1')
+                ->assertSeeIn('[data-report-table]', $reminder)
+                ->assertDontSeeIn('[data-report-table]', 'B-2');
+        });
+    }
+
     /** RPT-20 */
     public function test_system_fields_group_by_person_with_names(): void
     {

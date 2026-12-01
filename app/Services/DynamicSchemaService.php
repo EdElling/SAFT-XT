@@ -360,7 +360,7 @@ final class DynamicSchemaService
             }
 
             // Regeln vergleichen nur passende Typen (Zahl, Datum, Text, Ja/Nein).
-            if (RuleFieldTypes::group($new['type']) !== RuleFieldTypes::group($field->type) && $this->rulesUsing($table, $field->name) !== []) {
+            if (RuleFieldTypes::group($new['type'], $new['options']) !== RuleFieldTypes::of($field) && $this->rulesUsing($table, $field->name) !== []) {
                 $this->fail(__('tables.errors.used_in_rule_type', ['name' => $field->name]));
             }
 
@@ -1137,6 +1137,13 @@ final class DynamicSchemaService
         /** @var FieldType $to */
         $to = $new['type']->valueType($opt);
         $from = $field->valueType();
+
+        // Berechnete Felder (B-167): Wechsel zwischen Zahl und Datum legt die Spalte neu an, die Werte rechnet SAFT danach
+        // ohnehin neu (Werte einer anderen Art lassen sich nicht übernehmen).
+        if ($field->type === FieldType::Computed && $new['type'] === FieldType::Computed && $from !== $to
+            && ! in_array($to->value, self::SAFE_CONVERSIONS[$from->value] ?? [], true)) {
+            return 'recreate';
+        }
 
         $safe = match (true) {
             $from === $to => match ($from) {

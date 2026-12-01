@@ -1117,12 +1117,6 @@ parameters:
 			path: app/Reports/ReportDescriber.php
 
 		-
-			message: '#^Parameter &\$errors by\-ref type of method App\\Reports\\ReportExpression\:\:walk\(\) expects list\<string\>, non\-empty\-list\<\(array\|string\)\> given\.$#'
-			identifier: parameterByRef.type
-			count: 8
-			path: app/Reports/ReportExpression.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 1

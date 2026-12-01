@@ -260,7 +260,7 @@ class CustomTableForm
 
     private static function rulesSection(): Section
     {
-        $group = static fn (?CustomTable $record, ?string $field): ?string => RuleFieldTypes::group($record?->fields->firstWhere('name', $field)?->type);
+        $group = static fn (?CustomTable $record, ?string $field): ?string => RuleFieldTypes::of($record?->fields->firstWhere('name', $field));
 
         return Section::make(__('tables.rules.title'))
             ->description(__('tables.rules.help'))

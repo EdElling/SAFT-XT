@@ -429,7 +429,11 @@ dai record figli associati, ad es. *Importo* da quantità e prezzo unitario oppu
 importi di tutte le righe di un ordine. Il valore viene salvato e si può quindi ordinare, filtrare, esportare e usare
 nelle regole.
 
-- **Risultato:** numero intero o decimale (con cifre e decimali); il risultato viene arrotondato di conseguenza.
+- **Risultato:** numero intero o decimale (con cifre e decimali; il risultato viene arrotondato di conseguenza),
+  **data** o **data e ora**. Se la formula dà una data, il modulo imposta da sé il risultato su *Data*; se poi scegliete
+  un tipo non adatto, il messaggio sotto la formula indica quello giusto. Un campo con risultato data si comporta come un
+  campo data in elenchi, filtri, esportazioni e report. Se il tipo di risultato passa da numero a data o viceversa, SAFT
+  ricalcola tutti i valori.
 - **Formula:** campi numerici della tabella (per nome di colonna), numeri, `+ - * /` e parentesi, oltre alle
   funzioni `round(x, decimali)`, `min(a, b, …)`, `max(a, b, …)`, `abs(x)` e `coalesce(a, sostituto)`. Esempio:
   `round(menge * einzelpreis, 2)`. I nomi delle funzioni sono uguali in tutte le lingue. I plugin possono aggiungere
@@ -463,9 +467,13 @@ nelle regole.
 - **Date:** `days_between(a, b)` conta i giorni di calendario da a a b (negativo se b è precedente, 0 lo stesso giorno);
   con data e ora conta solo la data, l’ora legale e solare non hanno alcun ruolo. a e b sono campi data o data e ora
   oppure una data fissa `'2026-12-31'`, ad es. durata = `days_between(inizio, fine) + 1` o giorni d’impiego =
-  `sum(days_between(impieghi.dal, impieghi.al) + 1)`. Se una data è vuota, il risultato è vuoto. Calcolare con una data
-  stessa (`inizio + 5`) non è ancora possibile. **`today()`** non esiste nei campi calcolati né nella condizione di una
-  numerazione: il valore viene mantenuto al salvataggio e dal giorno dopo non sarebbe più corretto. Per «in ritardo» o
+  `sum(days_between(impieghi.dal, impieghi.al) + 1)`. Se una data è vuota, il risultato è vuoto.
+  **`add_days(data, n)`** aggiunge n giorni (n può essere negativo, le frazioni vengono arrotondate, l’ora resta), ad es.
+  scadenza = `add_days(data_fattura, 30)` con risultato *Data*; `inizio + 5` è un errore che rimanda a `add_days`.
+  **`min(tabella.data)`** e **`max(tabella.data)`** danno la prima e l’ultima data dei record figli, ad es. prima
+  lezione = `min(lezioni.data)` o durata del corso in giorni = `days_between(min(lezioni.data), max(lezioni.data)) + 1`.
+  `min`, `max` e `coalesce` accettano solo numeri o solo date, ad es. `coalesce(fine, '2099-12-31')`. **`today()`** e
+  **`now()`** (data e ora attuali) non esistono nei campi calcolati né nella condizione di una numerazione: il valore viene mantenuto al salvataggio e dal giorno dopo non sarebbe più corretto. Per «in ritardo» o
   «in scadenza tra 14 giorni» usate una colonna calcolata di un report ([manuale utente 4.9](USER_GUIDE.it.md#49-report))
   oppure, una volta, la modifica multipla.
 - **Aiuto all’inserimento:** sotto il campo della formula i campi della tabella compaiono come pulsanti, ad

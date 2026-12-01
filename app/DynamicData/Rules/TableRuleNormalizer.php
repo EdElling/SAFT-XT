@@ -48,7 +48,7 @@ final class TableRuleNormalizer
     private function rule(array $fields, array $row, int $number): TableRule
     {
         $left = $fields[(string) ($row['left'] ?? '')] ?? null;
-        $group = RuleFieldTypes::group($left?->type);
+        $group = RuleFieldTypes::of($left);
 
         if ($left === null || $group === null) {
             $this->fail($number, __('tables.rules.errors.left'));
@@ -63,7 +63,7 @@ final class TableRuleNormalizer
         if (($row['right_kind'] ?? self::KIND_FIELD) === self::KIND_FIELD) {
             $right = $fields[(string) ($row['right_field'] ?? '')] ?? null;
 
-            if ($right === null || $right->name === $left->name || RuleFieldTypes::group($right->type) !== $group) {
+            if ($right === null || $right->name === $left->name || RuleFieldTypes::of($right) !== $group) {
                 $this->fail($number, __('tables.rules.errors.right_field'));
             }
 
@@ -133,7 +133,7 @@ final class TableRuleNormalizer
 
             $isField = $rule->right->isField();
             $value = $isField ? null : $rule->right->value;
-            $date = RuleFieldTypes::group($table->fields->firstWhere('name', $rule->left->fieldName())?->type) === RuleFieldTypes::DATE;
+            $date = RuleFieldTypes::of($table->fields->firstWhere('name', $rule->left->fieldName())) === RuleFieldTypes::DATE;
 
             $rows[] = [
                 'left' => $rule->left->fieldName(),

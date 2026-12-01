@@ -37,6 +37,9 @@ final class FieldDefinitionNormalizer
 
     public const int MAX_STRING_LENGTH = 10_000;
 
+    /** Ergebnisarten berechneter Felder (Option „result“): Zahl, Datum oder Datum und Uhrzeit (B-167). */
+    public const array COMPUTED_RESULTS = ['decimal', 'integer', 'date', 'datetime'];
+
     public const int MAX_SELECT_OPTIONS = 500;
 
     /** @var array<string, list<string>> erlaubte Validierungsschlüssel je Typ */
@@ -174,12 +177,19 @@ final class FieldDefinitionNormalizer
      */
     private function computedOptions(array $options, ?CustomTable $owner, string $name): array
     {
-        $result = ($options['result'] ?? 'decimal') === 'integer' ? 'integer' : 'decimal';
+        $result = in_array($options['result'] ?? null, self::COMPUTED_RESULTS, true) ? (string) $options['result'] : 'decimal';
         $size = $result === 'decimal' ? $this->decimalOptions($options) : [];
         $formula = trim((string) ($options['formula'] ?? ''));
 
         $fields = $owner?->fields()->get()->keyBy('name')->all() ?? [];
         $compiled = app(FormulaAnalyzer::class)->compile($formula, $fields, $name, $owner?->name);
+
+        // Ergebnis Datum nimmt eine Formel mit Datum, Ganz- und Dezimalzahl eine mit Zahl (B-167).
+        try {
+            FormulaAnalyzer::assertResult($compiled['type'], (string) FormulaAnalyzer::targetOf(FieldType::Computed->valueType(['result' => $result])));
+        } catch (FormulaException $e) {
+            $this->fail($e->getMessage());
+        }
 
         // Kreisbezug mit anderen berechneten Feldern der Tabelle?
         FormulaAnalyzer::assertNoCycle($fields, $name, $compiled['ast']);

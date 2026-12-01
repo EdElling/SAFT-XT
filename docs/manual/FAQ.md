@@ -47,6 +47,7 @@
    - [How do I undo a single change?](#how-do-i-undo-a-single-change)
    - [How do I find records in which a field is empty?](#how-do-i-find-records-in-which-a-field-is-empty)
    - [How do I show records with an overdue date?](#how-do-i-show-records-with-an-overdue-date)
+   - [How do I calculate the time from the first to the last lesson?](#how-do-i-calculate-the-time-from-the-first-to-the-last-lesson)
    - [When saving, SAFT says the app is being backed up.](#when-saving-saft-says-the-app-is-being-backed-up)
    - [How do I get back an earlier state of the data after a mistake?](#how-do-i-get-back-an-earlier-state-of-the-data-after-a-mistake)
    - [An app is locked because it is being restored.](#an-app-is-locked-because-it-is-being-restored)
@@ -303,6 +304,18 @@ days” is `days_between(today(); [Due])` with the filter “between” 0 and 14
 zone, new every day. `today()` is not possible in a **computed field**: its value is kept when the record is saved and
 would be wrong from the next day. There you calculate durations between two fields, e.g. `days_between(start, end) + 1`.
 See [user guide 4.9](USER_GUIDE.md#49-reports) and [Computed fields](ADMIN_GUIDE.md#computed-fields).
+
+For periods from today you need no formula: the filter of a date field offers **“until today”**, **“from today”**,
+**“next week”**, **“next N days”** and more. They apply anew on every run; “all lessons of the following week” is
+therefore the filter *next week* on the date of the lesson.
+
+### How do I calculate the time from the first to the last lesson?
+
+With a **computed field** in the parent table, e.g. in the course: *course length* =
+`days_between(min(lessons.date), max(lessons.date)) + 1` with the result *Integer*. `min(lessons.date)` is the date of
+the first lesson, `max(…)` that of the last; the `+ 1` counts the first day. A field *first lesson* =
+`min(lessons.date)` with the result *Date* shows the date itself. When a lesson changes, SAFT recalculates the course;
+without lessons the fields are empty. See [Computed fields](ADMIN_GUIDE.md#computed-fields).
 
 ### When saving, SAFT says the app is being backed up.
 

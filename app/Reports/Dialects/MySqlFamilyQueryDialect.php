@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Reports\Dialects;
 
+use App\DynamicData\Formula\Evaluator;
 use Closure;
 use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Connection;
@@ -67,6 +68,19 @@ final class MySqlFamilyQueryDialect implements QueryDialect
     public function dateLiteral(string $date): string
     {
         return "CAST('".DateLiteral::checked($date)."' AS DATE)";
+    }
+
+    public function dateTimeLiteral(string $moment): string
+    {
+        return "CAST('".DateLiteral::checkedMoment($moment)."' AS DATETIME)";
+    }
+
+    public function addDays(string $date, string $days, bool $withTime): string
+    {
+        // ROUND(DECIMAL) rundet ab 5 weg von 0 wie bcround; DATE_ADD behält den Typ (DATE bzw. DATETIME).
+        $rounded = 'ROUND('.$days.', 0)';
+
+        return '(CASE WHEN ABS('.$rounded.') > '.Evaluator::MAX_DAYS.' THEN NULL ELSE DATE_ADD('.$date.', INTERVAL CAST('.$rounded.' AS SIGNED) DAY) END)';
     }
 
     public function daysBetween(string $from, string $to): string

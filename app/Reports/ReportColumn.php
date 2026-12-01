@@ -19,6 +19,7 @@ final readonly class ReportColumn
      * @param  array<string, string>|null  $display  angezeigte Namen eines Verknüpfungsfelds je Schlüssel
      * @param  int|null  $scale  Nachkommastellen einer Formel
      * @param  bool  $computed  berechneter Wert bzw. berechnete Listenspalte
+     * @param  FieldType|null  $computedType  Ergebnis einer Formel mit Datum (B-167): Date oder DateTime; sonst Dezimalzahl
      */
     public function __construct(
         public string $key,
@@ -29,6 +30,7 @@ final readonly class ReportColumn
         public ?array $display = null,
         public ?int $scale = null,
         public bool $computed = false,
+        public ?FieldType $computedType = null,
     ) {}
 
     /**
@@ -38,15 +40,15 @@ final readonly class ReportColumn
      */
     public function withDisplay(array $display): self
     {
-        return new self($this->key, $this->label, $this->role, $this->field, $this->aggregate, $display, $this->scale, $this->computed);
+        return new self($this->key, $this->label, $this->role, $this->field, $this->aggregate, $display, $this->scale, $this->computed, $this->computedType);
     }
 
     /** Wertetyp der Spalte; Anzahl ist eine Ganzzahl, Datums-Stufen sind Text. */
     public function type(): FieldType
     {
         return match (true) {
-            // Formel: immer Dezimalzahl mit den gewählten Nachkommastellen.
-            $this->computed => FieldType::Decimal,
+            // Formel: Dezimalzahl mit den gewählten Nachkommastellen, mit Ergebnis Datum ein Datum (B-167).
+            $this->computed => $this->computedType ?? FieldType::Decimal,
             $this->display !== null && $this->aggregate === null => FieldType::String,
             in_array($this->aggregate, ['count', 'count_distinct'], true) => FieldType::Integer,
             $this->aggregate === 'avg' => FieldType::Decimal,

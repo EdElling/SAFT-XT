@@ -248,7 +248,7 @@ class HelpAssistantTest extends DynamicDataTestCase
 
         $chat->call('newConversation')->assertSet('conversationId', null)
             ->call('open', $id)->assertSet('conversationId', $id)
-            ->set('question', '')->call('ask')->assertSet('error', __('assistant.errors.prompt_length', ['max' => HelpAssistant::MAX_QUESTION]));
+            ->set('question', '')->call('ask')->assertSet('error', __('assistant.errors.prompt_empty'));
 
         $foreign = $this->assistant()->ask($this->user(), null, 'Fremd');
         $chat->call('open', $foreign->id)->assertSet('conversationId', null)

@@ -364,16 +364,19 @@ final class BulkRecordActions
     /** Formel: geprüft beim Verlassen des Felds, Fehler mit Stelle darunter. */
     private static function formulaInput(CustomTable $table, CustomField $field): TextInput
     {
+        // Datumsfelder (B-167): Formel mit Ergebnis Datum, z. B. eine Frist um eine Woche verschieben.
+        $date = BulkChange::isDate($field);
+
         return TextInput::make('formula')
             ->label(__('data.bulk.formula.label'))
-            ->placeholder($field->name.' * 1.05')
-            ->helperText(static function (?string $state) use ($table, $field): string {
+            ->placeholder($date ? 'add_days('.$field->name.', 7)' : $field->name.' * 1.05')
+            ->helperText(static function (?string $state) use ($table, $field, $date): string {
                 if (blank($state)) {
-                    return __('data.bulk.formula.help', ['field' => $field->name]);
+                    return __($date ? 'data.bulk.formula.help_date' : 'data.bulk.formula.help', ['field' => $field->name]);
                 }
 
                 try {
-                    BulkFormula::compile($table, $state);
+                    BulkFormula::compile($table, $state, target: $field);
 
                     return __('data.bulk.formula.ok');
                 } catch (BusinessRuleException $e) {

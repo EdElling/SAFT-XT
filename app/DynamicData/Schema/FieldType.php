@@ -57,7 +57,7 @@ enum FieldType: string
             self::Relation, self::User => $table->unsignedBigInteger($column),
             self::File => $table->json($column),
             self::Number => $table->string($column, NumberPattern::COLUMN_LENGTH),
-            // Berechnete Felder speichern als Ganz- oder Dezimalzahl (Option „result“).
+            // Berechnete Felder speichern als Ganz- oder Dezimalzahl, Datum oder Datum und Uhrzeit (Option „result“).
             self::Computed => $this->valueType($options)->addColumn($table, $column, $options),
         };
 
@@ -84,7 +84,8 @@ enum FieldType: string
     }
 
     /**
-     * Typ des gespeicherten Werts: berechnete Felder sind Ganz- oder Dezimalzahlen (Option „result“), Nummernkreise
+     * Typ des gespeicherten Werts: berechnete Felder sind Ganz- oder Dezimalzahlen, Datum oder Datum und Uhrzeit (Option
+     * „result“, B-167), Nummernkreise
      * Text, alle anderen sind sie selbst. Anzeige, Filter, Export und Regeln richten sich danach.
      *
      * @param  array<string, mixed>  $options
@@ -92,7 +93,12 @@ enum FieldType: string
     public function valueType(array $options): self
     {
         return match ($this) {
-            self::Computed => ($options['result'] ?? 'decimal') === 'integer' ? self::Integer : self::Decimal,
+            self::Computed => match ($options['result'] ?? 'decimal') {
+                'integer' => self::Integer,
+                'date' => self::Date,
+                'datetime' => self::DateTime,
+                default => self::Decimal,
+            },
             self::Number => self::String,
             default => $this,
         };

@@ -213,6 +213,7 @@ return [
         'formula' => [
             'label' => 'Formula',
             'help' => 'Calcolata per ogni record; «:field» è il valore precedente. Esempio: round(:field * 1.05 / 0.05, 0) * 0.05 Date: days_between(inizio, today()); today() è il giorno in cui inizia la modifica multipla.',
+            'help_date' => 'Calcolata per ogni record; «:field» è il valore precedente. Esempi: add_days(:field, 7) sposta di una settimana, add_days(today(), 14) fissa una scadenza tra due settimane; today() e now() sono fissati all’avvio della modifica multipla.',
             'ok' => 'Formula corretta.',
         ],
         'submit' => '{1} Modifica 1 record|[2,*] Modifica :count record',

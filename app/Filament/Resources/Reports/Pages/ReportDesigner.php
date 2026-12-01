@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Reports\Pages;
 
 use App\Ai\AiConfig;
 use App\Apps\CurrentApp;
+use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Schema\SystemFields;
 use App\DynamicData\UserNames;
@@ -544,14 +545,20 @@ class ReportDesigner extends Page
             ->fillForm(function (array $arguments): array {
                 $item = isset($arguments['index']) ? ($this->state[$arguments['zone']][$arguments['index']] ?? []) : [];
 
+                $formula = is_array($item['expr'] ?? null) ? ReportExpression::text($item['expr'], fn (string $ref): string => $this->fieldLabel($ref)) : '';
+                // Ergebnis Datum (B-167): der Filterwert steht in den Datumsfeldern des Dialogs.
+                $dated = $this->formulaIsDate($formula) && in_array($item['filter']['op'] ?? null, self::DATE_VALUE_OPERATORS, true);
+
                 return [
-                    'formula' => is_array($item['expr'] ?? null) ? ReportExpression::text($item['expr'], fn (string $ref): string => $this->fieldLabel($ref)) : '',
+                    'formula' => $formula,
                     'agg' => $item['agg'] ?? 'sum',
                     'label' => $item['label'] ?? null,
                     'scale' => $item['scale'] ?? 2,
                     'filter_op' => $item['filter']['op'] ?? null,
-                    'filter_value' => $item['filter']['value'] ?? null,
-                    'filter_value_to' => $item['filter']['value_to'] ?? null,
+                    'filter_value' => $dated ? null : ($item['filter']['value'] ?? null),
+                    'filter_value_to' => $dated ? null : ($item['filter']['value_to'] ?? null),
+                    'filter_date' => $dated ? ($item['filter']['value'] ?? null) : null,
+                    'filter_date_to' => $dated ? ($item['filter']['value_to'] ?? null) : null,
                 ];
             })
             ->schema(fn (array $arguments): array => [
@@ -586,8 +593,9 @@ class ReportDesigner extends Page
                         ]],
                         'buttons' => [
                             ...array_map(fn (string $s): array => ['label' => $s, 'insert' => $s === ';' ? '; ' : ' '.$s.' '], ['+', '−', '×', '÷', '(', ')', ';']),
-                            ...array_map(fn (string $f): array => ['label' => $f, 'insert' => $f.'('], ['round', 'abs', 'min', 'max', 'coalesce', 'days_between']),
+                            ...array_map(fn (string $f): array => ['label' => $f, 'insert' => $f.'('], ['round', 'abs', 'min', 'max', 'coalesce', 'days_between', 'add_days']),
                             ['label' => 'today', 'insert' => 'today()'],
+                            ['label' => 'now', 'insert' => 'now()'],
                         ],
                         'empty' => __('reports.ui.formula.no_fields'),
                     ]),
@@ -609,23 +617,35 @@ class ReportDesigner extends Page
                         ->maxValue(ReportExpression::MAX_SCALE)
                         ->required(),
                 ]),
-                // Filter auf die berechnete Spalte einer Liste (B-184), z. B. überfällig: days_between([Termin]; today()) > 0.
+                // Filter auf die berechnete Spalte einer Liste (B-184), z. B. überfällig: days_between([Termin]; today()) > 0;
+                // mit Ergebnis Datum (B-167) wie bei einem Datumsfeld, z. B. add_days([Rechnungsdatum]; 30) vor heute.
                 Grid::make(3)->schema([
                     Select::make('filter_op')
                         ->label(__('reports.ui.formula.filter'))
                         ->placeholder(__('reports.ui.formula.no_filter'))
-                        ->options(collect(DefinitionResolver::EXPRESSION_OPERATORS)->mapWithKeys(fn (string $op): array => [$op => __('reports.operators.'.$op)])->all())
+                        ->options(fn (Get $get): array => collect($this->formulaIsDate((string) $get('formula')) ? [...DefinitionResolver::OPERATORS['date'], 'is_empty', 'not_empty'] : DefinitionResolver::EXPRESSION_OPERATORS)
+                            ->mapWithKeys(fn (string $op): array => [$op => __('reports.operators.'.$op)])->all())
                         ->live(),
                     TextInput::make('filter_value')
-                        ->label(__('reports.ui.value'))
+                        ->label(fn (Get $get): string => in_array($get('filter_op'), DefinitionResolver::DAYS_OPERATORS, true) ? __('reports.ui.days') : __('reports.ui.value'))
                         ->numeric()
                         ->required()
-                        ->visible(fn (Get $get): bool => filled($get('filter_op')) && ! in_array($get('filter_op'), ['is_empty', 'not_empty'], true)),
+                        ->visible(fn (Get $get): bool => $this->formulaIsDate((string) $get('formula'))
+                            ? in_array($get('filter_op'), DefinitionResolver::DAYS_OPERATORS, true)
+                            : filled($get('filter_op')) && ! in_array($get('filter_op'), ['is_empty', 'not_empty'], true)),
                     TextInput::make('filter_value_to')
                         ->label(__('reports.ui.value_to'))
                         ->numeric()
                         ->required()
-                        ->visible(fn (Get $get): bool => $get('filter_op') === 'between'),
+                        ->visible(fn (Get $get): bool => $get('filter_op') === 'between' && ! $this->formulaIsDate((string) $get('formula'))),
+                    DatePicker::make('filter_date')
+                        ->label(__('reports.ui.value'))
+                        ->required()
+                        ->visible(fn (Get $get): bool => in_array($get('filter_op'), self::DATE_VALUE_OPERATORS, true) && $this->formulaIsDate((string) $get('formula'))),
+                    DatePicker::make('filter_date_to')
+                        ->label(__('reports.ui.value_to'))
+                        ->required()
+                        ->visible(fn (Get $get): bool => $get('filter_op') === 'between' && $this->formulaIsDate((string) $get('formula'))),
                 ])->visible(fn (): bool => ($arguments['zone'] ?? '') === 'rows' && ! DesignerState::fromArray($this->state)->isGrouped()),
             ])
             ->action(function (array $data, array $arguments): void {
@@ -644,8 +664,9 @@ class ReportDesigner extends Page
                         ? ['id' => $this->state['values'][$arguments['index'] ?? -1]['id'] ?? DesignerState::newValueId(), 'agg' => (string) $data['agg']]
                         : ['bucket' => null, 'filter' => filled($data['filter_op'] ?? null) ? [
                             'op' => (string) $data['filter_op'],
-                            'value' => $data['filter_value'] ?? null,
-                            'value_to' => $data['filter_value_to'] ?? null,
+                            ...($this->formulaIsDate((string) $data['formula']) && in_array($data['filter_op'], self::DATE_VALUE_OPERATORS, true)
+                                ? ['value' => $data['filter_date'] ?? null, 'value_to' => $data['filter_date_to'] ?? null]
+                                : ['value' => $data['filter_value'] ?? null, 'value_to' => $data['filter_value_to'] ?? null]),
                         ] : null]),
                 ];
 
@@ -851,7 +872,7 @@ class ReportDesigner extends Page
             }
         }
 
-        return ReportExpression::problems($tree, fn (string $id): ?bool => $numeric[$id] ?? null, fn (string $id): string => $this->valueLabels()[$id] ?? $id);
+        return ReportExpression::problems($tree, fn (string $id): ?bool => $numeric[$id] ?? null, fn (string $id): string => $this->valueLabels()[$id] ?? $id, as: ReportExpression::AS_NUMBER);
     }
 
     /** @return array<string, string> Feldreferenz => Art (number, text, date …) */
@@ -894,8 +915,42 @@ class ReportDesigner extends Page
             $tree,
             fn (string $ref): ?bool => $kinds->has($ref) ? $kinds[$ref] === 'number' : null,
             fn (string $ref): string => $this->fieldLabel($ref),
-            fn (string $ref): bool => ($kinds[$ref] ?? null) === 'date',
+            $this->formulaDateTypes(),
         );
+    }
+
+    /** Filtervergleiche einer berechneten Spalte mit Ergebnis Datum, die ein Datum als Wert brauchen (B-167). */
+    private const array DATE_VALUE_OPERATORS = ['eq', 'gt', 'gte', 'lt', 'lte', 'between'];
+
+    /** Ergibt die Formel ein Datum (B-167)? Eine ungültige Formel zählt als Zahl. */
+    private function formulaIsDate(string $text): bool
+    {
+        if (blank($text)) {
+            return false;
+        }
+
+        try {
+            return ReportExpression::type($this->parseFormula($text), $this->formulaDateTypes()) !== FormulaAnalyzer::NUMBER;
+        } catch (InvalidReportException) {
+            return false;
+        }
+    }
+
+    /**
+     * Feldreferenz → 'date', 'datetime' oder null (Datumsfelder in Formeln, B-167).
+     *
+     * @return Closure(string): (string|null)
+     */
+    private function formulaDateTypes(): Closure
+    {
+        $types = collect($this->catalog()->entries($this->state['base'] ?? null, $this->user()))
+            ->mapWithKeys(fn (array $e): array => [$e['ref'] => match ($e['field']->valueType()) {
+                FieldType::Date => 'date',
+                FieldType::DateTime => 'datetime',
+                default => null,
+            }]);
+
+        return static fn (string $ref): ?string => $types[$ref] ?? null;
     }
 
     /** @return list<string> Bezeichnungen der erreichbaren Zahlen- bzw. Datumsfelder (für die Feldliste im Formeldialog) */
@@ -1130,9 +1185,9 @@ class ReportDesigner extends Page
             DatePicker::make('value')->label(__('reports.ui.value'))
                 ->visible(fn (Get $get): bool => $date && $needsValue($get))->required(),
             TextInput::make('value')
-                ->label(fn (Get $get): string => $get('op') === 'last_days' ? __('reports.ui.days') : __('reports.ui.value'))
-                ->numeric(fn (Get $get): bool => in_array($kind, ['number', 'relation'], true) || $get('op') === 'last_days')
-                ->visible(fn (Get $get): bool => $get('op') === 'last_days' || ($needsValue($get) && ! $date && ! ($select && in_array($get('op'), ['eq', 'neq'], true))))
+                ->label(fn (Get $get): string => in_array($get('op'), DefinitionResolver::DAYS_OPERATORS, true) ? __('reports.ui.days') : __('reports.ui.value'))
+                ->numeric(fn (Get $get): bool => in_array($kind, ['number', 'relation'], true) || in_array($get('op'), DefinitionResolver::DAYS_OPERATORS, true))
+                ->visible(fn (Get $get): bool => in_array($get('op'), DefinitionResolver::DAYS_OPERATORS, true) || ($needsValue($get) && ! $date && ! ($select && in_array($get('op'), ['eq', 'neq'], true))))
                 ->required(),
             DatePicker::make('value_to')->label(__('reports.ui.value_to'))->visible(fn (Get $get): bool => $date && $get('op') === 'between')->required(),
             TextInput::make('value_to')->label(__('reports.ui.value_to'))->numeric()->visible(fn (Get $get): bool => ! $date && $get('op') === 'between')->required(),

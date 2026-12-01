@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 1 December 2026 (B-184; decisions up to no. 42) · For: core development, plugin development, AI agents
+As of: 1 December 2026 (B-167; decisions up to no. 43) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -751,3 +751,20 @@ no. n".
     pass the date cases of the conformance table; whoever builds `now()` (B-167) follows the same rule. “Overdue” is a
     report with a filtered calculated column, not a stored field. No migration, no new read site, plugin API unchanged
     (the names `days_between` and `today` are blocked for plugin functions).
+43. **Formulas have a result type: number or date** (1 December 2026, B-167, EdElling/SAFT-XT-planung#69,
+    FORMULA_SPEC §4 and §14). The `FormulaAnalyzer` determines the type *number*, *date* or *date and time* of every
+    formula and records it in the stored tree (`'type'` on nodes with a date value); `ReportExpression::type()` does the
+    same for reports. In PHP a date is the text `YYYY-MM-DD[ HH:MM:SS]` and compares as text. New are `add_days(date, n)`
+    (n rounded half away from zero, the time of day is kept, empty outside 1000–9999) and `now()`, which, like `today()`
+    under no. 42, comes from PHP; `min`, `max`, `coalesce` and `if` take values of one type, the aggregates `min`/`max`
+    work on date fields. The target decides what fits: the result type of a computed field (new: *date*, *date and
+    time*), the field type in a bulk edit, a number in a figure from values and in the condition of a number sequence; a
+    formula with a time of day into a date is an error, not a truncation. When the result type of a computed field
+    changes between number and date, `DynamicSchemaService` recreates the column and recalculates. Reports filter a column
+    with a date result like a date field; periods relative to today (until/from today, weeks, next month/next year, next N
+    days) are filters that apply from PHP on every run. *Why:* due dates, deadlines and “first to last lesson” are date
+    calculations; without a type every place (storing, SQL, display, filters) would have to guess, and a silently
+    truncated date or a fixed date of today in a saved report would be an invisible error. *Consequence:* new dialects
+    also provide `dateTimeLiteral()` and `addDays()` and pass the cases with `type` in the conformance table. Text as a
+    result (B-203) builds on the type record. No migration (the result type is in the options), no new read site, plugin
+    API unchanged (the names `add_days` and `now` are blocked for plugin functions).

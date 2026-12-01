@@ -91,7 +91,7 @@ final class RuleText
         [, $left, $operator, $right] = $m;
         $right = trim($right, " \t\"'“”„");
         $fields = $table->fields->keyBy('name');
-        $isDate = RuleFieldTypes::group($fields->get($left)?->type) === RuleFieldTypes::DATE;
+        $isDate = RuleFieldTypes::of($fields->get($left)) === RuleFieldTypes::DATE;
 
         $row = ['left' => $left, 'operator' => self::OPERATORS[$operator], 'when_filled' => true, 'message' => []];
 

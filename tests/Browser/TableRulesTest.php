@@ -234,6 +234,47 @@ class TableRulesTest extends DuskTestCase
         $this->assertSame('round(menge * einzelpreis, 2)', $lines->fields()->where('name', 'betrag')->first()->optionsArray()['formula']);
     }
 
+    /** FRM-15: Ergebnis Datum (B-167) – die Ergebnisart folgt der Formel, eine unpassende meldet die Prüfung sofort. */
+    public function test_computed_date_field_follows_the_formula(): void
+    {
+        $schema = app(DynamicSchemaService::class);
+        $invoices = $schema->createTable(['name' => 'rechnungen', 'label' => 'Rechnungen'], [
+            ['name' => 'nummer', 'label' => 'Nummer', 'type' => 'string'],
+            ['name' => 'datum', 'label' => 'Datum', 'type' => 'date'],
+            ['name' => 'faellig', 'label' => 'Fällig', 'type' => 'computed', 'options' => ['result' => 'integer', 'formula' => 'days_between(datum, datum)']],
+        ]);
+        app(DataMenu::class)->ensure($invoices);
+        DynamicRecord::forTable($invoices->fresh('fields'))->create(['nummer' => 'R-1', 'datum' => '2026-03-10']);
+
+        $this->browse(function (Browser $browser) use ($invoices): void {
+            $this->login($browser, self::ADMIN)->visit("/admin/table-designer/{$invoices->id}/edit")->waitForText('Regeln', 15);
+            $this->scrollThroughPage($browser);
+            $browser->waitUsing(15, 200, fn (): bool => count($browser->driver->findElements(WebDriverBy::xpath("//tr[contains(@class, 'fi-ta-row')][contains(., 'faellig')]"))) > 0);
+            $this->rowAction($browser, 'faellig', 'Bearbeiten');
+            $formula = 'textarea[id="'.self::MODAL.'options.formula"]';
+            $result = 'select[id="'.self::MODAL.'options.result"]';
+
+            // Formel mit Datum: die Ergebnisart springt auf Datum.
+            $browser->waitFor($formula, 15)->clear($formula)->type($formula, 'add_days(datum, 30)')->keys($formula, '{tab}')
+                ->waitUsing(15, 200, fn (): bool => $browser->value($result) === 'date')
+                ->waitForText('Formel in Ordnung – hängt ab von: datum', 15);
+
+            // Von Hand eine Zahl gewählt: Meldung unter der Formel, mit der richtigen Wahl.
+            $browser->select($result, 'decimal')
+                ->waitForText('Die Formel ergibt ein Datum, als Ergebnis ist aber „Dezimalzahl“ gewählt. Bitte oben unter „Ergebnis“ „Datum“ wählen.', 15)
+                ->select($result, 'date')
+                ->waitUntilMissingText('als Ergebnis ist aber', 15);
+            $this->clickVisibleButton($browser, 'Speichern');
+            $browser->waitUntilMissing($formula, 15);
+
+            // In der Liste ein Datum: 10.03.2026 + 30 Tage.
+            $browser->visit('/admin/data/rechnungen')->waitForText('R-1', 15)->waitForText('09.04.2026', 15);
+        });
+
+        $field = $invoices->fields()->where('name', 'faellig')->sole();
+        $this->assertSame(['date', 'add_days(datum, 30)'], [$field->optionsArray()['result'], $field->optionsArray()['formula']]);
+    }
+
     /** TDE-24 */
     public function test_order_total_follows_its_lines(): void
     {

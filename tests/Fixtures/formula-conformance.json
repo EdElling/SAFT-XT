@@ -1873,5 +1873,509 @@
       "bulk"
     ],
     "note": "Datum (B-184): nicht überfällig"
+  },
+  {
+    "formula": "add_days(d, 5)",
+    "fields": {
+      "d": "2026-03-10"
+    },
+    "expected": "2026-03-15",
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): add_days"
+  },
+  {
+    "formula": "add_days(d, -1)",
+    "fields": {
+      "d": "2026-03-01"
+    },
+    "expected": "2026-02-28",
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): n negativ, über den Monatsanfang"
+  },
+  {
+    "formula": "add_days(d, 1)",
+    "fields": {
+      "d": "2024-02-28"
+    },
+    "expected": "2024-02-29",
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): Schaltjahr"
+  },
+  {
+    "formula": "add_days(d, 1)",
+    "fields": {
+      "d": "2026-02-28"
+    },
+    "expected": "2026-03-01",
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): kein Schaltjahr"
+  },
+  {
+    "formula": "add_days(d, 1)",
+    "fields": {
+      "d": "2026-12-31"
+    },
+    "expected": "2027-01-01",
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): Jahreswechsel"
+  },
+  {
+    "formula": "add_days(d, i)",
+    "fields": {
+      "d": "2026-03-10"
+    },
+    "expected": null,
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): leer, wenn n leer"
+  },
+  {
+    "formula": "add_days(d, i)",
+    "fields": {
+      "i": "3"
+    },
+    "expected": null,
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): leer, wenn das Datum leer"
+  },
+  {
+    "formula": "add_days(d, a)",
+    "fields": {
+      "d": "2026-03-10",
+      "a": "1.5"
+    },
+    "expected": "2026-03-12",
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): n kaufmännisch gerundet: 1.5 → 2"
+  },
+  {
+    "formula": "add_days(d, a)",
+    "fields": {
+      "d": "2026-03-10",
+      "a": "-2.5"
+    },
+    "expected": "2026-03-07",
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): n kaufmännisch gerundet: −2.5 → −3"
+  },
+  {
+    "formula": "add_days(d, a)",
+    "fields": {
+      "d": "2026-03-10",
+      "a": "2.4"
+    },
+    "expected": "2026-03-12",
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): n kaufmännisch gerundet: 2.4 → 2"
+  },
+  {
+    "formula": "add_days(z, 1)",
+    "fields": {
+      "z": "2026-03-15 10:30:00"
+    },
+    "expected": "2026-03-16 10:30:00",
+    "type": "datetime",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): Datum und Uhrzeit: die Uhrzeit bleibt"
+  },
+  {
+    "formula": "add_days(z, 1)",
+    "fields": {
+      "z": "2026-03-28 22:00:00"
+    },
+    "expected": "2026-03-29 22:00:00",
+    "type": "datetime",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): Datum und Uhrzeit über die Umstellung auf Sommerzeit"
+  },
+  {
+    "formula": "add_days(d, i)",
+    "fields": {
+      "d": "2026-03-10",
+      "i": "3660001"
+    },
+    "expected": null,
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): leer, wenn |n| über 3 660 000"
+  },
+  {
+    "formula": "add_days(d, i)",
+    "fields": {
+      "d": "2026-01-01",
+      "i": "3000000"
+    },
+    "expected": null,
+    "type": "date",
+    "contexts": [
+      "field",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): leer nach 9999-12-31 (in Auswertungen nicht festgelegt)"
+  },
+  {
+    "formula": "add_days(d, -i)",
+    "fields": {
+      "d": "1000-01-05",
+      "i": "10"
+    },
+    "expected": null,
+    "type": "date",
+    "contexts": [
+      "field",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): leer vor 1000-01-01 (in Auswertungen nicht festgelegt)"
+  },
+  {
+    "formula": "today()",
+    "fields": {},
+    "expected": "2026-03-15",
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): today() als Ergebnis"
+  },
+  {
+    "formula": "now()",
+    "fields": {},
+    "expected": "2026-03-15 12:00:00",
+    "type": "datetime",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): now() als Ergebnis, Uhr angehalten"
+  },
+  {
+    "formula": "add_days(today(), -1)",
+    "fields": {},
+    "expected": "2026-03-14",
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): add_days mit today()"
+  },
+  {
+    "formula": "add_days(now(), 1)",
+    "fields": {},
+    "expected": "2026-03-16 12:00:00",
+    "type": "datetime",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): add_days mit now()"
+  },
+  {
+    "formula": "min(d, e)",
+    "fields": {
+      "d": "2026-03-10",
+      "e": "2026-03-01"
+    },
+    "expected": "2026-03-01",
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): min über Datumswerte"
+  },
+  {
+    "formula": "max(d, e)",
+    "fields": {
+      "d": "2026-03-10",
+      "e": "2026-03-01"
+    },
+    "expected": "2026-03-10",
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): max über Datumswerte"
+  },
+  {
+    "formula": "min(d, e)",
+    "fields": {
+      "d": "2026-03-10"
+    },
+    "expected": null,
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): min leer, sobald ein Wert leer"
+  },
+  {
+    "formula": "min(d, z)",
+    "fields": {
+      "d": "2026-03-15",
+      "z": "2026-03-15 08:00:00"
+    },
+    "expected": "2026-03-15",
+    "type": "datetime",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): Datum vor Datum und Uhrzeit am selben Tag (Tagesbeginn)"
+  },
+  {
+    "formula": "max(d, z)",
+    "fields": {
+      "d": "2026-03-15",
+      "z": "2026-03-15 08:00:00"
+    },
+    "expected": "2026-03-15 08:00:00",
+    "type": "datetime",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): max über Datum und Datum und Uhrzeit"
+  },
+  {
+    "formula": "coalesce(d, '2099-12-31')",
+    "fields": {},
+    "expected": "2099-12-31",
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): coalesce mit Datum als Ersatz"
+  },
+  {
+    "formula": "coalesce(d, '2099-12-31')",
+    "fields": {
+      "d": "2026-03-10"
+    },
+    "expected": "2026-03-10",
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): coalesce: erster nicht leerer Wert"
+  },
+  {
+    "formula": "coalesce(e, add_days(d, 30))",
+    "fields": {
+      "d": "2026-01-31"
+    },
+    "expected": "2026-03-02",
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): coalesce mit add_days"
+  },
+  {
+    "formula": "add_days(d, days_between(d, e))",
+    "fields": {
+      "d": "2026-03-01",
+      "e": "2026-03-20"
+    },
+    "expected": "2026-03-20",
+    "type": "date",
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): add_days und days_between heben sich auf"
+  },
+  {
+    "formula": "days_between(d, add_days(d, 10))",
+    "fields": {
+      "d": "2026-03-10"
+    },
+    "expected": "10",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): days_between über add_days"
+  },
+  {
+    "formula": "days_between(add_days(today(), 14), d)",
+    "fields": {
+      "d": "2026-04-01"
+    },
+    "expected": "3",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): days_between über add_days mit today()"
+  },
+  {
+    "formula": "days_between(min(d, e), max(d, e))",
+    "fields": {
+      "d": "2026-03-20",
+      "e": "2026-03-01"
+    },
+    "expected": "19",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): days_between über min/max"
+  },
+  {
+    "formula": "add_days(d, 3) < e",
+    "fields": {
+      "d": "2026-03-10",
+      "e": "2026-03-14"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): Vergleich mit add_days"
+  },
+  {
+    "formula": "add_days(d, 4) < e",
+    "fields": {
+      "d": "2026-03-10",
+      "e": "2026-03-14"
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): Vergleich mit add_days: gleicher Tag ist nicht früher"
+  },
+  {
+    "formula": "if(j, add_days(d, 7), d)",
+    "fields": {
+      "d": "2026-03-10",
+      "j": "1"
+    },
+    "expected": "2026-03-17",
+    "type": "date",
+    "contexts": [
+      "field",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): if mit Datumszweigen"
+  },
+  {
+    "formula": "if(j, add_days(d, 7), d)",
+    "fields": {
+      "d": "2026-03-10",
+      "j": "0"
+    },
+    "expected": "2026-03-10",
+    "type": "date",
+    "contexts": [
+      "field",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): if mit Datumszweigen: sonst"
+  },
+  {
+    "formula": "if(j, add_days(d, 7))",
+    "fields": {
+      "d": "2026-03-10",
+      "j": "0"
+    },
+    "expected": null,
+    "type": "date",
+    "contexts": [
+      "field",
+      "bulk"
+    ],
+    "note": "Ergebnis Datum (B-167): if ohne sonst: leer"
   }
 ]

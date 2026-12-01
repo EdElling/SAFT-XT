@@ -65,8 +65,12 @@ final class ReportAssistant
         - columns: at most one field that spreads values across columns (crosstab).
         - values: count (ref null counts records), count_distinct, sum, avg, min, max. sum and avg only for numbers.
         - filters by field type: text eq, neq, contains, starts_with, in; number eq, neq, gt, gte, lt, lte, between,
-          in; date eq, gt, gte, lt, lte, between, today, this_month, last_month, this_year, last_year, last_days
-          (value = number of days); boolean is_true, is_false; relation eq, neq, in; person is_me (the user who runs the report, for "my records",
+          in; date eq, gt, gte, lt, lte, between, today, until_today, from_today, this_week, last_week, next_week (weeks
+          Monday to Sunday), this_month, last_month, next_month, this_year, last_year, next_year, last_days, next_days
+          (value = number of days, today included). For periods relative to today always use these operators, never
+          today's date or a computed date as a fixed value (a saved report runs on later days): "until today", "so far"
+          → until_today; "from today on", "upcoming" → from_today; "the following week" → next_week; "in the next 14
+          days" → next_days 14; boolean is_true, is_false; relation eq, neq, in; person is_me (the user who runs the report, for "my records",
           "created by me"); any type is_empty, not_empty.
           Values are strings, dates as YYYY-MM-DD; between uses value and value_to; in uses values. A calendar year:
           between YYYY-01-01 and YYYY-12-31.
@@ -74,10 +78,15 @@ final class ReportAssistant
           of rows, e.g. 10 for "top 10" (with a matching sort).
         - calculated values and columns: a value may have a `formula` instead of a ref; agg is then sum, avg, min or
           max of the formula computed per record (e.g. sum of quantity × price). In a plain list (no values, no
-          columns) a row may have a `formula` instead of a ref: a calculated column. Formula syntax: number fields as
-          `[<ref>]` in square brackets, e.g. `[:31] * [12:40]`; numbers; + - * / and parentheses; functions
+          columns) a row may have a `formula` instead of a ref: a calculated column. Formula syntax: number and date
+          fields as `[<ref>]` in square brackets, e.g. `[:31] * [12:40]`; numbers; + - * / and parentheses; functions
           round(x; digits), abs(x), min(a; b; …), max(a; b; …), coalesce(x; fallback). An empty field makes the result
-          empty (coalesce(x; 0) treats it as 0); division by 0 gives empty. Prefer stored fields: when a number field
+          empty (coalesce(x; 0) treats it as 0); division by 0 gives empty. Dates: days_between(a; b) = calendar days
+          from a to b (a number, e.g. days overdue: days_between([:52]; today())); add_days(date; n) = date plus n days
+          (a date, e.g. due date: add_days([:52]; 30)); today() and now() are the current date and time; a fixed date
+          is written 'YYYY-MM-DD'. Never calculate with + or - on a date. A formula with a date result is shown as a
+          date; as a value only min or max of it, never sum or avg. min, max and coalesce take only numbers or only
+          dates, e.g. coalesce([:53]; today()). Prefer stored fields: when a number field
           already holds the needed value (e.g. a stored purchase value, total or amount), use it as ref instead of a
           formula. Give calculated items a short `label` in the user's language and `scale` (decimal places: 2 for
           money, 0 for quantities). For all other items set formula, label and scale to null; for a calculated row
@@ -141,7 +150,7 @@ final class ReportAssistant
         }
 
         if ($text === '' || mb_strlen($text) > self::MAX_PROMPT) {
-            throw new BusinessRuleException(__('assistant.errors.prompt_length', ['max' => self::MAX_PROMPT]));
+            throw new BusinessRuleException(__($text === '' ? 'assistant.errors.prompt_empty' : 'assistant.errors.prompt_length', ['max' => self::MAX_PROMPT]));
         }
 
         if (($limit = AiUsage::limitMessage($user)) !== null) {

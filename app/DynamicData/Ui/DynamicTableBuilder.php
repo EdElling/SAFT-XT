@@ -274,7 +274,7 @@ final class DynamicTableBuilder
                             ->when($data['from'] ?? null, fn (Builder $q, string $d): Builder => $q->whereDate($field->name, '>=', $d))
                             ->when($data['until'] ?? null, fn (Builder $q, string $d): Builder => $q->whereDate($field->name, '<=', $d)))
                         ->indicateUsing(fn (array $data): array => array_values(array_filter([EmptyFilter::indicator($field, $data)]))),
-                    // valueType(): berechnete Felder sind Zahlen, Nummernkreise Text – hier nie selbst.
+                    // valueType(): berechnete Felder sind Zahlen oder Datumswerte (B-167), Nummernkreise Text – hier nie selbst.
                     FieldType::Computed, FieldType::Number => null,
                 };
 

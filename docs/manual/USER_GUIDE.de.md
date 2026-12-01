@@ -527,7 +527,7 @@ Kreuztabelle, Balken-, Linien- oder Kreisdiagramm oder als einzelne Kennzahl. N�
 | Rechts: Spalten der Liste | Ohne Werte die **Spalten einer Liste** (ein Datensatz je Zeile); mit Werten die Felder, nach denen gruppiert wird. Datumsfelder lassen sich nach Tag, Woche, Monat, Quartal oder Jahr zusammenfassen. |
 | Rechts: Spalten der Kreuztabelle | optional ein Feld, dessen Werte zu Spalten werden (**Kreuztabelle**). |
 | Rechts: Werte | Berechnungen: Summe, Durchschnitt, Minimum, Maximum (Zahlen), Anzahl, Anzahl verschiedener; „Anzahl Datensätze“ ohne Feld; **＋ Berechneter Wert** mit eigener Formel und **＋ Kennzahl aus Werten** (siehe unten). |
-| Rechts: Filter | Bedingung und Wert im Dialog, passend zum Feldtyp; bei Datumsfeldern auch „dieses Jahr“, „letzter Monat“, „letzte N Tage“. |
+| Rechts: Filter | Bedingung und Wert im Dialog, passend zum Feldtyp; bei Datumsfeldern auch Zeiträume ab dem Tag der Ausführung: „heute“, „bis heute“, „ab heute“, „diese/letzte/nächste Woche“ (Montag bis Sonntag), „dieser/letzter/nächster Monat“, „dieses/letztes/nächstes Jahr“, „letzte N Tage“, „nächste N Tage“. Eine gespeicherte Auswertung „bis heute“ zeigt morgen auch die Daten von morgen. |
 | Mitte: Vorschau | rechnet nach jeder Änderung neu (höchstens 100 Zeilen). Darüber die Darstellung (Tabelle, Kreuztabelle, Balken, Linie, Kreis, Kennzahl); nicht passende sind gesperrt, der Tooltip nennt den Grund. Ein Klick auf eine Spaltenüberschrift sortiert. |
 
 **Angelegt und geändert:** Am Ende der Feldliste jeder Tabelle stehen **Angelegt am**, **Geändert am**, **Angelegt
@@ -559,11 +559,15 @@ Datensätze zählen nie mit.
   Anwendung, bei jedem Öffnen der Auswertung neu – oder ein Stichtag `'2026-12-31'`. Die Datumsfelder stehen im Dialog
   als eigene Gruppe, dazu die Knöpfe `days_between` und `today`. Beispiele: *Überfällig* =
   `days_between([Termin]; today())`, *Durchschnittliche Dauer* = Durchschnitt von `days_between([Start]; [Ende])`.
+  **`add_days([Datum]; n)`** ergibt ein Datum n Tage später (n darf negativ sein), z. B. *Zahlbar bis* =
+  `add_days([Rechnungsdatum]; 30)`; `now()` ist Datum und Uhrzeit jetzt. Eine Spalte mit Ergebnis Datum zeigt ein Datum;
+  als berechneter Wert über ein Datum gehen nur Minimum und Maximum, z. B. das späteste Zahlungsziel.
 - **Filter auf diese Spalte:** Unten im Dialog einer berechneten Spalte wählen Sie eine Bedingung (gleich, ungleich,
   grösser als, mindestens, kleiner als, höchstens, zwischen, ist leer, ist nicht leer) und den Wert; die Liste zeigt dann
   nur passende Datensätze. Verglichen wird der angezeigte, gerundete Wert. Der Baustein im Aufbau nennt den Filter, z. B.
   „ƒ Überfällig · Filter auf diese Spalte: grösser als 0“. So entstehen „überfällig“ (grösser als 0) oder „fällig in 14
-  Tagen“ (`days_between(today(); [Termin])` zwischen 0 und 14).
+  Tagen“ (`days_between(today(); [Termin])` zwischen 0 und 14). Ergibt die Spalte ein Datum, wählen Sie wie bei einem
+  Datumsfeld ein Datum oder einen Zeitraum, z. B. *Zahlbar bis* „bis heute“.
 - **Prüfung während der Eingabe:** Rechts über dem Formelfeld steht „Formel ist gültig.“ oder der Fehler, z. B. „„Name“
   ist keine Zahl“. Ausserdem wählen Sie Bezeichnung und **Nachkommastellen** (Vorgabe 2).
 - **Leere Werte:** Ist ein Feld leer, ist das Ergebnis leer – ausser mit `coalesce([Feld]; 0)`. Eine Division durch 0
@@ -599,7 +603,7 @@ beschreiben**. Beschreiben Sie in eigenen Worten, was Sie sehen möchten, z. B. 
 als Balken“; der Vorschlag füllt den Editor und lässt sich wie gewohnt prüfen und ändern. Gespeichert wird erst mit
 **Speichern**. Mit einer weiteren Eingabe passen Sie den Vorschlag an („nur Eingänge“, „als Linie“); **Neu beginnen**
 startet ein neues Gespräch. Den Namen der Auswertung setzt der Assistent, solange Sie ihn nicht selbst eintragen oder
-ändern; **Neu beginnen** leert einen so gesetzten Namen. Der Assistent bildet auch Formeln und Kennzahlen aus Werten. Übermittelt werden Ihre Beschreibung und die Namen der
+ändern; **Neu beginnen** leert einen so gesetzten Namen. Der Assistent bildet auch Formeln, Kennzahlen aus Werten und Datumsfilter wie „bis heute“ oder „nächste Woche“. Übermittelt werden Ihre Beschreibung und die Namen der
 Tabellen und Felder der aktuellen App, die Sie auswerten dürfen, dazu freigegebene Felder anderer Apps – **nie
 Datensätze**. Die Zahl der Anfragen pro Tag ist begrenzt; der
 Assistent zeigt an, wie viele heute noch möglich sind.
@@ -745,10 +749,12 @@ Tarif aller Kurse eines Fachs um 5 %.
   übernehmen“** (der Ersatz wird gross oder klein geschrieben wie der Treffer). Beispiel: „str.“ → „strasse“ mit
   „Schreibweise übernehmen“ macht aus „Bahnhofstr. 3“ „Bahnhofstrasse 3“ und aus „Str. des 1. Mai“ „Strasse des 1.
   Mai“. Es ist immer ein Suchtext je Feld und Lauf; Platzhalter und reguläre Ausdrücke gibt es nicht.
-- **Formel** bei Zahlen und Ja/Nein: eine Formel wie bei berechneten Feldern, je Datensatz gerechnet. Der Name des Felds
+- **Formel** bei Zahlen, Ja/Nein und Datum: eine Formel wie bei berechneten Feldern, je Datensatz gerechnet. Der Name des Felds
   steht für seinen bisherigen Wert, andere Felder, berechnete Felder und Summen über Detail-Datensätze sind erlaubt.
   Beispiel: `round(tarif * 1.05 / 0.05, 0) * 0.05`. Mit Datum: `days_between(beginn, today())` oder ein Ja/Nein-Feld
-  `termin < today()`; `today()` ist der Tag, an dem die Sammeländerung startet, auch wenn sie über Mitternacht läuft. Unter dem Eingabefeld steht, ob die Formel in Ordnung ist. Eine
+  `termin < today()`; bei einem Datumsfeld z. B. `add_days(frist, 7)` (eine Woche später) oder `add_days(today(), 14)`,
+  bei Datum und Uhrzeit auch `now()`. `today()` und `now()` gelten ab dem Start der Sammeländerung, auch wenn sie über
+  Mitternacht läuft. Ergibt die Formel eine Zahl für ein Datumsfeld oder umgekehrt, meldet die Prüfung das. Unter dem Eingabefeld steht, ob die Formel in Ordnung ist. Eine
   Division durch 0 ist ein Fehler und verhindert die Sammeländerung.
 
 Ist der bisherige Wert leer, hat ein Text keinen Treffer oder ergibt eine Formel nichts, bleibt der Datensatz

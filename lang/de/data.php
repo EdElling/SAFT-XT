@@ -213,6 +213,7 @@ return [
         'formula' => [
             'label' => 'Formel',
             'help' => 'Je Datensatz gerechnet; „:field“ ist der bisherige Wert. Beispiel: round(:field * 1.05 / 0.05, 0) * 0.05 Datum: days_between(start, today()); today() gilt ab dem Start der Sammeländerung.',
+            'help_date' => 'Je Datensatz gerechnet; „:field“ ist der bisherige Wert. Beispiele: add_days(:field, 7) verschiebt um eine Woche, add_days(today(), 14) setzt eine Frist in zwei Wochen; today() und now() gelten ab dem Start der Sammeländerung.',
             'ok' => 'Formel in Ordnung.',
         ],
         'submit' => '{1} 1 Datensatz ändern|[2,*] :count Datensätze ändern',
