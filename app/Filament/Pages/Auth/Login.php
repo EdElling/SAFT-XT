@@ -41,11 +41,13 @@ class Login extends BaseLogin
 
         $this->breakGlass = request()->boolean('local') && $this->auth()->breakGlassAvailable();
 
-        // Nach dem Abmelden wegen Inaktivität bzw. abgelaufenem „Angemeldet bleiben“ (B-162, LogoutWhenIdle).
+        // Nach dem Abmelden wegen Inaktivität bzw. abgelaufenem „Angemeldet bleiben“ (B-162, LogoutWhenIdle). Feste ID:
+        // Nach einer Livewire-Anfrage lädt der Browser die Anmeldeseite zweimal (fetch folgt der Weiterleitung, dann die
+        // Seite selbst); die erste Meldung bleibt liegen und erschiene sonst doppelt.
         $expired = request()->query(IdleTimeout::LOGIN_QUERY);
 
         if ($expired === 'idle' || $expired === 'remember') {
-            Notification::make()
+            Notification::make('session-expired')
                 ->title(__('auth_admin.idle.'.$expired.'_title'))
                 ->body($expired === 'idle' ? __('auth_admin.idle.idle_body', ['duration' => $this->idle()->limitLabel()]) : null)
                 ->warning()

@@ -10,6 +10,7 @@ use App\Filament\Pages\AuthSettingsPage;
 use App\Models\User;
 use App\Settings\AuthSettings;
 use Filament\Notifications\Notification;
+use Filament\Notifications\NotificationMailbox;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -67,6 +68,20 @@ class IdleTimeoutTest extends TestCase
                 ->body('Die Anwendung wurde 4 Stunden lang nicht bedient. Bitte melden Sie sich erneut an.')
                 ->warning()
                 ->persistent());
+    }
+
+    public function test_notice_appears_once_when_the_login_page_loads_twice(): void
+    {
+        // Nach einer Livewire-Anfrage folgt fetch der Weiterleitung, danach lädt der Browser die Seite: zwei Aufrufe.
+        Livewire::withQueryParams([IdleTimeout::LOGIN_QUERY => 'idle'])->test(Login::class);
+        Livewire::withQueryParams([IdleTimeout::LOGIN_QUERY => 'idle'])->test(Login::class);
+
+        $mailbox = app(NotificationMailbox::class);
+        $mailbox->flush();
+        $ids = array_unique(array_column($mailbox->tryPull() ?? [], 'id'));
+
+        // Filament führt Meldungen mit gleicher ID zusammen.
+        $this->assertSame(['session-expired'], array_values($ids));
     }
 
     public function test_request_within_the_limit_counts_as_activity(): void
