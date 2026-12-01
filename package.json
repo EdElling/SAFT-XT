@@ -9,7 +9,7 @@
         "vendor:mermaid": "node -e \"const fs=require('fs');fs.mkdirSync('resources/js/vendor',{recursive:true});fs.copyFileSync('node_modules/mermaid/dist/mermaid.min.js','resources/js/vendor/mermaid.min.js');fs.copyFileSync('node_modules/mermaid/LICENSE','resources/js/vendor/mermaid.LICENSE.txt')\""
     },
     "dependencies": {
-        "mermaid": "12.3.0"
+        "mermaid": "12.4.0"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

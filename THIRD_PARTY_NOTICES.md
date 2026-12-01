@@ -164,20 +164,20 @@ its declared license is reproduced below.
 | symfony/uid | 8.1.9 | MIT | Copyright (c) 2020-present Fabien Potencier |
 | symfony/validator | 8.1.11 | MIT | Copyright (c) 2004-present Fabien Potencier |
 | symfony/var-dumper | 8.1.12 | MIT | Copyright (c) 2014-present Fabien Potencier |
-| tecnickcom/tc-lib-barcode | 2.17.6 | LGPL-3.0-or-later | Copyright (c) 2001-2026 Nicola Asuni - Tecnick.com LTD |
-| tecnickcom/tc-lib-color | 3.1.1 | LGPL-3.0-or-later | Copyright (c) 2015-2026 Nicola Asuni - Tecnick.com LTD |
-| tecnickcom/tc-lib-file | 3.9.13 | LGPL-3.0-or-later | Copyright (c) 2015-2026 Nicola Asuni - Tecnick.com LTD |
-| tecnickcom/tc-lib-pdf | 8.85.1 | LGPL-3.0-or-later | Copyright (c) 2002-2026 Nicola Asuni - Tecnick.com LTD |
-| tecnickcom/tc-lib-pdf-encrypt | 2.12.4 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
-| tecnickcom/tc-lib-pdf-filter | 2.11.12 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
-| tecnickcom/tc-lib-pdf-font | 4.9.3 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
-| tecnickcom/tc-lib-pdf-graph | 2.18.9 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
-| tecnickcom/tc-lib-pdf-image | 3.15.5 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
-| tecnickcom/tc-lib-pdf-page | 4.18.3 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
-| tecnickcom/tc-lib-pdf-parser | 3.16.10 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
-| tecnickcom/tc-lib-pdf-sign | 2.0.13 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
-| tecnickcom/tc-lib-unicode | 3.3.1 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
-| tecnickcom/tc-lib-unicode-data | 3.1.5 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
+| tecnickcom/tc-lib-barcode | 2.17.7 | LGPL-3.0-or-later | Copyright (c) 2001-2026 Nicola Asuni - Tecnick.com LTD |
+| tecnickcom/tc-lib-color | 3.2.1 | LGPL-3.0-or-later | Copyright (c) 2015-2026 Nicola Asuni - Tecnick.com LTD |
+| tecnickcom/tc-lib-file | 3.9.14 | LGPL-3.0-or-later | Copyright (c) 2015-2026 Nicola Asuni - Tecnick.com LTD |
+| tecnickcom/tc-lib-pdf | 8.89.1 | LGPL-3.0-or-later | Copyright (c) 2002-2026 Nicola Asuni - Tecnick.com LTD |
+| tecnickcom/tc-lib-pdf-encrypt | 2.12.5 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
+| tecnickcom/tc-lib-pdf-filter | 2.11.13 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
+| tecnickcom/tc-lib-pdf-font | 4.10.1 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
+| tecnickcom/tc-lib-pdf-graph | 2.18.10 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
+| tecnickcom/tc-lib-pdf-image | 3.15.6 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
+| tecnickcom/tc-lib-pdf-page | 4.19.1 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
+| tecnickcom/tc-lib-pdf-parser | 3.16.11 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
+| tecnickcom/tc-lib-pdf-sign | 2.0.14 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
+| tecnickcom/tc-lib-unicode | 3.3.2 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
+| tecnickcom/tc-lib-unicode-data | 3.1.6 | LGPL-3.0-or-later | Copyright (c) 2011-2026 Nicola Asuni - Tecnick.com LTD |
 | tijsverkoyen/css-to-inline-styles | 2.4.0 | BSD-3-Clause | Copyright (c) Tijs Verkoyen. All rights reserved. |
 | ueberdosis/tiptap-php | 2.2.1 | MIT | Copyright (c) überdosis <humans@tiptap.dev> |
 | vlucas/phpdotenv | 5.8.1 | BSD-3-Clause | Copyright (c) 2014, Graham Campbell.; Copyright (c) 2013, Vance Lucas. |
@@ -285,7 +285,7 @@ its declared license is reproduced below.
 | layout-base | 1.0.2 | MIT | Copyright (c) 2019 iVis@Bilkent |
 | lodash-es | 4.18.1 | MIT | John-David Dalton <john.david.dalton@gmail.com> |
 | marked | 16.4.2 | MIT | Copyright (c) 2018+, MarkedJS (https://github.com/markedjs/); Copyright (c) 2011-2018, Christopher Jeffrey (https://github.com/chjj/); Copyright © 2004, John Gruber |
-| mermaid | 12.3.0 | MIT | Copyright (c) 2014 - 2022 Knut Sveidqvist |
+| mermaid | 12.4.0 | MIT | Copyright (c) 2014 - 2022 Knut Sveidqvist |
 | package-manager-detector | 1.9.0 | MIT | Copyright (c) 2020-PRESENT Anthony Fu <https://github.com/antfu> |
 | path-data-parser | 0.1.0 | MIT | Copyright (c) 2020 Preet Shihn |
 | points-on-curve | 0.2.0 | MIT | Copyright (c) 2020 Preet Shihn |
