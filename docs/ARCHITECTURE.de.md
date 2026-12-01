@@ -691,6 +691,17 @@ durch Nr. n“ markiert.
     `withoutRowAccess()`, das Architekturtest 4 als Lesestelle zählt) und wird über `nested()` vererbt. Gesetzt wird sie
     für Summen im Master, die Rücknahme eines Imports und `DataTable` nach `withoutAuthorization()`. Ist die Regel
     „alle“, kostet die Phase keine Abfrage.
+    *Nachtrag (01.12.2026, Z3b umgesetzt, EdElling/SAFT-XT-planung#93):* Die Einschränkung *ändern* steht im
+    Rollenformular als zweites Feld „Ändern und Löschen nur, wenn …“ je Tabelle mit einem Recht *Anlegen*,
+    *Bearbeiten* oder *Löschen*; Zusammenfassung und Zähler zur Probe („Davon änderbar“) decken beide Bäume ab, die
+    App-Definition trägt sie als `row_access[].change`. Die Knöpfe Bearbeiten, Löschen und Wiederherstellen zeigt
+    `ChangeableRecords` nur bei Datensätzen der Regel `forWrite()`: ohne Abfrage, wenn die Regel „alle“ ist oder
+    `RowAccess::changesAllVisible()` gilt (jede Rolle mit *sehen* hat das Recht der Aktion ohne Einschränkung
+    *ändern* – die Liste zeigt dann nur Änderbares); sonst **eine** Abfrage je Seite über die Schlüssel der geladenen
+    Seite, gemerkt je `writeSignature()`, damit Bearbeiten und Löschen sie teilen, wenn dieselben Rollen beide Rechte
+    haben. *Warum:* Ein Knopf, der nach dem Klick nur eine Ablehnung bringt, verwirrt; die Phase bleibt die Prüfung,
+    die Knöpfe sind Komfort. Eine Abfrage je Zeile wäre bei 100 Zeilen nicht tragbar. *Folge:* +1 Abfrage je Seite nur
+    mit Einschränkung *ändern* (`RowAccessButtonsTest`), eine Lesestelle `system`.
 40. **Feldtyp „Benutzer“ wie die Personen-Systemspalten; Mindestversion in der App-Definition** (29.11.2026, B-020
     Z1, ROW_ACCESS.md §4.3, §10). Ein Benutzer-Feld speichert die Benutzer-ID als Ganzzahl mit Index, ohne
     Fremdschlüssel und ohne Join; Namen setzt `UserNames` nach der Abfrage ein (Nr. 31), Import über die E-Mail,
@@ -739,3 +750,19 @@ durch Nr. n“ markiert.
     ungültiger Baum bricht die Installation ab, sonst sähe die Rolle stillschweigend alles; eine Kopie setzt die
     Schlüssel über die Abbildung aus `newKeys()` um. Im Änderungsplan ist ein geändertes `row_access` heikel, der
     Ausführer ersetzt den Stand der Rolle.
+41. **Text in Einschränkungen ohne Gross-/Kleinschreibung, über den Dialekt** (01.12.2026, B-020 Z3c,
+    EdElling/SAFT-XT-planung#139, ROW_ACCESS.md §4.2, FORMULA_SPEC §13). Einzeiliger Text und Nummernkreis sind in
+    Einschränkungen erlaubt, nur mit `=` und `<>`. Verglichen wird ohne Unterscheidung von Gross- und
+    Kleinschreibung, sonst genau (Akzente, Leerzeichen am Ende, ß ≠ ss), auf allen Datenbanken gleich:
+    `QueryDialect::whereTextEquals()` – PostgreSQL `lower()` auf beiden Seiten, MySQL und MariaDB `LOWER()` und
+    Vergleich als Bytes, weil die Kollation der Spalte sonst Akzente und Leerzeichen am Ende übergeht. Ein leerer Text
+    gilt wie bei Auswahlfeldern als leer. Das ersetzt „keine Text- und Nummernkreisfelder“ aus dem Nachtrag zu Nr. 38
+    (Z2a-a, Z2a-a′). *Warum:* Einschränkungen nennen oft die Bezeichnung einer Schlüsseltabelle
+    (`kursart.bezeichnung = 'Einzel 45'`); ohne Text müsste man auf die Verknüpfung über feste IDs ausweichen, die
+    Z2a-k ausschliesst. Ohne Gross-/Kleinschreibung trifft die Bedingung, was Anwender erwarten; genau im Übrigen,
+    damit PostgreSQL, MySQL und MariaDB dieselben Datensätze liefern. *Folge:* Raw-SQL für den Vergleich steht in
+    `Reports/Dialects` (Nr. 3); ein neuer Dialekt muss `whereTextEquals()` liefern und die Konformitätsfälle bestehen.
+    In Feld-, Auswertungs- und Sammeländerungskontext bleibt `=` auf Text genau – Konformitätsfälle, die sich nur in
+    der Schreibweise unterscheiden, laufen nur im Kontext `row`. Textvergleiche nutzen keinen Index (Hinweis im
+    Rollenformular); ein Wert, den kein Datensatz hat, ergibt den Hinweis „Schreibweise prüfen“ (`RowFilterTextCheck`,
+    Lesestelle `system`), keinen Fehler, weil eine App bei der Installation noch keine Daten hat.

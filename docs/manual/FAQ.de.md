@@ -358,3 +358,11 @@ Sie so nicht anlegen“), beim Import (die Meldung nennt die Zeile, nichts wird 
 beim Rückgängigmachen. „Der verknüpfte Datensatz ist für Sie nicht sichtbar“ heisst: Die gewählte Verknüpfung zeigt
 auf einen Datensatz, den Ihre Rolle nicht sieht. Siehe
 [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).
+
+### Warum fehlt bei manchen Datensätzen „Bearbeiten“ oder „Löschen“?
+
+Ihre Rolle darf nur bestimmte Datensätze ändern bzw. löschen, auch wenn sie mehr sehen darf – z. B. alle Kurse sehen,
+aber nur Einzelkurse ändern. **Bearbeiten**, **Löschen** und **Wiederherstellen** stehen dann nur bei den Datensätzen,
+die Sie ändern dürfen, in der Liste, in den Details und in Detailtabellen; ansehen können Sie alle sichtbaren. Die
+Bedingung legt die Administration in der Rolle fest („Ändern und Löschen nur, wenn …“). Siehe
+[Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).

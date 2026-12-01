@@ -1387,5 +1387,139 @@
       "row"
     ],
     "note": "Zeilenrecht: Nein ist nicht leer"
+  },
+  {
+    "formula": "t = 'Einzel 45'",
+    "fields": {
+      "t": "Einzel 45"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht Text (Z3c): gleich geschrieben"
+  },
+  {
+    "formula": "t = 'einzel 45'",
+    "fields": {
+      "t": "Einzel 45"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "row"
+    ],
+    "note": "Zeilenrecht Text (Z3c): Gross-/Kleinschreibung egal (im Feldkontext 0)"
+  },
+  {
+    "formula": "t = 'ärger'",
+    "fields": {
+      "t": "ÄRGER"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "row"
+    ],
+    "note": "Zeilenrecht Text (Z3c): Umlaute ohne Gross-/Kleinschreibung"
+  },
+  {
+    "formula": "t = 'cafe'",
+    "fields": {
+      "t": "Café"
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht Text (Z3c): Akzente zählen, auch bei Kollation *_ci"
+  },
+  {
+    "formula": "t = 'abc '",
+    "fields": {
+      "t": "abc"
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht Text (Z3c): Leerzeichen am Ende zählen (PAD SPACE)"
+  },
+  {
+    "formula": "t = 'strasse'",
+    "fields": {
+      "t": "Straße"
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht Text (Z3c): ß ist nicht ss"
+  },
+  {
+    "formula": "t <> 'X'",
+    "fields": {
+      "t": "y"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht Text (Z3c): ungleich"
+  },
+  {
+    "formula": "t <> 'X'",
+    "fields": {
+      "t": "x"
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "row"
+    ],
+    "note": "Zeilenrecht Text (Z3c): ungleich ohne Gross-/Kleinschreibung (im Feldkontext 1)"
+  },
+  {
+    "formula": "t <> 'X'",
+    "fields": {},
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "row"
+    ],
+    "note": "Zeilenrecht Text (Z3c): ungleich mit leer ist 0 (Leer-Regel)"
+  },
+  {
+    "formula": "isblank(t)",
+    "fields": {},
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "row"
+    ],
+    "note": "Zeilenrecht Text (Z3c): leer"
+  },
+  {
+    "formula": "isblank(t)",
+    "fields": {
+      "t": "a"
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "row"
+    ],
+    "note": "Zeilenrecht Text (Z3c): nicht leer"
   }
 ]

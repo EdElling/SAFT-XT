@@ -9,6 +9,7 @@ use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\DynamicData\RowAccess\RowFilterSummary;
+use App\DynamicData\RowAccess\RowFilterTextCheck;
 use App\DynamicData\RowAccess\RowFilterTree;
 use App\DynamicData\RowAccess\RowFilterTypes;
 use App\DynamicData\RowAccess\RowRestrictionProbe;
@@ -38,12 +39,21 @@ use Spatie\Permission\Models\Permission;
  * Prüfung beim Tippen), Kurzwahl „wie Master-Tabelle“ (`master(verknüpfung)`), Zusammenfassung in Worten, Zähler zur
  * Probe und Hinweisen (Felder ohne Index, `activity_log.view`). Gespeichert wird der Baum (RowFilterAnalyzer::compile())
  * in RowRestriction; die Textarea selbst wird nicht dehydriert.
+ *
+ * Darunter die zweite Bedingung „Ändern und Löschen nur, wenn …“ (Z3b, `change_filter`), nur sichtbar, wenn die Tabelle
+ * ein Recht anlegen, ändern oder löschen hat; ohne ein solches Recht wird sie beim Speichern entfernt. Beide Bedingungen
+ * speichert das erste Formelfeld in einem Zug.
  */
 final class RowRestrictionFields
 {
     private const string STATE = 'row_access';
 
+    private const string CHANGE = 'row_access_change';
+
     private const string PROBE = 'row_access_probe';
+
+    /** Rechte, für die die Bedingung *ändern* gilt (RowAccess::CHANGING). */
+    private const array CHANGING = ['create', 'update', 'delete'];
 
     /**
      * Der Abschnitt im Reiter Datenrechte; die Tabellen folgen der App im Formular.
@@ -101,15 +111,26 @@ final class RowRestrictionFields
         return array_map(strval(...), array_keys(array_filter($state, static fn (mixed $actions): bool => (array) $actions !== [])));
     }
 
+    /** Hat die Tabelle im Reiter Tabellenrechte ein Recht anlegen, ändern oder löschen? */
+    private static function changing(?Role $record, mixed $permissions, string $name): bool
+    {
+        $state = is_array($permissions) && $permissions !== [] ? $permissions : DataPermissionMatrix::grantedFor($record?->exists ? $record : null);
+
+        return array_intersect(self::CHANGING, (array) ($state[$name] ?? [])) !== [];
+    }
+
     /** Zeile einer Tabelle, anfangs zugeklappt; die Zusammenfassung steht in der Kopfzeile. */
     private static function tableSection(CustomTable $table): Component
     {
         $name = $table->name;
         $path = self::STATE.'.'.$name;
+        $changePath = self::CHANGE.'.'.$name;
+        // Bedingung *ändern*, soweit sie gilt: leer ohne Recht anlegen, ändern oder löschen.
+        $change = static fn (Get $get, ?Role $record): string => self::changing($record, $get('data_permissions'), $name) ? (string) $get($changePath) : '';
 
         return Section::make((string) $table->label)
             ->key('row-access-'.$name)
-            ->description(fn (Get $get): string => self::summaryText($table, (string) $get($path)))
+            ->description(fn (Get $get, ?Role $record): string => self::summaryText($table, (string) $get($path), $change($get, $record)))
             ->compact()
             ->collapsible()
             ->collapsed()
@@ -126,25 +147,32 @@ final class RowRestrictionFields
                         $component->getLivewire()->validateOnly($component->getStatePath());
                     })
                     ->extraInputAttributes(['data-formula-input' => true, 'data-row-access-input' => $name, 'spellcheck' => 'false', 'style' => 'font-family: ui-monospace, monospace'])
-                    ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail) use ($table): void {
-                        if (blank($value)) {
-                            return;
-                        }
-
-                        try {
-                            app(RowFilterAnalyzer::class)->compile((string) $value, $table);
-                        } catch (FormulaException $e) {
-                            $fail($e->getMessage());
-                        }
-                    })
+                    ->rule(self::formulaRule($table))
                     ->helperText(fn (Get $get): ?string => self::indexHint($table, (string) $get($path)))
                     ->dehydrated(false)
                     ->loadStateFromRelationshipsUsing(static function (Textarea $component, ?Role $record) use ($table): void {
-                        $tree = $record?->exists ? RowRestriction::query()->where('role_id', $record->id)->where('custom_table_id', $table->id)->value('view_filter') : null;
-                        $component->state(is_array($tree) ? RowFilterTree::print($tree) : (is_string($tree) && $tree !== '' ? RowFilterTree::print((array) json_decode($tree, true)) : ''));
+                        $component->state(self::stored($record, $table, 'view_filter'));
                     })
-                    ->saveRelationshipsUsing(static function (Textarea $component, Role $record) use ($table): void {
-                        self::save($record, $table, (string) $component->getState());
+                    ->saveRelationshipsUsing(static function (Textarea $component, Role $record, Get $get) use ($table, $change): void {
+                        self::save($record, $table, (string) $component->getState(), $change($get, $record));
+                    }),
+                Textarea::make($changePath)
+                    ->label(__('row_access.form.change_formula'))
+                    ->placeholder(__('row_access.form.change_placeholder'))
+                    ->rows(2)
+                    ->live(debounce: 600)
+                    ->afterStateUpdated(static function (Textarea $component): void {
+                        $component->getLivewire()->resetErrorBag($component->getStatePath());
+                        $component->getLivewire()->validateOnly($component->getStatePath());
+                    })
+                    ->extraInputAttributes(['data-formula-input' => true, 'data-row-access-change-input' => $name, 'spellcheck' => 'false', 'style' => 'font-family: ui-monospace, monospace'])
+                    ->rule(self::formulaRule($table))
+                    ->helperText(fn (Get $get): string => trim(__('row_access.form.change_help').' '.(self::indexHint($table, (string) $get($changePath)) ?? '')))
+                    ->visible(fn (Get $get, ?Role $record): bool => self::changing($record, $get('data_permissions'), $name))
+                    ->dehydrated(false)
+                    // Gespeichert vom ersten Formelfeld (save()), auch wenn dieses Feld ausgeblendet ist.
+                    ->loadStateFromRelationshipsUsing(static function (Textarea $component, ?Role $record) use ($table): void {
+                        $component->state(self::stored($record, $table, 'change_filter'));
                     }),
                 View::make('filament.components.formula-picker')
                     ->viewData(fn (): array => self::picker($table)),
@@ -157,40 +185,74 @@ final class RowRestrictionFields
                     ->live()
                     ->dehydrated(false)
                     ->extraAttributes(['data-row-access-probe' => $name]),
-                Text::make(fn (Get $get): string => self::probeText($table, (string) $get($path), $get(self::PROBE.'.'.$name)))
+                Text::make(fn (Get $get, ?Role $record): string => self::probeText($table, (string) $get($path), $change($get, $record), $get(self::PROBE.'.'.$name)))
                     ->size(TextSize::Small)
                     ->color('gray')
                     ->extraAttributes(['data-row-access-probe-result' => $name]),
             ]);
     }
 
-    /** Baum speichern bzw. die Einschränkung entfernen; RowRestriction leert RowAccess beim Speichern. */
-    private static function save(Role $record, CustomTable $table, string $formula): void
+    /** Prüfung beim Tippen und beim Speichern: die Formel lässt sich als Einschränkung übersetzen. */
+    private static function formulaRule(CustomTable $table): Closure
     {
-        $restriction = RowRestriction::query()->firstOrNew(['role_id' => $record->id, 'custom_table_id' => $table->id]);
-
-        if (trim($formula) === '') {
-            if ($restriction->exists) {
-                $restriction->view_filter = null;
-                $restriction->save();
+        return static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail) use ($table): void {
+            if (blank($value)) {
+                return;
             }
 
-            return;
-        }
-
-        $restriction->view_filter = app(RowFilterAnalyzer::class)->compile($formula, $table);
-        $restriction->save();
+            try {
+                app(RowFilterAnalyzer::class)->compile((string) $value, $table);
+            } catch (FormulaException $e) {
+                $fail($e->getMessage());
+            }
+        };
     }
 
-    private static function summaryText(CustomTable $table, string $formula): string
+    /**
+     * Gespeicherte Bedingung als Formeltext.
+     *
+     * @param  'view_filter'|'change_filter'  $column
+     */
+    private static function stored(?Role $record, CustomTable $table, string $column): string
+    {
+        $tree = $record?->exists ? RowRestriction::query()->where('role_id', $record->id)->where('custom_table_id', $table->id)->value($column) : null;
+
+        return is_array($tree) ? RowFilterTree::print($tree) : (is_string($tree) && $tree !== '' ? RowFilterTree::print((array) json_decode($tree, true)) : '');
+    }
+
+    /**
+     * Beide Bäume speichern bzw. entfernen; sind beide leer, löscht sich RowRestriction. RowRestriction leert RowAccess
+     * beim Speichern.
+     */
+    private static function save(Role $record, CustomTable $table, string $view, string $change): void
+    {
+        $restriction = RowRestriction::query()->firstOrNew(['role_id' => $record->id, 'custom_table_id' => $table->id]);
+        $restriction->view_filter = trim($view) === '' ? null : app(RowFilterAnalyzer::class)->compile($view, $table);
+        $restriction->change_filter = trim($change) === '' ? null : app(RowFilterAnalyzer::class)->compile($change, $table);
+
+        if ($restriction->exists || $restriction->view_filter !== null || $restriction->change_filter !== null) {
+            $restriction->save();
+        }
+    }
+
+    private static function summaryText(CustomTable $table, string $formula, string $change = ''): string
     {
         if (trim($formula) === '') {
-            return __('row_access.form.summary_all');
+            $text = __('row_access.form.summary_all');
+        } else {
+            $tree = self::tree($table, $formula);
+            $text = $tree === null ? __('row_access.form.summary_invalid') : app(RowFilterSummary::class)->sentence($table, $tree);
         }
 
-        $tree = self::tree($table, $formula);
+        if (trim($change) === '') {
+            return $text;
+        }
 
-        return $tree === null ? __('row_access.form.summary_invalid') : app(RowFilterSummary::class)->sentence($table, $tree);
+        $changeTree = self::tree($table, $change);
+
+        return $text.' '.($changeTree === null
+            ? __('row_access.form.summary_change_invalid')
+            : __('row_access.form.summary_change', ['condition' => app(RowFilterSummary::class)->condition($changeTree)]));
     }
 
     /** @return array<string, mixed>|null */
@@ -203,7 +265,10 @@ final class RowRestrictionFields
         }
     }
 
-    /** Felder im Baum ohne Index (ROW_ACCESS.md §9): Verknüpfungen, Benutzer-Felder und sortierbare haben einen. */
+    /**
+     * Hinweise unter einer Bedingung: Felder im Baum ohne Index (ROW_ACCESS.md §9; Verknüpfungen, Benutzer-Felder und
+     * sortierbare haben einen), Textvergleiche (nutzen keinen Index) und Textwerte ohne Treffer (Z3c).
+     */
     private static function indexHint(CustomTable $table, string $formula): ?string
     {
         $tree = trim($formula) === '' ? null : self::tree($table, $formula);
@@ -218,15 +283,25 @@ final class RowRestrictionFields
                 $ids[] = (int) $node['field_id'];
             }
         });
-        $missing = CustomField::query()->whereKey(array_unique($ids))->get()
-            ->reject(static fn (CustomField $field): bool => $field->needsIndex() || $field->is_unique)
+        $fields = CustomField::query()->whereKey(array_unique($ids))->get();
+        $isText = static fn (CustomField $field): bool => RowFilterTypes::kind($field) === RowFilterTypes::TEXT;
+        $missing = $fields->reject(static fn (CustomField $field): bool => $isText($field) || $field->needsIndex() || $field->is_unique)
             ->map(static fn (CustomField $field): string => __('row_access.summary.quoted', ['text' => (string) $field->label]))
             ->all();
+        $hints = $missing === [] ? [] : [__('row_access.form.index_hint', ['fields' => implode(', ', $missing)])];
 
-        return $missing === [] ? null : __('row_access.form.index_hint', ['fields' => implode(', ', $missing)]);
+        if ($fields->contains($isText)) {
+            $hints[] = __('row_access.form.text_index_hint');
+
+            foreach (app(RowFilterTextCheck::class)->unmatched($tree) as $unmatched) {
+                $hints[] = __('row_access.form.text_no_match', ['table' => $unmatched['table'], 'field' => __('row_access.summary.quoted', ['text' => $unmatched['field']]), 'value' => $unmatched['value']]);
+            }
+        }
+
+        return $hints === [] ? null : implode(' ', $hints);
     }
 
-    private static function probeText(CustomTable $table, string $formula, mixed $personId): string
+    private static function probeText(CustomTable $table, string $formula, string $change, mixed $personId): string
     {
         if (blank($personId)) {
             return __('row_access.form.probe_choose');
@@ -240,19 +315,23 @@ final class RowRestrictionFields
 
         $tree = trim($formula) === '' ? [] : self::tree($table, $formula);
 
-        if ($tree === null) {
+        $changeTree = trim($change) === '' ? null : self::tree($table, $change);
+
+        if ($tree === null || (trim($change) !== '' && $changeTree === null)) {
             return __('row_access.form.probe_invalid');
         }
 
         try {
-            $count = app(RowRestrictionProbe::class)->count($person, $table, $tree === [] ? ['num' => '1'] : $tree);
+            $count = app(RowRestrictionProbe::class)->count($person, $table, $tree === [] ? ['num' => '1'] : $tree, $changeTree);
         } catch (FormulaException) {
             return __('row_access.form.probe_invalid');
         }
 
-        return $tree === []
+        $text = $tree === []
             ? __('row_access.form.probe_none', ['total' => $count['total']])
             : __('row_access.form.probe_result', ['person' => $person->name, 'visible' => $count['visible'], 'total' => $count['total'], 'table' => (string) $table->label]);
+
+        return $count['changeable'] === null ? $text : $text.' '.__('row_access.form.probe_changeable', ['changeable' => $count['changeable']]);
     }
 
     /**

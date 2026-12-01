@@ -237,7 +237,10 @@ brauchen, wenden Sie sich an sie.
 Bearbeiten, löschen und wiederherstellen können Sie nur Datensätze, die Ihre Rolle bearbeiten darf, und ein neuer oder
 geänderter Datensatz muss danach weiter dazugehören: Wer z. B. nur Kunden seiner Region bearbeitet, kann einem Kunden
 keine andere Region geben („Nach dieser Änderung dürften Sie den Datensatz nicht mehr bearbeiten“). Solche Übergaben
-macht die Administration oder eine Rolle ohne Einschränkung.
+macht die Administration oder eine Rolle ohne Einschränkung. Die Schaltflächen **Bearbeiten**, **Löschen** und
+**Wiederherstellen** stehen nur bei Datensätzen, die Sie bearbeiten bzw. löschen dürfen; die übrigen können Sie
+ansehen. Die Administration kann das Ändern enger fassen als das Sehen – z. B. alle Kurse sehen, aber nur Einzelkurse
+ändern.
 
 **Breite:** Eine Tabelle ist so breit wie ihre Spalten. Bei wenigen Spalten bleibt rechts daneben Platz frei, und die Schaltflächen der Zeile stehen direkt neben der letzten Spalte. Passen die Spalten nicht ins Fenster, ist die Tabelle so breit wie
 das Fenster und lässt sich waagrecht scrollen. Kurzanzeigen und Detailtabellen der Master-Detail-Ansicht verhalten

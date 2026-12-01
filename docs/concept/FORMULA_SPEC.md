@@ -1,6 +1,6 @@
 # Spezifikation der Formelsprache
 
-Stand: 30.11.2026 (Kontext Zeilenrecht, B-020 Z2a) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs- und Zeilenrechtkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
+Stand: 01.12.2026 (Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs- und Zeilenrechtkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
 
 ## 1. Zweck und Geltung
 
@@ -187,7 +187,7 @@ Eine Einschränkung ist eine **Bedingung**: Ein Datensatz zählt, wenn sie wahr 
 |---|---|---|
 | Vergleich | links ein Feld, ein Pfad oder eine Systemspalte, rechts ein fester Wert oder `user()`; ein Wert links wird umgedreht (`3 > stufe` = `stufe < 3`). **Kein** Feld gegen Feld, kein Rechnen | `where` |
 | Ja/Nein-Feld allein | `aktiv` (= `aktiv = 1`) | `where(feld, true)` |
-| `isblank(x)` | x ein Feld, Pfad oder eine Systemspalte. Leer heisst `isblank`, nicht `= ''` (das ist nach Abschnitt 5 immer 0 und wird abgelehnt) | `whereNull`, bei Auswahl auch `''` |
+| `isblank(x)` | x ein Feld, Pfad oder eine Systemspalte. Leer heisst `isblank`, nicht `= ''` (das ist nach Abschnitt 5 immer 0 und wird abgelehnt) | `whereNull`, bei Auswahl und Text auch `''` |
 | Pfad | `kurs.lehrperson.benutzer`: jedes Glied ausser dem letzten eine Verknüpfung, höchstens 5 Ebenen, nur innerhalb einer Verbindung | verschachteltes `whereIn(fk, Unterabfrage)` **mit** Papierkorb |
 | `exists(kind, bedingung[, verknüpfung])` | Kind-Datensätze, die über eine Verknüpfung auf den Datensatz zeigen; die Bedingung gilt für Felder der Kind-Tabelle. Bei mehreren Verknüpfungen nennt der dritte Wert die gewünschte (wie bei den Aggregaten) | `whereExists`, **ohne** Papierkorb |
 | `master(verknüpfung)` | wahr, wenn der verknüpfte Master für die Person sichtbar ist (über alle ihre Rollen); leer → 0; Master ohne Einschränkung → alle mit gesetztem Feld. Kreise (auch über `exists`) und Ketten über 5 Glieder werden abgelehnt | `whereIn(fk, gefilterter Master)` mit Papierkorb |
@@ -201,11 +201,14 @@ Eine Einschränkung ist eine **Bedingung**: Ein Datensatz zählt, wenn sie wahr 
 | Zahl | Ganzzahl, Dezimalzahl | alle | Zahl; bei Ganzzahl eine ganze |
 | Datum | Datum, Datum/Zeit, `created_at`, `updated_at` | alle | `'JJJJ-MM-TT'`, bei Datum/Zeit auch `'JJJJ-MM-TT HH:MM:SS'` |
 | Ja/Nein | Ja/Nein | `=` `<>` | `1` oder `0` |
+| Text (Z3c) | Text (einzeilig), Nummernkreis | `=` `<>` | Text in Anführungszeichen, nicht leer; verglichen **ohne Unterscheidung von Gross- und Kleinschreibung**, sonst genau (Akzente, Leerzeichen, ß ≠ ss) – `QueryDialect::whereTextEquals()`, ARCHITECTURE Nr. 41 |
 | Person | Benutzer, `created_by`, `updated_by` | `=` `<>` | nur `user()` |
 | Verknüpfung | Verknüpfung | keine | nur als Pfad, in `master()` oder `isblank()` |
 
-**Nicht erlaubt:** Text-, mehrzeilige Text- und Nummernkreisfelder (`=` auf Text vergleicht je Datenbank und Kollation verschieden), berechnete Felder, Dateien, feste IDs von Benutzern und Datensätzen (sie gelten nur in einer Installation), Rechnen, Aggregate, Text- und Plugin-Funktionen, Pfade über Verbindungen hinweg.
+**Nicht erlaubt:** mehrzeilige Textfelder, `<`/`>` auf Text (die Reihenfolge hinge von der Kollation ab), berechnete Felder, Dateien, feste IDs von Benutzern und Datensätzen (sie gelten nur in einer Installation), Rechnen, Aggregate, Text- und Plugin-Funktionen, Pfade über Verbindungen hinweg.
 
-**Leer:** wie Abschnitt 5. `<>` mit leerer Seite ist 0 (SQL: `NULL`; Auswahlfelder schliessen zusätzlich `''` aus). Ein Pfad über eine leere Verknüpfung ist leer.
+**Leer:** wie Abschnitt 5. `<>` mit leerer Seite ist 0 (SQL: `NULL`; Auswahl- und Textfelder schliessen zusätzlich `''` aus). Ein Pfad über eine leere Verknüpfung ist leer.
+
+**Text nur hier ohne Gross-/Kleinschreibung (Z3c):** In Feld-, Auswertungs- und Sammeländerungskontext bleibt `=` auf Text genau (Abschnitt 5). Die Abweichung ist gewollt: Eine Einschränkung nennt meist die Bezeichnung einer Schlüsseltabelle, und „Einzel 45“ soll nicht an „einzel 45“ scheitern. Konformitätsfälle, die sich nur in der Schreibweise unterscheiden, laufen deshalb nur im Kontext `row`.
 
 **Gespeichert** wird der Baum mit Feld-IDs (`RowAccess\RowFilterTree`), nie der Text; den Text erzeugt der `Printer`. Umbenennen ändert nichts, ein Feld, das eine Einschränkung verwendet, lässt sich nicht entfernen, deaktivieren oder im Typ ändern.

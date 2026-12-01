@@ -47,6 +47,24 @@ trait RestrictsRows
         return $role;
     }
 
+    /**
+     * Einschränkung *ändern* (B-020 Z3b) an die Rolle hängen, neben eine vorhandene Einschränkung *sehen*.
+     *
+     * @param  array<string, string>  $restrictions  Tabelle => Einschränkung *ändern* als Formel
+     */
+    protected function restrictChanges(Role $role, array $restrictions): Role
+    {
+        foreach ($restrictions as $table => $formula) {
+            $custom = app(CustomTableLookup::class)->byName($table);
+            RowRestriction::query()->updateOrCreate(
+                ['role_id' => $role->id, 'custom_table_id' => $custom->id],
+                ['change_filter' => app(RowFilterAnalyzer::class)->compile($formula, $custom)],
+            );
+        }
+
+        return $role;
+    }
+
     /** Person mit diesen Rollen anmelden. */
     protected function actingAsRestricted(Role ...$roles): User
     {

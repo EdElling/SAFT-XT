@@ -193,6 +193,7 @@ final class RowFilterAnalyzer
             RowFilterTypes::DATE => $text !== null && self::isDate($text, false) ? ['str' => $text] : throw FormulaException::at($pos, __('row_access.errors.date', ['field' => $label])),
             RowFilterTypes::DATETIME => $text !== null && self::isDate($text, true) ? ['str' => $text] : throw FormulaException::at($pos, __('row_access.errors.datetime', ['field' => $label])),
             RowFilterTypes::SELECT => $this->choice($text, $ref, $label, $pos),
+            RowFilterTypes::TEXT => $text !== null ? ['str' => $text] : throw FormulaException::at($pos, __('row_access.errors.text', ['field' => $label])),
             default => throw FormulaException::at($pos, __('row_access.errors.value_expected')),
         };
     }

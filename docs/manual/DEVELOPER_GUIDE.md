@@ -906,7 +906,7 @@ tools; the database remains authoritative, the definition is generated anew with
 | `plugins` | required plugins with installed version |
 | `tables` | tables in the input format of the table designer like `saft-schema/1` (fields with options and field rules, table rules, details), plus `key` per table and field |
 | `external_tables` | connected tables only as a reference (name, label, name of the connection – without credentials) |
-| `report_links`, `reports`, `menus`, `roles`, `tasks` | as in the configuration package, each with `key`; menus with path (“Lager › Artikel”), parents before children; roles additionally `row_access` (only when present): per table `table` (key of the table), `view` (tree of the *view* restriction with `field_key`, `path_keys`, `master_key`, `exists.table_key`/`via_key` instead of ids) and `formula` (text for readability only) |
+| `report_links`, `reports`, `menus`, `roles`, `tasks` | as in the configuration package, each with `key`; menus with path (“Lager › Artikel”), parents before children; roles additionally `row_access` (only when present): per table `table` (key of the table), `view` (tree of the *view* restriction with `field_key`, `path_keys`, `master_key`, `exists.table_key`/`via_key` instead of ids) and `formula` (text for readability only), `change` and `change_formula` likewise for the *change* restriction (from v0.12.0); at least one of the two trees |
 | `documents` | document templates (part `documents`): `key`, `name`, `table` (base table), `recipient`, `body`, `file_name`, `language_field`, `file_field` (field names of the base table), `email_to`, `email_subject`, `email_body`, `email_reply_to` (email with placeholders), `qr_bill` (QR bill: `enabled`, `position` `page`/`bottom`, `amount`, `currency`, `reference`, `message`, `debtor_name`, `debtor_street`, `debtor_building_number`, `debtor_postal_code`, `debtor_city`, `debtor_country` – texts with placeholders), `formats` (`pdf`, `docx` or `both`; if the key is missing, `pdf` applies), `is_active`, `sort_order`. Sections `{{#table}}` name child tables by name; a copy with a new prefix renames them. The letterhead is not included |
 | `parts` | the selected parts: `reports`, `roles`, `tasks`, `documents`, `manual` (`AppDefinition::PARTS`) |
 
@@ -1108,13 +1108,13 @@ in `row_restrictions` (`view_filter`, `change_filter`) as a **tree with field ID
 (`App\DynamicData\RowAccess\RowFilterTree`), never as text; `RowFilterTree::print()` produces the text through the
 `Printer`. It is checked on saving with `RowFilterAnalyzer::compile($formula, $table)`: a subset of the formula language
 (comparison of a field, path or system column with a fixed value or `user()`, `and`/`or`, `isblank()`,
-`exists(child, condition[, relation])`, `master(relation)`; no text or number sequence fields, no fixed IDs, at most 5
+`exists(child, condition[, relation])`, `master(relation)`; text and number sequence only with `=`/`<>` (Z3c), no fixed IDs, at most 5
 levels, paths only within one connection), details in [FORMULA_SPEC.md](../concept/FORMULA_SPEC.md) section 13
-(German). `RowFilterCompiler::prepare()` translates the tree into query builder calls (no raw SQL, no dialect) and
-throws when it is no longer valid. `App\DynamicData\RowAccess\RowAccess::rule($table, $action)` returns the person's
+(German). `RowFilterCompiler::prepare()` translates the tree into query builder calls (no raw SQL; only the text comparison
+goes through the dialect, see below) and throws when it is no longer valid. `App\DynamicData\RowAccess\RowAccess::rule($table, $action)` returns the person's
 `RowRule` (all, none, or OR across the roles; per role *view* ∧ *change* for `create`, `update`, `delete`), held per
-person, simulated roles and app; `RowRule::apply($query, $alias, $key)` attaches it to a query. It does not act in the
-write path yet (Z3a). A field named by a restriction cannot be removed, deactivated or
+person, simulated roles and app; `RowRule::apply($query, $alias, $key)` attaches it to a query. In the write path it acts
+through `forWrite()` (Z3a). A field named by a restriction cannot be removed, deactivated or
 changed in type (`RowRestrictionUsages`); renaming is free. New formula functions for this context go into the
 specification's matrix first (`FormulaSpecTest` compares the column “Zeilenrecht” with `RowFilterAnalyzer::FUNCTIONS`
 and `RESERVED`), together with cases in context `row` in the conformance table.
@@ -1189,6 +1189,28 @@ the option via `nested()`. The name is deliberately not `withoutRowAccess()`, be
 call as a read site. Import, bulk edit (trial run), undo and recycle bin need no mechanism of their own: the phase's
 `BusinessRuleException` fails there per row or record like any other check; the import reports it with the row number.
 Tests: `RowAccessWriteTest`.
+
+**Change and delete in the role form, buttons per row (B-020 Z3b, no. 39).** `RowRestrictionFields` shows, per table
+with a *Create*, *Edit* or *Delete* permission, a second field `row_access_change.<table>` (not dehydrated, saved via
+the first) for `change_filter`; summary and hints cover both trees, `RowRestrictionProbe::count()` also returns
+`changeable` via `RowAccess::ruleForPerson($person, $table, $view, $change)`. The Edit, Delete and Restore buttons in
+`DynamicRecordActions` ask `App\DynamicData\RowAccess\ChangeableRecords::allows($table, $action, $record, $livewire)`:
+rule “all” or `RowAccess::changesAllVisible()` (every role with *view* has the action's permission without
+`change_filter`) – no query; otherwise **one** query per page over the keys of the loaded page (`cachedTableRecords`,
+without loading), memoized per `RowAccess::writeSignature()` (the same roles with both permissions share the query;
+`flush()` invalidates the signature). Read site `system` in `read-sites.json`; the `RowWriteGuard` remains the check,
+the buttons are only convenience. A form that is already open stays visible (the action is mounted). Tests:
+`RowAccessButtonsTest`. In `saft-app/1` the restriction is `row_access[].change`/`change_formula`.
+
+**Text in restrictions (B-020 Z3c, no. 41).** Single-line text and number sequence are the kind
+`RowFilterTypes::TEXT` with `=`/`<>`. The comparison ignores upper and lower case and is otherwise exact, via
+`QueryDialect::whereTextEquals($query, $column, $op, $value)`: PostgreSQL `lower(column) = lower(?)`, MySQL and
+MariaDB `CAST(LOWER(CONVERT(column USING utf8mb4)) AS BINARY)` on both sides – otherwise the column's collation would
+skip accents and trailing spaces. `<>` and `isblank()` treat an empty text like choice fields. The formula language
+itself stays exact in the other contexts (conformance cases differing only in case run only in the `row` context).
+`RowFilterTextCheck::unmatched($tree)` returns, for the hint in the role form, the `=` comparisons without a match in
+the field's table (read site `system`). A new dialect needs `whereTextEquals()` and must pass
+`formula-conformance.json`.
 
 ## Appendix A – Step-by-step guides
 

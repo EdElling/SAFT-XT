@@ -168,6 +168,26 @@ class AppDefinitionTest extends DynamicDataTestCase
         $this->assertContains('roles[0].row_access[1].view: '.__('apps.definition.errors.row_access_tree', ['table' => 'nicht-da']), $errors);
     }
 
+    public function test_change_restriction_travels_as_keys_also_without_a_view_restriction(): void
+    {
+        $bestellungen = app(CustomTableLookup::class)->byName('bestellungen');
+        RowRestriction::query()->create(['role_id' => $this->role->id, 'custom_table_id' => $bestellungen->id, 'change_filter' => app(RowFilterAnalyzer::class)->compile('menge > 2', $bestellungen)]);
+
+        $definition = $this->definition();
+        $restriction = $definition['roles'][0]['row_access'][0];
+        $this->assertSame('0.12.0', $definition['app']['saft_min']);
+        $this->assertSame(['table', 'change', 'change_formula'], array_keys($restriction), 'Ohne Einschränkung sehen kein view.');
+        $this->assertEquals(['op' => '>', 'left' => ['field_key' => $this->key('bestellungen', 'menge')], 'right' => ['num' => '2']], $restriction['change']);
+        $this->assertSame('menge > 2', $restriction['change_formula']);
+        $this->assertSame([], app(AppDefinitionValidator::class)->errors($definition));
+
+        $definition['roles'][0]['row_access'][0]['change']['left']['field_key'] = 'fremd';
+        $definition['roles'][0]['row_access'][] = ['table' => $this->orders->uuid];
+        $errors = app(AppDefinitionValidator::class)->errors($definition);
+        $this->assertContains('roles[0].row_access[0].change: '.__('apps.definition.errors.row_access_field', ['table' => $this->orders->uuid, 'field' => 'fremd']), $errors);
+        $this->assertContains('roles[0].row_access[1].view: '.__('apps.definition.errors.row_access_tree', ['table' => $this->orders->uuid]), $errors, 'Weder sehen noch ändern.');
+    }
+
     public function test_parts_can_be_left_out(): void
     {
         $definition = $this->definition(['roles']);

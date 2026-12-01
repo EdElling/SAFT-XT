@@ -151,7 +151,7 @@ class AppInstallerTest extends DynamicDataTestCase
     {
         $role = Role::findByName('vertrieb');
         $orders = app(CustomTableLookup::class)->byName('vk_bestellungen');
-        RowRestriction::query()->create(['role_id' => $role->id, 'custom_table_id' => $orders->id, 'view_filter' => app(RowFilterAnalyzer::class)->compile('menge > 1 and kunde_id.created_by = user()', $orders)]);
+        RowRestriction::query()->create(['role_id' => $role->id, 'custom_table_id' => $orders->id, 'view_filter' => app(RowFilterAnalyzer::class)->compile('menge > 1 and kunde_id.created_by = user()', $orders), 'change_filter' => app(RowFilterAnalyzer::class)->compile('kunde_id.created_by = user()', $orders)]);
         $definition = $this->definition();
         $this->assertSame('0.12.0', $definition['app']['saft_min']);
         $this->wipe();
@@ -162,12 +162,16 @@ class AppInstallerTest extends DynamicDataTestCase
         $this->assertSame('vk_bestellungen', $installed->custom_table?->name);
         $this->assertSame('menge > 1 and kunde_id.created_by = user()', RowFilterTree::print((array) $installed->view_filter));
         $this->assertSame($this->fieldId('vk_bestellungen', 'menge'), $installed->view_filter['left']['left']['field_id'], 'Neue IDs der installierten Felder.');
+        // Einschränkung ändern (Z3b) ebenso.
+        $this->assertSame('kunde_id.created_by = user()', RowFilterTree::print((array) $installed->change_filter));
+        $this->assertSame([$this->fieldId('vk_bestellungen', 'kunde_id')], $installed->change_filter['left']['path_ids']);
 
         // Als Kopie mit neuen Schlüsseln: die Einschränkung folgt den umbenannten Tabellen.
         $copy = $this->installer()->install($definition, ['name' => 'Verkauf 2', 'prefix' => 'v2'], $this->admin);
         $restriction = Role::query()->where('app_id', $copy->id)->sole()->rowRestrictions()->with('custom_table')->sole();
         $this->assertSame('v2_bestellungen', $restriction->custom_table?->name);
         $this->assertSame('menge > 1 and kunde_id.created_by = user()', RowFilterTree::print((array) $restriction->view_filter));
+        $this->assertSame([$this->fieldId('v2_bestellungen', 'kunde_id')], $restriction->change_filter['left']['path_ids'], 'Auch ändern folgt den neuen Feldern.');
 
         // Ein Baum, der sich nicht übersetzen lässt (Feld entfernt): Abbruch statt stillschweigend offener Rolle.
         $broken = $definition;

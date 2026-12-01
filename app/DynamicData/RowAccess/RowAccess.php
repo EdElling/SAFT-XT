@@ -45,6 +45,9 @@ final class RowAccess
     /** @var array<string, RowRule> Schlüssel|Tabelle|Aktion => Regel */
     private array $rules = [];
 
+    /** Zählt flush(): Eine Signatur von vor dem Leeren gilt nicht mehr (writeSignature()). */
+    private int $generation = 0;
+
     public function __construct(private readonly RowFilterCompiler $compiler, private readonly RoleSimulation $simulation) {}
 
     /**
@@ -148,10 +151,11 @@ final class RowAccess
      * Z2d-b); die Lesestellen folgen weiter `auth()`.
      *
      * @param  array<string, mixed>  $tree  Baum der Einschränkung *sehen*
+     * @param  array<string, mixed>|null  $change  Baum der Einschränkung *ändern*, mit Und dazu (Z3b)
      *
-     * @throws FormulaException wenn der Baum nicht gültig ist
+     * @throws FormulaException wenn ein Baum nicht gültig ist
      */
-    public function ruleForPerson(User $person, CustomTable $table, array $tree): RowRule
+    public function ruleForPerson(User $person, CustomTable $table, array $tree, ?array $change = null): RowRule
     {
         $person->loadMissing('roles.permissions');
         $key = 'probe|'.(int) $person->getKey();
@@ -159,11 +163,83 @@ final class RowAccess
             (int) $person->getKey(),
             fn (CustomTable $master, array $chain): RowRule => $this->ruleFor($person, $key, $master, 'view', $chain, null),
         );
-        $prepared = $this->compiler->prepare($table, $tree, $context);
+        $prepared = array_map(fn (array $one): Closure => $this->compiler->prepare($table, $one, $context), $change === null ? [$tree] : [$tree, $change]);
 
         return RowRule::any([static function (EloquentBuilder|QueryBuilder $query, string $qualifier) use ($prepared): void {
-            $query->where(static fn ($q) => $prepared($q, $qualifier));
+            foreach ($prepared as $filter) {
+                $query->where(static fn ($q) => $filter($q, $qualifier));
+            }
         }]);
+    }
+
+    /**
+     * Darf die Person jeden Datensatz, den sie sieht, auch ändern bzw. löschen? Ja, wenn jede Rolle mit Recht *sehen*
+     * auch das Recht der Aktion und keine Einschränkung *ändern* hat (Klammerung Nr. 39: dann umfasst die Regel der
+     * Aktion die Regel *sehen*). Für die Knöpfe je Zeile (ChangeableRecords, Z3b): Die Liste zeigt nur Sichtbares, eine
+     * Abfrage der änderbaren IDs ist dann überflüssig. Aus den geladenen Einschränkungen, ohne weitere Abfrage.
+     *
+     * @param  'update'|'delete'  $action
+     */
+    public function changesAllVisible(CustomTable $table, string $action): bool
+    {
+        $user = auth()->user();
+
+        if (! $user instanceof User || $user->isSuperAdmin()) {
+            return true;
+        }
+
+        $view = DataPermissions::name($table->name, 'view');
+        $change = DataPermissions::name($table->name, $action);
+
+        if ($user->permissions->contains('name', $change)) {
+            return true;
+        }
+
+        if ($user->permissions->contains('name', $view)) {
+            return false;
+        }
+
+        $user->loadMissing('roles.permissions');
+        $restrictions = $this->restrictions[$this->key($user)] ??= $this->load($user);
+
+        foreach ($user->roles as $role) {
+            if (! $role instanceof Role || ! $role->permissions->contains('name', $view)) {
+                continue;
+            }
+
+            if (! $role->permissions->contains('name', $change)
+                || is_array($restrictions[(int) $role->getKey()][(int) $table->id]->change_filter ?? null)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Wovon die Regel von forWrite() abhängt: Person (mit Ansicht als Rolle und App) und die Rollen mit dem Recht der
+     * Aktion. Gleiche Signatur heisst gleiche Regel – so teilen sich Bearbeiten und Löschen die Abfrage der änderbaren
+     * Datensätze einer Seite, wenn dieselben Rollen beide Rechte haben (ChangeableRecords, Z3b).
+     *
+     * @param  'create'|'update'|'delete'  $action
+     */
+    public function writeSignature(CustomTable $table, string $action): string
+    {
+        $user = auth()->user();
+
+        if (! $user instanceof User) {
+            return '-';
+        }
+
+        $permission = DataPermissions::name($table->name, $action);
+        $user->loadMissing('roles.permissions');
+        $roles = $user->roles
+            ->filter(static fn (mixed $role): bool => $role instanceof Role && $role->permissions->contains('name', $permission))
+            ->map(static fn (Role $role): int => (int) $role->getKey())
+            ->sort()
+            ->implode(',');
+
+        return $this->generation.'|'.$this->key($user).'|'.$table->id.'|'.$roles;
     }
 
     /** Hat die Person das Recht der Aktion auf die Tabelle, direkt oder über eine Rolle? */
@@ -181,6 +257,7 @@ final class RowAccess
     {
         $this->restrictions = [];
         $this->rules = [];
+        $this->generation++;
     }
 
     /** Person, simulierte Rollen, simulierte Person und App. */

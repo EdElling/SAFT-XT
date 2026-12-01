@@ -114,9 +114,14 @@ sistema hanno solo «Autorizzazioni».
   vede – elenco, tabelle di dettaglio, esportazione, report e documenti; vuoto significa tutti. Esempi:
   `responsabile = user()` (la persona connessa nel campo utente *Responsabile*), `stato = 'aperto'`,
   `corso.docente.utente = user()` (percorso tramite relazioni), `exists(iscrizioni, partecipante = user())` (esiste un
-  record figlio). Sono ammessi campi di selezione, numero, data, sì/no, relazione e utente nonché le colonne di
-  sistema, i confronti `=`, `<>`, `<`, `<=`, `>`, `>=`, `and`, `or`, parentesi, `isblank(campo)`, `user()`, `exists()`
-  e `master()`; nessun campo di testo. I **blocchi** sotto l’immissione inseriscono con un clic campi, percorsi
+  record figlio). Sono ammessi campi di selezione, testo, numerazione, numero, data, sì/no, relazione e
+  utente nonché le colonne di sistema, i confronti `=`, `<>`, `<`, `<=`, `>`, `>=`, `and`, `or`, parentesi,
+  `isblank(campo)`, `user()`, `exists()` e `master()`; nessun testo su più righe. Il **testo** (testo su una riga e
+  numerazione) si confronta solo con `=` e `<>`, senza distinguere maiuscole e minuscole, altrimenti esattamente:
+  `tipo_corso.denominazione = 'individuale 45'` trova «Individuale 45», ma non «Individuale45» né «Individuale 45»
+  seguito da uno spazio; gli accenti contano (é non è e). Sotto una condizione con testo compare l’avviso che i
+  confronti di testo non usano indici, e «Nessun record in … ha … – verificare la grafia» quando un valore al
+  momento non compare da nessuna parte (solo un avviso; il salvataggio resta possibile). I **blocchi** sotto l’immissione inseriscono con un clic campi, percorsi
   tramite relazioni, colonne di sistema, tabelle figlie e funzioni; la **scelta rapida «come la tabella master»**
   scrive `master(relazione)`: una tabella di dettaglio (ad es. *Lezioni*) riprende così la restrizione della sua
   tabella master (*Corsi*) – una modifica lì vale per tutte. La condizione viene verificata durante la digitazione
@@ -142,6 +147,16 @@ sistema hanno solo «Autorizzazioni».
   eliminare solo quelli con *Eliminare*: chi vede tutti i clienti tramite un ruolo ma può modificare solo tramite un
   altro ruolo con condizione modifica solo i clienti di questa condizione. SAFT aggiorna le somme nel record master
   indipendentemente.
+
+  **Modificare ed eliminare solo se …** – Se il ruolo ha *Creare*, *Modificare* o *Eliminare* sulla tabella, sotto la
+  prima compare una seconda condizione. Vale in aggiunta alla prima per creare, modificare, eliminare e ripristinare;
+  vuoto significa tutti i record visibili. Esempio per *Corsi*: sopra `docente.utente = user()`, sotto
+  `tipo_corso.denominazione = 'Individuale 45'` – il docente vede tutti i propri corsi, ma modifica ed elimina solo i
+  corsi individuali. Il riepilogo nomina entrambe («Modificare ed eliminare solo se …»), il conteggio di prova aggiunge
+  «Di cui modificabili: …». I blocchi inseriscono nel campo cliccato per ultimo. Nell’elenco, nei dettagli, nella
+  tabella di dettaglio e nel cestino **Modifica**, **Elimina** e **Ripristina** compaiono solo sui record che la
+  persona può modificare o eliminare (una query per pagina); con più ruoli valgono per ruolo la prima e la seconda
+  condizione insieme, e basta un ruolo con il diritto.
 
 **Salva** sotto le schede salva tutte le schede insieme; ogni scheda modifica solo i propri diritti. La scheda scelta
 resta aperta dopo il salvataggio e figura nell’indirizzo (ad es. `…/edit?tab=data-rights`), così un link o il

@@ -47,6 +47,7 @@ class RowFilterCompilerTest extends DynamicDataTestCase
             ['name' => 'stufe', 'label' => 'Stufe', 'type' => 'integer'],
             ['name' => 'beginn', 'label' => 'Beginn', 'type' => 'datetime'],
             ['name' => 'nummer', 'label' => 'Nummer', 'type' => 'number', 'options' => ['pattern' => 'K-{0000}']],
+            ['name' => 'notiz', 'label' => 'Notiz', 'type' => 'text'],
         ]);
         $this->lektionen = $this->service()->createTable(['name' => 'lektionen', 'label' => 'Lektionen'], [
             ['name' => 'kurs', 'label' => 'Kurs', 'type' => 'relation', 'options' => ['table' => 'kurse', 'display_field' => 'titel']],
@@ -107,6 +108,25 @@ class RowFilterCompilerTest extends DynamicDataTestCase
         $this->assertSame([$archiviert], $this->visible('kurse', "beginn = '2026-01-01'"));
         $this->assertSame([$offen], $this->visible('kurse', "beginn >= '2026-03-01 10:00:00'"));
         $this->assertSame([$offen, $leer], $this->visible('kurse', "status = 'offen' or isblank(stufe)"));
+    }
+
+    public function test_text_and_number_sequence_compare_without_case_directly_over_paths_and_in_exists(): void
+    {
+        $anna = $this->record($this->lehrpersonen, ['name' => 'Anna Muster']);
+        $ben = $this->record($this->lehrpersonen, ['name' => 'Ben Beispiel']);
+        $klavier = $this->record($this->kurse, ['titel' => 'Klavier Einzel 45', 'lehrperson' => $anna]);
+        $gitarre = $this->record($this->kurse, ['titel' => 'Gitarre', 'lehrperson' => $ben]);
+        $ohne = $this->record($this->kurse, ['stufe' => 1]);
+        $this->record($this->lektionen, ['kurs' => $klavier, 'thema' => 'Tonleitern']);
+
+        $this->assertSame([$klavier], $this->visible('kurse', "titel = 'KLAVIER einzel 45'"));
+        $this->assertSame([$gitarre], $this->visible('kurse', "titel <> 'klavier einzel 45'"), 'Leer ist auch nicht „ungleich“.');
+        $this->assertSame([$ohne], $this->visible('kurse', 'isblank(titel)'));
+        // Nummern vergibt SAFT beim Speichern (K-0001, K-0002, …).
+        $this->assertSame([$gitarre], $this->visible('kurse', "nummer = 'k-0002'"));
+        $this->assertSame([$klavier], $this->visible('kurse', "lehrperson.name = 'anna muster'"));
+        $this->assertSame([$klavier], $this->visible('kurse', "exists(lektionen, thema = 'TONLEITERN')"));
+        $this->assertSame("lehrperson.name = 'anna muster'", RowFilterTree::print(app(RowFilterAnalyzer::class)->compile("lehrperson.name = 'anna muster'", $this->table('kurse'))), 'Der Wert bleibt, wie geschrieben.');
     }
 
     public function test_paths_over_several_levels_read_with_trash(): void
@@ -224,8 +244,10 @@ class RowFilterCompilerTest extends DynamicDataTestCase
     public static function rejected(): array
     {
         return [
-            'Textfeld' => ["titel = 'A'", 'field_type', ['field' => 'titel']],
-            'Nummernkreis' => ["nummer = 'K-001'", 'field_type', ['field' => 'nummer']],
+            'mehrzeiliger Text' => ["notiz = 'A'", 'field_type', ['field' => 'notiz']],
+            'Text mit <' => ["titel < 'A'", 'operator', ['operator' => '<', 'field' => 'titel', 'allowed' => '= <>']],
+            'Text ohne Anführungszeichen' => ['titel = 5', 'text', ['field' => 'titel']],
+            'Text leer' => ["titel = ''", 'empty_text', ['field' => 'titel']],
             'Auswahl mit <' => ["status < 'offen'", 'operator', ['operator' => '<', 'field' => 'status', 'allowed' => '= <>']],
             'Auswahl anders geschrieben' => ["status = 'Offen'", 'choice', ['value' => 'Offen', 'field' => 'status', 'values' => 'offen, archiviert']],
             'Leertext' => ["status = ''", 'empty_text', ['field' => 'status']],

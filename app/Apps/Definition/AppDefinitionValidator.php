@@ -9,6 +9,7 @@ use App\DynamicData\RowAccess\RowFilterKeys;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Schema\IdentifierValidator;
 use App\Support\AppLocale;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
 /**
@@ -300,28 +301,38 @@ final class AppDefinitionValidator
                 $this->fail("roles[{$i}].name", __('apps.definition.errors.missing'));
             }
 
-            // Einschränkungen der Zeilenrechte (B-020 Z2d-d): Tabelle und alle Felder gehören zur Definition; den Baum
-            // selbst prüft der Installer gegen die angelegten Tabellen (RowFilterAnalyzer).
+            // Einschränkungen der Zeilenrechte (B-020 Z2d-d, Z3b): Tabelle und alle Felder beider Bäume (*sehen* `view`,
+            // *ändern* `change`, mindestens einer) gehören zur Definition; die Bäume selbst prüft der Installer gegen die
+            // angelegten Tabellen (RowFilterAnalyzer).
             foreach ((array) ($role['row_access'] ?? []) as $j => $restriction) {
                 $path = "roles[{$i}].row_access[{$j}]";
+                $restriction = (array) $restriction;
                 $tableKey = (string) ($restriction['table'] ?? '');
 
                 if (! in_array($tableKey, $tableKeys, true)) {
                     $this->fail("{$path}.table", __('apps.definition.errors.row_access_table', ['table' => $tableKey]));
                 }
 
-                if (! is_array($restriction['view'] ?? null) || $restriction['view'] === []) {
+                $trees = array_filter(Arr::only($restriction, ['view', 'change']), static fn (mixed $tree): bool => $tree !== null);
+
+                if ($trees === []) {
                     $this->fail("{$path}.view", __('apps.definition.errors.row_access_tree', ['table' => $tableKey]));
-
-                    continue;
                 }
 
-                foreach (array_diff(RowFilterKeys::fieldKeys($restriction['view']), $fieldKeys) as $missing) {
-                    $this->fail("{$path}.view", __('apps.definition.errors.row_access_field', ['table' => $tableKey, 'field' => $missing]));
-                }
+                foreach ($trees as $kind => $tree) {
+                    if (! is_array($tree) || $tree === []) {
+                        $this->fail("{$path}.{$kind}", __('apps.definition.errors.row_access_tree', ['table' => $tableKey]));
 
-                foreach (array_diff(RowFilterKeys::tableKeys($restriction['view']), $tableKeys) as $missing) {
-                    $this->fail("{$path}.view", __('apps.definition.errors.row_access_table', ['table' => $missing]));
+                        continue;
+                    }
+
+                    foreach (array_diff(RowFilterKeys::fieldKeys($tree), $fieldKeys) as $missing) {
+                        $this->fail("{$path}.{$kind}", __('apps.definition.errors.row_access_field', ['table' => $tableKey, 'field' => $missing]));
+                    }
+
+                    foreach (array_diff(RowFilterKeys::tableKeys($tree), $tableKeys) as $missing) {
+                        $this->fail("{$path}.{$kind}", __('apps.definition.errors.row_access_table', ['table' => $missing]));
+                    }
                 }
             }
 

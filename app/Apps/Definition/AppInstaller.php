@@ -355,18 +355,34 @@ final class AppInstaller
             }
 
             $table->load('fields');
-            $view = (array) ($restriction['view'] ?? []);
-            $fieldIds = CustomField::query()->whereIn('uuid', RowFilterKeys::fieldKeys($view))->pluck('id', 'uuid')->map(static fn (mixed $id): int => (int) $id)->all();
-            $tableIds = CustomTable::query()->whereIn('uuid', RowFilterKeys::tableKeys($view))->pluck('id', 'uuid')->map(static fn (mixed $id): int => (int) $id)->all();
+            $trees = [];
 
-            try {
-                $tree = $this->analyzer->compile(RowFilterTree::print(RowFilterKeys::toIds($view, $fieldIds, $tableIds)), $table);
-            } catch (InvalidArgumentException|BusinessRuleException $e) {
-                throw new BusinessRuleException(__('apps.install.errors.row_access_invalid', ['role' => $role->name, 'table' => $table->name, 'error' => $e->getMessage()]), 'apps.row_access', previous: $e);
+            // *sehen* und *ändern* (Z3b), jeder Baum für sich gegen die angelegte Tabelle kompiliert.
+            foreach (['view' => 'view_filter', 'change' => 'change_filter'] as $kind => $column) {
+                $keys = $restriction[$kind] ?? null;
+
+                if (! is_array($keys) || $keys === []) {
+                    $trees[$column] = null;
+
+                    continue;
+                }
+
+                $fieldIds = CustomField::query()->whereIn('uuid', RowFilterKeys::fieldKeys($keys))->pluck('id', 'uuid')->map(static fn (mixed $id): int => (int) $id)->all();
+                $tableIds = CustomTable::query()->whereIn('uuid', RowFilterKeys::tableKeys($keys))->pluck('id', 'uuid')->map(static fn (mixed $id): int => (int) $id)->all();
+
+                try {
+                    $trees[$column] = $this->analyzer->compile(RowFilterTree::print(RowFilterKeys::toIds($keys, $fieldIds, $tableIds)), $table);
+                } catch (InvalidArgumentException|BusinessRuleException $e) {
+                    throw new BusinessRuleException(__('apps.install.errors.row_access_invalid', ['role' => $role->name, 'table' => $table->name, 'error' => $e->getMessage()]), 'apps.row_access', previous: $e);
+                }
+            }
+
+            if ($trees['view_filter'] === null && $trees['change_filter'] === null) {
+                continue;
             }
 
             $keep[] = (int) $table->id;
-            RowRestriction::query()->updateOrCreate(['role_id' => $role->id, 'custom_table_id' => $table->id], ['view_filter' => $tree]);
+            RowRestriction::query()->updateOrCreate(['role_id' => $role->id, 'custom_table_id' => $table->id], $trees);
         }
 
         foreach ($role->rowRestrictions()->whereNotIn('custom_table_id', $keep)->get() as $stale) {
@@ -714,7 +730,7 @@ final class AppInstaller
             ? [...$r, 'row_access' => array_map(static fn (mixed $a): mixed => is_array($a) ? [
                 ...$a,
                 'table' => $keyMap[(string) ($a['table'] ?? '')] ?? ($a['table'] ?? null),
-                'view' => RowFilterKeys::rekey((array) ($a['view'] ?? []), $keyMap),
+                ...array_map(static fn (mixed $tree): mixed => is_array($tree) ? RowFilterKeys::rekey($tree, $keyMap) : $tree, Arr::only($a, ['view', 'change'])),
             ] : $a, (array) $r['row_access'])]
             : $r, $definition['roles']);
 

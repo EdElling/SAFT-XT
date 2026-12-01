@@ -29,6 +29,13 @@ final class PostgresQueryDialect implements QueryDialect
         $query->where($column, 'ilike', $pattern);
     }
 
+    public function whereTextEquals(Builder $query, string $column, string $operator, string $value): void
+    {
+        // Vergleich von text ist in PostgreSQL ohnehin genau (deterministische Kollation); lower() auf beiden Seiten.
+        // cast(): lower() hat seit PostgreSQL 14 mehrere Überladungen, ein Parameter ohne Typ wäre mehrdeutig.
+        $query->whereRaw('lower('.$query->getGrammar()->wrap($column).') '.($operator === '<>' ? '<>' : '=').' lower(cast(? as text))', [$value]);
+    }
+
     public function withTimeout(Connection $connection, int $seconds, Closure $work): mixed
     {
         // SET LOCAL gilt nur bis zum Ende der Transaktion.

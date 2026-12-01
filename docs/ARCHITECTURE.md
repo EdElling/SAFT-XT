@@ -667,6 +667,17 @@ no. n".
     `withoutRowAccess()`, which architecture test 4 counts as a read site) and is inherited via `nested()`. It is set
     for totals in the master, the rollback of an import and `DataTable` after `withoutAuthorization()`. If the rule is
     “all”, the phase costs no query.
+    *Addendum (01.12.2026, Z3b implemented, EdElling/SAFT-XT-planung#93):* The *change* restriction is a second field
+    “Change and delete only if …” in the role form for each table with a *Create*, *Edit* or *Delete* permission;
+    summary and test count (“Of these, changeable”) cover both trees, the app definition carries it as
+    `row_access[].change`. `ChangeableRecords` shows the Edit, Delete and Restore buttons only on records of the
+    `forWrite()` rule: without a query if the rule is “all” or `RowAccess::changesAllVisible()` holds (every role with
+    *view* has the action's permission without a *change* restriction – the list then only shows changeable records);
+    otherwise **one** query per page over the keys of the loaded page, memoized per `writeSignature()` so that Edit and
+    Delete share it when the same roles have both permissions. *Why:* a button that only leads to a rejection after the
+    click confuses; the phase remains the check, the buttons are convenience. One query per row would not be bearable
+    with 100 rows. *Consequence:* +1 query per page only with a *change* restriction (`RowAccessButtonsTest`), one read
+    site `system`.
 40. **Field type “user” like the person system columns; minimum version in the app definition** (29.11.2026, B-020
     Z1, ROW_ACCESS.md §4.3, §10). A user field stores the user ID as an integer with an index, without a foreign key
     and without a join; names are filled in by `UserNames` after the query (no. 31), import by e-mail, export with the
@@ -712,3 +723,17 @@ no. n".
     `AppInstaller::rowRestrictions()` translates them into ids and recompiles the tree against the created table – an
     invalid tree aborts the installation, otherwise the role would silently see everything; a copy remaps the keys with
     the map from `newKeys()`. In the change plan a changed `row_access` is risky, the executor replaces the role's state.
+41. **Text in restrictions ignoring case, via the dialect** (01.12.2026, B-020 Z3c, EdElling/SAFT-XT-planung#139,
+    ROW_ACCESS.md §4.2, FORMULA_SPEC §13). Single-line text and number sequences are allowed in restrictions, only with
+    `=` and `<>`. The comparison ignores upper and lower case and is otherwise exact (accents, trailing spaces,
+    ß ≠ ss), the same on all databases: `QueryDialect::whereTextEquals()` – PostgreSQL `lower()` on both sides, MySQL
+    and MariaDB `LOWER()` and a byte comparison, because the column's collation would otherwise skip accents and
+    trailing spaces. An empty text counts as blank like choice fields. This replaces “no text or number sequence
+    fields” from the addendum to no. 38 (Z2a-a, Z2a-a′). *Why:* restrictions often name the label of a lookup table
+    (`course_type.label = 'Single 45'`); without text one would have to fall back on the relation via fixed ids, which
+    Z2a-k excludes. Ignoring case matches what users expect; exact otherwise, so that PostgreSQL, MySQL and MariaDB
+    return the same records. *Consequence:* raw SQL for the comparison lives in `Reports/Dialects` (no. 3); a new
+    dialect must provide `whereTextEquals()` and pass the conformance cases. In the field, report and bulk edit
+    contexts, `=` on text stays exact – conformance cases differing only in case run only in the `row` context. Text
+    comparisons use no index (hint in the role form); a value no record has yields the hint “check the spelling”
+    (`RowFilterTextCheck`, read site `system`), not an error, because an app has no data yet when it is installed.

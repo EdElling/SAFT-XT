@@ -88,6 +88,44 @@ class RoleRowRestrictionTest extends DynamicDataTestCase
         $this->assertNotNull($this->restriction('bestellungen'));
     }
 
+    public function test_change_condition_is_saved_beside_the_view_condition_and_only_with_a_changing_right(): void
+    {
+        // Nur *sehen*: keine zweite Bedingung; ein Haken bei „ändern“ bringt sie (live).
+        Livewire::test(EditRole::class, ['record' => $this->role->getRouteKey()])
+            ->assertDontSeeHtml('data-row-access-change-input="kunden"')
+            ->fillForm(['data_permissions' => ['kunden' => ['view', 'update'], 'bestellungen' => ['view']]])
+            ->assertSeeHtml('data-row-access-change-input="kunden"')
+            ->assertDontSeeHtml('data-row-access-change-input="bestellungen"')
+            ->fillForm(['row_access.kunden' => "region = 'ost'", 'row_access_change.kunden' => 'betreuer = user()'])
+            ->assertSee('Ändern und Löschen nur, wenn „Betreuer“ die angemeldete Person ist.')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $kunden = $this->restriction('kunden');
+        $this->assertSame(['op' => '=', 'left' => ['field_id' => $this->fieldId('kunden', 'betreuer')], 'right' => ['call' => 'user']], $kunden?->change_filter);
+        $this->assertNotNull($kunden->view_filter);
+
+        // Nur *ändern* ohne *sehen*: bleibt; ungültig: Fehler am Feld.
+        Livewire::test(EditRole::class, ['record' => $this->role->getRouteKey()])
+            ->assertFormSet(['row_access.kunden' => "region = 'ost'", 'row_access_change.kunden' => 'betreuer = user()'])
+            ->fillForm(['row_access.kunden' => '', 'row_access_change.kunden' => "region = 'nord'"])
+            ->call('save')
+            ->assertHasFormErrors(['row_access_change.kunden'])
+            ->fillForm(['row_access_change.kunden' => "region = 'west'"])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertNull($this->restriction('kunden')?->view_filter);
+        $this->assertNotNull($this->restriction('kunden')?->change_filter);
+
+        // Ohne Recht anlegen, ändern oder löschen gilt sie nicht mehr und wird entfernt (mit ihr die ganze Zeile).
+        Livewire::test(EditRole::class, ['record' => $this->role->getRouteKey()])
+            ->fillForm(['data_permissions' => ['kunden' => ['view'], 'bestellungen' => ['view']]])
+            ->assertDontSeeHtml('data-row-access-change-input="kunden"')
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertNull($this->restriction('kunden'));
+    }
+
     public function test_row_permissions_tab_lists_only_the_tables_ticked_in_the_table_permissions_tab(): void
     {
         $this->role->revokePermissionTo(DataPermissions::name('bestellungen', 'view'));
@@ -112,7 +150,7 @@ class RoleRowRestrictionTest extends DynamicDataTestCase
     public function test_invalid_formula_is_an_error_at_the_field_with_position_and_nothing_is_saved(): void
     {
         Livewire::test(EditRole::class, ['record' => $this->role->getRouteKey()])
-            ->fillForm(['row_access.kunden' => "firma = 'Ost AG'"])
+            ->fillForm(['row_access.kunden' => "firma < 'Ost AG'"])
             ->call('save')
             ->assertHasFormErrors(['row_access.kunden']);
 
@@ -178,14 +216,22 @@ class RoleRowRestrictionTest extends DynamicDataTestCase
         $kunden = app(CustomTableLookup::class)->byName('kunden');
         $tree = app(RowFilterAnalyzer::class)->compile('betreuer = user()', $kunden);
 
-        $this->assertSame(['visible' => 1, 'total' => 3], app(RowRestrictionProbe::class)->count($anna, $kunden, $tree));
-        $this->assertSame(['visible' => 2, 'total' => 3], app(RowRestrictionProbe::class)->count($anna, $kunden, app(RowFilterAnalyzer::class)->compile("region = 'ost'", $kunden)));
+        $this->assertSame(['visible' => 1, 'total' => 3, 'changeable' => null], app(RowRestrictionProbe::class)->count($anna, $kunden, $tree));
+        $this->assertSame(['visible' => 2, 'total' => 3, 'changeable' => null], app(RowRestrictionProbe::class)->count($anna, $kunden, app(RowFilterAnalyzer::class)->compile("region = 'ost'", $kunden)));
         $this->assertTrue(auth()->user()->isSuperAdmin(), 'Die Anmeldung bleibt.');
 
         // Im Formular: Person wählen, Text mit Zahlen; Mitglieder der Rolle stehen zur Wahl.
         Livewire::test(EditRole::class, ['record' => $this->role->getRouteKey()])
             ->fillForm(['row_access.kunden' => 'betreuer = user()', 'row_access_probe.kunden' => $anna->id])
-            ->assertSee('Für Anna Muster wären 1 von 3 Datensätzen in „Kunden“ sichtbar.');
+            ->assertSee('Für Anna Muster wären 1 von 3 Datensätzen in „Kunden“ sichtbar.')
+            ->assertDontSee('Davon änderbar');
+
+        // Mit Bedingung *ändern* (Z3b): davon änderbar, *sehen* ∧ *ändern*.
+        $this->assertSame(['visible' => 2, 'total' => 3, 'changeable' => 1], app(RowRestrictionProbe::class)->count($anna, $kunden, app(RowFilterAnalyzer::class)->compile("region = 'ost'", $kunden), $tree));
+        $this->role->givePermissionTo(DataPermissions::name('kunden', 'update'));
+        Livewire::test(EditRole::class, ['record' => $this->role->getRouteKey()])
+            ->fillForm(['row_access.kunden' => "region = 'ost'", 'row_access_change.kunden' => 'betreuer = user()', 'row_access_probe.kunden' => $anna->id])
+            ->assertSee('Für Anna Muster wären 2 von 3 Datensätzen in „Kunden“ sichtbar. Davon änderbar: 1.');
     }
 
     public function test_hints_for_fields_without_index_and_for_the_activity_log_right(): void
@@ -200,6 +246,24 @@ class RoleRowRestrictionTest extends DynamicDataTestCase
 
         $component->fillForm(['permissions' => [(string) Permission::findByName('activity_log.view')->id]])
             ->assertSchemaComponentVisible('row-rights.row-access-activity-log');
+    }
+
+    public function test_text_comparison_hints_at_the_missing_index_and_at_values_without_a_match(): void
+    {
+        app(RecordWriter::class)->create($this->kunden, ['firma' => 'Ost AG', 'region' => 'ost']);
+
+        // Gross-/Kleinschreibung egal: Treffer, nur der Index-Hinweis für Text (nicht „Ohne Index“).
+        Livewire::test(EditRole::class, ['record' => $this->role->getRouteKey()])
+            ->fillForm(['row_access.kunden' => "firma = 'ost ag'", 'row_access.bestellungen' => "kunde_id.firma = 'Ost-AG'"])
+            ->assertSee('Textvergleiche nutzen keinen Index.')
+            ->assertDontSee('Ohne Index: „Firma“')
+            ->assertDontSee('Kein Datensatz in „Kunden“ hat „Firma“ = „ost ag“')
+            // Über den Pfad: geprüft in der Tabelle am Ende des Pfads.
+            ->assertSee('Kein Datensatz in „Kunden“ hat „Firma“ = „Ost-AG“ – Schreibweise prüfen.')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(['op' => '=', 'left' => ['field_id' => $this->fieldId('kunden', 'firma')], 'right' => ['str' => 'ost ag']], $this->restriction('kunden')?->view_filter, 'Hinweis, kein Fehler.');
     }
 
     public function test_picker_offers_fields_paths_and_the_master_shortcut(): void

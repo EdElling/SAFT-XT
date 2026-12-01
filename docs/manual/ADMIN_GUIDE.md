@@ -108,9 +108,13 @@ last tab **Permissions outside this app** (with a warning sign). Tabs without co
   Table permissions tab (a tick there makes the row appear immediately). A **condition** in the formula language restricts which records the role sees – in the list,
   detail tables, export, reports and documents; empty means all. Examples: `responsible = user()` (the signed-in
   person in the user field *Responsible*), `status = 'open'`, `course.teacher.user = user()` (path via relations),
-  `exists(registrations, participant = user())` (there is a child record). Allowed are choice, number, date, yes/no,
-  relation and user fields and the system columns, the comparisons `=`, `<>`, `<`, `<=`, `>`, `>=`, `and`, `or`,
-  brackets, `isblank(field)`, `user()`, `exists()` and `master()`; no text fields. The **building blocks** below the
+  `exists(registrations, participant = user())` (there is a child record). Allowed are choice, text, number
+  sequence, number, date, yes/no, relation and user fields and the system columns, the comparisons `=`, `<>`, `<`,
+  `<=`, `>`, `>=`, `and`, `or`, brackets, `isblank(field)`, `user()`, `exists()` and `master()`; no multi-line text.
+  **Text** (single-line text and number sequence) only compares with `=` and `<>`, ignoring upper and lower case,
+  otherwise exactly: `course_type.label = 'single 45'` matches “Single 45” but not “Single45” or “Single 45 ”; accents
+  count (é is not e). Below a condition with text, a hint says that text comparisons use no index, and “No record in
+  … has … – check the spelling” appears when a value currently occurs nowhere (only a hint; saving still works). The **building blocks** below the
   input insert fields, paths via relations, system columns, child tables and functions with a click; the **shortcut
   “like the master table”** writes `master(relation)`: a detail table (e.g. *Lessons*) thereby takes over the
   restriction of its master table (*Courses*) – a change there applies to all. The condition is checked while typing
@@ -134,6 +138,15 @@ last tab **Permissions outside this app** (with a warning sign). Tabs without co
   permission count for editing and only those with *Delete* for deleting: someone who sees all customers through one
   role but may edit only through another role with a condition edits only the customers of that condition. SAFT keeps
   totals in the master record up to date regardless.
+
+  **Change and delete only if …** – If the role has *Create*, *Edit* or *Delete* on the table, a second condition
+  appears below the first. It applies in addition to the first for creating, changing, deleting and restoring; empty
+  means all visible records. Example for *Courses*: above `teacher.user = user()`, below
+  `course_type.label = 'Single 45'` – the teacher sees all own courses but changes and deletes only individual
+  lessons. The summary names both (“Change and delete only if …”), the test count adds “Of these, changeable: …”. The
+  building blocks insert into the field clicked last. In the list, details, detail table and recycle bin, **Edit**,
+  **Delete** and **Restore** only appear on records the person may change or delete (one query per page); with
+  several roles, first and second condition apply together per role, and one role with the permission is enough.
 
 **Save** below the tabs saves all tabs together; each tab only changes its own permissions. The chosen tab stays
 open after saving and is part of the address (e.g. `…/edit?tab=data-rights`), so a link or reloading the page opens

@@ -190,7 +190,6 @@ class FormulaConformanceTest extends DynamicDataTestCase
 
             if (in_array('row', $case['contexts'], true)) {
                 $this->assertContains($case['expected'], ['0', '1'], 'Im Kontext Zeilenrecht ist ein Datensatz ausgewählt (1) oder nicht (0): '.$case['formula']);
-                $this->assertArrayNotHasKey('t', $case['fields'], 'Keine Textfelder im Kontext Zeilenrecht: '.$case['formula']);
             }
 
             $this->assertSame([], array_diff(array_keys($case['fields']), ['a', 'b', 'c', 'i', 't', 's', 'd', 'j']), $case['formula']);

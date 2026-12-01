@@ -228,7 +228,9 @@ records belong to it is set by the administration. If a record you need is missi
 You can only edit, delete and restore records your role may edit, and a new or changed record must still belong to
 them afterwards: someone who only edits customers of their region cannot give a customer another region (“After this
 change you would no longer be allowed to edit the record”). Such handovers are done by the administration or a role
-without restriction.
+without restriction. The **Edit**, **Delete** and **Restore** buttons only appear on records you may edit or
+delete; you can view the others. The administration can make changing narrower than seeing – e.g. see all courses but
+only change individual lessons.
 
 **Width:** A table is as wide as its columns. With few columns there is free space to the right, and the buttons of the row sit right next to the last column. If the columns do not fit into the window, the table is as wide as the window and can
 be scrolled horizontally. Summaries and detail tables in the master-detail view behave the same way.

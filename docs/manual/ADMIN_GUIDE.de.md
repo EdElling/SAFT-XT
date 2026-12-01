@@ -111,8 +111,13 @@ letzter Reiter **Rechte ausserhalb dieser App** (mit Warnzeichen). Reiter ohne I
   Detailtabellen, Export, Auswertungen und Dokumenten; leer heisst alle. Beispiele: `verantwortlich = user()` (die
   angemeldete Person im Benutzer-Feld *Verantwortlich*), `status = 'offen'`, `kurs.lehrperson.benutzer = user()`
   (Pfad über Verknüpfungen), `exists(anmeldungen, teilnehmer = user())` (es gibt einen Kind-Datensatz). Erlaubt sind
-  Auswahl-, Zahl-, Datum-, Ja/Nein-, Verknüpfungs- und Benutzer-Felder sowie die Systemspalten, Vergleiche `=`, `<>`,
-  `<`, `<=`, `>`, `>=`, `and`, `or`, Klammern, `isblank(feld)`, `user()`, `exists()` und `master()`; keine Textfelder.
+  Auswahl-, Text-, Nummernkreis-, Zahl-, Datum-, Ja/Nein-, Verknüpfungs- und Benutzer-Felder sowie die Systemspalten,
+  Vergleiche `=`, `<>`, `<`, `<=`, `>`, `>=`, `and`, `or`, Klammern, `isblank(feld)`, `user()`, `exists()` und
+  `master()`; kein mehrzeiliger Text. **Text** (einzeiliger Text und Nummernkreis) vergleicht nur mit `=` und `<>`,
+  ohne Beachtung der Gross-/Kleinschreibung, sonst genau: `kursart.bezeichnung = 'einzel 45'` trifft „Einzel 45“,
+  aber nicht „Einzel45“ oder „Einzel 45 “; Akzente zählen (é ist nicht e). Unter einer Bedingung mit Text erscheint
+  der Hinweis, dass Textvergleiche keinen Index nutzen, und „Kein Datensatz in … hat … – Schreibweise prüfen“, wenn
+  ein Wert zurzeit nirgends vorkommt (nur ein Hinweis; gespeichert wird trotzdem).
   Die **Bausteine** unter der Eingabe fügen Felder, Pfade über Verknüpfungen, Systemspalten, Kind-Tabellen und
   Funktionen per Klick ein; die **Kurzwahl „wie Master-Tabelle“** schreibt `master(verknüpfung)`: Eine Detailtabelle
   (z. B. *Lektionen*) übernimmt damit die Einschränkung ihrer Master-Tabelle (*Kurse*) – eine Änderung dort wirkt auf
@@ -138,6 +143,16 @@ letzter Reiter **Rechte ausserhalb dieser App** (mit Warnzeichen). Reiter ohne I
   mit dem Recht *Bearbeiten*, fürs Löschen nur die mit *Löschen*: Wer über eine Rolle alle Kunden sieht, aber nur über
   eine andere mit Bedingung bearbeiten darf, bearbeitet nur die Kunden dieser Bedingung. Summen im Master-Datensatz
   führt SAFT unabhängig davon nach.
+
+  **Ändern und Löschen nur, wenn …** – Hat die Rolle für die Tabelle *Anlegen*, *Bearbeiten* oder *Löschen*,
+  erscheint unter der ersten eine zweite Bedingung. Sie gilt zusätzlich zur ersten fürs Anlegen, Ändern, Löschen und
+  Wiederherstellen; leer heisst alle sichtbaren Datensätze. Beispiel bei *Kurse*: oben
+  `lehrperson.benutzer = user()`, unten `kursart.bezeichnung = 'Einzel 45'` – die Lehrperson sieht alle eigenen
+  Kurse, ändert und löscht aber nur Einzelkurse. Die Zusammenfassung nennt beide („Ändern und Löschen nur, wenn …“),
+  der Zähler zur Probe zusätzlich „Davon änderbar: …“. Die Bausteine fügen in das zuletzt angeklickte Feld ein. In
+  Liste, Details, Detailtabelle und Papierkorb stehen **Bearbeiten**, **Löschen** und **Wiederherstellen** nur bei
+  Datensätzen, die die Person ändern bzw. löschen darf (eine Abfrage je Seite); bei mehreren Rollen gilt je Rolle
+  erste und zweite Bedingung zusammen, und es genügt eine Rolle mit dem Recht.
 
 **Speichern** unter den Reitern speichert alle Reiter zusammen; jeder Reiter ändert dabei nur seine eigenen Rechte.
 Der gewählte Reiter bleibt nach dem Speichern offen und steht in der Adresse (z. B. `…/edit?tab=data-rights`), so

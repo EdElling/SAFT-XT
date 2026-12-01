@@ -1,9 +1,9 @@
 # Konzept: Rechte auf Zeilenebene in SAFT XT
 
-Stand: 30.11.2026 · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 geplant für
-v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b, Z2a, Z2b, Z2c, Z2d und Z3a am 30.11.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14, 16, 17, 18, 19, 20 und 21), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3b als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
+Stand: 01.12.2026 · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 für
+v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b, Z2a, Z2b, Z2c, Z2d und Z3a am 30.11.2026, Z3b und Z3c am 01.12.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14, 16, 17, 18, 19, 20, 21, 22 und 23), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3c als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
 27.11.2026, ergänzt um Hierarchien (Abschnitt 5) und Datenstufen des KI-Agenten (Abschnitt 10) · Backlog: B-020
-(Grundlage für B-134) · Architekturentscheidungen Nr. 37–40
+(Grundlage für B-134) · Architekturentscheidungen Nr. 37–41
 
 ## 1. Ziel
 
@@ -87,10 +87,12 @@ Auswertungen (`ReportExpression`), Nr. 38. FORMULA_SPEC bekommt dafür den Konte
 Funktionsmatrix, mit Leer-Regel und Fällen in der Konformitätstabelle auf allen drei Datenbanken. Erlaubt ist eine
 Teilmenge:
 
-- Felder der Tabelle vom Typ Auswahl, Zahl, Dezimal, Datum, Datum/Zeit, Ja/Nein, Verknüpfung und Benutzer sowie die
-  Systemspalten (`created_by`, `updated_by`, `created_at`, `updated_at`); **keine freien Textfelder und keine
-  Nummernkreise**, weil `=` auf Text in PostgreSQL Gross-/Kleinschreibung unterscheidet, in MySQL/MariaDB je nach
-  Kollation nicht (Z2a-a, Z2a-a′)
+- Felder der Tabelle vom Typ Auswahl, Text (einzeilig), Nummernkreis, Zahl, Dezimal, Datum, Datum/Zeit, Ja/Nein,
+  Verknüpfung und Benutzer sowie die Systemspalten (`created_by`, `updated_by`, `created_at`, `updated_at`); kein
+  mehrzeiliger Text. **Text** vergleicht nur mit `=`/`<>`, ohne Unterscheidung von Gross- und Kleinschreibung und sonst
+  genau, auf allen Datenbanken gleich über `QueryDialect::whereTextEquals()` (Z3c, Nr. 41; ersetzt Z2a-a/Z2a-a′, die
+  Text wegen der Kollation ausschlossen). Ein Hinweis meldet Werte, die in der Tabelle des Felds nicht vorkommen
+  („Schreibweise prüfen“)
 - Vergleiche `=` und `<>`; `<`, `<=`, `>`, `>=` nur bei Zahl und Datum (Z2a-b); `and`, `or`, Klammern; links ein Feld,
   ein Pfad oder eine Systemspalte, rechts ein fester Wert oder `user()` (Z2a-j); Personen nur mit `user()`,
   Verknüpfungen nur als Pfad, mit `master()` oder `isblank()`, keine festen IDs (Z2a-k); leer als `isblank(x)` (Z2a-i)
@@ -130,7 +132,7 @@ Bedingung damit gilt als nicht erfüllt (Z2a-g).
 
 Ein **`RowFilterCompiler`** übersetzt den JSON-Baum der Formel in Aufrufe des Query Builders. Pfade werden zu
 `whereIn(fk, Unterabfrage)`, `exists()` zu `whereExists`; Werte der Person (`user()`, später `me()`, Knotenlisten)
-werden als feste Werte gesetzt. Es entsteht kein Raw-SQL und kein Dialekt-Code. Der `FormulaCheck` prüft beim
+werden als feste Werte gesetzt. Es entsteht kein Raw-SQL; einzig der Textvergleich geht über den Dialekt (Z3c, Nr. 41). Der `FormulaCheck` prüft beim
 Speichern der Rolle, ob die Formel gültig ist und nur diese Teilmenge nutzt.
 
 ### 4.3 Person und Datensatz verbinden
@@ -250,7 +252,7 @@ haben ein Knotenfeld `einheit` (Organigramm). Rolle *Verkauf* mit Kurzwahl „na
 | Aktion | Wirkung der Einschränkung |
 |---|---|
 | **sehen** | Liste, Detailtabellen, Suche, Anzahl, Seitenzahlen, „alle auswählen“, Datensatz öffnen (Adresse von Hand → 404), Papierkorb, Verlauf am Datensatz |
-| **ändern** | Knopf nur bei zulässigen Datensätzen (eine Abfrage je Seite mit den änderbaren IDs); nach dem Speichern muss der Datensatz die Einschränkung **weiter** erfüllen. Man kann einen Datensatz nicht „aus der eigenen Sicht schieben“; Übergaben macht eine Rolle ohne Einschränkung. |
+| **ändern** | Knopf nur bei zulässigen Datensätzen (eine Abfrage je Seite mit den änderbaren IDs, keine ohne Einschränkung *ändern*; `ChangeableRecords`, Z3b); nach dem Speichern muss der Datensatz die Einschränkung **weiter** erfüllen. Man kann einen Datensatz nicht „aus der eigenen Sicht schieben“; Übergaben macht eine Rolle ohne Einschränkung. |
 | **anlegen** | Der neue Datensatz muss die Einschränkung für *ändern* erfüllen (z. B. Präsenz nur zu eigenen Lektionen). Ein Benutzer-Feld lässt sich mit „ich“ vorbelegen. |
 | **löschen** | wie *ändern*, geprüft am Stand vor dem Löschen |
 | **wiederherstellen** (Papierkorb) | wie *ändern* |
@@ -373,16 +375,18 @@ Tabellenrechte ein Recht hat (`RowRestrictionFields`; die Matrix ist live, ein H
 erscheinen; Z2d-j). Je Zeile
 der Formeleditor wie im Table-Designer (Textarea mit Prüfung beim Tippen über `RowFilterAnalyzer::compile()`, Fehler
 mit Stelle am Feld; Bausteine: Felder, Pfade über Verknüpfungen eine Ebene tief, Systemspalten, Kind-Tabellen für
-`exists()`, Funktionen und Vergleiche; **Kurzwahl „wie Master-Tabelle“** je Verknüpfung schreibt `master(…)`) und
-optional ab Z3b „**Ändern und Löschen nur, wenn …**“. Neben jeder Einschränkung stehen:
+`exists()`, Funktionen und Vergleiche; **Kurzwahl „wie Master-Tabelle“** je Verknüpfung schreibt `master(…)`) und,
+sobald die Rolle *Anlegen*, *Bearbeiten* oder *Löschen* hat, das zweite Feld „**Ändern und Löschen nur, wenn …**“
+(Z3b; die Bausteine fügen in das zuletzt angeklickte Feld ein). Neben jeder Einschränkung stehen:
 
 - eine **Zusammenfassung in Worten** als Beschreibung der Zeile: „Nur Kurse, bei denen ‚Verantwortlich‘ die angemeldete
   Person ist.“ (`RowFilterSummary`, Texte `row_access.summary.*` in `lang/`), nicht gespeichert.
 - ein **Zähler zur Probe**: „Für Anna Muster wären 12 von 340 Datensätzen in ‚Kurse‘ sichtbar.“ für eine wählbare
   Person (Mitglieder der Rolle, sonst aktive Personen mit einer Rolle der App; `RowRestrictionProbe` über
-  `RowAccess::ruleForPerson()`, Z2d-b)
+  `RowAccess::ruleForPerson()`, Z2d-b), mit Einschränkung *ändern* zusätzlich „Davon änderbar: …“ (Z3b)
 - ein Hinweis bei Feldern ohne Index (`CustomField::needsIndex()`, nicht eindeutig) unter der Eingabe und ein Callout
-  bei `activity_log.view` (Abschnitt 7)
+  bei `activity_log.view` (Abschnitt 7); bei Text der Hinweis, dass Textvergleiche keinen Index nutzen, und je Wert
+  ohne Treffer „Kein Datensatz in … hat … – Schreibweise prüfen“ (`RowFilterTextCheck`, Z3c)
 
 **Datenansicht:** Ein kleiner Hinweis über der Liste „Eingeschränkte Ansicht (Rolle „Lehrperson“)“ und als
 Beschreibung jeder eingeschränkten Detailtabelle, damit niemand fehlende Datensätze für einen Fehler hält. Genannt
@@ -454,12 +458,13 @@ eine Einschränkung anlegen; Commits davor ändern für Anwender nichts.
 | **Z2c Übrige Lesestellen** | Auswertungen je Alias, `ReportLinks`, Export, Dokumente, Dateien, Sammeländerung, Kopieren, Import-Zuordnung, Verlauf, Inventur der Query-Builder-Lesestellen, Datenstände, **Plugin-API 1.13** (Schnappschuss, Changelog, Entwicklerhandbuch, Beispiel-Plugins, Hinweis im Systemprotokoll bei Listenern), Sicherheitstests mit Meta-Test | L |
 | **Z2d Rollenformular und Ansicht** (umgesetzt 30.11.2026) | Einschränkung *sehen* im Rollenformular (Editor mit Pfaden, Kurzwahl „wie Master-Tabelle“, Zusammenfassung, Zähler, Hinweise), „Eingeschränkte Ansicht“, „Ansicht als Rolle und Person“ (Session, `work_items.simulated_user_id`, Migration), `saft-app/1` mit `row_access` und `saft_min`, Änderungsplan „heikel“, Handbücher | L |
 | **Z3a Schreibphase** (umgesetzt 30.11.2026) | Phase „Zeilenrecht“ (Abschnitt 6.1) mit Klammerung je Rolle und Test, `WriteOptions::withoutRowAccessCheck()`, Verknüpfungsziel sichtbar, Import, Sammeländerung, Rückgängig, Papierkorb, Plugin-API (Verhalten, ohne neue Signatur), Meldungen | M |
-| **Z3b Ändern im Rollenformular** | zweite Einschränkung „Ändern und Löschen nur, wenn …“, Knöpfe je Zeile, App-Definition, Handbücher | M |
+| **Z3b Ändern im Rollenformular** (umgesetzt 01.12.2026) | zweite Einschränkung „Ändern und Löschen nur, wenn …“, Knöpfe je Zeile, App-Definition, Handbücher | M |
+| **Z3c Text in Einschränkungen** (umgesetzt 01.12.2026, nachträglich in v0.12.0) | Text und Nummernkreis mit `=`/`<>` ohne Gross-/Kleinschreibung über den Dialekt (Nr. 41), Hinweise im Rollenformular, Konformitätsfälle | M |
 | **Z4 Personen-Tabellen** | `me('tabelle')`, `has_role()`; Musikschule: *Lehrpersonen* mit Benutzer-Feld, Rolle „Lehrperson“ (B-134) als Prüfstein | später |
 | **Z5 Über App-Grenzen** | Einschränkung für Leser anderer Apps auf freigegebenen Tabellen; KI-Assistent im Rollenformular | später |
 | **Z6 Hierarchien** | Bäume und Knoten (`hierarchy_nodes`), Closure-Tabelle, Zuordnung Person → Knoten mit „inklusive untergeordnete“, Hauptknoten und gültig ab/bis, Feldtyp „Knoten“ (Spalte je Baum) mit Vorbelegung, `within()`, Kurzwahl im Rollenformular, Werkzeug „Knoten auflösen“, App-Definition | später |
 
-Reihenfolge im Release: E1 → E2 (I18N.md) → Z1a → Z1b → Z2a → Z2b → Z2c → Z2d → Z3a → Z3b; Browser-Suite auf
+Reihenfolge im Release: E1 → E2 (I18N.md) → Z1a → Z1b → Z2a → Z2b → Z2c → Z2d → Z3a → Z3b → Z3c; Browser-Suite auf
 `release/0.12`.
 
 ## 12. Abgrenzung
@@ -554,7 +559,7 @@ Begründung und hält das im Abschnitt „Ergebnis“ des Etappen-Issues fest.
       Plugin-API, Sammeländerung und Rückgängig; der Import sichert die Existenz schon bei der Zuordnung. Nachtrag zu
       Nr. 40 in ARCHITECTURE.
 17. **Entscheide zur Umsetzung von Z2a** (29.11.2026, nach Empfehlung; Vorplanung in #88):
-    - **Z2a-a** keine freien Textfelder in Einschränkungen (Kollation), erlaubt sind Auswahl, Zahl, Dezimal, Datum,
+    - **Z2a-a** (*abgelöst durch Z3c, Nr. 23*) keine freien Textfelder in Einschränkungen (Kollation), erlaubt sind Auswahl, Zahl, Dezimal, Datum,
       Datum/Zeit, Ja/Nein, Verknüpfung, Benutzer, Nummernkreis und die Systemspalten.
     - **Z2a-b** `<`/`>` nur bei Zahl und Datum, Auswahl nur `=`/`<>`.
     - **Z2a-c** `exists()` ohne Papierkorb, Pfade und `master()` mit Papierkorb.
@@ -711,3 +716,30 @@ Begründung und hält das im Abschnitt „Ergebnis“ des Etappen-Issues fest.
       ROL-32). Handbücher: Anwender 4.1, FAQ (neue Frage), Admin Kap. 2,
       Entwickler (Plugin-API, Changelog 1.13, Schreibweg), je de/en/fr/it bzw. de/en. Nachtrag zu Nr. 39 in
       ARCHITECTURE.
+22. **Entscheide zur Umsetzung von Z3b** (01.12.2026, nach Empfehlung; #93):
+    - **Z3b-a** Das zweite Feld erscheint nur bei einem Recht *Anlegen*, *Bearbeiten* oder *Löschen*; es wird über das
+      erste gespeichert (eine Zeile `row_restrictions` mit beiden Bäumen, entfällt, wenn beide leer sind).
+    - **Z3b-b** Die Knöpfe Bearbeiten, Löschen und Wiederherstellen (wie *ändern*) folgen `forWrite()`; eine Abfrage je
+      Seite über die Schlüssel der geladenen Seite, keine, wenn jede Rolle mit *sehen* das Recht der Aktion ohne
+      Einschränkung *ändern* hat (`changesAllVisible()`). Ein bereits geöffnetes Formular bleibt sichtbar.
+    - **Z3b-c** Zähler zur Probe mit „Davon änderbar“ (*sehen* ∧ *ändern* derselben Rolle); die Bausteine fügen in das
+      zuletzt angeklickte Formelfeld ein.
+    - **Z3b-d** App-Definition: `row_access[].change`/`change_formula`, ein Eintrag braucht `view` oder `change`.
+    - **Ergebnis (01.12.2026, umgesetzt, #93):** Z3b-a bis Z3b-d bestätigt, GUI am 01.12.2026 abgenommen. Neue Klasse
+      `ChangeableRecords` (`system` 1 in `read-sites.json`), keine Migration, Plugin-API unverändert. Tests
+      `RowAccessButtonsTest` (Liste, Klammerung, Papierkorb, Details, Detailtabelle, genau eine Abfrage mehr),
+      `RoleRowRestrictionTest`, `AppDefinitionTest`, `AppInstallerTest`; Browser `RowAccessTest` ROL-33 und ROL-34.
+      Handbücher: Anwender 4.1, FAQ (neue Frage), Admin Kap. 2, Entwickler (Zeilenrechte, App-Definition), je
+      de/en/fr/it bzw. de/en. Nachtrag zu Nr. 39 in ARCHITECTURE.
+23. **Entscheide zu Z3c, Text in Einschränkungen** (01.12.2026, nach Abnahme von Z3b gewünscht; #139):
+    - **Z3c-a** Text (einzeilig) und Nummernkreis mit `=`/`<>`; `<`/`>` und mehrzeiliger Text bleiben abgelehnt.
+    - **Z3c-b** Vergleich ohne Gross-/Kleinschreibung, sonst genau (Akzente, Leerzeichen am Ende, ß ≠ ss), über
+      `QueryDialect::whereTextEquals()`. Bewusste Abweichung vom Feldkontext, in dem `=` genau bleibt.
+    - **Z3c-c** Hinweise im Rollenformular statt Fehler: Textvergleiche ohne Index, Wert ohne Treffer („Schreibweise
+      prüfen“).
+    - **Ergebnis (01.12.2026, umgesetzt, #139):** Z3c-a bis Z3c-c bestätigt, GUI mit Z3b abgenommen; geprüft an der
+      Musikschule (`kursart.bezeichnung = 'einzel 45'` trifft 10 von 21 Kursen, `'Einzel45'` keinen, mit Hinweis). Neue
+      Klasse `RowFilterTextCheck` (`system` 1), Methode `whereTextEquals()` in beiden Dialekten, elf
+      Konformitätsfälle (Fälle nur in der Schreibweise im Kontext `row`), keine Migration. Tests
+      `RowFilterCompilerTest`, `FormulaConformanceTest` (pgsql, MySQL, MariaDB), `RoleRowRestrictionTest`; Browser
+      ROL-33. FORMULA_SPEC §13, neue Entscheidung Nr. 41 in ARCHITECTURE.

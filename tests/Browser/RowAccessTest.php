@@ -19,7 +19,10 @@ use Laravel\Dusk\Browser;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\DuskTestCase;
 
-/** Zeilenrechte in der Oberfläche (B-020 Z2d, Bereich ROL): Rollenformular, Hinweis, Ansicht als Rolle und Person. */
+/**
+ * Zeilenrechte in der Oberfläche (B-020 Z2d–Z3c, Bereich ROL): Rollenformular, Hinweis, Ansicht als Rolle und Person,
+ * Schreiben, Ändern und Löschen nur bei bestimmten Datensätzen, Textvergleich.
+ */
 class RowAccessTest extends DuskTestCase
 {
     private const string ADMIN = 'admin@example.com';
@@ -73,6 +76,21 @@ class RowAccessTest extends DuskTestCase
             'custom_table_id' => $this->kunden->id,
             'view_filter' => app(RowFilterAnalyzer::class)->compile($formula, $this->kunden),
         ]);
+    }
+
+    /** Einschränkung *ändern* zur bestehenden Einschränkung der Rolle auf „kunden“ (Z3b). */
+    private function restrictChanges(string $formula): void
+    {
+        RowRestriction::query()->where('role_id', $this->role->id)->where('custom_table_id', $this->kunden->id)->sole()
+            ->update(['change_filter' => app(RowFilterAnalyzer::class)->compile($formula, $this->kunden)]);
+    }
+
+    /** Anzahl der Knöpfe mit dieser Beschriftung in der Zeile des Kunden. */
+    private function buttonsInRow(Browser $browser, string $firma, string $label): int
+    {
+        $xpath = "//tr[contains(@class, 'fi-ta-row')][contains(., '{$firma}')]//button[normalize-space(.)='{$label}' or @aria-label='{$label}']";
+
+        return (int) $browser->script('return document.evaluate('.json_encode($xpath).', document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null).snapshotLength;')[0];
     }
 
     /** Der Rolle weitere Datenrechte auf „kunden“ geben (Z3a). */
@@ -241,5 +259,54 @@ class RowAccessTest extends DuskTestCase
         });
 
         $this->assertSame(['Ost AG' => 'ost', 'Ost GmbH' => 'ost', 'West AG' => 'west'], $this->regions());
+    }
+
+    /** ROL-33: Zweite Bedingung „Ändern und Löschen nur, wenn …“ mit Textvergleich, Hinweisen und Zähler (Z3b, Z3c). */
+    public function test_change_restriction_with_text_comparison_is_entered_in_the_role_form(): void
+    {
+        $this->restrict("region = 'ost'");
+        $this->grant('update');
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)->visit("/admin/roles/{$this->role->id}/edit?tab=row-rights")
+                ->waitFor('[data-row-access-table="kunden"]', 15);
+            $browser->script("document.querySelector('[data-row-access-table=\"kunden\"] button').click()");
+            $browser->waitFor('textarea[data-row-access-change-input="kunden"]', 15)
+                ->type('textarea[data-row-access-change-input="kunden"]', "firma = 'Nord AG'")
+                ->waitForText('Kein Datensatz in „Kunden“ hat „Firma“ = „Nord AG“ – Schreibweise prüfen.', 15)
+                ->assertSee('Textvergleiche nutzen keinen Index.')
+                // Gross-/Kleinschreibung zählt nicht: „ost ag“ trifft „Ost AG“.
+                ->type('textarea[data-row-access-change-input="kunden"]', "firma = 'ost ag'")
+                ->waitForText('Ändern und Löschen nur, wenn „Firma“ „ost ag“ ist.', 15)
+                ->assertDontSee('Schreibweise prüfen');
+
+            $browser->click('[data-row-access-probe="kunden"] button')->pause(700);
+            $browser->script("Array.from(document.querySelectorAll('.fi-select-input-option')).find((o) => o.offsetParent !== null && o.textContent.includes('Anna Muster'))?.click()");
+            $browser->waitForText('Für Anna Muster wären 2 von 3 Datensätzen in „Kunden“ sichtbar. Davon änderbar: 1.', 15);
+
+            $browser->press('Speichern')->waitForText('Gespeichert', 15);
+        });
+
+        $restriction = RowRestriction::query()->where('role_id', $this->role->id)->sole();
+        $this->assertSame('=', $restriction->view_filter['op']);
+        $this->assertSame(['str' => 'ost ag'], $restriction->change_filter['right']);
+    }
+
+    /** ROL-34: Bearbeiten und Löschen stehen nur bei Datensätzen, die die Person ändern darf; ansehen geht bei allen (Z3b). */
+    public function test_edit_and_delete_buttons_only_on_changeable_records(): void
+    {
+        $this->restrict("region = 'ost'");
+        $this->restrictChanges("firma = 'ost ag'");
+        $this->grant('update', 'delete');
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ANNA)->visit('/admin/data/kunden')->waitForText('Ost GmbH', 15)->pause(500);
+
+            $this->assertSame(1, $this->buttonsInRow($browser, 'Ost AG', 'Bearbeiten'), 'Bearbeiten bei Ost AG');
+            $this->assertSame(1, $this->buttonsInRow($browser, 'Ost AG', 'Löschen'), 'Löschen bei Ost AG');
+            $this->assertSame(0, $this->buttonsInRow($browser, 'Ost GmbH', 'Bearbeiten'), 'kein Bearbeiten bei Ost GmbH');
+            $this->assertSame(0, $this->buttonsInRow($browser, 'Ost GmbH', 'Löschen'), 'kein Löschen bei Ost GmbH');
+            $this->assertSame(1, $this->buttonsInRow($browser, 'Ost GmbH', 'Ansehen'), 'Ansehen bei Ost GmbH');
+        });
     }
 }

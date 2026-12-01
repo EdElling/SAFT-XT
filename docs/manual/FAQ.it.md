@@ -355,3 +355,11 @@ record così»), all’importazione (il messaggio indica la riga, non viene impo
 all’annullamento. «Il record collegato non è visibile per te» significa: il collegamento scelto punta a un record che
 il vostro ruolo non vede. Vedere
 [Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).
+
+### Perché in alcuni record mancano «Modifica» o «Elimina»?
+
+Il vostro ruolo può modificare o eliminare solo determinati record, anche se può vederne di più – per esempio vedere
+tutti i corsi, ma modificare solo i corsi individuali. **Modifica**, **Elimina** e **Ripristina** compaiono allora solo
+sui record che potete modificare, nell’elenco, nei dettagli e nelle tabelle di dettaglio; potete visualizzare tutti i
+record visibili. La condizione la stabilisce l’amministrazione nel ruolo («Modificare ed eliminare solo se …»). Vedere
+[Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).

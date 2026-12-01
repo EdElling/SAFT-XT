@@ -924,7 +924,7 @@ erzeugt (`App\Apps\Definition\AppDefinition`).
 | `plugins` | benötigte Plugins mit installierter Version |
 | `tables` | Tabellen im Eingabeformat des Table-Designers wie `saft-schema/1` (Felder mit Optionen und Feldregeln, Tabellenregeln, Details), zusätzlich `key` je Tabelle und Feld |
 | `external_tables` | angebundene Tabellen nur als Verweis (Name, Bezeichnung, Name der Verbindung – ohne Zugangsdaten) |
-| `report_links`, `reports`, `menus`, `roles`, `tasks` | wie im Konfigurationspaket, je mit `key`; Menüs mit Pfad („Lager › Artikel“), Eltern vor Kindern; Rollen zusätzlich `row_access` (nur wenn vorhanden): je Tabelle `table` (Schlüssel der Tabelle), `view` (Baum der Einschränkung *sehen* mit `field_key`, `path_keys`, `master_key`, `exists.table_key`/`via_key` statt IDs) und `formula` (Text nur zur Lesbarkeit) |
+| `report_links`, `reports`, `menus`, `roles`, `tasks` | wie im Konfigurationspaket, je mit `key`; Menüs mit Pfad („Lager › Artikel“), Eltern vor Kindern; Rollen zusätzlich `row_access` (nur wenn vorhanden): je Tabelle `table` (Schlüssel der Tabelle), `view` (Baum der Einschränkung *sehen* mit `field_key`, `path_keys`, `master_key`, `exists.table_key`/`via_key` statt IDs) und `formula` (Text nur zur Lesbarkeit), `change` und `change_formula` ebenso für die Einschränkung *ändern* (ab v0.12.0); mindestens einer der beiden Bäume |
 | `documents` | Dokumentvorlagen (Teil `documents`): `key`, `name`, `table` (Grundtabelle), `recipient`, `body`, `file_name`, `language_field`, `file_field` (Feldnamen der Grundtabelle), `email_to`, `email_subject`, `email_body`, `email_reply_to` (E-Mail mit Platzhaltern), `qr_bill` (QR-Rechnung: `enabled`, `position` `page`/`bottom`, `amount`, `currency`, `reference`, `message`, `debtor_name`, `debtor_street`, `debtor_building_number`, `debtor_postal_code`, `debtor_city`, `debtor_country` – Texte mit Platzhaltern), `formats` (`pdf`, `docx` oder `both`; fehlt der Schlüssel, gilt `pdf`), `is_active`, `sort_order`. Abschnitte `{{#tabelle}}` nennen Kind-Tabellen beim Namen; eine Kopie mit neuem Präfix benennt sie um. Das Briefpapier gehört nicht dazu |
 | `parts` | die gewählten Teile: `reports`, `roles`, `tasks`, `documents`, `manual` (`AppDefinition::PARTS`) |
 
@@ -1128,12 +1128,12 @@ irgendeiner Sprache. Sortiert wird in PHP (`Menu::sortByLabel()`), weil Systemme
 nie als Text; den Text erzeugt `RowFilterTree::print()` über den `Printer`. Geprüft wird beim Speichern mit
 `RowFilterAnalyzer::compile($formel, $tabelle)`: eine Teilmenge der Formelsprache (Vergleich Feld, Pfad oder Systemspalte
 gegen festen Wert bzw. `user()`, `and`/`or`, `isblank()`, `exists(kind, bedingung[, verknüpfung])`, `master(verknüpfung)`;
-keine Text- und Nummernkreisfelder, keine festen IDs, höchstens 5 Ebenen, Pfade nur innerhalb einer Verbindung), die
+Text und Nummernkreis nur mit `=`/`<>` (Z3c), keine festen IDs, höchstens 5 Ebenen, Pfade nur innerhalb einer Verbindung), die
 Einzelheiten in [FORMULA_SPEC.md](../concept/FORMULA_SPEC.md) Abschnitt 13. `RowFilterCompiler::prepare()` übersetzt den
-Baum in Aufrufe des Query Builders (kein Raw-SQL, kein Dialekt) und wirft, wenn er nicht mehr gültig ist.
+Baum in Aufrufe des Query Builders (kein Raw-SQL; nur der Textvergleich geht über den Dialekt, siehe unten) und wirft, wenn er nicht mehr gültig ist.
 `App\DynamicData\RowAccess\RowAccess::rule($tabelle, $aktion)` liefert die `RowRule` der Person (alle, keine oder Oder
 über die Rollen; je Rolle *sehen* ∧ *ändern* für `create`, `update`, `delete`), gehalten je Person, simulierten Rollen
-und App; `RowRule::apply($query, $alias, $schlüssel)` hängt sie an eine Abfrage. Im Schreibweg wirkt das noch nicht (Z3a). Ein Feld, das eine Einschränkung nennt, lässt sich nicht entfernen,
+und App; `RowRule::apply($query, $alias, $schlüssel)` hängt sie an eine Abfrage. Im Schreibweg wirkt sie über `forWrite()` (Z3a). Ein Feld, das eine Einschränkung nennt, lässt sich nicht entfernen,
 deaktivieren oder im Typ ändern (`RowRestrictionUsages`); Umbenennen ist frei. Neue Formelfunktionen für diesen Kontext
 trägt man zuerst in die Matrix der Spezifikation ein (`FormulaSpecTest` vergleicht die Spalte „Zeilenrecht“ mit
 `RowFilterAnalyzer::FUNCTIONS` und `RESERVED`) und ergänzt Fälle mit Kontext `row` in der Konformitätstabelle.
@@ -1212,6 +1212,29 @@ Schreibvorgänge erben die Option über `nested()`. Der Name ist bewusst nicht `
 Architekturtest 4 diesen Aufruf als Lesestelle zählt. Import, Sammeländerung (Probelauf), Rückgängig und Papierkorb
 brauchen keinen eigenen Mechanismus: Die `BusinessRuleException` der Phase scheitert dort je Zeile bzw. Datensatz
 wie jede andere Prüfung; der Import meldet sie mit Zeilennummer. Tests: `RowAccessWriteTest`.
+
+**Ändern und Löschen im Rollenformular, Knöpfe je Zeile (B-020 Z3b, Nr. 39).** `RowRestrictionFields` zeigt je Tabelle
+mit einem Recht *Anlegen*, *Bearbeiten* oder *Löschen* ein zweites Feld `row_access_change.<tabelle>` (nicht
+dehydriert, gespeichert über das erste) für `change_filter`; Zusammenfassung und Hinweise decken beide Bäume ab,
+`RowRestrictionProbe::count()` liefert zusätzlich `changeable` über `RowAccess::ruleForPerson($person, $tabelle,
+$sehen, $ändern)`. Die Knöpfe Bearbeiten, Löschen und Wiederherstellen in `DynamicRecordActions` fragen
+`App\DynamicData\RowAccess\ChangeableRecords::allows($tabelle, $aktion, $datensatz, $livewire)`: Regel „alle“ oder
+`RowAccess::changesAllVisible()` (jede Rolle mit *sehen* hat das Recht der Aktion ohne `change_filter`) – ohne
+Abfrage; sonst **eine** Abfrage je Seite über die Schlüssel der geladenen Seite (`cachedTableRecords`, ohne Laden),
+gemerkt je `RowAccess::writeSignature()` (gleiche Rollen mit beiden Rechten teilen die Abfrage; `flush()` macht die
+Signatur ungültig). Lesestelle `system` in `read-sites.json`; der `RowWriteGuard` bleibt die Prüfung, die Knöpfe sind
+nur Komfort. Ein bereits geöffnetes Formular bleibt sichtbar (die Aktion ist gemountet). Tests:
+`RowAccessButtonsTest`. In `saft-app/1` steht die Einschränkung als `row_access[].change`/`change_formula`.
+
+**Text in Einschränkungen (B-020 Z3c, Nr. 41).** Einzeiliger Text und Nummernkreis sind die Art
+`RowFilterTypes::TEXT` mit `=`/`<>`. Verglichen wird ohne Unterscheidung von Gross- und Kleinschreibung, sonst genau,
+über `QueryDialect::whereTextEquals($query, $spalte, $op, $wert)`: PostgreSQL `lower(spalte) = lower(?)`, MySQL und
+MariaDB `CAST(LOWER(CONVERT(spalte USING utf8mb4)) AS BINARY)` auf beiden Seiten – sonst würde die Kollation der Spalte
+Akzente und Leerzeichen am Ende übergehen. `<>` und `isblank()` behandeln einen leeren Text wie bei Auswahlfeldern.
+Die Formelsprache selbst bleibt in den anderen Kontexten genau (Konformitätsfälle mit Unterschied nur in der
+Schreibweise laufen nur im Kontext `row`). `RowFilterTextCheck::unmatched($baum)` liefert für den Hinweis im
+Rollenformular die Vergleiche `=` ohne Treffer in der Tabelle des Felds (Lesestelle `system`). Ein neuer Dialekt
+braucht `whereTextEquals()` und muss `formula-conformance.json` bestehen.
 
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 

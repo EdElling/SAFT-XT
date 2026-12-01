@@ -364,3 +364,12 @@ contrôle s’applique à la création (« Vous ne pouvez pas créer cet enregis
 nomme la ligne, rien n’est importé), à la modification groupée et à l’annulation. « L’enregistrement lié n’est pas
 visible pour vous » signifie : la liaison choisie pointe vers un enregistrement que votre rôle ne voit pas. Voir
 [Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).
+
+### Pourquoi « Modifier » ou « Supprimer » manque-t-il sur certains enregistrements ?
+
+Votre rôle ne peut modifier ou supprimer que certains enregistrements, même s’il peut en voir davantage – p. ex. voir
+tous les cours, mais ne modifier que les cours individuels. **Modifier**, **Supprimer** et **Restaurer** n’apparaissent
+alors que sur les enregistrements que vous pouvez modifier, dans la liste, dans les détails et dans les tables de
+détail ; vous pouvez consulter tous les enregistrements visibles. La condition est définie par l’administration dans le
+rôle (« Modifier et supprimer seulement si … »). Voir
+[Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).

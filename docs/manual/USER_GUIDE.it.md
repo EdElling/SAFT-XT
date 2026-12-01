@@ -234,7 +234,9 @@ condizione vale; quali record ne fanno parte lo stabilisce l’amministrazione. 
 Potete modificare, eliminare e ripristinare solo i record che il vostro ruolo può modificare, e un record nuovo o
 modificato deve continuare a farne parte: chi modifica solo i clienti della propria regione non può assegnare a un
 cliente un’altra regione («Dopo questa modifica non potresti più modificare il record»). Questi passaggi li fa
-l’amministrazione o un ruolo senza restrizione.
+l’amministrazione o un ruolo senza restrizione. I pulsanti **Modifica**, **Elimina** e **Ripristina** compaiono solo
+sui record che potete modificare o eliminare; gli altri potete visualizzarli. L’amministrazione può limitare la modifica
+più della visualizzazione – per esempio vedere tutti i corsi, ma modificare solo i corsi individuali.
 
 **Larghezza:** una tabella è larga quanto le sue colonne. Con poche colonne resta spazio libero a destra, e
 i pulsanti della riga si trovano subito accanto all’ultima colonna. Se le colonne non entrano nella finestra, la tabella è larga

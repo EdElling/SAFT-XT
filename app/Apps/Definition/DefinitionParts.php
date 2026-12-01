@@ -117,20 +117,21 @@ final class DefinitionParts
 
     /**
      * Rolle mit Rechten, ausgeblendeten Menüs und – nur wenn vorhanden – den Einschränkungen der Zeilenrechte
-     * (B-020 Z2d-d, Nr. 40): je Tabelle ihr Schlüssel, der Baum *sehen* mit Feldschlüsseln (RowFilterKeys) und der
-     * Formeltext nur zur Lesbarkeit.
+     * (B-020 Z2d-d, Nr. 40): je Tabelle ihr Schlüssel, die Bäume *sehen* (`view`) und *ändern* (`change`, Z3b) mit
+     * Feldschlüsseln (RowFilterKeys), soweit gesetzt, und die Formeltexte nur zur Lesbarkeit.
      *
      * @return array<string, mixed>
      */
     public function role(Role $role): array
     {
         $restrictions = $role->rowRestrictions()->with('custom_table')->get()
-            ->filter(static fn (RowRestriction $r): bool => is_array($r->view_filter) && $r->custom_table !== null)
+            ->filter(static fn (RowRestriction $r): bool => (is_array($r->view_filter) || is_array($r->change_filter)) && $r->custom_table !== null)
             ->sortBy(static fn (RowRestriction $r): string => (string) $r->custom_table?->name)
             ->map(static fn (RowRestriction $r): array => [
                 'table' => (string) $r->custom_table?->uuid,
-                'view' => RowFilterKeys::toKeys((array) $r->view_filter),
-                'formula' => RowFilterTree::print((array) $r->view_filter),
+                ...(is_array($r->view_filter) ? ['view' => RowFilterKeys::toKeys($r->view_filter), 'formula' => RowFilterTree::print($r->view_filter)] : []),
+                // Einschränkung *ändern* (Z3b), ebenfalls mit Formeltext nur zur Lesbarkeit.
+                ...(is_array($r->change_filter) ? ['change' => RowFilterKeys::toKeys($r->change_filter), 'change_formula' => RowFilterTree::print($r->change_filter)] : []),
             ])
             ->values()
             ->all();

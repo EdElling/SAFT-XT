@@ -10,7 +10,9 @@ use App\DynamicData\Formula\FormulaException;
 use App\ExternalData\Snapshots\SnapshotService;
 use App\Models\CustomField;
 use App\Models\CustomTable;
+use App\Reports\Dialects\QueryDialectResolver;
 use Closure;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\Log;
@@ -38,7 +40,11 @@ final class RowFilterCompiler
     /** Fortlaufend über alle Abfragen, damit Aliase verschiedener Bedingungen in einer Abfrage nie zusammenfallen. */
     private static int $aliases = 0;
 
-    public function __construct(private readonly CustomTableLookup $lookup, private readonly DynamicDataNamespace $namespace) {}
+    public function __construct(
+        private readonly CustomTableLookup $lookup,
+        private readonly DynamicDataNamespace $namespace,
+        private readonly QueryDialectResolver $dialects,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $tree
@@ -86,7 +92,7 @@ final class RowFilterCompiler
 
         if (($node['call'] ?? null) === 'isblank') {
             return $this->reference((array) ($node['args'][0] ?? []), $table, $context, $depth, null, static function (EloquentBuilder|QueryBuilder $q, string $column, string $kind): void {
-                if ($kind === RowFilterTypes::SELECT) {
+                if ($kind === RowFilterTypes::SELECT || $kind === RowFilterTypes::TEXT) {
                     $q->where(static fn ($w) => $w->whereNull($column)->orWhere($column, ''));
                 } else {
                     $q->whereNull($column);
@@ -126,8 +132,9 @@ final class RowFilterCompiler
         }
 
         $userId = $context->userId;
+        $dialects = $this->dialects;
 
-        return $this->reference((array) $node['left'], $table, $context, $depth, null, static function (EloquentBuilder|QueryBuilder $q, string $column, string $kind) use ($op, $right, $user, $userId): void {
+        return $this->reference((array) $node['left'], $table, $context, $depth, null, static function (EloquentBuilder|QueryBuilder $q, string $column, string $kind) use ($op, $right, $user, $userId, $dialects): void {
             if ($user) {
                 // Ohne Person ist user() leer: kein Vergleich erfüllt (Z2a-g).
                 $userId === null ? $q->whereIn($column, []) : $q->where($column, $op, $userId);
@@ -142,10 +149,16 @@ final class RowFilterCompiler
                 default => (string) ($right['str'] ?? ''),
             };
 
-            $q->where($column, $op, $value);
+            if ($kind === RowFilterTypes::TEXT) {
+                // Ohne Gross-/Kleinschreibung, sonst genau – auf jeder Datenbank gleich (Z3c, Nr. 41).
+                $connection = $q->getConnection();
+                $connection instanceof Connection ? $dialects->for($connection)->whereTextEquals($q instanceof EloquentBuilder ? $q->getQuery() : $q, $column, $op, $value) : throw self::invalid();
+            } else {
+                $q->where($column, $op, $value);
+            }
 
-            // Leertext ist bei Auswahlfeldern leer: auch `<>` ist dann nicht erfüllt (Leer-Regel).
-            if ($kind === RowFilterTypes::SELECT && $op === '<>') {
+            // Leertext ist bei Auswahl- und Textfeldern leer: auch `<>` ist dann nicht erfüllt (Leer-Regel).
+            if (($kind === RowFilterTypes::SELECT || $kind === RowFilterTypes::TEXT) && $op === '<>') {
                 $q->where($column, '<>', '');
             }
         }, check: static function (string $kind) use ($op, $user, $right): bool {

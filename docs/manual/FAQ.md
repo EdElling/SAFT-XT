@@ -340,3 +340,10 @@ administration or a role without restriction. The same check applies when creati
 like this”), importing (the message names the row, nothing is imported), bulk editing and undoing. “The linked record
 is not visible to you” means: the chosen link points to a record your role does not see. See
 [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).
+
+### Why is “Edit” or “Delete” missing on some records?
+
+Your role may only change or delete certain records, even if it may see more – e.g. see all courses but only change
+individual lessons. **Edit**, **Delete** and **Restore** then only appear on the records you may change, in the list,
+in the details and in detail tables; you can view all visible ones. The condition is set by the administration in the
+role (“Change and delete only if …”). See [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).

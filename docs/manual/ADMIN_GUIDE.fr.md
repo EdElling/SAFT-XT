@@ -116,9 +116,14 @@ omis ; les rôles système n’ont que « Autorisations ».
   Exemples : `responsable = user()` (la personne connectée dans le champ utilisateur *Responsable*),
   `statut = 'ouvert'`, `cours.enseignant.utilisateur = user()` (chemin via des liaisons),
   `exists(inscriptions, participant = user())` (il existe un enregistrement enfant). Sont permis les champs de choix,
-  nombre, date, oui/non, liaison et utilisateur ainsi que les colonnes système, les comparaisons `=`, `<>`, `<`, `<=`,
-  `>`, `>=`, `and`, `or`, les parenthèses, `isblank(champ)`, `user()`, `exists()` et `master()` ; pas de champs
-  texte. Les **blocs** sous la saisie insèrent d’un clic champs, chemins via des liaisons, colonnes système, tables
+  texte, numérotation, nombre, date, oui/non, liaison et utilisateur ainsi que les colonnes système, les comparaisons
+  `=`, `<>`, `<`, `<=`, `>`, `>=`, `and`, `or`, les parenthèses, `isblank(champ)`, `user()`, `exists()` et
+  `master()` ; pas de texte multiligne. Le **texte** (texte d’une ligne et numérotation) ne se compare qu’avec `=` et
+  `<>`, sans tenir compte des majuscules et minuscules, sinon exactement : `type_cours.libelle = 'individuel 45'`
+  trouve « Individuel 45 », mais pas « Individuel45 » ni « Individuel 45 » suivi d’une espace ; les accents comptent
+  (é n’est pas e). Sous une condition avec du texte, une indication signale que les comparaisons de texte n’utilisent
+  pas d’index, et « Aucun enregistrement de … n’a … – vérifier l’orthographe » apparaît lorsqu’une valeur
+  n’existe actuellement nulle part (simple indication ; l’enregistrement reste possible). Les **blocs** sous la saisie insèrent d’un clic champs, chemins via des liaisons, colonnes système, tables
   enfants et fonctions ; le **raccourci « comme la table maître »** écrit `master(liaison)` : une table de détail (p.
   ex. *Leçons*) reprend ainsi la restriction de sa table maître (*Cours*) – une modification là-bas agit sur toutes.
   La condition est vérifiée pendant la saisie (erreurs avec position), le **résumé en mots** au-dessus de la saisie
@@ -144,6 +149,17 @@ omis ; les rôles système n’ont que « Autorisations ».
   plusieurs rôles, seuls les rôles ayant le droit *Modifier* comptent pour modifier, et seuls ceux ayant *Supprimer*
   pour supprimer : qui voit tous les clients par un rôle mais ne peut modifier que par un autre rôle avec condition ne
   modifie que les clients de cette condition. SAFT met à jour les sommes dans l’enregistrement master indépendamment.
+
+  **Modifier et supprimer seulement si …** – Si le rôle a *Créer*, *Modifier* ou *Supprimer* sur la table, une
+  deuxième condition apparaît sous la première. Elle s’applique en plus de la première à la création, à la
+  modification, à la suppression et à la restauration ; vide signifie tous les enregistrements visibles. Exemple pour
+  *Cours* : en haut `enseignant.utilisateur = user()`, en bas `type_cours.libelle = 'Individuel 45'` – l’enseignant
+  voit tous ses cours, mais ne modifie et ne supprime que les cours individuels. Le résumé nomme les deux (« Modifier
+  et supprimer seulement si … »), le compteur d’essai ajoute « Dont modifiables : … ». Les blocs insèrent dans le
+  champ cliqué en dernier. Dans la liste, les détails, la table de détail et la corbeille, **Modifier**,
+  **Supprimer** et **Restaurer** n’apparaissent que sur les enregistrements que la personne peut modifier ou
+  supprimer (une requête par page) ; avec plusieurs rôles, la première et la deuxième condition s’appliquent ensemble
+  par rôle, et un rôle avec le droit suffit.
 
 **Sauvegarder les modifications** sous les onglets enregistre tous les onglets ensemble ; chaque onglet ne modifie que ses propres
 droits. L’onglet choisi reste ouvert après l’enregistrement et figure dans l’adresse (p. ex. `…/edit?tab=data-rights`),

@@ -22,20 +22,28 @@ final class RowRestrictionProbe
 
     /**
      * @param  array<string, mixed>  $tree  Baum der Einschränkung *sehen*
-     * @return array{visible: int, total: int}
+     * @param  array<string, mixed>|null  $change  Baum der Einschränkung *ändern* (Z3b); dann auch `changeable`
+     * @return array{visible: int, total: int, changeable: int|null}
      *
-     * @throws FormulaException wenn der Baum nicht gültig ist
+     * @throws FormulaException wenn ein Baum nicht gültig ist
      */
-    public function count(User $person, CustomTable $table, array $tree): array
+    public function count(User $person, CustomTable $table, array $tree, ?array $change = null): array
     {
-        $rule = $this->access->ruleForPerson($person, $table, $tree);
-
         $total = DynamicRecord::forTable($table)->newQuery()->withoutRowAccess()->count();
 
+        return [
+            'visible' => $this->matching($this->access->ruleForPerson($person, $table, $tree), $table),
+            'total' => $total,
+            'changeable' => $change === null ? null : $this->matching($this->access->ruleForPerson($person, $table, $tree, $change), $table),
+        ];
+    }
+
+    private function matching(RowRule $rule, CustomTable $table): int
+    {
         $model = DynamicRecord::forTable($table);
         $query = $model->newQuery()->withoutRowAccess();
         $rule->apply($query, $model->getTable(), $model->getKeyName());
 
-        return ['visible' => $query->count(), 'total' => $total];
+        return $query->count();
     }
 }

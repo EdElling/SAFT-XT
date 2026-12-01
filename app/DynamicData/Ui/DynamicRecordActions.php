@@ -20,6 +20,7 @@ use App\DynamicData\History\RecordHistory;
 use App\DynamicData\Import\RecordImportAnalysis;
 use App\DynamicData\Import\RecordImporter;
 use App\DynamicData\RecordCopier;
+use App\DynamicData\RowAccess\ChangeableRecords;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Schema\SystemFields;
 use App\DynamicData\Write\RecordVersion;
@@ -592,7 +593,8 @@ final class DynamicRecordActions
             ->visible($table->supports('update'))
             ->authorize(fn (): bool => DataAccess::current($table, 'update'))
             // Nur die Schaltfläche ausblenden: Ein bereits offenes Formular muss die Meldung beim Speichern erreichen.
-            ->hidden(fn (mixed $livewire, ?DynamicRecord $record): bool => ($record?->trashed() ?? false)
+            // Zeilenrechte (B-020 Z3b): nur bei Datensätzen, die die Person ändern darf.
+            ->hidden(fn (mixed $livewire, ?DynamicRecord $record): bool => (($record?->trashed() ?? false) || ! self::changeable($table, 'update', $record, $livewire))
                 && array_intersect(['edit', 'editRow'], array_column($livewire->mountedActions ?? [], 'name')) === [])
             ->using(function (DynamicRecord $record, array $data, Action $action, mixed $livewire) use ($locked, $table): DynamicRecord {
                 $version = isset($data[self::VERSION_FIELD]) ? (string) $data[self::VERSION_FIELD] : null;
@@ -1035,7 +1037,8 @@ final class DynamicRecordActions
     {
         // Ein bereits gelöschter Datensatz wird nicht erneut gelöscht (Filaments eigene Regel ginge durch visible() verloren).
         $delete = DeleteAction::make($name)
-            ->visible(fn (?Model $record = null): bool => $table->supports('delete') && ! self::trashed($record))
+            ->visible(fn (mixed $livewire, ?Model $record = null): bool => $table->supports('delete') && ! self::trashed($record)
+                && self::changeable($table, 'delete', $record, $livewire))
             ->authorize(fn (): bool => DataAccess::current($table, 'delete'))
             ->using(static function (DynamicRecord $record): bool {
                 app(RecordWriter::class)->delete($record, WriteOptions::ui());
@@ -1051,13 +1054,25 @@ final class DynamicRecordActions
     {
         // Nur bei gelöschten Datensätzen – visible() ersetzt Filaments eigene Sichtbarkeitsregel.
         return RestoreAction::make($name)
-            ->visible(fn (?Model $record = null): bool => ! $table->isExternal() && self::trashed($record))
+            // Wiederherstellen prüft der Writer wie Ändern (Z3a-a).
+            ->visible(fn (mixed $livewire, ?Model $record = null): bool => ! $table->isExternal() && self::trashed($record)
+                && self::changeable($table, 'update', $record, $livewire))
             ->authorize(fn (): bool => DataAccess::current($table, 'delete'))
             ->using(static function (DynamicRecord $record): bool {
                 app(RecordWriter::class)->restore($record, WriteOptions::ui());
 
                 return true;
             });
+    }
+
+    /**
+     * Zeilenrechte (B-020 Z3b): darf die Person diesen Datensatz ändern bzw. löschen? Eine Abfrage je Seite.
+     *
+     * @param  'update'|'delete'  $action
+     */
+    private static function changeable(CustomTable $table, string $action, ?Model $record, mixed $livewire): bool
+    {
+        return app(ChangeableRecords::class)->allows($table, $action, $record, $livewire);
     }
 
     private static function trashed(?Model $record): bool

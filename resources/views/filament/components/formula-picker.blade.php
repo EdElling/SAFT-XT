@@ -1,6 +1,7 @@
 {{--
     Bausteine für ein Formelfeld (Textarea mit data-formula-input): ein Klick fügt den Text an der Schreibmarke
-    des nächstgelegenen Formelfelds ein – im Repeater also in das Feld desselben Eintrags.
+    des nächstgelegenen Formelfelds ein – im Repeater also in das Feld desselben Eintrags. Stehen mehrere Formelfelder
+    im selben Abschnitt (Zeilenrechte: sehen und ändern), in das zuletzt angeklickte, sonst in das erste.
 
     $groups:  list<array{label: string, items: list<array{label: string, insert: string, title?: string}>}>
     $buttons: list<array{label: string, insert: string, title?: string}>  Rechenzeichen und Funktionen (Tooltip: Erklärung)
@@ -11,7 +12,8 @@
     insert(text) {
         let scope = $el
         while (scope && ! scope.querySelector('textarea[data-formula-input]')) scope = scope.parentElement
-        const input = scope?.querySelector('textarea[data-formula-input]')
+        const inputs = [...(scope?.querySelectorAll('textarea[data-formula-input]') ?? [])]
+        const input = inputs.find((i) => i === window.saftFormulaLast) ?? inputs[0]
         if (! input) return
         const start = input.selectionStart ?? input.value.length
         const end = input.selectionEnd ?? start
@@ -20,6 +22,9 @@
         input.focus()
         input.setSelectionRange(start + text.length, start + text.length)
     },
+}" x-init="if (! window.saftFormulaFocus) {
+    window.saftFormulaFocus = true
+    document.addEventListener('focusin', (e) => { if (e.target.matches?.('textarea[data-formula-input]')) window.saftFormulaLast = e.target })
 }" style="display: flex; flex-direction: column; gap: .5rem">
     @php($hasItems = collect($groups)->contains(fn (array $g): bool => $g['items'] !== []))
     @if (! $hasItems)

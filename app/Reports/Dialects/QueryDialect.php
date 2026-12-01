@@ -33,6 +33,16 @@ interface QueryDialect
     public function whereLike(Builder $query, string $column, string $pattern): void;
 
     /**
+     * Text gleich bzw. ungleich, ohne Unterscheidung von Gross- und Kleinschreibung, sonst genau: Akzente und
+     * Leerzeichen am Ende zählen, unabhängig von der Kollation der Spalte (Zeilenrechte, B-020 Z3c, Nr. 41). Ein leerer
+     * Wert der Spalte (NULL) erfüllt keinen der beiden Vergleiche.
+     *
+     * @param  string  $column  Spalte, noch nicht maskiert
+     * @param  '='|'<>'  $operator
+     */
+    public function whereTextEquals(Builder $query, string $column, string $operator, string $value): void;
+
+    /**
      * Führt die Abfrage mit einem Zeitlimit aus.
      *
      * @template T

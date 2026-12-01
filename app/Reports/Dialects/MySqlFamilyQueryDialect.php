@@ -31,6 +31,14 @@ final class MySqlFamilyQueryDialect implements QueryDialect
         $query->where($column, 'like', $pattern);
     }
 
+    public function whereTextEquals(Builder $query, string $column, string $operator, string $value): void
+    {
+        // Die Kollationen *_ci ignorieren auch Akzente, PAD SPACE Leerzeichen am Ende: nach LOWER() als Bytes vergleichen.
+        // CONVERT … USING utf8mb4 vorher, damit angebundene Tabellen mit anderem Zeichensatz dieselben Bytes liefern.
+        $side = static fn (string $sql): string => 'CAST(LOWER(CONVERT('.$sql.' USING utf8mb4)) AS BINARY)';
+        $query->whereRaw($side($query->getGrammar()->wrap($column)).' '.($operator === '<>' ? '<>' : '=').' '.$side('?'), [$value]);
+    }
+
     public function withTimeout(Connection $connection, int $seconds, Closure $work): mixed
     {
         $mariaDb = $connection->getDriverName() === 'mariadb';

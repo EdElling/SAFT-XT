@@ -8,9 +8,10 @@ use App\DynamicData\Schema\FieldType;
 use App\Models\CustomField;
 
 /**
- * Was ein Feld in einer Einschränkung ist (B-020 Z2a-a, Z2a-a′): Auswahl, Ganzzahl, Dezimalzahl, Datum, Datum/Zeit,
- * Ja/Nein, Verknüpfung, Person (Benutzer-Feld, angelegt/geändert von). Keine Textfelder und keine Nummernkreise, weil
- * `=` auf Text je Datenbank und Kollation verschieden vergleicht; keine berechneten Felder und Dateien.
+ * Was ein Feld in einer Einschränkung ist (B-020 Z2a-a, Z2a-a′, Z3c): Auswahl, Ganzzahl, Dezimalzahl, Datum,
+ * Datum/Zeit, Ja/Nein, Verknüpfung, Person (Benutzer-Feld, angelegt/geändert von) und Text (einzeiliger Text und
+ * Nummernkreis). Text vergleicht ohne Gross-/Kleinschreibung und sonst genau, auf allen Datenbanken gleich
+ * (QueryDialect::whereTextEquals(), ARCHITECTURE Nr. 41). Kein mehrzeiliger Text, keine berechneten Felder und Dateien.
  */
 final class RowFilterTypes
 {
@@ -30,6 +31,8 @@ final class RowFilterTypes
 
     public const string PERSON = 'person';
 
+    public const string TEXT = 'text';
+
     /** Systemspalten der Designer-Tabellen (SystemFields::DATES, SystemFields::PERSONS) => Art. */
     public const array SYSTEM = [
         'created_by' => self::PERSON,
@@ -47,6 +50,7 @@ final class RowFilterTypes
         self::DATETIME => ['=', '<>', '<', '<=', '>', '>='],
         self::BOOLEAN => ['=', '<>'],
         self::PERSON => ['=', '<>'],
+        self::TEXT => ['=', '<>'],
         self::RELATION => [],
     ];
 
@@ -62,6 +66,7 @@ final class RowFilterTypes
             FieldType::Boolean => self::BOOLEAN,
             FieldType::Relation => self::RELATION,
             FieldType::User => self::PERSON,
+            FieldType::String, FieldType::Number => self::TEXT,
             default => null,
         };
     }
