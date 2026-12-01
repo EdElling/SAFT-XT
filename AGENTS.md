@@ -101,6 +101,10 @@ einem Release. Test-Läufe nie parallel starten: sie teilen die Testdatenbank.
   Auf `main` geht die Entwicklung währenddessen weiter. Korrekturen für rote Tests auf dem Ast committen; Version, Tag
   und GitHub-Release auf dem Ast, danach den Ast mit `git merge` in `main` zusammenführen (so kommen auch die
   Korrekturen nach `main`) und löschen.
+- Patch-Release (`vX.Y.1`) nie von `main`, das inzwischen unfertige Features enthalten kann: den Ast aus dem Tag neu
+  anlegen (`git switch -c release/X.Y vX.Y.0`), dort nur die Korrektur committen (bzw. per `git cherry-pick` von
+  `main` holen), Feature-Lauf und die betroffenen Browser-Batches auf dem Ast, Version, Tag `vX.Y.1` und
+  GitHub-Release auf dem Ast; danach wie oben mit `git merge` in `main` zusammenführen und den Ast löschen.
 - Release-Notes entstehen aus der Liste des Milestones:
   `gh issue list -R EdElling/SAFT-XT-planung --milestone vX.Y.Z --state all`.
 - Nach dem Release: noch offene, erledigte Issues des Milestones schliessen (auf das automatische Schliessen über
