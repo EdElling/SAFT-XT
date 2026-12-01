@@ -29,9 +29,11 @@ class TwoFactorTest extends DuskTestCase
         $this->assertNotEmpty($match, 'Geheimnis als Text für Apps ohne QR-Scan');
         $secret = $match[0];
 
+        // Ohne Klick: der Cursor steht im ersten Codefeld des Dialogs, der Code aus der App lässt sich gleich eintippen.
+        $code = '.fi-modal-window '.self::SELECTOR_CODE;
+        $browser->waitUsing(5, 100, fn (): bool => (bool) $browser->script("return document.activeElement === document.querySelector('{$code}');")[0]);
+        $browser->driver->getKeyboard()->sendKeys((new Google2FA)->getCurrentOtp($secret));
         $browser->type('.fi-modal-window input[type="password"]', 'password')
-            ->click('.fi-modal-window '.self::SELECTOR_CODE)
-            ->keys('.fi-modal-window '.self::SELECTOR_CODE, (new Google2FA)->getCurrentOtp($secret))
             ->pause(300)
             ->press('Weiter')
             ->waitForText('Bitte speichern Sie die folgenden Wiederherstellungscodes', 15);
@@ -61,8 +63,10 @@ class TwoFactorTest extends DuskTestCase
             $this->submitLogin($browser, $user->email)
                 ->waitFor(self::SELECTOR_CODE, 15)
                 ->assertMissing(self::SELECTOR_SIDEBAR)
-                ->click(self::SELECTOR_CODE)
-                ->keys(self::SELECTOR_CODE, '000000')
+                // Ohne Klick: der Cursor steht schon im ersten Codefeld.
+                ->waitUsing(5, 100, fn (): bool => (bool) $browser->script("return document.activeElement === document.querySelector('".self::SELECTOR_CODE."');")[0]);
+            $browser->driver->getKeyboard()->sendKeys('000000');
+            $browser
                 ->waitForText('Der eingegebene Code ist ungültig.', 15)
                 ->assertPathIs('/admin/login');
 
