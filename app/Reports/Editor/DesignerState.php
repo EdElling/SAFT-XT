@@ -10,7 +10,8 @@ use App\Reports\ReportExpression;
 /**
  * Zustand des Editors wie bei einer Pivot-Tabelle und seine Übersetzung in die Definition.
  *
- * - rows:    [ref, bucket, label]   Zeilen – ohne Werte die Spalten einer Liste
+ * - rows:    [ref, bucket, label]   Zeilen – ohne Werte die Spalten einer Liste; berechnete Listenspalte
+ *            [expr, label, scale, filter: [op, value, value_to]|null]
  * - columns: [ref, bucket]          Spalten der Kreuztabelle (höchstens eine)
  * - values:  [agg, ref|null, label] Werte; ohne Werte und Spalten ist es eine Liste
  * - filters: [ref, op, value, value_to, values]
@@ -72,6 +73,7 @@ final class DesignerState
         $rowKeys = [];
         $rows = [];
         $expressions = [];
+        $expressionFilters = [];
         // Formeln verweisen im Editor auf Feldreferenzen, in der Definition auf Feldschlüssel.
         $formula = fn (array $expr): array => ReportExpression::mapFields($expr, fn (string $ref): string => (string) $key($ref));
 
@@ -82,6 +84,13 @@ final class DesignerState
                     $expressions[] = ['key' => $k, 'expr' => $formula($row['expr']), 'label' => $text($row['label'] ?? null), 'scale' => $row['scale'] ?? 2];
                     $rows[] = $k;
                     $tokens[$k] = "row:{$i}";
+
+                    // Filter auf die berechnete Spalte (B-184).
+                    if (filled($row['filter']['op'] ?? null)) {
+                        $expressionFilters[] = ['field' => $k, 'op' => (string) $row['filter']['op'], 'value' => $row['filter']['op'] === 'between'
+                            ? [$row['filter']['value'] ?? null, $row['filter']['value_to'] ?? null]
+                            : ($row['filter']['value'] ?? null)];
+                    }
                 }
 
                 continue;
@@ -156,7 +165,7 @@ final class DesignerState
             'groups' => $grouped ? $rows : [],
             'columns' => $columns,
             'measures' => $measures,
-            'filters' => $filters,
+            'filters' => [...$filters, ...$expressionFilters],
             'sort' => $sortKey === false ? [] : [['key' => $sortKey, 'dir' => $this->sortDir]],
             'limit' => $this->limit,
             'visual' => ['type' => $this->visual],
@@ -221,6 +230,19 @@ final class DesignerState
         $formula = fn (array $expr): array => ReportExpression::mapFields($expr, fn (string $key): string => (string) $ref($key));
         $grouped = $definition->isGrouped();
         $rowKeys = $grouped ? $definition->groups : $definition->shownKeys();
+        $expressionFilter = function (string $key) use ($definition): ?array {
+            foreach ($definition->filters as $f) {
+                if ($f['field'] === $key) {
+                    return [
+                        'op' => $f['op'],
+                        'value' => $f['op'] === 'between' ? (array_values((array) $f['value'])[0] ?? null) : $f['value'],
+                        'value_to' => $f['op'] === 'between' ? (array_values((array) $f['value'])[1] ?? null) : null,
+                    ];
+                }
+            }
+
+            return null;
+        };
         $tokens = [];
 
         foreach ($rowKeys as $i => $key) {
@@ -236,7 +258,7 @@ final class DesignerState
         return new self(
             base: $definition->base ?: null,
             rows: array_map(fn (string $key): array => ($expression = $definition->expression($key)) !== null
-                ? ['expr' => $formula($expression['expr']), 'label' => $expression['label'], 'scale' => $expression['scale']]
+                ? ['expr' => $formula($expression['expr']), 'label' => $expression['label'], 'scale' => $expression['scale'], 'filter' => $expressionFilter($key)]
                 : [
                     'ref' => $ref($key),
                     'bucket' => $definition->field($key)['bucket'] ?? null,
@@ -259,7 +281,7 @@ final class DesignerState
                 },
                 'value_to' => $f['op'] === 'between' ? (array_values((array) $f['value'])[1] ?? null) : null,
                 'values' => $f['op'] === 'in' ? array_values((array) $f['value']) : [],
-            ], $definition->filters),
+            ], array_values(array_filter($definition->filters, fn (array $f): bool => $definition->expression($f['field']) === null))),
             sort: $sort === null ? null : ($tokens[$sort['key']] ?? null),
             sortDir: $sort['dir'] ?? 'asc',
             limit: $definition->limit,

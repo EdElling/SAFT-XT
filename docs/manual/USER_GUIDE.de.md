@@ -554,6 +554,16 @@ Datensätze zählen nie mit.
   „Artikel › Einkaufspreis“; ein Klick fügt `[Bezeichnung]` an der Schreibmarke ein. Dazu Knöpfe für `+ − × ÷ ( ) ;`
   und die Funktionen `round(x; Stellen)`, `abs(x)`, `min(a; b)`, `max(a; b)` und `coalesce(x; Ersatz)`. Statt `×` und
   `÷` darf man `*` und `/` tippen.
+- **Datum:** `days_between([Start]; [Ende])` zählt die Kalendertage von Start bis Ende (negativ, wenn Ende früher ist);
+  bei Datum und Uhrzeit zählt nur das Datum. Statt eines Felds geht `today()` – das heutige Datum in der Zeitzone der
+  Anwendung, bei jedem Öffnen der Auswertung neu – oder ein Stichtag `'2026-12-31'`. Die Datumsfelder stehen im Dialog
+  als eigene Gruppe, dazu die Knöpfe `days_between` und `today`. Beispiele: *Überfällig* =
+  `days_between([Termin]; today())`, *Durchschnittliche Dauer* = Durchschnitt von `days_between([Start]; [Ende])`.
+- **Filter auf diese Spalte:** Unten im Dialog einer berechneten Spalte wählen Sie eine Bedingung (gleich, ungleich,
+  grösser als, mindestens, kleiner als, höchstens, zwischen, ist leer, ist nicht leer) und den Wert; die Liste zeigt dann
+  nur passende Datensätze. Verglichen wird der angezeigte, gerundete Wert. Der Baustein im Aufbau nennt den Filter, z. B.
+  „ƒ Überfällig · Filter auf diese Spalte: grösser als 0“. So entstehen „überfällig“ (grösser als 0) oder „fällig in 14
+  Tagen“ (`days_between(today(); [Termin])` zwischen 0 und 14).
 - **Prüfung während der Eingabe:** Rechts über dem Formelfeld steht „Formel ist gültig.“ oder der Fehler, z. B. „„Name“
   ist keine Zahl“. Ausserdem wählen Sie Bezeichnung und **Nachkommastellen** (Vorgabe 2).
 - **Leere Werte:** Ist ein Feld leer, ist das Ergebnis leer – ausser mit `coalesce([Feld]; 0)`. Eine Division durch 0
@@ -737,7 +747,8 @@ Tarif aller Kurse eines Fachs um 5 %.
   Mai“. Es ist immer ein Suchtext je Feld und Lauf; Platzhalter und reguläre Ausdrücke gibt es nicht.
 - **Formel** bei Zahlen und Ja/Nein: eine Formel wie bei berechneten Feldern, je Datensatz gerechnet. Der Name des Felds
   steht für seinen bisherigen Wert, andere Felder, berechnete Felder und Summen über Detail-Datensätze sind erlaubt.
-  Beispiel: `round(tarif * 1.05 / 0.05, 0) * 0.05`. Unter dem Eingabefeld steht, ob die Formel in Ordnung ist. Eine
+  Beispiel: `round(tarif * 1.05 / 0.05, 0) * 0.05`. Mit Datum: `days_between(beginn, today())` oder ein Ja/Nein-Feld
+  `termin < today()`; `today()` ist der Tag, an dem die Sammeländerung startet, auch wenn sie über Mitternacht läuft. Unter dem Eingabefeld steht, ob die Formel in Ordnung ist. Eine
   Division durch 0 ist ein Fehler und verhindert die Sammeländerung.
 
 Ist der bisherige Wert leer, hat ein Text keinen Treffer oder ergibt eine Formel nichts, bleibt der Datensatz

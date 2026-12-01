@@ -46,6 +46,7 @@
    - [Quand et par qui un enregistrement a-t-il été créé ?](#quand-et-par-qui-un-enregistrement-a-t-il-été-créé-)
    - [Comment annuler une seule modification ?](#comment-annuler-une-seule-modification-)
    - [Comment trouver les enregistrements dont un champ est vide ?](#comment-trouver-les-enregistrements-dont-un-champ-est-vide-)
+   - [Comment afficher les enregistrements dont la date est dépassée ?](#comment-afficher-les-enregistrements-dont-la-date-est-dépassée-)
    - [Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.](#lors-de-lenregistrement-saft-indique-que-lapp-est-en-cours-de-sauvegarde)
    - [Comment retrouver un état antérieur des données après une erreur ?](#comment-retrouver-un-état-antérieur-des-données-après-une-erreur-)
    - [Une app est verrouillée parce qu’elle est restaurée.](#une-app-est-verrouillée-parce-quelle-est-restaurée)
@@ -311,6 +312,18 @@ uniquement**) à côté de la saisie ; pour les listes de sélection, les liaiso
 la liste. Une étiquette telle que « Numéro de facture : vide » apparaît au-dessus du tableau. Vous continuez avec la
 liste filtrée : exporter, ou tout sélectionner et modifier ensemble. Les champs obligatoires n’ont pas ce choix, car
 ils ne sont jamais vides. Voir [Manuel d’utilisation 4.1](USER_GUIDE.fr.md#41-la-vue-tableau).
+
+### Comment afficher les enregistrements dont la date est dépassée ?
+
+Créez un **rapport** sous forme de liste et ajoutez une **colonne calculée**, p. ex. *En retard* =
+`days_between([Échéance]; today())` – les jours de l’échéance à aujourd’hui. Dans le même dialogue, choisissez sous
+**Filtre sur cette colonne** « supérieur à » et la valeur 0 ; la liste n’affiche alors que les enregistrements dont la
+date est passée, et la colonne peut être triée. « Échéance dans les 14 prochains jours » s’écrit
+`days_between(today(); [Échéance])` avec le filtre « entre » 0 et 14. Aujourd’hui est la date dans le fuseau horaire de
+l’application, chaque jour à nouveau. `today()` n’est pas possible dans un **champ calculé** : sa valeur est conservée à
+l’enregistrement et serait fausse dès le lendemain. Vous y calculez des durées entre deux champs, p. ex.
+`days_between(debut, fin) + 1`. Voir [manuel d’utilisation 4.9](USER_GUIDE.fr.md#49-rapports) et [Champs
+calculés](ADMIN_GUIDE.fr.md#champs-calculés).
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.
 

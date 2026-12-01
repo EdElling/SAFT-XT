@@ -50,7 +50,7 @@ class ArchitectureTest extends TestCase
 
     /** @var array<string, array{0: int, 1: string}> Datei => [höchstens so viele Stellen, Grund] */
     private const array RAW_SQL_EXCEPTIONS = [
-        'app/Reports/ReportQuery.php' => [3, 'Ausdruck kommt aus dem Abfrage-Dialekt; nur der Alias wird über die Grammar angehängt'],
+        'app/Reports/ReportQuery.php' => [4, 'Ausdruck kommt aus dem Abfrage-Dialekt bzw. der geprüften ReportExpression; nur der Alias wird über die Grammar angehängt, der Filter auf eine berechnete Spalte (B-184) vergleicht mit gebundenem Wert'],
         'app/Services/DynamicSchemaService.php' => [1, 'havingRaw(count(*) > 1): Standard-SQL, der Query Builder kennt kein having auf Aggregaten ohne Raw'],
         'app/Navigation/MenuNavigationBuilder.php' => [1, 'count(*) und max(updated_at) als ein Fingerabdruck in einer Abfrage; Standard-SQL'],
         'app/DynamicData/Eloquent/OptionalSoftDeletingScope.php' => [1, 'whereRaw(1 = 0): leere Menge, Standard-SQL'],

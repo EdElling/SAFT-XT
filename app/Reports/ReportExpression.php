@@ -8,12 +8,14 @@ use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\Formula\Parser;
 use App\Reports\Dialects\QueryDialect;
+use Carbon\CarbonImmutable;
 
 /**
  * Formel in einer Auswertung (berechneter Wert oder berechnete Listenspalte): derselbe Formelbaum wie bei den
  * berechneten Feldern (Parser), aber die Felder sind Schlüssel der Auswertung (mit Pfad über Verknüpfungen).
  *
- * Erlaubt: Zahlen, Felder, + − * /, Vorzeichen, round(x, Stellen), abs, min, max, coalesce. Keine Zusammenfassungen
+ * Erlaubt: Zahlen, Felder, + − * /, Vorzeichen, round(x, Stellen), abs, min, max, coalesce, days_between(a; b) mit
+ * Datumsfeldern, today() oder 'JJJJ-MM-TT' (FORMULA_SPEC Abschnitt 14). Keine Zusammenfassungen
  * und keine Pfade innerhalb der Formel. In der Abfrage wird der geprüfte Baum zu Standard-SQL; leere Werte und
  * Division durch 0 ergeben leer – wie bei den berechneten Feldern.
  */
@@ -29,13 +31,14 @@ final class ReportExpression
      * @param  array<string, mixed>  $node
      * @param  callable(string): (bool|null)  $numeric  Feldschlüssel → Zahlenfeld? (null = unbekannt)
      * @param  callable(string): string  $label  Feldschlüssel → Bezeichnung für Meldungen
+     * @param  (callable(string): bool)|null  $date  Feldschlüssel → Datumsfeld? (null = keine Datumsfelder, z. B. Kennzahl aus Werten)
      * @return list<string>
      */
-    public static function problems(array $node, callable $numeric, callable $label): array
+    public static function problems(array $node, callable $numeric, callable $label, ?callable $date = null): array
     {
         $errors = [];
         $count = 0;
-        self::walk($node, $numeric, $label, $errors, $count);
+        self::walk($node, $numeric, $label, $errors, $count, $date ?? static fn (string $key): bool => false);
 
         if ($count > self::MAX_NODES) {
             $errors[] = __('reports.errors.expression_too_long', ['max' => self::MAX_NODES]);
@@ -84,6 +87,7 @@ final class ReportExpression
         return match (true) {
             isset($node['op']) => self::wrap($node['left'], $label, $node['op'], false).' '.self::symbol((string) $node['op']).' '.self::wrap($node['right'], $label, $node['op'], true),
             isset($node['num']) => (string) $node['num'],
+            isset($node['str']) => "'".str_replace("'", "''", (string) $node['str'])."'",
             isset($node['field']) => '['.$label((string) $node['field']).']',
             isset($node['neg']) => '−'.(isset($node['neg']['op']) ? '('.self::text($node['neg'], $label).')' : self::text($node['neg'], $label)),
             isset($node['call']) => $node['call'].'('.implode('; ', array_map(fn (array $a): string => self::text($a, $label), $node['args'])).')',
@@ -140,6 +144,10 @@ final class ReportExpression
             isset($node['num']) => self::number($node['num']),
             isset($node['field']) => $dialect->decimal($column((string) $node['field'])),
             isset($node['neg']) => '(-'.$sql($node['neg']).')',
+            isset($node['call']) && $node['call'] === 'days_between' => $dialect->decimal($dialect->daysBetween(
+                self::dateSql((array) $node['args'][0], $column, $dialect),
+                self::dateSql((array) $node['args'][1], $column, $dialect),
+            )),
             isset($node['op']) && $node['op'] === '/' => '('.$sql($node['left']).' / NULLIF('.$sql($node['right']).', 0))',
             isset($node['op']) => '('.$sql($node['left']).' '.self::operator((string) $node['op']).' '.$sql($node['right']).')',
             isset($node['call']) => self::call((string) $node['call'], array_map($sql, $node['args']), $node['args']),
@@ -162,14 +170,93 @@ final class ReportExpression
     // --- intern ------------------------------------------------------------------------
 
     /**
+     * Argument von days_between als SQL: Spalte, today() oder ein Stichtag, beide als festes Datum aus PHP.
+     *
+     * @param  array<string, mixed>  $node
+     * @param  callable(string): string  $column
+     */
+    private static function dateSql(array $node, callable $column, QueryDialect $dialect): string
+    {
+        return match (true) {
+            isset($node['field']) => $column((string) $node['field']),
+            isset($node['str']) => $dialect->dateLiteral((string) $node['str']),
+            isset($node['call']) && $node['call'] === 'today' => $dialect->dateLiteral(CarbonImmutable::today()->toDateString()),
+            default => throw new InvalidReportException([__('reports.errors.expression_invalid')]),
+        };
+    }
+
+    /**
+     * Übersetzte Meldung; fehlt der Text (Gruppe statt Zeichenkette), der Schlüssel.
+     *
+     * @param  array<string, string>  $replace
+     */
+    private static function message(string $key, array $replace = []): string
+    {
+        $text = __($key, $replace);
+
+        return is_string($text) ? $text : $key;
+    }
+
+    /**
+     * days_between(a; b): zwei Datumswerte – ein Datumsfeld, today() oder 'JJJJ-MM-TT'.
+     *
+     * @param  list<array<string, mixed>>  $args
+     * @param  callable(string): bool  $date
+     * @param  callable(string): string  $label
+     * @param  list<string>  $errors
+     */
+    private static function walkDates(array $args, callable $date, callable $label, array &$errors, int &$count): void
+    {
+        if (count($args) !== 2) {
+            $errors[] = self::message('reports.errors.expression_arguments', ['function' => 'days_between']);
+        }
+
+        foreach ($args as $arg) {
+            $count++;
+
+            if (isset($arg['str'])) {
+                if (! FormulaAnalyzer::isDate((string) $arg['str'])) {
+                    $errors[] = self::message('tables.formula.errors.invalid_date', ['value' => (string) $arg['str']]);
+                }
+            } elseif (isset($arg['call']) && $arg['call'] === 'today') {
+                if (($arg['args'] ?? []) !== []) {
+                    $errors[] = self::message('reports.errors.expression_arguments', ['function' => 'today']);
+                }
+            } elseif (isset($arg['field'])) {
+                if (! $date((string) $arg['field'])) {
+                    $errors[] = self::message('tables.formula.errors.not_date', ['field' => $label((string) $arg['field'])]);
+                }
+            } elseif (isset($arg['op']) && in_array($arg['op'], ['+', '-'], true)) {
+                $errors[] = self::message('tables.formula.errors.date_arithmetic');
+            } else {
+                $errors[] = self::message('tables.formula.errors.date_argument', ['function' => 'days_between']);
+            }
+        }
+    }
+
+    /**
      * @param  array<string, mixed>  $node
      * @param  callable(string): (bool|null)  $numeric
      * @param  callable(string): string  $label
      * @param  list<string>  $errors
+     * @param  callable(string): bool  $date
      */
-    private static function walk(array $node, callable $numeric, callable $label, array &$errors, int &$count): void
+    private static function walk(array $node, callable $numeric, callable $label, array &$errors, int &$count, callable $date): void
     {
         $count++;
+
+        if (isset($node['call']) && $node['call'] === 'days_between') {
+            self::walkDates(array_values(array_filter((array) ($node['args'] ?? []), 'is_array')), $date, $label, $errors, $count);
+
+            return;
+        }
+
+        // Ohne Vergleiche in Auswertungen steht today() nur in days_between.
+        if (isset($node['call']) && $node['call'] === 'today') {
+            $errors[] = self::message('reports.errors.expression_today');
+
+            return;
+        }
 
         // Pfade (tabelle.feld) und Zusammenfassungen über Kind-Datensätze: nicht in Auswertungen.
         if (isset($node['path']) || isset($node['agg'])) {
@@ -199,14 +286,14 @@ final class ReportExpression
         }
 
         if (isset($node['neg']) && is_array($node['neg'])) {
-            self::walk($node['neg'], $numeric, $label, $errors, $count);
+            self::walk($node['neg'], $numeric, $label, $errors, $count, $date);
 
             return;
         }
 
         if (isset($node['op']) && in_array($node['op'], ['+', '-', '*', '/'], true) && is_array($node['left'] ?? null) && is_array($node['right'] ?? null)) {
-            self::walk($node['left'], $numeric, $label, $errors, $count);
-            self::walk($node['right'], $numeric, $label, $errors, $count);
+            self::walk($node['left'], $numeric, $label, $errors, $count, $date);
+            self::walk($node['right'], $numeric, $label, $errors, $count, $date);
 
             return;
         }
@@ -231,7 +318,7 @@ final class ReportExpression
             }
 
             foreach ($args as $arg) {
-                self::walk($arg, $numeric, $label, $errors, $count);
+                self::walk($arg, $numeric, $label, $errors, $count, $date);
             }
 
             return;

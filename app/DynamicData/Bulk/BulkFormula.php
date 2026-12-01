@@ -7,9 +7,11 @@ namespace App\DynamicData\Bulk;
 use App\DynamicData\Formula\Evaluator;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaException;
+use App\DynamicData\Formula\Printer;
 use App\DynamicData\Formula\Recalculator;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use Carbon\CarbonImmutable;
 
 /**
  * Art „Formel“ einer Sammeländerung (BULK_EDIT.md §12 Fragen 5–8): eine Formel der Formelsprache je Datensatz. Das
@@ -26,14 +28,18 @@ final class BulkFormula
      *
      * @throws FormulaException
      */
-    public static function compile(CustomTable $table, string $formula): array
+    public static function compile(CustomTable $table, string $formula, ?string $today = null): array
     {
         if (trim($formula) === '') {
             throw FormulaException::general(__('data.bulk.errors.formula_empty'));
         }
 
-        // Kein „eigenes Feld“: In einer Sammeländerung ist es der bisherige Wert, kein Kreis.
-        return app(FormulaAnalyzer::class)->compile($formula, $table->fields->keyBy('name')->all(), '', $table->name)['ast'];
+        // Kein „eigenes Feld“: In einer Sammeländerung ist es der bisherige Wert, kein Kreis. today() ist erlaubt, weil
+        // das Ergebnis einmal geschrieben wird, und wird hier als festes Datum eingesetzt (FORMULA_SPEC Abschnitt 14).
+        $ast = app(FormulaAnalyzer::class)->compile($formula, $table->fields->keyBy('name')->all(), '', $table->name, allowToday: true)['ast'];
+        $today ??= CarbonImmutable::today()->toDateString();
+
+        return Printer::map($ast, static fn (array $node): array => ($node['call'] ?? null) === 'today' ? ['str' => $today] : $node);
     }
 
     /**

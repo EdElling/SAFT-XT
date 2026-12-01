@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 29.11.2026 (Release 0.11.0; Entscheidungen bis Nr. 40) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 01.12.2026 (B-184; Entscheidungen bis Nr. 42) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -766,3 +766,18 @@ durch Nr. n“ markiert.
     der Schreibweise unterscheiden, laufen nur im Kontext `row`. Textvergleiche nutzen keinen Index (Hinweis im
     Rollenformular); ein Wert, den kein Datensatz hat, ergibt den Hinweis „Schreibweise prüfen“ (`RowFilterTextCheck`,
     Lesestelle `system`), keinen Fehler, weil eine App bei der Installation noch keine Daten hat.
+42. **Heute kommt aus PHP, nie aus der Datenbank** (01.12.2026, B-184, EdElling/SAFT-XT-planung#17, FORMULA_SPEC §14).
+    `today()` ist das Datum in der Zeitzone der Anwendung (`APP_TIMEZONE`). Auswertungen setzen es je Ausführung als
+    festes Literal in die Abfrage (`QueryDialect::dateLiteral()`), nie `CURRENT_DATE`; die Sammeländerung legt es beim
+    Start in den Parametern der Arbeit fest. `days_between(a, b)` zählt Kalendertage (nur das Datum), in SQL über
+    `QueryDialect::daysBetween()` (PostgreSQL Differenz zweier `date`, MySQL und MariaDB `DATEDIFF`). In berechneten
+    Feldern und in der Bedingung eines Nummernkreises ist `today()` gesperrt, `days_between` erlaubt. Eine berechnete
+    Listenspalte einer Auswertung lässt sich filtern (Zahl-Vergleiche auf den gerundeten Wert). *Warum:* Die
+    Sitzungszeitzone der Datenbank weicht oft von der Anwendung ab (UTC beim Webhoster); Datums- und Zeitfelder sind ohne
+    Zeitzone in der Zeit der Anwendung gespeichert, mit `CURRENT_DATE` gälte nach Mitternacht das falsche Datum, und
+    Tests könnten die Uhr nicht anhalten. Ein gespeichertes Ergebnis mit `today()` stimmte ab dem nächsten Tag nicht mehr;
+    eine nächtliche Nachberechnung schriebe jede Nacht Versionen und Protokolleinträge und wäre bis zum Lauf trotzdem
+    veraltet. *Folge:* Neue Dialekte liefern `dateLiteral()` und `daysBetween()` und bestehen die Datumsfälle der
+    Konformitätstabelle; wer `now()` baut (B-167), folgt derselben Regel. „Überfällig“ ist eine Auswertung mit gefilterter
+    berechneter Spalte, kein gespeichertes Feld. Keine Migration, keine neue Lesestelle, Plugin-API unverändert (die Namen
+    `days_between` und `today` sind für Plugin-Funktionen gesperrt).

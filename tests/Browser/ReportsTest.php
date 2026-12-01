@@ -19,6 +19,8 @@ class ReportsTest extends DuskTestCase
 {
     private const string ADMIN = 'admin@example.com';
 
+    private const string MODAL = 'mountedActionSchema0.';
+
     /** Chart.js-Instanz über Filaments Alpine-Komponente (Chart.js ist nicht global). */
     private const string CHART = 'const el = document.querySelector("[data-chart-type=bar]"); const chart = el && window.Alpine ? window.Alpine.$data(el).getChart() : null;';
 
@@ -86,6 +88,57 @@ class ReportsTest extends DuskTestCase
         });
 
         $this->assertSame('bar', Report::query()->where('name', 'Umsatz je Kunde')->sole()->definition['visual']['type']);
+    }
+
+    /** RPT-22: berechnete Spalte mit Datum (B-184) – Datumsfelder im Dialog, today(), Filter auf die Spalte. */
+    public function test_calculated_date_column_with_filter(): void
+    {
+        $orders = CustomTable::query()->where('name', 'bestellungen')->sole();
+        app(DynamicSchemaService::class)->addField($orders, ['name' => 'faellig', 'label' => 'Fällig', 'type' => 'date']);
+        DynamicRecord::forTableName('bestellungen')->where('nummer', 'B-1')->update(['faellig' => now()->subDays(5)->toDateString()]);
+        DynamicRecord::forTableName('bestellungen')->where('nummer', 'B-2')->update(['faellig' => now()->addDays(3)->toDateString()]);
+        $nummer = ':'.$this->fieldIdOf('bestellungen', 'nummer');
+
+        $this->browse(function (Browser $browser) use ($orders, $nummer): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/reports/create')
+                ->waitFor('[data-report-designer]', 15)
+                ->click('[data-base-picker] > button')
+                ->waitFor('[data-base-filter]', 5)
+                ->click('[data-base-option="'.$orders->id.'"]')
+                ->waitFor('[data-zone="catalog"]', 15)
+                ->click("[data-zone=\"catalog\"] [data-ref=\"{$nummer}\"] button")->pause(400);
+            $this->clickVisibleButton($browser, 'Spalten der Liste')->waitForText('Liste: Nummer', 15);
+            $browser->assertSeeIn('[data-report-table]', 'B-3');
+
+            // Dialog: Datumsfelder als eigene Gruppe, Knöpfe days_between und today.
+            $this->clickVisibleButton($browser, 'Berechnete Spalte')->waitFor('textarea[data-formula-input]', 15)
+                ->waitForText('Datumsfelder – für days_between(a; b)', 15);
+            $this->clickVisibleButton($browser, 'days_between');
+            $this->clickVisibleButton($browser, 'Fällig');
+            $browser->keys('textarea[data-formula-input]', '; ');
+            $this->clickVisibleButton($browser, 'today');
+            $browser->keys('textarea[data-formula-input]', ')')
+                ->assertInputValue('textarea[data-formula-input]', 'days_between([Fällig]; today())')
+                ->waitForText('Formel ist gültig.', 15)
+                ->type('input[id="'.self::MODAL.'label"]', 'Überfällig')
+                ->select('select[id="'.self::MODAL.'filter_op"]', 'gt')
+                ->waitFor('input[id="'.self::MODAL.'filter_value"]', 15)
+                ->type('input[id="'.self::MODAL.'filter_value"]', '0');
+            $this->clickVisibleButton($browser, 'Absenden')
+                ->waitForText('Filter auf diese Spalte: grösser als 0', 15)
+                ->waitUsing(15, 200, fn (): bool => ! str_contains($browser->text('[data-report-table]'), 'B-3'))
+                ->assertSeeIn('[data-report-table]', 'B-1')
+                ->assertDontSeeIn('[data-report-table]', 'B-2');
+
+            $browser->type('input[id="form.name"]', 'Überfällige Bestellungen');
+            $browser->script('window.scrollTo(0, 0);');
+            $this->clickVisibleButton($browser->pause(300), 'Speichern')
+                ->waitForText('Überfällig grösser als 0', 15)
+                ->assertPathBeginsWith('/admin/reports/');
+        });
+
+        $definition = Report::query()->where('name', 'Überfällige Bestellungen')->sole()->definition;
+        $this->assertSame('gt', $definition['filters'][0]['op']);
     }
 
     /** RPT-20 */

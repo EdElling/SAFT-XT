@@ -559,8 +559,8 @@ final class FieldForm
             'buttons' => [
                 ...array_map(fn (string $s): array => ['label' => $s, 'insert' => $s === ',' ? ', ' : ' '.$s.' ', 'title' => __('tables.formula.tips.'.self::TIP_KEYS[$s])], ['+', '-', '*', '/', '(', ')', ',', '=', '<>', '<', '>', 'and', 'or']),
                 ...array_map(fn (string $f): array => ['label' => $f, 'insert' => $f.'(', 'title' => __('tables.formula.tips.'.$f)], $condition
-                    ? ['round', 'abs', 'min', 'max', 'coalesce', 'if', 'contains', 'startswith', 'endswith']
-                    : ['round', 'abs', 'min', 'max', 'coalesce', 'if', 'contains', 'startswith', 'endswith', 'sum', 'avg', 'count']),
+                    ? ['round', 'abs', 'min', 'max', 'coalesce', 'if', 'contains', 'startswith', 'endswith', 'days_between']
+                    : ['round', 'abs', 'min', 'max', 'coalesce', 'if', 'contains', 'startswith', 'endswith', 'days_between', 'sum', 'avg', 'count']),
             ],
             'empty' => __('tables.formula.picker_empty'),
         ];
@@ -653,8 +653,9 @@ final class FieldForm
             }
 
             return __('tables.formula.depends_on', ['fields' => $fields === [] ? '—' : implode(', ', array_unique($fields))]);
-        } catch (BusinessRuleException $e) {
-            return $e->getMessage();
+        } catch (BusinessRuleException) {
+            // Den Fehler zeigt die Prüfung des Felds rot darunter; hier nicht ein zweites Mal.
+            return __('tables.formula.example');
         }
     }
 

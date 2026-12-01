@@ -474,6 +474,14 @@ ou *Prix total* comme somme des montants de toutes les lignes d’une commande. 
   la partie ou commence ou finit par elle, et donnent aussi 1 ou 0, p. ex. `sum(contains(lignes.designation, 'guitare'))`.
   Les valeurs d’une fonction peuvent aussi être séparées par `;` ; SAFT les écrit avec une
   virgule. Les expressions des rapports ne connaissent pas (encore) `if()`.
+- **Dates :** `days_between(a, b)` compte les jours civils de a à b (négatif si b est antérieur, 0 le même jour) ;
+  avec date et heure, seule la date compte, l’heure d’été et d’hiver ne joue aucun rôle. a et b sont des champs date
+  ou date et heure ou une date fixe `'2026-12-31'`, p. ex. durée = `days_between(debut, fin) + 1` ou jours
+  d’intervention = `sum(days_between(interventions.du, interventions.au) + 1)`. Si une date est vide, le résultat est
+  vide. Calculer avec une date elle-même (`debut + 5`) n’est pas encore possible. **`today()`** n’existe pas dans les
+  champs calculés ni dans la condition d’une numérotation : la valeur est conservée à l’enregistrement et serait fausse
+  dès le lendemain. Pour « en retard » ou « échéance dans 14 jours », utilisez une colonne calculée d’un rapport
+  ([manuel d’utilisation 4.9](USER_GUIDE.fr.md#49-rapports)) ou, une fois, la modification groupée.
 - **Aide à la saisie :** sous le champ de formule, les champs de la table apparaissent sous forme de
   boutons, p. ex. « Menge (menge) » ; un clic insère le nom technique au curseur. Les champs numériques servent au calcul, les champs
   texte, liste de choix, date et oui/non aux comparaisons ; l’infobulle indique le type de données et, pour les listes de

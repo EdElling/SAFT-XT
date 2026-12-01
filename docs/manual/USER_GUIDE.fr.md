@@ -571,6 +571,18 @@ Les enregistrements supprimés ne sont jamais comptés.
   champs des tables parentes comme « Article › Prix d’achat » ; un clic insère `[libellé]` au curseur. S’y ajoutent
   des boutons pour `+ − × ÷ ( ) ;` et les fonctions `round(x; décimales)`, `abs(x)`, `min(a; b)`, `max(a; b)` et
   `coalesce(x; remplacement)`. Au lieu de `×` et `÷`, on peut taper `*` et `/`.
+- **Dates :** `days_between([Début]; [Fin])` compte les jours civils du début à la fin (négatif si la fin est
+  antérieure) ; avec date et heure, seule la date compte. Au lieu d’un champ, on peut utiliser `today()` – la date du
+  jour dans le fuseau horaire de l’application, recalculée à chaque ouverture du rapport – ou une date fixe
+  `'2026-12-31'`. Les champs date forment un groupe à part dans la boîte de dialogue, avec les boutons `days_between` et
+  `today`. Exemples : *En retard* = `days_between([Échéance]; today())`, *durée moyenne* = moyenne de
+  `days_between([Début]; [Fin])`.
+- **Filtre sur cette colonne :** en bas de la boîte de dialogue d’une colonne calculée, vous choisissez une condition
+  (égal à, différent de, supérieur à, au moins, inférieur à, au plus, entre, est vide, n’est pas vide) et la valeur ; la
+  liste n’affiche alors que les enregistrements correspondants. La comparaison porte sur la valeur affichée, arrondie.
+  L’élément dans la construction indique le filtre, p. ex. « ƒ En retard · Filtre sur cette colonne : supérieur à 0 ».
+  On obtient ainsi « en retard » (supérieur à 0) ou « échéance dans 14 jours » (`days_between(today(); [Échéance])`
+  entre 0 et 14).
 - **Contrôle pendant la saisie :** à droite au-dessus du champ de formule figure « La formule est valide. » ou
   l’erreur, p. ex. « « Nom » n’est pas un nombre ». Vous choisissez aussi le libellé et les **décimales** (2 par
   défaut).
@@ -770,7 +782,8 @@ précédente.
   Mai ». C’est toujours un texte recherché par champ et par passage ; il n’y a ni jokers ni expressions régulières.
 - **formule** pour les nombres et oui/non : une formule comme pour les champs calculés, calculée pour chaque
   enregistrement. Le nom du champ désigne sa valeur précédente ; les autres champs, les champs calculés et les sommes
-  sur les enregistrements de détail sont permis. Exemple : `round(tarif * 1.05 / 0.05, 0) * 0.05`. Sous la saisie
+  sur les enregistrements de détail sont permis. Exemple : `round(tarif * 1.05 / 0.05, 0) * 0.05`. Avec des dates : `days_between(debut, today())` ou un champ oui/non
+  `echeance < today()` ; `today()` est le jour où la modification groupée démarre, même si elle dure au-delà de minuit. Sous la saisie
   s’affiche si la formule est correcte. Une division par 0 est une erreur et empêche la modification groupée.
 
 Si la valeur précédente est vide, si un texte n’a pas d’occurrence ou si une formule ne donne rien, l’enregistrement

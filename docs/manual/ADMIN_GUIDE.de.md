@@ -455,6 +455,14 @@ filtern, exportieren und in Regeln verwenden.
   `endswith(feld, 'ende')` prüfen ohne Gross-/Kleinschreibung, ob der Text den Teil enthält bzw. damit beginnt oder
   endet, und ergeben ebenfalls 1 oder 0, z. B. `sum(contains(positionen.bezeichnung, 'gitarre'))`. Werte in Funktionen dürfen auch mit `;` getrennt werden; SAFT schreibt sie mit Komma. In den
   Ausdrücken der Auswertungen gibt es `if()` (noch) nicht.
+- **Datum:** `days_between(a, b)` zählt die Kalendertage von a bis b (negativ, wenn b früher ist, am selben Tag 0);
+  bei Datum und Uhrzeit zählt nur das Datum, Sommer- und Winterzeit spielen keine Rolle. a und b sind Datums- oder
+  Datum-und-Uhrzeit-Felder oder ein Stichtag `'2026-12-31'`, z. B. Dauer = `days_between(beginn, ende) + 1` oder
+  Einsatztage = `sum(days_between(einsaetze.von, einsaetze.bis) + 1)`. Ist ein Datum leer, ist das Ergebnis leer. Mit
+  einem Datum selbst rechnen (`beginn + 5`) geht noch nicht. **`today()`** gibt es in berechneten Feldern und in der
+  Bedingung eines Nummernkreises nicht: Der Wert wird beim Speichern festgehalten und stimmte ab dem nächsten Tag nicht
+  mehr. Für „überfällig“ oder „fällig in 14 Tagen“ nehmen Sie eine berechnete Spalte einer Auswertung
+  ([Anwenderhandbuch 4.9](USER_GUIDE.de.md#49-auswertungen)) oder einmalig die Sammeländerung.
 - **Eingabehilfe:** Unter dem Formelfeld stehen die Felder der Tabelle als Knöpfe, z. B. „Menge (menge)“; ein
   Klick fügt den technischen Namen an der Schreibmarke ein. Zahlenfelder dienen zum Rechnen, Text-, Auswahl-, Datums-
   und Ja/Nein-Felder für Vergleiche; der Tooltip nennt den Datentyp, bei Auswahlfeldern auch die gespeicherten Werte. Je

@@ -46,6 +46,7 @@
    - [Quando e da chi è stato creato un record?](#quando-e-da-chi-è-stato-creato-un-record)
    - [Come annullo una singola modifica?](#come-annullo-una-singola-modifica)
    - [Come trovo i record in cui un campo è vuoto?](#come-trovo-i-record-in-cui-un-campo-è-vuoto)
+   - [Come mostro i record con una scadenza superata?](#come-mostro-i-record-con-una-scadenza-superata)
    - [Al salvataggio SAFT segnala che è in corso il backup dell’app.](#al-salvataggio-saft-segnala-che-è-in-corso-il-backup-dellapp)
    - [Come recupero uno stato precedente dei dati dopo un errore?](#come-recupero-uno-stato-precedente-dei-dati-dopo-un-errore)
    - [Un’app è bloccata perché viene ripristinata.](#unapp-è-bloccata-perché-viene-ripristinata)
@@ -303,6 +304,17 @@ compilati**) accanto all’immissione; per elenchi di selezione, collegamenti e 
 Sopra la tabella compare un’etichetta come «Numero fattura: vuoto». Con l’elenco filtrato proseguite: esportare, oppure
 selezionare tutto e modificare insieme. I campi obbligatori non hanno questa scelta perché non sono mai vuoti. Vedi
 [Manuale utente 4.1](USER_GUIDE.it.md#41-la-vista-tabella).
+
+### Come mostro i record con una scadenza superata?
+
+Create un **report** come elenco e aggiungete una **colonna calcolata**, ad es. *In ritardo* =
+`days_between([Scadenza]; today())` – i giorni dalla scadenza a oggi. Nello stesso dialogo scegliete in **Filtro su
+questa colonna** «maggiore di» e il valore 0; l’elenco mostra allora solo i record la cui data è passata, e la colonna
+si può ordinare. «In scadenza nei prossimi 14 giorni» è `days_between(today(); [Scadenza])` con il filtro «tra» 0 e 14.
+Oggi è la data nel fuso orario dell’applicazione, ogni giorno di nuovo. In un **campo calcolato** `today()` non è
+possibile: il suo valore viene mantenuto al salvataggio e dal giorno dopo non sarebbe più corretto. Lì calcolate durate
+tra due campi, ad es. `days_between(inizio, fine) + 1`. Vedi [manuale utente 4.9](USER_GUIDE.it.md#49-report) e [Campi
+calcolati](ADMIN_GUIDE.it.md#campi-calcolati).
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.
 

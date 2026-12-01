@@ -177,6 +177,28 @@ class ReportUiTest extends DynamicDataTestCase
             ->assertSee('round([Betrag] ÷ 3; 1)');
     }
 
+    /** B-184: Datumsfelder und days_between/today im Dialog, Filter auf die berechnete Spalte. */
+    public function test_formula_dialog_filters_a_calculated_date_column(): void
+    {
+        $this->travelTo(now()->setDate(2026, 2, 15));
+
+        Livewire::test(ReportDesigner::class)
+            ->call('setBase', $this->table('bestellungen'))
+            ->call('add', 'rows', $this->ref('bestellungen.nummer'))
+            ->mountAction('formula', ['zone' => 'rows'])
+            ->setActionData(['formula' => 'days_between([Datum]; today())', 'label' => 'Seit', 'scale' => 0, 'filter_op' => 'gt'])
+            ->callMountedAction()
+            ->assertHasActionErrors(['filter_value'])
+            ->setActionData(['filter_value' => '0'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertSet('state.rows.1.filter', ['op' => 'gt', 'value' => '0', 'value_to' => null])
+            ->assertSee('Filter auf diese Spalte: grösser als 0')
+            ->assertSee('B-1')
+            ->assertSee('B-3')
+            ->assertDontSee('B-2');
+    }
+
     public function test_calc_dialog_computes_with_values_and_grouped_number_columns(): void
     {
         $designer = Livewire::test(ReportDesigner::class)

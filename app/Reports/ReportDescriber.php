@@ -29,7 +29,9 @@ final class ReportDescriber
 
         if ($definition->filters !== []) {
             $parts[] = __('reports.describe.filters', ['filters' => $this->join(array_map(
-                fn (array $filter): string => $this->filter($report->field($filter['field']), $filter['op'], $filter['value']),
+                fn (array $filter): string => ($expression = $definition->expression($filter['field'])) !== null
+                    ? $this->expressionFilter(ReportResult::expressionLabel($report, $expression['label'], $expression['expr']), $filter['op'], $filter['value'])
+                    : $this->filter($report->field($filter['field']), $filter['op'], $filter['value']),
                 $definition->filters,
             ))]);
         }
@@ -111,6 +113,19 @@ final class ReportDescriber
         }
 
         return isset($report->fields[$key]) ? $report->field($key)->label : $key;
+    }
+
+    /** Filter auf eine berechnete Listenspalte: Zahlen wie in der Sprache geschrieben. */
+    private function expressionFilter(string $label, string $op, mixed $value): string
+    {
+        $number = static fn (mixed $v): string => is_numeric($v) ? Number::format($v + 0, locale: AppLocale::numberLocale()) : (string) $v;
+        $values = array_values((array) $value);
+
+        return match ($op) {
+            'between' => __('reports.describe.between', ['field' => $label, 'from' => $number($values[0] ?? null), 'to' => $number($values[1] ?? null)]),
+            'is_empty', 'not_empty' => __('reports.describe.state', ['field' => $label, 'op' => __('reports.operators.'.$op)]),
+            default => __('reports.describe.compare', ['field' => $label, 'op' => __('reports.operators.'.$op), 'value' => $number($value)]),
+        };
     }
 
     private function filter(ResolvedField $field, string $op, mixed $value): string

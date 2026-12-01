@@ -273,6 +273,9 @@
                                 <span aria-hidden="true">Σƒ</span> {{ $item['label'] ?? ($this->valueLabels()[$item['id'] ?? ''] ?? '') }}
                             @elseif ($isFormula)
                                 <span aria-hidden="true">ƒ</span> {{ $item['label'] ?? $this->formulaText($item['expr']) }}
+                                @if ($zone === 'rows' && filled($item['filter']['op'] ?? null))
+                                    <span style="opacity: .75">· {{ __('reports.ui.formula.filter') }}: {{ __('reports.operators.' . $item['filter']['op']) }}{{ in_array($item['filter']['op'], ['is_empty', 'not_empty'], true) ? '' : ' ' . $item['filter']['value'] . ($item['filter']['op'] === 'between' ? ' – ' . $item['filter']['value_to'] : '') }}</span>
+                                @endif
                             @elseif ($zone === 'values')
                                 {{ $item['label'] ?? (($item['ref'] ?? null) === null ? __('reports.describe.records') : ($labels[$item['ref']] ?? __('reports.ui.unknown_field'))) }}
                             @elseif ($zone === 'filters')

@@ -46,6 +46,7 @@
    - [When and by whom was a record created?](#when-and-by-whom-was-a-record-created)
    - [How do I undo a single change?](#how-do-i-undo-a-single-change)
    - [How do I find records in which a field is empty?](#how-do-i-find-records-in-which-a-field-is-empty)
+   - [How do I show records with an overdue date?](#how-do-i-show-records-with-an-overdue-date)
    - [When saving, SAFT says the app is being backed up.](#when-saving-saft-says-the-app-is-being-backed-up)
    - [How do I get back an earlier state of the data after a mistake?](#how-do-i-get-back-an-earlier-state-of-the-data-after-a-mistake)
    - [An app is locked because it is being restored.](#an-app-is-locked-because-it-is-being-restored)
@@ -292,6 +293,16 @@ input; for selection lists, relations and Yes/No choose the entry **"(empty)"** 
 number: empty" appears above the table. You can keep working with the filtered list: export it, or select all and
 change them together. Required fields do not have the choice because they are never empty. See
 [User guide 4.1](USER_GUIDE.md#41-the-table-view).
+
+### How do I show records with an overdue date?
+
+Create a **report** as a list and add a **calculated column**, e.g. *Overdue* = `days_between([Due]; today())` – the
+days from the due date to today. In the same dialog, choose “greater than” and the value 0 under **Filter on this
+column**; the list then shows only records whose date has passed, and you can sort by the column. “Due in the next 14
+days” is `days_between(today(); [Due])` with the filter “between” 0 and 14. Today is the date in the application's time
+zone, new every day. `today()` is not possible in a **computed field**: its value is kept when the record is saved and
+would be wrong from the next day. There you calculate durations between two fields, e.g. `days_between(start, end) + 1`.
+See [user guide 4.9](USER_GUIDE.md#49-reports) and [Computed fields](ADMIN_GUIDE.md#computed-fields).
 
 ### When saving, SAFT says the app is being backed up.
 

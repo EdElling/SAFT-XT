@@ -1,6 +1,6 @@
 # Konzept: Regel-Engine (Ereignisregeln über mehrere Tabellen) in SAFT XT
 
-Stand: 27.11.2026 · Status: **erster Vorschlag zur Diskussion**, ergänzt um Läufe (Abschnitt 8); 27.11.2026 Vorgaben aus dem KI-Review (8.7, 10.2, Frage 9) · Backlog: B-142 (ersetzt B-025)
+Stand: 27.11.2026, §5 nachgeführt 01.12.2026 (Datumsfunktionen B-184) · Status: **erster Vorschlag zur Diskussion**, ergänzt um Läufe (Abschnitt 8); 27.11.2026 Vorgaben aus dem KI-Review (8.7, 10.2, Frage 9) · Backlog: B-142 (ersetzt B-025)
 
 ## 1. Ziel
 
@@ -107,7 +107,7 @@ Bedingungen und Werte in Aktionen sind **Formeln der Tabellenformeln**, ausgewer
 |---|---|
 | `changed(feld)` | Das Feld wurde bei diesem Speichern geändert (beim Anlegen: ist gefüllt) |
 | `old(feld)` | Wert vor der Änderung (beim Anlegen leer) |
-| `today()`, `now()` | Datum bzw. Zeitpunkt. Die Formelsprache kennt heute **keine Datumsfunktionen**; sie kommen mit `days_between(a, b)` und `add_days(datum, n)` hinzu (auch für Fälligkeiten in Läufen). |
+| `today()`, `now()` | Datum bzw. Zeitpunkt. Seit B-184 (01.12.2026) gibt es `today()` und `days_between(a, b)` in Auswertungen und Sammeländerungen, `days_between` auch in berechneten Feldern (FORMULA_SPEC Abschnitt 14); im Regelkontext gilt `today()` beim Auslösen. `now()` und `add_days(datum, n)` (auch für Fälligkeiten in Läufen) kommen mit B-167. |
 | `param(name)` | Parameter eines Laufs, z. B. `param(stichtag)` (nur in Läufen, Abschnitt 8) |
 | `user()`, `has_role('Einkauf')` | Wer die Änderung auslöst, für Regeln wie „nur Einkauf darf auf *bestellt* setzen“ |
 

@@ -460,6 +460,14 @@ nelle regole.
   `sum(contains(righe.descrizione, 'chitarra'))`. I valori di una
   funzione si possono separare anche con `;`; SAFT li scrive con la virgola. Le espressioni dei report non conoscono
   (ancora) `if()`.
+- **Date:** `days_between(a, b)` conta i giorni di calendario da a a b (negativo se b è precedente, 0 lo stesso giorno);
+  con data e ora conta solo la data, l’ora legale e solare non hanno alcun ruolo. a e b sono campi data o data e ora
+  oppure una data fissa `'2026-12-31'`, ad es. durata = `days_between(inizio, fine) + 1` o giorni d’impiego =
+  `sum(days_between(impieghi.dal, impieghi.al) + 1)`. Se una data è vuota, il risultato è vuoto. Calcolare con una data
+  stessa (`inizio + 5`) non è ancora possibile. **`today()`** non esiste nei campi calcolati né nella condizione di una
+  numerazione: il valore viene mantenuto al salvataggio e dal giorno dopo non sarebbe più corretto. Per «in ritardo» o
+  «in scadenza tra 14 giorni» usate una colonna calcolata di un report ([manuale utente 4.9](USER_GUIDE.it.md#49-report))
+  oppure, una volta, la modifica multipla.
 - **Aiuto all’inserimento:** sotto il campo della formula i campi della tabella compaiono come pulsanti, ad
   es. «Menge (menge)»; un clic inserisce il nome tecnico alla posizione del cursore. I campi numerici servono per calcolare, i campi testo,
   selezione, data e sì/no per i confronti; il tooltip indica il tipo di dato e, per i campi di selezione, i valori

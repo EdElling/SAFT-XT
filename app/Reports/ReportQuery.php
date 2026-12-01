@@ -69,6 +69,13 @@ final class ReportQuery
         }
 
         foreach ($definition->filters as $filter) {
+            // Berechnete Listenspalte (B-184): auf den Wert, wie er angezeigt wird (gerundet auf ihre Stellen).
+            if (! $definition->isGrouped() && ($expression = $definition->expression($filter['field'])) !== null) {
+                $this->expressionFilter($query, 'ROUND('.$this->formula($query, $report, $expression['expr'], $dialect).', '.(int) $expression['scale'].')', $filter['op'], $filter['value']);
+
+                continue;
+            }
+
             $this->filter($query, $report->field($filter['field']), $filter['op'], $filter['value'], $dialect, $userId);
         }
 
@@ -227,6 +234,21 @@ final class ReportQuery
             default => $kind === 'date'
                 ? $this->dateFilter($query, $column, $op, $value, $dateTime)
                 : $this->compare($query, $column, $op, $value, $kind),
+        };
+    }
+
+    private function expressionFilter(Builder $query, string $sql, string $op, mixed $value): void
+    {
+        $expression = DB::raw($sql);
+        $number = static fn (mixed $v): int|float => is_numeric($v) ? $v + 0 : 0;
+
+        match ($op) {
+            'is_empty' => $query->whereNull($expression),
+            'not_empty' => $query->whereNotNull($expression),
+            'between' => $query->whereBetween($expression, array_map($number, array_values((array) $value))),
+            // Wie bei Zahlenfeldern: „ungleich“ schliesst leere Werte ein.
+            'neq' => $query->where(fn (Builder $q) => $q->where($expression, '<>', $number($value))->orWhereNull($expression)),
+            default => $query->where($expression, self::OPERATORS[$op], $number($value)),
         };
     }
 

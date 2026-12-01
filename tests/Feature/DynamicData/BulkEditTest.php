@@ -429,6 +429,25 @@ class BulkEditTest extends DynamicDataTestCase
         $this->assertSame('20.50', $this->courseColumn('tarif')[$ids[0]], 'Nichts geändert.');
     }
 
+    /** B-184: today() gilt ab dem Start der Sammeländerung (Parameter „today“), nicht nach der Uhr beim Schreiben. */
+    public function test_formula_with_today_uses_the_day_the_bulk_edit_started(): void
+    {
+        $table = $this->courses();
+        $ids = $this->seedCourses($table, [['beginn' => '2026-11-20'], ['beginn' => '2026-12-01'], ['beginn' => null]]);
+        $formula = 'days_between(beginn, today())';
+
+        $this->assertSame('2026-11-27', BulkChange::fromArray($table, ['plaetze' => ['op' => 'formula', 'formula' => $formula]])->toArray()['plaetze']['today'], 'Beim Start festgehalten.');
+
+        $item = $this->bulk($table, [
+            'plaetze' => ['op' => 'formula', 'formula' => $formula, 'today' => '2026-11-25'],
+            'voll' => ['op' => 'formula', 'formula' => 'beginn < today()', 'today' => '2026-11-25'],
+        ], $ids);
+
+        $this->assertSame(WorkItem::DONE, $item->status, (string) $item->message);
+        $this->assertSame([5, -6, null], array_values(array_map(static fn (mixed $v): ?int => $v === null ? null : (int) $v, $this->courseColumn('plaetze'))), 'Ohne Beginn bleibt der Wert.');
+        $this->assertSame([true, false, false], DynamicRecord::forTable($table)->newQuery()->orderBy('id')->get()->map(static fn (DynamicRecord $r): bool => (bool) $r->voll)->all());
+    }
+
     public function test_numbers_that_do_not_fit_the_field_fail_the_check(): void
     {
         $table = $this->courses();

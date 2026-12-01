@@ -55,4 +55,15 @@ final class PostgresQueryDialect implements QueryDialect
     {
         return 'CAST('.$sql.' AS numeric)';
     }
+
+    public function dateLiteral(string $date): string
+    {
+        return "CAST('".DateLiteral::checked($date)."' AS date)";
+    }
+
+    public function daysBetween(string $from, string $to): string
+    {
+        // Differenz zweier date ist eine ganze Zahl von Tagen; bei timestamp fällt die Uhrzeit weg.
+        return '(CAST('.$to.' AS date) - CAST('.$from.' AS date))';
+    }
 }

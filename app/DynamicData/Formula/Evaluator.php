@@ -6,8 +6,11 @@ namespace App\DynamicData\Formula;
 
 use App\Plugins\PluginRegistry;
 use BackedEnum;
+use Carbon\CarbonImmutable;
 use Closure;
+use DateTimeImmutable;
 use DateTimeInterface;
+use DateTimeZone;
 use RoundingMode;
 use Throwable;
 
@@ -212,6 +215,19 @@ final class Evaluator
             } ? '1' : '0';
         }
 
+        // today(): Datum in der Zeitzone der Anwendung; nur in Vergleichen und days_between (FormulaAnalyzer).
+        if ($node['call'] === 'today') {
+            return CarbonImmutable::today()->toDateString();
+        }
+
+        // days_between(a, b): Kalendertage von a bis b, nur das Datum zählt; leer, sobald eine Seite kein Datum ist.
+        if ($node['call'] === 'days_between') {
+            $from = self::day($this->operand($args[0], $field, $aggregate));
+            $to = self::day($this->operand($args[1], $field, $aggregate));
+
+            return $from === null || $to === null ? null : $from->diff($to)->format('%r%a');
+        }
+
         // if(bedingung, dann[, sonst]): nur der gewählte Zweig wird gerechnet; ohne „sonst“ ist das Ergebnis leer.
         if ($node['call'] === 'if') {
             if (self::truthy($this->evaluate($args[0], $field, $aggregate))) {
@@ -244,6 +260,18 @@ final class Evaluator
             'max' => array_reduce(array_slice($values, 1), static fn (string $carry, string $v): string => bccomp($v, $carry, self::SCALE) > 0 ? $v : $carry, $values[0]),
             default => $this->plugin((string) $node['call'], $values),
         };
+    }
+
+    /** Datum eines Werts 'JJJJ-MM-TT[ HH:MM:SS]' (Uhrzeit fällt weg); null, wenn es keins ist. */
+    private static function day(?string $value): ?DateTimeImmutable
+    {
+        $date = substr((string) $value, 0, 10);
+
+        if (! FormulaAnalyzer::isDate($date)) {
+            return null;
+        }
+
+        return DateTimeImmutable::createFromFormat('!Y-m-d', $date, new DateTimeZone('UTC')) ?: null;
     }
 
     /**

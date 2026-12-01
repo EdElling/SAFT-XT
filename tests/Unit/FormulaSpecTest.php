@@ -67,6 +67,13 @@ class FormulaSpecTest extends TestCase
             $this->assertSame('–', $matrix[$name]['auswertung'], "{$name} gibt es in Auswertungen nicht (ReportExpression kennt nur FUNCTIONS).");
         }
 
+        // Datumsfunktionen (B-184): today() im Feldkontext nur in der Sammeländerung („✔ nur Sammeländerung“).
+        foreach (array_keys(FormulaAnalyzer::DATE_FUNCTIONS) as $name) {
+            $this->assertArrayHasKey($name, $matrix, "Datumsfunktion {$name} fehlt in der Matrix.");
+            $this->assertStringStartsWith('✔', $matrix[$name]['feld'], "{$name} muss im Feldkontext erlaubt sein.");
+            $this->assertSame('✔', $matrix[$name]['auswertung'], "{$name} kennt ReportExpression.");
+        }
+
         foreach (FormulaAnalyzer::AGGREGATES as $name) {
             $this->assertArrayHasKey($name.'#agg', $matrix, "Aggregat {$name} fehlt in der Matrix.");
             $this->assertSame(['✔', '–', '–'], [$matrix[$name.'#agg']['feld'], $matrix[$name.'#agg']['auswertung'], $matrix[$name.'#agg']['zeilenrecht']], "Aggregat {$name}: nur Feldkontext.");
@@ -98,7 +105,8 @@ class FormulaSpecTest extends TestCase
 
     public function test_every_specified_function_exists_and_planned_ones_do_not(): void
     {
-        $known = [...array_keys(FormulaAnalyzer::FUNCTIONS), ...FormulaAnalyzer::TEXT_FUNCTIONS, 'if', 'and', 'or', ...array_keys(RowFilterAnalyzer::FUNCTIONS)];
+        $formula = [...array_keys(FormulaAnalyzer::FUNCTIONS), ...array_keys(FormulaAnalyzer::DATE_FUNCTIONS), ...FormulaAnalyzer::TEXT_FUNCTIONS, 'if', 'and', 'or'];
+        $known = [...$formula, ...array_keys(RowFilterAnalyzer::FUNCTIONS)];
 
         foreach ($this->matrix() as $key => $row) {
             $name = explode('#', $key)[0];
@@ -109,9 +117,16 @@ class FormulaSpecTest extends TestCase
                 continue;
             }
 
-            if (in_array('◇', [$row['feld'], $row['auswertung'], $row['zeilenrecht']], true)) {
-                $this->assertNotContains($name, $known, "{$name} ist in der Matrix als geplant markiert, existiert aber schon – Matrix nachführen.");
+            // Geplant je Kontext: Feld und Auswertung kennt der FormulaAnalyzer, Zeilenrecht der RowFilterAnalyzer.
+            if (in_array('◇', [$row['feld'], $row['auswertung']], true)) {
+                $this->assertNotContains($name, $formula, "{$name} ist in der Matrix als geplant markiert, existiert aber schon – Matrix nachführen.");
+            }
 
+            if ($row['zeilenrecht'] === '◇') {
+                $this->assertArrayNotHasKey($name, RowFilterAnalyzer::FUNCTIONS, "{$name} ist im Zeilenrecht als geplant markiert, existiert dort aber schon.");
+            }
+
+            if (! str_starts_with($row['feld'], '✔') && ! str_starts_with($row['auswertung'], '✔') && $row['zeilenrecht'] !== '✔') {
                 continue;
             }
 

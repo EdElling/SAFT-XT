@@ -523,6 +523,16 @@ appears on the result page and in the list. Deleted records never count.
   "Item › Purchase price"; a click inserts `[label]` at the cursor. There are also buttons for `+ − × ÷ ( ) ;` and the
   functions `round(x; digits)`, `abs(x)`, `min(a; b)`, `max(a; b)` and `coalesce(x; fallback)`. Instead of `×` and `÷`
   you may type `*` and `/`.
+- **Dates:** `days_between([Start]; [End])` counts the calendar days from start to end (negative if end is earlier);
+  with date and time only the date counts. Instead of a field you can use `today()` – today's date in the application's
+  time zone, new each time the report is opened – or a fixed date `'2026-12-31'`. The date fields appear in the dialog
+  as a group of their own, together with the buttons `days_between` and `today`. Examples: *Overdue* =
+  `days_between([Due]; today())`, *average duration* = average of `days_between([Start]; [End])`.
+- **Filter on this column:** At the bottom of the dialog of a calculated column you choose a condition (equals, does
+  not equal, greater than, at least, less than, at most, between, is empty, is not empty) and the value; the list then
+  shows only matching records. The comparison uses the displayed, rounded value. The chip in the layout names the
+  filter, e.g. “ƒ Overdue · Filter on this column: greater than 0”. This gives “overdue” (greater than 0) or “due in 14
+  days” (`days_between(today(); [Due])` between 0 and 14).
 - **Checked while typing:** Above the formula field on the right it says "Formula is valid." or shows the error, e.g.
   "“Name” is not a number". You also choose a label and the **decimal places** (default 2).
 - **Empty values:** If a field is empty, the result is empty – except with `coalesce([field]; 0)`. Division by 0 also
@@ -696,7 +706,8 @@ a subject by 5 %.
   and run; there are no wildcards or regular expressions.
 - **formula** for numbers and yes/no: a formula as for computed fields, calculated per record. The field's name stands
   for its previous value; other fields, computed fields and sums over detail records are allowed. Example:
-  `round(tarif * 1.05 / 0.05, 0) * 0.05`. Below the input it says whether the formula is valid. A division by 0 is an
+  `round(tarif * 1.05 / 0.05, 0) * 0.05`. With dates: `days_between(start, today())` or a yes/no field
+  `due < today()`; `today()` is the day the bulk edit starts, even if it runs past midnight. Below the input it says whether the formula is valid. A division by 0 is an
   error and prevents the bulk edit.
 
 If the previous value is empty, a text has no match or a formula yields nothing, the record stays unchanged; preview

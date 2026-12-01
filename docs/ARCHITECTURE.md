@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 29 November 2026 (release 0.11.0; decisions up to no. 40) · For: core development, plugin development, AI agents
+As of: 1 December 2026 (B-184; decisions up to no. 42) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -737,3 +737,17 @@ no. n".
     contexts, `=` on text stays exact – conformance cases differing only in case run only in the `row` context. Text
     comparisons use no index (hint in the role form); a value no record has yields the hint “check the spelling”
     (`RowFilterTextCheck`, read site `system`), not an error, because an app has no data yet when it is installed.
+42. **Today comes from PHP, never from the database** (01.12.2026, B-184, EdElling/SAFT-XT-planung#17, FORMULA_SPEC
+    §14). `today()` is the date in the application's time zone (`APP_TIMEZONE`). Reports put it into the query as a
+    fixed literal per run (`QueryDialect::dateLiteral()`), never `CURRENT_DATE`; a bulk edit fixes it at the start in the
+    work's parameters. `days_between(a, b)` counts calendar days (only the date), in SQL via `QueryDialect::daysBetween()`
+    (PostgreSQL difference of two `date` values, MySQL and MariaDB `DATEDIFF`). In computed fields and in the condition of
+    a number sequence `today()` is blocked, `days_between` is allowed. A calculated list column of a report can be
+    filtered (number comparisons on the rounded value). *Why:* the database's session time zone often differs from the
+    application (UTC at web hosts); date and time fields are stored without a time zone in the application's time, with
+    `CURRENT_DATE` the wrong date would apply after midnight, and tests could not stop the clock. A stored result with
+    `today()` would be wrong from the next day; a nightly recalculation would write versions and log entries every night
+    and still be out of date until it runs. *Consequence:* new dialects provide `dateLiteral()` and `daysBetween()` and
+    pass the date cases of the conformance table; whoever builds `now()` (B-167) follows the same rule. “Overdue” is a
+    report with a filtered calculated column, not a stored field. No migration, no new read site, plugin API unchanged
+    (the names `days_between` and `today` are blocked for plugin functions).

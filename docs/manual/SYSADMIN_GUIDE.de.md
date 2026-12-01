@@ -95,7 +95,8 @@ Hinweise:
   in den globalen Einstellungen gepflegt; eine Änderung dort meldet niemanden ab.
 - Die Tabellen des Table-Designers liegen getrennt von den Systemtabellen: bei PostgreSQL im Schema `app_data`, bei
   MySQL in einer eigenen Datenbank `<Datenbank>_app_data`.
-- **Zeitzone:** Alle Zeiten werden in der Zeitzone aus `APP_TIMEZONE` angezeigt.
+- **Zeitzone:** Alle Zeiten werden in der Zeitzone aus `APP_TIMEZONE` angezeigt. Sie bestimmt auch, welcher Tag `today()`
+  in Formeln ist (Auswertungen, Sammeländerung) – nicht die Zeitzone des Datenbankservers.
 
 **Eine weitere Sprache ergänzen** (Entwicklung, nicht über die Oberfläche):
 

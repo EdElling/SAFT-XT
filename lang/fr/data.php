@@ -212,7 +212,7 @@ return [
         ],
         'formula' => [
             'label' => 'Formule',
-            'help' => 'Calculée pour chaque enregistrement ; « :field » est la valeur précédente. Exemple : round(:field * 1.05 / 0.05, 0) * 0.05',
+            'help' => 'Calculée pour chaque enregistrement ; « :field » est la valeur précédente. Exemple : round(:field * 1.05 / 0.05, 0) * 0.05 Dates : days_between(debut, today()) ; today() est le jour où la modification groupée démarre.',
             'ok' => 'Formule correcte.',
         ],
         'submit' => '{1} Modifier 1 enregistrement|[2,*] Modifier :count enregistrements',

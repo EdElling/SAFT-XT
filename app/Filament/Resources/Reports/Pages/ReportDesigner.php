@@ -549,6 +549,9 @@ class ReportDesigner extends Page
                     'agg' => $item['agg'] ?? 'sum',
                     'label' => $item['label'] ?? null,
                     'scale' => $item['scale'] ?? 2,
+                    'filter_op' => $item['filter']['op'] ?? null,
+                    'filter_value' => $item['filter']['value'] ?? null,
+                    'filter_value_to' => $item['filter']['value_to'] ?? null,
                 ];
             })
             ->schema(fn (array $arguments): array => [
@@ -577,10 +580,14 @@ class ReportDesigner extends Page
                         'groups' => [[
                             'label' => __('reports.ui.formula.fields'),
                             'items' => array_map(fn (string $label): array => ['label' => $label, 'insert' => '['.$label.']'], $this->numericFieldLabels()),
+                        ], [
+                            'label' => __('reports.ui.formula.date_fields'),
+                            'items' => array_map(fn (string $label): array => ['label' => $label, 'insert' => '['.$label.']'], $this->numericFieldLabels('date')),
                         ]],
                         'buttons' => [
                             ...array_map(fn (string $s): array => ['label' => $s, 'insert' => $s === ';' ? '; ' : ' '.$s.' '], ['+', '−', '×', '÷', '(', ')', ';']),
-                            ...array_map(fn (string $f): array => ['label' => $f, 'insert' => $f.'('], ['round', 'abs', 'min', 'max', 'coalesce']),
+                            ...array_map(fn (string $f): array => ['label' => $f, 'insert' => $f.'('], ['round', 'abs', 'min', 'max', 'coalesce', 'days_between']),
+                            ['label' => 'today', 'insert' => 'today()'],
                         ],
                         'empty' => __('reports.ui.formula.no_fields'),
                     ]),
@@ -602,6 +609,24 @@ class ReportDesigner extends Page
                         ->maxValue(ReportExpression::MAX_SCALE)
                         ->required(),
                 ]),
+                // Filter auf die berechnete Spalte einer Liste (B-184), z. B. überfällig: days_between([Termin]; today()) > 0.
+                Grid::make(3)->schema([
+                    Select::make('filter_op')
+                        ->label(__('reports.ui.formula.filter'))
+                        ->placeholder(__('reports.ui.formula.no_filter'))
+                        ->options(collect(DefinitionResolver::EXPRESSION_OPERATORS)->mapWithKeys(fn (string $op): array => [$op => __('reports.operators.'.$op)])->all())
+                        ->live(),
+                    TextInput::make('filter_value')
+                        ->label(__('reports.ui.value'))
+                        ->numeric()
+                        ->required()
+                        ->visible(fn (Get $get): bool => filled($get('filter_op')) && ! in_array($get('filter_op'), ['is_empty', 'not_empty'], true)),
+                    TextInput::make('filter_value_to')
+                        ->label(__('reports.ui.value_to'))
+                        ->numeric()
+                        ->required()
+                        ->visible(fn (Get $get): bool => $get('filter_op') === 'between'),
+                ])->visible(fn (): bool => ($arguments['zone'] ?? '') === 'rows' && ! DesignerState::fromArray($this->state)->isGrouped()),
             ])
             ->action(function (array $data, array $arguments): void {
                 $zone = in_array($arguments['zone'] ?? null, ['rows', 'values'], true) ? $arguments['zone'] : null;
@@ -617,7 +642,11 @@ class ReportDesigner extends Page
                     'scale' => max(0, min(ReportExpression::MAX_SCALE, (int) $data['scale'])),
                     ...($zone === 'values'
                         ? ['id' => $this->state['values'][$arguments['index'] ?? -1]['id'] ?? DesignerState::newValueId(), 'agg' => (string) $data['agg']]
-                        : ['bucket' => null]),
+                        : ['bucket' => null, 'filter' => filled($data['filter_op'] ?? null) ? [
+                            'op' => (string) $data['filter_op'],
+                            'value' => $data['filter_value'] ?? null,
+                            'value_to' => $data['filter_value_to'] ?? null,
+                        ] : null]),
                 ];
 
                 if (isset($arguments['index']) && isset($this->state[$zone][$arguments['index']])) {
@@ -865,14 +894,15 @@ class ReportDesigner extends Page
             $tree,
             fn (string $ref): ?bool => $kinds->has($ref) ? $kinds[$ref] === 'number' : null,
             fn (string $ref): string => $this->fieldLabel($ref),
+            fn (string $ref): bool => ($kinds[$ref] ?? null) === 'date',
         );
     }
 
-    /** @return list<string> Bezeichnungen der erreichbaren Zahlenfelder (für die Feldliste im Formeldialog) */
-    private function numericFieldLabels(): array
+    /** @return list<string> Bezeichnungen der erreichbaren Zahlen- bzw. Datumsfelder (für die Feldliste im Formeldialog) */
+    private function numericFieldLabels(string $kind = 'number'): array
     {
         return collect($this->catalog()->entries($this->state['base'] ?? null, $this->user()))
-            ->filter(fn (array $e): bool => $e['field']->type !== FieldType::Relation && DefinitionResolver::kindOfField($e['field']) === 'number')
+            ->filter(fn (array $e): bool => $e['field']->type !== FieldType::Relation && DefinitionResolver::kindOfField($e['field']) === $kind)
             ->map(fn (array $e): string => $e['label'])
             ->unique()
             ->values()

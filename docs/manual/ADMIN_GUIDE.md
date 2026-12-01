@@ -434,6 +434,13 @@ rules.
   `endswith(field, 'end')` check, ignoring case, whether the text contains the part or starts or ends with it, and also
   give 1 or 0, e.g. `sum(contains(lines.description, 'guitar'))`. Values in functions may also be separated by `;`; SAFT writes them with a comma. The expressions of
   reports do not (yet) have `if()`.
+- **Dates:** `days_between(a, b)` counts the calendar days from a to b (negative if b is earlier, 0 on the same day);
+  with date and time only the date counts, daylight saving time plays no role. a and b are date or date-and-time
+  fields or a fixed date `'2026-12-31'`, e.g. duration = `days_between(start, end) + 1` or days deployed =
+  `sum(days_between(assignments.from, assignments.to) + 1)`. If a date is empty, the result is empty. Calculating with a
+  date itself (`start + 5`) is not possible yet. **`today()`** is not available in computed fields or in the condition of
+  a number sequence: the value is kept when saving and would be wrong from the next day. For “overdue” or “due in 14
+  days” use a calculated column of a report ([user guide 4.9](USER_GUIDE.md#49-reports)) or, once, a bulk edit.
 - **Input help:** Below the formula field the fields of the table appear as buttons, e.g. "Quantity
   (quantity)"; a click inserts the technical name at the cursor. Number fields are for calculating, text, select, date and
   yes/no fields for comparisons; the tooltip shows the data type and, for select fields, the stored values. Each child

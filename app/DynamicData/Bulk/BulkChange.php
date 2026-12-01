@@ -6,12 +6,14 @@ namespace App\DynamicData\Bulk;
 
 use App\DynamicData\DataAccess;
 use App\DynamicData\Formula\Evaluator;
+use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\Schema\FieldType;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use Carbon\CarbonImmutable;
 
 /**
  * Änderungen einer Sammeländerung (B-133, BULK_EDIT.md §4, §12): je Feld eine Art.
@@ -85,7 +87,12 @@ final class BulkChange
                     'word' => (bool) ($change['word'] ?? false),
                     'keep' => (bool) ($change['keep'] ?? false),
                 ],
-                self::FORMULA => ['op' => $op, 'formula' => trim(is_scalar($change['formula'] ?? null) ? (string) $change['formula'] : '')],
+                self::FORMULA => [
+                    'op' => $op,
+                    'formula' => trim(is_scalar($change['formula'] ?? null) ? (string) $change['formula'] : ''),
+                    // today() gilt ab dem Start für alle Datensätze, auch über Mitternacht (FORMULA_SPEC Abschnitt 14).
+                    'today' => is_string($change['today'] ?? null) && FormulaAnalyzer::isDate($change['today']) ? $change['today'] : CarbonImmutable::today()->toDateString(),
+                ],
                 default => ['op' => $op, 'value' => null],
             };
         }
@@ -276,7 +283,7 @@ final class BulkChange
     {
         if (! isset($this->compiled[$field->name])) {
             try {
-                $this->compiled[$field->name] = BulkFormula::compile($this->table, (string) $this->changes[$field->name]['formula']);
+                $this->compiled[$field->name] = BulkFormula::compile($this->table, (string) $this->changes[$field->name]['formula'], (string) $this->changes[$field->name]['today']);
             } catch (FormulaException $e) {
                 throw new BusinessRuleException(__('data.bulk.errors.formula', ['field' => $field->label, 'message' => $e->getMessage()]), 'bulk.formula');
             }

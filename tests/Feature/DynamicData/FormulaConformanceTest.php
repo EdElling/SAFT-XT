@@ -15,6 +15,7 @@ use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Reports\Dialects\QueryDialectResolver;
 use App\Reports\ReportExpression;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -23,13 +24,19 @@ use Illuminate\Support\Facades\DB;
  * Auswertungskontext (SQL, ReportExpression auf der Datenbank des Testlaufs) gerechnet und exakt verglichen; der Kontext
  * „bulk“ (Sammeländerung) rechnet streng: Division durch 0 ist ein Fehler (Schlüssel „error“); der Kontext „row“
  * (Zeilenrecht, B-020 Z2a) übersetzt die Formel über den RowFilterCompiler in eine Abfrage: ausgewählt heisst 1.
- * Läuft in der CI auf PostgreSQL, MySQL und MariaDB.
+ * Läuft in der CI auf PostgreSQL, MySQL und MariaDB. Fälle mit today() halten die Uhr auf ihren Schlüssel „today“ an
+ * (Vorgabe 2026-03-15) und rechnen im Feldkontext wie die Sammeländerung, die today() als einziger Feldkontext erlaubt.
  */
 class FormulaConformanceTest extends DynamicDataTestCase
 {
     private const string FIXTURE = __DIR__.'/../../Fixtures/formula-conformance.json';
 
     private const array NUMERIC = ['a', 'b', 'c', 'i'];
+
+    /** Datumsfelder, in Auswertungen nur in days_between (FORMULA_SPEC Abschnitt 14). */
+    private const array DATES = ['d', 'e', 'z'];
+
+    private const string TODAY = '2026-03-15';
 
     private CustomTable $table;
 
@@ -44,6 +51,8 @@ class FormulaConformanceTest extends DynamicDataTestCase
             ['name' => 't', 'label' => 'T', 'type' => 'string'],
             ['name' => 's', 'label' => 'S', 'type' => 'select', 'options' => ['options' => [['value' => 'offen'], ['value' => 'erledigt']]]],
             ['name' => 'd', 'label' => 'D', 'type' => 'date'],
+            ['name' => 'e', 'label' => 'E', 'type' => 'date'],
+            ['name' => 'z', 'label' => 'Z', 'type' => 'datetime'],
             ['name' => 'j', 'label' => 'J', 'type' => 'boolean'],
         ]);
     }
@@ -57,6 +66,8 @@ class FormulaConformanceTest extends DynamicDataTestCase
     /** @param  array<string, mixed>  $case */
     private function record(array $case): DynamicRecord
     {
+        // today() des Falls, mittags in der Zeitzone der Anwendung.
+        $this->travelTo(CarbonImmutable::parse(($case['today'] ?? self::TODAY).' 12:00:00', (string) config('app.timezone')));
         $values = $case['fields'];
 
         if (array_key_exists('j', $values)) {
@@ -87,7 +98,7 @@ class FormulaConformanceTest extends DynamicDataTestCase
             }
 
             $record = $this->record($case);
-            $compiled = $analyzer->compile($case['formula'], $fields, 'ergebnis', $this->table->name);
+            $compiled = $analyzer->compile($case['formula'], $fields, 'ergebnis', $this->table->name, allowToday: true);
             $actual = Evaluator::round((new Evaluator)->evaluate($compiled['ast'], static fn (string $field): mixed => $record->getAttribute($field)), (int) $case['scale']);
 
             if (! $this->same($case['expected'], $actual, (int) $case['scale'])) {
@@ -110,7 +121,7 @@ class FormulaConformanceTest extends DynamicDataTestCase
             }
 
             $record = $this->record($case);
-            $compiled = $analyzer->compile($case['formula'], $fields, '', $this->table->name);
+            $compiled = $analyzer->compile($case['formula'], $fields, '', $this->table->name, allowToday: true);
 
             try {
                 $actual = Evaluator::round((new Evaluator)->evaluateStrict($compiled['ast'], static fn (string $field): mixed => $record->getAttribute($field)), (int) $case['scale']);
@@ -134,7 +145,7 @@ class FormulaConformanceTest extends DynamicDataTestCase
         $dialect = app(QueryDialectResolver::class)->for($connection);
         $grammar = $connection->getQueryGrammar();
         $qualified = app(DynamicDataNamespace::class)->qualify($this->table->name);
-        $keys = array_combine(self::NUMERIC, self::NUMERIC);
+        $keys = array_combine([...self::NUMERIC, ...self::DATES], [...self::NUMERIC, ...self::DATES]);
         $failures = [];
 
         foreach (self::cases() as $case) {
@@ -144,8 +155,17 @@ class FormulaConformanceTest extends DynamicDataTestCase
 
             $record = $this->record($case);
             // Auswertungen schreiben Felder als [Name]; die Datenbank rundet auf die Skala der Spalte.
-            $text = 'round('.preg_replace('/\b('.implode('|', self::NUMERIC).')\b/', '[$1]', $case['formula']).', '.(int) $case['scale'].')';
-            $sql = ReportExpression::sql(ReportExpression::parse($text, $keys), static fn (string $key): string => $grammar->wrap($key), $dialect);
+            $text = 'round('.preg_replace('/\b('.implode('|', [...self::NUMERIC, ...self::DATES]).')\b/', '[$1]', $case['formula']).', '.(int) $case['scale'].')';
+            $tree = ReportExpression::parse($text, $keys);
+            $problems = ReportExpression::problems($tree, static fn (string $key): bool => in_array($key, self::NUMERIC, true), static fn (string $key): string => $key, static fn (string $key): bool => in_array($key, self::DATES, true));
+
+            if ($problems !== []) {
+                $failures[] = sprintf('%s: in Auswertungen abgelehnt (%s)', $case['formula'], implode('; ', $problems));
+
+                continue;
+            }
+
+            $sql = ReportExpression::sql($tree, static fn (string $key): string => $grammar->wrap($key), $dialect);
             $value = $connection->table($qualified)->where('id', $record->getKey())->value(DB::raw($sql));
             $actual = $value === null ? null : (string) $value;
 
@@ -192,11 +212,12 @@ class FormulaConformanceTest extends DynamicDataTestCase
                 $this->assertContains($case['expected'], ['0', '1'], 'Im Kontext Zeilenrecht ist ein Datensatz ausgewählt (1) oder nicht (0): '.$case['formula']);
             }
 
-            $this->assertSame([], array_diff(array_keys($case['fields']), ['a', 'b', 'c', 'i', 't', 's', 'd', 'j']), $case['formula']);
+            $this->assertSame([], array_diff(array_keys($case['fields']), ['a', 'b', 'c', 'i', 't', 's', 'd', 'e', 'z', 'j']), $case['formula']);
+            $this->assertTrue(! isset($case['today']) || FormulaAnalyzer::isDate($case['today']), 'today ist ein Datum JJJJ-MM-TT: '.$case['formula']);
             $this->assertTrue(! isset($case['error']) || $case['contexts'] === ['bulk'], 'Fehler gibt es nur im Kontext Sammeländerung: '.$case['formula']);
 
             if (in_array('report', $case['contexts'], true)) {
-                $this->assertSame([], array_diff(array_keys($case['fields']), self::NUMERIC), 'Auswertungen kennen nur Zahlfelder: '.$case['formula']);
+                $this->assertSame([], array_diff(array_keys($case['fields']), [...self::NUMERIC, ...self::DATES]), 'Auswertungen kennen nur Zahl- und Datumsfelder: '.$case['formula']);
             }
         }
     }

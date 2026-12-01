@@ -63,4 +63,15 @@ final class MySqlFamilyQueryDialect implements QueryDialect
     {
         return 'CAST('.$sql.' AS DECIMAL(65, 10))';
     }
+
+    public function dateLiteral(string $date): string
+    {
+        return "CAST('".DateLiteral::checked($date)."' AS DATE)";
+    }
+
+    public function daysBetween(string $from, string $to): string
+    {
+        // DATEDIFF zählt nur das Datum, auch bei DATETIME.
+        return 'DATEDIFF('.$to.', '.$from.')';
+    }
 }

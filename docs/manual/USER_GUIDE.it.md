@@ -547,6 +547,16 @@ contati.
   superiori come «Articolo › Prezzo d’acquisto»; un clic inserisce `[etichetta]` alla posizione del cursore. Ci sono
   inoltre pulsanti per `+ − × ÷ ( ) ;` e le funzioni `round(x; decimali)`, `abs(x)`, `min(a; b)`, `max(a; b)` e
   `coalesce(x; sostituto)`. Invece di `×` e `÷` si possono digitare `*` e `/`.
+- **Date:** `days_between([Inizio]; [Fine])` conta i giorni di calendario dall’inizio alla fine (negativo se la fine è
+  precedente); con data e ora conta solo la data. Invece di un campo si può usare `today()` – la data di oggi nel fuso
+  orario dell’applicazione, ricalcolata a ogni apertura del report – oppure una data fissa `'2026-12-31'`. I campi data
+  formano un gruppo a sé nella finestra di dialogo, con i pulsanti `days_between` e `today`. Esempi: *In ritardo* =
+  `days_between([Scadenza]; today())`, *durata media* = media di `days_between([Inizio]; [Fine])`.
+- **Filtro su questa colonna:** in fondo alla finestra di dialogo di una colonna calcolata scegliete una condizione
+  (uguale a, diverso da, maggiore di, almeno, minore di, al massimo, tra, è vuoto, non è vuoto) e il valore; l’elenco
+  mostra allora solo i record corrispondenti. Il confronto usa il valore visualizzato, arrotondato. L’elemento nella
+  struttura indica il filtro, ad es. «ƒ In ritardo · Filtro su questa colonna: maggiore di 0». Si ottengono così «in
+  ritardo» (maggiore di 0) o «in scadenza tra 14 giorni» (`days_between(today(); [Scadenza])` tra 0 e 14).
 - **Controllo durante l’inserimento:** a destra sopra il campo della formula compare «La formula è valida.» oppure
   l’errore, ad es. ««Nome» non è un numero». Scegliete inoltre l’etichetta e i **decimali** (predefinito 2).
 - **Valori vuoti:** se un campo è vuoto, il risultato è vuoto – tranne con `coalesce([campo]; 0)`. Anche una
@@ -733,7 +743,8 @@ la tariffa di tutti i corsi di una materia.
   regolari.
 - **formula** per numeri e sì/no: una formula come per i campi calcolati, calcolata per ogni record. Il nome del campo
   indica il suo valore precedente; altri campi, campi calcolati e somme sui record di dettaglio sono ammessi. Esempio:
-  `round(tarif * 1.05 / 0.05, 0) * 0.05`. Sotto il campo si vede se la formula è corretta. Una divisione per 0 è un
+  `round(tarif * 1.05 / 0.05, 0) * 0.05`. Con date: `days_between(inizio, today())` o un campo sì/no
+  `scadenza < today()`; `today()` è il giorno in cui inizia la modifica multipla, anche se prosegue oltre mezzanotte. Sotto il campo si vede se la formula è corretta. Una divisione per 0 è un
   errore e impedisce la modifica multipla.
 
 Se il valore precedente è vuoto, un testo non ha corrispondenze o una formula non dà risultato, il record resta

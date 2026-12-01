@@ -41,6 +41,15 @@ final class FormulaAnalyzer
     public const array TEXT_FUNCTIONS = ['contains', 'startswith', 'endswith'];
 
     /**
+     * Datumsfunktionen (B-184, FORMULA_SPEC Abschnitt 14): Name => [mindestens, höchstens] Argumente. Nicht in FUNCTIONS,
+     * weil ihre Argumente Datumswerte sind; today() nur dort, wo kein Ergebnis gespeichert wird (compile(allowToday)).
+     */
+    public const array DATE_FUNCTIONS = ['days_between' => [2, 2], 'today' => [0, 0]];
+
+    /** today() erlaubt: nur während compile() mit allowToday (Sammeländerung). */
+    private bool $allowToday = false;
+
+    /**
      * Eingebaute Funktionen und die Formelfunktionen der Plugins: Name => [mindestens, höchstens] Argumente.
      *
      * @return array<string, array{0: int, 1: int|null}>
@@ -92,13 +101,27 @@ final class FormulaAnalyzer
      *
      * @param  array<string, CustomField>  $fields  Felder der Tabelle nach Name
      * @param  string|null  $table  Name der Tabelle (für Summen über Kind-Datensätze)
+     * @param  bool  $allowToday  today() erlauben: nur wo kein Ergebnis gespeichert wird (Sammeländerung)
      * @return array{ast: array<string, mixed>, fields: list<string>}
      */
-    public function compile(string $formula, array $fields, string $self, ?string $table = null): array
+    public function compile(string $formula, array $fields, string $self, ?string $table = null, bool $allowToday = false): array
     {
-        $ast = $this->check($this->parser->parse($formula), $fields, $self, $table);
+        $before = $this->allowToday;
+        $this->allowToday = $allowToday;
+
+        try {
+            $ast = $this->check($this->parser->parse($formula), $fields, $self, $table);
+        } finally {
+            $this->allowToday = $before;
+        }
 
         return ['ast' => self::strip($ast), 'fields' => self::fields($ast)];
+    }
+
+    /** Datum als Text 'JJJJ-MM-TT', das es im Kalender gibt. */
+    public static function isDate(string $value): bool
+    {
+        return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
     }
 
     /**
@@ -296,6 +319,26 @@ final class FormulaAnalyzer
                 return $node;
             }
 
+            if ($name === 'today') {
+                return $this->today($node, $comparable);
+            }
+
+            if ($name === 'days_between') {
+                $node['args'] = array_map(fn (array $arg): array => $this->dateArgument($arg, $name, function (array $field) use ($fields, $self, $table): array {
+                    // Felder einer Kind-Tabelle sind viele Werte: nur in einer Zusammenfassung um days_between herum.
+                    if (isset($field['path'])) {
+                        throw FormulaException::at((int) ($field['pos'] ?? 1), __('tables.formula.errors.date_child_field', ['path' => implode('.', (array) $field['path'])]));
+                    }
+
+                    $checked = $this->check($field, $fields, $self, $table, true);
+                    self::assertDate($fields[(string) $checked['field']], (string) $checked['field'], (int) ($field['pos'] ?? 1));
+
+                    return $checked;
+                }), self::countedArguments($name, $args, $pos));
+
+                return $node;
+            }
+
             [$min, $max] = self::functions()[$name] ?? throw FormulaException::at($pos, __('tables.formula.errors.unknown_function', ['function' => $name]));
 
             if (count($args) < $min || ($max !== null && count($args) > $max)) {
@@ -345,6 +388,76 @@ final class FormulaAnalyzer
         if ($comparable ? $field->valueType() === FieldType::File : ! in_array($field->valueType(), [FieldType::Integer, FieldType::Decimal, FieldType::Boolean], true)) {
             throw FormulaException::at($pos, __($comparable ? 'tables.formula.errors.not_comparable' : 'tables.formula.errors.not_number', ['field' => $label]));
         }
+    }
+
+    /** Datums- oder Datum-und-Uhrzeit-Feld (Argument von days_between). */
+    private static function assertDate(CustomField $field, string $label, int $pos): void
+    {
+        if (! in_array($field->valueType(), [FieldType::Date, FieldType::DateTime], true)) {
+            throw FormulaException::at($pos, __('tables.formula.errors.not_date', ['field' => $label]));
+        }
+    }
+
+    /**
+     * today(): nur wo kein Ergebnis gespeichert wird, und nur als Seite eines Vergleichs oder in days_between
+     * (Formeln liefern bis B-167 nur Zahlen).
+     *
+     * @param  array<string, mixed>  $node
+     * @return array<string, mixed>
+     */
+    private function today(array $node, bool $comparable): array
+    {
+        $pos = (int) ($node['pos'] ?? 1);
+
+        if (! $this->allowToday) {
+            throw FormulaException::at($pos, __('tables.formula.errors.today_stored'));
+        }
+
+        self::countedArguments('today', (array) $node['args'], $pos);
+
+        if (! $comparable) {
+            throw FormulaException::at($pos, __('tables.formula.errors.today_position'));
+        }
+
+        return $node;
+    }
+
+    /**
+     * Argument einer Datumsfunktion: ein Datumsfeld (geprüft von $field), today() oder ein Datum als Text 'JJJJ-MM-TT'.
+     *
+     * @param  array<string, mixed>  $node
+     * @param  \Closure(array<string, mixed>): array<string, mixed>  $field
+     * @return array<string, mixed>
+     */
+    private function dateArgument(array $node, string $function, \Closure $field): array
+    {
+        $pos = (int) ($node['pos'] ?? 1);
+
+        return match (true) {
+            isset($node['str']) => self::isDate((string) $node['str']) ? $node : throw FormulaException::at($pos, __('tables.formula.errors.invalid_date', ['value' => (string) $node['str']])),
+            isset($node['call']) && $node['call'] === 'today' => $this->today($node, true),
+            isset($node['field']) || isset($node['path']) => $field($node),
+            // datum + 5: Rechnen mit einem Datum ergäbe ein Datum, das kommt mit add_days (B-167).
+            isset($node['op']) && in_array($node['op'], ['+', '-'], true) => throw FormulaException::at((int) ($node['left']['pos'] ?? $pos), __('tables.formula.errors.date_arithmetic')),
+            default => throw FormulaException::at($pos, __('tables.formula.errors.date_argument', ['function' => $function])),
+        };
+    }
+
+    /**
+     * Argumente einer Funktion mit fester Anzahl (DATE_FUNCTIONS).
+     *
+     * @param  list<array<string, mixed>>  $args
+     * @return list<array<string, mixed>>
+     */
+    private static function countedArguments(string $name, array $args, int $pos): array
+    {
+        [$min, $max] = self::DATE_FUNCTIONS[$name];
+
+        if (count($args) < $min || count($args) > $max) {
+            throw FormulaException::at($pos, __('tables.formula.errors.arguments', ['function' => $name]));
+        }
+
+        return $args;
     }
 
     /**
@@ -515,6 +628,23 @@ final class FormulaAnalyzer
 
         if (isset($node['call']) && in_array($node['call'], self::TEXT_FUNCTIONS, true)) {
             $node['args'] = array_map(fn (array $arg): array => $this->childExpression($arg, $child, $childName, $self, $table, true), self::textArguments((string) $node['call'], (array) $node['args'], $pos));
+
+            return $node;
+        }
+
+        if (isset($node['call']) && $node['call'] === 'today') {
+            return $this->today($node, $comparable);
+        }
+
+        if (isset($node['call']) && $node['call'] === 'days_between') {
+            $node['args'] = array_map(fn (array $arg): array => $this->dateArgument($arg, 'days_between', function (array $path) use ($child, $childName, $self, $table): array {
+                $checked = $this->childExpression($path, $child, $childName, $self, $table, true);
+                /** @var CustomField $field */
+                $field = $child->fields->firstWhere('name', $checked['field']);
+                self::assertDate($field, $childName.'.'.$checked['field'], (int) ($path['pos'] ?? 1));
+
+                return $checked;
+            }), self::countedArguments('days_between', (array) $node['args'], $pos));
 
             return $node;
         }

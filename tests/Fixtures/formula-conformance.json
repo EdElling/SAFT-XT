@@ -1521,5 +1521,357 @@
       "row"
     ],
     "note": "Zeilenrecht Text (Z3c): nicht leer"
+  },
+  {
+    "formula": "days_between(d, e)",
+    "fields": {
+      "d": "2026-03-01",
+      "e": "2026-03-15"
+    },
+    "expected": "14",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Datum (B-184): Tage von a bis b"
+  },
+  {
+    "formula": "days_between(e, d)",
+    "fields": {
+      "d": "2026-03-01",
+      "e": "2026-03-15"
+    },
+    "expected": "-14",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Datum (B-184): negativ, wenn b vor a"
+  },
+  {
+    "formula": "days_between(d, e)",
+    "fields": {
+      "d": "2026-03-15",
+      "e": "2026-03-15"
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Datum (B-184): gleicher Tag"
+  },
+  {
+    "formula": "days_between(d, e)",
+    "fields": {
+      "d": "2024-02-28",
+      "e": "2024-03-01"
+    },
+    "expected": "2",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Datum (B-184): Schaltjahr"
+  },
+  {
+    "formula": "days_between(d, e)",
+    "fields": {
+      "d": "2025-12-31",
+      "e": "2026-01-01"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Datum (B-184): Jahreswechsel"
+  },
+  {
+    "formula": "days_between(d, e)",
+    "fields": {
+      "d": "2026-03-28",
+      "e": "2026-03-30"
+    },
+    "expected": "2",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Datum (B-184): Sommerzeit (29.03.2026) zählt nicht"
+  },
+  {
+    "formula": "days_between(d, e)",
+    "fields": {
+      "d": "2026-10-24",
+      "e": "2026-10-26"
+    },
+    "expected": "2",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Datum (B-184): Winterzeit (25.10.2026) zählt nicht"
+  },
+  {
+    "formula": "days_between(z, e)",
+    "fields": {
+      "z": "2026-03-14 23:30:00",
+      "e": "2026-03-15"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Datum (B-184): Datum und Uhrzeit: nur das Datum zählt"
+  },
+  {
+    "formula": "days_between(d, z)",
+    "fields": {
+      "d": "2026-03-14",
+      "z": "2026-03-15 00:10:00"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Datum (B-184): Datum und Uhrzeit kurz nach Mitternacht"
+  },
+  {
+    "formula": "days_between(d, e)",
+    "fields": {
+      "e": "2026-03-15"
+    },
+    "expected": null,
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Datum (B-184): leer, wenn a leer"
+  },
+  {
+    "formula": "days_between(d, e)",
+    "fields": {
+      "d": "2026-03-15"
+    },
+    "expected": null,
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Datum (B-184): leer, wenn b leer"
+  },
+  {
+    "formula": "coalesce(days_between(d, e), 0)",
+    "fields": {
+      "d": "2026-03-15"
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Datum (B-184): coalesce ersetzt leer"
+  },
+  {
+    "formula": "days_between(d, '2026-12-31')",
+    "fields": {
+      "d": "2026-12-01"
+    },
+    "expected": "30",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Datum (B-184): Stichtag als Literal"
+  },
+  {
+    "formula": "days_between(d, today())",
+    "fields": {
+      "d": "2026-03-01"
+    },
+    "expected": "14",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Datum (B-184): today() in days_between"
+  },
+  {
+    "formula": "days_between(today(), d)",
+    "fields": {
+      "d": "2026-01-31"
+    },
+    "today": "2026-01-01",
+    "expected": "30",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Datum (B-184): today() aus dem Fall"
+  },
+  {
+    "formula": "days_between(d, e) + 1",
+    "fields": {
+      "d": "2026-03-01",
+      "e": "2026-03-15"
+    },
+    "expected": "15",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Datum (B-184): weiterrechnen"
+  },
+  {
+    "formula": "round(days_between(d, e) / 7, 1)",
+    "fields": {
+      "d": "2026-03-01",
+      "e": "2026-03-11"
+    },
+    "expected": "1.4",
+    "scale": 1,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ],
+    "note": "Datum (B-184): Wochen"
+  },
+  {
+    "formula": "d < today()",
+    "fields": {
+      "d": "2026-03-14"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "bulk"
+    ],
+    "note": "Datum (B-184): Vergleich mit today(): vor heute"
+  },
+  {
+    "formula": "d < today()",
+    "fields": {
+      "d": "2026-03-15"
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "bulk"
+    ],
+    "note": "Datum (B-184): Vergleich mit today(): heute ist nicht vor heute"
+  },
+  {
+    "formula": "d = today()",
+    "fields": {
+      "d": "2026-03-15"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "bulk"
+    ],
+    "note": "Datum (B-184): Vergleich mit today(): heute"
+  },
+  {
+    "formula": "d < today()",
+    "fields": {},
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "bulk"
+    ],
+    "note": "Datum (B-184): Vergleich mit leerem Datum ist 0"
+  },
+  {
+    "formula": "z < today()",
+    "fields": {
+      "z": "2026-03-14 23:59:59"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "bulk"
+    ],
+    "note": "Datum (B-184): Datum und Uhrzeit: today() ist der Tagesbeginn"
+  },
+  {
+    "formula": "z < today()",
+    "fields": {
+      "z": "2026-03-15 08:00:00"
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "bulk"
+    ],
+    "note": "Datum (B-184): Datum und Uhrzeit: heute früh ist nicht vor heute"
+  },
+  {
+    "formula": "if(d < today(), days_between(d, today()), 0)",
+    "fields": {
+      "d": "2026-03-01"
+    },
+    "expected": "14",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "bulk"
+    ],
+    "note": "Datum (B-184): Tage überfällig"
+  },
+  {
+    "formula": "if(d < today(), days_between(d, today()), 0)",
+    "fields": {
+      "d": "2026-03-20"
+    },
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "bulk"
+    ],
+    "note": "Datum (B-184): nicht überfällig"
   }
 ]

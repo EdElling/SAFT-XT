@@ -703,6 +703,10 @@ public function formulaFunctions(): array
 - **Semantics:** what empty, rounding, comparisons and contexts mean is defined by the [formula language
   specification](../concept/FORMULA_SPEC.md) (German); it also lists the reserved names of future functions that a plugin
   must not use.
+- **Dates:** plugin functions receive numbers only. The built-in date functions `days_between` and `today` (B-184) are
+  reserved and calculate in PHP (`Evaluator`) and in SQL (`ReportExpression`). `today()` always comes from PHP in the
+  application's time zone, never from the database (ARCHITECTURE no. 42): a new query dialect provides
+  `QueryDialect::dateLiteral()` and `daysBetween()` and must pass the date cases in `formula-conformance.json`.
 - **Name:** lowercase letters, digits and `_`; built-in functions (`round`, `sum` …) cannot be replaced. If two plugins
   use the same name, the first by ID applies – `saft:plugins --check` reports the conflict.
 - The function appears in the formula field's input help under **Functions from plugins**. It is not available in the

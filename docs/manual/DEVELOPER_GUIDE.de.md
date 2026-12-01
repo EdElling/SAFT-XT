@@ -717,6 +717,10 @@ public function formulaFunctions(): array
 - **Semantik:** Was Leer, Rundung, Vergleiche und Kontexte bedeuten, legt die [Spezifikation der
   Formelsprache](../concept/FORMULA_SPEC.md) fest; sie nennt auch die reservierten Namen künftiger Funktionen, die ein
   Plugin nicht belegen darf.
+- **Datum:** Plugin-Funktionen bekommen nur Zahlen. Die eingebauten Datumsfunktionen `days_between` und `today`
+  (B-184) sind reserviert und rechnen in PHP (`Evaluator`) und in SQL (`ReportExpression`). `today()` kommt immer aus
+  PHP in der Zeitzone der Anwendung, nie aus der Datenbank (ARCHITECTURE Nr. 42): Ein neuer Abfrage-Dialekt liefert
+  `QueryDialect::dateLiteral()` und `daysBetween()` und muss die Datumsfälle in `formula-conformance.json` bestehen.
 - **Name:** Kleinbuchstaben, Ziffern und `_`; eingebaute Funktionen (`round`, `sum` …) lassen sich nicht ersetzen. Gibt
   es den Namen in zwei Plugins, gilt das erste nach Kennung – `saft:plugins --check` meldet den Konflikt.
 - Die Funktion erscheint in der Eingabehilfe des Formelfelds unter **Funktionen aus Plugins**. In den Ausdrücken des

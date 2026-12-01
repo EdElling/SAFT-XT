@@ -94,7 +94,8 @@ Notes:
   the global settings; changing it there does not sign anyone out.
 - The tables of the table designer are stored separately from the system tables: with PostgreSQL in the schema
   `app_data`, with MySQL in a database of their own, `<database>_app_data`.
-- **Time zone:** All times are shown in the time zone from `APP_TIMEZONE`.
+- **Time zone:** All times are shown in the time zone from `APP_TIMEZONE`. It also determines which day `today()` is in
+  formulas (reports, bulk edits) – not the time zone of the database server.
 
 **Adding another language** (development, not through the interface):
 

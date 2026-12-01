@@ -58,6 +58,9 @@ final class DefinitionResolver
 
     public const array ANY_OPERATORS = ['is_empty', 'not_empty'];
 
+    /** Filter auf eine berechnete Listenspalte (B-184): Zahl-Vergleiche auf den gerundeten Wert, leer/nicht leer. */
+    public const array EXPRESSION_OPERATORS = ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'is_empty', 'not_empty'];
+
     /** @var list<string> */
     private array $errors = [];
 
@@ -598,6 +601,8 @@ final class DefinitionResolver
             $expr,
             static fn (string $key): ?bool => isset($fields[$key]) ? $fields[$key]->isNumeric() : null,
             static fn (string $key): string => $fields[$key]->label ?? $key,
+            // days_between: Datumsfelder ohne Stufe (eine Stufe macht aus dem Datum Text).
+            static fn (string $key): bool => isset($fields[$key]) && $fields[$key]->bucket === null && $fields[$key]->isTemporal(),
         ) as $problem) {
             $this->errors[] = $problem;
         }
@@ -611,6 +616,12 @@ final class DefinitionResolver
         }
 
         foreach ($definition->filters as $filter) {
+            if (! $definition->isGrouped() && ($expression = $definition->expression($filter['field'])) !== null) {
+                $this->checkExpressionFilter($filter, (string) ($expression['label'] ?? $expression['key']));
+
+                continue;
+            }
+
             $field = $fields[$filter['field']] ?? null;
 
             if ($field === null) {
@@ -630,6 +641,26 @@ final class DefinitionResolver
             if (! $this->validFilterValue($field, $filter['op'], $filter['value'])) {
                 $this->error('invalid_filter_value', ['label' => $field->label]);
             }
+        }
+    }
+
+    /** @param  array{field: string, op: string, value: mixed}  $filter */
+    private function checkExpressionFilter(array $filter, string $label): void
+    {
+        if (! in_array($filter['op'], self::EXPRESSION_OPERATORS, true)) {
+            $this->error('invalid_operator', ['label' => $label]);
+
+            return;
+        }
+
+        $valid = match ($filter['op']) {
+            'is_empty', 'not_empty' => true,
+            'between' => is_array($filter['value']) && count($filter['value']) === 2 && array_filter($filter['value'], 'is_numeric') === $filter['value'],
+            default => is_numeric($filter['value']),
+        };
+
+        if (! $valid) {
+            $this->error('invalid_filter_value', ['label' => $label]);
         }
     }
 

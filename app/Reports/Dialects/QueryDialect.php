@@ -29,6 +29,17 @@ interface QueryDialect
      */
     public function decimal(string $sql): string;
 
+    /**
+     * Festes Datum für Formeln (today(), Stichtag), nie CURRENT_DATE: Die Sitzungszeitzone der Datenbank kann von der
+     * Anwendung abweichen (FORMULA_SPEC Abschnitt 14, ARCHITECTURE Nr. 42).
+     *
+     * @param  string  $date  geprüft 'JJJJ-MM-TT'
+     */
+    public function dateLiteral(string $date): string;
+
+    /** Kalendertage von $from bis $to als ganze Zahl, nur das Datum zählt (days_between); NULL, sobald eine Seite NULL ist. */
+    public function daysBetween(string $from, string $to): string;
+
     /** Enthält bzw. beginnt mit, ohne Unterscheidung von Groß- und Kleinschreibung. */
     public function whereLike(Builder $query, string $column, string $pattern): void;
 
