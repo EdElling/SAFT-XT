@@ -436,7 +436,9 @@ nelle regole.
   ricalcola tutti i valori.
 - **Formula:** campi numerici della tabella (per nome di colonna), numeri, `+ - * /` e parentesi, oltre alle
   funzioni `round(x, decimali)`, `min(a, b, …)`, `max(a, b, …)`, `abs(x)` e `coalesce(a, sostituto)`. Esempio:
-  `round(menge * einzelpreis, 2)`. I nomi delle funzioni sono uguali in tutte le lingue. I plugin possono aggiungere
+  `round(menge * einzelpreis, 2)`. `round` arrotonda in modo commerciale, `roundup(x, decimali)` per eccesso (lontano
+  da 0) e `rounddown(x, decimali)` per difetto (verso 0): `roundup(-2.341, 2)` = −2.35, `rounddown(-2.349, 2)` = −2.34.
+  A un multiplo: `roundup(importo / 0.05) * 0.05`. I nomi delle funzioni sono uguali in tutte le lingue. I plugin possono aggiungere
   altre funzioni, p. es. `rappen(importo)` (arrotondamento a 5 centesimi); compaiono nell’aiuto all’inserimento sotto
   **Funzioni dei plugin**, la descrizione appare passando sul pulsante. Non sono disponibili nelle espressioni delle
   analisi. Se in seguito il plugin manca, il risultato resta vuoto.

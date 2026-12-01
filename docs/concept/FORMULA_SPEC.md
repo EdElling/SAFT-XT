@@ -1,6 +1,6 @@
 # Spezifikation der Formelsprache
 
-Stand: 01.12.2026 (Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs- und Zeilenrechtkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
+Stand: 01.12.2026 (Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs- und Zeilenrechtkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
 
 ## 1. Zweck und Geltung
 
@@ -30,6 +30,8 @@ Die Tabelle ist der Vertrag; `tests/Unit/FormulaSpecTest.php` liest sie und verg
 | `=` `<>` `<` `<=` `>` `>=` | 2 | ✔ | – | ✔ | 1 oder 0 | **0**, sobald eine Seite leer – auch bei `<>` |
 | `and` `or` | 2 | ✔ | – | ✔ | 1 oder 0 | leer gilt als 0; kurzgeschlossen |
 | `round` | 1–2 | ✔ | ✔ | – | Zahl | leer, wenn x leer |
+| `roundup` | 1–2 | ✔ | ✔ | – | Zahl | leer, wenn x leer |
+| `rounddown` | 1–2 | ✔ | ✔ | – | Zahl | leer, wenn x leer |
 | `abs` | 1 | ✔ | ✔ | – | Zahl | leer, wenn x leer |
 | `min` | 2–∞ | ✔ | ✔ | – | Zahl oder Datum (alle Werte gleich) | leer, sobald ein Wert leer |
 | `max` | 2–∞ | ✔ | ✔ | – | Zahl oder Datum (alle Werte gleich) | leer, sobald ein Wert leer |
@@ -75,7 +77,7 @@ primär     = Zahl | 'Text' | Name ( '.' Name )* | Name '(' [ ausdruck ( ',' aus
 - **Name:** Buchstabe oder `_`, dann Buchstaben, Ziffern, `_`; bezeichnet ein Feld der Tabelle (technischer Name) oder eine Funktion. `tabelle.feld` ist ein Pfad in eine Kind-Tabelle (nur in Aggregaten, genau zwei Teile). Pfade über mehrere Ebenen (`kurs.lehrperson.benutzer`) liest der Parser in allen Kontexten; erlaubt sind sie nur im Kontext Zeilenrecht (Abschnitt 13).
 - **Trennzeichen** in Funktionen: Komma; ein Semikolon gilt gleich (Auswertungen schreiben mit Semikolon, SAFT speichert mit Komma). Auswertungen schreiben Felder als `[Bezeichnung]` und erlauben `×`, `÷`, `−` als Rechenzeichen; der Editor setzt sie in `*`, `/`, `-` um.
 - **Vorrang** (schwach nach stark): `or` · `and` · Vergleich · `+ -` · `* /` · Vorzeichen · Funktionsaufruf, Klammern. Vergleiche sind nicht verkettbar (`a < b < c` ist ein Fehler).
-- **Grenzen:** höchstens 100 Knoten je Formel in Auswertungen (`ReportExpression::MAX_NODES`); `round` mit fester ganzer Stellenzahl 0–10.
+- **Grenzen:** höchstens 100 Knoten je Formel in Auswertungen (`ReportExpression::MAX_NODES`); `round`, `roundup` und `rounddown` mit fester ganzer Stellenzahl 0–10.
 
 ## 4. Typen und Werte
 
@@ -99,7 +101,7 @@ Rechnen (`+ - * /`, Zahlfunktionen) ist nur mit Zahl-Feldern erlaubt: Ganzzahl, 
 
 ## 5. Leer
 
-Leer breitet sich aus: Jede Rechnung, jedes Vorzeichen und jede Zahlfunktion (`round`, `abs`, `min`, `max`, Plugin-Funktionen) mit einem leeren Operanden ergibt leer. Ausnahmen:
+Leer breitet sich aus: Jede Rechnung, jedes Vorzeichen und jede Zahlfunktion (`round`, `roundup`, `rounddown`, `abs`, `min`, `max`, Plugin-Funktionen) mit einem leeren Operanden ergibt leer. Ausnahmen:
 
 - `coalesce(a, b, …)` liefert den ersten nicht leeren Wert – der einzige Weg, Leer zu ersetzen.
 - Vergleiche mit einer leeren Seite sind **nicht erfüllt (0)**, auch `<>`. `feld <> 'x'` ist bei leerem Feld 0, nicht 1. Wer „leer oder ungleich“ meint, schreibt `coalesce(feld, 0) <> 1` bzw. prüft gezielt.
@@ -128,6 +130,22 @@ Das Ergebnis eines berechneten Felds ist leer, wenn die Formel leer ergibt; die 
 - **Kaufmännisch, ab 5 weg von 0** (Half away from zero): `round(2.5) = 3`, `round(-2.5) = -3`, `round(2.675, 2) = 2.68`, `round(1.005, 2) = 1.01`. Weil dezimal gerechnet wird, gibt es keine Überraschungen wie bei binären Gleitkommazahlen.
 - Die Datenbanken runden `numeric`/`DECIMAL` gleich (PostgreSQL `ROUND(numeric)`, MySQL/MariaDB `ROUND(DECIMAL)`); `float` würden sie anders runden, darum werden Spalten in Auswertungen vorher auf `numeric` bzw. `DECIMAL` umgewandelt (`QueryDialect::decimal()`).
 - Die Rundung auf das Zielfeld folgt derselben Regel. Zwischenergebnisse werden nicht gerundet, nur abgeschnitten (Abschnitt 6).
+
+**Auf- und Abrunden (B-168, 01.12.2026).** `roundup(x)` bzw. `roundup(x, n)` rundet **von 0 weg**, `rounddown(x)` bzw. `rounddown(x, n)` **zu 0 hin** (abschneiden), auf ganze Zahlen bzw. n Nachkommastellen, n fest zwischen 0 und 10 – symmetrisch wie ROUNDUP/ROUNDDOWN der Tabellenkalkulationen und wie `round` (ab 5 weg von 0).
+
+| Formel | Ergebnis |
+|---|---|
+| `roundup(2.341, 2)` · `rounddown(2.349, 2)` | 2.35 · 2.34 |
+| `roundup(-2.341, 2)` · `rounddown(-2.349, 2)` | −2.35 · −2.34 |
+| `roundup(2.34, 2)` (liegt schon auf 2 Stellen) | 2.34 |
+| `rounddown(-0.009, 2)` | 0 |
+| `roundup(10 / 3)` · `rounddown(-10 / 3)` | 4 · −3 |
+
+- Richtung ±∞ (`ceil`/`floor`) gibt es nicht; wer sie braucht, schreibt `if(x < 0, rounddown(x, 2), roundup(x, 2))`. Negative Stellen (auf Zehner) auch nicht, dafür das Vielfache.
+- **Auf ein Vielfaches** rundet das Muster `roundup(x / 0.05) * 0.05` bzw. `rounddown(x / 10) * 10`, wie bei `round` (`BULK_EDIT.md` §12 Frage 2); eine eigene Funktion gibt es nicht.
+- Danach wird wie immer kaufmännisch auf die Stellen des Ziels gerundet: `roundup(x, 3)` in ein Feld mit 2 Stellen rundet die dritte Stelle noch einmal kaufmännisch.
+- **Zwölf Stellen auch in SQL.** Weil beim Auf- und Abrunden jede Stelle über 0 zählt, schneiden die Auswertungen das Argument zuerst auf 12 Nachkommastellen ab, wie PHP seine Zwischenergebnisse (Abschnitt 6): `roundup(a / b, 2)` mit a = 0.000001 und b = 10000000 (Wert erst in der 13. Stelle) ergibt überall 0. Gerechnet wird ohne Division, mit `TRUNC` (PostgreSQL) bzw. `TRUNCATE` (MySQL, MariaDB) und einem Zuschlag von einer Einheit der letzten Stelle mit dem Vorzeichen von x (`QueryDialect::truncate()`). Über mehrere Rechenschritte bleiben die Abweichungen jenseits der zwölften Stelle hingenommen (Entscheidung vom 23.11.2026, Abschnitt 6).
+- Die Sammeländerung bietet dieselben Richtungen in der Art *rechnen* an (Rundungsart, `BULK_EDIT.md` §12 Frage 2).
 
 ## 8. Vergleiche und Logik
 

@@ -578,8 +578,8 @@ final class FieldForm
             'buttons' => [
                 ...array_map(fn (string $s): array => ['label' => $s, 'insert' => $s === ',' ? ', ' : ' '.$s.' ', 'title' => __('tables.formula.tips.'.self::TIP_KEYS[$s])], ['+', '-', '*', '/', '(', ')', ',', '=', '<>', '<', '>', 'and', 'or']),
                 ...array_map(fn (string $f): array => ['label' => $f, 'insert' => $f.'(', 'title' => __('tables.formula.tips.'.$f)], $condition
-                    ? ['round', 'abs', 'min', 'max', 'coalesce', 'if', 'contains', 'startswith', 'endswith', 'days_between', 'add_days']
-                    : ['round', 'abs', 'min', 'max', 'coalesce', 'if', 'contains', 'startswith', 'endswith', 'days_between', 'add_days', 'sum', 'avg', 'count']),
+                    ? ['round', 'roundup', 'rounddown', 'abs', 'min', 'max', 'coalesce', 'if', 'contains', 'startswith', 'endswith', 'days_between', 'add_days']
+                    : ['round', 'roundup', 'rounddown', 'abs', 'min', 'max', 'coalesce', 'if', 'contains', 'startswith', 'endswith', 'days_between', 'add_days', 'sum', 'avg', 'count']),
             ],
             'empty' => __('tables.formula.picker_empty'),
         ];

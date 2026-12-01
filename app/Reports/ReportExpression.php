@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Reports;
 
+use App\DynamicData\Formula\Evaluator;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\Formula\Parser;
@@ -14,7 +15,7 @@ use Carbon\CarbonImmutable;
  * Formel in einer Auswertung (berechneter Wert oder berechnete Listenspalte): derselbe Formelbaum wie bei den
  * berechneten Feldern (Parser), aber die Felder sind Schlüssel der Auswertung (mit Pfad über Verknüpfungen).
  *
- * Erlaubt: Zahlen, Felder, + − * /, Vorzeichen, round(x, Stellen), abs, min, max, coalesce, days_between(a; b),
+ * Erlaubt: Zahlen, Felder, + − * /, Vorzeichen, round(x, Stellen), roundup, rounddown, abs, min, max, coalesce, days_between(a; b),
  * add_days(datum; n), today(), now() und 'JJJJ-MM-TT' (FORMULA_SPEC Abschnitt 14); Ergebnis Zahl oder Datum (B-167,
  * min/max/coalesce über Werte eines Typs). Keine Zusammenfassungen
  * und keine Pfade innerhalb der Formel. In der Abfrage wird der geprüfte Baum zu Standard-SQL; leere Werte und
@@ -179,6 +180,12 @@ final class ReportExpression
                 $sql((array) $node['args'][0]),
                 $sql((array) $node['args'][1]),
                 self::type((array) $node['args'][0], $date) === FormulaAnalyzer::DATETIME,
+            ),
+            isset($node['call']) && in_array($node['call'], ['roundup', 'rounddown'], true) => self::roundTowards(
+                $dialect,
+                $sql((array) $node['args'][0]),
+                isset($node['args'][1]['num']) ? (int) $node['args'][1]['num'] : 0,
+                $node['call'] === 'roundup',
             ),
             isset($node['op']) && $node['op'] === '/' => '('.$sql($node['left']).' / NULLIF('.$sql($node['right']).', 0))',
             isset($node['op']) => '('.$sql($node['left']).' '.self::operator((string) $node['op']).' '.$sql($node['right']).')',
@@ -379,8 +386,8 @@ final class ReportExpression
             $errors[] = self::message('reports.errors.expression_arguments', ['function' => $name]);
         }
 
-        if ($name === 'round' && isset($args[1]) && ! (isset($args[1]['num']) && ctype_digit((string) $args[1]['num']) && (int) $args[1]['num'] <= self::MAX_SCALE)) {
-            $errors[] = self::message('reports.errors.expression_round', ['max' => (string) self::MAX_SCALE]);
+        if (in_array($name, FormulaAnalyzer::ROUNDING_FUNCTIONS, true) && isset($args[1]) && ! (isset($args[1]['num']) && ctype_digit((string) $args[1]['num']) && (int) $args[1]['num'] <= self::MAX_SCALE)) {
+            $errors[] = self::message('reports.errors.expression_round', ['function' => $name, 'max' => (string) self::MAX_SCALE]);
         }
 
         // min, max und coalesce nehmen Zahlen oder Datumswerte (alle gleich, FORMULA_SPEC Abschnitt 4).
@@ -425,6 +432,25 @@ final class ReportExpression
             'max' => '(CASE WHEN '.$anyNull.' THEN NULL ELSE GREATEST('.$all.') END)',
             default => throw new InvalidReportException([__('reports.errors.expression_function', ['function' => $name])]),
         };
+    }
+
+    /**
+     * roundup (von 0 weg) bzw. rounddown (zu 0 hin) ohne Division (FORMULA_SPEC Abschnitt 7): erst auf die 12
+     * Zwischenstellen von PHP abschneiden, dann auf $digits; aufrunden schlägt eine Einheit der letzten Stelle mit dem
+     * Vorzeichen dazu, wenn etwas abgeschnitten wurde. NULL bleibt NULL.
+     */
+    private static function roundTowards(QueryDialect $dialect, string $x, int $digits, bool $up): string
+    {
+        $exact = $dialect->truncate($x, Evaluator::SCALE);
+        $cut = $dialect->truncate($exact, $digits);
+
+        if (! $up) {
+            return $cut;
+        }
+
+        $unit = $digits === 0 ? '1' : '0.'.str_repeat('0', $digits - 1).'1';
+
+        return '('.$cut.' + (CASE WHEN '.$exact.' <> '.$cut.' THEN SIGN('.$exact.') * '.$unit.' ELSE 0 END))';
     }
 
     private static function number(mixed $value): string

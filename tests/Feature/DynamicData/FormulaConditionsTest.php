@@ -13,6 +13,7 @@ use App\DynamicData\Schema\FieldType;
 use App\Filament\Resources\CustomTables\Schemas\FieldForm;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Reports\ReportExpression;
 use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Carbon;
 
@@ -116,6 +117,33 @@ class FormulaConditionsTest extends DynamicDataTestCase
         $this->assertSame('5', $this->evaluate('if(bezahlt, 5, 0)', ['bezahlt' => true]));
         $aggregate = FormulaAnalyzer::aggregates($analyzer->compile("sum(if(buchungen.art = 'Verkauf', buchungen.brutto, 0))", $fields, 'neu', 'belege')['ast'])[0];
         $this->assertSame(['art', 'brutto'], $aggregate['fields'], 'Auch das Vergleichsfeld löst die Neuberechnung aus.');
+    }
+
+    public function test_rounding_digits_are_checked_in_fields_and_reports(): void
+    {
+        // B-168: roundup/rounddown nehmen wie round eine feste Stellenzahl 0–10 (FORMULA_SPEC Abschnitt 7).
+        $fields = $this->bookings->fresh('fields')->fields->keyBy('name')->all();
+        $analyzer = app(FormulaAnalyzer::class);
+
+        foreach ([
+            ['roundup(brutto, 11)', 'Zeichen 17: Die Stellen bei roundup() müssen eine ganze Zahl von 0 bis 10 sein.'],
+            ['rounddown(brutto, brutto)', 'Zeichen 19: Die Stellen bei rounddown() müssen eine ganze Zahl von 0 bis 10 sein.'],
+            ['roundup(brutto, 1, 2)', 'Zeichen 1: Falsche Anzahl Werte für roundup().'],
+        ] as [$formula, $message]) {
+            try {
+                $analyzer->compile($formula, $fields, 'neu', 'buchungen');
+                $this->fail("Angenommen: {$formula}");
+            } catch (FormulaException $e) {
+                $this->assertSame($message, $e->getMessage(), $formula);
+            }
+        }
+
+        $this->assertSame('-2.35', $this->evaluate('roundup(brutto, 2)', ['brutto' => '-2.341']));
+        $this->assertSame('-2.34', $this->evaluate('rounddown(brutto, 2)', ['brutto' => '-2.349']));
+
+        $problems = static fn (string $formula): array => ReportExpression::problems((new Parser)->parse($formula), static fn (): bool => true, static fn (string $k): string => $k);
+        $this->assertSame([], $problems('roundup(x / 0.05) * 0.05 + rounddown(x, 10)'));
+        $this->assertSame(['rounddown braucht als zweite Angabe eine Zahl von 0 bis 10.'], $problems('rounddown(x, 11)'));
     }
 
     public function test_formula_picker_offers_fields_for_comparisons(): void

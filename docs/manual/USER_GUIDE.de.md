@@ -552,7 +552,7 @@ Datensätze zählen nie mit.
   *Marge* = `[Verkaufspreis] − [Einkaufspreis]`. Die Spalte lässt sich sortieren und exportieren.
 - **Im Dialog** stehen die erreichbaren Zahlenfelder als Knöpfe – auch Felder übergeordneter Tabellen wie
   „Artikel › Einkaufspreis“; ein Klick fügt `[Bezeichnung]` an der Schreibmarke ein. Dazu Knöpfe für `+ − × ÷ ( ) ;`
-  und die Funktionen `round(x; Stellen)`, `abs(x)`, `min(a; b)`, `max(a; b)` und `coalesce(x; Ersatz)`. Statt `×` und
+  und die Funktionen `round(x; Stellen)`, `roundup(x; Stellen)` (aufrunden), `rounddown(x; Stellen)` (abrunden), `abs(x)`, `min(a; b)`, `max(a; b)` und `coalesce(x; Ersatz)`. Statt `×` und
   `÷` darf man `*` und `/` tippen.
 - **Datum:** `days_between([Start]; [Ende])` zählt die Kalendertage von Start bis Ende (negativ, wenn Ende früher ist);
   bei Datum und Uhrzeit zählt nur das Datum. Statt eines Felds geht `today()` – das heutige Datum in der Zeitzone der
@@ -741,7 +741,9 @@ Tarif aller Kurse eines Fachs um 5 %.
 
 - **rechnen** bei Zahlen: + − × ÷ oder „um % ändern“ (auch negativ, −10 %). Gerundet wird kaufmännisch auf die
   Nachkommastellen des Felds, auf Wunsch auf weniger Stellen oder auf ein **Vielfaches** (z. B. 0,05). Beispiel: Tarif
-  der Kurse eines Fachs um 5 %, gerundet auf 0,05 – aus 12.34 wird 12.95. Bei Datumsfeldern: ± Tage oder ± Monate, z. B.
+  der Kurse eines Fachs um 5 %, gerundet auf 0,05 – aus 12.34 wird 12.95. Die **Rundungsart** ist *kaufmännisch*,
+  *aufrunden* (von 0 weg) oder *abrunden* (zu 0 hin, also abschneiden); aufgerundet auf 0,05 wird aus 12.34 13.00.
+  Unter dem Feld für Stellen bzw. Vielfaches steht, wie viele Nachkommastellen das Feld erlaubt. Bei Datumsfeldern: ± Tage oder ± Monate, z. B.
   Fälligkeit offener Rechnungen + 30 Tage. Am Monatsende bleibt das Datum im Monat (31.01. + 1 Monat = 28.02.), eine
   Uhrzeit bleibt stehen.
 - **ersetzen** bei Text: Suchtext → Ersatz innerhalb des Werts, alle Treffer. Wahlweise **„Gross-/Kleinschreibung
@@ -751,7 +753,7 @@ Tarif aller Kurse eines Fachs um 5 %.
   Mai“. Es ist immer ein Suchtext je Feld und Lauf; Platzhalter und reguläre Ausdrücke gibt es nicht.
 - **Formel** bei Zahlen, Ja/Nein und Datum: eine Formel wie bei berechneten Feldern, je Datensatz gerechnet. Der Name des Felds
   steht für seinen bisherigen Wert, andere Felder, berechnete Felder und Summen über Detail-Datensätze sind erlaubt.
-  Beispiel: `round(tarif * 1.05 / 0.05, 0) * 0.05`. Mit Datum: `days_between(beginn, today())` oder ein Ja/Nein-Feld
+  Beispiel: `round(tarif * 1.05 / 0.05, 0) * 0.05`, aufgerundet `roundup(tarif * 1.05 / 0.05) * 0.05`. Mit Datum: `days_between(beginn, today())` oder ein Ja/Nein-Feld
   `termin < today()`; bei einem Datumsfeld z. B. `add_days(frist, 7)` (eine Woche später) oder `add_days(today(), 14)`,
   bei Datum und Uhrzeit auch `now()`. `today()` und `now()` gelten ab dem Start der Sammeländerung, auch wenn sie über
   Mitternacht läuft. Ergibt die Formel eine Zahl für ein Datumsfeld oder umgekehrt, meldet die Prüfung das. Unter dem Eingabefeld steht, ob die Formel in Ordnung ist. Eine

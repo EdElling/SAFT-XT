@@ -233,7 +233,7 @@ dann zählt jede Belegart für sich (`R-2026-001`, `G-2026-001`). Siehe
 Filtern Sie die Liste, setzen Sie die Häkchen (oder „Alle N Datensätze auswählen“) und klicken Sie **„Ändern …“**. Haken Sie die
 Felder an, wählen Sie die Art (*setzen*, *leeren*, *rechnen*, *ersetzen*, *Formel*) und prüfen Sie die Vorschau; **„Nur prüfen“** ändert noch nichts. Beispiel
 Musikschule: Filter Semester und Lehrperson, alle Kurse auswählen, *Lehrperson* auf die neue setzen. Ebenso: Tarif der Kurse eines Fachs *rechnen* „um % ändern“ 5,
-gerundet auf ein Vielfaches 0,05; in Adressen „str.“ durch „strasse“ *ersetzen*. Siehe
+gerundet auf ein Vielfaches 0,05 (mit der Rundungsart *aufrunden* immer nach oben); in Adressen „str.“ durch „strasse“ *ersetzen*. Siehe
 [Anwenderhandbuch 4.11](USER_GUIDE.de.md#411-mehrere-datensätze-ändern-sammeländerung).
 
 ### Die Sammeländerung meldet „Nichts geändert“.

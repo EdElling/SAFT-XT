@@ -593,7 +593,7 @@ class ReportDesigner extends Page
                         ]],
                         'buttons' => [
                             ...array_map(fn (string $s): array => ['label' => $s, 'insert' => $s === ';' ? '; ' : ' '.$s.' '], ['+', '−', '×', '÷', '(', ')', ';']),
-                            ...array_map(fn (string $f): array => ['label' => $f, 'insert' => $f.'('], ['round', 'abs', 'min', 'max', 'coalesce', 'days_between', 'add_days']),
+                            ...array_map(fn (string $f): array => ['label' => $f, 'insert' => $f.'('], ['round', 'roundup', 'rounddown', 'abs', 'min', 'max', 'coalesce', 'days_between', 'add_days']),
                             ['label' => 'today', 'insert' => 'today()'],
                             ['label' => 'now', 'insert' => 'now()'],
                         ],
@@ -735,7 +735,7 @@ class ReportDesigner extends Page
                         ]],
                         'buttons' => [
                             ...array_map(fn (string $s): array => ['label' => $s, 'insert' => $s === ';' ? '; ' : ' '.$s.' '], ['+', '−', '×', '÷', '(', ')', ';']),
-                            ...array_map(fn (string $f): array => ['label' => $f, 'insert' => $f.'('], ['round', 'abs', 'min', 'max', 'coalesce']),
+                            ...array_map(fn (string $f): array => ['label' => $f, 'insert' => $f.'('], ['round', 'roundup', 'rounddown', 'abs', 'min', 'max', 'coalesce']),
                         ],
                         'empty' => __('reports.ui.calc.no_values'),
                     ]),

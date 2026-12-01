@@ -33,6 +33,25 @@ class BulkCalcTest extends TestCase
         $this->assertSame('130', BulkCalc::calculate('123', 'add', '2', 0, BulkCalc::ROUND_MULTIPLE, '10'), '125 → 130 (ab 5 weg von 0)');
     }
 
+    public function test_rounding_up_and_down_symmetric_to_zero(): void
+    {
+        // B-168: aufrunden von 0 weg, abrunden zu 0 hin – auf die Stellen des Felds, auf Stellen und auf ein Vielfaches.
+        $this->assertSame('3.34', BulkCalc::calculate('10', 'div', '3', 2, null, null, BulkCalc::ROUND_UP));
+        $this->assertSame('-3.34', BulkCalc::calculate('-10', 'div', '3', 2, null, null, BulkCalc::ROUND_UP));
+        $this->assertSame('-3.33', BulkCalc::calculate('-10', 'div', '3', 2, null, null, BulkCalc::ROUND_DOWN));
+        $this->assertSame('13.00', BulkCalc::calculate('12.34', 'percent', '5', 2, BulkCalc::ROUND_DIGITS, '0', BulkCalc::ROUND_UP), '12.957 → 13');
+        $this->assertSame('12.90', BulkCalc::calculate('12.34', 'percent', '5', 2, BulkCalc::ROUND_DIGITS, '1', BulkCalc::ROUND_DOWN));
+        $this->assertSame('12.34', BulkCalc::calculate('12.34', 'add', '0', 2, BulkCalc::ROUND_DIGITS, '2', BulkCalc::ROUND_UP), 'liegt schon auf 2 Stellen');
+        $this->assertSame('13.00', BulkCalc::calculate('12.34', 'percent', '5', 2, BulkCalc::ROUND_MULTIPLE, '0.05', BulkCalc::ROUND_UP), '12.957 → 13.00');
+        $this->assertSame('12.95', BulkCalc::calculate('12.34', 'percent', '5', 2, BulkCalc::ROUND_MULTIPLE, '0.05', BulkCalc::ROUND_DOWN));
+        $this->assertSame('-12.35', BulkCalc::calculate('-12.31', 'add', '0', 2, BulkCalc::ROUND_MULTIPLE, '0.05', BulkCalc::ROUND_UP));
+        $this->assertSame('-12.30', BulkCalc::calculate('-12.31', 'add', '0', 2, BulkCalc::ROUND_MULTIPLE, '0.05', BulkCalc::ROUND_DOWN));
+        $this->assertSame('12.35', BulkCalc::calculate('12.35', 'add', '0', 2, BulkCalc::ROUND_MULTIPLE, '0.05', BulkCalc::ROUND_UP), 'schon ein Vielfaches');
+        $this->assertSame('0.00', BulkCalc::calculate('-0.009', 'add', '0', 2, null, null, BulkCalc::ROUND_DOWN));
+        $this->assertSame('100000.000000', BulkCalc::calculate('50000.000001', 'add', '0', 6, BulkCalc::ROUND_MULTIPLE, '50000', BulkCalc::ROUND_UP), 'Rest exakt, nicht über x / v');
+        $this->assertSame('50000.000000', BulkCalc::calculate('50000.000001', 'add', '0', 6, BulkCalc::ROUND_MULTIPLE, '50000', BulkCalc::ROUND_DOWN));
+    }
+
     public function test_empty_stays_empty(): void
     {
         $this->assertNull(BulkCalc::calculate(null, 'add', '5', 2));

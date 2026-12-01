@@ -722,6 +722,11 @@ public function formulaFunctions(): array
   `today()` und `now()` kommen immer aus PHP in der Zeitzone der Anwendung, nie aus der Datenbank (ARCHITECTURE
   Nr. 42): Ein neuer Abfrage-Dialekt liefert `QueryDialect::dateLiteral()`, `dateTimeLiteral()`, `daysBetween()` und
   `addDays()` und muss die Datumsfälle in `formula-conformance.json` bestehen, auch die mit Ergebnis Datum (`type`).
+- **Auf- und Abrunden (B-168):** `roundup`/`rounddown` rechnen in PHP mit `bcround` (`AwayFromZero`/`TowardsZero`).
+  `ReportExpression` übersetzt sie ohne Division über `QueryDialect::truncate()` (PostgreSQL `TRUNC`, MySQL/MariaDB
+  `TRUNCATE`): erst auf `Evaluator::SCALE` (12) Stellen abschneiden wie PHP, dann auf die Stellen, beim Aufrunden eine
+  Einheit der letzten Stelle mit dem Vorzeichen dazu. Ein neuer Dialekt muss die Fälle „Auf-/Abrunden (B-168)“ in
+  `formula-conformance.json` bestehen.
 - **Ergebnistyp (B-167, ARCHITECTURE Nr. 43):** `FormulaAnalyzer::compile()` liefert neben dem Baum den Typ
   (`number`, `date`, `datetime`, `FormulaAnalyzer::typeOf()`), Datumsknoten tragen `'type'`. Wer eine Formel an ein Ziel
   bindet, prüft mit `FormulaAnalyzer::assertResult($typ, FormulaAnalyzer::targetOf($feldtyp))`. Ein Datum ist im

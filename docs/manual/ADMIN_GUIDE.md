@@ -412,7 +412,9 @@ rules.
   all values.
 - **Formula:** number fields of the table (by column name), numbers, `+ - * /` and brackets as well as the functions
   `round(x, digits)`, `min(a, b, …)`, `max(a, b, …)`, `abs(x)` and `coalesce(a, fallback)`. Example:
-  `round(quantity * unit_price, 2)`. The function names are the same in all languages. Plugins can bring further
+  `round(quantity * unit_price, 2)`. `round` rounds commercially, `roundup(x, digits)` up (away from 0) and
+  `rounddown(x, digits)` down (towards 0): `roundup(-2.341, 2)` = −2.35, `rounddown(-2.349, 2)` = −2.34. To a multiple:
+  `roundup(amount / 0.05) * 0.05`. The function names are the same in all languages. Plugins can bring further
   functions, e.g. `rappen(amount)` (rounding to 5 centimes); they are listed in the input help under **Functions from
   plugins**, and the description appears when pointing at the button. They are not available in report expressions.
   If the plugin is later missing, the result stays empty.

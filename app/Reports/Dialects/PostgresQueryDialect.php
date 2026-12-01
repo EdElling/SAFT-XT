@@ -57,6 +57,11 @@ final class PostgresQueryDialect implements QueryDialect
         return 'CAST('.$sql.' AS numeric)';
     }
 
+    public function truncate(string $sql, int $digits): string
+    {
+        return 'TRUNC('.$sql.', '.$digits.')';
+    }
+
     public function dateLiteral(string $date): string
     {
         return "CAST('".DateLiteral::checked($date)."' AS date)";

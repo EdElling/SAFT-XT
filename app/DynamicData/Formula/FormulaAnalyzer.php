@@ -22,11 +22,16 @@ final class FormulaAnalyzer
     /** Funktion => [mindestens, höchstens] Argumente (null = beliebig viele). */
     public const array FUNCTIONS = [
         'round' => [1, 2],
+        'roundup' => [1, 2],
+        'rounddown' => [1, 2],
         'abs' => [1, 1],
         'min' => [2, null],
         'max' => [2, null],
         'coalesce' => [2, null],
     ];
+
+    /** Funktionen mit fester Stellenzahl 0–10 als zweitem Argument (FORMULA_SPEC Abschnitt 7). */
+    public const array ROUNDING_FUNCTIONS = ['round', 'roundup', 'rounddown'];
 
     /** Aggregate über Kind-Datensätze. */
     public const array AGGREGATES = ['sum', 'count', 'min', 'max', 'avg'];
@@ -480,9 +485,9 @@ final class FormulaAnalyzer
             throw FormulaException::at($pos, __('tables.formula.errors.arguments', ['function' => $name]));
         }
 
-        // Nachkommastellen von round: feste ganze Zahl 0–10.
-        if ($name === 'round' && isset($args[1]) && ! (isset($args[1]['num']) && ctype_digit((string) $args[1]['num']) && (int) $args[1]['num'] <= 10)) {
-            throw FormulaException::at((int) ($args[1]['pos'] ?? $pos), __('tables.formula.errors.round_digits'));
+        // Nachkommastellen von round, roundup, rounddown: feste ganze Zahl 0–10.
+        if (in_array($name, self::ROUNDING_FUNCTIONS, true) && isset($args[1]) && ! (isset($args[1]['num']) && ctype_digit((string) $args[1]['num']) && (int) $args[1]['num'] <= 10)) {
+            throw FormulaException::at((int) ($args[1]['pos'] ?? $pos), __('tables.formula.errors.round_digits', ['function' => $name]));
         }
 
         // min, max und coalesce nehmen Zahlen oder Datumswerte (alle gleich), die übrigen nur Zahlen.

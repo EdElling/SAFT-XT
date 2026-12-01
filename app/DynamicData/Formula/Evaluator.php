@@ -22,7 +22,7 @@ use Throwable;
 final class Evaluator
 {
     /** Nachkommastellen für Zwischenergebnisse; gerundet wird erst auf das Feld. */
-    private const int SCALE = 12;
+    public const int SCALE = 12;
 
     /** Mehr Tage verschiebt add_days() nicht (gut 10 000 Jahre); darüber ist das Ergebnis leer, auch in SQL. */
     public const int MAX_DAYS = 3660000;
@@ -293,6 +293,8 @@ final class Evaluator
 
         return match ($node['call']) {
             'round' => bcround($values[0], (int) ($values[1] ?? 0), RoundingMode::HalfAwayFromZero),
+            'roundup' => bcround($values[0], (int) ($values[1] ?? 0), RoundingMode::AwayFromZero),
+            'rounddown' => bcround($values[0], (int) ($values[1] ?? 0), RoundingMode::TowardsZero),
             'abs' => ltrim($values[0], '-'),
             'min' => array_reduce(array_slice($values, 1), static fn (string $carry, string $v): string => self::order($v, $carry) < 0 ? $v : $carry, $values[0]),
             'max' => array_reduce(array_slice($values, 1), static fn (string $carry, string $v): string => self::order($v, $carry) > 0 ? $v : $carry, $values[0]),

@@ -1,6 +1,6 @@
 # Konzept: Datensätze auswählen und Sammeländerung in SAFT XT
 
-Stand: 27.11.2026 · Status: **entschieden (§11); S1 umgesetzt 27.11.2026, S2 umgesetzt 27.11.2026, S3 umgesetzt 27.11.2026 (§13), S4 umgesetzt 27.11.2026 (§14)** · Backlog: B-133
+Stand: 01.12.2026 (Rundungsart B-168, §12 Frage 2) · Status: **entschieden (§11); S1 umgesetzt 27.11.2026, S2 umgesetzt 27.11.2026, S3 umgesetzt 27.11.2026 (§13), S4 umgesetzt 27.11.2026 (§14)** · Backlog: B-133
 (ersetzt B-024)
 
 > **Überarbeitung 27.11.2026:** Seit dem Entwurf vom 23.11.2026 gibt es Fundament 2 und die Nummernkreise. Der
@@ -319,6 +319,12 @@ keine Adresse mit „Str.“.
    `Evaluator::round()`, mit 12 Zwischenstellen wie in der Formelsprache. Ganzzahlfelder runden auf 0 Stellen.
    Auf- und Abrunden kommen nicht in S2 (Backlog, falls gewünscht). „um %“ heisst `× (1 + p/100)`, auch negativ
    (−10 %). „÷ 0“ lehnt schon der Dialog ab.
+   *Nachtrag 01.12.2026 (B-168, EdElling/SAFT-XT-planung#70):* Neben dem Ziel gibt es die **Rundungsart**
+   *kaufmännisch* (Vorgabe), *aufrunden* (von 0 weg) und *abrunden* (zu 0 hin), symmetrisch wie `roundup()`/
+   `rounddown()` der Formelsprache (FORMULA_SPEC §7). Sie gilt für alle drei Ziele, auch „auf die Stellen des Felds“.
+   Auf- und Abrunden auf ein Vielfaches rechnet exakt über den Rest (`bcmod`) statt über `x / v`, damit bei grossem
+   Vielfachen keine Stelle verloren geht (50'000.000001 auf 50'000 aufgerundet = 100'000). Gespeichert als
+   `round_direction`; ältere Arbeiten ohne den Wert runden kaufmännisch.
 3. **Überlauf von precision/scale.** *Empfehlung:* **Prüffehler je Datensatz**, keine Kappung. Dazu prüft
    `RecordChecker` künftig die Zahl der Vorkommastellen eines Dezimalfelds (`precision − scale`) und den Bereich von
    Ganzzahlen (bigint). Meldung: „Tarif: 123'456'789.00 passt nicht ins Feld (höchstens 8 Stellen vor dem Komma)“.

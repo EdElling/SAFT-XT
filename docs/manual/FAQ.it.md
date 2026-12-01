@@ -233,7 +233,7 @@ per nota di credito; ogni tipo conta allora per sé (`R-2026-001`, `G-2026-001`)
 Filtrate l’elenco, spuntate le caselle (o «Seleziona tutti N») e cliccate **«Modifica …»**. Spuntate i campi, scegliete
 il modo (*impostare*, *svuotare*, *calcolare*, *sostituire*, *formula*) e controllate l’anteprima; **«Solo verificare»** non modifica ancora nulla. Esempio della scuola
 di musica: filtrare semestre e docente, selezionare tutti i corsi, impostare *Docente* sul nuovo. Allo stesso modo:
-*calcolare* la tariffa dei corsi di una materia «variare di %» 5, arrotondata al multiplo 0,05; *sostituire* «str.» con
+*calcolare* la tariffa dei corsi di una materia «variare di %» 5, arrotondata al multiplo 0,05 (con il tipo di arrotondamento *per eccesso*, sempre verso l’alto); *sostituire* «str.» con
 «strasse» negli indirizzi. Vedere
 [Manuale utente 4.11](USER_GUIDE.it.md#411-modificare-più-record-modifica-multipla).
 

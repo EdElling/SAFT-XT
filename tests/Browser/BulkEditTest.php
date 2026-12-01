@@ -330,6 +330,31 @@ class BulkEditTest extends DuskTestCase
         $this->assertSame(['12.95', '105.00', null], $this->column('tarif'));
     }
 
+    /** SAE-22 (B-168) */
+    public function test_calc_rounds_up_to_a_multiple_and_names_the_limit_of_the_field(): void
+    {
+        $this->enrolWith([['tarif' => '12.34'], ['tarif' => '100']]);
+
+        $this->browse(function (Browser $browser): void {
+            $this->selectAllAndOpen($browser, 'Person 2');
+            $this->tick($browser, 'tarif');
+            $this->chooseOp($browser, 'tarif', 'calc');
+            $browser->select('select[id="'.self::MODAL.'changes.tarif.operator"]', 'percent')->pause(800);
+            $this->fill($browser, 'changes.tarif.operand', '5');
+            $browser->select('select[id="'.self::MODAL.'changes.tarif.round_mode"]', 'multiple')->pause(800);
+            $browser->waitForText('Bei diesem Feld höchstens 2 Nachkommastellen, z. B. 0.05.', 15);
+            $this->fill($browser, 'changes.tarif.round_value', '0,05');
+            $browser->waitFor('[data-bulk-examples]', 15)->waitForText('12,95', 15);
+
+            $browser->select('select[id="'.self::MODAL.'changes.tarif.round_direction"]', 'up')->pause(800);
+            $browser->waitForText('13,00', 15);
+            $this->clickVisibleButton($browser, '2 Datensätze ändern')
+                ->waitForText('2 Datensätze geändert.', 20);
+        });
+
+        $this->assertSame(['13.00', '105.00'], $this->column('tarif'));
+    }
+
     /** SAE-09 */
     public function test_calc_moves_a_due_date_by_thirty_days(): void
     {

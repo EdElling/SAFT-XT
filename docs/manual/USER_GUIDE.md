@@ -521,7 +521,7 @@ appears on the result page and in the list. Deleted records never count.
   *margin* = `[Sales price] − [Purchase price]`. The column can be sorted and exported.
 - **In the dialog** the reachable number fields appear as buttons – including fields of parent tables such as
   "Item › Purchase price"; a click inserts `[label]` at the cursor. There are also buttons for `+ − × ÷ ( ) ;` and the
-  functions `round(x; digits)`, `abs(x)`, `min(a; b)`, `max(a; b)` and `coalesce(x; fallback)`. Instead of `×` and `÷`
+  functions `round(x; digits)`, `roundup(x; digits)` (round up), `rounddown(x; digits)` (round down), `abs(x)`, `min(a; b)`, `max(a; b)` and `coalesce(x; fallback)`. Instead of `×` and `÷`
   you may type `*` and `/`.
 - **Dates:** `days_between([Start]; [End])` counts the calendar days from start to end (negative if end is earlier);
   with date and time only the date counts. Instead of a field you can use `today()` – today's date in the application's
@@ -700,7 +700,9 @@ a subject by 5 %.
 
 - **calculate** for numbers: + − × ÷ or “change by %” (also negative, −10 %). Rounding is commercial to the decimal
   places of the field, optionally to fewer places or to a **multiple** (e.g. 0.05). Example: fee of the courses of a
-  subject plus 5 %, rounded to 0.05 – 12.34 becomes 12.95. For date fields: ± days or ± months, e.g. due date of open
+  subject plus 5 %, rounded to 0.05 – 12.34 becomes 12.95. The **rounding** is *commercial*, *round up* (away from
+  0) or *round down* (towards 0, i.e. truncate); rounded up to 0.05, 12.34 becomes 13.00. Below the input for
+  decimal places or multiple it says how many decimal places the field allows. For date fields: ± days or ± months, e.g. due date of open
   invoices + 30 days. At the end of a month the date stays in the month (31 Jan + 1 month = 28 Feb); a time stays as it
   is.
 - **replace** for text: search text → replacement within the value, all matches. Optionally **“Match case”**, **“Whole
@@ -710,7 +712,7 @@ a subject by 5 %.
   and run; there are no wildcards or regular expressions.
 - **formula** for numbers, yes/no and dates: a formula as for computed fields, calculated per record. The field's name stands
   for its previous value; other fields, computed fields and sums over detail records are allowed. Example:
-  `round(tarif * 1.05 / 0.05, 0) * 0.05`. With dates: `days_between(start, today())` or a yes/no field
+  `round(tarif * 1.05 / 0.05, 0) * 0.05`, rounded up `roundup(tarif * 1.05 / 0.05) * 0.05`. With dates: `days_between(start, today())` or a yes/no field
   `due < today()`; for a date field e.g. `add_days(deadline, 7)` (one week later) or `add_days(today(), 14)`, for
   date and time also `now()`. `today()` and `now()` are fixed when the bulk edit starts, even if it runs past midnight.
   If the formula gives a number for a date field or the other way round, the check says so. Below the input it says whether the formula is valid. A division by 0 is an

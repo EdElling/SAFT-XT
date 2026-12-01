@@ -334,10 +334,13 @@ final class BulkUndoActions
         $operator = (string) ($change['operator'] ?? '');
         $text = __('data.bulk.calc.operators.'.$operator).' '.($change['operand'] ?? '').($operator === 'percent' ? ' %' : '');
 
+        $direction = in_array($change['round_direction'] ?? null, BulkCalc::ROUND_DIRECTIONS, true) ? $change['round_direction'] : BulkCalc::ROUND_HALF;
+        $how = __('data.bulk.undo.ops.rounded.'.$direction);
+
         return match ($change['round_mode'] ?? null) {
-            BulkCalc::ROUND_DIGITS => $text.', '.__('data.bulk.undo.ops.round_digits', ['value' => $change['round_value'] ?? '']),
-            BulkCalc::ROUND_MULTIPLE => $text.', '.__('data.bulk.undo.ops.round_multiple', ['value' => $change['round_value'] ?? '']),
-            default => $text,
+            BulkCalc::ROUND_DIGITS => $text.', '.__('data.bulk.undo.ops.round_digits', ['how' => $how, 'value' => $change['round_value'] ?? '']),
+            BulkCalc::ROUND_MULTIPLE => $text.', '.__('data.bulk.undo.ops.round_multiple', ['how' => $how, 'value' => $change['round_value'] ?? '']),
+            default => $direction === BulkCalc::ROUND_HALF ? $text : $text.', '.__('data.bulk.undo.ops.round_field', ['how' => $how]),
         };
     }
 

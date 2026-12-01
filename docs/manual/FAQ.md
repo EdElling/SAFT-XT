@@ -225,7 +225,7 @@ document type then counts on its own (`R-2026-001`, `G-2026-001`). See
 Filter the list, tick the checkboxes (or “Select all N”) and click **“Change …”**. Tick the fields, choose the kind (*set*, *clear*, *calculate*,
 *replace*, *formula*) and check the preview; **“Check only”** changes nothing yet. Music school example: filter semester and teacher, select
 all courses, set *Teacher* to the new one. Likewise: *calculate* the fee of the courses of a subject “change by %” 5,
-rounded to a multiple of 0.05; *replace* “str.” with “strasse” in addresses. See
+rounded to a multiple of 0.05 (with the rounding *round up* always upwards); *replace* “str.” with “strasse” in addresses. See
 [User guide 4.11](USER_GUIDE.md#411-changing-several-records-bulk-edit).
 
 ### The bulk edit reports “Nothing changed”.

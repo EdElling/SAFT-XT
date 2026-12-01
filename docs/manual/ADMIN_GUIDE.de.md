@@ -432,7 +432,9 @@ filtern, exportieren und in Regeln verwenden.
   Datum, rechnet SAFT alle Werte neu.
 - **Formel:** Zahlenfelder der Tabelle (per Spaltenname), Zahlen, `+ - * /` und Klammern sowie die Funktionen
   `round(x, Stellen)`, `min(a, b, …)`, `max(a, b, …)`, `abs(x)` und `coalesce(a, Ersatz)`. Beispiel:
-  `round(menge * einzelpreis, 2)`. Die Funktionsnamen sind in allen Sprachen gleich. Plugins können weitere
+  `round(menge * einzelpreis, 2)`. `round` rundet kaufmännisch, `roundup(x, Stellen)` auf (von 0 weg) und
+  `rounddown(x, Stellen)` ab (zu 0 hin): `roundup(-2.341, 2)` = −2.35, `rounddown(-2.349, 2)` = −2.34. Auf ein Vielfaches
+  rundet `roundup(betrag / 0.05) * 0.05`. Die Funktionsnamen sind in allen Sprachen gleich. Plugins können weitere
   Funktionen mitbringen, z. B. `rappen(betrag)` (Rundung auf 5 Rappen); sie stehen in der Eingabehilfe unter
   **Funktionen aus Plugins**, die Beschreibung erscheint beim Zeigen auf den Knopf. In den Ausdrücken der Auswertungen
   gibt es sie nicht. Fehlt das Plugin später, bleibt das Ergebnis leer.

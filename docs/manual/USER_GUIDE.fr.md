@@ -569,7 +569,7 @@ Les enregistrements supprimés ne sont jamais comptés.
   par enregistrement, p. ex. *marge* = `[Prix de vente] − [Prix d’achat]`. La colonne peut être triée et exportée.
 - **Dans la boîte de dialogue**, les champs numériques accessibles apparaissent sous forme de boutons – y compris les
   champs des tables parentes comme « Article › Prix d’achat » ; un clic insère `[libellé]` au curseur. S’y ajoutent
-  des boutons pour `+ − × ÷ ( ) ;` et les fonctions `round(x; décimales)`, `abs(x)`, `min(a; b)`, `max(a; b)` et
+  des boutons pour `+ − × ÷ ( ) ;` et les fonctions `round(x; décimales)`, `roundup(x; décimales)` (arrondir vers le haut), `rounddown(x; décimales)` (arrondir vers le bas), `abs(x)`, `min(a; b)`, `max(a; b)` et
   `coalesce(x; remplacement)`. Au lieu de `×` et `÷`, on peut taper `*` et `/`.
 - **Dates :** `days_between([Début]; [Fin])` compte les jours civils du début à la fin (négatif si la fin est
   antérieure) ; avec date et heure, seule la date compte. Au lieu d’un champ, on peut utiliser `today()` – la date du
@@ -777,7 +777,9 @@ précédente.
 
 - **calculer** pour les nombres : + − × ÷ ou « modifier de % » (aussi négatif, −10 %). L’arrondi est commercial aux
   décimales du champ, au choix à moins de décimales ou à un **multiple** (p. ex. 0,05). Exemple : tarif des cours d’une
-  branche plus 5 %, arrondi à 0,05 – 12.34 devient 12.95. Pour les dates : ± jours ou ± mois, p. ex. échéance des
+  branche plus 5 %, arrondi à 0,05 – 12.34 devient 12.95. Le **type d’arrondi** est *commercial*, *vers le haut*
+  (en s’éloignant de 0) ou *vers le bas* (vers 0, c.-à-d. tronquer) ; arrondi vers le haut à 0,05, 12.34 devient
+  13.00. Sous le champ des décimales ou du multiple figure le nombre de décimales admis par le champ. Pour les dates : ± jours ou ± mois, p. ex. échéance des
   factures ouvertes + 30 jours. En fin de mois, la date reste dans le mois (31.01 + 1 mois = 28.02) ; une heure reste
   inchangée.
 - **remplacer** pour le texte : texte recherché → remplacement dans la valeur, toutes les occurrences. Au choix
@@ -787,7 +789,7 @@ précédente.
   Mai ». C’est toujours un texte recherché par champ et par passage ; il n’y a ni jokers ni expressions régulières.
 - **formule** pour les nombres, oui/non et dates : une formule comme pour les champs calculés, calculée pour chaque
   enregistrement. Le nom du champ désigne sa valeur précédente ; les autres champs, les champs calculés et les sommes
-  sur les enregistrements de détail sont permis. Exemple : `round(tarif * 1.05 / 0.05, 0) * 0.05`. Avec des dates : `days_between(debut, today())` ou un champ oui/non
+  sur les enregistrements de détail sont permis. Exemple : `round(tarif * 1.05 / 0.05, 0) * 0.05`, arrondi vers le haut `roundup(tarif * 1.05 / 0.05) * 0.05`. Avec des dates : `days_between(debut, today())` ou un champ oui/non
   `echeance < today()` ; pour un champ date p. ex. `add_days(delai, 7)` (une semaine plus tard) ou
   `add_days(today(), 14)`, pour date et heure aussi `now()`. `today()` et `now()` sont fixés au démarrage de la
   modification groupée, même si elle dure au-delà de minuit. Si la formule donne un nombre pour un champ date ou

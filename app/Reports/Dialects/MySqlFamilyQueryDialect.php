@@ -65,6 +65,11 @@ final class MySqlFamilyQueryDialect implements QueryDialect
         return 'CAST('.$sql.' AS DECIMAL(65, 10))';
     }
 
+    public function truncate(string $sql, int $digits): string
+    {
+        return 'TRUNCATE('.$sql.', '.$digits.')';
+    }
+
     public function dateLiteral(string $date): string
     {
         return "CAST('".DateLiteral::checked($date)."' AS DATE)";

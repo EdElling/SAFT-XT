@@ -78,6 +78,8 @@ final class BulkChange
                     'operand' => is_scalar($change['operand'] ?? null) ? (string) $change['operand'] : '',
                     'round_mode' => in_array($change['round_mode'] ?? null, [BulkCalc::ROUND_DIGITS, BulkCalc::ROUND_MULTIPLE], true) ? $change['round_mode'] : null,
                     'round_value' => is_scalar($change['round_value'] ?? null) && (string) $change['round_value'] !== '' ? (string) $change['round_value'] : null,
+                    // Ältere Arbeiten ohne Rundungsart runden kaufmännisch (B-168).
+                    'round_direction' => in_array($change['round_direction'] ?? null, BulkCalc::ROUND_DIRECTIONS, true) ? $change['round_direction'] : BulkCalc::ROUND_HALF,
                 ],
                 self::REPLACE => [
                     'op' => $op,
@@ -264,7 +266,7 @@ final class BulkChange
 
         if ($change['round_mode'] === BulkCalc::ROUND_DIGITS
             && ($change['round_value'] === null || ! ctype_digit($change['round_value']) || (int) $change['round_value'] > $scale)) {
-            $fail('round_digits', ['max' => $scale]);
+            throw new BusinessRuleException(trans_choice('data.bulk.errors.round_digits', $scale, ['field' => $field->label, 'max' => $scale]), 'bulk.round_digits');
         }
 
         if ($change['round_mode'] === BulkCalc::ROUND_MULTIPLE
@@ -321,7 +323,7 @@ final class BulkChange
                     self::CLEAR => null,
                     self::CALC => self::isDate($field)
                         ? BulkCalc::shift($current, $change['operator'], (int) $change['operand'], $field->type === FieldType::DateTime)
-                        : BulkCalc::calculate($current, $change['operator'], (string) BulkCalc::number($change['operand']), self::scale($field), $change['round_mode'], $change['round_mode'] === BulkCalc::ROUND_MULTIPLE ? BulkCalc::number($change['round_value']) : $change['round_value']),
+                        : BulkCalc::calculate($current, $change['operator'], (string) BulkCalc::number($change['operand']), self::scale($field), $change['round_mode'], $change['round_mode'] === BulkCalc::ROUND_MULTIPLE ? BulkCalc::number($change['round_value']) : $change['round_value'], $change['round_direction']),
                     self::REPLACE => BulkReplace::apply($current, $change['search'], $change['replace'], $change['case'], $change['word'], $change['keep']),
                     self::FORMULA => $this->formulaValue($field, BulkFormula::evaluate($this->formula($field), $record)),
                     default => null,

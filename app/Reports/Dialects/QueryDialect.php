@@ -30,6 +30,11 @@ interface QueryDialect
     public function decimal(string $sql): string;
 
     /**
+     * Dezimalzahl auf $digits Nachkommastellen abschneiden, zu 0 hin (roundup/rounddown, B-168); NULL bleibt NULL.
+     */
+    public function truncate(string $sql, int $digits): string;
+
+    /**
      * Festes Datum für Formeln (today(), Stichtag), nie CURRENT_DATE: Die Sitzungszeitzone der Datenbank kann von der
      * Anwendung abweichen (FORMULA_SPEC Abschnitt 14, ARCHITECTURE Nr. 42).
      *

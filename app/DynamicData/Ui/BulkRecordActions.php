@@ -327,6 +327,12 @@ final class BulkRecordActions
                 ->inputMode($date ? 'numeric' : 'decimal')
                 ->live(onBlur: true),
             ...($date ? [] : [
+                Select::make('round_direction')
+                    ->label(__('data.bulk.calc.direction'))
+                    ->options(collect(BulkCalc::ROUND_DIRECTIONS)->mapWithKeys(static fn (string $d): array => [$d => __("data.bulk.calc.directions.{$d}")])->all())
+                    ->default(BulkCalc::ROUND_HALF)
+                    ->selectablePlaceholder(false)
+                    ->live(),
                 Select::make('round_mode')
                     ->label(__('data.bulk.calc.round'))
                     ->options([
@@ -340,11 +346,12 @@ final class BulkRecordActions
                 TextInput::make('round_value')
                     ->label(static fn (Get $get): string => __($get('round_mode') === BulkCalc::ROUND_MULTIPLE ? 'data.bulk.calc.multiple' : 'data.bulk.calc.digits'))
                     ->placeholder(static fn (Get $get): string => $get('round_mode') === BulkCalc::ROUND_MULTIPLE ? '0.05' : (string) $scale)
+                    ->helperText(static fn (Get $get): string => trans_choice($get('round_mode') === BulkCalc::ROUND_MULTIPLE ? 'data.bulk.calc.multiple_hint' : 'data.bulk.calc.digits_hint', $scale, ['max' => $scale]))
                     ->inputMode('decimal')
                     ->visible(static fn (Get $get): bool => filled($get('round_mode')))
                     ->live(onBlur: true),
             ]),
-        ])->columns(['default' => 1, 'md' => 4])->columnSpanFull();
+        ])->columns(['default' => 1, 'md' => $date ? 4 : 5])->columnSpanFull();
     }
 
     /** Ersetzen: Suchtext → Ersatz, „Gross-/Kleinschreibung beachten“, „nur ganzes Wort“, „Schreibweise übernehmen“. */
@@ -410,7 +417,7 @@ final class BulkRecordActions
             $changes[$name] = match ($op) {
                 BulkChange::SET => ['op' => $op, 'value' => $row[$name] ?? null],
                 BulkChange::CALC => ['op' => $op, 'operator' => $row['operator'] ?? (BulkChange::isDate($field) ? BulkCalc::DATE_OPERATORS[0] : BulkCalc::NUMBER_OPERATORS[0]),
-                    'operand' => $row['operand'] ?? '', 'round_mode' => $row['round_mode'] ?? null, 'round_value' => $row['round_value'] ?? null],
+                    'operand' => $row['operand'] ?? '', 'round_mode' => $row['round_mode'] ?? null, 'round_value' => $row['round_value'] ?? null, 'round_direction' => $row['round_direction'] ?? BulkCalc::ROUND_HALF],
                 BulkChange::REPLACE => ['op' => $op, 'search' => $row['search'] ?? '', 'replace' => $row['replace'] ?? '', 'case' => (bool) ($row['case'] ?? false), 'word' => (bool) ($row['word'] ?? false), 'keep' => (bool) ($row['keep'] ?? false)],
                 BulkChange::FORMULA => ['op' => $op, 'formula' => $row['formula'] ?? ''],
                 default => ['op' => $op, 'value' => null],

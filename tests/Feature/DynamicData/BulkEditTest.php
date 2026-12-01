@@ -367,6 +367,25 @@ class BulkEditTest extends DynamicDataTestCase
         $this->assertSame(1, $item->result['skipped']);
     }
 
+    public function test_calc_rounds_up_or_down_and_old_works_round_commercially(): void
+    {
+        // B-168: Rundungsart aufrunden/abrunden; ohne round_direction (ältere Arbeit) kaufmännisch.
+        $table = $this->courses();
+        $ids = $this->seedCourses($table, [['tarif' => '12.34', 'plaetze' => 8], ['tarif' => '100', 'plaetze' => 9]]);
+
+        $item = $this->bulk($table, [
+            'tarif' => ['op' => 'calc', 'operator' => 'percent', 'operand' => '5', 'round_mode' => 'multiple', 'round_value' => '0.05', 'round_direction' => 'up'],
+            'plaetze' => ['op' => 'calc', 'operator' => 'mul', 'operand' => '1.3', 'round_direction' => 'down'],
+        ], $ids);
+
+        $this->assertSame(WorkItem::DONE, $item->status, (string) $item->message);
+        $this->assertSame(['13.00', '105.00'], array_values($this->courseColumn('tarif')), '12.957 → 13.00, 105 bleibt');
+        $this->assertSame([10, 11], array_values(array_map(static fn (mixed $v): int => (int) $v, $this->courseColumn('plaetze'))), '10.4 → 10, 11.7 → 11');
+
+        $this->bulk($table, ['plaetze' => ['op' => 'calc', 'operator' => 'mul', 'operand' => '1.05']], $ids);
+        $this->assertSame([11, 12], array_values(array_map(static fn (mixed $v): int => (int) $v, $this->courseColumn('plaetze'))), '10.5 → 11, 11.55 → 12');
+    }
+
     public function test_calc_shifts_dates_by_days_and_months_and_keeps_the_time(): void
     {
         $table = $this->courses();

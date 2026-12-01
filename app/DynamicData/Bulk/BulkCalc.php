@@ -8,10 +8,11 @@ use App\DynamicData\Formula\Evaluator;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use InvalidArgumentException;
+use RoundingMode;
 
 /**
- * Art „rechnen“ einer Sammeländerung (BULK_EDIT.md §4, §12): Zahl + − × ÷ und „um %“ mit kaufmännischem Runden auf
- * Stellen oder ein Vielfaches, exakt mit bcmath wie die Formelsprache; Datum ± Tage oder Monate ohne Überlauf am
+ * Art „rechnen“ einer Sammeländerung (BULK_EDIT.md §4, §12): Zahl + − × ÷ und „um %“ mit Runden (kaufmännisch, auf
+ * oder ab, B-168) auf die Stellen des Felds, auf Stellen oder ein Vielfaches, exakt mit bcmath wie die Formelsprache; Datum ± Tage oder Monate ohne Überlauf am
  * Monatsende. Ein leerer Wert bleibt leer (der Datensatz wird übersprungen).
  */
 final class BulkCalc
@@ -23,6 +24,15 @@ final class BulkCalc
     public const string ROUND_DIGITS = 'digits';
 
     public const string ROUND_MULTIPLE = 'multiple';
+
+    /** Rundungsart (B-168): kaufmännisch, aufrunden (von 0 weg), abrunden (zu 0 hin) wie round/roundup/rounddown. */
+    public const string ROUND_HALF = 'half';
+
+    public const string ROUND_UP = 'up';
+
+    public const string ROUND_DOWN = 'down';
+
+    public const array ROUND_DIRECTIONS = [self::ROUND_HALF, self::ROUND_UP, self::ROUND_DOWN];
 
     /** Höchstens so viele Tage bzw. Monate auf einmal. */
     public const int MAX_DATE_OPERAND = 99999;
@@ -39,8 +49,9 @@ final class BulkCalc
      * Neue Zahl; null, wenn der bisherige Wert leer ist. $scale = Nachkommastellen des Felds (Ganzzahl 0).
      *
      * @param  string|null  $roundMode  ROUND_DIGITS, ROUND_MULTIPLE oder null (nur auf das Feld)
+     * @param  string  $direction  ROUND_HALF, ROUND_UP oder ROUND_DOWN
      */
-    public static function calculate(mixed $current, string $operator, string $operand, int $scale, ?string $roundMode = null, ?string $roundValue = null): ?string
+    public static function calculate(mixed $current, string $operator, string $operand, int $scale, ?string $roundMode = null, ?string $roundValue = null, string $direction = self::ROUND_HALF): ?string
     {
         $base = Evaluator::decimal($current);
 
@@ -58,12 +69,44 @@ final class BulkCalc
         };
 
         if ($roundMode === self::ROUND_DIGITS && $roundValue !== null) {
-            $result = (string) Evaluator::round($result, min((int) $roundValue, $scale));
+            $result = self::roundTo($result, min((int) $roundValue, $scale), $direction);
         } elseif ($roundMode === self::ROUND_MULTIPLE && $roundValue !== null) {
-            $result = bcmul((string) Evaluator::round(bcdiv($result, $roundValue, self::SCALE), 0), $roundValue, self::SCALE);
+            $result = self::roundToMultiple($result, $roundValue, $direction);
+        } else {
+            $result = self::roundTo($result, $scale, $direction);
         }
 
         return (string) Evaluator::round($result, $scale);
+    }
+
+    /** Auf $digits Nachkommastellen in der Rundungsart runden. */
+    public static function roundTo(string $value, int $digits, string $direction): string
+    {
+        return bcround($value, $digits, match ($direction) {
+            self::ROUND_UP => RoundingMode::AwayFromZero,
+            self::ROUND_DOWN => RoundingMode::TowardsZero,
+            default => RoundingMode::HalfAwayFromZero,
+        });
+    }
+
+    /**
+     * Auf ein Vielfaches runden. Kaufmännisch wie bisher als round(x / v) × v; auf- und abrunden exakt über den Rest
+     * (bcmod, Vorzeichen von x), damit bei grossem v keine Stelle der Division verloren geht.
+     */
+    public static function roundToMultiple(string $value, string $multiple, string $direction): string
+    {
+        if ($direction !== self::ROUND_UP && $direction !== self::ROUND_DOWN) {
+            return bcmul(bcround(bcdiv($value, $multiple, self::SCALE), 0, RoundingMode::HalfAwayFromZero), $multiple, self::SCALE);
+        }
+
+        $rest = bcmod($value, $multiple, self::SCALE);
+        $down = bcsub($value, $rest, self::SCALE);
+
+        if ($direction === self::ROUND_DOWN || bccomp($rest, '0', self::SCALE) === 0) {
+            return $down;
+        }
+
+        return bccomp($value, '0', self::SCALE) < 0 ? bcsub($down, $multiple, self::SCALE) : bcadd($down, $multiple, self::SCALE);
     }
 
     /** Neues Datum (Uhrzeit bleibt); null, wenn der bisherige Wert leer ist. 31.01. + 1 Monat = 28./29.02. */

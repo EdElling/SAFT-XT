@@ -237,7 +237,7 @@ Filtrez la liste, cochez les cases (ou « Sélectionner tout (N) ») et cliquez 
 choisissez le mode (*définir*, *vider*, *calculer*, *remplacer*,
 *formule*) et contrôlez l’aperçu ; **« Vérifier seulement »** ne modifie encore rien. Exemple de
 l’école de musique : filtrer semestre et enseignant, sélectionner tous les cours, définir *Enseignant* sur le nouveau.
-De même : *calculer* le tarif des cours d’une branche « modifier de % » 5, arrondi au multiple 0,05 ; *remplacer*
+De même : *calculer* le tarif des cours d’une branche « modifier de % » 5, arrondi au multiple 0,05 (avec le type d’arrondi *vers le haut*, toujours vers le haut) ; *remplacer*
 « str. » par « strasse » dans les adresses.
 Voir [Manuel d’utilisation 4.11](USER_GUIDE.fr.md#411-modifier-plusieurs-enregistrements-modification-groupée).
 

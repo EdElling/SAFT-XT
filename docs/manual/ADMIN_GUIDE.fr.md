@@ -449,7 +449,9 @@ ou *Prix total* comme somme des montants de toutes les lignes d’une commande. 
   date ou inversement, SAFT recalcule toutes les valeurs.
 - **Formule :** champs numériques de la table (par nom de colonne), nombres, `+ - * /` et parenthèses ainsi que les
   fonctions `round(x, décimales)`, `min(a, b, …)`, `max(a, b, …)`, `abs(x)` et `coalesce(a, remplacement)`.
-  Exemple : `round(menge * einzelpreis, 2)`. Les noms de fonctions sont identiques dans toutes les langues. Des plugins
+  Exemple : `round(menge * einzelpreis, 2)`. `round` arrondit de façon commerciale, `roundup(x, décimales)` vers le
+  haut (en s’éloignant de 0) et `rounddown(x, décimales)` vers le bas (vers 0) : `roundup(-2.341, 2)` = −2.35,
+  `rounddown(-2.349, 2)` = −2.34. À un multiple : `roundup(montant / 0.05) * 0.05`. Les noms de fonctions sont identiques dans toutes les langues. Des plugins
   peuvent apporter d’autres fonctions, p. ex. `rappen(montant)` (arrondi à 5 centimes) ; elles figurent dans l’aide à
   la saisie sous **Fonctions issues de plugins**, la description s’affiche au survol du bouton. Elles ne sont pas
   disponibles dans les expressions des analyses. Si le plugin manque ensuite, le résultat reste vide.

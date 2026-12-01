@@ -2377,5 +2377,419 @@
       "bulk"
     ],
     "note": "Ergebnis Datum (B-167): if ohne sonst: leer"
+  },
+  {
+    "formula": "roundup(a, 2)",
+    "fields": {
+      "a": "2.341"
+    },
+    "expected": "2.35",
+    "note": "Auf-/Abrunden (B-168): aufrunden, positiv",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ]
+  },
+  {
+    "formula": "rounddown(a, 2)",
+    "fields": {
+      "a": "2.349"
+    },
+    "expected": "2.34",
+    "note": "Auf-/Abrunden (B-168): abrunden, positiv",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ]
+  },
+  {
+    "formula": "roundup(a, 2)",
+    "fields": {
+      "a": "-2.341"
+    },
+    "expected": "-2.35",
+    "note": "Auf-/Abrunden (B-168): aufrunden negativ: von 0 weg",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ]
+  },
+  {
+    "formula": "rounddown(a, 2)",
+    "fields": {
+      "a": "-2.349"
+    },
+    "expected": "-2.34",
+    "note": "Auf-/Abrunden (B-168): abrunden negativ: zu 0 hin",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ]
+  },
+  {
+    "formula": "roundup(a, 2)",
+    "fields": {
+      "a": "2.34"
+    },
+    "expected": "2.34",
+    "note": "Auf-/Abrunden (B-168): liegt schon auf 2 Stellen",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "rounddown(a, 2)",
+    "fields": {
+      "a": "-2.34"
+    },
+    "expected": "-2.34",
+    "note": "Auf-/Abrunden (B-168): liegt schon auf 2 Stellen, negativ",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "roundup(a)",
+    "fields": {
+      "a": "2.000001"
+    },
+    "expected": "3",
+    "note": "Auf-/Abrunden (B-168): ohne Stellen auf ganze Zahlen",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "rounddown(a)",
+    "fields": {
+      "a": "2.999999"
+    },
+    "expected": "2",
+    "note": "Auf-/Abrunden (B-168): ohne Stellen, abschneiden",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "roundup(a, 0)",
+    "fields": {
+      "a": "-0.5"
+    },
+    "expected": "-1",
+    "note": "Auf-/Abrunden (B-168): Stellen 0, negativ",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "roundup(i)",
+    "fields": {
+      "i": "7"
+    },
+    "expected": "7",
+    "note": "Auf-/Abrunden (B-168): Ganzzahl bleibt",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "roundup(a, 2)",
+    "fields": {
+      "a": "0"
+    },
+    "expected": "0",
+    "note": "Auf-/Abrunden (B-168): null bleibt null",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "rounddown(a, 2)",
+    "fields": {
+      "a": "-0.009"
+    },
+    "expected": "0",
+    "note": "Auf-/Abrunden (B-168): negativ zu 0 hin ergibt 0 (kein −0)",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "roundup(a, 2)",
+    "fields": {
+      "a": "-0.001"
+    },
+    "expected": "-0.01",
+    "note": "Auf-/Abrunden (B-168): kleinster negativer Wert von 0 weg",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "roundup(a, 2)",
+    "fields": {},
+    "expected": null,
+    "note": "Auf-/Abrunden (B-168): leer bleibt leer",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "rounddown(a, 2)",
+    "fields": {},
+    "expected": null,
+    "note": "Auf-/Abrunden (B-168): leer bleibt leer",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "roundup(a / b, 2)",
+    "fields": {
+      "a": "10",
+      "b": "3"
+    },
+    "expected": "3.34",
+    "note": "Auf-/Abrunden (B-168): Division",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "rounddown(a / b, 2)",
+    "fields": {
+      "a": "10",
+      "b": "3"
+    },
+    "expected": "3.33",
+    "note": "Auf-/Abrunden (B-168): Division",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "roundup(a / b, 2)",
+    "fields": {
+      "a": "-10",
+      "b": "3"
+    },
+    "expected": "-3.34",
+    "note": "Auf-/Abrunden (B-168): Division negativ",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "rounddown(a / b, 2)",
+    "fields": {
+      "a": "-10",
+      "b": "3"
+    },
+    "expected": "-3.33",
+    "note": "Auf-/Abrunden (B-168): Division negativ",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "roundup(a / b, 10)",
+    "fields": {
+      "a": "1",
+      "b": "3"
+    },
+    "expected": "0.3333333334",
+    "note": "Auf-/Abrunden (B-168): 10 Stellen bei nicht abbrechender Division",
+    "scale": 10,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "rounddown(a / b, 10)",
+    "fields": {
+      "a": "2",
+      "b": "3"
+    },
+    "expected": "0.6666666666",
+    "note": "Auf-/Abrunden (B-168): 10 Stellen abschneiden",
+    "scale": 10,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "roundup(a / b, 2)",
+    "fields": {
+      "a": "0.000001",
+      "b": "10000000"
+    },
+    "expected": "0",
+    "note": "Auf-/Abrunden (B-168): Wert erst in der 13. Stelle: SQL schneidet wie PHP auf 12 Stellen ab",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "roundup(a / b, 2)",
+    "fields": {
+      "a": "0.000001",
+      "b": "1000000"
+    },
+    "expected": "0.01",
+    "note": "Auf-/Abrunden (B-168): Wert in der 12. Stelle zählt",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "rounddown(-a / b, 2)",
+    "fields": {
+      "a": "0.000001",
+      "b": "10000000"
+    },
+    "expected": "0",
+    "note": "Auf-/Abrunden (B-168): negativ, Wert erst in der 13. Stelle",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "roundup(a, 8)",
+    "fields": {
+      "a": "1.234567"
+    },
+    "expected": "1.234567",
+    "note": "Auf-/Abrunden (B-168): mehr Stellen als die Spalte: unverändert",
+    "scale": 6,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "roundup(a, 3)",
+    "fields": {
+      "a": "2.3441"
+    },
+    "expected": "2.35",
+    "note": "Auf-/Abrunden (B-168): 3 Stellen aufrunden (2.345), dann kaufmännisch auf das Ziel mit 2 Stellen",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "rounddown(a, 3)",
+    "fields": {
+      "a": "2.3449"
+    },
+    "expected": "2.34",
+    "note": "Auf-/Abrunden (B-168): 3 Stellen abrunden (2.344), dann kaufmännisch auf 2",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "roundup(a / 0.05) * 0.05",
+    "fields": {
+      "a": "12.31"
+    },
+    "expected": "12.35",
+    "note": "Auf-/Abrunden (B-168): Vielfaches 0.05 als Muster",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report",
+      "bulk"
+    ]
+  },
+  {
+    "formula": "roundup(a / 0.05) * 0.05",
+    "fields": {
+      "a": "-12.31"
+    },
+    "expected": "-12.35",
+    "note": "Auf-/Abrunden (B-168): Vielfaches 0.05 negativ",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "rounddown(a / 10) * 10",
+    "fields": {
+      "a": "129.99"
+    },
+    "expected": "120",
+    "note": "Auf-/Abrunden (B-168): abrunden auf Zehner",
+    "scale": 0,
+    "contexts": [
+      "field",
+      "report"
+    ]
+  },
+  {
+    "formula": "roundup(roundup(a, 3), 2) + rounddown(b, 1)",
+    "fields": {
+      "a": "1.0001",
+      "b": "0.99"
+    },
+    "expected": "1.91",
+    "note": "Auf-/Abrunden (B-168): verschachtelt und kombiniert",
+    "scale": 2,
+    "contexts": [
+      "field",
+      "report"
+    ]
   }
 ]

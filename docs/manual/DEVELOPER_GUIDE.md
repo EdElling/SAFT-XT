@@ -708,6 +708,11 @@ public function formulaFunctions(): array
   and `now()` always come from PHP in the application's time zone, never from the database (ARCHITECTURE no. 42): a new
   query dialect provides `QueryDialect::dateLiteral()`, `dateTimeLiteral()`, `daysBetween()` and `addDays()` and must
   pass the date cases in `formula-conformance.json`, including those with a date result (`type`).
+- **Rounding up and down (B-168):** `roundup`/`rounddown` calculate in PHP with `bcround` (`AwayFromZero`/
+  `TowardsZero`). `ReportExpression` translates them without division via `QueryDialect::truncate()` (PostgreSQL
+  `TRUNC`, MySQL/MariaDB `TRUNCATE`): first truncate to `Evaluator::SCALE` (12) places like PHP, then to the digits;
+  rounding up adds one unit of the last place with the sign of x. A new dialect must pass the cases
+  “Auf-/Abrunden (B-168)” in `formula-conformance.json`.
 - **Result type (B-167, ARCHITECTURE no. 43):** besides the tree, `FormulaAnalyzer::compile()` returns the type
   (`number`, `date`, `datetime`, `FormulaAnalyzer::typeOf()`); date nodes carry `'type'`. Code that binds a formula to a
   target checks it with `FormulaAnalyzer::assertResult($type, FormulaAnalyzer::targetOf($fieldType))`. In the

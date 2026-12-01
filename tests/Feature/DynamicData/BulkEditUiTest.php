@@ -279,6 +279,7 @@ class BulkEditUiTest extends DynamicDataTestCase
                 'tarif' => ['on' => true, 'op' => 'calc', 'operator' => 'percent', 'operand' => '5', 'round_mode' => 'multiple', 'round_value' => '0,05'],
                 'bemerkung' => ['on' => true, 'op' => 'replace', 'search' => 'str.', 'replace' => 'strasse', 'keep' => true],
             ]])
+            ->assertFormFieldExists('changes.tarif.round_value', fn ($field): bool => str_contains($field->toHtml(), 'Bei diesem Feld höchstens 2 Nachkommastellen, z. B. 0.05.'))
             ->callMountedAction()
             ->assertHasNoActionErrors()
             ->assertNotified('2 Datensätze geändert. 1 ohne Wert bzw. ohne Treffer (unverändert).');
@@ -325,5 +326,16 @@ class BulkEditUiTest extends DynamicDataTestCase
 
         $html = $render(['bemerkung' => ['on' => true, 'op' => 'replace', 'search' => 'xyz', 'replace' => 'abc']]);
         $this->assertStringContainsString('Bei keinem Datensatz ändert sich etwas.', $html);
+    }
+
+    public function test_preview_follows_the_rounding_direction_and_names_the_field_limit(): void
+    {
+        // B-168: 12.34 × 1.09 = 13.4506 – kaufmännisch 13.45, aufgerundet 13.46.
+        $ids = $this->enrolWith([['tarif' => '12.34']]);
+        $render = fn (array $calc): string => view('filament.data.bulk-preview', BulkRecordActions::previewData($this->enrolments, [], ['tarif' => ['on' => true, 'op' => 'calc', 'operator' => 'mul', 'operand' => '1.09', ...$calc]], $ids))->render();
+
+        $this->assertStringContainsString('<strong>13,45</strong>', $render(['round_direction' => 'half']));
+        $this->assertStringContainsString('<strong>13,46</strong>', $render(['round_direction' => 'up']));
+        $this->assertStringContainsString('„Tarif“: Runden ist bei diesem Feld nur auf höchstens 2 Nachkommastellen möglich.', $render(['round_mode' => 'digits', 'round_value' => '4']));
     }
 }

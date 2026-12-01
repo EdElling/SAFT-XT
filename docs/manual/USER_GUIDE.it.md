@@ -545,7 +545,7 @@ contati.
   record, ad es. *margine* = `[Prezzo di vendita] − [Prezzo d’acquisto]`. La colonna si può ordinare ed esportare.
 - **Nella finestra di dialogo** i campi numerici raggiungibili compaiono come pulsanti – anche i campi delle tabelle
   superiori come «Articolo › Prezzo d’acquisto»; un clic inserisce `[etichetta]` alla posizione del cursore. Ci sono
-  inoltre pulsanti per `+ − × ÷ ( ) ;` e le funzioni `round(x; decimali)`, `abs(x)`, `min(a; b)`, `max(a; b)` e
+  inoltre pulsanti per `+ − × ÷ ( ) ;` e le funzioni `round(x; decimali)`, `roundup(x; decimali)` (per eccesso), `rounddown(x; decimali)` (per difetto), `abs(x)`, `min(a; b)`, `max(a; b)` e
   `coalesce(x; sostituto)`. Invece di `×` e `÷` si possono digitare `*` e `/`.
 - **Date:** `days_between([Inizio]; [Fine])` conta i giorni di calendario dall’inizio alla fine (negativo se la fine è
   precedente); con data e ora conta solo la data. Invece di un campo si può usare `today()` – la data di oggi nel fuso
@@ -737,7 +737,9 @@ la tariffa di tutti i corsi di una materia.
 
 - **calcolare** per i numeri: + − × ÷ o «variare di %» (anche negativo, −10 %). L’arrotondamento è commerciale ai
   decimali del campo, a scelta a meno decimali o a un **multiplo** (p. es. 0,05). Esempio: tariffa dei corsi di una
-  materia più 5 %, arrotondata a 0,05 – 12.34 diventa 12.95. Per le date: ± giorni o ± mesi, p. es. scadenza delle
+  materia più 5 %, arrotondata a 0,05 – 12.34 diventa 12.95. Il **tipo di arrotondamento** è *commerciale*, *per
+  eccesso* (lontano da 0) o *per difetto* (verso 0, cioè troncare); arrotondata per eccesso a 0,05, 12.34 diventa
+  13.00. Sotto il campo dei decimali o del multiplo è indicato quanti decimali ammette il campo. Per le date: ± giorni o ± mesi, p. es. scadenza delle
   fatture aperte + 30 giorni. A fine mese la data resta nel mese (31.01 + 1 mese = 28.02); un’ora resta invariata.
 - **sostituire** per il testo: testo cercato → sostituzione nel valore, tutte le corrispondenze. A scelta
   **«Maiuscole/minuscole»**, **«Solo parola intera»** (né lettera né cifra prima e dopo) e **«Mantenere
@@ -747,7 +749,7 @@ la tariffa di tutti i corsi di una materia.
   regolari.
 - **formula** per numeri, sì/no e date: una formula come per i campi calcolati, calcolata per ogni record. Il nome del campo
   indica il suo valore precedente; altri campi, campi calcolati e somme sui record di dettaglio sono ammessi. Esempio:
-  `round(tarif * 1.05 / 0.05, 0) * 0.05`. Con date: `days_between(inizio, today())` o un campo sì/no
+  `round(tarif * 1.05 / 0.05, 0) * 0.05`, per eccesso `roundup(tarif * 1.05 / 0.05) * 0.05`. Con date: `days_between(inizio, today())` o un campo sì/no
   `scadenza < today()`; per un campo data ad es. `add_days(termine, 7)` (una settimana dopo) o `add_days(today(), 14)`,
   per data e ora anche `now()`. `today()` e `now()` sono fissati all’avvio della modifica multipla, anche se prosegue
   oltre mezzanotte. Se la formula dà un numero per un campo data o viceversa, il controllo lo segnala. Sotto il campo si vede se la formula è corretta. Una divisione per 0 è un
