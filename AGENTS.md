@@ -52,8 +52,23 @@ vendor/bin/phpunit -c phpunit.dusk.xml --filter …  # Browser-Tests (Dusk) gege
 php artisan saft:plugins --check                   # Plugins prüfen
 ```
 
-Volle Feature-Läufe laufen auf GitHub (`gh workflow run tests.yml -f suites=feature`), die Browser-Suite dort vor
-einem Release. Test-Läufe nie parallel starten: sie teilen die Testdatenbank.
+Lokal laufen nur die betroffenen Tests und nur auf der Standard-Datenbank (`phpunit.xml`, PostgreSQL); MySQL und
+MariaDB prüft der Lauf auf GitHub. Bei Abhängigkeits-Updates gehören `LocalizationTest`, `SwissSpellingTest` und
+`ThirdPartyNoticesTest` zu den betroffenen Tests (neue Vendor-Texte, Lizenzliste).
+
+Volle Feature-Läufe laufen auf GitHub (`gh workflow run tests.yml -f suites=feature`), **einmal je Feature bzw.
+Sitzung**, nicht je Commit; ein Lauf prüft alle Commits seit dem letzten grünen Stand, und die Sitzung ist erst mit
+grünem Lauf fertig. Kleine Commits dazwischen (Texte, Übersetzungen, einzelne UI-Korrekturen, Testliste) werden mit
+ihren betroffenen Tests gepusht und vom nächsten Lauf mitgeprüft. **Sofort** einen Lauf starten bei:
+
+- Abhängigkeits-Updates (`composer.lock`, `package-lock.json`),
+- Migrationen und Schemaänderungen,
+- Kern-Klassen: `RecordWriter`, `DynamicSchemaService`, `DynamicData/Formula`, `Reports/Dialects`, `DynamicData/Ddl`,
+  Rechte und Zeilenrechte (`RowAccess`),
+- einem Release-Ast, vor der Browser-Suite.
+
+Reine Doku (Markdown, Regeln) braucht keinen Lauf. Die Browser-Suite läuft dort vor einem Release. Test-Läufe nie
+parallel starten: sie teilen die Testdatenbank.
 
 ## Wann eine Aufgabe fertig ist
 
@@ -62,7 +77,8 @@ einem Release. Test-Läufe nie parallel starten: sie teilen die Testdatenbank.
   `.env`-Tabelle des Sysadmin-Handbuchs; neue Entscheidungen in `docs/ARCHITECTURE.de.md` und `.md`.
 - Konzept und Issue sind nachgeführt (Stand, Datum, Commit); Zurückgestelltes ist ein neues Issue in
   `EdElling/SAFT-XT-planung`.
-- Commit erst nach grünem Test, danach Push und Feature-Lauf auf GitHub. Die Commit-Nachricht nennt das Issue mit
+- Commit erst nach grünem Test, danach Push; der Feature-Lauf auf GitHub ist grün (je Feature bzw. Sitzung, siehe
+  „Befehle“). Die Commit-Nachricht nennt das Issue mit
   `Refs EdElling/SAFT-XT-planung#n` (Teilschritt) bzw. `Fixes EdElling/SAFT-XT-planung#n` (fertig).
 
 ## Planung und Release
@@ -95,7 +111,7 @@ einem Release. Test-Läufe nie parallel starten: sie teilen die Testdatenbank.
   Commits verweisen weiter auf die Issue-Nummer (`Refs EdElling/SAFT-XT-planung#n`), weil GitHub nur diese verlinkt.
 - Releases sind bewusst grösser (mehrere Features je Milestone), damit die lange Browser-Suite seltener läuft;
   einzelne Fehler gehen als Patch-Release (`vX.Y.1`). Jedes Feature hat weiterhin seinen Feature-Lauf nach dem
-  Push und die betroffenen Browser-Batches lokal, damit die Suite vor dem Release selten Neues findet.
+  letzten Push und die betroffenen Browser-Batches lokal, damit die Suite vor dem Release selten Neues findet.
 - Release über einen Ast: `git switch -c release/X.Y main`, Push, dann
   `gh workflow run tests.yml --ref release/X.Y -f suites=browser` (vorher Feature-Lauf auf demselben Ast).
   Auf `main` geht die Entwicklung währenddessen weiter. Korrekturen für rote Tests auf dem Ast committen; Version, Tag
