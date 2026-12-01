@@ -12,6 +12,7 @@ use App\Apps\Update\ChangeStep;
 use App\Apps\Update\ChangeText;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataMenu;
+use App\DynamicData\Numbering\NumberCondition;
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\DynamicData\RowAccess\RowFilterTree;
 use App\Exceptions\BusinessRuleException;
@@ -255,6 +256,33 @@ class AppUpdateTest extends DynamicDataTestCase
         app(ChangeExecutor::class)->apply($this->sales, $plan, $plan->preselected(), false, $this->admin);
         $this->assertSame('R-1', DynamicRecord::forTableName('vk_bestellungen')->create(['nummer' => 'B-4', 'art' => 'Rückgabe'])->beleg);
         $this->assertSame('AU-1', DynamicRecord::forTableName('vk_bestellungen')->create(['nummer' => 'B-5', 'art' => 'Auftrag'])->beleg);
+    }
+
+    public function test_number_sequences_with_condition_are_created_after_the_new_fields_they_read(): void
+    {
+        $status = ['key' => (string) Str::uuid(), 'name' => 'status', 'label' => ['de' => 'Status'], 'type' => 'select', 'sort_order' => 9,
+            'options' => ['options' => [['value' => 'entwurf', 'label' => ['de' => 'Entwurf']], ['value' => 'definitiv', 'label' => ['de' => 'Definitiv']]]]];
+        $beleg = ['key' => (string) Str::uuid(), 'name' => 'beleg', 'label' => ['de' => 'Beleg'], 'type' => 'number', 'sort_order' => 8,
+            'options' => ['pattern' => 'B-{#}', 'reset' => 'never', 'start' => 1, 'length' => 60, NumberCondition::OPTION => "status <> 'entwurf'"]];
+        $vertreter = ['key' => (string) Str::uuid(), 'name' => 'vertreter_id', 'label' => ['de' => 'Vertreter'], 'type' => 'relation', 'sort_order' => 11,
+            'options' => ['table' => 'vk_kunden', 'display_fields' => ['firma']]];
+        $provision = ['key' => (string) Str::uuid(), 'name' => 'provision', 'label' => ['de' => 'Provision'], 'type' => 'number', 'sort_order' => 10,
+            'options' => ['pattern' => 'P-{#}', 'reset' => 'never', 'start' => 1, 'length' => 60, NumberCondition::OPTION => 'vertreter_id > 0']];
+        $package = $this->package(static function (array $d) use ($status, $beleg, $vertreter, $provision): array {
+            $orders = array_search('vk_bestellungen', array_column($d['tables'], 'name'), true);
+            // Beide Nummernkreise stehen vor den neuen Feldern, die ihre Bedingung liest (B-200).
+            $d['tables'][$orders]['fields'] = [...$d['tables'][$orders]['fields'], $beleg, $provision, $status, $vertreter];
+
+            return $d;
+        });
+
+        app(ChangeExecutor::class)->apply($this->sales, $plan = $this->plan($package), $plan->preselected(), false, $this->admin);
+
+        $kunde = DynamicRecord::forTableName('vk_kunden')->create(['firma' => 'Muster AG']);
+        $entwurf = DynamicRecord::forTableName('vk_bestellungen')->create(['nummer' => 'B-3', 'status' => 'entwurf']);
+        $definitiv = DynamicRecord::forTableName('vk_bestellungen')->create(['nummer' => 'B-4', 'status' => 'definitiv', 'vertreter_id' => $kunde->id]);
+        $this->assertSame([null, null], [$entwurf->beleg, $entwurf->provision]);
+        $this->assertSame(['B-1', 'P-1'], [$definitiv->beleg, $definitiv->provision]);
     }
 
     public function test_destructive_steps_need_confirmation_and_impossible_type_changes_are_blocked(): void

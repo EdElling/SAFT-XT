@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugins\Context;
 
+use App\DynamicData\Numbering\NumberCondition;
 use App\DynamicData\Numbering\NumberPattern;
 use App\DynamicData\Rules\CopySource;
 use App\DynamicData\Rules\SequenceSuggester;
@@ -109,9 +110,10 @@ final readonly class SchemaImporter
             $kind = match (true) {
                 ($field['type'] ?? null) === 'relation' => 'relation',
                 ($field['type'] ?? null) === 'computed' => 'computed',
-                // Nummernkreis mit Bezugsdatum bzw. Gruppe (B-135, N4): nach dem Datums- bzw. Auswahlfeld, aber vor den
-                // Verknüpfungen – eine Verknüpfung darf die Nummer anzeigen (Rechnungsposition → Rechnung).
-                ! empty($field['options'][NumberPattern::DATE_FIELD]) || ! empty($field['options'][NumberPattern::GROUP_FIELD]) => 'number',
+                // Nummernkreis mit Bezugsdatum, Gruppe (B-135, N4) oder „Vergeben, wenn“ (N3, B-200): nach den Feldern,
+                // die er liest, aber vor den Verknüpfungen – eine Verknüpfung darf die Nummer anzeigen (Rechnungsposition → Rechnung).
+                ! empty($field['options'][NumberPattern::DATE_FIELD]) || ! empty($field['options'][NumberPattern::GROUP_FIELD])
+                    || filled($field['options'][NumberCondition::OPTION] ?? null) => 'number',
                 // „Übernehmen aus“ und „Zählen je“ (Vorschlag der nächsten Nummer je Verknüpfung) brauchen die Verknüpfung.
                 ! empty($field['options'][CopySource::OPTION]), ! empty($field['options'][SequenceSuggester::SCOPE]) => 'copy',
                 default => null,
@@ -124,11 +126,15 @@ final readonly class SchemaImporter
             };
         }
 
-        // Ans Ende der einfachen Felder, wenn Datums- und Gruppenfeld solche sind; sonst (z. B. Datum selbst übernommen) später.
+        // Ans Ende der einfachen Felder, wenn Datums-, Gruppen- und Bedingungsfelder solche sind; sonst (z. B. Datum selbst
+        // übernommen, Bedingung auf eine Verknüpfung) später.
         $names = array_column($simple, 'name');
 
         foreach ($numbers as $field) {
-            $needs = array_filter([$field['options'][NumberPattern::DATE_FIELD] ?? null, $field['options'][NumberPattern::GROUP_FIELD] ?? null]);
+            $needs = [
+                ...array_filter([$field['options'][NumberPattern::DATE_FIELD] ?? null, $field['options'][NumberPattern::GROUP_FIELD] ?? null]),
+                ...NumberCondition::reads((array) $field['options']),
+            ];
             array_diff($needs, $names) === [] ? $simple[] = $field : $later['copy'][] = $field;
         }
 

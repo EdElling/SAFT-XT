@@ -9,6 +9,7 @@ use App\Apps\Definition\AppDefinitionValidator;
 use App\Apps\Definition\AppInstaller;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataMenu;
+use App\DynamicData\Numbering\NumberCondition;
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\DynamicData\RowAccess\RowFilterTree;
 use App\Exceptions\BusinessRuleException;
@@ -216,6 +217,26 @@ class AppInstallerTest extends DynamicDataTestCase
         $installed = CustomTable::query()->where('name', 'vk_bestellungen')->sole();
         $this->assertEquals(['Auftrag' => 'A', 'Gutschrift' => 'G'], $installed->fields->firstWhere('name', 'beleg')->optionsArray()['group_codes']);
         $this->assertSame('G1', DynamicRecord::forTable($installed)->create(['nummer' => 'x', 'art' => 'Gutschrift'])->beleg);
+    }
+
+    public function test_number_sequence_with_condition_installs_after_the_fields_it_reads(): void
+    {
+        $orders = CustomTable::query()->where('name', 'vk_bestellungen')->sole();
+        $this->service()->addField($orders, ['name' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => ['options' => [['value' => 'entwurf'], ['value' => 'definitiv']]]]);
+        $this->service()->addField($orders->fresh(), ['name' => 'beleg', 'label' => 'Beleg', 'type' => 'number', 'options' => [
+            'pattern' => 'B-{000}', 'reset' => 'never', NumberCondition::OPTION => "status <> 'entwurf'",
+        ]]);
+
+        // Im Paket steht der Nummernkreis vor dem Feld seiner Bedingung, ohne Bezugsdatum (FAP-28, B-200).
+        $definition = $this->definition();
+        $i = array_search('vk_bestellungen', array_column($definition['tables'], 'name'), true);
+        usort($definition['tables'][$i]['fields'], static fn (array $a, array $b): int => ($b['name'] === 'beleg') <=> ($a['name'] === 'beleg'));
+        $copy = $this->installer()->install($definition, ['name' => 'Verkauf 2', 'prefix' => 'vk2'], $this->admin);
+
+        $installed = $copy->customTables()->where('name', 'vk2_bestellungen')->sole();
+        $this->assertSame("status <> 'entwurf'", $installed->fields->firstWhere('name', 'beleg')->optionsArray()[NumberCondition::OPTION]);
+        $this->assertNull(DynamicRecord::forTable($installed)->create(['nummer' => 'x', 'status' => 'entwurf'])->beleg);
+        $this->assertSame('B-001', DynamicRecord::forTable($installed)->create(['nummer' => 'y', 'status' => 'definitiv'])->beleg);
     }
 
     public function test_installs_a_copy_with_renamed_tables_and_new_keys(): void

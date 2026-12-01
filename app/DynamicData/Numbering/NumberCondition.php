@@ -7,6 +7,7 @@ namespace App\DynamicData\Numbering;
 use App\DynamicData\Formula\Evaluator;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaException;
+use App\DynamicData\Formula\Parser;
 use App\DynamicData\Formula\Printer;
 use App\DynamicData\Schema\FieldType;
 use App\Models\CustomField;
@@ -91,5 +92,32 @@ final class NumberCondition
     public static function fields(array $options): array
     {
         return self::has($options) ? FormulaAnalyzer::fields((array) $options[self::AST]) : [];
+    }
+
+    /**
+     * Felder, die die Bedingung einer Definition liest, bevor das Feld angelegt ist (Reihenfolge beim Installieren und
+     * Aktualisieren, B-200): aus dem gespeicherten Baum, sonst aus dem Text. Eine fehlerhafte Bedingung meldet erst das
+     * Anlegen (FieldDefinitionNormalizer).
+     *
+     * @param  array<string, mixed>  $options
+     * @return list<string>
+     */
+    public static function reads(array $options): array
+    {
+        if (self::has($options)) {
+            return self::fields($options);
+        }
+
+        $formula = trim((string) ($options[self::OPTION] ?? ''));
+
+        if ($formula === '') {
+            return [];
+        }
+
+        try {
+            return FormulaAnalyzer::fields(app(Parser::class)->parse($formula));
+        } catch (FormulaException) {
+            return [];
+        }
     }
 }

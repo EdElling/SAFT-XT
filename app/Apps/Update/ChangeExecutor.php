@@ -10,6 +10,7 @@ use App\Apps\Definition\AppInstaller;
 use App\Apps\Definition\DefinitionObjects;
 use App\Apps\Definition\References;
 use App\Database\DatabaseBackup;
+use App\DynamicData\Numbering\NumberCondition;
 use App\DynamicData\Numbering\NumberPattern;
 use App\DynamicData\Rules\CopySource;
 use App\DynamicData\Rules\SequenceSuggester;
@@ -576,10 +577,22 @@ final class ChangeExecutor
 
     private function createFields(array $steps): void
     {
+        // Neue Verknüpfungen je Tabelle: liest „Vergeben, wenn“ eine davon, kommt die Nummer erst nach ihr (B-200).
+        $relations = [];
+
+        foreach ($steps as $s) {
+            if (($s->target['type'] ?? null) === FieldType::Relation->value) {
+                $relations[(string) $s->table][] = (string) ($s->target['name'] ?? '');
+            }
+        }
+
         $order = static fn (ChangeStep $s): int => match (true) {
-            // Nummernkreis mit Bezugsdatum bzw. Gruppe (B-135): nach dem Datums- bzw. Auswahlfeld, vor den Verknüpfungen
-            // (die ihn anzeigen dürfen).
-            ($s->target['type'] ?? null) === FieldType::Number->value && (! empty($s->target['options'][NumberPattern::DATE_FIELD]) || ! empty($s->target['options'][NumberPattern::GROUP_FIELD])) => 1,
+            ($s->target['type'] ?? null) === FieldType::Number->value
+                && array_intersect(NumberCondition::reads((array) ($s->target['options'] ?? [])), $relations[(string) $s->table] ?? []) !== [] => 3,
+            // Nummernkreis mit Bezugsdatum, Gruppe (B-135) oder „Vergeben, wenn“ (N3, B-200): nach den Feldern, die er
+            // liest, vor den Verknüpfungen (die ihn anzeigen dürfen).
+            ($s->target['type'] ?? null) === FieldType::Number->value && (! empty($s->target['options'][NumberPattern::DATE_FIELD])
+                || ! empty($s->target['options'][NumberPattern::GROUP_FIELD]) || filled($s->target['options'][NumberCondition::OPTION] ?? null)) => 1,
             ($s->target['type'] ?? null) === FieldType::Relation->value => 2,
             ($s->target['type'] ?? null) === FieldType::Computed->value => self::COMPUTED_RANK,
             // Bezieht sich auf eine Verknüpfung: Übernehmen aus, fortlaufend je …
