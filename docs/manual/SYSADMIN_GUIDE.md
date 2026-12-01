@@ -374,10 +374,10 @@ and reloads all its data; for the other demos, reload their data with the task "
 
 | Command | When |
 |---|---|
-| `php artisan migrate --force` | after every update: creates new tables, columns, permissions and menu entries |
+| `php artisan migrate --force` | after every update: creates new tables, columns, permissions and menu entries and discards the cached settings (`SETTINGS_CACHE_ENABLED=true`) |
 | `php artisan optimize` and `php artisan filament:optimize` | after every update in production (cache configuration, routes, views, Filament components) |
 | `php artisan optimize:clear` | clear the caches, e.g. after changes to `.env` |
-| `php artisan cache:clear` | after every update, after `migrate`: clears the cache, including the settings (`SETTINGS_CACHE_ENABLED=true`), whose old version otherwise leads to "500" after an update |
+| `php artisan cache:clear` | as a fallback when every page ends with "500" after an update: clears the cache, including the settings of the old version (e.g. when pages of the new version were opened before `migrate`) |
 | `php artisan key:generate` | once during installation (key `APP_KEY`) |
 | `php artisan storage:link` | once during installation (public storage for uploaded logos) |
 | `php artisan queue:work` | only if `QUEUE_CONNECTION` is not `sync` (e.g. for sending mail) or with `WORK_DRIVER=queue` for the [jobs](#4-scheduled-tasks-and-cron) |
@@ -393,7 +393,7 @@ and reloads all its data; for the other demos, reload their data with the task "
   ignores the test database from `phpunit*.xml`, and the tests would wipe the database from `.env`. The feature tests
   therefore abort immediately in that case; run `php artisan optimize:clear` before testing.
 - **Schema changes** (`migrate`): in maintenance mode – `php artisan down`, `php artisan db:backup`,
-  `php artisan migrate --force`, `php artisan cache:clear`, `php artisan optimize`, `php artisan filament:optimize`,
+  `php artisan migrate --force`, `php artisan optimize`, `php artisan filament:optimize`,
   `php artisan up`.
 - **Destructive commands** (`migrate:fresh`, `migrate:refresh`, `migrate:reset`, `migrate:rollback`, `db:wipe`) empty or
   drop tables. With `APP_ENV=production` SAFT refuses them. `db:seed` can be repeated safely, but demo data does not

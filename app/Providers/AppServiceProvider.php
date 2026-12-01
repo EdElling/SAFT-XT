@@ -65,6 +65,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\LaravelSettings\Events\SettingsSaved;
+use Spatie\LaravelSettings\Support\SettingsCacheFactory;
 use Spatie\Translatable\Facades\Translatable;
 
 use function Livewire\on;
@@ -150,10 +151,17 @@ class AppServiceProvider extends ServiceProvider
         // Gespeicherte Sprach-Einstellungen gelten sofort, auch im selben Request (Tests, Einstellungsseite).
         Event::listen(SettingsSaved::class, static fn () => AppLocale::refresh());
 
-        // Rechte neuer Plugins nach jedem „migrate“ anlegen.
+        // Rechte neuer Plugins nach jedem „migrate“ anlegen. Die Einstellungen im Cache verwerfen: Settings-Migrationen
+        // schreiben am Cache vorbei, ein Objekt der alten Version kennt neue Felder nicht (B-191).
         Event::listen(MigrationsEnded::class, static function (MigrationsEnded $event): void {
             if ($event->method === 'up') {
                 app(PluginPermissions::class)->sync();
+            }
+
+            foreach (app(SettingsCacheFactory::class)->all() as $settingsCache) {
+                if ($settingsCache->isEnabled()) {
+                    $settingsCache->clear();
+                }
             }
         });
 

@@ -339,14 +339,14 @@ php artisan down                                        # 2. Wartungsmodus: Benu
 git fetch --tags && git checkout v<neue-version>        # 3. neue Version holen
 composer install --no-dev --optimize-autoloader         # 4. Pakete aktualisieren
 php artisan migrate --force                             # 5. Datenbank anpassen
-php artisan cache:clear                                 # 6. Cache leeren (Einstellungen)
-php artisan optimize && php artisan filament:optimize   # 7. Zwischenspeicher neu aufbauen
-php artisan up                                          # 8. Wartungsmodus beenden
+php artisan optimize && php artisan filament:optimize   # 6. Zwischenspeicher neu aufbauen
+php artisan up                                          # 7. Wartungsmodus beenden
 ```
 
-Schritt 6 ist nötig, wenn die Einstellungen im Cache liegen (`SETTINGS_CACHE_ENABLED=true`): Ein Update kann neue
-Einstellungen mitbringen, und der Cache hält noch die alte Fassung. Ohne `cache:clear` endet dann jede Seite mit
-„500“. Angemeldete Benutzer bleiben angemeldet, die Sitzungen liegen nicht im Cache.
+Liegen die Einstellungen im Cache (`SETTINGS_CACHE_ENABLED=true`), verwirft Schritt 5 sie selbst, sobald eine
+Migration gelaufen ist: Ein Update kann neue Einstellungen mitbringen, und der Cache hielte sonst die alte Fassung.
+Endet nach einem Update trotzdem jede Seite mit „500“ (siehe [Abschnitt 11](#11-wenn-etwas-nicht-klappt)), hilft
+`php artisan cache:clear`. Angemeldete Benutzer bleiben angemeldet, die Sitzungen liegen nicht im Cache.
 
 Geht etwas schief: `git checkout v<alte-version>`, `composer install --no-dev --optimize-autoloader`, die Sicherung in
 eine neue Datenbank zurückspielen und `PGSQL_DATABASE` bzw. `MYSQL_DATABASE` in `.env` darauf umstellen.
@@ -380,7 +380,7 @@ eine neue Datenbank zurückspielen und `PGSQL_DATABASE` bzw. `MYSQL_DATABASE` in
 | Kommandozeile meldet eine alte PHP-Version | Auf der Kommandozeile ist eine andere PHP-Version eingestellt; beim Hoster umstellen oder den passenden Befehl nutzen (oft `php8.4`). |
 | `permission denied to create schema` | Der Datenbankbenutzer darf in der Datenbank kein Schema anlegen – der Hoster muss ihn zum Eigentümer machen oder `CREATE` erlauben. |
 | Anmeldeseite ohne Gestaltung | `php artisan filament:upgrade` ausführen; prüfen, dass die Domain auf `public` zeigt. |
-| Nach einem Update „500“ auf jeder Seite, im Protokoll `Typed property App\Settings\… must not be accessed before initialization` | Die Einstellungen im Cache stammen von der alten Version: `php artisan cache:clear`. |
+| Nach einem Update „500“ auf jeder Seite, im Protokoll `Typed property App\Settings\… must not be accessed before initialization` | Die Einstellungen im Cache stammen von der alten Version, z. B. weil Seiten der neuen Version vor `migrate` aufgerufen wurden: `php artisan cache:clear`. `migrate` leert sie sonst selbst. |
 | `There are no commands defined in the "settings" namespace` | Der Befehl lief mit dem CGI-PHP statt mit dem Kommandozeilen-PHP (in der Ausgabe steht `X-Powered-By: PHP/…`); Laravel meldet manche Befehle dann nicht an. Bei Strato `/opt/RZphp84/bin/php-cli` nutzen (Alias in Kapitel 12). |
 | Änderungen in `.env` wirken nicht | `php artisan optimize` (und `filament:optimize`) erneut ausführen. |
 | Links oder Weiterleitungen zeigen `http://` statt `https://`, im Protokoll steht immer dieselbe IP-Adresse | HTTPS endet vor dem Server (Load Balancer): `TRUSTED_PROXIES` setzen (Schritt 4), dann `php artisan optimize`. |
@@ -494,8 +494,7 @@ php artisan down
 php artisan db:backup
 git fetch --tags && git checkout v<neue-version>   # der Server steht auf einem Release-Tag, `git pull` geht dort nicht
 php composer.phar install --optimize-autoloader   # Demo mit Beispiel-Plugins: ohne --no-dev
-php artisan migrate --force
-php artisan cache:clear                            # Einstellungen aus dem Cache (SETTINGS_CACHE_ENABLED=true)
+php artisan migrate --force                        # leert auch die Einstellungen im Cache
 php artisan optimize && php artisan filament:optimize
 php artisan up
 ```
