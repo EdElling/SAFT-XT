@@ -140,7 +140,8 @@ class MasterFieldFormulaTest extends DynamicDataTestCase
         $this->single->update(['tarif' => 80]);
 
         $item = WorkItem::query()->where('id', '>', $before)->where('type', RecomputeWork::KEY)->sole();
-        $this->assertSame(['table' => 'kurse', 'via' => 'kursart', 'key' => $this->single->id], $item->parameters['filter']);
+        // MySQL ordnet die Schlüssel in JSON-Spalten um: ohne Reihenfolge vergleichen.
+        $this->assertEquals(['table' => 'kurse', 'via' => 'kursart', 'key' => $this->single->id], $item->parameters['filter']);
         $this->assertSame('100.00', $this->fresh($first)->preis, 'erst die Arbeit rechnet');
 
         $item = app(WorkService::class)->drive($item);
