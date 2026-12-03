@@ -17,8 +17,10 @@ use App\Work\WritesRecords;
 
 /**
  * Arbeit „Berechnete Felder neu berechnen“ (Pilot von Fundament 2, F3a; Befehl computed:recompute): Tabellen mit
- * berechneten Feldern blockweise neu berechnen, danach die Tabellen, die über sie summieren. Parameter „tables“:
- * interne Namen; leer = alle Designer-Tabellen mit berechneten Feldern.
+ * berechneten Feldern blockweise neu berechnen, danach die Tabellen, die über sie summieren oder ihre Felder als
+ * Haupt-Datensatz lesen. Parameter „tables“: interne Namen; leer = alle Designer-Tabellen mit berechneten Feldern.
+ * Parameter „filter“ (B-166, Nachführung nach einer Änderung am Haupt-Datensatz): {table, via, key} – in dieser Tabelle
+ * nur die Datensätze, deren Verknüpfung via auf key zeigt.
  */
 final readonly class RecomputeWork implements WorkType, WritesRecords
 {
@@ -62,13 +64,16 @@ final readonly class RecomputeWork implements WorkType, WritesRecords
     public function prepare(array $parameters): WorkPlan
     {
         $order = $this->recalculator->recomputeOrder(self::tables(self::tableNames($parameters)));
+        $filter = self::filter($parameters);
         $total = 0;
 
         foreach ($order as $table) {
-            $total += DynamicRecord::forTable($table)->newQuery()->withoutRowAccess()->withTrashed()->count();
+            $total += DynamicRecord::forTable($table)->newQuery()->withoutRowAccess()->withTrashed()
+                ->when($filter !== null && $filter['table'] === $table->name, fn ($query) => $query->where($filter['via'], $filter['key']))
+                ->count();
         }
 
-        return new WorkPlan(['tables' => array_map(fn (CustomTable $table): string => $table->name, $order), 'index' => 0, 'after' => 0, 'changed' => []], $total);
+        return new WorkPlan(['tables' => array_map(fn (CustomTable $table): string => $table->name, $order), 'index' => 0, 'after' => 0, 'changed' => [], 'filter' => $filter], $total);
     }
 
     public function step(WorkStep $step): StepOutcome
@@ -83,7 +88,8 @@ final readonly class RecomputeWork implements WorkType, WritesRecords
 
         // Eine inzwischen gelöschte Tabelle wird übersprungen.
         if ($table !== null) {
-            $block = $this->recalculator->recomputeBlock($table, (int) ($state['after'] ?? 0));
+            $filter = is_array($state['filter'] ?? null) && ($state['filter']['table'] ?? null) === $name ? $state['filter'] : null;
+            $block = $this->recalculator->recomputeBlock($table, (int) ($state['after'] ?? 0), filter: $filter);
             $count = $block['count'];
             $changed[$name] = (int) ($changed[$name] ?? 0) + $block['changed'];
             $state['after'] = $block['last_id'];
@@ -105,6 +111,19 @@ final readonly class RecomputeWork implements WorkType, WritesRecords
         }
 
         return StepOutcome::continue([...$state, 'index' => $index, 'changed' => $changed], $count);
+    }
+
+    /**
+     * @param  array<string, mixed>  $parameters
+     * @return array{table: string, via: string, key: mixed}|null
+     */
+    private static function filter(array $parameters): ?array
+    {
+        $filter = $parameters['filter'] ?? null;
+
+        return is_array($filter) && isset($filter['table'], $filter['via']) && array_key_exists('key', $filter)
+            ? ['table' => (string) $filter['table'], 'via' => (string) $filter['via'], 'key' => $filter['key']]
+            : null;
     }
 
     /**

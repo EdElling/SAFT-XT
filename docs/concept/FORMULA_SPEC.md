@@ -1,6 +1,6 @@
 # Spezifikation der Formelsprache
 
-Stand: 01.12.2026 (Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs- und Zeilenrechtkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
+Stand: 03.12.2026 (Felder des Haupt-Datensatzes B-166 E1; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs- und Zeilenrechtkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
 
 ## 1. Zweck und Geltung
 
@@ -41,6 +41,7 @@ Die Tabelle ist der Vertrag; `tests/Unit/FormulaSpecTest.php` liest sie und verg
 | `sum` `avg` `min` `max` (Aggregat) | 1–2 | ✔ | – | – | Zahl; `min` `max` auch Datum | `sum` ohne Kinder 0, übrige leer; leere Kindwerte zählen nicht |
 | `count` (Aggregat) | 1–2 | ✔ | – | – | Zahl | ohne Kinder 0 |
 | Plugin-Funktionen | je Plugin | ✔ | – | – | Zahl | leer, sobald ein Argument leer (Funktion wird nicht aufgerufen) |
+| `verknüpfung.feld` (Haupt-Datensatz) | – | ✔ nur berechnete Felder | ◇ | ✔ als Pfad | wie das Feld | leer bei leerer Verknüpfung oder fehlendem Datensatz (Abschnitt 15) |
 | `user` | 0 | – | – | ✔ | Benutzer-ID | leer ohne Person (Ansicht als Rolle ohne Person, Konsole, Aufgaben): jeder Vergleich 0 |
 | `isblank` | 1 | – | – | ✔ | 1 oder 0 | 1, wenn leer (Auswahl auch bei Leertext); über einen Pfad auch bei leerer Verknüpfung |
 | `exists` | 2–3 | – | – | ✔ | 1 oder 0 | 0 ohne passenden Kind-Datensatz; gelöschte zählen nicht |
@@ -74,7 +75,7 @@ primär     = Zahl | 'Text' | Name ( '.' Name )* | Name '(' [ ausdruck ( ',' aus
 
 - **Zahl:** Ziffern mit optionalem Dezimalpunkt (`12`, `0.081`). Kein Komma, kein Tausendertrennzeichen, kein Exponent. Negative Zahlen entstehen durch das Vorzeichen (`-5`).
 - **Text:** in einfachen Anführungszeichen; ein Anführungszeichen im Text wird verdoppelt (`'l''Ourson'`). Text ist nur in Vergleichen und in den Textfunktionen erlaubt.
-- **Name:** Buchstabe oder `_`, dann Buchstaben, Ziffern, `_`; bezeichnet ein Feld der Tabelle (technischer Name) oder eine Funktion. `tabelle.feld` ist ein Pfad in eine Kind-Tabelle (nur in Aggregaten, genau zwei Teile). Pfade über mehrere Ebenen (`kurs.lehrperson.benutzer`) liest der Parser in allen Kontexten; erlaubt sind sie nur im Kontext Zeilenrecht (Abschnitt 13).
+- **Name:** Buchstabe oder `_`, dann Buchstaben, Ziffern, `_`; bezeichnet ein Feld der Tabelle (technischer Name) oder eine Funktion. Ein Pfad aus zwei Teilen ist entweder `verknüpfung.feld`, ein Feld des Haupt-Datensatzes (erster Teil ein Verknüpfungsfeld der Tabelle, Abschnitt 15), oder `tabelle.feld` in einer Kind-Tabelle (erster Teil eine Kind-Tabelle, nur in Aggregaten). Ist ein Name beides, ist die Formel mehrdeutig und ein Fehler bei der Prüfung. Pfade über mehrere Ebenen (`kurs.lehrperson.benutzer`) liest der Parser in allen Kontexten; erlaubt sind sie nur im Kontext Zeilenrecht (Abschnitt 13).
 - **Trennzeichen** in Funktionen: Komma; ein Semikolon gilt gleich (Auswertungen schreiben mit Semikolon, SAFT speichert mit Komma). Auswertungen schreiben Felder als `[Bezeichnung]` und erlauben `×`, `÷`, `−` als Rechenzeichen; der Editor setzt sie in `*`, `/`, `-` um.
 - **Vorrang** (schwach nach stark): `or` · `and` · Vergleich · `+ -` · `* /` · Vorzeichen · Funktionsaufruf, Klammern. Vergleiche sind nicht verkettbar (`a < b < c` ist ein Fehler).
 - **Grenzen:** höchstens 100 Knoten je Formel in Auswertungen (`ReportExpression::MAX_NODES`); `round`, `roundup` und `rounddown` mit fester ganzer Stellenzahl 0–10.
@@ -278,3 +279,37 @@ Wann `today()` und `now()` festgelegt werden:
 
 **Auswertungen mit Ergebnis Datum (B-167):** Eine berechnete Listenspalte mit Ergebnis Datum (`add_days([Rechnungsdatum]; 30)`, `coalesce([Ende]; today())`) zeigt ein Datum und lässt sich wie ein Datumsfeld filtern (gleich, vor, nach, zwischen, leer, heute, bis heute, ab heute, diese/letzte/nächste Woche, Monat und Jahr, letzte und nächste N Tage) und sortieren. **Bis heute**, **ab heute**, die **Wochen** (Montag bis Sonntag), **nächster Monat**, **nächstes Jahr** und **nächste N Tage** (heute und die folgenden N − 1 Tage, Gegenstück zu *letzte N Tage*) sind mit B-167 dazugekommen und gelten für Datumsfelder ebenso: Sie gelten bei jeder Ausführung ab dem Tag der Ausführung, heute eingeschlossen, wie `today()` aus PHP (ARCHITECTURE Nr. 42) – „alle Lektionen bis heute“ ist der Filter *bis heute*, „die Lektionen der folgenden Woche“ *nächste Woche*, nie ein Datum der Erstellung als fester Wert. Als Wert je Datensatz einer Kennzahl sind über Datumswerte nur `min` und `max` erlaubt. Die Kennzahl aus Werten bleibt Zahl: `days_between` über Kennzahlen ist geplant (◇).
 
+
+## 15. Felder des Haupt-Datensatzes (B-166)
+
+Ein berechnetes Feld liest Felder des Datensatzes, auf den eine Verknüpfung zeigt, mit `verknüpfung.feld`: im Kurs der Tarif der Kursart `kursart.tarif_semester`, in der Position `artikel.preis`. Der erste Teil ist der technische Name des **Verknüpfungsfelds** dieser Tabelle (wie bei „Übernehmen aus“ und im Zeilenrecht), nicht der Name der Tabelle. Anders als „Übernehmen aus“ ist der Wert keine Kopie: Er folgt dem Haupt-Datensatz (Nachführung unten).
+
+**Felder:** dieselben wie für Felder des eigenen Datensatzes (Abschnitt 4): Zahl, Ja/Nein und berechnete Felder zum Rechnen, Datum und Datum und Uhrzeit als Datumswert, Text, Auswahl und Verknüpfung in Vergleichen und Textfunktionen; nicht Benutzer- und Dateifelder. Fehler bei der Prüfung sind:
+
+- ein Haupt-Datensatz in einer **angebundenen Tabelle** (dort ändern sich Werte auch ausserhalb von SAFT, die Nachführung sähe es nicht);
+- in einer Tabelle einer **anderen App** ein Feld, das diese App nicht freigibt (wie bei „Übernehmen aus“);
+- bei einer Verknüpfung auf die **eigene Tabelle** (Baum, z. B. `vorgesetzter.lohn`) ein berechnetes Feld – es rechnete von Ebene zu Ebene;
+- ein **Kreis über Tabellen**, z. B. `kurse.x = kursart.y` und zugleich `kursarten.y = sum(kurse.x)`. Die Prüfung folgt Feldern, Feldern des Haupt-Datensatzes und Aggregaten über alle Tabellen und nennt den Kreis.
+
+**Eine Ebene (Entscheidung 03.12.2026, RULES.md Frage 4).** `auftrag.kunde.land` ist ein Fehler. Wer mehrere Ebenen braucht, legt in der Zwischentabelle ein berechnetes Feld an (im Auftrag `kunde_land = kunde.land`) und liest es von dort (`auftrag.kunde_land`); die Nachführung setzt sich über diese Kette fort. So bleibt jede Stufe sichtbar, prüfbar und in Auswertungen nutzbar, und die Nachführung muss keine Pfade rückwärts auflösen.
+
+**Wo:** in berechneten Feldern (auch im Tabellen-Assistenten und im KI-App-Designer). In der Formel einer Sammeländerung und in Auswertungen kommt die Schreibweise mit B-166 E2; in der Bedingung „Vergeben, wenn“ eines Nummernkreises ist sie nicht erlaubt (eine vergebene Nummer folgt dem Haupt-Datensatz nicht). Das Zeilenrecht hat eigene Pfade (Abschnitt 13). In einem Aggregat bleiben Pfade Felder der Kind-Tabelle; Felder des Haupt-Datensatzes eines Kind-Datensatzes (`sum(positionen.artikel.preis)`) gibt es nicht.
+
+**Mehrdeutig:** Heisst ein Verknüpfungsfeld der Tabelle wie eine ihrer Kind-Tabellen, ist jeder Pfad mit diesem Namen ein Fehler; das Feld umbenennen löst es. `sum(kursart.tarif_semester)` ist ein Fehler mit dem Hinweis, dass Aggregate über Kind-Tabellen gehen.
+
+**Leer:** Ist die Verknüpfung leer oder gibt es den Haupt-Datensatz nicht mehr, ist der Wert leer; weiter wie Abschnitt 5 (`coalesce(kursart.tarif_semester, 0)`). Ein Haupt-Datensatz im Papierkorb liefert weiter seine Werte (die Löschsperre lässt ihn dorthin nur, wenn keine aktiven Datensätze auf ihn zeigen). Gelesen wird **ohne Zeilenrecht**: Das Ergebnis ist eine Eigenschaft des Datensatzes, nicht der Person, wie bei Summen und „Übernehmen aus“ (`read-sites.json`, Scope `system`).
+
+**Nachführung:** Ändert sich am Haupt-Datensatz ein Feld, das eine Formel einer anderen Tabelle liest, rechnet SAFT die Datensätze neu, die auf ihn zeigen – nach dem Speichern im RecordWriter (Phase „Nachher“, nach den Summen):
+
+| Zahl der Datensätze, die auf ihn zeigen | Nachführung | Protokoll |
+|---|---|---|
+| bis 500 (`Recalculator::BLOCK`) | sofort, in derselben Transaktion; jeder geänderte Datensatz wird über den RecordWriter gespeichert und führt seinerseits Summen und Haupt-Datensatz-Felder weiter nach | wie bei Summen: Eintrag im Änderungsprotokoll des Datensatzes |
+| mehr als 500 | nach dem Commit als Arbeit „Berechnete Felder neu berechnen“, nur für diese Datensätze, dann wie nach einer Formeländerung für die abhängigen Tabellen | wie nach einer Formeländerung: ohne Eintrag, ohne neuen Änderungszeitpunkt |
+
+Datensätze im Papierkorb werden beim sofortigen Nachführen übersprungen; Wiederherstellen rechnet sie neu. Ändert sich nur ein Feld, das keine Formel liest, geschieht nichts. Wechselt ein Datensatz die Verknüpfung, rechnet er beim Speichern ohnehin neu. Ändert sich eine Formel, rechnet die Arbeit „Berechnete Felder neu berechnen“ auch die Tabellen nach, die Felder dieser Tabelle lesen.
+
+**Auswertungen (B-166 E2):** Dort wird `verknüpfung.feld` ein Join auf die Tabelle des Haupt-Datensatzes (mit Papierkorb, ohne Zeilenrecht wie oben); leere Verknüpfung ergibt `NULL`. Die Konformitätsfälle mit Feldern `m.…` laufen dann auch im Kontext `report`.
+
+**Konformität:** Die Hilfstabelle `formel_konformitaet` hat eine Verknüpfung `m` auf die Hilfstabelle `formel_konformitaet_haupt` (Felder `a`, `d`, `s`, `t` wie oben). In `fields` setzt `"m.a": "10"` den Wert im Haupt-Datensatz; ohne `m.…` bleibt die Verknüpfung leer. Fälle mit `m.` laufen im Kontext `field` über den Recalculator (der den Haupt-Datensatz aus der Datenbank liest).
+
+**Gespeichert** wird der Knoten `['master' => 'kursart', 'master_field' => 'tarif_semester', 'master_table' => 'kursarten']`, mit Namen wie die übrigen Formeln: Umbenennen der Verknüpfung oder des Felds im Haupt-Datensatz zieht nach; Löschen, Typwechsel und ein anderes Ziel der Verknüpfung sind gesperrt, solange eine Formel sie liest.

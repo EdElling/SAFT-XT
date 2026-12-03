@@ -35,6 +35,12 @@ return [
     | F3b); die Grenze schützt den Speicherplatz unter storage/app/private/work. Grössere Exporte werden abgelehnt,
     | nicht gekürzt. export_chunk: Zeilen je Block.
     */
+    /*
+    | Felder des Haupt-Datensatzes in Formeln (B-166): Zeigen höchstens so viele Datensätze auf einen geänderten
+    | Haupt-Datensatz, rechnet SAFT sie sofort neu; sonst nach dem Speichern als Arbeit „Berechnete Felder neu berechnen“.
+    */
+    'follow_limit' => 500,
+
     'export_max_rows' => (int) env('APP_DATA_EXPORT_MAX_ROWS', 500000),
     'export_chunk' => (int) env('APP_DATA_EXPORT_CHUNK', 1000),
 

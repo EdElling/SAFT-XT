@@ -46,6 +46,11 @@ final class NumberCondition
         // Eine Bedingung ist wahr oder falsch, also eine Zahl, kein Datum.
         FormulaAnalyzer::assertResult($compiled['type'], FormulaAnalyzer::NUMBER);
 
+        // Eine vergebene Nummer folgt dem Haupt-Datensatz nicht (FORMULA_SPEC Abschnitt 15).
+        if (FormulaAnalyzer::masters($compiled['ast']) !== []) {
+            throw FormulaException::general(__('tables.formula.errors.master_not_here'));
+        }
+
         if (FormulaAnalyzer::aggregates($compiled['ast']) !== []) {
             throw FormulaException::general(__('numbering.errors.condition_aggregate'));
         }

@@ -32,7 +32,8 @@ final class Evaluator
 
     /**
      * @param  array<string, mixed>  $node
-     * @param  Closure(string): mixed  $field  Wert eines Felds desselben Datensatzes
+     * @param  Closure(string): mixed  $field  Wert eines Felds desselben Datensatzes, bei „verknüpfung.feld“ eines Felds des
+     *                                         Haupt-Datensatzes (B-166)
      * @param  (Closure(array<string, mixed>): mixed)|null  $aggregate  Summe & Co. über Kind-Datensätze
      */
     public function evaluate(array $node, Closure $field, ?Closure $aggregate = null): ?string
@@ -43,6 +44,7 @@ final class Evaluator
             // Text hat nur in Vergleichen einen Wert, ausser als Datum 'JJJJ-MM-TT' (vom FormulaAnalyzer vermerkt).
             isset($node['str']) => isset($node['type']) ? (string) $node['str'] : null,
             isset($node['field']) => self::value($field((string) $node['field'])),
+            isset($node['master']) => self::value($field(self::reference($node))),
             isset($node['neg']) => ($v = $this->evaluate($node['neg'], $field, $aggregate)) === null ? null : bcsub('0', $v, self::SCALE),
             isset($node['op']) => $this->operation($node, $field, $aggregate),
             isset($node['call']) => $this->call($node, $field, $aggregate),
@@ -197,11 +199,11 @@ final class Evaluator
         }
 
         // Eine Zusammenfassung trägt auch „field“ (das Feld der Kind-Tabelle), ist aber kein Feld dieses Datensatzes.
-        if (! isset($node['field']) || isset($node['agg'])) {
+        if (! isset($node['master']) && (! isset($node['field']) || isset($node['agg']))) {
             return $this->evaluate($node, $field, $aggregate);
         }
 
-        $value = $field((string) $node['field']);
+        $value = $field(self::reference($node));
 
         return match (true) {
             $value === null, $value === '' => null,
@@ -211,6 +213,16 @@ final class Evaluator
             is_scalar($value) => self::decimal($value) ?? (string) $value,
             default => null,
         };
+    }
+
+    /**
+     * Name, unter dem $field den Wert liefert: das Feld oder „verknüpfung.feld“ (Haupt-Datensatz, B-166).
+     *
+     * @param  array<string, mixed>  $node
+     */
+    private static function reference(array $node): string
+    {
+        return isset($node['master']) ? $node['master'].'.'.$node['master_field'] : (string) $node['field'];
     }
 
     /** Bedingung erfüllt: ein Wert ungleich 0 (Vergleiche liefern 1 oder 0, Ja/Nein-Felder ebenso). */

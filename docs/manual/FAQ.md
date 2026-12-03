@@ -48,6 +48,7 @@
    - [How do I find records in which a field is empty?](#how-do-i-find-records-in-which-a-field-is-empty)
    - [How do I show records with an overdue date?](#how-do-i-show-records-with-an-overdue-date)
    - [How do I calculate the time from the first to the last lesson?](#how-do-i-calculate-the-time-from-the-first-to-the-last-lesson)
+   - [How do I show the fee of its course type in a course?](#how-do-i-show-the-fee-of-its-course-type-in-a-course)
    - [When saving, SAFT says the app is being backed up.](#when-saving-saft-says-the-app-is-being-backed-up)
    - [How do I get back an earlier state of the data after a mistake?](#how-do-i-get-back-an-earlier-state-of-the-data-after-a-mistake)
    - [An app is locked because it is being restored.](#an-app-is-locked-because-it-is-being-restored)
@@ -316,6 +317,14 @@ With a **computed field** in the parent table, e.g. in the course: *course lengt
 the first lesson, `max(…)` that of the last; the `+ 1` counts the first day. A field *first lesson* =
 `min(lessons.date)` with the result *Date* shows the date itself. When a lesson changes, SAFT recalculates the course;
 without lessons the fields are empty. See [Computed fields](ADMIN_GUIDE.md#computed-fields).
+
+### How do I show the fee of its course type in a course?
+
+With a **computed field** in the course that reads the field of the course type through the relation: *course type fee* =
+`kursart.tarif_semester` (before the dot the column name of the relation). Unlike “Copy from” the value follows the
+course type: if you change the fee there, SAFT recalculates the courses of this course type, in the background if there
+are very many. The field can be filtered and sorted in the data view. Without a course type it is empty. See
+[Computed fields](ADMIN_GUIDE.md#computed-fields).
 
 ### When saving, SAFT says the app is being backed up.
 

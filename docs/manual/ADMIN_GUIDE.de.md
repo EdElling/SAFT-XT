@@ -438,6 +438,20 @@ filtern, exportieren und in Regeln verwenden.
   Funktionen mitbringen, z. B. `rappen(betrag)` (Rundung auf 5 Rappen); sie stehen in der Eingabehilfe unter
   **Funktionen aus Plugins**, die Beschreibung erscheint beim Zeigen auf den Knopf. In den Ausdrücken der Auswertungen
   gibt es sie nicht. Fehlt das Plugin später, bleibt das Ergebnis leer.
+- **Felder des Haupt-Datensatzes:** Über eine Verknüpfung liest eine Formel Felder des verknüpften Datensatzes mit
+  `verknüpfung.feld`; vor dem Punkt steht der Spaltenname des Verknüpfungsfelds, nicht der Name der Tabelle. Beispiele:
+  im Kurs Tarif = `kursart.tarif_semester`, in der Position `round(artikel_id.preis * menge, 2)`. Anders als „Übernehmen
+  aus“ ist der Wert keine Kopie: Ändert sich am Haupt-Datensatz ein Feld, das eine Formel liest, rechnet SAFT die
+  Datensätze neu, die auf ihn zeigen – bis 500 sofort (mit Eintrag im Änderungsprotokoll), mehr im Hintergrund als
+  Arbeit **Berechnete Felder neu berechnen**. Ist die Verknüpfung leer, ist der Wert leer
+  (`coalesce(kursart.tarif_semester, 0)`). Es gibt nur eine Ebene: Für das Land des Kunden in der Auftragsposition legen
+  Sie im Auftrag ein berechnetes Feld *Kundenland* = `kunde.land` an und lesen in der Position `auftrag.kundenland`; die
+  Nachführung setzt sich über diese Kette fort. Nicht möglich sind Felder angebundener Tabellen, nicht freigegebene
+  Felder einer anderen App und – bei einer Verknüpfung auf dieselbe Tabelle – berechnete Felder. Kreise über Tabellen
+  (z. B. im Kurs `x = kursart.y` und in der Kursart `y = sum(kurse.x)`) lehnt die Prüfung ab („Kreisbezug über Tabellen:
+  …“). In der Eingabehilfe hat jede Verknüpfung eine eigene Zeile „Aus dem Haupt-Datensatz über …“. Wird die Verknüpfung
+  oder das Feld umbenannt, ändert sich die Formel mit; Löschen und ein anderes Ziel der Verknüpfung sind gesperrt. In der
+  Sammeländerung, in Auswertungen und in der Bedingung eines Nummernkreises gibt es die Schreibweise noch nicht.
 - **Über Kind-Datensätze** (Tabellen, die per Verknüpfung auf diese Tabelle zeigen): `sum(tabelle.feld)`,
   `avg(tabelle.feld)`, `min(tabelle.feld)`, `max(tabelle.feld)` und `count(tabelle)`, z. B. Gesamtpreis =
   `sum(bestellpositionen.betrag)`, MWST = `round(gesamtpreis * 0.081, 2)`. Gelöschte Kind-Datensätze zählen nicht;

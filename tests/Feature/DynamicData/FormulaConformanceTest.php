@@ -8,6 +8,7 @@ use App\DynamicData\DynamicDataNamespace;
 use App\DynamicData\Formula\Evaluator;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaException;
+use App\DynamicData\Formula\Recalculator;
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\DynamicData\RowAccess\RowFilterCompiler;
 use App\DynamicData\RowAccess\RowFilterContext;
@@ -27,7 +28,8 @@ use Illuminate\Support\Facades\DB;
  * Läuft in der CI auf PostgreSQL, MySQL und MariaDB. Fälle mit today() halten die Uhr auf ihren Schlüssel „today“ an
  * (Vorgabe 2026-03-15, now() ist 12:00:00 dieses Tages) und rechnen im Feldkontext wie die Sammeländerung, die today()
  * und now() als einziger Feldkontext erlaubt. Fälle mit „type“ (date, datetime; B-167) haben ein Datum als Ergebnis und
- * vergleichen es genau als Text.
+ * vergleichen es genau als Text. Felder „m.…“ (B-166) liegen im Haupt-Datensatz, auf den die Verknüpfung m zeigt; sie
+ * rechnet der Feldkontext über den Recalculator, der den Haupt-Datensatz aus der Datenbank liest.
  */
 class FormulaConformanceTest extends DynamicDataTestCase
 {
@@ -40,11 +42,20 @@ class FormulaConformanceTest extends DynamicDataTestCase
 
     private const string TODAY = '2026-03-15';
 
+    /** Felder des Haupt-Datensatzes (Verknüpfung m, FORMULA_SPEC Abschnitt 15). */
+    private const array MASTER = ['m.a', 'm.d', 'm.s', 'm.t'];
+
     private CustomTable $table;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->service()->createTable(['name' => 'formel_konformitaet_haupt', 'label' => 'Formel-Konformität Haupt'], [
+            ['name' => 'a', 'label' => 'A', 'type' => 'decimal', 'options' => ['precision' => 18, 'scale' => 6]],
+            ['name' => 'd', 'label' => 'D', 'type' => 'date'],
+            ['name' => 's', 'label' => 'S', 'type' => 'select', 'options' => ['options' => [['value' => 'offen'], ['value' => 'erledigt']]]],
+            ['name' => 't', 'label' => 'T', 'type' => 'string'],
+        ]);
         $this->table = $this->service()->createTable(['name' => 'formel_konformitaet', 'label' => 'Formel-Konformität'], [
             ['name' => 'a', 'label' => 'A', 'type' => 'decimal', 'options' => ['precision' => 18, 'scale' => 6]],
             ['name' => 'b', 'label' => 'B', 'type' => 'decimal', 'options' => ['precision' => 18, 'scale' => 6]],
@@ -56,6 +67,7 @@ class FormulaConformanceTest extends DynamicDataTestCase
             ['name' => 'e', 'label' => 'E', 'type' => 'date'],
             ['name' => 'z', 'label' => 'Z', 'type' => 'datetime'],
             ['name' => 'j', 'label' => 'J', 'type' => 'boolean'],
+            ['name' => 'm', 'label' => 'M', 'type' => 'relation', 'options' => ['table' => 'formel_konformitaet_haupt', 'display_field' => 't']],
         ]);
     }
 
@@ -74,6 +86,20 @@ class FormulaConformanceTest extends DynamicDataTestCase
 
         if (array_key_exists('j', $values)) {
             $values['j'] = (bool) (int) $values['j'];
+        }
+
+        // Felder „m.…“: Haupt-Datensatz anlegen und verknüpfen; ohne sie bleibt die Verknüpfung leer.
+        $master = [];
+
+        foreach ($values as $key => $value) {
+            if (str_starts_with($key, 'm.')) {
+                $master[substr($key, 2)] = $value;
+                unset($values[$key]);
+            }
+        }
+
+        if ($master !== []) {
+            $values['m'] = DynamicRecord::forTableName('formel_konformitaet_haupt')->create($master)->getKey();
         }
 
         return DynamicRecord::forTable($this->table)->create($values);
@@ -125,7 +151,7 @@ class FormulaConformanceTest extends DynamicDataTestCase
 
             $record = $this->record($case);
             $compiled = $analyzer->compile($case['formula'], $fields, 'ergebnis', $this->table->name, allowToday: true);
-            $actual = self::outcome($case, (new Evaluator)->evaluate($compiled['ast'], static fn (string $field): mixed => $record->getAttribute($field)));
+            $actual = self::outcome($case, (new Evaluator)->evaluate($compiled['ast'], app(Recalculator::class)->reader($record, [['ast' => $compiled['ast']]])));
             $failures = [...$failures, ...self::typeFailures($case, $compiled['type'], 'PHP')];
 
             if (! $this->same($case, $actual)) {
@@ -243,7 +269,8 @@ class FormulaConformanceTest extends DynamicDataTestCase
                 $this->assertContains($case['expected'], ['0', '1'], 'Im Kontext Zeilenrecht ist ein Datensatz ausgewählt (1) oder nicht (0): '.$case['formula']);
             }
 
-            $this->assertSame([], array_diff(array_keys($case['fields']), ['a', 'b', 'c', 'i', 't', 's', 'd', 'e', 'z', 'j']), $case['formula']);
+            $this->assertSame([], array_diff(array_keys($case['fields']), ['a', 'b', 'c', 'i', 't', 's', 'd', 'e', 'z', 'j', ...self::MASTER]), $case['formula']);
+            $this->assertTrue(! str_contains($case['formula'], 'm.') || $case['contexts'] === ['field'], 'Felder des Haupt-Datensatzes gibt es bis B-166 E2 nur im Feldkontext: '.$case['formula']);
             $this->assertTrue(! isset($case['today']) || FormulaAnalyzer::isDate($case['today']), 'today ist ein Datum JJJJ-MM-TT: '.$case['formula']);
             $this->assertTrue(! isset($case['error']) || $case['contexts'] === ['bulk'], 'Fehler gibt es nur im Kontext Sammeländerung: '.$case['formula']);
             $this->assertContains($case['type'] ?? 'date', ['date', 'datetime'], 'type ist date oder datetime: '.$case['formula']);

@@ -418,6 +418,20 @@ rules.
   functions, e.g. `rappen(amount)` (rounding to 5 centimes); they are listed in the input help under **Functions from
   plugins**, and the description appears when pointing at the button. They are not available in report expressions.
   If the plugin is later missing, the result stays empty.
+- **Fields of the master record:** Through a relation a formula reads fields of the linked record with
+  `relation.field`; before the dot comes the column name of the relation field, not the name of the table. Examples: in
+  the course fee = `kursart.tarif_semester`, in the order line `round(artikel_id.preis * menge, 2)`. Unlike “Copy from”
+  the value is not a copy: when a field of the master record that a formula reads changes, SAFT recalculates the records
+  pointing to it – up to 500 immediately (with an entry in the activity log), more in the background as the work
+  **Recompute computed fields**. If the relation is empty, the value is empty (`coalesce(kursart.tarif_semester, 0)`).
+  There is only one level: for the customer's country in the order line, add a computed field *customer country* =
+  `kunde.land` to the order and read `auftrag.kundenland` in the line; the update continues along this chain. Not
+  possible are fields of connected tables, fields another app does not share and – with a relation to the same table –
+  computed fields. Circular references across tables (e.g. in the course `x = kursart.y` and in the course type
+  `y = sum(kurse.x)`) are rejected (“Circular reference across tables: …”). In the input help each relation has its own
+  line “From the master record via …”. If the relation or the field is renamed, the formula changes along; deleting
+  them and another target of the relation are blocked. Bulk edits, reports and the condition of a number sequence do
+  not support the notation yet.
 - **Over child records** (tables pointing to this table with a relation): `sum(table.field)`, `avg(table.field)`,
   `min(table.field)`, `max(table.field)` and `count(table)`, e.g. total = `sum(bestellpositionen.betrag)`, VAT =
   `round(gesamtpreis * 0.081, 2)`. Deleted child records do not count; without child records sum and count are 0. If a

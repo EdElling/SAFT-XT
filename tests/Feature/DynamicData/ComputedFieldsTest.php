@@ -88,8 +88,11 @@ class ComputedFieldsTest extends DynamicDataTestCase
             'round(menge, einzelpreis)' => 'Zeichen 14: Die Stellen bei round() müssen eine ganze Zahl von 0 bis 10 sein.',
             'menge * (2' => 'Zeichen 11: „)“ fehlt.',
             'menge # 2' => 'Zeichen 7: Das Zeichen „#“ ist nicht erlaubt.',
+            // Ganze Zeichen, auch ausserhalb von ASCII; Positionen zählen Zeichen, nicht Bytes.
+            'menge × 2' => 'Zeichen 7: Das Zeichen „×“ ist nicht erlaubt.',
+            "artikel = 'Müller' # 2" => 'Zeichen 20: Das Zeichen „#“ ist nicht erlaubt.',
             'sum(lieferungen.betrag)' => 'Zeichen 1: „lieferungen“ ist keine Tabelle, die mit einer Verknüpfung auf diese Tabelle zeigt.',
-            'positionen.betrag' => 'Zeichen 1: „positionen.betrag“ ist nur in sum(), count(), min(), max() oder avg() möglich.',
+            'positionen.betrag' => 'Zeichen 1: „positionen.betrag“: Vor dem Punkt steht eine Verknüpfung dieser Tabelle, eine Kind-Tabelle nur in sum(), count(), min(), max() oder avg().',
         ] as $formula => $message) {
             try {
                 $analyzer->compile($formula, $fields, 'neu');

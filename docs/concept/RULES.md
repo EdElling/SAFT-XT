@@ -1,6 +1,6 @@
 # Konzept: Regel-Engine (Ereignisregeln über mehrere Tabellen) in SAFT XT
 
-Stand: 27.11.2026, §5 nachgeführt 01.12.2026 (Datumsfunktionen B-184) · Status: **erster Vorschlag zur Diskussion**, ergänzt um Läufe (Abschnitt 8); 27.11.2026 Vorgaben aus dem KI-Review (8.7, 10.2, Frage 9) · Backlog: B-142 (ersetzt B-025)
+Stand: 27.11.2026, §5 nachgeführt 01.12.2026 (Datumsfunktionen B-184), §5 und Frage 4 am 03.12.2026 (B-166 E1) · Status: **erster Vorschlag zur Diskussion**, ergänzt um Läufe (Abschnitt 8); 27.11.2026 Vorgaben aus dem KI-Review (8.7, 10.2, Frage 9) · Backlog: B-142 (ersetzt B-025)
 
 ## 1. Ziel
 
@@ -111,8 +111,10 @@ Bedingungen und Werte in Aktionen sind **Formeln der Tabellenformeln**, ausgewer
 | `param(name)` | Parameter eines Laufs, z. B. `param(stichtag)` (nur in Läufen, Abschnitt 8) |
 | `user()`, `has_role('Einkauf')` | Wer die Änderung auslöst, für Regeln wie „nur Einkauf darf auf *bestellt* setzen“ |
 
-Mehrere Ebenen über Verknüpfungen (`auftrag.kunde.land`) lässt der Parser heute nicht zu. Wir prüfen, ob Regeln das
-brauchen. Bis dahin lässt sich der Wert über „Wert übernehmen“ in der Zwischentabelle bereitstellen.
+Felder des Haupt-Datensatzes (`kunde.land`) gibt es seit B-166 E1 in berechneten Feldern (FORMULA_SPEC §15); Regeln
+übernehmen dieselbe Schreibweise. Mehrere Ebenen (`auftrag.kunde.land`) gibt es bewusst nicht (Frage 4, entschieden
+03.12.2026): Der Wert wird in der Zwischentabelle als berechnetes Feld bereitgestellt (`kunde_land = kunde.land`) und
+von dort gelesen (`auftrag.kunde_land`).
 
 ## 6. Aktionen (fester Katalog)
 
@@ -465,6 +467,8 @@ Was weiter Plugin bleibt, zeigt die Grenze, z. B. die Konfliktprüfung im Stunde
    einfache Feldeigenschaft im Table-Designer statt als Regel? Das wäre für Anwender verständlicher; möglich mit
    `symfony/workflow` oder ohne Bibliothek.
 4. **Mehrere Ebenen** in Pfaden (`auftrag.kunde.land`): jetzt im Parser ergänzen oder warten, bis Regeln es brauchen?
+   **Entschieden 03.12.2026 (B-166 E1):** eine Ebene; mehr über ein berechnetes Feld in der Zwischentabelle, dessen
+   Nachführung sich über die Kette fortsetzt (FORMULA_SPEC §15).
 5. **Warteschlange:** Benachrichtigungen und E-Mails erst nach dem Commit, synchron oder über die Queue? Auf einfachem
    Webspace gibt es oft keinen Queue-Worker (vgl. B-117).
 6. **Import:** Regeln beim Import standardmässig ausführen (Vorschlag) oder ausschalten?

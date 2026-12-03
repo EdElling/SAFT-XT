@@ -364,13 +364,22 @@ final class DynamicSchemaService
                 $this->fail(__('tables.errors.used_in_rule_type', ['name' => $field->name]));
             }
 
-            // Formeln rechnen nur mit Zahlen (auch Summen über Kind-Datensätze); Verknüpfungen für Summen bleiben Verknüpfungen.
-            $numeric = in_array($new['type']->valueType($new['options']), [FieldType::Integer, FieldType::Decimal], true);
+            // Formeln rechnen mit Zahlen und vergleichen Werte ihres Typs (auch Summen über Kind-Datensätze und Felder des
+            // Haupt-Datensatzes): gesperrt ist ein Wechsel des Werttyps weg von Zahl, nicht Umbenennen, neue Optionen oder
+            // Deaktivieren (Löschen sperrt dropField()). Verknüpfungen für Summen bleiben Verknüpfungen.
+            $valueType = $new['type']->valueType($new['options']);
+            $numeric = in_array($valueType, [FieldType::Integer, FieldType::Decimal], true) || $valueType === $field->valueType();
             $formula = $numeric ? null : ($this->formulasUsing($table, $field->name)->first()
-                ?? $this->aggregatesOver($table->name, $field->name, 'value')->first());
+                ?? $this->aggregatesOver($table->name, $field->name, 'value')->first()
+                ?? $this->mastersOver($table->name, $field->name)->first());
 
             if ($field->type === FieldType::Relation && $new['type'] !== FieldType::Relation) {
                 $formula ??= $this->aggregatesOver($table->name, $field->name, 'via')->first();
+            }
+
+            // Felder des Haupt-Datensatzes (B-166): die Verknüpfung bleibt eine Verknüpfung auf dieselbe Tabelle.
+            if ($field->type === FieldType::Relation && ($new['type'] !== FieldType::Relation || ($new['options']['table'] ?? null) !== ($field->optionsArray()['table'] ?? null))) {
+                $formula ??= $this->formulasReadingVia($table, $field->name)->first();
             }
 
             if ($formula !== null) {
@@ -409,6 +418,7 @@ final class DynamicSchemaService
                 $this->renameCopyReferences($table, $field->name, $new['name']);
                 $this->renameFormulaReferences($table, $field->name, $new['name']);
                 $this->renameAggregateReferences($table->name, $field->name, $new['name']);
+                $this->renameMasterReferences($table->name, $field->name, $new['name']);
             }
 
             match ($strategy) {
@@ -731,12 +741,52 @@ final class DynamicSchemaService
         }
     }
 
-    /** Formeln speichern Felder per Name und folgen deshalb der Umbenennung. */
+    /**
+     * Berechnete Felder (auch anderer Tabellen), die das Feld dieser Tabelle als Feld des Haupt-Datensatzes lesen (B-166).
+     *
+     * @return Collection<int, CustomField>
+     */
+    private function mastersOver(string $table, string $field): Collection
+    {
+        return CustomField::query()->with('custom_table')->where('type', FieldType::Computed->value)->get()
+            ->filter(fn (CustomField $f): bool => collect(FormulaAnalyzer::masters((array) ($f->optionsArray()['ast'] ?? [])))
+                ->contains(fn (array $m): bool => $m['table'] === $table && $m['field'] === $field))
+            ->values();
+    }
+
+    /**
+     * Berechnete Felder der Tabelle, die über diese Verknüpfung Felder des Haupt-Datensatzes lesen (B-166).
+     *
+     * @return Collection<int, CustomField>
+     */
+    private function formulasReadingVia(CustomTable $table, string $relation): Collection
+    {
+        return $table->fields()->get()
+            ->filter(fn (CustomField $f): bool => $f->type === FieldType::Computed
+                && collect(FormulaAnalyzer::masters((array) ($f->optionsArray()['ast'] ?? [])))->contains(fn (array $m): bool => $m['relation'] === $relation))
+            ->values();
+    }
+
+    /** Felder des Haupt-Datensatzes speichern Tabelle und Feld per Name und folgen der Umbenennung des Felds. */
+    private function renameMasterReferences(string $table, string $from, string $to): void
+    {
+        foreach ($this->mastersOver($table, $from) as $formula) {
+            $options = $formula->optionsArray();
+            $ast = Printer::map((array) $options['ast'], static fn (array $node): array => ($node['master_table'] ?? null) === $table && ($node['master_field'] ?? null) === $from ? [...$node, 'master_field' => $to] : $node);
+            $formula->forceFill(['options' => [...$options, 'ast' => $ast, 'formula' => Printer::print($ast)]])->save();
+        }
+    }
+
+    /** Formeln speichern Felder (und Verknüpfungen zum Haupt-Datensatz) per Name und folgen deshalb der Umbenennung. */
     private function renameFormulaReferences(CustomTable $table, string $from, string $to): void
     {
         foreach ($this->formulasUsing($table, $from) as $formula) {
             $options = $formula->optionsArray();
-            $ast = Printer::map((array) $options['ast'], static fn (array $node): array => ($node['field'] ?? null) === $from ? [...$node, 'field' => $to] : $node);
+            $ast = Printer::map((array) $options['ast'], static fn (array $node): array => match (true) {
+                ($node['master'] ?? null) === $from => [...$node, 'master' => $to],
+                ($node['field'] ?? null) === $from && ! isset($node['master']) => [...$node, 'field' => $to],
+                default => $node,
+            });
             $formula->forceFill(['options' => [...$options, 'ast' => $ast, 'formula' => Printer::print($ast)]])->save();
         }
     }
@@ -878,7 +928,7 @@ final class DynamicSchemaService
                 $this->fail(__('tables.errors.used_in_formula', ['name' => $field->name, 'field' => $formula->name]));
             }
 
-            if (($formula = $this->aggregatesOver($table->name, $field->name)->first()) !== null) {
+            if (($formula = $this->aggregatesOver($table->name, $field->name)->first() ?? $this->mastersOver($table->name, $field->name)->first()) !== null) {
                 $this->fail(__('tables.errors.used_in_formula', ['name' => $field->name, 'field' => $formula->custom_table->name.'.'.$formula->name]));
             }
 

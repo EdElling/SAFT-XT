@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 01.12.2026 (B-167; Entscheidungen bis Nr. 43) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 03.12.2026 (B-166 E1; Entscheidungen bis Nr. 44) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -799,3 +799,19 @@ durch Nr. n“ markiert.
     und `addDays()` und bestehen die Fälle mit `type` der Konformitätstabelle. Text als Ergebnis (B-203) baut auf dem
     Typvermerk auf. Keine Migration (die Ergebnisart steht in den Optionen), keine neue Lesestelle, Plugin-API
     unverändert (die Namen `add_days` und `now` sind für Plugin-Funktionen gesperrt).
+44. **Felder des Haupt-Datensatzes in Formeln: eine Ebene, nachgeführt im Schreibweg** (03.12.2026, B-166 E1,
+    EdElling/SAFT-XT-planung#147, FORMULA_SPEC §15). Ein berechnetes Feld liest mit `verknüpfung.feld` ein Feld des
+    verknüpften Haupt-Datensatzes; der erste Teil ist das Verknüpfungsfeld, gespeichert wird der Knoten mit Namen
+    (`master`, `master_field`, `master_table`). Nur eine Ebene; mehrere über ein berechnetes Feld in der Zwischentabelle.
+    Nur Designer-Tabellen als Haupt-Datensatz, in einer anderen App nur freigegebene Felder, im Baum keine berechneten
+    Felder; Kreise prüft `FormulaAnalyzer` über alle Tabellen. Gelesen wird ohne Zeilenrecht, mit Papierkorb. Ändert sich
+    ein gelesenes Feld, führt der `Recalculator` nach dem Speichern die Datensätze nach, die auf den Haupt-Datensatz
+    zeigen (`TableDefinition::$followers`): bis 500 sofort über den `RecordWriter` (protokolliert wie Summen), darüber als
+    Arbeit „Berechnete Felder neu berechnen“ nach dem Commit (ohne Protokoll, wie nach einer Formeländerung). Die Arbeit
+    rechnet nach einer Formeländerung auch die Tabellen nach, die Felder der geänderten Tabelle lesen. *Warum:* Werte wie
+    der Tarif der Kursart im Kurs sollen filterbar in der Datenansicht stehen und dem Haupt-Datensatz folgen; „Übernehmen
+    aus“ kopiert nur einmal. Pfade über mehrere Ebenen müssten bei jeder Änderung rückwärts über Ketten aufgelöst werden;
+    die Kette über berechnete Felder nutzt dieselbe Nachführung je Stufe. Die Grenze von 500 hält einen Request kurz,
+    ohne kleine Änderungen auf einen Queue-Worker warten zu lassen. *Folge:* Sammeländerung und Auswertungen (E2, als Join)
+    und Regeln (B-142) übernehmen die Schreibweise. Neue Lesestelle im `Recalculator` (Scope `system`), keine Migration,
+    Plugin-API unverändert.

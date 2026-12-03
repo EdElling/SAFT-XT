@@ -221,7 +221,7 @@ class AggregateFieldsTest extends DynamicDataTestCase
             'count(positionen.menge)' => 'Zeichen 1: count() zählt Kind-Datensätze: count(tabelle), ohne Feld.',
             // Pfade über mehrere Ebenen gibt es nur im Kontext Zeilenrecht (B-020 Z2a).
             'sum(positionen.bestellung.menge)' => 'Zeichen 5: „positionen.bestellung.menge“: In einer Zusammenfassung steht nur „tabelle.feld“.',
-            'menge.x.y' => 'Zeichen 1: „menge.x.y“ ist nur in sum(), count(), min(), max() oder avg() möglich.',
+            'menge.x.y' => 'Zeichen 1: „menge.x.y“: Vor dem Punkt steht eine Verknüpfung dieser Tabelle, eine Kind-Tabelle nur in sum(), count(), min(), max() oder avg().',
         ] as $formula => $message) {
             try {
                 $analyzer->compile($formula, $fields, 'neu', 'bestellungen');

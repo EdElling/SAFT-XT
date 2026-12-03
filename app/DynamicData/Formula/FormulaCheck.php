@@ -47,7 +47,16 @@ final class FormulaCheck
             if ($type === FieldType::Computed) {
                 try {
                     $compiled = app(FormulaAnalyzer::class)->compile((string) ($options['formula'] ?? ''), $fields, $name, $table);
-                    FormulaAnalyzer::assertNoCycle($fields, $name, $compiled['ast']);
+                    FormulaAnalyzer::assertNoCycle($fields, $name, $compiled['ast'], $table);
+
+                    // Haupt-Datensatz in einer anderen App: nur freigegebene Felder (die neue Tabelle kennt der Analyzer nicht).
+                    foreach (FormulaAnalyzer::masters($compiled['ast']) as $master) {
+                        $source = CustomTable::query()->with('fields')->where('name', $master['table'])->first();
+
+                        if ($source !== null && AppInterfaces::foreign($source, $appId) && ! AppInterfaces::fieldShared($source, $master['field'])) {
+                            throw new BusinessRuleException(__('tables.formula.errors.master_not_shared', ['path' => $master['relation'].'.'.$master['field']]));
+                        }
+                    }
 
                     foreach (FormulaAnalyzer::aggregates($compiled['ast']) as $aggregate) {
                         $child = CustomTable::query()->where('name', $aggregate['table'])->first();

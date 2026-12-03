@@ -2791,5 +2791,126 @@
       "field",
       "report"
     ]
+  },
+  {
+    "formula": "m.a * a",
+    "fields": {
+      "m.a": "12.5",
+      "a": "3"
+    },
+    "expected": "37.50",
+    "scale": 2,
+    "contexts": [
+      "field"
+    ],
+    "note": "Haupt-Datensatz (B-166): rechnen mit einem Feld des Haupt-Datensatzes"
+  },
+  {
+    "formula": "m.a * a",
+    "fields": {
+      "a": "3"
+    },
+    "expected": null,
+    "scale": 2,
+    "contexts": [
+      "field"
+    ],
+    "note": "Haupt-Datensatz (B-166): leere Verknüpfung ergibt leer"
+  },
+  {
+    "formula": "coalesce(m.a, 0) + a",
+    "fields": {
+      "a": "3"
+    },
+    "expected": "3",
+    "scale": 2,
+    "contexts": [
+      "field"
+    ],
+    "note": "Haupt-Datensatz (B-166): coalesce ersetzt leer bei leerer Verknüpfung"
+  },
+  {
+    "formula": "coalesce(m.a, 0) + a",
+    "fields": {
+      "m.t": "x",
+      "a": "3"
+    },
+    "expected": "3",
+    "scale": 2,
+    "contexts": [
+      "field"
+    ],
+    "note": "Haupt-Datensatz (B-166): leeres Feld im vorhandenen Haupt-Datensatz"
+  },
+  {
+    "formula": "if(m.s = 'offen', 1, 2)",
+    "fields": {
+      "m.s": "offen"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field"
+    ],
+    "note": "Haupt-Datensatz (B-166): Auswahl vergleicht den gespeicherten Wert"
+  },
+  {
+    "formula": "m.s <> 'offen'",
+    "fields": {},
+    "expected": "0",
+    "scale": 0,
+    "contexts": [
+      "field"
+    ],
+    "note": "Haupt-Datensatz (B-166): <> mit leerer Verknüpfung ist 0"
+  },
+  {
+    "formula": "contains(m.t, 'ABC')",
+    "fields": {
+      "m.t": "xabcx"
+    },
+    "expected": "1",
+    "scale": 0,
+    "contexts": [
+      "field"
+    ],
+    "note": "Haupt-Datensatz (B-166): Textfunktion"
+  },
+  {
+    "formula": "days_between(m.d, d)",
+    "fields": {
+      "m.d": "2026-03-01",
+      "d": "2026-03-15"
+    },
+    "expected": "14",
+    "scale": 0,
+    "contexts": [
+      "field"
+    ],
+    "note": "Haupt-Datensatz (B-166): Datum aus dem Haupt-Datensatz"
+  },
+  {
+    "formula": "add_days(m.d, 30)",
+    "fields": {
+      "m.d": "2026-01-31"
+    },
+    "expected": "2026-03-02",
+    "type": "date",
+    "contexts": [
+      "field"
+    ],
+    "note": "Haupt-Datensatz (B-166): Ergebnis Datum"
+  },
+  {
+    "formula": "coalesce(d, m.d)",
+    "fields": {
+      "m.d": "2026-05-01"
+    },
+    "expected": "2026-05-01",
+    "type": "date",
+    "contexts": [
+      "field"
+    ],
+    "note": "Haupt-Datensatz (B-166): eigener Wert oder der des Haupt-Datensatzes"
   }
 ]

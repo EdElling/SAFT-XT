@@ -40,6 +40,11 @@ final class BulkFormula
         // das Ergebnis einmal geschrieben wird, und wird hier als festes Datum eingesetzt (FORMULA_SPEC Abschnitt 14).
         $compiled = app(FormulaAnalyzer::class)->compile($formula, $table->fields->keyBy('name')->all(), '', $table->name, allowToday: true);
 
+        // Felder des Haupt-Datensatzes kommen in der Sammeländerung mit B-166 E2.
+        if (FormulaAnalyzer::masters($compiled['ast']) !== []) {
+            throw FormulaException::general(__('tables.formula.errors.master_not_here'));
+        }
+
         if ($target !== null) {
             FormulaAnalyzer::assertResult($compiled['type'], (string) FormulaAnalyzer::targetOf($target->type));
         }

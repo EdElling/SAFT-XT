@@ -33,6 +33,7 @@ final class Printer
             isset($node['num']) => (string) $node['num'],
             isset($node['str']) => "'".str_replace("'", "''", (string) $node['str'])."'",
             isset($node['field']) => (string) $node['field'],
+            isset($node['master']) => $node['master'].'.'.$node['master_field'],
             isset($node['path']) => implode('.', $node['path']),
             isset($node['neg']) => '-'.self::print($node['neg'], 6),
             isset($node['call']) => $node['call'].'('.implode(', ', array_map(static fn (array $a): string => self::print($a), $node['args'])).')',

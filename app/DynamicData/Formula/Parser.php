@@ -47,12 +47,16 @@ final class Parser
     }
 
     /**
+     * Zeichen statt Bytes: Positionen zählen Zeichen (ein „ü“ in einem Text ist eines), ein unerlaubtes Zeichen wird
+     * ganz genannt („×“, nicht sein erstes Byte – sonst wäre die Meldung kein gültiges UTF-8).
+     *
      * @return list<array{type: string, value: string, pos: int}>
      */
     private function tokenize(string $formula): array
     {
         $tokens = [];
         $length = strlen($formula);
+        $at = static fn (int $i): int => mb_strlen(substr($formula, 0, $i), 'UTF-8') + 1;
 
         for ($i = 0; $i < $length;) {
             $char = $formula[$i];
@@ -64,31 +68,33 @@ final class Parser
             }
 
             if (preg_match('/\G(\d+(?:\.\d+)?)/', $formula, $m, 0, $i) === 1) {
-                $tokens[] = ['type' => 'num', 'value' => $m[1], 'pos' => $i + 1];
+                $tokens[] = ['type' => 'num', 'value' => $m[1], 'pos' => $at($i)];
                 $i += strlen($m[1]);
             } elseif (preg_match('/\G([A-Za-z_][A-Za-z0-9_]*)/', $formula, $m, 0, $i) === 1) {
-                $tokens[] = ['type' => 'name', 'value' => strtolower($m[1]), 'pos' => $i + 1];
+                $tokens[] = ['type' => 'name', 'value' => strtolower($m[1]), 'pos' => $at($i)];
                 $i += strlen($m[1]);
             } elseif ($char === "'") {
                 // Text in einfachen Anführungszeichen; ein Anführungszeichen im Text wird verdoppelt ('l''Ourson').
                 if (preg_match("/\\G'((?:[^']|'')*)'/", $formula, $m, 0, $i) !== 1) {
-                    throw FormulaException::at($i + 1, __('tables.formula.errors.unterminated_text'));
+                    throw FormulaException::at($at($i), __('tables.formula.errors.unterminated_text'));
                 }
 
-                $tokens[] = ['type' => 'str', 'value' => str_replace("''", "'", $m[1]), 'pos' => $i + 1];
+                $tokens[] = ['type' => 'str', 'value' => str_replace("''", "'", $m[1]), 'pos' => $at($i)];
                 $i += strlen($m[0]);
             } elseif (($comparison = $this->comparisonAt($formula, $i)) !== null) {
-                $tokens[] = ['type' => 'cmp', 'value' => $comparison, 'pos' => $i + 1];
+                $tokens[] = ['type' => 'cmp', 'value' => $comparison, 'pos' => $at($i)];
                 $i += strlen($comparison);
             } elseif (str_contains('+-*/(),.;', $char)) {
-                $tokens[] = ['type' => $char === ';' ? ',' : $char, 'value' => $char, 'pos' => $i + 1];
+                $tokens[] = ['type' => $char === ';' ? ',' : $char, 'value' => $char, 'pos' => $at($i)];
                 $i++;
             } else {
-                throw FormulaException::at($i + 1, __('tables.formula.errors.character', ['char' => $char]));
+                $whole = mb_substr(substr($formula, $i), 0, 1, 'UTF-8');
+
+                throw FormulaException::at($at($i), __('tables.formula.errors.character', ['char' => mb_check_encoding($whole, 'UTF-8') ? $whole : '?']));
             }
         }
 
-        $tokens[] = ['type' => 'end', 'value' => '', 'pos' => $length + 1];
+        $tokens[] = ['type' => 'end', 'value' => '', 'pos' => $at($length)];
 
         return $tokens;
     }

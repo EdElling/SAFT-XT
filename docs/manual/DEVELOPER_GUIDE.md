@@ -546,7 +546,7 @@ scheduled task – SAFT fires events (`App\Plugins\Api\Events`):
 | Event | When | Typical use |
 |---|---|---|
 | `RecordSaving` | before saving, after the defaults (sequence, copy from, creating user, number sequences without condition) and **before** computed fields and number sequences with "Assign when" | complete or correct values, reject the change |
-| `RecordSaved` | after saving | follow-up bookings in other tables, notifications |
+| `RecordSaved` | after saving, after the sums in master records and after updating the records that read fields of this record in formulas (`relation.field`, B-166; up to 500 immediately, each also with `RecordSaved`, above that as work without events) | follow-up bookings in other tables, notifications |
 | `RecordDeleting` | before deleting (also to the recycle bin) | reject deletion |
 | `RecordDeleted` | after deleting | reverse follow-up bookings |
 
@@ -1198,7 +1198,7 @@ across them; if the person lacks the permission of the action altogether, it doe
 the table permission. If the rule is “all”, there is no query, otherwise one `exists()` over the key per check inside
 the transaction (`system` 2 in `read-sites.json`). Exempt are writes with `WriteOptions::checksRowAccess() === false`:
 the system origins `recompute`, `seed`, `numbering` and `withoutRowAccessCheck()` – set by `Recalculator::propagate()`
-(totals in the master), the rollback of an import and `DataTable` after `withoutAuthorization()`; nested writes inherit
+(totals in the master), `Recalculator::follow()` (fields of the master record, B-166), the rollback of an import and `DataTable` after `withoutAuthorization()`; nested writes inherit
 the option via `nested()`. The name is deliberately not `withoutRowAccess()`, because architecture test 4 counts that
 call as a read site. Import, bulk edit (trial run), undo and recycle bin need no mechanism of their own: the phase's
 `BusinessRuleException` fails there per row or record like any other check; the import reports it with the row number.

@@ -30,7 +30,8 @@ use LogicException;
  * anlegenden Person vorbelegen“ (Benutzer-Felder) und fortlaufende Nummern → Nummernkreise (vergeben bzw. schützen) → RecordSaving (Plugins setzen Werte) → Nummernkreise
  * mit „Vergeben, wenn“ (N3; Plugins sehen diese Nummer erst in RecordSaved) → berechnete Felder → created_by/updated_by.
  * Nachher (Speichern): Zeilenrecht am neuen Stand und Ziele geänderter Verknüpfungen (Z3a) → Summen in
- * Master-Datensätzen → Dateien abgleichen → RecordSaved.
+ * Master-Datensätzen → Datensätze, die Felder dieses Datensatzes als Haupt-Datensatz lesen (B-166) → Dateien abgleichen →
+ * RecordSaved.
  * Vorher (Löschen): nur lesbar? → Zeilenrecht am gespeicherten Stand (Z3a) → Löschsperre → RecordDeleting. Nachher:
  * Summen → RecordDeleted → Dateien (endgültig).
  * Später kommen hier Regeln (B-142) hinzu.
@@ -139,6 +140,11 @@ final class WritePhases
         // Vor den Summen: ein abgelehnter Stand rollt zurück, bevor Master-Datensätze nachgeführt werden.
         $this->rowAccess->assertWritten($record, $creating, $options);
         $this->propagate($record);
+
+        // Felder des Haupt-Datensatzes (B-166): wer geänderte Felder in Formeln liest, rechnet neu.
+        if (! $creating && $record->hasSoftDeleteColumn() && ($followers = $record->definition()->followers ?? []) !== []) {
+            $this->recalculator->follow($record, $followers, array_keys($record->getChanges()));
+        }
 
         // Dateifelder (B-021): neue Dateien zuordnen, ersetzte und entfernte löschen.
         if (($record->definition()->files ?? []) !== [] && ($table = $record->customTable()) !== null) {

@@ -455,6 +455,21 @@ ou *Prix total* comme somme des montants de toutes les lignes d’une commande. 
   peuvent apporter d’autres fonctions, p. ex. `rappen(montant)` (arrondi à 5 centimes) ; elles figurent dans l’aide à
   la saisie sous **Fonctions issues de plugins**, la description s’affiche au survol du bouton. Elles ne sont pas
   disponibles dans les expressions des analyses. Si le plugin manque ensuite, le résultat reste vide.
+- **Champs de l’enregistrement principal :** par une liaison, une formule lit des champs de l’enregistrement lié avec
+  `liaison.champ` ; avant le point figure le nom de colonne du champ de liaison, pas le nom de la table. Exemples : dans
+  le cours tarif = `kursart.tarif_semester`, dans la ligne `round(artikel_id.preis * menge, 2)`. Contrairement à
+  « Reprendre de », la valeur n’est pas une copie : si un champ de l’enregistrement principal lu par une formule change,
+  SAFT recalcule les enregistrements qui pointent vers lui – jusqu’à 500 immédiatement (avec une entrée dans le journal
+  des modifications), au-delà en arrière-plan comme travail **Recalculer les champs calculés**. Si la liaison est vide,
+  la valeur est vide (`coalesce(kursart.tarif_semester, 0)`). Il n’y a qu’un niveau : pour le pays du client dans la
+  ligne de commande, créez dans la commande un champ calculé *Pays du client* = `kunde.land` et lisez
+  `auftrag.kundenland` dans la ligne ; la mise à jour se poursuit le long de cette chaîne. Ne sont pas possibles les
+  champs des tables connectées, les champs qu’une autre app ne partage pas et – avec une liaison vers la même table – les
+  champs calculés. Les références circulaires entre tables (p. ex. dans le cours `x = kursart.y` et dans le type de cours
+  `y = sum(kurse.x)`) sont refusées (« Référence circulaire entre tables : … »). Dans l’aide à la saisie, chaque liaison a
+  sa propre ligne « De l’enregistrement principal via … ». Si la liaison ou le champ est renommé, la formule suit ; la
+  suppression et une autre cible de la liaison sont bloquées. La modification groupée, les rapports et la condition
+  d’une séquence de numéros ne connaissent pas encore cette notation.
 - **Sur les enregistrements enfants** (tables qui pointent vers cette table par une liaison) : `sum(table.champ)`,
   `avg(table.champ)`, `min(table.champ)`, `max(table.champ)` et `count(table)`, p. ex. prix total =
   `sum(bestellpositionen.betrag)`, TVA = `round(gesamtpreis * 0.081, 2)`. Les enregistrements enfants supprimés ne

@@ -48,6 +48,7 @@
    - [Come trovo i record in cui un campo è vuoto?](#come-trovo-i-record-in-cui-un-campo-è-vuoto)
    - [Come mostro i record con una scadenza superata?](#come-mostro-i-record-con-una-scadenza-superata)
    - [Come calcolo la durata dalla prima all’ultima lezione?](#come-calcolo-la-durata-dalla-prima-allultima-lezione)
+   - [Come mostro in un corso la tariffa del suo tipo di corso?](#come-mostro-in-un-corso-la-tariffa-del-suo-tipo-di-corso)
    - [Al salvataggio SAFT segnala che è in corso il backup dell’app.](#al-salvataggio-saft-segnala-che-è-in-corso-il-backup-dellapp)
    - [Come recupero uno stato precedente dei dati dopo un errore?](#come-recupero-uno-stato-precedente-dei-dati-dopo-un-errore)
    - [Un’app è bloccata perché viene ripristinata.](#unapp-è-bloccata-perché-viene-ripristinata)
@@ -328,6 +329,14 @@ Con un **campo calcolato** nella tabella superiore, ad es. nel corso: *Durata de
 della prima lezione, `max(…)` quella dell’ultima; il `+ 1` conta il primo giorno. Un campo *Prima lezione* =
 `min(lezioni.data)` con il risultato *Data* mostra la data stessa. Se una lezione cambia, SAFT ricalcola il corso; senza
 lezioni i campi sono vuoti. Vedi [Campi calcolati](ADMIN_GUIDE.it.md#campi-calcolati).
+
+### Come mostro in un corso la tariffa del suo tipo di corso?
+
+Con un **campo calcolato** nel corso che legge il campo del tipo di corso tramite il collegamento: *Tariffa del tipo di corso* =
+`kursart.tarif_semester` (prima del punto il nome di colonna del collegamento). A differenza di «Riprendi da» il valore
+segue il tipo di corso: se lì cambia la tariffa, SAFT ricalcola i corsi di questo tipo, in background se sono moltissimi.
+Il campo si può filtrare e ordinare nella vista dati. Senza tipo di corso è vuoto. Vedi
+[Campi calcolati](ADMIN_GUIDE.it.md#campi-calcolati).
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.
 

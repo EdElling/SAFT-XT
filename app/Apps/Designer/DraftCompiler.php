@@ -102,7 +102,7 @@ final readonly class DraftCompiler
         $children = $this->children($virtual);
 
         foreach ($forms as $tableName => $fields) {
-            $problems = [...$problems, ...FormulaAnalyzer::withChildren($children, fn (): array => $this->formulas->problems($fields, [], $tableName, null))];
+            $problems = [...$problems, ...FormulaAnalyzer::withChildren($children, fn (): array => $this->formulas->problems($fields, [], $tableName, null), $virtual)];
         }
 
         $rules = [];

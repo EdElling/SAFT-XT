@@ -11,7 +11,7 @@
     "app/DynamicData/Cascade/CascadeResolver.php": {"count": 1, "scope": "person", "reason": "Kaskade abhängiger Auswahllisten zeigt Datensätze zur Auswahl."},
     "app/DynamicData/DeleteGuard.php": {"count": 1, "scope": "system", "reason": "Löschsperre zählt Kind-Datensätze, auch nicht sichtbare, sonst entstünden verwaiste Datensätze."},
     "app/DynamicData/Files/FilePruner.php": {"count": 1, "scope": "system", "reason": "Aufgabe „Dateien aufräumen“ sucht die Datensätze zu verwaisten Dateien, ohne Person."},
-    "app/DynamicData/Formula/Recalculator.php": {"count": 3, "scope": "system", "reason": "Berechnete Felder und Summen in Master-Datensätzen sind Eigenschaften des Datensatzes, nicht der Person."},
+    "app/DynamicData/Formula/Recalculator.php": {"count": 6, "scope": "system", "reason": "Berechnete Felder, Summen in Master-Datensätzen und Felder des Haupt-Datensatzes (B-166: lesen, vorab lesen, nachführen) sind Eigenschaften des Datensatzes, nicht der Person."},
     "app/DynamicData/Import/RecordImporter.php": {"count": 1, "scope": "person", "reason": "Import ordnet Verknüpfungen über den Anzeigewert zu; man verknüpft nur mit Datensätzen, die man sieht."},
     "app/DynamicData/RecordCopier.php": {"count": 4, "scope": "person", "reason": "Kopieren liest Quelle und Kind-Datensätze im Namen der Person; zwei Stellen legen die Kopien über den Writer an."},
     "app/DynamicData/Numbering/NumberAssigner.php": {"count": 1, "scope": "system", "reason": "Nummernkreis: ein Vorschlag darf in keinem Datensatz vorkommen, auch nicht in einem nicht sichtbaren oder gelöschten."},

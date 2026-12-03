@@ -478,7 +478,7 @@ final class FieldForm
                         $fields = $owner->fields()->get()->keyBy('name')->all();
                         $self = (string) ($get('name') ?: ($record instanceof CustomField ? $record->name : ''));
                         $compiled = app(FormulaAnalyzer::class)->compile((string) $value, $fields, $self, $owner->name);
-                        FormulaAnalyzer::assertNoCycle($fields, $self, $compiled['ast']);
+                        FormulaAnalyzer::assertNoCycle($fields, $self, $compiled['ast'], $owner->name);
                         // Ergebnis Datum braucht eine Formel mit Datum, Ganz- und Dezimalzahl eine mit Zahl (B-167).
                         self::assertResultChoice($compiled['type'], (string) ($get('options.result') ?: 'decimal'));
                     } catch (BusinessRuleException $e) {
@@ -509,7 +509,8 @@ final class FieldForm
     /**
      * Daten für die Formel-Bausteine: Zahlenfelder dieser Tabelle (beim Anlegen: die Felder weiter oben im Formular),
      * Felder zum Vergleichen in if() (Text, Auswahl, Datum, Ja/Nein; bei Auswahl nennt der Tooltip die gespeicherten
-     * Werte) und je Kind-Tabelle deren Felder als „tabelle.feld“ plus count(tabelle).
+     * Werte), je Verknüpfung die Felder des Haupt-Datensatzes als „verknüpfung.feld“ (B-166) und je Kind-Tabelle deren
+     * Felder als „tabelle.feld“ plus count(tabelle).
      *
      * @return array<string, mixed>
      */
@@ -556,6 +557,32 @@ final class FieldForm
         }
 
         $groups = [['label' => __('tables.formula.picker_fields'), 'items' => $own]];
+
+        // Felder des Haupt-Datensatzes (B-166) nur in berechneten Feldern, nicht in Bedingungen.
+        foreach ($owner === null || $condition ? [] : $owner->fields()->get() as $relation) {
+            if (! $relation->is_active || $relation->type !== FieldType::Relation) {
+                continue;
+            }
+
+            $master = CustomTable::query()->with('fields')->where('name', (string) ($relation->optionsArray()['table'] ?? ''))->first();
+
+            if ($master === null || $master->isExternal()) {
+                continue;
+            }
+
+            $foreign = AppInterfaces::foreign($master, $owner->app_id);
+            $fields = $master->fields
+                ->filter(fn (CustomField $f): bool => $f->is_active && $usable($f) && $f->type !== FieldType::Relation
+                    && (! $foreign || AppInterfaces::fieldShared($master, $f->name))
+                    && ! ($master->name === $owner->name && $f->type === FieldType::Computed))
+                ->map(fn (CustomField $f): array => $item($relation->name.'.'.$f->name, (string) $f->label, $relation->name.'.'.$f->name, $title($f, $relation->name.'.'.$f->name)))
+                ->values()
+                ->all();
+
+            if ($fields !== []) {
+                $groups[] = ['label' => __('tables.formula.picker_master', ['relation' => (string) $relation->label, 'name' => $relation->name, 'table' => (string) $master->label]), 'items' => $fields];
+            }
+        }
 
         // Summen über Kind-Tabellen nur in berechneten Feldern, nicht in Bedingungen.
         foreach ($owner === null || $condition ? [] : FormulaAnalyzer::children($owner->name) as $childName => $child) {
@@ -709,12 +736,16 @@ final class FieldForm
         try {
             $fields = $owner->fields()->get()->keyBy('name')->all();
             $compiled = app(FormulaAnalyzer::class)->compile($formula, $fields, $self, $owner->name);
-            FormulaAnalyzer::assertNoCycle($fields, $self, $compiled['ast']);
+            FormulaAnalyzer::assertNoCycle($fields, $self, $compiled['ast'], $owner->name);
             // „In Ordnung“ nur, wenn auch die Ergebnisart passt (B-167).
             self::assertResultChoice($compiled['type'], $result);
 
             // Felder des Datensatzes und der zusammengefassten Kind-Tabellen, z. B. „positionen.menge“.
             $fields = [...$compiled['fields']];
+
+            foreach (FormulaAnalyzer::masters($compiled['ast']) as $master) {
+                $fields[] = $master['relation'].'.'.$master['field'];
+            }
 
             foreach (FormulaAnalyzer::aggregates($compiled['ast']) as $aggregate) {
                 $fields = [...$fields, ...($aggregate['fields'] === [] ? [$aggregate['table']] : array_map(static fn (string $f): string => $aggregate['table'].'.'.$f, $aggregate['fields']))];

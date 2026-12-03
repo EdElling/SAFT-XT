@@ -442,6 +442,21 @@ nelle regole.
   altre funzioni, p. es. `rappen(importo)` (arrotondamento a 5 centesimi); compaiono nell’aiuto all’inserimento sotto
   **Funzioni dei plugin**, la descrizione appare passando sul pulsante. Non sono disponibili nelle espressioni delle
   analisi. Se in seguito il plugin manca, il risultato resta vuoto.
+- **Campi del record principale:** tramite un collegamento una formula legge campi del record collegato con
+  `collegamento.campo`; prima del punto c’è il nome di colonna del campo di collegamento, non il nome della tabella.
+  Esempi: nel corso tariffa = `kursart.tarif_semester`, nella riga `round(artikel_id.preis * menge, 2)`. A differenza di
+  «Riprendi da» il valore non è una copia: se cambia un campo del record principale letto da una formula, SAFT ricalcola
+  i record che puntano a esso – fino a 500 subito (con una voce nel registro delle modifiche), di più in background come
+  lavoro **Ricalcolare i campi calcolati**. Se il collegamento è vuoto, il valore è vuoto
+  (`coalesce(kursart.tarif_semester, 0)`). C’è un solo livello: per il paese del cliente nella riga d’ordine crei
+  nell’ordine un campo calcolato *Paese cliente* = `kunde.land` e legga `auftrag.kundenland` nella riga; l’aggiornamento
+  prosegue lungo questa catena. Non sono possibili campi di tabelle collegate, campi che un’altra app non condivide e –
+  con un collegamento verso la stessa tabella – campi calcolati. I riferimenti circolari tra tabelle (ad es. nel corso
+  `x = kursart.y` e nel tipo di corso `y = sum(kurse.x)`) vengono respinti («Riferimento circolare tra tabelle: …»).
+  Nell’aiuto all’inserimento ogni collegamento ha una propria riga «Dal record principale tramite …». Se il collegamento
+  o il campo viene rinominato, la formula si adegua; l’eliminazione e un’altra destinazione del collegamento sono
+  bloccate. La modifica multipla, i rapporti e la condizione di una sequenza di numeri non conoscono ancora questa
+  notazione.
 - **Sui record figli** (tabelle che puntano a questa tabella con un collegamento): `sum(tabella.campo)`,
   `avg(tabella.campo)`, `min(tabella.campo)`, `max(tabella.campo)` e `count(tabella)`, ad es. prezzo totale =
   `sum(bestellpositionen.betrag)`, IVA = `round(gesamtpreis * 0.081, 2)`. I record figli eliminati non contano;

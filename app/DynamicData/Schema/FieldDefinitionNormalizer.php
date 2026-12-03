@@ -192,7 +192,7 @@ final class FieldDefinitionNormalizer
         }
 
         // Kreisbezug mit anderen berechneten Feldern der Tabelle?
-        FormulaAnalyzer::assertNoCycle($fields, $name, $compiled['ast']);
+        FormulaAnalyzer::assertNoCycle($fields, $name, $compiled['ast'], $owner?->name);
         $this->assertFormulaWithinInterfaces($compiled['ast'], $owner);
 
         return ['result' => $result, ...$size, 'formula' => Printer::print($compiled['ast']), 'ast' => $compiled['ast']];
@@ -218,6 +218,14 @@ final class FieldDefinitionNormalizer
             }
         }
 
+        // Felder des Haupt-Datensatzes (B-166) einer anderen App: nur freigegebene.
+        foreach (FormulaAnalyzer::masters($ast) as $master) {
+            $source = CustomTable::query()->with('fields')->where('name', $master['table'])->first();
+
+            if ($source !== null && AppInterfaces::foreign($source, $owner->app_id) && ! AppInterfaces::fieldShared($source, $master['field'])) {
+                $this->fail(__('tables.formula.errors.master_not_shared', ['path' => $master['relation'].'.'.$master['field']]));
+            }
+        }
     }
 
     /**

@@ -557,7 +557,7 @@ Schnittstelle oder eine geplante Aufgabe – löst SAFT Ereignisse aus (`App\Plu
 | Ereignis | Wann | Typische Verwendung |
 |---|---|---|
 | `RecordSaving` | vor dem Speichern, nach den Vorgaben (fortlaufend, Übernehmen aus, anlegende Person, Nummernkreise ohne Bedingung) und **vor** den berechneten Feldern und Nummernkreisen mit „Vergeben, wenn“ | Werte ergänzen oder korrigieren, Änderung ablehnen |
-| `RecordSaved` | nach dem Speichern | Folgebuchungen in anderen Tabellen, Benachrichtigungen |
+| `RecordSaved` | nach dem Speichern, nach den Summen in Master-Datensätzen und dem Nachführen der Datensätze, die Felder dieses Datensatzes in Formeln lesen (`verknüpfung.feld`, B-166; bis 500 sofort, je Datensatz ebenfalls mit `RecordSaved`, darüber als Arbeit ohne Ereignisse) | Folgebuchungen in anderen Tabellen, Benachrichtigungen |
 | `RecordDeleting` | vor dem Löschen (auch in den Papierkorb) | Löschen ablehnen |
 | `RecordDeleted` | nach dem Löschen | Folgebuchungen zurücknehmen |
 
@@ -1221,7 +1221,7 @@ darüber; hat die Person das Recht der Aktion gar nicht, filtert sie nicht – d
 Einstiegsstellen. Ist die Regel „alle“, gibt es keine Abfrage, sonst je Prüfung ein `exists()` über den Schlüssel in
 der Transaktion (`system` 2 in `read-sites.json`). Ausgenommen sind `WriteOptions::checksRowAccess() === false`: die
 System-Herkünfte `recompute`, `seed`, `numbering` und `withoutRowAccessCheck()` – gesetzt von `Recalculator::propagate()`
-(Summen im Master), der Rücknahme eines Imports und `DataTable` nach `withoutAuthorization()`; verschachtelte
+(Summen im Master), `Recalculator::follow()` (Felder des Haupt-Datensatzes, B-166), der Rücknahme eines Imports und `DataTable` nach `withoutAuthorization()`; verschachtelte
 Schreibvorgänge erben die Option über `nested()`. Der Name ist bewusst nicht `withoutRowAccess()`, weil
 Architekturtest 4 diesen Aufruf als Lesestelle zählt. Import, Sammeländerung (Probelauf), Rückgängig und Papierkorb
 brauchen keinen eigenen Mechanismus: Die `BusinessRuleException` der Phase scheitert dort je Zeile bzw. Datensatz

@@ -33,6 +33,7 @@ final readonly class TableDefinition
      * @param  array<string, array{relation: string, table: string, source: string}>  $copies  Vorgaben aus dem Master-Datensatz
      * @param  array<string, array{ast: array<string, mixed>, scale: int, result: string|null}>  $computed  berechnete Felder in Rechenreihenfolge
      * @param  list<array{table: string, via: string}>  $dependents  Master-Tabellen, die über diese Tabelle summieren
+     * @param  list<array{table: string, via: string, fields: list<string>}>  $followers  Tabellen, die Felder dieser Tabelle als Haupt-Datensatz lesen (B-166)
      * @param  bool  $uuidKey  SAFT vergibt den UUID-Schlüssel beim Anlegen (MySQL meldet DEFAULT (uuid()) nicht zurück)
      * @param  list<string>  $files  Felder vom Typ „Datei“ (nach dem Speichern abgleichen, beim Löschen mitlöschen)
      * @param  array<string, array{id: int, options: array<string, mixed>}>  $numbers  Nummernkreise (B-135): Feld => Kennung und Optionen
@@ -60,6 +61,7 @@ final readonly class TableDefinition
         public array $files = [],
         public array $numbers = [],
         public array $prefillMe = [],
+        public array $followers = [],
     ) {}
 
     public static function fromCustomTable(CustomTable $table, string $qualifiedTable): self
@@ -78,6 +80,7 @@ final readonly class TableDefinition
             copies: self::copies($fields),
             computed: self::computed($fields),
             dependents: Recalculator::dependentsOf($table->name),
+            followers: Recalculator::followersOf($table->name),
             files: $fields->filter(fn (CustomField $f): bool => $f->type === FieldType::File)->pluck('name')->values()->all(),
             // Auch inaktive: eine vergebene Nummer bleibt geschützt; vergeben wird nur in aktiven Feldern.
             numbers: $fields->filter(fn (CustomField $f): bool => $f->type === FieldType::Number)

@@ -48,6 +48,7 @@
    - [Wie finde ich Datensätze, bei denen ein Feld leer ist?](#wie-finde-ich-datensätze-bei-denen-ein-feld-leer-ist)
    - [Wie zeige ich Datensätze mit überfälligem Termin?](#wie-zeige-ich-datensätze-mit-überfälligem-termin)
    - [Wie berechne ich die Dauer von der ersten bis zur letzten Lektion?](#wie-berechne-ich-die-dauer-von-der-ersten-bis-zur-letzten-lektion)
+   - [Wie zeige ich im Kurs den Tarif seiner Kursart?](#wie-zeige-ich-im-kurs-den-tarif-seiner-kursart)
    - [Beim Speichern meldet SAFT, die App werde gerade gesichert.](#beim-speichern-meldet-saft-die-app-werde-gerade-gesichert)
    - [Wie komme ich nach einem Fehler an einen früheren Stand der Daten?](#wie-komme-ich-nach-einem-fehler-an-einen-früheren-stand-der-daten)
    - [Eine App ist gesperrt, weil sie wiederhergestellt wird.](#eine-app-ist-gesperrt-weil-sie-wiederhergestellt-wird)
@@ -329,6 +330,14 @@ Mit einem **berechneten Feld** in der übergeordneten Tabelle, z. B. im Kurs: *K
 das Datum der ersten Lektion, `max(…)` das der letzten; das `+ 1` zählt den ersten Tag mit. Das Datum selbst zeigt ein
 Feld *Erste Lektion* = `min(lektionen.datum)` mit dem Ergebnis *Datum*. Ändert sich eine Lektion, rechnet SAFT den Kurs
 neu; ohne Lektionen sind die Felder leer. Siehe [Berechnete Felder](ADMIN_GUIDE.de.md#berechnete-felder).
+
+### Wie zeige ich im Kurs den Tarif seiner Kursart?
+
+Mit einem **berechneten Feld** im Kurs, das das Feld der Kursart über die Verknüpfung liest: *Tarif der Kursart* =
+`kursart.tarif_semester` (vor dem Punkt der Spaltenname der Verknüpfung). Anders als „Übernehmen aus“ folgt der Wert
+der Kursart: Ändern Sie dort den Tarif, rechnet SAFT die Kurse dieser Kursart neu, bei sehr vielen im Hintergrund. Das
+Feld lässt sich in der Datenansicht filtern und sortieren. Ohne Kursart ist es leer. Siehe
+[Berechnete Felder](ADMIN_GUIDE.de.md#berechnete-felder).
 
 ### Beim Speichern meldet SAFT, die App werde gerade gesichert.
 

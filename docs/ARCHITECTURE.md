@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 1 December 2026 (B-167; decisions up to no. 43) · For: core development, plugin development, AI agents
+As of: 3 December 2026 (B-166 E1; decisions up to no. 44) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -768,3 +768,18 @@ no. n".
     also provide `dateTimeLiteral()` and `addDays()` and pass the cases with `type` in the conformance table. Text as a
     result (B-203) builds on the type record. No migration (the result type is in the options), no new read site, plugin
     API unchanged (the names `add_days` and `now` are blocked for plugin functions).
+44. **Fields of the master record in formulas: one level, kept up to date in the write path** (3 December 2026, B-166 E1,
+    EdElling/SAFT-XT-planung#147, FORMULA_SPEC §15). A computed field reads a field of the linked master record with
+    `relation.field`; the first part is the relation field, the node is stored with names (`master`, `master_field`,
+    `master_table`). One level only; several levels through a computed field in the intermediate table. Only designer
+    tables as master, in another app only shared fields, no computed fields in a tree; `FormulaAnalyzer` checks cycles
+    across all tables. Reading ignores row access and includes the recycle bin. When a field that is read changes, the
+    `Recalculator` updates the records pointing to the master after saving (`TableDefinition::$followers`): up to 500
+    immediately through the `RecordWriter` (logged like sums), above that as the work “Recalculate computed fields” after
+    the commit (not logged, like after a formula change). After a formula change the work also recalculates the tables
+    that read fields of the changed table. *Why:* values such as the fee of the course type in the course should be
+    filterable in the data view and follow the master record; “Copy from” only copies once. Paths over several levels
+    would have to be resolved backwards along chains on every change; a chain of computed fields uses the same update per
+    step. The limit of 500 keeps a request short without making small changes wait for a queue worker. *Consequence:*
+    bulk edits and reports (E2, as a join) and rules (B-142) adopt the notation. New read site in the `Recalculator`
+    (scope `system`), no migration, plugin API unchanged.

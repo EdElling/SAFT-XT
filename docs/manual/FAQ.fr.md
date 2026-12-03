@@ -48,6 +48,7 @@
    - [Comment trouver les enregistrements dont un champ est vide ?](#comment-trouver-les-enregistrements-dont-un-champ-est-vide-)
    - [Comment afficher les enregistrements dont la date est dépassée ?](#comment-afficher-les-enregistrements-dont-la-date-est-dépassée-)
    - [Comment calculer la durée de la première à la dernière leçon ?](#comment-calculer-la-durée-de-la-première-à-la-dernière-leçon-)
+   - [Comment afficher dans un cours le tarif de son type de cours ?](#comment-afficher-dans-un-cours-le-tarif-de-son-type-de-cours-)
    - [Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.](#lors-de-lenregistrement-saft-indique-que-lapp-est-en-cours-de-sauvegarde)
    - [Comment retrouver un état antérieur des données après une erreur ?](#comment-retrouver-un-état-antérieur-des-données-après-une-erreur-)
    - [Une app est verrouillée parce qu’elle est restaurée.](#une-app-est-verrouillée-parce-quelle-est-restaurée)
@@ -338,6 +339,14 @@ Avec un **champ calculé** dans la table parente, p. ex. dans le cours : *Durée
 de la première leçon, `max(…)` celle de la dernière ; le `+ 1` compte le premier jour. Un champ *Première leçon* =
 `min(lecons.date)` avec le résultat *Date* affiche la date elle-même. Si une leçon change, SAFT recalcule le cours ;
 sans leçons, les champs sont vides. Voir [Champs calculés](ADMIN_GUIDE.fr.md#champs-calculés).
+
+### Comment afficher dans un cours le tarif de son type de cours ?
+
+Avec un **champ calculé** dans le cours qui lit le champ du type de cours par la liaison : *Tarif du type de cours* =
+`kursart.tarif_semester` (avant le point, le nom de colonne de la liaison). Contrairement à « Reprendre de », la valeur
+suit le type de cours : si vous y modifiez le tarif, SAFT recalcule les cours de ce type, en arrière-plan s’ils sont très
+nombreux. Le champ peut être filtré et trié dans la vue des données. Sans type de cours, il est vide. Voir
+[Champs calculés](ADMIN_GUIDE.fr.md#champs-calculés).
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.
 

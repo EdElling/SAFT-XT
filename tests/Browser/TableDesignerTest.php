@@ -711,4 +711,35 @@ class TableDesignerTest extends DuskTestCase
             $this->assertNotContains(FieldType::User->value, $this->selectOptions($browser, $this->input('type')));
         });
     }
+
+    /**
+     * FRM-18: Feld des Haupt-Datensatzes in einer Formel (B-166 E1) – Baustein je Verknüpfung, Prüfung nennt die
+     * Abhängigkeit, der Wert folgt dem Haupt-Datensatz.
+     */
+    public function test_formula_reads_a_field_of_the_master_record_and_follows_it(): void
+    {
+        $this->service()->addField($this->kunden, ['name' => 'rabatt', 'label' => 'Rabatt', 'type' => 'decimal', 'options' => ['precision' => 5, 'scale' => 2]]);
+        DynamicRecord::forTableName('kunden')->newQuery()->findOrFail($this->acme->id)->update(['rabatt' => 5]);
+        $orders = $this->orders();
+
+        $this->browse(function (Browser $browser) use ($orders): void {
+            $this->openDesigner($browser, $orders);
+            $this->addField($browser, 'Kundenrabatt', FieldType::Computed->value, function (Browser $b): void {
+                $b->waitForText('Aus dem Haupt-Datensatz über „Kunde“ (kunde_id → Kunden)', 15)
+                    ->click('textarea[id="'.self::MODAL.'options.formula"]');
+                $b->driver->findElement(WebDriverBy::xpath("//button[normalize-space(.)='Rabatt (kunde_id.rabatt)']"))->click();
+                $b->keys('textarea[id="'.self::MODAL.'options.formula"]', ' * 2', '{tab}')
+                    ->waitForText('hängt ab von: kunde_id, kunde_id.rabatt', 15)
+                    ->screenshot('frm-18-master-field');
+            });
+
+            $this->assertSame('kunde_id.rabatt * 2', $this->field($orders, 'kundenrabatt')->optionsArray()['formula']);
+            $this->assertSame('10.00', DynamicRecord::forTableName('bestellungen')->newQuery()->value('kundenrabatt'));
+
+            // Die Formel entstand im Browser: Tabellendefinitionen dieses Prozesses neu lesen.
+            DynamicRecord::forget();
+            DynamicRecord::forTableName('kunden')->newQuery()->findOrFail($this->acme->id)->update(['rabatt' => 7.5]);
+            $this->assertSame('15.00', DynamicRecord::forTableName('bestellungen')->newQuery()->value('kundenrabatt'));
+        });
+    }
 }

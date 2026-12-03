@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DynamicData\Formula;
 
+use App\Apps\AppInterfaces;
 use App\DynamicData\Schema\FieldType;
 use App\Models\CustomField;
 use App\Models\CustomTable;
@@ -15,7 +16,8 @@ use App\Plugins\PluginRegistry;
  *
  * Aggregate über Kind-Datensätze werden zu ['agg' => 'sum', 'table' => …, 'field' => …|null oder
  * 'expr' => Ausdruck je Kind-Datensatz (Felder der Kind-Tabelle), 'via' => Verknüpfungsfeld der Kind-Tabelle,
- * 'explicit' => bool (Verknüpfung in der Formel genannt)].
+ * 'explicit' => bool (Verknüpfung in der Formel genannt)]. Felder des Haupt-Datensatzes (verknüpfung.feld, B-166) werden zu
+ * ['master' => Verknüpfungsfeld, 'master_field' => Feld im Haupt-Datensatz, 'master_table' => dessen Tabelle].
  */
 final class FormulaAnalyzer
 {
@@ -105,23 +107,33 @@ final class FormulaAnalyzer
     private static ?array $virtualChildren = null;
 
     /**
+     * Tabellen eines Entwurfs nach Name (für Felder des Haupt-Datensatzes); nur während withChildren() gesetzt.
+     *
+     * @var array<string, CustomTable>
+     */
+    private static array $virtualTables = [];
+
+    /**
      * Formeln gegen nicht gespeicherte Tabellen prüfen: children() liefert während $check die angegebenen Kind-Tabellen.
      *
      * @template T
      *
      * @param  array<string, array<string, array{table: CustomTable, relations: list<string>}>>  $children  Tabelle => Kind-Tabellen
      * @param  \Closure(): T  $check
+     * @param  array<string, CustomTable>  $tables  Tabellen des Entwurfs nach Name (Haupt-Datensätze)
      * @return T
      */
-    public static function withChildren(array $children, \Closure $check): mixed
+    public static function withChildren(array $children, \Closure $check, array $tables = []): mixed
     {
-        $before = self::$virtualChildren;
+        [$before, $beforeTables] = [self::$virtualChildren, self::$virtualTables];
         self::$virtualChildren = $children;
+        self::$virtualTables = $tables;
 
         try {
             return $check();
         } finally {
             self::$virtualChildren = $before;
+            self::$virtualTables = $beforeTables;
         }
     }
 
@@ -192,7 +204,8 @@ final class FormulaAnalyzer
     }
 
     /**
-     * Felder desselben Datensatzes, von denen ein Formelbaum abhängt.
+     * Felder desselben Datensatzes, von denen ein Formelbaum abhängt – auch die Verknüpfung eines Felds des
+     * Haupt-Datensatzes (B-166).
      *
      * @param  array<string, mixed>  $ast
      * @return list<string>
@@ -201,7 +214,9 @@ final class FormulaAnalyzer
     {
         $found = [];
         Printer::map($ast, static function (array $node) use (&$found): array {
-            if (isset($node['field']) && ! isset($node['agg'])) {
+            if (isset($node['master'])) {
+                $found[] = (string) $node['master'];
+            } elseif (isset($node['field']) && ! isset($node['agg'])) {
                 $found[] = (string) $node['field'];
             }
 
@@ -209,6 +224,26 @@ final class FormulaAnalyzer
         });
 
         return array_values(array_unique($found));
+    }
+
+    /**
+     * Felder des Haupt-Datensatzes (verknüpfung.feld, B-166) eines Formelbaums, je Verknüpfung und Feld einmal.
+     *
+     * @param  array<string, mixed>  $ast
+     * @return list<array{relation: string, table: string, field: string}>
+     */
+    public static function masters(array $ast): array
+    {
+        $found = [];
+        Printer::map($ast, static function (array $node) use (&$found): array {
+            if (isset($node['master'])) {
+                $found[$node['master'].'.'.$node['master_field']] = ['relation' => (string) $node['master'], 'table' => (string) $node['master_table'], 'field' => (string) $node['master_field']];
+            }
+
+            return $node;
+        });
+
+        return array_values($found);
     }
 
     /**
@@ -246,10 +281,77 @@ final class FormulaAnalyzer
      *
      * @throws FormulaException bei Kreisbezug
      */
-    public static function assertNoCycle(array $fields, string $self, array $ast): void
+    public static function assertNoCycle(array $fields, string $self, array $ast, ?string $table = null): void
     {
         $field = new CustomField(['name' => $self, 'type' => FieldType::Computed->value, 'is_active' => true, 'options' => ['ast' => $ast]]);
         self::order([...array_filter($fields, static fn (CustomField $f): bool => $f->name !== $self), $field]);
+
+        if ($table !== null) {
+            self::assertNoTableCycle($table, $self, $ast);
+        }
+    }
+
+    /**
+     * Kreisbezug über Tabellen (B-166): Felder, Felder des Haupt-Datensatzes und Aggregate der gespeicherten berechneten
+     * Felder aller Tabellen, mit $ast als neuer Formel von $table.$self – z. B. kurse.x = kursart.y und
+     * kursarten.y = sum(kurse.x).
+     *
+     * @param  array<string, mixed>  $ast
+     *
+     * @throws FormulaException bei Kreisbezug
+     */
+    private static function assertNoTableCycle(string $table, string $self, array $ast): void
+    {
+        $formulas = [];
+
+        foreach (CustomField::query()->with('custom_table')->where('type', FieldType::Computed->value)->get() as $field) {
+            if ($field->is_active && $field->custom_table instanceof CustomTable && is_array($field->optionsArray()['ast'] ?? null)) {
+                $formulas[$field->custom_table->name.'.'.$field->name] = $field->optionsArray()['ast'];
+            }
+        }
+
+        $start = $table.'.'.$self;
+        $formulas[$start] = $ast;
+        $done = [];
+        $visit = static function (string $node, array $trail) use (&$visit, &$done, $formulas, $start): void {
+            $done[$node] = true;
+
+            foreach (self::sources(explode('.', $node, 2)[0], (array) $formulas[$node]) as $source) {
+                if ($source === $start) {
+                    throw FormulaException::general(__('tables.formula.errors.cycle_tables', ['fields' => implode(' → ', [...$trail, $node, $start])]));
+                }
+
+                if (isset($formulas[$source]) && ! isset($done[$source])) {
+                    $visit($source, [...$trail, $node]);
+                }
+            }
+        };
+
+        $visit($start, []);
+    }
+
+    /**
+     * Woraus eine Formel der Tabelle rechnet: „tabelle.feld“ für eigene Felder, Felder des Haupt-Datensatzes und Felder
+     * zusammengefasster Kind-Tabellen.
+     *
+     * @param  array<string, mixed>  $ast
+     * @return list<string>
+     */
+    private static function sources(string $table, array $ast): array
+    {
+        $sources = array_map(static fn (string $field): string => $table.'.'.$field, self::fields($ast));
+
+        foreach (self::masters($ast) as $master) {
+            $sources[] = $master['table'].'.'.$master['field'];
+        }
+
+        foreach (self::aggregates($ast) as $aggregate) {
+            foreach ($aggregate['fields'] as $field) {
+                $sources[] = $aggregate['table'].'.'.$field;
+            }
+        }
+
+        return array_values(array_unique($sources));
     }
 
     /**
@@ -383,7 +485,10 @@ final class FormulaAnalyzer
         }
 
         if (isset($node['path'])) {
-            return $this->childField($node, $scope, $pos, $as);
+            // verknüpfung.feld (Haupt-Datensatz, B-166) ausserhalb einer Zusammenfassung; sonst Feld einer Kind-Tabelle.
+            return ! isset($scope['child']) && self::masterRelation((string) $node['path'][0], $scope, $pos) !== null
+                ? $this->masterField($node, $scope, $pos, $as)
+                : $this->childField($node, $scope, $pos, $as);
         }
 
         if (isset($node['call'])) {
@@ -436,7 +541,7 @@ final class FormulaAnalyzer
         $args = (array) $node['args'];
         $nested = isset($scope['child']);
 
-        if (! $nested && $this->isAggregate($name, $args, $scope['fields'])) {
+        if (! $nested && $this->isAggregate($name, $args, $scope, $pos)) {
             return $this->aggregate($name, $args, $pos, $scope);
         }
 
@@ -520,6 +625,77 @@ final class FormulaAnalyzer
         } finally {
             $this->dateFunction = $before;
         }
+    }
+
+    /**
+     * Verknüpfungsfeld der Tabelle, wenn der erste Teil eines Pfads eines ist (Feld des Haupt-Datensatzes, B-166); heisst
+     * auch eine Kind-Tabelle so, ist der Pfad mehrdeutig.
+     *
+     * @param  array{fields: array<string, CustomField>, self: string, table: string|null}  $scope
+     *
+     * @throws FormulaException wenn mehrdeutig
+     */
+    private static function masterRelation(string $name, array $scope, int $pos): ?CustomField
+    {
+        $field = $scope['fields'][$name] ?? null;
+
+        if (! $field instanceof CustomField || ! $field->is_active || $field->type !== FieldType::Relation) {
+            return null;
+        }
+
+        if ($scope['table'] !== null && isset(self::children($scope['table'])[$name])) {
+            throw FormulaException::at($pos, __('tables.formula.errors.master_ambiguous', ['name' => $name]));
+        }
+
+        return $field;
+    }
+
+    /**
+     * Feld des Haupt-Datensatzes (verknüpfung.feld, B-166, FORMULA_SPEC Abschnitt 15): eine Ebene, nur Designer-Tabellen,
+     * in einer anderen App nur freigegebene Felder, im Baum keine berechneten Felder.
+     *
+     * @param  array<string, mixed>  $node
+     * @param  array{fields: array<string, CustomField>, self: string, table: string|null}  $scope
+     * @return array<string, mixed>
+     */
+    private function masterField(array $node, array $scope, int $pos, string $as): array
+    {
+        $path = array_map('strval', (array) $node['path']);
+        $label = implode('.', $path);
+
+        if (count($path) !== 2) {
+            throw FormulaException::at($pos, __('tables.formula.errors.master_depth', ['path' => $label, 'relation' => $path[0], 'field' => $path[1]]));
+        }
+
+        [$relationName, $fieldName] = $path;
+        $tableName = (string) ($scope['fields'][$relationName]->optionsArray()['table'] ?? '');
+        $master = self::table($tableName) ?? throw FormulaException::at($pos, __('tables.formula.errors.unknown_field', ['field' => $label]));
+
+        if ($master->isExternal()) {
+            throw FormulaException::at($pos, __('tables.formula.errors.master_external', ['path' => $label]));
+        }
+
+        $field = $master->fields->first(static fn (CustomField $f): bool => $f->name === $fieldName && $f->is_active)
+            ?? throw FormulaException::at($pos, __('tables.formula.errors.unknown_master_field', ['field' => $fieldName, 'relation' => $relationName]));
+
+        $owner = $scope['table'] === null ? null : self::table($scope['table']);
+
+        if ($owner !== null && AppInterfaces::foreign($master, $owner->app_id) && ! AppInterfaces::fieldShared($master, $fieldName)) {
+            throw FormulaException::at($pos, __('tables.formula.errors.master_not_shared', ['path' => $label]));
+        }
+
+        // Verknüpfung auf die eigene Tabelle (Baum): ein berechnetes Feld rechnete von Ebene zu Ebene.
+        if ($tableName === $scope['table'] && $field->type === FieldType::Computed) {
+            throw FormulaException::at($pos, __('tables.formula.errors.master_self_computed', ['path' => $label]));
+        }
+
+        return $this->typed(['master' => $relationName, 'master_field' => $fieldName, 'master_table' => $tableName, 'pos' => $pos], $field, $label, $pos, $as);
+    }
+
+    /** Tabelle samt Feldern nach Name: aus dem Entwurf (withChildren) oder aus der Datenbank. */
+    private static function table(string $name): ?CustomTable
+    {
+        return self::$virtualTables[$name] ?? ($name === '' ? null : CustomTable::query()->with('fields')->where('name', $name)->first());
     }
 
     /**
@@ -704,17 +880,34 @@ final class FormulaAnalyzer
      * sum/avg/min/max(kind.feld[, verknüpfung]) oder count(kind[, verknüpfung]).
      *
      * @param  list<array<string, mixed>>  $args
-     * @param  array<string, CustomField>  $fields
+     * @param  array{fields: array<string, CustomField>, self: string, table: string|null}  $scope
      */
-    private function isAggregate(string $name, array $args, array $fields): bool
+    private function isAggregate(string $name, array $args, array $scope, int $pos): bool
     {
         if (! in_array($name, self::AGGREGATES, true) || $args === [] || count($args) > 2 || (isset($args[1]) && ! isset($args[1]['field']))) {
             return false;
         }
 
+        // Nur Felder des Haupt-Datensatzes (sum(kursart.tarif)): Zusammenfassungen gehen über Kind-Tabellen.
+        if (count($args) === 1 && self::paths($args[0]) !== [] && self::childPaths($args[0], $scope, $pos) === [] && ! isset(self::FUNCTIONS[$name])) {
+            throw FormulaException::at($pos, __('tables.formula.errors.aggregate_master', ['function' => $name]));
+        }
+
         // min/max mit mehreren Werten sind die normalen Funktionen. Aggregat: ein Pfad oder ein Ausdruck mit
         // Pfaden (tabelle.feld), oder ein einzelner Name, der kein Feld dieser Tabelle ist (count(positionen)).
-        return self::paths($args[0]) !== [] || (isset($args[0]['field']) && ! isset($fields[$args[0]['field']]));
+        return self::childPaths($args[0], $scope, $pos) !== [] || (isset($args[0]['field']) && ! isset($scope['fields'][$args[0]['field']]));
+    }
+
+    /**
+     * Pfade in eine Kind-Tabelle (tabelle.feld), ohne Felder des Haupt-Datensatzes (verknüpfung.feld).
+     *
+     * @param  array<string, mixed>  $node
+     * @param  array{fields: array<string, CustomField>, self: string, table: string|null}  $scope
+     * @return list<array<string, mixed>>
+     */
+    private static function childPaths(array $node, array $scope, int $pos): array
+    {
+        return array_values(array_filter(self::paths($node), static fn (array $path): bool => self::masterRelation((string) $path['path'][0], $scope, $pos) === null));
     }
 
     /**
@@ -748,7 +941,7 @@ final class FormulaAnalyzer
      */
     private function aggregate(string $name, array $args, int $pos, array $scope): array
     {
-        $paths = self::paths($args[0]);
+        $paths = self::childPaths($args[0], $scope, $pos);
         $childName = $paths === [] ? (string) $args[0]['field'] : (string) $paths[0]['path'][0];
         $children = $scope['table'] === null ? [] : self::children($scope['table']);
         $child = $children[$childName] ?? throw FormulaException::at($pos, __('tables.formula.errors.unknown_child', ['table' => $childName]));
