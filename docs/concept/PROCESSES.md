@@ -716,11 +716,11 @@ Trefferliste zu P1a.1, der Projektor und die Karten im Chat zu A1, die Auswahlka
 und P6b Etappen von B-051 (#47). Issues entstehen erst, wenn eine Etappe einem Milestone zugeteilt wird. Später und
 an keine P-Etappe gebunden: lokales Modell und Datenstufe 3 (AI_AGENTS A5, B-052), Dokumente lokal (A4).
 
-**Prüfstein für den Assistenten (vermerkt 04.12.2026, nach den Assistenten-Etappen):** Zum Erproben des Assistenten
+**Prüfstein für den Assistenten (vermerkt 04.12.2026, B-214, EdElling/SAFT-XT-planung#164):** Zum Erproben des Assistenten
 an der Grenze zwischen Zusammensetzen und Fachlogik (Fragen 41 bis 43) soll eine Demo-App in ihrem Plugin um genügend
 „interessante“ Funktionen erweitert werden, die als Befehle bereitstehen; vorgeschlagen ist die Musikschule mit dem
-Plugin Musikschule-Planung (heute „Lektionen erzeugen“; verwandt B-131 #36, B-132 #37, B-137 #39). Das kommt nach
-P6a.1 und ist noch kein Issue.
+Plugin Musikschule-Planung (heute „Lektionen erzeugen“; verwandt B-131 #36, B-132 #37, B-137 #39). Das kommt
+nach P7, weil es eigene Befehle aus Plugins voraussetzt; rücken diese vor (Frage 41), rückt der Prüfstein mit.
 
 Abbildung des ersten Vorschlags: R1 und R2 → P2, R3 → P2 (Knopf) und P5 (App-Definition), R3b → P1a/P1b, R4 →
 P1b (Zeitplan) und P6a/P6b (KI), R5 → P7. Die Reihenfolge R2/R3b ist damit entschieden: **Läufe zuerst** (wie AI_AGENTS
