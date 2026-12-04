@@ -79,7 +79,7 @@ class ImportCustomTable extends Page
 
     public function mount(): void
     {
-        $appId = count($apps = AppSelect::options()) === 1 ? (int) array_key_first($apps) : null;
+        $appId = AppSelect::defaultId();
         $this->form->fill(['app_id' => $appId, 'menu_group' => app(DataMenu::class)->defaultGroup($appId)]);
     }
 

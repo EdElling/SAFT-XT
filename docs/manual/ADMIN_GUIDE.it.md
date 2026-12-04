@@ -1620,6 +1620,11 @@ e – solo per app vuote – **Elimina**; le app con contenuto vengono disattiva
 | Ruolo | da scegliere (vedi [Ruoli](#2-ruoli-e-diritti)); *super-admin* e *benutzer* sono ruoli di sistema senza app |
 | Attività pianificata | relativa a una tabella: la sua app; altrimenti da scegliere; attività di sistema senza app |
 
+Alla **creazione** la selezione **App** è preimpostata con l’app corrente della barra del titolo (con «Vista come ruolo»
+con l’app dei ruoli simulati) e resta modificabile: il nome tecnico proposto porta il suo prefisso, il gruppo di menu è
+quello predefinito dell’app, così come il prefisso quando si collegano più tabelle insieme. Alla **modifica** l’oggetto
+mantiene la sua app; **Copia** su un ruolo riprende l’app del ruolo copiato.
+
 **Confine tra app:** campi di collegamento, collegamenti tra tabelle per i report, «Riprendi da» e le formule sulle
 tabelle figlie esistono all’interno di un’app – oltre il confine solo verso tabelle **condivise** (interfacce, sotto).
 Il designer di tabelle offre le tabelle della stessa app e le tabelle condivise di altre app con il loro nome. Alla

@@ -1666,6 +1666,11 @@ uniquement pour les apps vides – **Supprimer** ; les apps avec contenu sont d�
 | Rôle | à choisir (voir [Rôles](#2-rôles-et-droits)) ; *super-admin* et *benutzer* sont des rôles système sans app |
 | Tâche planifiée | liée à une table : son app ; sinon à choisir ; tâches système sans app |
 
+Lors de la **création**, la sélection **App** est préremplie avec l’app courante de la barre de titre (sous « Vue en tant
+que rôle », avec l’app des rôles simulés) et reste modifiable : le nom technique proposé porte son préfixe, le groupe de
+menu est celui par défaut de l’app, de même que le préfixe lors de la connexion de plusieurs tables à la fois. Lors de la
+**modification**, l’objet garde son app ; **Copier** sur un rôle reprend l’app du rôle copié.
+
 **Frontière entre apps :** les champs de liaison, les liaisons de tables pour les rapports, « Reprendre de » et les
 formules sur les tables enfants existent au sein d’une app – au-delà de la frontière seulement vers des tables
 **partagées** (interfaces, ci-dessous). Le Concepteur de tables propose les tables de la même app et les tables partagées

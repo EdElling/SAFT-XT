@@ -1593,6 +1593,11 @@ leeren Apps – **Löschen**; Apps mit Inhalt werden deaktiviert und entfernt (u
 | Rolle | wählen (siehe [Rollen](#2-rollen-und-rechte)); *super-admin* und *benutzer* sind Systemrollen ohne App |
 | Geplante Aufgabe | zu einer Tabelle: deren App; sonst wählen; System-Aufgaben ohne App |
 
+Beim **Anlegen** ist die Auswahl **App** mit der aktuellen App der Titelleiste vorbelegt (bei „Ansicht als Rolle“ mit der
+App der simulierten Rollen) und bleibt änderbar: Der vorgeschlagene technische Name trägt ihr Präfix, die Menügruppe ist
+ihre Vorgabe, beim Sammel-Anbinden auch das Präfix. Beim **Bearbeiten** bleibt die App des Objekts; **Kopieren** bei
+einer Rolle übernimmt die App der kopierten Rolle.
+
 **Grenze zwischen Apps:** Verknüpfungsfelder, Tabellenverknüpfungen für Auswertungen, „Übernehmen aus“ und Formeln über
 Kind-Tabellen gibt es innerhalb einer App – über die App-Grenze nur auf **freigegebene** Tabellen (Schnittstellen,
 unten). Der Table-Designer bietet Tabellen derselben App an und freigegebene Tabellen anderer Apps mit deren Namen. Der

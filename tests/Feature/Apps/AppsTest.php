@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Apps;
 
+use App\Apps\CurrentApp;
 use App\DynamicData\DataMenu;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\Apps\Pages\CreateApp;
@@ -11,6 +12,10 @@ use App\Filament\Resources\Apps\Pages\EditApp;
 use App\Filament\Resources\Apps\Pages\ListApps;
 use App\Filament\Resources\Apps\Schemas\AppForm;
 use App\Filament\Resources\CustomTables\Pages\CreateCustomTable;
+use App\Filament\Resources\CustomTables\Pages\EditCustomTable;
+use App\Filament\Resources\CustomTables\Pages\ImportCustomTable;
+use App\Filament\Resources\Menus\Pages\CreateMenu;
+use App\Filament\Resources\Roles\Pages\CreateRole;
 use App\Filament\Resources\Roles\Pages\EditRole;
 use App\Filament\Resources\Roles\Pages\ListRoles;
 use App\Filament\Support\AppSelect;
@@ -251,5 +256,30 @@ class AppsTest extends DynamicDataTestCase
             ->fillForm(['prefix' => 'fz'])
             ->fillForm(['name' => ['de' => 'Fahrzeugpark']])
             ->assertFormSet(['prefix' => 'fz']);
+    }
+
+    public function test_app_is_preselected_with_the_current_app_only_when_creating(): void
+    {
+        // B-216: aktuelle App der Titelleiste statt leerer Auswahl; der Name bekommt ihr Präfix, die Menügruppe ihre Vorgabe.
+        $admin = $this->superAdmin();
+        app(CurrentApp::class)->switch($admin, $this->second);
+        $this->actingAs($admin);
+        $this->assertSame($this->second->id, AppSelect::defaultId());
+
+        Livewire::test(CreateCustomTable::class)
+            ->assertFormSet(['app_id' => $this->second->id, 'menu_group' => app(DataMenu::class)->defaultGroup($this->second->id)])
+            ->fillForm(['label' => ['de' => 'Abwesenheiten']])
+            ->assertFormSet(['name' => 'hr_abwesenheiten']);
+        Livewire::test(ImportCustomTable::class)->assertFormSet(['app_id' => $this->second->id]);
+        Livewire::test(CreateRole::class)->assertFormSet(['app_id' => $this->second->id]);
+        Livewire::test(CreateMenu::class)->assertFormSet(['app_id' => $this->second->id]);
+
+        // Bearbeiten: die App des Datensatzes bleibt.
+        $table = $this->table($this->first, 'kunden');
+        Livewire::test(EditCustomTable::class, ['record' => $table->getRouteKey()])->assertFormSet(['app_id' => $this->first->id]);
+
+        // Ohne zugängliche App und mit mehreren Apps bleibt die Auswahl leer.
+        $this->actingAs(User::factory()->create());
+        $this->assertNull(AppSelect::defaultId());
     }
 }

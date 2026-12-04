@@ -1540,6 +1540,11 @@ apps – **Delete**; apps with content are deactivated and removed (below).
 | Role | chosen (see [Roles](#2-roles-and-permissions)); *super-admin* and *benutzer* are system roles without an app |
 | Scheduled task | for a table: its app; otherwise chosen; system tasks without an app |
 
+When **creating**, the **App** selection is preset with the current app of the title bar (under “View as role” with the
+app of the simulated roles) and can be changed: the suggested technical name carries its prefix, the menu group is its
+default, and so is the prefix when connecting several tables at once. When **editing**, the object keeps its app; **Copy** on a
+role takes the app of the copied role.
+
 **Boundary between apps:** relation fields, table links for reports, “Copy from” and formulas over child tables exist
 within one app – across the app boundary only to **shared** tables (interfaces, below). The table designer offers tables
 of the same app and shared tables of other apps with their name. When creating, the AI table assistant takes the app

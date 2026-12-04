@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Filament\Support;
 
+use App\Apps\CurrentApp;
 use App\Models\App;
+use App\Models\User;
 use Filament\Forms\Components\Select;
 
 /**
- * Auswahl der App (B-107) für Tabellen, oberste Menügruppen, Rollen und Aufgaben. Vorbelegt, wenn es nur eine App
- * gibt; leer und Pflicht, wenn es mehrere gibt.
+ * Auswahl der App (B-107) für Tabellen, oberste Menügruppen, Rollen und Aufgaben. Beim Anlegen mit der aktuellen App
+ * der Person vorbelegt (B-216), sonst mit der einzigen App; änderbar. Beim Bearbeiten gilt die App des Datensatzes.
  */
 final class AppSelect
 {
@@ -19,11 +21,28 @@ final class AppSelect
             ->label(__('apps.app'))
             ->helperText(__('apps.app_help'))
             ->options(static fn (): array => self::options())
-            ->default(static fn (): ?int => ($apps = self::options()) !== [] && count($apps) === 1 ? (int) array_key_first($apps) : null)
+            ->default(static fn (): ?int => self::defaultId())
             ->required($required)
             // Natives Auswahlfeld wie bei der Menügruppe: wenige Einträge, keine Suche nötig.
             ->native()
             ->live();
+    }
+
+    /**
+     * Vorbelegung beim Anlegen: die aktuelle App der Titelleiste (bei „Ansicht als Rolle“ die der simulierten Rollen),
+     * sonst die einzige App, sonst keine.
+     */
+    public static function defaultId(): ?int
+    {
+        $apps = self::options();
+        $user = auth()->user();
+        $current = $user instanceof User ? app(CurrentApp::class)->id($user) : null;
+
+        return match (true) {
+            $current !== null && array_key_exists($current, $apps) => $current,
+            count($apps) === 1 => (int) array_key_first($apps),
+            default => null,
+        };
     }
 
     /** @return array<int, string> */

@@ -82,10 +82,13 @@ class AppsTest extends DuskTestCase
     /** FAP-02 */
     public function test_table_gets_the_prefix_of_its_app_and_relations_offer_only_its_tables(): void
     {
+        // B-216: die aktuelle App der Titelleiste ist beim Anlegen vorbelegt.
+        User::query()->where('email', self::ADMIN)->update(['current_app_id' => $this->second->id]);
+
         $this->browse(function (Browser $browser): void {
             $this->login($browser, self::ADMIN)->visit('/admin/table-designer/create')
                 ->waitFor('select[id="form.app_id"]', 15)
-                ->select('select[id="form.app_id"]', (string) $this->second->id)->pause(800)
+                ->assertSelected('select[id="form.app_id"]', (string) $this->second->id)
                 ->type('input[id="form.label.de"]', 'Abwesenheiten')
                 ->keys('input[id="form.label.de"]', '{tab}')
                 ->waitUsing(15, 100, fn (): bool => $browser->value('input[id="form.name"]') === 'hr_abwesenheiten')

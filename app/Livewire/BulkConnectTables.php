@@ -183,6 +183,7 @@ class BulkConnectTables extends Component implements HasActions, HasSchemas, Has
                 TextInput::make('prefix')
                     ->label(__('table_connector.bulk.prefix'))
                     ->helperText(__('table_connector.bulk.prefix_help'))
+                    ->default(fn (Get $get): string => AppSelect::prefix($get('app_id')))
                     ->regex('/^[a-z][a-z0-9_]*$/')
                     ->maxLength(20),
                 Grid::make(2)->schema([

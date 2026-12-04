@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\ExternalData;
 
+use App\Apps\CurrentApp;
+use App\DynamicData\DataMenu;
 use App\DynamicData\DataPermissions;
 use App\DynamicData\DetailRelations;
 use App\DynamicData\Schema\FieldType;
@@ -11,6 +13,7 @@ use App\ExternalData\BulkConnector;
 use App\ExternalData\TableConnectorService;
 use App\Filament\Resources\DatabaseConnections\Pages\EditDatabaseConnection;
 use App\Livewire\BulkConnectTables;
+use App\Models\App;
 use App\Models\CustomTable;
 use App\Models\DatabaseConnection;
 use App\Models\Menu;
@@ -249,6 +252,20 @@ class BulkConnectTest extends TestCase
         $component->call('processNext')->assertSet('queue', []);
         $this->assertSame([BulkConnector::CONNECTED, BulkConnector::CONNECTED], array_column($component->get('results'), 'status'));
         $this->assertSame('w_organisationen', CustomTable::query()->where('name', 'w_personen')->sole()->fields()->where('name', 'arbeitgeber_id')->sole()->optionsArray()['table']);
+    }
+
+    public function test_app_and_its_prefix_are_preset_with_the_current_app(): void
+    {
+        // B-216: aktuelle App der Titelleiste, ihr Präfix und ihre Menügruppe.
+        $admin = $this->superAdmin();
+        self::ensureTestApp();
+        $hr = App::query()->create(['name' => ['de' => 'Personal'], 'prefix' => 'hr', 'sort_order' => 2]);
+        app(CurrentApp::class)->switch($admin, $hr);
+        $this->actingAs($admin);
+
+        Livewire::test(BulkConnectTables::class, ['connectionId' => $this->connection->id])
+            ->mountTableBulkAction('bulkConnect', ['personen'])
+            ->assertTableBulkActionDataSet(['app_id' => $hr->id, 'prefix' => 'hr_', 'menu_group' => app(DataMenu::class)->defaultGroup($hr->id)]);
     }
 
     public function test_tab_is_not_offered_without_the_right(): void
