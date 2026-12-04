@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 04.12.2026, Fragen 10–18 entschieden am selben Tag; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38) und offene Fragen 25–42 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen noch ohne Issues · Backlog: B-142
+Stand: 04.12.2026, Fragen 10–18 entschieden am selben Tag; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen noch ohne Issues · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -716,6 +716,12 @@ Trefferliste zu P1a.1, der Projektor und die Karten im Chat zu A1, die Auswahlka
 und P6b Etappen von B-051 (#47). Issues entstehen erst, wenn eine Etappe einem Milestone zugeteilt wird. Später und
 an keine P-Etappe gebunden: lokales Modell und Datenstufe 3 (AI_AGENTS A5, B-052), Dokumente lokal (A4).
 
+**Prüfstein für den Assistenten (vermerkt 04.12.2026, nach den Assistenten-Etappen):** Zum Erproben des Assistenten
+an der Grenze zwischen Zusammensetzen und Fachlogik (Fragen 41 bis 43) soll eine Demo-App in ihrem Plugin um genügend
+„interessante“ Funktionen erweitert werden, die als Befehle bereitstehen; vorgeschlagen ist die Musikschule mit dem
+Plugin Musikschule-Planung (heute „Lektionen erzeugen“; verwandt B-131 #36, B-132 #37, B-137 #39). Das kommt nach
+P6a.1 und ist noch kein Issue.
+
 Abbildung des ersten Vorschlags: R1 und R2 → P2, R3 → P2 (Knopf) und P5 (App-Definition), R3b → P1a/P1b, R4 →
 P1b (Zeitplan) und P6a/P6b (KI), R5 → P7. Die Reihenfolge R2/R3b ist damit entschieden: **Läufe zuerst** (wie AI_AGENTS
 Frage 8), weil sie Katalog, Instanz und Kopf anlegen, auf denen Regeln und Prozesse aufbauen.
@@ -728,7 +734,7 @@ blockiert nichts.
 ## 16. Offene Fragen
 
 Die Fragen 1 bis 9 stammen aus RULES.md §13 (Nummern unverändert), 10 bis 18 sind vom 04.12.2026. Die Fragen 19 bis
-21 hält Nr. 51 fest; 22 bis 42 stammen aus dem Review der Konzepte vom 04.12.2026. Die Fragen 22 (Nr. 52), 23 und 24 (Nr. 53) und 38 sind
+21 hält Nr. 51 fest; 22 bis 43 stammen aus dem Review der Konzepte vom 04.12.2026. Die Fragen 22 (Nr. 52), 23 und 24 (Nr. 53) und 38 sind
 entschieden, 30 zum Teil; die übrigen sind **offen**. Sie werden in
 der Sitzung der genannten Etappe entschieden.
 
@@ -865,3 +871,14 @@ der Sitzung der genannten Etappe entschieden.
     (wöchentlich oder monatlich von/bis, Ausnahmen aus einer Kalendertabelle) statt neuer Blöcke. Grundsatz dazu:
     Die Blocksprache bleibt geschlossen und nicht frei programmierbar (1); was sie nicht ausdrückt, kommt als Befehl
     des Kerns oder eines Plugins dazu.
+43. **Grenze des Zusammensetzbaren (A1, P6a.1):** Der Assistent erzeugt zur Laufzeit nur, was sich aus Befehlen,
+    Blöcken, Formeln und den Kartenarten (Nr. 53) zusammensetzen lässt; neue Fachlogik (Terminserien, Konfliktprüfung,
+    Preislogik) und neue Bedienformen entstehen nicht im Gespräch. Das ist gewollt: Geschlossen heisst prüfbar, mit
+    Vorschau, Rücknahme und ohne Datensätze beim Modell (1, AI_AGENTS.md §5.1). Beispiel für eine Bedienform ist die
+    Lagertafel mit Drag and Drop aus dem Beispiel-Plugin der Lager-Demo: Sie bleibt eine Plugin-Seite; als
+    konfigurierbare Ansichtsart wäre sie denkbar, ob sie ausserhalb der Demo gebraucht wird, ist offen. Zu klären:
+    (a) **Die Grenze benennen.** Wie erkennt und sagt der Assistent, dass ein Wunsch nicht abbildbar ist und welcher
+    Baustein fehlt, statt etwas Halbes vorzuschlagen? Grundlage sind die Meldungen des Prüfers; wo es einen passenden
+    Befehl eines Plugins gibt, verweist er darauf (Frage 41). (b) **Nicht abbildbare Wünsche zählen.** Ein Protokoll
+    ohne Datensatzwerte (Art des Wunsches, fehlender Baustein, App) zeigt, welcher Befehl oder welche Ansichtsart als
+    Nächstes den meisten Nutzen brächte. Wer sieht es, und wie lange wird es aufbewahrt?
