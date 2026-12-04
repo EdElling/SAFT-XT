@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 04.12.2026, Fragen 10–18 entschieden am selben Tag; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22) und offene Fragen 23–40 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen noch ohne Issues · Backlog: B-142
+Stand: 04.12.2026, Fragen 10–18 entschieden am selben Tag; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24) und offene Fragen 25–40 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen noch ohne Issues · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -126,13 +126,25 @@ und `SaftPlugin::commands()`, wie `WorkType` und `TaskType`):
 |---|---|
 | `key()` | stabiler Schlüssel, z. B. `record.update` |
 | `label()`, `describe(array $input)` | Name und Satz in Worten je Sprache (für Freigabe und Protokoll) |
-| `inputSchema()`, `outputSchema()` | JSON-Schema; Tabellen und Felder als Namen, in der App-Definition als stabile Schlüssel |
+| `inputSchema()`, `outputSchema()` | JSON-Schema; Tabellen und Felder als Namen, in der App-Definition als stabile Schlüssel. Das Ausgabeschema nennt **je Eigenschaft die Datenstufe** (Nr. 53); ohne Angabe gilt Stufe 3 |
 | `effect()` | `read`, `write`, `structure`, `external` (Wirkungsklasse) |
 | `authorize(Actor, array $input)` | Rechte und Zeilenrechte des handelnden Akteurs (5.4) |
 | `trial()` | `real` (über `RecordWriter::trial()`), `describe` (nur beschreiben) oder `none` |
 | `undo()` | `change_set` (über den Kopf je Kennung), `trash` (Papierkorb), `none` |
-| `dataLevel()` | Datenstufe des Ergebnisses für die KI (AI_AGENTS 5.2) |
-| `run(array $input, CommandContext): CommandResult` | Ausführung; Ergebnis mit Zählungen, angelegten Schlüsseln, Hinweisen |
+| `dataLevel()` | kleinste Datenstufe, ab der der Befehl dem Modell etwas liefert (AI_AGENTS 5.2); was es sieht, bestimmt die Stufe je Eigenschaft im Ausgabeschema |
+| `run(array $input, CommandContext): CommandResult` | Ausführung; **ein** vollständiges Ergebnis nach dem Ausgabeschema (Zählungen, angelegte Schlüssel, Hinweise) und die Beschreibung der Karte; der Befehl filtert nie selbst (Nr. 53) |
+
+**Sichten eines Ergebnisses** (Nr. 53, Fragen 23 und 24): SAFT leitet an einer Stelle ab, wer was bekommt.
+
+| Sicht | Für | Inhalt |
+|---|---|---|
+| Prozess | Variablen (`@name`), nächster Schritt | alles |
+| Modell | Agent im Chat, MCP | nur Eigenschaften bis zur Höchst-Datenstufe (zentraler Projektor); Fehler als Code, Feldname und Anzahl |
+| Person | Chat, Vorschau eines Laufs, Instanzseite | eine **Karte**: Art, Titel und ein Verweis (Auswahl nach Nr. 52, Datensatz, Instanz, Auswertungsdefinition, Datei), aufgelöst beim Anzeigen mit den aktuellen Rechten der Person |
+| Protokoll | `process_steps`, Sitzung | Zählungen, Codes, Verweise; keine Datensatzwerte |
+
+Die Kartenarten sind ein geschlossener Satz, von SAFT gerendert: Zahl, Trefferliste, Datensatz, Auswahl, Vorschau
+vorher → nachher, Auswertung, Datei, Anleitung mit Links, Instanz, Fehler. Plugin-Befehle verwenden diese Arten.
 
 Befehle mit `undo: none` und Wirkung `external` oder `structure` gelten als **heikel**: Der Prüfer setzt in Prozessen,
 die nicht von der Person selbst ausgelöst sind, einen Haltepunkt davor (6.5), und Agenten-Vorschläge zeigen sie einzeln.
@@ -216,7 +228,7 @@ Prozesse, gemeinsam mit B-020 Z4 (#142); siehe RULES.md §5.
 | Prozess | Schritt (6.2) | – |
 | KI-Agent | Werkzeug; lesende Befehle direkt, schreibende nur als Teil eines Vorschlags (11); welche Befehle es gibt, bestimmt der Modus (Daten oder Gestalten, Nr. 51) | je Befehl, Höchststufe nach Anbieter |
 | Plugin | `Saft::command($key, $input)` als Person, mit Probelauf (Plugin-API Minor, ab P1a); eigene Befehle über `SaftPlugin::commands()` ab P7 (Frage 15) | – |
-| REST-API (B-023), MCP (B-033) | Endpunkt bzw. Werkzeug je Befehl, Token je Person | je Befehl |
+| REST-API (B-023), MCP (B-033) | Endpunkt bzw. Werkzeug je Befehl, Token je Person | REST ist das Programm der Person: volle Ausgabe mit ihren Rechten. MCP ist ein Modell-Kanal: Projektor mit Datenstufe (Nr. 53) |
 
 Die Werkzeugschicht aus AI_AGENTS V2 geht damit im Befehlskatalog auf: Ein Werkzeug ist ein Befehl mit Beschreibung
 für das Modell. Werkzeuge, die keine Befehle sind (`schema`, `pages`, `validate`, `propose_process`, die Werkzeuge des
@@ -658,6 +670,8 @@ Festgehalten am 04.12.2026 in `docs/ARCHITECTURE.de.md`/`.md`, umgesetzt ab den 
   präzisiert Nr. 37 für die Lesestellen der Engine).
 - **Nr. 50** Die Instanz ist der Kopf je Kennung; eine Rücknahme-Arbeit für Sammeländerung, Prozesse und Agent (7.6;
   erweitert Nr. 28, löst den Verweis in Nr. 29 ein).
+- **Nr. 53** Ein Ergebnis, zentral abgeleitete Sichten (Prozess, Modell, Person, Protokoll); Datenstufe je Eigenschaft
+  im Ausgabeschema; die Karte ist ein Verweis, aufgelöst beim Anzeigen; geschlossene Kartenarten (5.1).
 - **Nr. 52** Eine Auswahlsprache: Formelbedingung im Kontext „Auswahl“, Vorfilter in der Datenbank, Nachfilter in PHP,
   Klassen, eine Textregel für Bedingungen, Sprunglink als vorübergehender Filter (6.3).
 - **Nr. 51** Ein Assistent, zwei Modi (Daten, Gestalten); persönliche Definitionen laufen als ihre Eigentümerin, für
@@ -670,13 +684,13 @@ Jede Etappe ist in einer Sitzung abschliessbar; der Detailplan entsteht in deren
 
 | Etappe | Inhalt | Setzt voraus | Umfang | Ergebnis für Anwender |
 |---|---|---|---|---|
-| **P1a Befehle und Läufe** | Befehlsvertrag, Register, Ausführer (Datensätze über den Writer, Herkunft `process`, Idempotenz, Grenzen); Befehle `record.search/get/count/create/update/delete/restore`, `notify`; `saft-process/1` mit `kind: run`; `ProcessValidator`; Kontext „Auswahl“ mit Übersetzer, Klassen und Konformitätstest (Nr. 52), Filter „Auswahl“ der Datenansicht; Tabellen `process_definitions`, `process_versions`, `process_instances`, `process_steps`; `select`, `preview`, `foreach`, `command`, `if`; Startdialog, Vorschau, Ausführung als `ProcessWork`, Instanzseite; Recht *Prozesse: verwalten* (vorläufig nur Administration, Frage 7) und je Definition; Freigabe mit deklarierter Wirkung, geprüft bei jedem Start (Frage 17); `Saft::command()` (Plugin-API Minor, Frage 15) | – | gross | Mahnlauf ohne Plugin (Mahnstufe, Gebühr, Benachrichtigung) |
+| **P1a Befehle und Läufe** | Befehlsvertrag, Register, Ausführer (Datensätze über den Writer, Herkunft `process`, Idempotenz, Grenzen); Befehle `record.search/get/count/create/update/delete/restore`, `notify`; `saft-process/1` mit `kind: run`; `ProcessValidator`; Kontext „Auswahl“ mit Übersetzer, Klassen und Konformitätstest (Nr. 52), Filter „Auswahl“ der Datenansicht; Ausgabeschema mit Datenstufe je Eigenschaft samt Test, Karten Trefferliste, Vorschau und Instanz (Nr. 53); Tabellen `process_definitions`, `process_versions`, `process_instances`, `process_steps`; `select`, `preview`, `foreach`, `command`, `if`; Startdialog, Vorschau, Ausführung als `ProcessWork`, Instanzseite; Recht *Prozesse: verwalten* (vorläufig nur Administration, Frage 7) und je Definition; Freigabe mit deklarierter Wirkung, geprüft bei jedem Start (Frage 17); `Saft::command()` (Plugin-API Minor, Frage 15) | – | gross | Mahnlauf ohne Plugin (Mahnstufe, Gebühr, Benachrichtigung) |
 | **P1b Rücknahme, Zeitplan, Belege** | Kopf je Kennung mit Rücknahme-Arbeit (gemeinsam mit `BulkUndo`), `create_each`, `@name`, `record.update_where`, `document.generate` mit Sammel-PDF/ZIP, Aufgabenart „Prozess starten“, flüchtige Definition als **persönliche Definition** speichern (Eigentümerin, Recht *Eigene Automatisierungen*, Start als Eigentümerin; Nr. 51) | P1a; Zeitplan auf Webspace: #54 | mittel | Rechnungslauf Musikschule (B-137), monatlicher Lauf, Rücknahme |
 | **P2 Regeln** | `kind: rule` nach RULES.md: Phase vorher (`reject`, `set`), nachher mit Befehlen in der Transaktion, `changed()`, `old()`, `user()`/`has_role()` mit Z4 (#142), sofortige Prüfung der Freigaben bei Änderungen an Rollen, Rechten und Konten (Frage 17), Ketten und Kreise, `rule_runs`, Probelauf, Formular „Wenn … dann“; persönliche Benachrichtigung (RULES.md §4.1) | P1a | gross | Regeln ohne Plugin (Kurs voll, Lieferung anlegen, Mindestbestand) |
 | **P3 Wartepunkte und Menschen** | `kind: process`, `wait`, `human`, `call`, `process.start` aus Regeln, `repeat`, `process_waits`, `human_tasks`, Meine Aufgaben mit Widget, Aufgabenart „Prozesse fortsetzen“, Versionen, Kontrolle (7.7) | P2; Web-Cron #54 | gross | Freigabeabläufe, Fristen, Wiedervorlagen |
 | **P4 Ganze Fachanwendung** | Befehle für Auswertungen, Export, Import, Dokumente, Dateien, `mail`, `work.start` mit `DescribesParameters`, Strukturbefehle; Haltepunkte für heikle Befehle | P1b | mittel | Abläufe über Auswertungen, Import und Versand |
 | **P5 App-Definition und Editor** | Definitionen in `saft-app/1` (Export, Installieren, Aktualisieren, stabile Schlüssel), Blockeditor, Zusammenfassung in Sätzen für alle Arten, Nutzungen im Table-Designer | P3; i18n E3 #81 | mittel | Prozesse als Teil einer App |
-| **P6a Assistent · Daten** | AI_AGENTS A1 und A3 auf dem Befehlskatalog: Werkzeuge aus Befehlen mit Datenstufe, Register nach Modus, Entwurf in Schritten, `propose_process`, Freigabe mit Grenzen (Stufen A und B), `process.status`/`pause`, Herkunft `assistant`, Sitzung, persönliche Definition und Antrag aus dem Chat, Rechte *Assistent: Daten bearbeiten* (Nr. 51) | P4; A1 aus AI_AGENTS; B-172 (#20) hilfreich | gross | Ad-hoc-Prozesse aus Worten, eigene Routinen |
+| **P6a Assistent · Daten** | AI_AGENTS A1 und A3 auf dem Befehlskatalog: Werkzeuge aus Befehlen mit Datenstufe, Register nach Modus, Projektor für die Modell-Sicht, Karten im Chat über Kennungen, Auswahlkarte mit Rückfluss als Parameter „Datensatz“ (Nr. 53), Entwurf in Schritten, `propose_process`, Freigabe mit Grenzen (Stufen A und B), `process.status`/`pause`, Herkunft `assistant`, Sitzung, persönliche Definition und Antrag aus dem Chat, Rechte *Assistent: Daten bearbeiten* (Nr. 51) | P4; A1 aus AI_AGENTS; B-172 (#20) hilfreich | gross | Ad-hoc-Prozesse aus Worten, eigene Routinen |
 | **P6b Assistent · Gestalten** | Regeln, Läufe und Prozesse für alle aus Worten im Bereich „Automatisierung“, Anträge prüfen; die vorhandenen Assistenten (Tabellen, Auswertungen, Vorlagen) zusätzlich als Werkzeuge, der App-Designer als oberste Ebene (APPS.md §7.1); Modell je Werkzeug und Modus; Recht *Assistent: App gestalten* (Nr. 51) | P6a, P5; B-178 für den App-Designer | gross | Gestaltung einer App im Gespräch |
 | **P7 Nach aussen** | MCP (`laravel/mcp`) und REST-API (B-023, #26) über den Katalog, `webhook` (B-060, #51), Befehle aus Plugins (`SaftPlugin::commands()`, `Saft::command()`) | P6a bzw. P4 | offen | externe Agenten und Systeme |
 
@@ -691,8 +705,8 @@ verwaltet; bis dahin nur die Administration. #54 (Web-Cron) vor dem Zeitplan in 
 ## 16. Offene Fragen
 
 Die Fragen 1 bis 9 stammen aus RULES.md §13 (Nummern unverändert), 10 bis 18 sind vom 04.12.2026. Die Fragen 19 bis
-21 hält Nr. 51 fest; 22 bis 40 stammen aus dem Review der Konzepte vom 04.12.2026. Frage 22 ist entschieden (Nr. 52),
-23 bis 40 sind **offen**. Sie werden in
+21 hält Nr. 51 fest; 22 bis 40 stammen aus dem Review der Konzepte vom 04.12.2026. Die Fragen 22 (Nr. 52), 23 und 24 (Nr. 53) sind entschieden,
+30 zum Teil; die übrigen sind **offen**. Sie werden in
 der Sitzung der genannten Etappe entschieden.
 
 1. **Syntax:** Formelsprache gesetzt, Bausteine zusätzlich? **Entschieden 04.12.2026:** Die Formel ist die Wahrheit;
@@ -755,12 +769,14 @@ der Sitzung der genannten Etappe entschieden.
     übersetzbar, gemischt, nur PHP; Text in Bedingungen ohne Gross-/Kleinschreibung; Zeilenrechte der handelnden
     Person auch in Pfaden und `exists`; Sprunglink als vorübergehender Filter „Auswahl“ (6.3). Umfang in P1a wie in
     6.3. Der „Erweiterte Filter“ für Anwenderinnen ist B-213 (EdElling/SAFT-XT-planung#163).
-23. **Zwei Kanäle je Ergebnis (P1a, P6a):** „Treffer sieht nur die Person“ ist ein Grundsatz, kein Vertrag. Bekommt
-    `CommandResult` eine Sicht für das Modell (nach Datenstufe) und eine für die Person (von SAFT gerenderte Karte
-    im Chat)?
-24. **Fehler aus dem Probelauf für das Modell (P6a):** Fehler der Prüfung je Treffer sieht nur die Person; der Agent
-    kann einen gescheiterten Vorschlag dann nicht nachbessern. Vorschlag: auf Stufe 1 die Codes der
-    `BusinessRuleException` mit Anzahl, ohne Werte.
+23. **Zwei Kanäle je Ergebnis (P1a, P6a):** „Treffer sieht nur die Person“ war ein Grundsatz, kein Vertrag.
+    **Entschieden 04.12.2026 (Nr. 53):** Der Befehl liefert ein vollständiges Ergebnis; SAFT leitet zentral die
+    Sichten Prozess, Modell, Person und Protokoll ab. Datenstufe je Eigenschaft im Ausgabeschema, ohne Angabe Stufe 3,
+    mit Test. Die Karte ist ein Verweis, aufgelöst beim Anzeigen mit den aktuellen Rechten; geschlossene Kartenarten,
+    auch für Plugins; im Chat über Kennungen im Antworttext; die Wahl der Person fliesst als undurchsichtiger Verweis
+    zurück und wird Parameter der Art „Datensatz“ (5.1).
+24. **Fehler aus dem Probelauf für das Modell (P6a):** **Entschieden 04.12.2026 (Nr. 53):** Die Person sieht die
+    Meldungen je Treffer, das Modell Code der `BusinessRuleException`, Feldname und Anzahl, ohne Werte.
 25. **Befehle, die Arbeiten starten (P4):** `import.start`, `export.start`, `document.generate`, `work.start` und
     grosse `record.update_where` passen nicht in „ein Stück, eine Transaktion“ (7.4), weil eine Transaktion nicht
     über Arbeitsschritte reicht (Nr. 33). Braucht es einen Wartepunkt „auf eine Arbeit warten“ (6.2)?
@@ -779,9 +795,11 @@ der Sitzung der genannten Etappe entschieden.
 29. **Wartepunkte, Sperre und Wiederherstellen (P3):** `wait when` mit Feldern des Haupt-Datensatzes oder Aggregaten
     wird nicht geweckt, wenn sich nur der andere Datensatz ändert. Was geschieht mit laufenden Instanzen bei
     App-Sperre (Nr. 33), Wiederherstellen (Nr. 34), App-Sicherung und Aktualisieren einer App?
-30. **Nr. 47 nach aussen (P7):** REST und MCP nutzen beide ein Token je Person. Woran erkennt SAFT, dass ein Agent
-    über MCP schreibende Befehle nur über einen Vorschlag nutzen darf, ein Programm über REST aber direkt? `schema`,
-    `validate` und `propose_process` liegen in `app/Ai/Tools`, externe Agenten brauchen sie ebenfalls.
+30. **Nr. 47 nach aussen (P7):** REST und MCP nutzen beide ein Token je Person. **Zum Teil entschieden 04.12.2026
+    (Nr. 53):** MCP ist ein Modell-Kanal (Projektor mit Datenstufe), REST das Programm der Person (volle Ausgabe mit
+    ihren Rechten). **Offen bis P7:** Woran erkennt SAFT den Kanal eines Tokens, und dürfen Agenten über MCP
+    schreibende Befehle nur über einen Vorschlag nutzen? `schema`, `validate` und `propose_process` liegen in
+    `app/Ai/Tools`, externe Agenten brauchen sie ebenfalls.
 31. **Überwachen ohne Person (P6a):** Sitzungen folgen den Eingaben der Person. Wer löst eine Runde des Agenten aus,
     wenn niemand da ist, und zu wessen Budget? Vorschlag: Meldungen kommen ohne KI von SAFT; der Agent fasst beim
     nächsten Besuch zusammen.

@@ -1,6 +1,6 @@
 # Architektur-Review: Voraussetzungen für KI-Agenten in SAFT XT
 
-Stand: 27.11.2026, nachgeführt 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146; Begriffe im Text angeglichen, Abschnitt 13 „Profile“ mit ARCHITECTURE Nr. 51) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
+Stand: 27.11.2026, nachgeführt 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146; Begriffe im Text angeglichen, Abschnitt 13 „Profile“ mit ARCHITECTURE Nr. 51; Auswahlsprache Nr. 52, Sichten eines Ergebnisses Nr. 53) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
 
 > **Nachgeführt 04.12.2026 (#146):** B-142 ist zur Prozess-Engine mit Befehlskatalog erweitert worden
 > ([PROCESSES.md](PROCESSES.md)). Der Text unten ist darauf angeglichen: (1) Die Werkzeugschicht (V2) wird aus dem
@@ -201,6 +201,15 @@ Statt zwei Architekturen („mit“ und „ohne“ Daten) gibt es **eine Werkzeu
 Jedes Werkzeug deklariert, welche Stufe es braucht; die Installation legt die Höchststufe fest. Ein Werkzeug über der
 Höchststufe existiert für das Modell nicht.
 
+**Entschieden 04.12.2026 (ARCHITECTURE Nr. 53):** Die Stufe steht **je Eigenschaft im Ausgabeschema** eines Befehls,
+nicht nur je Werkzeug. Der Befehl liefert ein vollständiges Ergebnis und filtert nie selbst; ein zentraler Projektor
+gibt dem Modell nur die Eigenschaften bis zur Höchststufe (ohne Angabe gilt Stufe 3). `record.search` gibt es damit
+auch auf Stufe 1: Das Modell sieht die Anzahl, die Person die Trefferliste als Karte. Die Stufe des Werkzeugs ist die
+kleinste, ab der es dem Modell überhaupt etwas liefert. Karten sind Verweise, die SAFT beim Anzeigen mit den Rechten
+der Person auflöst; das Modell zeigt sie über Kennungen im Antworttext. Wählt die Person auf einer Auswahlkarte einen
+Datensatz, bekommt das Modell einen undurchsichtigen Verweis und setzt ihn als Parameter der Art „Datensatz“ ein.
+Fehler eines Probelaufs sieht das Modell als Code, Feldname und Anzahl (PROCESSES.md §5.1, Fragen 23 und 24).
+
 | Stufe | Was das Modell sieht | Werkzeuge | Heute |
 |---|---|---|---|
 | 0 | Schema, Regeln, Rechte, Menü, Handbücher, Läufe, Vorlagen | `schema`, `pages`, `validate`, `process.list`, `propose_process` | ja, alle Assistenten |
@@ -259,7 +268,9 @@ nicht verbaut werden:
    oder Register ändern.
 3. Die Einstellungen kennen eine Höchststufe je Installation und einen Anbieter je Assistent (B-128); Vorgabe
    „Stufe 3 nur bei lokalem Anbieter“.
-4. Die Sitzungstabelle (V4) kann Werkzeugergebnisse mit Daten aufnehmen und hat dann eine Aufbewahrungsfrist.
+4. Die Sitzungstabelle (V4) kann Werkzeugergebnisse mit Daten aufnehmen und hat dann eine Aufbewahrungsfrist. Bis
+   Stufe 2 enthält sie keine Datensatzwerte: gespeichert werden die Modell-Sicht und die Beschreibung der Karte als
+   Verweis (Nr. 53).
 
 **Ein Treiber, nicht einer je Modell.** Die OpenAI-kompatible Chat-Completions-Schnittstelle ist der De-facto-Standard
 lokaler Server: Ollama, vLLM, llama.cpp-Server, LM Studio und LocalAI sprechen `/v1/chat/completions` mit `tools` und
@@ -356,7 +367,7 @@ nutzt der Agent nur in einem freigegebenen Vorschlag (Frage 13, entschieden).
 | `process.preview(run, params)` | 1 | B-142 Vorschau | Zahlen und Summen, keine Treffer |
 | `match_document(file, table, rule)` | 1 | 5.4 | Anzahl Kandidaten und Güte |
 | `report.run(id)` | 3 (Zeilen) oder 1 (nur Summen) | gespeicherte Auswertung mit Recht | Zeilen begrenzt |
-| `record.search(table, filters, sort, limit, fields)`, `record.get(table, id)` | 3 | `DataTable::query()`/`find()` | Limit (Vorgabe 50, Maximum 200) |
+| `record.search(table, filters, sort, limit, fields)`, `record.get(table, id)` | 1 (Anzahl; Treffer nur als Karte für die Person), Zeilen und Werte 3 (Nr. 53) | `DataTable::query()`/`find()` | Limit (Vorgabe 50, Maximum 200) |
 
 **Dieselbe Schicht nach aussen:** MCP-Server (B-033) und REST-API (B-023) sind zwei weitere Oberflächen derselben
 Befehle. Wer sie als eine Schicht baut, bekommt drei Zugänge für den Preis von einem, und ein externer Agent kann

@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 04.12.2026 (B-142 Konzept Prozesse, Assistenten-Profile, Auswahlsprache; Entscheidungen bis Nr. 52) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 04.12.2026 (B-142 Konzept Prozesse, Assistenten-Profile, Auswahlsprache, Sichten eines Ergebnisses; Entscheidungen bis Nr. 53) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -981,3 +981,39 @@ durch Nr. n“ markiert.
     Lesestellen mit `scope: person` bzw. `system`. Die Filter der Auswertungen bleiben, wie sie sind. Die
     Filterdefinition aus AI_AGENTS.md V5 entfällt; ein „Erweiterter Filter“ für Anwenderinnen auf demselben Filter ist
     ein eigenes Thema (B-213, EdElling/SAFT-XT-planung#163).
+
+53. **Ein Ergebnis, zentral abgeleitete Sichten; die Karte ist ein Verweis** (04.12.2026, B-142, B-051, PROCESSES.md
+    §5.1 und Fragen 23, 24, AI_AGENTS.md §5.2; Vertrag ab P1a, Projektor und Karten im Chat ab P6a). Ein Befehl
+    (Nr. 47) liefert **ein** vollständiges Ergebnis nach seinem Ausgabeschema und filtert nie selbst. Daraus leitet
+    SAFT an einer Stelle die Sichten ab: **Prozess** (alles, für Variablen und den nächsten Schritt), **Modell** (nur
+    Eigenschaften bis zur Höchst-Datenstufe), **Person** (eine Karte) und **Protokoll** (Zählungen, Codes, Verweise,
+    keine Werte; `process_steps` und Sitzung). Die **Datenstufe steht je Eigenschaft im Ausgabeschema**; ein zentraler
+    Projektor erzeugt die Modell-Sicht. Eine Eigenschaft ohne Angabe gilt als Stufe 3, ein Test verlangt die Angabe
+    für jeden Befehl; Schlüssel von Datensätzen sind Stufe 3. Die Datenstufe eines Befehls ist die kleinste Stufe, ab
+    der er dem Modell überhaupt etwas liefert. Eine **Karte** besteht aus Art, Titel und einem **Verweis** (Auswahl
+    nach Nr. 52, Datensatz, Instanz, Auswertungsdefinition, Datei einer Arbeit); SAFT löst ihn beim Anzeigen mit den
+    aktuellen Rechten und Zeilenrechten der Person auf, Aktionen auf der Karte (in der Datenansicht öffnen,
+    exportieren, als Auswertung speichern) führt SAFT mit den Rechten der Person aus. Die Kartenarten sind ein
+    **geschlossener Satz**, von SAFT gerendert: Zahl, Trefferliste, Datensatz, Auswahl, Vorschau vorher → nachher,
+    Auswertung, Datei, Anleitung mit Links, Instanz, Fehler; das Modell schreibt nie HTML, Plugin-Befehle verwenden
+    diese Arten. Dieselben Karten zeigen die Vorschau eines Laufs und die Instanzseite. Im Chat bekommt jedes
+    Werkzeugergebnis eine **Kennung**; das Modell verweist im Antworttext darauf, SAFT setzt die Karte ein, eine
+    unbekannte Kennung fällt weg (wie `HelpAssistant::checkLinks()`), Zwischenschritte bleiben in der Schrittanzeige.
+    Wählt die Person auf einer Auswahlkarte einen Datensatz, erfährt das Modell nur, dass gewählt wurde, und bekommt
+    einen **undurchsichtigen Verweis**, den es als Parameter der Art „Datensatz“ in die Definition setzt; SAFT bindet
+    ihn bei der Freigabe an den Schlüssel. **Fehler** folgen demselben Vertrag: Die Person sieht die Meldungen je
+    Treffer, das Modell Code der `BusinessRuleException`, Feldname und Anzahl. Nach aussen gilt **MCP als
+    Modell-Kanal** (Projektor mit Datenstufe), **REST als Programm der Person** (volle Ausgabe mit ihren Rechten).
+    *Warum:* „Treffer sieht nur die Person“ war ein Grundsatz ohne Vertrag. Eine Stufe je Befehl ist zu grob:
+    `record.search` liefert Anzahl und Zeilen, auf Stufe 1 gäbe es den Befehl für das Modell gar nicht, obwohl die
+    Person die Liste sehen soll. Filtert jeder Befehl selbst, wird es bei einem neuen oder einem Plugin-Befehl
+    vergessen; ohne Angabe Stufe 3 macht das Vergessen ungefährlich. Eine Kopie der Treffer im Verlauf zeigte später
+    gelöschte oder nicht mehr erlaubte Datensätze und brauchte schon auf Stufe 1 eine Aufbewahrungsfrist. Freie
+    Darstellung durch das Modell hiesse, dass die Daten durch das Modell müssen. Mit dem undurchsichtigen Verweis
+    bleibt „die Definition enthält keine Schlüssel“ wahr, und „die Rechnung von Müller“ geht trotzdem auf Stufe 1; mit
+    Fehlercodes kann der Agent einen gescheiterten Vorschlag nachbessern. *Folge:* `CommandResult` trägt die Ausgabe
+    nach Schema und die Beschreibung der Karte; `outputSchema()` nennt die Stufe je Eigenschaft. Sitzung und
+    Schrittprotokoll enthalten bis Stufe 2 keine Datensatzwerte, die Aufbewahrungsfrist für Sitzungen betrifft nur
+    Stufe 3. Ein alter Chat zeigt bei Karten den heutigen Stand; Zahlen bleiben die von damals. Die Schwelle für
+    kleine Anzahlen (AI_AGENTS.md Frage 1) hat ihren einen Ort im Projektor. Eigene Kartenarten für Plugins und
+    „Schreiben nur über einen Vorschlag“ für externe Agenten (PROCESSES.md Frage 30) bleiben offen bis P7.

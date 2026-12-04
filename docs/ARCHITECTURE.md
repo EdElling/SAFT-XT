@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 4 December 2026 (B-142 process concept, assistant profiles, selection language; decisions up to no. 52) · For: core development, plugin development, AI agents
+As of: 4 December 2026 (B-142 process concept, assistant profiles, selection language, views of a result; decisions up to no. 53) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -941,3 +941,37 @@ no. n".
     aggregate). New read sites with `scope: person` or `system`. Report filters stay as they are. The filter
     definition from AI_AGENTS.md V5 is dropped; an “advanced filter” for users on the same filter is a separate topic
     (B-213, EdElling/SAFT-XT-planung#163).
+
+53. **One result, centrally derived views; the card is a reference** (4 December 2026, B-142, B-051, PROCESSES.md
+    §5.1 and questions 23, 24, AI_AGENTS.md §5.2; contract from P1a, projector and cards in the chat from P6a). A
+    command (no. 47) returns **one** complete result according to its output schema and never filters itself. From
+    it SAFT derives the views in one place: **process** (everything, for variables and the next step), **model**
+    (only properties up to the maximum data level), **person** (a card) and **log** (counts, codes, references, no
+    values; `process_steps` and session). The **data level is stated per property in the output schema**; a central
+    projector produces the model view. A property without a level counts as level 3, a test requires the level for
+    every command; record keys are level 3. The data level of a command is the lowest level from which it gives the
+    model anything at all. A **card** consists of kind, title and a **reference** (selection per no. 52, record,
+    instance, report definition, file of a work item); SAFT resolves it when displaying, with the person's current
+    permissions and row access, and runs actions on the card (open in the data view, export, save as report) with the
+    person's permissions. The card kinds are a **closed set**, rendered by SAFT: number, hit list, record, choice,
+    preview before → after, report, file, instructions with links, instance, error; the model never writes HTML,
+    plugin commands use these kinds. The same cards show the preview of a run and the instance page. In the chat
+    every tool result gets an **ID**; the model refers to it in its answer, SAFT inserts the card, an unknown ID is
+    dropped (like `HelpAssistant::checkLinks()`), intermediate steps stay in the step display. When the person picks a
+    record on a choice card, the model only learns that a choice was made and gets an **opaque reference** that it
+    puts into the definition as a parameter of kind “record”; SAFT binds it to the key on approval. **Errors** follow
+    the same contract: the person sees the messages per hit, the model the code of the `BusinessRuleException`, field
+    name and count. Towards the outside, **MCP counts as a model channel** (projector with data level), **REST as the
+    person's program** (full output with the person's permissions). *Why:* “only the person sees the hits” was a
+    principle without a contract. One level per command is too coarse: `record.search` returns count and rows; at
+    level 1 the command would not exist for the model at all, although the person should see the list. If every
+    command filters itself, a new or a plugin command will forget it; level 3 without a stated level makes forgetting
+    harmless. A copy of the hits in the history would later show deleted or no longer permitted records and would
+    need a retention period already at level 1. Free rendering by the model would mean the data has to pass through
+    the model. With the opaque reference, “the definition contains no keys” stays true and “Müller's invoice” still
+    works at level 1; with error codes the agent can repair a failed proposal. *Consequence:* `CommandResult` carries
+    the output per schema and the description of the card; `outputSchema()` states the level per property. Session
+    and step log contain no record values up to level 2; the retention period for sessions concerns level 3 only. An
+    old chat shows today's state in cards; numbers stay those of the time. The threshold for small counts
+    (AI_AGENTS.md question 1) has its one place in the projector. Custom card kinds for plugins and “writing only
+    through a proposal” for external agents (PROCESSES.md question 30) stay open until P7.
