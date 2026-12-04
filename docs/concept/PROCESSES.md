@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 04.12.2026, Fragen 10–18 entschieden am selben Tag; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24) und offene Fragen 25–40 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen noch ohne Issues · Backlog: B-142
+Stand: 04.12.2026, Fragen 10–18 entschieden am selben Tag; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38) und offene Fragen 25–40 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen noch ohne Issues · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -679,34 +679,57 @@ Festgehalten am 04.12.2026 in `docs/ARCHITECTURE.de.md`/`.md`, umgesetzt ab den 
 
 ## 15. Etappen
 
-Jede Etappe ist in einer Sitzung abschliessbar; der Detailplan entsteht in deren Sitzung. P1 ist für sich nützlich
-(Mahnlauf ohne Plugin) und legt Katalog, Definition, Instanz und Kopf so an, dass P2 bis P7 sie nur erweitern.
+Jede Etappe ist in einer Sitzung abschliessbar; der Detailplan entsteht in deren Sitzung. Die Tabelle steht in der
+**Reihenfolge der Umsetzung** (Frage 38, entschieden 04.12.2026); Beginn nach v0.15.0. P1 ist für sich nützlich
+(Mahnlauf ohne Plugin) und legt Katalog, Definition, Instanz und Kopf so an, dass die späteren Etappen sie nur
+erweitern. A1 ist die Etappe aus AI_AGENTS.md §8.
 
-| Etappe | Inhalt | Setzt voraus | Umfang | Ergebnis für Anwender |
-|---|---|---|---|---|
-| **P1a Befehle und Läufe** | Befehlsvertrag, Register, Ausführer (Datensätze über den Writer, Herkunft `process`, Idempotenz, Grenzen); Befehle `record.search/get/count/create/update/delete/restore`, `notify`; `saft-process/1` mit `kind: run`; `ProcessValidator`; Kontext „Auswahl“ mit Übersetzer, Klassen und Konformitätstest (Nr. 52), Filter „Auswahl“ der Datenansicht; Ausgabeschema mit Datenstufe je Eigenschaft samt Test, Karten Trefferliste, Vorschau und Instanz (Nr. 53); Tabellen `process_definitions`, `process_versions`, `process_instances`, `process_steps`; `select`, `preview`, `foreach`, `command`, `if`; Startdialog, Vorschau, Ausführung als `ProcessWork`, Instanzseite; Recht *Prozesse: verwalten* (vorläufig nur Administration, Frage 7) und je Definition; Freigabe mit deklarierter Wirkung, geprüft bei jedem Start (Frage 17); `Saft::command()` (Plugin-API Minor, Frage 15) | – | gross | Mahnlauf ohne Plugin (Mahnstufe, Gebühr, Benachrichtigung) |
-| **P1b Rücknahme, Zeitplan, Belege** | Kopf je Kennung mit Rücknahme-Arbeit (gemeinsam mit `BulkUndo`), `create_each`, `@name`, `record.update_where`, `document.generate` mit Sammel-PDF/ZIP, Aufgabenart „Prozess starten“, flüchtige Definition als **persönliche Definition** speichern (Eigentümerin, Recht *Eigene Automatisierungen*, Start als Eigentümerin; Nr. 51) | P1a; Zeitplan auf Webspace: #54 | mittel | Rechnungslauf Musikschule (B-137), monatlicher Lauf, Rücknahme |
-| **P2 Regeln** | `kind: rule` nach RULES.md: Phase vorher (`reject`, `set`), nachher mit Befehlen in der Transaktion, `changed()`, `old()`, `user()`/`has_role()` mit Z4 (#142), sofortige Prüfung der Freigaben bei Änderungen an Rollen, Rechten und Konten (Frage 17), Ketten und Kreise, `rule_runs`, Probelauf, Formular „Wenn … dann“; persönliche Benachrichtigung (RULES.md §4.1) | P1a | gross | Regeln ohne Plugin (Kurs voll, Lieferung anlegen, Mindestbestand) |
-| **P3 Wartepunkte und Menschen** | `kind: process`, `wait`, `human`, `call`, `process.start` aus Regeln, `repeat`, `process_waits`, `human_tasks`, Meine Aufgaben mit Widget, Aufgabenart „Prozesse fortsetzen“, Versionen, Kontrolle (7.7) | P2; Web-Cron #54 | gross | Freigabeabläufe, Fristen, Wiedervorlagen |
-| **P4 Ganze Fachanwendung** | Befehle für Auswertungen, Export, Import, Dokumente, Dateien, `mail`, `work.start` mit `DescribesParameters`, Strukturbefehle; Haltepunkte für heikle Befehle | P1b | mittel | Abläufe über Auswertungen, Import und Versand |
-| **P5 App-Definition und Editor** | Definitionen in `saft-app/1` (Export, Installieren, Aktualisieren, stabile Schlüssel), Blockeditor, Zusammenfassung in Sätzen für alle Arten, Nutzungen im Table-Designer | P3; i18n E3 #81 | mittel | Prozesse als Teil einer App |
-| **P6a Assistent · Daten** | AI_AGENTS A1 und A3 auf dem Befehlskatalog: Werkzeuge aus Befehlen mit Datenstufe, Register nach Modus, Projektor für die Modell-Sicht, Karten im Chat über Kennungen, Auswahlkarte mit Rückfluss als Parameter „Datensatz“ (Nr. 53), Entwurf in Schritten, `propose_process`, Freigabe mit Grenzen (Stufen A und B), `process.status`/`pause`, Herkunft `assistant`, Sitzung, persönliche Definition und Antrag aus dem Chat, Rechte *Assistent: Daten bearbeiten* (Nr. 51) | P4; A1 aus AI_AGENTS; B-172 (#20) hilfreich | gross | Ad-hoc-Prozesse aus Worten, eigene Routinen |
-| **P6b Assistent · Gestalten** | Regeln, Läufe und Prozesse für alle aus Worten im Bereich „Automatisierung“, Anträge prüfen; die vorhandenen Assistenten (Tabellen, Auswertungen, Vorlagen) zusätzlich als Werkzeuge, der App-Designer als oberste Ebene (APPS.md §7.1); Modell je Werkzeug und Modus; Recht *Assistent: App gestalten* (Nr. 51) | P6a, P5; B-178 für den App-Designer | gross | Gestaltung einer App im Gespräch |
-| **P7 Nach aussen** | MCP (`laravel/mcp`) und REST-API (B-023, #26) über den Katalog, `webhook` (B-060, #51), Befehle aus Plugins (`SaftPlugin::commands()`, `Saft::command()`) | P6a bzw. P4 | offen | externe Agenten und Systeme |
+| # | Etappe | Inhalt | Setzt voraus | Umfang | Ergebnis für Anwender |
+|---|---|---|---|---|---|
+| 1 | **P1a.1 Befehle und Auswahl** | Befehlsvertrag, Register, Ausführer; lesende Befehle `record.search/get/count/statistics`; Kontext „Auswahl“ mit Übersetzer, Klassen und Konformitätstest (Nr. 52), Filter „Auswahl“ der Datenansicht; Ausgabeschema mit Datenstufe je Eigenschaft samt Test, Karte Trefferliste (Nr. 53); `Saft::command()` (Plugin-API Minor, Frage 15) | – | gross | Sprunglink in die gefilterte Datenansicht; Grundlage für alles Weitere (auch B-213) |
+| 2 | **P1a.2 Läufe** | Ausführer für Datensätze über den Writer (Herkunft `process`, Idempotenz, Grenzen); schreibende Befehle `record.create/update/delete/restore`, `notify`; `saft-process/1` mit `kind: run`; `ProcessValidator`; Tabellen `process_definitions`, `process_versions`, `process_instances`, `process_steps`; `select`, `preview`, `foreach`, `command`, `if`; Startdialog, Vorschau, Ausführung als `ProcessWork`, Instanzseite, Karten Vorschau und Instanz; Recht *Prozesse: verwalten* (vorläufig nur Administration, Frage 7) und je Definition; Freigabe mit deklarierter Wirkung, geprüft bei jedem Start (Frage 17) | P1a.1 | gross | Mahnlauf ohne Plugin (Mahnstufe, Gebühr, Benachrichtigung) |
+| 3 | **A1 Assistent · Daten, beratend** | AI_AGENTS A1: `AgentClient`, Schleife, Sitzung mit Runden als Arbeit, Chat als Seitenleiste (nimmt B-211, #161 auf), Register nach Modus, Werkzeuge `schema`, `pages`, `validate`, lesende Befehle über den Projektor, Karten über Kennungen (Nr. 53), Antwort, Rückfrage und Anleitung mit Sprunglinks, Token-Budget und Audit (AI_AGENTS V11), Recht *Assistent: Daten bearbeiten*, Modell je Werkzeug und Modus (nimmt B-128, #34 auf), Satz Referenzanfragen (Frage 32) | P1a.1; B-172 (#20) | gross, in zwei Teilen | „Welche Buchungen haben keinen Beleg?“ → Zahl, Karte und Anleitung |
+| 4 | **P1b Rücknahme, Zeitplan, Belege** | Kopf je Kennung mit Rücknahme-Arbeit (gemeinsam mit `BulkUndo`), `create_each`, `@name`, `record.update_where`, `document.generate` mit Sammel-PDF/ZIP, Aufgabenart „Prozess starten“, flüchtige Definition als **persönliche Definition** speichern (Eigentümerin, Recht *Eigene Automatisierungen*, Start als Eigentümerin; Nr. 51) | P1a.2; Zeitplan auf Webspace: #54 | mittel | Rechnungslauf Musikschule (B-137), monatlicher Lauf, Rücknahme, persönliche Läufe |
+| 5 | **P6a.1 Ad-hoc-Läufe** | Entwurf in Schritten, `propose_process` für die Art `run`, Freigabe mit Grenzen (Stufen A und B), Herkunft `assistant`, Auswahlkarte mit Rückfluss als Parameter „Datensatz“ (Nr. 53), Fehler als Codes, `process.status`/`pause`, „für mich speichern“ und Antrag stellen aus dem Chat (Nr. 51) | A1, P1b | gross | Läufe aus Worten, eigene Routinen |
+| 6 | **P2 Regeln** | `kind: rule` nach RULES.md: Phase vorher (`reject`, `set`), nachher mit Befehlen in der Transaktion, `changed()`, `old()`, `user()`/`has_role()` mit Z4 (#142), sofortige Prüfung der Freigaben bei Änderungen an Rollen, Rechten und Konten (Frage 17), Ketten und Kreise, `rule_runs`, Probelauf, Formular „Wenn … dann“; persönliche Benachrichtigung (RULES.md §4.1) | P1a.2 | gross | Regeln ohne Plugin (Kurs voll, Lieferung anlegen, Mindestbestand) |
+| 7 | **P3 Wartepunkte und Menschen** | `kind: process`, `wait`, `human`, `call`, `process.start` aus Regeln, `repeat`, `process_waits`, `human_tasks`, Meine Aufgaben mit Widget, Aufgabenart „Prozesse fortsetzen“, Versionen, Kontrolle (7.7) | P2; Web-Cron #54 | gross | Freigabeabläufe, Fristen, Wiedervorlagen |
+| 8 | **P4 Ganze Fachanwendung** | Befehle für Auswertungen, Export, Import, Dokumente, Dateien, `mail`, `work.start` mit `DescribesParameters`, Strukturbefehle; Haltepunkte für heikle Befehle | P1b | mittel | Abläufe über Auswertungen, Import und Versand |
+| 9 | **P6a.2 Prozesse aus Worten** | `propose_process` für die Art `process` (Warten, Schritte für Menschen) und die Befehle aus P4 im Modus Daten | P6a.1, P3, P4 | mittel | Ad-hoc-Prozesse mit Freigaben und Fristen |
+| 10 | **P5 App-Definition und Editor** | Definitionen in `saft-app/1` (Export, Installieren, Aktualisieren, stabile Schlüssel), Blockeditor, Zusammenfassung in Sätzen für alle Arten, Nutzungen im Table-Designer | P3, **P6a.1**; i18n E3 #81 | mittel | Prozesse als Teil einer App |
+| 11 | **P6b Assistent · Gestalten** | Regeln, Läufe und Prozesse für alle aus Worten im Bereich „Automatisierung“, Anträge prüfen; die vorhandenen Assistenten (Tabellen, Auswertungen, Vorlagen) zusätzlich als Werkzeuge, der App-Designer als oberste Ebene (APPS.md §7.1); Recht *Assistent: App gestalten* (Nr. 51) | P6a.2, P5; #77; B-178 für den App-Designer | gross | Gestaltung einer App im Gespräch |
+| 12 | **P7 Nach aussen** | MCP (`laravel/mcp`) und REST-API (B-023, #26) über den Katalog, `webhook` (B-060, #51), Befehle aus Plugins (`SaftPlugin::commands()`) | P4 bzw. P6a.2 | offen | externe Agenten und Systeme |
+
+**Warum diese Reihenfolge** (Frage 38): Der Agent ist der anspruchsvollste Abnehmer von Format und Prüfer; er soll
+Definitionen erzeugen, bevor Regeln und Prozesse das Format erweitern. P6a.1 braucht nur Datensatz-Befehle, `notify`
+und `document.generate` und darum P1b, nicht P4. A1 liefert die Infrastruktur (Schleife, Sitzung, Budget, Karten),
+die P6a.1 voraussetzt, und für sich Zahlen, Karten und Anleitungen. Der Preis: Die Arbeit wechselt zweimal zwischen
+Engine und KI, und Regeln (P2) kommen nach dem ersten Assistenten.
+
+**Regel: P5 erst nach P6a.1.** `saft-process/1` geht erst in App-Pakete, wenn ein Modell das Format mit dem Satz
+Referenzanfragen (Frage 32) erzeugt hat. Bis dahin darf es sich ohne Migrationspfad ändern.
+
+**Wo „P1a“ und „P6a“ steht** (ARCHITECTURE Nr. 47 bis 53, übrige Abschnitte): P1a meint P1a.1 und P1a.2 zusammen,
+P6a meint A1, P6a.1 und P6a.2. Aus Nr. 52 und Nr. 53 gehören der Kontext „Auswahl“, das Ausgabeschema und die Karte
+Trefferliste zu P1a.1, der Projektor und die Karten im Chat zu A1, die Auswahlkarte mit Rückfluss zu P6a.1.
+
+**Im Planungs-Repository:** P1 bis P5 und P7 sind Etappen von B-142 (EdElling/SAFT-XT-planung#27), A1, P6a.1, P6a.2
+und P6b Etappen von B-051 (#47). Issues entstehen erst, wenn eine Etappe einem Milestone zugeteilt wird. Später und
+an keine P-Etappe gebunden: lokales Modell und Datenstufe 3 (AI_AGENTS A5, B-052), Dokumente lokal (A4).
 
 Abbildung des ersten Vorschlags: R1 und R2 → P2, R3 → P2 (Knopf) und P5 (App-Definition), R3b → P1a/P1b, R4 →
 P1b (Zeitplan) und P6a/P6b (KI), R5 → P7. Die Reihenfolge R2/R3b ist damit entschieden: **Läufe zuerst** (wie AI_AGENTS
 Frage 8), weil sie Katalog, Instanz und Kopf anlegen, auf denen Regeln und Prozesse aufbauen.
 
-**Abhängigkeiten aus v0.14.0:** vor P1a nichts zwingend. #77 (App-Administrator) entscheidet, wer Prozesse einer App
-verwaltet; bis dahin nur die Administration. #54 (Web-Cron) vor dem Zeitplan in P1b und vor P3. #81 (i18n E3) vor P5.
-#12 (Rollen ohne App) blockiert nichts.
+**Abhängigkeiten aus v0.14.0:** vor P1a.1 nichts zwingend. B-172 (#20, Feldbeschreibung) vor A1. #77
+(App-Administrator) entscheidet, wer Prozesse einer App verwaltet und Anträge prüft; bis dahin nur die
+Administration. #54 (Web-Cron) vor dem Zeitplan in P1b und vor P3. #81 (i18n E3) vor P5. #12 (Rollen ohne App)
+blockiert nichts.
 
 ## 16. Offene Fragen
 
 Die Fragen 1 bis 9 stammen aus RULES.md §13 (Nummern unverändert), 10 bis 18 sind vom 04.12.2026. Die Fragen 19 bis
-21 hält Nr. 51 fest; 22 bis 40 stammen aus dem Review der Konzepte vom 04.12.2026. Die Fragen 22 (Nr. 52), 23 und 24 (Nr. 53) sind entschieden,
-30 zum Teil; die übrigen sind **offen**. Sie werden in
+21 hält Nr. 51 fest; 22 bis 40 stammen aus dem Review der Konzepte vom 04.12.2026. Die Fragen 22 (Nr. 52), 23 und 24 (Nr. 53) und 38 sind
+entschieden, 30 zum Teil; die übrigen sind **offen**. Sie werden in
 der Sitzung der genannten Etappe entschieden.
 
 1. **Syntax:** Formelsprache gesetzt, Bausteine zusätzlich? **Entschieden 04.12.2026:** Die Formel ist die Wahrheit;
@@ -817,9 +840,12 @@ der Sitzung der genannten Etappe entschieden.
     `preview`, der erneut wartet. Vorschlag: Bei Vorschlägen des Agenten ist die Freigabe der `preview`-Schritt.
 37. **Zustände (P6a):** Für verworfene und ersetzte Vorschläge fehlen Zustände in 7.1 (`rejected`, „ersetzt“); jede
     Nachbesserung im Chat erzeugte sonst eine weitere Instanz `proposed` in den Listen.
-38. **Reihenfolge der Etappen:** P6a setzt P4 voraus, A1 aus AI_AGENTS.md hat keinen Platz in den P-Etappen.
-    Vorschlag: P1a → A1 (beratend, Stufe 0 und 1, Sprunglinks; Feldbeschreibungen B-172 als Voraussetzung) → P1b →
-    ein schmales P6a nur für Läufe (Beispiele 3.1 und 3.3 aus AI_AGENTS.md) → P2, P3, P4 → Rest von P6a, P6b.
+38. **Reihenfolge der Etappen:** P6a setzte P4 voraus, A1 aus AI_AGENTS.md hatte keinen Platz in den P-Etappen, und
+    P1a war mit Nr. 52 und Nr. 53 zu gross geworden. **Entschieden 04.12.2026:** P1a geteilt in P1a.1 (Befehle und
+    Auswahl) und P1a.2 (Läufe), P6a in P6a.1 (Ad-hoc-Läufe, braucht nur A1 und P1b) und P6a.2. Reihenfolge: P1a.1 →
+    P1a.2 → A1 → P1b → P6a.1 → P2 → P3 → P4 → P6a.2 → P5 → P6b → P7; P5 erst nach P6a.1. A1 nimmt B-211 (#161) und
+    B-128 (#34) auf. Verworfen: Regeln (P2) vor dem Assistenten, weil ein Modell Format und Prüfer dann erst nach
+    einer weiteren Erweiterung des Formats erprobte. Beginn nach v0.15.0 (15).
 39. **Autonomie-Stufe C:** der „Auftrag“ als freigegebener Rahmen (AI_AGENTS.md §13.6). Zurückgestellt; setzt P1b
     (Rücknahme) voraus und präzisiert Nr. 47 (jeder Schritt bleibt eine geprüfte Definition, angehängt an die Instanz).
 40. **Regel mit Auslöser `manual` (P2):** RULES.md §4.1 nennt den Knopf in der Datenzeile und die Sammelaktion; eine

@@ -1,6 +1,6 @@
 # Architektur-Review: Voraussetzungen für KI-Agenten in SAFT XT
 
-Stand: 27.11.2026, nachgeführt 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146; Begriffe im Text angeglichen, Abschnitt 13 „Profile“ mit ARCHITECTURE Nr. 51; Auswahlsprache Nr. 52, Sichten eines Ergebnisses Nr. 53) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
+Stand: 27.11.2026, nachgeführt 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146; Begriffe im Text angeglichen, Abschnitt 13 „Profile“ mit ARCHITECTURE Nr. 51; Auswahlsprache Nr. 52, Sichten eines Ergebnisses Nr. 53, Reihenfolge der Etappen in PROCESSES.md §15) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
 
 > **Nachgeführt 04.12.2026 (#146):** B-142 ist zur Prozess-Engine mit Befehlskatalog erweitert worden
 > ([PROCESSES.md](PROCESSES.md)). Der Text unten ist darauf angeglichen: (1) Die Werkzeugschicht (V2) wird aus dem
@@ -617,16 +617,19 @@ geht in die App-Definition `saft-app/1`; der Tabellen-Assistent schlägt die Bes
 |---|---|---|---|
 | **A0 Entscheidungen** | Abschnitt 9 und 11 entscheiden; Konzept nachführen; B-051, B-052, B-053 aktualisieren; Datenstufen in RULES.md §10.2 und ROW_ACCESS.md §10 aufnehmen. **Teilweise erledigt 27.11.2026** (Abschnitt 12): Vorgaben für B-142 in RULES.md §8.7 und §10.2, Datenstufen in ROW_ACCESS.md §10, Fragen 6 und 8 entschieden; die übrigen Entscheidungen fallen mit A1 | – | – |
 | **A1 Beratender Assistent (Stufe 0 und 1)** | V1 (`AgentClient`, Schleife), V2 (Register mit Datenstufe; `schema`, `pages`, `validate`, `count`, `statistics`), V5 (Filterdefinition mit Sprunglink), V11 (Grenzen, Audit, Token-Budget), V15 (Feldbeschreibung), Sitzung als Model mit Runden als Arbeit, Antwortformen Antwort/Rückfrage/**Arbeitsanweisung mit Sprunglinks**; Chat-Seite „Assistent“ je App (Erweiterung der Hilfe-Chat-Komponente). Teilbar: A1a Client, Schleife, `schema`, `pages`, Anleitung; A1b Zahlen-Werkzeuge, Filterlinks, Budget | – | „Welche Buchungen haben keinen Beleg?“ → „27, hier der Link in die gefilterte Ansicht; so tragen Sie sie in Aufgaben ein: …“. Erfüllt B-051 Stufe 2 ohne Datensätze |
-| **A2 Läufe** (jetzt P1a/P1b, PROCESSES.md §15) | Laufdefinition `saft-process/1 kind run`, `ProcessValidator`, Parameterdialog, **Vorschau** mit Treffern, Abwahl, Probelauf, Ausführung als Arbeit je Treffer, Laufprotokoll, Markierung gegen Doppelverarbeitung, Recht je Lauf, Aufgabenart „Lauf ausführen“; V14 für Plugin-Arbeiten als Aktion | A1 nicht nötig; eigenständig nützlich | Rechnungslauf, Mahnlauf ohne Plugin, auch ohne KI |
-| **A3 Vorschlagender Assistent** (jetzt P6a, PROCESSES.md §15) | V3 (`propose_process`, Instanz im Zustand `proposed`, flüchtig oder gespeichert), V4 (Herkunft `assistant`), `process.list`, `process.preview`; Protokollfilter „via Assistent“; V7 im Umfang von B-133 S3 mitentscheiden | A1, A2; B-133 S3 für die Rücknahme | Beispiele 3.1 und 3.3 vollständig. Erfüllt B-051 Stufe 3 und 4 ohne Datensätze |
+| **A2 Läufe** (jetzt P1a.1, P1a.2 und P1b, PROCESSES.md §15) | Laufdefinition `saft-process/1 kind run`, `ProcessValidator`, Parameterdialog, **Vorschau** mit Treffern, Abwahl, Probelauf, Ausführung als Arbeit je Treffer, Laufprotokoll, Markierung gegen Doppelverarbeitung, Recht je Lauf, Aufgabenart „Lauf ausführen“; V14 für Plugin-Arbeiten als Aktion | A1 nicht nötig; eigenständig nützlich | Rechnungslauf, Mahnlauf ohne Plugin, auch ohne KI |
+| **A3 Vorschlagender Assistent** (jetzt P6a.1 und P6a.2, PROCESSES.md §15) | V3 (`propose_process`, Instanz im Zustand `proposed`, flüchtig oder gespeichert), V4 (Herkunft `assistant`), `process.list`, `process.preview`; Protokollfilter „via Assistent“; V7 im Umfang von B-133 S3 mitentscheiden | A1, A2; B-133 S3 für die Rücknahme | Beispiele 3.1 und 3.3 vollständig. Erfüllt B-051 Stufe 3 und 4 ohne Datensätze |
 | **A4 Dokumente lokal** | V9 (Upload in die Sitzung, `extract_document`, Zuordnungsregel, `match_document`), Aktion `attach_file`, Kandidatenwahl in der Oberfläche | A3 | Beispiel 3.2 |
 | **A5 Lokales Modell und Stufe 3** | V12 (Treiber „OpenAI-kompatibel“, Fähigkeitsprofil, Eignungstest, Anbieter je Assistent, B-128/B-052), Höchststufe in den Einstellungen, Werkzeuge `record.search`, `record.get`, Dokumentblöcke, Aufbewahrungsfrist für Sitzungen; Massnahmen gegen Injection aus Datensätzen (V11) | A1; B-020 vor Einsatz in Apps mit Zeilenrechten | Freitextsuche, Erklären einzelner Datensätze, Lesen von Dokumenten; Cloud nur mit Freigabe |
 | **A6 Nach aussen** | V13: MCP-Server und REST-API über dieselbe Werkzeugschicht, Token je Person, Freigabe in SAFT | A3 | Externe Agenten (B-033, B-023) |
 | **begleitend** | V6 Zeilenrechte (B-020), Handbücher (Anwender: Assistent bedienen, Vorschau prüfen, Läufe speichern; Administrator: Datenstufen, Rechte, Läufe; Sysadmin: `.env`, Anbieter, lokales Modell, Datenschutz; Entwickler: `commands()`, `DescribesParameters`) | | |
 
 Jede Etappe ist in einer Sitzung abschliessbar; A1 und A2 in je zwei Teilen. A2 kann vor A1 beginnen, weil Läufe auch
-ohne KI tragen. Die Etappen beschreiben den Modus Daten; der Modus Gestalten ist P6b (Abschnitt 13.7). Ob A1 und ein
-schmales P6a (nur Ad-hoc-Läufe) vor P2 bis P4 kommen, ist offen (PROCESSES.md Frage 38).
+ohne KI tragen. Die Etappen beschreiben den Modus Daten; der Modus Gestalten ist P6b (Abschnitt 13.7). **Entschieden
+04.12.2026 (PROCESSES.md Frage 38):** Die massgebliche Reihenfolge steht in PROCESSES.md §15: P1a.1 (Befehle und
+Auswahl) → P1a.2 (Läufe) → **A1** → P1b → **P6a.1** (Ad-hoc-Läufe) → P2 → P3 → P4 → P6a.2 → P5 → P6b → P7. A1 setzt
+nur P1a.1 und die Feldbeschreibungen (B-172) voraus und nimmt den Chat als Seitenleiste (B-211) und das Modell je
+Assistent (B-128) auf. A4 (Dokumente lokal), A5 (lokales Modell, Stufe 3) und A6 (jetzt P7) folgen danach.
 
 ## 9. Anstehende Architekturentscheidungen
 
@@ -854,5 +857,6 @@ persönliche Definition speichern: erst erkunden, dann Routine.
   Rechten** (z. B. `reports.assistant`). Eine Rolle ohne Recht auf einen Modus des Agenten arbeitet wie heute.
 - Mit ihrer Etappe werden sie zusätzlich Werkzeuge des Modus Gestalten. Der **App-Designer** wird dessen oberste
   Ebene und bearbeitet die Bereiche einer App nacheinander, zuerst das Datenmodell (APPS.md §7.1, B-178).
-- **P6a** ist der Modus Daten (A1 und A3 dieses Dokuments), **P6b** der Modus Gestalten (PROCESSES.md §15).
+- Der Modus Daten entsteht in **A1** (beratend), **P6a.1** (Ad-hoc-Läufe) und **P6a.2** (Prozesse aus Worten), der
+  Modus Gestalten in **P6b**; Reihenfolge und Voraussetzungen in PROCESSES.md §15.
 - Ein Modus „System“ (Benutzer, Rollen, Sicherung; Frage 7) bleibt zurückgestellt.
