@@ -601,7 +601,7 @@ Budget (CHF), valore Numero di record, indicatore `[Budget (CHF)] ÷ [Publikatio
 barre»; la proposta riempie l’editor e si può verificare e modificare come di consueto. Si salva solo con **Salva**.
 Con un ulteriore inserimento adattate la proposta («solo entrate», «a linee»); **Ricominciare** avvia una nuova
 conversazione. L’assistente imposta il nome del report finché non lo inserite o modificate voi; **Ricominciare** cancella
-un nome impostato così. L’assistente crea anche formule, indicatori dai valori e filtri di data come «fino a oggi» o «settimana prossima». Vengono trasmessi la vostra descrizione e i nomi delle tabelle e dei campi dell’app attuale che potete analizzare, più i campi condivisi di altre app – **mai
+un nome impostato così. L’assistente crea anche formule, indicatori dai valori e filtri di data come «fino a oggi» o «settimana prossima»; negli elenchi anche un filtro su una colonna calcolata: «fatture in ritardo» dà la colonna `days_between([Scadenza]; today())` con il filtro «maggiore di 0», «termine di pagamento di 30 giorni superato» la colonna `add_days([Data fattura]; 30)` con «fino a oggi». Se basta un filtro sul campo stesso (p. es. «scadenza prima di oggi»), imposta quello e nessuna colonna calcolata. Vengono trasmessi la vostra descrizione e i nomi delle tabelle e dei campi dell’app attuale che potete analizzare, più i campi condivisi di altre app – **mai
 record**. Il numero di richieste al giorno è limitato; l’assistente indica quante
 ne restano oggi.
 

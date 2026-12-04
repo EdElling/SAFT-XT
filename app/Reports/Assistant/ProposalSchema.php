@@ -18,6 +18,9 @@ use App\Reports\ReportExpression;
  */
 final class ProposalSchema
 {
+    /** Filter-Referenz auf eine berechnete Listenspalte: "#n" = n-te Zeile (ab 1). */
+    public const string CALCULATED_REF = '/^#([1-9]\d{0,2})$/';
+
     /** @return array<string, mixed> */
     public static function schema(): array
     {
@@ -85,12 +88,33 @@ final class ProposalSchema
         $list = static fn (mixed $v): array => array_values(array_filter((array) $v, 'is_array'));
         $text = static fn (mixed $v): ?string => is_scalar($v) && trim((string) $v) !== '' ? trim((string) $v) : null;
         $sort = is_array($proposal['sort'] ?? null) ? $proposal['sort'] : null;
+        $rows = array_map(fn (array $r): array => $text($r['formula'] ?? null) !== null
+            ? ['ref' => null, 'bucket' => null, ...self::calculated($r), 'filter' => null]
+            : ['ref' => (string) ($r['ref'] ?? ''), 'bucket' => $text($r['bucket'] ?? null), 'label' => null], $list($proposal['rows'] ?? []));
+        $filters = [];
+
+        // Filter auf eine berechnete Listenspalte (B-205): ref "#n" = n-te Zeile; er steht an der Zeile wie im Designer (B-184).
+        // Passt er nicht (keine berechnete Zeile, schon ein Filter), bleibt er in filters und geht in die Korrekturrunde.
+        foreach ($list($proposal['filters'] ?? []) as $f) {
+            $filter = [
+                'ref' => trim((string) ($f['ref'] ?? '')),
+                'op' => (string) ($f['op'] ?? ''),
+                'value' => $text($f['value'] ?? null),
+                'value_to' => $text($f['value_to'] ?? null),
+                'values' => array_values(array_map('strval', array_filter((array) ($f['values'] ?? []), 'is_scalar'))),
+            ];
+            $row = preg_match(self::CALCULATED_REF, $filter['ref'], $m) === 1 ? (int) $m[1] - 1 : null;
+
+            if ($row !== null && array_key_exists('expr', $rows[$row] ?? []) && $rows[$row]['filter'] === null) {
+                $rows[$row]['filter'] = ['op' => $filter['op'], 'value' => $filter['value'], 'value_to' => $filter['value_to']];
+            } else {
+                $filters[] = $filter;
+            }
+        }
 
         return [
             'base' => is_numeric($proposal['base'] ?? null) ? (int) $proposal['base'] : null,
-            'rows' => array_map(fn (array $r): array => $text($r['formula'] ?? null) !== null
-                ? ['ref' => null, 'bucket' => null, ...self::calculated($r)]
-                : ['ref' => (string) ($r['ref'] ?? ''), 'bucket' => $text($r['bucket'] ?? null), 'label' => null], $list($proposal['rows'] ?? [])),
+            'rows' => $rows,
             'columns' => array_map(fn (array $c): array => ['ref' => (string) ($c['ref'] ?? ''), 'bucket' => $text($c['bucket'] ?? null)], array_slice($list($proposal['columns'] ?? []), 0, 1)),
             // Werte mit fester Kennung m1, m2 …: Eine Kennzahl aus Werten verweist mit [#n] auf den n-ten Wert.
             'values' => array_map(fn (array $v, int $i): array => ['id' => 'm'.($i + 1), ...match (true) {
@@ -98,13 +122,7 @@ final class ProposalSchema
                 $text($v['formula'] ?? null) !== null => ['agg' => (string) ($v['agg'] ?? 'sum'), 'ref' => null, ...self::calculated($v)],
                 default => ['agg' => (string) ($v['agg'] ?? 'count'), 'ref' => $text($v['ref'] ?? null), 'label' => null],
             }], $values = $list($proposal['values'] ?? []), array_keys($values)),
-            'filters' => array_map(fn (array $f): array => [
-                'ref' => (string) ($f['ref'] ?? ''),
-                'op' => (string) ($f['op'] ?? ''),
-                'value' => $text($f['value'] ?? null),
-                'value_to' => $text($f['value_to'] ?? null),
-                'values' => array_values(array_map('strval', array_filter((array) ($f['values'] ?? []), 'is_scalar'))),
-            ], $list($proposal['filters'] ?? [])),
+            'filters' => $filters,
             'sort' => $sort === null ? null : ($sort['target'] === 'value' ? 'value' : 'row').':'.max(0, (int) ($sort['index'] ?? 0)),
             'sortDir' => ($sort['dir'] ?? 'asc') === 'desc' ? 'desc' : 'asc',
             'limit' => is_numeric($proposal['limit'] ?? null) && (int) $proposal['limit'] > 0 ? (int) $proposal['limit'] : null,

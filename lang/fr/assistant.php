@@ -82,6 +82,7 @@ return [
         'unknown_table' => 'La table :id n’existe pas ou ne peut pas être analysée.',
         'formula' => 'Formule illisible – :error',
         'unknown_field' => 'Le champ :ref n’existe pas ou n’est pas accessible depuis la table de base.',
+        'calculated_filter' => 'Filtre :ref : un filtre avec #n ne s’applique à la n-ième ligne que si c’est une colonne calculée d’une liste, et un seul par colonne.',
         'empty' => 'Le rapport nécessite au moins une ligne ou une valeur.',
     ],
 ];

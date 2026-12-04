@@ -807,6 +807,13 @@ durch Nr. n“ markiert.
     Anleitung nennt `days_between`, `add_days`, `min`/`max` über Kind-Daten und die Sperre von `today()`/`now()` (Nr. 42).
     `FormulaCheck` prüft jetzt jeden Vorschlag mit `FormulaAnalyzer::assertResult` gegen seine Ergebnisart; ein Datum in
     einer Zahl oder umgekehrt geht in die Korrekturrunde statt erst beim Anlegen zu scheitern.
+    *Nachtrag (04.12.2026, B-205, EdElling/SAFT-XT-planung#153):* Der Assistent der Auswertungen schlägt Filter auf
+    berechnete Listenspalten vor (Nr. 42, B-184), ebenfalls ohne neue Eigenschaft im Schema: Ein Eintrag der Liste
+    `filters` mit `ref` `#n` zeigt auf die n-te Zeile; `ProposalSchema::toState()` hängt ihn als `filter` an diese
+    Zeile wie der Designer. Passt er nicht (keine berechnete Zeile, zweiter Filter, Wert oder Kennzahl, gruppierte
+    Auswertung), bleibt er stehen und geht in die Korrekturrunde; Operator und Wert prüft wie im Designer
+    `DefinitionResolver::checkExpressionFilter()` (Zahl: `EXPRESSION_OPERATORS`, Datum: Operatoren eines Datumsfelds).
+    Im aktuellen Stand an das Modell steht der Filter wieder als `#n`, so bleibt er bei Nachfragen erhalten.
 44. **Felder des Haupt-Datensatzes in Formeln: eine Ebene, nachgeführt im Schreibweg** (03.12.2026, B-166 E1,
     EdElling/SAFT-XT-planung#147, FORMULA_SPEC §15). Ein berechnetes Feld liest mit `verknüpfung.feld` ein Feld des
     verknüpften Haupt-Datensatzes; der erste Teil ist das Verknüpfungsfeld, gespeichert wird der Knoten mit Namen

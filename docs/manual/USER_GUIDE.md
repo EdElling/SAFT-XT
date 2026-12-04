@@ -573,7 +573,7 @@ Describe in your own words what you want to see, e.g. "purchase volume per suppl
 fills the editor and can be checked and changed as usual. Nothing is saved until you click **Save**. A further entry
 adjusts the proposal ("only receipts", "as a line"); **Start over** begins a new conversation. The assistant sets the
 name of the report as long as you do not enter or change it yourself; **Start over** clears a name set this way. The
-assistant also builds formulas, figures from values and date filters such as “until today” or “next week”. Your description and the names of the tables and fields of the current app you may evaluate, plus shared fields of other apps, are
+assistant also builds formulas, figures from values and date filters such as “until today” or “next week”; in lists also a filter on a calculated column: “overdue invoices” gives the column `days_between([Due]; today())` with the filter “greater than 0”, “30-day payment term exceeded” the column `add_days([Invoice date]; 30)` with “until today”. If a filter on the field itself is enough (e.g. “due before today”), it sets that one and no calculated column. Your description and the names of the tables and fields of the current app you may evaluate, plus shared fields of other apps, are
 transmitted – **never records**. The number of requests per day is limited; the assistant shows how many are left today.
 
 **Sharing:** A report is private or **shared**. Who sees and runs it is always decided by the **data permissions of

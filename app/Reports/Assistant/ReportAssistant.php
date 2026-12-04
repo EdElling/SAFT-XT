@@ -91,6 +91,18 @@ final class ReportAssistant
           formula. Give calculated items a short `label` in the user's language and `scale` (decimal places: 2 for
           money, 0 for quantities). For all other items set formula, label and scale to null; for a calculated row
           set ref to "" and bucket to null.
+        - filters on a calculated column: only in a plain list, at most one per column. Add an entry to filters whose
+          ref is `#n`, the n-th entry of rows (1-based; here #n counts rows, not values), which must be a row with a
+          formula. A formula with a number result takes eq, neq, gt, gte, lt, lte, between (value and value_to),
+          is_empty, not_empty; values are numbers. Example "overdue invoices": rows [invoice number, days overdue = days_between([:52]; today())] and
+          the filter {"ref": "#2", "op": "gt", "value": "0"}; "due in the next 14 days": days_between(today(); [:52])
+          between 0 and 14. A formula with a date result takes the same operators as a date field, including
+          until_today, next_week or last_days (relative to the day the report runs, never today's date as a value);
+          example "payment term of 30 days has passed": rows [invoice number, payment due = add_days([:51]; 30)] and
+          the filter {"ref": "#2", "op": "until_today"}. When the condition is on a stored field itself (e.g. "due date
+          before today", "invoice date this month"), filter that field directly and add no calculated column; use the
+          calculated column only when the compared value has to be computed first (days between two dates, a date plus
+          a term, a product of two fields). Never filter values, figures from values or grouped reports this way.
         - figures from values (agg "calc"): a value computed from the other values and the grouped number fields of the
           same result row, after summarising, e.g. budget per publication = budget ÷ number of publications per project.
           Use it whenever a ratio or difference of summarised values is asked for. Its `formula` refers to the n-th value
@@ -220,6 +232,16 @@ final class ReportAssistant
         $errors = [];
         $formulaRefs = [];
 
+        // Filter "#n", die toState keiner berechneten Listenspalte zuordnen konnte (B-205).
+        foreach ($state['filters'] as $i => $filter) {
+            if (str_starts_with((string) $filter['ref'], '#')) {
+                $errors[] = __('assistant.errors.calculated_filter', ['ref' => (string) $filter['ref']]);
+                unset($state['filters'][$i]);
+            }
+        }
+
+        $state['filters'] = array_values($state['filters']);
+
         foreach (['rows', 'values'] as $zone) {
             foreach ($state[$zone] as $item) {
                 if (isset($item['formula_error'])) {
@@ -278,18 +300,28 @@ final class ReportAssistant
      */
     private function current(array $state): array
     {
+        $rows = array_values((array) ($state['rows'] ?? []));
+        // Filter einer berechneten Listenspalte gehen als "#n" (n-te Zeile) an das Modell (B-205).
+        $calculatedFilters = [];
+
+        foreach ($rows as $i => $r) {
+            if (is_array($r['expr'] ?? null) && filled($r['filter']['op'] ?? null)) {
+                $calculatedFilters[] = ['ref' => '#'.($i + 1), 'op' => $r['filter']['op'], 'value' => $r['filter']['value'] ?? null, 'value_to' => $r['filter']['value_to'] ?? null, 'values' => []];
+            }
+        }
+
         return [
             'base' => $state['base'] ?? null,
             'rows' => array_map(fn (array $r): array => is_array($r['expr'] ?? null)
                 ? ['ref' => '', 'formula' => ProposalSchema::formulaText($r['expr']), 'label' => $r['label'] ?? null, 'scale' => $r['scale'] ?? 2]
-                : ['ref' => $r['ref'] ?? null, 'bucket' => $r['bucket'] ?? null], (array) ($state['rows'] ?? [])),
+                : ['ref' => $r['ref'] ?? null, 'bucket' => $r['bucket'] ?? null], $rows),
             'columns' => array_map(fn (array $c): array => ['ref' => $c['ref'] ?? null, 'bucket' => $c['bucket'] ?? null], (array) ($state['columns'] ?? [])),
             'values' => array_map(fn (array $v): array => match (true) {
                 ($v['agg'] ?? null) === ReportDefinition::CALC => ['agg' => ReportDefinition::CALC, 'ref' => null, 'formula' => ProposalSchema::calcText((array) ($v['calc'] ?? []), (array) ($state['values'] ?? [])), 'label' => $v['label'] ?? null, 'scale' => $v['scale'] ?? 2],
                 is_array($v['expr'] ?? null) => ['agg' => $v['agg'] ?? null, 'ref' => null, 'formula' => ProposalSchema::formulaText($v['expr']), 'label' => $v['label'] ?? null, 'scale' => $v['scale'] ?? 2],
                 default => ['agg' => $v['agg'] ?? null, 'ref' => $v['ref'] ?? null],
             }, (array) ($state['values'] ?? [])),
-            'filters' => array_map(fn (array $f): array => array_intersect_key($f, array_flip(['ref', 'op', 'value', 'value_to', 'values'])), (array) ($state['filters'] ?? [])),
+            'filters' => [...array_map(fn (array $f): array => array_intersect_key($f, array_flip(['ref', 'op', 'value', 'value_to', 'values'])), (array) ($state['filters'] ?? [])), ...$calculatedFilters],
             'sort' => $state['sort'] ?? null,
             'sortDir' => $state['sortDir'] ?? 'asc',
             'limit' => $state['limit'] ?? null,

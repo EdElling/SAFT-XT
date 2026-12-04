@@ -82,6 +82,7 @@ return [
         'unknown_table' => 'Table :id does not exist or cannot be evaluated.',
         'formula' => 'Formula cannot be read – :error',
         'unknown_field' => 'Field :ref does not exist or cannot be reached from the base table.',
+        'calculated_filter' => 'Filter :ref: a filter with #n only applies to the n-th row if it is a calculated column of a list, and only one per column.',
         'empty' => 'The report needs at least one row or one value.',
     ],
 ];

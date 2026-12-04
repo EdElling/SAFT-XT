@@ -82,6 +82,7 @@ return [
         'unknown_table' => 'Tabelle :id gibt es nicht oder sie ist nicht auswertbar.',
         'formula' => 'Formel nicht lesbar – :error',
         'unknown_field' => 'Feld :ref gibt es nicht oder es ist von der Grundtabelle aus nicht erreichbar.',
+        'calculated_filter' => 'Filter :ref: Ein Filter mit #n geht nur auf die n-te Zeile, wenn sie eine berechnete Spalte einer Liste ist, und je Spalte nur einer.',
         'empty' => 'Die Auswertung braucht mindestens eine Zeile oder einen Wert.',
     ],
 ];

@@ -777,6 +777,13 @@ no. n".
     instructions name `days_between`, `add_days`, `min`/`max` across child dates and the ban on `today()`/`now()`
     (no. 42). `FormulaCheck` now checks every proposal with `FormulaAnalyzer::assertResult` against its result type; a
     date in a number or the other way round goes into the correction round instead of failing only on creation.
+    *Addendum (4 December 2026, B-205, EdElling/SAFT-XT-planung#153):* The report assistant proposes filters on
+    calculated list columns (no. 42, B-184), again without a new property in the schema: an entry of the `filters` list
+    with `ref` `#n` points to the n-th row; `ProposalSchema::toState()` attaches it to that row as `filter`, as the
+    designer does. If it does not fit (no calculated row, a second filter, a value or figure, a grouped report), it
+    stays and goes into the correction round; operator and value are checked as in the designer by
+    `DefinitionResolver::checkExpressionFilter()` (number: `EXPRESSION_OPERATORS`, date: the operators of a date field).
+    In the current state sent to the model the filter appears as `#n` again, so it survives follow-up requests.
 44. **Fields of the master record in formulas: one level, kept up to date in the write path** (3 December 2026, B-166 E1,
     EdElling/SAFT-XT-planung#147, FORMULA_SPEC §15). A computed field reads a field of the linked master record with
     `relation.field`; the first part is the relation field, the node is stored with names (`master`, `master_field`,

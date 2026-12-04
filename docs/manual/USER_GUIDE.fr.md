@@ -630,7 +630,7 @@ Rien n’est enregistré avant **Sauvegarder**. Une saisie supplémentaire adapt
 « en lignes ») ; **Recommencer** démarre une nouvelle conversation. L’assistant définit le nom du rapport tant que vous
 ne le saisissez ou ne le modifiez pas vous-même ; **Recommencer** efface un nom ainsi défini. L’assistant crée aussi des
 formules, des indicateurs à partir des valeurs et des filtres de date comme « jusqu’à aujourd’hui » ou « la semaine
-prochaine ». Sont transmis
+prochaine » ; dans les listes aussi un filtre sur une colonne calculée : « factures en retard » donne la colonne `days_between([Échéance]; today())` avec le filtre « supérieur à 0 », « délai de paiement de 30 jours dépassé » la colonne `add_days([Date de facture]; 30)` avec « jusqu’à aujourd’hui ». Si un filtre sur le champ lui-même suffit (p. ex. « échéance avant aujourd’hui »), il pose celui-ci et aucune colonne calculée. Sont transmis
 votre description et les noms des tables et champs de l’app actuelle que vous pouvez analyser, ainsi que les champs partagés d’autres apps –
 **jamais d’enregistrements**. Le nombre
 de demandes par jour est limité ; l’assistant indique combien il en reste aujourd’hui.

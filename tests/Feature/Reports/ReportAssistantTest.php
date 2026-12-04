@@ -225,6 +225,71 @@ class ReportAssistantTest extends DynamicDataTestCase
         $this->assertStringContainsString('add_days(date; n)', (string) json_encode($this->fake->requests[5]['system']));
     }
 
+    public function test_calculated_columns_can_be_filtered(): void
+    {
+        DynamicRecord::forTableName('bestellungen')->create(['nummer' => 'B-4712', 'datum' => now()->addDays(5)->toDateString(), 'betrag' => '10']);
+        $datum = $this->ref('bestellungen.datum');
+        $list = fn (string $formula, array ...$filters): array => $this->proposal([
+            'rows' => [
+                ['ref' => $this->ref('bestellungen.nummer'), 'bucket' => null, 'formula' => null, 'label' => null, 'scale' => null],
+                ['ref' => '', 'bucket' => null, 'formula' => $formula, 'label' => 'Berechnet', 'scale' => 0],
+            ],
+            'values' => [],
+            'filters' => array_map(static fn (array $f): array => [...['value' => null, 'value_to' => null, 'values' => []], ...$f], $filters),
+            'visual' => 'table',
+        ]);
+        $numbers = function (array $state): array {
+            [$definition] = DesignerState::fromArray($state)->toDefinition();
+
+            return array_column(app(ReportRunner::class)->run($definition, $this->admin)->rows, 'f1');
+        };
+
+        // Überfällig (Zahl), fällig in den nächsten 14 Tagen (Zahl, zwischen), Zahlungsziel erreicht (Datum): ohne Korrektur.
+        $cases = [
+            [$list('days_between(['.$datum.']; today())', ['ref' => '#2', 'op' => 'gt', 'value' => '0']), ['op' => 'gt', 'value' => '0', 'value_to' => null], ['B-4711']],
+            [$list('days_between(today(); ['.$datum.'])', ['ref' => '#2', 'op' => 'between', 'value' => '0', 'value_to' => '14']), ['op' => 'between', 'value' => '0', 'value_to' => '14'], ['B-4712']],
+            [$list('add_days(['.$datum.']; 30)', ['ref' => '#2', 'op' => 'until_today']), ['op' => 'until_today', 'value' => null, 'value_to' => null], ['B-4711']],
+        ];
+
+        foreach ($cases as $i => [$proposal, $filter, $expected]) {
+            $this->fake->push($proposal);
+            $result = app(ReportAssistant::class)->propose($this->admin, 'Fall '.$i, []);
+
+            $this->assertSame('report', $result->status);
+            $this->assertCount($i + 1, $this->fake->requests, 'Keine Korrekturrunde.');
+            $this->assertSame($filter, $result->state['rows'][1]['filter']);
+            $this->assertSame([], $result->state['filters']);
+            $this->assertSame($expected, $numbers($result->state));
+        }
+
+        // Folgeanfrage: Der Filter der berechneten Spalte geht als "#2" an das Modell (vorher ging er verloren).
+        $this->fake->push($proposal);
+        app(ReportAssistant::class)->propose($this->admin, 'sortiere', $result->state);
+        $this->assertStringContainsString('{"ref":"#2","op":"until_today"', end($this->fake->requests[3]['messages'])['content']);
+        $this->assertStringContainsString('{"ref": "#2", "op": "gt", "value": "0"}', $this->fake->requests[3]['system'][0]['text']);
+
+        // Unpassend: Feldzeile, zweiter Filter, Operator und Wert, Datum statt Zahl, gruppierte Auswertung → Korrekturrunde.
+        $overdue = 'days_between(['.$datum.']; today())';
+        $wrong = [
+            [$list($overdue, ['ref' => '#1', 'op' => 'gt', 'value' => '0']), 'Filter #1: Ein Filter mit #n'],
+            [$list($overdue, ['ref' => '#2', 'op' => 'gt', 'value' => '0'], ['ref' => '#2', 'op' => 'lt', 'value' => '30']), 'Filter #2: Ein Filter mit #n'],
+            [$list($overdue, ['ref' => '#2', 'op' => 'in', 'values' => ['1', '2']]), 'Dieser Filter passt nicht zum Feld „Berechnet“'],
+            [$list($overdue, ['ref' => '#2', 'op' => 'last_days', 'value' => '7']), 'Dieser Filter passt nicht zum Feld „Berechnet“'],
+            [$list($overdue, ['ref' => '#2', 'op' => 'gt', 'value' => '2026-01-01']), 'Der Filterwert für „Berechnet“ ist ungültig'],
+            [$list('add_days(['.$datum.']; 30)', ['ref' => '#2', 'op' => 'gt', 'value' => 'heute']), 'Der Filterwert für „Berechnet“ ist ungültig'],
+            [[...$list($overdue), 'rows' => [['ref' => $datum, 'bucket' => 'month', 'formula' => null, 'label' => null, 'scale' => null]], 'values' => [['agg' => 'count', 'ref' => null, 'formula' => null, 'label' => null, 'scale' => null]], 'filters' => [['ref' => '#1', 'op' => 'gt', 'value' => '0', 'value_to' => null, 'values' => []]]], 'Filter #1: Ein Filter mit #n'],
+        ];
+
+        foreach ($wrong as [$proposal, $message]) {
+            $this->fake->push($proposal)->push($this->proposal());
+            $before = count($this->fake->requests);
+
+            $this->assertSame('report', app(ReportAssistant::class)->propose($this->admin, 'falsch', [])->status);
+            $this->assertCount($before + 2, $this->fake->requests);
+            $this->assertStringContainsString($message, end($this->fake->requests[$before + 1]['messages'])['content']);
+        }
+    }
+
     public function test_figures_from_values_refer_to_values_and_grouped_number_columns(): void
     {
         $betrag = $this->ref('bestellungen.betrag');
@@ -361,5 +426,8 @@ class ReportAssistantTest extends DynamicDataTestCase
         $check(ProposalSchema::schema());
         $this->assertContains('last_days', ProposalSchema::operators());
         $this->assertContains('is_true', ProposalSchema::operators());
+
+        // Filter auf berechnete Spalten (B-205) brauchen keine neue Eigenschaft: Grammatik des Anbieters ist knapp.
+        $this->assertSame(['ref', 'op', 'value', 'value_to', 'values'], array_keys(ProposalSchema::schema()['properties']['filters']['items']['properties']));
     }
 }

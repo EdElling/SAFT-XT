@@ -605,7 +605,7 @@ beschreiben**. Beschreiben Sie in eigenen Worten, was Sie sehen möchten, z. B. 
 als Balken“; der Vorschlag füllt den Editor und lässt sich wie gewohnt prüfen und ändern. Gespeichert wird erst mit
 **Speichern**. Mit einer weiteren Eingabe passen Sie den Vorschlag an („nur Eingänge“, „als Linie“); **Neu beginnen**
 startet ein neues Gespräch. Den Namen der Auswertung setzt der Assistent, solange Sie ihn nicht selbst eintragen oder
-ändern; **Neu beginnen** leert einen so gesetzten Namen. Der Assistent bildet auch Formeln, Kennzahlen aus Werten und Datumsfilter wie „bis heute“ oder „nächste Woche“. Übermittelt werden Ihre Beschreibung und die Namen der
+ändern; **Neu beginnen** leert einen so gesetzten Namen. Der Assistent bildet auch Formeln, Kennzahlen aus Werten und Datumsfilter wie „bis heute“ oder „nächste Woche“, in Listen auch einen Filter auf eine berechnete Spalte: „überfällige Rechnungen“ ergibt die Spalte `days_between([Fällig]; today())` mit dem Filter „grösser als 0“, „Zahlungsziel 30 Tage überschritten“ die Spalte `add_days([Rechnungsdatum]; 30)` mit „bis heute“. Reicht ein Filter auf das Feld selbst (z. B. „fällig vor heute“), setzt er diesen und keine berechnete Spalte. Übermittelt werden Ihre Beschreibung und die Namen der
 Tabellen und Felder der aktuellen App, die Sie auswerten dürfen, dazu freigegebene Felder anderer Apps – **nie
 Datensätze**. Die Zahl der Anfragen pro Tag ist begrenzt; der
 Assistent zeigt an, wie viele heute noch möglich sind.
