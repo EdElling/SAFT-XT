@@ -10,7 +10,9 @@ use App\Dashboard\DashboardLayout;
 use App\Documentation\Documentation;
 use App\DynamicData\DataMenu;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\DocumentationPage;
 use App\Filament\Pages\DynamicDataPage;
+use App\Filament\Resources\Apps\Actions\AppManualAction;
 use App\Filament\Resources\Apps\Pages\ListApps;
 use App\Filament\Resources\Reports\Pages\ListReports;
 use App\Help\KnowledgeSources;
@@ -21,9 +23,11 @@ use App\Models\Report;
 use App\Models\Role;
 use App\Models\User;
 use App\Navigation\MenuNavigationBuilder;
+use Filament\Actions\Testing\TestAction;
 use Filament\Navigation\NavigationBuilder;
 use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
+use Spatie\Activitylog\Models\Activity;
 use Tests\Feature\DynamicData\DynamicDataTestCase;
 
 /** Aktuelle App (B-107, Etappe 2): Zugang, Wechsel, Navigation, Dashboard, Auswertungen, Handbücher. */
@@ -197,5 +201,38 @@ class CurrentAppTest extends DynamicDataTestCase
         // Entfernen.
         Livewire::test(ListApps::class)->callTableAction('manual', $this->hr, data: ['remove' => ['de' => true]]);
         $this->assertSame(0, AppManual::query()->count());
+    }
+
+    public function test_existing_app_manual_shows_size_and_can_be_downloaded(): void
+    {
+        $this->actingAs($this->superAdmin());
+        $manual = AppManual::query()->create(['app_id' => $this->hr->id, 'locale' => 'de', 'content' => "# Personal\n\n## Urlaub\n"]);
+        $this->assertStringStartsWith('Vorhanden: 22 B, geändert am ', AppManualAction::present($manual));
+
+        Livewire::test(ListApps::class)
+            ->assertActionVisible([TestAction::make('manual')->table($this->hr), TestAction::make('view_de')->schemaComponent('files.de')])
+            ->assertActionDoesNotExist([TestAction::make('manual')->table($this->hr), TestAction::make('download_en')->schemaComponent('files.en')])
+            ->callAction([TestAction::make('manual')->table($this->hr), TestAction::make('download_de')->schemaComponent('files.de')])
+            ->assertFileDownloaded('hr-de.md', "# Personal\n\n## Urlaub\n");
+
+        $this->assertTrue(Activity::query()->where('event', 'manual_downloaded')->where('subject_id', $this->hr->id)->exists());
+        $this->assertSame('personal-de.md', AppManualAction::fileName(new App(['name' => ['de' => 'Personal']]), 'de'));
+    }
+
+    public function test_app_manual_preview_in_documentation_needs_app_management(): void
+    {
+        AppManual::query()->create(['app_id' => $this->hr->id, 'locale' => 'de', 'content' => "## Urlaub beantragen\n"]);
+        AppManual::query()->create(['app_id' => $this->hr->id, 'locale' => 'en', 'content' => "## Request leave\n"]);
+        $this->current()->switch($this->person, $this->sales);
+
+        $this->actingAs($this->person);
+        Livewire::withQueryParams(['app' => $this->hr->id, 'lang' => 'en'])->test(DocumentationPage::class)
+            ->assertDontSee('Request leave')->assertDontSee('Urlaub beantragen');
+
+        $this->actingAs($this->superAdmin());
+        Livewire::withQueryParams(['app' => $this->hr->id, 'lang' => 'en'])->test(DocumentationPage::class)
+            ->assertSee('Request leave')->assertDontSee('Urlaub beantragen')
+            ->assertViewHas('docs', fn (array $docs): bool => array_key_first($docs) === Documentation::APP_PREFIX.$this->hr->id);
+        Livewire::withQueryParams(['app' => $this->hr->id])->test(DocumentationPage::class)->assertSee('Urlaub beantragen');
     }
 }

@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Models\Concerns\HasAuditLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * Handbuch einer App in einer Sprache (Markdown, B-107). Erscheint unter „Dokumentation“ und im Hilfe-Assistenten,
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $app_id
  * @property string $locale
  * @property string $content
+ * @property Carbon|null $updated_at
  */
 class AppManual extends Model
 {

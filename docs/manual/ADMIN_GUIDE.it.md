@@ -1667,7 +1667,9 @@ attuale determina:
 
 **Manuale di un’app:** nella pagina **App**, **«Manuale»** carica un file Markdown per lingua (sostituire o rimuovere);
 se manca una lingua, vale il tedesco. I titoli di livello 2 e 3 formano l’indice. La demo «Negozio» porta con sé un
-manuale.
+manuale. Per una lingua presente la finestra mostra dimensione e ultima modifica, oltre a **«Visualizza»** (apre la
+documentazione sulla scheda di quest’app in quella lingua, anche se non è l’app attuale) e **«Scarica»** (file
+`<prefisso>-<lingua>.md` da modificare e ricaricare; registrato nel registro delle modifiche).
 
 **Plugin:** un plugin appartiene all’app che contiene tutte le tabelle di cui ha bisogno (ad es. i plugin di magazzino
 all’app con le tabelle di magazzino); i plugin senza tabelle valgono per tutte le app. I loro manuali compaiono solo

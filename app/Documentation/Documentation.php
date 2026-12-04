@@ -139,6 +139,29 @@ final class Documentation
         return null;
     }
 
+    /** @var array<string, string> Sprache je Handbuch einer App, vorgegeben beim Ansehen aus „Apps“ (B-192) */
+    private static array $languageOverride = [];
+
+    /**
+     * Für die Dauer von $callback ein App-Handbuch in einer bestimmten Sprache zeigen (Ansehen aus dem Dialog
+     * „Handbuch“, B-192); gibt es die Sprache nicht, gilt die übliche Wahl.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function withLanguage(string $doc, string $locale, callable $callback): mixed
+    {
+        self::$languageOverride[$doc] = $locale;
+
+        try {
+            return $callback();
+        } finally {
+            unset(self::$languageOverride[$doc]);
+        }
+    }
+
     /** Sprachen, in denen Handbücher erscheinen können; Englisch ist die Grundfassung (ohne Kürzel im Dateinamen). */
     public const array LANGUAGES = ['de', 'fr', 'it'];
 
@@ -152,6 +175,10 @@ final class Documentation
 
         if ($doc !== null && ($app = self::appManuals()[$doc] ?? null) !== null) {
             $locales = $app->manuals->pluck('locale')->all();
+
+            if (in_array(self::$languageOverride[$doc] ?? null, $locales, true)) {
+                return self::$languageOverride[$doc];
+            }
 
             return collect(AppLocale::chain($locale))->first(static fn (string $candidate): bool => in_array($candidate, $locales, true)) ?? (string) ($locales[0] ?? $locale);
         }

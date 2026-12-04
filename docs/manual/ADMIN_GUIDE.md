@@ -1586,7 +1586,9 @@ app determines:
 
 **Manual of an app:** on the **Apps** page, **“Manual”** uploads one Markdown file per language (replace or remove); if a
 language is missing, German is used. Level 2 and 3 headings form the table of contents. The “Shop” demo comes with a
-manual.
+manual. For an existing language the dialog shows size and last change, plus **“View”** (opens the documentation on this
+app’s tab in that language, even if it is not the current app) and **“Download”** (file `<prefix>-<language>.md` to
+edit and upload again; recorded in the activity log).
 
 **Plugins:** a plugin belongs to the app that holds all tables it needs (e.g. the warehouse plugins to the app with the
 warehouse tables); plugins without tables apply to all apps. Their manuals appear only in their app.

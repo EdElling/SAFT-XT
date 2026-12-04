@@ -1715,7 +1715,10 @@ L’app actuelle détermine :
 
 **Manuel d’une app :** sur la page **Apps**, **« Manuel »** téléverse un fichier Markdown par langue (remplacer ou
 supprimer) ; si une langue manque, l’allemand s’applique. Les titres de niveaux 2 et 3 forment la table des matières. La
-démo « Boutique » apporte un manuel.
+démo « Boutique » apporte un manuel. Pour une langue présente, la boîte de dialogue indique la taille et la dernière
+modification, ainsi que **« Afficher »** (ouvre la documentation sur l’onglet de cette app dans cette langue, même si ce
+n’est pas l’app actuelle) et **« Télécharger »** (fichier `<préfixe>-<langue>.md` à modifier et téléverser à nouveau ;
+consigné dans le journal des modifications).
 
 **Plugins :** un plugin appartient à l’app qui contient toutes les tables dont il a besoin (p. ex. les plugins
 d’entrepôt à l’app des tables d’entrepôt) ; les plugins sans tables valent pour toutes les apps. Leurs manuels

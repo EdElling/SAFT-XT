@@ -1642,7 +1642,10 @@ aktuelle App bestimmt:
 
 **Handbuch einer App:** Auf der Seite **Apps** lädt **„Handbuch“** eine Markdown-Datei je Sprache hoch (ersetzen oder
 entfernen); fehlt eine Sprache, gilt Deutsch. Überschriften der Ebenen 2 und 3 bilden das Inhaltsverzeichnis. Die
-Demo „Shop“ bringt ein Handbuch mit.
+Demo „Shop“ bringt ein Handbuch mit. Bei einer vorhandenen Sprache zeigt der Dialog Grösse und letzte Änderung, dazu
+**„Ansehen“** (öffnet die Dokumentation mit dem Reiter dieser App in dieser Sprache, auch wenn sie nicht die aktuelle
+App ist) und **„Herunterladen“** (Datei `<präfix>-<sprache>.md` zum Bearbeiten und erneuten Hochladen; steht im
+Änderungsprotokoll).
 
 **Plugins:** Ein Plugin gehört zu der App, in der alle Tabellen liegen, die es braucht (z. B. die Lager-Plugins zur App
 mit den Lager-Tabellen); Plugins ohne Tabellen gelten für alle Apps. Ihre Handbücher erscheinen nur in ihrer App.

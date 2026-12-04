@@ -211,6 +211,20 @@ class AppsTest extends DuskTestCase
             $this->login($browser, self::ADMIN)->visit('/admin/documentation')->waitForText('Anwenderhandbuch', 15)
                 ->assertMissing($tab);
 
+            // Dialog „Handbuch“ (B-192): Grösse, Ansehen ohne App-Wechsel, Herunterladen.
+            $browser->visit('/admin/apps')->waitForText('Personal', 15);
+            $this->openRowActions($browser, 'Personal');
+            $this->clickVisibleButton($browser, 'Handbuch');
+            $browser->waitForText('Handbuch der App „Personal“', 15)
+                ->assertSee('Vorhanden: 51 B, geändert am')
+                ->assertSee('Ansehen');
+            $this->clickVisibleButton($browser, 'Herunterladen');
+            $browser->pause(1500);
+
+            $browser->visit('/admin/documentation?app='.$this->second->id.'&lang=de')->waitFor($tab, 15)
+                ->assertSeeIn($tab, 'Handbuch Personal')
+                ->waitForText('Abwesenheiten erfassen', 15);
+
             $browser->click('.saft-app-switcher')->waitFor('[data-app-switch="'.$this->second->id.'"]', 15)
                 ->click('[data-app-switch="'.$this->second->id.'"]')
                 ->waitForTextIn('.saft-app-switcher', 'Personal', 15)
@@ -219,6 +233,8 @@ class AppsTest extends DuskTestCase
                 ->click($tab)
                 ->waitForText('Abwesenheiten erfassen', 15);
         });
+
+        $this->assertSame(1, Activity::query()->where('event', 'manual_downloaded')->where('subject_id', $this->second->id)->count());
     }
 
     /** Aktionsmenü (drei Punkte) in der Zeile einer App öffnen. */
