@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 04.12.2026, Fragen 10–18 entschieden am selben Tag; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38) und offene Fragen 25–40 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen noch ohne Issues · Backlog: B-142
+Stand: 04.12.2026, Fragen 10–18 entschieden am selben Tag; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38) und offene Fragen 25–42 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen noch ohne Issues · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -728,7 +728,7 @@ blockiert nichts.
 ## 16. Offene Fragen
 
 Die Fragen 1 bis 9 stammen aus RULES.md §13 (Nummern unverändert), 10 bis 18 sind vom 04.12.2026. Die Fragen 19 bis
-21 hält Nr. 51 fest; 22 bis 40 stammen aus dem Review der Konzepte vom 04.12.2026. Die Fragen 22 (Nr. 52), 23 und 24 (Nr. 53) und 38 sind
+21 hält Nr. 51 fest; 22 bis 42 stammen aus dem Review der Konzepte vom 04.12.2026. Die Fragen 22 (Nr. 52), 23 und 24 (Nr. 53) und 38 sind
 entschieden, 30 zum Teil; die übrigen sind **offen**. Sie werden in
 der Sitzung der genannten Etappe entschieden.
 
@@ -851,3 +851,17 @@ der Sitzung der genannten Etappe entschieden.
 40. **Regel mit Auslöser `manual` (P2):** RULES.md §4.1 nennt den Knopf in der Datenzeile und die Sammelaktion; eine
     Regel läuft aber sofort beim Speichern und hat keine Instanz. Ist das ein Lauf ohne Vorschau oder ein Prozess mit
     `@record`, und wie grenzt es sich von Sammeländerung und `DataAction::BULK` ab?
+41. **Eigene Befehle aus Plugins früher (P1b statt P7)?** Frage 15 legt `SaftPlugin::commands()` in die letzte
+    Etappe. Bis dahin sieht der Assistent keine Funktion eines Plugins, etwa „Lektionen erzeugen“ der
+    Musikschule-Planung (`LessonGenerator`); P6a.1 könnte sie weder aufrufen noch mit anderen Befehlen verbinden. Der
+    Weg „vorgefertigte Aktion“ (AI_AGENTS.md §5.3) trägt für Plugins erst, wenn sie Befehle beisteuern. Zu klären:
+    Etappe, Wirkungsklasse und Probelauf eines Plugin-Befehls (Vorschau über `plan()` wie im Beispiel), Karte nach
+    Nr. 53, Plugin-API Minor.
+42. **Reihen und Nachschlagen ohne Verknüpfung:** „Lektionen erzeugen“ lässt sich mit den Blöcken aus 6.2 nicht
+    abbilden. Es fehlen (a) ein Erzeuger für Reihen: `foreach` läuft über Datensätze, nicht über Daten, `repeat` ist
+    auf wenige Wiederholungen ausgelegt, eine Funktion für den Wochentag gibt es nicht; (b) das Nachschlagen in einer
+    Tabelle ohne Verknüpfung („liegt das Datum in den Ferien?“): `exists` geht nur über Kind-Datensätze. Terminserien
+    brauchen auch Schichten, Wartungen und Raten. Vorschlag zur Diskussion: ein allgemeiner Befehl „Reihe anlegen“
+    (wöchentlich oder monatlich von/bis, Ausnahmen aus einer Kalendertabelle) statt neuer Blöcke. Grundsatz dazu:
+    Die Blocksprache bleibt geschlossen und nicht frei programmierbar (1); was sie nicht ausdrückt, kommt als Befehl
+    des Kerns oder eines Plugins dazu.
