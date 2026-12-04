@@ -856,7 +856,7 @@ durch Nr. n“ markiert.
     Aktionen der Regeln und die Werkzeuge des Agenten waren zwei Kataloge derselben Fähigkeiten; jeder weitere Aufrufer
     hätte einen dritten gebracht. Rechte, Zeilenrechte, Probelauf und Rücknahme an einer Stelle. *Folge:* Herkünfte
     `process` und `assistant` in `WriteOptions`; die Werkzeugschicht aus AI_AGENTS.md V2 wird aus dem Katalog
-    abgeleitet; Plugin-API Minor für `Saft::command()` und `commands()` (P7).
+    abgeleitet; Plugin-API Minor für `Saft::command()` (P1a) und `commands()` (P7).
 
 48. **Prozesse sind Daten aus Blöcken; die Instanz wartet, die Arbeit führt ein Stück aus** (04.12.2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §6–7; umgesetzt ab P1a). Regeln, Läufe und Prozesse sind Definitionen
@@ -883,7 +883,9 @@ durch Nr. n“ markiert.
     Rechten der auslösenden Person wären Folgeaktionen meist unbrauchbar (Verkauf ohne Schreibrecht auf Lieferungen),
     pauschal ohne Prüfung (`withoutAuthorization()`) liefe jede Definition mit unbegrenzten Rechten. Die Freigabe
     macht die Wirkung zu einer bewussten, protokollierten Entscheidung. *Folge:* `user()` ist die auslösende Person,
-    ohne Person leer; `has_role()` und `me()` eine Umsetzung mit Z4 für Zeilenrechte und Prozesse.
+    ohne Person leer; `has_role()` und `me()` eine Umsetzung mit Z4 für Zeilenrechte und Prozesse. Freigaben werden
+    bei Änderungen an Rollen, Rechten und Konten und bei jedem Start geprüft; eine ungültige macht die Definition
+    inaktiv und hält laufende Instanzen an, bis neu freigegeben ist.
 
 50. **Die Instanz ist der Kopf je Kennung; eine Rücknahme-Arbeit für alle** (04.12.2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §7.6; umgesetzt in P1b). Jede Instanz trägt die Kennung `run`

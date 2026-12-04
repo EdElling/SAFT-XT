@@ -679,6 +679,10 @@ Vorschläge für `docs/ARCHITECTURE.de.md`/`.md` Abschnitt 10, Nummern folgen de
     der Aufruf erzeugt nur einen Vorschlag mit Freigabe in der Vorschau (V3), nie eine direkte Ausführung. Zu klären
     ist auch, ob Wirkungen nach aussen ohne Datensatzänderung (E-Mail, Webhook, Aufruf eines Fremdsystems) als
     verändernd gelten, und wie das Register die Angabe prüft, da es sich auf die Deklaration des Plugins verlässt.
+    **Entschieden 04.12.2026 (PROCESSES.md Frage 15):** Variante (b) über den Befehlskatalog: Ein Plugin stellt
+    eigene Befehle über `SaftPlugin::commands()` bereit (P7). Schreibende Befehle nutzt der Agent nur in einem
+    freigegebenen Vorschlag. E-Mails, Webhooks und Aufrufe von Fremdsystemen haben die Wirkungsklasse „nach aussen“
+    und gelten als heikel.
 
 ## 12. Einordnung: was vor B-142 gilt, was später kommt
 

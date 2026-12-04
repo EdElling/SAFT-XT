@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 04.12.2026 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen zur Freigabe · Backlog: B-142
+Stand: 04.12.2026, Fragen 10–18 entschieden am selben Tag · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen noch ohne Issues · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -142,10 +142,10 @@ die nicht von der Person selbst ausgelöst sind, einen Haltepunkt davor (6.5), u
 | Datensätze schreiben | `record.create`, `record.update`, `record.update_where`, `record.delete`, `record.restore` | write | real | change_set bzw. trash | P1 (`update_where` P1b) |
 | Dateien | `file.attach`, `file.detach` | write | real | change_set | P4 |
 | Mitteilungen | `notify` (Glocke), `mail` | external | describe | none | `notify` P1, `mail` P4 |
-| Auswertungen | `report.run`, `report.create`, `report.update`, `report.delete` | read bzw. structure | describe | trash bzw. none | P4 |
+| Auswertungen | `report.run`, `report.create`, `report.update`, `report.delete` | read bzw. structure | describe | wie Struktur (Frage 13) | P4 |
 | Ein- und Ausgabe | `export.start`, `import.start`, `document.generate` | read, write, external | describe | change_set (Import, Dokument im Dateifeld) | P4 |
 | Arbeiten | `work.start` (nur Arbeiten mit `DescribesParameters`) | je Arbeit | describe | je Arbeit | P4 |
-| Struktur | Menüs, Vorlagen, geplante Aufgaben anlegen oder ändern | structure | describe | none | P4, nur über Freigabe |
+| Struktur | Menüs, Vorlagen, geplante Aufgaben anlegen oder ändern | structure | describe | Anlegen: Löschen des angelegten Objekts, solange unverändert; Ändern und Löschen: none (Frage 13) | P4, nur über Freigabe |
 | Nach aussen | `webhook` | external | describe | none | P7 |
 | Plugins | Befehle aus `SaftPlugin::commands()` | je Befehl | je Befehl | je Befehl | P7 |
 
@@ -185,8 +185,10 @@ Damit bleibt der Fall aus RULES.md §7.4 möglich („der Verkauf braucht kein S
 - **Prüfregeln** der Zieltabelle (Pflicht, Feld- und Tabellenregeln, Plugin-Regeln) gelten immer.
 - **App-Grenze:** Geschrieben wird nur in Tabellen der eigenen App; freigegebene Tabellen anderer Apps sind lesbar
   (wie Auswertungen). Angebundene Tabellen sind kein Schreibziel.
-- **Verliert** die freigebende Person Rechte oder wird ihr Konto deaktiviert, bleibt die Freigabe bestehen, bis eine
-  Prüfung beim nächsten Start sie als ungültig meldet (Frage 17).
+- **Verliert** die freigebende Person Rechte oder wird ihr Konto deaktiviert, prüft SAFT die betroffenen Freigaben
+  sofort (bei Änderungen an Rollen, Rechten und Konten) und zusätzlich bei jedem Start einer Instanz. Ist eine
+  Freigabe ungültig, wird die Definition inaktiv, laufende Instanzen gehen auf `paused`, und wer die Prozesse der App
+  verwaltet, bekommt eine Meldung; weiter geht es erst mit einer neuen Freigabe (Frage 17).
 - **Im Änderungsprotokoll** bleibt `causer` die auslösende Person (bei Zeitplan: keine), dazu `via: process`,
   Definition und Version.
 
@@ -201,7 +203,7 @@ Prozesse, gemeinsam mit B-020 Z4 (#142); siehe RULES.md §5.
 | Regel (RULES.md) | Aktion der Phase nachher | – |
 | Prozess | Schritt (6.2) | – |
 | KI-Agent | Werkzeug; lesende Befehle direkt, schreibende nur als Teil eines Vorschlags (11) | je Befehl, Höchststufe der Installation |
-| Plugin | `Saft::command($key, $input)` als Person, mit Probelauf (Plugin-API, Minor) | – |
+| Plugin | `Saft::command($key, $input)` als Person, mit Probelauf (Plugin-API Minor, ab P1a); eigene Befehle über `SaftPlugin::commands()` ab P7 (Frage 15) | – |
 | REST-API (B-023), MCP (B-033) | Endpunkt bzw. Werkzeug je Befehl, Token je Person | je Befehl |
 
 Die Werkzeugschicht aus AI_AGENTS V2 geht damit im Befehlskatalog auf: Ein Werkzeug ist ein Befehl mit Beschreibung
@@ -222,13 +224,14 @@ Angabe `kind` auf.
 | `trigger` | `record` (angelegt, geändert, gelöscht, mit Feldern), `schedule` (über die Aufgabenart), `manual` (Menü, Knopf, Sammelaktion), `call` (aus einem anderen Prozess), `assistant` (Vorschlag) |
 | `params` | Name, Art, Vorgabe als Formel, Pflicht; im Startdialog und über `param(name)` |
 | `effect` | deklarierte Wirkung: Liste aus Befehl und Tabelle, z. B. `record.create: lieferungen` (5.4); der Prüfer leitet sie aus den Blöcken ab und vergleicht |
-| `limits` | Grenzen: höchstens N Datensätze, N Mails, gültig bis, nur diese Tabellen (Pflicht bei Agenten-Vorschlägen) |
-| `steps` | Blöcke (6.2) |
+| `limits` | Grenzen: höchstens N geschriebene Datensätze, N Mitteilungen nach aussen, Start bis, Laufzeit bis, nur diese Tabellen; Pflicht bei Agenten-Vorschlägen (11, Frage 16) |
+| `steps` | Blöcke (6.2); jeder Block hat einen stabilen Schlüssel `id`, der über Versionen gleich bleibt (Frage 11) |
 
 ### 6.2 Blöcke
 
-Die Definition ist ein **Baum aus Blöcken**, kein freier Graph (Frage 10). Das hält sie prüfbar, für die KI
-erzeugbar und im Formular darstellbar.
+Die Definition ist ein **Baum aus Blöcken**, kein freier Graph und ohne Sprünge (Frage 10, entschieden 04.12.2026).
+Das hält sie prüfbar, für die KI erzeugbar und im Formular darstellbar. Rücksprünge („zurück zur Bearbeitung, dann
+erneut freigeben“) sind ein Block `repeat`.
 
 | Block | Bedeutung | Wartet |
 |---|---|---|
@@ -239,6 +242,7 @@ erzeugbar und im Formular darstellbar.
 | `preview` | Vorschau der Menge bzw. der Wirkung für die startende Person, Treffer abwählbar (Lauf) | ja, auf die Person |
 | `human` | Schritt für Menschen: freigeben oder eingeben (Parameter-Formular), an Person, Rolle oder Personenfeld, mit Frist | ja |
 | `wait` | bis Zeitpunkt (`until`), Dauer (`for`), Bedingung an einem Datensatz (`when`) oder Ereignis (`on`) | ja |
+| `repeat` | Schritte wiederholen, bis eine Bedingung gilt (`until`), höchstens `max` Mal (Vorgabe 10, Obergrenze im Prüfer); danach Zweig `on_max` bzw. Fehler | über seine Schritte |
 | `call` | Unterprozess starten, optional auf sein Ende warten | optional |
 | `fail`, `end` | Abbruch mit Meldung, Ende | – |
 
@@ -302,6 +306,8 @@ gespeichert, installiert, vorgeschlagen oder ausgeführt wird:
   einen `human`-Schritt davor, falls keiner da ist (Warnung bei gespeicherten Definitionen, Pflicht bei Vorschlägen
   des Agenten)
 - Läufe ändern ihre eigene Auswahl (Schutz vor Doppelverarbeitung, 8.4), Ketten und Kreise (RULES.md §7.2)
+- `wait` auf angebundenen Tabellen ist abgelehnt (Frage 18); `repeat` hat eine Obergrenze
+- Blockschlüssel sind eindeutig und bleiben über Versionen erhalten
 
 Derselbe Prüfer läuft in der Oberfläche, beim Installieren einer App und für Vorschläge der KI. Felder, die eine
 Definition nutzt, sind **Nutzungen** im Table-Designer: Umbenennen führt nach, Löschen wird verhindert.
@@ -343,7 +349,9 @@ die Instanz geht auf `waiting`. Geweckt wird sie
 
 - **Zeit:** durch die Aufgabenart „Prozesse fortsetzen“ (alle Instanzen mit `wake_at` in der Vergangenheit),
 - **Bedingung oder Ereignis:** durch den Writer nach dem Commit eines Datensatzes, für den ein Abonnement in
-  `process_waits` besteht (eine Abfrage je Tabelle mit Abonnements; ohne Abonnement keine Kosten),
+  `process_waits` besteht (eine Abfrage je Tabelle mit Abonnements; ohne Abonnement keine Kosten). Angebundene
+  Tabellen sind als Wartepunkt ausgeschlossen, weil Änderungen in der fremden Datenbank kein Ereignis auslösen
+  (Frage 18); eine regelmässige Abfrage kommt nur bei Bedarf dazu,
 - **Mensch:** durch das Erledigen des Schritts in „Meine Aufgaben“.
 
 Damit braucht `WorkItem` keinen Wartezustand (Nr. 19 bleibt). Fristen und Zeitüberschreitungen sind Weckzeiten.
@@ -360,7 +368,9 @@ Damit braucht `WorkItem` keinen Wartezustand (Nr. 19 bleibt). Fristen und Zeitü
 
 Eine Instanz hängt an der **Version**, mit der sie gestartet wurde. Wer die Definition ändert, legt eine neue Version
 an; laufende Instanzen laufen mit ihrer alten Version zu Ende. Ein Feld, das eine Version laufender Instanzen nutzt,
-ist nicht löschbar. Ob laufende Instanzen auf eine neue Version umgestellt werden können, ist Frage 11.
+ist nicht löschbar. Laufende Instanzen werden **nicht** auf eine neue Version umgestellt; wer die neue Version will,
+bricht ab und startet neu (Frage 11, entschieden 04.12.2026). Weil Blöcke stabile Schlüssel haben, bleibt ein Umstellen
+an Wartepunkten später möglich, ohne das Format zu ändern.
 
 ### 7.6 Protokoll und Kopf je Kennung
 
@@ -503,9 +513,10 @@ Eine Regel ist zugleich der **Auslöser** und die **Entscheidung** von Prozessen
 
 ## 10. Menschen im Prozess
 
-- **Meine Aufgaben:** eine Systemseite je Person mit den offenen `human_tasks` (eigene und die ihrer Rollen),
-  Frist, Bezug zum Datensatz (Sprunglink) und Formular. Eine Glocke meldet neue Aufgaben. Das beantwortet die Option
-  (b) aus AI_AGENTS V10: Mit Prozessen braucht es die Systemfunktion (Frage 12).
+- **Meine Aufgaben:** eine Systemseite je Person über alle Apps mit den offenen `human_tasks` (eigene und die ihrer
+  Rollen), Frist, Bezug zum Datensatz (Sprunglink) und Formular; dazu ein **Dashboard-Widget** wie „Meine Änderungen“.
+  Die Glocke meldet neue Aufgaben. Das beantwortet die Option (b) aus AI_AGENTS V10: Mit Prozessen braucht es die
+  Systemfunktion (Frage 12, entschieden 04.12.2026).
 - **Arten:** *Freigeben* (ja/nein mit Kommentar), *Eingeben* (Felder nach einem Parameterschema, Ergebnis als
   Variable), *Vorschau bestätigen* (Lauf).
 - **Zuweisung:** an eine Person, eine Rolle der App oder ein Personenfeld des Datensatzes (Feldtyp „Benutzer“,
@@ -528,6 +539,17 @@ Ein Ad-hoc-Prozess ist eine **flüchtige Definition**, die der Agent vorschlägt
 | **Eingreifen** | Anhalten darf der Agent (`process.pause`, wirkt sofort, ist ungefährlich). Abbrechen, Fortsetzen und Zurücknehmen schlägt er vor, die Person bestätigt. Eine **Änderung** an einer laufenden Instanz ist ein neuer Vorschlag (abbrechen und ersetzen) mit neuer Freigabe. | Agent schlägt vor, Person entscheidet |
 | **Nachvollziehen** | Sitzung mit Werkzeugaufrufen, Vorschlag mit Prüfergebnis, Freigabe (wer, wann, welche Grenzen), Schrittprotokoll, Änderungsprotokoll `via assistant`, Rücknahme | alle mit Recht |
 
+**Pflichtgrenzen** bei der Freigabe eines Agenten-Vorschlags (Frage 16, entschieden 04.12.2026):
+
+| Grenze | Vorgabe | Wirkung beim Erreichen |
+|---|---|---|
+| Höchstzahl geschriebener Datensätze | Anzahl der Treffer bzw. Datensätze aus der Vorschau | Instanz geht auf `paused` |
+| Höchstzahl Mitteilungen nach aussen (Mail, Webhook) | **0**; die Person muss sie bewusst erhöhen | Befehl wird nicht ausgeführt, Instanz `paused` |
+| Start bis | 24 Stunden nach der Freigabe | Freigabe verfällt, Instanz `cancelled` |
+| Laufzeit bis | 30 Tage (für Wartepunkte) | Instanz `paused` mit Meldung |
+
+Obergrenzen je App (z. B. „Agenten-Prozesse höchstens 500 Datensätze“) kommen später in die App-Einstellungen.
+
 Was der Mensch freigibt, ist immer ein **eingefrorenes Objekt** (Definition, Grenzen, deklarierte Wirkung), nie der
 Gesprächsverlauf (AI_AGENTS Entscheidung 5). Die Tabelle `assistant_proposals` aus AI_AGENTS V3 entfällt: Der
 Vorschlag ist eine Instanz im Zustand `proposed`, der Bezug zur Sitzung steht in der Instanz.
@@ -538,7 +560,11 @@ Das ist der Weg „vorgefertigte Aktion“ aus AI_AGENTS 5.3.
 
 ## 12. Bedienung
 
-- **Administration › Prozesse** je App: Liste der Definitionen (Art, aktiv, Version, letzte Instanzen), Formular mit
+- **Begriffe** (Frage 14, entschieden 04.12.2026): Menü **Automatisierung** mit den Arten **Regeln**, **Läufe**,
+  **Prozesse**; Englisch *Automation: Rules, Runs, Processes*, Französisch *Automatisation : Règles, Traitements,
+  Processus*, Italienisch *Automazione: Regole, Elaborazioni, Processi*. „Lauf“ bleibt, weil Mahnlauf und
+  Rechnungslauf eingeführte Fachbegriffe sind. Die Texte kommen nach Nr. 36 aus den Sprachdateien.
+- **Administration › Automatisierung** je App: Liste der Definitionen (Art, aktiv, Version, letzte Instanzen), Formular mit
   Blockeditor. Regeln behalten das Formular „Wenn … und … dann …“ (RULES.md §10.1). Läufe und Prozesse zeigen die
   Blöcke als eingerückte Liste mit Bausteinen je Block; Werte über den Formeleditor (Nr. 46).
 - **Zusammenfassung in Sätzen** oben im Formular, ohne KI aus der Definition („Wenn eine Bestellung beantragt wird
@@ -548,7 +574,7 @@ Das ist der Weg „vorgefertigte Aktion“ aus AI_AGENTS 5.3.
 - **Instanzen:** Liste je Definition und je App (Filter Zustand, Herkunft, Person), Seite je Instanz mit Position im
   Ablauf, Schrittprotokoll, offenen Aufgaben und den Knöpfen aus 7.7.
 - **Meine Aufgaben:** Abschnitt 10.
-- Texte und Namen je Sprache nach Nr. 36; die Begriffe der Oberfläche sind Frage 14.
+- Texte und Namen der Definitionen je Sprache nach Nr. 36.
 
 ## 13. Abgrenzung: was wofür
 
@@ -587,10 +613,10 @@ Jede Etappe ist in einer Sitzung abschliessbar; der Detailplan entsteht in deren
 
 | Etappe | Inhalt | Setzt voraus | Umfang | Ergebnis für Anwender |
 |---|---|---|---|---|
-| **P1a Befehle und Läufe** | Befehlsvertrag, Register, Ausführer (Datensätze über den Writer, Herkunft `process`, Idempotenz, Grenzen); Befehle `record.search/get/count/create/update/delete/restore`, `notify`; `saft-process/1` mit `kind: run`; `ProcessValidator`; Tabellen `process_definitions`, `process_versions`, `process_instances`, `process_steps`; `select`, `preview`, `foreach`, `command`, `if`; Startdialog, Vorschau, Ausführung als `ProcessWork`, Instanzseite; Recht *Prozesse: verwalten* (vorläufig nur Administration, Frage 7) und je Definition | – | gross | Mahnlauf ohne Plugin (Mahnstufe, Gebühr, Benachrichtigung) |
+| **P1a Befehle und Läufe** | Befehlsvertrag, Register, Ausführer (Datensätze über den Writer, Herkunft `process`, Idempotenz, Grenzen); Befehle `record.search/get/count/create/update/delete/restore`, `notify`; `saft-process/1` mit `kind: run`; `ProcessValidator`; Tabellen `process_definitions`, `process_versions`, `process_instances`, `process_steps`; `select`, `preview`, `foreach`, `command`, `if`; Startdialog, Vorschau, Ausführung als `ProcessWork`, Instanzseite; Recht *Prozesse: verwalten* (vorläufig nur Administration, Frage 7) und je Definition; Freigabe mit deklarierter Wirkung, geprüft bei jedem Start (Frage 17); `Saft::command()` (Plugin-API Minor, Frage 15) | – | gross | Mahnlauf ohne Plugin (Mahnstufe, Gebühr, Benachrichtigung) |
 | **P1b Rücknahme, Zeitplan, Belege** | Kopf je Kennung mit Rücknahme-Arbeit (gemeinsam mit `BulkUndo`), `create_each`, `@name`, `record.update_where`, `document.generate` mit Sammel-PDF/ZIP, Aufgabenart „Prozess starten“, flüchtige Definition speichern | P1a; Zeitplan auf Webspace: #54 | mittel | Rechnungslauf Musikschule (B-137), monatlicher Lauf, Rücknahme |
-| **P2 Regeln** | `kind: rule` nach RULES.md: Phase vorher (`reject`, `set`), nachher mit Befehlen in der Transaktion, `changed()`, `old()`, `user()`/`has_role()` mit Z4 (#142), Ketten und Kreise, `rule_runs`, Probelauf, Formular „Wenn … dann“ | P1a | gross | Regeln ohne Plugin (Kurs voll, Lieferung anlegen, Mindestbestand) |
-| **P3 Wartepunkte und Menschen** | `kind: process`, `wait`, `human`, `call`, `process.start` aus Regeln, `process_waits`, `human_tasks`, Meine Aufgaben, Aufgabenart „Prozesse fortsetzen“, Versionen, Kontrolle (7.7) | P2; Web-Cron #54 | gross | Freigabeabläufe, Fristen, Wiedervorlagen |
+| **P2 Regeln** | `kind: rule` nach RULES.md: Phase vorher (`reject`, `set`), nachher mit Befehlen in der Transaktion, `changed()`, `old()`, `user()`/`has_role()` mit Z4 (#142), sofortige Prüfung der Freigaben bei Änderungen an Rollen, Rechten und Konten (Frage 17), Ketten und Kreise, `rule_runs`, Probelauf, Formular „Wenn … dann“ | P1a | gross | Regeln ohne Plugin (Kurs voll, Lieferung anlegen, Mindestbestand) |
+| **P3 Wartepunkte und Menschen** | `kind: process`, `wait`, `human`, `call`, `process.start` aus Regeln, `repeat`, `process_waits`, `human_tasks`, Meine Aufgaben mit Widget, Aufgabenart „Prozesse fortsetzen“, Versionen, Kontrolle (7.7) | P2; Web-Cron #54 | gross | Freigabeabläufe, Fristen, Wiedervorlagen |
 | **P4 Ganze Fachanwendung** | Befehle für Auswertungen, Export, Import, Dokumente, Dateien, `mail`, `work.start` mit `DescribesParameters`, Strukturbefehle; Haltepunkte für heikle Befehle | P1b | mittel | Abläufe über Auswertungen, Import und Versand |
 | **P5 App-Definition und Editor** | Definitionen in `saft-app/1` (Export, Installieren, Aktualisieren, stabile Schlüssel), Blockeditor, Zusammenfassung in Sätzen für alle Arten, Nutzungen im Table-Designer | P3; i18n E3 #81 | mittel | Prozesse als Teil einer App |
 | **P6 Agent** | AI_AGENTS A1 und A3 auf dem Befehlskatalog: Werkzeuge aus Befehlen mit Datenstufe, `propose_process`, Freigabe mit Grenzen, `process.status`/`pause`, Herkunft `assistant`, Sitzung | P4; A1 aus AI_AGENTS; B-172 (#20) hilfreich | gross | Ad-hoc-Prozesse aus Worten |
@@ -628,20 +654,27 @@ Die Fragen 1 bis 9 stammen aus RULES.md §13 (Nummern unverändert), 10 bis 18 s
    zeitgesteuert und ohne Seite über Cron bzw. Web-Cron (#54); kein Worker vorausgesetzt (7.8).
 9. **Rückgängig eines Laufs:** **Richtung entschieden 27.11.2026**, nachgeführt 04.12.2026: über den Kopf je Kennung
    (7.6, Nr. 50). Offen für P1b: Sperrt ein versandter Beleg die Rücknahme, oder wird er nur gemeldet?
-10. **Blöcke oder Graph:** Vorschlag Blöcke (6.2). Reicht das für Rücksprünge („zurück zur Bearbeitung, dann erneut
-    freigeben“), oder braucht es einen Block `repeat … until`?
-11. **Versionen:** Laufende Instanzen bleiben auf ihrer Version (Vorschlag). Braucht es ein Umstellen laufender
-    Instanzen auf eine neue Version, und wenn ja, nur an Wartepunkten?
-12. **Meine Aufgaben:** als Systemfunktion für alle Apps (Vorschlag, 10). Zusätzlich als Widget auf dem Dashboard?
-13. **Rücknahme von Strukturbefehlen** (Auswertung anlegen oder löschen): Papierkorb, wo es ihn gibt, sonst nicht
-    zurücknehmbar und darum heikel (Vorschlag)?
-14. **Begriffe in der Oberfläche:** „Prozess“, „Ablauf“ oder „Automatisierung“; „Lauf“ als eigener Begriff behalten?
-    Mit den Übersetzungen nach Nr. 36.
-15. **Plugin-API:** Ab wann `Saft::command()` und `SaftPlugin::commands()`, und gelten Befehle aus Plugins mit
-    Wirkung `write` als heikel? (Fortsetzung von AI_AGENTS Frage 13)
-16. **Grenzen bei der Freigabe:** Welche sind bei Agenten-Vorschlägen Pflicht (Vorschlag: Anzahl Datensätze, Mails,
-    Gültigkeit), und gibt es Vorgaben je App?
-17. **Freigabe und Rechteverlust:** Verliert die freigebende Person Rechte oder ihr Konto, gilt die Freigabe bis zur
-    nächsten Prüfung weiter (Vorschlag), oder wird die Definition sofort inaktiv und braucht eine neue Freigabe?
-18. **Angebundene Tabellen:** Sie lösen keine Ereignisse aus. Genügt für `wait when` dort eine Prüfung beim Wecken
-    nach Zeit (z. B. stündlich), oder sind sie als Wartepunkt ausgeschlossen?
+10. **Blöcke oder Graph:** **Entschieden 04.12.2026:** Baum aus Blöcken ohne Sprünge; Rücksprünge über den Block
+    `repeat … until` mit Höchstzahl (Vorgabe 10) (6.2).
+11. **Versionen:** **Entschieden 04.12.2026:** Laufende Instanzen bleiben auf ihrer Version; kein Umstellen, sondern
+    abbrechen und neu starten. Blöcke haben von Anfang an stabile Schlüssel, damit ein Umstellen an Wartepunkten
+    später möglich bleibt (7.5).
+12. **Meine Aufgaben:** **Entschieden 04.12.2026:** Systemseite je Person über alle Apps, dazu ein Dashboard-Widget
+    und die Glocke (10).
+13. **Rücknahme von Strukturbefehlen:** **Entschieden 04.12.2026:** Anlegen ist rücknehmbar (das angelegte Objekt wird
+    gelöscht, solange es unverändert ist); Ändern und Löschen sind nicht rücknehmbar, gelten als heikel und bekommen
+    einen Haltepunkt. Kein neuer Papierkorb für Verwaltungsobjekte (5.2).
+14. **Begriffe:** **Entschieden 04.12.2026:** Menü „Automatisierung“ mit Regeln, Läufen und Prozessen; Übersetzungen
+    in 12.
+15. **Plugin-API:** **Entschieden 04.12.2026:** `Saft::command()` ab P1a (Minor), eigene Befehle über
+    `SaftPlugin::commands()` in P7. Ein Plugin-Befehl ist heikel, wenn er keine Rücknahme hat. Verändernde
+    Plugin-Werkzeuge für den Agenten gibt es nur als Befehle in einem freigegebenen Vorschlag (beantwortet AI_AGENTS
+    Frage 13 im Sinn von Variante b).
+16. **Grenzen bei der Freigabe:** **Entschieden 04.12.2026:** Pflicht sind Höchstzahl Datensätze (Vorgabe: Vorschau),
+    Höchstzahl Mitteilungen nach aussen (Vorgabe 0), Start innerhalb von 24 Stunden, Laufzeit höchstens 30 Tage;
+    Obergrenzen je App später (11).
+17. **Freigabe und Rechteverlust:** **Entschieden 04.12.2026:** sofortige Prüfung bei Änderungen an Rollen, Rechten
+    und Konten sowie bei jedem Start; eine ungültige Freigabe macht die Definition inaktiv, hält laufende Instanzen an
+    und meldet es der Verwaltung der App; danach braucht es eine neue Freigabe (5.4).
+18. **Angebundene Tabellen:** **Entschieden 04.12.2026:** In P3 sind Wartepunkte auf angebundenen Tabellen
+    ausgeschlossen (der Prüfer lehnt sie ab); eine regelmässige Abfrage kommt nur bei Bedarf dazu (7.3).

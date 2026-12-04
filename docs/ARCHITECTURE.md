@@ -822,7 +822,7 @@ no. n".
     of rules and the tools of the agent were two catalogues of the same capabilities; every further caller would have
     added a third. Permissions, row access, trial run and undo in one place. *Consequence:* origins `process` and
     `assistant` in `WriteOptions`; the tool layer from AI_AGENTS.md V2 is derived from the catalogue; plugin API minor
-    version for `Saft::command()` and `commands()` (P7).
+    version for `Saft::command()` (P1a) and `commands()` (P7).
 
 48. **Processes are data made of blocks; the instance waits, work runs one segment** (4 December 2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §6–7; implemented from P1a). Rules, runs and processes are definitions
@@ -848,7 +848,8 @@ no. n".
     write permission on deliveries); without any check (`withoutAuthorization()`) every definition would run with
     unlimited permissions. The approval turns the effect into a deliberate, logged decision. *Consequence:* `user()` is
     the triggering person, empty without a person; `has_role()` and `me()` one implementation with Z4 for row access
-    and processes.
+    and processes. Approvals are checked on changes to roles, permissions and accounts and on every start; an invalid
+    one deactivates the definition and pauses running instances until it is approved again.
 
 50. **The instance is the header per run ID; one undo work for all** (4 December 2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §7.6; implemented in P1b). Every instance carries the run ID `run`
