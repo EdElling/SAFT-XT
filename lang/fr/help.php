@@ -15,6 +15,7 @@ return [
     'thinking' => 'L’assistant rédige …',
     'new' => 'Nouvelle conversation',
     'conversations' => 'Conversations',
+    'retention' => 'Les conversations sans modification sont supprimées après :days jours.',
     'none' => 'Pas encore de conversation.',
     'delete' => 'Supprimer la conversation',
     'delete_confirm' => 'Supprimer définitivement cette conversation ?',

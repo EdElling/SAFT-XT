@@ -1252,6 +1252,7 @@ deren **Parameter** und einen **Zeitplan**:
 | Änderungsprotokoll kürzen (System) | Protokoll aufbewahren (Tage, Vorgabe 365); Anmeldungen aufbewahren (Tage, Vorgabe 90) | löscht ältere Einträge im Änderungsprotokoll endgültig (Kapitel 8); ausgeliefert ausgeschaltet, das Dashboard weist auf ältere Einträge hin; Vorgabe täglich 03:45 |
 | Arbeiten aufräumen (System) | Arbeiten aufbewahren (Tage, Vorgabe 30) | löscht Ergebnisdateien der [Arbeiten](#arbeiten) nach 24 Stunden und beendete Arbeiten nach der eingestellten Zahl von Tagen; Vorgabe stündlich zur Minute 20 |
 | Sitzungen aufräumen (System) | – | löscht abgelaufene Anmeldesitzungen (älter als die Sitzungsdauer, Vorgabe 120 Minuten) aus der Datenbank bzw. als Dateien; ersetzt das Aufräumen, das Laravel sonst nebenbei in Anfragen erledigt. Bei Sitzungen in Redis oder Memcached „übersprungen“, dort laufen sie selbst ab; Vorgabe stündlich zur Minute 40 |
+| Hilfe-Unterhaltungen aufräumen (System) | Unterhaltungen aufbewahren (Tage, Vorgabe 180) | löscht Unterhaltungen mit dem [Hilfe-Assistenten](#hilfe-assistent), die so lange nicht mehr fortgesetzt oder umbenannt wurden, samt ihren Nachrichten; solange die Aufgabe aktiv ist, nennt der Hilfe-Dialog unter der Liste die Frist; Vorgabe täglich 03:50 |
 | Datenbank sichern (System) | Dateien aus Dateifeldern mitsichern (Vorgabe an) | Sicherung wie `php artisan db:backup` nach `storage/backups`, die Dateien aus Dateifeldern als ZIP daneben (nur wenn sie auf dem Server liegen); scheitert sie, nennt der Lauf den Grund und die Glocke meldet es den Super-Admins; Vorgabe täglich 02:30 |
 | Sicherungen aufräumen (System) | Sicherungen aufbewahren (Tage, Vorgabe 14); mindestens behalten (Vorgabe 3) | löscht ältere Sicherungen in `storage/backups` (eine Sicherung und ihr ZIP zählen als eine), die neuesten bleiben immer; Vorgabe täglich 02:45 |
 | App sichern | App (leer: alle aktiven Apps); Dateien mitsichern (Vorgabe an); mindestens behalten (Vorgabe 7); Sicherungen aufbewahren (Tage, Vorgabe 30) | sichert die Daten jeder App einzeln nach `storage/backups/apps` ([Sicherungen je App](#15-apps-fachanwendungen)); während der Sicherung ist die App nur lesbar; ist sie gesperrt oder läuft dort ein Import oder eine andere schreibende Arbeit, wird sie übersprungen und beim nächsten Termin gesichert; ab Werk eine Aufgabe für alle Apps, täglich 02:50, die sich ändern und löschen lässt |
@@ -1449,6 +1450,8 @@ entfernt SAFT, ebenso Links nach aussen. Steht etwas nicht in den Handbüchern, 
 
 - **Unterhaltungen** werden gespeichert und lassen sich wieder öffnen, fortsetzen und löschen; jede Person sieht nur
   ihre eigenen. Ans Modell gehen jeweils nur die letzten sechs Nachrichten, die Handbücher werden zwischengespeichert.
+  Die System-Aufgabe **Hilfe-Unterhaltungen aufräumen** löscht Unterhaltungen nach 180 Tagen ohne Änderung (einstellbar
+  unter [Geplante Aufgaben](#12-geplante-aufgaben)); der Hilfe-Dialog nennt die Frist.
 - **Rechte:** Es gelten die Rechte der Person – auch in der **Rollen-Simulation**: Hat die simulierte Rolle das Recht
   *Hilfe: Assistent nutzen* nicht, fehlt der Knopf; sonst sieht der Assistent die Handbücher und Tabellen dieser Rolle.
   Die Unterhaltungen und das Tageslimit gehören der echten Person.
@@ -1687,7 +1690,9 @@ KI-Anbieter und den eingeschalteten KI-Assistenten (siehe [Kapitel 7](#7-globale
   Bildern“. Mit **Entwerfen** schlägt die KI eine App vor: Name, Präfix und Symbol, Tabellen mit Feldern, Typen,
   Auswahlwerten, Verknüpfungen, Dateifeldern, berechneten Feldern (auch Bedingungen, Summen über Kind-Tabellen und Ergebnis *Datum*, z. B. Fällig am),
   Tabellenregeln und Menügruppen. Im Gespräch entstehen alle Bezeichnungen nur in Ihrer Sprache (kürzere, schnellere
-  Antworten); übersetzt wird einmal beim Erzeugen.
+  Antworten); übersetzt wird einmal beim Erzeugen, auch die Menüeinträge der gewählten Auswertungen. Eine Menügruppe
+  und eine Tabelle mit gleichem Namen können dabei verschieden übersetzt werden (z. B. *Unterricht* als Gruppe
+  *Teaching*, als Tabelle *Lessons*).
 - **Vorschau:** Rechts stehen Name und Präfix, eine Zusammenfassung, Hinweise (z. B. zu Dateifeldern), das Datenmodell
   als Diagramm und je Tabelle die Felder mit Typ, Verknüpfung (`→ tabelle`), Formel (`= …`) oder Auswahlwerten.
   **In der Datenbank entsteht dabei nichts.**

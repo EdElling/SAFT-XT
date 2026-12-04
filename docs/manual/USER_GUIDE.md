@@ -149,7 +149,9 @@ other people's or shared devices.
   may see and refers to the matching sections; the assistant knows which page you are on. When it opens, “Describe the current screen” is already in the field –
   sending is enough, or simply type over it. You find the same
   conversations under **Documentation** in the tab **AI assistant**, where you reopen, continue or delete earlier
-  conversations. AI answers may contain mistakes – the manuals are authoritative.
+  conversations. Conversations you do not continue for a long time are deleted by SAFT after a period set by the
+  administration (default 180 days); the period is shown below the list. AI answers may contain mistakes – the manuals
+  are authoritative.
 - The **dashboard** is the start page. The tiles (widgets) are arranged in two columns that grow downwards
   independently; wide tiles follow below across the full width. Which tiles you see is set by the administrator
   through your role; tiles from plugins can be added, e.g. *Warehouse: minimum stock* – they carry the label "Plugin: …" below them, as pages from plugins do below their title; tiles of a plugin only appear in the app the plugin belongs to. You **arrange** them yourself: **"Customize dashboard"** (top right) shows a handle and

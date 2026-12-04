@@ -171,7 +171,8 @@ class ScheduledTasksTest extends DuskTestCase
             $this->login($browser, self::ADMIN)
                 ->visit('/admin/scheduled-tasks?tab=all')
                 ->waitForText('Ärzte informieren', 15);
-            $this->assertNamesInOrder($browser, ['Änderungsprotokoll kürzen', 'Arbeiten aufräumen', 'Ärzte informieren', 'Datenbank sichern', 'Sitzungen aufräumen']);
+            // Nur die erste Seite (10 Einträge) wird geprüft: das letzte Ende der Liste steht auf Seite 2.
+            $this->assertNamesInOrder($browser, ['Änderungsprotokoll kürzen', 'Arbeiten aufräumen', 'Ärzte informieren', 'Datenbank sichern', 'Hilfe-Unterhaltungen aufräumen']);
 
             // Filament: der erste Klick sortiert ausdrücklich aufsteigend (wie die Vorgabe), der zweite absteigend.
             $browser->click('th.fi-ta-header-cell-name button')->pause(800)
@@ -179,7 +180,7 @@ class ScheduledTasksTest extends DuskTestCase
                 ->waitUsing(15, 300, static fn (): bool => str_starts_with(trim((string) $browser->driver->executeScript(
                     'return document.querySelector(".fi-ta-table tbody tr.fi-ta-row")?.innerText ?? "";',
                 )), 'Sitzungen aufräumen'));
-            $this->assertNamesInOrder($browser, ['Sitzungen aufräumen', 'Datenbank sichern', 'Ärzte informieren', 'Arbeiten aufräumen', 'Änderungsprotokoll kürzen']);
+            $this->assertNamesInOrder($browser, ['Sitzungen aufräumen', 'Datenbank sichern', 'Ärzte informieren', 'Arbeiten aufräumen', 'App-Daten zurücksetzen']);
 
             $browser->type('.fi-ta-search-field input', 'ärzte')
                 ->waitUntilMissingText('Datenbank sichern', 15)

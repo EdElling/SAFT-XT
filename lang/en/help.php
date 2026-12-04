@@ -15,6 +15,7 @@ return [
     'thinking' => 'The assistant is writing …',
     'new' => 'New conversation',
     'conversations' => 'Conversations',
+    'retention' => 'Conversations without changes are deleted after :days days.',
     'none' => 'No conversations yet.',
     'delete' => 'Delete conversation',
     'delete_confirm' => 'Delete this conversation permanently?',

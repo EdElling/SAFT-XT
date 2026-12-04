@@ -153,7 +153,9 @@ dispositivi altrui o condivisi.
   rimanda alle sezioni corrispondenti; l’assistente sa in quale pagina ti trovi. All’apertura nel campo c’è già «Descrivi la schermata attuale» – basta
   inviare, oppure scriverci sopra. Le stesse conversazioni si trovano in
   **Documentazione** nella scheda **Assistente IA**, dove riapri, prosegui o elimini le conversazioni precedenti. Le
-  risposte dell’IA possono contenere errori – fanno fede i manuali.
+  conversazioni che non prosegui per molto tempo vengono eliminate da SAFT dopo un termine fissato
+  dall’amministrazione (predefinito 180 giorni); il termine è indicato sotto l’elenco. Le risposte dell’IA possono
+  contenere errori – fanno fede i manuali.
 - La **dashboard** è la pagina iniziale. I riquadri (widget) sono disposti su due colonne che crescono verso il basso
   in modo indipendente; i riquadri larghi seguono sotto, a tutta larghezza. Quali riquadri vedete lo stabilisce
   l’amministrazione tramite il vostro ruolo; possono aggiungersi riquadri dei plugin, p. es. *Magazzino: scorta minima* – portano sotto l’etichetta «Plugin: …», come le pagine dei plugin sotto il titolo; i riquadri di un plugin compaiono solo nell’app a cui appartiene. Potete **disporli** voi stessi: **«Personalizza dashboard»** (in alto a

@@ -9,6 +9,7 @@ use App\Help\HelpAssistant;
 use App\Models\AiHelpConversation;
 use App\Models\AiHelpMessage;
 use App\Models\User;
+use App\Tasks\Types\HelpConversationsPruneTask;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -114,6 +115,8 @@ final class HelpAssistantChat extends Component
                 'text' => $m->content,
             ])->all(),
             'current' => $conversation,
+            // Frist der System-Aufgabe „Hilfe-Unterhaltungen aufräumen“ (B-054); null, wenn sie nicht aktiv ist.
+            'retentionDays' => HelpConversationsPruneTask::activeDays(),
         ]);
     }
 }

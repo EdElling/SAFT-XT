@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Work\Types;
 
 use App\Apps\Designer\AppDesigner;
+use App\Apps\Designer\DraftReports;
 use App\Exceptions\BusinessRuleException;
 use App\Models\AppDraft;
 use App\Models\User;
@@ -67,20 +68,25 @@ final readonly class AppDesignerCreateWork implements LongSteps, WorkType
             throw new BusinessRuleException(__('app_designer.errors.nothing_to_create'));
         }
 
-        if (($step->state['phase'] ?? self::TRANSLATE) === self::TRANSLATE) {
-            $translated = $this->designer->translateDefinition($user, $this->designer->prepareCreate($user, $draft));
+        $reports = $step->parameters['reports'] ?? true;
+        $reports = is_array($reports) ? array_values(array_map('intval', $reports)) : (bool) $reports;
 
-            return StepOutcome::continue(['phase' => self::INSTALL, 'definition' => $translated['definition'], 'warning' => $translated['warning']], 1);
+        if (($step->state['phase'] ?? self::TRANSLATE) === self::TRANSLATE) {
+            // Titel der gewählten Auswertungen mitübersetzen: ihre Menüeinträge entstehen erst nach dem Installieren (B-130).
+            $titles = array_column(DraftReports::fromProposal((array) $draft->proposal, $reports), 'title');
+            $translated = $this->designer->translateDefinition($user, $this->designer->prepareCreate($user, $draft), $titles);
+
+            return StepOutcome::continue(['phase' => self::INSTALL, 'definition' => $translated['definition'], 'warning' => $translated['warning'], 'report_labels' => $translated['report_labels']], 1);
         }
 
-        $reports = $step->parameters['reports'] ?? true;
         $app = $this->designer->install(
             $user,
             $draft,
             (array) ($step->state['definition'] ?? []),
             isset($step->parameters['name']) ? (string) $step->parameters['name'] : null,
             isset($step->parameters['prefix']) ? (string) $step->parameters['prefix'] : null,
-            is_array($reports) ? array_values(array_map('intval', $reports)) : (bool) $reports,
+            $reports,
+            (array) ($step->state['report_labels'] ?? []),
         );
 
         return StepOutcome::finished(

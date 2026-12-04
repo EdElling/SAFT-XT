@@ -1309,6 +1309,7 @@ devant le libellé.
 | Raccourcir le journal des modifications (système) | conserver le journal des modifications (jours, 365 par défaut) ; conserver les connexions (jours, 90 par défaut) | supprime définitivement les entrées plus anciennes du journal des modifications (chapitre 8) ; désactivée à la livraison, le tableau de bord signale les entrées plus anciennes ; par défaut tous les jours à 03:45 |
 | Nettoyer les travaux (système) | conserver les travaux (jours, 30 par défaut) | supprime les fichiers de résultat des [travaux](#travaux) après 24 heures et les travaux terminés après le nombre de jours réglé ; par défaut toutes les heures à la minute 20 |
 | Nettoyer les sessions (système) | – | supprime les sessions de connexion expirées (plus anciennes que la durée de session, 120 minutes par défaut) de la base de données ou sous forme de fichiers ; remplace le nettoyage que Laravel fait sinon au passage dans les requêtes. Avec des sessions dans Redis ou Memcached « ignorée », elles y expirent d’elles-mêmes ; par défaut toutes les heures à la minute 40 |
+| Nettoyer les conversations d’aide (système) | Conserver les conversations (jours, 180 par défaut) | supprime les conversations avec l’[assistant d’aide](#assistant-daide) qui n’ont plus été poursuivies ni renommées depuis aussi longtemps, avec leurs messages ; tant que la tâche est active, la fenêtre d’aide indique le délai sous la liste ; par défaut chaque jour à 03:50 |
 | Sauvegarder la base de données (système) | sauvegarder aussi les fichiers des champs de fichiers (activé par défaut) | sauvegarde comme `php artisan db:backup` vers `storage/backups`, les fichiers des champs de fichiers en ZIP à côté (seulement s’ils se trouvent sur le serveur) ; en cas d’échec, l’exécution en indique la raison et la cloche avertit les super-admins ; par défaut tous les jours à 02:30 |
 | Nettoyer les sauvegardes (système) | conserver les sauvegardes (jours, 14 par défaut) ; conserver au moins (3 par défaut) | supprime les sauvegardes plus anciennes dans `storage/backups` (une sauvegarde et son ZIP comptent pour une), les plus récentes restent toujours ; par défaut tous les jours à 02:45 |
 | Sauvegarder l’app | app (vide : toutes les apps actives) ; sauvegarder aussi les fichiers (activé par défaut) ; conserver au moins (7 par défaut) ; conserver les sauvegardes (jours, 30 par défaut) | sauvegarde les données de chaque app séparément vers `storage/backups/apps` ([sauvegardes par app](#15-apps-applications-métier)) ; pendant la sauvegarde, l’app est en lecture seule ; si elle est verrouillée ou si un import ou un autre travail d’écriture y est en cours, elle est ignorée et sauvegardée à la prochaine échéance ; par défaut une tâche pour toutes les apps, tous les jours à 02:50, modifiable et supprimable |
@@ -1515,7 +1516,9 @@ renvoie à la page du menu de la personne. SAFT supprime les renvois vers des se
 personne ne voit pas, ainsi que les liens externes. Si quelque chose ne figure pas dans les manuels, il le dit et renvoie à l’administration.
 
 - **Les conversations** sont enregistrées et peuvent être rouvertes, poursuivies et supprimées ; chaque personne ne voit
-  que les siennes. Seuls les six derniers messages sont envoyés au modèle, les manuels sont mis en cache.
+  que les siennes. Seuls les six derniers messages sont envoyés au modèle, les manuels sont mis en cache. La tâche
+  système **Nettoyer les conversations d’aide** supprime les conversations après 180 jours sans modification (réglable
+  sous [Tâches planifiées](#12-tâches-planifiées)) ; la fenêtre d’aide indique le délai.
 - **Droits :** les droits de la personne s’appliquent – aussi dans la **simulation de rôle** : si le rôle simulé n’a pas
   le droit *Aide : utiliser l’assistant*, le bouton manque ; sinon l’assistant voit les manuels et les tables de ce
   rôle. Les conversations et la limite journalière appartiennent à la personne réelle.
@@ -1762,7 +1765,9 @@ Il nécessite un fournisseur d’IA configuré et l’assistant IA activé (voir
   images ». Avec **Concevoir**, l’IA propose une app : nom, préfixe et icône, tables avec champs, types, valeurs de
   sélection, liaisons, champs fichier, champs calculés (aussi conditions, sommes sur les tables enfants et résultat *Date*, p. ex. échéance), règles de
   table et groupes de menu. Dans la conversation, tous les libellés sont rédigés uniquement dans votre langue
-  (réponses plus courtes et plus rapides) ; la traduction se fait une fois à la création.
+  (réponses plus courtes et plus rapides) ; la traduction se fait une fois à la création, y compris les entrées de menu
+  des rapports choisis. Un groupe de menu et une table portant le même nom peuvent être traduits différemment (p. ex.
+  *Unterricht* comme groupe *Enseignement*, comme table *Cours*).
 - **Aperçu :** à droite figurent nom et préfixe, un résumé, des remarques (p. ex. sur les champs fichier), le modèle de
   données en diagramme et, par table, les champs avec type, liaison (`→ table`), formule (`= …`) ou valeurs. **Rien
   n’est créé dans la base de données.**

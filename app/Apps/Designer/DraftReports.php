@@ -44,9 +44,10 @@ final readonly class DraftReports
      *
      * @param  array<string, mixed>  $proposal
      * @param  bool|list<int>  $selected  true = alle, false = keine, sonst die Indizes der gewählten Wünsche
-     * @return list<array{title: string, description: string, status: string, report_id: int|null, message: string|null}>
+     * @param  array<string, array<string, string>>  $labels  Titel => Sprache => Text für den Menüeintrag (B-130)
+     * @return list<array{title: string, description: string, status: string, report_id: int|null, message: string|null, labels?: array<string, string>}>
      */
-    public static function fromProposal(array $proposal, bool|array $selected = true): array
+    public static function fromProposal(array $proposal, bool|array $selected = true, array $labels = []): array
     {
         $wishes = array_values(array_filter((array) ($proposal['reports'] ?? []), static fn (mixed $r): bool => is_array($r) && filled($r['title'] ?? null)));
 
@@ -55,13 +56,12 @@ final readonly class DraftReports
             $wishes = array_values(array_filter($wishes, static fn (int $i): bool => in_array($i, $keep, true), ARRAY_FILTER_USE_KEY));
         }
 
-        return array_map(static fn (array $r): array => [
-            'title' => trim((string) ($r['title'] ?? '')),
-            'description' => trim((string) ($r['description'] ?? '')),
-            'status' => self::PENDING,
-            'report_id' => null,
-            'message' => null,
-        ], $wishes);
+        return array_map(static function (array $r) use ($labels): array {
+            $title = trim((string) ($r['title'] ?? ''));
+            $wish = ['title' => $title, 'description' => trim((string) ($r['description'] ?? '')), 'status' => self::PENDING, 'report_id' => null, 'message' => null];
+
+            return isset($labels[$title]) ? [...$wish, 'labels' => array_map('strval', (array) $labels[$title])] : $wish;
+        }, $wishes);
     }
 
     /** Gibt es noch wartende Auswertungen? */
@@ -104,7 +104,7 @@ final readonly class DraftReports
     }
 
     /**
-     * @param  array{title: string, description: string}  $wish
+     * @param  array{title: string, description: string, labels?: array<string, string>}  $wish
      * @return array{status: string, report_id: int|null, message: string|null}
      */
     private function create(User $user, AppDraft $draft, array $wish): array
@@ -135,7 +135,7 @@ final readonly class DraftReports
                 'definition' => $definition->toArray(),
                 'owner_id' => $user->id,
             ]);
-            $this->menuEntry($draft, $report);
+            $this->menuEntry($draft, $report, (array) ($wish['labels'] ?? []));
         } catch (Throwable $e) {
             report($e);
 
@@ -156,8 +156,13 @@ final readonly class DraftReports
         return $name;
     }
 
-    /** Eintrag im Untermenü „Auswertungen“ der App (angelegt, wenn es fehlt). */
-    private function menuEntry(AppDraft $draft, Report $report): void
+    /**
+     * Eintrag im Untermenü „Auswertungen“ der App (angelegt, wenn es fehlt). Text je Sprache aus der Übersetzung beim
+     * Erzeugen (B-130), sonst der Name der Auswertung.
+     *
+     * @param  array<string, string>  $labels
+     */
+    private function menuEntry(AppDraft $draft, Report $report, array $labels = []): void
     {
         $root = Menu::query()->where('app_id', $draft->app_id)->whereNull('parent_id')->orderBy('sort_order')->first();
 
@@ -173,7 +178,7 @@ final readonly class DraftReports
         Menu::create([
             'app_id' => $draft->app_id,
             'parent_id' => $group->id,
-            'label' => array_fill_keys(AppLocale::available(), (string) $report->name),
+            'label' => [...array_fill_keys(AppLocale::available(), (string) $report->name), ...array_filter(array_intersect_key($labels, array_flip(AppLocale::available())), static fn (string $text): bool => filled($text))],
             'route' => ReportResource::VIEW_ROUTE,
             'route_parameters' => ['record' => (string) $report->id],
             'icon' => 'heroicon-o-chart-bar',

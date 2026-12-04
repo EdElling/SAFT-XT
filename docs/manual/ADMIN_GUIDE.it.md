@@ -1271,6 +1271,7 @@ ha un **tipo**, i relativi **parametri** e una **pianificazione**:
 | Accorciare il registro modifiche (sistema) | conservare il registro modifiche (giorni, predefinito 365); conservare gli accessi (giorni, predefinito 90) | elimina definitivamente le voci più vecchie del registro modifiche (capitolo 8); disattivata alla consegna, la dashboard segnala le voci più vecchie; predefinito ogni giorno alle 03:45 |
 | Pulire i lavori (sistema) | conservare i lavori (giorni, predefinito 30) | elimina i file di risultato dei [lavori](#lavori) dopo 24 ore e i lavori terminati dopo il numero di giorni impostato; predefinito ogni ora al minuto 20 |
 | Pulire le sessioni (sistema) | – | elimina le sessioni di accesso scadute (più vecchie della durata della sessione, predefinito 120 minuti) dal database o come file; sostituisce la pulizia che Laravel altrimenti fa di passaggio nelle richieste. Con sessioni in Redis o Memcached «saltata», lì scadono da sole; predefinito ogni ora al minuto 40 |
+| Pulire le conversazioni di aiuto (sistema) | Conservare le conversazioni (giorni, predefinito 180) | elimina le conversazioni con l’[assistente di aiuto](#assistente-di-aiuto) non più proseguite né rinominate da così tanto tempo, insieme ai loro messaggi; finché l’attività è attiva, la finestra di aiuto indica il termine sotto l’elenco; predefinito ogni giorno alle 03:50 |
 | Eseguire il backup del database (sistema) | salvare anche i file dei campi file (predefinito attivo) | backup come `php artisan db:backup` in `storage/backups`, i file dei campi file come ZIP accanto (solo se si trovano sul server); se non riesce, l’esecuzione ne indica il motivo e la campanella avvisa i super-admin; predefinito ogni giorno alle 02:30 |
 | Ripulire i backup (sistema) | conservare i backup (giorni, predefinito 14); conservare almeno (predefinito 3) | elimina i backup più vecchi in `storage/backups` (un backup e il suo ZIP contano come uno), i più recenti restano sempre; predefinito ogni giorno alle 02:45 |
 | Backup dell’app | app (vuoto: tutte le app attive); salvare anche i file (predefinito attivo); conservare almeno (predefinito 7); conservare i backup (giorni, predefinito 30) | esegue il backup dei dati di ogni app separatamente in `storage/backups/apps` ([backup per app](#15-app-applicazioni-specialistiche)); durante il backup l’app è solo in lettura; se è bloccata o vi è in corso un’importazione o un altro lavoro di scrittura, viene saltata e salvata alla prossima scadenza; di fabbrica un’attività per tutte le app, ogni giorno alle 02:50, modificabile ed eliminabile |
@@ -1473,7 +1474,9 @@ rimuove i rimandi a sezioni o pagine inesistenti o che la persona non vede, come
 dice e rimanda all’amministrazione.
 
 - **Le conversazioni** vengono salvate e possono essere riaperte, proseguite ed eliminate; ogni persona vede solo le
-  proprie. Al modello vanno solo gli ultimi sei messaggi, i manuali vengono memorizzati nella cache.
+  proprie. Al modello vanno solo gli ultimi sei messaggi, i manuali vengono memorizzati nella cache. L’attività di
+  sistema **Pulire le conversazioni di aiuto** elimina le conversazioni dopo 180 giorni senza modifiche (regolabile in
+  [Attività pianificate](#12-attività-pianificate)); la finestra di aiuto indica il termine.
 - **Diritti:** valgono i diritti della persona – anche nella **simulazione di ruolo**: se il ruolo simulato non ha il
   diritto *Aiuto: usare l’assistente*, il pulsante manca; altrimenti l’assistente vede i manuali e le tabelle di quel
   ruolo. Le conversazioni e il limite giornaliero appartengono alla persona reale.
@@ -1713,7 +1716,9 @@ fornitore IA configurato e l’assistente IA attivato (vedi [capitolo 7](#7-impo
   **Progetta** l’IA propone un’app: nome, prefisso e icona, tabelle con campi, tipi, valori di selezione, collegamenti,
   campi file, campi calcolati (anche condizioni, somme sulle tabelle figlie e risultato *Data*, ad es. scadenza), regole di tabella e gruppi di menu.
   Nella conversazione tutte le etichette sono scritte solo nella sua lingua (risposte più brevi e veloci); la
-  traduzione avviene una sola volta alla creazione.
+  traduzione avviene una sola volta alla creazione, comprese le voci di menu dei report scelti. Un gruppo di menu e una
+  tabella con lo stesso nome possono essere tradotti in modo diverso (ad es. *Unterricht* come gruppo *Insegnamento*,
+  come tabella *Lezioni*).
 - **Anteprima:** a destra compaiono nome e prefisso, un riepilogo, avvisi (ad es. sui campi file), il modello dei dati
   come diagramma e, per tabella, i campi con tipo, collegamento (`→ tabella`), formula (`= …`) o valori. **Nella banca
   dati non viene creato nulla.**

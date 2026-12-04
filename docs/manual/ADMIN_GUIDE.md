@@ -1204,6 +1204,7 @@ foreign key). For large connected tables the source field should have an index i
 | Trim activity log (system) | keep activity log (days, default 365); keep sign-ins (days, default 90) | permanently deletes older entries in the activity log (chapter 8); shipped switched off, the dashboard points out older entries; default daily 03:45 |
 | Clean up jobs (system) | keep jobs (days, default 30) | deletes result files of [jobs](#jobs) after 24 hours and finished jobs after the set number of days; default hourly at minute 20 |
 | Clean up sessions (system) | – | deletes expired login sessions (older than the session lifetime, default 120 minutes) from the database or as files; replaces the cleanup Laravel otherwise does on the side in requests. With sessions in Redis or Memcached “skipped”, they expire there on their own; default hourly at minute 40 |
+| Clean up help conversations (system) | Keep conversations (days, default 180) | deletes conversations with the [help assistant](#help-assistant) that have not been continued or renamed for that long, together with their messages; while the task is active, the help dialog shows the period below the list; default daily at 03:50 |
 | Back up database (system) | include files from file fields (default on) | backup like `php artisan db:backup` to `storage/backups`, the files from file fields as a ZIP alongside (only if they are stored on the server); if it fails, the run names the reason and the bell notifies the super admins; default daily 02:30 |
 | Clean up backups (system) | keep backups (days, default 14); always keep at least (default 3) | deletes older backups in `storage/backups` (a backup and its ZIP count as one), the newest always stay; default daily 02:45 |
 | Back up app | app (empty: all active apps); include files (default on); always keep at least (default 7); keep backups (days, default 30) | backs up the data of each app separately to `storage/backups/apps` ([backups per app](#15-apps-business-applications)); during the backup the app is read-only; if it is locked or an import or another writing job is running there, it is skipped and backed up at the next run; by default one task for all apps, daily 02:50, which can be changed and deleted |
@@ -1397,7 +1398,9 @@ links. If something is not in
 the manuals, it says so and refers to the administration.
 
 - **Conversations** are stored and can be reopened, continued and deleted; each person sees only their own. Only the
-  last six messages go to the model, the manuals are cached.
+  last six messages go to the model, the manuals are cached. The system task **Clean up help conversations** deletes
+  conversations after 180 days without changes (adjustable under [Scheduled tasks](#12-scheduled-tasks)); the help dialog
+  shows the period.
 - **Permissions:** the person's permissions apply – also in **role simulation**: if the simulated role lacks the
   permission *Help: use assistant*, the button is missing; otherwise the assistant sees the manuals and tables of that
   role. Conversations and the daily limit belong to the real person.
@@ -1627,7 +1630,9 @@ assistant switched on (see [chapter 7](#7-global-settings)).
   simple income and expense accounting with VAT, receipts as PDF and items with up to 10 images". With **Design** the
   AI proposes an app: name, prefix and icon, tables with fields, types, choices, relations, file fields, computed fields
   (also conditions, totals across child tables and result *Date*, e.g. due on), table rules and menu groups. In the conversation all labels are
-  written only in your language (shorter, faster answers); they are translated once when creating the app.
+  written only in your language (shorter, faster answers); they are translated once when creating the app, including the
+  menu entries of the selected reports. A menu group and a table with the same name can be translated differently
+  (e.g. *Unterricht* as the group *Teaching*, as the table *Lessons*).
 - **Preview:** On the right you see name and prefix, a summary, notes (e.g. about file fields), the data model as a
   diagram and per table the fields with type, relation (`→ table`), formula (`= …`) or choices. **Nothing is created in
   the database.**

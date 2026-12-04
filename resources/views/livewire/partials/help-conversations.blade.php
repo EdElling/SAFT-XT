@@ -8,3 +8,6 @@
 @empty
     <small>{{ __('help.none') }}</small>
 @endforelse
+@if ($retentionDays !== null)
+    <small class="saft-help-note" data-help-retention>{{ __('help.retention', ['days' => $retentionDays]) }}</small>
+@endif

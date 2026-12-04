@@ -15,6 +15,7 @@ return [
     'thinking' => 'Der Assistent schreibt …',
     'new' => 'Neue Unterhaltung',
     'conversations' => 'Unterhaltungen',
+    'retention' => 'Unterhaltungen ohne Änderung werden nach :days Tagen gelöscht.',
     'none' => 'Noch keine Unterhaltungen.',
     'delete' => 'Unterhaltung löschen',
     'delete_confirm' => 'Diese Unterhaltung endgültig löschen?',

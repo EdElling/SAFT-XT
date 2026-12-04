@@ -17,8 +17,10 @@ use App\Livewire\HelpAssistantChat;
 use App\Models\AiHelpConversation;
 use App\Models\App;
 use App\Models\Role;
+use App\Models\ScheduledTask;
 use App\Models\User;
 use App\Settings\AppSettings;
+use App\Tasks\Types\HelpConversationsPruneTask;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Fakes\FakeChatClient;
@@ -360,5 +362,18 @@ class HelpAssistantTest extends DynamicDataTestCase
             ->set('question', 'Eigene Frage')
             ->call('setPage', 'Kunden', '/admin/data/kunden')
             ->assertSet('question', 'Eigene Frage');
+    }
+
+    public function test_conversation_list_names_the_retention_period_while_the_task_is_active(): void
+    {
+        // B-054: Frist der System-Aufgabe „Hilfe-Unterhaltungen aufräumen“.
+        $this->actingAs($this->user());
+        $task = ScheduledTask::query()->where('type', HelpConversationsPruneTask::KEY)->where('is_system', true)->sole();
+        $task->update(['parameters' => ['days' => 90]]);
+
+        Livewire::test(HelpAssistantChat::class)->assertSee(__('help.retention', ['days' => 90]));
+
+        $task->update(['is_active' => false]);
+        Livewire::test(HelpAssistantChat::class)->assertDontSeeHtml('data-help-retention');
     }
 }

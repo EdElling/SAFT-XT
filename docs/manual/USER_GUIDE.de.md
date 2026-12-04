@@ -155,8 +155,9 @@ Administration es abgeschaltet hat. Auf fremden oder gemeinsam genutzten Geräte
   Fenster, in dem Sie Fragen zur Bedienung stellen, z. B. „Wie exportiere ich diese Tabelle?“. Die Antwort stützt sich
   auf die Handbücher, die Sie sehen dürfen, und verweist auf die passenden Abschnitte; der Assistent weiss, auf welcher Seite Sie gerade sind. Beim Öffnen steht schon „Beschreibe die aktuelle Maske“ im
   Feld – absenden genügt, oder einfach darüber tippen. Dieselben Unterhaltungen finden Sie unter **Dokumentation** im Reiter **KI-Assistent**, wo Sie
-  frühere Unterhaltungen wieder öffnen, fortsetzen oder löschen. KI-Antworten können Fehler enthalten – massgeblich
-  sind die Handbücher.
+  frühere Unterhaltungen wieder öffnen, fortsetzen oder löschen. Unterhaltungen, die Sie lange nicht fortsetzen, löscht
+  SAFT nach einer Frist der Administration (Vorgabe 180 Tage); die Frist steht unter der Liste. KI-Antworten können
+  Fehler enthalten – massgeblich sind die Handbücher.
 - Das **Dashboard** ist die Startseite. Die Kacheln (Widgets) stehen in zwei Spalten, die unabhängig voneinander
   nach unten wachsen; breite Kacheln folgen darunter über die volle Breite. Welche Kacheln Sie sehen, legt die
   Administration über Ihre Rolle fest; dazu können Kacheln aus Plugins kommen, z. B. *Lager: Mindestbestand* – sie tragen darunter das Etikett „Plugin: …“, wie auch Seiten aus Plugins unter ihrem Titel; Kacheln eines Plugins erscheinen nur in der App, zu der das Plugin gehört. **Anordnen** können Sie sie selbst: **„Dashboard anpassen“** (oben rechts)

@@ -212,16 +212,18 @@ final class AppDesigner
 
     /**
      * Anlegen, Teil 2 (lang): Im Gespräch entstehen die Bezeichnungen nur in einer Sprache; die übrigen einmal
-     * übersetzen. Scheitert das, kommt die Definition unübersetzt mit einer Warnung zurück.
+     * übersetzen, dazu die Titel der gewünschten Auswertungen für ihre Menüeinträge (B-130). Scheitert das, kommt die
+     * Definition unübersetzt mit einer Warnung zurück.
      *
      * @param  array<string, mixed>  $definition
-     * @return array{definition: array<string, mixed>, warning: string|null}
+     * @param  list<string>  $reportTitles
+     * @return array{definition: array<string, mixed>, warning: string|null, report_labels: array<string, array<string, string>>}
      */
-    public function translateDefinition(User $user, array $definition): array
+    public function translateDefinition(User $user, array $definition, array $reportTitles = []): array
     {
         config(['ai.timeout' => self::timeoutSeconds()]);
 
-        return $this->translator->translate($user, $definition);
+        return $this->translator->translate($user, $definition, $reportTitles);
     }
 
     /**
@@ -231,10 +233,11 @@ final class AppDesigner
      *
      * @param  array<string, mixed>  $definition  aus translateDefinition()
      * @param  bool|list<int>  $reports  true = alle vorgeschlagenen Auswertungen, false bzw. [] = keine, sonst die Indizes
+     * @param  array<string, array<string, string>>  $reportLabels  Titel => Sprache => Text für die Menüeinträge
      *
      * @throws BusinessRuleException
      */
-    public function install(User $user, AppDraft $draft, array $definition, ?string $name = null, ?string $prefix = null, bool|array $reports = true): App
+    public function install(User $user, AppDraft $draft, array $definition, ?string $name = null, ?string $prefix = null, bool|array $reports = true, array $reportLabels = []): App
     {
         abort_unless($user->can('apps.design') && $draft->user_id === $user->id, 403);
 
@@ -265,7 +268,7 @@ final class AppDesigner
         $draft->forceFill([
             'status' => AppDraft::CREATED,
             'app_id' => $app->id,
-            'reports' => DraftReports::fromProposal((array) $draft->proposal, $reports),
+            'reports' => DraftReports::fromProposal((array) $draft->proposal, $reports, $reportLabels),
         ])->save();
 
         return $app;

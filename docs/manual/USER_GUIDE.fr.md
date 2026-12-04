@@ -160,8 +160,9 @@ l’administration l’a désactivée. Ne la cochez pas sur des appareils d’au
   fenêtre où vous posez des questions sur l’utilisation, p. ex. « Comment exporter cette table ? ». La réponse s’appuie
   sur les manuels que vous pouvez voir et renvoie aux sections correspondantes ; l’assistant sait sur quelle page vous vous trouvez. À l’ouverture, « Décris l’écran actuel » figure déjà dans le
   champ – il suffit d’envoyer, ou d’écrire par-dessus. Vous retrouvez les mêmes conversations sous **Documentation**, onglet **Assistant IA**, où vous rouvrez,
-  poursuivez ou supprimez les conversations précédentes. Les réponses de l’IA peuvent contenir des erreurs – les
-  manuels font foi.
+  poursuivez ou supprimez les conversations précédentes. Les conversations que vous ne poursuivez pas pendant longtemps
+  sont supprimées par SAFT après un délai fixé par l’administration (180 jours par défaut) ; le délai figure sous la
+  liste. Les réponses de l’IA peuvent contenir des erreurs – les manuels font foi.
 - Le **tableau de bord** est la page d’accueil. Les tuiles (widgets) sont disposées sur deux colonnes qui s’allongent
   indépendamment l’une de l’autre ; les tuiles larges suivent en dessous sur toute la largeur. Les tuiles que vous
   voyez sont définies par l’administration via votre rôle ; des tuiles issues de plugins peuvent s’y ajouter, p. ex.

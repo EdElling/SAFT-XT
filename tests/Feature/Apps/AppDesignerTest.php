@@ -14,6 +14,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Filament\Pages\AppDesignerPage;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\Apps\Pages\ListApps;
+use App\Filament\Resources\Reports\ReportResource;
 use App\Models\App;
 use App\Models\AppDraft;
 use App\Models\CustomField;
@@ -511,7 +512,8 @@ class AppDesignerTest extends DynamicDataTestCase
         return static function (array $messages): array {
             $texts = json_decode(substr((string) end($messages)['content'], strpos((string) end($messages)['content'], 'Texts: ') + 7), true);
 
-            return ['translations' => array_map(static fn (string $id, string $text): array => ['id' => $id, 'de' => $text, 'en' => 'EN '.$text, 'fr' => 'FR '.$text, 'it' => 'IT '.$text], array_keys($texts), $texts)];
+            // Je Text seine Art und der Text (B-130).
+            return ['translations' => array_map(static fn (string $id, array $entry): array => ['id' => $id, 'de' => $entry['text'], 'en' => 'EN '.$entry['text'], 'fr' => 'FR '.$entry['text'], 'it' => 'IT '.$entry['text']], array_keys($texts), $texts)];
         };
     }
 
@@ -540,6 +542,47 @@ class AppDesignerTest extends DynamicDataTestCase
         $this->assertSame('FR Titel', $courses->fields()->where('name', 'titel')->sole()->getTranslation('label', 'fr'));
         $this->assertSame('EN Kurse', $app->getTranslation('name', 'en'));
         $this->assertSame('IT Kursbetrieb', Menu::query()->where('app_id', $app->id)->where('label->de', 'Kursbetrieb')->sole()->getTranslation('label', 'it'));
+    }
+
+    public function test_report_menu_entries_are_translated_and_groups_apart_from_tables_b130(): void
+    {
+        // Gruppe und Tabelle heissen beide „Kurse“: je Art ein eigener Text an die KI, eigene Übersetzung.
+        $this->fake->push($this->german($this->courses(['menus' => [
+            ['label' => $this->t('Kurse'), 'icon' => 'calendar', 'tables' => ['kurse_kurse', 'kurse_anmeldungen']],
+            ['label' => $this->t('Stammdaten'), 'icon' => 'archive-box', 'tables' => ['kurse_teilnehmende']],
+        ]])));
+        $designer = app(AppDesigner::class);
+        $draft = $designer->start($this->admin);
+        $designer->propose($this->admin, $draft, 'Kursverwaltung');
+
+        $this->fake->push(static function (array $messages): array {
+            $content = (string) end($messages)['content'];
+            $texts = json_decode(substr($content, strpos($content, 'Texts: ') + 7), true);
+
+            return ['translations' => array_map(static function (string $id, array $entry): array {
+                $en = ($entry['kind'] === 'menu group' ? 'EN Bereich ' : 'EN ').$entry['text'];
+
+                return ['id' => $id, 'de' => $entry['text'], 'en' => $en, 'fr' => 'FR '.$entry['text'], 'it' => 'IT '.$entry['text']];
+            }, array_keys($texts), $texts)];
+        });
+        $item = $this->createApp($draft);
+        $this->assertNull($item->result['warning']);
+
+        $sent = (string) end($this->fake->requests[1]['messages'])['content'];
+        $this->assertStringContainsString('{"kind":"table","text":"Kurse"}', $sent);
+        $this->assertStringContainsString('{"kind":"menu group","text":"Kurse"}', $sent);
+        $this->assertStringContainsString('{"kind":"report","text":"Einnahmen je Kurs"}', $sent, 'Titel der Auswertungen in derselben Anfrage.');
+        $this->assertCount(2, $this->fake->requests, 'Kein eigener Aufruf für die Auswertungen.');
+
+        $appId = (int) $item->result['app_id'];
+        $this->assertSame('EN Kurse', CustomTable::query()->where('name', 'kurse_kurse')->sole()->getTranslation('label', 'en'));
+        $this->assertSame('EN Bereich Kurse', Menu::query()->where('app_id', $appId)->whereNull('parent_id')->where('label->de', 'Kurse')->sole()->getTranslation('label', 'en'));
+
+        // Die Auswertung entsteht nach dem Installieren; ihr Menüeintrag trägt die Übersetzungen.
+        $this->fake->push($this->report('Einnahmen je Kurs', 'kurse_anmeldungen', ['kurse_anmeldungen.kurs_id'], [['sum', 'kurse_anmeldungen.betrag']]));
+        app(DraftReports::class)->next($this->admin, $draft->refresh());
+        $entry = Menu::query()->where('app_id', $appId)->where('route', ReportResource::VIEW_ROUTE)->sole();
+        $this->assertSame(['Einnahmen je Kurs', 'EN Einnahmen je Kurs', 'FR Einnahmen je Kurs', 'IT Einnahmen je Kurs'], array_map(fn (string $l): string => $entry->getTranslation('label', $l), ['de', 'en', 'fr', 'it']));
     }
 
     public function test_the_app_is_created_untranslated_with_a_warning_when_translating_fails(): void

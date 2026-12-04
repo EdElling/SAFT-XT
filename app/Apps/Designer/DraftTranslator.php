@@ -16,8 +16,10 @@ use Throwable;
 /**
  * Übersetzt einen Entwurf des KI-App-Designers vor dem Erzeugen (B-107, Etappe 7): Im Gespräch entstehen Bezeichnungen
  * nur in der Sprache der Person (deutlich kürzere Antworten); hier gehen die fehlenden Sprachen einmal nach – App,
- * Tabellen, Felder, Auswahlwerte, Menüs. An die KI geht nur eine Liste der Texte (gleiche Texte einmal), in Teilen.
- * Scheitert es, bleibt der Entwurf unübersetzt und ein Hinweis nennt den Grund – erzeugt wird trotzdem.
+ * Tabellen, Felder, Auswahlwerte, Menüs und die Titel der gewünschten Auswertungen für ihre Menüeinträge (B-130). An
+ * die KI geht nur eine Liste der Texte mit ihrer Art (gleiche Texte derselben Art einmal: eine Menügruppe „Unterricht“
+ * heisst anders als die Tabelle „Unterricht“), in Teilen. Scheitert es, bleibt der Entwurf unübersetzt und ein Hinweis
+ * nennt den Grund – erzeugt wird trotzdem.
  */
 final class DraftTranslator
 {
@@ -30,30 +32,43 @@ final class DraftTranslator
         translation into each target language. Keep the translations as short as the source, use the usual terms of
         business software in each language (e.g. "MWST" → "VAT", "TVA", "IVA"; "Beleg" → "Receipt", "Justificatif",
         "Giustificativo"), keep units, abbreviations in brackets and proper names, and never leave a translation empty.
+        Each text comes with its kind. The same source text may need different translations depending on the kind: a
+        menu group names an area of work (e.g. "Unterricht" → "Teaching"), a table names the records it holds
+        (e.g. "Unterricht" → "Lessons"); a report is the title of an evaluation shown as a menu entry.
         TXT;
+
+    /** Trenner zwischen Art und Text im Schlüssel einer Übersetzung. */
+    private const string SEPARATOR = "\0";
 
     public function __construct(private readonly AssistantClient $client) {}
 
     /**
      * @param  array<string, mixed>  $definition  App-Definition saft-app/1
-     * @return array{definition: array<string, mixed>, warning: string|null}
+     * @param  list<string>  $reportTitles  Titel der gewünschten Auswertungen (Sprache der Person) für ihre Menüeinträge
+     * @return array{definition: array<string, mixed>, warning: string|null, report_labels: array<string, array<string, string>>}
      */
-    public function translate(User $user, array $definition): array
+    public function translate(User $user, array $definition, array $reportTitles = []): array
     {
         $locales = AppLocale::active();
         $texts = [];
-        $this->walk($definition, $locales, static function (array $value, array $missing) use (&$texts): array {
+        $this->walk($definition, $locales, static function (array $value, array $missing, string $kind) use (&$texts): array {
             $source = self::source($value);
 
             if ($source !== null) {
-                $texts[$source] = array_values(array_unique([...($texts[$source] ?? []), ...$missing]));
+                $texts[self::key($kind, $source)] = true;
             }
 
             return $value;
         });
 
+        $titles = array_values(array_unique(array_filter(array_map(static fn (string $title): string => trim($title), $reportTitles), static fn (string $title): bool => $title !== '')));
+
+        foreach ($titles as $title) {
+            $texts[self::key('report', $title)] = true;
+        }
+
         if ($texts === []) {
-            return ['definition' => $definition, 'warning' => null];
+            return ['definition' => $definition, 'warning' => null, 'report_labels' => []];
         }
 
         $translations = [];
@@ -70,41 +85,60 @@ final class DraftTranslator
             }
         }
 
-        $definition = $this->walk($definition, $locales, static function (array $value, array $missing) use ($translations): array {
+        $definition = $this->walk($definition, $locales, static function (array $value, array $missing, string $kind) use ($translations): array {
             $source = self::source($value);
+            $key = $source === null ? null : self::key($kind, $source);
 
             foreach ($missing as $locale) {
-                if ($source !== null && filled($translations[$source][$locale] ?? null)) {
-                    $value[$locale] = (string) $translations[$source][$locale];
+                if ($key !== null && filled($translations[$key][$locale] ?? null)) {
+                    $value[$locale] = (string) $translations[$key][$locale];
                 }
             }
 
             return $value;
         });
 
-        return ['definition' => $definition, 'warning' => $warning];
+        $reportLabels = [];
+
+        foreach ($titles as $title) {
+            $labels = array_filter($translations[self::key('report', $title)] ?? [], static fn (string $text): bool => filled($text));
+
+            if ($labels !== []) {
+                $reportLabels[$title] = $labels;
+            }
+        }
+
+        return ['definition' => $definition, 'warning' => $warning, 'report_labels' => $reportLabels];
+    }
+
+    private static function key(string $kind, string $source): string
+    {
+        return $kind.self::SEPARATOR.$source;
     }
 
     /**
      * Eine Liste von Texten übersetzen.
      *
-     * @param  list<string>  $texts
+     * @param  list<string>  $texts  Schlüssel aus Art und Text
      * @param  list<string>  $locales
-     * @return array<string, array<string, string>> Text => Sprache => Übersetzung
+     * @return array<string, array<string, string>> Schlüssel => Sprache => Übersetzung
      */
     private function ask(User $user, array $texts, array $locales): array
     {
         $ids = [];
+        $sent = [];
 
-        foreach (array_values($texts) as $i => $text) {
-            $ids['t'.($i + 1)] = $text;
+        foreach (array_values($texts) as $i => $key) {
+            [$kind, $text] = explode(self::SEPARATOR, $key, 2);
+            $ids['t'.($i + 1)] = $key;
+            $sent['t'.($i + 1)] = ['kind' => $kind, 'text' => $text];
         }
 
         $schema = TableProposalSchema::object(['translations' => ['type' => 'array', 'items' => TableProposalSchema::object([
             'id' => ['type' => 'string'],
             ...array_fill_keys($locales, ['type' => 'string']),
         ])]]);
-        $request = ['role' => 'user', 'content' => 'Target languages: '.implode(', ', $locales).". Fill the language a text is already written in with the text itself.\nTexts: ".json_encode($ids, JSON_UNESCAPED_UNICODE)];
+        $request = ['role' => 'user', 'content' => 'Target languages: '.implode(', ', $locales).". Fill the language a text is already written in with the text itself.\nTexts: ".json_encode($sent, JSON_UNESCAPED_UNICODE)];
         $conversation = new AiConversation($this->client);
         $answer = $conversation->ask([['type' => 'text', 'text' => self::INSTRUCTIONS]], [$request], $schema, static function (array $proposal) use ($ids, $locales): array {
             $given = collect((array) ($proposal['translations'] ?? []))->filter(static fn (mixed $row): bool => is_array($row))->keyBy('id');
@@ -136,46 +170,54 @@ final class DraftTranslator
      *
      * @param  array<string, mixed>  $definition
      * @param  list<string>  $locales
-     * @param  callable(array<string, string>, list<string>): array<string, string>  $visit
+     * @param  callable(array<string, string>, list<string>, string): array<string, string>  $visit  Wert, fehlende Sprachen, Art
      * @return array<string, mixed>
      */
     private function walk(array $definition, array $locales, callable $visit): array
     {
-        $apply = static function (mixed $value) use ($locales, $visit): mixed {
+        $apply = static function (mixed $value, string $kind) use ($locales, $visit): mixed {
             if (! is_array($value) || array_diff(array_keys($value), $locales) !== [] || self::source($value) === null) {
                 return $value;
             }
 
             $missing = array_values(array_filter($locales, static fn (string $l): bool => blank($value[$l] ?? null)));
 
-            return $missing === [] ? $value : $visit($value, $missing);
+            return $missing === [] ? $value : $visit($value, $missing, $kind);
         };
 
         foreach (['name', 'description'] as $key) {
-            $definition['app'][$key] = $apply($definition['app'][$key] ?? null);
+            $definition['app'][$key] = $apply($definition['app'][$key] ?? null, 'app '.$key);
         }
 
         foreach ((array) $definition['tables'] as $t => $table) {
             foreach (['label', 'description'] as $key) {
-                $definition['tables'][$t][$key] = $apply($table[$key] ?? null);
+                $definition['tables'][$t][$key] = $apply($table[$key] ?? null, $key === 'label' ? 'table' : 'table description');
             }
 
             foreach ((array) $table['fields'] as $f => $field) {
-                $definition['tables'][$t]['fields'][$f]['label'] = $apply($field['label'] ?? null);
+                $definition['tables'][$t]['fields'][$f]['label'] = $apply($field['label'] ?? null, 'field');
 
                 foreach ((array) ($field['options']['options'] ?? []) as $o => $option) {
                     if (is_array($option)) {
-                        $definition['tables'][$t]['fields'][$f]['options']['options'][$o]['label'] = $apply($option['label'] ?? null);
+                        $definition['tables'][$t]['fields'][$f]['options']['options'][$o]['label'] = $apply($option['label'] ?? null, 'choice');
                     }
                 }
             }
         }
 
         foreach ((array) $definition['menus'] as $m => $menu) {
-            $definition['menus'][$m]['label'] = $apply($menu['label'] ?? null);
+            $definition['menus'][$m]['label'] = $apply($menu['label'] ?? null, self::menuKind($menu));
         }
 
         return $definition;
+    }
+
+    /** Art eines Menüeintrags: Gruppe (ohne Ziel) oder Eintrag. */
+    private static function menuKind(mixed $menu): string
+    {
+        $target = is_array($menu) ? (array) ($menu['target'] ?? []) : [];
+
+        return in_array($target['type'] ?? 'group', ['group', null], true) ? 'menu group' : 'menu entry';
     }
 
     /** Der vorhandene Text (erste nicht leere Sprache), null wenn keiner. */
