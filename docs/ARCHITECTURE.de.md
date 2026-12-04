@@ -800,6 +800,13 @@ durch Nr. n“ markiert.
     und `addDays()` und bestehen die Fälle mit `type` der Konformitätstabelle. Text als Ergebnis (B-203) baut auf dem
     Typvermerk auf. Keine Migration (die Ergebnisart steht in den Optionen), keine neue Lesestelle, Plugin-API
     unverändert (die Namen `add_days` und `now` sind für Plugin-Funktionen gesperrt).
+    *Nachtrag (04.12.2026, B-206, EdElling/SAFT-XT-planung#154):* Tabellen-Assistent und KI-App-Designer schlagen
+    berechnete Felder mit Ergebnis Datum vor. Im Vorschlagsschema ist die Ergebnisart keine neue Eigenschaft (Grenze
+    der Grammatik des Anbieters, wie Nr. 40 Nachtrag Z1b), sondern zwei weitere Werte des Typs, `computed_date` und
+    `computed_datetime`; `TableProposalSchema::toFormField()` macht daraus den Typ *Berechnet* mit `result`. Die
+    Anleitung nennt `days_between`, `add_days`, `min`/`max` über Kind-Daten und die Sperre von `today()`/`now()` (Nr. 42).
+    `FormulaCheck` prüft jetzt jeden Vorschlag mit `FormulaAnalyzer::assertResult` gegen seine Ergebnisart; ein Datum in
+    einer Zahl oder umgekehrt geht in die Korrekturrunde statt erst beim Anlegen zu scheitern.
 44. **Felder des Haupt-Datensatzes in Formeln: eine Ebene, nachgeführt im Schreibweg** (03.12.2026, B-166 E1,
     EdElling/SAFT-XT-planung#147, FORMULA_SPEC §15). Ein berechnetes Feld liest mit `verknüpfung.feld` ein Feld des
     verknüpften Haupt-Datensatzes; der erste Teil ist das Verknüpfungsfeld, gespeichert wird der Knoten mit Namen

@@ -211,6 +211,40 @@ class AppDesignerTest extends DynamicDataTestCase
         $this->assertSame(['user', true, false], [$field['type'], $field['is_searchable'], $field['is_sortable']]);
     }
 
+    public function test_computed_fields_with_a_date_result_are_checked_and_installed_b206(): void
+    {
+        $draft = $this->courses();
+        $draft['tables'][2]['fields'][] = $this->field('angemeldet_am', 'date');
+        $draft['tables'][2]['fields'][] = $this->field('zahlbar_bis', 'computed_date', ['formula' => 'add_days(angemeldet_am, 30)']);
+        // Datum über die Kind-Tabelle des Entwurfs, auch über deren berechnetes Datum.
+        $draft['tables'][1]['fields'][] = $this->field('erste_anmeldung', 'computed_date', ['formula' => 'min(kurse_anmeldungen.angemeldet_am)']);
+        $draft['tables'][1]['fields'][] = $this->field('letzte_frist', 'computed_date', ['formula' => 'max(kurse_anmeldungen.zahlbar_bis)']);
+
+        $wrong = $draft;
+        $wrong['tables'][1]['fields'][4]['type'] = 'computed';
+        $wrong['tables'][2]['fields'][5]['formula'] = 'add_days(today(), 30)';
+        $problems = implode("\n", app(DraftCompiler::class)->compile($wrong)['problems']);
+        $this->assertStringContainsString('erste_anmeldung', $problems, 'Ein Datum passt nicht in eine Zahl.');
+        $this->assertStringContainsString('zahlbar_bis', $problems, 'today() ist im berechneten Feld gesperrt.');
+
+        $designer = app(AppDesigner::class);
+        $record = $designer->start($this->admin);
+        $this->fake->push($draft);
+        $this->assertSame(DesignerResult::PROPOSAL, $designer->propose($this->admin, $record, 'Kursverwaltung mit Fristen')->status);
+        $this->assertStringContainsString('computed_date', $this->fake->requests[0]['system'][0]['text']);
+        $this->assertStringNotContainsString('cannot read fields of a parent table', $this->fake->requests[0]['system'][0]['text']);
+
+        $this->assertSame(WorkItem::DONE, $this->createApp($record->refresh())->status);
+        $fields = CustomTable::query()->where('name', 'kurse_kurse')->sole()->fields->keyBy('name');
+        $this->assertSame(['date', 'date'], [$fields['erste_anmeldung']->optionsArray()['result'], $fields['letzte_frist']->optionsArray()['result']]);
+
+        $course = DynamicRecord::forTableName('kurse_kurse')->create(['titel' => 'Gitarre', 'preis' => '120.00']);
+        $person = DynamicRecord::forTableName('kurse_teilnehmende')->create(['name' => 'Lena']);
+        DynamicRecord::forTableName('kurse_anmeldungen')->create(['kurs_id' => $course->id, 'person_id' => $person->id, 'angemeldet_am' => '2026-12-04']);
+        $course = DynamicRecord::forTableName('kurse_kurse')->newQuery()->findOrFail($course->id);
+        $this->assertSame(['2026-12-04', '2027-01-03'], [substr((string) $course->getRawOriginal('erste_anmeldung'), 0, 10), substr((string) $course->getRawOriginal('letzte_frist'), 0, 10)]);
+    }
+
     public function test_create_installs_an_active_app_with_menus_role_and_working_formulas(): void
     {
         $designer = app(AppDesigner::class);

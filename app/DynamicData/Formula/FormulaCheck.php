@@ -48,6 +48,8 @@ final class FormulaCheck
                 try {
                     $compiled = app(FormulaAnalyzer::class)->compile((string) ($options['formula'] ?? ''), $fields, $name, $table);
                     FormulaAnalyzer::assertNoCycle($fields, $name, $compiled['ast'], $table);
+                    // Ergebnis Datum nimmt eine Formel mit Datum, Ganz- und Dezimalzahl eine mit Zahl (B-167, B-206).
+                    FormulaAnalyzer::assertResult($compiled['type'], (string) FormulaAnalyzer::targetOf($type->valueType($options)));
 
                     // Haupt-Datensatz in einer anderen App: nur freigegebene Felder (die neue Tabelle kennt der Analyzer nicht).
                     foreach (FormulaAnalyzer::masters($compiled['ast']) as $master) {

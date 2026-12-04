@@ -413,6 +413,80 @@ class TableAssistantTest extends DynamicDataTestCase
         $this->assertSame(['121.50', 1], [(string) $record->betrag, (int) $record->gross]);
     }
 
+    public function test_computed_fields_with_a_date_result_are_proposed_when_creating_b206(): void
+    {
+        $proposal = fn (string $dueType, string $due): array => $this->members(['name' => 'rechnungen', 'fields' => [
+            $this->field('rechnungsdatum', 'date'),
+            $this->field('bezahlt_am', 'datetime'),
+            $this->field('faellig_am', $dueType, ['formula' => $due]),
+            $this->field('zahlung_bis', 'computed_datetime', ['formula' => 'add_days(bezahlt_am, 1)']),
+            $this->field('tage', 'computed', ['formula' => 'days_between(rechnungsdatum, faellig_am)', 'precision' => 6, 'scale' => 0]),
+        ]]);
+
+        // Zahl in einem Datum, dann today() im berechneten Feld: Die Korrekturrunde reicht nicht, kein Vorschlag.
+        $this->fake->push($proposal('computed_date', 'days_between(rechnungsdatum, bezahlt_am)'))->push($proposal('computed_date', 'add_days(today(), 30)'));
+        $page = Livewire::test(CreateCustomTable::class)->set('assistantPrompt', 'Rechnungen mit Fälligkeit')->call('askTableAssistant');
+        $this->assertNotSame('proposal', $page->get('assistantReplyKind'));
+        $correction = end($this->fake->requests[1]['messages'])['content'];
+        $this->assertStringContainsString('faellig_am', $correction);
+        $this->assertStringContainsString(__('tables.formula.types.number'), $correction, 'Die Meldung nennt, was die Formel ergibt.');
+
+        $instructions = $this->fake->requests[0]['system'][0]['text'];
+
+        foreach (['days_between(beginn, ende)', 'add_days(rechnungsdatum, 30)', 'min(lektionen.datum)', 'computed_date', 'today() and now() are not allowed'] as $expected) {
+            $this->assertStringContainsString($expected, $instructions);
+        }
+
+        // Datum in einer Zahl: Korrektur, dann der gültige Vorschlag.
+        $this->fake->push($proposal('computed', 'add_days(rechnungsdatum, 30)'))->push($proposal('computed_date', 'add_days(rechnungsdatum, 30)'));
+        $page->set('assistantPrompt', 'Rechnungen mit Fälligkeit')->call('askTableAssistant');
+        $this->assertStringContainsString(__('tables.formula.types.date'), end($this->fake->requests[3]['messages'])['content']);
+
+        $page->assertSet('assistantReplyKind', 'proposal')->call('create')->assertHasNoFormErrors();
+        $fields = CustomTable::query()->where('name', 'rechnungen')->sole()->fields->keyBy('name');
+        $this->assertSame([FieldType::Computed, 'date'], [$fields['faellig_am']->type, $fields['faellig_am']->optionsArray()['result']]);
+        $this->assertSame(['datetime', 'integer'], [$fields['zahlung_bis']->optionsArray()['result'], $fields['tage']->optionsArray()['result']]);
+
+        $record = DynamicRecord::forTableName('rechnungen')->create(['rechnungsdatum' => '2026-12-04', 'bezahlt_am' => '2026-12-10 14:30:00']);
+        $record = DynamicRecord::forTableName('rechnungen')->newQuery()->findOrFail($record->id);
+        $this->assertSame(['2027-01-03', '2026-12-11 14:30:00', 30], [substr((string) $record->getRawOriginal('faellig_am'), 0, 10), (string) $record->getRawOriginal('zahlung_bis'), (int) $record->tage]);
+    }
+
+    public function test_a_date_across_child_records_is_added_to_an_existing_table_b206(): void
+    {
+        $courses = $this->service()->createTable(['name' => 'kurse', 'label' => ['de' => 'Kurse']], [
+            ['name' => 'titel', 'label' => ['de' => 'Titel'], 'type' => 'string'],
+        ]);
+        $this->service()->createTable(['name' => 'lektionen', 'label' => ['de' => 'Lektionen']], [
+            ['name' => 'kurs_id', 'label' => ['de' => 'Kurs'], 'type' => 'relation', 'options' => ['table' => 'kurse', 'display_fields' => ['titel']]],
+            ['name' => 'datum', 'label' => ['de' => 'Datum'], 'type' => 'date'],
+        ]);
+        $course = DynamicRecord::forTableName('kurse')->create(['titel' => 'Gitarre']);
+        DynamicRecord::forTableName('lektionen')->create(['kurs_id' => $course->id, 'datum' => '2026-03-10']);
+        DynamicRecord::forTableName('lektionen')->create(['kurs_id' => $course->id, 'datum' => '2026-02-03']);
+
+        $this->fake->push([
+            'kind' => 'changes', 'question' => '', 'icon' => '', 'change' => [], 'add_rules' => [],
+            'add' => [
+                $this->field('erste_lektion', 'computed_date', ['label' => $this->t('Erste Lektion'), 'formula' => 'min(lektionen.datum)']),
+                // Verwendet das vorher vorgeschlagene Datum.
+                $this->field('dauer', 'computed', ['label' => $this->t('Kursdauer in Tagen'), 'formula' => 'days_between(erste_lektion, max(lektionen.datum)) + 1', 'precision' => 6, 'scale' => 0]),
+            ],
+        ]);
+
+        Livewire::test(EditCustomTable::class, ['record' => $courses->id])
+            ->callAction('aiAdjust', ['prompt' => 'Erste Lektion und Kursdauer in Tagen'])
+            ->assertSet('aiSummary', [
+                'Neu: Erste Lektion (Berechnet, Datum) – Formel: min(lektionen.datum)',
+                'Neu: Kursdauer in Tagen (Berechnet) – Formel: days_between(erste_lektion, max(lektionen.datum)) + 1',
+            ])
+            ->callAction(TestAction::make('aiApply'))
+            ->assertNotified(__('tables_assistant.applied_all'));
+
+        $course = DynamicRecord::forTableName('kurse')->newQuery()->findOrFail($course->id);
+        $this->assertSame(['2026-02-03', 36], [substr((string) $course->getRawOriginal('erste_lektion'), 0, 10), (int) $course->dauer]);
+    }
+
     public function test_computed_fields_with_conditions_are_added_to_an_existing_table(): void
     {
         $status = ['options' => [['value' => 'offen', 'label' => ['de' => 'Offen']], ['value' => 'bezahlt', 'label' => ['de' => 'Bezahlt']]]];

@@ -65,7 +65,10 @@ final class AppDesigner
         suppliers, items, categories) as tables of their own instead of free text. Computed fields may sum over child
         tables of this app – tables whose relation points to the table – with the full table name, e.g.
         sum(gitarren_buchungen.betrag); a computed field may only use fields listed before it in its table, sums may use
-        computed fields of the child table. Computed fields cannot read fields of a parent table.
+        computed fields of the child table. A computed field reads a field of the record a relation of its table points to
+        as <relation field>.<field>, e.g. kursart.tarif_semester in a course whose relation field "kursart" points to the
+        course types (one level only; the first part is the technical name of the relation field, not of the table; not
+        user and file fields).
 
         Table rules go into "rules" of the table as "<field> <operator> <field or value>" with the operators =, <>, <, <=,
         >, >=, e.g. "ende >= beginn" or "betrag > 0".

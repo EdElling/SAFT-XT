@@ -351,7 +351,9 @@ class AppDesignerPage extends Page
                 return [
                     'name' => (string) $field['name'],
                     'label' => $pick($field['label'] ?? null, (string) $field['name']),
-                    'type' => $type?->label() ?? (string) ($field['type'] ?? ''),
+                    // Berechnet mit Ergebnis Datum (B-206): die Ergebnisart nennen, z. B. „Berechnet, Datum“.
+                    'type' => ($type?->label() ?? (string) ($field['type'] ?? ''))
+                        .($type === FieldType::Computed && in_array($options['result'] ?? null, ['date', 'datetime'], true) ? ', '.$type->valueType($options)->label() : ''),
                     'detail' => match ($type) {
                         FieldType::Relation => '→ '.(string) ($options['table'] ?? ''),
                         FieldType::Computed => '= '.(string) ($options['formula'] ?? ''),

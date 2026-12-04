@@ -195,7 +195,7 @@ final readonly class DraftCompiler
 
             // Formeln prüft FormulaCheck gegen die Felder des Entwurfs; hier Name, Typ und Optionen.
             if ($form['type'] === FieldType::Computed->value) {
-                $form['options'] = [...(array) $form['options'], 'formula' => '0'];
+                $form['options'] = [...(array) $form['options'], 'formula' => '0', 'result' => 'decimal'];
             }
 
             try {

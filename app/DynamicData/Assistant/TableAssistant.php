@@ -68,9 +68,24 @@ final class TableAssistant
         points to this table, see "child_tables"): sum(child.field), avg(…), min(…), max(…) and count(child); inside them
         an expression of fields of that one child table is allowed, e.g. sum(positionen.menge * positionen.preis) or
         sum(if(positionen.art = 'Zoll', positionen.betrag, 0)) or sum(positionen.menge > 2) to count lines. Calculating
-        only works with number fields (integer, decimal, computed); text, select, date and yes/no fields only in
-        comparisons and contains(…). A new computed field may use fields listed before it. When creating a new table
-        there are no child tables yet: only formulas within the same record.
+        only works with number fields (integer, decimal, computed); text, select and yes/no fields only in comparisons
+        and contains(…), date and datetime fields in comparisons and in the date functions below. A new computed field
+        may use fields listed before it. When creating a new table there are no child tables yet: only formulas within
+        the same record.
+
+        Dates in formulas: days_between(a, b) counts the calendar days from a to b as a whole number (b − a), e.g. a
+        computed field "Kursdauer in Tagen" with days_between(beginn, ende) + 1, precision 6, scale 0. add_days(date, n)
+        gives the date n calendar days later (n may be negative), e.g. "Fällig am" with add_days(rechnungsdatum, 30).
+        min(…) and max(…) also work on dates: across child records min(child.datefield) and max(child.datefield), e.g.
+        "Erste Lektion" with min(lektionen.datum) and "Letzte Lektion" with max(lektionen.datum); within a record
+        min(a, b), max(a, b), coalesce(a, b) and if(…, a, b) need values of one kind, all numbers or all dates. A fixed
+        date is written 'YYYY-MM-DD' in single quotes; + and - do not work on dates, use add_days. A computed field whose
+        formula gives a date has the type computed_date, or computed_datetime when a datetime field is involved and the
+        time should be kept (precision and scale 0, everything else like computed); a formula that gives a number
+        (including days_between) stays computed. Existing fields of this kind are listed as type "computed" with
+        options.result "date" or "datetime". today() and now() are not allowed in computed fields – the stored value
+        would be wrong the next day; for "overdue" or "days until" explain briefly that this is a calculated column with
+        today() in a report, and offer the due date as a computed field instead.
 
         number (number sequence, B-135): a formatted number SAFT assigns once when a record is created and never
         changes, for invoice, order, contract or reminder numbers – prefer it over string or integer for such document
@@ -577,9 +592,9 @@ final class TableAssistant
      */
     private function fieldProblems(array $field, ?CustomTable $owner): array
     {
-        // Die Formel prüft formulaProblems() gegen die vorgeschlagenen Felder; hier nur Name, Typ und Stellen.
+        // Die Formel und ihre Ergebnisart prüft FormulaCheck gegen die vorgeschlagenen Felder; hier nur Name, Typ und Stellen.
         if (($field['type'] ?? null) === FieldType::Computed->value) {
-            $field['options'] = [...(array) ($field['options'] ?? []), 'formula' => '0'];
+            $field['options'] = [...(array) ($field['options'] ?? []), 'formula' => '0', 'result' => 'decimal'];
         }
 
         try {
@@ -872,7 +887,9 @@ final class TableAssistant
         foreach ($changes['add'] as $add) {
             $lines[] = __('tables_assistant.summary.add', [
                 'field' => Translations::pick($add['label'] ?? null, (string) $add['name']),
-                'type' => FieldType::from((string) $add['type'])->label().($add['type'] === 'relation' ? ' → '.((string) ($add['options']['table'] ?? '')) : ''),
+                'type' => FieldType::from((string) $add['type'])->label().($add['type'] === 'relation' ? ' → '.((string) ($add['options']['table'] ?? '')) : '')
+                    // Berechnet mit Ergebnis Datum (B-206): die Ergebnisart nennen, z. B. „Berechnet, Datum“.
+                    .($add['type'] === FieldType::Computed->value && in_array($add['options']['result'] ?? null, ['date', 'datetime'], true) ? ', '.FieldType::Computed->valueType((array) $add['options'])->label() : ''),
             ]).(($add['validation_rules'] ?? []) !== [] ? ' – '.RuleText::describeField((array) $add['validation_rules']) : '')
                 .($add['type'] === FieldType::Computed->value ? ' – '.__('tables_assistant.summary.formula', ['formula' => (string) ($add['options']['formula'] ?? '')]) : '');
         }

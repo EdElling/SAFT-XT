@@ -770,6 +770,13 @@ no. n".
     also provide `dateTimeLiteral()` and `addDays()` and pass the cases with `type` in the conformance table. Text as a
     result (B-203) builds on the type record. No migration (the result type is in the options), no new read site, plugin
     API unchanged (the names `add_days` and `now` are blocked for plugin functions).
+    *Addendum (4 December 2026, B-206, EdElling/SAFT-XT-planung#154):* The table assistant and the AI app designer
+    propose computed fields with a date result. In the proposal schema the result type is not a new property (limit of
+    the provider's grammar, as in no. 40, addendum Z1b) but two further values of the type, `computed_date` and
+    `computed_datetime`; `TableProposalSchema::toFormField()` turns them into the type *Computed* with `result`. The
+    instructions name `days_between`, `add_days`, `min`/`max` across child dates and the ban on `today()`/`now()`
+    (no. 42). `FormulaCheck` now checks every proposal with `FormulaAnalyzer::assertResult` against its result type; a
+    date in a number or the other way round goes into the correction round instead of failing only on creation.
 44. **Fields of the master record in formulas: one level, kept up to date in the write path** (3 December 2026, B-166 E1,
     EdElling/SAFT-XT-planung#147, FORMULA_SPEC §15). A computed field reads a field of the linked master record with
     `relation.field`; the first part is the relation field, the node is stored with names (`master`, `master_field`,

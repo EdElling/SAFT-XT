@@ -16,9 +16,14 @@ final class TableProposalSchema
 {
     /**
      * Feldtypen, die der Assistent vorschlagen darf; berechnete Felder mit Formel (B-122), Nummernkreise (B-135),
-     * Benutzer-Felder ohne Vorbelegung (B-020 Z1b: keine weitere Eigenschaft wegen der Grenze der Grammatik).
+     * Benutzer-Felder ohne Vorbelegung (B-020 Z1b: keine weitere Eigenschaft wegen der Grenze der Grammatik). Berechnete
+     * Felder mit Ergebnis Datum bzw. Datum und Uhrzeit (B-206) sind aus demselben Grund zwei weitere Werte des Typs
+     * statt einer Eigenschaft „result“ (COMPUTED_RESULTS).
      */
-    public const array TYPES = ['string', 'text', 'integer', 'decimal', 'boolean', 'date', 'datetime', 'select', 'relation', 'file', 'computed', 'number', 'user'];
+    public const array TYPES = ['string', 'text', 'integer', 'decimal', 'boolean', 'date', 'datetime', 'select', 'relation', 'file', 'computed', 'number', 'user', 'computed_date', 'computed_datetime'];
+
+    /** Typ im Vorschlag => Ergebnisart eines berechneten Felds (B-206); im Formular sind beide der Typ „computed“. */
+    public const array COMPUTED_RESULTS = ['computed_date' => 'date', 'computed_datetime' => 'datetime'];
 
     /** @return list<string> */
     public static function locales(): array
@@ -78,7 +83,9 @@ final class TableProposalSchema
      */
     public static function toFormField(array $field): array
     {
-        $type = in_array($field['type'] ?? null, self::TYPES, true) ? (string) $field['type'] : 'string';
+        $proposed = in_array($field['type'] ?? null, self::TYPES, true) ? (string) $field['type'] : 'string';
+        $dateResult = self::COMPUTED_RESULTS[$proposed] ?? null;
+        $type = $dateResult !== null ? 'computed' : $proposed;
 
         $options = match ($type) {
             'string' => ['length' => is_int($field['length'] ?? null) && $field['length'] > 0 ? $field['length'] : 255],
@@ -94,8 +101,9 @@ final class TableProposalSchema
                 'max_mb' => is_int($field['max_mb'] ?? null) && $field['max_mb'] > 0 ? $field['max_mb'] : (int) config('dynamic_data.files.default_max_mb', 10),
                 'max_files' => is_int($field['max_files'] ?? null) && $field['max_files'] > 0 ? $field['max_files'] : 1,
             ],
-            // Berechnet (B-122): Genauigkeit mit 0 Nachkommastellen = Ganzzahl, sonst Dezimalzahl (Vorgabe 12,2).
-            'computed' => ['formula' => trim((string) ($field['formula'] ?? '')), ...(is_int($field['precision'] ?? null) && $field['precision'] > 0 && ($field['scale'] ?? null) === 0
+            // Berechnet (B-122): Genauigkeit mit 0 Nachkommastellen = Ganzzahl, sonst Dezimalzahl (Vorgabe 12,2); mit
+            // Ergebnis Datum bzw. Datum und Uhrzeit (B-206) ohne Stellen.
+            'computed' => $dateResult !== null ? ['formula' => trim((string) ($field['formula'] ?? '')), 'result' => $dateResult] : ['formula' => trim((string) ($field['formula'] ?? '')), ...(is_int($field['precision'] ?? null) && $field['precision'] > 0 && ($field['scale'] ?? null) === 0
                 ? ['result' => 'integer']
                 : ['result' => 'decimal', ...(is_int($field['precision'] ?? null) && $field['precision'] > 0
                     ? ['precision' => $field['precision'], 'scale' => is_int($field['scale'] ?? null) ? $field['scale'] : 2]
