@@ -416,11 +416,18 @@ Instanz, dieselbe Vorschau und dieselbe Arbeit.
 **Heute:** Filter der Datenansicht sind Filament-Komponenten (`DynamicTableBuilder::filters()`), ihr Zustand liegt
 als Filament-Zustand in `user_table_states`. Auswertungen haben eine eigene JSON-Filterdefinition.
 
-**Lücke:** Arbeitsanweisungen mit Sprunglinks (5.3) und die Vorschau brauchen eine maschinenlesbare Filterdefinition,
+**Lücke (Stand 27.11.2026):** Arbeitsanweisungen mit Sprunglinks (5.3) und die Vorschau brauchen eine maschinenlesbare Filterdefinition,
 die sich **in der Datenansicht öffnen** lässt („Zeige mir die 27 Buchungen“). Vorschlag: die Filter von
 `ReportDefinition` (Operatoren je Feldtyp, Pfade) als gemeinsames Format und `DynamicDataPage::urlFor()` um einen
 Filterparameter erweitern, der die Definition in Filament-Filterzustand übersetzt. Auch für B-158 (Filter
 „leer/gefüllt“) und Lesezeichen nützlich.
+
+**Entschieden 04.12.2026 (ARCHITECTURE Nr. 52, PROCESSES.md Frage 22):** Es gibt keine eigene Filterdefinition. Die
+eine Auswahlsprache ist die **Formelbedingung** im Kontext „Auswahl“ (Vorfilter in der Datenbank, Nachfilter in PHP).
+Der Sprunglink ist ein vorübergehender Filter „Auswahl“ der Datenansicht nach dem Muster von `BulkChangeFilter`, mit
+der Bedingung in Worten; bei nicht ganz übersetzbaren Bedingungen zeigt er die eingefrorene Trefferliste. Gezählt
+wird über dieselbe Bedingung, nicht über eine `ReportDefinition`; diese bleibt für Gruppen, Summen und Verteilungen
+(`record.statistics`, `report.run`).
 
 ### V6 Zeilenrechte (B-020)
 

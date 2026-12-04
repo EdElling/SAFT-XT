@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 4 December 2026 (B-142 process concept, assistant profiles; decisions up to no. 51) · For: core development, plugin development, AI agents
+As of: 4 December 2026 (B-142 process concept, assistant profiles, selection language; decisions up to no. 52) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -903,3 +903,41 @@ no. n".
     (no. 19); `TaskType` stays without a person. `process_definitions` gets owner and “shared” following the pattern
     of reports. Whoever has no mode of the agent works with the forms as today. A “system” mode (users, roles,
     backup) stays deferred; personal document templates are a separate topic (B-212, EdElling/SAFT-XT-planung#162).
+
+52. **One selection language: the formula condition, pre-filter in the database, post-filter in PHP** (4 December
+    2026, B-142, PROCESSES.md question 22, FORMULA_SPEC §16; implemented in P1a). Wherever a **set** of records is
+    determined (`select` in runs and processes, the commands `record.count`, `record.search`, `record.update_where`,
+    deep links), the condition is a formula in the new context “selection”. Counting, preview, execution and deep
+    link take the same condition; the agent does not count through a `ReportDefinition`. The condition is split at its
+    top-level `and` terms: translatable terms go into the query through the query builder (pre-filter), the
+    `Evaluator` computes the others on the pre-filtered set (post-filter). PHP stays the reference (no. 14); the
+    pre-filter must never exclude a record that PHP would match, and a conformance test checks on all three databases
+    that the mixed path yields the same as pure PHP. Every selection has a **class** that validator and interface
+    show: *fully translatable* (count in one query, deep link into the filtered data view), *mixed* (“at most n”
+    immediately, exact as work) or *PHP only* (as work); for the last two the deep link shows the frozen hit list of
+    the instance. Translatable is the subset of row access (no. 38) plus: constant parts are computed beforehand
+    (`param()`, `today()`, `now()`, `add_days()` on constants, `@name.field`), calculated fields count as columns,
+    field against field for number and date. Arithmetic, `if`, aggregates with a comparison, text and plugin
+    functions stay post-filter. **Text** is compared without distinguishing upper and lower case in all condition
+    contexts (row access, selection, rule, process), otherwise exactly (no. 41); calculated fields, bulk edits and
+    reports stay exact. When a person acts (ad hoc, personal definition, no. 51), paths and `exists` of the condition
+    are filtered by that person's row access as well; for definitions for everyone `scope: system` applies on the
+    declared tables (no. 49). Aggregates in the post-filter are blocked for persons until B-210
+    (EdElling/SAFT-XT-planung#160) solves the same for bulk edits. The **deep link** is a temporary filter
+    “selection” of the data view following the pattern of `BulkChangeFilter` (`?bulk=`), with the condition in words;
+    the condition is not translated into the Filament state per field. Conditions on **one** record (`if`, `wait
+    when`, rules) are still computed by the `Evaluator`. *Why:* there were four representations of a selection
+    (formula, row access tree, report filters, data view filters) with different meanings: `<>` with an empty side is
+    false in the formula, the report filter “not equal” includes empty values; text equality was exact, case
+    insensitive or by collation. “The agent counts 27” and “the preview shows 27” must be the same. PHP only would be
+    a full scan and would allow neither counting in a conversation nor deep links; the whole language to SQL would
+    need raw SQL per dialect for comparisons, `if` and rounding, and plugin functions could never work; report filters
+    know neither `or` nor `exists`. Without row access in paths, counts would allow conclusions about records that
+    are not visible. With one text rule, `select` and `if` judge alike within one process. *Consequence:*
+    FORMULA_SPEC gets the context “selection” with a matrix column and conformance cases before anything is built;
+    the translator grows out of the `RowFilterCompiler`, whose `row` cases keep passing, with an immediate feature
+    run on three databases. The validator names the term that cannot be translated and, where possible, the rewrite
+    (`faellig_am < add_days(param(stichtag), -30)` instead of `days_between(…) > 30`; a calculated field instead of an
+    aggregate). New read sites with `scope: person` or `system`. Report filters stay as they are. The filter
+    definition from AI_AGENTS.md V5 is dropped; an “advanced filter” for users on the same filter is a separate topic
+    (B-213, EdElling/SAFT-XT-planung#163).

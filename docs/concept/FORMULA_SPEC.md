@@ -1,6 +1,6 @@
 # Spezifikation der Formelsprache
 
-Stand: 04.12.2026 (Formeleditor B-209 E1 und E2; Felder des Haupt-Datensatzes B-166 E1 und E2; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs- und Zeilenrechtkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
+Stand: 04.12.2026 (Kontext Auswahl geplant, ARCHITECTURE Nr. 52, Abschnitt 16; Formeleditor B-209 E1 und E2; Felder des Haupt-Datensatzes B-166 E1 und E2; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs- und Zeilenrechtkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
 
 ## 1. Zweck und Geltung
 
@@ -11,6 +11,7 @@ SAFT hat **eine** Formelsprache mit **einem** Parser (`App\DynamicData\Formula\P
 | **Feld** | berechnete Felder des Table-Designers | PHP, exakte Dezimalarithmetik (bcmath) je Datensatz beim Speichern | `Formula\FormulaAnalyzer` (Prüfung), `Formula\Evaluator` |
 | **Auswertung** | berechnete Werte und Spalten in Auswertungen | SQL, die Datenbank rechnet je Zeile bzw. Gruppe | `Reports\ReportExpression` mit `Reports\Dialects` |
 | **Regel** (geplant, B-142) | Bedingungen und Werte von Regeln | PHP wie Feld, plus Datums- und Benutzerfunktionen | – |
+| **Auswahl** (geplant, B-142 P1a, Nr. 52) | Bedingung, die eine **Menge** bestimmt: `select` in Läufen und Prozessen, Zählen, Suchen, Sprunglink (Abschnitt 16) | Vorfilter als Abfrage über den Query Builder, Nachfilter in PHP; PHP ist die Referenz | – |
 | **Zeilenrecht** (B-020 Z2a) | Einschränkung je Rolle und Tabelle (*sehen*, *ändern*): eine Bedingung, ob ein Datensatz zählt. Eine **Teilmenge** der Sprache (Abschnitt 13), gespeichert als Baum mit Feld-IDs | SQL über den Query Builder, kein Raw-SQL und kein Dialekt; ausgewählt heisst wahr | `RowAccess\RowFilterAnalyzer` (Prüfung), `RowAccess\RowFilterCompiler` |
 | **Sammeländerung** (B-133 S2) | Art „Formel“ der Sammeländerung: je Datensatz ein neuer Wert für ein Ganzzahl-, Dezimal-, Ja/Nein-, Datums- oder Datum-und-Uhrzeit-Feld (`BULK_EDIT.md` §12; Datum B-167). Der Ergebnistyp muss zum Feld passen (Abschnitt 4). Wie Feld, aber **streng**: Division durch 0 ist ein Fehler je Datensatz statt leer (auch innerhalb von `coalesce`; nur gerechnete Zweige zählen). Das **eigene Feld ist erlaubt** und meint den bisherigen Wert; berechnete Felder und Aggregate lesen den gespeicherten Stand vor der Änderung, Felder des Haupt-Datensatzes mit dem Zeilenrecht der Person (Abschnitt 15). Ein leeres Ergebnis lässt den Datensatz unverändert | PHP wie Feld, `Evaluator::evaluateStrict()` | `Bulk\BulkFormula` |
 | **Nummernkreis** (B-135) | Bausteine einer Nummer: keine Formel, sondern ein Muster mit Platzhaltern (`NUMBERING.md` Abschnitt 5). Die Bedingung „Vergeben, wenn“ (N3) ist eine Formel wie Feld, ausgewertet als wahr/falsch (ungleich 0), **ohne berechnete Felder und Aggregate**, weil sie vor den Formeln läuft | PHP wie Feld | `Numbering\NumberPattern`, `Numbering\NumberCondition` |
@@ -324,3 +325,42 @@ Aggregate über Kind-Tabellen lesen in der Sammeländerung weiterhin ohne Zeilen
 **Konformität:** Die Hilfstabelle `formel_konformitaet` hat eine Verknüpfung `m` auf die Hilfstabelle `formel_konformitaet_haupt` (Felder `a`, `d`, `s`, `t` wie oben). In `fields` setzt `"m.a": "10"` den Wert im Haupt-Datensatz; ohne `m.…` bleibt die Verknüpfung leer. Fälle mit `m.` laufen im Kontext `field` über den Recalculator, im Kontext `bulk` über `BulkFormula` (die den Haupt-Datensatz aus der Datenbank lesen) und im Kontext `report` über einen Join auf `formel_konformitaet_haupt` mit `[m.a]` bzw. `[m.d]` als Feldern mit Pfad; Fälle mit `if`, Vergleichen oder Textfunktionen nur in `field` und `bulk`.
 
 **Gespeichert** wird der Knoten `['master' => 'kursart', 'master_field' => 'tarif_semester', 'master_table' => 'kursarten']`, mit Namen wie die übrigen Formeln: Umbenennen der Verknüpfung oder des Felds im Haupt-Datensatz zieht nach; Löschen, Typwechsel und ein anderes Ziel der Verknüpfung sind gesperrt, solange eine Formel sie liest.
+
+## 16. Kontext Auswahl (geplant, B-142 P1a)
+
+Entschieden am 04.12.2026 (ARCHITECTURE Nr. 52, PROCESSES.md §6.3 und Frage 22), noch nicht gebaut. Vor dem Bauen
+bekommt die Funktionsmatrix (Abschnitt 2) die Spalte *Auswahl* und die Konformitätstabelle Fälle für den Kontext
+`select`.
+
+**Zweck:** Eine Auswahl ist eine Bedingung, die eine Menge von Datensätzen einer Grundtabelle bestimmt. Erlaubt ist
+die ganze Sprache des Feldkontexts mit den Funktionen der Kontexte Regel bzw. Prozess (`param()`, `today()`, `now()`,
+`user()`), dazu `isblank()` und `exists()` aus dem Zeilenrecht. Bedingungen an einem einzelnen Datensatz (`if`,
+`wait when`, Regeln) gehören nicht hierher; sie rechnet PHP.
+
+**Auswertung:** Die Bedingung wird an ihren obersten `and`-Gliedern geteilt.
+
+| Glied | Weg |
+|---|---|
+| in der Teilmenge des Zeilenrechts (Abschnitt 13) | Vorfilter: Abfrage über den Query Builder |
+| feste Teile ohne Feld: `param()`, `today()`, `now()`, `add_days()` und Rechnen auf festen Werten, `@name.feld` | vorab in PHP zu einem Wert ausgerechnet, danach wie ein fester Wert |
+| berechnetes Feld | Vorfilter: gespeicherte Spalte (anders als im Zeilenrecht erlaubt) |
+| Feld gegen Feld, Zahl und Datum | Vorfilter; leere Seite ergibt 0 wie in Abschnitt 5 |
+| Rechnen mit Feldern, `if`, Aggregate mit Vergleich, Text- und Plugin-Funktionen | Nachfilter: `Evaluator` auf der vorgefilterten Menge |
+
+**Regel:** Die PHP-Auswertung ist die Referenz. Der Vorfilter darf nie einen Datensatz ausschliessen, den PHP träfe;
+die Konformitätsfälle laufen einmal ganz in PHP und einmal auf dem gemischten Weg und müssen gleich enden, auf allen
+drei Datenbanken. Daraus folgt die **Klasse** einer Auswahl: *ganz übersetzbar* (kein Nachfilter), *gemischt* oder
+*nur PHP*; der Prüfer meldet sie und nennt das nicht übersetzbare Glied.
+
+**Text:** In den Bedingungskontexten Zeilenrecht, Auswahl, Regel und Prozess vergleichen `=` und `<>` Text ohne
+Unterscheidung von Gross- und Kleinschreibung, sonst genau (wie Abschnitt 13, Nr. 41). In berechneten Feldern, in der
+Sammeländerung und in Auswertungen bleibt der Vergleich genau. Der `Evaluator` bekommt dafür eine Betriebsart je
+Kontext.
+
+**Zeilenrecht:** Handelt eine Person, gelten ihre Zeilenrechte für die Grundtabelle und für Pfade und `exists` der
+Bedingung; ein nicht sichtbarer Haupt-Datensatz liest sich als leer (wie Abschnitt 15, Sammeländerung). Aggregate über
+Kind-Datensätze sind für Personen gesperrt, bis sie mit Zeilenrecht lesen (B-210). Bei Definitionen für alle liest
+die Bedingung ohne Zeilenrechte der auslösenden Person, nur auf den deklarierten Tabellen (ARCHITECTURE Nr. 49).
+
+**Abgrenzung:** Die Filter der Auswertungen (`ReportDefinition::filters`) bleiben eine eigene Struktur mit eigener
+Bedeutung: „ungleich“ schliesst dort leere Werte ein, in der Formel ist `<>` mit leerer Seite 0.

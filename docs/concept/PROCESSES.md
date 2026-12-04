@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 04.12.2026, Fragen 10–18 entschieden am selben Tag; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21) und offene Fragen 22–40 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen noch ohne Issues · Backlog: B-142
+Stand: 04.12.2026, Fragen 10–18 entschieden am selben Tag; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22) und offene Fragen 23–40 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen noch ohne Issues · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -249,7 +249,7 @@ erneut freigeben“) sind ein Block `repeat`.
 |---|---|---|
 | `command` | Ein Befehl mit Eingaben als Formeln; `as: name` speichert das Ergebnis als Variable (`@name`) | nein |
 | `if` | Bedingung als Formel, Zweige `then`/`else` (Entscheidung) | nein |
-| `select` | Menge über eine Grundtabelle und eine Bedingung, sortiert; Ergebnis als Variable | nein |
+| `select` | Menge über eine Grundtabelle und eine Bedingung im Kontext „Auswahl“ (6.3, Nr. 52), sortiert; Ergebnis als Variable | nein |
 | `foreach` | Schritte je Treffer einer Menge, **eine Transaktion je Treffer** | nein |
 | `preview` | Vorschau der Menge bzw. der Wirkung für die startende Person, Treffer abwählbar (Lauf) | ja, auf die Person |
 | `human` | Schritt für Menschen: freigeben oder eingeben (Parameter-Formular), an Person, Rolle oder Personenfeld, mit Frist | ja |
@@ -271,6 +271,25 @@ Alle Bedingungen und Werte sind **Formeln** der vorhandenen Sprache (FORMULA_SPE
 
 Felder des Haupt-Datensatzes über eine Ebene wie in berechneten Feldern (Nr. 44); mehr über ein berechnetes Feld in
 der Zwischentabelle (Frage 4).
+
+**Auswahl einer Menge** (Nr. 52, Frage 22, FORMULA_SPEC §16): Die Bedingung von `select` und der Befehle
+`record.count`, `record.search` und `record.update_where` ist eine Formel im Kontext `selection`. Sie wird an ihren
+obersten `and`-Gliedern geteilt: Übersetzbare Glieder gehen als Vorfilter in die Abfrage, die übrigen rechnet PHP als
+Nachfilter auf der vorgefilterten Menge; PHP bleibt die Referenz. Der Prüfer gibt jeder Auswahl eine Klasse:
+
+| Klasse | Zählen | Sprunglink |
+|---|---|---|
+| ganz übersetzbar | eine Abfrage, sofort | gefilterte Datenansicht (vorübergehender Filter „Auswahl“) |
+| gemischt | sofort „höchstens n“, genau als Arbeit | eingefrorene Trefferliste der Instanz |
+| nur PHP | als Arbeit | eingefrorene Trefferliste der Instanz |
+
+Übersetzbar ist die Teilmenge des Zeilenrechts (Feld gegen festen Wert, `and`/`or`, `isblank`, Pfade, `exists`,
+`user()`), dazu vorab ausgerechnete feste Teile (`param()`, `today()`, `add_days()` auf festen Werten, `@name.feld`),
+berechnete Felder als Spalten und Feld gegen Feld für Zahl und Datum. Der Prüfer nennt ein nicht übersetzbares Glied
+und, wo möglich, die Umformung. Text wird in Bedingungen (Auswahl, Regel, Prozess, wie im Zeilenrecht) ohne
+Unterscheidung von Gross- und Kleinschreibung verglichen. Handelt eine Person (5.4), filtern auch Pfade und `exists`
+nach ihren Zeilenrechten; Aggregate im Nachfilter sind für Personen gesperrt, bis B-210 (#160) gelöst ist.
+Bedingungen an einem einzelnen Datensatz (`if`, `wait when`, Regeln) rechnet PHP.
 
 ### 6.4 Beispiel: Bestellung mit Freigabe und Wiedervorlage
 
@@ -428,7 +447,8 @@ nachgeführt; die Nummern sind gleich geblieben.
 ### 8.2 Aufbau eines Laufs
 
 1. **Grundtabelle und Auswahl:** eine Bedingung als Formel, z. B. für den Mahnlauf auf *Rechnungen*:
-   `bezahlt = 0 and mahnstufe < 3 and days_between(faellig_am, param(stichtag)) > 30`.
+   `bezahlt = 0 and mahnstufe < 3 and faellig_am < add_days(param(stichtag), -30)` (ganz übersetzbar, Nr. 52;
+   `days_between(faellig_am, param(stichtag)) > 30` träfe dasselbe, wäre aber ein Nachfilter in PHP).
 2. **Parameter:** Name, Art, Vorgabe (Formel, z. B. `today()`), Pflicht.
 3. **Befehle je Treffer:** `record.create`, `record.update`, `notify`, `document.generate` und `create_each` (8.3).
 4. **Abschluss** (optional): gesammelte Dokumente als ZIP bzw. Sammel-PDF, Benachrichtigung mit Zusammenfassung.
@@ -456,8 +476,8 @@ derselben Ausführung angelegten Beleg:
     { "command": "document.generate", "template": "rechnung" }
   ],
   "steps": [
-    { "block": "select", "table": "kunden", "where": "count(lieferungen, verrechnet = 0) > 0", "as": "treffer" },
-    { "block": "preview", "of": "@treffer", "show": ["name", "count(lieferungen, verrechnet = 0)"] },
+    { "block": "select", "table": "kunden", "where": "exists(lieferungen, verrechnet = 0)", "as": "treffer" },
+    { "block": "preview", "of": "@treffer", "show": ["name", "sum(lieferungen.verrechnet = 0)"] },
     { "block": "foreach", "in": "@treffer", "do": [
       { "block": "command", "command": "record.create", "as": "rechnung", "table": "rechnungen",
         "values": { "kunde": "id", "datum": "param(stichtag)", "status": "'offen'" } },
@@ -472,8 +492,9 @@ derselben Ausführung angelegten Beleg:
 ```
 
 `create_each` ist ein zusammengesetzter Befehl aus `record.create` je Kind und `record.update` am Kind (`then`, die
-Markierung gegen Doppelverrechnung). Ob `count()` mit Bedingung schon geht, ist in P1 zu prüfen (der Parser kennt ein
-`via`-Argument bei Aggregaten).
+Markierung gegen Doppelverrechnung). Die Auswahl nutzt `exists(kind, bedingung)` (ganz
+übersetzbar, Nr. 52); ein Aggregat nimmt als zweiten Wert die Verknüpfung, keine Bedingung, die Anzahl in der Vorschau
+ist darum `sum(lieferungen.verrechnet = 0)` (FORMULA_SPEC §9).
 
 ### 8.4 Kein Doppelverarbeiten
 
@@ -496,8 +517,8 @@ Markierung gegen Doppelverrechnung). Ob `count()` mit Bedingung schon geht, ist 
 
 ### 8.6 Voraussetzungen und Grenzen
 
-**Voraussetzungen:** Nummernkreise (B-135, vorhanden), Datumsfunktionen (B-184, B-167, vorhanden), Aggregate mit
-Bedingung (zu prüfen), Dokumente aus Vorlagen und Versand (vorhanden).
+**Voraussetzungen:** Nummernkreise (B-135, vorhanden), Datumsfunktionen (B-184, B-167, vorhanden), Kontext „Auswahl“ mit
+`exists` (Nr. 52, P1a), Dokumente aus Vorlagen und Versand (vorhanden).
 
 **Gut abdeckbar:** Mahnlauf, einfacher Rechnungslauf je Auftrag oder je Kunde, periodische Beiträge.
 **Bleibt beim Plugin:** komplexe Preislogik, Buchungen in eine Buchhaltung, Gutschriften und Storno mit Gegenbuchung.
@@ -637,6 +658,8 @@ Festgehalten am 04.12.2026 in `docs/ARCHITECTURE.de.md`/`.md`, umgesetzt ab den 
   präzisiert Nr. 37 für die Lesestellen der Engine).
 - **Nr. 50** Die Instanz ist der Kopf je Kennung; eine Rücknahme-Arbeit für Sammeländerung, Prozesse und Agent (7.6;
   erweitert Nr. 28, löst den Verweis in Nr. 29 ein).
+- **Nr. 52** Eine Auswahlsprache: Formelbedingung im Kontext „Auswahl“, Vorfilter in der Datenbank, Nachfilter in PHP,
+  Klassen, eine Textregel für Bedingungen, Sprunglink als vorübergehender Filter (6.3).
 - **Nr. 51** Ein Assistent, zwei Modi (Daten, Gestalten); persönliche Definitionen laufen als ihre Eigentümerin, für
   alle nur über einen Antrag; Modell je Werkzeug und Modus; Entwurf in Schritten (5.4, 11; ergänzt Nr. 47 und 49).
 
@@ -647,7 +670,7 @@ Jede Etappe ist in einer Sitzung abschliessbar; der Detailplan entsteht in deren
 
 | Etappe | Inhalt | Setzt voraus | Umfang | Ergebnis für Anwender |
 |---|---|---|---|---|
-| **P1a Befehle und Läufe** | Befehlsvertrag, Register, Ausführer (Datensätze über den Writer, Herkunft `process`, Idempotenz, Grenzen); Befehle `record.search/get/count/create/update/delete/restore`, `notify`; `saft-process/1` mit `kind: run`; `ProcessValidator`; Tabellen `process_definitions`, `process_versions`, `process_instances`, `process_steps`; `select`, `preview`, `foreach`, `command`, `if`; Startdialog, Vorschau, Ausführung als `ProcessWork`, Instanzseite; Recht *Prozesse: verwalten* (vorläufig nur Administration, Frage 7) und je Definition; Freigabe mit deklarierter Wirkung, geprüft bei jedem Start (Frage 17); `Saft::command()` (Plugin-API Minor, Frage 15) | – | gross | Mahnlauf ohne Plugin (Mahnstufe, Gebühr, Benachrichtigung) |
+| **P1a Befehle und Läufe** | Befehlsvertrag, Register, Ausführer (Datensätze über den Writer, Herkunft `process`, Idempotenz, Grenzen); Befehle `record.search/get/count/create/update/delete/restore`, `notify`; `saft-process/1` mit `kind: run`; `ProcessValidator`; Kontext „Auswahl“ mit Übersetzer, Klassen und Konformitätstest (Nr. 52), Filter „Auswahl“ der Datenansicht; Tabellen `process_definitions`, `process_versions`, `process_instances`, `process_steps`; `select`, `preview`, `foreach`, `command`, `if`; Startdialog, Vorschau, Ausführung als `ProcessWork`, Instanzseite; Recht *Prozesse: verwalten* (vorläufig nur Administration, Frage 7) und je Definition; Freigabe mit deklarierter Wirkung, geprüft bei jedem Start (Frage 17); `Saft::command()` (Plugin-API Minor, Frage 15) | – | gross | Mahnlauf ohne Plugin (Mahnstufe, Gebühr, Benachrichtigung) |
 | **P1b Rücknahme, Zeitplan, Belege** | Kopf je Kennung mit Rücknahme-Arbeit (gemeinsam mit `BulkUndo`), `create_each`, `@name`, `record.update_where`, `document.generate` mit Sammel-PDF/ZIP, Aufgabenart „Prozess starten“, flüchtige Definition als **persönliche Definition** speichern (Eigentümerin, Recht *Eigene Automatisierungen*, Start als Eigentümerin; Nr. 51) | P1a; Zeitplan auf Webspace: #54 | mittel | Rechnungslauf Musikschule (B-137), monatlicher Lauf, Rücknahme |
 | **P2 Regeln** | `kind: rule` nach RULES.md: Phase vorher (`reject`, `set`), nachher mit Befehlen in der Transaktion, `changed()`, `old()`, `user()`/`has_role()` mit Z4 (#142), sofortige Prüfung der Freigaben bei Änderungen an Rollen, Rechten und Konten (Frage 17), Ketten und Kreise, `rule_runs`, Probelauf, Formular „Wenn … dann“; persönliche Benachrichtigung (RULES.md §4.1) | P1a | gross | Regeln ohne Plugin (Kurs voll, Lieferung anlegen, Mindestbestand) |
 | **P3 Wartepunkte und Menschen** | `kind: process`, `wait`, `human`, `call`, `process.start` aus Regeln, `repeat`, `process_waits`, `human_tasks`, Meine Aufgaben mit Widget, Aufgabenart „Prozesse fortsetzen“, Versionen, Kontrolle (7.7) | P2; Web-Cron #54 | gross | Freigabeabläufe, Fristen, Wiedervorlagen |
@@ -668,7 +691,8 @@ verwaltet; bis dahin nur die Administration. #54 (Web-Cron) vor dem Zeitplan in 
 ## 16. Offene Fragen
 
 Die Fragen 1 bis 9 stammen aus RULES.md §13 (Nummern unverändert), 10 bis 18 sind vom 04.12.2026. Die Fragen 19 bis
-21 hält Nr. 51 fest; 22 bis 40 stammen aus dem Review der Konzepte vom 04.12.2026 und sind **offen**. Sie werden in
+21 hält Nr. 51 fest; 22 bis 40 stammen aus dem Review der Konzepte vom 04.12.2026. Frage 22 ist entschieden (Nr. 52),
+23 bis 40 sind **offen**. Sie werden in
 der Sitzung der genannten Etappe entschieden.
 
 1. **Syntax:** Formelsprache gesetzt, Bausteine zusätzlich? **Entschieden 04.12.2026:** Die Formel ist die Wahrheit;
@@ -724,13 +748,13 @@ der Sitzung der genannten Etappe entschieden.
     Persönliche Dokumentvorlagen sind ein eigenes Thema (B-212, EdElling/SAFT-XT-planung#162).
 21. **Regeln aus dem Modus Daten:** **Entschieden 04.12.2026 (Nr. 51):** nur als Antrag, weil eine Regel bei jedem
     Speichern jeder Person wirkt; ausgenommen die persönliche Benachrichtigung (RULES.md §4.1, frühestens P2).
-22. **Eine Auswahlsprache (P1a):** Es gibt vier Darstellungen einer Auswahl: Filter der `ReportDefinition` (geplant
-    für das Zählen), Formel in `select where`, Filterzustand der Datenansicht (Sprunglink, AI_AGENTS V5) und Baum des
-    Zeilenrechts. Wie wird `select` ausgewertet? In PHP wäre es ein Vollscan; der `RowFilterCompiler` (Nr. 38) kann
-    weder Aggregate noch `days_between`, also die Beispiele aus 8.2 und 8.3. Vorschlag: die Formelbedingung als eine
-    Wahrheit, ein allgemeiner Übersetzer in den Query Builder mit gekennzeichnetem Nachfilter in PHP; Zählen,
-    Sprunglink und Vorschau aus derselben Bedingung, damit „der Agent zählt 27“ und „die Vorschau zeigt 27“ dasselbe
-    sind.
+22. **Eine Auswahlsprache (P1a):** Es gab vier Darstellungen einer Auswahl (Formel, Baum des Zeilenrechts, Filter der
+    `ReportDefinition`, Filterzustand der Datenansicht) mit verschiedener Bedeutung von „ungleich“ und von
+    Textgleichheit. **Entschieden 04.12.2026 (Nr. 52):** Die Formelbedingung im Kontext „Auswahl“ ist die eine
+    Sprache; Vorfilter in der Datenbank, Nachfilter in PHP, PHP als Referenz mit Konformitätstest; Klassen ganz
+    übersetzbar, gemischt, nur PHP; Text in Bedingungen ohne Gross-/Kleinschreibung; Zeilenrechte der handelnden
+    Person auch in Pfaden und `exists`; Sprunglink als vorübergehender Filter „Auswahl“ (6.3). Umfang in P1a wie in
+    6.3. Der „Erweiterte Filter“ für Anwenderinnen ist B-213 (EdElling/SAFT-XT-planung#163).
 23. **Zwei Kanäle je Ergebnis (P1a, P6a):** „Treffer sieht nur die Person“ ist ein Grundsatz, kein Vertrag. Bekommt
     `CommandResult` eine Sicht für das Modell (nach Datenstufe) und eine für die Person (von SAFT gerenderte Karte
     im Chat)?

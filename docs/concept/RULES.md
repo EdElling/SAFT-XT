@@ -121,6 +121,8 @@ Bedingungen und Werte in Aktionen sind **Formeln der Tabellenformeln**, ausgewer
 - Verknüpfte Datensätze (Master): `kunde.land`, `kurs.plaetze`
 - Kind-Datensätze: `count(anmeldungen)`, `sum(positionen.betrag)`
 - Logik: `and`, `or`, `if(…)`, Vergleiche, `contains()` usw.
+- Text: `=` und `<>` vergleichen in Bedingungen ohne Unterscheidung von Gross- und Kleinschreibung, wie im
+  Zeilenrecht und in der Auswahl eines Laufs (ARCHITECTURE Nr. 52)
 
 **Neu für Regeln** (nur im Regelkontext gültig, `FormulaCheck` lehnt sie sonst ab):
 

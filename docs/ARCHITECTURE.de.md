@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 04.12.2026 (B-142 Konzept Prozesse, Assistenten-Profile; Entscheidungen bis Nr. 51) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 04.12.2026 (B-142 Konzept Prozesse, Assistenten-Profile, Auswahlsprache; Entscheidungen bis Nr. 52) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -942,3 +942,42 @@ durch Nr. n“ markiert.
     keinen Modus des Agenten hat, arbeitet mit den Formularen wie heute. Ein Modus „System“ (Benutzer, Rollen,
     Sicherung) bleibt zurückgestellt; persönliche Dokumentvorlagen sind ein eigenes Thema (B-212,
     EdElling/SAFT-XT-planung#162).
+
+52. **Eine Auswahlsprache: die Formelbedingung, Vorfilter in der Datenbank, Nachfilter in PHP** (04.12.2026, B-142,
+    PROCESSES.md Frage 22, FORMULA_SPEC §16; umgesetzt in P1a). Wo eine **Menge** von Datensätzen bestimmt wird
+    (`select` in Läufen und Prozessen, die Befehle `record.count`, `record.search`, `record.update_where`,
+    Sprunglinks), ist die Bedingung eine Formel im neuen Kontext „Auswahl“. Zählen, Vorschau, Ausführung und Sprunglink
+    nehmen dieselbe Bedingung; der Agent zählt nicht über eine `ReportDefinition`. Die Bedingung wird an ihren
+    obersten `and`-Gliedern geteilt: Übersetzbare Glieder gehen über den Query Builder in die Abfrage (Vorfilter), die
+    übrigen rechnet der `Evaluator` auf der vorgefilterten Menge (Nachfilter). PHP bleibt die Referenz (Nr. 14); der
+    Vorfilter darf nie einen Datensatz ausschliessen, den PHP träfe, und ein Konformitätstest prüft auf allen drei
+    Datenbanken, dass der gemischte Weg dasselbe ergibt wie reines PHP. Jede Auswahl hat eine **Klasse**, die Prüfer
+    und Oberfläche zeigen: *ganz übersetzbar* (Zählen in einer Abfrage, Sprunglink in die gefilterte Datenansicht),
+    *gemischt* (sofort „höchstens n“, genau als Arbeit) oder *nur PHP* (als Arbeit); für die beiden letzten zeigt der
+    Sprunglink die eingefrorene Trefferliste der Instanz. Übersetzbar ist die Teilmenge des Zeilenrechts (Nr. 38)
+    und dazu: feste Teile werden vorab ausgerechnet (`param()`, `today()`, `now()`, `add_days()` auf festen Werten,
+    `@name.feld`), berechnete Felder gelten als Spalten, Feld gegen Feld für Zahl und Datum. Rechnen, `if`, Aggregate
+    mit Vergleich, Text- und Plugin-Funktionen bleiben Nachfilter. **Text** wird in allen Bedingungskontexten
+    (Zeilenrecht, Auswahl, Regel, Prozess) ohne Unterscheidung von Gross- und Kleinschreibung verglichen, sonst genau
+    (Nr. 41); berechnete Felder, Sammeländerung und Auswertungen bleiben genau. Handelt eine Person (ad hoc,
+    persönliche Definition, Nr. 51), filtern auch Pfade und `exists` der Bedingung nach ihren Zeilenrechten; bei
+    Definitionen für alle gilt `scope: system` auf den deklarierten Tabellen (Nr. 49). Aggregate im Nachfilter sind
+    für Personen gesperrt, bis B-210 (EdElling/SAFT-XT-planung#160) dasselbe für die Sammeländerung löst. Der
+    **Sprunglink** ist ein vorübergehender Filter „Auswahl“ der Datenansicht nach dem Muster von `BulkChangeFilter`
+    (`?bulk=`), mit der Bedingung in Worten; die Bedingung wird nicht in den Filament-Zustand je Feld übersetzt.
+    Bedingungen an **einem** Datensatz (`if`, `wait when`, Regeln) rechnet weiter der `Evaluator`. *Warum:* Es gab
+    vier Darstellungen einer Auswahl (Formel, Baum des Zeilenrechts, Filter der Auswertungen, Filter der
+    Datenansicht) mit verschiedener Bedeutung: `<>` mit leerer Seite ist in der Formel falsch, der Filter „ungleich“
+    der Auswertungen schliesst leere Werte ein; Textgleichheit war genau, ohne Gross-/Kleinschreibung oder nach
+    Kollation. „Der Agent zählt 27“ und „die Vorschau zeigt 27“ müssen dasselbe sein. Nur PHP wäre ein Vollscan und
+    liesse weder Zählen im Gespräch noch Sprunglinks zu; die ganze Sprache nach SQL brauchte Raw-SQL je Dialekt für
+    Vergleiche, `if` und Rundung, und Plugin-Funktionen gingen nie; die Filter der Auswertungen kennen weder `or` noch
+    `exists`. Ohne Zeilenrechte in Pfaden liesse sich über Zählungen auf nicht sichtbare Datensätze schliessen. Mit
+    einer Textregel urteilen `select` und `if` im selben Prozess gleich. *Folge:* FORMULA_SPEC bekommt den Kontext
+    „Auswahl“ mit Matrixspalte und Konformitätsfällen, bevor gebaut wird; der Übersetzer entsteht aus dem
+    `RowFilterCompiler`, dessen Fälle `row` dabei bestehen bleiben, mit sofortigem Feature-Lauf auf drei Datenbanken.
+    Der Prüfer nennt das nicht übersetzbare Glied und, wo möglich, die Umformung (`faellig_am <
+    add_days(param(stichtag), -30)` statt `days_between(…) > 30`; ein berechnetes Feld statt eines Aggregats). Neue
+    Lesestellen mit `scope: person` bzw. `system`. Die Filter der Auswertungen bleiben, wie sie sind. Die
+    Filterdefinition aus AI_AGENTS.md V5 entfällt; ein „Erweiterter Filter“ für Anwenderinnen auf demselben Filter ist
+    ein eigenes Thema (B-213, EdElling/SAFT-XT-planung#163).
