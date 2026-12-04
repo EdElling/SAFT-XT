@@ -218,6 +218,7 @@ return [
             'label' => 'Formula',
             'help' => 'Calculated per record; “:field” is the previous value. Example: round(:field * 1.05 / 0.05, 0) * 0.05 Dates: days_between(start, today()); today() is the day the bulk edit starts.',
             'help_date' => 'Calculated per record; “:field” is the previous value. Examples: add_days(:field, 7) moves it by one week, add_days(today(), 14) sets a deadline in two weeks; today() and now() are fixed when the bulk edit starts.',
+            'help_master' => 'Fields of the linked record: :relation.field.',
             'ok' => 'Formula is valid.',
         ],
         'submit' => '{1} Change 1 record|[2,*] Change :count records',
@@ -251,6 +252,8 @@ return [
             'round_multiple' => '“:field”: The multiple must be greater than 0 and may have at most :scale decimal places for this field.',
             'search_empty' => '“:field”: Enter the text to be replaced.',
             'formula_empty' => 'Enter a formula.',
+            'master_changing' => '“:path” reads a field that this bulk edit changes – the result would depend on the order.',
+            'master_hidden' => '“:path”: you are not allowed to view the table of this link.',
             'formula' => '“:field”: :message',
         ],
         'hints' => [

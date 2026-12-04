@@ -49,6 +49,7 @@
    - [How do I show records with an overdue date?](#how-do-i-show-records-with-an-overdue-date)
    - [How do I calculate the time from the first to the last lesson?](#how-do-i-calculate-the-time-from-the-first-to-the-last-lesson)
    - [How do I show the fee of its course type in a course?](#how-do-i-show-the-fee-of-its-course-type-in-a-course)
+   - [How do I set the fee of their course type for many courses?](#how-do-i-set-the-fee-of-their-course-type-for-many-courses)
    - [When saving, SAFT says the app is being backed up.](#when-saving-saft-says-the-app-is-being-backed-up)
    - [How do I get back an earlier state of the data after a mistake?](#how-do-i-get-back-an-earlier-state-of-the-data-after-a-mistake)
    - [An app is locked because it is being restored.](#an-app-is-locked-because-it-is-being-restored)
@@ -325,6 +326,13 @@ With a **computed field** in the course that reads the field of the course type 
 course type: if you change the fee there, SAFT recalculates the courses of this course type, in the background if there
 are very many. The field can be filtered and sorted in the data view. Without a course type it is empty. See
 [Computed fields](ADMIN_GUIDE.md#computed-fields).
+
+### How do I set the fee of their course type for many courses?
+
+With a **bulk edit**: select (or filter) the courses, field *Fee*, kind **formula**, e.g. `kursart.tarif_semester` or
+`round(kursart.tarif_semester * 1.05, 2)` for 5 % more. The preview shows examples; courses without a course type stay
+unchanged. Unlike a computed field this is a one-time change; the fee does not follow the course type afterwards. See
+[Bulk edit](USER_GUIDE.md#411-changing-several-records-bulk-edit).
 
 ### When saving, SAFT says the app is being backed up.
 

@@ -6,6 +6,7 @@
         {"scope": "none", "count": 1, "reason": "Lesbarer Verlauf (B-174): leeres Model für die Casts der Werte."},
         {"scope": "system", "count": 1, "reason": "Bezeichnungen der verknüpften Datensätze der angezeigten Protokolleinträge (eine Abfrage je Zieltabelle, mit Papierkorb), auch nicht sichtbare: anzeigen, nicht verlinken (ROW_ACCESS.md §13 Frage 1). Der Verlauf selbst folgt der Sichtbarkeit des Datensatzes, an dem er hängt."}
     ]},
+    "app/DynamicData/Bulk/BulkFormula.php": {"count": 1, "scope": "person", "reason": "Formel einer Sammeländerung mit Feldern des Haupt-Datensatzes (B-166 E2): liest die Haupt-Datensätze im Namen der startenden Person, mit Papierkorb; ein nicht sichtbarer gilt als leer, weil die Person die Formel selbst schreibt."},
     "app/DynamicData/Bulk/BulkPreview.php": {"count": 1, "scope": "person", "reason": "Vorschau der Sammeländerung (B-133): Beispiele und Anzahl mit Nummer aus den ausgewählten Datensätzen der Person."},
     "app/DynamicData/Bulk/BulkUndo.php": {"count": 1, "scope": "person", "reason": "Vorschau der Rücknahme einer Sammeländerung (B-133 S3): ordnet die ersten 500 Datensätze im Namen der Person ein, ohne zu schreiben."},
     "app/DynamicData/Cascade/CascadeResolver.php": {"count": 1, "scope": "person", "reason": "Kaskade abhängiger Auswahllisten zeigt Datensätze zur Auswahl."},

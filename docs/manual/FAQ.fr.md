@@ -49,6 +49,7 @@
    - [Comment afficher les enregistrements dont la date est dépassée ?](#comment-afficher-les-enregistrements-dont-la-date-est-dépassée-)
    - [Comment calculer la durée de la première à la dernière leçon ?](#comment-calculer-la-durée-de-la-première-à-la-dernière-leçon-)
    - [Comment afficher dans un cours le tarif de son type de cours ?](#comment-afficher-dans-un-cours-le-tarif-de-son-type-de-cours-)
+   - [Comment reprendre le tarif du type de cours pour de nombreux cours ?](#comment-reprendre-le-tarif-du-type-de-cours-pour-de-nombreux-cours-)
    - [Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.](#lors-de-lenregistrement-saft-indique-que-lapp-est-en-cours-de-sauvegarde)
    - [Comment retrouver un état antérieur des données après une erreur ?](#comment-retrouver-un-état-antérieur-des-données-après-une-erreur-)
    - [Une app est verrouillée parce qu’elle est restaurée.](#une-app-est-verrouillée-parce-quelle-est-restaurée)
@@ -347,6 +348,13 @@ Avec un **champ calculé** dans le cours qui lit le champ du type de cours par l
 suit le type de cours : si vous y modifiez le tarif, SAFT recalcule les cours de ce type, en arrière-plan s’ils sont très
 nombreux. Le champ peut être filtré et trié dans la vue des données. Sans type de cours, il est vide. Voir
 [Champs calculés](ADMIN_GUIDE.fr.md#champs-calculés).
+
+### Comment reprendre le tarif du type de cours pour de nombreux cours ?
+
+Avec une **modification groupée** : sélectionner (ou filtrer) les cours, champ *Tarif*, type **formule**, p. ex.
+`kursart.tarif_semester` ou `round(kursart.tarif_semester * 1.05, 2)` pour 5 % de plus. L’aperçu montre des exemples ;
+les cours sans type de cours restent inchangés. Contrairement à un champ calculé, c’est une modification unique : le
+tarif ne suit plus le type de cours ensuite. Voir [Modification groupée](USER_GUIDE.fr.md#411-modifier-plusieurs-enregistrements-modification-groupée).
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.
 

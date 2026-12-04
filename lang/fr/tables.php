@@ -320,7 +320,7 @@ return [
             'master_not_shared' => '« :path » : l’autre app ne partage pas ce champ.',
             'master_self_computed' => '« :path » : pas de champs calculés par une relation vers la même table.',
             'aggregate_master' => ':function() agrège des enregistrements enfants ; ici, une relation précède le point. Sans :function(), vous lisez le champ de l’enregistrement principal.',
-            'master_not_here' => 'Les champs de l’enregistrement principal (relation.champ) ne sont pas possibles ici, seulement dans les champs calculés.',
+            'master_not_here' => 'Les champs de l’enregistrement principal (relation.champ) ne sont pas possibles ici, seulement dans les champs calculés et les modifications groupées.',
             'unknown_child' => '« :table » n’est pas une table liée à cette table par une liaison.',
             'aggregate_field' => ':function() nécessite un champ de la table enfant, p. ex. :function(positions.montant).',
             'unknown_child_field' => 'Champ inconnu « :field » dans « :table ».',

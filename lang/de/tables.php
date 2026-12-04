@@ -320,7 +320,7 @@ return [
             'master_not_shared' => '„:path“: Die andere App gibt dieses Feld nicht frei.',
             'master_self_computed' => '„:path“: Über eine Verknüpfung auf dieselbe Tabelle sind keine berechneten Felder möglich.',
             'aggregate_master' => ':function() fasst Kind-Datensätze zusammen; vor dem Punkt steht hier eine Verknüpfung. Ohne :function() lesen Sie das Feld des Haupt-Datensatzes.',
-            'master_not_here' => 'Felder des Haupt-Datensatzes (verknüpfung.feld) sind hier nicht möglich, nur in berechneten Feldern.',
+            'master_not_here' => 'Felder des Haupt-Datensatzes (verknüpfung.feld) sind hier nicht möglich, nur in berechneten Feldern und Sammeländerungen.',
             'unknown_child' => '„:table“ ist keine Tabelle, die mit einer Verknüpfung auf diese Tabelle zeigt.',
             'aggregate_field' => ':function() braucht ein Feld der Kind-Tabelle, z. B. :function(positionen.betrag).',
             'unknown_child_field' => 'Unbekanntes Feld „:field“ in „:table“.',

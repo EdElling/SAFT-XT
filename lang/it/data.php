@@ -218,6 +218,7 @@ return [
             'label' => 'Formula',
             'help' => 'Calcolata per ogni record; «:field» è il valore precedente. Esempio: round(:field * 1.05 / 0.05, 0) * 0.05 Date: days_between(inizio, today()); today() è il giorno in cui inizia la modifica multipla.',
             'help_date' => 'Calcolata per ogni record; «:field» è il valore precedente. Esempi: add_days(:field, 7) sposta di una settimana, add_days(today(), 14) fissa una scadenza tra due settimane; today() e now() sono fissati all’avvio della modifica multipla.',
+            'help_master' => 'Campi del record collegato: :relation.campo.',
             'ok' => 'Formula corretta.',
         ],
         'submit' => '{1} Modifica 1 record|[2,*] Modifica :count record',
@@ -251,6 +252,8 @@ return [
             'round_multiple' => '«:field»: il multiplo deve essere maggiore di 0 e, per questo campo, avere al massimo :scale decimali.',
             'search_empty' => '«:field»: inserite il testo da sostituire.',
             'formula_empty' => 'Inserite una formula.',
+            'master_changing' => '«:path» legge un campo che questa modifica multipla cambia: il risultato dipenderebbe dall’ordine.',
+            'master_hidden' => '«:path»: non siete autorizzati a vedere la tabella di questo collegamento.',
             'formula' => '«:field»: :message',
         ],
         'hints' => [

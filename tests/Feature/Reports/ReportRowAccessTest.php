@@ -148,6 +148,22 @@ class ReportRowAccessTest extends DynamicDataTestCase
         $this->assertSame(['Ost AG', 'West AG', 'Ost GmbH'], array_values($result->column('k')->display));
     }
 
+    /** Ein Feld des Haupt-Datensatzes in einer Formel (B-166 E2, FORMULA_SPEC §15) folgt dem Zeilenrecht wie die Spalte. */
+    public function test_formula_over_a_hidden_master_field_is_empty(): void
+    {
+        $this->person(['bestellungen' => "status = 'offen'"]);
+
+        $result = $this->report([
+            'base' => $this->lookup('positionen')->id,
+            'fields' => [$this->ref('m', 'positionen.menge'), $this->ref('b', 'bestellungen.betrag', ['positionen.bestellung_id'])],
+            'show' => ['m', 'wert'],
+            'expressions' => [['key' => 'wert', 'expr' => ['op' => '*', 'left' => ['field' => 'm'], 'right' => ['field' => 'b']], 'label' => 'Wert', 'scale' => 2]],
+            'sort' => [['key' => 'm', 'dir' => 'asc']],
+        ]);
+
+        $this->assertSame(['100.00', '100.00', null], array_map(static fn (mixed $v): ?string => $v === null ? null : number_format((float) $v, 2, '.', ''), array_column($result->rows, 'wert')));
+    }
+
     public function test_groups_and_crosstab_count_only_visible_masters(): void
     {
         $this->person(['kunden' => "region = 'ost'"]);

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\DynamicData;
 
-use App\DynamicData\Bulk\BulkFormula;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaCheck;
 use App\DynamicData\Formula\FormulaException;
@@ -200,19 +199,12 @@ class MasterFieldFormulaTest extends DynamicDataTestCase
         $this->assertStringContainsString('zugleich eine Verknüpfung und eine Kind-Tabelle', $this->check($this->courses, 'kursart.tarif'));
     }
 
-    public function test_other_contexts_reject_master_fields_until_e2(): void
+    /** „Vergeben, wenn“ eines Nummernkreises: eine vergebene Nummer folgt dem Haupt-Datensatz nicht (FORMULA_SPEC §15). */
+    public function test_number_conditions_reject_master_fields(): void
     {
-        $courses = $this->courses->fresh('fields');
-
-        try {
-            BulkFormula::compile($courses, 'kursart.tarif * 2');
-            $this->fail('Sammeländerung angenommen');
-        } catch (FormulaException $e) {
-            $this->assertStringContainsString('nur in berechneten Feldern', $e->getMessage());
-        }
-
         $this->expectException(FormulaException::class);
-        NumberCondition::compile("kursart.form = 'Einzel'", $courses->fields->keyBy('name')->all(), 'nummer', 'kurse');
+        $this->expectExceptionMessage('nur in berechneten Feldern und Sammeländerungen');
+        NumberCondition::compile("kursart.form = 'Einzel'", $this->courses->fresh('fields')->fields->keyBy('name')->all(), 'nummer', 'kurse');
     }
 
     public function test_cycles_across_tables_are_rejected(): void

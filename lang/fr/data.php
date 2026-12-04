@@ -218,6 +218,7 @@ return [
             'label' => 'Formule',
             'help' => 'Calculée pour chaque enregistrement ; « :field » est la valeur précédente. Exemple : round(:field * 1.05 / 0.05, 0) * 0.05 Dates : days_between(debut, today()) ; today() est le jour où la modification groupée démarre.',
             'help_date' => 'Calculée pour chaque enregistrement ; « :field » est la valeur précédente. Exemples : add_days(:field, 7) décale d’une semaine, add_days(today(), 14) fixe une échéance dans deux semaines ; today() et now() sont fixés au démarrage de la modification groupée.',
+            'help_master' => 'Champs de l’enregistrement lié : :relation.champ.',
             'ok' => 'Formule correcte.',
         ],
         'submit' => '{1} Modifier 1 enregistrement|[2,*] Modifier :count enregistrements',
@@ -251,6 +252,8 @@ return [
             'round_multiple' => '« :field » : le multiple doit être supérieur à 0 et, pour ce champ, avoir au plus :scale décimales.',
             'search_empty' => '« :field » : saisissez le texte à remplacer.',
             'formula_empty' => 'Saisissez une formule.',
+            'master_changing' => '« :path » lit un champ que cette modification groupée modifie – le résultat dépendrait de l’ordre.',
+            'master_hidden' => '« :path » : vous n’êtes pas autorisé à voir la table de ce lien.',
             'formula' => '« :field » : :message',
         ],
         'hints' => [

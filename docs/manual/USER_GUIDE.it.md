@@ -547,6 +547,8 @@ contati.
   superiori come «Articolo › Prezzo d’acquisto»; un clic inserisce `[etichetta]` alla posizione del cursore. Ci sono
   inoltre pulsanti per `+ − × ÷ ( ) ;` e le funzioni `round(x; decimali)`, `roundup(x; decimali)` (per eccesso), `rounddown(x; decimali)` (per difetto), `abs(x)`, `min(a; b)`, `max(a; b)` e
   `coalesce(x; sostituto)`. Invece di `×` e `÷` si possono digitare `*` e `/`.
+  I campi delle tabelle superiori mostrano solo ciò che potete vedere: se il record superiore vi è nascosto, il valore è
+  vuoto e quindi anche il risultato della formula.
 - **Date:** `days_between([Inizio]; [Fine])` conta i giorni di calendario dall’inizio alla fine (negativo se la fine è
   precedente); con data e ora conta solo la data. Invece di un campo si può usare `today()` – la data di oggi nel fuso
   orario dell’applicazione, ricalcolata a ogni apertura del report – oppure una data fissa `'2026-12-31'`. I campi data
@@ -754,6 +756,12 @@ la tariffa di tutti i corsi di una materia.
   per data e ora anche `now()`. `today()` e `now()` sono fissati all’avvio della modifica multipla, anche se prosegue
   oltre mezzanotte. Se la formula dà un numero per un campo data o viceversa, il controllo lo segnala. Sotto il campo si vede se la formula è corretta. Una divisione per 0 è un
   errore e impedisce la modifica multipla.
+  I **campi del record collegato** si scrivono come nei campi calcolati, `collegamento.campo`, ad es. nei corsi
+  `kursart.tarif_semester` (la tariffa del tipo di corso) o `round(kursart.tarif_semester * 1.05, 2)`. Se il
+  collegamento è vuoto, il valore è vuoto e il record resta invariato. Si legge solo ciò che potete vedere: senza
+  diritto di lettura sulla tabella del collegamento il controllo rifiuta la formula, e un record collegato a voi
+  nascosto viene letto come vuoto. Se un collegamento punta alla stessa tabella (ad es. `superiore`), la formula non può
+  leggere un campo che la stessa modifica multipla cambia: il risultato dipenderebbe dall’ordine.
 
 Se il valore precedente è vuoto, un testo non ha corrispondenze o una formula non dà risultato, il record resta
 invariato; anteprima e messaggio lo contano come «senza valore o senza corrispondenza». Tutti i modi vedono i valori di

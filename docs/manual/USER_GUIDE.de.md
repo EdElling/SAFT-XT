@@ -553,7 +553,8 @@ Datensätze zählen nie mit.
 - **Im Dialog** stehen die erreichbaren Zahlenfelder als Knöpfe – auch Felder übergeordneter Tabellen wie
   „Artikel › Einkaufspreis“; ein Klick fügt `[Bezeichnung]` an der Schreibmarke ein. Dazu Knöpfe für `+ − × ÷ ( ) ;`
   und die Funktionen `round(x; Stellen)`, `roundup(x; Stellen)` (aufrunden), `rounddown(x; Stellen)` (abrunden), `abs(x)`, `min(a; b)`, `max(a; b)` und `coalesce(x; Ersatz)`. Statt `×` und
-  `÷` darf man `*` und `/` tippen.
+  `÷` darf man `*` und `/` tippen. Felder übergeordneter Tabellen zeigen nur, was Sie sehen dürfen: Ist der übergeordnete
+  Datensatz für Sie ausgeblendet, ist der Wert leer und damit auch das Ergebnis der Formel.
 - **Datum:** `days_between([Start]; [Ende])` zählt die Kalendertage von Start bis Ende (negativ, wenn Ende früher ist);
   bei Datum und Uhrzeit zählt nur das Datum. Statt eines Felds geht `today()` – das heutige Datum in der Zeitzone der
   Anwendung, bei jedem Öffnen der Auswertung neu – oder ein Stichtag `'2026-12-31'`. Die Datumsfelder stehen im Dialog
@@ -758,6 +759,12 @@ Tarif aller Kurse eines Fachs um 5 %.
   bei Datum und Uhrzeit auch `now()`. `today()` und `now()` gelten ab dem Start der Sammeländerung, auch wenn sie über
   Mitternacht läuft. Ergibt die Formel eine Zahl für ein Datumsfeld oder umgekehrt, meldet die Prüfung das. Unter dem Eingabefeld steht, ob die Formel in Ordnung ist. Eine
   Division durch 0 ist ein Fehler und verhindert die Sammeländerung.
+  **Felder des verknüpften Datensatzes** schreiben Sie wie bei berechneten Feldern als `verknüpfung.feld`, z. B. in den
+  Kursen `kursart.tarif_semester` (der Tarif der Kursart) oder `round(kursart.tarif_semester * 1.05, 2)`. Ist die
+  Verknüpfung leer, ist der Wert leer und der Datensatz bleibt unverändert. Gelesen wird nur, was Sie sehen dürfen:
+  Ohne Leserecht auf die Tabelle der Verknüpfung lehnt die Prüfung die Formel ab, und einen verknüpften Datensatz, der
+  für Sie ausgeblendet ist, liest die Formel als leer. Zeigt eine Verknüpfung auf dieselbe Tabelle (z. B. `vorgesetzt`),
+  darf die Formel kein Feld lesen, das dieselbe Sammeländerung ändert – das Ergebnis hinge von der Reihenfolge ab.
 
 Ist der bisherige Wert leer, hat ein Text keinen Treffer oder ergibt eine Formel nichts, bleibt der Datensatz
 unverändert; Vorschau und Meldung zählen ihn als „ohne Wert bzw. ohne Treffer“. Alle Arten sehen die Werte vor der

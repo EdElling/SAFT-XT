@@ -218,6 +218,7 @@ return [
             'label' => 'Formel',
             'help' => 'Je Datensatz gerechnet; „:field“ ist der bisherige Wert. Beispiel: round(:field * 1.05 / 0.05, 0) * 0.05 Datum: days_between(start, today()); today() gilt ab dem Start der Sammeländerung.',
             'help_date' => 'Je Datensatz gerechnet; „:field“ ist der bisherige Wert. Beispiele: add_days(:field, 7) verschiebt um eine Woche, add_days(today(), 14) setzt eine Frist in zwei Wochen; today() und now() gelten ab dem Start der Sammeländerung.',
+            'help_master' => 'Felder des verknüpften Datensatzes: :relation.feld.',
             'ok' => 'Formel in Ordnung.',
         ],
         'submit' => '{1} 1 Datensatz ändern|[2,*] :count Datensätze ändern',
@@ -251,6 +252,8 @@ return [
             'round_multiple' => '„:field“: Das Vielfache muss grösser als 0 sein und darf bei diesem Feld höchstens :scale Nachkommastellen haben.',
             'search_empty' => '„:field“: Geben Sie den Text ein, der ersetzt werden soll.',
             'formula_empty' => 'Geben Sie eine Formel ein.',
+            'master_changing' => '„:path“ liest ein Feld, das diese Sammeländerung ändert – das Ergebnis hinge von der Reihenfolge ab.',
+            'master_hidden' => '„:path“: Sie dürfen die Tabelle dieser Verknüpfung nicht sehen.',
             'formula' => '„:field“: :message',
         ],
         'hints' => [

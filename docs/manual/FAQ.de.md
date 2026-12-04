@@ -49,6 +49,7 @@
    - [Wie zeige ich Datensätze mit überfälligem Termin?](#wie-zeige-ich-datensätze-mit-überfälligem-termin)
    - [Wie berechne ich die Dauer von der ersten bis zur letzten Lektion?](#wie-berechne-ich-die-dauer-von-der-ersten-bis-zur-letzten-lektion)
    - [Wie zeige ich im Kurs den Tarif seiner Kursart?](#wie-zeige-ich-im-kurs-den-tarif-seiner-kursart)
+   - [Wie setze ich bei vielen Kursen den Tarif ihrer Kursart ein?](#wie-setze-ich-bei-vielen-kursen-den-tarif-ihrer-kursart-ein)
    - [Beim Speichern meldet SAFT, die App werde gerade gesichert.](#beim-speichern-meldet-saft-die-app-werde-gerade-gesichert)
    - [Wie komme ich nach einem Fehler an einen früheren Stand der Daten?](#wie-komme-ich-nach-einem-fehler-an-einen-früheren-stand-der-daten)
    - [Eine App ist gesperrt, weil sie wiederhergestellt wird.](#eine-app-ist-gesperrt-weil-sie-wiederhergestellt-wird)
@@ -338,6 +339,13 @@ Mit einem **berechneten Feld** im Kurs, das das Feld der Kursart über die Verkn
 der Kursart: Ändern Sie dort den Tarif, rechnet SAFT die Kurse dieser Kursart neu, bei sehr vielen im Hintergrund. Das
 Feld lässt sich in der Datenansicht filtern und sortieren. Ohne Kursart ist es leer. Siehe
 [Berechnete Felder](ADMIN_GUIDE.de.md#berechnete-felder).
+
+### Wie setze ich bei vielen Kursen den Tarif ihrer Kursart ein?
+
+Mit einer **Sammeländerung**: Kurse auswählen (oder filtern), Feld *Tarif*, Art **Formel**, z. B.
+`kursart.tarif_semester` oder `round(kursart.tarif_semester * 1.05, 2)` für 5 % mehr. Die Vorschau zeigt Beispiele;
+Kurse ohne Kursart bleiben unverändert. Anders als ein berechnetes Feld ist das eine einmalige Änderung, der Tarif folgt
+der Kursart danach nicht. Siehe [Sammeländerung](USER_GUIDE.de.md#411-mehrere-datensätze-ändern-sammeländerung).
 
 ### Beim Speichern meldet SAFT, die App werde gerade gesichert.
 

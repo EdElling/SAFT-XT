@@ -426,6 +426,32 @@ class BulkEditTest extends DuskTestCase
         $this->assertSame(['22.00', '40.00'], $this->column('tarif'));
     }
 
+    /** SAE-23 (B-166 E2): Formel mit einem Feld des verknüpften Datensatzes. */
+    public function test_formula_reads_a_field_of_the_linked_record(): void
+    {
+        app(DynamicSchemaService::class)->addField($this->courses->fresh(), ['name' => 'preis', 'label' => 'Preis', 'type' => 'decimal', 'options' => ['precision' => 10, 'scale' => 2]]);
+        $course = DynamicRecord::forTableName('kurse')->create(['titel' => 'Klavier', 'preis' => '120']);
+        $this->enrolWith([['kurs_id' => $course->getKey()], ['kurs_id' => $course->getKey(), 'tarif' => '5'], []]);
+
+        $this->browse(function (Browser $browser): void {
+            $this->selectAllAndOpen($browser, 'Person 3');
+            $this->tick($browser, 'tarif');
+            $this->chooseOp($browser, 'tarif', 'formula');
+            $browser->waitForText('Felder des verknüpften Datensatzes: kurs_id.feld.', 15);
+
+            $this->fill($browser, 'changes.tarif.formula', 'kurs_id.titel');
+            $browser->waitForText('„kurs_id.titel“ ist kein Zahlenfeld.', 15);
+            $this->fill($browser, 'changes.tarif.formula', 'kurs_id.preis * 1.05');
+
+            $browser->waitForText('Formel in Ordnung.', 15)
+                ->waitForTextIn('[data-bulk-examples]', '126', 15)
+                ->assertSee('1 ohne Wert bzw. ohne Treffer bleibt unverändert.');
+            $this->clickVisibleButton($browser, '3 Datensätze ändern')->waitForText('2 Datensätze geändert.', 20);
+        });
+
+        $this->assertSame(['126.00', '126.00', null], $this->column('tarif'));
+    }
+
     /** Den Tarif aller Anmeldungen um 5 % erhöhen (Dialog „Ändern …“), Meldung abwarten. */
     private function raiseTariffs(Browser $browser, string $last, int $count): Browser
     {

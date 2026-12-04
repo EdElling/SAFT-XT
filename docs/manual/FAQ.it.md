@@ -49,6 +49,7 @@
    - [Come mostro i record con una scadenza superata?](#come-mostro-i-record-con-una-scadenza-superata)
    - [Come calcolo la durata dalla prima all’ultima lezione?](#come-calcolo-la-durata-dalla-prima-allultima-lezione)
    - [Come mostro in un corso la tariffa del suo tipo di corso?](#come-mostro-in-un-corso-la-tariffa-del-suo-tipo-di-corso)
+   - [Come imposto per molti corsi la tariffa del loro tipo di corso?](#come-imposto-per-molti-corsi-la-tariffa-del-loro-tipo-di-corso)
    - [Al salvataggio SAFT segnala che è in corso il backup dell’app.](#al-salvataggio-saft-segnala-che-è-in-corso-il-backup-dellapp)
    - [Come recupero uno stato precedente dei dati dopo un errore?](#come-recupero-uno-stato-precedente-dei-dati-dopo-un-errore)
    - [Un’app è bloccata perché viene ripristinata.](#unapp-è-bloccata-perché-viene-ripristinata)
@@ -337,6 +338,13 @@ Con un **campo calcolato** nel corso che legge il campo del tipo di corso tramit
 segue il tipo di corso: se lì cambia la tariffa, SAFT ricalcola i corsi di questo tipo, in background se sono moltissimi.
 Il campo si può filtrare e ordinare nella vista dati. Senza tipo di corso è vuoto. Vedi
 [Campi calcolati](ADMIN_GUIDE.it.md#campi-calcolati).
+
+### Come imposto per molti corsi la tariffa del loro tipo di corso?
+
+Con una **modifica multipla**: selezionare (o filtrare) i corsi, campo *Tariffa*, tipo **formula**, ad es.
+`kursart.tarif_semester` o `round(kursart.tarif_semester * 1.05, 2)` per il 5 % in più. L’anteprima mostra esempi; i
+corsi senza tipo di corso restano invariati. A differenza di un campo calcolato è una modifica unica: la tariffa poi non
+segue più il tipo di corso. Vedi [Modifica multipla](USER_GUIDE.it.md#411-modificare-più-record-modifica-multipla).
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.
 

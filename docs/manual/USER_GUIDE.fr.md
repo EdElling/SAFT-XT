@@ -571,6 +571,8 @@ Les enregistrements supprimés ne sont jamais comptés.
   champs des tables parentes comme « Article › Prix d’achat » ; un clic insère `[libellé]` au curseur. S’y ajoutent
   des boutons pour `+ − × ÷ ( ) ;` et les fonctions `round(x; décimales)`, `roundup(x; décimales)` (arrondir vers le haut), `rounddown(x; décimales)` (arrondir vers le bas), `abs(x)`, `min(a; b)`, `max(a; b)` et
   `coalesce(x; remplacement)`. Au lieu de `×` et `÷`, on peut taper `*` et `/`.
+  Les champs des tables parentes ne montrent que ce que vous pouvez voir : si l’enregistrement parent vous est masqué,
+  la valeur est vide, et le résultat de la formule aussi.
 - **Dates :** `days_between([Début]; [Fin])` compte les jours civils du début à la fin (négatif si la fin est
   antérieure) ; avec date et heure, seule la date compte. Au lieu d’un champ, on peut utiliser `today()` – la date du
   jour dans le fuseau horaire de l’application, recalculée à chaque ouverture du rapport – ou une date fixe
@@ -795,6 +797,12 @@ précédente.
   modification groupée, même si elle dure au-delà de minuit. Si la formule donne un nombre pour un champ date ou
   inversement, le contrôle le signale. Sous la saisie
   s’affiche si la formule est correcte. Une division par 0 est une erreur et empêche la modification groupée.
+  Les **champs de l’enregistrement lié** s’écrivent comme pour les champs calculés, `liaison.champ`, p. ex. dans les
+  cours `kursart.tarif_semester` (le tarif du type de cours) ou `round(kursart.tarif_semester * 1.05, 2)`. Si la
+  liaison est vide, la valeur est vide et l’enregistrement reste inchangé. Seul ce que vous pouvez voir est lu : sans
+  droit de lecture sur la table de la liaison, le contrôle refuse la formule, et un enregistrement lié qui vous est
+  masqué est lu comme vide. Si une liaison pointe vers la même table (p. ex. `superieur`), la formule ne peut pas lire
+  un champ que la même modification groupée modifie – le résultat dépendrait de l’ordre.
 
 Si la valeur précédente est vide, si un texte n’a pas d’occurrence ou si une formule ne donne rien, l’enregistrement
 reste inchangé ; l’aperçu et le message le comptent comme « sans valeur ou sans occurrence ». Tous les modes voient les

@@ -212,6 +212,7 @@ final readonly class BulkRecordsWork implements CleansUp, DescribesProgress, Rep
         $ids = self::ids($step->parameters);
         $chunk = array_slice($ids, (int) $state['index'], self::BLOCK);
         $records = $this->load($change->table, $chunk);
+        $change->prepare($records);
         $errors = (array) $state['errors'];
         $failed = (int) $state['failed'];
         $unchanged = (int) $state['unchanged'];
@@ -345,6 +346,7 @@ final readonly class BulkRecordsWork implements CleansUp, DescribesProgress, Rep
         $block = intdiv((int) $state['index'], self::BLOCK);
         $chunk = array_slice($ids, (int) $state['index'], self::BLOCK);
         $records = $this->load($change->table, $chunk);
+        $change->prepare($records);
         $versions = self::readJson($step, "versions-{$block}.json");
         $options = WriteOptions::bulk((string) $state['run']);
         $unchanged = (int) $state['unchanged'];

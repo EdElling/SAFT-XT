@@ -1,6 +1,6 @@
 # Konzept: Datensätze auswählen und Sammeländerung in SAFT XT
 
-Stand: 01.12.2026 (Rundungsart B-168, §12 Frage 2) · Status: **entschieden (§11); S1 umgesetzt 27.11.2026, S2 umgesetzt 27.11.2026, S3 umgesetzt 27.11.2026 (§13), S4 umgesetzt 27.11.2026 (§14)** · Backlog: B-133
+Stand: 04.12.2026 (Felder des Haupt-Datensatzes B-166 E2, §12 Frage 7; Rundungsart B-168, §12 Frage 2) · Status: **entschieden (§11); S1 umgesetzt 27.11.2026, S2 umgesetzt 27.11.2026, S3 umgesetzt 27.11.2026 (§13), S4 umgesetzt 27.11.2026 (§14)** · Backlog: B-133
 (ersetzt B-024)
 
 > **Überarbeitung 27.11.2026:** Seit dem Entwurf vom 23.11.2026 gibt es Fundament 2 und die Nummernkreise. Der
@@ -354,6 +354,12 @@ keine Adresse mit „Str.“.
    Feldern“) wird auf „Aggregate über Kind-Datensätze“ berichtigt; ein Pfad `kursart.tarif_semester` wäre neue Syntax
    und kommt mit einem eigenen Backlog-Eintrag. Alle Formeln einer Sammeländerung sehen **die Werte vor der Änderung**,
    auch wenn ein anderes Feld derselben Sammeländerung geändert wird (wie ein `UPDATE … SET a = b, b = a`).
+   *Nachtrag 04.12.2026 (B-166 E2, EdElling/SAFT-XT-planung#148):* Felder verknüpfter Haupt-Datensätze sind jetzt
+   möglich (`kursart.tarif_semester`, FORMULA_SPEC §15). Gelesen wird im Namen der Person: Tabellen, die sie nicht sehen
+   darf, lehnt die Prüfung ab; ein Haupt-Datensatz, den ihr Zeilenrecht ausblendet, ist leer (Datensatz „ohne Wert“,
+   unverändert). Bei einer Verknüpfung auf die eigene Tabelle (Baum) ist ein Feld, das dieselbe Sammeländerung ändert,
+   ein Fehler, weil sein Wert sonst von der Reihenfolge der Blöcke abhinge. Eine Auswahlhilfe für Felder und Funktionen
+   im Dialog fehlt noch; sie kommt mit dem Formeleditor (B-209, EdElling/SAFT-XT-planung#157).
 8. **Formel prüfen und speichern.** *Empfehlung:* Die Formel wird im Dialog beim Verlassen des Felds geprüft
    (`FormulaAnalyzer::compile()` mit Feldern der Tabelle, Fehler mit Stelle unter dem Feld). In den Parametern der
    Arbeit steht der **Text**. `BulkChange::validate()` übersetzt ihn in jedem Schritt neu, damit eine inzwischen

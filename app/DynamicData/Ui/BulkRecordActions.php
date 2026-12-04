@@ -379,7 +379,11 @@ final class BulkRecordActions
             ->placeholder($date ? 'add_days('.$field->name.', 7)' : $field->name.' * 1.05')
             ->helperText(static function (?string $state) use ($table, $field, $date): string {
                 if (blank($state)) {
-                    return __($date ? 'data.bulk.formula.help_date' : 'data.bulk.formula.help', ['field' => $field->name]);
+                    $help = __($date ? 'data.bulk.formula.help_date' : 'data.bulk.formula.help', ['field' => $field->name]);
+                    // Felder des Haupt-Datensatzes (B-166 E2): Beispiel mit der ersten Verknüpfung der Tabelle.
+                    $relation = $table->fields->first(static fn (CustomField $f): bool => $f->type === FieldType::Relation && $f->is_active);
+
+                    return $relation === null ? $help : $help.' '.__('data.bulk.formula.help_master', ['relation' => $relation->name]);
                 }
 
                 try {

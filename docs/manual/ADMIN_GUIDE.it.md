@@ -455,8 +455,10 @@ nelle regole.
   `x = kursart.y` e nel tipo di corso `y = sum(kurse.x)`) vengono respinti («Riferimento circolare tra tabelle: …»).
   Nell’aiuto all’inserimento ogni collegamento ha una propria riga «Dal record principale tramite …». Se il collegamento
   o il campo viene rinominato, la formula si adegua; l’eliminazione e un’altra destinazione del collegamento sono
-  bloccate. La modifica multipla, i rapporti e la condizione di una sequenza di numeri non conoscono ancora questa
-  notazione.
+  bloccate. La formula di
+  una modifica multipla legge allo stesso modo, con i diritti sulle righe della persona (vedi il manuale utente); nei
+  rapporti scegliete il campo tramite il collegamento (ad es. «Tipo di corso › Tariffa per semestre»). La condizione di
+  una sequenza di numeri non conosce questa notazione.
 - **Sui record figli** (tabelle che puntano a questa tabella con un collegamento): `sum(tabella.campo)`,
   `avg(tabella.campo)`, `min(tabella.campo)`, `max(tabella.campo)` e `count(tabella)`, ad es. prezzo totale =
   `sum(bestellpositionen.betrag)`, IVA = `round(gesamtpreis * 0.081, 2)`. I record figli eliminati non contano;

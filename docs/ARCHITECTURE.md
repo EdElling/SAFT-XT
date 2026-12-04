@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 3 December 2026 (B-166 E1; decisions up to no. 44) · For: core development, plugin development, AI agents
+As of: 4 December 2026 (B-166 E2; decisions up to no. 45) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -783,3 +783,16 @@ no. n".
     step. The limit of 500 keeps a request short without making small changes wait for a queue worker. *Consequence:*
     bulk edits and reports (E2, as a join) and rules (B-142) adopt the notation. New read site in the `Recalculator`
     (scope `system`), no migration, plugin API unchanged.
+45. **Fields of the master record in bulk edits and reports: with the person's row access** (4 December 2026, B-166
+    E2, EdElling/SAFT-XT-planung#148, FORMULA_SPEC §15). The formula of a bulk edit reads `relation.field` on behalf of
+    the person who starts it: without the *view* permission on the master table the check rejects the formula, a master
+    record hidden by row access reads as empty (record unchanged, “no value”). With a relation to the same table, a
+    field that the same bulk edit changes is an error. Reports get no notation of their own: a field of the master
+    record is a field with a path (LEFT JOIN) and follows row access like every column (no. 37). *Why:* unlike a
+    computed field, which an administrator creates and which is a property of the record (no. 44, without row access),
+    the person writes the formula of a bulk edit or report; without row access they could copy values of hidden records
+    into visible fields. In a tree the result would depend on the order of the blocks, against “all formulas see the
+    values before the change” (BULK_EDIT §12 question 7). *Consequence:* new read site in `BulkFormula` (scope
+    `person`), master records loaded per block in advance (`BulkChange::prepare()`); aggregates over child tables still
+    read without row access in bulk edits. No migration, plugin API unchanged. The picker in the dialog comes with the
+    formula editor (B-209).

@@ -468,8 +468,10 @@ ou *Prix total* comme somme des montants de toutes les lignes d’une commande. 
   champs calculés. Les références circulaires entre tables (p. ex. dans le cours `x = kursart.y` et dans le type de cours
   `y = sum(kurse.x)`) sont refusées (« Référence circulaire entre tables : … »). Dans l’aide à la saisie, chaque liaison a
   sa propre ligne « De l’enregistrement principal via … ». Si la liaison ou le champ est renommé, la formule suit ; la
-  suppression et une autre cible de la liaison sont bloquées. La modification groupée, les rapports et la condition
-  d’une séquence de numéros ne connaissent pas encore cette notation.
+  suppression et une autre cible de la liaison sont bloquées. La formule
+  d’une modification groupée lit de la même manière, avec les droits sur les lignes de la personne (voir le manuel
+  utilisateur) ; dans les rapports, vous choisissez le champ via la liaison (p. ex. « Type de cours › Tarif par
+  semestre »). La condition d’une séquence de numéros ne connaît pas cette notation.
 - **Sur les enregistrements enfants** (tables qui pointent vers cette table par une liaison) : `sum(table.champ)`,
   `avg(table.champ)`, `min(table.champ)`, `max(table.champ)` et `count(table)`, p. ex. prix total =
   `sum(bestellpositionen.betrag)`, TVA = `round(gesamtpreis * 0.081, 2)`. Les enregistrements enfants supprimés ne

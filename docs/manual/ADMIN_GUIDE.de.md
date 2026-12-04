@@ -450,8 +450,10 @@ filtern, exportieren und in Regeln verwenden.
   Felder einer anderen App und – bei einer Verknüpfung auf dieselbe Tabelle – berechnete Felder. Kreise über Tabellen
   (z. B. im Kurs `x = kursart.y` und in der Kursart `y = sum(kurse.x)`) lehnt die Prüfung ab („Kreisbezug über Tabellen:
   …“). In der Eingabehilfe hat jede Verknüpfung eine eigene Zeile „Aus dem Haupt-Datensatz über …“. Wird die Verknüpfung
-  oder das Feld umbenannt, ändert sich die Formel mit; Löschen und ein anderes Ziel der Verknüpfung sind gesperrt. In der
-  Sammeländerung, in Auswertungen und in der Bedingung eines Nummernkreises gibt es die Schreibweise noch nicht.
+  oder das Feld umbenannt, ändert sich die Formel mit; Löschen und ein anderes Ziel der Verknüpfung sind gesperrt. Auch die
+  Formel einer Sammeländerung liest so, dort mit dem Zeilenrecht der Person (siehe Anwenderhandbuch); in Auswertungen
+  wählen Sie das Feld über die Verknüpfung (z. B. „Kursart › Tarif je Semester“). In der Bedingung eines Nummernkreises
+  gibt es die Schreibweise nicht.
 - **Über Kind-Datensätze** (Tabellen, die per Verknüpfung auf diese Tabelle zeigen): `sum(tabelle.feld)`,
   `avg(tabelle.feld)`, `min(tabelle.feld)`, `max(tabelle.feld)` und `count(tabelle)`, z. B. Gesamtpreis =
   `sum(bestellpositionen.betrag)`, MWST = `round(gesamtpreis * 0.081, 2)`. Gelöschte Kind-Datensätze zählen nicht;

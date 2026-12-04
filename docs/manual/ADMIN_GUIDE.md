@@ -430,8 +430,9 @@ rules.
   computed fields. Circular references across tables (e.g. in the course `x = kursart.y` and in the course type
   `y = sum(kurse.x)`) are rejected (“Circular reference across tables: …”). In the input help each relation has its own
   line “From the master record via …”. If the relation or the field is renamed, the formula changes along; deleting
-  them and another target of the relation are blocked. Bulk edits, reports and the condition of a number sequence do
-  not support the notation yet.
+  them and another target of the relation are blocked. The formula of a bulk edit
+  reads the same way, there with the person's row access (see the user guide); in reports you pick the field via the
+  relation (e.g. “Course type › Rate per semester”). The condition of a number sequence does not support the notation.
 - **Over child records** (tables pointing to this table with a relation): `sum(table.field)`, `avg(table.field)`,
   `min(table.field)`, `max(table.field)` and `count(table)`, e.g. total = `sum(bestellpositionen.betrag)`, VAT =
   `round(gesamtpreis * 0.081, 2)`. Deleted child records do not count; without child records sum and count are 0. If a

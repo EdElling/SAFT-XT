@@ -522,7 +522,8 @@ appears on the result page and in the list. Deleted records never count.
 - **In the dialog** the reachable number fields appear as buttons – including fields of parent tables such as
   "Item › Purchase price"; a click inserts `[label]` at the cursor. There are also buttons for `+ − × ÷ ( ) ;` and the
   functions `round(x; digits)`, `roundup(x; digits)` (round up), `rounddown(x; digits)` (round down), `abs(x)`, `min(a; b)`, `max(a; b)` and `coalesce(x; fallback)`. Instead of `×` and `÷`
-  you may type `*` and `/`.
+  you may type `*` and `/`. Fields of parent tables show only what you may see: if the parent record is hidden from
+  you, the value is empty and so is the result of the formula.
 - **Dates:** `days_between([Start]; [End])` counts the calendar days from start to end (negative if end is earlier);
   with date and time only the date counts. Instead of a field you can use `today()` – today's date in the application's
   time zone, new each time the report is opened – or a fixed date `'2026-12-31'`. The date fields appear in the dialog
@@ -717,6 +718,12 @@ a subject by 5 %.
   date and time also `now()`. `today()` and `now()` are fixed when the bulk edit starts, even if it runs past midnight.
   If the formula gives a number for a date field or the other way round, the check says so. Below the input it says whether the formula is valid. A division by 0 is an
   error and prevents the bulk edit.
+  **Fields of the linked record** are written as for computed fields, `relation.field`, e.g. in the courses
+  `kursart.tarif_semester` (the fee of the course type) or `round(kursart.tarif_semester * 1.05, 2)`. If the link is
+  empty, the value is empty and the record stays unchanged. Only what you may see is read: without view permission on
+  the table of the link the check rejects the formula, and a linked record hidden from you reads as empty. If a link
+  points to the same table (e.g. `manager`), the formula may not read a field that the same bulk edit changes – the
+  result would depend on the order.
 
 If the previous value is empty, a text has no match or a formula yields nothing, the record stays unchanged; preview
 and message count it as “without a value or match”. All kinds see the values before the bulk edit, even when several

@@ -44,6 +44,9 @@ final class BulkChange
     /** @var array<string, array<string, mixed>> übersetzte Formeln je Feld */
     private array $compiled = [];
 
+    /** @var array<string, array<string, DynamicRecord|null>> Haupt-Datensätze für Formeln (B-166 E2): Tabelle => Schlüssel => Datensatz */
+    private array $masters = [];
+
     /**
      * @param  array<string, array<string, mixed>>  $changes  Feldname => ['op' => Art, 'value' => Wert, …Angaben der Art]
      * @param  list<string>  $locked  gesperrte Felder
@@ -287,13 +290,34 @@ final class BulkChange
         if (! isset($this->compiled[$field->name])) {
             try {
                 $change = $this->changes[$field->name];
-                $this->compiled[$field->name] = BulkFormula::compile($this->table, (string) $change['formula'], (string) $change['today'], BulkFormula::moment($change['now'] ?? null), $field);
+                $this->compiled[$field->name] = BulkFormula::compile($this->table, (string) $change['formula'], (string) $change['today'], BulkFormula::moment($change['now'] ?? null), $field, array_keys($this->changes));
             } catch (FormulaException $e) {
                 throw new BusinessRuleException(__('data.bulk.errors.formula', ['field' => $field->label, 'message' => $e->getMessage()]), 'bulk.formula');
             }
         }
 
         return $this->compiled[$field->name];
+    }
+
+    /**
+     * Haupt-Datensätze, die Formeln lesen, für einen Block in einer Abfrage je Verknüpfung vorab lesen (statt je
+     * Datensatz in resolve()). Voraussetzung: validate() ist gelaufen.
+     *
+     * @param  iterable<DynamicRecord>  $records
+     */
+    public function prepare(iterable $records): void
+    {
+        $relations = [];
+
+        foreach ($this->changes as $name => $change) {
+            if ($change['op'] === self::FORMULA) {
+                foreach (FormulaAnalyzer::masters($this->formula($this->table->fields->firstWhere('name', $name))) as $master) {
+                    $relations[$master['relation']] = $master['table'];
+                }
+            }
+        }
+
+        $this->masters = $relations === [] ? [] : BulkFormula::masters($relations, $records);
     }
 
     /**
@@ -325,7 +349,7 @@ final class BulkChange
                         ? BulkCalc::shift($current, $change['operator'], (int) $change['operand'], $field->type === FieldType::DateTime)
                         : BulkCalc::calculate($current, $change['operator'], (string) BulkCalc::number($change['operand']), self::scale($field), $change['round_mode'], $change['round_mode'] === BulkCalc::ROUND_MULTIPLE ? BulkCalc::number($change['round_value']) : $change['round_value'], $change['round_direction']),
                     self::REPLACE => BulkReplace::apply($current, $change['search'], $change['replace'], $change['case'], $change['word'], $change['keep']),
-                    self::FORMULA => $this->formulaValue($field, BulkFormula::evaluate($this->formula($field), $record)),
+                    self::FORMULA => $this->formulaValue($field, BulkFormula::evaluate($this->formula($field), $record, $this->masters)),
                     default => null,
                 };
             } catch (FormulaException $e) {

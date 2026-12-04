@@ -320,7 +320,7 @@ return [
             'master_not_shared' => '“:path”: the other app does not share this field.',
             'master_self_computed' => '“:path”: computed fields are not possible through a relation to the same table.',
             'aggregate_master' => ':function() summarises child records; here a relation comes before the dot. Without :function() you read the field of the master record.',
-            'master_not_here' => 'Fields of the master record (relation.field) are not possible here, only in computed fields.',
+            'master_not_here' => 'Fields of the master record (relation.field) are not possible here, only in computed fields and bulk edits.',
             'unknown_child' => '“:table” is not a table that points to this table with a relation.',
             'aggregate_field' => ':function() needs a field of the child table, e.g. :function(lines.amount).',
             'unknown_child_field' => 'Unknown field “:field” in “:table”.',

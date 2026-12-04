@@ -2801,7 +2801,9 @@
     "expected": "37.50",
     "scale": 2,
     "contexts": [
-      "field"
+      "field",
+      "report",
+      "bulk"
     ],
     "note": "Haupt-Datensatz (B-166): rechnen mit einem Feld des Haupt-Datensatzes"
   },
@@ -2813,7 +2815,9 @@
     "expected": null,
     "scale": 2,
     "contexts": [
-      "field"
+      "field",
+      "report",
+      "bulk"
     ],
     "note": "Haupt-Datensatz (B-166): leere Verknüpfung ergibt leer"
   },
@@ -2825,7 +2829,9 @@
     "expected": "3",
     "scale": 2,
     "contexts": [
-      "field"
+      "field",
+      "report",
+      "bulk"
     ],
     "note": "Haupt-Datensatz (B-166): coalesce ersetzt leer bei leerer Verknüpfung"
   },
@@ -2838,7 +2844,9 @@
     "expected": "3",
     "scale": 2,
     "contexts": [
-      "field"
+      "field",
+      "report",
+      "bulk"
     ],
     "note": "Haupt-Datensatz (B-166): leeres Feld im vorhandenen Haupt-Datensatz"
   },
@@ -2850,7 +2858,8 @@
     "expected": "1",
     "scale": 0,
     "contexts": [
-      "field"
+      "field",
+      "bulk"
     ],
     "note": "Haupt-Datensatz (B-166): Auswahl vergleicht den gespeicherten Wert"
   },
@@ -2860,7 +2869,8 @@
     "expected": "0",
     "scale": 0,
     "contexts": [
-      "field"
+      "field",
+      "bulk"
     ],
     "note": "Haupt-Datensatz (B-166): <> mit leerer Verknüpfung ist 0"
   },
@@ -2872,7 +2882,8 @@
     "expected": "1",
     "scale": 0,
     "contexts": [
-      "field"
+      "field",
+      "bulk"
     ],
     "note": "Haupt-Datensatz (B-166): Textfunktion"
   },
@@ -2885,7 +2896,9 @@
     "expected": "14",
     "scale": 0,
     "contexts": [
-      "field"
+      "field",
+      "report",
+      "bulk"
     ],
     "note": "Haupt-Datensatz (B-166): Datum aus dem Haupt-Datensatz"
   },
@@ -2897,7 +2910,9 @@
     "expected": "2026-03-02",
     "type": "date",
     "contexts": [
-      "field"
+      "field",
+      "report",
+      "bulk"
     ],
     "note": "Haupt-Datensatz (B-166): Ergebnis Datum"
   },
@@ -2909,7 +2924,9 @@
     "expected": "2026-05-01",
     "type": "date",
     "contexts": [
-      "field"
+      "field",
+      "report",
+      "bulk"
     ],
     "note": "Haupt-Datensatz (B-166): eigener Wert oder der des Haupt-Datensatzes"
   }

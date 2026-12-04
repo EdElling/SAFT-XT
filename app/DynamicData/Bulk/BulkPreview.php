@@ -56,7 +56,10 @@ final readonly class BulkPreview
         $first = $ids;
         sort($first);
 
-        foreach (self::query($change)->whereKey(array_slice($first, 0, self::SCAN))->orderBy('id')->get() as $record) {
+        $records = self::query($change)->whereKey(array_slice($first, 0, self::SCAN))->orderBy('id')->get();
+        $change->prepare($records);
+
+        foreach ($records as $record) {
             $original = clone $record;
             $resolved = $change->resolve($record);
 

@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 03.12.2026 (B-166 E1; Entscheidungen bis Nr. 44) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 04.12.2026 (B-166 E2; Entscheidungen bis Nr. 45) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -815,3 +815,17 @@ durch Nr. n“ markiert.
     ohne kleine Änderungen auf einen Queue-Worker warten zu lassen. *Folge:* Sammeländerung und Auswertungen (E2, als Join)
     und Regeln (B-142) übernehmen die Schreibweise. Neue Lesestelle im `Recalculator` (Scope `system`), keine Migration,
     Plugin-API unverändert.
+45. **Felder des Haupt-Datensatzes in Sammeländerung und Auswertungen: mit dem Zeilenrecht der Person** (04.12.2026,
+    B-166 E2, EdElling/SAFT-XT-planung#148, FORMULA_SPEC §15). Die Formel einer Sammeländerung liest `verknüpfung.feld`
+    im Namen der startenden Person: Ohne Recht *sehen* auf die Tabelle des Haupt-Datensatzes lehnt die Prüfung die
+    Formel ab, einen ausgeblendeten Haupt-Datensatz liest sie als leer (Datensatz unverändert, „ohne Wert“). Bei einer
+    Verknüpfung auf die eigene Tabelle ist ein Feld, das dieselbe Sammeländerung ändert, ein Fehler. Auswertungen
+    bekommen keine eigene Schreibweise: Ein Feld des Haupt-Datensatzes ist ein Feld mit Pfad (LEFT JOIN) und folgt wie
+    jede Spalte dem Zeilenrecht (Nr. 37). *Warum:* Anders als ein berechnetes Feld, das ein Verwalter anlegt und das
+    eine Eigenschaft des Datensatzes ist (Nr. 44, ohne Zeilenrecht), schreibt die Formel einer Sammeländerung oder
+    Auswertung die Person selbst; ohne Zeilenrecht könnte sie Werte nicht sichtbarer Datensätze in sichtbare Felder
+    kopieren. Im Baum hinge das Ergebnis von der Reihenfolge der Blöcke ab, entgegen „alle Formeln sehen die Werte vor
+    der Änderung“ (BULK_EDIT §12 Frage 7). *Folge:* Neue Lesestelle in `BulkFormula` (Scope `person`), Haupt-Datensätze
+    je Block vorab (`BulkChange::prepare()`); Aggregate über Kind-Tabellen lesen in der Sammeländerung weiter ohne
+    Zeilenrecht. Keine Migration, Plugin-API unverändert. Die Auswahlhilfe im Dialog kommt mit dem Formeleditor
+    (B-209).

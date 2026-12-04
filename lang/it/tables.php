@@ -320,7 +320,7 @@ return [
             'master_not_shared' => '«:path»: l’altra app non condivide questo campo.',
             'master_self_computed' => '«:path»: nessun campo calcolato tramite una relazione verso la stessa tabella.',
             'aggregate_master' => ':function() aggrega record figli; qui prima del punto c’è una relazione. Senza :function() legge il campo del record principale.',
-            'master_not_here' => 'I campi del record principale (relazione.campo) non sono possibili qui, solo nei campi calcolati.',
+            'master_not_here' => 'I campi del record principale (relazione.campo) non sono possibili qui, solo nei campi calcolati e nelle modifiche multiple.',
             'unknown_child' => '«:table» non è una tabella collegata a questa tabella.',
             'aggregate_field' => ':function() richiede un campo della tabella figlia, p. es. :function(posizioni.importo).',
             'unknown_child_field' => 'Campo sconosciuto «:field» in «:table».',
