@@ -713,8 +713,8 @@ class TableDesignerTest extends DuskTestCase
     }
 
     /**
-     * FRM-18: Feld des Haupt-Datensatzes in einer Formel (B-166 E1) – Baustein je Verknüpfung, Prüfung nennt die
-     * Abhängigkeit, der Wert folgt dem Haupt-Datensatz.
+     * FRM-18: Feld des Haupt-Datensatzes in einer Formel (B-166 E1) – Baustein je Verknüpfung im Formeleditor (B-209),
+     * Prüfung nennt die Abhängigkeit, der Wert folgt dem Haupt-Datensatz.
      */
     public function test_formula_reads_a_field_of_the_master_record_and_follows_it(): void
     {
@@ -725,10 +725,16 @@ class TableDesignerTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($orders): void {
             $this->openDesigner($browser, $orders);
             $this->addField($browser, 'Kundenrabatt', FieldType::Computed->value, function (Browser $b): void {
-                $b->waitForText('Aus dem Haupt-Datensatz über „Kunde“ (kunde_id → Kunden)', 15)
-                    ->click('textarea[id="'.self::MODAL.'options.formula"]');
-                $b->driver->findElement(WebDriverBy::xpath("//button[normalize-space(.)='Rabatt (kunde_id.rabatt)']"))->click();
-                $b->keys('textarea[id="'.self::MODAL.'options.formula"]', ' * 2', '{tab}')
+                // Formeleditor (B-209): Gruppe des Haupt-Datensatzes aufklappen, Baustein einfügen, übernehmen.
+                $b->waitFor('textarea[id="'.self::MODAL.'options.formula"]', 15);
+                $this->clickVisibleButton($b, 'Editor');
+                $b->waitFor('textarea[data-formula-editor-input]', 15);
+                $this->insertFormulaBlock($b, 'Aus dem Haupt-Datensatz über „Kunde“ (kunde_id → Kunden)', 'Rabatt (kunde_id.rabatt)');
+                $b->keys('textarea[data-formula-editor-input]', ' * 2')
+                    ->waitForTextIn('[data-formula-check]', 'hängt ab von: kunde_id, kunde_id.rabatt', 15)
+                    ->screenshot('frm-18-formula-editor');
+                $this->clickVisibleButton($b, 'Übernehmen');
+                $b->waitUntilMissing('textarea[data-formula-editor-input]', 15)
                     ->waitForText('hängt ab von: kunde_id, kunde_id.rabatt', 15)
                     ->screenshot('frm-18-master-field');
             });

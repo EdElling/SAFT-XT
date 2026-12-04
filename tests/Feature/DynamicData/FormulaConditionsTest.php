@@ -6,15 +6,15 @@ namespace Tests\Feature\DynamicData;
 
 use App\DynamicData\Formula\Evaluator;
 use App\DynamicData\Formula\FormulaAnalyzer;
+use App\DynamicData\Formula\FormulaContext;
+use App\DynamicData\Formula\FormulaContextKind;
 use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\Formula\Parser;
 use App\DynamicData\Formula\Printer;
 use App\DynamicData\Schema\FieldType;
-use App\Filament\Resources\CustomTables\Schemas\FieldForm;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Reports\ReportExpression;
-use Filament\Schemas\Components\Utilities\Get;
 use Illuminate\Support\Carbon;
 
 /** Bedingungen in Formeln: if(), Vergleiche, and/or, Text und contains() & Co. – auch in Summen über Kind-Datensätze. */
@@ -148,8 +148,8 @@ class FormulaConditionsTest extends DynamicDataTestCase
 
     public function test_formula_picker_offers_fields_for_comparisons(): void
     {
-        $picker = new \ReflectionMethod(FieldForm::class, 'formulaPicker');
-        $groups = collect($picker->invoke(null, $this->receipts->fresh(), \Mockery::mock(Get::class), 'saldo')['groups'])->keyBy('label');
+        $context = new FormulaContext(FormulaContextKind::Field, 'saldo', FormulaContext::tableGroups($this->receipts->fresh(), FormulaContextKind::Field, 'saldo'), static fn (): array => ['state' => 'info', 'message' => '']);
+        $groups = collect($context->groups)->keyBy('label');
         $items = static fn (string $label): array => collect($groups[$label]['items'])->keyBy('label')->all();
 
         // Eine Zeile für die Felder dieser Tabelle in Tabellenreihenfolge; der Tooltip nennt den Datentyp.
@@ -162,10 +162,10 @@ class FormulaConditionsTest extends DynamicDataTestCase
         $child = $items('Über Kind-Datensätze von „Buchungen“ (buchungen) – z. B. sum(buchungen.feld)');
         $this->assertSame(['count(buchungen)', 'Art (buchungen.art)', 'Brutto (buchungen.brutto)'], array_keys($child));
         $this->assertSame('buchungen.brutto – '.FieldType::Decimal->label(), $child['Brutto (buchungen.brutto)']['title']);
-        $this->assertCount(2, $groups, 'Funktionen aus Plugins stehen unter den Rechenzeichen, nicht hier.');
+        $this->assertCount(2, $groups, 'Rechenzeichen, Funktionen und Funktionen aus Plugins kommen erst mit blocks() dazu.');
 
         // Jeder Knopf erklärt im Tooltip Syntax und Beispiel – in allen Sprachen.
-        $buttons = collect($picker->invoke(null, $this->receipts->fresh(), \Mockery::mock(Get::class), 'saldo')['buttons'])->keyBy('label');
+        $buttons = collect([...FormulaContext::operatorItems(), ...$context->functionItems()])->keyBy('label');
         $this->assertStringStartsWith('if(bedingung, dann, sonst)', $buttons['if']['title']);
         $this->assertStringStartsWith('Ungleich:', $buttons['<>']['title']);
 

@@ -511,6 +511,26 @@ abstract class DuskTestCase extends BaseTestCase
         return $browser;
     }
 
+    /**
+     * Formeleditor (B-209): Baustein einfügen – die Gruppe aufklappen, wenn sie zu ist (Felder sind anfangs zugeklappt),
+     * dann den Baustein mit dieser Bezeichnung anklicken.
+     */
+    protected function insertFormulaBlock(Browser $browser, string $group, string $label): Browser
+    {
+        $toggle = "//button[contains(@class, 'saft-fe-group')][contains(normalize-space(.), '{$group}')]";
+        $block = "//button[@data-formula-block][normalize-space(span[1])='{$label}']";
+        $browser->waitUsing(15, 100, fn (): bool => $browser->driver->findElements(WebDriverBy::xpath($toggle)) !== []);
+
+        if (! $browser->driver->findElement(WebDriverBy::xpath($block))->isDisplayed()) {
+            $browser->driver->findElement(WebDriverBy::xpath($toggle))->click();
+            $browser->pause(300);
+        }
+
+        $browser->driver->findElement(WebDriverBy::xpath($block))->click();
+
+        return $browser->pause(300);
+    }
+
     protected function clickVisibleButton(Browser $browser, string $label): Browser
     {
         // Auch Symbol-Knöpfe (Zeilenaktionen, B-113): Bezeichnung im aria-label.

@@ -803,6 +803,12 @@ précédente.
   droit de lecture sur la table de la liaison, le contrôle refuse la formule, et un enregistrement lié qui vous est
   masqué est lu comme vide. Si une liaison pointe vers la même table (p. ex. `superieur`), la formule ne peut pas lire
   un champ que la même modification groupée modifie – le résultat dépendrait de l’ordre.
+  **Éditeur de formules :** **Éditeur** au-dessus du champ de formule ouvre une boîte de dialogue avec les champs de
+  cette table, de l’enregistrement lié et des tables de détail (d’abord repliés), les opérateurs et les fonctions ; la
+  recherche les trouve, un clic les insère au curseur, et l’explication à droite indique la syntaxe et un exemple au
+  survol. Les champs que la même modification groupée changerait via une liaison vers la même table sont omis. Sous la
+  formule s’affichent en continu si elle est correcte et le résultat pour le premier enregistrement sélectionné (avant
+  → après). **Appliquer** reporte la formule dans la boîte de dialogue « Modifier … ».
 
 Si la valeur précédente est vide, si un texte n’a pas d’occurrence ou si une formule ne donne rien, l’enregistrement
 reste inchangé ; l’aperçu et le message le comptent comme « sans valeur ou sans occurrence ». Tous les modes voient les

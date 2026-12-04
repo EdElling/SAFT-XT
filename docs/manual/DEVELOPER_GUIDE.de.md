@@ -731,9 +731,16 @@ public function formulaFunctions(): array
   (`number`, `date`, `datetime`, `FormulaAnalyzer::typeOf()`), Datumsknoten tragen `'type'`. Wer eine Formel an ein Ziel
   bindet, prüft mit `FormulaAnalyzer::assertResult($typ, FormulaAnalyzer::targetOf($feldtyp))`. Ein Datum ist im
   `Evaluator` Text `JJJJ-MM-TT[ HH:MM:SS]`; gerundet wird nur eine Zahl.
+- **Formeleditor (B-209, ARCHITECTURE Nr. 46):** Eine Formeleingabe ist `App\Filament\Forms\Components\FormulaEditor`
+  (eine Textarea) mit `->context(fn (Get $get): FormulaContext => …)`. Der `App\DynamicData\Formula\FormulaContext`
+  nennt die Stelle (`FormulaContextKind`: `Field`, `BulkChange`, `Condition`), den Titel, die Feldgruppen
+  (`FormulaContext::tableGroups()` für eine Tabelle), die Prüfung (`Closure(string): array{state, message}`), die App
+  (Plugin-Funktionen) und optional ein Beispielergebnis. Welche Funktionen der Editor anbietet, folgt aus
+  `FormulaContextKind::functions()`; `FormulaSpecTest` vergleicht das mit der Funktionsmatrix. Eine neue Funktion
+  erscheint so nur dort, wo die Matrix sie erlaubt, ihre Erklärung steht in `tables.formula.tips.<name>`.
 - **Name:** Kleinbuchstaben, Ziffern und `_`; eingebaute Funktionen (`round`, `sum` …) lassen sich nicht ersetzen. Gibt
   es den Namen in zwei Plugins, gilt das erste nach Kennung – `saft:plugins --check` meldet den Konflikt.
-- Die Funktion erscheint in der Eingabehilfe des Formelfelds unter **Funktionen aus Plugins**. In den Ausdrücken des
+- Die Funktion erscheint im Formeleditor unter **Funktionen aus Plugins**. In den Ausdrücken des
   Auswertungs-Designers gibt es sie nicht (diese werden zu SQL); berechnete Felder, die sie verwenden, lassen sich aber
   normal auswerten, ihr Wert ist gespeichert.
 - Wirft die Funktion eine Ausnahme, bleibt das Ergebnis leer und der Fehler steht im Log – das Speichern scheitert nicht.

@@ -452,8 +452,8 @@ ou *Prix total* comme somme des montants de toutes les lignes d’une commande. 
   Exemple : `round(menge * einzelpreis, 2)`. `round` arrondit de façon commerciale, `roundup(x, décimales)` vers le
   haut (en s’éloignant de 0) et `rounddown(x, décimales)` vers le bas (vers 0) : `roundup(-2.341, 2)` = −2.35,
   `rounddown(-2.349, 2)` = −2.34. À un multiple : `roundup(montant / 0.05) * 0.05`. Les noms de fonctions sont identiques dans toutes les langues. Des plugins
-  peuvent apporter d’autres fonctions, p. ex. `rappen(montant)` (arrondi à 5 centimes) ; elles figurent dans l’aide à
-  la saisie sous **Fonctions issues de plugins**, la description s’affiche au survol du bouton. Elles ne sont pas
+  peuvent apporter d’autres fonctions, p. ex. `rappen(montant)` (arrondi à 5 centimes) ; elles figurent dans l’éditeur
+  de formules sous **Fonctions issues de plugins**, la description s’affiche au survol de l’élément. Elles ne sont pas
   disponibles dans les expressions des analyses. Si le plugin manque ensuite, le résultat reste vide.
 - **Champs de l’enregistrement principal :** par une liaison, une formule lit des champs de l’enregistrement lié avec
   `liaison.champ` ; avant le point figure le nom de colonne du champ de liaison, pas le nom de la table. Exemples : dans
@@ -466,8 +466,8 @@ ou *Prix total* comme somme des montants de toutes les lignes d’une commande. 
   `auftrag.kundenland` dans la ligne ; la mise à jour se poursuit le long de cette chaîne. Ne sont pas possibles les
   champs des tables connectées, les champs qu’une autre app ne partage pas et – avec une liaison vers la même table – les
   champs calculés. Les références circulaires entre tables (p. ex. dans le cours `x = kursart.y` et dans le type de cours
-  `y = sum(kurse.x)`) sont refusées (« Référence circulaire entre tables : … »). Dans l’aide à la saisie, chaque liaison a
-  sa propre ligne « De l’enregistrement principal via … ». Si la liaison ou le champ est renommé, la formule suit ; la
+  `y = sum(kurse.x)`) sont refusées (« Référence circulaire entre tables : … »). Dans l’éditeur de formules, chaque liaison a
+  son propre groupe « De l’enregistrement principal via … ». Si la liaison ou le champ est renommé, la formule suit ; la
   suppression et une autre cible de la liaison sont bloquées. La formule
   d’une modification groupée lit de la même manière, avec les droits sur les lignes de la personne (voir le manuel
   utilisateur) ; dans les rapports, vous choisissez le champ via la liaison (p. ex. « Type de cours › Tarif par
@@ -510,16 +510,18 @@ ou *Prix total* comme somme des montants de toutes les lignes d’une commande. 
   n’existent pas dans les champs calculés ni dans la condition d’une numérotation : la valeur est conservée à l’enregistrement et serait fausse
   dès le lendemain. Pour « en retard » ou « échéance dans 14 jours », utilisez une colonne calculée d’un rapport
   ([manuel d’utilisation 4.9](USER_GUIDE.fr.md#49-rapports)) ou, une fois, la modification groupée.
-- **Aide à la saisie :** sous le champ de formule, les champs de la table apparaissent sous forme de
-  boutons, p. ex. « Menge (menge) » ; un clic insère le nom technique au curseur. Les champs numériques servent au calcul, les champs
-  texte, liste de choix, date et oui/non aux comparaisons ; l’infobulle indique le type de données et, pour les listes de
-  choix, les valeurs enregistrées. Chaque table enfant a sa propre ligne avec `count(table)` et ses champs
-  (`table.champ`), plus des boutons pour les opérateurs, les
-  fonctions et `sum`, `avg`, `count` ; chacun de ces boutons explique dans l’infobulle la syntaxe avec un exemple,
-  le texte d’aide s’ouvre avec « Aide sur les formules » ; les fonctions
-  des plugins se trouvent tout en bas. Résultat, chiffres et
-  décimales figurent en haut sur une ligne. Lors de la création d’une nouvelle table, seuls les champs placés plus haut dans
-  le formulaire apparaissent.
+- **Éditeur de formules :** la formule figure de façon compacte dans le formulaire ; **Éditeur** au-dessus du champ
+  ouvre une boîte de dialogue spacieuse. À gauche, les éléments avec une recherche : les champs de la table (p. ex.
+  « Menge (menge) » avec le type de données), un groupe par liaison « De l’enregistrement principal via … » et par
+  table enfant `count(table)` avec ses champs (`table.champ`) – ces groupes sont d’abord repliés –, en dessous, ouverts,
+  **Opérateurs et comparaisons** et **Fonctions**, tout en bas les **Fonctions issues de plugins**. Un clic insère l’élément au
+  curseur. Les champs numériques servent au calcul, les champs texte, liste de choix, date et oui/non aux comparaisons.
+  Quand la souris pointe sur un élément, l’encadré **Explication** à droite indique la syntaxe avec un exemple ou le type
+  de données (pour les listes de choix, les valeurs enregistrées). À droite figure la formule, en dessous le contrôle en
+  continu avec le type de résultat et, replié, « Aide sur les formules » phrase par phrase. Seules les fonctions permises
+  ici sont proposées (pas `today()` ni `now()`, p. ex.). **Appliquer** reporte la formule dans le formulaire ; le type de
+  résultat s’adapte. Résultat, chiffres et décimales figurent en haut sur une ligne. Lors de la création d’une nouvelle
+  table, seuls les champs placés plus haut dans le formulaire apparaissent.
 - **Contrôle :** dès la saisie, SAFT signale les erreurs avec leur position (p. ex. « Caractère 9 : champ inconnu
   « preis » ») ou confirme de quoi dépend le résultat. Les références circulaires sont refusées ; le message indique
   les formules des champs concernés, p. ex. « Référence circulaire : mwst → einkaufspreis → mwst. Les formules : mwst

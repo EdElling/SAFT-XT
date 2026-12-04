@@ -439,8 +439,8 @@ nelle regole.
   `round(menge * einzelpreis, 2)`. `round` arrotonda in modo commerciale, `roundup(x, decimali)` per eccesso (lontano
   da 0) e `rounddown(x, decimali)` per difetto (verso 0): `roundup(-2.341, 2)` = −2.35, `rounddown(-2.349, 2)` = −2.34.
   A un multiplo: `roundup(importo / 0.05) * 0.05`. I nomi delle funzioni sono uguali in tutte le lingue. I plugin possono aggiungere
-  altre funzioni, p. es. `rappen(importo)` (arrotondamento a 5 centesimi); compaiono nell’aiuto all’inserimento sotto
-  **Funzioni dei plugin**, la descrizione appare passando sul pulsante. Non sono disponibili nelle espressioni delle
+  altre funzioni, p. es. `rappen(importo)` (arrotondamento a 5 centesimi); compaiono nell’editor di formule sotto
+  **Funzioni dei plugin**, la descrizione appare passando sull’elemento. Non sono disponibili nelle espressioni delle
   analisi. Se in seguito il plugin manca, il risultato resta vuoto.
 - **Campi del record principale:** tramite un collegamento una formula legge campi del record collegato con
   `collegamento.campo`; prima del punto c’è il nome di colonna del campo di collegamento, non il nome della tabella.
@@ -453,7 +453,7 @@ nelle regole.
   prosegue lungo questa catena. Non sono possibili campi di tabelle collegate, campi che un’altra app non condivide e –
   con un collegamento verso la stessa tabella – campi calcolati. I riferimenti circolari tra tabelle (ad es. nel corso
   `x = kursart.y` e nel tipo di corso `y = sum(kurse.x)`) vengono respinti («Riferimento circolare tra tabelle: …»).
-  Nell’aiuto all’inserimento ogni collegamento ha una propria riga «Dal record principale tramite …». Se il collegamento
+  Nell’editor di formule ogni collegamento ha un proprio gruppo «Dal record principale tramite …». Se il collegamento
   o il campo viene rinominato, la formula si adegua; l’eliminazione e un’altra destinazione del collegamento sono
   bloccate. La formula di
   una modifica multipla legge allo stesso modo, con i diritti sulle righe della persona (vedi il manuale utente); nei
@@ -495,15 +495,17 @@ nelle regole.
   **`now()`** (data e ora attuali) non esistono nei campi calcolati né nella condizione di una numerazione: il valore viene mantenuto al salvataggio e dal giorno dopo non sarebbe più corretto. Per «in ritardo» o
   «in scadenza tra 14 giorni» usate una colonna calcolata di un report ([manuale utente 4.9](USER_GUIDE.it.md#49-report))
   oppure, una volta, la modifica multipla.
-- **Aiuto all’inserimento:** sotto il campo della formula i campi della tabella compaiono come pulsanti, ad
-  es. «Menge (menge)»; un clic inserisce il nome tecnico alla posizione del cursore. I campi numerici servono per calcolare, i campi testo,
-  selezione, data e sì/no per i confronti; il tooltip indica il tipo di dato e, per i campi di selezione, i valori
-  salvati. Per ogni tabella figlia segue una riga propria con `count(tabella)` e i suoi campi (`tabella.campo`), oltre a pulsanti per gli operatori, le
-  funzioni e `sum`, `avg`, `count`; ognuno di questi pulsanti spiega nel tooltip la sintassi con un esempio, il
-  testo di aiuto si apre con «Aiuto sulle formule»; le funzioni dei plugin si
-  trovano in fondo. Risultato, cifre e decimali sono in
-  alto su una riga. Creando una nuova tabella compaiono solo i campi che si trovano più in alto nel
-  modulo.
+- **Editor di formule:** la formula compare in forma compatta nel modulo; **Editor** sopra il campo apre una finestra
+  di dialogo spaziosa. A sinistra gli elementi con una ricerca: i campi della tabella (ad es. «Menge (menge)» con il tipo
+  di dato), un gruppo per collegamento «Dal record principale tramite …» e per tabella figlia `count(tabella)` con i suoi
+  campi (`tabella.campo`) – questi gruppi sono inizialmente chiusi –, sotto, aperti, **Operatori e confronti** e
+  **Funzioni**, in fondo le **Funzioni dei plugin**. Un clic inserisce l’elemento alla posizione del cursore. I campi
+  numerici servono per calcolare, i campi testo, selezione, data e sì/no per i confronti. Quando il mouse punta su un
+  elemento, il riquadro **Spiegazione** a destra indica la sintassi con un esempio o il tipo di dato (per i campi di
+  selezione i valori salvati). A destra la formula, sotto il controllo continuo con il tipo di risultato e, chiuso,
+  «Aiuto sulle formule» frase per frase. Sono proposte solo le funzioni ammesse qui (ad es. non `today()` e `now()`).
+  **Applica** inserisce la formula nel modulo; il tipo di risultato si adatta. Risultato, cifre e decimali sono in alto
+  su una riga. Creando una nuova tabella compaiono solo i campi che si trovano più in alto nel modulo.
 - **Controllo:** già durante l’inserimento SAFT segnala gli errori con la posizione (ad es. «Carattere 9: campo
   sconosciuto «preis»») oppure conferma da cosa dipende il risultato. I riferimenti circolari vengono rifiutati; il
   messaggio indica le formule dei campi coinvolti, ad es. «Riferimento circolare: mwst → einkaufspreis → mwst. Le

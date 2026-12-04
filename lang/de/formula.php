@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+// Formeleditor (B-209): eine Komponente für alle Formeleingaben.
+return [
+    'editor' => [
+        'open' => 'Editor',
+        'heading' => 'Formel bearbeiten – :subject',
+        'apply' => 'Übernehmen',
+        'formula' => 'Formel',
+        'search' => 'Felder und Funktionen suchen …',
+        'no_match' => 'Nichts gefunden.',
+        'operators' => 'Rechenzeichen und Vergleiche',
+        'functions' => 'Funktionen',
+        'explain' => 'Erklärung',
+        'explain_empty' => 'Zeigen Sie mit der Maus auf einen Baustein: Hier steht, was er bedeutet. Ein Klick fügt ihn an der Schreibmarke ein.',
+        'result' => 'Ergebnis: :type',
+        'subject_field' => 'Feld „:field“',
+        'subject_bulk' => 'neuer Wert für „:field“',
+        'sample' => 'Beispiel, Datensatz :key: :before → :after',
+        'sample_unchanged' => 'Beispiel, Datensatz :key: Wert bleibt gleich',
+        'sample_skipped' => 'Beispiel, Datensatz :key: Ergebnis leer, der Datensatz bleibt unverändert',
+        'sample_error' => 'Beispiel, Datensatz :key: :error',
+    ],
+];

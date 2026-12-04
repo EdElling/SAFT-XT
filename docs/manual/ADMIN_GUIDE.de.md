@@ -435,8 +435,8 @@ filtern, exportieren und in Regeln verwenden.
   `round(menge * einzelpreis, 2)`. `round` rundet kaufmännisch, `roundup(x, Stellen)` auf (von 0 weg) und
   `rounddown(x, Stellen)` ab (zu 0 hin): `roundup(-2.341, 2)` = −2.35, `rounddown(-2.349, 2)` = −2.34. Auf ein Vielfaches
   rundet `roundup(betrag / 0.05) * 0.05`. Die Funktionsnamen sind in allen Sprachen gleich. Plugins können weitere
-  Funktionen mitbringen, z. B. `rappen(betrag)` (Rundung auf 5 Rappen); sie stehen in der Eingabehilfe unter
-  **Funktionen aus Plugins**, die Beschreibung erscheint beim Zeigen auf den Knopf. In den Ausdrücken der Auswertungen
+  Funktionen mitbringen, z. B. `rappen(betrag)` (Rundung auf 5 Rappen); sie stehen im Formeleditor unter
+  **Funktionen aus Plugins**, die Beschreibung erscheint beim Zeigen auf den Baustein. In den Ausdrücken der Auswertungen
   gibt es sie nicht. Fehlt das Plugin später, bleibt das Ergebnis leer.
 - **Felder des Haupt-Datensatzes:** Über eine Verknüpfung liest eine Formel Felder des verknüpften Datensatzes mit
   `verknüpfung.feld`; vor dem Punkt steht der Spaltenname des Verknüpfungsfelds, nicht der Name der Tabelle. Beispiele:
@@ -449,7 +449,7 @@ filtern, exportieren und in Regeln verwenden.
   Nachführung setzt sich über diese Kette fort. Nicht möglich sind Felder angebundener Tabellen, nicht freigegebene
   Felder einer anderen App und – bei einer Verknüpfung auf dieselbe Tabelle – berechnete Felder. Kreise über Tabellen
   (z. B. im Kurs `x = kursart.y` und in der Kursart `y = sum(kurse.x)`) lehnt die Prüfung ab („Kreisbezug über Tabellen:
-  …“). In der Eingabehilfe hat jede Verknüpfung eine eigene Zeile „Aus dem Haupt-Datensatz über …“. Wird die Verknüpfung
+  …“). Im Formeleditor hat jede Verknüpfung eine eigene Gruppe „Aus dem Haupt-Datensatz über …“. Wird die Verknüpfung
   oder das Feld umbenannt, ändert sich die Formel mit; Löschen und ein anderes Ziel der Verknüpfung sind gesperrt. Auch die
   Formel einer Sammeländerung liest so, dort mit dem Zeilenrecht der Person (siehe Anwenderhandbuch); in Auswertungen
   wählen Sie das Feld über die Verknüpfung (z. B. „Kursart › Tarif je Semester“). In der Bedingung eines Nummernkreises
@@ -490,14 +490,17 @@ filtern, exportieren und in Regeln verwenden.
   berechneten Feldern und in der Bedingung eines Nummernkreises nicht: Der Wert wird beim Speichern festgehalten und stimmte ab dem nächsten Tag nicht
   mehr. Für „überfällig“ oder „fällig in 14 Tagen“ nehmen Sie eine berechnete Spalte einer Auswertung
   ([Anwenderhandbuch 4.9](USER_GUIDE.de.md#49-auswertungen)) oder einmalig die Sammeländerung.
-- **Eingabehilfe:** Unter dem Formelfeld stehen die Felder der Tabelle als Knöpfe, z. B. „Menge (menge)“; ein
-  Klick fügt den technischen Namen an der Schreibmarke ein. Zahlenfelder dienen zum Rechnen, Text-, Auswahl-, Datums-
-  und Ja/Nein-Felder für Vergleiche; der Tooltip nennt den Datentyp, bei Auswahlfeldern auch die gespeicherten Werte. Je
-  Kind-Tabelle folgt eine eigene Zeile mit `count(tabelle)` und deren Feldern (`tabelle.feld`), dazu Knöpfe für Rechenzeichen, Funktionen und `sum`,
-  `avg`, `count`; jeder dieser Knöpfe erklärt im Tooltip Syntax und Beispiel, der Hilfetext öffnet
-  sich mit „Hilfe zu den Formeln“; die Funktionen aus Plugins
-  stehen ganz unten. Ergebnis, Stellen und Nachkommastellen stehen oben in
-  einer Zeile. Beim Anlegen einer neuen Tabelle erscheinen nur die Felder, die im Formular weiter oben stehen.
+- **Formeleditor:** Die Formel steht kompakt im Formular; **Editor** über dem Feld öffnet einen Dialog mit Platz.
+  Links stehen die Bausteine mit einer Suche: die Felder der Tabelle (z. B. „Menge (menge)“ mit Datentyp), je
+  Verknüpfung „Aus dem Haupt-Datensatz über …“ und je Kind-Tabelle `count(tabelle)` mit deren Feldern (`tabelle.feld`) –
+  diese Gruppen sind anfangs zugeklappt –, darunter offen **Rechenzeichen und Vergleiche** und **Funktionen**, ganz unten
+  die **Funktionen aus Plugins**. Ein Klick fügt den Baustein an der Schreibmarke ein. Zahlenfelder dienen zum Rechnen,
+  Text-, Auswahl-, Datums- und Ja/Nein-Felder für Vergleiche. Zeigt die Maus auf einen Baustein, erklärt der Kasten
+  **Erklärung** rechts Syntax und Beispiel bzw. Datentyp (bei Auswahlfeldern die gespeicherten Werte). Rechts steht die
+  Formel, darunter laufend die Prüfung mit dem Ergebnistyp und zugeklappt die „Hilfe zu den Formeln“ Satz für Satz.
+  Angeboten werden nur Funktionen, die hier erlaubt sind (`today()` und `now()` z. B. nicht). **Übernehmen** setzt die
+  Formel ins Formular, die Ergebnisart passt sich an. Ergebnis, Stellen und Nachkommastellen stehen oben in einer Zeile.
+  Beim Anlegen einer neuen Tabelle erscheinen nur die Felder, die im Formular weiter oben stehen.
 - **Prüfung:** Schon während der Eingabe meldet SAFT Fehler mit der Stelle (z. B. „Zeichen 9: Unbekanntes Feld
   „preis““) oder bestätigt, wovon das Ergebnis abhängt. Kreisbezüge werden abgelehnt; die Meldung nennt die Formeln der
   beteiligten Felder, z. B. „Kreisbezug: mwst → einkaufspreis → mwst. Die Formeln: mwst = …; einkaufspreis = …“.

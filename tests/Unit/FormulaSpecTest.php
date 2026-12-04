@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\DynamicData\Formula\FormulaAnalyzer;
+use App\DynamicData\Formula\FormulaContextKind;
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use PHPUnit\Framework\TestCase;
 
@@ -131,6 +132,38 @@ class FormulaSpecTest extends TestCase
             }
 
             $this->assertContains($name, $known, "{$name} steht in der Matrix, aber der Code kennt es nicht.");
+        }
+    }
+
+    /**
+     * Formeleditor (B-209): Er bietet je Stelle genau die Funktionen an, die die Matrix in der Spalte *Feld* erlaubt –
+     * „✔ nur Sammeländerung“ nur dort, Aggregate nicht in der Bedingung eines Nummernkreises (Abschnitt 1).
+     */
+    public function test_the_formula_editor_offers_the_functions_of_the_matrix_per_context(): void
+    {
+        $matrix = $this->matrix();
+        $operators = ['+', '-', '*', '/', '=', '<>', '<', '<=', '>', '>=', 'and', 'or'];
+        $expected = static fn (bool $bulk, bool $aggregates): array => array_values(array_unique(array_merge(...array_map(
+            static fn (string $key, array $row): array => match (true) {
+                in_array(explode('#', $key)[0], $operators, true) => [],
+                $row['aggregat'] => $aggregates && $row['feld'] === '✔' ? [explode('#', $key)[0]] : [],
+                $row['feld'] === '✔', $bulk && $row['feld'] === '✔ nur Sammeländerung' => [explode('#', $key)[0]],
+                default => [],
+            },
+            array_keys($matrix),
+            $matrix,
+        ))));
+
+        foreach ([
+            [FormulaContextKind::Field, false, true],
+            [FormulaContextKind::BulkChange, true, true],
+            [FormulaContextKind::Condition, false, false],
+        ] as [$kind, $bulk, $aggregates]) {
+            $offered = $kind->functions();
+            $wanted = $expected($bulk, $aggregates);
+            sort($offered);
+            sort($wanted);
+            $this->assertSame($wanted, $offered, "Kontext {$kind->value}: Funktionen im Formeleditor stimmen nicht mit der Matrix überein.");
         }
     }
 }

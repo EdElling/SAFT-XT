@@ -724,6 +724,12 @@ a subject by 5 %.
   the table of the link the check rejects the formula, and a linked record hidden from you reads as empty. If a link
   points to the same table (e.g. `manager`), the formula may not read a field that the same bulk edit changes – the
   result would depend on the order.
+  **Formula editor:** **Editor** above the formula field opens a dialog with the fields of this table, of the linked
+  record and of the detail tables (collapsed at first), the operators and functions; the search finds them, a click
+  inserts them at the cursor, and the explanation on the right shows syntax and an example when you point at them.
+  Fields that the same bulk edit would change through a link to the same table are left out. Below the formula you see
+  at once whether it is correct and the result for the first selected record (before → after). **Apply** puts the
+  formula into the "Change …" dialog.
 
 If the previous value is empty, a text has no match or a formula yields nothing, the record stays unchanged; preview
 and message count it as “without a value or match”. All kinds see the values before the bulk edit, even when several

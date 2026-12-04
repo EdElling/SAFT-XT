@@ -7,6 +7,8 @@ namespace App\Filament\Resources\CustomTables\Schemas;
 use App\Apps\AppInterfaces;
 use App\DynamicData\Files\FileKinds;
 use App\DynamicData\Formula\FormulaAnalyzer;
+use App\DynamicData\Formula\FormulaContext;
+use App\DynamicData\Formula\FormulaContextKind;
 use App\DynamicData\Numbering\NumberAnalysis;
 use App\DynamicData\Numbering\NumberCondition;
 use App\DynamicData\Numbering\NumberConversion;
@@ -23,6 +25,7 @@ use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Schema\IdentifierValidator;
 use App\DynamicData\Validation\FieldRuleCheck;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Forms\Components\FormulaEditor;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\CustomField;
 use App\Models\CustomTable;
@@ -62,15 +65,6 @@ use Illuminate\Support\Str;
  */
 final class FieldForm
 {
-    /** Felder, die sich in Formeln vergleichen lassen (if(), and/or), aber nicht rechnen: Text, Auswahl, Datum, Ja/Nein. */
-    /** Schlüssel der Tooltips für die Rechenzeichen-Knöpfe (tables.formula.tips). */
-    private const array TIP_KEYS = [
-        '+' => 'plus', '-' => 'minus', '*' => 'times', '/' => 'divide', '(' => 'brackets', ')' => 'brackets', ',' => 'comma',
-        '=' => 'equal', '<>' => 'not_equal', '<' => 'less', '>' => 'greater', 'and' => 'and', 'or' => 'or',
-    ];
-
-    private const array COMPARABLE = [FieldType::String, FieldType::Text, FieldType::Select, FieldType::Boolean, FieldType::Date, FieldType::DateTime];
-
     /**
      * @return list<Component|Field>
      */
@@ -441,8 +435,8 @@ final class FieldForm
     }
 
     /**
-     * Berechnetes Feld: Ergebnisart und Formel. Die Formel wird beim Verlassen geprüft (unbekannte
-     * Felder, Funktionen, Kreisbezug); daneben die verfügbaren Felder und Funktionen.
+     * Berechnetes Feld: die Formel im Formeleditor (B-209). Geprüft beim Tippen (unbekannte Felder, Funktionen,
+     * Kreisbezug, Ergebnisart); im Editor die verfügbaren Felder, Funktionen und die Hilfe.
      *
      * @return list<Component|Field>
      */
@@ -451,14 +445,14 @@ final class FieldForm
         $isComputed = static fn (Get $get): bool => $get('type') === FieldType::Computed->value;
 
         return [
-            Textarea::make('options.formula')->inlineLabel(false)
+            FormulaEditor::make('options.formula')->inlineLabel(false)
                 ->label(__('tables.formula.label'))
                 ->rows(2)
                 ->required(fn (Get $get): bool => $isComputed($get))
                 ->live(debounce: 600)
                 // Nach jeder Änderung neu prüfen: alter Fehler weg, neuer Fehler sofort sichtbar (nicht erst beim Speichern).
                 // Ergibt die Formel ein Datum bzw. eine Zahl, passt sich die Ergebnisart an (B-167).
-                ->afterStateUpdated(static function (Textarea $component, Get $get, Set $set, mixed $record) use ($owner): void {
+                ->afterStateUpdated(static function (FormulaEditor $component, Get $get, Set $set, mixed $record) use ($owner): void {
                     $result = self::fittingResult($owner, (string) $component->getState(), (string) ($get('name') ?: ($record instanceof CustomField ? $record->name : '')), (string) ($get('options.result') ?: 'decimal'));
 
                     if ($result !== null) {
@@ -468,7 +462,6 @@ final class FieldForm
                     $component->getLivewire()->resetErrorBag($component->getStatePath());
                     $component->getLivewire()->validateOnly($component->getStatePath());
                 })
-                ->extraInputAttributes(['data-formula-input' => true, 'spellcheck' => 'false', 'style' => 'font-family: ui-monospace, monospace'])
                 ->rule(static fn (Get $get, mixed $record): Closure => static function (string $attribute, mixed $value, Closure $fail) use ($owner, $get, $record): void {
                     if ($owner === null || blank($value)) {
                         return;
@@ -487,55 +480,22 @@ final class FieldForm
                 })
                 // Beim Anlegen einer Tabelle ist $record nach dem Speichern die Tabelle, nicht das Feld.
                 ->helperText(fn (Get $get, mixed $record): string => self::formulaHelp($owner, (string) $get('options.formula'), (string) ($get('name') ?: ($record instanceof CustomField ? $record->name : '')), (string) ($get('options.result') ?: 'decimal')))
+                // Felder, Funktionen und Hilfe im Editor (B-209).
+                ->context(static fn (Get $get, mixed $record): FormulaContext => self::formulaContext($owner, $get, self::selfName($get, $record)))
                 ->columnSpanFull()
                 ->visible($isComputed),
-            // Klickbare Felder (technische Namen), Zusammenfassungen über Kind-Tabellen, Rechenzeichen und Funktionen.
-            View::make('filament.components.formula-picker')
-                ->viewData(fn (Get $get, mixed $record): array => self::formulaPicker($owner, $get, (string) ($get('name') ?: ($record instanceof CustomField ? $record->name : ''))))
-                ->columnSpanFull()
-                ->visible($isComputed),
-            View::make('filament.components.formula-help')
-                ->viewData(['summary' => __('tables.formula.help_toggle'), 'text' => __('tables.formula.help')])
-                ->columnSpanFull()
-                ->visible($isComputed),
-            // Funktionen aus Plugins erst nach den eingebauten und dem Hilfetext – nicht mit ihnen zu verwechseln.
-            View::make('filament.components.formula-picker')
-                ->viewData(fn (): array => ['groups' => self::pluginFunctionGroups($owner), 'buttons' => [], 'empty' => ''])
-                ->columnSpanFull()
-                ->visible(fn (Get $get): bool => $isComputed($get) && self::pluginFunctionGroups($owner) !== []),
         ];
     }
 
     /**
-     * Daten für die Formel-Bausteine: Zahlenfelder dieser Tabelle (beim Anlegen: die Felder weiter oben im Formular),
-     * Felder zum Vergleichen in if() (Text, Auswahl, Datum, Ja/Nein; bei Auswahl nennt der Tooltip die gespeicherten
-     * Werte), je Verknüpfung die Felder des Haupt-Datensatzes als „verknüpfung.feld“ (B-166) und je Kind-Tabelle deren
-     * Felder als „tabelle.feld“ plus count(tabelle).
-     *
-     * @return array<string, mixed>
+     * Formelkontext eines berechneten Felds: Felder dieser Tabelle (beim Anlegen: die Felder weiter oben im Formular),
+     * des Haupt-Datensatzes und der Kind-Tabellen; Prüfung wie am Feld, mit der Ergebnisart, die sich anpasst.
      */
-    private static function formulaPicker(?CustomTable $owner, Get $get, string $self, bool $condition = false): array
+    private static function formulaContext(?CustomTable $owner, Get $get, string $self): FormulaContext
     {
-        $item = static fn (string $name, string $label, ?string $insert = null, ?string $title = null): array => array_filter([
-            'label' => $label === '' || $label === $name ? $name : $label.' ('.$name.')',
-            'insert' => $insert ?? $name,
-            'title' => $title,
-        ], static fn (?string $v): bool => $v !== null);
-        // Zum Rechnen Zahlen; Text, Auswahl, Datum und Ja/Nein für Vergleiche (if, contains …).
-        // „Vergeben, wenn“ (N3): keine berechneten Felder, weil die Bedingung vor den Formeln geprüft wird.
-        $usable = static fn (CustomField $f): bool => in_array($f->valueType(), [FieldType::Integer, FieldType::Decimal, ...self::COMPARABLE], true)
-            && ! ($condition && $f->type === FieldType::Computed);
-        // Tooltip: Datentyp, bei Auswahlfeldern die gespeicherten Werte (Vergleiche brauchen sie, nicht die Bezeichnung).
-        $title = static fn (CustomField $f, string $insert): string => $insert.' – '.self::typeTitle($f->type, $f->type === FieldType::Computed ? $f->valueType() : null,
-            $f->type === FieldType::Select ? collect((array) ($f->optionsArray()['options'] ?? []))->map(static fn (mixed $o): string => is_array($o) ? (string) ($o['value'] ?? '') : (string) $o)->all() : []);
+        $own = null;
 
-        if ($owner !== null) {
-            $own = $owner->fields()->get()
-                ->filter(fn (CustomField $f): bool => $f->is_active && $f->name !== $self && $usable($f))
-                ->map(fn (CustomField $f): array => $item($f->name, (string) $f->label, null, $title($f, $f->name)))
-                ->values()
-                ->all();
-        } else {
+        if ($owner === null) {
             // Neue Tabelle: nur Felder, die im Formular weiter oben stehen.
             $own = [];
 
@@ -547,67 +507,42 @@ final class FieldForm
                 }
 
                 $type = FieldType::tryFrom((string) ($sibling['type'] ?? ''));
-                $usableType = $type === FieldType::Computed || in_array($type, [FieldType::Integer, FieldType::Decimal, ...self::COMPARABLE], true);
+                $usable = $type === FieldType::Computed || in_array($type, [FieldType::Integer, FieldType::Decimal, ...FormulaContext::COMPARABLE], true);
 
-                if ($type !== null && $usableType) {
+                if ($type !== null && $usable) {
                     $values = $type === FieldType::Select ? array_map(static fn (mixed $o): string => (string) ($o['value'] ?? ''), (array) ($sibling['options']['options'] ?? [])) : [];
-                    $own[] = $item($name, Translations::pick($sibling['label'] ?? null, $name), null, $name.' – '.self::typeTitle($type, null, $values));
+                    $own[] = FormulaContext::item($name, Translations::pick($sibling['label'] ?? null, $name), FormulaContext::typeLabel($type), $values);
                 }
             }
         }
 
-        $groups = [['label' => __('tables.formula.picker_fields'), 'items' => $own]];
+        $chosen = (string) ($get('options.result') ?: 'decimal');
+        $label = $get('label');
 
-        // Felder des Haupt-Datensatzes (B-166) nur in berechneten Feldern, nicht in Bedingungen.
-        foreach ($owner === null || $condition ? [] : $owner->fields()->get() as $relation) {
-            if (! $relation->is_active || $relation->type !== FieldType::Relation) {
-                continue;
-            }
+        return new FormulaContext(
+            FormulaContextKind::Field,
+            __('formula.editor.subject_field', ['field' => Translations::pick(is_array($label) || is_string($label) ? $label : null, $self)]),
+            FormulaContext::tableGroups($owner, FormulaContextKind::Field, $self, $own),
+            static fn (string $formula): array => self::formulaCheck($owner, $formula, $self, self::fittingResult($owner, $formula, $self, $chosen) ?? $chosen),
+            appId: $owner?->app_id,
+            help: __('tables.formula.help'),
+        );
+    }
 
-            $master = CustomTable::query()->with('fields')->where('name', (string) ($relation->optionsArray()['table'] ?? ''))->first();
-
-            if ($master === null || $master->isExternal()) {
-                continue;
-            }
-
-            $foreign = AppInterfaces::foreign($master, $owner->app_id);
-            $fields = $master->fields
-                ->filter(fn (CustomField $f): bool => $f->is_active && $usable($f) && $f->type !== FieldType::Relation
-                    && (! $foreign || AppInterfaces::fieldShared($master, $f->name))
-                    && ! ($master->name === $owner->name && $f->type === FieldType::Computed))
-                ->map(fn (CustomField $f): array => $item($relation->name.'.'.$f->name, (string) $f->label, $relation->name.'.'.$f->name, $title($f, $relation->name.'.'.$f->name)))
-                ->values()
-                ->all();
-
-            if ($fields !== []) {
-                $groups[] = ['label' => __('tables.formula.picker_master', ['relation' => (string) $relation->label, 'name' => $relation->name, 'table' => (string) $master->label]), 'items' => $fields];
-            }
-        }
-
-        // Summen über Kind-Tabellen nur in berechneten Feldern, nicht in Bedingungen.
-        foreach ($owner === null || $condition ? [] : FormulaAnalyzer::children($owner->name) as $childName => $child) {
-            $fields = $child['table']->fields
-                ->filter(fn (CustomField $f): bool => $f->is_active && $usable($f))
-                ->map(fn (CustomField $f): array => $item($childName.'.'.$f->name, (string) $f->label === '' ? '' : $f->label, $childName.'.'.$f->name, $title($f, $childName.'.'.$f->name)))
-                ->values()
-                ->all();
-
-            $groups[] = [
-                'label' => __('tables.formula.picker_child', ['table' => (string) $child['table']->label, 'name' => $childName]),
-                'items' => [['label' => 'count('.$childName.')', 'insert' => 'count('.$childName.')'], ...$fields],
-            ];
-        }
+    /**
+     * Bausteine für „Vergeben, wenn“ (N3) in der alten Vorlage formula-picker, bis B-209 E2: Felder ohne berechnete,
+     * Rechenzeichen und die Funktionen des Kontexts Bedingung.
+     *
+     * @return array<string, mixed>
+     */
+    private static function conditionPicker(?CustomTable $owner, string $self): array
+    {
+        $context = new FormulaContext(FormulaContextKind::Condition, '', [], static fn (string $formula): array => ['state' => 'info', 'message' => '']);
 
         return [
-            'groups' => $groups,
+            'groups' => FormulaContext::tableGroups($owner, FormulaContextKind::Condition, $self),
             'buttonsLabel' => __('tables.formula.picker_functions'),
-            // Tooltip je Knopf: Syntax und Beispiel (tables.formula.tips).
-            'buttons' => [
-                ...array_map(fn (string $s): array => ['label' => $s, 'insert' => $s === ',' ? ', ' : ' '.$s.' ', 'title' => __('tables.formula.tips.'.self::TIP_KEYS[$s])], ['+', '-', '*', '/', '(', ')', ',', '=', '<>', '<', '>', 'and', 'or']),
-                ...array_map(fn (string $f): array => ['label' => $f, 'insert' => $f.'(', 'title' => __('tables.formula.tips.'.$f)], $condition
-                    ? ['round', 'roundup', 'rounddown', 'abs', 'min', 'max', 'coalesce', 'if', 'contains', 'startswith', 'endswith', 'days_between', 'add_days']
-                    : ['round', 'roundup', 'rounddown', 'abs', 'min', 'max', 'coalesce', 'if', 'contains', 'startswith', 'endswith', 'days_between', 'add_days', 'sum', 'avg', 'count']),
-            ],
+            'buttons' => [...FormulaContext::operatorItems(), ...$context->functionItems()],
             'empty' => __('tables.formula.picker_empty'),
         ];
     }
@@ -635,18 +570,6 @@ final class FieldForm
                     .' – '.__('plugins.origin.tooltip', ['plugin' => (string) app(PluginRegistry::class)->formulaFunctionPlugin($f->name)?->label()]),
             ], $pluginFunctions)),
         ]];
-    }
-
-    /**
-     * Tooltip eines Feldknopfs: Datentyp (berechnet mit Ergebnis), bei Auswahlfeldern die gespeicherten Werte.
-     *
-     * @param  list<string>  $values
-     */
-    private static function typeTitle(FieldType $type, ?FieldType $result, array $values): string
-    {
-        $label = $type->label().($result !== null ? ' ('.$result->label().')' : '');
-
-        return $values === [] ? $label : $label.' – '.__('tables.formula.picker_values', ['values' => implode(', ', array_map(static fn (string $v): string => "'".$v."'", $values))]);
     }
 
     /** Name des Felds im Formular (beim Anlegen einer Tabelle ist $record die Tabelle, nicht das Feld). */
@@ -722,15 +645,33 @@ final class FieldForm
         ]), 'tables.formula.result');
     }
 
-    /** Ergebnis der Prüfung unter dem Formelfeld: Fehler oder die Felder, von denen das Ergebnis abhängt. */
+    /** Ergebnis der Prüfung unter dem Formelfeld: die Felder, von denen das Ergebnis abhängt, sonst ein Beispiel. */
     private static function formulaHelp(?CustomTable $owner, string $formula, string $self, string $result = 'decimal'): string
     {
+        $check = self::formulaCheck($owner, $formula, $self, $result);
+
+        // Den Fehler zeigt die Prüfung des Felds rot darunter; hier nicht ein zweites Mal.
+        return match ($check['state']) {
+            'error' => __('tables.formula.example'),
+            'ok' => explode("\n", $check['message'])[0],
+            default => $check['message'],
+        };
+    }
+
+    /**
+     * Prüfung einer Formel wie am Feld (auch im Formeleditor): in Ordnung mit den Feldern, von denen das Ergebnis
+     * abhängt, und dem Ergebnistyp; Fehler mit Stelle; vor dem Speichern einer neuen Tabelle nur ein Hinweis.
+     *
+     * @return array{state: 'ok'|'error'|'info', message: string}
+     */
+    private static function formulaCheck(?CustomTable $owner, string $formula, string $self, string $result): array
+    {
         if ($owner === null) {
-            return __('tables.formula.check_later');
+            return ['state' => 'info', 'message' => __('tables.formula.check_later')];
         }
 
         if (trim($formula) === '') {
-            return __('tables.formula.example');
+            return ['state' => 'info', 'message' => __('tables.formula.example')];
         }
 
         try {
@@ -751,10 +692,10 @@ final class FieldForm
                 $fields = [...$fields, ...($aggregate['fields'] === [] ? [$aggregate['table']] : array_map(static fn (string $f): string => $aggregate['table'].'.'.$f, $aggregate['fields']))];
             }
 
-            return __('tables.formula.depends_on', ['fields' => $fields === [] ? '—' : implode(', ', array_unique($fields))]);
-        } catch (BusinessRuleException) {
-            // Den Fehler zeigt die Prüfung des Felds rot darunter; hier nicht ein zweites Mal.
-            return __('tables.formula.example');
+            return ['state' => 'ok', 'message' => __('tables.formula.depends_on', ['fields' => $fields === [] ? '—' : implode(', ', array_unique($fields))])
+                ."\n".__('formula.editor.result', ['type' => __('tables.formula.types.'.$compiled['type'])])];
+        } catch (BusinessRuleException $e) {
+            return ['state' => 'error', 'message' => $e->getMessage()];
         }
     }
 
@@ -888,7 +829,7 @@ final class FieldForm
                     ->columnSpanFull(),
                 // Klickbare Felder (ohne berechnete) und Zeichen bzw. Funktionen, die eine Bedingung braucht.
                 View::make('filament.components.formula-picker')
-                    ->viewData(static fn (Get $get, mixed $record): array => self::formulaPicker($owner, $get, self::selfName($get, $record), condition: true))
+                    ->viewData(static fn (Get $get, mixed $record): array => self::conditionPicker($owner, self::selfName($get, $record)))
                     ->visible($owner !== null)
                     ->columnSpanFull(),
                 View::make('filament.components.formula-help')

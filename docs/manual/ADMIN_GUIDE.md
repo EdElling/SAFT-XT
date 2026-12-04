@@ -415,8 +415,8 @@ rules.
   `round(quantity * unit_price, 2)`. `round` rounds commercially, `roundup(x, digits)` up (away from 0) and
   `rounddown(x, digits)` down (towards 0): `roundup(-2.341, 2)` = −2.35, `rounddown(-2.349, 2)` = −2.34. To a multiple:
   `roundup(amount / 0.05) * 0.05`. The function names are the same in all languages. Plugins can bring further
-  functions, e.g. `rappen(amount)` (rounding to 5 centimes); they are listed in the input help under **Functions from
-  plugins**, and the description appears when pointing at the button. They are not available in report expressions.
+  functions, e.g. `rappen(amount)` (rounding to 5 centimes); they are listed in the formula editor under **Functions from
+  plugins**, and the description appears when pointing at the block. They are not available in report expressions.
   If the plugin is later missing, the result stays empty.
 - **Fields of the master record:** Through a relation a formula reads fields of the linked record with
   `relation.field`; before the dot comes the column name of the relation field, not the name of the table. Examples: in
@@ -428,8 +428,8 @@ rules.
   `kunde.land` to the order and read `auftrag.kundenland` in the line; the update continues along this chain. Not
   possible are fields of connected tables, fields another app does not share and – with a relation to the same table –
   computed fields. Circular references across tables (e.g. in the course `x = kursart.y` and in the course type
-  `y = sum(kurse.x)`) are rejected (“Circular reference across tables: …”). In the input help each relation has its own
-  line “From the master record via …”. If the relation or the field is renamed, the formula changes along; deleting
+  `y = sum(kurse.x)`) are rejected (“Circular reference across tables: …”). In the formula editor each relation has its own
+  group “From the master record via …”. If the relation or the field is renamed, the formula changes along; deleting
   them and another target of the relation are blocked. The formula of a bulk edit
   reads the same way, there with the person's row access (see the user guide); in reports you pick the field via the
   relation (e.g. “Course type › Rate per semester”). The condition of a number sequence does not support the notation.
@@ -466,14 +466,17 @@ rules.
   and `coalesce` take only numbers or only dates, e.g. `coalesce(end, '2099-12-31')`. **`today()`** and **`now()`** (date
   and time now) are not available in computed fields or in the condition of a number sequence: the value is kept when saving and would be wrong from the next day. For “overdue” or “due in 14
   days” use a calculated column of a report ([user guide 4.9](USER_GUIDE.md#49-reports)) or, once, a bulk edit.
-- **Input help:** Below the formula field the fields of the table appear as buttons, e.g. "Quantity
-  (quantity)"; a click inserts the technical name at the cursor. Number fields are for calculating, text, select, date and
-  yes/no fields for comparisons; the tooltip shows the data type and, for select fields, the stored values. Each child
-  table gets its own line with `count(table)` and its fields (`table.field`), plus buttons for operators, functions and `sum`, `avg`,
-  `count`; each of these buttons explains its syntax with an example in the tooltip, the help
-  text opens with "Help on formulas"; the functions from plugins are at the
-  very bottom. Result, digits and decimal places are in one row at the
-  top. When creating a new table only the fields further up in the form are listed.
+- **Formula editor:** The formula sits compactly in the form; **Editor** above the field opens a dialog with room.
+  On the left are the building blocks with a search: the fields of the table (e.g. "Quantity (quantity)" with data
+  type), one group per link "From the master record via …" and per child table `count(table)` with its fields
+  (`table.field`) – these groups start collapsed –, below them, open, **Operators and comparisons** and **Functions**,
+  and at the very bottom the **Functions from plugins**. A click inserts the block at the cursor. Number fields are for
+  calculating, text, select, date and yes/no fields for comparisons. When the mouse points at a block, the
+  **Explanation** box on the right shows its syntax with an example or its data type (for select fields the stored
+  values). On the right is the formula, below it the running check with the result type and, collapsed, "Help on
+  formulas" sentence by sentence. Only functions allowed here are offered (not `today()` and `now()`, for example).
+  **Apply** puts the formula into the form; the result type adapts. Result, digits and decimal places are in one row at
+  the top. When creating a new table only the fields further up in the form are listed.
 - **Check:** While you type, SAFT reports errors with their position (e.g. "Character 9: Unknown field “price”") or
   confirms what the result depends on. Circular references are rejected; the message names the formulas of the
   fields involved, e.g. "Circular reference: mwst → einkaufspreis → mwst. The formulas: mwst = …; einkaufspreis = …".

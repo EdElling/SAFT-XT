@@ -765,6 +765,12 @@ Tarif aller Kurse eines Fachs um 5 %.
   Ohne Leserecht auf die Tabelle der Verknüpfung lehnt die Prüfung die Formel ab, und einen verknüpften Datensatz, der
   für Sie ausgeblendet ist, liest die Formel als leer. Zeigt eine Verknüpfung auf dieselbe Tabelle (z. B. `vorgesetzt`),
   darf die Formel kein Feld lesen, das dieselbe Sammeländerung ändert – das Ergebnis hinge von der Reihenfolge ab.
+  **Formeleditor:** **Editor** über dem Formelfeld öffnet einen Dialog mit den Feldern dieser Tabelle, des verknüpften
+  Datensatzes und der Detail-Tabellen (anfangs zugeklappt), den Rechenzeichen und Funktionen; die Suche findet sie, ein
+  Klick fügt sie an der Schreibmarke ein, und die Erklärung rechts zeigt beim Zeigen mit der Maus Syntax und Beispiel.
+  Felder, die dieselbe Sammeländerung über eine Verknüpfung auf dieselbe Tabelle ändern würde, fehlen. Unter der Formel
+  steht laufend, ob sie in Ordnung ist, und das Ergebnis für den ersten ausgewählten Datensatz (bisher → neu).
+  **Übernehmen** setzt die Formel in den Dialog „Ändern …“.
 
 Ist der bisherige Wert leer, hat ein Text keinen Treffer oder ergibt eine Formel nichts, bleibt der Datensatz
 unverändert; Vorschau und Meldung zählen ihn als „ohne Wert bzw. ohne Treffer“. Alle Arten sehen die Werte vor der

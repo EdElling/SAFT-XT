@@ -717,9 +717,16 @@ public function formulaFunctions(): array
   (`number`, `date`, `datetime`, `FormulaAnalyzer::typeOf()`); date nodes carry `'type'`. Code that binds a formula to a
   target checks it with `FormulaAnalyzer::assertResult($type, FormulaAnalyzer::targetOf($fieldType))`. In the
   `Evaluator` a date is the text `YYYY-MM-DD[ HH:MM:SS]`; only a number is rounded.
+- **Formula editor (B-209, ARCHITECTURE no. 46):** a formula input is `App\Filament\Forms\Components\FormulaEditor`
+  (a textarea) with `->context(fn (Get $get): FormulaContext => …)`. The `App\DynamicData\Formula\FormulaContext`
+  names the place (`FormulaContextKind`: `Field`, `BulkChange`, `Condition`), the title, the field groups
+  (`FormulaContext::tableGroups()` for a table), the check (`Closure(string): array{state, message}`), the app (plugin
+  functions) and optionally an example result. Which functions the editor offers follows from
+  `FormulaContextKind::functions()`; `FormulaSpecTest` compares it with the function matrix. A new function thus only
+  appears where the matrix allows it; its explanation lives in `tables.formula.tips.<name>`.
 - **Name:** lowercase letters, digits and `_`; built-in functions (`round`, `sum` …) cannot be replaced. If two plugins
   use the same name, the first by ID applies – `saft:plugins --check` reports the conflict.
-- The function appears in the formula field's input help under **Functions from plugins**. It is not available in the
+- The function appears in the formula editor under **Functions from plugins**. It is not available in the
   report designer's expressions (these become SQL); computed fields using it can be reported on normally, their value
   is stored.
 - If the function throws an exception, the result stays empty and the error is logged – saving does not fail.

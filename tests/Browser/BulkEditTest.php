@@ -157,7 +157,8 @@ class BulkEditTest extends DuskTestCase
 
     private function fill(Browser $browser, string $id, string $value): Browser
     {
-        $selector = 'input[id="'.self::MODAL.$id.'"]';
+        // Eingabefeld oder – bei der Formel (B-209) – Textfeld.
+        $selector = '[id="'.self::MODAL.$id.'"]';
 
         return $browser->clear($selector)->type($selector, $value)->keys($selector, '{tab}')->pause(1000);
     }
@@ -426,7 +427,7 @@ class BulkEditTest extends DuskTestCase
         $this->assertSame(['22.00', '40.00'], $this->column('tarif'));
     }
 
-    /** SAE-23 (B-166 E2): Formel mit einem Feld des verknüpften Datensatzes. */
+    /** SAE-23 (B-166 E2, B-209 E1): Formel mit einem Feld des verknüpften Datensatzes, im Formeleditor. */
     public function test_formula_reads_a_field_of_the_linked_record(): void
     {
         app(DynamicSchemaService::class)->addField($this->courses->fresh(), ['name' => 'preis', 'label' => 'Preis', 'type' => 'decimal', 'options' => ['precision' => 10, 'scale' => 2]]);
@@ -441,7 +442,16 @@ class BulkEditTest extends DuskTestCase
 
             $this->fill($browser, 'changes.tarif.formula', 'kurs_id.titel');
             $browser->waitForText('„kurs_id.titel“ ist kein Zahlenfeld.', 15);
-            $this->fill($browser, 'changes.tarif.formula', 'kurs_id.preis * 1.05');
+            // Formeleditor (B-209): Baustein des Haupt-Datensatzes, Beispiel für den ersten Datensatz, übernehmen.
+            $this->clickVisibleButton($browser, 'Editor');
+            $browser->waitFor('textarea[data-formula-editor-input]', 15)->clear('textarea[data-formula-editor-input]');
+            $this->insertFormulaBlock($browser, 'über „Kurs“', 'Preis (kurs_id.preis)');
+            $browser->keys('textarea[data-formula-editor-input]', ' * 1.05')
+                ->waitForTextIn('[data-formula-sample]', '126', 15)
+                ->assertSeeIn('[data-formula-check]', 'Formel in Ordnung.')
+                ->screenshot('sae-23-formula-editor');
+            $this->clickVisibleButton($browser, 'Übernehmen');
+            $browser->waitUntilMissing('textarea[data-formula-editor-input]', 15);
 
             $browser->waitForText('Formel in Ordnung.', 15)
                 ->waitForTextIn('[data-bulk-examples]', '126', 15)

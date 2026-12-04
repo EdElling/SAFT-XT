@@ -762,6 +762,12 @@ la tariffa di tutti i corsi di una materia.
   diritto di lettura sulla tabella del collegamento il controllo rifiuta la formula, e un record collegato a voi
   nascosto viene letto come vuoto. Se un collegamento punta alla stessa tabella (ad es. `superiore`), la formula non può
   leggere un campo che la stessa modifica multipla cambia: il risultato dipenderebbe dall’ordine.
+  **Editor di formule:** **Editor** sopra il campo della formula apre una finestra di dialogo con i campi di questa
+  tabella, del record collegato e delle tabelle di dettaglio (inizialmente chiusi), gli operatori e le funzioni; la
+  ricerca li trova, un clic li inserisce alla posizione del cursore e la spiegazione a destra mostra sintassi ed esempio
+  quando ci si passa sopra col mouse. Mancano i campi che la stessa modifica multipla cambierebbe tramite un collegamento
+  alla stessa tabella. Sotto la formula compare subito se è corretta e il risultato per il primo record selezionato
+  (prima → dopo). **Applica** inserisce la formula nella finestra «Modifica …».
 
 Se il valore precedente è vuoto, un testo non ha corrispondenze o una formula non dà risultato, il record resta
 invariato; anteprima e messaggio lo contano come «senza valore o senza corrispondenza». Tutti i modi vedono i valori di

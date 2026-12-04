@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 4 December 2026 (B-166 E2; decisions up to no. 45) · For: core development, plugin development, AI agents
+As of: 4 December 2026 (B-209 E1; decisions up to no. 46) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -796,3 +796,14 @@ no. n".
     `person`), master records loaded per block in advance (`BulkChange::prepare()`); aggregates over child tables still
     read without row access in bulk edits. No migration, plugin API unchanged. The picker in the dialog comes with the
     formula editor (B-209).
+46. **One component for formula inputs, functions from the matrix per place** (4 December 2026, B-209 E1,
+    EdElling/SAFT-XT-planung#158, FORMULA_SPEC §1). Formulas are entered in the `FormulaEditor`: compact in the form,
+    with “Editor” a dialog with building blocks (search, groups, explanation), a running check with the result type and,
+    in bulk edits, the result for the first selected record. What is offered is described per place by a
+    `FormulaContext`; the functions follow from `FormulaContextKind::functions()`, which `FormulaSpecTest` compares with
+    the function matrix. The editor only writes the formula; checking and saving stay where they were. *Why:* the forms
+    assembled blocks, buttons and checks on their own, the bulk edit had no picker, and a new function had to be added
+    by hand at every place – with the risk of offering it where the matrix forbids it. A dialog instead of the blocks
+    below the field keeps the forms narrow. *Consequence:* E1 converts computed fields and bulk edits; E2 (#159) converts
+    reports (the `[…]` notation stays), row access and “Assign when” and removes `formula-picker.blade.php`. No new JS
+    dependency, no migration, plugin API unchanged.

@@ -10,10 +10,14 @@ use App\DynamicData\Bulk\BulkChange;
 use App\DynamicData\Bulk\BulkFormula;
 use App\DynamicData\Bulk\BulkPreview;
 use App\DynamicData\DataAccess;
+use App\DynamicData\Formula\FormulaAnalyzer;
+use App\DynamicData\Formula\FormulaContext;
+use App\DynamicData\Formula\FormulaContextKind;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Write\RecordWriter;
 use App\DynamicData\Write\WriteOptions;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Forms\Components\FormulaEditor;
 use App\Filament\Resources\WorkItems\WorkItemResource;
 use App\Models\BulkChange as BulkChangeHead;
 use App\Models\CustomField;
@@ -80,7 +84,7 @@ final class BulkRecordActions
             ->schema(static fn (BulkAction $action): array => [
                 Section::make(__('data.bulk.fields'))
                     ->description(__('data.bulk.fields_help'))
-                    ->schema(self::fieldRows($table, $locked))
+                    ->schema(self::fieldRows($table, $locked, static fn (): array => $ids($action)))
                     ->compact(),
                 View::make('filament.data.bulk-preview')
                     ->viewData(static fn (Get $get): array => self::previewData($table, $locked, (array) $get(self::STATE), $ids($action))),
@@ -266,9 +270,10 @@ final class BulkRecordActions
      * Rechenart, Zahl bzw. Tage/Monate, Runden; ersetzen: Suchtext, Ersatz, zwei Häkchen; Formel: Formeltext).
      *
      * @param  list<string>  $locked
+     * @param  \Closure(): list<int|string>  $selected  ausgewählte Datensätze (Beispiel im Formeleditor)
      * @return list<Group>
      */
-    private static function fieldRows(CustomTable $table, array $locked): array
+    private static function fieldRows(CustomTable $table, array $locked, \Closure $selected): array
     {
         $builder = app(DynamicFormBuilder::class);
         $rows = [];
@@ -300,7 +305,7 @@ final class BulkRecordActions
                     ->columnSpanFull(),
                 ...(BulkChange::canCalc($field) ? [self::calcInputs($field)->visible($shows(BulkChange::CALC))] : []),
                 ...(BulkChange::canReplace($field) ? [self::replaceInputs()->visible($shows(BulkChange::REPLACE))] : []),
-                ...(BulkChange::canFormula($field) ? [self::formulaInput($table, $field)->visible($shows(BulkChange::FORMULA))] : []),
+                ...(BulkChange::canFormula($field) ? [self::formulaInput($table, $field, $locked, $selected)->visible($shows(BulkChange::FORMULA))] : []),
             ])->statePath(self::STATE.'.'.$name)->columns(['default' => 1, 'md' => 3]);
         }
 
@@ -368,22 +373,23 @@ final class BulkRecordActions
         ])->columns(['default' => 1, 'md' => 2])->columnSpanFull();
     }
 
-    /** Formel: geprüft beim Verlassen des Felds, Fehler mit Stelle darunter. */
-    private static function formulaInput(CustomTable $table, CustomField $field): TextInput
+    /**
+     * Formel im Formeleditor (B-209): geprüft beim Verlassen des Felds, Fehler mit Stelle darunter.
+     *
+     * @param  list<string>  $locked
+     * @param  \Closure(): list<int|string>  $selected
+     */
+    private static function formulaInput(CustomTable $table, CustomField $field, array $locked, \Closure $selected): FormulaEditor
     {
         // Datumsfelder (B-167): Formel mit Ergebnis Datum, z. B. eine Frist um eine Woche verschieben.
         $date = BulkChange::isDate($field);
 
-        return TextInput::make('formula')
+        return FormulaEditor::make('formula')
             ->label(__('data.bulk.formula.label'))
             ->placeholder($date ? 'add_days('.$field->name.', 7)' : $field->name.' * 1.05')
-            ->helperText(static function (?string $state) use ($table, $field, $date): string {
+            ->helperText(static function (?string $state) use ($table, $field): string {
                 if (blank($state)) {
-                    $help = __($date ? 'data.bulk.formula.help_date' : 'data.bulk.formula.help', ['field' => $field->name]);
-                    // Felder des Haupt-Datensatzes (B-166 E2): Beispiel mit der ersten Verknüpfung der Tabelle.
-                    $relation = $table->fields->first(static fn (CustomField $f): bool => $f->type === FieldType::Relation && $f->is_active);
-
-                    return $relation === null ? $help : $help.' '.__('data.bulk.formula.help_master', ['relation' => $relation->name]);
+                    return self::formulaHelp($table, $field);
                 }
 
                 try {
@@ -394,9 +400,99 @@ final class BulkRecordActions
                     return $e->getMessage();
                 }
             })
-            ->extraInputAttributes(['class' => 'font-mono', 'spellcheck' => 'false'])
+            ->context(static fn (Get $get): FormulaContext => self::formulaContext($table, $field, $locked, $get, $selected))
             ->live(onBlur: true)
             ->columnSpanFull();
+    }
+
+    /** Hilfe unter einer leeren Formel: das Feld ist der bisherige Wert, Beispiel mit der ersten Verknüpfung (B-166 E2). */
+    private static function formulaHelp(CustomTable $table, CustomField $field): string
+    {
+        $help = __(BulkChange::isDate($field) ? 'data.bulk.formula.help_date' : 'data.bulk.formula.help', ['field' => $field->name]);
+        $relation = $table->fields->first(static fn (CustomField $f): bool => $f->type === FieldType::Relation && $f->is_active);
+
+        return $relation === null ? $help : $help.' '.__('data.bulk.formula.help_master', ['relation' => $relation->name]);
+    }
+
+    /**
+     * Formelkontext der Sammeländerung: alle Felder der Tabelle (das eigene ist der bisherige Wert), Felder des
+     * Haupt-Datensatzes nur aus sichtbaren Tabellen und ohne Felder, die dieselbe Sammeländerung ändert (Nr. 45),
+     * Kind-Tabellen; Prüfung wie beim Start und das Ergebnis für den ersten ausgewählten Datensatz.
+     *
+     * @param  list<string>  $locked
+     * @param  \Closure(): list<int|string>  $selected
+     */
+    private static function formulaContext(CustomTable $table, CustomField $field, array $locked, Get $get, \Closure $selected): FormulaContext
+    {
+        $changing = array_values(array_filter(array_keys(BulkChange::editableFields($table, $locked)), static fn (string $name): bool => (bool) $get('../'.$name.'.on')));
+        $visible = [];
+        $masterAllowed = static function (CustomTable $master, CustomField $f) use ($table, $changing, &$visible): bool {
+            $visible[$master->name] ??= DataAccess::current($master, 'view');
+
+            return $visible[$master->name] && ! ($master->name === $table->name && in_array($f->name, $changing, true));
+        };
+
+        return new FormulaContext(
+            FormulaContextKind::BulkChange,
+            __('formula.editor.subject_bulk', ['field' => (string) $field->label]),
+            FormulaContext::tableGroups($table, FormulaContextKind::BulkChange, '', masterAllowed: $masterAllowed),
+            static function (string $formula) use ($table, $field, $changing): array {
+                if (trim($formula) === '') {
+                    return ['state' => 'info', 'message' => self::formulaHelp($table, $field)];
+                }
+
+                try {
+                    $ast = BulkFormula::compile($table, $formula, target: $field, changing: $changing === [] ? null : $changing);
+
+                    return ['state' => 'ok', 'message' => __('data.bulk.formula.ok')."\n".__('formula.editor.result', ['type' => __('tables.formula.types.'.FormulaAnalyzer::typeOf($ast))])];
+                } catch (BusinessRuleException $e) {
+                    return ['state' => 'error', 'message' => $e->getMessage()];
+                }
+            },
+            appId: $table->app_id,
+            sample: static fn (string $formula): ?string => self::formulaSample($table, $field, $locked, $formula, $selected()),
+            help: __('tables.formula.help'),
+        );
+    }
+
+    /**
+     * Ergebnis der Formel für den ersten ausgewählten Datensatz (wie die erste Zeile der Vorschau), null bei einer
+     * fehlerhaften Formel oder ohne Auswahl.
+     *
+     * @internal öffentlich nur für Tests
+     *
+     * @param  list<string>  $locked
+     * @param  list<int|string>  $ids
+     */
+    public static function formulaSample(CustomTable $table, CustomField $field, array $locked, string $formula, array $ids): ?string
+    {
+        if ($ids === []) {
+            return null;
+        }
+
+        sort($ids);
+        $key = $ids[0];
+        $change = BulkChange::fromArray($table, [$field->name => ['op' => BulkChange::FORMULA, 'formula' => $formula]], $locked);
+
+        try {
+            $change->validate();
+        } catch (BusinessRuleException) {
+            return null;
+        }
+
+        $preview = BulkPreview::for($change, [$key]);
+        $example = $preview->examples[0] ?? null;
+
+        return match (true) {
+            $example === null && $preview->counts['skipped'] > 0 => __('formula.editor.sample_skipped', ['key' => $key]),
+            $example === null => __('formula.editor.sample_unchanged', ['key' => $key]),
+            isset($example['errors'][$field->name]) => __('formula.editor.sample_error', ['key' => $key, 'error' => $example['errors'][$field->name]]),
+            default => __('formula.editor.sample', [
+                'key' => $key,
+                'before' => DynamicValueFormatter::display($field, $example['original']) ?? '—',
+                'after' => DynamicValueFormatter::display($field, $example['record']) ?? '—',
+            ]),
+        };
     }
 
     /**

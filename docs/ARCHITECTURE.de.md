@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 04.12.2026 (B-166 E2; Entscheidungen bis Nr. 45) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 04.12.2026 (B-209 E1; Entscheidungen bis Nr. 46) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -829,3 +829,15 @@ durch Nr. n“ markiert.
     je Block vorab (`BulkChange::prepare()`); Aggregate über Kind-Tabellen lesen in der Sammeländerung weiter ohne
     Zeilenrecht. Keine Migration, Plugin-API unverändert. Die Auswahlhilfe im Dialog kommt mit dem Formeleditor
     (B-209).
+46. **Eine Komponente für Formeleingaben, Funktionen aus der Matrix je Stelle** (04.12.2026, B-209 E1,
+    EdElling/SAFT-XT-planung#158, FORMULA_SPEC §1). Formeln werden im `FormulaEditor` eingegeben: kompakt im Formular,
+    mit „Editor“ ein Dialog mit Bausteinen (Suche, Gruppen, Erklärung), laufender Prüfung mit Ergebnistyp und in der
+    Sammeländerung dem Ergebnis für den ersten ausgewählten Datensatz. Was angeboten wird, beschreibt je Stelle ein
+    `FormulaContext`; die Funktionen folgen aus `FormulaContextKind::functions()`, das `FormulaSpecTest` mit der
+    Funktionsmatrix vergleicht. Der Editor schreibt nur in die Formel; geprüft und gespeichert wird wie bisher an der
+    Stelle. *Warum:* Die Masken stellten Bausteine, Knöpfe und Prüfung je Stelle selbst zusammen, die Sammeländerung
+    hatte keine Auswahlhilfe, und eine neue Funktion musste an jeder Stelle von Hand ergänzt werden – mit dem Risiko,
+    sie dort anzubieten, wo die Matrix sie verbietet. Ein Dialog statt der Bausteine unter dem Feld hält die Masken
+    schmal. *Folge:* E1 stellt berechnete Felder und die Sammeländerung um; E2 (#159) Auswertungen (Schreibweise `[…]`
+    bleibt), Zeilenrecht und „Vergeben, wenn“ und entfernt `formula-picker.blade.php`. Keine neue JS-Abhängigkeit,
+    keine Migration, Plugin-API unverändert.
