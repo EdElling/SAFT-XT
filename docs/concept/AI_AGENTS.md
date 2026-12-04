@@ -1,6 +1,15 @@
 # Architektur-Review: Voraussetzungen für KI-Agenten in SAFT XT
 
-Stand: 27.11.2026 · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
+Stand: 27.11.2026, nachgeführt 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
+
+> **Nachgeführt 04.12.2026 (#146):** B-142 ist zur Prozess-Engine mit Befehlskatalog erweitert worden
+> ([PROCESSES.md](PROCESSES.md)). Für dieses Review heisst das: (1) Die Werkzeugschicht (V2) geht im **Befehlskatalog**
+> auf; ein Werkzeug ist ein Befehl mit Beschreibung und Datenstufe (PROCESSES.md §5.5). (2) Wo hier „Lauf“ als
+> Vorschlagstyp steht, gilt die **Prozessdefinition** `saft-process/1` (Lauf = Art `run`); Entscheidung 4 ist so als
+> ARCHITECTURE Nr. 47 übernommen. (3) `assistant_proposals` (V3) entfällt: Ein Vorschlag ist eine Instanz im Zustand
+> `proposed` (PROCESSES.md §11). (4) Der Kopf je Kennung (V7, Entscheidung 10) ist die Instanz (Nr. 50). (5) Die
+> Etappen A2 und A3 gehen in P1a/P1b und P6 auf (PROCESSES.md §15). Verweise auf „RULES.md §8“ gelten für
+> PROCESSES.md §8 (gleiche Unterabschnitte).
 
 ## Inhalt
 
@@ -695,6 +704,11 @@ den nächsten Vorhaben entschieden sein, damit sie nicht anders gebaut werden, a
 
 **Früh und unabhängig, nicht blockierend:** **V15** Feldbeschreibung im Table-Designer (B-172). Sie nützt den fünf
 bestehenden Assistenten und dem Entwickler-Kontext schon heute.
+
+**Nachtrag 04.12.2026 (#146):** Die Vorgaben oben gelten weiter, mit „Prozessdefinition“ statt „Lauf“
+(PROCESSES.md §8.7). Neu: Der Agent überwacht Instanzen und darf sie anhalten; Abbrechen, Fortsetzen und Zurücknehmen
+schlägt er vor (PROCESSES.md §11). Die Werkzeugschicht wird nicht eigens gebaut, sondern aus dem Befehlskatalog
+abgeleitet (P1a legt ihn an, P6 macht Werkzeuge daraus).
 
 **Später, nach B-142, B-133 S4, B-158/B-159 und B-020:** A1 (`AgentClient`, Schleife, Werkzeugregister mit
 Datenstufe, Zahlen-Werkzeuge, Sprunglinks, Token-Budget V11; erst dann `WriteOptions::ASSISTANT`, vorher wäre es toter

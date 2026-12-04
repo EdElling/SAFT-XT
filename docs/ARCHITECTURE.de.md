@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 04.12.2026 (B-209 E2; Entscheidungen bis Nr. 46) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 04.12.2026 (B-142 Konzept Prozesse; Entscheidungen bis Nr. 50) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -845,3 +845,51 @@ durch Nr. n“ markiert.
     je Art (`operators()`, `tipPrefix()`), Plugin-Funktionen nur, wo PHP rechnet. Im Zeilenrecht hat jede der beiden
     Bedingungen ihren eigenen Editor, die Prüfung zeigt die Bedingung in Worten; die Erklärungen der Funktionen in
     Auswertungen sind die der berechneten Felder.
+
+47. **Ein Befehlskatalog für Regeln, Prozesse, Agent, Plugins und API** (04.12.2026, B-142,
+    EdElling/SAFT-XT-planung#146, PROCESSES.md §5; umgesetzt ab P1a). Was Regeln, Prozesse, der KI-Agent, Plugins und
+    später REST und MCP in der Fachanwendung tun, ist ein **Befehl** aus einem Register (`config/commands.php`,
+    `SaftPlugin::commands()`): Schlüssel, Eingabe- und Ausgabeschema, Wirkungsklasse (lesen, Daten schreiben, Struktur,
+    nach aussen), Rechteprüfung, Probelauf, Rücknahme, Datenstufe. Ein Ausführer führt alle aus: Datensätze über den
+    `RecordWriter` (Nr. 11), Struktur über Models mit Policies; Wirkungen nach aussen nach dem Commit. Die KI löst
+    Vorgänge nur über eine geprüfte Prozessdefinition aus, nie über einen einzelnen schreibenden Befehl. *Warum:* Die
+    Aktionen der Regeln und die Werkzeuge des Agenten waren zwei Kataloge derselben Fähigkeiten; jeder weitere Aufrufer
+    hätte einen dritten gebracht. Rechte, Zeilenrechte, Probelauf und Rücknahme an einer Stelle. *Folge:* Herkünfte
+    `process` und `assistant` in `WriteOptions`; die Werkzeugschicht aus AI_AGENTS.md V2 wird aus dem Katalog
+    abgeleitet; Plugin-API Minor für `Saft::command()` und `commands()` (P7).
+
+48. **Prozesse sind Daten aus Blöcken; die Instanz wartet, die Arbeit führt ein Stück aus** (04.12.2026, B-142,
+    EdElling/SAFT-XT-planung#146, PROCESSES.md §6–7; umgesetzt ab P1a). Regeln, Läufe und Prozesse sind Definitionen
+    `saft-process/1` (Art `rule`, `run`, `process`) aus Blöcken (Befehl, Entscheidung, Auswahl, je Treffer,
+    Vorschau, Mensch, Warten, Unterprozess) mit Bedingungen und Werten in der Formelsprache, versioniert in
+    Systemtabellen und vor jedem Speichern, Installieren, Vorschlagen und Ausführen vom `ProcessValidator` geprüft.
+    Jede Ausführung ist eine **Instanz** mit Zustand, Variablen, Position und Schrittprotokoll; sie hängt an ihrer
+    Version. Ein Stück bis zum nächsten Wartepunkt läuft als Arbeit (Nr. 19); gewartet wird in der Instanz, geweckt
+    über die Aufgabenart „Prozesse fortsetzen“, über Abonnements im Writer oder durch einen erledigten Schritt in „Meine
+    Aufgaben“. Regeln laufen sofort in der Transaktion des Speicherns und haben keine Instanz. *Warum:* Abläufe müssen
+    gespeichert, geprüft, von der KI erzeugt und in einem Formular bearbeitet werden können; als Code (Durable
+    Workflow) ginge das nicht, als BPMN wäre es zu gross. Ein Wartezustand in `WorkItem` hielte Arbeiten offen, die
+    nichts tun, und brauchte einen zweiten Mechanismus. *Folge:* Kein Queue-Worker nötig (Nr. 23); Zeitpläne und
+    Weckzeiten ohne offene Seite brauchen Cron oder den Web-Cron (B-117).
+
+49. **Gespeicherte Definitionen handeln mit deklarierter Wirkung und Freigabe, ad hoc handelt die Person**
+    (04.12.2026, B-142, EdElling/SAFT-XT-planung#146, PROCESSES.md §5.4; umgesetzt ab P1a, Lesestellen ab P2).
+    Ad hoc (von Hand, Vorschlag des Agenten) prüft jeder Befehl die Tabellen- und Zeilenrechte der Person. Eine
+    gespeicherte Regel oder ein gespeicherter Prozess deklariert ihre Wirkung (Befehl je Tabelle); wer sie freigibt,
+    muss diese Rechte selbst haben, und zur Laufzeit wird gegen die Deklaration geprüft, nicht gegen die auslösende
+    Person. Bedingungen und Auswahlen gespeicherter Definitionen lesen ohne die Zeilenrechte der auslösenden Person,
+    aber nur auf den deklarierten Tabellen; diese Lesestellen stehen mit `scope: system` in `read-sites.json` (Nr. 37).
+    Prüfregeln der Zieltabelle gelten immer; geschrieben wird nur in Tabellen der eigenen App. *Warum:* Mit den
+    Rechten der auslösenden Person wären Folgeaktionen meist unbrauchbar (Verkauf ohne Schreibrecht auf Lieferungen),
+    pauschal ohne Prüfung (`withoutAuthorization()`) liefe jede Definition mit unbegrenzten Rechten. Die Freigabe
+    macht die Wirkung zu einer bewussten, protokollierten Entscheidung. *Folge:* `user()` ist die auslösende Person,
+    ohne Person leer; `has_role()` und `me()` eine Umsetzung mit Z4 für Zeilenrechte und Prozesse.
+
+50. **Die Instanz ist der Kopf je Kennung; eine Rücknahme-Arbeit für alle** (04.12.2026, B-142,
+    EdElling/SAFT-XT-planung#146, PROCESSES.md §7.6; umgesetzt in P1b). Jede Instanz trägt die Kennung `run`
+    (`process:<uuid>`, `assistant:<uuid>`) und ist der Kopf für Protokoll und Rücknahme über mehrere Tabellen: alte
+    Werte aus dem Änderungsprotokoll wie bei der Sammeländerung (Nr. 28), angelegte Datensätze in den Papierkorb,
+    angehängte Dateien gelöst, erzeugte Dokumente und vergebene Nummern (Nr. 26) bleiben mit Hinweis, Befehle ohne
+    Rücknahme werden gemeldet. `bulk_changes` bleibt der Kopf der Sammeländerung (Nr. 28, 29); die Rücknahme-Arbeit
+    ist gemeinsam. *Warum:* Nr. 29 hat den allgemeinen Kopf je Kennung dem Laufprotokoll von B-142 zugewiesen; eine
+    eigene Tabelle neben der Instanz wäre eine zweite Wahrheit über dieselbe Ausführung.
