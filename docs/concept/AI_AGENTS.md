@@ -1,15 +1,17 @@
 # Architektur-Review: Voraussetzungen für KI-Agenten in SAFT XT
 
-Stand: 27.11.2026, nachgeführt 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
+Stand: 27.11.2026, nachgeführt 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146; Begriffe im Text angeglichen, Abschnitt 13 „Profile“ mit ARCHITECTURE Nr. 51) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
 
 > **Nachgeführt 04.12.2026 (#146):** B-142 ist zur Prozess-Engine mit Befehlskatalog erweitert worden
-> ([PROCESSES.md](PROCESSES.md)). Für dieses Review heisst das: (1) Die Werkzeugschicht (V2) geht im **Befehlskatalog**
-> auf; ein Werkzeug ist ein Befehl mit Beschreibung und Datenstufe (PROCESSES.md §5.5). (2) Wo hier „Lauf“ als
-> Vorschlagstyp steht, gilt die **Prozessdefinition** `saft-process/1` (Lauf = Art `run`); Entscheidung 4 ist so als
-> ARCHITECTURE Nr. 47 übernommen. (3) `assistant_proposals` (V3) entfällt: Ein Vorschlag ist eine Instanz im Zustand
-> `proposed` (PROCESSES.md §11). (4) Der Kopf je Kennung (V7, Entscheidung 10) ist die Instanz (Nr. 50). (5) Die
-> Etappen A2 und A3 gehen in P1a/P1b und P6 auf (PROCESSES.md §15). Verweise auf „RULES.md §8“ gelten für
-> PROCESSES.md §8 (gleiche Unterabschnitte).
+> ([PROCESSES.md](PROCESSES.md)). Der Text unten ist darauf angeglichen: (1) Die Werkzeugschicht (V2) wird aus dem
+> **Befehlskatalog** abgeleitet; ein Werkzeug ist ein Befehl mit Beschreibung und Datenstufe (PROCESSES.md §5.5).
+> (2) Der Vorschlagstyp ist die **Prozessdefinition** `saft-process/1` (Lauf = Art `run`), geprüft vom
+> `ProcessValidator`; Entscheidung 4 ist so als ARCHITECTURE Nr. 47 übernommen. (3) `assistant_proposals` (V3)
+> entfällt: Ein Vorschlag ist eine Instanz im Zustand `proposed` (PROCESSES.md §11). (4) Der Kopf je Kennung (V7,
+> Entscheidung 10) ist die Instanz (Nr. 50). (5) Die Etappen A2 und A3 gehen in P1a/P1b und P6 auf (PROCESSES.md
+> §15). (6) Der Agent hat zwei Modi, Daten und Gestalten (Abschnitt 13, Nr. 51); die Abschnitte 1 bis 12 beschreiben
+> den Modus Daten. Die Bestandsaufnahme in Abschnitt 4 gilt für 0.8.0; seither umgesetzt sind unter anderem die
+> Zeilenrechte (0.12.0), die Rücknahme der Sammeländerung, die Datumsfunktionen und der Formeleditor.
 
 ## Inhalt
 
@@ -25,6 +27,7 @@ Stand: 27.11.2026, nachgeführt 04.12.2026 (Prozesse und Befehlskatalog, [PROCES
 - [10. Risiken](#10-risiken)
 - [11. Offene Fragen zur Diskussion](#11-offene-fragen-zur-diskussion)
 - [12. Einordnung: was vor B-142 gilt, was später kommt](#12-einordnung-was-vor-b-142-gilt-was-später-kommt)
+- [13. Profile: ein Assistent, zwei Modi](#13-profile-ein-assistent-zwei-modi)
 
 ## 1. Frage und Zielbild
 
@@ -73,19 +76,20 @@ braucht, auch wenn sie nicht für ihn gebaut wurden:
   es muss von „eine Antwort“ auf „Werkzeugschleife“ und von „Struktur“ auf „Vorgänge“ erweitert werden.
 
 **Die tragende Idee: Das Modell übersetzt, SAFT führt aus, der Mensch sieht die Daten** (Abschnitt 5). Das Modell
-erzeugt **Definitionen in SAFTs eigenen Sprachen** (Filter, Formel, Lauf `saft-rule/1`, Regel). SAFT prüft die
+erzeugt **Definitionen in SAFTs eigenen Sprachen** (Filter, Formel, Prozessdefinition `saft-process/1` mit den Arten
+Regel, Lauf und Prozess). SAFT prüft die
 Definition, löst sie mit den Rechten der Person auf, zeigt der Person die Treffer und führt nach Freigabe aus. Ans
 Modell zurück gehen Prüffehler und Zahlen, keine Zeilen. Vorgefertigte Aktionen (Rechnungslauf) und ad hoc erzeugte
-Abläufe sind dabei dasselbe: gespeicherte und flüchtige **Läufe** (RULES.md §8). Damit rückt die Regel-Engine
-(B-142) von einer späteren Etappe in die Mitte.
+Abläufe sind dabei dasselbe: gespeicherte und flüchtige **Definitionen** (PROCESSES.md §8.7). Damit rückt die
+Prozess-Engine (B-142) von einer späteren Etappe in die Mitte.
 
 **Was fehlt, sind vier Bausteine und einige Entscheidungen:**
 
 | # | Baustein | Kern der Lücke |
 |---|---|---|
 | V1 | **Werkzeugaufrufe im `ChatClient`** | Die Anbindung kennt nur Text hinein und Text oder JSON heraus. Ein Agent braucht `tool_use`/`tool_result`-Blöcke und eine von SAFT getriebene Schleife; das Nachrichtenmodell kennt Dokumentblöcke, auch wenn sie erst mit Stufe 3 genutzt werden. |
-| V2 | **Werkzeugschicht** (`AgentTool`, Register, **Datenstufe je Werkzeug**) | Es gibt keine benannten, beschriebenen, rechtegeprüften Werkzeuge. Zählen, Prüfen und „Lauf vorschlagen“ müssen als Verträge existieren, gleich für innen (Chat) und aussen (MCP, B-033). |
-| V3 | **Vorschlag als Definition** (Lauf `saft-rule/1`, flüchtig oder gespeichert) | Ein Vorschlag ist eine geprüfte Laufdefinition mit Auswahl, Parametern und Aktionen, die SAFT erst in der Vorschau in Datensätze auflöst. Nie aus dem Gesprächsverlauf ausführen. |
+| V2 | **Werkzeugschicht** aus dem Befehlskatalog (Nr. 47, Register, **Datenstufe je Befehl**) | Es gibt keine benannten, beschriebenen, rechtegeprüften Werkzeuge. Zählen, Prüfen und „Lauf vorschlagen“ müssen als Verträge existieren, gleich für innen (Chat) und aussen (MCP, B-033). |
+| V3 | **Vorschlag als Definition** (`saft-process/1`, flüchtig oder gespeichert) | Ein Vorschlag ist eine geprüfte Prozessdefinition mit Auswahl, Parametern und Aktionen, die SAFT erst in der Vorschau in Datensätze auflöst. Nie aus dem Gesprächsverlauf ausführen. |
 | V4 | **Ausführung und Sitzung als Arbeit** | Herkunft `assistant`, Kennung `assistant:<uuid>`, `WritesRecords` und `CleansUp`; die Sitzung selbst als Model mit Runden und Ausführungen als Arbeiten. |
 
 Dazu die **Entscheidungen**: Datenstufen als Einstellung (Vorgabe: Statistik, keine Datensätze), Läufe vor dem
@@ -108,7 +112,7 @@ Felder stammen aus der Demo „Gitarrenshop“ (`gitarren_belege`, `gitarren_buc
 | Datenmodell der App lesen (Tabellen, Felder, Verknüpfungen, Auswahlwerte, Läufe, Vorlagen) | `schema` | Struktur | ja: `SchemaExporter`, `HelpAssistant::schema()` |
 | „Buchungen ohne Beleg“ als Auswahl formulieren: `beleg_id` leer, oder Beleg ohne Datei in `dateien` | `validate` (Filter/Formel gegen das Datenmodell) | Prüffehler | **teilweise**: `FormulaCheck`, `ReportDefinition::filters`; eine Filterdefinition für die Datenansicht fehlt (V5) |
 | Treffer zählen, Verteilung prüfen („27, davon 3 mit Datum in der Zukunft“) | `count`/`statistics` | Zahlen | ja: `ReportRunner::run()` mit Rechten; als Werkzeug fehlt es |
-| Lauf vorschlagen: Grundtabelle Buchungen, Auswahl wie oben, Aktion `create` in *Aufgaben* je Treffer | `propose_run` | Prüfergebnis des `RuleValidator` | **fehlt**: Läufe (B-142), Vorschlagsobjekt (V3); eine **To-do-Liste gibt es in SAFT nicht** (V10) |
+| Lauf vorschlagen: Grundtabelle Buchungen, Auswahl wie oben, Befehl `record.create` in *Aufgaben* je Treffer | `propose_process` | Prüfergebnis des `ProcessValidator` | **fehlt**: Läufe (B-142), Vorschlagsobjekt (V3); eine **To-do-Liste gibt es in SAFT nicht** (V10) |
 | Person sieht Vorschau mit den 27 Buchungen, wählt ab, gibt frei, speichert den Lauf oder verwirft ihn | Vorschau des Laufs | nichts | **fehlt**; Vorbild `BulkPreview` und Änderungsplan der Apps |
 | Ausführung je Treffer, Protokoll `via assistant`, Rücknahme möglich | Arbeit | Ergebnis als Zahlen | ja (Arbeiten, Writer), Herkunft fehlt (V4), Rücknahme über B-133 S3 (V7) |
 
@@ -130,13 +134,13 @@ Modell den PDF-Inhalt und die Kandidaten selbst lesen; nötig ist das für diese
 ### 3.3 „Erstelle alle fälligen Rechnungen“
 
 Das ist **Fachlogik**: Was „fällig“ heisst, wie eine Rechnung aus Lieferungen entsteht, welche Positionen, welche
-Nummer, welches Dokument, wie Doppelverrechnung verhindert wird. Mit Läufen (RULES.md §8, B-142) definiert die App
-einmal einen Lauf „Rechnungslauf“ (`saft-rule/1`, `kind: run`) mit Auswahl, Parametern, Aktionen und Markierung gegen
-Doppelverarbeitung. Der Agent ruft `list_runs`, erkennt den Lauf, ruft `preview_run(rechnungslauf, stichtag)`, sieht
+Nummer, welches Dokument, wie Doppelverrechnung verhindert wird. Mit Läufen (PROCESSES.md §8, B-142) definiert die App
+einmal einen Lauf „Rechnungslauf“ (`saft-process/1`, `kind: run`) mit Auswahl, Parametern, Aktionen und Markierung gegen
+Doppelverarbeitung. Der Agent ruft `process.list`, erkennt den Lauf, ruft `process.preview(rechnungslauf, stichtag)`, sieht
 „14 Kunden, CHF 23'400“, die Person sieht die 14 Kunden, gibt frei, der Lauf läuft als Arbeit. Der Agent erfindet
 nichts; die Idempotenz liegt in der Definition.
 
-Gibt es den Lauf noch nicht, schlägt der Agent ihn vor (`propose_run`, wie 3.1), die Person prüft ihn in der Vorschau
+Gibt es den Lauf noch nicht, schlägt der Agent ihn vor (`propose_process`, wie 3.1), die Person prüft ihn in der Vorschau
 und **speichert ihn** für den nächsten Monat. Vorgefertigte Aktion und Ad-hoc-Ablauf sind so derselbe Baustein.
 
 Für „System“-Tätigkeiten (Benutzer anlegen, Rolle ändern, Aufgabe planen, Sicherung prüfen) gilt dasselbe Muster mit
@@ -154,7 +158,7 @@ anderen Werkzeugen; sie sind hier nicht weiter betrachtet, weil sie über Eloque
 | **Schreibweg** `RecordWriter` mit `WriteOptions` (Herkunft `ui`, `plugin`, `import`, `copy`, `document`, `recompute`, `seed`, `numbering`, `bulk`, `work`, `direct`; `run`; erwartete Version; `withoutLog`, `withoutPluginEvents`), `batch()`, `trial()`, `savepoint()`, `WriteContext::afterCommit()` | vorhanden | Agent schreibt nur hier. `trial()` prüft einen Vorschlag mit allen Phasen; `savepoint()` macht einen Datensatz je Aktion rücknehmbar; `afterCommit()` hält E-Mails und Webhooks zurück, bis der Vorgang steht |
 | **Prüfungen ausserhalb eines Formulars** `RecordChecker` (Pflicht, Länge, Min/Max, eindeutig, Auswahlwerte, Verknüpfungen, Tabellenregeln, Plugin-Feldregeln) | vorhanden | Vorschläge lassen sich vor dem Probelauf billig prüfen |
 | **Plugin-API** `Saft::table()` → `DataTable` (`query`, `find`, `create`, `update` mit Version, `delete`, `validate`, `files`, `attachFile`, `detachFile`, `transaction`, `url`), Rechte über `DataAccess`, `withoutAuthorization()` bewusst | vorhanden | **Die Werkzeugschicht setzt auf `DataTable` auf.** Sie ist der rechtegeprüfte, vertraglich zugesicherte Zugang. `attachFile()` nimmt auch einen Pfad: Beispiel 3.2 ist damit machbar |
-| **Rechte**: `data.<tabelle>.<aktion>`, Policies, `User::isSuperAdmin()`, `RoleSimulation` (auch in Arbeiten), `CurrentApp` | vorhanden | Agent läuft als die Person mit ihren (simulierten) Rollen in ihrer App. Zeilenrechte fehlen (B-020, V6) |
+| **Rechte**: `data.<tabelle>.<aktion>`, Policies, `User::isSuperAdmin()`, `RoleSimulation` (auch in Arbeiten), `CurrentApp` | vorhanden | Agent läuft als die Person mit ihren (simulierten) Rollen in ihrer App. Zeilenrechte gibt es seit 0.12.0 (Nr. 37–41, V6) |
 | **Lesestellen-Inventur** `tests/Fixtures/read-sites.json` mit `scope` | vorhanden | Jede Lesestelle der Werkzeugschicht wird mit `scope: person` eingetragen |
 | **Arbeiten**: `WorkType` (`prepare`/`step`), `WritesRecords`, `CleansUp`, `LongSteps`, `DescribesProgress`, drei Treiber, Dateien je Arbeit, Seite „Arbeiten“ | vorhanden | Ausführung eines Vorschlags und KI-Runden sind Arbeiten; kein neuer Mechanismus nötig |
 | **Geplante Aufgaben** `TaskType` (ohne Person, `parameterFields()` als Filament-Komponenten) | vorhanden | Stufe 4 von B-051 („Automatisieren“); Parameter sind für Maschinen nicht beschrieben (V14) |
@@ -166,7 +170,7 @@ anderen Werkzeugen; sie sind hier nicht weiter betrachtet, weil sie über Eloque
 | **Entwickler-Kontext** (`ContextBundle`: `AGENTS.md`, `api-reference.md`, `schema.md`, `schema.json`; `SchemaExporter`, `ApiReference`) | vorhanden | Grundlage für das Werkzeug `schema` und für MCP (B-033) |
 | **Änderungsprotokoll** mit `via` (Herkunft), `run`, `overwrote`, alte und neue Werte (`attribute_changes`) | vorhanden | Audit und Rücknahme; Filter „via assistant“ kommt mit der neuen Herkunft von selbst |
 | **Benachrichtigungen** (`Saft::notify()` sofort, `WorkNotifier`, `TaskNotifier`) | vorhanden | „Ausführung fertig: 27 Einträge angelegt“ |
-| **Konzepte**: Regel-Engine mit Läufen und KI-Abschnitt (RULES.md §8, §10.2), REST-Anbindungen (REST_CONNECTIONS.md §8, §11), Zeilenrechte mit KI (ROW_ACCESS.md §10), Rücknahme der Sammeländerung (BULK_EDIT.md §13) | Entwürfe | Alle vier haben die KI mitgedacht; dieses Review bündelt die Anforderungen an sie. RULES.md §10.2 formuliert den Grundsatz bereits: „Die KI arbeitet mit, ohne dass ihrem Code vertraut werden muss; die KI speichert nie“ |
+| **Konzepte**: Prozesse und Befehle mit Läufen und Ad-hoc-Prozessen (PROCESSES.md §8, §11), Regeln mit KI-Abschnitt (RULES.md §10.2), REST-Anbindungen (REST_CONNECTIONS.md §8, §11), Zeilenrechte mit KI (ROW_ACCESS.md §10), Rücknahme der Sammeländerung (BULK_EDIT.md §13) | Entwürfe | Alle vier haben die KI mitgedacht; dieses Review bündelt die Anforderungen an sie. RULES.md §10.2 formuliert den Grundsatz bereits: „Die KI arbeitet mit, ohne dass ihrem Code vertraut werden muss; die KI speichert nie“ |
 | **Backlog**: B-051 (Stufen 2–4: Werkzeugschicht, Bestätigung, Obergrenzen, Prompt-Injection, Kostenlimit, MCP, REST), B-053 (lesende Werkzeuge nur mit eigenem Modell), B-033 (MCP), B-052 (lokales Modell), B-128 (Modell je Assistent) | offen | Dieses Review ist die Analyse zu B-051 |
 
 ## 5. Die Übersetzer-Architektur: Datensätze bleiben in SAFT
@@ -182,7 +186,7 @@ Definitionen in SAFTs geschlossenen, prüfbaren Sprachen:
 | Filter (nach dem Muster von `ReportDefinition::filters`) | Auswahl von Datensätzen, Sprunglink in die Datenansicht | `DefinitionResolver` | Auswertungen |
 | Formel (FORMULA_SPEC.md) | Bedingungen, Werte | `FormulaCheck` | Felder, Sammeländerung, Auswertungen |
 | `ReportDefinition` | Zählen, Summen, Verteilungen | `DefinitionResolver` | Auswertungen |
-| Lauf und Regel `saft-rule/1` | Vorgänge über Datensätze: Auswahl, Parameter, Aktionen | `RuleValidator` (B-142) | Konzept |
+| Lauf und Regel `saft-process/1` | Vorgänge über Datensätze: Auswahl, Parameter, Aktionen | `ProcessValidator` (B-142) | Konzept |
 | Zuordnungsregel (neu, 3.2) | Dokument zu Datensatz | Felder und Toleranzen gegen das Schema | fehlt |
 | `saft-schema/1`, `saft-app/1`, Dokumentvorlage | Strukturen | vorhanden | Tabellen-, App-, Vorlagen-Assistent |
 
@@ -199,10 +203,10 @@ Höchststufe existiert für das Modell nicht.
 
 | Stufe | Was das Modell sieht | Werkzeuge | Heute |
 |---|---|---|---|
-| 0 | Schema, Regeln, Rechte, Menü, Handbücher, Läufe, Vorlagen | `schema`, `pages`, `validate`, `list_runs`, `propose_run`, `propose_rule` | ja, alle Assistenten |
-| 1 | dazu Statistik: Anzahlen, Füllgrade, Wertebereiche, Anzahl verschiedener Werte; Ergebnis einer Vorschau als Zahlen | `count`, `statistics`, `preview_run`, `match_document` (Güte, nicht Werte) | fehlt |
+| 0 | Schema, Regeln, Rechte, Menü, Handbücher, Läufe, Vorlagen | `schema`, `pages`, `validate`, `process.list`, `propose_process` | ja, alle Assistenten |
+| 1 | dazu Statistik: Anzahlen, Füllgrade, Wertebereiche, Anzahl verschiedener Werte; Ergebnis einer Vorschau als Zahlen | `count`, `statistics`, `process.preview`, `match_document` (Güte, nicht Werte) | fehlt |
 | 2 | dazu Auswahlwerte und Beispielformate | wie 1 | Einstellung „Werte von Auswahlfeldern übertragen“ |
-| 3 | Datensätze und Dateien | `search_records`, `get_record`, Dokumentblöcke | nein |
+| 3 | Datensätze und Dateien | `record.search`, `record.get`, Dokumentblöcke | nein |
 
 **Vorgabe: Stufe 1** (Stufe 2 bleibt die bestehende Einstellung). Stufe 3 ist eine Einstellung je Installation,
 ab Werk aus, vorgesehen für ein lokales Modell (5.6); in der Cloud nur mit ausdrücklicher Freigabe, Hinweis auf
@@ -214,13 +218,13 @@ unter einer Schwelle nur dort, wo die Tabelle personenbezogen markiert ist (Frag
 
 | Weg | Was er leistet | Grenze | Einordnung |
 |---|---|---|---|
-| **Vorgefertigte Aktionen** (Rechnungslauf) | Modell erkennt Absicht und Parameter, ruft `preview_run` und schlägt `start_run` vor. Fachlogik und Idempotenz liegen in der Definition. Sicher, billig, prüfbar. | Deckt nur ab, was jemand definiert hat. | Tragende Säule. Die Lücke schliesst sich, weil das Modell neue Läufe vorschlagen darf. |
+| **Vorgefertigte Aktionen** (Rechnungslauf) | Modell erkennt Absicht und Parameter, ruft `process.preview` und schlägt `start_run` vor. Fachlogik und Idempotenz liegen in der Definition. Sicher, billig, prüfbar. | Deckt nur ab, was jemand definiert hat. | Tragende Säule. Die Lücke schliesst sich, weil das Modell neue Läufe vorschlagen darf. |
 | **Arbeitsanweisung mit Sprunglinks** | Antwort als nummerierte Schritte, jeder Schritt ein Link mit vorbelegtem Zustand: „Öffne Buchungen mit Filter Beleg leer, wähle alle, Sammeländerung Status = prüfen“. Nutzt vorhandene Funktionen, schult Anwender, null Risiko. Braucht nur die Filterdefinition (V5) und das Menü der Person (vorhanden). | Erfüllt „selbstständig durchführen“ nicht. | Rückfallebene, wenn kein Lauf passt; Antwortform ab der ersten Etappe. |
-| **Ad-hoc-Lauf** | Modell erzeugt eine Laufdefinition: Grundtabelle, Auswahl als Formel, Parameter, Aktionen. SAFT rendert daraus Parameterdialog, Vorschau mit Treffern und Bestätigung aus den Metadaten. Die Person speichert den Lauf oder verwirft ihn. | Braucht die Regel-Engine mit Läufen. | Verallgemeinert den ersten Weg: gespeicherte und flüchtige Läufe sind ein Baustein. |
+| **Ad-hoc-Lauf** | Modell erzeugt eine Laufdefinition: Grundtabelle, Auswahl als Formel, Parameter, Aktionen. SAFT rendert daraus Parameterdialog, Vorschau mit Treffern und Bestätigung aus den Metadaten. Die Person speichert den Lauf oder verwirft ihn. | Braucht Läufe (PROCESSES.md P1a). | Verallgemeinert den ersten Weg: gespeicherte und flüchtige Läufe sind ein Baustein. |
 
 Ein Ablauf aus **mehreren** Masken nacheinander (erst Parameter, dann Auswahl bestätigen, dann eine zweite Aktion mit
-Rückfrage) ist eine Folge von Läufen mit Übergabe (`@name`-Verweise wie in RULES.md §8.3). Das ist eine spätere
-Erweiterung der Läufe, keine eigene Architektur.
+Rückfrage) ist ein Prozess der Art `process` mit Schritten für Menschen und Variablen (`@name`, PROCESSES.md §6.2,
+§8.3), keine eigene Architektur.
 
 ### 5.4 Dokumente lokal verarbeiten
 
@@ -322,7 +326,7 @@ Anthropic-Umsetzung setzt das auf die Messages-API um (das PHP-SDK bringt einen 
 **manuelle Schleife**, weil jeder Aufruf durch die Werkzeugschicht geprüft wird); die OpenAI-kompatible Umsetzung auf
 `tools`/`tool_calls`. Die Schleife (`AgentLoop`) gehört in `app/Ai`, nicht in den Client: Sie zählt Runden und
 Werkzeugaufrufe, bricht bei Grenzen ab und liefert eine Antwort, eine Rückfrage, eine Anleitung oder einen Vorschlag.
-Strukturierte Ausgabe bleibt für Definitionen (Lauf nach `saft-rule/1`). Mit den aktuellen Cloud-Modellen lässt sich
+Strukturierte Ausgabe bleibt für Definitionen (Lauf nach `saft-process/1`). Mit den aktuellen Cloud-Modellen lässt sich
 ein Werkzeugaufruf nicht mehr erzwingen (`tool_choice any/tool`); die Schleife muss darum mit einer Textantwort statt
 eines Werkzeugaufrufs umgehen, und Definitionen werden über `strict`-Werkzeuge oder `output_config.format` eingeholt.
 
@@ -331,12 +335,14 @@ eines Werkzeugaufrufs umgehen, und Definitionen werden über `strict`-Werkzeuge 
 **Heute:** Keine benannten Werkzeuge. Die Fähigkeiten sind da (`DataTable`, `ReportRunner`, `SchemaExporter`,
 `DocumentGenerator`), aber nicht als beschriebene, aufrufbare Einheiten mit Rechteprüfung und Protokoll.
 
-**Lücke:** Ein Vertrag `App\Ai\Tools\AgentTool` mit `name()`, `description()` (für das Modell), `inputSchema()`
-(JSON-Schema), `dataLevel(): int` (5.2), `permission()`/`availableFor(User)`, `mutating(): bool` und
-`run(array $input, AgentContext): ToolResult`. Ein Register (`config/ai_tools.php`, `SaftPlugin::agentTools()`) wie bei
-`TaskType` und `WorkType`. Jeder Aufruf prüft die Rechte **im Werkzeug**, nie im Modell, läuft als die Person (mit
-simulierten Rollen) in ihrer App und wird protokolliert. Das Register filtert nach Höchststufe der Installation und
-Fähigkeitsprofil des Modells. Ob Werkzeuge aus Plugins `mutating()` mit `true` melden dürfen, ist offen (Frage 13).
+**Lücke:** Ein Vertrag je Fähigkeit mit Name, Beschreibung für das Modell, Eingabeschema, Datenstufe (5.2),
+Rechteprüfung und Wirkung. **Nachgeführt 04.12.2026:** Das ist der **Befehl** des Katalogs (`App\Commands\Command`,
+`config/commands.php`, `SaftPlugin::commands()`, PROCESSES.md §5.1, Nr. 47); ein eigener Vertrag `AgentTool` mit
+eigenem Register entfällt. Werkzeuge, die keine Befehle sind (`schema`, `pages`, `validate`, `propose_process`, die
+Werkzeuge des Entwurfs, Abschnitt 13.5), liegen in `app/Ai/Tools`. Jeder Aufruf prüft die Rechte **im Befehl**, nie im
+Modell, läuft als die Person (mit simulierten Rollen) in ihrer App und wird protokolliert. Das Register filtert nach
+Modus (Abschnitt 13), Recht, Höchststufe und Fähigkeitsprofil des Modells. Schreibende Befehle, auch aus Plugins,
+nutzt der Agent nur in einem freigegebenen Vorschlag (Frage 13, entschieden).
 
 **Kern-Werkzeuge:**
 
@@ -344,16 +350,16 @@ Fähigkeitsprofil des Modells. Ob Werkzeuge aus Plugins `mutating()` mit `true` 
 |---|---|---|---|
 | `schema` (Tabellen, Felder, Typen, Auswahlwerte, Verknüpfungen, Regeln, Rechte der Person; App-Beschreibung, Läufe, Dokumentvorlagen, Auswertungen; mit Tabellenauswahl für kleine Kontexte) | 0 (Auswahlwerte 2) | `SchemaExporter`, `HelpAssistant::schema()`, `DocumentGenerator::templatesFor()` | nur Tabellen mit `data.<t>.view` |
 | `pages` (Menü der Person mit Adressen, Sprunglink mit Filterdefinition) | 0 | `HelpAssistant::menu()`, `DynamicDataPage::urlFor()` + V5 | – |
-| `validate(kind, definition)` (Filter, Formel, Lauf, Regel) | 0 | `FormulaCheck`, `DefinitionResolver`, `RuleValidator` | – |
-| `list_runs`, `propose_run(definition)`, `propose_rule(definition)` | 0 | B-142; der Vorschlag ist das einzige „schreibende“ Werkzeug und schreibt nichts (V3) | – |
-| `count(definition)`, `statistics(table, fields)` (Anzahl, Füllgrad, Min/Max, Anzahl verschiedener Werte, Verteilung über Auswahlwerte) | 1 | `ReportRunner::run()` mit einer `ReportDefinition` ohne Speichern | Schwelle für kleine Anzahlen bei personenbezogenen Tabellen (Frage 1) |
-| `preview_run(run, params)` | 1 | B-142 Vorschau | Zahlen und Summen, keine Treffer |
+| `validate(kind, definition)` (Filter, Formel, Lauf, Regel) | 0 | `FormulaCheck`, `DefinitionResolver`, `ProcessValidator` | – |
+| `process.list`, `propose_process(definition)` (Art `run`, `process` oder `rule`) | 0 | B-142; der Vorschlag ist das einzige „schreibende“ Werkzeug und schreibt nichts (V3) | – |
+| `record.count(definition)`, `record.statistics(table, fields)` (Anzahl, Füllgrad, Min/Max, Anzahl verschiedener Werte, Verteilung über Auswahlwerte) | 1 | `ReportRunner::run()` mit einer `ReportDefinition` ohne Speichern | Schwelle für kleine Anzahlen bei personenbezogenen Tabellen (Frage 1) |
+| `process.preview(run, params)` | 1 | B-142 Vorschau | Zahlen und Summen, keine Treffer |
 | `match_document(file, table, rule)` | 1 | 5.4 | Anzahl Kandidaten und Güte |
-| `run_report(id)` | 3 (Zeilen) oder 1 (nur Summen) | gespeicherte Auswertung mit Recht | Zeilen begrenzt |
-| `search_records(table, filters, sort, limit, fields)`, `get_record(table, id)` | 3 | `DataTable::query()`/`find()` | Limit (Vorgabe 50, Maximum 200) |
+| `report.run(id)` | 3 (Zeilen) oder 1 (nur Summen) | gespeicherte Auswertung mit Recht | Zeilen begrenzt |
+| `record.search(table, filters, sort, limit, fields)`, `record.get(table, id)` | 3 | `DataTable::query()`/`find()` | Limit (Vorgabe 50, Maximum 200) |
 
 **Dieselbe Schicht nach aussen:** MCP-Server (B-033) und REST-API (B-023) sind zwei weitere Oberflächen derselben
-Werkzeuge. Wer sie als eine Schicht baut, bekommt drei Zugänge für den Preis von einem, und ein externer Agent kann
+Befehle. Wer sie als eine Schicht baut, bekommt drei Zugänge für den Preis von einem, und ein externer Agent kann
 mit denselben Rechten, derselben Datenstufe und derselben Freigabe arbeiten.
 
 ### V3 Vorschlag als Definition: flüchtiger Lauf
@@ -361,27 +367,29 @@ mit denselben Rechten, derselben Datenstufe und derselben Freigabe arbeiten.
 **Heute:** Die Assistenten geben eine JSON-Antwort, die die Oberfläche in ein Formular füllt; die Person speichert.
 Für Vorgänge über Datensätze gibt es das nicht.
 
-**Lücke:** Ein Vorschlag ist eine **Laufdefinition** `saft-rule/1` mit `kind: run` (RULES.md §8): Grundtabelle,
-Auswahl als Formel, Parameter, Aktionen (`create`, `create_each`, `update`, `delete`, `restore`, `attach_file`,
-`document`, `notify`, `start_work`), Verweise `@name`. Sie enthält **keine Schlüssel und keine Werte aus Datensätzen**;
+**Lücke:** Ein Vorschlag ist eine **Prozessdefinition** `saft-process/1`, im häufigsten Fall mit `kind: run`
+(PROCESSES.md §8): Grundtabelle, Auswahl als Formel, Parameter, Befehle des Katalogs (`record.create`, `create_each`,
+`record.update`, `record.delete`, `record.restore`, `file.attach`, `document.generate`, `notify`, `work.start`),
+Verweise `@name`. Sie enthält **keine Schlüssel und keine Werte aus Datensätzen**;
 SAFT löst sie erst in der Vorschau auf. Dort sieht die Person Anzahl, Treffer (die ersten n, wie `BulkPreview`), je
 Aktion vorher → nachher, Hinweise (Nummern werden vergeben, Dokumente erzeugt, E-Mails gehen hinaus), Einstufung
 sicher/heikel; sie wählt Treffer ab, gibt frei und entscheidet „einmalig“ oder „als Lauf speichern“.
 
-**Prüfung** in drei Stufen: (1) Schema und Bezüge (`RuleValidator`); (2) `RecordChecker` je Treffer in der Vorschau;
+**Prüfung** in drei Stufen: (1) Schema und Bezüge (`ProcessValidator`); (2) `RecordChecker` je Treffer in der Vorschau;
 (3) **Probelauf** `RecordWriter::trial()` über die Treffer mit Plugin-Listenern, Nummernkreisen und Regeln. Fehler der
 Stufe 1 gehen **einmal** an das Modell zurück (`AiConversation`-Muster); Fehler der Stufen 2 und 3 sieht die Person je
 Treffer, wie bei der Sammeländerung. Erst ein bestandener Vorschlag wird gezeigt.
 
 **Nebenläufigkeit:** Weil die Auswahl erst bei der Ausführung aufgelöst wird, greift die optimistische Sperre je Treffer
 zwischen Vorschau und Ausführung (Version aus der Vorschau, wie `BulkRecordsWork`); geänderte Treffer werden
-übersprungen und gemeldet. Die Markierung gegen Doppelverarbeitung (RULES.md §8.4) gilt auch für flüchtige Läufe.
+übersprungen und gemeldet. Die Markierung gegen Doppelverarbeitung (PROCESSES.md §8.4) gilt auch für flüchtige Läufe.
 
-**Speicherung:** Tabelle `assistant_proposals` auf der Hauptverbindung (Sitzung, Person, App, Definition, Status
-`proposed`/`approved`/`executing`/`done`/`failed`/`rejected`, Arbeit, Prüfergebnis, gespeicherter Lauf). Sie ist der
-Kopf für die Rücknahme (V7) und das Audit („wer hat was freigegeben“). Ein konkreter Plan mit Schlüsseln
+**Speicherung (nachgeführt 04.12.2026):** Der Vorschlag ist eine **Instanz** in `process_instances` im Zustand
+`proposed` mit der eingefrorenen Definition, dem Prüfergebnis und dem Bezug zur Sitzung (PROCESSES.md §7.2, §11); die
+zuerst vorgeschlagene Tabelle `assistant_proposals` entfällt. Die Instanz ist der Kopf für die Rücknahme (V7, Nr. 50)
+und das Audit („wer hat was freigegeben“). Ein konkreter Plan mit Schlüsseln
 (`saft-plan/1`) ist für Stufe 3 später möglich (etwa „diese drei Datensätze so ändern“), fällt aber unter dieselbe
-Tabelle, dieselbe Vorschau und dieselbe Arbeit.
+Instanz, dieselbe Vorschau und dieselbe Arbeit.
 
 ### V4 Herkunft `assistant`, Sitzung und Ausführung als Arbeit
 
@@ -391,14 +399,14 @@ Tabelle, dieselbe Vorschau und dieselbe Arbeit.
 **Vorschlag:**
 
 - `WriteOptions::ASSISTANT = 'assistant'` mit `WriteOptions::assistant(string $run)`, Kennung
-  `assistant:<proposal-uuid>`. Das Protokoll zeigt „via Assistent“ und gruppiert nach Vorgang. Ein gespeicherter Lauf,
-  der später ohne KI läuft, schreibt mit der Herkunft der Regel-Engine, nicht `assistant`.
+  `assistant:<uuid>` der Instanz. Das Protokoll zeigt „via Assistent“ und gruppiert nach Vorgang. Eine gespeicherte
+  Definition, die später ohne KI läuft, schreibt mit der Herkunft `process`, nicht `assistant`.
 - **Sitzung** als Model `assistant_sessions` (Person, App, Titel, Verlauf als Nachrichten mit Blöcken,
   Werkzeugaufrufe mit Dauer und Ergebnisgrösse, Dateien, Verbrauch, Datenstufe der Sitzung), wie
   `AiHelpConversation`, mit Aufbewahrungsfrist nach dem Muster `activity_prune`. **Jede Runde** ist eine Arbeit
   `AssistantTurnWork` (`LongSteps`, wie `AppDesignerTurnWork`), damit die Schleife nicht am PHP-Zeitlimit scheitert
-  und die Person den Fortschritt sieht („zählt Buchungen …“). **Jede Ausführung** ist die Arbeit des Laufs (B-142)
-  bzw. `AssistantPlanWork` (`WritesRecords`, `CleansUp`, `DescribesProgress`) in Blöcken mit eigener Transaktion und
+  und die Person den Fortschritt sieht („zählt Buchungen …“). **Jede Ausführung** ist ein Stück der Instanz als
+  `ProcessWork` (PROCESSES.md §7.3; `WritesRecords`, `CleansUp`, `DescribesProgress`) in Blöcken mit eigener Transaktion und
   Journal wie `BulkRecordsWork`. So braucht `WorkItem` **keinen Wartezustand**: Zwischen Vorschlag und Freigabe läuft
   keine Arbeit, die Sitzung wartet.
 - `afterCommit()`-Wirkungen laufen erst mit dem Commit des jeweiligen Blocks; ein Probelauf löst nichts aus.
@@ -416,13 +424,14 @@ Filterparameter erweitern, der die Definition in Filament-Filterzustand überset
 
 ### V6 Zeilenrechte (B-020)
 
-**Heute:** Rechte gelten je Tabelle und Aktion. Die Lesestellen sind inventarisiert (Nr. 24).
+**Heute (nachgeführt 04.12.2026):** Zeilenrechte sind seit 0.12.0 umgesetzt (Nr. 37–41): als voreingestellter Scope
+an `DynamicRecord`, über `RowFilter::apply()` an Lesestellen mit dem Query Builder (Auswertungen) und als Phase im
+Schreibweg. Die Lesestellen sind inventarisiert (Nr. 24).
 
-**Bedeutung:** Auf Stufe 1 zählt der Agent über ganze Tabellen; auf Stufe 3 liest er breiter als eine Person am
-Bildschirm. Solange Zeilenrechte fehlen, gilt die Tabellenebene, wie heute für die Person. Zeilenrechte sind keine
-Voraussetzung für die ersten Etappen, aber **vor Stufe 3 in Apps mit personenbezogenen Einschränkungen**
-(Musikschule: „nur eigene Kurse“) nötig. Die Werkzeugschicht trägt ihre Lesestellen mit `scope: person` ein, dann
-greift der Scope dort automatisch.
+**Bedeutung:** Die Befehle des Agenten lesen und zählen im Namen der Person und sehen damit genau, was sie am
+Bildschirm sieht; ihre Lesestellen stehen mit `scope: person` in `read-sites.json`. Die Voraussetzung „vor Stufe 3 in
+Apps mit personenbezogenen Einschränkungen“ ist damit erfüllt. Offen bleibt Z5 (Leser anderer Apps auf freigegebenen
+Tabellen, bis dahin ungefiltert).
 
 ### V7 Rücknahme (B-133 S3, verallgemeinert)
 
@@ -440,17 +449,19 @@ den Papierkorb, angehängte Dateien werden gelöst, erzeugte Dokumente bleiben (
 lohnt nicht, weil ein Lauf in **mehrere** Tabellen schreibt und ein Umbenennen darum ohnehin nicht reicht. Das
 **Laufprotokoll von B-142 (R3b)** wird als allgemeiner Kopf je Kennung `run` entworfen (RULES.md §8.7); `bulk_changes`
 geht dann darin auf oder bleibt dessen Spezialfall mit eigener Liste in der Datenansicht. Die Rücknahme-Arbeit ist
-dieselbe. Das beantwortet auch RULES.md Frage 9.
+dieselbe. Das beantwortet auch RULES.md Frage 9. **Nachgeführt 04.12.2026:** Der allgemeine Kopf ist die Instanz
+(PROCESSES.md §7.6, Nr. 50).
 
 ### V8 Läufe und Regel-Engine (B-142)
 
-**Heute:** Konzept mit Läufen (§8) und KI-Abschnitt (§10.2), nicht umgesetzt.
+**Heute:** Konzept Prozesse und Befehle (PROCESSES.md, 04.12.2026) mit Läufen (§8) und Ad-hoc-Prozessen (§11), nicht
+umgesetzt.
 
 **Bedeutung:** In der Übersetzer-Architektur sind Läufe **der** Vorschlagstyp (V3) und die einzige Form, in der der
 Agent Vorgänge auslöst. Ohne sie bleibt der Agent lesend und beratend (Stufe 0 und 1, Arbeitsanweisungen). Zusätzlich
 erfüllt die Regel-Engine Stufe 4 von B-051: Der Agent schlägt Regeln und Läufe vor, die Person speichert sie, die
-Ausführung läuft ohne KI. **Empfehlung:** B-142 vor der schreibenden Etappe planen, mindestens die Läufe (§8) mit
-Vorschau; die Ereignisregeln können folgen.
+Ausführung läuft ohne KI. **Empfehlung:** B-142 vor der schreibenden Etappe planen, mindestens die Läufe (P1a, P1b) mit
+Vorschau; die Ereignisregeln können folgen (P2).
 
 ### V9 Dateien und lokale Extraktion
 
@@ -470,8 +481,10 @@ geplante Aufgaben sind etwas anderes.
 **Optionen:** (a) Die App führt eine Tabelle „Aufgaben“ im Table-Designer; der Lauf legt Datensätze an. (b) Eine
 Systemfunktion „Meine Aufgaben“ mit Tabelle `todos` (Person, App, Text, Verweis auf Datensatz, fällig, erledigt).
 **Empfehlung:** (a) für die erste Etappe; (b) nur, wenn mehrere Apps es brauchen, dann als eigener Backlog-Eintrag.
-Der Agent erkennt mit `schema`, ob eine App eine Aufgaben-Tabelle hat, und schlägt sonst vor, sie anzulegen
-(Tabellen-Assistent).
+Der Agent erkennt mit `schema`, ob eine App eine Aufgaben-Tabelle hat, und verweist sonst an die Verwaltung der App
+(Tabellen anlegen ist Modus Gestalten, Abschnitt 13). **Nachgeführt 04.12.2026:** Mit Prozessen kommt „Meine
+Aufgaben“ als Systemseite (PROCESSES.md §10, Frage 12); ob es dazu einen nicht blockierenden Befehl für eine
+To-do-Liste gibt, ist offen (PROCESSES.md Frage 26).
 
 ### V11 Sicherheit: Prompt-Injection, Grenzen, Audit
 
@@ -504,6 +517,8 @@ die Verbindung.
 `AgentClient`; **Fähigkeitsprofil** je Modell in den KI-Einstellungen (Werkzeuge, JSON-Schema, Kontextgrösse, Bilder,
 Höchstzahl Werkzeuge); **Eignungstest** neben „Verbindung prüfen“; **Zuordnung je Assistent** (B-128) mit Anbieter,
 Modell, Aufwand und Budget. Die Höchststufe der Daten ist an den Anbieter gekoppelt: Vorgabe „Stufe 3 nur lokal“.
+**Entschieden 04.12.2026 (Nr. 51):** Modell und Anbieter über die Kette Werkzeug bzw. Assistent → Modus → App
+(später) → Installation (Abschnitt 13.4).
 
 ### V13 MCP-Server und REST-API (B-033, B-023)
 
@@ -555,7 +570,7 @@ geht in die App-Definition `saft-app/1`; der Tabellen-Assistent schlägt die Bes
 - `WriteOptions` um die Herkunft `assistant` (V4).
 - `AiUsage` von Anfragen auf Tokens und Werkzeugaufrufe (V11).
 - `AiConfig`/App-Einstellungen um Höchststufe, Anbieter je Assistent, Fähigkeitsprofil (V12).
-- Plugin-API um `agentTools()` und `DescribesParameters` (V2, V14), Minor-Version.
+- Plugin-API um `Saft::command()`, `commands()` und `DescribesParameters` (V2, V14), Minor-Version.
 - `ApiManifest`/Entwickler-Kontext um die Werkzeugbeschreibungen; `AGENTS.md` des Kontexts beschreibt dann auch die
   Werkzeuge für externe Agenten.
 
@@ -563,7 +578,7 @@ geht in die App-Definition `saft-app/1`; der Tabellen-Assistent schlägt die Bes
 
 - Datenstufen als Einstellung mit Vorgabe Stufe 1; Stufe 3 an den Anbieter gekoppelt.
 - Läufe (B-142) als Vorschlagstyp und als Voraussetzung der schreibenden Etappe.
-- Freigabe als eigenes Objekt mit Lebenszyklus (`assistant_proposals`), nicht als Formular.
+- Freigabe als eigenes Objekt mit Lebenszyklus (Instanz im Zustand `proposed`), nicht als Formular.
 - Kopf für Rücknahmen über alle Kennungen (V7) statt nur für die Sammeländerung.
 
 **Was nicht passt und bewusst nicht gebaut werden sollte:**
@@ -584,19 +599,26 @@ geht in die App-Definition `saft-app/1`; der Tabellen-Assistent schlägt die Bes
 |---|---|---|---|
 | **A0 Entscheidungen** | Abschnitt 9 und 11 entscheiden; Konzept nachführen; B-051, B-052, B-053 aktualisieren; Datenstufen in RULES.md §10.2 und ROW_ACCESS.md §10 aufnehmen. **Teilweise erledigt 27.11.2026** (Abschnitt 12): Vorgaben für B-142 in RULES.md §8.7 und §10.2, Datenstufen in ROW_ACCESS.md §10, Fragen 6 und 8 entschieden; die übrigen Entscheidungen fallen mit A1 | – | – |
 | **A1 Beratender Assistent (Stufe 0 und 1)** | V1 (`AgentClient`, Schleife), V2 (Register mit Datenstufe; `schema`, `pages`, `validate`, `count`, `statistics`), V5 (Filterdefinition mit Sprunglink), V11 (Grenzen, Audit, Token-Budget), V15 (Feldbeschreibung), Sitzung als Model mit Runden als Arbeit, Antwortformen Antwort/Rückfrage/**Arbeitsanweisung mit Sprunglinks**; Chat-Seite „Assistent“ je App (Erweiterung der Hilfe-Chat-Komponente). Teilbar: A1a Client, Schleife, `schema`, `pages`, Anleitung; A1b Zahlen-Werkzeuge, Filterlinks, Budget | – | „Welche Buchungen haben keinen Beleg?“ → „27, hier der Link in die gefilterte Ansicht; so tragen Sie sie in Aufgaben ein: …“. Erfüllt B-051 Stufe 2 ohne Datensätze |
-| **A2 Läufe** (B-142 §8) | Laufdefinition `saft-rule/1 kind run`, `RuleValidator`, Parameterdialog, **Vorschau** mit Treffern, Abwahl, Probelauf, Ausführung als Arbeit je Treffer, Laufprotokoll, Markierung gegen Doppelverarbeitung, Recht je Lauf, Aufgabenart „Lauf ausführen“; V14 für Plugin-Arbeiten als Aktion | A1 nicht nötig; eigenständig nützlich | Rechnungslauf, Mahnlauf ohne Plugin, auch ohne KI |
-| **A3 Vorschlagender Assistent** | V3 (`propose_run`, `propose_rule`, `assistant_proposals`, flüchtig oder gespeichert), V4 (Herkunft `assistant`), `list_runs`, `preview_run`; Protokollfilter „via Assistent“; V7 im Umfang von B-133 S3 mitentscheiden | A1, A2; B-133 S3 für die Rücknahme | Beispiele 3.1 und 3.3 vollständig. Erfüllt B-051 Stufe 3 und 4 ohne Datensätze |
+| **A2 Läufe** (jetzt P1a/P1b, PROCESSES.md §15) | Laufdefinition `saft-process/1 kind run`, `ProcessValidator`, Parameterdialog, **Vorschau** mit Treffern, Abwahl, Probelauf, Ausführung als Arbeit je Treffer, Laufprotokoll, Markierung gegen Doppelverarbeitung, Recht je Lauf, Aufgabenart „Lauf ausführen“; V14 für Plugin-Arbeiten als Aktion | A1 nicht nötig; eigenständig nützlich | Rechnungslauf, Mahnlauf ohne Plugin, auch ohne KI |
+| **A3 Vorschlagender Assistent** (jetzt P6a, PROCESSES.md §15) | V3 (`propose_process`, Instanz im Zustand `proposed`, flüchtig oder gespeichert), V4 (Herkunft `assistant`), `process.list`, `process.preview`; Protokollfilter „via Assistent“; V7 im Umfang von B-133 S3 mitentscheiden | A1, A2; B-133 S3 für die Rücknahme | Beispiele 3.1 und 3.3 vollständig. Erfüllt B-051 Stufe 3 und 4 ohne Datensätze |
 | **A4 Dokumente lokal** | V9 (Upload in die Sitzung, `extract_document`, Zuordnungsregel, `match_document`), Aktion `attach_file`, Kandidatenwahl in der Oberfläche | A3 | Beispiel 3.2 |
-| **A5 Lokales Modell und Stufe 3** | V12 (Treiber „OpenAI-kompatibel“, Fähigkeitsprofil, Eignungstest, Anbieter je Assistent, B-128/B-052), Höchststufe in den Einstellungen, Werkzeuge `search_records`, `get_record`, Dokumentblöcke, Aufbewahrungsfrist für Sitzungen; Massnahmen gegen Injection aus Datensätzen (V11) | A1; B-020 vor Einsatz in Apps mit Zeilenrechten | Freitextsuche, Erklären einzelner Datensätze, Lesen von Dokumenten; Cloud nur mit Freigabe |
+| **A5 Lokales Modell und Stufe 3** | V12 (Treiber „OpenAI-kompatibel“, Fähigkeitsprofil, Eignungstest, Anbieter je Assistent, B-128/B-052), Höchststufe in den Einstellungen, Werkzeuge `record.search`, `record.get`, Dokumentblöcke, Aufbewahrungsfrist für Sitzungen; Massnahmen gegen Injection aus Datensätzen (V11) | A1; B-020 vor Einsatz in Apps mit Zeilenrechten | Freitextsuche, Erklären einzelner Datensätze, Lesen von Dokumenten; Cloud nur mit Freigabe |
 | **A6 Nach aussen** | V13: MCP-Server und REST-API über dieselbe Werkzeugschicht, Token je Person, Freigabe in SAFT | A3 | Externe Agenten (B-033, B-023) |
-| **begleitend** | V6 Zeilenrechte (B-020), Handbücher (Anwender: Assistent bedienen, Vorschau prüfen, Läufe speichern; Administrator: Datenstufen, Rechte, Läufe; Sysadmin: `.env`, Anbieter, lokales Modell, Datenschutz; Entwickler: `agentTools()`, `DescribesParameters`) | | |
+| **begleitend** | V6 Zeilenrechte (B-020), Handbücher (Anwender: Assistent bedienen, Vorschau prüfen, Läufe speichern; Administrator: Datenstufen, Rechte, Läufe; Sysadmin: `.env`, Anbieter, lokales Modell, Datenschutz; Entwickler: `commands()`, `DescribesParameters`) | | |
 
 Jede Etappe ist in einer Sitzung abschliessbar; A1 und A2 in je zwei Teilen. A2 kann vor A1 beginnen, weil Läufe auch
-ohne KI tragen.
+ohne KI tragen. Die Etappen beschreiben den Modus Daten; der Modus Gestalten ist P6b (Abschnitt 13.7). Ob A1 und ein
+schmales P6a (nur Ad-hoc-Läufe) vor P2 bis P4 kommen, ist offen (PROCESSES.md Frage 38).
 
 ## 9. Anstehende Architekturentscheidungen
 
-Vorschläge für `docs/ARCHITECTURE.de.md`/`.md` Abschnitt 10, Nummern folgen der dortigen Reihenfolge:
+Vorschläge für `docs/ARCHITECTURE.de.md`/`.md` Abschnitt 10, Nummern folgen der dortigen Reihenfolge.
+
+**Stand 04.12.2026:** Übernommen sind 4 und 6 als Nr. 47 (mit „Prozessdefinition“ statt „Lauf“ und „Befehl“ statt
+`AgentTool`), 7 als Teil von Nr. 48 und 10 als Nr. 50; 9 ist durch Nr. 51 um die Zuordnung je Werkzeug und Modus
+ergänzt. **Noch nicht in ARCHITECTURE** stehen 1 (das Modell übersetzt), 2 (Datenstufen), 3 (Rechte im Werkzeug),
+5 (Vorschlag ist Daten), 8 (Dokumente lokal) und der Treiber-Teil von 9; Nr. 47 und Nr. 51 setzen die Datenstufe schon
+voraus. Sie werden mit A1 festgehalten, spätestens vor P6.
 
 1. **Das Modell übersetzt, SAFT führt aus.** Sprachmodelle erzeugen Definitionen in SAFTs eigenen Sprachen (Filter,
    Formel, Lauf, Regel, Struktur); SAFT prüft sie gegen das Datenmodell, löst sie mit den Rechten der Person auf und
@@ -653,7 +675,9 @@ Vorschläge für `docs/ARCHITECTURE.de.md`/`.md` Abschnitt 10, Nummern folgen de
    Vorgabe mit Übersteuerung durch den Super-Admin?
 3. **Freigabe-Granularität:** Ganzer Lauf, einzelne Treffer abwählbar (Vorschlag), heikle Aktionen einzeln bestätigen?
 4. **Wer darf den Assistenten nutzen?** Ein Recht `assistant.use` plus die Datenrechte, zusätzlich `assistant.propose`
-   für Läufe? Super-Admin ohne Sonderstellung (Vorschlag: ja).
+   für Läufe? Super-Admin ohne Sonderstellung (Vorschlag: ja). **Entschieden 04.12.2026 (Nr. 51):** zwei Rechte je
+   App über die Rollen, *Assistent: Daten bearbeiten* und *Assistent: App gestalten* (Abschnitt 13.2); dazu *Eigene
+   Automatisierungen* für persönliche Definitionen. Die Sonderstellung des Super-Admin bleibt offen.
 5. **Sitzungen aufbewahren?** Wie Hilfe-Unterhaltungen (gespeichert, löschbar); auf Stufe 3 mit Frist
    (`activity_prune`-Muster).
 6. **Rücknahme-Kopf:** `bulk_changes` jetzt bauen und später verallgemeinern, oder gleich `change_sets` für alle
@@ -692,7 +716,7 @@ den nächsten Vorhaben entschieden sein, damit sie nicht anders gebaut werden, a
 **Vor B-142 entschieden (kein Code, nur Vorgaben; nachgeführt in RULES.md §8.7 und §10.2):**
 
 - **Entscheidungen 1 und 4** (das Modell übersetzt, SAFT führt aus; die KI löst Vorgänge nur über Läufe aus). Folge für
-  B-142: `RuleValidator`, Vorschau und Ausführung nehmen eine **Definition** entgegen, nicht nur eine gespeicherte ID,
+  B-142: `ProcessValidator`, Vorschau und Ausführung nehmen eine **Definition** entgegen, nicht nur eine gespeicherte ID,
   damit flüchtige Läufe (V3) später ohne Umbau gehen. Das kostet in R1 nichts.
 - **Entscheidung 10** (Rücknahme über die Kennung): Das Laufprotokoll von R3b ist der allgemeine Kopf je Kennung;
   `bulk_changes` bleibt bis dahin (V7, Frage 6).
@@ -718,3 +742,99 @@ abgeleitet (P1a legt ihn an, P6 macht Werkzeuge daraus).
 Datenstufe, Zahlen-Werkzeuge, Sprunglinks, Token-Budget V11; erst dann `WriteOptions::ASSISTANT`, vorher wäre es toter
 Code), danach A3 bis A6 in der Reihenfolge von Abschnitt 8. Die offenen Fragen 1 bis 5, 7 und 9 bis 13 warten bis A1;
 keine davon ändert B-142 oder B-020.
+
+## 13. Profile: ein Assistent, zwei Modi
+
+Entschieden am 04.12.2026 nach dem Review der Konzepte (ARCHITECTURE Nr. 51). Anlass war die Frage, ob die
+Unterstützung der Anwenderinnen und die der Administration derselbe Agent ist. Die Abschnitte 1 bis 12 beschreiben
+den Modus Daten; die fünf vorhandenen Assistenten gehören fast alle zum Modus Gestalten.
+
+### 13.1 Eine Laufzeit, zwei Modi
+
+Gemeinsam sind `AgentClient`, Schleife, Sitzung mit Runden als Arbeit, Budget, Audit, Prüfer, der Grundsatz „Vorschlag
+ist Daten“ und die Karten im Chat. Ein **Profil** legt Werkzeugliste, Systemprompt, Vorschlagstypen, Freigabe-Dialog
+und Höchst-Datenstufe fest. In der Oberfläche heisst beides „Assistent“, der Modus ist sichtbar („Assistent · Daten“,
+„Assistent · Gestalten“).
+
+| | Modus Daten | Modus Gestalten |
+|---|---|---|
+| Arbeitet an | Datensätzen einer bestehenden App und an persönlichen Objekten | allem, was für alle wirkt: Tabellen, Felder, Rollen mit Zeilenrechten, Menüs, geteilte Auswertungen, Dokumentvorlagen, gespeicherte Regeln, Läufe und Prozesse |
+| Erzeugt | Auswahl, Ad-hoc-Prozess, persönliche Definition, persönliche Auswertung, persönliche Benachrichtigung; Anträge | `saft-schema/1`, `saft-app/1`, `saft-process/1` mit deklarierter Wirkung, Auswertungs- und Vorlagendefinition |
+| Handelt als | die Person, mit ihren Tabellen- und Zeilenrechten | Verwalter; das Ergebnis wirkt danach für alle (Nr. 49) |
+| Schreibweg | `RecordWriter` über den Befehlskatalog | `DynamicSchemaService`, Models mit Policies; keine Datensätze |
+| Freigabe zeigt | Treffer, vorher → nachher, Grenzen | Formular bzw. Änderungsplan (sicher, heikel, zerstörend) |
+| Rücknahme | über die Kennung (Nr. 50) | meist nicht (PROCESSES.md Frage 13) |
+| Datenstufe | 1, später 3 | 0 (Auswahlwerte nach der bestehenden Einstellung) |
+
+Die Grenze ist nicht Inhalt gegen Struktur, sondern **„wirkt für mich“ gegen „wirkt für alle“**: Eine eigene
+Auswertung oder ein eigener Lauf ist zwar eine Definition, aber Teil der Anwenderfunktion.
+
+### 13.2 Rechte und Ort
+
+- **Das Recht entscheidet, ob.** Zwei Rechte je App, vergeben über die normalen Rollen: *Assistent: Daten bearbeiten*
+  und *Assistent: App gestalten*. Für persönliche Definitionen dazu *Eigene Automatisierungen*.
+- **Der Ort entscheidet, welcher Modus gilt.** In der Fachanwendung (Datenansicht, Datensatz, Chat der App) gilt
+  Daten; in Table-Designer, Rollenformular, Auswertungs- und Vorlagen-Editor, „Automatisierung“ und App-Designer gilt
+  Gestalten. Eine Administratorin in der Datenansicht ist Anwenderin.
+- **Eine Sitzung hat genau einen Modus** und wechselt ihn nicht; ein Wunsch ausserhalb führt zu einem Verweis mit
+  Sprunglink. Befehle der Wirkungsklasse `structure` gibt es im Modus Daten nicht, auch nicht für Personen, die sie
+  von Hand ausführen dürften. Das Register filtert nach Modus, dann nach Recht, Datenstufe und Fähigkeitsprofil.
+
+### 13.3 Persönliche Objekte und Antrag
+
+| Objekt | Im Modus Daten | Für alle |
+|---|---|---|
+| Auswertung | persönlich speichern, auf das Dashboard legen (`reports.owner_id`, `is_shared`, vorhanden) | teilen ist Gestalten |
+| Lauf oder Prozess | **persönliche Definition**: läuft als ihre Eigentümerin, auch nach Zeitplan (PROCESSES.md §5.4) | Antrag an die Verwaltung der App; Freigabe mit deklarierter Wirkung |
+| Regel | nur entwerfen, als Antrag | Gestalten |
+| Benachrichtigung | **persönliche Benachrichtigung**: Ereignis, Bedingung, „mich benachrichtigen“ (RULES.md §4.1, frühestens P2) | – |
+| Dokumentvorlage | – (eigenes Thema B-212, EdElling/SAFT-XT-planung#162) | Gestalten |
+
+Mitteilungen nach aussen aus persönlichen Definitionen gibt es nur bis zu einer Obergrenze je App, Vorgabe 0.
+
+### 13.4 Modell und Anbieter
+
+Die Wahl folgt einer Kette, die genaueste Angabe gewinnt: **Werkzeug bzw. Assistent → Modus → App (später) →
+Installation**. Das deckt B-128 ab. Erfahrung bis 0.12: Für Tabellen-, Auswertungs- und Vorlagen-Assistent genügt ein
+schlankes Modell, für den App-Designer in einem Wurf nicht. Die Höchst-Datenstufe folgt dem gewählten Anbieter (5.2,
+V12): Möglich ist etwa Daten mit einem lokalen Modell auf Stufe 3 und Gestalten in der Cloud auf Stufe 0. Welche
+Modellklasse je Modus genügt, misst ein Satz Referenzanfragen (PROCESSES.md Frage 32).
+
+### 13.5 Entwurf in Schritten
+
+Der Agent erzeugt eine Definition nicht in einem Wurf. SAFT hält einen **Entwurf** in der Sitzung (wie `app_drafts`
+beim App-Designer); der Agent setzt ihn Baustein für Baustein und bekommt nach jedem Schritt eine prüfbare
+Rückmeldung. Beispiel „Mahne alle Rechnungen, die 30 Tage überfällig sind, ausser bei Zahlungsvereinbarung“:
+
+1. `schema` → *Rechnungen*, `faellig_am`, `kunde.zahlungsvereinbarung`
+2. Auswahl setzen → Prüfer: Formel gültig
+3. zählen → 43
+4. Block „je Treffer: Mahnstufe + 1“ → Prüfer: Typ passt
+5. Block „Dokument Mahnung“ → Prüfer: Vorlage vorhanden
+6. Probelauf → 43 in Ordnung, 2 mit Fehlercode
+7. `propose_process` → Vorschlag an die Person
+
+Jeder Modellaufruf entscheidet nur einen Baustein aus rund zehn Blöcken und zehn Befehlen; verzweigte Abläufe werden
+über `call` in gespeicherte Definitionen zerlegt. Ein rekursives Gesamtschema als Grammatik ist damit nicht nötig. Die
+Werkzeuge des Entwurfs (Arbeitsnamen `draft.set`, `draft.validate`, `draft.trial`) legt die Etappe fest.
+
+### 13.6 Autonomie beim Ausführen
+
+| Stufe | Ablauf | Stand |
+|---|---|---|
+| A | ganz planen, einmal freigeben, ausführen | Vorgabe, erste Etappe |
+| B | Schritt ausführen, Ergebnis als Zahlen sehen, nächsten Schritt vorschlagen; Freigabe je schreibendem Schritt | mit P6a |
+| C | **Auftrag**: Die Person gibt einen Rahmen frei (erlaubte Befehle je Tabelle, Grenzen, Frist); darin arbeitet der Agent selbstständig, SAFT prüft jeden Schritt gegen den Rahmen, heikle Schritte halten an, alles unter einer Kennung | zurückgestellt (PROCESSES.md Frage 39) |
+
+Der Rahmen von Stufe C wäre `effect` und `limits` aus `saft-process/1`. Auf Datenstufe 1 sieht der Agent zwischen den
+Schritten nur Zahlen; Stufe C bringt darum erst mit Stufe 3 viel. Ein gelungener Verlauf aus B lässt sich als
+persönliche Definition speichern: erst erkunden, dann Routine.
+
+### 13.7 Vorhandene Assistenten und Etappen
+
+- Tabellen-, Auswertungs-, Vorlagen-Assistent, App-Designer und Hilfe **bleiben als Formulare mit ihren eigenen
+  Rechten** (z. B. `reports.assistant`). Eine Rolle ohne Recht auf einen Modus des Agenten arbeitet wie heute.
+- Mit ihrer Etappe werden sie zusätzlich Werkzeuge des Modus Gestalten. Der **App-Designer** wird dessen oberste
+  Ebene und bearbeitet die Bereiche einer App nacheinander, zuerst das Datenmodell (APPS.md §7.1, B-178).
+- **P6a** ist der Modus Daten (A1 und A3 dieses Dokuments), **P6b** der Modus Gestalten (PROCESSES.md §15).
+- Ein Modus „System“ (Benutzer, Rollen, Sicherung; Frage 7) bleibt zurückgestellt.

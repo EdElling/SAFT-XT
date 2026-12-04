@@ -1,6 +1,6 @@
 # Konzept: Apps (Fachanwendungen) in SAFT XT
 
-Stand: 18.11.2026 · Status: abgestimmt, Etappe 1a in Planung · Backlog: B-107 · 27.11.2026 ergänzt um 7.1 (Ausbau des KI-App-Designers: Fachkonzept und Schritte, Vorschlag zur Diskussion, B-178)
+Stand: 18.11.2026 · Status: abgestimmt, Etappe 1a in Planung · Backlog: B-107 · 27.11.2026 ergänzt um 7.1 (Ausbau des KI-App-Designers: Fachkonzept und Schritte, Vorschlag zur Diskussion, B-178) · 04.12.2026 Einordnung von 7.1 in den Modus Gestalten (Nr. 51)
 
 ## 1. Ziel
 
@@ -224,6 +224,13 @@ für nicht gespeicherte Tabellen nachbauen und dauerhaft mitpflegen. Grobe Umbau
 
 Stand: **Vorschlag zur Diskussion, nicht Prio 1** (B-178). Zuerst ist die Nutzenfrage zu entscheiden (7.1.6).
 
+**Nachgeführt 04.12.2026 (ARCHITECTURE Nr. 51):** Der Assistent hat zwei Modi, Daten und Gestalten (AI_AGENTS.md
+§13). Der App-Designer in Schritten ist die **oberste Ebene des Modus Gestalten**: Er bearbeitet die Bereiche einer
+App nacheinander, zuerst das Datenmodell, und ruft je Schritt den passenden Assistenten als Werkzeug auf
+(PROCESSES.md P6b). Die Formulare der einzelnen Assistenten bleiben daneben bestehen. Modell und Anbieter werden je
+Werkzeug gewählt; für die einzelnen Assistenten hat sich ein schlankes Modell bewährt, für den Entwurf einer ganzen App
+in einer Antwort nicht.
+
 #### 7.1.1 Anlass
 
 Heute schlägt der Designer Tabellen, Menüs und Auswertungswünsche in **einer** Antwort vor und schreibt bei jeder
@@ -269,7 +276,7 @@ getrennte Sitzungen die natürliche Form, und die Schritte gehen auch für insta
 | 3 Rollen | Rollen mit Rechten je Tabelle und ausgeblendeten Menüs | eine Fachrolle mit allen Rechten, automatisch | Rollen-Assistent: Schema, Prüfung, Vorschau als Differenz; weist nie Mitglieder zu. Nach B-020 (Zeilenrechte erweitern die Rolle) |
 | 4 Menüs | Gruppen und Reihenfolge, auch der Auswertungen | Menügruppen im Entwurf, Untermenü „Auswertungen“ | Assistent auf den bestehenden Menüs der App |
 | 5 Dokumentvorlagen | Vorlagen vorschlagen, erzeugen, Grundtabelle und Ablagefeld zuordnen | `TemplateAssistant` (B-124 D2a) | Vorschlagsliste und Zuordnung (B-139 geht hier auf) |
-| 6 Aktionen | Ereignisregeln und Läufe vorschlagen | – | nach B-142; dasselbe wie `propose_rule`/`propose_run` in AI_AGENTS.md V2 |
+| 6 Aktionen | Ereignisregeln und Läufe vorschlagen | – | nach B-142; dasselbe wie `propose_process` im Modus Gestalten (AI_AGENTS.md V2 und §13, PROCESSES.md P6b) |
 | weitere | Beispieldaten zum Prüfen von Auswertungen und Vorlagen; Handbuch der App | Handbuch je App und Sprache | je ein eigener Schritt, später |
 
 Reihenfolge: Datenmodell zuerst, danach frei wählbar und wiederholbar. Menüs sinnvoll nach Auswertungen, weil diese

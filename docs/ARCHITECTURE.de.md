@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 04.12.2026 (B-142 Konzept Prozesse; Entscheidungen bis Nr. 50) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 04.12.2026 (B-142 Konzept Prozesse, Assistenten-Profile; Entscheidungen bis Nr. 51) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -137,8 +137,8 @@ hält die aktiven Optionen je Prozess. **Wirkungen nach aussen** (E-Mail, Webhoo
 werden mit `WriteContext::afterCommit()` bzw. `Saft::afterCommit()` angemeldet und laufen erst nach dem Commit des
 äussersten Vorgangs; ein zurückgerollter Vorgang hinterlässt keine E-Mail.
 
-`WriteOptions` sagt, wer schreibt (`ui`, `plugin`, `import`, `copy`, `document`, `recompute`, `seed`, `work`,
-`direct`), ob Plugin-Ereignisse und Protokolleinträge je Datensatz gewünscht sind, welche Version erwartet wird und ob
+`WriteOptions` sagt, wer schreibt (`ui`, `plugin`, `import`, `copy`, `document`, `recompute`, `seed`, `numbering`,
+`bulk`, `work`, `direct`), ob Plugin-Ereignisse und Protokolleinträge je Datensatz gewünscht sind, welche Version erwartet wird und ob
 bewusst überschrieben wird („Trotzdem speichern“, steht im Protokoll). `DynamicRecord::save()`/`delete()` ausserhalb
 des Writers **leiten an ihn weiter**, damit alter Code, Seeder und Plugins die Transaktion trotzdem bekommen; App-Code
 ruft den Writer aber ausdrücklich, weil nur so Optionen sichtbar sind (Architekturtest 3).
@@ -177,9 +177,10 @@ mit ausgewählten Feldern, nur lesend, und solange eine andere App sie nutzt, ei
 zurücknehmen). Eine App lässt sich als Definition `saft-app/1` exportieren, als Paket installieren und über einen
 Änderungsplan (Drei-Wege-Vergleich, Einstufung sicher/heikel/zerstörend) aktualisieren.
 
-**Lesen** von Datensätzen ist heute auf der Ebene Tabelle und Aktion geschützt (`data.<tabelle>.view`). Zeilenrechte
-(Konzept [`ROW_ACCESS.md`](concept/ROW_ACCESS.md), B-020) wirken seit Z2b als globaler Scope `RowAccessScope` auf `DynamicRecord`; der Filter für Lesestellen mit dem Query Builder folgt mit Z2c (Nr. 37–40, v0.12.0).
-Als Vorbereitung steht jede Lesestelle in `tests/Fixtures/read-sites.json` mit einer Einordnung: `person` liest im
+**Lesen** von Datensätzen ist auf der Ebene Tabelle und Aktion geschützt (`data.<tabelle>.view`) und je Rolle auf
+Zeilen einschränkbar: Zeilenrechte (Konzept [`ROW_ACCESS.md`](concept/ROW_ACCESS.md), B-020, Nr. 37–41, seit v0.12.0)
+wirken als globaler Scope `RowAccessScope` auf `DynamicRecord` und über `RowFilter::apply()` an Lesestellen mit dem
+Query Builder. Dafür steht jede Lesestelle in `tests/Fixtures/read-sites.json` mit einer Einordnung: `person` liest im
 Namen der angemeldeten Person (Datenansicht, Detailtabellen, Auswahl von Verknüpfungen, Dokumente, Export, Dateien,
 Plugin-API mit Rechteprüfung), `system` setzt SAFTs eigene Regeln um und muss alle Datensätze sehen (Summen,
 Eindeutigkeit, fortlaufende Nummern, Löschsperre, Datenstände, Nachberechnung), `none` liest nicht. Ein
@@ -193,7 +194,7 @@ Plugin angemeldet. Die Kernklassen werden über den Container erzeugt.
 | Erweiterung | Vertrag | Anmeldung |
 |---|---|---|
 | **Plugin** | `App\Plugins\SaftPlugin` (Rechte, Menüvorschläge, benötigte Tabellen, Seiten, Ressourcen, Widgets, Handbücher) | Composer-Paket unter `plugins/` oder aus eigenem Repository mit `PluginServiceProvider`; ruht, wenn Abhängigkeiten fehlen |
-| **Plugin-API** | `App\Plugins\Api\*` (`Saft`, `DataTable`, Ereignisse, `RecordListener`, `DataAction`, `FormulaFunction`, `FieldRule`, `DashboardWidget`, `Manual`) und die als `@api` markierten Verträge | `ApiManifest` listet die zugesicherten Klassen; `PluginApiContractTest` vergleicht Signaturen mit `plugin-api.json`; eigene Versionsnummer (1.12), Plugins nennen die verlangte Version |
+| **Plugin-API** | `App\Plugins\Api\*` (`Saft`, `DataTable`, Ereignisse, `RecordListener`, `DataAction`, `FormulaFunction`, `FieldRule`, `DashboardWidget`, `Manual`) und die als `@api` markierten Verträge | `ApiManifest` listet die zugesicherten Klassen; `PluginApiContractTest` vergleicht Signaturen mit `plugin-api.json`; eigene Versionsnummer (1.13), Plugins nennen die verlangte Version |
 | **Art einer geplanten Aufgabe** | `App\Tasks\TaskType` (`key`, Parameterfelder, `run()` ohne Person) | `config/tasks.php` oder `SaftPlugin::taskTypes()` |
 | **Art einer Arbeit** | `App\Work\WorkType` (`prepare()`, `step()`), optional `WritesRecords`, `CleansUp`, `LongSteps`, `DescribesProgress` | `config/work.php` oder `SaftPlugin::workTypes()`; gestartet mit `WorkService` bzw. `Saft::startWork()` |
 | **Formelfunktion** | `App\Plugins\Api\FormulaFunction` (Name, Argumente, Auswertung in PHP; für SQL gesperrt, wenn nicht übersetzbar) | `SaftPlugin::formulaFunctions()` |
@@ -895,3 +896,49 @@ durch Nr. n“ markiert.
     Rücknahme werden gemeldet. `bulk_changes` bleibt der Kopf der Sammeländerung (Nr. 28, 29); die Rücknahme-Arbeit
     ist gemeinsam. *Warum:* Nr. 29 hat den allgemeinen Kopf je Kennung dem Laufprotokoll von B-142 zugewiesen; eine
     eigene Tabelle neben der Instanz wäre eine zweite Wahrheit über dieselbe Ausführung.
+
+51. **Ein Assistent, zwei Modi: Daten und Gestalten; persönliche Objekte gehören der Person** (04.12.2026, B-051,
+    B-142, AI_AGENTS.md §13, PROCESSES.md §5.4 und §11; umgesetzt ab P6). Der KI-Agent hat **eine Laufzeit**
+    (Anbieter-Vertrag, Werkzeugschleife, Sitzung mit Runden als Arbeit, Budget, Audit, Prüfer, Vorschlag als Daten)
+    und in der Oberfläche einen Namen, „Assistent“, mit sichtbarem Modus. Der Modus **Daten** arbeitet an Datensätzen
+    einer bestehenden App und an **persönlichen Objekten** der Person: eigene Auswertung (auch auf dem Dashboard),
+    eigener Lauf oder Prozess mit Zeitplan, eigene Benachrichtigung. Der Modus **Gestalten** arbeitet an dem, was für
+    alle wirkt: Tabellen, Felder, Rollen mit Zeilenrechten, Menüs, geteilte Auswertungen, Dokumentvorlagen,
+    gespeicherte Regeln, Läufe und Prozesse mit deklarierter Wirkung (Nr. 49); er schreibt keine Datensätze und
+    arbeitet auf Datenstufe 0. Die Grenze ist also nicht Inhalt gegen Struktur, sondern „wirkt für mich“ gegen „wirkt
+    für alle“. Je App gibt es zwei Rechte, vergeben über die Rollen (*Assistent: Daten bearbeiten*, *Assistent: App
+    gestalten*); das Recht entscheidet, ob ein Modus zur Verfügung steht, der **Ort** entscheidet, welcher gilt
+    (Fachanwendung bzw. Table-Designer, Rollenformular, Editoren, „Automatisierung“, App-Designer). Eine Sitzung hat
+    genau einen Modus; ihre Werkzeuge sind hart getrennt, Befehle der Wirkungsklasse `structure` gibt es im Modus Daten
+    nicht, auch nicht für Personen, die sie von Hand ausführen dürften. Eine **persönliche Definition** ist der dritte
+    Fall neben Nr. 49: gespeichert, mit Eigentümerin (wie `reports.owner_id`), sie läuft **als ihre Eigentümerin** mit
+    deren Tabellen- und Zeilenrechten zur Laufzeit (`scope: person`), auch nach Zeitplan, ohne deklarierte Wirkung; die
+    Pflichtgrenzen eines Agenten-Vorschlags gelten bei jedem Lauf, Mitteilungen nach aussen nur bis zu einer Obergrenze
+    je App (Vorgabe 0), `user()` ist die Eigentümerin, bei deaktiviertem Konto ruht sie. „Für alle bereitstellen“ ist
+    ein **Antrag**, den die Verwaltung der App im Modus Gestalten prüft und freigibt. Regeln entstehen aus dem Modus
+    Daten nur als Antrag; ausgenommen ist die **persönliche Benachrichtigung** (Ereignis, Bedingung, „mich
+    benachrichtigen“), die keine Daten ändert und nur meldet, was die Eigentümerin nach ihren Zeilenrechten sehen darf.
+    Modell und Anbieter werden in einer Kette gewählt, die genaueste Angabe gewinnt: Werkzeug bzw. Assistent → Modus →
+    App (später) → Installation; die Höchst-Datenstufe folgt dem gewählten Anbieter. Ein Vorschlag entsteht als
+    **Entwurf in Schritten**, den SAFT in der Sitzung hält und nach jedem Schritt prüft. Ausgeführt wird nach
+    vollständiger Freigabe (Stufe A) oder Schritt für Schritt mit Freigabe je schreibendem Schritt (Stufe B); ein
+    freigegebener Rahmen, in dem der Agent selbstständig arbeitet (Stufe C), ist zurückgestellt. Die vorhandenen
+    Assistenten (Tabellen, Auswertungen, Dokumentvorlagen, App-Designer, Hilfe) bleiben als Formulare mit ihren eigenen
+    Rechten bestehen und werden mit ihrer Etappe zusätzlich Werkzeuge des Modus Gestalten; der App-Designer wird dessen
+    oberste Ebene und bearbeitet die Bereiche einer App nacheinander (APPS.md §7.1). *Warum:* Die beiden Tätigkeiten
+    unterscheiden sich in Gegenstand, Schreibweg, Akteur, Freigabe und Rücknahme (Daten über die Kennung, Nr. 50;
+    Struktur meist nicht). Ein gemeinsamer Agent hätte eine grosse Werkzeugliste mit schlechterer Trefferquote, und eine
+    Anwender-Sitzung könnte durch Missverständnis oder eingeschleusten Text Strukturänderungen vorschlagen. Ohne die
+    persönliche Definition bliebe „Routineaufgaben automatisch ablaufen lassen“ der Administration vorbehalten; mit
+    deklarierter Wirkung in Anwenderhand wäre Speichern eine Rechteausweitung. Eine Regel wirkt bei jedem Speichern
+    jeder Person, eine „persönliche“ Regel wäre Gestaltung für alle oder ein je Person verschiedenes Verhalten der
+    Tabelle. Schlanke Modelle haben sich für einzelne Assistenten bewährt, für den App-Designer nicht; die Wahl gehört
+    darum an das Werkzeug, nicht an die Installation. Der Entwurf in Schritten braucht kein Gesamtschema als Grammatik
+    und gibt dem Modell je Baustein eine prüfbare Rückmeldung. *Folge:* Das Werkzeugregister filtert nach Modus, dann
+    nach Recht, Datenstufe und Fähigkeitsprofil; der `ProcessValidator` lehnt `structure`-Befehle in Vorschlägen des
+    Modus Daten ab; ein Architekturtest sichert, dass dieser Modus den Akteur „deklarierte Wirkung“ nicht erreicht. Die
+    Aufgabenart „Prozess starten“ startet persönliche Definitionen als Arbeit der Eigentümerin (Nr. 19); `TaskType`
+    bleibt ohne Person. `process_definitions` bekommt Eigentümerin und „geteilt“ nach dem Muster der Auswertungen. Wer
+    keinen Modus des Agenten hat, arbeitet mit den Formularen wie heute. Ein Modus „System“ (Benutzer, Rollen,
+    Sicherung) bleibt zurückgestellt; persönliche Dokumentvorlagen sind ein eigenes Thema (B-212,
+    EdElling/SAFT-XT-planung#162).

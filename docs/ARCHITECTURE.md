@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 4 December 2026 (B-142 process concept; decisions up to no. 50) · For: core development, plugin development, AI agents
+As of: 4 December 2026 (B-142 process concept, assistant profiles; decisions up to no. 51) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -136,7 +136,8 @@ options per process. **Effects on the outside** (e-mail, webhooks, notifications
 `WriteContext::afterCommit()` or `Saft::afterCommit()` and run only after the commit of the outermost operation; a
 rolled-back operation leaves no e-mail behind.
 
-`WriteOptions` says who writes (`ui`, `plugin`, `import`, `copy`, `document`, `recompute`, `seed`, `work`, `direct`),
+`WriteOptions` says who writes (`ui`, `plugin`, `import`, `copy`, `document`, `recompute`, `seed`, `numbering`, `bulk`, `work`,
+`direct`),
 whether plugin events and log entries per record are wanted, which version is expected and whether the person
 overwrites deliberately ("Save anyway", recorded in the log). `DynamicRecord::save()`/`delete()` outside the writer
 **forward to it**, so that old code, seeders and plugins still get the transaction; application code calls the writer
@@ -175,9 +176,10 @@ shared interfaces** (`AppInterfaces`): single tables with selected fields, read-
 them, a contract (no deleting, renaming, withdrawing). An app can be exported as a definition `saft-app/1`, installed
 as a package and updated through a change plan (three-way comparison, classified safe/delicate/destructive).
 
-**Reading** records is protected today at the level of table and action (`data.<table>.view`). Row-level access
-(concept [`ROW_ACCESS.md`](concept/ROW_ACCESS.md), B-020) act since Z2b as the global scope `RowAccessScope` on `DynamicRecord`; the filter for query-builder read sites follows with Z2c (nos. 37–40, v0.12.0). In
-preparation, every read site is listed in `tests/Fixtures/read-sites.json` with a classification: `person` reads on
+**Reading** records is protected at the level of table and action (`data.<table>.view`) and can be restricted to
+rows per role: row-level access (concept [`ROW_ACCESS.md`](concept/ROW_ACCESS.md), B-020, nos. 37–41, since v0.12.0)
+acts as the global scope `RowAccessScope` on `DynamicRecord` and through `RowFilter::apply()` at query-builder read
+sites. For this, every read site is listed in `tests/Fixtures/read-sites.json` with a classification: `person` reads on
 behalf of the signed-in person (data view, detail tables, choosing links, documents, export, files, plugin API with
 authorization), `system` implements SAFT's own rules and must see all records (sums, uniqueness, sequential numbers,
 delete guard, snapshots, recomputation), `none` does not read. An architecture test keeps the list complete.
@@ -190,7 +192,7 @@ the plugin. Core classes are created through the container.
 | Extension | Contract | Registration |
 |---|---|---|
 | **Plugin** | `App\Plugins\SaftPlugin` (permissions, menu suggestions, required tables, pages, resources, widgets, manuals) | Composer package under `plugins/` or from its own repository with a `PluginServiceProvider`; dormant when dependencies are missing |
-| **Plugin API** | `App\Plugins\Api\*` (`Saft`, `DataTable`, events, `RecordListener`, `DataAction`, `FormulaFunction`, `FieldRule`, `DashboardWidget`, `Manual`) and the contracts marked `@api` | `ApiManifest` lists the guaranteed classes; `PluginApiContractTest` compares signatures with `plugin-api.json`; own version number (1.12), plugins state the version they require |
+| **Plugin API** | `App\Plugins\Api\*` (`Saft`, `DataTable`, events, `RecordListener`, `DataAction`, `FormulaFunction`, `FieldRule`, `DashboardWidget`, `Manual`) and the contracts marked `@api` | `ApiManifest` lists the guaranteed classes; `PluginApiContractTest` compares signatures with `plugin-api.json`; own version number (1.13), plugins state the version they require |
 | **Scheduled task type** | `App\Tasks\TaskType` (`key`, parameter fields, `run()` without a person) | `config/tasks.php` or `SaftPlugin::taskTypes()` |
 | **Work type** | `App\Work\WorkType` (`prepare()`, `step()`), optionally `WritesRecords`, `CleansUp`, `LongSteps`, `DescribesProgress` | `config/work.php` or `SaftPlugin::workTypes()`; started with `WorkService` or `Saft::startWork()` |
 | **Formula function** | `App\Plugins\Api\FormulaFunction` (name, arguments, evaluation in PHP; blocked for SQL when not translatable) | `SaftPlugin::formulaFunctions()` |
@@ -859,3 +861,45 @@ no. n".
     stays the header of bulk edits (no. 28, 29); the undo work is shared. *Why:* no. 29 assigned the general header per
     run ID to the run log of B-142; a separate table next to the instance would be a second truth about the same
     execution.
+
+51. **One assistant, two modes: data and design; personal objects belong to the person** (4 December 2026, B-051,
+    B-142, AI_AGENTS.md §13, PROCESSES.md §5.4 and §11; implemented from P6). The AI agent has **one runtime**
+    (provider contract, tool loop, session with turns as work, budget, audit, validator, proposal as data) and one
+    name in the interface, “Assistant”, with a visible mode. The **data** mode works on records of an existing app and
+    on the person's **personal objects**: own report (also on the dashboard), own run or process with a schedule, own
+    notification. The **design** mode works on what takes effect for everyone: tables, fields, roles with row access,
+    menus, shared reports, document templates, stored rules, runs and processes with a declared effect (no. 49); it
+    writes no records and works at data level 0. The boundary is therefore not content versus structure but “takes
+    effect for me” versus “takes effect for everyone”. Each app has two permissions, granted through roles
+    (*Assistant: work with data*, *Assistant: design the app*); the permission decides whether a mode is available, the
+    **place** decides which one applies (business application, or table designer, role form, editors, “Automation”,
+    app designer). A session has exactly one mode; its tools are strictly separated, commands of effect class
+    `structure` do not exist in data mode, not even for people who could run them by hand. A **personal definition**
+    is the third case next to no. 49: stored, with an owner (like `reports.owner_id`), it runs **as its owner** with
+    the owner's table and row permissions at run time (`scope: person`), also on a schedule, without a declared
+    effect; the mandatory limits of an agent proposal apply to every run, messages to the outside only up to a limit
+    per app (default 0), `user()` is the owner, and it rests while the account is deactivated. “Provide for everyone”
+    is a **request** that the app's administration reviews and approves in design mode. Rules come out of data mode
+    only as a request; the exception is the **personal notification** (event, condition, “notify me”), which changes
+    no data and only reports what the owner may see under row access. Model and provider are chosen along a chain, the
+    most specific setting wins: tool or assistant → mode → app (later) → installation; the maximum data level follows
+    the chosen provider. A proposal is built as a **draft in steps** that SAFT keeps in the session and validates
+    after every step. Execution follows a complete approval (level A) or goes step by step with an approval per
+    writing step (level B); an approved frame within which the agent works on its own (level C) is deferred. The
+    existing assistants (tables, reports, document templates, app designer, help) stay as forms with their own
+    permissions and additionally become tools of design mode with their stage; the app designer becomes its top level
+    and works through the areas of an app one after another (APPS.md §7.1). *Why:* the two activities differ in
+    subject, write path, actor, approval and undo (data through the run ID, no. 50; structure mostly not). A single
+    agent would have a large tool list with a lower hit rate, and a user session could propose structural changes
+    through a misunderstanding or injected text. Without the personal definition, “let routine tasks run
+    automatically” would stay with the administration; with a declared effect in users' hands, saving would be a
+    privilege escalation. A rule takes effect on every save by every person; a “personal” rule would be design for
+    everyone or table behaviour that differs per person. Lean models have proved themselves for individual assistants
+    but not for the app designer; the choice therefore belongs to the tool, not the installation. The draft in steps
+    needs no overall schema as a grammar and gives the model verifiable feedback per building block. *Consequence:*
+    the tool registry filters by mode, then by permission, data level and capability profile; the `ProcessValidator`
+    rejects `structure` commands in proposals of data mode; an architecture test ensures that this mode never reaches
+    the actor “declared effect”. The task type “start process” starts personal definitions as work of the owner
+    (no. 19); `TaskType` stays without a person. `process_definitions` gets owner and “shared” following the pattern
+    of reports. Whoever has no mode of the agent works with the forms as today. A “system” mode (users, roles,
+    backup) stays deferred; personal document templates are a separate topic (B-212, EdElling/SAFT-XT-planung#162).

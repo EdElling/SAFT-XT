@@ -1,6 +1,6 @@
 # Konzept: Regeln (Ereignisregeln über mehrere Tabellen) in SAFT XT
 
-Stand: 04.12.2026 (Teil von [PROCESSES.md](PROCESSES.md), #146) · erster Vorschlag 27.11.2026, §5 nachgeführt 01.12.2026 (B-184) und 03.12.2026 (B-166 E1) · Status: **Teil des Konzepts Prozesse und Befehle**; Läufe (§8), Etappen (§12) und offene Fragen (§13) sind nach PROCESSES.md umgezogen · Backlog: B-142 (EdElling/SAFT-XT-planung#27, ersetzt B-025)
+Stand: 04.12.2026 (Teil von [PROCESSES.md](PROCESSES.md), #146; nach dem Review vom selben Tag Beispiel in §9 im Format von PROCESSES.md §6, persönliche Benachrichtigung, Nr. 51) · erster Vorschlag 27.11.2026, §5 nachgeführt 01.12.2026 (B-184) und 03.12.2026 (B-166 E1) · Status: **Teil des Konzepts Prozesse und Befehle**; Läufe (§8), Etappen (§12) und offene Fragen (§13) sind nach PROCESSES.md umgezogen · Backlog: B-142 (EdElling/SAFT-XT-planung#27, ersetzt B-025)
 
 > **Nachgeführt 04.12.2026 (#146):** Aus der Regel-Engine ist eine Prozess-Engine mit Befehlskatalog geworden
 > ([PROCESSES.md](PROCESSES.md)). Eine Regel ist darin eine Definition der Art `rule`: sofort beim Speichern, ohne
@@ -88,11 +88,20 @@ Eine Regel ist eine Prozessdefinition der Art `rule` (PROCESSES.md §6). Sie geh
 | `updated` | Datensatz geändert, optional nur bei Änderung bestimmter Felder (`fields: ["status"]`) |
 | `deleted` | Datensatz gelöscht (in den Papierkorb) |
 | `scheduled` | entfällt als Auslöser einer Regel (04.12.2026): Zeitgesteuertes über viele Datensätze ist ein Lauf mit Zeitplan (PROCESSES.md §8.5) |
-| `manual` | Knopf in der Datenzeile bzw. Sammelaktion für die ausgewählten Datensätze, z. B. „Lieferung erzeugen“ (P2). Für die Verarbeitung einer selbst gesuchten Menge mit Parametern und Vorschau gibt es den **Lauf** (PROCESSES.md §8). |
+| `manual` | Knopf in der Datenzeile bzw. Sammelaktion für die ausgewählten Datensätze, z. B. „Lieferung erzeugen“ (P2). Für die Verarbeitung einer selbst gesuchten Menge mit Parametern und Vorschau gibt es den **Lauf** (PROCESSES.md §8). **Offen:** Eine Regel läuft sofort beim Speichern; ob der Knopf ein Lauf ohne Vorschau oder ein Prozess mit `@record` ist, klärt PROCESSES.md Frage 40. |
 
 Der häufigste Fall heisst „**Feld wechselt auf Wert**“. Dafür gibt es keinen eigenen Auslöser: Er wird mit `updated`
 (bzw. `created`) und der Bedingung `changed(status) and status = 'bestätigt'` umgesetzt. Die Oberfläche bietet ihn als
 Vorlage an.
+
+**Persönliche Benachrichtigung** (entschieden 04.12.2026, ARCHITECTURE Nr. 51, frühestens P2): Regeln legt die
+Verwaltung der App an, weil eine Regel bei jedem Speichern jeder Person wirkt; aus dem Modus Daten des Assistenten
+entsteht eine Regel nur als Antrag (PROCESSES.md §11). Die eine Ausnahme ist eine eng begrenzte Form für
+Anwenderinnen: Auslöser (angelegt, geändert), Bedingung und als einzige Aktion „mich benachrichtigen“ („Melde mir,
+wenn ein Bestand unter das Minimum fällt“). Sie hat eine Eigentümerin, ändert keine Daten, läuft nur in der Phase
+nachher und meldet nur Datensätze, die die Eigentümerin nach ihren Zeilenrechten sehen darf; die Bedingung liest
+darum mit `scope: person` der Eigentümerin, nicht der auslösenden Person. Sie braucht das Recht *Eigene
+Automatisierungen* der App.
 
 ### 4.2 Zeitpunkt: vorher oder nachher
 
@@ -158,11 +167,11 @@ Die Platzhalter in Texten nutzen dieselbe Mustache-Schreibweise wie die Dokument
 
 ### 7.1 Transaktion
 
-Speichern und **alle** Regeln vorher und nachher laufen in **einer Transaktion** der Datenverbindung. Scheitert eine
-Aktion (Regelverstoss, Prüfregel der Zieltabelle, Datenbankfehler), wird die **ganze Änderung zurückgerollt** und die
-Meldung wie bei `RecordRejected` angezeigt, mit dem Namen der Regel. Heute laufen nicht alle Speicherwege in einer
-Transaktion (z. B. das Formular in der Datenansicht). Die Engine muss deshalb sicherstellen, dass eine Transaktion
-offen ist, sobald für die Tabelle aktive Regeln mit Phase `after` bestehen.
+Speichern und **alle** Regeln vorher und nachher laufen in **einer Transaktion** des `RecordWriter` auf beiden
+Verbindungen (ARCHITECTURE Nr. 10). Scheitert eine Aktion (Regelverstoss, Prüfregel der Zieltabelle,
+Datenbankfehler), wird die **ganze Änderung zurückgerollt** und die Meldung wie bei `RecordRejected` angezeigt, mit
+dem Namen der Regel. Seit Nr. 11 öffnet der Writer diese Transaktion für jeden Speicherweg; die Engine braucht dafür
+nichts Eigenes.
 
 Benachrichtigungen, E-Mails und Webhooks gehen erst **nach dem Commit** hinaus (`afterCommit` bzw. Warteschlange).
 Wird die Änderung zurückgerollt, entsteht also keine Benachrichtigung.
@@ -205,7 +214,8 @@ den Listenern der Plugins**: Ein Plugin sieht damit die Werte, die eine Regel ge
 ### 7.5 Protokoll
 
 - Im **Änderungsprotokoll** bleibt `causer` die auslösende Person. Zusätzlich steht in den Eigenschaften
-  `via: rule` und der Schlüssel der Regel. Die Oberfläche zeigt dann „durch Regel *Lieferung anlegen*“.
+  `via: process` (die eine Herkunft für Regeln, Läufe und Prozesse, Nr. 47), dazu Art `rule`, Schlüssel und Version
+  der Regel. Die Oberfläche zeigt dann „durch Regel *Lieferung anlegen*“.
 - Ein **Regelprotokoll** (`rule_runs`, eine Regel hat keine Instanzzeile, PROCESSES.md §7.2) hält je Ausführung fest: Regel, Datensatz, Ergebnis (ausgeführt, Bedingung
   falsch, abgelehnt, Fehler), Kette und Dauer. Es lässt sich nach Wochen kürzen, wie die Läufe der Aufgaben
   (geplante System-Aufgabe). Erfolgreiche Läufe werden nur bei eingeschaltetem „Protokoll ausführlich“ festgehalten,
@@ -242,38 +252,34 @@ Grundtabelle (`custom_table_id`, für die schnelle Suche je Tabelle und Phase) u
 Tabelle `rule_runs`: `process_definition_id`, `version`, `table`, `record_key`, `trigger`, `outcome`, `message`, `chain_id`, `depth`,
 `duration_ms`, `user_id`, `created_at`.
 
-**Format** (Beispiel; seit 04.12.2026 `saft-process/1` mit `kind: rule`, vorher `saft-rule/1`, nichts davon gebaut).
-Felder stehen hier mit ihrem Namen. In der App-Definition werden sie wie bei den
+**Format** (Beispiel; seit 04.12.2026 `saft-process/1` mit `kind: rule`, vorher `saft-rule/1`, nichts davon gebaut;
+Aufbau wie PROCESSES.md §6). Felder stehen hier mit ihrem Namen. In der App-Definition werden sie wie bei den
 Auswertungen über stabile Schlüssel aufgelöst.
 
 ```json
 {
   "format": "saft-process/1",
   "kind": "rule",
-  "table": "auftraege",
-  "trigger": { "on": ["updated"], "fields": ["status"] },
+  "key": "lieferung-anlegen",
+  "trigger": { "on": "record", "table": "auftraege", "events": ["updated"], "fields": ["status"],
+               "when": "changed(status) and status = 'bestätigt'" },
   "phase": "after",
-  "condition": "changed(status) and status = 'bestätigt'",
-  "actions": [
-    {
-      "type": "create",
-      "table": "lieferungen",
-      "unless_linked": "auftrag",
-      "values": {
-        "auftrag": "id",
-        "kunde": "kunde",
-        "adresse": "kunde.adresse",
-        "status": "'offen'"
-      }
-    },
-    {
-      "type": "notify",
-      "roles": ["Versand"],
-      "message": { "de": "Neuer Auftrag {{nummer}} für {{kunde.name}} bereit zur Lieferung" }
-    }
+  "effect": [
+    { "command": "record.create", "table": "lieferungen" },
+    { "command": "notify" }
+  ],
+  "steps": [
+    { "block": "command", "command": "record.create", "table": "lieferungen", "unless_linked": "auftrag",
+      "values": { "auftrag": "id", "kunde": "kunde", "adresse": "kunde.adresse", "status": "'offen'" } },
+    { "block": "command", "command": "notify", "role": "Versand",
+      "text": { "de": "Neuer Auftrag {{nummer}} für {{kunde.name}} bereit zur Lieferung" } }
   ]
 }
 ```
+
+Eigen für Regeln sind `phase` und, in der Phase vorher, die Aktionen `reject` und `set` anstelle von Befehlen (§6,
+PROCESSES.md §6.2). Die Bedingung steht wie bei Prozessen in `trigger.when`; Aktionen der Phase nachher sind
+`command`-Blöcke.
 
 Der **`ProcessValidator`** (vormals `RuleValidator`, PROCESSES.md §6.5) prüft eine Regel vollständig gegen das
 Datenmodell:
@@ -292,7 +298,8 @@ als **Nutzung** (Usages): Umbenennen führt die Regel nach, Löschen wird verhin
 
 ### 10.1 Oberfläche
 
-*Administration › Regeln* (Liste je App, wie die anderen Admin-Listen mit App-Auswahl). Das Formular folgt dem Satz
+*Administration › Automatisierung › Regeln* (Liste je App, wie die anderen Admin-Listen mit App-Auswahl; PROCESSES.md
+§12). Das Formular folgt dem Satz
 „**Wenn** … **und** … **dann** …“:
 
 1. **Wenn:** Tabelle wählen, dann Ereignis (angelegt, geändert, gelöscht), optional „nur wenn sich diese Felder
@@ -315,7 +322,9 @@ Regel selbst gibt es einen Reiter „Letzte Ausführungen“ aus `rule_runs`.
 
 ### 10.2 KI-Assistent
 
-Mit dieser Struktur kann die KI mitarbeiten, ohne dass ihr Code vertraut werden muss:
+Mit dieser Struktur kann die KI mitarbeiten, ohne dass ihr Code vertraut werden muss. Regeln aus Worten sind Sache
+des Assistenten im **Modus Gestalten** (ARCHITECTURE Nr. 51, AI_AGENTS.md §13); im Modus Daten entsteht eine Regel nur
+als Antrag, dazu die persönliche Benachrichtigung (§4.1).
 
 - **Regel aus Worten:** „Wenn ein Auftrag bestätigt wird, soll eine Lieferung entstehen und der Versand Bescheid
   bekommen.“ Der Assistent kennt das Datenmodell der App (wie der Tabellen-Assistent) und das Schema `saft-process/1` und
