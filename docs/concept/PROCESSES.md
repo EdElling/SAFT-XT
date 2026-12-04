@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 04.12.2026, Fragen 10–18 entschieden am selben Tag; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen noch ohne Issues · Backlog: B-142
+Stand: 04.12.2026, Fragen 10–18 entschieden am selben Tag; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen noch ohne Issues · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -144,7 +144,8 @@ und `SaftPlugin::commands()`, wie `WorkType` und `TaskType`):
 | Protokoll | `process_steps`, Sitzung | Zählungen, Codes, Verweise; keine Datensatzwerte |
 
 Die Kartenarten sind ein geschlossener Satz, von SAFT gerendert: Zahl, Trefferliste, Datensatz, Auswahl, Vorschau
-vorher → nachher, Auswertung, Datei, Anleitung mit Links, Instanz, Fehler. Plugin-Befehle verwenden diese Arten.
+vorher → nachher, Änderungsplan (Strukturänderungen im Modus Gestalten: sicher, heikel, zerstörend), Auswertung,
+Datei, Anleitung mit Links, Instanz, Fehler. Plugin-Befehle verwenden diese Arten.
 
 Befehle mit `undo: none` und Wirkung `external` oder `structure` gelten als **heikel**: Der Prüfer setzt in Prozessen,
 die nicht von der Person selbst ausgelöst sind, einen Haltepunkt davor (6.5), und Agenten-Vorschläge zeigen sie einzeln.
@@ -694,13 +695,14 @@ erweitern. A1 ist die Etappe aus AI_AGENTS.md §8.
 | 3 | **A1 Assistent · Daten, beratend** | AI_AGENTS A1: `AgentClient`, Schleife, Sitzung mit Runden als Arbeit, Chat als Seitenleiste (nimmt B-211, #161 auf), Register nach Modus, Werkzeuge `schema`, `pages`, `validate`, lesende Befehle über den Projektor, Karten über Kennungen (Nr. 53), Antwort, Rückfrage und Anleitung mit Sprunglinks, Token-Budget und Audit (AI_AGENTS V11), Recht *Assistent: Daten bearbeiten*, Modell je Werkzeug und Modus (nimmt B-128, #34 auf), Satz Referenzanfragen (Frage 32) | P1a.1; B-172 (#20) | gross, in zwei Teilen | „Welche Buchungen haben keinen Beleg?“ → Zahl, Karte und Anleitung |
 | 4 | **P1b Rücknahme, Zeitplan, Belege** | Kopf je Kennung mit Rücknahme-Arbeit (gemeinsam mit `BulkUndo`), `create_each`, `@name`, `record.update_where`, `document.generate` mit Sammel-PDF/ZIP, Aufgabenart „Prozess starten“, flüchtige Definition als **persönliche Definition** speichern (Eigentümerin, Recht *Eigene Automatisierungen*, Start als Eigentümerin; Nr. 51) | P1a.2; Zeitplan auf Webspace: #54 | mittel | Rechnungslauf Musikschule (B-137), monatlicher Lauf, Rücknahme, persönliche Läufe |
 | 5 | **P6a.1 Ad-hoc-Läufe** | Entwurf in Schritten, `propose_process` für die Art `run`, Freigabe mit Grenzen (Stufen A und B), Herkunft `assistant`, Auswahlkarte mit Rückfluss als Parameter „Datensatz“ (Nr. 53), Fehler als Codes, `process.status`/`pause`, „für mich speichern“ und Antrag stellen aus dem Chat (Nr. 51) | A1, P1b | gross | Läufe aus Worten, eigene Routinen |
-| 6 | **P2 Regeln** | `kind: rule` nach RULES.md: Phase vorher (`reject`, `set`), nachher mit Befehlen in der Transaktion, `changed()`, `old()`, `user()`/`has_role()` mit Z4 (#142), sofortige Prüfung der Freigaben bei Änderungen an Rollen, Rechten und Konten (Frage 17), Ketten und Kreise, `rule_runs`, Probelauf, Formular „Wenn … dann“; persönliche Benachrichtigung (RULES.md §4.1) | P1a.2 | gross | Regeln ohne Plugin (Kurs voll, Lieferung anlegen, Mindestbestand) |
-| 7 | **P3 Wartepunkte und Menschen** | `kind: process`, `wait`, `human`, `call`, `process.start` aus Regeln, `repeat`, `process_waits`, `human_tasks`, Meine Aufgaben mit Widget, Aufgabenart „Prozesse fortsetzen“, Versionen, Kontrolle (7.7) | P2; Web-Cron #54 | gross | Freigabeabläufe, Fristen, Wiedervorlagen |
-| 8 | **P4 Ganze Fachanwendung** | Befehle für Auswertungen, Export, Import, Dokumente, Dateien, `mail`, `work.start` mit `DescribesParameters`, Strukturbefehle; Haltepunkte für heikle Befehle | P1b | mittel | Abläufe über Auswertungen, Import und Versand |
-| 9 | **P6a.2 Prozesse aus Worten** | `propose_process` für die Art `process` (Warten, Schritte für Menschen) und die Befehle aus P4 im Modus Daten | P6a.1, P3, P4 | mittel | Ad-hoc-Prozesse mit Freigaben und Fristen |
-| 10 | **P5 App-Definition und Editor** | Definitionen in `saft-app/1` (Export, Installieren, Aktualisieren, stabile Schlüssel), Blockeditor, Zusammenfassung in Sätzen für alle Arten, Nutzungen im Table-Designer | P3, **P6a.1**; i18n E3 #81 | mittel | Prozesse als Teil einer App |
-| 11 | **P6b Assistent · Gestalten** | Regeln, Läufe und Prozesse für alle aus Worten im Bereich „Automatisierung“, Anträge prüfen; die vorhandenen Assistenten (Tabellen, Auswertungen, Vorlagen) zusätzlich als Werkzeuge, der App-Designer als oberste Ebene (APPS.md §7.1); Recht *Assistent: App gestalten* (Nr. 51) | P6a.2, P5; #77; B-178 für den App-Designer | gross | Gestaltung einer App im Gespräch |
-| 12 | **P7 Nach aussen** | MCP (`laravel/mcp`) und REST-API (B-023, #26) über den Katalog, `webhook` (B-060, #51), Befehle aus Plugins (`SaftPlugin::commands()`) | P4 bzw. P6a.2 | offen | externe Agenten und Systeme |
+| 6 | **P6b.1 Assistent · Gestalten: App in Schritten** | Modus Gestalten auf der Laufzeit aus A1 (AI_AGENTS.md §13.8): Sitzung je App und Schritt, Vorschlagstypen als Vertrag, Fachkonzept je App als Wissensquelle, Schrittübersicht; Schritte Datenmodell (auch ergänzen), Auswertungen, Rollen mit Zeilenrechten, Menüs, Dokumentvorlagen (APPS.md §7.1, B-178 #42, B-139 #41); die vorhandenen Assistenten zusätzlich als Werkzeuge, ihre Formulare bleiben; Karte Änderungsplan (Nr. 53); Recht *Assistent: App gestalten*, Modell je Werkzeug (Nr. 51) | A1; steht nach P6a.1; wer gestalten darf: #77, bis dahin die Administration | gross, in mehreren Teilen | App im Gespräch aufbauen und ergänzen, Bereich für Bereich |
+| 7 | **P2 Regeln** | `kind: rule` nach RULES.md: Phase vorher (`reject`, `set`), nachher mit Befehlen in der Transaktion, `changed()`, `old()`, `user()`/`has_role()` mit Z4 (#142), sofortige Prüfung der Freigaben bei Änderungen an Rollen, Rechten und Konten (Frage 17), Ketten und Kreise, `rule_runs`, Probelauf, Formular „Wenn … dann“; persönliche Benachrichtigung (RULES.md §4.1) | P1a.2 | gross | Regeln ohne Plugin (Kurs voll, Lieferung anlegen, Mindestbestand) |
+| 8 | **P3 Wartepunkte und Menschen** | `kind: process`, `wait`, `human`, `call`, `process.start` aus Regeln, `repeat`, `process_waits`, `human_tasks`, Meine Aufgaben mit Widget, Aufgabenart „Prozesse fortsetzen“, Versionen, Kontrolle (7.7) | P2; Web-Cron #54 | gross | Freigabeabläufe, Fristen, Wiedervorlagen |
+| 9 | **P4 Ganze Fachanwendung** | Befehle für Auswertungen, Export, Import, Dokumente, Dateien, `mail`, `work.start` mit `DescribesParameters`, Strukturbefehle; Haltepunkte für heikle Befehle | P1b | mittel | Abläufe über Auswertungen, Import und Versand |
+| 10 | **P6a.2 Prozesse aus Worten** | `propose_process` für die Art `process` (Warten, Schritte für Menschen) und die Befehle aus P4 im Modus Daten | P6a.1, P3, P4 | mittel | Ad-hoc-Prozesse mit Freigaben und Fristen |
+| 11 | **P5 App-Definition und Editor** | Definitionen in `saft-app/1` (Export, Installieren, Aktualisieren, stabile Schlüssel), Blockeditor, Zusammenfassung in Sätzen für alle Arten, Nutzungen im Table-Designer | P3, **P6a.1**; i18n E3 #81 | mittel | Prozesse als Teil einer App |
+| 12 | **P6b.2 Automatisierung aus Worten** | Regeln, Läufe und Prozesse für alle aus Worten im Bereich „Automatisierung“, Anträge prüfen, Schritt „Aktionen“ des App-Designers (APPS.md §7.1.3) | P6b.1, P6a.2, P5; #77 | mittel | Regeln und Prozesse einer App im Gespräch |
+| 13 | **P7 Nach aussen** | MCP (`laravel/mcp`) und REST-API (B-023, #26) über den Katalog, `webhook` (B-060, #51), Befehle aus Plugins (`SaftPlugin::commands()`) | P4 bzw. P6a.2 | offen | externe Agenten und Systeme |
 
 **Warum diese Reihenfolge** (Frage 38): Der Agent ist der anspruchsvollste Abnehmer von Format und Prüfer; er soll
 Definitionen erzeugen, bevor Regeln und Prozesse das Format erweitern. P6a.1 braucht nur Datensatz-Befehle, `notify`
@@ -708,15 +710,20 @@ und `document.generate` und darum P1b, nicht P4. A1 liefert die Infrastruktur (S
 die P6a.1 voraussetzt, und für sich Zahlen, Karten und Anleitungen. Der Preis: Die Arbeit wechselt zweimal zwischen
 Engine und KI, und Regeln (P2) kommen nach dem ersten Assistenten.
 
+**P6b geteilt (04.12.2026):** Die Schritte des App-Designers für Datenmodell, Auswertungen, Rollen, Menüs und
+Dokumentvorlagen brauchen nur die Laufzeit aus A1 und die vorhandenen Assistenten; sie sind P6b.1 und stehen nach
+P6a.1. Nur „Regeln und Prozesse für alle aus Worten“ (P6b.2) setzt P5 und P6a.2 voraus. Damit die Laufzeit aus A1
+beide Modi trägt, gelten für ihren Detailplan die Anforderungen aus AI_AGENTS.md §13.8.
+
 **Regel: P5 erst nach P6a.1.** `saft-process/1` geht erst in App-Pakete, wenn ein Modell das Format mit dem Satz
 Referenzanfragen (Frage 32) erzeugt hat. Bis dahin darf es sich ohne Migrationspfad ändern.
 
 **Wo „P1a“ und „P6a“ steht** (ARCHITECTURE Nr. 47 bis 53, übrige Abschnitte): P1a meint P1a.1 und P1a.2 zusammen,
-P6a meint A1, P6a.1 und P6a.2. Aus Nr. 52 und Nr. 53 gehören der Kontext „Auswahl“, das Ausgabeschema und die Karte
+P6a meint A1, P6a.1 und P6a.2, P6b meint P6b.1 und P6b.2. Aus Nr. 52 und Nr. 53 gehören der Kontext „Auswahl“, das Ausgabeschema und die Karte
 Trefferliste zu P1a.1, der Projektor und die Karten im Chat zu A1, die Auswahlkarte mit Rückfluss zu P6a.1.
 
-**Im Planungs-Repository:** P1 bis P5 und P7 sind Etappen von B-142 (EdElling/SAFT-XT-planung#27), A1, P6a.1, P6a.2
-und P6b Etappen von B-051 (#47). Issues entstehen erst, wenn eine Etappe einem Milestone zugeteilt wird. Später und
+**Im Planungs-Repository:** P1 bis P5 und P7 sind Etappen von B-142 (EdElling/SAFT-XT-planung#27), A1, P6a.1, P6a.2,
+P6b.1 und P6b.2 Etappen von B-051 (#47). Issues entstehen erst, wenn eine Etappe einem Milestone zugeteilt wird. Später und
 an keine P-Etappe gebunden: lokales Modell und Datenstufe 3 (AI_AGENTS A5, B-052), Dokumente lokal (A4).
 
 **Prüfstein für den Assistenten (vermerkt 04.12.2026, B-214, EdElling/SAFT-XT-planung#164):** Zum Erproben des Assistenten
@@ -852,7 +859,8 @@ der Sitzung der genannten Etappe entschieden.
 38. **Reihenfolge der Etappen:** P6a setzte P4 voraus, A1 aus AI_AGENTS.md hatte keinen Platz in den P-Etappen, und
     P1a war mit Nr. 52 und Nr. 53 zu gross geworden. **Entschieden 04.12.2026:** P1a geteilt in P1a.1 (Befehle und
     Auswahl) und P1a.2 (Läufe), P6a in P6a.1 (Ad-hoc-Läufe, braucht nur A1 und P1b) und P6a.2. Reihenfolge: P1a.1 →
-    P1a.2 → A1 → P1b → P6a.1 → P2 → P3 → P4 → P6a.2 → P5 → P6b → P7; P5 erst nach P6a.1. A1 nimmt B-211 (#161) und
+    P1a.2 → A1 → P1b → P6a.1 → P6b.1 → P2 → P3 → P4 → P6a.2 → P5 → P6b.2 → P7; P5 erst nach P6a.1 (P6b am selben Tag
+    geteilt, P6b.1 nach P6a.1). A1 nimmt B-211 (#161) und
     B-128 (#34) auf. Verworfen: Regeln (P2) vor dem Assistenten, weil ein Modell Format und Prüfer dann erst nach
     einer weiteren Erweiterung des Formats erprobte. Beginn nach v0.15.0 (15).
 39. **Autonomie-Stufe C:** der „Auftrag“ als freigegebener Rahmen (AI_AGENTS.md §13.6). Zurückgestellt; setzt P1b

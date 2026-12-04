@@ -1,6 +1,6 @@
 # Architektur-Review: Voraussetzungen für KI-Agenten in SAFT XT
 
-Stand: 27.11.2026, nachgeführt 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146; Begriffe im Text angeglichen, Abschnitt 13 „Profile“ mit ARCHITECTURE Nr. 51; Auswahlsprache Nr. 52, Sichten eines Ergebnisses Nr. 53, Reihenfolge der Etappen in PROCESSES.md §15, Grundsätze als Nr. 54 bis 57) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
+Stand: 27.11.2026, nachgeführt 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146; Begriffe im Text angeglichen, Abschnitt 13 „Profile“ mit ARCHITECTURE Nr. 51; Auswahlsprache Nr. 52, Sichten eines Ergebnisses Nr. 53, Reihenfolge der Etappen in PROCESSES.md §15, Grundsätze als Nr. 54 bis 57, Anforderungen des Modus Gestalten in 13.8) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
 
 > **Nachgeführt 04.12.2026 (#146):** B-142 ist zur Prozess-Engine mit Befehlskatalog erweitert worden
 > ([PROCESSES.md](PROCESSES.md)). Der Text unten ist darauf angeglichen: (1) Die Werkzeugschicht (V2) wird aus dem
@@ -627,7 +627,8 @@ geht in die App-Definition `saft-app/1`; der Tabellen-Assistent schlägt die Bes
 Jede Etappe ist in einer Sitzung abschliessbar; A1 und A2 in je zwei Teilen. A2 kann vor A1 beginnen, weil Läufe auch
 ohne KI tragen. Die Etappen beschreiben den Modus Daten; der Modus Gestalten ist P6b (Abschnitt 13.7). **Entschieden
 04.12.2026 (PROCESSES.md Frage 38):** Die massgebliche Reihenfolge steht in PROCESSES.md §15: P1a.1 (Befehle und
-Auswahl) → P1a.2 (Läufe) → **A1** → P1b → **P6a.1** (Ad-hoc-Läufe) → P2 → P3 → P4 → P6a.2 → P5 → P6b → P7. A1 setzt
+Auswahl) → P1a.2 (Läufe) → **A1** → P1b → **P6a.1** (Ad-hoc-Läufe) → **P6b.1** (App in Schritten) → P2 → P3 → P4 → P6a.2 → P5 →
+P6b.2 → P7. A1 setzt
 nur P1a.1 und die Feldbeschreibungen (B-172) voraus und nimmt den Chat als Seitenleiste (B-211) und das Modell je
 Assistent (B-128) auf. A4 (Dokumente lokal), A5 (lokales Modell, Stufe 3) und A6 (jetzt P7) folgen danach.
 
@@ -872,5 +873,28 @@ persönliche Definition speichern: erst erkunden, dann Routine.
 - Mit ihrer Etappe werden sie zusätzlich Werkzeuge des Modus Gestalten. Der **App-Designer** wird dessen oberste
   Ebene und bearbeitet die Bereiche einer App nacheinander, zuerst das Datenmodell (APPS.md §7.1, B-178).
 - Der Modus Daten entsteht in **A1** (beratend), **P6a.1** (Ad-hoc-Läufe) und **P6a.2** (Prozesse aus Worten), der
-  Modus Gestalten in **P6b**; Reihenfolge und Voraussetzungen in PROCESSES.md §15.
+  Modus Gestalten in **P6b.1** (App in Schritten, nach P6a.1) und **P6b.2** (Automatisierung aus Worten, nach P5);
+  Reihenfolge und Voraussetzungen in PROCESSES.md §15.
 - Ein Modus „System“ (Benutzer, Rollen, Sicherung; Frage 7) bleibt zurückgestellt.
+
+### 13.8 Anforderungen des Modus Gestalten an die gemeinsame Laufzeit
+
+Der App-Designer in Schritten (APPS.md §7.1) verlangt als Rahmen fast genau das, was A1 für den Modus Daten baut:
+Sitzung, Vertrag je Schritt, Entwurf über mehrere Runden, Fachkonzept im Kontext, Modell je Schritt. Damit P6b.1 die
+Laufzeit aus A1 ohne Umbau nutzt, gelten für den Detailplan von A1 fünf Anforderungen (festgehalten 04.12.2026):
+
+1. **Die Sitzung trägt Modus und Kontext.** Der Kontext ist nicht nur die App, sondern auch Schritt und Gegenstand
+   (eine Tabelle, eine Rolle, eine Vorlage). Ein eigenes Sitzungsmodell neben `app_drafts` für den Designer entsteht
+   nicht; `app_drafts` geht mit P6b.1 darin auf oder bleibt der Entwurf des Schritts „Datenmodell“.
+2. **Vorschlagstypen sind ein Vertrag.** Die Prozessdefinition ist ein Typ; Tabelle, Auswertung, Rolle, Menü und
+   Dokumentvorlage sind weitere. Jeder Typ bringt Schema, Prüfer, Vorschau (Karte) und Anwenden mit; freigegeben wird
+   ein eingefrorenes Objekt (Nr. 54).
+3. **Der Entwurfsspeicher ist allgemein**, nicht an Prozesse gebunden (13.5).
+4. **Wissensquellen je App im Kontext.** Fachkonzept, App-Beschreibung und Handbuch der App gehen als gecachte Blöcke
+   mit, für beide Modi (Muster `KnowledgeSource` der Hilfe).
+5. **Eine Kartenart für Strukturänderungen.** Zum geschlossenen Satz aus Nr. 53 gehört der Änderungsplan (sicher,
+   heikel, zerstörend), nicht nur „vorher → nachher“ für Datensätze.
+
+Unabhängig von den Etappen und früher möglich: das Fachkonzept je App (Speichern, Fassungen, Ansehen) und der
+Entwicklerweg aus APPS.md §7.1.6 (b), also `saft-app/1` im Entwickler-Kontext und ein Konsolenbefehl zum Prüfen und
+Installieren einer Definition.

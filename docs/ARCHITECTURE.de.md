@@ -1017,6 +1017,10 @@ durch Nr. n“ markiert.
     Stufe 3. Ein alter Chat zeigt bei Karten den heutigen Stand; Zahlen bleiben die von damals. Die Schwelle für
     kleine Anzahlen (AI_AGENTS.md Frage 1) hat ihren einen Ort im Projektor. Eigene Kartenarten für Plugins und
     „Schreiben nur über einen Vorschlag“ für externe Agenten (PROCESSES.md Frage 30) bleiben offen bis P7.
+    *Nachtrag (04.12.2026):* Zum geschlossenen Satz der Kartenarten gehört der **Änderungsplan** für
+    Strukturänderungen im Modus Gestalten (sicher, heikel, zerstörend, Nr. 6), nicht nur „vorher → nachher“ für
+    Datensätze. Die Laufzeit aus A1 trägt beide Modi; die Anforderungen des Modus Gestalten stehen in AI_AGENTS.md
+    §13.8.
 
 54. **Das Modell übersetzt, SAFT führt aus; freigegeben wird ein eingefrorenes Objekt** (04.12.2026, B-051,
     AI_AGENTS.md §5.1 und §9 Vorschläge 1 und 5; gilt für die bestehenden Assistenten schon heute, für den Agenten ab

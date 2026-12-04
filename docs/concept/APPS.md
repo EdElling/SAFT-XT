@@ -1,6 +1,6 @@
 # Konzept: Apps (Fachanwendungen) in SAFT XT
 
-Stand: 18.11.2026 · Status: abgestimmt, Etappe 1a in Planung · Backlog: B-107 · 27.11.2026 ergänzt um 7.1 (Ausbau des KI-App-Designers: Fachkonzept und Schritte, Vorschlag zur Diskussion, B-178) · 04.12.2026 Einordnung von 7.1 in den Modus Gestalten (Nr. 51)
+Stand: 18.11.2026 · Status: abgestimmt, Etappe 1a in Planung · Backlog: B-107 · 27.11.2026 ergänzt um 7.1 (Ausbau des KI-App-Designers: Fachkonzept und Schritte, Vorschlag zur Diskussion, B-178) · 04.12.2026 Einordnung von 7.1 in den Modus Gestalten (Nr. 51), Nutzenfrage 7.1.6 entschieden, Etappe P6b.1
 
 ## 1. Ziel
 
@@ -222,12 +222,16 @@ für nicht gespeicherte Tabellen nachbauen und dauerhaft mitpflegen. Grobe Umbau
 
 ### 7.1 Ausbau: Fachkonzept und Schritte (Vorschlag, 27.11.2026)
 
-Stand: **Vorschlag zur Diskussion, nicht Prio 1** (B-178). Zuerst ist die Nutzenfrage zu entscheiden (7.1.6).
+Stand: **Richtung entschieden 04.12.2026, Umsetzung als Etappe P6b.1** nach P6a.1 (PROCESSES.md §15; B-178). Die
+Nutzenfrage (7.1.6) ist entschieden: Administratoren ohne Entwickler sind Zielgruppe. Die Fragen in Abschnitt 10
+bleiben offen und werden in der Sitzung der Etappe entschieden.
 
 **Nachgeführt 04.12.2026 (ARCHITECTURE Nr. 51):** Der Assistent hat zwei Modi, Daten und Gestalten (AI_AGENTS.md
 §13). Der App-Designer in Schritten ist die **oberste Ebene des Modus Gestalten**: Er bearbeitet die Bereiche einer
 App nacheinander, zuerst das Datenmodell, und ruft je Schritt den passenden Assistenten als Werkzeug auf
-(PROCESSES.md P6b). Die Formulare der einzelnen Assistenten bleiben daneben bestehen. Modell und Anbieter werden je
+(PROCESSES.md P6b.1 für die Schritte 1 bis 5, P6b.2 für Schritt 6 „Aktionen“). Der Rahmen aus 7.1.5 (Sitzung je
+Schritt, Vertrag je Schritt, Entwurf) ist die Laufzeit des Assistenten aus A1, kein eigener Bau; die Anforderungen
+dazu stehen in AI_AGENTS.md §13.8. Die Formulare der einzelnen Assistenten bleiben daneben bestehen. Modell und Anbieter werden je
 Werkzeug gewählt; für die einzelnen Assistenten hat sich ein schlankes Modell bewährt, für den Entwurf einer ganzen App
 in einer Antwort nicht.
 
@@ -276,7 +280,7 @@ getrennte Sitzungen die natürliche Form, und die Schritte gehen auch für insta
 | 3 Rollen | Rollen mit Rechten je Tabelle und ausgeblendeten Menüs | eine Fachrolle mit allen Rechten, automatisch | Rollen-Assistent: Schema, Prüfung, Vorschau als Differenz; weist nie Mitglieder zu. Nach B-020 (Zeilenrechte erweitern die Rolle) |
 | 4 Menüs | Gruppen und Reihenfolge, auch der Auswertungen | Menügruppen im Entwurf, Untermenü „Auswertungen“ | Assistent auf den bestehenden Menüs der App |
 | 5 Dokumentvorlagen | Vorlagen vorschlagen, erzeugen, Grundtabelle und Ablagefeld zuordnen | `TemplateAssistant` (B-124 D2a) | Vorschlagsliste und Zuordnung (B-139 geht hier auf) |
-| 6 Aktionen | Ereignisregeln und Läufe vorschlagen | – | nach B-142; dasselbe wie `propose_process` im Modus Gestalten (AI_AGENTS.md V2 und §13, PROCESSES.md P6b) |
+| 6 Aktionen | Ereignisregeln und Läufe vorschlagen | – | nach B-142; dasselbe wie `propose_process` im Modus Gestalten (AI_AGENTS.md V2 und §13, PROCESSES.md P6b.2) |
 | weitere | Beispieldaten zum Prüfen von Auswertungen und Vorlagen; Handbuch der App | Handbuch je App und Sprache | je ein eigener Schritt, später |
 
 Reihenfolge: Datenmodell zuerst, danach frei wählbar und wiederholbar. Menüs sinnvoll nach Auswertungen, weil diese
@@ -334,7 +338,10 @@ Beide Wege treffen sich in der App-Definition. Daraus folgen zwei mögliche Inve
   und Installieren einer Definition (fehlt; die Musikschule installiert der Seeder), später der MCP-Server (B-033).
   Deutlich kleiner als (a) und nützt auch Plugins.
 
-**Vorschlag:** Zuerst die Zielgruppe entscheiden. (b) ist klein und unabhängig. Aus (a) trägt das Fachkonzept auch
+**Entschieden 04.12.2026:** (a) wird gebaut, als oberste Ebene des Modus Gestalten (ARCHITECTURE Nr. 51, Etappe
+P6b.1); Zielgruppe sind Administratoren ohne Entwickler. (b) bleibt daneben sinnvoll und ist früher möglich.
+
+**Vorschlag vom 27.11.2026:** Zuerst die Zielgruppe entscheiden. (b) ist klein und unabhängig. Aus (a) trägt das Fachkonzept auch
 für sich: Es dokumentiert die App und kann dem Coding-Agenten mit dem Paket mitgegeben werden. Die Schritte 2 bis 6
 erst bauen, wenn feststeht, dass Administratoren ohne Entwickler die Zielgruppe sind.
 
@@ -373,7 +380,9 @@ Zum Ausbau des KI-App-Designers (7.1, B-178, 27.11.2026):
 
 1. **Nutzen und Zielgruppe (7.1.6):** Bringt der Ausbau genug, wenn ein Entwickler dasselbe mit einem Coding-Agenten
    gleich gut oder besser erreicht, samt Plugins? Für wen wird der Designer gebaut: Administratoren ohne Entwickler,
-   oder genügt der gestärkte Entwicklerweg (b)?
+   oder genügt der gestärkte Entwicklerweg (b)? **Entschieden 04.12.2026:** Administratoren ohne Entwickler sind
+   Zielgruppe; der Ausbau kommt als Etappe P6b.1 im Modus Gestalten (7.1, ARCHITECTURE Nr. 51). Der Entwicklerweg (b)
+   bleibt daneben sinnvoll.
 2. **Rückkehr zum Datenmodell:** Reichen Ergänzungen (7.1.4), oder soll der Designer Vorhandenes auch ändern und
    entfernen können (Änderungsplan mit Konflikten und Datenprüfung)?
 3. **PDF als Fachkonzept:** Textextraktion in SAFT (neue Abhängigkeit) oder einmaliges Lesen durch das Modell? Oder

@@ -975,6 +975,9 @@ no. n".
     old chat shows today's state in cards; numbers stay those of the time. The threshold for small counts
     (AI_AGENTS.md question 1) has its one place in the projector. Custom card kinds for plugins and “writing only
     through a proposal” for external agents (PROCESSES.md question 30) stay open until P7.
+    *Addendum (4 December 2026):* the closed set of card kinds includes the **change plan** for structural changes
+    in design mode (safe, delicate, destructive, no. 6), not only “before → after” for records. The runtime from A1
+    carries both modes; the requirements of design mode are listed in AI_AGENTS.md §13.8.
 
 54. **The model translates, SAFT executes; what is approved is a frozen object** (4 December 2026, B-051,
     AI_AGENTS.md §5.1 and §9 proposals 1 and 5; already true for the existing assistants, for the agent from A1).
