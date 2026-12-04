@@ -481,6 +481,21 @@ php artisan optimize && php artisan filament:optimize && php artisan up
 The second command empties the database from `APP_DATA_SCHEMA` and names it in its first line – check the name.
 Alternatively empty or recreate both databases in the customer portal and update the credentials in `.env`.
 
+**Script for the demo:** [`scripts/strato-demo-reset.sh`](../../scripts/strato-demo-reset.sh) combines these steps,
+with a confirmation prompt and a backup before every change. Copy it to the home directory once
+(`cp ~/saft/scripts/strato-demo-reset.sh ~/`), because switching to a release without the script removes it from the
+checkout; outside the SAFT folder it looks for SAFT in `~/saft` (otherwise `SAFT_DIR=…`). Without arguments it shows a help page.
+
+| Call | Effect |
+|---|---|
+| `./strato-demo-reset.sh daten` | reset the data of the demo apps like the task *Reset app data*; users, roles and settings stay |
+| `./strato-demo-reset.sh neu` | like “Setting up afresh” above, plus loading the demos (`DEMO_SEEDERS`) and switching on the example plugins |
+| `… --update`, `… --tag=v0.13.0`, `… --main` | first switch to the newest release, a given release or the latest commit of `main`, `composer install` and `migrate` (in maintenance mode) |
+| `./strato-demo-reset.sh restore` | bring back the state before the last run: load its backup into both databases, put the files back and check out the version of that time (`--file=<backup>.sql` for another backup; only backups made with `DB_BACKUP_METHOD=php`) |
+
+If a run fails, SAFT stays in maintenance mode; `restore` then brings back the state before it. Backup and version of the
+last run are stored in `storage/backups/saft-demo-reset.state`.
+
 **Updates** (procedure as in [section 9](#9-installing-updates), with the command-line PHP):
 
 ```bash

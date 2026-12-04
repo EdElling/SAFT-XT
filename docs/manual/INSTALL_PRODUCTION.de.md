@@ -485,6 +485,21 @@ php artisan optimize && php artisan filament:optimize && php artisan up
 Der zweite Befehl leert die Datenbank aus `APP_DATA_SCHEMA` und nennt sie in der ersten Zeile – prüfen Sie den Namen.
 Alternativ beide Datenbanken im Kundenportal leeren oder neu anlegen und die Zugangsdaten in `.env` nachtragen.
 
+**Skript für die Demo:** [`scripts/strato-demo-reset.sh`](../../scripts/strato-demo-reset.sh) fasst diese Schritte
+zusammen, mit Rückfrage und einer Sicherung vor jeder Änderung. Kopieren Sie es einmal ins Home-Verzeichnis
+(`cp ~/saft/scripts/strato-demo-reset.sh ~/`), denn ein Release ohne das Skript entfernt es beim Wechsel aus dem
+Checkout; ausserhalb des SAFT-Ordners sucht es SAFT in `~/saft` (sonst `SAFT_DIR=…`). Ohne Angaben zeigt es eine Hilfe.
+
+| Aufruf | Wirkung |
+|---|---|
+| `./strato-demo-reset.sh daten` | Daten der Demo-Apps zurücksetzen wie die Aufgabe *App-Daten zurücksetzen*; Benutzer, Rollen und Einstellungen bleiben |
+| `./strato-demo-reset.sh neu` | wie oben „Neu aufsetzen“, dazu die Demos (`DEMO_SEEDERS`) einspielen und die Beispiel-Plugins einschalten |
+| `… --update`, `… --tag=v0.13.0`, `… --main` | vorher auf das neueste Release, ein bestimmtes Release bzw. den letzten Commit von `main` wechseln, `composer install` und `migrate` (im Wartungsmodus) |
+| `./strato-demo-reset.sh restore` | den Stand vor dem letzten Lauf zurückholen: dessen Sicherung in beide Datenbanken einspielen, Dateien zurücklegen und die damalige Version auschecken (`--file=<sicherung>.sql` für eine andere Sicherung; nur Sicherungen mit `DB_BACKUP_METHOD=php`) |
+
+Bricht ein Lauf ab, bleibt SAFT im Wartungsmodus; `restore` holt dann den Stand davor zurück. Sicherung und Version des
+letzten Laufs stehen in `storage/backups/saft-demo-reset.state`.
+
 **Updates** (Ablauf wie in [Abschnitt 9](#9-updates-einspielen), mit dem Kommandozeilen-PHP):
 
 ```bash
