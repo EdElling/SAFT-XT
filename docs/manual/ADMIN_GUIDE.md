@@ -114,9 +114,10 @@ last tab **Permissions outside this app** (with a warning sign). Tabs without co
   **Text** (single-line text and number sequence) only compares with `=` and `<>`, ignoring upper and lower case,
   otherwise exactly: `course_type.label = 'single 45'` matches “Single 45” but not “Single45” or “Single 45 ”; accents
   count (é is not e). Below a condition with text, a hint says that text comparisons use no index, and “No record in
-  … has … – check the spelling” appears when a value currently occurs nowhere (only a hint; saving still works). The **building blocks** below the
-  input insert fields, paths via relations, system columns, child tables and functions with a click; the **shortcut
-  “like the master table”** writes `master(relation)`: a detail table (e.g. *Lessons*) thereby takes over the
+  … has … – check the spelling” appears when a value currently occurs nowhere (only a hint; saving still works). **Editor** above the
+  input opens the formula editor (as for computed fields): its building blocks insert fields, paths via relations,
+  system columns, child tables, comparisons and the row-access functions with a click, and the check below shows the
+  condition in words; the **shortcut “like the master table”** writes `master(relation)`: a detail table (e.g. *Lessons*) thereby takes over the
   restriction of its master table (*Courses*) – a change there applies to all. The condition is checked while typing
   (errors with position), the **summary in words** above the input says what it means (“Only Courses where
   ‘Responsible’ is the signed-in person.”). The **test count** tells for a selectable person (member of the role,
@@ -143,8 +144,8 @@ last tab **Permissions outside this app** (with a warning sign). Tabs without co
   appears below the first. It applies in addition to the first for creating, changing, deleting and restoring; empty
   means all visible records. Example for *Courses*: above `teacher.user = user()`, below
   `course_type.label = 'Single 45'` – the teacher sees all own courses but changes and deletes only individual
-  lessons. The summary names both (“Change and delete only if …”), the test count adds “Of these, changeable: …”. The
-  building blocks insert into the field clicked last. In the list, details, detail table and recycle bin, **Edit**,
+  lessons. The summary names both (“Change and delete only if …”), the test count adds “Of these, changeable: …”.
+  Each of the two conditions has its own **Editor**. In the list, details, detail table and recycle bin, **Edit**,
   **Delete** and **Restore** only appear on records the person may change or delete (one query per page); with
   several roles, first and second condition apply together per role, and one role with the permission is enough.
 
@@ -475,6 +476,7 @@ rules.
   **Explanation** box on the right shows its syntax with an example or its data type (for select fields the stored
   values). On the right is the formula, below it the running check with the result type and, collapsed, "Help on
   formulas" sentence by sentence. Only functions allowed here are offered (not `today()` and `now()`, for example).
+  The same editor is used for "Assign when", row permissions and reports, each with the building blocks of that place.
   **Apply** puts the formula into the form; the result type adapts. Result, digits and decimal places are in one row at
   the top. When creating a new table only the fields further up in the form are listed.
 - **Check:** While you type, SAFT reports errors with their position (e.g. "Character 9: Unknown field “price”") or
@@ -566,9 +568,9 @@ field then stays empty on creation, and SAFT assigns the number on the **first s
 also when editing an existing record. After that the number is fixed, even if the condition is no longer true later.
 This way drafts get no number, and discarded drafts leave no gaps. Empty means: assign on creation.
 
-- **Building blocks and checking** as for a computed field: a click inserts a field (for choice fields the stored values
-  appear in the tooltip), an operator or a function; errors appear while typing, otherwise "Condition OK – depends on:
-  …". **Help on the condition** sums up the rules.
+- **Formula editor and checking** as for a computed field: **Editor** above the field offers the fields (for choice
+  fields the stored values appear in the explanation), operators and functions as building blocks; errors appear while
+  typing, otherwise "Condition OK – depends on: …". **Help on the condition** in the editor sums up the rules.
 - The condition only reads fields of the same record, **no computed fields** and **no sums** over other tables: it is
   checked before the formulas. It already sees values a plugin sets when saving.
 - The **reference date** is the time of assignment or the chosen date field at that moment.

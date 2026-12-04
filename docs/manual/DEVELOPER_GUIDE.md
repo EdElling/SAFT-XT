@@ -692,7 +692,7 @@ public function formulaFunctions(): array
         minArguments: 1,
         maxArguments: 1,
         evaluate: static fn (array $args): string => SwissChecks::roundToFiveRappen($args[0]),
-        description: __('ch-pruefungen::pruefungen.functions.rappen'),   // tooltip in the input help
+        description: __('ch-pruefungen::pruefungen.functions.rappen'),   // explanation in the formula editor
     )];
 }
 ```
@@ -719,11 +719,14 @@ public function formulaFunctions(): array
   `Evaluator` a date is the text `YYYY-MM-DD[ HH:MM:SS]`; only a number is rounded.
 - **Formula editor (B-209, ARCHITECTURE no. 46):** a formula input is `App\Filament\Forms\Components\FormulaEditor`
   (a textarea) with `->context(fn (Get $get): FormulaContext => …)`. The `App\DynamicData\Formula\FormulaContext`
-  names the place (`FormulaContextKind`: `Field`, `BulkChange`, `Condition`), the title, the field groups
+  names the place (`FormulaContextKind`: `Field`, `BulkChange`, `Condition`, `Report`, `ReportCalc`, `RowAccess`), the title, the field groups
   (`FormulaContext::tableGroups()` for a table), the check (`Closure(string): array{state, message}`), the app (plugin
   functions) and optionally an example result. Which functions the editor offers follows from
   `FormulaContextKind::functions()`; `FormulaSpecTest` compares it with the function matrix. A new function thus only
-  appears where the matrix allows it; its explanation lives in `tables.formula.tips.<name>`.
+  appears where the matrix allows it; its explanation lives in `tables.formula.tips.<name>` (row access:
+  `row_access.form.tips.<name>`). Operators per place come from `FormulaContextKind::operators()` (reports
+  `+ − × ÷ ( ) ;`, row access only comparisons, `and`/`or` and brackets); plugin functions only where PHP computes
+  (`offersPlugins()`).
 - **Name:** lowercase letters, digits and `_`; built-in functions (`round`, `sum` …) cannot be replaced. If two plugins
   use the same name, the first by ID applies – `saft:plugins --check` reports the conflict.
 - The function appears in the formula editor under **Functions from plugins**. It is not available in the
@@ -1176,8 +1179,8 @@ searches the attributes as text and fails when a `person` file has no test or an
 
 **Row access in the role form, view as person, app definition (B-020 Z2d, no. 37/40).**
 `App\Filament\Resources\Roles\Schemas\RowRestrictionFields` builds, in the “Row permissions” tab, a row per table with a permission in the “Table permissions” tab (matrix
-`->live()`, falling back to the saved permissions while loading) with a formula input (textarea with `data-formula-input`, building blocks from `filament.components.formula-picker`,
-shortcut `master(relation)`), checks while typing via `RowFilterAnalyzer::compile()` and stores the tree in
+`->live()`, falling back to the saved permissions while loading) with a formula input (`FormulaEditor` in the `RowAccess` context, building blocks including the shortcut
+`master(relation)`, check in the editor with the summary in words), checks while typing via `RowFilterAnalyzer::compile()` and stores the tree in
 `RowRestriction` (`saveRelationshipsUsing`; the textarea is not dehydrated). The summary in words comes from
 `RowFilterSummary` using the tree and the texts `row_access.summary.*`; the test count comes from `RowRestrictionProbe`
 via `RowAccess::ruleForPerson($person, $table, $tree)` – the one method that builds a rule for **another** person

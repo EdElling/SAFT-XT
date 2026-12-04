@@ -543,16 +543,18 @@ contati.
   *volume d’acquisto* = somma di `[Quantità] × [Articolo › Prezzo d’acquisto]`.
 - **＋ Colonna calcolata** (sotto «Colonne dell’elenco», solo negli elenchi senza valori) mostra il risultato per ogni
   record, ad es. *margine* = `[Prezzo di vendita] − [Prezzo d’acquisto]`. La colonna si può ordinare ed esportare.
-- **Nella finestra di dialogo** i campi numerici raggiungibili compaiono come pulsanti – anche i campi delle tabelle
-  superiori come «Articolo › Prezzo d’acquisto»; un clic inserisce `[etichetta]` alla posizione del cursore. Ci sono
-  inoltre pulsanti per `+ − × ÷ ( ) ;` e le funzioni `round(x; decimali)`, `roundup(x; decimali)` (per eccesso), `rounddown(x; decimali)` (per difetto), `abs(x)`, `min(a; b)`, `max(a; b)` e
+- **Editor di formule:** **Editor** sopra il campo della formula apre una finestra di dialogo con elementi: i campi
+  numerici raggiungibili – anche i campi delle tabelle superiori come «Articolo › Prezzo d’acquisto» –, inizialmente
+  chiusi; un clic inserisce `[etichetta]` alla posizione del cursore. Ci sono inoltre gli operatori `+ − × ÷ ( ) ;` e
+  le funzioni `round(x; decimali)`, `roundup(x; decimali)` (per eccesso), `rounddown(x; decimali)` (per difetto), `abs(x)`, `min(a; b)`, `max(a; b)` e
   `coalesce(x; sostituto)`. Invece di `×` e `÷` si possono digitare `*` e `/`.
-  I campi delle tabelle superiori mostrano solo ciò che potete vedere: se il record superiore vi è nascosto, il valore è
-  vuoto e quindi anche il risultato della formula.
+  Quando il mouse punta su un elemento, il riquadro a destra lo spiega; sotto, il controllo avviene durante la
+  digitazione. **Applica** inserisce la formula nel campo. I campi delle tabelle superiori mostrano solo ciò che potete
+  vedere: se il record superiore vi è nascosto, il valore è vuoto e quindi anche il risultato della formula.
 - **Date:** `days_between([Inizio]; [Fine])` conta i giorni di calendario dall’inizio alla fine (negativo se la fine è
   precedente); con data e ora conta solo la data. Invece di un campo si può usare `today()` – la data di oggi nel fuso
   orario dell’applicazione, ricalcolata a ogni apertura del report – oppure una data fissa `'2026-12-31'`. I campi data
-  formano un gruppo a sé nella finestra di dialogo, con i pulsanti `days_between` e `today`. Esempi: *In ritardo* =
+  formano un gruppo a sé nell’editor di formule, con le funzioni `days_between`, `add_days`, `today` e `now`. Esempi: *In ritardo* =
   `days_between([Scadenza]; today())`, *durata media* = media di `days_between([Inizio]; [Fine])`.
   **`add_days([Data]; n)`** dà una data n giorni dopo (n può essere negativo), ad es. *Pagabile entro* =
   `add_days([Data fattura]; 30)`; `now()` è la data e l’ora attuali. Una colonna con risultato data mostra una data;
@@ -581,9 +583,9 @@ riassunti – ad es. *budget per pubblicazione* = budget del progetto ÷ numero 
 **＋ Indicatore dai valori** (sotto «Valori», appena c’è un valore). Calcola per riga del risultato *dopo* il
 riepilogo:
 
-- I pulsanti della finestra di dialogo inseriscono gli altri **valori** (ad es. «Numero di record») e i **campi numerici
+- L’editor di formule offre come elementi gli altri **valori** (ad es. «Numero di record») e i **campi numerici
   raggruppati** sotto «Colonne dell’elenco» (ad es. «Progetto › Budget (CHF)»), che hanno esattamente un valore per
-  riga. Non sono possibili i campi data con un livello e i testi, né un altro indicatore dai valori.
+  riga. Non sono possibili i campi data con un livello e i testi, né un altro indicatore dai valori; qui non ci sono funzioni di data.
 - Operatori, funzioni, controllo durante l’inserimento, etichetta e decimali come per un valore calcolato; una divisione
   per 0 dà un risultato vuoto. Nella struttura l’indicatore è contrassegnato da **Σƒ**; si può ordinare ed esportare e
   funziona anche in tabelle incrociate e grafici.

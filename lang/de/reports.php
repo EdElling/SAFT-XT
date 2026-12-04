@@ -109,7 +109,6 @@ return [
             'placeholder' => '[Durchschnitt Budget] ÷ [Anzahl Datensätze]',
             'help' => 'Werte in eckigen Klammern; Rechenzeichen + − × ÷ (auch * /), Klammern und die Funktionen round(x; Stellen), roundup(x; Stellen), rounddown(x; Stellen), abs, min, max, coalesce. Division durch 0 ergibt leer. Achtung: Ein Feld einer übergeordneten Tabelle (z. B. das Projektbudget bei der Grundtabelle Publikationen) steht in jeder Zeile – fassen Sie es mit Durchschnitt oder Maximum zusammen, nicht mit Summe.',
             'values' => 'Werte – Klick fügt an der Schreibmarke ein',
-            'no_values' => 'Zuerst einen Wert hinzufügen.',
         ],
         'formula' => [
             'value' => 'Berechneter Wert',
@@ -118,7 +117,6 @@ return [
             'help' => 'Felder in eckigen Klammern, z. B. [Menge] × [Artikel › Preis]. Rechenzeichen + − × ÷ (auch * /), runde Klammern und die Funktionen round(x; Stellen), roundup(x; Stellen) (aufrunden), rounddown(x; Stellen) (abrunden), abs(x), min(a; b), max(a; b), coalesce(x; 0). Leere Felder ergeben leer (ausser mit coalesce), Division durch 0 ebenfalls. Datum: days_between([Start]; [Ende]) zählt die Tage von Start bis Ende, today() ist das heutige Datum, z. B. days_between([Termin]; today()) für die Tage seit dem Termin.',
             'ok' => 'Formel ist gültig.',
             'fields' => 'Zahlenfelder – Klick fügt an der Schreibmarke ein',
-            'no_fields' => 'Von dieser Grundtabelle aus ist kein Zahlenfeld erreichbar.',
             'date_fields' => 'Datumsfelder – für days_between(a; b)',
             'filter' => 'Filter auf diese Spalte',
             'no_filter' => 'kein Filter',

@@ -165,5 +165,24 @@ class FormulaSpecTest extends TestCase
             sort($wanted);
             $this->assertSame($wanted, $offered, "Kontext {$kind->value}: Funktionen im Formeleditor stimmen nicht mit der Matrix überein.");
         }
+
+        // Auswertungen und Zeilenrecht (B-209 E2): die Spalten Auswertung bzw. Zeilenrecht; eine Kennzahl aus Werten
+        // rechnet nur mit Zahlen, ohne Datumsfunktionen (Abschnitt 1).
+        $column = static fn (string $name): array => array_values(array_filter(array_map(
+            static fn (string $key, array $row): ?string => ! $row['aggregat'] && $row[$name] === '✔' && ! in_array(explode('#', $key)[0], $operators, true) ? explode('#', $key)[0] : null,
+            array_keys($matrix),
+            $matrix,
+        )));
+
+        foreach ([
+            [FormulaContextKind::Report, $column('auswertung')],
+            [FormulaContextKind::ReportCalc, array_values(array_diff($column('auswertung'), array_keys(FormulaAnalyzer::DATE_FUNCTIONS)))],
+            [FormulaContextKind::RowAccess, $column('zeilenrecht')],
+        ] as [$kind, $wanted]) {
+            $offered = $kind->functions();
+            sort($offered);
+            sort($wanted);
+            $this->assertSame($wanted, $offered, "Kontext {$kind->value}: Funktionen im Formeleditor stimmen nicht mit der Matrix überein.");
+        }
     }
 }

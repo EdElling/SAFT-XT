@@ -29,7 +29,6 @@ use App\Filament\Forms\Components\FormulaEditor;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\CustomField;
 use App\Models\CustomTable;
-use App\Plugins\Api\FormulaFunction;
 use App\Plugins\PluginDependencies;
 use App\Plugins\PluginRegistry;
 use App\Support\AppLocale;
@@ -54,7 +53,6 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
-use Filament\Schemas\Components\View;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
@@ -530,46 +528,26 @@ final class FieldForm
     }
 
     /**
-     * Bausteine für „Vergeben, wenn“ (N3) in der alten Vorlage formula-picker, bis B-209 E2: Felder ohne berechnete,
-     * Rechenzeichen und die Funktionen des Kontexts Bedingung.
-     *
-     * @return array<string, mixed>
+     * Formeleditor für „Vergeben, wenn“ (N3, B-209 E2): Felder ohne berechnete, Rechenzeichen und die Funktionen des
+     * Kontexts Bedingung; Prüfung wie beim Speichern. Ohne Tabelle (neue Tabelle) kein Editor.
      */
-    private static function conditionPicker(?CustomTable $owner, string $self): array
+    private static function conditionContext(?CustomTable $owner, Get $get, string $self): ?FormulaContext
     {
-        $context = new FormulaContext(FormulaContextKind::Condition, '', [], static fn (string $formula): array => ['state' => 'info', 'message' => '']);
-
-        return [
-            'groups' => FormulaContext::tableGroups($owner, FormulaContextKind::Condition, $self),
-            'buttonsLabel' => __('tables.formula.picker_functions'),
-            'buttons' => [...FormulaContext::operatorItems(), ...$context->functionItems()],
-            'empty' => __('tables.formula.picker_empty'),
-        ];
-    }
-
-    /**
-     * Formelfunktionen aus Plugins mit ihrer Beschreibung als Tooltip – nur von Plugins der App der Tabelle bzw. ohne
-     * eigene App (B-107).
-     *
-     * @return list<array{label: string, items: list<array{label: string, insert: string, title: string}>}>
-     */
-    private static function pluginFunctionGroups(?CustomTable $owner): array
-    {
-        $pluginFunctions = app(PluginRegistry::class)->formulaFunctions($owner?->app_id);
-
-        if ($pluginFunctions === []) {
-            return [];
+        if ($owner === null) {
+            return null;
         }
 
-        return [[
-            'label' => __('tables.formula.picker_plugins'),
-            'items' => array_values(array_map(static fn (FormulaFunction $f): array => [
-                'label' => $f->name.'()',
-                'insert' => $f->name.'(',
-                'title' => ($f->description !== '' ? $f->description : $f->name)
-                    .' – '.__('plugins.origin.tooltip', ['plugin' => (string) app(PluginRegistry::class)->formulaFunctionPlugin($f->name)?->label()]),
-            ], $pluginFunctions)),
-        ]];
+        $label = $get('label');
+
+        return new FormulaContext(
+            FormulaContextKind::Condition,
+            __('formula.editor.subject_condition', ['field' => Translations::pick(is_array($label) || is_string($label) ? $label : null, $self)]),
+            FormulaContext::tableGroups($owner, FormulaContextKind::Condition, $self),
+            static fn (string $formula): array => self::conditionCheck($owner, $formula, $self),
+            appId: $owner->app_id,
+            help: __('numbering.form.assign_when_help_text'),
+            helpSummary: __('formula.editor.help_condition'),
+        );
     }
 
     /** Name des Felds im Formular (beim Anlegen einer Tabelle ist $record die Tabelle, nicht das Feld). */
@@ -579,22 +557,23 @@ final class FieldForm
     }
 
     /** Ergebnis der Prüfung unter „Vergeben, wenn“ (N3): Erklärung, Fehler oder die Felder, von denen sie abhängt. */
-    private static function conditionHelp(?CustomTable $owner, string $condition, string $self): string
+    /** @return array{state: 'ok'|'error'|'info', message: string} */
+    private static function conditionCheck(?CustomTable $owner, string $condition, string $self): array
     {
         if ($owner === null) {
-            return __('tables.fields.suggest_scope_later');
+            return ['state' => 'info', 'message' => __('tables.fields.suggest_scope_later')];
         }
 
         if (trim($condition) === '') {
-            return __('numbering.form.assign_when_help');
+            return ['state' => 'info', 'message' => __('numbering.form.assign_when_help')];
         }
 
         try {
             $options = NumberCondition::compile($condition, $owner->fields()->get()->keyBy('name')->all(), $self, $owner->name);
 
-            return __('numbering.form.assign_when_ok', ['fields' => implode(', ', NumberCondition::fields($options)) ?: '—']);
+            return ['state' => 'ok', 'message' => __('numbering.form.assign_when_ok', ['fields' => implode(', ', NumberCondition::fields($options)) ?: '—'])];
         } catch (BusinessRuleException $e) {
-            return $e->getMessage();
+            return ['state' => 'error', 'message' => $e->getMessage()];
         }
     }
 
@@ -803,9 +782,8 @@ final class FieldForm
                     ->live(onBlur: true),
                 // „Vergeben, wenn“ (N3): Bedingung in der Formelsprache, mit denselben Hilfen wie die Formel eines
                 // berechneten Felds (Prüfung beim Tippen, Bausteine, Hilfe); dieselbe Prüfung wie im Normalizer.
-                Textarea::make('options.'.NumberCondition::OPTION)->inlineLabel(false)
+                FormulaEditor::make('options.'.NumberCondition::OPTION)->inlineLabel(false)
                     ->label(__('numbering.fields.assign_when'))
-                    ->rows(2)
                     ->disabled($owner === null)
                     ->maxLength(500)
                     ->live(debounce: 600)
@@ -813,7 +791,7 @@ final class FieldForm
                         $component->getLivewire()->resetErrorBag($component->getStatePath());
                         $component->getLivewire()->validateOnly($component->getStatePath());
                     })
-                    ->extraInputAttributes(['data-formula-input' => true, 'spellcheck' => 'false', 'style' => 'font-family: ui-monospace, monospace'])
+                    ->context(static fn (Get $get, mixed $record): ?FormulaContext => self::conditionContext($owner, $get, self::selfName($get, $record)))
                     ->rule(static fn (Get $get, mixed $record): Closure => static function (string $attribute, mixed $value, Closure $fail) use ($get, $owner, $record): void {
                         if ($owner === null || trim((string) $value) === '') {
                             return;
@@ -825,20 +803,7 @@ final class FieldForm
                             $fail($e->getMessage());
                         }
                     })
-                    ->helperText(static fn (Get $get, mixed $record): string => self::conditionHelp($owner, (string) $get('options.'.NumberCondition::OPTION), self::selfName($get, $record)))
-                    ->columnSpanFull(),
-                // Klickbare Felder (ohne berechnete) und Zeichen bzw. Funktionen, die eine Bedingung braucht.
-                View::make('filament.components.formula-picker')
-                    ->viewData(static fn (Get $get, mixed $record): array => self::conditionPicker($owner, self::selfName($get, $record)))
-                    ->visible($owner !== null)
-                    ->columnSpanFull(),
-                View::make('filament.components.formula-help')
-                    ->viewData(['summary' => __('numbering.form.assign_when_help_toggle'), 'text' => __('numbering.form.assign_when_help_text')])
-                    ->visible($owner !== null)
-                    ->columnSpanFull(),
-                View::make('filament.components.formula-picker')
-                    ->viewData(fn (): array => ['groups' => self::pluginFunctionGroups($owner), 'buttons' => [], 'empty' => ''])
-                    ->visible($owner !== null && self::pluginFunctionGroups($owner) !== [])
+                    ->helperText(static fn (Get $get, mixed $record): string => self::conditionCheck($owner, (string) $get('options.'.NumberCondition::OPTION), self::selfName($get, $record))['message'])
                     ->columnSpanFull(),
                 Text::make(static fn (Get $get, mixed $record): string => self::nextNumberPreview($get, $record))
                     ->columnSpanFull(),

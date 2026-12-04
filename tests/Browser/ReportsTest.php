@@ -90,7 +90,7 @@ class ReportsTest extends DuskTestCase
         $this->assertSame('bar', Report::query()->where('name', 'Umsatz je Kunde')->sole()->definition['visual']['type']);
     }
 
-    /** RPT-22: berechnete Spalte mit Datum (B-184) – Datumsfelder im Dialog, today(), Filter auf die Spalte. */
+    /** RPT-22: berechnete Spalte mit Datum (B-184) – Datumsfelder im Formeleditor, today(), Filter auf die Spalte. */
     public function test_calculated_date_column_with_filter(): void
     {
         $orders = CustomTable::query()->where('name', 'bestellungen')->sole();
@@ -110,14 +110,20 @@ class ReportsTest extends DuskTestCase
             $this->clickVisibleButton($browser, 'Spalten der Liste')->waitForText('Liste: Nummer', 15);
             $browser->assertSeeIn('[data-report-table]', 'B-3');
 
-            // Dialog: Datumsfelder als eigene Gruppe, Knöpfe days_between und today.
-            $this->clickVisibleButton($browser, 'Berechnete Spalte')->waitFor('textarea[data-formula-input]', 15)
-                ->waitForText('Datumsfelder – für days_between(a; b)', 15);
-            $this->clickVisibleButton($browser, 'days_between');
-            $this->clickVisibleButton($browser, 'Fällig');
-            $browser->keys('textarea[data-formula-input]', '; ');
-            $this->clickVisibleButton($browser, 'today');
-            $browser->keys('textarea[data-formula-input]', ')')
+            // Formeleditor (B-209 E2): Datumsfelder als eigene Gruppe, Bausteine days_between und today.
+            $this->clickVisibleButton($browser, 'Berechnete Spalte')->waitFor('textarea[data-formula-input]', 15);
+            $this->clickVisibleButton($browser, 'Editor');
+            $browser->waitFor('textarea[data-formula-editor-input]', 15);
+            $this->insertFormulaBlock($browser, 'Funktionen', 'days_between');
+            $this->insertFormulaBlock($browser, 'Datumsfelder – für days_between(a; b)', 'Fällig');
+            $this->insertFormulaBlock($browser, 'Rechenzeichen', ';');
+            $this->insertFormulaBlock($browser, 'Funktionen', 'today');
+            $browser->keys('textarea[data-formula-editor-input]', ')')
+                ->assertInputValue('textarea[data-formula-editor-input]', 'days_between([Fällig]; today())')
+                ->waitForTextIn('[data-formula-check]', 'Formel ist gültig.', 15)
+                ->screenshot('rpt-22-formula-editor');
+            $this->clickVisibleButton($browser, 'Übernehmen');
+            $browser->waitUntilMissing('textarea[data-formula-editor-input]', 15)
                 ->assertInputValue('textarea[data-formula-input]', 'days_between([Fällig]; today())')
                 ->waitForText('Formel ist gültig.', 15)
                 ->type('input[id="'.self::MODAL.'label"]', 'Überfällig')
@@ -162,9 +168,14 @@ class ReportsTest extends DuskTestCase
             $this->clickVisibleButton($browser, 'Spalten der Liste')->waitForText('Liste: Nummer', 15);
 
             $this->clickVisibleButton($browser, 'Berechnete Spalte')->waitFor('textarea[data-formula-input]', 15);
-            $this->clickVisibleButton($browser, 'add_days');
-            $this->clickVisibleButton($browser, 'Fällig');
-            $browser->keys('textarea[data-formula-input]', '; 2)')
+            $this->clickVisibleButton($browser, 'Editor');
+            $browser->waitFor('textarea[data-formula-editor-input]', 15);
+            $this->insertFormulaBlock($browser, 'Funktionen', 'add_days');
+            $this->insertFormulaBlock($browser, 'Datumsfelder – für days_between(a; b)', 'Fällig');
+            $browser->keys('textarea[data-formula-editor-input]', '; 2)')
+                ->assertInputValue('textarea[data-formula-editor-input]', 'add_days([Fällig]; 2)');
+            $this->clickVisibleButton($browser, 'Übernehmen');
+            $browser->waitUntilMissing('textarea[data-formula-editor-input]', 15)
                 ->assertInputValue('textarea[data-formula-input]', 'add_days([Fällig]; 2)')
                 ->waitForText('Formel ist gültig.', 15)
                 ->type('input[id="'.self::MODAL.'label"]', 'Erinnerung')

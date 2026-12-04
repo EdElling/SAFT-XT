@@ -74,11 +74,9 @@ return [
         'picker_system' => 'System columns',
         'picker_children' => 'Child tables – there is a child record where …',
         'picker_child_item' => 'exists(:name, …) – child records of “:table”',
-        'picker_functions' => 'Functions and comparisons',
         'picker_master' => 'Shortcut “like the master table”',
         'picker_master_item' => 'like “:table” via “:field”',
         'picker_master_title' => 'master(:name): visible if the related record in “:table” is visible to the person',
-        'picker_empty' => 'Apart from the system columns this table has no fields that can be used in restrictions (choice, number, date, yes/no, relation, user).',
         'tips' => [
             'user' => 'user() – the signed-in person: owner = user()',
             'isblank' => 'isblank(field) – the field is empty',

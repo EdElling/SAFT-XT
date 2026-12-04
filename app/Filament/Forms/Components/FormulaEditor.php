@@ -83,7 +83,7 @@ class FormulaEditor extends Textarea
                                     'sample' => $context->sample((string) $get('formula')),
                                 ]),
                             View::make('filament.forms.formula-editor-explain')
-                                ->viewData(['help' => $context->help]),
+                                ->viewData(['help' => $context->help, 'summary' => $context->helpSummary ?? __('tables.formula.help_toggle')]),
                         ])->columnSpan(['default' => 1, 'lg' => 3]),
                     ]),
                 ];

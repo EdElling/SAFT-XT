@@ -3,6 +3,7 @@
     formula-editor-blocks); darunter zugeklappt die Hilfe zu den Formeln der Stelle.
 
     $help: ?string
+    $summary: Titel der zugeklappten Hilfe
 --}}
 <div style="display: flex; flex-direction: column; gap: .5rem">
     <div x-data="{ label: '', title: '' }"
@@ -14,6 +15,6 @@
         <p x-show="title !== ''" x-text="title" style="font-family: ui-monospace, monospace; font-size: .8rem"></p>
     </div>
     @if (filled($help))
-        @include('filament.components.formula-help', ['summary' => __('tables.formula.help_toggle'), 'text' => $help])
+        @include('filament.components.formula-help', ['summary' => $summary, 'text' => $help])
     @endif
 </div>

@@ -74,11 +74,9 @@ return [
         'picker_system' => 'Colonne di sistema',
         'picker_children' => 'Tabelle figlie – esiste un record figlio per cui …',
         'picker_child_item' => 'exists(:name, …) – record figli di «:table»',
-        'picker_functions' => 'Funzioni e confronti',
         'picker_master' => 'Scelta rapida «come la tabella master»',
         'picker_master_item' => 'come «:table» tramite «:field»',
         'picker_master_title' => 'master(:name): visibile se il record collegato in «:table» è visibile per la persona',
-        'picker_empty' => 'Oltre alle colonne di sistema questa tabella non ha campi utilizzabili nelle restrizioni (selezione, numero, data, sì/no, relazione, utente).',
         'tips' => [
             'user' => 'user() – la persona connessa: responsabile = user()',
             'isblank' => 'isblank(campo) – il campo è vuoto',

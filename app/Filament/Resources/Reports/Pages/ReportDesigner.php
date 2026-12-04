@@ -7,11 +7,14 @@ namespace App\Filament\Resources\Reports\Pages;
 use App\Ai\AiConfig;
 use App\Apps\CurrentApp;
 use App\DynamicData\Formula\FormulaAnalyzer;
+use App\DynamicData\Formula\FormulaContext;
+use App\DynamicData\Formula\FormulaContextKind;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Schema\SystemFields;
 use App\DynamicData\UserNames;
 use App\Exceptions\BusinessRuleException;
 use App\ExternalData\Snapshots\SnapshotService;
+use App\Filament\Forms\Components\FormulaEditor;
 use App\Filament\Resources\Reports\ReportResource;
 use App\Filament\Resources\WorkItems\WorkItemResource;
 use App\Models\CustomField;
@@ -46,7 +49,6 @@ use Filament\Resources\Pages\Page;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
@@ -562,10 +564,9 @@ class ReportDesigner extends Page
                 ];
             })
             ->schema(fn (array $arguments): array => [
-                Textarea::make('formula')
+                FormulaEditor::make('formula')
                     ->label(__('reports.ui.formula.formula'))
                     ->placeholder('[Menge] × [Artikel › Preis]')
-                    ->rows(2)
                     ->required()
                     ->live(debounce: 600)
                     // Nach jeder Änderung neu prüfen: alter Fehler weg, neuer Fehler sofort sichtbar.
@@ -573,32 +574,15 @@ class ReportDesigner extends Page
                         $this->resetErrorBag($component->getStatePath());
                         $this->validateOnly($component->getStatePath());
                     })
-                    ->extraInputAttributes(['data-formula-input' => true, 'spellcheck' => 'false'])
                     ->helperText(__('reports.ui.formula.help'))
                     ->hint(fn (?string $state): ?string => blank($state) ? null : ($this->formulaProblems((string) $state)[0] ?? __('reports.ui.formula.ok')))
                     ->hintColor(fn (?string $state): string => blank($state) || $this->formulaProblems((string) $state) === [] ? 'success' : 'danger')
+                    ->context(fn (): FormulaContext => $this->formulaContext(($arguments['zone'] ?? '') === 'values' ? 'reports.ui.formula.value' : 'reports.ui.formula.column'))
                     ->rules([fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
                         foreach ($this->formulaProblems((string) $value) as $message) {
                             $fail($message);
                         }
                     }]),
-                View::make('filament.components.formula-picker')
-                    ->viewData([
-                        'groups' => [[
-                            'label' => __('reports.ui.formula.fields'),
-                            'items' => array_map(fn (string $label): array => ['label' => $label, 'insert' => '['.$label.']'], $this->numericFieldLabels()),
-                        ], [
-                            'label' => __('reports.ui.formula.date_fields'),
-                            'items' => array_map(fn (string $label): array => ['label' => $label, 'insert' => '['.$label.']'], $this->numericFieldLabels('date')),
-                        ]],
-                        'buttons' => [
-                            ...array_map(fn (string $s): array => ['label' => $s, 'insert' => $s === ';' ? '; ' : ' '.$s.' '], ['+', '−', '×', '÷', '(', ')', ';']),
-                            ...array_map(fn (string $f): array => ['label' => $f, 'insert' => $f.'('], ['round', 'roundup', 'rounddown', 'abs', 'min', 'max', 'coalesce', 'days_between', 'add_days']),
-                            ['label' => 'today', 'insert' => 'today()'],
-                            ['label' => 'now', 'insert' => 'now()'],
-                        ],
-                        'empty' => __('reports.ui.formula.no_fields'),
-                    ]),
                 Grid::make(3)->schema([
                     Select::make('agg')
                         ->label(__('reports.ui.aggregate'))
@@ -704,10 +688,9 @@ class ReportDesigner extends Page
                 ];
             })
             ->schema(fn (array $arguments): array => [
-                Textarea::make('formula')
+                FormulaEditor::make('formula')
                     ->label(__('reports.ui.formula.formula'))
                     ->placeholder(__('reports.ui.calc.placeholder'))
-                    ->rows(2)
                     ->required()
                     ->live(debounce: 600)
                     // Nach jeder Änderung neu prüfen: alter Fehler weg, neuer Fehler sofort sichtbar.
@@ -715,30 +698,15 @@ class ReportDesigner extends Page
                         $this->resetErrorBag($component->getStatePath());
                         $this->validateOnly($component->getStatePath());
                     })
-                    ->extraInputAttributes(['data-formula-input' => true, 'spellcheck' => 'false'])
                     ->helperText(__('reports.ui.calc.help'))
                     ->hint(fn (?string $state): ?string => blank($state) ? null : ($this->calcProblems((string) $state, $arguments['index'] ?? null)[0] ?? __('reports.ui.formula.ok')))
                     ->hintColor(fn (?string $state): string => blank($state) || $this->calcProblems((string) $state, $arguments['index'] ?? null) === [] ? 'success' : 'danger')
+                    ->context(fn (): FormulaContext => $this->calcContext($arguments['index'] ?? null))
                     ->rules([fn (): Closure => function (string $attribute, mixed $value, Closure $fail) use ($arguments): void {
                         foreach ($this->calcProblems((string) $value, $arguments['index'] ?? null) as $message) {
                             $fail($message);
                         }
                     }]),
-                View::make('filament.components.formula-picker')
-                    ->viewData([
-                        'groups' => [[
-                            'label' => __('reports.ui.calc.values'),
-                            'items' => array_values(array_map(
-                                fn (string $label): array => ['label' => $label, 'insert' => '['.$label.']'],
-                                $this->calcSources($arguments['index'] ?? null),
-                            )),
-                        ]],
-                        'buttons' => [
-                            ...array_map(fn (string $s): array => ['label' => $s, 'insert' => $s === ';' ? '; ' : ' '.$s.' '], ['+', '−', '×', '÷', '(', ')', ';']),
-                            ...array_map(fn (string $f): array => ['label' => $f, 'insert' => $f.'('], ['round', 'roundup', 'rounddown', 'abs', 'min', 'max', 'coalesce']),
-                        ],
-                        'empty' => __('reports.ui.calc.no_values'),
-                    ]),
                 Grid::make(2)->schema([
                     TextInput::make('label')
                         ->label(__('reports.ui.label'))
@@ -771,6 +739,54 @@ class ReportDesigner extends Page
 
                 $this->afterChange();
             });
+    }
+
+    /**
+     * Formeleditor (B-209 E2) für einen berechneten Wert bzw. eine berechnete Spalte: Zahlen- und Datumsfelder als
+     * [Bezeichnung], Rechenzeichen und Funktionen der Auswertungen; Prüfung wie beim Speichern.
+     */
+    private function formulaContext(string $subject): FormulaContext
+    {
+        $items = static fn (array $labels): array => array_map(static fn (string $label): array => ['label' => $label, 'insert' => '['.$label.']', 'title' => '['.$label.']'], $labels);
+
+        return new FormulaContext(
+            FormulaContextKind::Report,
+            __($subject),
+            [
+                ['label' => __('reports.ui.formula.fields'), 'items' => $items($this->numericFieldLabels())],
+                ['label' => __('reports.ui.formula.date_fields'), 'items' => $items($this->numericFieldLabels('date'))],
+            ],
+            fn (string $formula): array => $this->formulaCheck($this->formulaProblems($formula), $formula),
+            help: __('reports.ui.formula.help'),
+        );
+    }
+
+    /** Formeleditor für eine Kennzahl aus Werten: die übrigen Werte als [Bezeichnung], nur Rechenfunktionen. */
+    private function calcContext(?int $index): FormulaContext
+    {
+        return new FormulaContext(
+            FormulaContextKind::ReportCalc,
+            __('reports.ui.calc.title'),
+            [[
+                'label' => __('reports.ui.calc.values'),
+                'items' => array_values(array_map(static fn (string $label): array => ['label' => $label, 'insert' => '['.$label.']', 'title' => '['.$label.']'], $this->calcSources($index))),
+            ]],
+            fn (string $formula): array => $this->formulaCheck($this->calcProblems($formula, $index), $formula),
+            help: __('reports.ui.calc.help'),
+        );
+    }
+
+    /**
+     * @param  list<string>  $problems
+     * @return array{state: 'ok'|'error'|'info', message: string}
+     */
+    private function formulaCheck(array $problems, string $formula): array
+    {
+        return match (true) {
+            blank($formula) => ['state' => 'info', 'message' => __('formula.editor.empty')],
+            $problems !== [] => ['state' => 'error', 'message' => $problems[0]],
+            default => ['state' => 'ok', 'message' => __('reports.ui.formula.ok')],
+        };
     }
 
     /** Werte ohne feste Kennung (z. B. aus einem Vorschlag des Assistenten) bekommen eine. */

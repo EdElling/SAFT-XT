@@ -121,9 +121,10 @@ sistema hanno solo «Autorizzazioni».
   `tipo_corso.denominazione = 'individuale 45'` trova «Individuale 45», ma non «Individuale45» né «Individuale 45»
   seguito da uno spazio; gli accenti contano (é non è e). Sotto una condizione con testo compare l’avviso che i
   confronti di testo non usano indici, e «Nessun record in … ha … – verificare la grafia» quando un valore al
-  momento non compare da nessuna parte (solo un avviso; il salvataggio resta possibile). I **blocchi** sotto l’immissione inseriscono con un clic campi, percorsi
-  tramite relazioni, colonne di sistema, tabelle figlie e funzioni; la **scelta rapida «come la tabella master»**
-  scrive `master(relazione)`: una tabella di dettaglio (ad es. *Lezioni*) riprende così la restrizione della sua
+  momento non compare da nessuna parte (solo un avviso; il salvataggio resta possibile). **Editor** sopra l’immissione apre l’editor di formule
+  (come per i campi calcolati): i suoi elementi inseriscono con un clic campi, percorsi tramite relazioni, colonne di
+  sistema, tabelle figlie, confronti e le funzioni dei diritti sulle righe, e il controllo sotto mostra la condizione a
+  parole; la **scelta rapida «come la tabella master»** scrive `master(relazione)`: una tabella di dettaglio (ad es. *Lezioni*) riprende così la restrizione della sua
   tabella master (*Corsi*) – una modifica lì vale per tutte. La condizione viene verificata durante la digitazione
   (errori con posizione), il **riepilogo a parole** sopra l’immissione dice cosa significa («Solo Corsi in cui
   ‹Responsabile› è la persona connessa.»). Il **conteggio di prova** indica per una persona a scelta (membro del
@@ -153,7 +154,7 @@ sistema hanno solo «Autorizzazioni».
   vuoto significa tutti i record visibili. Esempio per *Corsi*: sopra `docente.utente = user()`, sotto
   `tipo_corso.denominazione = 'Individuale 45'` – il docente vede tutti i propri corsi, ma modifica ed elimina solo i
   corsi individuali. Il riepilogo nomina entrambe («Modificare ed eliminare solo se …»), il conteggio di prova aggiunge
-  «Di cui modificabili: …». I blocchi inseriscono nel campo cliccato per ultimo. Nell’elenco, nei dettagli, nella
+  «Di cui modificabili: …». Ognuna delle due condizioni ha il proprio **Editor**. Nell’elenco, nei dettagli, nella
   tabella di dettaglio e nel cestino **Modifica**, **Elimina** e **Ripristina** compaiono solo sui record che la
   persona può modificare o eliminare (una query per pagina); con più ruoli valgono per ruolo la prima e la seconda
   condizione insieme, e basta un ruolo con il diritto.
@@ -503,7 +504,8 @@ nelle regole.
   numerici servono per calcolare, i campi testo, selezione, data e sì/no per i confronti. Quando il mouse punta su un
   elemento, il riquadro **Spiegazione** a destra indica la sintassi con un esempio o il tipo di dato (per i campi di
   selezione i valori salvati). A destra la formula, sotto il controllo continuo con il tipo di risultato e, chiuso,
-  «Aiuto sulle formule» frase per frase. Sono proposte solo le funzioni ammesse qui (ad es. non `today()` e `now()`).
+  «Aiuto sulle formule» frase per frase. Sono proposte solo le funzioni ammesse qui (ad es. non `today()` e `now()`). Lo stesso editor
+  serve per «Assegna se», i diritti sulle righe e i report, ogni volta con gli elementi del punto.
   **Applica** inserisce la formula nel modulo; il tipo di risultato si adatta. Risultato, cifre e decimali sono in alto
   su una riga. Creando una nuova tabella compaiono solo i campi che si trovano più in alto nel modulo.
 - **Controllo:** già durante l’inserimento SAFT segnala gli errori con la posizione (ad es. «Carattere 9: campo
@@ -599,9 +601,10 @@ sì/no). Il campo resta allora vuoto alla creazione, e SAFT assegna il numero al
 più vera. Così le bozze non ricevono un numero, e le bozze scartate non lasciano lacune. Vuoto significa: assegnare alla
 creazione.
 
-- **Elementi e verifica** come per un campo calcolato: un clic inserisce un campo (per i campi di scelta i valori salvati
-  sono nel tooltip), un operatore o una funzione; gli errori compaiono durante la digitazione, altrimenti «Condizione
-  corretta – dipende da: …». L’**aiuto sulla condizione** riassume le regole.
+- **Editor di formule e verifica** come per un campo calcolato: **Editor** sopra il campo offre i campi (per i campi
+  di scelta i valori salvati sono nella spiegazione), gli operatori e le funzioni come elementi; gli errori compaiono
+  durante la digitazione, altrimenti «Condizione corretta – dipende da: …». L’**aiuto sulla condizione** nell’editor
+  riassume le regole.
 - La condizione legge solo campi dello stesso record, **nessun campo calcolato** e **nessuna somma** su altre tabelle:
   viene verificata prima delle formule. Vede già i valori che un plugin imposta al salvataggio.
 - La **data di riferimento** è il momento dell’assegnazione o il campo data scelto in quel momento.

@@ -30,6 +30,13 @@ final readonly class FormulaContext
     private const array TIP_KEYS = [
         '+' => 'plus', '-' => 'minus', '*' => 'times', '/' => 'divide', '(' => 'brackets', ')' => 'brackets', ',' => 'comma',
         '=' => 'equal', '<>' => 'not_equal', '<' => 'less', '<=' => 'less', '>' => 'greater', '>=' => 'greater', 'and' => 'and', 'or' => 'or',
+        '−' => 'minus', '×' => 'times', '÷' => 'divide', ';' => 'comma',
+    ];
+
+    /** Zeilenrecht: eigene Erklärungen (row_access.form.tips). */
+    private const array ROW_ACCESS_TIP_KEYS = [
+        '=' => 'equal', '<>' => 'not_equal', '<' => 'less', '<=' => 'less_equal', '>' => 'greater', '>=' => 'greater_equal',
+        'and' => 'and', 'or' => 'or', '(' => 'brackets', ')' => 'brackets',
     ];
 
     /**
@@ -38,6 +45,7 @@ final readonly class FormulaContext
      * @param  Closure(string): Check  $check
      * @param  ?int  $appId  App der Tabelle: welche Plugin-Funktionen gelten (B-107)
      * @param  (Closure(string): ?string)|null  $sample  Ergebnis für einen Beispiel-Datensatz
+     * @param  ?string  $help  Hilfe der Stelle, im Editor zugeklappt unter $helpSummary (sonst „Hilfe zu den Formeln“)
      */
     public function __construct(
         public FormulaContextKind $kind,
@@ -47,6 +55,7 @@ final readonly class FormulaContext
         public ?int $appId = null,
         public ?Closure $sample = null,
         public ?string $help = null,
+        public ?string $helpSummary = null,
     ) {}
 
     /** @return Check */
@@ -68,7 +77,7 @@ final readonly class FormulaContext
      */
     public function blocks(): array
     {
-        $plugins = array_values(array_map(static fn (FormulaFunction $f): array => [
+        $plugins = ! $this->kind->offersPlugins() ? [] : array_values(array_map(static fn (FormulaFunction $f): array => [
             'label' => $f->name.'()',
             'insert' => $f->name.'(',
             'title' => ($f->description !== '' ? $f->description : $f->name)
@@ -77,38 +86,42 @@ final readonly class FormulaContext
 
         return array_values(array_filter([
             ...$this->groups,
-            ['label' => __('formula.editor.operators'), 'chips' => true, 'open' => true, 'items' => self::operatorItems()],
+            ['label' => __('formula.editor.operators'), 'chips' => true, 'open' => true, 'items' => self::operatorItems($this->kind)],
             ['label' => __('formula.editor.functions'), 'chips' => true, 'open' => true, 'items' => $this->functionItems()],
-            ['label' => __('tables.formula.picker_plugins'), 'chips' => true, 'items' => $plugins],
+            ['label' => __('tables.formula.picker_plugins'), 'chips' => true, 'items' => $this->kind->offersPlugins() ? $plugins : []],
         ], static fn (array $group): bool => $group['items'] !== []));
     }
 
     /**
-     * Rechenzeichen und Vergleiche mit Erklärung.
+     * Rechenzeichen und Vergleiche des Kontexts mit Erklärung.
      *
      * @return list<Item>
      */
-    public static function operatorItems(): array
+    public static function operatorItems(FormulaContextKind $kind = FormulaContextKind::Field): array
     {
+        $keys = $kind === FormulaContextKind::RowAccess ? self::ROW_ACCESS_TIP_KEYS : self::TIP_KEYS;
+
         return array_map(static fn (string $s): array => [
             'label' => $s,
-            'insert' => $s === ',' ? ', ' : ($s === '(' || $s === ')' ? $s : ' '.$s.' '),
-            'title' => __('tables.formula.tips.'.self::TIP_KEYS[$s]),
-        ], FormulaContextKind::OPERATORS);
+            'insert' => in_array($s, [',', ';'], true) ? $s.' ' : ($s === '(' || $s === ')' ? $s : ' '.$s.' '),
+            'title' => __($kind->tipPrefix().$keys[$s]),
+        ], $kind->operators());
     }
 
     /**
-     * Funktionen des Kontexts mit Erklärung; today() und now() werden mit Klammern eingefügt.
+     * Funktionen des Kontexts mit Erklärung; Funktionen ohne Angaben (today(), now(), user()) mit Klammern.
      *
      * @return list<Item>
      */
     public function functionItems(): array
     {
+        $kind = $this->kind;
+
         return array_map(static fn (string $f): array => [
             'label' => $f,
-            'insert' => $f.(in_array($f, FormulaAnalyzer::CLOCK_FUNCTIONS, true) ? '()' : '('),
-            'title' => __('tables.formula.tips.'.$f),
-        ], $this->kind->functions());
+            'insert' => $f.($kind->takesNoArguments($f) ? '()' : '('),
+            'title' => __($kind->tipPrefix().$f),
+        ], $kind->functions());
     }
 
     /**

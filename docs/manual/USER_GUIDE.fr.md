@@ -567,17 +567,18 @@ Les enregistrements supprimés ne sont jamais comptés.
   *volume d’achat* = somme de `[Quantité] × [Article › Prix d’achat]`.
 - **＋ Colonne calculée** (sous « Colonnes de la liste », uniquement dans les listes sans valeurs) affiche le résultat
   par enregistrement, p. ex. *marge* = `[Prix de vente] − [Prix d’achat]`. La colonne peut être triée et exportée.
-- **Dans la boîte de dialogue**, les champs numériques accessibles apparaissent sous forme de boutons – y compris les
-  champs des tables parentes comme « Article › Prix d’achat » ; un clic insère `[libellé]` au curseur. S’y ajoutent
-  des boutons pour `+ − × ÷ ( ) ;` et les fonctions `round(x; décimales)`, `roundup(x; décimales)` (arrondir vers le haut), `rounddown(x; décimales)` (arrondir vers le bas), `abs(x)`, `min(a; b)`, `max(a; b)` et
+- **Éditeur de formules :** **Éditeur** au-dessus du champ de formule ouvre une boîte de dialogue avec des éléments :
+  les champs numériques accessibles – y compris les champs des tables parentes comme « Article › Prix d’achat » –,
+  d’abord repliés ; un clic insère `[libellé]` au curseur. S’y ajoutent les opérateurs `+ − × ÷ ( ) ;` et les fonctions `round(x; décimales)`, `roundup(x; décimales)` (arrondir vers le haut), `rounddown(x; décimales)` (arrondir vers le bas), `abs(x)`, `min(a; b)`, `max(a; b)` et
   `coalesce(x; remplacement)`. Au lieu de `×` et `÷`, on peut taper `*` et `/`.
-  Les champs des tables parentes ne montrent que ce que vous pouvez voir : si l’enregistrement parent vous est masqué,
-  la valeur est vide, et le résultat de la formule aussi.
+  Quand la souris pointe sur un élément, l’encadré à droite l’explique ; en dessous, le contrôle se fait pendant la
+  saisie. **Appliquer** reporte la formule dans le champ. Les champs des tables parentes ne montrent que ce que vous
+  pouvez voir : si l’enregistrement parent vous est masqué, la valeur est vide, et le résultat de la formule aussi.
 - **Dates :** `days_between([Début]; [Fin])` compte les jours civils du début à la fin (négatif si la fin est
   antérieure) ; avec date et heure, seule la date compte. Au lieu d’un champ, on peut utiliser `today()` – la date du
   jour dans le fuseau horaire de l’application, recalculée à chaque ouverture du rapport – ou une date fixe
-  `'2026-12-31'`. Les champs date forment un groupe à part dans la boîte de dialogue, avec les boutons `days_between` et
-  `today`. Exemples : *En retard* = `days_between([Échéance]; today())`, *durée moyenne* = moyenne de
+  `'2026-12-31'`. Les champs date forment un groupe à part dans l’éditeur de formules, avec les fonctions `days_between`,
+  `add_days`, `today` et `now`. Exemples : *En retard* = `days_between([Échéance]; today())`, *durée moyenne* = moyenne de
   `days_between([Début]; [Fin])`. **`add_days([Date]; n)`** donne une date n jours plus tard (n peut être négatif),
   p. ex. *Payable jusqu’au* = `add_days([Date de facture]; 30)` ; `now()` est la date et l’heure actuelles. Une colonne
   dont le résultat est une date affiche une date ; comme valeur calculée sur une date, seuls le minimum et le maximum
@@ -608,10 +609,10 @@ rapports entre valeurs résumées – p. ex. *budget par publication* = budget d
 projet – il existe **＋ Indicateur à partir des valeurs** (sous « Valeurs », dès qu’il y a une valeur). Il calcule par
 ligne du résultat *après* le résumé :
 
-- Les boutons de la boîte de dialogue insèrent les autres **valeurs** (p. ex. « Nombre d’enregistrements ») et les
+- L’éditeur de formules propose comme éléments les autres **valeurs** (p. ex. « Nombre d’enregistrements ») et les
   **champs numériques regroupés** sous « Colonnes de la liste » (p. ex. « Projet › Budget (CHF) »), qui ont exactement
   une valeur par ligne. Les champs de date avec un niveau et les textes ne sont pas possibles, pas plus qu’un autre
-  indicateur à partir des valeurs.
+  indicateur à partir des valeurs ; il n’y a pas de fonctions de date ici.
 - Opérateurs, fonctions, contrôle pendant la saisie, libellé et décimales comme pour une valeur calculée ; une division
   par 0 donne un résultat vide. Dans la structure, l’indicateur est marqué **Σƒ** ; il peut être trié et exporté et
   fonctionne aussi dans les tableaux croisés et les graphiques.

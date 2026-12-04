@@ -106,6 +106,13 @@ class RowAccessTest extends DuskTestCase
         return DynamicRecord::forTable($this->kunden)->newQuery()->withoutRowAccess()->orderBy('id')->pluck('region', 'firma')->all();
     }
 
+    /** Formeleditor (B-209 E2) der Bedingung *sehen* einer Tabelle öffnen. */
+    private function openEditor(Browser $browser, string $table): void
+    {
+        $browser->script("Array.from(document.querySelector('textarea[data-row-access-input=\"{$table}\"]').closest('.fi-fo-field').querySelectorAll('button')).find((b) => b.textContent.trim() === 'Editor').click()");
+        $browser->waitFor('textarea[data-formula-editor-input]', 15);
+    }
+
     /** ROL-27 */
     public function test_restriction_is_entered_in_the_role_form_with_summary_probe_and_hints(): void
     {
@@ -120,8 +127,23 @@ class RowAccessTest extends DuskTestCase
             $browser->script("document.querySelector('[data-row-access-table=\"kunden\"] button').click()");
             $browser->pause(400)
                 ->type('textarea[data-row-access-input="kunden"]', "region = 'nord'")
-                ->waitForText('ist kein Wert der Auswahl', 15)
-                ->type('textarea[data-row-access-input="kunden"]', "region = 'ost' or betreuer = user()")
+                ->waitForText('ist kein Wert der Auswahl', 15);
+
+            // Formeleditor (B-209 E2): Bausteine des Zeilenrechts, Prüfung mit der Zusammenfassung in Worten.
+            $this->openEditor($browser, 'kunden');
+            $browser->waitFor('textarea[data-formula-editor-input]', 15)->clear('textarea[data-formula-editor-input]');
+            $this->insertFormulaBlock($browser, 'Felder dieser Tabelle', 'Region (region)');
+            $browser->keys('textarea[data-formula-editor-input]', " = 'ost'");
+            $this->insertFormulaBlock($browser, 'Rechenzeichen und Vergleiche', 'or');
+            $this->insertFormulaBlock($browser, 'Felder dieser Tabelle', 'Betreuer (betreuer)');
+            $this->insertFormulaBlock($browser, 'Rechenzeichen und Vergleiche', '=');
+            $this->insertFormulaBlock($browser, 'Funktionen', 'user');
+            $browser->assertInputValue('textarea[data-formula-editor-input]', "region = 'ost' or betreuer = user()")
+                ->waitForTextIn('[data-formula-check]', 'Nur Kunden, bei denen „Region“ „Osten“ ist oder „Betreuer“ die angemeldete Person ist.', 15)
+                ->screenshot('rol-27-formula-editor');
+            $this->clickVisibleButton($browser, 'Übernehmen');
+            $browser->waitUntilMissing('textarea[data-formula-editor-input]', 15)
+                ->assertInputValue('textarea[data-row-access-input="kunden"]', "region = 'ost' or betreuer = user()")
                 ->waitForText('Nur Kunden, bei denen „Region“ „Osten“ ist oder „Betreuer“ die angemeldete Person ist.', 15)
                 ->assertSee('Ohne Index: „Region“');
 
@@ -142,7 +164,11 @@ class RowAccessTest extends DuskTestCase
             $browser->waitFor('textarea[data-row-access-input="kunden"]', 15)
                 ->assertInputValue('textarea[data-row-access-input="kunden"]', "region = 'ost' or betreuer = user()");
             $browser->script("document.querySelector('[data-row-access-table=\"bestellungen\"] button').click()");
-            $browser->pause(400)->clickAtXPath("//button[contains(., 'wie „Kunden“ über „Kunde“')]")
+            $browser->pause(400);
+            $this->openEditor($browser, 'bestellungen');
+            $this->insertFormulaBlock($browser, 'Kurzwahl „wie Master-Tabelle“', 'wie „Kunden“ über „Kunde“');
+            $this->clickVisibleButton($browser, 'Übernehmen');
+            $browser->waitUntilMissing('textarea[data-formula-editor-input]', 15)
                 ->waitForText('Nur Bestellungen, bei denen der verknüpfte Datensatz in „Kunde“ sichtbar ist.', 15)
                 ->press('Speichern')->waitForText('Gespeichert', 15);
             $this->assertSame(2, RowRestriction::query()->where('role_id', $this->role->id)->count());

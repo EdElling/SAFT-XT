@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 4 December 2026 (B-209 E1; decisions up to no. 46) · For: core development, plugin development, AI agents
+As of: 4 December 2026 (B-209 E2; decisions up to no. 46) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -806,4 +806,8 @@ no. n".
     by hand at every place – with the risk of offering it where the matrix forbids it. A dialog instead of the blocks
     below the field keeps the forms narrow. *Consequence:* E1 converts computed fields and bulk edits; E2 (#159) converts
     reports (the `[…]` notation stays), row access and “Assign when” and removes `formula-picker.blade.php`. No new JS
-    dependency, no migration, plugin API unchanged.
+    dependency, no migration, plugin API unchanged. *Addendum E2* (4 December 2026, #159): done as planned, with three
+    new kinds `Report`, `ReportCalc` (no date functions) and `RowAccess`; operators and the source of explanations per
+    kind (`operators()`, `tipPrefix()`), plugin functions only where PHP computes. In row access each of the two
+    conditions has its own editor, and the check shows the condition in words; the function explanations in reports are
+    those of computed fields.

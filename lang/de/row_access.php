@@ -74,11 +74,9 @@ return [
         'picker_system' => 'Systemspalten',
         'picker_children' => 'Kind-Tabellen – es gibt einen Kind-Datensatz, für den gilt …',
         'picker_child_item' => 'exists(:name, …) – Kind-Datensätze von „:table“',
-        'picker_functions' => 'Funktionen und Vergleiche',
         'picker_master' => 'Kurzwahl „wie Master-Tabelle“',
         'picker_master_item' => 'wie „:table“ über „:field“',
         'picker_master_title' => 'master(:name): sichtbar, wenn der verknüpfte Datensatz in „:table“ für die Person sichtbar ist',
-        'picker_empty' => 'Diese Tabelle hat ausser den Systemspalten keine Felder, die sich in Einschränkungen verwenden lassen (Auswahl, Zahl, Datum, Ja/Nein, Verknüpfung, Benutzer).',
         'tips' => [
             'user' => 'user() – die angemeldete Person: verantwortlich = user()',
             'isblank' => 'isblank(feld) – das Feld ist leer',

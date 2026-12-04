@@ -123,8 +123,10 @@ omis ; les rôles système n’ont que « Autorisations ».
   trouve « Individuel 45 », mais pas « Individuel45 » ni « Individuel 45 » suivi d’une espace ; les accents comptent
   (é n’est pas e). Sous une condition avec du texte, une indication signale que les comparaisons de texte n’utilisent
   pas d’index, et « Aucun enregistrement de … n’a … – vérifier l’orthographe » apparaît lorsqu’une valeur
-  n’existe actuellement nulle part (simple indication ; l’enregistrement reste possible). Les **blocs** sous la saisie insèrent d’un clic champs, chemins via des liaisons, colonnes système, tables
-  enfants et fonctions ; le **raccourci « comme la table maître »** écrit `master(liaison)` : une table de détail (p.
+  n’existe actuellement nulle part (simple indication ; l’enregistrement reste possible). **Éditeur** au-dessus de la saisie ouvre
+  l’éditeur de formules (comme pour les champs calculés) : ses éléments insèrent d’un clic champs, chemins via des
+  liaisons, colonnes système, tables enfants, comparaisons et les fonctions des droits sur les lignes, et le contrôle
+  en dessous indique la condition en mots ; le **raccourci « comme la table maître »** écrit `master(liaison)` : une table de détail (p.
   ex. *Leçons*) reprend ainsi la restriction de sa table maître (*Cours*) – une modification là-bas agit sur toutes.
   La condition est vérifiée pendant la saisie (erreurs avec position), le **résumé en mots** au-dessus de la saisie
   dit ce qu’elle signifie (« Seulement Cours où ‹ Responsable › est la personne connectée. »). Le **compteur d’essai**
@@ -155,8 +157,8 @@ omis ; les rôles système n’ont que « Autorisations ».
   modification, à la suppression et à la restauration ; vide signifie tous les enregistrements visibles. Exemple pour
   *Cours* : en haut `enseignant.utilisateur = user()`, en bas `type_cours.libelle = 'Individuel 45'` – l’enseignant
   voit tous ses cours, mais ne modifie et ne supprime que les cours individuels. Le résumé nomme les deux (« Modifier
-  et supprimer seulement si … »), le compteur d’essai ajoute « Dont modifiables : … ». Les blocs insèrent dans le
-  champ cliqué en dernier. Dans la liste, les détails, la table de détail et la corbeille, **Modifier**,
+  et supprimer seulement si … »), le compteur d’essai ajoute « Dont modifiables : … ». Chacune des deux conditions a
+  son propre **Éditeur**. Dans la liste, les détails, la table de détail et la corbeille, **Modifier**,
   **Supprimer** et **Restaurer** n’apparaissent que sur les enregistrements que la personne peut modifier ou
   supprimer (une requête par page) ; avec plusieurs rôles, la première et la deuxième condition s’appliquent ensemble
   par rôle, et un rôle avec le droit suffit.
@@ -519,7 +521,8 @@ ou *Prix total* comme somme des montants de toutes les lignes d’une commande. 
   Quand la souris pointe sur un élément, l’encadré **Explication** à droite indique la syntaxe avec un exemple ou le type
   de données (pour les listes de choix, les valeurs enregistrées). À droite figure la formule, en dessous le contrôle en
   continu avec le type de résultat et, replié, « Aide sur les formules » phrase par phrase. Seules les fonctions permises
-  ici sont proposées (pas `today()` ni `now()`, p. ex.). **Appliquer** reporte la formule dans le formulaire ; le type de
+  ici sont proposées (pas `today()` ni `now()`, p. ex.). Le même éditeur sert pour « Attribuer si », les droits sur
+  les lignes et les rapports, chaque fois avec les éléments de l’endroit. **Appliquer** reporte la formule dans le formulaire ; le type de
   résultat s’adapte. Résultat, chiffres et décimales figurent en haut sur une ligne. Lors de la création d’une nouvelle
   table, seuls les champs placés plus haut dans le formulaire apparaissent.
 - **Contrôle :** dès la saisie, SAFT signale les erreurs avec leur position (p. ex. « Caractère 9 : champ inconnu
@@ -617,9 +620,10 @@ condition est vraie** – aussi en modifiant un enregistrement existant. Ensuite
 n’est plus vraie plus tard. Ainsi les brouillons ne reçoivent pas de numéro, et les brouillons abandonnés ne laissent
 pas de trous. Vide signifie : attribuer à la création.
 
-- **Éléments et vérification** comme pour un champ calculé : un clic insère un champ (pour les champs de choix, les
-  valeurs enregistrées figurent dans l’info-bulle), un opérateur ou une fonction ; les erreurs apparaissent pendant la
-  saisie, sinon « Condition correcte – dépend de : … ». L’**aide sur la condition** résume les règles.
+- **Éditeur de formules et vérification** comme pour un champ calculé : **Éditeur** au-dessus du champ propose les
+  champs (pour les champs de choix, les valeurs enregistrées figurent dans l’explication), les opérateurs et les
+  fonctions comme éléments ; les erreurs apparaissent pendant la saisie, sinon « Condition correcte – dépend de : … ».
+  L’**aide sur la condition** dans l’éditeur résume les règles.
 - La condition ne lit que les champs du même enregistrement, **pas de champs calculés** ni de **sommes** sur d’autres
   tables : elle est vérifiée avant les formules. Elle voit déjà les valeurs qu’un plugin définit à l’enregistrement.
 - La **date de référence** est le moment de l’attribution ou le champ date choisi à ce moment.

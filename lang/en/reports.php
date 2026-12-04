@@ -109,7 +109,6 @@ return [
             'placeholder' => '[Average Budget] ÷ [Number of records]',
             'help' => 'Values in square brackets; operators + − × ÷ (also * /), parentheses and the functions round(x; digits), roundup(x; digits), rounddown(x; digits), abs, min, max, coalesce. Division by 0 gives an empty result. Note: a field of a parent table (e.g. the project budget with the base table publications) appears in every row – summarise it with average or maximum, not with sum.',
             'values' => 'Values – click to insert at the cursor',
-            'no_values' => 'Add a value first.',
         ],
         'formula' => [
             'value' => 'Calculated value',
@@ -118,7 +117,6 @@ return [
             'help' => 'Fields in square brackets, e.g. [Quantity] × [Item › Price]. Operators + − × ÷ (also * /), parentheses and the functions round(x; digits), roundup(x; digits) (round up), rounddown(x; digits) (round down), abs(x), min(a; b), max(a; b), coalesce(x; 0). Empty fields give an empty result (except with coalesce), as does division by 0. Dates: days_between([Start]; [End]) counts the days from start to end, today() is today\'s date, e.g. days_between([Due]; today()) for the days since the due date.',
             'ok' => 'Formula is valid.',
             'fields' => 'Number fields – click to insert at the cursor',
-            'no_fields' => 'No number field can be reached from this base table.',
             'date_fields' => 'Date fields – for days_between(a; b)',
             'filter' => 'Filter on this column',
             'no_filter' => 'no filter',

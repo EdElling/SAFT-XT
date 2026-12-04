@@ -109,7 +109,6 @@ return [
             'placeholder' => '[Media Budget] ÷ [Numero di record]',
             'help' => 'Valori tra parentesi quadre; operatori + − × ÷ (anche * /), parentesi e le funzioni round(x; decimali), roundup(x; decimali), rounddown(x; decimali), abs, min, max, coalesce. Una divisione per 0 dà un risultato vuoto. Attenzione: un campo di una tabella superiore (ad es. il budget del progetto con la tabella di base Pubblicazioni) compare in ogni riga – riassumetelo con la media o il massimo, non con la somma.',
             'values' => 'Valori – un clic inserisce al cursore',
-            'no_values' => 'Aggiungete prima un valore.',
         ],
         'formula' => [
             'value' => 'Valore calcolato',
@@ -118,7 +117,6 @@ return [
             'help' => 'Campi tra parentesi quadre, ad es. [Quantità] × [Articolo › Prezzo]. Operatori + − × ÷ (anche * /), parentesi tonde e le funzioni round(x; decimali), roundup(x; decimali) (per eccesso), rounddown(x; decimali) (per difetto), abs(x), min(a; b), max(a; b), coalesce(x; 0). Un campo vuoto dà un risultato vuoto (tranne con coalesce), come la divisione per 0. Date: days_between([Inizio]; [Fine]) conta i giorni dall’inizio alla fine, today() è la data di oggi, ad es. days_between([Scadenza]; today()) per i giorni dalla scadenza.',
             'ok' => 'La formula è valida.',
             'fields' => 'Campi numerici – un clic inserisce al cursore',
-            'no_fields' => 'Nessun campo numerico è raggiungibile da questa tabella di base.',
             'date_fields' => 'Campi data – per days_between(a; b)',
             'filter' => 'Filtro su questa colonna',
             'no_filter' => 'nessun filtro',

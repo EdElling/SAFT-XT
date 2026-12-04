@@ -118,8 +118,9 @@ letzter Reiter **Rechte ausserhalb dieser App** (mit Warnzeichen). Reiter ohne I
   aber nicht „Einzel45“ oder „Einzel 45 “; Akzente zählen (é ist nicht e). Unter einer Bedingung mit Text erscheint
   der Hinweis, dass Textvergleiche keinen Index nutzen, und „Kein Datensatz in … hat … – Schreibweise prüfen“, wenn
   ein Wert zurzeit nirgends vorkommt (nur ein Hinweis; gespeichert wird trotzdem).
-  Die **Bausteine** unter der Eingabe fügen Felder, Pfade über Verknüpfungen, Systemspalten, Kind-Tabellen und
-  Funktionen per Klick ein; die **Kurzwahl „wie Master-Tabelle“** schreibt `master(verknüpfung)`: Eine Detailtabelle
+  **Editor** über der Eingabe öffnet den Formeleditor (wie bei berechneten Feldern): Seine Bausteine fügen Felder,
+  Pfade über Verknüpfungen, Systemspalten, Kind-Tabellen, Vergleiche und die Funktionen des Zeilenrechts per Klick ein,
+  die Prüfung darunter zeigt die Bedingung in Worten; die **Kurzwahl „wie Master-Tabelle“** schreibt `master(verknüpfung)`: Eine Detailtabelle
   (z. B. *Lektionen*) übernimmt damit die Einschränkung ihrer Master-Tabelle (*Kurse*) – eine Änderung dort wirkt auf
   alle. Beim Tippen wird die Bedingung geprüft (Fehler mit Stelle), die **Zusammenfassung in Worten** über der Eingabe
   zeigt, was sie bedeutet („Nur Kurse, bei denen ‚Verantwortlich‘ die angemeldete Person ist.“). Der **Zähler zur
@@ -149,7 +150,7 @@ letzter Reiter **Rechte ausserhalb dieser App** (mit Warnzeichen). Reiter ohne I
   Wiederherstellen; leer heisst alle sichtbaren Datensätze. Beispiel bei *Kurse*: oben
   `lehrperson.benutzer = user()`, unten `kursart.bezeichnung = 'Einzel 45'` – die Lehrperson sieht alle eigenen
   Kurse, ändert und löscht aber nur Einzelkurse. Die Zusammenfassung nennt beide („Ändern und Löschen nur, wenn …“),
-  der Zähler zur Probe zusätzlich „Davon änderbar: …“. Die Bausteine fügen in das zuletzt angeklickte Feld ein. In
+  der Zähler zur Probe zusätzlich „Davon änderbar: …“. Jede der beiden Bedingungen hat ihren eigenen **Editor**. In
   Liste, Details, Detailtabelle und Papierkorb stehen **Bearbeiten**, **Löschen** und **Wiederherstellen** nur bei
   Datensätzen, die die Person ändern bzw. löschen darf (eine Abfrage je Seite); bei mehreren Rollen gilt je Rolle
   erste und zweite Bedingung zusammen, und es genügt eine Rolle mit dem Recht.
@@ -498,7 +499,8 @@ filtern, exportieren und in Regeln verwenden.
   Text-, Auswahl-, Datums- und Ja/Nein-Felder für Vergleiche. Zeigt die Maus auf einen Baustein, erklärt der Kasten
   **Erklärung** rechts Syntax und Beispiel bzw. Datentyp (bei Auswahlfeldern die gespeicherten Werte). Rechts steht die
   Formel, darunter laufend die Prüfung mit dem Ergebnistyp und zugeklappt die „Hilfe zu den Formeln“ Satz für Satz.
-  Angeboten werden nur Funktionen, die hier erlaubt sind (`today()` und `now()` z. B. nicht). **Übernehmen** setzt die
+  Angeboten werden nur Funktionen, die hier erlaubt sind (`today()` und `now()` z. B. nicht). Denselben Editor gibt es
+  bei „Vergeben, wenn“, bei den Zeilenrechten und in den Auswertungen, jeweils mit den Bausteinen der Stelle. **Übernehmen** setzt die
   Formel ins Formular, die Ergebnisart passt sich an. Ergebnis, Stellen und Nachkommastellen stehen oben in einer Zeile.
   Beim Anlegen einer neuen Tabelle erscheinen nur die Felder, die im Formular weiter oben stehen.
 - **Prüfung:** Schon während der Eingabe meldet SAFT Fehler mit der Stelle (z. B. „Zeichen 9: Unbekanntes Feld
@@ -593,9 +595,10 @@ Bedingung zutrifft** – auch beim Ändern eines bestehenden Datensatzes. Danach
 Bedingung später nicht mehr zutrifft. So bekommen Entwürfe keine Nummer, und verworfene Entwürfe hinterlassen keine
 Lücken. Leer heisst: beim Anlegen vergeben.
 
-- **Bausteine und Prüfung** wie bei einem berechneten Feld: Ein Klick fügt ein Feld (bei Auswahlfeldern stehen die
-  gespeicherten Werte im Tooltip), ein Zeichen oder eine Funktion ein; Fehler erscheinen beim Tippen, sonst „Bedingung
-  in Ordnung – hängt ab von: …“. Die **Hilfe zur Bedingung** fasst die Regeln zusammen.
+- **Formeleditor und Prüfung** wie bei einem berechneten Feld: **Editor** über dem Feld bietet die Felder (bei
+  Auswahlfeldern stehen die gespeicherten Werte in der Erklärung), Zeichen und Funktionen als Bausteine an; Fehler
+  erscheinen beim Tippen, sonst „Bedingung in Ordnung – hängt ab von: …“. Die **Hilfe zur Bedingung** im Editor fasst
+  die Regeln zusammen.
 - Die Bedingung liest nur Felder desselben Datensatzes, **keine berechneten Felder** und **keine Summen** über andere
   Tabellen: Sie wird vor den Formeln geprüft. Werte, die ein Plugin beim Speichern setzt, sieht sie schon.
 - **Bezugsdatum** ist der Zeitpunkt der Vergabe bzw. das gewählte Datumsfeld in diesem Moment.

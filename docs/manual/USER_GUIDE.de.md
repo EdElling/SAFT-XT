@@ -550,15 +550,16 @@ Datensätze zählen nie mit.
   z. B. *Einkaufsvolumen* = Summe von `[Menge] × [Artikel › Einkaufspreis]`.
 - **＋ Berechnete Spalte** (unter „Spalten der Liste“, nur in Listen ohne Werte) zeigt das Ergebnis je Datensatz, z. B.
   *Marge* = `[Verkaufspreis] − [Einkaufspreis]`. Die Spalte lässt sich sortieren und exportieren.
-- **Im Dialog** stehen die erreichbaren Zahlenfelder als Knöpfe – auch Felder übergeordneter Tabellen wie
-  „Artikel › Einkaufspreis“; ein Klick fügt `[Bezeichnung]` an der Schreibmarke ein. Dazu Knöpfe für `+ − × ÷ ( ) ;`
-  und die Funktionen `round(x; Stellen)`, `roundup(x; Stellen)` (aufrunden), `rounddown(x; Stellen)` (abrunden), `abs(x)`, `min(a; b)`, `max(a; b)` und `coalesce(x; Ersatz)`. Statt `×` und
-  `÷` darf man `*` und `/` tippen. Felder übergeordneter Tabellen zeigen nur, was Sie sehen dürfen: Ist der übergeordnete
-  Datensatz für Sie ausgeblendet, ist der Wert leer und damit auch das Ergebnis der Formel.
+- **Formeleditor:** **Editor** über dem Formelfeld öffnet einen Dialog mit Bausteinen: die erreichbaren Zahlenfelder –
+  auch Felder übergeordneter Tabellen wie „Artikel › Einkaufspreis“ –, anfangs zugeklappt; ein Klick fügt
+  `[Bezeichnung]` an der Schreibmarke ein. Dazu die Rechenzeichen `+ − × ÷ ( ) ;` und die Funktionen `round(x; Stellen)`, `roundup(x; Stellen)` (aufrunden), `rounddown(x; Stellen)` (abrunden), `abs(x)`, `min(a; b)`, `max(a; b)` und `coalesce(x; Ersatz)`. Statt `×` und
+  `÷` darf man `*` und `/` tippen. Zeigt die Maus auf einen Baustein, erklärt ihn der Kasten rechts; darunter steht laufend
+  die Prüfung. **Übernehmen** setzt die Formel ins Feld. Felder übergeordneter Tabellen zeigen nur, was Sie sehen
+  dürfen: Ist der übergeordnete Datensatz für Sie ausgeblendet, ist der Wert leer und damit auch das Ergebnis der Formel.
 - **Datum:** `days_between([Start]; [Ende])` zählt die Kalendertage von Start bis Ende (negativ, wenn Ende früher ist);
   bei Datum und Uhrzeit zählt nur das Datum. Statt eines Felds geht `today()` – das heutige Datum in der Zeitzone der
-  Anwendung, bei jedem Öffnen der Auswertung neu – oder ein Stichtag `'2026-12-31'`. Die Datumsfelder stehen im Dialog
-  als eigene Gruppe, dazu die Knöpfe `days_between` und `today`. Beispiele: *Überfällig* =
+  Anwendung, bei jedem Öffnen der Auswertung neu – oder ein Stichtag `'2026-12-31'`. Die Datumsfelder stehen im
+  Formeleditor als eigene Gruppe, dazu die Funktionen `days_between`, `add_days`, `today` und `now`. Beispiele: *Überfällig* =
   `days_between([Termin]; today())`, *Durchschnittliche Dauer* = Durchschnitt von `days_between([Start]; [Ende])`.
   **`add_days([Datum]; n)`** ergibt ein Datum n Tage später (n darf negativ sein), z. B. *Zahlbar bis* =
   `add_days([Rechnungsdatum]; 30)`; `now()` ist Datum und Uhrzeit jetzt. Eine Spalte mit Ergebnis Datum zeigt ein Datum;
@@ -586,9 +587,9 @@ zusammengefasster Werte – etwa *Budget je Publikation* = Projektbudget ÷ Anza
 **＋ Kennzahl aus Werten** (unter „Werte“, sobald es einen Wert gibt). Sie rechnet je Zeile des Ergebnisses *nach* dem
 Zusammenfassen:
 
-- Die Knöpfe im Dialog fügen die übrigen **Werte** ein (z. B. „Anzahl Datensätze“) und die **gruppierten Zahlenfelder**
+- Bausteine im Formeleditor sind die übrigen **Werte** (z. B. „Anzahl Datensätze“) und die **gruppierten Zahlenfelder**
   unter „Spalten der Liste“ (z. B. „Projekt › Budget (CHF)“), die je Zeile genau einen Wert haben. Datumsfelder mit
-  Stufe und Texte gehen nicht, ebenso wenig eine andere Kennzahl aus Werten.
+  Stufe und Texte gehen nicht, ebenso wenig eine andere Kennzahl aus Werten; Datumsfunktionen gibt es hier nicht.
 - Rechenzeichen, Funktionen, Prüfung während der Eingabe, Bezeichnung und Nachkommastellen wie beim berechneten Wert;
   Division durch 0 ergibt leer. Im Aufbau erscheint die Kennzahl mit **Σƒ**; sie lässt sich sortieren und exportieren
   und funktioniert auch in Kreuztabelle und Diagramm.

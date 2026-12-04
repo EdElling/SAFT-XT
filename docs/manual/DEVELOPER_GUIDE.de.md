@@ -706,7 +706,7 @@ public function formulaFunctions(): array
         minArguments: 1,
         maxArguments: 1,
         evaluate: static fn (array $args): string => SwissChecks::roundToFiveRappen($args[0]),
-        description: __('ch-pruefungen::pruefungen.functions.rappen'),   // Tooltip in der Eingabehilfe
+        description: __('ch-pruefungen::pruefungen.functions.rappen'),   // Erklärung im Formeleditor
     )];
 }
 ```
@@ -733,11 +733,14 @@ public function formulaFunctions(): array
   `Evaluator` Text `JJJJ-MM-TT[ HH:MM:SS]`; gerundet wird nur eine Zahl.
 - **Formeleditor (B-209, ARCHITECTURE Nr. 46):** Eine Formeleingabe ist `App\Filament\Forms\Components\FormulaEditor`
   (eine Textarea) mit `->context(fn (Get $get): FormulaContext => …)`. Der `App\DynamicData\Formula\FormulaContext`
-  nennt die Stelle (`FormulaContextKind`: `Field`, `BulkChange`, `Condition`), den Titel, die Feldgruppen
+  nennt die Stelle (`FormulaContextKind`: `Field`, `BulkChange`, `Condition`, `Report`, `ReportCalc`, `RowAccess`), den Titel, die Feldgruppen
   (`FormulaContext::tableGroups()` für eine Tabelle), die Prüfung (`Closure(string): array{state, message}`), die App
   (Plugin-Funktionen) und optional ein Beispielergebnis. Welche Funktionen der Editor anbietet, folgt aus
   `FormulaContextKind::functions()`; `FormulaSpecTest` vergleicht das mit der Funktionsmatrix. Eine neue Funktion
-  erscheint so nur dort, wo die Matrix sie erlaubt, ihre Erklärung steht in `tables.formula.tips.<name>`.
+  erscheint so nur dort, wo die Matrix sie erlaubt, ihre Erklärung steht in `tables.formula.tips.<name>` (Zeilenrecht:
+  `row_access.form.tips.<name>`). Rechenzeichen je Stelle liefert `FormulaContextKind::operators()` (Auswertungen
+  `+ − × ÷ ( ) ;`, Zeilenrecht nur Vergleiche, `and`/`or` und Klammern); Plugin-Funktionen nur, wo PHP rechnet
+  (`offersPlugins()`).
 - **Name:** Kleinbuchstaben, Ziffern und `_`; eingebaute Funktionen (`round`, `sum` …) lassen sich nicht ersetzen. Gibt
   es den Namen in zwei Plugins, gilt das erste nach Kennung – `saft:plugins --check` meldet den Konflikt.
 - Die Funktion erscheint im Formeleditor unter **Funktionen aus Plugins**. In den Ausdrücken des
@@ -1198,8 +1201,8 @@ hat oder ein Attribut auf eine Datei zeigt, die nicht `person` ist. Eine neue Le
 **Zeilenrechte im Rollenformular, Ansicht als Person, App-Definition (B-020 Z2d, Nr. 37/40).**
 `App\Filament\Resources\Roles\Schemas\RowRestrictionFields` baut im Reiter „Zeilenrechte“ je Tabelle mit einem Recht im Reiter „Tabellenrechte“ (Matrix `->live()`, Rückfall auf
 die gespeicherten Rechte beim Laden) eine Zeile mit
-Formeleingabe (Textarea mit `data-formula-input`, Bausteine aus `filament.components.formula-picker`, Kurzwahl
-`master(verknüpfung)`), prüft beim Tippen über `RowFilterAnalyzer::compile()` und speichert den Baum in `RowRestriction`
+Formeleingabe (`FormulaEditor` im Kontext `RowAccess`, Bausteine einschliesslich Kurzwahl `master(verknüpfung)`,
+Prüfung im Editor mit der Zusammenfassung in Worten), prüft beim Tippen über `RowFilterAnalyzer::compile()` und speichert den Baum in `RowRestriction`
 (`saveRelationshipsUsing`; die Textarea wird nicht dehydriert). Die Zusammenfassung in Worten erzeugt
 `RowFilterSummary` aus dem Baum mit den Texten `row_access.summary.*`; den Zähler zur Probe liefert `RowRestrictionProbe`
 über `RowAccess::ruleForPerson($person, $tabelle, $baum)` – die eine Methode, die eine Regel für eine **andere** Person

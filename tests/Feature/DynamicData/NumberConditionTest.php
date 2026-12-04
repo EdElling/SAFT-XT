@@ -327,4 +327,26 @@ class NumberConditionTest extends DynamicDataTestCase
             ->fillForm(['options.'.NumberCondition::OPTION => 'brutto > 0'])
             ->assertFormFieldExists('options.'.NumberCondition::OPTION, fn (Textarea $f): bool => str_contains((string) $f->getChildSchema(Textarea::BELOW_CONTENT_SCHEMA_KEY)?->toHtml(), e(__('numbering.errors.condition_computed', ['field' => 'brutto']))));
     }
+
+    public function test_formula_editor_offers_the_condition_context(): void
+    {
+        $this->actingAs($this->superAdmin());
+        $table = $this->invoices();
+
+        Livewire::test(CustomFieldsRelationManager::class, ['ownerRecord' => $table, 'pageClass' => EditCustomTable::class])
+            ->mountAction(TestAction::make('edit')->table($table->fields->firstWhere('name', 'nummer')))
+            ->mountAction(TestAction::make('formulaEditor')->schemaComponent('options.'.NumberCondition::OPTION, schema: 'mountedActionSchema0'))
+            ->assertMountedActionModalSee('Hilfe zur Bedingung')
+            ->assertMountedActionModalSeeHtml('data-formula-block="status"')
+            // Berechnete Felder und Zusammenfassungen nicht: die Bedingung läuft vor den Formeln.
+            ->assertMountedActionModalDontSeeHtml('data-formula-block="brutto"')
+            ->assertMountedActionModalDontSeeHtml('data-formula-block="sum("')
+            ->fillForm(['formula' => 'brutto > 0'])
+            ->assertMountedActionModalSeeHtml('data-formula-check="error"')
+            ->fillForm(['formula' => "status = 'versendet'"])
+            ->assertMountedActionModalSee(__('numbering.form.assign_when_ok', ['fields' => 'status']))
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertSchemaStateSet(['options.'.NumberCondition::OPTION => "status = 'versendet'"], 'mountedActionSchema0');
+    }
 }

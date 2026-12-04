@@ -17,6 +17,7 @@ use App\Models\CustomTable;
 use App\Models\Role;
 use App\Models\RowRestriction;
 use App\Models\User;
+use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 use Tests\Feature\DynamicData\DynamicDataTestCase;
@@ -266,15 +267,33 @@ class RoleRowRestrictionTest extends DynamicDataTestCase
         $this->assertSame(['op' => '=', 'left' => ['field_id' => $this->fieldId('kunden', 'firma')], 'right' => ['str' => 'ost ag']], $this->restriction('kunden')?->view_filter, 'Hinweis, kein Fehler.');
     }
 
-    public function test_picker_offers_fields_paths_and_the_master_shortcut(): void
+    public function test_formula_editor_offers_fields_paths_the_master_shortcut_and_the_summary(): void
     {
-        $html = Livewire::test(EditRole::class, ['record' => $this->role->getRouteKey()])->html();
+        // Die Bedingung steht im Reiter Zeilenrechte, je Tabelle in einem eigenen Abschnitt.
+        $editor = static fn (string $table): TestAction => TestAction::make('formulaEditor')
+            ->schemaComponent("row-rights.row-access.row-access-{$table}.row_access.{$table}", schema: 'form');
 
-        $this->assertStringContainsString('master(kunde_id)', $html, 'Kurzwahl „wie Master-Tabelle“.');
-        $this->assertStringContainsString('kunde_id.region', $html, 'Pfad über die Verknüpfung.');
-        $this->assertStringContainsString('exists(bestellungen, ', $html, 'Kind-Tabelle für exists().');
-        $this->assertStringContainsString('data-row-access-input="kunden"', $html);
-        $this->assertStringContainsString('user()', $html);
+        Livewire::test(EditRole::class, ['record' => $this->role->getRouteKey()])
+            ->assertSeeHtml('data-row-access-input="kunden"')
+            ->mountAction($editor('bestellungen'))
+            ->assertMountedActionModalSee('Formel bearbeiten – Zeilenrechte „Bestellungen“ – sehen')
+            ->assertMountedActionModalSeeHtml('data-formula-block="master(kunde_id)"')
+            ->assertMountedActionModalSeeHtml('data-formula-block="kunde_id.region"')
+            ->assertMountedActionModalSeeHtml('data-formula-block="user()"')
+            // Das Zeilenrecht rechnet nicht: keine Rechenzeichen, keine Funktionen der Formeln.
+            ->assertMountedActionModalDontSeeHtml('data-formula-block=" + "')
+            ->assertMountedActionModalDontSeeHtml('data-formula-block="round("')
+            ->assertMountedActionModalSee('Keine Einschränkung: alle Datensätze.')
+            ->fillForm(['formula' => 'master(kunde_id)'])
+            ->assertMountedActionModalSeeHtml('data-formula-check="ok"')
+            ->fillForm(['formula' => 'kunde_id.unbekannt = 1'])
+            ->assertMountedActionModalSeeHtml('data-formula-check="error"')
+            ->fillForm(['formula' => 'master(kunde_id)'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertSchemaStateSet(['row_access.bestellungen' => 'master(kunde_id)'])
+            ->mountAction($editor('kunden'))
+            ->assertMountedActionModalSeeHtml('data-formula-block="exists(bestellungen, "');
     }
 
     public function test_copying_a_role_takes_the_restrictions_of_the_target_app_along(): void

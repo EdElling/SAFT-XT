@@ -1,6 +1,6 @@
 # Konzept: Rechte auf Zeilenebene in SAFT XT
 
-Stand: 01.12.2026 · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 für
+Stand: 04.12.2026 (Nachtrag B-209 E2) · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 für
 v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b, Z2a, Z2b, Z2c, Z2d und Z3a am 30.11.2026, Z3b und Z3c am 01.12.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14, 16, 17, 18, 19, 20, 21, 22 und 23), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3c als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
 27.11.2026, ergänzt um Hierarchien (Abschnitt 5) und Datenstufen des KI-Agenten (Abschnitt 10) · Backlog: B-020
 (Grundlage für B-134) · Architekturentscheidungen Nr. 37–41
@@ -660,6 +660,8 @@ Begründung und hält das im Abschnitt „Ergebnis“ des Etappen-Issues fest.
     - **Z2d-a Formeleingabe:** Textarea und Bausteine des Table-Designers wiederverwendet (`data-formula-input`,
       `filament.components.formula-picker`), eigene Bausteine für den Kontext Zeilenrecht in `RowRestrictionFields`;
       Pfade eine Ebene tief als Bausteine, tiefere tippt man; Kurzwahl „wie Master-Tabelle“ je Verknüpfung.
+      *Nachtrag 04.12.2026 (B-209 E2, ARCHITECTURE Nr. 46):* Die Bausteine stehen jetzt im Formeleditor (Kontext
+      `RowAccess`), je Bedingung ein eigener Editor; `formula-picker.blade.php` ist entfernt.
     - **Z2d-b Zähler:** `RowAccess::ruleForPerson($person, $tabelle, $baum)` baut die Regel für die gegebene Person
       (`user()` = sie, `master()` über ihre Rollen), ohne die Anmeldung zu wechseln; `RowRestrictionProbe` zählt sichtbar
       und gesamt mit `withoutRowAccess()` – beide `system` in `read-sites.json`, weil der Filter der angemeldeten Person

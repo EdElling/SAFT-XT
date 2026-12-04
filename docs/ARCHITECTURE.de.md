@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 04.12.2026 (B-209 E1; Entscheidungen bis Nr. 46) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 04.12.2026 (B-209 E2; Entscheidungen bis Nr. 46) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -840,4 +840,8 @@ durch Nr. n“ markiert.
     sie dort anzubieten, wo die Matrix sie verbietet. Ein Dialog statt der Bausteine unter dem Feld hält die Masken
     schmal. *Folge:* E1 stellt berechnete Felder und die Sammeländerung um; E2 (#159) Auswertungen (Schreibweise `[…]`
     bleibt), Zeilenrecht und „Vergeben, wenn“ und entfernt `formula-picker.blade.php`. Keine neue JS-Abhängigkeit,
-    keine Migration, Plugin-API unverändert.
+    keine Migration, Plugin-API unverändert. *Nachtrag E2* (04.12.2026, #159): umgesetzt wie geplant, mit drei neuen
+    Arten `Report`, `ReportCalc` (ohne Datumsfunktionen) und `RowAccess`; Rechenzeichen und Herkunft der Erklärungen
+    je Art (`operators()`, `tipPrefix()`), Plugin-Funktionen nur, wo PHP rechnet. Im Zeilenrecht hat jede der beiden
+    Bedingungen ihren eigenen Editor, die Prüfung zeigt die Bedingung in Worten; die Erklärungen der Funktionen in
+    Auswertungen sind die der berechneten Felder.

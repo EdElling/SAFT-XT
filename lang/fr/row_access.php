@@ -74,11 +74,9 @@ return [
         'picker_system' => 'Colonnes système',
         'picker_children' => 'Tables enfants – il existe un enregistrement enfant pour lequel …',
         'picker_child_item' => 'exists(:name, …) – enregistrements enfants de « :table »',
-        'picker_functions' => 'Fonctions et comparaisons',
         'picker_master' => 'Raccourci « comme la table maître »',
         'picker_master_item' => 'comme « :table » via « :field »',
         'picker_master_title' => 'master(:name) : visible si l’enregistrement lié dans « :table » est visible pour la personne',
-        'picker_empty' => 'À part les colonnes système, cette table n’a pas de champs utilisables dans les restrictions (choix, nombre, date, oui/non, relation, utilisateur).',
         'tips' => [
             'user' => 'user() – la personne connectée : responsable = user()',
             'isblank' => 'isblank(champ) – le champ est vide',

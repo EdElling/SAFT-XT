@@ -109,7 +109,6 @@ return [
             'placeholder' => '[Moyenne Budget] ÷ [Nombre d’enregistrements]',
             'help' => 'Valeurs entre crochets ; opérateurs + − × ÷ (aussi * /), parenthèses et les fonctions round(x; décimales), roundup(x; décimales), rounddown(x; décimales), abs, min, max, coalesce. Une division par 0 donne un résultat vide. Attention : un champ d’une table parente (p. ex. le budget du projet avec la table de base Publications) figure sur chaque ligne – résumez-le avec la moyenne ou le maximum, pas avec la somme.',
             'values' => 'Valeurs – un clic insère au curseur',
-            'no_values' => 'Ajoutez d’abord une valeur.',
         ],
         'formula' => [
             'value' => 'Valeur calculée',
@@ -118,7 +117,6 @@ return [
             'help' => 'Champs entre crochets, p. ex. [Quantité] × [Article › Prix]. Opérateurs + − × ÷ (aussi * /), parenthèses et les fonctions round(x; décimales), roundup(x; décimales) (arrondir vers le haut), rounddown(x; décimales) (arrondir vers le bas), abs(x), min(a; b), max(a; b), coalesce(x; 0). Un champ vide donne un résultat vide (sauf avec coalesce), de même qu’une division par 0. Dates : days_between([Début]; [Fin]) compte les jours du début à la fin, today() est la date du jour, p. ex. days_between([Échéance]; today()) pour les jours depuis l’échéance.',
             'ok' => 'La formule est valide.',
             'fields' => 'Champs numériques – un clic insère au curseur',
-            'no_fields' => 'Aucun champ numérique n’est accessible depuis cette table de base.',
             'date_fields' => 'Champs date – pour days_between(a; b)',
             'filter' => 'Filtre sur cette colonne',
             'no_filter' => 'aucun filtre',

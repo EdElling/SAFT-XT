@@ -248,6 +248,42 @@ class ReportUiTest extends DynamicDataTestCase
             ->assertHasNoActionErrors(['formula']);
     }
 
+    /** Formeleditor (B-209 E2): Felder als [Bezeichnung], Rechenzeichen und Funktionen der Auswertungen, Prüfung. */
+    public function test_formula_editor_offers_the_report_context(): void
+    {
+        $editor = TestAction::make('formulaEditor')->schemaComponent('formula', schema: 'mountedActionSchema0');
+
+        Livewire::test(ReportDesigner::class)
+            ->call('setBase', $this->table('bestellungen'))
+            ->call('add', 'rows', $this->ref('bestellungen.kunde_id'))
+            ->call('add', 'values', $this->ref('bestellungen.betrag'))
+            ->call('addCount')
+            ->mountAction('formula', ['zone' => 'values'])
+            ->mountAction($editor)
+            ->assertMountedActionModalSee('Formel bearbeiten – Berechneter Wert')
+            ->assertMountedActionModalSeeHtml('data-formula-block="[Betrag]"')
+            ->assertMountedActionModalSeeHtml('data-formula-block=" × "')
+            ->assertMountedActionModalSeeHtml('data-formula-block="today()"')
+            // Keine Funktionen, die nur in PHP rechnen.
+            ->assertMountedActionModalDontSeeHtml('data-formula-block="if("')
+            ->assertMountedActionModalDontSeeHtml('data-formula-block=" and "')
+            ->fillForm(['formula' => '[Kunde › Name] * 2'])
+            ->assertMountedActionModalSeeHtml('data-formula-check="error"')
+            ->fillForm(['formula' => 'round([Betrag] × 1.1; 2)'])
+            ->assertMountedActionModalSee('Formel ist gültig.')
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertSchemaStateSet(['formula' => 'round([Betrag] × 1.1; 2)'], 'mountedActionSchema0')
+            ->unmountAction()
+            ->mountAction('calc')
+            ->mountAction($editor)
+            ->assertMountedActionModalSee('Formel bearbeiten – Kennzahl aus Werten')
+            ->assertMountedActionModalSeeHtml('data-formula-block="[Summe Betrag]"')
+            ->assertMountedActionModalDontSeeHtml('data-formula-block="days_between("')
+            ->fillForm(['formula' => '[Summe Betrag] ÷ [Anzahl Datensätze]'])
+            ->assertMountedActionModalSeeHtml('data-formula-check="ok"');
+    }
+
     public function test_invalid_or_unnamed_report_is_not_saved(): void
     {
         Livewire::test(ReportDesigner::class)

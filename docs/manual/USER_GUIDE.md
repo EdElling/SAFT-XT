@@ -519,15 +519,16 @@ appears on the result page and in the list. Deleted records never count.
   *purchase volume* = sum of `[Quantity] × [Item › Purchase price]`.
 - **＋ Calculated column** (under "List columns", only in lists without values) shows the result per record, e.g.
   *margin* = `[Sales price] − [Purchase price]`. The column can be sorted and exported.
-- **In the dialog** the reachable number fields appear as buttons – including fields of parent tables such as
-  "Item › Purchase price"; a click inserts `[label]` at the cursor. There are also buttons for `+ − × ÷ ( ) ;` and the
-  functions `round(x; digits)`, `roundup(x; digits)` (round up), `rounddown(x; digits)` (round down), `abs(x)`, `min(a; b)`, `max(a; b)` and `coalesce(x; fallback)`. Instead of `×` and `÷`
-  you may type `*` and `/`. Fields of parent tables show only what you may see: if the parent record is hidden from
-  you, the value is empty and so is the result of the formula.
+- **Formula editor:** **Editor** above the formula field opens a dialog with building blocks: the reachable number
+  fields – including fields of parent tables such as "Item › Purchase price" –, collapsed at first; a click inserts
+  `[label]` at the cursor. There are also the operators `+ − × ÷ ( ) ;` and the functions `round(x; digits)`, `roundup(x; digits)` (round up), `rounddown(x; digits)` (round down), `abs(x)`, `min(a; b)`, `max(a; b)` and `coalesce(x; fallback)`. Instead of `×` and `÷`
+  you may type `*` and `/`. When the mouse points at a block, the box on the right explains it; below it the check
+  runs while you type. **Apply** puts the formula into the field. Fields of parent tables show only what you may see:
+  if the parent record is hidden from you, the value is empty and so is the result of the formula.
 - **Dates:** `days_between([Start]; [End])` counts the calendar days from start to end (negative if end is earlier);
   with date and time only the date counts. Instead of a field you can use `today()` – today's date in the application's
-  time zone, new each time the report is opened – or a fixed date `'2026-12-31'`. The date fields appear in the dialog
-  as a group of their own, together with the buttons `days_between` and `today`. Examples: *Overdue* =
+  time zone, new each time the report is opened – or a fixed date `'2026-12-31'`. The date fields appear in the
+  formula editor as a group of their own, together with the functions `days_between`, `add_days`, `today` and `now`. Examples: *Overdue* =
   `days_between([Due]; today())`, *average duration* = average of `days_between([Start]; [End])`.
   **`add_days([Date]; n)`** gives a date n days later (n may be negative), e.g. *payable by* =
   `add_days([Invoice date]; 30)`; `now()` is the date and time now. A column with a date result shows a date; as a
@@ -554,9 +555,9 @@ Artikelgruppe** (calculated values) and the key figure **Lagerwert gesamt**.
 e.g. *budget per publication* = project budget ÷ number of publications of the project – there is **＋ Figure from
 values** (under "Values", as soon as there is a value). It computes per result row *after* summarising:
 
-- The buttons in the dialog insert the other **values** (e.g. "Number of records") and the **grouped number fields**
+- The building blocks in the formula editor are the other **values** (e.g. "Number of records") and the **grouped number fields**
   under "List columns" (e.g. "Project › Budget (CHF)"), which have exactly one value per row. Date fields with a level
-  and texts are not possible, nor is another figure from values.
+  and texts are not possible, nor is another figure from values; there are no date functions here.
 - Operators, functions, checking while typing, label and decimal places as for a calculated value; division by 0 gives
   an empty result. In the structure the figure is marked **Σƒ**; it can be sorted and exported and also works in cross
   tables and charts.

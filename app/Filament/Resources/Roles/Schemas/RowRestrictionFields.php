@@ -6,6 +6,8 @@ namespace App\Filament\Resources\Roles\Schemas;
 
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Formula\FormulaAnalyzer;
+use App\DynamicData\Formula\FormulaContext;
+use App\DynamicData\Formula\FormulaContextKind;
 use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\DynamicData\RowAccess\RowFilterSummary;
@@ -15,6 +17,7 @@ use App\DynamicData\RowAccess\RowFilterTypes;
 use App\DynamicData\RowAccess\RowRestrictionProbe;
 use App\DynamicData\UserChoices;
 use App\Filament\Forms\Components\DataPermissionMatrix;
+use App\Filament\Forms\Components\FormulaEditor;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\Role;
@@ -28,14 +31,13 @@ use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
-use Filament\Schemas\Components\View;
 use Filament\Support\Enums\TextSize;
 use Illuminate\Support\Collection;
 use Spatie\Permission\Models\Permission;
 
 /**
  * Einschränkungen der Zeilenrechte im Rollenformular, Reiter „Zeilenrechte“ (B-020 Z2d, ROW_ACCESS.md §8): je Tabelle
- * mit einem Recht im Reiter „Tabellenrechte“ (Matrix live) eine Zeile „Nur Datensätze, für die gilt …“ mit Formeleingabe (wie im Table-Designer: Textarea mit Bausteinen,
+ * mit einem Recht im Reiter „Tabellenrechte“ (Matrix live) eine Zeile „Nur Datensätze, für die gilt …“ mit Formeleingabe (FormulaEditor: Bausteine im Editor,
  * Prüfung beim Tippen), Kurzwahl „wie Master-Tabelle“ (`master(verknüpfung)`), Zusammenfassung in Worten, Zähler zur
  * Probe und Hinweisen (Felder ohne Index, `activity_log.view`). Gespeichert wird der Baum (RowFilterAnalyzer::compile())
  * in RowRestriction; die Textarea selbst wird nicht dehydriert.
@@ -136,17 +138,17 @@ final class RowRestrictionFields
             ->collapsed()
             ->extraAttributes(['data-row-access-table' => $name])
             ->schema([
-                Textarea::make($path)
+                FormulaEditor::make($path)
                     ->label(__('row_access.form.formula'))
                     ->placeholder(__('row_access.form.placeholder'))
-                    ->rows(2)
+                    ->context(static fn (): FormulaContext => self::context($table, false))
                     ->live(debounce: 600)
                     // Nach jeder Änderung neu prüfen: alter Fehler weg, neuer Fehler sofort sichtbar (wie im Table-Designer).
                     ->afterStateUpdated(static function (Textarea $component): void {
                         $component->getLivewire()->resetErrorBag($component->getStatePath());
                         $component->getLivewire()->validateOnly($component->getStatePath());
                     })
-                    ->extraInputAttributes(['data-formula-input' => true, 'data-row-access-input' => $name, 'spellcheck' => 'false', 'style' => 'font-family: ui-monospace, monospace'])
+                    ->extraInputAttributes(['data-row-access-input' => $name], merge: true)
                     ->rule(self::formulaRule($table))
                     ->helperText(fn (Get $get): ?string => self::indexHint($table, (string) $get($path)))
                     ->dehydrated(false)
@@ -156,16 +158,16 @@ final class RowRestrictionFields
                     ->saveRelationshipsUsing(static function (Textarea $component, Role $record, Get $get) use ($table, $change): void {
                         self::save($record, $table, (string) $component->getState(), $change($get, $record));
                     }),
-                Textarea::make($changePath)
+                FormulaEditor::make($changePath)
                     ->label(__('row_access.form.change_formula'))
                     ->placeholder(__('row_access.form.change_placeholder'))
-                    ->rows(2)
+                    ->context(static fn (): FormulaContext => self::context($table, true))
                     ->live(debounce: 600)
                     ->afterStateUpdated(static function (Textarea $component): void {
                         $component->getLivewire()->resetErrorBag($component->getStatePath());
                         $component->getLivewire()->validateOnly($component->getStatePath());
                     })
-                    ->extraInputAttributes(['data-formula-input' => true, 'data-row-access-change-input' => $name, 'spellcheck' => 'false', 'style' => 'font-family: ui-monospace, monospace'])
+                    ->extraInputAttributes(['data-row-access-change-input' => $name], merge: true)
                     ->rule(self::formulaRule($table))
                     ->helperText(fn (Get $get): string => trim(__('row_access.form.change_help').' '.(self::indexHint($table, (string) $get($changePath)) ?? '')))
                     ->visible(fn (Get $get, ?Role $record): bool => self::changing($record, $get('data_permissions'), $name))
@@ -174,8 +176,6 @@ final class RowRestrictionFields
                     ->loadStateFromRelationshipsUsing(static function (Textarea $component, ?Role $record) use ($table): void {
                         $component->state(self::stored($record, $table, 'change_filter'));
                     }),
-                View::make('filament.components.formula-picker')
-                    ->viewData(fn (): array => self::picker($table)),
                 Select::make(self::PROBE.'.'.$name)
                     ->label(__('row_access.form.probe'))
                     ->helperText(__('row_access.form.probe_person_help'))
@@ -355,12 +355,47 @@ final class RowRestrictionFields
     }
 
     /**
-     * Bausteine für die Formeleingabe: erlaubte Felder, Systemspalten, Pfade über Verknüpfungen (eine Ebene), Kind-Tabellen
-     * für exists(), Kurzwahl „wie Master-Tabelle“ und die Funktionen und Vergleiche des Kontexts Zeilenrecht.
-     *
-     * @return array<string, mixed>
+     * Formeleditor (B-209 E2) einer Bedingung: Bausteine, Prüfung mit der Zusammenfassung in Worten, Hilfe.
      */
-    private static function picker(CustomTable $table): array
+    private static function context(CustomTable $table, bool $change): FormulaContext
+    {
+        return new FormulaContext(
+            FormulaContextKind::RowAccess,
+            __($change ? 'formula.editor.subject_row_change' : 'formula.editor.subject_row_view', ['table' => (string) $table->label]),
+            self::blocks($table),
+            static fn (string $formula): array => self::check($table, $formula, $change),
+            help: __('row_access.form.help'),
+            helpSummary: __('formula.editor.help_condition'),
+        );
+    }
+
+    /**
+     * @return array{state: 'ok'|'error'|'info', message: string}
+     */
+    private static function check(CustomTable $table, string $formula, bool $change): array
+    {
+        if (trim($formula) === '') {
+            return ['state' => 'info', 'message' => $change ? __('row_access.form.change_placeholder') : __('row_access.form.summary_all')];
+        }
+
+        try {
+            $tree = app(RowFilterAnalyzer::class)->compile($formula, $table);
+        } catch (FormulaException $e) {
+            return ['state' => 'error', 'message' => $e->getMessage()];
+        }
+
+        return ['state' => 'ok', 'message' => $change
+            ? __('row_access.form.summary_change', ['condition' => app(RowFilterSummary::class)->condition($tree)])
+            : app(RowFilterSummary::class)->sentence($table, $tree)];
+    }
+
+    /**
+     * Bausteine: erlaubte Felder, Kurzwahl „wie Master-Tabelle“, Systemspalten, Pfade über Verknüpfungen (eine Ebene)
+     * und Kind-Tabellen für exists(); Funktionen und Vergleiche ergänzt der Kontext Zeilenrecht.
+     *
+     * @return list<array{label: string, items: list<array{label: string, insert: string, title?: string}>}>
+     */
+    private static function blocks(CustomTable $table): array
     {
         $lookup = app(CustomTableLookup::class);
         $item = static fn (string $insert, string $label, ?string $title = null): array => array_filter(['label' => $label === $insert ? $insert : $label.' ('.$insert.')', 'insert' => $insert, 'title' => $title], static fn (?string $v): bool => $v !== null);
@@ -412,23 +447,7 @@ final class RowRestrictionFields
             ))];
         }
 
-        $tip = static fn (string $key): string => __('row_access.form.tips.'.$key);
-
-        return [
-            'groups' => $groups,
-            'buttonsLabel' => __('row_access.form.picker_functions'),
-            'buttons' => [
-                ['label' => 'user()', 'insert' => 'user()', 'title' => $tip('user')],
-                ['label' => 'isblank(', 'insert' => 'isblank(', 'title' => $tip('isblank')],
-                ['label' => 'exists(', 'insert' => 'exists(', 'title' => $tip('exists')],
-                ['label' => 'master(', 'insert' => 'master(', 'title' => $tip('master')],
-                ...array_map(static fn (string $op, string $key): array => ['label' => $op, 'insert' => ' '.$op.' ', 'title' => $tip($key)],
-                    ['=', '<>', '<', '<=', '>', '>=', 'and', 'or'], ['equal', 'not_equal', 'less', 'less_equal', 'greater', 'greater_equal', 'and', 'or']),
-                ['label' => '(', 'insert' => '(', 'title' => $tip('brackets')],
-                ['label' => ')', 'insert' => ')', 'title' => $tip('brackets')],
-            ],
-            'empty' => __('row_access.form.picker_empty'),
-        ];
+        return $groups;
     }
 
     private static function hasActivityLogRight(Get $get): bool
