@@ -187,6 +187,9 @@ nessuno è «la persona connessa» e quei record mancano. Perciò nella pagina s
 nelle condizioni vale come persona connessa, i diritti restano quelli dei ruoli scelti. La banda nomina entrambi
 («Visualizzazione come ruolo «Docente», come Anna Muster»), così anche il registro. I lavori avviati durante la vista
 (esportazione, documenti, modifica multipla) vengono eseguiti in background con gli stessi ruoli e la stessa persona.
+Se non è scelta alcuna persona e la restrizione di una tabella dipende da `user()` – direttamente, in `exists()` o
+tramite `master()` –, l’indicazione «Vista limitata» aggiunge una frase gialla: «Senza una persona scelta, «persona
+connessa» è vuota». La lista vuota non è quindi un errore; **Termina** nella banda e riavviare la vista con una persona.
 
 **App e copia** (B-107): ogni ruolo appartiene a un’[app](#15-app-applicazioni-specialistiche); il modulo mostra
 diritti sui dati, voci di menu e diritti dei plugin solo per quell’app (i diritti generali di SAFT sempre). Senza app

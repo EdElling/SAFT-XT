@@ -1187,7 +1187,11 @@ via `RowAccess::ruleForPerson($person, $table, $tree)` – the one method that b
 without changing the login (two `system` read sites). The hint “Restricted view (role …)” comes from
 `RowAccess::restrictingRoles($table)` (roles with the *view* permission and a restriction, empty when one role allows
 everything), without another query; `DynamicDataPage::restrictedHint()` shows it above the list, `DynamicDetailTable`
-as the description of the detail table. “View as role and person”: `RoleSimulation::start($user, $roles, $person)`
+as the description of the detail table. Under “View as role” without a person it adds `row_access.hint.no_person`
+(`data-row-access-no-person`) when `RowAccess::userBlankWithoutPerson($table)` is true: a *view* restriction of the
+roles names `user()` (`RowFilterTree::usesUser()`, also inside `exists()`) or leads via `master()` to a target table
+whose restriction does – like `ruleFor()`, the path ends at a role without restriction; from the loaded restrictions,
+without a query (B-198). “View as role and person”: `RoleSimulation::start($user, $roles, $person)`
 puts `saft.simulated_user` into the session, `applyRoles($user, $ids, $personId)` and `person()` carry it through the
 request, `work_items.simulated_user_id` (migration 111) through jobs (`WorkService::create()`,
 `WorkRunner::within()`); the key of `RowAccess` has the person as its third part, `user()` is the chosen person under

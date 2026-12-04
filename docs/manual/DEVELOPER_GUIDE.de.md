@@ -1209,7 +1209,11 @@ Prüfung im Editor mit der Zusammenfassung in Worten), prüft beim Tippen über 
 baut, ohne die Anmeldung zu wechseln (zwei `system`-Lesestellen). Der Hinweis „Eingeschränkte Ansicht (Rolle …)“ kommt
 aus `RowAccess::restrictingRoles($tabelle)` (Rollen mit Recht *sehen* und Einschränkung, leer, wenn eine Rolle alles
 zulässt), ohne weitere Abfrage; `DynamicDataPage::restrictedHint()` zeigt ihn über der Liste, `DynamicDetailTable` als
-Beschreibung der Detailtabelle. „Ansicht als Rolle und Person“: `RoleSimulation::start($user, $rollen, $person)` legt
+Beschreibung der Detailtabelle. Unter „Ansicht als Rolle“ ohne Person ergänzt er `row_access.hint.no_person`
+(`data-row-access-no-person`), wenn `RowAccess::userBlankWithoutPerson($tabelle)` wahr ist: Eine Einschränkung *sehen*
+der Rollen nennt `user()` (`RowFilterTree::usesUser()`, auch in `exists()`) oder führt über `master()` zu einer
+Zieltabelle, deren Einschränkung das tut – wie `ruleFor()` endet der Weg bei einer Rolle ohne Einschränkung, aus den
+geladenen Einschränkungen, ohne Abfrage (B-198). „Ansicht als Rolle und Person“: `RoleSimulation::start($user, $rollen, $person)` legt
 `saft.simulated_user` in die Session, `applyRoles($user, $ids, $personId)` und `person()` tragen sie durch den Request,
 `work_items.simulated_user_id` (Migration 111) durch Arbeiten (`WorkService::create()`, `WorkRunner::within()`); der
 Schlüssel von `RowAccess` hat die Person als dritten Teil, `user()` ist unter der Ansicht die gewählte Person, sonst

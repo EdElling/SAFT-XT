@@ -20,7 +20,8 @@ use Tests\Concerns\RestrictsRows;
 
 /**
  * Hinweis „Eingeschränkte Ansicht (Rolle …)“ in Liste und Detailtabellen (B-020 Z2d, ROW_ACCESS.md §8): nur für
- * Personen, deren Rollen die Tabelle einschränken, ohne zusätzliche Abfrage auf row_restrictions.
+ * Personen, deren Rollen die Tabelle einschränken, ohne zusätzliche Abfrage auf row_restrictions. Unter „Ansicht als
+ * Rolle“ ohne Person zusätzlich der Satz, dass user() leer ist, wenn die Einschränkung daran hängt (B-198).
  */
 class RowAccessHintTest extends DynamicDataTestCase
 {
@@ -106,5 +107,47 @@ class RowAccessHintTest extends DynamicDataTestCase
         $this->actingAs($admin);
         $this->assertTrue(app(RoleSimulation::class)->applyRoles($admin, [(int) $ost->id]));
         Livewire::test(DynamicDataPage::class, ['table' => 'kunden'])->assertCountTableRecords(1)->assertSee('Eingeschränkte Ansicht (Rolle „Ost“)');
+    }
+
+    public function test_view_as_role_without_person_says_that_user_is_blank_where_the_restriction_needs_it(): void
+    {
+        $this->service()->addField($this->kunden->refresh(), ['name' => 'betreuer', 'label' => 'Betreuer', 'type' => 'user']);
+        $anna = User::factory()->create();
+        app(RecordWriter::class)->update(DynamicRecord::forTable($this->kunden->refresh())->newQuery()->findOrFail($this->ost->id), ['betreuer' => $anna->id]);
+        $betreut = $this->restrictedRole('Betreut', ['kunden' => 'betreuer = user()', 'bestellungen' => 'master(kunde_id)'], ['kunden' => ['view'], 'bestellungen' => ['view']]);
+        $admin = User::factory()->create()->assignRole(User::ROLE_SUPER_ADMIN);
+        $this->actingAs($admin);
+
+        // Ohne Person: direkt und über master() der Satz.
+        $this->assertTrue(app(RoleSimulation::class)->applyRoles($admin, [(int) $betreut->id]));
+        Livewire::test(DynamicDataPage::class, ['table' => 'kunden'])->assertCountTableRecords(0)->assertSee('Ohne gewählte Person')->assertSeeHtml('data-row-access-no-person');
+        Livewire::test(DynamicDataPage::class, ['table' => 'bestellungen'])->assertCountTableRecords(0)->assertSee('Ohne gewählte Person');
+
+        // Mit Person: Hinweis ja, Satz nein.
+        $this->assertTrue(app(RoleSimulation::class)->applyRoles($admin, [(int) $betreut->id], (int) $anna->id));
+        Livewire::test(DynamicDataPage::class, ['table' => 'kunden'])->assertCountTableRecords(1)->assertSee('Eingeschränkte Ansicht (Rolle „Betreut“)')->assertDontSee('Ohne gewählte Person');
+
+        // Ohne Ansicht als Rolle: eine echte Person, kein Satz.
+        $this->actingAsRestricted($betreut);
+        Livewire::test(DynamicDataPage::class, ['table' => 'kunden'])->assertSee('Eingeschränkte Ansicht (Rolle „Betreut“)')->assertDontSee('Ohne gewählte Person');
+    }
+
+    public function test_sentence_only_for_tables_whose_restriction_needs_user_also_in_detail_tables(): void
+    {
+        $this->service()->addField(CustomTable::query()->where('name', 'bestellungen')->firstOrFail(), ['name' => 'bearbeiter', 'label' => 'Bearbeiter', 'type' => 'user']);
+        $ost = $this->restrictedRole('Ost', ['kunden' => "region = 'ost'", 'bestellungen' => 'bearbeiter = user()'], ['kunden' => ['view'], 'bestellungen' => ['view']]);
+        $admin = User::factory()->create()->assignRole(User::ROLE_SUPER_ADMIN);
+        $this->actingAs($admin);
+        $this->assertTrue(app(RoleSimulation::class)->applyRoles($admin, [(int) $ost->id]));
+
+        Livewire::test(DynamicDataPage::class, ['table' => 'kunden'])->assertCountTableRecords(1)->assertSee('Eingeschränkte Ansicht (Rolle „Ost“)')->assertDontSee('Ohne gewählte Person');
+        Livewire::test(DynamicDetailTable::class, ['parentTable' => 'kunden', 'parentId' => $this->ost->id, 'relationFieldId' => $this->fieldId('bestellungen', 'kunde_id')])
+            ->assertSee('Eingeschränkte Ansicht (Rolle „Ost“)')
+            ->assertSee('Ohne gewählte Person');
+
+        // user() in exists(): auch dann der Satz.
+        $kunden = $this->restrictedRole('Bearbeitet', ['kunden' => 'exists(bestellungen, bearbeiter = user())'], ['kunden' => ['view']]);
+        $this->assertTrue(app(RoleSimulation::class)->applyRoles($admin, [(int) $kunden->id]));
+        Livewire::test(DynamicDataPage::class, ['table' => 'kunden'])->assertCountTableRecords(0)->assertSee('Ohne gewählte Person');
     }
 }

@@ -1,6 +1,6 @@
 # Konzept: Rechte auf Zeilenebene in SAFT XT
 
-Stand: 04.12.2026 (Nachtrag B-209 E2) · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 für
+Stand: 04.12.2026 (Nachträge B-209 E2, B-198) · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 für
 v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b, Z2a, Z2b, Z2c, Z2d und Z3a am 30.11.2026, Z3b und Z3c am 01.12.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14, 16, 17, 18, 19, 20, 21, 22 und 23), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3c als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
 27.11.2026, ergänzt um Hierarchien (Abschnitt 5) und Datenstufen des KI-Agenten (Abschnitt 10) · Backlog: B-020
 (Grundlage für B-134) · Architekturentscheidungen Nr. 37–41
@@ -391,7 +391,11 @@ sobald die Rolle *Anlegen*, *Bearbeiten* oder *Löschen* hat, das zweite Feld �
 **Datenansicht:** Ein kleiner Hinweis über der Liste „Eingeschränkte Ansicht (Rolle „Lehrperson“)“ und als
 Beschreibung jeder eingeschränkten Detailtabelle, damit niemand fehlende Datensätze für einen Fehler hält. Genannt
 werden die Rollen der Person mit Recht *sehen* und Einschränkung; kein Hinweis, wenn eine Rolle alles zulässt
-(`RowAccess::restrictingRoles()`, aus den geladenen Einschränkungen, keine Abfrage).
+(`RowAccess::restrictingRoles()`, aus den geladenen Einschränkungen, keine Abfrage). Unter „Ansicht als Rolle“ ohne Person
+ergänzt der Hinweis einen Satz in Warnfarbe („Ohne gewählte Person ist „angemeldete Person“ leer – Ansicht beenden und
+mit einer Person neu starten“), wenn die Einschränkung *sehen* `user()` nennt, auch in `exists()` oder über `master()`
+(`RowAccess::userBlankWithoutPerson()`, ebenfalls ohne Abfrage; B-198, 04.12.2026). Ein Link auf die Seite „Ansicht
+als Rolle“ fehlt bewusst: Sie ist während einer Ansicht gesperrt.
 
 **„Ansicht als Rolle und Person“:** Unter „Ansicht als Rolle“ gibt es keine echte Person, `user()` und `me()` wären
 leer. Der Super-Admin kann deshalb auf der Seite „Ansicht als Rolle“ zusätzlich eine **Person wählen**. Die Wahl steht

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\DynamicData\RowAccess;
 
 use App\Auth\RoleSimulation;
+use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataPermissions;
 use App\DynamicData\Formula\FormulaException;
+use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\Role;
 use App\Models\RowRestriction;
@@ -48,7 +50,11 @@ final class RowAccess
     /** Zählt flush(): Eine Signatur von vor dem Leeren gilt nicht mehr (writeSignature()). */
     private int $generation = 0;
 
-    public function __construct(private readonly RowFilterCompiler $compiler, private readonly RoleSimulation $simulation) {}
+    public function __construct(
+        private readonly RowFilterCompiler $compiler,
+        private readonly RoleSimulation $simulation,
+        private readonly CustomTableLookup $lookup,
+    ) {}
 
     /**
      * @param  SnapshotSources|null  $sources  angebundene Tabellen aus ihren Datenständen lesen (Auswertungen, Z2c-c)
@@ -143,6 +149,72 @@ final class RowAccess
         sort($names);
 
         return $names;
+    }
+
+    /**
+     * Unter „Ansicht als Rolle“ ohne gewählte Person: Hängt die Sicht auf die Tabelle an `user()`, direkt, in exists()
+     * oder über master()? Dann ist sie leer oder fast leer, denn ohne Person ist `user()` leer (Z2a-g). Für den Satz zum
+     * Hinweis „Eingeschränkte Ansicht“ (B-198), aus den geladenen Einschränkungen, ohne weitere Abfrage.
+     */
+    public function userBlankWithoutPerson(CustomTable $table): bool
+    {
+        $user = auth()->user();
+
+        if (! $user instanceof User || ! $this->simulation->isActive() || $this->simulation->person() !== null
+            || $this->restrictingRoles($table) === []) {
+            return false;
+        }
+
+        return $this->viewUsesUser($user, $this->restrictions[$this->key($user)] ?? [], $table, []);
+    }
+
+    /**
+     * Wie ruleFor() für *sehen*: Rollen mit dem Recht, eine ohne Einschränkung lässt alles zu (dann hängt nichts an
+     * `user()`); master() folgt der Zieltabelle, höchstens MAX_DEPTH Glieder und ohne Kreis.
+     *
+     * @param  array<int, array<int, RowRestriction>>  $restrictions
+     * @param  list<int>  $chain
+     */
+    private function viewUsesUser(User $user, array $restrictions, CustomTable $table, array $chain): bool
+    {
+        $permission = DataPermissions::name($table->name, 'view');
+
+        if ($user->permissions->contains('name', $permission) || in_array((int) $table->id, $chain, true) || count($chain) > RowFilterAnalyzer::MAX_DEPTH) {
+            return false;
+        }
+
+        $trees = [];
+
+        foreach ($user->roles as $role) {
+            if (! $role instanceof Role || ! $role->permissions->contains('name', $permission)) {
+                continue;
+            }
+
+            $tree = $restrictions[(int) $role->getKey()][(int) $table->id]->view_filter ?? null;
+
+            if (! is_array($tree)) {
+                return false;
+            }
+
+            $trees[] = $tree;
+        }
+
+        foreach ($trees as $tree) {
+            if (RowFilterTree::usesUser($tree)) {
+                return true;
+            }
+
+            foreach (RowFilterTree::masterIds($tree) as $relationId) {
+                $relation = $table->fields->first(static fn (CustomField $field): bool => (int) $field->id === $relationId);
+                $target = $relation === null ? null : $this->lookup->byName((string) ($relation->optionsArray()['table'] ?? ''));
+
+                if ($target !== null && $this->viewUsesUser($user, $restrictions, $target, [...$chain, (int) $table->id])) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

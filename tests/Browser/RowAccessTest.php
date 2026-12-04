@@ -189,13 +189,26 @@ class RowAccessTest extends DuskTestCase
         });
     }
 
-    /** ROL-29 */
+    /** ROL-29; ohne Person der Satz, dass user() leer ist (B-198) */
     public function test_super_admin_views_saft_as_role_and_person(): void
     {
         $this->restrict('betreuer = user()');
 
         $this->browse(function (Browser $browser): void {
+            // Erst ohne Person: keine Kunden, dafür der Satz zur fehlenden Person.
             $this->login($browser, self::ADMIN)->visit('/admin/role-simulation')->waitForText('Rollen', 15)
+                ->check('input[type="checkbox"][value="'.$this->role->id.'"]')
+                ->press('Ansicht starten')
+                ->waitFor('[data-role-simulation-banner]', 15)
+                ->visit('/admin/data/kunden')
+                ->waitFor('[data-row-access-no-person]', 15)
+                ->assertSeeIn('[data-row-access-no-person]', 'Ohne gewählte Person ist „angemeldete Person“ leer')
+                ->assertDontSee('Ost AG')
+                ->pause(500)
+                ->click('[data-role-simulation-banner] button[type="submit"]')
+                ->waitUntilMissing('[data-role-simulation-banner]', 15);
+
+            $browser->visit('/admin/role-simulation')->waitForText('Rollen', 15)
                 ->check('input[type="checkbox"][value="'.$this->role->id.'"]');
             $this->pickOption($browser, 'form.person', 'Anna Muster');
             $browser->press('Ansicht starten')
@@ -205,7 +218,8 @@ class RowAccessTest extends DuskTestCase
                 ->waitForText('Eingeschränkte Ansicht (Rolle „vertrieb“)', 15)
                 ->assertSee('Ost AG')
                 ->assertDontSee('Ost GmbH')
-                ->assertDontSee('West AG');
+                ->assertDontSee('West AG')
+                ->assertMissing('[data-row-access-no-person]');
 
             $browser->pause(500)
                 ->click('[data-role-simulation-banner] button[type="submit"]')

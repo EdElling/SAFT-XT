@@ -49,6 +49,21 @@ final class RowFilterTree
     }
 
     /**
+     * Nennt der Baum `user()`, auch in exists()? master() folgt erst RowAccess (B-198).
+     *
+     * @param  array<string, mixed>  $tree
+     */
+    public static function usesUser(array $tree): bool
+    {
+        $found = false;
+        self::walk($tree, static function (array $node) use (&$found): void {
+            $found = $found || ($node['call'] ?? null) === 'user';
+        });
+
+        return $found;
+    }
+
+    /**
      * Alle Felder, die der Baum nennt: Felder, Verknüpfungen in Pfaden, master() und die Verknüpfung von exists().
      *
      * @param  array<string, mixed>  $tree

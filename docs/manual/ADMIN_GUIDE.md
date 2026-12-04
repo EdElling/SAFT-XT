@@ -174,7 +174,10 @@ activity log. Note: what the role is allowed to do is really saved during the vi
 role*, and such records are missing. Therefore a **person** can be chosen on the page as well: they count as the
 signed-in person in the conditions, the permissions remain those of the chosen roles. The bar names both (“Viewing as
 role “Teacher”, as Anna Muster”), the log as well. Jobs started during the view (export, documents, bulk edit) run in
-the background with the same roles and the same person.
+the background with the same roles and the same person. If no person is chosen and a table's restriction depends on
+`user()` – directly, in `exists()` or via `master()` –, the hint “Restricted view” adds a yellow sentence: “Without a
+chosen person, “signed-in person” is empty”. The empty list is then not an error; **End** in the bar and start the
+view again with a person.
 
 **App and copy** (B-107): each role belongs to an [app](#15-apps-business-applications); the form shows data
 permissions, menu entries and plugin permissions only for that app (the general SAFT permissions always). Without a

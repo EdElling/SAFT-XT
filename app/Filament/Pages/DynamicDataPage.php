@@ -287,13 +287,14 @@ class DynamicDataPage extends Page implements HasTable
      */
     public static function restrictedHint(CustomTable $table): array
     {
-        $roles = app(RowAccess::class)->restrictingRoles($table);
+        $access = app(RowAccess::class);
+        $roles = $access->restrictingRoles($table);
 
         if ($roles === []) {
             return [];
         }
 
-        return [
+        $hint = [
             Text::make(self::restrictedText($roles))
                 ->icon('heroicon-o-eye-slash')
                 ->color('gray')
@@ -301,6 +302,17 @@ class DynamicDataPage extends Page implements HasTable
                 ->tooltip(__('row_access.hint.restricted_help'))
                 ->extraAttributes(['data-row-access-hint' => true]),
         ];
+
+        // Ansicht als Rolle ohne Person: user() ist leer, die Liste darum leer (B-198).
+        if ($access->userBlankWithoutPerson($table)) {
+            $hint[] = Text::make(__('row_access.hint.no_person'))
+                ->icon('heroicon-o-exclamation-triangle')
+                ->color('warning')
+                ->size(TextSize::Small)
+                ->extraAttributes(['data-row-access-no-person' => true]);
+        }
+
+        return $hint;
     }
 
     /** @param  list<string>  $roles */

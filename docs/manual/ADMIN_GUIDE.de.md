@@ -183,6 +183,9 @@ als Verursacher.
 wählen: Sie gilt in den Bedingungen als angemeldete Person, die Rechte bleiben die der gewählten Rollen. Das Band
 nennt beide („Ansicht als Rolle „Lehrperson“, als Anna Muster“), das Protokoll ebenso. Arbeiten, die während der
 Ansicht starten (Export, Dokumente, Sammeländerung), laufen im Hintergrund mit denselben Rollen und derselben Person.
+Fehlt die Person und hängt die Einschränkung einer Tabelle an `user()` – direkt, in `exists()` oder über `master()` –,
+ergänzt der Hinweis „Eingeschränkte Ansicht“ einen gelben Satz: „Ohne gewählte Person ist „angemeldete Person“ leer“.
+Die leere Liste ist dann kein Fehler; **Beenden** im Band und die Ansicht mit einer Person neu starten.
 
 **App und Kopie** (B-107): Jede Rolle gehört zu einer [App](#15-apps-fachanwendungen); Datenrechte, Menüeinträge und
 die Rechte von Plugins zeigt das Formular nur für diese App (die allgemeinen Rechte von SAFT immer). Ohne gewählte App

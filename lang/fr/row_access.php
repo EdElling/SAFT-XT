@@ -108,6 +108,7 @@ return [
     'hint' => [
         'restricted' => '{1} Vue restreinte (rôle :roles)|[2,*] Vue restreinte (rôles :roles)',
         'restricted_help' => 'Vous ne voyez que les enregistrements qui remplissent la restriction de votre rôle.',
+        'no_person' => 'Sans personne choisie, « personne connectée » est vide – terminer la vue et relancer « Afficher en tant que rôle » avec une personne.',
     ],
     // Phase „Zeilenrecht“ im Schreibweg (B-020 Z3a)
     'write' => [

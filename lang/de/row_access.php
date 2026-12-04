@@ -108,6 +108,7 @@ return [
     'hint' => [
         'restricted' => '{1} Eingeschränkte Ansicht (Rolle :roles)|[2,*] Eingeschränkte Ansicht (Rollen :roles)',
         'restricted_help' => 'Sie sehen nur Datensätze, die die Einschränkung Ihrer Rolle erfüllen.',
+        'no_person' => 'Ohne gewählte Person ist „angemeldete Person“ leer – Ansicht beenden und unter „Ansicht als Rolle“ mit einer Person neu starten.',
     ],
     // Phase „Zeilenrecht“ im Schreibweg (B-020 Z3a)
     'write' => [

@@ -192,7 +192,10 @@ personne connectée » sous *Afficher en tant que rôle*, et ces enregistrements
 choisir en plus une **personne** sur la page : elle compte comme personne connectée dans les conditions, les droits
 restent ceux des rôles choisis. La bande nomme les deux (« Affichage en tant que rôle « Enseignant », en tant que Anna
 Muster »), le journal aussi. Les travaux démarrés pendant l’affichage (export, documents, modification groupée)
-s’exécutent en arrière-plan avec les mêmes rôles et la même personne.
+s’exécutent en arrière-plan avec les mêmes rôles et la même personne. Si aucune personne n’est choisie et que la
+restriction d’une table dépend de `user()` – directement, dans `exists()` ou via `master()` –, l’indication « Vue
+restreinte » ajoute une phrase jaune : « Sans personne choisie, « personne connectée » est vide ». La liste vide n’est
+alors pas une erreur ; **Terminer** dans la bande et relancer l’affichage avec une personne.
 
 **App et copie** (B-107) : chaque rôle appartient à une [app](#15-apps-applications-métier) ; le formulaire n’affiche
 les droits sur les données, les entrées de menu et les droits des plugins que pour cette app (les droits généraux de

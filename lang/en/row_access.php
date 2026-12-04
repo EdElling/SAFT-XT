@@ -108,6 +108,7 @@ return [
     'hint' => [
         'restricted' => '{1} Restricted view (role :roles)|[2,*] Restricted view (roles :roles)',
         'restricted_help' => 'You only see records that meet the restriction of your role.',
+        'no_person' => 'Without a chosen person, “signed-in person” is empty – end the view and start “View as role” again with a person.',
     ],
     // Phase „Zeilenrecht“ im Schreibweg (B-020 Z3a)
     'write' => [

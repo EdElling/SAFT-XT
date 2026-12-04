@@ -138,8 +138,17 @@ class DynamicDetailTable extends Component implements HasActions, HasSchemas, Ha
             // Eigene Sitzungsschlüssel je Detailbeziehung (alle Detailtabellen teilen diese Klasse).
             ->identifier('detail.'.$field->id)
             ->heading($field->label())
-            // „Eingeschränkte Ansicht (Rolle …)“ auch je Detailtabelle (B-020 Z2d), aus den geladenen Einschränkungen.
-            ->description(static fn (): ?string => ($roles = app(RowAccess::class)->restrictingRoles($child)) === [] ? null : DynamicDataPage::restrictedText($roles))
+            // „Eingeschränkte Ansicht (Rolle …)“ auch je Detailtabelle (B-020 Z2d), aus den geladenen Einschränkungen;
+            // unter Ansicht als Rolle ohne Person mit dem Satz zu user() (B-198).
+            ->description(static function () use ($child): ?string {
+                $access = app(RowAccess::class);
+
+                if (($roles = $access->restrictingRoles($child)) === []) {
+                    return null;
+                }
+
+                return DynamicDataPage::restrictedText($roles).($access->userBlankWithoutPerson($child) ? ' · '.__('row_access.hint.no_person') : '');
+            })
             // Ohne Wert in der Elternspalte (nur bei Tabellenverknüpfungen möglich) gibt es keine Details.
             ->query(fn () => $builder->query($child, null, [$fk], toggleable: true)->when($value === null, fn ($q) => $q->whereNull($fk)->whereNotNull($fk), fn ($q) => $q->where($fk, $value)))
             // Spaltenauswahl und Reihenfolge wie in der Liste, je Person und Detailbeziehung gespeichert.
