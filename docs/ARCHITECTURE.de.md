@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 04.12.2026 (B-142 Konzept Prozesse, Assistenten-Profile, Auswahlsprache, Sichten eines Ergebnisses; Entscheidungen bis Nr. 53) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 04.12.2026 (B-142 Konzept Prozesse, Assistenten-Profile, Auswahlsprache, Sichten eines Ergebnisses, Grundsätze des Assistenten; Entscheidungen bis Nr. 57) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -1017,3 +1017,73 @@ durch Nr. n“ markiert.
     Stufe 3. Ein alter Chat zeigt bei Karten den heutigen Stand; Zahlen bleiben die von damals. Die Schwelle für
     kleine Anzahlen (AI_AGENTS.md Frage 1) hat ihren einen Ort im Projektor. Eigene Kartenarten für Plugins und
     „Schreiben nur über einen Vorschlag“ für externe Agenten (PROCESSES.md Frage 30) bleiben offen bis P7.
+
+54. **Das Modell übersetzt, SAFT führt aus; freigegeben wird ein eingefrorenes Objekt** (04.12.2026, B-051,
+    AI_AGENTS.md §5.1 und §9 Vorschläge 1 und 5; gilt für die bestehenden Assistenten schon heute, für den Agenten ab
+    A1). Sprachmodelle erzeugen **Definitionen in SAFTs geschlossenen Sprachen**: Formel, Auswahl (Nr. 52),
+    Prozessdefinition (Nr. 48), Struktur- und Auswertungsdefinition (`saft-schema/1`, `saft-app/1`,
+    `ReportDefinition`, Dokumentvorlage). SAFT prüft jede Definition vollständig gegen das Datenmodell, löst sie mit
+    den Rechten des Akteurs auf und führt sie über die bestehenden Wege aus (Nr. 11, `DynamicSchemaService`). Nichts
+    wird ausgeführt, weil das Modell es sagt: Lesende Befehle ruft der Agent direkt, alles Verändernde entsteht nur
+    aus einer geprüften Definition (Nr. 47). Was die Person freigibt, ist ein **eingefrorenes Objekt** mit Definition,
+    Grenzen und Prüfergebnis: im Modus Daten die Instanz im Zustand `proposed` (Nr. 50), im Modus Gestalten der
+    Vorschlag im Formular bzw. der Änderungsplan (Nr. 6). Aus dem Gesprächsverlauf wird nie ausgeführt; jede Änderung
+    ist ein neuer Vorschlag mit neuer Freigabe. *Warum:* Eine geschlossene, prüfbare Sprache ersetzt das Vertrauen in
+    die Ausgabe eines Modells; aus demselben Grund erzeugt der Auswertungs-Assistent kein SQL. „Erst vorschlagen, dann
+    handeln“ wird so eine Eigenschaft der Architektur, nicht des Prompts. Audit, Rücknahme, Freigabe durch Dritte und
+    externe Agenten brauchen ein Objekt, das sich nach der Freigabe nicht mehr ändert. *Folge:* Was die Sprachen nicht
+    ausdrücken, entsteht nicht im Gespräch, sondern als Befehl des Kerns oder eines Plugins (PROCESSES.md Frage 43).
+    Kein Werkzeug nimmt SQL, Eloquent-Aufrufe oder Code entgegen.
+
+55. **Datenstufen: was ein Modell sehen darf** (04.12.2026, B-051, AI_AGENTS.md §5.2 und §9 Vorschlag 2; umgesetzt
+    ab P1a.1 im Ausgabeschema, ab A1 im Projektor). Vier Stufen: **0** Metadaten (Schema, Regeln, Rechte, Menü,
+    Handbücher, Definitionen), **1** dazu Statistik (Anzahlen, Füllgrade, Wertebereiche, Verteilungen, Ergebnis einer
+    Vorschau als Zahlen), **2** dazu Auswahlwerte und Beispielformate, **3** Datensätze und Dateien. Die Vorgabe ist
+    Stufe 1; Stufe 2 ist die bestehende Einstellung „Werte von Auswahlfeldern übertragen“ (`ai_send_choices`); Stufe 3
+    ist ab Werk aus. Die **Höchststufe gehört zum Anbieter-Eintrag**, begrenzt durch eine Obergrenze je Installation;
+    je App folgt sie später der Kette aus Nr. 51. Stufe 3 gibt es in der Vorgabe nur bei einem als lokal
+    gekennzeichneten Anbieter; ein Super-Admin kann sie für einen Cloud-Anbieter ausdrücklich freischalten, mit
+    Hinweis auf Anbieter und Region (`ai_inference_geo`) und mit einer Aufbewahrungsfrist für Sitzungen. Durchgesetzt
+    wird die Stufe an einer Stelle: je Eigenschaft im Ausgabeschema eines Befehls und im Projektor (Nr. 53); ein
+    Befehl oberhalb der Höchststufe existiert für das Modell nicht. Der Modus Gestalten arbeitet auf Stufe 0
+    (Nr. 51). *Warum:* Die Zusage „nie Datensätze an das Modell“ bleibt die Vorgabe, ohne Stufe 3 für ein lokales
+    Modell zu verbauen; eine Werkzeugschicht mit Stufen statt zwei Architekturen „mit“ und „ohne“ Daten. Am Anbieter
+    statt an der Installation, weil der Modus Daten mit einem lokalen Modell auf Stufe 3 und der Modus Gestalten in
+    der Cloud auf Stufe 0 nebeneinander möglich sein sollen. Eine Freischaltung statt eines Verbots, weil manche
+    Organisationen einen Cloud-Anbieter vertraglich abgesichert haben; die Entscheidung soll dann bewusst und sichtbar
+    fallen. *Folge:* Bis Stufe 2 enthalten Sitzungen keine Datensatzwerte (Nr. 53); Prompt-Caching wirkt voll, die
+    Fläche für eingeschleusten Text bleibt klein. Unscharfe Suche in Freitext, das Erklären eines Datensatzes und das
+    Lesen von Dokumenten brauchen Stufe 3. Die Schwelle für kleine Anzahlen auf Stufe 1 braucht eine Kennzeichnung
+    „personenbezogen“ (B-215, EdElling/SAFT-XT-planung#165, vor A1 zu entscheiden). Neue Einstellungen kommen in die
+    Tabelle des Sysadmin-Handbuchs.
+
+56. **Der Assistent handelt als die Person; Rechte prüft der Befehl** (04.12.2026, B-051, AI_AGENTS.md §9
+    Vorschlag 3; umgesetzt ab A1). Jeder Befehl, den der Assistent aufruft, läuft als die bedienende Person in ihrer
+    App, mit ihren Tabellen- und Zeilenrechten (Nr. 37, 39) und mit den simulierten Rollen unter „Ansicht als Rolle“.
+    Das Modell hat keine eigenen Rechte; kein Prompt ändert, was erlaubt ist. Geprüft wird im Befehl (`authorize()`,
+    Nr. 47), nie in der Werkzeugschleife und nie durch eine Anweisung an das Modell. `withoutAuthorization()` und
+    `withoutRowAccess()` sind unter `app/Ai` verboten (Architekturtest). Für den **Super-Admin** gibt es keine
+    Sonderregel: Der Assistent handelt als die Person, bei einem Super-Admin also mit allen Rechten, wie von Hand; wer
+    das nicht will, arbeitet unter „Ansicht als Rolle“. *Warum:* Rechte dürfen nicht von der Formulierung eines
+    Prompts abhängen. Eine eigene Regel für Super-Admins wäre eine zweite Stelle, die die Rolle erkennt (Nr. 9), und
+    eine Abweichung von „handelt als die Person“, die an jeder Lesestelle neu begründet werden müsste. *Folge:* Die
+    Lesestellen der vom Assistenten aufgerufenen Befehle stehen mit `scope: person` in `read-sites.json` (Nr. 24). Der
+    Akteur „deklarierte Wirkung“ (Nr. 49) ist dem Modus Daten verschlossen (Nr. 51). Jeder Aufruf steht mit Person,
+    Befehl und Ergebnis in Kurzform im Protokoll der Sitzung.
+
+57. **SAFT treibt die Werkzeugschleife; der Anbieter steht hinter einem neutralen Vertrag** (04.12.2026, B-051,
+    AI_AGENTS.md §5.6, §7, V1 und §9 Vorschlag 9 zum Teil; umgesetzt ab A1). Die Schleife „Modell → Werkzeuge →
+    Modell“ läuft in SAFT (`app/Ai`), nicht beim Anbieter: Zwischen den Aufrufen werden Rechte geprüft (Nr. 56),
+    Grenzen gezählt (Runden, Werkzeugaufrufe, Tokens) und Ergebnisse projiziert (Nr. 53). Ein gehosteter Agentendienst
+    eines Anbieters, der Werkzeuge selbst ausführt, wird nicht verwendet. Der Anbieter ist eine Umsetzung des
+    Vertrags `AgentClient` mit einem **anbieterneutralen Nachrichtenmodell**: Blöcke für Text, Werkzeugaufruf,
+    Werkzeugergebnis, Dokument und Bild gehören von Anfang an dazu, auch wenn die erste Umsetzung die beiden letzten
+    nicht nutzt. Jede Runde ist eine Arbeit (Nr. 19, `LongSteps`); die Sitzung wartet, nicht die Arbeit. *Warum:*
+    Rechte, Transaktion, Protokoll, Datenstufe und Freigabe liegen in SAFT; wer die Schleife nicht treibt, kann sie
+    nicht durchsetzen. Installationen laufen über verschiedene Zugänge (direkt, Bedrock, Vertex) und später lokal; ein
+    Dienst eines Anbieters bände alle an ihn. Dokument- und Bildblöcke im Vertrag kosten jetzt nichts und ersparen
+    später den Umbau für Stufe 3 (Nr. 55). *Folge:* Ein zweiter Treiber für lokale Modelle (OpenAI-kompatibel),
+    Fähigkeitsprofil je Modell und Eignungstest sind damit möglich, aber noch nicht entschieden; sie gehören zu B-052
+    (EdElling/SAFT-XT-planung#48). Ebenso offen bleibt die lokale Verarbeitung von Dokumenten (AI_AGENTS.md §9
+    Vorschlag 8). Die Schleife muss mit einer Textantwort statt eines Werkzeugaufrufs umgehen können; Eingaben jedes
+    Werkzeugaufrufs werden gegen das Schema geprüft, bevor der Befehl läuft.

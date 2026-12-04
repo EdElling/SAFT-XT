@@ -1,6 +1,6 @@
 # Architektur-Review: Voraussetzungen für KI-Agenten in SAFT XT
 
-Stand: 27.11.2026, nachgeführt 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146; Begriffe im Text angeglichen, Abschnitt 13 „Profile“ mit ARCHITECTURE Nr. 51; Auswahlsprache Nr. 52, Sichten eines Ergebnisses Nr. 53, Reihenfolge der Etappen in PROCESSES.md §15) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
+Stand: 27.11.2026, nachgeführt 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146; Begriffe im Text angeglichen, Abschnitt 13 „Profile“ mit ARCHITECTURE Nr. 51; Auswahlsprache Nr. 52, Sichten eines Ergebnisses Nr. 53, Reihenfolge der Etappen in PROCESSES.md §15, Grundsätze als Nr. 54 bis 57) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
 
 > **Nachgeführt 04.12.2026 (#146):** B-142 ist zur Prozess-Engine mit Befehlskatalog erweitert worden
 > ([PROCESSES.md](PROCESSES.md)). Der Text unten ist darauf angeglichen: (1) Die Werkzeugschicht (V2) wird aus dem
@@ -635,11 +635,19 @@ Assistent (B-128) auf. A4 (Dokumente lokal), A5 (lokales Modell, Stufe 3) und A6
 
 Vorschläge für `docs/ARCHITECTURE.de.md`/`.md` Abschnitt 10, Nummern folgen der dortigen Reihenfolge.
 
-**Stand 04.12.2026:** Übernommen sind 4 und 6 als Nr. 47 (mit „Prozessdefinition“ statt „Lauf“ und „Befehl“ statt
-`AgentTool`), 7 als Teil von Nr. 48 und 10 als Nr. 50; 9 ist durch Nr. 51 um die Zuordnung je Werkzeug und Modus
-ergänzt. **Noch nicht in ARCHITECTURE** stehen 1 (das Modell übersetzt), 2 (Datenstufen), 3 (Rechte im Werkzeug),
-5 (Vorschlag ist Daten), 8 (Dokumente lokal) und der Treiber-Teil von 9; Nr. 47 und Nr. 51 setzen die Datenstufe schon
-voraus. Sie werden mit A1 festgehalten, spätestens vor P6.
+**Stand 04.12.2026:** Alle Vorschläge bis auf zwei stehen in ARCHITECTURE:
+
+| Vorschlag | In ARCHITECTURE |
+|---|---|
+| 1 Das Modell übersetzt, 5 Vorschlag ist Daten | **Nr. 54** |
+| 2 Datenstufen | **Nr. 55** (Höchststufe am Anbieter-Eintrag mit Obergrenze je Installation; Stufe 3 in der Cloud nur nach Freischaltung durch den Super-Admin) |
+| 3 Werkzeuge prüfen Rechte | **Nr. 56** (Prüfung im Befehl; keine Sonderregel für den Super-Admin) |
+| 4 Vorgänge nur über Läufe, 6 eine Werkzeugschicht | Nr. 47 (mit „Prozessdefinition“ statt „Lauf“ und „Befehl“ statt `AgentTool`) |
+| 7 Lange KI-Vorgänge sind Arbeiten | Nr. 48, Nr. 57 |
+| 9 Anbieter hinter einem Vertrag | **Nr. 57** (SAFT treibt die Schleife, neutrales Nachrichtenmodell), Nr. 51 (Modell je Werkzeug und Modus) |
+| 10 Rücknahme über die Kennung | Nr. 50 |
+| **8 Dokumente lokal** | **noch nicht entschieden**; wird mit A4 entschieden (Frage 12) |
+| **9, Rest:** zweiter Treiber „OpenAI-kompatibel“, Fähigkeitsprofil, Eignungstest | **noch nicht entschieden**; gehört zu B-052 (#48), wird mit A5 entschieden |
 
 1. **Das Modell übersetzt, SAFT führt aus.** Sprachmodelle erzeugen Definitionen in SAFTs eigenen Sprachen (Filter,
    Formel, Lauf, Regel, Struktur); SAFT prüft sie gegen das Datenmodell, löst sie mit den Rechten der Person auf und
@@ -692,13 +700,19 @@ voraus. Sie werden mit A1 festgehalten, spätestens vor P6.
 
 1. **Stufe 1 und kleine Anzahlen:** Reicht eine Schwelle (z. B. unter 5 → „wenige“) für Tabellen, die als
    personenbezogen markiert sind, oder braucht es eine Markierung je Feld? Wer markiert (Table-Designer, App)?
+   **Offen, vor A1 zu entscheiden:** B-215 (EdElling/SAFT-XT-planung#165); die Schwelle sitzt im Projektor (Nr. 53).
 2. **Höchststufe:** je Installation (Vorschlag), zusätzlich je App, oder je Rolle? Koppelung „Stufe 3 nur lokal“ als
-   Vorgabe mit Übersteuerung durch den Super-Admin?
+   Vorgabe mit Übersteuerung durch den Super-Admin? **Entschieden 04.12.2026 (Nr. 55):** Die Höchststufe gehört
+   zum Anbieter-Eintrag, begrenzt durch eine Obergrenze je Installation; je App später über die Kette aus Nr. 51,
+   nicht je Rolle. Stufe 3 in der Vorgabe nur bei einem lokalen Anbieter; ein Super-Admin kann sie für einen
+   Cloud-Anbieter ausdrücklich freischalten (Hinweis auf Anbieter und Region, Aufbewahrungsfrist).
 3. **Freigabe-Granularität:** Ganzer Lauf, einzelne Treffer abwählbar (Vorschlag), heikle Aktionen einzeln bestätigen?
 4. **Wer darf den Assistenten nutzen?** Ein Recht `assistant.use` plus die Datenrechte, zusätzlich `assistant.propose`
    für Läufe? Super-Admin ohne Sonderstellung (Vorschlag: ja). **Entschieden 04.12.2026 (Nr. 51):** zwei Rechte je
    App über die Rollen, *Assistent: Daten bearbeiten* und *Assistent: App gestalten* (Abschnitt 13.2); dazu *Eigene
-   Automatisierungen* für persönliche Definitionen. Die Sonderstellung des Super-Admin bleibt offen.
+   Automatisierungen* für persönliche Definitionen. **Entschieden 04.12.2026 (Nr. 56):** keine
+   Sonderregel für den Super-Admin; der Assistent handelt als die Person, wer das nicht will, arbeitet unter
+   „Ansicht als Rolle“.
 5. **Sitzungen aufbewahren?** Wie Hilfe-Unterhaltungen (gespeichert, löschbar); auf Stufe 3 mit Frist
    (`activity_prune`-Muster).
 6. **Rücknahme-Kopf:** `bulk_changes` jetzt bauen und später verallgemeinern, oder gleich `change_sets` für alle

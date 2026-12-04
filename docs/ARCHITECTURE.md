@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 4 December 2026 (B-142 process concept, assistant profiles, selection language, views of a result; decisions up to no. 53) · For: core development, plugin development, AI agents
+As of: 4 December 2026 (B-142 process concept, assistant profiles, selection language, views of a result, principles of the assistant; decisions up to no. 57) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -975,3 +975,70 @@ no. n".
     old chat shows today's state in cards; numbers stay those of the time. The threshold for small counts
     (AI_AGENTS.md question 1) has its one place in the projector. Custom card kinds for plugins and “writing only
     through a proposal” for external agents (PROCESSES.md question 30) stay open until P7.
+
+54. **The model translates, SAFT executes; what is approved is a frozen object** (4 December 2026, B-051,
+    AI_AGENTS.md §5.1 and §9 proposals 1 and 5; already true for the existing assistants, for the agent from A1).
+    Language models produce **definitions in SAFT's closed languages**: formula, selection (no. 52), process
+    definition (no. 48), structure and report definition (`saft-schema/1`, `saft-app/1`, `ReportDefinition`, document
+    template). SAFT validates every definition completely against the data model, resolves it with the actor's
+    permissions and executes it through the existing paths (no. 11, `DynamicSchemaService`). Nothing is executed
+    because the model says so: the agent calls reading commands directly, everything that changes something comes
+    only from a validated definition (no. 47). What the person approves is a **frozen object** with definition,
+    limits and validation result: in data mode the instance in state `proposed` (no. 50), in design mode the proposal
+    in the form or the change plan (no. 6). Nothing is ever executed from the conversation history; every change is a
+    new proposal with a new approval. *Why:* a closed, verifiable language replaces trust in a model's output; for the
+    same reason the report assistant produces no SQL. “Propose first, then act” becomes a property of the
+    architecture, not of the prompt. Audit, undo, approval by third parties and external agents need an object that
+    no longer changes after approval. *Consequence:* what the languages cannot express does not come into being in a
+    conversation but as a command of the core or of a plugin (PROCESSES.md question 43). No tool accepts SQL, Eloquent
+    calls or code.
+
+55. **Data levels: what a model may see** (4 December 2026, B-051, AI_AGENTS.md §5.2 and §9 proposal 2; implemented
+    from P1a.1 in the output schema, from A1 in the projector). Four levels: **0** metadata (schema, rules,
+    permissions, menu, manuals, definitions), **1** plus statistics (counts, fill rates, value ranges, distributions,
+    result of a preview as numbers), **2** plus choice values and sample formats, **3** records and files. The
+    default is level 1; level 2 is the existing setting “transmit values of choice fields” (`ai_send_choices`);
+    level 3 is off by default. The **maximum level belongs to the provider entry**, capped by an upper limit per
+    installation; per app it later follows the chain from no. 51. By default level 3 exists only for a provider
+    marked as local; a super admin can explicitly enable it for a cloud provider, with a notice naming provider and
+    region (`ai_inference_geo`) and with a retention period for sessions. The level is enforced in one place: per
+    property in a command's output schema and in the projector (no. 53); a command above the maximum level does not
+    exist for the model. Design mode works at level 0 (no. 51). *Why:* the promise “never records to the model” stays
+    the default without ruling out level 3 for a local model; one tool layer with levels instead of two architectures
+    “with” and “without” data. On the provider rather than the installation because data mode with a local model at
+    level 3 and design mode in the cloud at level 0 should be possible side by side. Enabling instead of forbidding
+    because some organisations have a contractually secured cloud provider; the decision should then be deliberate
+    and visible. *Consequence:* up to level 2 sessions contain no record values (no. 53); prompt caching works fully,
+    the surface for injected text stays small. Fuzzy search in free text, explaining a record and reading documents
+    need level 3. The threshold for small counts at level 1 needs a “personal data” marker (B-215,
+    EdElling/SAFT-XT-planung#165, to be decided before A1). New settings go into the table of the sysadmin guide.
+
+56. **The assistant acts as the person; the command checks permissions** (4 December 2026, B-051, AI_AGENTS.md §9
+    proposal 3; implemented from A1). Every command the assistant calls runs as the operating person in their app,
+    with their table and row permissions (nos. 37, 39) and with the simulated roles under “view as role”. The model
+    has no permissions of its own; no prompt changes what is allowed. The check happens in the command
+    (`authorize()`, no. 47), never in the tool loop and never through an instruction to the model.
+    `withoutAuthorization()` and `withoutRowAccess()` are forbidden under `app/Ai` (architecture test). There is no
+    special rule for the **super admin**: the assistant acts as the person, so for a super admin with all
+    permissions, as by hand; whoever does not want that works under “view as role”. *Why:* permissions must not
+    depend on how a prompt is worded. A separate rule for super admins would be a second place that recognises the
+    role (no. 9) and a deviation from “acts as the person” that would have to be justified anew at every read site.
+    *Consequence:* the read sites of the commands called by the assistant are listed with `scope: person` in
+    `read-sites.json` (no. 24). The actor “declared effect” (no. 49) is closed to data mode (no. 51). Every call is
+    recorded in the session log with person, command and a short form of the result.
+
+57. **SAFT drives the tool loop; the provider sits behind a neutral contract** (4 December 2026, B-051,
+    AI_AGENTS.md §5.6, §7, V1 and part of §9 proposal 9; implemented from A1). The loop “model → tools → model” runs
+    in SAFT (`app/Ai`), not at the provider: between the calls permissions are checked (no. 56), limits are counted
+    (turns, tool calls, tokens) and results are projected (no. 53). A hosted agent service of a provider that
+    executes tools itself is not used. The provider is an implementation of the contract `AgentClient` with a
+    **provider-neutral message model**: blocks for text, tool call, tool result, document and image are part of it
+    from the start, even if the first implementation does not use the last two. Every turn is work (no. 19,
+    `LongSteps`); the session waits, not the work. *Why:* permissions, transaction, log, data level and approval live
+    in SAFT; whoever does not drive the loop cannot enforce them. Installations run through different access paths
+    (direct, Bedrock, Vertex) and later locally; a provider's service would tie all of them to it. Document and image
+    blocks in the contract cost nothing now and save the rebuild for level 3 later (no. 55). *Consequence:* a second
+    driver for local models (OpenAI-compatible), a capability profile per model and a suitability test are thereby
+    possible but not yet decided; they belong to B-052 (EdElling/SAFT-XT-planung#48). Local processing of documents
+    (AI_AGENTS.md §9 proposal 8) also stays open. The loop must cope with a text answer instead of a tool call; the
+    input of every tool call is validated against the schema before the command runs.

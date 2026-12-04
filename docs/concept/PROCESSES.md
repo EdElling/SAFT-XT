@@ -670,6 +670,9 @@ Festgehalten am 04.12.2026 in `docs/ARCHITECTURE.de.md`/`.md`, umgesetzt ab den 
   präzisiert Nr. 37 für die Lesestellen der Engine).
 - **Nr. 50** Die Instanz ist der Kopf je Kennung; eine Rücknahme-Arbeit für Sammeländerung, Prozesse und Agent (7.6;
   erweitert Nr. 28, löst den Verweis in Nr. 29 ein).
+- **Nr. 54 bis 57** Grundsätze des Assistenten aus AI_AGENTS.md §9: das Modell übersetzt und freigegeben wird ein
+  eingefrorenes Objekt (54), Datenstufen mit Höchststufe am Anbieter (55), der Assistent handelt als die Person (56),
+  SAFT treibt die Werkzeugschleife (57).
 - **Nr. 53** Ein Ergebnis, zentral abgeleitete Sichten (Prozess, Modell, Person, Protokoll); Datenstufe je Eigenschaft
   im Ausgabeschema; die Karte ist ein Verweis, aufgelöst beim Anzeigen; geschlossene Kartenarten (5.1).
 - **Nr. 52** Eine Auswahlsprache: Formelbedingung im Kontext „Auswahl“, Vorfilter in der Datenbank, Nachfilter in PHP,
