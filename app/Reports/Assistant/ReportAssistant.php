@@ -74,8 +74,9 @@ final class ReportAssistant
           "created by me"); any type is_empty, not_empty.
           Values are strings, dates as YYYY-MM-DD; between uses value and value_to; in uses values. A calendar year:
           between YYYY-01-01 and YYYY-12-31.
-        - sort: null, or target row/value with the index into rows/values and dir asc/desc. limit: null or the number
-          of rows, e.g. 10 for "top 10" (with a matching sort).
+        - sort: a list of sort levels in their order (empty list = default order), each with target row/value, the
+          index into rows/values and dir asc/desc, e.g. "by status, then by date descending" = two levels. limit: null
+          or the number of rows, e.g. 10 for "top 10" (with a matching sort).
         - calculated values and columns: a value may have a `formula` instead of a ref; agg is then sum, avg, min or
           max of the formula computed per record (e.g. sum of quantity × price). In a plain list (no values, no
           columns) a row may have a `formula` instead of a ref: a calculated column. Formula syntax: number and date
@@ -116,7 +117,7 @@ final class ReportAssistant
 
         Use only tables and fields from the data model; never invent ids. When the request is ambiguous or nothing in
         the data model fits, set kind to "question" and ask one short question in the user's language; then use base
-        null, empty lists, sort null, limit null and visual table. Each request includes the current definition of the
+        null, empty lists (also for sort), limit null and visual table. Each request includes the current definition of the
         editor (it may be empty or edited by hand): change it when the user asks for a change, otherwise start over.
         TXT;
 
@@ -322,8 +323,11 @@ final class ReportAssistant
                 default => ['agg' => $v['agg'] ?? null, 'ref' => $v['ref'] ?? null],
             }, (array) ($state['values'] ?? [])),
             'filters' => [...array_map(fn (array $f): array => array_intersect_key($f, array_flip(['ref', 'op', 'value', 'value_to', 'values'])), (array) ($state['filters'] ?? [])), ...$calculatedFilters],
-            'sort' => $state['sort'] ?? null,
-            'sortDir' => $state['sortDir'] ?? 'asc',
+            'sort' => array_map(static function (array $level): array {
+                [$target, $index] = explode(':', $level['token']);
+
+                return ['target' => $target, 'index' => (int) $index, 'dir' => $level['dir']];
+            }, DesignerState::sortLevels($state['sort'] ?? null, $state['sortDir'] ?? null)),
             'limit' => $state['limit'] ?? null,
             'visual' => $state['visual'] ?? 'table',
         ];

@@ -409,7 +409,7 @@ class ReportDesigner extends Page
         if (in_array($zone, self::ZONES, true) && isset($this->state[$zone][$index])) {
             array_splice($this->state[$zone], $index, 1);
             $this->state[$zone] = array_values($this->state[$zone]);
-            $this->state['sort'] = null;
+            $this->state['sort'] = [];
             $this->afterChange();
         }
     }
@@ -432,7 +432,7 @@ class ReportDesigner extends Page
 
         if ($fromZone === $toZone) {
             array_splice($this->state[$toZone], max(0, min($to, count($this->state[$toZone]))), 0, [$item]);
-            $this->state['sort'] = null;
+            $this->state['sort'] = [];
             $this->afterChange();
 
             return;
@@ -475,16 +475,64 @@ class ReportDesigner extends Page
         $this->afterChange();
     }
 
-    /** Klick auf einen Spaltenkopf der Vorschau: aufsteigend, absteigend, Vorgabe. */
-    public function sortBy(string $token): void
+    /**
+     * Klick auf einen Spaltenkopf der Vorschau: aufsteigend, absteigend, keine. Ohne $add ersetzt eine neue Spalte
+     * die bisherige Sortierung; mit $add (Umschalt+Klick) kommt sie als weitere Stufe dazu (B-185).
+     */
+    public function sortBy(string $token, bool $add = false): void
     {
-        if (($this->state['sort'] ?? null) !== $token) {
-            [$this->state['sort'], $this->state['sortDir']] = [$token, 'asc'];
-        } elseif ($this->state['sortDir'] === 'asc') {
-            $this->state['sortDir'] = 'desc';
+        $levels = $this->sortLevels();
+        $index = array_search($token, array_column($levels, 'token'), true);
+
+        if ($index === false) {
+            $levels = [...($add ? $levels : []), ['token' => $token, 'dir' => 'asc']];
+        } elseif ($levels[$index]['dir'] === 'asc') {
+            $levels[$index]['dir'] = 'desc';
         } else {
-            [$this->state['sort'], $this->state['sortDir']] = [null, 'asc'];
+            array_splice($levels, $index, 1);
         }
+
+        $this->state['sort'] = DesignerState::sortLevels($levels);
+    }
+
+    /** Bereich „Sortierung“: eine Spalte als weitere Stufe anfügen. */
+    public function addSort(string $token): void
+    {
+        $this->state['sort'] = DesignerState::sortLevels([...$this->sortLevels(), ['token' => $token, 'dir' => 'asc']]);
+    }
+
+    public function setSortDirection(int $index, string $dir): void
+    {
+        $levels = $this->sortLevels();
+
+        if (isset($levels[$index])) {
+            $levels[$index]['dir'] = $dir === 'desc' ? 'desc' : 'asc';
+            $this->state['sort'] = $levels;
+        }
+    }
+
+    public function removeSort(int $index): void
+    {
+        $levels = $this->sortLevels();
+        array_splice($levels, $index, 1);
+        $this->state['sort'] = $levels;
+    }
+
+    public function moveSort(int $from, int $to): void
+    {
+        $levels = $this->sortLevels();
+
+        if (isset($levels[$from])) {
+            $level = array_splice($levels, $from, 1);
+            array_splice($levels, max(0, min($to, count($levels))), 0, $level);
+            $this->state['sort'] = $levels;
+        }
+    }
+
+    /** @return list<array{token: string, dir: string}> */
+    private function sortLevels(): array
+    {
+        return DesignerState::sortLevels($this->state['sort'] ?? null, $this->state['sortDir'] ?? null);
     }
 
     public function updatedState(mixed $value, string $key): void
@@ -1094,6 +1142,15 @@ class ReportDesigner extends Page
             ? app(ReportPresenter::class)->present($definition, $user, (int) config('reports.preview_rows', 100))
             : ['result' => null, 'problems' => [], 'visual' => $state->visual, 'formatter' => null, 'chart' => null];
 
+        // Personenspalten einer Liste sind nicht sortierbar (die Datenbank kennt nur die Benutzer-ID, B-183).
+        $sortTokens = $state->isGrouped() ? $tokens : array_filter(
+            $tokens,
+            static fn (string $key): bool => ! in_array($definition->field($key)['system'] ?? null, SystemFields::PERSONS, true),
+            ARRAY_FILTER_USE_KEY,
+        );
+        $describer = app(ReportDescriber::class);
+        $report = $view['result']?->report;
+
         return [
             ...$view,
             'baseTables' => $this->catalog()->baseTableOptions($user),
@@ -1102,13 +1159,13 @@ class ReportDesigner extends Page
             'labels' => collect($this->catalog()->entries($state->base, $user))->mapWithKeys(fn (array $e): array => [$e['ref'] => $e['label']])->all(),
             'kinds' => collect($this->catalog()->entries($state->base, $user))->mapWithKeys(fn (array $e): array => [$e['ref'] => DefinitionResolver::kindOfField($e['field'])])->all(),
             'visuals' => collect(ReportDefinition::VISUALS)->mapWithKeys(fn (string $t): array => [$t => DefinitionResolver::visualReason($definition, $t)])->all(),
-            'sentence' => $view['result'] !== null ? app(ReportDescriber::class)->describe($view['result']->report) : null,
-            // Personenspalten einer Liste sind nicht sortierbar (die Datenbank kennt nur die Benutzer-ID, B-183).
-            'sortTokens' => $state->isGrouped() ? $tokens : array_filter(
-                $tokens,
-                static fn (string $key): bool => ! in_array($definition->field($key)['system'] ?? null, SystemFields::PERSONS, true),
-                ARRAY_FILTER_USE_KEY,
-            ),
+            'sentence' => $report !== null ? $describer->describe($report) : null,
+            'sortTokens' => $sortTokens,
+            'sortLevels' => $state->sort,
+            // Bereich „Sortierung“ (B-185): Token => Bezeichnung der sortierbaren Spalten, in der Reihenfolge der Ausgabe.
+            'sortOptions' => $report === null ? [] : collect($sortTokens)
+                ->mapWithKeys(static fn (string $token, string $key): array => [$token => $describer->outputLabel($report, $key)])
+                ->all(),
             'hasContent' => $hasContent,
             'grouped' => $state->isGrouped(),
             'assistantAvailable' => $assistant = ReportAssistant::availableFor($user),

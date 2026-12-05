@@ -120,6 +120,52 @@ class ReportUiTest extends DynamicDataTestCase
             ->assertSet('state.rows', []);
     }
 
+    public function test_sorting_in_several_levels_is_set_in_the_editor_and_saved(): void
+    {
+        $designer = Livewire::test(ReportDesigner::class)
+            ->fillForm(['name' => 'Bestellungen sortiert'])
+            ->call('setBase', $this->table('bestellungen'))
+            ->call('add', 'rows', $this->ref('kunden.name', ['bestellungen.kunde_id']))
+            ->call('add', 'rows', $this->ref('bestellungen.betrag'))
+            ->call('add', 'rows', $this->ref('bestellungen.nummer'))
+            // Klick auf den Spaltenkopf: eine Stufe; Umschalt+Klick fügt eine weitere hinzu.
+            ->call('sortBy', 'row:0')
+            ->call('sortBy', 'row:0')
+            ->call('sortBy', 'row:1', true)
+            ->assertSet('state.sort', [['token' => 'row:0', 'dir' => 'desc'], ['token' => 'row:1', 'dir' => 'asc']])
+            ->assertSee('sortiert nach Kunde › Name absteigend, dann Betrag aufsteigend')
+            ->assertSeeHtml('data-sort-level="2"')
+            // Beta zuerst, bei ACME der kleinere Betrag zuerst.
+            ->assertSeeInOrder(['B-3', 'B-2', 'B-1']);
+
+        // Bereich „Sortierung“: Stufe anfügen, Richtung ändern, verschieben, entfernen.
+        $designer->call('addSort', 'row:2')
+            ->call('addSort', 'row:2')
+            ->call('addSort', 'unsinn')
+            ->assertSet('state.sort', [['token' => 'row:0', 'dir' => 'desc'], ['token' => 'row:1', 'dir' => 'asc'], ['token' => 'row:2', 'dir' => 'asc']])
+            ->call('setSortDirection', 0, 'asc')
+            ->call('moveSort', 2, 0)
+            ->call('removeSort', 2)
+            ->assertSet('state.sort', [['token' => 'row:2', 'dir' => 'asc'], ['token' => 'row:0', 'dir' => 'asc']])
+            ->assertSee('sortiert nach Nummer aufsteigend, dann Kunde › Name aufsteigend')
+            // Ein Klick ohne Umschalt auf eine andere Spalte ersetzt die Sortierung.
+            ->call('sortBy', 'row:1')
+            ->assertSet('state.sort', [['token' => 'row:1', 'dir' => 'asc']])
+            ->call('sortBy', 'row:0', true)
+            ->call('save');
+
+        $report = Report::query()->where('name', 'Bestellungen sortiert')->sole();
+        $keys = $report->definition['show'];
+        $this->assertSame([['key' => $keys[1], 'dir' => 'asc'], ['key' => $keys[0], 'dir' => 'asc']], $report->definition['sort']);
+
+        Livewire::test(ReportDesigner::class, ['record' => $report->getRouteKey()])
+            ->assertSet('state.sort', [['token' => 'row:1', 'dir' => 'asc'], ['token' => 'row:0', 'dir' => 'asc']])
+            ->assertSee('sortiert nach Betrag aufsteigend, dann Kunde › Name aufsteigend')
+            // Entfernen eines Felds verschiebt die Positionen: die Sortierung fällt weg.
+            ->call('remove', 'rows', 2)
+            ->assertSet('state.sort', []);
+    }
+
     public function test_filter_dialog_sets_condition_and_value(): void
     {
         Livewire::test(ReportDesigner::class)
@@ -307,8 +353,7 @@ class ReportUiTest extends DynamicDataTestCase
 
         Livewire::test(ReportDesigner::class, ['record' => $report->getRouteKey()])
             ->assertSet('state.base', $this->table('bestellungen'))
-            ->assertSet('state.sort', 'row:1')
-            ->assertSet('state.sortDir', 'desc')
+            ->assertSet('state.sort', [['token' => 'row:1', 'dir' => 'desc']])
             ->assertSee('Liste: Nummer und Betrag; sortiert nach Betrag absteigend')
             ->fillForm(['name' => 'Bestellungen neu'])
             ->set('state.limit', 2)

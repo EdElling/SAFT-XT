@@ -90,6 +90,59 @@ class ReportsTest extends DuskTestCase
         $this->assertSame('bar', Report::query()->where('name', 'Umsatz je Kunde')->sole()->definition['visual']['type']);
     }
 
+    /** RPT-26: mehrstufige Sortierung (B-185) – Bereich „Sortierung“, Umschalt+Klick, Stufen verschieben. */
+    public function test_sorting_in_several_levels(): void
+    {
+        $ref = fn (string $table, string $field, array $path = []): string => implode('/', $path).':'.$this->fieldIdOf($table, $field);
+        $relation = $this->fieldIdOf('bestellungen', 'kunde_id');
+        $numbers = 'return [...document.querySelectorAll("[data-report-table] tbody tr")].map(tr => tr.cells[0].innerText.trim()).join(",");';
+
+        $this->browse(function (Browser $browser) use ($ref, $relation, $numbers): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/reports/create')
+                ->waitFor('[data-report-designer]', 15)
+                ->click('[data-base-picker] > button')
+                ->waitFor('[data-base-filter]', 5)
+                ->click('[data-base-option="'.CustomTable::query()->where('name', 'bestellungen')->value('id').'"]')
+                ->waitFor('[data-zone="catalog"]', 15);
+
+            foreach ([[$ref('bestellungen', 'nummer'), 'Liste: Nummer'], [$ref('kunden', 'name', [$relation]), 'Kunde › Name'], [$ref('bestellungen', 'betrag'), 'und Betrag']] as [$field, $text]) {
+                $browser->click("[data-zone=\"catalog\"] [data-ref=\"{$field}\"] button")->pause(400);
+                $this->clickVisibleButton($browser, 'Spalten der Liste')->waitForText($text, 15);
+            }
+
+            // Bereich „Sortierung“: zwei Stufen, die erste absteigend.
+            $browser->assertSeeIn('[data-sort-add]', 'Sortierstufe hinzufügen')
+                ->select('[data-sort-add]', 'row:1')
+                ->waitForText('sortiert nach Kunde › Name aufsteigend', 15)
+                ->select('[data-sort-zone] li:nth-child(1) select', 'desc')
+                ->waitForText('sortiert nach Kunde › Name absteigend', 15)
+                ->select('[data-sort-add]', 'row:2')
+                ->waitForText('sortiert nach Kunde › Name absteigend, dann Betrag aufsteigend', 15)
+                ->assertPresent('[data-report-table] [data-sort-level="2"]');
+            $this->assertSame('B-3,B-2,B-1', $browser->script($numbers)[0]);
+
+            // Stufen verschieben: Betrag wird die erste Stufe.
+            $browser->drag('[data-sort-zone] li:nth-child(2) [data-handle]', '[data-sort-zone] li:nth-child(1)')
+                ->waitForText('sortiert nach Betrag aufsteigend, dann Kunde › Name absteigend', 15);
+            $this->assertSame('B-2,B-1,B-3', $browser->script($numbers)[0]);
+
+            // Klick auf den Spaltenkopf ersetzt die Sortierung, Umschalt+Klick fügt eine Stufe hinzu.
+            $browser->click('[data-report-table] thead th:nth-child(1) button')
+                ->waitForText('sortiert nach Nummer aufsteigend', 15)
+                ->assertMissing('[data-sort-zone] li:nth-child(2)');
+            $browser->script('document.querySelector("[data-report-table] thead th:nth-child(3) button").dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));');
+            $browser->waitForText('sortiert nach Nummer aufsteigend, dann Betrag aufsteigend', 15);
+
+            $browser->type('input[id="form.name"]', 'Bestellungen sortiert');
+            $browser->script('window.scrollTo(0, 0);');
+            $this->clickVisibleButton($browser->pause(300), 'Speichern')
+                ->waitForText('sortiert nach Nummer aufsteigend, dann Betrag aufsteigend', 15)
+                ->assertPathBeginsWith('/admin/reports/');
+        });
+
+        $this->assertSame(['asc', 'asc'], array_column(Report::query()->where('name', 'Bestellungen sortiert')->sole()->definition['sort'], 'dir'));
+    }
+
     /** RPT-22: berechnete Spalte mit Datum (B-184) – Datumsfelder im Formeleditor, today(), Filter auf die Spalte. */
     public function test_calculated_date_column_with_filter(): void
     {

@@ -96,6 +96,21 @@ class ReportEngineTest extends DynamicDataTestCase
         $this->assertSame(['Menge', 'Bestellung › Nummer', 'Bestellung › Kunde › Name'], array_column(array_map(fn ($c) => (array) $c, $result->columns), 'label'));
     }
 
+    public function test_list_is_sorted_in_several_levels(): void
+    {
+        $result = $this->report([
+            'base' => $this->table('positionen'),
+            'fields' => [
+                $this->ref('m', 'positionen.menge'),
+                $this->ref('n', 'bestellungen.nummer', ['positionen.bestellung_id']),
+            ],
+            'sort' => [['key' => 'n', 'dir' => 'desc'], ['key' => 'm', 'dir' => 'asc']],
+        ]);
+
+        $this->assertSame([['B-3', 5], ['B-2', 1], ['B-1', 2], ['B-1', 3]], array_map(fn (array $row): array => [$row['n'], $row['m']], $result->rows));
+        $this->assertStringEndsWith('sortiert nach Bestellung › Nummer absteigend, dann Menge aufsteigend', app(ReportDescriber::class)->describe($result->report));
+    }
+
     public function test_grouped_by_month_with_sum_count_and_relative_filter(): void
     {
         $result = $this->report([

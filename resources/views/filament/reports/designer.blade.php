@@ -101,6 +101,24 @@
                 },
             })
         }
+
+        // Sortierstufen: nur untereinander verschiebbar.
+        window.saftReportSortList ??= function (el, wire) {
+            return window.Sortable.create(el, {
+                group: 'saft-report-sort',
+                draggable: '[data-item]',
+                handle: '[data-handle]',
+                forceFallback: true,
+                fallbackOnBody: true,
+                animation: 150,
+                onUpdate(event) {
+                    const { item, from, oldDraggableIndex, newDraggableIndex } = event
+                    const reference = from.children[oldDraggableIndex + (oldDraggableIndex > newDraggableIndex ? 1 : 0)] ?? null
+                    from.insertBefore(item, reference)
+                    wire.moveSort(oldDraggableIndex, newDraggableIndex)
+                },
+            })
+        }
     </script>
 
     <div>{{ $this->form }}</div>
@@ -258,7 +276,7 @@
             @if (! $hasContent)
                 <p class="hint">{{ filled($state['base'] ?? null) ? __('reports.ui.empty_hint') : __('reports.ui.base_hint') }}</p>
             @else
-                @include('filament.reports.result', ['sortTokens' => $sortTokens, 'currentSort' => $state['sort'] ?? null, 'currentDir' => $state['sortDir'] ?? 'asc'])
+                @include('filament.reports.result', ['sortTokens' => $sortTokens, 'sortLevels' => $sortLevels])
             @endif
         </section>
 
@@ -342,6 +360,28 @@
                     </x-filament::link>
                 @endif
             @endforeach
+
+            {{-- Sortierung in mehreren Stufen (B-185); eigene Sortable-Gruppe, damit keine Felder hineingezogen werden. --}}
+            <h3 id="zone-sort">{{ __('reports.ui.sort_zone') }}</h3>
+            <ul class="zone" data-sort-zone aria-labelledby="zone-sort" data-empty="{{ __('reports.ui.sort_empty') }}" x-data x-init="saftReportSortList($el, $wire)" wire:key="zone-sort-{{ md5(json_encode($sortLevels)) }}">@foreach ($sortLevels as $i => $level)<li class="chip" data-item wire:key="sort-{{ $level['token'] }}">
+                    <span class="handle" data-handle aria-hidden="true">⠿</span>
+                    <span class="grow" title="{{ $sortOptions[$level['token']] ?? '' }}">{{ $i + 1 }}. {{ $sortOptions[$level['token']] ?? __('reports.ui.unknown_field') }}</span>
+                    <select wire:change="setSortDirection({{ $i }}, $event.target.value)" aria-label="{{ __('reports.ui.sort_direction') }}">
+                        @foreach (['asc', 'desc'] as $dir)
+                            <option value="{{ $dir }}" @selected($level['dir'] === $dir)>{{ __('reports.ui.' . $dir) }}</option>
+                        @endforeach
+                    </select>
+                    <button type="button" class="icon-btn" wire:click="removeSort({{ $i }})" aria-label="{{ __('reports.ui.remove') }}" title="{{ __('reports.ui.remove') }}">✕</button>
+                </li>@endforeach</ul>
+            @php($sortFree = array_diff_key($sortOptions, array_flip(array_column($sortLevels, 'token'))))
+            @if ($sortFree !== [])
+                <select class="search" style="margin-top: .3rem" x-data x-on:change="$wire.addSort($event.target.value); $event.target.value = ''" aria-label="{{ __('reports.ui.sort_add') }}" data-sort-add>
+                    <option value="">+ {{ __('reports.ui.sort_add') }}</option>
+                    @foreach ($sortFree as $token => $label)
+                        <option value="{{ $token }}">{{ $label }}</option>
+                    @endforeach
+                </select>
+            @endif
 
             <h3>{{ __('reports.ui.limit') }}</h3>
             <input class="search" type="number" min="1" max="{{ config('reports.max_rows') }}" wire:model.blur="state.limit" placeholder="{{ config('reports.max_rows') }}" aria-label="{{ __('reports.ui.limit') }}">

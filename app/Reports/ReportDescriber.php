@@ -36,11 +36,15 @@ final class ReportDescriber
             ))]);
         }
 
-        if (($sort = $definition->sort[0] ?? null) !== null) {
-            $parts[] = __('reports.describe.sort', [
-                'field' => $this->outputLabel($report, $sort['key']),
-                'dir' => __('reports.ui.'.$sort['dir']),
-            ]);
+        if ($definition->sort !== []) {
+            // Mehrere Stufen (B-185): „sortiert nach A aufsteigend, dann B absteigend“.
+            $parts[] = __('reports.describe.sort', ['levels' => implode(__('reports.describe.sort_then'), array_map(
+                fn (array $sort): string => __('reports.describe.sort_level', [
+                    'field' => $this->outputLabel($report, $sort['key']),
+                    'dir' => __('reports.ui.'.$sort['dir']),
+                ]),
+                $definition->sort,
+            ))]);
         }
 
         if ($definition->limit !== null) {
@@ -100,7 +104,8 @@ final class ReportDescriber
         return mb_strtolower($field->label) === mb_strtolower($bucket) ? $field->label : $bucket.' ('.$field->label.')';
     }
 
-    private function outputLabel(ResolvedReport $report, string $key): string
+    /** Bezeichnung einer Ergebnisspalte (Gruppe, Listenspalte, berechnete Spalte oder Wert). */
+    public function outputLabel(ResolvedReport $report, string $key): string
     {
         foreach ($report->definition->measures as $measure) {
             if ($measure['key'] === $key) {

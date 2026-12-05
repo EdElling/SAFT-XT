@@ -96,6 +96,26 @@ class ReportAssistantTest extends DynamicDataTestCase
         ], ...$overrides];
     }
 
+    public function test_proposal_sorts_in_several_levels_and_still_accepts_a_single_one(): void
+    {
+        $levels = ProposalSchema::toState($this->proposal(['sort' => [
+            ['target' => 'value', 'index' => 0, 'dir' => 'desc'],
+            ['target' => 'row', 'index' => 0, 'dir' => 'asc'],
+            ['target' => 'value', 'index' => 0, 'dir' => 'asc'],
+        ]]))['sort'];
+        $this->assertSame([['token' => 'value:0', 'dir' => 'desc'], ['token' => 'row:0', 'dir' => 'asc']], $levels, 'Jede Spalte höchstens einmal.');
+
+        $this->assertSame([['token' => 'row:0', 'dir' => 'desc']], ProposalSchema::toState($this->proposal(['sort' => ['target' => 'row', 'index' => 0, 'dir' => 'desc']]))['sort']);
+        $this->assertSame([], ProposalSchema::toState($this->proposal(['sort' => null]))['sort']);
+
+        [$definition] = DesignerState::fromArray(ProposalSchema::toState($this->proposal(['sort' => $levels = [
+            ['target' => 'value', 'index' => 0, 'dir' => 'desc'],
+            ['target' => 'row', 'index' => 0, 'dir' => 'asc'],
+        ]])))->toDefinition();
+        $this->assertSame(['desc', 'asc'], array_column($definition->sort, 'dir'));
+        $this->assertSame([$definition->measures[0]['key'], $definition->groups[0]], array_column($definition->sort, 'key'));
+    }
+
     public function test_valid_proposal_fills_the_designer_and_is_logged(): void
     {
         $this->fake->push($this->proposal());

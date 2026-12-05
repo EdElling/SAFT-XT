@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Reports\Assistant;
 
 use App\Reports\DefinitionResolver;
+use App\Reports\Editor\DesignerState;
 use App\Reports\InvalidReportException;
 use App\Reports\ReportDefinition;
 use App\Reports\ReportExpression;
@@ -61,11 +62,12 @@ final class ProposalSchema
                 'value_to' => $nullable(['type' => 'string']),
                 'values' => ['type' => 'array', 'items' => ['type' => 'string']],
             ])],
-            'sort' => $nullable($object([
+            // Sortierstufen in ihrer Reihenfolge (B-185).
+            'sort' => ['type' => 'array', 'items' => $object([
                 'target' => ['type' => 'string', 'enum' => ['row', 'value']],
                 'index' => ['type' => 'integer'],
                 'dir' => ['type' => 'string', 'enum' => ['asc', 'desc']],
-            ])),
+            ])],
             'limit' => $nullable(['type' => 'integer']),
             'visual' => ['type' => 'string', 'enum' => ReportDefinition::VISUALS],
         ]);
@@ -87,7 +89,9 @@ final class ProposalSchema
     {
         $list = static fn (mixed $v): array => array_values(array_filter((array) $v, 'is_array'));
         $text = static fn (mixed $v): ?string => is_scalar($v) && trim((string) $v) !== '' ? trim((string) $v) : null;
-        $sort = is_array($proposal['sort'] ?? null) ? $proposal['sort'] : null;
+        // Eine Liste von Stufen; die frühere Form (eine Stufe als Objekt) wird weiter angenommen.
+        $sort = is_array($proposal['sort'] ?? null) ? $proposal['sort'] : [];
+        $sort = array_key_exists('target', $sort) ? [$sort] : $list($sort);
         $rows = array_map(fn (array $r): array => $text($r['formula'] ?? null) !== null
             ? ['ref' => null, 'bucket' => null, ...self::calculated($r), 'filter' => null]
             : ['ref' => (string) ($r['ref'] ?? ''), 'bucket' => $text($r['bucket'] ?? null), 'label' => null], $list($proposal['rows'] ?? []));
@@ -123,8 +127,10 @@ final class ProposalSchema
                 default => ['agg' => (string) ($v['agg'] ?? 'count'), 'ref' => $text($v['ref'] ?? null), 'label' => null],
             }], $values = $list($proposal['values'] ?? []), array_keys($values)),
             'filters' => $filters,
-            'sort' => $sort === null ? null : ($sort['target'] === 'value' ? 'value' : 'row').':'.max(0, (int) ($sort['index'] ?? 0)),
-            'sortDir' => ($sort['dir'] ?? 'asc') === 'desc' ? 'desc' : 'asc',
+            'sort' => DesignerState::sortLevels(array_map(static fn (array $s): array => [
+                'token' => (($s['target'] ?? null) === 'value' ? 'value' : 'row').':'.max(0, (int) ($s['index'] ?? 0)),
+                'dir' => $s['dir'] ?? 'asc',
+            ], $sort)),
             'limit' => is_numeric($proposal['limit'] ?? null) && (int) $proposal['limit'] > 0 ? (int) $proposal['limit'] : null,
             'visual' => in_array($proposal['visual'] ?? null, ReportDefinition::VISUALS, true) ? $proposal['visual'] : 'table',
         ];

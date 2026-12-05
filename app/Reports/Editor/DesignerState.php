@@ -15,7 +15,7 @@ use App\Reports\ReportExpression;
  * - columns: [ref, bucket]          Spalten der Kreuztabelle (höchstens eine)
  * - values:  [agg, ref|null, label] Werte; ohne Werte und Spalten ist es eine Liste
  * - filters: [ref, op, value, value_to, values]
- * - sort:    Token „row:N“ bzw. „value:N“, sortDir, limit, visual
+ * - sort:    Sortierstufen [token, dir] in ihrer Reihenfolge, Token „row:N“ bzw. „value:N“ (B-185); limit, visual
  *
  * Feld-Referenzen siehe FieldCatalog ("57/63:31").
  */
@@ -26,6 +26,7 @@ final class DesignerState
      * @param  list<array<string, mixed>>  $columns
      * @param  list<array<string, mixed>>  $values
      * @param  list<array<string, mixed>>  $filters
+     * @param  list<array{token: string, dir: string}>  $sort
      */
     public function __construct(
         public ?int $base = null,
@@ -33,8 +34,7 @@ final class DesignerState
         public array $columns = [],
         public array $values = [],
         public array $filters = [],
-        public ?string $sort = null,
-        public string $sortDir = 'asc',
+        public array $sort = [],
         public ?int $limit = null,
         public string $visual = 'table',
     ) {}
@@ -157,7 +157,13 @@ final class DesignerState
             }];
         }
 
-        $sortKey = array_search($this->sort, $tokens, true);
+        $sort = [];
+
+        foreach ($this->sort as $level) {
+            if (($sortKey = array_search($level['token'], $tokens, true)) !== false) {
+                $sort[] = ['key' => $sortKey, 'dir' => $level['dir']];
+            }
+        }
 
         $definition = ReportDefinition::fromArray([
             'base' => (int) $this->base,
@@ -166,7 +172,7 @@ final class DesignerState
             'columns' => $columns,
             'measures' => $measures,
             'filters' => [...$filters, ...$expressionFilters],
-            'sort' => $sortKey === false ? [] : [['key' => $sortKey, 'dir' => $this->sortDir]],
+            'sort' => $sort,
             'limit' => $this->limit,
             'visual' => ['type' => $this->visual],
             'show' => $grouped ? null : $rows,
@@ -253,7 +259,13 @@ final class DesignerState
             $tokens[$measure['key']] = "value:{$i}";
         }
 
-        $sort = $definition->sort[0] ?? null;
+        $sort = [];
+
+        foreach ($definition->sort as $level) {
+            if (isset($tokens[$level['key']])) {
+                $sort[] = ['token' => $tokens[$level['key']], 'dir' => $level['dir']];
+            }
+        }
 
         return new self(
             base: $definition->base ?: null,
@@ -282,8 +294,7 @@ final class DesignerState
                 'value_to' => $f['op'] === 'between' ? (array_values((array) $f['value'])[1] ?? null) : null,
                 'values' => $f['op'] === 'in' ? array_values((array) $f['value']) : [],
             ], array_values(array_filter($definition->filters, fn (array $f): bool => $definition->expression($f['field']) === null))),
-            sort: $sort === null ? null : ($tokens[$sort['key']] ?? null),
-            sortDir: $sort['dir'] ?? 'asc',
+            sort: self::sortLevels($sort),
             limit: $definition->limit,
             visual: (string) ($definition->visual['type'] ?? 'table'),
         );
@@ -304,10 +315,34 @@ final class DesignerState
             columns: array_values((array) ($data['columns'] ?? [])),
             values: array_values((array) ($data['values'] ?? [])),
             filters: array_values((array) ($data['filters'] ?? [])),
-            sort: $data['sort'] ?? null,
-            sortDir: ($data['sortDir'] ?? 'asc') === 'desc' ? 'desc' : 'asc',
+            sort: self::sortLevels($data['sort'] ?? null, $data['sortDir'] ?? null),
             limit: filled($data['limit'] ?? null) ? (int) $data['limit'] : null,
             visual: (string) ($data['visual'] ?? 'table'),
         );
+    }
+
+    /**
+     * Sortierstufen in fester Form: jede Spalte höchstens einmal, Richtung asc oder desc. Nimmt auch die frühere
+     * Form an (ein Token mit sortDir), wie sie ein offener Editor oder ein älterer Vorschlag noch trägt.
+     *
+     * @return list<array{token: string, dir: string}>
+     */
+    public static function sortLevels(mixed $sort, mixed $legacyDir = null): array
+    {
+        if (is_string($sort)) {
+            $sort = [['token' => $sort, 'dir' => $legacyDir]];
+        }
+
+        $levels = [];
+
+        foreach (is_array($sort) ? $sort : [] as $level) {
+            $token = is_array($level) ? ($level['token'] ?? null) : null;
+
+            if (is_string($token) && preg_match('/^(row|value):\d+$/', $token) === 1 && ! isset($levels[$token])) {
+                $levels[$token] = ['token' => $token, 'dir' => ($level['dir'] ?? 'asc') === 'desc' ? 'desc' : 'asc'];
+            }
+        }
+
+        return array_values($levels);
     }
 }

@@ -107,12 +107,13 @@
                     <thead>
                         <tr>
                             @foreach ($result->columns as $column)
-                                <th @class(['num' => $column->isNumeric()]) @if (isset($sortTokens[$column->key])) aria-sort="{{ ($currentSort ?? null) === $sortTokens[$column->key] ? (($currentDir ?? 'asc') === 'asc' ? 'ascending' : 'descending') : 'none' }}" @endif>
+                                @php($sortLevel = isset($sortTokens[$column->key]) ? array_search($sortTokens[$column->key], array_column($sortLevels ?? [], 'token'), true) : false)
+                                <th @class(['num' => $column->isNumeric()]) @if (isset($sortTokens[$column->key])) aria-sort="{{ $sortLevel === false ? 'none' : ($sortLevels[$sortLevel]['dir'] === 'asc' ? 'ascending' : 'descending') }}" @endif>
                                     @if (isset($sortTokens[$column->key]))
-                                        {{-- Im Editor: Klick sortiert (aufsteigend, absteigend, Vorgabe). --}}
-                                        <button type="button" wire:click="sortBy('{{ $sortTokens[$column->key] }}')" style="font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer">
+                                        {{-- Im Editor: Klick sortiert (aufsteigend, absteigend, keine), Umschalt+Klick fügt eine Stufe hinzu (B-185). --}}
+                                        <button type="button" wire:click="sortBy('{{ $sortTokens[$column->key] }}', $event.shiftKey)" title="{{ __('reports.ui.sort_header_hint') }}" style="font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer">
                                             {{ $column->label }}
-                                            @if (($currentSort ?? null) === $sortTokens[$column->key]) {{ ($currentDir ?? 'asc') === 'asc' ? '▲' : '▼' }} @endif
+                                            @if ($sortLevel !== false) <span data-sort-level="{{ $sortLevel + 1 }}">{{ $sortLevels[$sortLevel]['dir'] === 'asc' ? '▲' : '▼' }}@if (count($sortLevels) > 1)<sub>{{ $sortLevel + 1 }}</sub>@endif</span> @endif
                                         </button>
                                     @else
                                         {{ $column->label }}
