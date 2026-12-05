@@ -11,6 +11,7 @@ use App\Models\DynamicRecord;
 use App\Models\RecordFile;
 use App\Models\ScheduledTask;
 use App\Models\TaskRun;
+use App\Models\User;
 use App\Tasks\TaskRunner;
 use App\Tasks\TaskSkipped;
 use App\Tasks\Types\DemoResetTask;
@@ -144,6 +145,9 @@ class DemoResetTest extends DynamicDataTestCase
         $this->assertSame($before, $this->counts($tables));
         $this->assertTrue(DynamicRecord::forTableName('musikschule_faecher')->newQuery()->where('bezeichnung', 'Violine')->exists());
         $this->assertSame(array_sum($before), $result->data['records']['musikschule']);
+        // Die Benutzer der Lehrpersonen bleiben und werden wieder eingetragen (B-134).
+        $this->assertSame(6, User::query()->where('email', 'like', '%'.MusikschuleDemoSeeder::TEACHER_DOMAIN)->count());
+        $this->assertSame(6, DynamicRecord::forTableName('musikschule_lehrpersonen')->newQuery()->whereNotNull('benutzer')->count());
     }
 
     public function test_skips_when_no_chosen_demo_is_loaded(): void

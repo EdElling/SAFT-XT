@@ -27,6 +27,10 @@ return [
     // Geplante Aufgabe „Demo-Daten zurücksetzen“ erlauben – nur für öffentliche Demo- und Schulungssysteme.
     'demo_reset' => (bool) env('DEMO_RESET', false),
 
+    // Passwort der Demo-Benutzer (Lehrpersonen der Musikschule), gesetzt nur beim Anlegen; leer = zufällig, dann über
+    // „Ansicht als Rolle und Person“ ausprobieren. Auf öffentlichen Demos nur bewusst setzen.
+    'demo_user_password' => (string) env('DEMO_USER_PASSWORD', ''),
+
     // Antwortzeit im Header „Server-Timing“ aufschlüsseln (Start, Datenbank, Anwendung) – zum Messen auf Hosting ohne
     // Server-Logs; jeder Besucher sieht die Zeiten, darum nach dem Messen wieder ausschalten.
     'server_timing' => (bool) env('SERVER_TIMING', false),

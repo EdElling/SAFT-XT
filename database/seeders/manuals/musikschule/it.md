@@ -40,6 +40,18 @@ mostra la sua regolarità.
 *Al*). Con il plugin **Scuola di musica: pianificazione** generate in una volta le lezioni di un semestre – senza questi
 giorni – e registrate le presenze di una lezione su una sola pagina.
 
+### Lavorare come docente
+
+Ogni docente ha il proprio utente SAFT nel campo **Account utente** (demo: `nome.cognome@musikschule.example`). Con il
+ruolo **Lehrperson** (docente) vede solo il proprio insegnamento: i suoi corsi con lezioni, iscrizioni e presenze, gli
+allievi di questi corsi e, tra i docenti, solo sé stesso; in più i dati di base. Può registrare e modificare le
+presenze, ma solo nelle proprie lezioni. Non vede fatture, pagamenti, contratti di noleggio né persone di contatto.
+
+Provare senza password: come amministratore scegliere **Visualizza come ruolo …** nel menu utente in alto a destra, i
+ruoli *benutzer* e *Lehrperson* e come **persona** p. es. *Luca Moretti* – SAFT mostra allora esattamente ciò che vede.
+**Termina** nella banda gialla riporta indietro. Un nuovo docente ottiene l'accesso quando si crea un utente con i
+ruoli *benutzer* e *Lehrperson* e lo si inserisce nel campo **Account utente** del docente.
+
 ### Fattura semestrale
 
 1. In **Finanze & strumenti › Fatture** creare una fattura alla persona di contatto (per i minorenni) o all'allievo
@@ -90,5 +102,6 @@ programma.
 - Nella persona di contatto, **importo aperto** mostra il totale delle sue fatture aperte.
 - Fratelli e sorelle condividono le persone di contatto; la casella **destinatario della fattura** nei contatti degli
   allievi indica chi riceve la fattura.
-- Il ruolo **Musikschule** ha tutti i diritti su questa app – adatto alla direzione o alla segreteria.
+- Il ruolo **Musikschule** ha tutti i diritti su questa app – adatto alla direzione o alla segreteria. Il ruolo
+  **Lehrperson** vede solo il proprio insegnamento (vedi *Lavorare come docente*).
 - L'**assistente di aiuto** (pulsante **?** in alto a destra) risponde alle domande sull'uso – anche su questo manuale.

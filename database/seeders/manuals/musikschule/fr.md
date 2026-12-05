@@ -40,6 +40,20 @@ présence** montre sa régularité.
 *Du* = *Au*). Avec le plugin **École de musique : planification**, vous créez d'un coup les leçons d'un semestre – sans
 ces jours – et saisissez les présences d'une leçon sur une seule page.
 
+### Travailler en tant qu'enseignant
+
+Chaque enseignant a son utilisateur SAFT dans le champ **Compte utilisateur** (démo :
+`prenom.nom@musikschule.example`). Avec le rôle **Lehrperson** (enseignant), il ne voit que son propre enseignement :
+ses cours avec leçons, inscriptions et présences, les élèves de ces cours et, parmi les enseignants, seulement
+lui-même ; en plus les données de base. Il peut saisir et modifier les présences, mais seulement dans ses propres
+leçons. Il ne voit ni factures, ni paiements, ni contrats de location, ni personnes de contact.
+
+Essayer sans mot de passe : en tant qu'administrateur, choisir **Afficher en tant que rôle …** dans le menu
+utilisateur en haut à droite, les rôles *benutzer* et *Lehrperson* et comme **personne** p. ex. *Luca Moretti* – SAFT
+montre alors exactement ce qu'il voit. **Terminer** dans la bande jaune permet de revenir. Un nouvel enseignant obtient
+l'accès lorsque vous créez un utilisateur avec les rôles *benutzer* et *Lehrperson* et l'inscrivez dans le champ
+**Compte utilisateur** de l'enseignant.
+
 ### Facture semestrielle
 
 1. Sous **Finances & instruments › Factures**, créer une facture à la personne de contact (pour les mineurs) ou à
@@ -89,5 +103,6 @@ ordre de passage – cela donne le programme.
 - Sur la personne de contact, **montant ouvert** indique le total de ses factures ouvertes.
 - Les frères et sœurs partagent leurs personnes de contact ; la case **destinataire de la facture** dans les contacts
   des élèves indique qui reçoit la facture.
-- Le rôle **Musikschule** a tous les droits sur cette app – pour la direction ou le secrétariat.
+- Le rôle **Musikschule** a tous les droits sur cette app – pour la direction ou le secrétariat. Le rôle
+  **Lehrperson** ne voit que son propre enseignement (voir *Travailler en tant qu'enseignant*).
 - L'**assistant d'aide** (bouton **?** en haut à droite) répond aux questions d'utilisation – aussi sur ce manuel.

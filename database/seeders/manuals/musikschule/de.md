@@ -40,6 +40,19 @@ Unter **Stammdaten › Ferien** stehen Schulferien und Feiertage ohne Unterricht
 *Bis*). Mit dem Plugin **Musikschule: Planung** erzeugen Sie die Lektionen eines Semesters auf einmal – ohne diese
 Tage – und erfassen die Präsenzen einer Lektion auf einer Seite.
 
+### Als Lehrperson arbeiten
+
+Jede Lehrperson hat im Feld **Benutzerkonto** ihren SAFT-Benutzer (Demo: `vorname.nachname@musikschule.example`).
+Mit der Rolle **Lehrperson** sieht sie nur ihren eigenen Unterricht: ihre Kurse mit Lektionen, Anmeldungen und
+Präsenzen, die Schülerinnen und Schüler dieser Kurse und bei den Lehrpersonen nur sich selbst; dazu die Stammdaten.
+Präsenzen kann sie erfassen und ändern, aber nur in ihren eigenen Lektionen. Rechnungen, Zahlungen, Mietverträge und
+Kontaktpersonen sieht sie nicht.
+
+Ausprobieren ohne Passwort: Als Administrator oben rechts im Benutzermenü **Ansicht als Rolle …** wählen, die Rollen
+*benutzer* und *Lehrperson* und als **Person** z. B. *Luca Moretti* – SAFT zeigt dann genau, was er sieht.
+**Beenden** im gelben Band kehrt zurück. Eine neue Lehrperson bekommt Zugang, indem Sie einen Benutzer mit den Rollen
+*benutzer* und *Lehrperson* anlegen und ihn bei der Lehrperson im Feld **Benutzerkonto** eintragen.
+
 ### Semesterrechnung
 
 1. Unter **Finanzen & Instrumente › Rechnungen** eine Rechnung an die Kontaktperson (bei Minderjährigen) oder an die
@@ -90,5 +103,6 @@ Reihenfolge – daraus entsteht das Programm.
 - Bei der Kontaktperson zeigt **offener Betrag** die Summe ihrer offenen Rechnungen.
 - Geschwister teilen sich ihre Kontaktpersonen; das Häkchen **Rechnungsempfänger** bei den Schüler-Kontakten zeigt,
   wer die Rechnung erhält.
-- Die Rolle **Musikschule** hat alle Rechte auf diese App – geeignet für die Schulleitung oder das Sekretariat.
+- Die Rolle **Musikschule** hat alle Rechte auf diese App – geeignet für die Schulleitung oder das Sekretariat. Die
+  Rolle **Lehrperson** sieht nur den eigenen Unterricht (siehe *Als Lehrperson arbeiten*).
 - Fragen zur Bedienung beantwortet der **Hilfe-Assistent** (Knopf **?** oben rechts) – auch zu diesem Handbuch.

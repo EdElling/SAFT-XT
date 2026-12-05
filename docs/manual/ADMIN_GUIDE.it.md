@@ -1946,6 +1946,15 @@ mano: ripristinarli in un database ausiliario vuoto, farvi puntare SAFT ed esegu
 report, i ruoli e le attività esistenti; menu, ruoli e attività di sistema restano senza app. Le nuove installazioni
 iniziano senza app; i dati demo creano ciascuno la propria app (Negozio, Magazzino, Ricerca). «Dati esistenti» si suddivide con «Sposta in un’altra app» (sopra).
 
+**Diritti per riga nella demo Scuola di musica:** la demo *Scuola di musica* (dalla versione 1.7) mostra i diritti per
+riga con un esempio completo. La tabella *Docenti* ha il campo utente **Account utente**; il ruolo **Lehrperson**
+(docente) vede solo i propri corsi (`lehrperson.benutzer = user()`), le relative lezioni, iscrizioni e presenze
+(`master(…)`), gli allievi iscritti (`exists(musikschule_anmeldungen, …)`) e il proprio record di docente; può
+registrare le presenze e non vede fatture, pagamenti, contratti di noleggio né persone di contatto. Il seeder della
+demo crea per ogni docente un utente `nome.cognome@musikschule.example` con i ruoli *benutzer* e *Lehrperson* e lo
+inserisce nel record del docente. La password proviene da `DEMO_USER_PASSWORD` nel `.env`, altrimenti è casuale. Senza
+accedere come docente: **Visualizza come ruolo …** con *Lehrperson* e come persona p. es. *Luca Moretti* (vedi *Visualizza come ruolo e persona* nel [capitolo 2](#2-ruoli-e-diritti)).
+
 ## 16. Documenti
 
 SAFT genera documenti come fatture e lettere in PDF. Impaginazione e contenuto sono separati:

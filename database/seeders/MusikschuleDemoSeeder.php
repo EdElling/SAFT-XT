@@ -12,9 +12,13 @@ use App\Models\App;
 use App\Models\CustomTable;
 use App\Models\DocumentTemplate;
 use App\Models\DynamicRecord;
+use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\Concerns\SeedsDemoTables;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use RuntimeException;
 
 /**
@@ -29,6 +33,10 @@ use RuntimeException;
  * halb gefüllt (Beispieldaten vorhanden, aber eine Tabelle leer – z. B. nach einem abgebrochenen Lauf), lädt er alle
  * Demo-Daten neu. Fehlt ihr die Tabelle Ferien (App-Stand 1.0), wird sie zuerst aktualisiert – derselbe Weg wie
  * „Aktualisieren …“ auf der Seite Apps, nur mit den vorgewählten Schritten.
+ *
+ * Lehrpersonen (1.7, B-134): Jede Demo-Lehrperson bekommt einen Benutzer vorname.nachname@musikschule.example mit den
+ * Rollen „benutzer“ und „Lehrperson“ (Zeilenrechte: nur eigene Kurse, Lektionen, Anmeldungen, Präsenzen, Schüler),
+ * eingetragen im Feld „Benutzerkonto“. Passwort aus DEMO_USER_PASSWORD, sonst zufällig.
  */
 class MusikschuleDemoSeeder extends Seeder
 {
@@ -38,6 +46,12 @@ class MusikschuleDemoSeeder extends Seeder
     public const string INVOICE_TEMPLATE = '8b6e2d94-1f3a-4c7e-a05d-6e9c3b7f2a81';
 
     public const string FILE = 'seeders/apps/musikschule.saft-app.json';
+
+    /** Rolle der Lehrpersonen aus der App-Definition (1.7, B-134). */
+    public const string TEACHER_ROLE = 'Lehrperson';
+
+    /** E-Mail-Domain der Demo-Lehrpersonen und ihrer Benutzer. */
+    public const string TEACHER_DOMAIN = '@musikschule.example';
 
     /** Ferien und Feiertage der Beispieldaten (Kanton Zürich): Bezeichnung, von, bis */
     public const array HOLIDAYS = [
@@ -91,6 +105,7 @@ class MusikschuleDemoSeeder extends Seeder
             $this->seedHolidays();
         }
 
+        $this->seedTeacherAccounts();
         $this->seedDemoManual();
         // Zahlungsempfänger der QR-Rechnung (1.4), nur wo im Briefpapier noch nichts steht; Beispiel-IBAN von SIX.
         $this->demoQrCreditor('musikschule_rechnungen', [
@@ -212,6 +227,54 @@ class MusikschuleDemoSeeder extends Seeder
     protected function reseedDemoData(): void
     {
         $this->seedRecords();
+        $this->seedTeacherAccounts();
+    }
+
+    /**
+     * Benutzer der Demo-Lehrpersonen (B-134): fehlende anlegen, Rollen „benutzer“ und „Lehrperson“ zuweisen und im
+     * leeren Feld „Benutzerkonto“ eintragen. Wiederholbar; ein eingetragener anderer Benutzer bleibt, ein gelöschter
+     * Benutzer wird nicht zurückgeholt. Ohne die Rolle (Aktualisieren abgewählt) geschieht nichts.
+     */
+    private function seedTeacherAccounts(): void
+    {
+        $role = Role::query()->where('app_id', self::installedApp()?->id)->where('name', self::TEACHER_ROLE)->first();
+
+        if ($role === null) {
+            return;
+        }
+
+        $teachers = DynamicRecord::forTableName('musikschule_lehrpersonen')->newQuery()
+            ->where('email', 'like', '%'.self::TEACHER_DOMAIN)->whereNull('benutzer')->orderBy('id')->get();
+        $password = null;
+
+        foreach ($teachers as $teacher) {
+            $user = User::withTrashed()->firstOrNew(['email' => mb_strtolower((string) $teacher->getAttribute('email'))]);
+
+            if ($user->trashed()) {
+                continue;
+            }
+
+            if (! $user->exists) {
+                $user->fill(['name' => $teacher->getAttribute('vorname').' '.$teacher->getAttribute('nachname'), 'password' => $password ??= $this->demoUserPassword(),
+                    'email_verified_at' => now(), 'is_active' => true])->save();
+            }
+
+            $user->assignRole([User::ROLE_DEFAULT, $role]);
+            $teacher->setAttribute('benutzer', $user->id)->save();
+        }
+    }
+
+    /** DEMO_USER_PASSWORD, wenn es den Passwortregeln genügt; sonst zufällig (Ansicht als Rolle und Person). */
+    private function demoUserPassword(): string
+    {
+        $password = (string) config('saft.demo_user_password');
+
+        if ($password !== '' && Validator::make(['password' => $password], ['password' => Password::defaults()])->fails()) {
+            $this->command?->warn('DEMO_USER_PASSWORD genügt den Passwortregeln nicht – Demo-Benutzer erhalten ein zufälliges Passwort.');
+            $password = '';
+        }
+
+        return $password === '' ? Str::password(20) : $password;
     }
 
     private function seedRecords(): void

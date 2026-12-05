@@ -2006,6 +2006,16 @@ tables, menus, rapports, rôles et tâches existants ; les menus, rôles et tâc
 installations commencent sans app ; les données de démo créent chacune leur propre app (Boutique, Entrepôt, Recherche). « Données existantes » se répartit avec « Déplacer vers une autre
 app » (ci-dessus).
 
+**Droits par ligne dans la démo École de musique :** la démo *École de musique* (à partir de la version 1.7) montre
+les droits par ligne sur un exemple complet. La table *Enseignants* a le champ utilisateur **Compte utilisateur** ; le
+rôle **Lehrperson** (enseignant) ne voit que ses propres cours (`lehrperson.benutzer = user()`), leurs leçons,
+inscriptions et présences (`master(…)`), les élèves inscrits (`exists(musikschule_anmeldungen, …)`) et sa propre fiche
+d'enseignant ; il peut saisir les présences et ne voit ni factures, ni paiements, ni contrats de location, ni personnes
+de contact. Le seeder de la démo crée pour chaque enseignant un utilisateur `prenom.nom@musikschule.example` avec les
+rôles *benutzer* et *Lehrperson* et l'inscrit dans la fiche de l'enseignant. Le mot de passe vient de
+`DEMO_USER_PASSWORD` dans le `.env`, sinon il est aléatoire. Sans se connecter comme enseignant : **Afficher en tant que
+rôle …** avec *Lehrperson* et comme personne p. ex. *Luca Moretti* (voir *Afficher en tant que rôle et personne* au [chapitre 2](#2-rôles-et-droits)).
+
 ## 16. Documents
 
 SAFT génère des documents tels que factures et lettres en PDF. Mise en forme et contenu sont séparés :

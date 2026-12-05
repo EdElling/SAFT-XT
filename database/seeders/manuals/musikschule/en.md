@@ -39,6 +39,19 @@ shows how regularly they come.
 *To*). With the plugin **Music school: planning** you generate a semester's lessons in one go – skipping these days –
 and record the attendance of a lesson on one page.
 
+### Working as a teacher
+
+Each teacher has their SAFT user in the field **User account** (demo: `firstname.lastname@musikschule.example`). With
+the role **Lehrperson** (teacher) they see only their own teaching: their courses with lessons, enrolments and
+attendance, the students of these courses and, among the teachers, only themselves; plus the master data. They can
+record and change attendance, but only in their own lessons. They do not see invoices, payments, rental contracts or
+contact persons.
+
+Try it without a password: as an administrator, choose **View as role …** in the user menu at the top right, the
+roles *benutzer* and *Lehrperson* and as **person** e.g. *Luca Moretti* – SAFT then shows exactly what he sees.
+**End** in the yellow bar returns. A new teacher gets access when you create a user with the roles *benutzer* and
+*Lehrperson* and enter it in the teacher's **User account** field.
+
 ### Semester invoice
 
 1. Under **Finance & instruments › Invoices**, create an invoice to the contact person (for minors) or to the adult
@@ -87,6 +100,7 @@ this gives the programme.
 - On the contact person, **open amount** shows the total of their open invoices.
 - Siblings share their contact persons; the **invoice recipient** tick on the student contacts shows who gets the
   invoice.
-- The **Music school** role has all permissions for this app – suitable for the school management or the office.
+- The **Music school** role has all permissions for this app – suitable for the school management or the office. The
+  **Lehrperson** role sees only its own teaching (see *Working as a teacher*).
 - The **help assistant** (the **?** button at the top right) answers questions about using SAFT – including this
   manual.

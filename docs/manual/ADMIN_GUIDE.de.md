@@ -1925,6 +1925,17 @@ Menüs, Auswertungen, Rollen und Aufgaben; System-Menüs, Profile und System-Auf
 Installationen beginnen ohne App; die Demo-Daten legen je eine eigene App an (Shop, Lager, Forschung). Aufteilen lässt sich „Bestehende Daten“ mit „In andere App verschieben“
 (oben).
 
+**Zeilenrechte in der Demo Musikschule:** Die Demo *Musikschule* (ab Version 1.7) zeigt Zeilenrechte an einem
+vollständigen Beispiel. Die Tabelle *Lehrpersonen* hat das Benutzer-Feld **Benutzerkonto**, die Rolle **Lehrperson**
+sieht nur die eigenen Kurse (`lehrperson.benutzer = user()`), deren Lektionen, Anmeldungen und Präsenzen
+(`master(…)`), die angemeldeten Schülerinnen und Schüler (`exists(musikschule_anmeldungen, …)`) und den eigenen
+Datensatz bei den Lehrpersonen; Präsenzen darf sie erfassen, Rechnungen, Zahlungen, Mietverträge und Kontaktpersonen
+sieht sie nicht. Der Demo-Seeder legt je Lehrperson einen Benutzer `vorname.nachname@musikschule.example` mit den
+Rollen *benutzer* und *Lehrperson* an und trägt ihn bei der Lehrperson ein. Das Passwort kommt aus
+`DEMO_USER_PASSWORD` in der `.env` ([Sysadmin-Handbuch](SYSADMIN_GUIDE.de.md)), sonst ist es zufällig. Ohne
+Anmeldung als Lehrperson: **Ansicht als Rolle …** mit *Lehrperson* und als Person z. B. *Luca Moretti*
+(siehe *Ansicht als Rolle und Person* in [Kapitel 2](#2-rollen-und-rechte)).
+
 ## 16. Dokumente
 
 SAFT erzeugt Dokumente wie Rechnungen und Briefe als PDF. Gestaltung und Inhalt sind getrennt:
