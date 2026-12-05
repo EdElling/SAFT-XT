@@ -42,7 +42,7 @@ use PHPUnit\Framework\TestCase;
  * 9. App-Rechte (PermissionScopes::APP, B-187 A1, Nr. 60) werden nie mit can()/cannot()/hasPermissionTo()/Gate::…/@can
  *    allein geprüft, sondern über AppPermissions gegen die App des Objekts – sonst gälte eine Rolle der App X in allen
  *    Apps. Erkannt wird ein Rechtname als Literal (auch mit Platzhalter, z. B. "tasks.{$x}"). Die Ausnahmen sind Stellen
- *    späterer Etappen (Rollen: A2, Seite „Apps“: A4) und schrumpfen nur.
+ *    späterer Etappen (Seite „Apps“: A4; Rollen seit A2 ohne Ausnahme) und schrumpfen nur.
  *
  * Eine neue Ausnahme braucht einen Grund in der Liste unten; der Zähler je Datei verhindert, dass
  * eine erlaubte Datei unbemerkt weitere Stellen bekommt.
@@ -131,7 +131,6 @@ class ArchitectureTest extends TestCase
 
     /** @var array<string, array{0: int, 1: string}> */
     private const array APP_PERMISSION_EXCEPTIONS = [
-        'app/Filament/Resources/Roles/Actions/CopyRoleAction.php' => [1, 'Rollen: kommt mit A2 (Rollenformular, Kopieren, Löschen je App)'],
         'app/Filament/Pages/DocumentationPage.php' => [1, 'Handbuch-Vorschau der App: kommt mit A4 (Seite „Apps“ je App)'],
         'app/Filament/Pages/AppDataModelPage.php' => [1, 'Datenmodell je App: kommt mit A4'],
         'app/Filament/Resources/Apps/Actions/UpdateAppAction.php' => [2, 'Aktualisieren: kommt mit A4'],

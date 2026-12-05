@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Apps\Definition;
 
 use App\Apps\AppInterfaces;
+use App\Apps\PermissionScopes;
 use App\Documents\Templates\TemplateChecker;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataPermissions;
@@ -162,6 +163,11 @@ final class AppInstaller
         }
 
         foreach ($definition['roles'] as $role) {
+            // Systemrechte wirken nur über ein Profil (B-187 A2, Nr. 60): aus einer Rolle der App verworfen.
+            if (($system = PermissionScopes::splitSystem((array) $role['permissions'])[1]) !== []) {
+                $warnings[] = self::systemRightsWarning((string) $role['name'], $system);
+            }
+
             if (Role::query()->where('name', $role['name'])->exists()) {
                 $warnings[] = __('apps.install.warnings.role', ['role' => $role['name'], 'new' => $this->roleName((string) $role['name'], (string) ($definition['app']['prefix'] ?? ''))]);
             }
@@ -449,7 +455,7 @@ final class AppInstaller
 
         foreach ($definition['roles'] as $role) {
             $model = Role::query()->create(['uuid' => $role['key'], 'name' => $this->roleName((string) $role['name'], (string) ($app->prefix ?? '')), 'guard_name' => 'web', 'app_id' => $app->id]);
-            $model->syncPermissions(Permission::query()->where('guard_name', 'web')->whereIn('name', (array) $role['permissions'])->get());
+            $model->syncPermissions(Permission::query()->where('guard_name', 'web')->whereIn('name', PermissionScopes::splitSystem((array) $role['permissions'])[0])->get());
             $model->hiddenMenus()->sync(array_values(array_filter(array_map(static fn (string $path): ?int => $menus[$path] ?? null, (array) $role['hidden_menus']))));
             $this->rowRestrictions($model, (array) ($role['row_access'] ?? []));
         }
@@ -592,6 +598,16 @@ final class AppInstaller
         } catch (Throwable $e) {
             $this->notes[] = __('apps.install.warnings.external_check_failed', ['table' => $table->name, 'error' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * Hinweis: Systemrechte einer Rolle im Paket werden nicht übernommen (B-187 A2). Auch für den Änderungsplan.
+     *
+     * @param  list<string>  $rights
+     */
+    public static function systemRightsWarning(string $role, array $rights): string
+    {
+        return __('apps.install.warnings.system_rights', ['role' => $role, 'rights' => implode(', ', $rights)]);
     }
 
     /** Vergebener Rollenname: mit dem Präfix der App (wie beim Verschieben), sonst durchnummeriert. */

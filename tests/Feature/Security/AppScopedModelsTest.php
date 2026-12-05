@@ -22,7 +22,7 @@ class AppScopedModelsTest extends TestCase
 
     private const string INVENTORY = __DIR__.'/../../Fixtures/app-scoped-models.json';
 
-    private const array STAGES = ['A1', 'B-107', 'A2', 'A4', 'person'];
+    private const array STAGES = ['A1', 'B-107', 'A4', 'person'];
 
     /** @return list<array<string, string>> */
     private function entries(): array

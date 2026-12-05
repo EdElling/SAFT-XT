@@ -236,6 +236,20 @@ passent dans un nouveau profil *<rôle>-system* avec les mêmes membres et attri
 personnes. S’il y a plusieurs apps, les autres droits d’administration d’un rôle ne valent ensuite que dans son app
 (remarque dans le journal système) ; qui a besoin de la portée antérieure copie le rôle sans app cible comme profil.
 
+**Gérer les rôles d’une app** (B-187 A2) : les droits « Rôles » s’arrêtent eux aussi à l’app. Qui les détient par un
+rôle de l’app *Lager* ne voit dans la liste que les rôles de *Lager* et ne crée, copie et supprime des rôles que là ; les
+profils et les rôles des autres apps manquent, le choix de l’app dans le formulaire ne propose que vos apps et
+« Aucune » (profil) seulement avec les droits par un profil. On peut attribuer les droits d’app et les droits
+personnels, les droits des plugins de l’app, les droits sur les tables et sur les lignes des tables de l’app et
+« Afficher » sur les tables partagées d’autres apps – aussi à son propre rôle : la limite est l’app, pas le droit
+individuel. Qui veut protéger des données de l’administration d’une app n’attribue pas les droits « Rôles ». Les
+**droits système** ne sont pas proposés sous « Autorisations » pour un rôle avec app, pas même à l’administration
+centrale. Si vous choisissez une app pour un profil avec des droits système, une remarque jaune nomme les droits système
+que l’enregistrement supprime (à l’inverse, enregistrer un profil supprime les droits sur les tables, les droits sur les
+lignes et les entrées de menu masquées). La copie ne reprend que les droits qui appartiennent à l’app cible. Restent
+protégés *super-admin* (non modifiable) et le rôle par défaut des nouveaux utilisateurs : impossible à supprimer et
+modifiable seulement avec les droits « Rôles » par un profil, car chaque nouveau compte le reçoit.
+
 ## 3. Menus
 
 **Administration → Application → Menus**
@@ -1870,7 +1884,8 @@ même nom existe déjà –, remarques (en jaune) et le diagramme des tables. L�
   formules, rapports, menus, droits sur les données des rôles, table de base et sections comme `{{#lager_positionen}}`
   dans les modèles de documents) ; toutes les clés sont nouvelles.
 
-L’app est créée **désactivée** – la vérifier, puis l’activer. Si un nom de rôle est déjà pris, le rôle reçoit le préfixe
+L’app est créée **désactivée** – la vérifier, puis l’activer. Les droits système d’un rôle du paquet ne sont pas repris (remarque dans l’aperçu, lors de la mise à jour dans
+le plan de modifications). Si un nom de rôle est déjà pris, le rôle reçoit le préfixe
 de l’app (p. ex. `vertrieb-lager2`) ; les rapports appartiennent à la personne qui installe ; les champs de fichiers
 arrivent sans fichiers. Des plugins manquants n’empêchent pas l’installation ; la colonne **Remarques** les nomme jusqu’à
 leur installation. Les **tables connectées** sont créées inactives : s’il existe une connexion de même nom, elles lui
@@ -2313,9 +2328,9 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Utilisateurs: créer | créer et inviter de nouveaux utilisateurs |
 | Utilisateurs: modifier | nom, e-mail, rôles, activation, réinitialiser le second facteur |
 | Utilisateurs: supprimer | supprimer des utilisateurs |
-| Rôles: afficher | ouvrir la liste des rôles |
+| Rôles: afficher | ouvrir la liste des rôles ; dans un rôle avec app seulement les rôles de cette app, les profils seulement par un profil |
 | Rôles: créer | créer de nouveaux rôles et copier des rôles |
-| Rôles: modifier | modifier les droits, droits sur les données et entrées de menu d’un rôle |
+| Rôles: modifier | modifier les droits, droits sur les données et entrées de menu d’un rôle ; dans un rôle avec app seulement les droits de cette app, jamais de droits système ; le rôle par défaut seulement par un profil |
 | Rôles: supprimer | supprimer des rôles (pas *super-admin* ni le rôle par défaut) |
 | Fournisseurs d’identité: afficher | voir les fournisseurs pour la connexion par SSO |
 | Fournisseurs d’identité: créer / modifier / supprimer | configurer, modifier, retirer des fournisseurs (Entra ID, SAML) |

@@ -58,6 +58,7 @@
    - [À l’enregistrement, il est écrit « Après cette modification, vous ne pourriez plus modifier l’enregistrement ».](#à-lenregistrement-il-est-écrit--après-cette-modification-vous-ne-pourriez-plus-modifier-lenregistrement-)
    - [Que sont les nouveaux profils comme admin-system ?](#que-sont-les-nouveaux-profils-comme-admin-system-)
    - [Dans l’administration, je ne vois que les entrées d’une app.](#dans-ladministration-je-ne-vois-que-les-entrées-dune-app)
+   - [Pourquoi les droits utilisateurs manquent-ils dans un rôle de mon app ?](#pourquoi-les-droits-utilisateurs-manquent-ils-dans-un-rôle-de-mon-app-)
 
 ---
 ## Questions fréquentes
@@ -433,3 +434,10 @@ avec un autre profil. Voir [Manuel d’administration, chapitre 2](ADMIN_GUIDE.f
 Vos droits d’administration (p. ex. Table-Designer, menus, tâches planifiées) proviennent d’un rôle d’une app et ne
 valent que là : les tables, menus, liaisons, tâches et travaux des autres apps manquent, et le choix de l’app ne
 montre que vos apps. Qui doit administrer toutes les apps a besoin des droits par un profil (rôle sans app). Voir [Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).
+
+### Pourquoi les droits utilisateurs manquent-ils dans un rôle de mon app ?
+
+Utilisateurs, paramètres, connexions de base de données, plugins et journaux sont des droits système. Ils n’agissent
+que par un profil (un rôle sans app) et ne figurent donc pas sous « Autorisations » pour un rôle avec app. Si un profil
+a de tels droits et que vous lui choisissez une app, l’enregistrement les supprime (remarque jaune). Qui gère les rôles
+d’une app n’attribue que des droits de cette app. Voir [Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).

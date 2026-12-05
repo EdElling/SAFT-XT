@@ -75,6 +75,7 @@ return [
         'profile_hint' => 'Profilo (ruolo senza app): vale in tutte le app e contiene solo diritti comuni (ad es. dashboard, widget, guida). I diritti sulle tabelle, i diritti sulle righe e le voci di menu si assegnano tramite i ruoli delle singole app.',
         'no_app' => 'Nessuna – profilo per tutte le app',
         'profile_removes_rights' => 'Questo ruolo ha ancora diritti su tabelle, diritti sulle righe o voci di menu nascoste. Come profilo varrebbero in tutte le app; vengono rimossi al salvataggio.',
+        'app_role_removes_system_rights' => 'Questo ruolo appartiene a un’app e ha ancora diritti di sistema (:rights). I diritti di sistema valgono solo tramite un profilo (ruolo senza app); vengono rimossi al salvataggio.',
         'app_help' => 'Con un’app, il ruolo vale in quell’app e dà diritti sulle sue tabelle. Senza app è un profilo per tutte le app, solo con diritti comuni.',
         'permissions_help' => 'Autorizzazioni sulle funzioni dell’applicazione. Per le tabelle di dati vedere «Diritti sui dati».',
         'data_permissions' => 'Diritti sulle tabelle',

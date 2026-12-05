@@ -22,6 +22,11 @@ class ListRoles extends ListRecords
         return true;
     }
 
+    protected function appTabsPermission(): ?string
+    {
+        return 'roles.view';
+    }
+
     protected static string $resource = RoleResource::class;
 
     protected function getHeaderActions(): array

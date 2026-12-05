@@ -75,6 +75,7 @@ return [
         'profile_hint' => 'Profil (Rolle ohne App): gilt in allen Apps und enthält nur app-übergreifende Rechte (z. B. Dashboard, Widgets, Hilfe). Tabellenrechte, Zeilenrechte und Menüeinträge vergeben Sie über die Rollen der einzelnen Apps.',
         'no_app' => 'Keine – Profil für alle Apps',
         'profile_removes_rights' => 'Diese Rolle hat noch Tabellenrechte, Zeilenrechte oder ausgeblendete Menüeinträge. Als Profil gälten sie in allen Apps; sie werden beim Speichern entfernt.',
+        'app_role_removes_system_rights' => 'Diese Rolle gehört zu einer App und hat noch Systemrechte (:rights). Systemrechte wirken nur über ein Profil (Rolle ohne App); sie werden beim Speichern entfernt.',
         'app_help' => 'Mit App gilt die Rolle in dieser App und gibt Rechte auf ihre Tabellen. Ohne App ist sie ein Profil für alle Apps, nur mit app-übergreifenden Rechten.',
         'permissions_help' => 'Rechte auf Funktionen der Anwendung. Rechte auf Datentabellen siehe „Datenrechte“.',
         'data_permissions' => 'Tabellenrechte',

@@ -4,32 +4,60 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Roles\Pages;
 
+use App\Apps\GrantablePermissions;
 use App\Filament\Concerns\AuditsRelationChanges;
 use App\Filament\Concerns\LimitsFormWidth;
+use App\Filament\Concerns\StoresInPermittedApp;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Models\Role;
+use App\Models\User;
 use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Database\Eloquent\Model;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 
 class CreateRole extends CreateRecord
 {
     use AuditsRelationChanges;
     use LimitsFormWidth;
+    use StoresInPermittedApp;
 
     protected static string $resource = RoleResource::class;
+
+    protected function appPermissionPrefix(): string
+    {
+        return 'roles';
+    }
+
+    /**
+     * Keine Rechteausweitung (B-187 A2): Jedes neu angehakte Funktionsrecht muss der Rolle in ihrer App gegeben werden
+     * dürfen (GrantablePermissions); Datenrechte begrenzt die Matrix über die hier schon geprüfte App.
+     */
+    protected function authorizeRecordDetails(Model $record, User $user, string $action): void
+    {
+        $requested = Permission::query()->whereKey(array_map('intval', (array) ($this->data['permissions'] ?? [])))->pluck('name')->all();
+        $existing = $record instanceof Role && $record->exists ? $record->permissions()->pluck('name')->all() : [];
+        $appId = $record->getAttribute('app_id');
+
+        GrantablePermissions::authorize($user, $appId === null ? null : (int) $appId, $requested, $existing, $action);
+    }
 
     protected function auditedRelations(): array
     {
         return ['permissions' => 'name', 'hiddenMenus' => 'menus.label'];
     }
 
-    /** Ein Profil (Rolle ohne App) behält keine Datenrechte, Zeilenrechte und ausgeblendeten Menüeinträge (B-186). */
+    /**
+     * Ein Profil (Rolle ohne App) behält keine Datenrechte, Zeilenrechte und ausgeblendeten Menüeinträge (B-186), eine
+     * Rolle mit App keine Systemrechte (B-187 A2).
+     */
     protected function beforeRelationsAudited(): void
     {
         $record = $this->getRecord();
 
         if ($record instanceof Role) {
             $record->removeAppRightsFromProfile();
+            $record->removeSystemRightsFromAppRole();
         }
     }
 

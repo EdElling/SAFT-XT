@@ -371,7 +371,10 @@ administration permissions (table designer, menus, tasks …) are checked by the
 the app of the object, so that a role of the app *Lager* takes effect only there. Nothing changes for plugins: the
 plugin API stays the same, you keep checking your permissions with `$user->can('<id>.<action>')`; since role
 management offers them only to roles of the plugin's app, they take effect there. System permissions (e.g. `users.*`,
-`settings.*`) take effect only through a profile.
+`settings.*`) take effect only through a profile. What a person may give a role is decided by `App\Apps\GrantablePermissions` (role
+form, saving, copying): whoever manages the roles of an app grants permissions of plugins of that app; permissions of
+plugins without an app only central administration. Installer and update discard system permissions in roles of an app
+package.
 
 If you also need **data permissions** on table designer tables (e.g. “Stock levels: edit”), check them in your code
 (see [chapter 9](#9-accessing-data)) and mention them in the plugin description so that the administration grants

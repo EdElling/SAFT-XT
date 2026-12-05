@@ -58,6 +58,7 @@
    - [When saving, it says “After this change you would no longer be allowed to edit the record”.](#when-saving-it-says-after-this-change-you-would-no-longer-be-allowed-to-edit-the-record)
    - [What are the new profiles like admin-system?](#what-are-the-new-profiles-like-admin-system)
    - [In administration I only see the entries of one app.](#in-administration-i-only-see-the-entries-of-one-app)
+   - [Why are user permissions missing in a role of my app?](#why-are-user-permissions-missing-in-a-role-of-my-app)
 
 ---
 ## Frequently asked questions
@@ -403,3 +404,10 @@ for the people. You can rename the profile or merge it with another profile. See
 Your administration permissions (e.g. table designer, menus, scheduled tasks) come from a role of an app and apply
 only there: tables, menus, links, tasks and work of other apps are missing, and the app selection shows only your
 apps. Whoever should administer all apps needs the permissions through a profile (role without an app). See [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).
+
+### Why are user permissions missing in a role of my app?
+
+Users, settings, database connections, plugins and logs are system permissions. They take effect only through a
+profile (a role without an app) and are therefore not listed under “Permissions” for a role with an app. If a profile
+has such permissions and you choose an app for it, saving removes them (yellow note). Whoever manages the roles of an
+app grants only permissions of that app. See [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).

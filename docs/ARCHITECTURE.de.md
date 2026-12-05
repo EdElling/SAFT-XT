@@ -187,7 +187,9 @@ direkt vergebenes Recht für alle Apps und für Objekte ohne App. Policies nutze
 Listen `AppPermissions::scope()`, Formularseiten `StoresInPermittedApp` (Prüfung gegen die resultierende, auch
 abgeleitete App, `DerivesAppId`). Systemrechte wirken nur über ein Profil. Ein Architekturtest verbietet
 `can('<App-Recht>')`; die Inventur `tests/Fixtures/app-scoped-models.json` verlangt je Model mit App die
-Sicherheitsfälle aus `AppBoundaryTestCase`.
+Sicherheitsfälle aus `AppBoundaryTestCase`. Was eine Person einer Rolle geben darf, entscheidet
+`GrantablePermissions` (B-187 A2): in einer Rolle der App nur Rechte dieser App, nie Systemrechte; Installer und
+Aktualisieren verwerfen Systemrechte aus Rollen eines Pakets.
 
 **Lesen** von Datensätzen ist auf der Ebene Tabelle und Aktion geschützt (`data.<tabelle>.view`) und je Rolle auf
 Zeilen einschränkbar: Zeilenrechte (Konzept [`ROW_ACCESS.md`](concept/ROW_ACCESS.md), B-020, Nr. 37–41, seit v0.12.0)

@@ -377,7 +377,10 @@ installiertes Plugin braucht, lässt sich nicht entfernen – zuerst das Plugin 
 Verwaltungsrechte von SAFT (Table-Designer, Menüs, Aufgaben …) prüft der Kern über `AppPermissions` gegen die App des
 Objekts, sodass eine Rolle der App *Lager* nur dort wirkt. Für Plugins ändert sich nichts: Die Plugin-API bleibt gleich,
 Sie prüfen Ihre Rechte weiter mit `$user->can('<id>.<aktion>')`; weil die Rollenverwaltung sie nur Rollen der App des
-Plugins anbietet, wirken sie dort. Systemrechte (z. B. `users.*`, `settings.*`) wirken nur über ein Profil.
+Plugins anbietet, wirken sie dort. Systemrechte (z. B. `users.*`, `settings.*`) wirken nur über ein Profil. Was eine
+Person einer Rolle geben darf, entscheidet `App\Apps\GrantablePermissions` (Rollenformular, Speichern, Kopieren): Wer
+Rollen einer App verwaltet, vergibt Rechte von Plugins dieser App, Rechte von Plugins ohne App nur die zentrale
+Verwaltung. Installer und Aktualisieren verwerfen Systemrechte in Rollen eines App-Pakets.
 
 Brauchen Sie zusätzlich **Datenrechte** auf Tabellen des Table-Designers (z. B. „Bestände: bearbeiten“), prüfen Sie diese
 in Ihrem Code (siehe [Kapitel 9](#9-auf-daten-zugreifen)) und nennen Sie sie in der Beschreibung des Plugins,

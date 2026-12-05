@@ -224,6 +224,19 @@ Rollen mit App in ein neues Profil *<rolle>-system* mit denselben Mitgliedern un
 ändert sich nichts. Gibt es mehrere Apps, gelten die übrigen Verwaltungsrechte einer Rolle danach nur in ihrer App
 (Hinweis im Systemprotokoll); wer die bisherige Reichweite braucht, kopiert die Rolle ohne Ziel-App als Profil.
 
+**Rollen einer App verwalten** (B-187 A2): Auch die Rechte „Rollen“ enden an der App. Wer sie über eine Rolle der App
+*Lager* hat, sieht in der Liste nur Rollen von *Lager* und legt, kopiert und löscht Rollen nur dort; Profile und Rollen
+anderer Apps fehlen, die App-Auswahl im Formular bietet nur die eigenen Apps an und „Keine“ (Profil) nur mit den
+Rechten über ein Profil. Vergeben lassen sich App-Rechte und persönliche Rechte, Rechte von Plugins der App,
+Tabellen- und Zeilenrechte auf Tabellen der App und „Anzeigen“ auf freigegebene Tabellen anderer Apps – auch der eigenen
+Rolle: Die Grenze ist die App, nicht das einzelne Recht. Wer Daten vor der Verwaltung einer App schützen will, gibt die
+Rechte „Rollen“ nicht. **Systemrechte** bietet „Berechtigungen“ bei einer Rolle mit App nicht an, auch der zentralen
+Verwaltung nicht. Wählen Sie für ein Profil mit Systemrechten eine App, nennt ein gelber Hinweis die Systemrechte, die
+das Speichern entfernt (umgekehrt entfernt das Speichern eines Profils Tabellenrechte, Zeilenrechte und ausgeblendete
+Menüeinträge). Kopieren übernimmt nur Rechte, die in die Ziel-App gehören. Geschützt bleiben *super-admin*
+(unveränderlich) und die Standardrolle neuer Benutzer: nicht löschbar und nur mit den Rechten „Rollen“ über ein Profil
+zu bearbeiten, weil jedes neue Konto sie erhält.
+
 ## 3. Menüs
 
 **Administration → Anwendung → Menüs**
@@ -1794,7 +1807,8 @@ eine gleichnamige Tabelle schon da ist –, Hinweise (gelb) und das Diagramm der
   Menüs, Datenrechte der Rollen, Grundtabelle und Abschnitte wie `{{#lager_positionen}}` in Dokumentvorlagen); alle
   Schlüssel sind neu.
 
-Die App entsteht **deaktiviert** – prüfen, dann aktivieren. Ist ein Rollenname schon vergeben, erhält die Rolle das
+Die App entsteht **deaktiviert** – prüfen, dann aktivieren. Systemrechte in einer Rolle des Pakets werden nicht übernommen (Hinweis in der Vorschau, beim
+Aktualisieren im Änderungsplan). Ist ein Rollenname schon vergeben, erhält die Rolle das
 Präfix der App (z. B. `vertrieb-lager2`); Auswertungen gehören der installierenden Person; Dateifelder kommen ohne
 Dateien. Fehlende Plugins verhindern das Installieren nicht; die Spalte **Hinweise** nennt sie, bis sie installiert
 sind. **Angebundene Tabellen** werden inaktiv angelegt: Gibt es eine Datenbankverbindung gleichen Namens, werden sie ihr
@@ -2224,9 +2238,9 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | Benutzer: anlegen | neue Benutzer anlegen und einladen |
 | Benutzer: bearbeiten | Name, E-Mail, Rollen, Aktivierung, zweiten Faktor zurücksetzen |
 | Benutzer: löschen | Benutzer löschen |
-| Rollen: anzeigen | Liste der Rollen öffnen |
+| Rollen: anzeigen | Liste der Rollen öffnen; in einer Rolle mit App nur Rollen dieser App, Profile nur über ein Profil |
 | Rollen: anlegen | neue Rollen anlegen und Rollen kopieren |
-| Rollen: bearbeiten | Rechte, Datenrechte und Menüeinträge einer Rolle ändern |
+| Rollen: bearbeiten | Rechte, Datenrechte und Menüeinträge einer Rolle ändern; in einer Rolle mit App nur Rechte dieser App, nie Systemrechte; die Standardrolle nur über ein Profil |
 | Rollen: löschen | Rollen löschen (nicht *super-admin* und nicht die Standardrolle) |
 | Identity Provider: anzeigen | Anbieter für die Anmeldung per SSO ansehen |
 | Identity Provider: anlegen / bearbeiten / löschen | Anbieter (Entra ID, SAML) einrichten, ändern, entfernen |

@@ -9,6 +9,7 @@ use App\Apps\Definition\AppDefinition;
 use App\Apps\Definition\AppDefinitionValidator;
 use App\Apps\Definition\AppInstaller;
 use App\Apps\Definition\References;
+use App\Apps\PermissionScopes;
 use App\DynamicData\Numbering\NumberConversion;
 use App\DynamicData\Numbering\NumberPattern;
 use App\DynamicData\Schema\FieldType;
@@ -86,11 +87,23 @@ final class ChangePlanner
             return new ChangePlan([], [__('apps.update.errors.other_app', ['app' => References::defaultLabel($target['app']['name'] ?? []), 'current' => (string) $app->name])], [], $target);
         }
 
+        // Systemrechte wirken nur über ein Profil (B-187 A2, Nr. 60): aus Rollen des Pakets verworfen, als Hinweis genannt.
+        $dropped = [];
+        $target['roles'] = array_map(static function (array $role) use (&$dropped): array {
+            [$kept, $system] = PermissionScopes::splitSystem((array) ($role['permissions'] ?? []));
+
+            if ($system !== []) {
+                $dropped[] = AppInstaller::systemRightsWarning((string) ($role['name'] ?? ''), $system);
+            }
+
+            return [...$role, 'permissions' => $kept];
+        }, (array) ($target['roles'] ?? []));
+
         $current = $this->definitions->build($app, AppDefinition::PARTS, $user);
         $baseline = AppBaseline::query()->where('app_id', $app->id)->latest('id')->first();
         $base = $baseline === null ? null : (array) $baseline->definition;
         [$requires, $missing, $notes] = $this->installer->requirements((array) ($target['requires'] ?? []));
-        $warnings = $notes;
+        $warnings = [...$notes, ...$dropped];
 
         if ($base === null) {
             $warnings[] = __('apps.update.warnings.no_baseline');

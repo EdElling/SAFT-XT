@@ -131,7 +131,7 @@ class DataFeaturesTest extends DynamicDataTestCase
         $this->service()->createTable(['name' => 'kunden', 'label' => 'Kunden'], [['name' => 'name', 'type' => 'string']]);
 
         $role = Role::create(['name' => 'vertrieb']);
-        $role->givePermissionTo(['users.view', 'data.kunden.view']);
+        $role->givePermissionTo(['menus.view', 'data.kunden.view']);
 
         Livewire::test(EditRole::class, ['record' => $role->getRouteKey()])
             ->assertFormSet(['data_permissions.kunden' => ['view'], 'data_permissions.projekte' => []])
@@ -140,7 +140,7 @@ class DataFeaturesTest extends DynamicDataTestCase
             ->assertHasNoFormErrors();
 
         $names = $role->fresh()->permissions->pluck('name')->all();
-        $this->assertEqualsCanonicalizing(['users.view', 'data.kunden.view', 'data.projekte.view', 'data.projekte.update'], $names);
+        $this->assertEqualsCanonicalizing(['menus.view', 'data.kunden.view', 'data.projekte.view', 'data.projekte.update'], $names);
 
         // Änderung im Admin-Bereich lässt Datenrechte stehen.
         Livewire::test(EditRole::class, ['record' => $role->getRouteKey()])

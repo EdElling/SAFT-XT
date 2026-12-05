@@ -186,7 +186,9 @@ directly given permission for all apps and for objects without an app. Policies 
 lists `AppPermissions::scope()`, form pages `StoresInPermittedApp` (check against the resulting, also derived app,
 `DerivesAppId`). System permissions take effect only through a profile. An architecture test forbids
 `can('<app permission>')`; the inventory `tests/Fixtures/app-scoped-models.json` requires the security cases of
-`AppBoundaryTestCase` for every model with an app.
+`AppBoundaryTestCase` for every model with an app. What a person may give a role is decided by
+`GrantablePermissions` (B-187 A2): in a role of an app only permissions of that app, never system permissions;
+installer and update discard system permissions from roles of a package.
 
 **Reading** records is protected at the level of table and action (`data.<table>.view`) and can be restricted to
 rows per role: row-level access (concept [`ROW_ACCESS.md`](concept/ROW_ACCESS.md), B-020, nos. 37–41, since v0.12.0)

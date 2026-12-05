@@ -1,6 +1,6 @@
 # Konzept: App-Administrator (delegierte Verwaltung je App) in SAFT XT
 
-Stand: 05.12.2026 · Status: **abgestimmt** (Fragen in Abschnitt 12 entschieden am 05.12.2026); **A1 umgesetzt** am 05.12.2026 (#170, Architekturentscheidung Nr. 60), A2 und A3 für v0.15.0, A4 bis A6 später, noch ohne Issues · Backlog: B-187
+Stand: 05.12.2026 · Status: **abgestimmt** (Fragen in Abschnitt 12 entschieden am 05.12.2026); **A1 umgesetzt** am 05.12.2026 (#170, Architekturentscheidung Nr. 60), **A2 umgesetzt** am 05.12.2026 (#171), A3 für v0.15.0, A4 bis A6 später, noch ohne Issues · Backlog: B-187
 (EdElling/SAFT-XT-planung#13, Konzept #77) · Bezug: B-107 (Apps, [APPS.md](APPS.md)), B-186 (Profile, Nr. 35), B-020
 (Zeilenrechte, [ROW_ACCESS.md](ROW_ACCESS.md)), B-141 (App-Sicherung, [BACKUP_RESTORE.md](BACKUP_RESTORE.md) §9),
 B-142 (Prozesse, [PROCESSES.md](PROCESSES.md) Frage 7) · Architekturentscheidungen: Nr. 60 (Abschnitt 11; die vorgesehene Nr. 58 ging an den Web-Cron)
@@ -238,6 +238,21 @@ die Umsetzung (Trait `ChecksAppPermissions`, `AppPermissions::scope()`, `StoresI
 - Auswertungen: Liste fremder, nicht geteilter Auswertungen und der Auswertungs-Assistent ebenfalls je App.
 - Offene Stellen der späteren Etappen stehen als Ausnahmen im Architekturtest (Rollen: A2, Seite „Apps“: A4) und in
   der Inventur `tests/Fixtures/app-scoped-models.json` (Stand A2/A4).
+
+**Umsetzung A2 (05.12.2026, #171):** wie in Abschnitt 6, mit diesen Präzisierungen:
+
+- **`App\Apps\GrantablePermissions`** entscheidet an einer Stelle, was eine Person einer Rolle geben darf (Formular,
+  Prüfung beim Speichern gegen jedes neu angehakte Recht, Kopieren). Rechte von Plugins **ohne App** vergibt in einer
+  Rolle mit App nur die zentrale Verwaltung, weil Plugins ihre Rechte plattformweit prüfen.
+- **Systemrechte** stehen bei einer Rolle mit App auch für die zentrale Verwaltung nicht im Formular;
+  `Role::removeSystemRightsFromAppRole()` entfernt sie beim Speichern (Warnhinweis), `Role::copyAs()` übernimmt sie nicht.
+- **Standardrolle:** nicht löschbar und nur mit `roles.update` über ein Profil zu bearbeiten (Entscheid 05.12.2026), weil
+  jedes neue Konto sie erhält; ihre Rechte zu ändern hiesse, sie allen zuzuweisen.
+- **Installer, Aktualisieren und Export** verwerfen Systemrechte aus Rollen (`PermissionScopes::splitSystem()`), Analyse
+  und Änderungsplan nennen sie als Hinweis.
+- Die Trennung von Rollen und Profilen in der Oberfläche (eigene Liste „Profile“, gruppierte Auswahl in „Ansicht als
+  Rolle“) folgt als B-220 (EdElling/SAFT-XT-planung#173) nach A3.
+- Inventur: `Role` auf Stand A1 mit `RoleBoundaryTest`; im Architekturtest bleiben nur die Ausnahmen der Seite „Apps“ (A4).
 
 ## 12. Fragen
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Apps\GrantablePermissions;
+use App\Apps\PermissionScopes;
 use App\DynamicData\DataPermissions;
 use App\DynamicData\RowAccess\RowAccess;
 use App\Exceptions\BusinessRuleException;
@@ -38,12 +40,19 @@ class Role extends SpatieRole
      * Tabellen der Ziel-App und ausgeblendete Menüeinträge – ohne Mitglieder. Ohne Ziel-App entsteht ein Profil (B-186):
      * nur die Funktionsrechte.
      */
-    public function copyAs(string $name, ?int $appId): self
+    public function copyAs(string $name, ?int $appId, bool $central = true): self
     {
         $tables = $appId === null ? [] : CustomTable::query()->where('app_id', $appId)->pluck('name')->all();
-        $permissions = $this->permissions->filter(static function ($permission) use ($tables): bool {
+        // Funktionsrechte nur, soweit sie in die Ziel-App gehören (B-187 A2): keine Systemrechte in einer Rolle mit App,
+        // keine Rechte von Plugins anderer Apps, von Plugins ohne App nur bei zentraler Verwaltung.
+        $general = GrantablePermissions::filter(
+            $this->permissions->pluck('name')->reject(static fn (string $name): bool => str_starts_with($name, DataPermissions::PREFIX)),
+            $appId,
+            $central,
+        );
+        $permissions = $this->permissions->filter(static function ($permission) use ($tables, $general): bool {
             if (! str_starts_with($permission->name, DataPermissions::PREFIX)) {
-                return true;
+                return in_array($permission->name, $general, true);
             }
 
             $table = explode('.', substr($permission->name, strlen(DataPermissions::PREFIX)))[0];
@@ -115,6 +124,33 @@ class Role extends SpatieRole
         $this->rowRestrictions()->get()->each->delete();
         $this->hiddenMenus()->detach();
         app(RowAccess::class)->flush();
+    }
+
+    /**
+     * Systemrechte einer Rolle mit App (B-187 A2, Nr. 60) – Spiegelbild zu removeAppRightsFromProfile(): Sie wirken nur
+     * über ein Profil. Ohne Wirkung bei einem Profil und beim Super-Admin.
+     */
+    public function removeSystemRightsFromAppRole(): void
+    {
+        $system = $this->systemRights();
+
+        if ($system !== []) {
+            $this->revokePermissionTo($system);
+        }
+    }
+
+    /**
+     * Systemrechte, die eine Rolle mit App nicht behalten darf (leer bei Profil und Super-Admin).
+     *
+     * @return list<string>
+     */
+    public function systemRights(): array
+    {
+        if ($this->isProfile() || $this->name === User::ROLE_SUPER_ADMIN) {
+            return [];
+        }
+
+        return PermissionScopes::splitSystem($this->permissions()->pluck('name')->all())[1];
     }
 
     /** @return HasMany<RowRestriction, $this> Einschränkungen der Zeilenrechte je Tabelle (B-020) */

@@ -324,4 +324,24 @@ class AppInstallerTest extends DynamicDataTestCase
         $this->assertSame(['ArtNr'], $external->fields->pluck('name')->all());
         $this->assertSame(['gibt-es-nicht'], $app->baseline()->requiredPlugins());
     }
+
+    public function test_system_rights_of_a_package_role_are_dropped_and_named(): void
+    {
+        // Eine ältere Rolle mit Systemrecht: der Export lässt es weg (B-187 A2).
+        Role::findByName('vertrieb')->givePermissionTo('users.update');
+        $definition = $this->definition();
+        $this->assertNotContains('users.update', $definition['roles'][0]['permissions'], 'Export ohne Systemrechte');
+
+        // Ein Paket von anderswo bringt es dennoch mit: Hinweis in der Analyse, nicht installiert.
+        $definition['roles'][0]['permissions'][] = 'users.update';
+        $this->wipe();
+        $analysis = $this->installer()->analyze($definition);
+        $this->assertContains(__('apps.install.warnings.system_rights', ['role' => 'vertrieb', 'rights' => 'users.update']), $analysis->warnings);
+
+        $this->installer()->install($definition, null, $this->admin);
+
+        $role = Role::findByName('vertrieb');
+        $this->assertFalse($role->hasPermissionTo('users.update'));
+        $this->assertTrue($role->hasPermissionTo('reports.view'));
+    }
 }

@@ -230,6 +230,7 @@ return [
             'external_unconnected' => 'Connected table “:table”: connection “:connection” does not exist here – created without connection and inactive; later “Assign connection” in the table connector.',
             'external_connected' => 'Connected table “:table”: assigned to connection “:connection”, compared with the database and created inactive.',
             'requires_inactive' => 'The app “:app” whose interface is used is deactivated – the referring fields show “not available” until it is activated.',
+            'system_rights' => 'Role “:role”: system rights only take effect through a profile and are not taken over (:rights).',
             'requires_version' => 'The interface of the app “:app” has version :actual, the definition was created with version :expected. The used fields are present.',
             'external_check_failed' => 'Comparing “:table” with the database is not possible: :error',
             'role' => 'Role “:role” already exists – in the new app it is called “:new”.',

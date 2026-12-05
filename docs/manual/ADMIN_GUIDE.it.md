@@ -230,6 +230,19 @@ stesse associazioni SSO; per le persone non cambia nulla. Se ci sono più app, g
 ruolo valgono poi solo nella sua app (nota nel registro di sistema); chi ha bisogno della portata precedente copia il
 ruolo senza app di destinazione come profilo.
 
+**Gestire i ruoli di un’app** (B-187 A2): anche i diritti «Ruoli» finiscono all’app. Chi li ha tramite un ruolo
+dell’app *Lager* vede nell’elenco solo i ruoli di *Lager* e crea, copia ed elimina ruoli solo lì; profili e ruoli di
+altre app mancano, la scelta dell’app nel modulo offre solo le proprie app e «Nessuna» (profilo) solo con i diritti
+tramite un profilo. Si possono assegnare diritti di app e personali, diritti dei plugin dell’app, diritti sulle tabelle
+e sulle righe delle tabelle dell’app e «Visualizzare» sulle tabelle condivise di altre app – anche al proprio ruolo: il
+limite è l’app, non il singolo diritto. Chi vuole proteggere dati dall’amministrazione di un’app non assegna i diritti
+«Ruoli». I **diritti di sistema** non sono offerti in «Autorizzazioni» per un ruolo con app, nemmeno
+all’amministrazione centrale. Se si sceglie un’app per un profilo con diritti di sistema, una nota gialla nomina i
+diritti di sistema che il salvataggio rimuove (al contrario, salvare un profilo rimuove diritti sulle tabelle, diritti
+sulle righe e voci di menu nascoste). La copia riprende solo i diritti che appartengono all’app di destinazione.
+Restano protetti *super-admin* (non modificabile) e il ruolo predefinito dei nuovi utenti: non eliminabile e
+modificabile solo con i diritti «Ruoli» tramite un profilo, perché ogni nuovo account lo riceve.
+
 ## 3. Menu
 
 **Amministrazione → Applicazione → Menu**
@@ -1820,7 +1833,8 @@ con lo stesso nome esiste già –, indicazioni (in giallo) e il diagramma delle
   report, menu, diritti sui dati dei ruoli, tabella di base e sezioni come `{{#lager_positionen}}` nei modelli di
   documento); tutte le chiavi sono nuove.
 
-L’app viene creata **disattivata** – controllarla, poi attivarla. Se un nome di ruolo è già preso, il ruolo riceve il
+L’app viene creata **disattivata** – controllarla, poi attivarla. I diritti di sistema di un ruolo del pacchetto non vengono ripresi (indicazione nell’anteprima, nell’aggiornamento
+nel piano delle modifiche). Se un nome di ruolo è già preso, il ruolo riceve il
 prefisso dell’app (ad es. `vertrieb-lager2`); i report appartengono a chi installa; i campi file arrivano senza file. I
 plugin mancanti non impediscono l’installazione; la colonna **Indicazioni** li nomina finché non sono installati. Le
 **tabelle collegate** vengono create inattive: se esiste una connessione con lo stesso nome, vengono assegnate a essa e
@@ -2249,9 +2263,9 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Utenti: creare | creare e invitare nuovi utenti |
 | Utenti: modificare | nome, e-mail, ruoli, attivazione, reimpostare il secondo fattore |
 | Utenti: eliminare | eliminare utenti |
-| Ruoli: visualizzare | aprire l’elenco dei ruoli |
+| Ruoli: visualizzare | aprire l’elenco dei ruoli; in un ruolo con app solo i ruoli di quell’app, i profili solo tramite un profilo |
 | Ruoli: creare | creare nuovi ruoli e copiare ruoli |
-| Ruoli: modificare | modificare diritti, diritti sui dati e voci di menu di un ruolo |
+| Ruoli: modificare | modificare diritti, diritti sui dati e voci di menu di un ruolo; in un ruolo con app solo diritti di quell’app, mai diritti di sistema; il ruolo predefinito solo tramite un profilo |
 | Ruoli: eliminare | eliminare ruoli (non *super-admin* né il ruolo predefinito) |
 | Provider di identità: visualizzare | vedere i provider per l’accesso tramite SSO |
 | Provider di identità: creare / modificare / eliminare | configurare, modificare, rimuovere provider (Entra ID, SAML) |

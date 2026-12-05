@@ -75,6 +75,7 @@ return [
         'profile_hint' => 'Profile (role without an app): applies in all apps and contains only app-wide rights (e.g. dashboard, widgets, help). Grant table rights, row rights and menu entries through the roles of the individual apps.',
         'no_app' => 'None – profile for all apps',
         'profile_removes_rights' => 'This role still has table rights, row rights or hidden menu entries. As a profile they would apply in all apps; they are removed when you save.',
+        'app_role_removes_system_rights' => 'This role belongs to an app and still has system rights (:rights). System rights only take effect through a profile (role without an app); they are removed when you save.',
         'app_help' => 'With an app, the role applies in that app and grants rights on its tables. Without an app it is a profile for all apps, with app-wide rights only.',
         'permissions_help' => 'Permissions for functions of the application. For data tables see “Data permissions”.',
         'data_permissions' => 'Table permissions',

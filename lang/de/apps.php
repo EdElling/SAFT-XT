@@ -230,6 +230,7 @@ return [
             'external_unconnected' => 'Angebundene Tabelle „:table“: Verbindung „:connection“ gibt es hier nicht – wird ohne Verbindung und inaktiv angelegt; später im Table-Connector „Verbindung zuordnen“.',
             'external_connected' => 'Angebundene Tabelle „:table“: wird der Verbindung „:connection“ zugeordnet, mit der Datenbank abgeglichen und inaktiv angelegt.',
             'requires_inactive' => 'Die App „:app“, deren Schnittstelle genutzt wird, ist deaktiviert – die verweisenden Felder zeigen „nicht verfügbar“, bis sie aktiviert ist.',
+            'system_rights' => 'Rolle „:role“: Systemrechte wirken nur über ein Profil und werden nicht übernommen (:rights).',
             'requires_version' => 'Die Schnittstelle der App „:app“ hat Version :actual, die Definition wurde mit Version :expected erstellt. Die genutzten Felder sind vorhanden.',
             'external_check_failed' => 'Abgleich von „:table“ mit der Datenbank nicht möglich: :error',
             'role' => 'Rolle „:role“ gibt es schon – sie heisst in der neuen App „:new“.',

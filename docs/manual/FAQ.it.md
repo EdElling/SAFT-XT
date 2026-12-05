@@ -58,6 +58,7 @@
    - [Al salvataggio compare «Dopo questa modifica non potresti più modificare il record».](#al-salvataggio-compare-dopo-questa-modifica-non-potresti-più-modificare-il-record)
    - [Che cosa sono i nuovi profili come admin-system?](#che-cosa-sono-i-nuovi-profili-come-admin-system)
    - [Nell’amministrazione vedo solo le voci di un’app.](#nellamministrazione-vedo-solo-le-voci-di-unapp)
+   - [Perché in un ruolo della mia app mancano i diritti sugli utenti?](#perché-in-un-ruolo-della-mia-app-mancano-i-diritti-sugli-utenti)
 
 ---
 ## Domande frequenti
@@ -422,3 +423,10 @@ I vostri diritti di amministrazione (ad es. Table-Designer, menu, attività pian
 un’app e valgono solo lì: tabelle, menu, collegamenti, attività e lavori di altre app mancano, e la scelta dell’app
 mostra solo le vostre app. Chi deve amministrare tutte le app ha bisogno dei diritti tramite un profilo (ruolo senza
 app). Vedi [Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).
+
+### Perché in un ruolo della mia app mancano i diritti sugli utenti?
+
+Utenti, impostazioni, connessioni al database, plugin e registri sono diritti di sistema. Valgono solo tramite un
+profilo (un ruolo senza app) e perciò non compaiono in «Autorizzazioni» per un ruolo con app. Se un profilo ha tali
+diritti e gli si sceglie un’app, il salvataggio li rimuove (nota gialla). Chi gestisce i ruoli di un’app assegna solo
+diritti di quell’app. Vedi [Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).

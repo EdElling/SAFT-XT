@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Roles\Schemas;
 
+use App\Apps\GrantablePermissions;
+use App\Apps\PermissionScopes;
 use App\Apps\PluginApps;
 use App\DynamicData\DataPermissions;
 use App\Filament\Forms\Components\DataPermissionMatrix;
@@ -53,8 +55,9 @@ class RoleForm
                         Hidden::make('guard_name')
                             ->default('web'),
                         // App (B-107): Rollen gehören zu einer App oder zu keiner (Profil für alle Apps, B-186). Der
-                        // Super-Admin bleibt ohne App.
-                        AppSelect::make(required: false)
+                        // Super-Admin bleibt ohne App. Angeboten werden nur Apps mit „Rollen“, „keine App“ nur über ein
+                        // Profil (B-187 A2); geprüft wird beim Speichern (StoresInPermittedApp).
+                        AppSelect::make(required: false, permission: 'roles.*')
                             ->disabled(fn (?Role $record): bool => $record?->name === User::ROLE_SUPER_ADMIN)
                             ->placeholder(__('roles.form.no_app'))
                             ->helperText(__('roles.form.app_help'))
@@ -83,6 +86,11 @@ class RoleForm
                 Callout::make(__('roles.form.profile_removes_rights'))
                     ->warning()
                     ->visible(fn (Get $get, ?Role $record): bool => blank($get('app_id')) && self::hasAppRights($record)),
+                // Wechsel zur Rolle mit App (B-187 A2): Systemrechte wirken nur über ein Profil und werden beim Speichern
+                // entfernt (Role::removeSystemRightsFromAppRole).
+                Callout::make(fn (?Role $record): string => __('roles.form.app_role_removes_system_rights', ['rights' => implode(', ', array_map(self::label(...), self::storedSystemRights($record)))]))
+                    ->warning()
+                    ->visible(fn (Get $get, ?Role $record): bool => filled($get('app_id')) && self::storedSystemRights($record) !== []),
                 // Reiter statt Kacheln (B-175); der aktive Reiter steht in der Adresse (?tab=). Ein Speichern gilt für alle
                 // Reiter. Prüffehler gibt es nur oben (Name, App) – sonst wechselt Filament zum Reiter mit dem Fehler.
                 Tabs::make('role_tabs')
@@ -104,7 +112,7 @@ class RoleForm
                                         modifyQueryUsing: fn (Builder $query, Get $get): Builder => $query
                                             ->where('guard_name', 'web')
                                             ->where('name', 'not like', DataPermissions::PREFIX.'%')
-                                            ->whereNotIn('name', self::otherAppPluginPermissions(self::appId($get('app_id'))))
+                                            ->whereNotIn('name', self::hiddenPermissions(self::appId($get('app_id'))))
                                             ->orderBy('name'),
                                     )
                                     // Nach der angezeigten Bezeichnung sortiert (nicht nach dem technischen Namen):
@@ -250,7 +258,7 @@ class RoleForm
         $options = Permission::query()
             ->where('guard_name', 'web')
             ->where('name', 'not like', DataPermissions::PREFIX.'%')
-            ->whereNotIn('name', self::otherAppPluginPermissions($appId))
+            ->whereNotIn('name', self::hiddenPermissions($appId))
             ->pluck('name', 'id')
             ->map(fn (string $name): string => self::label($name))
             ->all();
@@ -259,6 +267,28 @@ class RoleForm
         uasort($options, fn (string $a, string $b): int => (int) $collator->compare($a, $b));
 
         return $options;
+    }
+
+    /**
+     * Funktionsrechte, die das Formular für die App nicht anbietet: Rechte von Plugins anderer Apps, bei einer Rolle mit
+     * App zudem Systemrechte und – ohne zentrale Verwaltung – Rechte von Plugins ohne App (B-187 A2, GrantablePermissions).
+     * Gespeicherte Rechte daraus bleiben unberührt; Systemrechte entfernt das Speichern einer Rolle mit App.
+     *
+     * @return list<string>
+     */
+    private static function hiddenPermissions(?int $appId): array
+    {
+        $hidden = self::otherAppPluginPermissions($appId);
+
+        if ($appId === null) {
+            return $hidden;
+        }
+
+        $user = auth()->user();
+        $central = $user instanceof User && (GrantablePermissions::isCentral($user, 'update') || GrantablePermissions::isCentral($user, 'create'));
+        $names = Permission::query()->where('guard_name', 'web')->where('name', 'not like', DataPermissions::PREFIX.'%')->whereNotIn('name', $hidden)->pluck('name')->all();
+
+        return [...$hidden, ...array_values(array_diff($names, GrantablePermissions::filter($names, $appId, $central)))];
     }
 
     /**
@@ -274,6 +304,20 @@ class RoleForm
             static fn ($plugin): array => $apps->belongsTo($plugin, $appId) ? [] : $plugin->permissionNames(),
             app(PluginRegistry::class)->all(),
         )));
+    }
+
+    /**
+     * Gespeicherte Systemrechte der Rolle (auch eines Profils, das gerade zur Rolle mit App wird), ohne Super-Admin.
+     *
+     * @return list<string>
+     */
+    private static function storedSystemRights(?Role $role): array
+    {
+        if ($role === null || ! $role->exists || $role->name === User::ROLE_SUPER_ADMIN) {
+            return [];
+        }
+
+        return PermissionScopes::splitSystem($role->permissions()->pluck('name')->all())[1];
     }
 
     /** Hat die gespeicherte Rolle Datenrechte, Einschränkungen der Zeilenrechte oder ausgeblendete Menüeinträge (B-186)? */

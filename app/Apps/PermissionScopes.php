@@ -86,6 +86,28 @@ final class PermissionScopes
         return self::of($permission) === PermissionScope::System;
     }
 
+    /**
+     * Systemrechte abtrennen (B-187 A2): eine Rolle mit App enthält keine; Installer und Aktualisieren verwerfen sie.
+     *
+     * @param  iterable<string>  $permissions
+     * @return array{0: list<string>, 1: list<string>} [übrige Rechte, Systemrechte]
+     */
+    public static function splitSystem(iterable $permissions): array
+    {
+        $kept = [];
+        $system = [];
+
+        foreach ($permissions as $permission) {
+            if (self::isSystem((string) $permission)) {
+                $system[] = (string) $permission;
+            } else {
+                $kept[] = (string) $permission;
+            }
+        }
+
+        return [$kept, $system];
+    }
+
     /** @param list<string> $entries */
     private static function matches(string $permission, array $entries): bool
     {

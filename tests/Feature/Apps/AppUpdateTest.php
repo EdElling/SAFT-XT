@@ -596,4 +596,23 @@ class AppUpdateTest extends DynamicDataTestCase
         $erp->refresh();
         $this->assertSame(['ERP-Artikel', true, 'erp'], [$erp->getTranslation('label', 'de'), (bool) $erp->allow_update, $erp->external_table], 'Quelle bleibt.');
     }
+
+    public function test_system_rights_of_a_package_role_are_dropped_and_named_in_the_plan(): void
+    {
+        $sales = Role::query()->create(['name' => 'vertrieb', 'guard_name' => 'web', 'app_id' => $this->sales->id]);
+        $sales->givePermissionTo('data.vk_kunden.view');
+        AppBaseline::query()->where('app_id', $this->sales->id)->update(['definition' => json_encode($this->definition())]);
+
+        $package = $this->package(function (array $d): array {
+            $d['roles'][0]['permissions'] = ['data.vk_kunden.view', 'reports.view', 'users.update'];
+
+            return $d;
+        });
+        $plan = $this->plan($package);
+
+        $this->assertContains(__('apps.install.warnings.system_rights', ['role' => 'vertrieb', 'rights' => 'users.update']), $plan->warnings);
+        app(ChangeExecutor::class)->apply($this->sales, $plan, $plan->preselected(), true, $this->admin);
+
+        $this->assertEqualsCanonicalizing(['data.vk_kunden.view', 'reports.view'], $sales->fresh()?->permissions->pluck('name')->all());
+    }
 }

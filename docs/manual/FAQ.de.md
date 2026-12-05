@@ -58,6 +58,7 @@
    - [Beim Speichern steht „Nach dieser Änderung dürften Sie den Datensatz nicht mehr bearbeiten“.](#beim-speichern-steht-nach-dieser-änderung-dürften-sie-den-datensatz-nicht-mehr-bearbeiten)
    - [Was sind die neuen Profile wie admin-system?](#was-sind-die-neuen-profile-wie-admin-system)
    - [In der Verwaltung sehe ich nur die Einträge einer App.](#in-der-verwaltung-sehe-ich-nur-die-einträge-einer-app)
+   - [Warum fehlen in einer Rolle meiner App die Benutzerrechte?](#warum-fehlen-in-einer-rolle-meiner-app-die-benutzerrechte)
 
 ---
 ## Häufige Fragen
@@ -425,3 +426,10 @@ Ihre Verwaltungsrechte (z. B. Table-Designer, Menüs, Geplante Aufgaben) kommen 
 nur dort: Tabellen, Menüs, Verknüpfungen, Aufgaben und Arbeiten anderer Apps fehlen, und auch in der App-Auswahl
 erscheinen nur Ihre Apps. Wer in allen Apps verwalten soll, braucht die Rechte über ein Profil (Rolle ohne App).
 Siehe [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).
+
+### Warum fehlen in einer Rolle meiner App die Benutzerrechte?
+
+Benutzer, Einstellungen, Datenbankverbindungen, Plugins und Protokolle sind Systemrechte. Sie wirken nur über ein
+Profil (eine Rolle ohne App) und stehen deshalb bei einer Rolle mit App nicht unter „Berechtigungen“. Hat ein Profil
+solche Rechte und wählen Sie dafür eine App, entfernt das Speichern sie (gelber Hinweis). Wer die Rollen einer App
+verwaltet, vergibt nur Rechte dieser App. Siehe [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).

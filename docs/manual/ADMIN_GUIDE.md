@@ -214,6 +214,19 @@ members and SSO mappings; nothing changes for the people. With several apps, the
 of a role then apply only in its app (note in the system log); whoever needs the previous reach copies the role
 without a target app as a profile.
 
+**Managing the roles of an app** (B-187 A2): the “Roles” permissions also end at the app. Whoever has them through a
+role of the app *Lager* sees only roles of *Lager* in the list and creates, copies and deletes roles only there; profiles
+and roles of other apps are missing, the app selection in the form offers only your own apps and “None” (profile) only
+with the permissions through a profile. You can grant app and personal permissions, permissions of plugins of the app,
+table and row permissions on tables of the app and “View” on shared tables of other apps – also to your own role: the
+boundary is the app, not the single permission. Whoever wants to protect data from the administration of an app does
+not grant the “Roles” permissions. **System permissions** are not offered under “Permissions” for a role with an app,
+not even to central administration. If you choose an app for a profile with system permissions, a yellow note names
+the system permissions that saving removes (conversely, saving a profile removes table permissions, row permissions
+and hidden menu entries). Copying takes over only permissions that belong to the target app. *super-admin* stays
+protected (unchangeable), as does the default role of new users: it cannot be deleted and can only be edited with the
+“Roles” permissions through a profile, because every new account receives it.
+
 ## 3. Menus
 
 **Administration → Application → Menus**
@@ -1730,7 +1743,8 @@ name already exists –, notes (yellow) and the diagram of the tables. It is ins
   data permissions of roles, base table and sections such as `{{#lager_positionen}}` in document templates); all keys
   are new.
 
-The app is created **deactivated** – check it, then activate. If a role name is already taken, the role gets the prefix
+The app is created **deactivated** – check it, then activate. System permissions in a role of the package are not taken over (note in the preview, when updating in the
+change plan). If a role name is already taken, the role gets the prefix
 of the app (e.g. `vertrieb-lager2`); reports belong to the installing person; file fields come without files. Missing
 plugins do not prevent installing; the **Notes** column names them until they are installed. **Connected tables** are
 created inactive: if a database connection of the same name exists, they are assigned to it and compared with the
@@ -2149,9 +2163,9 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Users: create | create and invite new users |
 | Users: edit | name, e-mail, roles, activation, reset the second factor |
 | Users: delete | delete users |
-| Roles: view | open the list of roles |
+| Roles: view | open the list of roles; in a role with an app only roles of that app, profiles only through a profile |
 | Roles: create | create new roles and copy roles |
-| Roles: edit | change the permissions, data permissions and menu entries of a role |
+| Roles: edit | change the permissions, data permissions and menu entries of a role; in a role with an app only permissions of that app, never system permissions; the default role only through a profile |
 | Roles: delete | delete roles (not *super-admin* and not the default role) |
 | Identity providers: view | see the providers for signing in via SSO |
 | Identity providers: create / edit / delete | set up, change, remove providers (Entra ID, SAML) |

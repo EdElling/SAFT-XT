@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Apps\Definition;
 
 use App\Apps\AppInterfaces;
+use App\Apps\PermissionScopes;
 use App\Apps\PluginApps;
 use App\DynamicData\DataPermissions;
 use App\DynamicData\Rules\CopySource;
@@ -281,7 +282,7 @@ final readonly class AppDefinition
     }
 
     /**
-     * Rechte einer Rolle, die zur App gehören: alle ausser Datenrechten auf Tabellen anderer Apps – von dort nur
+     * Rechte einer Rolle, die zur App gehören: alle ausser Systemrechten und Datenrechten auf Tabellen anderer Apps – von dort nur
      * Anzeigen auf freigegebene Tabellen (Schnittstelle); Rechte „ausserhalb“ aus der Zeit vor den Apps gehören nicht dazu.
      *
      * @param  list<string>  $permissions
@@ -292,8 +293,9 @@ final readonly class AppDefinition
         $tables = CustomTable::query()->get(['name', 'app_id', 'is_shared'])->keyBy('name');
 
         return array_values(array_filter($permissions, static function (string $permission) use ($app, $tables): bool {
+            // Systemrechte gehören in kein Paket (B-187 A2): Eine Rolle mit App enthält keine.
             if (! str_starts_with($permission, DataPermissions::PREFIX)) {
-                return true;
+                return ! PermissionScopes::isSystem($permission);
             }
 
             $rest = substr($permission, strlen(DataPermissions::PREFIX));

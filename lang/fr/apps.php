@@ -230,6 +230,7 @@ return [
             'external_unconnected' => 'Table connectée « :table » : la connexion « :connection » n’existe pas ici – créée sans connexion et inactive ; plus tard « Attribuer une connexion » dans le Connecteur de tables.',
             'external_connected' => 'Table connectée « :table » : attribuée à la connexion « :connection », comparée avec la base de données et créée inactive.',
             'requires_inactive' => 'L’app « :app » dont l’interface est utilisée est désactivée – les champs qui y renvoient affichent « non disponible » jusqu’à son activation.',
+            'system_rights' => 'Rôle « :role » : les droits système n’agissent que par un profil et ne sont pas repris (:rights).',
             'requires_version' => 'L’interface de l’app « :app » a la version :actual, la définition a été créée avec la version :expected. Les champs utilisés sont présents.',
             'external_check_failed' => 'Impossible de comparer « :table » avec la base de données : :error',
             'role' => 'Le rôle « :role » existe déjà – dans la nouvelle app, il s’appelle « :new ».',

@@ -75,6 +75,7 @@ return [
         'profile_hint' => 'Profil (rôle sans app) : s’applique dans toutes les apps et ne contient que des droits communs (p. ex. tableau de bord, widgets, aide). Attribuez les droits sur les tables, les droits sur les lignes et les entrées de menu via les rôles de chaque app.',
         'no_app' => 'Aucune – profil pour toutes les apps',
         'profile_removes_rights' => 'Ce rôle a encore des droits sur des tables, des droits sur les lignes ou des entrées de menu masquées. Comme profil, ils s’appliqueraient dans toutes les apps ; ils sont supprimés à l’enregistrement.',
+        'app_role_removes_system_rights' => 'Ce rôle appartient à une app et a encore des droits système (:rights). Les droits système n’agissent que par un profil (rôle sans app) ; ils sont supprimés à l’enregistrement.',
         'app_help' => 'Avec une app, le rôle s’applique dans cette app et donne des droits sur ses tables. Sans app, c’est un profil pour toutes les apps, avec uniquement des droits communs.',
         'permissions_help' => 'Autorisations sur les fonctions de l’application. Pour les tables de données, voir « Droits sur les données ».',
         'data_permissions' => 'Droits sur les tables',

@@ -141,7 +141,8 @@ class ResourceFormsTest extends TestCase
 
     public function test_role_permission_changes_are_audited_and_effective_immediately(): void
     {
-        $role = Role::create(['name' => 'viewer']);
+        // Profil: Systemrechte wie „Benutzer: anzeigen“ wirken nur über ein Profil (B-187 A2).
+        $role = Role::create(['name' => 'viewer', 'app_id' => null]);
         $user = $this->userWithPermissions()->assignRole($role);
         $this->assertFalse($user->fresh()->can('users.view'));
 
