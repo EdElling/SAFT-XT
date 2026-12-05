@@ -486,7 +486,7 @@ cd ~/saft && /opt/RZphp84/bin/php-cli artisan schedule:run
 ```
 
 Damit laufen auch die tägliche Sicherung und das Aufräumen der Sicherungen. Bei gröberen Abständen und für Pakete
-ohne Cronjobs (dann über den Web-Cron mit `WEB_CRON_TOKEN`) siehe
+ohne Cronjobs (dann über den Web-Cron, einzurichten in den globalen Einstellungen oder mit `WEB_CRON_TOKEN`) siehe
 [Systemadministration, Kapitel 4](SYSADMIN_GUIDE.de.md#4-geplante-aufgaben-und-cron).
 
 **Öffentliche Demo jede Nacht zurücksetzen:** `DEMO_RESET=true` in `.env`, dann `php artisan optimize`, und unter

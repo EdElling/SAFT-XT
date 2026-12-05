@@ -52,7 +52,7 @@ und [Anhang C](INSTALL_PRODUCTION.de.md) (Produktionsserver, z. B. ein Managed S
 | Höchstzahl der Zeilen je Datenstand einer angebundenen Tabelle ändern (Vorgabe 1'000'000, `0` = ohne Grenze; gezogen wird als Arbeit in Blöcken von `REPORTS_SNAPSHOT_CHUNK` Zeilen, Vorgabe 1000) | `REPORTS_SNAPSHOT_MAX_ROWS=1000000` in der `.env` |
 | Speicher für Dateifelder: `local` (Vorgabe, `storage/app/private/files`) oder `s3` (S3-kompatibler Speicher, z. B. AWS, Infomaniak, Exoscale; Zugangsdaten in `AWS_*`, bei anderen Anbietern als AWS auch `AWS_ENDPOINT` und `AWS_USE_PATH_STYLE_ENDPOINT=true`; vorher `composer require league/flysystem-aws-s3-v3`). Nicht wechseln, solange Dateien gespeichert sind – vorhandene Dateien werden nicht verschoben | `APP_DATA_FILES_DISK=local` in der `.env` |
 | Zeitzone der Anwendung (Vorgabe `Europe/Zurich`) | `APP_TIMEZONE` in der `.env` |
-| Geplante Aufgaben ohne Cron-Dienst: Token der Adresse `/web-cron` (mindestens 32 Zeichen, leer = Adresse gibt es nicht), Zeitbudget je Aufruf `WEB_CRON_BUDGET` (Vorgabe 25 Sekunden) und Mindestabstand `WEB_CRON_MIN_INTERVAL` (Vorgabe 55 Sekunden), siehe [Kapitel 4](#4-geplante-aufgaben-und-cron) | `WEB_CRON_TOKEN` in der `.env`, danach `php artisan optimize` |
+| Geplante Aufgaben ohne Cron-Dienst: Token der Adresse `/web-cron` (mindestens 32 Zeichen, leer = Adresse gibt es nicht), Zeitbudget je Aufruf `WEB_CRON_BUDGET` (Vorgabe 25 Sekunden) und Mindestabstand `WEB_CRON_MIN_INTERVAL` (Vorgabe 55 Sekunden), siehe [Kapitel 4](#4-geplante-aufgaben-und-cron) | *Globale Einstellungen → Web-Cron* in der Verwaltung; als Vorgabe `WEB_CRON_TOKEN` in der `.env`, danach `php artisan optimize` |
 | Ort der Anmeldesitzungen: `database` (Vorgabe) oder `file`; mit einem einzigen Webserver ist `file` schneller, mehrere Webserver brauchen `database` oder `redis`. Ein Wechsel meldet alle einmal ab ([Anhang C, Schritt 4](INSTALL_PRODUCTION.de.md#4-konfiguration-env)) | `SESSION_DRIVER=database` in der `.env` |
 | Ort des Caches (Rechte, Einstellungen, Sperren): `database` (Vorgabe) oder `file`; mit einem einzigen Webserver ist `file` schneller, mehrere Webserver brauchen einen gemeinsamen Cache (`database` oder `redis`) | `CACHE_STORE=database` in der `.env`, danach `php artisan optimize` |
 | Globale Einstellungen im Cache halten statt bei jedem Aufruf aus der Datenbank zu lesen (Vorgabe aus, für den Betrieb empfohlen). `php artisan migrate` verwirft sie selbst; nach Änderungen an SAFT vorbei `php artisan cache:clear` | `SETTINGS_CACHE_ENABLED=true` in der `.env`, danach `php artisan optimize` |
@@ -221,16 +221,28 @@ dann bis zu diesem Intervall später. Ohne Cron-Möglichkeit hilft der Web-Cron.
 Rechner mit Cron und `curl`) eine Adresse von SAFT auf. Sie tut dasselbe wie der Cron-Eintrag: fällige Aufgaben
 ausführen, dann verlassene Arbeiten vorantreiben.
 
-1. Ein Token erzeugen, mindestens 32 Zeichen: `php -r "echo bin2hex(random_bytes(24)), PHP_EOL;"`
-2. In der `.env` als `WEB_CRON_TOKEN=<token>` eintragen, danach `php artisan optimize`. Ohne Token gibt es die Adresse
-   nicht (404).
+1. Ein Token erzeugen. **In der Oberfläche** (ohne Zugang zur `.env`): *Globale Einstellungen → Web-Cron → Token
+   erzeugen*. Das Token und die Adresse mit Token erscheinen einmal zum Kopieren; danach lässt sich das Token nur
+   noch erneuern oder löschen. Es ist verschlüsselt gespeichert und gilt sofort. **Oder in der `.env`:** ein Token
+   von mindestens 32 Zeichen erzeugen (`php -r "echo bin2hex(random_bytes(24)), PHP_EOL;"`).
+2. Nur für den Weg über die `.env`: als `WEB_CRON_TOKEN=<token>` eintragen, danach `php artisan optimize`. Ohne Token
+   gibt es die Adresse nicht (404).
 3. Beim Dienst `https://<domain>/web-cron` eintragen, Intervall jede Minute oder der kürzeste angebotene Abstand,
    höchstens alle 10 Minuten. Das Token gehört in den Header `Authorization: Bearer <token>`; kann der Dienst keine
    Header senden, als `https://<domain>/web-cron?token=<token>` – dann steht es im Zugriffsprotokoll des Webservers
-   und beim Dienst.
+   und beim Dienst. Beispiel cron-job.org: unter „Headers“ den Key `Authorization` mit dem Value `Bearer <token>`
+   eintragen; die Felder der HTTP-Authentifizierung (Benutzer, Passwort) bleiben leer, SAFT wertet sie nicht aus.
 4. Prüfen: `curl -H "Authorization: Bearer <token>" https://<domain>/web-cron` antwortet mit Zahlen, z. B.
    `{"tasks":1,"failed":0,"work":0}` (ausgeführte Aufgaben, davon fehlgeschlagen, vorangetriebene Arbeiten).
    `php artisan tasks:list` zeigt „Web-Cron zuletzt aufgerufen“, und der Hinweis in der Verwaltung verschwindet.
+   Dasselbe steht in den globalen Einstellungen (mit dem Ergebnis des letzten Aufrufs) und über der Liste der
+   geplanten Aufgaben.
+
+**Oberfläche und `.env` zusammen:** Ist der Web-Cron in den globalen Einstellungen eingeschaltet und ein Token
+erzeugt, gilt nur dieses Token; `WEB_CRON_TOKEN` wird dann abgewiesen. Ausgeschaltet oder ohne Token gilt
+`WEB_CRON_TOKEN` als Vorgabe weiter – wer den Web-Cron ganz abschalten will, entfernt auch den Eintrag in der `.env`.
+Zeitbudget und Mindestabstand aus den Einstellungen gehen vor `WEB_CRON_BUDGET` und `WEB_CRON_MIN_INTERVAL`; leere
+Felder übernehmen die Werte der `.env`. Die Statuszeile des Abschnitts nennt, welches Token gilt.
 
 Antworten: 403 bei falschem Token, 429 bei einem Aufruf vor Ablauf von `WEB_CRON_MIN_INTERVAL` (Vorgabe 55 Sekunden)
 oder während ein Aufruf noch läuft, ebenso bei mehr als 10 Aufrufen je Minute von einer Adresse. Anders als der

@@ -13,6 +13,7 @@ use App\Support\Branding;
 use App\Support\ColorScheme;
 use App\Support\MailConnectionTester;
 use App\Support\MailSettings;
+use App\Tasks\WebCronConfig;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -28,9 +29,13 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\FontFamily;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Number;
+use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
 
 /**
  * Allgemeine Einstellungen der Anwendung. Sammelort für Einstellungen ohne eigenen
@@ -241,7 +246,130 @@ class AppSettingsPage extends SettingsPage
                                 ->action(fn () => $this->checkMail()),
                         ])->columnSpanFull(),
                     ]),
+                // Web-Cron (B-218): Token, Adresse, Zeitbudget und Mindestabstand ohne Zugang zur .env.
+                Section::make(__('settings.web_cron.section'))
+                    ->description(__('settings.web_cron.description'))
+                    ->columnSpanFull()
+                    ->columns(2)
+                    ->schema([
+                        Text::make(fn (): string => $this->webCronStatus())->columnSpanFull(),
+                        Text::make(fn (): string => $this->webCronLastCall())->columnSpanFull(),
+                        Toggle::make('web_cron_enabled')->label(__('settings.web_cron.enabled'))
+                            ->helperText(fn (): string => __('settings.web_cron.'.(app(WebCronConfig::class)->hasEnvToken() ? 'enabled_help_env' : 'enabled_help')))
+                            ->columnSpanFull(),
+                        TextInput::make('web_cron_budget')->label(__('settings.web_cron.budget'))->integer()->minValue(1)->maxValue(600)
+                            ->placeholder((string) config('tasks.web_cron.budget'))->helperText(__('settings.web_cron.budget_help')),
+                        TextInput::make('web_cron_min_interval')->label(__('settings.web_cron.min_interval'))->integer()->minValue(0)->maxValue(86400)
+                            ->placeholder((string) config('tasks.web_cron.min_interval'))->helperText(__('settings.web_cron.min_interval_help')),
+                        Text::make(fn (): string => __('settings.web_cron.address', ['url' => route('web-cron')]))
+                            ->copyable()->copyableState(fn (): string => route('web-cron'))->columnSpanFull(),
+                        Text::make(__('settings.web_cron.address_help'))->color('gray')->columnSpanFull(),
+                        Section::make(__('settings.web_cron.once.heading'))
+                            ->description(__('settings.web_cron.once.description'))
+                            ->icon('heroicon-o-key')
+                            ->iconColor('warning')
+                            ->visible(fn (): bool => $this->webCronTokenOnce !== null)
+                            ->columnSpanFull()
+                            ->extraAttributes(['data-web-cron-token-once' => true])
+                            ->schema([
+                                Text::make(fn (): string => (string) $this->webCronTokenOnce)
+                                    ->fontFamily(FontFamily::Mono)->copyable()->copyableState(fn (): string => (string) $this->webCronTokenOnce),
+                                Text::make(fn (): string => route('web-cron', ['token' => $this->webCronTokenOnce]))
+                                    ->fontFamily(FontFamily::Mono)->copyable()->copyableState(fn (): string => route('web-cron', ['token' => $this->webCronTokenOnce])),
+                            ]),
+                        Actions::make([
+                            // Zwei Aktionen: Schon eine Beschreibung öffnet in Filament einen Dialog, auch ohne Rückfrage.
+                            Action::make('generateWebCronToken')
+                                ->label(__('settings.web_cron.generate'))
+                                ->icon('heroicon-o-key')
+                                ->color('gray')
+                                ->visible(fn (): bool => $this->canEdit() && ! $this->hasWebCronToken())
+                                ->action(fn () => $this->generateWebCronToken()),
+                            Action::make('renewWebCronToken')
+                                ->label(__('settings.web_cron.renew'))
+                                ->icon('heroicon-o-key')
+                                ->color('gray')
+                                ->requiresConfirmation()
+                                ->modalDescription(__('settings.web_cron.renew_confirm'))
+                                ->visible(fn (): bool => $this->canEdit() && $this->hasWebCronToken())
+                                ->action(fn () => $this->generateWebCronToken()),
+                            Action::make('removeWebCronToken')
+                                ->label(__('settings.web_cron.remove'))
+                                ->icon('heroicon-o-trash')
+                                ->color('danger')
+                                ->requiresConfirmation()
+                                ->modalDescription(__('settings.web_cron.remove_confirm'))
+                                ->visible(fn (): bool => $this->canEdit() && $this->hasWebCronToken())
+                                ->action(fn () => $this->removeWebCronToken()),
+                        ])->columnSpanFull(),
+                    ]),
             ]);
+    }
+
+    /** Frisch erzeugtes Token des Web-Cron: nur bis zum nächsten Laden der Seite sichtbar, danach nie wieder. */
+    #[Locked]
+    public ?string $webCronTokenOnce = null;
+
+    private function hasWebCronToken(): bool
+    {
+        return filled(app(AppSettings::class)->web_cron_token);
+    }
+
+    private function webCronStatus(): string
+    {
+        return __('settings.web_cron.status.'.(app(WebCronConfig::class)->source() ?? 'none'));
+    }
+
+    private function webCronLastCall(): string
+    {
+        $last = WebCronConfig::lastCall();
+
+        if ($last === null) {
+            return __('settings.web_cron.last_call.never');
+        }
+
+        $time = $last->setTimezone((string) config('app.timezone'))->format('d.m.Y H:i');
+        $result = WebCronConfig::lastResult();
+
+        return $result === null
+            ? __('settings.web_cron.last_call.open', ['time' => $time])
+            : __('settings.web_cron.last_call.result', [
+                'time' => $time,
+                'tasks' => $result['tasks'],
+                'failed' => $result['failed'],
+                'work' => $result['work'],
+                'seconds' => Number::format((float) $result['seconds'], 1, locale: app()->getLocale()),
+            ]);
+    }
+
+    /** Token erzeugen oder erneuern: sofort gespeichert und eingeschaltet, hier einmal sichtbar; das alte gilt nicht mehr. */
+    public function generateWebCronToken(): void
+    {
+        abort_unless($this->canEdit(), 403);
+        $token = Str::random(48);
+        $settings = app(AppSettings::class);
+        $settings->web_cron_token = $token;
+        $settings->web_cron_enabled = true;
+        $settings->save();
+
+        $this->data['web_cron_enabled'] = true;
+        $this->webCronTokenOnce = $token;
+
+        Notification::make()->title(__('settings.web_cron.generated'))->success()->send();
+    }
+
+    public function removeWebCronToken(): void
+    {
+        abort_unless($this->canEdit(), 403);
+        $settings = app(AppSettings::class);
+        $settings->web_cron_token = null;
+        $settings->web_cron_enabled = false;
+        $settings->save();
+
+        $this->data['web_cron_enabled'] = false;
+        $this->webCronTokenOnce = null;
+
+        Notification::make()->title(__('settings.web_cron.removed'))->success()->send();
     }
 
     /** Verbindung zum SMTP-Server mit den Werten im Formular prüfen (noch nicht gespeichert) – ohne etwas zu versenden. */
@@ -309,7 +437,7 @@ class AppSettingsPage extends SettingsPage
     /** Der gespeicherte API-Schlüssel gelangt nie ins Formular. */
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        unset($data['ai_api_key'], $data['mail_password']);
+        unset($data['ai_api_key'], $data['mail_password'], $data['web_cron_token']);
         $data['document_number_region'] ??= self::REGION_BY_LANGUAGE;
 
         return [...$data, 'ai_api_key_new' => null, 'ai_api_key_remove' => false, 'mail_password_new' => null, 'mail_password_remove' => false];
@@ -341,6 +469,11 @@ class AppSettingsPage extends SettingsPage
         }
 
         $data['mail_port'] = filled($data['mail_port'] ?? null) ? (int) $data['mail_port'] : null;
+
+        // Web-Cron: Das Token ändern nur die Aktionen; leeres Budget und leerer Abstand heissen „aus der .env“.
+        $data['web_cron_token'] = app(AppSettings::class)->web_cron_token;
+        $data['web_cron_budget'] = filled($data['web_cron_budget'] ?? null) ? (int) $data['web_cron_budget'] : null;
+        $data['web_cron_min_interval'] = filled($data['web_cron_min_interval'] ?? null) ? (int) $data['web_cron_min_interval'] : null;
 
         // Sprachen: in der Reihenfolge der Konfiguration, Vorgabe immer dabei; „wie die Sprache“ wird null.
         $data['locales_active'] = array_values(array_intersect(AppLocale::available(), [...(array) ($data['locales_active'] ?? []), (string) $data['locale_default']]));

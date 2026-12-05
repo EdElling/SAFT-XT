@@ -7,6 +7,7 @@ namespace Tests\Browser;
 use App\ExternalData\TableConnectorService;
 use App\Models\ScheduledTask;
 use App\Models\TaskRun;
+use App\Settings\AppSettings;
 use App\Tasks\TaskRunner;
 use Database\Seeders\ExternalResearchDatabase;
 use Facebook\WebDriver\WebDriverBy;
@@ -186,6 +187,49 @@ class ScheduledTasksTest extends DuskTestCase
                 ->waitUntilMissingText('Datenbank sichern', 15)
                 ->assertSee('Ärzte informieren')
                 ->assertDontSee('Sitzungen aufräumen');
+        });
+    }
+
+    /** TSK-18: Web-Cron in den globalen Einstellungen – Token erzeugen, einmal sichtbar, Aufruf, letzter Aufruf, erneuern (B-218). */
+    public function test_web_cron_token_is_generated_shown_once_and_the_last_call_appears(): void
+    {
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/app-settings')
+                ->waitForText('Web-Cron', 15);
+            $this->clickVisibleButton($browser, 'Token erzeugen')
+                ->waitForText('Neues Token – jetzt kopieren', 15)
+                ->assertSee('Aktiv mit dem Token von hier.');
+
+            $token = (string) app(AppSettings::class)->refresh()->web_cron_token;
+            $this->assertSame(48, strlen($token));
+            $this->assertTrue(app(AppSettings::class)->web_cron_enabled);
+            $browser->assertSee($token)->assertSee('/web-cron?token='.$token);
+
+            // Der Aufruf mit Token antwortet nur mit Zahlen und zählt als Lauf des Schedulers.
+            $browser->visit('/web-cron?token='.$token)->waitForText('"tasks"', 15)->assertSee('"failed"');
+
+            // Nach dem Neuladen ist das Token nie wieder sichtbar; der letzte Aufruf steht mit Ergebnis da.
+            $browser->visit('/admin/app-settings')
+                ->waitForText('Zuletzt aufgerufen:', 15)
+                ->assertSee('davon fehlgeschlagen: 0')
+                ->assertDontSee($token)
+                ->assertDontSee('Neues Token – jetzt kopieren');
+
+            // Erneuern fragt nach; das alte Token gilt danach nicht mehr.
+            $this->clickVisibleButton($browser, 'Token erneuern')
+                ->waitForText('Das bisherige Token gilt sofort nicht mehr.', 15);
+            $this->clickVisibleButton($browser, 'Bestätigen')
+                ->waitForText('Neues Token – jetzt kopieren', 15);
+            $renewed = (string) app(AppSettings::class)->refresh()->web_cron_token;
+            $this->assertNotSame($token, $renewed);
+            $browser->assertSee($renewed);
+
+            $browser->visit('/admin/scheduled-tasks?tab=system')
+                ->waitForText('Web-Cron zuletzt aufgerufen:', 15)
+                ->assertMissing('[data-scheduler-missing]');
+
+            $browser->visit('/web-cron?token='.$token)->waitForText('403', 15);
         });
     }
 

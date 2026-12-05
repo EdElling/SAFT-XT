@@ -1138,3 +1138,15 @@ durch Nr. n“ markiert.
     Aufruf zählt als Lauf des Schedulers (Herzschlag). Aufgaben bleiben unteilbar: Eine Aufgabe, die länger dauert
     als das Zeitlimit des Webservers, gehört in eine Arbeit (Nr. 19) oder auf die Konsole. Neue Aufgabenarten dürfen
     sich nicht darauf verlassen, im Cron-Prozess ohne Zeitlimit zu laufen.
+59. **Der Web-Cron lässt sich in der Oberfläche einrichten; die `.env` bleibt Vorgabe** (05.12.2026, B-218, ergänzt
+    Nr. 58). Token, Zeitbudget und Mindestabstand stehen in den globalen Einstellungen (`AppSettings`, das Token
+    verschlüsselt); `App\Tasks\WebCronConfig` ist die eine Stelle, die den wirksamen Wert bestimmt: eingeschaltet und
+    mit Token gilt das Token der Oberfläche, sonst `WEB_CRON_TOKEN`; leere Werte fallen auf `WEB_CRON_BUDGET` und
+    `WEB_CRON_MIN_INTERVAL` zurück. Das Token entsteht nur über die Aktion „Token erzeugen“ (48 zufällige Zeichen),
+    ist danach einmal sichtbar und gelangt nie wieder ins Formular. Es gilt das Recht der globalen Einstellungen
+    (`settings.app.update`), kein eigenes. *Warum:* Ein Webspace ohne Cron hat oft auch keinen SSH-Zugang, also
+    keinen bequemen Weg zur `.env`; ein eigenes Recht oder „nur Super-Admin“ wäre eine Sonderregel neben SMTP-Passwort
+    und KI-Schlüssel, die derselbe Personenkreis schon setzt. *Folge:* „Aus“ in der Oberfläche schaltet nur das Token
+    der Oberfläche ab; ein `WEB_CRON_TOKEN` in der `.env` gilt dann weiter, und die Seite sagt das. Änderungen stehen
+    im Änderungsprotokoll der Einstellungen, das Token maskiert. Zeitpunkt und Ergebnis des letzten Aufrufs liegen
+    im Cache (wie der Herzschlag), nicht in der Datenbank.

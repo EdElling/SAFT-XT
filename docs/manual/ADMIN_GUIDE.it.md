@@ -1334,6 +1334,18 @@ offre cron, tramite il web cron (vedere
 [Amministrazione di sistema](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)). Se mancano entrambi, sopra l’elenco
 compare «Le attività pianificate al momento non vengono eseguite».
 
+**Configurare il web cron:** nelle **impostazioni globali**, sezione **Web cron**, **Genera token** crea un token e
+attiva il web cron. Il token e l’indirizzo con il token vengono poi mostrati **una sola volta** per essere copiati;
+dopo aver lasciato la pagina il token può solo essere rinnovato (quello vecchio non è più valido da subito) o
+eliminato. Presso il servizio esterno inserite l’indirizzo e inviate il token nell’intestazione
+`Authorization: Bearer <token>` (in cron-job.org sotto «Headers»: chiave `Authorization`, valore `Bearer <token>`;
+l’autenticazione HTTP con utente e password resta vuota) oppure aggiungetelo all’indirizzo come `?token=…`. Il
+**tempo a disposizione** e l’**intervallo minimo** restano di norma vuoti. La sezione mostra quale token è valido,
+quando il web cron è stato chiamato l’ultima volta e con quale risultato (attività, di cui fallite, lavori, durata);
+l’ora compare anche sopra l’elenco delle attività pianificate. Se in più è impostato un token nel file `.env` del
+server, il web cron resta raggiungibile con esso anche se qui è disattivato – la pagina lo segnala. È necessario il
+diritto «Impostazioni globali: modificare».
+
 > **Diritti:** «Attività pianificate: visualizzare/creare/modificare/eliminare»; «Esegui ora» con «modificare». Per il
 > widget in più «Widget della dashboard: Attività pianificate (stato)». Le modifiche alle attività figurano nel
 > registro modifiche.

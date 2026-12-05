@@ -9,6 +9,7 @@ use App\Filament\Concerns\HeaderActionsInTable;
 use App\Filament\Resources\ScheduledTasks\ScheduledTaskResource;
 use App\Models\ScheduledTask;
 use App\Tasks\TaskRunner;
+use App\Tasks\WebCronConfig;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Support\HtmlString;
@@ -31,6 +32,10 @@ class ListScheduledTasks extends ListRecords
 
         if (! app(TaskRunner::class)->schedulerAlive() && ScheduledTask::query()->where('is_active', true)->exists()) {
             $text .= '<br><span class="text-warning-600 dark:text-warning-400 font-medium" data-scheduler-missing>⚠ '.e(__('tasks.scheduler_missing')).'</span>';
+        }
+
+        if (($webCron = WebCronConfig::lastCall()) !== null) {
+            $text .= '<br><span data-web-cron-last-call>'.e(__('tasks.console.web_cron', ['time' => $webCron->setTimezone((string) config('app.timezone'))->format('d.m.Y H:i')])).'</span>';
         }
 
         return new HtmlString($text);

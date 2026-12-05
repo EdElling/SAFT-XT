@@ -1263,6 +1263,17 @@ scheduler not running) and the latest runs.
 no cron, through the web cron (see [system administration](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)). Without
 either, the list says "Scheduled tasks are currently not running".
 
+**Setting up the web cron:** in the **global settings**, section **Web cron**, **Generate token** creates a token and
+switches the web cron on. The token and the address with the token are then shown **once** for copying; after
+leaving the page the token can only be renewed (the old one stops working immediately) or deleted. At the external
+service, enter the address and send the token as the header `Authorization: Bearer <token>` (at cron-job.org under
+"Headers": key `Authorization`, value `Bearer <token>`; the HTTP authentication with user and password stays empty)
+or append it to the address as `?token=…`. **Time budget** and **minimum interval** usually stay empty. The section
+shows which token applies, when the web cron was last called and with what result (tasks, of which failed, work
+items, duration); the time is also shown above the list of scheduled tasks. If a token is additionally set in the
+server's `.env`, the web cron stays reachable with it even when it is switched off here – the page points this out.
+The permission "Global settings: edit" is required.
+
 > **Permissions:** "Scheduled tasks: view/create/edit/delete"; "Run now" with "edit". For the widget additionally
 > "Dashboard widget: Scheduled tasks (status)". Changes to tasks are recorded in the activity log.
 

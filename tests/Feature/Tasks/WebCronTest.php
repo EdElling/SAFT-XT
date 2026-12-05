@@ -7,10 +7,12 @@ namespace Tests\Feature\Tasks;
 use App\Http\Controllers\WebCronController;
 use App\Models\ScheduledTask;
 use App\Models\TaskRun;
+use App\Settings\AppSettings;
 use App\Tasks\TaskRegistry;
 use App\Tasks\TaskResult;
 use App\Tasks\TaskRunner;
 use App\Tasks\TaskType;
+use App\Tasks\WebCronConfig;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\InteractsWithAdmin;
 use Tests\TestCase;
@@ -22,6 +24,8 @@ class WebCronTest extends TestCase
     use RefreshDatabase;
 
     private const string TOKEN = 'web-cron-test-token-0123456789abcdef';
+
+    private const string SETTINGS_TOKEN = 'web-cron-settings-token-0123456789abcdef';
 
     protected function setUp(): void
     {
@@ -111,6 +115,63 @@ class WebCronTest extends TestCase
 
         $this->assertCount(2, app(TaskRunner::class)->runDue(microtime(true) + 30));
         $this->assertTrue($second->refresh()->next_run_at->isFuture());
+    }
+
+    /** B-218: Das Token der Oberfläche geht vor der .env; ausgeschaltet gilt wieder die .env als Vorgabe. */
+    public function test_a_token_from_the_settings_takes_precedence_over_the_env_while_switched_on(): void
+    {
+        $settings = app(AppSettings::class);
+        $settings->web_cron_token = self::SETTINGS_TOKEN;
+        $settings->web_cron_enabled = true;
+        $settings->save();
+
+        $this->assertSame(WebCronConfig::SOURCE_SETTINGS, app(WebCronConfig::class)->source());
+        $this->get('/web-cron?token='.self::TOKEN)->assertForbidden();
+        $this->get('/web-cron?token='.self::SETTINGS_TOKEN)->assertOk();
+
+        $settings->web_cron_enabled = false;
+        $settings->save();
+        $this->travel(2)->minutes();
+
+        $this->assertSame(WebCronConfig::SOURCE_ENV, app(WebCronConfig::class)->source());
+        $this->get('/web-cron?token='.self::SETTINGS_TOKEN)->assertForbidden();
+        $this->get('/web-cron?token='.self::TOKEN)->assertOk();
+
+        config(['tasks.web_cron.token' => '']);
+        $this->assertNull(app(WebCronConfig::class)->source());
+        $this->get('/web-cron?token='.self::SETTINGS_TOKEN)->assertNotFound();
+    }
+
+    public function test_budget_and_minimum_interval_come_from_the_settings_and_fall_back_to_the_env(): void
+    {
+        config(['tasks.web_cron.budget' => 25, 'tasks.web_cron.min_interval' => 55]);
+        $this->assertSame([25, 55], [app(WebCronConfig::class)->budget(), app(WebCronConfig::class)->minInterval()]);
+
+        $settings = app(AppSettings::class);
+        $settings->web_cron_budget = 10;
+        $settings->web_cron_min_interval = 300;
+        $settings->save();
+        $this->assertSame([10, 300], [app(WebCronConfig::class)->budget(), app(WebCronConfig::class)->minInterval()]);
+
+        $this->get('/web-cron?token='.self::TOKEN)->assertOk();
+        $this->travel(2)->minutes();
+        $this->get('/web-cron?token='.self::TOKEN)->assertStatus(429)->assertHeader('Retry-After', '180');
+    }
+
+    public function test_the_result_of_the_last_call_is_kept_for_the_settings_page(): void
+    {
+        $this->assertNull(WebCronConfig::lastResult());
+        $this->dueTask();
+
+        $this->get('/web-cron?token='.self::TOKEN)->assertOk();
+
+        $result = WebCronConfig::lastResult();
+        $this->assertNotNull($result);
+        $this->assertSame([1, 0, 0], [$result['tasks'], $result['failed'], $result['work']]);
+
+        // Ein neuer Aufruf verwirft das alte Ergebnis sofort: Bricht er ab, bleibt keines stehen.
+        app(WebCronConfig::class)->rememberCall();
+        $this->assertNull(WebCronConfig::lastResult());
     }
 }
 

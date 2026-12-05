@@ -482,7 +482,7 @@ cd ~/saft && /opt/RZphp84/bin/php-cli artisan schedule:run
 ```
 
 This also runs the daily backup and the clean-up of backups. For coarser intervals and for plans without cron jobs
-(then through the web cron with `WEB_CRON_TOKEN`) see
+(then through the web cron, set up in the global settings or with `WEB_CRON_TOKEN`) see
 [System administration, chapter 4](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron).
 
 **Reset a public demo every night:** `DEMO_RESET=true` in `.env`, then `php artisan optimize`, and switch on the task

@@ -1374,6 +1374,18 @@ l’hébergement n’offre pas de cron, via le cron web (voir
 [Administration système](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)). Si les deux manquent, « Les tâches
 planifiées ne sont pas exécutées actuellement » figure au-dessus de la liste.
 
+**Configurer le cron web :** dans les **paramètres globaux**, section **Cron web**, **Générer un jeton** crée un
+jeton et active le cron web. Le jeton et l’adresse avec le jeton sont ensuite affichés **une seule fois** pour être
+copiés ; après avoir quitté la page, le jeton ne peut plus qu’être renouvelé (l’ancien cesse aussitôt d’être valable)
+ou supprimé. Auprès du service externe, saisissez l’adresse et transmettez le jeton dans l’en-tête
+`Authorization: Bearer <jeton>` (chez cron-job.org sous « Headers » : clé `Authorization`, valeur `Bearer <jeton>` ;
+l’authentification HTTP avec utilisateur et mot de passe reste vide) ou ajoutez-le à l’adresse sous la forme
+`?token=…`. Le **budget de temps** et l’**intervalle minimal** restent en général vides. La section indique quel
+jeton est valable, quand le cron web a été appelé pour la dernière fois et avec quel résultat (tâches, dont
+échouées, travaux, durée) ; l’heure figure aussi au-dessus de la liste des tâches planifiées. Si un jeton est en
+plus défini dans le fichier `.env` du serveur, le cron web reste accessible avec celui-ci même s’il est désactivé
+ici – la page le signale. Le droit « Paramètres globaux : modifier » est nécessaire.
+
 > **Droits :** « Tâches planifiées : afficher/créer/modifier/supprimer » ; « Exécuter maintenant » avec
 > « modifier ». Pour le widget, en plus « Widget du tableau de bord : Tâches planifiées (état) ». Les modifications des
 > tâches figurent dans le journal des modifications.

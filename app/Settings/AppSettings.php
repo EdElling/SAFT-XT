@@ -89,9 +89,20 @@ class AppSettings extends Settings
     /** Zahlenformat in Dokumenten (PDF, DOCX): Region (z. B. „CH“: 1'234.50) oder null = wie die Sprache des Dokuments. */
     public ?string $document_number_region;
 
+    /** Web-Cron (B-218): eingeschaltet gilt das Token von hier, sonst WEB_CRON_TOKEN aus der .env (App\Tasks\WebCronConfig). */
+    public bool $web_cron_enabled;
+
+    /** Token des Web-Cron, verschlüsselt gespeichert; nur beim Erzeugen einmal sichtbar. */
+    public ?string $web_cron_token;
+
+    /** Zeitbudget je Aufruf und Mindestabstand zweier Aufrufe in Sekunden; null = WEB_CRON_BUDGET bzw. WEB_CRON_MIN_INTERVAL. */
+    public ?int $web_cron_budget;
+
+    public ?int $web_cron_min_interval;
+
     public static function encrypted(): array
     {
-        return ['ai_api_key', 'mail_password'];
+        return ['ai_api_key', 'mail_password', 'web_cron_token'];
     }
 
     public static function group(): string

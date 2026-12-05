@@ -1316,6 +1316,18 @@ Server oder, wo das Hosting keinen Cron bietet, über den Web-Cron (siehe
 [Systemadministration](SYSADMIN_GUIDE.de.md#4-geplante-aufgaben-und-cron)). Fehlt beides, steht über der Liste
 „Geplante Aufgaben werden zurzeit nicht ausgeführt“.
 
+**Web-Cron einrichten:** In den **globalen Einstellungen**, Abschnitt **Web-Cron**, erzeugt **Token erzeugen** ein
+Token und schaltet den Web-Cron ein. Token und Adresse mit Token stehen danach **einmal** zum Kopieren da; nach dem
+Verlassen der Seite lässt sich das Token nur noch erneuern (das alte gilt dann sofort nicht mehr) oder löschen. Beim
+externen Dienst tragen Sie die Adresse ein und geben das Token als Kopfzeile `Authorization: Bearer <Token>` mit
+(bei cron-job.org unter „Headers“: Key `Authorization`, Value `Bearer <Token>`; die HTTP-Authentifizierung mit
+Benutzer und Passwort bleibt leer) oder hängen es als `?token=…` an die Adresse. **Zeitbudget** und
+**Mindestabstand** bleiben in der Regel leer. Der Abschnitt zeigt, welches Token gilt, wann der Web-Cron zuletzt
+aufgerufen wurde und mit welchem Ergebnis (Aufgaben, davon fehlgeschlagen, Arbeiten, Dauer); der Zeitpunkt steht auch
+über der Liste der geplanten Aufgaben. Ist zusätzlich ein Token in der `.env` des Servers gesetzt, bleibt der
+Web-Cron damit erreichbar, auch wenn er hier ausgeschaltet ist – die Seite weist darauf hin. Nötig ist das Recht
+„Globale Einstellungen: bearbeiten“.
+
 > **Rechte:** „Geplante Aufgaben: anzeigen/anlegen/bearbeiten/löschen“; „Jetzt ausführen“ mit „bearbeiten“. Für das
 > Widget zusätzlich „Dashboard-Widget: Geplante Aufgaben (Status)“. Änderungen an Aufgaben stehen im
 > Änderungsprotokoll.

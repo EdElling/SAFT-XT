@@ -52,7 +52,7 @@ Installing SAFT step by step is described in [Appendix B](INSTALL_DEVELOPMENT.md
 | Change the maximum number of rows per snapshot of a linked table (default 1,000,000, `0` = no limit; taken as a job in blocks of `REPORTS_SNAPSHOT_CHUNK` rows, default 1000) | `REPORTS_SNAPSHOT_MAX_ROWS=1000000` in `.env` |
 | Storage for file fields: `local` (default, `storage/app/private/files`) or `s3` (S3-compatible storage, e.g. AWS, Infomaniak, Exoscale; credentials in `AWS_*`, for providers other than AWS also `AWS_ENDPOINT` and `AWS_USE_PATH_STYLE_ENDPOINT=true`; first run `composer require league/flysystem-aws-s3-v3`). Do not switch while files are stored: existing files are not moved | `APP_DATA_FILES_DISK=local` in `.env` |
 | Time zone of the application (default `Europe/Zurich`) | `APP_TIMEZONE` in `.env` |
-| Scheduled tasks without a cron service: token of the address `/web-cron` (at least 32 characters, empty = the address does not exist), time budget per call `WEB_CRON_BUDGET` (default 25 seconds) and minimum interval `WEB_CRON_MIN_INTERVAL` (default 55 seconds), see [chapter 4](#4-scheduled-tasks-and-cron) | `WEB_CRON_TOKEN` in `.env`, then `php artisan optimize` |
+| Scheduled tasks without a cron service: token of the address `/web-cron` (at least 32 characters, empty = the address does not exist), time budget per call `WEB_CRON_BUDGET` (default 25 seconds) and minimum interval `WEB_CRON_MIN_INTERVAL` (default 55 seconds), see [chapter 4](#4-scheduled-tasks-and-cron) | *Global settings → Web cron* in the administration; as the default `WEB_CRON_TOKEN` in `.env`, then `php artisan optimize` |
 | Where login sessions are kept: `database` (default) or `file`; with a single web server `file` is faster, several web servers need `database` or `redis`. Changing it signs out everyone once ([Appendix C, step 4](INSTALL_PRODUCTION.md#4-configuration-env)) | `SESSION_DRIVER=database` in `.env` |
 | Where the cache is kept (permissions, settings, locks): `database` (default) or `file`; with a single web server `file` is faster, several web servers need a shared cache (`database` or `redis`) | `CACHE_STORE=database` in `.env`, then `php artisan optimize` |
 | Keep the global settings in the cache instead of reading them from the database on every request (default off, recommended for production). `php artisan migrate` discards them itself; after changes bypassing SAFT run `php artisan cache:clear` | `SETTINGS_CACHE_ENABLED=true` in `.env`, then `php artisan optimize` |
@@ -217,15 +217,28 @@ Without cron, the web cron helps.
 with cron and `curl`) calls an address of SAFT. It does the same as the cron entry: run due tasks, then advance
 abandoned work items.
 
-1. Create a token of at least 32 characters: `php -r "echo bin2hex(random_bytes(24)), PHP_EOL;"`
-2. Enter it in `.env` as `WEB_CRON_TOKEN=<token>`, then run `php artisan optimize`. Without a token the address does
-   not exist (404).
+1. Create a token. **In the interface** (without access to `.env`): *Global settings → Web cron → Generate token*.
+   The token and the address with the token appear once for copying; afterwards the token can only be renewed or
+   deleted. It is stored encrypted and applies immediately. **Or in `.env`:** create a token of at least 32
+   characters (`php -r "echo bin2hex(random_bytes(24)), PHP_EOL;"`).
+2. Only for the way through `.env`: enter it as `WEB_CRON_TOKEN=<token>`, then run `php artisan optimize`. Without a
+   token the address does not exist (404).
 3. Enter `https://<domain>/web-cron` at the service, interval every minute or the shortest one offered, at most every
    10 minutes. The token belongs in the header `Authorization: Bearer <token>`; if the service cannot send headers,
    use `https://<domain>/web-cron?token=<token>` – it then appears in the web server's access log and at the service.
+   Example cron-job.org: under "Headers" enter the key `Authorization` with the value `Bearer <token>`; the fields
+   of the HTTP authentication (user, password) stay empty, SAFT does not evaluate them.
 4. Check: `curl -H "Authorization: Bearer <token>" https://<domain>/web-cron` answers with numbers, e.g.
    `{"tasks":1,"failed":0,"work":0}` (tasks run, of which failed, work items advanced). `php artisan tasks:list` shows
-   "Web cron last called", and the notice in the administration disappears.
+   "Web cron last called", and the notice in the administration disappears. The same is shown in the global settings
+   (with the result of the last call) and above the list of scheduled tasks.
+
+**Interface and `.env` together:** if the web cron is switched on in the global settings and a token has been
+generated, only that token applies; `WEB_CRON_TOKEN` is then refused. Switched off or without a token,
+`WEB_CRON_TOKEN` still applies as the default – to switch the web cron off completely, also remove the entry in
+`.env`. Time budget and minimum interval from the settings take precedence over `WEB_CRON_BUDGET` and
+`WEB_CRON_MIN_INTERVAL`; empty fields take the values of `.env`. The status line of the section names which token
+applies.
 
 Answers: 403 for a wrong token, 429 for a call before `WEB_CRON_MIN_INTERVAL` has passed (default 55 seconds) or while
 a call is still running, and likewise for more than 10 calls per minute from one address. Unlike the cron process, the

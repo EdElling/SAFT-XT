@@ -1092,3 +1092,15 @@ no. n".
     a run of the scheduler (heartbeat). Tasks remain indivisible: a task that takes longer than the web server's time
     limit belongs in a work item (no. 19) or on the console. New task types must not rely on running in the cron
     process without a time limit.
+59. **The web cron can be set up in the interface; `.env` remains the default** (5 December 2026, B-218, adds to
+    no. 58). Token, time budget and minimum interval are in the global settings (`AppSettings`, the token
+    encrypted); `App\Tasks\WebCronConfig` is the one place that determines the effective value: switched on and with
+    a token, the token of the interface applies, otherwise `WEB_CRON_TOKEN`; empty values fall back to
+    `WEB_CRON_BUDGET` and `WEB_CRON_MIN_INTERVAL`. The token is created only by the action "Generate token" (48
+    random characters), is visible once afterwards and never reaches the form again. The permission of the global
+    settings applies (`settings.app.update`), not one of its own. *Why:* webspace without cron often has no SSH
+    access either, so no convenient way to `.env`; a permission of its own or "super admin only" would be a special
+    rule beside the SMTP password and the AI key, which the same people already set. *Consequence:* "off" in the
+    interface only switches off the token of the interface; a `WEB_CRON_TOKEN` in `.env` then still applies, and the
+    page says so. Changes are in the activity log of the settings, the token masked. Time and result of the last
+    call are kept in the cache (like the heartbeat), not in the database.
