@@ -56,15 +56,15 @@ Lokal laufen nur die betroffenen Tests und nur auf der Standard-Datenbank (`phpu
 MariaDB prüft der Lauf auf GitHub. Bei Abhängigkeits-Updates gehören `LocalizationTest`, `SwissSpellingTest` und
 `ThirdPartyNoticesTest` zu den betroffenen Tests (neue Vendor-Texte, Lizenzliste).
 
-Volle Feature-Läufe laufen auf GitHub (`gh workflow run tests.yml -f suites=feature`), **einmal je Feature bzw.
-Sitzung**, nicht je Commit; ein Lauf prüft alle Commits seit dem letzten grünen Stand, und die Sitzung ist erst mit
-grünem Lauf fertig. Kleine Commits dazwischen (Texte, Übersetzungen, einzelne UI-Korrekturen, Testliste) werden mit
-ihren betroffenen Tests gepusht und vom nächsten Lauf mitgeprüft. **Sofort** einen Lauf starten bei:
+Volle Feature-Läufe laufen auf GitHub (`gh workflow run tests.yml -f suites=feature`, Dauer rund 20 Minuten),
+**einmal je Block**: Die Beschreibung des Milestones teilt seine Issues in Blöcke, der Lauf startet nach dem letzten
+Code-Issue eines Blocks und prüft alle Commits seit dem letzten grünen Stand. Auf den Lauf wird nicht gewartet: Die
+nächste Sitzung beginnt sofort und prüft zuerst sein Ergebnis; ein roter Lauf wird dort vor allem anderen behoben.
+Das gilt auch für Issues mit Migrationen oder Kern-Klassen (`RecordWriter`, `DynamicSchemaService`,
+`DynamicData/Formula`, `Reports/Dialects`, `DynamicData/Ddl`, Rechte und Zeilenrechte); bei Migrationen laufen lokal
+zusätzlich die Migrationstests. **Sofort** einen Lauf starten nur bei:
 
 - Abhängigkeits-Updates (`composer.lock`, `package-lock.json`),
-- Migrationen und Schemaänderungen,
-- Kern-Klassen: `RecordWriter`, `DynamicSchemaService`, `DynamicData/Formula`, `Reports/Dialects`, `DynamicData/Ddl`,
-  Rechte und Zeilenrechte (`RowAccess`),
 - einem Release-Ast, vor der Browser-Suite.
 
 Reine Doku (Markdown, Regeln) braucht keinen Lauf. Die Browser-Suite läuft dort vor einem Release. Test-Läufe nie
@@ -77,8 +77,7 @@ parallel starten: sie teilen die Testdatenbank.
   `.env`-Tabelle des Sysadmin-Handbuchs; neue Entscheidungen in `docs/ARCHITECTURE.de.md` und `.md`.
 - Konzept und Issue sind nachgeführt (Stand, Datum, Commit); Zurückgestelltes ist ein neues Issue in
   `EdElling/SAFT-XT-planung`.
-- Commit erst nach grünem Test, danach Push; der Feature-Lauf auf GitHub ist grün (je Feature bzw. Sitzung, siehe
-  „Befehle“). Die Commit-Nachricht nennt das Issue mit
+- Commit erst nach grünem Test, danach Push; der Feature-Lauf des Blocks auf GitHub ist grün (siehe „Befehle“). Die Commit-Nachricht nennt das Issue mit
   `Refs EdElling/SAFT-XT-planung#n` (Teilschritt) bzw. `Fixes EdElling/SAFT-XT-planung#n` (fertig).
 
 ## Planung und Release
@@ -110,8 +109,8 @@ parallel starten: sie teilen die Testdatenbank.
   tragen im Feld `B-NNN/<Etappe>` und im Titel „B-NNN <Etappe> …“, z. B. `B-194/E1` und „B-194 E1 Sprachliste …“.
   Commits verweisen weiter auf die Issue-Nummer (`Refs EdElling/SAFT-XT-planung#n`), weil GitHub nur diese verlinkt.
 - Releases sind bewusst grösser (mehrere Features je Milestone), damit die lange Browser-Suite seltener läuft;
-  einzelne Fehler gehen als Patch-Release (`vX.Y.1`). Jedes Feature hat weiterhin seinen Feature-Lauf nach dem
-  letzten Push und die betroffenen Browser-Batches lokal, damit die Suite vor dem Release selten Neues findet.
+  einzelne Fehler gehen als Patch-Release (`vX.Y.1`). Jeder Block hat seinen Feature-Lauf nach dem letzten
+  Push, jedes Feature die betroffenen Browser-Batches lokal, damit die Suite vor dem Release selten Neues findet.
 - Release über einen Ast: `git switch -c release/X.Y main`, Push, dann
   `gh workflow run tests.yml --ref release/X.Y -f suites=browser` (vorher Feature-Lauf auf demselben Ast).
   Auf `main` geht die Entwicklung währenddessen weiter. Korrekturen für rote Tests auf dem Ast committen; Version, Tag
