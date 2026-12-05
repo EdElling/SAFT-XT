@@ -390,4 +390,35 @@ class RolesTest extends DuskTestCase
                 ->assertSeeIn('.fi-sidebar', 'Benutzer');
         });
     }
+
+    /** ROL-35 */
+    public function test_role_without_app_is_a_profile_and_loses_app_rights(): void
+    {
+        $role = $this->role('vertrieb', ['kunden' => ['view']]);
+        $role->givePermissionTo('widgets.my_changes');
+
+        $this->browse(function (Browser $browser) use ($role): void {
+            // Neues Profil: App „Keine“, Hinweis statt Tabellenrechten, Speichern gelingt.
+            $this->login($browser, self::ADMIN)->visit('/admin/roles/create')->waitFor('input[id="form.name"]', 15)
+                ->type('input[id="form.name"]', 'leitung')
+                ->select('select[id="form.app_id"]', '')
+                ->waitForText('Profil (Rolle ohne App)', 15)
+                ->pause(300);
+            $this->assertSame([], $browser->driver->findElements(WebDriverBy::xpath("//*[@role='tab'][normalize-space(.)='Tabellenrechte']")));
+            $this->clickVisibleButton($browser, 'Erstellen')
+                ->waitUsing(15, 100, static fn (): bool => Role::query()->where('name', 'leitung')->exists());
+            $this->assertNull(Role::findByName('leitung', 'web')->app_id);
+
+            // Rolle einer App zum Profil machen: Warnung, Datenrechte weg, allgemeine Rechte bleiben.
+            $browser->visit("/admin/roles/{$role->id}/edit")->waitFor('select[id="form.app_id"]', 15)
+                ->select('select[id="form.app_id"]', '')
+                ->waitForText('beim Speichern entfernt', 15)
+                ->press('Speichern')
+                ->waitUsing(15, 100, static fn (): bool => $role->fresh()->app_id === null)
+                ->pause(600);
+
+            $this->assertSame([], $this->rights($role, 'kunden'));
+            $this->assertTrue($role->fresh()->hasPermissionTo('widgets.my_changes'));
+        });
+    }
 }

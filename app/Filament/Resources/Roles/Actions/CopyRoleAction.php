@@ -13,7 +13,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Illuminate\Validation\Rules\Unique;
 
-/** Rolle als Vorlage für eine neue kopieren (B-107): Rechte und ausgeblendete Menüeinträge, ohne Mitglieder. */
+/** Rolle als Vorlage für eine neue kopieren (B-107): Rechte und ausgeblendete Menüeinträge, ohne Mitglieder; ohne App als Profil (B-186). */
 final class CopyRoleAction
 {
     public static function make(): Action
@@ -32,10 +32,11 @@ final class CopyRoleAction
                     ->maxLength(125)
                     ->alphaDash()
                     ->unique('roles', 'name', modifyRuleUsing: fn (Unique $rule): Unique => $rule->where('guard_name', 'web')),
-                AppSelect::make(),
+                // Ohne App entsteht ein Profil (B-186), z. B. aus `benutzer`.
+                AppSelect::make(required: false)->placeholder(__('roles.form.no_app')),
             ])
             ->action(function (Role $record, array $data, Action $action): void {
-                $copy = $record->copyAs((string) $data['name'], (int) $data['app_id']);
+                $copy = $record->copyAs((string) $data['name'], filled($data['app_id'] ?? null) ? (int) $data['app_id'] : null);
                 Notification::make()->success()->title(__('roles.copy.done', ['name' => $copy->name]))->send();
                 $action->redirect(RoleResource::getUrl('edit', ['record' => $copy]));
             });

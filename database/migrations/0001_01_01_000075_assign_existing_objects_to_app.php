@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Apps\SystemObjects;
+use App\Models\User;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -19,7 +20,9 @@ return new class extends Migration
 
     public function up(): void
     {
-        $roles = DB::table('roles')->whereNull('app_id')->whereNotIn('name', SystemObjects::roles())->pluck('id');
+        // Systemrollen wie zur Zeit dieser Migration: Super-Admin, `benutzer` und die eingestellte Standardrolle.
+        $systemRoles = array_values(array_unique([User::ROLE_SUPER_ADMIN, User::ROLE_DEFAULT, ...SystemObjects::protectedRoles()]));
+        $roles = DB::table('roles')->whereNull('app_id')->whereNotIn('name', $systemRoles)->pluck('id');
         $tasks = DB::table('scheduled_tasks')->whereNull('app_id')->where('is_system', false)->pluck('id');
         $menus = $this->appMenus();
 

@@ -138,10 +138,10 @@ class AppLifecycleTest extends DynamicDataTestCase
         $this->hrPlugin();
         $this->actingAs($this->superAdmin());
 
-        // Neue Rolle: ohne App keine Tabellen, sondern ein Hinweis; mit App nur deren Tabellen.
+        // Neue Rolle: ohne App ein Profil ohne Tabellen (B-186); mit App nur deren Tabellen.
         Livewire::test(CreateRole::class)
             ->set('data.app_id', null)
-            ->assertSee(__('roles.form.choose_app_first'))
+            ->assertSee(__('roles.form.profile_hint'))
             ->assertDontSeeHtml('data-matrix-table="kunden"')
             ->set('data.app_id', $this->hr->id)
             ->assertSee('Mitarbeitende')

@@ -943,7 +943,7 @@ valid in one installation only.
 
 Every object carries its **stable key** (`key`, UUID), which does not change on renaming. References are given as names
 (“bestellungen.kunde_id”, menu path) so that the file stays readable. Not included are records, credentials, the letterhead,
-system menus, system roles and system tasks. `App\Apps\Definition\AppDefinitionValidator::errors()` checks a definition
+system menus, profiles (roles without an app) and system tasks. `App\Apps\Definition\AppDefinitionValidator::errors()` checks a definition
 (required data, keys, field types, references within the app) and reports errors with a path, e.g.
 `tables[2].fields[5].type: Unknown field type “foo”.`
 

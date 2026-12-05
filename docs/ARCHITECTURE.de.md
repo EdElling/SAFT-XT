@@ -516,7 +516,20 @@ durch Nr. n“ markiert.
     (darunter `AppDataReconciler`); Rückgängig im Verlauf (Nr. 30) und bei Sammeländerungen (Nr. 28) ist für Einträge
     vor einer Wiederherstellung gesperrt; keine neue Lesestelle (gelesen wird mit dem Query Builder); Plugin-API 1.12;
     keine Migration.
-35. *Reserviert für B-186* (der Eintrag folgt mit der Umsetzung).
+35. **Rollen ohne App sind Profile; geschützt sind Super-Admin und Standardrolle** (05.12.2026, B-186,
+    EdElling/SAFT-XT-planung#12; präzisiert Nr. 5). Eine Rolle gehört zu einer App oder zu keiner. Ohne App
+    (`app_id` leer, `Role::isProfile()`) ist sie ein Profil: Sie gilt in allen Apps (`CurrentApp`, `AppPermissions`)
+    und enthält nur app-übergreifende Rechte und Rechte von Plugins ohne App, keine Datenrechte, keine Einschränkungen
+    der Zeilenrechte, keine ausgeblendeten Menüeinträge. Das Formular entfernt sie beim Speichern eines Profils
+    (`Role::removeAppRightsFromProfile()`, mit Warnhinweis), Kopieren ohne Ziel-App übernimmt nur die Funktionsrechte.
+    Ob eine Rolle Profil ist, entscheidet die App, nicht der Name; geschützt (nicht löschen, nicht umbenennen) sind nur
+    `super-admin` und die eingestellte Standardrolle (`SystemObjects::protectedRoles()`), jede Rolle ist als
+    Standardrolle wählbar. Im Model kommt eine Rolle ohne Angabe der App wie bisher zur einzigen App (Seeder, Plugins);
+    wer ausdrücklich `app_id = null` übergibt (Formular, Kopieren), legt ein Profil an. *Warum:* mehrere
+    Benutzerprofile neben `benutzer` (Dashboard, Widgets, Hilfe) ohne Umweg über eine App; Datenrechte in einem Profil
+    gälten in jeder App und wären eine Rechteausweitung. *Folge:* `SystemObjects::roles()`/`isSystemRole()` entfallen;
+    Auswahlen der Standardrolle und der SSO-Zuordnung zeigen die App hinter dem Namen; keine Migration, Plugin-API
+    unverändert.
 36. **Sprachen aus einer Liste, eine Rückfallkette, offene Speicherung** (29.11.2026, EdElling/SAFT-XT-planung#78,
     I18N.md). Verfügbare Sprachen bringt ein SAFT-Release mit: Eintrag in `config/locales.php` (Formate, `bcp47`,
     Zahlenschreibweise beim Import, Name und Hinweis für die KI, Rückfall) und vollständige Texte in `lang/`, geprüft

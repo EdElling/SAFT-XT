@@ -10,7 +10,7 @@ use Database\Seeders\MenuSeeder;
 use Throwable;
 
 /**
- * Was zu keiner App gehört (B-107): Systemrollen und Menüeinträge, die nur Seiten des Systems öffnen (Dashboard,
+ * Was zu keiner App gehört (B-107): Profile (Rollen ohne App, B-186) und Menüeinträge, die nur Seiten des Systems öffnen (Dashboard,
  * Dokumentation, Auswertungen, Administration). Alles andere gehört zu genau einer App.
  */
 final class SystemObjects
@@ -34,22 +34,26 @@ final class SystemObjects
         return $route !== null && $route !== '' && in_array($route, self::routes(), true);
     }
 
-    /** @return list<string> Namen der Systemrollen (Super-Admin, Standardrolle, ggf. eingestellte Standardrolle) */
-    public static function roles(): array
+    /**
+     * Namen der geschützten Rollen (B-186, Nr. 35): Super-Admin und die eingestellte Standardrolle. Sie lassen sich weder
+     * löschen noch umbenennen. Ob eine Rolle zu keiner App gehört (Profil), entscheidet nicht der Name, sondern
+     * `Role::isProfile()`.
+     *
+     * @return list<string>
+     */
+    public static function protectedRoles(): array
     {
-        $roles = [User::ROLE_SUPER_ADMIN, User::ROLE_DEFAULT];
-
         try {
             $configured = app(AuthSettings::class)->default_role;
         } catch (Throwable) {
             $configured = null;
         }
 
-        return array_values(array_unique(array_filter([...$roles, $configured])));
+        return array_values(array_unique(array_filter([User::ROLE_SUPER_ADMIN, $configured])));
     }
 
-    public static function isSystemRole(?string $name): bool
+    public static function isProtectedRole(?string $name): bool
     {
-        return $name !== null && in_array($name, self::roles(), true);
+        return $name !== null && in_array($name, self::protectedRoles(), true);
     }
 }

@@ -10,7 +10,6 @@ use App\Auth\IdleTimeout;
 use App\Auth\TwoFactorMode;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Models\Role;
-use App\Models\User;
 use App\Settings\AuthSettings;
 use Closure;
 use Filament\Forms\Components\Radio;
@@ -108,12 +107,7 @@ class AuthSettingsPage extends SettingsPage
                         Select::make('default_role')
                             ->label(__('auth_admin.settings.default_role'))
                             ->helperText(__('auth_admin.settings.default_role_help'))
-                            ->options(fn (): array => Role::query()
-                                ->where('guard_name', 'web')
-                                ->where('name', '!=', User::ROLE_SUPER_ADMIN)
-                                ->orderBy('name')
-                                ->pluck('name', 'name')
-                                ->all())
+                            ->options(fn (): array => Role::optionsWithApp())
                             ->placeholder(__('auth_admin.settings.no_default_role')),
                         Toggle::make('password_reset_enabled')
                             ->label(__('auth_admin.settings.password_reset'))

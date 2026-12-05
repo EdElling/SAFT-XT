@@ -500,7 +500,19 @@ no. n".
     seeders and listed exceptions (among them `AppDataReconciler`); undo in the history (no. 30) and for bulk changes
     (no. 28) is blocked for entries before a restore; no new read site (reads use the query builder); plugin API 1.12;
     no migration.
-35. *Reserved for B-186* (the entry follows with the implementation).
+35. **Roles without an app are profiles; super admin and default role are protected** (05.12.2026, B-186,
+    EdElling/SAFT-XT-planung#12; refines no. 5). A role belongs to one app or to none. Without an app (`app_id` empty,
+    `Role::isProfile()`) it is a profile: it applies in all apps (`CurrentApp`, `AppPermissions`) and contains only
+    app-wide permissions and permissions of plugins without an app – no data permissions, no row restrictions, no
+    hidden menu entries. The form removes them when a profile is saved (`Role::removeAppRightsFromProfile()`, with a
+    warning); copying without a target app takes over only the function permissions. Whether a role is a profile
+    depends on its app, not its name; only `super-admin` and the configured default role are protected (no delete, no
+    rename; `SystemObjects::protectedRoles()`), and any role can be chosen as default role. In the model, a role created
+    without stating an app still goes to the only app (seeders, plugins); passing `app_id = null` explicitly (form,
+    copy) creates a profile. *Why:* several user profiles next to `benutzer` (dashboard, widgets, help) without a
+    detour through an app; data permissions in a profile would apply in every app and widen access. *Consequence:*
+    `SystemObjects::roles()`/`isSystemRole()` are gone; the choices for default role and SSO mapping show the app
+    after the name; no migration, plugin API unchanged.
 36. **Languages from one list, one fallback chain, open storage** (29.11.2026, EdElling/SAFT-XT-planung#78,
     I18N.md). Available languages come with a SAFT release: an entry in `config/locales.php` (formats, `bcp47`, number
     notation for import, name and hint for the AI, fallback) and complete texts in `lang/`, checked by a test. Active

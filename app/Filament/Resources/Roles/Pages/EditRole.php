@@ -9,6 +9,7 @@ use App\Filament\Concerns\DetectsConcurrentEdits;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\Roles\Actions\CopyRoleAction;
 use App\Filament\Resources\Roles\RoleResource;
+use App\Models\Role;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Spatie\Permission\PermissionRegistrar;
@@ -24,6 +25,16 @@ class EditRole extends EditRecord
     protected function auditedRelations(): array
     {
         return ['permissions' => 'name', 'hiddenMenus' => 'menus.label'];
+    }
+
+    /** Ein Profil (Rolle ohne App) behält keine Datenrechte, Zeilenrechte und ausgeblendeten Menüeinträge (B-186). */
+    protected function beforeRelationsAudited(): void
+    {
+        $record = $this->getRecord();
+
+        if ($record instanceof Role) {
+            $record->removeAppRightsFromProfile();
+        }
     }
 
     // Filament synchronisiert Permissions direkt per Relation -> Spatie-Cache manuell leeren.

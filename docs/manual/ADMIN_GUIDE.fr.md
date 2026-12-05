@@ -89,7 +89,7 @@ Un rôle regroupe des droits. Les utilisateurs reçoivent leurs droits exclusive
 En modification, le **nom** et l’**app** du rôle figurent en haut, les droits en dessous dans des onglets :
 **Autorisations**, **Droits sur les tables**, **Droits sur les lignes**, **Tables partagées d’autres apps** et
 **Entrées de menu**, si besoin en dernier l’onglet **Droits en dehors de cette app** (avec un signe d’avertissement). Les onglets sans contenu sont
-omis ; les rôles système n’ont que « Autorisations ».
+omis ; les profils (rôles sans app) n’ont que « Autorisations ».
 
 - **Autorisations** – droits sur les fonctions de l’application, p. ex. « Utilisateurs : modifier »,
   « Concepteur de tables : afficher » ou les **widgets du tableau de bord**.
@@ -176,7 +176,7 @@ reçoit « Accès refusé » au prochain clic ; le menu est à jour après le re
 | Rôle | Signification |
 |---|---|
 | `super-admin` | A **tous** les droits, y compris pour les fonctions futures. Ne peut être ni supprimé ni renommé et n’est jamais attribué automatiquement via SSO. |
-| `benutzer` | Rôle par défaut des nouveaux utilisateurs, sans droits d’administration ; voit le tableau de bord avec les widgets personnels. Tant qu’il est défini comme rôle par défaut, il ne peut pas être supprimé. |
+| `benutzer` | Rôle par défaut des nouveaux utilisateurs, sans droits d’administration ; voit le tableau de bord avec les widgets personnels. Un profil (sans app) ; tant qu’il est défini comme rôle par défaut, il ne peut pas être supprimé. |
 
 **Afficher en tant que rôle (vérifier les droits) :** les super-admins choisissent dans le menu utilisateur en haut à
 droite **« Afficher en tant que rôle … »** et un ou plusieurs rôles – tels qu’une personne les possède (le rôle par
@@ -208,10 +208,16 @@ enregistrer), pas en ajouter. Si vous changez l’app d’un rôle, tous les dro
 décochiez. Les droits de lecture sur les **tables partagées d’autres apps**
 (interfaces, [chapitre 15](#15-apps-applications-métier)) s’attribuent dans l’onglet « Tables partagées d’autres apps » –
 seulement *Afficher*, pour ouvrir la table étrangère ; tous voient les champs partagés dans les liaisons même sans ce
-droit. Les rôles système *super-admin* et
-*benutzer* n’appartiennent à aucune app et ne contiennent que des droits communs (p. ex. tableau de bord, aide) ;
-attribuez les droits sur les données via les rôles des apps. **Copier** (dans la liste et en modification) crée un
-nouveau rôle avec un nom et une app cible – avec les mêmes droits (droits sur les données et conditions au niveau des lignes seulement pour les tables de l’app cible) et les entrées de menu masquées, sans membres.
+droit. **Profils :** si vous choisissez « Aucune – profil pour toutes les apps » comme app, le rôle
+s’applique dans toutes les apps et ne contient que des droits communs (p. ex. tableau de bord, widgets, aide) – par
+exemple plusieurs profils à côté de *benutzer* pour différents groupes de personnes. Les droits sur les tables, les
+droits sur les lignes et les entrées de menu s’attribuent via les rôles des apps. Si vous passez un rôle d’une app à
+« Aucune », le formulaire avertit : ses droits sur les tables, ses droits sur les lignes et ses entrées de menu masquées
+sont supprimés à l’enregistrement, car ils s’appliqueraient sinon dans toutes les apps. *super-admin* et *benutzer* sont
+des profils ; seuls *super-admin* et le rôle par défaut configuré ([chapitre 5](#5-authentification)) sont protégés, et
+tout profil peut être choisi comme rôle par défaut. Dans les choix du rôle par défaut et de l’association SSO, l’app
+suit le nom, p. ex. « benutzer (System) ». **Copier** (dans la liste et en modification) crée un
+nouveau rôle avec un nom et une app cible – avec les mêmes droits (droits sur les données et conditions au niveau des lignes seulement pour les tables de l’app cible) et les entrées de menu masquées, sans membres ; sans app cible, on obtient un profil avec les droits communs, p. ex. comme copie de *benutzer*.
 
 ## 3. Menus
 
@@ -1666,7 +1672,7 @@ uniquement pour les apps vides – **Supprimer** ; les apps avec contenu sont d�
 | Entrée de menu dans un groupe | app du groupe ; les entrées de données l’app de leur table |
 | Rapport | app de sa table de base |
 | Liaison de tables | app de la table source |
-| Rôle | à choisir (voir [Rôles](#2-rôles-et-droits)) ; *super-admin* et *benutzer* sont des rôles système sans app |
+| Rôle | à choisir (voir [Rôles](#2-rôles-et-droits)) ou « Aucune » pour un profil ; *super-admin* et *benutzer* sont des profils sans app |
 | Tâche planifiée | liée à une table : son app ; sinon à choisir ; tâches système sans app |
 
 Lors de la **création**, la sélection **App** est préremplie avec l’app courante de la barre de titre (sous « Vue en tant
@@ -1720,7 +1726,7 @@ L’app actuelle détermine :
 - **Navigation :** entrées système (tableau de bord, documentation, rapports, administration) et menus de cette app.
 - **Tableau de bord :** disposition par app ; tuiles de rapports seulement dans leur app.
 - **Rapports :** liste et tables de base de l’éditeur de cette app. Les droits *Rapports : afficher, créer, modifier,
-  supprimer, assistant* valent par app – via un rôle de cette app ou un rôle système.
+  supprimer, assistant* valent par app – via un rôle de cette app ou un profil (rôle sans app).
 - **Documentation et assistant d’aide :** les manuels généraux, le manuel de cette app et ceux de ses plugins ; avec
   « l’assistant d’aide connaît le modèle de données », seulement les tables de cette app.
 

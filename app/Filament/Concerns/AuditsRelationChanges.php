@@ -31,15 +31,23 @@ trait AuditsRelationChanges
 
     protected function afterSave(): void
     {
+        $this->beforeRelationsAudited();
         $this->logRelationChanges($this->getRecord(), $this->relationSnapshot);
         $this->afterRelationsAudited();
     }
 
     protected function afterCreate(): void
     {
+        $this->beforeRelationsAudited();
         $empty = array_fill_keys(array_keys($this->auditedRelations()), []);
         $this->logRelationChanges($this->getRecord(), $empty);
         $this->afterRelationsAudited();
+    }
+
+    /** Hook nach dem Speichern der Relationen, vor dem Protokoll, z. B. um Relationen zu bereinigen. */
+    protected function beforeRelationsAudited(): void
+    {
+        //
     }
 
     /** Hook für Folgeaktionen, z. B. Cache leeren. */

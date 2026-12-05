@@ -961,7 +961,7 @@ weg, weil Benutzer-IDs nur in einer Installation gelten.
 
 Jedes Objekt trägt seinen **stabilen Schlüssel** (`key`, UUID), der sich beim Umbenennen nicht ändert. Verweise stehen
 als Namen („bestellungen.kunde_id“, Menüpfad), damit die Datei lesbar bleibt. Nicht enthalten sind Datensätze,
-Zugangsdaten, Briefpapier, Systemmenüs, Systemrollen und System-Aufgaben. `App\Apps\Definition\AppDefinitionValidator::errors()`
+Zugangsdaten, Briefpapier, Systemmenüs, Profile (Rollen ohne App) und System-Aufgaben. `App\Apps\Definition\AppDefinitionValidator::errors()`
 prüft eine Definition (Pflichtangaben, Schlüssel, Feldtypen, Verweise innerhalb der App) und meldet Fehler mit Pfad,
 z. B. `tables[2].fields[5].type: Unbekannter Feldtyp „foo“.`
 

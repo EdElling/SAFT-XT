@@ -217,7 +217,7 @@ class AppsTest extends DynamicDataTestCase
         $this->assertSame(1, App::query()->where('uuid', $lager->uuid)->count());
     }
 
-    public function test_prefix_is_suggested_from_the_name_and_system_roles_have_no_data_rights_section(): void
+    public function test_prefix_is_suggested_from_the_name_and_profiles_have_no_data_rights_section(): void
     {
         $this->assertSame('personalhr', AppForm::suggestPrefix('Personal (HR)'));
         $this->assertSame('lagerubersicht', AppForm::suggestPrefix('2 Lager-Übersicht'));
@@ -227,7 +227,7 @@ class AppsTest extends DynamicDataTestCase
             ->assertFormSet(['prefix' => 'fuhrpark']);
 
         Livewire::test(EditRole::class, ['record' => Role::findByName(User::ROLE_DEFAULT)->getRouteKey()])
-            ->assertSee(__('roles.form.system_role_hint'))
+            ->assertSee(__('roles.form.profile_hint'))
             ->assertDontSee(__('roles.form.data_permissions_help'));
     }
 

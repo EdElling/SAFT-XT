@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Roles\Schemas;
 
 use App\Apps\PluginApps;
-use App\Apps\SystemObjects;
 use App\DynamicData\DataPermissions;
 use App\Filament\Forms\Components\DataPermissionMatrix;
 use App\Filament\Support\AppSelect;
@@ -13,6 +12,7 @@ use App\Models\App;
 use App\Models\CustomTable;
 use App\Models\Menu;
 use App\Models\Role;
+use App\Models\User;
 use App\Plugins\PluginRegistry;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Hidden;
@@ -52,11 +52,11 @@ class RoleForm
                             ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->where('guard_name', 'web')),
                         Hidden::make('guard_name')
                             ->default('web'),
-                        // App (B-107): Rollen gehören zu genau einer App; Systemrollen (Super-Admin, Standardrolle) zu keiner.
-                        AppSelect::make()
-                            ->required(fn (?Role $record): bool => ! SystemObjects::isSystemRole($record?->name))
-                            ->disabled(fn (?Role $record): bool => SystemObjects::isSystemRole($record?->name))
-                            ->placeholder(__('apps.system'))
+                        // App (B-107): Rollen gehören zu einer App oder zu keiner (Profil für alle Apps, B-186). Der
+                        // Super-Admin bleibt ohne App.
+                        AppSelect::make(required: false)
+                            ->disabled(fn (?Role $record): bool => $record?->name === User::ROLE_SUPER_ADMIN)
+                            ->placeholder(__('roles.form.no_app'))
                             ->helperText(__('roles.form.app_help'))
                             // Rechte von Plugins der bisherigen App sind nun „ausserhalb“: aus der Liste nehmen (sie
                             // bleiben gespeichert und erscheinen im eigenen Abschnitt).
@@ -75,9 +75,14 @@ class RoleForm
                                 $set('visible_menus', array_values(array_map('strval', array_diff(array_keys(self::dataMenuOptions(self::appId($state))), $hidden))));
                             }),
                     ]),
-                Callout::make(__('roles.form.system_role_hint'))
+                Callout::make(__('roles.form.profile_hint'))
                     ->info()
-                    ->visible(fn (?Role $record): bool => SystemObjects::isSystemRole($record?->name)),
+                    ->visible(fn (Get $get): bool => blank($get('app_id'))),
+                // Wechsel zum Profil: Datenrechte, Zeilenrechte und ausgeblendete Menüeinträge gälten in allen Apps und
+                // werden beim Speichern entfernt (Role::removeAppRightsFromProfile).
+                Callout::make(__('roles.form.profile_removes_rights'))
+                    ->warning()
+                    ->visible(fn (Get $get, ?Role $record): bool => blank($get('app_id')) && self::hasAppRights($record)),
                 // Reiter statt Kacheln (B-175); der aktive Reiter steht in der Adresse (?tab=). Ein Speichern gilt für alle
                 // Reiter. Prüffehler gibt es nur oben (Name, App) – sonst wechselt Filament zum Reiter mit dem Fehler.
                 Tabs::make('role_tabs')
@@ -114,15 +119,11 @@ class RoleForm
                             ->icon('heroicon-o-table-cells')
                             ->schema([
                                 Text::make(__('roles.form.data_permissions_help'))->color('gray'),
-                                Callout::make(__('roles.form.choose_app_first'))
-                                    ->warning()
-                                    ->visible(fn (Get $get): bool => blank($get('app_id'))),
                                 // live: Der Reiter „Zeilenrechte“ zeigt die hier angehakten Tabellen.
-                                DataPermissionMatrix::make('data_permissions')->hiddenLabel()->app(fn (Get $get): mixed => $get('app_id'))->live()
-                                    ->visible(fn (Get $get): bool => filled($get('app_id'))),
+                                DataPermissionMatrix::make('data_permissions')->hiddenLabel()->app(fn (Get $get): mixed => $get('app_id'))->live(),
                             ])
-                            // Systemrollen enthalten nur app-übergreifende Rechte (B-107).
-                            ->visible(fn (?Role $record): bool => CustomTable::query()->exists() && ! SystemObjects::isSystemRole($record?->name)),
+                            // Profile enthalten nur app-übergreifende Rechte (B-186).
+                            ->visible(fn (Get $get): bool => filled($get('app_id')) && CustomTable::query()->exists()),
                         // Zeilenrechte (B-020 Z2d): je angehakter Tabelle „Nur Datensätze, für die gilt …“.
                         Tab::make(__('roles.form.row_permissions'))
                             ->key('row-rights')
@@ -131,7 +132,7 @@ class RoleForm
                                 Text::make(__('roles.form.row_permissions_help'))->color('gray'),
                                 ...RowRestrictionFields::section(),
                             ])
-                            ->visible(fn (Get $get, ?Role $record): bool => filled($get('app_id')) && CustomTable::query()->exists() && ! SystemObjects::isSystemRole($record?->name)),
+                            ->visible(fn (Get $get): bool => filled($get('app_id')) && CustomTable::query()->exists()),
                         // Freigegebene Tabellen anderer Apps (B-107, Schnittstellen): nur „Anzeigen“ – zum Öffnen der fremden
                         // Tabelle; die freigegebenen Felder in Verknüpfungen sieht man auch ohne dieses Recht.
                         Tab::make(__('roles.form.shared_permissions'))
@@ -141,7 +142,7 @@ class RoleForm
                                 Text::make(__('roles.form.shared_permissions_help'))->color('gray'),
                                 DataPermissionMatrix::make('shared_permissions')->hiddenLabel()->shared()->app(fn (Get $get): mixed => $get('app_id')),
                             ])
-                            ->visible(fn (Get $get, ?Role $record): bool => ! SystemObjects::isSystemRole($record?->name) && filled($get('app_id'))
+                            ->visible(fn (Get $get): bool => filled($get('app_id'))
                                 && CustomTable::query()->where('is_shared', true)->whereNotNull('app_id')->where('app_id', '!=', (int) $get('app_id'))->exists()),
                         Tab::make(__('roles.form.menu_entries'))
                             ->key('menu-entries')
@@ -169,7 +170,7 @@ class RoleForm
                                         $record->hiddenMenus()->sync(array_values([...$others, ...array_diff($offered, $visible)]));
                                     }),
                             ])
-                            ->visible(fn (Get $get, ?Role $record): bool => ! SystemObjects::isSystemRole($record?->name) && self::dataMenuOptions(self::appId($get('app_id'))) !== []),
+                            ->visible(fn (Get $get): bool => filled($get('app_id')) && self::dataMenuOptions(self::appId($get('app_id'))) !== []),
                         // Vorhandene Rechte ausserhalb der App der Rolle: Tabellen anderer Apps als Matrix (nur vorhandene Rechte,
                         // nur zum Entfernen), Plugins anderer Apps und gelöschte Tabellen als Liste – damit sich ältere Rollen
                         // bereinigen lassen. Letzter Reiter, damit es nach den übrigen Rechten gespeichert wird.
@@ -178,8 +179,9 @@ class RoleForm
                             ->icon('heroicon-o-exclamation-triangle')
                             ->schema([
                                 Text::make(__('roles.form.other_permissions_help'))->color('gray'),
+                                // Bei einem Profil nicht: Seine Datenrechte entfernt das Speichern ohnehin (Hinweis oben).
                                 DataPermissionMatrix::make('other_data_permissions')->hiddenLabel()->outside()->app(fn (Get $get): mixed => $get('app_id'))
-                                    ->visible(fn (DataPermissionMatrix $component): bool => $component->tables()->isNotEmpty()),
+                                    ->visible(fn (DataPermissionMatrix $component, Get $get): bool => filled($get('app_id')) && $component->tables()->isNotEmpty()),
                                 CheckboxList::make('other_permissions')
                                     ->hiddenLabel()
                                     ->options(fn (Get $get, ?Role $record): array => self::otherPermissionOptions($record, self::appId($get('app_id'))))
@@ -274,20 +276,39 @@ class RoleForm
         )));
     }
 
-    /** Hat die Rolle Rechte ausserhalb der App (Tabellen anderer Apps, Plugins anderer Apps, gelöschte Tabellen)? */
+    /** Hat die gespeicherte Rolle Datenrechte, Einschränkungen der Zeilenrechte oder ausgeblendete Menüeinträge (B-186)? */
+    private static function hasAppRights(?Role $role): bool
+    {
+        if ($role === null || ! $role->exists || $role->name === User::ROLE_SUPER_ADMIN) {
+            return false;
+        }
+
+        return $role->permissions()->where('name', 'like', DataPermissions::PREFIX.'%')->exists()
+            || $role->rowRestrictions()->exists()
+            || $role->hiddenMenus()->exists();
+    }
+
+    /**
+     * Hat die Rolle Rechte ausserhalb der App (Tabellen anderer Apps, Plugins anderer Apps, gelöschte Tabellen)? Bei einem
+     * Profil zählen nur Plugins: seine Datenrechte entfernt das Speichern (Hinweis oben im Formular).
+     */
     private static function hasOutside(?Role $role, ?int $appId): bool
     {
         if ($role === null || ! $role->exists) {
             return false;
         }
 
+        if ($appId === null) {
+            return self::otherPermissionOptions($role, null) !== [];
+        }
+
         $names = $role->permissions()->where('name', 'like', DataPermissions::PREFIX.'%')->pluck('name')->all();
         $tables = array_values(array_unique(array_map(static fn (string $name): string => Str::beforeLast(Str::after($name, DataPermissions::PREFIX), '.'), $names)));
         $foreign = $tables === [] ? collect() : CustomTable::query()->whereIn('name', $tables)
-            ->when($appId !== null, static fn ($q) => $q->where(static fn ($q) => $q->whereNull('app_id')->orWhere('app_id', '!=', $appId)))
+            ->where(static fn ($q) => $q->whereNull('app_id')->orWhere('app_id', '!=', $appId))
             ->get(['name', 'app_id', 'is_shared']);
         // Leserecht auf freigegebene Tabellen anderer Apps steht im eigenen Abschnitt (Schnittstellen), nicht hier.
-        $foreignTables = $foreign->contains(static fn (CustomTable $table): bool => ! ($appId !== null && $table->is_shared && $table->app_id !== null)
+        $foreignTables = $foreign->contains(static fn (CustomTable $table): bool => ! ($table->is_shared && $table->app_id !== null)
             || array_diff(array_filter($names, static fn (string $n): bool => str_starts_with($n, DataPermissions::PREFIX.$table->name.'.')), [DataPermissions::PREFIX.$table->name.'.view']) !== []);
 
         return $foreignTables || self::otherPermissionOptions($role, $appId) !== [];

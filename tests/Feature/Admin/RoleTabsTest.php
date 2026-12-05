@@ -69,7 +69,7 @@ class RoleTabsTest extends TestCase
             ->assertSchemaComponentVisible('shared-tables');
     }
 
-    public function test_system_role_shows_only_rights(): void
+    public function test_profile_shows_only_rights(): void
     {
         $this->withTable();
         $role = Role::findByName(User::ROLE_DEFAULT, 'web');

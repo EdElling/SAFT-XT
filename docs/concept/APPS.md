@@ -1,6 +1,6 @@
 # Konzept: Apps (Fachanwendungen) in SAFT XT
 
-Stand: 18.11.2026 · Status: abgestimmt, Etappe 1a in Planung · Backlog: B-107 · 27.11.2026 ergänzt um 7.1 (Ausbau des KI-App-Designers: Fachkonzept und Schritte, Vorschlag zur Diskussion, B-178) · 04.12.2026 Einordnung von 7.1 in den Modus Gestalten (Nr. 51), Nutzenfrage 7.1.6 entschieden, Etappe P6b.1
+Stand: 18.11.2026 · Status: abgestimmt, Etappe 1a in Planung · Backlog: B-107 · 27.11.2026 ergänzt um 7.1 (Ausbau des KI-App-Designers: Fachkonzept und Schritte, Vorschlag zur Diskussion, B-178) · 04.12.2026 Einordnung von 7.1 in den Modus Gestalten (Nr. 51), Nutzenfrage 7.1.6 entschieden, Etappe P6b.1 · 05.12.2026 Rollen ohne App als Profile (B-186, Nr. 35)
 
 ## 1. Ziel
 
@@ -19,7 +19,7 @@ Ausdrücklich **kein** Ziel: Mandantenfähigkeit (getrennte Organisationen, getr
 | Gemeinsam für alle Apps | Nur das System: Benutzer, Anmeldung und SSO, Globale Einstellungen, KI-Anbindung, Datenbankverbindungen, Systemtabellen, System-Aufgaben, Administration. |
 | Tabellen | Jede Tabelle des Table-Designers (auch angebundene) gehört zu genau einer App. Keine gemeinsamen Stammdaten-Tabellen: Braucht eine App die Stammdaten einer anderen, wird besser die erste App erweitert. |
 | Verweise zwischen Apps | Erlaubt, aber nur über eine **ausdrücklich freigegebene Schnittstelle** der anbietenden App (Abschnitt 5), nur lesend und robust gegen Änderungen. |
-| Rollen | Je App, nicht gemischt. Ausnahmen: die Systemrollen *super-admin* und *benutzer*. *benutzer* gilt in allen Apps und enthält nur app-übergreifende Rechte (Dashboard, KI-Hilfe, Dokumentation …), keine Datenrechte. Rollen lassen sich einer App zuordnen und als Vorlage für eine neue Rolle **kopieren**. |
+| Rollen | Je App, nicht gemischt. Ausnahmen: Profile, Rollen ohne App wie *super-admin* und *benutzer* (B-186, Nr. 35). Ein Profil gilt in allen Apps und enthält nur app-übergreifende Rechte (Dashboard, KI-Hilfe, Dokumentation …), keine Datenrechte; geschützt sind nur *super-admin* und die eingestellte Standardrolle. Rollen lassen sich einer App zuordnen und als Vorlage für eine neue Rolle **kopieren**. |
 | Zugang zu einer App | Ergibt sich aus den Rollen: Wer eine Rolle einer App hat, sieht die App. Kein zusätzliches Recht. |
 | Umschalten | Ein Filament-Panel; aktuelle App in der Sitzung, Umschalter in der Titelzeile (nur bei mehr als einer App). Adressen bleiben gleich, die App ergibt sich aus der Tabelle bzw. dem Objekt. |
 | Verwaltung | Neue Administrationsseite **Apps** für den Super-Admin: anlegen, bearbeiten, aktivieren, deaktivieren, installieren (aus Paket), exportieren, aktualisieren, entfernen. Sie ersetzt „Konfiguration übertragen“. |

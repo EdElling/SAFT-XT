@@ -85,7 +85,7 @@ Eine Rolle bündelt Rechte. Benutzer erhalten Rechte ausschliesslich über Rolle
 
 Beim Bearbeiten stehen oben **Name** und **App** der Rolle, darunter die Rechte in Reitern: **Berechtigungen**,
 **Tabellenrechte**, **Zeilenrechte**, **Freigegebene Tabellen anderer Apps** und **Menüeinträge**, bei Bedarf als
-letzter Reiter **Rechte ausserhalb dieser App** (mit Warnzeichen). Reiter ohne Inhalt fehlen, Systemrollen haben nur „Berechtigungen“.
+letzter Reiter **Rechte ausserhalb dieser App** (mit Warnzeichen). Reiter ohne Inhalt fehlen, Profile (Rollen ohne App) haben nur „Berechtigungen“.
 
 - **Berechtigungen** – Rechte auf Funktionen der Anwendung, z. B. „Benutzer: bearbeiten“,
   „Table-Designer: anzeigen“ oder **Dashboard-Widgets**.
@@ -168,7 +168,7 @@ nächsten Klick „Keine Berechtigung“; das Menü ist nach dem Neuladen der Se
 | Rolle | Bedeutung |
 |---|---|
 | `super-admin` | Hat **alle** Rechte, auch für künftige Funktionen. Kann weder gelöscht noch umbenannt werden und wird nie automatisch per SSO vergeben. |
-| `benutzer` | Standardrolle für neue Benutzer, ohne Admin-Rechte; sieht das Dashboard mit den persönlichen Widgets. Solange sie als Standardrolle eingestellt ist, kann sie nicht gelöscht werden. |
+| `benutzer` | Standardrolle für neue Benutzer, ohne Admin-Rechte; sieht das Dashboard mit den persönlichen Widgets. Ein Profil (ohne App); solange sie als Standardrolle eingestellt ist, kann sie nicht gelöscht werden. |
 
 **Ansicht als Rolle (Rechte prüfen):** Super-Admins wählen im Benutzermenü oben rechts **„Ansicht als Rolle …“** und
 eine oder mehrere Rollen – so, wie eine Person sie hat (vorausgewählt ist die Standardrolle, meist kommt eine
@@ -196,10 +196,17 @@ App gegliedert, nur mit den vorhandenen Rechten (angehakt), Plugin-Rechte und ge
 sie sich nur entfernen (Haken weg, speichern), nicht hinzufügen. Wechseln Sie die App einer Rolle, bleiben alle Rechte
 erhalten, bis Sie sie dort abwählen. Leserechte auf **freigegebene Tabellen anderer Apps** (Schnittstellen,
 [Kapitel 15](#15-apps-fachanwendungen)) vergeben Sie im eigenen Reiter „Freigegebene Tabellen anderer Apps“ – nur
-*Anzeigen*, zum Öffnen der fremden Tabelle; die freigegebenen Felder in Verknüpfungen sehen alle auch ohne dieses Recht. Die Systemrollen *super-admin* und *benutzer* gehören zu keiner App und
-enthalten nur app-übergreifende Rechte (z. B. Dashboard, Hilfe); Datenrechte vergeben Sie über die Rollen der Apps.
+*Anzeigen*, zum Öffnen der fremden Tabelle; die freigegebenen Felder in Verknüpfungen sehen alle auch ohne dieses Recht. **Profile:** Wählen Sie bei der App „Keine – Profil für alle Apps“, gilt die Rolle in allen Apps
+und enthält nur app-übergreifende Rechte (z. B. Dashboard, Widgets, Hilfe) – etwa mehrere Profile neben *benutzer*
+für verschiedene Personengruppen. Tabellenrechte, Zeilenrechte und Menüeinträge vergeben Sie über die Rollen der Apps.
+Stellen Sie eine Rolle einer App auf „Keine“, warnt das Formular: Ihre Tabellenrechte, Zeilenrechte und ausgeblendeten
+Menüeinträge werden beim Speichern entfernt, weil sie sonst in allen Apps gälten. *super-admin* und *benutzer* sind
+Profile; geschützt sind nur *super-admin* und die eingestellte Standardrolle ([Kapitel 5](#5-authentifizierung)), jedes
+Profil ist als Standardrolle wählbar. In den Auswahlen der Standardrolle und der SSO-Zuordnung steht die App hinter dem
+Namen, z. B. „benutzer (System)“.
 **Kopieren** (in der Liste und beim Bearbeiten) legt eine neue Rolle mit Namen und Ziel-App an – mit denselben Rechten
-((Datenrechte und Bedingungen der Zeilenrechte nur für Tabellen der Ziel-App)) und ausgeblendeten Menüeinträgen, ohne Mitglieder.
+(Datenrechte und Bedingungen der Zeilenrechte nur für Tabellen der Ziel-App) und ausgeblendeten Menüeinträgen, ohne
+Mitglieder; ohne Ziel-App entsteht ein Profil mit den allgemeinen Rechten, z. B. als Kopie von *benutzer*.
 
 ## 3. Menüs
 
@@ -1593,7 +1600,7 @@ leeren Apps – **Löschen**; Apps mit Inhalt werden deaktiviert und entfernt (u
 | Menüeintrag in einer Gruppe | App der Gruppe; Dateneinträge die App ihrer Tabelle |
 | Auswertung | App ihrer Grundtabelle |
 | Tabellenverknüpfung | App der Quelltabelle |
-| Rolle | wählen (siehe [Rollen](#2-rollen-und-rechte)); *super-admin* und *benutzer* sind Systemrollen ohne App |
+| Rolle | wählen (siehe [Rollen](#2-rollen-und-rechte)) oder „Keine“ für ein Profil; *super-admin* und *benutzer* sind Profile ohne App |
 | Geplante Aufgabe | zu einer Tabelle: deren App; sonst wählen; System-Aufgaben ohne App |
 
 Beim **Anlegen** ist die Auswahl **App** mit der aktuellen App der Titelleiste vorbelegt (bei „Ansicht als Rolle“ mit der
@@ -1647,7 +1654,7 @@ aktuelle App bestimmt:
 - **Navigation:** System-Einträge (Dashboard, Dokumentation, Auswertungen, Administration) und die Menüs dieser App.
 - **Dashboard:** Anordnung je App; Kacheln von Auswertungen nur in ihrer App.
 - **Auswertungen:** Liste und Grundtabellen im Editor aus dieser App. Die Rechte *Auswertungen: anzeigen, anlegen,
-  bearbeiten, löschen, Assistent* gelten je App – über eine Rolle dieser App oder eine Systemrolle.
+  bearbeiten, löschen, Assistent* gelten je App – über eine Rolle dieser App oder ein Profil (Rolle ohne App).
 - **Dokumentation und Hilfe-Assistent:** die allgemeinen Handbücher, das Handbuch dieser App und die Handbücher ihrer
   Plugins; mit „Hilfe-Assistent kennt das Datenmodell“ nur die Tabellen dieser App.
 
@@ -1729,7 +1736,7 @@ KI-Anbieter und den eingeschalteten KI-Assistenten (siehe [Kapitel 7](#7-globale
 `saft-app/1`; Recht *Apps: exportieren*). Immer dabei sind die Tabellen mit Feldern, Regeln und Details, die
 Tabellenverknüpfungen und die Menüs der App; wählbar sind Auswertungen (freigegebene und eigene), Rollen mit Rechten,
 geplante Aufgaben, Dokumentvorlagen und das Handbuch. Nie enthalten sind Datensätze, das Briefpapier, Zugangsdaten von Datenbankverbindungen (angebundene
-Tabellen nur als Verweis), Systemmenüs, Systemrollen und System-Aufgaben. Jedes Objekt trägt seinen stabilen Schlüssel,
+Tabellen nur als Verweis), Systemmenüs, Profile (Rollen ohne App) und System-Aufgaben. Jedes Objekt trägt seinen stabilen Schlüssel,
 damit sich eine installierte App später aktualisieren lässt. SAFT prüft die Datei vor dem Herunterladen auf
 Stimmigkeit; der Export steht im Änderungsprotokoll. In Auswertungen gehen die Angaben „Angelegt/Geändert am und von“ mit; Filter auf **bestimmte Personen** – auch auf Benutzer-Felder – werden nicht exportiert (Benutzer gibt es nur in dieser Installation), „bin ich“, „ist leer“ und „ist nicht leer“ bleiben. Benutzer-Felder gehen als Feldtyp mit, nie mit Werten. Enthält die App Benutzer-Felder, nennt das Paket die kleinste SAFT-Version (`saft_min`, 0.12.0); ein Paket für eine neuere Version wird mit einer Meldung abgelehnt. **Schnittstellen:** Freigaben von Tabellen und Feldern und die
 Version der Schnittstelle gehen mit. Was die App von anderen Apps nutzt, steht unter `requires` (App, Version,
@@ -1914,7 +1921,7 @@ Ablauf und Regeln:
 Hand verwerten: in eine leere Hilfsdatenbank einspielen, SAFT darauf zeigen lassen und dort die App sichern.
 
 **Nach dem Update:** Bestehende Installationen erhalten eine App „Bestehende Daten“ mit allen vorhandenen Tabellen,
-Menüs, Auswertungen, Rollen und Aufgaben; System-Menüs, Systemrollen und System-Aufgaben bleiben ohne App. Neue
+Menüs, Auswertungen, Rollen und Aufgaben; System-Menüs, Profile und System-Aufgaben bleiben ohne App. Neue
 Installationen beginnen ohne App; die Demo-Daten legen je eine eigene App an (Shop, Lager, Forschung). Aufteilen lässt sich „Bestehende Daten“ mit „In andere App verschieben“
 (oben).
 

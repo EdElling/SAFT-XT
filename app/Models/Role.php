@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Apps\SystemObjects;
 use App\DynamicData\DataPermissions;
 use App\DynamicData\RowAccess\RowAccess;
 use App\Exceptions\BusinessRuleException;
@@ -19,6 +18,9 @@ use Spatie\Permission\Models\Role as SpatieRole;
 /**
  * Paket-Model (kein reliese-Base): erweitert Spatie um die zentrale Audit-Pflicht
  * und schützt systemrelevante Rollen.
+ *
+ * @property int|null $app_id leer bei einem Profil (B-186)
+ * @property-read App|null $app
  */
 class Role extends SpatieRole
 {
@@ -33,11 +35,12 @@ class Role extends SpatieRole
 
     /**
      * Kopie als Vorlage für eine neue Rolle (B-107): Funktionsrechte, Datenrechte und Einschränkungen der Zeilenrechte auf
-     * Tabellen der Ziel-App und ausgeblendete Menüeinträge – ohne Mitglieder.
+     * Tabellen der Ziel-App und ausgeblendete Menüeinträge – ohne Mitglieder. Ohne Ziel-App entsteht ein Profil (B-186):
+     * nur die Funktionsrechte.
      */
     public function copyAs(string $name, ?int $appId): self
     {
-        $tables = CustomTable::query()->when($appId !== null, static fn ($q) => $q->where('app_id', $appId))->pluck('name')->all();
+        $tables = $appId === null ? [] : CustomTable::query()->where('app_id', $appId)->pluck('name')->all();
         $permissions = $this->permissions->filter(static function ($permission) use ($tables): bool {
             if (! str_starts_with($permission->name, DataPermissions::PREFIX)) {
                 return true;
@@ -50,7 +53,7 @@ class Role extends SpatieRole
 
         $copy = self::query()->create(['name' => $name, 'guard_name' => $this->guard_name, 'app_id' => $appId]);
         $copy->syncPermissions($permissions);
-        $copy->hiddenMenus()->sync($this->hiddenMenus()->pluck('menus.id')->all());
+        $copy->hiddenMenus()->sync($appId === null ? [] : $this->hiddenMenus()->pluck('menus.id')->all());
 
         // Einschränkungen der Zeilenrechte (B-020 Z2d) für Tabellen der Ziel-App, wie die Datenrechte.
         foreach ($this->rowRestrictions()->with('custom_table')->get() as $restriction) {
@@ -60,6 +63,58 @@ class Role extends SpatieRole
         }
 
         return $copy;
+    }
+
+    /**
+     * Rolle ohne App (B-186, Nr. 35): gilt in allen Apps und enthält nur app-übergreifende Rechte – keine Datenrechte,
+     * keine Einschränkungen der Zeilenrechte, keine ausgeblendeten Menüeinträge.
+     */
+    public function isProfile(): bool
+    {
+        return $this->app_id === null;
+    }
+
+    /** Name mit App für Auswahlen (B-186), z. B. „lagerist (Lager)“ oder „benutzer (System)“. */
+    public function labelWithApp(): string
+    {
+        $app = $this->app;
+
+        return $this->name.' ('.($app instanceof App ? $app->name : __('apps.system')).')';
+    }
+
+    /**
+     * Rollen ausser dem Super-Admin als Auswahl, beschriftet mit der App.
+     *
+     * @return array<string, string> Name => Beschriftung
+     */
+    public static function optionsWithApp(): array
+    {
+        return self::query()->with('app')->where('guard_name', 'web')->where('name', '!=', User::ROLE_SUPER_ADMIN)->orderBy('name')->get()
+            ->mapWithKeys(static fn (self $role): array => [$role->name => $role->labelWithApp()])
+            ->all();
+    }
+
+    /**
+     * Entfernt, was ein Profil nicht haben darf (B-186): Datenrechte, Einschränkungen der Zeilenrechte und ausgeblendete
+     * Menüeinträge. Sonst gälten Datenrechte, die für eine App vergeben wurden, in allen Apps. Ohne Wirkung bei einer
+     * Rolle mit App und beim Super-Admin.
+     */
+    public function removeAppRightsFromProfile(): void
+    {
+        if (! $this->isProfile() || $this->name === User::ROLE_SUPER_ADMIN) {
+            return;
+        }
+
+        $data = $this->permissions()->where('name', 'like', DataPermissions::PREFIX.'%')->pluck('name')->all();
+
+        if ($data !== []) {
+            $this->revokePermissionTo($data);
+        }
+
+        // Einzeln löschen, damit das Protokoll jede Einschränkung sieht.
+        $this->rowRestrictions()->get()->each->delete();
+        $this->hiddenMenus()->detach();
+        app(RowAccess::class)->flush();
     }
 
     /** @return HasMany<RowRestriction, $this> Einschränkungen der Zeilenrechte je Tabelle (B-020) */
@@ -79,9 +134,11 @@ class Role extends SpatieRole
      */
     protected static function booted(): void
     {
-        // Gibt es genau eine App, gehören neue Rollen ohne Angabe zu ihr (B-107); Systemrollen zu keiner.
+        // Gibt es genau eine App, gehören neue Rollen ohne Angabe zu ihr (B-107). Wer ausdrücklich keine App angibt
+        // ('app_id' => null, so Formular und Kopieren), legt ein Profil an (B-186); Super-Admin und `benutzer` aus dem
+        // Seeder sind immer Profile.
         static::creating(static function (self $role): void {
-            if ($role->app_id === null && ! SystemObjects::isSystemRole($role->name)) {
+            if (! array_key_exists('app_id', $role->getAttributes()) && ! in_array($role->name, [User::ROLE_SUPER_ADMIN, User::ROLE_DEFAULT], true)) {
                 $role->app_id = App::onlyId();
             }
         });

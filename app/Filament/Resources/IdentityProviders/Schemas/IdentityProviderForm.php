@@ -9,6 +9,7 @@ use App\Auth\Sso\IdentityProviderType;
 use App\Auth\Sso\Saml\Certificates;
 use App\Auth\Sso\Testing\EntraConnectionTester;
 use App\Models\IdentityProvider;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\AppLocale;
 use Filament\Actions\Action;
@@ -315,8 +316,9 @@ class IdentityProviderForm
                         'role',
                         'name',
                         // Super-Admin darf nie automatisch vergeben werden.
-                        modifyQueryUsing: fn (Builder $query): Builder => $query->where('name', '!=', User::ROLE_SUPER_ADMIN),
+                        modifyQueryUsing: fn (Builder $query): Builder => $query->with('app')->where('name', '!=', User::ROLE_SUPER_ADMIN),
                     )
+                    ->getOptionLabelFromRecordUsing(fn (Role $record): string => $record->labelWithApp())
                     // Leer heißt nicht „keine Rolle“, sondern „globale Standardrolle“ – das zeigt der Platzhalter.
                     ->placeholder(fn (): string => ($global = app(AuthConfiguration::class)->defaultRole()) !== null
                         ? __('idp.users.default_role_global', ['role' => $global->name])
@@ -386,8 +388,9 @@ class IdentityProviderForm
                                 'role',
                                 'name',
                                 // super-admin ist nie per IdP zuordenbar.
-                                modifyQueryUsing: fn (Builder $query): Builder => $query->where('name', '!=', User::ROLE_SUPER_ADMIN),
+                                modifyQueryUsing: fn (Builder $query): Builder => $query->with('app')->where('name', '!=', User::ROLE_SUPER_ADMIN),
                             )
+                            ->getOptionLabelFromRecordUsing(fn (Role $record): string => $record->labelWithApp())
                             ->required()
                             ->preload(),
                     ])

@@ -84,7 +84,7 @@ A role bundles permissions. Users receive permissions exclusively through roles.
 
 When editing, the role's **Name** and **App** are at the top, the permissions below in tabs: **Permissions**,
 **Table permissions**, **Row permissions**, **Shared tables of other apps** and **Menu entries**, if needed as the
-last tab **Permissions outside this app** (with a warning sign). Tabs without content are left out; system roles only have “Permissions”.
+last tab **Permissions outside this app** (with a warning sign). Tabs without content are left out; profiles (roles without an app) only have “Permissions”.
 
 - **Permissions**: permissions for functions of the application, e.g. "Users: edit", "Table designer: view" or
   **dashboard widgets**.
@@ -161,7 +161,7 @@ gets "Forbidden" on the next click; the menu is up to date after reloading the p
 | Role | Meaning |
 |---|---|
 | `super-admin` | Has **all** permissions, also for future functions. Can neither be deleted nor renamed, and is never assigned automatically through SSO. |
-| `benutzer` | Default role for new users, without admin permissions; sees the dashboard with the personal widgets. As long as it is set as the default role, it cannot be deleted. |
+| `benutzer` | Default role for new users, without admin permissions; sees the dashboard with the personal widgets. A profile (without an app); as long as it is set as the default role, it cannot be deleted. |
 
 **View as role (check permissions):** Super admins choose **"View as role …"** in the user menu at the top right and
 one or more roles – as a person has them (the default role is preselected, usually a functional role is added).
@@ -188,9 +188,15 @@ grouped by app, with only the existing permissions (ticked), plugin permissions 
 can only be removed (untick, save), not added. If you change the app of a role, all permissions are kept until you
 untick them there. Read permissions on **shared tables of other apps** (interfaces,
 [chapter 15](#15-apps-business-applications)) are granted in the separate tab “Shared tables of other apps” – only
-*View*, for opening the other table; everyone sees the shared fields in relations even without this permission. The system roles *super-admin* and *benutzer* belong to no
-app and contain only app-wide permissions (e.g. dashboard, help); grant data permissions through the roles of the apps.
-**Copy** (in the list and when editing) creates a new role with a name and target app – with the same permissions (data permissions and row-level conditions only for tables of the target app) and hidden menu entries, without members.
+*View*, for opening the other table; everyone sees the shared fields in relations even without this permission. **Profiles:** If you choose “None – profile for all apps” as the app, the role applies in all apps
+and contains only app-wide permissions (e.g. dashboard, widgets, help) – for instance several profiles next to
+*benutzer* for different groups of people. Table permissions, row permissions and menu entries are granted through the
+roles of the apps. If you set a role of an app to “None”, the form warns you: its table permissions, row permissions and
+hidden menu entries are removed on saving, because they would otherwise apply in all apps. *super-admin* and *benutzer*
+are profiles; only *super-admin* and the configured default role ([chapter 5](#5-authentication)) are protected, and any
+profile can be chosen as the default role. In the choices for the default role and the SSO mapping, the app follows the
+name, e.g. “benutzer (System)”.
+**Copy** (in the list and when editing) creates a new role with a name and target app – with the same permissions (data permissions and row-level conditions only for tables of the target app) and hidden menu entries, without members; without a target app it creates a profile with the general permissions, e.g. as a copy of *benutzer*.
 
 ## 3. Menus
 
@@ -1540,7 +1546,7 @@ apps – **Delete**; apps with content are deactivated and removed (below).
 | Menu entry inside a group | app of the group; data entries the app of their table |
 | Report | app of its base table |
 | Table link | app of the source table |
-| Role | chosen (see [Roles](#2-roles-and-permissions)); *super-admin* and *benutzer* are system roles without an app |
+| Role | chosen (see [Roles](#2-roles-and-permissions)) or “None” for a profile; *super-admin* and *benutzer* are profiles without an app |
 | Scheduled task | for a table: its app; otherwise chosen; system tasks without an app |
 
 When **creating**, the **App** selection is preset with the current app of the title bar (under “View as role” with the
@@ -1591,7 +1597,7 @@ app determines:
 - **Navigation:** system entries (dashboard, documentation, reports, administration) and the menus of that app.
 - **Dashboard:** layout per app; report cards only in their app.
 - **Reports:** list and base tables in the editor from that app. The permissions *Reports: view, create, edit, delete,
-  assistant* apply per app – through a role of that app or a system role.
+  assistant* apply per app – through a role of that app or a profile (role without an app).
 - **Documentation and help assistant:** the general manuals, the app's manual and the manuals of its plugins; with
   “Help assistant knows the data model” only the tables of that app.
 
@@ -1669,7 +1675,7 @@ assistant switched on (see [chapter 7](#7-global-settings)).
 permission *Apps: export*). Always included are the tables with fields, rules and details, the table links and the
 menus of the app; optional are reports (shared and own), roles with permissions, scheduled tasks, document templates and the manual. Never
 included are records, the letterhead, credentials of database connections (connected tables only as a reference), system menus,
-system roles and system tasks. Every object carries its stable key so that an installed app can be updated later.
+profiles (roles without an app) and system tasks. Every object carries its stable key so that an installed app can be updated later.
 SAFT checks the file for consistency before downloading; the export is recorded in the change log. In reports, “created/changed at and by” are included; filters on **specific people** – also on user fields – are not exported (users exist only in this installation), “is me”, “is empty” and “is not empty” remain. User fields are included as a field type, never with values. If the app contains user fields, the package names the minimum SAFT version (`saft_min`, 0.12.0); a package for a newer version is rejected with a message. **Interfaces:**
 shares of tables and fields and the version of the interface are included. What the app uses from other apps is listed
 under `requires` (app, version, tables, used fields). Roles only take the read permission on shared tables of other
@@ -1843,7 +1849,7 @@ Older full backups from before app backups can only be used by hand:
 restore them into an empty helper database, point SAFT to it and back up the app there.
 
 **After the update:** existing installations get an app “Existing data” with all existing tables, menus, reports,
-roles and tasks; system menus, system roles and system tasks stay without an app. New installations start without an
+roles and tasks; system menus, profiles and system tasks stay without an app. New installations start without an
 app; the demo data create one app each (Shop, Warehouse, Research). “Existing data” can be split with “Move to another app” (above).
 
 ## 16. Documents

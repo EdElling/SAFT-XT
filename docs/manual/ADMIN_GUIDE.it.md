@@ -87,8 +87,8 @@ Un ruolo raggruppa diritti. Gli utenti ricevono diritti esclusivamente tramite r
 
 In modifica, il **nome** e l’**app** del ruolo stanno in alto, i diritti sotto in schede: **Autorizzazioni**,
 **Diritti sulle tabelle**, **Diritti sulle righe**, **Tabelle condivise di altre app** e **Voci di menu**, se
-necessario come ultima scheda **Diritti al di fuori di questa app** (con un segno di avvertimento). Le schede senza contenuto mancano; i ruoli di
-sistema hanno solo «Autorizzazioni».
+necessario come ultima scheda **Diritti al di fuori di questa app** (con un segno di avvertimento). Le schede senza contenuto mancano; i profili
+(ruoli senza app) hanno solo «Autorizzazioni».
 
 - **Autorizzazioni** – diritti sulle funzioni dell’applicazione, ad es. «Utenti: modificare», «Designer di tabelle:
   visualizzare» o i **widget della dashboard**.
@@ -172,7 +172,7 @@ negato» al clic successivo; il menu è aggiornato dopo aver ricaricato la pagin
 | Ruolo | Significato |
 |---|---|
 | `super-admin` | Ha **tutti** i diritti, anche per le funzioni future. Non può essere né eliminato né rinominato e non viene mai assegnato automaticamente tramite SSO. |
-| `benutzer` | Ruolo predefinito per i nuovi utenti, senza diritti di amministrazione; vede la dashboard con i widget personali. Finché è impostato come ruolo predefinito, non può essere eliminato. |
+| `benutzer` | Ruolo predefinito per i nuovi utenti, senza diritti di amministrazione; vede la dashboard con i widget personali. Un profilo (senza app); finché è impostato come ruolo predefinito, non può essere eliminato. |
 
 **Visualizza come ruolo (verificare i diritti):** i super-admin scelgono nel menu utente in alto a destra
 **«Visualizza come ruolo …»** e uno o più ruoli – così come li ha una persona (è preselezionato il ruolo predefinito,
@@ -201,11 +201,17 @@ elenco. Lì si possono solo rimuovere (togliere la spunta, salvare), non aggiung
 i diritti restano finché non li togliete lì. I diritti di lettura sulle **tabelle condivise di altre app** (interfacce,
 [capitolo 15](#15-app-applicazioni-specialistiche)) si assegnano nella scheda «Tabelle condivise di altre app» – solo
 *Visualizzare*, per aprire la tabella altrui; tutti vedono i campi condivisi nei collegamenti anche senza questo
-diritto. I ruoli di sistema *super-admin* e *benutzer* non
-appartengono ad alcuna app e contengono solo diritti comuni (ad es. dashboard, guida); i diritti sui dati si assegnano
-tramite i ruoli delle app. **Copia** (nell’elenco e in modifica) crea un nuovo ruolo con nome e app di destinazione –
-con gli stessi diritti (diritti sui dati e condizioni a livello di riga solo per le tabelle dell’app di destinazione) e le voci di menu nascoste,
-senza membri.
+diritto. **Profili:** se come app scegliete «Nessuna – profilo per tutte le app», il ruolo vale in tutte
+le app e contiene solo diritti comuni (ad es. dashboard, widget, guida) – per esempio più profili accanto a *benutzer*
+per diversi gruppi di persone. I diritti sulle tabelle, i diritti sulle righe e le voci di menu si assegnano tramite i
+ruoli delle app. Se impostate un ruolo di un’app su «Nessuna», il modulo avverte: i suoi diritti sulle tabelle, i
+diritti sulle righe e le voci di menu nascoste vengono rimossi al salvataggio, perché altrimenti varrebbero in tutte le
+app. *super-admin* e *benutzer* sono profili; sono protetti solo *super-admin* e il ruolo predefinito impostato
+([capitolo 5](#5-autenticazione)), e ogni profilo può essere scelto come ruolo predefinito. Nelle scelte del ruolo
+predefinito e dell’associazione SSO l’app segue il nome, ad es. «benutzer (System)». **Copia** (nell’elenco e in
+modifica) crea un nuovo ruolo con nome e app di destinazione – con gli stessi diritti (diritti sui dati e condizioni a
+livello di riga solo per le tabelle dell’app di destinazione) e le voci di menu nascoste, senza membri; senza app di
+destinazione nasce un profilo con i diritti comuni, ad es. come copia di *benutzer*.
 
 ## 3. Menu
 
@@ -1620,7 +1626,7 @@ e – solo per app vuote – **Elimina**; le app con contenuto vengono disattiva
 | Voce di menu in un gruppo | app del gruppo; le voci di dati l’app della loro tabella |
 | Report | app della sua tabella di base |
 | Collegamento tra tabelle | app della tabella di origine |
-| Ruolo | da scegliere (vedi [Ruoli](#2-ruoli-e-diritti)); *super-admin* e *benutzer* sono ruoli di sistema senza app |
+| Ruolo | da scegliere (vedi [Ruoli](#2-ruoli-e-diritti)) o «Nessuna» per un profilo; *super-admin* e *benutzer* sono profili senza app |
 | Attività pianificata | relativa a una tabella: la sua app; altrimenti da scegliere; attività di sistema senza app |
 
 Alla **creazione** la selezione **App** è preimpostata con l’app corrente della barra del titolo (con «Vista come ruolo»
@@ -1672,7 +1678,7 @@ attuale determina:
 - **Navigazione:** voci di sistema (dashboard, documentazione, report, amministrazione) e i menu di quell’app.
 - **Dashboard:** disposizione per app; riquadri dei report solo nella loro app.
 - **Report:** elenco e tabelle di base nell’editor di quell’app. I diritti *Report: visualizzare, creare, modificare,
-  eliminare, assistente* valgono per app – tramite un ruolo di quell’app o un ruolo di sistema.
+  eliminare, assistente* valgono per app – tramite un ruolo di quell’app o un profilo (ruolo senza app).
 - **Documentazione e assistente di guida:** i manuali generali, il manuale di quell’app e quelli dei suoi plugin; con
   «l’assistente di guida conosce il modello dati» solo le tabelle di quell’app.
 
