@@ -44,8 +44,10 @@ and record the attendance of a lesson on one page.
 Each teacher has their SAFT user in the field **User account** (demo: `firstname.lastname@musikschule.example`). With
 the role **Lehrperson** (teacher) they see only their own teaching: their courses with lessons, enrolments and
 attendance, the students of these courses and, among the teachers, only themselves; plus the master data. They can
-record and change attendance, but only in their own lessons. They do not see invoices, payments, rental contracts or
-contact persons.
+record and change attendance, but only in their own lessons. If the plugin **Music school: planning** is installed,
+from version 1.8 of the app they also have the **Timetable** and **Record attendance** – both showing their own teaching,
+with themselves or their next lesson preselected. They do not see invoices, payments, rental contracts or contact
+persons.
 
 Try it without a password: as an administrator, choose **View as role …** in the user menu at the top right, the
 roles *benutzer* and *Lehrperson* and as **person** e.g. *Luca Moretti* – SAFT then shows exactly what he sees.

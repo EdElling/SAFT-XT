@@ -19,7 +19,9 @@ La durée d’un cours vient de son **type de cours** (champ *Durée (minutes)*)
 ## Horaire
 
 Sous **École de musique › Enseignement › Horaire**, choisissez le **semestre** (par défaut : le semestre en cours), la
-**vue** – *enseignant*, *salle* ou *élève* – puis la personne ou la salle.
+**vue** – *enseignant*, *salle* ou *élève* – puis la personne ou la salle. Les listes proposent toutes les salles et
+les enseignants ou élèves des cours de ce semestre que vous pouvez voir ; si vous êtes vous-même saisi comme enseignant
+(champ *Compte utilisateur*), celui-ci est présélectionné.
 
 - Chaque cours apparaît comme un **bloc coloré** le jour concerné, du début à la fin ; la couleur correspond à la
   branche (légende sous la grille).
@@ -103,7 +105,8 @@ Sous **École de musique › Enseignement › Saisir les présences** – ou ave
 **leçon** – vous saisissez les présences d’une leçon sur une seule page.
 
 - En haut, choisissez la **leçon** ; la liste propose les leçons de son semestre, p. ex. « Mo 17.08.2026 · Klavier Mia
-  · Mia Huber ». Sans présélection, c’est la prochaine leçon du jour, sinon la dernière passée.
+  · Mia Huber ». Sans présélection, c’est la prochaine leçon du jour, sinon la dernière passée –
+  parmi vos propres leçons si vous êtes saisi comme enseignant.
 - En dessous figurent tous les **inscrits actifs** du cours avec trois boutons *présent* (par défaut), *excusé* et
   *non excusé* ainsi qu’une **remarque**. **Tous présents** remet toutes les lignes sur *présent*.
 - Les présences déjà saisies sont chargées – aussi pour les élèves qui ne sont plus inscrits activement (avec mention).
@@ -127,10 +130,16 @@ Personne n’avance automatiquement : convenez avec les familles de qui obtient 
 
 | Droit | Effet |
 |---|---|
-| École de musique : planification : Voir l’horaire | page *Horaire* (avec le droit de voir les cours) |
+| École de musique : planification : Voir l’horaire | page *Horaire* (avec le droit de voir les cours et les inscriptions) |
 | École de musique : planification : Reconduire un semestre | boutons *Reconduire le semestre* (avec le droit de créer cours et inscriptions) |
 | École de musique : planification : Créer des leçons | boutons *Créer les leçons* (avec le droit de créer des leçons) |
-| École de musique : planification : Saisir les présences | page *Saisir les présences* (avec le droit de voir les présences ; pour enregistrer, de les créer et modifier) |
+| École de musique : planification : Saisir les présences | page *Saisir les présences* (avec le droit de voir les leçons, les cours, les inscriptions et les présences ; pour enregistrer, de créer et modifier les présences) |
+
+**Droits sur les lignes :** l’horaire, la saisie des présences et *Créer les leçons* pour tout un semestre n’affichent
+ou n’utilisent que les cours, leçons, inscriptions et présences que vos rôles vous laissent voir – un enseignant limité
+à « ses propres cours » ne voit donc que son enseignement. S’il vous manque le droit de voir l’une des tables
+nécessaires, la page la nomme. La reconduction du semestre, le contrôle des conflits et l’avis pour la liste d’attente
+tiennent toujours compte de tous les cours.
 
 Le contrôle des conflits et l’avis pour la liste d’attente s’appliquent à toute personne qui modifie des cours et des
 inscriptions – ils ne nécessitent aucun droit particulier.

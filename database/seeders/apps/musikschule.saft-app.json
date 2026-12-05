@@ -23,12 +23,14 @@
         },
         "icon": "heroicon-o-musical-note",
         "prefix": "musikschule",
-        "version": "1.7",
+        "version": "1.8",
         "interface_version": 1,
         "manual": [],
         "saft_min": "0.12.0"
     },
-    "plugins": [],
+    "plugins": {
+        "musikschule-planung": "1.3.0"
+    },
     "tables": [
         {
             "key": "1191b10d-e307-4d4e-a4d7-5b01f3f61eb0",
@@ -5702,6 +5704,10 @@
                 "data.musikschule_zahlungen.update",
                 "data.musikschule_zahlungen.view",
                 "documents.generate",
+                "musikschule-planung.attendance",
+                "musikschule-planung.lessons",
+                "musikschule-planung.rollover",
+                "musikschule-planung.timetable",
                 "reports.view"
             ],
             "hidden_menus": []
@@ -5722,7 +5728,9 @@
                 "data.musikschule_praesenzen.view",
                 "data.musikschule_raeume.view",
                 "data.musikschule_schueler.view",
-                "data.musikschule_semester.view"
+                "data.musikschule_semester.view",
+                "musikschule-planung.attendance",
+                "musikschule-planung.timetable"
             ],
             "hidden_menus": [
                 "Musikschule › Datenmodell"

@@ -415,7 +415,7 @@ class DemoSeedersTest extends DynamicDataTestCase
 
         $this->seed(MusikschuleDemoSeeder::class);
 
-        $this->assertSame('1.7', $app->fresh()->version);
+        $this->assertSame('1.8', $app->fresh()->version);
         $this->assertNotNull(CustomField::query()->where('custom_table_id', $table->id)->where('name', 'dokumente')->first());
         $this->assertSame(['dokumente'], DocumentTemplate::query()->where('app_id', $app->id)->pluck('file_field')->all(), 'Nicht doppelt, mit Ablage.');
         $this->assertNotNull(DocumentTemplate::query()->where('app_id', $app->id)->value('email_to'), 'Mit E-Mail (1.3).');
@@ -451,7 +451,7 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->seed(MusikschuleDemoSeeder::class);
 
         $app = MusikschuleDemoSeeder::installedApp();
-        $this->assertSame(['1.7', 21], [$app->version, CustomTable::query()->where('app_id', $app->id)->count()]);
+        $this->assertSame(['1.8', 21], [$app->version, CustomTable::query()->where('app_id', $app->id)->count()]);
         $this->assertTrue(Menu::query()->where('app_id', $app->id)->where('label->de', 'Ferien')->exists());
         $this->assertTrue(Role::query()->where('app_id', $app->id)->where('name', 'Musikschule')->sole()->hasPermissionTo('data.musikschule_ferien.update'));
         $this->assertCounts(['musikschule_ferien' => 8, 'musikschule_faecher' => 1]);
@@ -545,11 +545,43 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->seed(MusikschuleDemoSeeder::class);
 
         $app = MusikschuleDemoSeeder::installedApp();
-        $this->assertSame('1.7', $app->version);
+        $this->assertSame('1.8', $app->version);
         $role = Role::query()->where('app_id', $app->id)->where('name', MusikschuleDemoSeeder::TEACHER_ROLE)->sole();
         $this->assertSame(6, $role->rowRestrictions()->count());
         $this->assertSame(6, DynamicRecord::forTableName('musikschule_lehrpersonen')->newQuery()->whereNotNull('benutzer')->count());
         $this->assertSame(6, User::role($role)->count());
+        File::deleteDirectory($storage);
+    }
+
+    /** 1.8 (B-197): Rollen mit den Rechten des Plugins „Musikschule: Planung“, die Lehrperson nur Stundenplan und Präsenz. */
+    public function test_musikschule_demo_update_from_1_7_grants_the_planning_plugin_permissions(): void
+    {
+        $storage = sys_get_temp_dir().'/saft-musikschule-'.uniqid();
+        $this->app->useStoragePath($storage);
+        Process::fake(static function (PendingProcess $process) {
+            foreach ((array) $process->command as $argument) {
+                if (str_starts_with($argument, '--file=')) {
+                    File::put(substr($argument, 7), 'dump');
+                }
+            }
+
+            return Process::result(output: "-- dump\n");
+        });
+
+        $admin = $this->superAdmin();
+        $old = app(MusikschuleDemoSeeder::class)->appDefinition();
+        $old['app']['version'] = '1.7';
+        $old['plugins'] = [];
+        $old['roles'] = array_map(static fn (array $r): array => [...$r, 'permissions' => array_values(array_filter($r['permissions'], static fn (string $p): bool => ! str_starts_with($p, 'musikschule-planung.')))], $old['roles']);
+        app(AppInstaller::class)->install($old, null, $admin)->forceFill(['is_active' => true])->save();
+        $this->seed(MusikschuleDemoSeeder::class);
+
+        $app = MusikschuleDemoSeeder::installedApp();
+        $this->assertSame('1.8', $app->version);
+        $plugin = static fn (string $role): array => Role::query()->where('app_id', $app->id)->where('name', $role)->sole()
+            ->permissions->pluck('name')->filter(static fn (string $p): bool => str_starts_with($p, 'musikschule-planung.'))->sort()->values()->all();
+        $this->assertSame(['musikschule-planung.attendance', 'musikschule-planung.timetable'], $plugin(MusikschuleDemoSeeder::TEACHER_ROLE));
+        $this->assertSame(['musikschule-planung.attendance', 'musikschule-planung.lessons', 'musikschule-planung.rollover', 'musikschule-planung.timetable'], $plugin('Musikschule'));
         File::deleteDirectory($storage);
     }
 
@@ -585,7 +617,7 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->seed(MusikschuleDemoSeeder::class);
 
         $field = CustomField::query()->where('name', 'rechnungsnummer')->whereHas('custom_table', fn ($q) => $q->where('name', 'musikschule_rechnungen'))->sole();
-        $this->assertSame(['1.7', FieldType::Number], [MusikschuleDemoSeeder::installedApp()->version, $field->type]);
+        $this->assertSame(['1.8', FieldType::Number], [MusikschuleDemoSeeder::installedApp()->version, $field->type]);
         $this->assertSame(['R-2026-001', 'R-2026-005', 'Alt 17'], DynamicRecord::forTableName('musikschule_rechnungen')->newQuery()->orderBy('id')->pluck('rechnungsnummer')->all());
         $this->assertSame(['2026' => 5], app(NumberSequences::class)->periods($field->id));
         $this->assertSame('R-2026-006', app(RecordWriter::class)->create('musikschule_rechnungen', ['datum' => '2026-11-26', 'status' => 'versendet'], WriteOptions::ui())->rechnungsnummer);
@@ -624,7 +656,7 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->seed(MusikschuleDemoSeeder::class);
 
         $field = CustomField::query()->where('name', 'rechnungsnummer')->whereHas('custom_table', fn ($q) => $q->where('name', 'musikschule_rechnungen'))->sole();
-        $this->assertSame(['1.7', "status <> 'entwurf'"], [MusikschuleDemoSeeder::installedApp()->version, $field->optionsArray()[NumberCondition::OPTION] ?? null]);
+        $this->assertSame(['1.8', "status <> 'entwurf'"], [MusikschuleDemoSeeder::installedApp()->version, $field->optionsArray()[NumberCondition::OPTION] ?? null]);
         $this->assertSame('R-2026-001', DynamicRecord::forTableName('musikschule_rechnungen')->newQuery()->findOrFail($oldDraft->id)->rechnungsnummer, 'Vergebene Nummern bleiben.');
 
         $draft = app(RecordWriter::class)->create('musikschule_rechnungen', ['datum' => '2026-11-26', 'status' => 'entwurf'], WriteOptions::ui());

@@ -2011,7 +2011,8 @@ les droits par ligne sur un exemple complet. La table *Enseignants* a le champ u
 rôle **Lehrperson** (enseignant) ne voit que ses propres cours (`lehrperson.benutzer = user()`), leurs leçons,
 inscriptions et présences (`master(…)`), les élèves inscrits (`exists(musikschule_anmeldungen, …)`) et sa propre fiche
 d'enseignant ; il peut saisir les présences et ne voit ni factures, ni paiements, ni contrats de location, ni personnes
-de contact. Le seeder de la démo crée pour chaque enseignant un utilisateur `prenom.nom@musikschule.example` avec les
+de contact. Dès la version 1.8, le rôle a aussi les droits *Horaire* et *Saisir les présences* du plugin *École de
+musique : planification* ; les deux pages ne montrent alors que son propre enseignement. Le seeder de la démo crée pour chaque enseignant un utilisateur `prenom.nom@musikschule.example` avec les
 rôles *benutzer* et *Lehrperson* et l'inscrit dans la fiche de l'enseignant. Le mot de passe vient de
 `DEMO_USER_PASSWORD` dans le `.env`, sinon il est aléatoire. Sans se connecter comme enseignant : **Afficher en tant que
 rôle …** avec *Lehrperson* et comme personne p. ex. *Luca Moretti* (voir *Afficher en tant que rôle et personne* au [chapitre 2](#2-rôles-et-droits)).

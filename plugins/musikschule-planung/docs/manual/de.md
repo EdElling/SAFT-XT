@@ -19,7 +19,9 @@ Die Dauer eines Kurses kommt aus seiner **Kursart** (Feld *Dauer (Minuten)*); fe
 ## Stundenplan
 
 Unter **Musikschule › Unterricht › Stundenplan** wählen Sie das **Semester** (vorbelegt: das laufende), die **Ansicht**
-– *Lehrperson*, *Raum* oder *Schüler* – und darin die Person bzw. den Raum.
+– *Lehrperson*, *Raum* oder *Schüler* – und darin die Person bzw. den Raum. Zur Auswahl stehen alle Räume und die
+Lehrpersonen bzw. Schüler der Kurse dieses Semesters, die Sie sehen dürfen; sind Sie selbst als Lehrperson eingetragen
+(Feld *Benutzerkonto*), ist diese vorgewählt.
 
 - Jeder Kurs erscheint als **farbiger Block** am Wochentag, von Beginn bis Ende; die Farbe steht für das Fach (Legende
   unter dem Raster).
@@ -102,7 +104,8 @@ Unter **Musikschule › Unterricht › Präsenz erfassen** – oder mit dem Klem
 erfassen Sie die Präsenzen einer Lektion auf einer Seite.
 
 - Oben wählen Sie die **Lektion**; zur Auswahl stehen die Lektionen ihres Semesters, z. B. „Mo 17.08.2026 · Klavier Mia
-  · Mia Huber“. Ohne Vorgabe ist die nächste Lektion von heute gewählt, sonst die letzte vergangene.
+  · Mia Huber“. Ohne Vorgabe ist die nächste Lektion von heute gewählt, sonst die letzte vergangene –
+  sind Sie als Lehrperson eingetragen, unter Ihren eigenen Lektionen.
 - Darunter stehen alle **aktiv Angemeldeten** des Kurses mit drei Knöpfen *anwesend* (Vorgabe), *entschuldigt* und
   *unentschuldigt* sowie einer **Bemerkung**. **Alle anwesend** setzt alle Zeilen zurück auf *anwesend*.
 - Schon erfasste Präsenzen werden geladen – auch von Schülern, die inzwischen nicht mehr aktiv angemeldet sind (mit
@@ -127,10 +130,15 @@ Nachgerückt wird nicht automatisch: Wer den Platz erhält, klären Sie mit den 
 
 | Recht | Wirkung |
 |---|---|
-| Musikschule: Planung: Stundenplan ansehen | Seite *Stundenplan* (dazu das Recht, Kurse zu sehen) |
+| Musikschule: Planung: Stundenplan ansehen | Seite *Stundenplan* (dazu das Recht, Kurse und Anmeldungen zu sehen) |
 | Musikschule: Planung: Semester fortschreiben | Knöpfe *Semester fortschreiben* (dazu das Recht, Kurse und Anmeldungen anzulegen) |
 | Musikschule: Planung: Lektionen erzeugen | Knöpfe *Lektionen erzeugen* (dazu das Recht, Lektionen anzulegen) |
-| Musikschule: Planung: Präsenz erfassen | Seite *Präsenz erfassen* (dazu das Recht, Präsenzen zu sehen; zum Speichern anzulegen und zu ändern) |
+| Musikschule: Planung: Präsenz erfassen | Seite *Präsenz erfassen* (dazu das Recht, Lektionen, Kurse, Anmeldungen und Präsenzen zu sehen; zum Speichern, Präsenzen anzulegen und zu ändern) |
+
+**Zeilenrechte:** Stundenplan, Präsenz erfassen und *Lektionen erzeugen* für ein ganzes Semester zeigen bzw. nehmen nur
+die Kurse, Lektionen, Anmeldungen und Präsenzen, die Ihre Rollen sehen lassen – eine Lehrperson mit der Einschränkung
+„nur eigene Kurse“ sieht also nur ihren Unterricht. Fehlt das Recht, eine der nötigen Tabellen zu sehen, nennt die Seite
+sie. Semester fortschreiben, die Konfliktprüfung und der Hinweis für die Warteliste berücksichtigen immer alle Kurse.
 
 Die Konfliktprüfung und der Hinweis für die Warteliste gelten für alle, die Kurse und Anmeldungen bearbeiten – sie
 brauchen kein eigenes Recht.

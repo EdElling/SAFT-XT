@@ -69,7 +69,7 @@ return [
         'save' => 'Enregistrer',
         'empty' => 'Aucune inscription active pour cette leçon.',
         'not_active' => 'plus inscrit activement',
-        'no_rights' => 'Vous n’êtes pas autorisé à voir les présences.',
+        'no_rights' => 'Il vous manque le droit de voir : :tables.',
         'rights' => 'Il vous manque le droit de créer et de modifier dans : :table.',
         'invalid' => 'Présences non enregistrées.',
         'saved' => 'Enregistré : :created nouvelles, :updated modifiées.',
@@ -95,6 +95,6 @@ return [
         'print' => 'Imprimer',
         'unavailable_title' => 'App École de musique incomplète',
         'unavailable' => 'Il manque :',
-        'no_rights' => 'Vous n’êtes pas autorisé à voir les cours.',
+        'no_rights' => 'Il vous manque le droit de voir : :tables.',
     ],
 ];

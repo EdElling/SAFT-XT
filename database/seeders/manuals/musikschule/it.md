@@ -45,7 +45,10 @@ giorni – e registrate le presenze di una lezione su una sola pagina.
 Ogni docente ha il proprio utente SAFT nel campo **Account utente** (demo: `nome.cognome@musikschule.example`). Con il
 ruolo **Lehrperson** (docente) vede solo il proprio insegnamento: i suoi corsi con lezioni, iscrizioni e presenze, gli
 allievi di questi corsi e, tra i docenti, solo sé stesso; in più i dati di base. Può registrare e modificare le
-presenze, ma solo nelle proprie lezioni. Non vede fatture, pagamenti, contratti di noleggio né persone di contatto.
+presenze, ma solo nelle proprie lezioni. Se il plugin **Scuola di musica: pianificazione** è installato, dalla
+versione 1.8 dell'app dispone anche dell'**Orario** e di **Registrare le presenze** – entrambi con il proprio
+insegnamento, con sé stesso o la propria prossima lezione preselezionati. Non vede fatture, pagamenti, contratti di
+noleggio né persone di contatto.
 
 Provare senza password: come amministratore scegliere **Visualizza come ruolo …** nel menu utente in alto a destra, i
 ruoli *benutzer* e *Lehrperson* e come **persona** p. es. *Luca Moretti* – SAFT mostra allora esattamente ciò che vede.

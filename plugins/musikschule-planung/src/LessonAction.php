@@ -137,14 +137,18 @@ final class LessonAction
         return $records === null ? [] : array_values($records->map(static fn (DynamicRecord $r): int => (int) $r->getKey())->all());
     }
 
-    /** @return list<int> */
+    /**
+     * Kurse der Aktion; für ein Semester nur die Kurse, die die Person sehen darf (mit Zeilenrechten, B-197).
+     *
+     * @return list<int>
+     */
     private static function courses(string $scope, mixed $course, mixed $semester): array
     {
         if ($scope === self::COURSE) {
             return filled($course) ? [(int) $course] : [];
         }
 
-        return blank($semester) ? [] : Saft::table(School::COURSES)->withoutAuthorization()->query()->where('semester', (int) $semester)
+        return blank($semester) || ! Saft::table(School::COURSES)->can('view') ? [] : Saft::table(School::COURSES)->query()->where('semester', (int) $semester)
             ->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all();
     }
 

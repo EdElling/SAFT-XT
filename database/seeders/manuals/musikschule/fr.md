@@ -46,7 +46,9 @@ Chaque enseignant a son utilisateur SAFT dans le champ **Compte utilisateur** (d
 `prenom.nom@musikschule.example`). Avec le rôle **Lehrperson** (enseignant), il ne voit que son propre enseignement :
 ses cours avec leçons, inscriptions et présences, les élèves de ces cours et, parmi les enseignants, seulement
 lui-même ; en plus les données de base. Il peut saisir et modifier les présences, mais seulement dans ses propres
-leçons. Il ne voit ni factures, ni paiements, ni contrats de location, ni personnes de contact.
+leçons. Si le plugin **École de musique : planification** est installé, il dispose dès la version 1.8 de l'app aussi de
+l'**Horaire** et de **Saisir les présences** – tous deux avec son enseignement, lui-même ou sa prochaine leçon étant
+présélectionnés. Il ne voit ni factures, ni paiements, ni contrats de location, ni personnes de contact.
 
 Essayer sans mot de passe : en tant qu'administrateur, choisir **Afficher en tant que rôle …** dans le menu
 utilisateur en haut à droite, les rôles *benutzer* et *Lehrperson* et comme **personne** p. ex. *Luca Moretti* – SAFT

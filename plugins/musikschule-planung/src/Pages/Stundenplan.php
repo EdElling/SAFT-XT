@@ -23,8 +23,10 @@ use Saft\MusikschulePlanung\School;
  * Fach), Höhe nach Dauer, ein Klick öffnet den Kurs; Überschneidungen nebeneinander und rot umrandet. Kurse ohne Tag oder
  * Zeit stehen darunter.
  *
- * Liest ohne Rechteprüfung und damit ohne Zeilenrechte (API 1.13): Kurse und Anmeldungen, die die Zeilenrechte der
- * Person ausblenden würden, erscheinen hier noch – Umstellung in EdElling/SAFT-XT-planung#138.
+ * Kurse und Anmeldungen liest die Seite mit Rechten (B-197): Eine Person mit Zeilenrechten (z. B. Lehrperson „nur eigene
+ * Kurse“) sieht nur ihre Kurse und deren Teilnehmende. Die Auswahl Lehrperson bzw. Schüler zeigt nur Personen aus den
+ * sichtbaren Kursen des Semesters, Räume alle; vorgewählt ist die Lehrperson der angemeldeten Person. Stammdaten und
+ * Namen liest School ohne Rechte, damit das Raster vollständig beschriftet ist.
  */
 final class Stundenplan extends Page
 {
@@ -37,6 +39,9 @@ final class Stundenplan extends Page
     public const string STUDENT = 'schueler';
 
     private const string T = 'musikschule-planung::planung.timetable.';
+
+    /** Tabellen, die die Seite mit Rechten liest (Tabellenrecht sehen nötig). */
+    public const array READS = [School::COURSES, School::ENROLMENTS];
 
     /** Farben der Fächer (in der Reihenfolge der Fächer nach Bezeichnung, dann wiederholt). */
     private const array COLORS = ['#2563eb', '#16a34a', '#d97706', '#9333ea', '#db2777', '#0891b2', '#65a30d', '#dc2626', '#4f46e5', '#ca8a04'];
@@ -64,13 +69,29 @@ final class Stundenplan extends Page
     {
         $school = $this->school();
         $view = in_array(request()->query('ansicht'), [self::TEACHER, self::ROOM, self::STUDENT], true) ? (string) request()->query('ansicht') : self::TEACHER;
-        $choices = $school->available() ? $this->choices($view) : [];
+        $semester = request()->integer('semester') ?: ($school->available() ? $school->currentSemester() : null);
 
         $this->form->fill([
-            'semester' => request()->integer('semester') ?: ($school->available() ? $school->currentSemester() : null),
+            'semester' => $semester,
             'ansicht' => $view,
-            'auswahl' => request()->integer('auswahl') ?: array_key_first($choices),
+            'auswahl' => request()->integer('auswahl') ?: $this->defaultChoice($view, (int) $semester),
         ]);
+    }
+
+    /** @return list<string> Bezeichnungen der Tabellen, die die Person sehen müsste, aber nicht darf */
+    public function missingRights(): array
+    {
+        return collect(self::READS)->map(static fn (string $t) => Saft::table($t))
+            ->reject(static fn ($t): bool => $t->can('view'))->map(static fn ($t): string => $t->label())->values()->all();
+    }
+
+    /** Vorwahl: die Lehrperson der angemeldeten Person, wenn sie in der Auswahl steht, sonst die erste. */
+    private function defaultChoice(string $view, int $semester): ?int
+    {
+        $choices = $this->choices($view, $semester);
+        $own = $view === self::TEACHER ? $this->school()->teacherOfUser() : null;
+
+        return $own !== null && isset($choices[$own]) ? $own : array_key_first($choices);
     }
 
     private function school(): School
@@ -91,17 +112,24 @@ final class Stundenplan extends Page
                     ->label(__(self::T.'semester'))
                     ->options(fn (): array => $this->school()->semesters())
                     ->selectablePlaceholder(false)
-                    ->live(),
+                    ->live()
+                    ->afterStateUpdated(function (mixed $state, Get $get, Set $set): void {
+                        $view = (string) ($get('ansicht') ?? self::TEACHER);
+
+                        if (! isset($this->choices($view, (int) $state)[(int) $get('auswahl')])) {
+                            $set('auswahl', $this->defaultChoice($view, (int) $state));
+                        }
+                    }),
                 ToggleButtons::make('ansicht')
                     ->label(__(self::T.'view'))
                     ->options([self::TEACHER => __(self::T.'views.teacher'), self::ROOM => __(self::T.'views.room'), self::STUDENT => __(self::T.'views.student')])
                     ->inline()
                     ->grouped()
                     ->live()
-                    ->afterStateUpdated(fn (?string $state, Set $set) => $set('auswahl', array_key_first($this->choices((string) $state)))),
+                    ->afterStateUpdated(fn (?string $state, Get $get, Set $set) => $set('auswahl', $this->defaultChoice((string) $state, (int) $get('semester')))),
                 Select::make('auswahl')
                     ->label(fn (Get $get): string => __(self::T.'choice.'.($get('ansicht') ?? self::TEACHER)))
-                    ->options(fn (Get $get): array => $this->choices((string) ($get('ansicht') ?? self::TEACHER)))
+                    ->options(fn (Get $get): array => $this->choices((string) ($get('ansicht') ?? self::TEACHER), (int) $get('semester')))
                     ->searchable()
                     ->live(),
             ])]);
@@ -115,27 +143,46 @@ final class Stundenplan extends Page
                 ->warning()]);
         }
 
-        if (! Saft::table(School::COURSES)->can('view')) {
-            return $schema->components([Callout::make(__(self::T.'no_rights'))->danger()]);
+        if (($missing = $this->missingRights()) !== []) {
+            return $schema->components([Callout::make(__(self::T.'no_rights', ['tables' => implode(', ', $missing)]))->danger()]);
         }
 
         return $schema->components([EmbeddedSchema::make('form')]);
     }
 
-    /** @return array<int, string> Auswahl je Ansicht */
-    private function choices(string $view): array
+    /**
+     * Auswahl je Ansicht: Räume alle; Lehrpersonen bzw. Schüler nur aus den Kursen des Semesters, die die Person sieht
+     * (Schüler mit aktiver Anmeldung), damit eine eingeschränkte Rolle keine fremden Namen und keine leeren Raster bekommt.
+     *
+     * @return array<int, string>
+     */
+    private function choices(string $view, int $semester): array
     {
-        return match ($view) {
-            self::ROOM => $this->school()->rooms(),
-            self::STUDENT => $this->school()->students(),
-            default => $this->school()->teachers(),
-        };
+        $school = $this->school();
+
+        if ($view === self::ROOM) {
+            return $school->rooms();
+        }
+
+        if (! $school->available() || $this->missingRights() !== []) {
+            return [];
+        }
+
+        $courses = $school->courses($semester, withRights: true);
+
+        if ($view === self::STUDENT) {
+            $enrolled = collect($this->participants($courses->pluck('id')->all()))->flatMap(static fn (array $names): array => array_keys($names));
+
+            return array_intersect_key($school->students(), $enrolled->flip()->all());
+        }
+
+        return array_intersect_key($school->teachers(), array_flip($courses->pluck('teacher')->all()));
     }
 
     /** Darf und kann der Stundenplan gezeigt werden? */
     public function ready(): bool
     {
-        return $this->school()->available() && Saft::table(School::COURSES)->can('view')
+        return $this->school()->available() && $this->missingRights() === []
             && filled($this->data['semester'] ?? null) && filled($this->data['auswahl'] ?? null);
     }
 
@@ -149,9 +196,9 @@ final class Stundenplan extends Page
         $school = $this->school();
         $view = (string) ($this->data['ansicht'] ?? self::TEACHER);
         $choice = (int) ($this->data['auswahl'] ?? 0);
-        $courses = $school->courses((int) ($this->data['semester'] ?? 0));
+        $courses = $school->courses((int) ($this->data['semester'] ?? 0), withRights: true);
         $enrolled = $this->participants($courses->pluck('id')->all());
-        $waiting = Saft::table(School::ENROLMENTS)->withoutAuthorization()->query()->whereIn('kurs', $courses->pluck('id')->all())
+        $waiting = Saft::table(School::ENROLMENTS)->query()->whereIn('kurs', $courses->pluck('id')->all())
             ->where('status', 'warteliste')->get()->countBy(static fn (DynamicRecord $e): int => (int) $e->getAttribute('kurs'))->all();
 
         $courses = $courses->filter(static fn (array $c): bool => match ($view) {
@@ -266,7 +313,7 @@ final class Stundenplan extends Page
     }
 
     /**
-     * Aktive Teilnehmende je Kurs.
+     * Aktive Teilnehmende je Kurs, mit Rechten gelesen.
      *
      * @param  list<int>  $courses
      * @return array<int, array<int, string>> Kurs => Schüler-id => Name
@@ -276,7 +323,7 @@ final class Stundenplan extends Page
         $students = $this->school()->students();
         $result = [];
 
-        Saft::table(School::ENROLMENTS)->withoutAuthorization()->query()->whereIn('kurs', $courses)->where('status', 'aktiv')->get()
+        Saft::table(School::ENROLMENTS)->query()->whereIn('kurs', $courses)->where('status', 'aktiv')->get()
             ->each(static function (DynamicRecord $e) use (&$result, $students): void {
                 $student = (int) $e->getAttribute('schueler');
                 $result[(int) $e->getAttribute('kurs')][$student] = $students[$student] ?? '?';
@@ -294,6 +341,6 @@ final class Stundenplan extends Page
     {
         $view = (string) ($this->data['ansicht'] ?? self::TEACHER);
 
-        return trim(($this->choices($view)[(int) ($this->data['auswahl'] ?? 0)] ?? '').' · '.($this->school()->semesters()[(int) ($this->data['semester'] ?? 0)] ?? ''), ' ·');
+        return trim(($this->choices($view, (int) ($this->data['semester'] ?? 0))[(int) ($this->data['auswahl'] ?? 0)] ?? '').' · '.($this->school()->semesters()[(int) ($this->data['semester'] ?? 0)] ?? ''), ' ·');
     }
 }

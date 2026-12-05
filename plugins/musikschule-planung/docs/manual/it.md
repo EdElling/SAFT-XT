@@ -19,7 +19,9 @@ La durata di un corso deriva dal suo **tipo di corso** (campo *Durata (minuti)*)
 ## Orario
 
 In **Scuola di musica › Insegnamento › Orario** scegliete il **semestre** (predefinito: quello in corso), la **vista** –
-*docente*, *aula* o *allievo* – e poi la persona o l’aula.
+*docente*, *aula* o *allievo* – e poi la persona o l’aula. Gli elenchi propongono tutte le aule e i docenti o allievi
+dei corsi di questo semestre che potete vedere; se siete registrati voi stessi come docente (campo *Account utente*),
+questo è preselezionato.
 
 - Ogni corso appare come **blocco colorato** nel giorno della settimana, dall’inizio alla fine; il colore indica la
   materia (legenda sotto la griglia).
@@ -102,7 +104,8 @@ In **Scuola di musica › Insegnamento › Registrare le presenze** – oppure c
 **lezione** – registrate le presenze di una lezione su una sola pagina.
 
 - In alto scegliete la **lezione**; l’elenco propone le lezioni del suo semestre, p. es. «Mo 17.08.2026 · Klavier Mia ·
-  Mia Huber». Senza preselezione è scelta la prossima lezione di oggi, altrimenti l’ultima passata.
+  Mia Huber». Senza preselezione è scelta la prossima lezione di oggi, altrimenti l’ultima passata –
+  tra le vostre lezioni se siete registrati come docente.
 - Sotto compaiono tutti gli **iscritti attivi** del corso con tre pulsanti *presente* (predefinito), *giustificato* e
   *ingiustificato* e un’**osservazione**. **Tutti presenti** riporta tutte le righe su *presente*.
 - Le presenze già registrate vengono caricate – anche per allievi non più iscritti attivamente (con nota).
@@ -125,10 +128,16 @@ Nessuno avanza automaticamente: concordate con le famiglie chi ottiene il posto,
 
 | Diritto | Effetto |
 |---|---|
-| Scuola di musica: pianificazione: Vedere l’orario | pagina *Orario* (con il diritto di vedere i corsi) |
+| Scuola di musica: pianificazione: Vedere l’orario | pagina *Orario* (con il diritto di vedere i corsi e le iscrizioni) |
 | Scuola di musica: pianificazione: Riportare il semestre | pulsanti *Riportare il semestre* (con il diritto di creare corsi e iscrizioni) |
 | Scuola di musica: pianificazione: Generare lezioni | pulsanti *Generare le lezioni* (con il diritto di creare lezioni) |
-| Scuola di musica: pianificazione: Registrare le presenze | pagina *Registrare le presenze* (con il diritto di vedere le presenze; per salvare, di crearle e modificarle) |
+| Scuola di musica: pianificazione: Registrare le presenze | pagina *Registrare le presenze* (con il diritto di vedere lezioni, corsi, iscrizioni e presenze; per salvare, di creare e modificare le presenze) |
+
+**Diritti sulle righe:** l’orario, la registrazione delle presenze e *Generare le lezioni* per un intero semestre
+mostrano o usano solo i corsi, le lezioni, le iscrizioni e le presenze che i vostri ruoli vi lasciano vedere – un
+docente limitato a «solo i propri corsi» vede quindi solo il proprio insegnamento. Se vi manca il diritto di vedere una
+delle tabelle necessarie, la pagina la indica. Il riporto del semestre, il controllo dei conflitti e l’avviso per la
+lista d’attesa considerano sempre tutti i corsi.
 
 Il controllo dei conflitti e l’avviso per la lista d’attesa valgono per chiunque modifichi corsi e iscrizioni – non
 richiedono un diritto proprio.

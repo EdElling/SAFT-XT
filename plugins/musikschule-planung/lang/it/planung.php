@@ -69,7 +69,7 @@ return [
         'save' => 'Salva',
         'empty' => 'Nessuna iscrizione attiva per questa lezione.',
         'not_active' => 'non più iscritto attivamente',
-        'no_rights' => 'Non è consentito vedere le presenze.',
+        'no_rights' => 'Manca il diritto di vedere: :tables.',
         'rights' => 'Manca il diritto di creare e modificare in: :table.',
         'invalid' => 'Presenze non salvate.',
         'saved' => 'Salvato: :created nuove, :updated modificate.',
@@ -95,6 +95,6 @@ return [
         'print' => 'Stampa',
         'unavailable_title' => 'App Scuola di musica incompleta',
         'unavailable' => 'Mancano:',
-        'no_rights' => 'Non è consentito vedere i corsi.',
+        'no_rights' => 'Manca il diritto di vedere: :tables.',
     ],
 ];

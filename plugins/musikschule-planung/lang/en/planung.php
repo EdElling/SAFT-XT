@@ -69,7 +69,7 @@ return [
         'save' => 'Save',
         'empty' => 'There are no active enrollments for this lesson.',
         'not_active' => 'no longer actively enrolled',
-        'no_rights' => 'You may not view the attendance.',
+        'no_rights' => 'You lack the permission to view: :tables.',
         'rights' => 'You lack the permission to create and edit records in: :table.',
         'invalid' => 'Attendance not saved.',
         'saved' => 'Saved: :created new, :updated changed.',
@@ -95,6 +95,6 @@ return [
         'print' => 'Print',
         'unavailable_title' => 'Music school app incomplete',
         'unavailable' => 'Missing:',
-        'no_rights' => 'You may not view the courses.',
+        'no_rights' => 'You lack the permission to view: :tables.',
     ],
 ];

@@ -10,13 +10,14 @@ use Illuminate\Support\Collection;
 
 /**
  * Zugriff auf die Tabellen der Musikschul-App (Demo „Musikschule“): Kurse mit Wochentag, Beginn und Dauer (aus der
- * Kursart), Überschneidungen. Gemeinsam für Stundenplan, Konfliktprüfung und Fortschreibung. Liest ohne Rechteprüfung –
- * wer was sehen bzw. ändern darf, prüfen Seite und Aktionen selbst.
+ * Kursart), Überschneidungen. Gemeinsam für Stundenplan, Konfliktprüfung und Fortschreibung.
  *
- * Ohne Rechteprüfung heisst seit API 1.13 auch ohne Zeilenrechte: Die Konfliktprüfung (CourseConflictGuard) und die
- * Fortschreibung brauchen alle Kurse eines Semesters – mit Rechten übersähe ein Listener für eine eingeschränkte Rolle
- * Konflikte, statt dass eine Meldung käme. Die Seiten Stundenplan und Präsenz zeigen damit aber auch Kurse, Lektionen
- * und Anmeldungen, die die Zeilenrechte der Person ausblenden würden; das stellt EdElling/SAFT-XT-planung#138 um.
+ * Stammdaten (Semester, Ferien, Kursarten, Räume, Fächer, Namen der Lehrpersonen und Schüler) liest die Klasse ohne
+ * Rechteprüfung, damit Raster und Beschriftungen vollständig sind. Kurse liest sie ohne Rechte und damit ohne
+ * Zeilenrechte (API 1.13) für die Konfliktprüfung (CourseConflictGuard) und die Fortschreibung, die alle Kurse eines
+ * Semesters brauchen – mit Rechten übersähe ein Listener für eine eingeschränkte Rolle Konflikte, statt dass eine Meldung
+ * käme. Die Seiten lesen Kurse mit Rechten (courses(…, withRights: true)), Personen-Daten also nur so weit, wie die
+ * Zeilenrechte der Person sie zeigen (B-197).
  */
 final class School
 {
@@ -120,13 +121,16 @@ final class School
     }
 
     /**
-     * Kurse eines Semesters mit Zeitfenster; Kurse ohne Wochentag oder lesbare Uhrzeit haben start = null.
+     * Kurse eines Semesters mit Zeitfenster; Kurse ohne Wochentag oder lesbare Uhrzeit haben start = null. Mit Rechten
+     * nur die Kurse, die die angemeldete Person sehen darf (verlangt das Tabellenrecht sehen).
      *
      * @return Collection<int, array{id: int, name: string, day: string|null, start: int|null, end: int|null, teacher: int, room: int|null, subject: int, semester: int, max: int, record: DynamicRecord}>
      */
-    public function courses(int $semester): Collection
+    public function courses(int $semester, bool $withRights = false): Collection
     {
-        return Saft::table(self::COURSES)->withoutAuthorization()->query()->where('semester', $semester)->orderBy('id')->get()
+        $table = Saft::table(self::COURSES);
+
+        return ($withRights ? $table : $table->withoutAuthorization())->query()->where('semester', $semester)->orderBy('id')->get()
             ->map(fn (DynamicRecord $course): array => $this->slot($course->getAttributes(), $course));
     }
 
@@ -171,6 +175,22 @@ final class School
     public function teachers(): array
     {
         return $this->people(self::TEACHERS);
+    }
+
+    /**
+     * Die Lehrperson der angemeldeten Person (Feld „Benutzerkonto“, App ab 1.7); null ohne das Feld oder ohne Eintrag.
+     */
+    public function teacherOfUser(): ?int
+    {
+        $user = auth()->id();
+
+        if ($user === null || ! in_array('benutzer', Saft::table(self::TEACHERS)->fieldNames(), true)) {
+            return null;
+        }
+
+        $id = Saft::table(self::TEACHERS)->withoutAuthorization()->query()->where('benutzer', $user)->orderBy('id')->value('id');
+
+        return $id === null ? null : (int) $id;
     }
 
     /** @return array<int, string> Schülerinnen und Schüler: id => „Vorname Nachname“, nach Nachname */

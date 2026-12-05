@@ -69,7 +69,7 @@ return [
         'save' => 'Speichern',
         'empty' => 'Für diese Lektion gibt es keine aktiven Anmeldungen.',
         'not_active' => 'nicht mehr aktiv angemeldet',
-        'no_rights' => 'Sie dürfen die Präsenzen nicht sehen.',
+        'no_rights' => 'Dafür fehlt Ihnen das Recht zum Sehen von: :tables.',
         'rights' => 'Dafür fehlt Ihnen das Recht zum Anlegen und Ändern in: :table.',
         'invalid' => 'Präsenz nicht gespeichert.',
         'saved' => 'Gespeichert: :created neu, :updated geändert.',
@@ -95,6 +95,6 @@ return [
         'print' => 'Drucken',
         'unavailable_title' => 'Musikschul-App nicht vollständig',
         'unavailable' => 'Es fehlen:',
-        'no_rights' => 'Sie dürfen die Kurse nicht sehen.',
+        'no_rights' => 'Dafür fehlt Ihnen das Recht zum Sehen von: :tables.',
     ],
 ];

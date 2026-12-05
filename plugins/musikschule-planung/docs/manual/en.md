@@ -19,7 +19,9 @@ A course's duration comes from its **course type** (field *Duration (minutes)*);
 ## Timetable
 
 Under **Music school › Teaching › Timetable**, choose the **semester** (default: the current one), the **view** –
-*teacher*, *room* or *student* – and then the person or room.
+*teacher*, *room* or *student* – and then the person or room. The lists offer all rooms and the teachers or students of
+the courses in this semester that you may see; if you are entered as a teacher yourself (field *User account*), that
+teacher is preselected.
 
 - Each course appears as a **coloured block** on its weekday, from start to end; the colour stands for the subject
   (legend below the grid).
@@ -101,7 +103,8 @@ Under **Music school › Teaching › Record attendance** – or with the clipbo
 the attendance of a lesson on one page.
 
 - At the top, choose the **lesson**; the list shows the lessons of its semester, e.g. “Mo 17.08.2026 · Klavier Mia ·
-  Mia Huber”. Without a preset, today's next lesson is chosen, otherwise the most recent past one.
+  Mia Huber”. Without a preset, today's next lesson is chosen, otherwise the most recent past one –
+  among your own lessons if you are entered as a teacher.
 - Below are all **actively enrolled** students of the course with three buttons *present* (default), *excused* and
   *unexcused* and a **remark**. **All present** resets all rows to *present*.
 - Attendance already recorded is loaded – also for students who are no longer actively enrolled (marked as such).
@@ -124,10 +127,15 @@ Nobody moves up automatically: agree with the families who gets the place, then 
 
 | Permission | Effect |
 |---|---|
-| Music school: planning: View timetable | page *Timetable* (plus the permission to view courses) |
+| Music school: planning: View timetable | page *Timetable* (plus the permission to view courses and enrollments) |
 | Music school: planning: Roll over semester | buttons *Roll over semester* (plus the permission to create courses and enrollments) |
 | Music school: planning: Generate lessons | buttons *Generate lessons* (plus the permission to create lessons) |
-| Music school: planning: Record attendance | page *Record attendance* (plus the permission to view attendance; to save, to create and edit it) |
+| Music school: planning: Record attendance | page *Record attendance* (plus the permission to view lessons, courses, enrollments and attendance; to save, to create and edit attendance) |
+
+**Row permissions:** Timetable, Record attendance and *Generate lessons* for a whole semester only show or use the
+courses, lessons, enrollments and attendance your roles let you see – a teacher restricted to “own courses only” thus
+sees only their own teaching. If you lack the permission to view one of the required tables, the page names it. Roll
+over semester, the conflict check and the waiting-list notice always take all courses into account.
 
 The conflict check and the waiting-list notice apply to everyone who edits courses and enrollments – they need no
 permission of their own.

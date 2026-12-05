@@ -45,7 +45,9 @@ Tage – und erfassen die Präsenzen einer Lektion auf einer Seite.
 Jede Lehrperson hat im Feld **Benutzerkonto** ihren SAFT-Benutzer (Demo: `vorname.nachname@musikschule.example`).
 Mit der Rolle **Lehrperson** sieht sie nur ihren eigenen Unterricht: ihre Kurse mit Lektionen, Anmeldungen und
 Präsenzen, die Schülerinnen und Schüler dieser Kurse und bei den Lehrpersonen nur sich selbst; dazu die Stammdaten.
-Präsenzen kann sie erfassen und ändern, aber nur in ihren eigenen Lektionen. Rechnungen, Zahlungen, Mietverträge und
+Präsenzen kann sie erfassen und ändern, aber nur in ihren eigenen Lektionen. Ist das Plugin **Musikschule: Planung**
+installiert, hat sie ab Version 1.8 der App auch den **Stundenplan** und **Präsenz erfassen** – beide mit ihrem
+Unterricht und mit ihr bzw. ihrer nächsten Lektion vorgewählt. Rechnungen, Zahlungen, Mietverträge und
 Kontaktpersonen sieht sie nicht.
 
 Ausprobieren ohne Passwort: Als Administrator oben rechts im Benutzermenü **Ansicht als Rolle …** wählen, die Rollen

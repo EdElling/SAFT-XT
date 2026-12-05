@@ -36,7 +36,8 @@ use RuntimeException;
  *
  * Lehrpersonen (1.7, B-134): Jede Demo-Lehrperson bekommt einen Benutzer vorname.nachname@musikschule.example mit den
  * Rollen „benutzer“ und „Lehrperson“ (Zeilenrechte: nur eigene Kurse, Lektionen, Anmeldungen, Präsenzen, Schüler),
- * eingetragen im Feld „Benutzerkonto“. Passwort aus DEMO_USER_PASSWORD, sonst zufällig.
+ * eingetragen im Feld „Benutzerkonto“. Passwort aus DEMO_USER_PASSWORD, sonst zufällig. Ab 1.8 (B-197) hat die Rolle
+ * auch Stundenplan und Präsenz erfassen des Plugins „Musikschule: Planung“, die Rolle „Musikschule“ alle Plugin-Rechte.
  */
 class MusikschuleDemoSeeder extends Seeder
 {

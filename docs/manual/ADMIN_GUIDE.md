@@ -1856,7 +1856,9 @@ app; the demo data create one app each (Shop, Warehouse, Research). “Existing 
 example. The table *Teachers* has the user field **User account**; the role **Lehrperson** (teacher) sees only its own
 courses (`lehrperson.benutzer = user()`), their lessons, enrolments and attendance (`master(…)`), the students enrolled
 in them (`exists(musikschule_anmeldungen, …)`) and its own teacher record; it may record attendance and does not see
-invoices, payments, rental contracts or contact persons. The demo seeder creates one user per teacher,
+invoices, payments, rental contracts or contact persons. From version 1.8 the role also has the permissions
+*Timetable* and *Record attendance* of the plugin *Music school: planning*; both pages then show only the teacher's own
+teaching. The demo seeder creates one user per teacher,
 `firstname.lastname@musikschule.example`, with the roles *benutzer* and *Lehrperson*, and enters it in the teacher's
 record. The password comes from `DEMO_USER_PASSWORD` in `.env` ([sysadmin guide](SYSADMIN_GUIDE.md)), otherwise it is
 random. Without signing in as a teacher: **View as role …** with *Lehrperson* and as person e.g. *Luca Moretti*

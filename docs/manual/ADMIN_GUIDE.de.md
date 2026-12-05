@@ -1930,7 +1930,8 @@ vollständigen Beispiel. Die Tabelle *Lehrpersonen* hat das Benutzer-Feld **Benu
 sieht nur die eigenen Kurse (`lehrperson.benutzer = user()`), deren Lektionen, Anmeldungen und Präsenzen
 (`master(…)`), die angemeldeten Schülerinnen und Schüler (`exists(musikschule_anmeldungen, …)`) und den eigenen
 Datensatz bei den Lehrpersonen; Präsenzen darf sie erfassen, Rechnungen, Zahlungen, Mietverträge und Kontaktpersonen
-sieht sie nicht. Der Demo-Seeder legt je Lehrperson einen Benutzer `vorname.nachname@musikschule.example` mit den
+sieht sie nicht. Ab Version 1.8 hat die Rolle auch die Rechte *Stundenplan* und *Präsenz erfassen* des Plugins
+*Musikschule: Planung*; beide Seiten zeigen dann nur den eigenen Unterricht. Der Demo-Seeder legt je Lehrperson einen Benutzer `vorname.nachname@musikschule.example` mit den
 Rollen *benutzer* und *Lehrperson* an und trägt ihn bei der Lehrperson ein. Das Passwort kommt aus
 `DEMO_USER_PASSWORD` in der `.env` ([Sysadmin-Handbuch](SYSADMIN_GUIDE.de.md)), sonst ist es zufällig. Ohne
 Anmeldung als Lehrperson: **Ansicht als Rolle …** mit *Lehrperson* und als Person z. B. *Luca Moretti*

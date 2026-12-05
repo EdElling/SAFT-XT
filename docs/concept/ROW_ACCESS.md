@@ -1,6 +1,6 @@
 # Konzept: Rechte auf Zeilenebene in SAFT XT
 
-Stand: 05.12.2026 (Nachträge B-209 E2, B-198; B-134: Musikschule-Demo mit Benutzer-Feld und Rolle „Lehrperson“, App 1.7) · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 für
+Stand: 05.12.2026 (Nachträge B-209 E2, B-198; B-134: Musikschule-Demo mit Benutzer-Feld und Rolle „Lehrperson“, App 1.7; B-197: Seiten von `musikschule-planung` mit Zeilenrechten, App 1.8) · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 für
 v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b, Z2a, Z2b, Z2c, Z2d und Z3a am 30.11.2026, Z3b und Z3c am 01.12.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14, 16, 17, 18, 19, 20, 21, 22 und 23), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3c als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
 27.11.2026, ergänzt um Hierarchien (Abschnitt 5) und Datenstufen des KI-Agenten (Abschnitt 10) · Backlog: B-020
 (Grundlage für B-134, umgesetzt 05.12.2026 mit den Beispielen aus 4.1 ohne `me()`) · Architekturentscheidungen Nr. 37–41
@@ -347,6 +347,15 @@ aber ein stillschweigend falsches Ergebnis statt einer Meldung. Darum steht ein 
 Listener auf eine für die Person eingeschränkte Tabelle liest (einmal je Request, Plugin und Tabelle), und
 Changelog, Entwicklerhandbuch und die Beispiel-Plugins nennen das ausdrücklich.
 
+**Beispiel `musikschule-planung` 1.3.0 (B-197, 05.12.2026):** Die Seiten *Stundenplan* und *Präsenz erfassen* sowie
+„Lektionen erzeugen“ für ein Semester lesen Personen-Daten (Kurse, Lektionen, Anmeldungen, Präsenzen) mit Rechten,
+also gefiltert, und verlangen dafür das Tabellenrecht *sehen*; fehlt es, nennt die Seite die Tabellen statt eines
+Fehlers. Stammdaten und Namen (Semester, Ferien, Kursarten, Räume, Fächer, Lehrpersonen, Schüler) bleiben ohne Rechte,
+damit das Raster beschriftet ist; die Auswahl Lehrperson bzw. Schüler im Stundenplan zeigt aber nur Personen aus den
+sichtbaren Kursen. Listener, Fortschreibung und die Suche nach vorhandenen Lektionen bleiben ohne Rechte. Vorgewählt
+ist die Lehrperson der angemeldeten Person (Feld `benutzer`, App ab 1.7). Die Musikschule-Demo 1.8 gibt der Rolle
+„Lehrperson“ die Plugin-Rechte Stundenplan und Präsenz.
+
 **KI:** Der KI-App-Designer kennt den Feldtyp „Benutzer“. Agenten mit Werkzeugen gibt es noch nicht
 ([AI_AGENTS.md](AI_AGENTS.md)); ihre Lesestellen werden mit `scope: person` eingetragen (Abschnitt 10).
 
@@ -641,9 +650,9 @@ Begründung und hält das im Abschnitt „Ergebnis“ des Etappen-Issues fest.
     - **Z2c-l** Beispiel-Plugins: Listener (`LockArticleNumber`, `StockLedger`, `MinimumStockAlert`, `School`,
       `WaitingListHint`, `RoomCapacityHint`) lesen mit `withoutAuthorization()` und nennen das Risiko im Kommentar.
       `lager-tafel` liest auf Seiten mit Rechten (gefiltert), `lager-umbuchung` nur in Listenern. Die Seiten *Stundenplan*
-      und *Präsenz erfassen* von `musikschule-planung` zeigen Kurse, Lektionen und Anmeldungen ohne Zeilenrechte; die
-      Umstellung (Personen-Daten mit Rechten, Stammdaten ohne; verlangt das Tabellenrecht *sehen*) ist
-      EdElling/SAFT-XT-planung#138 (B-197, nach Z2d, v0.13.0), hier nur der Kommentar.
+      und *Präsenz erfassen* von `musikschule-planung` zeigten Kurse, Lektionen und Anmeldungen ohne Zeilenrechte; die
+      Umstellung (Personen-Daten mit Rechten, Stammdaten ohne; verlangt das Tabellenrecht *sehen*) ist mit
+      EdElling/SAFT-XT-planung#138 (B-197) am 05.12.2026 umgesetzt (Abschnitt 7).
     - **Z2c-m** Die Entdoppelung des Hinweises liegt im `PluginListenerScope` (je Request bzw. Arbeit), nicht im Dienst
       `RowAccess`.
     - **Ergebnis Teil A (30.11.2026):** Z2c-a bis Z2c-g umgesetzt. In der Sitzung dazu entschieden: Der Join für die

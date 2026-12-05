@@ -7,6 +7,8 @@ namespace Saft\MusikschulePlanung\Tests;
 use App\Apps\Definition\AppInstaller;
 use App\Filament\Pages\DynamicDataPage;
 use App\Models\DynamicRecord;
+use App\Models\Role;
+use App\Models\User;
 use App\Plugins\Api\RecordRejected;
 use App\Plugins\Api\Saft;
 use App\Plugins\Testing\PluginTestCase;
@@ -30,7 +32,8 @@ class MusikschulePlanungTest extends PluginTestCase
     private function school(): void
     {
         $admin = $this->actingAsSuperAdmin();
-        app(AppInstaller::class)->install(app(MusikschuleDemoSeeder::class)->appDefinition(), null, $admin);
+        // Aktiv, damit Datenrechte auch für Personen ohne Super-Admin gelten (Lehrperson, fehlende Tabellenrechte).
+        app(AppInstaller::class)->install(app(MusikschuleDemoSeeder::class)->appDefinition(), null, $admin)->forceFill(['is_active' => true])->save();
 
         $insert = fn (string $table, array $values): int => (int) DynamicRecord::forTableName('musikschule_'.$table)->create($values)->getKey();
         $this->ids = [
@@ -330,11 +333,80 @@ class MusikschulePlanungTest extends PluginTestCase
 
         $this->get(Stundenplan::getUrl())->assertForbidden();
 
-        $this->actingWithPermissions([MusikschulePlanungPlugin::ID.'.timetable']);
-        $this->get(Stundenplan::getUrl())->assertOk()->assertSee('Sie dürfen die Kurse nicht sehen.');
+        // Ohne Tabellenrecht: Meldung mit den fehlenden Tabellen statt eines Fehlers (mit Rechten verlangt query() sehen).
+        $this->actingWithPermissions([MusikschulePlanungPlugin::ID.'.timetable', 'data.'.School::COURSES.'.view']);
+        $this->get(Stundenplan::getUrl())->assertOk()->assertSee('Dafür fehlt Ihnen das Recht zum Sehen von: Anmeldungen.');
         $this->get(Praesenz::getUrl())->assertForbidden();
 
         $this->actingWithPermissions([MusikschulePlanungPlugin::ID.'.attendance', 'data.'.School::ATTENDANCE.'.view']);
-        $this->get(Praesenz::getUrl())->assertOk();
+        $this->get(Praesenz::getUrl())->assertOk()->assertSee('Dafür fehlt Ihnen das Recht zum Sehen von: Lektionen, Kurse, Anmeldungen.');
+    }
+
+    /**
+     * Lehrperson Keller mit der Rolle „Lehrperson“ der Demo (Zeilenrechte „nur eigene Kurse“, B-134) und ein zweiter Kurs
+     * von Moretti mit Lektion und Anmeldung.
+     *
+     * @return array{0: DynamicRecord, 1: DynamicRecord} Lektionen von Moretti und Keller
+     */
+    private function teacherKeller(): array
+    {
+        $this->travelTo('2026-11-21 10:00:00');
+        $this->school();
+        $moretti = $this->course('Klavier Mia', 'mo', '16:00');
+        $keller = $this->course('Gesang Leo', 'mi', '16:00', ['lehrperson' => $this->ids['keller'], 'fach' => $this->ids['gesang'], 'raum' => $this->ids['saal']]);
+        $this->enrol($moretti, 'mia');
+        $this->enrol($keller, 'leo');
+        $lesson = static fn (DynamicRecord $course, string $date, int $teacher): DynamicRecord => DynamicRecord::forTableName(School::LESSONS)
+            ->create(['kurs' => $course->getKey(), 'datum' => $date, 'dauer_minuten' => 45, 'lehrperson' => $teacher]);
+        $lessons = [$lesson($moretti, '2026-11-16', $this->ids['moretti']), $lesson($keller, '2026-11-18', $this->ids['keller'])];
+
+        $user = User::factory()->create();
+        $user->assignRole([User::ROLE_DEFAULT, Role::query()->where('name', MusikschuleDemoSeeder::TEACHER_ROLE)->sole()]);
+        DynamicRecord::forTableName(School::TEACHERS)->newQuery()->findOrFail($this->ids['keller'])->update(['benutzer' => $user->id]);
+        $this->actingAs($user);
+
+        return $lessons;
+    }
+
+    /** B-197: Präsenz erfassen liest mit Zeilenrechten und wählt die Lektion der eigenen Lehrperson vor. */
+    public function test_attendance_shows_only_the_lessons_of_the_teacher(): void
+    {
+        [$foreign, $own] = $this->teacherKeller();
+
+        $page = Livewire::test(Praesenz::class)->assertOk()->assertSet('data.lektion', $own->getKey());
+        $this->assertSame([(int) $own->getKey()], array_keys($page->invade()->lessonOptions()));
+        $this->assertSame(['Leo Huber'], array_column($page->get('entries'), 'name'));
+
+        // Fremde Lektion über die Adresse: nichts gewählt, keine fremden Schüler.
+        Livewire::withQueryParams(['lektion' => $foreign->getKey()])->test(Praesenz::class)
+            ->assertSet('data.lektion', null)->assertSet('entries', []);
+    }
+
+    /** Wer alles sieht und als Lehrperson eingetragen ist, bekommt trotzdem die eigene Lektion vorgewählt. */
+    public function test_attendance_preselects_the_lesson_of_the_users_teacher(): void
+    {
+        [$moretti] = $this->teacherKeller();
+        $admin = $this->actingAsSuperAdmin();
+        DynamicRecord::forTableName(School::TEACHERS)->newQuery()->findOrFail($this->ids['moretti'])->update(['benutzer' => $admin->id]);
+
+        // Ohne Eintrag wäre es die letzte Lektion vor heute (Keller, 18.11.).
+        Livewire::test(Praesenz::class)->assertSet('data.lektion', $moretti->getKey());
+    }
+
+    /** B-197: Stundenplan liest mit Zeilenrechten; Auswahl nur aus den sichtbaren Kursen, die eigene Lehrperson vorgewählt. */
+    public function test_timetable_shows_only_the_courses_of_the_teacher(): void
+    {
+        $this->teacherKeller();
+
+        $page = Livewire::test(Stundenplan::class)->assertOk()->assertSet('data.auswahl', $this->ids['keller']);
+        $this->assertSame([$this->ids['keller'] => 'Sarah Keller'], $page->invade()->choices(Stundenplan::TEACHER, $this->ids['hs']));
+        $this->assertSame(['Gesang Leo'], array_column($page->instance()->timetable()['days']['mi'], 'name'));
+
+        $page->set('data.ansicht', Stundenplan::STUDENT)->assertSet('data.auswahl', $this->ids['leo']);
+        $this->assertSame([$this->ids['leo'] => 'Leo Huber'], $page->invade()->choices(Stundenplan::STUDENT, $this->ids['hs']));
+
+        // Raum: alle Räume wählbar, im Raster nur die eigenen Kurse.
+        $page->set('data.ansicht', Stundenplan::ROOM)->set('data.auswahl', $this->ids['raum1']);
+        $this->assertSame([], array_merge(...array_values($page->instance()->timetable()['days'])));
     }
 }

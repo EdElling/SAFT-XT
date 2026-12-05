@@ -23,8 +23,8 @@ use Saft\MusikschulePlanung\School;
  * vorhandene Präsenzen werden geladen – auch von Schülern, die inzwischen nicht mehr aktiv angemeldet sind. Speichern
  * legt fehlende Präsenzen an und ändert geänderte, ohne Doppel, in einer Transaktion.
  *
- * Liest ohne Rechteprüfung und damit ohne Zeilenrechte (API 1.13): Eine Lehrperson mit der Einschränkung „nur eigene
- * Kurse“ sieht hier noch alle Lektionen – Umstellung in EdElling/SAFT-XT-planung#138.
+ * Lektionen, Kurse, Anmeldungen und Präsenzen liest die Seite mit Rechten (B-197): Eine Lehrperson mit der Einschränkung
+ * „nur eigene Kurse“ sieht nur ihre Lektionen; vorgewählt ist die nächste Lektion der Lehrperson der angemeldeten Person.
  */
 final class Praesenz extends Page
 {
@@ -33,6 +33,9 @@ final class Praesenz extends Page
     public const array STATUSES = ['anwesend', 'entschuldigt', 'unentschuldigt'];
 
     private const string T = 'musikschule-planung::planung.attendance.';
+
+    /** Tabellen, die die Seite mit Rechten liest (Tabellenrecht sehen nötig). */
+    public const array READS = [School::LESSONS, School::COURSES, School::ENROLMENTS, School::ATTENDANCE];
 
     protected static ?string $slug = 'musikschule-praesenz';
 
@@ -63,25 +66,43 @@ final class Praesenz extends Page
 
     private function ready(): bool
     {
-        return $this->school()->available() && Saft::table(School::ATTENDANCE)->can('view');
+        return $this->school()->available() && $this->missingRights() === [];
+    }
+
+    /** @return list<string> Bezeichnungen der Tabellen, die die Person sehen müsste, aber nicht darf */
+    public function missingRights(): array
+    {
+        return collect(self::READS)->map(static fn (string $t) => Saft::table($t))
+            ->reject(static fn ($t): bool => $t->can('view'))->map(static fn ($t): string => $t->label())->values()->all();
     }
 
     public function mount(): void
     {
-        $lesson = request()->integer('lektion') ?: ($this->ready() ? $this->defaultLesson() : null);
+        $requested = request()->integer('lektion');
+        $lesson = ! $this->ready() ? null
+            : ($requested > 0 ? Saft::table(School::LESSONS)->find($requested)?->getKey() : $this->defaultLesson());
         $this->form->fill(['lektion' => $lesson]);
         $this->load();
     }
 
-    /** Die nächste Lektion von heute, sonst die letzte vor heute, sonst die erste. */
+    /**
+     * Unter den sichtbaren Lektionen – bevorzugt denen der Lehrperson der angemeldeten Person – die nächste von heute,
+     * sonst die letzte vor heute, sonst die erste.
+     */
     private function defaultLesson(): ?int
     {
         $today = now()->toDateString();
-        $lessons = Saft::table(School::LESSONS)->withoutAuthorization()->query();
+        $lessons = Saft::table(School::LESSONS)->query();
+        $own = $this->school()->teacherOfUser();
+
+        if ($own !== null && (clone $lessons)->where('lehrperson', $own)->exists()) {
+            $lessons->where('lehrperson', $own);
+        }
+
         $todays = (clone $lessons)->whereDate('datum', $today)->get();
 
         if ($todays->isNotEmpty()) {
-            $times = Saft::table(School::COURSES)->withoutAuthorization()->query()->whereIn('id', $todays->pluck('kurs'))->pluck('uhrzeit', 'id');
+            $times = Saft::table(School::COURSES)->query()->whereIn('id', $todays->pluck('kurs'))->pluck('uhrzeit', 'id');
             $now = School::minutes(now()->format('H:i')) ?? 0;
             $sorted = $todays->sortBy(static fn (DynamicRecord $l): int => School::minutes($times[(int) $l->getAttribute('kurs')] ?? null) ?? 0);
             $next = $sorted->first(static fn (DynamicRecord $l): bool => (School::minutes($times[(int) $l->getAttribute('kurs')] ?? null) ?? 0) + (int) $l->getAttribute('dauer_minuten') >= $now) ?? $sorted->last();
@@ -116,28 +137,28 @@ final class Praesenz extends Page
                 ->warning()]);
         }
 
-        if (! Saft::table(School::ATTENDANCE)->can('view')) {
-            return $schema->components([Callout::make(__(self::T.'no_rights'))->danger()]);
+        if (($missing = $this->missingRights()) !== []) {
+            return $schema->components([Callout::make(__(self::T.'no_rights', ['tables' => implode(', ', $missing)]))->danger()]);
         }
 
         return $schema->components([EmbeddedSchema::make('form')]);
     }
 
     /**
-     * Lektionen des Semesters der gewählten (bzw. des laufenden Semesters), nach Datum: „Mo 17.08.2026 · Kurs · Lehrperson“.
+     * Sichtbare Lektionen des Semesters der gewählten (bzw. des laufenden Semesters), nach Datum: „Mo 17.08.2026 · Kurs · Lehrperson“.
      *
      * @return array<int, string>
      */
     private function lessonOptions(): array
     {
-        $courses = Saft::table(School::COURSES)->withoutAuthorization()->query()->get()->keyBy(static fn (DynamicRecord $c): int => (int) $c->getKey());
+        $courses = Saft::table(School::COURSES)->query()->get()->keyBy(static fn (DynamicRecord $c): int => (int) $c->getKey());
         $selected = $this->lesson();
         $semester = $selected !== null ? (int) $courses[(int) $selected->getAttribute('kurs')]?->getAttribute('semester') : $this->school()->currentSemester();
         $ids = $courses->filter(static fn (DynamicRecord $c): bool => (int) $c->getAttribute('semester') === $semester)->keys()->all();
         $teachers = $this->school()->teachers();
         $days = __('musikschule-planung::planung.short_days');
 
-        return Saft::table(School::LESSONS)->withoutAuthorization()->query()->whereIn('kurs', $ids)->orderBy('datum')->orderBy('id')->get()
+        return Saft::table(School::LESSONS)->query()->whereIn('kurs', $ids)->orderBy('datum')->orderBy('id')->get()
             ->mapWithKeys(static function (DynamicRecord $l) use ($courses, $teachers, $days): array {
                 $date = School::date($l, 'datum');
                 $course = $courses[(int) $l->getAttribute('kurs')] ?? null;
@@ -152,7 +173,7 @@ final class Praesenz extends Page
     {
         $id = (int) ($this->data['lektion'] ?? 0);
 
-        return $id > 0 && $this->ready() ? Saft::table(School::LESSONS)->withoutAuthorization()->find($id) : null;
+        return $id > 0 && $this->ready() ? Saft::table(School::LESSONS)->find($id) : null;
     }
 
     /** Einträge der gewählten Lektion laden: aktive Anmeldungen (Vorgabe anwesend) und vorhandene Präsenzen. */
@@ -166,14 +187,14 @@ final class Praesenz extends Page
         }
 
         $students = $this->school()->students();
-        $active = Saft::table(School::ENROLMENTS)->withoutAuthorization()->query()->where('kurs', $lesson->getAttribute('kurs'))
+        $active = Saft::table(School::ENROLMENTS)->query()->where('kurs', $lesson->getAttribute('kurs'))
             ->where('status', 'aktiv')->pluck('schueler')->map(static fn (mixed $id): int => (int) $id)->all();
 
         foreach ($active as $student) {
             $this->entries[$student] = ['name' => $students[$student] ?? '?', 'status' => 'anwesend', 'bemerkung' => '', 'active' => true, 'record' => null];
         }
 
-        foreach (Saft::table(School::ATTENDANCE)->withoutAuthorization()->query()->where('lektion', $lesson->getKey())->orderBy('id')->get() as $p) {
+        foreach (Saft::table(School::ATTENDANCE)->query()->where('lektion', $lesson->getKey())->orderBy('id')->get() as $p) {
             $student = (int) $p->getAttribute('schueler');
             $this->entries[$student] = [
                 'name' => $students[$student] ?? '?',

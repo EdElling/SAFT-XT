@@ -1950,8 +1950,9 @@ iniziano senza app; i dati demo creano ciascuno la propria app (Negozio, Magazzi
 riga con un esempio completo. La tabella *Docenti* ha il campo utente **Account utente**; il ruolo **Lehrperson**
 (docente) vede solo i propri corsi (`lehrperson.benutzer = user()`), le relative lezioni, iscrizioni e presenze
 (`master(…)`), gli allievi iscritti (`exists(musikschule_anmeldungen, …)`) e il proprio record di docente; può
-registrare le presenze e non vede fatture, pagamenti, contratti di noleggio né persone di contatto. Il seeder della
-demo crea per ogni docente un utente `nome.cognome@musikschule.example` con i ruoli *benutzer* e *Lehrperson* e lo
+registrare le presenze e non vede fatture, pagamenti, contratti di noleggio né persone di contatto. Dalla versione 1.8
+il ruolo ha anche i diritti *Orario* e *Registrare le presenze* del plugin *Scuola di musica: pianificazione*; le due
+pagine mostrano allora solo il proprio insegnamento. Il seeder della demo crea per ogni docente un utente `nome.cognome@musikschule.example` con i ruoli *benutzer* e *Lehrperson* e lo
 inserisce nel record del docente. La password proviene da `DEMO_USER_PASSWORD` nel `.env`, altrimenti è casuale. Senza
 accedere come docente: **Visualizza come ruolo …** con *Lehrperson* e come persona p. es. *Luca Moretti* (vedi *Visualizza come ruolo e persona* nel [capitolo 2](#2-ruoli-e-diritti)).
 
