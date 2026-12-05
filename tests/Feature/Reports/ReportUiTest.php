@@ -156,7 +156,8 @@ class ReportUiTest extends DynamicDataTestCase
 
         $report = Report::query()->where('name', 'Bestellungen sortiert')->sole();
         $keys = $report->definition['show'];
-        $this->assertSame([['key' => $keys[1], 'dir' => 'asc'], ['key' => $keys[0], 'dir' => 'asc']], $report->definition['sort']);
+        // assertEquals: MySQL ordnet die Schlüssel einer JSON-Spalte selbst; die Reihenfolge der Stufen zählt weiter.
+        $this->assertEquals([['key' => $keys[1], 'dir' => 'asc'], ['key' => $keys[0], 'dir' => 'asc']], $report->definition['sort']);
 
         Livewire::test(ReportDesigner::class, ['record' => $report->getRouteKey()])
             ->assertSet('state.sort', [['token' => 'row:1', 'dir' => 'asc'], ['token' => 'row:0', 'dir' => 'asc']])
