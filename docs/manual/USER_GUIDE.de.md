@@ -677,7 +677,7 @@ wenn Ihre Rolle das Recht *Dokumente: erzeugen* hat.
 
 Das PDF steht auf dem Briefpapier Ihrer Organisation, mit Adressfeld für Fensterkuverts und Seitenzahlen. Zahlen, Daten
 und Auswahlwerte erscheinen in der Sprache der Vorlage bzw. des Datensatzes; ob Zahlen in Schweizer Schreibweise
-(1'234.50) oder wie in der Sprache (1.234,50) stehen, legt die Administration in den Globalen Einstellungen fest.
+(1'234.50) oder wie in der Sprache (1.234,50) stehen, legt die Administration in den Globalen Einstellungen (Reiter Sprachen) fest.
 
 **Abgelegte Dokumente** sind schreibgeschützt: Ein erneutes Erstellen legt eine **neue Fassung** daneben
 (`Rechnung-V-2025-001 (2).pdf`), überschrieben wird nie. Aus dem Dateifeld entfernen darf ein solches Dokument nur, wer

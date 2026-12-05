@@ -875,6 +875,13 @@ predefinita.
 
 **Amministrazione → Applicazione → Impostazioni globali**
 
+La pagina ha cinque schede: **Generale**, **Lingue**, **Assistenti IA**, **E-mail** e **Web cron**. **Salva** sotto le
+schede salva tutte le schede insieme. La scheda scelta resta aperta dopo il salvataggio e figura nell’indirizzo (ad es.
+`…/app-settings?tab=mail`), così un link o il ricaricamento della pagina la riapre. Se un dato è errato, si apre la
+scheda con l’errore.
+
+**Generale:** nome visualizzato, logo e schema di colori.
+
 | Impostazione | Significato |
 |---|---|
 | **Nome visualizzato dell’applicazione** | Al massimo 60 caratteri. Compare nell’intestazione, nella scheda del browser, nella pagina di accesso e come mittente delle e-mail |
@@ -898,10 +905,10 @@ pulsanti, il testo bianco vi raggiunge solo 4,1:1). Il contrasto elevato è un�
 | **Lingua predefinita** | Vale quando né l’account né il browser scelgono una lingua attiva; deve essere attiva. In essa le denominazioni sono obbligatorie. Se manca un testo in un’altra lingua, appare nella lingua predefinita, altrimenti in una lingua esistente. Il valore iniziale proviene da `APP_LOCALE` del `.env` all’installazione; in seguito conta solo questa impostazione. Un cambio non modifica i testi salvati |
 | **Formato dei numeri nei documenti** | Numeri e date lunghe in PDF e DOCX: **Svizzera** (1'234.50, in francese 1 234,50; predefinito) o **Come la lingua del documento** (1.234,50). La visualizzazione in elenchi e dettagli segue ancora l’impostazione personale di ogni persona ([Guida utente, capitolo 3](USER_GUIDE.it.md#3-interfaccia-e-dashboard)) |
 
-La sezione **Assistente IA per i report** configura provider, modello e chiave delle funzioni IA (vedere
+La scheda **Assistenti IA** configura provider, modello e chiave delle funzioni IA (vedere
 [capitolo 13](#13-funzioni-ia)).
 
-**Invio di e-mail:** server di posta per tutte le e-mail di SAFT – «reimpostare la password» e documenti per e-mail
+**E-mail:** server di posta per tutte le e-mail di SAFT – «reimpostare la password» e documenti per e-mail
 ([capitolo 16](#16-documenti)). Una riga in alto mostra cosa vale (p. es. «Attivo: SMTP mail.example.ch, porta 587 ·
 mittente fattura@example.ch · impostato qui»). I campi vuoti riprendono i valori dal `.env`; non appena qui è inserito
 un **server SMTP**, vale al posto di `MAIL_MAILER` del `.env`.
@@ -917,6 +924,9 @@ un **server SMTP**, vale al posto di `MAIL_MAILER` del `.env`.
 **Verificare la connessione** si connette con i valori del modulo (anche non salvati), verifica cifratura, accesso e
 indirizzo mittente e poi interrompe – non viene inviato nulla. Il messaggio indica la causa: server non raggiungibile,
 cifratura fallita, accesso rifiutato o indirizzo mittente rifiutato, con la risposta del server.
+
+**Web cron:** attività pianificate senza servizio cron sul server – token, indirizzo, budget di tempo e ultima
+chiamata (vedere [capitolo 12](#12-attività-pianificate)).
 
 ## 8. Registro modifiche
 
@@ -1334,7 +1344,7 @@ offre cron, tramite il web cron (vedere
 [Amministrazione di sistema](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)). Se mancano entrambi, sopra l’elenco
 compare «Le attività pianificate al momento non vengono eseguite».
 
-**Configurare il web cron:** nelle **impostazioni globali**, sezione **Web cron**, **Genera token** crea un token e
+**Configurare il web cron:** nelle **impostazioni globali**, scheda **Web cron**, **Genera token** crea un token e
 attiva il web cron. Il token e l’indirizzo con il token vengono poi mostrati **una sola volta** per essere copiati;
 dopo aver lasciato la pagina il token può solo essere rinnovato (quello vecchio non è più valido da subito) o
 eliminato. Presso il servizio esterno inserite l’indirizzo e inviate il token nell’intestazione
@@ -1420,7 +1430,7 @@ risultato arriva nell’editor o nel modulo, vi viene controllato e diventa effe
 1. **Preparare il provider:** per Anthropic creare una chiave API nella Claude Console (*API Keys*); un abbonamento
    Claude (Pro/Max) da solo non basta, l’API viene fatturata separatamente in base al consumo. In alternativa Amazon
    Bedrock o Google Vertex AI (configurazione vedere [Amministrazione di sistema](SYSADMIN_GUIDE.md#5-ai-functions)).
-2. **Amministrazione → Applicazione → Impostazioni globali → Assistente IA per i report:**
+2. **Amministrazione → Applicazione → Impostazioni globali → scheda Assistenti IA:**
 
    | Impostazione | Significato |
    |---|---|

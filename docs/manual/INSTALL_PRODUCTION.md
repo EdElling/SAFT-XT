@@ -283,7 +283,7 @@ Check in the browser: **https://saft.example.com** redirects to `/admin` and sho
 ## 7. First sign-in and basic settings
 
 1. Sign in with `ADMIN_EMAIL` and the password.
-2. **Administration → Application → Global settings:** set the display name and colour scheme
+2. **Administration → Application → Global settings:** set the display name and colour scheme in the “General” tab
    ([Administrator guide, chapter 7](ADMIN_GUIDE.md#7-global-settings)).
 3. **Administration → Users and access → Authentication:** choose the sign-in mode, switch on *Offer “Forgot password”* if needed
    ([Administrator guide, chapter 5](ADMIN_GUIDE.md#5-authentication)).
@@ -402,7 +402,7 @@ backup into a new database and point `PGSQL_DATABASE` or `MYSQL_DATABASE` in `.e
 | Links or redirects show `http://` instead of `https://`, the activity log always shows the same IP address | HTTPS ends before the server (load balancer): set `TRUSTED_PROXIES` (step 4), then `php artisan optimize`. |
 | After switching back to http, the browser still insists on HTTPS | HSTS: after one visit over HTTPS, the browser remembers this for a year. Keep HTTPS; only if there is really no other way, set `SECURITY_HSTS=false` and clear the site data in the browser ([System administration guide, chapter 3](SYSADMIN_GUIDE.md#3-updates-and-security)). |
 | "Page expired" (419) after signing in | `SESSION_SECURE_COOKIE=true` without HTTPS, or `APP_URL` does not match the address used. |
-| Emails do not arrive | In the global settings under “Email sending”, use **Check connection** – the message names the cause. The sender address must suit the server (with GMX, Gmail and others the account’s address, with your own domain with SPF/DKIM). |
+| Emails do not arrive | In the global settings, “Email” tab, use **Check connection** – the message names the cause. The sender address must suit the server (with GMX, Gmail and others the account’s address, with your own domain with SPF/DKIM). |
 | `db:backup` reports "Sicherung fehlgeschlagen" (backup failed) | The message behind it names the reason: program missing (path in `…_DUMP_BINARY`), older than the database server (`server version mismatch`, `Error in field count`) or may not connect. With MySQL and MariaDB, `DB_BACKUP_METHOD=php` helps, otherwise the provider's backup. |
 
 ---
@@ -482,7 +482,7 @@ cd ~/saft && /opt/RZphp84/bin/php-cli artisan schedule:run
 ```
 
 This also runs the daily backup and the clean-up of backups. For coarser intervals and for plans without cron jobs
-(then through the web cron, set up in the global settings or with `WEB_CRON_TOKEN`) see
+(then through the web cron, set up in the global settings, “Web cron” tab, or with `WEB_CRON_TOKEN`) see
 [System administration, chapter 4](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron).
 
 **Reset a public demo every night:** `DEMO_RESET=true` in `.env`, then `php artisan optimize`, and switch on the task

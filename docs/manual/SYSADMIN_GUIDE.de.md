@@ -47,7 +47,7 @@ und [Anhang C](INSTALL_PRODUCTION.de.md) (Produktionsserver, z. B. ein Managed S
 | Höchstzahl der Zeilen je Datenimport in eine bestehende Tabelle ändern (Vorgabe 100'000, `0` = ohne Grenze); bis `APP_DATA_IMPORT_CHECK_ROWS` Zeilen (Vorgabe 2000) prüft der Assistent die Datei schon im Dialog, darüber erst die Arbeit | `APP_DATA_IMPORT_MAX_RECORD_ROWS=100000` in der `.env` |
 | Höchstzahl der Datensätze je Kopie samt mitkopierten Kind-Datensätzen ändern (Vorgabe 1000) | `APP_DATA_COPY_MAX_RECORDS=1000` in der `.env` |
 | Höchstzahl der Datensätze je Sammeländerung, Sammel-Löschen und Sammel-Wiederherstellen ändern (Vorgabe 5000, `0` = ohne Grenze; die Sammeländerung läuft als Arbeit in Blöcken von 100 Datensätzen) | `APP_DATA_BULK_MAX=5000` in der `.env` |
-| Mailserver für alle E-Mails (Passwort zurücksetzen, Dokumente): in den globalen Einstellungen („E-Mail-Versand“, Passwort verschlüsselt, „Verbindung prüfen“) oder in der `.env`; ein Server in den Einstellungen geht vor `MAIL_MAILER`. Die Absenderadresse muss zum Server passen (Konto-Adresse bzw. SPF/DKIM der Domain) | Administratorhandbuch, Kapitel 7, bzw. `MAIL_*` in der `.env` |
+| Mailserver für alle E-Mails (Passwort zurücksetzen, Dokumente): in den globalen Einstellungen (Reiter „E-Mail“, Passwort verschlüsselt, „Verbindung prüfen“) oder in der `.env`; ein Server in den Einstellungen geht vor `MAIL_MAILER`. Die Absenderadresse muss zum Server passen (Konto-Adresse bzw. SPF/DKIM der Domain) | Administratorhandbuch, Kapitel 7, bzw. `MAIL_*` in der `.env` |
 | Obergrenze je Sammellauf „Dokumente erstellen“ setzen (Vorgabe `0` = ohne Grenze; der Lauf ist eine Arbeit in Schritten). Ein einziges PDF mit allen Dokumenten fasst am Ende alle Seiten im Speicher zusammen (`memory_limit`), ZIP nicht | `DOCUMENTS_BATCH_MAX=0` in der `.env` |
 | Höchstzahl der Zeilen je Datenstand einer angebundenen Tabelle ändern (Vorgabe 1'000'000, `0` = ohne Grenze; gezogen wird als Arbeit in Blöcken von `REPORTS_SNAPSHOT_CHUNK` Zeilen, Vorgabe 1000) | `REPORTS_SNAPSHOT_MAX_ROWS=1000000` in der `.env` |
 | Speicher für Dateifelder: `local` (Vorgabe, `storage/app/private/files`) oder `s3` (S3-kompatibler Speicher, z. B. AWS, Infomaniak, Exoscale; Zugangsdaten in `AWS_*`, bei anderen Anbietern als AWS auch `AWS_ENDPOINT` und `AWS_USE_PATH_STYLE_ENDPOINT=true`; vorher `composer require league/flysystem-aws-s3-v3`). Nicht wechseln, solange Dateien gespeichert sind – vorhandene Dateien werden nicht verschoben | `APP_DATA_FILES_DISK=local` in der `.env` |
@@ -221,7 +221,7 @@ dann bis zu diesem Intervall später. Ohne Cron-Möglichkeit hilft der Web-Cron.
 Rechner mit Cron und `curl`) eine Adresse von SAFT auf. Sie tut dasselbe wie der Cron-Eintrag: fällige Aufgaben
 ausführen, dann verlassene Arbeiten vorantreiben.
 
-1. Ein Token erzeugen. **In der Oberfläche** (ohne Zugang zur `.env`): *Globale Einstellungen → Web-Cron → Token
+1. Ein Token erzeugen. **In der Oberfläche** (ohne Zugang zur `.env`): *Globale Einstellungen → Reiter Web-Cron → Token
    erzeugen*. Das Token und die Adresse mit Token erscheinen einmal zum Kopieren; danach lässt sich das Token nur
    noch erneuern oder löschen. Es ist verschlüsselt gespeichert und gilt sofort. **Oder in der `.env`:** ein Token
    von mindestens 32 Zeichen erzeugen (`php -r "echo bin2hex(random_bytes(24)), PHP_EOL;"`).
@@ -338,7 +338,7 @@ nicht.
 ## 5. KI-Funktionen
 
 Die KI-Assistenten für Auswertungen, Tabellen und Dokumentvorlagen (siehe [Administratorhandbuch, Kapitel 13](ADMIN_GUIDE.de.md#13-ki-funktionen))
-sind ohne Einrichtung **aus**. Anbieter, Modell und API-Schlüssel lassen sich in den globalen Einstellungen eintragen; was
+sind ohne Einrichtung **aus**. Anbieter, Modell und API-Schlüssel lassen sich in den globalen Einstellungen (Reiter KI-Assistenten) eintragen; was
 dort leer bleibt, kommt aus der `.env`:
 
 | Variable | Bedeutung |

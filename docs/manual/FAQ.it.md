@@ -168,7 +168,7 @@ diritto *Documenti: generare*; sezione 4.10). Le tabelle collegate non hanno la 
 - **«A» è vuoto o «nessun indirizzo e-mail valido»:** il record o il cliente collegato non ha un indirizzo – oppure non
   potete leggere la tabella collegata. Inserite l’indirizzo a mano.
 - **«Il server di posta rifiuta l’indirizzo mittente …»** o un altro messaggio del server: è un’impostazione
-  dell’amministrazione (invio di e-mail nelle impostazioni globali). Il documento è stato comunque creato e – se
+  dell’amministrazione (impostazioni globali, scheda E-mail). Il documento è stato comunque creato e – se
   previsto – depositato.
 
 ### Manca la fattura QR o l’app bancaria non la legge.

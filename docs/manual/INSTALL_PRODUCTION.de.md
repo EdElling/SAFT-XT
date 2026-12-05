@@ -286,7 +286,7 @@ Prüfen Sie im Browser: **https://saft.example.ch** leitet auf `/admin` und zeig
 ## 7. Erste Anmeldung und Grundeinstellungen
 
 1. Mit `ADMIN_EMAIL` und dem Passwort anmelden.
-2. **Administration → Anwendung → Globale Einstellungen:** Anzeigename und Farbschema festlegen
+2. **Administration → Anwendung → Globale Einstellungen:** im Reiter „Allgemein“ Anzeigename und Farbschema festlegen
    ([Administratorhandbuch, Kapitel 7](ADMIN_GUIDE.de.md#7-globale-einstellungen)).
 3. **Administration → Benutzer und Zugriff → Authentifizierung:** Anmeldeart wählen, bei Bedarf den Schalter *„Passwort vergessen“ anbieten* einschalten
    ([Administratorhandbuch, Kapitel 5](ADMIN_GUIDE.de.md#5-authentifizierung)).
@@ -406,7 +406,7 @@ eine neue Datenbank zurückspielen und `PGSQL_DATABASE` bzw. `MYSQL_DATABASE` in
 | Links oder Weiterleitungen zeigen `http://` statt `https://`, im Protokoll steht immer dieselbe IP-Adresse | HTTPS endet vor dem Server (Load Balancer): `TRUSTED_PROXIES` setzen (Schritt 4), dann `php artisan optimize`. |
 | Browser verlangt nach dem Wechsel zurück auf http weiterhin HTTPS | HSTS: Nach einem Aufruf über HTTPS merkt sich der Browser das ein Jahr lang. HTTPS beibehalten; nur wenn es wirklich nicht anders geht, `SECURITY_HSTS=false` setzen und die Website-Daten im Browser löschen ([Systemhandbuch, Kapitel 3](SYSADMIN_GUIDE.de.md#3-updates-und-sicherheit)). |
 | „Seite abgelaufen“ (419) nach der Anmeldung | `SESSION_SECURE_COOKIE=true` ohne HTTPS, oder `APP_URL` passt nicht zur aufgerufenen Adresse. |
-| E-Mails kommen nicht an | In den globalen Einstellungen unter „E-Mail-Versand“ **Verbindung prüfen** – die Meldung nennt die Ursache. Die Absenderadresse muss zum Server passen (bei GMX, Gmail u. a. die Adresse des Kontos, bei eigener Domain mit SPF/DKIM). |
+| E-Mails kommen nicht an | In den globalen Einstellungen im Reiter „E-Mail“ **Verbindung prüfen** – die Meldung nennt die Ursache. Die Absenderadresse muss zum Server passen (bei GMX, Gmail u. a. die Adresse des Kontos, bei eigener Domain mit SPF/DKIM). |
 | `db:backup` meldet „Sicherung fehlgeschlagen“ | Die Meldung dahinter nennt den Grund: Programm fehlt (Pfad in `…_DUMP_BINARY`), ist älter als der Datenbankserver (`server version mismatch`, `Error in field count`) oder darf nicht verbinden. Bei MySQL und MariaDB hilft `DB_BACKUP_METHOD=php`, sonst die Sicherung des Hosters. |
 
 ---
@@ -486,7 +486,7 @@ cd ~/saft && /opt/RZphp84/bin/php-cli artisan schedule:run
 ```
 
 Damit laufen auch die tägliche Sicherung und das Aufräumen der Sicherungen. Bei gröberen Abständen und für Pakete
-ohne Cronjobs (dann über den Web-Cron, einzurichten in den globalen Einstellungen oder mit `WEB_CRON_TOKEN`) siehe
+ohne Cronjobs (dann über den Web-Cron, einzurichten in den globalen Einstellungen im Reiter „Web-Cron“ oder mit `WEB_CRON_TOKEN`) siehe
 [Systemadministration, Kapitel 4](SYSADMIN_GUIDE.de.md#4-geplante-aufgaben-und-cron).
 
 **Öffentliche Demo jede Nacht zurücksetzen:** `DEMO_RESET=true` in `.env`, dann `php artisan optimize`, und unter

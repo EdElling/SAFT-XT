@@ -903,6 +903,13 @@ désactivée par défaut.
 
 **Administration → Application → Paramètres globaux**
 
+La page comporte cinq onglets : **Général**, **Langues**, **Assistants IA**, **E-mail** et **Cron web**.
+**Sauvegarder les modifications** sous les onglets enregistre tous les onglets ensemble. L’onglet choisi reste ouvert
+après l’enregistrement et figure dans l’adresse (p. ex. `…/app-settings?tab=mail`), de sorte qu’un lien ou le
+rechargement de la page le rouvre. Si une saisie est erronée, l’onglet contenant l’erreur s’ouvre.
+
+**Général :** nom affiché, logo et jeu de couleurs.
+
 | Réglage | Signification |
 |---|---|
 | **Nom affiché de l’application** | 60 caractères au plus. Apparaît dans l’en-tête, dans l’onglet du navigateur, sur la page de connexion et comme expéditeur des e-mails |
@@ -926,10 +933,10 @@ fond de bouton, le texte blanc n’y atteint que 4,1:1). Le contraste élevé es
 | **Langue par défaut** | S’applique lorsque ni le compte ni le navigateur ne choisissent une langue active ; doit être active. Les libellés y sont obligatoires. Si un texte manque dans une autre langue, il apparaît dans la langue par défaut, sinon dans une langue existante. La valeur initiale provient de `APP_LOCALE` du `.env` à l’installation ; ensuite seul ce réglage compte. Un changement ne modifie aucun texte enregistré |
 | **Format des nombres dans les documents** | Nombres et dates longues dans les PDF et DOCX : **Suisse** (1'234.50, en français 1 234,50 ; par défaut) ou **Comme la langue du document** (1 234,50). L’affichage dans les listes et les détails suit toujours le réglage personnel de chaque personne ([Guide utilisateur, chapitre 3](USER_GUIDE.fr.md#3-interface-et-tableau-de-bord)) |
 
-La section **Assistant IA pour les rapports** configure le fournisseur, le modèle et la clé des fonctions IA (voir
+L’onglet **Assistants IA** configure le fournisseur, le modèle et la clé des fonctions IA (voir
 [chapitre 13](#13-fonctions-ia)).
 
-**Envoi d’e-mails :** serveur de messagerie pour tous les e-mails de SAFT – « réinitialiser le mot de passe » et
+**E-mail :** serveur de messagerie pour tous les e-mails de SAFT – « réinitialiser le mot de passe » et
 documents par e-mail ([chapitre 16](#16-documents)). Une ligne en haut indique ce qui s’applique (p. ex. « Actif : SMTP
 mail.example.ch, port 587 · expéditeur facture@example.ch · défini ici »). Les champs vides reprennent les valeurs du
 `.env` ; dès qu’un **serveur SMTP** est saisi ici, il s’applique à la place de `MAIL_MAILER` du `.env`.
@@ -945,6 +952,9 @@ mail.example.ch, port 587 · expéditeur facture@example.ch · défini ici »). 
 **Vérifier la connexion** se connecte avec les valeurs du formulaire (même non enregistrées), vérifie chiffrement,
 connexion et adresse d’expéditeur puis interrompt – rien n’est envoyé. Le message indique la cause : serveur
 injoignable, chiffrement échoué, connexion refusée ou adresse d’expéditeur refusée, avec la réponse du serveur.
+
+**Cron web :** tâches planifiées sans service cron sur le serveur – jeton, adresse, budget de temps et dernier appel
+(voir [chapitre 12](#12-tâches-planifiées)).
 
 ## 8. Journal des modifications
 
@@ -1374,7 +1384,7 @@ l’hébergement n’offre pas de cron, via le cron web (voir
 [Administration système](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)). Si les deux manquent, « Les tâches
 planifiées ne sont pas exécutées actuellement » figure au-dessus de la liste.
 
-**Configurer le cron web :** dans les **paramètres globaux**, section **Cron web**, **Générer un jeton** crée un
+**Configurer le cron web :** dans les **paramètres globaux**, onglet **Cron web**, **Générer un jeton** crée un
 jeton et active le cron web. Le jeton et l’adresse avec le jeton sont ensuite affichés **une seule fois** pour être
 copiés ; après avoir quitté la page, le jeton ne peut plus qu’être renouvelé (l’ancien cesse aussitôt d’être valable)
 ou supprimé. Auprès du service externe, saisissez l’adresse et transmettez le jeton dans l’en-tête
@@ -1460,7 +1470,7 @@ proposer : le résultat arrive dans l’éditeur ou le formulaire, y est contrô
 1. **Préparer le fournisseur :** pour Anthropic, créer une clé API dans la Claude Console (*API Keys*) ; un
    abonnement Claude (Pro/Max) seul ne suffit pas, l’API est facturée séparément selon la consommation. Sinon Amazon
    Bedrock ou Google Vertex AI (configuration voir [Administration système](SYSADMIN_GUIDE.md#5-ai-functions)).
-2. **Administration → Application → Paramètres globaux → Assistant IA pour les rapports :**
+2. **Administration → Application → Paramètres globaux → onglet Assistants IA :**
 
    | Réglage | Signification |
    |---|---|

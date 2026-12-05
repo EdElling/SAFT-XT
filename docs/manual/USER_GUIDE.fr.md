@@ -706,7 +706,7 @@ fenêtre de détails. Elle n’apparaît que si votre rôle a le droit *Document
 
 Le PDF figure sur le papier à lettres de votre organisation, avec champ d’adresse pour enveloppes à fenêtre et numéros
 de page. Nombres, dates et valeurs de sélection apparaissent dans la langue du modèle ou de l’enregistrement ; l’administration
-définit dans les réglages globaux si les nombres suivent la notation suisse (1'234.50) ou celle de la langue (1 234,50).
+définit dans les paramètres globaux (onglet Langues) si les nombres suivent la notation suisse (1'234.50) ou celle de la langue (1 234,50).
 
 Les **documents déposés** sont protégés en écriture : une nouvelle création dépose une **nouvelle version** à côté
 (`Rechnung-V-2025-001 (2).pdf`) ; rien n’est jamais écrasé. Seules les personnes autorisées à supprimer les

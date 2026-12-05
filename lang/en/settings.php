@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 return [
     'title' => 'Global settings',
+    'tabs' => [
+        'general' => 'General',
+        'languages' => 'Languages',
+        'ai' => 'AI assistants',
+        'mail' => 'Email',
+        'web_cron' => 'Web cron',
+    ],
     'branding' => 'Branding',
     'app_name' => 'Display name of the application',
     'app_name_help' => 'Shown in the header, the browser tab, on the sign-in page and as the sender of emails.',

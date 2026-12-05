@@ -165,8 +165,8 @@ class ActivityLogTest extends DuskTestCase
     public function test_settings_changes_are_logged_with_before_and_after(): void
     {
         $this->browse(function (Browser $browser): void {
-            $this->login($browser, self::ADMIN)->visit('/admin/app-settings')->waitFor('input[id="form.app_name"]', 15)
-                ->clear('input[id="form.app_name"]')->type('input[id="form.app_name"]', 'Neuer Name')
+            $this->login($browser, self::ADMIN)->visit('/admin/app-settings')->waitFor('input[id="form.general.app_name"]', 15)
+                ->clear('input[id="form.general.app_name"]')->type('input[id="form.general.app_name"]', 'Neuer Name')
                 ->press('Änderungen speichern')->pause(1500);
 
             $browser->visit('/admin/auth-settings')->waitForText('Anmeldemodus', 15)

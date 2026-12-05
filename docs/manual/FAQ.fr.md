@@ -171,7 +171,7 @@ modification groupée, mais bien « Exporter la sélection ».
 - **« À » est vide ou « pas d’adresse e-mail valable » :** l’enregistrement ou le client lié n’a pas d’adresse – ou vous
   ne pouvez pas lire la table liée. Saisissez l’adresse à la main.
 - **« Le serveur de messagerie refuse l’adresse d’expéditeur … »** ou un autre message du serveur : c’est un paramètre
-  de l’administration (envoi d’e-mails dans les paramètres globaux). Le document a tout de même été créé et – si prévu –
+  de l’administration (paramètres globaux, onglet E-mail). Le document a tout de même été créé et – si prévu –
   déposé.
 
 ### La QR-facture manque ou l’app bancaire ne la lit pas.

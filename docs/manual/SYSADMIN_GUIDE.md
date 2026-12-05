@@ -47,7 +47,7 @@ Installing SAFT step by step is described in [Appendix B](INSTALL_DEVELOPMENT.md
 | Change the maximum number of rows per data import into an existing table (default 100,000, `0` = no limit); up to `APP_DATA_IMPORT_CHECK_ROWS` rows (default 2000) the wizard checks the file in the dialog already, above that the job does | `APP_DATA_IMPORT_MAX_RECORD_ROWS=100000` in `.env` |
 | Change the maximum number of records per copy including child records copied along (default 1000) | `APP_DATA_COPY_MAX_RECORDS=1000` in `.env` |
 | Change the maximum number of records per bulk edit, bulk delete and bulk restore (default 5000, `0` = no limit; the bulk edit runs as a job in blocks of 100 records) | `APP_DATA_BULK_MAX=5000` in `.env` |
-| Mail server for all emails (password reset, documents): in the global settings (“Email sending”, password encrypted, “Check connection”) or in `.env`; a server in the settings takes precedence over `MAIL_MAILER`. The sender address must suit the server (account address or SPF/DKIM of the domain) | Administrator guide, chapter 7, or `MAIL_*` in `.env` |
+| Mail server for all emails (password reset, documents): in the global settings (“Email” tab, password encrypted, “Check connection”) or in `.env`; a server in the settings takes precedence over `MAIL_MAILER`. The sender address must suit the server (account address or SPF/DKIM of the domain) | Administrator guide, chapter 7, or `MAIL_*` in `.env` |
 | Set a limit per batch “Create documents” (default `0` = no limit; the batch is a job in steps). A single PDF with all documents merges all pages in memory at the end (`memory_limit`), a ZIP does not | `DOCUMENTS_BATCH_MAX=0` in `.env` |
 | Change the maximum number of rows per snapshot of a linked table (default 1,000,000, `0` = no limit; taken as a job in blocks of `REPORTS_SNAPSHOT_CHUNK` rows, default 1000) | `REPORTS_SNAPSHOT_MAX_ROWS=1000000` in `.env` |
 | Storage for file fields: `local` (default, `storage/app/private/files`) or `s3` (S3-compatible storage, e.g. AWS, Infomaniak, Exoscale; credentials in `AWS_*`, for providers other than AWS also `AWS_ENDPOINT` and `AWS_USE_PATH_STYLE_ENDPOINT=true`; first run `composer require league/flysystem-aws-s3-v3`). Do not switch while files are stored: existing files are not moved | `APP_DATA_FILES_DISK=local` in `.env` |
@@ -217,7 +217,7 @@ Without cron, the web cron helps.
 with cron and `curl`) calls an address of SAFT. It does the same as the cron entry: run due tasks, then advance
 abandoned work items.
 
-1. Create a token. **In the interface** (without access to `.env`): *Global settings → Web cron → Generate token*.
+1. Create a token. **In the interface** (without access to `.env`): *Global settings → Web cron tab → Generate token*.
    The token and the address with the token appear once for copying; afterwards the token can only be renewed or
    deleted. It is stored encrypted and applies immediately. **Or in `.env`:** create a token of at least 32
    characters (`php -r "echo bin2hex(random_bytes(24)), PHP_EOL;"`).
@@ -333,7 +333,7 @@ reachable. There is no new `.env` variable.
 ## 5. AI functions
 
 The AI assistants for reports, tables and document templates (see [Administrator guide, chapter 13](ADMIN_GUIDE.md#13-ai-functions)) are
-**off** until set up. Provider, model and API key can be entered in the global settings; whatever is left empty there
+**off** until set up. Provider, model and API key can be entered in the global settings (AI assistants tab); whatever is left empty there
 comes from the `.env`:
 
 | Variable | Meaning |

@@ -26,6 +26,8 @@ use Filament\Notifications\Notification;
 use Filament\Pages\SettingsPage;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -71,239 +73,303 @@ class AppSettingsPage extends SettingsPage
         return $schema
             ->disabled(fn (): bool => ! $this->canEdit())
             ->components([
-                Section::make(__('settings.branding'))
-                    ->schema([
-                        TextInput::make('app_name')
-                            ->label(__('settings.app_name'))
-                            ->helperText(__('settings.app_name_help'))
-                            ->required()
-                            ->maxLength(60),
-                        // Eigenes Logo (B-126): privat gespeichert, ausgeliefert über /branding/logo; ohne Logo der Safttropfen.
-                        FileUpload::make('logo_path')
-                            ->label(__('settings.logo'))
-                            ->helperText(__('settings.logo_help'))
-                            ->disk('local')
-                            ->directory(Branding::DIRECTORY)
-                            ->visibility('private')
-                            ->image()
-                            ->acceptedFileTypes(Branding::MIMES)
-                            ->maxSize(1024)
-                            ->imagePreviewHeight('80'),
-                        Toggle::make('logo_as_favicon')
-                            ->label(__('settings.logo_as_favicon'))
-                            ->helperText(__('settings.logo_as_favicon_help')),
-                    ]),
-                Section::make(__('settings.appearance'))
-                    ->schema([
-                        Radio::make('color_scheme')
-                            ->label(__('settings.color_scheme'))
-                            ->helperText(__('settings.color_scheme_help'))
-                            ->options(ColorScheme::options())
-                            ->descriptions(array_map(self::swatches(...), array_combine(array_column(ColorScheme::cases(), 'value'), ColorScheme::cases())))
-                            ->in(array_column(ColorScheme::cases(), 'value'))
-                            ->required(),
-                    ]),
-                // Sprachen (B-194 E1, Nr. 36): aktive Sprachen, Vorgabesprache und Zahlenformat in Dokumenten.
-                Section::make(__('settings.locales.section'))
-                    ->description(__('settings.locales.description'))
+                // Reiter (B-219): gliedern nur, „Änderungen speichern“ speichert alle. Der Reiter steht in der Adresse
+                // (?tab=…) und wird für das Neuladen nach dem Speichern in $tab mitgeführt, ohne eigenen Request.
+                Tabs::make(__('settings.title'))
+                    ->contained(false)
+                    ->persistTabInQueryString(self::TAB_QUERY)
+                    ->extraAlpineAttributes(['x-effect' => 'if (tab) { $wire.tab = tab }'])
                     ->columnSpanFull()
-                    ->columns(2)
-                    ->schema([
-                        CheckboxList::make('locales_active')
-                            ->label(__('settings.locales.active'))
-                            ->helperText(__('settings.locales.active_help'))
-                            ->options(AppLocale::labels())
-                            ->in(AppLocale::available())
-                            ->required()
-                            ->live()
-                            ->columnSpanFull(),
-                        Select::make('locale_default')
-                            ->label(__('settings.locales.default'))
-                            ->helperText(__('settings.locales.default_help'))
-                            ->options(AppLocale::labels())
-                            ->required()
-                            ->rule(static fn (Get $get): Closure => static function (string $attribute, mixed $value, Closure $fail) use ($get): void {
-                                if (! in_array($value, (array) $get('locales_active'), true)) {
-                                    $fail(__('settings.locales.default_inactive'));
-                                }
-                            }),
-                        Select::make('document_number_region')
-                            ->label(__('settings.locales.document_region'))
-                            ->helperText(__('settings.locales.document_region_help'))
-                            ->options([
-                                self::REGION_BY_LANGUAGE => __('settings.locales.document_regions.lang'),
-                                ...collect(array_keys((array) config('locales.regions')))->mapWithKeys(static fn (string $region): array => [$region => __('settings.locales.document_regions.'.$region)])->all(),
-                            ])
-                            ->required(),
-                    ]),
-                Section::make(__('assistant.settings.section'))
-                    ->description(__('assistant.settings.description'))
-                    ->columnSpanFull()
-                    ->columns(2)
-                    ->schema([
-                        Text::make(fn (): string => $this->aiStatus())->columnSpanFull(),
-                        Toggle::make('ai_assistant_enabled')
-                            ->label(__('assistant.settings.enabled'))
-                            ->helperText(__('assistant.settings.enabled_help'))
-                            ->disabled(fn (Get $get): bool => ! app(AiConfig::class)->configured() && ! in_array($get('ai_provider'), AiConfig::PROVIDERS, true)),
-                        Toggle::make('ai_send_choices')
-                            ->label(__('assistant.settings.send_choices'))
-                            ->helperText(__('assistant.settings.send_choices_help')),
-                        Toggle::make('ai_help_enabled')
-                            ->label(__('assistant.settings.help_enabled'))
-                            ->helperText(__('assistant.settings.help_enabled_help'))
-                            ->disabled(fn (Get $get): bool => ! app(AiConfig::class)->configured() && ! in_array($get('ai_provider'), AiConfig::PROVIDERS, true)),
-                        Toggle::make('ai_help_schema')
-                            ->label(__('assistant.settings.help_schema'))
-                            ->helperText(__('assistant.settings.help_schema_help')),
-                        Select::make('ai_provider')
-                            ->label(__('assistant.settings.provider'))
-                            ->options(['anthropic' => __('assistant.providers.anthropic'), 'bedrock' => __('assistant.providers.bedrock'), 'vertex' => __('assistant.providers.vertex'), 'none' => __('assistant.settings.provider_off')])
-                            ->placeholder(__('assistant.settings.from_env', ['value' => __('assistant.providers.'.(in_array(config('ai.provider'), AiConfig::PROVIDERS, true) ? config('ai.provider') : 'none'))]))
-                            ->live(),
-                        TextInput::make('ai_model')
-                            ->label(__('assistant.settings.model'))
-                            ->placeholder((string) config('ai.model'))
-                            ->datalist(fn (): array => (array) Cache::get(self::MODELS_CACHE, []))
-                            ->maxLength(100),
-                        Select::make('ai_effort')
-                            ->label(__('assistant.settings.effort'))
-                            ->helperText(__('assistant.settings.effort_help'))
-                            ->options(collect(AiConfig::EFFORTS)->mapWithKeys(fn (string $e): array => [$e => __('assistant.settings.efforts.'.$e)])->all())
-                            ->placeholder(__('assistant.settings.efforts.'.config('ai.effort', 'medium'))),
-                        TextInput::make('ai_daily_limit')
-                            ->label(__('assistant.settings.daily_limit'))
-                            ->helperText(__('assistant.settings.daily_limit_help'))
-                            ->integer()
-                            ->minValue(0)
-                            ->maxValue(10000)
-                            ->placeholder((string) config('ai.daily_limit', 50)),
-                        TextInput::make('ai_api_key_new')
-                            ->label(__('assistant.settings.api_key'))
-                            ->password()
-                            ->autocomplete('new-password')
-                            ->placeholder(fn (): ?string => app(AiConfig::class)->hasStoredApiKey() ? __('assistant.settings.api_key_stored') : (filled(config('ai.anthropic.api_key')) ? __('assistant.settings.api_key_env') : null))
-                            ->helperText(__('assistant.settings.api_key_help'))
-                            ->visible(fn (Get $get): bool => $this->formProvider($get) === 'anthropic'),
-                        Toggle::make('ai_api_key_remove')
-                            ->label(__('assistant.settings.api_key_remove'))
-                            ->visible(fn (Get $get): bool => $this->formProvider($get) === 'anthropic' && app(AiConfig::class)->hasStoredApiKey()),
-                        TextInput::make('ai_inference_geo')
-                            ->label(__('assistant.settings.inference_geo'))
-                            ->helperText(__('assistant.settings.inference_geo_help'))
-                            ->maxLength(20)
-                            ->visible(fn (Get $get): bool => $this->formProvider($get) === 'anthropic'),
-                        TextInput::make('ai_bedrock_region')
-                            ->label(__('assistant.settings.bedrock_region'))
-                            ->placeholder('eu-central-1')
-                            ->maxLength(40)
-                            ->visible(fn (Get $get): bool => $this->formProvider($get) === 'bedrock'),
-                        TextInput::make('ai_vertex_project')
-                            ->label(__('assistant.settings.vertex_project'))
-                            ->maxLength(100)
-                            ->visible(fn (Get $get): bool => $this->formProvider($get) === 'vertex'),
-                        TextInput::make('ai_vertex_location')
-                            ->label(__('assistant.settings.vertex_location'))
-                            ->placeholder('europe-west1')
-                            ->maxLength(40)
-                            ->visible(fn (Get $get): bool => $this->formProvider($get) === 'vertex'),
-                        Actions::make([
-                            Action::make('testAi')
-                                ->label(__('assistant.settings.test.button'))
-                                ->icon('heroicon-o-signal')
-                                ->color('gray')
-                                ->action(fn () => $this->testAi()),
-                        ])->columnSpanFull(),
-                    ]),
-                // E-Mail-Versand (B-124, D3b): SMTP-Server statt nur .env; leere Felder = .env.
-                Section::make(__('settings.mail.section'))
-                    ->description(__('settings.mail.description'))
-                    ->columnSpanFull()
-                    ->columns(2)
-                    ->schema([
-                        Text::make(fn (): string => MailSettings::status().' · '.__('settings.mail.source.'.MailSettings::source(app(AppSettings::class))))->columnSpanFull(),
-                        TextInput::make('mail_host')->label(__('settings.mail.host'))->placeholder((string) config('mail.mailers.smtp.host'))
-                            ->helperText(__('settings.mail.host_help'))->maxLength(200),
-                        TextInput::make('mail_port')->label(__('settings.mail.port'))->integer()->minValue(1)->maxValue(65535)->placeholder('587'),
-                        Select::make('mail_encryption')->label(__('settings.mail.encryption'))
-                            ->options(collect(MailSettings::ENCRYPTIONS)->mapWithKeys(fn (string $e): array => [$e => __('settings.mail.encryptions.'.$e)])->all())
-                            ->placeholder(__('settings.mail.encryptions.auto')),
-                        TextInput::make('mail_username')->label(__('settings.mail.username'))->maxLength(200)->autocomplete('off'),
-                        TextInput::make('mail_password_new')->label(__('settings.mail.password'))->password()->autocomplete('new-password')
-                            ->placeholder(fn (): ?string => filled(app(AppSettings::class)->mail_password) ? __('assistant.settings.api_key_stored') : null)
-                            ->helperText(__('settings.mail.password_help')),
-                        Toggle::make('mail_password_remove')->label(__('settings.mail.password_remove'))
-                            ->visible(fn (): bool => filled(app(AppSettings::class)->mail_password)),
-                        TextInput::make('mail_from_address')->label(__('settings.mail.from_address'))->email()->maxLength(200)
-                            ->placeholder((string) config('mail.from.address'))->helperText(__('settings.mail.from_address_help')),
-                        TextInput::make('mail_from_name')->label(__('settings.mail.from_name'))->maxLength(100)
-                            ->placeholder((string) config('app.name'))->helperText(__('settings.mail.from_name_help')),
-                        Actions::make([
-                            Action::make('checkMail')
-                                ->label(__('settings.mail.check.button'))
-                                ->icon('heroicon-o-signal')
-                                ->color('gray')
-                                ->action(fn () => $this->checkMail()),
-                        ])->columnSpanFull(),
-                    ]),
-                // Web-Cron (B-218): Token, Adresse, Zeitbudget und Mindestabstand ohne Zugang zur .env.
-                Section::make(__('settings.web_cron.section'))
-                    ->description(__('settings.web_cron.description'))
-                    ->columnSpanFull()
-                    ->columns(2)
-                    ->schema([
-                        Text::make(fn (): string => $this->webCronStatus())->columnSpanFull(),
-                        Text::make(fn (): string => $this->webCronLastCall())->columnSpanFull(),
-                        Toggle::make('web_cron_enabled')->label(__('settings.web_cron.enabled'))
-                            ->helperText(fn (): string => __('settings.web_cron.'.(app(WebCronConfig::class)->hasEnvToken() ? 'enabled_help_env' : 'enabled_help')))
-                            ->columnSpanFull(),
-                        TextInput::make('web_cron_budget')->label(__('settings.web_cron.budget'))->integer()->minValue(1)->maxValue(600)
-                            ->placeholder((string) config('tasks.web_cron.budget'))->helperText(__('settings.web_cron.budget_help')),
-                        TextInput::make('web_cron_min_interval')->label(__('settings.web_cron.min_interval'))->integer()->minValue(0)->maxValue(86400)
-                            ->placeholder((string) config('tasks.web_cron.min_interval'))->helperText(__('settings.web_cron.min_interval_help')),
-                        Text::make(fn (): string => __('settings.web_cron.address', ['url' => route('web-cron')]))
-                            ->copyable()->copyableState(fn (): string => route('web-cron'))->columnSpanFull(),
-                        Text::make(__('settings.web_cron.address_help'))->color('gray')->columnSpanFull(),
-                        Section::make(__('settings.web_cron.once.heading'))
-                            ->description(__('settings.web_cron.once.description'))
-                            ->icon('heroicon-o-key')
-                            ->iconColor('warning')
-                            ->visible(fn (): bool => $this->webCronTokenOnce !== null)
-                            ->columnSpanFull()
-                            ->extraAttributes(['data-web-cron-token-once' => true])
-                            ->schema([
-                                Text::make(fn (): string => (string) $this->webCronTokenOnce)
-                                    ->fontFamily(FontFamily::Mono)->copyable()->copyableState(fn (): string => (string) $this->webCronTokenOnce),
-                                Text::make(fn (): string => route('web-cron', ['token' => $this->webCronTokenOnce]))
-                                    ->fontFamily(FontFamily::Mono)->copyable()->copyableState(fn (): string => route('web-cron', ['token' => $this->webCronTokenOnce])),
-                            ]),
-                        Actions::make([
-                            // Zwei Aktionen: Schon eine Beschreibung öffnet in Filament einen Dialog, auch ohne Rückfrage.
-                            Action::make('generateWebCronToken')
-                                ->label(__('settings.web_cron.generate'))
-                                ->icon('heroicon-o-key')
-                                ->color('gray')
-                                ->visible(fn (): bool => $this->canEdit() && ! $this->hasWebCronToken())
-                                ->action(fn () => $this->generateWebCronToken()),
-                            Action::make('renewWebCronToken')
-                                ->label(__('settings.web_cron.renew'))
-                                ->icon('heroicon-o-key')
-                                ->color('gray')
-                                ->requiresConfirmation()
-                                ->modalDescription(__('settings.web_cron.renew_confirm'))
-                                ->visible(fn (): bool => $this->canEdit() && $this->hasWebCronToken())
-                                ->action(fn () => $this->generateWebCronToken()),
-                            Action::make('removeWebCronToken')
-                                ->label(__('settings.web_cron.remove'))
-                                ->icon('heroicon-o-trash')
-                                ->color('danger')
-                                ->requiresConfirmation()
-                                ->modalDescription(__('settings.web_cron.remove_confirm'))
-                                ->visible(fn (): bool => $this->canEdit() && $this->hasWebCronToken())
-                                ->action(fn () => $this->removeWebCronToken()),
-                        ])->columnSpanFull(),
+                    ->tabs([
+                        Tab::make(__('settings.tabs.general'))->key('general')->schema($this->generalTab()),
+                        Tab::make(__('settings.tabs.languages'))->key('languages')->schema($this->languagesTab()),
+                        Tab::make(__('settings.tabs.ai'))->key('ai')->schema($this->aiTab()),
+                        Tab::make(__('settings.tabs.mail'))->key('mail')->schema($this->mailTab()),
+                        Tab::make(__('settings.tabs.web_cron'))->key('web-cron')->schema($this->webCronTab()),
                     ]),
             ]);
+    }
+
+    /** @return array<int, Section> */
+    private function generalTab(): array
+    {
+        return [
+            Section::make(__('settings.branding'))
+                ->schema([
+                    TextInput::make('app_name')
+                        ->label(__('settings.app_name'))
+                        ->helperText(__('settings.app_name_help'))
+                        ->required()
+                        ->maxLength(60),
+                    // Eigenes Logo (B-126): privat gespeichert, ausgeliefert über /branding/logo; ohne Logo der Safttropfen.
+                    FileUpload::make('logo_path')
+                        ->label(__('settings.logo'))
+                        ->helperText(__('settings.logo_help'))
+                        ->disk('local')
+                        ->directory(Branding::DIRECTORY)
+                        ->visibility('private')
+                        ->image()
+                        ->acceptedFileTypes(Branding::MIMES)
+                        ->maxSize(1024)
+                        ->imagePreviewHeight('80'),
+                    Toggle::make('logo_as_favicon')
+                        ->label(__('settings.logo_as_favicon'))
+                        ->helperText(__('settings.logo_as_favicon_help')),
+                ]),
+            Section::make(__('settings.appearance'))
+                ->schema([
+                    Radio::make('color_scheme')
+                        ->label(__('settings.color_scheme'))
+                        ->helperText(__('settings.color_scheme_help'))
+                        ->options(ColorScheme::options())
+                        ->descriptions(array_map(self::swatches(...), array_combine(array_column(ColorScheme::cases(), 'value'), ColorScheme::cases())))
+                        ->in(array_column(ColorScheme::cases(), 'value'))
+                        ->required(),
+                ]),
+        ];
+    }
+
+    /** @return array<int, Section> */
+    private function languagesTab(): array
+    {
+        return [
+            // Sprachen (B-194 E1, Nr. 36): aktive Sprachen, Vorgabesprache und Zahlenformat in Dokumenten.
+            Section::make()
+                ->description(__('settings.locales.description'))
+                ->columnSpanFull()
+                ->columns(2)
+                ->schema([
+                    CheckboxList::make('locales_active')
+                        ->label(__('settings.locales.active'))
+                        ->helperText(__('settings.locales.active_help'))
+                        ->options(AppLocale::labels())
+                        ->in(AppLocale::available())
+                        ->required()
+                        ->live()
+                        ->columnSpanFull(),
+                    Select::make('locale_default')
+                        ->label(__('settings.locales.default'))
+                        ->helperText(__('settings.locales.default_help'))
+                        ->options(AppLocale::labels())
+                        ->required()
+                        ->rule(static fn (Get $get): Closure => static function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                            if (! in_array($value, (array) $get('locales_active'), true)) {
+                                $fail(__('settings.locales.default_inactive'));
+                            }
+                        }),
+                    Select::make('document_number_region')
+                        ->label(__('settings.locales.document_region'))
+                        ->helperText(__('settings.locales.document_region_help'))
+                        ->options([
+                            self::REGION_BY_LANGUAGE => __('settings.locales.document_regions.lang'),
+                            ...collect(array_keys((array) config('locales.regions')))->mapWithKeys(static fn (string $region): array => [$region => __('settings.locales.document_regions.'.$region)])->all(),
+                        ])
+                        ->required(),
+                ]),
+        ];
+    }
+
+    /** @return array<int, Section> */
+    private function aiTab(): array
+    {
+        return [
+            Section::make()
+                ->description(__('assistant.settings.description'))
+                ->columnSpanFull()
+                ->columns(2)
+                ->schema([
+                    Text::make(fn (): string => $this->aiStatus())->columnSpanFull(),
+                    Toggle::make('ai_assistant_enabled')
+                        ->label(__('assistant.settings.enabled'))
+                        ->helperText(__('assistant.settings.enabled_help'))
+                        ->disabled(fn (Get $get): bool => ! app(AiConfig::class)->configured() && ! in_array($get('ai_provider'), AiConfig::PROVIDERS, true)),
+                    Toggle::make('ai_send_choices')
+                        ->label(__('assistant.settings.send_choices'))
+                        ->helperText(__('assistant.settings.send_choices_help')),
+                    Toggle::make('ai_help_enabled')
+                        ->label(__('assistant.settings.help_enabled'))
+                        ->helperText(__('assistant.settings.help_enabled_help'))
+                        ->disabled(fn (Get $get): bool => ! app(AiConfig::class)->configured() && ! in_array($get('ai_provider'), AiConfig::PROVIDERS, true)),
+                    Toggle::make('ai_help_schema')
+                        ->label(__('assistant.settings.help_schema'))
+                        ->helperText(__('assistant.settings.help_schema_help')),
+                    Select::make('ai_provider')
+                        ->label(__('assistant.settings.provider'))
+                        ->options(['anthropic' => __('assistant.providers.anthropic'), 'bedrock' => __('assistant.providers.bedrock'), 'vertex' => __('assistant.providers.vertex'), 'none' => __('assistant.settings.provider_off')])
+                        ->placeholder(__('assistant.settings.from_env', ['value' => __('assistant.providers.'.(in_array(config('ai.provider'), AiConfig::PROVIDERS, true) ? config('ai.provider') : 'none'))]))
+                        ->live(),
+                    TextInput::make('ai_model')
+                        ->label(__('assistant.settings.model'))
+                        ->placeholder((string) config('ai.model'))
+                        ->datalist(fn (): array => (array) Cache::get(self::MODELS_CACHE, []))
+                        ->maxLength(100),
+                    Select::make('ai_effort')
+                        ->label(__('assistant.settings.effort'))
+                        ->helperText(__('assistant.settings.effort_help'))
+                        ->options(collect(AiConfig::EFFORTS)->mapWithKeys(fn (string $e): array => [$e => __('assistant.settings.efforts.'.$e)])->all())
+                        ->placeholder(__('assistant.settings.efforts.'.config('ai.effort', 'medium'))),
+                    TextInput::make('ai_daily_limit')
+                        ->label(__('assistant.settings.daily_limit'))
+                        ->helperText(__('assistant.settings.daily_limit_help'))
+                        ->integer()
+                        ->minValue(0)
+                        ->maxValue(10000)
+                        ->placeholder((string) config('ai.daily_limit', 50)),
+                    TextInput::make('ai_api_key_new')
+                        ->label(__('assistant.settings.api_key'))
+                        ->password()
+                        ->autocomplete('new-password')
+                        ->placeholder(fn (): ?string => app(AiConfig::class)->hasStoredApiKey() ? __('assistant.settings.api_key_stored') : (filled(config('ai.anthropic.api_key')) ? __('assistant.settings.api_key_env') : null))
+                        ->helperText(__('assistant.settings.api_key_help'))
+                        ->visible(fn (Get $get): bool => $this->formProvider($get) === 'anthropic'),
+                    Toggle::make('ai_api_key_remove')
+                        ->label(__('assistant.settings.api_key_remove'))
+                        ->visible(fn (Get $get): bool => $this->formProvider($get) === 'anthropic' && app(AiConfig::class)->hasStoredApiKey()),
+                    TextInput::make('ai_inference_geo')
+                        ->label(__('assistant.settings.inference_geo'))
+                        ->helperText(__('assistant.settings.inference_geo_help'))
+                        ->maxLength(20)
+                        ->visible(fn (Get $get): bool => $this->formProvider($get) === 'anthropic'),
+                    TextInput::make('ai_bedrock_region')
+                        ->label(__('assistant.settings.bedrock_region'))
+                        ->placeholder('eu-central-1')
+                        ->maxLength(40)
+                        ->visible(fn (Get $get): bool => $this->formProvider($get) === 'bedrock'),
+                    TextInput::make('ai_vertex_project')
+                        ->label(__('assistant.settings.vertex_project'))
+                        ->maxLength(100)
+                        ->visible(fn (Get $get): bool => $this->formProvider($get) === 'vertex'),
+                    TextInput::make('ai_vertex_location')
+                        ->label(__('assistant.settings.vertex_location'))
+                        ->placeholder('europe-west1')
+                        ->maxLength(40)
+                        ->visible(fn (Get $get): bool => $this->formProvider($get) === 'vertex'),
+                    Actions::make([
+                        Action::make('testAi')
+                            ->label(__('assistant.settings.test.button'))
+                            ->icon('heroicon-o-signal')
+                            ->color('gray')
+                            ->action(fn () => $this->testAi()),
+                    ])->columnSpanFull(),
+                ]),
+        ];
+    }
+
+    /** @return array<int, Section> */
+    private function mailTab(): array
+    {
+        return [
+            // E-Mail-Versand (B-124, D3b): SMTP-Server statt nur .env; leere Felder = .env.
+            Section::make()
+                ->description(__('settings.mail.description'))
+                ->columnSpanFull()
+                ->columns(2)
+                ->schema([
+                    Text::make(fn (): string => MailSettings::status().' · '.__('settings.mail.source.'.MailSettings::source(app(AppSettings::class))))->columnSpanFull(),
+                    TextInput::make('mail_host')->label(__('settings.mail.host'))->placeholder((string) config('mail.mailers.smtp.host'))
+                        ->helperText(__('settings.mail.host_help'))->maxLength(200),
+                    TextInput::make('mail_port')->label(__('settings.mail.port'))->integer()->minValue(1)->maxValue(65535)->placeholder('587'),
+                    Select::make('mail_encryption')->label(__('settings.mail.encryption'))
+                        ->options(collect(MailSettings::ENCRYPTIONS)->mapWithKeys(fn (string $e): array => [$e => __('settings.mail.encryptions.'.$e)])->all())
+                        ->placeholder(__('settings.mail.encryptions.auto')),
+                    TextInput::make('mail_username')->label(__('settings.mail.username'))->maxLength(200)->autocomplete('off'),
+                    TextInput::make('mail_password_new')->label(__('settings.mail.password'))->password()->autocomplete('new-password')
+                        ->placeholder(fn (): ?string => filled(app(AppSettings::class)->mail_password) ? __('assistant.settings.api_key_stored') : null)
+                        ->helperText(__('settings.mail.password_help')),
+                    Toggle::make('mail_password_remove')->label(__('settings.mail.password_remove'))
+                        ->visible(fn (): bool => filled(app(AppSettings::class)->mail_password)),
+                    TextInput::make('mail_from_address')->label(__('settings.mail.from_address'))->email()->maxLength(200)
+                        ->placeholder((string) config('mail.from.address'))->helperText(__('settings.mail.from_address_help')),
+                    TextInput::make('mail_from_name')->label(__('settings.mail.from_name'))->maxLength(100)
+                        ->placeholder((string) config('app.name'))->helperText(__('settings.mail.from_name_help')),
+                    Actions::make([
+                        Action::make('checkMail')
+                            ->label(__('settings.mail.check.button'))
+                            ->icon('heroicon-o-signal')
+                            ->color('gray')
+                            ->action(fn () => $this->checkMail()),
+                    ])->columnSpanFull(),
+                ]),
+        ];
+    }
+
+    /** @return array<int, Section> */
+    private function webCronTab(): array
+    {
+        return [
+            // Web-Cron (B-218): Token, Adresse, Zeitbudget und Mindestabstand ohne Zugang zur .env.
+            Section::make()
+                ->description(__('settings.web_cron.description'))
+                ->columnSpanFull()
+                ->columns(2)
+                ->schema([
+                    Text::make(fn (): string => $this->webCronStatus())->columnSpanFull(),
+                    Text::make(fn (): string => $this->webCronLastCall())->columnSpanFull(),
+                    Toggle::make('web_cron_enabled')->label(__('settings.web_cron.enabled'))
+                        ->helperText(fn (): string => __('settings.web_cron.'.(app(WebCronConfig::class)->hasEnvToken() ? 'enabled_help_env' : 'enabled_help')))
+                        ->columnSpanFull(),
+                    TextInput::make('web_cron_budget')->label(__('settings.web_cron.budget'))->integer()->minValue(1)->maxValue(600)
+                        ->placeholder((string) config('tasks.web_cron.budget'))->helperText(__('settings.web_cron.budget_help')),
+                    TextInput::make('web_cron_min_interval')->label(__('settings.web_cron.min_interval'))->integer()->minValue(0)->maxValue(86400)
+                        ->placeholder((string) config('tasks.web_cron.min_interval'))->helperText(__('settings.web_cron.min_interval_help')),
+                    Text::make(fn (): string => __('settings.web_cron.address', ['url' => route('web-cron')]))
+                        ->copyable()->copyableState(fn (): string => route('web-cron'))->columnSpanFull(),
+                    Text::make(__('settings.web_cron.address_help'))->color('gray')->columnSpanFull(),
+                    Section::make(__('settings.web_cron.once.heading'))
+                        ->description(__('settings.web_cron.once.description'))
+                        ->icon('heroicon-o-key')
+                        ->iconColor('warning')
+                        ->visible(fn (): bool => $this->webCronTokenOnce !== null)
+                        ->columnSpanFull()
+                        ->extraAttributes(['data-web-cron-token-once' => true])
+                        ->schema([
+                            Text::make(fn (): string => (string) $this->webCronTokenOnce)
+                                ->fontFamily(FontFamily::Mono)->copyable()->copyableState(fn (): string => (string) $this->webCronTokenOnce),
+                            Text::make(fn (): string => route('web-cron', ['token' => $this->webCronTokenOnce]))
+                                ->fontFamily(FontFamily::Mono)->copyable()->copyableState(fn (): string => route('web-cron', ['token' => $this->webCronTokenOnce])),
+                        ]),
+                    Actions::make([
+                        // Zwei Aktionen: Schon eine Beschreibung öffnet in Filament einen Dialog, auch ohne Rückfrage.
+                        Action::make('generateWebCronToken')
+                            ->label(__('settings.web_cron.generate'))
+                            ->icon('heroicon-o-key')
+                            ->color('gray')
+                            ->visible(fn (): bool => $this->canEdit() && ! $this->hasWebCronToken())
+                            ->action(fn () => $this->generateWebCronToken()),
+                        Action::make('renewWebCronToken')
+                            ->label(__('settings.web_cron.renew'))
+                            ->icon('heroicon-o-key')
+                            ->color('gray')
+                            ->requiresConfirmation()
+                            ->modalDescription(__('settings.web_cron.renew_confirm'))
+                            ->visible(fn (): bool => $this->canEdit() && $this->hasWebCronToken())
+                            ->action(fn () => $this->generateWebCronToken()),
+                        Action::make('removeWebCronToken')
+                            ->label(__('settings.web_cron.remove'))
+                            ->icon('heroicon-o-trash')
+                            ->color('danger')
+                            ->requiresConfirmation()
+                            ->modalDescription(__('settings.web_cron.remove_confirm'))
+                            ->visible(fn (): bool => $this->canEdit() && $this->hasWebCronToken())
+                            ->action(fn () => $this->removeWebCronToken()),
+                    ])->columnSpanFull(),
+                ]),
+        ];
+    }
+
+    /** Reiter der Seite (Schlüssel in der Adresse, ?tab=…). */
+    public const array TABS = ['general', 'languages', 'ai', 'mail', 'web-cron'];
+
+    private const string TAB_QUERY = 'tab';
+
+    /** Gewählter Reiter; das Neuladen nach dem Speichern öffnet ihn wieder. */
+    public ?string $tab = null;
+
+    public function mount(): void
+    {
+        parent::mount();
+        $tab = request()->query(self::TAB_QUERY);
+        $this->tab = is_string($tab) && in_array($tab, self::TABS, true) ? $tab : null;
     }
 
     /** Frisch erzeugtes Token des Web-Cron: nur bis zum nächsten Laden der Seite sichtbar, danach nie wieder. */
@@ -504,7 +570,7 @@ class AppSettingsPage extends SettingsPage
         config(['app.name' => app(AppSettings::class)->app_name, 'mail.from.name' => app(AppSettings::class)->app_name]);
 
         // Vollständig neu laden (kein SPA-Wechsel), damit Kopfzeile, Titel und Farben überall gelten.
-        $this->redirect(static::getUrl(), navigate: false);
+        $this->redirect(static::getUrl(in_array($this->tab, self::TABS, true) ? [self::TAB_QUERY => $this->tab] : []), navigate: false);
     }
 
     public function getRedirectUrl(): ?string

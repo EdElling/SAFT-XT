@@ -640,7 +640,7 @@ permission *Documents: generate*.
 
 The PDF is on your organisation's letterhead, with an address field for window envelopes and page numbers. Numbers,
 dates and selection values appear in the language of the template or the record; whether numbers use the Swiss
-notation (1'234.50) or that of the language (1,234.50) is set by the administration in the global settings.
+notation (1'234.50) or that of the language (1,234.50) is set by the administration in the global settings (Languages tab).
 
 **Stored documents** are write-protected: creating again places a **new version** next to it
 (`Rechnung-V-2025-001 (2).pdf`); nothing is ever overwritten. Only those who may delete records of the table may remove

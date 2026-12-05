@@ -869,6 +869,13 @@ betrifft das alle Microsoft-Dienste im Browser (Outlook, Teams …) – daher st
 
 **Administration → Anwendung → Globale Einstellungen**
 
+Die Seite hat fünf Reiter: **Allgemein**, **Sprachen**, **KI-Assistenten**, **E-Mail** und **Web-Cron**.
+**Änderungen speichern** unter den Reitern speichert alle Reiter zusammen. Der gewählte Reiter bleibt nach dem Speichern
+offen und steht in der Adresse (z. B. `…/app-settings?tab=mail`), so dass ein Link oder das Neuladen der Seite ihn
+wieder öffnet. Ist ein Eintrag fehlerhaft, öffnet sich der Reiter mit dem Fehler.
+
+**Allgemein:** Anzeigename, Logo und Farbschema.
+
 | Einstellung | Bedeutung |
 |---|---|
 | **Anzeigename der Anwendung** | Höchstens 60 Zeichen. Erscheint in der Kopfzeile, im Browser-Tab, auf der Anmeldeseite und als Absender von E-Mails |
@@ -892,10 +899,10 @@ Schaltflächen ungeeignet, weisse Schrift erreicht darauf nur 4,1:1). Hoher Kont
 | **Vorgabesprache** | Gilt, wenn weder Konto noch Browser eine aktive Sprache festlegen; muss aktiv sein. In ihr sind Bezeichnungen Pflicht. Fehlt ein Text in einer anderen Sprache, erscheint er in der Vorgabesprache, sonst in irgendeiner vorhandenen. Der Startwert kommt bei der Installation aus `APP_LOCALE` der `.env`; danach zählt nur diese Einstellung. Ein Wechsel ändert keine gespeicherten Texte |
 | **Zahlenformat in Dokumenten** | Zahlen und lange Datumsangaben in PDF und DOCX: **Schweiz** (1'234.50, auf Französisch 1 234,50; Vorgabe) oder **Wie die Sprache des Dokuments** (1.234,50). Die Anzeige in Listen und Details folgt weiterhin der persönlichen Einstellung jeder Person ([Anwenderhandbuch, Kapitel 3](USER_GUIDE.de.md#3-oberfläche-und-dashboard)) |
 
-Der Abschnitt **KI-Assistent für Auswertungen** richtet Anbieter, Modell und Schlüssel der KI-Funktionen ein (siehe
+Der Reiter **KI-Assistenten** richtet Anbieter, Modell und Schlüssel der KI-Funktionen ein (siehe
 [Kapitel 13](#13-ki-funktionen)).
 
-**E-Mail-Versand:** Mailserver für alle E-Mails von SAFT – „Passwort zurücksetzen“ und Dokumente per E-Mail
+**E-Mail:** Mailserver für alle E-Mails von SAFT – „Passwort zurücksetzen“ und Dokumente per E-Mail
 ([Kapitel 16](#16-dokumente)). Eine Zeile oben zeigt, was gerade gilt (z. B. „Aktiv: SMTP mail.example.ch, Port 587 ·
 Absender rechnung@example.ch · eingestellt hier“). Leere Felder nehmen die Werte aus der `.env`; sobald hier ein
 **SMTP-Server** steht, gilt er statt `MAIL_MAILER` der `.env`.
@@ -912,6 +919,9 @@ Absender rechnung@example.ch · eingestellt hier“). Leere Felder nehmen die We
 und Absenderadresse und bricht dann ab – es wird nichts versendet. Die Meldung nennt die Ursache: Server nicht
 erreichbar, Verschlüsselung fehlgeschlagen, Anmeldung abgelehnt oder Absenderadresse abgelehnt, darunter die Antwort
 des Servers.
+
+**Web-Cron:** Geplante Aufgaben ohne Cron-Dienst des Servers – Token, Adresse, Zeitbudget und letzter Aufruf
+(siehe [Kapitel 12](#12-geplante-aufgaben)).
 
 ## 8. Änderungsprotokoll
 
@@ -1316,7 +1326,7 @@ Server oder, wo das Hosting keinen Cron bietet, über den Web-Cron (siehe
 [Systemadministration](SYSADMIN_GUIDE.de.md#4-geplante-aufgaben-und-cron)). Fehlt beides, steht über der Liste
 „Geplante Aufgaben werden zurzeit nicht ausgeführt“.
 
-**Web-Cron einrichten:** In den **globalen Einstellungen**, Abschnitt **Web-Cron**, erzeugt **Token erzeugen** ein
+**Web-Cron einrichten:** In den **globalen Einstellungen**, Reiter **Web-Cron**, erzeugt **Token erzeugen** ein
 Token und schaltet den Web-Cron ein. Token und Adresse mit Token stehen danach **einmal** zum Kopieren da; nach dem
 Verlassen der Seite lässt sich das Token nur noch erneuern (das alte gilt dann sofort nicht mehr) oder löschen. Beim
 externen Dienst tragen Sie die Adresse ein und geben das Token als Kopfzeile `Authorization: Bearer <Token>` mit
@@ -1399,7 +1409,7 @@ landet im Editor bzw. Formular, wird dort geprüft und erst mit **Speichern** bz
 1. **Anbieter vorbereiten:** Für Anthropic einen API-Schlüssel in der Claude Console (*API Keys*) anlegen; ein
    Claude-Abo (Pro/Max) allein genügt nicht, die API wird getrennt nach Verbrauch abgerechnet. Alternativ Amazon
    Bedrock oder Google Vertex AI (Einrichtung siehe [Systemadministration](SYSADMIN_GUIDE.de.md#5-ki-funktionen)).
-2. **Administration → Anwendung → Globale Einstellungen → KI-Assistent für Auswertungen:**
+2. **Administration → Anwendung → Globale Einstellungen → Reiter KI-Assistenten:**
 
    | Einstellung | Bedeutung |
    |---|---|

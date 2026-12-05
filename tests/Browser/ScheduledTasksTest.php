@@ -195,8 +195,8 @@ class ScheduledTasksTest extends DuskTestCase
     {
         $this->browse(function (Browser $browser): void {
             $this->login($browser, self::ADMIN)
-                ->visit('/admin/app-settings')
-                ->waitForText('Web-Cron', 15);
+                ->visit('/admin/app-settings?tab=web-cron')
+                ->waitForText('Token erzeugen', 15);
             $this->clickVisibleButton($browser, 'Token erzeugen')
                 ->waitForText('Neues Token – jetzt kopieren', 15)
                 ->assertSee('Aktiv mit dem Token von hier.');
@@ -210,7 +210,7 @@ class ScheduledTasksTest extends DuskTestCase
             $browser->visit('/web-cron?token='.$token)->waitForText('"tasks"', 15)->assertSee('"failed"');
 
             // Nach dem Neuladen ist das Token nie wieder sichtbar; der letzte Aufruf steht mit Ergebnis da.
-            $browser->visit('/admin/app-settings')
+            $browser->visit('/admin/app-settings?tab=web-cron')
                 ->waitForText('Zuletzt aufgerufen:', 15)
                 ->assertSee('davon fehlgeschlagen: 0')
                 ->assertDontSee($token)

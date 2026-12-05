@@ -163,7 +163,7 @@ Checkboxes for selecting several records only appear if there is a bulk action y
 - **“To” is empty or “no valid email address”:** the record or the related customer has no address – or you may not
   read the related table. Enter the address by hand.
 - **“The mail server rejects the sender address …”** or another message from the server: this is a setting of the
-  administration (email sending in the global settings). The document was created anyway and – if provided – stored.
+  administration (global settings, Email tab). The document was created anyway and – if provided – stored.
 
 ### The QR bill is missing or the banking app cannot read it.
 

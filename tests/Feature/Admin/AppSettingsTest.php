@@ -48,6 +48,39 @@ class AppSettingsTest extends TestCase
         $this->get('/admin/app-settings')->assertOk();
     }
 
+    public function test_tabs_are_shown_and_the_chosen_tab_survives_saving(): void
+    {
+        $this->actingAs($this->superAdmin());
+
+        $page = $this->get('/admin/app-settings?tab=mail')->assertOk();
+
+        foreach (['general', 'languages', 'ai', 'mail', 'web_cron'] as $tab) {
+            $page->assertSee(__('settings.tabs.'.$tab));
+        }
+
+        Livewire::withQueryParams(['tab' => 'mail'])->test(AppSettingsPage::class)
+            ->assertSet('tab', 'mail')
+            ->call('save')
+            ->assertHasNoFormErrors()
+            ->assertRedirect(AppSettingsPage::getUrl(['tab' => 'mail']));
+
+        Livewire::test(AppSettingsPage::class)
+            ->set('tab', 'web-cron')
+            ->call('save')
+            ->assertRedirect(AppSettingsPage::getUrl(['tab' => 'web-cron']));
+    }
+
+    public function test_unknown_tab_is_ignored(): void
+    {
+        $this->actingAs($this->superAdmin());
+
+        Livewire::withQueryParams(['tab' => 'nonsense'])->test(AppSettingsPage::class)
+            ->assertSet('tab', null)
+            ->set('tab', 'https://example.com')
+            ->call('save')
+            ->assertRedirect(AppSettingsPage::getUrl());
+    }
+
     public function test_viewer_cannot_change_settings(): void
     {
         $this->actingAs($this->userWithPermissions(['settings.app.view']));

@@ -834,6 +834,13 @@ affects all Microsoft services in the browser (Outlook, Teams …), so it is off
 
 **Administration → Application → Global settings**
 
+The page has five tabs: **General**, **Languages**, **AI assistants**, **Email** and **Web cron**. **Save changes**
+below the tabs saves all tabs together. The chosen tab stays open after saving and is part of the address (e.g.
+`…/app-settings?tab=mail`), so a link or reloading the page opens it again. If an entry is invalid, the tab with the
+error opens.
+
+**General:** display name, logo and colour scheme.
+
 | Setting | Meaning |
 |---|---|
 | **Display name of the application** | At most 60 characters. Appears in the header, in the browser tab, on the sign-in page and as the sender of emails |
@@ -857,10 +864,10 @@ background because white text on it only reaches 4.1:1). High contrast is a pers
 | **Default language** | Applies when neither the account nor the browser selects an active language; must be active. Labels are mandatory in it. If a text is missing in another language, it appears in the default language, otherwise in any existing one. The initial value comes from `APP_LOCALE` in `.env` at installation; afterwards only this setting counts. Changing it does not alter stored texts |
 | **Number format in documents** | Numbers and long dates in PDF and DOCX: **Switzerland** (1'234.50, in French 1 234,50; default) or **As the language of the document** (1,234.50). The display in lists and details still follows the personal setting of each person ([User guide, chapter 3](USER_GUIDE.md#3-interface-and-dashboard)) |
 
-The section **AI assistant for reports** sets up provider, model and key of the AI functions (see
+The **AI assistants** tab sets up provider, model and key of the AI functions (see
 [chapter 13](#13-ai-functions)).
 
-**Email sending:** mail server for all emails from SAFT – “reset password” and documents by email
+**Email:** mail server for all emails from SAFT – “reset password” and documents by email
 ([chapter 16](#16-documents)). A line at the top shows what currently applies (e.g. “Active: SMTP mail.example.com,
 port 587 · sender invoice@example.com · set here”). Empty fields take the values from `.env`; as soon as an **SMTP
 server** is entered here, it applies instead of `MAIL_MAILER` in `.env`.
@@ -876,6 +883,9 @@ server** is entered here, it applies instead of `MAIL_MAILER` in `.env`.
 **Check connection** connects with the values in the form (also unsaved), checks encryption, login and sender address
 and then aborts – nothing is sent. The message names the cause: server not reachable, encryption failed, login
 rejected or sender address rejected, with the server’s answer below.
+
+**Web cron:** scheduled tasks without a cron service on the server – token, address, time budget and last call (see
+[chapter 12](#12-scheduled-tasks)).
 
 ## 8. Activity log
 
@@ -1263,7 +1273,7 @@ scheduler not running) and the latest runs.
 no cron, through the web cron (see [system administration](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)). Without
 either, the list says "Scheduled tasks are currently not running".
 
-**Setting up the web cron:** in the **global settings**, section **Web cron**, **Generate token** creates a token and
+**Setting up the web cron:** in the **global settings**, tab **Web cron**, **Generate token** creates a token and
 switches the web cron on. The token and the address with the token are then shown **once** for copying; after
 leaving the page the token can only be renewed (the old one stops working immediately) or deleted. At the external
 service, enter the address and send the token as the header `Authorization: Bearer <token>` (at cron-job.org under
@@ -1344,7 +1354,7 @@ in the editor or form, is checked there and only takes effect with **Save** or *
 1. **Prepare the provider:** For Anthropic create an API key in the Claude Console (*API Keys*); a Claude subscription
    (Pro/Max) alone is not enough, the API is billed separately by usage. Alternatively Amazon Bedrock or Google Vertex
    AI (setup see [System administration](SYSADMIN_GUIDE.md#5-ai-functions)).
-2. **Administration → Application → Global settings → AI assistant for reports:**
+2. **Administration → Application → Global settings → AI assistants tab:**
 
    | Setting | Meaning |
    |---|---|

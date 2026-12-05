@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 return [
     'title' => 'Impostazioni globali',
+    'tabs' => [
+        'general' => 'Generale',
+        'languages' => 'Lingue',
+        'ai' => 'Assistenti IA',
+        'mail' => 'E-mail',
+        'web_cron' => 'Web cron',
+    ],
     'branding' => 'Branding',
     'app_name' => 'Nome visualizzato dell’applicazione',
     'app_name_help' => 'Compare nell’intestazione, nella scheda del browser, nella pagina di accesso e come mittente delle e-mail.',

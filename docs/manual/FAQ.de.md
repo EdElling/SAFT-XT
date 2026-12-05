@@ -168,7 +168,7 @@ Recht *Dokumente: erzeugen*; Abschnitt 4.10). Angebundene Tabellen haben keine S
 - **„An“ ist leer oder „keine gültige E-Mail-Adresse“:** Beim Datensatz bzw. beim verknüpften Kunden fehlt die
   Adresse – oder Sie dürfen die verknüpfte Tabelle nicht lesen. Tragen Sie die Adresse von Hand ein.
 - **„Der Mailserver lehnt die Absenderadresse … ab“** oder eine andere Meldung des Servers: Das ist eine Einstellung
-  der Administration (E-Mail-Versand in den globalen Einstellungen). Das Dokument wurde trotzdem erstellt und – wenn
+  der Administration (globale Einstellungen, Reiter E-Mail). Das Dokument wurde trotzdem erstellt und – wenn
   vorgesehen – abgelegt.
 
 ### Die QR-Rechnung fehlt oder die Banking-App liest sie nicht.

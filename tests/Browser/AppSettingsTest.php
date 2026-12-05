@@ -17,7 +17,11 @@ class AppSettingsTest extends DuskTestCase
 
     private const string ADMIN = 'admin@example.com';
 
-    private const string NAME = 'input[id="form.app_name"]';
+    private const string NAME = 'input[id="form.general.app_name"]';
+
+    private const string LOCALE_DEFAULT = 'select[id="form.languages.locale_default"]';
+
+    private const string MAIL_FROM_NAME = 'input[id="form.mail.mail_from_name"]';
 
     private function rename(Browser $browser, string $name): Browser
     {
@@ -53,10 +57,10 @@ class AppSettingsTest extends DuskTestCase
 
         $this->browse(function (Browser $browser): void {
             $this->login($browser, self::ADMIN);
-            $browser->visit('/admin/app-settings')->waitFor(self::NAME, 15)->assertSee('Sprachen');
+            $browser->visit('/admin/app-settings?tab=languages')->waitFor(self::LOCALE_DEFAULT, 15);
             $browser->clickAtXPath("//input[@type='checkbox'][@value='it']")->pause(300)
-                ->select('select[id="form.locale_default"]', 'en')->pause(300)
-                ->select('select[id="form.document_number_region"]', 'lang')->pause(300)
+                ->select(self::LOCALE_DEFAULT, 'en')->pause(300)
+                ->select('select[id="form.languages.document_number_region"]', 'lang')->pause(300)
                 ->press('Änderungen speichern')
                 ->waitUsing(15, 100, static fn (): bool => app(AppSettings::class)->refresh()->locale_default === 'en')
                 ->pause(800);
@@ -69,7 +73,7 @@ class AppSettingsTest extends DuskTestCase
             $browser->pause(300)->assertSee('English')->assertSee('Français')->assertDontSee('Italiano');
 
             // Die Vorgabesprache muss aktiv bleiben: Meldung am Feld, nichts gespeichert.
-            $browser->visit('/admin/app-settings')->waitFor(self::NAME, 15)
+            $browser->visit('/admin/app-settings?tab=languages')->waitFor(self::LOCALE_DEFAULT, 15)
                 ->clickAtXPath("//input[@type='checkbox'][@value='en']")->pause(300)
                 ->press('Änderungen speichern')->waitForText('Die Vorgabesprache muss eine aktive Sprache sein.', 15);
             $this->assertSame(['de', 'en', 'fr'], app(AppSettings::class)->refresh()->locales_active);
@@ -155,6 +159,36 @@ class AppSettingsTest extends DuskTestCase
             $this->login($browser, 'leser@example.com')->visit('/admin/app-settings')->waitFor(self::NAME, 15)
                 ->assertDontSee('Änderungen speichern');
             $this->assertSame('true', $browser->attribute(self::NAME, 'disabled'));
+        });
+    }
+
+    /** APP-07: Reiter gliedern nur – gewählter Reiter in der Adresse und nach dem Speichern offen, Fehler öffnet seinen Reiter (B-219). */
+    public function test_tabs_keep_the_chosen_tab_and_open_the_tab_with_an_error(): void
+    {
+        $this->superAdmin();
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/app-settings')->waitFor(self::NAME, 15)
+                ->assertMissing(self::MAIL_FROM_NAME);
+            $this->clickVisibleButton($browser, 'E-Mail')->waitFor(self::MAIL_FROM_NAME, 15)->assertVisible(self::MAIL_FROM_NAME)
+                ->assertQueryStringHas('tab', 'mail')
+                ->type(self::MAIL_FROM_NAME, 'Sekretariat')
+                ->press('Änderungen speichern')
+                ->waitUsing(15, 100, static fn (): bool => app(AppSettings::class)->refresh()->mail_from_name === 'Sekretariat')
+                ->pause(1500)
+                ->waitFor(self::MAIL_FROM_NAME, 15)
+                ->assertQueryStringHas('tab', 'mail')
+                ->assertVisible(self::MAIL_FROM_NAME)
+                ->assertMissing(self::NAME);
+
+            // Fehler im Reiter „Allgemein“, gespeichert aus dem Reiter „E-Mail“: „Allgemein“ öffnet sich, nichts gespeichert.
+            $browser->script("document.getElementById('form.general.app_name').removeAttribute('required');");
+            $this->clickVisibleButton($browser, 'Allgemein')->waitFor(self::NAME, 15)->clear(self::NAME);
+            $this->clickVisibleButton($browser, 'E-Mail')->pause(300)->assertMissing(self::NAME)
+                ->press('Änderungen speichern')
+                ->waitUsing(15, 100, static fn (): bool => $browser->element(self::NAME)?->isDisplayed() === true)
+                ->assertQueryStringHas('tab', 'general');
+            $this->assertSame('SAFT XT', app(AppSettings::class)->refresh()->app_name);
         });
     }
 

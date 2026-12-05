@@ -674,7 +674,7 @@ se il vostro ruolo ha il diritto *Documenti: generare*.
 
 Il PDF sta sulla carta intestata della vostra organizzazione, con campo indirizzo per buste a finestra e numeri di
 pagina. Numeri, date e valori di selezione appaiono nella lingua del modello o del record; l’amministrazione stabilisce nelle
-impostazioni globali se i numeri seguono la notazione svizzera (1'234.50) o quella della lingua (1.234,50).
+impostazioni globali (scheda Lingue) se i numeri seguono la notazione svizzera (1'234.50) o quella della lingua (1.234,50).
 
 I **documenti depositati** sono protetti da scrittura: una nuova creazione deposita una **nuova versione** accanto
 (`Rechnung-V-2025-001 (2).pdf`); nulla viene mai sovrascritto. Può rimuovere un tale documento dal campo file solo chi
