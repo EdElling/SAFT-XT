@@ -1259,9 +1259,9 @@ failure and again when it succeeds for the first time afterwards; repeated failu
 column "Failures in a row". The dashboard widget **Scheduled tasks** shows a traffic light (all fine, failed tasks,
 scheduler not running) and the latest runs.
 
-**Requirement:** the tasks are run by the scheduler through a cron entry on the server (see
-[system administration](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)). Without it, the list says "Scheduled tasks are
-currently not running".
+**Requirement:** the tasks are run by the scheduler through a cron entry on the server or, where the hosting offers
+no cron, through the web cron (see [system administration](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)). Without
+either, the list says "Scheduled tasks are currently not running".
 
 > **Permissions:** "Scheduled tasks: view/create/edit/delete"; "Run now" with "edit". For the widget additionally
 > "Dashboard widget: Scheduled tasks (status)". Changes to tasks are recorded in the activity log.

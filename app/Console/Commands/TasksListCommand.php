@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Http\Controllers\WebCronController;
 use App\Models\ScheduledTask;
 use App\Tasks\TaskRunner;
 use Illuminate\Console\Attributes\Description;
@@ -31,6 +32,10 @@ class TasksListCommand extends Command
 
         $last = $runner->lastHeartbeat();
         $this->line(__('tasks.console.heartbeat', ['time' => $last?->setTimezone((string) config('app.timezone'))->format('d.m.Y H:i') ?? '–']));
+
+        if (($webCron = WebCronController::lastCall()) !== null) {
+            $this->line(__('tasks.console.web_cron', ['time' => $webCron->setTimezone((string) config('app.timezone'))->format('d.m.Y H:i')]));
+        }
 
         if (! $runner->schedulerAlive() && ScheduledTask::query()->where('is_active', true)->exists()) {
             $this->warn(__('tasks.scheduler_missing'));

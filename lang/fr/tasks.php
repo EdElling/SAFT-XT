@@ -6,7 +6,7 @@ return [
     'model' => 'Tâche planifiée',
     'plural' => 'Tâches planifiées',
     'description' => 'Tâches que SAFT exécute lui-même selon un planning, p. ex. actualiser les états des tables connectées. Les tâches système peuvent être adaptées et désactivées, mais pas supprimées.',
-    'scheduler_missing' => 'Les tâches planifiées ne sont pas exécutées actuellement : le planificateur n’a pas tourné depuis plus de 15 minutes. L’entrée cron pour « php artisan schedule:run » manque (voir le guide d’administration système).',
+    'scheduler_missing' => 'Les tâches planifiées ne sont pas exécutées actuellement : le planificateur n’a pas tourné depuis plus de 15 minutes. L’entrée cron pour « php artisan schedule:run » ou l’appel du cron web manque (voir le guide d’administration système).',
     'sections' => [
         'task' => 'Tâche',
         'schedule' => 'Planning',
@@ -175,6 +175,7 @@ return [
     'console' => [
         'not_found' => 'Aucune tâche avec l’ID :id.',
         'heartbeat' => 'Dernière exécution du planificateur : :time',
+        'web_cron' => 'Dernier appel du cron web : :time',
     ],
     'sessions_prune' => [
         'self_expiring' => 'Le pilote de session « :driver » fait expirer les sessions lui-même.',

@@ -215,7 +215,8 @@ matching API and business tables.
 SAFT knows two forms of work outside a request, neither requiring a queue worker:
 
 **Scheduled tasks** (`ScheduledTask`, `TaskRunner`) run at points in time: `tasks:run-due` in cron every minute
-executes due tasks, logs every run, prevents duplicate runs and notifies the super admins on failure and recovery.
+(without a cron service the web cron, no. 58) executes due tasks, logs every run, prevents duplicate runs and
+notifies the super admins on failure and recovery.
 System tasks (backup, pruning of files, snapshots, runs, work items, sessions and activity log, demo reset) come
 out of the box; plugins contribute types.
 
@@ -1080,3 +1081,14 @@ no. n".
     possible but not yet decided; they belong to B-052 (EdElling/SAFT-XT-planung#48). Local processing of documents
     (AI_AGENTS.md §9 proposal 8) also stays open. The loop must cope with a text answer instead of a tool call; the
     input of every tool call is validated against the schema before the command runs.
+
+58. **The web cron is one more trigger, not a mechanism of its own** (5 December 2026, B-117). For hosting without
+    a cron service, an external service calls `/web-cron`. The address does the same as the cron entry:
+    `TaskRunner::runDue()`, then `work:run` – with a time budget below `max_execution_time` (`TimeLimit`) after which
+    no further task starts. It runs without a session, is protected by a token from `.env` (without a token it does
+    not exist), accepts calls only at the minimum interval and answers with numbers only. *Why:* schedules and
+    wake-up times (no. 48) should also apply on webspace without cron; a second flow beside `TaskRunner` and
+    `WorkRunner` would have needed its own locks, its own log and its own heartbeat. *Consequence:* a call counts as
+    a run of the scheduler (heartbeat). Tasks remain indivisible: a task that takes longer than the web server's time
+    limit belongs in a work item (no. 19) or on the console. New task types must not rely on running in the cron
+    process without a time limit.

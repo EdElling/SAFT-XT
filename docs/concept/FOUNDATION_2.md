@@ -431,7 +431,7 @@ der beiden Fassungen mit; Verweise in `README.md`, `README.de.md` und der Handbu
 | Sammeländerung B-133 | `batch()`, Probelauf als Transaktion mit Rollback, grosse Mengen als Arbeit |
 | REST-Anbindungen B-060 | Postausgang als Arbeit mit Wiederholung, Abruf als Arbeit, Senden in `afterCommit` |
 | Wiederherstellen B-141 | Sicherung und Wiederherstellen je App als Arbeit mit Fortschritt |
-| Web-Cron B-117 | `work:run` und `tasks:run-due` hinter einer Adresse, Zeitbudget je Aufruf ist schon das Modell |
+| Web-Cron B-117 | `work:run` und `tasks:run-due` hinter einer Adresse, Zeitbudget je Aufruf ist schon das Modell – umgesetzt 05.12.2026 (`/web-cron`, ARCHITECTURE Nr. 58) |
 
 ## 10. Etappen
 

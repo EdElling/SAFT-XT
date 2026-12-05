@@ -52,6 +52,7 @@ Installing SAFT step by step is described in [Appendix B](INSTALL_DEVELOPMENT.md
 | Change the maximum number of rows per snapshot of a linked table (default 1,000,000, `0` = no limit; taken as a job in blocks of `REPORTS_SNAPSHOT_CHUNK` rows, default 1000) | `REPORTS_SNAPSHOT_MAX_ROWS=1000000` in `.env` |
 | Storage for file fields: `local` (default, `storage/app/private/files`) or `s3` (S3-compatible storage, e.g. AWS, Infomaniak, Exoscale; credentials in `AWS_*`, for providers other than AWS also `AWS_ENDPOINT` and `AWS_USE_PATH_STYLE_ENDPOINT=true`; first run `composer require league/flysystem-aws-s3-v3`). Do not switch while files are stored: existing files are not moved | `APP_DATA_FILES_DISK=local` in `.env` |
 | Time zone of the application (default `Europe/Zurich`) | `APP_TIMEZONE` in `.env` |
+| Scheduled tasks without a cron service: token of the address `/web-cron` (at least 32 characters, empty = the address does not exist), time budget per call `WEB_CRON_BUDGET` (default 25 seconds) and minimum interval `WEB_CRON_MIN_INTERVAL` (default 55 seconds), see [chapter 4](#4-scheduled-tasks-and-cron) | `WEB_CRON_TOKEN` in `.env`, then `php artisan optimize` |
 | Where login sessions are kept: `database` (default) or `file`; with a single web server `file` is faster, several web servers need `database` or `redis`. Changing it signs out everyone once ([Appendix C, step 4](INSTALL_PRODUCTION.md#4-configuration-env)) | `SESSION_DRIVER=database` in `.env` |
 | Where the cache is kept (permissions, settings, locks): `database` (default) or `file`; with a single web server `file` is faster, several web servers need a shared cache (`database` or `redis`) | `CACHE_STORE=database` in `.env`, then `php artisan optimize` |
 | Keep the global settings in the cache instead of reading them from the database on every request (default off, recommended for production). `php artisan migrate` discards them itself; after changes bypassing SAFT run `php artisan cache:clear` | `SETTINGS_CACHE_ENABLED=true` in `.env`, then `php artisan optimize` |
@@ -210,7 +211,31 @@ tasks run in the cron process, without the web server's time limit, one after an
 **Web hosting with a customer portal:** most hosting plans include cron jobs (section "Cron jobs" or "Scheduled
 tasks"). Enter `cd /path/to/saft && php artisan schedule:run` as the command, interval every minute. If the plan only
 allows coarser intervals (e.g. every 15 minutes), SAFT still works: due tasks then run up to that interval later.
-Without cron, no scheduled tasks run; data snapshots can then only be refreshed manually.
+Without cron, the web cron helps.
+
+**Without cron: web cron.** If the hosting plan offers no cron jobs, an external web cron service (or another machine
+with cron and `curl`) calls an address of SAFT. It does the same as the cron entry: run due tasks, then advance
+abandoned work items.
+
+1. Create a token of at least 32 characters: `php -r "echo bin2hex(random_bytes(24)), PHP_EOL;"`
+2. Enter it in `.env` as `WEB_CRON_TOKEN=<token>`, then run `php artisan optimize`. Without a token the address does
+   not exist (404).
+3. Enter `https://<domain>/web-cron` at the service, interval every minute or the shortest one offered, at most every
+   10 minutes. The token belongs in the header `Authorization: Bearer <token>`; if the service cannot send headers,
+   use `https://<domain>/web-cron?token=<token>` – it then appears in the web server's access log and at the service.
+4. Check: `curl -H "Authorization: Bearer <token>" https://<domain>/web-cron` answers with numbers, e.g.
+   `{"tasks":1,"failed":0,"work":0}` (tasks run, of which failed, work items advanced). `php artisan tasks:list` shows
+   "Web cron last called", and the notice in the administration disappears.
+
+Answers: 403 for a wrong token, 429 for a call before `WEB_CRON_MIN_INTERVAL` has passed (default 55 seconds) or while
+a call is still running, and likewise for more than 10 calls per minute from one address. Unlike the cron process, the
+call is subject to the **time limit of the web server**: after `WEB_CRON_BUDGET` seconds (default 25, always below
+PHP's `max_execution_time`) no further task starts; what is left runs with the next call. If the service aborts the
+request earlier, the task that has started still finishes. A single task cannot be split: if it takes longer than the
+web server allows (large database backup with `DB_BACKUP_METHOD=php`, *Reset app data*), the server aborts it; the run
+then stays on "running" until `TASKS_HANGING_HOURS` and the task is locked for that long. Start such tasks on the
+console with `php artisan tasks:run <ID>` or schedule them at a time without other due tasks. Cron and web cron side
+by side do no harm; no task runs twice.
 
 **Trying it out without cron** (developer machine): `php artisan schedule:work` calls the scheduler every minute as long
 as the terminal is open.

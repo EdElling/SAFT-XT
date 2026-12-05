@@ -6,7 +6,7 @@ return [
     'model' => 'Scheduled task',
     'plural' => 'Scheduled tasks',
     'description' => 'Tasks SAFT runs by itself on a schedule, e.g. refreshing snapshots of connected tables. System tasks can be adjusted and switched off, but not deleted.',
-    'scheduler_missing' => 'Scheduled tasks are currently not running: the scheduler has not run for more than 15 minutes. The cron entry for "php artisan schedule:run" is missing (see the system administration guide).',
+    'scheduler_missing' => 'Scheduled tasks are currently not running: the scheduler has not run for more than 15 minutes. The cron entry for "php artisan schedule:run" or the web cron call is missing (see the system administration guide).',
     'sections' => [
         'task' => 'Task',
         'schedule' => 'Schedule',
@@ -175,6 +175,7 @@ return [
     'console' => [
         'not_found' => 'No task with ID :id.',
         'heartbeat' => 'Scheduler last ran: :time',
+        'web_cron' => 'Web cron last called: :time',
     ],
     'sessions_prune' => [
         'self_expiring' => 'The session driver “:driver” expires sessions on its own.',

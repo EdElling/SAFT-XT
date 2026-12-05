@@ -302,7 +302,8 @@ Check in the browser: **https://saft.example.com** redirects to `/admin` and sho
    * * * * * cd /home/<user>/saft && php artisan schedule:run >> /dev/null 2>&1
    ```
 
-   Step by step and for hosts with coarser intervals: [system administration](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron).
+   Step by step, for hosts with coarser intervals and for plans without cron (web cron):
+   [system administration](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron).
 
 > **Emergency exit:** If a wrong sign-in setting locks everyone out, set `AUTH_FORCE_LOCAL=true` in `.env` and run
 > `php artisan optimize` – local sign-in is possible again afterwards.
@@ -480,7 +481,8 @@ the shortest interval offered):
 cd ~/saft && /opt/RZphp84/bin/php-cli artisan schedule:run
 ```
 
-This also runs the daily backup and the clean-up of backups. For coarser intervals see
+This also runs the daily backup and the clean-up of backups. For coarser intervals and for plans without cron jobs
+(then through the web cron with `WEB_CRON_TOKEN`) see
 [System administration, chapter 4](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron).
 
 **Reset a public demo every night:** `DEMO_RESET=true` in `.env`, then `php artisan optimize`, and switch on the task

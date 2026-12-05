@@ -217,7 +217,7 @@ die Fachtabellen arbeiten.
 SAFT kennt zwei Formen von Arbeit ausserhalb eines Requests, beide ohne Pflicht zu einem Queue-Worker:
 
 **Geplante Aufgaben** (`ScheduledTask`, `TaskRunner`) laufen zu Zeitpunkten: `tasks:run-due` im Cron jede Minute
-führt fällige Aufgaben aus, protokolliert jeden Lauf, verhindert doppelte Läufe und benachrichtigt die Super-Admins bei
+(ohne Cron-Dienst der Web-Cron, Nr. 58) führt fällige Aufgaben aus, protokolliert jeden Lauf, verhindert doppelte Läufe und benachrichtigt die Super-Admins bei
 Fehlschlag und Erholung. System-Aufgaben (Sicherung, Aufräumen von Dateien, Datenständen, Läufen, Arbeiten, Sitzungen
 und Änderungsprotokoll, Demo-Reset) kommen ab Werk; Plugins steuern Arten bei.
 
@@ -1127,3 +1127,14 @@ durch Nr. n“ markiert.
     (EdElling/SAFT-XT-planung#48). Ebenso offen bleibt die lokale Verarbeitung von Dokumenten (AI_AGENTS.md §9
     Vorschlag 8). Die Schleife muss mit einer Textantwort statt eines Werkzeugaufrufs umgehen können; Eingaben jedes
     Werkzeugaufrufs werden gegen das Schema geprüft, bevor der Befehl läuft.
+
+58. **Der Web-Cron ist ein weiterer Auslöser, kein eigener Mechanismus** (05.12.2026, B-117). Für Hosting ohne
+    Cron-Dienst ruft ein externer Dienst `/web-cron` auf. Die Adresse tut dasselbe wie der Cron-Eintrag:
+    `TaskRunner::runDue()`, dann `work:run` – mit einem Zeitbudget unter `max_execution_time` (`TimeLimit`), nach dem
+    keine weitere Aufgabe beginnt. Sie läuft ohne Session, ist durch ein Token aus der `.env` geschützt (ohne Token
+    gibt es sie nicht), nimmt Aufrufe nur im Mindestabstand an und antwortet nur mit Zahlen. *Warum:* Zeitpläne
+    und Weckzeiten (Nr. 48) sollen auch auf einem Webspace ohne Cron gelten; ein zweiter Ablauf neben `TaskRunner` und
+    `WorkRunner` hätte eigene Sperren, ein eigenes Protokoll und einen eigenen Herzschlag gebraucht. *Folge:* Ein
+    Aufruf zählt als Lauf des Schedulers (Herzschlag). Aufgaben bleiben unteilbar: Eine Aufgabe, die länger dauert
+    als das Zeitlimit des Webservers, gehört in eine Arbeit (Nr. 19) oder auf die Konsole. Neue Aufgabenarten dürfen
+    sich nicht darauf verlassen, im Cron-Prozess ohne Zeitlimit zu laufen.

@@ -1329,9 +1329,10 @@ al primo errore e di nuovo quando poi riesce per la prima volta; la colonna «Er
 ripetuti nel frattempo. Il widget **Attività pianificate** mostra un semaforo (tutto in ordine, attività fallite, lo
 scheduler non è in esecuzione) e le ultime esecuzioni.
 
-**Requisito:** le attività vengono eseguite dallo scheduler tramite una voce cron sul server (vedere
-[Amministrazione di sistema](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)). Se manca, sopra l’elenco compare «Le
-attività pianificate al momento non vengono eseguite».
+**Requisito:** le attività vengono eseguite dallo scheduler tramite una voce cron sul server oppure, se l’hosting non
+offre cron, tramite il web cron (vedere
+[Amministrazione di sistema](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)). Se mancano entrambi, sopra l’elenco
+compare «Le attività pianificate al momento non vengono eseguite».
 
 > **Diritti:** «Attività pianificate: visualizzare/creare/modificare/eliminare»; «Esegui ora» con «modificare». Per il
 > widget in più «Widget della dashboard: Attività pianificate (stato)». Le modifiche alle attività figurano nel

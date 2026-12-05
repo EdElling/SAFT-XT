@@ -44,4 +44,15 @@ return [
     // Läuft der Scheduler länger nicht, warnt die Verwaltung (Minuten).
     'heartbeat_minutes' => (int) env('TASKS_HEARTBEAT_MINUTES', 15),
 
+    // Web-Cron (B-117) für Hosting ohne Cron: Ein externer Dienst ruft /web-cron mit dem Token auf; das tut dasselbe
+    // wie der Cron-Eintrag (fällige Aufgaben, dann offene Arbeiten). Ohne Token (mindestens 32 Zeichen) gibt es die
+    // Adresse nicht.
+    'web_cron' => [
+        'token' => (string) env('WEB_CRON_TOKEN', ''),
+        // Zeitbudget je Aufruf in Sekunden, immer unter max_execution_time; danach beginnt keine weitere Aufgabe.
+        'budget' => (int) env('WEB_CRON_BUDGET', 25),
+        // Mindestabstand zweier Aufrufe in Sekunden; frühere Aufrufe bekommen 429.
+        'min_interval' => (int) env('WEB_CRON_MIN_INTERVAL', 55),
+    ],
+
 ];

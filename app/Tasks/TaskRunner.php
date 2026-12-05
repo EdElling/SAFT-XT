@@ -32,8 +32,12 @@ final readonly class TaskRunner
 
     public function __construct(private TaskNotifier $notifier) {}
 
-    /** @return list<TaskRun> */
-    public function runDue(): array
+    /**
+     * @param  float|null  $deadline  Zeitpunkt (microtime), nach dem keine weitere Aufgabe mehr beginnt (Web-Cron,
+     *                                B-117); der Rest bleibt fällig und läuft beim nächsten Aufruf
+     * @return list<TaskRun>
+     */
+    public function runDue(?float $deadline = null): array
     {
         Cache::forever(self::HEARTBEAT, now()->toIso8601String());
         $this->failHanging();
@@ -46,6 +50,10 @@ final readonly class TaskRunner
             ->where('next_run_at', '<=', now())->orderBy('next_run_at')->orderBy('id')->get();
 
         foreach ($due as $task) {
+            if ($deadline !== null && microtime(true) >= $deadline) {
+                break;
+            }
+
             $runs[] = $this->run($task, TaskRun::SCHEDULE);
         }
 

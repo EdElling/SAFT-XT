@@ -1369,9 +1369,10 @@ langue) – au premier échec et de nouveau lorsqu’elle réussit ensuite pour 
 consécutifs » compte les échecs répétés entre-temps. Le widget **Tâches planifiées** montre un feu tricolore (tout va
 bien, tâches échouées, le planificateur ne tourne pas) et les dernières exécutions.
 
-**Prérequis :** les tâches sont exécutées par le planificateur (scheduler) via une entrée cron sur le serveur (voir
-[Administration système](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)). Si elle manque, « Les tâches planifiées ne
-sont actuellement pas exécutées » figure au-dessus de la liste.
+**Prérequis :** les tâches sont exécutées par le planificateur (scheduler) via une entrée cron sur le serveur ou, si
+l’hébergement n’offre pas de cron, via le cron web (voir
+[Administration système](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)). Si les deux manquent, « Les tâches
+planifiées ne sont pas exécutées actuellement » figure au-dessus de la liste.
 
 > **Droits :** « Tâches planifiées : afficher/créer/modifier/supprimer » ; « Exécuter maintenant » avec
 > « modifier ». Pour le widget, en plus « Widget du tableau de bord : Tâches planifiées (état) ». Les modifications des

@@ -6,7 +6,7 @@ return [
     'model' => 'Geplante Aufgabe',
     'plural' => 'Geplante Aufgaben',
     'description' => 'Aufgaben, die SAFT nach Zeitplan selbst ausführt, z. B. Datenstände angebundener Tabellen aktualisieren. System-Aufgaben lassen sich anpassen und abschalten, aber nicht löschen.',
-    'scheduler_missing' => 'Geplante Aufgaben werden zurzeit nicht ausgeführt: Der Scheduler lief seit über 15 Minuten nicht. Der Cron-Eintrag für „php artisan schedule:run“ fehlt (siehe Handbuch Systemadministration).',
+    'scheduler_missing' => 'Geplante Aufgaben werden zurzeit nicht ausgeführt: Der Scheduler lief seit über 15 Minuten nicht. Der Cron-Eintrag für „php artisan schedule:run“ oder der Aufruf des Web-Cron fehlt (siehe Handbuch Systemadministration).',
     'sections' => [
         'task' => 'Aufgabe',
         'schedule' => 'Zeitplan',
@@ -175,6 +175,7 @@ return [
     'console' => [
         'not_found' => 'Keine Aufgabe mit der ID :id.',
         'heartbeat' => 'Scheduler zuletzt gelaufen: :time',
+        'web_cron' => 'Web-Cron zuletzt aufgerufen: :time',
     ],
     'sessions_prune' => [
         'self_expiring' => 'Der Sitzungstreiber „:driver“ lässt Sitzungen selbst ablaufen.',

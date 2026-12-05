@@ -1312,7 +1312,8 @@ zählt die Spalte „Fehlschläge in Folge“. Das Dashboard-Widget **Geplante A
 Ordnung, fehlgeschlagene Aufgaben, Scheduler läuft nicht) und die letzten Läufe.
 
 **Voraussetzung:** Ausgeführt werden die Aufgaben vom Laufzeitplaner (Scheduler) über einen Cron-Eintrag auf dem
-Server (siehe [Systemadministration](SYSADMIN_GUIDE.de.md#4-geplante-aufgaben-und-cron)). Fehlt er, steht über der Liste
+Server oder, wo das Hosting keinen Cron bietet, über den Web-Cron (siehe
+[Systemadministration](SYSADMIN_GUIDE.de.md#4-geplante-aufgaben-und-cron)). Fehlt beides, steht über der Liste
 „Geplante Aufgaben werden zurzeit nicht ausgeführt“.
 
 > **Rechte:** „Geplante Aufgaben: anzeigen/anlegen/bearbeiten/löschen“; „Jetzt ausführen“ mit „bearbeiten“. Für das

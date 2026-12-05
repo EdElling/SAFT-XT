@@ -10,6 +10,7 @@ use App\Http\Controllers\DocumentationImageController;
 use App\Http\Controllers\RecordFileController;
 use App\Http\Controllers\RoleSimulationController;
 use App\Http\Controllers\ThemeController;
+use App\Http\Controllers\WebCronController;
 use App\Http\Controllers\WorkDownloadController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -70,6 +71,19 @@ Route::post('auth/saml/{identityProvider}/acs', [SsoController::class, 'samlAcs'
     ])
     ->middleware('throttle:30,1')
     ->name('auth.saml.acs');
+
+// Web-Cron (B-117): geplante Aufgaben und Arbeiten ohne Cron-Dienst, von aussen mit Token aufgerufen. Ohne Session
+// und Cookies; die Drossel je IP bremst das Raten des Tokens.
+Route::match(['get', 'post'], 'web-cron', WebCronController::class)
+    ->withoutMiddleware([
+        EncryptCookies::class,
+        AddQueuedCookiesToResponse::class,
+        StartSession::class,
+        ShareErrorsFromSession::class,
+        PreventRequestForgery::class,
+    ])
+    ->middleware('throttle:10,1')
+    ->name('web-cron');
 
 Route::get('auth/saml/{identityProvider}/metadata', [SsoController::class, 'metadata'])->name('auth.saml.metadata');
 

@@ -305,7 +305,8 @@ Prüfen Sie im Browser: **https://saft.example.ch** leitet auf `/admin` und zeig
    * * * * * cd /home/<benutzer>/saft && php artisan schedule:run >> /dev/null 2>&1
    ```
 
-   Schritt für Schritt und für Hoster mit gröberen Intervallen: [Systemadministration](SYSADMIN_GUIDE.de.md#4-geplante-aufgaben-und-cron).
+   Schritt für Schritt, für Hoster mit gröberen Intervallen und für Pakete ohne Cron (Web-Cron):
+   [Systemadministration](SYSADMIN_GUIDE.de.md#4-geplante-aufgaben-und-cron).
 
 > **Notausgang:** Sperrt eine falsche Einstellung der Anmeldung alle aus, setzen Sie `AUTH_FORCE_LOCAL=true` in `.env`
 > und führen `php artisan optimize` aus – danach ist die lokale Anmeldung wieder möglich.
@@ -484,7 +485,8 @@ angebotenen Abstand) diesen Befehl ausführt:
 cd ~/saft && /opt/RZphp84/bin/php-cli artisan schedule:run
 ```
 
-Damit laufen auch die tägliche Sicherung und das Aufräumen der Sicherungen. Bei gröberen Abständen siehe
+Damit laufen auch die tägliche Sicherung und das Aufräumen der Sicherungen. Bei gröberen Abständen und für Pakete
+ohne Cronjobs (dann über den Web-Cron mit `WEB_CRON_TOKEN`) siehe
 [Systemadministration, Kapitel 4](SYSADMIN_GUIDE.de.md#4-geplante-aufgaben-und-cron).
 
 **Öffentliche Demo jede Nacht zurücksetzen:** `DEMO_RESET=true` in `.env`, dann `php artisan optimize`, und unter

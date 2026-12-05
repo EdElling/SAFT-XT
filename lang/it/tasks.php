@@ -6,7 +6,7 @@ return [
     'model' => 'Attività pianificata',
     'plural' => 'Attività pianificate',
     'description' => 'Attività che SAFT esegue da solo secondo una pianificazione, ad es. aggiornare gli stati delle tabelle collegate. Le attività di sistema si possono modificare e disattivare, ma non eliminare.',
-    'scheduler_missing' => 'Le attività pianificate al momento non vengono eseguite: lo scheduler non è stato eseguito da oltre 15 minuti. Manca la voce cron per «php artisan schedule:run» (vedere la guida all’amministrazione di sistema).',
+    'scheduler_missing' => 'Le attività pianificate al momento non vengono eseguite: lo scheduler non è stato eseguito da oltre 15 minuti. Manca la voce cron per «php artisan schedule:run» o la chiamata del web cron (vedere la guida all’amministrazione di sistema).',
     'sections' => [
         'task' => 'Attività',
         'schedule' => 'Pianificazione',
@@ -175,6 +175,7 @@ return [
     'console' => [
         'not_found' => 'Nessuna attività con ID :id.',
         'heartbeat' => 'Ultima esecuzione dello scheduler: :time',
+        'web_cron' => 'Ultima chiamata del web cron: :time',
     ],
     'sessions_prune' => [
         'self_expiring' => 'Il driver di sessione «:driver» fa scadere le sessioni da solo.',
