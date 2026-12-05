@@ -25,7 +25,7 @@ class CustomField extends BaseCustomField
     use HasTranslatedAttributes;
 
     /** Je Sprache (JSON); fehlt eine, gilt die Vorgabesprache. */
-    public array $translatable = ['label'];
+    public array $translatable = ['label', 'description'];
 
     protected $attributes = [
         'is_required' => false,

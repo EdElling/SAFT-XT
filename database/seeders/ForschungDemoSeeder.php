@@ -70,6 +70,7 @@ class ForschungDemoSeeder extends Seeder
             'forschung_projekte' => ['forschung_publikationen.projekt_id'],
             'forschung_publikationen' => ['forschung_publikation_autoren.publikation_id'],
         ]);
+        $this->demoFieldDescriptions($this->fieldDescriptions());
         $this->reports($group);
     }
 
@@ -233,6 +234,46 @@ class ForschungDemoSeeder extends Seeder
                     ['name' => 'zeilen', 'label' => $t('Zeilen', 'Rows', 'Lignes', 'Righe'), 'type' => 'integer', 'is_required' => true],
                     ['name' => 'meldung', 'label' => $t('Meldung', 'Message', 'Message', 'Messaggio'), 'type' => 'text'],
                 ],
+            ],
+        ];
+    }
+
+    /**
+     * Feldbeschreibungen (B-172): nur wo die Bezeichnung allein nicht sagt, was gemeint ist.
+     *
+     * @return array<string, array<string, array<string, string>>>
+     */
+    private function fieldDescriptions(): array
+    {
+        $t = self::demoText(...);
+
+        return [
+            'forschung_importprotokoll' => [
+                'quelle' => $t('Datei oder System, aus dem importiert wurde.', 'File or system the import came from.', 'Fichier ou système d’où provient l’import.', 'File o sistema da cui proviene l’importazione.'),
+                'zeilen' => $t('Anzahl importierter Zeilen.', 'Number of rows imported.', 'Nombre de lignes importées.', 'Numero di righe importate.'),
+            ],
+            'forschung_organisationen' => [
+                'aktiv' => $t('Nein = Organisation besteht nicht mehr oder ist kein Partner mehr.', 'No = the organisation no longer exists or is no longer a partner.', 'Non = l’organisation n’existe plus ou n’est plus partenaire.', 'No = l’organizzazione non esiste più o non è più partner.'),
+            ],
+            'forschung_personen' => [
+                'orcid' => $t('Persönliche Forschenden-Kennung im Format 0000-0000-0000-0000.', 'Personal researcher identifier in the format 0000-0000-0000-0000.', 'Identifiant personnel de chercheur au format 0000-0000-0000-0000.', 'Identificativo personale del ricercatore nel formato 0000-0000-0000-0000.'),
+                'arbeitgeber_id' => $t('Organisation, bei der die Person heute angestellt ist.', 'Organisation the person is employed by today.', 'Organisation qui emploie la personne aujourd’hui.', 'Organizzazione presso cui la persona è impiegata oggi.'),
+            ],
+            'forschung_projekte' => [
+                'beginn' => $t('Geplanter oder tatsächlicher Projektstart.', 'Planned or actual start of the project.', 'Début prévu ou effectif du projet.', 'Inizio previsto o effettivo del progetto.'),
+                'ende' => $t('Geplantes oder tatsächliches Projektende; nie vor dem Beginn.', 'Planned or actual end of the project; never before the start.', 'Fin prévue ou effective du projet ; jamais avant le début.', 'Fine prevista o effettiva del progetto; mai prima dell’inizio.'),
+                'budget' => $t('Bewilligtes Gesamtbudget über die ganze Laufzeit.', 'Approved total budget over the whole duration.', 'Budget total accordé pour toute la durée.', 'Budget complessivo approvato per l’intera durata.'),
+                'status' => $t('Geplant = noch nicht begonnen, laufend, abgeschlossen = regulär beendet, abgebrochen = vorzeitig beendet.', 'Planned = not yet started, running, completed = ended as planned, cancelled = ended early.', 'Planifié = pas encore commencé, en cours, terminé = achevé normalement, interrompu = arrêté prématurément.', 'Pianificato = non ancora iniziato, in corso, concluso = terminato regolarmente, interrotto = terminato in anticipo.'),
+                'partner_id' => $t('Wichtigste Partnerorganisation des Projekts.', 'Main partner organisation of the project.', 'Principale organisation partenaire du projet.', 'Principale organizzazione partner del progetto.'),
+                'metadaten' => $t('Weitere Angaben als JSON, z. B. Förderkennzeichen.', 'Further details as JSON, e.g. grant number.', 'Autres indications en JSON, p. ex. numéro de subvention.', 'Ulteriori indicazioni in JSON, ad es. numero del finanziamento.'),
+            ],
+            'forschung_publikation_autoren' => [
+                'reihenfolge' => $t('Position in der Autorenliste; 1 = Erstautorin oder Erstautor.', 'Position in the list of authors; 1 = first author.', 'Position dans la liste des auteurs ; 1 = premier auteur.', 'Posizione nell’elenco degli autori; 1 = primo autore.'),
+            ],
+            'forschung_publikationen' => [
+                'jahr' => $t('Erscheinungsjahr.', 'Year of publication.', 'Année de parution.', 'Anno di pubblicazione.'),
+                'open_access' => $t('Ja = frei zugänglich ohne Bezahlschranke.', 'Yes = freely accessible without a paywall.', 'Oui = librement accessible, sans accès payant.', 'Sì = liberamente accessibile, senza accesso a pagamento.'),
+                'projekt_id' => $t('Projekt, aus dem die Publikation hervorging; leer, wenn keines.', 'Project the publication resulted from; empty if none.', 'Projet dont la publication est issue ; vide s’il n’y en a pas.', 'Progetto da cui è nata la pubblicazione; vuoto se nessuno.'),
             ],
         ];
     }

@@ -60,6 +60,7 @@ return [
         'file_max_files' => 'Nombre de fichiers',
         'file_max_files_help' => '1 = un fichier ; plus = plusieurs fichiers, triables.',
         'column_name' => 'Nom de colonne (technique)',
+        'description_help' => 'Facultatif. S’affiche sous le champ dans le formulaire et indique aux assistants IA ce que le champ signifie (p. ex. « Date du paiement, pas du justificatif »).',
         'column_name_help' => 'Minuscules, chiffres, trait de soulignement. Le renommage conserve les données.',
         'type_help' => 'Changement de type avec des données existantes uniquement sans perte (p. ex. nombre entier → nombre décimal).',
         'behaviour' => 'Comportement',

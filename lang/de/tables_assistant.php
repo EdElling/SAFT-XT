@@ -36,6 +36,7 @@ return [
         'on' => ':what an',
         'off' => ':what aus',
         'label' => 'Bezeichnung „:label“',
+        'description' => 'Beschreibung „:description“',
         'choices' => ':count weitere Auswahloptionen',
         'display' => 'Anzeige: :fields',
     ],

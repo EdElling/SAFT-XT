@@ -437,6 +437,9 @@ page actuelle** :
 
 ### 4.6 Règles de contrôle à la saisie
 
+Sous certains champs figure un **texte d’aide** en petits caractères, p. ex. « Date du paiement, pas du
+justificatif ». Il indique ce qu’il faut saisir dans le champ ; votre administrateur le définit comme description du champ.
+
 Lors de l’enregistrement, l’application contrôle les saisies selon les réglages du Concepteur de tables. Les erreurs
 sont affichées au champ concerné :
 

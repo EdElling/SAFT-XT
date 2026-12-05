@@ -449,7 +449,7 @@ final class ChangeExecutor
             if (array_key_exists('fields', $values)) {
                 foreach ((array) $values['fields'] as $field) {
                     $table->fields->firstWhere('uuid', $field['key'] ?? null)
-                        ?->update(Arr::only($field, ['label', 'is_searchable', 'is_sortable', 'show_in_table', 'show_in_form', 'is_active', 'sort_order']));
+                        ?->update(Arr::only($field, ['label', 'description', 'is_searchable', 'is_sortable', 'show_in_table', 'show_in_form', 'is_active', 'sort_order']));
                 }
             }
 

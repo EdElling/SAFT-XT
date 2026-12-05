@@ -1,6 +1,6 @@
 # Architektur-Review: Voraussetzungen für KI-Agenten in SAFT XT
 
-Stand: 27.11.2026, nachgeführt 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146; Begriffe im Text angeglichen, Abschnitt 13 „Profile“ mit ARCHITECTURE Nr. 51; Auswahlsprache Nr. 52, Sichten eines Ergebnisses Nr. 53, Reihenfolge der Etappen in PROCESSES.md §15, Grundsätze als Nr. 54 bis 57, Anforderungen des Modus Gestalten in 13.8) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
+Stand: 27.11.2026, nachgeführt 05.12.2026 (V15 Feldbeschreibung umgesetzt, B-172) und 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146; Begriffe im Text angeglichen, Abschnitt 13 „Profile“ mit ARCHITECTURE Nr. 51; Auswahlsprache Nr. 52, Sichten eines Ergebnisses Nr. 53, Reihenfolge der Etappen in PROCESSES.md §15, Grundsätze als Nr. 54 bis 57, Anforderungen des Modus Gestalten in 13.8) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
 
 > **Nachgeführt 04.12.2026 (#146):** B-142 ist zur Prozess-Engine mit Befehlskatalog erweitert worden
 > ([PROCESSES.md](PROCESSES.md)). Der Text unten ist darauf angeglichen: (1) Die Werkzeugschicht (V2) wird aus dem
@@ -567,6 +567,16 @@ Agent nicht startbar. Plugin-API Minor; auch für MCP und die App-Definition nü
 Table-Designer („Datum der Zahlung, nicht des Belegs“), die in `schema` mitgeht, und die **App-Beschreibung** mit
 Fachbegriffen (`apps.description`, vorhanden) sind darum in dieser Variante wichtiger als in einer mit Daten. Beides
 geht in die App-Definition `saft-app/1`; der Tabellen-Assistent schlägt die Beschreibungen gleich vor.
+
+**Umgesetzt 05.12.2026 (B-172, EdElling/SAFT-XT-planung#20):** `custom_fields.description` je Sprache, höchstens 500
+Zeichen, im Table-Designer und bei Spalten angebundener Tabellen; Hilfetext unter dem Feld im Datensatzformular. Die
+Beschreibung steht in `schema.json` und `schema.md` (Entwickler-Kontext, Hilfe-Assistent), im Datenmodell des
+Auswertungs- und des Tabellen-Assistenten und in der App-Definition (zusätzlicher Schlüssel, kein neues `saft_min`;
+eine Änderung ist beim Aktualisieren ein gefahrloser Schritt). Der Tabellen-Assistent liefert sie als **einen Text in
+der Sprache der Person**: Vier Sprachfelder je Feld sprengen die Grammatik-Grenze des Anbieters („compiled grammar is
+too large“, Live-Probe); der KI-App-Designer übersetzt sie beim Erzeugen mit den übrigen Texten. Die Demos
+Gitarrenshop, Lager, Vertrieb, Forschung und Musikschule (App 1.9) beschreiben die Felder, deren Bezeichnung nicht für
+sich spricht: Statuswerte, „welches Datum“, Einheiten, berechnete Beträge.
 
 ## 7. Bewertung der Architektur
 

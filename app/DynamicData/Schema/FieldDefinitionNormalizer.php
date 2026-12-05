@@ -42,6 +42,9 @@ final class FieldDefinitionNormalizer
 
     public const int MAX_SELECT_OPTIONS = 500;
 
+    /** Feldbeschreibung (B-172): steht als Hilfetext unter dem Feld, darum kurz. */
+    public const int MAX_DESCRIPTION_LENGTH = 500;
+
     /** @var array<string, list<string>> erlaubte Validierungsschlüssel je Typ */
     private const array RULE_KEYS = [
         'string' => ['min_length', 'max_length', 'email', 'url', FieldRuleCheck::OPTION],
@@ -72,6 +75,7 @@ final class FieldDefinitionNormalizer
         return [
             'name' => $name,
             'label' => Translations::isEmpty($label) ? [AppLocale::default() => $name] : $label,
+            'description' => Translations::clean($data['description'] ?? null, self::MAX_DESCRIPTION_LENGTH),
             'type' => $type,
             'options' => $type === FieldType::Computed
                 ? $this->computedOptions((array) ($data['options'] ?? []), $owner, $name)

@@ -417,6 +417,9 @@ attuale**:
 
 ### 4.6 Regole di controllo all’inserimento
 
+Sotto alcuni campi c’è un **testo d’aiuto** in caratteri piccoli, ad es. «Data del pagamento, non del
+giustificativo». Indica che cosa va inserito nel campo; il vostro amministratore lo definisce come descrizione del campo.
+
 Al salvataggio l’applicazione controlla i dati inseriti in base alle impostazioni del Designer di tabelle. Gli errori
 vengono mostrati presso il campo interessato:
 

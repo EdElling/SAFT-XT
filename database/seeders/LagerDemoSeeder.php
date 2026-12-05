@@ -87,6 +87,7 @@ class LagerDemoSeeder extends Seeder
         ]);
         // Für vorhandene Bewegungen nachgetragene Preise in den Einkaufswert übernehmen.
         app(Recalculator::class)->recomputeTable(CustomTable::query()->where('name', 'lager_bewegungen')->sole());
+        $this->demoFieldDescriptions($this->fieldDescriptions());
         $this->reports($group);
         $this->submenus($group);
     }
@@ -539,5 +540,52 @@ class LagerDemoSeeder extends Seeder
             $insert('lager_messprotokoll', ['zeitpunkt' => $zeitpunkt.':00', 'lagerort_id' => $locations[3], 'temperatur_c' => (string) $kuehlraum]);
             $insert('lager_messprotokoll', ['zeitpunkt' => $zeitpunkt.':00', 'lagerort_id' => $locations[4], 'temperatur_c' => (string) $tiefkuehl]);
         }
+    }
+
+    /**
+     * Feldbeschreibungen (B-172): nur wo die Bezeichnung allein nicht sagt, was gemeint ist.
+     *
+     * @return array<string, array<string, array<string, string>>>
+     */
+    private function fieldDescriptions(): array
+    {
+        $t = self::demoText(...);
+
+        return [
+            'lager_artikel' => [
+                'einkaufspreis' => $t('Aktueller Einkaufspreis je Einheit beim Lieferanten.', 'Current purchase price per unit from the supplier.', 'Prix d’achat actuel par unité chez le fournisseur.', 'Prezzo d’acquisto attuale per unità presso il fornitore.'),
+                'verkaufspreis' => $t('Verkaufspreis je Einheit; nie unter dem Einkaufspreis.', 'Sales price per unit; never below the purchase price.', 'Prix de vente par unité ; jamais inférieur au prix d’achat.', 'Prezzo di vendita per unità; mai inferiore al prezzo d’acquisto.'),
+                'mindestbestand' => $t('Menge über alle Lagerorte, unter der nachbestellt werden soll.', 'Quantity across all storage locations below which a reorder is due.', 'Quantité, tous emplacements confondus, en dessous de laquelle il faut recommander.', 'Quantità su tutte le ubicazioni al di sotto della quale si deve riordinare.'),
+                'merkmale' => $t('Freie technische Merkmale als JSON, z. B. Farbe oder Abmessungen.', 'Free technical attributes as JSON, e.g. colour or dimensions.', 'Caractéristiques techniques libres en JSON, p. ex. couleur ou dimensions.', 'Caratteristiche tecniche libere in JSON, ad es. colore o dimensioni.'),
+                'bestand' => $t('Summe der Mengen über alle Lagerorte.', 'Total of the quantities across all storage locations.', 'Total des quantités de tous les emplacements.', 'Totale delle quantità di tutte le ubicazioni.'),
+                'reserve' => $t('Bestand minus Mindestbestand; negativ = nachbestellen.', 'Stock minus minimum stock; negative = reorder.', 'Stock moins stock minimal ; négatif = recommander.', 'Giacenza meno scorta minima; negativo = riordinare.'),
+            ],
+            'lager_artikelgruppen' => [
+                'obergruppe_id' => $t('Übergeordnete Gruppe; leer bei einer Hauptgruppe.', 'Parent group; empty for a main group.', 'Groupe parent ; vide pour un groupe principal.', 'Gruppo superiore; vuoto per un gruppo principale.'),
+            ],
+            'lager_bestaende' => [
+                'menge' => $t('Aktueller Bestand des Artikels an diesem Lagerort.', 'Current stock of the item at this storage location.', 'Stock actuel de l’article à cet emplacement.', 'Giacenza attuale dell’articolo in questa ubicazione.'),
+                'letzte_zaehlung' => $t('Datum der letzten Inventur an diesem Lagerort.', 'Date of the last stocktaking at this storage location.', 'Date du dernier inventaire à cet emplacement.', 'Data dell’ultimo inventario in questa ubicazione.'),
+            ],
+            'lager_bewegungen' => [
+                'art' => $t('Eingang = Zugang, Ausgang = Abgang, Umbuchung = von einem Lagerort zum anderen (zwei Bewegungen), Inventur = Korrektur nach Zählung.', 'Receipt = goods in, issue = goods out, transfer = from one storage location to another (two movements), stocktaking = correction after counting.', 'Entrée = arrivée, sortie = départ, transfert = d’un emplacement à l’autre (deux mouvements), inventaire = correction après comptage.', 'Entrata = arrivo, uscita = partenza, trasferimento = da un’ubicazione all’altra (due movimenti), inventario = correzione dopo il conteggio.'),
+                'menge' => $t('Mit Vorzeichen: positiv = Zugang, negativ = Abgang.', 'With sign: positive = goods in, negative = goods out.', 'Avec signe : positif = entrée, négatif = sortie.', 'Con segno: positivo = entrata, negativo = uscita.'),
+                'zeitpunkt' => $t('Wann die Ware bewegt wurde, nicht wann sie erfasst wurde.', 'When the goods were moved, not when the movement was entered.', 'Moment où la marchandise a été déplacée, pas celui de la saisie.', 'Quando la merce è stata movimentata, non quando è stata registrata.'),
+                'mitarbeiter_id' => $t('Wer die Bewegung ausgeführt hat.', 'Who carried out the movement.', 'Qui a effectué le mouvement.', 'Chi ha eseguito il movimento.'),
+                'einkaufspreis' => $t('Einkaufspreis je Einheit zum Zeitpunkt der Bewegung, aus dem Artikel übernommen.', 'Purchase price per unit at the time of the movement, taken from the item.', 'Prix d’achat par unité au moment du mouvement, repris de l’article.', 'Prezzo d’acquisto per unità al momento del movimento, ripreso dall’articolo.'),
+                'einkaufswert' => $t('Menge mal Einkaufspreis; negativ bei Abgängen.', 'Quantity times purchase price; negative for goods out.', 'Quantité fois prix d’achat ; négatif pour les sorties.', 'Quantità per prezzo d’acquisto; negativo per le uscite.'),
+            ],
+            'lager_lieferanten' => [
+                'bewertung' => $t('1 = schlecht bis 5 = sehr gut.', '1 = poor to 5 = very good.', '1 = mauvais à 5 = très bon.', '1 = scarso fino a 5 = ottimo.'),
+                'aktiv' => $t('Nein = bei diesem Lieferanten wird nicht mehr bestellt.', 'No = no more orders are placed with this supplier.', 'Non = plus aucune commande n’est passée chez ce fournisseur.', 'No = presso questo fornitore non si ordina più.'),
+            ],
+            'lager_messprotokoll' => [
+                'temperatur_c' => $t('Gemessene Temperatur am Lagerort zu diesem Zeitpunkt.', 'Temperature measured at the storage location at this time.', 'Température mesurée à l’emplacement à ce moment.', 'Temperatura misurata nell’ubicazione in questo momento.'),
+            ],
+            'lager_orte' => [
+                'temperatur_c' => $t('Soll-Temperatur des Lagerorts; leer, wenn nicht temperiert.', 'Target temperature of the storage location; empty if not temperature-controlled.', 'Température de consigne de l’emplacement ; vide s’il n’est pas tempéré.', 'Temperatura nominale dell’ubicazione; vuoto se non climatizzata.'),
+                'scanner_ip' => $t('Netzwerkadresse des Handscanners an diesem Lagerort.', 'Network address of the hand scanner at this storage location.', 'Adresse réseau du scanner portable de cet emplacement.', 'Indirizzo di rete dello scanner portatile di questa ubicazione.'),
+            ],
+        ];
     }
 }

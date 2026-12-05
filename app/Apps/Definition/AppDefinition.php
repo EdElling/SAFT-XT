@@ -204,6 +204,7 @@ final readonly class AppDefinition
                 'key' => (string) $f->uuid,
                 'name' => $f->name,
                 'label' => $f->getTranslations('label'),
+                'description' => $f->getTranslations('description') ?: null,
                 ...array_map(static fn (mixed $v): mixed => $v instanceof \BackedEnum ? $v->value : $v, $f->only(self::EXTERNAL_FIELD_KEYS)),
                 'options' => $f->optionsArray() ?: null,
                 'validation_rules' => (array) ($f->validation_rules ?? []) ?: null,

@@ -44,7 +44,8 @@ trait HasTranslatedAttributes
 
     public function setAttribute($key, $value)
     {
-        if ($this->isTranslatableAttribute($key) && ($value === null || (is_array($value) && ! array_is_list($value)))) {
+        // Ein leeres Array ist ein Formular ohne Text: aktive Sprachen geleert, die übrigen bleiben.
+        if ($this->isTranslatableAttribute($key) && ($value === null || $value === [] || (is_array($value) && ! array_is_list($value)))) {
             // null: keine Übersetzung (Systemmenüs zeigen dann den Text ihrer Kennung, Nr. 36).
             $filled = $value === null ? [] : Translations::merge(
                 $this->getTranslations($key),

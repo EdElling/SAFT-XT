@@ -59,6 +59,7 @@ final class SchemaExporter
             return [...$data, 'external' => true, 'key_columns' => $table->keyColumns(), 'fields' => $fields->map(static fn (CustomField $f): array => [
                 'name' => $f->name,
                 'label' => $f->getTranslations('label'),
+                'description' => $f->getTranslations('description') ?: null,
                 'type' => $f->type->value,
                 'is_active' => (bool) $f->is_active,
             ])->all()];
@@ -73,6 +74,7 @@ final class SchemaExporter
             'fields' => $fields->map(static fn (CustomField $f): array => [
                 'name' => $f->name,
                 'label' => $f->getTranslations('label'),
+                'description' => $f->getTranslations('description') ?: null,
                 'type' => $f->type->value,
                 'options' => $f->optionsArray() ?: null,
                 'validation_rules' => (array) ($f->validation_rules ?? []) ?: null,

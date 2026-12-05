@@ -424,6 +424,9 @@ die aktuelle Seite zu verlassen**:
 
 ### 4.6 Prüfregeln bei der Eingabe
 
+Unter manchen Feldern steht ein **Hilfetext** in kleiner Schrift, z. B. „Datum der Zahlung, nicht des Belegs“. Er
+sagt, was in das Feld gehört; Ihre Administratorin oder Ihr Administrator legt ihn als Beschreibung des Felds fest.
+
 Beim Speichern prüft die Anwendung die Eingaben anhand der Einstellungen im Table-Designer. Fehler werden am
 jeweiligen Feld angezeigt:
 

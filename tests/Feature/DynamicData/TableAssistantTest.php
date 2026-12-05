@@ -189,6 +189,40 @@ class TableAssistantTest extends DynamicDataTestCase
         $this->assertFalse($table->fields()->where('name', 'code')->sole()->is_unique);
     }
 
+    /** Feldbeschreibung (B-172): ein Text in der Sprache der Person, bei neuen und bestehenden Feldern; leer = unverändert. */
+    public function test_descriptions_are_proposed_for_new_fields_and_changed_on_existing_ones(): void
+    {
+        $this->service()->createTable(['name' => 'zahlungen', 'label' => ['de' => 'Zahlungen']], [
+            ['name' => 'datum', 'label' => ['de' => 'Datum'], 'type' => 'date'],
+            ['name' => 'betrag', 'label' => ['de' => 'Betrag'], 'description' => ['de' => 'Brutto in CHF'], 'type' => 'decimal'],
+        ]);
+        $table = CustomTable::query()->where('name', 'zahlungen')->sole();
+        $none = ['de' => '', 'en' => '', 'fr' => '', 'it' => ''];
+        $change = fn (string $name, string $description): array => ['name' => $name, 'label' => $none, 'description' => $description, 'required' => null, 'unique' => null, 'searchable' => null, 'sortable' => null, 'add_choices' => [], 'relation_display' => [], 'rules' => ''];
+
+        $this->fake->push([
+            'kind' => 'changes', 'question' => '', 'icon' => '',
+            'add' => [$this->field('valuta', 'date', ['description' => 'Tag der Gutschrift auf dem Konto'])],
+            'change' => [$change('datum', 'Datum der Zahlung, nicht des Belegs'), $change('betrag', '')],
+            'add_rules' => [],
+        ]);
+
+        Livewire::test(EditCustomTable::class, ['record' => $table->id])
+            ->callAction('aiAdjust', ['prompt' => 'Valuta ergänzen und das Datum beschreiben'])
+            ->assertSet('aiSummary', [
+                'Neu: Valuta (Datum)',
+                'Ändern: Datum – Beschreibung „Datum der Zahlung, nicht des Belegs“',
+            ])
+            ->callAction(TestAction::make('aiApply'));
+
+        $this->assertStringContainsString('Brutto in CHF', $this->fake->sentText(), 'Vorhandene Beschreibungen gehen an das Modell.');
+        $fields = $table->refresh()->fields->keyBy('name');
+        $this->assertSame('Tag der Gutschrift auf dem Konto', $fields['valuta']->getTranslation('description', 'de'));
+        $this->assertSame('Datum der Zahlung, nicht des Belegs', $fields['datum']->getTranslation('description', 'de'));
+        $this->assertSame('Brutto in CHF', $fields['betrag']->getTranslation('description', 'de'), 'Leer heisst unverändert.');
+        $this->assertEquals(['de' => 'Datum der Zahlung, nicht des Belegs'], $fields['datum']->getTranslations('description'), 'Nur die Sprache der Person.');
+    }
+
     public function test_removing_a_field_from_the_list_needs_a_confirmation(): void
     {
         $this->fake->push($this->members());

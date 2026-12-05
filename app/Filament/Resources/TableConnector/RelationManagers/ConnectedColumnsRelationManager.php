@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\TableConnector\RelationManagers;
 
 use App\DynamicData\RelationDisplay;
+use App\DynamicData\Schema\FieldDefinitionNormalizer;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\TableDefinition;
 use App\ExternalData\TableConnectorService;
@@ -13,6 +14,7 @@ use App\Filament\Support\TranslatableInputs;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\User;
+use App\Support\AppLocale;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
@@ -73,7 +75,14 @@ class ConnectedColumnsRelationManager extends RelationManager
         $service = app(TableConnectorService::class);
 
         return $schema->components([
-            TranslatableInputs::make('label', __('common.label'), required: true),
+            TranslatableInputs::tabs([
+                ['name' => 'label', 'label' => __('common.label'), 'required' => true],
+                ['name' => 'description', 'label' => __('common.description'), 'multiline' => true, 'maxLength' => FieldDefinitionNormalizer::MAX_DESCRIPTION_LENGTH, 'configure' => static function ($input, string $locale): void {
+                    if ($locale === AppLocale::default()) {
+                        $input->helperText(__('tables.fields.description_help'));
+                    }
+                }],
+            ]),
             Section::make(__('table_connector.columns.relation'))
                 ->description(__('table_connector.columns.relation_help'))
                 ->visible(fn (?CustomField $record): bool => $record !== null && TableConnectorService::canRelate($record))
@@ -177,7 +186,7 @@ class ConnectedColumnsRelationManager extends RelationManager
             ->recordActions(RowIcons::of([
                 EditAction::make()
                     ->authorize(fn (): bool => self::allowed('update'))
-                    ->mutateRecordDataUsing(fn (array $data, CustomField $record): array => [...$data, 'label' => $record->getTranslations('label'), ...self::relationState($record)])
+                    ->mutateRecordDataUsing(fn (array $data, CustomField $record): array => [...$data, 'label' => $record->getTranslations('label'), 'description' => $record->getTranslations('description'), ...self::relationState($record)])
                     ->using(function (CustomField $record, array $data): CustomField {
                         $service = app(TableConnectorService::class);
                         $field = $service->updateField($record, $data);

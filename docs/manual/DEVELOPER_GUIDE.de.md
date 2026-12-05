@@ -874,8 +874,8 @@ weil Agenten und viele Entwickler damit am besten arbeiten):
 |---|---|
 | `AGENTS.md` | Einstieg: verbindliche Regeln, Umgebung (Versionen, Sprachen, Datenbanken), Befehle, wann eine Aufgabe fertig ist, installierte Plugins, verfügbare Formelfunktionen und Prüfregeln |
 | `api-reference.md` | alle zugesicherten Klassen und Methoden mit Signaturen und Doc-Kommentaren – aus dem Code erzeugt, also immer passend zur Installation |
-| `schema.md` | die Fachtabellen kompakt: Felder, Typen, Auswahlwerte, Verknüpfungen, Formeln, Prüfungen, Tabellenregeln |
-| `schema.json` | dasselbe exakt (Format `saft-schema/1`), z. B. für `createTablesFromSchema()` |
+| `schema.md` | die Fachtabellen kompakt: Felder, Typen, Feldbeschreibungen (was ein Feld fachlich bedeutet, in der Spalte „Details“ zuerst), Auswahlwerte, Verknüpfungen, Formeln, Prüfungen, Tabellenregeln |
+| `schema.json` | dasselbe exakt (Format `saft-schema/1`), z. B. für `createTablesFromSchema()`; je Feld `description` mit dem Text je Sprache oder `null` |
 
 Datensätze, Benutzer und Zugangsdaten externer Verbindungen sind nie enthalten; angebundene Tabellen erscheinen nur mit
 ihren Feldern. Tabellen- und Feldnamen können trotzdem vertraulich sein.

@@ -399,6 +399,9 @@ click opens a window on the right with all data of the related record, **without
 
 ### 4.6 Validation on input
 
+Below some fields there is a **help text** in small print, e.g. "Date of payment, not of the receipt". It says what
+belongs in the field; your administrator sets it as the description of the field.
+
 When saving, the application checks the input against the settings in the table designer. Errors are shown at the
 field concerned:
 

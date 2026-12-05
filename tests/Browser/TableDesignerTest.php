@@ -280,6 +280,24 @@ class TableDesignerTest extends DuskTestCase
         });
     }
 
+    /** TDE-44: Feldbeschreibung (B-172) im Feld-Dialog erfassen; sie steht im Datensatzformular unter dem Feld. */
+    public function test_field_description_is_entered_in_the_dialog_and_shown_below_the_field(): void
+    {
+        $this->browse(function (Browser $browser): void {
+            $this->openDesigner($browser, $this->kunden);
+            $this->addField($browser, 'Zahldatum', FieldType::Date->value, function (Browser $b): void {
+                $b->type($this->input('description.de'), 'Datum der Zahlung, nicht des Belegs');
+            });
+
+            $this->assertSame('Datum der Zahlung, nicht des Belegs', $this->field($this->kunden, 'zahldatum')->getTranslation('description', 'de'));
+
+            $browser->visit('/admin/data/kunden')->waitForText('ACME GmbH', 15);
+            $this->openDetails($browser, 'ACME GmbH');
+            $this->clickVisibleButton($browser, 'Bearbeiten')->waitFor('input[id$=".zahldatum"]', 15)
+                ->assertSee('Datum der Zahlung, nicht des Belegs');
+        });
+    }
+
     /** TDE-07 */
     public function test_deactivated_field_is_hidden_and_its_data_returns_after_reactivation(): void
     {

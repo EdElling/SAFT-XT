@@ -858,8 +858,8 @@ English, which agents and many developers work with best):
 |---|---|
 | `AGENTS.md` | entry point: mandatory rules, environment (versions, languages, databases), commands, definition of done, installed plugins, available formula functions and validation rules |
 | `api-reference.md` | every guaranteed class and method with signatures and doc comments – generated from the code, so it always matches the installation |
-| `schema.md` | the business tables in compact form: fields, types, select values, relations, formulas, checks, table rules |
-| `schema.json` | the same, exact (format `saft-schema/1`), e.g. for `createTablesFromSchema()` |
+| `schema.md` | the business tables in compact form: fields, types, field descriptions (what a field means in the business, first in the "Details" column), select values, relations, formulas, checks, table rules |
+| `schema.json` | the same, exact (format `saft-schema/1`), e.g. for `createTablesFromSchema()`; per field `description` with the text per language or `null` |
 
 Records, users and credentials of external connections are never included; connected tables appear with their fields
 only. Table and field names may still be confidential.

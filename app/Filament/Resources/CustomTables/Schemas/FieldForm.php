@@ -80,17 +80,25 @@ final class FieldForm
         return [
             // Kopf über die ganze Breite: Bezeichnung und Spaltenname nebeneinander, darunter der Typ (halbe Breite).
             Grid::make(2)->columnSpanFull()->inlineLabel()->schema([
-                TranslatableInputs::make('label', __('common.label'), required: true, configure: static function ($input, string $locale): void {
-                    if ($locale !== AppLocale::default()) {
-                        return;
-                    }
-
-                    $input->live(onBlur: true)->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
-                        if (blank($get('name'))) {
-                            $set('name', self::suggestName((string) $state));
+                TranslatableInputs::tabs([
+                    ['name' => 'label', 'label' => __('common.label'), 'required' => true, 'configure' => static function ($input, string $locale): void {
+                        if ($locale !== AppLocale::default()) {
+                            return;
                         }
-                    });
-                }),
+
+                        $input->live(onBlur: true)->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
+                            if (blank($get('name'))) {
+                                $set('name', self::suggestName((string) $state));
+                            }
+                        });
+                    }],
+                    // Feldbeschreibung (B-172): Hilfetext im Formular und Semantik für die Assistenten.
+                    ['name' => 'description', 'label' => __('common.description'), 'multiline' => true, 'maxLength' => FieldDefinitionNormalizer::MAX_DESCRIPTION_LENGTH, 'configure' => static function ($input, string $locale): void {
+                        if ($locale === AppLocale::default()) {
+                            $input->helperText(__('tables.fields.description_help'));
+                        }
+                    }],
+                ]),
                 TextInput::make('name')
                     ->label(__('tables.fields.column_name'))
                     // Von einem Plugin gebraucht: Name und Typ fest (DynamicSchemaService prüft zusätzlich).
@@ -200,6 +208,7 @@ final class FieldForm
         return [
             'name' => (string) ($data['name'] ?? ''),
             'label' => Translations::clean($data['label'] ?? null),
+            'description' => Translations::clean($data['description'] ?? null, FieldDefinitionNormalizer::MAX_DESCRIPTION_LENGTH),
             'type' => (string) ($data['type'] ?? ''),
             'options' => $options,
             'validation_rules' => array_filter((array) ($data['validation_rules'] ?? []), static fn (mixed $v): bool => $v !== null && $v !== '' && $v !== false && $v !== []),
@@ -219,6 +228,7 @@ final class FieldForm
         return [
             ...$field->only(['name', 'is_required', 'is_unique', 'is_searchable', 'is_sortable', 'show_in_table', 'show_in_form']),
             'label' => $field->getTranslations('label'),
+            'description' => $field->getTranslations('description'),
             'type' => $field->type->value,
             'options' => [
                 ...self::optionsForForm($field->optionsArray()),

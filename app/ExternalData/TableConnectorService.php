@@ -9,6 +9,7 @@ use App\DynamicData\DataPermissions;
 use App\DynamicData\DetailRelations;
 use App\DynamicData\RelationDisplay;
 use App\DynamicData\Rules\TableRule;
+use App\DynamicData\Schema\FieldDefinitionNormalizer;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Schema\IdentifierValidator;
 use App\DynamicData\TableDefinition;
@@ -39,7 +40,7 @@ final class TableConnectorService
 
     public const string MISSING = 'schema_missing';
 
-    private const array FIELD_ATTRIBUTES = ['label', 'show_in_table', 'show_in_form', 'is_searchable', 'is_active', 'is_read_only', 'sort_order'];
+    private const array FIELD_ATTRIBUTES = ['label', 'description', 'show_in_table', 'show_in_form', 'is_searchable', 'is_active', 'is_read_only', 'sort_order'];
 
     public function __construct(
         private readonly SchemaInspector $inspector,
@@ -412,6 +413,10 @@ final class TableConnectorService
         if (array_key_exists('label', $attributes)) {
             $label = Translations::clean($attributes['label']);
             $attributes['label'] = Translations::isEmpty($label) ? $field->getTranslations('label') : $label;
+        }
+
+        if (array_key_exists('description', $attributes)) {
+            $attributes['description'] = Translations::clean($attributes['description'], FieldDefinitionNormalizer::MAX_DESCRIPTION_LENGTH);
         }
 
         // Ein Text, der nur angezeigt wird, eignet sich nicht für die Suche (z. B. json, uuid).

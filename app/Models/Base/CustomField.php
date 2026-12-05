@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $custom_table_id
  * @property string $name
  * @property string $label
+ * @property string|null $description
  * @property string $type
  * @property string|null $external_type
  * @property bool $is_read_only
@@ -66,6 +67,7 @@ class CustomField extends Model
         'custom_table_id',
         'name',
         'label',
+        'description',
         'type',
         'external_type',
         'options',

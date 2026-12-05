@@ -60,6 +60,7 @@ return [
         'file_max_files' => 'Number of files',
         'file_max_files_help' => '1 = one file; more = several files, sortable.',
         'column_name' => 'Column name (technical)',
+        'description_help' => 'Optional. Shown below the field in the form and tells the AI assistants what the field means (e.g. “Date of payment, not of the receipt”).',
         'column_name_help' => 'Lowercase letters, digits, underscore. Renaming keeps the data.',
         'type_help' => 'Changing the type of existing data is only possible without loss (e.g. integer → decimal).',
         'behaviour' => 'Behaviour',

@@ -337,6 +337,11 @@ final class FieldCatalog
 
                 $entry = ['id' => $field->id, 'label' => (string) $field->label];
 
+                // Feldbeschreibung (B-172): nur für die Assistenten, der Editor zeigt sie nicht.
+                if ($withChoices && filled($field->description)) {
+                    $entry['description'] = (string) $field->description;
+                }
+
                 if ($field->type === FieldType::Relation) {
                     $target = $this->tables()->firstWhere('name', (string) ($field->optionsArray()['table'] ?? ''));
                     $entry['type'] = 'relation';

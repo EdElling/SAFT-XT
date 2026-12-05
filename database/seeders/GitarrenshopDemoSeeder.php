@@ -102,6 +102,7 @@ class GitarrenshopDemoSeeder extends Seeder
             ['gitarren_belege', 'bezahlt', $t('Bezahlt (CHF)', 'Paid (CHF)', 'Payé (CHF)', 'Pagato (CHF)'), 'sum(gitarren_zahlungen.betrag)', $money],
             ['gitarren_belege', 'offen', $t('Offen (CHF)', 'Open (CHF)', 'Ouvert (CHF)', 'Aperto (CHF)'), 'summe - bezahlt', $money],
         ]);
+        $this->demoFieldDescriptions($this->fieldDescriptions());
         $this->reports($group);
         $this->submenus($group);
         $this->role();
@@ -561,5 +562,53 @@ class GitarrenshopDemoSeeder extends Seeder
         }
 
         return $pdf.'trailer << /Size '.(count($objects) + 1)." /Root 1 0 R >>\nstartxref\n".$xref."\n%%EOF\n";
+    }
+
+    /**
+     * Feldbeschreibungen (B-172): nur wo die Bezeichnung allein nicht sagt, was gemeint ist.
+     *
+     * @return array<string, array<string, array<string, string>>>
+     */
+    private function fieldDescriptions(): array
+    {
+        $t = self::demoText(...);
+
+        return [
+            'gitarren_kunden' => [
+                'newsletter' => $t('Ja = hat dem Newsletter zugestimmt.', 'Yes = has agreed to receive the newsletter.', 'Oui = a accepté de recevoir la newsletter.', 'Sì = ha accettato di ricevere la newsletter.'),
+            ],
+            'gitarren_lieferanten' => [
+                'unsere_kundennummer' => $t('Nummer, unter der uns dieser Lieferant führt.', 'Number under which this supplier lists us.', 'Numéro sous lequel ce fournisseur nous connaît.', 'Numero con cui questo fornitore ci registra.'),
+            ],
+            'gitarren_artikel' => [
+                'status' => $t('Bestellt = noch nicht geliefert, an Lager = verkäuflich, reserviert = einem Kunden zugesagt, verkauft = abgeschlossen.', 'Ordered = not yet delivered, in stock = for sale, reserved = promised to a customer, sold = closed.', 'Commandé = pas encore livré, en stock = en vente, réservé = promis à un client, vendu = terminé.', 'Ordinato = non ancora consegnato, in magazzino = in vendita, riservato = promesso a un cliente, venduto = concluso.'),
+                'kosten' => $t('Summe aller Ausgaben zu diesem Artikel (Warenwert, Zoll, Einfuhr-MWST, Dienstleistungen), brutto.', 'Total of all expenses for this item (goods value, customs, import VAT, services), gross.', 'Total de toutes les dépenses pour cet article (valeur marchandise, douane, TVA à l’importation, services), brut.', 'Totale di tutte le uscite per questo articolo (valore merce, dogana, IVA all’importazione, servizi), lordo.'),
+                'erloes' => $t('Summe der Buchungen der Art „Verkauf“ zu diesem Artikel, brutto.', 'Total of the bookings of kind "Sale" for this item, gross.', 'Total des écritures du genre « Vente » pour cet article, brut.', 'Totale delle registrazioni del genere «Vendita» per questo articolo, lordo.'),
+                'ergebnis' => $t('Erlös minus Kosten; negativ, solange der Artikel nicht verkauft ist.', 'Revenue minus costs; negative as long as the item is not sold.', 'Produit moins coûts ; négatif tant que l’article n’est pas vendu.', 'Ricavo meno costi; negativo finché l’articolo non è venduto.'),
+            ],
+            'gitarren_belege' => [
+                'datum' => $t('Datum des Belegs (Rechnungs- oder Kaufdatum), nicht der Zahlung.', 'Date of the receipt (invoice or purchase date), not of the payment.', 'Date du justificatif (date de facture ou d’achat), pas du paiement.', 'Data del giustificativo (data della fattura o dell’acquisto), non del pagamento.'),
+                'typ' => $t('Einnahme = Verkauf an einen Kunden, Ausgabe = Einkauf bei einem Lieferanten.', 'Income = sale to a customer, expense = purchase from a supplier.', 'Recette = vente à un client, dépense = achat auprès d’un fournisseur.', 'Entrata = vendita a un cliente, uscita = acquisto da un fornitore.'),
+                'kunde_id' => $t('Nur bei Einnahmen: wer gekauft hat.', 'Income only: who bought.', 'Recettes uniquement : qui a acheté.', 'Solo per le entrate: chi ha acquistato.'),
+                'lieferant_id' => $t('Nur bei Ausgaben: bei wem eingekauft wurde.', 'Expenses only: who was bought from.', 'Dépenses uniquement : chez qui l’achat a été fait.', 'Solo per le uscite: da chi è stato acquistato.'),
+                'dateien' => $t('Der Beleg selbst als PDF oder Bild. Ohne Datei gilt die Ausgabe oder Einnahme als nicht belegt.', 'The receipt itself as PDF or image. Without a file the expense or income counts as undocumented.', 'Le justificatif lui-même en PDF ou en image. Sans fichier, la dépense ou la recette est considérée comme non justifiée.', 'Il giustificativo stesso come PDF o immagine. Senza file l’uscita o l’entrata è considerata non documentata.'),
+                'summe' => $t('Brutto-Summe aller Buchungen des Belegs.', 'Gross total of all bookings of the receipt.', 'Total brut de toutes les écritures du justificatif.', 'Totale lordo di tutte le registrazioni del giustificativo.'),
+                'bezahlt' => $t('Summe aller Zahlungen zu diesem Beleg.', 'Total of all payments for this receipt.', 'Total de tous les paiements de ce justificatif.', 'Totale di tutti i pagamenti di questo giustificativo.'),
+                'offen' => $t('Summe minus Bezahlt; 0 = vollständig bezahlt.', 'Total minus paid; 0 = paid in full.', 'Total moins payé ; 0 = entièrement payé.', 'Totale meno pagato; 0 = interamente pagato.'),
+            ],
+            'gitarren_buchungen' => [
+                'artikel_id' => $t('Artikel, dem Kosten oder Erlös zugerechnet werden; leer bei allgemeinen Ausgaben.', 'Item the costs or revenue are assigned to; empty for general expenses.', 'Article auquel les coûts ou le produit sont attribués ; vide pour les dépenses générales.', 'Articolo a cui sono attribuiti costi o ricavo; vuoto per le uscite generali.'),
+                'art' => $t('„Verkauf“ ist eine Einnahme, alle anderen Arten sind Ausgaben.', '"Sale" is income, all other kinds are expenses.', '« Vente » est une recette, tous les autres genres sont des dépenses.', '«Vendita» è un’entrata, tutti gli altri generi sono uscite.'),
+                'netto' => $t('Betrag ohne MWST.', 'Amount without VAT.', 'Montant hors TVA.', 'Importo senza IVA.'),
+                'einnahme' => $t('Brutto, wenn die Art „Verkauf“ ist, sonst 0.', 'Gross if the kind is "Sale", otherwise 0.', 'Brut si le genre est « Vente », sinon 0.', 'Lordo se il genere è «Vendita», altrimenti 0.'),
+                'ausgabe' => $t('Brutto, wenn die Art nicht „Verkauf“ ist, sonst 0.', 'Gross if the kind is not "Sale", otherwise 0.', 'Brut si le genre n’est pas « Vente », sinon 0.', 'Lordo se il genere non è «Vendita», altrimenti 0.'),
+                'saldo' => $t('Einnahme minus Ausgabe.', 'Income minus expense.', 'Recette moins dépense.', 'Entrata meno uscita.'),
+            ],
+            'gitarren_zahlungen' => [
+                'datum' => $t('Datum der Zahlung, nicht des Belegs.', 'Date of the payment, not of the receipt.', 'Date du paiement, pas du justificatif.', 'Data del pagamento, non del giustificativo.'),
+                'betrag' => $t('Bezahlter Betrag; bei Teil- oder Ratenzahlung kleiner als die Summe des Belegs.', 'Amount paid; smaller than the total of the receipt for part or instalment payments.', 'Montant payé ; inférieur au total du justificatif en cas de paiement partiel ou échelonné.', 'Importo pagato; inferiore al totale del giustificativo in caso di pagamento parziale o rateale.'),
+                'kassenbeleg' => $t('Nachweis der Zahlung (Quittung, Bankbeleg), nicht die Rechnung.', 'Proof of the payment (receipt slip, bank voucher), not the invoice.', 'Preuve du paiement (quittance, avis bancaire), pas la facture.', 'Prova del pagamento (ricevuta, avviso bancario), non la fattura.'),
+            ],
+        ];
     }
 }

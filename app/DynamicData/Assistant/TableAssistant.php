@@ -44,7 +44,12 @@ final class TableAssistant
 
     /** Felder, berechnete Felder und Feldregeln – auch für den KI-App-Designer (B-107, Etappe 7a). */
     public const string FIELD_INSTRUCTIONS = <<<'TXT'
-        Fields have a technical name (same rules as table names), a label in all languages and a type:
+        Fields have a technical name (same rules as table names), a label in all languages, a description and a type.
+        The description (one short sentence, at most 500 characters, only in the language of the user) says what the
+        field means in the business when the label alone does not: which date or amount exactly, the unit, what a status
+        stands for, how it differs from a similar field (e.g. "Date of payment, not of the receipt"). People see it
+        below the field in the form, and other assistants use it to map business terms to fields. Set it to "" when
+        the label is self-explanatory (first name, e-mail) – never repeat the label. Types:
         string (short text; length 1-10000, default 255), text (long text), integer, decimal (precision 1-38, scale ≤
         precision), boolean, date, datetime, select (fixed choices: value = short technical value, label in all
         languages), relation (link to an existing table of the table designer: relation_table = its technical name,
@@ -142,8 +147,9 @@ final class TableAssistant
 
     private const string CHANGE_INSTRUCTIONS = <<<'TXT'
         Here you change an existing table. In "add" list new fields; in "change" list existing fields (by technical name)
-        with only the properties to change, all others null: label (all languages), required, unique, searchable,
-        sortable, add_choices (new choices of a select field) and relation_display (fields shown for a relation). Field
+        with only the properties to change, all others null: label (all languages), description (in the language of
+        the user; "" = unchanged; when the user asks to describe the fields, describe those whose label does not explain
+        itself), required, unique, searchable, sortable, add_choices (new choices of a select field) and relation_display (fields shown for a relation). Field
         types, technical names and deleting fields cannot be changed – if the user asks for that, set kind to
         "question" and explain briefly that this must be done by hand in the table designer. In "change", rules changes
         field rules of an existing field ("max=3"; "max=" removes the maximum; "" = unchanged). In "add_rules" list new
@@ -452,6 +458,7 @@ final class TableAssistant
             'fields' => array_values(array_map(fn (array $f): array => [
                 'name' => $f['name'] ?? null,
                 'label' => $f['label'] ?? null,
+                'description' => Translations::pick($f['description'] ?? null),
                 'type' => $f['type'] ?? null,
                 'options' => $f['options'] ?? [],
                 'required' => (bool) ($f['is_required'] ?? false),
@@ -474,6 +481,7 @@ final class TableAssistant
             'fields' => $table->fields->where('is_active', true)->map(fn (CustomField $f): array => [
                 'name' => $f->name,
                 'label' => $f->getTranslations('label'),
+                'description' => (string) $f->description,
                 'type' => $f->type->value,
                 'options' => $f->optionsArray(),
                 'required' => $f->is_required,
@@ -714,6 +722,12 @@ final class TableAssistant
             $data['label'] = $merged;
         }
 
+        // Feldbeschreibung (B-172): Text in der Sprache der Person, die übrigen Sprachen bleiben; leer = unverändert.
+        if (($description = TableProposalSchema::description($change['description'] ?? null)) !== []
+            && ($merged = [...$field->getTranslations('description'), ...$description]) != $field->getTranslations('description')) {
+            $data['description'] = $merged;
+        }
+
         foreach (['required' => 'is_required', 'unique' => 'is_unique', 'searchable' => 'is_searchable', 'sortable' => 'is_sortable'] as $key => $attribute) {
             if (is_bool($change[$key] ?? null) && $change[$key] !== $field->{$attribute}) {
                 $data[$attribute] = $change[$key];
@@ -760,6 +774,7 @@ final class TableAssistant
         return [
             ...$field->only(['name', 'is_required', 'is_unique', 'is_searchable', 'is_sortable', 'show_in_table', 'show_in_form', 'is_active', 'sort_order']),
             'label' => $field->getTranslations('label'),
+            'description' => $field->getTranslations('description'),
             'type' => $field->type,
             'options' => $field->optionsArray(),
             'validation_rules' => (array) ($field->validation_rules ?? []),
@@ -906,6 +921,10 @@ final class TableAssistant
 
             if (isset($change['data']['label'])) {
                 $parts[] = __('tables_assistant.summary.label', ['label' => Translations::pick($change['data']['label'], $change['name'])]);
+            }
+
+            if (isset($change['data']['description'])) {
+                $parts[] = __('tables_assistant.summary.description', ['description' => Translations::pick($change['data']['description'])]);
             }
 
             if (isset($change['data']['options']['options'])) {

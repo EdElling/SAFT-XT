@@ -106,6 +106,11 @@ final class SchemaMarkdown
         $rules = (array) ($field['validation_rules'] ?? []);
         $parts = [];
 
+        // Feldbeschreibung (B-172) zuerst: Sie sagt, was das Feld fachlich bedeutet.
+        if (! empty($field['description'])) {
+            $parts[] = self::label($field['description']);
+        }
+
         $parts[] = match ($field['type']) {
             'string' => 'max '.($options['length'] ?? 255).' chars',
             'decimal' => 'precision '.($options['precision'] ?? '?').', scale '.($options['scale'] ?? '?'),

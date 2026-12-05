@@ -60,6 +60,7 @@ return [
         'file_max_files' => 'Anzahl Dateien',
         'file_max_files_help' => '1 = eine Datei; mehr = mehrere Dateien, sortierbar.',
         'column_name' => 'Spaltenname (technisch)',
+        'description_help' => 'Optional. Steht im Formular unter dem Feld und sagt den KI-Assistenten, was das Feld bedeutet (z. B. „Datum der Zahlung, nicht des Belegs“).',
         'column_name_help' => 'Kleinbuchstaben, Ziffern, Unterstrich. Umbenennen behält die Daten.',
         'type_help' => 'Typwechsel mit vorhandenen Daten nur, wenn verlustfrei (z. B. Ganzzahl → Dezimalzahl).',
         'behaviour' => 'Verhalten',

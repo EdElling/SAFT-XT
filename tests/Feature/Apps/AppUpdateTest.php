@@ -202,6 +202,23 @@ class AppUpdateTest extends DynamicDataTestCase
         $this->assertSame([], array_map(static fn (ChangeStep $s): string => $s->id, $this->plan($package)->steps));
     }
 
+    /** Feldbeschreibung (B-172): Teil der Definition, eine Änderung ist ein gefahrloser Schritt. */
+    public function test_a_changed_field_description_is_a_safe_step(): void
+    {
+        $firma = $this->key('vk_kunden', 'firma');
+        $this->assertNull(collect(collect($this->definition()['tables'])->firstWhere('name', 'vk_kunden')['fields'])->firstWhere('name', 'firma')['description']);
+
+        $package = $this->package(static fn (array $d): array => self::field($d, 'vk_kunden', 'firma', static fn (array $f): array => [...$f, 'description' => ['de' => 'Name laut Handelsregister']]));
+        $plan = $this->plan($package);
+
+        $this->assertSame([ChangeStep::SAFE, true], [$plan->step('field:'.$firma)->level, $plan->step('field:'.$firma)->preselected()]);
+
+        app(ChangeExecutor::class)->apply($this->sales, $plan, $plan->preselected(), false, $this->admin);
+
+        $this->assertSame('Name laut Handelsregister', CustomField::query()->where('uuid', $firma)->sole()->getTranslation('description', 'de'));
+        $this->assertSame([], array_map(static fn (ChangeStep $s): string => $s->id, $this->plan($package)->steps));
+    }
+
     public function test_bulk_switch_is_part_of_the_definition_and_defaults_to_on(): void
     {
         $customers = CustomTable::query()->where('name', 'vk_kunden')->sole();

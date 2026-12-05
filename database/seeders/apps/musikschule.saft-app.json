@@ -23,7 +23,7 @@
         },
         "icon": "heroicon-o-musical-note",
         "prefix": "musikschule",
-        "version": "1.8",
+        "version": "1.9",
         "interface_version": 1,
         "manual": [],
         "saft_min": "0.12.0"
@@ -61,6 +61,12 @@
                         "fr": "Date d'inscription",
                         "it": "Data d'iscrizione"
                     },
+                    "description": {
+                        "de": "Tag, an dem die Anmeldung einging, nicht der Kursbeginn.",
+                        "en": "Day the enrollment was received, not the start of the course.",
+                        "fr": "Jour de réception de l’inscription, pas le début du cours.",
+                        "it": "Giorno di ricezione dell’iscrizione, non l’inizio del corso."
+                    },
                     "type": "date",
                     "options": null,
                     "validation_rules": null,
@@ -81,6 +87,12 @@
                         "en": "Status",
                         "fr": "Statut",
                         "it": "Stato"
+                    },
+                    "description": {
+                        "de": "Warteliste = Kurs voll, noch kein Platz; aktiv = nimmt teil und wird verrechnet; abgemeldet = nimmt nicht mehr teil.",
+                        "en": "Waiting list = course full, no place yet; active = takes part and is invoiced; withdrawn = no longer takes part.",
+                        "fr": "Liste d’attente = cours complet, pas encore de place ; actif = participe et est facturé ; désinscrit = ne participe plus.",
+                        "it": "Lista d’attesa = corso completo, ancora nessun posto; attivo = partecipa e viene fatturato; ritirato = non partecipa più."
                     },
                     "type": "select",
                     "options": {
@@ -132,6 +144,12 @@
                         "en": "Discount %",
                         "fr": "Rabais %",
                         "it": "Sconto %"
+                    },
+                    "description": {
+                        "de": "Rabatt auf den Kurstarif in Prozent, z. B. Geschwisterrabatt; leer = kein Rabatt.",
+                        "en": "Discount on the course fee in percent, e.g. sibling discount; empty = no discount.",
+                        "fr": "Rabais sur le tarif du cours en pour cent, p. ex. rabais de fratrie ; vide = pas de rabais.",
+                        "it": "Sconto sulla tariffa del corso in percento, ad es. sconto fratelli; vuoto = nessuno sconto."
                     },
                     "type": "decimal",
                     "options": {
@@ -287,6 +305,12 @@
                         "fr": "Instrument",
                         "it": "Strumento"
                     },
+                    "description": {
+                        "de": "Instrument, das an diesem Auftritt gespielt wird (freier Text, kein Mietinstrument).",
+                        "en": "Instrument played at this performance (free text, not a rental instrument).",
+                        "fr": "Instrument joué lors de cette prestation (texte libre, pas un instrument de location).",
+                        "it": "Strumento suonato in questa esibizione (testo libero, non uno strumento a noleggio)."
+                    },
                     "type": "string",
                     "options": {
                         "length": 100
@@ -309,6 +333,12 @@
                         "en": "Order",
                         "fr": "Ordre",
                         "it": "Ordine"
+                    },
+                    "description": {
+                        "de": "Position im Programm der Veranstaltung; 1 = erster Auftritt.",
+                        "en": "Position in the programme of the event; 1 = first performance.",
+                        "fr": "Position dans le programme de la manifestation ; 1 = première prestation.",
+                        "it": "Posizione nel programma dell’evento; 1 = prima esibizione."
                     },
                     "type": "integer",
                     "options": null,
@@ -509,6 +539,12 @@
                         "fr": "Du",
                         "it": "Dal"
                     },
+                    "description": {
+                        "de": "Erster Tag ohne Unterricht.",
+                        "en": "First day without lessons.",
+                        "fr": "Premier jour sans cours.",
+                        "it": "Primo giorno senza lezioni."
+                    },
                     "type": "date",
                     "options": null,
                     "validation_rules": null,
@@ -529,6 +565,12 @@
                         "en": "To",
                         "fr": "Au",
                         "it": "Al"
+                    },
+                    "description": {
+                        "de": "Letzter Tag ohne Unterricht; bei einem einzelnen Feiertag gleich wie „Von“.",
+                        "en": "Last day without lessons; for a single public holiday the same as \"From\".",
+                        "fr": "Dernier jour sans cours ; pour un jour férié isolé, identique à « Du ».",
+                        "it": "Ultimo giorno senza lezioni; per un singolo giorno festivo uguale a «Dal»."
                     },
                     "type": "date",
                     "options": null,
@@ -650,6 +692,12 @@
                         "fr": "État",
                         "it": "Condizione"
                     },
+                    "description": {
+                        "de": "Neu, gut und gebraucht sind vermietbar; Reparatur = vorübergehend nicht vermietbar; ausgemustert = nicht mehr im Bestand.",
+                        "en": "New, good and used can be rented; repair = temporarily not rentable; retired = no longer in the inventory.",
+                        "fr": "Neuf, bon et usagé sont louables ; réparation = temporairement non louable ; réformé = plus dans l’inventaire.",
+                        "it": "Nuovo, buono e usato sono noleggiabili; riparazione = temporaneamente non noleggiabile; dismesso = non più in inventario."
+                    },
                     "type": "select",
                     "options": {
                         "options": [
@@ -718,6 +766,12 @@
                         "en": "Monthly rental price",
                         "fr": "Prix de location par mois",
                         "it": "Prezzo di noleggio mensile"
+                    },
+                    "description": {
+                        "de": "Listenpreis je Monat in CHF; der Preis im Mietvertrag kann abweichen.",
+                        "en": "List price per month in CHF; the price in the rental contract may differ.",
+                        "fr": "Prix de liste par mois en CHF ; le prix du contrat de location peut différer.",
+                        "it": "Prezzo di listino al mese in CHF; il prezzo nel contratto di noleggio può differire."
                     },
                     "type": "decimal",
                     "options": {
@@ -961,6 +1015,12 @@
                         "fr": "Montant ouvert",
                         "it": "Importo aperto"
                     },
+                    "description": {
+                        "de": "Summe der offenen Beträge aller versendeten Rechnungen an diese Kontaktperson.",
+                        "en": "Total of the open amounts of all invoices sent to this contact person.",
+                        "fr": "Total des montants ouverts de toutes les factures envoyées à cette personne de contact.",
+                        "it": "Totale degli importi aperti di tutte le fatture inviate a questa persona di contatto."
+                    },
                     "type": "computed",
                     "options": {
                         "ast": {
@@ -1044,6 +1104,12 @@
                         "fr": "Forme",
                         "it": "Forma"
                     },
+                    "description": {
+                        "de": "Einzel = eine Schülerin oder ein Schüler, Gruppe = mehrere, Workshop = einmaliger Anlass.",
+                        "en": "Individual = one student, group = several, workshop = one-off event.",
+                        "fr": "Individuel = un élève, groupe = plusieurs, atelier = événement unique.",
+                        "it": "Individuale = un allievo, gruppo = più allievi, workshop = evento unico."
+                    },
                     "type": "select",
                     "options": {
                         "options": [
@@ -1095,6 +1161,12 @@
                         "fr": "Durée (minutes)",
                         "it": "Durata (minuti)"
                     },
+                    "description": {
+                        "de": "Übliche Dauer einer Lektion dieser Kursart.",
+                        "en": "Usual length of a lesson of this course type.",
+                        "fr": "Durée habituelle d’une leçon de ce type de cours.",
+                        "it": "Durata abituale di una lezione di questo tipo di corso."
+                    },
                     "type": "integer",
                     "options": null,
                     "validation_rules": {
@@ -1117,6 +1189,12 @@
                         "en": "Rate per semester",
                         "fr": "Tarif par semestre",
                         "it": "Tariffa per semestre"
+                    },
+                    "description": {
+                        "de": "Kursgeld je Schüler und Semester in CHF, vor Rabatt.",
+                        "en": "Course fee per student and semester in CHF, before discount.",
+                        "fr": "Écolage par élève et par semestre en CHF, avant rabais.",
+                        "it": "Retta per allievo e semestre in CHF, prima dello sconto."
                     },
                     "type": "decimal",
                     "options": {
@@ -1192,6 +1270,12 @@
                         "en": "Weekday",
                         "fr": "Jour de la semaine",
                         "it": "Giorno della settimana"
+                    },
+                    "description": {
+                        "de": "Tag, an dem der Kurs jede Woche stattfindet.",
+                        "en": "Day on which the course takes place every week.",
+                        "fr": "Jour où le cours a lieu chaque semaine.",
+                        "it": "Giorno in cui il corso si svolge ogni settimana."
                     },
                     "type": "select",
                     "options": {
@@ -1280,6 +1364,12 @@
                         "fr": "Heure (HH:MM)",
                         "it": "Ora (HH:MM)"
                     },
+                    "description": {
+                        "de": "Beginn der Lektion, 24-Stunden-Format HH:MM.",
+                        "en": "Start of the lesson, 24-hour format HH:MM.",
+                        "fr": "Début de la leçon, format 24 heures HH:MM.",
+                        "it": "Inizio della lezione, formato 24 ore HH:MM."
+                    },
                     "type": "string",
                     "options": {
                         "length": 5
@@ -1305,6 +1395,12 @@
                         "en": "Maximum participants",
                         "fr": "Nombre maximal de participants",
                         "it": "Numero massimo di partecipanti"
+                    },
+                    "description": {
+                        "de": "Anzahl Plätze; weitere Anmeldungen kommen auf die Warteliste.",
+                        "en": "Number of places; further enrollments go on the waiting list.",
+                        "fr": "Nombre de places ; les inscriptions suivantes vont en liste d’attente.",
+                        "it": "Numero di posti; le ulteriori iscrizioni vanno in lista d’attesa."
                     },
                     "type": "integer",
                     "options": null,
@@ -1442,6 +1538,12 @@
                         "fr": "Semestres",
                         "it": "Semestri"
                     },
+                    "description": {
+                        "de": "Semester, in dem der Kurs stattfindet; „laufendes Semester“ = heute liegt zwischen Beginn und Ende.",
+                        "en": "Semester in which the course takes place; \"current semester\" = today lies between start and end.",
+                        "fr": "Semestre durant lequel le cours a lieu ; « semestre en cours » = aujourd’hui se situe entre le début et la fin.",
+                        "it": "Semestre in cui si svolge il corso; «semestre in corso» = oggi è compreso tra inizio e fine."
+                    },
                     "type": "relation",
                     "options": {
                         "table": "musikschule_semester",
@@ -1469,6 +1571,12 @@
                         "en": "Active enrollments",
                         "fr": "Inscriptions actives",
                         "it": "Iscrizioni attive"
+                    },
+                    "description": {
+                        "de": "Anzahl Anmeldungen mit Status „aktiv“; Warteliste und Abgemeldete zählen nicht.",
+                        "en": "Number of enrollments with status \"active\"; waiting list and withdrawn do not count.",
+                        "fr": "Nombre d’inscriptions au statut « actif » ; liste d’attente et désinscrits ne comptent pas.",
+                        "it": "Numero di iscrizioni con stato «attivo»; lista d’attesa e ritirati non contano."
                     },
                     "type": "computed",
                     "options": {
@@ -1509,6 +1617,12 @@
                         "fr": "Places libres",
                         "it": "Posti liberi"
                     },
+                    "description": {
+                        "de": "Maximale Teilnehmerzahl minus aktive Anmeldungen.",
+                        "en": "Maximum number of participants minus active enrollments.",
+                        "fr": "Nombre maximal de participants moins les inscriptions actives.",
+                        "it": "Numero massimo di partecipanti meno le iscrizioni attive."
+                    },
                     "type": "computed",
                     "options": {
                         "ast": {
@@ -1541,6 +1655,12 @@
                         "en": "Occupancy %",
                         "fr": "Taux d'occupation %",
                         "it": "Occupazione %"
+                    },
+                    "description": {
+                        "de": "Aktive Anmeldungen in Prozent der maximalen Teilnehmerzahl.",
+                        "en": "Active enrollments as a percentage of the maximum number of participants.",
+                        "fr": "Inscriptions actives en pour cent du nombre maximal de participants.",
+                        "it": "Iscrizioni attive in percento del numero massimo di partecipanti."
                     },
                     "type": "computed",
                     "options": {
@@ -1836,6 +1956,12 @@
                         "fr": "Taux horaire",
                         "it": "Tariffa oraria"
                     },
+                    "description": {
+                        "de": "Honorar je Unterrichtsstunde (60 Minuten) in CHF.",
+                        "en": "Fee per teaching hour (60 minutes) in CHF.",
+                        "fr": "Honoraire par heure d’enseignement (60 minutes) en CHF.",
+                        "it": "Onorario per ora d’insegnamento (60 minuti) in CHF."
+                    },
                     "type": "decimal",
                     "options": {
                         "scale": 2,
@@ -1861,6 +1987,12 @@
                         "en": "Workload %",
                         "fr": "Taux d'occupation %",
                         "it": "Grado d'occupazione %"
+                    },
+                    "description": {
+                        "de": "Anstellungsgrad in Prozent einer Vollzeitstelle.",
+                        "en": "Level of employment as a percentage of a full-time position.",
+                        "fr": "Taux d’occupation en pour cent d’un plein temps.",
+                        "it": "Grado d’occupazione in percento di un tempo pieno."
                     },
                     "type": "decimal",
                     "options": {
@@ -1888,6 +2020,12 @@
                         "en": "User account",
                         "fr": "Compte utilisateur",
                         "it": "Account utente"
+                    },
+                    "description": {
+                        "de": "Benutzerkonto der Lehrperson in SAFT; bestimmt, welche Kurse und Lektionen sie sieht.",
+                        "en": "The teacher’s user account in SAFT; determines which courses and lessons they see.",
+                        "fr": "Compte utilisateur de l’enseignant dans SAFT ; détermine les cours et leçons visibles.",
+                        "it": "Conto utente dell’insegnante in SAFT; determina quali corsi e lezioni vede."
                     },
                     "type": "user",
                     "options": null,
@@ -1937,6 +2075,12 @@
                         "en": "Date",
                         "fr": "Date",
                         "it": "Data"
+                    },
+                    "description": {
+                        "de": "Tag, an dem die Lektion stattfand oder stattfindet.",
+                        "en": "Day on which the lesson took or takes place.",
+                        "fr": "Jour où la leçon a eu ou aura lieu.",
+                        "it": "Giorno in cui la lezione si è svolta o si svolgerà."
                     },
                     "type": "date",
                     "options": null,
@@ -2033,6 +2177,12 @@
                         "fr": "Enseignant",
                         "it": "Docente"
                     },
+                    "description": {
+                        "de": "Wer die Lektion tatsächlich gegeben hat; bei einer Vertretung nicht die Lehrperson des Kurses.",
+                        "en": "Who actually taught the lesson; for a substitution not the teacher of the course.",
+                        "fr": "Qui a réellement donné la leçon ; en cas de remplacement, pas l’enseignant du cours.",
+                        "it": "Chi ha effettivamente tenuto la lezione; in caso di supplenza non l’insegnante del corso."
+                    },
                     "type": "relation",
                     "options": {
                         "table": "musikschule_lehrpersonen",
@@ -2061,6 +2211,12 @@
                         "en": "Teaching hours",
                         "fr": "Heures d'enseignement",
                         "it": "Ore di lezione"
+                    },
+                    "description": {
+                        "de": "Dauer in Stunden (Minuten geteilt durch 60).",
+                        "en": "Length in hours (minutes divided by 60).",
+                        "fr": "Durée en heures (minutes divisées par 60).",
+                        "it": "Durata in ore (minuti divisi per 60)."
                     },
                     "type": "computed",
                     "options": {
@@ -2105,6 +2261,12 @@
                         "fr": "Présents",
                         "it": "Presenti"
                     },
+                    "description": {
+                        "de": "Anzahl Präsenzen mit Status „anwesend“.",
+                        "en": "Number of attendance records with status \"present\".",
+                        "fr": "Nombre de présences au statut « présent ».",
+                        "it": "Numero di presenze con stato «presente»."
+                    },
                     "type": "computed",
                     "options": {
                         "ast": {
@@ -2144,6 +2306,12 @@
                         "fr": "Taux horaire (CHF)",
                         "it": "Tariffa oraria (CHF)"
                     },
+                    "description": {
+                        "de": "Stundensatz, der für diese Lektion gilt, aus der Lehrperson übernommen.",
+                        "en": "Hourly rate that applies to this lesson, taken from the teacher.",
+                        "fr": "Tarif horaire valable pour cette leçon, repris de l’enseignant.",
+                        "it": "Tariffa oraria valida per questa lezione, ripresa dall’insegnante."
+                    },
                     "type": "decimal",
                     "options": {
                         "scale": 2,
@@ -2168,6 +2336,12 @@
                         "en": "Fee (CHF)",
                         "fr": "Honoraires (CHF)",
                         "it": "Onorario (CHF)"
+                    },
+                    "description": {
+                        "de": "Unterrichtsstunden mal Stundensatz.",
+                        "en": "Teaching hours times hourly rate.",
+                        "fr": "Heures d’enseignement fois tarif horaire.",
+                        "it": "Ore d’insegnamento per tariffa oraria."
                     },
                     "type": "computed",
                     "options": {
@@ -2282,6 +2456,12 @@
                         "fr": "Fin",
                         "it": "Fine"
                     },
+                    "description": {
+                        "de": "Letzter Miettag; leer = Vertrag läuft noch.",
+                        "en": "Last day of the rental; empty = contract still running.",
+                        "fr": "Dernier jour de location ; vide = contrat encore en cours.",
+                        "it": "Ultimo giorno di noleggio; vuoto = contratto ancora in corso."
+                    },
                     "type": "date",
                     "options": null,
                     "validation_rules": null,
@@ -2302,6 +2482,12 @@
                         "en": "Monthly rental price",
                         "fr": "Prix de location par mois",
                         "it": "Prezzo di noleggio mensile"
+                    },
+                    "description": {
+                        "de": "Vereinbarter Preis je Monat in CHF; kann vom Listenpreis des Instruments abweichen.",
+                        "en": "Agreed price per month in CHF; may differ from the list price of the instrument.",
+                        "fr": "Prix convenu par mois en CHF ; peut différer du prix de liste de l’instrument.",
+                        "it": "Prezzo concordato al mese in CHF; può differire dal prezzo di listino dello strumento."
                     },
                     "type": "decimal",
                     "options": {
@@ -2328,6 +2514,12 @@
                         "en": "Deposit",
                         "fr": "Caution",
                         "it": "Cauzione"
+                    },
+                    "description": {
+                        "de": "Einmalig hinterlegter Betrag in CHF, wird bei Rückgabe zurückerstattet.",
+                        "en": "One-off deposit in CHF, refunded when the instrument is returned.",
+                        "fr": "Montant déposé une fois en CHF, remboursé à la restitution.",
+                        "it": "Importo depositato una volta in CHF, rimborsato alla restituzione."
                     },
                     "type": "decimal",
                     "options": {
@@ -2375,6 +2567,12 @@
                         "en": "Contract",
                         "fr": "Contrat",
                         "it": "Contratto"
+                    },
+                    "description": {
+                        "de": "Unterschriebener Vertrag als Datei.",
+                        "en": "Signed contract as a file.",
+                        "fr": "Contrat signé sous forme de fichier.",
+                        "it": "Contratto firmato come file."
                     },
                     "type": "file",
                     "options": {
@@ -2486,6 +2684,12 @@
                         "en": "Attendance",
                         "fr": "Présence",
                         "it": "Presenza"
+                    },
+                    "description": {
+                        "de": "Anwesend, entschuldigt = vorher abgemeldet, unentschuldigt = ohne Abmeldung gefehlt.",
+                        "en": "Present, excused = absence announced beforehand, unexcused = absent without notice.",
+                        "fr": "Présent, excusé = absence annoncée à l’avance, non excusé = absent sans avis.",
+                        "it": "Presente, giustificato = assenza annunciata prima, ingiustificato = assente senza avviso."
                     },
                     "type": "select",
                     "options": {
@@ -2773,6 +2977,12 @@
                         "fr": "Date de facture",
                         "it": "Data fattura"
                     },
+                    "description": {
+                        "de": "Ausstelldatum der Rechnung, nicht das Zahlungsdatum.",
+                        "en": "Date of issue of the invoice, not the date of payment.",
+                        "fr": "Date d’émission de la facture, pas la date de paiement.",
+                        "it": "Data di emissione della fattura, non la data di pagamento."
+                    },
                     "type": "date",
                     "options": null,
                     "validation_rules": null,
@@ -2794,6 +3004,12 @@
                         "fr": "Échéance le",
                         "it": "Scadenza il"
                     },
+                    "description": {
+                        "de": "Bis zu diesem Tag muss bezahlt sein; danach ist die Rechnung überfällig, wenn noch etwas offen ist.",
+                        "en": "Payment is due by this day; after it the invoice is overdue if anything is still open.",
+                        "fr": "Le paiement doit être effectué jusqu’à ce jour ; ensuite la facture est en retard s’il reste un montant ouvert.",
+                        "it": "Entro questo giorno si deve pagare; dopo la fattura è scaduta se resta qualcosa di aperto."
+                    },
                     "type": "date",
                     "options": null,
                     "validation_rules": null,
@@ -2814,6 +3030,12 @@
                         "en": "Status",
                         "fr": "Statut",
                         "it": "Stato"
+                    },
+                    "description": {
+                        "de": "Entwurf = noch nicht verschickt und nicht geschuldet, versendet = geschuldet, storniert = ungültig.",
+                        "en": "Draft = not yet sent and not owed, sent = owed, cancelled = void.",
+                        "fr": "Brouillon = pas encore envoyée et non due, envoyée = due, annulée = nulle.",
+                        "it": "Bozza = non ancora inviata e non dovuta, inviata = dovuta, annullata = nulla."
                     },
                     "type": "select",
                     "options": {
@@ -2887,6 +3109,12 @@
                         "fr": "Facture à la personne de contact",
                         "it": "Fattura alla persona di contatto"
                     },
+                    "description": {
+                        "de": "Rechnungsempfänger, wenn die Eltern bezahlen; sonst leer.",
+                        "en": "Invoice recipient if the parents pay; otherwise empty.",
+                        "fr": "Destinataire de la facture si les parents paient ; sinon vide.",
+                        "it": "Destinatario della fattura se pagano i genitori; altrimenti vuoto."
+                    },
                     "type": "relation",
                     "options": {
                         "table": "musikschule_kontaktpersonen",
@@ -2915,6 +3143,12 @@
                         "en": "Invoice to student",
                         "fr": "Facture à l'élève",
                         "it": "Fattura all'allievo"
+                    },
+                    "description": {
+                        "de": "Rechnungsempfänger, wenn die Schülerin oder der Schüler selbst bezahlt; sonst leer.",
+                        "en": "Invoice recipient if the student pays personally; otherwise empty.",
+                        "fr": "Destinataire de la facture si l’élève paie lui-même ; sinon vide.",
+                        "it": "Destinatario della fattura se paga l’allievo stesso; altrimenti vuoto."
                     },
                     "type": "relation",
                     "options": {
@@ -2973,6 +3207,12 @@
                         "fr": "Payé",
                         "it": "Pagato"
                     },
+                    "description": {
+                        "de": "Summe aller Zahlungen zu dieser Rechnung.",
+                        "en": "Total of all payments for this invoice.",
+                        "fr": "Total de tous les paiements de cette facture.",
+                        "it": "Totale di tutti i pagamenti di questa fattura."
+                    },
                     "type": "computed",
                     "options": {
                         "ast": {
@@ -3006,6 +3246,12 @@
                         "fr": "Total de la facture",
                         "it": "Totale fattura"
                     },
+                    "description": {
+                        "de": "Summe der Beträge aller Positionen, nach Rabatt.",
+                        "en": "Total of the amounts of all lines, after discount.",
+                        "fr": "Total des montants de toutes les positions, après rabais.",
+                        "it": "Totale degli importi di tutte le posizioni, dopo lo sconto."
+                    },
                     "type": "computed",
                     "options": {
                         "ast": {
@@ -3038,6 +3284,12 @@
                         "en": "Open",
                         "fr": "Ouvert",
                         "it": "Aperto"
+                    },
+                    "description": {
+                        "de": "Rechnungssumme minus Bezahlt, nur bei Status „versendet“; sonst 0.",
+                        "en": "Invoice total minus paid, only for status \"sent\"; otherwise 0.",
+                        "fr": "Total de la facture moins payé, uniquement au statut « envoyée » ; sinon 0.",
+                        "it": "Totale della fattura meno pagato, solo con stato «inviata»; altrimenti 0."
                     },
                     "type": "computed",
                     "options": {
@@ -3160,6 +3412,12 @@
                         "en": "Type",
                         "fr": "Type",
                         "it": "Tipo"
+                    },
+                    "description": {
+                        "de": "Kurs = Kursgeld, Miete = Instrumentenmiete, Sonstiges = alles andere (z. B. Noten).",
+                        "en": "Course = course fee, rental = instrument rental, other = everything else (e.g. sheet music).",
+                        "fr": "Cours = écolage, location = location d’instrument, divers = tout le reste (p. ex. partitions).",
+                        "it": "Corso = retta, noleggio = noleggio dello strumento, altro = tutto il resto (ad es. spartiti)."
                     },
                     "type": "select",
                     "options": {
@@ -3343,6 +3601,12 @@
                         "fr": "Cours",
                         "it": "Corso"
                     },
+                    "description": {
+                        "de": "Nur bei Art „Kurs“: der verrechnete Kurs.",
+                        "en": "Only for kind \"Course\": the course invoiced.",
+                        "fr": "Uniquement pour le genre « Cours » : le cours facturé.",
+                        "it": "Solo per il genere «Corso»: il corso fatturato."
+                    },
                     "type": "relation",
                     "options": {
                         "table": "musikschule_kurse",
@@ -3371,6 +3635,12 @@
                         "fr": "Contrat de location",
                         "it": "Contratto di noleggio"
                     },
+                    "description": {
+                        "de": "Nur bei Art „Miete“: der verrechnete Mietvertrag.",
+                        "en": "Only for kind \"Rental\": the rental contract invoiced.",
+                        "fr": "Uniquement pour le genre « Location » : le contrat de location facturé.",
+                        "it": "Solo per il genere «Noleggio»: il contratto di noleggio fatturato."
+                    },
                     "type": "relation",
                     "options": {
                         "table": "musikschule_mietvertraege",
@@ -3398,6 +3668,12 @@
                         "en": "Amount",
                         "fr": "Montant",
                         "it": "Importo"
+                    },
+                    "description": {
+                        "de": "Menge mal Einzelpreis, abzüglich Rabatt.",
+                        "en": "Quantity times unit price, less discount.",
+                        "fr": "Quantité fois prix unitaire, moins le rabais.",
+                        "it": "Quantità per prezzo unitario, meno lo sconto."
                     },
                     "type": "computed",
                     "options": {
@@ -3676,6 +3952,12 @@
                         "fr": "Entrée",
                         "it": "Entrata"
                     },
+                    "description": {
+                        "de": "Erster Tag an der Musikschule.",
+                        "en": "First day at the music school.",
+                        "fr": "Premier jour à l’école de musique.",
+                        "it": "Primo giorno alla scuola di musica."
+                    },
                     "type": "date",
                     "options": null,
                     "validation_rules": null,
@@ -3696,6 +3978,12 @@
                         "en": "Exit date",
                         "fr": "Sortie",
                         "it": "Uscita"
+                    },
+                    "description": {
+                        "de": "Letzter Tag an der Musikschule; leer = noch Schülerin oder Schüler.",
+                        "en": "Last day at the music school; empty = still a student.",
+                        "fr": "Dernier jour à l’école de musique ; vide = encore élève.",
+                        "it": "Ultimo giorno alla scuola di musica; vuoto = ancora allievo."
                     },
                     "type": "date",
                     "options": null,
@@ -3738,6 +4026,12 @@
                         "en": "Recorded attendances",
                         "fr": "Présences saisies",
                         "it": "Presenze registrate"
+                    },
+                    "description": {
+                        "de": "Anzahl Lektionen, für die eine Präsenz erfasst ist (anwesend oder abwesend).",
+                        "en": "Number of lessons with an attendance record (present or absent).",
+                        "fr": "Nombre de leçons pour lesquelles une présence est saisie (présent ou absent).",
+                        "it": "Numero di lezioni per cui è registrata una presenza (presente o assente)."
                     },
                     "type": "computed",
                     "options": {
@@ -3807,6 +4101,12 @@
                         "en": "Attendance rate %",
                         "fr": "Taux de présence %",
                         "it": "Tasso di presenza %"
+                    },
+                    "description": {
+                        "de": "Anwesend in Prozent der erfassten Präsenzen.",
+                        "en": "Present as a percentage of the attendance records.",
+                        "fr": "Présent en pour cent des présences saisies.",
+                        "it": "Presente in percento delle presenze registrate."
                     },
                     "type": "computed",
                     "options": {
@@ -3965,6 +4265,12 @@
                         "fr": "Destinataire de la facture",
                         "it": "Destinatario fattura"
                     },
+                    "description": {
+                        "de": "Ja = diese Kontaktperson erhält die Rechnungen für die Schülerin oder den Schüler.",
+                        "en": "Yes = this contact person receives the invoices for the student.",
+                        "fr": "Oui = cette personne de contact reçoit les factures de l’élève.",
+                        "it": "Sì = questa persona di contatto riceve le fatture dell’allievo."
+                    },
                     "type": "boolean",
                     "options": null,
                     "validation_rules": null,
@@ -4091,6 +4397,12 @@
                         "fr": "Début",
                         "it": "Inizio"
                     },
+                    "description": {
+                        "de": "Erster Unterrichtstag des Semesters.",
+                        "en": "First day of lessons of the semester.",
+                        "fr": "Premier jour de cours du semestre.",
+                        "it": "Primo giorno di lezione del semestre."
+                    },
                     "type": "date",
                     "options": null,
                     "validation_rules": null,
@@ -4111,6 +4423,12 @@
                         "en": "End",
                         "fr": "Fin",
                         "it": "Fine"
+                    },
+                    "description": {
+                        "de": "Letzter Unterrichtstag des Semesters.",
+                        "en": "Last day of lessons of the semester.",
+                        "fr": "Dernier jour de cours du semestre.",
+                        "it": "Ultimo giorno di lezione del semestre."
                     },
                     "type": "date",
                     "options": null,
@@ -4182,6 +4500,12 @@
                         "en": "Type",
                         "fr": "Type",
                         "it": "Tipo"
+                    },
+                    "description": {
+                        "de": "Konzert = öffentlich, Vorspiel = intern für Eltern und Schüler.",
+                        "en": "Concert = public, recital = internal for parents and students.",
+                        "fr": "Concert = public, audition = interne pour parents et élèves.",
+                        "it": "Concerto = pubblico, saggio = interno per genitori e allievi."
                     },
                     "type": "select",
                     "options": {
@@ -4316,6 +4640,12 @@
                         "fr": "Date de paiement",
                         "it": "Data di pagamento"
                     },
+                    "description": {
+                        "de": "Tag des Zahlungseingangs, nicht das Rechnungsdatum.",
+                        "en": "Day the payment was received, not the invoice date.",
+                        "fr": "Jour de réception du paiement, pas la date de la facture.",
+                        "it": "Giorno di ricezione del pagamento, non la data della fattura."
+                    },
                     "type": "date",
                     "options": null,
                     "validation_rules": null,
@@ -4336,6 +4666,12 @@
                         "en": "Amount",
                         "fr": "Montant",
                         "it": "Importo"
+                    },
+                    "description": {
+                        "de": "Eingegangener Betrag in CHF; bei Teilzahlung kleiner als die Rechnungssumme.",
+                        "en": "Amount received in CHF; smaller than the invoice total for a part payment.",
+                        "fr": "Montant reçu en CHF ; inférieur au total de la facture en cas de paiement partiel.",
+                        "it": "Importo ricevuto in CHF; inferiore al totale della fattura in caso di pagamento parziale."
                     },
                     "type": "decimal",
                     "options": {

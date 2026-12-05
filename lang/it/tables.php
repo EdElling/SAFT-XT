@@ -60,6 +60,7 @@ return [
         'file_max_files' => 'Numero di file',
         'file_max_files_help' => '1 = un file; di più = più file, ordinabili.',
         'column_name' => 'Nome della colonna (tecnico)',
+        'description_help' => 'Facoltativo. Appare sotto il campo nel modulo e indica agli assistenti IA il significato del campo (ad es. «Data del pagamento, non del giustificativo»).',
         'column_name_help' => 'Lettere minuscole, cifre, trattino basso. La ridenominazione conserva i dati.',
         'type_help' => 'Cambio di tipo con dati esistenti solo se senza perdite (ad es. numero intero → numero decimale).',
         'behaviour' => 'Comportamento',

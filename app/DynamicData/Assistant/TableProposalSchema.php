@@ -6,6 +6,7 @@ namespace App\DynamicData\Assistant;
 
 use App\DynamicData\Files\FileKinds;
 use App\DynamicData\Numbering\NumberPattern;
+use App\DynamicData\Schema\FieldDefinitionNormalizer;
 use App\Support\AppLocale;
 
 /**
@@ -61,6 +62,8 @@ final class TableProposalSchema
                 'name' => ['type' => 'string'],
                 // Leere Bezeichnungen bzw. Anzeigefelder = unverändert (spart „oder null“ für die Grammatik-Grenze).
                 'label' => self::translations(),
+                // Feldbeschreibung (B-172) in der Sprache der Person; "" = unverändert.
+                'description' => ['type' => 'string'],
                 'required' => self::nullable(['type' => 'boolean']),
                 'unique' => self::nullable(['type' => 'boolean']),
                 'searchable' => self::nullable(['type' => 'boolean']),
@@ -115,6 +118,7 @@ final class TableProposalSchema
 
         return [
             'label' => self::cleanTranslations($field['label'] ?? null),
+            'description' => self::description($field['description'] ?? null),
             'name' => (string) ($field['name'] ?? ''),
             'type' => $type,
             'options' => $options,
@@ -160,6 +164,18 @@ final class TableProposalSchema
         }
     }
 
+    /**
+     * Feldbeschreibung (B-172): Das Modell liefert einen Text in der Sprache der Person; gespeichert wird je Sprache.
+     *
+     * @return array<string, string>
+     */
+    public static function description(mixed $text): array
+    {
+        $text = is_string($text) ? mb_substr(trim($text), 0, FieldDefinitionNormalizer::MAX_DESCRIPTION_LENGTH) : '';
+
+        return $text === '' ? [] : [app()->getLocale() => $text];
+    }
+
     /** @return array<string, string> */
     public static function cleanTranslations(mixed $value): array
     {
@@ -172,6 +188,9 @@ final class TableProposalSchema
         return self::object([
             'name' => ['type' => 'string'],
             'label' => self::translations(),
+            // Feldbeschreibung (B-172) als ein Text in der Sprache der Person (vier Sprachfelder sprengen die
+            // Grammatik-Grenze); "" = keine.
+            'description' => ['type' => 'string'],
             'type' => ['type' => 'string', 'enum' => self::TYPES],
             'required' => ['type' => 'boolean'],
             'unique' => ['type' => 'boolean'],

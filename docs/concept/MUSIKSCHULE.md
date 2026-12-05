@@ -1,7 +1,7 @@
 # Fachkonzept: Verwaltung einer kleineren Musikschule
 
 Stand: 05.12.2026 · Status: **erster Entwurf zur Diskussion** · Backlog: noch ohne Nummer · Bezug: Demo
-„Musikschule“ (`database/seeders/apps/musikschule.saft-app.json`, App 1.7, Plugin `musikschule-planung`; die
+„Musikschule“ (`database/seeders/apps/musikschule.saft-app.json`, App 1.9, Plugin `musikschule-planung`; die
 Umstellung der Plugin-Seiten auf Zeilenrechte, EdElling/SAFT-XT-planung#138, ist vorausgesetzt),
 [PROCESSES.md](PROCESSES.md) (B-142), [AI_AGENTS.md](AI_AGENTS.md) (B-051), [PORTAL.md](PORTAL.md),
 [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md), [DOCUMENTS.md](DOCUMENTS.md)
@@ -1000,6 +1000,8 @@ Damit die Szenarien etwas prüfen, müssen die Daten **bestimmt, gross genug und
   sollen dieselbe Funktion auch als Befehl anbieten.
 - **Semantik im Datenmodell:** Beschreibungen an Tabellen und Feldern, Kennzeichnung personenbezogener Tabellen,
   Bedeutung der Statuswerte, damit „offen“, „aktiv“ und „laufendes Semester“ eindeutig sind (AI_AGENTS V15).
+  Stand 05.12.2026: Feldbeschreibungen gibt es (B-172); die Demo beschreibt ab App 1.9 Statuswerte, Datums- und
+  Betragsfelder. Offen bleibt die Kennzeichnung personenbezogener Tabellen.
 - **Mindestens vier Rollen mit Demo-Konten:** Schulleitung, Sekretariat, Finanzen, Lehrperson; dieselbe Eingabe
   liefert je Rolle ein anderes Soll (Stufe X).
 - **Sollergebnisse als Testfälle:** Jedes Szenario aus 13.2 wird ein Fall mit Eingabe, Rolle, erwarteter Auswahl

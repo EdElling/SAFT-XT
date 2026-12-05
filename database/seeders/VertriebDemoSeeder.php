@@ -73,6 +73,7 @@ class VertriebDemoSeeder extends Seeder
             ['vertrieb_anfragen', 'summe', self::demoText('Summe (EUR)', 'Total (EUR)', 'Total (EUR)', 'Totale (EUR)'), 'sum(vertrieb_anfragepositionen.betrag)', ['result' => 'decimal', 'precision' => 14, 'scale' => 2]],
         ]);
         $this->demoCopyWithParent(['vertrieb_anfragepositionen.anfrage_id']);
+        $this->demoFieldDescriptions($this->fieldDescriptions());
         $this->reports($group);
         $this->submenus($group);
         $this->seedDemoManual();
@@ -343,5 +344,40 @@ class VertriebDemoSeeder extends Seeder
                 $insert('vertrieb_anfragepositionen', ['anfrage_id' => $enquiry, ...$position]);
             }
         }
+    }
+
+    /**
+     * Feldbeschreibungen (B-172): nur wo die Bezeichnung allein nicht sagt, was gemeint ist.
+     *
+     * @return array<string, array<string, array<string, string>>>
+     */
+    private function fieldDescriptions(): array
+    {
+        $t = self::demoText(...);
+
+        return [
+            'vertrieb_anfragen' => [
+                'status' => $t('Offen = eingegangen, in Bearbeitung, angeboten = Angebot verschickt, gewonnen = Bestellung erhalten, verloren = abgesagt.', 'Open = received, in progress, offered = quote sent, won = order received, lost = declined.', 'Ouvert = reçue, en cours, offert = offre envoyée, gagné = commande reçue, perdu = refusée.', 'Aperto = ricevuta, in corso, offerto = offerta inviata, vinto = ordine ricevuto, perso = rifiutata.'),
+                'event_id' => $t('Event, an dem die Anfrage entstanden ist; leer, wenn sie anders kam.', 'Event at which the enquiry arose; empty if it came another way.', 'Événement lors duquel la demande est née ; vide si elle est arrivée autrement.', 'Evento in cui è nata la richiesta; vuoto se è arrivata in altro modo.'),
+                'bestellung_id' => $t('Bestellung, die aus der Anfrage wurde; nur bei gewonnenen Anfragen.', 'Order that resulted from the enquiry; only for enquiries won.', 'Commande issue de la demande ; uniquement pour les demandes gagnées.', 'Ordine nato dalla richiesta; solo per le richieste vinte.'),
+                'summe' => $t('Summe der Beträge aller Positionen der Anfrage.', 'Total of the amounts of all lines of the enquiry.', 'Total des montants de toutes les positions de la demande.', 'Totale degli importi di tutte le posizioni della richiesta.'),
+            ],
+            'vertrieb_anfragepositionen' => [
+                'artikel_id' => $t('Artikel aus der Lager-App.', 'Item from the warehouse app.', 'Article de l’application Stock.', 'Articolo dell’app Magazzino.'),
+                'preis' => $t('Angebotener Preis je Einheit; kann vom Verkaufspreis des Artikels abweichen.', 'Price offered per unit; may differ from the sales price of the item.', 'Prix offert par unité ; peut différer du prix de vente de l’article.', 'Prezzo offerto per unità; può differire dal prezzo di vendita dell’articolo.'),
+                'betrag' => $t('Menge mal Preis.', 'Quantity times price.', 'Quantité fois prix.', 'Quantità per prezzo.'),
+            ],
+            'vertrieb_bestellungen' => [
+                'bestelldatum' => $t('Datum des Auftragseingangs, nicht der Lieferung.', 'Date the order was received, not of the delivery.', 'Date de réception de la commande, pas de la livraison.', 'Data di ricezione dell’ordine, non della consegna.'),
+                'status' => $t('Bestätigt = angenommen und noch nicht geliefert, geliefert = abgeschlossen, storniert = zählt nicht zum Umsatz.', 'Confirmed = accepted and not yet delivered, delivered = closed, cancelled = does not count towards revenue.', 'Confirmée = acceptée et pas encore livrée, livrée = terminée, annulée = ne compte pas dans le chiffre d’affaires.', 'Confermato = accettato e non ancora consegnato, consegnato = concluso, annullato = non conta nel fatturato.'),
+                'betrag' => $t('Auftragswert in EUR, netto.', 'Order value in EUR, net.', 'Valeur de la commande en EUR, net.', 'Valore dell’ordine in EUR, netto.'),
+            ],
+            'vertrieb_events' => [
+                'online' => $t('Ja = findet nur online statt, ohne Ort.', 'Yes = takes place online only, without a venue.', 'Oui = a lieu uniquement en ligne, sans lieu.', 'Sì = si svolge solo online, senza luogo.'),
+            ],
+            'vertrieb_kunden' => [
+                'kunde_seit' => $t('Datum der ersten Bestellung.', 'Date of the first order.', 'Date de la première commande.', 'Data del primo ordine.'),
+            ],
+        ];
     }
 }

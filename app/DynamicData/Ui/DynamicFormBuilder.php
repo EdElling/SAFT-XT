@@ -202,6 +202,16 @@ final class DynamicFormBuilder
                 FieldType::User => $this->userSelect($table, $field),
             };
 
+        // Feldbeschreibung (B-172) als Hilfetext, vor dem Hinweis des Typs (Formel, Auswahl der Personen).
+        if (filled($field->description)) {
+            $typeHint = match (true) {
+                $field->type === FieldType::Computed => '= '.($options['formula'] ?? ''),
+                $field->type === FieldType::User && $table->app_id !== null => __('data.users.choices_hint'),
+                default => null,
+            };
+            $component->helperText($typeHint === null ? (string) $field->description : $field->description.' · '.$typeHint);
+        }
+
         $component->label($field->label)->required($table->isExternal() ? ($options['db_required'] ?? false) : $field->is_required);
 
         // Natürlicher Schlüssel einer angebundenen Tabelle: beim Anlegen einzugeben, danach fest.

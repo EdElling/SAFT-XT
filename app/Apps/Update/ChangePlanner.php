@@ -46,7 +46,7 @@ final class ChangePlanner
 
     private const array TABLE_ATTRS = ['label', 'description', 'icon', 'is_active', 'export_enabled', 'import_enabled', 'bulk_enabled', 'rules', 'details', 'is_shared', 'shared_fields'];
 
-    private const array FIELD_ATTRS = ['name', 'label', 'type', 'options', 'validation_rules', 'is_required', 'is_unique', 'is_searchable', 'is_sortable', 'show_in_table', 'show_in_form', 'is_active', 'sort_order'];
+    private const array FIELD_ATTRS = ['name', 'label', 'description', 'type', 'options', 'validation_rules', 'is_required', 'is_unique', 'is_searchable', 'is_sortable', 'show_in_table', 'show_in_form', 'is_active', 'sort_order'];
 
     /** Weitere Teile: Liste in der Definition => [Objektart, verglichene Eigenschaften] */
     private const array OBJECTS = [

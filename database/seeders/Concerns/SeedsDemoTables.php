@@ -455,6 +455,28 @@ trait SeedsDemoTables
     }
 
     /**
+     * Feldbeschreibungen (B-172) nachtragen, auch in bereits geladenen Demos: Hilfetext im Formular und Semantik für
+     * die KI-Assistenten. Eine vorhandene Beschreibung bleibt unverändert, ein fehlendes Feld wird übersprungen.
+     *
+     * @param  array<string, array<string, array<string, string>>>  $descriptions  Tabelle => Feld => Text je Sprache
+     */
+    protected function demoFieldDescriptions(array $descriptions): void
+    {
+        $schema = app(DynamicSchemaService::class);
+        $tables = CustomTable::query()->whereIn('name', array_keys($descriptions))->with('fields')->get()->keyBy('name');
+
+        foreach ($descriptions as $tableName => $fields) {
+            foreach ($fields as $fieldName => $description) {
+                $field = $tables->get($tableName)?->fields->firstWhere('name', $fieldName);
+
+                if ($field instanceof CustomField && $field->getTranslations('description') === []) {
+                    $schema->updateField($field, ['description' => $description]);
+                }
+            }
+        }
+    }
+
+    /**
      * Verknüpfungen „beim Kopieren des übergeordneten Datensatzes mitkopieren“ (B-123), auch in schon geladenen Demos;
      * andere Optionen der Verknüpfung bleiben.
      *

@@ -36,6 +36,7 @@ return [
         'on' => ':what attivo',
         'off' => ':what disattivo',
         'label' => 'etichetta «:label»',
+        'description' => 'Descrizione «:description»',
         'choices' => ':count opzioni aggiuntive',
         'display' => 'visualizzazione: :fields',
     ],

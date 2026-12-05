@@ -38,6 +38,8 @@ use RuntimeException;
  * Rollen „benutzer“ und „Lehrperson“ (Zeilenrechte: nur eigene Kurse, Lektionen, Anmeldungen, Präsenzen, Schüler),
  * eingetragen im Feld „Benutzerkonto“. Passwort aus DEMO_USER_PASSWORD, sonst zufällig. Ab 1.8 (B-197) hat die Rolle
  * auch Stundenplan und Präsenz erfassen des Plugins „Musikschule: Planung“, die Rolle „Musikschule“ alle Plugin-Rechte.
+ *
+ * Feldbeschreibungen (1.9, B-172): Statuswerte, Datums- und Betragsfelder sagen in der App-Definition, was sie bedeuten.
  */
 class MusikschuleDemoSeeder extends Seeder
 {

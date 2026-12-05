@@ -199,6 +199,7 @@ final class DraftTranslator
 
             foreach ((array) $table['fields'] as $f => $field) {
                 $definition['tables'][$t]['fields'][$f]['label'] = $apply($field['label'] ?? null, 'field');
+                $definition['tables'][$t]['fields'][$f]['description'] = $apply($field['description'] ?? null, 'field description');
 
                 foreach ((array) ($field['options']['options'] ?? []) as $o => $option) {
                     if (is_array($option)) {

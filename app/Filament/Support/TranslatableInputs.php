@@ -48,7 +48,7 @@ final class TranslatableInputs
 
             foreach ($fields as $field) {
                 $name = $field['name'];
-                $input = (($field['multiline'] ?? false) ? Textarea::make("{$name}.{$locale}")->rows(2) : TextInput::make("{$name}.{$locale}")->maxLength($field['maxLength'] ?? 255))
+                $input = (($field['multiline'] ?? false) ? Textarea::make("{$name}.{$locale}")->rows(2)->maxLength($field['maxLength'] ?? null) : TextInput::make("{$name}.{$locale}")->maxLength($field['maxLength'] ?? 255))
                     ->label($field['label'])
                     ->inlineLabel()
                     ->validationAttribute("{$field['label']} ({$language})")

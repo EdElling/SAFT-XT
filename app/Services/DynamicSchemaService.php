@@ -298,6 +298,7 @@ final class DynamicSchemaService
             ...$field->only(['name', 'is_required', 'is_unique', 'is_searchable', 'is_sortable', 'show_in_table', 'show_in_form', 'is_active', 'sort_order']),
             // Alle Sprachen, sonst würde die Ersatzsprache als aktuelle Sprache gespeichert.
             'label' => $field->getTranslations('label'),
+            'description' => $field->getTranslations('description'),
             'type' => $field->type,
             'options' => $field->optionsArray(),
             'validation_rules' => (array) ($field->validation_rules ?? []),
