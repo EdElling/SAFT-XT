@@ -39,15 +39,21 @@ Modus (genau einer):
                  Benutzer, Rollen, Einstellungen und eigene Tabellen bleiben.
   neu            Alles neu aufsetzen: beide Datenbanken leeren, migrieren, Grundausstattung und Demos neu
                  einspielen, Plugins einschalten. Alles, was Besucher angelegt haben, ist danach weg.
+  demos          Demo-Apps auf den Stand ihrer App-Definition bringen: die Seeder der Demos erneut
+                 ausführen (aktualisiert eine ältere installierte App wie „Aktualisieren …“ und ergänzt
+                 Fehlendes, z. B. die Benutzer der Lehrpersonen). Vorhandene Daten bleiben. Ohne --demo
+                 alle installierten Demos.
   restore        Den Stand vor dem letzten Lauf dieses Skripts zurückholen: dessen Sicherung in beide
                  Datenbanken einspielen, die Dateien zurücklegen und die damalige Version auschecken.
-                 Für den Fall, dass bei „daten“, „neu“ oder einem Update etwas schiefgegangen ist.
+                 Für den Fall, dass bei „daten“, „demos“, „neu“ oder einem Update etwas schiefgegangen ist.
 
 Optionen:
   --update       vorher auf das neueste Release (vX.Y.Z) wechseln, composer install, migrate, Caches
                  neu aufbauen – im Wartungsmodus, mit Sicherung
   --tag=vX.Y.Z   wie --update, aber auf dieses Release
   --main         wie --update, aber auf den letzten Commit von main (Entwicklungsstand)
+  --demo=A,B     nur mit daten oder demos: nur diese Demos (Kennungen: shop, lager, vertrieb, forschung,
+                 gitarrenshop, musikschule); bei daten kommt Vertrieb mit dem Lager mit
   --file=NAME    nur mit restore: diese Sicherung aus storage/backups statt der des letzten Laufs
   -y, --yes      ohne Rückfrage (für einen Cronjob nur mit „daten“ empfohlen)
   -h, --help     diese Hilfe
@@ -55,6 +61,10 @@ Optionen:
 Beispiele:
   $name daten                Demo-Daten zurücksetzen, Version bleibt
   $name daten --update       auf das neueste Release, dann Demo-Daten zurücksetzen
+  $name daten --demo=musikschule      nur die Daten der Musikschule zurücksetzen
+  $name demos --demo=musikschule --update
+                             auf das neueste Release, dann nur die Musikschul-Demo aktualisieren
+  $name demos                alle installierten Demos aktualisieren, Version bleibt
   $name neu --main           auf den letzten Commit von main, dann alles neu aufsetzen
   $name neu --tag=v0.12.0    auf v0.12.0, dann alles neu aufsetzen
   $name restore              Stand vor dem letzten Lauf zurückholen
@@ -78,15 +88,17 @@ UPDATE=false
 TAG=""
 MAIN=false
 RESTORE_FILE=""
+DEMO_ARG=""
 
 for arg in "$@"; do
     case "$arg" in
-        daten|neu|restore) MODE="$arg" ;;
+        daten|neu|demos|restore) MODE="$arg" ;;
         -y|--yes) YES=true ;;
         --update) UPDATE=true ;;
         --tag=*) UPDATE=true; TAG="${arg#--tag=}" ;;
         --main) UPDATE=true; MAIN=true ;;
         --file=*) RESTORE_FILE="${arg#--file=}" ;;
+        --demo=*) DEMO_ARG="${arg#--demo=}"; [ -n "$DEMO_ARG" ] || { echo "--demo braucht mindestens eine Kennung." >&2; exit 1; } ;;
         -h|--help) usage 0 ;;
         *) echo "Unbekannte Angabe: $arg" >&2; echo >&2; usage 1 ;;
     esac
@@ -101,6 +113,10 @@ if [ "$MODE" = "restore" ] && $UPDATE; then
 fi
 if [ -n "$RESTORE_FILE" ] && [ "$MODE" != "restore" ]; then
     echo "--file gilt nur mit restore." >&2
+    exit 1
+fi
+if [ -n "$DEMO_ARG" ] && [ "$MODE" != "daten" ] && [ "$MODE" != "demos" ]; then
+    echo "--demo gilt nur mit daten oder demos." >&2
     exit 1
 fi
 
@@ -126,9 +142,48 @@ echo "Adresse:       ${APP_URL:-?}  (APP_ENV=${APP_ENV:-?})"
 echo "Datenbanken:   ${MAIN_DB:-?} (Haupt), ${DATA_DB:-?} (App-Daten)"
 echo "Version:       $CURRENT"
 
-if [ "$MODE" != "daten" ] && { [ -z "$MAIN_DB" ] || [ -z "$DATA_DB" ]; }; then
+if [ "$MODE" != "daten" ] && [ "$MODE" != "demos" ] && { [ -z "$MAIN_DB" ] || [ -z "$DATA_DB" ]; }; then
     echo "MARIADB_DATABASE oder APP_DATA_SCHEMA fehlt in der .env – Abbruch." >&2
     exit 1
+fi
+
+# --- Demos wählen (daten, demos) ---------------------------------------------------------------------------------
+# Kennungen und Seeder aus DemoResetTask::DEMOS (Reihenfolge: verwiesene Demos zuerst), installiert = mindestens eine
+# Tabelle der Demo vorhanden (eine ältere App-Version kann Tabellen der neuen noch nicht haben). Geprüft mit der
+# aktuellen Version, vor der Rückfrage.
+DEMO_KEYS=""
+if [ -n "$DEMO_ARG" ] || [ "$MODE" = "demos" ]; then
+    DEMO_INFO="$(artisan tinker --execute='
+        foreach (\App\Tasks\Types\DemoResetTask::DEMOS as $key => $class) {
+            $installed = \App\Models\CustomTable::query()->whereIn("name", app($class)->demoTableNames())->exists();
+            echo "DEMO ", $key, " ", class_basename($class), " ", $installed ? 1 : 0, PHP_EOL;
+        }
+    ' | grep '^DEMO ')"
+    declare -A DEMO_SEEDER=()
+    declare -A DEMO_INSTALLED=()
+    while read -r _ key class installed; do
+        DEMO_SEEDER[$key]="$class"
+        DEMO_INSTALLED[$key]="$installed"
+    done <<< "$DEMO_INFO"
+
+    if [ -n "$DEMO_ARG" ]; then
+        IFS=',' read -r -a wanted <<< "$DEMO_ARG"
+        for key in "${wanted[@]}"; do
+            [ -n "${DEMO_SEEDER[$key]:-}" ] || { echo "Unbekannte Demo: $key (bekannt: $(echo $DEMO_INFO | awk '{for (i = 2; i <= NF; i += 4) printf "%s%s", (i > 2 ? ", " : ""), $i}'))" >&2; exit 1; }
+            [ "${DEMO_INSTALLED[$key]}" = 1 ] || { echo "Demo nicht installiert: $key – einspielen mit „$PHP artisan db:seed --class=${DEMO_SEEDER[$key]} --force“." >&2; exit 1; }
+        done
+    fi
+    # In der Reihenfolge von DEMOS, ohne Doppelte.
+    while read -r _ key class installed; do
+        if [ -n "$DEMO_ARG" ]; then
+            case ",$DEMO_ARG," in *",$key,"*) DEMO_KEYS="$DEMO_KEYS $key" ;; esac
+        elif [ "$installed" = 1 ]; then
+            DEMO_KEYS="$DEMO_KEYS $key"
+        fi
+    done <<< "$DEMO_INFO"
+    DEMO_KEYS="${DEMO_KEYS# }"
+    [ -n "$DEMO_KEYS" ] || { echo "Keine Demo installiert – nichts zu tun." >&2; exit 1; }
+    echo "Demos:         $DEMO_KEYS"
 fi
 
 # Geänderte Dateien unter Versionskontrolle würden beim Wechsel der Version überschrieben oder blockieren ihn.
@@ -208,8 +263,14 @@ if ! $YES; then
         restore)
             echo "ACHTUNG: Beide Datenbanken werden geleert und aus der Sicherung oben neu gefüllt. Alles, was seit dieser"
             echo "Sicherung geändert wurde, geht verloren (vom aktuellen Stand wird vorher, wenn möglich, eine Sicherung erstellt)." ;;
+        demos)
+            echo "Die Demos ($DEMO_KEYS) werden auf den Stand ihrer App-Definition gebracht; ihre Daten bleiben (mit Sicherung)." ;;
         *)
-            echo "Die Daten der installierten Demo-Apps werden auf den Auslieferungsstand zurückgesetzt (mit Sicherung)." ;;
+            if [ -n "$DEMO_KEYS" ]; then
+                echo "Die Daten der Demos $DEMO_KEYS werden auf den Auslieferungsstand zurückgesetzt (mit Sicherung)."
+            else
+                echo "Die Daten der installierten Demo-Apps werden auf den Auslieferungsstand zurückgesetzt (mit Sicherung)."
+            fi ;;
     esac
     if $UPDATE; then echo "Vorher wird auf $TARGET_LABEL aktualisiert (Wartungsmodus, Sicherung, composer install, migrate)."; fi
     if $MAIN; then echo "Hinweis: main ist der Entwicklungsstand – Migrationen und Funktionen sind noch nicht als Release geprüft."; fi
@@ -309,7 +370,7 @@ if [ "$MODE" = "restore" ]; then
     exit 0
 fi
 
-# --- daten / neu: Sicherung und Merkzettel für restore ------------------------------------------------------------
+# --- daten / demos / neu: Sicherung und Merkzettel für restore ------------------------------------------------------------
 
 trap "$FAILED" ERR
 artisan down
@@ -317,7 +378,7 @@ artisan db:backup
 BACKUP_FILE="$(ls -1t "$BACKUP_DIR"/*.sql | head -n 1)"
 {
     echo "STARTED=$(date '+%d.%m.%Y %H:%M')"
-    if $UPDATE; then echo "MODE=$MODE → $TARGET_LABEL"; else echo "MODE=$MODE"; fi
+    if $UPDATE; then echo "MODE=$MODE${DEMO_KEYS:+ ($DEMO_KEYS)} → $TARGET_LABEL"; else echo "MODE=$MODE${DEMO_KEYS:+ ($DEMO_KEYS)}"; fi
     echo "COMMIT=$(git rev-parse HEAD)"
     echo "LABEL=$CURRENT"
     echo "BACKUP=$(basename "$BACKUP_FILE")"
@@ -337,10 +398,12 @@ fi
 if [ "$MODE" = "daten" ]; then
     # Dieselbe Logik wie die geplante Aufgabe „App-Daten zurücksetzen“ (DemoResetTask): Demos in der richtigen
     # Reihenfolge, abhängige Demos (Vertrieb) mit. Gesichert ist schon oben. DEMO_RESET nur für diesen Aufruf.
-    artisan tinker --execute='
+    # Mit --demo nur diese (DEMO_KEYS), sonst alle.
+    DEMO_KEYS="$DEMO_KEYS" artisan tinker --execute='
         config(["saft.demo_reset" => true]);
+        $keys = array_values(array_filter(explode(" ", (string) getenv("DEMO_KEYS"))));
         $task = app(\App\Tasks\Types\DemoResetTask::class);
-        $result = $task->run(["demos" => array_keys(\App\Tasks\Types\DemoResetTask::DEMOS), "backup" => false]);
+        $result = $task->run(["demos" => $keys !== [] ? $keys : array_keys(\App\Tasks\Types\DemoResetTask::DEMOS), "backup" => false]);
         echo $result->message, PHP_EOL;
     '
     artisan cache:clear
@@ -348,6 +411,23 @@ if [ "$MODE" = "daten" ]; then
     trap - ERR
     echo
     echo "Fertig: Demo-Daten zurückgesetzt."
+    exit 0
+fi
+
+# --- demos -----------------------------------------------------------------------------------------------------------
+
+if [ "$MODE" = "demos" ]; then
+    # Die Seeder sind wiederholbar: Ist die App installiert, aktualisieren sie eine ältere Version (vorgewählte Schritte
+    # wie bei „Aktualisieren …“, mit eigener Sicherung) und ergänzen nur Fehlendes.
+    for key in $DEMO_KEYS; do
+        echo "== $key (${DEMO_SEEDER[$key]})"
+        artisan db:seed --class="${DEMO_SEEDER[$key]}" --force
+    done
+    artisan cache:clear
+    artisan up
+    trap - ERR
+    echo
+    echo "Fertig: Demos aktualisiert ($DEMO_KEYS)."
     exit 0
 fi
 

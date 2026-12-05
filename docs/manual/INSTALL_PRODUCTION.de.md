@@ -493,6 +493,8 @@ Checkout; ausserhalb des SAFT-Ordners sucht es SAFT in `~/saft` (sonst `SAFT_DIR
 | Aufruf | Wirkung |
 |---|---|
 | `./strato-demo-reset.sh daten` | Daten der Demo-Apps zurücksetzen wie die Aufgabe *App-Daten zurücksetzen*; Benutzer, Rollen und Einstellungen bleiben |
+| `./strato-demo-reset.sh demos` | Demo-Apps auf den Stand ihrer App-Definition bringen: die Seeder erneut ausführen, die eine ältere installierte App aktualisieren (wie *Aktualisieren …*) und Fehlendes ergänzen, z. B. nach einem Update die Benutzer der Lehrpersonen der Musikschule; vorhandene Daten bleiben |
+| `… --demo=musikschule,lager` | mit `daten` oder `demos`: nur diese Demos (Kennungen `shop`, `lager`, `vertrieb`, `forschung`, `gitarrenshop`, `musikschule`); ohne die Angabe alle installierten. Bei `daten` kommt Vertrieb mit dem Lager mit. Beispiel: `./strato-demo-reset.sh demos --demo=musikschule --update` |
 | `./strato-demo-reset.sh neu` | wie oben „Neu aufsetzen“, dazu die Demos (`DEMO_SEEDERS`) einspielen und die Beispiel-Plugins einschalten |
 | `… --update`, `… --tag=v0.13.0`, `… --main` | vorher auf das neueste Release, ein bestimmtes Release bzw. den letzten Commit von `main` wechseln, `composer install` und `migrate` (im Wartungsmodus) |
 | `./strato-demo-reset.sh restore` | den Stand vor dem letzten Lauf zurückholen: dessen Sicherung in beide Datenbanken einspielen, Dateien zurücklegen und die damalige Version auschecken (`--file=<sicherung>.sql` für eine andere Sicherung; nur Sicherungen mit `DB_BACKUP_METHOD=php`) |
