@@ -73,7 +73,8 @@ permissions. Here, too, lists and tables are only as wide as their columns (see 
 
 Protection rules: nobody can delete or deactivate themselves. Super-admin accounts can only be edited by super
 admins, and other users are not even offered the `super-admin` role. The role selection only offers roles you may assign
-(permission “Roles: assign”, for profiles through a profile); the person’s other roles are listed below it as “Other
+(permission “Roles: assign”, for profiles through a profile), grouped into **Profiles** and **Roles** (with the app in
+brackets, e.g. “lagerist (Lager)”); the person’s other roles are listed below it as “Other
 roles (can only be changed centrally)” and are kept when saving.
 
 ## 2. Roles and permissions
@@ -84,9 +85,12 @@ roles (can only be changed centrally)” and are kept when saving.
 
 A role bundles permissions. Users receive permissions exclusively through roles.
 
-When editing, the role's **Name** and **App** are at the top, the permissions below in tabs: **Permissions**,
+Roles and profiles each have their own entry under *Administration › Users and access*: **Roles** (roles of an app)
+and **Profiles** (roles without an app, see below). When editing a role, its **Name** and **App** are at the top, the
+permissions below in tabs: **Permissions**,
 **Table permissions**, **Row permissions**, **Shared tables of other apps** and **Menu entries**, if needed as the
-last tab **Permissions outside this app** (with a warning sign). Tabs without content are left out; profiles (roles without an app) only have “Permissions”.
+last tab **Permissions outside this app** (with a warning sign). Tabs without content are left out; profiles have no
+app selection and only “Permissions”.
 
 - **Permissions**: permissions for functions of the application, e.g. "Users: edit", "Table designer: view" or
   **dashboard widgets**.
@@ -166,7 +170,8 @@ gets "Forbidden" on the next click; the menu is up to date after reloading the p
 | `benutzer` | Default role for new users, without admin permissions; sees the dashboard with the personal widgets. A profile (without an app); as long as it is set as the default role, it cannot be deleted. |
 
 **View as role (check permissions):** Super admins choose **"View as role …"** in the user menu at the top right and
-one or more roles – as a person has them (the default role is preselected, usually a functional role is added).
+one or more roles – as a person has them (the default role is preselected, usually a functional role is added). The
+choice has two blocks: **Profiles** and **Roles**, the latter with the app in brackets and sorted by app and name.
 Afterwards they see SAFT exclusively with their permissions – menu, pages, data permissions, reports and widgets –
 like another person with exactly these roles: their own reports do not count as their own. A yellow bar at the top names the role; **End** in the bar restores your own
 permissions (signing out also ends the view). The database stays unchanged; start and end are recorded in the
@@ -182,23 +187,31 @@ chosen person, “signed-in person” is empty”. The empty list is then not an
 view again with a person.
 
 **App and copy** (B-107): each role belongs to an [app](#15-apps-business-applications); the form shows data
-permissions, menu entries and plugin permissions only for that app (the general SAFT permissions always). Without a
-chosen app, a hint to choose the app first appears instead of the data permissions. If the role still has permissions
+permissions, menu entries and plugin permissions only for that app (the general SAFT permissions always); the app is
+required. If the role still has permissions
 **outside** its app – on tables or plugins of other apps, e.g. after changing the app or from before apps existed, or on
 deleted tables – they are listed in the last tab **“Permissions outside this app”**: tables as a matrix
 grouped by app, with only the existing permissions (ticked), plugin permissions and deleted tables as a list. There they
 can only be removed (untick, save), not added. If you change the app of a role, all permissions are kept until you
 untick them there. Read permissions on **shared tables of other apps** (interfaces,
 [chapter 15](#15-apps-business-applications)) are granted in the separate tab “Shared tables of other apps” – only
-*View*, for opening the other table; everyone sees the shared fields in relations even without this permission. **Profiles:** If you choose “None – profile for all apps” as the app, the role applies in all apps
-and contains only app-wide permissions (e.g. dashboard, widgets, help) – for instance several profiles next to
-*benutzer* for different groups of people. Table permissions, row permissions and menu entries are granted through the
-roles of the apps. If you set a role of an app to “None”, the form warns you: its table permissions, row permissions and
-hidden menu entries are removed on saving, because they would otherwise apply in all apps. *super-admin* and *benutzer*
-are profiles; only *super-admin* and the configured default role ([chapter 5](#5-authentication)) are protected, and any
-profile can be chosen as the default role. In the choices for the default role and the SSO mapping, the app follows the
-name, e.g. “benutzer (System)”.
-**Copy** (in the list and when editing) creates a new role with a name and target app – with the same permissions (data permissions and row-level conditions only for tables of the target app) and hidden menu entries, without members; without a target app it creates a profile with the general permissions, e.g. as a copy of *benutzer*.
+*View*, for opening the other table; everyone sees the shared fields in relations even without this permission.
+
+**Profiles** (B-186, B-220): a profile is a role without an app. It applies in all apps and contains only app-wide
+permissions (e.g. dashboard, widgets, help) and system permissions – for instance several profiles next to *benutzer*
+for different groups of people. Table permissions, row permissions and menu entries are granted through the roles of
+the apps. Profiles have their own list (*Users and access › Profiles*) with their own form without an app selection;
+the *Roles* list shows only roles with an app. Only people with the “Roles” permissions through a profile (central
+administration) see and edit profiles. Role and profile change only explicitly: **Copy as profile** (when editing a
+role) creates a new profile with the app-wide permissions of the role – without table permissions, row permissions,
+hidden menu entries and members; the role stays unchanged. **Convert into a role of an app** (when editing a profile)
+makes the profile a role of the chosen app; the dialog names the system permissions that are removed. People keep the
+role, but afterwards have its permissions only in this app. Old links to a profile under *Roles* (also the former
+“System” entry of the role list) lead to the profile page. *super-admin* and *benutzer* are profiles; only
+*super-admin* and the configured default role ([chapter 5](#5-authentication)) are protected, and any profile or role
+can be chosen as the default role. The choices for the default role, the SSO mapping and the user form are grouped
+into **Profiles** and **Roles**; roles carry the app in brackets, e.g. “lagerist (Lager)”.
+**Copy** (in the list and when editing) creates a new role with a name and target app – with the same permissions (data permissions and row-level conditions only for tables of the target app) and hidden menu entries, without members; the copy of a profile stays a profile, e.g. as a copy of *benutzer*.
 
 **Permissions end at the app** (B-187): permissions belong to three classes. **App permissions** – table designer,
 table connector, menus, roles, reports, table links, documents, scheduled tasks, work, “Apps: view/manage/export/
@@ -213,19 +226,20 @@ through a profile. **Personal permissions** (own widgets, help assistant) apply 
 app grants no app permissions. Connecting tables additionally requires “Database connections: view” through a profile.
 On the update to 0.15, system permissions in roles with an app move into a new profile *<role>-system* with the same
 members and SSO mappings; nothing changes for the people. With several apps, the remaining administration permissions
-of a role then apply only in its app (note in the system log); whoever needs the previous reach copies the role
-without a target app as a profile.
+of a role then apply only in its app (note in the system log); whoever needs the previous reach creates a profile with
+**Copy as profile**.
 
 **Managing the roles of an app** (B-187 A2): the “Roles” permissions also end at the app. Whoever has them through a
 role of the app *Lager* sees only roles of *Lager* in the list and creates, copies and deletes roles only there; profiles
-and roles of other apps are missing, the app selection in the form offers only your own apps and “None” (profile) only
-with the permissions through a profile. You can grant app and personal permissions, permissions of plugins of the app,
+(also the “Profiles” menu entry) and roles of other apps are missing, the app selection in the form offers only your own
+apps; “Copy as profile” and “Convert into a role of an app” are for central administration only. You can grant app and personal permissions, permissions of plugins of the app,
 table and row permissions on tables of the app and “View” on shared tables of other apps – also to your own role: the
 boundary is the app, not the single permission. Whoever wants to protect data from the administration of an app does
 not grant the “Roles” permissions. **System permissions** are not offered under “Permissions” for a role with an app,
-not even to central administration. If you choose an app for a profile with system permissions, a yellow note names
-the system permissions that saving removes (conversely, saving a profile removes table permissions, row permissions
-and hidden menu entries). Copying takes over only permissions that belong to the target app. *super-admin* stays
+not even to central administration. If you convert a profile with system permissions into a role, the dialog names the
+system permissions that are removed (conversely, “Copy as profile” does not take over table permissions, row
+permissions and hidden menu entries); if an older role still has system permissions, a yellow note names them and
+saving removes them. Copying takes over only permissions that belong to the target app. *super-admin* stays
 protected (unchangeable), as does the default role of new users: it cannot be deleted and can only be edited with the
 “Roles” permissions through a profile, because every new account receives it.
 
@@ -1617,7 +1631,7 @@ apps – **Delete**; apps with content are deactivated and removed (below).
 | Menu entry inside a group | app of the group; data entries the app of their table |
 | Report | app of its base table |
 | Table link | app of the source table |
-| Role | chosen (see [Roles](#2-roles-and-permissions)) or “None” for a profile; *super-admin* and *benutzer* are profiles without an app |
+| Role | chosen (required, see [Roles](#2-roles-and-permissions)); profiles have no app and their own list; *super-admin* and *benutzer* are profiles |
 | Scheduled task | for a table: its app; otherwise chosen; system tasks without an app |
 
 When **creating**, the **App** selection is preset with the current app of the title bar (under “View as role” with the
@@ -1633,7 +1647,7 @@ only shared fields); when adjusting, it only sees
 the app of the table. The administration lists – table designer, table connector, table links, roles, menus, document templates and scheduled
 tasks – choose the app in the **App** select above the table, as wide as the table (order as on the “Apps” page, with the
 number of entries); the current app of the
-title bar is preselected. Roles, menus and tasks also have “System” (entries without an app), all lists “All” with the
+title bar is preselected. Menus and tasks also have “System” (entries without an app), all lists “All” with the
 column “App”.
 
 **Interfaces:** An app can **share** individual tables with all other apps – read only. In the table designer (edit
@@ -2183,9 +2197,9 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Users: create | create and invite new users |
 | Users: edit | name, e-mail, roles, activation, reset the second factor |
 | Users: delete | delete users |
-| Roles: view | open the list of roles; in a role with an app only roles of that app, profiles only through a profile |
-| Roles: create | create new roles and copy roles |
-| Roles: edit | change the permissions, data permissions and menu entries of a role; in a role with an app only permissions of that app, never system permissions; the default role only through a profile |
+| Roles: view | open the “Roles” and “Profiles” lists; in a role with an app only roles of that app, “Profiles” only through a profile |
+| Roles: create | create and copy roles and profiles; “Copy as profile” only through a profile |
+| Roles: edit | change the permissions, data permissions and menu entries of a role; in a role with an app only permissions of that app, never system permissions; the default role and “Convert into a role of an app” only through a profile |
 | Roles: delete | delete roles (not *super-admin* and not the default role) |
 | Roles: assign | give people roles and take them away (“Members” tab, role selection in the user form); in a role with an app only roles of that app, profiles only through a profile, never *super-admin* |
 | Identity providers: view | see the providers for signing in via SSO |

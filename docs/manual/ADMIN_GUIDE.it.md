@@ -77,7 +77,7 @@ Anche qui elenchi e tabelle sono larghi solo quanto le loro colonne (vedere [Gui
 Regole di protezione: nessuno può eliminare o disattivare sé stesso. Gli account super-admin possono essere modificati
 solo da super-admin, e agli altri utenti il ruolo `super-admin` non viene nemmeno proposto. La
 selezione dei ruoli propone solo i ruoli che potete assegnare (diritto «Ruoli: assegnare», per i profili tramite un
-profilo); gli altri ruoli della persona sono elencati sotto come «Altri ruoli (modificabili solo dall’amministrazione
+profilo), suddivisi in **Profili** e **Ruoli** (con l’app tra parentesi, ad es. «lagerist (Lager)»); gli altri ruoli della persona sono elencati sotto come «Altri ruoli (modificabili solo dall’amministrazione
 centrale)» e vengono mantenuti al salvataggio.
 
 ## 2. Ruoli e diritti
@@ -88,10 +88,12 @@ centrale)» e vengono mantenuti al salvataggio.
 
 Un ruolo raggruppa diritti. Gli utenti ricevono diritti esclusivamente tramite ruoli.
 
-In modifica, il **nome** e l’**app** del ruolo stanno in alto, i diritti sotto in schede: **Autorizzazioni**,
+Ruoli e profili hanno ciascuno una propria voce sotto *Amministrazione › Utenti e accesso*: **Ruoli** (ruoli di un’app)
+e **Profili** (ruoli senza app, vedi sotto). In modifica di un ruolo, il **nome** e l’**app** stanno in alto, i diritti
+sotto in schede: **Autorizzazioni**,
 **Diritti sulle tabelle**, **Diritti sulle righe**, **Tabelle condivise di altre app** e **Voci di menu**, se
 necessario come ultima scheda **Diritti al di fuori di questa app** (con un segno di avvertimento). Le schede senza contenuto mancano; i profili
-(ruoli senza app) hanno solo «Autorizzazioni».
+non hanno la scelta dell’app e hanno solo «Autorizzazioni».
 
 - **Autorizzazioni** – diritti sulle funzioni dell’applicazione, ad es. «Utenti: modificare», «Designer di tabelle:
   visualizzare» o i **widget della dashboard**.
@@ -179,7 +181,8 @@ negato» al clic successivo; il menu è aggiornato dopo aver ricaricato la pagin
 
 **Visualizza come ruolo (verificare i diritti):** i super-admin scelgono nel menu utente in alto a destra
 **«Visualizza come ruolo …»** e uno o più ruoli – così come li ha una persona (è preselezionato il ruolo predefinito,
-di solito si aggiunge un ruolo specialistico). Vedono poi SAFT esclusivamente con quei diritti – menu, pagine, diritti
+di solito si aggiunge un ruolo specialistico). La scelta ha due blocchi: **Profili** e **Ruoli**, questi ultimi con l’app
+tra parentesi e ordinati per app e nome. Vedono poi SAFT esclusivamente con quei diritti – menu, pagine, diritti
 sui dati, report e widget –, come un’altra persona con esattamente quei ruoli: i propri report non contano come
 propri. Una banda gialla in alto indica il ruolo; **Termina** nella banda ripristina i propri diritti (anche l’uscita
 termina la vista). Il database resta invariato, inizio e fine figurano nel registro modifiche. Attenzione: ciò che il
@@ -195,8 +198,8 @@ tramite `master()` –, l’indicazione «Vista limitata» aggiunge una frase gi
 connessa» è vuota». La lista vuota non è quindi un errore; **Termina** nella banda e riavviare la vista con una persona.
 
 **App e copia** (B-107): ogni ruolo appartiene a un’[app](#15-app-applicazioni-specialistiche); il modulo mostra
-diritti sui dati, voci di menu e diritti dei plugin solo per quell’app (i diritti generali di SAFT sempre). Senza app
-scelta, al posto dei diritti sui dati compare l’indicazione di scegliere prima l’app. Se il ruolo ha ancora diritti
+diritti sui dati, voci di menu e diritti dei plugin solo per quell’app (i diritti generali di SAFT sempre); l’app è
+obbligatoria. Se il ruolo ha ancora diritti
 **al di fuori** della sua app – su tabelle o plugin di altre app, ad es. dopo un cambio di app o da prima delle app, o
 su tabelle eliminate –, compaiono nell’ultima scheda **«Diritti al di fuori di questa app»**: le tabelle come
 matrice raggruppata per app, solo con i diritti esistenti (spuntati), i diritti dei plugin e le tabelle eliminate come
@@ -204,17 +207,26 @@ elenco. Lì si possono solo rimuovere (togliere la spunta, salvare), non aggiung
 i diritti restano finché non li togliete lì. I diritti di lettura sulle **tabelle condivise di altre app** (interfacce,
 [capitolo 15](#15-app-applicazioni-specialistiche)) si assegnano nella scheda «Tabelle condivise di altre app» – solo
 *Visualizzare*, per aprire la tabella altrui; tutti vedono i campi condivisi nei collegamenti anche senza questo
-diritto. **Profili:** se come app scegliete «Nessuna – profilo per tutte le app», il ruolo vale in tutte
-le app e contiene solo diritti comuni (ad es. dashboard, widget, guida) – per esempio più profili accanto a *benutzer*
-per diversi gruppi di persone. I diritti sulle tabelle, i diritti sulle righe e le voci di menu si assegnano tramite i
-ruoli delle app. Se impostate un ruolo di un’app su «Nessuna», il modulo avverte: i suoi diritti sulle tabelle, i
-diritti sulle righe e le voci di menu nascoste vengono rimossi al salvataggio, perché altrimenti varrebbero in tutte le
-app. *super-admin* e *benutzer* sono profili; sono protetti solo *super-admin* e il ruolo predefinito impostato
-([capitolo 5](#5-autenticazione)), e ogni profilo può essere scelto come ruolo predefinito. Nelle scelte del ruolo
-predefinito e dell’associazione SSO l’app segue il nome, ad es. «benutzer (System)». **Copia** (nell’elenco e in
+diritto.
+
+**Profili** (B-186, B-220): un profilo è un ruolo senza app. Vale in tutte le app e contiene solo diritti comuni (ad es.
+dashboard, widget, guida) e diritti di sistema – per esempio più profili accanto a *benutzer* per diversi gruppi di
+persone. I diritti sulle tabelle, i diritti sulle righe e le voci di menu si assegnano tramite i ruoli delle app. I
+profili hanno un proprio elenco (*Utenti e accesso › Profili*) con un modulo senza scelta dell’app; l’elenco *Ruoli*
+mostra solo ruoli con app. Solo le persone con i diritti «Ruoli» tramite un profilo (amministrazione centrale) vedono e
+modificano i profili. Ruolo e profilo cambiano solo esplicitamente: **Copia come profilo** (in modifica di un ruolo)
+crea un nuovo profilo con i diritti comuni del ruolo – senza diritti sulle tabelle, diritti sulle righe, voci di menu
+nascoste e membri; il ruolo resta invariato. **Converti in ruolo di un’app** (in modifica di un profilo) rende il
+profilo un ruolo dell’app scelta; la finestra di dialogo nomina i diritti di sistema che vengono rimossi. Le persone
+mantengono il ruolo, ma in seguito ne hanno i diritti solo in quell’app. I vecchi link a un profilo sotto *Ruoli* (anche
+l’ex voce «Sistema» dell’elenco dei ruoli) portano alla pagina del profilo. *super-admin* e *benutzer* sono profili;
+sono protetti solo *super-admin* e il ruolo predefinito impostato ([capitolo 5](#5-autenticazione)), e ogni profilo o
+ruolo può essere scelto come ruolo predefinito. Le scelte del ruolo predefinito, dell’associazione SSO e del modulo
+utente sono suddivise in **Profili** e **Ruoli**; i ruoli portano l’app tra parentesi, ad es. «lagerist (Lager)».
+**Copia** (nell’elenco e in
 modifica) crea un nuovo ruolo con nome e app di destinazione – con gli stessi diritti (diritti sui dati e condizioni a
-livello di riga solo per le tabelle dell’app di destinazione) e le voci di menu nascoste, senza membri; senza app di
-destinazione nasce un profilo con i diritti comuni, ad es. come copia di *benutzer*.
+livello di riga solo per le tabelle dell’app di destinazione) e le voci di menu nascoste, senza membri; la copia di un
+profilo resta un profilo, ad es. come copia di *benutzer*.
 
 **I diritti finiscono all’app** (B-187): i diritti appartengono a tre classi. I **diritti di app** – Table-Designer,
 Table-Connector, menu, ruoli, report, collegamenti tra tabelle, documenti, attività pianificate, lavori, «App:
@@ -230,19 +242,20 @@ personali, assistente della guida) valgono per la persona. Un ruolo di un’app 
 Collegare tabelle richiede inoltre «Connessioni al database: visualizzare» tramite un profilo. Con l’aggiornamento alla
 0.15 i diritti di sistema dei ruoli con app passano in un nuovo profilo *<ruolo>-system* con gli stessi membri e le
 stesse associazioni SSO; per le persone non cambia nulla. Se ci sono più app, gli altri diritti di amministrazione di un
-ruolo valgono poi solo nella sua app (nota nel registro di sistema); chi ha bisogno della portata precedente copia il
-ruolo senza app di destinazione come profilo.
+ruolo valgono poi solo nella sua app (nota nel registro di sistema); chi ha bisogno della portata precedente crea un
+profilo con **Copia come profilo**.
 
 **Gestire i ruoli di un’app** (B-187 A2): anche i diritti «Ruoli» finiscono all’app. Chi li ha tramite un ruolo
-dell’app *Lager* vede nell’elenco solo i ruoli di *Lager* e crea, copia ed elimina ruoli solo lì; profili e ruoli di
-altre app mancano, la scelta dell’app nel modulo offre solo le proprie app e «Nessuna» (profilo) solo con i diritti
-tramite un profilo. Si possono assegnare diritti di app e personali, diritti dei plugin dell’app, diritti sulle tabelle
+dell’app *Lager* vede nell’elenco solo i ruoli di *Lager* e crea, copia ed elimina ruoli solo lì; profili (anche la voce
+di menu «Profili») e ruoli di altre app mancano, la scelta dell’app nel modulo offre solo le proprie app; «Copia come
+profilo» e «Converti in ruolo di un’app» sono riservati all’amministrazione centrale. Si possono assegnare diritti di app e personali, diritti dei plugin dell’app, diritti sulle tabelle
 e sulle righe delle tabelle dell’app e «Visualizzare» sulle tabelle condivise di altre app – anche al proprio ruolo: il
 limite è l’app, non il singolo diritto. Chi vuole proteggere dati dall’amministrazione di un’app non assegna i diritti
 «Ruoli». I **diritti di sistema** non sono offerti in «Autorizzazioni» per un ruolo con app, nemmeno
-all’amministrazione centrale. Se si sceglie un’app per un profilo con diritti di sistema, una nota gialla nomina i
-diritti di sistema che il salvataggio rimuove (al contrario, salvare un profilo rimuove diritti sulle tabelle, diritti
-sulle righe e voci di menu nascoste). La copia riprende solo i diritti che appartengono all’app di destinazione.
+all’amministrazione centrale. Se si converte un profilo con diritti di sistema in un ruolo, la finestra di dialogo
+nomina i diritti di sistema rimossi (al contrario, «Copia come profilo» non riprende diritti sulle tabelle, diritti
+sulle righe e voci di menu nascoste); se un ruolo più vecchio ha ancora diritti di sistema, una nota gialla li nomina e
+il salvataggio li rimuove. La copia riprende solo i diritti che appartengono all’app di destinazione.
 Restano protetti *super-admin* (non modificabile) e il ruolo predefinito dei nuovi utenti: non eliminabile e
 modificabile solo con i diritti «Ruoli» tramite un profilo, perché ogni nuovo account lo riceve.
 
@@ -1701,7 +1714,7 @@ e – solo per app vuote – **Elimina**; le app con contenuto vengono disattiva
 | Voce di menu in un gruppo | app del gruppo; le voci di dati l’app della loro tabella |
 | Report | app della sua tabella di base |
 | Collegamento tra tabelle | app della tabella di origine |
-| Ruolo | da scegliere (vedi [Ruoli](#2-ruoli-e-diritti)) o «Nessuna» per un profilo; *super-admin* e *benutzer* sono profili senza app |
+| Ruolo | da scegliere (obbligatorio, vedi [Ruoli](#2-ruoli-e-diritti)); i profili non hanno app e hanno un proprio elenco; *super-admin* e *benutzer* sono profili |
 | Attività pianificata | relativa a una tabella: la sua app; altrimenti da scegliere; attività di sistema senza app |
 
 Alla **creazione** la selezione **App** è preimpostata con l’app corrente della barra del titolo (con «Vista come ruolo»
@@ -1715,7 +1728,7 @@ Il designer di tabelle offre le tabelle della stessa app e le tabelle condivise 
 creazione l’assistente IA delle tabelle prende l’app dal testo (altrimenti quella scelta) e usa solo gruppi di menu di quell’app; crea collegamenti verso tabelle di quell’app o verso tabelle condivise di altre
 app (visualizzando solo campi condivisi); nell’adattamento vede solo l’app della tabella. Gli elenchi dell’amministrazione – Designer di tabelle, Connettore di tabelle, collegamenti tra tabelle, ruoli, menu, modelli di
 documenti e attività pianificate – scelgono l’app nella selezione **App** sopra la tabella, larga quanto essa (ordine come
-nella pagina «App», con il numero di voci); è preselezionata l’app attuale della barra del titolo. Ruoli, menu e attività hanno inoltre «Sistema» (voci
+nella pagina «App», con il numero di voci); è preselezionata l’app attuale della barra del titolo. Menu e attività hanno inoltre «Sistema» (voci
 senza app), tutti gli elenchi «Tutte» con la colonna «App».
 
 **Interfacce:** un’app può **condividere** singole tabelle con tutte le altre app – in sola lettura. Nel Designer di
@@ -2284,9 +2297,9 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Utenti: creare | creare e invitare nuovi utenti |
 | Utenti: modificare | nome, e-mail, ruoli, attivazione, reimpostare il secondo fattore |
 | Utenti: eliminare | eliminare utenti |
-| Ruoli: visualizzare | aprire l’elenco dei ruoli; in un ruolo con app solo i ruoli di quell’app, i profili solo tramite un profilo |
-| Ruoli: creare | creare nuovi ruoli e copiare ruoli |
-| Ruoli: modificare | modificare diritti, diritti sui dati e voci di menu di un ruolo; in un ruolo con app solo diritti di quell’app, mai diritti di sistema; il ruolo predefinito solo tramite un profilo |
+| Ruoli: visualizzare | aprire gli elenchi «Ruoli» e «Profili»; in un ruolo con app solo i ruoli di quell’app, «Profili» solo tramite un profilo |
+| Ruoli: creare | creare e copiare ruoli e profili; «Copia come profilo» solo tramite un profilo |
+| Ruoli: modificare | modificare diritti, diritti sui dati e voci di menu di un ruolo; in un ruolo con app solo diritti di quell’app, mai diritti di sistema; il ruolo predefinito e «Converti in ruolo di un’app» solo tramite un profilo |
 | Ruoli: eliminare | eliminare ruoli (non *super-admin* né il ruolo predefinito) |
 | Ruoli: assegnare | dare ruoli alle persone e toglierli (scheda «Membri», selezione dei ruoli nel modulo utente); in un ruolo con app solo ruoli di quell’app, i profili solo tramite un profilo, mai *super-admin* |
 | Provider di identità: visualizzare | vedere i provider per l’accesso tramite SSO |

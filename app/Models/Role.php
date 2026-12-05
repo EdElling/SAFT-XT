@@ -13,6 +13,7 @@ use App\Models\Concerns\BelongsToApp;
 use App\Models\Concerns\HasAuditLog;
 use App\Models\Concerns\HasStableKey;
 use App\Settings\AuthSettings;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Permission\Models\Role as SpatieRole;
@@ -88,19 +89,78 @@ class Role extends SpatieRole
     {
         $app = $this->app;
 
-        return $this->name.' ('.($app instanceof App ? $app->name : __('apps.system')).')';
+        return $this->name.' ('.($app instanceof App ? $app->displayName() : __('apps.system')).')';
     }
 
     /**
-     * Rollen ausser dem Super-Admin als Auswahl, beschriftet mit der App.
+     * Rollen gegliedert (B-220): „Profile“ (Schlüssel `profiles`, nach Namen) und „Rollen“ (Schlüssel `roles`, Rollen mit
+     * App, nach App-Name und Rollenname). Leere Gruppen entfallen.
      *
-     * @return array<string, string> Name => Beschriftung
+     * @param  iterable<self>  $roles
+     * @return list<array{key: string, label: string, roles: list<self>}>
      */
-    public static function optionsWithApp(): array
+    public static function groups(iterable $roles): array
     {
-        return self::query()->with('app')->where('guard_name', 'web')->where('name', '!=', User::ROLE_SUPER_ADMIN)->orderBy('name')->get()
-            ->mapWithKeys(static fn (self $role): array => [$role->name => $role->labelWithApp()])
-            ->all();
+        $collator = new \Collator(app()->getLocale());
+        $roles = (new EloquentCollection(collect($roles)->all()))->loadMissing('app');
+        $profiles = $roles->filter(static fn (self $role): bool => $role->isProfile())->values()->all();
+        $appRoles = $roles->reject(static fn (self $role): bool => $role->isProfile())->values()->all();
+        usort($profiles, static fn (self $a, self $b): int => (int) $collator->compare((string) $a->name, (string) $b->name));
+        usort($appRoles, static fn (self $a, self $b): int => (int) $collator->compare((string) $a->app?->displayName(), (string) $b->app?->displayName())
+            ?: (int) $collator->compare((string) $a->name, (string) $b->name));
+
+        return array_values(array_filter([
+            ['key' => 'profiles', 'label' => __('roles.profiles.plural'), 'roles' => $profiles],
+            ['key' => 'roles', 'label' => __('roles.plural'), 'roles' => $appRoles],
+        ], static fn (array $group): bool => $group['roles'] !== []));
+    }
+
+    /** Beschriftung in gegliederten Auswahlen: Profil mit Namen, Rolle mit App in Klammern („lagerist (Lager)“). */
+    public function choiceLabel(): string
+    {
+        return $this->isProfile() ? (string) $this->name : $this->labelWithApp();
+    }
+
+    /**
+     * Gegliederte Auswahl für Select-Felder (optgroups): Gruppe => [Schlüssel => Beschriftung], Schlüssel Name oder ID.
+     *
+     * @param  iterable<self>  $roles
+     * @return array<string, array<int|string, string>>
+     */
+    public static function groupedOptions(iterable $roles, string $key = 'name'): array
+    {
+        $options = [];
+
+        foreach (self::groups($roles) as $group) {
+            foreach ($group['roles'] as $role) {
+                $options[$group['label']][$key === 'name' ? (string) $role->name : (int) $role->getKey()] = $role->choiceLabel();
+            }
+        }
+
+        return $options;
+    }
+
+    /**
+     * Gegliederte Auswahl aller Rollen ausser dem Super-Admin (Standardrolle, SSO-Zuordnung).
+     *
+     * @return array<string, array<int|string, string>>
+     */
+    public static function groupedChoices(string $key = 'name'): array
+    {
+        return self::groupedOptions(self::query()->where('guard_name', 'web')->where('name', '!=', User::ROLE_SUPER_ADMIN)->get(), $key);
+    }
+
+    /**
+     * Rollen gegliedert als Text, z. B. „Profile: benutzer · Rollen: lagerist (Lager)“.
+     *
+     * @param  iterable<self>  $roles
+     */
+    public static function groupedText(iterable $roles): string
+    {
+        return implode(' · ', array_map(
+            static fn (array $group): string => $group['label'].': '.implode(', ', array_map(static fn (self $role): string => $role->choiceLabel(), $group['roles'])),
+            self::groups($roles),
+        ));
     }
 
     /**

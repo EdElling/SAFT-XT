@@ -418,8 +418,8 @@ Bedingung legt die Administration in der Rolle fest („Ändern und Löschen nur
 Seit Version 0.15 wirken Systemrechte – etwa „Benutzer: bearbeiten“, Einstellungen oder Datenbankverbindungen –
 nur noch über ein Profil (eine Rolle ohne App). Enthielt eine Rolle einer App solche Rechte, hat das Update sie in ein
 neues Profil mit der Endung *-system* verschoben (z. B. *admin-system*) und es denselben Personen und SSO-Gruppen
-gegeben. Für die Personen ändert sich nichts. Das Profil können Sie umbenennen oder mit einem anderen Profil
-zusammenlegen. Siehe [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).
+gegeben. Für die Personen ändert sich nichts. Profile stehen unter *Benutzer und Zugriff › Profile*; das Profil können
+Sie dort umbenennen oder mit einem anderen Profil zusammenlegen. Siehe [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).
 
 ### In der Verwaltung sehe ich nur die Einträge einer App.
 
@@ -432,7 +432,7 @@ Siehe [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).
 
 Benutzer, Einstellungen, Datenbankverbindungen, Plugins und Protokolle sind Systemrechte. Sie wirken nur über ein
 Profil (eine Rolle ohne App) und stehen deshalb bei einer Rolle mit App nicht unter „Berechtigungen“. Hat ein Profil
-solche Rechte und wählen Sie dafür eine App, entfernt das Speichern sie (gelber Hinweis). Wer die Rollen einer App
+solche Rechte und wandeln Sie es in eine Rolle einer App um, werden sie entfernt (der Dialog nennt sie). Wer die Rollen einer App
 verwaltet, vergibt nur Rechte dieser App. Siehe [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).
 
 ### Wie gebe ich Personen eine Rolle meiner App?

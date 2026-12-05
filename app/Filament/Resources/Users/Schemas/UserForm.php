@@ -85,14 +85,21 @@ class UserForm
                                     ? AssignableRoles::scope($query, self::editor())
                                     : $query->whereKey([]),
                             )
+                            // Gegliedert in Profile und Rollen mit App in Klammern (B-220); gesucht wird in der vorgeladenen
+                            // Liste, damit die Gliederung auch beim Suchen bleibt.
+                            ->options(fn (): array => self::editor() instanceof User
+                                ? Role::groupedOptions(AssignableRoles::scope(Role::query(), self::editor())->get(), 'id')
+                                : [])
+                            ->getOptionLabelFromRecordUsing(fn (Role $record): string => $record->choiceLabel())
+                            ->getSearchResultsUsing(null)
                             ->multiple()
                             ->preload()
                             ->searchable()
                             // Konfigurierte Standardrolle beim Anlegen vorauswählen, wenn die Person sie zuweisen darf.
                             ->default(fn (): array => self::defaultRoleIds()),
-                        Text::make(fn (?User $record): string => __('users.form.other_roles', ['roles' => implode(', ', self::otherRoles($record))]))
+                        Text::make(fn (?User $record): string => __('users.form.other_roles', ['roles' => self::otherRoles($record)]))
                             ->color('gray')
-                            ->visible(fn (?User $record): bool => self::otherRoles($record) !== []),
+                            ->visible(fn (?User $record): bool => self::otherRoles($record) !== ''),
                         // Nur wenn ein KI-Anbieter eingerichtet ist; leer = Standard, 0 = gesperrt.
                         TextInput::make('ai_daily_limit')
                             ->label(__('assistant.user_limit'))
@@ -121,22 +128,18 @@ class UserForm
         return $role instanceof Role && $editor !== null && AssignableRoles::canAssign($editor, $role) ? [(int) $role->getKey()] : [];
     }
 
-    /**
-     * Rollen der Person, die die bearbeitende Person nicht zuweisen darf (bleiben unverändert).
-     *
-     * @return list<string>
-     */
-    private static function otherRoles(?User $record): array
+    /** Rollen der Person, die die bearbeitende Person nicht zuweisen darf (bleiben unverändert), gegliedert als Text. */
+    private static function otherRoles(?User $record): string
     {
         $editor = self::editor();
 
         if ($record === null || ! $record->exists || $editor === null) {
-            return [];
+            return '';
         }
 
-        return $record->roles()->with('app')->get()
-            ->filter(static fn (mixed $role): bool => $role instanceof Role && ! AssignableRoles::canAssign($editor, $role))
-            ->map(static fn (Role $role): string => $role->labelWithApp())
-            ->sort()->values()->all();
+        $roles = $record->roles()->get()
+            ->filter(static fn (mixed $role): bool => $role instanceof Role && ! AssignableRoles::canAssign($editor, $role));
+
+        return $roles->isEmpty() ? '' : Role::groupedText($roles);
     }
 }

@@ -15,8 +15,8 @@ use App\Filament\Resources\CustomTables\Pages\CreateCustomTable;
 use App\Filament\Resources\CustomTables\Pages\EditCustomTable;
 use App\Filament\Resources\CustomTables\Pages\ImportCustomTable;
 use App\Filament\Resources\Menus\Pages\CreateMenu;
+use App\Filament\Resources\Profiles\Pages\EditProfile;
 use App\Filament\Resources\Roles\Pages\CreateRole;
-use App\Filament\Resources\Roles\Pages\EditRole;
 use App\Filament\Resources\Roles\Pages\ListRoles;
 use App\Filament\Support\AppSelect;
 use App\Models\App;
@@ -226,8 +226,8 @@ class AppsTest extends DynamicDataTestCase
             ->fillForm(['name' => ['de' => 'Fuhrpark']])
             ->assertFormSet(['prefix' => 'fuhrpark']);
 
-        Livewire::test(EditRole::class, ['record' => Role::findByName(User::ROLE_DEFAULT)->getRouteKey()])
-            ->assertSee(__('roles.form.profile_hint'))
+        Livewire::test(EditProfile::class, ['record' => Role::findByName(User::ROLE_DEFAULT)->getRouteKey()])
+            ->assertSee(__('roles.profiles.form_help'))
             ->assertDontSee(__('roles.form.data_permissions_help'));
     }
 

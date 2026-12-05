@@ -382,7 +382,12 @@ Person einer Rolle geben darf, entscheidet `App\Apps\GrantablePermissions` (Roll
 Rollen einer App verwaltet, vergibt Rechte von Plugins dieser App, Rechte von Plugins ohne App nur die zentrale
 Verwaltung. Installer und Aktualisieren verwerfen Systemrechte in Rollen eines App-Pakets. Wer wem welche Rolle
 zuweisen darf, entscheidet `App\Apps\AssignableRoles` (App-Recht `roles.assign` in der App der Rolle; Reiter
-„Mitglieder“ der Rolle, Benutzerformular); die Plugin-API ändert sich dadurch nicht.
+„Mitglieder“ der Rolle, Benutzerformular); die Plugin-API ändert sich dadurch nicht. Rollen und Profile haben getrennte
+Seiten (`RoleResource` nur Rollen mit App, `ProfileResource` Rollen ohne App, B-220) auf demselben Model und mit
+derselben Rechteprüfung; Auswahlen von Rollen gliedern sie mit `Role::groupedOptions()` in „Profile“ und „Rollen“. Ein
+Systemmenü auf die Liste einer Resource erscheint nur, wenn die Resource den Zugang erlaubt (`canAccess()`). Neue
+Resourcen und Seiten erscheinen lokal erst nach `php artisan filament:cache-components`, wenn
+`bootstrap/cache/filament` existiert.
 
 Brauchen Sie zusätzlich **Datenrechte** auf Tabellen des Table-Designers (z. B. „Bestände: bearbeiten“), prüfen Sie diese
 in Ihrem Code (siehe [Kapitel 9](#9-auf-daten-zugreifen)) und nennen Sie sie in der Beschreibung des Plugins,

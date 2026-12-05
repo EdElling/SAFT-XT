@@ -211,14 +211,15 @@ class RolesTest extends DuskTestCase
         $role = Role::findByName(User::ROLE_SUPER_ADMIN, 'web');
 
         $this->browse(function (Browser $browser) use ($role): void {
-            $this->login($browser, self::ADMIN)->visit('/admin/roles?tab=system')->waitForText('super-admin', 15);
+            // Profile stehen seit B-220 in der eigenen Liste „Profile“.
+            $this->login($browser, self::ADMIN)->visit('/admin/profiles')->waitForText('super-admin', 15);
 
             $actions = $browser->driver->findElements(WebDriverBy::xpath(
                 "//tr[contains(@class, 'fi-ta-row')][contains(., 'super-admin')]//*[self::button or self::a][contains(., 'Bearbeiten') or contains(., 'Löschen') or @aria-label='Bearbeiten' or @aria-label='Löschen']",
             ));
             $this->assertSame([], $actions);
 
-            $browser->visit("/admin/roles/{$role->id}/edit")->waitForText('Keine Berechtigung', 15);
+            $browser->visit("/admin/profiles/{$role->id}/edit")->waitForText('Keine Berechtigung', 15);
         });
     }
 
@@ -227,7 +228,7 @@ class RolesTest extends DuskTestCase
     {
         $this->browse(function (Browser $browser): void {
             // Seit B-187 A2 bietet die Liste „Löschen“ für die Standardrolle gar nicht erst an.
-            $this->login($browser, self::ADMIN)->visit('/admin/roles?tab=system')->waitForText(User::ROLE_DEFAULT, 15)->pause(300);
+            $this->login($browser, self::ADMIN)->visit('/admin/profiles')->waitForText(User::ROLE_DEFAULT, 15)->pause(300);
             $this->assertSame([], $browser->driver->findElements(WebDriverBy::xpath(
                 "//tr[contains(@class, 'fi-ta-row')][contains(., '".User::ROLE_DEFAULT."')]//*[self::button or self::a][contains(., 'Löschen') or @aria-label='Löschen']",
             )));
@@ -241,9 +242,8 @@ class RolesTest extends DuskTestCase
     {
         $this->browse(function (Browser $browser): void {
             // Kurz warten: Livewire rendert die Liste nach, sonst werden Elemente beim Lesen ersetzt.
-            // Als Profil (App „Keine“): Systemrechte stehen nur dort zur Wahl (B-187 A2).
-            $this->login($browser, self::ADMIN)->visit('/admin/roles/create')->waitFor('select[id="form.app_id"]', 15)
-                ->select('select[id="form.app_id"]', '')
+            // Im Profil (eigene Seite seit B-220): Systemrechte stehen nur dort zur Wahl (B-187 A2).
+            $this->login($browser, self::ADMIN)->visit('/admin/profiles/create')->waitFor('input[id="form.name"]', 15)
                 ->waitForText('Benutzer: anzeigen', 15)->pause(500);
 
             $labels = array_map(
@@ -380,6 +380,9 @@ class RolesTest extends DuskTestCase
                 ->click('.fi-user-menu-trigger')->waitForText('Ansicht als Rolle …', 15)
                 ->clickLink('Ansicht als Rolle …')
                 ->waitForText('Rollen', 15)
+                // Zwei Blöcke (B-220): „Profile“ und „Rollen“, diese mit der App in Klammern.
+                ->assertSee('Profile')
+                ->assertSee('vertrieb ('.Role::findByName('vertrieb')->app?->displayName().')')
                 ->check('input[type="checkbox"][value="'.Role::findByName('vertrieb')->id.'"]')
                 ->press('Ansicht starten')
                 ->waitFor('[data-role-simulation-banner]', 15)
@@ -398,34 +401,88 @@ class RolesTest extends DuskTestCase
     }
 
     /** ROL-35 */
-    public function test_role_without_app_is_a_profile_and_loses_app_rights(): void
+    public function test_profiles_have_their_own_page_and_copy_as_profile_drops_app_rights(): void
     {
         $role = $this->role('vertrieb', ['kunden' => ['view']]);
         $role->givePermissionTo('widgets.my_changes');
 
         $this->browse(function (Browser $browser) use ($role): void {
-            // Neues Profil: App „Keine“, Hinweis statt Tabellenrechten, Speichern gelingt.
-            $this->login($browser, self::ADMIN)->visit('/admin/roles/create')->waitFor('input[id="form.name"]', 15)
+            // Neues Profil (B-220): eigene Seite ohne App-Auswahl, Erklärtext statt Tabellenrechten.
+            $this->login($browser, self::ADMIN)->visit('/admin/profiles/create')->waitFor('input[id="form.name"]', 15)
                 ->type('input[id="form.name"]', 'leitung')
-                ->select('select[id="form.app_id"]', '')
-                ->waitForText('Profil (Rolle ohne App)', 15)
+                ->waitForText('Ein Profil gilt in allen Apps', 15)
+                ->assertMissing('select[id="form.app_id"]')
                 ->pause(300);
             $this->assertSame([], $browser->driver->findElements(WebDriverBy::xpath("//*[@role='tab'][normalize-space(.)='Tabellenrechte']")));
             $this->clickVisibleButton($browser, 'Erstellen')
                 ->waitUsing(15, 100, static fn (): bool => Role::query()->where('name', 'leitung')->exists());
             $this->assertNull(Role::findByName('leitung', 'web')->app_id);
 
-            // Rolle einer App zum Profil machen: Warnung, Datenrechte weg, allgemeine Rechte bleiben.
+            // Rolle als Profil kopieren: Datenrechte bleiben weg, allgemeine Rechte kommen mit, die Rolle bleibt.
             $browser->visit("/admin/roles/{$role->id}/edit")->waitFor('select[id="form.app_id"]', 15)
-                ->select('select[id="form.app_id"]', '')
-                ->waitForText('beim Speichern entfernt', 15)
-                ->press('Speichern')
-                ->waitUsing(15, 100, static fn (): bool => $role->fresh()->app_id === null)
-                ->pause(600);
+                ->assertSelectMissingOption('select[id="form.app_id"]', '');
+            $this->clickVisibleButton($browser, 'Als Profil kopieren')->waitFor('input[id="mountedActionSchema0.name"]', 15)
+                ->waitForText('Tabellenrechte, Zeilenrechte und ausgeblendete Menüeinträge werden nicht übernommen', 15)
+                ->clear('input[id="mountedActionSchema0.name"]')
+                ->type('input[id="mountedActionSchema0.name"]', 'vertrieb-profil');
+            $this->clickVisibleButton($browser, 'Absenden')
+                ->waitUsing(15, 100, static fn (): bool => Role::query()->where('name', 'vertrieb-profil')->exists())
+                ->waitForLocation('/admin/profiles/'.Role::findByName('vertrieb-profil', 'web')->id.'/edit', 15);
 
-            $this->assertSame([], $this->rights($role, 'kunden'));
-            $this->assertTrue($role->fresh()->hasPermissionTo('widgets.my_changes'));
+            $copy = Role::findByName('vertrieb-profil', 'web');
+            $this->assertNull($copy->app_id);
+            $this->assertSame([], $this->rights($copy, 'kunden'));
+            $this->assertTrue($copy->hasPermissionTo('widgets.my_changes'));
+            $this->assertSame(['data.kunden.view'], $this->rights($role, 'kunden'));
         });
+    }
+
+    /** ROL-43 */
+    public function test_roles_and_profiles_are_separate_lists_and_profiles_only_central(): void
+    {
+        $this->role('vertrieb', ['kunden' => ['view']]);
+        $this->warehouseAssigner();
+
+        $this->browse(function (Browser $admin, Browser $assigner): void {
+            // Zentral: „Profile“ im Menü nach „Rollen“; Rollenliste ohne „System“ und ohne Profile.
+            $this->login($admin, self::ADMIN)->visit('/admin/roles?tab=all')->waitForText('vertrieb', 15)
+                ->assertSeeIn('.fi-sidebar', 'Profile')
+                ->assertSourceMissing('value="system"')
+                ->assertDontSeeIn('.fi-ta-table', User::ROLE_DEFAULT);
+            $admin->visit('/admin/profiles')->waitForText(User::ROLE_DEFAULT, 15)
+                ->assertDontSeeIn('.fi-ta-table', 'vertrieb');
+            // Alter Link auf den Reiter „System“ führt zu den Profilen.
+            $admin->visit('/admin/roles?tab=system')->waitForLocation('/admin/profiles', 15);
+
+            // App-Administrator: kein Eintrag „Profile“, die Seite ist gesperrt.
+            $this->login($assigner, self::USER)->visit('/admin/roles')->waitForText('lag-personal', 15)
+                ->assertDontSeeIn('.fi-sidebar', 'Profile');
+            $assigner->visit('/admin/profiles')->waitForText('Keine Berechtigung', 15);
+        });
+    }
+
+    /** ROL-44 */
+    public function test_profile_converts_into_a_role_of_an_app_without_system_rights(): void
+    {
+        $profile = Role::create(['name' => 'leitung', 'guard_name' => 'web', 'app_id' => null]);
+        $profile->givePermissionTo(['users.view', 'widgets.my_changes']);
+        $person = $this->userWith($profile);
+        $app = App::query()->firstOrFail();
+
+        $this->browse(function (Browser $browser) use ($profile, $app): void {
+            $this->login($browser, self::ADMIN)->visit("/admin/profiles/{$profile->id}/edit")->waitFor('input[id="form.name"]', 15);
+            $this->clickVisibleButton($browser, 'In Rolle einer App umwandeln')->waitFor('select[id="mountedActionSchema0.app_id"]', 15)
+                ->waitForText('Benutzer: anzeigen', 15)
+                ->assertSee('nur noch in dieser App')
+                ->select('select[id="mountedActionSchema0.app_id"]', (string) $app->id);
+            $this->clickVisibleButton($browser, 'Umwandeln')
+                ->waitUsing(15, 100, static fn (): bool => $profile->fresh()->app_id === $app->id)
+                ->waitForLocation("/admin/roles/{$profile->id}/edit", 15);
+        });
+
+        $this->assertFalse($profile->fresh()->hasPermissionTo('users.view'));
+        $this->assertTrue($profile->fresh()->hasPermissionTo('widgets.my_changes'));
+        $this->assertTrue($person->fresh()->hasRole('leitung'));
     }
 
     /** Person mit einer Rolle der App „Lager“, die nur Rollen anzeigen und zuweisen darf (B-187 A3). */

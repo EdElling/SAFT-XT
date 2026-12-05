@@ -375,7 +375,11 @@ management offers them only to roles of the plugin's app, they take effect there
 form, saving, copying): whoever manages the roles of an app grants permissions of plugins of that app; permissions of
 plugins without an app only central administration. Installer and update discard system permissions in roles of an app
 package. Who may assign which role to whom is decided by `App\Apps\AssignableRoles` (app permission `roles.assign` in
-the role’s app; the role’s “Members” tab, user form); the plugin API does not change.
+the role’s app; the role’s “Members” tab, user form); the plugin API does not change. Roles and profiles have separate
+pages (`RoleResource` only roles with an app, `ProfileResource` roles without an app, B-220) on the same model and with
+the same permission checks; role choices group them with `Role::groupedOptions()` into “Profiles” and “Roles”. A system
+menu entry pointing to the list of a resource appears only if the resource allows access (`canAccess()`). New resources
+and pages appear locally only after `php artisan filament:cache-components` if `bootstrap/cache/filament` exists.
 
 If you also need **data permissions** on table designer tables (e.g. “Stock levels: edit”), check them in your code
 (see [chapter 9](#9-accessing-data)) and mention them in the plugin description so that the administration grants

@@ -11,6 +11,8 @@ use App\DynamicData\DataMenu;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\Apps\Pages\ListApps;
 use App\Filament\Resources\CustomTables\Pages\ListCustomTables;
+use App\Filament\Resources\Menus\Pages\ListMenus;
+use App\Filament\Resources\Profiles\Pages\CreateProfile;
 use App\Filament\Resources\Roles\Pages\CreateRole;
 use App\Filament\Resources\Roles\Pages\EditRole;
 use App\Filament\Resources\Roles\Pages\ListRoles;
@@ -138,11 +140,11 @@ class AppLifecycleTest extends DynamicDataTestCase
         $this->hrPlugin();
         $this->actingAs($this->superAdmin());
 
-        // Neue Rolle: ohne App ein Profil ohne Tabellen (B-186); mit App nur deren Tabellen.
+        // Neues Profil: ohne Tabellen (B-186, eigene Seite seit B-220); neue Rolle mit App: nur deren Tabellen.
+        Livewire::test(CreateProfile::class)
+            ->assertSee(__('roles.profiles.form_help'))
+            ->assertDontSeeHtml('data-matrix-table="kunden"');
         Livewire::test(CreateRole::class)
-            ->set('data.app_id', null)
-            ->assertSee(__('roles.form.profile_hint'))
-            ->assertDontSeeHtml('data-matrix-table="kunden"')
             ->set('data.app_id', $this->hr->id)
             ->assertSee('Mitarbeitende')
             ->assertSee('Urlaubsplanung: Urlaub planen')
@@ -209,7 +211,9 @@ class AppLifecycleTest extends DynamicDataTestCase
             ->assertCanSeeTableRecords([$this->staff, $this->customers])
             ->assertTableColumnVisible('app.name');
         $this->assertSame(['app-'.$this->sales->id, 'app-'.$this->hr->id, 'all'], array_keys(Livewire::test(ListCustomTables::class)->instance()->getTabs()));
-        $this->assertArrayHasKey('system', Livewire::test(ListRoles::class)->instance()->getTabs());
+        // Rollen ohne „System“: Profile haben eine eigene Liste (B-220); Menüs behalten „System“.
+        $this->assertArrayNotHasKey('system', Livewire::test(ListRoles::class)->instance()->getTabs());
+        $this->assertArrayHasKey('system', Livewire::test(ListMenus::class)->instance()->getTabs());
 
         $this->assertNull(Livewire::test(ListConnectedTables::class)->instance()->getTable()->getFilter('app_id'), 'Kein Filter „App“ mehr.');
     }

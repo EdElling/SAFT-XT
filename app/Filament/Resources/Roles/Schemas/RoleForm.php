@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Plugins\PluginRegistry;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Section;
@@ -39,12 +40,17 @@ class RoleForm
     /** Bereiche der allgemeinen Rechte von SAFT selbst (ohne data.* und ohne Plugins). */
     public const array RESOURCES = ['users', 'roles', 'menus', 'activity_log', 'identity_providers', 'settings.auth', 'settings.app', 'widgets', 'custom_tables', 'database_connections', 'table_connector', 'reports', 'report_links', 'documents', 'tasks', 'work', 'plugins', 'apps', 'help', 'system_log'];
 
-    public static function configure(Schema $schema): Schema
+    /**
+     * Rolle (mit App) oder Profil (ohne App, Nr. 35). Seit B-220 entscheidet nicht mehr die App-Auswahl, was entsteht:
+     * Rollen verlangen eine App, Profile haben keine Auswahl; gewechselt wird über ausdrückliche Aktionen
+     * (CopyRoleAction::asProfile, ConvertProfileAction).
+     */
+    public static function configure(Schema $schema, bool $profile = false): Schema
     {
         return $schema
             ->columns(1)
             ->components([
-                Section::make(__('common.role'))
+                Section::make($profile ? __('roles.profiles.model') : __('common.role'))
                     ->schema([
                         TextInput::make('name')
                             ->label(__('common.name'))
@@ -54,40 +60,13 @@ class RoleForm
                             ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule): Unique => $rule->where('guard_name', 'web')),
                         Hidden::make('guard_name')
                             ->default('web'),
-                        // App (B-107): Rollen gehören zu einer App oder zu keiner (Profil für alle Apps, B-186). Der
-                        // Super-Admin bleibt ohne App. Angeboten werden nur Apps mit „Rollen“, „keine App“ nur über ein
-                        // Profil (B-187 A2); geprüft wird beim Speichern (StoresInPermittedApp).
-                        AppSelect::make(required: false, permission: 'roles.*')
-                            ->disabled(fn (?Role $record): bool => $record?->name === User::ROLE_SUPER_ADMIN)
-                            ->placeholder(__('roles.form.no_app'))
-                            ->helperText(__('roles.form.app_help'))
-                            // Rechte von Plugins der bisherigen App sind nun „ausserhalb“: aus der Liste nehmen (sie
-                            // bleiben gespeichert und erscheinen im eigenen Abschnitt).
-                            ->afterStateUpdated(function (Set $set, Get $get, mixed $state, ?Role $record): void {
-                                // Angebotene Rechte der neuen App: bisherige Auswahl plus gespeicherte Rechte der Rolle, die nun
-                                // dazugehören (z. B. eines Plugins der neuen App) – sonst gingen sie beim Speichern verloren.
-                                $stored = $record?->permissions()->pluck('permissions.id')->map(static fn (mixed $id): string => (string) $id)->all() ?? [];
-                                $set('permissions', array_values(array_intersect(
-                                    array_unique([...array_map('strval', (array) $get('permissions')), ...$stored]),
-                                    array_map('strval', array_keys(self::permissionOptions(self::appId($state)))),
-                                )));
-                                // Was nun ausserhalb liegt, ist zunächst behalten (angehakt).
-                                $set('other_permissions', array_map('strval', array_keys(self::otherPermissionOptions($record, self::appId($state)))));
-                                // Menüeinträge der neuen App: sichtbar, ausser die Rolle blendet sie bereits aus.
-                                $hidden = $record?->hiddenMenus()->pluck('menus.id')->all() ?? [];
-                                $set('visible_menus', array_values(array_map('strval', array_diff(array_keys(self::dataMenuOptions(self::appId($state))), $hidden))));
-                            }),
+                        ...($profile ? [] : [self::appSelect()]),
                     ]),
-                Callout::make(__('roles.form.profile_hint'))
-                    ->info()
-                    ->visible(fn (Get $get): bool => blank($get('app_id'))),
-                // Wechsel zum Profil: Datenrechte, Zeilenrechte und ausgeblendete Menüeinträge gälten in allen Apps und
-                // werden beim Speichern entfernt (Role::removeAppRightsFromProfile).
-                Callout::make(__('roles.form.profile_removes_rights'))
-                    ->warning()
-                    ->visible(fn (Get $get, ?Role $record): bool => blank($get('app_id')) && self::hasAppRights($record)),
-                // Wechsel zur Rolle mit App (B-187 A2): Systemrechte wirken nur über ein Profil und werden beim Speichern
-                // entfernt (Role::removeSystemRightsFromAppRole).
+                Text::make(__('roles.profiles.form_help'))
+                    ->color('gray')
+                    ->visible($profile),
+                // Rolle mit Systemrechten aus älterer Zeit (B-187 A2): Systemrechte wirken nur über ein Profil und werden
+                // beim Speichern entfernt (Role::removeSystemRightsFromAppRole).
                 Callout::make(fn (?Role $record): string => __('roles.form.app_role_removes_system_rights', ['rights' => implode(', ', array_map(self::label(...), self::storedSystemRights($record)))]))
                     ->warning()
                     ->visible(fn (Get $get, ?Role $record): bool => filled($get('app_id')) && self::storedSystemRights($record) !== []),
@@ -212,6 +191,32 @@ class RoleForm
     }
 
     /**
+     * App der Rolle (B-107): Pflicht, angeboten nur Apps mit „Rollen“ (B-187 A2); geprüft wird beim Speichern
+     * (StoresInPermittedApp). Ein Profil entsteht nicht mehr über die Auswahl, sondern über „Als Profil kopieren“.
+     */
+    private static function appSelect(): Select
+    {
+        return AppSelect::make(required: true, permission: 'roles.*')
+            ->helperText(__('roles.form.app_help'))
+            // Rechte von Plugins der bisherigen App sind nun „ausserhalb“: aus der Liste nehmen (sie bleiben gespeichert
+            // und erscheinen im eigenen Abschnitt).
+            ->afterStateUpdated(function (Set $set, Get $get, mixed $state, ?Role $record): void {
+                // Angebotene Rechte der neuen App: bisherige Auswahl plus gespeicherte Rechte der Rolle, die nun
+                // dazugehören (z. B. eines Plugins der neuen App) – sonst gingen sie beim Speichern verloren.
+                $stored = $record?->permissions()->pluck('permissions.id')->map(static fn (mixed $id): string => (string) $id)->all() ?? [];
+                $set('permissions', array_values(array_intersect(
+                    array_unique([...array_map('strval', (array) $get('permissions')), ...$stored]),
+                    array_map('strval', array_keys(self::permissionOptions(self::appId($state)))),
+                )));
+                // Was nun ausserhalb liegt, ist zunächst behalten (angehakt).
+                $set('other_permissions', array_map('strval', array_keys(self::otherPermissionOptions($record, self::appId($state)))));
+                // Menüeinträge der neuen App: sichtbar, ausser die Rolle blendet sie bereits aus.
+                $hidden = $record?->hiddenMenus()->pluck('menus.id')->all() ?? [];
+                $set('visible_menus', array_values(array_map('strval', array_diff(array_keys(self::dataMenuOptions(self::appId($state))), $hidden))));
+            });
+    }
+
+    /**
      * Menüeinträge vom Typ Datentabelle, beschriftet mit dem übergeordneten Eintrag („Daten › Kunden“).
      *
      * @return array<int, string>
@@ -318,18 +323,6 @@ class RoleForm
         }
 
         return PermissionScopes::splitSystem($role->permissions()->pluck('name')->all())[1];
-    }
-
-    /** Hat die gespeicherte Rolle Datenrechte, Einschränkungen der Zeilenrechte oder ausgeblendete Menüeinträge (B-186)? */
-    private static function hasAppRights(?Role $role): bool
-    {
-        if ($role === null || ! $role->exists || $role->name === User::ROLE_SUPER_ADMIN) {
-            return false;
-        }
-
-        return $role->permissions()->where('name', 'like', DataPermissions::PREFIX.'%')->exists()
-            || $role->rowRestrictions()->exists()
-            || $role->hiddenMenus()->exists();
     }
 
     /**

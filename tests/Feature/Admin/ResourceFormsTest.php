@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\Filament\Resources\Menus\Pages\CreateMenu;
 use App\Filament\Resources\Menus\Pages\EditMenu;
+use App\Filament\Resources\Profiles\Pages\EditProfile;
 use App\Filament\Resources\Roles\Pages\EditRole;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
@@ -152,7 +153,7 @@ class ResourceFormsTest extends TestCase
         $user = $this->userWithPermissions()->assignRole($role);
         $this->assertFalse($user->fresh()->can('users.view'));
 
-        Livewire::test(EditRole::class, ['record' => $role->getRouteKey()])
+        Livewire::test(EditProfile::class, ['record' => $role->getRouteKey()])
             ->fillForm(['permissions' => [Permission::findByName('users.view')->id]])
             ->call('save')
             ->assertHasNoFormErrors();

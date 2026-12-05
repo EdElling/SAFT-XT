@@ -398,7 +398,8 @@ role (“Change and delete only if …”). See [Administrator guide, chapter 2]
 Since version 0.15, system permissions – such as “Users: edit”, settings or database connections – take effect only
 through a profile (a role without an app). If a role of an app contained such permissions, the update moved them into
 a new profile ending in *-system* (e.g. *admin-system*) and gave it to the same people and SSO groups. Nothing changes
-for the people. You can rename the profile or merge it with another profile. See [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).
+for the people. Profiles are under *Users and access › Profiles*; there you can rename the profile or merge it with
+another profile. See [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).
 
 ### In administration I only see the entries of one app.
 
@@ -410,7 +411,7 @@ apps. Whoever should administer all apps needs the permissions through a profile
 
 Users, settings, database connections, plugins and logs are system permissions. They take effect only through a
 profile (a role without an app) and are therefore not listed under “Permissions” for a role with an app. If a profile
-has such permissions and you choose an app for it, saving removes them (yellow note). Whoever manages the roles of an
+has such permissions and you convert it into a role of an app, they are removed (the dialog names them). Whoever manages the roles of an
 app grants only permissions of that app. See [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).
 
 ### How do I give people a role of my app?

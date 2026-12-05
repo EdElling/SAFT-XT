@@ -316,9 +316,11 @@ class IdentityProviderForm
                         'role',
                         'name',
                         // Super-Admin darf nie automatisch vergeben werden.
-                        modifyQueryUsing: fn (Builder $query): Builder => $query->with('app')->where('name', '!=', User::ROLE_SUPER_ADMIN),
+                        modifyQueryUsing: fn (Builder $query): Builder => $query->where('name', '!=', User::ROLE_SUPER_ADMIN),
                     )
-                    ->getOptionLabelFromRecordUsing(fn (Role $record): string => $record->labelWithApp())
+                    // Gegliedert in Profile und Rollen mit App in Klammern (B-220).
+                    ->options(fn (): array => Role::groupedChoices('id'))
+                    ->getOptionLabelFromRecordUsing(fn (Role $record): string => $record->choiceLabel())
                     // Leer heißt nicht „keine Rolle“, sondern „globale Standardrolle“ – das zeigt der Platzhalter.
                     ->placeholder(fn (): string => ($global = app(AuthConfiguration::class)->defaultRole()) !== null
                         ? __('idp.users.default_role_global', ['role' => $global->name])
@@ -388,9 +390,11 @@ class IdentityProviderForm
                                 'role',
                                 'name',
                                 // super-admin ist nie per IdP zuordenbar.
-                                modifyQueryUsing: fn (Builder $query): Builder => $query->with('app')->where('name', '!=', User::ROLE_SUPER_ADMIN),
+                                modifyQueryUsing: fn (Builder $query): Builder => $query->where('name', '!=', User::ROLE_SUPER_ADMIN),
                             )
-                            ->getOptionLabelFromRecordUsing(fn (Role $record): string => $record->labelWithApp())
+                            // Gegliedert in Profile und Rollen mit App in Klammern (B-220).
+                            ->options(fn (): array => Role::groupedChoices('id'))
+                            ->getOptionLabelFromRecordUsing(fn (Role $record): string => $record->choiceLabel())
                             ->required()
                             ->preload(),
                     ])

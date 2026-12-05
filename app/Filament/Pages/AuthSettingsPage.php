@@ -107,7 +107,7 @@ class AuthSettingsPage extends SettingsPage
                         Select::make('default_role')
                             ->label(__('auth_admin.settings.default_role'))
                             ->helperText(__('auth_admin.settings.default_role_help'))
-                            ->options(fn (): array => Role::optionsWithApp())
+                            ->options(fn (): array => Role::groupedChoices())
                             ->placeholder(__('auth_admin.settings.no_default_role')),
                         Toggle::make('password_reset_enabled')
                             ->label(__('auth_admin.settings.password_reset'))

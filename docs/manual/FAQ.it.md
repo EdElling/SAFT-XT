@@ -415,7 +415,8 @@ record visibili. La condizione la stabilisce l’amministrazione nel ruolo («Mo
 Dalla versione 0.15 i diritti di sistema – ad es. «Utenti: modificare», le impostazioni o le connessioni al database –
 valgono solo tramite un profilo (un ruolo senza app). Se un ruolo di un’app conteneva tali diritti, l’aggiornamento li
 ha spostati in un nuovo profilo che termina con *-system* (ad es. *admin-system*) e lo ha dato alle stesse persone e
-agli stessi gruppi SSO. Per le persone non cambia nulla. Potete rinominare il profilo o unirlo a un altro profilo.
+agli stessi gruppi SSO. Per le persone non cambia nulla. I profili si trovano sotto *Utenti e accesso › Profili*; lì
+potete rinominare il profilo o unirlo a un altro profilo.
 Vedi [Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).
 
 ### Nell’amministrazione vedo solo le voci di un’app.
@@ -429,7 +430,7 @@ app). Vedi [Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-
 
 Utenti, impostazioni, connessioni al database, plugin e registri sono diritti di sistema. Valgono solo tramite un
 profilo (un ruolo senza app) e perciò non compaiono in «Autorizzazioni» per un ruolo con app. Se un profilo ha tali
-diritti e gli si sceglie un’app, il salvataggio li rimuove (nota gialla). Chi gestisce i ruoli di un’app assegna solo
+diritti e lo si converte in un ruolo di un’app, vengono rimossi (la finestra di dialogo li nomina). Chi gestisce i ruoli di un’app assegna solo
 diritti di quell’app. Vedi [Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).
 
 ### Come do a delle persone un ruolo della mia app?

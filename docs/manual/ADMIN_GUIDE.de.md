@@ -74,7 +74,8 @@ Rechten sichtbar. Auch hier sind Listen und Tabellen nur so breit wie ihre Spalt
 
 Schutzregeln: Niemand kann sich selbst löschen oder deaktivieren. Super-Admin-Konten können nur von
 Super-Admins bearbeitet werden, und anderen Benutzern wird die Rolle `super-admin` gar nicht erst angeboten. Die Rollenauswahl bietet nur Rollen an, die Sie zuweisen
-dürfen (Recht „Rollen: zuweisen“, für Profile über ein Profil); übrige Rollen der Person stehen darunter als „Weitere
+dürfen (Recht „Rollen: zuweisen“, für Profile über ein Profil), gegliedert in **Profile** und **Rollen** (mit der App
+in Klammern, z. B. „lagerist (Lager)“); übrige Rollen der Person stehen darunter als „Weitere
 Rollen (nur zentral änderbar)“ und bleiben beim Speichern erhalten.
 
 ## 2. Rollen und Rechte
@@ -85,9 +86,12 @@ Rollen (nur zentral änderbar)“ und bleiben beim Speichern erhalten.
 
 Eine Rolle bündelt Rechte. Benutzer erhalten Rechte ausschliesslich über Rollen.
 
-Beim Bearbeiten stehen oben **Name** und **App** der Rolle, darunter die Rechte in Reitern: **Berechtigungen**,
+Rollen und Profile haben je einen eigenen Eintrag unter *Administration › Benutzer und Zugriff*: **Rollen** (Rollen
+einer App) und **Profile** (Rollen ohne App, siehe unten). Beim Bearbeiten einer Rolle stehen oben **Name** und **App**,
+darunter die Rechte in Reitern: **Berechtigungen**,
 **Tabellenrechte**, **Zeilenrechte**, **Freigegebene Tabellen anderer Apps** und **Menüeinträge**, bei Bedarf als
-letzter Reiter **Rechte ausserhalb dieser App** (mit Warnzeichen). Reiter ohne Inhalt fehlen, Profile (Rollen ohne App) haben nur „Berechtigungen“.
+letzter Reiter **Rechte ausserhalb dieser App** (mit Warnzeichen). Reiter ohne Inhalt fehlen; Profile haben keine
+App-Auswahl und nur „Berechtigungen“.
 
 - **Berechtigungen** – Rechte auf Funktionen der Anwendung, z. B. „Benutzer: bearbeiten“,
   „Table-Designer: anzeigen“ oder **Dashboard-Widgets**.
@@ -174,7 +178,8 @@ nächsten Klick „Keine Berechtigung“; das Menü ist nach dem Neuladen der Se
 
 **Ansicht als Rolle (Rechte prüfen):** Super-Admins wählen im Benutzermenü oben rechts **„Ansicht als Rolle …“** und
 eine oder mehrere Rollen – so, wie eine Person sie hat (vorausgewählt ist die Standardrolle, meist kommt eine
-Fachrolle dazu). Danach sehen sie SAFT ausschliesslich mit deren Rechten – Menü, Seiten, Datenrechte, Auswertungen und
+Fachrolle dazu). Die Auswahl hat zwei Blöcke: **Profile** und **Rollen**, diese mit der App in Klammern und nach App und
+Name sortiert. Danach sehen sie SAFT ausschliesslich mit deren Rechten – Menü, Seiten, Datenrechte, Auswertungen und
 Widgets –, wie eine andere Person mit genau diesen Rollen: Eigene Auswertungen gelten dabei nicht als die eigenen. Ein gelbes Band oben nennt die Rolle; **Beenden** im Band stellt die
 eigenen Rechte wieder her (auch die Abmeldung beendet die Ansicht). Die Datenbank bleibt unverändert, Start und Ende
 stehen im Änderungsprotokoll. Achtung: Was die Rolle darf, wird während der Ansicht wirklich gespeichert – mit Ihnen
@@ -190,25 +195,34 @@ ergänzt der Hinweis „Eingeschränkte Ansicht“ einen gelben Satz: „Ohne ge
 Die leere Liste ist dann kein Fehler; **Beenden** im Band und die Ansicht mit einer Person neu starten.
 
 **App und Kopie** (B-107): Jede Rolle gehört zu einer [App](#15-apps-fachanwendungen); Datenrechte, Menüeinträge und
-die Rechte von Plugins zeigt das Formular nur für diese App (die allgemeinen Rechte von SAFT immer). Ohne gewählte App
-erscheint statt der Datenrechte der Hinweis, zuerst die App zu wählen. Hat die Rolle noch Rechte **ausserhalb** ihrer
+die Rechte von Plugins zeigt das Formular nur für diese App (die allgemeinen Rechte von SAFT immer); die App ist
+Pflicht. Hat die Rolle noch Rechte **ausserhalb** ihrer
 App – auf Tabellen oder Plugins anderer Apps, etwa nach einem Wechsel der App oder aus der Zeit vor den Apps, oder auf
 gelöschte Tabellen –, stehen sie im letzten Reiter **„Rechte ausserhalb dieser App“**: Tabellen als Matrix nach
 App gegliedert, nur mit den vorhandenen Rechten (angehakt), Plugin-Rechte und gelöschte Tabellen als Liste. Dort lassen
 sie sich nur entfernen (Haken weg, speichern), nicht hinzufügen. Wechseln Sie die App einer Rolle, bleiben alle Rechte
 erhalten, bis Sie sie dort abwählen. Leserechte auf **freigegebene Tabellen anderer Apps** (Schnittstellen,
 [Kapitel 15](#15-apps-fachanwendungen)) vergeben Sie im eigenen Reiter „Freigegebene Tabellen anderer Apps“ – nur
-*Anzeigen*, zum Öffnen der fremden Tabelle; die freigegebenen Felder in Verknüpfungen sehen alle auch ohne dieses Recht. **Profile:** Wählen Sie bei der App „Keine – Profil für alle Apps“, gilt die Rolle in allen Apps
-und enthält nur app-übergreifende Rechte (z. B. Dashboard, Widgets, Hilfe) – etwa mehrere Profile neben *benutzer*
-für verschiedene Personengruppen. Tabellenrechte, Zeilenrechte und Menüeinträge vergeben Sie über die Rollen der Apps.
-Stellen Sie eine Rolle einer App auf „Keine“, warnt das Formular: Ihre Tabellenrechte, Zeilenrechte und ausgeblendeten
-Menüeinträge werden beim Speichern entfernt, weil sie sonst in allen Apps gälten. *super-admin* und *benutzer* sind
+*Anzeigen*, zum Öffnen der fremden Tabelle; die freigegebenen Felder in Verknüpfungen sehen alle auch ohne dieses Recht.
+
+**Profile** (B-186, B-220): Ein Profil ist eine Rolle ohne App. Es gilt in allen Apps und enthält nur app-übergreifende
+Rechte (z. B. Dashboard, Widgets, Hilfe) und Systemrechte – etwa mehrere Profile neben *benutzer* für verschiedene
+Personengruppen. Tabellenrechte, Zeilenrechte und Menüeinträge vergeben Sie über die Rollen der Apps. Profile stehen
+in einer eigenen Liste (*Benutzer und Zugriff › Profile*) mit eigenem Formular ohne App-Auswahl; die Liste *Rollen*
+zeigt nur Rollen mit App. Beides sehen und bearbeiten nur Personen mit den Rechten „Rollen“ über ein Profil (zentrale
+Verwaltung). Rolle und Profil wechseln nur ausdrücklich: **Als Profil kopieren** (beim Bearbeiten einer Rolle) legt ein
+neues Profil mit den app-übergreifenden Rechten der Rolle an – ohne Tabellenrechte, Zeilenrechte, ausgeblendete
+Menüeinträge und Mitglieder; die Rolle bleibt unverändert. **In Rolle einer App umwandeln** (beim Bearbeiten eines
+Profils) macht das Profil zur Rolle der gewählten App; der Dialog nennt die Systemrechte, die dabei entfernt werden.
+Die Personen behalten die Rolle, haben ihre Rechte danach aber nur noch in dieser App. Alte Links auf ein Profil unter
+*Rollen* (auch der frühere Eintrag „System“ der Rollenliste) führen zur Profilseite. *super-admin* und *benutzer* sind
 Profile; geschützt sind nur *super-admin* und die eingestellte Standardrolle ([Kapitel 5](#5-authentifizierung)), jedes
-Profil ist als Standardrolle wählbar. In den Auswahlen der Standardrolle und der SSO-Zuordnung steht die App hinter dem
-Namen, z. B. „benutzer (System)“.
+Profil und jede Rolle ist als Standardrolle wählbar. Die Auswahlen der Standardrolle, der SSO-Zuordnung und des
+Benutzerformulars sind in **Profile** und **Rollen** gegliedert; Rollen tragen die App in Klammern, z. B.
+„lagerist (Lager)“.
 **Kopieren** (in der Liste und beim Bearbeiten) legt eine neue Rolle mit Namen und Ziel-App an – mit denselben Rechten
 (Datenrechte und Bedingungen der Zeilenrechte nur für Tabellen der Ziel-App) und ausgeblendeten Menüeinträgen, ohne
-Mitglieder; ohne Ziel-App entsteht ein Profil mit den allgemeinen Rechten, z. B. als Kopie von *benutzer*.
+Mitglieder; die Kopie eines Profils bleibt ein Profil, z. B. als Kopie von *benutzer*.
 
 **Rechte enden an der App** (B-187): Die Rechte gehören zu drei Klassen. **App-Rechte** – Table-Designer,
 Table-Connector, Menüs, Rollen, Auswertungen, Tabellenverknüpfungen, Dokumente, Geplante Aufgaben, Arbeiten, „Apps:
@@ -224,18 +238,19 @@ Hilfe-Assistent) gelten für die Person. Eine Rolle einer deaktivierten App gibt
 braucht zusätzlich „Datenbankverbindungen: anzeigen“ über ein Profil. Beim Update auf 0.15 kommen Systemrechte aus
 Rollen mit App in ein neues Profil *<rolle>-system* mit denselben Mitgliedern und SSO-Zuordnungen; für die Personen
 ändert sich nichts. Gibt es mehrere Apps, gelten die übrigen Verwaltungsrechte einer Rolle danach nur in ihrer App
-(Hinweis im Systemprotokoll); wer die bisherige Reichweite braucht, kopiert die Rolle ohne Ziel-App als Profil.
+(Hinweis im Systemprotokoll); wer die bisherige Reichweite braucht, legt mit **Als Profil kopieren** ein Profil an.
 
 **Rollen einer App verwalten** (B-187 A2): Auch die Rechte „Rollen“ enden an der App. Wer sie über eine Rolle der App
-*Lager* hat, sieht in der Liste nur Rollen von *Lager* und legt, kopiert und löscht Rollen nur dort; Profile und Rollen
-anderer Apps fehlen, die App-Auswahl im Formular bietet nur die eigenen Apps an und „Keine“ (Profil) nur mit den
-Rechten über ein Profil. Vergeben lassen sich App-Rechte und persönliche Rechte, Rechte von Plugins der App,
+*Lager* hat, sieht in der Liste nur Rollen von *Lager* und legt, kopiert und löscht Rollen nur dort; Profile (auch der
+Menüeintrag „Profile“) und Rollen anderer Apps fehlen, die App-Auswahl im Formular bietet nur die eigenen Apps an;
+„Als Profil kopieren“ und „In Rolle einer App umwandeln“ gibt es nur für die zentrale Verwaltung. Vergeben lassen sich App-Rechte und persönliche Rechte, Rechte von Plugins der App,
 Tabellen- und Zeilenrechte auf Tabellen der App und „Anzeigen“ auf freigegebene Tabellen anderer Apps – auch der eigenen
 Rolle: Die Grenze ist die App, nicht das einzelne Recht. Wer Daten vor der Verwaltung einer App schützen will, gibt die
 Rechte „Rollen“ nicht. **Systemrechte** bietet „Berechtigungen“ bei einer Rolle mit App nicht an, auch der zentralen
-Verwaltung nicht. Wählen Sie für ein Profil mit Systemrechten eine App, nennt ein gelber Hinweis die Systemrechte, die
-das Speichern entfernt (umgekehrt entfernt das Speichern eines Profils Tabellenrechte, Zeilenrechte und ausgeblendete
-Menüeinträge). Kopieren übernimmt nur Rechte, die in die Ziel-App gehören. Geschützt bleiben *super-admin*
+Verwaltung nicht. Wandeln Sie ein Profil mit Systemrechten in eine Rolle um, nennt der Dialog die Systemrechte, die
+entfernt werden (umgekehrt übernimmt „Als Profil kopieren“ keine Tabellenrechte, Zeilenrechte und ausgeblendeten
+Menüeinträge); hat eine Rolle aus älterer Zeit noch Systemrechte, nennt sie ein gelber Hinweis, und das Speichern
+entfernt sie. Kopieren übernimmt nur Rechte, die in die Ziel-App gehören. Geschützt bleiben *super-admin*
 (unveränderlich) und die Standardrolle neuer Benutzer: nicht löschbar und nur mit den Rechten „Rollen“ über ein Profil
 zu bearbeiten, weil jedes neue Konto sie erhält.
 
@@ -1673,7 +1688,7 @@ leeren Apps – **Löschen**; Apps mit Inhalt werden deaktiviert und entfernt (u
 | Menüeintrag in einer Gruppe | App der Gruppe; Dateneinträge die App ihrer Tabelle |
 | Auswertung | App ihrer Grundtabelle |
 | Tabellenverknüpfung | App der Quelltabelle |
-| Rolle | wählen (siehe [Rollen](#2-rollen-und-rechte)) oder „Keine“ für ein Profil; *super-admin* und *benutzer* sind Profile ohne App |
+| Rolle | wählen (Pflicht, siehe [Rollen](#2-rollen-und-rechte)); Profile haben keine App und eine eigene Liste; *super-admin* und *benutzer* sind Profile |
 | Geplante Aufgabe | zu einer Tabelle: deren App; sonst wählen; System-Aufgaben ohne App |
 
 Beim **Anlegen** ist die Auswahl **App** mit der aktuellen App der Titelleiste vorbelegt (bei „Ansicht als Rolle“ mit der
@@ -1687,7 +1702,7 @@ unten). Der Table-Designer bietet Tabellen derselben App an und freigegebene Tab
 KI-Tabellenassistent wählt beim Anlegen die App aus dem Text (sonst die gewählte) und verwendet nur Menügruppen dieser App; Verknüpfungen setzt er auf Tabellen dieser App oder auf freigegebene Tabellen
 anderer Apps (Anzeige nur freigegebene Felder); beim Anpassen sieht er nur die App der Tabelle. Die Listen der Administration – Table-Designer, Table-Connector, Tabellenverknüpfungen, Rollen, Menüs, Dokumentvorlagen und
 Geplante Aufgaben – wählen die App in der Auswahl **App** über der Tabelle, so breit wie diese (Reihenfolge wie auf der
-Seite „Apps“, mit der Anzahl Einträge); vorgewählt ist die aktuelle App der Titelleiste. Rollen, Menüs und Aufgaben haben zusätzlich „System“
+Seite „Apps“, mit der Anzahl Einträge); vorgewählt ist die aktuelle App der Titelleiste. Menüs und Aufgaben haben zusätzlich „System“
 (Einträge ohne App), alle Listen „Alle“ mit der Spalte „App“.
 
 **Schnittstellen:** Eine App kann einzelne Tabellen für alle anderen Apps **freigeben** – nur lesend. Im Table-Designer
@@ -2258,9 +2273,9 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | Benutzer: anlegen | neue Benutzer anlegen und einladen |
 | Benutzer: bearbeiten | Name, E-Mail, Rollen, Aktivierung, zweiten Faktor zurücksetzen |
 | Benutzer: löschen | Benutzer löschen |
-| Rollen: anzeigen | Liste der Rollen öffnen; in einer Rolle mit App nur Rollen dieser App, Profile nur über ein Profil |
-| Rollen: anlegen | neue Rollen anlegen und Rollen kopieren |
-| Rollen: bearbeiten | Rechte, Datenrechte und Menüeinträge einer Rolle ändern; in einer Rolle mit App nur Rechte dieser App, nie Systemrechte; die Standardrolle nur über ein Profil |
+| Rollen: anzeigen | Listen „Rollen“ und „Profile“ öffnen; in einer Rolle mit App nur Rollen dieser App, „Profile“ nur über ein Profil |
+| Rollen: anlegen | neue Rollen und Profile anlegen und kopieren; „Als Profil kopieren“ nur über ein Profil |
+| Rollen: bearbeiten | Rechte, Datenrechte und Menüeinträge einer Rolle ändern; in einer Rolle mit App nur Rechte dieser App, nie Systemrechte; die Standardrolle und „In Rolle einer App umwandeln“ nur über ein Profil |
 | Rollen: löschen | Rollen löschen (nicht *super-admin* und nicht die Standardrolle) |
 | Rollen: zuweisen | Personen Rollen geben und entziehen (Reiter „Mitglieder“, Rollenauswahl im Benutzerformular); in einer Rolle mit App nur Rollen dieser App, Profile nur über ein Profil, nie *super-admin* |
 | Identity Provider: anzeigen | Anbieter für die Anmeldung per SSO ansehen |

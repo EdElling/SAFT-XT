@@ -43,13 +43,36 @@ class RoleSimulationTest extends DynamicDataTestCase
         $this->sales->givePermissionTo([DataPermissions::name('kunden', 'view'), 'reports.view']);
     }
 
+    /** Gruppe der Auswahl (B-220): „profiles“ oder „roles“ (Rollen mit App). */
+    private function groupOf(Role $role): string
+    {
+        return $role->isProfile() ? 'profiles' : 'roles';
+    }
+
+    public function test_choice_is_grouped_into_profiles_and_roles_with_their_app(): void
+    {
+        $this->actingAs($this->admin);
+
+        $page = Livewire::test(RoleSimulationPage::class);
+        $this->assertSame(__('roles.profiles.plural'), $page->instance()->form->getComponent('roles.profiles')->getLabel());
+        $this->assertContains(User::ROLE_DEFAULT, $page->instance()->form->getComponent('roles.profiles')->getOptions());
+        $this->assertSame(__('roles.plural'), $page->instance()->form->getComponent('roles.roles')->getLabel());
+        $this->assertSame([$this->sales->id => 'vertrieb ('.$this->sales->app?->displayName().')'], $page->instance()->form->getComponent('roles.roles')->getOptions());
+
+        $page->fillForm(['roles' => ['profiles' => [], $this->groupOf($this->sales) => []]])
+            ->call('start')
+            ->assertNotified(__('role_simulation.roles_required'))
+            ->assertNoRedirect();
+        $this->assertNull(session(RoleSimulation::SESSION_KEY));
+    }
+
     public function test_super_admin_sees_saft_with_exactly_the_rights_of_the_role(): void
     {
         $this->actingAs($this->admin);
         $this->get('/admin')->assertOk()->assertSee('Ansicht als Rolle …')->assertDontSee('data-role-simulation-banner', false);
 
         Livewire::test(RoleSimulationPage::class)
-            ->fillForm(['roles' => [$this->sales->id]])
+            ->fillForm(['roles' => ['profiles' => [], $this->groupOf($this->sales) => [$this->sales->id]]])
             ->call('start')
             ->assertRedirect();
 
@@ -90,7 +113,7 @@ class RoleSimulationTest extends DynamicDataTestCase
         $anna = User::factory()->create(['name' => 'Anna Muster']);
 
         Livewire::test(RoleSimulationPage::class)
-            ->fillForm(['roles' => [$this->sales->id], 'person' => $anna->id])
+            ->fillForm(['roles' => ['profiles' => [], $this->groupOf($this->sales) => [$this->sales->id]], 'person' => $anna->id])
             ->call('start')
             ->assertRedirect();
 
@@ -141,8 +164,8 @@ class RoleSimulationTest extends DynamicDataTestCase
         $default = Role::findByName(User::ROLE_DEFAULT);
 
         Livewire::test(RoleSimulationPage::class)
-            ->assertFormSet(['roles' => [$default->id]])
-            ->fillForm(['roles' => [$default->id, $this->sales->id]])
+            ->assertFormSet(['roles' => ['profiles' => [$default->id], $this->groupOf($this->sales) => []]])
+            ->fillForm(['roles' => ['profiles' => [$default->id], $this->groupOf($this->sales) => [$this->sales->id]]])
             ->call('start');
 
         $this->get('/admin')->assertOk()->assertSee('Ansicht als Rollen „benutzer“, „vertrieb“.');

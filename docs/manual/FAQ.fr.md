@@ -427,8 +427,8 @@ rôle (« Modifier et supprimer seulement si … »). Voir
 Depuis la version 0.15, les droits système – p. ex. « Utilisateurs : modifier », les paramètres ou les connexions de
 base de données – n’agissent plus que par un profil (un rôle sans app). Si un rôle d’une app contenait de tels droits,
 la mise à jour les a déplacés dans un nouveau profil se terminant par *-system* (p. ex. *admin-system*) et l’a donné
-aux mêmes personnes et groupes SSO. Rien ne change pour les personnes. Vous pouvez renommer le profil ou le fusionner
-avec un autre profil. Voir [Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).
+aux mêmes personnes et groupes SSO. Rien ne change pour les personnes. Les profils se trouvent sous *Utilisateurs et
+accès › Profils* ; vous pouvez y renommer le profil ou le fusionner avec un autre profil. Voir [Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).
 
 ### Dans l’administration, je ne vois que les entrées d’une app.
 
@@ -440,7 +440,7 @@ montre que vos apps. Qui doit administrer toutes les apps a besoin des droits pa
 
 Utilisateurs, paramètres, connexions de base de données, plugins et journaux sont des droits système. Ils n’agissent
 que par un profil (un rôle sans app) et ne figurent donc pas sous « Autorisations » pour un rôle avec app. Si un profil
-a de tels droits et que vous lui choisissez une app, l’enregistrement les supprime (remarque jaune). Qui gère les rôles
+a de tels droits et que vous le convertissez en rôle d’une app, ils sont retirés (la boîte de dialogue les nomme). Qui gère les rôles
 d’une app n’attribue que des droits de cette app. Voir [Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).
 
 ### Comment donner un rôle de mon app à des personnes ?

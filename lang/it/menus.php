@@ -56,6 +56,7 @@ return [
         'admin.access' => 'Utenti e accesso',
         'admin.access.users' => 'Utenti',
         'admin.access.roles' => 'Ruoli',
+        'admin.access.profiles' => 'Profili',
         'admin.access.authentication' => 'Autenticazione',
         'admin.access.identity_providers' => 'Provider di identità',
         'admin.database' => 'Database',

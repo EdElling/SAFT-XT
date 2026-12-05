@@ -20,11 +20,11 @@ class RowIconsTest extends DynamicDataTestCase
         $this->actingAs($this->superAdmin());
         $this->projects();
 
-        foreach (['/admin/users', '/admin/roles?tab=all', '/admin/menus?tab=all', '/admin/table-designer?tab=all', '/admin/apps', '/admin/scheduled-tasks?tab=all', '/admin/activity-log', '/admin/database-connections', '/admin/report-links?tab=all', '/admin/identity-providers'] as $url) {
+        foreach (['/admin/users', '/admin/profiles', '/admin/menus?tab=all', '/admin/table-designer?tab=all', '/admin/apps', '/admin/scheduled-tasks?tab=all', '/admin/activity-log', '/admin/database-connections', '/admin/report-links?tab=all', '/admin/identity-providers'] as $url) {
             $html = $this->get($url)->assertOk()->getContent();
             preg_match_all('/<tr[^>]*fi-ta-row.*?<\/tr>/s', $html, $rows);
             // Listen mit Einträgen im Test (die übrigen dürfen leer sein).
-            if (in_array($url, ['/admin/users', '/admin/roles?tab=all', '/admin/menus?tab=all', '/admin/table-designer?tab=all', '/admin/apps'], true)) {
+            if (in_array($url, ['/admin/users', '/admin/profiles', '/admin/menus?tab=all', '/admin/table-designer?tab=all', '/admin/apps'], true)) {
                 $this->assertNotEmpty($rows[0], $url);
             }
 

@@ -396,7 +396,8 @@ abstract class DuskTestCase extends BaseTestCase
     /** Wählt einen Eintrag in einem JavaScript-Auswahlfeld, bezogen auf die ID seines Buttons. */
     protected function pickOption(Browser $browser, string $buttonId, string $text): Browser
     {
-        $option = "//button[@id='{$buttonId}']/ancestor::*[contains(@class, 'fi-select-input-ctn')][1]//*[contains(@class, 'fi-select-input-option')][contains(., ".self::xpathLiteral($text).')]';
+        // Genau die Klasse der Option, nicht die der Gruppe (fi-select-input-option-group, gegliederte Auswahl B-220).
+        $option = "//button[@id='{$buttonId}']/ancestor::*[contains(@class, 'fi-select-input-ctn')][1]//*[contains(concat(' ', normalize-space(@class), ' '), ' fi-select-input-option ')][contains(., ".self::xpathLiteral($text).')]';
 
         // Benachrichtigungen oben rechts können das Feld verdecken.
         $browser->driver->executeScript('document.querySelectorAll(".fi-no-notification").forEach((n) => n.remove());');

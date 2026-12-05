@@ -547,6 +547,12 @@ durch Nr. n“ markiert.
     gälten in jeder App und wären eine Rechteausweitung. *Folge:* `SystemObjects::roles()`/`isSystemRole()` entfallen;
     Auswahlen der Standardrolle und der SSO-Zuordnung zeigen die App hinter dem Namen; keine Migration, Plugin-API
     unverändert.
+    *Nachtrag (05.12.2026, B-220, EdElling/SAFT-XT-planung#173):* In der Oberfläche getrennt: `RoleResource` zeigt nur
+    Rollen mit App (App Pflicht, Auswahl ohne „System“), `ProfileResource` die Profile (Formular ohne App-Auswahl, nur
+    zentrale Verwaltung, Menüeintrag `admin.access.profiles`). Ein Wechsel geht nur ausdrücklich: „Als Profil kopieren“
+    (`copyAs($name, null)`) und „In Rolle einer App umwandeln“ (entfernt Systemrechte). Auswahlen von Rollen
+    (Benutzerformular, Standardrolle, SSO-Zuordnung, „Ansicht als Rolle“) gliedern in „Profile“ und „Rollen“, diese mit
+    der App in Klammern (`Role::groupedOptions()`). Datenmodell und Rechteprüfung unverändert.
 36. **Sprachen aus einer Liste, eine Rückfallkette, offene Speicherung** (29.11.2026, EdElling/SAFT-XT-planung#78,
     I18N.md). Verfügbare Sprachen bringt ein SAFT-Release mit: Eintrag in `config/locales.php` (Formate, `bcp47`,
     Zahlenschreibweise beim Import, Name und Hinweis für die KI, Rückfall) und vollständige Texte in `lang/`, geprüft

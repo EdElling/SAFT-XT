@@ -41,10 +41,16 @@ trait HasAppTabs
         return null;
     }
 
+    /** Grundabfrage für die Anzahl je Eintrag; Listen, die nur einen Teil zeigen (Rollen ohne Profile), schränken sie ein. */
+    protected function appTabsQuery(): Builder
+    {
+        return static::getResource()::getEloquentQuery();
+    }
+
     /** @return array<string, Tab> */
     public function getTabs(): array
     {
-        $query = static::getResource()::getEloquentQuery();
+        $query = $this->appTabsQuery();
         $column = $query->qualifyColumn('app_id');
         $counts = $query->pluck($column)->countBy(static fn (mixed $id): string => $id === null ? self::SYSTEM_TAB : (string) $id);
         $tabs = [];

@@ -12,11 +12,14 @@ use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
+use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 
 /**
@@ -60,14 +63,16 @@ class RoleSimulationPage extends Page
                 Section::make()
                     ->description(__('role_simulation.help'))
                     ->schema([
-                        // Mehrere Rollen: so, wie eine Person sie tatsächlich hat (z. B. „benutzer“ + „forschung“).
-                        CheckboxList::make('roles')
-                            ->label(__('role_simulation.roles'))
-                            ->helperText(__('role_simulation.roles_help'))
-                            ->options(fn (): array => Role::query()->where('name', '!=', User::ROLE_SUPER_ADMIN)->orderBy('name')->pluck('name', 'id')->all())
-                            ->default(fn (): array => Role::query()->where('name', User::ROLE_DEFAULT)->pluck('id')->all())
-                            ->columns(3)
-                            ->required(),
+                        // Mehrere Rollen: so, wie eine Person sie tatsächlich hat (z. B. „benutzer“ + „forschung“). Gegliedert
+                        // in Profile und Rollen (mit App in Klammern, B-220); gespeichert unter roles.profiles bzw. roles.roles.
+                        Fieldset::make(__('role_simulation.roles'))->columns(1)->schema([
+                            Text::make(__('role_simulation.roles_help'))->color('gray'),
+                            ...array_map(static fn (array $group): CheckboxList => CheckboxList::make('roles.'.$group['key'])
+                                ->label($group['label'])
+                                ->options(collect($group['roles'])->mapWithKeys(static fn (Role $role): array => [(int) $role->getKey() => $role->choiceLabel()])->all())
+                                ->default(collect($group['roles'])->filter(static fn (Role $role): bool => $role->name === User::ROLE_DEFAULT)->map(static fn (Role $role): int => (int) $role->getKey())->values()->all())
+                                ->columns(3), self::roleGroups()),
+                        ]),
                         // Person nur für user() in den Einschränkungen der Zeilenrechte; die Rechte bleiben die der Rollen.
                         Select::make('person')
                             ->label(__('role_simulation.person'))
@@ -90,12 +95,26 @@ class RoleSimulationPage extends Page
         ]);
     }
 
+    /** @return list<array{key: string, label: string, roles: list<Role>}> */
+    private static function roleGroups(): array
+    {
+        return Role::groups(Role::query()->where('name', '!=', User::ROLE_SUPER_ADMIN)->get());
+    }
+
     public function start(): void
     {
         $user = auth()->user();
         abort_unless($user instanceof User, 403);
         $state = $this->form->getState();
-        $roles = Role::query()->whereKey(array_map('intval', (array) $state['roles']))->get();
+        $ids = array_map('intval', array_merge([], ...array_values(array_map(static fn (mixed $ids): array => (array) $ids, (array) ($state['roles'] ?? [])))));
+
+        if ($ids === []) {
+            Notification::make()->danger()->title(__('role_simulation.roles_required'))->send();
+
+            return;
+        }
+
+        $roles = Role::query()->whereKey($ids)->get();
         $person = filled($state['person'] ?? null) ? User::query()->where('is_active', true)->find((int) $state['person']) : null;
 
         app(RoleSimulation::class)->start($user, $roles, $person);

@@ -1,6 +1,6 @@
 # Konzept: App-Administrator (delegierte Verwaltung je App) in SAFT XT
 
-Stand: 05.12.2026 · Status: **abgestimmt** (Fragen in Abschnitt 12 entschieden am 05.12.2026); **A1 umgesetzt** am 05.12.2026 (#170, Architekturentscheidung Nr. 60), **A2 umgesetzt** am 05.12.2026 (#171), **A3 umgesetzt** am 05.12.2026 (#172), A4 bis A6 später, noch ohne Issues · Backlog: B-187
+Stand: 05.12.2026 · Status: **abgestimmt** (Fragen in Abschnitt 12 entschieden am 05.12.2026); **A1 umgesetzt** am 05.12.2026 (#170, Architekturentscheidung Nr. 60), **A2 umgesetzt** am 05.12.2026 (#171), **A3 umgesetzt** am 05.12.2026 (#172), **B-220** (Rollen und Profile getrennt) am 05.12.2026 (#173), A4 bis A6 später, noch ohne Issues · Backlog: B-187
 (EdElling/SAFT-XT-planung#13, Konzept #77) · Bezug: B-107 (Apps, [APPS.md](APPS.md)), B-186 (Profile, Nr. 35), B-020
 (Zeilenrechte, [ROW_ACCESS.md](ROW_ACCESS.md)), B-141 (App-Sicherung, [BACKUP_RESTORE.md](BACKUP_RESTORE.md) §9),
 B-142 (Prozesse, [PROCESSES.md](PROCESSES.md) Frage 7) · Architekturentscheidungen: Nr. 60 (Abschnitt 11; die vorgesehene Nr. 58 ging an den Web-Cron)
@@ -271,8 +271,25 @@ die Umsetzung (Trait `ChecksAppPermissions`, `AppPermissions::scope()`, `StoresI
 - **„Personen der App“** als Seite der Rollenverwaltung (`/admin/roles/members`, ohne Menüeintrag), erreichbar aus der
   Rollenliste; mit A4 verlinkt die Seite „Apps“ dorthin.
 - **Benutzerformular:** Auswahl nur zuweisbarer Rollen; übrige Rollen der Person bleiben erhalten und stehen als Text
-  darunter. Die Gliederung nach Profilen und Apps folgt mit B-220 (EdElling/SAFT-XT-planung#173).
+  darunter. Die Gliederung in Profile und Rollen kam mit B-220 (EdElling/SAFT-XT-planung#173).
 - **Standardrolle:** zuweisbar wie jede Rolle; nur ihre Rechte ändert allein die zentrale Verwaltung (A2).
+
+**Umsetzung B-220 (05.12.2026, #173):** Rollen und Profile in der Oberfläche getrennt (Nr. 35, Nachtrag); Datenmodell
+und Rechteprüfung unverändert.
+
+- **Zwei Einträge** unter *Benutzer und Zugriff*: „Rollen“ (`RoleResource`, nur Rollen mit App, Auswahl je App und
+  „Alle“ ohne „System“, App im Formular Pflicht) und „Profile“ (`ProfileResource` auf demselben Model, Formular ohne
+  App-Auswahl, nur zentrale Verwaltung). Migration 117 legt den Menüeintrag `admin.access.profiles` an; ein Systemmenü
+  auf die Liste einer Resource erscheint nur, wenn die Resource den Zugang erlaubt, darum sehen App-Administratoren
+  „Profile“ nicht. Alte Links (`/admin/roles?tab=system`, Profil unter `/admin/roles/…`) führen zur Profilseite.
+- **Wechsel nur ausdrücklich:** „Als Profil kopieren“ an einer Rolle (nur zentral, `copyAs($name, null)`) und „In
+  Rolle einer App umwandeln“ an einem Profil (nur zentral, entfernt Systemrechte, Dialog nennt sie, Protokoll an der
+  Rolle). Die Kopie eines Profils bleibt ein Profil.
+- **Auswahlen** (Benutzerformular, Standardrolle, SSO-Zuordnung, „Ansicht als Rolle“): Gruppen „Profile“ und „Rollen“,
+  Rollen mit der App in Klammern, nach App und Name sortiert (`Role::groupedOptions()`, Entscheid bei der GUI-Abnahme
+  05.12.2026 statt einer Gruppe je App).
+- **Reiter „Mitglieder“ und „Personen der App“** bleiben bei den Rollen; „Personen der App“ wandert mit A4 auf die Seite
+  „Apps“ (Notiz in EdElling/SAFT-XT-planung#13).
 
 ## 12. Fragen
 

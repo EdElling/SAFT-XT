@@ -79,7 +79,7 @@ class NavigationTest extends TestCase
         $group = collect($builder->getNavigation())->first(fn (NavigationGroup $g): bool => $g->getLabel() === 'Administration');
         $item = collect($group->getItems())->first(fn (NavigationItem $i): bool => trim(strip_tags((string) $i->getLabel())) === 'Benutzer und Zugriff');
 
-        $this->assertSame(['Benutzer', 'Rollen', 'Authentifizierung', 'Identity Provider'], collect($item->getChildItems())->map->getLabel()->all());
+        $this->assertSame(['Benutzer', 'Rollen', 'Profile', 'Authentifizierung', 'Identity Provider'], collect($item->getChildItems())->map->getLabel()->all());
         // Untermenü mit Pfeil, Seiten ohne: optisch unterscheidbar.
         $this->assertStringContainsString('saft-submenu-chevron', (string) $item->getLabel());
         $this->assertStringContainsString('<span class="saft-submenu-label">Benutzer und Zugriff</span>', (string) $item->getLabel());

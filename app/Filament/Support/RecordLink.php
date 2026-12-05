@@ -10,10 +10,13 @@ use App\DynamicData\DataMenu;
 use App\DynamicData\Ui\KeylessRow;
 use App\Filament\Pages\DynamicDataPage;
 use App\Filament\Resources\CustomTables\CustomTableResource;
+use App\Filament\Resources\Profiles\ProfileResource;
+use App\Filament\Resources\Roles\RoleResource;
 use App\Filament\Resources\TableConnector\TableConnectorResource;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Models\Role;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\Models\Activity;
@@ -53,7 +56,10 @@ final class RecordLink
             return $resource::canEdit($record) ? $resource::getUrl('edit', ['record' => $record]) : null;
         }
 
-        $resource = Filament::getModelResource($record);
+        // Rollen und Profile teilen das Model (B-220): Filament fände sonst immer dieselbe Resource.
+        $resource = $record instanceof Role
+            ? ($record->isProfile() ? ProfileResource::class : RoleResource::class)
+            : Filament::getModelResource($record);
 
         if ($resource === null) {
             return null;

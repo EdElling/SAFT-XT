@@ -37,6 +37,7 @@ class MenuSeeder extends Seeder
             'children' => [
                 ['system_key' => 'admin.access.users', 'route' => 'filament.admin.resources.users.index', 'icon' => 'heroicon-o-users', 'permission_name' => 'users.view', 'sort_order' => 10],
                 ['system_key' => 'admin.access.roles', 'route' => 'filament.admin.resources.roles.index', 'icon' => 'heroicon-o-shield-check', 'permission_name' => 'roles.view', 'sort_order' => 20],
+                ['system_key' => 'admin.access.profiles', 'route' => 'filament.admin.resources.profiles.index', 'icon' => 'heroicon-o-identification', 'permission_name' => 'roles.view', 'sort_order' => 25],
                 ['system_key' => 'admin.access.authentication', 'route' => 'filament.admin.pages.auth-settings', 'icon' => 'heroicon-o-lock-closed', 'permission_name' => 'settings.auth.view', 'sort_order' => 30],
                 ['system_key' => 'admin.access.identity_providers', 'route' => 'filament.admin.resources.identity-providers.index', 'icon' => 'heroicon-o-finger-print', 'permission_name' => 'identity_providers.view', 'sort_order' => 40],
             ],

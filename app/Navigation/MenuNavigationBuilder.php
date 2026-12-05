@@ -16,9 +16,11 @@ use App\Models\User;
 use App\Plugins\PluginStates;
 use App\Reports\ReportRunner;
 use App\Rules\KnownIcon;
+use Filament\Facades\Filament;
 use Filament\Navigation\NavigationBuilder;
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
+use Filament\Resources\Resource as FilamentResource;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Routing\Exceptions\UrlGenerationException;
 use Illuminate\Support\Facades\Cache;
@@ -46,6 +48,9 @@ final class MenuNavigationBuilder
 
     /** Ein Prüfer je Aufbau: Er hält Tabellen und Felder zwischen, statt sie je Auswertung neu zu laden. */
     private ?ReportRunner $runner = null;
+
+    /** @var array<string, class-string<FilamentResource>>|null Route der Liste => Resource */
+    private ?array $resourceRoutes = null;
 
     public function __construct(private readonly DataModelGraphBuilder $dataModels) {}
 
@@ -127,6 +132,13 @@ final class MenuNavigationBuilder
     {
         // Einträge ausgeschalteter Plugins bleiben gespeichert, erscheinen aber nicht.
         if (app(PluginStates::class)->hidesMenu($menu->route, $menu->permission_name)) {
+            return null;
+        }
+
+        // Systemmenü auf die Liste einer Resource, die die Person nicht öffnen darf (B-220): Das Recht des Eintrags allein
+        // genügt nicht, wenn die Resource mehr verlangt – etwa „Profile“ nur über ein Profil (Nr. 60), obwohl eine Rolle
+        // der App „Rollen: anzeigen“ gibt. Filament prüft den Zugang für die angemeldete Person, daher nur für sie.
+        if ($menu->system_key !== null && auth()->id() === $user->getKey() && ! $this->resourceAllows((string) $menu->route)) {
             return null;
         }
 
@@ -216,6 +228,21 @@ final class MenuNavigationBuilder
     public static function submenuLabel(string $label): HtmlString
     {
         return new HtmlString('<span class="saft-submenu-label">'.e($label).'</span>'.svg('heroicon-m-chevron-right', 'saft-submenu-chevron')->toHtml());
+    }
+
+    /** Darf die angemeldete Person die Resource öffnen, deren Liste die Route ist? Andere Routen: ja. */
+    private function resourceAllows(string $route): bool
+    {
+        if ($route === '') {
+            return true;
+        }
+
+        $this->resourceRoutes ??= collect(Filament::getCurrentOrDefaultPanel()->getResources())
+            ->mapWithKeys(static fn (string $resource): array => [$resource::getRouteBaseName().'.index' => $resource])
+            ->all();
+        $resource = $this->resourceRoutes[$route] ?? null;
+
+        return $resource === null || $resource::canAccess();
     }
 
     private function canRunReport(Menu $menu, User $user): bool

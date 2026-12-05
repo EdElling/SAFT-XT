@@ -532,6 +532,12 @@ no. n".
     detour through an app; data permissions in a profile would apply in every app and widen access. *Consequence:*
     `SystemObjects::roles()`/`isSystemRole()` are gone; the choices for default role and SSO mapping show the app
     after the name; no migration, plugin API unchanged.
+    *Addendum (05.12.2026, B-220, EdElling/SAFT-XT-planung#173):* separated in the UI: `RoleResource` shows only roles
+    with an app (app required, selection without “System”), `ProfileResource` the profiles (form without app selection,
+    central administration only, menu entry `admin.access.profiles`). Switching happens only explicitly: “Copy as
+    profile” (`copyAs($name, null)`) and “Convert into a role of an app” (removes system permissions). Role choices
+    (user form, default role, SSO mapping, “View as role”) are grouped into “Profiles” and “Roles”, the latter with the
+    app in brackets (`Role::groupedOptions()`). Data model and permission checks unchanged.
 36. **Languages from one list, one fallback chain, open storage** (29.11.2026, EdElling/SAFT-XT-planung#78,
     I18N.md). Available languages come with a SAFT release: an entry in `config/locales.php` (formats, `bcp47`, number
     notation for import, name and hint for the AI, fallback) and complete texts in `lang/`, checked by a test. Active

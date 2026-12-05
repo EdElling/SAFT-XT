@@ -60,10 +60,16 @@ class UserFormRoleAssignmentTest extends TestCase
         return User::factory()->create()->assignRole($profile)->assignRole($appRole);
     }
 
-    /** @return list<string> angebotene Rollen der Auswahl */
+    /** @return list<string> angebotene Rollen der Auswahl (über alle Gruppen) */
     private function offered(mixed $page): array
     {
-        return array_values($page->instance()->form->getComponent('roles')->getOptions());
+        return array_values(array_merge([], ...array_values($this->roleGroups($page))));
+    }
+
+    /** @return array<string, array<int|string, string>> Auswahl gegliedert nach Profilen und Apps (B-220) */
+    private function roleGroups(mixed $page): array
+    {
+        return $page->instance()->form->getComponent('roles')->getOptions();
     }
 
     private function save(User $target, array $roleIds): void
@@ -87,11 +93,11 @@ class UserFormRoleAssignmentTest extends TestCase
 
         $page = Livewire::test(EditUser::class, ['record' => $target->getRouteKey()]);
         $offered = $this->offered($page);
-        $this->assertContains('eig-lager', $offered);
-        $this->assertNotContains('fre-personal', $offered);
+        $this->assertContains('eig-lager (Eigene)', $offered);
+        $this->assertNotContains('fre-personal (Fremde)', $offered);
         $this->assertNotContains('auswerten', $offered);
         $this->assertNotContains(User::ROLE_SUPER_ADMIN, $offered);
-        $page->assertSee(__('users.form.other_roles', ['roles' => 'auswerten (System), fre-personal (Fremde)']));
+        $page->assertSee(__('users.form.other_roles', ['roles' => __('roles.profiles.plural').': auswerten · '.__('roles.plural').': fre-personal (Fremde)']));
 
         $page->fillForm(['roles' => [(string) $ownRole->id]])->call('save')->assertHasNoFormErrors();
 
@@ -145,9 +151,13 @@ class UserFormRoleAssignmentTest extends TestCase
         $target = User::factory()->create();
         $this->actingAs(User::factory()->create()->assignRole($central));
 
-        $offered = $this->offered(Livewire::test(EditUser::class, ['record' => $target->getRouteKey()]));
+        $page = Livewire::test(EditUser::class, ['record' => $target->getRouteKey()]);
+        $offered = $this->offered($page);
 
-        $this->assertContains('fre-personal', $offered);
+        // Gegliedert (B-220): Profile, dann Rollen mit App in Klammern.
+        $this->assertSame([__('roles.profiles.plural'), __('roles.plural')], array_keys($this->roleGroups($page)));
+        $this->assertContains('fre-personal (Fremde)', $this->roleGroups($page)[__('roles.plural')]);
+        $this->assertContains('auswerten', $offered);
         $this->assertContains('auswerten', $offered);
         $this->assertNotContains(User::ROLE_SUPER_ADMIN, $offered);
     }

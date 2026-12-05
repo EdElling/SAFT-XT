@@ -10,6 +10,7 @@ use App\Filament\Concerns\DetectsConcurrentEdits;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Concerns\StoresInPermittedApp;
 use App\Filament\Resources\Roles\Actions\CopyRoleAction;
+use App\Filament\Resources\Roles\Pages\Concerns\OpensProfilesAsProfiles;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Models\Role;
 use App\Models\User;
@@ -24,9 +25,15 @@ class EditRole extends EditRecord
     use AuditsRelationChanges;
     use DetectsConcurrentEdits;
     use LimitsFormWidth;
+    use OpensProfilesAsProfiles;
     use StoresInPermittedApp;
 
     protected static string $resource = RoleResource::class;
+
+    protected function profilePage(): string
+    {
+        return 'edit';
+    }
 
     protected function appPermissionPrefix(): string
     {
@@ -75,6 +82,7 @@ class EditRole extends EditRecord
     {
         return [
             CopyRoleAction::make(),
+            CopyRoleAction::asProfile(),
             DeleteAction::make(),
         ];
     }
