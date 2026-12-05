@@ -90,13 +90,13 @@ Datenbank und Benutzer wie in [Anhang B, Schritt 3](INSTALL_DEVELOPMENT.de.md#3-
 
 ## 3. SAFT auf den Server bringen
 
-Melden Sie sich per SSH an und holen Sie die gewünschte Version (hier v0.13.0) in Ihr Benutzerverzeichnis:
+Melden Sie sich per SSH an und holen Sie die gewünschte Version (hier v0.14.0) in Ihr Benutzerverzeichnis:
 
 ```bash
 cd ~
 git clone https://github.com/EdElling/SAFT-XT.git saft
 cd saft
-git checkout v0.13.0                                   # feste Version statt des Entwicklungsstands
+git checkout v0.14.0                                   # feste Version statt des Entwicklungsstands
 composer install --no-dev --optimize-autoloader      # ohne Entwicklungspakete – wichtig für die Sicherheit
 ```
 
@@ -520,7 +520,7 @@ Checkout; ausserhalb des SAFT-Ordners sucht es SAFT in `~/saft` (sonst `SAFT_DIR
 | `./strato-demo-reset.sh demos` | Demo-Apps auf den Stand ihrer App-Definition bringen: die Seeder erneut ausführen, die eine ältere installierte App aktualisieren (wie *Aktualisieren …*) und Fehlendes ergänzen, z. B. nach einem Update die Benutzer der Lehrpersonen der Musikschule; vorhandene Daten bleiben |
 | `… --demo=musikschule,lager` | mit `daten` oder `demos`: nur diese Demos (Kennungen `shop`, `lager`, `vertrieb`, `forschung`, `gitarrenshop`, `musikschule`); ohne die Angabe alle installierten. Bei `daten` kommt Vertrieb mit dem Lager mit. Beispiel: `./strato-demo-reset.sh demos --demo=musikschule --update` |
 | `./strato-demo-reset.sh neu` | wie oben „Neu aufsetzen“, dazu die Demos (`DEMO_SEEDERS`) einspielen und die Beispiel-Plugins einschalten |
-| `… --update`, `… --tag=v0.13.0`, `… --main` | vorher auf das neueste Release, ein bestimmtes Release bzw. den letzten Commit von `main` wechseln, `composer install` und `migrate` (im Wartungsmodus) |
+| `… --update`, `… --tag=v0.14.0`, `… --main` | vorher auf das neueste Release, ein bestimmtes Release bzw. den letzten Commit von `main` wechseln, `composer install` und `migrate` (im Wartungsmodus) |
 | `./strato-demo-reset.sh restore` | den Stand vor dem letzten Lauf zurückholen: dessen Sicherung in beide Datenbanken einspielen, Dateien zurücklegen und die damalige Version auschecken (`--file=<sicherung>.sql` für eine andere Sicherung; nur Sicherungen mit `DB_BACKUP_METHOD=php`) |
 
 Bricht ein Lauf ab, bleibt SAFT im Wartungsmodus; `restore` holt dann den Stand davor zurück. Sicherung und Version des

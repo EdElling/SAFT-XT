@@ -90,13 +90,13 @@ database and user as in [Appendix B, step 3](INSTALL_DEVELOPMENT.md#3-create-the
 
 ## 3. Bring SAFT to the server
 
-Sign in via SSH and fetch the desired version (here v0.13.0) into your home directory:
+Sign in via SSH and fetch the desired version (here v0.14.0) into your home directory:
 
 ```bash
 cd ~
 git clone https://github.com/EdElling/SAFT-XT.git saft
 cd saft
-git checkout v0.13.0                                   # a fixed version instead of the development state
+git checkout v0.14.0                                   # a fixed version instead of the development state
 composer install --no-dev --optimize-autoloader      # without development packages – important for security
 ```
 
@@ -516,7 +516,7 @@ checkout; outside the SAFT folder it looks for SAFT in `~/saft` (otherwise `SAFT
 | `./strato-demo-reset.sh demos` | bring demo apps up to their app definition: run the seeders again, which update an older installed app (like *Update …*) and add what is missing, e.g. after an update the users of the music school teachers; existing data stay |
 | `… --demo=musikschule,lager` | with `daten` or `demos`: only these demos (keys `shop`, `lager`, `vertrieb`, `forschung`, `gitarrenshop`, `musikschule`); without it all installed ones. With `daten` the sales demo (`vertrieb`) comes along with `lager`. Example: `./strato-demo-reset.sh demos --demo=musikschule --update` |
 | `./strato-demo-reset.sh neu` | like “Setting up afresh” above, plus loading the demos (`DEMO_SEEDERS`) and switching on the example plugins |
-| `… --update`, `… --tag=v0.13.0`, `… --main` | first switch to the newest release, a given release or the latest commit of `main`, `composer install` and `migrate` (in maintenance mode) |
+| `… --update`, `… --tag=v0.14.0`, `… --main` | first switch to the newest release, a given release or the latest commit of `main`, `composer install` and `migrate` (in maintenance mode) |
 | `./strato-demo-reset.sh restore` | bring back the state before the last run: load its backup into both databases, put the files back and check out the version of that time (`--file=<backup>.sql` for another backup; only backups made with `DB_BACKUP_METHOD=php`) |
 
 If a run fails, SAFT stays in maintenance mode; `restore` then brings back the state before it. Backup and version of the
