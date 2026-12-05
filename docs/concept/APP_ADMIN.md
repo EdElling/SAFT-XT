@@ -1,6 +1,6 @@
 # Konzept: App-Administrator (delegierte Verwaltung je App) in SAFT XT
 
-Stand: 05.12.2026 · Status: **abgestimmt** (Fragen in Abschnitt 12 entschieden am 05.12.2026); A1 bis A3 für v0.15.0, A4 bis A6 später, Etappen noch ohne Issues · Backlog: B-187
+Stand: 05.12.2026 · Status: **abgestimmt** (Fragen in Abschnitt 12 entschieden am 05.12.2026); A1 bis A3 für v0.15.0 (Etappen-Issues angelegt am 05.12.2026), A4 bis A6 später, noch ohne Issues · Backlog: B-187
 (EdElling/SAFT-XT-planung#13, Konzept #77) · Bezug: B-107 (Apps, [APPS.md](APPS.md)), B-186 (Profile, Nr. 35), B-020
 (Zeilenrechte, [ROW_ACCESS.md](ROW_ACCESS.md)), B-141 (App-Sicherung, [BACKUP_RESTORE.md](BACKUP_RESTORE.md) §9),
 B-142 (Prozesse, [PROCESSES.md](PROCESSES.md) Frage 7) · Architekturentscheidungen: Nr. 58 vorgesehen (Abschnitt 11, Eintrag mit A1)
@@ -208,8 +208,8 @@ Sitzung der Etappe.
 | **A5 Protokoll und Ansicht als Rolle** | `app_id` am Protokolleintrag (Migration, Nachtrag als Arbeit), Änderungsprotokoll und Widgets „Letzte Änderungen“ und „Aufgaben“ je App, „Ansicht als Rolle“ für Rollen der eigenen App | L |
 | **A6 Verbindungen freigeben** | Datenbankverbindungen für Apps freigeben (Migration), Auswahl in „Tabelle anbinden“; Vorlage für REST-Verbindungen | M |
 
-A1 bis A3 sind der Kern und gehören in ein Release (v0.15.0, vor P1a der Prozesse); erst mit A3 lässt sich die Verwaltung einer App wirklich
-abgeben. A4 bis A6 sind je für sich nützlich. Wiederherstellen durch App-Administratoren gehört zu W3
+A1 bis A3 sind der Kern und gehören in ein Release (v0.15.0, vor P1a der Prozesse, das seit dem Entscheid vom
+05.12.2026 im selben Release folgt); erst mit A3 lässt sich die Verwaltung einer App wirklich abgeben. A4 bis A6 sind je für sich nützlich. Wiederherstellen durch App-Administratoren gehört zu W3
 (BACKUP_RESTORE.md), Prozesse zu P1a ff. (PROCESSES.md).
 
 ## 11. Architekturentscheidung

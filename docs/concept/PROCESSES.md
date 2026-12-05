@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 04.12.2026, Fragen 10–18 entschieden am selben Tag; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen noch ohne Issues · Backlog: B-142
+Stand: 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -684,7 +684,9 @@ Festgehalten am 04.12.2026 in `docs/ARCHITECTURE.de.md`/`.md`, umgesetzt ab den 
 ## 15. Etappen
 
 Jede Etappe ist in einer Sitzung abschliessbar; der Detailplan entsteht in deren Sitzung. Die Tabelle steht in der
-**Reihenfolge der Umsetzung** (Frage 38, entschieden 04.12.2026); Beginn nach v0.15.0. P1 ist für sich nützlich
+**Reihenfolge der Umsetzung** (Frage 38, entschieden 04.12.2026). **Entschieden 05.12.2026:** Beginn in v0.15.0,
+nicht danach: v0.15.0 enthält nach dem App-Administrator A1 bis A3 (APP_ADMIN.md) die Etappen P1a.1, P1a.2 und A1;
+P1b und P6a.1 folgen in v0.16.0. P1 ist für sich nützlich
 (Mahnlauf ohne Plugin) und legt Katalog, Definition, Instanz und Kopf so an, dass die späteren Etappen sie nur
 erweitern. A1 ist die Etappe aus AI_AGENTS.md §8.
 
@@ -723,8 +725,9 @@ P6a meint A1, P6a.1 und P6a.2, P6b meint P6b.1 und P6b.2. Aus Nr. 52 und Nr. 53 
 Trefferliste zu P1a.1, der Projektor und die Karten im Chat zu A1, die Auswahlkarte mit Rückfluss zu P6a.1.
 
 **Im Planungs-Repository:** P1 bis P5 und P7 sind Etappen von B-142 (EdElling/SAFT-XT-planung#27), A1, P6a.1, P6a.2,
-P6b.1 und P6b.2 Etappen von B-051 (#47). Issues entstehen erst, wenn eine Etappe einem Milestone zugeteilt wird. Später und
-an keine P-Etappe gebunden: lokales Modell und Datenstufe 3 (AI_AGENTS A5, B-052), Dokumente lokal (A4).
+P6b.1 und P6b.2 Etappen von B-051 (#47). Ein Issue entsteht erst, wenn die Umsetzung der Etappe unmittelbar bevorsteht
+(Entscheid 05.12.2026), nicht schon mit der Zuteilung zu einem Milestone; bis dahin führt die Beschreibung des
+Milestones die Reihenfolge. Später und an keine P-Etappe gebunden: lokales Modell und Datenstufe 3 (AI_AGENTS A5, B-052), Dokumente lokal (A4).
 
 **Prüfstein für den Assistenten (vermerkt 04.12.2026, B-214, EdElling/SAFT-XT-planung#164):** Zum Erproben des Assistenten
 an der Grenze zwischen Zusammensetzen und Fachlogik (Fragen 41 bis 43) soll eine Demo-App in ihrem Plugin um genügend
@@ -738,7 +741,7 @@ Frage 8), weil sie Katalog, Instanz und Kopf anlegen, auf denen Regeln und Proze
 
 **Abhängigkeiten aus v0.14.0:** vor P1a.1 nichts zwingend. B-172 (#20, Feldbeschreibung) vor A1. #77
 (App-Administrator, [APP_ADMIN.md](APP_ADMIN.md), abgestimmt 05.12.2026): Die Rechte der Prozesse werden App-Rechte;
-die Etappen A1 bis A3 liegen vor P1a (v0.15.0). #54 (Web-Cron) vor dem Zeitplan in P1b und vor P3. #81 (i18n E3) vor P5. #12 (Rollen ohne App)
+die Etappen A1 bis A3 des App-Administrators liegen vor P1a, im selben Release v0.15.0. #54 (Web-Cron) vor dem Zeitplan in P1b und vor P3. #81 (i18n E3) vor P5. #12 (Rollen ohne App)
 blockiert nichts.
 
 ## 16. Offene Fragen
@@ -863,7 +866,8 @@ der Sitzung der genannten Etappe entschieden.
     P1a.2 → A1 → P1b → P6a.1 → P6b.1 → P2 → P3 → P4 → P6a.2 → P5 → P6b.2 → P7; P5 erst nach P6a.1 (P6b am selben Tag
     geteilt, P6b.1 nach P6a.1). A1 nimmt B-211 (#161) und
     B-128 (#34) auf. Verworfen: Regeln (P2) vor dem Assistenten, weil ein Modell Format und Prüfer dann erst nach
-    einer weiteren Erweiterung des Formats erprobte. Beginn nach v0.15.0 (15).
+    einer weiteren Erweiterung des Formats erprobte. Beginn zuerst nach v0.15.0 vorgesehen; **entschieden
+    05.12.2026:** Beginn in v0.15.0 mit P1a.1, P1a.2 und A1 (15).
 39. **Autonomie-Stufe C:** der „Auftrag“ als freigegebener Rahmen (AI_AGENTS.md §13.6). Zurückgestellt; setzt P1b
     (Rücknahme) voraus und präzisiert Nr. 47 (jeder Schritt bleibt eine geprüfte Definition, angehängt an die Instanz).
 40. **Regel mit Auslöser `manual` (P2):** RULES.md §4.1 nennt den Knopf in der Datenzeile und die Sammelaktion; eine

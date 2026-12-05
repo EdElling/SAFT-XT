@@ -1012,7 +1012,7 @@ Damit die Szenarien etwas prüfen, müssen die Daten **bestimmt, gross genug und
 ## 14. Ausbauschritte
 
 Vorschlag einer Reihenfolge; jeder Schritt ist für sich nützlich und führt die Handbücher der Demo nach. Die
-Zuordnung zu Milestones und zu den Etappen aus PROCESSES.md folgt, wenn diese beginnen (nach v0.15.0).
+Zuordnung zu Milestones und zu den Etappen aus PROCESSES.md folgt, wenn diese beginnen (ab v0.15.0, PROCESSES.md §15).
 
 | Schritt | Inhalt | Macht vorführbar |
 |---|---|---|
