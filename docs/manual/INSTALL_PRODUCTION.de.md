@@ -147,6 +147,10 @@ DB_SSLMODE=prefer               # require, wenn die Datenbank auf einem anderen 
 SESSION_SECURE_COOKIE=true      # Sitzungs-Cookie nur über HTTPS
 TRUSTED_PROXIES=                # nur bei Load Balancer des Hosters, siehe unten
 
+SESSION_DRIVER=database         # mit einem einzigen Webserver besser file, siehe unten
+CACHE_STORE=database            # mit einem einzigen Webserver besser file, siehe unten
+SETTINGS_CACHE_ENABLED=true     # globale Einstellungen im Cache halten
+
 MAIL_MAILER=smtp
 MAIL_HOST=<smtp-server des hosters>
 MAIL_PORT=587
@@ -164,6 +168,21 @@ Sie bei `TRUSTED_PROXIES` die Adressen des Proxys ein, z. B. `10.0.0.0/8` (mehre
 erzeugt SAFT Links mit `https://` und protokolliert die echte IP-Adresse der Benutzer. `*` vertraut jedem direkt
 anfragenden Rechner – das ist nur sicher, wenn Ihr Server ausschliesslich über den Proxy erreichbar ist. Ohne Proxy
 bleibt der Wert leer.
+
+**Sitzungen und Cache:** Ausgeliefert liegen Anmeldesitzungen und Cache (Rechte, Einstellungen, Sperren) in der
+Datenbank. Das kostet bei jedem Aufruf mehrere Abfragen und fällt auf, sobald die Datenbank auf einem anderen Rechner
+liegt als der Webserver – bei Webspace ist das die Regel.
+
+- **Ein Webserver** (Webspace, Managed Server, einzelner eigener Server): `SESSION_DRIVER=file`, `CACHE_STORE=file`
+  und `SETTINGS_CACHE_ENABLED=true`. Sitzungen und Cache liegen dann unter `storage/framework`; der Ordner muss für
+  den Webserver und für den Benutzer, der `php artisan` und den Cron ausführt, beschreibbar sein.
+- **Mehrere Webserver** hinter einem Load Balancer brauchen Sitzungen und Cache gemeinsam: `database` (Vorgabe) oder
+  `redis`, nie `file` – sonst ist man nach dem Wechsel auf den anderen Server abgemeldet, und geänderte Rechte oder
+  Einstellungen gelten nur auf einem Teil der Server. `SETTINGS_CACHE_ENABLED=true` bleibt auch hier sinnvoll.
+
+Ein Wechsel von `SESSION_DRIVER` meldet alle angemeldeten Personen einmal ab. Nach dem Wechsel von `CACHE_STORE`
+`php artisan optimize` ausführen (Schritt 5). `php artisan migrate` verwirft die Einstellungen im Cache selbst; wer
+Einstellungen an SAFT vorbei in der Datenbank ändert, ruft danach `php artisan cache:clear` auf.
 
 Danach die Datei vor anderen Benutzern des Servers schützen:
 
@@ -429,6 +448,9 @@ APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://saft.example.ch
 SESSION_SECURE_COOKIE=true
+SESSION_DRIVER=file
+CACHE_STORE=file
+SETTINGS_CACHE_ENABLED=true
 
 DB_CONNECTION=mariadb
 MARIADB_HOST=database-5011111111.webspace-host.com

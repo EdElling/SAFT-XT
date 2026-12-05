@@ -146,6 +146,10 @@ DB_SSLMODE=prefer               # require if the database runs on another machin
 SESSION_SECURE_COOKIE=true      # session cookie over HTTPS only
 TRUSTED_PROXIES=                # only with the provider's load balancer, see below
 
+SESSION_DRIVER=database         # with a single web server better file, see below
+CACHE_STORE=database            # with a single web server better file, see below
+SETTINGS_CACHE_ENABLED=true     # keep the global settings in the cache
+
 MAIL_MAILER=smtp
 MAIL_HOST=<provider's SMTP server>
 MAIL_PORT=587
@@ -162,6 +166,21 @@ ADMIN_PASSWORD=                 # leave empty: SAFT creates a password and shows
 addresses of the proxy in `TRUSTED_PROXIES`, e.g. `10.0.0.0/8` (several separated by commas). Only then does SAFT
 create links with `https://` and record the users' real IP addresses. `*` trusts any directly calling machine – this
 is only safe if your server can be reached exclusively through the proxy. Without a proxy, leave the value empty.
+
+**Sessions and cache:** As delivered, login sessions and the cache (permissions, settings, locks) are kept in the
+database. That costs several queries on every request and becomes noticeable as soon as the database runs on a
+different machine than the web server – which is the rule with webspace.
+
+- **One web server** (webspace, managed server, a single server of your own): `SESSION_DRIVER=file`,
+  `CACHE_STORE=file` and `SETTINGS_CACHE_ENABLED=true`. Sessions and cache are then kept under `storage/framework`;
+  the folder must be writable for the web server and for the user who runs `php artisan` and cron.
+- **Several web servers** behind a load balancer need shared sessions and a shared cache: `database` (default) or
+  `redis`, never `file` – otherwise users are signed out when they reach the other server, and changed permissions or
+  settings apply on some of the servers only. `SETTINGS_CACHE_ENABLED=true` remains useful here as well.
+
+Changing `SESSION_DRIVER` signs out everyone who is signed in, once. After changing `CACHE_STORE`, run
+`php artisan optimize` (step 5). `php artisan migrate` discards the cached settings itself; if you change settings in
+the database bypassing SAFT, run `php artisan cache:clear` afterwards.
 
 Then protect the file from other users of the server:
 
@@ -425,6 +444,9 @@ APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://saft.example.com
 SESSION_SECURE_COOKIE=true
+SESSION_DRIVER=file
+CACHE_STORE=file
+SETTINGS_CACHE_ENABLED=true
 
 DB_CONNECTION=mariadb
 MARIADB_HOST=database-5011111111.webspace-host.com
