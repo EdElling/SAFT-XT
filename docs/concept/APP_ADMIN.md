@@ -1,9 +1,9 @@
 # Konzept: App-Administrator (delegierte Verwaltung je App) in SAFT XT
 
-Stand: 05.12.2026 · Status: **Entwurf zur Diskussion** (Vorschläge, Fragen in Abschnitt 12 offen) · Backlog: B-187
+Stand: 05.12.2026 · Status: **abgestimmt** (Fragen in Abschnitt 12 entschieden am 05.12.2026); A1 bis A3 für v0.15.0, A4 bis A6 später, Etappen noch ohne Issues · Backlog: B-187
 (EdElling/SAFT-XT-planung#13, Konzept #77) · Bezug: B-107 (Apps, [APPS.md](APPS.md)), B-186 (Profile, Nr. 35), B-020
 (Zeilenrechte, [ROW_ACCESS.md](ROW_ACCESS.md)), B-141 (App-Sicherung, [BACKUP_RESTORE.md](BACKUP_RESTORE.md) §9),
-B-142 (Prozesse, [PROCESSES.md](PROCESSES.md) Frage 7) · Architekturentscheidungen: Vorschlag Nr. 58 (Abschnitt 11)
+B-142 (Prozesse, [PROCESSES.md](PROCESSES.md) Frage 7) · Architekturentscheidungen: Nr. 58 vorgesehen (Abschnitt 11, Eintrag mit A1)
 
 ## 1. Ziel
 
@@ -36,9 +36,9 @@ Einstellungen bleiben gemeinsam; App-Administratoren derselben Organisation dür
 Folge: Wer heute `roles.update` oder `users.update` hat, ist praktisch Administrator der ganzen Installation. Eine
 Verwaltung „nur für meine App“ lässt sich nicht einrichten.
 
-## 3. Entscheidungen (Vorschlag)
+## 3. Entscheidungen
 
-| Frage | Vorschlag |
+| Frage | Entscheidung |
 |---|---|
 | Was ist ein App-Administrator? | Eine Person mit einer Rolle der App X, die Verwaltungsrechte enthält. Kein Kennzeichen, kein eigener Rollentyp. Die Rechte bleiben einzeln vergebbar: Eine Rolle „Gestalter“ (Tabellen, Menüs, Auswertungen) ist ebenso möglich wie „App-Administrator“ (zusätzlich Rollen und Mitglieder). |
 | Wo endet ein Recht? | **Eine Rolle der App X wirkt nur in X.** Verwaltungsrechte gelten für Objekte mit `app_id = X`, geprüft über `AppPermissions` statt `$user->can()`. Dasselbe Recht in einem **Profil** (Rolle ohne App, Nr. 35) gilt in allen Apps: das ist die zentrale Administration ohne Super-Admin, wie heute. |
@@ -172,7 +172,7 @@ Rechte ändern können, und umgekehrt.
 |---|---|
 | Benutzerkonten, Anmeldung, SSO, Sitzungen | ein Konto gilt für alle Apps |
 | Einstellungen (ausser Briefpapier je App, heute schon `documents.manage`) | gelten für die Installation |
-| **Datenbankverbindungen** | Eine Verbindung öffnet eine ganze fremde Datenbank. Dürfte ein App-Administrator jede Verbindung wählen, käme er an Daten ausserhalb seiner App. Vorschlag: Die zentrale Verwaltung **gibt eine Verbindung für Apps frei** (Etappe A6); „Tabelle anbinden“ bietet in App X nur freigegebene Verbindungen an. Bis dahin braucht das Anbinden zusätzlich `database_connections.view`, also ein Profil. Dasselbe gilt später für REST-Verbindungen ([REST_CONNECTIONS.md](REST_CONNECTIONS.md)). |
+| **Datenbankverbindungen** | Eine Verbindung öffnet eine ganze fremde Datenbank. Dürfte ein App-Administrator jede Verbindung wählen, käme er an Daten ausserhalb seiner App. Die zentrale Verwaltung **gibt eine Verbindung für Apps frei** (Etappe A6); „Tabelle anbinden“ bietet in App X nur freigegebene Verbindungen an. Bis dahin braucht das Anbinden zusätzlich `database_connections.view`, also ein Profil. Dasselbe gilt später für REST-Verbindungen ([REST_CONNECTIONS.md](REST_CONNECTIONS.md)). |
 | Plugins ein- und ausschalten | Code läuft plattformweit, keine Abschottung möglich (APPS.md §3) |
 | Systemprotokoll, System-Aufgaben, Vollsicherung | betreffen den Betrieb |
 | **Änderungsprotokoll** | Einträge tragen heute keine App und enthalten Werte aller Apps. Je App erst mit Etappe A5 (Spalte `app_id` am Eintrag, Nachtrag für den Bestand); bis dahin Systemrecht. Der **Verlauf am Datensatz** (Nr. 30) folgt schon heute den Datenrechten und ist nicht betroffen. |
@@ -190,11 +190,11 @@ typische Rolle „admin“ ist deshalb eine Rolle mit App und enthält Systemrec
 - **App-Rechte in Rollen mit App:** gelten nach dem Update nur noch in der App der Rolle. Bei einer App ändert sich
   nichts. Bei mehreren Apps ist das eine **Einengung**; die Migration schreibt die betroffenen Rollen ins
   Systemprotokoll, die Release-Notes nennen es, und wer die bisherige Reichweite will, kopiert die Rolle als Profil
-  (übernimmt nur die Funktionsrechte, Nr. 35). Alternative in Frage 3.
+  (übernimmt nur die Funktionsrechte, Nr. 35). Entschieden mit Frage 3.
 - **App-Definition `saft-app/1`:** Format unverändert. Rollen einer Definition enthalten nach A2 keine Systemrechte
   mehr; ältere Pakete bleiben einspielbar, ihre Systemrechte werden verworfen.
 
-## 10. Etappen (Vorschlag)
+## 10. Etappen
 
 Jede Etappe engt gegenüber heute ein; kein Zwischenstand ist offener als der vorherige. Den Detailplan macht die
 Sitzung der Etappe.
@@ -208,11 +208,11 @@ Sitzung der Etappe.
 | **A5 Protokoll und Ansicht als Rolle** | `app_id` am Protokolleintrag (Migration, Nachtrag als Arbeit), Änderungsprotokoll und Widgets „Letzte Änderungen“ und „Aufgaben“ je App, „Ansicht als Rolle“ für Rollen der eigenen App | L |
 | **A6 Verbindungen freigeben** | Datenbankverbindungen für Apps freigeben (Migration), Auswahl in „Tabelle anbinden“; Vorlage für REST-Verbindungen | M |
 
-A1 bis A3 sind der Kern und gehören in ein Release; erst mit A3 lässt sich die Verwaltung einer App wirklich
+A1 bis A3 sind der Kern und gehören in ein Release (v0.15.0, vor P1a der Prozesse); erst mit A3 lässt sich die Verwaltung einer App wirklich
 abgeben. A4 bis A6 sind je für sich nützlich. Wiederherstellen durch App-Administratoren gehört zu W3
 (BACKUP_RESTORE.md), Prozesse zu P1a ff. (PROCESSES.md).
 
-## 11. Vorgeschlagene Architekturentscheidung
+## 11. Architekturentscheidung
 
 **Nr. 58 Eine Rolle wirkt in ihrer App; Systemrechte nur im Profil.** Jedes Recht gehört zu einer von drei Klassen
 (App, System, persönlich), festgehalten in `PermissionScopes`. App-Rechte werden nie mit `can()` allein geprüft,
@@ -226,32 +226,35 @@ Systemrechte in Rollen mit App, Installer verwirft Systemrechte; Plugin-API unve
 
 Wird mit Etappe A1 in `docs/ARCHITECTURE.de.md` und `docs/ARCHITECTURE.md` angehängt.
 
-## 12. Offene Fragen
+## 12. Fragen
+
+Entschieden am 05.12.2026, alle wie vorgeschlagen (die Fragen bleiben zur Nachvollziehbarkeit stehen):
 
 1. **Grenze App statt einzelnes Recht:** Einverstanden, dass ein App-Administrator mit „Rollen“ sich alle Rechte der
-   eigenen App geben kann, auch auf alle Daten? **Vorschlag:** ja (Abschnitt 3).
+   eigenen App geben kann, auch auf alle Daten? **Entschieden:** ja (Abschnitt 3).
 2. **Systemrechte nur im Profil:** Einverstanden mit dem strengen Schnitt und der Migration, die bestehende Rollen in
    Rolle und Profil `<rolle>-system` teilt? Alternative: Systemrechte bleiben in Rollen mit App wirksam und sind nur
    für App-Administratoren unsichtbar; dann dürften solche Rollen von ihnen nicht zugewiesen werden, eine zusätzliche
-   Regel. **Vorschlag:** strenger Schnitt.
+   Regel. **Entschieden:** strenger Schnitt.
 3. **App-Rechte bei mehreren Apps:** einengen auf die App der Rolle (mit Hinweis), oder den bisherigen Stand erhalten,
-   indem die Migration auch die Verwaltungsrechte in das Profil verschiebt? **Vorschlag:** einengen; eine „Rolle der
+   indem die Migration auch die Verwaltungsrechte in das Profil verschiebt? **Entschieden:** einengen; eine „Rolle der
    App Lager“ soll nach dem Update tun, was ihr Name sagt.
 4. **Mitglieder:** Darf ein App-Administrator beim Hinzufügen alle aktiven Personen der Installation nach Name und
-   E-Mail durchsuchen? Alternative: nur Treffer bei vollständiger E-Mail-Adresse. **Vorschlag:** Suche über alle, es
+   E-Mail durchsuchen? Alternative: nur Treffer bei vollständiger E-Mail-Adresse. **Entschieden:** Suche über alle, es
    ist eine Organisation.
 5. **Neue Konten:** bleibt es dabei, dass App-Administratoren keine Konten anlegen (auch nicht „einladen“)?
-   **Vorschlag:** ja; eine Einladung wäre ein eigenes Thema.
-6. **Angebundene Tabellen:** Verbindungen je App freigeben (A6), bis dahin Anbinden nur mit Profil? **Vorschlag:** ja.
+   **Entschieden:** ja; eine Einladung wäre ein eigenes Thema.
+6. **Angebundene Tabellen:** Verbindungen je App freigeben (A6), bis dahin Anbinden nur mit Profil? **Entschieden:** ja.
 7. **Änderungsprotokoll je App:** mit `app_id` am Eintrag in A5, bis dahin zentral? Der Nachtrag für den Bestand ist
-   bei grossen Protokollen eine längere Arbeit. **Vorschlag:** ja, Nachtrag als Arbeit.
-8. **„Ansicht als Rolle“ für App-Administratoren:** nur Rollen der eigenen App, mit Person? **Vorschlag:** ja, in A5.
-9. **Aktualisieren aus einem Paket** als App-Recht, oder zentral wie Installieren? **Vorschlag:** App-Recht.
-10. **Aktion „Administrator-Rolle anlegen“** in A4? **Vorschlag:** ja, sie macht das Einrichten zu einem Klick und
+   bei grossen Protokollen eine längere Arbeit. **Entschieden:** ja, Nachtrag als Arbeit.
+8. **„Ansicht als Rolle“ für App-Administratoren:** nur Rollen der eigenen App, mit Person? **Entschieden:** ja, in A5.
+9. **Aktualisieren aus einem Paket** als App-Recht, oder zentral wie Installieren? **Entschieden:** App-Recht.
+10. **Aktion „Administrator-Rolle anlegen“** in A4? **Entschieden:** ja, sie macht das Einrichten zu einem Klick und
     zeigt, welche Rechte dazugehören.
 11. **Release:** A1 bis A3 zusammen in welchem Release? Vorgänger im Plan sind v0.14.0 (dieses Konzept) und der
     Beginn der Prozesse nach v0.15.0; A1 sollte vor P1a liegen, damit „Prozesse: verwalten“ gleich als App-Recht
-    entsteht.
+    entsteht. **Entschieden:** vor P1a, also v0.15.0; A4 bis A6 später. Etappen-Issues entstehen
+    mit der Planung des Releases.
 
 ## 13. Abgrenzung
 

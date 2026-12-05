@@ -737,8 +737,8 @@ P1b (Zeitplan) und P6a/P6b (KI), R5 → P7. Die Reihenfolge R2/R3b ist damit ent
 Frage 8), weil sie Katalog, Instanz und Kopf anlegen, auf denen Regeln und Prozesse aufbauen.
 
 **Abhängigkeiten aus v0.14.0:** vor P1a.1 nichts zwingend. B-172 (#20, Feldbeschreibung) vor A1. #77
-(App-Administrator) entscheidet, wer Prozesse einer App verwaltet und Anträge prüft; bis dahin nur die
-Administration. #54 (Web-Cron) vor dem Zeitplan in P1b und vor P3. #81 (i18n E3) vor P5. #12 (Rollen ohne App)
+(App-Administrator, [APP_ADMIN.md](APP_ADMIN.md), abgestimmt 05.12.2026): Die Rechte der Prozesse werden App-Rechte;
+die Etappen A1 bis A3 liegen vor P1a (v0.15.0). #54 (Web-Cron) vor dem Zeitplan in P1b und vor P3. #81 (i18n E3) vor P5. #12 (Rollen ohne App)
 blockiert nichts.
 
 ## 16. Offene Fragen
@@ -762,8 +762,9 @@ der Sitzung der genannten Etappe entschieden.
 6. **Import:** **Entschieden 04.12.2026:** Regeln laufen beim Import wie bei jeder Änderung; Administratoren können sie
    im Import-Dialog ausschalten.
 7. **Wer bearbeitet Regeln und Prozesse?** **Richtung entschieden 04.12.2026:** Recht *Prozesse: verwalten* je App,
-   dazu *Prozesse: überwachen* und ein Recht je Definition zum Starten. Ob App-Verantwortliche es ohne
-   Systemadministration bekommen, entscheidet das Konzept App-Administrator (#77); bis dahin nur Administration.
+   dazu *Prozesse: überwachen* und ein Recht je Definition zum Starten. **Entschieden 05.12.2026**
+   ([APP_ADMIN.md](APP_ADMIN.md) §4): Es sind App-Rechte; App-Verantwortliche bekommen sie über eine Rolle ihrer App,
+   ohne Systemadministration. Wirkungen nach aussen brauchen eine für die App freigegebene Verbindung.
 8. **Läufe ohne Queue-Worker:** **Entschieden 04.12.2026:** von Hand über die Schritte der Arbeit mit offener Seite;
    zeitgesteuert und ohne Seite über Cron bzw. Web-Cron (#54); kein Worker vorausgesetzt (7.8).
 9. **Rückgängig eines Laufs:** **Richtung entschieden 27.11.2026**, nachgeführt 04.12.2026: über den Kopf je Kennung
