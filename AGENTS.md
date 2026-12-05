@@ -125,3 +125,5 @@ parallel starten: sie teilen die Testdatenbank.
   `gh issue list -R EdElling/SAFT-XT-planung --milestone vX.Y.Z --state all`.
 - Nach dem Release: noch offene, erledigte Issues des Milestones schliessen (auf das automatische Schliessen über
   `Fixes` aus einem anderen Repository nicht verlassen), den Milestone schliessen und den nächsten anlegen; Offenes in den nächsten Milestone verschieben.
+- Am Ende des Releases, nach dem Veröffentlichen: `METRICS.md` und `METRICS.de.md` mit Stand, Version und Commit neu
+  erheben (Befehle am Ende des Dokuments) und auf `main` committen.
