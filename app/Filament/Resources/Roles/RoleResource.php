@@ -8,7 +8,10 @@ use App\Apps\AppPermissions;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Roles\Pages\CreateRole;
 use App\Filament\Resources\Roles\Pages\EditRole;
+use App\Filament\Resources\Roles\Pages\ListAppMembers;
 use App\Filament\Resources\Roles\Pages\ListRoles;
+use App\Filament\Resources\Roles\Pages\ViewRole;
+use App\Filament\Resources\Roles\RelationManagers\MembersRelationManager;
 use App\Filament\Resources\Roles\Schemas\RoleForm;
 use App\Filament\Resources\Roles\Tables\RolesTable;
 use App\Filament\Support\LocalizedTitleCase;
@@ -60,6 +63,7 @@ class RoleResource extends Resource
     public static function getRelations(): array
     {
         return [
+            MembersRelationManager::class,
             ActivitiesRelationManager::class,
         ];
     }
@@ -69,6 +73,8 @@ class RoleResource extends Resource
         return [
             'index' => ListRoles::route('/'),
             'create' => CreateRole::route('/create'),
+            'members' => ListAppMembers::route('/members'),
+            'view' => ViewRole::route('/{record}'),
             'edit' => EditRole::route('/{record}/edit'),
         ];
     }

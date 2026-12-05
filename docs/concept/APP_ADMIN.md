@@ -1,6 +1,6 @@
 # Konzept: App-Administrator (delegierte Verwaltung je App) in SAFT XT
 
-Stand: 05.12.2026 · Status: **abgestimmt** (Fragen in Abschnitt 12 entschieden am 05.12.2026); **A1 umgesetzt** am 05.12.2026 (#170, Architekturentscheidung Nr. 60), **A2 umgesetzt** am 05.12.2026 (#171), A3 für v0.15.0, A4 bis A6 später, noch ohne Issues · Backlog: B-187
+Stand: 05.12.2026 · Status: **abgestimmt** (Fragen in Abschnitt 12 entschieden am 05.12.2026); **A1 umgesetzt** am 05.12.2026 (#170, Architekturentscheidung Nr. 60), **A2 umgesetzt** am 05.12.2026 (#171), **A3 umgesetzt** am 05.12.2026 (#172), A4 bis A6 später, noch ohne Issues · Backlog: B-187
 (EdElling/SAFT-XT-planung#13, Konzept #77) · Bezug: B-107 (Apps, [APPS.md](APPS.md)), B-186 (Profile, Nr. 35), B-020
 (Zeilenrechte, [ROW_ACCESS.md](ROW_ACCESS.md)), B-141 (App-Sicherung, [BACKUP_RESTORE.md](BACKUP_RESTORE.md) §9),
 B-142 (Prozesse, [PROCESSES.md](PROCESSES.md) Frage 7) · Architekturentscheidungen: Nr. 60 (Abschnitt 11; die vorgesehene Nr. 58 ging an den Web-Cron)
@@ -253,6 +253,26 @@ die Umsetzung (Trait `ChecksAppPermissions`, `AppPermissions::scope()`, `StoresI
 - Die Trennung von Rollen und Profilen in der Oberfläche (eigene Liste „Profile“, gruppierte Auswahl in „Ansicht als
   Rolle“) folgt als B-220 (EdElling/SAFT-XT-planung#173) nach A3.
 - Inventur: `Role` auf Stand A1 mit `RoleBoundaryTest`; im Architekturtest bleiben nur die Ausnahmen der Seite „Apps“ (A4).
+
+**Umsetzung A3 (05.12.2026, #172):** wie in Abschnitt 7, mit diesen Präzisierungen:
+
+- **`App\Apps\AssignableRoles`** entscheidet an einer Stelle, welche Rollen eine Person zuweisen und entziehen darf:
+  `roles.assign` in der App der Rolle (`AppPermissions::can`), Profile also nur zentral, `super-admin` nur der
+  Super-Admin. Geprüft wird auf dem Server jede hinzugefügte und jede entfernte Rolle (403).
+- **Migration 116** legt `roles.assign` an und gibt es jedem Profil mit `users.update` und jeder Person, die
+  `users.update` direkt hat; Rollen mit App enthalten seit Migration 115 kein `users.update`.
+- **Reiter „Mitglieder“** (`MembersRelationManager`) nur an Rollen mit App, sichtbar mit `roles.view`, Ändern mit
+  `roles.assign`. „Zuweisen“ braucht zum Öffnen der Rollen zusätzlich „Anzeigen“ (keine Änderung an der Navigation).
+  Neue Seite **„Ansehen“** (`ViewRole`, Formular nur lesend) für Personen ohne `roles.update`. „Person hinzufügen“ ist
+  eine eigene Aktion statt Filaments AttachAction, deren Auswahl auf PostgreSQL an JSON-Spalten scheitert.
+  Super-Admin-Konten ändert nur ein Super-Admin (wie `UserPolicy`). Ein gelber Hinweis erscheint, wenn ein Identity
+  Provider mit Rollenabgleich die Rolle zuordnet (Entscheid 05.12.2026).
+- **Protokoll** nur an der Person (`logRelationChange('roles', …)` mit auslösender Person), wie im Benutzerformular.
+- **„Personen der App“** als Seite der Rollenverwaltung (`/admin/roles/members`, ohne Menüeintrag), erreichbar aus der
+  Rollenliste; mit A4 verlinkt die Seite „Apps“ dorthin.
+- **Benutzerformular:** Auswahl nur zuweisbarer Rollen; übrige Rollen der Person bleiben erhalten und stehen als Text
+  darunter. Die Gliederung nach Profilen und Apps folgt mit B-220 (EdElling/SAFT-XT-planung#173).
+- **Standardrolle:** zuweisbar wie jede Rolle; nur ihre Rechte ändert allein die zentrale Verwaltung (A2).
 
 ## 12. Fragen
 

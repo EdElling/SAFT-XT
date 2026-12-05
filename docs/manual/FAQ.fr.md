@@ -59,6 +59,7 @@
    - [Que sont les nouveaux profils comme admin-system ?](#que-sont-les-nouveaux-profils-comme-admin-system-)
    - [Dans l’administration, je ne vois que les entrées d’une app.](#dans-ladministration-je-ne-vois-que-les-entrées-dune-app)
    - [Pourquoi les droits utilisateurs manquent-ils dans un rôle de mon app ?](#pourquoi-les-droits-utilisateurs-manquent-ils-dans-un-rôle-de-mon-app-)
+   - [Comment donner un rôle de mon app à des personnes ?](#comment-donner-un-rôle-de-mon-app-à-des-personnes-)
 
 ---
 ## Questions fréquentes
@@ -441,3 +442,10 @@ Utilisateurs, paramètres, connexions de base de données, plugins et journaux s
 que par un profil (un rôle sans app) et ne figurent donc pas sous « Autorisations » pour un rôle avec app. Si un profil
 a de tels droits et que vous lui choisissez une app, l’enregistrement les supprime (remarque jaune). Qui gère les rôles
 d’une app n’attribue que des droits de cette app. Voir [Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).
+
+### Comment donner un rôle de mon app à des personnes ?
+
+Ouvrez le rôle sous *Rôles* et choisissez « Ajouter une personne » dans l’onglet **Membres** ; la recherche porte sur
+toutes les personnes actives, par nom ou e-mail. Il vous faut le droit « Rôles : attribuer » dans cette app (en plus de
+« Rôles : afficher »). Seule l’administration centrale peut créer des comptes. **Personnes de l’app** au-dessus de la
+liste des rôles montre qui a quel rôle. Voir [Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).

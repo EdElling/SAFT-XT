@@ -59,6 +59,7 @@
    - [Was sind die neuen Profile wie admin-system?](#was-sind-die-neuen-profile-wie-admin-system)
    - [In der Verwaltung sehe ich nur die Einträge einer App.](#in-der-verwaltung-sehe-ich-nur-die-einträge-einer-app)
    - [Warum fehlen in einer Rolle meiner App die Benutzerrechte?](#warum-fehlen-in-einer-rolle-meiner-app-die-benutzerrechte)
+   - [Wie gebe ich Personen eine Rolle meiner App?](#wie-gebe-ich-personen-eine-rolle-meiner-app)
 
 ---
 ## Häufige Fragen
@@ -433,3 +434,10 @@ Benutzer, Einstellungen, Datenbankverbindungen, Plugins und Protokolle sind Syst
 Profil (eine Rolle ohne App) und stehen deshalb bei einer Rolle mit App nicht unter „Berechtigungen“. Hat ein Profil
 solche Rechte und wählen Sie dafür eine App, entfernt das Speichern sie (gelber Hinweis). Wer die Rollen einer App
 verwaltet, vergibt nur Rechte dieser App. Siehe [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).
+
+### Wie gebe ich Personen eine Rolle meiner App?
+
+Öffnen Sie unter *Rollen* die Rolle und wählen Sie im Reiter **Mitglieder** „Person hinzufügen“; gesucht wird unter
+allen aktiven Personen nach Name oder E-Mail. Dafür brauchen Sie das Recht „Rollen: zuweisen“ in dieser App (dazu
+„Rollen: anzeigen“). Konten anlegen kann nur die zentrale Verwaltung. Wer welche Rolle hat, zeigt **Personen der App**
+über der Rollenliste. Siehe [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).

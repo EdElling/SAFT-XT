@@ -75,7 +75,10 @@ Anche qui elenchi e tabelle sono larghi solo quanto le loro colonne (vedere [Gui
   ricevere volutamente un nuovo account tramite SSO.
 
 Regole di protezione: nessuno può eliminare o disattivare sé stesso. Gli account super-admin possono essere modificati
-solo da super-admin, e agli altri utenti il ruolo `super-admin` non viene nemmeno proposto.
+solo da super-admin, e agli altri utenti il ruolo `super-admin` non viene nemmeno proposto. La
+selezione dei ruoli propone solo i ruoli che potete assegnare (diritto «Ruoli: assegnare», per i profili tramite un
+profilo); gli altri ruoli della persona sono elencati sotto come «Altri ruoli (modificabili solo dall’amministrazione
+centrale)» e vengono mantenuti al salvataggio.
 
 ## 2. Ruoli e diritti
 
@@ -242,6 +245,24 @@ diritti di sistema che il salvataggio rimuove (al contrario, salvare un profilo 
 sulle righe e voci di menu nascoste). La copia riprende solo i diritti che appartengono all’app di destinazione.
 Restano protetti *super-admin* (non modificabile) e il ruolo predefinito dei nuovi utenti: non eliminabile e
 modificabile solo con i diritti «Ruoli» tramite un profilo, perché ogni nuovo account lo riceve.
+
+**Membri di un ruolo** (B-187 A3): chi può dare alle persone ruoli dell’app lo stabilisce un diritto proprio **«Ruoli:
+assegnare»**, distinto da «Ruoli: modificare» – chi assegna non deve poter cambiare diritti, e viceversa; per aprire i
+ruoli serve inoltre «Ruoli: visualizzare». La scheda **Membri** sotto un ruolo con app mostra le sue persone con nome ed
+e-mail. **Aggiungi persona** cerca tra tutte le persone attive per nome o e-mail, **Rimuovi** toglie il ruolo; chi
+rimuove sé stesso riceve un avviso apposito, perché poi solo l’amministrazione centrale può annullarlo. Assegnazione e
+rimozione figurano nel registro delle modifiche della persona con l’autore. Con «Ruoli: assegnare» in un ruolo
+dell’app *Magazzino* assegnate solo ruoli di *Magazzino* – mai profili, mai *super-admin*, mai ruoli di altre app; gli
+account super-admin li modifica solo un super-admin. Chi può vedere il ruolo ma non modificarlo lo apre con
+**Visualizza** e lì gestisce i membri. Se un provider di identità con sincronizzazione dei ruoli assegna il ruolo in base
+ai gruppi, un avviso giallo lo segnala: il prossimo accesso della persona riallinea il ruolo ai gruppi. Creare, bloccare
+ed eliminare account, password, collegamenti SSO e associazioni SSO restano all’amministrazione centrale; le nuove
+persone ricevono il ruolo predefinito, il ruolo dell’app lo assegnate in seguito. Con l’aggiornamento a 0.15 ogni profilo
+con «Utenti: modificare» riceve anche «Ruoli: assegnare».
+
+**Persone dell’app:** il pulsante **Persone dell’app** sopra l’elenco dei ruoli mostra chi ha quale ruolo di un’app
+(nome, e-mail, ruoli dell’app, attivo) – per gli amministratori di app al posto dell’elenco utenti, solo per le app in
+cui hanno «Ruoli: visualizzare». Le modifiche si fanno nella scheda «Membri» del ruolo.
 
 ## 3. Menu
 
@@ -2267,6 +2288,7 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Ruoli: creare | creare nuovi ruoli e copiare ruoli |
 | Ruoli: modificare | modificare diritti, diritti sui dati e voci di menu di un ruolo; in un ruolo con app solo diritti di quell’app, mai diritti di sistema; il ruolo predefinito solo tramite un profilo |
 | Ruoli: eliminare | eliminare ruoli (non *super-admin* né il ruolo predefinito) |
+| Ruoli: assegnare | dare ruoli alle persone e toglierli (scheda «Membri», selezione dei ruoli nel modulo utente); in un ruolo con app solo ruoli di quell’app, i profili solo tramite un profilo, mai *super-admin* |
 | Provider di identità: visualizzare | vedere i provider per l’accesso tramite SSO |
 | Provider di identità: creare / modificare / eliminare | configurare, modificare, rimuovere provider (Entra ID, SAML) |
 | Impostazioni di autenticazione: visualizzare / modificare | modalità di accesso (locale, SSO, entrambi), obbligo di due fattori, accesso di emergenza, ruolo predefinito dei nuovi utenti, «Password dimenticata» |

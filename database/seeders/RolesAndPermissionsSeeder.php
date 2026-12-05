@@ -16,7 +16,7 @@ class RolesAndPermissionsSeeder extends Seeder
     /** @var array<string, list<string>> Ressource => Aktionen */
     private const array PERMISSIONS = [
         'users' => ['view', 'create', 'update', 'delete'],
-        'roles' => ['view', 'create', 'update', 'delete'],
+        'roles' => ['view', 'create', 'update', 'delete', 'assign'],
         'menus' => ['view', 'create', 'update', 'delete'],
         'activity_log' => ['view'],
         'identity_providers' => ['view', 'create', 'update', 'delete'],

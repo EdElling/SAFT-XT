@@ -188,7 +188,10 @@ lists `AppPermissions::scope()`, form pages `StoresInPermittedApp` (check agains
 `can('<app permission>')`; the inventory `tests/Fixtures/app-scoped-models.json` requires the security cases of
 `AppBoundaryTestCase` for every model with an app. What a person may give a role is decided by
 `GrantablePermissions` (B-187 A2): in a role of an app only permissions of that app, never system permissions;
-installer and update discard system permissions from roles of a package.
+installer and update discard system permissions from roles of a package. Which roles a person may assign to others and
+take away is decided by `AssignableRoles` (B-187 A3) via the app permission `roles.assign` in the role’s app: profiles
+only centrally, *super-admin* only by the super admin; the “Members” tab and the user form check every change on the
+server.
 
 **Reading** records is protected at the level of table and action (`data.<table>.view`) and can be restricted to
 rows per role: row-level access (concept [`ROW_ACCESS.md`](concept/ROW_ACCESS.md), B-020, nos. 37–41, since v0.12.0)

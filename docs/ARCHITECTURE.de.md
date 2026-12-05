@@ -189,7 +189,9 @@ abgeleitete App, `DerivesAppId`). Systemrechte wirken nur über ein Profil. Ein 
 `can('<App-Recht>')`; die Inventur `tests/Fixtures/app-scoped-models.json` verlangt je Model mit App die
 Sicherheitsfälle aus `AppBoundaryTestCase`. Was eine Person einer Rolle geben darf, entscheidet
 `GrantablePermissions` (B-187 A2): in einer Rolle der App nur Rechte dieser App, nie Systemrechte; Installer und
-Aktualisieren verwerfen Systemrechte aus Rollen eines Pakets.
+Aktualisieren verwerfen Systemrechte aus Rollen eines Pakets. Welche Rollen eine Person anderen zuweisen und entziehen
+darf, entscheidet `AssignableRoles` (B-187 A3) über das App-Recht `roles.assign` in der App der Rolle: Profile nur
+zentral, *super-admin* nur der Super-Admin; Reiter „Mitglieder“ und Benutzerformular prüfen jede Änderung auf dem Server.
 
 **Lesen** von Datensätzen ist auf der Ebene Tabelle und Aktion geschützt (`data.<tabelle>.view`) und je Rolle auf
 Zeilen einschränkbar: Zeilenrechte (Konzept [`ROW_ACCESS.md`](concept/ROW_ACCESS.md), B-020, Nr. 37–41, seit v0.12.0)

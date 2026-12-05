@@ -6,6 +6,7 @@ namespace Tests\Browser;
 
 use App\DynamicData\DataMenu;
 use App\DynamicData\DataPermissions;
+use App\Models\App;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\Menu;
@@ -225,9 +226,11 @@ class RolesTest extends DuskTestCase
     public function test_default_role_cannot_be_deleted(): void
     {
         $this->browse(function (Browser $browser): void {
-            $this->login($browser, self::ADMIN)->visit('/admin/roles?tab=system')->waitForText(User::ROLE_DEFAULT, 15);
-            $this->rowAction($browser, User::ROLE_DEFAULT, 'Löschen')->waitForText('Abbrechen', 15)->pause(300);
-            $this->clickVisibleButton($browser, 'Löschen')->waitForText('Standardrolle', 15);
+            // Seit B-187 A2 bietet die Liste „Löschen“ für die Standardrolle gar nicht erst an.
+            $this->login($browser, self::ADMIN)->visit('/admin/roles?tab=system')->waitForText(User::ROLE_DEFAULT, 15)->pause(300);
+            $this->assertSame([], $browser->driver->findElements(WebDriverBy::xpath(
+                "//tr[contains(@class, 'fi-ta-row')][contains(., '".User::ROLE_DEFAULT."')]//*[self::button or self::a][contains(., 'Löschen') or @aria-label='Löschen']",
+            )));
 
             $this->assertNotNull(Role::query()->where('name', User::ROLE_DEFAULT)->first());
         });
@@ -238,7 +241,10 @@ class RolesTest extends DuskTestCase
     {
         $this->browse(function (Browser $browser): void {
             // Kurz warten: Livewire rendert die Liste nach, sonst werden Elemente beim Lesen ersetzt.
-            $this->login($browser, self::ADMIN)->visit('/admin/roles/create')->waitForText('Tabellenrechte', 15)->pause(500);
+            // Als Profil (App „Keine“): Systemrechte stehen nur dort zur Wahl (B-187 A2).
+            $this->login($browser, self::ADMIN)->visit('/admin/roles/create')->waitFor('select[id="form.app_id"]', 15)
+                ->select('select[id="form.app_id"]', '')
+                ->waitForText('Benutzer: anzeigen', 15)->pause(500);
 
             $labels = array_map(
                 static fn ($label): string => trim($label->getText()),
@@ -271,12 +277,12 @@ class RolesTest extends DuskTestCase
         $role = $this->role('vertrieb', []);
 
         $this->browse(function (Browser $browser) use ($role): void {
-            $this->login($browser, self::ADMIN)->visit("/admin/roles/{$role->id}/edit")->waitForText('Benutzer: anzeigen', 15)
+            $this->login($browser, self::ADMIN)->visit("/admin/roles/{$role->id}/edit")->waitForText('Menüs: anzeigen', 15)
                 ->assertMissing($this->dataRight('kunden', 'view'));
 
             // Reiter wechseln: Inhalt sichtbar, Reiter in der Adresse.
             $this->openTab($browser, 'Tabellenrechte')->waitFor($this->dataRight('kunden', 'view'), 15)
-                ->assertDontSee('Benutzer: anzeigen')
+                ->assertDontSee('Menüs: anzeigen')
                 ->assertQueryStringHas('tab', 'data-rights');
 
             // Speichern lässt den Reiter stehen.
@@ -287,7 +293,7 @@ class RolesTest extends DuskTestCase
             $this->assertSame(['data.kunden.view'], $this->rights($role, 'kunden'));
 
             // Neu laden: derselbe Reiter.
-            $browser->refresh()->waitFor($this->dataRight('kunden', 'view'), 15)->assertDontSee('Benutzer: anzeigen');
+            $browser->refresh()->waitFor($this->dataRight('kunden', 'view'), 15)->assertDontSee('Menüs: anzeigen');
 
             // Prüffehler beim Namen (nur Buchstaben, Ziffern, - und _) steht über den Reitern und ist sichtbar.
             $browser->type('input[id="form.name"]', 'mit leerzeichen')
@@ -419,6 +425,61 @@ class RolesTest extends DuskTestCase
 
             $this->assertSame([], $this->rights($role, 'kunden'));
             $this->assertTrue($role->fresh()->hasPermissionTo('widgets.my_changes'));
+        });
+    }
+
+    /** Person mit einer Rolle der App „Lager“, die nur Rollen anzeigen und zuweisen darf (B-187 A3). */
+    private function warehouseAssigner(): array
+    {
+        $app = App::query()->create(['name' => ['de' => 'Lager'], 'prefix' => 'lag', 'sort_order' => 50, 'is_active' => true]);
+        $assigner = Role::create(['name' => 'lag-zuweisen', 'guard_name' => 'web', 'app_id' => $app->id]);
+        $assigner->givePermissionTo(['roles.view', 'roles.assign']);
+        $staff = Role::create(['name' => 'lag-personal', 'guard_name' => 'web', 'app_id' => $app->id]);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->activeUser(self::USER)->assignRole($assigner);
+
+        return [$app, $staff];
+    }
+
+    /** ROL-40 */
+    public function test_app_admin_adds_and_removes_members_of_a_role_of_the_app(): void
+    {
+        [, $staff] = $this->warehouseAssigner();
+        $berta = User::factory()->create(['name' => 'Berta Lager', 'email' => 'berta@example.com']);
+        $select = '.fi-select-input:has([id="mountedActionSchema0.user_id"])';
+
+        $this->browse(function (Browser $browser) use ($staff, $berta, $select): void {
+            // Ohne „Rollen: bearbeiten“ öffnet die Rolle zum Ansehen, mit dem Reiter „Mitglieder“.
+            $this->login($browser, self::USER)->visit("/admin/roles/{$staff->id}")->waitForText('Mitglieder', 15)
+                ->assertPathIs("/admin/roles/{$staff->id}");
+            $this->clickVisibleButton($browser, 'Person hinzufügen')->waitFor($select, 15)
+                ->click($select.' button')->waitFor($select.' .fi-select-input-search-ctn input', 15)
+                ->append($select.' .fi-select-input-search-ctn input', 'berta@')
+                ->waitForTextIn($select.' ul[role="listbox"]', 'Berta Lager (berta@example.com)', 15)
+                ->clickAtXPath("//button[@id='mountedActionSchema0.user_id']/ancestor::*[contains(@class, 'fi-select-input-ctn')][1]//*[contains(@class, 'fi-select-input-option')][contains(., 'Berta Lager')]")
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Absenden')
+                ->waitUsing(15, 100, static fn (): bool => $berta->fresh()->hasRole($staff))
+                ->waitForText('berta@example.com', 15);
+
+            $this->rowAction($browser, 'Berta Lager', 'Entfernen')->waitForText('verliert die Rolle', 15);
+            $browser->clickAtXPath("//*[contains(@class, 'fi-modal-window')]//button[normalize-space(.)='Entfernen']")
+                ->waitUsing(15, 100, static fn (): bool => ! $berta->fresh()->hasRole($staff));
+        });
+    }
+
+    /** ROL-41 */
+    public function test_people_of_the_app_show_who_has_which_role(): void
+    {
+        [, $staff] = $this->warehouseAssigner();
+        User::factory()->create(['name' => 'Berta Lager', 'email' => 'berta@example.com'])->assignRole($staff);
+        User::factory()->create(['name' => 'Fritz Fremd', 'email' => 'fritz@example.com']);
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::USER)->visit('/admin/roles')->waitForText('Personen der App', 15);
+            $browser->clickAtXPath("//a[contains(., 'Personen der App')]")->waitForText('Berta Lager', 15)
+                ->assertSee('lag-personal')
+                ->assertDontSee('Fritz Fremd');
         });
     }
 }

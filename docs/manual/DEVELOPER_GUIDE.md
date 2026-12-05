@@ -374,7 +374,8 @@ management offers them only to roles of the plugin's app, they take effect there
 `settings.*`) take effect only through a profile. What a person may give a role is decided by `App\Apps\GrantablePermissions` (role
 form, saving, copying): whoever manages the roles of an app grants permissions of plugins of that app; permissions of
 plugins without an app only central administration. Installer and update discard system permissions in roles of an app
-package.
+package. Who may assign which role to whom is decided by `App\Apps\AssignableRoles` (app permission `roles.assign` in
+the role’s app; the role’s “Members” tab, user form); the plugin API does not change.
 
 If you also need **data permissions** on table designer tables (e.g. “Stock levels: edit”), check them in your code
 (see [chapter 9](#9-accessing-data)) and mention them in the plugin description so that the administration grants

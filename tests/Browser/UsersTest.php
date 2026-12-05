@@ -245,7 +245,8 @@ class UsersTest extends DuskTestCase
     public function test_manager_cannot_touch_super_admin(): void
     {
         $manager = Role::create(['name' => 'verwalter', 'guard_name' => 'web']);
-        $manager->givePermissionTo(['users.view', 'users.create', 'users.update', 'users.delete']);
+        // „Rollen: zuweisen“ (B-187 A3): ohne dieses Recht bietet die Rollenauswahl nichts an.
+        $manager->givePermissionTo(['users.view', 'users.create', 'users.update', 'users.delete', 'roles.assign']);
         $this->activeUser('verwalter@example.com')->assignRole($manager);
 
         $this->browse(function (Browser $browser): void {

@@ -59,6 +59,7 @@
    - [Che cosa sono i nuovi profili come admin-system?](#che-cosa-sono-i-nuovi-profili-come-admin-system)
    - [Nell’amministrazione vedo solo le voci di un’app.](#nellamministrazione-vedo-solo-le-voci-di-unapp)
    - [Perché in un ruolo della mia app mancano i diritti sugli utenti?](#perché-in-un-ruolo-della-mia-app-mancano-i-diritti-sugli-utenti)
+   - [Come do a delle persone un ruolo della mia app?](#come-do-a-delle-persone-un-ruolo-della-mia-app)
 
 ---
 ## Domande frequenti
@@ -430,3 +431,10 @@ Utenti, impostazioni, connessioni al database, plugin e registri sono diritti di
 profilo (un ruolo senza app) e perciò non compaiono in «Autorizzazioni» per un ruolo con app. Se un profilo ha tali
 diritti e gli si sceglie un’app, il salvataggio li rimuove (nota gialla). Chi gestisce i ruoli di un’app assegna solo
 diritti di quell’app. Vedi [Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).
+
+### Come do a delle persone un ruolo della mia app?
+
+Aprite il ruolo in *Ruoli* e scegliete «Aggiungi persona» nella scheda **Membri**; la ricerca comprende tutte le persone
+attive, per nome o e-mail. Vi serve il diritto «Ruoli: assegnare» in questa app (oltre a «Ruoli: visualizzare»). Solo
+l’amministrazione centrale può creare account. **Persone dell’app** sopra l’elenco dei ruoli mostra chi ha quale ruolo.
+Vedi [Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).

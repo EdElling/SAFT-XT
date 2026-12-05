@@ -59,6 +59,7 @@
    - [What are the new profiles like admin-system?](#what-are-the-new-profiles-like-admin-system)
    - [In administration I only see the entries of one app.](#in-administration-i-only-see-the-entries-of-one-app)
    - [Why are user permissions missing in a role of my app?](#why-are-user-permissions-missing-in-a-role-of-my-app)
+   - [How do I give people a role of my app?](#how-do-i-give-people-a-role-of-my-app)
 
 ---
 ## Frequently asked questions
@@ -411,3 +412,10 @@ Users, settings, database connections, plugins and logs are system permissions. 
 profile (a role without an app) and are therefore not listed under “Permissions” for a role with an app. If a profile
 has such permissions and you choose an app for it, saving removes them (yellow note). Whoever manages the roles of an
 app grants only permissions of that app. See [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).
+
+### How do I give people a role of my app?
+
+Open the role under *Roles* and choose “Add person” in the **Members** tab; the search covers all active people by name
+or e-mail. You need the permission “Roles: assign” in this app (plus “Roles: view”). Only central administration can
+create accounts. **People of the app** above the role list shows who has which role. See
+[Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).

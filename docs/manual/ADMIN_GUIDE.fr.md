@@ -76,7 +76,10 @@ correspondants. Ici aussi, les listes et les tableaux ne sont aussi larges que l
   ou lorsqu’une personne doit volontairement recevoir un nouveau compte via SSO.
 
 Règles de protection : personne ne peut se supprimer ni se désactiver soi-même. Les comptes super-admin ne peuvent
-être modifiés que par des super-admins, et le rôle `super-admin` n’est même pas proposé aux autres utilisateurs.
+être modifiés que par des super-admins, et le rôle `super-admin` n’est même pas proposé aux autres utilisateurs. La
+sélection des rôles ne propose que les rôles que vous pouvez attribuer (droit « Rôles : attribuer », pour les profils
+par un profil) ; les autres rôles de la personne figurent dessous comme « Autres rôles (modifiables uniquement par
+l’administration centrale) » et sont conservés à l’enregistrement.
 
 ## 2. Rôles et droits
 
@@ -249,6 +252,25 @@ que l’enregistrement supprime (à l’inverse, enregistrer un profil supprime 
 lignes et les entrées de menu masquées). La copie ne reprend que les droits qui appartiennent à l’app cible. Restent
 protégés *super-admin* (non modifiable) et le rôle par défaut des nouveaux utilisateurs : impossible à supprimer et
 modifiable seulement avec les droits « Rôles » par un profil, car chaque nouveau compte le reçoit.
+
+**Membres d’un rôle** (B-187 A3) : qui peut donner aux personnes des rôles de l’app dépend d’un droit propre **« Rôles :
+attribuer »**, distinct de « Rôles : modifier » – qui attribue n’a pas besoin de pouvoir changer des droits, et
+inversement ; pour ouvrir les rôles, il faut en plus « Rôles : afficher ». L’onglet **Membres** sous un rôle avec app
+montre ses personnes avec nom et e-mail. **Ajouter une personne** cherche parmi toutes les personnes actives par nom ou
+e-mail, **Retirer** retire le rôle ; qui se retire lui-même reçoit un avertissement particulier, car seule
+l’administration centrale peut ensuite l’annuler. L’attribution et le retrait figurent dans le journal des
+modifications de la personne avec l’auteur. Avec « Rôles : attribuer » dans un rôle de l’app *Entrepôt*, vous
+n’attribuez que des rôles d’*Entrepôt* – jamais de profils, jamais *super-admin*, jamais de rôles d’autres apps ; seuls
+les super-admins modifient les comptes super-admin. Qui peut voir le rôle sans le modifier l’ouvre par **Afficher** et
+y gère les membres. Si un fournisseur d’identité avec synchronisation des rôles attribue le rôle à partir de groupes,
+un avis jaune le signale : la prochaine connexion de la personne réaligne le rôle sur les groupes. Créer, bloquer et
+supprimer des comptes, les mots de passe, les liaisons SSO et les correspondances SSO restent à l’administration
+centrale ; les nouvelles personnes reçoivent le rôle par défaut, vous attribuez ensuite le rôle de l’app. Lors de la
+mise à jour vers 0.15, chaque profil avec « Utilisateurs : modifier » reçoit aussi « Rôles : attribuer ».
+
+**Personnes de l’app :** le bouton **Personnes de l’app** au-dessus de la liste des rôles montre qui a quel rôle d’une
+app (nom, e-mail, rôles de l’app, actif) – pour les administrateurs d’app à la place de la liste des utilisateurs,
+seulement pour les apps où ils ont « Rôles : afficher ». Les modifications se font dans l’onglet « Membres » du rôle.
 
 ## 3. Menus
 
@@ -2332,6 +2354,7 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Rôles: créer | créer de nouveaux rôles et copier des rôles |
 | Rôles: modifier | modifier les droits, droits sur les données et entrées de menu d’un rôle ; dans un rôle avec app seulement les droits de cette app, jamais de droits système ; le rôle par défaut seulement par un profil |
 | Rôles: supprimer | supprimer des rôles (pas *super-admin* ni le rôle par défaut) |
+| Rôles: attribuer | donner des rôles aux personnes et les retirer (onglet « Membres », sélection des rôles dans le formulaire utilisateur) ; dans un rôle avec app seulement les rôles de cette app, les profils seulement par un profil, jamais *super-admin* |
 | Fournisseurs d’identité: afficher | voir les fournisseurs pour la connexion par SSO |
 | Fournisseurs d’identité: créer / modifier / supprimer | configurer, modifier, retirer des fournisseurs (Entra ID, SAML) |
 | Paramètres d’authentification: afficher / modifier | mode de connexion (local, SSO, les deux), obligation à deux facteurs, connexion d’urgence, rôle par défaut des nouveaux utilisateurs, « Mot de passe oublié » |

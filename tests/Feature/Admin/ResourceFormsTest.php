@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Tests\Concerns\InteractsWithAdmin;
 use Tests\TestCase;
 
@@ -105,16 +106,21 @@ class ResourceFormsTest extends TestCase
         $this->assertTrue(password_verify('Geheim-12345', (string) $user->password));
     }
 
+    /** Nicht angeboten und auf dem Server abgewiesen (B-187 A3, AssignableRoles). */
     public function test_non_super_admin_cannot_assign_super_admin_role(): void
     {
-        $manager = $this->userWithPermissions(['users.view', 'users.update']);
+        $manager = $this->userWithPermissions(['users.view', 'users.update', 'roles.assign']);
         $target = $this->userWithPermissions();
         $this->actingAs($manager);
 
-        Livewire::test(EditUser::class, ['record' => $target->getRouteKey()])
-            ->fillForm(['roles' => [Role::findByName(User::ROLE_SUPER_ADMIN)->id]])
-            ->call('save')
-            ->assertHasFormErrors(['roles']);
+        $page = Livewire::test(EditUser::class, ['record' => $target->getRouteKey()]);
+        $this->assertNotContains(User::ROLE_SUPER_ADMIN, $page->instance()->form->getComponent('roles')->getOptions());
+
+        try {
+            $page->fillForm(['roles' => [Role::findByName(User::ROLE_SUPER_ADMIN)->id]])->call('save');
+        } catch (HttpExceptionInterface) {
+            // abgelehnt
+        }
 
         $this->assertFalse($target->fresh()->isSuperAdmin());
     }

@@ -22,7 +22,7 @@ return [
         'password_sso' => 'Optional: in SSO mode the password is only needed for emergency sign-in.',
         'password_confirmation' => 'Confirm password',
         'inactive_help' => 'Inactive users cannot sign in.',
-        'super_admin_only' => 'Only super admins may assign the “super-admin” role.',
+        'other_roles' => 'Other roles (can only be changed centrally): :roles',
     ],
     'table' => [
         'last_login' => 'Last sign-in',

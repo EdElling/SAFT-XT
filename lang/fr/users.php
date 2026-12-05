@@ -22,7 +22,7 @@ return [
         'password_sso' => 'Facultatif : en mode SSO, le mot de passe ne sert qu’à la connexion d’urgence.',
         'password_confirmation' => 'Confirmer le mot de passe',
         'inactive_help' => 'Les utilisateurs inactifs ne peuvent pas se connecter.',
-        'super_admin_only' => 'Seuls les super-administrateurs peuvent attribuer le rôle « super-admin ».',
+        'other_roles' => 'Autres rôles (modifiables uniquement par l’administration centrale) : :roles',
     ],
     'table' => [
         'last_login' => 'Dernière connexion',

@@ -22,7 +22,7 @@ return [
         'password_sso' => 'Facoltativo: in modalità SSO la password serve solo per l’accesso di emergenza.',
         'password_confirmation' => 'Conferma password',
         'inactive_help' => 'Gli utenti inattivi non possono accedere.',
-        'super_admin_only' => 'Solo i super amministratori possono assegnare il ruolo «super-admin».',
+        'other_roles' => 'Altri ruoli (modificabili solo dall’amministrazione centrale): :roles',
     ],
     'table' => [
         'last_login' => 'Ultimo accesso',

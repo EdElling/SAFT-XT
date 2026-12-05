@@ -7,10 +7,12 @@ namespace App\Filament\Resources\Roles\Tables;
 use App\Filament\Resources\Roles\Actions\CopyRoleAction;
 use App\Filament\Support\AppFilter;
 use App\Filament\Support\RowIcons;
+use App\Models\Role;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -43,6 +45,8 @@ class RolesTable
             ])
             ->defaultSort('name')
             ->recordActions(RowIcons::of([
+                // Ohne „Rollen: bearbeiten“ (B-187 A3): Ansehen mit dem Reiter „Mitglieder“.
+                ViewAction::make()->hidden(fn (Role $record): bool => auth()->user()?->can('update', $record) ?? false),
                 EditAction::make(),
                 CopyRoleAction::make(),
                 DeleteAction::make(),

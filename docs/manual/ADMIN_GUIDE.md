@@ -72,7 +72,9 @@ permissions. Here, too, lists and tables are only as wide as their columns (see 
   deletions – or when a person should deliberately get a new account via SSO.
 
 Protection rules: nobody can delete or deactivate themselves. Super-admin accounts can only be edited by super
-admins, and other users are not even offered the `super-admin` role.
+admins, and other users are not even offered the `super-admin` role. The role selection only offers roles you may assign
+(permission “Roles: assign”, for profiles through a profile); the person’s other roles are listed below it as “Other
+roles (can only be changed centrally)” and are kept when saving.
 
 ## 2. Roles and permissions
 
@@ -226,6 +228,24 @@ the system permissions that saving removes (conversely, saving a profile removes
 and hidden menu entries). Copying takes over only permissions that belong to the target app. *super-admin* stays
 protected (unchangeable), as does the default role of new users: it cannot be deleted and can only be edited with the
 “Roles” permissions through a profile, because every new account receives it.
+
+**Members of a role** (B-187 A3): who may give people roles of the app is governed by a separate permission **“Roles:
+assign”**, independent of “Roles: edit” – whoever assigns need not be able to change permissions, and vice versa;
+opening roles additionally requires “Roles: view”. The **Members** tab below a role with an app shows its people with
+name and e-mail. **Add person** searches all active people by name or e-mail, **Remove** takes the role away; removing
+yourself shows a separate warning, because afterwards only central administration can undo it. Assigning and removing
+are recorded in the person’s audit log together with who did it. With “Roles: assign” in a role of the app *Warehouse*
+you only assign roles of *Warehouse* – never profiles, never *super-admin*, never roles of other apps; super-admin
+accounts are changed only by a super admin. Whoever may view the role but not edit it opens it via **View** and
+maintains the members there. If an identity provider with role sync assigns the role from groups, a yellow notice
+says so: the person’s next sign-in brings the role back in line with the groups. Creating, locking and deleting
+accounts, passwords, SSO links and SSO mappings stay with central administration; new people get the default role, and
+you assign the app role afterwards. When updating to 0.15, every profile with “Users: edit” also receives “Roles:
+assign”.
+
+**People of the app:** the **People of the app** button above the role list shows who has which role of an app (name,
+e-mail, roles of the app, active) – for app administrators instead of the user list, only for apps in which they have
+“Roles: view”. Changes are made in the role’s “Members” tab.
 
 ## 3. Menus
 
@@ -2167,6 +2187,7 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Roles: create | create new roles and copy roles |
 | Roles: edit | change the permissions, data permissions and menu entries of a role; in a role with an app only permissions of that app, never system permissions; the default role only through a profile |
 | Roles: delete | delete roles (not *super-admin* and not the default role) |
+| Roles: assign | give people roles and take them away (“Members” tab, role selection in the user form); in a role with an app only roles of that app, profiles only through a profile, never *super-admin* |
 | Identity providers: view | see the providers for signing in via SSO |
 | Identity providers: create / edit / delete | set up, change, remove providers (Entra ID, SAML) |
 | Authentication settings: view / edit | sign-in mode (local, SSO, both), two-factor obligation, emergency sign-in, default role of new users, “Forgot password” |

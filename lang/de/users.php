@@ -22,7 +22,7 @@ return [
         'password_sso' => 'Optional: Im SSO-Modus wird das Passwort nur für die Notfall-Anmeldung benötigt.',
         'password_confirmation' => 'Passwort bestätigen',
         'inactive_help' => 'Inaktive Benutzer können sich nicht anmelden.',
-        'super_admin_only' => 'Nur Super-Admins dürfen die Rolle „super-admin“ vergeben.',
+        'other_roles' => 'Weitere Rollen (nur zentral änderbar): :roles',
     ],
     'table' => [
         'last_login' => 'Letzter Login',

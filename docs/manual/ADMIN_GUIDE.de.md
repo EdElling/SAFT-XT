@@ -73,7 +73,9 @@ Rechten sichtbar. Auch hier sind Listen und Tabellen nur so breit wie ihre Spalt
   Datenschutz-Löschungen gedacht – oder wenn eine Person per SSO bewusst ein neues Konto erhalten soll.
 
 Schutzregeln: Niemand kann sich selbst löschen oder deaktivieren. Super-Admin-Konten können nur von
-Super-Admins bearbeitet werden, und anderen Benutzern wird die Rolle `super-admin` gar nicht erst angeboten.
+Super-Admins bearbeitet werden, und anderen Benutzern wird die Rolle `super-admin` gar nicht erst angeboten. Die Rollenauswahl bietet nur Rollen an, die Sie zuweisen
+dürfen (Recht „Rollen: zuweisen“, für Profile über ein Profil); übrige Rollen der Person stehen darunter als „Weitere
+Rollen (nur zentral änderbar)“ und bleiben beim Speichern erhalten.
 
 ## 2. Rollen und Rechte
 
@@ -236,6 +238,24 @@ das Speichern entfernt (umgekehrt entfernt das Speichern eines Profils Tabellenr
 Menüeinträge). Kopieren übernimmt nur Rechte, die in die Ziel-App gehören. Geschützt bleiben *super-admin*
 (unveränderlich) und die Standardrolle neuer Benutzer: nicht löschbar und nur mit den Rechten „Rollen“ über ein Profil
 zu bearbeiten, weil jedes neue Konto sie erhält.
+
+**Mitglieder einer Rolle** (B-187 A3): Wer Personen Rollen der App geben darf, regelt das eigene Recht **„Rollen:
+zuweisen“**, getrennt von „Rollen: bearbeiten“ – wer zuweist, muss keine Rechte ändern können, und umgekehrt; zum Öffnen
+der Rollen braucht es zusätzlich „Rollen: anzeigen“. Der Reiter **Mitglieder** unter einer Rolle mit App zeigt ihre
+Personen mit Name und E-Mail. **Person hinzufügen** sucht unter allen aktiven Personen nach Name oder E-Mail,
+**Entfernen** entzieht die Rolle; wer sich selbst entfernt, wird eigens gewarnt, weil danach nur die zentrale
+Verwaltung es rückgängig machen kann. Zuweisen und Entziehen stehen im Änderungsprotokoll der Person mit auslösender
+Person. Mit „Rollen: zuweisen“ in einer Rolle der App *Lager* weisen Sie nur Rollen von *Lager* zu – nie Profile, nie
+*super-admin*, nie Rollen anderer Apps; Super-Admin-Konten ändert nur ein Super-Admin. Wer die Rolle ansehen, aber nicht
+bearbeiten darf, öffnet sie über **Ansehen** und pflegt dort die Mitglieder. Ordnet ein Identity Provider mit
+Rollenabgleich die Rolle aus Gruppen zu, weist ein gelber Hinweis darauf hin: Die nächste Anmeldung der Person gleicht
+die Rolle wieder an die Gruppen an. Konten anlegen, sperren und löschen, Passwörter, SSO-Verknüpfungen und
+SSO-Zuordnungen bleiben bei der zentralen Verwaltung; neue Personen erhalten die Standardrolle, die Rolle der App
+weisen Sie danach zu. Beim Update auf 0.15 erhält jedes Profil mit „Benutzer: bearbeiten“ auch „Rollen: zuweisen“.
+
+**Personen der App:** Die Schaltfläche **Personen der App** über der Rollenliste zeigt, wer welche Rolle einer App hat
+(Name, E-Mail, Rollen der App, aktiv) – für App-Administratoren anstelle der Benutzerliste, nur für Apps, in denen sie
+„Rollen: anzeigen“ haben. Geändert wird im Reiter „Mitglieder“ der Rolle.
 
 ## 3. Menüs
 
@@ -2242,6 +2262,7 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | Rollen: anlegen | neue Rollen anlegen und Rollen kopieren |
 | Rollen: bearbeiten | Rechte, Datenrechte und Menüeinträge einer Rolle ändern; in einer Rolle mit App nur Rechte dieser App, nie Systemrechte; die Standardrolle nur über ein Profil |
 | Rollen: löschen | Rollen löschen (nicht *super-admin* und nicht die Standardrolle) |
+| Rollen: zuweisen | Personen Rollen geben und entziehen (Reiter „Mitglieder“, Rollenauswahl im Benutzerformular); in einer Rolle mit App nur Rollen dieser App, Profile nur über ein Profil, nie *super-admin* |
 | Identity Provider: anzeigen | Anbieter für die Anmeldung per SSO ansehen |
 | Identity Provider: anlegen / bearbeiten / löschen | Anbieter (Entra ID, SAML) einrichten, ändern, entfernen |
 | Einstellungen Authentifizierung: anzeigen / bearbeiten | Anmeldeart (lokal, SSO, beides), Zwei-Faktor-Pflicht, Notfall-Anmeldung, Standardrolle neuer Benutzer, „Passwort vergessen“ |

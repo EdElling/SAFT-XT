@@ -380,7 +380,9 @@ Sie prüfen Ihre Rechte weiter mit `$user->can('<id>.<aktion>')`; weil die Rolle
 Plugins anbietet, wirken sie dort. Systemrechte (z. B. `users.*`, `settings.*`) wirken nur über ein Profil. Was eine
 Person einer Rolle geben darf, entscheidet `App\Apps\GrantablePermissions` (Rollenformular, Speichern, Kopieren): Wer
 Rollen einer App verwaltet, vergibt Rechte von Plugins dieser App, Rechte von Plugins ohne App nur die zentrale
-Verwaltung. Installer und Aktualisieren verwerfen Systemrechte in Rollen eines App-Pakets.
+Verwaltung. Installer und Aktualisieren verwerfen Systemrechte in Rollen eines App-Pakets. Wer wem welche Rolle
+zuweisen darf, entscheidet `App\Apps\AssignableRoles` (App-Recht `roles.assign` in der App der Rolle; Reiter
+„Mitglieder“ der Rolle, Benutzerformular); die Plugin-API ändert sich dadurch nicht.
 
 Brauchen Sie zusätzlich **Datenrechte** auf Tabellen des Table-Designers (z. B. „Bestände: bearbeiten“), prüfen Sie diese
 in Ihrem Code (siehe [Kapitel 9](#9-auf-daten-zugreifen)) und nennen Sie sie in der Beschreibung des Plugins,

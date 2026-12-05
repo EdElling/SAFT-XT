@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Users\Schemas;
 
 use App\Ai\AiConfig;
+use App\Apps\AssignableRoles;
 use App\Auth\AuthConfiguration;
 use App\Models\Role;
 use App\Models\User;
-use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rules\Password;
@@ -72,31 +73,26 @@ class UserForm
                     ]),
                 Section::make(__('common.permissions'))
                     ->schema([
+                        // Nur Rollen, die die bearbeitende Person zuweisen darf (B-187 A3, AssignableRoles). Andere Rollen
+                        // der Person bleiben beim Speichern unberührt (Filament entfernt nur Werte dieser Abfrage) und
+                        // stehen darunter; geprüft wird auf dem Server (CreateUser/EditUser).
                         Select::make('roles')
                             ->label(__('common.roles'))
                             ->relationship(
                                 'roles',
                                 'name',
-                                modifyQueryUsing: fn (Builder $query): Builder => self::currentUserIsSuperAdmin()
-                                    ? $query
-                                    : $query->where('name', '!=', User::ROLE_SUPER_ADMIN),
+                                modifyQueryUsing: fn (Builder $query): Builder => self::editor() instanceof User
+                                    ? AssignableRoles::scope($query, self::editor())
+                                    : $query->whereKey([]),
                             )
                             ->multiple()
                             ->preload()
                             ->searchable()
-                            // Konfigurierte Standardrolle beim Anlegen vorauswählen.
-                            ->default(fn (): array => array_filter([app(AuthConfiguration::class)->defaultRole()?->getKey()]))
-                            ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
-                                if (self::currentUserIsSuperAdmin()) {
-                                    return;
-                                }
-
-                                $superAdminId = Role::findByName(User::ROLE_SUPER_ADMIN, 'web')->getKey();
-
-                                if (in_array($superAdminId, array_map('intval', (array) $value), true)) {
-                                    $fail(__('users.form.super_admin_only'));
-                                }
-                            }),
+                            // Konfigurierte Standardrolle beim Anlegen vorauswählen, wenn die Person sie zuweisen darf.
+                            ->default(fn (): array => self::defaultRoleIds()),
+                        Text::make(fn (?User $record): string => __('users.form.other_roles', ['roles' => implode(', ', self::otherRoles($record))]))
+                            ->color('gray')
+                            ->visible(fn (?User $record): bool => self::otherRoles($record) !== []),
                         // Nur wenn ein KI-Anbieter eingerichtet ist; leer = Standard, 0 = gesperrt.
                         TextInput::make('ai_daily_limit')
                             ->label(__('assistant.user_limit'))
@@ -109,10 +105,38 @@ class UserForm
             ]);
     }
 
-    private static function currentUserIsSuperAdmin(): bool
+    private static function editor(): ?User
     {
         $user = auth()->user();
 
-        return $user instanceof User && $user->isSuperAdmin();
+        return $user instanceof User ? $user : null;
+    }
+
+    /** @return list<int> */
+    private static function defaultRoleIds(): array
+    {
+        $role = app(AuthConfiguration::class)->defaultRole();
+        $editor = self::editor();
+
+        return $role instanceof Role && $editor !== null && AssignableRoles::canAssign($editor, $role) ? [(int) $role->getKey()] : [];
+    }
+
+    /**
+     * Rollen der Person, die die bearbeitende Person nicht zuweisen darf (bleiben unverändert).
+     *
+     * @return list<string>
+     */
+    private static function otherRoles(?User $record): array
+    {
+        $editor = self::editor();
+
+        if ($record === null || ! $record->exists || $editor === null) {
+            return [];
+        }
+
+        return $record->roles()->with('app')->get()
+            ->filter(static fn (mixed $role): bool => $role instanceof Role && ! AssignableRoles::canAssign($editor, $role))
+            ->map(static fn (Role $role): string => $role->labelWithApp())
+            ->sort()->values()->all();
     }
 }
