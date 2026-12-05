@@ -13,6 +13,7 @@ use App\Plugins\PluginDependencies;
 use App\Plugins\PluginRegistry;
 use App\Plugins\SaftPlugin;
 use App\Support\AppLocale;
+use App\Support\Translations;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
 use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
@@ -23,7 +24,7 @@ use League\CommonMark\MarkdownConverter;
  * Häufige Fragen für alle, das Administratorhandbuch für Personen mit einem Recht im Bereich
  * Administration. Die Systemadministration (Betrieb, Installation) erscheint bewusst nicht.
  *
- * Deutsch für deutsche Oberfläche, sonst Englisch. Überschriften erhalten je Handbuch eindeutige Anker
+ * Sprache über die Rückfallkette der Oberfläche, sonst Englisch. Überschriften erhalten je Handbuch eindeutige Anker
  * („user-41-die-tabellenansicht“); Verweise in nicht sichtbare Handbücher werden zu Text.
  */
 final class Documentation
@@ -97,7 +98,7 @@ final class Documentation
 
         $title = $entry['manual']->title;
 
-        return (string) ($title[app()->getLocale()] ?? $title['en'] ?? reset($title));
+        return (string) (AppLocale::pick($title) ?? '');
     }
 
     /**
@@ -125,18 +126,35 @@ final class Documentation
         return $manuals;
     }
 
-    /** Datei eines Plugin-Handbuchs in dieser Sprache, sonst Englisch, sonst die erste vorhandene; null = keine. */
+    /**
+     * Datei eines Plugin-Handbuchs: über die Rückfallkette der Sprache (AppLocale::chain), sonst Englisch (die
+     * Grundfassung), sonst die erste vorhandene; null = keine.
+     */
     private static function pluginFile(SaftPlugin $plugin, Manual $manual, string $language): ?string
     {
-        foreach (array_unique([$language, 'en', ...Manual::LANGUAGES]) as $candidate) {
-            $file = $plugin->basePath().'/'.trim($manual->path, '/').'/'.$candidate.'.md';
+        $folder = $plugin->basePath().'/'.trim($manual->path, '/');
 
-            if (is_file($file)) {
-                return $file;
+        foreach (array_unique([...AppLocale::chain($language), 'en', ...self::pluginLanguages($folder)]) as $candidate) {
+            if (is_file($folder.'/'.$candidate.'.md')) {
+                return $folder.'/'.$candidate.'.md';
             }
         }
 
         return null;
+    }
+
+    /**
+     * Sprachen, in denen ein Ordner ein Handbuch enthält („<sprache>.md“; jede Sprache in der Form von
+     * Translations::LOCALE_PATTERN, nicht nur die verfügbaren).
+     *
+     * @return list<string>
+     */
+    public static function pluginLanguages(string $folder): array
+    {
+        $languages = array_map(static fn (string $file): string => basename($file, '.md'), glob($folder.'/*.md') ?: []);
+        sort($languages);
+
+        return array_values(array_filter($languages, Translations::isLocaleKey(...)));
     }
 
     /** @var array<string, string> Sprache je Handbuch einer App, vorgegeben beim Ansehen aus „Apps“ (B-192) */
@@ -162,12 +180,9 @@ final class Documentation
         }
     }
 
-    /** Sprachen, in denen Handbücher erscheinen können; Englisch ist die Grundfassung (ohne Kürzel im Dateinamen). */
-    public const array LANGUAGES = ['de', 'fr', 'it'];
-
     /**
-     * Sprache eines Handbuchs: die der Oberfläche, wenn es die Datei in dieser Sprache gibt, sonst Englisch
-     * (Handbücher werden einzeln übersetzt).
+     * Sprache eines Handbuchs: die erste der Rückfallkette (AppLocale::chain), in der es die Datei gibt, sonst Englisch
+     * (die Grundfassung ohne Kürzel im Dateinamen; Handbücher werden einzeln übersetzt).
      */
     public static function language(?string $doc = null): string
     {
@@ -187,11 +202,23 @@ final class Documentation
             return basename((string) self::pluginFile($entry['plugin'], $entry['manual'], $locale), '.md');
         }
 
-        if (! in_array($locale, self::LANGUAGES, true)) {
-            return 'en';
+        if ($doc === null) {
+            return $locale;
         }
 
-        return $doc === null || is_file(self::path($doc, $locale)) ? $locale : 'en';
+        return collect(AppLocale::chain($locale))->first(static fn (string $candidate): bool => is_file(self::path($doc, $candidate))) ?? 'en';
+    }
+
+    /**
+     * Hinweis, wenn ein Handbuch in einer anderen Sprache gezeigt wird als die Oberfläche; null = gleiche Sprache.
+     * Sprachen ohne Eintrag in der Sprachliste (App- und Plugin-Handbücher) erscheinen mit ihrem Kürzel.
+     */
+    public static function languageNote(string $shown): ?string
+    {
+        $locale = app()->getLocale();
+        $labels = AppLocale::labels();
+
+        return $shown === $locale ? null : __('documentation.language_note', ['language' => $labels[$locale] ?? $locale, 'shown' => $labels[$shown] ?? $shown]);
     }
 
     private static function path(string $doc, string $language): string

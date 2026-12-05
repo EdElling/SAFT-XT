@@ -68,12 +68,13 @@ class ManualStructureTest extends TestCase
         $groups = [];
 
         foreach ($this->files() as $file) {
-            $groups[(string) preg_replace('/(\.[a-z]{2})?\.md$/', '', $file)][] = $file;
+            $groups[(string) preg_replace('/(\.[a-z]{2,3}(_[A-Z]{2})?)?\.md$/', '', $file)][] = $file;
         }
 
-        // Gliederung: Ebene und Nummer bzw. Anhang-Buchstabe; der Titel selbst ist übersetzt.
+        // Gliederung: Ebene und Nummer bzw. Anhang-Buchstabe; der Titel selbst ist übersetzt. Der Anhang ist „ein Wort,
+        // dann ein Grossbuchstabe, dann ein Strich oder das Ende“ – ohne Wortliste je Sprache (Nr. 36).
         $outline = fn (string $file): array => array_map(function (array $h): string {
-            preg_match('/^(\d+(?:\.\d+)*\.?)\s|^(?:Anhang|Appendix|Annexe|Allegato) ([A-Z])\b/u', $h['title'], $m);
+            preg_match('/^(\d+(?:\.\d+)*\.?)\s|^\p{Lu}\p{L}+ ([A-Z])(?= [–—-] |$)/u', $h['title'], $m);
 
             return $h['level'].':'.($m[1] ?? (isset($m[2]) ? 'Anhang '.$m[2] : ''));
         }, $this->headings($file));

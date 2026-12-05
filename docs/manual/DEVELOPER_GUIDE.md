@@ -58,7 +58,7 @@ A plugin is an ordinary **Composer package** with a plugin class and a service p
 | Kinds of scheduled tasks | classes implementing `App\Tasks\TaskType` |
 
 **What is guaranteed:** the programming interface for plugins (plugin API) has its **own version number**,
-independent of SAFT – currently **1.13**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
+independent of SAFT – currently **1.14**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, all classes under `App\Plugins\Api` (except
 `ApiManifest`), the test base `App\Plugins\Testing\PluginTestCase`, for kinds of scheduled tasks
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` and `App\Tasks\TaskSkipped`, for kinds of jobs `App\Work\WorkType`,
@@ -374,12 +374,14 @@ them as well.
 | Parameter | Meaning |
 |---|---|
 | `route` | route name of the page |
-| `label` | label per language (`de`, `en`, `fr`, `it`) |
+| `label` | label per language (`['de' => …, 'en' => …]`); any language is allowed, shown through the fallback chain |
 | `icon` | Heroicon, e.g. `heroicon-o-arrows-right-left` |
 | `permission` | permission that makes the entry visible (full name) |
 | `group` | menu group per language; found by a matching label in any language (system groups such as “Data” by their supplied text), otherwise created; `null` = top level |
 | `subgroup` | submenu within the group per language (since API 1.7), e.g. "Warehouse operations"; found like the group, otherwise created; `null` = directly in the group |
 | `sortOrder` | order within the group or submenu |
+| `groupKey` | key of a system group (since API 1.14), e.g. `admin`: found regardless of language and renaming; if it does not exist, `group` applies, without `group` the top level |
+| `subgroupKey` | key of the submenu within the group (since API 1.14), e.g. `admin.operations`; otherwise `subgroup` applies |
 
 The suggestions are only adopted when the administration chooses “Create menu entries” on the **Plugins** page.
 Afterwards they are ordinary menu entries that can be moved and renamed. Step by step:
@@ -392,8 +394,11 @@ Afterwards they are ordinary menu entries that can be moved and renamed. Step by
   of ß), like the rest of SAFT.
 - **Preparing for more languages:** The guard rails in
   [architecture decision no. 36](../ARCHITECTURE.md#10-decisions) (*consequence*) apply. For plugins this means: the
-  current language through `app()->getLocale()` instead of `AppLocale` (not part of the API); give the texts per
-  language that the API asks for (`MenuSuggestion`, `Manual`) in every language you have translated.
+  current language through `app()->getLocale()`, the languages of the installation through `Saft::locales()` (active
+  languages), `Saft::defaultLocale()` and `Saft::localeChain($language)` (fallback chain; since API 1.14) instead of
+  `AppLocale` (not part of the API) and instead of a list of your own; `Manual::LANGUAGES` is deprecated. Give the
+  texts per language that the API asks for (`MenuSuggestion`, `Manual`) in every language you have translated; further
+  languages are allowed and stay stored even if the installation does not offer them.
 - **Views** under `resources/views/` are called with `view('<id>::<name>')`.
 - **Own tables** are created with migrations under `database/migrations/`; they run with `php artisan migrate`. SAFT's
   rules apply:
@@ -926,7 +931,7 @@ tools; the database remains authoritative, the definition is generated anew with
 | Key | Content |
 |---|---|
 | `format`, `saft`, `api`, `exported_at` | `saft-app/1`, SAFT and API version, time |
-| `app` | `key`, name and description per language, icon, prefix, version, manual per language (Markdown); `saft_min` (minimum SAFT version) only when the app contains something that needs it – user fields and row-level restrictions: `0.12.0`. The validator rejects a definition with a higher `saft_min` |
+| `app` | `key`, name and description per language (languages the installation does not offer are kept as well), `source_locale` (the language the app was written in; a hint only), icon, prefix, version, manual per language (Markdown); `saft_min` (minimum SAFT version) only when the app contains something that needs it – user fields and row-level restrictions: `0.12.0`. The validator rejects a definition with a higher `saft_min` |
 | `plugins` | required plugins with installed version |
 | `tables` | tables in the input format of the table designer like `saft-schema/1` (fields with options and field rules, table rules, details), plus `key` per table and field |
 | `external_tables` | connected tables only as a reference (name, label, name of the connection – without credentials) |
@@ -1055,7 +1060,7 @@ other entry.
 
 ## 18. API versions and change log
 
-The plugin API has its own version number **major.minor** (currently **1.13**). It is set in `config/saft.php`
+The plugin API has its own version number **major.minor** (currently **1.14**). It is set in `config/saft.php`
 (`api_versions`) and shown under **Documentation › About SAFT XT** and on the **Plugins** page.
 
 | Change | Version | Effect on plugins |
@@ -1083,6 +1088,7 @@ the guaranteed classes; `php artisan saft:plugins --check` checks this.
 
 | API | SAFT | Changes |
 |---|---|---|
+| **1.14** | 0.14.0 | **Languages** (B-194 E3, no. 36): `Saft::locales()`, `Saft::defaultLocale()`, `Saft::localeChain()`; `Manual::LANGUAGES` deprecated (removed with 2.0), manuals and titles in any language, shown through the fallback chain; `MenuSuggestion::$groupKey` and `$subgroupKey` find system groups by their key; `saft:plugins --check` asks for the title of a manual in the default language or in English and names missing active languages |
 | **1.13** | 0.12.0 | **Row access** (B-020): `DataTable::query()`, `find()` and the resolution of a key (`update`, `delete`, `version`, files) return only the records the signed-in person sees under the restrictions of their roles; `withoutAuthorization()` reads all. If a `RecordListener` reads filtered from a table restricted for the person, a notice `row_access.listener_filtered` goes to the system log (chapter 9). Writing (`create`, `update`, `delete`, files) checks row access from Z3a (`row_access.denied`, `row_access.left_view`, `row_access.target_hidden`), not after `withoutAuthorization()`. No new classes; behaviour changed, but visible only once a role has restrictions (role form from Z2d) |
 | **1.12** | 0.11.0 | Event `AppDataRestored` (app, backup, tables): the data of an app was restored from an app backup, after the commit; the restore does not raise `RecordSaving`/`RecordSaved`/`RecordDeleting`/`RecordDeleted` (chapter 10). Writes into an app that is being backed up or restored are rejected with `BusinessRuleException` (code `apps.locked`) |
 | **1.11** | 0.10.0 | `DataAction::BULK` – bulk action for the selected records (Filament `BulkAction`, records as `$records`); SAFT hides it with the trash filter, checks `APP_DATA_BULK_MAX` and clears the selection afterwards (chapter 11). `ReportsPhaseProgress` – progress per phase of a job (appendix A.8) |
@@ -2028,10 +2034,10 @@ public function menuSuggestions(): array
 
 - **`route`** as a constant of the page – a typo shows up when checking (`saft:plugins --check` reports missing routes).
 - **`permission`** through `permissionName()` – the entry only appears for people with this permission.
-- **`group`** is found by its German label; if the group already exists (here from the warehouse demo and the plugin
+- **`group`** is found by a matching label in any language; if the group already exists (here from the warehouse demo and the plugin
   Lager-Umbuchung), the entries go into it, otherwise SAFT creates it. `null` = top level.
 - **`subgroup`** (since API 1.7) puts the entry into a submenu of the group, here “Warehouse operations” of the warehouse
-  demo; it is also found by its German label or created. Submenus appear in the sidebar with an arrow ›; a click opens
+  demo; it is found or created the same way. System groups are found more reliably by their key (`groupKey`, `subgroupKey`, since API 1.14). Submenus appear in the sidebar with an arrow ›; a click opens
   their first page and expands them.
 - **`sortOrder`** orders within the submenu; here after “Transfer” (30), in the order of the warehouse demo.
 - **`label`** in all four languages (`de`, `en`, `fr`, `it`).
@@ -2287,7 +2293,7 @@ Lager-Tafel each ship a manual.
 ```
 plugins/lager-tafel/docs/manual/
   de.md
-  en.md        required – if the interface language is missing, English is shown
+  en.md        required – if the interface language is missing, its fallback chain applies, then English
   fr.md
   it.md
 ```

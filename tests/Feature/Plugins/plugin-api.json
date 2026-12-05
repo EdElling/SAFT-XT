@@ -1,5 +1,5 @@
 {
-    "version": "1.13",
+    "version": "1.14",
     "surface": {
         "App\\DynamicData\\Write\\StaleRecordException": [
             "class extends App\\Exceptions\\BusinessRuleException",
@@ -155,7 +155,10 @@
         "App\\Plugins\\Api\\Saft": [
             "class",
             "static function afterCommit(Closure $callback): void",
+            "static function defaultLocale(): string",
             "static function hasTable(string $name): bool",
+            "static function localeChain(string $locale): array",
+            "static function locales(): array",
             "static function notify(App\\Models\\User $user, Filament\\Notifications\\Notification $notification): void",
             "static function plugin(string $id): App\\Plugins\\SaftPlugin",
             "static function startWork(string $type, array $parameters = []): string",
@@ -174,11 +177,13 @@
         ],
         "App\\Plugins\\MenuSuggestion": [
             "class",
-            "function __construct(string $route, array $label, ?string $icon = null, ?string $permission = null, ?array $group = null, int $sortOrder = 100, ?array $subgroup = null)",
+            "function __construct(string $route, array $label, ?string $icon = null, ?string $permission = null, ?array $group = null, int $sortOrder = 100, ?array $subgroup = null, ?string $groupKey = null, ?string $subgroupKey = null)",
             "property ?array $group",
             "property ?array $subgroup",
+            "property ?string $groupKey",
             "property ?string $icon",
             "property ?string $permission",
+            "property ?string $subgroupKey",
             "property array $label",
             "property int $sortOrder",
             "property string $route"

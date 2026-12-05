@@ -540,6 +540,15 @@ no. n".
     determined in one place by `AppLocale::forUser()` (mails, notifications, work items); `SetLocale` skips inactive
     candidates. Saving translatable values follows one rule (`HasTranslatedAttributes`, `Translations::merge()`):
     shown languages replace, languages not shown are kept (E3).
+    *Addendum (05.12.2026, E3 implemented, EdElling/SAFT-XT-planung#81):* `Translations::clean()` checks only the form
+    of the key (`Translations::LOCALE_PATTERN`); unknown languages survive saving, installing and exporting
+    (`app.source_locale` as a hint). The saving rule lives in two places and nowhere else:
+    `HasTranslatedAttributes::setAttribute()` for columns, `Translations::merge()` for subtrees in JSON (choice lists
+    by value, rule messages by the position of the stored rule). Plugin API **1.14**: `Saft::locales()`,
+    `defaultLocale()`, `localeChain()`, `MenuSuggestion::$groupKey`/`$subgroupKey`, `Manual::LANGUAGES` deprecated.
+    Online help and plugin manuals pick the file through `AppLocale::chain()`. New guard rail: whoever stores
+    translatable values calls `Translations::clean()` and leaves merging to the trait or `Translations::merge()`; no
+    filter on available or active languages when saving.
     *Addendum (29.11.2026, E1 implemented, EdElling/SAFT-XT-planung#79):* Active languages (`locales_active`), default
     language (`locale_default`) and number format in documents (`document_number_region`, null = as the language) are
     app settings; the scoped holder `LocaleSettings` reads them once per request and catches a missing table. The

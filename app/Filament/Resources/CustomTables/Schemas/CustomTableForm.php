@@ -31,6 +31,7 @@ use App\Support\Translations;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -318,6 +319,8 @@ class CustomTableForm
                             ->columnSpanFull(),
                         TranslatableInputs::make('message', __('tables.rules.message'))
                             ->columnSpanFull(),
+                        // Position der gespeicherten Regel: ihre Meldung behält die nicht gezeigten Sprachen (Nr. 36).
+                        Hidden::make('origin'),
                     ]),
             ]);
     }

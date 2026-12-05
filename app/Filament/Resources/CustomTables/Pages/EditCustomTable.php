@@ -207,6 +207,12 @@ class EditCustomTable extends EditRecord
         $record = $this->getRecord()->refresh()->load('fields');
         $service = app(DynamicSchemaService::class);
         $lines = [];
+        $origin = 0;
+
+        // Die Zeilen stehen jetzt in gespeicherter Reihenfolge: „origin“ nachführen (TableRuleNormalizer).
+        foreach (array_keys((array) ($this->data['validation_rules'] ?? [])) as $key) {
+            $this->data['validation_rules'][$key]['origin'] = $origin++;
+        }
 
         foreach ($record->tableRules() as $rule) {
             if ($rule->source === TableRule::SOURCE_DESIGNER && ($count = $service->ruleViolations($record, $rule)) > 0) {

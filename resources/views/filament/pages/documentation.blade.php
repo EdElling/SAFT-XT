@@ -105,8 +105,8 @@
 
             @foreach ($docs as $key => $doc)
                 <article class="saft-doc" data-doc="{{ $key }}" data-label="{{ $doc['label'] }}" x-show="tab === @js($key)" @if (! $loop->first) x-cloak @endif>
-                    @if ($doc['language'] === 'en' && app()->getLocale() !== 'en')
-                        <p class="text-sm text-gray-500" style="margin-bottom: 1rem" data-language-note>{{ __('documentation.language_note') }}</p>
+                    @if ($doc['note'] !== null)
+                        <p class="text-sm text-gray-500" style="margin-bottom: 1rem" data-language-note>{{ $doc['note'] }}</p>
                     @endif
                     @foreach ($doc['sections'] as $section)
                         <section data-section="{{ $section['id'] }}" data-title="{{ $section['title'] }}" data-text="{{ $section['text'] }}">

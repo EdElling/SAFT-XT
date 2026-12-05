@@ -10,6 +10,7 @@ use App\DynamicData\Assistant\TableProposalSchema;
 use App\Models\User;
 use App\Reports\Assistant\AssistantClient;
 use App\Support\AppLocale;
+use App\Support\Translations;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -176,7 +177,9 @@ final class DraftTranslator
     private function walk(array $definition, array $locales, callable $visit): array
     {
         $apply = static function (mixed $value, string $kind) use ($locales, $visit): mixed {
-            if (! is_array($value) || array_diff(array_keys($value), $locales) !== [] || self::source($value) === null) {
+            // Eine Übersetzung erkennt man an der Form der Schlüssel, nicht an der Sprachliste (Nr. 36): Texte in
+            // unbekannten Sprachen bleiben und dienen als Quelle; übersetzt wird nur in die aktiven.
+            if (! is_array($value) || array_filter(array_keys($value), static fn (mixed $key): bool => ! Translations::isLocaleKey($key)) !== [] || self::source($value) === null) {
                 return $value;
             }
 

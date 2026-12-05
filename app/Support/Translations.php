@@ -37,9 +37,18 @@ final class Translations
         return filled($value) ? [AppLocale::default() => (string) $value] : [];
     }
 
+    /** Form eines Sprachschlüssels (de, gsw, pt_BR); ob die Sprache angeboten wird, spielt beim Speichern keine Rolle. */
+    public const string LOCALE_PATTERN = '/^[a-z]{2,3}(_[A-Z]{2})?$/';
+
+    public static function isLocaleKey(mixed $key): bool
+    {
+        return is_string($key) && preg_match(self::LOCALE_PATTERN, $key) === 1;
+    }
+
     /**
      * Leere Sprachen entfernen, Texte kürzen. Gespeichert wird immer ein Objekt je Sprache (Nr. 36): Ein einfacher
-     * Text wird zum Text der Vorgabesprache, damit ein späterer Wechsel der Vorgabe keine Bedeutung ändert.
+     * Text wird zum Text der Vorgabesprache, damit ein späterer Wechsel der Vorgabe keine Bedeutung ändert. Geprüft
+     * wird nur die Form des Schlüssels: Texte in Sprachen, die diese Installation nicht anbietet, bleiben erhalten.
      *
      * @param  array<string, mixed>|string|null  $value
      * @return array<string, string>
@@ -57,12 +66,30 @@ final class Translations
         foreach ($value as $locale => $text) {
             $text = mb_substr(trim((string) $text), 0, $maxLength);
 
-            if ($text !== '' && AppLocale::isAvailable((string) $locale)) {
-                $clean[(string) $locale] = $text;
+            if ($text !== '' && self::isLocaleKey($locale)) {
+                $clean[$locale] = $text;
             }
         }
 
         return $clean;
+    }
+
+    /**
+     * Die eine Regel beim Speichern übersetzbarer Werte (Nr. 36, I18N.md 5.2): Was $new nennt, gilt (leer = gelöscht).
+     * Was es nicht nennt, bleibt aus dem alten Stand, wenn es keine aktive Sprache ist: Formulare zeigen nur die
+     * aktiven Sprachen, und eine fehlende aktive Sprache heisst dort „geleert“. Für Spalten wendet
+     * HasTranslatedAttributes die Regel an, für Teilbäume in JSON (Wertelisten, Regeln) der Aufrufer mit dem alten
+     * Stand desselben Eintrags.
+     *
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
+     * @return array<string, mixed>
+     */
+    public static function merge(array $old, array $new): array
+    {
+        $kept = array_diff_key($old, array_flip(AppLocale::active()), $new);
+
+        return array_filter([...$new, ...$kept], filled(...));
     }
 
     /**

@@ -13,6 +13,7 @@ use App\Models\CustomTable;
 use App\Models\User;
 use App\Plugins\PluginRegistry;
 use App\Plugins\SaftPlugin;
+use App\Support\AppLocale;
 use App\Work\WorkService;
 use Closure;
 use Filament\Notifications\Notification;
@@ -104,5 +105,33 @@ final class Saft
         $item = app(WorkService::class)->start($type, $parameters, $user, app(CurrentApp::class)->id($user));
 
         return WorkItemResource::getUrl('view', ['record' => $item], panel: 'admin');
+    }
+
+    /**
+     * Aktive Sprachen der Installation (seit API 1.14), nie leer: die Sprachen, die Formulare und Auswahlen zeigen.
+     * Texte je Sprache (Sprache => Text) dürfen weitere Sprachen enthalten; sie bleiben gespeichert.
+     *
+     * @return list<string> z. B. ['de', 'en', 'fr', 'it']
+     */
+    public static function locales(): array
+    {
+        return AppLocale::active();
+    }
+
+    /** Vorgabesprache der Installation (seit API 1.14); immer eine der aktiven Sprachen. */
+    public static function defaultLocale(): string
+    {
+        return AppLocale::default();
+    }
+
+    /**
+     * Rückfallkette einer Sprache (seit API 1.14): sie selbst, ihre Kette, die Vorgabesprache. Für eigene Texte und
+     * Dateien je Sprache: die erste Sprache der Kette nehmen, in der es den Text gibt.
+     *
+     * @return list<string>
+     */
+    public static function localeChain(string $locale): array
+    {
+        return AppLocale::chain($locale);
     }
 }

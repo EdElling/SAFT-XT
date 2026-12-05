@@ -78,7 +78,7 @@ final class SchemaExporter
                 'validation_rules' => (array) ($f->validation_rules ?? []) ?: null,
                 ...$f->only(self::FIELD_KEYS),
             ])->all(),
-            'rules' => TableRuleNormalizer::toRows($table),
+            'rules' => array_map(static fn (array $row): array => array_diff_key($row, ['origin' => true]), TableRuleNormalizer::toRows($table)),
             // Detailtabellen als „tabelle.verknüpfungsfeld“ statt IDs (die gibt es in einer anderen Installation nicht).
             'details' => $this->details(array_map('intval', (array) ($table->detail_field_ids ?? []))),
         ];

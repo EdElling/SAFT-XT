@@ -17,7 +17,8 @@ use Throwable;
  * gespeicherten Form (TableRule::toArray()).
  *
  * Formularzeile: left, operator, right_kind (field|value), right_field, right_value, right_date,
- * when_filled, message (Übersetzungen).
+ * when_filled, message (Übersetzungen), origin (Position der gespeicherten Regel, aus der die Zeile stammt: Ihre
+ * Meldung behält die Sprachen, die das Formular nicht zeigt – Translations::merge).
  */
 final class TableRuleNormalizer
 {
@@ -32,10 +33,13 @@ final class TableRuleNormalizer
     public function normalize(CustomTable $table, array $rows): array
     {
         $fields = $table->fields->keyBy('name');
+        $stored = self::designerRules($table);
         $rules = [];
 
         foreach (array_values($rows) as $index => $row) {
-            $rules[] = $this->rule($fields->all(), (array) $row, $index + 1)->toArray();
+            $row = (array) $row;
+            $origin = is_numeric($row['origin'] ?? null) ? ($stored[(int) $row['origin']] ?? null) : null;
+            $rules[] = $this->rule($fields->all(), $row, $index + 1, $origin->message ?? [])->toArray();
         }
 
         return $rules;
@@ -44,8 +48,9 @@ final class TableRuleNormalizer
     /**
      * @param  array<string, CustomField>  $fields
      * @param  array<string, mixed>  $row
+     * @param  array<string, string>  $storedMessage  Meldung der gespeicherten Regel, aus der die Zeile stammt
      */
-    private function rule(array $fields, array $row, int $number): TableRule
+    private function rule(array $fields, array $row, int $number, array $storedMessage = []): TableRule
     {
         $left = $fields[(string) ($row['left'] ?? '')] ?? null;
         $group = RuleFieldTypes::of($left);
@@ -72,7 +77,7 @@ final class TableRuleNormalizer
             $operand = Operand::value($this->value($left, $group, $group === RuleFieldTypes::DATE ? ($row['right_date'] ?? null) : ($row['right_value'] ?? null), $number));
         }
 
-        $message = Translations::clean($row['message'] ?? null, 255);
+        $message = array_map('strval', Translations::merge($storedMessage, Translations::clean($row['message'] ?? null, 255)));
 
         return new TableRule(
             Operand::field($left->name),
@@ -126,10 +131,7 @@ final class TableRuleNormalizer
     {
         $rows = [];
 
-        foreach ($table->tableRules() as $rule) {
-            if ($rule->source !== TableRule::SOURCE_DESIGNER) {
-                continue;
-            }
+        foreach (self::designerRules($table) as $origin => $rule) {
 
             $isField = $rule->right->isField();
             $value = $isField ? null : $rule->right->value;
@@ -144,10 +146,17 @@ final class TableRuleNormalizer
                 'right_date' => $date ? $value : null,
                 'when_filled' => $rule->whenFilled,
                 'message' => $rule->message ?? [],
+                'origin' => $origin,
             ];
         }
 
         return $rows;
+    }
+
+    /** @return list<TableRule> eigene Regeln in gespeicherter Reihenfolge; ihre Position ist „origin“ */
+    private static function designerRules(CustomTable $table): array
+    {
+        return array_values(array_filter($table->tableRules(), static fn (TableRule $rule): bool => $rule->source === TableRule::SOURCE_DESIGNER));
     }
 
     /** Kurzform, z. B. „Lieferdatum ≥ Bestelldatum“. */

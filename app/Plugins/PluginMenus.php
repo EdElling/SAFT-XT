@@ -25,10 +25,10 @@ final class PluginMenus
             $missing = $this->missing($plugin);
 
             foreach ($missing as $suggestion) {
-                $parent = $suggestion->group === null ? null : $this->group($suggestion->group);
+                $parent = $this->byKey($suggestion->groupKey, null) ?? ($suggestion->group === null ? null : $this->group($suggestion->group));
 
-                if ($parent !== null && $suggestion->subgroup !== null) {
-                    $parent = $this->subgroup($parent, $suggestion->subgroup);
+                if ($parent !== null) {
+                    $parent = $this->byKey($suggestion->subgroupKey, $parent) ?? ($suggestion->subgroup === null ? $parent : $this->subgroup($parent, $suggestion->subgroup));
                 }
 
                 Menu::create([
@@ -47,9 +47,22 @@ final class PluginMenus
     }
 
     /**
+     * Gruppe über die Kennung eines Systemmenüs (groupKey bzw. subgroupKey, API 1.14): auf der obersten Ebene bzw. in
+     * der Gruppe, ohne eigenes Ziel. Null, wenn keine Kennung genannt ist oder es das Menü hier nicht gibt.
+     */
+    private function byKey(?string $key, ?Menu $parent): ?Menu
+    {
+        if (blank($key)) {
+            return null;
+        }
+
+        return Menu::query()->where('system_key', $key)->where('parent_id', $parent?->id)->whereNull('route')->whereNull('url')->orderBy('sort_order')->first();
+    }
+
+    /**
      * Untermenü einer Gruppe (dritte Ebene): ohne eigenes Ziel; Filament öffnet beim Klick die erste Seite darin.
      * Gefunden über eine übereinstimmende Bezeichnung in irgendeiner Sprache (Menu::matchesLabel), auch bei Systemmenüs
-     * über ihren Text aus lang/; groupKey kommt mit API 1.14 (E3).
+     * über ihren Text aus lang/.
      *
      * @param  array<string, string>  $label
      */

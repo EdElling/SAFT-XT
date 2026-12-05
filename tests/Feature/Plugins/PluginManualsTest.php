@@ -157,6 +157,55 @@ class PluginManualsTest extends PluginTestCase
         $this->assertArrayHasKey('Handbuch „fehlt“: die englische Fassung gibt/es/nicht/en.md fehlt.', $messages);
     }
 
+    public function test_check_accepts_a_title_in_the_default_language_or_english_and_names_missing_languages(): void
+    {
+        $plugin = new class extends SaftPlugin
+        {
+            public function id(): string
+            {
+                return 'titel-test';
+            }
+
+            public function label(): string
+            {
+                return 'Titel-Test';
+            }
+
+            public function manuals(): array
+            {
+                return [
+                    new Manual('nur-franzoesisch', ['fr' => 'Manuel'], 'plugins/lager-tafel/docs/manual'),
+                    new Manual('nur-vorgabe', ['de' => 'Handbuch'], 'plugins/lager-tafel/docs/manual'),
+                ];
+            }
+        };
+        app()->setLocale('de');
+
+        $results = array_column(app(PluginInspector::class)->inspect($plugin), 'level', 'message');
+
+        $this->assertSame(PluginInspector::WARNING, $results['Handbuch „nur-franzoesisch“: Titel in der Vorgabesprache oder auf Englisch angeben.']);
+        $this->assertSame(PluginInspector::OK, $results['Handbuch „nur-vorgabe“: Titel fehlt in en, fr, it (angezeigt wird der Titel einer anderen Sprache).']);
+        $this->assertArrayHasKey('Handbuch „nur-vorgabe“ in de, en, fr, it.', $results);
+    }
+
+    public function test_online_help_follows_the_chain_of_the_language_and_says_so(): void
+    {
+        // Eine Sprache ohne Handbuch (Nr. 36): ihre Kette entscheidet, am Ende die Vorgabesprache.
+        app()->setLocale('es');
+        $this->assertSame('de', Documentation::language('user'));
+
+        config(['locales.available.es.fallback' => ['it']]);
+        $this->assertSame('it', Documentation::language('user'));
+        $this->warehouse();
+        $this->assertSame('it', Documentation::language(self::BOARD), 'Plugin-Handbücher ebenso.');
+
+        config(['locales.available' => array_diff_key((array) config('locales.available'), ['es' => true])]);
+        app()->setLocale('en');
+        $this->assertNull(Documentation::languageNote('en'));
+        $this->assertSame('This guide is not (yet) available in English; Deutsch is shown.', Documentation::languageNote('de'));
+        $this->assertSame('This guide is not (yet) available in English; es is shown.', Documentation::languageNote('es'), 'Sprache ohne Eintrag: ihr Kürzel.');
+    }
+
     public function test_manuals_of_an_apps_plugin_appear_only_in_that_app(): void
     {
         $this->warehouse();

@@ -16,7 +16,7 @@ return [
     'license' => 'Lizenz (PolyForm Noncommercial 1.0.0)',
     'license_link' => 'Lizenz auf der Webseite des PolyForm Project:',
     'updates' => 'Updates und Release-Notes:',
-    'language_note' => 'Dieses Handbuch gibt es (noch) nicht auf Deutsch; die englische Fassung wird angezeigt.',
+    'language_note' => 'Dieses Handbuch gibt es (noch) nicht auf :language; angezeigt wird :shown.',
     'third_party' => 'Komponenten von Drittanbietern',
     'third_party_help' => 'SAFT nutzt Komponenten anderer Anbieter, jeweils unter ihren eigenen Lizenzen (überwiegend MIT, BSD, Apache 2.0, ISC). Die Lizenzbedingungen von SAFT gelten nur für SAFTs eigenen Code und schränken die Rechte aus diesen Lizenzen nicht ein.',
     'third_party_show' => 'Komponenten, Lizenzen und Lizenztexte anzeigen',

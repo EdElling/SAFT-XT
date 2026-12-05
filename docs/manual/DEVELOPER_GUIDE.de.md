@@ -59,7 +59,7 @@ mitbringen:
 | Arten geplanter Aufgaben | Klassen, die `App\Tasks\TaskType` umsetzen |
 
 **Was zugesichert ist:** Die Programmierschnittstelle für Plugins (Plugin-API) hat eine **eigene Versionsnummer**,
-unabhängig von SAFT – derzeit **1.13**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
+unabhängig von SAFT – derzeit **1.14**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, alle Klassen unter `App\Plugins\Api` (ausser
 `ApiManifest`), die Test-Basis `App\Plugins\Testing\PluginTestCase`, für Arten geplanter Aufgaben
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` und `App\Tasks\TaskSkipped`, für Arten von Arbeiten `App\Work\WorkType`,
@@ -381,12 +381,14 @@ damit die Administration sie mit vergibt.
 | Parameter | Bedeutung |
 |---|---|
 | `route` | Name der Route der Seite |
-| `label` | Bezeichnung je Sprache (`de`, `en`, `fr`, `it`) |
+| `label` | Bezeichnung je Sprache (`['de' => …, 'en' => …]`); jede Sprache ist zulässig, angezeigt wird über die Rückfallkette |
 | `icon` | Heroicon, z. B. `heroicon-o-arrows-right-left` |
 | `permission` | Recht, das den Eintrag sichtbar macht (vollständiger Name) |
 | `group` | Menügruppe je Sprache; gefunden über eine übereinstimmende Bezeichnung in irgendeiner Sprache (Systemgruppen wie „Daten“ über ihren mitgelieferten Text), sonst neu angelegt; `null` = oberste Ebene |
 | `sortOrder` | Reihenfolge innerhalb der Gruppe bzw. des Untermenüs |
 | `subgroup` | Untermenü innerhalb der Gruppe je Sprache (seit API 1.7), z. B. „Lager führen“; gefunden wie die Gruppe, sonst neu angelegt; `null` = direkt in der Gruppe |
+| `groupKey` | Kennung einer Systemgruppe (seit API 1.14), z. B. `admin`: gefunden unabhängig von Sprache und Umbenennung; gibt es sie nicht, gilt `group`, ohne `group` die oberste Ebene |
+| `subgroupKey` | Kennung des Untermenüs innerhalb der Gruppe (seit API 1.14), z. B. `admin.operations`; sonst gilt `subgroup` |
 
 Übernommen werden die Vorschläge erst, wenn die Administration auf der Seite **Plugins** „Menüeinträge anlegen“
 wählt. Danach sind es gewöhnliche Menüeinträge, die sich verschieben und umbenennen lassen. Schritt für Schritt:
@@ -399,8 +401,11 @@ wählt. Danach sind es gewöhnliche Menüeinträge, die sich verschieben und umb
   Rechtschreibung (Doppel-s statt Eszett), wie im Rest von SAFT.
 - **Weitere Sprachen vorbereiten:** Es gelten die Leitplanken in
   [Architekturentscheidung Nr. 36](../ARCHITECTURE.de.md#10-entscheidungen) (*Folge*). Für Plugins heisst das: die
-  aktuelle Sprache über `app()->getLocale()` statt `AppLocale` (nicht Teil der API); Texte je Sprache, die die API
-  verlangt (`MenuSuggestion`, `Manual`), in allen übersetzten Sprachen angeben.
+  aktuelle Sprache über `app()->getLocale()`, die Sprachen der Installation über `Saft::locales()` (aktive Sprachen),
+  `Saft::defaultLocale()` und `Saft::localeChain($sprache)` (Rückfallkette; seit API 1.14) statt `AppLocale` (nicht
+  Teil der API) und statt einer eigenen Sprachliste; `Manual::LANGUAGES` ist veraltet. Texte je Sprache, die die API
+  verlangt (`MenuSuggestion`, `Manual`), in allen übersetzten Sprachen angeben; weitere Sprachen sind zulässig und
+  bleiben gespeichert, auch wenn die Installation sie nicht anbietet.
 - **Views** unter `resources/views/` heissen `view('<id>::<name>')`.
 - **Eigene Tabellen** legen Sie mit Migrationen unter `database/migrations/` an; sie laufen mit `php artisan migrate`.
   Es gelten die Regeln von SAFT:
@@ -944,7 +949,7 @@ erzeugt (`App\Apps\Definition\AppDefinition`).
 | Schlüssel | Inhalt |
 |---|---|
 | `format`, `saft`, `api`, `exported_at` | `saft-app/1`, SAFT- und API-Version, Zeitpunkt |
-| `app` | `key`, Name und Beschreibung je Sprache, Symbol, Präfix, Version, Handbuch je Sprache (Markdown); `saft_min` (kleinste SAFT-Version) nur, wenn die App etwas enthält, das sie braucht – Benutzer-Felder und Einschränkungen der Zeilenrechte: `0.12.0`. Der Validator lehnt eine Definition mit höherem `saft_min` ab |
+| `app` | `key`, Name und Beschreibung je Sprache (auch Sprachen, die die Installation nicht anbietet, bleiben erhalten), `source_locale` (Sprache, in der die App geschrieben wurde; nur ein Hinweis), Symbol, Präfix, Version, Handbuch je Sprache (Markdown); `saft_min` (kleinste SAFT-Version) nur, wenn die App etwas enthält, das sie braucht – Benutzer-Felder und Einschränkungen der Zeilenrechte: `0.12.0`. Der Validator lehnt eine Definition mit höherem `saft_min` ab |
 | `plugins` | benötigte Plugins mit installierter Version |
 | `tables` | Tabellen im Eingabeformat des Table-Designers wie `saft-schema/1` (Felder mit Optionen und Feldregeln, Tabellenregeln, Details), zusätzlich `key` je Tabelle und Feld |
 | `external_tables` | angebundene Tabellen nur als Verweis (Name, Bezeichnung, Name der Verbindung – ohne Zugangsdaten) |
@@ -1074,7 +1079,7 @@ wie bei jeder anderen Erfassung.
 
 ## 18. API-Versionen und Änderungsprotokoll
 
-Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.13**). Sie steht in `config/saft.php`
+Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.14**). Sie steht in `config/saft.php`
 (`api_versions`) und erscheint unter **Dokumentation › Über SAFT XT** sowie auf der Seite **Plugins**.
 
 | Änderung | Version | Wirkung für Plugins |
@@ -1103,6 +1108,7 @@ nicht bei jedem SAFT-Release. Verwenden Sie nur die zugesicherten Klassen; `php 
 
 | API | SAFT | Änderungen |
 |---|---|---|
+| **1.14** | 0.14.0 | **Sprachen** (B-194 E3, Nr. 36): `Saft::locales()`, `Saft::defaultLocale()`, `Saft::localeChain()`; `Manual::LANGUAGES` veraltet (entfällt mit 2.0), Handbücher und Titel in jeder Sprache, gezeigt über die Rückfallkette; `MenuSuggestion::$groupKey` und `$subgroupKey` finden Systemgruppen über ihre Kennung; `saft:plugins --check` verlangt den Titel eines Handbuchs in der Vorgabesprache oder auf Englisch und nennt fehlende aktive Sprachen |
 | **1.13** | 0.12.0 | **Zeilenrechte** (B-020): `DataTable::query()`, `find()` und das Auflösen eines Schlüssels (`update`, `delete`, `version`, Dateien) liefern nur die Datensätze, die die angemeldete Person nach den Einschränkungen ihrer Rollen sieht; `withoutAuthorization()` liest alle. Liest ein `RecordListener` gefiltert auf eine für die Person eingeschränkte Tabelle, steht ein Hinweis `row_access.listener_filtered` im Systemprotokoll (Kapitel 9). Schreiben (`create`, `update`, `delete`, Dateien) prüft ab Z3a die Zeilenrechte (`row_access.denied`, `row_access.left_view`, `row_access.target_hidden`), nach `withoutAuthorization()` nicht. Keine neuen Klassen; Verhalten geändert, aber nur sichtbar, sobald eine Rolle Einschränkungen hat (Rollenformular ab Z2d) |
 | **1.12** | 0.11.0 | Ereignis `AppDataRestored` (App, Sicherung, Tabellen): die Daten einer App wurden aus einer App-Sicherung wiederhergestellt, nach dem Commit; die Wiederherstellung löst kein `RecordSaving`/`RecordSaved`/`RecordDeleting`/`RecordDeleted` aus (Kapitel 10). Schreibvorgänge in eine App, die gesichert oder wiederhergestellt wird, lehnt SAFT mit `BusinessRuleException` (Code `apps.locked`) ab |
 | **1.11** | 0.10.0 | `DataAction::BULK` – Sammelaktion für die ausgewählten Datensätze (Filament-`BulkAction`, Datensätze als `$records`); SAFT blendet sie im Papierkorb-Filter aus, prüft `APP_DATA_BULK_MAX` und hebt die Auswahl danach auf (Kapitel 11). `ReportsPhaseProgress` – Fortschritt je Phase einer Arbeit (Anhang A.8) |
@@ -2060,10 +2066,10 @@ public function menuSuggestions(): array
 - **`route`** als Konstante der Seite – ein Tippfehler fällt so beim Prüfen auf (`saft:plugins --check` meldet fehlende
   Routen).
 - **`permission`** über `permissionName()` – der Eintrag erscheint nur für Personen mit diesem Recht.
-- **`group`** wird über die deutsche Bezeichnung gefunden; gibt es die Gruppe schon (hier aus der Lager-Demo und dem
+- **`group`** wird über eine übereinstimmende Bezeichnung in irgendeiner Sprache gefunden; gibt es die Gruppe schon (hier aus der Lager-Demo und dem
   Plugin Lager-Umbuchung), landen die Einträge darin, sonst legt SAFT sie an. `null` = oberste Ebene.
 - **`subgroup`** (seit API 1.7) legt den Eintrag in ein Untermenü der Gruppe, hier „Lager führen“ der Lager-Demo; es wird
-  ebenfalls über die deutsche Bezeichnung gefunden oder angelegt. Untermenüs erscheinen in der Seitenleiste mit einem
+  ebenso gefunden oder angelegt. Systemgruppen finden Sie sicherer über ihre Kennung (`groupKey`, `subgroupKey`, seit API 1.14). Untermenüs erscheinen in der Seitenleiste mit einem
   Pfeil ›; ein Klick öffnet ihre erste Seite und klappt sie auf.
 - **`sortOrder`** ordnet innerhalb des Untermenüs; hier hinter „Umbuchung“ (30), in der Reihenfolge der Lager-Demo.
 - **`label`** in allen vier Sprachen angeben (`de`, `en`, `fr`, `it`).
@@ -2324,7 +2330,7 @@ Text und verweist auf dessen Abschnitte. Lager-Umbuchung und Lager-Tafel liefern
 ```
 plugins/lager-tafel/docs/manual/
   de.md
-  en.md        Pflicht – fehlt die Sprache der Oberfläche, erscheint Englisch
+  en.md        Pflicht – fehlt die Sprache der Oberfläche, gilt ihre Rückfallkette, dann Englisch
   fr.md
   it.md
 ```

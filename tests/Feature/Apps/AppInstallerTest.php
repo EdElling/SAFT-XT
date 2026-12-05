@@ -101,6 +101,28 @@ class AppInstallerTest extends DynamicDataTestCase
         $this->sales->delete();
     }
 
+    public function test_languages_unknown_to_this_installation_survive_export_and_install(): void
+    {
+        // Spanisch kennt diese Installation nicht (I18N.md 8.2): exportiert, installiert, nichts geht verloren.
+        $this->sales->update(['name' => ['de' => 'Verkauf', 'es' => 'Ventas']]);
+        $customers = CustomTable::query()->where('name', 'vk_kunden')->sole();
+        $this->service()->updateTable($customers, ['label' => ['de' => 'Kunden', 'es' => 'Clientes']]);
+        $this->service()->updateField($customers->fields()->where('name', 'firma')->sole(), ['label' => ['de' => 'Firma', 'es' => 'Empresa']]);
+
+        $definition = $this->definition();
+        $this->assertSame('Ventas', $definition['app']['name']['es']);
+        $this->assertSame('de', $definition['app']['source_locale'], 'Sprache, in der die App geschrieben wurde.');
+        $this->wipe();
+
+        $this->assertSame([], $this->installer()->analyze($definition)->blockers);
+        $app = $this->installer()->install($definition, null, $this->admin);
+
+        $this->assertSame('Ventas', $app->getTranslation('name', 'es', false));
+        $customers = CustomTable::query()->where('name', 'vk_kunden')->sole();
+        $this->assertSame('Clientes', $customers->getTranslation('label', 'es', false));
+        $this->assertSame('Empresa', $customers->fields()->where('name', 'firma')->sole()->getTranslation('label', 'es', false));
+    }
+
     public function test_installs_a_definition_with_its_stable_keys_as_a_deactivated_app(): void
     {
         $definition = $this->definition();

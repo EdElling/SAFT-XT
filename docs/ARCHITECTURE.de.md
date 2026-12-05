@@ -558,6 +558,15 @@ durch Nr. n“ markiert.
     Die Sprache einer Person bestimmt an einem Ort `AppLocale::forUser()` (Mails, Benachrichtigungen, Arbeiten);
     `SetLocale` überspringt inaktive Kandidaten. Beim Speichern übersetzbarer Werte gilt eine Regel
     (`HasTranslatedAttributes`, `Translations::merge()`): gezeigte Sprachen ersetzen, nicht gezeigte bleiben (E3).
+    *Nachtrag (05.12.2026, E3 umgesetzt, EdElling/SAFT-XT-planung#81):* `Translations::clean()` prüft nur die Form
+    des Schlüssels (`Translations::LOCALE_PATTERN`), unbekannte Sprachen bleiben beim Speichern, Installieren und
+    Exportieren (`app.source_locale` als Hinweis). Die Speicherregel gilt an zwei Orten und nirgends sonst:
+    `HasTranslatedAttributes::setAttribute()` für Spalten, `Translations::merge()` für Teilbäume in JSON (Wertelisten
+    über den Wert, Regelmeldungen über die Position der gespeicherten Regel). Plugin-API **1.14**: `Saft::locales()`,
+    `defaultLocale()`, `localeChain()`, `MenuSuggestion::$groupKey`/`$subgroupKey`, `Manual::LANGUAGES` veraltet.
+    Online-Hilfe und Plugin-Handbücher wählen die Datei über `AppLocale::chain()`. Leitplanke neu: Wer übersetzbare
+    Werte speichert, ruft `Translations::clean()` und überlässt das Zusammenführen dem Trait bzw.
+    `Translations::merge()`; kein Filter auf verfügbare oder aktive Sprachen beim Speichern.
     *Nachtrag (29.11.2026, E1 umgesetzt, EdElling/SAFT-XT-planung#79):* Aktive Sprachen (`locales_active`),
     Vorgabesprache (`locale_default`) und Zahlenformat in Dokumenten (`document_number_region`, null = wie die Sprache)
     sind App-Einstellungen; der scoped Halter `LocaleSettings` liest sie einmal je Request und fängt eine fehlende

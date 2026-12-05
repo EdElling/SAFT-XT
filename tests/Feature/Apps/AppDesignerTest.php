@@ -544,6 +544,18 @@ class AppDesignerTest extends DynamicDataTestCase
         $this->assertSame('IT Kursbetrieb', Menu::query()->where('app_id', $app->id)->where('label->de', 'Kursbetrieb')->sole()->getTranslation('label', 'it'));
     }
 
+    public function test_texts_in_a_language_unknown_here_are_kept_and_translated_into_the_active_ones(): void
+    {
+        // Eine Übersetzung erkennt man an der Form der Schlüssel (B-194 E3): Spanisch ist hier Quelle, nicht Fremdkörper.
+        $this->fake->push($this->translation());
+        $definition = ['app' => ['name' => ['es' => 'Ventas'], 'icon' => ['name' => 'kein-text']], 'tables' => [], 'menus' => []];
+
+        $result = app(DraftTranslator::class)->translate($this->admin, $definition);
+
+        $this->assertNull($result['warning']);
+        $this->assertSame(['es' => 'Ventas', 'de' => 'Ventas', 'en' => 'EN Ventas', 'fr' => 'FR Ventas', 'it' => 'IT Ventas'], $result['definition']['app']['name']);
+    }
+
     public function test_report_menu_entries_are_translated_and_groups_apart_from_tables_b130(): void
     {
         // Gruppe und Tabelle heissen beide „Kurse“: je Art ein eigener Text an die KI, eigene Übersetzung.

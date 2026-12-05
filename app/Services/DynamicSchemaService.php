@@ -304,6 +304,28 @@ final class DynamicSchemaService
         ];
     }
 
+    /**
+     * Auswahlwerte: Bezeichnungen in Sprachen, die das Formular nicht zeigt (inaktive, unbekannte), bleiben je Wert
+     * aus dem alten Stand (Translations::merge, Nr. 36).
+     *
+     * @param  array<string, mixed>  $new  normalisierte Attribute
+     * @return array<string, mixed>
+     */
+    private function keepHiddenOptionLabels(CustomField $field, array $new): array
+    {
+        $stored = collect((array) ($field->optionsArray()['options'] ?? []))->filter(static fn (mixed $option): bool => is_array($option))->keyBy('value');
+
+        foreach ((array) ($new['options']['options'] ?? []) as $index => $option) {
+            $before = $stored[$option['value']]['label'] ?? null;
+
+            if (is_array($before)) {
+                $new['options']['options'][$index]['label'] = Translations::merge($before, (array) $option['label']);
+            }
+        }
+
+        return $new;
+    }
+
     public function updateField(CustomField $field, array $data): CustomField
     {
         $this->assertDesigner($field->custom_table);
@@ -313,7 +335,7 @@ final class DynamicSchemaService
         $before = [$field->type, $field->optionsArray(), $field->is_active];
 
         $updated = $this->mutate($table->name, function () use ($field, $table, $data): CustomField {
-            $new = $this->normalizer->normalize([...$this->fieldState($field), ...$data], $table);
+            $new = $this->keepHiddenOptionLabels($field, $this->normalizer->normalize([...$this->fieldState($field), ...$data], $table));
 
             $renamed = $new['name'] !== $field->name;
             $this->assertIndexable($new);

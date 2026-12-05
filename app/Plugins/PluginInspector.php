@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Plugins;
 
+use App\Documentation\Documentation;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\Parser;
 use App\DynamicData\Schema\FieldType;
@@ -14,6 +15,7 @@ use App\Plugins\Api\DashboardWidget;
 use App\Plugins\Api\FieldRule;
 use App\Plugins\Api\FormulaFunction;
 use App\Plugins\Api\Manual;
+use App\Support\AppLocale;
 use Closure;
 use Composer\InstalledVersions;
 use Filament\Widgets\Widget;
@@ -119,7 +121,10 @@ final readonly class PluginInspector
         return $results;
     }
 
-    /** Handbücher: gültige Kennung, Titel auf Deutsch und Englisch, Datei auf Englisch, fehlende Sprachen als Hinweis. */
+    /**
+     * Handbücher: gültige Kennung, Datei auf Englisch (Grundfassung), Titel in der Vorgabesprache oder auf Englisch;
+     * fehlende aktive Sprachen des Titels als Hinweis (Nr. 36).
+     */
     private function inspectManuals(SaftPlugin $plugin, Closure $add): void
     {
         foreach ($plugin->manuals() as $manual) {
@@ -130,7 +135,7 @@ final readonly class PluginInspector
             }
 
             $folder = $plugin->basePath().'/'.trim($manual->path, '/');
-            $languages = array_values(array_filter(Manual::LANGUAGES, static fn (string $l): bool => is_file($folder.'/'.$l.'.md')));
+            $languages = Documentation::pluginLanguages($folder);
 
             if (! in_array('en', $languages, true)) {
                 $add(self::ERROR, 'manual_missing', ['id' => $manual->id, 'file' => trim($manual->path, '/').'/en.md']);
@@ -138,8 +143,13 @@ final readonly class PluginInspector
                 continue;
             }
 
-            if (! isset($manual->title['de'], $manual->title['en'])) {
+            $titled = array_keys(array_filter($manual->title, filled(...)));
+            $untitled = array_values(array_diff(AppLocale::active(), $titled));
+
+            if (array_intersect([AppLocale::default(), 'en'], $titled) === []) {
                 $add(self::WARNING, 'manual_title', ['id' => $manual->id]);
+            } elseif ($untitled !== []) {
+                $add(self::OK, 'manual_title_languages', ['id' => $manual->id, 'languages' => implode(', ', $untitled)]);
             }
 
             $add(self::OK, 'manual_ok', ['id' => $manual->id, 'languages' => implode(', ', $languages)]);

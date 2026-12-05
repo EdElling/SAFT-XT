@@ -56,6 +56,7 @@ class DocumentationPage extends Page
         $docs = collect($visible)->mapWithKeys(fn (string $doc): array => [$doc => [
             'label' => Documentation::label($doc),
             'language' => Documentation::language($doc),
+            'note' => Documentation::languageNote(Documentation::language($doc)),
             'sections' => Documentation::sections($doc, $visible),
         ]])->all();
 
@@ -63,6 +64,8 @@ class DocumentationPage extends Page
             $docs[$preview] = Documentation::withLanguage($preview, (string) $this->previewLanguage, static fn (): array => [
                 'label' => Documentation::label($preview),
                 'language' => Documentation::language($preview),
+                // Die Sprache ist hier gewählt (Dialog „Handbuch“), kein Rückfall.
+                'note' => null,
                 'sections' => Documentation::sections($preview, $visible),
             ]);
         }

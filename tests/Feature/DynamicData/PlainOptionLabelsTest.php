@@ -72,7 +72,7 @@ class PlainOptionLabelsTest extends DynamicDataTestCase
         $this->assertSame('Geschlossen', Translations::pick($this->rawOptions($status)['options'][1]['label']));
         $this->assertSame(['en' => 'New'], Translations::clean('New'));
         $this->assertSame([], Translations::clean('  '));
-        $this->assertSame(['de' => 'Alt', 'en' => 'Old'], Translations::clean(['de' => ' Alt ', 'en' => 'Old', 'xx' => 'Unbekannt', 'fr' => '']));
+        $this->assertSame(['de' => 'Alt', 'en' => 'Old'], Translations::clean(['de' => ' Alt ', 'en' => 'Old', 'Deutsch' => 'Kein Sprachschlüssel', 'fr' => '']));
         $this->assertSame(['en' => 'Plain'], Translations::perLocale('Plain'));
         $this->assertSame('Plain', Translations::pick('Plain'), 'Ein einfacher Text gilt als der Text selbst.');
         $this->assertSame('-', Translations::pick([], '-'));

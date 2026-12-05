@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Models\ScheduledTask;
 use App\Models\User;
 use App\Navigation\MenuNavigationBuilder;
+use App\Plugins\MenuSuggestion;
 use App\Plugins\PluginCleanup;
 use App\Plugins\PluginMenus;
 use App\Plugins\PluginPermissions;
@@ -200,6 +201,40 @@ class PluginFrameworkTest extends TestCase
         $entry = Menu::query()->where('route', Umbuchung::ROUTE)->sole();
         $this->assertSame($group->id, $entry->parent?->parent_id, 'Vorhandene Gruppe wiederverwendet.');
         $this->assertSame(1, Menu::query()->whereNull('parent_id')->whereNull('route')->whereNull('url')->where('app_id', $group->app_id)->count());
+    }
+
+    public function test_menu_suggestion_finds_a_system_group_by_its_key(): void
+    {
+        // API 1.14: Die Gruppe „Betrieb“ der Administration über ihre Kennung, unabhängig von Sprache und Umbenennung.
+        $operations = Menu::query()->where('system_key', 'admin.operations')->sole();
+        $operations->update(['label' => ['de' => 'Umbenannt']]);
+        $plugin = new class extends SaftPlugin
+        {
+            public function id(): string
+            {
+                return 'kennung-test';
+            }
+
+            public function label(): string
+            {
+                return 'Kennung-Test';
+            }
+
+            public function menuSuggestions(): array
+            {
+                return [
+                    new MenuSuggestion('test.mit-kennung', ['de' => 'Mit Kennung'], groupKey: 'admin', subgroupKey: 'admin.operations'),
+                    new MenuSuggestion('test.unbekannt', ['de' => 'Unbekannte Kennung'], group: ['de' => 'Ersatzgruppe'], groupKey: 'gibt.es.nicht'),
+                    new MenuSuggestion('test.ohne-gruppe', ['de' => 'Ohne Gruppe'], groupKey: 'gibt.es.nicht'),
+                ];
+            }
+        };
+
+        $this->assertSame(3, app(PluginMenus::class)->adopt($plugin));
+
+        $this->assertSame($operations->id, Menu::query()->where('route', 'test.mit-kennung')->sole()->parent_id);
+        $this->assertSame('Ersatzgruppe', Menu::query()->where('route', 'test.unbekannt')->sole()->parent?->getTranslation('label', 'de'), 'Ohne Treffer gilt $group.');
+        $this->assertNull(Menu::query()->where('route', 'test.ohne-gruppe')->sole()->parent_id, 'Ohne $group auf der obersten Ebene.');
     }
 
     public function test_plugins_page_needs_view_and_adopting_needs_manage(): void

@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Models\Concerns;
 
 use App\Support\AppLocale;
+use App\Support\Translations;
 use Spatie\Translatable\HasTranslations;
 
 /**
  * Übersetzbare Attribute (spatie/laravel-translatable) mit klarer Bedeutung beim Schreiben:
  * - Text: setzt die aktuelle Sprache, andere bleiben erhalten.
- * - Array je Sprache: ersetzt alle Sprachen; leere entfallen (dann greift der Ersatz); null entfernt alle.
+ * - Array je Sprache: die genannten Sprachen gelten, leere entfallen (dann greift der Ersatz). Nicht genannte aktive
+ *   Sprachen entfallen ebenfalls, nicht genannte übrige (inaktive, unbekannte) bleiben: Formulare zeigen nur die
+ *   aktiven Sprachen (Translations::merge, die eine Regel aus I18N.md 5.2). null entfernt alle.
  * Das Paket selbst würde ein Array nur ergänzen, geleerte Sprachen blieben stehen.
  *
  * Beim Lesen gilt die Rückfallkette von SAFT (AppLocale::chain, Nr. 36) statt der einen Rückfallsprache des Pakets:
@@ -43,9 +46,9 @@ trait HasTranslatedAttributes
     {
         if ($this->isTranslatableAttribute($key) && ($value === null || (is_array($value) && ! array_is_list($value)))) {
             // null: keine Übersetzung (Systemmenüs zeigen dann den Text ihrer Kennung, Nr. 36).
-            $filled = array_filter(
-                array_map(static fn (mixed $text): mixed => is_string($text) ? trim($text) : $text, $value ?? []),
-                filled(...),
+            $filled = $value === null ? [] : Translations::merge(
+                $this->getTranslations($key),
+                array_map(static fn (mixed $text): mixed => is_string($text) ? trim($text) : $text, $value),
             );
 
             $this->attributes[$key] = $filled === [] ? null : $this->asJson($filled);

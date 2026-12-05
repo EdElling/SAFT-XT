@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Plugins\Api\ApiManifest;
 use App\Plugins\Context\SchemaExporter;
 use App\Plugins\PluginRegistry;
+use App\Support\AppLocale;
 
 /**
  * App-Definition „saft-app/1“ (B-107, Etappe 4): beschreibt eine App vollständig – Tabellen mit Feldern und Regeln,
@@ -83,6 +84,8 @@ final readonly class AppDefinition
                 'key' => (string) $app->uuid,
                 'name' => $app->getTranslations('name'),
                 'description' => $app->getTranslations('description') ?: null,
+                // Sprache, in der die App geschrieben wurde (I18N.md 8.2): nur ein Hinweis für „Sprache ergänzen“.
+                'source_locale' => AppLocale::default(),
                 'icon' => $app->icon,
                 'prefix' => $app->prefix,
                 'version' => $app->version,
