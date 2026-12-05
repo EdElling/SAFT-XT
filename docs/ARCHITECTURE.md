@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 4 December 2026 (B-142 process concept, assistant profiles, selection language, views of a result, principles of the assistant; decisions up to no. 57) · For: core development, plugin development, AI agents
+As of: 5 December 2026 (B-187 A1 app boundary in the core; decisions up to no. 60) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -176,6 +176,18 @@ shared interfaces** (`AppInterfaces`): single tables with selected fields, read-
 them, a contract (no deleting, renaming, withdrawing). An app can be exported as a definition `saft-app/1`, installed
 as a package and updated through a change plan (three-way comparison, classified safe/delicate/destructive).
 
+**Permissions end at the app** (B-187 A1, no. 60, concept [`APP_ADMIN.md`](concept/APP_ADMIN.md)): every permission
+belongs to one of three classes in `App\Apps\PermissionScopes` – **app permissions** (table designer, table
+connector, menus, roles, reports, table links, documents, tasks, work, parts of "Apps", data permissions, plugin
+permissions), **system permissions** (users, sign-in, settings, database connections, plugins, installing, logs) and
+**personal permissions** (own widgets, AI help). `AppPermissions` checks app permissions against the app of the object:
+a role with an app grants them only for objects of its (active) app, a profile (role without app, no. 35) and a
+directly given permission for all apps and for objects without an app. Policies use the trait `ChecksAppPermissions`,
+lists `AppPermissions::scope()`, form pages `StoresInPermittedApp` (check against the resulting, also derived app,
+`DerivesAppId`). System permissions take effect only through a profile. An architecture test forbids
+`can('<app permission>')`; the inventory `tests/Fixtures/app-scoped-models.json` requires the security cases of
+`AppBoundaryTestCase` for every model with an app.
+
 **Reading** records is protected at the level of table and action (`data.<table>.view`) and can be restricted to
 rows per role: row-level access (concept [`ROW_ACCESS.md`](concept/ROW_ACCESS.md), B-020, nos. 37–41, since v0.12.0)
 acts as the global scope `RowAccessScope` on `DynamicRecord` and through `RowFilter::apply()` at query-builder read
@@ -252,7 +264,8 @@ number backfill, bulk edit, app backup and the AI app designer run as work items
 - **Static analysis:** Larastan level 5 (`composer analyse`), baseline for the existing code that may only shrink
   (`StaticAnalysisBaselineTest`); own CI job before the tests. Target level 7 by 1.0.
 - **Architecture tests** (`tests/Unit/ArchitectureTest.php`): raw SQL, super admin detection, write path, raw writes into `app_data`, no lookup by a label in a fixed language (`label->de`, no. 6), read
-  sites. Also `MigrationNamingTest` (one gapless number sequence across `database/migrations` and
+  sites, app permissions never through `can()` alone (no. 60). Also `AppScopedModelsTest` (inventory of models with
+  an app and their security cases), `MigrationNamingTest` (one gapless number sequence across `database/migrations` and
   `database/settings`), `PluginApiContractTest` (API contract), `FormulaSpecTest` and `FormulaConformanceTest`
   (formula language), `ManualStructureTest` (manuals and this document: anchors, same outline per language).
 - **Code style:** Pint with preset `laravel` and `declare_strict_types`; run Pint after `code:models`, because Reliese
@@ -1104,3 +1117,23 @@ no. n".
     interface only switches off the token of the interface; a `WEB_CRON_TOKEN` in `.env` then still applies, and the
     page says so. Changes are in the activity log of the settings, the token masked. Time and result of the last
     call are kept in the cache (like the heartbeat), not in the database.
+60. **A role acts in its app; system permissions only in a profile** (5 December 2026, B-187 A1,
+    EdElling/SAFT-XT-planung#170, APP_ADMIN.md §3–§5 and §9; adds to nos. 5 and 35). Every permission belongs to one of
+    three classes (app, system, personal), recorded in `App\Apps\PermissionScopes`; a permission without a class
+    makes a test fail. App permissions are never checked with `can()` alone but through `AppPermissions` against the
+    app of the object: a role with an app grants them only for objects of its app, as long as it is active, a profile
+    for all apps (including inactive ones) and for objects without an app, a directly given permission everywhere.
+    Enforcement is in three places per kind of object: policy (trait `ChecksAppPermissions`, dependent objects inherit
+    the app of their parent), list query (`AppPermissions::scope()`, a foreign object ends in 404) and saving against
+    the resulting, also derived app (`StoresInPermittedApp`, `DerivesAppId`); changing the app requires the
+    permission in both apps, as does "Move to another app". System permissions take effect only through a profile and
+    are in no role with an app; the conversion (migration 115) splits existing roles into the role and a profile
+    `<role>-system` with the same members and SSO mappings. Whoever manages the roles of an app edits and grants only
+    what belongs to this app; the boundary is the app, not the single permission (A2). User accounts stay central;
+    roles are assigned with the app permission `roles.assign` (A3). Connecting tables additionally requires the system
+    permission `database_connections.view` until connections can be released per app (A6). *Why:* hand administration
+    over to the department without privilege escalation; until now Spatie counted every permission of every role in
+    all apps. *Consequence:* architecture test against `can('<app permission>')` with a shrinking exception list
+    (roles until A2, page "Apps" until A4), inventory `tests/Fixtures/app-scoped-models.json` with a meta test and
+    security cases (`AppBoundaryTestCase`), with several apps app permissions apply only in the app of the role (note
+    in the system log and the release notes); plugin API unchanged.

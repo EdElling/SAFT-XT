@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\DatabaseConnections\Actions;
 
+use App\Apps\AppPermissions;
 use App\ExternalData\TableConnectorService;
 use App\Models\CustomTable;
 use App\Models\DatabaseConnection;
+use App\Models\User;
 use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
@@ -43,22 +45,22 @@ class DeleteDatabaseConnectionAction
             ->modalContent(fn (DatabaseConnection $record) => self::tables($record)->isEmpty() ? null : view('filament.db-connections.delete-tables', [
                 'tables' => self::tables($record),
                 'description' => trans_choice('db_connections.delete.description', self::tables($record)->count(), ['count' => self::tables($record)->count()]),
-                'allowed' => self::mayKeep() || self::mayDisconnect(),
+                'allowed' => self::mayKeep($record) || self::mayDisconnect($record),
             ]))
             ->modalWidth(fn (DatabaseConnection $record): string => self::tables($record)->isEmpty() ? 'md' : '3xl')
             ->modalSubmitActionLabel(fn (DatabaseConnection $record): string => self::tables($record)->isEmpty()
                 ? __('filament-actions::delete.single.modal.actions.delete.label')
                 : __('db_connections.delete.submit'))
-            ->modalSubmitAction(fn (Action $action, DatabaseConnection $record): Action => $action->disabled(self::tables($record)->isNotEmpty() && ! self::mayKeep() && ! self::mayDisconnect()))
+            ->modalSubmitAction(fn (Action $action, DatabaseConnection $record): Action => $action->disabled(self::tables($record)->isNotEmpty() && ! self::mayKeep($record) && ! self::mayDisconnect($record)))
             ->schema(fn (DatabaseConnection $record): array => self::tables($record)->isEmpty() ? [] : [
                 Radio::make('tables')
                     ->label(__('db_connections.delete.tables'))
                     ->options(array_filter([
-                        self::KEEP => self::mayKeep() ? __('db_connections.delete.keep') : null,
-                        self::DELETE => self::mayDisconnect() ? __('db_connections.delete.drop') : null,
+                        self::KEEP => self::mayKeep($record) ? __('db_connections.delete.keep') : null,
+                        self::DELETE => self::mayDisconnect($record) ? __('db_connections.delete.drop') : null,
                     ]))
                     ->descriptions([self::KEEP => __('db_connections.delete.keep_help'), self::DELETE => __('db_connections.delete.drop_help')])
-                    ->default(self::mayKeep() ? self::KEEP : self::DELETE)
+                    ->default(self::mayKeep($record) ? self::KEEP : self::DELETE)
                     ->required()
                     ->live(),
                 TextInput::make('confirmation')
@@ -69,7 +71,7 @@ class DeleteDatabaseConnectionAction
             ->action(function (DatabaseConnection $record, array $data) use ($after): void {
                 $keep = ($data['tables'] ?? null) === self::KEEP;
 
-                if (self::tables($record)->isNotEmpty() && ! ($keep ? self::mayKeep() : self::mayDisconnect())) {
+                if (self::tables($record)->isNotEmpty() && ! ($keep ? self::mayKeep($record) : self::mayDisconnect($record))) {
                     Notification::make()->title(__('db_connections.delete.not_allowed'))->danger()->send();
 
                     return;
@@ -98,13 +100,21 @@ class DeleteDatabaseConnectionAction
     }
 
     /** Anbindungen ohne Verbindung behalten: ändert die Tabellen, löscht sie nicht. */
-    private static function mayKeep(): bool
+    private static function mayKeep(DatabaseConnection $record): bool
     {
-        return auth()->user()?->can('table_connector.update') ?? false;
+        return self::mayForAllTables($record, 'table_connector.update');
     }
 
-    private static function mayDisconnect(): bool
+    private static function mayDisconnect(DatabaseConnection $record): bool
     {
-        return auth()->user()?->can('table_connector.delete') ?? false;
+        return self::mayForAllTables($record, 'table_connector.delete');
+    }
+
+    /** Das Recht in der App jeder betroffenen Tabelle (B-187 A1, Nr. 60). */
+    private static function mayForAllTables(DatabaseConnection $record, string $permission): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && self::tables($record)->every(static fn (CustomTable $table): bool => AppPermissions::can($user, $permission, $table->app_id));
     }
 }

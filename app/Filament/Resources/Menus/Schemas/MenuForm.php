@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Menus\Schemas;
 
+use App\Apps\AppPermissions;
 use App\DynamicData\DataMenu;
 use App\DynamicData\DataPermissions;
 use App\Filament\Forms\Components\IconPicker;
@@ -15,6 +16,7 @@ use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\Menu;
 use App\Models\Report;
+use App\Models\User;
 use App\Navigation\MenuTree;
 use App\Navigation\SystemMenus;
 use App\Support\AppLocale;
@@ -78,7 +80,7 @@ class MenuForm
                         Select::make('parent_id')
                             ->label(__('menus.parent'))
                             ->placeholder(__('menus.root'))
-                            ->options(fn (?Menu $record): array => MenuTree::fromDatabase()->parentOptions($record?->id))
+                            ->options(fn (?Menu $record): array => self::permittedParents(MenuTree::fromDatabase()->parentOptions($record?->id)))
                             ->searchable()
                             ->rule(static fn (?Menu $record): Closure => static function (string $attribute, mixed $value, Closure $fail) use ($record): void {
                                 $parentId = filled($value) ? (int) $value : null;
@@ -88,7 +90,7 @@ class MenuForm
                                 }
                             }),
                         // App (B-107) nur für oberste Einträge; darunter gilt die App der Gruppe bzw. der Tabelle.
-                        AppSelect::make(required: false)
+                        AppSelect::make(required: false, permission: 'menus.*')
                             ->placeholder(__('apps.system'))
                             ->helperText(__('menus.form.app_help'))
                             ->visible(fn (Get $get): bool => blank($get('parent_id'))),
@@ -397,5 +399,19 @@ class MenuForm
             ->mapWithKeys(fn (RoutingRoute $route): array => [(string) $route->getName() => "{$route->getName()}  (/{$route->uri()})"])
             ->sortKeys()
             ->all();
+    }
+
+    /**
+     * Nur Gruppen, in deren App die Person Menüs bearbeiten darf (B-187 A1); die Prüfung beim Speichern bleibt massgeblich.
+     *
+     * @param  array<int|string, string>  $options
+     * @return array<int|string, string>
+     */
+    private static function permittedParents(array $options): array
+    {
+        $user = auth()->user();
+        $allowed = AppPermissions::scope(Menu::query(), $user instanceof User ? $user : null, 'menus.update')->pluck('id')->all();
+
+        return array_intersect_key($options, array_flip($allowed));
     }
 }

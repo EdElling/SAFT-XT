@@ -45,4 +45,9 @@ class ListScheduledTasks extends ListRecords
     {
         return [CreateAction::make()];
     }
+
+    protected function appTabsPermission(): ?string
+    {
+        return 'tasks.view';
+    }
 }

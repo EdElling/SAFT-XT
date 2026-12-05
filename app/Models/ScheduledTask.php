@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Apps\DerivesAppId;
 use App\Models\Base\ScheduledTask as BaseScheduledTask;
 use App\Models\Concerns\BelongsToApp;
 use App\Models\Concerns\HasAuditLog;
@@ -12,6 +13,7 @@ use App\Tasks\TaskRegistry;
 use App\Tasks\TaskSchedule;
 use App\Tasks\TaskType;
 use App\Tasks\Types\AppBackupTask;
+use App\Tasks\Types\SnapshotConnectionRefreshTask;
 use Collator;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -21,7 +23,7 @@ use Throwable;
  * Geplante Aufgabe: Art (TaskType) + Parameter + Zeitplan. Der nächste Termin wird beim Speichern
  * neu berechnet, sobald sich Zeitplan oder Aktivierung ändern.
  */
-class ScheduledTask extends BaseScheduledTask
+class ScheduledTask extends BaseScheduledTask implements DerivesAppId
 {
     use BelongsToApp;
     use HasAuditLog;
@@ -39,21 +41,37 @@ class ScheduledTask extends BaseScheduledTask
     /** @var list<string> Laufzeitwerte: ändern sich bei jedem Lauf, gehören nicht ins Änderungsprotokoll. */
     protected array $auditExcept = ['next_run_at', 'last_run_at', 'last_status', 'consecutive_failures'];
 
+    /**
+     * Aufgabenart ohne Bezug zu einer App (B-187 A1, APP_ADMIN.md §4): „Datenstände einer Verbindung aktualisieren“
+     * betrifft Tabellen aller Apps an dieser Verbindung und wird nur über ein Profil eingerichtet.
+     */
+    public static function typeNeedsProfile(?string $type): bool
+    {
+        return $type === SnapshotConnectionRefreshTask::KEY;
+    }
+
+    /**
+     * Aufgaben zu einer Tabelle gehören zu deren App (B-107); andere wählen die App im Formular. „App sichern“ für eine
+     * App (B-141) gehört zu dieser App und ruht, wenn sie deaktiviert ist; für alle Apps hat sie keine.
+     */
+    public function deriveAppId(): void
+    {
+        $tableId = (int) (((array) ($this->parameters ?? []))['table_id'] ?? 0);
+
+        if (! $this->is_system && $tableId > 0 && ($appId = CustomTable::query()->whereKey($tableId)->value('app_id')) !== null) {
+            $this->app_id = (int) $appId;
+        }
+
+        if (! $this->is_system && $this->type === AppBackupTask::KEY) {
+            $app = (int) (((array) ($this->parameters ?? []))['app'] ?? 0);
+            $this->app_id = $app > 0 ? $app : null;
+        }
+    }
+
     protected static function booted(): void
     {
         static::saving(function (self $task): void {
-            // Aufgaben zu einer Tabelle gehören zu deren App (B-107); andere wählen die App im Formular.
-            $tableId = (int) (((array) ($task->parameters ?? []))['table_id'] ?? 0);
-
-            if (! $task->is_system && $tableId > 0 && ($appId = CustomTable::query()->whereKey($tableId)->value('app_id')) !== null) {
-                $task->app_id = (int) $appId;
-            }
-
-            // „App sichern“ für eine App (B-141) gehört zu dieser App und ruht, wenn sie deaktiviert ist.
-            if (! $task->is_system && $task->type === AppBackupTask::KEY) {
-                $app = (int) (((array) ($task->parameters ?? []))['app'] ?? 0);
-                $task->app_id = $app > 0 ? $app : null;
-            }
+            $task->deriveAppId();
 
             if ($task->isDirty(['frequency', 'interval_hours', 'at_time', 'weekday', 'is_active']) || ($task->is_active && $task->next_run_at === null)) {
                 $task->next_run_at = $task->is_active ? $task->schedule()->next(now()) : null;

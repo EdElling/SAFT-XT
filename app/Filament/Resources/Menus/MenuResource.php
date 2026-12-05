@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Menus;
 
+use App\Apps\AppPermissions;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Menus\Pages\CreateMenu;
 use App\Filament\Resources\Menus\Pages\EditMenu;
@@ -12,6 +13,7 @@ use App\Filament\Resources\Menus\Schemas\MenuForm;
 use App\Filament\Resources\Menus\Tables\MenusTable;
 use App\Filament\Support\LocalizedTitleCase;
 use App\Models\Menu;
+use App\Models\User;
 use App\Navigation\SystemMenus;
 use App\Support\AppLocale;
 use Filament\Resources\Resource;
@@ -43,8 +45,18 @@ class MenuResource extends Resource
     public static function modifyGlobalSearchQuery(Builder $query, string $search): void
     {
         if (($keys = SystemMenus::keysMatching($search)) !== []) {
-            $query->orWhereIn('system_key', $keys);
+            // Auch hier nur Einträge, die die Person sehen darf (B-187 A1): das „oder“ stünde sonst neben der App-Grenze.
+            $user = auth()->user();
+            $query->orWhere(static fn (Builder $q): Builder => AppPermissions::scope($q->whereIn('system_key', $keys), $user instanceof User ? $user : null, 'menus.view'));
         }
+    }
+
+    /** Nur Einträge der Apps, in denen die Person Menüs sehen darf; Systemmenüs nur über ein Profil (B-187 A1). */
+    public static function getEloquentQuery(): Builder
+    {
+        $user = auth()->user();
+
+        return AppPermissions::scope(parent::getEloquentQuery(), $user instanceof User ? $user : null, 'menus.view');
     }
 
     public static function getModelLabel(): string

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\WorkItems\Pages;
 
+use App\Apps\AppPermissions;
 use App\Filament\Concerns\RemembersTableColumns;
 use App\Filament\Resources\WorkItems\WorkItemResource;
+use App\Models\User;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,7 +24,7 @@ class ListWorkItems extends ListRecords
     /** @return array<string, Tab> */
     public function getTabs(): array
     {
-        if (! (auth()->user()?->can('work.view_any') ?? false)) {
+        if (! (($user = auth()->user()) instanceof User && AppPermissions::anywhere($user, 'work.view_any'))) {
             return [];
         }
 

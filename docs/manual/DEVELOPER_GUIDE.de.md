@@ -372,6 +372,13 @@ Entfernen. Ist die App **deaktiviert**, gelten Datenrechte auf ihre Tabellen nur
 (`->can()` liefert sonst `false`), und geplante Aufgaben der App werden übersprungen. Eine App, deren Tabellen ein
 installiertes Plugin braucht, lässt sich nicht entfernen – zuerst das Plugin deinstallieren.
 
+**Rechte enden an der App (B-187, ARCHITECTURE Nr. 60):** SAFT ordnet jedes Recht einer Klasse zu
+(`App\Apps\PermissionScopes`: App, System, persönlich); Rechte von Plugins sind App-Rechte. Die eigenen
+Verwaltungsrechte von SAFT (Table-Designer, Menüs, Aufgaben …) prüft der Kern über `AppPermissions` gegen die App des
+Objekts, sodass eine Rolle der App *Lager* nur dort wirkt. Für Plugins ändert sich nichts: Die Plugin-API bleibt gleich,
+Sie prüfen Ihre Rechte weiter mit `$user->can('<id>.<aktion>')`; weil die Rollenverwaltung sie nur Rollen der App des
+Plugins anbietet, wirken sie dort. Systemrechte (z. B. `users.*`, `settings.*`) wirken nur über ein Profil.
+
 Brauchen Sie zusätzlich **Datenrechte** auf Tabellen des Table-Designers (z. B. „Bestände: bearbeiten“), prüfen Sie diese
 in Ihrem Code (siehe [Kapitel 9](#9-auf-daten-zugreifen)) und nennen Sie sie in der Beschreibung des Plugins,
 damit die Administration sie mit vergibt.

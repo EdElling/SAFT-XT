@@ -365,6 +365,14 @@ app is **deactivated**, data permissions on its tables only apply to the super a
 `false`), and scheduled tasks of the app are skipped. An app whose tables an installed plugin needs cannot be removed –
 uninstall the plugin first.
 
+**Permissions end at the app (B-187, ARCHITECTURE no. 60):** SAFT assigns every permission to a class
+(`App\Apps\PermissionScopes`: app, system, personal); plugin permissions are app permissions. SAFT's own
+administration permissions (table designer, menus, tasks …) are checked by the core through `AppPermissions` against
+the app of the object, so that a role of the app *Lager* takes effect only there. Nothing changes for plugins: the
+plugin API stays the same, you keep checking your permissions with `$user->can('<id>.<action>')`; since role
+management offers them only to roles of the plugin's app, they take effect there. System permissions (e.g. `users.*`,
+`settings.*`) take effect only through a profile.
+
 If you also need **data permissions** on table designer tables (e.g. “Stock levels: edit”), check them in your code
 (see [chapter 9](#9-accessing-data)) and mention them in the plugin description so that the administration grants
 them as well.

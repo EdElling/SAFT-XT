@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Menus\Pages;
 
 use App\Filament\Concerns\DetectsConcurrentEdits;
 use App\Filament\Concerns\LimitsFormWidth;
+use App\Filament\Concerns\StoresInPermittedApp;
 use App\Filament\Resources\Menus\MenuResource;
 use App\Filament\Resources\Menus\Schemas\MenuForm;
 use Filament\Actions\DeleteAction;
@@ -15,6 +16,7 @@ class EditMenu extends EditRecord
 {
     use DetectsConcurrentEdits;
     use LimitsFormWidth;
+    use StoresInPermittedApp;
 
     protected static string $resource = MenuResource::class;
 
@@ -34,5 +36,10 @@ class EditMenu extends EditRecord
             DeleteAction::make()
                 ->modalDescription(__('menus.delete_children')),
         ];
+    }
+
+    protected function appPermissionPrefix(): string
+    {
+        return 'menus';
     }
 }

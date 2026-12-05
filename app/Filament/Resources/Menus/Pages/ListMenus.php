@@ -30,4 +30,9 @@ class ListMenus extends ListRecords
             CreateAction::make(),
         ];
     }
+
+    protected function appTabsPermission(): ?string
+    {
+        return 'menus.view';
+    }
 }

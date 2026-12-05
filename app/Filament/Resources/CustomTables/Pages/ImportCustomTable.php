@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\CustomTables\Pages;
 
+use App\Apps\AppPermissions;
 use App\DynamicData\DataMenu;
 use App\DynamicData\Import\DataImporter;
 use App\DynamicData\Import\ImportAnalysis;
@@ -79,7 +80,7 @@ class ImportCustomTable extends Page
 
     public function mount(): void
     {
-        $appId = AppSelect::defaultId();
+        $appId = AppSelect::defaultId('custom_tables.import');
         $this->form->fill(['app_id' => $appId, 'menu_group' => app(DataMenu::class)->defaultGroup($appId)]);
     }
 
@@ -145,7 +146,7 @@ class ImportCustomTable extends Page
                         ->label(__('import.wizard.steps.table'))
                         ->schema([
                             // App (B-107) mit Präfix-Vorschlag für den technischen Namen.
-                            AppSelect::make()
+                            AppSelect::make(permission: 'custom_tables.import')
                                 ->afterStateUpdated(function (Get $get, Set $set, mixed $state, mixed $old): void {
                                     $set('table_name', AppSelect::switchPrefix($get('table_name'), $old, $state));
 
@@ -189,6 +190,10 @@ class ImportCustomTable extends Page
             ->map(fn (array $row): ImportColumn => ImportColumn::fromArray($meta[(int) $row['index']])
                 ->withChoice((string) $row['name'], (string) $row['label'], FieldType::from((string) $row['type'])))
             ->values();
+
+        $user = auth()->user();
+        abort_unless($user instanceof User, 403);
+        AppPermissions::authorizeStore($user, 'custom_tables.import', filled($data['app_id'] ?? null) ? (int) $data['app_id'] : null);
 
         try {
             $result = app(DataImporter::class)->import(

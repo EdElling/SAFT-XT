@@ -63,9 +63,7 @@ class DocumentTemplateResource extends Resource
      */
     public static function appIds(User $user): array
     {
-        return once(static fn (): array => App::query()->orderBy('sort_order')->orderBy('id')->pluck('id')
-            ->filter(static fn (int $id): bool => AppPermissions::can($user, self::PERMISSION, $id))
-            ->values()->all());
+        return AppPermissions::appIds($user, self::PERMISSION);
     }
 
     public static function getEloquentQuery(): Builder

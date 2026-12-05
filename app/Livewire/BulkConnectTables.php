@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
+use App\Apps\AppPermissions;
 use App\DynamicData\DataMenu;
 use App\ExternalData\BulkConnector;
+use App\Filament\Resources\TableConnector\TableConnectorResource;
 use App\Filament\Support\AppSelect;
 use App\Models\DatabaseConnection;
 use App\Models\Role;
@@ -79,9 +81,8 @@ class BulkConnectTables extends Component implements HasActions, HasSchemas, Has
 
     private function allowed(): bool
     {
-        $user = Auth::user();
-
-        return $user instanceof User && $user->can('table_connector.create');
+        // Recht in mindestens einer App und Systemrecht database_connections.view (B-187 A1, APP_ADMIN.md §8).
+        return TableConnectorResource::allows('create');
     }
 
     private function schemaFilter(?array $filters): string
@@ -160,7 +161,8 @@ class BulkConnectTables extends Component implements HasActions, HasSchemas, Has
     private function connectAction(): BulkAction
     {
         $readOnly = $this->connection()->is_read_only;
-        $canGrant = Auth::user()?->can('roles.update') ?? false;
+        $canGrant = static fn (Get $get): bool => ($user = Auth::user()) instanceof User && filled($get('app_id'))
+            && AppPermissions::can($user, 'roles.update', (int) $get('app_id'));
 
         return BulkAction::make('bulkConnect')
             ->label(__('table_connector.bulk.action'))
@@ -171,7 +173,7 @@ class BulkConnectTables extends Component implements HasActions, HasSchemas, Has
             ->authorize(fn (): bool => $this->allowed())
             ->schema([
                 // App (B-107): Präfix und Menügruppe folgen ihr.
-                AppSelect::make()
+                AppSelect::make(permission: 'table_connector.create')
                     ->afterStateUpdated(function (Get $get, Set $set, mixed $state, mixed $old): void {
                         // Präfix folgt der App, solange es leer ist oder noch das der bisherigen App.
                         if (blank($get('prefix')) || $get('prefix') === AppSelect::prefix($old)) {
@@ -212,6 +214,14 @@ class BulkConnectTables extends Component implements HasActions, HasSchemas, Has
                     ->visible($canGrant),
             ])
             ->action(function (Collection $records, array $data): void {
+                // Gegen die gewählte App prüfen; Rollen nur mit „Rollen: bearbeiten“ in dieser App (B-187 A1).
+                $user = Auth::user();
+                abort_unless($user instanceof User, 403);
+                $appId = filled($data['app_id'] ?? null) ? (int) $data['app_id'] : null;
+                AppPermissions::authorizeStore($user, 'table_connector.create', $appId);
+                $data['roles'] = $appId !== null && AppPermissions::can($user, 'roles.update', $appId)
+                    ? Role::query()->where('app_id', $appId)->whereKey(array_map('intval', (array) ($data['roles'] ?? [])))->pluck('id')->all()
+                    : [];
                 $this->queue = $records->pluck('name')->map(fn (mixed $name): string => (string) $name)->values()->all();
                 $this->queueSchema = $this->schemaFilter($this->tableFilters);
                 $this->options = [...$data, 'roles' => array_map('intval', (array) ($data['roles'] ?? []))];

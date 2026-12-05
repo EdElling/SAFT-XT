@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\ScheduledTasks\Schemas;
 
+use App\Apps\AppPermissions;
 use App\Filament\Support\AppSelect;
 use App\Models\ScheduledTask;
+use App\Models\User;
 use App\Tasks\Frequency;
 use App\Tasks\TaskRegistry;
 use App\Tasks\TaskSchedule;
@@ -39,7 +41,7 @@ class ScheduledTaskForm
                     // Arten aus Plugins nur passend zur gewählten App (B-107).
                     ->options(fn (?ScheduledTask $record, Get $get): array => $record !== null
                         ? [$record->type => $record->typeLabel()]
-                        : $registry->creatableOptions(filled($get('app_id')) ? (int) $get('app_id') : null))
+                        : self::permittedTypes($registry->creatableOptions(filled($get('app_id')) ? (int) $get('app_id') : null)))
                     ->required()
                     ->live()
                     // Parameter der Art mit ihren Vorgaben belegen: zeigt z. B. „90“ im Feld und macht den Zustand zu
@@ -53,7 +55,7 @@ class ScheduledTaskForm
                     ->maxLength(120),
                 // App (B-107): System-Aufgaben haben keine; Aufgaben zu einer Tabelle übernehmen deren App beim Speichern,
                 // „App sichern“ die App aus ihrem eigenen Feld (leer = alle Apps, B-141).
-                AppSelect::make()
+                AppSelect::make(permission: 'tasks.*')
                     ->required(fn (Get $get, ?ScheduledTask $record): bool => ! self::ownAppField($get, $record))
                     ->hidden(fn (Get $get, ?ScheduledTask $record): bool => (bool) $record?->is_system || self::ownAppField($get, $record))
                     ->helperText(__('tasks.fields.app_help')),
@@ -175,5 +177,19 @@ class ScheduledTaskForm
         }
 
         return $defaults;
+    }
+
+    /**
+     * Arten ohne App-Bezug (ScheduledTask::typeNeedsProfile) nur mit dem Recht über ein Profil (B-187 A1).
+     *
+     * @param  array<string, string>  $options
+     * @return array<string, string>
+     */
+    private static function permittedTypes(array $options): array
+    {
+        $user = auth()->user();
+        $central = $user instanceof User && AppPermissions::can($user, 'tasks.create', null);
+
+        return array_filter($options, static fn (string $type): bool => $central || ! ScheduledTask::typeNeedsProfile($type), ARRAY_FILTER_USE_KEY);
     }
 }

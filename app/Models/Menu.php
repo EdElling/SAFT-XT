@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Apps\DerivesAppId;
 use App\Apps\SystemObjects;
 use App\DynamicData\DataMenu;
 use App\Filament\Pages\DataModelPage;
@@ -22,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Menu extends BaseMenu
+class Menu extends BaseMenu implements DerivesAppId
 {
     use BelongsToApp;
     use HasAuditLog;
@@ -124,6 +125,27 @@ class Menu extends BaseMenu
         }
     }
 
+    /**
+     * App des Eintrags (B-107): Dateneinträge gehören zur App ihrer Tabelle, andere Einträge zur App ihrer Gruppe; nur
+     * oberste Gruppen wählen sie selbst. System-Menüs haben keine.
+     */
+    public function deriveAppId(): void
+    {
+        $table = $this->route === DataMenu::ROUTE ? (string) (($this->route_parameters ?? [])['table'] ?? '') : '';
+        $appId = $table !== '' ? CustomTable::query()->where('name', $table)->value('app_id') : null;
+
+        if ($appId === null && $this->parent_id !== null) {
+            $appId = self::query()->whereKey($this->parent_id)->value('app_id');
+        }
+
+        if ($appId !== null) {
+            $this->app_id = (int) $appId;
+        } elseif (! $this->exists && $this->app_id === null && $this->parent_id === null && ! self::$systemMenus && ! SystemObjects::isSystemRoute($this->route)) {
+            // Neue oberste Einträge: bei genau einer App gehören sie zu ihr.
+            $this->app_id = App::onlyId();
+        }
+    }
+
     protected static function booted(): void
     {
         // Fingerabdruck der Menüs für die Navigation (MenuNavigationBuilder::cachedForRequest) neu ermitteln.
@@ -131,23 +153,8 @@ class Menu extends BaseMenu
         static::saved($forget);
         static::deleted($forget);
 
-        // App eines Eintrags (B-107): Dateneinträge gehören zur App ihrer Tabelle, andere Einträge zur App ihrer Gruppe;
-        // nur oberste Gruppen wählen sie selbst. System-Menüs haben keine.
-        static::saving(static function (self $menu): void {
-            $table = $menu->route === DataMenu::ROUTE ? (string) (($menu->route_parameters ?? [])['table'] ?? '') : '';
-            $appId = $table !== '' ? CustomTable::query()->where('name', $table)->value('app_id') : null;
-
-            if ($appId === null && $menu->parent_id !== null) {
-                $appId = self::query()->whereKey($menu->parent_id)->value('app_id');
-            }
-
-            if ($appId !== null) {
-                $menu->app_id = (int) $appId;
-            } elseif (! $menu->exists && $menu->app_id === null && $menu->parent_id === null && ! self::$systemMenus && ! SystemObjects::isSystemRoute($menu->route)) {
-                // Neue oberste Einträge: bei genau einer App gehören sie zu ihr.
-                $menu->app_id = App::onlyId();
-            }
-        });
+        // App eines Eintrags (B-107), siehe deriveAppId().
+        static::saving(static fn (self $menu) => $menu->deriveAppId());
 
         // Datenmodell-Einträge verweisen auf sich selbst; die Seite ermittelt daraus ihre Gruppe.
         // Neue App einer Gruppe (z. B. im Menüformular): Untergruppen und Einträge darunter ziehen mit – ausser

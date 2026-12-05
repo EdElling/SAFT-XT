@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\CustomTables;
 
+use App\Apps\AppPermissions;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\CustomTables\Pages\CreateCustomTable;
 use App\Filament\Resources\CustomTables\Pages\EditCustomTable;
@@ -15,6 +16,7 @@ use App\Filament\Resources\CustomTables\Schemas\CustomTableForm;
 use App\Filament\Resources\CustomTables\Tables\CustomTablesTable;
 use App\Filament\Support\LocalizedTitleCase;
 use App\Models\CustomTable;
+use App\Models\User;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
@@ -50,7 +52,10 @@ class CustomTableResource extends Resource
     /** Nur Designer-Tabellen; angebundene externe Tabellen pflegt der Table-Connector. */
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->designer();
+        $user = auth()->user();
+
+        // Nur Tabellen der Apps, in denen die Person den Table-Designer sehen darf (B-187 A1, Nr. 60).
+        return AppPermissions::scope(parent::getEloquentQuery()->designer(), $user instanceof User ? $user : null, 'custom_tables.view');
     }
 
     public static function table(Table $table): Table

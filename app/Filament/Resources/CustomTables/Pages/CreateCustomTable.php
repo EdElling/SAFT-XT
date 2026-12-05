@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\CustomTables\Pages;
 
+use App\Apps\AppPermissions;
 use App\DynamicData\Assistant\TableAssistant;
 use App\DynamicData\Assistant\TableAssistantResult;
 use App\DynamicData\DataMenu;
@@ -87,6 +88,11 @@ class CreateCustomTable extends CreateRecord
     /** Anlegen ausschließlich über den Service (Metadaten + physische Tabelle). */
     protected function handleRecordCreation(array $data): Model
     {
+        // Gegen die gewählte App prüfen, nicht nur gegen die Auswahl im Formular (B-187 A1, Nr. 60).
+        $user = auth()->user();
+        abort_unless($user instanceof User, 403);
+        AppPermissions::authorizeStore($user, 'custom_tables.create', filled($data['app_id'] ?? null) ? (int) $data['app_id'] : null);
+
         $table = app(DynamicSchemaService::class)->createTable(
             Arr::only($data, ['app_id', 'name', 'label', 'description', 'icon', 'is_active', 'export_enabled', 'import_enabled', 'bulk_enabled']),
             array_map(FieldForm::toServiceData(...), array_values((array) ($data['fields'] ?? []))),

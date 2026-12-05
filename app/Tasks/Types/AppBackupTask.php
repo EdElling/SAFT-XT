@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Tasks\Types;
 
 use App\Apps\AppLock;
+use App\Apps\AppPermissions;
 use App\Apps\Backup\AppBackupFormat;
 use App\Apps\Backup\AppBackups;
 use App\Exceptions\BusinessRuleException;
 use App\Models\App;
+use App\Models\User;
 use App\Tasks\TaskResult;
 use App\Tasks\TaskSkipped;
 use App\Tasks\TaskType;
@@ -53,7 +55,15 @@ final readonly class AppBackupTask implements TaskType
                 ->label(__('tasks.fields.backup_app'))
                 ->placeholder(__('tasks.fields.backup_app_all'))
                 ->helperText(__('tasks.fields.backup_app_help'))
-                ->options(fn (): array => App::query()->orderBy('sort_order')->get()->mapWithKeys(static fn (App $app): array => [$app->id => $app->displayName()])->all()),
+                // App-Administratoren nur die eigenen Apps, nicht „alle Apps“ (B-187 A1, APP_ADMIN.md §4); geprüft wird
+                // beim Speichern (die Aufgabe gehört zur gewählten App, ohne App nur über ein Profil).
+                ->selectablePlaceholder(static fn (): bool => ($user = auth()->user()) instanceof User
+                    && (AppPermissions::can($user, 'tasks.create', null) || AppPermissions::can($user, 'tasks.update', null)))
+                ->options(fn (): array => App::query()->orderBy('sort_order')
+                    ->when(($user = auth()->user()) instanceof User, static fn ($query) => $query->whereKey([
+                        ...AppPermissions::appIds($user, 'tasks.create'), ...AppPermissions::appIds($user, 'tasks.update'),
+                    ]))
+                    ->get()->mapWithKeys(static fn (App $app): array => [$app->id => $app->displayName()])->all()),
             Toggle::make('files')
                 ->label(__('tasks.fields.backup_files'))
                 ->helperText(__('tasks.fields.app_backup_files_help'))

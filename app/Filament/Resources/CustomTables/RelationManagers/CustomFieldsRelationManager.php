@@ -60,9 +60,10 @@ class CustomFieldsRelationManager extends RelationManager
         return __('tables.fields.title');
     }
 
+    /** Felder anlegen und umsortieren nur mit custom_tables.update in der App der Tabelle (B-187 A1). */
     public function isReadOnly(): bool
     {
-        return false;
+        return ! (auth()->user()?->can('update', $this->getOwnerRecord()) ?? false);
     }
 
     public function form(Schema $schema): Schema

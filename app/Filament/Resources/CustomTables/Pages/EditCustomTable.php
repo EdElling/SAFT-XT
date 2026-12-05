@@ -70,7 +70,7 @@ class EditCustomTable extends EditRecord
             ->label(__('tables_assistant.edit_action'))
             ->icon('heroicon-o-sparkles')
             ->color('gray')
-            ->visible(fn (): bool => TableAssistant::availableFor(self::user()) && (self::user()?->can('custom_tables.update') ?? false))
+            ->visible(fn (CustomTable $record): bool => TableAssistant::availableFor(self::user(), $record) && (self::user()?->can('update', $record) ?? false))
             ->modalHeading(fn (): string => __('tables_assistant.edit_heading_table', ['table' => (string) $this->getRecord()->label]))
             ->modalWidth(Width::TwoExtraLarge)
             // Filament baut das Schema einmal beim Öffnen: Verlauf und Platzhalter deshalb als Closures, die bei jedem
@@ -145,7 +145,7 @@ class EditCustomTable extends EditRecord
     {
         /** @var CustomTable $table */
         $table = $this->getRecord();
-        abort_unless(self::user()?->can('custom_tables.update') ?? false, 403);
+        abort_unless(self::user()?->can('update', $table) ?? false, 403);
         $results = app(TableAssistant::class)->apply($table, $this->aiChanges ?? ['add' => [], 'change' => []]);
         $failed = array_values(array_filter($results, fn (array $r): bool => ! $r['ok']));
         $this->resetAiConversation();

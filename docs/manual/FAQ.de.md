@@ -56,6 +56,8 @@
    - [Wie ordne ich Datensätze einer Person zu?](#wie-ordne-ich-datensätze-einer-person-zu)
    - [Ich sehe nicht alle Datensätze.](#ich-sehe-nicht-alle-datensätze)
    - [Beim Speichern steht „Nach dieser Änderung dürften Sie den Datensatz nicht mehr bearbeiten“.](#beim-speichern-steht-nach-dieser-änderung-dürften-sie-den-datensatz-nicht-mehr-bearbeiten)
+   - [Was sind die neuen Profile wie admin-system?](#was-sind-die-neuen-profile-wie-admin-system)
+   - [In der Verwaltung sehe ich nur die Einträge einer App.](#in-der-verwaltung-sehe-ich-nur-die-einträge-einer-app)
 
 ---
 ## Häufige Fragen
@@ -408,3 +410,18 @@ aber nur Einzelkurse ändern. **Bearbeiten**, **Löschen** und **Wiederherstelle
 die Sie ändern dürfen, in der Liste, in den Details und in Detailtabellen; ansehen können Sie alle sichtbaren. Die
 Bedingung legt die Administration in der Rolle fest („Ändern und Löschen nur, wenn …“). Siehe
 [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).
+
+### Was sind die neuen Profile wie admin-system?
+
+Seit Version 0.15 wirken Systemrechte – etwa „Benutzer: bearbeiten“, Einstellungen oder Datenbankverbindungen –
+nur noch über ein Profil (eine Rolle ohne App). Enthielt eine Rolle einer App solche Rechte, hat das Update sie in ein
+neues Profil mit der Endung *-system* verschoben (z. B. *admin-system*) und es denselben Personen und SSO-Gruppen
+gegeben. Für die Personen ändert sich nichts. Das Profil können Sie umbenennen oder mit einem anderen Profil
+zusammenlegen. Siehe [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).
+
+### In der Verwaltung sehe ich nur die Einträge einer App.
+
+Ihre Verwaltungsrechte (z. B. Table-Designer, Menüs, Geplante Aufgaben) kommen aus einer Rolle einer App und gelten
+nur dort: Tabellen, Menüs, Verknüpfungen, Aufgaben und Arbeiten anderer Apps fehlen, und auch in der App-Auswahl
+erscheinen nur Ihre Apps. Wer in allen Apps verwalten soll, braucht die Rechte über ein Profil (Rolle ohne App).
+Siehe [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).

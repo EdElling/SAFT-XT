@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Apps\AppInterfaces;
+use App\Apps\DerivesAppId;
 use App\DynamicData\CustomTableLookup;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Base\ReportLink as BaseReportLink;
@@ -19,7 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * einem, wie ein Verknüpfungsfeld). Auch zwischen Quellen: Auswertungen rechnen in SAFTs Datenbank,
  * angebundene Tabellen über ihren Datenstand. In der Quelldatenbank entsteht nichts.
  */
-class ReportLink extends BaseReportLink
+class ReportLink extends BaseReportLink implements DerivesAppId
 {
     use BelongsToApp;
     use HasAuditLog;
@@ -51,6 +52,13 @@ class ReportLink extends BaseReportLink
 
             $link->app_id = $source;
         });
+    }
+
+    /** Gehört zur App der Quelltabelle (B-107). */
+    public function deriveAppId(): void
+    {
+        $source = CustomTable::query()->whereKey($this->source_table_id)->value('app_id');
+        $this->app_id = $source === null ? null : (int) $source;
     }
 
     /** @return BelongsTo<CustomTable, $this> */

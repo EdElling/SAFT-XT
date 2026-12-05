@@ -198,6 +198,22 @@ profile can be chosen as the default role. In the choices for the default role a
 name, e.g. “benutzer (System)”.
 **Copy** (in the list and when editing) creates a new role with a name and target app – with the same permissions (data permissions and row-level conditions only for tables of the target app) and hidden menu entries, without members; without a target app it creates a profile with the general permissions, e.g. as a copy of *benutzer*.
 
+**Permissions end at the app** (B-187): permissions belong to three classes. **App permissions** – table designer,
+table connector, menus, roles, reports, table links, documents, scheduled tasks, work, “Apps: view/manage/export/
+update/back up”, table permissions and plugin permissions – take effect in a role with an app only for entries of
+that app: a role of the app *Lager* with “Table designer: edit” changes only tables of *Lager*. Tables, menus, links,
+tasks and work of other apps are missing from the lists, their address reports “Not found”, and the app selection
+above the lists and in the forms offers only your own apps. The same permission in a **profile** applies in all apps
+and to entries without an app (system menus, system tasks, work without an app) – that is central administration.
+**System permissions** – users, identity providers, settings, database connections, plugins, “Apps: install” and
+“design with AI”, system and activity log, the widgets on sign-ins, users, recent changes and tasks – are granted
+through a profile. **Personal permissions** (own widgets, help assistant) apply to the person. A role of a deactivated
+app grants no app permissions. Connecting tables additionally requires “Database connections: view” through a profile.
+On the update to 0.15, system permissions in roles with an app move into a new profile *<role>-system* with the same
+members and SSO mappings; nothing changes for the people. With several apps, the remaining administration permissions
+of a role then apply only in its app (note in the system log); whoever needs the previous reach copies the role
+without a target app as a profile.
+
 ## 3. Menus
 
 **Administration → Application → Menus**
@@ -1645,7 +1661,7 @@ if a relation, table link or report would reach across the app boundary, the dia
 target app (default: a new group with the name of the current one); empty groups of the old app are removed. For each
 role with permissions on the tables you choose: **new role in the target app** (default, name with the target app's
 prefix, e.g. `vertrieb-lager`), transfer to an existing role of the target app – both with the members, so nobody loses
-access – or remove the permissions. Moving is recorded in the activity log.
+access – or remove the permissions. Moving is recorded in the activity log. Moving requires “Apps: manage” in the current and in the target app; only apps in which you have the permission are offered as targets.
 
 **Data model:** shows the diagram of all tables of the app with their relations (like the “Data model” page of a menu
 group, with “Show fields”); only tables you may read appear.
@@ -2123,7 +2139,7 @@ be saved again once it has been adjusted.
 All permissions, grouped by topic, with the label shown when editing a [role](#2-roles-and-permissions). Users receive
 permissions only through roles. The **super admin** always has all permissions, including future ones; some actions are
 reserved for the super admin and cannot be granted to any role: **View as role** and **removing apps with content**.
-“View” is in each case the prerequisite for the other permissions of an area (page and menu entry).
+“View” is in each case the prerequisite for the other permissions of an area (page and menu entry). In a role with an app, app permissions take effect only in that app; system permissions belong in a profile ([chapter 2](#2-roles-and-permissions), “Permissions end at the app”).
 
 **Users and access**
 

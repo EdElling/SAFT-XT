@@ -213,6 +213,23 @@ modifica) crea un nuovo ruolo con nome e app di destinazione – con gli stessi 
 livello di riga solo per le tabelle dell’app di destinazione) e le voci di menu nascoste, senza membri; senza app di
 destinazione nasce un profilo con i diritti comuni, ad es. come copia di *benutzer*.
 
+**I diritti finiscono all’app** (B-187): i diritti appartengono a tre classi. I **diritti di app** – Table-Designer,
+Table-Connector, menu, ruoli, report, collegamenti tra tabelle, documenti, attività pianificate, lavori, «App:
+visualizzare/gestire/esportare/aggiornare/salvare», diritti sulle tabelle e diritti dei plugin – in un ruolo con app
+valgono solo per le voci di quell’app: un ruolo dell’app *Lager* con «Table-Designer: modificare» modifica solo le
+tabelle di *Lager*. Tabelle, menu, collegamenti, attività e lavori di altre app mancano negli elenchi, il loro indirizzo
+segnala «Non trovato», e la scelta dell’app sopra gli elenchi e nei moduli offre solo le proprie app. Lo stesso diritto
+in un **profilo** vale in tutte le app e per le voci senza app (menu di sistema, attività di sistema, lavori senza app)
+– è l’amministrazione centrale. I **diritti di sistema** – utenti, identity provider, impostazioni, connessioni al
+database, plugin, «App: installare» e «progettare con l’IA», registro di sistema e registro modifiche, i widget su
+accessi, utenti, ultime modifiche e attività – si assegnano tramite un profilo. I **diritti personali** (widget
+personali, assistente della guida) valgono per la persona. Un ruolo di un’app disattivata non dà diritti di app.
+Collegare tabelle richiede inoltre «Connessioni al database: visualizzare» tramite un profilo. Con l’aggiornamento alla
+0.15 i diritti di sistema dei ruoli con app passano in un nuovo profilo *<ruolo>-system* con gli stessi membri e le
+stesse associazioni SSO; per le persone non cambia nulla. Se ci sono più app, gli altri diritti di amministrazione di un
+ruolo valgono poi solo nella sua app (nota nel registro di sistema); chi ha bisogno della portata precedente copia il
+ruolo senza app di destinazione come profilo.
+
 ## 3. Menu
 
 **Amministrazione → Applicazione → Menu**
@@ -1732,7 +1749,7 @@ insieme. Le voci di menu finiscono in un gruppo dell’app di destinazione (pred
 quello attuale); i gruppi vuoti della vecchia app vengono rimossi. Per ogni ruolo con diritti sulle tabelle scegliete:
 **nuovo ruolo nell’app di destinazione** (predefinito, nome con il prefisso dell’app di destinazione, ad es.
 `vertrieb-lager`), trasferimento a un ruolo esistente dell’app di destinazione – entrambi con i membri, così nessuno
-perde l’accesso – oppure rimozione dei diritti. Lo spostamento compare nel registro modifiche.
+perde l’accesso – oppure rimozione dei diritti. Lo spostamento compare nel registro modifiche. Lo spostamento richiede «App: gestire» nell’app attuale e in quella di destinazione; come destinazione sono offerte solo le app in cui avete il diritto.
 
 **Modello di dati:** mostra il diagramma di tutte le tabelle dell’app con i loro collegamenti (come la pagina «Modello
 di dati» di un gruppo di menu, con «Mostra campi»); compaiono solo le tabelle che potete leggere.
@@ -2222,7 +2239,7 @@ l’aggiornamento indica gli errori, e il modello si può salvare di nuovo solo 
 Tutti i diritti, raggruppati per tema, con l’etichetta mostrata modificando un [ruolo](#2-ruoli-e-diritti). Gli utenti
 ricevono diritti solo tramite ruoli. Il **super-admin** ha sempre tutti i diritti, anche quelli futuri; alcune azioni gli
 sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruolo** e **rimuovere app con contenuto**.
-«Visualizzare» è sempre il presupposto per gli altri diritti di un ambito (pagina e voce di menu).
+«Visualizzare» è sempre il presupposto per gli altri diritti di un ambito (pagina e voce di menu). In un ruolo con app i diritti di app valgono solo in quell’app; i diritti di sistema vanno in un profilo ([capitolo 2](#2-ruoli-e-diritti), «I diritti finiscono all’app»).
 
 **Utenti e accesso**
 

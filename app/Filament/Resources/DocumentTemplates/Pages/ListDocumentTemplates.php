@@ -27,4 +27,9 @@ class ListDocumentTemplates extends ListRecords
         // Neue Vorlage in der App des aktiven Reiters.
         return [CreateAction::make()->url(fn (): string => DocumentTemplateResource::getUrl('create', str_starts_with((string) $this->activeTab, 'app-') ? ['app' => (int) substr((string) $this->activeTab, 4)] : []))];
     }
+
+    protected function appTabsPermission(): ?string
+    {
+        return 'documents.manage';
+    }
 }

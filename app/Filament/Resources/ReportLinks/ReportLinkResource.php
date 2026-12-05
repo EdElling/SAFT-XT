@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\ReportLinks;
 
+use App\Apps\AppPermissions;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\ReportLinks\Pages\CreateReportLink;
 use App\Filament\Resources\ReportLinks\Pages\EditReportLink;
@@ -16,9 +17,7 @@ use App\Models\User;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
-use Illuminate\Auth\Access\Response;
-use Illuminate\Database\Eloquent\Model;
-use UnitEnum;
+use Illuminate\Database\Eloquent\Builder;
 
 /** Tabellenverknüpfungen für Auswertungen und Master-Detail (auch zwischen Quellen). Rechte report_links.*. */
 class ReportLinkResource extends Resource
@@ -33,23 +32,12 @@ class ReportLinkResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
-    /** Filament-Aktion => Recht report_links.<recht> */
-    private const array ABILITIES = [
-        'viewAny' => 'view',
-        'view' => 'view',
-        'create' => 'create',
-        'update' => 'update',
-        'delete' => 'delete',
-    ];
-
-    public static function getAuthorizationResponse(string|UnitEnum $action, ?Model $record = null): Response
+    /** Rechte über die Policy (ReportLinkPolicy), je App (B-187 A1); die Liste zeigt nur Einträge erlaubter Apps. */
+    public static function getEloquentQuery(): Builder
     {
-        $ability = self::ABILITIES[$action instanceof UnitEnum ? $action->name : $action] ?? null;
         $user = auth()->user();
 
-        return $ability !== null && $user instanceof User && $user->can("report_links.{$ability}")
-            ? Response::allow()
-            : Response::deny();
+        return AppPermissions::scope(parent::getEloquentQuery(), $user instanceof User ? $user : null, 'report_links.view');
     }
 
     public static function getModelLabel(): string

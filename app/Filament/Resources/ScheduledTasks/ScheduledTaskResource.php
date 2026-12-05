@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\ScheduledTasks;
 
+use App\Apps\AppPermissions;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\ScheduledTasks\Pages\CreateScheduledTask;
 use App\Filament\Resources\ScheduledTasks\Pages\EditScheduledTask;
@@ -17,9 +18,8 @@ use App\Models\User;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
-use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use UnitEnum;
 
 /** Administration › Geplante Aufgaben. Rechte tasks.*; System-Aufgaben lassen sich nicht löschen. */
 class ScheduledTaskResource extends Resource
@@ -32,28 +32,19 @@ class ScheduledTaskResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
-    /** Filament-Aktion => Recht tasks.<recht> */
-    private const array ABILITIES = [
-        'viewAny' => 'view',
-        'view' => 'view',
-        'create' => 'create',
-        'update' => 'update',
-        'delete' => 'delete',
-    ];
-
-    public static function getAuthorizationResponse(string|UnitEnum $action, ?Model $record = null): Response
+    /** Rechte über die Policy (ScheduledTaskPolicy), je App (B-187 A1); die Liste zeigt nur Einträge erlaubter Apps. */
+    /** Aufgabenarten ohne App-Bezug nur mit dem Recht über ein Profil (B-187 A1). */
+    public static function authorizeType(Model $record, User $user, string $action): void
     {
-        $action = $action instanceof UnitEnum ? $action->name : $action;
-        $ability = self::ABILITIES[$action] ?? null;
+        abort_if($record instanceof ScheduledTask && ScheduledTask::typeNeedsProfile($record->type)
+            && ! AppPermissions::can($user, "tasks.{$action}", null), 403);
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
         $user = auth()->user();
 
-        if ($action === 'delete' && $record instanceof ScheduledTask && $record->is_system) {
-            return Response::deny();
-        }
-
-        return $ability !== null && $user instanceof User && $user->can("tasks.{$ability}")
-            ? Response::allow()
-            : Response::deny();
+        return AppPermissions::scope(parent::getEloquentQuery(), $user instanceof User ? $user : null, 'tasks.view');
     }
 
     public static function getModelLabel(): string

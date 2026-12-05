@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace App\Filament\Resources\ScheduledTasks\Pages;
 
 use App\Filament\Concerns\LimitsFormWidth;
+use App\Filament\Concerns\StoresInPermittedApp;
 use App\Filament\Resources\ScheduledTasks\ScheduledTaskResource;
 use App\Filament\Resources\ScheduledTasks\Schemas\ScheduledTaskForm;
+use App\Models\User;
 use App\Tasks\Frequency;
 use App\Tasks\TaskRegistry;
 use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Database\Eloquent\Model;
 
 class CreateScheduledTask extends CreateRecord
 {
     use LimitsFormWidth;
+    use StoresInPermittedApp;
 
     protected static string $resource = ScheduledTaskResource::class;
 
@@ -41,5 +45,15 @@ class CreateScheduledTask extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         return [...ScheduledTaskForm::toRecord($data), 'created_by' => auth()->id(), 'is_system' => false];
+    }
+
+    protected function appPermissionPrefix(): string
+    {
+        return 'tasks';
+    }
+
+    protected function authorizeRecordDetails(Model $record, User $user, string $action): void
+    {
+        ScheduledTaskResource::authorizeType($record, $user, $action);
     }
 }

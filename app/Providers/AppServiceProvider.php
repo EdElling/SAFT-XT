@@ -27,7 +27,9 @@ use App\Models\CustomTable;
 use App\Models\DatabaseConnection;
 use App\Models\IdentityProvider;
 use App\Models\Menu;
+use App\Models\ReportLink;
 use App\Models\Role;
+use App\Models\ScheduledTask;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\WorkItem;
@@ -42,7 +44,9 @@ use App\Policies\CustomTablePolicy;
 use App\Policies\DatabaseConnectionPolicy;
 use App\Policies\IdentityProviderPolicy;
 use App\Policies\MenuPolicy;
+use App\Policies\ReportLinkPolicy;
 use App\Policies\RolePolicy;
+use App\Policies\ScheduledTaskPolicy;
 use App\Policies\SocialAccountPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\WorkItemPolicy;
@@ -193,6 +197,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(CustomField::class, CustomFieldPolicy::class);
         Gate::policy(DatabaseConnection::class, DatabaseConnectionPolicy::class);
         Gate::policy(WorkItem::class, WorkItemPolicy::class);
+        Gate::policy(ReportLink::class, ReportLinkPolicy::class);
+        Gate::policy(ScheduledTask::class, ScheduledTaskPolicy::class);
 
         // Super-Admins erhalten alles, was nicht explizit verboten ist. "after" statt
         // "before", damit harte Policy-Verbote (z. B. Super-Admin-Rolle löschen) greifen.

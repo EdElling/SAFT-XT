@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\WorkItems;
 
+use App\Apps\AppPermissions;
 use App\Filament\Resources\WorkItems\Pages\ListWorkItems;
 use App\Filament\Resources\WorkItems\Pages\ViewWorkItem;
 use App\Filament\Resources\WorkItems\Schemas\WorkItemInfolist;
@@ -52,13 +53,26 @@ class WorkItemResource extends Resource
         return WorkItemsTable::configure($table);
     }
 
-    /** Ohne work.view_any nur die eigenen Arbeiten. */
+    /**
+     * Eigene Arbeiten immer; fremde mit work.view_any in deren App, Arbeiten ohne App nur über ein Profil
+     * (B-187 A1, Nr. 60).
+     */
     public static function getEloquentQuery(): Builder
     {
         $user = auth()->user();
+        $user = $user instanceof User ? $user : null;
 
-        return parent::getEloquentQuery()->with(['user', 'app'])
-            ->when(! ($user instanceof User && $user->can('work.view_any')), static fn (Builder $query): Builder => $query->where('user_id', $user?->getAuthIdentifier()));
+        $query = parent::getEloquentQuery()->with(['user', 'app']);
+
+        // Über ein Profil (oder direkt): alle Arbeiten, auch ohne App.
+        if ($user !== null && AppPermissions::can($user, 'work.view_any', null)) {
+            return $query;
+        }
+
+        $apps = $user === null ? [] : AppPermissions::appIds($user, 'work.view_any');
+
+        return $query->where(static fn (Builder $query): Builder => $query->where('user_id', $user?->getAuthIdentifier())
+            ->when($apps !== [], static fn (Builder $query): Builder => $query->orWhereIn('app_id', $apps)));
     }
 
     public static function getPages(): array

@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Filament\Resources\ReportLinks\Schemas;
 
 use App\Apps\AppInterfaces;
+use App\Apps\AppPermissions;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\ReportLink;
+use App\Models\User;
 use App\Reports\Links\ReportLinks;
 use Closure;
 use Filament\Forms\Components\Select;
@@ -41,7 +43,8 @@ class ReportLinkForm
                     ->schema([
                         Select::make('source_table_id')
                             ->label(__('report_links.table'))
-                            ->options(fn (): array => self::tableOptions())
+                            // Nur Tabellen der Apps, in denen die Person Verknüpfungen pflegen darf (B-187 A1).
+                            ->options(fn (): array => array_intersect_key(self::tableOptions(), array_flip(self::permittedSourceTables())))
                             ->searchable()
                             ->required()
                             ->live()
@@ -147,5 +150,24 @@ class ReportLinkForm
         unset($data['target_field']);
 
         return [...$data, 'target_field_id' => $target === ReportLinks::ID || $target === '' ? null : (int) $target];
+    }
+
+    /**
+     * Quelltabellen in Apps, in denen die Person Verknüpfungen anlegen oder bearbeiten darf; die Verknüpfung gehört zur
+     * App ihrer Quelltabelle. Massgeblich ist die Prüfung beim Speichern (StoresInPermittedApp).
+     *
+     * @return list<int>
+     */
+    private static function permittedSourceTables(): array
+    {
+        $user = auth()->user();
+
+        if (! $user instanceof User) {
+            return [];
+        }
+
+        $apps = array_values(array_unique([...AppPermissions::appIds($user, 'report_links.create'), ...AppPermissions::appIds($user, 'report_links.update')]));
+
+        return CustomTable::query()->whereIn('app_id', $apps)->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all();
     }
 }

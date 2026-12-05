@@ -9,11 +9,11 @@ use App\DynamicData\Schema\FieldDefinitionNormalizer;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\TableDefinition;
 use App\ExternalData\TableConnectorService;
+use App\Filament\Resources\TableConnector\TableConnectorResource;
 use App\Filament\Support\RowIcons;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\CustomField;
 use App\Models\CustomTable;
-use App\Models\User;
 use App\Support\AppLocale;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -55,19 +55,18 @@ class ConnectedColumnsRelationManager extends RelationManager
 
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
-        return self::allowed('view');
+        return TableConnectorResource::allows('view', $ownerRecord);
     }
 
     public function isReadOnly(): bool
     {
-        return ! self::allowed('update');
+        return ! $this->allowed('update');
     }
 
-    private static function allowed(string $ability): bool
+    /** Recht table_connector.<ability> in der App der angebundenen Tabelle (B-187 A1). */
+    private function allowed(string $ability): bool
     {
-        $user = auth()->user();
-
-        return $user instanceof User && $user->can("table_connector.{$ability}");
+        return TableConnectorResource::allows($ability, $this->getOwnerRecord());
     }
 
     public function form(Schema $schema): Schema
@@ -133,7 +132,7 @@ class ConnectedColumnsRelationManager extends RelationManager
 
         return $table
             ->recordTitleAttribute('label')
-            ->reorderable('sort_order', self::allowed('update'))
+            ->reorderable('sort_order', $this->allowed('update'))
             ->defaultSort('sort_order')
             ->columns([
                 TextColumn::make('label')->label(__('common.label')),
@@ -172,20 +171,20 @@ class ConnectedColumnsRelationManager extends RelationManager
                     ->tooltip(__('table_connector.columns.generated_help')),
                 ToggleColumn::make('show_in_table')
                     ->label(__('tables.fields.in_table'))
-                    ->disabled(! self::allowed('update'))
+                    ->disabled(! $this->allowed('update'))
                     ->updateStateUsing(fn (CustomField $record, mixed $state) => $update($record, 'show_in_table', $state)),
                 ToggleColumn::make('is_searchable')
                     ->label(__('tables.fields.searchable'))
-                    ->disabled(fn (CustomField $record): bool => ! self::allowed('update') || ! self::searchable($record))
+                    ->disabled(fn (CustomField $record): bool => ! $this->allowed('update') || ! self::searchable($record))
                     ->updateStateUsing(fn (CustomField $record, mixed $state) => $update($record, 'is_searchable', $state)),
                 ToggleColumn::make('is_active')
                     ->label(__('table_connector.columns.active'))
-                    ->disabled(fn (CustomField $record): bool => ! self::allowed('update') || self::schemaState($record) === 'missing')
+                    ->disabled(fn (CustomField $record): bool => ! $this->allowed('update') || self::schemaState($record) === 'missing')
                     ->updateStateUsing(fn (CustomField $record, mixed $state) => $update($record, 'is_active', $state)),
             ])
             ->recordActions(RowIcons::of([
                 EditAction::make()
-                    ->authorize(fn (): bool => self::allowed('update'))
+                    ->authorize(fn (): bool => $this->allowed('update'))
                     ->mutateRecordDataUsing(fn (array $data, CustomField $record): array => [...$data, 'label' => $record->getTranslations('label'), 'description' => $record->getTranslations('description'), ...self::relationState($record)])
                     ->using(function (CustomField $record, array $data): CustomField {
                         $service = app(TableConnectorService::class);
@@ -214,7 +213,7 @@ class ConnectedColumnsRelationManager extends RelationManager
                     ->requiresConfirmation()
                     ->modalDescription(__('table_connector.actions.remove_missing_description'))
                     ->visible(fn (CustomField $record): bool => self::schemaState($record) === 'missing')
-                    ->authorize(fn (): bool => self::allowed('update'))
+                    ->authorize(fn (): bool => $this->allowed('update'))
                     ->action(fn (CustomField $record) => app(TableConnectorService::class)->removeMissingField($record)),
             ]));
     }

@@ -208,6 +208,22 @@ Namen, z. B. „benutzer (System)“.
 (Datenrechte und Bedingungen der Zeilenrechte nur für Tabellen der Ziel-App) und ausgeblendeten Menüeinträgen, ohne
 Mitglieder; ohne Ziel-App entsteht ein Profil mit den allgemeinen Rechten, z. B. als Kopie von *benutzer*.
 
+**Rechte enden an der App** (B-187): Die Rechte gehören zu drei Klassen. **App-Rechte** – Table-Designer,
+Table-Connector, Menüs, Rollen, Auswertungen, Tabellenverknüpfungen, Dokumente, Geplante Aufgaben, Arbeiten, „Apps:
+anzeigen/verwalten/exportieren/aktualisieren/sichern“, Tabellenrechte und Rechte von Plugins – wirken in einer Rolle mit
+App nur für Einträge dieser App: Eine Rolle der App *Lager* mit „Table-Designer: bearbeiten“ ändert nur Tabellen von
+*Lager*. Tabellen, Menüs, Verknüpfungen, Aufgaben und Arbeiten anderer Apps fehlen in den Listen, ihre Adresse meldet
+„Nicht gefunden“, und die App-Auswahl über den Listen und in den Formularen bietet nur die eigenen Apps an. Dasselbe
+Recht in einem **Profil** gilt in allen Apps und für Einträge ohne App (Systemmenüs, System-Aufgaben, Arbeiten ohne App)
+– das ist die zentrale Verwaltung. **Systemrechte** – Benutzer, Identity Provider, Einstellungen, Datenbankverbindungen,
+Plugins, „Apps: installieren“ und „mit KI entwerfen“, System- und Änderungsprotokoll, die Widgets zu Anmeldungen,
+Benutzern, letzten Änderungen und Aufgaben – vergeben Sie über ein Profil. **Persönliche Rechte** (eigene Widgets,
+Hilfe-Assistent) gelten für die Person. Eine Rolle einer deaktivierten App gibt keine App-Rechte. Tabellen anbinden
+braucht zusätzlich „Datenbankverbindungen: anzeigen“ über ein Profil. Beim Update auf 0.15 kommen Systemrechte aus
+Rollen mit App in ein neues Profil *<rolle>-system* mit denselben Mitgliedern und SSO-Zuordnungen; für die Personen
+ändert sich nichts. Gibt es mehrere Apps, gelten die übrigen Verwaltungsrechte einer Rolle danach nur in ihrer App
+(Hinweis im Systemprotokoll); wer die bisherige Reichweite braucht, kopiert die Rolle ohne Ziel-App als Profil.
+
 ## 3. Menüs
 
 **Administration → Anwendung → Menüs**
@@ -1707,7 +1723,7 @@ und verschiebt nicht. **„Verknüpfte Tabellen hinzufügen“** ergänzt die Au
 kommen in eine Gruppe der Ziel-App (vorgegeben: neue Gruppe mit dem Namen der bisherigen); leere Gruppen der alten App
 werden entfernt. Für jede Rolle mit Rechten auf die Tabellen wählen Sie: **neue Rolle in der Ziel-App** (vorgegeben, Name
 mit dem Präfix der Ziel-App, z. B. `vertrieb-lager`), Übertragen auf eine bestehende Rolle der Ziel-App – beide mit den
-Mitgliedern, damit niemand den Zugriff verliert – oder Rechte entfernen. Das Verschieben steht im Änderungsprotokoll.
+Mitgliedern, damit niemand den Zugriff verliert – oder Rechte entfernen. Das Verschieben steht im Änderungsprotokoll. Verschieben verlangt „Apps: verwalten“ in der bisherigen und in der Ziel-App; als Ziel stehen nur Apps zur Wahl, in denen Sie das Recht haben.
 
 **Datenmodell:** zeigt das Diagramm aller Tabellen der App mit ihren Verknüpfungen (wie die Seite „Datenmodell“ einer
 Menügruppe, mit „Felder anzeigen“); es erscheinen nur Tabellen, die Sie lesen dürfen.
@@ -2198,7 +2214,7 @@ Aktualisieren nennt die Fehler, und die Vorlage lässt sich erst nach dem Anpass
 Alle Rechte, nach Themen gruppiert, mit der Bezeichnung, wie sie beim Bearbeiten einer [Rolle](#2-rollen-und-rechte)
 erscheint. Benutzer erhalten Rechte nur über Rollen. Der **Super-Admin** hat immer alle Rechte, auch künftige; einige
 Aktionen bleiben ihm vorbehalten und lassen sich keiner Rolle zuteilen: **Ansicht als Rolle** und **Apps mit Inhalt
-entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte eines Bereichs (Seite und Menüeintrag).
+entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte eines Bereichs (Seite und Menüeintrag). In einer Rolle mit App wirken App-Rechte nur in dieser App, Systemrechte gehören in ein Profil ([Kapitel 2](#2-rollen-und-rechte), „Rechte enden an der App“).
 
 **Benutzer und Zugriff**
 

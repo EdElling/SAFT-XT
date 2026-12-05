@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\TableConnector;
 
+use App\Apps\AppPermissions;
 use App\Filament\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\TableConnector\Pages\CreateConnectedTable;
 use App\Filament\Resources\TableConnector\Pages\EditConnectedTable;
@@ -51,16 +52,38 @@ class TableConnectorResource extends Resource
     public static function getAuthorizationResponse(string|UnitEnum $action, ?Model $record = null): Response
     {
         $ability = self::ABILITIES[$action instanceof UnitEnum ? $action->name : $action] ?? null;
+
+        return $ability !== null && self::allows($ability, $record) ? Response::allow() : Response::deny();
+    }
+
+    /**
+     * Recht table_connector.<ability> in der App der Tabelle, ohne Tabelle in mindestens einer App (B-187 A1, Nr. 60).
+     * Anbinden braucht bis zur Freigabe von Verbindungen je App (APP_ADMIN.md §8, A6) zusätzlich das Systemrecht
+     * database_connections.view, also ein Profil: Eine Verbindung öffnet eine ganze fremde Datenbank.
+     */
+    public static function allows(string $ability, ?Model $record = null): bool
+    {
         $user = auth()->user();
 
-        return $ability !== null && $user instanceof User && $user->can("table_connector.{$ability}")
-            ? Response::allow()
-            : Response::deny();
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        $permission = "table_connector.{$ability}";
+
+        if ($record instanceof CustomTable) {
+            return AppPermissions::can($user, $permission, $record->app_id);
+        }
+
+        return AppPermissions::anywhere($user, $permission)
+            && ($ability !== 'create' || $user->can('database_connections.view'));
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->external();
+        $user = auth()->user();
+
+        return AppPermissions::scope(parent::getEloquentQuery()->external(), $user instanceof User ? $user : null, 'table_connector.view');
     }
 
     public static function getModelLabel(): string

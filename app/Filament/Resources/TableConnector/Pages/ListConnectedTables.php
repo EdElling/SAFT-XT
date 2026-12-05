@@ -25,4 +25,9 @@ class ListConnectedTables extends ListRecords
             CreateAction::make()->label(__('table_connector.actions.connect')),
         ];
     }
+
+    protected function appTabsPermission(): ?string
+    {
+        return 'table_connector.view';
+    }
 }

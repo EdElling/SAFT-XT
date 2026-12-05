@@ -69,7 +69,7 @@ class CustomTableForm
                     ->columns(2)
                     ->schema([
                         // App (B-107): beim Anlegen wählen; wechseln später über „In andere App verschieben“.
-                        AppSelect::make()
+                        AppSelect::make(permission: 'custom_tables.create')
                             ->disabledOn('edit')
                             ->dehydrated(fn (string $operation): bool => $operation === 'create')
                             ->afterStateUpdated(function (Get $get, Set $set, mixed $state, mixed $old, string $operation): void {

@@ -56,6 +56,8 @@
    - [Come assegno i record a una persona?](#come-assegno-i-record-a-una-persona)
    - [Non vedo tutti i record.](#non-vedo-tutti-i-record)
    - [Al salvataggio compare «Dopo questa modifica non potresti più modificare il record».](#al-salvataggio-compare-dopo-questa-modifica-non-potresti-più-modificare-il-record)
+   - [Che cosa sono i nuovi profili come admin-system?](#che-cosa-sono-i-nuovi-profili-come-admin-system)
+   - [Nell’amministrazione vedo solo le voci di un’app.](#nellamministrazione-vedo-solo-le-voci-di-unapp)
 
 ---
 ## Domande frequenti
@@ -405,3 +407,18 @@ tutti i corsi, ma modificare solo i corsi individuali. **Modifica**, **Elimina**
 sui record che potete modificare, nell’elenco, nei dettagli e nelle tabelle di dettaglio; potete visualizzare tutti i
 record visibili. La condizione la stabilisce l’amministrazione nel ruolo («Modificare ed eliminare solo se …»). Vedere
 [Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).
+
+### Che cosa sono i nuovi profili come admin-system?
+
+Dalla versione 0.15 i diritti di sistema – ad es. «Utenti: modificare», le impostazioni o le connessioni al database –
+valgono solo tramite un profilo (un ruolo senza app). Se un ruolo di un’app conteneva tali diritti, l’aggiornamento li
+ha spostati in un nuovo profilo che termina con *-system* (ad es. *admin-system*) e lo ha dato alle stesse persone e
+agli stessi gruppi SSO. Per le persone non cambia nulla. Potete rinominare il profilo o unirlo a un altro profilo.
+Vedi [Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).
+
+### Nell’amministrazione vedo solo le voci di un’app.
+
+I vostri diritti di amministrazione (ad es. Table-Designer, menu, attività pianificate) provengono da un ruolo di
+un’app e valgono solo lì: tabelle, menu, collegamenti, attività e lavori di altre app mancano, e la scelta dell’app
+mostra solo le vostre app. Chi deve amministrare tutte le app ha bisogno dei diritti tramite un profilo (ruolo senza
+app). Vedi [Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).

@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 04.12.2026 (B-142 Konzept Prozesse, Assistenten-Profile, Auswahlsprache, Sichten eines Ergebnisses, Grundsätze des Assistenten; Entscheidungen bis Nr. 57) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 05.12.2026 (B-187 A1 App-Grenze im Kern; Entscheidungen bis Nr. 60) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -177,6 +177,18 @@ mit ausgewählten Feldern, nur lesend, und solange eine andere App sie nutzt, ei
 zurücknehmen). Eine App lässt sich als Definition `saft-app/1` exportieren, als Paket installieren und über einen
 Änderungsplan (Drei-Wege-Vergleich, Einstufung sicher/heikel/zerstörend) aktualisieren.
 
+**Rechte enden an der App** (B-187 A1, Nr. 60, Konzept [`APP_ADMIN.md`](concept/APP_ADMIN.md)): Jedes Recht gehört zu
+einer von drei Klassen in `App\Apps\PermissionScopes` – **App-Rechte** (Table-Designer, Table-Connector, Menüs,
+Rollen, Auswertungen, Tabellenverknüpfungen, Dokumente, Aufgaben, Arbeiten, Teile von „Apps“, Datenrechte, Rechte von
+Plugins), **Systemrechte** (Benutzer, Anmeldung, Einstellungen, Datenbankverbindungen, Plugins, Installieren,
+Protokolle) und **persönliche Rechte** (eigene Widgets, KI-Hilfe). App-Rechte prüft `AppPermissions` gegen die App des
+Objekts: Eine Rolle mit App gibt sie nur für Objekte ihrer (aktiven) App, ein Profil (Rolle ohne App, Nr. 35) und ein
+direkt vergebenes Recht für alle Apps und für Objekte ohne App. Policies nutzen den Trait `ChecksAppPermissions`,
+Listen `AppPermissions::scope()`, Formularseiten `StoresInPermittedApp` (Prüfung gegen die resultierende, auch
+abgeleitete App, `DerivesAppId`). Systemrechte wirken nur über ein Profil. Ein Architekturtest verbietet
+`can('<App-Recht>')`; die Inventur `tests/Fixtures/app-scoped-models.json` verlangt je Model mit App die
+Sicherheitsfälle aus `AppBoundaryTestCase`.
+
 **Lesen** von Datensätzen ist auf der Ebene Tabelle und Aktion geschützt (`data.<tabelle>.view`) und je Rolle auf
 Zeilen einschränkbar: Zeilenrechte (Konzept [`ROW_ACCESS.md`](concept/ROW_ACCESS.md), B-020, Nr. 37–41, seit v0.12.0)
 wirken als globaler Scope `RowAccessScope` auf `DynamicRecord` und über `RowFilter::apply()` an Lesestellen mit dem
@@ -254,7 +266,8 @@ Nachberechnung berechneter Felder, Nachnummerieren, Sammeländerung, App-Sicheru
   (`StaticAnalysisBaselineTest`); eigener CI-Job vor den Tests. Ziel Level 7 bis 1.0.
 - **Architekturtests** (`tests/Unit/ArchitectureTest.php`): Raw-SQL, Super-Admin-Erkennung, Schreibweg,
   Lesestellen, rohes Schreiben in `app_data`, keine Suche über eine Bezeichnung in fester Sprache (`label->de`,
-  Nr. 6). Dazu `MigrationNamingTest` (eine lückenlose Nummernfolge über `database/migrations` und
+  Nr. 6), App-Rechte nie mit `can()` allein (Nr. 60). Dazu `AppScopedModelsTest` (Inventur der Models mit App und
+  ihrer Sicherheitsfälle), `MigrationNamingTest` (eine lückenlose Nummernfolge über `database/migrations` und
   `database/settings`), `PluginApiContractTest` (API-Vertrag), `FormulaSpecTest` und `FormulaConformanceTest`
   (Formelsprache), `ManualStructureTest` (Handbücher und dieses Dokument: Sprungmarken, gleiche Gliederung je Sprache).
 - **Code-Stil:** Pint mit Preset `laravel` und `declare_strict_types`; nach `code:models` Pint laufen lassen, weil
@@ -1150,3 +1163,23 @@ durch Nr. n“ markiert.
     der Oberfläche ab; ein `WEB_CRON_TOKEN` in der `.env` gilt dann weiter, und die Seite sagt das. Änderungen stehen
     im Änderungsprotokoll der Einstellungen, das Token maskiert. Zeitpunkt und Ergebnis des letzten Aufrufs liegen
     im Cache (wie der Herzschlag), nicht in der Datenbank.
+60. **Eine Rolle wirkt in ihrer App; Systemrechte nur im Profil** (05.12.2026, B-187 A1, EdElling/SAFT-XT-planung#170,
+    APP_ADMIN.md §3–§5 und §9; ergänzt Nr. 5 und Nr. 35). Jedes Recht gehört zu einer von drei Klassen (App, System,
+    persönlich), festgehalten in `App\Apps\PermissionScopes`; ein Recht ohne Zuordnung lässt einen Test fehlschlagen.
+    App-Rechte werden nie mit `can()` allein geprüft, sondern über `AppPermissions` gegen die App des Objekts: Eine
+    Rolle mit App gibt sie nur für Objekte ihrer App, solange diese aktiv ist, ein Profil für alle Apps (auch
+    inaktive) und für Objekte ohne App, ein direkt vergebenes Recht überall. Durchgesetzt wird an drei Stellen je
+    Objektart: Policy (Trait `ChecksAppPermissions`, abhängige Objekte erben die App ihres Elternobjekts),
+    Listenabfrage (`AppPermissions::scope()`, ein fremdes Objekt endet in 404) und Speichern gegen die resultierende,
+    auch abgeleitete App (`StoresInPermittedApp`, `DerivesAppId`); ein Wechsel der App verlangt das Recht in beiden
+    Apps, ebenso „In andere App verschieben“. Systemrechte wirken nur über ein Profil und stehen in keiner Rolle mit
+    App; die Umstellung (Migration 115) teilt bestehende Rollen in Rolle und Profil `<rolle>-system` mit denselben
+    Mitgliedern und SSO-Zuordnungen. Wer Rollen einer App verwaltet, bearbeitet und vergibt nur, was zu dieser App
+    gehört; die Grenze ist die App, nicht das einzelne Recht (A2). Benutzerkonten bleiben zentral, zugewiesen werden
+    Rollen mit dem App-Recht `roles.assign` (A3). Tabellen anbinden braucht bis zur Freigabe von Verbindungen je App
+    (A6) zusätzlich das Systemrecht `database_connections.view`. *Warum:* Verwaltung an die Fachabteilung abgeben,
+    ohne Rechteausweitung; heute zählte Spatie jedes Recht jeder Rolle in allen Apps. *Folge:* Architekturtest gegen
+    `can('<App-Recht>')` mit schrumpfender Ausnahmeliste (Rollen bis A2, Seite „Apps“ bis A4), Inventur
+    `tests/Fixtures/app-scoped-models.json` mit Meta-Test und Sicherheitsfällen (`AppBoundaryTestCase`), App-Rechte
+    gelten bei mehreren Apps nur noch in der App der Rolle (Hinweis im Systemprotokoll und in den Release-Notes);
+    Plugin-API unverändert.

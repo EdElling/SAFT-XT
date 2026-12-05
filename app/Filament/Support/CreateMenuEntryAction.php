@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Support;
 
+use App\Apps\AppPermissions;
 use App\DynamicData\DataMenu;
 use App\Models\CustomTable;
+use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 
@@ -18,7 +20,8 @@ final class CreateMenuEntryAction
             ->label(__('tables.actions.create_menu_entry'))
             ->icon('heroicon-o-bars-3')
             ->color('gray')
-            ->authorize(fn (): bool => auth()->user()?->can('menus.create') ?? false)
+            // Der Eintrag gehört zur App der Tabelle (B-107): Recht in dieser App (B-187 A1).
+            ->authorize(fn (CustomTable $record): bool => ($user = auth()->user()) instanceof User && AppPermissions::can($user, 'menus.create', $record->app_id))
             ->modalHeading(__('tables.actions.create_menu_entry'))
             ->modalWidth('md')
             ->modalSubmitActionLabel(__('filament-actions::create.single.modal.actions.create.label'))

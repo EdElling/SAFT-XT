@@ -32,4 +32,9 @@ class ListCustomTables extends ListRecords
             CreateAction::make(),
         ];
     }
+
+    protected function appTabsPermission(): ?string
+    {
+        return 'custom_tables.view';
+    }
 }

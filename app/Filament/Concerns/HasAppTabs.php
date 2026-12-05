@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Concerns;
 
+use App\Apps\AppPermissions;
 use App\Apps\CurrentApp;
 use App\Models\App;
 use App\Models\User;
@@ -30,6 +31,16 @@ trait HasAppTabs
         return false;
     }
 
+    /**
+     * Leserecht der Liste (B-187 A1, Nr. 60): Die Auswahl zeigt nur Apps, in denen die Person es hat, „System“ nur mit
+     * dem Recht über ein Profil; „Alle“ heisst „alle meine“. Null: alle Apps (Listen, die erst eine spätere Etappe
+     * begrenzt).
+     */
+    protected function appTabsPermission(): ?string
+    {
+        return null;
+    }
+
     /** @return array<string, Tab> */
     public function getTabs(): array
     {
@@ -38,13 +49,17 @@ trait HasAppTabs
         $counts = $query->pluck($column)->countBy(static fn (mixed $id): string => $id === null ? self::SYSTEM_TAB : (string) $id);
         $tabs = [];
 
-        foreach (App::query()->orderBy('sort_order')->orderBy('id')->get() as $app) {
+        $user = auth()->user();
+        $permission = $this->appTabsPermission();
+        $allowed = $permission === null ? null : ($user instanceof User ? AppPermissions::appIds($user, $permission) : []);
+
+        foreach (App::query()->orderBy('sort_order')->orderBy('id')->when($allowed !== null, static fn (Builder $q): Builder => $q->whereKey($allowed))->get() as $app) {
             $tabs['app-'.$app->id] = Tab::make((string) $app->name.($app->is_active ? '' : ' ('.__('apps.inactive').')'))
                 ->modifyQueryUsing(static fn (Builder $query): Builder => $query->where($query->qualifyColumn('app_id'), $app->id))
                 ->badge($counts[(string) $app->id] ?? 0);
         }
 
-        if ($this->appTabsWithSystem()) {
+        if ($this->appTabsWithSystem() && ($permission === null || ($user instanceof User && AppPermissions::can($user, $permission, null)))) {
             $tabs[self::SYSTEM_TAB] = Tab::make(__('apps.system'))
                 ->modifyQueryUsing(static fn (Builder $query): Builder => $query->whereNull($query->qualifyColumn('app_id')))
                 ->badge($counts[self::SYSTEM_TAB] ?? 0);

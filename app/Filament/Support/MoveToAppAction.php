@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Support;
 
 use App\Apps\AppMover;
+use App\Apps\AppPermissions;
 use App\DynamicData\DataMenu;
 use App\Exceptions\BusinessRuleException;
 use App\Models\App;
@@ -47,7 +48,8 @@ final class MoveToAppAction
     {
         return self::configure(Action::make('moveGroupToApp'), static fn (Menu $record): array => self::groupTables($record), group: true)
             ->label(__('apps.move.action_group'))
-            ->visible(static fn (Menu $record): bool => $record->parent_id === null && $record->route === null && $record->app_id !== null && self::groupTables($record) !== []);
+            ->visible(static fn (Menu $record): bool => $record->parent_id === null && $record->route === null && $record->app_id !== null
+                && self::mayManage($record->app_id) && self::groupTables($record) !== []);
     }
 
     /** Seite „Apps“: Tabellen dieser App auswählen. */
@@ -55,7 +57,7 @@ final class MoveToAppAction
     {
         return self::configure(Action::make('moveTablesOfApp'), static fn (App $record): array => [], source: static fn (App $record): int => $record->id)
             ->label(__('apps.move.action_app'))
-            ->visible(static fn (App $record): bool => $record->customTables()->exists());
+            ->visible(static fn (App $record): bool => self::mayManage($record->id) && $record->customTables()->exists());
     }
 
     /**
@@ -67,7 +69,8 @@ final class MoveToAppAction
         return $action
             ->label(__('apps.move.action'))
             ->icon('heroicon-o-arrow-right-circle')
-            ->authorize(static fn (): bool => auth()->user()?->can('apps.manage') ?? false)
+            // Verschieben verlangt „Apps: verwalten“ in der Quell- und der Ziel-App (B-187 A1, APP_ADMIN.md §5.3).
+            ->authorize(static fn (): bool => ($user = auth()->user()) instanceof User && AppPermissions::anywhere($user, 'apps.manage'))
             ->modalHeading(__('apps.move.heading'))
             ->modalWidth('3xl')
             ->modalSubmitActionLabel(__('apps.move.submit'))
@@ -83,14 +86,14 @@ final class MoveToAppAction
                         ? Hidden::make('tables')
                         : CheckboxList::make('tables')
                             ->label(__('apps.move.tables'))
-                            ->options(static fn (): array => CustomTable::query()->whereIn('app_id', $sourceApps)->get()
+                            ->options(static fn (): array => CustomTable::query()->whereIn('app_id', array_values(array_filter($sourceApps, static fn (mixed $id): bool => self::mayManage((int) $id))))->get()
                                 ->mapWithKeys(static fn (CustomTable $t): array => [$t->name => $t->label.' ('.$t->name.')'])->sort()->all())
                             ->columns(2)
                             ->required()
                             ->live(),
                     Select::make('target')
                         ->label(__('apps.move.target'))
-                        ->options(static fn (): array => array_diff_key(AppSelect::options(), array_flip($sourceApps)))
+                        ->options(static fn (): array => array_diff_key(AppSelect::options('apps.manage'), array_flip($sourceApps)))
                         ->required()
                         ->native()
                         ->live()
@@ -175,6 +178,8 @@ final class MoveToAppAction
                 $target = App::query()->findOrFail((int) $data['target']);
                 $tables = array_values(array_map('strval', (array) ($data['tables'] ?? [])));
                 $user = auth()->user();
+                $sources = CustomTable::query()->whereIn('name', $tables)->pluck('app_id')->map(static fn (mixed $id): ?int => $id === null ? null : (int) $id)->unique()->all();
+                abort_unless(self::mayManage($target->id) && collect($sources)->every(static fn (?int $id): bool => self::mayManage($id)), 403);
 
                 try {
                     app(AppMover::class)->move(
@@ -240,5 +245,13 @@ final class MoveToAppAction
         }
 
         return array_values(array_unique($tables));
+    }
+
+    /** „Apps: verwalten“ in dieser App (null: Tabellen ohne App, nur über ein Profil). */
+    private static function mayManage(?int $appId): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && AppPermissions::can($user, 'apps.manage', $appId);
     }
 }

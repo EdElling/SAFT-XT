@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\TableConnector\RelationManagers;
 
+use App\Apps\AppPermissions;
 use App\Exceptions\BusinessRuleException;
 use App\ExternalData\Snapshots\SnapshotService;
 use App\Filament\Resources\ScheduledTasks\ScheduledTaskResource;
+use App\Filament\Resources\TableConnector\TableConnectorResource;
 use App\Filament\Resources\WorkItems\WorkItemResource;
 use App\Filament\Support\RowIcons;
 use App\Models\CustomTable;
@@ -42,19 +44,18 @@ class SnapshotsRelationManager extends RelationManager
 
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
-        return self::allowed('view');
+        return TableConnectorResource::allows('view', $ownerRecord);
     }
 
     public function isReadOnly(): bool
     {
-        return ! self::allowed('update');
+        return ! $this->allowed('update');
     }
 
-    private static function allowed(string $ability): bool
+    /** Recht table_connector.<ability> in der App der angebundenen Tabelle (B-187 A1). */
+    private function allowed(string $ability): bool
     {
-        $user = auth()->user();
-
-        return $user instanceof User && $user->can("table_connector.{$ability}");
+        return TableConnectorResource::allows($ability, $this->getOwnerRecord());
     }
 
     private function ownerTable(): CustomTable
@@ -81,14 +82,13 @@ class SnapshotsRelationManager extends RelationManager
             return e(__('tasks.snapshot_no_schedule'));
         }
 
-        $canView = self::user()?->can('tasks.view') ?? false;
-        $items = $tasks->map(function (ScheduledTask $task) use ($canView): string {
+        $items = $tasks->map(function (ScheduledTask $task): string {
             $text = e(__('tasks.snapshot_schedule_item', [
                 'schedule' => $task->schedule()->describe(),
                 'next' => $task->next_run_at?->format('d.m.Y H:i') ?? '–',
             ]));
 
-            return $canView
+            return (self::user()?->can('view', $task) ?? false)
                 ? '<a class="underline" href="'.e(ScheduledTaskResource::getUrl('edit', ['record' => $task])).'">'.$text.'</a>'
                 : $text;
         });
@@ -133,12 +133,12 @@ class SnapshotsRelationManager extends RelationManager
                     ->label(__('tasks.setup_snapshot_schedule'))
                     ->icon('heroicon-o-calendar-days')
                     ->color('gray')
-                    ->visible(fn (): bool => self::user()?->can('tasks.create') ?? false)
+                    ->visible(fn (): bool => ($user = self::user()) !== null && AppPermissions::can($user, 'tasks.create', $this->ownerTable()->app_id))
                     ->url(fn (): string => ScheduledTaskResource::getUrl('create', ['type' => SnapshotRefreshTask::KEY, 'table' => $this->ownerTable()->id])),
                 Action::make('refreshSnapshot')
                     ->label(__('snapshots.refresh'))
                     ->icon('heroicon-o-arrow-path')
-                    ->authorize(fn (): bool => self::allowed('update'))
+                    ->authorize(fn (): bool => $this->allowed('update'))
                     // Als Arbeit mit 5 s Mitarbeit: fertig → Meldung wie bisher, sonst Hinweis mit Link auf die Arbeit.
                     ->action(function (): void {
                         try {
@@ -163,7 +163,7 @@ class SnapshotsRelationManager extends RelationManager
                     ->label(__('snapshots.retention'))
                     ->icon('heroicon-o-clock')
                     ->color('gray')
-                    ->authorize(fn (): bool => self::allowed('update'))
+                    ->authorize(fn (): bool => $this->allowed('update'))
                     ->fillForm(fn (): array => [
                         'snapshot_keep' => $this->ownerTable()->snapshot_keep,
                         'snapshot_max_days' => $this->ownerTable()->snapshot_max_days,
@@ -198,7 +198,7 @@ class SnapshotsRelationManager extends RelationManager
                     ->color('danger')
                     ->requiresConfirmation()
                     ->modalDescription(__('snapshots.delete_all_description'))
-                    ->authorize(fn (): bool => self::allowed('update'))
+                    ->authorize(fn (): bool => $this->allowed('update'))
                     ->visible(fn (): bool => $this->ownerTable()->snapshots()->exists())
                     ->action(function (): void {
                         app(SnapshotService::class)->deleteAll($this->ownerTable(), self::user());
@@ -211,7 +211,7 @@ class SnapshotsRelationManager extends RelationManager
                     ->icon('heroicon-o-trash')
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->authorize(fn (): bool => self::allowed('update'))
+                    ->authorize(fn (): bool => $this->allowed('update'))
                     ->action(function (DataSnapshot $record): void {
                         app(SnapshotService::class)->delete($record, self::user());
                         Notification::make()->success()->title(__('snapshots.deleted'))->send();

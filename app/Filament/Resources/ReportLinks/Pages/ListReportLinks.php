@@ -26,4 +26,9 @@ class ListReportLinks extends ListRecords
     {
         return [CreateAction::make()];
     }
+
+    protected function appTabsPermission(): ?string
+    {
+        return 'report_links.view';
+    }
 }

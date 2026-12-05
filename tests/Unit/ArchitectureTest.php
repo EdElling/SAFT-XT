@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
+use App\Apps\PermissionScopes;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -37,6 +38,11 @@ use PHPUnit\Framework\TestCase;
  *    in Dateien, die Tabellen über qualify()/qualified() oder die ConnectionRegistry ansprechen) stehen im Teil
  *    „query_builder“ von read-sites.json (B-020 Z2c, Nr. 37). „person“ ⇔ RowFilter::apply(): Eine Datei mit
  *    person-Stellen ruft es auf, eine nur mit „system“/„none“ nie, und jede Datei mit dem Aufruf steht dort als person.
+ *
+ * 9. App-Rechte (PermissionScopes::APP, B-187 A1, Nr. 60) werden nie mit can()/cannot()/hasPermissionTo()/Gate::…/@can
+ *    allein geprüft, sondern über AppPermissions gegen die App des Objekts – sonst gälte eine Rolle der App X in allen
+ *    Apps. Erkannt wird ein Rechtname als Literal (auch mit Platzhalter, z. B. "tasks.{$x}"). Die Ausnahmen sind Stellen
+ *    späterer Etappen (Rollen: A2, Seite „Apps“: A4) und schrumpfen nur.
  *
  * Eine neue Ausnahme braucht einen Grund in der Liste unten; der Zähler je Datei verhindert, dass
  * eine erlaubte Datei unbemerkt weitere Stellen bekommt.
@@ -118,6 +124,22 @@ class ArchitectureTest extends TestCase
 
     private const string ALL_SCOPES_PATTERN = '/->withoutGlobalScopes\(\s*\)|newQueryWithoutScopes\(|withoutGlobalScope\(\s*RowAccessScope::class/';
 
+    /** Aufrufe, die ein Recht ohne App prüfen. */
+    private const string PLAIN_CHECK = '(?:->can|->cannot|->canAny|hasPermissionTo|checkPermissionTo|hasAnyPermission|hasAllPermissions|Gate::(?:allows|denies|check|any|none|authorize|inspect)|@can|@cannot)\\(\\s*\\[?\\s*[\'"]';
+
+    private const array APP_PERMISSION_HOMES = ['app/Apps/AppPermissions.php'];
+
+    /** @var array<string, array{0: int, 1: string}> */
+    private const array APP_PERMISSION_EXCEPTIONS = [
+        'app/Filament/Resources/Roles/Actions/CopyRoleAction.php' => [1, 'Rollen: kommt mit A2 (Rollenformular, Kopieren, Löschen je App)'],
+        'app/Filament/Pages/DocumentationPage.php' => [1, 'Handbuch-Vorschau der App: kommt mit A4 (Seite „Apps“ je App)'],
+        'app/Filament/Pages/AppDataModelPage.php' => [1, 'Datenmodell je App: kommt mit A4'],
+        'app/Filament/Resources/Apps/Actions/UpdateAppAction.php' => [2, 'Aktualisieren: kommt mit A4'],
+        'app/Filament/Resources/Apps/Actions/ExportAppAction.php' => [1, 'Exportieren: kommt mit A4'],
+        'app/Filament/Resources/Apps/Actions/AppManualAction.php' => [1, 'Handbuch hochladen: kommt mit A4'],
+        'app/Filament/Resources/Apps/Pages/AppBackupsPage.php' => [1, 'Sicherungen: kommt mit A4'],
+    ];
+
     /** Das Model: Versionsprüfung des Writers (Z2b-e) und der lokale Scope withoutRowAccess() selbst. */
     private const array ALL_SCOPES_HOMES = ['app/Models/DynamicRecord.php'];
 
@@ -151,6 +173,16 @@ class ArchitectureTest extends TestCase
     {
         $this->assertRule(self::FIXED_LANGUAGE_PATTERN, self::FIXED_LANGUAGE_HOMES, [],
             'Suche über die Bezeichnung in einer festen Sprache (Nr. 36): Systemmenüs über system_key (SystemMenus), andere Gruppen über Menu::matchesLabel()');
+    }
+
+    public function test_app_permissions_are_only_checked_through_app_permissions(): void
+    {
+        $names = array_map(static fn (string $entry): string => preg_quote($entry, '/').(str_ends_with($entry, '.') ? '' : '(?![a-z_])'), PermissionScopes::APP);
+        $pattern = '/'.self::PLAIN_CHECK.'(?:'.implode('|', $names).')/';
+
+        $this->assertRule($pattern, self::APP_PERMISSION_HOMES, self::APP_PERMISSION_EXCEPTIONS,
+            'App-Recht mit can() allein geprüft (Nr. 60): AppPermissions::can()/anywhere()/scope() bzw. die Policy mit Datensatz nutzen');
+        $this->assertSame([], $this->bladeHits($pattern), 'App-Recht mit @can in einer Ansicht (Nr. 60): Policy mit Datensatz nutzen');
     }
 
     public function test_every_read_site_is_listed_with_a_reason(): void
@@ -325,6 +357,25 @@ class ArchitectureTest extends TestCase
     private function inHome(string $file, array $homes): bool
     {
         return array_any($homes, static fn (string $home): bool => str_starts_with($file, $home));
+    }
+
+    /** @return list<string> Fundstellen in Blade-Ansichten */
+    private function bladeHits(string $pattern): array
+    {
+        $hits = [];
+        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT.'resources/views', \FilesystemIterator::SKIP_DOTS));
+
+        foreach ($iterator as $info) {
+            if (str_ends_with($info->getFilename(), '.blade.php')) {
+                $file = substr($info->getPathname(), strlen(self::ROOT));
+
+                foreach ($this->hits($file, $pattern) as $hit) {
+                    $hits[] = "{$file}: {$hit}";
+                }
+            }
+        }
+
+        return $hits;
     }
 
     /** @return list<string> Pfade relativ zum Projekt unter app/, database/ und plugins/*\/src */

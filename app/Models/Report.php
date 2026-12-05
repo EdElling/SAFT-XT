@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Apps\AppPermissions;
 use App\Auth\RoleSimulation;
 use App\Models\Base\Report as BaseReport;
 use App\Models\Concerns\BelongsToApp;
@@ -62,16 +63,16 @@ class Report extends BaseReport
     #[Scope]
     protected function visibleTo(Builder $query, User $user): void
     {
-        if ($user->can('reports.update')) {
+        // Fremde, nicht geteilte Auswertungen mit reports.update – je App (B-187 A1, Nr. 60).
+        if (AppPermissions::can($user, 'reports.update', null)) {
             return;
         }
 
-        if (app(RoleSimulation::class)->isActive()) {
-            $query->where('is_shared', true);
+        $apps = AppPermissions::appIds($user, 'reports.update');
+        $own = ! app(RoleSimulation::class)->isActive();
 
-            return;
-        }
-
-        $query->where(fn (Builder $q) => $q->where('owner_id', $user->id)->orWhere('is_shared', true));
+        $query->where(fn (Builder $q) => $q->where('is_shared', true)
+            ->when($own, fn (Builder $q) => $q->orWhere('owner_id', $user->id))
+            ->when($apps !== [], fn (Builder $q) => $q->orWhereIn('app_id', $apps)));
     }
 }

@@ -7,6 +7,7 @@ namespace App\Reports\Assistant;
 use App\Ai\AiConfig;
 use App\Ai\AiConversation;
 use App\Ai\AiUsage;
+use App\Apps\AppPermissions;
 use App\Exceptions\BusinessRuleException;
 use App\Models\User;
 use App\Reports\DefinitionResolver;
@@ -132,10 +133,13 @@ final class ReportAssistant
         return app(AiConfig::class)->configured();
     }
 
-    /** Für diese Person sichtbar: konfiguriert, eingeschaltet und Recht „Auswertungen: Assistent nutzen“. */
+    /**
+     * Für diese Person sichtbar: konfiguriert, eingeschaltet und Recht „Auswertungen: Assistent nutzen“ in der aktuellen
+     * App (B-187 A1, Nr. 60), wie die Rechte der Auswertungen selbst.
+     */
     public static function availableFor(?User $user): bool
     {
-        return self::configured() && app(AppSettings::class)->ai_assistant_enabled && ($user?->can('reports.assistant') ?? false);
+        return self::configured() && app(AppSettings::class)->ai_assistant_enabled && $user !== null && AppPermissions::current($user, 'reports.assistant');
     }
 
     /** Verbleibende KI-Anfragen heute (Limit der Person, gemeinsam für alle KI-Funktionen). */

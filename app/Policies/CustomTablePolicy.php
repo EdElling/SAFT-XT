@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Models\User;
-use App\Policies\Concerns\ChecksResourcePermissions;
+use App\Policies\Concerns\ChecksAppPermissions;
 
-/** Table-Designer: Struktur von Tabellen (nicht deren Datensätze, siehe data.<tabelle>.*). */
+/**
+ * Table-Designer: Struktur von Tabellen (nicht deren Datensätze, siehe data.<tabelle>.*). Die Rechte enden an der App
+ * der Tabelle (B-187 A1, Nr. 60).
+ */
 class CustomTablePolicy
 {
-    use ChecksResourcePermissions;
+    use ChecksAppPermissions;
 
     protected function permissionPrefix(): string
     {
@@ -20,6 +23,6 @@ class CustomTablePolicy
     /** Neue Tabelle samt Daten aus einer CSV-/Excel-Datei anlegen. */
     public function import(User $user): bool
     {
-        return $this->hasResourcePermission($user, 'import');
+        return $this->hasAppPermission($user, 'import');
     }
 }

@@ -1,0 +1,20 @@
+{
+    "_comment": "Inventur der Objekte mit App (B-187 A1, ARCHITECTURE Nr. 60, APP_ADMIN.md §5). Jedes Model, dessen Tabelle app_id hat, und jedes Model, das die App eines Elternobjekts erbt, steht hier mit Recht, Herkunft der App und Stand. stage: A1 = Sicherheitsfälle über AppBoundaryTestCase (test); B-107 = schon vor A1 je App geprüft (test: Klasse::Methode); A2/A4 = Grenze kommt mit dieser Etappe; person = gehört einer Person, kein Verwaltungsobjekt (reason). AppScopedModelsTest hält die Liste vollständig.",
+    "entries": [
+        {"model": "App\\Models\\CustomTable", "variant": "Table-Designer", "permission": "custom_tables", "app_from": "column", "stage": "A1", "test": "Tests\\Feature\\Security\\AppBoundary\\CustomTableBoundaryTest"},
+        {"model": "App\\Models\\CustomTable", "variant": "angebundene Tabelle", "permission": "table_connector", "app_from": "column", "stage": "A1", "test": "Tests\\Feature\\Security\\AppBoundary\\ConnectedTableBoundaryTest"},
+        {"model": "App\\Models\\CustomField", "permission": "custom_tables", "app_from": "parent:custom_table", "stage": "A1", "test": "Tests\\Feature\\Security\\AppBoundary\\CustomFieldBoundaryTest"},
+        {"model": "App\\Models\\Menu", "permission": "menus", "app_from": "column (Dateneintrag: Tabelle, Untermenü: Gruppe)", "stage": "A1", "test": "Tests\\Feature\\Security\\AppBoundary\\MenuBoundaryTest"},
+        {"model": "App\\Models\\ReportLink", "permission": "report_links", "app_from": "column (aus der Quelltabelle)", "stage": "A1", "test": "Tests\\Feature\\Security\\AppBoundary\\ReportLinkBoundaryTest"},
+        {"model": "App\\Models\\ScheduledTask", "permission": "tasks", "app_from": "column (aus Tabelle bzw. App-Parameter)", "stage": "A1", "test": "Tests\\Feature\\Security\\AppBoundary\\ScheduledTaskBoundaryTest"},
+        {"model": "App\\Models\\WorkItem", "permission": "work", "app_from": "column", "stage": "A1", "test": "Tests\\Feature\\Security\\AppBoundary\\WorkItemBoundaryTest"},
+        {"model": "App\\Models\\Report", "permission": "reports", "app_from": "column (aus der Grundtabelle)", "stage": "B-107", "test": "Tests\\Feature\\Apps\\CurrentAppTest::test_report_permissions_and_list_follow_the_app"},
+        {"model": "App\\Models\\DocumentTemplate", "permission": "documents", "app_from": "column", "stage": "B-107", "test": "Tests\\Feature\\Documents\\DocumentTemplateTest::test_access_only_to_templates_of_apps_with_the_permission"},
+        {"model": "App\\Models\\DocumentLetterhead", "permission": "documents", "app_from": "column", "stage": "B-107", "test": "Tests\\Feature\\Documents\\LetterheadTest::test_access_by_installation_right_or_app_right"},
+        {"model": "App\\Models\\Role", "permission": "roles", "app_from": "column", "stage": "A2"},
+        {"model": "App\\Models\\AppManual", "permission": "apps", "app_from": "column", "stage": "A4"},
+        {"model": "App\\Models\\AppBaseline", "permission": "apps", "app_from": "column", "stage": "A4"},
+        {"model": "App\\Models\\AppDraft", "permission": "apps", "app_from": "column", "stage": "A4"},
+        {"model": "App\\Models\\BulkChange", "app_from": "column", "stage": "person", "reason": "Sammeländerung einer Person (Protokoll und Rückgängig), geprüft über die Datenrechte der Tabelle, kein Verwaltungsobjekt"}
+    ]
+}

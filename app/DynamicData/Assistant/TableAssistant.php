@@ -8,6 +8,7 @@ use App\Ai\AiConfig;
 use App\Ai\AiConversation;
 use App\Ai\AiUsage;
 use App\Apps\AppInterfaces;
+use App\Apps\AppPermissions;
 use App\DynamicData\DataMenu;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaCheck;
@@ -180,9 +181,14 @@ final class TableAssistant
         private readonly FieldDefinitionNormalizer $normalizer,
     ) {}
 
-    public static function availableFor(?User $user): bool
+    /**
+     * Mit Tabelle: Recht in deren App; ohne (neue Tabelle): in mindestens einer App, die App prüft das Speichern
+     * (B-187 A1, Nr. 60).
+     */
+    public static function availableFor(?User $user, ?CustomTable $table = null): bool
     {
-        return app(AiConfig::class)->configured() && app(AppSettings::class)->ai_assistant_enabled && ($user?->can('custom_tables.assistant') ?? false);
+        return app(AiConfig::class)->configured() && app(AppSettings::class)->ai_assistant_enabled && $user !== null
+            && ($table === null ? AppPermissions::anywhere($user, 'custom_tables.assistant') : AppPermissions::can($user, 'custom_tables.assistant', $table->app_id));
     }
 
     /**

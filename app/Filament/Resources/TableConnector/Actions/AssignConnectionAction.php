@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\TableConnector\Actions;
 
 use App\ExternalData\TableConnectorService;
+use App\Filament\Resources\TableConnector\TableConnectorResource;
 use App\Models\CustomTable;
 use App\Models\DatabaseConnection;
 use Filament\Actions\Action;
@@ -26,8 +27,10 @@ final class AssignConnectionAction
             ->label(__('table_connector.assign.action'))
             ->icon(Heroicon::OutlinedLink)
             ->color('warning')
-            ->visible(fn (CustomTable $record): bool => $record->isExternal() && $record->database_connection_id === null
-                && (auth()->user()?->can('table_connector.update') ?? false))
+            ->visible(fn (CustomTable $record): bool => $record->isExternal() && $record->database_connection_id === null)
+            // Recht in der App der Tabelle; eine Verbindung wählen braucht wie das Anbinden ein Profil (B-187 A1).
+            ->authorize(fn (CustomTable $record): bool => TableConnectorResource::allows('update', $record)
+                && (auth()->user()?->can('database_connections.view') ?? false))
             ->modalHeading(fn (CustomTable $record): string => __('table_connector.assign.heading', ['table' => (string) $record->label]))
             ->modalDescription(fn (CustomTable $record): string => __('table_connector.assign.help', ['source' => trim($record->external_schema.'.'.$record->external_table, '.')]))
             ->schema([

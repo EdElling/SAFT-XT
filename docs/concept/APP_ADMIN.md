@@ -1,9 +1,9 @@
 # Konzept: App-Administrator (delegierte Verwaltung je App) in SAFT XT
 
-Stand: 05.12.2026 · Status: **abgestimmt** (Fragen in Abschnitt 12 entschieden am 05.12.2026); A1 bis A3 für v0.15.0 (Etappen-Issues angelegt am 05.12.2026), A4 bis A6 später, noch ohne Issues · Backlog: B-187
+Stand: 05.12.2026 · Status: **abgestimmt** (Fragen in Abschnitt 12 entschieden am 05.12.2026); **A1 umgesetzt** am 05.12.2026 (#170, Architekturentscheidung Nr. 60), A2 und A3 für v0.15.0, A4 bis A6 später, noch ohne Issues · Backlog: B-187
 (EdElling/SAFT-XT-planung#13, Konzept #77) · Bezug: B-107 (Apps, [APPS.md](APPS.md)), B-186 (Profile, Nr. 35), B-020
 (Zeilenrechte, [ROW_ACCESS.md](ROW_ACCESS.md)), B-141 (App-Sicherung, [BACKUP_RESTORE.md](BACKUP_RESTORE.md) §9),
-B-142 (Prozesse, [PROCESSES.md](PROCESSES.md) Frage 7) · Architekturentscheidungen: Nr. 58 vorgesehen (Abschnitt 11, Eintrag mit A1)
+B-142 (Prozesse, [PROCESSES.md](PROCESSES.md) Frage 7) · Architekturentscheidungen: Nr. 60 (Abschnitt 11; die vorgesehene Nr. 58 ging an den Web-Cron)
 
 ## 1. Ziel
 
@@ -214,7 +214,7 @@ A1 bis A3 sind der Kern und gehören in ein Release (v0.15.0, vor P1a der Prozes
 
 ## 11. Architekturentscheidung
 
-**Nr. 58 Eine Rolle wirkt in ihrer App; Systemrechte nur im Profil.** Jedes Recht gehört zu einer von drei Klassen
+**Nr. 60 Eine Rolle wirkt in ihrer App; Systemrechte nur im Profil.** Jedes Recht gehört zu einer von drei Klassen
 (App, System, persönlich), festgehalten in `PermissionScopes`. App-Rechte werden nie mit `can()` allein geprüft,
 sondern über `AppPermissions` gegen die App des Objekts; eine Rolle mit App gibt sie nur für Objekte ihrer App, ein
 Profil für alle Apps und für Objekte ohne App. Systemrechte wirken nur über ein Profil und stehen in keiner Rolle mit
@@ -224,7 +224,20 @@ nicht das einzelne Recht. Benutzerkonten bleiben zentral, zugewiesen werden Roll
 Architekturtest gegen `can('<App-Recht>')`, Inventur `app-scoped-models.json` mit Meta-Test, Migration für
 Systemrechte in Rollen mit App, Installer verwirft Systemrechte; Plugin-API unverändert.
 
-Wird mit Etappe A1 in `docs/ARCHITECTURE.de.md` und `docs/ARCHITECTURE.md` angehängt.
+Mit Etappe A1 am 05.12.2026 als Nr. 60 in `docs/ARCHITECTURE.de.md` und `docs/ARCHITECTURE.md` angehängt, ergänzt um
+die Umsetzung (Trait `ChecksAppPermissions`, `AppPermissions::scope()`, `StoresInPermittedApp` mit `DerivesAppId`).
+
+**Umsetzung A1 (05.12.2026):** wie in Abschnitt 4 und 5, mit diesen Präzisierungen:
+
+- **Inaktive Apps:** Eine Rolle einer inaktiven App gibt keine App-Rechte; über ein Profil sind inaktive Apps
+  weiter sichtbar (zentrale Verwaltung).
+- **Aufgabenarten ohne App-Bezug** („Datenstände einer Verbindung aktualisieren“) richtet nur ein Profil ein;
+  „App sichern“ für alle Apps ebenso.
+- **Datenbankverbindung löschen** mit „Anbindungen behalten“ bzw. „mitlöschen“ verlangt das Recht in der App jeder
+  betroffenen Tabelle.
+- Auswertungen: Liste fremder, nicht geteilter Auswertungen und der Auswertungs-Assistent ebenfalls je App.
+- Offene Stellen der späteren Etappen stehen als Ausnahmen im Architekturtest (Rollen: A2, Seite „Apps“: A4) und in
+  der Inventur `tests/Fixtures/app-scoped-models.json` (Stand A2/A4).
 
 ## 12. Fragen
 

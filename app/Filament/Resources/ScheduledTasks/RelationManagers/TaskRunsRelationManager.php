@@ -28,7 +28,7 @@ class TaskRunsRelationManager extends RelationManager
 
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
-        return auth()->user()?->can('tasks.view') ?? false;
+        return auth()->user()?->can('view', $ownerRecord) ?? false;
     }
 
     /** Nach „Jetzt ausführen“ auf der Seite neu zeichnen. */
@@ -67,20 +67,21 @@ class TaskRunsRelationManager extends RelationManager
                     ->label(__('tasks.error_detail.action'))
                     ->icon('heroicon-o-bug-ant')
                     ->color('gray')
-                    ->visible(fn (TaskRun $record): bool => $record->error_detail !== null && self::canSeeDetails())
+                    ->visible(fn (TaskRun $record): bool => $record->error_detail !== null && $this->canSeeDetails())
                     ->modalHeading(fn (TaskRun $record): string => __('tasks.error_detail.heading', ['reference' => (string) ($record->error_detail['reference'] ?? '')]))
                     ->modalContent(fn (TaskRun $record): View => view('filament.tasks.error-detail', ['detail' => (array) $record->error_detail]))
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel(__('tasks.error_detail.close'))
                     ->modalWidth(Width::FourExtraLarge)
                     ->action(function (): void {
-                        abort_unless(self::canSeeDetails(), 403);
+                        abort_unless($this->canSeeDetails(), 403);
                     }),
             ]));
     }
 
-    public static function canSeeDetails(): bool
+    /** Fehlerdetails mit tasks.details in der App der Aufgabe (B-187 A1). */
+    public function canSeeDetails(): bool
     {
-        return auth()->user()?->can('tasks.details') ?? false;
+        return auth()->user()?->can('details', $this->getOwnerRecord()) ?? false;
     }
 }

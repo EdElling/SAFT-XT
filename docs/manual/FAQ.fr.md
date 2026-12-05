@@ -56,6 +56,8 @@
    - [Comment attribuer des enregistrements à une personne ?](#comment-attribuer-des-enregistrements-à-une-personne-)
    - [Je ne vois pas tous les enregistrements.](#je-ne-vois-pas-tous-les-enregistrements)
    - [À l’enregistrement, il est écrit « Après cette modification, vous ne pourriez plus modifier l’enregistrement ».](#à-lenregistrement-il-est-écrit--après-cette-modification-vous-ne-pourriez-plus-modifier-lenregistrement-)
+   - [Que sont les nouveaux profils comme admin-system ?](#que-sont-les-nouveaux-profils-comme-admin-system-)
+   - [Dans l’administration, je ne vois que les entrées d’une app.](#dans-ladministration-je-ne-vois-que-les-entrées-dune-app)
 
 ---
 ## Questions fréquentes
@@ -417,3 +419,17 @@ alors que sur les enregistrements que vous pouvez modifier, dans la liste, dans 
 détail ; vous pouvez consulter tous les enregistrements visibles. La condition est définie par l’administration dans le
 rôle (« Modifier et supprimer seulement si … »). Voir
 [Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).
+
+### Que sont les nouveaux profils comme admin-system ?
+
+Depuis la version 0.15, les droits système – p. ex. « Utilisateurs : modifier », les paramètres ou les connexions de
+base de données – n’agissent plus que par un profil (un rôle sans app). Si un rôle d’une app contenait de tels droits,
+la mise à jour les a déplacés dans un nouveau profil se terminant par *-system* (p. ex. *admin-system*) et l’a donné
+aux mêmes personnes et groupes SSO. Rien ne change pour les personnes. Vous pouvez renommer le profil ou le fusionner
+avec un autre profil. Voir [Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).
+
+### Dans l’administration, je ne vois que les entrées d’une app.
+
+Vos droits d’administration (p. ex. Table-Designer, menus, tâches planifiées) proviennent d’un rôle d’une app et ne
+valent que là : les tables, menus, liaisons, tâches et travaux des autres apps manquent, et le choix de l’app ne
+montre que vos apps. Qui doit administrer toutes les apps a besoin des droits par un profil (rôle sans app). Voir [Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).

@@ -219,6 +219,23 @@ tout profil peut être choisi comme rôle par défaut. Dans les choix du rôle p
 suit le nom, p. ex. « benutzer (System) ». **Copier** (dans la liste et en modification) crée un
 nouveau rôle avec un nom et une app cible – avec les mêmes droits (droits sur les données et conditions au niveau des lignes seulement pour les tables de l’app cible) et les entrées de menu masquées, sans membres ; sans app cible, on obtient un profil avec les droits communs, p. ex. comme copie de *benutzer*.
 
+**Les droits s’arrêtent à l’app** (B-187) : les droits appartiennent à trois classes. Les **droits d’app** –
+Table-Designer, Table-Connector, menus, rôles, rapports, liaisons de tables, documents, tâches planifiées, travaux,
+« Apps : afficher/gérer/exporter/mettre à jour/sauvegarder », droits sur les tables et droits des plugins – n’agissent
+dans un rôle avec app que pour les entrées de cette app : un rôle de l’app *Lager* avec « Table-Designer : modifier » ne
+modifie que les tables de *Lager*. Les tables, menus, liaisons, tâches et travaux des autres apps manquent dans les
+listes, leur adresse affiche « Introuvable », et le choix de l’app au-dessus des listes et dans les formulaires ne
+propose que vos apps. Le même droit dans un **profil** vaut dans toutes les apps et pour les entrées sans app (menus
+système, tâches système, travaux sans app) – c’est l’administration centrale. Les **droits système** – utilisateurs,
+fournisseurs d’identité, paramètres, connexions de base de données, plugins, « Apps : installer » et « concevoir avec
+l’IA », journal système et journal des modifications, widgets des connexions, utilisateurs, dernières modifications et
+tâches – s’attribuent par un profil. Les **droits personnels** (widgets personnels, assistant d’aide) valent pour la
+personne. Un rôle d’une app désactivée ne donne aucun droit d’app. Connecter des tables exige en plus « Connexions de
+base de données : afficher » par un profil. Lors de la mise à jour vers 0.15, les droits système des rôles avec app
+passent dans un nouveau profil *<rôle>-system* avec les mêmes membres et attributions SSO ; rien ne change pour les
+personnes. S’il y a plusieurs apps, les autres droits d’administration d’un rôle ne valent ensuite que dans son app
+(remarque dans le journal système) ; qui a besoin de la portée antérieure copie le rôle sans app cible comme profil.
+
 ## 3. Menus
 
 **Administration → Application → Menus**
@@ -1781,7 +1798,7 @@ ensemble. Les entrées de menu vont dans un groupe de l’app cible (par défaut
 les groupes vides de l’ancienne app sont supprimés. Pour chaque rôle ayant des droits sur les tables, vous choisissez :
 **nouveau rôle dans l’app cible** (par défaut, nom avec le préfixe de l’app cible, p. ex. `vertrieb-lager`), transfert
 à un rôle existant de l’app cible – les deux avec les membres, pour que personne ne perde l’accès – ou retrait des
-droits. Le déplacement figure dans le journal des modifications.
+droits. Le déplacement figure dans le journal des modifications. Le déplacement exige « Apps : gérer » dans l’app actuelle et dans l’app cible ; seules les apps où vous avez ce droit sont proposées comme cible.
 
 **Modèle de données :** affiche le diagramme de toutes les tables de l’app avec leurs liaisons (comme la page « Modèle
 de données » d’un groupe de menu, avec « Afficher les champs ») ; seules les tables que vous pouvez lire apparaissent.
@@ -2286,7 +2303,7 @@ Tous les droits, regroupés par thème, avec le libellé affiché lors de la mod
 Les utilisateurs reçoivent des droits uniquement par des rôles. Le **super-admin** a toujours tous les droits, y compris
 les futurs ; certaines actions lui sont réservées et ne peuvent être attribuées à aucun rôle : **Afficher en tant que rôle**
 et **retirer des apps avec contenu**. « Afficher » est chaque fois la condition des autres droits d’un domaine (page et
-entrée de menu).
+entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que dans cette app ; les droits système vont dans un profil ([chapitre 2](#2-rôles-et-droits), « Les droits s’arrêtent à l’app »).
 
 **Utilisateurs et accès**
 

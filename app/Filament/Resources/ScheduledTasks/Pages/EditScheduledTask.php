@@ -6,18 +6,22 @@ namespace App\Filament\Resources\ScheduledTasks\Pages;
 
 use App\Filament\Concerns\DetectsConcurrentEdits;
 use App\Filament\Concerns\LimitsFormWidth;
+use App\Filament\Concerns\StoresInPermittedApp;
 use App\Filament\Resources\ScheduledTasks\ScheduledTaskResource;
 use App\Filament\Resources\ScheduledTasks\Schemas\ScheduledTaskForm;
 use App\Filament\Resources\ScheduledTasks\Tables\ScheduledTasksTable;
 use App\Models\ScheduledTask;
+use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Database\Eloquent\Model;
 
 class EditScheduledTask extends EditRecord
 {
     use DetectsConcurrentEdits;
     use LimitsFormWidth;
+    use StoresInPermittedApp;
 
     protected static string $resource = ScheduledTaskResource::class;
 
@@ -32,7 +36,7 @@ class EditScheduledTask extends EditRecord
                 ->icon('heroicon-o-play')
                 ->requiresConfirmation()
                 ->modalDescription(__('tasks.run_now_confirm', ['task' => $task->displayName()]))
-                ->authorize(fn (): bool => auth()->user()?->can('tasks.update') ?? false)
+                ->authorize(fn (): bool => auth()->user()?->can('update', $task) ?? false)
                 ->action(function () use ($task): void {
                     ScheduledTasksTable::runNow($task);
                     $this->dispatch('task-ran');
@@ -52,5 +56,15 @@ class EditScheduledTask extends EditRecord
         unset($data['type']);
 
         return $data;
+    }
+
+    protected function appPermissionPrefix(): string
+    {
+        return 'tasks';
+    }
+
+    protected function authorizeRecordDetails(Model $record, User $user, string $action): void
+    {
+        ScheduledTaskResource::authorizeType($record, $user, $action);
     }
 }

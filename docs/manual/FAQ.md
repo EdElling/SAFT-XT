@@ -56,6 +56,8 @@
    - [How do I assign records to a person?](#how-do-i-assign-records-to-a-person)
    - [I do not see all records.](#i-do-not-see-all-records)
    - [When saving, it says “After this change you would no longer be allowed to edit the record”.](#when-saving-it-says-after-this-change-you-would-no-longer-be-allowed-to-edit-the-record)
+   - [What are the new profiles like admin-system?](#what-are-the-new-profiles-like-admin-system)
+   - [In administration I only see the entries of one app.](#in-administration-i-only-see-the-entries-of-one-app)
 
 ---
 ## Frequently asked questions
@@ -388,3 +390,16 @@ Your role may only change or delete certain records, even if it may see more –
 individual lessons. **Edit**, **Delete** and **Restore** then only appear on the records you may change, in the list,
 in the details and in detail tables; you can view all visible ones. The condition is set by the administration in the
 role (“Change and delete only if …”). See [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).
+
+### What are the new profiles like admin-system?
+
+Since version 0.15, system permissions – such as “Users: edit”, settings or database connections – take effect only
+through a profile (a role without an app). If a role of an app contained such permissions, the update moved them into
+a new profile ending in *-system* (e.g. *admin-system*) and gave it to the same people and SSO groups. Nothing changes
+for the people. You can rename the profile or merge it with another profile. See [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).
+
+### In administration I only see the entries of one app.
+
+Your administration permissions (e.g. table designer, menus, scheduled tasks) come from a role of an app and apply
+only there: tables, menus, links, tasks and work of other apps are missing, and the app selection shows only your
+apps. Whoever should administer all apps needs the permissions through a profile (role without an app). See [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).
