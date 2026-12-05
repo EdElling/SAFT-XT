@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# SAFT-Demo auf dem Strato-Webspace zurücksetzen, aktualisieren oder aus der Sicherung zurückholen.
+# SAFT-Demo auf dem Strato-Webspace aktualisieren (update), zurücksetzen oder aus der Sicherung zurückholen.
 # Hilfe: scripts/strato-demo-reset.sh (ohne Angaben) oder --help. Beschrieben in docs/manual/INSTALL_PRODUCTION.de.md,
 # Abschnitt 12. Nur für Test- und Demo-Systeme: „neu“ und „restore“ leeren beide Datenbanken.
 #
@@ -35,6 +35,9 @@ Aufruf:
   $name <modus> [optionen]
 
 Modus (genau einer):
+  update         Nur die Version wechseln: auf das neueste Release (oder --tag=vX.Y.Z bzw. --main),
+                 composer install, migrate, Caches neu aufbauen – im Wartungsmodus, mit Sicherung.
+                 Daten, Demos, Benutzer und Einstellungen bleiben, wie sie sind.
   daten          Daten der installierten Demo-Apps auf den Auslieferungsstand zurücksetzen.
                  Benutzer, Rollen, Einstellungen und eigene Tabellen bleiben.
   neu            Alles neu aufsetzen: beide Datenbanken leeren, migrieren, Grundausstattung und Demos neu
@@ -45,10 +48,10 @@ Modus (genau einer):
                  alle installierten Demos.
   restore        Den Stand vor dem letzten Lauf dieses Skripts zurückholen: dessen Sicherung in beide
                  Datenbanken einspielen, die Dateien zurücklegen und die damalige Version auschecken.
-                 Für den Fall, dass bei „daten“, „demos“, „neu“ oder einem Update etwas schiefgegangen ist.
+                 Für den Fall, dass bei „update“, „daten“, „demos“ oder „neu“ etwas schiefgegangen ist.
 
 Optionen:
-  --update       vorher auf das neueste Release (vX.Y.Z) wechseln, composer install, migrate, Caches
+  --update       mit daten, demos oder neu: vorher auf das neueste Release (vX.Y.Z) wechseln, composer install, migrate, Caches
                  neu aufbauen – im Wartungsmodus, mit Sicherung
   --tag=vX.Y.Z   wie --update, aber auf dieses Release
   --main         wie --update, aber auf den letzten Commit von main (Entwicklungsstand)
@@ -59,6 +62,8 @@ Optionen:
   -h, --help     diese Hilfe
 
 Beispiele:
+  $name update               auf das neueste Release, sonst bleibt alles
+  $name update --tag=v0.14.0 auf v0.14.0, sonst bleibt alles
   $name daten                Demo-Daten zurücksetzen, Version bleibt
   $name daten --update       auf das neueste Release, dann Demo-Daten zurücksetzen
   $name daten --demo=musikschule      nur die Daten der Musikschule zurücksetzen
@@ -93,6 +98,7 @@ DEMO_ARG=""
 for arg in "$@"; do
     case "$arg" in
         daten|neu|demos|restore) MODE="$arg" ;;
+        update) MODE="update"; UPDATE=true ;;
         -y|--yes) YES=true ;;
         --update) UPDATE=true ;;
         --tag=*) UPDATE=true; TAG="${arg#--tag=}" ;;
@@ -263,6 +269,8 @@ if ! $YES; then
         restore)
             echo "ACHTUNG: Beide Datenbanken werden geleert und aus der Sicherung oben neu gefüllt. Alles, was seit dieser"
             echo "Sicherung geändert wurde, geht verloren (vom aktuellen Stand wird vorher, wenn möglich, eine Sicherung erstellt)." ;;
+        update)
+            echo "Nur die Version wird gewechselt; Daten, Demos, Benutzer und Einstellungen bleiben (mit Sicherung)." ;;
         demos)
             echo "Die Demos ($DEMO_KEYS) werden auf den Stand ihrer App-Definition gebracht; ihre Daten bleiben (mit Sicherung)." ;;
         *)
@@ -272,7 +280,11 @@ if ! $YES; then
                 echo "Die Daten der installierten Demo-Apps werden auf den Auslieferungsstand zurückgesetzt (mit Sicherung)."
             fi ;;
     esac
-    if $UPDATE; then echo "Vorher wird auf $TARGET_LABEL aktualisiert (Wartungsmodus, Sicherung, composer install, migrate)."; fi
+    if [ "$MODE" = "update" ]; then
+        echo "Aktualisiert wird auf $TARGET_LABEL (Wartungsmodus, Sicherung, composer install, migrate)."
+    elif $UPDATE; then
+        echo "Vorher wird auf $TARGET_LABEL aktualisiert (Wartungsmodus, Sicherung, composer install, migrate)."
+    fi
     if $MAIN; then echo "Hinweis: main ist der Entwicklungsstand – Migrationen und Funktionen sind noch nicht als Release geprüft."; fi
     read -r -p "Zum Fortfahren den Namen der Haupt-Datenbank eingeben (${MAIN_DB:-?}): " answer
     [ "$answer" = "$MAIN_DB" ] || { echo "Abgebrochen."; exit 1; }
@@ -370,7 +382,7 @@ if [ "$MODE" = "restore" ]; then
     exit 0
 fi
 
-# --- daten / demos / neu: Sicherung und Merkzettel für restore ------------------------------------------------------------
+# --- update / daten / demos / neu: Sicherung und Merkzettel für restore ------------------------------------------------------------
 
 trap "$FAILED" ERR
 artisan down
@@ -393,6 +405,16 @@ if $UPDATE; then
     artisan filament:optimize
     echo "Aktualisiert auf $(git describe --tags --always)."
     echo
+fi
+
+# --- update ----------------------------------------------------------------------------------------------------------
+
+if [ "$MODE" = "update" ]; then
+    artisan cache:clear
+    artisan up
+    trap - ERR
+    echo "Fertig: Version gewechselt, Daten unverändert."
+    exit 0
 fi
 
 if [ "$MODE" = "daten" ]; then
