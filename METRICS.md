@@ -2,20 +2,20 @@
 
 **English** · [Deutsch](METRICS.de.md)
 
-As of 30 Nov 2026, version 0.11.0 with 0.12.0 in progress (commit `ea673fc`). Only files under version control are counted (`git ls-files`),
+As of 5 Dec 2026, version 0.13.0 (commit `04cccd7`). Only files under version control are counted (`git ls-files`),
 without `vendor/` and `node_modules/`. The figures age with every commit; how they are produced is shown at the end.
 
 ## Overview
 
 | Metric | Value |
 |---|---:|
-| PHP lines in total | 185,099 in 1,461 files |
-| of which application (`app/`) | 88,310 in 686 files (about 61,000 without blank and comment lines) |
-| of which tests (`tests/`) | 55,968 in 279 files |
-| Test cases unit, feature, plugins | 1,752 |
-| Test cases browser (Dusk) | 324 |
-| Manual lines (five manuals, all languages) | 19,167 |
-| Commits / releases | 308 / 15 (v0.1.0 to v0.11.0; 0.12.0 in progress) |
+| PHP lines in total | 191,858 in 1,487 files |
+| of which application (`app/`) | 91,729 in 694 files (about 63,000 without blank and comment lines) |
+| of which tests (`tests/`) | 58,736 in 286 files |
+| Test cases unit, feature, plugins | 1,827 |
+| Test cases browser (Dusk) | 333 |
+| Manual lines (five manuals, all languages) | 19,927 |
+| Commits / releases | 351 / 17 (v0.1.0 to v0.13.0) |
 
 ## Lines of code
 
@@ -23,15 +23,15 @@ Lines including blank and comment lines.
 
 | Area | Files | Lines |
 |---|---:|---:|
-| `app/` (PHP) | 686 | 88,310 |
+| `app/` (PHP) | 694 | 91,729 |
 | `plugins/` (PHP, four example plugins) | 59 | 6,215 |
-| `tests/` (PHP) | 279 | 55,968 |
-| `database/` (migrations, settings, seeders, factories) | 128 | 9,165 |
-| `config/` | 23 | 2,803 |
-| `lang/` (PHP language files) | 218 | 19,477 |
+| `tests/` (PHP) | 286 | 58,736 |
+| `database/` (migrations, settings, seeders, factories) | 129 | 9,199 |
+| `config/` | 23 | 2,811 |
+| `lang/` (PHP language files) | 226 | 19,898 |
 | `lang/` (JSON) | 3 | 693 |
-| Blade templates | 66 | 3,211 |
-| Markdown (manuals, concepts, readme, backlog) | 124 | 40,988 |
+| Blade templates | 68 | 3,320 |
+| Markdown (manuals, concepts, readme, backlog) | 125 | 43,712 |
 
 Not counted: `resources/js/vendor/mermaid.min.js` (bundled, 4,330 lines).
 
@@ -39,22 +39,22 @@ Not counted: `resources/js/vendor/mermaid.min.js` (bundled, 4,330 lines).
 
 | Directory | Files | Lines |
 |---|---:|---:|
-| `Filament` (user interface) | 160 | 20,317 |
-| `DynamicData` (table designer, write path, DDL) | 131 | 20,855 |
-| `Models` (27 of them base models) | 63 | 5,212 |
-| `Plugins` (plugin API) | 36 | 3,680 |
-| `Auth` | 30 | 2,229 |
-| `Reports` | 29 | 4,503 |
-| `Apps` | 36 | 8,886 |
+| `Filament` (user interface) | 161 | 20,750 |
+| `DynamicData` (table designer, write path, DDL) | 135 | 22,824 |
+| `Models` (27 of them base models) | 63 | 5,254 |
+| `Plugins` (plugin API) | 36 | 3,686 |
+| `Auth` | 30 | 2,267 |
+| `Reports` | 30 | 5,085 |
+| `Apps` | 36 | 8,980 |
 | `Documents` | 27 | 3,422 |
-| `Work` (background work) | 26 | 3,633 |
+| `Work` (background work) | 26 | 3,660 |
 | `ExternalData` (table connector) | 22 | 3,422 |
-| `Tasks` (scheduled tasks) | 21 | 1,819 |
+| `Tasks` (scheduled tasks) | 22 | 1,899 |
 | `Console` | 19 | 1,499 |
 | `Http` | 17 | 928 |
 | `Policies` | 12 | 491 |
-| other 17 directories | 57 | 7,414 |
-| **Total** | **686** | **88,310** |
+| other 17 directories | 58 | 7,562 |
+| **Total** | **694** | **91,729** |
 
 Building blocks in detail:
 
@@ -65,8 +65,8 @@ Building blocks in detail:
 | Policies | 12 |
 | Artisan commands | 19 |
 | Kinds of work (`config/work.php`) | 12 |
-| Task types (`config/tasks.php`) | 12 |
-| Migrations / settings migrations | 99 / 12 |
+| Task types (`config/tasks.php`) | 13 |
+| Migrations / settings migrations | 100 / 12 |
 | Example plugins | 4 |
 
 ## Tests
@@ -75,10 +75,10 @@ Test cases according to `phpunit --list-tests` (data providers count once per da
 
 | Suite | Files | Test methods | Test cases | Lines |
 |---|---:|---:|---:|---:|
-| Feature | 188 | 1,467 | 1,534 | 40,287 |
-| Unit (including architecture, migration and manual rules) | 24 | 86 | 174 | 1,905 |
+| Feature | 195 | 1,538 | 1,607 | 42,514 |
+| Unit (including architecture, migration and manual rules) | 24 | 88 | 176 | 1,991 |
 | Plugins (`plugins/*/tests`) | 4 | 44 | 44 | – |
-| Browser (Laravel Dusk) | 43 | 324 | 324 | 11,346 |
+| Browser (Laravel Dusk) | 43 | 333 | 333 | 11,763 |
 | Manual screenshots (`tests/Manual`) | 1 | – | 68 | – |
 
 Unit, feature and plugin tests run on GitHub against PostgreSQL, MySQL and MariaDB; the browser suite also runs on all
@@ -90,13 +90,13 @@ Lines of the manuals per language:
 
 | Manual | DE | EN | FR | IT |
 |---|---:|---:|---:|---:|
-| User guide | 825 | 780 | 862 | 822 |
-| Administrator guide | 2,189 | 2,124 | 2,277 | 2,218 |
-| FAQ | 360 | 342 | 366 | 357 |
-| System administration | 507 | 499 | – | – |
-| Developer guide | 2,337 | 2,302 | – | – |
+| User guide | 862 | 817 | 904 | 861 |
+| Administrator guide | 2,266 | 2,194 | 2,356 | 2,293 |
+| FAQ | 410 | 390 | 419 | 407 |
+| System administration | 508 | 500 | – | – |
+| Developer guide | 2,388 | 2,352 | – | – |
 
-In addition 72 screenshots, 16 concepts under `docs/concept/` and 40 numbered architecture decisions in
+In addition 68 screenshots, 17 concepts under `docs/concept/` and 57 numbered architecture decisions in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The user interface is translated into four languages (German, English,
 French, Italian).
 
@@ -105,11 +105,11 @@ French, Italian).
 | Metric | Value |
 |---|---:|
 | Larastan level | 5 |
-| Entries in the baseline (`phpstan-baseline.neon`) | 202 |
+| Entries in the baseline (`phpstan-baseline.neon`) | 201 |
 | Direct Composer packages (require / require-dev) | 21 / 16 |
 | Installed Composer packages (including transitive) | 166 / 71 |
 | npm packages (dependencies / devDependencies) | 1 / 6 |
-| Planning issues (private repository, since 29 Nov 2026; archive [BACKLOG.md](BACKLOG.md) B-001 to B-192) | 136, 52 of them closed |
+| Planning issues (private repository, since 29 Nov 2026; archive [BACKLOG.md](BACKLOG.md) B-001 to B-192) | 164, 75 of them closed |
 | GitHub workflows | 2 (`tests.yml`, `security-audit.yml`) |
 
 ## Project history
@@ -117,9 +117,9 @@ French, Italian).
 | Metric | Value |
 |---|---:|
 | First commit in this repository | 16 Nov 2026 |
-| Commits | 308 |
-| Releases | 15 (v0.1.0 to v0.11.0) |
-| Current version (`config/saft.php`) | 0.11.0 (0.12.0 in progress) |
+| Commits | 351 |
+| Releases | 17 (v0.1.0 to v0.13.0) |
+| Current version (`config/saft.php`) | 0.13.0 |
 
 ## How the figures are produced
 
