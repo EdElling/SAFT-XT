@@ -1395,6 +1395,31 @@ per language), `effect`, `limits` (`max_records`, `max_notifications`) and `step
 
 Plugins do not start runs yet; a command `process.start` and scheduled runs come with later stages.
 
+**Assistant · Data: runtime (B-051 A1a, no. 51, 53, 56, 57).** SAFT drives the tool loop, not the provider SDK:
+
+- **Message model** in `App\Ai\Agent`: `AgentMessage` with blocks (`TextBlock`, `ToolUseBlock`, `ToolResultBlock`,
+  `DocumentBlock`, `ImageBlock`), `ToolDefinition`, `AgentReply` (stop reason, usage). The interface
+  `AgentClient::turn($system, $tools, $messages)` is provider-neutral; `AnthropicAgentClient` translates (own keys
+  `x-…` in the schema are removed, the last tool gets the cache point). In tests `Tests\Fakes\FakeAgentClient`
+  replaces the provider (`text()`, `tool()`, `fail()`, recorded `calls`).
+- **Session and turn:** `AssistantSession` (person, app, mode, context, usage) with `AssistantMessage` (blocks in JSON,
+  kind `answer`, `question`, `error`). Every question starts the work `AssistantTurnWork` (`assistant_turn`); a step is
+  one model call with the tools after it (`AgentLoop::step`). Limits in `config/ai.php` under `agent`
+  (`max_model_calls`, `max_tool_calls`, `history_turns`).
+- **Profile and tools:** `AgentMode` (today only `data`, permission `assistant.data` per app), `DataProfile`
+  (instructions, app description and app manual, highest data level). `ToolRegistry` selects the tools by mode and
+  data level: `schema`, `pages`, `validate`, `ask_user`. A tool (`AgentTool`) takes a JSON schema as input; SAFT checks
+  the input with the `SchemaValidator` before it runs and returns errors as `tool_result` with a code
+  (`invalid_input`, `unknown_tool`, `forbidden`, the code of the `BusinessRuleException`). The tools apply with the
+  permissions of the person (`DataAccess::current`, `PersonSchema`, `PersonMenu`); `ArchitectureTest` forbids bypassing
+  the permissions under `app/Ai`.
+- **Answer:** `DataAssistant::html()` replaces links `[text](page:KEY)` with the person's menu entries; unknown keys
+  and links to the outside become text. The interface is `App\Livewire\AssistantChat` as the second tab in the window
+  behind **?**.
+- **Tests:** `tests/Feature/Ai/DataAssistantTest.php`, `tests/Unit/Ai/AnthropicAgentClientTest.php`.
+
+Commands through the projector, cards and jump links (`?where=`, `?process=`) follow with A1b.
+
 ## Appendix A – Step-by-step guides
 
 Chapters 1–18 describe each building block on its own. This appendix takes the nine most common tasks from an empty

@@ -1285,7 +1285,7 @@ foreign key). For large connected tables the source field should have an index i
 | Trim activity log (system) | keep activity log (days, default 365); keep sign-ins (days, default 90) | permanently deletes older entries in the activity log (chapter 8); shipped switched off, the dashboard points out older entries; default daily 03:45 |
 | Clean up jobs (system) | keep jobs (days, default 30) | deletes result files of [jobs](#jobs) after 24 hours and finished jobs after the set number of days; default hourly at minute 20 |
 | Clean up sessions (system) | – | deletes expired login sessions (older than the session lifetime, default 120 minutes) from the database or as files; replaces the cleanup Laravel otherwise does on the side in requests. With sessions in Redis or Memcached “skipped”, they expire there on their own; default hourly at minute 40 |
-| Clean up help conversations (system) | Keep conversations (days, default 180) | deletes conversations with the [help assistant](#help-assistant) that have not been continued or renamed for that long, together with their messages; while the task is active, the help dialog shows the period below the list; default daily at 03:50 |
+| Clean up help conversations and assistant sessions (system) | Keep conversations (days, default 180) | deletes conversations with the [help assistant](#help-assistant) and sessions of the data assistant that have not been continued or renamed for that long, together with their messages; while the task is active, the help dialog shows the period below the list; default daily at 03:50 |
 | Back up database (system) | include files from file fields (default on) | backup like `php artisan db:backup` to `storage/backups`, the files from file fields as a ZIP alongside (only if they are stored on the server); if it fails, the run names the reason and the bell notifies the super admins; default daily 02:30 |
 | Clean up backups (system) | keep backups (days, default 14); always keep at least (default 3) | deletes older backups in `storage/backups` (a backup and its ZIP count as one), the newest always stay; default daily 02:45 |
 | Back up app | app (empty: all active apps); include files (default on); always keep at least (default 7); keep backups (days, default 30) | backs up the data of each app separately to `storage/backups/apps` ([backups per app](#15-apps-business-applications)); during the backup the app is read-only; if it is locked or an import or another writing job is running there, it is skipped and backed up at the next run; by default one task for all apps, daily 02:50, which can be changed and deleted |
@@ -1412,6 +1412,7 @@ in the editor or form, is checked there and only takes effect with **Save** or *
 | **Tables** | Table designer: "Describe the table" when creating, **Adjust with AI** for existing tables | Table designer: use assistant | New table with app (named in the text, otherwise the chosen one; if both are open, it asks), menu group of that app, icon, fields, types (including file fields with kinds, size and number), choices, relations to existing tables, computed fields with a formula (within the same record, e.g. `round(quantity * price, 2)`), field rules (minimum/maximum, length, e-mail, URL) and labels in all four languages. For existing tables as a conversation (dialog with history; questions and notes appear there, a further request refines the proposal, **Apply** carries it out, **Start over** clears the history): new fields – also computed ones with conditions and totals across child tables, e.g. "number of lines above 2 pieces" = `sum(lines.quantity > 2)`, and with result *Date* or *Date and time*, e.g. "Due on" = `add_days(invoice_date, 30)`, "First lesson" = `min(lessons.date)` or "Course length in days" = `days_between(start, end) + 1` (shown as "Computed, Date" in the preview; it does not propose `today()` and `now()` for computed fields, "overdue" belongs in a report); every formula is checked like by hand before it is proposed, including whether it fits the result type –, a different icon on request, labels, required/unique/searchable/sortable, further choices, display fields of relations, setting or removing field rules and new table rules (e.g. “delivery date not before order date”). A rule on the same two fields replaces the existing one; contradictory or unfulfillable rules are not proposed – the assistant explains why. Changing types, renaming, deleting, changing or removing existing rules and own rule messages stay manual. The assistant proposes **field descriptions** for new fields where the label does not speak for itself, and adds or changes them for existing fields on request ("Describe the fields") – in the language you write in; the other languages show this text until you add them by hand |
 | **Document templates** | Create or edit a document template, field “Describe the template” | Documents: use assistant (app permission) | Write or, on request, change recipient, content (HTML with placeholders) and file name, when creating also the name; uses only fields of the base table, its relations and child tables and never calculates itself (totals come from computed fields); asks questions. Never the letterhead (see [chapter 16](#16-documents)) |
 | **Help** | **?** button in the header; **Documentation** › tab **AI assistant** | Help: use assistant | Answers questions about using SAFT from the manuals the person may see, with references to the sections; proposes nothing and changes nothing |
+| **Assistant · Data** | **?** button in the header, tab **Assistant · Data** | Assistant: work with data (app permission) | Answers questions about the data of the current app from the data model and the menu, checks conditions and formulas, gives guides with links to pages; sees no records and changes nothing (section *Assistant · Data* below) |
 
 ### Setup
 
@@ -1422,7 +1423,7 @@ in the editor or form, is checked there and only takes effect with **Save** or *
 
    | Setting | Meaning |
    |---|---|
-   | **Switch on the AI assistant** | Main switch for the report, table and document template assistants |
+   | **Switch on the AI assistant** | Main switch for the report, table and document template assistants and the data assistant |
    | **Provider, model** | Anthropic, Amazon Bedrock or Google Vertex AI; model ID, e.g. `claude-opus-5-5` (with Bedrock prefixed `anthropic.`). Empty = value from `.env` |
    | **Thinking depth** | Low, medium (default), high – higher is more thorough but slower and more expensive |
    | **API key** | Stored encrypted and never shown again; leave empty to keep it, "Delete the stored key" removes it. The activity log shows it masked |
@@ -1435,7 +1436,8 @@ in the editor or form, is checked there and only takes effect with **Save** or *
 3. **Test connection** checks key and model via the provider's free model query, without saving.
 4. **Grant permissions:** *Reports: use assistant*, *Table designer: use assistant* or *Documents: use assistant*
    (per app) to the desired roles.
-   For the help assistant: *Help: use assistant*.
+   For the help assistant: *Help: use assistant*. For the data assistant: *Assistant: work with data* through a role of
+   the app (or a profile for all apps).
 5. **Limit per person** (optional): under **Users** in the field **AI requests per day** – empty = default, 0 = blocked.
    The limit is shared by all assistants.
 
@@ -1452,6 +1454,9 @@ in the editor or form, is checked there and only takes effect with **Save** or *
   which permission is missing for something – in role simulation those of the simulated role) and their **menu** (paths
   and addresses of the entries they see); with the switch above
   also the data model as for the report assistant.
+- **Assistant · Data:** the question, the last ten questions of the session with the results of its tools, description
+  and manual of the app, on request the data model of the app as for the report assistant (with field descriptions)
+  and the labels of the person's menu entries, and the result of checked conditions (valid or error text).
 - **Never transmitted** are records, report results, user data or credentials.
 - Above the input field people see which provider receives their description.
 - The contract with the provider (data processing agreement, storage location) is the organisation's responsibility;
@@ -1490,7 +1495,7 @@ links. If something is not in
 the manuals, it says so and refers to the administration.
 
 - **Conversations** are stored and can be reopened, continued and deleted; each person sees only their own. Only the
-  last six messages go to the model, the manuals are cached. The system task **Clean up help conversations** deletes
+  last six messages go to the model, the manuals are cached. The system task **Clean up help conversations and assistant sessions** deletes
   conversations after 180 days without changes (adjustable under [Scheduled tasks](#12-scheduled-tasks)); the help dialog
   shows the period.
 - **Permissions:** the person's permissions apply – also in **role simulation**: if the simulated role lacks the
@@ -1498,6 +1503,30 @@ the manuals, it says so and refers to the administration.
   role. Conversations and the daily limit belong to the real person.
 - **Plugins:** the assistant knows validation rules and fields from plugins through the data model only by name, not
   their exact rule.
+
+### Assistant · Data
+
+The data assistant helps with the records of the current app, e.g. “How do I find bookings without a receipt?”. It is a
+tab next to the help in the window behind the **?** button when AI is set up, the main switch is on and the person has
+the permission *Assistant: work with data* in the current app.
+
+- **What it can do:** it reads the data model of the app as far as the person may see the tables (with field
+  descriptions) and their menu, checks conditions and formulas as for an entry by hand, and answers with an
+  explanation, a **guide** in steps with links to pages of their menu, or a **question** with suggested answers as
+  buttons. Above the answer it lists the steps it took (e.g. “Read the data model”, “Checked a condition (2×)”). SAFT
+  removes links to pages that do not exist or that the person does not see, and links to the outside.
+- **What it cannot do:** it sees no records and changes nothing. Counts and links into a filtered data view follow
+  with a later version. The Help tab answers questions about using SAFT.
+- **Flow:** every question is a turn that runs as the work **Assistant answers** (visible under **Work**). The model
+  calls tools; SAFT checks every input and runs the tool with the permissions of the person until there is an answer.
+  A turn makes at most 8 requests to the model and 20 tool calls; beyond that it ends with a message. The daily limit
+  counts a turn as one request.
+- **Sessions** belong to the person and the app in which they were started; they can be reopened, continued and
+  deleted under **Sessions**. The system task **Clean up help conversations and assistant sessions** deletes them with
+  the same period as the help conversations.
+- **Permissions:** the person's permissions in the app apply, also in **role simulation**; there is no special rule for
+  the super admin beyond their permissions. The administration of the app grants *Assistant: work with data* through
+  its roles.
 
 ### Log and costs
 

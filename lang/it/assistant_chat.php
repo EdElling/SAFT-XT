@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'panel_title' => 'Aiuto e assistente',
+    'tab_help' => 'Aiuto',
+    'tab_data' => 'Assistente · Dati',
+    'intro' => 'Fate una domanda sui dati di questa app, p. es. «Come trovo le registrazioni senza giustificativo?». L’assistente conosce il modello dei dati e il vostro menu, ma nessun record. Spiega, verifica condizioni e indica passi con link.',
+    'placeholder' => 'La vostra domanda sui dati …',
+    'send' => 'Chiedere',
+    'new' => 'Nuova sessione',
+    'sessions' => 'Sessioni',
+    'working' => 'L’assistente sta lavorando …',
+    'disclaimer' => 'Le risposte dell’IA possono contenere errori. L’assistente non vede alcun record.',
+    'unavailable' => 'L’assistente non è disponibile per voi in questa app.',
+    'step_count' => ':step (:count×)',
+    'tools' => [
+        'schema' => 'Modello dei dati letto',
+        'pages' => 'Menu letto',
+        'validate' => 'Condizione verificata',
+    ],
+    'work' => [
+        'answer' => 'Risposta scritta',
+        'question' => 'Domanda posta',
+    ],
+    'errors' => [
+        'limit' => 'L’assistente ha raggiunto il limite per questa domanda. Formulatela in modo più preciso o suddividetela.',
+        'busy' => 'L’assistente sta ancora lavorando all’ultima domanda.',
+    ],
+];

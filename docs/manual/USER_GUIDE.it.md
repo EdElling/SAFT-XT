@@ -157,6 +157,12 @@ dispositivi altrui o condivisi.
   conversazioni che non prosegui per molto tempo vengono eliminate da SAFT dopo un termine fissato
   dall’amministrazione (predefinito 180 giorni); il termine è indicato sotto l’elenco. Le risposte dell’IA possono
   contenere errori – fanno fede i manuali.
+- **Assistente · Dati:** se nell’app attuale ne hai il diritto, la finestra dietro **?** mostra una seconda scheda
+  **Assistente · Dati**. Lì fai domande sui dati dell’app, p. es. «Come trovo le registrazioni senza giustificativo?».
+  L’assistente conosce le tabelle e i campi che puoi vedere e il tuo menu; risponde con una spiegazione, una guida con
+  link alle pagine corrispondenti o una domanda con pulsanti di risposta. Sopra la risposta vedi che cosa ha consultato.
+  Non vede alcun record e non modifica nulla. Le sessioni precedenti si riaprono sotto **Sessioni**; appartengono all’app
+  in cui le hai iniziate.
 - La **dashboard** è la pagina iniziale. I riquadri (widget) sono disposti su due colonne che crescono verso il basso
   in modo indipendente; i riquadri larghi seguono sotto, a tutta larghezza. Quali riquadri vedete lo stabilisce
   l’amministrazione tramite il vostro ruolo; possono aggiungersi riquadri dei plugin, p. es. *Magazzino: scorta minima* – portano sotto l’etichetta «Plugin: …», come le pagine dei plugin sotto il titolo; i riquadri di un plugin compaiono solo nell’app a cui appartiene. Potete **disporli** voi stessi: **«Personalizza dashboard»** (in alto a

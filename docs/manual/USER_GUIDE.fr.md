@@ -164,6 +164,13 @@ l’administration l’a désactivée. Ne la cochez pas sur des appareils d’au
   poursuivez ou supprimez les conversations précédentes. Les conversations que vous ne poursuivez pas pendant longtemps
   sont supprimées par SAFT après un délai fixé par l’administration (180 jours par défaut) ; le délai figure sous la
   liste. Les réponses de l’IA peuvent contenir des erreurs – les manuels font foi.
+- **Assistant · Données :** si vous en avez le droit dans l’app actuelle, la fenêtre derrière **?** affiche un second
+  onglet **Assistant · Données**. Vous y posez des questions sur les données de l’app, p. ex. « Comment trouver les
+  écritures sans justificatif ? ». L’assistant connaît les tables et les champs que vous pouvez voir ainsi que votre
+  menu ; il répond par une explication, un guide avec des liens vers les pages correspondantes ou une question avec des
+  boutons de réponse. Au-dessus de la réponse, vous voyez ce qu’il a consulté. Il ne voit aucun enregistrement et ne
+  modifie rien. Vous rouvrez les sessions précédentes sous **Sessions** ; elles appartiennent à l’app dans laquelle vous
+  les avez commencées.
 - Le **tableau de bord** est la page d’accueil. Les tuiles (widgets) sont disposées sur deux colonnes qui s’allongent
   indépendamment l’une de l’autre ; les tuiles larges suivent en dessous sur toute la largeur. Les tuiles que vous
   voyez sont définies par l’administration via votre rôle ; des tuiles issues de plugins peuvent s’y ajouter, p. ex.

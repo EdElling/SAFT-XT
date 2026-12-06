@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'panel_title' => 'Hilfe und Assistent',
+    'tab_help' => 'Hilfe',
+    'tab_data' => 'Assistent · Daten',
+    'intro' => 'Fragen Sie zu den Daten dieser App, z. B. „Wie finde ich Buchungen ohne Beleg?“. Der Assistent kennt das Datenmodell und Ihr Menü, aber keine Datensätze. Er erklärt, prüft Bedingungen und gibt Schritte mit Links.',
+    'placeholder' => 'Ihre Frage zu den Daten …',
+    'send' => 'Fragen',
+    'new' => 'Neue Sitzung',
+    'sessions' => 'Sitzungen',
+    'working' => 'Der Assistent arbeitet …',
+    'disclaimer' => 'KI-Antworten können Fehler enthalten. Der Assistent sieht keine Datensätze.',
+    'unavailable' => 'Der Assistent steht Ihnen in dieser App nicht zur Verfügung.',
+    'step_count' => ':step (:count×)',
+    'tools' => [
+        'schema' => 'Datenmodell gelesen',
+        'pages' => 'Menü gelesen',
+        'validate' => 'Bedingung geprüft',
+    ],
+    'work' => [
+        'answer' => 'Antwort erstellt',
+        'question' => 'Rückfrage gestellt',
+    ],
+    'errors' => [
+        'limit' => 'Der Assistent hat die Grenze für diese Frage erreicht. Bitte die Frage genauer stellen oder aufteilen.',
+        'busy' => 'Der Assistent arbeitet noch an der letzten Frage.',
+    ],
+];

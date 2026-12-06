@@ -368,6 +368,11 @@ comes from the `.env`:
   are therefore much cheaper. The conversations are stored in SAFT's database (tables `ai_help_conversations` and
   `ai_help_messages`) and are not deleted automatically; each person deletes their own. A locally operated model is
   planned but cannot be connected yet.
+- **Assistant · Data:** needs no variable of its own; it uses provider, model, `AI_TIMEOUT` and the daily limit as
+  above and obeys the main switch. Every question runs as the work **Assistant answers** (like other long work, pushed
+  on by the queue worker or in the browser); a step may take `AI_TIMEOUT` plus 60 seconds. Sessions are stored in the
+  tables `assistant_sessions` and `assistant_messages`; the system task **Clean up help conversations and assistant
+  sessions** deletes old sessions.
 
 ## 6. Command reference (php artisan)
 

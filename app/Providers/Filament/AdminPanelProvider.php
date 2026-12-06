@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers\Filament;
 
+use App\Ai\Agent\DataAssistant;
 use App\Apps\CurrentApp;
 use App\Auth\IdleTimeout;
 use App\Auth\RoleSimulation;
@@ -102,7 +103,15 @@ class AdminPanelProvider extends PanelProvider
             // Warnung vor dem Abmelden nach Inaktivität (B-162), nur angemeldet und mit Leerlauf-Grenze.
             ->renderHook(PanelsRenderHook::BODY_END, fn (): string => auth()->check() && app(IdleTimeout::class)->limitMinutes() !== null ? view('filament.idle-timeout')->render() : '')
             // Hilfe-Assistent (Knopf „?“), nur wenn eingerichtet, eingeschaltet und mit Recht.
-            ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn (): string => app(HelpAssistant::class)->availableFor(($user = auth()->user()) instanceof User ? $user : null) ? view('filament.help-assistant-button')->render() : '')
+            // Knopf „?“: Hilfe-Assistent und – mit Recht in der aktuellen App – „Assistent · Daten“ als zweiter Reiter (B-051 A1a).
+            ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, static function (): string {
+                $user = auth()->user();
+                $user = $user instanceof User ? $user : null;
+                $help = app(HelpAssistant::class)->availableFor($user);
+                $data = app(DataAssistant::class)->availableFor($user);
+
+                return $help || $data ? view('filament.help-assistant-button', ['help' => $help, 'data' => $data])->render() : '';
+            })
             // Seiten aus Plugins: Hinweis „Plugin: …“ unter dem Titel (B-063).
             ->renderHook(PanelsRenderHook::PAGE_HEADER_HEADING_AFTER, fn (array $scopes): string => isset($scopes[0]) ? app(PluginOrigin::class)->badge((string) $scopes[0]) : '')
             // „Ansicht als Rolle“: Hinweisband mit „Beenden“ auf jeder Seite.

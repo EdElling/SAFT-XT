@@ -22,6 +22,7 @@
    - [Ich sehe keine Schaltfläche „Exportieren“.](#ich-sehe-keine-schaltfläche-exportieren)
    - [Bei einer Tabelle fehlen „Neuer Datensatz“ und „Bearbeiten“.](#bei-einer-tabelle-fehlen-neuer-datensatz-und-bearbeiten)
    - [Eine App ist aus dem Umschalter verschwunden.](#eine-app-ist-aus-dem-umschalter-verschwunden)
+   - [Ich sehe den Assistenten für Daten nicht.](#ich-sehe-den-assistenten-für-daten-nicht)
 - [Datensätze und Listen](#datensätze-und-listen)
    - [Unter einer Bestellung erscheinen keine Positionen.](#unter-einer-bestellung-erscheinen-keine-positionen)
    - [Ich kann einen Datensatz nicht löschen.](#ich-kann-einen-datensatz-nicht-löschen)
@@ -139,6 +140,12 @@ ist (Table-Connector → Schreiben), oder Ihrer Rolle fehlt das Recht (Rollen �
 
 Die Administration hat sie deaktiviert – etwa für Umbauten oder bevor sie entfernt wird. Ihre Daten bleiben erhalten; sobald
 sie wieder aktiviert ist, erscheint sie wie zuvor. Fragen Sie bei der Administration nach.
+
+### Ich sehe den Assistenten für Daten nicht.
+
+Der Reiter **Assistent · Daten** hinter dem Knopf **?** erscheint nur, wenn die KI eingerichtet und eingeschaltet ist
+und Sie in der aktuellen App das Recht *Assistent: Daten bearbeiten* haben. Das Recht gilt je App: Wechseln Sie die
+App, kann der Reiter fehlen. Fragen Sie bei der Administration nach.
 
 ## Datensätze und Listen
 

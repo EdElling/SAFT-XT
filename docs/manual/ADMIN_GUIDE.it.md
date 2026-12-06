@@ -1353,7 +1353,7 @@ ha un **tipo**, i relativi **parametri** e una **pianificazione**:
 | Accorciare il registro modifiche (sistema) | conservare il registro modifiche (giorni, predefinito 365); conservare gli accessi (giorni, predefinito 90) | elimina definitivamente le voci più vecchie del registro modifiche (capitolo 8); disattivata alla consegna, la dashboard segnala le voci più vecchie; predefinito ogni giorno alle 03:45 |
 | Pulire i lavori (sistema) | conservare i lavori (giorni, predefinito 30) | elimina i file di risultato dei [lavori](#lavori) dopo 24 ore e i lavori terminati dopo il numero di giorni impostato; predefinito ogni ora al minuto 20 |
 | Pulire le sessioni (sistema) | – | elimina le sessioni di accesso scadute (più vecchie della durata della sessione, predefinito 120 minuti) dal database o come file; sostituisce la pulizia che Laravel altrimenti fa di passaggio nelle richieste. Con sessioni in Redis o Memcached «saltata», lì scadono da sole; predefinito ogni ora al minuto 40 |
-| Pulire le conversazioni di aiuto (sistema) | Conservare le conversazioni (giorni, predefinito 180) | elimina le conversazioni con l’[assistente di aiuto](#assistente-di-aiuto) non più proseguite né rinominate da così tanto tempo, insieme ai loro messaggi; finché l’attività è attiva, la finestra di aiuto indica il termine sotto l’elenco; predefinito ogni giorno alle 03:50 |
+| Pulire le conversazioni di aiuto e le sessioni dell’assistente (sistema) | Conservare le conversazioni (giorni, predefinito 180) | elimina le conversazioni con l’[assistente di aiuto](#assistente-di-aiuto) e le sessioni dell’assistente dati non più proseguite né rinominate da così tanto tempo, insieme ai loro messaggi; finché l’attività è attiva, la finestra di aiuto indica il termine sotto l’elenco; predefinito ogni giorno alle 03:50 |
 | Eseguire il backup del database (sistema) | salvare anche i file dei campi file (predefinito attivo) | backup come `php artisan db:backup` in `storage/backups`, i file dei campi file come ZIP accanto (solo se si trovano sul server); se non riesce, l’esecuzione ne indica il motivo e la campanella avvisa i super-admin; predefinito ogni giorno alle 02:30 |
 | Ripulire i backup (sistema) | conservare i backup (giorni, predefinito 14); conservare almeno (predefinito 3) | elimina i backup più vecchi in `storage/backups` (un backup e il suo ZIP contano come uno), i più recenti restano sempre; predefinito ogni giorno alle 02:45 |
 | Backup dell’app | app (vuoto: tutte le app attive); salvare anche i file (predefinito attivo); conservare almeno (predefinito 7); conservare i backup (giorni, predefinito 30) | esegue il backup dei dati di ogni app separatamente in `storage/backups/apps` ([backup per app](#15-app-applicazioni-specialistiche)); durante il backup l’app è solo in lettura; se è bloccata o vi è in corso un’importazione o un altro lavoro di scrittura, viene saltata e salvata alla prossima scadenza; di fabbrica un’attività per tutte le app, ogni giorno alle 02:50, modificabile ed eliminabile |
@@ -1489,6 +1489,7 @@ risultato arriva nell’editor o nel modulo, vi viene controllato e diventa effe
 | **Tabelle** | Designer di tabelle: «Descrivere la tabella» alla creazione, **Adattare con l’IA** per le tabelle esistenti | Designer di tabelle: usare l’assistente | nuova tabella con app (indicata nel testo, altrimenti quella scelta; se mancano entrambe, chiede), gruppo di menu di quell’app, icona, campi, tipi (anche campi file con tipi, dimensione e numero), opzioni di selezione, collegamenti a tabelle esistenti, campi calcolati con formula (nello stesso record, ad es. `round(quantita * prezzo, 2)`), regole di campo (minimo/massimo, lunghezza, e-mail, URL) ed etichette in tutte e quattro le lingue. Per le tabelle esistenti come conversazione (dialogo con cronologia; domande e indicazioni vi compaiono, un’altra richiesta affina la proposta, **Applicare** la esegue, **Ricominciare** svuota la cronologia): nuovi campi – anche calcolati con condizioni e somme sulle tabelle figlie, ad es. «numero di righe oltre 2 pezzi» = `sum(righe.quantita > 2)`, e con risultato *Data* o *Data e ora*, ad es. «Scadenza» = `add_days(data_fattura, 30)`, «Prima lezione» = `min(lezioni.data)` o «Durata del corso in giorni» = `days_between(inizio, fine) + 1` (nell’anteprima «Calcolato, Data»; non propone `today()` né `now()` per i campi calcolati, «scaduto» va in un’analisi); ogni formula viene verificata prima della proposta come a mano, anche se corrisponde al tipo di risultato –, su richiesta un’altra icona, etichette, obbligatorio/univoco/ricercabile/ordinabile, altre opzioni di selezione, campi visualizzati dei collegamenti, impostare o rimuovere regole di campo e nuove regole di tabella (ad es. «data di consegna non prima della data dell’ordine»). Una regola sugli stessi due campi sostituisce quella esistente; regole contraddittorie o mai soddisfacibili non vengono proposte – l’assistente spiega perché. Cambiare tipo, rinominare, eliminare, modificare o rimuovere regole esistenti e i messaggi propri delle regole restano lavoro manuale. L’assistente propone **descrizioni dei campi** per i nuovi campi la cui etichetta non parla da sé e le aggiunge o le modifica su richiesta per i campi esistenti («Descrivi i campi») – nella lingua in cui scrivete; le altre lingue mostrano questo testo finché non le completate a mano |
 | **Modelli di documenti** | Creare o modificare un modello di documento, campo «Descrivere il modello» | Documenti: usare l’assistente (diritto dell’app) | scrive o, su richiesta, modifica destinatario, contenuto (HTML con segnaposto) e nome del file, alla creazione anche il nome; usa solo campi della tabella di base, dei suoi collegamenti e delle tabelle figlie e non calcola mai da sé (i totali vengono da campi calcolati); pone domande. Mai la carta intestata (vedi [capitolo 16](#16-documenti)) |
 | **Aiuto** | pulsante **?** nell’intestazione; **Documentazione** › scheda **Assistente IA** | Aiuto: usare l’assistente | risponde alle domande sull’uso in base ai manuali che la persona può vedere, con rimandi alle sezioni; non propone nulla e non modifica nulla |
+| **Assistente · Dati** | pulsante **?** nell’intestazione, scheda **Assistente · Dati** | Assistente: lavorare con i dati (diritto dell’app) | risponde alle domande sui dati dell’app attuale a partire dal modello dei dati e dal menu, verifica condizioni e formule, fornisce guide con link alle pagine; non vede alcun record e non modifica nulla (sezione *Assistente · Dati* sotto) |
 
 ### Configurazione
 
@@ -1499,7 +1500,7 @@ risultato arriva nell’editor o nel modulo, vi viene controllato e diventa effe
 
    | Impostazione | Significato |
    |---|---|
-   | **Attivare l’assistente IA** | interruttore principale per gli assistenti dei report, delle tabelle e dei modelli di documenti |
+   | **Attivare l’assistente IA** | interruttore principale per gli assistenti dei report, delle tabelle e dei modelli di documenti e l’assistente dati |
    | **Provider, modello** | Anthropic, Amazon Bedrock o Google Vertex AI; ID del modello, ad es. `claude-opus-5-5` (con Bedrock con il prefisso `anthropic.`). Senza inserimento vale il file `.env` |
    | **Profondità di ragionamento** | bassa, media (predefinita), alta – più alta è più accurata, ma più lenta e più cara |
    | **Chiave API** | viene salvata cifrata e non viene mai più mostrata; lasciarla vuota la conserva, «Eliminare la chiave salvata» la rimuove. Nel registro modifiche compare mascherata |
@@ -1513,7 +1514,8 @@ risultato arriva nell’editor o nel modulo, vi viene controllato e diventa effe
    senza salvare.
 4. **Assegnare i diritti:** *Report: usare l’assistente*, *Designer di tabelle: usare l’assistente* o *Documenti:
    usare l’assistente* (per app) ai ruoli desiderati.
-   Per l’assistente di aiuto: *Aiuto: usare l’assistente*.
+   Per l’assistente di aiuto: *Aiuto: usare l’assistente*. Per l’assistente dati: *Assistente: lavorare con i dati*
+   tramite un ruolo dell’app (o un profilo per tutte le app).
 5. **Limite per persona** (facoltativo): sotto **Utenti** nel campo **Richieste IA al giorno** – vuoto = valore
    standard, 0 = bloccato. Il limite vale insieme per tutti gli assistenti.
 
@@ -1530,6 +1532,10 @@ risultato arriva nell’editor o nel modulo, vi viene controllato e diventa effe
   manca – nella simulazione di ruolo quelli del ruolo simulato) e il suo **menu** (percorsi e indirizzi delle voci che
   vede); con l’interruttore sopra, inoltre il modello dei dati
   come per l’assistente dei report.
+- **Assistente · Dati:** la domanda, le ultime dieci domande della sessione con i risultati dei suoi strumenti,
+  descrizione e manuale dell’app, su richiesta il modello dei dati dell’app come per l’assistente dei report (con
+  descrizioni dei campi), le etichette delle voci del menu della persona e il risultato delle condizioni verificate
+  (valida o testo dell’errore).
 - **Non vengono mai trasmessi** record, risultati dei report, dati degli utenti o dati di accesso.
 - Sopra il campo di inserimento le persone vedono a quale provider va la loro descrizione.
 - Il contratto con il provider (trattamento per conto terzi, luogo di archiviazione) è di competenza
@@ -1570,13 +1576,37 @@ dice e rimanda all’amministrazione.
 
 - **Le conversazioni** vengono salvate e possono essere riaperte, proseguite ed eliminate; ogni persona vede solo le
   proprie. Al modello vanno solo gli ultimi sei messaggi, i manuali vengono memorizzati nella cache. L’attività di
-  sistema **Pulire le conversazioni di aiuto** elimina le conversazioni dopo 180 giorni senza modifiche (regolabile in
+  sistema **Pulire le conversazioni di aiuto e le sessioni dell’assistente** elimina le conversazioni dopo 180 giorni senza modifiche (regolabile in
   [Attività pianificate](#12-attività-pianificate)); la finestra di aiuto indica il termine.
 - **Diritti:** valgono i diritti della persona – anche nella **simulazione di ruolo**: se il ruolo simulato non ha il
   diritto *Aiuto: usare l’assistente*, il pulsante manca; altrimenti l’assistente vede i manuali e le tabelle di quel
   ruolo. Le conversazioni e il limite giornaliero appartengono alla persona reale.
 - **Plugin:** l’assistente conosce regole di verifica e campi dei plugin, tramite il modello dei dati, solo per nome,
   non la loro regola esatta.
+
+### Assistente · Dati
+
+L’assistente dati aiuta a lavorare con i record dell’app attuale, p. es. «Come trovo le registrazioni senza
+giustificativo?». È una scheda accanto all’aiuto nella finestra dietro il pulsante **?** quando l’IA è configurata,
+l’interruttore principale è attivo e la persona ha il diritto *Assistente: lavorare con i dati* nell’app attuale.
+
+- **Cosa sa fare:** legge il modello dei dati dell’app nella misura in cui la persona può vedere le tabelle (con
+  descrizioni dei campi) e il suo menu, verifica condizioni e formule come un’immissione manuale e risponde con una
+  spiegazione, una **guida** a passi con link a pagine del suo menu o una **domanda** con risposte proposte come
+  pulsanti. Sopra la risposta sono elencati i passi eseguiti (p. es. «Modello dei dati letto», «Condizione verificata
+  (2×)»). SAFT rimuove i link a pagine inesistenti o che la persona non vede e i link esterni.
+- **Cosa non sa fare:** non vede alcun record e non modifica nulla. I conteggi e i link a una vista dei dati filtrata
+  seguiranno in una versione successiva. La scheda Aiuto risponde alle domande sull’uso di SAFT.
+- **Svolgimento:** ogni domanda è un turno eseguito come lavoro **L’assistente risponde** (visibile sotto **Lavori**).
+  Il modello chiama strumenti; SAFT verifica ogni immissione ed esegue lo strumento con i diritti della persona finché
+  c’è una risposta. Un turno fa al massimo 8 richieste al modello e 20 chiamate di strumenti; oltre termina con un
+  messaggio. Il limite giornaliero conta un turno come una richiesta.
+- **Le sessioni** appartengono alla persona e all’app in cui sono iniziate; si possono riaprire, proseguire ed
+  eliminare sotto **Sessioni**. L’attività di sistema **Pulire le conversazioni di aiuto e le sessioni dell’assistente**
+  le elimina con lo stesso termine delle conversazioni di aiuto.
+- **Diritti:** valgono i diritti della persona nell’app, anche nella **simulazione di ruolo**; per il super-admin non
+  c’è una regola particolare oltre ai suoi diritti. L’amministrazione dell’app assegna il diritto *Assistente: lavorare
+  con i dati* tramite i suoi ruoli.
 
 ### Registro e costi
 

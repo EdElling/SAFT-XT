@@ -22,6 +22,7 @@
    - [Non vedo il pulsante «Esporta».](#non-vedo-il-pulsante-esporta)
    - [In una tabella mancano «Nuovo record» e «Modifica».](#in-una-tabella-mancano-nuovo-record-e-modifica)
    - [Un’app è scomparsa dal selettore.](#unapp-è-scomparsa-dal-selettore)
+   - [Non vedo l’assistente dati.](#non-vedo-lassistente-dati)
 - [Record ed elenchi](#record-ed-elenchi)
    - [Sotto un ordine non compaiono righe.](#sotto-un-ordine-non-compaiono-righe)
    - [Non riesco a eliminare un record.](#non-riesco-a-eliminare-un-record)
@@ -139,6 +140,12 @@ abilitata (Connettore di tabelle → Scrittura), oppure al vostro ruolo manca il
 
 L’amministrazione l’ha disattivata – ad es. per lavori o prima di rimuoverla. I suoi dati restano; non appena viene
 riattivata, ricompare come prima. Chiedete all’amministrazione.
+
+### Non vedo l’assistente dati.
+
+La scheda **Assistente · Dati** dietro il pulsante **?** compare solo se l’IA è configurata e attivata e nell’app
+attuale hai il diritto *Assistente: lavorare con i dati*. Il diritto vale per app: se cambi app, la scheda può mancare.
+Chiedi all’amministrazione.
 
 ## Record ed elenchi
 

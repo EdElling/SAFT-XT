@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 06.12.2026 (P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
+Stand: 06.12.2026 (A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -713,6 +713,14 @@ Musikschule 1.10 mit Mahnstufe, Gemahnt am und Mahngebühr, **Mahnlauf** über d
 Handbücher, Nachträge zu Nr. 39, 47–49, 52, 53 (Abweichungen 1–11) und FORMULA_SPEC §17 „Kontext Prozess“. Neu
 zurückgestellt: B-222 Bedingungen im Klartext (#177), B-223 wartende Vorschau verfällt (#178), B-224 Kennzahlen über
 Nachfilter als Arbeit (#179). P1a.2 ist damit abgeschlossen; weiter mit A1.
+
+**Stand A1a** (06.12.2026, EdElling/SAFT-XT-planung#189): Erster Teil von A1 umgesetzt (AI_AGENTS.md §8):
+`AgentClient` mit neutralem Nachrichtenmodell, Schleife als Arbeit `AssistantTurnWork`, Sitzung als Model, Werkzeuge
+`schema`, `pages`, `validate`, `ask_user`, Chat als Reiter **Assistent · Daten** hinter **?**, Recht
+`assistant.data` je App (Nachträge zu Nr. 51, 53, 56, 57). Befehle aus dem Katalog nutzt der Assistent noch nicht;
+`record.count`/`record.statistics` über den Projektor mit der Schwelle aus Nr. 61, Karten und Sprunglinks kommen mit
+A1b. Zuvor B-226 (EdElling/SAFT-XT-planung#190): Verneinung von `exists()` und `isblank()` auf Dateifeldern in der
+Auswahlsprache, im Gespräch mit dem Assistenten als Lücke aufgefallen.
 
 | # | Etappe | Inhalt | Setzt voraus | Umfang | Ergebnis für Anwender |
 |---|---|---|---|---|---|

@@ -1,0 +1,287 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Ai;
+
+use App\Ai\Agent\AgentClient;
+use App\Ai\Agent\AgentMessage;
+use App\Ai\Agent\DataAssistant;
+use App\Ai\AiUsage;
+use App\Ai\PersonMenu;
+use App\Exceptions\BusinessRuleException;
+use App\Livewire\AssistantChat;
+use App\Models\App;
+use App\Models\AssistantMessage;
+use App\Models\AssistantSession;
+use App\Models\CustomTable;
+use App\Models\Role;
+use App\Models\User;
+use App\Models\WorkItem;
+use App\Settings\AppSettings;
+use App\Work\WorkRunner;
+use Livewire\Livewire;
+use Spatie\Activitylog\Models\Activity;
+use Tests\Fakes\FakeAgentClient;
+use Tests\Feature\DynamicData\DynamicDataTestCase;
+
+/** „Assistent · Daten“ A1a (B-051): Verfügbarkeit je App, Werkzeugschleife, Werkzeuge, Grenzen, Links, Oberfläche. */
+class DataAssistantTest extends DynamicDataTestCase
+{
+    private FakeAgentClient $fake;
+
+    private App $testApp;
+
+    private CustomTable $bookings;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['ai.provider' => 'anthropic', 'ai.daily_limit' => 50]);
+        $settings = app(AppSettings::class);
+        $settings->ai_assistant_enabled = true;
+        $settings->save();
+        $this->fake = new FakeAgentClient;
+        $this->app->instance(AgentClient::class, $this->fake);
+        app()->setLocale('de');
+
+        $this->testApp = self::ensureTestApp();
+        $this->bookings = $this->service()->createTable(['app_id' => $this->testApp->id, 'name' => 'buchungen', 'label' => 'Buchungen'], [
+            ['name' => 'betrag', 'label' => 'Betrag', 'type' => 'decimal', 'options' => ['precision' => 12, 'scale' => 2]],
+            ['name' => 'beleg', 'label' => 'Beleg', 'type' => 'string', 'options' => ['length' => 50], 'description' => 'Nummer des Belegs'],
+        ]);
+        $this->service()->createTable(['app_id' => $this->testApp->id, 'name' => 'gehaelter', 'label' => 'Gehälter'], [
+            ['name' => 'lohn', 'label' => 'Lohn', 'type' => 'decimal', 'options' => ['precision' => 12, 'scale' => 2]],
+        ]);
+    }
+
+    /** @param  list<string>  $permissions  Rechte einer Rolle der Test-App */
+    private function person(array $permissions = ['assistant.data', 'data.buchungen.view']): User
+    {
+        $role = Role::query()->create(['name' => 'rolle-'.uniqid(), 'guard_name' => 'web', 'app_id' => $this->testApp->id]);
+        $role->givePermissionTo($permissions);
+        $user = User::factory()->create(['current_app_id' => $this->testApp->id]);
+        $user->assignRole($role);
+        $this->actingAs($user);
+
+        return $user;
+    }
+
+    private function assistant(): DataAssistant
+    {
+        return app(DataAssistant::class);
+    }
+
+    /** Frage stellen und die Runde als Arbeit bis zum Ende treiben. */
+    private function ask(User $user, string $question, ?AssistantSession $session = null): AssistantSession
+    {
+        $session = $this->assistant()->ask($user, $session, $question);
+        $item = WorkItem::query()->findOrFail($session->work_item_id);
+
+        while ($item->isOpen()) {
+            $item = app(WorkRunner::class)->advance($item, 60);
+        }
+
+        return $session->refresh();
+    }
+
+    private function last(AssistantSession $session): AssistantMessage
+    {
+        return $session->messages()->get()->last();
+    }
+
+    public function test_available_with_the_permission_of_a_role_of_the_current_app(): void
+    {
+        $this->assertTrue($this->assistant()->availableFor($this->person()));
+        $this->assertFalse($this->assistant()->availableFor($this->person(['data.buchungen.view'])), 'Ohne Recht.');
+        $this->assertFalse($this->assistant()->availableFor(null));
+
+        // Recht nur in einer Rolle einer anderen App: nicht in der aktuellen App (Nr. 60).
+        $other = App::query()->create(['name' => ['de' => 'Andere'], 'sort_order' => 9]);
+        $role = Role::query()->create(['name' => 'fremd', 'guard_name' => 'web', 'app_id' => $other->id]);
+        $role->givePermissionTo('assistant.data');
+        $foreign = User::factory()->create(['current_app_id' => $this->testApp->id]);
+        $foreign->assignRole($role);
+        $foreign->assignRole(Role::query()->create(['name' => 'lesen', 'guard_name' => 'web', 'app_id' => $this->testApp->id])->givePermissionTo('data.buchungen.view'));
+        $this->assertFalse($this->assistant()->availableFor($foreign));
+
+        $settings = app(AppSettings::class);
+        $settings->ai_assistant_enabled = false;
+        $settings->save();
+        $this->assertFalse(app(DataAssistant::class)->availableFor($this->person()), 'Hauptschalter aus.');
+
+        $settings->ai_assistant_enabled = true;
+        $settings->save();
+        config(['ai.provider' => 'none']);
+        $this->assertFalse(app(DataAssistant::class)->availableFor($this->person()), 'Keine KI eingerichtet.');
+    }
+
+    public function test_a_turn_reads_the_schema_with_the_rights_of_the_person_and_answers(): void
+    {
+        $user = $this->person();
+        $this->fake->tool('schema')->text('Filtern Sie mit isblank(beleg).');
+
+        $session = $this->ask($user, 'Welche Buchungen haben keinen Beleg?');
+
+        $this->assertSame(['schema', 'pages', 'validate', 'ask_user'], $this->fake->toolNames());
+        $this->assertTrue($this->fake->calls[0]['system'][0]['cache'] ?? false, 'Anweisungen werden zwischengespeichert.');
+        $schema = $this->fake->results(1)[0];
+        $this->assertFalse($schema['error']);
+        $this->assertStringContainsString('buchungen', $schema['content']);
+        $this->assertStringContainsString('Nummer des Belegs', $schema['content'], 'Feldbeschreibung (V15).');
+        $this->assertStringNotContainsString('gehaelter', $schema['content'], 'Tabelle ohne Leserecht fehlt (Nr. 56).');
+
+        $answer = $this->last($session);
+        $this->assertSame([AgentMessage::ASSISTANT, AssistantMessage::ANSWER], [$answer->role, $answer->kind]);
+        $this->assertSame(1, Activity::query()->where('event', AiUsage::EVENT)->where('log_name', 'assistant')->count());
+        $this->assertSame(2 * 1200 + 2 * 0, $session->tokens_in, 'Verbrauch aus beiden Anfragen.');
+    }
+
+    public function test_schema_finds_tables_by_label_and_lists_the_tables_when_nothing_matches(): void
+    {
+        $user = $this->person();
+        $this->fake->tool('schema', ['tables' => ['BUCHUNGEN']])->tool('schema', ['tables' => ['Zahlungen']])->text('Ok.');
+
+        $this->ask($user, 'Welche Felder?');
+
+        $this->assertStringContainsString('`buchungen`', $this->fake->results(1)[0]['content'], 'Bezeichnung ohne Gross-/Kleinschreibung.');
+        $this->assertStringContainsString('buchungen: Buchungen', $this->fake->results(2)[0]['content'], 'Keine Sackgasse: Liste der Tabellen.');
+        $this->assertStringNotContainsString('gehaelter', $this->fake->results(2)[0]['content']);
+    }
+
+    public function test_invalid_input_and_unknown_tools_go_back_to_the_model_as_errors(): void
+    {
+        $user = $this->person();
+        $this->fake->tool('validate', ['kind' => 'selection'])->tool('delete_everything')->text('Fertig.');
+
+        $this->ask($user, 'Prüfe etwas');
+
+        $this->assertTrue($this->fake->results(1)[0]['error']);
+        $this->assertStringContainsString('invalid_input', $this->fake->results(1)[0]['content']);
+        $this->assertStringContainsString('unknown_tool', $this->fake->results(2)[0]['content']);
+    }
+
+    public function test_validate_checks_conditions_and_formulas_as_the_person(): void
+    {
+        $user = $this->person();
+        $this->fake
+            ->tool('validate', ['kind' => 'selection', 'table' => 'buchungen', 'text' => 'isblank(beleg) and betrag > 100'])
+            ->tool('validate', ['kind' => 'selection', 'table' => 'buchungen', 'text' => 'gibtsnicht > 1'])
+            ->tool('validate', ['kind' => 'formula', 'table' => 'buchungen', 'text' => 'betrag * 2'])
+            ->tool('validate', ['kind' => 'selection', 'table' => 'gehaelter', 'text' => 'lohn > 1'])
+            ->text('Ok.');
+
+        $this->ask($user, 'Prüfe');
+
+        $this->assertSame(['valid' => true, 'class' => 'translatable', 'notes' => []], json_decode($this->fake->results(1)[0]['content'], true));
+        $this->assertFalse(json_decode($this->fake->results(2)[0]['content'], true)['valid']);
+        $this->assertSame(['valid' => true, 'type' => 'number'], json_decode($this->fake->results(3)[0]['content'], true));
+        $this->assertTrue($this->fake->results(4)[0]['error'], 'Tabelle ohne Leserecht: wie unbekannt.');
+    }
+
+    public function test_a_question_ends_the_turn_and_the_answer_follows_its_result(): void
+    {
+        $user = $this->person();
+        $this->fake->tool('ask_user', ['question' => 'Welche Tabelle?', 'options' => ['Buchungen', 'Gehälter']], 'q1')->text('Gut.');
+
+        $session = $this->ask($user, 'Zeig mir etwas');
+        $this->assertSame(AssistantMessage::QUESTION, $session->messages()->where('role', AgentMessage::ASSISTANT)->get()->last()->kind);
+        $this->assertCount(1, $this->fake->calls, 'Nach der Rückfrage keine weitere Anfrage.');
+
+        $this->ask($user, 'Buchungen', $session);
+        $messages = $this->fake->calls[1]['messages'];
+        $this->assertSame('q1', $messages[2]->toolResults()[0]->toolUseId, 'Ergebnis der Rückfrage vor der Antwort der Person.');
+        $this->assertSame('Buchungen', $messages[3]->text());
+    }
+
+    public function test_a_turn_stops_at_the_limit_and_errors_are_not_sent_again(): void
+    {
+        config(['ai.agent.max_model_calls' => 2]);
+        $user = $this->person();
+        $this->fake->tool('pages')->tool('pages');
+
+        $session = $this->ask($user, 'Endlos');
+
+        $this->assertStringContainsString('last step', implode("\n", array_column($this->fake->calls[1]['system'], 'text')));
+        $this->assertSame(AssistantMessage::ERROR, $this->last($session)->kind);
+        $this->assertSame(__('assistant_chat.errors.limit'), $this->last($session)->toAgentMessage()->text());
+
+        $this->fake->fail()->text('Wieder da.');
+        $this->ask($user, 'Nochmals', $session);
+        $this->assertSame(AssistantMessage::ERROR, $this->last($session->refresh())->kind, 'Netzwerkfehler als Meldung.');
+        $this->ask($user, 'Und jetzt?', $session);
+        foreach ($this->fake->calls[3]['messages'] as $message) {
+            $this->assertNotContains(__('assistant.errors.failed'), [$message->text()], 'Meldungen von SAFT gehen nicht ans Modell.');
+        }
+        $this->assertSame(AssistantMessage::ANSWER, $this->last($session->refresh())->kind);
+    }
+
+    public function test_links_point_to_pages_of_the_menu_and_unknown_keys_become_text(): void
+    {
+        $user = $this->person();
+        $path = array_key_first(app(PersonMenu::class)->entries($user));
+        $html = $this->assistant()->html($user, '1. Öffnen Sie [die Seite](page:'.PersonMenu::key($path).'). 2. [Erfunden](page:zzzzzzzz) und [aussen](https://example.com).');
+
+        $this->assertStringContainsString('<a href="'.e($path).'" data-assistant-page>die Seite</a>', $html);
+        $this->assertStringNotContainsString('zzzzzzzz', $html);
+        $this->assertStringNotContainsString('example.com', $html);
+    }
+
+    public function test_sessions_belong_to_the_person_and_their_app(): void
+    {
+        $user = $this->person();
+        $session = $this->ask($user, 'Hallo');
+        $other = $this->person();
+
+        $this->expectException(BusinessRuleException::class);
+        $this->assistant()->ask($other, $session, 'Fremde Sitzung');
+    }
+
+    public function test_chat_asks_drives_the_turn_and_offers_the_options_of_a_question(): void
+    {
+        $user = $this->person();
+        $this->fake->tool('ask_user', ['question' => 'Welche Tabelle?', 'options' => ['Buchungen']]);
+
+        $chat = Livewire::test(AssistantChat::class)
+            ->assertSee(__('assistant_chat.intro'))
+            ->set('question', 'Zeig mir etwas')
+            ->call('ask')
+            ->assertSeeHtml('data-assistant-working');
+
+        $session = AssistantSession::query()->ownedBy($user)->sole();
+        $item = WorkItem::query()->findOrFail($session->work_item_id);
+
+        while ($item->isOpen()) {
+            $item = app(WorkRunner::class)->advance($item, 60);
+        }
+
+        $chat->call('poll')->assertSee('Welche Tabelle?')->assertSeeHtml('data-assistant-option');
+
+        // Gleiche Schritte einer Antwort zusammengefasst.
+        $this->fake->tool('pages')->tool('pages')->text('Gut.');
+        $this->ask($user, 'Und das Menü?', $session);
+        $chat->call('poll')->assertSee(__('assistant_chat.tools.pages').' (2×)');
+
+        $this->fake->text('Gut.');
+        $chat->call('answer', 'Buchungen');
+        $item = WorkItem::query()->findOrFail($session->refresh()->work_item_id);
+
+        while ($item->isOpen()) {
+            $item = app(WorkRunner::class)->advance($item, 60);
+        }
+
+        $this->assertSame('Buchungen', $session->messages()->where('role', AgentMessage::USER)->get()->last()->toAgentMessage()->text());
+
+        // Fremde Sitzungen lassen sich weder öffnen noch löschen.
+        $this->actingAs($this->person());
+        Livewire::test(AssistantChat::class)->call('open', $session->id)->assertSet('sessionId', null)->call('delete', $session->id);
+        $this->assertModelExists($session);
+    }
+
+    public function test_chat_without_permission_shows_a_note(): void
+    {
+        $this->person(['data.buchungen.view']);
+
+        Livewire::test(AssistantChat::class)->assertSeeHtml('data-assistant-unavailable');
+    }
+}

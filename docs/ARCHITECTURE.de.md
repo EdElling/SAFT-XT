@@ -1063,6 +1063,15 @@ durch Nr. n“ markiert.
     keinen Modus des Agenten hat, arbeitet mit den Formularen wie heute. Ein Modus „System“ (Benutzer, Rollen,
     Sicherung) bleibt zurückgestellt; persönliche Dokumentvorlagen sind ein eigenes Thema (B-212,
     EdElling/SAFT-XT-planung#162).
+    *Nachtrag A1a* (06.12.2026, EdElling/SAFT-XT-planung#189): Gebaut ist der Modus Daten. Das Recht `assistant.data`
+    (*Assistent: Daten bearbeiten*) gilt je App (Präfix `assistant.` in `PermissionScopes::APP`, Bereich „Assistent“ im
+    Rollenformular, Migration 126); `assistant.design` folgt mit dem Modus Gestalten. Sitzungen (`assistant_sessions`,
+    `assistant_messages`) gehören Person und App, ein anderer Modus oder eine andere App öffnet sie nicht
+    (`app-scoped-models.json`, Stufe `person`). Der Chat ist ein zweiter Reiter im Fenster hinter **?** neben der Hilfe
+    und übernimmt damit das Seitenfenster aus B-211 (EdElling/SAFT-XT-planung#161); die Assistenten der drei Formulare
+    folgen in v0.16.0. Zusätzlich zum Recht gilt der Hauptschalter der KI. Abweichung: Alte Sitzungen löscht keine
+    eigene Aufgabe, sondern die System-Aufgabe der Hilfe-Unterhaltungen mit derselben Frist (umbenannt in
+    „Hilfe-Unterhaltungen und Assistent-Sitzungen aufräumen“).
 
 52. **Eine Auswahlsprache: die Formelbedingung, Vorfilter in der Datenbank, Nachfilter in PHP** (04.12.2026, B-142,
     PROCESSES.md Frage 22, FORMULA_SPEC §16; umgesetzt in P1a). Wo eine **Menge** von Datensätzen bestimmt wird
@@ -1183,6 +1192,13 @@ durch Nr. n“ markiert.
     mit ihrer Bezeichnung; dieselben Sätze zeigt der Startdialog. Bedingungen ganz in Worten sind B-222
     (EdElling/SAFT-XT-planung#177). Abweichung (8): `ProcessDefinition` stand in Teil 1 mit einer Testmethode in
     `app-scoped-models.json`; seit Teil 2 prüft `ProcessDefinitionBoundaryTest` sie über die Resource (Nr. 60).
+    *Nachtrag A1a* (06.12.2026, EdElling/SAFT-XT-planung#189): Der Projektor ist noch nicht gebaut. Die Werkzeuge der
+    ersten Etappe (`schema`, `pages`, `validate`, `ask_user`) sind keine Befehle des Katalogs, sondern Sichten für das
+    Modell auf Datenmodell, Menü und Prüfergebnis; sie liefern keine Datensatzwerte und stehen deshalb ausserhalb des
+    `ApiManifest`. Die einzige Verweisform in der Antwort ist bisher der Seitenlink `[Text](page:KEY)`: `KEY` ist der
+    Kurzschlüssel eines Menüeintrags der Person (`PersonMenu::key`), `DataAssistant::html()` setzt Pfad und Bezeichnung
+    ein, unbekannte Schlüssel und Links nach aussen werden Text. Karten über Kennungen, Sprunglinks und die Schwelle aus
+    Nr. 61 kommen mit A1b.
 
 54. **Das Modell übersetzt, SAFT führt aus; freigegeben wird ein eingefrorenes Objekt** (04.12.2026, B-051,
     AI_AGENTS.md §5.1 und §9 Vorschläge 1 und 5; gilt für die bestehenden Assistenten schon heute, für den Agenten ab
@@ -1236,6 +1252,13 @@ durch Nr. n“ markiert.
     Lesestellen der vom Assistenten aufgerufenen Befehle stehen mit `scope: person` in `read-sites.json` (Nr. 24). Der
     Akteur „deklarierte Wirkung“ (Nr. 49) ist dem Modus Daten verschlossen (Nr. 51). Jeder Aufruf steht mit Person,
     Befehl und Ergebnis in Kurzform im Protokoll der Sitzung.
+    *Nachtrag A1a* (06.12.2026, EdElling/SAFT-XT-planung#189): Die Werkzeuge lesen mit den Rechten der Person, auch in
+    der Rollen-Simulation: Tabellen über `DataAccess::current` und `PersonSchema`, das Menü über `PersonMenu` (beide aus
+    dem Hilfe-Assistenten herausgelöst und dort weiter genutzt); eine Tabelle ohne Leserecht ist für das Modell
+    `unknown_table`. `ArchitectureTest::test_the_assistant_never_bypasses_permissions` verbietet unter `app/Ai` das
+    Abschalten von Rechten oder Zeilenrechten. Das Protokoll der Sitzung sind die Blöcke in `assistant_messages`
+    (Werkzeugaufruf und Ergebnis); die Oberfläche zeigt daraus die Schritte. Neue Lesestellen über `DynamicRecord` gibt
+    es in A1a nicht.
 
 57. **SAFT treibt die Werkzeugschleife; der Anbieter steht hinter einem neutralen Vertrag** (04.12.2026, B-051,
     AI_AGENTS.md §5.6, §7, V1 und §9 Vorschlag 9 zum Teil; umgesetzt ab A1). Die Schleife „Modell → Werkzeuge →
@@ -1253,6 +1276,15 @@ durch Nr. n“ markiert.
     (EdElling/SAFT-XT-planung#48). Ebenso offen bleibt die lokale Verarbeitung von Dokumenten (AI_AGENTS.md §9
     Vorschlag 8). Die Schleife muss mit einer Textantwort statt eines Werkzeugaufrufs umgehen können; Eingaben jedes
     Werkzeugaufrufs werden gegen das Schema geprüft, bevor der Befehl läuft.
+    *Nachtrag A1a* (06.12.2026, EdElling/SAFT-XT-planung#189): Gebaut wie beschrieben in `App\Ai\Agent`: Blöcke,
+    `AgentMessage`, `AgentReply`, Vertrag `AgentClient` mit `AnthropicAgentClient` (direkt, Bedrock, Vertex). Eine Runde
+    ist die Arbeit `AssistantTurnWork` (`assistant_turn`); jeder Schritt ist ein Modellaufruf mit den Werkzeugen danach
+    (`AgentLoop::step`). Grenzen in `config/ai.php` unter `agent`: höchstens 8 Modellaufrufe und 20 Werkzeugaufrufe je
+    Runde, als Verlauf die letzten 10 Fragen; ohne `.env`-Variable. Eingaben prüft der `SchemaValidator`; Fehler gehen
+    als Werkzeugergebnis mit Code an das Modell (`invalid_input`, `unknown_tool`, `forbidden`, Code der
+    `BusinessRuleException`). Eine Textantwort beendet die Runde, `ask_user` ebenso mit einer Rückfrage; Verweigerung,
+    abgeschnittene Antwort und Anbieterfehler werden eine Fehlermeldung in der Sitzung, die nicht in den Verlauf geht.
+    Das Tageslimit zählt eine Runde als eine Anfrage; Tokenbudget je Sitzung und Modell je Werkzeug folgen mit A1b.
 
 58. **Der Web-Cron ist ein weiterer Auslöser, kein eigener Mechanismus** (05.12.2026, B-117). Für Hosting ohne
     Cron-Dienst ruft ein externer Dienst `/web-cron` auf. Die Adresse tut dasselbe wie der Cron-Eintrag:

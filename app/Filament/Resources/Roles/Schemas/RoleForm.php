@@ -39,7 +39,7 @@ class RoleForm
 {
     /** Bereiche der Funktionsrechte; der Schlüssel der Sprachdatei ersetzt Punkte durch Unterstriche. */
     /** Bereiche der allgemeinen Rechte von SAFT selbst (ohne data.* und ohne Plugins). */
-    public const array RESOURCES = ['users', 'roles', 'menus', 'activity_log', 'identity_providers', 'settings.auth', 'settings.app', 'widgets', 'custom_tables', 'database_connections', 'table_connector', 'reports', 'report_links', 'documents', 'tasks', 'work', 'plugins', 'apps', 'help', 'system_log', 'processes'];
+    public const array RESOURCES = ['users', 'roles', 'menus', 'activity_log', 'identity_providers', 'settings.auth', 'settings.app', 'widgets', 'custom_tables', 'database_connections', 'table_connector', 'reports', 'report_links', 'documents', 'tasks', 'work', 'plugins', 'apps', 'help', 'system_log', 'processes', 'assistant'];
 
     /**
      * Rolle (mit App) oder Profil (ohne App, Nr. 35). Seit B-220 entscheidet nicht mehr die App-Auswahl, was entsteht:

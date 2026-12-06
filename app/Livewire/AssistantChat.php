@@ -1,0 +1,229 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Livewire;
+
+use App\Ai\Agent\AgentMessage;
+use App\Ai\Agent\AgentMode;
+use App\Ai\Agent\Blocks\TextBlock;
+use App\Ai\Agent\Blocks\ToolUseBlock;
+use App\Ai\Agent\DataAssistant;
+use App\Ai\Tools\AskUserTool;
+use App\Apps\CurrentApp;
+use App\Exceptions\BusinessRuleException;
+use App\Models\AssistantMessage;
+use App\Models\AssistantSession;
+use App\Models\User;
+use App\Models\WorkItem;
+use App\Tasks\Types\HelpConversationsPruneTask;
+use App\Work\WorkRunner;
+use App\Work\WorkService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Lang;
+use Livewire\Component;
+
+/**
+ * „Assistent · Daten“ im seitlichen Fenster hinter „?“ (Reiter neben der Hilfe, B-051 A1a, nimmt B-211 Punkt 3 auf):
+ * Sitzungen der Person in der aktuellen App, Verlauf mit Schritten, Rückfrage mit Knöpfen, Eingabe. Solange eine Runde
+ * läuft, fragt die Ansicht alle 2 s nach und treibt die Arbeit wie WorkProgress (startende Person, ohne Queue-Worker).
+ */
+final class AssistantChat extends Component
+{
+    public ?int $sessionId = null;
+
+    public string $question = '';
+
+    public ?string $error = null;
+
+    private function user(): User
+    {
+        $user = auth()->user();
+        abort_unless($user instanceof User, 403);
+
+        return $user;
+    }
+
+    private function assistant(): DataAssistant
+    {
+        return app(DataAssistant::class);
+    }
+
+    private function session(): ?AssistantSession
+    {
+        return $this->sessionId === null ? null : $this->sessions()->find($this->sessionId);
+    }
+
+    /** @return Builder<AssistantSession> Sitzungen der Person im Modus Daten in der aktuellen App */
+    private function sessions(): Builder
+    {
+        $user = $this->user();
+
+        return AssistantSession::query()->ownedBy($user)->where('mode', AgentMode::Data->value)
+            ->where('app_id', app(CurrentApp::class)->id($user));
+    }
+
+    public function ask(): void
+    {
+        $this->send($this->question);
+    }
+
+    /** Vorgeschlagene Antwort auf eine Rückfrage (Knopf). */
+    public function answer(string $option): void
+    {
+        $this->send($option);
+    }
+
+    private function send(string $text): void
+    {
+        $this->error = null;
+
+        try {
+            $session = $this->assistant()->ask($this->user(), $this->session(), $text);
+        } catch (BusinessRuleException $e) {
+            $this->error = $e->getMessage();
+
+            return;
+        }
+
+        $this->sessionId = $session->id;
+        $this->question = '';
+    }
+
+    /** Alle 2 s, solange eine Runde läuft: die Arbeit ein Zeitbudget lang treiben (wie WorkProgress). */
+    public function poll(WorkRunner $runner): void
+    {
+        $item = ($session = $this->session()) === null ? null : $this->assistant()->openWork($session);
+
+        if ($item !== null && $item->user_id === $this->user()->id && ! WorkService::queueDriver()) {
+            $runner->advance($item, WorkProgress::budget(), interactive: true);
+        }
+    }
+
+    public function open(int $id): void
+    {
+        $this->sessionId = $this->sessions()->whereKey($id)->value('id');
+        $this->error = null;
+    }
+
+    public function newConversation(): void
+    {
+        $this->sessionId = null;
+        $this->question = '';
+        $this->error = null;
+    }
+
+    public function delete(int $id): void
+    {
+        $session = $this->sessions()->whereKey($id)->first();
+
+        if ($session !== null && $this->assistant()->openWork($session) === null) {
+            $session->delete();
+        }
+
+        if ($this->sessionId === $id) {
+            $this->newConversation();
+        }
+    }
+
+    public function render(): View
+    {
+        $user = $this->user();
+        $available = $this->assistant()->availableFor($user);
+        $session = $available ? $this->session() : null;
+        $work = $session === null ? null : $this->assistant()->openWork($session);
+
+        return view('livewire.assistant-chat', [
+            'available' => $available,
+            'conversations' => $available ? $this->sessions()->latest('updated_at')->limit(30)->get(['id', 'title', 'updated_at']) : collect(),
+            'conversationId' => $this->sessionId,
+            'messages' => $session === null ? [] : $this->entries($user, $session, $work === null),
+            'current' => $session,
+            'working' => $work !== null,
+            'progress' => $work === null ? null : $this->progress($work),
+            'retentionDays' => HelpConversationsPruneTask::activeDays(),
+        ]);
+    }
+
+    /**
+     * Verlauf für die Anzeige: Fragen der Person, Antworten als HTML mit den Schritten davor, Rückfragen mit Knöpfen
+     * (nur die letzte und nur, solange keine Runde läuft), Fehler. Werkzeugergebnisse zeigt die Ansicht nicht.
+     *
+     * @return list<array{role: string, text?: string, html?: string, steps?: list<string>, question?: string, options?: list<string>, active?: bool}>
+     */
+    private function entries(User $user, AssistantSession $session, bool $idle): array
+    {
+        $entries = [];
+        $steps = [];
+        $messages = $session->messages()->get();
+
+        foreach ($messages as $i => $message) {
+            $agent = $message->toAgentMessage();
+
+            if ($message->kind === AssistantMessage::ERROR) {
+                $entries[] = ['role' => 'error', 'text' => $agent->text()];
+                $steps = [];
+
+                continue;
+            }
+
+            if ($message->role === AgentMessage::USER) {
+                if (($agent->blocks[0] ?? null) instanceof TextBlock) {
+                    $entries[] = ['role' => 'user', 'text' => $agent->text()];
+                }
+
+                continue;
+            }
+
+            foreach ($agent->toolUses() as $use) {
+                if ($use->name !== AskUserTool::NAME) {
+                    $steps[] = Lang::has($key = 'assistant_chat.tools.'.$use->name) ? __($key) : $use->name;
+                }
+            }
+
+            $text = trim($agent->text());
+            $ask = collect($agent->toolUses())->first(static fn (ToolUseBlock $use): bool => $use->name === AskUserTool::NAME);
+
+            if ($text === '' && $ask === null) {
+                continue;
+            }
+
+            $entries[] = array_filter([
+                'role' => 'assistant',
+                'html' => $text === '' ? null : $this->assistant()->html($user, $text),
+                'steps' => self::counted($steps),
+                'question' => $ask?->input['question'] ?? null,
+                'options' => $ask === null ? null : array_values(array_map('strval', (array) ($ask->input['options'] ?? []))),
+                'active' => $ask !== null && $idle && $i === $messages->keys()->last() - 1,
+            ], static fn (mixed $v): bool => $v !== null);
+            $steps = [];
+        }
+
+        if ($steps !== []) {
+            $entries[] = ['role' => 'assistant', 'steps' => self::counted($steps)];
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Gleiche Schritte einer Antwort zusammengefasst: „Bedingung geprüft (2×)“.
+     *
+     * @param  list<string>  $steps
+     * @return list<string>
+     */
+    private static function counted(array $steps): array
+    {
+        return array_map(
+            static fn (string $step, int $count): string => $count > 1 ? __('assistant_chat.step_count', ['step' => $step, 'count' => $count]) : $step,
+            array_keys($counts = array_count_values($steps)),
+            $counts,
+        );
+    }
+
+    private function progress(WorkItem $item): string
+    {
+        return (string) ($item->message ?: __('assistant_chat.working'));
+    }
+}

@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Ai\Tools;
+
+use App\Ai\Agent\AgentContext;
+use App\Commands\DataLevel;
+
+/**
+ * Werkzeuge des Assistenten (AI_AGENTS.md V2, §13.2): gefiltert nach Modus, dann Recht (available()), dann Datenstufe.
+ * Ein Werkzeug über der Höchststufe existiert für das Modell nicht (Nr. 55).
+ */
+final class ToolRegistry
+{
+    /** @var list<class-string<AgentTool>> */
+    public const array TOOLS = [
+        SchemaTool::class,
+        PagesTool::class,
+        ValidateTool::class,
+        AskUserTool::class,
+    ];
+
+    /** @return array<string, AgentTool> Name => Werkzeug */
+    public function for(AgentContext $context, DataLevel $maxLevel): array
+    {
+        $tools = [];
+
+        foreach (self::TOOLS as $class) {
+            $tool = app($class);
+
+            if (in_array($context->mode, $tool->modes(), true) && $tool->dataLevel()->value <= $maxLevel->value && $tool->available($context)) {
+                $tools[$tool->name()] = $tool;
+            }
+        }
+
+        return $tools;
+    }
+}

@@ -1021,6 +1021,15 @@ no. n".
     (no. 19); `TaskType` stays without a person. `process_definitions` gets owner and “shared” following the pattern
     of reports. Whoever has no mode of the agent works with the forms as today. A “system” mode (users, roles,
     backup) stays deferred; personal document templates are a separate topic (B-212, EdElling/SAFT-XT-planung#162).
+    *Addendum A1a* (6 December 2026, EdElling/SAFT-XT-planung#189): Data mode is built. The permission `assistant.data`
+    (*Assistant: work with data*) applies per app (prefix `assistant.` in `PermissionScopes::APP`, area “Assistant” in
+    the role form, migration 126); `assistant.design` follows with design mode. Sessions (`assistant_sessions`,
+    `assistant_messages`) belong to person and app; another mode or another app does not open them
+    (`app-scoped-models.json`, stage `person`). The chat is a second tab in the window behind **?** next to the help and
+    so takes up the side panel from B-211 (EdElling/SAFT-XT-planung#161); the assistants of the three forms follow in
+    v0.16.0. Besides the permission, the AI main switch applies. Deviation: old sessions are not deleted by a task of
+    their own but by the system task of the help conversations with the same period (renamed “Clean up help
+    conversations and assistant sessions”).
 
 52. **One selection language: the formula condition, pre-filter in the database, post-filter in PHP** (4 December
     2026, B-142, PROCESSES.md question 22, FORMULA_SPEC §16; implemented in P1a). Wherever a **set** of records is
@@ -1137,6 +1146,13 @@ no. n".
     start dialog shows the same sentences. Conditions fully in words are B-222 (EdElling/SAFT-XT-planung#177).
     Deviation (8): In part 1 `ProcessDefinition` was in `app-scoped-models.json` with a test method; since part 2
     `ProcessDefinitionBoundaryTest` checks it through the resource (no. 60).
+    *Addendum A1a* (6 December 2026, EdElling/SAFT-XT-planung#189): The projector is not built yet. The tools of the
+    first stage (`schema`, `pages`, `validate`, `ask_user`) are not commands of the catalogue but views for the model on
+    the data model, the menu and the check result; they return no record values and therefore stay outside the
+    `ApiManifest`. So far the only form of reference in the answer is the page link `[text](page:KEY)`: `KEY` is the
+    short key of a menu entry of the person (`PersonMenu::key`), `DataAssistant::html()` inserts path and label, unknown
+    keys and links to the outside become text. Cards via identifiers, jump links and the threshold from no. 61 come with
+    A1b.
 
 54. **The model translates, SAFT executes; what is approved is a frozen object** (4 December 2026, B-051,
     AI_AGENTS.md §5.1 and §9 proposals 1 and 5; already true for the existing assistants, for the agent from A1).
@@ -1188,6 +1204,12 @@ no. n".
     *Consequence:* the read sites of the commands called by the assistant are listed with `scope: person` in
     `read-sites.json` (no. 24). The actor “declared effect” (no. 49) is closed to data mode (no. 51). Every call is
     recorded in the session log with person, command and a short form of the result.
+    *Addendum A1a* (6 December 2026, EdElling/SAFT-XT-planung#189): The tools read with the permissions of the person,
+    also in role simulation: tables through `DataAccess::current` and `PersonSchema`, the menu through `PersonMenu`
+    (both extracted from the help assistant and still used there); a table without read permission is `unknown_table`
+    for the model. `ArchitectureTest::test_the_assistant_never_bypasses_permissions` forbids switching off permissions
+    or row permissions under `app/Ai`. The session log is the blocks in `assistant_messages` (tool call and result); the
+    interface shows the steps from them. A1a adds no read sites through `DynamicRecord`.
 
 57. **SAFT drives the tool loop; the provider sits behind a neutral contract** (4 December 2026, B-051,
     AI_AGENTS.md §5.6, §7, V1 and part of §9 proposal 9; implemented from A1). The loop “model → tools → model” runs
@@ -1204,6 +1226,15 @@ no. n".
     possible but not yet decided; they belong to B-052 (EdElling/SAFT-XT-planung#48). Local processing of documents
     (AI_AGENTS.md §9 proposal 8) also stays open. The loop must cope with a text answer instead of a tool call; the
     input of every tool call is validated against the schema before the command runs.
+    *Addendum A1a* (6 December 2026, EdElling/SAFT-XT-planung#189): Built as described in `App\Ai\Agent`: blocks,
+    `AgentMessage`, `AgentReply`, contract `AgentClient` with `AnthropicAgentClient` (direct, Bedrock, Vertex). A turn
+    is the work `AssistantTurnWork` (`assistant_turn`); every step is one model call with the tools after it
+    (`AgentLoop::step`). Limits in `config/ai.php` under `agent`: at most 8 model calls and 20 tool calls per turn, the
+    last 10 questions as history; no `.env` variable. The `SchemaValidator` checks the input; errors go to the model as
+    a tool result with a code (`invalid_input`, `unknown_tool`, `forbidden`, the code of the `BusinessRuleException`). A
+    text answer ends the turn, as does `ask_user` with a question; refusal, a truncated answer and provider errors
+    become an error message in the session that does not go into the history. The daily limit counts a turn as one
+    request; a token budget per session and a model per tool follow with A1b.
 
 58. **The web cron is one more trigger, not a mechanism of its own** (5 December 2026, B-117). For hosting without
     a cron service, an external service calls `/web-cron`. The address does the same as the cron entry:

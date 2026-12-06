@@ -8,6 +8,7 @@ return [
     'resources' => [
         'system_log' => 'System log',
         'processes' => 'Processes',
+        'assistant' => 'Assistant',
         'users' => 'Users',
         'roles' => 'Roles',
         'menus' => 'Menus',
@@ -47,6 +48,7 @@ return [
         'design' => 'design with AI',
         'backup' => 'back up',
         'assign' => 'assign',
+        'data' => 'work with data',
         'last_login' => 'My last sign-in',
         'my_logins' => 'My sign-ins',
         'my_changes' => 'My recent changes',

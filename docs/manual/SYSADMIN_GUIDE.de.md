@@ -373,6 +373,11 @@ dort leer bleibt, kommt aus der `.env`:
   innerhalb weniger Minuten sind dadurch deutlich günstiger. Die Unterhaltungen liegen in der Datenbank von SAFT
   (Tabellen `ai_help_conversations` und `ai_help_messages`) und werden nicht automatisch gelöscht; jede Person löscht
   ihre eigenen. Ein lokal betriebenes Modell ist vorgesehen, aber noch nicht anschliessbar.
+- **Assistent · Daten:** braucht keine eigene Variable; er nutzt Anbieter, Modell, `AI_TIMEOUT` und das Tageslimit
+  wie oben und gehorcht dem Hauptschalter. Jede Frage läuft als Arbeit **Assistent antwortet** (wie andere lange
+  Arbeiten über den Queue-Worker bzw. im Browser weitergeschoben); ein Schritt darf `AI_TIMEOUT` plus 60 Sekunden
+  dauern. Sitzungen liegen in den Tabellen `assistant_sessions` und `assistant_messages`; die System-Aufgabe
+  **Hilfe-Unterhaltungen und Assistent-Sitzungen aufräumen** löscht alte Sitzungen.
 
 ## 6. Befehlsreferenz (php artisan)
 

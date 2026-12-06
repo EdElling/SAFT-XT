@@ -22,6 +22,7 @@
    - [Je ne vois pas de bouton « Exporter ».](#je-ne-vois-pas-de-bouton--exporter-)
    - [Pour une table, « Nouvel enregistrement » et « Modifier » manquent.](#pour-une-table--nouvel-enregistrement--et--modifier--manquent)
    - [Une app a disparu du sélecteur.](#une-app-a-disparu-du-sélecteur)
+   - [Je ne vois pas l’assistant de données.](#je-ne-vois-pas-lassistant-de-données)
 - [Enregistrements et listes](#enregistrements-et-listes)
    - [Aucune ligne n’apparaît sous une commande.](#aucune-ligne-napparaît-sous-une-commande)
    - [Je ne peux pas supprimer un enregistrement.](#je-ne-peux-pas-supprimer-un-enregistrement)
@@ -140,6 +141,12 @@ activée (Connecteur de tables → Écriture), ou votre rôle n’a pas le droit
 
 L’administration l’a désactivée – p. ex. pour des travaux ou avant de la retirer. Ses données sont conservées ; dès
 qu’elle est réactivée, elle réapparaît comme avant. Renseignez-vous auprès de l’administration.
+
+### Je ne vois pas l’assistant de données.
+
+L’onglet **Assistant · Données** derrière le bouton **?** n’apparaît que si l’IA est configurée et activée et que vous
+avez le droit *Assistant : travailler avec les données* dans l’app actuelle. Le droit vaut par app : si vous changez
+d’app, l’onglet peut manquer. Renseignez-vous auprès de l’administration.
 
 ## Enregistrements et listes
 

@@ -6,6 +6,8 @@ namespace Tests\Feature\Tasks;
 
 use App\Models\AiHelpConversation;
 use App\Models\AiHelpMessage;
+use App\Models\AssistantMessage;
+use App\Models\AssistantSession;
 use App\Models\ScheduledTask;
 use App\Models\TaskRun;
 use App\Models\User;
@@ -55,12 +57,20 @@ class HelpConversationsPruneTaskTest extends TestCase
         $user = User::factory()->create();
         $old = $this->conversation($user, 181);
         $recent = $this->conversation($user, 179);
+        // Sitzungen des Assistenten (B-051 A1a) mit derselben Frist.
+        $oldSession = AssistantSession::query()->create(['user_id' => $user->id, 'mode' => 'data', 'title' => 'Frage', 'language' => 'de']);
+        $oldSession->assistant_messages()->create(['role' => 'user', 'blocks' => [['type' => 'text', 'text' => 'Wie?']]]);
+        $oldSession->forceFill(['updated_at' => now()->subDays(181)])->saveQuietly();
+        $recentSession = AssistantSession::query()->create(['user_id' => $user->id, 'mode' => 'data', 'title' => 'Neu', 'language' => 'de']);
 
         $run = app(TaskRunner::class)->run($this->task(), TaskRun::MANUAL);
 
         $this->assertSame(ScheduledTask::SUCCESS, $run->status);
-        $this->assertSame('1 Hilfe-Unterhaltungen gelöscht.', $run->message);
+        $this->assertSame('1 Hilfe-Unterhaltungen und 1 Assistent-Sitzungen gelöscht.', $run->message);
         $this->assertModelMissing($old);
+        $this->assertModelMissing($oldSession);
+        $this->assertSame(0, AssistantMessage::query()->where('assistant_session_id', $oldSession->id)->count());
+        $this->assertModelExists($recentSession);
         $this->assertSame(0, AiHelpMessage::query()->where('conversation_id', $old->id)->count());
         $this->assertModelExists($recent);
 

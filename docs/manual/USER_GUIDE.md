@@ -153,6 +153,12 @@ other people's or shared devices.
   conversations. Conversations you do not continue for a long time are deleted by SAFT after a period set by the
   administration (default 180 days); the period is shown below the list. AI answers may contain mistakes – the manuals
   are authoritative.
+- **Assistant · Data:** if you have the permission in the current app, the window behind **?** shows a second tab
+  **Assistant · Data**. There you ask about the data of the app, e.g. “How do I find bookings without a receipt?”. The
+  assistant knows the tables and fields you may see and your menu; it answers with an explanation, a guide with links
+  to the matching pages, or a question with answer buttons. Above the answer you see what it looked up for it. It sees
+  no records and changes nothing. You reopen earlier sessions under **Sessions**; they belong to the app in which you
+  started them.
 - The **dashboard** is the start page. The tiles (widgets) are arranged in two columns that grow downwards
   independently; wide tiles follow below across the full width. Which tiles you see is set by the administrator
   through your role; tiles from plugins can be added, e.g. *Warehouse: minimum stock* – they carry the label "Plugin: …" below them, as pages from plugins do below their title; tiles of a plugin only appear in the app the plugin belongs to. You **arrange** them yourself: **"Customize dashboard"** (top right) shows a handle and

@@ -8,6 +8,7 @@ return [
     'resources' => [
         'system_log' => 'Registro di sistema',
         'processes' => 'Processi',
+        'assistant' => 'Assistente',
         'users' => 'Utenti',
         'roles' => 'Ruoli',
         'menus' => 'Menu',
@@ -47,6 +48,7 @@ return [
         'design' => 'progettare con l’IA',
         'backup' => 'eseguire backup',
         'assign' => 'assegnare',
+        'data' => 'lavorare con i dati',
         'last_login' => 'Il mio ultimo accesso',
         'my_logins' => 'I miei accessi',
         'my_changes' => 'Le mie ultime modifiche',

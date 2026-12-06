@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Ai\Agent;
+
+use App\Models\AssistantSession;
+use App\Models\User;
+
+/**
+ * Wer mit dem Assistenten arbeitet, wo und woran (AI_AGENTS.md §13.8 Anforderung 1): Person, App, Modus und Gegenstand
+ * (im Modus Gestalten z. B. Schritt „Datenmodell“ und eine Tabelle). Werkzeuge laufen als diese Person in dieser App
+ * (Nr. 56).
+ */
+final readonly class AgentContext
+{
+    /** @param  array<string, mixed>  $subject */
+    public function __construct(
+        public User $user,
+        public ?int $appId,
+        public AgentMode $mode,
+        public array $subject = [],
+    ) {}
+
+    public static function of(AssistantSession $session, User $user): self
+    {
+        return new self($user, $session->app_id, $session->agentMode(), (array) ($session->context ?? []));
+    }
+}

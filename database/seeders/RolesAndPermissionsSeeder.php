@@ -34,6 +34,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'documents' => ['manage', 'generate'],
         'processes' => ['manage'],
         'help' => ['assistant'],
+        'assistant' => ['data'],
         'system_log' => ['view'],
         'widgets' => [...self::PERSONAL_WIDGETS, 'recent_changes', 'idp_status', 'login_activity', 'users_overview', 'tasks'],
     ];

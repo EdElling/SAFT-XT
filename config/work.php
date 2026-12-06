@@ -7,6 +7,7 @@ use App\Work\Types\AppDesignerCreateWork;
 use App\Work\Types\AppDesignerReportsWork;
 use App\Work\Types\AppDesignerTurnWork;
 use App\Work\Types\AppRestoreWork;
+use App\Work\Types\AssistantTurnWork;
 use App\Work\Types\BulkRecordsWork;
 use App\Work\Types\DocumentsWork;
 use App\Work\Types\ExportWork;
@@ -32,6 +33,7 @@ return [
         NumberBackfillWork::class,
         BulkRecordsWork::class,
         AppDesignerTurnWork::class,
+        AssistantTurnWork::class,
         AppDesignerCreateWork::class,
         AppDesignerReportsWork::class,
         AppBackupWork::class,

@@ -1393,7 +1393,7 @@ devant le libellé.
 | Raccourcir le journal des modifications (système) | conserver le journal des modifications (jours, 365 par défaut) ; conserver les connexions (jours, 90 par défaut) | supprime définitivement les entrées plus anciennes du journal des modifications (chapitre 8) ; désactivée à la livraison, le tableau de bord signale les entrées plus anciennes ; par défaut tous les jours à 03:45 |
 | Nettoyer les travaux (système) | conserver les travaux (jours, 30 par défaut) | supprime les fichiers de résultat des [travaux](#travaux) après 24 heures et les travaux terminés après le nombre de jours réglé ; par défaut toutes les heures à la minute 20 |
 | Nettoyer les sessions (système) | – | supprime les sessions de connexion expirées (plus anciennes que la durée de session, 120 minutes par défaut) de la base de données ou sous forme de fichiers ; remplace le nettoyage que Laravel fait sinon au passage dans les requêtes. Avec des sessions dans Redis ou Memcached « ignorée », elles y expirent d’elles-mêmes ; par défaut toutes les heures à la minute 40 |
-| Nettoyer les conversations d’aide (système) | Conserver les conversations (jours, 180 par défaut) | supprime les conversations avec l’[assistant d’aide](#assistant-daide) qui n’ont plus été poursuivies ni renommées depuis aussi longtemps, avec leurs messages ; tant que la tâche est active, la fenêtre d’aide indique le délai sous la liste ; par défaut chaque jour à 03:50 |
+| Nettoyer les conversations d’aide et les sessions de l’assistant (système) | Conserver les conversations (jours, 180 par défaut) | supprime les conversations avec l’[assistant d’aide](#assistant-daide) et les sessions de l’assistant de données qui n’ont plus été poursuivies ni renommées depuis aussi longtemps, avec leurs messages ; tant que la tâche est active, la fenêtre d’aide indique le délai sous la liste ; par défaut chaque jour à 03:50 |
 | Sauvegarder la base de données (système) | sauvegarder aussi les fichiers des champs de fichiers (activé par défaut) | sauvegarde comme `php artisan db:backup` vers `storage/backups`, les fichiers des champs de fichiers en ZIP à côté (seulement s’ils se trouvent sur le serveur) ; en cas d’échec, l’exécution en indique la raison et la cloche avertit les super-admins ; par défaut tous les jours à 02:30 |
 | Nettoyer les sauvegardes (système) | conserver les sauvegardes (jours, 14 par défaut) ; conserver au moins (3 par défaut) | supprime les sauvegardes plus anciennes dans `storage/backups` (une sauvegarde et son ZIP comptent pour une), les plus récentes restent toujours ; par défaut tous les jours à 02:45 |
 | Sauvegarder l’app | app (vide : toutes les apps actives) ; sauvegarder aussi les fichiers (activé par défaut) ; conserver au moins (7 par défaut) ; conserver les sauvegardes (jours, 30 par défaut) | sauvegarde les données de chaque app séparément vers `storage/backups/apps` ([sauvegardes par app](#15-apps-applications-métier)) ; pendant la sauvegarde, l’app est en lecture seule ; si elle est verrouillée ou si un import ou un autre travail d’écriture y est en cours, elle est ignorée et sauvegardée à la prochaine échéance ; par défaut une tâche pour toutes les apps, tous les jours à 02:50, modifiable et supprimable |
@@ -1531,6 +1531,7 @@ proposer : le résultat arrive dans l’éditeur ou le formulaire, y est contrô
 | **Tables** | Concepteur de tables : « Décrire la table » à la création, **Adapter avec l’IA** pour les tables existantes | Concepteur de tables : utiliser l’assistant | nouvelle table avec app (nommée dans le texte, sinon celle choisie ; si les deux manquent, il demande), groupe de menu de cette app, icône, champs, types (y compris champs de fichiers avec types, taille et nombre), options de sélection, liaisons vers des tables existantes, champs calculés avec formule (dans le même enregistrement, p. ex. `round(quantite * prix, 2)`), règles de champ (minimum/maximum, longueur, e-mail, URL) et libellés dans les quatre langues. Pour les tables existantes sous forme de conversation (dialogue avec historique ; questions et remarques y apparaissent, un autre souhait affine la proposition, **Appliquer** l’exécute, **Recommencer** vide l’historique) : nouveaux champs – aussi calculés avec conditions et sommes sur les tables enfants, p. ex. « nombre de lignes au-delà de 2 pièces » = `sum(lignes.quantite > 2)`, et avec le résultat *Date* ou *Date et heure*, p. ex. « Échéance » = `add_days(date_facture, 30)`, « Première leçon » = `min(lecons.date)` ou « Durée du cours en jours » = `days_between(debut, fin) + 1` (dans l’aperçu « Calculé, Date » ; il ne propose pas `today()` ni `now()` pour les champs calculés, « en retard » relève d’une analyse) ; chaque formule est vérifiée comme à la main avant d’être proposée, y compris sa concordance avec le type de résultat –, une autre icône sur demande, libellés, obligatoire/unique/recherchable/triable, options de sélection supplémentaires, champs affichés des liaisons, définir ou supprimer des règles de champ et nouvelles règles de table (p. ex. « date de livraison pas avant la date de commande »). Une règle sur les deux mêmes champs remplace l’existante ; les règles contradictoires ou jamais remplissables ne sont pas proposées – l’assistant explique pourquoi. Changer de type, renommer, supprimer, modifier ou supprimer des règles existantes et les messages de règles propres restent manuels. L’assistant propose des **descriptions de champs** pour les nouveaux champs dont le libellé ne parle pas de lui-même, et les ajoute ou les modifie sur demande pour les champs existants (« Décris les champs ») – dans la langue dans laquelle vous écrivez ; les autres langues affichent ce texte jusqu’à ce que vous les complétiez à la main |
 | **Modèles de documents** | Créer ou modifier un modèle de document, champ « Décrire le modèle » | Documents : utiliser l’assistant (droit d’app) | écrit ou, sur demande, modifie destinataire, contenu (HTML avec espaces réservés) et nom de fichier, à la création aussi le nom ; n’utilise que les champs de la table de base, de ses liaisons et tables enfants et ne calcule jamais lui-même (les totaux viennent de champs calculés) ; pose des questions. Jamais le papier à lettres (voir [chapitre 16](#16-documents)) |
 | **Aide** | bouton **?** dans l’en-tête ; **Documentation** › onglet **Assistant IA** | Aide : utiliser l’assistant | répond aux questions sur l’utilisation à partir des manuels que la personne peut voir, avec renvois aux sections ; ne propose rien et ne modifie rien |
+| **Assistant · Données** | bouton **?** dans l’en-tête, onglet **Assistant · Données** | Assistant : travailler avec les données (droit d’app) | répond aux questions sur les données de l’app actuelle à partir du modèle de données et du menu, vérifie des conditions et des formules, donne des guides avec liens vers les pages ; ne voit aucun enregistrement et ne modifie rien (section *Assistant · Données* ci-dessous) |
 
 ### Configuration
 
@@ -1541,7 +1542,7 @@ proposer : le résultat arrive dans l’éditeur ou le formulaire, y est contrô
 
    | Réglage | Signification |
    |---|---|
-   | **Activer l’assistant IA** | interrupteur principal pour les assistants de rapports, de tables et de modèles de documents |
+   | **Activer l’assistant IA** | interrupteur principal pour les assistants de rapports, de tables et de modèles de documents et l’assistant de données |
    | **Fournisseur, modèle** | Anthropic, Amazon Bedrock ou Google Vertex AI ; ID du modèle, p. ex. `claude-opus-5-5` (pour Bedrock avec le préfixe `anthropic.`). Sans saisie, le fichier `.env` s’applique |
    | **Profondeur de réflexion** | faible, moyenne (par défaut), élevée – plus élevée est plus approfondie, mais plus lente et plus chère |
    | **Clé API** | enregistrée chiffrée et plus jamais affichée ; la laisser vide la conserve, « Supprimer la clé enregistrée » la retire. Elle apparaît masquée dans le journal des modifications |
@@ -1555,7 +1556,8 @@ proposer : le résultat arrive dans l’éditeur ou le formulaire, y est contrô
    enregistrer.
 4. **Attribuer les droits :** *Rapports : utiliser l’assistant*, *Concepteur de tables : utiliser l’assistant* ou
    *Documents : utiliser l’assistant* (par app) aux rôles souhaités.
-   Pour l’assistant d’aide : *Aide : utiliser l’assistant*.
+   Pour l’assistant d’aide : *Aide : utiliser l’assistant*. Pour l’assistant de données : *Assistant : travailler avec
+   les données* via un rôle de l’app (ou un profil pour toutes les apps).
 5. **Limite par personne** (facultatif) : sous **Utilisateurs**, dans le champ **Demandes IA par jour** – vide =
    valeur standard, 0 = bloqué. La limite vaut pour tous les assistants ensemble.
 
@@ -1573,6 +1575,10 @@ proposer : le résultat arrive dans l’éditeur ou le formulaire, y est contrô
   dire quel droit manque – dans la simulation de rôle ceux du rôle simulé) et son **menu** (chemins et adresses des
   entrées qu’elle voit) ; avec l’interrupteur ci-dessus, en plus le
   modèle de données comme pour l’assistant de rapports.
+- **Assistant · Données :** la question, les dix dernières questions de la session avec les résultats de ses outils,
+  la description et le manuel de l’app, sur demande le modèle de données de l’app comme pour l’assistant de rapports
+  (avec descriptions des champs), les libellés des entrées du menu de la personne et le résultat des conditions
+  vérifiées (valide ou texte d’erreur).
 - **Ne sont jamais transmis** les enregistrements, les résultats des rapports, les données des utilisateurs ni les
   données d’accès.
 - Au-dessus du champ de saisie, les personnes voient à quel fournisseur leur description est envoyée.
@@ -1614,13 +1620,40 @@ personne ne voit pas, ainsi que les liens externes. Si quelque chose ne figure p
 
 - **Les conversations** sont enregistrées et peuvent être rouvertes, poursuivies et supprimées ; chaque personne ne voit
   que les siennes. Seuls les six derniers messages sont envoyés au modèle, les manuels sont mis en cache. La tâche
-  système **Nettoyer les conversations d’aide** supprime les conversations après 180 jours sans modification (réglable
+  système **Nettoyer les conversations d’aide et les sessions de l’assistant** supprime les conversations après 180 jours sans modification (réglable
   sous [Tâches planifiées](#12-tâches-planifiées)) ; la fenêtre d’aide indique le délai.
 - **Droits :** les droits de la personne s’appliquent – aussi dans la **simulation de rôle** : si le rôle simulé n’a pas
   le droit *Aide : utiliser l’assistant*, le bouton manque ; sinon l’assistant voit les manuels et les tables de ce
   rôle. Les conversations et la limite journalière appartiennent à la personne réelle.
 - **Plugins :** l’assistant ne connaît les règles de validation et champs des plugins, via le modèle de données, que
   par leur nom, pas leur règle exacte.
+
+### Assistant · Données
+
+L’assistant de données aide à travailler avec les enregistrements de l’app actuelle, p. ex. « Comment trouver les
+écritures sans justificatif ? ». Il est un onglet à côté de l’aide dans la fenêtre derrière le bouton **?** lorsque
+l’IA est configurée, que l’interrupteur principal est activé et que la personne a le droit *Assistant : travailler avec
+les données* dans l’app actuelle.
+
+- **Ce qu’il sait faire :** il lit le modèle de données de l’app dans la mesure où la personne peut voir les tables
+  (avec descriptions des champs) ainsi que son menu, vérifie des conditions et des formules comme une saisie manuelle et
+  répond par une explication, un **guide** en étapes avec liens vers des pages de son menu ou une **question** avec des
+  réponses proposées sous forme de boutons. Au-dessus de la réponse figurent les étapes effectuées (p. ex. « Modèle de
+  données lu », « Condition vérifiée (2×) »). SAFT retire les liens vers des pages inexistantes ou que la personne ne
+  voit pas ainsi que les liens externes.
+- **Ce qu’il ne sait pas faire :** il ne voit aucun enregistrement et ne modifie rien. Les nombres et les liens vers
+  une vue de données filtrée suivront dans une version ultérieure. L’onglet Aide répond aux questions sur l’utilisation
+  de SAFT.
+- **Déroulement :** chaque question est un tour exécuté comme travail **L’assistant répond** (visible sous
+  **Travaux**). Le modèle appelle des outils ; SAFT vérifie chaque saisie et exécute l’outil avec les droits de la
+  personne jusqu’à obtenir une réponse. Un tour comprend au plus 8 requêtes au modèle et 20 appels d’outils ; au-delà,
+  il se termine par un message. La limite journalière compte un tour comme une requête.
+- **Les sessions** appartiennent à la personne et à l’app dans laquelle elles ont commencé ; elles peuvent être
+  rouvertes, poursuivies et supprimées sous **Sessions**. La tâche système **Nettoyer les conversations d’aide et les
+  sessions de l’assistant** les supprime avec le même délai que les conversations d’aide.
+- **Droits :** les droits de la personne dans l’app s’appliquent, aussi dans la **simulation de rôle** ; il n’existe
+  pas de règle particulière pour le super-admin au-delà de ses droits. L’administration de l’app attribue le droit
+  *Assistant : travailler avec les données* via ses rôles.
 
 ### Journal et coûts
 

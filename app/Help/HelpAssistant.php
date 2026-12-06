@@ -8,6 +8,8 @@ use App\Ai\AiConfig;
 use App\Ai\AiUsage;
 use App\Ai\ChatClient;
 use App\Ai\ChatReply;
+use App\Ai\PersonMenu;
+use App\Ai\PersonSchema;
 use App\Apps\CurrentApp;
 use App\Documentation\Documentation;
 use App\DynamicData\DataPermissions;
@@ -15,15 +17,9 @@ use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\Roles\Schemas\RoleForm;
 use App\Models\AiHelpConversation;
 use App\Models\AiHelpMessage;
-use App\Models\CustomTable;
 use App\Models\User;
-use App\Navigation\MenuNavigationBuilder;
-use App\Plugins\Context\SchemaExporter;
-use App\Plugins\Context\SchemaMarkdown;
 use App\Settings\AppSettings;
 use App\Support\AppLocale;
-use Filament\Navigation\NavigationBuilder;
-use Filament\Navigation\NavigationItem;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
@@ -250,75 +246,16 @@ final class HelpAssistant
         return implode("\n", $lines);
     }
 
-    /**
-     * Menü der Person, wie es die Seitenleiste zeigt (Rechte, Rollen-Simulation, ausgeschaltete Plugins): Adresse ohne
-     * Server => „Gruppe › Eintrag“.
-     *
-     * @return array<string, string>
-     */
+    /** @return array<string, string> Menü der Person: Adresse => „Gruppe › Eintrag“ */
     private function menu(User $user): array
     {
-        $entries = [];
-        $add = function (NavigationItem $item, string $prefix) use (&$add, &$entries): void {
-            $label = trim($prefix.strip_tags((string) $item->getLabel()));
-
-            // Unterpunkte zuerst: Ein Untermenü trägt die Adresse seiner ersten Seite, die so ihren vollen Pfad behält
-            // („Administration › Benutzer und Zugriff › Benutzer“ statt nur des Untermenüs).
-            foreach ($item->getChildItems() as $child) {
-                $add($child, $label.' › ');
-            }
-
-            $url = $item->getUrl();
-
-            if (is_string($url) && $url !== '') {
-                $parts = parse_url($url);
-                $path = ($parts['path'] ?? '/').(isset($parts['query']) ? '?'.$parts['query'] : '');
-                $entries[$path] ??= $label;
-            }
-        };
-
-        foreach (app(MenuNavigationBuilder::class)->build(new NavigationBuilder, $user)->getNavigation() as $group) {
-            $prefix = filled($group->getLabel()) ? strip_tags((string) $group->getLabel()).' › ' : '';
-
-            foreach ($group->getItems() as $item) {
-                $add($item, $prefix);
-            }
-        }
-
-        return $entries;
+        return app(PersonMenu::class)->entries($user);
     }
 
-    /** Tabellen mit Leserecht als kompakte Beschreibung; Werte von Auswahlfeldern nur, wenn freigegeben. */
+    /** Tabellen der aktuellen App mit Leserecht als kompakte Beschreibung (B-107); Auswahlwerte nur, wenn freigegeben. */
     private function schema(User $user): string
     {
-        $exporter = app(SchemaExporter::class);
-        $schema = $exporter->export();
-        // Nur Tabellen der aktuellen App (B-107) – wie Menü und Handbücher.
-        $appId = app(CurrentApp::class)->id($user);
-        $inApp = $appId === null ? [] : CustomTable::query()->where('app_id', $appId)->pluck('name')->all();
-        $schema['tables'] = array_values(array_filter(
-            $schema['tables'],
-            static fn (array $t): bool => ($t['is_active'] ?? true) && in_array((string) $t['name'], $inApp, true)
-                && $user->can(DataPermissions::name((string) $t['name'], 'view')),
-        ));
-
-        if ($schema['tables'] === []) {
-            return '';
-        }
-
-        if (! $this->settings->ai_send_choices) {
-            foreach ($schema['tables'] as &$table) {
-                foreach ($table['fields'] as &$field) {
-                    if (($field['type'] ?? null) === 'select' && is_array($field['options'] ?? null)) {
-                        unset($field['options']['options']);
-                    }
-                }
-                unset($field);
-            }
-            unset($table);
-        }
-
-        return app(SchemaMarkdown::class)->tables($schema);
+        return app(PersonSchema::class)->markdown($user, app(CurrentApp::class)->id($user));
     }
 
     /** @param  array{title?: string, path?: string}|null  $page */

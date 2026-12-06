@@ -17,6 +17,7 @@
         {"model": "App\\Models\\AppDraft", "permission": "apps", "app_from": "column", "stage": "A4"},
         {"model": "App\\Models\\ProcessDefinition", "permission": "processes", "app_from": "column", "stage": "A1", "test": "Tests\\Feature\\Security\\AppBoundary\\ProcessDefinitionBoundaryTest"},
         {"model": "App\\Models\\ProcessInstance", "app_from": "column (aus der Definition)", "stage": "person", "reason": "Ausführung eines Laufs: sehen und steuern die startende Person und wer die Läufe der App verwaltet (ProcessInstancePolicy, ProcessPermissionsTest), kein Verwaltungsobjekt"},
+        {"model": "App\\Models\\AssistantSession", "app_from": "column (aktuelle App beim Anlegen)", "stage": "person", "reason": "Sitzung des Assistenten: gehört einer Person, nur sie sieht sie (ownedBy, AssistantChat), App und Modus beim Anlegen fest; Rechte prüfen die Werkzeuge (Nr. 56), kein Verwaltungsobjekt"},
         {"model": "App\\Models\\BulkChange", "app_from": "column", "stage": "person", "reason": "Sammeländerung einer Person (Protokoll und Rückgängig), geprüft über die Datenrechte der Tabelle, kein Verwaltungsobjekt"}
     ]
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tasks\Types;
 
 use App\Models\AiHelpConversation;
+use App\Models\AssistantSession;
 use App\Models\ScheduledTask;
 use App\Tasks\TaskResult;
 use App\Tasks\TaskType;
@@ -12,8 +13,8 @@ use Filament\Forms\Components\TextInput;
 
 /**
  * System-Aufgabe „Hilfe-Unterhaltungen aufräumen“ (B-054), täglich: löscht gespeicherte Unterhaltungen mit dem
- * Hilfe-Assistenten, die seit der eingestellten Zahl von Tagen nicht mehr geändert wurden (Vorgabe 180); die
- * Nachrichten folgen über den Fremdschlüssel. Solange die Aufgabe aktiv ist, nennt der Hilfe-Dialog die Frist.
+ * Hilfe-Assistenten und Sitzungen des Assistenten (B-051 A1a), die seit der eingestellten Zahl von Tagen nicht mehr
+ * geändert wurden (Vorgabe 180); die Nachrichten folgen über den Fremdschlüssel. Solange die Aufgabe aktiv ist, nennt der Hilfe-Dialog die Frist.
  */
 final readonly class HelpConversationsPruneTask implements TaskType
 {
@@ -57,9 +58,12 @@ final readonly class HelpConversationsPruneTask implements TaskType
 
     public function run(array $parameters): TaskResult
     {
-        $deleted = AiHelpConversation::query()->where('updated_at', '<', now()->subDays(self::days($parameters)))->delete();
+        $before = now()->subDays(self::days($parameters));
+        $deleted = AiHelpConversation::query()->where('updated_at', '<', $before)->delete();
+        // Sitzungen des Assistenten (B-051 A1a) mit derselben Frist; eine laufende Runde berührt die Sitzung.
+        $sessions = AssistantSession::query()->where('updated_at', '<', $before)->delete();
 
-        return new TaskResult(__('tasks.results.help_conversations_prune', ['deleted' => $deleted]), ['deleted' => $deleted]);
+        return new TaskResult(__('tasks.results.help_conversations_prune', ['deleted' => $deleted, 'sessions' => $sessions]), ['deleted' => $deleted, 'sessions' => $sessions]);
     }
 
     /** Frist in Tagen, solange die System-Aufgabe aktiv ist; sonst null (für den Hinweis im Hilfe-Dialog). */

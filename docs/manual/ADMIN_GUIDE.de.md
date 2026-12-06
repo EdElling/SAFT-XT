@@ -1335,7 +1335,7 @@ deren **Parameter** und einen **Zeitplan**:
 | Änderungsprotokoll kürzen (System) | Protokoll aufbewahren (Tage, Vorgabe 365); Anmeldungen aufbewahren (Tage, Vorgabe 90) | löscht ältere Einträge im Änderungsprotokoll endgültig (Kapitel 8); ausgeliefert ausgeschaltet, das Dashboard weist auf ältere Einträge hin; Vorgabe täglich 03:45 |
 | Arbeiten aufräumen (System) | Arbeiten aufbewahren (Tage, Vorgabe 30) | löscht Ergebnisdateien der [Arbeiten](#arbeiten) nach 24 Stunden und beendete Arbeiten nach der eingestellten Zahl von Tagen; Vorgabe stündlich zur Minute 20 |
 | Sitzungen aufräumen (System) | – | löscht abgelaufene Anmeldesitzungen (älter als die Sitzungsdauer, Vorgabe 120 Minuten) aus der Datenbank bzw. als Dateien; ersetzt das Aufräumen, das Laravel sonst nebenbei in Anfragen erledigt. Bei Sitzungen in Redis oder Memcached „übersprungen“, dort laufen sie selbst ab; Vorgabe stündlich zur Minute 40 |
-| Hilfe-Unterhaltungen aufräumen (System) | Unterhaltungen aufbewahren (Tage, Vorgabe 180) | löscht Unterhaltungen mit dem [Hilfe-Assistenten](#hilfe-assistent), die so lange nicht mehr fortgesetzt oder umbenannt wurden, samt ihren Nachrichten; solange die Aufgabe aktiv ist, nennt der Hilfe-Dialog unter der Liste die Frist; Vorgabe täglich 03:50 |
+| Hilfe-Unterhaltungen und Assistent-Sitzungen aufräumen (System) | Unterhaltungen aufbewahren (Tage, Vorgabe 180) | löscht Unterhaltungen mit dem [Hilfe-Assistenten](#hilfe-assistent) und Sitzungen des Assistenten · Daten, die so lange nicht mehr fortgesetzt oder umbenannt wurden, samt ihren Nachrichten; solange die Aufgabe aktiv ist, nennt der Hilfe-Dialog unter der Liste die Frist; Vorgabe täglich 03:50 |
 | Datenbank sichern (System) | Dateien aus Dateifeldern mitsichern (Vorgabe an) | Sicherung wie `php artisan db:backup` nach `storage/backups`, die Dateien aus Dateifeldern als ZIP daneben (nur wenn sie auf dem Server liegen); scheitert sie, nennt der Lauf den Grund und die Glocke meldet es den Super-Admins; Vorgabe täglich 02:30 |
 | Sicherungen aufräumen (System) | Sicherungen aufbewahren (Tage, Vorgabe 14); mindestens behalten (Vorgabe 3) | löscht ältere Sicherungen in `storage/backups` (eine Sicherung und ihr ZIP zählen als eine), die neuesten bleiben immer; Vorgabe täglich 02:45 |
 | App sichern | App (leer: alle aktiven Apps); Dateien mitsichern (Vorgabe an); mindestens behalten (Vorgabe 7); Sicherungen aufbewahren (Tage, Vorgabe 30) | sichert die Daten jeder App einzeln nach `storage/backups/apps` ([Sicherungen je App](#15-apps-fachanwendungen)); während der Sicherung ist die App nur lesbar; ist sie gesperrt oder läuft dort ein Import oder eine andere schreibende Arbeit, wird sie übersprungen und beim nächsten Termin gesichert; ab Werk eine Aufgabe für alle Apps, täglich 02:50, die sich ändern und löschen lässt |
@@ -1468,6 +1468,7 @@ landet im Editor bzw. Formular, wird dort geprüft und erst mit **Speichern** bz
 | **Tabellen** | Table-Designer: beim Anlegen „Tabelle beschreiben“, bei bestehenden Tabellen **Mit KI anpassen** | Table-Designer: Assistent nutzen | Neue Tabelle mit App (im Text genannt, sonst die gewählte; ist beides offen, fragt er nach), Menügruppe dieser App, Symbol, Feldern, Typen (auch Dateifelder mit Arten, Grösse und Anzahl), Auswahloptionen, Verknüpfungen zu bestehenden Tabellen, berechneten Feldern mit Formel (im selben Datensatz, z. B. `round(menge * preis, 2)`), Feldregeln (Minimum/Maximum, Länge, E-Mail, URL) und Bezeichnungen in allen vier Sprachen. Bei bestehenden Tabellen im Gespräch (Dialog mit Verlauf; Rückfragen und Hinweise erscheinen dort, ein weiterer Wunsch verfeinert den Vorschlag, **Übernehmen** führt ihn aus, **Neu beginnen** leert den Verlauf): neue Felder – auch berechnete mit Bedingungen und Summen über Kind-Tabellen, z. B. „Anzahl Positionen über 2 Stück“ = `sum(positionen.menge > 2)`, und mit Ergebnis *Datum* bzw. *Datum und Uhrzeit*, z. B. „Fällig am“ = `add_days(rechnungsdatum, 30)`, „Erste Lektion“ = `min(lektionen.datum)` oder „Kursdauer in Tagen“ = `days_between(beginn, ende) + 1` (in der Vorschau „Berechnet, Datum“; `today()` und `now()` schlägt er für berechnete Felder nicht vor, „überfällig“ gehört in eine Auswertung); jede Formel wird vor dem Vorschlag wie von Hand geprüft, auch ob sie zur Ergebnisart passt –, auf Wunsch ein anderes Symbol, Bezeichnungen, Pflicht/eindeutig/durchsuchbar/sortierbar, weitere Auswahloptionen, Anzeigefelder von Verknüpfungen, Feldregeln setzen oder entfernen und neue Tabellenregeln (z. B. „Lieferdatum nicht vor Bestelldatum“). Eine Regel auf dieselben zwei Felder ersetzt die vorhandene; widersprüchliche oder nie erfüllbare Regeln schlägt er nicht vor, sondern erklärt, warum. Typ ändern, umbenennen, löschen, vorhandene Regeln ändern oder entfernen und eigene Regelmeldungen bleiben Handarbeit. **Feldbeschreibungen** schlägt er bei neuen Feldern vor, wo die Bezeichnung nicht für sich spricht, und ergänzt oder ändert sie auf Wunsch bei bestehenden („Beschreibe die Felder“) – in der Sprache, in der Sie schreiben; die übrigen Sprachen zeigen diesen Text, bis Sie sie von Hand nachtragen |
 | **Dokumentvorlagen** | Dokumentvorlage anlegen oder bearbeiten, Feld „Vorlage beschreiben“ | Dokumente: Assistent nutzen (App-Recht) | Empfänger, Inhalt (HTML mit Platzhaltern) und Dateiname schreiben bzw. auf Zuruf ändern, beim Anlegen auch den Namen; nutzt nur Felder der Grundtabelle, ihrer Verknüpfungen und Kind-Tabellen und rechnet nie selbst (Summen kommen aus berechneten Feldern); Rückfragen stellen. Nie das Briefpapier (siehe [Kapitel 16](#16-dokumente)) |
 | **Hilfe** | Knopf **?** in der Kopfzeile; **Dokumentation** › Reiter **KI-Assistent** | Hilfe: Assistent nutzen | Beantwortet Fragen zur Bedienung aus den Handbüchern, die die Person sehen darf, mit Verweisen auf die Abschnitte; schlägt nichts vor und ändert nichts |
+| **Assistent · Daten** | Knopf **?** in der Kopfzeile, Reiter **Assistent · Daten** | Assistent: Daten bearbeiten (App-Recht) | Beantwortet Fragen zu den Daten der aktuellen App aus Datenmodell und Menü, prüft Bedingungen und Formeln, gibt Anleitungen mit Links auf die Seiten; sieht keine Datensätze und ändert nichts (Abschnitt *Assistent · Daten* unten) |
 
 ### Einrichten
 
@@ -1478,7 +1479,7 @@ landet im Editor bzw. Formular, wird dort geprüft und erst mit **Speichern** bz
 
    | Einstellung | Bedeutung |
    |---|---|
-   | **KI-Assistent einschalten** | Hauptschalter für die Assistenten für Auswertungen, Tabellen und Dokumentvorlagen |
+   | **KI-Assistent einschalten** | Hauptschalter für die Assistenten für Auswertungen, Tabellen und Dokumentvorlagen und den Assistenten · Daten |
    | **Anbieter, Modell** | Anthropic, Amazon Bedrock oder Google Vertex AI; Modell-ID, z. B. `claude-opus-5-5` (bei Bedrock mit Präfix `anthropic.`). Ohne Eintrag gilt die `.env` |
    | **Denktiefe** | Niedrig, Mittel (Vorgabe), Hoch – höher ist gründlicher, aber langsamer und teurer |
    | **API-Schlüssel** | Wird verschlüsselt gespeichert und nie wieder angezeigt; leer lassen behält ihn, „Gespeicherten Schlüssel löschen“ entfernt ihn. Im Änderungsprotokoll erscheint er maskiert |
@@ -1491,7 +1492,8 @@ landet im Editor bzw. Formular, wird dort geprüft und erst mit **Speichern** bz
 3. **Verbindung testen** prüft Schlüssel und Modell über die kostenlose Modell-Abfrage des Anbieters, ohne zu speichern.
 4. **Rechte vergeben:** *Auswertungen: Assistent nutzen*, *Table-Designer: Assistent nutzen* bzw. *Dokumente: Assistent
    nutzen* (je App) an die gewünschten Rollen.
-   Für den Hilfe-Assistenten: *Hilfe: Assistent nutzen*.
+   Für den Hilfe-Assistenten: *Hilfe: Assistent nutzen*. Für den Assistenten · Daten: *Assistent: Daten bearbeiten*
+   über eine Rolle der App (oder ein Profil für alle Apps).
 5. **Limit je Person** (optional): unter **Benutzer** im Feld **KI-Anfragen pro Tag** – leer = Standard, 0 = gesperrt.
    Das Limit gilt gemeinsam für alle Assistenten.
 
@@ -1508,6 +1510,10 @@ landet im Editor bzw. Formular, wird dort geprüft und erst mit **Speichern** bz
   sagen kann, welches Recht für etwas fehlt – in der Rollen-Simulation die der simulierten Rolle) und ihr **Menü** (Pfade
   und Adressen der Einträge, die sie sieht); mit dem Schalter oben
   zusätzlich das Datenmodell wie beim Auswertungs-Assistenten.
+- **Assistent · Daten:** die Frage, die letzten zehn Fragen der Sitzung mit den Ergebnissen seiner Werkzeuge,
+  Beschreibung und Handbuch der App, auf Abruf das Datenmodell der App wie beim Auswertungs-Assistenten (mit
+  Feldbeschreibungen) und die Bezeichnungen der Menüeinträge der Person sowie das Ergebnis geprüfter Bedingungen
+  (gültig oder Fehlertext).
 - **Nie übertragen** werden Datensätze, Ergebnisse von Auswertungen, Benutzerdaten oder Zugangsdaten.
 - Über dem Eingabefeld sehen die Personen, an welchen Anbieter ihre Beschreibung geht.
 - Für den Vertrag mit dem Anbieter (Auftragsverarbeitung, Speicherort) ist die Organisation zuständig; die **Region der
@@ -1546,13 +1552,38 @@ entfernt SAFT, ebenso Links nach aussen. Steht etwas nicht in den Handbüchern, 
 
 - **Unterhaltungen** werden gespeichert und lassen sich wieder öffnen, fortsetzen und löschen; jede Person sieht nur
   ihre eigenen. Ans Modell gehen jeweils nur die letzten sechs Nachrichten, die Handbücher werden zwischengespeichert.
-  Die System-Aufgabe **Hilfe-Unterhaltungen aufräumen** löscht Unterhaltungen nach 180 Tagen ohne Änderung (einstellbar
+  Die System-Aufgabe **Hilfe-Unterhaltungen und Assistent-Sitzungen aufräumen** löscht Unterhaltungen nach 180 Tagen ohne Änderung (einstellbar
   unter [Geplante Aufgaben](#12-geplante-aufgaben)); der Hilfe-Dialog nennt die Frist.
 - **Rechte:** Es gelten die Rechte der Person – auch in der **Rollen-Simulation**: Hat die simulierte Rolle das Recht
   *Hilfe: Assistent nutzen* nicht, fehlt der Knopf; sonst sieht der Assistent die Handbücher und Tabellen dieser Rolle.
   Die Unterhaltungen und das Tageslimit gehören der echten Person.
 - **Plugins:** Prüfregeln und Felder aus Plugins kennt der Assistent über das Datenmodell nur mit Namen, nicht ihre
   genaue Regel.
+
+### Assistent · Daten
+
+Der Assistent · Daten hilft beim Arbeiten mit den Datensätzen der aktuellen App, z. B. „Wie finde ich Buchungen ohne
+Beleg?“. Er steht im Fenster hinter dem Knopf **?** als Reiter neben der Hilfe, wenn die KI eingerichtet und der
+Hauptschalter eingeschaltet ist und die Person in der aktuellen App das Recht *Assistent: Daten bearbeiten* hat.
+
+- **Was er kann:** Er liest das Datenmodell der App, soweit die Person die Tabellen sehen darf (mit
+  Feldbeschreibungen), und ihr Menü, prüft Bedingungen und Formeln wie bei einer Eingabe von Hand und antwortet mit
+  einer Erklärung, einer **Anleitung** in Schritten mit Links auf Seiten ihres Menüs oder einer **Rückfrage** mit
+  Antwortvorschlägen als Knöpfen. Über der Antwort stehen die Schritte, die er dafür ausgeführt hat (z. B.
+  „Datenmodell gelesen“, „Bedingung geprüft (2×)“). Links auf Seiten, die es nicht gibt oder die die Person nicht
+  sieht, und Links nach aussen entfernt SAFT.
+- **Was er nicht kann:** Er sieht keine Datensätze und ändert nichts. Anzahlen und Links in eine gefilterte
+  Datenansicht folgen mit einer späteren Version. Fragen zur Bedienung von SAFT beantwortet der Reiter Hilfe.
+- **Ablauf:** Jede Frage ist eine Runde, die als Arbeit **Assistent antwortet** läuft (sichtbar unter **Arbeiten**).
+  Das Modell ruft Werkzeuge auf; SAFT prüft jede Eingabe und führt das Werkzeug mit den Rechten der Person aus, bis
+  eine Antwort steht. Je Runde gehen höchstens 8 Anfragen an das Modell und 20 Werkzeugaufrufe; darüber endet die Runde
+  mit einer Meldung. Das Tageslimit zählt eine Runde als eine Anfrage.
+- **Sitzungen** gehören der Person und der App, in der sie begonnen wurden; sie lassen sich unter **Sitzungen** wieder
+  öffnen, fortsetzen und löschen. Die System-Aufgabe **Hilfe-Unterhaltungen und Assistent-Sitzungen aufräumen** löscht
+  sie mit derselben Frist wie die Hilfe-Unterhaltungen.
+- **Rechte:** Es gelten die Rechte der Person in der App, auch in der **Rollen-Simulation**; für den Super-Admin gibt
+  es keine Sonderregel ausser seinen Rechten. Das Recht *Assistent: Daten bearbeiten* vergibt die Verwaltung der App
+  über ihre Rollen.
 
 ### Protokoll und Kosten
 

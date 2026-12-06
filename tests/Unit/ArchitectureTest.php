@@ -171,6 +171,13 @@ class ArchitectureTest extends TestCase
             'Akteur „deklarierte Wirkung“ ausserhalb des ProcessRunner (Nr. 49, 51): Befehle im Namen der Person ausführen (CommandContext::person())');
     }
 
+    public function test_the_assistant_never_bypasses_permissions(): void
+    {
+        $this->assertRule('/->(?:withoutAuthorization|withoutRowAccess)\(/', [], [],
+            'Der Assistent handelt als die Person (Nr. 56): unter app/Ai weder withoutAuthorization() noch withoutRowAccess()',
+            static fn (string $file, string $source): bool => str_starts_with($file, 'app/Ai/'));
+    }
+
     public function test_records_are_only_written_through_the_record_writer(): void
     {
         $this->assertRule(self::RECORD_WRITE_PATTERN, self::RECORD_WRITE_HOMES, self::RECORD_WRITE_EXCEPTIONS,

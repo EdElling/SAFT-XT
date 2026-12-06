@@ -159,6 +159,12 @@ Administration es abgeschaltet hat. Auf fremden oder gemeinsam genutzten Geräte
   frühere Unterhaltungen wieder öffnen, fortsetzen oder löschen. Unterhaltungen, die Sie lange nicht fortsetzen, löscht
   SAFT nach einer Frist der Administration (Vorgabe 180 Tage); die Frist steht unter der Liste. KI-Antworten können
   Fehler enthalten – massgeblich sind die Handbücher.
+- **Assistent · Daten:** Haben Sie in der aktuellen App das Recht dazu, zeigt das Fenster hinter **?** einen zweiten
+  Reiter **Assistent · Daten**. Dort fragen Sie nach den Daten der App, z. B. „Wie finde ich Buchungen ohne Beleg?“.
+  Der Assistent kennt die Tabellen und Felder, die Sie sehen dürfen, und Ihr Menü; er antwortet mit einer Erklärung,
+  einer Anleitung mit Links auf die passenden Seiten oder einer Rückfrage mit Antwortknöpfen. Über der Antwort sehen
+  Sie, was er dafür nachgeschaut hat. Er sieht keine Datensätze und ändert nichts. Frühere Sitzungen öffnen Sie unter
+  **Sitzungen** wieder; sie gehören zur App, in der Sie sie begonnen haben.
 - Das **Dashboard** ist die Startseite. Die Kacheln (Widgets) stehen in zwei Spalten, die unabhängig voneinander
   nach unten wachsen; breite Kacheln folgen darunter über die volle Breite. Welche Kacheln Sie sehen, legt die
   Administration über Ihre Rolle fest; dazu können Kacheln aus Plugins kommen, z. B. *Lager: Mindestbestand* – sie tragen darunter das Etikett „Plugin: …“, wie auch Seiten aus Plugins unter ihrem Titel; Kacheln eines Plugins erscheinen nur in der App, zu der das Plugin gehört. **Anordnen** können Sie sie selbst: **„Dashboard anpassen“** (oben rechts)

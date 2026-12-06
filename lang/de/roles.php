@@ -8,6 +8,7 @@ return [
     'resources' => [
         'system_log' => 'Systemprotokoll',
         'processes' => 'Prozesse',
+        'assistant' => 'Assistent',
         'users' => 'Benutzer',
         'roles' => 'Rollen',
         'menus' => 'Menüs',
@@ -47,6 +48,7 @@ return [
         'design' => 'mit KI entwerfen',
         'backup' => 'sichern',
         'assign' => 'zuweisen',
+        'data' => 'Daten bearbeiten',
         'last_login' => 'Meine letzte Anmeldung',
         'my_logins' => 'Meine Anmeldungen',
         'my_changes' => 'Meine letzten Änderungen',

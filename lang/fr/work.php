@@ -19,6 +19,7 @@ return [
         'record_import' => 'Importer des données',
         'snapshot_refresh' => 'Prendre un état des données',
         'app_designer_turn' => 'Concevoir une app',
+        'assistant_turn' => 'L’assistant répond',
         'app_designer_create' => 'Créer une app',
         'app_designer_reports' => 'Créer les rapports de l’app',
         'number_backfill' => 'Attribuer les numéros vides',

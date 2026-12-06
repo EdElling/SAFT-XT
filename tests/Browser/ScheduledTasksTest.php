@@ -173,7 +173,7 @@ class ScheduledTasksTest extends DuskTestCase
                 ->visit('/admin/scheduled-tasks?tab=all')
                 ->waitForText('Ärzte informieren', 15);
             // Nur die erste Seite (10 Einträge) wird geprüft: das letzte Ende der Liste steht auf Seite 2.
-            $this->assertNamesInOrder($browser, ['Änderungsprotokoll kürzen', 'Arbeiten aufräumen', 'Ärzte informieren', 'Datenbank sichern', 'Hilfe-Unterhaltungen aufräumen']);
+            $this->assertNamesInOrder($browser, ['Änderungsprotokoll kürzen', 'Arbeiten aufräumen', 'Ärzte informieren', 'Datenbank sichern', 'Hilfe-Unterhaltungen und Assistent-Sitzungen aufräumen']);
 
             // Filament: der erste Klick sortiert ausdrücklich aufsteigend (wie die Vorgabe), der zweite absteigend.
             $browser->click('th.fi-ta-header-cell-name button')->pause(800)

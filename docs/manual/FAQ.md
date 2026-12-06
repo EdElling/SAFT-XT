@@ -22,6 +22,7 @@
    - [I do not see an "Export" button.](#i-do-not-see-an-export-button)
    - [A table has no "New record" and "Edit".](#a-table-has-no-new-record-and-edit)
    - [An app has disappeared from the switcher.](#an-app-has-disappeared-from-the-switcher)
+   - [I do not see the data assistant.](#i-do-not-see-the-data-assistant)
 - [Records and lists](#records-and-lists)
    - [No lines appear below an order.](#no-lines-appear-below-an-order)
    - [I cannot delete a record.](#i-cannot-delete-a-record)
@@ -137,6 +138,12 @@ Writing), or your role lacks the permission (Roles → Data permissions).
 
 The administration has deactivated it – e.g. for rework or before it is removed. Its data is kept; as soon as it is
 activated again, it appears as before. Ask the administration.
+
+### I do not see the data assistant.
+
+The tab **Assistant · Data** behind the **?** button only appears when AI is set up and switched on and you have the
+permission *Assistant: work with data* in the current app. The permission applies per app: if you switch the app, the
+tab may be missing. Ask the administration.
 
 ## Records and lists
 

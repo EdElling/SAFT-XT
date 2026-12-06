@@ -1421,6 +1421,32 @@ sortierten Schlüsseln); der Schlüssel ist nach dem Anlegen fest, weil daraus d
 
 Plugins starten Läufe noch nicht; ein Befehl `process.start` und Läufe aus dem Zeitplan kommen mit späteren Etappen.
 
+**Assistent · Daten: Laufzeit (B-051 A1a, Nr. 51, 53, 56, 57).** Der Werkzeug-Kreislauf liegt bei SAFT, nicht beim
+Anbieter-SDK:
+
+- **Nachrichtenmodell** in `App\Ai\Agent`: `AgentMessage` mit Blöcken (`TextBlock`, `ToolUseBlock`, `ToolResultBlock`,
+  `DocumentBlock`, `ImageBlock`), `ToolDefinition`, `AgentReply` (Stop-Grund, Verbrauch). Die Schnittstelle
+  `AgentClient::turn($system, $tools, $messages)` ist anbieterneutral; `AnthropicAgentClient` übersetzt (eigene
+  Schlüssel `x-…` im Schema werden entfernt, das letzte Werkzeug bekommt den Cache-Punkt). In Tests ersetzt
+  `Tests\Fakes\FakeAgentClient` den Anbieter (`text()`, `tool()`, `fail()`, mitgeschnittene `calls`).
+- **Sitzung und Runde:** `AssistantSession` (Person, App, Modus, Kontext, Verbrauch) mit `AssistantMessage` (Blöcke im
+  JSON, Art `answer`, `question`, `error`). Jede Frage startet die Arbeit `AssistantTurnWork` (`assistant_turn`); ein
+  Schritt ist ein Modellaufruf mit den Werkzeugen danach (`AgentLoop::step`). Grenzen in `config/ai.php` unter
+  `agent` (`max_model_calls`, `max_tool_calls`, `history_turns`).
+- **Profil und Werkzeuge:** `AgentMode` (heute nur `data`, Recht `assistant.data` je App), `DataProfile` (Anweisungen,
+  App-Beschreibung und App-Handbuch, höchste Datenstufe). `ToolRegistry` wählt die Werkzeuge nach Modus und
+  Datenstufe: `schema`, `pages`, `validate`, `ask_user`. Ein Werkzeug (`AgentTool`) hat ein JSON-Schema als Eingabe;
+  SAFT prüft die Eingabe mit dem `SchemaValidator`, bevor es läuft, und gibt Fehler als `tool_result` mit Code zurück
+  (`invalid_input`, `unknown_tool`, `forbidden`, Code der `BusinessRuleException`). Die Werkzeuge gelten mit den
+  Rechten der Person (`DataAccess::current`, `PersonSchema`, `PersonMenu`); `ArchitectureTest` verbietet unter
+  `app/Ai` das Umgehen der Rechte.
+- **Antwort:** Links `[Text](page:KEY)` ersetzt `DataAssistant::html()` durch Menüeinträge der Person; unbekannte
+  Schlüssel und Links nach aussen werden Text. Die Oberfläche ist `App\Livewire\AssistantChat` als zweiter Reiter im
+  Fenster hinter **?**.
+- **Tests:** `tests/Feature/Ai/DataAssistantTest.php`, `tests/Unit/Ai/AnthropicAgentClientTest.php`.
+
+Befehle über den Projektor, Karten und Sprunglinks (`?where=`, `?process=`) folgen mit A1b.
+
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 
 Die Kapitel 1–18 beschreiben jeden Baustein für sich. Dieser Anhang führt für die neun häufigsten Aufgaben von der

@@ -34,6 +34,7 @@ final class PermissionScopes
         'apps.upgrade',
         'apps.backup',
         'processes.',
+        'assistant.',
     ];
 
     /** Systemrechte: betreffen die Installation und wirken nur über ein Profil. */

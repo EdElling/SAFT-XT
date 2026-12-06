@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Ai\Agent\AgentClient;
+use App\Ai\Agent\AnthropicAgentClient;
 use App\Ai\AnthropicChatClient;
 use App\Ai\ChatClient;
 use App\Apps\CurrentApp;
@@ -104,6 +106,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(AssistantClient::class, AnthropicAssistantClient::class);
         // Hilfe-Assistent: heute Claude; ein lokal betriebenes Modell bekäme hier eine eigene Umsetzung.
         $this->app->bind(ChatClient::class, AnthropicChatClient::class);
+        $this->app->bind(AgentClient::class, AnthropicAgentClient::class);
         $this->app->scoped(RoleSimulation::class);
         $this->app->scoped(CustomTableLookup::class);
         // Zeilenrechte (B-020): Einschränkungen je Person, simulierten Rollen und App, eine Abfrage je Schlüssel.
