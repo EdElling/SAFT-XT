@@ -1349,7 +1349,9 @@ $formel, asPerson: true)` teilt die Bedingung an den obersten `and`-Gliedern, re
 `RowFilterCompiler` im Modus Auswahl: berechnete Felder als Spalten, Feld gegen Feld für Zahl und Datum per
 `whereColumn`, Auswahlwerte ohne Gross-/Kleinschreibung) und Nachfilter (ASTs für `Evaluator::evaluateCondition()`,
 Text ohne Gross-/Kleinschreibung). `class()` nennt *ganz übersetzbar*, *gemischt* oder *nur PHP*, `notes` je
-Nachfilter-Glied den Grund. `isblank()`, `exists()`, `user()` und lange Pfade gibt es nur im Vorfilter. Im Namen einer
+Nachfilter-Glied den Grund. `isblank()`, `exists()`, `notexists()`, `user()` und lange Pfade gibt es nur im Vorfilter;
+`notexists()` (`whereNotExists`) und `isblank()` auf Dateifeldern (`RowFilterTypes::FILE`) nur in der Auswahl, nicht
+im Zeilenrecht (B-226). Im Namen einer
 Person filtern Pfade und `exists()` nach ihren Zeilenrechten (`RowFilterContext::forSelection()`), jede genannte
 Tabelle braucht *sehen*, Aggregate im Nachfilter sind gesperrt (B-210). `SelectionQuery` führt aus: `query()`,
 `constrain()` (Vorfilter an eine vorhandene Abfrage), `matches()` (Nachfilter je Datensatz) und `count()` (genau bis

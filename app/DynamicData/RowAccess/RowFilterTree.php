@@ -16,6 +16,7 @@ use App\Models\CustomTable;
  *   Bedingung   ['op' => '=', 'left' => Bezug, 'right' => Wert] · ['op' => 'and'|'or', 'left' => …, 'right' => …]
  *               ['call' => 'isblank', 'args' => [Bezug]] · Bezug auf ein Ja/Nein-Feld allein
  *               ['master_id' => 12] · ['exists' => ['table_id' => 7, 'via_id' => 58, 'explicit' => bool, 'cond' => Bedingung]]
+ *               (notexists() nur in der Auswahl: dazu 'negated' => true)
  *
  * Umbenennen kostet nichts; den Text erzeugt print() über den Printer.
  */
@@ -169,7 +170,7 @@ final class RowFilterTree
                 $args[] = ['field' => $name($exists['via_id'] ?? 0, $fields)];
             }
 
-            return ['call' => 'exists', 'args' => $args];
+            return ['call' => ($exists['negated'] ?? false) ? 'notexists' : 'exists', 'args' => $args];
         }
 
         if (isset($node['master_id'])) {

@@ -258,6 +258,7 @@ return [
         'tips' => [
             'isblank' => 'isblank(feld) – das Feld ist leer',
             'exists' => 'exists(kindtabelle, bedingung) – es gibt einen Kind-Datensatz, der die Bedingung erfüllt',
+            'notexists' => 'notexists(kindtabelle, bedingung) – es gibt keinen Kind-Datensatz, der die Bedingung erfüllt',
             'user' => 'user() – die angemeldete Person: verantwortlich = user()',
             'plus' => 'Addieren: menge + zuschlag',
             'minus' => 'Subtrahieren: preis - rabatt (auch Vorzeichen: -betrag)',

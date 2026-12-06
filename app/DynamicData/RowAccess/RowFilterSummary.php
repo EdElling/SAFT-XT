@@ -51,7 +51,7 @@ final class RowFilterSummary
             $exists = (array) $node['exists'];
             $table = $this->tables[(int) ($exists['table_id'] ?? 0)] ?? null;
 
-            return __('row_access.summary.exists', [
+            return __('row_access.summary.'.(($exists['negated'] ?? false) ? 'notexists' : 'exists'), [
                 'table' => $table === null ? '#'.(int) ($exists['table_id'] ?? 0) : (string) $table->label,
                 'condition' => $this->node((array) ($exists['cond'] ?? [])),
             ]);

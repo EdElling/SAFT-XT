@@ -1091,6 +1091,14 @@ no. n".
     selection, because after processing the condition would hit other records (for the dunning run, no longer the
     invoices just reminded). New fields without a value are compared as empty, as in any formula (`isblank(field) or
     …`). The music school demo shows this with its dunning run (app 1.10, `MusikschuleDemoSeeder::dunningRun()`).
+    *Addendum B-226* (6 December 2026, EdElling/SAFT-XT-planung#190): Negation only as `notexists(child, condition[,
+    relation])` (`whereNotExists`, otherwise like `exists()`), no general `not()`: in SQL `NOT (amount > 5)` would drop
+    records with an empty amount, while by the empty rule it is true; a `not()` would need an empty-safe translation of
+    every comparison and a PHP side for the post-filter. `isblank(file_field)` means “no file attached” (`whereNull`;
+    empty file fields are stored as `NULL`, as in the filter “Without files”); any other use of a file field is an
+    error, also in the post-filter (code `FormulaException::FINAL`). Both only in a selection, not in row access:
+    visibility by the absence of files or child records is not required. The data assistant knows both; the message for
+    `count(child)` names `exists`/`notexists` as the way out.
 
 53. **One result, centrally derived views; the card is a reference** (4 December 2026, B-142, B-051, PROCESSES.md
     §5.1 and questions 23, 24, AI_AGENTS.md §5.2; contract from P1a, projector and cards in the chat from P6a). A

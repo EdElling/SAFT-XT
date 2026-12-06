@@ -324,8 +324,8 @@ return [
         'errors' => [
             'empty' => 'La sélection est vide.',
             'term' => 'Dans « :term » : :message',
-            'prefilter_only' => 'Dans « :term » : :message isblank(), exists(), user() et les chemins sur plus d’une liaison ne sont disponibles que dans une condition que la base de données peut filtrer.',
-            'aggregate_person' => 'Dans « :term » : les synthèses sur des enregistrements enfants ne sont pas encore disponibles dans une sélection. Créez un champ calculé et sélectionnez sur ce champ.',
+            'prefilter_only' => 'Dans « :term » : :message isblank(), exists(), notexists(), user() et les chemins sur plus d’une liaison ne sont disponibles que dans une condition que la base de données peut filtrer.',
+            'aggregate_person' => 'Dans « :term » : les synthèses sur des enregistrements enfants ne sont pas encore disponibles dans une sélection. L’existence d’enregistrements enfants se vérifie avec exists(enfant, condition) et notexists(enfant, condition) ; pour des nombres et des sommes, créez un champ calculé et sélectionnez sur ce champ.',
             'hidden_table' => 'Vous n’êtes pas autorisé à voir la table « :table ».',
         ],
         'hints' => [

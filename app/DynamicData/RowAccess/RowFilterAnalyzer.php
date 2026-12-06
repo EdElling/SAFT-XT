@@ -31,6 +31,9 @@ final class RowFilterAnalyzer
     /** Funktionen des Kontexts; `user`, `isblank`, `exists`, `master` sind gebaut. */
     public const array FUNCTIONS = ['user' => [0, 0], 'isblank' => [1, 1], 'exists' => [2, 3], 'master' => [1, 1]];
 
+    /** Nur im Kontext Auswahl (B-226): keine Kind-Datensätze, die die Bedingung erfüllen. */
+    public const array SELECTION_FUNCTIONS = ['notexists' => [2, 3]];
+
     /** Reserviert für spätere Etappen (FORMULA_SPEC §11): me/has_role (Z4), within (Z6), today/now (B-142). */
     public const array RESERVED = ['me', 'has_role', 'within', 'today', 'now'];
 
@@ -136,7 +139,8 @@ final class RowFilterAnalyzer
             throw FormulaException::at($pos, __('row_access.errors.reserved', ['function' => $name]));
         }
 
-        [$min, $max] = self::FUNCTIONS[$name] ?? throw FormulaException::at($pos, __('row_access.errors.unknown_function', ['function' => $name]));
+        $functions = $this->selection ? [...self::FUNCTIONS, ...self::SELECTION_FUNCTIONS] : self::FUNCTIONS;
+        [$min, $max] = $functions[$name] ?? throw FormulaException::at($pos, __('row_access.errors.unknown_function', ['function' => $name]));
 
         if (count($args) < $min || count($args) > $max) {
             throw FormulaException::at($pos, __('row_access.errors.arguments', ['function' => $name]));
@@ -145,6 +149,7 @@ final class RowFilterAnalyzer
         return match ($name) {
             'isblank' => ['call' => 'isblank', 'args' => [$this->reference($args[0], $table, $depth)[0]]],
             'exists' => $this->exists($args, $pos, $table, $depth),
+            'notexists' => $this->exists($args, $pos, $table, $depth, negated: true),
             'master' => $this->master($args[0], $table, $depth),
             default => throw FormulaException::at($pos, __('row_access.errors.user_position')),
         };
@@ -185,6 +190,10 @@ final class RowFilterAnalyzer
 
         if ($kind === RowFilterTypes::RELATION) {
             throw FormulaException::at((int) ($left['pos'] ?? $pos), __('row_access.errors.relation', ['field' => $label]));
+        }
+
+        if ($kind === RowFilterTypes::FILE) {
+            throw FormulaException::at((int) ($left['pos'] ?? $pos), __('row_access.errors.file', ['field' => $label]), FormulaException::FINAL);
         }
 
         if (! in_array($op, RowFilterTypes::OPERATORS[$kind], true)) {
@@ -383,12 +392,13 @@ final class RowFilterAnalyzer
     }
 
     /**
-     * exists(kind, bedingung[, verknüpfung]): Kind-Datensätze, die über eine Verknüpfung auf den Datensatz zeigen.
+     * exists(kind, bedingung[, verknüpfung]): Kind-Datensätze, die über eine Verknüpfung auf den Datensatz zeigen; mit
+     * $negated notexists() (nur Auswahl, B-226): keine solchen.
      *
      * @param  list<array<string, mixed>>  $args
      * @return array<string, mixed>
      */
-    private function exists(array $args, int $pos, CustomTable $table, int $depth): array
+    private function exists(array $args, int $pos, CustomTable $table, int $depth, bool $negated = false): array
     {
         if ($depth + 1 > self::MAX_DEPTH) {
             throw FormulaException::at($pos, __('row_access.errors.depth', ['max' => self::MAX_DEPTH]));
@@ -416,6 +426,7 @@ final class RowFilterAnalyzer
             'via_id' => (int) $relation->id,
             'explicit' => $via !== null,
             'cond' => $this->condition($args[1], $childTable, $depth + 1),
+            ...($negated ? ['negated' => true] : []),
         ]];
     }
 

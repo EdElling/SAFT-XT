@@ -272,7 +272,10 @@ search and sorting only last until you sign out. **Numbers** are right-aligned i
 assistant – such as all group courses with free places. The condition is a formula as in calculated fields, e.g.
 `kursart.form = 'Gruppe' and freie_plaetze > 0` or `offen > 0 and faellig_am < add_days(today(), -30)`. Above the table
 the chip “Selection: …” then shows the condition. You only see records you may see anyway; paths such as
-`kunde.region` and `exists(…)` also only count records you may see. Text and choice values are compared without
+`kunde.region` and `exists(…)` also only count records you may see.
+`notexists(…)` selects records without a matching child record, e.g. `notexists(anmeldungen, status = 'aktiv')` for
+students without an active enrolment; for a file field, `isblank(beleg)` selects records without an attached file. Text
+and choice values are compared without
 distinguishing upper and lower case. This view is not saved: the ✕ on the chip takes you back to your saved view. If
 the condition cannot be opened (e.g. an unknown field), SAFT reports the reason. If the condition calculates with fields
 (e.g. `preis * 2 > budget`) or uses functions such as `days_between()`, it cannot be shown as a filter; the message names

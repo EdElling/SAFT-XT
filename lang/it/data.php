@@ -324,8 +324,8 @@ return [
         'errors' => [
             'empty' => 'La selezione è vuota.',
             'term' => 'In «:term»: :message',
-            'prefilter_only' => 'In «:term»: :message isblank(), exists(), user() e i percorsi su più di un collegamento sono disponibili solo in una condizione che il database può filtrare.',
-            'aggregate_person' => 'In «:term»: i riepiloghi sui record figli non sono ancora disponibili in una selezione. Creare un campo calcolato e selezionare su quel campo.',
+            'prefilter_only' => 'In «:term»: :message isblank(), exists(), notexists(), user() e i percorsi su più di un collegamento sono disponibili solo in una condizione che il database può filtrare.',
+            'aggregate_person' => 'In «:term»: i riepiloghi sui record figli non sono ancora disponibili in una selezione. Se esistono record figli si verifica con exists(figlia, condizione) e notexists(figlia, condizione); per conteggi e somme creare un campo calcolato e selezionare su quel campo.',
             'hidden_table' => 'Non è consentito vedere la tabella «:table».',
         ],
         'hints' => [

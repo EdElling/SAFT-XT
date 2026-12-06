@@ -391,11 +391,17 @@ final class RowFilterCompiler
         $column = $via->name;
         $key = (string) $table->keyColumn();
         $scoped = $context->personScoped ? $child : null;
+        // notexists() gibt es nur in der Auswahl (B-226).
+        $negated = (bool) ($exists['negated'] ?? false);
 
-        return function (EloquentBuilder|QueryBuilder $q, string $a) use ($condition, $childTable, $column, $key, $scoped): void {
+        if ($negated && ! $context->selection) {
+            throw self::invalid();
+        }
+
+        return function (EloquentBuilder|QueryBuilder $q, string $a) use ($condition, $childTable, $column, $key, $scoped, $negated): void {
             $alias = $this->alias();
             // Ohne Papierkorb: Ein gelöschter Kind-Datensatz zählt nicht mehr (Z2a-c).
-            $q->whereExists(static function (QueryBuilder $s) use ($condition, $childTable, $column, $key, $alias, $a, $scoped): void {
+            $q->{$negated ? 'whereNotExists' : 'whereExists'}(static function (QueryBuilder $s) use ($condition, $childTable, $column, $key, $alias, $a, $scoped): void {
                 $s->from($childTable.' as '.$alias)->select($alias.'.'.$column)
                     ->whereColumn($alias.'.'.$column, $a.'.'.$key)
                     ->whereNull($alias.'.deleted_at');

@@ -296,7 +296,9 @@ tard depuis l’assistant – par exemple tous les cours collectifs avec des pla
 comme pour les champs calculés, p. ex. `kursart.form = 'Gruppe' and freie_plaetze > 0` ou `offen > 0 and faellig_am <
 add_days(today(), -30)`. Au-dessus de la table, l’étiquette « Sélection : … » montre alors la condition. Vous ne voyez
 que les enregistrements que vous pouvez voir de toute façon ; les chemins comme `kunde.region` et `exists(…)` ne
-comptent eux aussi que les enregistrements visibles pour vous. Le texte et les valeurs des listes de choix sont comparés
+comptent eux aussi que les enregistrements visibles pour vous. `notexists(…)` sélectionne les enregistrements sans
+enregistrement enfant correspondant, p. ex. `notexists(anmeldungen, status = 'aktiv')` pour les élèves sans inscription
+active ; pour un champ de fichier, `isblank(beleg)` sélectionne les enregistrements sans fichier joint. Le texte et les valeurs des listes de choix sont comparés
 sans distinguer majuscules et minuscules. Cette vue n’est pas enregistrée : le ✕ de l’étiquette ramène à votre vue
 enregistrée. Si la condition ne peut pas être ouverte (p. ex. un champ inconnu), SAFT en indique la raison. Si la
 condition calcule avec des champs (p. ex. `preis * 2 > budget`) ou utilise des fonctions comme `days_between()`, elle

@@ -1134,6 +1134,14 @@ durch Nr. n“ markiert.
     Datensätze träfe (beim Mahnlauf nicht mehr die eben gemahnten). Neue Felder ohne Wert vergleicht die Auswahl wie
     jede Formel als leer (`isblank(feld) or …`). Die Musikschule-Demo zeigt das mit ihrem Mahnlauf (App 1.10,
     `MusikschuleDemoSeeder::dunningRun()`).
+    *Nachtrag B-226* (06.12.2026, EdElling/SAFT-XT-planung#190): Verneinung nur als `notexists(kind, bedingung[,
+    verknüpfung])` (`whereNotExists`, sonst wie `exists()`), kein allgemeines `not()`: In SQL fiele `NOT (betrag > 5)`
+    bei leerem Betrag weg, nach der Leer-Regel wäre es wahr; ein `not()` bräuchte leer-sichere Übersetzung jedes
+    Vergleichs und eine PHP-Seite für den Nachfilter. `isblank(dateifeld)` heisst „keine Datei angehängt“ (`whereNull`,
+    leere Dateifelder stehen als `NULL`, wie im Filter „Ohne Dateien“); jeder andere Gebrauch eines Dateifelds ist ein
+    Fehler, auch im Nachfilter (Code `FormulaException::FINAL`). Beides nur in der Auswahl, nicht im Zeilenrecht:
+    Sichtbarkeit nach dem Fehlen von Dateien oder Kind-Datensätzen ist nicht verlangt. Der Assistent · Daten kennt
+    beides; die Meldung bei `count(kind)` nennt `exists`/`notexists` als Ausweg.
 
 53. **Ein Ergebnis, zentral abgeleitete Sichten; die Karte ist ein Verweis** (04.12.2026, B-142, B-051, PROCESSES.md
     §5.1 und Fragen 23, 24, AI_AGENTS.md §5.2; Vertrag ab P1a, Projektor und Karten im Chat ab P6a). Ein Befehl

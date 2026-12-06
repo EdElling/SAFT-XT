@@ -7,6 +7,7 @@ return [
     'errors' => [
         'condition_expected' => 'Hier steht eine Bedingung, z. B. verantwortlich = user() oder status = \'offen\'.',
         'unknown_field' => '„:field“ ist kein aktives Feld von „:table“.',
+        'file' => '„:field“ ist ein Dateifeld; in einer Auswahl gibt es dafür nur isblank(:field) – keine Datei angehängt.',
         'field_type' => '„:field“ lässt sich in Einschränkungen nicht verwenden. Erlaubt sind Text, Nummernkreis, Auswahl, Ganzzahl, Dezimalzahl, Datum, Datum/Zeit, Ja/Nein, Verknüpfung, Benutzer und die Systemspalten.',
         'operator' => '„:operator“ geht bei „:field“ nicht; erlaubt ist :allowed.',
         'value_expected' => 'In einem Vergleich steht links ein Feld und rechts ein fester Wert oder user().',
@@ -50,6 +51,7 @@ return [
         'or' => ':left oder :right',
         'group' => '(:inner)',
         'exists' => 'es :table gibt, bei denen :condition',
+        'notexists' => 'es keine :table gibt, bei denen :condition',
         'master' => 'der verknüpfte Datensatz in :field sichtbar ist',
         'path_separator' => ' › ',
         'quoted' => '„:text“',

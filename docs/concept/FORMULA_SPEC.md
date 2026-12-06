@@ -1,6 +1,6 @@
 # Spezifikation der Formelsprache
 
-Stand: 06.12.2026 (Kontext Prozess für Läufe, B-142 P1a.2, Abschnitt 17; Auswahl mit `param()` und `@name.feld`, Abschnitt 16); 05.12.2026 (Kontext Auswahl gebaut, B-142 P1a.1, Abschnitt 16); 04.12.2026 (Assistent der Auswertungen filtert berechnete Spalten B-205; KI-Assistenten mit Ergebnis Datum B-206; Kontext Auswahl geplant, ARCHITECTURE Nr. 52, Abschnitt 16; Formeleditor B-209 E1 und E2; Felder des Haupt-Datensatzes B-166 E1 und E2; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs-, Zeilenrecht- und Auswahlkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
+Stand: 06.12.2026 (`notexists()` und `isblank()` auf Dateifeldern in der Auswahl, B-226, Abschnitt 16; Kontext Prozess für Läufe, B-142 P1a.2, Abschnitt 17; Auswahl mit `param()` und `@name.feld`, Abschnitt 16); 05.12.2026 (Kontext Auswahl gebaut, B-142 P1a.1, Abschnitt 16); 04.12.2026 (Assistent der Auswertungen filtert berechnete Spalten B-205; KI-Assistenten mit Ergebnis Datum B-206; Kontext Auswahl geplant, ARCHITECTURE Nr. 52, Abschnitt 16; Formeleditor B-209 E1 und E2; Felder des Haupt-Datensatzes B-166 E1 und E2; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs-, Zeilenrecht- und Auswahlkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
 
 ## 1. Zweck und Geltung
 
@@ -47,8 +47,9 @@ Die Tabelle ist der Vertrag; `tests/Unit/FormulaSpecTest.php` liest sie und verg
 | Plugin-Funktionen | je Plugin | ✔ | – | – | ✔ | Zahl | leer, sobald ein Argument leer (Funktion wird nicht aufgerufen) |
 | `verknüpfung.feld` (Haupt-Datensatz) | – | ✔ berechnete Felder und Sammeländerung | ✔ als Feld mit Pfad | ✔ als Pfad | ✔ | wie das Feld | leer bei leerer Verknüpfung oder fehlendem Datensatz (Abschnitt 15) |
 | `user` | 0 | – | – | ✔ | ✔ | Benutzer-ID | leer ohne Person (Ansicht als Rolle ohne Person, Konsole, Aufgaben): jeder Vergleich 0 |
-| `isblank` | 1 | – | – | ✔ | ✔ | 1 oder 0 | 1, wenn leer (Auswahl auch bei Leertext); über einen Pfad auch bei leerer Verknüpfung |
+| `isblank` | 1 | – | – | ✔ | ✔ | 1 oder 0 | 1, wenn leer (Auswahl auch bei Leertext); über einen Pfad auch bei leerer Verknüpfung; in der Auswahl auch ein Dateifeld ohne Datei |
 | `exists` | 2–3 | – | – | ✔ | ✔ | 1 oder 0 | 0 ohne passenden Kind-Datensatz; gelöschte zählen nicht |
+| `notexists` | 2–3 | – | – | – | ✔ | 1 oder 0 | 1 ohne passenden Kind-Datensatz; gelöschte zählen nicht |
 | `master` | 1 | – | – | ✔ | – | 1 oder 0 | 0 bei leerer Verknüpfung |
 | `days_between` | 2 | ✔ | ✔ | – | ✔ | ganze Zahl (Tage) | leer, sobald a oder b leer oder kein Datum ist (Abschnitt 14) |
 | `add_days` | 2 | ✔ | ✔ | – | ✔ | Datum bzw. Datum und Uhrzeit wie a | leer, sobald a oder n leer ist oder das Ergebnis ausserhalb von 1000–9999 liegt (Abschnitt 14) |
@@ -61,7 +62,7 @@ Die Tabelle ist der Vertrag; `tests/Unit/FormulaSpecTest.php` liest sie und verg
 
 Spalte *Feld* meint die Kontexte, die in PHP rechnen (berechnete Felder, Sammeländerung, Bedingung eines Nummernkreises). `today()` und `now()` sind davon nur in der Sammeländerung erlaubt, weil ein gespeicherter Wert sonst ab dem nächsten Tag nicht mehr stimmt (Abschnitt 14).
 
-Spalte *Auswahl* (Abschnitt 16): `user`, `isblank`, `exists` und Pfade über mehr als eine Verknüpfung gibt es nur in einem Glied, das sich als Vorfilter übersetzen lässt; alles übrige rechnet, wo nötig, der Nachfilter in PHP. „✔ ohne Person“: nur, wo keine Person auswählt (SAFTs eigene Regeln, Tests); im Namen einer Person gesperrt, bis Zusammenfassungen mit Zeilenrecht lesen (B-210). `param()` und `@name.feld` kommen mit den Läufen (P1a.2).
+Spalte *Auswahl* (Abschnitt 16): `user`, `isblank`, `exists`, `notexists` und Pfade über mehr als eine Verknüpfung gibt es nur in einem Glied, das sich als Vorfilter übersetzen lässt; alles übrige rechnet, wo nötig, der Nachfilter in PHP. „✔ ohne Person“: nur, wo keine Person auswählt (SAFTs eigene Regeln, Tests); im Namen einer Person gesperrt, bis Zusammenfassungen mit Zeilenrecht lesen (B-210). `param()` und `@name.feld` kommen mit den Läufen (P1a.2).
 
 Die Funktionsnamen sind in allen Sprachen gleich und werden klein geschrieben; Gross-/Kleinschreibung im Quelltext spielt keine Rolle (`Round` = `round`).
 
@@ -338,7 +339,7 @@ EdElling/SAFT-XT-planung#175). Matrix: Spalte *Auswahl* in Abschnitt 2; Fälle: 
 
 **Zweck:** Eine Auswahl ist eine Bedingung, die eine Menge von Datensätzen einer Grundtabelle bestimmt. Erlaubt ist
 die Sprache des Feldkontexts mit `today()` und `now()`, dazu `isblank()`, `exists()` und `user()` aus dem
-Zeilenrecht. In Läufen kommen `param()` und `@name.feld` als feste Teile dazu (Abschnitt 17). Bedingungen an einem einzelnen Datensatz
+Zeilenrecht und `notexists()`. In Läufen kommen `param()` und `@name.feld` als feste Teile dazu (Abschnitt 17). Bedingungen an einem einzelnen Datensatz
 (`if`, `wait when`, Regeln) gehören nicht hierher; sie rechnet PHP.
 
 **Auswertung:** Die Bedingung wird an ihren obersten `and`-Gliedern geteilt (`SelectionAnalyzer`).
@@ -350,7 +351,7 @@ Zeilenrecht. In Läufen kommen `param()` und `@name.feld` als feste Teile dazu (
 | berechnetes Feld | Vorfilter: gespeicherte Spalte seines Ergebnistyps (anders als im Zeilenrecht erlaubt) |
 | Feld gegen Feld: Zahl gegen Zahl, Datum gegen Datum, Datum und Uhrzeit gegen Datum und Uhrzeit, beide ohne Pfad | Vorfilter (`whereColumn`); leere Seite ergibt 0 wie in Abschnitt 5 |
 | Rechnen mit Feldern, `if`, Text- und Plugin-Funktionen, `days_between`, mehrzeiliger Text, `<`/`>` auf Text, Feld des Haupt-Datensatzes gegen Feld, Aggregate (nur ohne Person) | Nachfilter: `Evaluator::evaluateCondition()` auf der vorgefilterten Menge |
-| `isblank`, `exists`, `user`, Pfade über mehr als eine Verknüpfung in einem nicht übersetzbaren Glied | Fehler: diese Bausteine gibt es nur im Vorfilter |
+| `isblank`, `exists`, `notexists`, `user`, Pfade über mehr als eine Verknüpfung in einem nicht übersetzbaren Glied | Fehler: diese Bausteine gibt es nur im Vorfilter |
 
 **Regel:** Die PHP-Auswertung ist die Referenz. Der Vorfilter darf nie einen Datensatz ausschliessen, den PHP träfe;
 die Konformitätsfälle laufen einmal ganz in PHP und einmal auf dem gemischten Weg und müssen gleich enden, auf allen
@@ -374,6 +375,14 @@ auf den deklarierten Tabellen (ARCHITECTURE Nr. 49, ab P2).
 **Zählen:** Ganz übersetzbar zählt eine Abfrage. Mit Nachfilter zählt `SelectionQuery::count()` genau, solange der
 Vorfilter höchstens `APP_DATA_BULK_MAX` Datensätze liefert, sonst „höchstens n“. Ein Lauf zählt in seiner Arbeit genau
 (`select`); Kennzahlen über einen Nachfilter als Arbeit sind B-224 (EdElling/SAFT-XT-planung#179).
+
+**Nur in der Auswahl** (B-226, EdElling/SAFT-XT-planung#190, 06.12.2026): `notexists(kind, bedingung[, verknüpfung])`
+ist wahr, wenn kein Kind-Datensatz über die Verknüpfung auf den Datensatz zeigt und die Bedingung erfüllt; Argumente,
+Tiefe, Zeilenrechte der Kind-Tabelle und Papierkorb wie `exists()`, Abfrage `whereNotExists`. „Schüler ohne aktive
+Anmeldung“ ist `notexists(anmeldungen, status = 'aktiv')`. Ein allgemeines `not()` gibt es nicht: In SQL fiele
+`NOT (betrag > 5)` bei leerem Betrag weg, nach Abschnitt 5 wäre es wahr. `isblank(dateifeld)` ist wahr, wenn keine
+Datei angehängt ist (leere Dateifelder stehen als `NULL` in der Spalte, wie beim Filter „Ohne Dateien“); jeder andere
+Gebrauch eines Dateifelds ist ein Fehler, auch im Nachfilter. Im Zeilenrecht gibt es beides nicht.
 
 **Sprunglink:** `?where=<Formel>` an der Datenansicht öffnet eine vorübergehende Ansicht mit dem Filter „Auswahl“
 (`SelectionFilter`), nur für ganz übersetzbare Auswahlen und mit den Rechten der Person beim Öffnen; andere werden

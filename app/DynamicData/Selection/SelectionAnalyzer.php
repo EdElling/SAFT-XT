@@ -26,7 +26,7 @@ use Closure;
  * - ein Glied in der Teilmenge des Zeilenrechts (dazu berechnete Felder und Feld gegen Feld) wird **Vorfilter**
  *   (RowFilterAnalyzer::compileSelection())
  * - jedes andere Glied wird **Nachfilter** und muss eine gültige Formel des Feldkontexts sein (FormulaAnalyzer);
- *   `isblank()`, `exists()`, `user()` und Pfade über mehr als eine Verknüpfung gibt es nur im Vorfilter
+ *   `isblank()`, `exists()`, `notexists()`, `user()` und Pfade über mehr als eine Verknüpfung gibt es nur im Vorfilter
  *
  * Im Namen einer Person (Vorgabe) müssen alle Tabellen in Pfaden, `exists()` und Feldern des Haupt-Datensatzes für sie
  * sichtbar sein, und Zusammenfassungen über Kind-Datensätze sind im Nachfilter gesperrt, bis sie mit Zeilenrecht lesen
@@ -35,7 +35,7 @@ use Closure;
 final class SelectionAnalyzer
 {
     /** Funktionen, die es nur im Vorfilter gibt (Teilmenge des Zeilenrechts ohne master()). */
-    public const array PREFILTER_ONLY = ['user', 'isblank', 'exists'];
+    public const array PREFILTER_ONLY = ['user', 'isblank', 'exists', 'notexists'];
 
     public function __construct(
         private readonly Parser $parser,
@@ -73,6 +73,10 @@ final class SelectionAnalyzer
                 $tree = $this->rows->compileSelection($term, $table);
             } catch (FormulaException $notTranslatable) {
                 $text = Printer::print($term);
+
+                if ($notTranslatable->errorCode === FormulaException::FINAL) {
+                    throw FormulaException::general(__('data.selection.errors.term', ['term' => $text, 'message' => $notTranslatable->getMessage()]));
+                }
 
                 if (self::prefilterOnly($term)) {
                     throw FormulaException::general(__('data.selection.errors.prefilter_only', ['term' => $text, 'message' => $notTranslatable->getMessage()]));

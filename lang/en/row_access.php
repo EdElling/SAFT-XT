@@ -7,6 +7,7 @@ return [
     'errors' => [
         'condition_expected' => 'A condition is expected here, e.g. owner = user() or status = \'open\'.',
         'unknown_field' => '“:field” is not an active field of “:table”.',
+        'file' => '“:field” is a file field; in a selection only isblank(:field) is available for it – no file attached.',
         'field_type' => '“:field” cannot be used in restrictions. Allowed are text, number sequence, choice, integer, decimal, date, date/time, yes/no, relation, user and the system columns.',
         'operator' => '“:operator” is not possible with “:field”; allowed is :allowed.',
         'value_expected' => 'A comparison has a field on the left and a fixed value or user() on the right.',
@@ -50,6 +51,7 @@ return [
         'or' => ':left or :right',
         'group' => '(:inner)',
         'exists' => 'there are :table where :condition',
+        'notexists' => 'there are no :table where :condition',
         'master' => 'the related record in :field is visible',
         'path_separator' => ' › ',
         'quoted' => '“:text”',

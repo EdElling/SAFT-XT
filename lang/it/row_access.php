@@ -7,6 +7,7 @@ return [
     'errors' => [
         'condition_expected' => 'Qui è attesa una condizione, p. es. responsabile = user() o stato = \'aperto\'.',
         'unknown_field' => '«:field» non è un campo attivo di «:table».',
+        'file' => '«:field» è un campo file; in una selezione è disponibile solo isblank(:field) – nessun file allegato.',
         'field_type' => '«:field» non si può usare nelle restrizioni. Sono ammessi testo, numerazione, scelta, numero intero, numero decimale, data, data/ora, sì/no, collegamento, utente e le colonne di sistema.',
         'operator' => '«:operator» non è possibile con «:field»; ammesso: :allowed.',
         'value_expected' => 'Un confronto ha un campo a sinistra e un valore fisso o user() a destra.',
@@ -50,6 +51,7 @@ return [
         'or' => ':left o :right',
         'group' => '(:inner)',
         'exists' => 'esistono :table in cui :condition',
+        'notexists' => 'non esistono :table in cui :condition',
         'master' => 'il record collegato in :field è visibile',
         'path_separator' => ' › ',
         'quoted' => '«:text»',

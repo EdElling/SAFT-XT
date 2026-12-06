@@ -282,7 +282,9 @@ destra in tutte le tabelle.
 dall’assistente – ad esempio tutti i corsi di gruppo con posti liberi. La condizione è una formula come nei campi
 calcolati, p. es. `kursart.form = 'Gruppe' and freie_plaetze > 0` oppure `offen > 0 and faellig_am < add_days(today(),
 -30)`. Sopra la tabella l’etichetta «Selezione: …» mostra allora la condizione. Vede solo i record che può vedere
-comunque; anche i percorsi come `kunde.region` ed `exists(…)` contano solo i record visibili per Lei. Il testo e i
+comunque; anche i percorsi come `kunde.region` ed `exists(…)` contano solo i record visibili per Lei. `notexists(…)`
+seleziona i record senza un record figlio corrispondente, p. es. `notexists(anmeldungen, status = 'aktiv')` per gli
+allievi senza iscrizione attiva; per un campo file, `isblank(beleg)` seleziona i record senza file allegato. Il testo e i
 valori degli elenchi di scelta sono confrontati senza distinguere maiuscole e minuscole. Questa vista non viene salvata:
 la ✕ sull’etichetta riporta alla Sua vista salvata. Se la condizione non può essere aperta (p. es. un campo
 sconosciuto), SAFT ne indica il motivo. Se la condizione calcola con dei campi (p. es. `preis * 2 > budget`) o usa

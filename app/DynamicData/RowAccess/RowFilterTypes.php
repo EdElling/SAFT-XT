@@ -33,6 +33,9 @@ final class RowFilterTypes
 
     public const string TEXT = 'text';
 
+    /** Datei (nur Kontext Auswahl, B-226): nur mit isblank() – leere Dateifelder speichert SAFT als NULL. */
+    public const string FILE = 'file';
+
     /** Systemspalten der Designer-Tabellen (SystemFields::DATES, SystemFields::PERSONS) => Art. */
     public const array SYSTEM = [
         'created_by' => self::PERSON,
@@ -52,11 +55,13 @@ final class RowFilterTypes
         self::PERSON => ['=', '<>'],
         self::TEXT => ['=', '<>'],
         self::RELATION => [],
+        self::FILE => [],
     ];
 
     /**
      * Art eines Felds oder null, wenn es in Einschränkungen nicht erlaubt ist. Mit $computed (Kontext Auswahl, ARCHITECTURE
-     * Nr. 52) gilt ein berechnetes Feld als gespeicherte Spalte seines Ergebnistyps.
+     * Nr. 52) gilt ein berechnetes Feld als gespeicherte Spalte seines Ergebnistyps, und ein Dateifeld ist erlaubt
+     * (nur mit isblank(), B-226).
      */
     public static function kind(CustomField $field, bool $computed = false): ?string
     {
@@ -72,6 +77,7 @@ final class RowFilterTypes
             FieldType::Relation => self::RELATION,
             FieldType::User => self::PERSON,
             FieldType::String, FieldType::Number => self::TEXT,
+            FieldType::File => $computed ? self::FILE : null,
             default => null,
         };
     }

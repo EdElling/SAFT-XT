@@ -324,8 +324,8 @@ return [
         'errors' => [
             'empty' => 'The selection is empty.',
             'term' => 'In “:term”: :message',
-            'prefilter_only' => 'In “:term”: :message isblank(), exists(), user() and paths across more than one link are only available in a condition that the database can filter.',
-            'aggregate_person' => 'In “:term”: summaries over child records are not yet available in a selection. Create a calculated field for it and select on that field.',
+            'prefilter_only' => 'In “:term”: :message isblank(), exists(), notexists(), user() and paths across more than one link are only available in a condition that the database can filter.',
+            'aggregate_person' => 'In “:term”: summaries over child records are not yet available in a selection. Whether child records exist is checked by exists(child, condition) and notexists(child, condition); for counts and sums create a calculated field and select on that field.',
             'hidden_table' => 'You are not allowed to see the table “:table”.',
         ],
         'hints' => [

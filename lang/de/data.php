@@ -324,8 +324,8 @@ return [
         'errors' => [
             'empty' => 'Die Auswahl ist leer.',
             'term' => 'In „:term“: :message',
-            'prefilter_only' => 'In „:term“: :message isblank(), exists(), user() und Pfade über mehr als eine Verknüpfung gibt es nur in einer Bedingung, die sich in der Datenbank filtern lässt.',
-            'aggregate_person' => 'In „:term“: Zusammenfassungen über Kind-Datensätze gibt es in einer Auswahl noch nicht. Legen Sie dafür ein berechnetes Feld an und wählen Sie danach aus.',
+            'prefilter_only' => 'In „:term“: :message isblank(), exists(), notexists(), user() und Pfade über mehr als eine Verknüpfung gibt es nur in einer Bedingung, die sich in der Datenbank filtern lässt.',
+            'aggregate_person' => 'In „:term“: Zusammenfassungen über Kind-Datensätze gibt es in einer Auswahl noch nicht. Ob es Kind-Datensätze gibt, prüfen exists(kind, bedingung) und notexists(kind, bedingung); für Anzahlen und Summen legen Sie ein berechnetes Feld an und wählen danach aus.',
             'hidden_table' => 'Die Tabelle „:table“ dürfen Sie nicht sehen.',
         ],
         'hints' => [

@@ -284,7 +284,10 @@ in allen Tabellen rechtsbündig.
 aus dem Assistenten – etwa alle Gruppenkurse mit freien Plätzen. Die Bedingung ist eine Formel wie bei berechneten
 Feldern, z. B. `kursart.form = 'Gruppe' and freie_plaetze > 0` oder `offen > 0 and faellig_am < add_days(today(), -30)`.
 Über der Tabelle steht dann das Kärtchen „Auswahl: …“ mit der Bedingung. Sie sehen nur Datensätze, die Sie ohnehin
-sehen dürfen; auch Pfade wie `kunde.region` und `exists(…)` zählen nur Datensätze, die Sie sehen dürfen. Text und Werte
+sehen dürfen; auch Pfade wie `kunde.region` und `exists(…)` zählen nur Datensätze, die Sie sehen dürfen.
+`notexists(…)` wählt Datensätze ohne passenden Kind-Datensatz, z. B. `notexists(anmeldungen, status = 'aktiv')` für
+Schülerinnen und Schüler ohne aktive Anmeldung; `isblank(beleg)` wählt bei einem Dateifeld Datensätze ohne angehängte
+Datei. Text und Werte
 von Auswahllisten vergleicht die Auswahl ohne Unterscheidung von Gross- und Kleinschreibung. Diese Ansicht wird nicht
 gespeichert: Das ✕ am Kärtchen führt zurück zu Ihrer gespeicherten Ansicht. Lässt sich die Bedingung nicht öffnen
 (z. B. ein unbekanntes Feld), meldet SAFT den Grund. Rechnet die Bedingung mit Feldern (z. B. `preis * 2 > budget`)

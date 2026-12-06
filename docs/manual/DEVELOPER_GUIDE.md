@@ -1324,7 +1324,9 @@ $formula, asPerson: true)` splits the condition at its top-level `and` terms, co
 `RowFilterCompiler` in selection mode: calculated fields as columns, field against field for number and date via
 `whereColumn`, choice values without case) and a post-filter (ASTs for `Evaluator::evaluateCondition()`, text without
 case). `class()` names *fully translatable*, *mixed* or *PHP only*, `notes` the reason per post-filter term.
-`isblank()`, `exists()`, `user()` and long paths exist only in the pre-filter. On behalf of a person, paths and
+`isblank()`, `exists()`, `notexists()`, `user()` and long paths exist only in the pre-filter;
+`notexists()` (`whereNotExists`) and `isblank()` on file fields (`RowFilterTypes::FILE`) only in a selection, not in row
+access (B-226). On behalf of a person, paths and
 `exists()` filter by that person's row access (`RowFilterContext::forSelection()`), every named table needs *view*,
 and aggregates in the post-filter are blocked (B-210). `SelectionQuery` executes: `query()`, `constrain()` (pre-filter
 on an existing query), `matches()` (post-filter per record) and `count()` (exact up to `APP_DATA_BULK_MAX` candidates,

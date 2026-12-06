@@ -258,6 +258,7 @@ return [
         'tips' => [
             'isblank' => 'isblank(campo) – il campo è vuoto',
             'exists' => 'exists(tabella_figlia, condizione) – esiste un record figlio che soddisfa la condizione',
+            'notexists' => 'notexists(tabella_figlia, condizione) – non esiste alcun record figlio che soddisfa la condizione',
             'user' => 'user() – la persona connessa: responsabile = user()',
             'plus' => 'Sommare: quantita + supplemento',
             'minus' => 'Sottrarre: prezzo - sconto (anche come segno: -importo)',

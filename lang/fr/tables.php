@@ -258,6 +258,7 @@ return [
         'tips' => [
             'isblank' => 'isblank(champ) – le champ est vide',
             'exists' => 'exists(table_enfant, condition) – il existe un enregistrement enfant remplissant la condition',
+            'notexists' => 'notexists(table_enfant, condition) – il n’existe aucun enregistrement enfant remplissant la condition',
             'user' => 'user() – la personne connectée : responsable = user()',
             'plus' => 'Additionner : quantite + supplement',
             'minus' => 'Soustraire : prix - rabais (aussi comme signe : -montant)',

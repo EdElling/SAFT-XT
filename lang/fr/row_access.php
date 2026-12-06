@@ -7,6 +7,7 @@ return [
     'errors' => [
         'condition_expected' => 'Une condition est attendue ici, p. ex. responsable = user() ou statut = \'ouvert\'.',
         'unknown_field' => '« :field » n’est pas un champ actif de « :table ».',
+        'file' => '« :field » est un champ de fichier ; dans une sélection, seul isblank(:field) est disponible – aucun fichier joint.',
         'field_type' => '« :field » ne peut pas être utilisé dans les restrictions. Sont autorisés : texte, numérotation, choix, nombre entier, nombre décimal, date, date/heure, oui/non, liaison, utilisateur et les colonnes système.',
         'operator' => '« :operator » n’est pas possible avec « :field » ; autorisé : :allowed.',
         'value_expected' => 'Une comparaison a un champ à gauche et une valeur fixe ou user() à droite.',
@@ -50,6 +51,7 @@ return [
         'or' => ':left ou :right',
         'group' => '(:inner)',
         'exists' => 'il existe :table où :condition',
+        'notexists' => 'il n’existe aucun :table où :condition',
         'master' => 'l’enregistrement lié dans :field est visible',
         'path_separator' => ' › ',
         'quoted' => '« :text »',

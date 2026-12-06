@@ -6,26 +6,35 @@ namespace Tests\Feature\DynamicData;
 
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataPermissions;
+use App\DynamicData\Files\RecordFiles;
 use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
+use App\DynamicData\RowAccess\RowFilterTree;
 use App\DynamicData\Selection\SelectionAnalyzer;
 use App\DynamicData\Selection\SelectionClass;
 use App\DynamicData\Selection\SelectionQuery;
 use App\DynamicData\Write\RecordWriter;
 use App\Models\CustomTable;
+use App\Models\DynamicRecord;
 use App\Models\Role;
 use App\Models\RowRestriction;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\Support\CoversReadSite;
 
 /**
  * Auswahl (B-142 P1a.1, ARCHITECTURE Nr. 52, FORMULA_SPEC Abschnitt 16): Klassen und Gründe des Prüfers, ungültige
  * Auswahlen, Zählen mit Nachfilter und die Zeilenrechte der handelnden Person in der Grundtabelle, in Pfaden, in
- * exists() und in Feldern des Haupt-Datensatzes im Nachfilter. Läuft auf allen drei Datenbanken.
+ * exists() und in Feldern des Haupt-Datensatzes im Nachfilter; notexists() und isblank() auf Dateifeldern (B-226). Läuft
+ * auf allen drei Datenbanken.
  */
 #[CoversReadSite('app/DynamicData/Selection/SelectionQuery.php')]
 class SelectionTest extends DynamicDataTestCase
 {
+    /** @var array<string, int|string> Nummer => Schlüssel */
+    private array $bestellung = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -42,6 +51,7 @@ class SelectionTest extends DynamicDataTestCase
             ['name' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => ['options' => [['value' => 'offen'], ['value' => 'bezahlt']]]],
             ['name' => 'betrag', 'label' => 'Betrag', 'type' => 'decimal', 'options' => ['precision' => 12, 'scale' => 2]],
             ['name' => 'datum', 'label' => 'Datum', 'type' => 'date'],
+            ['name' => 'beleg', 'label' => 'Beleg', 'type' => 'file', 'options' => ['kinds' => ['pdf'], 'max_files' => 1]],
         ]);
         $this->service()->createTable(['name' => 'positionen', 'label' => 'Positionen'], [
             ['name' => 'bestellung_id', 'label' => 'Bestellung', 'type' => 'relation', 'options' => ['table' => 'bestellungen', 'display_field' => 'nummer']],
@@ -60,6 +70,8 @@ class SelectionTest extends DynamicDataTestCase
         foreach ([['B-1', 'Ost AG', 'offen', '100.00'], ['B-2', 'West AG', 'offen', '50.00'], ['B-3', 'Ost GmbH', 'bezahlt', '20.00'], ['B-4', null, 'bezahlt', '5.00']] as [$nummer, $firma, $status, $betrag]) {
             $bestellung[$nummer] = $writer->create($this->lookup('bestellungen'), ['nummer' => $nummer, 'kunde_id' => $firma === null ? null : $kunde[$firma], 'status' => $status, 'betrag' => $betrag])->id;
         }
+
+        $this->bestellung = $bestellung;
 
         foreach ([['B-1', 1], ['B-2', 2], ['B-3', 3]] as [$nummer, $menge]) {
             $writer->create($this->lookup('positionen'), ['bestellung_id' => $bestellung[$nummer], 'menge' => $menge]);
@@ -138,7 +150,7 @@ class SelectionTest extends DynamicDataTestCase
         $this->assertStringContainsString('Unbekanntes Feld „preis“', $this->error('preis > 1'));
         $this->assertStringContainsString('master', $this->error('master(kunde_id)'));
         // isblank, exists, user und lange Pfade nur im Vorfilter, nicht in einem Glied, das PHP rechnet.
-        $this->assertStringContainsString('isblank(), exists(), user()', $this->error('isblank(nummer) or betrag * 2 > 1'));
+        $this->assertStringContainsString('isblank(), exists(), notexists(), user()', $this->error('isblank(nummer) or betrag * 2 > 1'));
         // Zusammenfassungen über Kind-Datensätze sind für Personen gesperrt (B-210).
         $this->assertStringContainsString('berechnetes Feld', $this->error('count(positionen) > 1'));
     }
@@ -197,5 +209,70 @@ class SelectionTest extends DynamicDataTestCase
         // 0 = ohne Grenze: immer genau.
         config(['dynamic_data.bulk_max' => 0]);
         $this->assertSame(3, app(SelectionQuery::class)->count($selection)->exact);
+    }
+
+    public function test_notexists_selects_records_without_a_matching_child_record(): void
+    {
+        $selection = app(SelectionAnalyzer::class)->analyze($this->lookup('bestellungen'), 'notexists(positionen, menge >= 1)');
+
+        $this->assertSame(SelectionClass::Translatable, $selection->class(), 'ganz übersetzbar: Sprunglink möglich');
+        $this->assertSame('notexists(positionen, menge >= 1)', RowFilterTree::print($selection->pre[0]));
+        $this->assertSame(1, $this->hits('notexists(positionen, menge >= 1)'), 'nur B-4 hat keine Position');
+        $this->assertSame(2, $this->hits('notexists(positionen, menge > 1)'));
+        $this->assertSame(1, $this->hits("notexists(positionen, menge > 1) and status = 'offen'"));
+        $this->assertSame(1, $this->hits('notexists(positionen, menge >= 1, bestellung_id)'));
+
+        // Ein gelöschter Kind-Datensatz zählt nicht mehr (wie bei exists()).
+        $writer = app(RecordWriter::class);
+        $position = DynamicRecord::forTable($this->lookup('positionen'))->newQuery()->where('bestellung_id', $this->bestellung['B-2'])->sole();
+        $writer->delete($position);
+        $this->assertSame(2, $this->hits('notexists(positionen, menge >= 1)'));
+    }
+
+    public function test_notexists_counts_only_child_records_the_person_may_see(): void
+    {
+        $this->person(['positionen' => 'menge > 1']);
+
+        // Die Position von B-1 (Menge 1) ist nicht sichtbar: B-1 gilt als ohne Position.
+        $this->assertSame(2, $this->hits('notexists(positionen, menge >= 1)'));
+    }
+
+    public function test_isblank_on_a_file_field_means_no_file_attached(): void
+    {
+        Storage::fake('local');
+        $table = $this->lookup('bestellungen');
+        $field = $table->fields()->where('name', 'beleg')->firstOrFail();
+        $file = app(RecordFiles::class)->store($table, $field, UploadedFile::fake()->create('rechnung.pdf', 1, 'application/pdf'));
+        $record = DynamicRecord::forTable($table)->newQuery()->findOrFail($this->bestellung['B-1']);
+        app(RecordWriter::class)->update($record, ['beleg' => [$file->toReference()]]);
+
+        $this->assertSame(SelectionClass::Translatable, app(SelectionAnalyzer::class)->analyze($table, 'isblank(beleg)')->class());
+        $this->assertSame(3, $this->hits('isblank(beleg)'));
+        $this->assertSame(2, $this->hits('isblank(beleg) and betrag > 10'));
+
+        app(RecordWriter::class)->update($record->fresh(), ['beleg' => null]);
+        $this->assertSame(4, $this->hits('isblank(beleg)'), 'nach Entfernen der Datei wieder leer');
+    }
+
+    public function test_file_fields_and_notexists_have_their_limits(): void
+    {
+        // Ein Dateifeld nur mit isblank().
+        $this->assertStringContainsString('isblank(beleg)', $this->error('beleg = 1'));
+        // Anzahlen über Kind-Datensätze: Die Meldung nennt die Alternative.
+        $this->assertStringContainsString('notexists(', $this->error('count(positionen) = 0'));
+        $this->assertStringContainsString('notexists(), user()', $this->error('notexists(positionen, menge > 0) or betrag * 2 > 1'));
+
+        // Im Zeilenrecht gibt es beides nicht.
+        $rows = app(RowFilterAnalyzer::class);
+        $table = $this->lookup('bestellungen');
+
+        foreach (['notexists(positionen, menge > 0)', 'isblank(beleg)'] as $formula) {
+            try {
+                $rows->compile($formula, $table);
+                $this->fail('Im Zeilenrecht angenommen: '.$formula);
+            } catch (FormulaException) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 }
