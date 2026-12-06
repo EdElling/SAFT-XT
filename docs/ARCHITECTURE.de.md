@@ -917,6 +917,19 @@ durch Nr. n“ markiert.
     hätte einen dritten gebracht. Rechte, Zeilenrechte, Probelauf und Rücknahme an einer Stelle. *Folge:* Herkünfte
     `process` und `assistant` in `WriteOptions`; die Werkzeugschicht aus AI_AGENTS.md V2 wird aus dem Katalog
     abgeleitet; Plugin-API Minor für `Saft::command()` (P1a) und `commands()` (P7).
+    *Nachtrag P1a.1* (06.12.2026, EdElling/SAFT-XT-planung#175, Teil 2): Vertrag `App\Commands\Command`, Register
+    `config/commands.php` (`CommandRegistry`), `CommandExecutor` (Eingabe prüfen mit Vorgaben, `authorize()`, `run()`,
+    Ausgabe gegen das Ausgabeschema prüfen), Enums `Effect`, `TrialMode`, `UndoMode`, `DataLevel`, lesende Befehle
+    `record.search`, `record.get`, `record.count`, `record.statistics` auf der Auswahl (Nr. 52) und `Saft::command()`
+    (API 1.15). Schemata prüft ein eigener `SchemaValidator` für eine Teilmenge von JSON-Schema, ohne neue Abhängigkeit;
+    andere Schlüsselwörter sind ein Fehler. Drei Abweichungen: (1) `authorize(array $input, CommandContext)` statt
+    `authorize(Actor, …)`; bis P1a.2 handelt nur die angemeldete Person (`CommandContext::person()`), den Akteur
+    „deklarierte Wirkung“ bringen die Läufe. (2) `record.statistics` nimmt nur eine *ganz übersetzbare* Auswahl
+    (`commands.selection_not_translatable`), weil es in der Datenbank rechnet; Kennzahlen über einen Nachfilter kommen
+    mit einer Arbeit. (3) `Saft::command()` hat noch keinen Probelauf-Parameter und liefert die Ausgabe als Array, nicht
+    `CommandResult`; der Parameter kommt als optionaler Minor-Parameter mit den schreibenden Befehlen (P1a.2).
+    `record.search` prüft im Nachfilter höchstens `APP_DATA_BULK_MAX` Kandidaten (0 = ohne Grenze), darüber ist die
+    Gesamtzahl `null` und `at_most` die Obergrenze, wie bei `record.count`.
 
 48. **Prozesse sind Daten aus Blöcken; die Instanz wartet, die Arbeit führt ein Stück aus** (04.12.2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §6–7; umgesetzt ab P1a). Regeln, Läufe und Prozesse sind Definitionen
@@ -1094,6 +1107,15 @@ durch Nr. n“ markiert.
     Strukturänderungen im Modus Gestalten (sicher, heikel, zerstörend, Nr. 6), nicht nur „vorher → nachher“ für
     Datensätze. Die Laufzeit aus A1 trägt beide Modi; die Anforderungen des Modus Gestalten stehen in AI_AGENTS.md
     §13.8.
+    *Nachtrag P1a.1* (06.12.2026, EdElling/SAFT-XT-planung#175, Teil 2): Das Ausgabeschema nennt die Stufe unter
+    `x-data-level` an **jeder** Eigenschaft, auch in `items` und `additionalProperties`; `dataLevel()` ist die
+    kleinste Stufe darin, und `CommandOutputSchemaTest` prüft beides für jeden eingetragenen Befehl (statt „ohne Angabe
+    Stufe 3“ zur Laufzeit gilt so schon beim Bauen: keine Eigenschaft ohne Angabe). `CommandResult` trägt Ausgabe und
+    Karte; die Karte (`Card`, `CardKind` mit dem ganzen geschlossenen Satz) ist ein Wertobjekt ohne Oberfläche,
+    `Card::url()` löst den Verweis mit den aktuellen Rechten auf: Sprunglink `?where=` nur für eine ganz übersetzbare
+    Auswahl, sonst `null` bis zur eingefrorenen Trefferliste (P1a.2). `record.search` und `record.count` liefern die
+    Karte Trefferliste, `record.get` die Karte Datensatz, `record.statistics` keine. Projektor und Schwelle für kleine
+    Anzahlen kommen wie vorgesehen mit A1 bzw. B-215.
 
 54. **Das Modell übersetzt, SAFT führt aus; freigegeben wird ein eingefrorenes Objekt** (04.12.2026, B-051,
     AI_AGENTS.md §5.1 und §9 Vorschläge 1 und 5; gilt für die bestehenden Assistenten schon heute, für den Agenten ab

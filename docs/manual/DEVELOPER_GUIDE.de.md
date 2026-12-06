@@ -59,7 +59,7 @@ mitbringen:
 | Arten geplanter Aufgaben | Klassen, die `App\Tasks\TaskType` umsetzen |
 
 **Was zugesichert ist:** Die Programmierschnittstelle für Plugins (Plugin-API) hat eine **eigene Versionsnummer**,
-unabhängig von SAFT – derzeit **1.14**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
+unabhängig von SAFT – derzeit **1.15**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, alle Klassen unter `App\Plugins\Api` (ausser
 `ApiManifest`), die Test-Basis `App\Plugins\Testing\PluginTestCase`, für Arten geplanter Aufgaben
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` und `App\Tasks\TaskSkipped`, für Arten von Arbeiten `App\Work\WorkType`,
@@ -468,6 +468,7 @@ Saft::transaction(function (): void { /* mehrere Änderungen: alles oder nichts 
 | `Saft::startWork($art, $parameter)` | Eine [Arbeit](#a8-geplante-aufgaben) starten (seit API 1.10), als angemeldete Person in ihrer aktuellen App; liefert die Adresse der Arbeit mit Fortschritt |
 | `Saft::afterCommit($callback)` | Wirkung nach aussen (E-Mail, Aufruf eines Dienstes) erst nach dem Commit des laufenden Schreibvorgangs (seit API 1.10) – aus einem `RecordSaved`-Listener oder innerhalb von `Saft::transaction()`; nach einem Rollback läuft sie nicht, ohne Schreibvorgang sofort |
 | `Saft::notify($person, $meldung)` | Benachrichtigung in die Glocke (siehe unten) |
+| `Saft::command($befehl, $eingabe)` | einen Befehl des Befehlskatalogs ausführen, als die angemeldete Person; liefert die Ausgabe als Array (seit API 1.15, siehe unten) |
 
 **Rechte:** Jede Methode prüft die Datenrechte der angemeldeten Person und wirft sonst eine
 `Illuminate\Auth\Access\AuthorizationException`, die SAFT als Meldung anzeigt. Ohne angemeldete Person (Konsole,
@@ -570,6 +571,35 @@ $tabelle->detachFile($lieferant, 'vertrag', $datei->id);
 
 **Benachrichtigungen in die Glocke** verschicken Sie mit `Saft::notify($person, Notification::make()->…)`. Filaments
 eigenes `sendToDatabase()` stellt sie in eine Warteschlange, die ohne Queue-Worker nie abgearbeitet wird.
+
+**Befehle** (seit API 1.15): `Saft::command($befehl, $eingabe)` führt einen Befehl des Befehlskatalogs aus, den auch
+Prozesse und der Assistent verwenden ([ARCHITECTURE Nr. 47](../ARCHITECTURE.de.md#10-entscheidungen)). Er läuft als die
+angemeldete Person in ihrer aktuellen App, mit ihren Tabellen- und Zeilenrechten, und liefert die vollständige Ausgabe.
+Eine Menge von Datensätzen bestimmt `where`, eine Formelbedingung im Kontext „Auswahl“ (wie ein Sprunglink `?where=`).
+Bisher gibt es die lesenden Befehle:
+
+| Befehl | Eingabe | Ausgabe |
+|---|---|---|
+| `record.count` | `table`, `where` | `count` (genau oder `null`), `at_most`, `exact`, `class`, `notes` |
+| `record.search` | `table`, `where`, `sort` (`[['field' => …, 'direction' => 'asc'\|'desc']]`), `limit` (Vorgabe 50, höchstens 200), `fields` | `rows` (Schlüssel `id` und Feldwerte), `count`, `total`, `at_most`, `class`, `notes` |
+| `record.get` | `table`, `id`, `fields` | `found`, `record` |
+| `record.statistics` | `table`, `where`, `fields` (1–20) | `count`; je Feld `filled`, `distinct`, bei Zahl und Datum `min`/`max`, bei Auswahlfeldern `distribution` |
+
+```php
+$offen = Saft::command('record.count', ['table' => 'rechnungen', 'where' => "status = 'offen' and faellig_am < today()"]);
+if ($offen['exact']) {
+    $text = $offen['count'].' offene Rechnungen';
+}
+$liste = Saft::command('record.search', ['table' => 'rechnungen', 'where' => "status = 'offen'", 'sort' => [['field' => 'faellig_am']], 'limit' => 10]);
+```
+
+Lässt sich ein Teil der Bedingung nicht in der Datenbank filtern (Klasse `mixed` oder `php`, Gründe in `notes`), rechnet
+PHP nach; mehr als `APP_DATA_BULK_MAX` Kandidaten prüft es nicht, dann ist `count` bzw. `total` gleich `null` und
+`at_most` die Obergrenze. `record.statistics` nimmt nur Bedingungen, die sich ganz in der Datenbank filtern lassen.
+Fehler: unbekannter Befehl `InvalidArgumentException`, fehlendes Leserecht `AuthorizationException`, sonst
+`BusinessRuleException` mit Code (`commands.invalid_input`, `commands.invalid_selection`, `commands.unknown_table`,
+`commands.unknown_field`, `commands.selection_not_translatable`). Eigene Befehle aus Plugins sind vorgesehen, aber noch
+nicht möglich.
 
 ## 10. Auf Änderungen reagieren (Ereignisse)
 
@@ -1096,7 +1126,7 @@ wie bei jeder anderen Erfassung.
 
 ## 18. API-Versionen und Änderungsprotokoll
 
-Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.14**). Sie steht in `config/saft.php`
+Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.15**). Sie steht in `config/saft.php`
 (`api_versions`) und erscheint unter **Dokumentation › Über SAFT XT** sowie auf der Seite **Plugins**.
 
 | Änderung | Version | Wirkung für Plugins |
@@ -1125,6 +1155,7 @@ nicht bei jedem SAFT-Release. Verwenden Sie nur die zugesicherten Klassen; `php 
 
 | API | SAFT | Änderungen |
 |---|---|---|
+| **1.15** | 0.15.0 | **Befehle** (B-142 P1a.1, Nr. 47): `Saft::command()` führt einen Befehl des Befehlskatalogs als die angemeldete Person aus; lesende Befehle `record.search`, `record.get`, `record.count`, `record.statistics` mit einer Auswahl als Formelbedingung (Kapitel 9) |
 | **1.14** | 0.14.0 | **Sprachen** (B-194 E3, Nr. 36): `Saft::locales()`, `Saft::defaultLocale()`, `Saft::localeChain()`; `Manual::LANGUAGES` veraltet (entfällt mit 2.0), Handbücher und Titel in jeder Sprache, gezeigt über die Rückfallkette; `MenuSuggestion::$groupKey` und `$subgroupKey` finden Systemgruppen über ihre Kennung; `saft:plugins --check` verlangt den Titel eines Handbuchs in der Vorgabesprache oder auf Englisch und nennt fehlende aktive Sprachen |
 | **1.13** | 0.12.0 | **Zeilenrechte** (B-020): `DataTable::query()`, `find()` und das Auflösen eines Schlüssels (`update`, `delete`, `version`, Dateien) liefern nur die Datensätze, die die angemeldete Person nach den Einschränkungen ihrer Rollen sieht; `withoutAuthorization()` liest alle. Liest ein `RecordListener` gefiltert auf eine für die Person eingeschränkte Tabelle, steht ein Hinweis `row_access.listener_filtered` im Systemprotokoll (Kapitel 9). Schreiben (`create`, `update`, `delete`, Dateien) prüft ab Z3a die Zeilenrechte (`row_access.denied`, `row_access.left_view`, `row_access.target_hidden`), nach `withoutAuthorization()` nicht. Keine neuen Klassen; Verhalten geändert, aber nur sichtbar, sobald eine Rolle Einschränkungen hat (Rollenformular ab Z2d) |
 | **1.12** | 0.11.0 | Ereignis `AppDataRestored` (App, Sicherung, Tabellen): die Daten einer App wurden aus einer App-Sicherung wiederhergestellt, nach dem Commit; die Wiederherstellung löst kein `RecordSaving`/`RecordSaved`/`RecordDeleting`/`RecordDeleted` aus (Kapitel 10). Schreibvorgänge in eine App, die gesichert oder wiederhergestellt wird, lehnt SAFT mit `BusinessRuleException` (Code `apps.locked`) ab |
@@ -1304,6 +1335,26 @@ Tabelle braucht *sehen*, Aggregate im Nachfilter sind gesperrt (B-210). `Selecti
 vorübergehenden Ansicht. Eine neue Funktion für diesen Kontext steht zuerst in der Spalte „Auswahl“ der Matrix
 (`FormulaSpecTest`) und bekommt Konformitätsfälle mit `select` und `class`; der Konformitätstest rechnet jeden Fall
 gemischt und, wo möglich, ganz in PHP und vergleicht.
+
+**Befehlskatalog (B-142 P1a.1, Nr. 47, 53, 55).** Was Prozesse, der Assistent, Plugins und später REST und MCP in der
+Fachanwendung tun, ist ein Befehl: eine Klasse mit `App\Commands\Command` (`key()` als `familie.name`, `label()`,
+`describe($eingabe)`, `inputSchema()`, `outputSchema()`, `effect()`, `trial()`, `undo()`, `dataLevel()`,
+`authorize($eingabe, $kontext)`, `run($eingabe, $kontext)`), eingetragen in `config/commands.php`. Ausgeführt wird nur
+über `CommandExecutor::run($schluessel, $eingabe, $kontext)`: Eingabe gegen das Schema prüfen und Vorgaben einsetzen
+(`CommandInputException`, Code `commands.invalid_input`), `authorize()`, `run()`, Ausgabe gegen das Ausgabeschema
+prüfen (ein Verstoss ist ein `LogicException`, also ein Fehler im Befehl). Schemata sind JSON-Schema in der Teilmenge
+von `App\Commands\Schema\SchemaValidator` (`type`, `properties`, `required`, `additionalProperties`, `items`, `enum`,
+Grenzen, `default`); andere Schlüsselwörter sind ein Fehler. Das Ausgabeschema nennt an **jeder** Eigenschaft die
+Datenstufe `x-data-level` (0 Metadaten, 1 Statistik, 2 Auswahlwerte, 3 Datensätze und Schlüssel; Enum `DataLevel`);
+`dataLevel()` ist die kleinste davon. `CommandOutputSchemaTest` prüft das für jeden eingetragenen Befehl, auch in
+`items` und `additionalProperties`. Der Befehl liefert in `CommandResult` **eine** vollständige Ausgabe und filtert nie
+selbst; die Sicht für ein Modell leitet später der Projektor ab (A1). Die Karte für die Person (`Card` mit `CardKind`,
+geschlossener Satz nach Nr. 53) ist ein Verweis aus Art, Titel und Auswahl bzw. Datensatz; `Card::url()` löst ihn mit
+den aktuellen Rechten auf und liefert für eine ganz übersetzbare Auswahl den Sprunglink `?where=`, sonst `null`.
+`CommandContext::person()` ist bis P1a.2 der einzige Handelnde (die angemeldete Person). Die lesenden Befehle unter
+`App\Commands\Records` lesen über die Auswahl (`SelectionAnalyzer`, `SelectionQuery`) bzw. in `RecordCommand`
+(Lesestelle `person`); `record.statistics` rechnet mit dem Query Builder und verlangt eine ganz übersetzbare Auswahl.
+Ein neuer Befehl braucht Texte in `lang/*/commands.php` und Tests mit einer eingeschränkten Rolle.
 
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 

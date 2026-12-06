@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Plugins\Api;
 
 use App\Apps\CurrentApp;
+use App\Commands\CommandContext;
+use App\Commands\CommandExecutor;
 use App\DynamicData\Write\RecordWriter;
 use App\DynamicData\Write\WriteContext;
 use App\DynamicData\Write\WriteOptions;
+use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\WorkItems\WorkItemResource;
 use App\Models\CustomTable;
 use App\Models\User;
@@ -17,6 +20,7 @@ use App\Support\AppLocale;
 use App\Work\WorkService;
 use Closure;
 use Filament\Notifications\Notification;
+use Illuminate\Auth\Access\AuthorizationException;
 use InvalidArgumentException;
 
 /**
@@ -105,6 +109,28 @@ final class Saft
         $item = app(WorkService::class)->start($type, $parameters, $user, app(CurrentApp::class)->id($user));
 
         return WorkItemResource::getUrl('view', ['record' => $item], panel: 'admin');
+    }
+
+    /**
+     * Einen Befehl des Befehlskatalogs ausführen (seit API 1.15): als die angemeldete Person in ihrer aktuellen App, mit
+     * ihren Tabellen- und Zeilenrechten. Liefert die vollständige Ausgabe nach dem Ausgabeschema des Befehls, z. B.
+     *
+     *     Saft::command('record.count', ['table' => 'rechnungen', 'where' => "status = 'offen'"])['count'];
+     *
+     * Bisher gibt es die lesenden Befehle `record.search`, `record.get`, `record.count` und `record.statistics`.
+     *
+     * @param  string  $key  Schlüssel des Befehls, z. B. „record.search“
+     * @param  array<string, mixed>  $input  Eingabe nach dem Eingabeschema des Befehls
+     * @return array<string, mixed>
+     *
+     * @throws InvalidArgumentException wenn es den Befehl nicht gibt
+     * @throws BusinessRuleException bei ungültiger Eingabe (Code `commands.invalid_input`) oder Auswahl
+     *                               (`commands.invalid_selection`) und anderen fachlichen Fehlern
+     * @throws AuthorizationException ohne das Leserecht auf die Tabelle
+     */
+    public static function command(string $key, array $input = []): array
+    {
+        return app(CommandExecutor::class)->run($key, $input, CommandContext::person(CommandContext::ORIGIN_PLUGIN))->output;
     }
 
     /**

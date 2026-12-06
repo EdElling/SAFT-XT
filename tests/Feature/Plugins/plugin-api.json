@@ -1,5 +1,5 @@
 {
-    "version": "1.14",
+    "version": "1.15",
     "surface": {
         "App\\DynamicData\\Write\\StaleRecordException": [
             "class extends App\\Exceptions\\BusinessRuleException",
@@ -155,6 +155,7 @@
         "App\\Plugins\\Api\\Saft": [
             "class",
             "static function afterCommit(Closure $callback): void",
+            "static function command(string $key, array $input = []): array",
             "static function defaultLocale(): string",
             "static function hasTable(string $name): bool",
             "static function localeChain(string $locale): array",

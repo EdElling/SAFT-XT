@@ -885,6 +885,19 @@ no. n".
     added a third. Permissions, row access, trial run and undo in one place. *Consequence:* origins `process` and
     `assistant` in `WriteOptions`; the tool layer from AI_AGENTS.md V2 is derived from the catalogue; plugin API minor
     version for `Saft::command()` (P1a) and `commands()` (P7).
+    *Addendum P1a.1* (6 December 2026, EdElling/SAFT-XT-planung#175, part 2): contract `App\Commands\Command`,
+    registry `config/commands.php` (`CommandRegistry`), `CommandExecutor` (check input with defaults, `authorize()`,
+    `run()`, check output against the output schema), enums `Effect`, `TrialMode`, `UndoMode`, `DataLevel`, reading
+    commands `record.search`, `record.get`, `record.count`, `record.statistics` on the selection (no. 52) and
+    `Saft::command()` (API 1.15). Schemas are checked by an own `SchemaValidator` for a subset of JSON Schema, without a
+    new dependency; other keywords are an error. Three deviations: (1) `authorize(array $input, CommandContext)` instead
+    of `authorize(Actor, …)`; until P1a.2 only the signed-in person acts (`CommandContext::person()`), the actor
+    “declared effect” comes with runs. (2) `record.statistics` only takes a *fully translatable* selection
+    (`commands.selection_not_translatable`) because it computes in the database; figures over a post-filter come with
+    a job. (3) `Saft::command()` has no trial parameter yet and returns the output as an array, not `CommandResult`; the
+    parameter comes as an optional minor parameter with the writing commands (P1a.2). `record.search` checks at most
+    `APP_DATA_BULK_MAX` candidates in the post-filter (0 = no limit); above that the total is `null` and `at_most` the
+    upper bound, as with `record.count`.
 
 48. **Processes are data made of blocks; the instance waits, work runs one segment** (4 December 2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §6–7; implemented from P1a). Rules, runs and processes are definitions
@@ -1053,6 +1066,15 @@ no. n".
     *Addendum (4 December 2026):* the closed set of card kinds includes the **change plan** for structural changes
     in design mode (safe, delicate, destructive, no. 6), not only “before → after” for records. The runtime from A1
     carries both modes; the requirements of design mode are listed in AI_AGENTS.md §13.8.
+    *Addendum P1a.1* (6 December 2026, EdElling/SAFT-XT-planung#175, part 2): the output schema names the level under
+    `x-data-level` on **every** property, including `items` and `additionalProperties`; `dataLevel()` is the smallest
+    level in it, and `CommandOutputSchemaTest` checks both for every registered command (so instead of “no level means
+    level 3” at run time, no property is without a level at build time). `CommandResult` carries output and card; the
+    card (`Card`, `CardKind` with the whole closed set) is a value object without UI, `Card::url()` resolves the
+    reference with the current permissions: jump link `?where=` only for a fully translatable selection, otherwise
+    `null` until the frozen hit list (P1a.2). `record.search` and `record.count` return the card hit list, `record.get`
+    the card record, `record.statistics` none. Projector and threshold for small counts come with A1 and B-215 as
+    planned.
 
 54. **The model translates, SAFT executes; what is approved is a frozen object** (4 December 2026, B-051,
     AI_AGENTS.md §5.1 and §9 proposals 1 and 5; already true for the existing assistants, for the agent from A1).

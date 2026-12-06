@@ -58,7 +58,7 @@ A plugin is an ordinary **Composer package** with a plugin class and a service p
 | Kinds of scheduled tasks | classes implementing `App\Tasks\TaskType` |
 
 **What is guaranteed:** the programming interface for plugins (plugin API) has its **own version number**,
-independent of SAFT – currently **1.14**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
+independent of SAFT – currently **1.15**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, all classes under `App\Plugins\Api` (except
 `ApiManifest`), the test base `App\Plugins\Testing\PluginTestCase`, for kinds of scheduled tasks
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` and `App\Tasks\TaskSkipped`, for kinds of jobs `App\Work\WorkType`,
@@ -460,6 +460,7 @@ Saft::transaction(function (): void { /* several changes: all or nothing */ });
 | `Saft::startWork($kind, $parameters)` | Start a [job](#a8-scheduled-tasks) (since API 1.10) as the signed-in person in their current app; returns the address of the job with its progress |
 | `Saft::afterCommit($callback)` | An outward effect (e-mail, call to a service) only after the running write has been committed (since API 1.10) – from a `RecordSaved` listener or inside `Saft::transaction()`; it does not run after a rollback, and runs at once when no write is in progress |
 | `Saft::notify($person, $notification)` | notification in the bell (see below) |
+| `Saft::command($command, $input)` | run a command of the command catalogue as the signed-in person; returns the output as an array (since API 1.15, see below) |
 
 **Permissions:** every method checks the data permissions of the signed-in person and otherwise throws an
 `Illuminate\Auth\Access\AuthorizationException`, which SAFT shows as a message. Without a signed-in person (console,
@@ -558,6 +559,34 @@ $table->detachFile($supplier, 'vertrag', $file->id);
 
 **Notifications in the bell** are sent with `Saft::notify($person, Notification::make()->…)`. Filament's own
 `sendToDatabase()` puts them in a queue that is never processed without a queue worker.
+
+**Commands** (since API 1.15): `Saft::command($command, $input)` runs a command of the command catalogue that processes
+and the assistant use as well ([ARCHITECTURE no. 47](../ARCHITECTURE.md#10-decisions)). It runs as the signed-in
+person in their current app, with their table permissions and row access, and returns the complete output. `where`
+determines a set of records: a formula condition in the context “selection” (as in a jump link `?where=`). So far there
+are the reading commands:
+
+| Command | Input | Output |
+|---|---|---|
+| `record.count` | `table`, `where` | `count` (exact or `null`), `at_most`, `exact`, `class`, `notes` |
+| `record.search` | `table`, `where`, `sort` (`[['field' => …, 'direction' => 'asc'\|'desc']]`), `limit` (default 50, at most 200), `fields` | `rows` (key `id` and field values), `count`, `total`, `at_most`, `class`, `notes` |
+| `record.get` | `table`, `id`, `fields` | `found`, `record` |
+| `record.statistics` | `table`, `where`, `fields` (1–20) | `count`; per field `filled`, `distinct`, `min`/`max` for numbers and dates, `distribution` for choice fields |
+
+```php
+$open = Saft::command('record.count', ['table' => 'rechnungen', 'where' => "status = 'offen' and faellig_am < today()"]);
+if ($open['exact']) {
+    $text = $open['count'].' open invoices';
+}
+$list = Saft::command('record.search', ['table' => 'rechnungen', 'where' => "status = 'offen'", 'sort' => [['field' => 'faellig_am']], 'limit' => 10]);
+```
+
+If part of the condition cannot be filtered in the database (class `mixed` or `php`, reasons in `notes`), PHP checks
+the rest; it checks no more than `APP_DATA_BULK_MAX` candidates, and then `count` or `total` is `null` and `at_most`
+the upper bound. `record.statistics` only takes conditions the database can filter completely. Errors: unknown command
+`InvalidArgumentException`, missing read permission `AuthorizationException`, otherwise `BusinessRuleException` with a
+code (`commands.invalid_input`, `commands.invalid_selection`, `commands.unknown_table`, `commands.unknown_field`,
+`commands.selection_not_translatable`). Commands of your own from plugins are planned but not possible yet.
 
 ## 10. Reacting to changes (events)
 
@@ -1076,7 +1105,7 @@ other entry.
 
 ## 18. API versions and change log
 
-The plugin API has its own version number **major.minor** (currently **1.14**). It is set in `config/saft.php`
+The plugin API has its own version number **major.minor** (currently **1.15**). It is set in `config/saft.php`
 (`api_versions`) and shown under **Documentation › About SAFT XT** and on the **Plugins** page.
 
 | Change | Version | Effect on plugins |
@@ -1104,6 +1133,7 @@ the guaranteed classes; `php artisan saft:plugins --check` checks this.
 
 | API | SAFT | Changes |
 |---|---|---|
+| **1.15** | 0.15.0 | **Commands** (B-142 P1a.1, no. 47): `Saft::command()` runs a command of the command catalogue as the signed-in person; reading commands `record.search`, `record.get`, `record.count`, `record.statistics` with a selection as a formula condition (chapter 9) |
 | **1.14** | 0.14.0 | **Languages** (B-194 E3, no. 36): `Saft::locales()`, `Saft::defaultLocale()`, `Saft::localeChain()`; `Manual::LANGUAGES` deprecated (removed with 2.0), manuals and titles in any language, shown through the fallback chain; `MenuSuggestion::$groupKey` and `$subgroupKey` find system groups by their key; `saft:plugins --check` asks for the title of a manual in the default language or in English and names missing active languages |
 | **1.13** | 0.12.0 | **Row access** (B-020): `DataTable::query()`, `find()` and the resolution of a key (`update`, `delete`, `version`, files) return only the records the signed-in person sees under the restrictions of their roles; `withoutAuthorization()` reads all. If a `RecordListener` reads filtered from a table restricted for the person, a notice `row_access.listener_filtered` goes to the system log (chapter 9). Writing (`create`, `update`, `delete`, files) checks row access from Z3a (`row_access.denied`, `row_access.left_view`, `row_access.target_hidden`), not after `withoutAuthorization()`. No new classes; behaviour changed, but visible only once a role has restrictions (role form from Z2d) |
 | **1.12** | 0.11.0 | Event `AppDataRestored` (app, backup, tables): the data of an app was restored from an app backup, after the commit; the restore does not raise `RecordSaving`/`RecordSaved`/`RecordDeleting`/`RecordDeleted` (chapter 10). Writes into an app that is being backed up or restored are rejected with `BusinessRuleException` (code `apps.locked`) |
@@ -1278,6 +1308,26 @@ otherwise `atMost`); read site `person`. `DynamicDataPage::urlFor($table, where:
 filter `SelectionFilter` (`_selection`) only applies in the temporary view. A new function for this context goes into
 the “selection” column of the matrix first (`FormulaSpecTest`) and gets conformance cases with `select` and `class`;
 the conformance test computes every case mixed and, where possible, entirely in PHP and compares.
+
+**Command catalogue (B-142 P1a.1, no. 47, 53, 55).** What processes, the assistant, plugins and later REST and MCP do
+in the business application is a command: a class implementing `App\Commands\Command` (`key()` as `family.name`,
+`label()`, `describe($input)`, `inputSchema()`, `outputSchema()`, `effect()`, `trial()`, `undo()`, `dataLevel()`,
+`authorize($input, $context)`, `run($input, $context)`), registered in `config/commands.php`. Commands run only through
+`CommandExecutor::run($key, $input, $context)`: check the input against the schema and fill in defaults
+(`CommandInputException`, code `commands.invalid_input`), `authorize()`, `run()`, check the output against the output
+schema (a violation is a `LogicException`, i.e. a bug in the command). Schemas are JSON Schema in the subset of
+`App\Commands\Schema\SchemaValidator` (`type`, `properties`, `required`, `additionalProperties`, `items`, `enum`,
+bounds, `default`); other keywords are an error. The output schema names the data level `x-data-level` on **every**
+property (0 metadata, 1 statistics, 2 choice values, 3 records and keys; enum `DataLevel`); `dataLevel()` is the
+smallest of them. `CommandOutputSchemaTest` checks this for every registered command, including `items` and
+`additionalProperties`. The command returns **one** complete output in `CommandResult` and never filters itself; the
+view for a model is derived later by the projector (A1). The card for the person (`Card` with `CardKind`, closed set
+per no. 53) is a reference made of kind, title and selection or record; `Card::url()` resolves it with the current
+permissions and returns the jump link `?where=` for a fully translatable selection, otherwise `null`.
+`CommandContext::person()` is the only actor until P1a.2 (the signed-in person). The reading commands under
+`App\Commands\Records` read through the selection (`SelectionAnalyzer`, `SelectionQuery`) or in `RecordCommand`
+(read site `person`); `record.statistics` computes with the query builder and requires a fully translatable selection.
+A new command needs texts in `lang/*/commands.php` and tests with a restricted role.
 
 ## Appendix A – Step-by-step guides
 
