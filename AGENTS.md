@@ -91,12 +91,15 @@ parallel starten: sie teilen die Testdatenbank.
   Aufwand wird gesetzt, sobald ein Konzept oder Issue ihn schätzt; das Elternthema trägt die Summe
   seiner Etappen. Ein bewusst nicht umgesetztes Thema wird als „not planned“ geschlossen, bekommt den Status
   „verworfen“ und einen Kommentar mit Grund und gegebenenfalls dem Issue, das es ersetzt.
-- **Milestones bei Etappen:** Jede Etappe trägt den Milestone des Releases, in dem sie
-  umgesetzt wird. Das Elternthema trägt den Milestone, in dem es **abgeschlossen** wird, also den seiner letzten
-  Etappe; solange Etappen auf „später“ stehen, steht es auf „später“. Ein Thema wird nicht geteilt, weil es über
-  mehrere Releases geht, nur wenn ein Teil fachlich ein eigenes Thema wird. So enthalten Milestone-Liste und
-  Release-Notes genau das Gelieferte, und beim Schliessen des Milestones bleibt das Elternthema offen. In Ansichten,
-  die nach Milestone gruppieren, „Show hierarchy“ ausschalten, sonst stehen Etappen in der Gruppe ihres Elternthemas.
+- **Milestones bei Etappen, Teilthemen je Release** (Entscheid 06.12.2026): Jede Etappe trägt den Milestone des
+  Releases, in dem sie umgesetzt wird. Geht ein Thema über mehrere Releases, bekommt es je Release ein **Teilthema**
+  als Zwischenebene: Titel „B-NNN vX.Y.Z: <Etappen>“, Feld „B-Nummer“ `B-NNN/vX.Y.Z`, Milestone dieses Releases,
+  Labels des Dachthemas; darunter hängen genau die Etappen dieses Releases. Das Dachthema bleibt Ort für Konzept und
+  Gesamtstand und steht auf „später“, solange Etappen offen sind (sonst auf dem Milestone seiner letzten Etappe);
+  Etappen ohne Release hängen direkt am Dachthema. Ein Teilthema entsteht bei der Planung des Releases, nicht auf
+  Vorrat, und wird mit seiner letzten Etappe geschlossen. So zeigt jeder Milestone auch mit „Show hierarchy“ nur das,
+  was in ihm bearbeitet wird, und die Release-Notes nennen das Teilthema mit seinen Etappen. Liegen alle Etappen
+  eines Themas in einem Release, entfällt das Teilthema; das Dachthema trägt dann diesen Milestone.
 - **Nur die nächste Etappe im Detail planen:** Ein Release-Milestone führt seine Etappen mit Inhalt und Aufwand als
   Issues; Architekturentscheidungen und Verträge, die über Etappen hinweg gelten, stehen in ARCHITECTURE und im
   Konzept. Den Detailplan einer Etappe (Dateien, Entscheidungen, Tests) macht die Sitzung, in der sie umgesetzt
@@ -106,7 +109,8 @@ parallel starten: sie teilen die Testdatenbank.
   ist unverbindlich und wird nicht gepflegt.
 - **B-Nummern werden weitergeführt:** Jedes neue Thema bekommt die nächste freie Nummer (höchste im Feld „B-Nummer“
   plus 1; bis B-192 im Archiv `BACKLOG.md`) im Feld und vorn im Titel, z. B. „B-195 Plugins: Infoseite …“. Etappen
-  tragen im Feld `B-NNN/<Etappe>` und im Titel „B-NNN <Etappe> …“, z. B. `B-194/E1` und „B-194 E1 Sprachliste …“.
+  tragen im Feld `B-NNN/<Etappe>` und im Titel „B-NNN <Etappe> …“, z. B. `B-194/E1` und „B-194 E1 Sprachliste …“,
+  Teilthemen `B-NNN/vX.Y.Z` und „B-NNN vX.Y.Z: …“, z. B. `B-194/v0.12.0`.
   Commits verweisen weiter auf die Issue-Nummer (`Refs EdElling/SAFT-XT-planung#n`), weil GitHub nur diese verlinkt.
 - Releases sind bewusst grösser (mehrere Features je Milestone), damit die lange Browser-Suite seltener läuft;
   einzelne Fehler gehen als Patch-Release (`vX.Y.1`). Jeder Block hat seinen Feature-Lauf nach dem letzten
