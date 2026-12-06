@@ -242,8 +242,8 @@ modifie que les tables de *Lager*. Les tables, menus, liaisons, tâches et trava
 listes, leur adresse affiche « Introuvable », et le choix de l’app au-dessus des listes et dans les formulaires ne
 propose que vos apps. Le même droit dans un **profil** vaut dans toutes les apps et pour les entrées sans app (menus
 système, tâches système, travaux sans app) – c’est l’administration centrale. Les **droits système** – utilisateurs,
-fournisseurs d’identité, paramètres, connexions de base de données, plugins, « Apps : installer » et « concevoir avec
-l’IA », journal système et journal des modifications, widgets des connexions, utilisateurs, dernières modifications et
+fournisseurs d’identité, paramètres, connexions de base de données, plugins, « Apps : installer » et « Assistant IA :
+Concepteur d’apps », journal système et journal des modifications, widgets des connexions, utilisateurs, dernières modifications et
 tâches – s’attribuent par un profil. Les **droits personnels** (widgets personnels, assistant d’aide) valent pour la
 personne. Un rôle d’une app désactivée ne donne aucun droit d’app. Connecter des tables exige en plus « Connexions de
 base de données : afficher » par un profil. Lors de la mise à jour vers 0.15, les droits système des rôles avec app
@@ -1527,11 +1527,11 @@ proposer : le résultat arrive dans l’éditeur ou le formulaire, y est contrô
 
 | Assistant | Où | Droit | Peut |
 |---|---|---|---|
-| **Rapports** | éditeur de rapports, champ « Décrire le rapport » | Rapports : utiliser l’assistant | choisir la table de base, les lignes, colonnes, valeurs, filtres, le tri, le nombre de lignes et l’affichage ; créer des valeurs et colonnes calculées ainsi que des indicateurs à partir des valeurs avec des formules ; filtrer une colonne calculée dans les listes (p. ex. jours de retard supérieurs à 0, échéance de paiement jusqu’à aujourd’hui) ; poser des questions ; modifier une proposition sur demande |
-| **Tables** | Concepteur de tables : « Décrire la table » à la création, **Adapter avec l’IA** pour les tables existantes | Concepteur de tables : utiliser l’assistant | nouvelle table avec app (nommée dans le texte, sinon celle choisie ; si les deux manquent, il demande), groupe de menu de cette app, icône, champs, types (y compris champs de fichiers avec types, taille et nombre), options de sélection, liaisons vers des tables existantes, champs calculés avec formule (dans le même enregistrement, p. ex. `round(quantite * prix, 2)`), règles de champ (minimum/maximum, longueur, e-mail, URL) et libellés dans les quatre langues. Pour les tables existantes sous forme de conversation (dialogue avec historique ; questions et remarques y apparaissent, un autre souhait affine la proposition, **Appliquer** l’exécute, **Recommencer** vide l’historique) : nouveaux champs – aussi calculés avec conditions et sommes sur les tables enfants, p. ex. « nombre de lignes au-delà de 2 pièces » = `sum(lignes.quantite > 2)`, et avec le résultat *Date* ou *Date et heure*, p. ex. « Échéance » = `add_days(date_facture, 30)`, « Première leçon » = `min(lecons.date)` ou « Durée du cours en jours » = `days_between(debut, fin) + 1` (dans l’aperçu « Calculé, Date » ; il ne propose pas `today()` ni `now()` pour les champs calculés, « en retard » relève d’une analyse) ; chaque formule est vérifiée comme à la main avant d’être proposée, y compris sa concordance avec le type de résultat –, une autre icône sur demande, libellés, obligatoire/unique/recherchable/triable, options de sélection supplémentaires, champs affichés des liaisons, définir ou supprimer des règles de champ et nouvelles règles de table (p. ex. « date de livraison pas avant la date de commande »). Une règle sur les deux mêmes champs remplace l’existante ; les règles contradictoires ou jamais remplissables ne sont pas proposées – l’assistant explique pourquoi. Changer de type, renommer, supprimer, modifier ou supprimer des règles existantes et les messages de règles propres restent manuels. L’assistant propose des **descriptions de champs** pour les nouveaux champs dont le libellé ne parle pas de lui-même, et les ajoute ou les modifie sur demande pour les champs existants (« Décris les champs ») – dans la langue dans laquelle vous écrivez ; les autres langues affichent ce texte jusqu’à ce que vous les complétiez à la main |
-| **Modèles de documents** | Créer ou modifier un modèle de document, champ « Décrire le modèle » | Documents : utiliser l’assistant (droit d’app) | écrit ou, sur demande, modifie destinataire, contenu (HTML avec espaces réservés) et nom de fichier, à la création aussi le nom ; n’utilise que les champs de la table de base, de ses liaisons et tables enfants et ne calcule jamais lui-même (les totaux viennent de champs calculés) ; pose des questions. Jamais le papier à lettres (voir [chapitre 16](#16-documents)) |
-| **Aide** | bouton **?** dans l’en-tête ; **Documentation** › onglet **Assistant IA** | Aide : utiliser l’assistant | répond aux questions sur l’utilisation à partir des manuels que la personne peut voir, avec renvois aux sections ; ne propose rien et ne modifie rien |
-| **Assistant · Données** | bouton **?** dans l’en-tête, onglet **Assistant · Données** | Assistant : travailler avec les données (droit d’app) | répond aux questions sur les données de l’app actuelle à partir du modèle de données et du menu, vérifie des conditions et des formules, donne des guides avec liens vers les pages ; ne voit aucun enregistrement et ne modifie rien (section *Assistant · Données* ci-dessous) |
+| **Rapports** | éditeur de rapports, champ « Décrire le rapport » | Assistant IA : Rapports | choisir la table de base, les lignes, colonnes, valeurs, filtres, le tri, le nombre de lignes et l’affichage ; créer des valeurs et colonnes calculées ainsi que des indicateurs à partir des valeurs avec des formules ; filtrer une colonne calculée dans les listes (p. ex. jours de retard supérieurs à 0, échéance de paiement jusqu’à aujourd’hui) ; poser des questions ; modifier une proposition sur demande |
+| **Tables** | Concepteur de tables : « Décrire la table » à la création, **Adapter avec l’IA** pour les tables existantes | Assistant IA : Concepteur de tables | nouvelle table avec app (nommée dans le texte, sinon celle choisie ; si les deux manquent, il demande), groupe de menu de cette app, icône, champs, types (y compris champs de fichiers avec types, taille et nombre), options de sélection, liaisons vers des tables existantes, champs calculés avec formule (dans le même enregistrement, p. ex. `round(quantite * prix, 2)`), règles de champ (minimum/maximum, longueur, e-mail, URL) et libellés dans les quatre langues. Pour les tables existantes sous forme de conversation (dialogue avec historique ; questions et remarques y apparaissent, un autre souhait affine la proposition, **Appliquer** l’exécute, **Recommencer** vide l’historique) : nouveaux champs – aussi calculés avec conditions et sommes sur les tables enfants, p. ex. « nombre de lignes au-delà de 2 pièces » = `sum(lignes.quantite > 2)`, et avec le résultat *Date* ou *Date et heure*, p. ex. « Échéance » = `add_days(date_facture, 30)`, « Première leçon » = `min(lecons.date)` ou « Durée du cours en jours » = `days_between(debut, fin) + 1` (dans l’aperçu « Calculé, Date » ; il ne propose pas `today()` ni `now()` pour les champs calculés, « en retard » relève d’une analyse) ; chaque formule est vérifiée comme à la main avant d’être proposée, y compris sa concordance avec le type de résultat –, une autre icône sur demande, libellés, obligatoire/unique/recherchable/triable, options de sélection supplémentaires, champs affichés des liaisons, définir ou supprimer des règles de champ et nouvelles règles de table (p. ex. « date de livraison pas avant la date de commande »). Une règle sur les deux mêmes champs remplace l’existante ; les règles contradictoires ou jamais remplissables ne sont pas proposées – l’assistant explique pourquoi. Changer de type, renommer, supprimer, modifier ou supprimer des règles existantes et les messages de règles propres restent manuels. L’assistant propose des **descriptions de champs** pour les nouveaux champs dont le libellé ne parle pas de lui-même, et les ajoute ou les modifie sur demande pour les champs existants (« Décris les champs ») – dans la langue dans laquelle vous écrivez ; les autres langues affichent ce texte jusqu’à ce que vous les complétiez à la main |
+| **Modèles de documents** | Créer ou modifier un modèle de document, champ « Décrire le modèle » | Assistant IA : Documents (droit d’app) | écrit ou, sur demande, modifie destinataire, contenu (HTML avec espaces réservés) et nom de fichier, à la création aussi le nom ; n’utilise que les champs de la table de base, de ses liaisons et tables enfants et ne calcule jamais lui-même (les totaux viennent de champs calculés) ; pose des questions. Jamais le papier à lettres (voir [chapitre 16](#16-documents)) |
+| **Aide** | bouton **?** dans l’en-tête ; **Documentation** › onglet **Assistant IA** | Assistant IA : Aide | répond aux questions sur l’utilisation à partir des manuels que la personne peut voir, avec renvois aux sections ; ne propose rien et ne modifie rien |
+| **Assistant · Données** | bouton **?** dans l’en-tête, onglet **Assistant · Données** | Assistant IA : travailler avec les données (droit d’app) | répond aux questions sur les données de l’app actuelle à partir du modèle de données et du menu, vérifie des conditions et des formules, donne des guides avec liens vers les pages ; ne voit aucun enregistrement et ne modifie rien (section *Assistant · Données* ci-dessous) |
 
 ### Configuration
 
@@ -1554,9 +1554,9 @@ proposer : le résultat arrive dans l’éditeur ou le formulaire, y est contrô
 
 3. **Tester la connexion** vérifie la clé et le modèle via la requête gratuite des modèles du fournisseur, sans
    enregistrer.
-4. **Attribuer les droits :** *Rapports : utiliser l’assistant*, *Concepteur de tables : utiliser l’assistant* ou
-   *Documents : utiliser l’assistant* (par app) aux rôles souhaités.
-   Pour l’assistant d’aide : *Aide : utiliser l’assistant*. Pour l’assistant de données : *Assistant : travailler avec
+4. **Attribuer les droits :** *Assistant IA : Rapports*, *Assistant IA : Concepteur de tables* ou
+   *Assistant IA : Documents* (par app) aux rôles souhaités.
+   Pour l’assistant d’aide : *Assistant IA : Aide*. Pour l’assistant de données : *Assistant : travailler avec
    les données* via un rôle de l’app (ou un profil pour toutes les apps).
 5. **Limite par personne** (facultatif) : sous **Utilisateurs**, dans le champ **Demandes IA par jour** – vide =
    valeur standard, 0 = bloqué. La limite vaut pour tous les assistants ensemble.
@@ -1623,7 +1623,7 @@ personne ne voit pas, ainsi que les liens externes. Si quelque chose ne figure p
   système **Nettoyer les conversations d’aide et les sessions de l’assistant** supprime les conversations après 180 jours sans modification (réglable
   sous [Tâches planifiées](#12-tâches-planifiées)) ; la fenêtre d’aide indique le délai.
 - **Droits :** les droits de la personne s’appliquent – aussi dans la **simulation de rôle** : si le rôle simulé n’a pas
-  le droit *Aide : utiliser l’assistant*, le bouton manque ; sinon l’assistant voit les manuels et les tables de ce
+  le droit *Assistant IA : Aide*, le bouton manque ; sinon l’assistant voit les manuels et les tables de ce
   rôle. Les conversations et la limite journalière appartiennent à la personne réelle.
 - **Plugins :** l’assistant ne connaît les règles de validation et champs des plugins, via le modèle de données, que
   par leur nom, pas leur règle exacte.
@@ -1653,7 +1653,7 @@ les données* dans l’app actuelle.
   sessions de l’assistant** les supprime avec le même délai que les conversations d’aide.
 - **Droits :** les droits de la personne dans l’app s’appliquent, aussi dans la **simulation de rôle** ; il n’existe
   pas de règle particulière pour le super-admin au-delà de ses droits. L’administration de l’app attribue le droit
-  *Assistant : travailler avec les données* via ses rôles.
+  *Assistant IA : travailler avec les données* via ses rôles.
 
 ### Journal et coûts
 
@@ -2267,7 +2267,7 @@ champ de fichiers et que la personne peut modifier l’enregistrement. Si l’ad
 (`kunde_id.email`), la personne doit pouvoir lire la table liée – sinon elle reste vide. Serveur de messagerie :
 [chapitre 7](#7-paramètres-globaux).
 
-**Assistant IA :** Avec le droit *Documents : utiliser l’assistant* dans l’app, le champ **« Décrire le modèle »**
+**Assistant IA :** Avec le droit *Assistant IA : Documents* dans l’app, le champ **« Décrire le modèle »**
 apparaît en haut de la section « Modèle », sous l’app – p. ex. « Rappel avec positions ouvertes et paiement à 10
 jours », puis « ajouter une colonne rabais ». Une proposition remplace destinataire, contenu et nom de fichier (à la
 création aussi le nom), l’aperçu l’affiche aussitôt ; elle n’est enregistrée qu’avec le modèle. **Annuler** rétablit
@@ -2529,7 +2529,8 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 |---|---|
 | Paramètres globaux: afficher / modifier | nom de l’application, logo, palette de couleurs, assistants IA (fournisseur, modèle, interrupteurs) ; papier à lettres de l’installation (Administration › Application › Papier à lettres) |
 | Documents: gérer | modifier le papier à lettres et les modèles de documents d’une app (droit d’app, voir [chapitre 16](#16-documents)) |
-| Documents: utiliser l’assistant | assistant IA dans les modèles de documents d’une app (droit d’app, voir [chapitre 16](#16-documents)) |
+| Assistant IA : Documents | assistant IA dans les modèles de documents d’une app (droit d’app, voir [chapitre 16](#16-documents)) |
+| Assistant IA : travailler avec les données | Assistant · Données derrière le bouton « ? » dans une app (droit d’app, voir [Assistant · Données](#assistant--données)) |
 | Documents: envoyer | envoyer par e-mail les documents créés (droit d’app, en plus de *Documents : générer* ; attribué à personne après l’installation) |
 | Documents: générer | créer et télécharger des documents à partir de modèles (droit d’app, plus le droit de lecture sur la table ; le dépôt dans un champ de fichiers requiert en plus le droit de modification, le retrait de documents créés le droit de suppression) |
 | Processus: gérer | créer, modifier, approuver, supprimer et lancer les traitements d’une app et piloter toutes leurs instances (droit d’app, voir [chapitre 17](#17-traitements-automatisation)) |
@@ -2541,7 +2542,7 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Apps : sauvegarder | voir les sauvegardes d’une app et « Sauvegarder maintenant » (télécharger, supprimer : super-admin uniquement) |
 | Apps: installer | installer une app à partir d’un tel fichier, aussi comme copie |
 | Apps: mettre à jour | mettre à jour une app installée à partir d’un fichier plus récent de la même app (plan de modifications) |
-| Apps: concevoir avec l’IA | concevoir et créer une nouvelle app avec le concepteur d’apps IA |
+| Assistant IA : Concepteur d’apps | concevoir et créer une nouvelle app avec le concepteur d’apps IA |
 | Plugins: afficher | page « Plugins » avec version, état et dépendances |
 | Plugins: gérer | activer et désactiver des plugins, créer leurs entrées de menu, nettoyer les restes de plugins désinstallés, télécharger le contexte de développement |
 | Tâches planifiées: afficher | liste des tâches et de leurs exécutions |
@@ -2551,7 +2552,7 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Travaux: annuler ceux des autres | annuler les travaux d’autres personnes (chacun peut annuler les siens) |
 | Travaux: voir les détails techniques | détails des erreurs des travaux échoués (trace) |
 | Journal système: afficher | lire le fichier journal du serveur (lecture seule) |
-| Aide: utiliser l’assistant | utiliser l’assistant d’aide IA (bouton « ? ») |
+| Assistant IA : Aide | utiliser l’assistant d’aide IA (bouton « ? ») |
 
 **Modéliser les données**
 
@@ -2562,7 +2563,7 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Concepteur de tables: modifier | modifier les champs, règles, détails, paramètres d’une table |
 | Concepteur de tables: supprimer | supprimer définitivement des champs et des tables (après désactivation) |
 | Concepteur de tables: importer | créer une nouvelle table avec des données à partir d’un fichier Excel ou CSV |
-| Concepteur de tables: utiliser l’assistant | utiliser l’assistant IA des tables (décrire la table, adapter avec l’IA) |
+| Assistant IA : Concepteur de tables | utiliser l’assistant IA des tables (décrire la table, adapter avec l’IA) |
 | Connexions aux bases de données: afficher / créer / modifier / supprimer | gérer et tester les connexions aux bases de données externes |
 | Connecteur de tables: afficher | voir les tables connectées et leurs instantanés de données |
 | Connecteur de tables: créer | connecter des tables externes (aussi liaison en masse) |
@@ -2577,7 +2578,7 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Rapports: afficher | ouvrir les rapports partagés et propres |
 | Rapports: créer | créer ses propres rapports |
 | Rapports: modifier / supprimer | modifier ou supprimer des rapports – aussi ceux d’autres personnes |
-| Rapports: utiliser l’assistant | utiliser l’assistant IA des rapports |
+| Assistant IA : Rapports | utiliser l’assistant IA des rapports |
 | Widget du tableau de bord: Ma dernière connexion | tuile avec sa propre connexion avant l’actuelle et les tentatives échouées depuis |
 | Widget du tableau de bord: Mes connexions | tuile avec ses dernières connexions |
 | Widget du tableau de bord: Mes dernières modifications | tuile avec ses dernières modifications de données |

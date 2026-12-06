@@ -233,7 +233,7 @@ App nur für Einträge dieser App: Eine Rolle der App *Lager* mit „Table-Desig
 „Nicht gefunden“, und die App-Auswahl über den Listen und in den Formularen bietet nur die eigenen Apps an. Dasselbe
 Recht in einem **Profil** gilt in allen Apps und für Einträge ohne App (Systemmenüs, System-Aufgaben, Arbeiten ohne App)
 – das ist die zentrale Verwaltung. **Systemrechte** – Benutzer, Identity Provider, Einstellungen, Datenbankverbindungen,
-Plugins, „Apps: installieren“ und „mit KI entwerfen“, System- und Änderungsprotokoll, die Widgets zu Anmeldungen,
+Plugins, „Apps: installieren“ und „KI-Assistent: App-Designer“, System- und Änderungsprotokoll, die Widgets zu Anmeldungen,
 Benutzern, letzten Änderungen und Aufgaben – vergeben Sie über ein Profil. **Persönliche Rechte** (eigene Widgets,
 Hilfe-Assistent) gelten für die Person. Eine Rolle einer deaktivierten App gibt keine App-Rechte. Tabellen anbinden
 braucht zusätzlich „Datenbankverbindungen: anzeigen“ über ein Profil. Beim Update auf 0.15 kommen Systemrechte aus
@@ -1464,11 +1464,11 @@ landet im Editor bzw. Formular, wird dort geprüft und erst mit **Speichern** bz
 
 | Assistent | Wo | Recht | Kann |
 |---|---|---|---|
-| **Auswertungen** | Auswertungs-Editor, Feld „Auswertung beschreiben“ | Auswertungen: Assistent nutzen | Grundtabelle, Zeilen, Spalten, Werte, Filter, Sortierung, Anzahl Zeilen und Darstellung wählen; berechnete Werte und Spalten sowie Kennzahlen aus Werten mit Formeln bilden; in Listen eine berechnete Spalte filtern (z. B. Tage überfällig grösser als 0, Zahlungsziel bis heute); Rückfragen stellen; einen Vorschlag auf Zuruf ändern |
-| **Tabellen** | Table-Designer: beim Anlegen „Tabelle beschreiben“, bei bestehenden Tabellen **Mit KI anpassen** | Table-Designer: Assistent nutzen | Neue Tabelle mit App (im Text genannt, sonst die gewählte; ist beides offen, fragt er nach), Menügruppe dieser App, Symbol, Feldern, Typen (auch Dateifelder mit Arten, Grösse und Anzahl), Auswahloptionen, Verknüpfungen zu bestehenden Tabellen, berechneten Feldern mit Formel (im selben Datensatz, z. B. `round(menge * preis, 2)`), Feldregeln (Minimum/Maximum, Länge, E-Mail, URL) und Bezeichnungen in allen vier Sprachen. Bei bestehenden Tabellen im Gespräch (Dialog mit Verlauf; Rückfragen und Hinweise erscheinen dort, ein weiterer Wunsch verfeinert den Vorschlag, **Übernehmen** führt ihn aus, **Neu beginnen** leert den Verlauf): neue Felder – auch berechnete mit Bedingungen und Summen über Kind-Tabellen, z. B. „Anzahl Positionen über 2 Stück“ = `sum(positionen.menge > 2)`, und mit Ergebnis *Datum* bzw. *Datum und Uhrzeit*, z. B. „Fällig am“ = `add_days(rechnungsdatum, 30)`, „Erste Lektion“ = `min(lektionen.datum)` oder „Kursdauer in Tagen“ = `days_between(beginn, ende) + 1` (in der Vorschau „Berechnet, Datum“; `today()` und `now()` schlägt er für berechnete Felder nicht vor, „überfällig“ gehört in eine Auswertung); jede Formel wird vor dem Vorschlag wie von Hand geprüft, auch ob sie zur Ergebnisart passt –, auf Wunsch ein anderes Symbol, Bezeichnungen, Pflicht/eindeutig/durchsuchbar/sortierbar, weitere Auswahloptionen, Anzeigefelder von Verknüpfungen, Feldregeln setzen oder entfernen und neue Tabellenregeln (z. B. „Lieferdatum nicht vor Bestelldatum“). Eine Regel auf dieselben zwei Felder ersetzt die vorhandene; widersprüchliche oder nie erfüllbare Regeln schlägt er nicht vor, sondern erklärt, warum. Typ ändern, umbenennen, löschen, vorhandene Regeln ändern oder entfernen und eigene Regelmeldungen bleiben Handarbeit. **Feldbeschreibungen** schlägt er bei neuen Feldern vor, wo die Bezeichnung nicht für sich spricht, und ergänzt oder ändert sie auf Wunsch bei bestehenden („Beschreibe die Felder“) – in der Sprache, in der Sie schreiben; die übrigen Sprachen zeigen diesen Text, bis Sie sie von Hand nachtragen |
-| **Dokumentvorlagen** | Dokumentvorlage anlegen oder bearbeiten, Feld „Vorlage beschreiben“ | Dokumente: Assistent nutzen (App-Recht) | Empfänger, Inhalt (HTML mit Platzhaltern) und Dateiname schreiben bzw. auf Zuruf ändern, beim Anlegen auch den Namen; nutzt nur Felder der Grundtabelle, ihrer Verknüpfungen und Kind-Tabellen und rechnet nie selbst (Summen kommen aus berechneten Feldern); Rückfragen stellen. Nie das Briefpapier (siehe [Kapitel 16](#16-dokumente)) |
-| **Hilfe** | Knopf **?** in der Kopfzeile; **Dokumentation** › Reiter **KI-Assistent** | Hilfe: Assistent nutzen | Beantwortet Fragen zur Bedienung aus den Handbüchern, die die Person sehen darf, mit Verweisen auf die Abschnitte; schlägt nichts vor und ändert nichts |
-| **Assistent · Daten** | Knopf **?** in der Kopfzeile, Reiter **Assistent · Daten** | Assistent: Daten bearbeiten (App-Recht) | Beantwortet Fragen zu den Daten der aktuellen App aus Datenmodell und Menü, prüft Bedingungen und Formeln, gibt Anleitungen mit Links auf die Seiten; sieht keine Datensätze und ändert nichts (Abschnitt *Assistent · Daten* unten) |
+| **Auswertungen** | Auswertungs-Editor, Feld „Auswertung beschreiben“ | KI-Assistent: Auswertungen | Grundtabelle, Zeilen, Spalten, Werte, Filter, Sortierung, Anzahl Zeilen und Darstellung wählen; berechnete Werte und Spalten sowie Kennzahlen aus Werten mit Formeln bilden; in Listen eine berechnete Spalte filtern (z. B. Tage überfällig grösser als 0, Zahlungsziel bis heute); Rückfragen stellen; einen Vorschlag auf Zuruf ändern |
+| **Tabellen** | Table-Designer: beim Anlegen „Tabelle beschreiben“, bei bestehenden Tabellen **Mit KI anpassen** | KI-Assistent: Table-Designer | Neue Tabelle mit App (im Text genannt, sonst die gewählte; ist beides offen, fragt er nach), Menügruppe dieser App, Symbol, Feldern, Typen (auch Dateifelder mit Arten, Grösse und Anzahl), Auswahloptionen, Verknüpfungen zu bestehenden Tabellen, berechneten Feldern mit Formel (im selben Datensatz, z. B. `round(menge * preis, 2)`), Feldregeln (Minimum/Maximum, Länge, E-Mail, URL) und Bezeichnungen in allen vier Sprachen. Bei bestehenden Tabellen im Gespräch (Dialog mit Verlauf; Rückfragen und Hinweise erscheinen dort, ein weiterer Wunsch verfeinert den Vorschlag, **Übernehmen** führt ihn aus, **Neu beginnen** leert den Verlauf): neue Felder – auch berechnete mit Bedingungen und Summen über Kind-Tabellen, z. B. „Anzahl Positionen über 2 Stück“ = `sum(positionen.menge > 2)`, und mit Ergebnis *Datum* bzw. *Datum und Uhrzeit*, z. B. „Fällig am“ = `add_days(rechnungsdatum, 30)`, „Erste Lektion“ = `min(lektionen.datum)` oder „Kursdauer in Tagen“ = `days_between(beginn, ende) + 1` (in der Vorschau „Berechnet, Datum“; `today()` und `now()` schlägt er für berechnete Felder nicht vor, „überfällig“ gehört in eine Auswertung); jede Formel wird vor dem Vorschlag wie von Hand geprüft, auch ob sie zur Ergebnisart passt –, auf Wunsch ein anderes Symbol, Bezeichnungen, Pflicht/eindeutig/durchsuchbar/sortierbar, weitere Auswahloptionen, Anzeigefelder von Verknüpfungen, Feldregeln setzen oder entfernen und neue Tabellenregeln (z. B. „Lieferdatum nicht vor Bestelldatum“). Eine Regel auf dieselben zwei Felder ersetzt die vorhandene; widersprüchliche oder nie erfüllbare Regeln schlägt er nicht vor, sondern erklärt, warum. Typ ändern, umbenennen, löschen, vorhandene Regeln ändern oder entfernen und eigene Regelmeldungen bleiben Handarbeit. **Feldbeschreibungen** schlägt er bei neuen Feldern vor, wo die Bezeichnung nicht für sich spricht, und ergänzt oder ändert sie auf Wunsch bei bestehenden („Beschreibe die Felder“) – in der Sprache, in der Sie schreiben; die übrigen Sprachen zeigen diesen Text, bis Sie sie von Hand nachtragen |
+| **Dokumentvorlagen** | Dokumentvorlage anlegen oder bearbeiten, Feld „Vorlage beschreiben“ | KI-Assistent: Dokumente (App-Recht) | Empfänger, Inhalt (HTML mit Platzhaltern) und Dateiname schreiben bzw. auf Zuruf ändern, beim Anlegen auch den Namen; nutzt nur Felder der Grundtabelle, ihrer Verknüpfungen und Kind-Tabellen und rechnet nie selbst (Summen kommen aus berechneten Feldern); Rückfragen stellen. Nie das Briefpapier (siehe [Kapitel 16](#16-dokumente)) |
+| **Hilfe** | Knopf **?** in der Kopfzeile; **Dokumentation** › Reiter **KI-Assistent** | KI-Assistent: Hilfe | Beantwortet Fragen zur Bedienung aus den Handbüchern, die die Person sehen darf, mit Verweisen auf die Abschnitte; schlägt nichts vor und ändert nichts |
+| **Assistent · Daten** | Knopf **?** in der Kopfzeile, Reiter **Assistent · Daten** | KI-Assistent: Daten bearbeiten (App-Recht) | Beantwortet Fragen zu den Daten der aktuellen App aus Datenmodell und Menü, prüft Bedingungen und Formeln, gibt Anleitungen mit Links auf die Seiten; sieht keine Datensätze und ändert nichts (Abschnitt *Assistent · Daten* unten) |
 
 ### Einrichten
 
@@ -1490,9 +1490,9 @@ landet im Editor bzw. Formular, wird dort geprüft und erst mit **Speichern** bz
    | **Hilfe-Assistent kennt das Datenmodell** | Schickt zusätzlich die Tabellen und Felder mit, die die Person sehen darf (für Fragen wie „Wo erfasse ich Lieferanten?“); Vorgabe aus |
 
 3. **Verbindung testen** prüft Schlüssel und Modell über die kostenlose Modell-Abfrage des Anbieters, ohne zu speichern.
-4. **Rechte vergeben:** *Auswertungen: Assistent nutzen*, *Table-Designer: Assistent nutzen* bzw. *Dokumente: Assistent
-   nutzen* (je App) an die gewünschten Rollen.
-   Für den Hilfe-Assistenten: *Hilfe: Assistent nutzen*. Für den Assistenten · Daten: *Assistent: Daten bearbeiten*
+4. **Rechte vergeben:** *KI-Assistent: Auswertungen*, *KI-Assistent: Table-Designer* bzw. *KI-Assistent:
+   Dokumente* (je App) an die gewünschten Rollen.
+   Für den Hilfe-Assistenten: *KI-Assistent: Hilfe*. Für den Assistenten · Daten: *KI-Assistent: Daten bearbeiten*
    über eine Rolle der App (oder ein Profil für alle Apps).
 5. **Limit je Person** (optional): unter **Benutzer** im Feld **KI-Anfragen pro Tag** – leer = Standard, 0 = gesperrt.
    Das Limit gilt gemeinsam für alle Assistenten.
@@ -1555,7 +1555,7 @@ entfernt SAFT, ebenso Links nach aussen. Steht etwas nicht in den Handbüchern, 
   Die System-Aufgabe **Hilfe-Unterhaltungen und Assistent-Sitzungen aufräumen** löscht Unterhaltungen nach 180 Tagen ohne Änderung (einstellbar
   unter [Geplante Aufgaben](#12-geplante-aufgaben)); der Hilfe-Dialog nennt die Frist.
 - **Rechte:** Es gelten die Rechte der Person – auch in der **Rollen-Simulation**: Hat die simulierte Rolle das Recht
-  *Hilfe: Assistent nutzen* nicht, fehlt der Knopf; sonst sieht der Assistent die Handbücher und Tabellen dieser Rolle.
+  *KI-Assistent: Hilfe* nicht, fehlt der Knopf; sonst sieht der Assistent die Handbücher und Tabellen dieser Rolle.
   Die Unterhaltungen und das Tageslimit gehören der echten Person.
 - **Plugins:** Prüfregeln und Felder aus Plugins kennt der Assistent über das Datenmodell nur mit Namen, nicht ihre
   genaue Regel.
@@ -1564,7 +1564,7 @@ entfernt SAFT, ebenso Links nach aussen. Steht etwas nicht in den Handbüchern, 
 
 Der Assistent · Daten hilft beim Arbeiten mit den Datensätzen der aktuellen App, z. B. „Wie finde ich Buchungen ohne
 Beleg?“. Er steht im Fenster hinter dem Knopf **?** als Reiter neben der Hilfe, wenn die KI eingerichtet und der
-Hauptschalter eingeschaltet ist und die Person in der aktuellen App das Recht *Assistent: Daten bearbeiten* hat.
+Hauptschalter eingeschaltet ist und die Person in der aktuellen App das Recht *KI-Assistent: Daten bearbeiten* hat.
 
 - **Was er kann:** Er liest das Datenmodell der App, soweit die Person die Tabellen sehen darf (mit
   Feldbeschreibungen), und ihr Menü, prüft Bedingungen und Formeln wie bei einer Eingabe von Hand und antwortet mit
@@ -1582,7 +1582,7 @@ Hauptschalter eingeschaltet ist und die Person in der aktuellen App das Recht *A
   öffnen, fortsetzen und löschen. Die System-Aufgabe **Hilfe-Unterhaltungen und Assistent-Sitzungen aufräumen** löscht
   sie mit derselben Frist wie die Hilfe-Unterhaltungen.
 - **Rechte:** Es gelten die Rechte der Person in der App, auch in der **Rollen-Simulation**; für den Super-Admin gibt
-  es keine Sonderregel ausser seinen Rechten. Das Recht *Assistent: Daten bearbeiten* vergibt die Verwaltung der App
+  es keine Sonderregel ausser seinen Rechten. Das Recht *KI-Assistent: Daten bearbeiten* vergibt die Verwaltung der App
   über ihre Rollen.
 
 ### Protokoll und Kosten
@@ -1808,7 +1808,7 @@ Mitgliedern, damit niemand den Zugriff verliert – oder Rechte entfernen. Das V
 **Datenmodell:** zeigt das Diagramm aller Tabellen der App mit ihren Verknüpfungen (wie die Seite „Datenmodell“ einer
 Menügruppe, mit „Felder anzeigen“); es erscheinen nur Tabellen, die Sie lesen dürfen.
 
-**Mit KI entwerfen (App-Designer):** **„Mit KI entwerfen“** oben auf der Seite (Recht *Apps: mit KI entwerfen*; beim
+**Mit KI entwerfen (App-Designer):** **„Mit KI entwerfen“** oben auf der Seite (Recht *KI-Assistent: App-Designer*; beim
 Update erhalten es die Rollen, die Apps installieren dürfen) öffnet den App-Designer. Er braucht einen eingerichteten
 KI-Anbieter und den eingeschalteten KI-Assistenten (siehe [Kapitel 7](#7-globale-einstellungen)).
 
@@ -2178,7 +2178,7 @@ vergeben, weil E-Mails das Haus verlassen. Versendete Dokumente werden abgelegt,
 die Person den Datensatz bearbeiten darf. Kommt die Adresse über eine Verknüpfung (`kunde_id.email`), muss die Person
 die verknüpfte Tabelle lesen dürfen – sonst bleibt sie leer. Mailserver: [Kapitel 7](#7-globale-einstellungen).
 
-**KI-Assistent:** Mit dem Recht *Dokumente: Assistent nutzen* in der App steht oben im Bereich „Vorlage“, unter der
+**KI-Assistent:** Mit dem Recht *KI-Assistent: Dokumente* in der App steht oben im Bereich „Vorlage“, unter der
 App, das Feld **„Vorlage beschreiben“** – z. B. „Mahnung mit offenen Positionen und Zahlungsfrist 10 Tage“ oder danach
 „Spalte Rabatt ergänzen“. Ein Vorschlag ersetzt Empfänger, Inhalt und Dateiname (beim Anlegen auch den Namen), die
 Vorschau zeigt ihn sofort; gespeichert ist er erst mit der Vorlage. **Rückgängig** stellt den Stand davor wieder her,
@@ -2430,7 +2430,8 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 |---|---|
 | Globale Einstellungen: anzeigen / bearbeiten | Name der Anwendung, Logo, Farbschema, KI-Assistenten (Anbieter, Modell, Schalter); Briefpapier der Installation (Administration › Anwendung › Briefpapier) |
 | Dokumente: verwalten | Briefpapier und Dokumentvorlagen einer App bearbeiten (App-Recht, siehe [Kapitel 16](#16-dokumente)) |
-| Dokumente: Assistent nutzen | KI-Assistent in den Dokumentvorlagen einer App (App-Recht, siehe [Kapitel 16](#16-dokumente)) |
+| KI-Assistent: Dokumente | KI-Assistent in den Dokumentvorlagen einer App (App-Recht, siehe [Kapitel 16](#16-dokumente)) |
+| KI-Assistent: Daten bearbeiten | Assistent · Daten hinter dem Knopf **?** in einer App (App-Recht, siehe [Assistent · Daten](#assistent--daten)) |
 | Dokumente: versenden | erstellte Dokumente per E-Mail senden (App-Recht, zusätzlich zu *Dokumente: erzeugen*; nach der Installation niemandem vergeben) |
 | Dokumente: erzeugen | Dokumente aus Vorlagen erstellen und herunterladen (App-Recht, dazu Leserecht auf die Tabelle; Ablegen im Dateifeld braucht zusätzlich das Bearbeiten-Recht, erstellte Dokumente entfernen das Lösch-Recht) |
 | Prozesse: verwalten | Läufe einer App anlegen, ändern, freigeben, löschen, starten und alle ihre Instanzen steuern (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung)) |
@@ -2442,7 +2443,7 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | Apps: sichern | Sicherungen einer App ansehen und „Jetzt sichern“ (Herunterladen, Löschen: nur Super-Admin) |
 | Apps: installieren | eine App aus einer solchen Datei installieren, auch als Kopie |
 | Apps: aktualisieren | eine installierte App aus einer neueren Datei derselben App aktualisieren (Änderungsplan) |
-| Apps: mit KI entwerfen | eine neue App mit dem KI-App-Designer entwerfen und erzeugen |
+| KI-Assistent: App-Designer | eine neue App mit dem KI-App-Designer entwerfen und erzeugen |
 | Plugins: anzeigen | Seite „Plugins“ mit Version, Status und Abhängigkeiten |
 | Plugins: verwalten | Plugins ein- und ausschalten, ihre Menüeinträge anlegen, Reste deinstallierter Plugins aufräumen, Kontext für Entwicklung herunterladen |
 | Geplante Aufgaben: anzeigen | Liste der Aufgaben und ihrer Läufe |
@@ -2452,7 +2453,7 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | Arbeiten: fremde abbrechen | Arbeiten anderer Personen abbrechen (eigene darf jede Person abbrechen) |
 | Arbeiten: technische Details sehen | Fehlerdetails fehlgeschlagener Arbeiten (Stack-Trace) |
 | Systemprotokoll: anzeigen | die Logdatei des Servers lesen (nur lesen) |
-| Hilfe: Assistent nutzen | den KI-Hilfe-Assistenten (Knopf „?“) verwenden |
+| KI-Assistent: Hilfe | den KI-Hilfe-Assistenten (Knopf „?“) verwenden |
 
 **Daten modellieren**
 
@@ -2463,7 +2464,7 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | Table-Designer: bearbeiten | Felder, Regeln, Details, Einstellungen einer Tabelle ändern |
 | Table-Designer: löschen | Felder und Tabellen endgültig löschen (nach dem Deaktivieren) |
 | Table-Designer: importieren | eine neue Tabelle samt Daten aus einer Excel- oder CSV-Datei anlegen |
-| Table-Designer: Assistent nutzen | den KI-Tabellenassistenten (Tabelle beschreiben, Mit KI anpassen) verwenden |
+| KI-Assistent: Table-Designer | den KI-Tabellenassistenten (Tabelle beschreiben, Mit KI anpassen) verwenden |
 | Datenbankverbindungen: anzeigen / anlegen / bearbeiten / löschen | Verbindungen zu externen Datenbanken pflegen und testen |
 | Table-Connector: anzeigen | angebundene Tabellen und ihre Datenstände ansehen |
 | Table-Connector: anlegen | externe Tabellen anbinden (auch Massenverknüpfung) |
@@ -2478,7 +2479,7 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | Auswertungen: anzeigen | freigegebene und eigene Auswertungen öffnen |
 | Auswertungen: anlegen | eigene Auswertungen erstellen |
 | Auswertungen: bearbeiten / löschen | Auswertungen ändern bzw. löschen – auch die anderer Personen |
-| Auswertungen: Assistent nutzen | den KI-Auswertungsassistenten verwenden |
+| KI-Assistent: Auswertungen | den KI-Auswertungsassistenten verwenden |
 | Dashboard-Widget: Meine letzte Anmeldung | Kachel mit der eigenen Anmeldung vor der aktuellen und den fehlgeschlagenen Versuchen seither |
 | Dashboard-Widget: Meine Anmeldungen | Kachel mit den eigenen letzten Anmeldungen |
 | Dashboard-Widget: Meine letzten Änderungen | Kachel mit den eigenen letzten Änderungen an Daten |

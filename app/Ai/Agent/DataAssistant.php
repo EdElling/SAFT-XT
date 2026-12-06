@@ -22,7 +22,7 @@ use Illuminate\Support\Str;
 /**
  * „Assistent · Daten“ (B-051 A1, ARCHITECTURE Nr. 51): Frage annehmen, Sitzung führen und die Runde als Arbeit starten
  * (AssistantTurnWork); Antworten als HTML mit geprüften Links. Verfügbar mit eingerichteter KI, eingeschaltetem
- * Hauptschalter „KI-Assistent“ und dem Recht *Assistent: Daten bearbeiten* in der aktuellen App.
+ * Hauptschalter „KI-Assistent“ und dem Recht *KI-Assistent: Daten bearbeiten* in der aktuellen App.
  */
 final class DataAssistant
 {

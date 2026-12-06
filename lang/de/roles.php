@@ -68,6 +68,15 @@ return [
         'export' => 'Exportieren',
         'import' => 'Importieren',
     ],
+    'ai_assistant' => 'KI-Assistent',
+    'ai_permissions' => [
+        'assistant_data' => 'Daten bearbeiten',
+        'documents_assistant' => 'Dokumente',
+        'custom_tables_assistant' => 'Table-Designer',
+        'reports_assistant' => 'Auswertungen',
+        'help_assistant' => 'Hilfe',
+        'apps_design' => 'App-Designer',
+    ],
     'data_resource' => 'Daten: :table',
     'members' => [
         'title' => 'Mitglieder',

@@ -222,7 +222,7 @@ tasks and work of other apps are missing from the lists, their address reports �
 above the lists and in the forms offers only your own apps. The same permission in a **profile** applies in all apps
 and to entries without an app (system menus, system tasks, work without an app) – that is central administration.
 **System permissions** – users, identity providers, settings, database connections, plugins, “Apps: install” and
-“design with AI”, system and activity log, the widgets on sign-ins, users, recent changes and tasks – are granted
+“AI assistant: App designer”, system and activity log, the widgets on sign-ins, users, recent changes and tasks – are granted
 through a profile. **Personal permissions** (own widgets, help assistant) apply to the person. A role of a deactivated
 app grants no app permissions. Connecting tables additionally requires “Database connections: view” through a profile.
 On the update to 0.15, system permissions in roles with an app move into a new profile *<role>-system* with the same
@@ -1408,11 +1408,11 @@ in the editor or form, is checked there and only takes effect with **Save** or *
 
 | Assistant | Where | Permission | Can |
 |---|---|---|---|
-| **Reports** | Report editor, field "Describe the report" | Reports: use assistant | Choose base table, rows, columns, values, filters, sorting, number of rows and display; build calculated values and columns as well as figures from values with formulas; filter a calculated column in lists (e.g. days overdue greater than 0, payment due until today); ask back; change a proposal on request |
-| **Tables** | Table designer: "Describe the table" when creating, **Adjust with AI** for existing tables | Table designer: use assistant | New table with app (named in the text, otherwise the chosen one; if both are open, it asks), menu group of that app, icon, fields, types (including file fields with kinds, size and number), choices, relations to existing tables, computed fields with a formula (within the same record, e.g. `round(quantity * price, 2)`), field rules (minimum/maximum, length, e-mail, URL) and labels in all four languages. For existing tables as a conversation (dialog with history; questions and notes appear there, a further request refines the proposal, **Apply** carries it out, **Start over** clears the history): new fields – also computed ones with conditions and totals across child tables, e.g. "number of lines above 2 pieces" = `sum(lines.quantity > 2)`, and with result *Date* or *Date and time*, e.g. "Due on" = `add_days(invoice_date, 30)`, "First lesson" = `min(lessons.date)` or "Course length in days" = `days_between(start, end) + 1` (shown as "Computed, Date" in the preview; it does not propose `today()` and `now()` for computed fields, "overdue" belongs in a report); every formula is checked like by hand before it is proposed, including whether it fits the result type –, a different icon on request, labels, required/unique/searchable/sortable, further choices, display fields of relations, setting or removing field rules and new table rules (e.g. “delivery date not before order date”). A rule on the same two fields replaces the existing one; contradictory or unfulfillable rules are not proposed – the assistant explains why. Changing types, renaming, deleting, changing or removing existing rules and own rule messages stay manual. The assistant proposes **field descriptions** for new fields where the label does not speak for itself, and adds or changes them for existing fields on request ("Describe the fields") – in the language you write in; the other languages show this text until you add them by hand |
-| **Document templates** | Create or edit a document template, field “Describe the template” | Documents: use assistant (app permission) | Write or, on request, change recipient, content (HTML with placeholders) and file name, when creating also the name; uses only fields of the base table, its relations and child tables and never calculates itself (totals come from computed fields); asks questions. Never the letterhead (see [chapter 16](#16-documents)) |
-| **Help** | **?** button in the header; **Documentation** › tab **AI assistant** | Help: use assistant | Answers questions about using SAFT from the manuals the person may see, with references to the sections; proposes nothing and changes nothing |
-| **Assistant · Data** | **?** button in the header, tab **Assistant · Data** | Assistant: work with data (app permission) | Answers questions about the data of the current app from the data model and the menu, checks conditions and formulas, gives guides with links to pages; sees no records and changes nothing (section *Assistant · Data* below) |
+| **Reports** | Report editor, field "Describe the report" | AI assistant: Reports | Choose base table, rows, columns, values, filters, sorting, number of rows and display; build calculated values and columns as well as figures from values with formulas; filter a calculated column in lists (e.g. days overdue greater than 0, payment due until today); ask back; change a proposal on request |
+| **Tables** | Table designer: "Describe the table" when creating, **Adjust with AI** for existing tables | AI assistant: Table designer | New table with app (named in the text, otherwise the chosen one; if both are open, it asks), menu group of that app, icon, fields, types (including file fields with kinds, size and number), choices, relations to existing tables, computed fields with a formula (within the same record, e.g. `round(quantity * price, 2)`), field rules (minimum/maximum, length, e-mail, URL) and labels in all four languages. For existing tables as a conversation (dialog with history; questions and notes appear there, a further request refines the proposal, **Apply** carries it out, **Start over** clears the history): new fields – also computed ones with conditions and totals across child tables, e.g. "number of lines above 2 pieces" = `sum(lines.quantity > 2)`, and with result *Date* or *Date and time*, e.g. "Due on" = `add_days(invoice_date, 30)`, "First lesson" = `min(lessons.date)` or "Course length in days" = `days_between(start, end) + 1` (shown as "Computed, Date" in the preview; it does not propose `today()` and `now()` for computed fields, "overdue" belongs in a report); every formula is checked like by hand before it is proposed, including whether it fits the result type –, a different icon on request, labels, required/unique/searchable/sortable, further choices, display fields of relations, setting or removing field rules and new table rules (e.g. “delivery date not before order date”). A rule on the same two fields replaces the existing one; contradictory or unfulfillable rules are not proposed – the assistant explains why. Changing types, renaming, deleting, changing or removing existing rules and own rule messages stay manual. The assistant proposes **field descriptions** for new fields where the label does not speak for itself, and adds or changes them for existing fields on request ("Describe the fields") – in the language you write in; the other languages show this text until you add them by hand |
+| **Document templates** | Create or edit a document template, field “Describe the template” | AI assistant: Documents (app permission) | Write or, on request, change recipient, content (HTML with placeholders) and file name, when creating also the name; uses only fields of the base table, its relations and child tables and never calculates itself (totals come from computed fields); asks questions. Never the letterhead (see [chapter 16](#16-documents)) |
+| **Help** | **?** button in the header; **Documentation** › tab **AI assistant** | AI assistant: Help | Answers questions about using SAFT from the manuals the person may see, with references to the sections; proposes nothing and changes nothing |
+| **Assistant · Data** | **?** button in the header, tab **Assistant · Data** | AI assistant: work with data (app permission) | Answers questions about the data of the current app from the data model and the menu, checks conditions and formulas, gives guides with links to pages; sees no records and changes nothing (section *Assistant · Data* below) |
 
 ### Setup
 
@@ -1434,9 +1434,9 @@ in the editor or form, is checked there and only takes effect with **Save** or *
    | **Help assistant knows the data model** | Also sends the tables and fields the person may see (for questions like “Where do I enter suppliers?”); default off |
 
 3. **Test connection** checks key and model via the provider's free model query, without saving.
-4. **Grant permissions:** *Reports: use assistant*, *Table designer: use assistant* or *Documents: use assistant*
+4. **Grant permissions:** *AI assistant: Reports*, *AI assistant: Table designer* or *AI assistant: Documents*
    (per app) to the desired roles.
-   For the help assistant: *Help: use assistant*. For the data assistant: *Assistant: work with data* through a role of
+   For the help assistant: *AI assistant: Help*. For the data assistant: *AI assistant: work with data* through a role of
    the app (or a profile for all apps).
 5. **Limit per person** (optional): under **Users** in the field **AI requests per day** – empty = default, 0 = blocked.
    The limit is shared by all assistants.
@@ -1499,7 +1499,7 @@ the manuals, it says so and refers to the administration.
   conversations after 180 days without changes (adjustable under [Scheduled tasks](#12-scheduled-tasks)); the help dialog
   shows the period.
 - **Permissions:** the person's permissions apply – also in **role simulation**: if the simulated role lacks the
-  permission *Help: use assistant*, the button is missing; otherwise the assistant sees the manuals and tables of that
+  permission *AI assistant: Help*, the button is missing; otherwise the assistant sees the manuals and tables of that
   role. Conversations and the daily limit belong to the real person.
 - **Plugins:** the assistant knows validation rules and fields from plugins through the data model only by name, not
   their exact rule.
@@ -1508,7 +1508,7 @@ the manuals, it says so and refers to the administration.
 
 The data assistant helps with the records of the current app, e.g. “How do I find bookings without a receipt?”. It is a
 tab next to the help in the window behind the **?** button when AI is set up, the main switch is on and the person has
-the permission *Assistant: work with data* in the current app.
+the permission *AI assistant: work with data* in the current app.
 
 - **What it can do:** it reads the data model of the app as far as the person may see the tables (with field
   descriptions) and their menu, checks conditions and formulas as for an entry by hand, and answers with an
@@ -1525,7 +1525,7 @@ the permission *Assistant: work with data* in the current app.
   deleted under **Sessions**. The system task **Clean up help conversations and assistant sessions** deletes them with
   the same period as the help conversations.
 - **Permissions:** the person's permissions in the app apply, also in **role simulation**; there is no special rule for
-  the super admin beyond their permissions. The administration of the app grants *Assistant: work with data* through
+  the super admin beyond their permissions. The administration of the app grants *AI assistant: work with data* through
   its roles.
 
 ### Log and costs
@@ -1743,7 +1743,7 @@ access – or remove the permissions. Moving is recorded in the activity log. Mo
 **Data model:** shows the diagram of all tables of the app with their relations (like the “Data model” page of a menu
 group, with “Show fields”); only tables you may read appear.
 
-**Design with AI (app designer):** **"Design with AI"** at the top of the page (permission *Apps: design with AI*; on
+**Design with AI (app designer):** **"Design with AI"** at the top of the page (permission *AI assistant: App designer*; on
 update, roles that may install apps receive it) opens the app designer. It needs a configured AI provider and the AI
 assistant switched on (see [chapter 7](#7-global-settings)).
 
@@ -2102,7 +2102,7 @@ leave the organisation. Sent documents are stored if the template has a file fie
 If the address comes via a relation (`kunde_id.email`), the person must be allowed to read the related table –
 otherwise it stays empty. Mail server: [chapter 7](#7-global-settings).
 
-**AI assistant:** With the permission *Documents: use assistant* in the app, the field **“Describe the template”**
+**AI assistant:** With the permission *AI assistant: Documents* in the app, the field **“Describe the template”**
 appears at the top of the “Template” section, below the app – e.g. “Reminder with open items and payment within 10
 days”, then “add a discount column”. A proposal replaces recipient, content and file name (when creating also the
 name), and the preview shows it immediately; it is only saved with the template. **Undo** restores the state before,
@@ -2349,7 +2349,8 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 |---|---|
 | Global settings: view / edit | name of the application, logo, colour scheme, AI assistants (provider, model, switches); the installation's letterhead (Administration › Application › Letterhead) |
 | Documents: manage | edit an app's letterhead and document templates (app permission, see [chapter 16](#16-documents)) |
-| Documents: use assistant | AI assistant in the document templates of an app (app permission, see [chapter 16](#16-documents)) |
+| AI assistant: Documents | AI assistant in the document templates of an app (app permission, see [chapter 16](#16-documents)) |
+| AI assistant: work with data | Assistant · Data behind the **?** button in an app (app permission, see [Assistant · Data](#assistant--data)) |
 | Documents: send | send created documents by email (app permission, in addition to *Documents: generate*; granted to nobody after installation) |
 | Documents: generate | create and download documents from templates (app permission, plus read permission on the table; storing in a file field also needs the edit permission, removing created documents the delete permission) |
 | Processes: manage | create, change, approve, delete and start an app's runs and control all their instances (app permission, see [chapter 17](#17-runs-automation)) |
@@ -2361,7 +2362,7 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Apps: back up | view the backups of an app and “Back up now” (download, delete: super admin only) |
 | Apps: install | install an app from such a file, also as a copy |
 | Apps: update | update an installed app from a newer file of the same app (change plan) |
-| Apps: design with AI | design and create a new app with the AI app designer |
+| AI assistant: App designer | design and create a new app with the AI app designer |
 | Plugins: view | “Plugins” page with version, status and dependencies |
 | Plugins: manage | switch plugins on and off, create their menu entries, clean up leftovers of uninstalled plugins, download the development context |
 | Scheduled tasks: view | list of tasks and their runs |
@@ -2371,7 +2372,7 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Jobs: cancel other people's | cancel jobs of other people (everyone may cancel their own) |
 | Jobs: see technical details | error details of failed jobs (stack trace) |
 | System log: view | read the server's log file (read only) |
-| Help: use assistant | use the AI help assistant (“?” button) |
+| AI assistant: Help | use the AI help assistant (“?” button) |
 
 **Data modelling**
 
@@ -2382,7 +2383,7 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Table designer: edit | change fields, rules, details, settings of a table |
 | Table designer: delete | permanently delete fields and tables (after deactivating) |
 | Table designer: import | create a new table with data from an Excel or CSV file |
-| Table designer: use assistant | use the AI table assistant (describe the table, adjust with AI) |
+| AI assistant: Table designer | use the AI table assistant (describe the table, adjust with AI) |
 | Database connections: view / create / edit / delete | maintain and test connections to external databases |
 | Table connector: view | see connected tables and their data snapshots |
 | Table connector: create | connect external tables (also bulk linking) |
@@ -2397,7 +2398,7 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Reports: view | open shared and own reports |
 | Reports: create | create own reports |
 | Reports: edit / delete | change or delete reports – also those of other people |
-| Reports: use assistant | use the AI report assistant |
+| AI assistant: Reports | use the AI report assistant |
 | Dashboard widget: My last sign-in | card with the own sign-in before the current one and failed attempts since |
 | Dashboard widget: My sign-ins | card with the own recent sign-ins |
 | Dashboard widget: My recent changes | card with the own recent changes to data |

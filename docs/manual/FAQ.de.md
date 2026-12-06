@@ -144,7 +144,7 @@ sie wieder aktiviert ist, erscheint sie wie zuvor. Fragen Sie bei der Administra
 ### Ich sehe den Assistenten für Daten nicht.
 
 Der Reiter **Assistent · Daten** hinter dem Knopf **?** erscheint nur, wenn die KI eingerichtet und eingeschaltet ist
-und Sie in der aktuellen App das Recht *Assistent: Daten bearbeiten* haben. Das Recht gilt je App: Wechseln Sie die
+und Sie in der aktuellen App das Recht *KI-Assistent: Daten bearbeiten* haben. Das Recht gilt je App: Wechseln Sie die
 App, kann der Reiter fehlen. Fragen Sie bei der Administration nach.
 
 ## Datensätze und Listen

@@ -134,7 +134,7 @@ final class ReportAssistant
     }
 
     /**
-     * Für diese Person sichtbar: konfiguriert, eingeschaltet und Recht „Auswertungen: Assistent nutzen“ in der aktuellen
+     * Für diese Person sichtbar: konfiguriert, eingeschaltet und Recht „KI-Assistent: Auswertungen“ in der aktuellen
      * App (B-187 A1, Nr. 60), wie die Rechte der Auswertungen selbst.
      */
     public static function availableFor(?User $user): bool

@@ -144,7 +144,7 @@ riattivata, ricompare come prima. Chiedete all’amministrazione.
 ### Non vedo l’assistente dati.
 
 La scheda **Assistente · Dati** dietro il pulsante **?** compare solo se l’IA è configurata e attivata e nell’app
-attuale hai il diritto *Assistente: lavorare con i dati*. Il diritto vale per app: se cambi app, la scheda può mancare.
+attuale hai il diritto *Assistente IA: lavorare con i dati*. Il diritto vale per app: se cambi app, la scheda può mancare.
 Chiedi all’amministrazione.
 
 ## Record ed elenchi

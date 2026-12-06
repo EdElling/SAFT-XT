@@ -237,7 +237,7 @@ tabelle di *Lager*. Tabelle, menu, collegamenti, attività e lavori di altre app
 segnala «Non trovato», e la scelta dell’app sopra gli elenchi e nei moduli offre solo le proprie app. Lo stesso diritto
 in un **profilo** vale in tutte le app e per le voci senza app (menu di sistema, attività di sistema, lavori senza app)
 – è l’amministrazione centrale. I **diritti di sistema** – utenti, identity provider, impostazioni, connessioni al
-database, plugin, «App: installare» e «progettare con l’IA», registro di sistema e registro modifiche, i widget su
+database, plugin, «App: installare» e «Assistente IA: Progettista di app», registro di sistema e registro modifiche, i widget su
 accessi, utenti, ultime modifiche e attività – si assegnano tramite un profilo. I **diritti personali** (widget
 personali, assistente della guida) valgono per la persona. Un ruolo di un’app disattivata non dà diritti di app.
 Collegare tabelle richiede inoltre «Connessioni al database: visualizzare» tramite un profilo. Con l’aggiornamento alla
@@ -1485,11 +1485,11 @@ risultato arriva nell’editor o nel modulo, vi viene controllato e diventa effe
 
 | Assistente | Dove | Diritto | Può |
 |---|---|---|---|
-| **Report** | editor dei report, campo «Descrivere il report» | Report: usare l’assistente | scegliere tabella di base, righe, colonne, valori, filtri, ordinamento, numero di righe e visualizzazione; creare valori e colonne calcolati e indicatori dai valori con formule; filtrare una colonna calcolata negli elenchi (p. es. giorni di ritardo maggiori di 0, termine di pagamento fino a oggi); porre domande; modificare una proposta su richiesta |
-| **Tabelle** | Designer di tabelle: «Descrivere la tabella» alla creazione, **Adattare con l’IA** per le tabelle esistenti | Designer di tabelle: usare l’assistente | nuova tabella con app (indicata nel testo, altrimenti quella scelta; se mancano entrambe, chiede), gruppo di menu di quell’app, icona, campi, tipi (anche campi file con tipi, dimensione e numero), opzioni di selezione, collegamenti a tabelle esistenti, campi calcolati con formula (nello stesso record, ad es. `round(quantita * prezzo, 2)`), regole di campo (minimo/massimo, lunghezza, e-mail, URL) ed etichette in tutte e quattro le lingue. Per le tabelle esistenti come conversazione (dialogo con cronologia; domande e indicazioni vi compaiono, un’altra richiesta affina la proposta, **Applicare** la esegue, **Ricominciare** svuota la cronologia): nuovi campi – anche calcolati con condizioni e somme sulle tabelle figlie, ad es. «numero di righe oltre 2 pezzi» = `sum(righe.quantita > 2)`, e con risultato *Data* o *Data e ora*, ad es. «Scadenza» = `add_days(data_fattura, 30)`, «Prima lezione» = `min(lezioni.data)` o «Durata del corso in giorni» = `days_between(inizio, fine) + 1` (nell’anteprima «Calcolato, Data»; non propone `today()` né `now()` per i campi calcolati, «scaduto» va in un’analisi); ogni formula viene verificata prima della proposta come a mano, anche se corrisponde al tipo di risultato –, su richiesta un’altra icona, etichette, obbligatorio/univoco/ricercabile/ordinabile, altre opzioni di selezione, campi visualizzati dei collegamenti, impostare o rimuovere regole di campo e nuove regole di tabella (ad es. «data di consegna non prima della data dell’ordine»). Una regola sugli stessi due campi sostituisce quella esistente; regole contraddittorie o mai soddisfacibili non vengono proposte – l’assistente spiega perché. Cambiare tipo, rinominare, eliminare, modificare o rimuovere regole esistenti e i messaggi propri delle regole restano lavoro manuale. L’assistente propone **descrizioni dei campi** per i nuovi campi la cui etichetta non parla da sé e le aggiunge o le modifica su richiesta per i campi esistenti («Descrivi i campi») – nella lingua in cui scrivete; le altre lingue mostrano questo testo finché non le completate a mano |
-| **Modelli di documenti** | Creare o modificare un modello di documento, campo «Descrivere il modello» | Documenti: usare l’assistente (diritto dell’app) | scrive o, su richiesta, modifica destinatario, contenuto (HTML con segnaposto) e nome del file, alla creazione anche il nome; usa solo campi della tabella di base, dei suoi collegamenti e delle tabelle figlie e non calcola mai da sé (i totali vengono da campi calcolati); pone domande. Mai la carta intestata (vedi [capitolo 16](#16-documenti)) |
-| **Aiuto** | pulsante **?** nell’intestazione; **Documentazione** › scheda **Assistente IA** | Aiuto: usare l’assistente | risponde alle domande sull’uso in base ai manuali che la persona può vedere, con rimandi alle sezioni; non propone nulla e non modifica nulla |
-| **Assistente · Dati** | pulsante **?** nell’intestazione, scheda **Assistente · Dati** | Assistente: lavorare con i dati (diritto dell’app) | risponde alle domande sui dati dell’app attuale a partire dal modello dei dati e dal menu, verifica condizioni e formule, fornisce guide con link alle pagine; non vede alcun record e non modifica nulla (sezione *Assistente · Dati* sotto) |
+| **Report** | editor dei report, campo «Descrivere il report» | Assistente IA: Report | scegliere tabella di base, righe, colonne, valori, filtri, ordinamento, numero di righe e visualizzazione; creare valori e colonne calcolati e indicatori dai valori con formule; filtrare una colonna calcolata negli elenchi (p. es. giorni di ritardo maggiori di 0, termine di pagamento fino a oggi); porre domande; modificare una proposta su richiesta |
+| **Tabelle** | Designer di tabelle: «Descrivere la tabella» alla creazione, **Adattare con l’IA** per le tabelle esistenti | Assistente IA: Designer di tabelle | nuova tabella con app (indicata nel testo, altrimenti quella scelta; se mancano entrambe, chiede), gruppo di menu di quell’app, icona, campi, tipi (anche campi file con tipi, dimensione e numero), opzioni di selezione, collegamenti a tabelle esistenti, campi calcolati con formula (nello stesso record, ad es. `round(quantita * prezzo, 2)`), regole di campo (minimo/massimo, lunghezza, e-mail, URL) ed etichette in tutte e quattro le lingue. Per le tabelle esistenti come conversazione (dialogo con cronologia; domande e indicazioni vi compaiono, un’altra richiesta affina la proposta, **Applicare** la esegue, **Ricominciare** svuota la cronologia): nuovi campi – anche calcolati con condizioni e somme sulle tabelle figlie, ad es. «numero di righe oltre 2 pezzi» = `sum(righe.quantita > 2)`, e con risultato *Data* o *Data e ora*, ad es. «Scadenza» = `add_days(data_fattura, 30)`, «Prima lezione» = `min(lezioni.data)` o «Durata del corso in giorni» = `days_between(inizio, fine) + 1` (nell’anteprima «Calcolato, Data»; non propone `today()` né `now()` per i campi calcolati, «scaduto» va in un’analisi); ogni formula viene verificata prima della proposta come a mano, anche se corrisponde al tipo di risultato –, su richiesta un’altra icona, etichette, obbligatorio/univoco/ricercabile/ordinabile, altre opzioni di selezione, campi visualizzati dei collegamenti, impostare o rimuovere regole di campo e nuove regole di tabella (ad es. «data di consegna non prima della data dell’ordine»). Una regola sugli stessi due campi sostituisce quella esistente; regole contraddittorie o mai soddisfacibili non vengono proposte – l’assistente spiega perché. Cambiare tipo, rinominare, eliminare, modificare o rimuovere regole esistenti e i messaggi propri delle regole restano lavoro manuale. L’assistente propone **descrizioni dei campi** per i nuovi campi la cui etichetta non parla da sé e le aggiunge o le modifica su richiesta per i campi esistenti («Descrivi i campi») – nella lingua in cui scrivete; le altre lingue mostrano questo testo finché non le completate a mano |
+| **Modelli di documenti** | Creare o modificare un modello di documento, campo «Descrivere il modello» | Assistente IA: Documenti (diritto dell’app) | scrive o, su richiesta, modifica destinatario, contenuto (HTML con segnaposto) e nome del file, alla creazione anche il nome; usa solo campi della tabella di base, dei suoi collegamenti e delle tabelle figlie e non calcola mai da sé (i totali vengono da campi calcolati); pone domande. Mai la carta intestata (vedi [capitolo 16](#16-documenti)) |
+| **Aiuto** | pulsante **?** nell’intestazione; **Documentazione** › scheda **Assistente IA** | Assistente IA: Aiuto | risponde alle domande sull’uso in base ai manuali che la persona può vedere, con rimandi alle sezioni; non propone nulla e non modifica nulla |
+| **Assistente · Dati** | pulsante **?** nell’intestazione, scheda **Assistente · Dati** | Assistente IA: lavorare con i dati (diritto dell’app) | risponde alle domande sui dati dell’app attuale a partire dal modello dei dati e dal menu, verifica condizioni e formule, fornisce guide con link alle pagine; non vede alcun record e non modifica nulla (sezione *Assistente · Dati* sotto) |
 
 ### Configurazione
 
@@ -1512,9 +1512,9 @@ risultato arriva nell’editor o nel modulo, vi viene controllato e diventa effe
 
 3. **Testare la connessione** verifica chiave e modello tramite l’interrogazione gratuita dei modelli del provider,
    senza salvare.
-4. **Assegnare i diritti:** *Report: usare l’assistente*, *Designer di tabelle: usare l’assistente* o *Documenti:
-   usare l’assistente* (per app) ai ruoli desiderati.
-   Per l’assistente di aiuto: *Aiuto: usare l’assistente*. Per l’assistente dati: *Assistente: lavorare con i dati*
+4. **Assegnare i diritti:** *Assistente IA: Report*, *Assistente IA: Designer di tabelle* o *Assistente IA:
+   Documenti* (per app) ai ruoli desiderati.
+   Per l’assistente di aiuto: *Assistente IA: Aiuto*. Per l’assistente dati: *Assistente IA: lavorare con i dati*
    tramite un ruolo dell’app (o un profilo per tutte le app).
 5. **Limite per persona** (facoltativo): sotto **Utenti** nel campo **Richieste IA al giorno** – vuoto = valore
    standard, 0 = bloccato. Il limite vale insieme per tutti gli assistenti.
@@ -1579,7 +1579,7 @@ dice e rimanda all’amministrazione.
   sistema **Pulire le conversazioni di aiuto e le sessioni dell’assistente** elimina le conversazioni dopo 180 giorni senza modifiche (regolabile in
   [Attività pianificate](#12-attività-pianificate)); la finestra di aiuto indica il termine.
 - **Diritti:** valgono i diritti della persona – anche nella **simulazione di ruolo**: se il ruolo simulato non ha il
-  diritto *Aiuto: usare l’assistente*, il pulsante manca; altrimenti l’assistente vede i manuali e le tabelle di quel
+  diritto *Assistente IA: Aiuto*, il pulsante manca; altrimenti l’assistente vede i manuali e le tabelle di quel
   ruolo. Le conversazioni e il limite giornaliero appartengono alla persona reale.
 - **Plugin:** l’assistente conosce regole di verifica e campi dei plugin, tramite il modello dei dati, solo per nome,
   non la loro regola esatta.
@@ -1588,7 +1588,7 @@ dice e rimanda all’amministrazione.
 
 L’assistente dati aiuta a lavorare con i record dell’app attuale, p. es. «Come trovo le registrazioni senza
 giustificativo?». È una scheda accanto all’aiuto nella finestra dietro il pulsante **?** quando l’IA è configurata,
-l’interruttore principale è attivo e la persona ha il diritto *Assistente: lavorare con i dati* nell’app attuale.
+l’interruttore principale è attivo e la persona ha il diritto *Assistente IA: lavorare con i dati* nell’app attuale.
 
 - **Cosa sa fare:** legge il modello dei dati dell’app nella misura in cui la persona può vedere le tabelle (con
   descrizioni dei campi) e il suo menu, verifica condizioni e formule come un’immissione manuale e risponde con una
@@ -2200,7 +2200,7 @@ campo file e la persona può modificare il record. Se l’indirizzo viene da un 
 persona deve poter leggere la tabella collegata – altrimenti resta vuoto. Server di posta:
 [capitolo 7](#7-impostazioni-globali).
 
-**Assistente IA:** Con il diritto *Documenti: usare l’assistente* nell’app, in cima alla sezione «Modello», sotto
+**Assistente IA:** Con il diritto *Assistente IA: Documenti* nell’app, in cima alla sezione «Modello», sotto
 l’app, appare il campo **«Descrivere il modello»** – p. es. «Sollecito con posizioni aperte e pagamento a 10 giorni», poi
 «aggiungere una colonna sconto». Una proposta sostituisce destinatario, contenuto e nome del file (alla creazione anche
 il nome), l’anteprima la mostra subito; viene salvata solo con il modello. **Annulla** ripristina lo stato precedente,
@@ -2456,7 +2456,8 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 |---|---|
 | Impostazioni globali: visualizzare / modificare | nome dell’applicazione, logo, schema di colori, assistenti IA (provider, modello, interruttori); carta intestata dell’installazione (Amministrazione › Applicazione › Carta intestata) |
 | Documenti: gestire | modificare la carta intestata e i modelli di documenti di un’app (diritto dell’app, vedi [capitolo 16](#16-documenti)) |
-| Documenti: usare l’assistente | assistente IA nei modelli di documenti di un’app (diritto dell’app, vedi [capitolo 16](#16-documenti)) |
+| Assistente IA: Documenti | assistente IA nei modelli di documenti di un’app (diritto dell’app, vedi [capitolo 16](#16-documenti)) |
+| Assistente IA: lavorare con i dati | Assistente · Dati dietro il pulsante «?» in un’app (diritto dell’app, vedi [Assistente · Dati](#assistente--dati)) |
 | Documenti: inviare | inviare per e-mail i documenti creati (diritto dell’app, in più a *Documenti: generare*; assegnato a nessuno dopo l’installazione) |
 | Documenti: generare | creare e scaricare documenti da modelli (diritto dell’app, più il diritto di lettura sulla tabella; il deposito in un campo file richiede in più il diritto di modifica, la rimozione di documenti creati il diritto di cancellazione) |
 | Processi: gestire | creare, modificare, approvare, eliminare e avviare le elaborazioni di un’app e gestirne tutte le istanze (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione)) |
@@ -2468,7 +2469,7 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | App: eseguire backup | vedere i backup di un’app ed «Esegui backup ora» (scaricare, eliminare: solo super-admin) |
 | App: installare | installare un’app da un tale file, anche come copia |
 | App: aggiornare | aggiornare un’app installata da un file più recente della stessa app (piano delle modifiche) |
-| App: progettare con l’IA | progettare e creare una nuova app con il progettista di app IA |
+| Assistente IA: Progettista di app | progettare e creare una nuova app con il progettista di app IA |
 | Plugin: visualizzare | pagina «Plugin» con versione, stato e dipendenze |
 | Plugin: gestire | attivare e disattivare plugin, creare le loro voci di menu, ripulire i resti di plugin disinstallati, scaricare il contesto per lo sviluppo |
 | Attività pianificate: visualizzare | elenco delle attività e delle loro esecuzioni |
@@ -2478,7 +2479,7 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Lavori: annullare quelli altrui | annullare i lavori di altre persone (ognuno può annullare i propri) |
 | Lavori: vedere i dettagli tecnici | dettagli degli errori dei lavori falliti (stack trace) |
 | Registro di sistema: visualizzare | leggere il file di log del server (sola lettura) |
-| Aiuto: usare l’assistente | usare l’assistente IA di aiuto (pulsante «?») |
+| Assistente IA: Aiuto | usare l’assistente IA di aiuto (pulsante «?») |
 
 **Modellare i dati**
 
@@ -2489,7 +2490,7 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Designer di tabelle: modificare | modificare campi, regole, dettagli, impostazioni di una tabella |
 | Designer di tabelle: eliminare | eliminare definitivamente campi e tabelle (dopo la disattivazione) |
 | Designer di tabelle: importare | creare una nuova tabella con dati da un file Excel o CSV |
-| Designer di tabelle: usare l’assistente | usare l’assistente IA delle tabelle (descrivere la tabella, adattare con l’IA) |
+| Assistente IA: Designer di tabelle | usare l’assistente IA delle tabelle (descrivere la tabella, adattare con l’IA) |
 | Connessioni ai database: visualizzare / creare / modificare / eliminare | curare e testare le connessioni a database esterni |
 | Connettore di tabelle: visualizzare | vedere le tabelle collegate e le loro istantanee di dati |
 | Connettore di tabelle: creare | collegare tabelle esterne (anche collegamento in blocco) |
@@ -2504,7 +2505,7 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Report: visualizzare | aprire report condivisi e propri |
 | Report: creare | creare report propri |
 | Report: modificare / eliminare | modificare o eliminare report – anche quelli di altre persone |
-| Report: usare l’assistente | usare l’assistente IA dei report |
+| Assistente IA: Report | usare l’assistente IA dei report |
 | Widget della dashboard: Il mio ultimo accesso | riquadro con il proprio accesso prima di quello attuale e i tentativi falliti da allora |
 | Widget della dashboard: I miei accessi | riquadro con i propri ultimi accessi |
 | Widget della dashboard: Le mie ultime modifiche | riquadro con le proprie ultime modifiche ai dati |

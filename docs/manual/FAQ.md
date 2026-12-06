@@ -142,7 +142,7 @@ activated again, it appears as before. Ask the administration.
 ### I do not see the data assistant.
 
 The tab **Assistant · Data** behind the **?** button only appears when AI is set up and switched on and you have the
-permission *Assistant: work with data* in the current app. The permission applies per app: if you switch the app, the
+permission *AI assistant: work with data* in the current app. The permission applies per app: if you switch the app, the
 tab may be missing. Ask the administration.
 
 ## Records and lists

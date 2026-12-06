@@ -145,7 +145,7 @@ qu’elle est réactivée, elle réapparaît comme avant. Renseignez-vous auprè
 ### Je ne vois pas l’assistant de données.
 
 L’onglet **Assistant · Données** derrière le bouton **?** n’apparaît que si l’IA est configurée et activée et que vous
-avez le droit *Assistant : travailler avec les données* dans l’app actuelle. Le droit vaut par app : si vous changez
+avez le droit *Assistant IA : travailler avec les données* dans l’app actuelle. Le droit vaut par app : si vous changez
 d’app, l’onglet peut manquer. Renseignez-vous auprès de l’administration.
 
 ## Enregistrements et listes

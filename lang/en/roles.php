@@ -68,6 +68,15 @@ return [
         'export' => 'Export',
         'import' => 'Import',
     ],
+    'ai_assistant' => 'AI assistant',
+    'ai_permissions' => [
+        'assistant_data' => 'work with data',
+        'documents_assistant' => 'Documents',
+        'custom_tables_assistant' => 'Table designer',
+        'reports_assistant' => 'Reports',
+        'help_assistant' => 'Help',
+        'apps_design' => 'App designer',
+    ],
     'data_resource' => 'Data: :table',
     'members' => [
         'title' => 'Members',

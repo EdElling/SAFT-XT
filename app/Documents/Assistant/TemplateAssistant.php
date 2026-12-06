@@ -88,7 +88,7 @@ final class TemplateAssistant
         private readonly TemplateChecker $checker,
     ) {}
 
-    /** Konfiguriert, eingeschaltet und Recht „Dokumente: Assistent nutzen“ in der App (ohne App: in irgendeiner). */
+    /** Konfiguriert, eingeschaltet und Recht „KI-Assistent: Dokumente“ in der App (ohne App: in irgendeiner). */
     public static function availableFor(?User $user, ?int $appId): bool
     {
         if ($user === null || ! app(AiConfig::class)->configured() || ! app(AppSettings::class)->ai_assistant_enabled) {
