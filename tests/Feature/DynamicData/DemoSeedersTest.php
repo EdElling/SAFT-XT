@@ -276,6 +276,13 @@ class DemoSeedersTest extends DynamicDataTestCase
 
         $this->assertSame('Datum der Zahlung, nicht des Belegs.', $field('datum')->getTranslation('description', 'de'));
         $this->assertSame(['de' => 'Eigener Text'], $field('betrag')->getTranslations('description'));
+
+        // Personenbezogen (B-215): auch in geladenen Demos gesetzt.
+        $customers = CustomTable::query()->where('name', 'gitarren_kunden')->sole();
+        $customers->update(['is_personal' => false]);
+        $this->seed(GitarrenshopDemoSeeder::class);
+        $this->assertTrue($customers->fresh()->isPersonal());
+        $this->assertFalse(CustomTable::query()->where('name', 'gitarren_artikel')->sole()->isPersonal());
     }
 
     public function test_gitarrenshop_demo_with_vat_files_and_instalments(): void
@@ -440,7 +447,7 @@ class DemoSeedersTest extends DynamicDataTestCase
 
         $this->seed(MusikschuleDemoSeeder::class);
 
-        $this->assertSame('1.10', $app->fresh()->version);
+        $this->assertSame('1.11', $app->fresh()->version);
         $this->assertNotNull(CustomField::query()->where('custom_table_id', $table->id)->where('name', 'dokumente')->first());
         $this->assertSame(['dokumente'], DocumentTemplate::query()->where('app_id', $app->id)->pluck('file_field')->all(), 'Nicht doppelt, mit Ablage.');
         $this->assertNotNull(DocumentTemplate::query()->where('app_id', $app->id)->value('email_to'), 'Mit E-Mail (1.3).');
@@ -476,7 +483,7 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->seed(MusikschuleDemoSeeder::class);
 
         $app = MusikschuleDemoSeeder::installedApp();
-        $this->assertSame(['1.10', 21], [$app->version, CustomTable::query()->where('app_id', $app->id)->count()]);
+        $this->assertSame(['1.11', 21], [$app->version, CustomTable::query()->where('app_id', $app->id)->count()]);
         $this->assertTrue(Menu::query()->where('app_id', $app->id)->where('label->de', 'Ferien')->exists());
         $this->assertTrue(Role::query()->where('app_id', $app->id)->where('name', 'Musikschule')->sole()->hasPermissionTo('data.musikschule_ferien.update'));
         $this->assertCounts(['musikschule_ferien' => 8, 'musikschule_faecher' => 1]);
@@ -570,7 +577,7 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->seed(MusikschuleDemoSeeder::class);
 
         $app = MusikschuleDemoSeeder::installedApp();
-        $this->assertSame('1.10', $app->version);
+        $this->assertSame('1.11', $app->version);
         $role = Role::query()->where('app_id', $app->id)->where('name', MusikschuleDemoSeeder::TEACHER_ROLE)->sole();
         $this->assertSame(6, $role->rowRestrictions()->count());
         $this->assertSame(6, DynamicRecord::forTableName('musikschule_lehrpersonen')->newQuery()->whereNotNull('benutzer')->count());
@@ -597,14 +604,14 @@ class DemoSeedersTest extends DynamicDataTestCase
         $old = app(MusikschuleDemoSeeder::class)->appDefinition();
         $old['app']['version'] = '1.7';
         $old['plugins'] = [];
-        // Ohne Feldbeschreibungen (kamen mit 1.9, B-172).
-        $old['tables'] = array_map(static fn (array $t): array => [...$t, 'fields' => array_map(static fn (array $f): array => array_diff_key($f, ['description' => true]), $t['fields'])], $old['tables']);
+        // Ohne Feldbeschreibungen (kamen mit 1.9, B-172) und ohne Kennzeichnung „personenbezogen“ (1.11, B-215).
+        $old['tables'] = array_map(static fn (array $t): array => [...$t, 'fields' => array_map(static fn (array $f): array => array_diff_key($f, ['description' => true, 'personal' => true]), $t['fields'])], $old['tables']);
         $old['roles'] = array_map(static fn (array $r): array => [...$r, 'permissions' => array_values(array_filter($r['permissions'], static fn (string $p): bool => ! str_starts_with($p, 'musikschule-planung.')))], $old['roles']);
         app(AppInstaller::class)->install($old, null, $admin)->forceFill(['is_active' => true])->save();
         $this->seed(MusikschuleDemoSeeder::class);
 
         $app = MusikschuleDemoSeeder::installedApp();
-        $this->assertSame('1.10', $app->version);
+        $this->assertSame('1.11', $app->version);
         $plugin = static fn (string $role): array => Role::query()->where('app_id', $app->id)->where('name', $role)->sole()
             ->permissions->pluck('name')->filter(static fn (string $p): bool => str_starts_with($p, 'musikschule-planung.'))->sort()->values()->all();
         $this->assertSame(['musikschule-planung.attendance', 'musikschule-planung.timetable'], $plugin(MusikschuleDemoSeeder::TEACHER_ROLE));
@@ -614,6 +621,9 @@ class DemoSeedersTest extends DynamicDataTestCase
             CustomField::query()->where('name', 'datum')->whereHas('custom_table', static fn ($q) => $q->where('name', 'musikschule_zahlungen'))->sole()->getTranslation('description', 'de'),
             'Die Aktualisierung trägt die Feldbeschreibungen nach.',
         );
+        $personal = static fn (string $table): bool => CustomTable::query()->where('name', $table)->sole()->isPersonal();
+        $this->assertTrue($personal('musikschule_schueler'), 'Die Aktualisierung kennzeichnet personenbezogene Tabellen (1.11).');
+        $this->assertFalse($personal('musikschule_kurse'));
         $this->assertSame(1, ProcessDefinition::query()->where('app_id', $app->id)->where('key', MusikschuleDemoSeeder::DUNNING_RUN)->value('current_version'), 'Mit den Mahnfeldern (1.10) kommt der Mahnlauf.');
         File::deleteDirectory($storage);
     }
@@ -696,7 +706,7 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->seed(MusikschuleDemoSeeder::class);
 
         $field = CustomField::query()->where('name', 'rechnungsnummer')->whereHas('custom_table', fn ($q) => $q->where('name', 'musikschule_rechnungen'))->sole();
-        $this->assertSame(['1.10', FieldType::Number], [MusikschuleDemoSeeder::installedApp()->version, $field->type]);
+        $this->assertSame(['1.11', FieldType::Number], [MusikschuleDemoSeeder::installedApp()->version, $field->type]);
         $this->assertSame(['R-2026-001', 'R-2026-005', 'Alt 17'], DynamicRecord::forTableName('musikschule_rechnungen')->newQuery()->orderBy('id')->pluck('rechnungsnummer')->all());
         $this->assertSame(['2026' => 5], app(NumberSequences::class)->periods($field->id));
         $this->assertSame('R-2026-006', app(RecordWriter::class)->create('musikschule_rechnungen', ['datum' => '2026-11-26', 'status' => 'versendet'], WriteOptions::ui())->rechnungsnummer);
@@ -735,7 +745,7 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->seed(MusikschuleDemoSeeder::class);
 
         $field = CustomField::query()->where('name', 'rechnungsnummer')->whereHas('custom_table', fn ($q) => $q->where('name', 'musikschule_rechnungen'))->sole();
-        $this->assertSame(['1.10', "status <> 'entwurf'"], [MusikschuleDemoSeeder::installedApp()->version, $field->optionsArray()[NumberCondition::OPTION] ?? null]);
+        $this->assertSame(['1.11', "status <> 'entwurf'"], [MusikschuleDemoSeeder::installedApp()->version, $field->optionsArray()[NumberCondition::OPTION] ?? null]);
         $this->assertSame('R-2026-001', DynamicRecord::forTableName('musikschule_rechnungen')->newQuery()->findOrFail($oldDraft->id)->rechnungsnummer, 'Vergebene Nummern bleiben.');
 
         $draft = app(RecordWriter::class)->create('musikschule_rechnungen', ['datum' => '2026-11-26', 'status' => 'entwurf'], WriteOptions::ui());

@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 06.12.2026 (A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
+Stand: 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -721,6 +721,14 @@ Nachfilter als Arbeit (#179). P1a.2 ist damit abgeschlossen; weiter mit A1.
 `record.count`/`record.statistics` über den Projektor mit der Schwelle aus Nr. 61, Karten und Sprunglinks kommen mit
 A1b. Zuvor B-226 (EdElling/SAFT-XT-planung#190): Verneinung von `exists()` und `isblank()` auf Dateifeldern in der
 Auswahlsprache, im Gespräch mit dem Assistenten als Lücke aufgefallen.
+
+**Stand A1b** (06.12.2026, EdElling/SAFT-XT-planung#191): A1 abgeschlossen. Der Assistent zählt und ermittelt
+Kennzahlen über `record.count`/`record.statistics` als Werkzeuge; die Modell-Sicht leitet der Projektor `ModelView`
+ab (Nr. 53, 55), mit der Schwelle für personenbezogene Tabellen, die nun je Tabelle gekennzeichnet sind und auch über
+die Bedingung greifen (`reads`, Nr. 62). Karten über Kennungen mit Sprunglink `?where=`, Token-Budget je Sitzung,
+Werkzeugaufrufe im Audit, Modell je Assistent statt je Werkzeug (B-128, #34, Nachtrag zu Nr. 57), Referenzanfragen
+(Frage 32) als Tests mit der Attrappe `FakeAgentClient`. Die Seitenleiste aus B-211 bleibt bei den
+Formularassistenten in v0.16.0 (#161). Weiter mit P1b.
 
 | # | Etappe | Inhalt | Setzt voraus | Umfang | Ergebnis für Anwender |
 |---|---|---|---|---|---|

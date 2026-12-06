@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Fakes;
 
+use App\Ai\AiPurpose;
 use App\Ai\ChatClient;
 use App\Ai\ChatReply;
 use RuntimeException;
@@ -27,6 +28,16 @@ final class FakeChatClient implements ChatClient
     public function fail(): self
     {
         $this->replies[] = new RuntimeException('Netzwerkfehler');
+
+        return $this;
+    }
+
+    /** @var list<AiPurpose> Zwecke, für die die Attrappe geholt wurde */
+    public array $purposes = [];
+
+    public function withPurpose(AiPurpose $purpose): static
+    {
+        $this->purposes[] = $purpose;
 
         return $this;
     }

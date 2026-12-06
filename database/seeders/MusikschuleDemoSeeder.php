@@ -48,6 +48,9 @@ use RuntimeException;
  * Mahnlauf (1.10, B-142 P1a.2): Die Rechnungen haben Mahnstufe, Gemahnt am und Mahngebühr; der Lauf „Mahnlauf“ selbst
  * ist Beispiel der Demo und kommt aus diesem Seeder, nicht aus der App-Definition (PROCESSES.md P5). Er wird einmal
  * angelegt und freigegeben, die Rolle „Musikschule“ darf ihn starten; eine vorhandene Definition bleibt unverändert.
+ *
+ * Personenbezogen (1.11, B-215, Nr. 62): Die Tabellen Schüler, Kontaktpersonen und Lehrpersonen sind gekennzeichnet
+ * (gefahrloser Schritt beim Aktualisieren).
  */
 class MusikschuleDemoSeeder extends Seeder
 {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Ai\Agent;
 
+use App\Commands\DataLevel;
 use App\Models\AssistantSession;
 use App\Models\User;
 
@@ -20,7 +21,14 @@ final readonly class AgentContext
         public ?int $appId,
         public AgentMode $mode,
         public array $subject = [],
+        public DataLevel $maxLevel = DataLevel::Metadata,
     ) {}
+
+    /** Mit der Höchst-Datenstufe des Profils (Nr. 55); die Werkzeuge geben dem Modell nichts darüber. */
+    public function withMaxLevel(DataLevel $level): self
+    {
+        return new self($this->user, $this->appId, $this->mode, $this->subject, $level);
+    }
 
     public static function of(AssistantSession $session, User $user): self
     {

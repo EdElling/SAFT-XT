@@ -6,6 +6,7 @@ namespace App\DynamicData\Assistant;
 
 use App\Ai\AiConfig;
 use App\Ai\AiConversation;
+use App\Ai\AiPurpose;
 use App\Ai\AiUsage;
 use App\Apps\AppInterfaces;
 use App\Apps\AppPermissions;
@@ -119,7 +120,9 @@ final class TableAssistant
         description, each in all languages of the schema (de, en, fr, it – translate them), and an optional menu group
         (the id of an existing group, or null). Every table automatically has an id and timestamps – never add them.
         Choose a fitting icon for the table from "icons" in the data model (e.g. "users" for members, "truck" for
-        deliveries); use exactly one of these names, or null.
+        deliveries); use exactly one of these names, or null. Set personal to true when the rows describe identifiable
+        people (members, students, customers, employees: names, addresses, e-mail, date of birth); AI assistants then
+        see only rounded small counts and no field values of the table.
         TXT;
 
     private const string RELATION_INSTRUCTIONS = <<<'TXT'
@@ -335,7 +338,7 @@ final class TableAssistant
             ['type' => 'text', 'text' => implode("\n\n", $instructions)],
             ['type' => 'text', 'text' => "Data model:\n".json_encode($this->dataModel(), JSON_UNESCAPED_UNICODE), 'cache' => true],
         ];
-        $conversation = new AiConversation($this->client);
+        $conversation = new AiConversation($this->client->withPurpose(AiPurpose::Tables));
 
         try {
             $answer = $conversation->ask($system, [...array_slice($history, -2 * self::HISTORY_TURNS), $request], $schema, $check);
@@ -460,6 +463,7 @@ final class TableAssistant
             'name' => $form['name'] ?? null,
             'label' => $form['label'] ?? null,
             'description' => $form['description'] ?? null,
+            'personal' => (bool) ($form['is_personal'] ?? false),
             'menu_group' => $form['menu_group'] ?? null,
             'fields' => array_values(array_map(fn (array $f): array => [
                 'name' => $f['name'] ?? null,
@@ -593,6 +597,8 @@ final class TableAssistant
             'icon' => IconCatalog::fromAssistant($proposal['icon'] ?? null),
             'is_active' => true,
             'export_enabled' => false,
+            // Ein Feld vom Typ „Benutzer“ macht die Tabelle personenbezogen, wie beim Anlegen ohne Assistent (Nr. 62).
+            'is_personal' => (bool) ($proposal['personal'] ?? false) || in_array('user', array_column(array_filter((array) ($proposal['fields'] ?? []), 'is_array'), 'type'), true),
             'menu_group' => filled($proposal['menu_group'] ?? null) ? (string) $proposal['menu_group'] : null,
             'fields' => array_map(TableProposalSchema::toFormField(...), array_values(array_filter((array) ($proposal['fields'] ?? []), 'is_array'))),
         ];

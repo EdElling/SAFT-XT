@@ -32,6 +32,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $icon
  * @property bool $is_active
  * @property bool $is_shared
+ * @property bool $is_personal
  * @property bool $export_enabled
  * @property bool $import_enabled
  * @property bool $bulk_enabled
@@ -55,6 +56,7 @@ class CustomTable extends Model
         'app_id' => 'int',
         'is_active' => 'bool',
         'is_shared' => 'bool',
+        'is_personal' => 'bool',
         'export_enabled' => 'bool',
         'import_enabled' => 'bool',
         'bulk_enabled' => 'bool',
@@ -85,6 +87,7 @@ class CustomTable extends Model
         'icon',
         'is_active',
         'is_shared',
+        'is_personal',
         'export_enabled',
         'import_enabled',
         'bulk_enabled',

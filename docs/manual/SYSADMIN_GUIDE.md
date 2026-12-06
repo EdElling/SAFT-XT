@@ -373,6 +373,14 @@ comes from the `.env`:
   on by the queue worker or in the browser); a step may take `AI_TIMEOUT` plus 60 seconds. Sessions are stored in the
   tables `assistant_sessions` and `assistant_messages`; the system task **Clean up help conversations and assistant
   sessions** deletes old sessions.
+  It counts records and determines figures with the permissions of the person; records do not go to the provider,
+  counts and figures do. **Threshold for small counts**, **token budget per conversation** and **model per assistant**
+  are settings in the interface (global settings, tab AI assistants), not `.env` variables. The threshold (default 5)
+  applies to tables marked as *Personal data* in the table designer (column `custom_tables.is_personal`), also when
+  only the condition of a question reads one. It **reduces** the risk that the model learns details about individual
+  people, **but does not anonymise**: differences between several counts can still reveal single values. For a data
+  protection assessment this means: counts and value ranges reach the provider, small counts of personal-data tables
+  only rounded.
 
 ## 6. Command reference (php artisan)
 

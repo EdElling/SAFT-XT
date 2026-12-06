@@ -19,6 +19,8 @@ return [
         'schema' => 'Read the data model',
         'pages' => 'Read the menu',
         'validate' => 'Checked a condition',
+        'record_count' => 'Records counted',
+        'record_statistics' => 'Figures determined',
     ],
     'work' => [
         'answer' => 'Answer written',
@@ -27,5 +29,11 @@ return [
     'errors' => [
         'limit' => 'The assistant reached the limit for this question. Please ask more precisely or split the question.',
         'busy' => 'The assistant is still working on the last question.',
+        'budget' => 'This conversation has reached its budget. Please start a new conversation.',
+    ],
+    'cards' => [
+        'at_most' => 'at most :count',
+        'open' => 'Open in the data view',
+        'no_link' => 'This condition cannot be opened as a filter.',
     ],
 ];

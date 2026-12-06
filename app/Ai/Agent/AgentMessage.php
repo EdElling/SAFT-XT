@@ -74,7 +74,7 @@ final readonly class AgentMessage
         return match ($b['type'] ?? null) {
             TextBlock::TYPE => new TextBlock((string) $b['text']),
             ToolUseBlock::TYPE => new ToolUseBlock((string) $b['id'], (string) $b['name'], (array) ($b['input'] ?? [])),
-            ToolResultBlock::TYPE => new ToolResultBlock((string) $b['tool_use_id'], (string) $b['content'], (bool) ($b['is_error'] ?? false), (string) ($b['name'] ?? '')),
+            ToolResultBlock::TYPE => new ToolResultBlock((string) $b['tool_use_id'], (string) $b['content'], (bool) ($b['is_error'] ?? false), (string) ($b['name'] ?? ''), (array) ($b['meta'] ?? [])),
             DocumentBlock::TYPE => new DocumentBlock((string) $b['media_type'], (string) $b['data'], isset($b['title']) ? (string) $b['title'] : null),
             ImageBlock::TYPE => new ImageBlock((string) $b['media_type'], (string) $b['data']),
             default => throw new InvalidArgumentException('Unknown block type: '.json_encode($b['type'] ?? null)),

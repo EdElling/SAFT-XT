@@ -190,6 +190,37 @@ abstract class RecordCommand implements Command
     }
 
     /**
+     * Weitere Tabellen, aus denen die Bedingung liest (Pfade, exists(), Haupt-Datensatz), nach technischem Namen.
+     *
+     * @return list<string>
+     */
+    protected function reads(?Selection $selection): array
+    {
+        if ($selection === null) {
+            return [];
+        }
+
+        $names = array_map(static fn (CustomTable $t): string => $t->name, $this->analyzer->touchedTables($selection));
+        sort($names);
+
+        return $names;
+    }
+
+    /**
+     * Schema der Ausgabe „reads“: weitere gelesene Tabellen; der Projektor wendet die Schwelle an, wenn eine davon
+     * personenbezogen ist (Nr. 62).
+     *
+     * @return array<string, mixed>
+     */
+    protected static function readsSchema(): array
+    {
+        return [
+            'type' => 'array', 'x-data-level' => 0, 'description' => 'weitere Tabellen, aus denen die Bedingung liest',
+            'items' => ['type' => 'string', 'x-data-level' => 0],
+        ];
+    }
+
+    /**
      * Schema der Eingabe „table“ und „where“, gemeinsam für alle Befehle.
      *
      * @return array<string, array<string, mixed>>

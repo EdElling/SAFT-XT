@@ -22,6 +22,10 @@
     .saft-help-input textarea { width: 100%; min-height: 4.5rem; border: 1px solid var(--gray-300); border-radius: .5rem; padding: .5rem .7rem; background: transparent; resize: vertical; }
     .dark .saft-help-input textarea { border-color: var(--gray-600); }
     .saft-help-note { font-size: .8rem; color: var(--gray-500); }
+    .saft-help-card { border: 1px solid var(--gray-200); border-radius: .6rem; padding: .55rem .8rem; margin: 0 0 .6rem; display: flex; flex-direction: column; gap: .15rem; }
+    .dark .saft-help-card { border-color: var(--gray-700); }
+    .saft-help-card-title { font-size: .8rem; color: var(--gray-500); }
+    .saft-help-card-number { font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; }
     .saft-help-steps { font-size: .8rem; color: var(--gray-500); display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin-bottom: .35rem; }
     .saft-help-steps span::before { content: '✓ '; }
     .saft-help-msg.error { color: var(--danger-600); }

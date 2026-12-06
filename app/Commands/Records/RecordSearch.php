@@ -66,12 +66,14 @@ final class RecordSearch extends RecordCommand
     {
         return [
             'type' => 'object',
-            'required' => ['count', 'total', 'at_most', 'class', 'notes', 'rows'],
+            'required' => ['table', 'reads', 'count', 'total', 'at_most', 'class', 'notes', 'rows'],
             'additionalProperties' => false,
             'properties' => [
-                'count' => ['type' => 'integer', 'x-data-level' => 1, 'description' => 'Anzahl gelieferter Zeilen'],
-                'total' => ['type' => ['integer', 'null'], 'x-data-level' => 1, 'description' => 'Anzahl aller Treffer; null, wenn nur „höchstens“ bekannt ist'],
-                'at_most' => ['type' => 'integer', 'x-data-level' => 1],
+                'table' => ['type' => 'string', 'x-data-level' => 0, 'description' => 'technischer Name der Tabelle'],
+                'reads' => self::readsSchema(),
+                'count' => ['type' => 'integer', 'x-data-level' => 1, 'x-count' => true, 'description' => 'Anzahl gelieferter Zeilen'],
+                'total' => ['type' => ['integer', 'null'], 'x-data-level' => 1, 'x-count' => true, 'description' => 'Anzahl aller Treffer; null, wenn nur „höchstens“ bekannt ist'],
+                'at_most' => ['type' => 'integer', 'x-data-level' => 1, 'x-count' => true],
                 'class' => ['type' => 'string', 'enum' => array_column(SelectionClass::cases(), 'value'), 'x-data-level' => 0],
                 'notes' => self::notesSchema(),
                 'rows' => [
@@ -143,6 +145,8 @@ final class RecordSearch extends RecordCommand
         }
 
         return new CommandResult([
+            'table' => $table->name,
+            'reads' => $this->reads($selection),
             'count' => count($rows),
             'total' => $total,
             'at_most' => $total ?? $candidates,

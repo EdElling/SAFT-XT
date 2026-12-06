@@ -6,6 +6,7 @@ namespace App\Plugins\Context;
 
 use App\DynamicData\DataPermissions;
 use App\DynamicData\Rules\TableRuleNormalizer;
+use App\DynamicData\Schema\FieldType;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Plugins\Api\ApiManifest;
@@ -52,6 +53,7 @@ final class SchemaExporter
             'description' => $table->getTranslations('description') ?: null,
             'icon' => $table->icon,
             'is_active' => (bool) $table->is_active,
+            ...self::personal($table),
         ];
 
         if ($table->isExternal()) {
@@ -98,5 +100,35 @@ final class SchemaExporter
             static fn (int $id): ?string => isset($fields[$id]) ? $fields[$id]->custom_table?->name.'.'.$fields[$id]->name : null,
             $ids,
         )));
+    }
+
+    /**
+     * Kennzeichnung „personenbezogen“ (B-215, Nr. 62) als optionaler Schlüssel `personal` der Tabelle: nur wenn gesetzt;
+     * bei einer Tabelle mit einem Feld vom Typ „Benutzer“ auch `false` (sonst wäre sie beim Einlesen vorbelegt).
+     *
+     * @return array{personal?: bool}
+     */
+    public static function personal(CustomTable $table): array
+    {
+        return match (true) {
+            $table->isPersonal() => ['personal' => true],
+            ! $table->isExternal() && $table->fields->contains('type', FieldType::User) => ['personal' => false],
+            default => [],
+        };
+    }
+
+    /**
+     * Wert von `personal` einer Tabelle im Format, mit derselben Vorgabe wie beim Einlesen.
+     *
+     * @param  array<string, mixed>  $table
+     */
+    public static function personalValue(array $table): bool
+    {
+        if (array_key_exists('personal', $table)) {
+            return (bool) $table['personal'];
+        }
+
+        return ! ($table['external'] ?? false)
+            && in_array(FieldType::User->value, array_map(static fn (mixed $f): mixed => is_array($f) ? ($f['type'] ?? null) : null, (array) ($table['fields'] ?? [])), true);
     }
 }

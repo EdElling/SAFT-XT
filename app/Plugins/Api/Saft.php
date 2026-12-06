@@ -118,6 +118,10 @@ final class Saft
      *     Saft::command('record.count', ['table' => 'rechnungen', 'where' => "status = 'offen'"])['count'];
      *     Saft::command('record.update', ['table' => 'rechnungen', 'id' => 7, 'values' => ['mahnstufe' => 1]], trial: true);
      *
+     * Das Ausgabeschema (seit API 1.17) kennzeichnet je Eigenschaft die Datenstufe (`x-data-level`), Anzahlen von
+     * Datensätzen (`x-count`) und Werte eines Felds (`x-field-value`); die Ausgabe nennt die Tabelle (`table`). SAFT
+     * leitet daraus die Sicht für ein KI-Modell ab (ARCHITECTURE Nr. 53, 61); die Ausgabe hier ist immer vollständig.
+     *
      * Lesend: `record.search`, `record.get`, `record.count`, `record.statistics`. Schreibend (seit API 1.16):
      * `record.create`, `record.update`, `record.delete`, `record.restore` über den RecordWriter mit Herkunft „plugin“, dazu
      * `notify` (Mitteilung in der Glocke, nach dem Commit).

@@ -33,7 +33,7 @@ use Throwable;
 final class TableConnectorService
 {
     /** Änderbare Eigenschaften der Anbindung; Quelle und Name sind fest. */
-    private const array TABLE_ATTRIBUTES = ['label', 'description', 'icon', 'is_active', 'export_enabled', 'detail_field_ids', 'allow_create', 'allow_update', 'allow_delete'];
+    private const array TABLE_ATTRIBUTES = ['label', 'description', 'icon', 'is_active', 'is_personal', 'export_enabled', 'detail_field_ids', 'allow_create', 'allow_update', 'allow_delete'];
 
     /** Markierungen nach „Neu einlesen“ (in options): neue Spalte bzw. Spalte fehlt in der Datenbank. */
     public const string NEW = 'schema_new';
@@ -119,6 +119,7 @@ final class TableConnectorService
                         : $description,
                     'is_active' => true,
                     'export_enabled' => false,
+                    'is_personal' => (bool) ($data['personal'] ?? $data['is_personal'] ?? false),
                 ]);
 
                 foreach ($columns as $position => $column) {
@@ -349,7 +350,7 @@ final class TableConnectorService
     }
 
     /**
-     * @param  array<string, mixed>  $data  label, description, icon, is_active, export_enabled, key_columns
+     * @param  array<string, mixed>  $data  label, description, icon, is_active, is_personal, export_enabled, key_columns
      */
     public function update(CustomTable $table, array $data): CustomTable
     {

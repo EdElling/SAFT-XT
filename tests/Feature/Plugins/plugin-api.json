@@ -1,5 +1,5 @@
 {
-    "version": "1.16",
+    "version": "1.17",
     "surface": {
         "App\\DynamicData\\Write\\StaleRecordException": [
             "class extends App\\Exceptions\\BusinessRuleException",
@@ -49,6 +49,7 @@
             "function files(App\\Models\\DynamicRecord|string|int $record, string $field): array",
             "function find(string|int $id): ?App\\Models\\DynamicRecord",
             "function formFields(array $only = [], array $except = []): array",
+            "function isPersonal(): bool",
             "function label(): string",
             "function name(): string",
             "function query(): Illuminate\\Database\\Eloquent\\Builder",

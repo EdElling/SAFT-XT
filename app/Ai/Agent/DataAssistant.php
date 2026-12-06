@@ -9,6 +9,7 @@ use App\Ai\AiUsage;
 use App\Ai\PersonMenu;
 use App\Apps\AppPermissions;
 use App\Apps\CurrentApp;
+use App\Commands\Card;
 use App\Documentation\Documentation;
 use App\Exceptions\BusinessRuleException;
 use App\Models\AssistantSession;
@@ -76,6 +77,10 @@ final class DataAssistant
             throw new BusinessRuleException(__('assistant_chat.errors.busy'));
         }
 
+        if ($session !== null && app(AgentLoop::class)->overBudget($session)) {
+            throw new BusinessRuleException(__('assistant_chat.errors.budget'));
+        }
+
         $session ??= AssistantSession::query()->create([
             'user_id' => $user->getKey(),
             'app_id' => $appId,
@@ -101,9 +106,24 @@ final class DataAssistant
     /**
      * Antworttext als HTML: Markdown ohne eingebettetes HTML; `[Text](page:<Kennung>)` wird zum Link auf die Seite im
      * heutigen Menü der Person, eine unbekannte Kennung und jeder andere Link zu Text (Nr. 53, wie checkLinks der Hilfe).
+     * `[[card:<Kennung>]]` wird die Karte aus einem Werkzeugergebnis der Sitzung, eine unbekannte Kennung fällt weg.
+     *
+     * @param  array<string, array<string, mixed>>  $cards  Kennung => Karte aus ToolResultBlock::$meta
      */
-    public function html(User $user, string $markdown): string
+    public function html(User $user, string $markdown, array $cards = []): string
     {
+        $placed = [];
+        $markdown = preg_replace_callback('/\[\[card:([A-Za-z0-9_-]+)\]\]/u', static function (array $m) use ($cards, &$placed): string {
+            if (! isset($cards[$m[1]])) {
+                return '';
+            }
+
+            $token = 'SAFTCARD'.count($placed).'Z';
+            $placed[$token] = $cards[$m[1]];
+
+            return "\n\n{$token}\n\n";
+        }, $markdown) ?? $markdown;
+
         $paths = [];
 
         foreach (array_keys($this->menu->entries($user)) as $path) {
@@ -117,7 +137,31 @@ final class DataAssistant
         }, $markdown) ?? $markdown;
 
         $html = Documentation::markdown($markdown);
+        $html = preg_replace('/<a href="(\/[^"]*)"/', '<a href="$1" data-assistant-page', $html) ?? $html;
 
-        return preg_replace('/<a href="(\/[^"]*)"/', '<a href="$1" data-assistant-page', $html) ?? $html;
+        foreach ($placed as $token => $card) {
+            $rendered = self::card($card);
+            $html = str_replace(["<p>{$token}</p>", $token], [$rendered, $rendered], $html);
+        }
+
+        return $html;
+    }
+
+    /**
+     * Karte als HTML; der Sprunglink wird jetzt mit den Rechten der Person aufgelöst (Nr. 53), die Zahl ist die von damals.
+     *
+     * @param  array<string, mixed>  $card
+     */
+    private static function card(array $card): string
+    {
+        $model = Card::fromArray($card);
+
+        return view('livewire.partials.assistant-card', [
+            'id' => (string) ($card['id'] ?? ''),
+            'title' => (string) ($card['title'] ?? ''),
+            'number' => is_int($card['number'] ?? null) ? $card['number'] : null,
+            'exact' => (bool) ($card['exact'] ?? true),
+            'url' => $model?->url(),
+        ])->render();
     }
 }

@@ -58,7 +58,7 @@ A plugin is an ordinary **Composer package** with a plugin class and a service p
 | Kinds of scheduled tasks | classes implementing `App\Tasks\TaskType` |
 
 **What is guaranteed:** the programming interface for plugins (plugin API) has its **own version number**,
-independent of SAFT – currently **1.16**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
+independent of SAFT – currently **1.17**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, all classes under `App\Plugins\Api` (except
 `ApiManifest`), the test base `App\Plugins\Testing\PluginTestCase`, for kinds of scheduled tasks
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` and `App\Tasks\TaskSkipped`, for kinds of jobs `App\Work\WorkType`,
@@ -447,6 +447,7 @@ Saft::transaction(function (): void { /* several changes: all or nothing */ });
 | `Saft::hasTable($name)` | Does the table exist? Check this before showing a page and show a hint otherwise |
 | `Saft::table($name)` | table designer table (connected tables read-only) |
 | `->label()`, `->name()`, `->fieldNames()` | label, internal name, technical names of the active fields |
+| `->isPersonal()` | marked as personal data (table designer, since API 1.17, see chapter 9 “Commands”) |
 | `->query()`, `->find($id)` | reading; records in the recycle bin are excluded |
 | `->version($record)`, `->update($record, $values, $version)` | optimistic locking (since API 1.10): remember `version()` when reading (e.g. hidden in the form of your page) and pass it to `update()`. If someone has changed the record in the meantime, SAFT throws `StaleRecordException` (`changedBy`, `changedAt`, `currentVersion`) and saves nothing; `currentVersion` allows a deliberate overwrite. Without `$version` SAFT checks nothing |
 | `->create($values)`, `->update($record, $values)`, `->delete($record)` | writing; `$record` as model or key |
@@ -568,10 +569,10 @@ commands:
 
 | Command | Input | Output |
 |---|---|---|
-| `record.count` | `table`, `where` | `count` (exact or `null`), `at_most`, `exact`, `class`, `notes` |
-| `record.search` | `table`, `where`, `sort` (`[['field' => …, 'direction' => 'asc'\|'desc']]`), `limit` (default 50, at most 200), `fields` | `rows` (key `id` and field values), `count`, `total`, `at_most`, `class`, `notes` |
+| `record.count` | `table`, `where` | `table`, `reads`, `count` (exact or `null`), `at_most`, `exact`, `class`, `notes` |
+| `record.search` | `table`, `where`, `sort` (`[['field' => …, 'direction' => 'asc'\|'desc']]`), `limit` (default 50, at most 200), `fields` | `table`, `reads`, `rows` (key `id` and field values), `count`, `total`, `at_most`, `class`, `notes` |
 | `record.get` | `table`, `id`, `fields` | `found`, `record` |
-| `record.statistics` | `table`, `where`, `fields` (1–20) | `count`; per field `filled`, `distinct`, `min`/`max` for numbers and dates, `distribution` for choice fields |
+| `record.statistics` | `table`, `where`, `fields` (1–20) | `table`, `reads`, `count`; per field `filled`, `distinct`, `min`/`max` for numbers and dates, `distribution` for choice fields |
 
 ```php
 $open = Saft::command('record.count', ['table' => 'rechnungen', 'where' => "status = 'offen' and faellig_am < today()"]);
@@ -1128,7 +1129,7 @@ other entry.
 
 ## 18. API versions and change log
 
-The plugin API has its own version number **major.minor** (currently **1.16**). It is set in `config/saft.php`
+The plugin API has its own version number **major.minor** (currently **1.17**). It is set in `config/saft.php`
 (`api_versions`) and shown under **Documentation › About SAFT XT** and on the **Plugins** page.
 
 | Change | Version | Effect on plugins |
@@ -1157,6 +1158,7 @@ the guaranteed classes; `php artisan saft:plugins --check` checks this.
 | API | SAFT | Changes |
 |---|---|---|
 | **1.15** | 0.15.0 | **Commands** (B-142 P1a.1, no. 47): `Saft::command()` runs a command of the command catalogue as the signed-in person; reading commands `record.search`, `record.get`, `record.count`, `record.statistics` with a selection as a formula condition (chapter 9) |
+| **1.17** | 0.15.0 | **Personal data and model view** (B-051 A1b, B-215, no. 53, 62): `DataTable::isPersonal()` – the table is marked as personal data; a plugin that passes numbers to an AI model then reduces small counts and passes on no field values. Output schemas of commands know `x-count` (count of records) and `x-field-value` (value of a field); `record.count`, `record.search` and `record.statistics` also return `table` and `reads` (further tables the condition reads) |
 | **1.16** | 0.15.0 | **Writing commands** (B-142 P1a.2, no. 47, 49): `record.create`, `record.update`, `record.delete`, `record.restore` and `notify` through `Saft::command()`; new optional parameter `trial` for the trial run (chapter 9) |
 | **1.14** | 0.14.0 | **Languages** (B-194 E3, no. 36): `Saft::locales()`, `Saft::defaultLocale()`, `Saft::localeChain()`; `Manual::LANGUAGES` deprecated (removed with 2.0), manuals and titles in any language, shown through the fallback chain; `MenuSuggestion::$groupKey` and `$subgroupKey` find system groups by their key; `saft:plugins --check` asks for the title of a manual in the default language or in English and names missing active languages |
 | **1.13** | 0.12.0 | **Row access** (B-020): `DataTable::query()`, `find()` and the resolution of a key (`update`, `delete`, `version`, files) return only the records the signed-in person sees under the restrictions of their roles; `withoutAuthorization()` reads all. If a `RecordListener` reads filtered from a table restricted for the person, a notice `row_access.listener_filtered` goes to the system log (chapter 9). Writing (`create`, `update`, `delete`, files) checks row access from Z3a (`row_access.denied`, `row_access.left_view`, `row_access.target_hidden`), not after `withoutAuthorization()`. No new classes; behaviour changed, but visible only once a role has restrictions (role form from Z2d) |
@@ -1347,7 +1349,11 @@ bounds, `default`); other keywords are an error. The output schema names the dat
 property (0 metadata, 1 statistics, 2 choice values, 3 records and keys; enum `DataLevel`); `dataLevel()` is the
 smallest of them. `CommandOutputSchemaTest` checks this for every registered command, including `items` and
 `additionalProperties`. The command returns **one** complete output in `CommandResult` and never filters itself; the
-view for a model is derived later by the projector (A1). The card for the person (`Card` with `CardKind`, closed set
+view for a model is derived by the projector `App\Commands\ModelView` (no. 53, 62). For this the output schema marks
+counts of records with `x-count: true` and values of a field (e.g. `min`, `max`) with `x-field-value: true`; a command
+that counts records of a table names it in `table` and the tables its condition reads in `reads`
+(`RecordCommand::reads()`). If one of them is personal or unknown, counts from 1 to below the threshold become “fewer
+than n” and field values count as level 3. The card for the person (`Card` with `CardKind`, closed set
 per no. 53) is a reference made of kind, title and selection or record; `Card::url()` resolves it with the current
 permissions and returns the jump link `?where=` for a fully translatable selection, otherwise `null`.
 `CommandContext::person()` is the only actor until P1a.2 (the signed-in person). The reading commands under
@@ -1420,7 +1426,26 @@ Plugins do not start runs yet; a command `process.start` and scheduled runs come
   behind **?**.
 - **Tests:** `tests/Feature/Ai/DataAssistantTest.php`, `tests/Unit/Ai/AnthropicAgentClientTest.php`.
 
-Commands through the projector, cards and jump links (`?where=`, `?process=`) follow with A1b.
+**Assistant · Data: numbers, cards, budget (B-051 A1b, no. 53, 55, 57, 62).**
+
+- **Commands as tools:** `App\Ai\Tools\CommandTool` turns a command of the catalogue into a tool (`RecordCountTool` →
+  `record_count`, `RecordStatisticsTool` → `record_statistics`; underscore instead of dot because the provider allows
+  no dots). It runs the command through the `CommandExecutor` as the person and gives the model only the view of the
+  projector (`ModelView::project()` with the maximum level from `AgentContext::$maxLevel` and
+  `AiConfig::personalThreshold()`).
+- **Cards:** `AgentLoop` assigns identifiers `c1`, `c2`, … per session and stores the card with the exact number in
+  `ToolResultBlock::$meta['card']` (never sent to the provider). The model writes `[[card:c1]]`;
+  `DataAssistant::html()` inserts `livewire.partials.assistant-card`, with the link from `Card::url()` under the
+  current permissions; unknown identifiers are dropped.
+- **Limits and audit:** token budget per session `AppSettings::$ai_session_token_budget` (`AgentLoop::overBudget()`),
+  model per assistant through `AiPurpose` and `AiConfig::model($purpose)`; clients get the purpose with
+  `withPurpose()` (also `ChatClient` and `AssistantClient`; the fakes record `purposes`). `AiUsage::log(..., tools:)`
+  writes the number of tool calls.
+- **Personal data:** `CustomTable::isPersonal()` (column `is_personal`), in `saft-schema/1` and `saft-app/1` as
+  `personal` of the table; `SelectionAnalyzer::touchedTables()` returns the tables a condition reads.
+- **Tests:** reference queries in `tests/Feature/Ai/DataAssistantReferenceTest.php` (`FakeAgentClient::tool()` and
+  `results()`), projector in `tests/Feature/Commands/ModelViewTest.php`, marker in
+  `tests/Feature/DynamicData/PersonalTablesTest.php`.
 
 ## Appendix A – Step-by-step guides
 

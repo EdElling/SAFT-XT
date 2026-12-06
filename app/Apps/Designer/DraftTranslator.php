@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Apps\Designer;
 
 use App\Ai\AiConversation;
+use App\Ai\AiPurpose;
 use App\Ai\AiUsage;
 use App\DynamicData\Assistant\TableProposalSchema;
 use App\Models\User;
@@ -140,7 +141,7 @@ final class DraftTranslator
             ...array_fill_keys($locales, ['type' => 'string']),
         ])]]);
         $request = ['role' => 'user', 'content' => 'Target languages: '.implode(', ', $locales).". Fill the language a text is already written in with the text itself.\nTexts: ".json_encode($sent, JSON_UNESCAPED_UNICODE)];
-        $conversation = new AiConversation($this->client);
+        $conversation = new AiConversation($this->client->withPurpose(AiPurpose::AppDesigner));
         $answer = $conversation->ask([['type' => 'text', 'text' => self::INSTRUCTIONS]], [$request], $schema, static function (array $proposal) use ($ids, $locales): array {
             $given = collect((array) ($proposal['translations'] ?? []))->filter(static fn (mixed $row): bool => is_array($row))->keyBy('id');
             $missing = array_values(array_filter(array_keys($ids), static fn (string $id): bool => ! isset($given[$id])

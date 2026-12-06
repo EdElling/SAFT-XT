@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Commands\Schema;
 
 use App\Commands\DataLevel;
+use App\Commands\ModelView;
 
 /**
  * Prüfer für die Teilmenge von JSON-Schema, die Befehle verwenden (ohne neue Abhängigkeit): `type` (auch als Liste),
  * `properties`, `required`, `additionalProperties` (bool oder Schema), `items`, `enum`, `minimum`, `maximum`,
  * `minLength`, `maxLength`, `minItems`, `maxItems`, `default`, dazu die Beschreibungen `title` und `description` und
- * die Datenstufe `x-data-level`. Andere Schlüsselwörter sind ein Fehler im Schema (schemaErrors()), damit sich nie
+ * die Datenstufe `x-data-level` und die Kennzeichen `x-count` und `x-field-value` des Projektors (ModelView). Andere Schlüsselwörter sind ein Fehler im Schema (schemaErrors()), damit sich nie
  * still eine Bedingung verliert.
  */
 final class SchemaValidator
@@ -18,6 +19,7 @@ final class SchemaValidator
     public const array KEYWORDS = [
         'type', 'properties', 'required', 'additionalProperties', 'items', 'enum', 'minimum', 'maximum',
         'minLength', 'maxLength', 'minItems', 'maxItems', 'default', 'title', 'description', DataLevel::KEYWORD,
+        ModelView::COUNT, ModelView::FIELD_VALUE,
     ];
 
     public const array TYPES = ['object', 'array', 'string', 'integer', 'number', 'boolean', 'null'];
@@ -95,6 +97,12 @@ final class SchemaValidator
 
         if (array_key_exists(DataLevel::KEYWORD, $schema) && (! is_int($schema[DataLevel::KEYWORD]) || DataLevel::tryFrom($schema[DataLevel::KEYWORD]) === null)) {
             $errors[] = "{$path}: Datenstufe muss 0 bis 3 sein";
+        }
+
+        foreach ([ModelView::COUNT, ModelView::FIELD_VALUE] as $flag) {
+            if (array_key_exists($flag, $schema) && $schema[$flag] !== true) {
+                $errors[] = "{$path}: {$flag} ist nur als true erlaubt";
+            }
         }
 
         foreach ((array) ($schema['properties'] ?? []) as $name => $property) {

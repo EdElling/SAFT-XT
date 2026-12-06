@@ -88,6 +88,8 @@ class LagerDemoSeeder extends Seeder
         // Für vorhandene Bewegungen nachgetragene Preise in den Einkaufswert übernehmen.
         app(Recalculator::class)->recomputeTable(CustomTable::query()->where('name', 'lager_bewegungen')->sole());
         $this->demoFieldDescriptions($this->fieldDescriptions());
+        // Personenbezogen (B-215).
+        $this->demoPersonalTables(['lager_mitarbeitende']);
         $this->reports($group);
         $this->submenus($group);
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Fakes;
 
+use App\Ai\AiPurpose;
 use App\Reports\Assistant\AssistantClient;
 use App\Reports\Assistant\AssistantReply;
 use RuntimeException;
@@ -39,6 +40,16 @@ final class FakeAssistantClient implements AssistantClient
         return $reply instanceof \Closure
             ? new AssistantReply(json_encode($reply($messages), JSON_THROW_ON_ERROR), 'end_turn', inputTokens: 1200, outputTokens: 150)
             : $reply;
+    }
+
+    /** @var list<AiPurpose> Zwecke, für die die Attrappe geholt wurde */
+    public array $purposes = [];
+
+    public function withPurpose(AiPurpose $purpose): static
+    {
+        $this->purposes[] = $purpose;
+
+        return $this;
     }
 
     public function model(): string

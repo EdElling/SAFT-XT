@@ -40,8 +40,11 @@ final class AiUsage
         return $limit === 0 ? __('assistant.errors.blocked') : __('assistant.errors.daily_limit', ['limit' => $limit]);
     }
 
-    /** @param  array{in: int, out: int, cache: int}  $usage */
-    public static function log(User $user, string $area, string $text, string $status, array $usage, string $model, ?string $message = null): void
+    /**
+     * @param  array{in: int, out: int, cache: int}  $usage
+     * @param  int|null  $tools  Werkzeugaufrufe der Runde (Assistent, V11)
+     */
+    public static function log(User $user, string $area, string $text, string $status, array $usage, string $model, ?string $message = null, ?int $tools = null): void
     {
         activity($area)->causedBy($user)->event(self::EVENT)
             ->withChanges(['attributes' => array_filter([
@@ -52,6 +55,7 @@ final class AiUsage
                 'tokens_ein' => $usage['in'],
                 'tokens_aus' => $usage['out'],
                 'tokens_cache' => $usage['cache'],
+                'werkzeuge' => $tools,
             ], static fn (mixed $v): bool => $v !== null)])
             ->log(self::EVENT);
     }

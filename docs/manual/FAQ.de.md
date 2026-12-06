@@ -147,6 +147,12 @@ Der Reiter **Assistent · Daten** hinter dem Knopf **?** erscheint nur, wenn die
 und Sie in der aktuellen App das Recht *KI-Assistent: Daten bearbeiten* haben. Das Recht gilt je App: Wechseln Sie die
 App, kann der Reiter fehlen. Fragen Sie bei der Administration nach.
 
+### Der Assistent schreibt „weniger als 5“, auf der Karte steht eine genaue Zahl.
+
+Das ist so gewollt. Bei Tabellen mit Personendaten (in der Einrichtung als *Personenbezogen* gekennzeichnet) sieht das
+KI-Modell kleine Anzahlen nur ungefähr, damit es möglichst nichts über einzelne Personen erfährt. Die genaue Zahl
+ermittelt SAFT für Sie und zeigt sie auf der Karte; mit **In der Datenansicht öffnen** sehen Sie die Datensätze selbst.
+
 ## Datensätze und Listen
 
 ### Unter einer Bestellung erscheinen keine Positionen.

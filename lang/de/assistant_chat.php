@@ -19,6 +19,8 @@ return [
         'schema' => 'Datenmodell gelesen',
         'pages' => 'Menü gelesen',
         'validate' => 'Bedingung geprüft',
+        'record_count' => 'Datensätze gezählt',
+        'record_statistics' => 'Kennzahlen ermittelt',
     ],
     'work' => [
         'answer' => 'Antwort erstellt',
@@ -27,5 +29,11 @@ return [
     'errors' => [
         'limit' => 'Der Assistent hat die Grenze für diese Frage erreicht. Bitte die Frage genauer stellen oder aufteilen.',
         'busy' => 'Der Assistent arbeitet noch an der letzten Frage.',
+        'budget' => 'Diese Unterhaltung hat ihr Budget erreicht. Bitte ein neues Gespräch beginnen.',
+    ],
+    'cards' => [
+        'at_most' => 'höchstens :count',
+        'open' => 'In der Datenansicht öffnen',
+        'no_link' => 'Diese Bedingung lässt sich nicht als Filter öffnen.',
     ],
 ];

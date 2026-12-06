@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Ai;
 
 use App\Ai\AiConfig;
+use App\Ai\AiPurpose;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Pages\AppSettingsPage;
 use App\Filament\Resources\Users\Pages\EditUser;
@@ -90,6 +91,26 @@ class AiSettingsTest extends TestCase
         // Löschen.
         Livewire::test(AppSettingsPage::class)->fillForm(['ai_api_key_remove' => true])->call('save');
         $this->assertNull(app(AppSettings::class)->ai_api_key);
+    }
+
+    /** Assistent · Daten (B-051 A1b): Schwelle, Token-Budget und Modell je Assistent (B-128) in der Oberfläche. */
+    public function test_threshold_budget_and_models_per_assistant_are_settings(): void
+    {
+        $this->actingAs($this->superAdmin());
+        $this->assertSame([5, 200000], [$this->config()->personalThreshold(), $this->config()->sessionTokenBudget()], 'Vorgaben');
+
+        Livewire::test(AppSettingsPage::class)
+            ->fillForm(['ai_provider' => 'anthropic', 'ai_personal_threshold' => 0, 'ai_session_token_budget' => 50000,
+                'ai_models' => ['help' => ' claude-haiku-5-5 ', 'reports' => '', 'data' => 'claude-sonnet-5-5']])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertSame([0, 50000], [$this->config()->personalThreshold(), $this->config()->sessionTokenBudget()]);
+        $this->assertSame(['help' => 'claude-haiku-5-5', 'data' => 'claude-sonnet-5-5'], app(AppSettings::class)->ai_models, 'leere Einträge entfallen');
+        $this->assertSame('claude-haiku-5-5', $this->config()->model(AiPurpose::Help));
+        $this->assertSame('claude-opus-5-5', $this->config()->model(AiPurpose::Reports));
+
+        Livewire::test(AppSettingsPage::class)->fillForm(['ai_personal_threshold' => -1])->call('save')->assertHasFormErrors(['ai_personal_threshold']);
     }
 
     public function test_connection_test_uses_the_free_models_api(): void

@@ -201,6 +201,7 @@ final readonly class AppDefinition
             'key_columns' => $table->keyColumns(),
             'allow' => ['create' => (bool) $table->allow_create, 'update' => (bool) $table->allow_update, 'delete' => (bool) $table->allow_delete],
             'export_enabled' => (bool) $table->export_enabled,
+            ...SchemaExporter::personal($table),
             'fields' => $table->fields->sortBy('sort_order')->values()->map(static fn (CustomField $f): array => [
                 'key' => (string) $f->uuid,
                 'name' => $f->name,

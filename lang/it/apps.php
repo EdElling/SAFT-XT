@@ -287,7 +287,7 @@ return [
             'name' => 'nome tecnico', 'label' => 'etichetta', 'description' => 'descrizione', 'icon' => 'icona', 'type' => 'tipo',
             'options' => 'opzioni', 'validation_rules' => 'regole del campo', 'is_required' => 'obbligatorio', 'is_unique' => 'univoco',
             'is_searchable' => 'ricercabile', 'is_sortable' => 'ordinabile', 'show_in_table' => 'nell’elenco', 'show_in_form' => 'nel modulo',
-            'is_active' => 'attivo', 'sort_order' => 'ordine', 'export_enabled' => 'esportazione', 'import_enabled' => 'importazione',
+            'is_active' => 'attivo', 'sort_order' => 'ordine', 'export_enabled' => 'esportazione', 'import_enabled' => 'importazione', 'personal' => 'dati personali',
             'rules' => 'regole della tabella', 'details' => 'dettagli', 'is_shared' => 'condivisa con altre app', 'shared_fields' => 'campi condivisi',
             'title' => 'nome', 'source' => 'campo di origine', 'target_table' => 'tabella di destinazione', 'target_field' => 'campo di destinazione', 'definition' => 'definizione', 'parent' => 'gruppo', 'permission_name' => 'diritto', 'target' => 'destinazione', 'content' => 'contenuto', 'permissions' => 'diritti', 'hidden_menus' => 'menu nascosti', 'frequency' => 'frequenza', 'interval_hours' => 'intervallo (ore)', 'at_time' => 'ora', 'weekday' => 'giorno della settimana', 'parameters' => 'parametri', 'connection' => 'connessione', 'key_columns' => 'chiave', 'allow' => 'scrittura', 'fields' => 'colonne', 'row_access' => 'restrizioni (diritti a livello di riga)',
         ],

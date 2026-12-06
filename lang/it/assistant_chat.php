@@ -19,6 +19,8 @@ return [
         'schema' => 'Modello dei dati letto',
         'pages' => 'Menu letto',
         'validate' => 'Condizione verificata',
+        'record_count' => 'Record contati',
+        'record_statistics' => 'Indicatori determinati',
     ],
     'work' => [
         'answer' => 'Risposta scritta',
@@ -27,5 +29,11 @@ return [
     'errors' => [
         'limit' => 'L’assistente ha raggiunto il limite per questa domanda. Formulatela in modo più preciso o suddividetela.',
         'busy' => 'L’assistente sta ancora lavorando all’ultima domanda.',
+        'budget' => 'Questa conversazione ha raggiunto il suo budget. Iniziare una nuova conversazione.',
+    ],
+    'cards' => [
+        'at_most' => 'al massimo :count',
+        'open' => 'Apri nella vista dati',
+        'no_link' => 'Questa condizione non può essere aperta come filtro.',
     ],
 ];

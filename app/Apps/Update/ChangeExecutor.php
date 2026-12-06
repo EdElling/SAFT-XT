@@ -160,6 +160,10 @@ final class ChangeExecutor
             $values = self::values($step->changes);
             $data = Arr::only($values, ['label', 'description', 'icon', 'is_active', 'export_enabled', 'import_enabled', 'bulk_enabled']);
 
+            if (array_key_exists('personal', $values)) {
+                $data['is_personal'] = (bool) $values['personal'];
+            }
+
             if (array_key_exists('rules', $values)) {
                 $data['validation_rules'] = (array) $values['rules'];
             }
@@ -437,6 +441,10 @@ final class ChangeExecutor
             $table = CustomTable::query()->where('uuid', $step->key)->with('fields')->firstOrFail();
             $values = self::values($step->changes);
             $data = Arr::only($values, ['label', 'description', 'icon', 'export_enabled']);
+
+            if (array_key_exists('personal', $values)) {
+                $data['is_personal'] = (bool) $values['personal'];
+            }
 
             if (array_key_exists('allow', $values)) {
                 $data = [...$data, 'allow_create' => (bool) ($values['allow']['create'] ?? false), 'allow_update' => (bool) ($values['allow']['update'] ?? false), 'allow_delete' => (bool) ($values['allow']['delete'] ?? false)];

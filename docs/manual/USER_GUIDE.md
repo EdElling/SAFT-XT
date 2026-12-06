@@ -156,9 +156,13 @@ other people's or shared devices.
 - **Assistant · Data:** if you have the permission in the current app, the window behind **?** shows a second tab
   **Assistant · Data**. There you ask about the data of the app, e.g. “How do I find bookings without a receipt?”. The
   assistant knows the tables and fields you may see and your menu; it answers with an explanation, a guide with links
-  to the matching pages, or a question with answer buttons. Above the answer you see what it looked up for it. It sees
-  no records and changes nothing. You reopen earlier sessions under **Sessions**; they belong to the app in which you
-  started them.
+  to the matching pages, or a question with answer buttons. Above the answer you see what it looked up for it. It also
+  counts records and determines figures, e.g. “How many open invoices are older than 30 days?”, and shows the result as
+  a **card** with the number and the button **Open in the data view**, which opens the list already filtered. It does
+  not see the records themselves and changes nothing. For tables with personal data it gives small counts only
+  roughly (“fewer than 5”); the exact number is on the card. You reopen earlier sessions under **Sessions**; they
+  belong to the app in which you started them. When a session has become very long, the assistant asks you to start a
+  new conversation.
 - The **dashboard** is the start page. The tiles (widgets) are arranged in two columns that grow downwards
   independently; wide tiles follow below across the full width. Which tiles you see is set by the administrator
   through your role; tiles from plugins can be added, e.g. *Warehouse: minimum stock* – they carry the label "Plugin: …" below them, as pages from plugins do below their title; tiles of a plugin only appear in the app the plugin belongs to. You **arrange** them yourself: **"Customize dashboard"** (top right) shows a handle and

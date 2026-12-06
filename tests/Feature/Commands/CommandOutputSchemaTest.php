@@ -7,6 +7,7 @@ namespace Tests\Feature\Commands;
 use App\Commands\CommandRegistry;
 use App\Commands\DataLevel;
 use App\Commands\Effect;
+use App\Commands\ModelView;
 use App\Commands\Schema\SchemaValidator;
 use Tests\TestCase;
 
@@ -30,6 +31,18 @@ class CommandOutputSchemaTest extends TestCase
             $this->assertSame([], $validator->schemaErrors($command->outputSchema()), "{$key}: Ausgabeschema");
             $this->assertSame('object', $command->inputSchema()['type'] ?? null, "{$key}: Eingabe ist ein Objekt");
 
+            // Projektor (Nr. 61): x-count nur an ganzen Zahlen; wer Anzahlen oder Feldwerte liefert, nennt die Tabelle.
+            $flags = self::flags($command->outputSchema(), '$');
+
+            foreach ($flags['count'] as $path => $types) {
+                $this->assertContains('integer', $types, "{$key}: x-count an {$path} ist keine ganze Zahl");
+            }
+
+            if ($flags['count'] !== [] || $flags['value'] !== []) {
+                $this->assertContains('table', $command->outputSchema()['required'] ?? [], "{$key}: Ausgabe mit Anzahlen nennt die Tabelle");
+                $this->assertSame(0, $command->outputSchema()['properties']['table'][DataLevel::KEYWORD] ?? null, "{$key}: Tabelle auf Stufe 0");
+            }
+
             $levels = self::levels($command->outputSchema(), '$', $missing);
             $this->assertSame([], $missing, "{$key}: Eigenschaften ohne Datenstufe");
             $this->assertNotEmpty($levels, "{$key}: Ausgabe ohne Eigenschaften");
@@ -44,6 +57,44 @@ class CommandOutputSchemaTest extends TestCase
                 $this->assertSame('none', $command->undo()->value, "{$key}: Lesen hat nichts zurückzunehmen");
             }
         }
+    }
+
+    /**
+     * Pfade mit x-count (und ihren Typen) bzw. x-field-value.
+     *
+     * @param  array<string, mixed>  $schema
+     * @return array{count: array<string, list<string>>, value: list<string>}
+     */
+    private static function flags(array $schema, string $path): array
+    {
+        $found = ['count' => [], 'value' => []];
+
+        if (($schema[ModelView::COUNT] ?? false) === true) {
+            $found['count'][$path] = array_map('strval', (array) ($schema['type'] ?? []));
+        }
+
+        if (($schema[ModelView::FIELD_VALUE] ?? false) === true) {
+            $found['value'][] = $path;
+        }
+
+        $children = [];
+
+        foreach ((array) ($schema['properties'] ?? []) as $name => $property) {
+            $children["{$path}.{$name}"] = (array) $property;
+        }
+
+        foreach (['items' => '[]', 'additionalProperties' => '.*'] as $keyword => $suffix) {
+            if (isset($schema[$keyword]) && is_array($schema[$keyword])) {
+                $children[$path.$suffix] = $schema[$keyword];
+            }
+        }
+
+        foreach ($children as $childPath => $child) {
+            $inner = self::flags($child, $childPath);
+            $found = ['count' => [...$found['count'], ...$inner['count']], 'value' => [...$found['value'], ...$inner['value']]];
+        }
+
+        return $found;
     }
 
     /**

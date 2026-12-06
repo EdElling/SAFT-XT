@@ -7,6 +7,8 @@ namespace Tests\Feature\Ai;
 use App\Ai\Agent\AgentClient;
 use App\Ai\Agent\AgentMessage;
 use App\Ai\Agent\DataAssistant;
+use App\Ai\AiConfig;
+use App\Ai\AiPurpose;
 use App\Ai\AiUsage;
 use App\Ai\PersonMenu;
 use App\Exceptions\BusinessRuleException;
@@ -123,7 +125,7 @@ class DataAssistantTest extends DynamicDataTestCase
 
         $session = $this->ask($user, 'Welche Buchungen haben keinen Beleg?');
 
-        $this->assertSame(['schema', 'pages', 'validate', 'ask_user'], $this->fake->toolNames());
+        $this->assertSame(['schema', 'pages', 'validate', 'record_count', 'record_statistics', 'ask_user'], $this->fake->toolNames());
         $this->assertTrue($this->fake->calls[0]['system'][0]['cache'] ?? false, 'Anweisungen werden zwischengespeichert.');
         $schema = $this->fake->results(1)[0];
         $this->assertFalse($schema['error']);
@@ -214,6 +216,45 @@ class DataAssistantTest extends DynamicDataTestCase
             $this->assertNotContains(__('assistant.errors.failed'), [$message->text()], 'Meldungen von SAFT gehen nicht ans Modell.');
         }
         $this->assertSame(AssistantMessage::ANSWER, $this->last($session->refresh())->kind);
+    }
+
+    public function test_a_session_stops_at_its_token_budget_and_every_tool_call_is_logged(): void
+    {
+        $settings = app(AppSettings::class);
+        $settings->ai_session_token_budget = 2000;
+        $settings->save();
+        $user = $this->person();
+        $this->fake->tool('record_count', ['table' => 'buchungen', 'where' => ''])->text('Keine.');
+
+        $session = $this->ask($user, 'Wie viele Buchungen?');
+
+        // Protokoll (V11): Aufruf mit Eingabe, Ergebnis mit Dauer und Karte, Runde mit Anzahl Werkzeugaufrufen.
+        $result = $session->messages()->where('role', AgentMessage::USER)->get()->last()->blocks[0];
+        $this->assertIsInt($result['meta']['ms']);
+        $this->assertSame(['id' => 'c1', 'number' => 0, 'exact' => true], array_intersect_key($result['meta']['card'], ['id' => 1, 'number' => 1, 'exact' => 1]));
+        $this->assertSame(1, Activity::query()->where('event', AiUsage::EVENT)->latest('id')->firstOrFail()->attribute_changes['attributes']['werkzeuge']);
+
+        // Zwei Anfragen à 1200 + 150 Tokens: Budget überschritten, eine weitere Frage geht nicht mehr.
+        $this->assertGreaterThanOrEqual(2000, $session->tokens_in + $session->tokens_out);
+        $this->expectExceptionMessage(__('assistant_chat.errors.budget'));
+        $this->assistant()->ask($user, $session, 'Und jetzt?');
+    }
+
+    public function test_each_assistant_can_use_its_own_model(): void
+    {
+        $settings = app(AppSettings::class);
+        $settings->ai_provider = 'anthropic';
+        $settings->ai_model = 'allgemein';
+        $settings->ai_models = ['data' => 'schlank-daten'];
+        $settings->save();
+        $config = app(AiConfig::class);
+
+        $this->assertSame('schlank-daten', $config->model(AiPurpose::Data));
+        $this->assertSame('allgemein', $config->model(AiPurpose::Help), 'ohne Eintrag das allgemeine Modell');
+        $this->assertSame('allgemein', $config->model());
+
+        $this->ask($this->person(), 'Hallo');
+        $this->assertSame([AiPurpose::Data], array_values(array_unique($this->fake->purposes, SORT_REGULAR)), 'Die Runde fragt das Modell des Modus Daten.');
     }
 
     public function test_links_point_to_pages_of_the_menu_and_unknown_keys_become_text(): void

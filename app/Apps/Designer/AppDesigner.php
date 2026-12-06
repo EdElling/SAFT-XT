@@ -6,6 +6,7 @@ namespace App\Apps\Designer;
 
 use App\Ai\AiConfig;
 use App\Ai\AiConversation;
+use App\Ai\AiPurpose;
 use App\Ai\AiUsage;
 use App\Apps\CurrentApp;
 use App\Apps\Definition\AppInstaller;
@@ -55,7 +56,8 @@ final class AppDesigner
         Tables: the technical name is the prefix, an underscore and a noun in the language of the user (e.g.
         "gitarren_artikel"), lower case letters, digits and underscores, at most 63 characters; label and description in
         all languages; an icon from "icons". List tables so that tables a relation points to come before the tables that
-        point to them. Every table automatically has an id and timestamps – never add them.
+        point to them. Every table automatically has an id and timestamps – never add them. Set personal to true for
+        tables whose rows describe identifiable people (members, students, customers, employees).
         TXT;
 
     private const string APP_RULES = <<<'TXT'
@@ -140,7 +142,7 @@ final class AppDesigner
                 .'Current draft: '.($draft->proposal === null ? 'none' : json_encode($draft->proposal, JSON_UNESCAPED_UNICODE))."\n\n"
                 .'Request: '.trim($text),
         ];
-        $conversation = new AiConversation($this->client);
+        $conversation = new AiConversation($this->client->withPurpose(AiPurpose::AppDesigner));
         // Eine ganze App ist eine lange Antwort (oft 2–3 Minuten, bei grossen Apps und langsamen Modellen deutlich mehr):
         // eigene, höhere Grenzen für Länge und Dauer; das Zeitlimit von PHP hebt der Runner der Arbeit an (LongSteps).
         config([

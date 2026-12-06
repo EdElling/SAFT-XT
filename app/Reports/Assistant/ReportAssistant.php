@@ -6,6 +6,7 @@ namespace App\Reports\Assistant;
 
 use App\Ai\AiConfig;
 use App\Ai\AiConversation;
+use App\Ai\AiPurpose;
 use App\Ai\AiUsage;
 use App\Apps\AppPermissions;
 use App\Exceptions\BusinessRuleException;
@@ -191,7 +192,7 @@ final class ReportAssistant
                 .'Request: '.$text,
         ];
         $messages = [...array_slice($history, -2 * self::HISTORY_TURNS), $request];
-        $conversation = new AiConversation($this->client);
+        $conversation = new AiConversation($this->client->withPurpose(AiPurpose::Reports));
 
         try {
             $answer = $conversation->ask($system, $messages, ProposalSchema::schema(), fn (array $proposal): array => $this->problems($user, ProposalSchema::toState($proposal)));

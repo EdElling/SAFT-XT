@@ -378,6 +378,15 @@ dort leer bleibt, kommt aus der `.env`:
   Arbeiten über den Queue-Worker bzw. im Browser weitergeschoben); ein Schritt darf `AI_TIMEOUT` plus 60 Sekunden
   dauern. Sitzungen liegen in den Tabellen `assistant_sessions` und `assistant_messages`; die System-Aufgabe
   **Hilfe-Unterhaltungen und Assistent-Sitzungen aufräumen** löscht alte Sitzungen.
+  Er zählt Datensätze und ermittelt Kennzahlen mit den Rechten der Person; Datensätze gehen nicht an den Anbieter,
+  Anzahlen und Kennzahlen schon. **Schwelle für kleine Anzahlen**, **Token-Budget je Gespräch** und **Modell je
+  Assistent** sind Einstellungen in der Oberfläche (globale Einstellungen, Reiter KI-Assistenten), keine
+  `.env`-Variablen. Die Schwelle (Vorgabe 5) gilt für Tabellen, die im Table-Designer als *Personenbezogen*
+  gekennzeichnet sind (Spalte `custom_tables.is_personal`), auch wenn nur die Bedingung einer Frage eine solche liest.
+  Sie **mindert** das Risiko, dass das Modell Angaben zu einzelnen Personen erfährt, **anonymisiert aber nicht**:
+  Aus Differenzen mehrerer Zählungen lassen sich Einzelwerte weiterhin erschliessen. Für eine
+  Datenschutzbeurteilung gilt daher: Anzahlen und Wertebereiche erreichen den Anbieter, kleine Anzahlen
+  personenbezogener Tabellen nur gerundet.
 
 ## 6. Befehlsreferenz (php artisan)
 

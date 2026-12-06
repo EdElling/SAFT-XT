@@ -27,6 +27,7 @@ use App\Models\Report;
 use App\Models\ReportLink;
 use App\Models\Role;
 use App\Models\User;
+use App\Plugins\Context\SchemaExporter;
 use App\Plugins\PluginRegistry;
 use App\Services\DynamicSchemaService;
 use App\Tasks\TaskRegistry;
@@ -45,13 +46,13 @@ final class ChangePlanner
 {
     private const array APP_ATTRS = ['name', 'description', 'icon'];
 
-    private const array TABLE_ATTRS = ['label', 'description', 'icon', 'is_active', 'export_enabled', 'import_enabled', 'bulk_enabled', 'rules', 'details', 'is_shared', 'shared_fields'];
+    private const array TABLE_ATTRS = ['label', 'description', 'icon', 'is_active', 'personal', 'export_enabled', 'import_enabled', 'bulk_enabled', 'rules', 'details', 'is_shared', 'shared_fields'];
 
     private const array FIELD_ATTRS = ['name', 'label', 'description', 'type', 'options', 'validation_rules', 'is_required', 'is_unique', 'is_searchable', 'is_sortable', 'show_in_table', 'show_in_form', 'is_active', 'sort_order'];
 
     /** Weitere Teile: Liste in der Definition => [Objektart, verglichene Eigenschaften] */
     private const array OBJECTS = [
-        'external_tables' => ['external_table', ['label', 'description', 'icon', 'connection', 'source', 'key_columns', 'allow', 'export_enabled', 'fields']],
+        'external_tables' => ['external_table', ['label', 'description', 'icon', 'connection', 'source', 'key_columns', 'allow', 'export_enabled', 'personal', 'fields']],
         'report_links' => ['report_link', ['label', 'source', 'target_table', 'target_field']],
         'reports' => ['report', ['name', 'description', 'is_shared', 'definition']],
         'menus' => ['menu', ['label', 'icon', 'parent', 'permission_name', 'sort_order', 'is_active', 'target']],
@@ -843,6 +844,7 @@ final class ChangePlanner
             'is_active' => (bool) ($table['is_active'] ?? true),
             'export_enabled', 'import_enabled' => (bool) ($table[$attr] ?? false),
             'bulk_enabled' => (bool) ($table[$attr] ?? true),
+            'personal' => SchemaExporter::personalValue($table),
             'shared_fields' => collect((array) ($table['fields'] ?? []))->filter(static fn (array $f): bool => ! empty($f['is_shared']))->pluck('name')->sort()->values()->all(),
             default => $table[$attr] ?? null,
         };

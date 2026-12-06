@@ -11,6 +11,7 @@ use App\Ai\Agent\Blocks\Block;
 use App\Ai\Agent\Blocks\TextBlock;
 use App\Ai\Agent\Blocks\ToolUseBlock;
 use App\Ai\Agent\ToolDefinition;
+use App\Ai\AiPurpose;
 use RuntimeException;
 
 /** AgentClient für Tests: liefert vorbereitete Antworten und merkt sich, was gesendet wurde. */
@@ -21,6 +22,15 @@ final class FakeAgentClient implements AgentClient
 
     /** @var list<AgentReply|RuntimeException> */
     private array $replies = [];
+
+    /** Aufrufe und offene Antworten verwerfen (mehrere Runden in einem Test). */
+    public function reset(): self
+    {
+        $this->calls = [];
+        $this->replies = [];
+
+        return $this;
+    }
 
     public function text(string $text, string $stopReason = AgentReply::END_TURN): self
     {
@@ -44,6 +54,16 @@ final class FakeAgentClient implements AgentClient
     public function fail(): self
     {
         $this->replies[] = new RuntimeException('Netzwerkfehler');
+
+        return $this;
+    }
+
+    /** @var list<AiPurpose> Zwecke, für die die Attrappe geholt wurde */
+    public array $purposes = [];
+
+    public function withPurpose(AiPurpose $purpose): static
+    {
+        $this->purposes[] = $purpose;
 
         return $this;
     }

@@ -477,6 +477,19 @@ trait SeedsDemoTables
     }
 
     /**
+     * Kennzeichnung „personenbezogen“ (B-215, ARCHITECTURE Nr. 62) setzen, auch in bereits geladenen Demos; eine
+     * fehlende Tabelle wird übersprungen.
+     *
+     * @param  list<string>  $tables  technische Namen
+     */
+    protected function demoPersonalTables(array $tables): void
+    {
+        foreach (CustomTable::query()->whereIn('name', $tables)->where('is_personal', false)->get() as $table) {
+            app(DynamicSchemaService::class)->updateTable($table, ['is_personal' => true]);
+        }
+    }
+
+    /**
      * Verknüpfungen „beim Kopieren des übergeordneten Datensatzes mitkopieren“ (B-123), auch in schon geladenen Demos;
      * andere Optionen der Verknüpfung bleiben.
      *

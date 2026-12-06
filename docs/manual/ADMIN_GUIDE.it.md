@@ -418,6 +418,14 @@ multipla)». Oltre a *impostare* e *svuotare* ci sono *calcolare* (numero, data)
 numerazione, campi calcolati e file non sono modificabili; i campi univoci non si possono impostare, ma svuotare,
 sostituire o calcolare (il controllo segnala i risultati doppi). Le tabelle collegate non hanno la modifica multipla. **Annullare:** Ogni modifica multipla, anche l’eliminazione e il ripristino multipli, compare in «Ultime modifiche multiple» nella vista dati e si può annullare; i valori precedenti provengono dal registro delle modifiche. Chi ha il diritto *Modificare* (o *Eliminare*) annulla le proprie modifiche multiple, quelle di altre persone solo se può anche vedere il **registro delle modifiche** (`activity_log.view`; il super-admin sempre). L’attività **Accorciare il registro modifiche** rimuove dall’elenco anche le modifiche multiple più vecchie insieme alle voci; in seguito non è più possibile annullarle. Se il registro delle modifiche è disattivato (`ACTIVITYLOG_ENABLED=false`), non c’è nulla da annullare.
 
+**Dati personali:** attivatelo quando i record della tabella descrivono persone (allievi, soci, clienti,
+collaboratori: nomi, indirizzi, e-mail, data di nascita). Agisce sugli assistenti IA: per una tabella con dati
+personali il modello IA vede i piccoli conteggi solo come «meno di …» e nessun valore minimo o massimo dei suoi campi,
+anche se solo la condizione di una domanda legge la tabella (vedi [Assistente · Dati](#assistente--dati)). Una nuova
+tabella con un campo di tipo **Utente** lo ha attivato; se aggiungete il primo campo di questo tipo a una tabella
+esistente, SAFT lo attiva con un avviso. Potete disattivarlo in qualsiasi momento. Per le tabelle collegate lo stesso
+interruttore si trova nel modulo del collegamento.
+
 **Modificare i campi** (area *Campi*, (2)): per ogni campo stabilite:
 
 | Impostazione | Significato |
@@ -1489,7 +1497,7 @@ risultato arriva nell’editor o nel modulo, vi viene controllato e diventa effe
 | **Tabelle** | Designer di tabelle: «Descrivere la tabella» alla creazione, **Adattare con l’IA** per le tabelle esistenti | Assistente IA: Designer di tabelle | nuova tabella con app (indicata nel testo, altrimenti quella scelta; se mancano entrambe, chiede), gruppo di menu di quell’app, icona, campi, tipi (anche campi file con tipi, dimensione e numero), opzioni di selezione, collegamenti a tabelle esistenti, campi calcolati con formula (nello stesso record, ad es. `round(quantita * prezzo, 2)`), regole di campo (minimo/massimo, lunghezza, e-mail, URL) ed etichette in tutte e quattro le lingue. Per le tabelle esistenti come conversazione (dialogo con cronologia; domande e indicazioni vi compaiono, un’altra richiesta affina la proposta, **Applicare** la esegue, **Ricominciare** svuota la cronologia): nuovi campi – anche calcolati con condizioni e somme sulle tabelle figlie, ad es. «numero di righe oltre 2 pezzi» = `sum(righe.quantita > 2)`, e con risultato *Data* o *Data e ora*, ad es. «Scadenza» = `add_days(data_fattura, 30)`, «Prima lezione» = `min(lezioni.data)` o «Durata del corso in giorni» = `days_between(inizio, fine) + 1` (nell’anteprima «Calcolato, Data»; non propone `today()` né `now()` per i campi calcolati, «scaduto» va in un’analisi); ogni formula viene verificata prima della proposta come a mano, anche se corrisponde al tipo di risultato –, su richiesta un’altra icona, etichette, obbligatorio/univoco/ricercabile/ordinabile, altre opzioni di selezione, campi visualizzati dei collegamenti, impostare o rimuovere regole di campo e nuove regole di tabella (ad es. «data di consegna non prima della data dell’ordine»). Una regola sugli stessi due campi sostituisce quella esistente; regole contraddittorie o mai soddisfacibili non vengono proposte – l’assistente spiega perché. Cambiare tipo, rinominare, eliminare, modificare o rimuovere regole esistenti e i messaggi propri delle regole restano lavoro manuale. L’assistente propone **descrizioni dei campi** per i nuovi campi la cui etichetta non parla da sé e le aggiunge o le modifica su richiesta per i campi esistenti («Descrivi i campi») – nella lingua in cui scrivete; le altre lingue mostrano questo testo finché non le completate a mano |
 | **Modelli di documenti** | Creare o modificare un modello di documento, campo «Descrivere il modello» | Assistente IA: Documenti (diritto dell’app) | scrive o, su richiesta, modifica destinatario, contenuto (HTML con segnaposto) e nome del file, alla creazione anche il nome; usa solo campi della tabella di base, dei suoi collegamenti e delle tabelle figlie e non calcola mai da sé (i totali vengono da campi calcolati); pone domande. Mai la carta intestata (vedi [capitolo 16](#16-documenti)) |
 | **Aiuto** | pulsante **?** nell’intestazione; **Documentazione** › scheda **Assistente IA** | Assistente IA: Aiuto | risponde alle domande sull’uso in base ai manuali che la persona può vedere, con rimandi alle sezioni; non propone nulla e non modifica nulla |
-| **Assistente · Dati** | pulsante **?** nell’intestazione, scheda **Assistente · Dati** | Assistente IA: lavorare con i dati (diritto dell’app) | risponde alle domande sui dati dell’app attuale a partire dal modello dei dati e dal menu, verifica condizioni e formule, fornisce guide con link alle pagine; non vede alcun record e non modifica nulla (sezione *Assistente · Dati* sotto) |
+| **Assistente · Dati** | pulsante **?** nell’intestazione, scheda **Assistente · Dati** | Assistente IA: lavorare con i dati (diritto dell’app) | risponde alle domande sui dati dell’app attuale a partire dal modello dei dati e dal menu, verifica condizioni e formule, conta record e determina indicatori, mostra i numeri come schede con un link alla vista dati filtrata, fornisce guide con link alle pagine; non modifica nulla, solo la persona vede i record (sezione *Assistente · Dati* sotto) |
 
 ### Configurazione
 
@@ -1509,6 +1517,9 @@ risultato arriva nell’editor o nel modulo, vi viene controllato e diventa effe
    | **Trasmettere i valori dei campi di selezione** | migliora filtri come «solo clienti abituali», ma trasmette al provider le voci degli elenchi di selezione |
    | **Attivare l’assistente di aiuto** | interruttore proprio dell’assistente di aiuto, indipendente dall’interruttore principale sopra |
    | **L’assistente di aiuto conosce il modello dei dati** | trasmette inoltre le tabelle e i campi che la persona può vedere (per domande come «Dove inserisco i fornitori?»); disattivato per impostazione predefinita |
+   | **Soglia per piccoli conteggi** (area *Assistente · Dati*) | per le tabelle con dati personali il modello IA vede i conteggi da 1 fino a sotto questo valore solo come «meno di …» e nessun valore minimo o massimo; predefinito 5, 0 = disattivato (vedi [Assistente · Dati](#assistente--dati)) |
+   | **Budget di token per conversazione** | al massimo tanti token (input e output) per sessione dell’assistente dati; poi la persona inizia una nuova sessione. Predefinito 200 000, 0 = senza limite |
+   | **Modello per assistente** | modello proprio per aiuto, report, tabelle, modelli di documento, designer di app o Assistente · Dati; vuoto = il modello sopra. Un modello leggero basta spesso per aiuto, report e modelli |
 
 3. **Testare la connessione** verifica chiave e modello tramite l’interrogazione gratuita dei modelli del provider,
    senza salvare.
@@ -1534,8 +1545,10 @@ risultato arriva nell’editor o nel modulo, vi viene controllato e diventa effe
   come per l’assistente dei report.
 - **Assistente · Dati:** la domanda, le ultime dieci domande della sessione con i risultati dei suoi strumenti,
   descrizione e manuale dell’app, su richiesta il modello dei dati dell’app come per l’assistente dei report (con
-  descrizioni dei campi), le etichette delle voci del menu della persona e il risultato delle condizioni verificate
-  (valida o testo dell’errore).
+  descrizioni dei campi), le etichette delle voci del menu della persona, il risultato delle condizioni verificate
+  (valida o testo dell’errore) e **conteggi e indicatori** (numero, compilati, valori distinti, valore minimo e massimo
+  per numeri e date, con *Trasmettere i valori dei campi di selezione* anche la distribuzione); per le tabelle con dati
+  personali solo attenuati (vedi [Assistente · Dati](#assistente--dati)).
 - **Non vengono mai trasmessi** record, risultati dei report, dati degli utenti o dati di accesso.
 - Sopra il campo di inserimento le persone vedono a quale provider va la loro descrizione.
 - Il contratto con il provider (trattamento per conto terzi, luogo di archiviazione) è di competenza
@@ -1591,12 +1604,26 @@ giustificativo?». È una scheda accanto all’aiuto nella finestra dietro il pu
 l’interruttore principale è attivo e la persona ha il diritto *Assistente IA: lavorare con i dati* nell’app attuale.
 
 - **Cosa sa fare:** legge il modello dei dati dell’app nella misura in cui la persona può vedere le tabelle (con
-  descrizioni dei campi) e il suo menu, verifica condizioni e formule come un’immissione manuale e risponde con una
-  spiegazione, una **guida** a passi con link a pagine del suo menu o una **domanda** con risposte proposte come
+  descrizioni dei campi) e il suo menu, verifica condizioni e formule come un’immissione manuale, **conta i record** e
+  determina **indicatori** (compilati, valori distinti, valore minimo e massimo) sui record che la persona può vedere,
+  e risponde con una spiegazione, una **guida** a passi con link a pagine del suo menu o una **domanda** con risposte proposte come
   pulsanti. Sopra la risposta sono elencati i passi eseguiti (p. es. «Modello dei dati letto», «Condizione verificata
   (2×)»). SAFT rimuove i link a pagine inesistenti o che la persona non vede e i link esterni.
-- **Cosa non sa fare:** non vede alcun record e non modifica nulla. I conteggi e i link a una vista dei dati filtrata
-  seguiranno in una versione successiva. La scheda Aiuto risponde alle domande sull’uso di SAFT.
+- **Cosa non sa fare:** non modifica nulla e non vede alcun record (righe, nomi, testi). Gli indicatori esistono solo
+  per condizioni che si possono filtrare interamente nel database. Proporre esecuzioni seguirà in una versione
+  successiva. La scheda Aiuto risponde alle domande sull’uso di SAFT.
+- **Schede:** i numeri compaiono nella risposta come scheda con il numero esatto e il pulsante **Apri nella vista
+  dati**, che apre l’elenco con la condizione come filtro. Se la condizione non si può aprire come filtro (perché una
+  parte viene verificata in PHP) o la persona non può più vedere la tabella, la scheda mostra un avviso invece del
+  pulsante. In una sessione vecchia il pulsante segue i diritti di oggi; il numero è quello di allora.
+- **Tabelle con dati personali:** se una tabella è contrassegnata come *Dati personali* nel designer di tabelle o la
+  condizione ne legge una (p. es. «iscrizioni il cui allievo si chiama Meier»), il modello IA vede i conteggi da 1 fino
+  a sotto la **soglia** (predefinita 5) solo come «meno di 5» e nessun valore minimo o massimo; 0 e i conteggi più
+  grandi restano esatti. La persona vede il numero esatto sulla scheda. Ciò **riduce** il rischio che il modello venga a
+  sapere informazioni su singole persone, **ma non anonimizza**: dalle differenze tra più conteggi si possono ancora
+  dedurre singoli valori. Per le tabelle non contrassegnate il modello vede numeri esatti.
+- **Budget:** ogni sessione ha il *budget di token per conversazione* delle impostazioni; una volta esaurito, la
+  persona inizia una nuova sessione.
 - **Svolgimento:** ogni domanda è un turno eseguito come lavoro **L’assistente risponde** (visibile sotto **Lavori**).
   Il modello chiama strumenti; SAFT verifica ogni immissione ed esegue lo strumento con i diritti della persona finché
   c’è una risposta. Un turno fa al massimo 8 richieste al modello e 20 chiamate di strumenti; oltre termina con un
@@ -1611,10 +1638,12 @@ l’interruttore principale è attivo e la persona ha il diritto *Assistente IA:
 ### Registro e costi
 
 - Ogni richiesta figura nel **registro modifiche** (evento **Assistente IA**) con persona, testo della richiesta,
-  risultato (proposta, domanda, errore), modello e **token** consumati (input, output, dalla cache).
+  risultato (proposta, domanda, errore), modello e **token** consumati (input, output, dalla cache), per l’assistente
+  dati anche con il numero di chiamate di strumenti.
 - **I costi** vengono fatturati dal provider in base ai token; i prezzi attuali sono sul suo sito web. La parte
   maggiore dell’input è il modello di dati, che grazie alla cache diventa più economico per le richieste successive. I
-  costi si controllano con il modello, la profondità di ragionamento e il limite giornaliero; un limite di spesa
+  costi si controllano con il modello (anche per assistente), la profondità di ragionamento, il limite giornaliero e il
+  budget di token per conversazione; un limite di spesa
   nell’account del provider li limita ulteriormente.
 
 > **Prospettiva:** termini specifici dell’organizzazione (ad es. «da noi il fatturato indica il valore d’acquisto

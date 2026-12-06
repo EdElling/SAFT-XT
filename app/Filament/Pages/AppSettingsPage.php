@@ -6,6 +6,7 @@ namespace App\Filament\Pages;
 
 use App\Ai\AiConfig;
 use App\Ai\AiConnectionTester;
+use App\Ai\AiPurpose;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Settings\AppSettings;
 use App\Support\AppLocale;
@@ -252,6 +253,32 @@ class AppSettingsPage extends SettingsPage
                             ->action(fn () => $this->testAi()),
                     ])->columnSpanFull(),
                 ]),
+            // Assistent · Daten (B-051 A1b): Schwelle für kleine Anzahlen (B-215, Nr. 61) und Token-Budget je Sitzung (V11).
+            Section::make(__('assistant.settings.agent.title'))
+                ->description(__('assistant.settings.agent.description'))
+                ->columnSpanFull()
+                ->columns(2)
+                ->schema([
+                    TextInput::make('ai_personal_threshold')
+                        ->label(__('assistant.settings.agent.threshold'))
+                        ->helperText(__('assistant.settings.agent.threshold_help'))
+                        ->integer()->minValue(0)->maxValue(1000)->required(),
+                    TextInput::make('ai_session_token_budget')
+                        ->label(__('assistant.settings.agent.budget'))
+                        ->helperText(__('assistant.settings.agent.budget_help'))
+                        ->integer()->minValue(0)->maxValue(100000000)->step(1000)->required(),
+                ]),
+            // Modell je Assistent (B-128): leer = das allgemeine Modell.
+            Section::make(__('assistant.settings.models.title'))
+                ->description(__('assistant.settings.models.description'))
+                ->columnSpanFull()
+                ->columns(3)
+                ->collapsible()
+                ->schema(array_map(fn (AiPurpose $purpose): TextInput => TextInput::make('ai_models.'.$purpose->value)
+                    ->label($purpose->label())
+                    ->placeholder(fn (Get $get): string => filled($get('ai_model')) ? (string) $get('ai_model') : (string) config('ai.model'))
+                    ->datalist(fn (): array => (array) Cache::get(self::MODELS_CACHE, []))
+                    ->maxLength(100), AiPurpose::cases())),
         ];
     }
 
@@ -522,6 +549,10 @@ class AppSettingsPage extends SettingsPage
         }
 
         $data['ai_daily_limit'] = filled($data['ai_daily_limit'] ?? null) ? (int) $data['ai_daily_limit'] : null;
+        $data['ai_personal_threshold'] = max(0, (int) ($data['ai_personal_threshold'] ?? 5));
+        $data['ai_session_token_budget'] = max(0, (int) ($data['ai_session_token_budget'] ?? 0));
+        // Nur eingetragene Modelle bekannter Zwecke; ohne Eintrag gilt das allgemeine.
+        $data['ai_models'] = array_filter(array_map(static fn (mixed $m): string => trim((string) $m), array_intersect_key((array) ($data['ai_models'] ?? []), array_flip(array_column(AiPurpose::cases(), 'value')))), static fn (string $m): bool => $m !== '');
 
         // E-Mail-Versand: Passwort nur ersetzen, wenn ein neues eingegeben oder das gespeicherte entfernt wird.
         $storedPassword = app(AppSettings::class)->mail_password;

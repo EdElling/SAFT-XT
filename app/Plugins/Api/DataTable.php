@@ -73,6 +73,15 @@ final class DataTable
         return $this->table->fields->where('is_active', true)->sortBy('sort_order')->pluck('name')->values()->all();
     }
 
+    /**
+     * Personenbezogen (seit API 1.17, ARCHITECTURE Nr. 62): Die Tabelle ist so gekennzeichnet. Ein Plugin, das Zahlen an
+     * ein KI-Modell gibt, mindert dann kleine Anzahlen und gibt keine Feldwerte weiter, wie der Projektor von SAFT.
+     */
+    public function isPersonal(): bool
+    {
+        return $this->table->isPersonal();
+    }
+
     /** Hat die angemeldete Person dieses Datenrecht (view, create, update, delete, export, import)? */
     public function can(string $action): bool
     {

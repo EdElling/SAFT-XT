@@ -99,7 +99,7 @@ class RecordCommandsTest extends DynamicDataTestCase
 
     public function test_count_follows_the_selection_and_the_row_access_of_the_person(): void
     {
-        $this->assertSame(['count' => 4, 'at_most' => 4, 'exact' => true, 'class' => 'translatable', 'notes' => []], $this->execute('record.count', [])->output);
+        $this->assertSame(['table' => 'bestellungen', 'reads' => [], 'count' => 4, 'at_most' => 4, 'exact' => true, 'class' => 'translatable', 'notes' => []], $this->execute('record.count', [])->output);
         $this->assertSame(2, $this->execute('record.count', ['where' => "status = 'offen'"])->output['count']);
 
         $this->person("status = 'bezahlt'");

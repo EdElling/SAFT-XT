@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Reports\Assistant;
 
+use App\Ai\AiPurpose;
+
 /** Zugang zum Sprachmodell. Umsetzungen: AnthropicAssistantClient; in Tests eine Attrappe ohne Netz. */
 interface AssistantClient
 {
@@ -19,4 +21,7 @@ interface AssistantClient
 
     /** Modell-ID für Protokoll und Anzeige. */
     public function model(): string;
+
+    /** Dieselbe Verbindung für einen Zweck (B-128): bestimmt das Modell nach den KI-Einstellungen. */
+    public function withPurpose(AiPurpose $purpose): static;
 }

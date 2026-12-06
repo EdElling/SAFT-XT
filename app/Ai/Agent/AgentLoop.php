@@ -7,6 +7,7 @@ namespace App\Ai\Agent;
 use App\Ai\Agent\Blocks\TextBlock;
 use App\Ai\Agent\Blocks\ToolResultBlock;
 use App\Ai\Agent\Blocks\ToolUseBlock;
+use App\Ai\AiConfig;
 use App\Ai\Tools\AgentTool;
 use App\Ai\Tools\AskUserTool;
 use App\Ai\Tools\ToolRegistry;
@@ -31,11 +32,21 @@ final class AgentLoop
         private readonly AgentClient $client,
         private readonly ToolRegistry $registry,
         private readonly SchemaValidator $validator,
+        private readonly AiConfig $config,
     ) {}
 
-    public function model(): string
+    /** Modell des Modus (B-128): eigener Eintrag in den KI-Einstellungen, sonst das allgemeine. */
+    public function model(AgentProfile $profile): string
     {
-        return $this->client->model();
+        return $this->client->withPurpose($profile->mode()->purpose())->model();
+    }
+
+    /** Hat die Sitzung ihr Token-Budget (V11) aufgebraucht? Eingabe und Ausgabe zusammen; 0 = ohne Grenze. */
+    public function overBudget(AssistantSession $session): bool
+    {
+        $budget = $this->config->sessionTokenBudget();
+
+        return $budget > 0 && (int) $session->tokens_in + (int) $session->tokens_out >= $budget;
     }
 
     /** @param  array{calls: int, tools: int, in: int, out: int, cache: int}  $state */
@@ -47,7 +58,13 @@ final class AgentLoop
             return $this->fail($session, $state, __('assistant_chat.errors.limit'));
         }
 
-        $tools = $this->registry->for($context, $profile->maxDataLevel($context));
+        if ($this->overBudget($session)) {
+            return $this->fail($session, $state, __('assistant_chat.errors.budget'));
+        }
+
+        $client = $this->client->withPurpose($profile->mode()->purpose());
+        $context = $context->withMaxLevel($profile->maxDataLevel($context));
+        $tools = $this->registry->for($context, $context->maxLevel);
         $system = $profile->system($context);
 
         if ($state['calls'] === $maxCalls - 1) {
@@ -55,7 +72,7 @@ final class AgentLoop
         }
 
         try {
-            $reply = $this->client->turn(
+            $reply = $client->turn(
                 $system,
                 array_values(array_map(static fn (AgentTool $t): ToolDefinition => new ToolDefinition($t->name(), $t->description(), $t->inputSchema()), $tools)),
                 $this->history($session),
@@ -96,7 +113,7 @@ final class AgentLoop
             'role' => AgentMessage::ASSISTANT,
             'blocks' => $reply->message->toArray()['blocks'],
             'kind' => $uses === [] ? AssistantMessage::ANSWER : null,
-            'model' => $this->client->model(),
+            'model' => $client->model(),
             'tokens_in' => $usage['in'],
             'tokens_out' => $usage['out'],
             'tokens_cache' => $usage['cache'],
@@ -108,10 +125,11 @@ final class AgentLoop
 
         $results = [];
         $asked = false;
+        $cards = $this->cards($session);
 
         foreach ($uses as $use) {
             $state['tools']++;
-            $results[] = $this->run($use, $tools, $context, $state['tools']);
+            $results[] = $this->run($use, $tools, $context, $state['tools'], $cards);
             $asked = $asked || ($use->name === AskUserTool::NAME && ! end($results)->isError);
         }
 
@@ -129,8 +147,14 @@ final class AgentLoop
         return new LoopStep(false, $state);
     }
 
-    /** @param  array<string, AgentTool>  $tools */
-    private function run(ToolUseBlock $use, array $tools, AgentContext $context, int $count): ToolResultBlock
+    /**
+     * Ein Werkzeugaufruf. Protokoll (V11): Name und Eingabe stehen im Aufruf, Dauer und Karte in $meta des Ergebnisses.
+     * Eine Karte bekommt die nächste Kennung der Sitzung (c1, c2, …); das Modell sieht nur die Kennung, die Person die
+     * Karte mit der genauen Zahl (Nr. 53, 61).
+     *
+     * @param  array<string, AgentTool>  $tools
+     */
+    private function run(ToolUseBlock $use, array $tools, AgentContext $context, int $count, int &$cards): ToolResultBlock
     {
         $error = static fn (string $code, string $message): ToolResultBlock => new ToolResultBlock(
             $use->id,
@@ -156,8 +180,20 @@ final class AgentLoop
             return $error('invalid_input', implode('; ', $problems));
         }
 
+        $started = hrtime(true);
+
         try {
-            return new ToolResultBlock($use->id, $tool->run((array) $input, $context)->text(), false, $use->name);
+            $outcome = $tool->run((array) $input, $context);
+            $meta = ['ms' => intdiv(hrtime(true) - $started, 1_000_000)];
+
+            if ($outcome->card !== null && is_array($outcome->content)) {
+                $id = 'c'.(++$cards);
+                $meta['card'] = [...$outcome->card->toArray(), 'id' => $id, 'number' => $outcome->number, 'exact' => $outcome->exact];
+
+                return new ToolResultBlock($use->id, (string) json_encode(['card' => $id, ...$outcome->content], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), false, $use->name, $meta);
+            }
+
+            return new ToolResultBlock($use->id, $outcome->text(), false, $use->name, $meta);
         } catch (AuthorizationException $e) {
             return $error('forbidden', $e->getMessage());
         } catch (BusinessRuleException $e) {
@@ -191,6 +227,20 @@ final class AgentLoop
         $from = $starts === [] ? 0 : $starts[max(0, count($starts) - (int) config('ai.agent.history_turns', 10))];
 
         return $messages->slice($from)->map(static fn (AssistantMessage $m): AgentMessage => $m->toAgentMessage())->values()->all();
+    }
+
+    /** Anzahl der Karten der Sitzung bisher (für die nächste Kennung). */
+    private function cards(AssistantSession $session): int
+    {
+        $count = 0;
+
+        foreach ($session->messages()->where('role', AgentMessage::USER)->get() as $message) {
+            foreach ((array) $message->blocks as $block) {
+                $count += isset($block['meta']['card']) ? 1 : 0;
+            }
+        }
+
+        return $count;
     }
 
     /** @param  array{calls: int, tools: int, in: int, out: int, cache: int}  $state */

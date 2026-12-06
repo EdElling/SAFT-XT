@@ -60,26 +60,28 @@ final class RecordStatistics extends RecordCommand
 
     public function outputSchema(): array
     {
-        $value = ['type' => ['number', 'string', 'null'], 'x-data-level' => 1, 'description' => 'nur bei Zahl und Datum'];
+        $value = ['type' => ['number', 'string', 'null'], 'x-data-level' => 1, 'x-field-value' => true, 'description' => 'nur bei Zahl und Datum'];
 
         return [
             'type' => 'object',
-            'required' => ['count', 'fields'],
+            'required' => ['table', 'reads', 'count', 'fields'],
             'additionalProperties' => false,
             'properties' => [
-                'count' => ['type' => 'integer', 'x-data-level' => 1, 'description' => 'Anzahl der Datensätze'],
+                'table' => ['type' => 'string', 'x-data-level' => 0, 'description' => 'technischer Name der Tabelle'],
+                'reads' => self::readsSchema(),
+                'count' => ['type' => 'integer', 'x-data-level' => 1, 'x-count' => true, 'description' => 'Anzahl der Datensätze'],
                 'fields' => [
                     'type' => 'object', 'x-data-level' => 1, 'description' => 'je Feldname',
                     'additionalProperties' => [
                         'type' => 'object', 'x-data-level' => 1, 'required' => ['filled', 'distinct'], 'additionalProperties' => false,
                         'properties' => [
-                            'filled' => ['type' => 'integer', 'x-data-level' => 1, 'description' => 'Datensätze mit Wert'],
-                            'distinct' => ['type' => 'integer', 'x-data-level' => 1, 'description' => 'Anzahl verschiedener Werte'],
+                            'filled' => ['type' => 'integer', 'x-data-level' => 1, 'x-count' => true, 'description' => 'Datensätze mit Wert'],
+                            'distinct' => ['type' => 'integer', 'x-data-level' => 1, 'x-count' => true, 'description' => 'Anzahl verschiedener Werte'],
                             'min' => $value,
                             'max' => $value,
                             'distribution' => [
                                 'type' => 'object', 'x-data-level' => 2, 'description' => 'Anzahl je Auswahlwert, nur bei Auswahlfeldern',
-                                'additionalProperties' => ['type' => 'integer', 'x-data-level' => 2],
+                                'additionalProperties' => ['type' => 'integer', 'x-data-level' => 2, 'x-count' => true],
                             ],
                         ],
                     ],
@@ -90,7 +92,7 @@ final class RecordStatistics extends RecordCommand
 
     public function dataLevel(): DataLevel
     {
-        return DataLevel::Statistics;
+        return DataLevel::Metadata;
     }
 
     public function run(array $input, CommandContext $context): CommandResult
@@ -110,7 +112,7 @@ final class RecordStatistics extends RecordCommand
             $result[$name] = $this->statistics((clone $query), $name, $field);
         }
 
-        return new CommandResult(['count' => (clone $query)->count(), 'fields' => $result]);
+        return new CommandResult(['table' => $table->name, 'reads' => $this->reads($selection), 'count' => (clone $query)->count(), 'fields' => $result]);
     }
 
     /**

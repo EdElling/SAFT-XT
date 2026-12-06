@@ -287,7 +287,7 @@ return [
             'name' => 'technischer Name', 'label' => 'Bezeichnung', 'description' => 'Beschreibung', 'icon' => 'Symbol', 'type' => 'Typ',
             'options' => 'Optionen', 'validation_rules' => 'Feldregeln', 'is_required' => 'Pflicht', 'is_unique' => 'eindeutig',
             'is_searchable' => 'durchsuchbar', 'is_sortable' => 'sortierbar', 'show_in_table' => 'in der Liste', 'show_in_form' => 'im Formular',
-            'is_active' => 'aktiv', 'sort_order' => 'Reihenfolge', 'export_enabled' => 'Export', 'import_enabled' => 'Import',
+            'is_active' => 'aktiv', 'sort_order' => 'Reihenfolge', 'export_enabled' => 'Export', 'import_enabled' => 'Import', 'personal' => 'personenbezogen',
             'rules' => 'Tabellenregeln', 'details' => 'Details', 'is_shared' => 'für andere Apps freigegeben', 'shared_fields' => 'freigegebene Felder',
             'title' => 'Name', 'source' => 'Quellfeld', 'target_table' => 'Zieltabelle', 'target_field' => 'Zielfeld', 'definition' => 'Definition', 'parent' => 'Gruppe', 'permission_name' => 'Recht', 'target' => 'Ziel', 'content' => 'Inhalt', 'permissions' => 'Rechte', 'hidden_menus' => 'ausgeblendete Menüs', 'frequency' => 'Häufigkeit', 'interval_hours' => 'Intervall (Stunden)', 'at_time' => 'Uhrzeit', 'weekday' => 'Wochentag', 'parameters' => 'Parameter', 'connection' => 'Verbindung', 'key_columns' => 'Schlüssel', 'allow' => 'Schreiben', 'fields' => 'Spalten', 'row_access' => 'Einschränkungen (Zeilenrechte)',
         ],

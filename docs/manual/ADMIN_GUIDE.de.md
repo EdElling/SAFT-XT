@@ -415,6 +415,14 @@ Ja/Nein, in der Formelsprache der berechneten Felder, eine Division durch 0 ist 
 Nummernkreise, berechnete Felder und Dateien; eindeutige Felder lassen sich nicht setzen, wohl aber leeren, ersetzen
 oder rechnen (doppelte Ergebnisse meldet die Prüfung). Für angebundene Tabellen gibt es die Sammeländerung nicht. **Rückgängig:** Jede Sammeländerung, auch Sammel-Löschen und -Wiederherstellen, steht unter „Letzte Sammeländerungen“ in der Datenansicht und lässt sich zurücknehmen; die alten Werte kommen aus dem Änderungsprotokoll. Eigene Sammeländerungen nimmt zurück, wer das Recht *Bearbeiten* (bzw. *Löschen*) hat, fremde nur, wer zusätzlich das **Änderungsprotokoll** sehen darf (`activity_log.view`; der Super-Admin immer). Die Aufgabe **Änderungsprotokoll kürzen** löscht mit den Einträgen auch ältere Sammeländerungen aus der Liste; danach ist keine Rücknahme mehr möglich. Ist das Änderungsprotokoll ausgeschaltet (`ACTIVITYLOG_ENABLED=false`), gibt es nichts zurückzunehmen.
 
+**Personenbezogen:** Schalten Sie ihn ein, wenn die Datensätze der Tabelle Personen beschreiben (Schüler, Mitglieder,
+Kunden, Mitarbeitende: Namen, Adressen, E-Mail, Geburtsdatum). Er wirkt auf die KI-Assistenten: Bei einer
+personenbezogenen Tabelle sieht das KI-Modell kleine Anzahlen nur als „weniger als …“ und keine kleinsten oder
+grössten Werte ihrer Felder, auch wenn nur die Bedingung einer Frage die Tabelle liest (siehe
+[Assistent · Daten](#assistent--daten)). Eine neue Tabelle mit einem Feld vom Typ **Benutzer** ist vorbelegt; fügen Sie
+einer bestehenden Tabelle das erste solche Feld hinzu, schaltet SAFT den Schalter mit einem Hinweis ein. Ausschalten
+können Sie ihn jederzeit. Bei angebundenen Tabellen steht derselbe Schalter im Formular der Anbindung.
+
 **Felder bearbeiten** (Bereich *Felder*, (2)): Für jedes Feld legen Sie fest:
 
 | Einstellung | Bedeutung |
@@ -1468,7 +1476,7 @@ landet im Editor bzw. Formular, wird dort geprüft und erst mit **Speichern** bz
 | **Tabellen** | Table-Designer: beim Anlegen „Tabelle beschreiben“, bei bestehenden Tabellen **Mit KI anpassen** | KI-Assistent: Table-Designer | Neue Tabelle mit App (im Text genannt, sonst die gewählte; ist beides offen, fragt er nach), Menügruppe dieser App, Symbol, Feldern, Typen (auch Dateifelder mit Arten, Grösse und Anzahl), Auswahloptionen, Verknüpfungen zu bestehenden Tabellen, berechneten Feldern mit Formel (im selben Datensatz, z. B. `round(menge * preis, 2)`), Feldregeln (Minimum/Maximum, Länge, E-Mail, URL) und Bezeichnungen in allen vier Sprachen. Bei bestehenden Tabellen im Gespräch (Dialog mit Verlauf; Rückfragen und Hinweise erscheinen dort, ein weiterer Wunsch verfeinert den Vorschlag, **Übernehmen** führt ihn aus, **Neu beginnen** leert den Verlauf): neue Felder – auch berechnete mit Bedingungen und Summen über Kind-Tabellen, z. B. „Anzahl Positionen über 2 Stück“ = `sum(positionen.menge > 2)`, und mit Ergebnis *Datum* bzw. *Datum und Uhrzeit*, z. B. „Fällig am“ = `add_days(rechnungsdatum, 30)`, „Erste Lektion“ = `min(lektionen.datum)` oder „Kursdauer in Tagen“ = `days_between(beginn, ende) + 1` (in der Vorschau „Berechnet, Datum“; `today()` und `now()` schlägt er für berechnete Felder nicht vor, „überfällig“ gehört in eine Auswertung); jede Formel wird vor dem Vorschlag wie von Hand geprüft, auch ob sie zur Ergebnisart passt –, auf Wunsch ein anderes Symbol, Bezeichnungen, Pflicht/eindeutig/durchsuchbar/sortierbar, weitere Auswahloptionen, Anzeigefelder von Verknüpfungen, Feldregeln setzen oder entfernen und neue Tabellenregeln (z. B. „Lieferdatum nicht vor Bestelldatum“). Eine Regel auf dieselben zwei Felder ersetzt die vorhandene; widersprüchliche oder nie erfüllbare Regeln schlägt er nicht vor, sondern erklärt, warum. Typ ändern, umbenennen, löschen, vorhandene Regeln ändern oder entfernen und eigene Regelmeldungen bleiben Handarbeit. **Feldbeschreibungen** schlägt er bei neuen Feldern vor, wo die Bezeichnung nicht für sich spricht, und ergänzt oder ändert sie auf Wunsch bei bestehenden („Beschreibe die Felder“) – in der Sprache, in der Sie schreiben; die übrigen Sprachen zeigen diesen Text, bis Sie sie von Hand nachtragen |
 | **Dokumentvorlagen** | Dokumentvorlage anlegen oder bearbeiten, Feld „Vorlage beschreiben“ | KI-Assistent: Dokumente (App-Recht) | Empfänger, Inhalt (HTML mit Platzhaltern) und Dateiname schreiben bzw. auf Zuruf ändern, beim Anlegen auch den Namen; nutzt nur Felder der Grundtabelle, ihrer Verknüpfungen und Kind-Tabellen und rechnet nie selbst (Summen kommen aus berechneten Feldern); Rückfragen stellen. Nie das Briefpapier (siehe [Kapitel 16](#16-dokumente)) |
 | **Hilfe** | Knopf **?** in der Kopfzeile; **Dokumentation** › Reiter **KI-Assistent** | KI-Assistent: Hilfe | Beantwortet Fragen zur Bedienung aus den Handbüchern, die die Person sehen darf, mit Verweisen auf die Abschnitte; schlägt nichts vor und ändert nichts |
-| **Assistent · Daten** | Knopf **?** in der Kopfzeile, Reiter **Assistent · Daten** | KI-Assistent: Daten bearbeiten (App-Recht) | Beantwortet Fragen zu den Daten der aktuellen App aus Datenmodell und Menü, prüft Bedingungen und Formeln, gibt Anleitungen mit Links auf die Seiten; sieht keine Datensätze und ändert nichts (Abschnitt *Assistent · Daten* unten) |
+| **Assistent · Daten** | Knopf **?** in der Kopfzeile, Reiter **Assistent · Daten** | KI-Assistent: Daten bearbeiten (App-Recht) | Beantwortet Fragen zu den Daten der aktuellen App aus Datenmodell und Menü, prüft Bedingungen und Formeln, zählt Datensätze und ermittelt Kennzahlen, zeigt Zahlen als Karten mit Link in die gefilterte Datenansicht, gibt Anleitungen mit Links auf die Seiten; ändert nichts, Datensätze sieht nur die Person (Abschnitt *Assistent · Daten* unten) |
 
 ### Einrichten
 
@@ -1488,6 +1496,9 @@ landet im Editor bzw. Formular, wird dort geprüft und erst mit **Speichern** bz
    | **Werte von Auswahlfeldern übertragen** | Verbessert Filter wie „nur Stammkunden“, gibt aber die Einträge der Auswahllisten an den Anbieter weiter |
    | **Hilfe-Assistent einschalten** | Eigener Schalter für den Hilfe-Assistenten, unabhängig vom Hauptschalter oben |
    | **Hilfe-Assistent kennt das Datenmodell** | Schickt zusätzlich die Tabellen und Felder mit, die die Person sehen darf (für Fragen wie „Wo erfasse ich Lieferanten?“); Vorgabe aus |
+   | **Schwelle für kleine Anzahlen** (Bereich *Assistent · Daten*) | Bei personenbezogenen Tabellen sieht das KI-Modell Anzahlen von 1 bis unter diesem Wert nur als „weniger als …“ und keine kleinsten oder grössten Werte; Vorgabe 5, 0 = aus (siehe [Assistent · Daten](#assistent--daten)) |
+   | **Token-Budget je Gespräch** | Höchstens so viele Tokens (Eingabe und Ausgabe) je Sitzung des Assistenten · Daten; danach beginnt die Person eine neue Sitzung. Vorgabe 200 000, 0 = ohne Grenze |
+   | **Modell je Assistent** | Eigenes Modell für Hilfe, Auswertungen, Tabellen, Dokumentvorlagen, App-Designer oder Assistent · Daten; leer = das Modell oben. Ein schlankes Modell genügt oft für Hilfe, Auswertungen und Vorlagen |
 
 3. **Verbindung testen** prüft Schlüssel und Modell über die kostenlose Modell-Abfrage des Anbieters, ohne zu speichern.
 4. **Rechte vergeben:** *KI-Assistent: Auswertungen*, *KI-Assistent: Table-Designer* bzw. *KI-Assistent:
@@ -1512,8 +1523,10 @@ landet im Editor bzw. Formular, wird dort geprüft und erst mit **Speichern** bz
   zusätzlich das Datenmodell wie beim Auswertungs-Assistenten.
 - **Assistent · Daten:** die Frage, die letzten zehn Fragen der Sitzung mit den Ergebnissen seiner Werkzeuge,
   Beschreibung und Handbuch der App, auf Abruf das Datenmodell der App wie beim Auswertungs-Assistenten (mit
-  Feldbeschreibungen) und die Bezeichnungen der Menüeinträge der Person sowie das Ergebnis geprüfter Bedingungen
-  (gültig oder Fehlertext).
+  Feldbeschreibungen) und die Bezeichnungen der Menüeinträge der Person, das Ergebnis geprüfter Bedingungen
+  (gültig oder Fehlertext) sowie **Anzahlen und Kennzahlen** (Anzahl, gefüllt, verschiedene Werte, kleinster und
+  grösster Wert bei Zahl und Datum, mit *Werte von Auswahlfeldern übertragen* auch die Verteilung); bei
+  personenbezogenen Tabellen nur gemindert (siehe [Assistent · Daten](#assistent--daten)).
 - **Nie übertragen** werden Datensätze, Ergebnisse von Auswertungen, Benutzerdaten oder Zugangsdaten.
 - Über dem Eingabefeld sehen die Personen, an welchen Anbieter ihre Beschreibung geht.
 - Für den Vertrag mit dem Anbieter (Auftragsverarbeitung, Speicherort) ist die Organisation zuständig; die **Region der
@@ -1567,13 +1580,27 @@ Beleg?“. Er steht im Fenster hinter dem Knopf **?** als Reiter neben der Hilfe
 Hauptschalter eingeschaltet ist und die Person in der aktuellen App das Recht *KI-Assistent: Daten bearbeiten* hat.
 
 - **Was er kann:** Er liest das Datenmodell der App, soweit die Person die Tabellen sehen darf (mit
-  Feldbeschreibungen), und ihr Menü, prüft Bedingungen und Formeln wie bei einer Eingabe von Hand und antwortet mit
-  einer Erklärung, einer **Anleitung** in Schritten mit Links auf Seiten ihres Menüs oder einer **Rückfrage** mit
+  Feldbeschreibungen), und ihr Menü, prüft Bedingungen und Formeln wie bei einer Eingabe von Hand, **zählt
+  Datensätze** und ermittelt **Kennzahlen** (gefüllt, verschiedene Werte, kleinster und grösster Wert) über die
+  Datensätze, die die Person sehen darf, und antwortet mit einer Erklärung, einer **Anleitung** in Schritten mit Links auf Seiten ihres Menüs oder einer **Rückfrage** mit
   Antwortvorschlägen als Knöpfen. Über der Antwort stehen die Schritte, die er dafür ausgeführt hat (z. B.
   „Datenmodell gelesen“, „Bedingung geprüft (2×)“). Links auf Seiten, die es nicht gibt oder die die Person nicht
   sieht, und Links nach aussen entfernt SAFT.
-- **Was er nicht kann:** Er sieht keine Datensätze und ändert nichts. Anzahlen und Links in eine gefilterte
-  Datenansicht folgen mit einer späteren Version. Fragen zur Bedienung von SAFT beantwortet der Reiter Hilfe.
+- **Was er nicht kann:** Er ändert nichts und sieht keine Datensätze (Zeilen, Namen, Texte). Kennzahlen gibt es nur
+  für Bedingungen, die sich ganz in der Datenbank filtern lassen. Läufe vorschlagen folgt mit einer späteren Version.
+  Fragen zur Bedienung von SAFT beantwortet der Reiter Hilfe.
+- **Karten:** Zahlen erscheinen in der Antwort als Karte mit der genauen Zahl und dem Knopf **In der Datenansicht
+  öffnen**, der die Liste mit der Bedingung als Filter öffnet. Lässt sich die Bedingung nicht als Filter öffnen (weil
+  ein Teil davon in PHP geprüft wird) oder darf die Person die Tabelle nicht mehr sehen, steht auf der Karte ein Hinweis
+  statt des Knopfs. In einer alten Sitzung gilt der Knopf mit den heutigen Rechten; die Zahl ist die von damals.
+- **Personenbezogene Tabellen:** Ist eine Tabelle im Table-Designer als *Personenbezogen* gekennzeichnet oder liest
+  die Bedingung eine solche (z. B. „Anmeldungen, deren Schüler Meier heisst“), sieht das KI-Modell Anzahlen von 1 bis
+  unter der **Schwelle** (Vorgabe 5) nur als „weniger als 5“ und keine kleinsten oder grössten Werte; 0 und grössere
+  Anzahlen bleiben genau. Die Person sieht auf der Karte die genaue Zahl. Das **mindert** das Risiko, dass das Modell
+  Angaben zu einzelnen Personen erfährt, **anonymisiert aber nicht**: Aus Differenzen mehrerer Zählungen lassen sich
+  Einzelwerte weiterhin erschliessen. Bei Tabellen ohne Kennzeichnung sieht das Modell genaue Zahlen.
+- **Budget:** Je Sitzung gilt das *Token-Budget je Gespräch* aus den Einstellungen; ist es aufgebraucht, beginnt die
+  Person eine neue Sitzung.
 - **Ablauf:** Jede Frage ist eine Runde, die als Arbeit **Assistent antwortet** läuft (sichtbar unter **Arbeiten**).
   Das Modell ruft Werkzeuge auf; SAFT prüft jede Eingabe und führt das Werkzeug mit den Rechten der Person aus, bis
   eine Antwort steht. Je Runde gehen höchstens 8 Anfragen an das Modell und 20 Werkzeugaufrufe; darüber endet die Runde
@@ -1588,10 +1615,11 @@ Hauptschalter eingeschaltet ist und die Person in der aktuellen App das Recht *K
 ### Protokoll und Kosten
 
 - Jede Anfrage steht im **Änderungsprotokoll** (Ereignis **KI-Assistent**) mit Person, Text der Anfrage, Ergebnis
-  (Vorschlag, Rückfrage, Fehler), Modell und verbrauchten **Tokens** (Eingabe, Ausgabe, aus dem Zwischenspeicher).
+  (Vorschlag, Rückfrage, Fehler), Modell und verbrauchten **Tokens** (Eingabe, Ausgabe, aus dem Zwischenspeicher),
+  beim Assistenten · Daten auch mit der Zahl der Werkzeugaufrufe.
 - **Kosten** berechnet der Anbieter nach Tokens; die aktuellen Preise stehen auf seiner Website. Den grössten Teil der
   Eingabe macht das Datenmodell aus, das durch den Zwischenspeicher bei Folgeanfragen günstiger wird. Steuern lassen
-  sich die Kosten über Modell, Denktiefe und das Tageslimit; ein Ausgabenlimit im Konto des Anbieters begrenzt sie
+  sich die Kosten über das Modell (auch je Assistent), Denktiefe, das Tageslimit und das Token-Budget je Gespräch; ein Ausgabenlimit im Konto des Anbieters begrenzt sie
   zusätzlich.
 
 > **Ausblick:** Organisationsspezifische Begriffe (z. B. „Umsatz meint bei uns den Einkaufswert der Eingänge“) könnten

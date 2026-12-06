@@ -36,9 +36,24 @@ final class AiConfig
         return in_array($this->provider(), self::PROVIDERS, true);
     }
 
-    public function model(): string
+    /** Modell für einen Zweck (B-128): eigener Eintrag in den KI-Einstellungen, sonst das allgemeine. */
+    public function model(?AiPurpose $purpose = null): string
     {
-        return (string) ($this->value('ai_model') ?? config('ai.model'));
+        $own = $purpose === null || $this->source() !== 'settings' ? null : ($this->settings->ai_models[$purpose->value] ?? null);
+
+        return filled($own) ? trim((string) $own) : (string) ($this->value('ai_model') ?? config('ai.model'));
+    }
+
+    /** Schwelle für kleine Anzahlen bei personenbezogenen Tabellen (Nr. 61); 0 = aus. */
+    public function personalThreshold(): int
+    {
+        return max(0, (int) ($this->settings->ai_personal_threshold ?? 5));
+    }
+
+    /** Token-Budget je Sitzung des Assistenten (V11); 0 = ohne Grenze. */
+    public function sessionTokenBudget(): int
+    {
+        return max(0, (int) ($this->settings->ai_session_token_budget ?? 0));
     }
 
     public function effort(): string

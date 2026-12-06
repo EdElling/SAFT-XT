@@ -78,6 +78,11 @@ final class ExternalDemoTablesSeeder
                 }
             }
 
+            // Personenbezogen (B-215, Nr. 62), auch bei schon angebundenen Tabellen.
+            if (($definition['personal'] ?? false) && ! $table->is_personal) {
+                $this->connector->update($table, ['is_personal' => true]);
+            }
+
             if (isset($definition['details']) && empty($table->detail_field_ids)) {
                 $ids = array_map(fn (string $reference): int => $this->fieldId($reference), $definition['details']);
                 $this->connector->update($table->fresh(), ['detail_field_ids' => array_filter($ids)]);
@@ -159,6 +164,7 @@ final class ExternalDemoTablesSeeder
                 'label' => self::t('Personen', 'People', 'Personnes', 'Persone'),
                 'description' => self::t('Personen in der Forschungsdatenbank', 'People in the research database', 'Personnes de la base de recherche', 'Persone nel database di ricerca'),
                 'details' => ['fdb_projekte.projektleiter_id', 'fdb_publikation_autoren.person_id'],
+                'personal' => true,
                 'fields' => [
                     'id' => ['label' => self::t('ID', 'ID', 'ID', 'ID')],
                     'vorname' => ['label' => self::t('Vorname', 'First name', 'Prénom', 'Nome')],

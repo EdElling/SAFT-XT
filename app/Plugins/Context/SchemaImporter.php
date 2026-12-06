@@ -56,6 +56,8 @@ final readonly class SchemaImporter
                 'export_enabled' => (bool) ($table['export_enabled'] ?? false),
                 'import_enabled' => (bool) ($table['import_enabled'] ?? false),
                 'bulk_enabled' => (bool) ($table['bulk_enabled'] ?? true),
+                // Ausdrücklich, weil Felder vom Typ „Benutzer“ erst in einem späteren Durchgang dazukommen können (Nr. 62).
+                'is_personal' => SchemaExporter::personalValue($table),
             ], $simple);
         }
 

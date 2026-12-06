@@ -168,9 +168,14 @@ l’administration l’a désactivée. Ne la cochez pas sur des appareils d’au
   onglet **Assistant · Données**. Vous y posez des questions sur les données de l’app, p. ex. « Comment trouver les
   écritures sans justificatif ? ». L’assistant connaît les tables et les champs que vous pouvez voir ainsi que votre
   menu ; il répond par une explication, un guide avec des liens vers les pages correspondantes ou une question avec des
-  boutons de réponse. Au-dessus de la réponse, vous voyez ce qu’il a consulté. Il ne voit aucun enregistrement et ne
-  modifie rien. Vous rouvrez les sessions précédentes sous **Sessions** ; elles appartiennent à l’app dans laquelle vous
-  les avez commencées.
+  boutons de réponse. Au-dessus de la réponse, vous voyez ce qu’il a consulté. Il compte aussi des enregistrements et
+  détermine des indicateurs, p. ex. « Combien de factures ouvertes ont plus de 30 jours ? », et affiche le résultat sous
+  forme de **carte** avec le nombre et le bouton **Ouvrir dans la vue des données**, qui ouvre la liste déjà filtrée.
+  Il ne voit pas les enregistrements eux-mêmes et ne modifie rien. Pour les tables contenant des données personnelles,
+  il n’indique les petits nombres qu’approximativement (« moins de 5 ») ; le nombre exact figure sur la carte. Vous
+  rouvrez les sessions précédentes sous **Sessions** ; elles appartiennent à l’app dans laquelle vous les avez
+  commencées. Lorsqu’une session est devenue très longue, l’assistant vous demande de commencer une nouvelle
+  conversation.
 - Le **tableau de bord** est la page d’accueil. Les tuiles (widgets) sont disposées sur deux colonnes qui s’allongent
   indépendamment l’une de l’autre ; les tuiles larges suivent en dessous sur toute la largeur. Les tuiles que vous
   voyez sont définies par l’administration via votre rôle ; des tuiles issues de plugins peuvent s’y ajouter, p. ex.

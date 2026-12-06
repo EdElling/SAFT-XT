@@ -92,7 +92,9 @@ final class DynamicSchemaService
     ) {}
 
     /**
-     * @param  array<string, mixed>  $data  name, label, description, icon, is_active, export_enabled
+     * @param  array<string, mixed>  $data  name, label, description, icon, is_active, export_enabled, is_personal (bzw.
+     *                                      `personal` aus saft-schema/1; ohne Angabe personenbezogen, wenn ein Feld vom Typ
+     *                                      „Benutzer“ dabei ist, Nr. 62)
      * @param  list<array<string, mixed>>  $fields
      */
     public function createTable(array $data, array $fields = []): CustomTable
@@ -120,6 +122,8 @@ final class DynamicSchemaService
                 'export_enabled' => (bool) ($data['export_enabled'] ?? false),
                 'import_enabled' => (bool) ($data['import_enabled'] ?? false),
                 'bulk_enabled' => (bool) ($data['bulk_enabled'] ?? true),
+                'is_personal' => (bool) ($data['personal'] ?? $data['is_personal']
+                    ?? in_array(FieldType::User->value, array_map(static fn (array $f): mixed => ($t = $f['type'] ?? null) instanceof FieldType ? $t->value : $t, $fields), true)),
             ]);
 
             $created = [];
@@ -196,8 +200,12 @@ final class DynamicSchemaService
             ];
         }
 
+        if (array_key_exists('personal', $data)) {
+            $data['is_personal'] = (bool) $data['personal'];
+        }
+
         return $this->mutate($table->name, function () use ($table, $data): CustomTable {
-            $table->fill(array_intersect_key($data, array_flip(['label', 'description', 'icon', 'is_active', 'export_enabled', 'import_enabled', 'bulk_enabled', 'detail_field_ids', 'validation_rules'])))->save();
+            $table->fill(array_intersect_key($data, array_flip(['label', 'description', 'icon', 'is_active', 'is_personal', 'export_enabled', 'import_enabled', 'bulk_enabled', 'detail_field_ids', 'validation_rules'])))->save();
             $this->menu->sync($table);
 
             return $table;

@@ -57,6 +57,18 @@ class AppSettings extends Settings
     /** API-Schlüssel (Anthropic), verschlüsselt gespeichert; wird nie wieder angezeigt. */
     public ?string $ai_api_key;
 
+    /**
+     * Schwelle für kleine Anzahlen (B-215, ARCHITECTURE Nr. 61): Bei personenbezogenen Tabellen sieht ein KI-Modell
+     * Anzahlen von 1 bis darunter nur als „weniger als n“; 0 = aus.
+     */
+    public int $ai_personal_threshold;
+
+    /** Token-Budget je Sitzung des Assistenten (B-051 A1b, V11), Eingabe und Ausgabe zusammen; 0 = ohne Grenze. */
+    public int $ai_session_token_budget;
+
+    /** @var array<string, string> Modell je Assistent (B-128): Zweck (App\Ai\AiPurpose) => Modell; fehlt er, gilt ai_model */
+    public array $ai_models;
+
     /** E-Mail-Versand (B-124, D3b): SMTP-Server; null = MAIL_* aus der .env. Mit Server gilt SMTP statt MAIL_MAILER. */
     public ?string $mail_host;
 

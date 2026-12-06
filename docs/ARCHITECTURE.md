@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 6 December 2026 (B-215 “personal data” marker: no. 61, references in nos. 53 and 55; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 61) · For: core development, plugin development, AI agents
+As of: 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -1161,6 +1161,17 @@ no. n".
     short key of a menu entry of the person (`PersonMenu::key`), `DataAssistant::html()` inserts path and label, unknown
     keys and links to the outside become text. Cards via identifiers, jump links and the threshold from no. 61 come with
     A1b.
+    *Addendum A1b* (6 December 2026, EdElling/SAFT-XT-planung#191): The projector is `App\Commands\ModelView` and
+    applies to every tool that calls a command of the catalogue (`CommandTool`; today `record_count` and
+    `record_statistics`, with `_` because the provider allows no dots in tool names). Properties without a schema are
+    dropped. **Cards via identifiers:** SAFT gives every tool result with a card an identifier (`c1`, `c2`, … per
+    session), writes it at the front of the result for the model and keeps the card with the exact number in the
+    metadata of the result block, which never go to the provider. The model puts `[[card:c1]]` into the answer;
+    `DataAssistant::html()` shows the card with `Card::url()` and the permissions at the time of display, an unknown
+    identifier is dropped. The jump link `?where=` exists only for a fully translatable selection, otherwise the card
+    shows a note without a link; `Card::url()` resolves `?process=` since P1a.2, cards from runs appear in the
+    assistant only once it proposes runs (P6a). The assistant does not offer `record.search` and `record.get` to the
+    model yet; their rows are level 3.
 
 54. **The model translates, SAFT executes; what is approved is a frozen object** (4 December 2026, B-051,
     AI_AGENTS.md §5.1 and §9 proposals 1 and 5; already true for the existing assistants, for the agent from A1).
@@ -1198,6 +1209,11 @@ no. n".
     the surface for injected text stays small. Fuzzy search in free text, explaining a record and reading documents
     need level 3. The threshold for small counts at level 1 needs a “personal data” marker (B-215,
     EdElling/SAFT-XT-planung#165; decided in no. 61). New settings go into the table of the sysadmin guide.
+    *Addendum A1b* (6 December 2026, EdElling/SAFT-XT-planung#191): Until the maximum level per provider entry (B-052)
+    the maximum level of data mode is 1, with `ai_send_choices` 2 (`DataProfile`). At level 0 `record.statistics`
+    returns only the tables; `min`/`max` are field values (`x-field-value`), distributions level 2. The threshold is the
+    setting `ai_personal_threshold` (default 5) under the AI settings, in the database like all settings of the
+    assistants; per no. 62 the marker is per table.
 
 56. **The assistant acts as the person; the command checks permissions** (4 December 2026, B-051, AI_AGENTS.md §9
     proposal 3; implemented from A1). Every command the assistant calls runs as the operating person in their app,
@@ -1243,6 +1259,14 @@ no. n".
     text answer ends the turn, as does `ask_user` with a question; refusal, a truncated answer and provider errors
     become an error message in the session that does not go into the history. The daily limit counts a turn as one
     request; a token budget per session and a model per tool follow with A1b.
+    *Addendum A1b* (6 December 2026, EdElling/SAFT-XT-planung#191): **Token budget per session**
+    `ai_session_token_budget` (default 200,000, input and output together, 0 = no limit), checked before every question
+    and before every model call (`AgentLoop::overBudget()`); after that the person starts a new session. Instead of a
+    model per tool there is a **model per assistant** (B-128, EdElling/SAFT-XT-planung#34): `AiPurpose` (help, reports,
+    tables, document templates, app designer, data), setting `ai_models`, empty = the general model; every client gets
+    its purpose through `withPurpose()`. A model per tool would have discarded the provider's cache within a turn. The
+    activity log names model, tokens and the number of tool calls (`werkzeuge`) per turn; every tool result carries its
+    duration in the metadata.
 
 58. **The web cron is one more trigger, not a mechanism of its own** (5 December 2026, B-117). For hosting without
     a cron service, an external service calls `/web-cron`. The address does the same as the cron entry:
@@ -1311,3 +1335,30 @@ no. n".
     `x-field-value` belong to the command contract; the plugin API gets a new version with the implementation.
     Migration for `custom_fields.is_personal`. The marker is the basis for a later deletion concept (no. 18) and
     for notes on export and in the portal; neither is part of this decision.
+    *Addendum* (6 December 2026, EdElling/SAFT-XT-planung#191): Changed before release: the marker is per table, and a
+    condition that reads a marked table counts too (no. 62). Threshold, place in the projector, `x-count`,
+    `x-field-value` and the *consequence* on anonymisation still apply.
+
+62. **“Personal data” per table; the condition counts too** (6 December 2026, B-215, EdElling/SAFT-XT-planung#165 and
+    #191; replaces the per-field marker of no. 61, threshold and projector stay; implemented with A1b, v0.15.0). The
+    **table** is marked (`custom_tables.is_personal`), in the table designer with the table settings and for connected
+    tables in the form of the connection. A new table with a field of type “User” is marked unless stated otherwise;
+    when someone adds the first such field in the table designer, SAFT switches the marker on with a notice (switching
+    it off stays possible). Import, app update and assistants set it only explicitly. In `saft-schema/1` and
+    `saft-app/1` it is the optional key `personal` of the table; `false` appears only for a table with a field of type
+    “User”, so that the default does not switch it on when reading in. The table assistant proposes it when creating a
+    table, the app designer per table; for an existing table the person changes it in the form (the schema of the
+    changes is at the grammar limit of the provider). The projector (no. 53) treats an output as personal when its
+    table (`table`) **or a table the condition reads** (`reads`: targets of paths, `exists()`/`notexists()`, fields of
+    the master record and summaries in the post-filter) is marked or unknown. Then every count (`x-count`) from 1 to
+    below the threshold becomes “fewer than n”, and **every** field value (`x-field-value`) counts as level 3. *Why:*
+    a table of people consists almost only of personal fields (names, addresses, social security number, date of
+    birth); marking them field by field is laborious, and a forgotten field opens a gap that nobody notices. What the
+    per-field marker allowed more finely, such as min/max of a harmless field like “entry date”, the model does not
+    need: the person sees the numbers on their card. Without `reads` a condition would bypass the threshold:
+    “enrolments whose student is called Meier” counts in a harmless table but reveals as much as a count of students.
+    *Consequence:* `record.count`, `record.search` and `record.statistics` return `reads` (level 0,
+    `SelectionAnalyzer::touchedTables()`); a command that counts records of a table must name it in `table` or
+    `reads`; an output without `table` counts as personal. Plugin API 1.17 has `DataTable::isPersonal()`, no list per
+    field. Migration 127 creates `custom_tables.is_personal`; no. 61 was not released, so there is no carry-over from
+    fields. The threshold still only reduces the risk (no. 61, *consequence*).

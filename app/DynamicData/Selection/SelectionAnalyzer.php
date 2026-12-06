@@ -123,6 +123,36 @@ final class SelectionAnalyzer
     }
 
     /**
+     * Alle Tabellen ausser der Grundtabelle, aus denen die Auswahl liest: Vorfilter (readTables()) und Nachfilter
+     * (Felder des Haupt-Datensatzes, Zusammenfassungen über Kind-Datensätze). Für den Projektor (Nr. 62): Berührt die
+     * Bedingung eine personenbezogene Tabelle, gilt die Schwelle auch für die Anzahl der Grundtabelle.
+     *
+     * @return list<CustomTable>
+     */
+    public function touchedTables(Selection $selection): array
+    {
+        $found = [];
+
+        foreach ($this->readTables($selection) as $other) {
+            $found[$other->id] = $other;
+        }
+
+        foreach ($selection->post as $ast) {
+            $names = [...array_column(FormulaAnalyzer::masters($ast), 'table'), ...array_column(FormulaAnalyzer::aggregates($ast), 'table')];
+
+            foreach ($names as $name) {
+                $other = $this->lookup->byName((string) $name);
+
+                if ($other !== null && $other->id !== $selection->table->id) {
+                    $found[$other->id] = $other;
+                }
+            }
+        }
+
+        return array_values($found);
+    }
+
+    /**
      * Oberste `and`-Glieder.
      *
      * @param  array<string, mixed>  $node

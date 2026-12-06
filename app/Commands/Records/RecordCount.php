@@ -44,11 +44,13 @@ final class RecordCount extends RecordCommand
     {
         return [
             'type' => 'object',
-            'required' => ['count', 'at_most', 'exact', 'class', 'notes'],
+            'required' => ['table', 'reads', 'count', 'at_most', 'exact', 'class', 'notes'],
             'additionalProperties' => false,
             'properties' => [
-                'count' => ['type' => ['integer', 'null'], 'x-data-level' => 1, 'description' => 'genaue Anzahl; null, wenn nur „höchstens“ bekannt ist'],
-                'at_most' => ['type' => 'integer', 'x-data-level' => 1, 'description' => 'höchstens so viele (Treffer des Vorfilters)'],
+                'table' => ['type' => 'string', 'x-data-level' => 0, 'description' => 'technischer Name der Tabelle'],
+                'reads' => self::readsSchema(),
+                'count' => ['type' => ['integer', 'null'], 'x-data-level' => 1, 'x-count' => true, 'description' => 'genaue Anzahl; null, wenn nur „höchstens“ bekannt ist'],
+                'at_most' => ['type' => 'integer', 'x-data-level' => 1, 'x-count' => true, 'description' => 'höchstens so viele (Treffer des Vorfilters)'],
                 'exact' => ['type' => 'boolean', 'x-data-level' => 1],
                 'class' => ['type' => 'string', 'enum' => array_column(SelectionClass::cases(), 'value'), 'x-data-level' => 0],
                 'notes' => self::notesSchema(),
@@ -74,6 +76,8 @@ final class RecordCount extends RecordCommand
         }
 
         return new CommandResult([
+            'table' => $table->name,
+            'reads' => $this->reads($selection),
             'count' => $count->exact,
             'at_most' => $count->atMost,
             'exact' => $count->isExact(),

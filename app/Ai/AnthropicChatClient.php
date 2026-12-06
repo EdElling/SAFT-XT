@@ -16,11 +16,21 @@ final class AnthropicChatClient implements ChatClient
 {
     private const string FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 
+    private ?AiPurpose $purpose = null;
+
     public function __construct(private readonly AiConfig $config) {}
+
+    public function withPurpose(AiPurpose $purpose): static
+    {
+        $copy = clone $this;
+        $copy->purpose = $purpose;
+
+        return $copy;
+    }
 
     public function model(): string
     {
-        return $this->config->model();
+        return $this->config->model($this->purpose);
     }
 
     public function chat(array $system, array $messages): ChatReply

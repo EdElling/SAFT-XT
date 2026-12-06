@@ -104,8 +104,16 @@ class CustomFieldsRelationManager extends RelationManager
                     ->modalWidth(Width::SevenExtraLarge)
                     ->using(function (array $data): CustomField {
                         $service = app(DynamicSchemaService::class);
-                        $field = $service->addField($this->ownerTable(), FieldForm::toServiceData($data));
+                        $table = $this->ownerTable();
+                        $firstUserField = ! $table->is_personal && ! $table->fields()->where('type', FieldType::User->value)->exists();
+                        $field = $service->addField($table, FieldForm::toServiceData($data));
                         self::reportRecompute($service->lastRecompute());
+
+                        // Das erste Feld vom Typ „Benutzer“ macht die Tabelle personenbezogen (Nr. 62); abschalten bleibt möglich.
+                        if ($firstUserField && $field->type === FieldType::User) {
+                            $service->updateTable($table->refresh(), ['is_personal' => true]);
+                            Notification::make()->info()->title(__('tables.form.personal_switched_on'))->send();
+                        }
 
                         return $field;
                     }),

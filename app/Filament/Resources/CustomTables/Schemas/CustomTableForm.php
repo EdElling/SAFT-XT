@@ -119,6 +119,12 @@ class CustomTableForm
                             ->dehydrated()
                             ->helperText(fn (?CustomTable $record): string => ($record?->exists ? app(PluginDependencies::class)->hint($record->name) : null)
                                     ?? __('tables.form.inactive_help')),
+                        // Personenbezogen (B-215, Nr. 62): gilt für die Zahlen, die ein KI-Modell sieht.
+                        Toggle::make('is_personal')
+                            ->label(__('tables.form.personal'))
+                            ->default(false)
+                            ->inline(false)
+                            ->helperText(fn (string $operation): string => __('tables.form.personal_help').($operation === 'create' ? ' '.__('tables.form.personal_user_default') : '')),
                         Toggle::make('export_enabled')
                             ->label(__('tables.form.export_enabled'))
                             ->default(false)

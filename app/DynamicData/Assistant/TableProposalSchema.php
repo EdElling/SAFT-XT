@@ -42,6 +42,9 @@ final class TableProposalSchema
             'name' => ['type' => 'string'],
             'label' => self::translations(),
             'description' => self::nullable(self::translations()),
+            // Personenbezogen (B-215, Nr. 62); nur beim Anlegen, bestehende Tabellen ändert die Person im Formular
+            // (Schema der Änderungen an der Grammatik-Grenze).
+            'personal' => ['type' => 'boolean'],
             'icon' => self::nullable(['type' => 'string']),
             'menu_group' => self::nullable(['type' => 'string']),
             'fields' => ['type' => 'array', 'items' => self::field()],

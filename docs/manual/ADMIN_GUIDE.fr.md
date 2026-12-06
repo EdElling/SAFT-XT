@@ -433,6 +433,14 @@ remplacés ou calculés (le contrôle signale les résultats en double). Outre *
 (nombre, date), *remplacer* (texte) et *formule* (nombre, oui/non, dans le langage de formules des champs calculés ; une
 division par 0 y est une erreur). Les tables liées n’ont pas de modification groupée. **Annuler :** Chaque modification groupée, y compris la suppression et la restauration groupées, figure sous « Dernières modifications groupées » dans la vue des données et peut être annulée ; les anciennes valeurs proviennent du journal des modifications. Les personnes ayant le droit *Modifier* (ou *Supprimer*) annulent leurs propres modifications groupées, celles d’autres personnes seulement si elles peuvent aussi voir le **journal des modifications** (`activity_log.view` ; le super-administrateur toujours). La tâche **Raccourcir le journal des modifications** retire aussi de la liste les modifications groupées plus anciennes avec les entrées ; ensuite, aucune annulation n’est possible. Si le journal des modifications est désactivé (`ACTIVITYLOG_ENABLED=false`), il n’y a rien à annuler.
 
+**Données personnelles :** activez-le lorsque les enregistrements de la table décrivent des personnes (élèves, membres,
+clients, collaborateurs : noms, adresses, e-mail, date de naissance). Il agit sur les assistants IA : pour une table de
+données personnelles, le modèle IA ne voit les petits nombres que comme « moins de … » et aucune valeur minimale ou
+maximale de ses champs, même si seule la condition d’une question lit la table (voir
+[Assistant · Données](#assistant--données)). Une nouvelle table avec un champ de type **Utilisateur** l’a activé ; si
+vous ajoutez le premier champ de ce type à une table existante, SAFT l’active avec un avis. Vous pouvez le désactiver à
+tout moment. Pour les tables connectées, le même interrupteur se trouve dans le formulaire de la connexion.
+
 **Modifier les champs** (zone *Champs*, (2)) : pour chaque champ, vous définissez :
 
 | Réglage | Signification |
@@ -1531,7 +1539,7 @@ proposer : le résultat arrive dans l’éditeur ou le formulaire, y est contrô
 | **Tables** | Concepteur de tables : « Décrire la table » à la création, **Adapter avec l’IA** pour les tables existantes | Assistant IA : Concepteur de tables | nouvelle table avec app (nommée dans le texte, sinon celle choisie ; si les deux manquent, il demande), groupe de menu de cette app, icône, champs, types (y compris champs de fichiers avec types, taille et nombre), options de sélection, liaisons vers des tables existantes, champs calculés avec formule (dans le même enregistrement, p. ex. `round(quantite * prix, 2)`), règles de champ (minimum/maximum, longueur, e-mail, URL) et libellés dans les quatre langues. Pour les tables existantes sous forme de conversation (dialogue avec historique ; questions et remarques y apparaissent, un autre souhait affine la proposition, **Appliquer** l’exécute, **Recommencer** vide l’historique) : nouveaux champs – aussi calculés avec conditions et sommes sur les tables enfants, p. ex. « nombre de lignes au-delà de 2 pièces » = `sum(lignes.quantite > 2)`, et avec le résultat *Date* ou *Date et heure*, p. ex. « Échéance » = `add_days(date_facture, 30)`, « Première leçon » = `min(lecons.date)` ou « Durée du cours en jours » = `days_between(debut, fin) + 1` (dans l’aperçu « Calculé, Date » ; il ne propose pas `today()` ni `now()` pour les champs calculés, « en retard » relève d’une analyse) ; chaque formule est vérifiée comme à la main avant d’être proposée, y compris sa concordance avec le type de résultat –, une autre icône sur demande, libellés, obligatoire/unique/recherchable/triable, options de sélection supplémentaires, champs affichés des liaisons, définir ou supprimer des règles de champ et nouvelles règles de table (p. ex. « date de livraison pas avant la date de commande »). Une règle sur les deux mêmes champs remplace l’existante ; les règles contradictoires ou jamais remplissables ne sont pas proposées – l’assistant explique pourquoi. Changer de type, renommer, supprimer, modifier ou supprimer des règles existantes et les messages de règles propres restent manuels. L’assistant propose des **descriptions de champs** pour les nouveaux champs dont le libellé ne parle pas de lui-même, et les ajoute ou les modifie sur demande pour les champs existants (« Décris les champs ») – dans la langue dans laquelle vous écrivez ; les autres langues affichent ce texte jusqu’à ce que vous les complétiez à la main |
 | **Modèles de documents** | Créer ou modifier un modèle de document, champ « Décrire le modèle » | Assistant IA : Documents (droit d’app) | écrit ou, sur demande, modifie destinataire, contenu (HTML avec espaces réservés) et nom de fichier, à la création aussi le nom ; n’utilise que les champs de la table de base, de ses liaisons et tables enfants et ne calcule jamais lui-même (les totaux viennent de champs calculés) ; pose des questions. Jamais le papier à lettres (voir [chapitre 16](#16-documents)) |
 | **Aide** | bouton **?** dans l’en-tête ; **Documentation** › onglet **Assistant IA** | Assistant IA : Aide | répond aux questions sur l’utilisation à partir des manuels que la personne peut voir, avec renvois aux sections ; ne propose rien et ne modifie rien |
-| **Assistant · Données** | bouton **?** dans l’en-tête, onglet **Assistant · Données** | Assistant IA : travailler avec les données (droit d’app) | répond aux questions sur les données de l’app actuelle à partir du modèle de données et du menu, vérifie des conditions et des formules, donne des guides avec liens vers les pages ; ne voit aucun enregistrement et ne modifie rien (section *Assistant · Données* ci-dessous) |
+| **Assistant · Données** | bouton **?** dans l’en-tête, onglet **Assistant · Données** | Assistant IA : travailler avec les données (droit d’app) | répond aux questions sur les données de l’app actuelle à partir du modèle de données et du menu, vérifie des conditions et des formules, compte des enregistrements et détermine des indicateurs, affiche les nombres sous forme de cartes avec un lien vers la vue de données filtrée, donne des guides avec liens vers les pages ; ne modifie rien, seule la personne voit les enregistrements (section *Assistant · Données* ci-dessous) |
 
 ### Configuration
 
@@ -1551,6 +1559,9 @@ proposer : le résultat arrive dans l’éditeur ou le formulaire, y est contrô
    | **Transmettre les valeurs des champs de sélection** | améliore des filtres comme « seulement les clients réguliers », mais transmet les entrées des listes de sélection au fournisseur |
    | **Activer l’assistant d’aide** | interrupteur propre à l’assistant d’aide, indépendant de l’interrupteur principal ci-dessus |
    | **L’assistant d’aide connaît le modèle de données** | transmet en plus les tables et champs que la personne peut voir (pour des questions comme « Où saisir les fournisseurs ? ») ; désactivé par défaut |
+   | **Seuil pour les petits nombres** (zone *Assistant · Données*) | pour les tables de données personnelles, le modèle IA ne voit les nombres de 1 jusqu’à cette valeur exclue que comme « moins de … » et aucune valeur minimale ou maximale ; par défaut 5, 0 = désactivé (voir [Assistant · Données](#assistant--données)) |
+   | **Budget de jetons par conversation** | au plus autant de tokens (entrée et sortie) par session de l’assistant de données ; ensuite, la personne commence une nouvelle session. Par défaut 200 000, 0 = sans limite |
+   | **Modèle par assistant** | modèle propre pour l’aide, les rapports, les tables, les modèles de documents, le concepteur d’apps ou l’Assistant · Données ; vide = le modèle ci-dessus. Un modèle léger suffit souvent pour l’aide, les rapports et les modèles |
 
 3. **Tester la connexion** vérifie la clé et le modèle via la requête gratuite des modèles du fournisseur, sans
    enregistrer.
@@ -1577,8 +1588,11 @@ proposer : le résultat arrive dans l’éditeur ou le formulaire, y est contrô
   modèle de données comme pour l’assistant de rapports.
 - **Assistant · Données :** la question, les dix dernières questions de la session avec les résultats de ses outils,
   la description et le manuel de l’app, sur demande le modèle de données de l’app comme pour l’assistant de rapports
-  (avec descriptions des champs), les libellés des entrées du menu de la personne et le résultat des conditions
-  vérifiées (valide ou texte d’erreur).
+  (avec descriptions des champs), les libellés des entrées du menu de la personne, le résultat des conditions
+  vérifiées (valide ou texte d’erreur) ainsi que des **nombres et indicateurs** (nombre, remplis, valeurs distinctes,
+  valeur minimale et maximale pour les nombres et les dates, avec *Transmettre les valeurs des champs de sélection*
+  aussi la répartition) ; pour les tables de données personnelles, seulement atténués (voir
+  [Assistant · Données](#assistant--données)).
 - **Ne sont jamais transmis** les enregistrements, les résultats des rapports, les données des utilisateurs ni les
   données d’accès.
 - Au-dessus du champ de saisie, les personnes voient à quel fournisseur leur description est envoyée.
@@ -1636,14 +1650,29 @@ l’IA est configurée, que l’interrupteur principal est activé et que la per
 les données* dans l’app actuelle.
 
 - **Ce qu’il sait faire :** il lit le modèle de données de l’app dans la mesure où la personne peut voir les tables
-  (avec descriptions des champs) ainsi que son menu, vérifie des conditions et des formules comme une saisie manuelle et
-  répond par une explication, un **guide** en étapes avec liens vers des pages de son menu ou une **question** avec des
+  (avec descriptions des champs) ainsi que son menu, vérifie des conditions et des formules comme une saisie manuelle,
+  **compte des enregistrements** et détermine des **indicateurs** (remplis, valeurs distinctes, valeur minimale et
+  maximale) sur les enregistrements que la personne peut voir, et répond par une explication, un **guide** en étapes avec liens vers des pages de son menu ou une **question** avec des
   réponses proposées sous forme de boutons. Au-dessus de la réponse figurent les étapes effectuées (p. ex. « Modèle de
   données lu », « Condition vérifiée (2×) »). SAFT retire les liens vers des pages inexistantes ou que la personne ne
   voit pas ainsi que les liens externes.
-- **Ce qu’il ne sait pas faire :** il ne voit aucun enregistrement et ne modifie rien. Les nombres et les liens vers
-  une vue de données filtrée suivront dans une version ultérieure. L’onglet Aide répond aux questions sur l’utilisation
-  de SAFT.
+- **Ce qu’il ne sait pas faire :** il ne modifie rien et ne voit aucun enregistrement (lignes, noms, textes). Les
+  indicateurs n’existent que pour des conditions qui peuvent être filtrées entièrement dans la base de données. Proposer
+  des exécutions suivra dans une version ultérieure. L’onglet Aide répond aux questions sur l’utilisation de SAFT.
+- **Cartes :** les nombres apparaissent dans la réponse sous forme de carte avec le nombre exact et le bouton **Ouvrir
+  dans la vue des données**, qui ouvre la liste avec la condition comme filtre. Si la condition ne peut pas être ouverte
+  comme filtre (parce qu’une partie est vérifiée en PHP) ou si la personne ne peut plus voir la table, la carte affiche
+  une remarque au lieu du bouton. Dans une ancienne session, le bouton suit les droits actuels ; le nombre est celui de
+  l’époque.
+- **Tables de données personnelles :** si une table est marquée *Données personnelles* dans le concepteur de tables ou
+  si la condition en lit une (p. ex. « inscriptions dont l’élève s’appelle Meier »), le modèle IA ne voit les nombres
+  de 1 jusqu’au **seuil** exclu (par défaut 5) que comme « moins de 5 » et aucune valeur minimale ou maximale ; 0 et
+  les nombres plus grands restent exacts. La personne voit le nombre exact sur la carte. Cela **réduit** le risque que
+  le modèle apprenne des informations sur des personnes individuelles, **mais n’anonymise pas** : des différences entre
+  plusieurs comptages peuvent toujours révéler des valeurs individuelles. Pour les tables non marquées, le modèle voit
+  les nombres exacts.
+- **Budget :** chaque session a le *budget de jetons par conversation* des paramètres ; une fois épuisé, la personne
+  commence une nouvelle session.
 - **Déroulement :** chaque question est un tour exécuté comme travail **L’assistant répond** (visible sous
   **Travaux**). Le modèle appelle des outils ; SAFT vérifie chaque saisie et exécute l’outil avec les droits de la
   personne jusqu’à obtenir une réponse. Un tour comprend au plus 8 requêtes au modèle et 20 appels d’outils ; au-delà,
@@ -1659,10 +1688,11 @@ les données* dans l’app actuelle.
 
 - Chaque demande figure dans le **journal des modifications** (événement **Assistant IA**) avec la personne, le texte
   de la demande, le résultat (proposition, question, erreur), le modèle et les **tokens** consommés (entrée, sortie,
-  depuis le cache).
+  depuis le cache), pour l’assistant de données aussi avec le nombre d’appels d’outils.
 - **Les coûts** sont facturés par le fournisseur selon les tokens ; les prix actuels figurent sur son site web. La
   plus grande partie de l’entrée est le modèle de données, qui devient moins cher pour les demandes suivantes grâce au
-  cache. Les coûts se pilotent par le modèle, la profondeur de réflexion et la limite quotidienne ; une limite de
+  cache. Les coûts se pilotent par le modèle (aussi par assistant), la profondeur de réflexion, la limite quotidienne et le
+  budget de jetons par conversation ; une limite de
   dépenses dans le compte du fournisseur les plafonne en plus.
 
 > **Perspective :** des termes propres à l’organisation (p. ex. « chez nous, le chiffre d’affaires désigne la valeur

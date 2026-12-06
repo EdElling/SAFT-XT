@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Help;
 
 use App\Ai\AiConfig;
+use App\Ai\AiPurpose;
 use App\Ai\AiUsage;
 use App\Ai\ChatClient;
 use App\Ai\ChatReply;
@@ -85,18 +86,18 @@ final class HelpAssistant
             ->map(static fn (AiHelpMessage $m): array => ['role' => $m->role, 'content' => $m->content])->values()->all();
 
         try {
-            $reply = $this->client->chat($this->system($user, $sources), [...$history, ['role' => 'user', 'content' => $this->withPage($question, $page)]]);
+            $reply = $this->client()->chat($this->system($user, $sources), [...$history, ['role' => 'user', 'content' => $this->withPage($question, $page)]]);
         } catch (BusinessRuleException $e) {
             throw $e;
         } catch (Throwable $e) {
             Log::warning('Hilfe-Assistent: Anfrage fehlgeschlagen', ['error' => $e->getMessage()]);
-            AiUsage::log($user, 'help', $question, 'error', ['in' => 0, 'out' => 0, 'cache' => 0], $this->client->model(), $e->getMessage());
+            AiUsage::log($user, 'help', $question, 'error', ['in' => 0, 'out' => 0, 'cache' => 0], $this->client()->model(), $e->getMessage());
 
             throw new BusinessRuleException(__('assistant.errors.failed'), previous: $e);
         }
 
         if ($reply->stopReason === ChatReply::REFUSAL || blank($reply->text)) {
-            AiUsage::log($user, 'help', $question, 'refused', $reply->usage(), $this->client->model());
+            AiUsage::log($user, 'help', $question, 'refused', $reply->usage(), $this->client()->model());
 
             throw new BusinessRuleException(__('assistant.errors.refused'));
         }
@@ -114,13 +115,13 @@ final class HelpAssistant
             'role' => AiHelpMessage::ASSISTANT,
             'content' => $answer,
             'sources' => $cited,
-            'model' => $this->client->model(),
+            'model' => $this->client()->model(),
             'tokens_in' => $reply->inputTokens,
             'tokens_out' => $reply->outputTokens,
             'tokens_cache' => $reply->cacheReadTokens,
         ]);
         $conversation->touch();
-        AiUsage::log($user, 'help', $question, 'ok', $reply->usage(), $this->client->model());
+        AiUsage::log($user, 'help', $question, 'ok', $reply->usage(), $this->client()->model());
 
         return $conversation;
     }
@@ -301,5 +302,11 @@ final class HelpAssistant
         $answer = preg_replace_callback('/\[([^\]]+)\]\(([^#)\s][^)\s]*)\)/u', static fn (array $m): string => in_array($m[2], $menu, true) ? $m[0] : $m[1], $answer) ?? $answer;
 
         return [$answer, array_values($cited)];
+    }
+
+    /** Verbindung mit dem Modell für die Hilfe (B-128). */
+    private function client(): ChatClient
+    {
+        return $this->client->withPurpose(AiPurpose::Help);
     }
 }

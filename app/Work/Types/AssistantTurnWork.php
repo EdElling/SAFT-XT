@@ -79,7 +79,7 @@ final readonly class AssistantTurnWork implements LongSteps, WorkType
         $question = $session->messages()->where('role', AgentMessage::USER)->get()
             ->map(static fn ($m): string => $m->toAgentMessage()->text())->filter()->last() ?? '';
         AiUsage::log($user, 'assistant', (string) $question, (string) $result->kind,
-            ['in' => $result->state['in'], 'out' => $result->state['out'], 'cache' => $result->state['cache']], $this->loop->model());
+            ['in' => $result->state['in'], 'out' => $result->state['out'], 'cache' => $result->state['cache']], $this->loop->model($this->profile), tools: (int) $result->state['tools']);
         $session->touch();
 
         return StepOutcome::finished($result->message, ['kind' => $result->kind, 'calls' => $result->state['calls'], 'tools' => $result->state['tools']], 1);

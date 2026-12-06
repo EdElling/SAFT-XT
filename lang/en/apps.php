@@ -287,7 +287,7 @@ return [
             'name' => 'technical name', 'label' => 'label', 'description' => 'description', 'icon' => 'icon', 'type' => 'type',
             'options' => 'options', 'validation_rules' => 'field rules', 'is_required' => 'required', 'is_unique' => 'unique',
             'is_searchable' => 'searchable', 'is_sortable' => 'sortable', 'show_in_table' => 'in the list', 'show_in_form' => 'in the form',
-            'is_active' => 'active', 'sort_order' => 'order', 'export_enabled' => 'export', 'import_enabled' => 'import',
+            'is_active' => 'active', 'sort_order' => 'order', 'export_enabled' => 'export', 'import_enabled' => 'import', 'personal' => 'personal data',
             'rules' => 'table rules', 'details' => 'details', 'is_shared' => 'shared with other apps', 'shared_fields' => 'shared fields',
             'title' => 'name', 'source' => 'source field', 'target_table' => 'target table', 'target_field' => 'target field', 'definition' => 'definition', 'parent' => 'group', 'permission_name' => 'permission', 'target' => 'target', 'content' => 'content', 'permissions' => 'permissions', 'hidden_menus' => 'hidden menus', 'frequency' => 'frequency', 'interval_hours' => 'interval (hours)', 'at_time' => 'time', 'weekday' => 'weekday', 'parameters' => 'parameters', 'connection' => 'connection', 'key_columns' => 'key', 'allow' => 'writing', 'fields' => 'columns', 'row_access' => 'restrictions (row-level permissions)',
         ],

@@ -147,6 +147,12 @@ La scheda **Assistente · Dati** dietro il pulsante **?** compare solo se l’IA
 attuale hai il diritto *Assistente IA: lavorare con i dati*. Il diritto vale per app: se cambi app, la scheda può mancare.
 Chiedi all’amministrazione.
 
+### L’assistente scrive «meno di 5», ma la scheda mostra un numero esatto.
+
+È voluto. Per le tabelle con dati personali (contrassegnate come *Dati personali* nella configurazione) il modello IA
+vede i piccoli conteggi solo in modo approssimativo, per sapere il meno possibile su singole persone. SAFT determina il
+numero esatto per te e lo mostra sulla scheda; con **Apri nella vista dati** vedi i record stessi.
+
 ## Record ed elenchi
 
 ### Sotto un ordine non compaiono righe.

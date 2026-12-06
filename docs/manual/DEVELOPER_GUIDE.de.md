@@ -59,7 +59,7 @@ mitbringen:
 | Arten geplanter Aufgaben | Klassen, die `App\Tasks\TaskType` umsetzen |
 
 **Was zugesichert ist:** Die Programmierschnittstelle für Plugins (Plugin-API) hat eine **eigene Versionsnummer**,
-unabhängig von SAFT – derzeit **1.16**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
+unabhängig von SAFT – derzeit **1.17**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, alle Klassen unter `App\Plugins\Api` (ausser
 `ApiManifest`), die Test-Basis `App\Plugins\Testing\PluginTestCase`, für Arten geplanter Aufgaben
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` und `App\Tasks\TaskSkipped`, für Arten von Arbeiten `App\Work\WorkType`,
@@ -455,6 +455,7 @@ Saft::transaction(function (): void { /* mehrere Änderungen: alles oder nichts 
 | `Saft::hasTable($name)` | Gibt es die Tabelle? Prüfen Sie das, bevor Sie eine Seite anzeigen, und zeigen Sie sonst einen Hinweis |
 | `Saft::table($name)` | Tabelle des Table-Designers (lesend auch angebundene Tabellen) |
 | `->label()`, `->name()`, `->fieldNames()` | Bezeichnung, interner Name, technische Namen der aktiven Felder |
+| `->isPersonal()` | als personenbezogen gekennzeichnet (Table-Designer, seit API 1.17, siehe Kapitel 9 „Befehle“) |
 | `->query()`, `->find($id)` | Lesen; Datensätze im Papierkorb sind ausgenommen |
 | `->create($werte)`, `->update($datensatz, $werte)`, `->delete($datensatz)` | Schreiben; `$datensatz` als Model oder Schlüssel |
 | `->version($datensatz)`, `->update($datensatz, $werte, $version)` | Optimistische Sperre (seit API 1.10): `version()` beim Lesen merken (z. B. versteckt im Formular Ihrer Seite) und bei `update()` mitgeben. Hat jemand den Datensatz inzwischen geändert, wirft SAFT `StaleRecordException` (`changedBy`, `changedAt`, `currentVersion`) und speichert nichts; mit `currentVersion` lässt sich bewusst überschreiben. Ohne `$version` prüft SAFT nichts |
@@ -580,10 +581,10 @@ Lesende Befehle:
 
 | Befehl | Eingabe | Ausgabe |
 |---|---|---|
-| `record.count` | `table`, `where` | `count` (genau oder `null`), `at_most`, `exact`, `class`, `notes` |
-| `record.search` | `table`, `where`, `sort` (`[['field' => …, 'direction' => 'asc'\|'desc']]`), `limit` (Vorgabe 50, höchstens 200), `fields` | `rows` (Schlüssel `id` und Feldwerte), `count`, `total`, `at_most`, `class`, `notes` |
+| `record.count` | `table`, `where` | `table`, `reads`, `count` (genau oder `null`), `at_most`, `exact`, `class`, `notes` |
+| `record.search` | `table`, `where`, `sort` (`[['field' => …, 'direction' => 'asc'\|'desc']]`), `limit` (Vorgabe 50, höchstens 200), `fields` | `table`, `reads`, `rows` (Schlüssel `id` und Feldwerte), `count`, `total`, `at_most`, `class`, `notes` |
 | `record.get` | `table`, `id`, `fields` | `found`, `record` |
-| `record.statistics` | `table`, `where`, `fields` (1–20) | `count`; je Feld `filled`, `distinct`, bei Zahl und Datum `min`/`max`, bei Auswahlfeldern `distribution` |
+| `record.statistics` | `table`, `where`, `fields` (1–20) | `table`, `reads`, `count`; je Feld `filled`, `distinct`, bei Zahl und Datum `min`/`max`, bei Auswahlfeldern `distribution` |
 
 ```php
 $offen = Saft::command('record.count', ['table' => 'rechnungen', 'where' => "status = 'offen' and faellig_am < today()"]);
@@ -1148,7 +1149,7 @@ wie bei jeder anderen Erfassung.
 
 ## 18. API-Versionen und Änderungsprotokoll
 
-Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.16**). Sie steht in `config/saft.php`
+Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.17**). Sie steht in `config/saft.php`
 (`api_versions`) und erscheint unter **Dokumentation › Über SAFT XT** sowie auf der Seite **Plugins**.
 
 | Änderung | Version | Wirkung für Plugins |
@@ -1178,6 +1179,7 @@ nicht bei jedem SAFT-Release. Verwenden Sie nur die zugesicherten Klassen; `php 
 | API | SAFT | Änderungen |
 |---|---|---|
 | **1.15** | 0.15.0 | **Befehle** (B-142 P1a.1, Nr. 47): `Saft::command()` führt einen Befehl des Befehlskatalogs als die angemeldete Person aus; lesende Befehle `record.search`, `record.get`, `record.count`, `record.statistics` mit einer Auswahl als Formelbedingung (Kapitel 9) |
+| **1.17** | 0.15.0 | **Personenbezogen und Modell-Sicht** (B-051 A1b, B-215, Nr. 53, 62): `DataTable::isPersonal()` – die Tabelle ist als personenbezogen gekennzeichnet; ein Plugin, das Zahlen an ein KI-Modell gibt, mindert dann kleine Anzahlen und gibt keine Feldwerte weiter. Ausgabeschemata der Befehle kennen `x-count` (Anzahl von Datensätzen) und `x-field-value` (Wert eines Felds); `record.count`, `record.search` und `record.statistics` liefern zusätzlich `table` und `reads` (weitere Tabellen, aus denen die Bedingung liest) |
 | **1.16** | 0.15.0 | **Schreibende Befehle** (B-142 P1a.2, Nr. 47, 49): `record.create`, `record.update`, `record.delete`, `record.restore` und `notify` über `Saft::command()`; neuer optionaler Parameter `trial` für den Probelauf (Kapitel 9) |
 | **1.14** | 0.14.0 | **Sprachen** (B-194 E3, Nr. 36): `Saft::locales()`, `Saft::defaultLocale()`, `Saft::localeChain()`; `Manual::LANGUAGES` veraltet (entfällt mit 2.0), Handbücher und Titel in jeder Sprache, gezeigt über die Rückfallkette; `MenuSuggestion::$groupKey` und `$subgroupKey` finden Systemgruppen über ihre Kennung; `saft:plugins --check` verlangt den Titel eines Handbuchs in der Vorgabesprache oder auf Englisch und nennt fehlende aktive Sprachen |
 | **1.13** | 0.12.0 | **Zeilenrechte** (B-020): `DataTable::query()`, `find()` und das Auflösen eines Schlüssels (`update`, `delete`, `version`, Dateien) liefern nur die Datensätze, die die angemeldete Person nach den Einschränkungen ihrer Rollen sieht; `withoutAuthorization()` liest alle. Liest ein `RecordListener` gefiltert auf eine für die Person eingeschränkte Tabelle, steht ein Hinweis `row_access.listener_filtered` im Systemprotokoll (Kapitel 9). Schreiben (`create`, `update`, `delete`, Dateien) prüft ab Z3a die Zeilenrechte (`row_access.denied`, `row_access.left_view`, `row_access.target_hidden`), nach `withoutAuthorization()` nicht. Keine neuen Klassen; Verhalten geändert, aber nur sichtbar, sobald eine Rolle Einschränkungen hat (Rollenformular ab Z2d) |
@@ -1373,7 +1375,11 @@ Grenzen, `default`); andere Schlüsselwörter sind ein Fehler. Das Ausgabeschema
 Datenstufe `x-data-level` (0 Metadaten, 1 Statistik, 2 Auswahlwerte, 3 Datensätze und Schlüssel; Enum `DataLevel`);
 `dataLevel()` ist die kleinste davon. `CommandOutputSchemaTest` prüft das für jeden eingetragenen Befehl, auch in
 `items` und `additionalProperties`. Der Befehl liefert in `CommandResult` **eine** vollständige Ausgabe und filtert nie
-selbst; die Sicht für ein Modell leitet später der Projektor ab (A1). Die Karte für die Person (`Card` mit `CardKind`,
+selbst; die Sicht für ein Modell leitet der Projektor `App\Commands\ModelView` ab (Nr. 53, 62). Dafür kennzeichnet das
+Ausgabeschema Anzahlen von Datensätzen mit `x-count: true` und Werte eines Felds (z. B. `min`, `max`) mit
+`x-field-value: true`; ein Befehl, der über Datensätze einer Tabelle zählt, nennt sie in `table` und die Tabellen, aus
+denen seine Bedingung liest, in `reads` (`RecordCommand::reads()`). Ist eine davon personenbezogen oder unbekannt,
+werden Anzahlen von 1 bis unter der Schwelle zu „fewer than n“ und Feldwerte gelten als Stufe 3. Die Karte für die Person (`Card` mit `CardKind`,
 geschlossener Satz nach Nr. 53) ist ein Verweis aus Art, Titel und Auswahl bzw. Datensatz; `Card::url()` löst ihn mit
 den aktuellen Rechten auf und liefert für eine ganz übersetzbare Auswahl den Sprunglink `?where=`, sonst `null`.
 `CommandContext::person()` ist bis P1a.2 der einzige Handelnde (die angemeldete Person). Die lesenden Befehle unter
@@ -1447,7 +1453,26 @@ Anbieter-SDK:
   Fenster hinter **?**.
 - **Tests:** `tests/Feature/Ai/DataAssistantTest.php`, `tests/Unit/Ai/AnthropicAgentClientTest.php`.
 
-Befehle über den Projektor, Karten und Sprunglinks (`?where=`, `?process=`) folgen mit A1b.
+**Assistent · Daten: Zahlen, Karten, Budget (B-051 A1b, Nr. 53, 55, 57, 62).**
+
+- **Befehle als Werkzeuge:** `App\Ai\Tools\CommandTool` macht einen Befehl des Katalogs zum Werkzeug
+  (`RecordCountTool` → `record_count`, `RecordStatisticsTool` → `record_statistics`; Unterstrich statt Punkt, weil der
+  Anbieter keine Punkte erlaubt). Es führt den Befehl über den `CommandExecutor` als die Person aus und gibt dem Modell
+  nur die Sicht des Projektors (`ModelView::project()` mit der Höchststufe aus `AgentContext::$maxLevel` und
+  `AiConfig::personalThreshold()`).
+- **Karten:** `AgentLoop` vergibt je Sitzung Kennungen `c1`, `c2`, … und legt die Karte mit genauer Zahl in
+  `ToolResultBlock::$meta['card']` ab (geht nie an den Anbieter). Das Modell schreibt `[[card:c1]]`;
+  `DataAssistant::html()` setzt `livewire.partials.assistant-card` ein, mit Link aus `Card::url()` nach den aktuellen
+  Rechten; unbekannte Kennungen fallen weg.
+- **Grenzen und Audit:** Token-Budget je Sitzung `AppSettings::$ai_session_token_budget` (`AgentLoop::overBudget()`),
+  Modell je Assistent über `AiPurpose` und `AiConfig::model($purpose)`; Clients bekommen den Zweck mit
+  `withPurpose()` (auch `ChatClient` und `AssistantClient`; die Attrappen schneiden `purposes` mit).
+  `AiUsage::log(..., tools:)` schreibt die Zahl der Werkzeugaufrufe.
+- **Personenbezogen:** `CustomTable::isPersonal()` (Spalte `is_personal`), in `saft-schema/1` und `saft-app/1` als
+  `personal` der Tabelle; `SelectionAnalyzer::touchedTables()` liefert die Tabellen, die eine Bedingung liest.
+- **Tests:** Referenzanfragen in `tests/Feature/Ai/DataAssistantReferenceTest.php` (`FakeAgentClient::tool()` und
+  `results()`), Projektor in `tests/Feature/Commands/ModelViewTest.php`, Kennzeichnung in
+  `tests/Feature/DynamicData/PersonalTablesTest.php`.
 
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 

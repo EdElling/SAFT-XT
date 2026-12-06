@@ -29,6 +29,23 @@ final readonly class Card
      */
     public function __construct(public CardKind $kind, public string $title, public array $reference) {}
 
+    /** @return array{kind: string, title: string, reference: array<string, mixed>} zum Speichern (z. B. im Verlauf des Assistenten) */
+    public function toArray(): array
+    {
+        return ['kind' => $this->kind->value, 'title' => $this->title, 'reference' => $this->reference];
+    }
+
+    /** @param  array<string, mixed>  $data  aus toArray(); null bei unbekannter Art */
+    public static function fromArray(array $data): ?self
+    {
+        $kind = CardKind::tryFrom((string) ($data['kind'] ?? ''));
+
+        /** @var array{selection?: array{table: string, where: string}, record?: array{table: string, id: int|string}, instance?: string} $reference */
+        $reference = (array) ($data['reference'] ?? []);
+
+        return $kind === null ? null : new self($kind, (string) ($data['title'] ?? ''), $reference);
+    }
+
     /** Trefferliste einer Auswahl; leere Formel = alle sichtbaren Datensätze der Tabelle. */
     public static function hits(string $title, string $table, string $where): self
     {

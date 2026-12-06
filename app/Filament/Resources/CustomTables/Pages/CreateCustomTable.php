@@ -94,7 +94,11 @@ class CreateCustomTable extends CreateRecord
         AppPermissions::authorizeStore($user, 'custom_tables.create', filled($data['app_id'] ?? null) ? (int) $data['app_id'] : null);
 
         $table = app(DynamicSchemaService::class)->createTable(
-            Arr::only($data, ['app_id', 'name', 'label', 'description', 'icon', 'is_active', 'export_enabled', 'import_enabled', 'bulk_enabled']),
+            [
+                ...Arr::only($data, ['app_id', 'name', 'label', 'description', 'icon', 'is_active', 'export_enabled', 'import_enabled', 'bulk_enabled']),
+                // Nicht eingeschaltet: der Service entscheidet nach den Feldern (Typ „Benutzer“ → personenbezogen, Nr. 62).
+                ...(($data['is_personal'] ?? false) ? ['is_personal' => true] : []),
+            ],
             array_map(FieldForm::toServiceData(...), array_values((array) ($data['fields'] ?? []))),
         );
 

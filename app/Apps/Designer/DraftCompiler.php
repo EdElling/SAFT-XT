@@ -398,6 +398,8 @@ final readonly class DraftCompiler
             'description' => TableProposalSchema::cleanTranslations($table['description'] ?? null) ?: null,
             'icon' => IconCatalog::fromAssistant($table['icon'] ?? null),
             'is_active' => true,
+            // Personenbezogen (Nr. 62): Vorschlag des Modells oder ein Feld vom Typ „Benutzer“.
+            'personal' => (bool) ($table['personal'] ?? false) || in_array(FieldType::User->value, array_column($forms[(string) $table['name']], 'type'), true),
             'export_enabled' => true,
             'import_enabled' => true,
             'bulk_enabled' => true,

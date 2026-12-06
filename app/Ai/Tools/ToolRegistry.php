@@ -18,6 +18,8 @@ final class ToolRegistry
         SchemaTool::class,
         PagesTool::class,
         ValidateTool::class,
+        RecordCountTool::class,
+        RecordStatisticsTool::class,
         AskUserTool::class,
     ];
 

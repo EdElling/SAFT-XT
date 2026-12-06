@@ -219,6 +219,34 @@ class AppUpdateTest extends DynamicDataTestCase
         $this->assertSame([], array_map(static fn (ChangeStep $s): string => $s->id, $this->plan($package)->steps));
     }
 
+    /** Kennzeichnung „personenbezogen“ (B-215, Nr. 62): Teil der Definition als `personal` der Tabelle, eine Änderung ist gefahrlos. */
+    public function test_a_changed_personal_flag_is_a_safe_step(): void
+    {
+        $customers = CustomTable::query()->where('name', 'vk_kunden')->sole();
+        $tableOf = fn (): array => collect($this->definition()['tables'])->firstWhere('name', 'vk_kunden');
+        $this->assertArrayNotHasKey('personal', $tableOf());
+
+        $package = $this->package(static function (array $d): array {
+            foreach ($d['tables'] as $i => $t) {
+                if ($t['name'] === 'vk_kunden') {
+                    $d['tables'][$i]['personal'] = true;
+                }
+            }
+
+            return $d;
+        });
+        $plan = $this->plan($package);
+        $step = $plan->step('table:'.$customers->uuid);
+
+        $this->assertSame([ChangeStep::SAFE, true], [$step->level, $step->preselected()]);
+
+        app(ChangeExecutor::class)->apply($this->sales, $plan, $plan->preselected(), false, $this->admin);
+
+        $this->assertTrue($customers->fresh()->is_personal);
+        $this->assertSame([], array_map(static fn (ChangeStep $s): string => $s->id, $this->plan($package)->steps));
+        $this->assertTrue($tableOf()['personal']);
+    }
+
     public function test_bulk_switch_is_part_of_the_definition_and_defaults_to_on(): void
     {
         $customers = CustomTable::query()->where('name', 'vk_kunden')->sole();

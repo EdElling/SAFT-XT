@@ -148,6 +148,13 @@ L’onglet **Assistant · Données** derrière le bouton **?** n’apparaît que
 avez le droit *Assistant IA : travailler avec les données* dans l’app actuelle. Le droit vaut par app : si vous changez
 d’app, l’onglet peut manquer. Renseignez-vous auprès de l’administration.
 
+### L’assistant écrit « moins de 5 », mais la carte indique un nombre exact.
+
+C’est voulu. Pour les tables contenant des données personnelles (marquées *Données personnelles* dans la configuration),
+le modèle IA ne voit les petits nombres qu’approximativement, afin d’apprendre le moins possible sur des personnes
+individuelles. SAFT détermine le nombre exact pour vous et l’affiche sur la carte ; avec **Ouvrir dans la vue des
+données**, vous voyez les enregistrements eux-mêmes.
+
 ## Enregistrements et listes
 
 ### Aucune ligne n’apparaît sous une commande.

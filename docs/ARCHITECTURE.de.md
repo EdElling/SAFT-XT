@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 06.12.2026 (B-215 Kennzeichnung „personenbezogen“: Nr. 61, Verweise bei Nr. 53 und 55; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 61) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -1207,6 +1207,16 @@ durch Nr. n“ markiert.
     Kurzschlüssel eines Menüeintrags der Person (`PersonMenu::key`), `DataAssistant::html()` setzt Pfad und Bezeichnung
     ein, unbekannte Schlüssel und Links nach aussen werden Text. Karten über Kennungen, Sprunglinks und die Schwelle aus
     Nr. 61 kommen mit A1b.
+    *Nachtrag A1b* (06.12.2026, EdElling/SAFT-XT-planung#191): Der Projektor ist `App\Commands\ModelView` und gilt für
+    jedes Werkzeug, das einen Befehl des Katalogs aufruft (`CommandTool`; heute `record_count` und `record_statistics`,
+    mit `_`, weil der Anbieter keine Punkte in Werkzeugnamen erlaubt). Eigenschaften ohne Schema fallen weg. **Karten
+    über Kennungen:** SAFT gibt jedem Werkzeugergebnis mit Karte eine Kennung (`c1`, `c2`, … je Sitzung), schreibt sie
+    vorn in das Ergebnis für das Modell und hält die Karte mit der genauen Zahl in den Metadaten des Ergebnisblocks, die
+    nie an den Anbieter gehen. Das Modell setzt `[[card:c1]]` in die Antwort; `DataAssistant::html()` zeigt die Karte
+    mit `Card::url()` und den Rechten beim Anzeigen, eine unbekannte Kennung fällt weg. Den Sprunglink `?where=` gibt es
+    nur für eine ganz übersetzbare Auswahl, sonst steht auf der Karte ein Hinweis ohne Link; `?process=` löst
+    `Card::url()` seit P1a.2 auf, Karten aus Läufen entstehen im Assistenten erst, wenn er Läufe vorschlägt (P6a).
+    `record.search` und `record.get` bietet der Assistent dem Modell noch nicht an, ihre Zeilen sind Stufe 3.
 
 54. **Das Modell übersetzt, SAFT führt aus; freigegeben wird ein eingefrorenes Objekt** (04.12.2026, B-051,
     AI_AGENTS.md §5.1 und §9 Vorschläge 1 und 5; gilt für die bestehenden Assistenten schon heute, für den Agenten ab
@@ -1246,6 +1256,11 @@ durch Nr. n“ markiert.
     Lesen von Dokumenten brauchen Stufe 3. Die Schwelle für kleine Anzahlen auf Stufe 1 braucht eine Kennzeichnung
     „personenbezogen“ (B-215, EdElling/SAFT-XT-planung#165; entschieden in Nr. 61). Neue Einstellungen kommen in die
     Tabelle des Sysadmin-Handbuchs.
+    *Nachtrag A1b* (06.12.2026, EdElling/SAFT-XT-planung#191): Die Höchststufe des Modus Daten ist bis zur
+    Höchststufe je Anbieter-Eintrag (B-052) 1, mit `ai_send_choices` 2 (`DataProfile`). `record.statistics` liefert
+    auf Stufe 0 nur die Tabellen; `min`/`max` sind Feldwerte (`x-field-value`), Verteilungen Stufe 2. Die Schwelle ist
+    die Einstellung `ai_personal_threshold` (Vorgabe 5) unter den KI-Einstellungen, in der Datenbank wie alle
+    Einstellungen der Assistenten; gekennzeichnet wird nach Nr. 62 je Tabelle.
 
 56. **Der Assistent handelt als die Person; Rechte prüft der Befehl** (04.12.2026, B-051, AI_AGENTS.md §9
     Vorschlag 3; umgesetzt ab A1). Jeder Befehl, den der Assistent aufruft, läuft als die bedienende Person in ihrer
@@ -1293,6 +1308,14 @@ durch Nr. n“ markiert.
     `BusinessRuleException`). Eine Textantwort beendet die Runde, `ask_user` ebenso mit einer Rückfrage; Verweigerung,
     abgeschnittene Antwort und Anbieterfehler werden eine Fehlermeldung in der Sitzung, die nicht in den Verlauf geht.
     Das Tageslimit zählt eine Runde als eine Anfrage; Tokenbudget je Sitzung und Modell je Werkzeug folgen mit A1b.
+    *Nachtrag A1b* (06.12.2026, EdElling/SAFT-XT-planung#191): **Tokenbudget je Sitzung** `ai_session_token_budget`
+    (Vorgabe 200 000, Eingabe und Ausgabe zusammen, 0 = ohne Grenze), geprüft vor jeder Frage und vor jedem
+    Modellaufruf (`AgentLoop::overBudget()`); danach beginnt die Person eine neue Sitzung. Statt eines Modells je
+    Werkzeug gibt es ein **Modell je Assistent** (B-128, EdElling/SAFT-XT-planung#34): `AiPurpose` (Hilfe,
+    Auswertungen, Tabellen, Dokumentvorlagen, App-Designer, Daten), Einstellung `ai_models`, leer = das allgemeine
+    Modell; jeder Client bekommt seinen Zweck über `withPurpose()`. Ein Modell je Werkzeug hätte innerhalb einer Runde
+    den Zwischenspeicher des Anbieters verworfen. Das Änderungsprotokoll nennt je Runde Modell, Tokens und die Zahl der
+    Werkzeugaufrufe (`werkzeuge`); jedes Werkzeugergebnis trägt seine Dauer in den Metadaten.
 
 58. **Der Web-Cron ist ein weiterer Auslöser, kein eigener Mechanismus** (05.12.2026, B-117). Für Hosting ohne
     Cron-Dienst ruft ein externer Dienst `/web-cron` auf. Die Adresse tut dasselbe wie der Cron-Eintrag:
@@ -1363,3 +1386,32 @@ durch Nr. n“ markiert.
     Plugin-API bekommt mit der Umsetzung eine neue Version. Migration für `custom_fields.is_personal`. Die
     Kennzeichnung ist Grundlage für ein späteres Löschkonzept (Nr. 18) und für Hinweise beim Export und im Portal;
     beides ist nicht Teil dieses Entscheids.
+    *Nachtrag* (06.12.2026, EdElling/SAFT-XT-planung#191): Vor der Veröffentlichung geändert: Gekennzeichnet wird je
+    Tabelle, und eine Bedingung, die eine gekennzeichnete Tabelle liest, zählt mit (Nr. 62). Schwelle, Ort im Projektor,
+    `x-count`, `x-field-value` und die *Folge* zur Anonymisierung gelten weiter.
+
+62. **„Personenbezogen“ je Tabelle; die Bedingung zählt mit** (06.12.2026, B-215, EdElling/SAFT-XT-planung#165 und
+    #191; ersetzt die Kennzeichnung je Feld aus Nr. 61, Schwelle und Projektor bleiben; umgesetzt mit A1b, v0.15.0).
+    Gekennzeichnet wird **die Tabelle** (`custom_tables.is_personal`), im Table-Designer bei den Angaben zur Tabelle und
+    bei angebundenen Tabellen im Formular der Anbindung. Eine neue Tabelle mit einem Feld vom Typ „Benutzer“ ist ohne
+    andere Angabe gekennzeichnet; fügt jemand im Table-Designer das erste solche Feld hinzu, schaltet SAFT die
+    Kennzeichnung mit einem Hinweis ein (abschalten bleibt möglich). Einlesen, App-Aktualisierung und Assistenten setzen
+    sie nur ausdrücklich. In `saft-schema/1` und `saft-app/1` ist sie der optionale Schlüssel `personal` der Tabelle;
+    `false` steht nur bei einer Tabelle mit Feld vom Typ „Benutzer“, damit die Vorbelegung sie beim Einlesen nicht
+    einschaltet. Der Tabellen-Assistent schlägt sie beim Anlegen vor, der App-Designer je Tabelle; bei einer bestehenden
+    Tabelle ändert die Person sie im Formular (das Schema der Änderungen liegt an der Grammatik-Grenze des Anbieters).
+    Der Projektor (Nr. 53) behandelt eine Ausgabe als personenbezogen, wenn ihre Tabelle (`table`) **oder eine
+    Tabelle, aus der die Bedingung liest** (`reads`: Ziele von Pfaden, `exists()`/`notexists()`, Felder des
+    Haupt-Datensatzes und Zusammenfassungen im Nachfilter), gekennzeichnet oder unbekannt ist. Dann wird jede Anzahl
+    (`x-count`) von 1 bis unter der Schwelle zu „weniger als n“, und **jeder** Feldwert (`x-field-value`) gilt als
+    Stufe 3. *Warum:* Eine Personentabelle besteht fast nur aus personenbezogenen Feldern (Namen, Adressen,
+    AHV-Nummer, Geburtsdatum); sie Feld für Feld zu kennzeichnen ist aufwändig, und ein vergessenes Feld öffnet eine
+    Lücke, die niemand bemerkt. Was die Kennzeichnung je Feld feiner erlaubte, etwa Min/Max eines unbedenklichen Felds
+    wie „Eintritt“, braucht das Modell nicht: Die Person sieht die Zahlen auf ihrer Karte. Ohne `reads` umginge eine
+    Bedingung die Schwelle: „Anmeldungen, deren Schüler Meier heisst“ zählt in einer unbedenklichen Tabelle, verrät aber
+    so viel wie eine Anzahl von Schülern. *Folge:* `record.count`, `record.search` und `record.statistics` geben
+    `reads` aus (Stufe 0, `SelectionAnalyzer::touchedTables()`); ein Befehl, der Datensätze einer Tabelle zählt, muss sie in
+    `table` oder `reads` nennen; eine Ausgabe ohne `table` gilt als personenbezogen. Die
+    Plugin-API 1.17 hat `DataTable::isPersonal()`, keine Liste je Feld. Migration 127 legt `custom_tables.is_personal`
+    an; Nr. 61 war nicht veröffentlicht, eine Übernahme von Feldern gibt es nicht. Die Schwelle mindert weiterhin nur
+    das Risiko (Nr. 61, *Folge*).

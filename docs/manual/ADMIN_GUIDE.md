@@ -397,6 +397,13 @@ and *formula* (number, yes/no, in the formula language of computed fields; a div
 sequences, computed fields and files cannot be changed; unique fields cannot be set but can be cleared, replaced or
 calculated (the check reports duplicate results). Linked tables have no bulk edit. **Undo:** Every bulk edit, including bulk delete and restore, appears under “Recent bulk edits” in the data view and can be undone; the old values come from the activity log. People with the *Edit* (or *Delete*) permission undo their own bulk edits, other people's only if they may also view the **activity log** (`activity_log.view`; the super admin always). The task **Trim activity log** also removes older bulk edits from the list together with the entries; after that no undo is possible. If the activity log is switched off (`ACTIVITYLOG_ENABLED=false`), there is nothing to undo.
 
+**Personal data:** Switch it on when the records of the table describe people (students, members, customers,
+employees: names, addresses, e-mail, date of birth). It affects the AI assistants: for a personal-data table the AI
+model sees small counts only as “fewer than …” and no smallest or largest values of its fields, also when only the
+condition of a question reads the table (see [Assistant · Data](#assistant--data)). A new table with a field of type
+**User** has it switched on; when you add the first such field to an existing table, SAFT switches it on with a notice.
+You can switch it off at any time. For connected tables the same switch is in the form of the connection.
+
 **Editing fields** (area *Fields*, (2)): for every field you set:
 
 | Setting | Meaning |
@@ -1412,7 +1419,7 @@ in the editor or form, is checked there and only takes effect with **Save** or *
 | **Tables** | Table designer: "Describe the table" when creating, **Adjust with AI** for existing tables | AI assistant: Table designer | New table with app (named in the text, otherwise the chosen one; if both are open, it asks), menu group of that app, icon, fields, types (including file fields with kinds, size and number), choices, relations to existing tables, computed fields with a formula (within the same record, e.g. `round(quantity * price, 2)`), field rules (minimum/maximum, length, e-mail, URL) and labels in all four languages. For existing tables as a conversation (dialog with history; questions and notes appear there, a further request refines the proposal, **Apply** carries it out, **Start over** clears the history): new fields – also computed ones with conditions and totals across child tables, e.g. "number of lines above 2 pieces" = `sum(lines.quantity > 2)`, and with result *Date* or *Date and time*, e.g. "Due on" = `add_days(invoice_date, 30)`, "First lesson" = `min(lessons.date)` or "Course length in days" = `days_between(start, end) + 1` (shown as "Computed, Date" in the preview; it does not propose `today()` and `now()` for computed fields, "overdue" belongs in a report); every formula is checked like by hand before it is proposed, including whether it fits the result type –, a different icon on request, labels, required/unique/searchable/sortable, further choices, display fields of relations, setting or removing field rules and new table rules (e.g. “delivery date not before order date”). A rule on the same two fields replaces the existing one; contradictory or unfulfillable rules are not proposed – the assistant explains why. Changing types, renaming, deleting, changing or removing existing rules and own rule messages stay manual. The assistant proposes **field descriptions** for new fields where the label does not speak for itself, and adds or changes them for existing fields on request ("Describe the fields") – in the language you write in; the other languages show this text until you add them by hand |
 | **Document templates** | Create or edit a document template, field “Describe the template” | AI assistant: Documents (app permission) | Write or, on request, change recipient, content (HTML with placeholders) and file name, when creating also the name; uses only fields of the base table, its relations and child tables and never calculates itself (totals come from computed fields); asks questions. Never the letterhead (see [chapter 16](#16-documents)) |
 | **Help** | **?** button in the header; **Documentation** › tab **AI assistant** | AI assistant: Help | Answers questions about using SAFT from the manuals the person may see, with references to the sections; proposes nothing and changes nothing |
-| **Assistant · Data** | **?** button in the header, tab **Assistant · Data** | AI assistant: work with data (app permission) | Answers questions about the data of the current app from the data model and the menu, checks conditions and formulas, gives guides with links to pages; sees no records and changes nothing (section *Assistant · Data* below) |
+| **Assistant · Data** | **?** button in the header, tab **Assistant · Data** | AI assistant: work with data (app permission) | Answers questions about the data of the current app from the data model and the menu, checks conditions and formulas, counts records and determines figures, shows numbers as cards with a link into the filtered data view, gives guides with links to pages; changes nothing, only the person sees records (section *Assistant · Data* below) |
 
 ### Setup
 
@@ -1432,6 +1439,9 @@ in the editor or form, is checked there and only takes effect with **Save** or *
    | **Send the values of selection fields** | Improves filters such as "only regular customers", but passes the entries of selection lists to the provider |
    | **Switch on help assistant** | Separate switch for the help assistant, independent of the main switch above |
    | **Help assistant knows the data model** | Also sends the tables and fields the person may see (for questions like “Where do I enter suppliers?”); default off |
+   | **Threshold for small counts** (area *Assistant · Data*) | For personal-data tables the AI model sees counts from 1 to below this value only as “fewer than …” and no smallest or largest values; default 5, 0 = off (see [Assistant · Data](#assistant--data)) |
+   | **Token budget per conversation** | At most this many tokens (input and output) per session of the data assistant; after that the person starts a new session. Default 200,000, 0 = no limit |
+   | **Model per assistant** | Own model for help, reports, tables, document templates, app designer or Assistant · Data; empty = the model above. A lean model is often enough for help, reports and templates |
 
 3. **Test connection** checks key and model via the provider's free model query, without saving.
 4. **Grant permissions:** *AI assistant: Reports*, *AI assistant: Table designer* or *AI assistant: Documents*
@@ -1456,7 +1466,10 @@ in the editor or form, is checked there and only takes effect with **Save** or *
   also the data model as for the report assistant.
 - **Assistant · Data:** the question, the last ten questions of the session with the results of its tools, description
   and manual of the app, on request the data model of the app as for the report assistant (with field descriptions)
-  and the labels of the person's menu entries, and the result of checked conditions (valid or error text).
+  and the labels of the person's menu entries, the result of checked conditions (valid or error text) and **counts and
+  figures** (count, filled, distinct values, smallest and largest value for numbers and dates, with *Send the values of
+  selection fields* also the distribution); for personal-data tables only reduced (see
+  [Assistant · Data](#assistant--data)).
 - **Never transmitted** are records, report results, user data or credentials.
 - Above the input field people see which provider receives their description.
 - The contract with the provider (data processing agreement, storage location) is the organisation's responsibility;
@@ -1511,12 +1524,26 @@ tab next to the help in the window behind the **?** button when AI is set up, th
 the permission *AI assistant: work with data* in the current app.
 
 - **What it can do:** it reads the data model of the app as far as the person may see the tables (with field
-  descriptions) and their menu, checks conditions and formulas as for an entry by hand, and answers with an
-  explanation, a **guide** in steps with links to pages of their menu, or a **question** with suggested answers as
+  descriptions) and their menu, checks conditions and formulas as for an entry by hand, **counts records** and
+  determines **figures** (filled, distinct values, smallest and largest value) over the records the person may see, and
+  answers with an explanation, a **guide** in steps with links to pages of their menu, or a **question** with suggested answers as
   buttons. Above the answer it lists the steps it took (e.g. “Read the data model”, “Checked a condition (2×)”). SAFT
   removes links to pages that do not exist or that the person does not see, and links to the outside.
-- **What it cannot do:** it sees no records and changes nothing. Counts and links into a filtered data view follow
-  with a later version. The Help tab answers questions about using SAFT.
+- **What it cannot do:** it changes nothing and sees no records (rows, names, texts). Figures exist only for
+  conditions that can be filtered entirely in the database. Proposing runs follows with a later version. The Help tab
+  answers questions about using SAFT.
+- **Cards:** numbers appear in the answer as a card with the exact number and the button **Open in the data view**,
+  which opens the list with the condition as a filter. If the condition cannot be opened as a filter (because part of
+  it is checked in PHP) or the person may no longer see the table, the card shows a note instead of the button. In an
+  old session the button follows today's permissions; the number is the one from back then.
+- **Personal-data tables:** if a table is marked as *Personal data* in the table designer or the condition reads one
+  (e.g. “enrolments whose student is called Meier”), the AI model sees counts from 1 to below the **threshold**
+  (default 5) only as “fewer than 5” and no smallest or largest values; 0 and larger counts stay exact. The person sees
+  the exact number on the card. This **reduces** the risk that the model learns details about individual people, **but
+  does not anonymise**: differences between several counts can still reveal single values. For unmarked tables the
+  model sees exact numbers.
+- **Budget:** each session has the *token budget per conversation* from the settings; once it is used up, the person
+  starts a new session.
 - **Flow:** every question is a turn that runs as the work **Assistant answers** (visible under **Work**). The model
   calls tools; SAFT checks every input and runs the tool with the permissions of the person until there is an answer.
   A turn makes at most 8 requests to the model and 20 tool calls; beyond that it ends with a message. The daily limit
@@ -1531,10 +1558,11 @@ the permission *AI assistant: work with data* in the current app.
 ### Log and costs
 
 - Every request is recorded in the **activity log** (event **AI assistant**) with person, request text, result
-  (proposal, question, error), model and the **tokens** used (input, output, from cache).
+  (proposal, question, error), model and the **tokens** used (input, output, from cache), for the data assistant also
+  with the number of tool calls.
 - **Costs** are charged by the provider per token; current prices are on its website. Most of the input is the data
-  model, which becomes cheaper for follow-up requests thanks to the cache. Costs are controlled by model, thinking
-  depth and the daily limit; a spending limit in the provider account caps them additionally.
+  model, which becomes cheaper for follow-up requests thanks to the cache. Costs are controlled by the model (also per assistant), thinking
+  depth, the daily limit and the token budget per conversation; a spending limit in the provider account caps them additionally.
 
 > **Outlook:** Organisation-specific terms (e.g. "for us, revenue means the purchase value of receipts") could in future
 > be stored as **notes for the AI assistant** in the global settings and sent along with the fixed instructions. Until

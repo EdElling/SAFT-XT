@@ -571,6 +571,7 @@ final class AppInstaller
                 'icon' => $data['icon'] ?? null,
                 'is_active' => false,
                 'export_enabled' => (bool) ($data['export_enabled'] ?? false),
+                'is_personal' => (bool) ($data['personal'] ?? false),
                 'allow_create' => (bool) ($data['allow']['create'] ?? false),
                 'allow_update' => (bool) ($data['allow']['update'] ?? false),
                 'allow_delete' => (bool) ($data['allow']['delete'] ?? false),

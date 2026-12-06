@@ -13,6 +13,9 @@ interface ChatClient
 {
     public function model(): string;
 
+    /** Dieselbe Verbindung für einen Zweck (B-128): bestimmt das Modell nach den KI-Einstellungen. */
+    public function withPurpose(AiPurpose $purpose): static;
+
     /**
      * @param  list<array{text: string, cache?: bool}>  $system  Anweisungen und Wissen, unveränderliche Teile zuerst
      * @param  list<array{role: 'user'|'assistant', content: string}>  $messages  Verlauf, zuletzt die neue Frage

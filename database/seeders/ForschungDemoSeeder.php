@@ -71,6 +71,8 @@ class ForschungDemoSeeder extends Seeder
             'forschung_publikationen' => ['forschung_publikation_autoren.publikation_id'],
         ]);
         $this->demoFieldDescriptions($this->fieldDescriptions());
+        // Personenbezogen (B-215).
+        $this->demoPersonalTables(['forschung_personen']);
         $this->reports($group);
     }
 

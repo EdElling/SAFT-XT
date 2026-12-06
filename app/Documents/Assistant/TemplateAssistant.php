@@ -6,6 +6,7 @@ namespace App\Documents\Assistant;
 
 use App\Ai\AiConfig;
 use App\Ai\AiConversation;
+use App\Ai\AiPurpose;
 use App\Ai\AiUsage;
 use App\Apps\AppPermissions;
 use App\Documents\LetterheadResolver;
@@ -131,7 +132,7 @@ final class TemplateAssistant
                 .'Request: '.$text,
         ];
         $messages = [...array_slice($history, -2 * self::HISTORY_TURNS), $request];
-        $conversation = new AiConversation($this->client);
+        $conversation = new AiConversation($this->client->withPurpose(AiPurpose::Templates));
 
         try {
             $answer = $conversation->ask($system, $messages, self::schema(), fn (array $proposal): array => $this->problems($table, $proposal));

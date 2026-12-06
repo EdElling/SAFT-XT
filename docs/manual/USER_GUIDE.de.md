@@ -163,8 +163,12 @@ Administration es abgeschaltet hat. Auf fremden oder gemeinsam genutzten Geräte
   Reiter **Assistent · Daten**. Dort fragen Sie nach den Daten der App, z. B. „Wie finde ich Buchungen ohne Beleg?“.
   Der Assistent kennt die Tabellen und Felder, die Sie sehen dürfen, und Ihr Menü; er antwortet mit einer Erklärung,
   einer Anleitung mit Links auf die passenden Seiten oder einer Rückfrage mit Antwortknöpfen. Über der Antwort sehen
-  Sie, was er dafür nachgeschaut hat. Er sieht keine Datensätze und ändert nichts. Frühere Sitzungen öffnen Sie unter
-  **Sitzungen** wieder; sie gehören zur App, in der Sie sie begonnen haben.
+  Sie, was er dafür nachgeschaut hat. Er zählt auch Datensätze und ermittelt Kennzahlen, z. B. „Wie viele offene
+  Rechnungen sind älter als 30 Tage?“, und zeigt das Ergebnis als **Karte** mit der Zahl und dem Knopf **In der
+  Datenansicht öffnen**, der die Liste gleich gefiltert öffnet. Datensätze selbst sieht er nicht, und er ändert nichts.
+  Bei Tabellen mit Personendaten nennt er kleine Anzahlen nur ungefähr („weniger als 5“); die genaue Zahl steht auf
+  der Karte. Frühere Sitzungen öffnen Sie unter **Sitzungen** wieder; sie gehören zur App, in der Sie sie begonnen
+  haben. Ist eine Sitzung sehr lang geworden, bittet Sie der Assistent, ein neues Gespräch zu beginnen.
 - Das **Dashboard** ist die Startseite. Die Kacheln (Widgets) stehen in zwei Spalten, die unabhängig voneinander
   nach unten wachsen; breite Kacheln folgen darunter über die volle Breite. Welche Kacheln Sie sehen, legt die
   Administration über Ihre Rolle fest; dazu können Kacheln aus Plugins kommen, z. B. *Lager: Mindestbestand* – sie tragen darunter das Etikett „Plugin: …“, wie auch Seiten aus Plugins unter ihrem Titel; Kacheln eines Plugins erscheinen nur in der App, zu der das Plugin gehört. **Anordnen** können Sie sie selbst: **„Dashboard anpassen“** (oben rechts)

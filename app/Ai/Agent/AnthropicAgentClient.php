@@ -11,6 +11,7 @@ use App\Ai\Agent\Blocks\TextBlock;
 use App\Ai\Agent\Blocks\ToolResultBlock;
 use App\Ai\Agent\Blocks\ToolUseBlock;
 use App\Ai\AiConfig;
+use App\Ai\AiPurpose;
 use App\Exceptions\BusinessRuleException;
 use App\Reports\Assistant\AnthropicAssistantClient;
 use stdClass;
@@ -25,11 +26,21 @@ final class AnthropicAgentClient implements AgentClient
 {
     private const string FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 
+    private ?AiPurpose $purpose = null;
+
     public function __construct(private readonly AiConfig $config) {}
+
+    public function withPurpose(AiPurpose $purpose): static
+    {
+        $copy = clone $this;
+        $copy->purpose = $purpose;
+
+        return $copy;
+    }
 
     public function model(): string
     {
-        return $this->config->model();
+        return $this->config->model($this->purpose);
     }
 
     public function turn(array $system, array $tools, array $messages): AgentReply

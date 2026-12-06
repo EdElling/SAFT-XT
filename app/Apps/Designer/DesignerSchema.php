@@ -31,6 +31,8 @@ final class DesignerSchema
                 'label' => TableProposalSchema::translations(),
                 'description' => TableProposalSchema::translations(),
                 'icon' => ['type' => 'string'],
+                // Personenbezogen (B-215, Nr. 62).
+                'personal' => ['type' => 'boolean'],
                 'fields' => ['type' => 'array', 'items' => TableProposalSchema::field()],
                 // Tabellenregeln als Text, z. B. „ende >= beginn“.
                 'rules' => ['type' => 'array', 'items' => ['type' => 'string']],

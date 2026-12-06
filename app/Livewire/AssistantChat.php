@@ -156,6 +156,7 @@ final class AssistantChat extends Component
     {
         $entries = [];
         $steps = [];
+        $cards = [];
         $messages = $session->messages()->get();
 
         foreach ($messages as $i => $message) {
@@ -171,6 +172,13 @@ final class AssistantChat extends Component
             if ($message->role === AgentMessage::USER) {
                 if (($agent->blocks[0] ?? null) instanceof TextBlock) {
                     $entries[] = ['role' => 'user', 'text' => $agent->text()];
+                }
+
+                // Karten der Werkzeugergebnisse (Nr. 53): die Antwort setzt sie über ihre Kennung ein.
+                foreach ($agent->toolResults() as $result) {
+                    if (isset($result->meta['card']['id'])) {
+                        $cards[(string) $result->meta['card']['id']] = $result->meta['card'];
+                    }
                 }
 
                 continue;
@@ -191,7 +199,7 @@ final class AssistantChat extends Component
 
             $entries[] = array_filter([
                 'role' => 'assistant',
-                'html' => $text === '' ? null : $this->assistant()->html($user, $text),
+                'html' => $text === '' ? null : $this->assistant()->html($user, $text, $cards),
                 'steps' => self::counted($steps),
                 'question' => $ask?->input['question'] ?? null,
                 'options' => $ask === null ? null : array_values(array_map('strval', (array) ($ask->input['options'] ?? []))),

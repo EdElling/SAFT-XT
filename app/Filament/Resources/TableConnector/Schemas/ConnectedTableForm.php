@@ -186,6 +186,11 @@ class ConnectedTableForm
                     ->afterStateUpdated(fn (Set $set, mixed $state): mixed => $set('menu_group', app(DataMenu::class)->defaultGroup(filled($state) ? (int) $state : null))),
                 MenuGroupSelect::make(app: fn (Get $get): mixed => $get('app_id'))
                     ->visibleOn('create'),
+                // Personenbezogen (B-215, Nr. 62), wie im Table-Designer.
+                Toggle::make('is_personal')
+                    ->label(__('tables.form.personal'))
+                    ->helperText(__('tables.form.personal_help'))
+                    ->visibleOn('edit'),
                 Toggle::make('export_enabled')
                     ->label(__('tables.form.export_enabled'))
                     ->helperText(__('tables.form.export_enabled_help'))

@@ -19,6 +19,8 @@ return [
         'schema' => 'Modèle de données lu',
         'pages' => 'Menu lu',
         'validate' => 'Condition vérifiée',
+        'record_count' => 'Enregistrements comptés',
+        'record_statistics' => 'Indicateurs déterminés',
     ],
     'work' => [
         'answer' => 'Réponse rédigée',
@@ -27,5 +29,11 @@ return [
     'errors' => [
         'limit' => 'L’assistant a atteint la limite pour cette question. Veuillez la préciser ou la diviser.',
         'busy' => 'L’assistant travaille encore sur la dernière question.',
+        'budget' => 'Cette conversation a atteint son budget. Veuillez commencer une nouvelle conversation.',
+    ],
+    'cards' => [
+        'at_most' => 'au plus :count',
+        'open' => 'Ouvrir dans la vue des données',
+        'no_link' => 'Cette condition ne peut pas être ouverte comme filtre.',
     ],
 ];

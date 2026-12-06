@@ -61,6 +61,10 @@ final class SchemaMarkdown
             $lines[] = '*Inactive (hidden from users).*';
         }
 
+        if (! empty($table['personal'])) {
+            $lines[] = '*Personal data: AI models see small counts only as “fewer than n” and no field values.*';
+        }
+
         if (! empty($table['description'])) {
             $lines[] = self::label($table['description']);
         }

@@ -54,6 +54,7 @@ class CustomTable extends BaseCustomTable
         'allow_create' => false,
         'allow_update' => false,
         'allow_delete' => false,
+        'is_personal' => false,
     ];
 
     /** Schreibende Aktionen, die angebundene Tabellen je Tabelle freischalten. */
@@ -191,6 +192,15 @@ class CustomTable extends BaseCustomTable
     public function fields(): HasMany
     {
         return $this->hasMany(CustomField::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
+     * Personenbezogen (B-215, ARCHITECTURE Nr. 62): Die Tabelle beschreibt Personen; der Projektor zeigt einem
+     * KI-Modell kleine Anzahlen nur als „weniger als n“ und keine Feldwerte.
+     */
+    public function isPersonal(): bool
+    {
+        return (bool) $this->is_personal;
     }
 
     /**

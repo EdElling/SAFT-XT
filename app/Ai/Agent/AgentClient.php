@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Ai\Agent;
 
+use App\Ai\AiPurpose;
+
 /**
  * Vertrag des Anbieters für den Assistenten (ARCHITECTURE Nr. 57, AI_AGENTS.md V1): eine Anfrage mit Systemteilen,
  * Werkzeugen und Verlauf im neutralen Nachrichtenmodell, eine Antwort mit Text und Werkzeugaufrufen. Die Schleife treibt
@@ -13,6 +15,9 @@ namespace App\Ai\Agent;
 interface AgentClient
 {
     public function model(): string;
+
+    /** Dieselbe Verbindung für einen Zweck (B-128): bestimmt das Modell nach den KI-Einstellungen. */
+    public function withPurpose(AiPurpose $purpose): static;
 
     /**
      * @param  list<array{text: string, cache?: bool}>  $system  unveränderliche Teile zuerst; „cache“ ist ein Hinweis

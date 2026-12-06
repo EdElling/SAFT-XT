@@ -145,6 +145,12 @@ The tab **Assistant · Data** behind the **?** button only appears when AI is se
 permission *AI assistant: work with data* in the current app. The permission applies per app: if you switch the app, the
 tab may be missing. Ask the administration.
 
+### The assistant writes “fewer than 5”, but the card shows an exact number.
+
+That is intended. For tables with personal data (marked as *Personal data* in the setup) the AI model sees small
+counts only roughly, so that it learns as little as possible about individual people. SAFT determines the exact number
+for you and shows it on the card; with **Open in the data view** you see the records themselves.
+
 ## Records and lists
 
 ### No lines appear below an order.

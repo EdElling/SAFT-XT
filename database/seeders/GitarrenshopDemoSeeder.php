@@ -103,6 +103,8 @@ class GitarrenshopDemoSeeder extends Seeder
             ['gitarren_belege', 'offen', $t('Offen (CHF)', 'Open (CHF)', 'Ouvert (CHF)', 'Aperto (CHF)'), 'summe - bezahlt', $money],
         ]);
         $this->demoFieldDescriptions($this->fieldDescriptions());
+        // Personenbezogen (B-215).
+        $this->demoPersonalTables(['gitarren_kunden']);
         $this->reports($group);
         $this->submenus($group);
         $this->role();

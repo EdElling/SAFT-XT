@@ -23,7 +23,7 @@
         },
         "icon": "heroicon-o-musical-note",
         "prefix": "musikschule",
-        "version": "1.10",
+        "version": "1.11",
         "interface_version": 1,
         "manual": [],
         "saft_min": "0.12.0"
@@ -840,6 +840,7 @@
             },
             "icon": "heroicon-o-user-group",
             "is_active": true,
+            "personal": true,
             "export_enabled": true,
             "import_enabled": true,
             "fields": [
@@ -1850,6 +1851,7 @@
             },
             "icon": "heroicon-o-user",
             "is_active": true,
+            "personal": true,
             "export_enabled": true,
             "import_enabled": true,
             "fields": [
@@ -3845,6 +3847,7 @@
             },
             "icon": "heroicon-o-academic-cap",
             "is_active": true,
+            "personal": true,
             "export_enabled": true,
             "import_enabled": true,
             "fields": [
