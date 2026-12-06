@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 06.12.2026 (B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 60) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 06.12.2026 (B-215 Kennzeichnung „personenbezogen“: Nr. 61, Verweise bei Nr. 53 und 55; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 61) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -1173,7 +1173,7 @@ durch Nr. n“ markiert.
     `Card::url()` löst den Verweis mit den aktuellen Rechten auf: Sprunglink `?where=` nur für eine ganz übersetzbare
     Auswahl, sonst `null` bis zur eingefrorenen Trefferliste (P1a.2). `record.search` und `record.count` liefern die
     Karte Trefferliste, `record.get` die Karte Datensatz, `record.statistics` keine. Projektor und Schwelle für kleine
-    Anzahlen kommen wie vorgesehen mit A1 bzw. B-215.
+    Anzahlen kommen wie vorgesehen mit A1 bzw. B-215 (entschieden in Nr. 61, umgesetzt mit A1 Teil 2).
     *Nachtrag P1a.2* (06.12.2026, EdElling/SAFT-XT-planung#176): Karten `Card::preview()` und `Card::instance()`;
     `Card::url()` führt auf die Instanzseite bzw. mit Auswahl auf `?process=` (Nr. 52, Abweichung 11). Die Sicht
     **Protokoll** ist `process_steps`: je Treffer und Block Befehl, Zustand, Dauer und bei Fehlern Code und Feld,
@@ -1220,7 +1220,7 @@ durch Nr. n“ markiert.
     fallen. *Folge:* Bis Stufe 2 enthalten Sitzungen keine Datensatzwerte (Nr. 53); Prompt-Caching wirkt voll, die
     Fläche für eingeschleusten Text bleibt klein. Unscharfe Suche in Freitext, das Erklären eines Datensatzes und das
     Lesen von Dokumenten brauchen Stufe 3. Die Schwelle für kleine Anzahlen auf Stufe 1 braucht eine Kennzeichnung
-    „personenbezogen“ (B-215, EdElling/SAFT-XT-planung#165, vor A1 zu entscheiden). Neue Einstellungen kommen in die
+    „personenbezogen“ (B-215, EdElling/SAFT-XT-planung#165; entschieden in Nr. 61). Neue Einstellungen kommen in die
     Tabelle des Sysadmin-Handbuchs.
 
 56. **Der Assistent handelt als die Person; Rechte prüft der Befehl** (04.12.2026, B-051, AI_AGENTS.md §9
@@ -1296,3 +1296,30 @@ durch Nr. n“ markiert.
     `tests/Fixtures/app-scoped-models.json` mit Meta-Test und Sicherheitsfällen (`AppBoundaryTestCase`), App-Rechte
     gelten bei mehreren Apps nur noch in der App der Rolle (Hinweis im Systemprotokoll und in den Release-Notes);
     Plugin-API unverändert.
+
+61. **„Personenbezogen“ je Feld; die Schwelle für kleine Anzahlen sitzt im Projektor** (06.12.2026, B-215,
+    EdElling/SAFT-XT-planung#165, AI_AGENTS.md §5.2 und Frage 1; ergänzt Nr. 53 und 55; umgesetzt mit A1 Teil 2,
+    v0.15.0). Gekennzeichnet wird **je Feld** (`custom_fields.is_personal`), auch bei angebundenen Tabellen; eine
+    Tabelle gilt als **personenbezogen**, wenn mindestens eines ihrer aktiven Felder es ist. Die Systemspalten
+    (erstellt/geändert von) zählen nicht mit. Es kennzeichnet, wer die Struktur der Tabelle bearbeiten darf, im
+    Table-Designer neben der Feldbeschreibung (B-172); der Tabellen-Assistent und der App-Designer schlagen die
+    Kennzeichnung vor, Felder vom Typ „Benutzer“ sind beim Anlegen vorbelegt, die Demo-Apps sind gekennzeichnet. In
+    `saft-schema/1` und `saft-app/1` steht sie als optionaler Schlüssel `personal: true` je Feld (additiv; ältere
+    Fassungen ignorieren ihn). Durchgesetzt wird sie an **einer** Stelle, im Projektor der Modell-Sicht (Nr. 53):
+    (1) Bei einer personenbezogenen Tabelle sieht das Modell eine Anzahl von 1 bis unter der **Schwelle** als
+    „weniger als n“; 0 und Anzahlen ab der Schwelle bleiben genau. Das gilt für jede Anzahl von Datensätzen, also
+    auch für Füllgrad, Anzahl verschiedener Werte und Verteilung in `record.statistics` und für die Zahlen einer
+    Vorschau. (2) Wertebereiche (`min`, `max`) eines personenbezogenen Felds gelten für das Modell als Stufe 3 und
+    fallen unterhalb davon weg. Die Schwelle ist eine **Einstellung** bei den KI-Einstellungen (Datenbank, keine
+    `.env`), Vorgabe 5, 0 schaltet sie aus. Die Person sieht auf ihrer Karte immer die genaue Zahl. Das
+    Ausgabeschema eines Befehls kennzeichnet Anzahlen mit `x-count` und Feldwerte mit `x-field-value`; der Befehl
+    nennt die Tabelle im Ergebnis und filtert weiterhin nie selbst. *Warum:* Je Tabelle wäre zu grob, denn der
+    kleinste Wert eines Geburtsdatums verrät eine Person auch bei vielen Datensätzen; nur je Feld liesse offen, wann
+    Anzahlen geschützt werden. Eine Quelle (das Feld) statt zweier Kennzeichnungen vermeidet Widersprüche. 0 bleibt
+    genau, weil „keine Buchung ohne Beleg“ die häufigste nützliche Antwort ist. Eine Einstellung statt eines festen
+    Werts, weil Organisationen unterschiedliche Vorgaben haben. *Folge:* Die Schwelle mindert das Risiko, sie
+    anonymisiert nicht: Über Differenzen mehrerer Zählungen lassen sich Einzelwerte weiterhin erschliessen; das
+    steht im Administrator- und Sysadmin-Handbuch. `x-count` und `x-field-value` gehören zum Befehlsvertrag, die
+    Plugin-API bekommt mit der Umsetzung eine neue Version. Migration für `custom_fields.is_personal`. Die
+    Kennzeichnung ist Grundlage für ein späteres Löschkonzept (Nr. 18) und für Hinweise beim Export und im Portal;
+    beides ist nicht Teil dieses Entscheids.

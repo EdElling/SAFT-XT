@@ -1,6 +1,6 @@
 # Architektur-Review: Voraussetzungen für KI-Agenten in SAFT XT
 
-Stand: 27.11.2026, nachgeführt 05.12.2026 (V15 Feldbeschreibung umgesetzt, B-172; A1 für v0.15.0 eingeplant, nach P1a.1 und P1a.2, PROCESSES.md §15) und 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146; Begriffe im Text angeglichen, Abschnitt 13 „Profile“ mit ARCHITECTURE Nr. 51; Auswahlsprache Nr. 52, Sichten eines Ergebnisses Nr. 53, Reihenfolge der Etappen in PROCESSES.md §15, Grundsätze als Nr. 54 bis 57, Anforderungen des Modus Gestalten in 13.8) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
+Stand: 27.11.2026, nachgeführt 06.12.2026 (Frage 1 entschieden: Kennzeichnung „personenbezogen“ je Feld, Schwelle im Projektor, ARCHITECTURE Nr. 61, B-215) und 05.12.2026 (V15 Feldbeschreibung umgesetzt, B-172; A1 für v0.15.0 eingeplant, nach P1a.1 und P1a.2, PROCESSES.md §15) und 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146; Begriffe im Text angeglichen, Abschnitt 13 „Profile“ mit ARCHITECTURE Nr. 51; Auswahlsprache Nr. 52, Sichten eines Ergebnisses Nr. 53, Reihenfolge der Etappen in PROCESSES.md §15, Grundsätze als Nr. 54 bis 57, Anforderungen des Modus Gestalten in 13.8) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
 
 > **Nachgeführt 04.12.2026 (#146):** B-142 ist zur Prozess-Engine mit Befehlskatalog erweitert worden
 > ([PROCESSES.md](PROCESSES.md)). Der Text unten ist darauf angeglichen: (1) Die Werkzeugschicht (V2) wird aus dem
@@ -223,6 +223,13 @@ Anbieter und Region (`AI_INFERENCE_GEO`) und Aufbewahrungsfrist für Sitzungen. 
 Zählung mit einem Treffer über ein Namensfeld) sind eine Grauzone; die Werkzeuge runden oder unterdrücken Anzahlen
 unter einer Schwelle nur dort, wo die Tabelle personenbezogen markiert ist (Frage 1 in Abschnitt 11).
 
+**Entschieden 06.12.2026 (ARCHITECTURE Nr. 61, B-215):** Gekennzeichnet wird je Feld (`is_personal`, in
+`saft-schema/1` und `saft-app/1` als `personal: true`); eine Tabelle ist personenbezogen, wenn eines ihrer aktiven
+Felder es ist. Der Projektor zeigt dem Modell bei personenbezogenen Tabellen Anzahlen von 1 bis unter der Schwelle als
+„weniger als n“ (0 bleibt genau), auch in `record.statistics` und in Vorschauen; `min`/`max` personenbezogener Felder
+gelten als Stufe 3. Die Schwelle ist eine KI-Einstellung, Vorgabe 5, 0 = aus. Die Person sieht auf der Karte die
+genaue Zahl. Die Schwelle mindert, sie anonymisiert nicht (Differenzen mehrerer Zählungen). Umgesetzt mit A1 Teil 2.
+
 ### 5.3 Drei Wege ohne Datensätze
 
 | Weg | Was er leistet | Grenze | Einordnung |
@@ -363,7 +370,7 @@ nutzt der Agent nur in einem freigegebenen Vorschlag (Frage 13, entschieden).
 | `pages` (Menü der Person mit Adressen, Sprunglink mit Filterdefinition) | 0 | `HelpAssistant::menu()`, `DynamicDataPage::urlFor()` + V5 | – |
 | `validate(kind, definition)` (Filter, Formel, Lauf, Regel) | 0 | `FormulaCheck`, `DefinitionResolver`, `ProcessValidator` | – |
 | `process.list`, `propose_process(definition)` (Art `run`, `process` oder `rule`) | 0 | B-142; der Vorschlag ist das einzige „schreibende“ Werkzeug und schreibt nichts (V3) | – |
-| `record.count(definition)`, `record.statistics(table, fields)` (Anzahl, Füllgrad, Min/Max, Anzahl verschiedener Werte, Verteilung über Auswahlwerte) | 1 | `ReportRunner::run()` mit einer `ReportDefinition` ohne Speichern | Schwelle für kleine Anzahlen bei personenbezogenen Tabellen (Frage 1) |
+| `record.count(definition)`, `record.statistics(table, fields)` (Anzahl, Füllgrad, Min/Max, Anzahl verschiedener Werte, Verteilung über Auswahlwerte) | 1 | `ReportRunner::run()` mit einer `ReportDefinition` ohne Speichern | Schwelle für kleine Anzahlen bei personenbezogenen Tabellen, Wertebereiche personenbezogener Felder Stufe 3 (Frage 1, Nr. 61) |
 | `process.preview(run, params)` | 1 | B-142 Vorschau | Zahlen und Summen, keine Treffer |
 | `match_document(file, table, rule)` | 1 | 5.4 | Anzahl Kandidaten und Güte |
 | `report.run(id)` | 3 (Zeilen) oder 1 (nur Summen) | gespeicherte Auswertung mit Recht | Zeilen begrenzt |
@@ -699,7 +706,7 @@ Vorschläge für `docs/ARCHITECTURE.de.md`/`.md` Abschnitt 10, Nummern folgen de
 |---|---|---|
 | Datenmodell zu dünn für die Übersetzung (fehlende Feldbeschreibungen, kryptische Namen) | mittel; in der Variante ohne Daten die Hauptfehlerquelle | V15 Feldbeschreibungen, Tabellen-Assistent schlägt sie vor; Rückfragen des Modells; `statistics` zum Verifizieren |
 | Vorschau wird ohne Prüfung freigegeben („Klick-Müdigkeit“) | mittel | Vorher/Nachher und Einstufung; heikle Aktionen (löschen, versenden, Nummern vergeben) hervorgehoben und einzeln bestätigt; Rücknahme (V7) |
-| Kleine Anzahlen auf Stufe 1 verraten Einzelwerte | gering | Schwelle für personenbezogen markierte Tabellen (Frage 1) |
+| Kleine Anzahlen auf Stufe 1 verraten Einzelwerte | gering | Schwelle im Projektor für Tabellen mit personenbezogenen Feldern (Nr. 61); mindert, anonymisiert nicht |
 | Stufe 3 in der Cloud wird freigeschaltet, ohne die Folgen zu kennen | mittel für die Akzeptanz | ab Werk aus, an Anbieter gekoppelt, Hinweistext, Sysadmin-Handbuch, Aufbewahrungsfrist |
 | Lokales Modell zu schwach für Werkzeugaufrufe | hoch bei kleinen Modellen | Eignungstest, Fähigkeitsprofil, Korrekturrunden, kleinere Werkzeuglisten; Erwartung im Sysadmin-Handbuch (GPU-Rechner) |
 | Kosten: Werkzeugschleifen sind teurer als eine Anfrage | gering ohne Daten (kleine Anfragen, volles Caching); mittel auf Stufe 3 | Token-Budget je Person und Sitzung, Modell je Assistent |
@@ -711,7 +718,11 @@ Vorschläge für `docs/ARCHITECTURE.de.md`/`.md` Abschnitt 10, Nummern folgen de
 
 1. **Stufe 1 und kleine Anzahlen:** Reicht eine Schwelle (z. B. unter 5 → „wenige“) für Tabellen, die als
    personenbezogen markiert sind, oder braucht es eine Markierung je Feld? Wer markiert (Table-Designer, App)?
-   **Offen, vor A1 zu entscheiden:** B-215 (EdElling/SAFT-XT-planung#165); die Schwelle sitzt im Projektor (Nr. 53).
+   **Entschieden 06.12.2026 (ARCHITECTURE Nr. 61, B-215, EdElling/SAFT-XT-planung#165):** Kennzeichnung je Feld,
+   die Tabelle ist personenbezogen, wenn ein aktives Feld es ist. Es kennzeichnet, wer die Tabellenstruktur
+   bearbeitet; Tabellen-Assistent und App-Designer schlagen vor, Felder vom Typ „Benutzer“ sind vorbelegt. Schwelle
+   als KI-Einstellung (Vorgabe 5, 0 = aus) im Projektor, auch für `record.statistics`; `min`/`max`
+   personenbezogener Felder gelten als Stufe 3. Umsetzung mit A1 Teil 2 (v0.15.0).
 2. **Höchststufe:** je Installation (Vorschlag), zusätzlich je App, oder je Rolle? Koppelung „Stufe 3 nur lokal“ als
    Vorgabe mit Übersteuerung durch den Super-Admin? **Entschieden 04.12.2026 (Nr. 55):** Die Höchststufe gehört
    zum Anbieter-Eintrag, begrenzt durch eine Obergrenze je Installation; je App später über die Kette aus Nr. 51,

@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 6 December 2026 (B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 60) · For: core development, plugin development, AI agents
+As of: 6 December 2026 (B-215 “personal data” marker: no. 61, references in nos. 53 and 55; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 61) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -1127,7 +1127,7 @@ no. n".
     reference with the current permissions: jump link `?where=` only for a fully translatable selection, otherwise
     `null` until the frozen hit list (P1a.2). `record.search` and `record.count` return the card hit list, `record.get`
     the card record, `record.statistics` none. Projector and threshold for small counts come with A1 and B-215 as
-    planned.
+    planned (decided in no. 61, implemented with A1 part 2).
     *Addendum P1a.2* (06.12.2026, EdElling/SAFT-XT-planung#176): Cards `Card::preview()` and `Card::instance()`;
     `Card::url()` leads to the instance page or, with a selection, to `?process=` (no. 52, deviation 11). The
     **protocol** view is `process_steps`: per hit and block command, state, duration and on errors code and field,
@@ -1173,7 +1173,7 @@ no. n".
     and visible. *Consequence:* up to level 2 sessions contain no record values (no. 53); prompt caching works fully,
     the surface for injected text stays small. Fuzzy search in free text, explaining a record and reading documents
     need level 3. The threshold for small counts at level 1 needs a “personal data” marker (B-215,
-    EdElling/SAFT-XT-planung#165, to be decided before A1). New settings go into the table of the sysadmin guide.
+    EdElling/SAFT-XT-planung#165; decided in no. 61). New settings go into the table of the sysadmin guide.
 
 56. **The assistant acts as the person; the command checks permissions** (4 December 2026, B-051, AI_AGENTS.md §9
     proposal 3; implemented from A1). Every command the assistant calls runs as the operating person in their app,
@@ -1247,3 +1247,28 @@ no. n".
     (roles until A2, page "Apps" until A4), inventory `tests/Fixtures/app-scoped-models.json` with a meta test and
     security cases (`AppBoundaryTestCase`), with several apps app permissions apply only in the app of the role (note
     in the system log and the release notes); plugin API unchanged.
+
+61. **“Personal data” per field; the threshold for small counts sits in the projector** (6 December 2026, B-215,
+    EdElling/SAFT-XT-planung#165, AI_AGENTS.md §5.2 and question 1; adds to nos. 53 and 55; implemented with A1
+    part 2, v0.15.0). The marker is set **per field** (`custom_fields.is_personal`), also for connected tables; a
+    table counts as **personal** when at least one of its active fields is. The system columns (created/updated by)
+    do not count. Whoever may edit the structure of the table sets the marker, in the table designer next to the
+    field description (B-172); the table assistant and the app designer propose it, fields of type "user" are
+    preset when created, the demo apps are marked. In `saft-schema/1` and `saft-app/1` it is the optional key
+    `personal: true` per field (additive; older versions ignore it). It is enforced in **one** place, the projector
+    of the model view (no. 53): (1) for a personal table the model sees a count from 1 up to below the
+    **threshold** as "fewer than n"; 0 and counts from the threshold on stay exact. This applies to every count of
+    records, so also to fill rate, number of distinct values and distribution in `record.statistics` and to the
+    numbers of a preview. (2) Value ranges (`min`, `max`) of a personal field count as level 3 for the model and are
+    dropped below it. The threshold is a **setting** in the AI settings (database, not `.env`), default 5, 0 turns
+    it off. The person always sees the exact number on their card. The output schema of a command marks counts with
+    `x-count` and field values with `x-field-value`; the command names the table in the result and still never
+    filters itself. *Why:* per table would be too coarse, because the smallest value of a date of birth reveals a
+    person even among many records; per field alone would leave open when counts are protected. One source (the
+    field) instead of two markers avoids contradictions. 0 stays exact because "no booking without a receipt" is the
+    most common useful answer. A setting rather than a fixed value because organisations have different
+    requirements. *Consequence:* the threshold reduces the risk, it does not anonymise: differences between several
+    counts can still reveal single values; the administrator and sysadmin guides say so. `x-count` and
+    `x-field-value` belong to the command contract; the plugin API gets a new version with the implementation.
+    Migration for `custom_fields.is_personal`. The marker is the basis for a later deletion concept (no. 18) and
+    for notes on export and in the portal; neither is part of this decision.
