@@ -192,7 +192,10 @@ class ProcessDefinitionResourceTest extends ProcessTestCase
 
         $instance = ProcessInstance::query()->sole();
         $page->assertRedirect(ProcessInstanceResource::getUrl('view', ['record' => $instance]));
-        $this->assertSame(['stichtag' => '2026-12-06', 'gebuehr' => '7'], $instance->params);
+        // JSON-Spalte: MySQL ordnet die Schlüssel um, darum sortiert vergleichen.
+        $params = (array) $instance->params;
+        ksort($params);
+        $this->assertSame(['gebuehr' => '7', 'stichtag' => '2026-12-06'], $params);
         $this->assertSame(ProcessInstance::RUNNING, $instance->status);
     }
 

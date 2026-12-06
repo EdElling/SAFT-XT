@@ -46,7 +46,10 @@ class ProcessRunTest extends ProcessTestCase
         $this->assertSame([1, '2026-12-06', '5.00'], [$this->value('R-1', 'mahnstufe'), $this->value('R-1', 'gemahnt_am')?->format('Y-m-d'), (string) $this->value('R-1', 'gebuehr')]);
         $this->assertSame(3, $this->value('R-2', 'mahnstufe'));
         $this->assertSame(0, $this->value('R-4', 'mahnstufe'));
-        $this->assertSame(['processed' => 2, 'records' => 2, 'notifications' => 1], array_intersect_key($instance->counter(), array_flip(['processed', 'records', 'notifications'])));
+        // JSON-Spalte: MySQL ordnet die Schlüssel um, darum sortiert vergleichen.
+        $counters = array_intersect_key($instance->counter(), array_flip(['processed', 'records', 'notifications']));
+        ksort($counters);
+        $this->assertSame(['notifications' => 1, 'processed' => 2, 'records' => 2], $counters);
 
         $notifications = $this->admin->notifications()->get();
         $this->assertCount(1, $notifications->filter(fn ($n): bool => ($n->data['title'] ?? '') === 'Rechnung R-2: dritte Mahnung'));
@@ -62,7 +65,9 @@ class ProcessRunTest extends ProcessTestCase
         $steps = ProcessStep::query()->where('process_instance_id', $instance->id)->get();
         $this->assertSame(['auswahl', 'je_rechnung', 'mahnen', 'melden'], $steps->pluck('block')->unique()->sort()->values()->all());
         $this->assertStringNotContainsString('R-1', $steps->toJson());
-        $this->assertSame(['count' => 2, 'hidden' => 0], $steps->firstWhere('block', 'auswahl')->output);
+        $output = (array) $steps->firstWhere('block', 'auswahl')->output;
+        ksort($output);
+        $this->assertSame(['count' => 2, 'hidden' => 0], $output);
     }
 
     public function test_deselected_hits_are_skipped(): void

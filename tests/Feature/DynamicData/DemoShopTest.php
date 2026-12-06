@@ -68,7 +68,7 @@ class DemoShopTest extends DynamicDataTestCase
 
         $this->assertSame(['Shop (Demo)', null], [$group->fresh()->getTranslation('label', 'de'), $group->fresh()->system_key]);
         $this->assertSame(4, Menu::query()->where('parent_id', $group->id)->where('route', DataMenu::ROUTE)->count());
-        $this->assertSame(1, Menu::query()->whereNull('parent_id')->whereNull('route')->whereNull('url')->count() - 1, 'Neben der Administration nur die Shop-Gruppe.');
+        $this->assertSame(1, Menu::query()->whereNull('parent_id')->whereNull('route')->whereNull('url')->whereNull('system_key')->count(), 'Neben den Systemgruppen (Administration, Automatisierung) nur die Shop-Gruppe.');
     }
 
     private function revenueWithoutCancelled(): float
