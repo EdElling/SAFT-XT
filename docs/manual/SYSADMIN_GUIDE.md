@@ -86,6 +86,12 @@ Notes:
   separate apps is then done in the interface (see
   [Administrator guide, chapter 15](ADMIN_GUIDE.md#15-apps-business-applications)). The menu entry “App settings” has
   been called “Global settings” since then.
+- **Runs (from 0.15):** `php artisan migrate` creates the tables `process_definitions`, `process_versions`,
+  `process_instances` and `process_steps` (migrations 118–121), the app permission *Processes: manage* (122) and the
+  system menu "Automation › Runs" (123). There are no new `.env` variables for this. A run processes its hits as the
+  job "Run" (see *Jobs* below), one transaction per hit; it does not accept more hits than `APP_DATA_BULK_MAX`. While
+  a run waits for its preview to be confirmed, no job runs; for now the instance waits without a deadline. See
+  [administrator guide, chapter 17](ADMIN_GUIDE.md#17-runs-automation).
 - **Documents (PDF):** SAFT generates PDFs with the library tc-lib-pdf (pure PHP, no external programs). For logos
   as PNG or GIF, PHP needs the extension `gd`. Letterheads, logos and house fonts are stored under
   `storage/app/private/documents` and are included in the ZIP of `db:backup`. SAFT stores converted fonts and reduced logos under `storage/framework/cache/pdf-fonts` and `pdf-logos`; they
@@ -270,7 +276,7 @@ abandoned job continues correspondingly later; without cron only while the page 
 most 15 seconds per request, always below PHP's `max_execution_time`. Result files are stored in
 `storage/app/private/work/<uuid>/` and deleted by the system task *Clean up jobs* (hourly). Failures are logged under
 their reference in `storage/logs/laravel.log` (entry `Arbeit fehlgeschlagen`). Actions such as export, import,
-documents or snapshot start a job and work along for up to `WORK_INLINE_BUDGET` seconds (default 10) within the
+documents, snapshot or a confirmed run start a job and work along for up to `WORK_INLINE_BUDGET` seconds (default 10) within the
 request; small amounts are done at once this way. Optional settings in `.env`: `WORK_INLINE_BUDGET` (10),
 `WORK_BROWSER_BUDGET` (15), `WORK_SCHEDULER_BUDGET` (50), `WORK_TAKEOVER_SECONDS` (30), `WORK_MAX_STALLS` (aborts of the
 same step until failure, 3), `WORK_RESULT_HOURS` (24), `WORK_STUCK_MINUTES` (when the dashboard warns, 10). All budgets
@@ -401,7 +407,7 @@ shows all available commands, `php artisan help <command>` the options of a comm
 | `php artisan db:seed --class=LagerDemoSeeder` | Warehouse demo (`lager_…`), group "Lager (Demo)" |
 | `php artisan db:seed --class=VertriebDemoSeeder` | Sales demo (`vertrieb_…`), own app "Sales (demo)" that uses the warehouse items through an interface; loads the warehouse demo first if missing. Resetting the warehouse data also resets the sales data |
 | `php artisan db:seed --class=GitarrenshopDemoSeeder` | Guitar shop demo (`gitarren_…`), own app "Guitar shop (demo)": income and expenses with VAT, receipts and payments with files, item images (placeholders), role "Gitarrenshop" with all permissions of the app. Receipt numbers as a number sequence per document type (`V-2026-001`, `E-2026-001`); run again, it converts an older installation with receipt numbers as text (the numbers stay) |
-| `php artisan db:seed --class=MusikschuleDemoSeeder` | Music school demo (`musikschule_…`), medium-sized app "Music school (demo)" with 21 tables, installed from the app definition `database/seeders/apps/musikschule.saft-app.json` (designed with the AI app designer): courses, lessons with attendance, rental instruments, semester invoices with payments, concerts, holidays; 5 reports, roles "Musikschule" and "Lehrperson" (with row access), one user per teacher `firstname.lastname@musikschule.example` (password from `DEMO_USER_PASSWORD`, otherwise random). Run again, it updates an installed older version of the app (as with *Update*, with a backup first) and adds the holidays. Needs a super admin (after `php artisan db:seed`) |
+| `php artisan db:seed --class=MusikschuleDemoSeeder` | Music school demo (`musikschule_…`), medium-sized app "Music school (demo)" with 21 tables, installed from the app definition `database/seeders/apps/musikschule.saft-app.json` (designed with the AI app designer): courses, lessons with attendance, rental instruments, semester invoices with payments, concerts, holidays; 5 reports, roles "Musikschule" and "Lehrperson" (with row access), one user per teacher `firstname.lastname@musikschule.example` (password from `DEMO_USER_PASSWORD`, otherwise random), the approved run "Dunning run" (from 1.10, startable by the role "Musikschule"). Run again, it updates an installed older version of the app (as with *Update*, with a backup first) and adds the holidays. Needs a super admin (after `php artisan db:seed`) |
 | `php artisan db:seed --class=ForschungDemoSeeder` | Internal research demo (`forschung_…`), group "Research (demo)" |
 
 Load demo data only on test and training systems (not with an installation using `--no-dev`). The demos first check

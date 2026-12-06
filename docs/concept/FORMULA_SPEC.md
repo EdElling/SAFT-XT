@@ -1,6 +1,6 @@
 # Spezifikation der Formelsprache
 
-Stand: 05.12.2026 (Kontext Auswahl gebaut, B-142 P1a.1, Abschnitt 16); 04.12.2026 (Assistent der Auswertungen filtert berechnete Spalten B-205; KI-Assistenten mit Ergebnis Datum B-206; Kontext Auswahl geplant, ARCHITECTURE Nr. 52, Abschnitt 16; Formeleditor B-209 E1 und E2; Felder des Haupt-Datensatzes B-166 E1 und E2; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs-, Zeilenrecht- und Auswahlkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
+Stand: 06.12.2026 (Kontext Prozess für Läufe, B-142 P1a.2, Abschnitt 17; Auswahl mit `param()` und `@name.feld`, Abschnitt 16); 05.12.2026 (Kontext Auswahl gebaut, B-142 P1a.1, Abschnitt 16); 04.12.2026 (Assistent der Auswertungen filtert berechnete Spalten B-205; KI-Assistenten mit Ergebnis Datum B-206; Kontext Auswahl geplant, ARCHITECTURE Nr. 52, Abschnitt 16; Formeleditor B-209 E1 und E2; Felder des Haupt-Datensatzes B-166 E1 und E2; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs-, Zeilenrecht- und Auswahlkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
 
 ## 1. Zweck und Geltung
 
@@ -11,6 +11,7 @@ SAFT hat **eine** Formelsprache mit **einem** Parser (`App\DynamicData\Formula\P
 | **Feld** | berechnete Felder des Table-Designers | PHP, exakte Dezimalarithmetik (bcmath) je Datensatz beim Speichern | `Formula\FormulaAnalyzer` (Prüfung), `Formula\Evaluator` |
 | **Auswertung** | berechnete Werte und Spalten in Auswertungen | SQL, die Datenbank rechnet je Zeile bzw. Gruppe | `Reports\ReportExpression` mit `Reports\Dialects` |
 | **Regel** (geplant, B-142) | Bedingungen und Werte von Regeln | PHP wie Feld, plus Datums- und Benutzerfunktionen | – |
+| **Prozess** (B-142 P1a.2) | Läufe `saft-process/1`: Vorgaben der Parameter, Bedingungen von `if`, Werte von Befehlen, Platzhalter in Mitteilungen (Abschnitt 17); die Auswahl von `select` ist Kontext Auswahl | PHP wie Feld bzw. streng wie Sammeländerung (Werte); feste Teile vorab eingesetzt | `Processes\ProcessExpressions`, `Processes\ProcessScope` |
 | **Auswahl** (B-142 P1a.1, Nr. 52) | Bedingung, die eine **Menge** bestimmt: `select` in Läufen und Prozessen, Zählen, Suchen, Sprunglink (Abschnitt 16) | Vorfilter als Abfrage über den Query Builder, Nachfilter in PHP; PHP ist die Referenz | `Selection\SelectionAnalyzer` (Prüfung, Klasse), `Selection\SelectionQuery`, `RowAccess\RowFilterCompiler`, `Formula\Evaluator::evaluateCondition()` |
 | **Zeilenrecht** (B-020 Z2a) | Einschränkung je Rolle und Tabelle (*sehen*, *ändern*): eine Bedingung, ob ein Datensatz zählt. Eine **Teilmenge** der Sprache (Abschnitt 13), gespeichert als Baum mit Feld-IDs | SQL über den Query Builder, kein Raw-SQL und kein Dialekt; ausgewählt heisst wahr | `RowAccess\RowFilterAnalyzer` (Prüfung), `RowAccess\RowFilterCompiler` |
 | **Sammeländerung** (B-133 S2) | Art „Formel“ der Sammeländerung: je Datensatz ein neuer Wert für ein Ganzzahl-, Dezimal-, Ja/Nein-, Datums- oder Datum-und-Uhrzeit-Feld (`BULK_EDIT.md` §12; Datum B-167). Der Ergebnistyp muss zum Feld passen (Abschnitt 4). Wie Feld, aber **streng**: Division durch 0 ist ein Fehler je Datensatz statt leer (auch innerhalb von `coalesce`; nur gerechnete Zweige zählen). Das **eigene Feld ist erlaubt** und meint den bisherigen Wert; berechnete Felder und Aggregate lesen den gespeicherten Stand vor der Änderung, Felder des Haupt-Datensatzes mit dem Zeilenrecht der Person (Abschnitt 15). Ein leeres Ergebnis lässt den Datensatz unverändert | PHP wie Feld, `Evaluator::evaluateStrict()` | `Bulk\BulkFormula` |
@@ -337,7 +338,7 @@ EdElling/SAFT-XT-planung#175). Matrix: Spalte *Auswahl* in Abschnitt 2; Fälle: 
 
 **Zweck:** Eine Auswahl ist eine Bedingung, die eine Menge von Datensätzen einer Grundtabelle bestimmt. Erlaubt ist
 die Sprache des Feldkontexts mit `today()` und `now()`, dazu `isblank()`, `exists()` und `user()` aus dem
-Zeilenrecht. `param()` und `@name.feld` kommen mit den Läufen (P1a.2). Bedingungen an einem einzelnen Datensatz
+Zeilenrecht. In Läufen kommen `param()` und `@name.feld` als feste Teile dazu (Abschnitt 17). Bedingungen an einem einzelnen Datensatz
 (`if`, `wait when`, Regeln) gehören nicht hierher; sie rechnet PHP.
 
 **Auswertung:** Die Bedingung wird an ihren obersten `and`-Gliedern geteilt (`SelectionAnalyzer`).
@@ -371,11 +372,59 @@ Zeilenrecht lesen (B-210). Bei Definitionen für alle liest die Bedingung ohne Z
 auf den deklarierten Tabellen (ARCHITECTURE Nr. 49, ab P2).
 
 **Zählen:** Ganz übersetzbar zählt eine Abfrage. Mit Nachfilter zählt `SelectionQuery::count()` genau, solange der
-Vorfilter höchstens `APP_DATA_BULK_MAX` Datensätze liefert, sonst „höchstens n“ (genau dann als Arbeit, P1a.2).
+Vorfilter höchstens `APP_DATA_BULK_MAX` Datensätze liefert, sonst „höchstens n“. Ein Lauf zählt in seiner Arbeit genau
+(`select`); Kennzahlen über einen Nachfilter als Arbeit sind B-224 (EdElling/SAFT-XT-planung#179).
 
 **Sprunglink:** `?where=<Formel>` an der Datenansicht öffnet eine vorübergehende Ansicht mit dem Filter „Auswahl“
 (`SelectionFilter`), nur für ganz übersetzbare Auswahlen und mit den Rechten der Person beim Öffnen; andere werden
-gemeldet (eingefrorene Trefferliste mit P1a.2).
+gemeldet. Die eingefrorene Trefferliste eines Laufs öffnet `?process=<uuid>` (Abschnitt 17).
 
 **Abgrenzung:** Die Filter der Auswertungen (`ReportDefinition::filters`) bleiben eine eigene Struktur mit eigener
 Bedeutung: „ungleich“ schliesst dort leere Werte ein, in der Formel ist `<>` mit leerer Seite 0.
+
+## 17. Kontext Prozess (B-142 P1a.2)
+
+Gebaut am 06.12.2026 (B-142 P1a.2, EdElling/SAFT-XT-planung#176; ARCHITECTURE Nr. 48, 49, 52; PROCESSES.md §6–8).
+Kein eigener Funktionsumfang in der Matrix: Ein Lauf verwendet die Sprache des Feldkontexts mit `today()` und `now()`
+und setzt vorher seine **festen Teile** ein. Die Klasse ist `ProcessExpressions`, die festen Teile kennt `ProcessScope`.
+
+**Feste Teile:** `param(name)` ist der Wert eines Parameters, `@name.feld` ein Feld des Datensatzes, den ein Befehl mit
+`as` angelegt hat, `@name` dessen Schlüssel. `ProcessScope::bind()` ersetzt sie vor dem Prüfen durch Literale ihres
+Typs (Datum, Zahl, Text, Ja/Nein). Damit gehen sie in der Auswahl in den Vorfilter wie ein fester Wert:
+`faellig_am < add_days(param(stichtag), -30)` ist ganz übersetzbar. Beim Prüfen der Definition stehen Platzhalter
+ihres Typs (`ProcessScope(placeholders: true)`); ein unbekannter Parameter oder eine unbekannte Variable ist ein
+Fehler mit Pfad. `today()` und `now()` sind der **Zeitpunkt der Instanz** (Start), für alle Schritte und Treffer
+gleich, auch wenn die Verarbeitung über Mitternacht läuft.
+
+| Stelle | Formel | Felder | Auswertung |
+|---|---|---|---|
+| `params[].default` | ohne Felder, z. B. `today()`, `add_days(today(), -30)`, `10` | keine | einmal beim Öffnen des Startdialogs bzw. beim Start |
+| `select.where` | Kontext Auswahl (Abschnitt 16), mit festen Teilen | Grundtabelle | Vor- und Nachfilter, **ohne** Zeilenrechte der startenden Person, nur auf deklarierten Tabellen (Nr. 49) |
+| `if.condition` | Bedingung wie Feldkontext | Felder des Treffers | `Evaluator::evaluateCondition()`; Text ohne Gross-/Kleinschreibung (Abschnitt 16, *Text*) |
+| `command.values` bei Zahl, Ja/Nein, Datum, Datum und Uhrzeit | Formel wie Sammeländerung, **streng** | Felder des Treffers, das Zielfeld meint seinen bisherigen Wert | `Evaluator::evaluateStrict()`: Division durch 0 ist ein Fehler je Treffer; Ergebnistyp muss zum Feld passen (Abschnitt 4) |
+| `command.values` bei Text, Auswahl, Verknüpfung, Benutzer | **einfacher Wert**: `'Text'`, Zahl, Feld des Treffers, `id`, `param(x)`, `@name`, `@name.feld` | wie links | ohne Rechnen; anderes ist ein Fehler („Hier ist nur ein einfacher Wert möglich“) |
+| `notify.title`, `notify.text` | Platzhalter `{{feld}}`, `{{@name.feld}}`, `{{param(x)}}` im Text je Sprache | Felder des Treffers | eingesetzt als Text, ohne Formel |
+
+**Stand des Treffers:** Je Treffer liest SAFT den Datensatz einmal, prüft seine Version gegen die Vorschau
+(`processes.hit_changed`) und rechnet alle Bedingungen und Werte dieses Durchgangs mit **diesem** Stand – auch nach
+einem `record.update` am Treffer im selben Durchgang. `mahnstufe + 1` und eine Bedingung `mahnstufe = 2` danach sehen
+also beide die Stufe vor dem Mahnen. Aggregate über Kind-Datensätze rechnen wie im Feldkontext mit dem gespeicherten
+Bestand, ohne Zeilenrechte (deklarierte Wirkung).
+
+**Leer:** wie überall (Abschnitt 5). Ein neues Feld ohne Wert ist leer, `mahnstufe < 3` ist dann nicht erfüllt; die
+Auswahl schreibt `isblank(mahnstufe) or mahnstufe < 3`, der Wert `coalesce(mahnstufe, 0) + 1`. Ein leeres Ergebnis
+eines Werts setzt das Feld leer (anders als die Sammeländerung, die den Datensatz dann unverändert lässt).
+
+**Nicht im Kontext Prozess** (Stand P1a.2): Felder des Haupt-Datensatzes `verknüpfung.feld` (sie läsen nach Abschnitt
+15 mit dem Zeilenrecht einer Person, ein Lauf handelt mit deklarierter Wirkung; abgelehnt mit „Felder des
+Haupt-Datensatzes … sind in Prozessen noch nicht möglich“), `user()` und `has_role()` (mit Z4 bzw. P2). Ausser in der
+Auswahl gibt es auch `isblank()`, `exists()` und Pfade nicht, wie im Feldkontext.
+
+**Klartext:** Die Zusammenfassung eines Laufs (`ProcessSummary`) zeigt feste Werte, Parameter mit ihrer Bezeichnung
+und `today()` in Worten und die Auswahl als „nach einer Bedingung“ mit der genauen Formel eingeklappt. Bedingungen und
+Formeln ganz in Worten sind B-222 (EdElling/SAFT-XT-planung#177).
+
+**Beispiel:** Der Mahnlauf der Musikschule-Demo (`MusikschuleDemoSeeder::dunningRun()`, App 1.10) verwendet alle
+Stellen: Vorgaben `today()` und `10`, Auswahl mit `param(stichtag)`, `isblank()` und einem berechneten Feld (`offen`),
+`if` mit `coalesce(mahnstufe, 0) = 2`, Werte `coalesce(mahngebuehr, 0) + param(gebuehr)` und `param(stichtag)`,
+Platzhalter `{{rechnungsnummer}}` in der Mitteilung.

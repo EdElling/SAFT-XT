@@ -8,12 +8,16 @@ use App\Apps\Definition\AppInstaller;
 use App\Apps\Update\ChangeExecutor;
 use App\Apps\Update\ChangePlanner;
 use App\Documents\Templates\TemplateFields;
+use App\DynamicData\CustomTableLookup;
 use App\Models\App;
 use App\Models\CustomTable;
 use App\Models\DocumentTemplate;
 use App\Models\DynamicRecord;
+use App\Models\ProcessDefinition;
 use App\Models\Role;
 use App\Models\User;
+use App\Processes\ProcessApproval;
+use App\Processes\ProcessFormat;
 use Database\Seeders\Concerns\SeedsDemoTables;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Validator;
@@ -40,6 +44,10 @@ use RuntimeException;
  * auch Stundenplan und Präsenz erfassen des Plugins „Musikschule: Planung“, die Rolle „Musikschule“ alle Plugin-Rechte.
  *
  * Feldbeschreibungen (1.9, B-172): Statuswerte, Datums- und Betragsfelder sagen in der App-Definition, was sie bedeuten.
+ *
+ * Mahnlauf (1.10, B-142 P1a.2): Die Rechnungen haben Mahnstufe, Gemahnt am und Mahngebühr; der Lauf „Mahnlauf“ selbst
+ * ist Beispiel der Demo und kommt aus diesem Seeder, nicht aus der App-Definition (PROCESSES.md P5). Er wird einmal
+ * angelegt und freigegeben, die Rolle „Musikschule“ darf ihn starten; eine vorhandene Definition bleibt unverändert.
  */
 class MusikschuleDemoSeeder extends Seeder
 {
@@ -49,6 +57,12 @@ class MusikschuleDemoSeeder extends Seeder
     public const string INVOICE_TEMPLATE = '8b6e2d94-1f3a-4c7e-a05d-6e9c3b7f2a81';
 
     public const string FILE = 'seeders/apps/musikschule.saft-app.json';
+
+    /** Schlüssel des Demo-Laufs (1.10, B-142 P1a.2). */
+    public const string DUNNING_RUN = 'mahnlauf';
+
+    /** Rolle der Musikschul-Verwaltung aus der App-Definition, startet den Mahnlauf. */
+    public const string OFFICE_ROLE = 'Musikschule';
 
     /** Rolle der Lehrpersonen aus der App-Definition (1.7, B-134). */
     public const string TEACHER_ROLE = 'Lehrperson';
@@ -109,6 +123,7 @@ class MusikschuleDemoSeeder extends Seeder
         }
 
         $this->seedTeacherAccounts();
+        $this->seedDunningRun();
         $this->seedDemoManual();
         // Zahlungsempfänger der QR-Rechnung (1.4), nur wo im Briefpapier noch nichts steht; Beispiel-IBAN von SIX.
         $this->demoQrCreditor('musikschule_rechnungen', [
@@ -265,6 +280,94 @@ class MusikschuleDemoSeeder extends Seeder
             $user->assignRole([User::ROLE_DEFAULT, $role]);
             $teacher->setAttribute('benutzer', $user->id)->save();
         }
+    }
+
+    /**
+     * Mahnlauf der Demo (B-142 P1a.2): einmal anlegen, freigeben und der Rolle „Musikschule“ zum Starten geben. Ohne die
+     * Mahnfelder (Aktualisieren auf 1.10 abgewählt) oder mit vorhandener Definition geschieht nichts.
+     */
+    private function seedDunningRun(): void
+    {
+        $app = self::installedApp();
+        $lookup = app(CustomTableLookup::class);
+        $lookup->forget();
+        $invoices = $lookup->byName('musikschule_rechnungen');
+
+        if ($app === null || $invoices === null || $invoices->fields->firstWhere('name', 'mahnstufe') === null
+            || ProcessDefinition::query()->where('app_id', $app->id)->where('key', self::DUNNING_RUN)->exists()) {
+            return;
+        }
+
+        $admin = $this->superAdmin();
+        $definition = ProcessDefinition::query()->create([
+            'app_id' => $app->id,
+            'key' => self::DUNNING_RUN,
+            'kind' => ProcessFormat::RUN,
+            'name' => ['de' => 'Mahnlauf', 'en' => 'Dunning run', 'fr' => 'Relance des factures', 'it' => 'Solleciti di pagamento'],
+            'description' => [
+                'de' => 'Mahnt versendete Rechnungen mit offenem Betrag, die am Stichtag seit mehr als 30 Tagen fällig und seit 30 Tagen nicht gemahnt sind – auch teilweise bezahlte. Je Rechnung steigt die Mahnstufe um 1 (höchstens 3), Gemahnt am wird der Stichtag, und die Mahngebühr kommt dazu. Vor der dritten Mahnung erhalten Sie eine Mitteilung.',
+                'en' => 'Sends reminders for sent invoices with an open amount that have been due for more than 30 days on the reference date and not reminded in the last 30 days – including partly paid ones. For each invoice the reminder level rises by 1 (at most 3), Reminded on becomes the reference date, and the reminder fee is added. Before the third reminder you receive a notification.',
+                'fr' => 'Relance les factures envoyées avec un montant ouvert, échues depuis plus de 30 jours à la date de référence et sans rappel depuis 30 jours – y compris celles payées en partie. Pour chaque facture, le niveau de rappel augmente de 1 (au plus 3), Rappel le prend la date de référence et les frais de rappel sont ajoutés. Avant le troisième rappel, vous recevez une notification.',
+                'it' => 'Sollecita le fatture inviate con un importo aperto, scadute da più di 30 giorni alla data di riferimento e non sollecitate negli ultimi 30 giorni – anche quelle pagate in parte. Per ogni fattura il livello di sollecito aumenta di 1 (al massimo 3), Sollecitato il diventa la data di riferimento e si aggiungono le spese di sollecito. Prima del terzo sollecito ricevete una notifica.',
+            ],
+            'is_active' => false,
+        ]);
+        $version = $definition->revise(self::dunningRun(), (int) $admin->id);
+
+        if ($version !== null) {
+            app(ProcessApproval::class)->approve($version, $admin);
+        }
+
+        Role::query()->where('app_id', $app->id)->where('name', self::OFFICE_ROLE)->first()?->givePermissionTo($definition->runPermission());
+    }
+
+    /**
+     * Die Definition des Mahnlaufs (saft-process/1). Die dritte Mahnung wird vor dem Hochzählen erkannt, weil der Treffer
+     * je Durchgang einmal gelesen wird.
+     *
+     * @return array<string, mixed>
+     */
+    public static function dunningRun(): array
+    {
+        return [
+            'format' => ProcessFormat::FORMAT,
+            'kind' => ProcessFormat::RUN,
+            'key' => self::DUNNING_RUN,
+            'trigger' => ['on' => 'manual'],
+            'params' => [
+                ['name' => 'stichtag', 'type' => 'date', 'default' => 'today()',
+                    'label' => ['de' => 'Stichtag', 'en' => 'Reference date', 'fr' => 'Date de référence', 'it' => 'Data di riferimento']],
+                ['name' => 'gebuehr', 'type' => 'number', 'default' => '10',
+                    'label' => ['de' => 'Mahngebühr in CHF', 'en' => 'Reminder fee in CHF', 'fr' => 'Frais de rappel en CHF', 'it' => 'Spese di sollecito in CHF']],
+            ],
+            'effect' => [
+                ['command' => 'record.search', 'table' => 'musikschule_rechnungen'],
+                ['command' => 'record.update', 'table' => 'musikschule_rechnungen'],
+                ['command' => 'notify'],
+            ],
+            'steps' => [
+                ['id' => 'auswahl', 'block' => 'select', 'table' => 'musikschule_rechnungen', 'as' => 'rechnungen', 'order' => ['faellig_am'],
+                    'where' => "status = 'versendet' and offen > 0 and (isblank(mahnstufe) or mahnstufe < 3)"
+                        .' and faellig_am < add_days(param(stichtag), -30) and (isblank(gemahnt_am) or gemahnt_am < add_days(param(stichtag), -30))'],
+                ['id' => 'vorschau', 'block' => 'preview', 'of' => '@rechnungen', 'show' => ['rechnungsnummer', 'faellig_am', 'offen', 'mahnstufe']],
+                ['id' => 'je_rechnung', 'block' => 'foreach', 'in' => '@rechnungen', 'do' => [
+                    ['id' => 'dritte_mahnung', 'block' => 'if', 'condition' => 'coalesce(mahnstufe, 0) = 2', 'then' => [
+                        ['id' => 'melden', 'block' => 'command', 'command' => 'notify', 'to' => ['starter' => true],
+                            'title' => [
+                                'de' => 'Rechnung {{rechnungsnummer}}: dritte Mahnung',
+                                'en' => 'Invoice {{rechnungsnummer}}: third reminder',
+                                'fr' => 'Facture {{rechnungsnummer}} : troisième rappel',
+                                'it' => 'Fattura {{rechnungsnummer}}: terzo sollecito',
+                            ]],
+                    ]],
+                    ['id' => 'mahnen', 'block' => 'command', 'command' => 'record.update', 'values' => [
+                        'mahnstufe' => 'coalesce(mahnstufe, 0) + 1',
+                        'gemahnt_am' => 'param(stichtag)',
+                        'mahngebuehr' => 'coalesce(mahngebuehr, 0) + param(gebuehr)',
+                    ]],
+                ]],
+            ],
+        ];
     }
 
     /** DEMO_USER_PASSWORD, wenn es den Passwortregeln genügt; sonst zufällig (Ansicht als Rolle und Person). */

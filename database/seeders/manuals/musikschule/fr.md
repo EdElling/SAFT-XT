@@ -82,6 +82,17 @@ En bas de la facture semestrielle figure la **QR-facture** (sinon sur une page p
 numéro de facture comme référence, payable par la personne de contact ou l’élève. Le bénéficiaire est l’expéditeur du papier à
 lettres (démo : IBAN d’exemple de SIX si aucun IBAN n’est encore saisi).
 
+### Relance des factures
+
+Sous **Automatisation › Traitements** se trouve la **Relance des factures** (rôle *Musikschule*). Elle sélectionne les
+factures envoyées avec un montant ouvert – y compris celles payées en partie – échues depuis plus de 30 jours à la
+**date de référence**, pas encore au niveau de rappel 3 et sans rappel dans les 30 derniers jours. Dans l’aperçu, vous
+pouvez désélectionner certaines factures ; après confirmation, le **niveau de rappel** de chacune augmente de 1,
+**Rappel le** prend la date de référence et les **frais de rappel** (par défaut CHF 10) sont ajoutés. Avant le
+troisième rappel, vous recevez une notification. Les frais de rappel ne sont pas compris dans le montant ouvert ; au
+besoin, ajoutez-les comme position sur la facture suivante. **« Ouvrir les résultats dans la vue des données »**
+montre les factures qui viennent d’être relancées.
+
 ### Louer des instruments
 
 Saisir chaque instrument sous **Instruments de location** avec numéro d'inventaire, état et prix de location, et la

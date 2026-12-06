@@ -29,6 +29,7 @@
 - [14. Plugins](#14-plugins)
 - [15. Apps (business applications)](#15-apps-business-applications)
 - [16. Documents](#16-documents)
+- [17. Runs (automation)](#17-runs-automation)
 - [Appendix A – Permissions at a glance](#appendix-a--permissions-at-a-glance)
 
 ---
@@ -2182,6 +2183,112 @@ included – it belongs to the system the app runs on. If a template no longer f
 missing), it is created anyway; the message after installing or updating names the errors, and the template can only
 be saved again once it has been adjusted.
 
+## 17. Runs (automation)
+
+A **run** processes a selection of an app's records in fixed steps: ask for parameters, select records, show a
+preview, and after confirmation execute the same commands for each hit – for example a dunning run that sends
+reminders for overdue invoices. How users start a run is described in the
+[user guide 4.12](USER_GUIDE.md#412-starting-runs). Runs belong to an app but are not part of the app definition; the
+music school demo creates its dunning run through the demo seeder.
+
+**Menu:** **Automation › Runs** (top level). The list shows each run's name, app, active, approved and latest version
+and the last instance. Whoever manages sees all runs of their apps; whoever may only start sees only those.
+
+### Creating a run
+
+**“New run”** asks for the **app**, the **key** (lowercase letters, digits and “_”; fixed after creation), the **name**
+and **description** in the application's languages and the **definition (JSON)** in the format `saft-process/1`. The
+description appears at the top of the summary and in the start dialog: describe in one or two sentences what the run
+does in business terms. An example, the dunning run of the music school (shortened):
+
+```json
+{
+  "format": "saft-process/1",
+  "kind": "run",
+  "trigger": { "on": "manual" },
+  "params": [
+    { "name": "stichtag", "type": "date", "default": "today()", "label": { "de": "Stichtag", "en": "Reference date" } },
+    { "name": "gebuehr", "type": "number", "default": "10", "label": { "de": "Mahngebühr in CHF" } }
+  ],
+  "effect": [
+    { "command": "record.search", "table": "musikschule_rechnungen" },
+    { "command": "record.update", "table": "musikschule_rechnungen" },
+    { "command": "notify" }
+  ],
+  "steps": [
+    { "id": "auswahl", "block": "select", "table": "musikschule_rechnungen", "as": "rechnungen", "order": ["faellig_am"],
+      "where": "status = 'versendet' and offen > 0 and (isblank(mahnstufe) or mahnstufe < 3) and faellig_am < add_days(param(stichtag), -30)" },
+    { "id": "vorschau", "block": "preview", "of": "@rechnungen", "show": ["rechnungsnummer", "faellig_am", "offen", "mahnstufe"] },
+    { "id": "je_rechnung", "block": "foreach", "in": "@rechnungen", "do": [
+      { "id": "dritte_mahnung", "block": "if", "condition": "coalesce(mahnstufe, 0) = 2", "then": [
+        { "id": "melden", "block": "command", "command": "notify", "to": { "starter": true },
+          "title": { "de": "Rechnung {{rechnungsnummer}}: dritte Mahnung" } } ] },
+      { "id": "mahnen", "block": "command", "command": "record.update",
+        "values": { "mahnstufe": "coalesce(mahnstufe, 0) + 1", "gemahnt_am": "param(stichtag)",
+                    "mahngebuehr": "coalesce(mahngebuehr, 0) + param(gebuehr)" } } ] }
+  ]
+}
+```
+
+- **`params`:** inputs in the start dialog with `name`, `type` (`date`, `number`, `text`, `boolean`), optionally
+  `default` (fixed value or `today()`), `required` and `label` (label per language; without it the name is shown). In
+  formulas a parameter is written `param(name)`.
+- **`steps`:** exactly one **`select`** (table of the app and the selection as a formula condition as in bulk edit,
+  plus `order`), at most one **`preview`** with the columns in `show`, exactly one **`foreach`** with the steps per
+  hit: **`command`** (`record.create`, `record.update`, `record.delete`, `record.restore`, `notify`) and **`if`** with
+  `condition`, `then` and `else`. Every block has a unique `id`. Values in `values` are formulas with the hit's
+  fields, `param(…)` and `@name.field` (a record created with `as`). `on_error` on the `foreach` chooses what happens
+  after an error on a hit: `continue` (default), `pause` or `fail`.
+- **`effect`:** the **declared effect** – which commands the run needs on which tables, reading as `record.search`.
+  The run works only with these rights (see below).
+- **`limits`:** optionally `max_records` (at most so many written records) and `max_notifications`. When a limit is
+  reached the run pauses; it does not accept more hits than the bulk edit limit (default 5,000, `APP_DATA_BULK_MAX`).
+
+Fields of a linked record (`link.field`), `user()` and `has_role()` are not yet possible in runs. Comparisons with an
+empty field are not met; for new fields without a value write `isblank(field) or …` in the selection and
+`coalesce(field, 0)` in values.
+
+### Check result and summary
+
+While editing, SAFT checks the JSON continuously against the app's data model. **Errors** (unknown field, table of
+another app, command not declared, invalid formula) prevent approval. **Warnings** do not, e.g. “The run changes no
+field of its selection. A second run would hit the same records again.” So mark processed records with a field that
+the selection excludes (for the dunning run `mahnstufe` and `gemahnt_am`).
+
+The **summary** describes the run in sentences: description, parameters with default, “Selects records from … by a
+condition” (the exact condition collapsed below), preview, for each hit the commands with fields and values, limits.
+The person starting the run sees the same sentences under “What this run does”.
+
+### Versions and approval
+
+Saving creates a **new version** only if the JSON changed; name and description do not change the version. A run
+always starts with the **approved** version; a newer one stays a draft until it is approved.
+
+**“Approve version N”** shows the declared effect as permissions (“Change records: Invoices”). Only someone with
+*Processes: manage* in the app **who** also holds each of these permissions may approve; approval switches the run
+active. From then on the run works with the declared effect, **not** with the rights of the person starting it – a
+dunning run can set the reminder level even if accounting may not otherwise edit invoices. The preview still shows the
+person starting it only what they may see; further hits appear as a number.
+
+Approval is checked **at every start**. If the approver has been deactivated or has since lost permissions of the
+effect, or the definition no longer fits the data model (e.g. a field was deleted), the run does not start, becomes
+inactive, and the managers receive the notification “Run … is no longer approved”. Check it and approve it again.
+
+### Permissions and instances
+
+- **Processes: manage** (app permission): create, change, approve and delete the app's runs and start any of them;
+  see and control all instances of the app.
+- **Start run: <name>** (app permission, created with the run): start this run and see and control one's own
+  instances. Grant it in the [role form](#2-roles-and-permissions) in the app's permission list.
+
+Every start is an **instance** with parameters, frozen hits, counters and a protocol; a run's instances are listed in
+its view. A run has at most **one open instance**: while one is waiting, running or paused, “Start” is blocked and the
+message names person, time and state. A run with an open instance cannot be deleted. The protocol stores per hit and
+step the command, the duration and, on errors, a code with the field, but no values.
+
+Processing runs as the **job “Run”** (Administration › Operations › Jobs): without a queue worker, as long as the
+page is open or the scheduler runs ([chapter 12](#12-scheduled-tasks)).
+
 ## Appendix A – Permissions at a glance
 
 All permissions, grouped by topic, with the label shown when editing a [role](#2-roles-and-permissions). Users receive
@@ -2216,6 +2323,8 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Documents: use assistant | AI assistant in the document templates of an app (app permission, see [chapter 16](#16-documents)) |
 | Documents: send | send created documents by email (app permission, in addition to *Documents: generate*; granted to nobody after installation) |
 | Documents: generate | create and download documents from templates (app permission, plus read permission on the table; storing in a file field also needs the edit permission, removing created documents the delete permission) |
+| Processes: manage | create, change, approve, delete and start an app's runs and control all their instances (app permission, see [chapter 17](#17-runs-automation)) |
+| Start run: <name> | start this run and control one's own instances (app permission, created with the run) |
 | Menus: view / create / edit / delete | maintain the menu tree (groups, entries, order, permissions of entries) |
 | Apps: view | open the “Apps” page and the data model per app |
 | Apps: manage | create, edit, activate and deactivate apps, upload the manual, move tables, delete empty apps |

@@ -28,6 +28,7 @@
    - [4.9 Rapports](#49-rapports)
    - [4.10 Créer des documents](#410-créer-des-documents)
    - [4.11 Modifier plusieurs enregistrements (modification groupée)](#411-modifier-plusieurs-enregistrements-modification-groupée)
+   - [4.12 Lancer des traitements](#412-lancer-des-traitements)
 - [Annexe A – Types de champs](#annexe-a--types-de-champs)
 - [Annexe B – Glossaire](#annexe-b--glossaire)
 
@@ -881,6 +882,49 @@ filtre de la corbeille, elles ne sont pas proposées.
 
 Vous voyez le bouton « Modifier … » avec le droit *Modifier* si l’administration autorise la modification groupée pour
 la table. Au maximum 5 000 enregistrements par modification groupée, sauf réglage contraire de l’administration.
+
+### 4.12 Lancer des traitements
+
+Un **traitement** traite de nombreux enregistrements selon des étapes fixes, par exemple la **relance des factures** de
+l’école de musique : il cherche les factures en retard, vous les montre et, après votre confirmation, augmente le
+niveau de rappel de chacune. Les traitements sont configurés par l’administration (guide d’administration,
+chapitre 17) ; vous les lancez sous **Automatisation › Traitements**. Vous y voyez les traitements que vous pouvez
+lancer.
+
+1. **Lancer :** **« Lancer »** sur la ligne du traitement ouvre le dialogue. En haut, **« Ce que fait ce traitement »**
+   explique en phrases quels enregistrements il sélectionne, ce qu’il fait de chacun et qui il notifie. En dessous,
+   remplissez les **paramètres**, p. ex. la date de référence et les frais de rappel ; les valeurs par défaut sont
+   déjà inscrites.
+2. **Aperçu :** Après le lancement, SAFT cherche les résultats et s’arrête. La page du traitement montre l’**aperçu**
+   avec les colonnes prévues par le traitement. Décochez les résultats à ne pas traiter – les résultats désélectionnés
+   sont ignorés. Si le traitement touche des enregistrements que vous ne pouvez pas voir, seul leur nombre est
+   indiqué ; ils sont traités eux aussi et ne peuvent pas être désélectionnés.
+3. **Confirmer :** **« Confirmer et traiter N »** lance le traitement en arrière-plan. Vous pouvez quitter la page ; la
+   page du traitement montre la progression et à la fin le résultat (traités, avec erreur, désélectionnés).
+   **« Annuler »** met fin au traitement ; les résultats déjà traités le restent.
+
+**La page du traitement (instance) :** Chaque lancement est une **instance** avec un état (*Attend l’aperçu*,
+*En cours*, *Suspendu*, *Terminé*, *Échoué*, *Annulé*), des paramètres, des compteurs et un **protocole** par résultat
+et par étape. En cas d’erreur, le protocole indique la raison (p. ex. « L’enregistrement a été modifié depuis
+l’aperçu. »), mais aucune valeur. Chaque résultat est enregistré séparément : si l’un échoue, les autres restent
+traités et le traitement continue avec le suivant. S’il est configuré pour s’arrêter en cas d’erreur, **« Reprendre »**
+le poursuit avec le résultat suivant. S’il a atteint une limite (p. ex. au plus tant d’enregistrements modifiés),
+annulez-le ; l’administration peut relever la limite.
+
+**Résultats dans la vue des données :** **« Ouvrir les résultats dans la vue des données »** montre exactement les
+enregistrements de cette instance dans le tableau habituel, avec une étiquette « Résultats du traitement … du … »
+au-dessus. Ce sont les résultats trouvés au lancement, même s’ils ne correspondent plus à la sélection – pour la
+relance, les factures qui viennent d’être relancées. Comme pour une modification groupée, le ✕ de l’étiquette ramène à
+votre vue enregistrée.
+
+**« Déjà en cours » :** Un traitement a au plus **une instance ouverte** (en attente, en cours ou suspendue). Tant
+qu’une est ouverte, « Lancer » est bloqué ; le message indique qui l’a lancée, quand et dans quel état elle se trouve.
+Qui peut voir l’instance l’ouvre avec **« Ouvrir l'instance en cours »** et la confirme ou l’annule. Ainsi, deux
+personnes ne traitent jamais les mêmes enregistrements en même temps.
+
+Vous lancez le traitement avec le droit **« Lancer le traitement : <nom> »**. Il travaille avec les droits fixés par
+l’administration lors de l’approbation, pas avec les vôtres : une relance peut fixer le niveau de rappel même si vous
+ne pouvez pas modifier les factures autrement.
 
 ---
 

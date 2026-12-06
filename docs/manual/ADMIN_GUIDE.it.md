@@ -29,6 +29,7 @@
 - [14. Plugin](#14-plugin)
 - [15. App (applicazioni specialistiche)](#15-app-applicazioni-specialistiche)
 - [16. Documenti](#16-documenti)
+- [17. Elaborazioni (automazione)](#17-elaborazioni-automazione)
 - [Allegato A – Panoramica dei diritti](#allegato-a--panoramica-dei-diritti)
 
 ---
@@ -2282,6 +2283,118 @@ prefisso. La **carta intestata** non è inclusa – appartiene al sistema su cui
 modello non è più adatto (p. es. manca un campo), viene creato comunque; il messaggio dopo l’installazione o
 l’aggiornamento indica gli errori, e il modello si può salvare di nuovo solo dopo averlo adattato.
 
+## 17. Elaborazioni (automazione)
+
+Un’**elaborazione** tratta una selezione di record di un’app secondo passi fissi: chiedere parametri, selezionare
+record, mostrare un’anteprima e, dopo la conferma, eseguire gli stessi comandi per ogni risultato – ad esempio i
+solleciti di pagamento per le fatture scadute. Come si avvia un’elaborazione è descritto nel
+[manuale utente 4.12](USER_GUIDE.it.md#412-avviare-elaborazioni). Le elaborazioni appartengono a un’app ma non fanno
+parte della definizione dell’app; la demo Scuola di musica crea i suoi solleciti tramite il seeder della demo.
+
+**Menu:** **Automazione › Elaborazioni** (primo livello). L’elenco mostra per ogni elaborazione nome, app, attiva,
+versione approvata e più recente e l’ultima istanza. Chi gestisce vede tutte le elaborazioni delle sue app; chi può
+solo avviare vede solo quelle.
+
+### Creare un’elaborazione
+
+**«Nuovo»** chiede l’**app**, la **chiave** (minuscole, cifre e «_»; fissa dopo la creazione), il **nome** e la
+**descrizione** nelle lingue dell’applicazione e la **definizione (JSON)** nel formato `saft-process/1`. La
+descrizione compare in cima al riepilogo e nel dialogo di avvio: descrivete in una o due frasi cosa fa l’elaborazione
+dal punto di vista professionale. Un esempio, i solleciti della scuola di musica (abbreviato):
+
+```json
+{
+  "format": "saft-process/1",
+  "kind": "run",
+  "trigger": { "on": "manual" },
+  "params": [
+    { "name": "stichtag", "type": "date", "default": "today()", "label": { "de": "Stichtag", "en": "Reference date" } },
+    { "name": "gebuehr", "type": "number", "default": "10", "label": { "de": "Mahngebühr in CHF" } }
+  ],
+  "effect": [
+    { "command": "record.search", "table": "musikschule_rechnungen" },
+    { "command": "record.update", "table": "musikschule_rechnungen" },
+    { "command": "notify" }
+  ],
+  "steps": [
+    { "id": "auswahl", "block": "select", "table": "musikschule_rechnungen", "as": "rechnungen", "order": ["faellig_am"],
+      "where": "status = 'versendet' and offen > 0 and (isblank(mahnstufe) or mahnstufe < 3) and faellig_am < add_days(param(stichtag), -30)" },
+    { "id": "vorschau", "block": "preview", "of": "@rechnungen", "show": ["rechnungsnummer", "faellig_am", "offen", "mahnstufe"] },
+    { "id": "je_rechnung", "block": "foreach", "in": "@rechnungen", "do": [
+      { "id": "dritte_mahnung", "block": "if", "condition": "coalesce(mahnstufe, 0) = 2", "then": [
+        { "id": "melden", "block": "command", "command": "notify", "to": { "starter": true },
+          "title": { "de": "Rechnung {{rechnungsnummer}}: dritte Mahnung" } } ] },
+      { "id": "mahnen", "block": "command", "command": "record.update",
+        "values": { "mahnstufe": "coalesce(mahnstufe, 0) + 1", "gemahnt_am": "param(stichtag)",
+                    "mahngebuehr": "coalesce(mahngebuehr, 0) + param(gebuehr)" } } ] }
+  ]
+}
+```
+
+- **`params`:** dati del dialogo di avvio con `name`, `type` (`date`, `number`, `text`, `boolean`), opzionalmente
+  `default` (valore fisso o `today()`), `required` e `label` (etichetta per lingua; senza, compare il nome). Nelle
+  formule un parametro si scrive `param(nome)`.
+- **`steps`:** esattamente un **`select`** (tabella dell’app e selezione come condizione di formula come nella modifica
+  multipla, più `order`), al massimo un **`preview`** con le colonne in `show`, esattamente un **`foreach`** con i passi
+  per risultato: **`command`** (`record.create`, `record.update`, `record.delete`, `record.restore`, `notify`) e
+  **`if`** con `condition`, `then` ed `else`. Ogni blocco ha un `id` univoco. I valori in `values` sono formule con i
+  campi del risultato, `param(…)` e `@nome.campo` (un record creato con `as`). `on_error` sul `foreach` sceglie cosa
+  succede dopo un errore su un risultato: `continue` (predefinito), `pause` o `fail`.
+- **`effect`:** l’**effetto dichiarato** – quali comandi servono all’elaborazione su quali tabelle, la lettura come
+  `record.search`. L’elaborazione lavora solo con questi diritti (vedi sotto).
+- **`limits`:** opzionalmente `max_records` (al massimo tanti record scritti) e `max_notifications`. Raggiunto un
+  limite, l’elaborazione si sospende; non accetta più risultati del limite della modifica multipla (predefinito 5000,
+  `APP_DATA_BULK_MAX`).
+
+I campi di un record collegato (`collegamento.campo`), `user()` e `has_role()` non sono ancora possibili nelle
+elaborazioni. I confronti con un campo vuoto non sono soddisfatti; per nuovi campi senza valore scrivete
+`isblank(campo) or …` nella selezione e `coalesce(campo, 0)` nei valori.
+
+### Risultato della verifica e riepilogo
+
+Durante la modifica SAFT verifica continuamente il JSON rispetto al modello di dati dell’app. Gli **errori** (campo
+sconosciuto, tabella di un’altra app, comando non dichiarato, formula non valida) impediscono l’approvazione. Gli
+**avvisi** no, ad es. «L’elaborazione non modifica alcun campo della sua selezione. Una seconda elaborazione
+troverebbe di nuovo gli stessi record.» Contrassegnate quindi i record elaborati con un campo che la selezione esclude
+(per i solleciti `mahnstufe` e `gemahnt_am`).
+
+Il **riepilogo** descrive l’elaborazione a parole: descrizione, parametri con valore predefinito, «Seleziona i record
+di … secondo una condizione» (la condizione esatta richiusa sotto), anteprima, per ogni risultato i comandi con campi e
+valori, limiti. Chi avvia l’elaborazione vede le stesse frasi sotto «Cosa fa questa elaborazione».
+
+### Versioni e approvazione
+
+Il salvataggio crea una **nuova versione** solo se il JSON è cambiato; nome e descrizione non cambiano la versione.
+Un’elaborazione parte sempre con la versione **approvata**; una più recente resta bozza finché non è approvata.
+
+**«Approva la versione N»** mostra l’effetto dichiarato come diritti («Modificare record: Fatture»). Può approvare solo
+chi ha *Processi: gestire* nell’app **e** possiede personalmente ciascuno di questi diritti; l’approvazione attiva
+l’elaborazione. Da quel momento essa lavora con l’effetto dichiarato, **non** con i diritti di chi la avvia – i
+solleciti possono impostare il livello di sollecito anche se la contabilità non può altrimenti modificare le fatture.
+L’anteprima mostra comunque a chi avvia solo ciò che può vedere; gli altri risultati compaiono come numero.
+
+L’approvazione è verificata **a ogni avvio**. Se la persona che ha approvato è disattivata o ha perso nel frattempo
+diritti dell’effetto, oppure la definizione non corrisponde più al modello di dati (ad es. un campo eliminato),
+l’elaborazione non parte, diventa inattiva e chi gestisce riceve la notifica «L’elaborazione … non è più approvata».
+Verificatela e approvatela di nuovo.
+
+### Diritti e istanze
+
+- **Processi: gestire** (diritto dell’app): creare, modificare, approvare ed eliminare le elaborazioni dell’app e
+  avviarle tutte; vedere e gestire tutte le istanze dell’app.
+- **Avviare l’elaborazione: <nome>** (diritto dell’app, creato con l’elaborazione): avviare questa elaborazione e
+  vedere e gestire le proprie istanze. Lo assegnate nel [modulo del ruolo](#2-ruoli-e-diritti), nell’elenco dei
+  diritti dell’app.
+
+Ogni avvio è un’**istanza** con parametri, risultati congelati, contatori e protocollo; le istanze di un’elaborazione
+sono elencate nella sua vista. Un’elaborazione ha al massimo **un’istanza aperta**: finché una è in attesa, in corso o
+sospesa, «Avvia» è bloccato e il messaggio indica persona, momento e stato. Un’elaborazione con un’istanza aperta non
+si può eliminare. Il protocollo registra per risultato e passo il comando, la durata e, in caso di errore, un codice
+con il campo, ma nessun valore.
+
+L’elaborazione viene eseguita come **lavoro «Elaborazione»** (Amministrazione › Esercizio › Lavori): senza worker di
+coda, finché la pagina è aperta o lo scheduler gira ([capitolo 12](#12-attività-pianificate)).
+
 ## Allegato A – Panoramica dei diritti
 
 Tutti i diritti, raggruppati per tema, con l’etichetta mostrata modificando un [ruolo](#2-ruoli-e-diritti). Gli utenti
@@ -2316,6 +2429,8 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Documenti: usare l’assistente | assistente IA nei modelli di documenti di un’app (diritto dell’app, vedi [capitolo 16](#16-documenti)) |
 | Documenti: inviare | inviare per e-mail i documenti creati (diritto dell’app, in più a *Documenti: generare*; assegnato a nessuno dopo l’installazione) |
 | Documenti: generare | creare e scaricare documenti da modelli (diritto dell’app, più il diritto di lettura sulla tabella; il deposito in un campo file richiede in più il diritto di modifica, la rimozione di documenti creati il diritto di cancellazione) |
+| Processi: gestire | creare, modificare, approvare, eliminare e avviare le elaborazioni di un’app e gestirne tutte le istanze (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione)) |
+| Avviare l’elaborazione: <nome> | avviare questa elaborazione e gestire le proprie istanze (diritto dell’app, creato con l’elaborazione) |
 | Menu: visualizzare / creare / modificare / eliminare | curare l’albero dei menu (gruppi, voci, ordine, diritti delle voci) |
 | App: visualizzare | aprire la pagina «App» e il modello di dati per app |
 | App: gestire | creare, modificare, attivare e disattivare app, caricare il manuale, spostare tabelle, eliminare app vuote |

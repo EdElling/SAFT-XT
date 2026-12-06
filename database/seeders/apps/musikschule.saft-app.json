@@ -23,7 +23,7 @@
         },
         "icon": "heroicon-o-musical-note",
         "prefix": "musikschule",
-        "version": "1.9",
+        "version": "1.10",
         "interface_version": 1,
         "manual": [],
         "saft_min": "0.12.0"
@@ -3376,6 +3376,95 @@
                     "show_in_form": true,
                     "is_active": true,
                     "sort_order": 11
+                },
+                {
+                    "key": "69d9e21c-21af-43f0-a689-257d757986fa",
+                    "name": "mahnstufe",
+                    "label": {
+                        "de": "Mahnstufe",
+                        "en": "Reminder level",
+                        "fr": "Niveau de rappel",
+                        "it": "Livello di sollecito"
+                    },
+                    "description": {
+                        "de": "Wie oft schon gemahnt wurde; leer = noch nie. Der Mahnlauf zählt hoch, höchstens bis 3.",
+                        "en": "How often a reminder has been sent; empty = never. The dunning run counts up, at most to 3.",
+                        "fr": "Nombre de rappels déjà envoyés ; vide = jamais. La relance augmente ce nombre, au plus jusqu’à 3.",
+                        "it": "Quante volte è già stato inviato un sollecito; vuoto = mai. Il sollecito aumenta il numero, al massimo fino a 3."
+                    },
+                    "type": "integer",
+                    "options": null,
+                    "validation_rules": {
+                        "min": 0,
+                        "max": 3
+                    },
+                    "is_required": false,
+                    "is_unique": false,
+                    "is_searchable": false,
+                    "is_sortable": true,
+                    "show_in_table": true,
+                    "show_in_form": true,
+                    "is_active": true,
+                    "sort_order": 12
+                },
+                {
+                    "key": "03d5df24-ec6e-4686-a0b4-d6140215110a",
+                    "name": "gemahnt_am",
+                    "label": {
+                        "de": "Gemahnt am",
+                        "en": "Reminded on",
+                        "fr": "Rappel le",
+                        "it": "Sollecitato il"
+                    },
+                    "description": {
+                        "de": "Stichtag der letzten Mahnung.",
+                        "en": "Reference date of the last reminder.",
+                        "fr": "Date de référence du dernier rappel.",
+                        "it": "Data di riferimento dell’ultimo sollecito."
+                    },
+                    "type": "date",
+                    "options": null,
+                    "validation_rules": null,
+                    "is_required": false,
+                    "is_unique": false,
+                    "is_searchable": false,
+                    "is_sortable": true,
+                    "show_in_table": true,
+                    "show_in_form": true,
+                    "is_active": true,
+                    "sort_order": 13
+                },
+                {
+                    "key": "15a4a8b7-4395-4243-af32-f08d37a7e043",
+                    "name": "mahngebuehr",
+                    "label": {
+                        "de": "Mahngebühr",
+                        "en": "Reminder fee",
+                        "fr": "Frais de rappel",
+                        "it": "Spese di sollecito"
+                    },
+                    "description": {
+                        "de": "Summe der Mahngebühren in CHF; nicht im offenen Betrag enthalten.",
+                        "en": "Total of reminder fees in CHF; not included in the open amount.",
+                        "fr": "Total des frais de rappel en CHF ; non compris dans le montant ouvert.",
+                        "it": "Totale delle spese di sollecito in CHF; non comprese nell’importo aperto."
+                    },
+                    "type": "decimal",
+                    "options": {
+                        "scale": 2,
+                        "precision": 10
+                    },
+                    "validation_rules": {
+                        "min": 0
+                    },
+                    "is_required": false,
+                    "is_unique": false,
+                    "is_searchable": false,
+                    "is_sortable": true,
+                    "show_in_table": false,
+                    "show_in_form": true,
+                    "is_active": true,
+                    "sort_order": 14
                 }
             ],
             "rules": [],

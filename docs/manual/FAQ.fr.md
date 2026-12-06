@@ -60,6 +60,9 @@
    - [Dans l’administration, je ne vois que les entrées d’une app.](#dans-ladministration-je-ne-vois-que-les-entrées-dune-app)
    - [Pourquoi les droits utilisateurs manquent-ils dans un rôle de mon app ?](#pourquoi-les-droits-utilisateurs-manquent-ils-dans-un-rôle-de-mon-app-)
    - [Comment donner un rôle de mon app à des personnes ?](#comment-donner-un-rôle-de-mon-app-à-des-personnes-)
+   - [Pourquoi ne puis-je pas lancer le traitement ?](#pourquoi-ne-puis-je-pas-lancer-le-traitement-)
+   - [Dans l’aperçu d’un traitement, un résultat ne peut pas être désélectionné.](#dans-laperçu-dun-traitement-un-résultat-ne-peut-pas-être-désélectionné)
+   - [Un traitement ne touche pas un enregistrement attendu.](#un-traitement-ne-touche-pas-un-enregistrement-attendu)
 
 ---
 ## Questions fréquentes
@@ -449,3 +452,31 @@ Ouvrez le rôle sous *Rôles* et choisissez « Ajouter une personne » dans l’
 toutes les personnes actives, par nom ou e-mail. Il vous faut le droit « Rôles : attribuer » dans cette app (en plus de
 « Rôles : afficher »). Seule l’administration centrale peut créer des comptes. **Personnes de l’app** au-dessus de la
 liste des rôles montre qui a quel rôle. Voir [Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).
+
+### Pourquoi ne puis-je pas lancer le traitement ?
+
+- **« Déjà en cours » :** Un traitement a au plus une instance ouverte. Le message indique qui l’a lancée, quand et
+  dans quel état elle se trouve ; qui peut voir l’instance l’ouvre avec « Ouvrir l'instance en cours » et la confirme
+  ou l’annule.
+- **« Le traitement … n’est pas actif » :** Il n’est pas encore approuvé, il est désactivé, ou son approbation ne vaut
+  plus (p. ex. parce qu’un champ a été supprimé). L’administration de l’app le vérifie et l’approuve à nouveau.
+- **Pas de bouton « Lancer » ou traitement absent de la liste :** Il vous manque le droit « Lancer le traitement :
+  <nom> ».
+
+Voir [guide utilisateur 4.12](USER_GUIDE.fr.md#412-lancer-des-traitements) et [guide d’administration, chapitre 17](ADMIN_GUIDE.fr.md#17-traitements-automatisation).
+
+### Dans l’aperçu d’un traitement, un résultat ne peut pas être désélectionné.
+
+Vous ne pouvez désélectionner que les résultats que vous voyez. Si le traitement touche aussi des enregistrements hors
+de vos droits sur les lignes, seul leur nombre figure sous l’aperçu ; ils sont traités avec les droits du traitement.
+Si un tel enregistrement ne doit pas être traité, annulez le traitement et demandez à une personne qui le voit de le
+lancer.
+
+### Un traitement ne touche pas un enregistrement attendu.
+
+La sélection exclut en général les enregistrements déjà traités – la relance de l’école de musique, par exemple, les
+factures relancées dans les 30 derniers jours ou déjà au niveau de rappel 3. Ce que sélectionne un traitement figure
+sous « Ce que fait ce traitement » dans le dialogue de lancement, la condition exacte dans le résumé du traitement. Les
+résultats sont figés au lancement : un enregistrement modifié ensuite n’est pris qu’au lancement suivant ; si un
+résultat a été modifié entre l’aperçu et le traitement, celui-ci ne le traite pas et le protocole indique
+« L’enregistrement a été modifié depuis l’aperçu. »

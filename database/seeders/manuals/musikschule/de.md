@@ -82,6 +82,16 @@ Unten auf der Semesterrechnung steht die **QR-Rechnung** (sonst auf einer eigene
 der Rechnungsnummer als Referenz, zahlbar durch die Kontaktperson bzw. die Schülerin oder den Schüler. Zahlungsempfänger ist
 der Absender des Briefpapiers (Demo: Beispiel-IBAN von SIX, falls noch keine IBAN eingetragen ist).
 
+### Mahnlauf
+
+Unter **Automatisierung › Läufe** steht der **Mahnlauf** (Rolle *Musikschule*). Er wählt versendete Rechnungen mit
+offenem Betrag – auch teilweise bezahlte –, die am **Stichtag** seit mehr als 30 Tagen fällig sind, noch nicht auf
+Mahnstufe 3 stehen und in den letzten 30 Tagen nicht gemahnt wurden. In der Vorschau lassen sich einzelne Rechnungen
+abwählen; nach dem Bestätigen steigt bei jeder die **Mahnstufe** um 1, **Gemahnt am** wird der Stichtag, und die
+**Mahngebühr** (Vorgabe CHF 10) kommt dazu. Vor der dritten Mahnung erhalten Sie eine Mitteilung. Die Mahngebühr ist
+nicht im offenen Betrag enthalten; setzen Sie sie bei Bedarf als Rechnungsposition auf die nächste Rechnung.
+**„Treffer in der Datenansicht öffnen“** zeigt die eben gemahnten Rechnungen.
+
 ### Instrumente vermieten
 
 Unter **Mietinstrumente** jedes Instrument mit Inventarnummer, Zustand und Mietpreis erfassen, unter

@@ -1,7 +1,7 @@
 # Fachkonzept: Verwaltung einer kleineren Musikschule
 
-Stand: 05.12.2026 · Status: **erster Entwurf zur Diskussion** · Backlog: noch ohne Nummer · Bezug: Demo
-„Musikschule“ (`database/seeders/apps/musikschule.saft-app.json`, App 1.9, Plugin `musikschule-planung`; die
+Stand: 06.12.2026 (App 1.10: Mahnfelder, Mahnlauf aus dem Demo-Seeder, B-142 P1a.2), 05.12.2026 · Status: **erster Entwurf zur Diskussion** · Backlog: noch ohne Nummer · Bezug: Demo
+„Musikschule“ (`database/seeders/apps/musikschule.saft-app.json`, App 1.10, Plugin `musikschule-planung`; die
 Umstellung der Plugin-Seiten auf Zeilenrechte, EdElling/SAFT-XT-planung#138, ist vorausgesetzt),
 [PROCESSES.md](PROCESSES.md) (B-142), [AI_AGENTS.md](AI_AGENTS.md) (B-051), [PORTAL.md](PORTAL.md),
 [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md), [DOCUMENTS.md](DOCUMENTS.md)
@@ -807,6 +807,7 @@ fachlicher Sicht muss sie:
 | GP-6 Einzelrechnung | von Hand; Dokumentvorlage „Semesterrechnung“ mit QR-Rechnung, Ablage und E-Mail |
 | Auswertungen | fünf: Belegung, Einnahmen, offene Rechnungen, Präsenzquote, Stunden und Honorar |
 | Regeln | eine Tabellenregel (Ferien: Bis ≥ Von) |
+| M-8 Mahnlauf (Teil) | Lauf „Mahnlauf“ aus dem Demo-Seeder (B-142 P1a.2, App 1.10): versendet, offen > 0, mehr als 30 Tage fällig, Stufe < 3, höchstens einmal je 30 Tage; Stufe + 1, Gemahnt am, Mahngebühr; Mitteilung vor der dritten Mahnung. Ohne Schreiben je Rechnungsempfänger, Versand und Mahnsperre |
 | Beispieldaten | ein abgeschlossenes Semester mit Lektionen, Präsenzen, Rechnungen und Zahlungen (voll, in Raten, offen, storniert), ein begonnenes mit zwei Kursen und einem Rechnungsentwurf |
 
 ### 12.2 Was fehlt, obwohl die Struktur es trägt
@@ -838,7 +839,7 @@ Entscheidung der Etappe; die Liste ist bewusst kurz gehalten.
 |---|---|---|
 | Lektion: **Status** (geplant, gehalten, abgesagt, nachgeholt) und Bezug zum Nachholtermin | GP-5 Ausfall, M-10 (nur Gehaltenes), M-13 | erzeugte Lektionen gelten sofort als honorarwirksam; Absage = Löschen |
 | Lektion: Kennzeichen **abgerechnet** bzw. Periode | M-10 wiederholbar | Doppelabrechnung nur durch Disziplin vermeidbar |
-| Rechnung: **Mahnstufe**, **letzte Mahnung am**, **Mahnsperre** | GP-7, M-8, F-27 | Mahnlauf nicht wiederholbar, kein Gedächtnis |
+| Rechnung: **Mahnsperre** (Mahnstufe, Gemahnt am und Mahngebühr gibt es seit App 1.10) | GP-7, M-8, F-27 | Ratenvereinbarung und Härtefall nur durch Abwählen in der Vorschau |
 | Zahlung: **Bankreferenz** bzw. Buchungskennung | M-7 (keine Doppelerfassung) | zweites Einlesen erzeugt Dubletten |
 | Anmeldung: **Abmeldedatum**, **gültig ab** (Eintritt im Semester), **Rabattgrund** | GP-11, F-4, F-19 | anteiliger Tarif und Fristen nicht herleitbar |
 | Anmeldung: Bezug zur **Rechnungsposition** oder umgekehrt | F-7 | Doppelfakturierung nur über den Kurs erkennbar, bei Geschwistern im selben Kurs mehrdeutig |

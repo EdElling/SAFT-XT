@@ -60,6 +60,9 @@
    - [In der Verwaltung sehe ich nur die Einträge einer App.](#in-der-verwaltung-sehe-ich-nur-die-einträge-einer-app)
    - [Warum fehlen in einer Rolle meiner App die Benutzerrechte?](#warum-fehlen-in-einer-rolle-meiner-app-die-benutzerrechte)
    - [Wie gebe ich Personen eine Rolle meiner App?](#wie-gebe-ich-personen-eine-rolle-meiner-app)
+   - [Warum kann ich den Lauf nicht starten?](#warum-kann-ich-den-lauf-nicht-starten)
+   - [In der Vorschau eines Laufs lässt sich ein Treffer nicht abwählen.](#in-der-vorschau-eines-laufs-lässt-sich-ein-treffer-nicht-abwählen)
+   - [Ein Lauf trifft einen Datensatz nicht, den ich erwartet habe.](#ein-lauf-trifft-einen-datensatz-nicht-den-ich-erwartet-habe)
 
 ---
 ## Häufige Fragen
@@ -441,3 +444,29 @@ verwaltet, vergibt nur Rechte dieser App. Siehe [Administratorhandbuch, Kapitel 
 allen aktiven Personen nach Name oder E-Mail. Dafür brauchen Sie das Recht „Rollen: zuweisen“ in dieser App (dazu
 „Rollen: anzeigen“). Konten anlegen kann nur die zentrale Verwaltung. Wer welche Rolle hat, zeigt **Personen der App**
 über der Rollenliste. Siehe [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).
+
+### Warum kann ich den Lauf nicht starten?
+
+- **„Läuft schon“:** Ein Lauf hat höchstens eine offene Instanz. Die Meldung nennt, wer ihn wann gestartet hat und in
+  welchem Zustand er ist; wer die Instanz sehen darf, öffnet sie mit „Offene Instanz öffnen“ und bestätigt oder bricht
+  sie ab.
+- **„Der Lauf … ist nicht aktiv“:** Er ist noch nicht freigegeben, ausgeschaltet, oder seine Freigabe gilt nicht mehr
+  (z. B. weil ein Feld gelöscht wurde). Die Verwaltung der App prüft ihn und gibt ihn erneut frei.
+- **Kein Knopf „Starten“ oder Lauf fehlt in der Liste:** Ihnen fehlt das Recht „Lauf starten: <Name>“.
+
+Siehe [Anwenderhandbuch 4.12](USER_GUIDE.de.md#412-läufe-starten) und [Administratorhandbuch, Kapitel 17](ADMIN_GUIDE.de.md#17-läufe-automatisierung).
+
+### In der Vorschau eines Laufs lässt sich ein Treffer nicht abwählen.
+
+Abwählen können Sie nur Treffer, die Sie sehen dürfen. Trifft der Lauf auch Datensätze ausserhalb Ihrer Zeilenrechte,
+steht unter der Vorschau nur ihre Anzahl; sie werden mit den Rechten des Laufs verarbeitet. Soll ein solcher
+Datensatz nicht verarbeitet werden, brechen Sie den Lauf ab und bitten Sie jemanden mit Sicht auf ihn, ihn zu starten.
+
+### Ein Lauf trifft einen Datensatz nicht, den ich erwartet habe.
+
+Die Auswahl schliesst meist bereits verarbeitete Datensätze aus – der Mahnlauf der Musikschule z. B. Rechnungen, die in
+den letzten 30 Tagen gemahnt wurden oder schon auf Mahnstufe 3 stehen. Was ein Lauf auswählt, steht unter „Was dieser
+Lauf tut“ im Startdialog, die genaue Bedingung in der Zusammenfassung des Laufs. Treffer werden beim Start eingefroren:
+Ein Datensatz, der danach geändert wird, kommt erst beim nächsten Start dazu; wurde ein Treffer zwischen Vorschau und
+Verarbeitung geändert, verarbeitet der Lauf ihn nicht und nennt im Protokoll „Der Datensatz wurde seit der Vorschau
+geändert.“

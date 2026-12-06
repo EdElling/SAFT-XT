@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 05.12.2026 (B-187 A1 App-Grenze im Kern; Entscheidungen bis Nr. 60) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 06.12.2026 (B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 60) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -748,6 +748,13 @@ durch Nr. n“ markiert.
     haben. *Warum:* Ein Knopf, der nach dem Klick nur eine Ablehnung bringt, verwirrt; die Phase bleibt die Prüfung,
     die Knöpfe sind Komfort. Eine Abfrage je Zeile wäre bei 100 Zeilen nicht tragbar. *Folge:* +1 Abfrage je Seite nur
     mit Einschränkung *ändern* (`RowAccessButtonsTest`), eine Lesestelle `system`.
+    *Nachtrag P1a.2* (06.12.2026, B-142, EdElling/SAFT-XT-planung#176): Ein freigegebener Lauf schreibt mit der
+    Herkunft `process` als Akteur **deklarierte Wirkung** (Nr. 49). `WriteOptions::process($lauf, true)` schaltet für
+    ihn die Phase Zeilenrecht ab, weil die Rechte aus der Freigabe kommen und nicht von der startenden Person;
+    Tabellenrecht und Freigabe prüft der Befehl gegen die Deklaration. Nur der `ProcessRunner` darf so handeln
+    (`ArchitectureTest::test_only_the_process_runner_acts_with_a_declared_effect`). Handelt ein Befehl ad hoc im Namen
+    einer Person (`Saft::command()`, später der Assistent), gilt die Phase unverändert. Prüfregeln, Pflichtfelder und
+    Plugin-Ereignisse gelten auch für Läufe.
 40. **Feldtyp „Benutzer“ wie die Personen-Systemspalten; Mindestversion in der App-Definition** (29.11.2026, B-020
     Z1, ROW_ACCESS.md §4.3, §10). Ein Benutzer-Feld speichert die Benutzer-ID als Ganzzahl mit Index, ohne
     Fremdschlüssel und ohne Join; Namen setzt `UserNames` nach der Abfrage ein (Nr. 31), Import über die E-Mail,
@@ -930,6 +937,14 @@ durch Nr. n“ markiert.
     `CommandResult`; der Parameter kommt als optionaler Minor-Parameter mit den schreibenden Befehlen (P1a.2).
     `record.search` prüft im Nachfilter höchstens `APP_DATA_BULK_MAX` Kandidaten (0 = ohne Grenze), darüber ist die
     Gesamtzahl `null` und `at_most` die Obergrenze, wie bei `record.count`.
+    *Nachtrag P1a.2* (06.12.2026, EdElling/SAFT-XT-planung#176): Schreibende Befehle `record.create`, `record.update`,
+    `record.delete`, `record.restore` und `notify` über den `RecordWriter` bzw. nach dem Commit,
+    `Saft::command($befehl, $eingabe, trial:)` mit Probelauf (API 1.16). Zwei Abweichungen: (1) Ein Befehlsschlüssel
+    darf ohne Familie stehen (`notify`), wie in PROCESSES.md §5.2 aufgeführt; die Familie ist eine Gliederung, kein
+    Muss. (2) Kennzahlen über einen Nachfilter als Arbeit sind zurückgestellt (B-224, EdElling/SAFT-XT-planung#179);
+    `record.statistics` bleibt bei ganz übersetzbaren Auswahlen. *Warum:* Ein künstlicher Familienname
+    (`message.notify`) hätte nur den Schlüssel verlängert. Die Arbeit für Kennzahlen braucht eine Antwort, wie der
+    Assistent auf das Ergebnis wartet; das gehört zu A1.
 
 48. **Prozesse sind Daten aus Blöcken; die Instanz wartet, die Arbeit führt ein Stück aus** (04.12.2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §6–7; umgesetzt ab P1a). Regeln, Läufe und Prozesse sind Definitionen
@@ -944,6 +959,26 @@ durch Nr. n“ markiert.
     Workflow) ginge das nicht, als BPMN wäre es zu gross. Ein Wartezustand in `WorkItem` hielte Arbeiten offen, die
     nichts tun, und brauchte einen zweiten Mechanismus. *Folge:* Kein Queue-Worker nötig (Nr. 23); Zeitpläne und
     Weckzeiten ohne offene Seite brauchen Cron oder den Web-Cron (B-117).
+    *Nachtrag P1a.2* (06.12.2026, EdElling/SAFT-XT-planung#176): Umgesetzt ist die Art `run` mit den Blöcken `select`,
+    `preview`, `foreach`, `command` und `if`, Systemtabellen `process_definitions`, `process_versions`,
+    `process_instances` und `process_steps` (Migrationen 118–121), `ProcessValidator`, `ProcessService`,
+    `ProcessRunner` und die Arbeit `ProcessWork` (in der Oberfläche „Lauf“). Eine neue Version entsteht nur, wenn sich
+    das JSON geändert hat (`ProcessDefinition::revise()`); der Schlüssel ist nach dem Anlegen fest, weil das Recht
+    `processes.run.<key>` an ihm hängt. Eine Definition hat höchstens **eine offene Instanz** (wartend, laufend,
+    angehalten); die Ausnahme ist allein die spätere Art `process` (PROCESSES.md §8.4). Abweichungen: (1) Felder des
+    Haupt-Datensatzes (`verknüpfung.feld`) sind in Prozessformeln abgelehnt, weil sie nach Nr. 45 mit dem Zeilenrecht
+    einer Person läsen, ein Lauf aber mit deklarierter Wirkung handelt; sie kommen, wenn Nr. 49 für Lesen über
+    Verknüpfungen umgesetzt ist (P2). (4) Der Schlüssel eines anderen Datensatzes in einem Befehl heisst `record`,
+    weil `id` der Schlüssel des Blocks ist. (6) Ein Datenbankfehler bei einem Treffer (z. B. doppelter Wert) ist ein
+    Trefferfehler mit Code `database`, kein Abbruch des Laufs. (7) Bei erreichter Grenze (`limits`) bleibt der Treffer
+    offen und die Instanz „angehalten“; „Fortsetzen“ ist dann verborgen (`ProcessInstance::stoppedByLimit()`), weil es
+    sofort wieder anhielte. (9) Die Läufe stehen im Systemmenü „Automatisierung › Läufe“ auf oberster Ebene
+    (`automation`, `automation.runs`, Migration 123), nicht unter Administration, weil auch Anwenderinnen mit „Lauf
+    starten“ sie brauchen; der Ort „Automatisierung“ aus Nr. 51 ist damit angelegt. (10) Ein Parameter hat ein
+    optionales `label` je Sprache für den Startdialog und die Zusammenfassung. *Warum:* Eine zweite offene Instanz
+    verarbeitete dieselben Treffer doppelt; die Sperre je Definition ist einfacher als Sperren je Treffer. Ein
+    Datenbankfehler betrifft meist einen Datensatz, nicht den Lauf. Warten ohne Frist bleibt vorerst (B-223,
+    EdElling/SAFT-XT-planung#178).
 
 49. **Gespeicherte Definitionen handeln mit deklarierter Wirkung und Freigabe, ad hoc handelt die Person**
     (04.12.2026, B-142, EdElling/SAFT-XT-planung#146, PROCESSES.md §5.4; umgesetzt ab P1a, Lesestellen ab P2).
@@ -959,6 +994,20 @@ durch Nr. n“ markiert.
     ohne Person leer; `has_role()` und `me()` eine Umsetzung mit Z4 für Zeilenrechte und Prozesse. Freigaben werden
     bei Änderungen an Rollen, Rechten und Konten und bei jedem Start geprüft; eine ungültige macht die Definition
     inaktiv und hält laufende Instanzen an, bis neu freigegeben ist.
+    *Nachtrag P1a.2* (06.12.2026, EdElling/SAFT-XT-planung#176): Freigabe (`ProcessApproval::approve()`) verlangt
+    *Prozesse: verwalten* (App-Recht `processes.manage`, Migration 122) und jedes Recht der deklarierten Wirkung;
+    geprüft wird bei **jedem Start** (`problem()`: Person aktiv, Rechte, Wirkung, Datenmodell). Eine ungültige
+    Freigabe macht den Lauf inaktiv und benachrichtigt die Verwalter. Abweichung von Nr. 49: Geprüft wird bisher nur
+    beim Start, nicht schon bei Änderungen an Rollen, Rechten und Konten, und eine bereits laufende Instanz läuft zu
+    Ende. Starten darf, wer *Prozesse: verwalten* oder das Recht je Definition *Lauf starten: <Name>* hat
+    (`processes.run.<key>`, im Rollenformular in der Rechteliste der App). Abweichungen: (2) `user()` und `has_role()`
+    gibt es im Kontext Prozess noch nicht (mit Z4 bzw. P2). (5) Lesen ist in der Wirkung als `record.search` je
+    Tabelle deklariert, auch für Tabellen in Pfaden und `exists()` der Auswahl; der Prüfer leitet das ab und verlangt
+    die Deklaration. Die Vorschau zeigt der startenden Person nur Treffer, die sie nach ihren Zeilenrechten sieht; die
+    übrigen stehen als Anzahl da, werden verarbeitet und lassen sich nicht abwählen (Entscheid 06.12.2026). *Warum:*
+    Die deklarierte Wirkung ist auch fürs Lesen die Grenze dessen, was ein Lauf anfassen darf. Treffer, die die Person
+    nicht sieht, abwählbar zu machen, hiesse ihre Werte zu zeigen; sie zu verschweigen, hiesse etwas zu tun, das die
+    Person nicht weiss.
 
 50. **Die Instanz ist der Kopf je Kennung; eine Rücknahme-Arbeit für alle** (04.12.2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §7.6; umgesetzt in P1b). Jede Instanz trägt die Kennung `run`
@@ -1067,6 +1116,15 @@ durch Nr. n“ markiert.
     Nachfilter ist sofort genau, solange der Vorfilter höchstens `APP_DATA_BULK_MAX` Datensätze liefert, darüber
     „höchstens n“. (5) `param()` und `@name.feld` kommen mit den Läufen (P1a.2). Glieder mit Rechnen nennen als Grund
     das Rechnen (vorher irreführend der Typ des Feldes auf der anderen Seite, auch im Zeilenrecht).
+    *Nachtrag P1a.2* (06.12.2026, EdElling/SAFT-XT-planung#176): `param()` und `@name.feld` sind feste Teile und gehen
+    in den Vorfilter. `select` friert die Treffer mit ihrer Version in der Instanz ein (genau gezählt, auch mit
+    Nachfilter; mehr als `APP_DATA_BULK_MAX` lehnt der Lauf ab). Der Sprunglink für eingefrorene Treffer ist
+    `?process=<uuid>` (`ProcessHitsFilter`, `DynamicDataPage::urlFor(…, process:)`), ein vorübergehender Filter wie
+    `?bulk=`, mit den Zeilenrechten der Person. Abweichung (11): Eine Karte mit Instanz führt immer auf die
+    eingefrorene Liste, auch bei ganz übersetzbarer Auswahl, weil die Bedingung nach der Verarbeitung andere
+    Datensätze träfe (beim Mahnlauf nicht mehr die eben gemahnten). Neue Felder ohne Wert vergleicht die Auswahl wie
+    jede Formel als leer (`isblank(feld) or …`). Die Musikschule-Demo zeigt das mit ihrem Mahnlauf (App 1.10,
+    `MusikschuleDemoSeeder::dunningRun()`).
 
 53. **Ein Ergebnis, zentral abgeleitete Sichten; die Karte ist ein Verweis** (04.12.2026, B-142, B-051, PROCESSES.md
     §5.1 und Fragen 23, 24, AI_AGENTS.md §5.2; Vertrag ab P1a, Projektor und Karten im Chat ab P6a). Ein Befehl
@@ -1116,6 +1174,15 @@ durch Nr. n“ markiert.
     Auswahl, sonst `null` bis zur eingefrorenen Trefferliste (P1a.2). `record.search` und `record.count` liefern die
     Karte Trefferliste, `record.get` die Karte Datensatz, `record.statistics` keine. Projektor und Schwelle für kleine
     Anzahlen kommen wie vorgesehen mit A1 bzw. B-215.
+    *Nachtrag P1a.2* (06.12.2026, EdElling/SAFT-XT-planung#176): Karten `Card::preview()` und `Card::instance()`;
+    `Card::url()` führt auf die Instanzseite bzw. mit Auswahl auf `?process=` (Nr. 52, Abweichung 11). Die Sicht
+    **Protokoll** ist `process_steps`: je Treffer und Block Befehl, Zustand, Dauer und bei Fehlern Code und Feld,
+    **nie Werte** (Entscheid 06.12.2026); die Meldung für die Person leitet `ProcessStepMessage` aus dem Code ab. Die
+    **Zusammenfassung** eines Laufs in Sätzen (`ProcessSummary`) ist eine weitere Sicht derselben Definition:
+    Beschreibung vorn, Auswahl „nach einer Bedingung“ mit eingeklappter genauer Bedingung, feste Werte und Parameter
+    mit ihrer Bezeichnung; dieselben Sätze zeigt der Startdialog. Bedingungen ganz in Worten sind B-222
+    (EdElling/SAFT-XT-planung#177). Abweichung (8): `ProcessDefinition` stand in Teil 1 mit einer Testmethode in
+    `app-scoped-models.json`; seit Teil 2 prüft `ProcessDefinitionBoundaryTest` sie über die Resource (Nr. 60).
 
 54. **Das Modell übersetzt, SAFT führt aus; freigegeben wird ein eingefrorenes Objekt** (04.12.2026, B-051,
     AI_AGENTS.md §5.1 und §9 Vorschläge 1 und 5; gilt für die bestehenden Assistenten schon heute, für den Agenten ab

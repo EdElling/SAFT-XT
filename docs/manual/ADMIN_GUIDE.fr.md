@@ -29,6 +29,7 @@
 - [14. Plugins](#14-plugins)
 - [15. Apps (applications métier)](#15-apps-applications-métier)
 - [16. Documents](#16-documents)
+- [17. Traitements (automatisation)](#17-traitements-automatisation)
 - [Annexe A – Aperçu des droits](#annexe-a--aperçu-des-droits)
 
 ---
@@ -2347,6 +2348,122 @@ nouveau préfixe. Le **papier à lettres** n’est pas inclus – il appartient 
 modèle ne convient plus après l’installation (p. ex. un champ manque), il est quand même créé ; le message après
 l’installation ou la mise à jour nomme les erreurs, et le modèle ne peut être enregistré à nouveau qu’une fois adapté.
 
+## 17. Traitements (automatisation)
+
+Un **traitement** traite une sélection d’enregistrements d’une app selon des étapes fixes : demander des paramètres,
+sélectionner des enregistrements, montrer un aperçu et, après confirmation, exécuter les mêmes commandes pour chaque
+résultat – par exemple une relance qui rappelle les factures en retard. La façon de lancer un traitement est décrite
+dans le [guide utilisateur 4.12](USER_GUIDE.fr.md#412-lancer-des-traitements). Les traitements appartiennent à une app
+mais ne font pas partie de la définition d’app ; la démo École de musique crée sa relance par le seeder de démo.
+
+**Menu :** **Automatisation › Traitements** (premier niveau). La liste montre pour chaque traitement le nom, l’app,
+actif, la version approuvée et la plus récente ainsi que la dernière instance. Qui gère voit tous les traitements de
+ses apps ; qui peut seulement lancer ne voit que ceux-ci.
+
+### Créer un traitement
+
+**« Créer »** demande l’**app**, la **clé** (minuscules, chiffres et « _ » ; fixe après la création), le **nom** et
+la **description** dans les langues de l’application ainsi que la **définition (JSON)** au format `saft-process/1`. La
+description figure en tête du résumé et dans le dialogue de lancement : décrivez en une ou deux phrases ce que fait le
+traitement sur le plan métier. Un exemple, la relance de l’école de musique (abrégée) :
+
+```json
+{
+  "format": "saft-process/1",
+  "kind": "run",
+  "trigger": { "on": "manual" },
+  "params": [
+    { "name": "stichtag", "type": "date", "default": "today()", "label": { "de": "Stichtag", "en": "Reference date" } },
+    { "name": "gebuehr", "type": "number", "default": "10", "label": { "de": "Mahngebühr in CHF" } }
+  ],
+  "effect": [
+    { "command": "record.search", "table": "musikschule_rechnungen" },
+    { "command": "record.update", "table": "musikschule_rechnungen" },
+    { "command": "notify" }
+  ],
+  "steps": [
+    { "id": "auswahl", "block": "select", "table": "musikschule_rechnungen", "as": "rechnungen", "order": ["faellig_am"],
+      "where": "status = 'versendet' and offen > 0 and (isblank(mahnstufe) or mahnstufe < 3) and faellig_am < add_days(param(stichtag), -30)" },
+    { "id": "vorschau", "block": "preview", "of": "@rechnungen", "show": ["rechnungsnummer", "faellig_am", "offen", "mahnstufe"] },
+    { "id": "je_rechnung", "block": "foreach", "in": "@rechnungen", "do": [
+      { "id": "dritte_mahnung", "block": "if", "condition": "coalesce(mahnstufe, 0) = 2", "then": [
+        { "id": "melden", "block": "command", "command": "notify", "to": { "starter": true },
+          "title": { "de": "Rechnung {{rechnungsnummer}}: dritte Mahnung" } } ] },
+      { "id": "mahnen", "block": "command", "command": "record.update",
+        "values": { "mahnstufe": "coalesce(mahnstufe, 0) + 1", "gemahnt_am": "param(stichtag)",
+                    "mahngebuehr": "coalesce(mahngebuehr, 0) + param(gebuehr)" } } ] }
+  ]
+}
+```
+
+- **`params` :** saisies du dialogue de lancement avec `name`, `type` (`date`, `number`, `text`, `boolean`), en option
+  `default` (valeur fixe ou `today()`), `required` et `label` (libellé par langue ; sans lui, le nom s’affiche). Dans
+  les formules, un paramètre s’écrit `param(nom)`.
+- **`steps` :** exactement un **`select`** (table de l’app et sélection en condition de formule comme dans la
+  modification groupée, plus `order`), au plus un **`preview`** avec les colonnes dans `show`, exactement un
+  **`foreach`** avec les étapes par résultat : **`command`** (`record.create`, `record.update`, `record.delete`,
+  `record.restore`, `notify`) et **`if`** avec `condition`, `then` et `else`. Chaque bloc a un `id` unique. Les valeurs
+  de `values` sont des formules avec les champs du résultat, `param(…)` et `@nom.champ` (un enregistrement créé avec
+  `as`). `on_error` sur le `foreach` choisit ce qui se passe après une erreur sur un résultat : `continue` (par
+  défaut), `pause` ou `fail`.
+- **`effect` :** l’**effet déclaré** – les commandes dont le traitement a besoin sur quelles tables, la lecture comme
+  `record.search`. Le traitement ne travaille qu’avec ces droits (voir ci-dessous).
+- **`limits` :** en option `max_records` (au plus tant d’enregistrements écrits) et `max_notifications`. Une limite
+  atteinte suspend le traitement ; il n’accepte pas plus de résultats que la limite de la modification groupée (par
+  défaut 5 000, `APP_DATA_BULK_MAX`).
+
+Les champs d’un enregistrement lié (`liaison.champ`), `user()` et `has_role()` ne sont pas encore possibles dans les
+traitements. Les comparaisons avec un champ vide ne sont pas remplies ; pour de nouveaux champs sans valeur, écrivez
+`isblank(champ) or …` dans la sélection et `coalesce(champ, 0)` dans les valeurs.
+
+### Résultat de la vérification et résumé
+
+Pendant l’édition, SAFT vérifie en continu le JSON par rapport au modèle de données de l’app. Les **erreurs** (champ
+inconnu, table d’une autre app, commande non déclarée, formule invalide) empêchent l’approbation. Les
+**avertissements** ne l’empêchent pas, p. ex. « Le traitement ne modifie aucun champ de sa sélection. Un deuxième
+traitement toucherait à nouveau les mêmes enregistrements. » Marquez donc les enregistrements traités avec un champ que
+la sélection exclut (pour la relance `mahnstufe` et `gemahnt_am`).
+
+Le **résumé** décrit le traitement en phrases : description, paramètres avec valeur par défaut, « Sélectionne des
+enregistrements de … selon une condition » (la condition exacte repliée en dessous), aperçu, pour chaque résultat les
+commandes avec champs et valeurs, limites. La personne qui lance le traitement voit les mêmes phrases sous « Ce que
+fait ce traitement ».
+
+### Versions et approbation
+
+L’enregistrement ne crée une **nouvelle version** que si le JSON a changé ; le nom et la description ne changent pas
+la version. Un traitement démarre toujours avec la version **approuvée** ; une plus récente reste un brouillon jusqu’à
+son approbation.
+
+**« Approuver la version N »** montre l’effet déclaré sous forme de droits (« Modifier des enregistrements :
+Factures »). Seule une personne qui a *Processus: gérer* dans l’app **et** possède elle-même chacun de ces droits peut
+approuver ; l’approbation active le traitement. Dès lors, il travaille avec l’effet déclaré, **pas** avec les droits de
+la personne qui le lance – une relance peut fixer le niveau de rappel même si la comptabilité ne peut pas modifier les
+factures autrement. L’aperçu ne montre toutefois à la personne qui lance que ce qu’elle peut voir ; les autres
+résultats apparaissent comme un nombre.
+
+L’approbation est vérifiée **à chaque lancement**. Si la personne qui a approuvé est désactivée ou a perdu entre-temps
+des droits de l’effet, ou si la définition ne correspond plus au modèle de données (p. ex. un champ supprimé), le
+traitement ne démarre pas, devient inactif, et les gestionnaires reçoivent la notification « Le traitement … n’est plus
+approuvé ». Vérifiez-le et approuvez-le à nouveau.
+
+### Droits et instances
+
+- **Processus: gérer** (droit d’app) : créer, modifier, approuver et supprimer les traitements de l’app et lancer
+  chacun d’eux ; voir et piloter toutes les instances de l’app.
+- **Lancer le traitement : <nom>** (droit d’app, créé avec le traitement) : lancer ce traitement et voir et piloter
+  ses propres instances. Attribuez-le dans le [formulaire de rôle](#2-rôles-et-droits), dans la liste des droits de
+  l’app.
+
+Chaque lancement est une **instance** avec paramètres, résultats figés, compteurs et protocole ; les instances d’un
+traitement figurent dans sa vue. Un traitement a au plus **une instance ouverte** : tant qu’une attend, est en cours
+ou suspendue, « Lancer » est bloqué et le message nomme personne, moment et état. Un traitement avec une instance
+ouverte ne peut pas être supprimé. Le protocole enregistre par résultat et par étape la commande, la durée et, en cas
+d’erreur, un code avec le champ, mais aucune valeur.
+
+Le traitement s’exécute comme **travail « Traitement »** (Administration › Exploitation › Travaux) : sans worker de
+file d’attente, tant que la page est ouverte ou que le planificateur tourne ([chapitre 12](#12-tâches-planifiées)).
+
 ## Annexe A – Aperçu des droits
 
 Tous les droits, regroupés par thème, avec le libellé affiché lors de la modification d’un [rôle](#2-rôles-et-droits).
@@ -2382,6 +2499,8 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Documents: utiliser l’assistant | assistant IA dans les modèles de documents d’une app (droit d’app, voir [chapitre 16](#16-documents)) |
 | Documents: envoyer | envoyer par e-mail les documents créés (droit d’app, en plus de *Documents : générer* ; attribué à personne après l’installation) |
 | Documents: générer | créer et télécharger des documents à partir de modèles (droit d’app, plus le droit de lecture sur la table ; le dépôt dans un champ de fichiers requiert en plus le droit de modification, le retrait de documents créés le droit de suppression) |
+| Processus: gérer | créer, modifier, approuver, supprimer et lancer les traitements d’une app et piloter toutes leurs instances (droit d’app, voir [chapitre 17](#17-traitements-automatisation)) |
+| Lancer le traitement : <nom> | lancer ce traitement et piloter ses propres instances (droit d’app, créé avec le traitement) |
 | Menus: afficher / créer / modifier / supprimer | gérer l’arborescence des menus (groupes, entrées, ordre, droits des entrées) |
 | Apps: afficher | ouvrir la page « Apps » et le modèle de données par app |
 | Apps: gérer | créer, modifier, activer et désactiver des apps, téléverser le manuel, déplacer des tables, supprimer les apps vides |

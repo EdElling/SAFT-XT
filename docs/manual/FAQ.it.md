@@ -60,6 +60,9 @@
    - [Nell’amministrazione vedo solo le voci di un’app.](#nellamministrazione-vedo-solo-le-voci-di-unapp)
    - [Perché in un ruolo della mia app mancano i diritti sugli utenti?](#perché-in-un-ruolo-della-mia-app-mancano-i-diritti-sugli-utenti)
    - [Come do a delle persone un ruolo della mia app?](#come-do-a-delle-persone-un-ruolo-della-mia-app)
+   - [Perché non posso avviare l’elaborazione?](#perché-non-posso-avviare-lelaborazione)
+   - [Nell’anteprima di un’elaborazione non posso deselezionare un risultato.](#nellanteprima-di-unelaborazione-non-posso-deselezionare-un-risultato)
+   - [Un’elaborazione non trova un record che mi aspettavo.](#unelaborazione-non-trova-un-record-che-mi-aspettavo)
 
 ---
 ## Domande frequenti
@@ -439,3 +442,30 @@ Aprite il ruolo in *Ruoli* e scegliete «Aggiungi persona» nella scheda **Membr
 attive, per nome o e-mail. Vi serve il diritto «Ruoli: assegnare» in questa app (oltre a «Ruoli: visualizzare»). Solo
 l’amministrazione centrale può creare account. **Persone dell’app** sopra l’elenco dei ruoli mostra chi ha quale ruolo.
 Vedi [Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).
+
+### Perché non posso avviare l’elaborazione?
+
+- **«Già in corso»:** Un’elaborazione ha al massimo un’istanza aperta. Il messaggio indica chi l’ha avviata, quando e
+  in quale stato si trova; chi può vedere l’istanza la apre con «Apri l'istanza in corso» e la conferma o la
+  interrompe.
+- **«L’elaborazione … non è attiva»:** Non è ancora approvata, è disattivata o la sua approvazione non vale più (ad es.
+  perché un campo è stato eliminato). L’amministrazione dell’app la verifica e la approva di nuovo.
+- **Nessun pulsante «Avvia» o elaborazione assente dall’elenco:** Vi manca il diritto «Avviare l’elaborazione:
+  <nome>».
+
+Vedi [manuale utente 4.12](USER_GUIDE.it.md#412-avviare-elaborazioni) e [manuale di amministrazione, capitolo 17](ADMIN_GUIDE.it.md#17-elaborazioni-automazione).
+
+### Nell’anteprima di un’elaborazione non posso deselezionare un risultato.
+
+Potete deselezionare solo i risultati che vedete. Se l’elaborazione trova anche record al di fuori dei vostri diritti
+sulle righe, sotto l’anteprima ne è indicato solo il numero; vengono elaborati con i diritti dell’elaborazione. Se un
+tale record non deve essere elaborato, interrompete l’elaborazione e chiedete a una persona che lo vede di avviarla.
+
+### Un’elaborazione non trova un record che mi aspettavo.
+
+La selezione esclude di solito i record già elaborati – i solleciti della scuola di musica, ad esempio, le fatture
+sollecitate negli ultimi 30 giorni o già al livello di sollecito 3. Cosa seleziona un’elaborazione è indicato sotto
+«Cosa fa questa elaborazione» nel dialogo di avvio, la condizione esatta nel riepilogo dell’elaborazione. I risultati
+sono congelati all’avvio: un record modificato in seguito entra solo al prossimo avvio; se un risultato è stato
+modificato tra anteprima ed elaborazione, questa non lo elabora e il protocollo indica «Il record è stato modificato
+dopo l’anteprima.»

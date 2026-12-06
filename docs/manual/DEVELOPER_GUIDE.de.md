@@ -1379,6 +1379,48 @@ den aktuellen Rechten auf und liefert für eine ganz übersetzbare Auswahl den S
 (Lesestelle `person`); `record.statistics` rechnet mit dem Query Builder und verlangt eine ganz übersetzbare Auswahl.
 Ein neuer Befehl braucht Texte in `lang/*/commands.php` und Tests mit einer eingeschränkten Rolle.
 
+**Läufe: `saft-process/1` und die Engine (B-142 P1a.2, Nr. 39, 47–53).** Ein Lauf ist eine Definition der Art `run`
+in `process_definitions` (Schlüssel, Name und Beschreibung je Sprache, aktiv, `current_version`) mit Versionen in
+`process_versions` (JSON-Dokument, Prüfergebnis, deklarierte Wirkung, `approved_by`/`approved_at`).
+`ProcessDefinition::revise($dokument, $person)` legt nur bei geändertem Inhalt eine neue Version an (Vergleich mit
+sortierten Schlüsseln); der Schlüssel ist nach dem Anlegen fest, weil daraus das Recht `processes.run.<key>` entsteht
+(`ProcessPermissions::sync()` beim Speichern). Das Format steht in `App\Processes\ProcessFormat`: Wurzel `format`,
+`kind`, `key`, `trigger` (bisher nur `manual`), `params` (`name`, `type` `date|number|text|boolean`, `default`,
+`required`, `label` je Sprache), `effect`, `limits` (`max_records`, `max_notifications`) und `steps` mit den Blöcken
+`select`, `preview`, `foreach`, `command`, `if`.
+
+- **`ProcessValidator::validate($dokument, $appId)`** prüft gegen das Datenmodell der App und liefert
+  `ProcessValidation` mit Fehlern und Warnungen je Pfad (`steps[2].do[0].values.mahnstufe`). Die Auswahl prüft der
+  `SelectionAnalyzer` (Kontext Auswahl), Werte und Bedingungen `ProcessExpressions` (Kontext Prozess, FORMULA_SPEC
+  §17): `param(name)` und `@name.feld` sind feste Teile, Felder des Treffers Feldwerte; `verknüpfung.feld`, `user()`
+  und `has_role()` sind abgelehnt. Die Wirkung leitet der Prüfer aus den Blöcken ab und vergleicht sie mit `effect`.
+- **`ProcessApproval`**: `approve($version, $person)` verlangt *Prozesse: verwalten* und jedes Recht der Wirkung
+  (`missingRights()`); `problem($version)` prüft bei **jedem Start** neu (Person aktiv, Rechte, Wirkung, Datenmodell),
+  `invalidate()` schaltet den Lauf aus und benachrichtigt die Verwalter.
+- **`ProcessService`**: `start($definition, $eingabe, $person)` (Recht, aktiv, Freigabe, eine offene Instanz je Lauf,
+  Parameter über `params()`), `confirm($instanz, $abgewählt, $person)`, `resume()`, `cancel()`; jede Aktion startet
+  bzw. treibt die Arbeit `ProcessWork`. Abwählen lassen sich nur Treffer, die die Person sieht.
+- **`ProcessRunner`** führt ein Stück aus: `select` friert die Treffer mit ihrer Version in `process_instances.hits`
+  ein, `preview` hält an (Zustand `waiting`), `foreach` verarbeitet je Treffer eine Transaktion über
+  `RecordWriter::batch()` mit Herkunft `process` und optimistischer Sperre aus der Vorschau. Gehandelt wird mit dem
+  Akteur **deklarierte Wirkung** (`CommandContext` mit `DeclaredEffect`), nicht mit der Person; `WriteOptions::process($lauf, true)`
+  schaltet für ihn die Phase Zeilenrecht im RecordWriter ab (Nr. 39), und nur der Runner darf so handeln
+  (`ArchitectureTest::test_only_the_process_runner_acts_with_a_declared_effect`). Jeder Schritt steht in
+  `process_steps` (Block, Treffer, Befehl, Zustand, Dauer, bei Fehlern Code und Feld, nie Werte); ein Neustart nach
+  Abbruch überspringt, was im Journal schon steht. `ProcessBudget` zählt die Grenzen.
+- **Sichten:** `ProcessSummary::lines($dokument, $beschreibung)` erzeugt die Zusammenfassung in Sätzen (Startdialog und
+  Resource). `Card::preview()` und `Card::instance()` sind die Karten eines Laufs; `Card::url()` führt auf die
+  Instanzseite bzw. mit `?process=<uuid>` auf die Datenansicht. Diese Ansicht filtert `ProcessHitsFilter` auf die
+  eingefrorenen Treffer, mit den Zeilenrechten der Person; sie wird nicht gespeichert.
+- **Oberfläche:** Resource `ProcessDefinitions` (JSON mit Prüfergebnis, Zusammenfassung, Wirkung, Freigeben,
+  Instanzen), `StartProcessAction`, Resource `ProcessInstances` mit dem Livewire-Baustein `ProcessInstanceMonitor`
+  (Vorschau, Bestätigen, Abbrechen, Fortsetzen) und `ProcessStepsTable`; Menü `automation.runs` (Migration 123).
+- **Tests:** `tests/Feature/Processes` mit `ProcessTestCase` (Tabelle mit Mahnfeldern, Mahnlauf, `drive()` treibt die
+  Arbeit bis zum Wartepunkt); Browser `ProcessRunsTest`. Ein vollständiges Beispiel ist
+  `MusikschuleDemoSeeder::dunningRun()`.
+
+Plugins starten Läufe noch nicht; ein Befehl `process.start` und Läufe aus dem Zeitplan kommen mit späteren Etappen.
+
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 
 Die Kapitel 1–18 beschreiben jeden Baustein für sich. Dieser Anhang führt für die neun häufigsten Aufgaben von der

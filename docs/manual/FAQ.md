@@ -60,6 +60,9 @@
    - [In administration I only see the entries of one app.](#in-administration-i-only-see-the-entries-of-one-app)
    - [Why are user permissions missing in a role of my app?](#why-are-user-permissions-missing-in-a-role-of-my-app)
    - [How do I give people a role of my app?](#how-do-i-give-people-a-role-of-my-app)
+   - [Why can't I start the run?](#why-cant-i-start-the-run)
+   - [A hit in the preview of a run cannot be deselected.](#a-hit-in-the-preview-of-a-run-cannot-be-deselected)
+   - [A run does not hit a record I expected.](#a-run-does-not-hit-a-record-i-expected)
 
 ---
 ## Frequently asked questions
@@ -420,3 +423,27 @@ Open the role under *Roles* and choose “Add person” in the **Members** tab; 
 or e-mail. You need the permission “Roles: assign” in this app (plus “Roles: view”). Only central administration can
 create accounts. **People of the app** above the role list shows who has which role. See
 [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).
+
+### Why can't I start the run?
+
+- **“Already running”:** A run has at most one open instance. The message says who started it, when, and in which
+  state it is; whoever may see the instance opens it with “Open the running instance” and confirms or cancels it.
+- **“The run … is not active”:** It is not approved yet, switched off, or its approval no longer holds (e.g. because a
+  field was deleted). The app's administration checks it and approves it again.
+- **No “Start” button, or the run is missing from the list:** You lack the permission “Start run: <name>”.
+
+See [user guide 4.12](USER_GUIDE.md#412-starting-runs) and [administrator guide, chapter 17](ADMIN_GUIDE.md#17-runs-automation).
+
+### A hit in the preview of a run cannot be deselected.
+
+You can deselect only hits you may see. If the run also hits records outside your row permissions, only their number
+is shown below the preview; they are processed with the rights of the run. If such a record should not be processed,
+cancel the run and ask someone who can see it to start it.
+
+### A run does not hit a record I expected.
+
+The selection usually excludes records already processed – the dunning run of the music school, for instance, skips
+invoices reminded in the last 30 days or already at reminder level 3. What a run selects is shown under “What this run
+does” in the start dialog, the exact condition in the run's summary. Hits are frozen at the start: a record changed
+afterwards is included only at the next start; if a hit was changed between preview and processing, the run does not
+process it and the protocol says “The record was changed since the preview.”

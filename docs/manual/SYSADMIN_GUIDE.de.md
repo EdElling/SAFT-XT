@@ -87,6 +87,12 @@ Hinweise:
   Aufteilen in eigene Apps geschieht danach in der Oberfläche (siehe
   [Administratorhandbuch, Kapitel 15](ADMIN_GUIDE.de.md#15-apps-fachanwendungen)). Der Menüeintrag „App-Einstellungen“
   heisst seither „Globale Einstellungen“.
+- **Läufe (ab 0.15):** `php artisan migrate` legt die Tabellen `process_definitions`, `process_versions`,
+  `process_instances` und `process_steps` an (Migrationen 118–121), das App-Recht *Prozesse: verwalten* (122) und das
+  Systemmenü „Automatisierung › Läufe“ (123). Neue `.env`-Variablen gibt es dafür nicht. Ein Lauf verarbeitet seine
+  Treffer als Arbeit „Lauf“ (siehe unten, *Arbeiten*), eine Transaktion je Treffer; mehr Treffer als
+  `APP_DATA_BULK_MAX` nimmt er nicht an. Wartet ein Lauf auf die Bestätigung seiner Vorschau, läuft keine Arbeit; die
+  Instanz wartet bisher ohne Frist. Siehe [Administratorhandbuch, Kapitel 17](ADMIN_GUIDE.de.md#17-läufe-automatisierung).
 - **Dokumente (PDF):** SAFT erzeugt PDFs mit der Bibliothek tc-lib-pdf (reines PHP, ohne externe Programme). Für
   Logos als PNG oder GIF braucht PHP die Erweiterung `gd`. Briefpapier, Logos und Hausschriften liegen unter
   `storage/app/private/documents` und sind im ZIP von `db:backup` enthalten. Umgewandelte Schriften und verkleinerte Logos legt SAFT unter `storage/framework/cache/pdf-fonts` bzw.
@@ -275,7 +281,7 @@ Cron-Intervallen geht eine verlassene Arbeit entsprechend später weiter; ohne C
 arbeitet SAFT je Abfrage höchstens 15 Sekunden, immer unter `max_execution_time` von PHP. Ergebnisdateien liegen in
 `storage/app/private/work/<uuid>/` und werden von der System-Aufgabe *Arbeiten aufräumen* (stündlich) gelöscht.
 Fehlschläge stehen unter ihrer Referenz in `storage/logs/laravel.log` (Eintrag `Arbeit fehlgeschlagen`). Aktionen wie
-Export, Import, Dokumente oder Datenstand starten eine Arbeit und arbeiten bis zu `WORK_INLINE_BUDGET` Sekunden
+Export, Import, Dokumente, Datenstand oder ein bestätigter Lauf starten eine Arbeit und arbeiten bis zu `WORK_INLINE_BUDGET` Sekunden
 (Vorgabe 10) direkt in der Anfrage mit; kleine Mengen sind damit sofort fertig. Optionale Einstellungen in der
 `.env`: `WORK_INLINE_BUDGET` (10), `WORK_BROWSER_BUDGET` (15), `WORK_SCHEDULER_BUDGET` (50), `WORK_TAKEOVER_SECONDS`
 (30), `WORK_MAX_STALLS` (Abbrüche desselben Schritts bis zum Fehlschlag, 3), `WORK_RESULT_HOURS` (24),
@@ -406,7 +412,7 @@ Alle Befehle im Hauptverzeichnis von SAFT ausführen, auf einem Produktionsserve
 | `php artisan db:seed --class=LagerDemoSeeder` | Lager-Demo (`lager_…`), Gruppe „Lager (Demo)“ |
 | `php artisan db:seed --class=VertriebDemoSeeder` | Vertriebs-Demo (`vertrieb_…`), eigene App „Vertrieb (Demo)“, die die Lager-Artikel über eine Schnittstelle nutzt; spielt die Lager-Demo bei Bedarf zuerst ein. Wer die Lager-Daten zurücksetzt, setzt die Vertriebsdaten mit zurück |
 | `php artisan db:seed --class=GitarrenshopDemoSeeder` | Gitarrenshop-Demo (`gitarren_…`), eigene App „Gitarrenshop (Demo)“: Ein- und Ausgaben mit MWST, Belege und Zahlungen mit Dateien, Artikelbilder (Platzhalter), Rolle „Gitarrenshop“ mit allen Rechten der App. Belegnummern als Nummernkreis je Belegart (`V-2026-001`, `E-2026-001`); erneut ausgeführt, stellt er eine ältere Installation mit Belegnummern als Text darauf um (die Nummern bleiben) |
-| `php artisan db:seed --class=MusikschuleDemoSeeder` | Musikschul-Demo (`musikschule_…`), mittelgrosse App „Musikschule (Demo)“ mit 21 Tabellen, installiert aus der App-Definition `database/seeders/apps/musikschule.saft-app.json` (entworfen mit dem KI-App-Designer): Kurse, Lektionen mit Präsenzen, Mietinstrumente, Semesterrechnungen mit Zahlungen, Konzerte, Ferien; 5 Auswertungen, Rollen „Musikschule“ und „Lehrperson“ (mit Zeilenrechten), je Lehrperson ein Benutzer `vorname.nachname@musikschule.example` (Passwort aus `DEMO_USER_PASSWORD`, sonst zufällig). Erneut ausgeführt, aktualisiert er eine installierte ältere Version der App (wie mit *Aktualisieren*, vorher mit Sicherung) und ergänzt die Ferien. Braucht einen Super-Admin (nach `php artisan db:seed`) |
+| `php artisan db:seed --class=MusikschuleDemoSeeder` | Musikschul-Demo (`musikschule_…`), mittelgrosse App „Musikschule (Demo)“ mit 21 Tabellen, installiert aus der App-Definition `database/seeders/apps/musikschule.saft-app.json` (entworfen mit dem KI-App-Designer): Kurse, Lektionen mit Präsenzen, Mietinstrumente, Semesterrechnungen mit Zahlungen, Konzerte, Ferien; 5 Auswertungen, Rollen „Musikschule“ und „Lehrperson“ (mit Zeilenrechten), je Lehrperson ein Benutzer `vorname.nachname@musikschule.example` (Passwort aus `DEMO_USER_PASSWORD`, sonst zufällig), der freigegebene Lauf „Mahnlauf“ (ab 1.10, startbar für die Rolle „Musikschule“). Erneut ausgeführt, aktualisiert er eine installierte ältere Version der App (wie mit *Aktualisieren*, vorher mit Sicherung) und ergänzt die Ferien. Braucht einen Super-Admin (nach `php artisan db:seed`) |
 | `php artisan db:seed --class=ForschungDemoSeeder` | Interne Forschungs-Demo (`forschung_…`), Gruppe „Forschung (Demo)“ |
 
 Demo-Daten nur in Test- und Schulungssystemen einspielen (nicht bei einer Installation mit `--no-dev`). Die Demos

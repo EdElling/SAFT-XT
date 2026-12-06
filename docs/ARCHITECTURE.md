@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 5 December 2026 (B-187 A1 app boundary in the core; decisions up to no. 60) · For: core development, plugin development, AI agents
+As of: 6 December 2026 (B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 60) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -726,6 +726,13 @@ no. n".
     click confuses; the phase remains the check, the buttons are convenience. One query per row would not be bearable
     with 100 rows. *Consequence:* +1 query per page only with a *change* restriction (`RowAccessButtonsTest`), one read
     site `system`.
+    *Addendum P1a.2* (06.12.2026, B-142, EdElling/SAFT-XT-planung#176): An approved run writes with origin `process`
+    as the actor **declared effect** (no. 49). `WriteOptions::process($run, true)` switches off the row access phase
+    for it, because the rights come from the approval and not from the person starting it; the command checks table
+    permission and approval against the declaration. Only the `ProcessRunner` may act this way
+    (`ArchitectureTest::test_only_the_process_runner_acts_with_a_declared_effect`). When a command acts ad hoc on
+    behalf of a person (`Saft::command()`, later the assistant), the phase applies unchanged. Validation rules,
+    required fields and plugin events apply to runs as well.
 40. **Field type “user” like the person system columns; minimum version in the app definition** (29.11.2026, B-020
     Z1, ROW_ACCESS.md §4.3, §10). A user field stores the user ID as an integer with an index, without a foreign key
     and without a join; names are filled in by `UserNames` after the query (no. 31), import by e-mail, export with the
@@ -898,6 +905,13 @@ no. n".
     parameter comes as an optional minor parameter with the writing commands (P1a.2). `record.search` checks at most
     `APP_DATA_BULK_MAX` candidates in the post-filter (0 = no limit); above that the total is `null` and `at_most` the
     upper bound, as with `record.count`.
+    *Addendum P1a.2* (06.12.2026, EdElling/SAFT-XT-planung#176): Writing commands `record.create`, `record.update`,
+    `record.delete`, `record.restore` and `notify` via the `RecordWriter` or after the commit,
+    `Saft::command($command, $input, trial:)` with a trial run (API 1.16). Two deviations: (1) A command key may stand
+    without a family (`notify`), as listed in PROCESSES.md §5.2; the family is an outline, not a must. (2) Figures
+    over a post-filter as a job are deferred (B-224, EdElling/SAFT-XT-planung#179); `record.statistics` stays with
+    fully translatable selections. *Why:* An artificial family name (`message.notify`) would only have lengthened the
+    key. The job for figures needs an answer to how the assistant waits for the result; that belongs to A1.
 
 48. **Processes are data made of blocks; the instance waits, work runs one segment** (4 December 2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §6–7; implemented from P1a). Rules, runs and processes are definitions
@@ -911,6 +925,24 @@ no. n".
     edited in a form; as code (Durable Workflow) this is impossible, as BPMN it would be too big. A waiting state in
     `WorkItem` would keep idle work open and need a second mechanism. *Consequence:* no queue worker needed (no. 23);
     schedules and wake-up times without an open page need cron or the web cron (B-117).
+    *Addendum P1a.2* (06.12.2026, EdElling/SAFT-XT-planung#176): Implemented is the kind `run` with the blocks
+    `select`, `preview`, `foreach`, `command` and `if`, system tables `process_definitions`, `process_versions`,
+    `process_instances` and `process_steps` (migrations 118–121), `ProcessValidator`, `ProcessService`,
+    `ProcessRunner` and the job `ProcessWork` (“Run” in the interface). A new version is created only when the JSON
+    changed (`ProcessDefinition::revise()`); the key is fixed after creation because the permission
+    `processes.run.<key>` depends on it. A definition has at most **one open instance** (waiting, running, paused);
+    the only exception is the later kind `process` (PROCESSES.md §8.4). Deviations: (1) Fields of the master record
+    (`link.field`) are rejected in process formulas because under no. 45 they would read with a person's row access,
+    while a run acts with a declared effect; they come once no. 49 is implemented for reading across links (P2). (4)
+    The key of another record in a command is called `record`, because `id` is the key of the block. (6) A database
+    error on a hit (e.g. a duplicate value) is a hit error with code `database`, not an abort of the run. (7) When a
+    limit (`limits`) is reached, the hit stays open and the instance “paused”; “Resume” is then hidden
+    (`ProcessInstance::stoppedByLimit()`), because it would pause again at once. (9) Runs are in the system menu
+    “Automation › Runs” at the top level (`automation`, `automation.runs`, migration 123), not under Administration,
+    because users with “Start run” need them too; this creates the place “Automation” from no. 51. (10) A parameter
+    has an optional `label` per language for the start dialog and the summary. *Why:* A second open instance would
+    process the same hits twice; a lock per definition is simpler than locks per hit. A database error usually
+    concerns one record, not the run. Waiting without a deadline stays for now (B-223, EdElling/SAFT-XT-planung#178).
 
 49. **Stored definitions act with a declared effect and an approval, ad hoc the person acts** (4 December 2026,
     B-142, EdElling/SAFT-XT-planung#146, PROCESSES.md §5.4; implemented from P1a, read sites from P2). Ad hoc (by
@@ -925,6 +957,19 @@ no. n".
     the triggering person, empty without a person; `has_role()` and `me()` one implementation with Z4 for row access
     and processes. Approvals are checked on changes to roles, permissions and accounts and on every start; an invalid
     one deactivates the definition and pauses running instances until it is approved again.
+    *Addendum P1a.2* (06.12.2026, EdElling/SAFT-XT-planung#176): Approval (`ProcessApproval::approve()`) requires
+    *Processes: manage* (app permission `processes.manage`, migration 122) and every permission of the declared
+    effect; it is checked at **every start** (`problem()`: person active, permissions, effect, data model). An invalid
+    approval deactivates the run and notifies the managers. Deviation from no. 49: so far it is checked only at the
+    start, not already on changes to roles, permissions and accounts, and an instance already running runs to its end.
+    Whoever has *Processes: manage* or the per-definition permission *Start run: <name>* (`processes.run.<key>`, in
+    the role form in the app's permission list) may start. Deviations: (2) `user()` and `has_role()` do not yet exist
+    in the process context (with Z4 and P2). (5) Reading is declared in the effect as `record.search` per table, also
+    for tables in paths and `exists()` of the selection; the validator derives this and requires the declaration. The
+    preview shows the person starting only hits they can see under their row access; the others appear as a number,
+    are processed and cannot be deselected (decision 06.12.2026). *Why:* The declared effect is the limit of what a
+    run may touch, for reading too. Making hits the person cannot see deselectable would mean showing their values;
+    hiding them would mean doing something the person does not know about.
 
 50. **The instance is the header per run ID; one undo work for all** (4 December 2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §7.6; implemented in P1b). Every instance carries the run ID `run`
@@ -1029,6 +1074,14 @@ no. n".
     records, above that “at most n”. (5) `param()` and `@name.field` come with runs (P1a.2). Terms with arithmetic
     name arithmetic as the reason (previously, misleadingly, the type of the field on the other side, in row access as
     well).
+    *Addendum P1a.2* (06.12.2026, EdElling/SAFT-XT-planung#176): `param()` and `@name.field` are fixed parts and go
+    into the pre-filter. `select` freezes the hits with their version in the instance (counted exactly, also with a
+    post-filter; the run rejects more than `APP_DATA_BULK_MAX`). The jump link for frozen hits is `?process=<uuid>`
+    (`ProcessHitsFilter`, `DynamicDataPage::urlFor(…, process:)`), a temporary filter like `?bulk=`, with the person's
+    row access. Deviation (11): A card with an instance always leads to the frozen list, even for a fully translatable
+    selection, because after processing the condition would hit other records (for the dunning run, no longer the
+    invoices just reminded). New fields without a value are compared as empty, as in any formula (`isblank(field) or
+    …`). The music school demo shows this with its dunning run (app 1.10, `MusikschuleDemoSeeder::dunningRun()`).
 
 53. **One result, centrally derived views; the card is a reference** (4 December 2026, B-142, B-051, PROCESSES.md
     §5.1 and questions 23, 24, AI_AGENTS.md §5.2; contract from P1a, projector and cards in the chat from P6a). A
@@ -1075,6 +1128,15 @@ no. n".
     `null` until the frozen hit list (P1a.2). `record.search` and `record.count` return the card hit list, `record.get`
     the card record, `record.statistics` none. Projector and threshold for small counts come with A1 and B-215 as
     planned.
+    *Addendum P1a.2* (06.12.2026, EdElling/SAFT-XT-planung#176): Cards `Card::preview()` and `Card::instance()`;
+    `Card::url()` leads to the instance page or, with a selection, to `?process=` (no. 52, deviation 11). The
+    **protocol** view is `process_steps`: per hit and block command, state, duration and on errors code and field,
+    **never values** (decision 06.12.2026); `ProcessStepMessage` derives the person's message from the code. The
+    **summary** of a run in sentences (`ProcessSummary`) is another view of the same definition: description first,
+    selection “by a condition” with the exact condition collapsed, fixed values and parameters with their label; the
+    start dialog shows the same sentences. Conditions fully in words are B-222 (EdElling/SAFT-XT-planung#177).
+    Deviation (8): In part 1 `ProcessDefinition` was in `app-scoped-models.json` with a test method; since part 2
+    `ProcessDefinitionBoundaryTest` checks it through the resource (no. 60).
 
 54. **The model translates, SAFT executes; what is approved is a frozen object** (4 December 2026, B-051,
     AI_AGENTS.md §5.1 and §9 proposals 1 and 5; already true for the existing assistants, for the agent from A1).

@@ -28,6 +28,7 @@
    - [4.9 Report](#49-report)
    - [4.10 Creare documenti](#410-creare-documenti)
    - [4.11 Modificare più record (modifica multipla)](#411-modificare-più-record-modifica-multipla)
+   - [4.12 Avviare elaborazioni](#412-avviare-elaborazioni)
 - [Allegato A – Tipi di campo](#allegato-a--tipi-di-campo)
 - [Allegato B – Glossario](#allegato-b--glossario)
 
@@ -837,6 +838,46 @@ Vale anche per loro il limite per azione di gruppo; con il filtro del cestino no
 
 Il pulsante «Modifica …» è visibile con il diritto *Modificare* se l’amministrazione consente la modifica multipla per
 la tabella. Al massimo 5’000 record per modifica multipla, salvo diversa impostazione dell’amministrazione.
+
+### 4.12 Avviare elaborazioni
+
+Un’**elaborazione** tratta molti record secondo passi fissi, ad esempio i **solleciti di pagamento** della scuola di
+musica: cerca le fatture scadute, ve le mostra e, dopo la vostra conferma, aumenta il livello di sollecito di ciascuna.
+Le elaborazioni sono configurate dall’amministrazione (manuale di amministrazione, capitolo 17); le avviate sotto
+**Automazione › Elaborazioni**. Lì vedete le elaborazioni che potete avviare.
+
+1. **Avviare:** **«Avvia»** nella riga dell’elaborazione apre il dialogo. In alto, **«Cosa fa questa elaborazione»**
+   spiega a parole quali record seleziona, cosa fa con ciascuno e chi avvisa. Sotto compilate i **parametri**, ad es.
+   la data di riferimento e le spese di sollecito; i valori predefiniti sono già inseriti.
+2. **Anteprima:** Dopo l’avvio SAFT cerca i risultati e si ferma. La pagina dell’elaborazione mostra l’**anteprima**
+   con le colonne previste. Togliete la spunta ai risultati da non elaborare – i risultati deselezionati vengono
+   saltati. Se l’elaborazione trova record che non potete vedere, ne è indicato solo il numero; vengono elaborati
+   anch’essi e non si possono deselezionare.
+3. **Confermare:** **«Conferma ed elabora N»** avvia l’elaborazione in background. Potete lasciare la pagina; la
+   pagina dell’elaborazione mostra l’avanzamento e alla fine il risultato (elaborati, con errore, deselezionati).
+   **«Interrompi»** termina l’elaborazione; i risultati già elaborati restano elaborati.
+
+**La pagina dell’elaborazione (istanza):** Ogni avvio è un’**istanza** con uno stato (*In attesa dell’anteprima*,
+*In corso*, *Sospeso*, *Concluso*, *Non riuscito*, *Annullato*), parametri, contatori e un **protocollo** per risultato
+e passo. In caso di errore il protocollo indica il motivo (ad es. «Il record è stato modificato dopo l’anteprima.»), ma
+nessun valore. Ogni risultato è salvato a sé: se uno fallisce, gli altri restano elaborati e l’elaborazione prosegue
+con il successivo. Se è configurata per fermarsi in caso di errore, **«Riprendi»** la continua con il risultato
+successivo. Se ha raggiunto un limite (ad es. al massimo tanti record modificati), interrompetela; l’amministrazione
+può aumentare il limite.
+
+**Risultati nella vista dati:** **«Apri i risultati nella vista dati»** mostra esattamente i record di questa istanza
+nella solita tabella, con un’etichetta «Risultati dell’elaborazione … del …» sopra la tabella. Sono i risultati trovati
+all’avvio, anche se non corrispondono più alla selezione – per i solleciti, le fatture appena sollecitate. Come per una
+modifica multipla, la ✕ dell’etichetta riporta alla vostra vista salvata.
+
+**«Già in corso»:** Un’elaborazione ha al massimo **un’istanza aperta** (in attesa, in corso o sospesa). Finché ce n’è
+una aperta, «Avvia» è bloccato; il messaggio indica chi l’ha avviata, quando e in quale stato si trova. Chi può vedere
+l’istanza la apre con **«Apri l'istanza in corso»** e la conferma o la interrompe. Così due persone non elaborano mai
+contemporaneamente gli stessi record.
+
+Avviate l’elaborazione con il diritto **«Avviare l’elaborazione: <nome>»**. Essa lavora con i diritti fissati
+dall’amministrazione all’approvazione, non con i vostri: i solleciti possono impostare il livello di sollecito anche se
+altrimenti non potete modificare le fatture.
 
 ---
 

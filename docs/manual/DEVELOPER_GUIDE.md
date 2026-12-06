@@ -1353,6 +1353,48 @@ permissions and returns the jump link `?where=` for a fully translatable selecti
 (read site `person`); `record.statistics` computes with the query builder and requires a fully translatable selection.
 A new command needs texts in `lang/*/commands.php` and tests with a restricted role.
 
+**Runs: `saft-process/1` and the engine (B-142 P1a.2, no. 39, 47–53).** A run is a definition of kind `run` in
+`process_definitions` (key, name and description per language, active, `current_version`) with versions in
+`process_versions` (JSON document, check result, declared effect, `approved_by`/`approved_at`).
+`ProcessDefinition::revise($document, $person)` creates a new version only when the content changed (compared with
+sorted keys); the key is fixed after creation because the permission `processes.run.<key>` derives from it
+(`ProcessPermissions::sync()` on save). The format is in `App\Processes\ProcessFormat`: root `format`, `kind`, `key`,
+`trigger` (so far only `manual`), `params` (`name`, `type` `date|number|text|boolean`, `default`, `required`, `label`
+per language), `effect`, `limits` (`max_records`, `max_notifications`) and `steps` with the blocks `select`,
+`preview`, `foreach`, `command`, `if`.
+
+- **`ProcessValidator::validate($document, $appId)`** checks against the app's data model and returns
+  `ProcessValidation` with errors and warnings per path (`steps[2].do[0].values.mahnstufe`). The `SelectionAnalyzer`
+  checks the selection (selection context), `ProcessExpressions` values and conditions (process context, FORMULA_SPEC
+  §17): `param(name)` and `@name.field` are fixed parts, fields of the hit are field values; `link.field`, `user()` and
+  `has_role()` are rejected. The validator derives the effect from the blocks and compares it with `effect`.
+- **`ProcessApproval`**: `approve($version, $person)` requires *Processes: manage* and every permission of the effect
+  (`missingRights()`); `problem($version)` re-checks at **every start** (person active, permissions, effect, data
+  model), `invalidate()` switches the run off and notifies the managers.
+- **`ProcessService`**: `start($definition, $input, $person)` (permission, active, approval, one open instance per run,
+  parameters via `params()`), `confirm($instance, $deselected, $person)`, `resume()`, `cancel()`; each action starts or
+  drives the job `ProcessWork`. Only hits the person can see may be deselected.
+- **`ProcessRunner`** executes one piece: `select` freezes the hits with their version in `process_instances.hits`,
+  `preview` stops (state `waiting`), `foreach` processes one transaction per hit via `RecordWriter::batch()` with
+  origin `process` and the optimistic lock from the preview. It acts as the actor **declared effect**
+  (`CommandContext` with `DeclaredEffect`), not as the person; `WriteOptions::process($run, true)` switches off the row
+  access phase in the RecordWriter for it (no. 39), and only the runner may act this way
+  (`ArchitectureTest::test_only_the_process_runner_acts_with_a_declared_effect`). Every step is in `process_steps`
+  (block, hit, command, state, duration, on errors code and field, never values); a restart after an abort skips what
+  the journal already holds. `ProcessBudget` counts the limits.
+- **Views:** `ProcessSummary::lines($document, $description)` produces the summary in sentences (start dialog and
+  resource). `Card::preview()` and `Card::instance()` are the cards of a run; `Card::url()` leads to the instance page
+  or, with `?process=<uuid>`, to the data view. `ProcessHitsFilter` filters this view to the frozen hits, with the
+  person's row access; it is not saved.
+- **Interface:** resource `ProcessDefinitions` (JSON with check result, summary, effect, approve, instances),
+  `StartProcessAction`, resource `ProcessInstances` with the Livewire component `ProcessInstanceMonitor` (preview,
+  confirm, cancel, resume) and `ProcessStepsTable`; menu `automation.runs` (migration 123).
+- **Tests:** `tests/Feature/Processes` with `ProcessTestCase` (table with dunning fields, dunning run, `drive()` drives
+  the job to the waiting point); browser `ProcessRunsTest`. A complete example is
+  `MusikschuleDemoSeeder::dunningRun()`.
+
+Plugins do not start runs yet; a command `process.start` and scheduled runs come with later stages.
+
 ## Appendix A – Step-by-step guides
 
 Chapters 1–18 describe each building block on its own. This appendix takes the nine most common tasks from an empty

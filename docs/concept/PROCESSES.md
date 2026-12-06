@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 06.12.2026 (P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle; §15), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
+Stand: 06.12.2026 (P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -513,8 +513,12 @@ ist darum `sum(lieferungen.verrechnet = 0)` (FORMULA_SPEC §9).
 
 - Verarbeitete Datensätze werden **markiert** (`verrechnet`, `mahnstufe + 1`, `gemahnt_am`), die Auswahl schliesst
   sie aus. Der Prüfer warnt, wenn ein Lauf kein Feld seiner Auswahl setzt.
-- Eine Definition läuft höchstens einmal gleichzeitig (Sperre je Definition, abschaltbar für Prozesse der Art
-  `process`).
+- Eine Definition hat höchstens **eine offene Instanz** (wartend, laufend oder angehalten); „Starten“ ist so lange
+  gesperrt. Die Ausnahme ist allein die Art `process` (P3), deren Instanzen je Datensatz nebeneinander laufen dürfen.
+  Die Meldung, die Spalte „Letzte Instanz“ und der Tooltip am Startknopf nennen Person, Zeit und Zustand der offenen
+  Instanz für alle, die den Lauf starten dürfen; „Offene Instanz öffnen“ nur mit Sicht auf die Instanz (startende
+  Person oder *Prozesse: verwalten*). Umgesetzt in P1a.2 (06.12.2026). Eine wartende Vorschau verfällt bisher nicht:
+  B-223 (EdElling/SAFT-XT-planung#178).
 - Jeder Treffer in eigener Transaktion; das Protokoll zeigt, was fehlte. Optimistische Sperre je Treffer zwischen
   Vorschau und Ausführung (Version aus der Vorschau, wie `BulkRecordsWork`).
 
@@ -697,6 +701,18 @@ Register `config/commands.php`, `CommandExecutor`, eigener Schema-Prüfer, lesen
 statistics`, Ausgabeschema mit `x-data-level` an jeder Eigenschaft (`CommandOutputSchemaTest`), Karten Trefferliste und
 Datensatz als Wertobjekt, `Saft::command()` (API 1.15); Abweichungen in den Nachträgen zu Nr. 47 und 53. P1a.1 ist
 damit abgeschlossen.
+
+**Stand P1a.2** (06.12.2026, EdElling/SAFT-XT-planung#176, in drei Teilen): *Teil 1 Engine* – schreibende Befehle
+`record.create/update/delete/restore` und `notify`, `saft-process/1` Art `run`, `ProcessValidator`, Systemtabellen
+(Migrationen 118–122), `ProcessRunner` mit Journal, Grenzen und optimistischer Sperre, Arbeit `ProcessWork`, Akteur
+„deklarierte Wirkung“, `Saft::command(…, trial:)` (API 1.16). *Teil 2 Oberfläche* – Resource „Läufe“ mit
+Prüfergebnis, Zusammenfassung in Sätzen und Freigeben, Startdialog mit „Was dieser Lauf tut“, Instanzseite mit
+Vorschau und Abwahl, eingefrorene Treffer in der Datenansicht (`?process=`), Karten Vorschau und Instanz, Menü
+„Automatisierung › Läufe“ (Migration 123), Rechte im Rollenformular, eine offene Instanz je Lauf (§8.4). *Teil 3* –
+Musikschule 1.10 mit Mahnstufe, Gemahnt am und Mahngebühr, **Mahnlauf** über den Demo-Seeder (nicht im App-Paket, P5),
+Handbücher, Nachträge zu Nr. 39, 47–49, 52, 53 (Abweichungen 1–11) und FORMULA_SPEC §17 „Kontext Prozess“. Neu
+zurückgestellt: B-222 Bedingungen im Klartext (#177), B-223 wartende Vorschau verfällt (#178), B-224 Kennzahlen über
+Nachfilter als Arbeit (#179). P1a.2 ist damit abgeschlossen; weiter mit A1.
 
 | # | Etappe | Inhalt | Setzt voraus | Umfang | Ergebnis für Anwender |
 |---|---|---|---|---|---|

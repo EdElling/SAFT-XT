@@ -28,6 +28,7 @@
    - [4.9 Reports](#49-reports)
    - [4.10 Creating documents](#410-creating-documents)
    - [4.11 Changing several records (bulk edit)](#411-changing-several-records-bulk-edit)
+   - [4.12 Starting runs](#412-starting-runs)
 - [Appendix A – Field types](#appendix-a--field-types)
 - [Appendix B – Glossary](#appendix-b--glossary)
 
@@ -792,6 +793,43 @@ bulk action applies to them too; with the trash filter they are not offered.
 
 You see the button “Change …” with the *Edit* permission if the administration allows bulk edits for the table. At most
 5,000 records per bulk edit unless the administration sets something else.
+
+### 4.12 Starting runs
+
+A **run** processes many records in fixed steps, for example the **dunning run** of the music school: it finds the
+overdue invoices, shows them to you and, once you confirm, raises the reminder level of each. Runs are set up by the
+administration (administrator guide, chapter 17); you start them under **Automation › Runs**. There you see the runs
+you may start.
+
+1. **Start:** **“Start”** in the run's row opens the dialog. At the top, **“What this run does”** explains in
+   sentences which records it selects, what it does with each and whom it notifies. Below, fill in the
+   **parameters**, e.g. the reference date and the reminder fee; the defaults are already filled in.
+2. **Preview:** After the start, SAFT looks for the hits and stops. The run's page shows the **preview** with the
+   columns the run provides. Untick hits that should not be processed – deselected hits are skipped. If the run hits
+   records you may not see, only their number is shown below; they are processed as well and cannot be deselected.
+3. **Confirm:** **“Confirm and process N”** starts the processing in the background. You may leave the page; the
+   run's page shows the progress and at the end the result (processed, with error, deselected). **“Cancel”** ends the
+   run; hits already processed stay processed.
+
+**The run's page (instance):** Every start is an **instance** with a state (*Waiting for the preview*, *Running*,
+*Paused*, *Done*, *Failed*, *Cancelled*), parameters, counters and a **protocol** per hit and step. On an error the
+protocol gives the reason (e.g. “The record was changed since the preview.”), but no values. Each hit is saved on its
+own: if one fails, the others stay processed and the run continues with the next one. If the run is set up to pause on
+an error, **“Resume”** continues with the next hit. If it reached a limit (e.g. at most so many changed records),
+cancel it; the administration can raise the limit.
+
+**Hits in the data view:** **“Open hits in the data view”** shows exactly the records of this instance in the usual
+table, with a chip “Hits of run … from …” above the table. These are the hits found at the start, even if they no
+longer match the selection – for the dunning run, the invoices just reminded. As with a bulk edit, the ✕ on the chip
+returns to your saved view.
+
+**“Already running”:** A run has at most **one open instance** (waiting, running or paused). While one is open, “Start”
+is blocked; the message says who started it, when, and in which state it is. Whoever may see the instance opens it with
+**“Open the running instance”** and confirms or cancels it. This way two people never process the same records at the
+same time.
+
+You start the run with the permission **“Start run: <name>”**. It works with the rights the administration fixed when
+approving it, not with yours: a dunning run can set the reminder level even if you may not otherwise edit invoices.
 
 ---
 

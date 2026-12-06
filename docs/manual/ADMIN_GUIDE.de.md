@@ -29,6 +29,7 @@
 - [14. Plugins](#14-plugins)
 - [15. Apps (Fachanwendungen)](#15-apps-fachanwendungen)
 - [16. Dokumente](#16-dokumente)
+- [17. Läufe (Automatisierung)](#17-läufe-automatisierung)
 - [Anhang A – Rechte im Überblick](#anhang-a--rechte-im-überblick)
 
 ---
@@ -2258,6 +2259,115 @@ nachgeführt. Mit einer Kopie der App erhalten Grundtabelle und Abschnitte (`{{#
 Installieren nicht mehr (z. B. ein Feld fehlt), wird sie trotzdem angelegt; die Meldung nach dem Installieren bzw.
 Aktualisieren nennt die Fehler, und die Vorlage lässt sich erst nach dem Anpassen wieder speichern.
 
+## 17. Läufe (Automatisierung)
+
+Ein **Lauf** verarbeitet eine Auswahl von Datensätzen einer App in festen Schritten: Parameter abfragen, Datensätze
+auswählen, eine Vorschau zeigen, nach dem Bestätigen je Treffer dieselben Befehle ausführen – etwa ein Mahnlauf, der
+überfällige Rechnungen mahnt. Wie Anwenderinnen und Anwender einen Lauf starten, steht im
+[Anwenderhandbuch 4.12](USER_GUIDE.de.md#412-läufe-starten). Läufe gehören zu einer App, gehen aber nicht mit der
+App-Definition mit; die Musikschule-Demo legt ihren Mahnlauf über den Demo-Seeder an.
+
+**Menü:** **Automatisierung › Läufe** (oberste Ebene). Die Liste zeigt je Lauf Name, App, aktiv, freigegebene und
+neueste Version und die letzte Instanz. Wer verwaltet, sieht alle Läufe seiner Apps; wer nur starten darf, nur diese.
+
+### Lauf anlegen
+
+**„Erstellen“** fragt nach **App**, **Schlüssel** (Kleinbuchstaben, Ziffern und „_“; nach dem Anlegen fest), **Name** und
+**Beschreibung** in den Sprachen der Anwendung und nach der **Definition (JSON)** im Format `saft-process/1`. Die
+Beschreibung steht oben in der Zusammenfassung und im Startdialog: Schreiben Sie in ein, zwei Sätzen, was der Lauf
+fachlich tut. Ein Beispiel, der Mahnlauf der Musikschule (gekürzt):
+
+```json
+{
+  "format": "saft-process/1",
+  "kind": "run",
+  "trigger": { "on": "manual" },
+  "params": [
+    { "name": "stichtag", "type": "date", "default": "today()", "label": { "de": "Stichtag", "en": "Reference date" } },
+    { "name": "gebuehr", "type": "number", "default": "10", "label": { "de": "Mahngebühr in CHF" } }
+  ],
+  "effect": [
+    { "command": "record.search", "table": "musikschule_rechnungen" },
+    { "command": "record.update", "table": "musikschule_rechnungen" },
+    { "command": "notify" }
+  ],
+  "steps": [
+    { "id": "auswahl", "block": "select", "table": "musikschule_rechnungen", "as": "rechnungen", "order": ["faellig_am"],
+      "where": "status = 'versendet' and offen > 0 and (isblank(mahnstufe) or mahnstufe < 3) and faellig_am < add_days(param(stichtag), -30)" },
+    { "id": "vorschau", "block": "preview", "of": "@rechnungen", "show": ["rechnungsnummer", "faellig_am", "offen", "mahnstufe"] },
+    { "id": "je_rechnung", "block": "foreach", "in": "@rechnungen", "do": [
+      { "id": "dritte_mahnung", "block": "if", "condition": "coalesce(mahnstufe, 0) = 2", "then": [
+        { "id": "melden", "block": "command", "command": "notify", "to": { "starter": true },
+          "title": { "de": "Rechnung {{rechnungsnummer}}: dritte Mahnung" } } ] },
+      { "id": "mahnen", "block": "command", "command": "record.update",
+        "values": { "mahnstufe": "coalesce(mahnstufe, 0) + 1", "gemahnt_am": "param(stichtag)",
+                    "mahngebuehr": "coalesce(mahngebuehr, 0) + param(gebuehr)" } } ] }
+  ]
+}
+```
+
+- **`params`:** Eingaben im Startdialog mit `name`, `type` (`date`, `number`, `text`, `boolean`), optional `default`
+  (fester Wert oder `today()`), `required` und `label` (Bezeichnung je Sprache; ohne sie steht der Name). In Formeln
+  heisst ein Parameter `param(name)`.
+- **`steps`:** genau ein **`select`** (Tabelle der App und Auswahl als Formelbedingung wie in der Sammeländerung, dazu
+  `order`), höchstens eine **`preview`** mit den Spalten in `show`, genau ein **`foreach`** mit den Schritten je
+  Treffer: **`command`** (`record.create`, `record.update`, `record.delete`, `record.restore`, `notify`) und **`if`**
+  mit `condition`, `then` und `else`. Jeder Block hat eine eindeutige `id`. Werte in `values` sind Formeln mit den
+  Feldern des Treffers, `param(…)` und `@name.feld` (ein mit `as` angelegter Datensatz). `on_error` am `foreach`
+  wählt, was nach einem Fehler je Treffer geschieht: `continue` (Vorgabe), `pause` oder `fail`.
+- **`effect`:** die **deklarierte Wirkung** – welche Befehle der Lauf auf welchen Tabellen braucht, Lesen als
+  `record.search`. Der Lauf arbeitet nur mit diesen Rechten (siehe unten).
+- **`limits`:** optional `max_records` (höchstens so viele geschriebene Datensätze) und `max_notifications`. Ist eine
+  Grenze erreicht, hält der Lauf an; mehr Treffer als die Obergrenze der Sammeländerung (Vorgabe 5'000, `APP_DATA_BULK_MAX`) nimmt
+  er nicht an.
+
+Felder eines verknüpften Datensatzes (`verknüpfung.feld`), `user()` und `has_role()` sind in Läufen noch nicht
+möglich. Vergleiche mit einem leeren Feld sind nicht erfüllt; für neue Felder ohne Wert schreiben Sie darum
+`isblank(feld) or …` in der Auswahl und `coalesce(feld, 0)` in Werten.
+
+### Prüfergebnis und Zusammenfassung
+
+Beim Bearbeiten prüft SAFT das JSON laufend gegen das Datenmodell der App. **Fehler** (unbekanntes Feld, Tabelle einer
+anderen App, Befehl nicht deklariert, ungültige Formel) verhindern die Freigabe. **Warnungen** verhindern sie nicht,
+z. B. „Der Lauf ändert kein Feld seiner Auswahl. Ein zweiter Lauf träfe dieselben Datensätze noch einmal.“ Markieren Sie
+verarbeitete Datensätze darum mit einem Feld, das die Auswahl ausschliesst (beim Mahnlauf `mahnstufe` und `gemahnt_am`).
+
+Die **Zusammenfassung** beschreibt den Lauf in Sätzen: Beschreibung, Parameter mit Vorgabe, „Wählt Datensätze aus … nach
+einer Bedingung“ (die genaue Bedingung eingeklappt darunter), Vorschau, je Treffer die Befehle mit Feldern und Werten,
+Grenzen. Dieselben Sätze sieht die startende Person unter „Was dieser Lauf tut“.
+
+### Versionen und Freigabe
+
+Speichern legt nur dann eine **neue Version** an, wenn sich das JSON geändert hat; Name und Beschreibung ändern keine
+Version. Gestartet wird immer die **freigegebene** Version; eine neuere bleibt Entwurf, bis sie freigegeben ist.
+
+**„Version N freigeben“** zeigt die deklarierte Wirkung als Rechte („Datensätze ändern: Rechnungen“). Freigeben darf
+nur, wer *Prozesse: verwalten* in der App hat **und** jedes dieser Rechte selbst besitzt; die Freigabe schaltet den Lauf
+aktiv. Ab dann arbeitet der Lauf mit der deklarierten Wirkung, **nicht** mit den Rechten der startenden Person – so
+kann ein Mahnlauf die Mahnstufe setzen, auch wenn die Buchhaltung Rechnungen sonst nicht bearbeiten darf. Die Vorschau
+zeigt der startenden Person trotzdem nur, was sie sehen darf; weitere Treffer erscheinen als Anzahl.
+
+Die Freigabe wird **bei jedem Start** geprüft. Ist die Person, die freigegeben hat, deaktiviert oder fehlen ihr
+inzwischen Rechte der Wirkung, oder passt die Definition nicht mehr zum Datenmodell (z. B. ein Feld gelöscht), startet
+der Lauf nicht, wird inaktiv, und die Verwalter erhalten die Mitteilung „Lauf … ist nicht mehr freigegeben“. Prüfen
+und geben Sie ihn dann erneut frei.
+
+### Rechte und Instanzen
+
+- **Prozesse: verwalten** (App-Recht): Läufe der App anlegen, ändern, freigeben, löschen und jeden Lauf starten; alle
+  Instanzen der App sehen und steuern.
+- **Lauf starten: <Name>** (App-Recht, entsteht mit dem Lauf): diesen Lauf starten und die eigenen Instanzen sehen und
+  steuern. Sie vergeben es im [Rollenformular](#2-rollen-und-rechte) in der Rechteliste der App.
+
+Jeder Start ist eine **Instanz** mit Parametern, eingefrorenen Treffern, Zählern und Protokoll; die Instanzen eines
+Laufs stehen in seiner Ansicht. Ein Lauf hat höchstens **eine offene Instanz**: Solange eine wartet, läuft oder
+angehalten ist, ist „Starten“ gesperrt, und die Meldung nennt Person, Zeitpunkt und Zustand. Einen Lauf mit offener
+Instanz können Sie nicht löschen. Das Protokoll speichert je Treffer und Schritt den Befehl, die Dauer und bei Fehlern
+einen Code mit Feld, aber keine Werte.
+
+Die Verarbeitung läuft als **Arbeit „Lauf“** (Administration › Betrieb › Arbeiten): ohne Queue-Worker, solange die
+Seite offen ist oder der Scheduler läuft ([Kapitel 12](#12-geplante-aufgaben)).
+
 ## Anhang A – Rechte im Überblick
 
 Alle Rechte, nach Themen gruppiert, mit der Bezeichnung, wie sie beim Bearbeiten einer [Rolle](#2-rollen-und-rechte)
@@ -2292,6 +2402,8 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | Dokumente: Assistent nutzen | KI-Assistent in den Dokumentvorlagen einer App (App-Recht, siehe [Kapitel 16](#16-dokumente)) |
 | Dokumente: versenden | erstellte Dokumente per E-Mail senden (App-Recht, zusätzlich zu *Dokumente: erzeugen*; nach der Installation niemandem vergeben) |
 | Dokumente: erzeugen | Dokumente aus Vorlagen erstellen und herunterladen (App-Recht, dazu Leserecht auf die Tabelle; Ablegen im Dateifeld braucht zusätzlich das Bearbeiten-Recht, erstellte Dokumente entfernen das Lösch-Recht) |
+| Prozesse: verwalten | Läufe einer App anlegen, ändern, freigeben, löschen, starten und alle ihre Instanzen steuern (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung)) |
+| Lauf starten: <Name> | diesen Lauf starten und die eigenen Instanzen steuern (App-Recht, entsteht mit dem Lauf) |
 | Menüs: anzeigen / anlegen / bearbeiten / löschen | den Menübaum pflegen (Gruppen, Einträge, Reihenfolge, Rechte der Einträge) |
 | Apps: anzeigen | Seite „Apps“ und Datenmodell je App öffnen |
 | Apps: verwalten | Apps anlegen, bearbeiten, aktivieren und deaktivieren, Handbuch hochladen, Tabellen verschieben, leere Apps löschen |

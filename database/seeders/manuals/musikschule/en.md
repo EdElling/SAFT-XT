@@ -79,6 +79,16 @@ At the bottom of the semester invoice is the **QR bill** (otherwise on a page of
 invoice number as reference, payable by the contact person or the student. The creditor is the sender of the letterhead (demo: SIX sample
 IBAN if no IBAN has been entered yet).
 
+### Dunning run
+
+Under **Automation › Runs** you find the **Dunning run** (role *Musikschule*). It selects sent invoices with an open
+amount – including partly paid ones – that have been due for more than 30 days on the **reference date**, are not yet
+at reminder level 3 and were not reminded in the last 30 days. In the preview you can deselect single invoices; after
+confirming, the **reminder level** of each rises by 1, **Reminded on** becomes the reference date, and the **reminder
+fee** (default CHF 10) is added. Before the third reminder you receive a notification. The reminder fee is not
+included in the open amount; if needed, add it as an invoice line to the next invoice. **“Open hits in the data
+view”** shows the invoices just reminded.
+
 ### Renting instruments
 
 Record each instrument under **Rental instruments** with inventory number, condition and rental price, and the rental

@@ -28,6 +28,7 @@
    - [4.9 Auswertungen](#49-auswertungen)
    - [4.10 Dokumente erstellen](#410-dokumente-erstellen)
    - [4.11 Mehrere Datensätze ändern (Sammeländerung)](#411-mehrere-datensätze-ändern-sammeländerung)
+   - [4.12 Läufe starten](#412-läufe-starten)
 - [Anhang A – Feldtypen](#anhang-a--feldtypen)
 - [Anhang B – Glossar](#anhang-b--glossar)
 
@@ -838,6 +839,46 @@ nicht zurücknehmen. Auch für sie gilt die Obergrenze je Sammelaktion; im Papie
 
 Den Knopf „Ändern …“ sehen Sie mit dem Recht *Bearbeiten*, wenn die Administration die Sammeländerung für die Tabelle
 erlaubt. Höchstens 5'000 Datensätze je Sammeländerung, sofern die Administration nichts anderes einstellt.
+
+### 4.12 Läufe starten
+
+Ein **Lauf** verarbeitet viele Datensätze nach festen Schritten, z. B. der **Mahnlauf** der Musikschule: Er sucht die
+überfälligen Rechnungen, zeigt sie Ihnen und erhöht nach Ihrer Bestätigung bei jeder die Mahnstufe. Läufe richtet die
+Administration ein (Administratorhandbuch, Kapitel 17); Sie starten sie unter **Automatisierung › Läufe**. Dort sehen
+Sie die Läufe, die Sie starten dürfen.
+
+1. **Starten:** **„Starten“** in der Zeile des Laufs öffnet den Dialog. Oben steht **„Was dieser Lauf tut“** in
+   Sätzen: welche Datensätze er wählt, was er mit jedem tut und wen er benachrichtigt. Darunter füllen Sie die
+   **Parameter** aus, z. B. den Stichtag und die Mahngebühr; die Vorgaben sind schon eingesetzt.
+2. **Vorschau:** Nach dem Start sucht SAFT die Treffer und hält an. Die Seite des Laufs zeigt die **Vorschau** mit den
+   Spalten, die der Lauf vorsieht. Entfernen Sie das Häkchen bei Treffern, die nicht verarbeitet werden sollen –
+   abgewählte Treffer werden übersprungen. Trifft der Lauf Datensätze, die Sie nicht sehen dürfen, steht nur ihre
+   Anzahl darunter; sie werden mitverarbeitet und lassen sich nicht abwählen.
+3. **Bestätigen:** **„Bestätigen und N verarbeiten“** startet die Verarbeitung im Hintergrund. Sie dürfen die Seite
+   verlassen; die Seite des Laufs zeigt den Fortschritt und am Ende das Ergebnis (verarbeitet, mit Fehler,
+   abgewählt). **„Abbrechen“** beendet den Lauf; bereits verarbeitete Treffer bleiben verarbeitet.
+
+**Die Seite des Laufs (Instanz):** Jeder Start ist eine **Instanz** mit Zustand (*Wartet auf die Vorschau*, *Läuft*,
+*Angehalten*, *Fertig*, *Fehlgeschlagen*, *Abgebrochen*), Parametern, Zählern und einem **Protokoll** je Treffer und
+Schritt. Das Protokoll nennt bei einem Fehler den Grund (z. B. „Der Datensatz wurde seit der Vorschau geändert.“), aber
+keine Werte. Jeder Treffer wird für sich gespeichert: Scheitert einer, bleiben die anderen verarbeitet, und der Lauf
+macht mit dem nächsten weiter. Ist er so eingerichtet, dass er bei einem Fehler anhält, setzt **„Fortsetzen“** ihn mit
+dem nächsten Treffer fort. Hat er eine Grenze erreicht (z. B.
+höchstens so viele geänderte Datensätze), brechen Sie ihn ab; die Administration kann die Grenze erhöhen.
+
+**Treffer in der Datenansicht:** **„Treffer in der Datenansicht öffnen“** zeigt genau die Datensätze dieser Instanz in
+der gewohnten Tabelle, mit einem Kärtchen „Treffer des Laufs … vom …“ über der Tabelle. Es sind die Treffer, die beim
+Start gefunden wurden, auch wenn sie inzwischen nicht mehr in die Auswahl passen – beim Mahnlauf also auch die eben
+gemahnten Rechnungen. Wie bei einer Sammeländerung führt das ✕ am Kärtchen zurück zu Ihrer gespeicherten Ansicht.
+
+**„Läuft schon“:** Ein Lauf hat höchstens **eine offene Instanz** (wartend, laufend oder angehalten). Ist eine offen,
+ist „Starten“ gesperrt; die Meldung nennt, wer ihn wann gestartet hat und in welchem Zustand er ist. Wer die Instanz
+sehen darf, öffnet sie mit **„Offene Instanz öffnen“** und bestätigt oder bricht sie ab. So verarbeiten zwei Personen
+nie gleichzeitig dieselben Datensätze.
+
+Den Lauf starten Sie mit dem Recht **„Lauf starten: <Name>“**. Er arbeitet mit den Rechten, die die Administration bei
+der Freigabe festgelegt hat, nicht mit Ihren: Ein Mahnlauf kann die Mahnstufe auch setzen, wenn Sie Rechnungen sonst
+nicht bearbeiten dürfen.
 
 ---
 

@@ -82,6 +82,16 @@ In fondo alla fattura semestrale c’è la **fattura QR** (altrimenti su una pag
 numero di fattura come riferimento, pagabile dalla persona di contatto o dall’allievo. Il beneficiario è il mittente della carta intestata
 (demo: IBAN di esempio di SIX se non è ancora indicato alcun IBAN).
 
+### Solleciti di pagamento
+
+Sotto **Automazione › Elaborazioni** trovate i **Solleciti di pagamento** (ruolo *Musikschule*). Selezionano le
+fatture inviate con un importo aperto – anche quelle pagate in parte – scadute da più di 30 giorni alla **data di
+riferimento**, non ancora al livello di sollecito 3 e non sollecitate negli ultimi 30 giorni. Nell’anteprima potete
+deselezionare singole fatture; dopo la conferma il **livello di sollecito** di ciascuna aumenta di 1, **Sollecitato
+il** diventa la data di riferimento e si aggiungono le **spese di sollecito** (predefinite CHF 10). Prima del terzo
+sollecito ricevete una notifica. Le spese di sollecito non sono comprese nell’importo aperto; se serve, aggiungetele
+come posizione alla fattura successiva. **«Apri i risultati nella vista dati»** mostra le fatture appena sollecitate.
+
 ### Noleggiare strumenti
 
 Registrare ogni strumento in **Strumenti a noleggio** con numero d'inventario, stato e prezzo di noleggio, e il
