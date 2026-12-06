@@ -1262,6 +1262,23 @@ itself stays exact in the other contexts (conformance cases differing only in ca
 the field's table (read site `system`). A new dialect needs `whereTextEquals()` and must pass
 `formula-conformance.json`.
 
+**Selection: the selection context of the formula language (B-142 P1a.1, no. 52).** A set of records is determined
+by a formula condition in the `select` context (`FormulaContextKind::Selection`), details in
+[FORMULA_SPEC.md](../concept/FORMULA_SPEC.md) section 16. `App\DynamicData\Selection\SelectionAnalyzer::analyze($table,
+$formula, asPerson: true)` splits the condition at its top-level `and` terms, computes constant parts beforehand
+(`today()`, `now()`, `add_days()` on constants) and returns a `Selection` with a pre-filter (trees for the
+`RowFilterCompiler` in selection mode: calculated fields as columns, field against field for number and date via
+`whereColumn`, choice values without case) and a post-filter (ASTs for `Evaluator::evaluateCondition()`, text without
+case). `class()` names *fully translatable*, *mixed* or *PHP only*, `notes` the reason per post-filter term.
+`isblank()`, `exists()`, `user()` and long paths exist only in the pre-filter. On behalf of a person, paths and
+`exists()` filter by that person's row access (`RowFilterContext::forSelection()`), every named table needs *view*,
+and aggregates in the post-filter are blocked (B-210). `SelectionQuery` executes: `query()`, `constrain()` (pre-filter
+on an existing query), `matches()` (post-filter per record) and `count()` (exact up to `APP_DATA_BULK_MAX` candidates,
+otherwise `atMost`); read site `person`. `DynamicDataPage::urlFor($table, where: $formula)` builds the deep link; the
+filter `SelectionFilter` (`_selection`) only applies in the temporary view. A new function for this context goes into
+the “selection” column of the matrix first (`FormulaSpecTest`) and gets conformance cases with `select` and `class`;
+the conformance test computes every case mixed and, where possible, entirely in PHP and compares.
+
 ## Appendix A – Step-by-step guides
 
 Chapters 1–18 describe each building block on its own. This appendix takes the nine most common tasks from an empty

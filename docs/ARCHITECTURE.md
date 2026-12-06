@@ -1001,6 +1001,21 @@ no. n".
     aggregate). New read sites with `scope: person` or `system`. Report filters stay as they are. The filter
     definition from AI_AGENTS.md V5 is dropped; an “advanced filter” for users on the same filter is a separate topic
     (B-213, EdElling/SAFT-XT-planung#163).
+    *Addendum P1a.1* (6 December 2026, EdElling/SAFT-XT-planung#175): selection built as planned (`SelectionAnalyzer`,
+    `SelectionQuery`, `SelectionFilter` under `app/DynamicData/Selection`, mode “selection” in `RowFilterAnalyzer` and
+    `RowFilterCompiler`), with five deviations. (1) `isblank()`, `exists()`, `user()` and paths over more than one
+    step exist **only in the pre-filter**; if one of them is in a term that PHP computes, the selection is invalid.
+    The `Evaluator` does not learn them: `user()` could not work in PHP anyway, because user fields are blocked in
+    formulas; the `row` cases remain the reference for these building blocks. (2) Values of a **choice field** are
+    compared without case and set to the stored spelling (`status = 'OFFEN'` filters `offen`); otherwise such a
+    condition would fall into the post-filter and the deep link would not work. Row access keeps the exact value.
+    (3) The **deep link** carries the formula in the address (`?where=<formula>`, `DynamicDataPage::urlFor(…,
+    where:)`), without a migration. It only opens *fully translatable* selections; for the others the page reports
+    term and reason and shows the saved state until there are frozen hit lists of the instance (P1a.2). (4)
+    **Counting** with a post-filter is exact immediately as long as the pre-filter yields at most `APP_DATA_BULK_MAX`
+    records, above that “at most n”. (5) `param()` and `@name.field` come with runs (P1a.2). Terms with arithmetic
+    name arithmetic as the reason (previously, misleadingly, the type of the field on the other side, in row access as
+    well).
 
 53. **One result, centrally derived views; the card is a reference** (4 December 2026, B-142, B-051, PROCESSES.md
     §5.1 and questions 23, 24, AI_AGENTS.md §5.2; contract from P1a, projector and cards in the chat from P6a). A

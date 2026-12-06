@@ -271,6 +271,17 @@ filtri, ricerca, ordinamento, righe per pagina e scelta delle colonne ai valori 
 dell’amministrazione filtri, ricerca e ordinamento valgono solo fino alla disconnessione. I **numeri** sono allineati a
 destra in tutte le tabelle.
 
+**Link con una selezione:** un link può aprire una tabella con una condizione, p. es. da un messaggio o più avanti
+dall’assistente – ad esempio tutti i corsi di gruppo con posti liberi. La condizione è una formula come nei campi
+calcolati, p. es. `kursart.form = 'Gruppe' and freie_plaetze > 0` oppure `offen > 0 and faellig_am < add_days(today(),
+-30)`. Sopra la tabella l’etichetta «Selezione: …» mostra allora la condizione. Vede solo i record che può vedere
+comunque; anche i percorsi come `kunde.region` ed `exists(…)` contano solo i record visibili per Lei. Il testo e i
+valori degli elenchi di scelta sono confrontati senza distinguere maiuscole e minuscole. Questa vista non viene salvata:
+la ✕ sull’etichetta riporta alla Sua vista salvata. Se la condizione non può essere aperta (p. es. un campo
+sconosciuto), SAFT ne indica il motivo. Se la condizione calcola con dei campi (p. es. `preis * 2 > budget`) o usa
+funzioni come `days_between()`, non può essere mostrata come filtro; il messaggio indica la parte e, se esiste, una
+scrittura che funziona. In entrambi i casi vede la Sua vista salvata.
+
 ### 4.2 Visualizzare, creare, modificare ed eliminare record
 
 Le tabelle servono alla **lettura**. Un clic su una riga seleziona il record (vedere

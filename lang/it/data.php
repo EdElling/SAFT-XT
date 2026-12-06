@@ -320,4 +320,23 @@ return [
             ],
         ],
     ],
+    'selection' => [
+        'errors' => [
+            'empty' => 'La selezione è vuota.',
+            'term' => 'In «:term»: :message',
+            'prefilter_only' => 'In «:term»: :message isblank(), exists(), user() e i percorsi su più di un collegamento sono disponibili solo in una condizione che il database può filtrare.',
+            'aggregate_person' => 'In «:term»: i riepiloghi sui record figli non sono ancora disponibili in una selezione. Creare un campo calcolato e selezionare su quel campo.',
+            'hidden_table' => 'Non è consentito vedere la tabella «:table».',
+        ],
+        'hints' => [
+            'days_between' => 'days_between() non può essere filtrato nel database. Meglio: campo < add_days(today(), -30) invece di days_between(campo, today()) > 30.',
+            'arithmetic' => 'Contiene un calcolo. Nel database una selezione confronta solo un campo con un valore fisso o un campo con un altro campo (numero con numero, data con data).',
+        ],
+        'view' => [
+            'indicator' => 'Selezione: :formula',
+            'invalid' => 'Questa selezione non può essere aperta',
+            'not_translatable' => 'Questa selezione non può essere mostrata come filtro',
+            'not_translatable_body' => 'La parte «:term» non può essere filtrata nel database: :reason',
+        ],
+    ],
 ];

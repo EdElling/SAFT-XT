@@ -1,6 +1,6 @@
 # Spezifikation der Formelsprache
 
-Stand: 04.12.2026 (Assistent der Auswertungen filtert berechnete Spalten B-205; KI-Assistenten mit Ergebnis Datum B-206; Kontext Auswahl geplant, ARCHITECTURE Nr. 52, Abschnitt 16; Formeleditor B-209 E1 und E2; Felder des Haupt-Datensatzes B-166 E1 und E2; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs- und Zeilenrechtkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
+Stand: 05.12.2026 (Kontext Auswahl gebaut, B-142 P1a.1, Abschnitt 16); 04.12.2026 (Assistent der Auswertungen filtert berechnete Spalten B-205; KI-Assistenten mit Ergebnis Datum B-206; Kontext Auswahl geplant, ARCHITECTURE Nr. 52, Abschnitt 16; Formeleditor B-209 E1 und E2; Felder des Haupt-Datensatzes B-166 E1 und E2; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs-, Zeilenrecht- und Auswahlkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
 
 ## 1. Zweck und Geltung
 
@@ -11,7 +11,7 @@ SAFT hat **eine** Formelsprache mit **einem** Parser (`App\DynamicData\Formula\P
 | **Feld** | berechnete Felder des Table-Designers | PHP, exakte Dezimalarithmetik (bcmath) je Datensatz beim Speichern | `Formula\FormulaAnalyzer` (Prüfung), `Formula\Evaluator` |
 | **Auswertung** | berechnete Werte und Spalten in Auswertungen | SQL, die Datenbank rechnet je Zeile bzw. Gruppe | `Reports\ReportExpression` mit `Reports\Dialects` |
 | **Regel** (geplant, B-142) | Bedingungen und Werte von Regeln | PHP wie Feld, plus Datums- und Benutzerfunktionen | – |
-| **Auswahl** (geplant, B-142 P1a, Nr. 52) | Bedingung, die eine **Menge** bestimmt: `select` in Läufen und Prozessen, Zählen, Suchen, Sprunglink (Abschnitt 16) | Vorfilter als Abfrage über den Query Builder, Nachfilter in PHP; PHP ist die Referenz | – |
+| **Auswahl** (B-142 P1a.1, Nr. 52) | Bedingung, die eine **Menge** bestimmt: `select` in Läufen und Prozessen, Zählen, Suchen, Sprunglink (Abschnitt 16) | Vorfilter als Abfrage über den Query Builder, Nachfilter in PHP; PHP ist die Referenz | `Selection\SelectionAnalyzer` (Prüfung, Klasse), `Selection\SelectionQuery`, `RowAccess\RowFilterCompiler`, `Formula\Evaluator::evaluateCondition()` |
 | **Zeilenrecht** (B-020 Z2a) | Einschränkung je Rolle und Tabelle (*sehen*, *ändern*): eine Bedingung, ob ein Datensatz zählt. Eine **Teilmenge** der Sprache (Abschnitt 13), gespeichert als Baum mit Feld-IDs | SQL über den Query Builder, kein Raw-SQL und kein Dialekt; ausgewählt heisst wahr | `RowAccess\RowFilterAnalyzer` (Prüfung), `RowAccess\RowFilterCompiler` |
 | **Sammeländerung** (B-133 S2) | Art „Formel“ der Sammeländerung: je Datensatz ein neuer Wert für ein Ganzzahl-, Dezimal-, Ja/Nein-, Datums- oder Datum-und-Uhrzeit-Feld (`BULK_EDIT.md` §12; Datum B-167). Der Ergebnistyp muss zum Feld passen (Abschnitt 4). Wie Feld, aber **streng**: Division durch 0 ist ein Fehler je Datensatz statt leer (auch innerhalb von `coalesce`; nur gerechnete Zweige zählen). Das **eigene Feld ist erlaubt** und meint den bisherigen Wert; berechnete Felder und Aggregate lesen den gespeicherten Stand vor der Änderung, Felder des Haupt-Datensatzes mit dem Zeilenrecht der Person (Abschnitt 15). Ein leeres Ergebnis lässt den Datensatz unverändert | PHP wie Feld, `Evaluator::evaluateStrict()` | `Bulk\BulkFormula` |
 | **Nummernkreis** (B-135) | Bausteine einer Nummer: keine Formel, sondern ein Muster mit Platzhaltern (`NUMBERING.md` Abschnitt 5). Die Bedingung „Vergeben, wenn“ (N3) ist eine Formel wie Feld, ausgewertet als wahr/falsch (ungleich 0), **ohne berechnete Felder und Aggregate**, weil sie vor den Formeln läuft | PHP wie Feld | `Numbering\NumberPattern`, `Numbering\NumberCondition` |
@@ -26,39 +26,41 @@ Nicht Teil dieser Sprache: die *Tabellenregeln* (`Rules\TableRule`, Vergleich zw
 
 Die Tabelle ist der Vertrag; `tests/Unit/FormulaSpecTest.php` liest sie und vergleicht sie mit `FormulaAnalyzer::FUNCTIONS`, `FormulaAnalyzer::TEXT_FUNCTIONS`, `FormulaAnalyzer::AGGREGATES`, den Schlüsselwörtern und den in `ReportExpression` erlaubten Knoten. Spalten: Argumente (mindestens–höchstens), Kontexte (✔ erlaubt, – nicht erlaubt, ◇ geplant).
 
-| Name | Argumente | Feld | Auswertung | Zeilenrecht | Ergebnis | Leer-Regel |
-|---|---|---|---|---|---|---|
-| `+` `-` `*` `/` | 2 | ✔ | ✔ | – | Zahl | leer, sobald eine Seite leer; `/ 0` leer |
-| `-x` (Vorzeichen) | 1 | ✔ | ✔ | – | Zahl | leer, wenn x leer (im Zeilenrecht nur vor einer Zahl als Wert) |
-| `=` `<>` `<` `<=` `>` `>=` | 2 | ✔ | – | ✔ | 1 oder 0 | **0**, sobald eine Seite leer – auch bei `<>` |
-| `and` `or` | 2 | ✔ | – | ✔ | 1 oder 0 | leer gilt als 0; kurzgeschlossen |
-| `round` | 1–2 | ✔ | ✔ | – | Zahl | leer, wenn x leer |
-| `roundup` | 1–2 | ✔ | ✔ | – | Zahl | leer, wenn x leer |
-| `rounddown` | 1–2 | ✔ | ✔ | – | Zahl | leer, wenn x leer |
-| `abs` | 1 | ✔ | ✔ | – | Zahl | leer, wenn x leer |
-| `min` | 2–∞ | ✔ | ✔ | – | Zahl oder Datum (alle Werte gleich) | leer, sobald ein Wert leer |
-| `max` | 2–∞ | ✔ | ✔ | – | Zahl oder Datum (alle Werte gleich) | leer, sobald ein Wert leer |
-| `coalesce` | 2–∞ | ✔ | ✔ | – | Zahl oder Datum (alle Werte gleich) | erster nicht leerer Wert; leer, wenn alle leer |
-| `if` | 2–3 | ✔ | – | – | wie der gewählte Zweig | leere Bedingung gilt als 0; ohne „sonst“ leer |
-| `contains` `startswith` `endswith` | 2 | ✔ | – | – | 1 oder 0 | 0, sobald eine Seite leer |
-| `sum` `avg` `min` `max` (Aggregat) | 1–2 | ✔ | – | – | Zahl; `min` `max` auch Datum | `sum` ohne Kinder 0, übrige leer; leere Kindwerte zählen nicht |
-| `count` (Aggregat) | 1–2 | ✔ | – | – | Zahl | ohne Kinder 0 |
-| Plugin-Funktionen | je Plugin | ✔ | – | – | Zahl | leer, sobald ein Argument leer (Funktion wird nicht aufgerufen) |
-| `verknüpfung.feld` (Haupt-Datensatz) | – | ✔ berechnete Felder und Sammeländerung | ✔ als Feld mit Pfad | ✔ als Pfad | wie das Feld | leer bei leerer Verknüpfung oder fehlendem Datensatz (Abschnitt 15) |
-| `user` | 0 | – | – | ✔ | Benutzer-ID | leer ohne Person (Ansicht als Rolle ohne Person, Konsole, Aufgaben): jeder Vergleich 0 |
-| `isblank` | 1 | – | – | ✔ | 1 oder 0 | 1, wenn leer (Auswahl auch bei Leertext); über einen Pfad auch bei leerer Verknüpfung |
-| `exists` | 2–3 | – | – | ✔ | 1 oder 0 | 0 ohne passenden Kind-Datensatz; gelöschte zählen nicht |
-| `master` | 1 | – | – | ✔ | 1 oder 0 | 0 bei leerer Verknüpfung |
-| `days_between` | 2 | ✔ | ✔ | – | ganze Zahl (Tage) | leer, sobald a oder b leer oder kein Datum ist (Abschnitt 14) |
-| `add_days` | 2 | ✔ | ✔ | – | Datum bzw. Datum und Uhrzeit wie a | leer, sobald a oder n leer ist oder das Ergebnis ausserhalb von 1000–9999 liegt (Abschnitt 14) |
-| `today` | 0 | ✔ nur Sammeländerung | ✔ | ◇ | Datum | nie leer (Abschnitt 14) |
-| `now` | 0 | ✔ nur Sammeländerung | ✔ | ◇ | Datum und Uhrzeit | nie leer (Abschnitt 14) |
-| `changed` `old` | 1 | ◇ | – | – | 1/0 bzw. Wert | – (B-142, nur Regelkontext) |
-| `has_role` | 1 | ◇ | – | ◇ | 1 oder 0 | – (B-142, B-020 Z4) |
-| `me` | 1–2 | – | – | ◇ | Datensatz | – (B-020 Z4) |
-| `within` | 1 | – | – | ◇ | 1 oder 0 | – (B-020 Z6) |
+| Name | Argumente | Feld | Auswertung | Zeilenrecht | Auswahl | Ergebnis | Leer-Regel |
+|---|---|---|---|---|---|---|---|
+| `+` `-` `*` `/` | 2 | ✔ | ✔ | – | ✔ | Zahl | leer, sobald eine Seite leer; `/ 0` leer |
+| `-x` (Vorzeichen) | 1 | ✔ | ✔ | – | ✔ | Zahl | leer, wenn x leer (im Zeilenrecht nur vor einer Zahl als Wert) |
+| `=` `<>` `<` `<=` `>` `>=` | 2 | ✔ | – | ✔ | ✔ | 1 oder 0 | **0**, sobald eine Seite leer – auch bei `<>` |
+| `and` `or` | 2 | ✔ | – | ✔ | ✔ | 1 oder 0 | leer gilt als 0; kurzgeschlossen |
+| `round` | 1–2 | ✔ | ✔ | – | ✔ | Zahl | leer, wenn x leer |
+| `roundup` | 1–2 | ✔ | ✔ | – | ✔ | Zahl | leer, wenn x leer |
+| `rounddown` | 1–2 | ✔ | ✔ | – | ✔ | Zahl | leer, wenn x leer |
+| `abs` | 1 | ✔ | ✔ | – | ✔ | Zahl | leer, wenn x leer |
+| `min` | 2–∞ | ✔ | ✔ | – | ✔ | Zahl oder Datum (alle Werte gleich) | leer, sobald ein Wert leer |
+| `max` | 2–∞ | ✔ | ✔ | – | ✔ | Zahl oder Datum (alle Werte gleich) | leer, sobald ein Wert leer |
+| `coalesce` | 2–∞ | ✔ | ✔ | – | ✔ | Zahl oder Datum (alle Werte gleich) | erster nicht leerer Wert; leer, wenn alle leer |
+| `if` | 2–3 | ✔ | – | – | ✔ | wie der gewählte Zweig | leere Bedingung gilt als 0; ohne „sonst“ leer |
+| `contains` `startswith` `endswith` | 2 | ✔ | – | – | ✔ | 1 oder 0 | 0, sobald eine Seite leer |
+| `sum` `avg` `min` `max` (Aggregat) | 1–2 | ✔ | – | – | ✔ ohne Person | Zahl; `min` `max` auch Datum | `sum` ohne Kinder 0, übrige leer; leere Kindwerte zählen nicht |
+| `count` (Aggregat) | 1–2 | ✔ | – | – | ✔ ohne Person | Zahl | ohne Kinder 0 |
+| Plugin-Funktionen | je Plugin | ✔ | – | – | ✔ | Zahl | leer, sobald ein Argument leer (Funktion wird nicht aufgerufen) |
+| `verknüpfung.feld` (Haupt-Datensatz) | – | ✔ berechnete Felder und Sammeländerung | ✔ als Feld mit Pfad | ✔ als Pfad | ✔ | wie das Feld | leer bei leerer Verknüpfung oder fehlendem Datensatz (Abschnitt 15) |
+| `user` | 0 | – | – | ✔ | ✔ | Benutzer-ID | leer ohne Person (Ansicht als Rolle ohne Person, Konsole, Aufgaben): jeder Vergleich 0 |
+| `isblank` | 1 | – | – | ✔ | ✔ | 1 oder 0 | 1, wenn leer (Auswahl auch bei Leertext); über einen Pfad auch bei leerer Verknüpfung |
+| `exists` | 2–3 | – | – | ✔ | ✔ | 1 oder 0 | 0 ohne passenden Kind-Datensatz; gelöschte zählen nicht |
+| `master` | 1 | – | – | ✔ | – | 1 oder 0 | 0 bei leerer Verknüpfung |
+| `days_between` | 2 | ✔ | ✔ | – | ✔ | ganze Zahl (Tage) | leer, sobald a oder b leer oder kein Datum ist (Abschnitt 14) |
+| `add_days` | 2 | ✔ | ✔ | – | ✔ | Datum bzw. Datum und Uhrzeit wie a | leer, sobald a oder n leer ist oder das Ergebnis ausserhalb von 1000–9999 liegt (Abschnitt 14) |
+| `today` | 0 | ✔ nur Sammeländerung | ✔ | ◇ | ✔ | Datum | nie leer (Abschnitt 14) |
+| `now` | 0 | ✔ nur Sammeländerung | ✔ | ◇ | ✔ | Datum und Uhrzeit | nie leer (Abschnitt 14) |
+| `changed` `old` | 1 | ◇ | – | – | – | 1/0 bzw. Wert | – (B-142, nur Regelkontext) |
+| `has_role` | 1 | ◇ | – | ◇ | – | 1 oder 0 | – (B-142, B-020 Z4) |
+| `me` | 1–2 | – | – | ◇ | – | Datensatz | – (B-020 Z4) |
+| `within` | 1 | – | – | ◇ | – | 1 oder 0 | – (B-020 Z6) |
 
 Spalte *Feld* meint die Kontexte, die in PHP rechnen (berechnete Felder, Sammeländerung, Bedingung eines Nummernkreises). `today()` und `now()` sind davon nur in der Sammeländerung erlaubt, weil ein gespeicherter Wert sonst ab dem nächsten Tag nicht mehr stimmt (Abschnitt 14).
+
+Spalte *Auswahl* (Abschnitt 16): `user`, `isblank`, `exists` und Pfade über mehr als eine Verknüpfung gibt es nur in einem Glied, das sich als Vorfilter übersetzen lässt; alles übrige rechnet, wo nötig, der Nachfilter in PHP. „✔ ohne Person“: nur, wo keine Person auswählt (SAFTs eigene Regeln, Tests); im Namen einer Person gesperrt, bis Zusammenfassungen mit Zeilenrecht lesen (B-210). `param()` und `@name.feld` kommen mit den Läufen (P1a.2).
 
 Die Funktionsnamen sind in allen Sprachen gleich und werden klein geschrieben; Gross-/Kleinschreibung im Quelltext spielt keine Rolle (`Round` = `round`).
 
@@ -205,7 +207,7 @@ Der `RowFilterAnalyzer` meldet die reservierten Namen des Zeilenrechts als „no
 - `today`: optional, das Datum, das `today()` in diesem Fall liefert (der Test hält die Uhr an, `now()` liefert dann 12:00:00 dieses Tages); Vorgabe `2026-03-15`.
 - `type`: optional `date` oder `datetime` für Formeln mit Ergebnis Datum (B-167); `expected` ist dann Text `JJJJ-MM-TT` bzw. `JJJJ-MM-TT HH:MM:SS` und wird genau verglichen, `scale` entfällt. In Auswertungen liest der Test den Wert der Spalte als Datum.
 - `expected`: erwartetes Ergebnis nach Rundung auf `scale` Nachkommastellen (Vorgabe 2), `null` für leer.
-- `contexts`: `field` (PHP über `FormulaAnalyzer` und `Evaluator`; Fälle mit `today()` oder `now()` rechnen wie die Sammeländerung, die sie als einziger Feldkontext erlaubt), `report` (SQL über `ReportExpression::sql()` auf der Hilfstabelle, Rundung durch die Datenbank), `bulk` (PHP streng über `Evaluator::evaluateStrict()`, Kontext Sammeländerung), `row` (Zeilenrecht: `RowFilterAnalyzer` und `RowFilterCompiler` als Bedingung auf die Hilfstabelle; erwartet `1` = ausgewählt, `0` = nicht; ohne das Textfeld `t`). Fälle mit `field` und `row` sichern, dass die Abfrage genau die Datensätze wählt, für die PHP wahr rechnet. Vorgabe: `field` und `report`, wenn die Formel in Auswertungen erlaubt ist.
+- `contexts`: `field` (PHP über `FormulaAnalyzer` und `Evaluator`; Fälle mit `today()` oder `now()` rechnen wie die Sammeländerung, die sie als einziger Feldkontext erlaubt), `report` (SQL über `ReportExpression::sql()` auf der Hilfstabelle, Rundung durch die Datenbank), `bulk` (PHP streng über `Evaluator::evaluateStrict()`, Kontext Sammeländerung), `row` (Zeilenrecht: `RowFilterAnalyzer` und `RowFilterCompiler` als Bedingung auf die Hilfstabelle; erwartet `1` = ausgewählt, `0` = nicht; ohne das Textfeld `t`). Fälle mit `field` und `row` sichern, dass die Abfrage genau die Datensätze wählt, für die PHP wahr rechnet. `select` (Auswahl, Abschnitt 16): `SelectionAnalyzer` und `SelectionQuery` als Bedingung auf die Hilfstabelle (Vorfilter, dann Nachfilter), erwartet `1` oder `0`; lässt sich die Formel ganz in PHP rechnen (ohne `isblank`, `exists`, `user` und Pfade), muss die Bedingung allein über den `Evaluator` dasselbe ergeben. Optional `class` (`translatable`, `mixed`, `php`): die erwartete Klasse. Die Hilfstabelle hat dafür das berechnete Feld `k` (= `a * 2`). Vorgabe: `field` und `report`, wenn die Formel in Auswertungen erlaubt ist.
 - `error`: nur im Kontext `bulk`, erwarteter Fehler statt eines Ergebnisses (`division_by_zero`); ein Fall mit `error` nennt nur diesen Kontext.
 - `FormulaConformanceTest` rechnet jeden Fall in jedem genannten Kontext und vergleicht exakt als Dezimalzahl. Er läuft in der CI auf PostgreSQL, MySQL und MariaDB.
 
@@ -328,41 +330,52 @@ Aggregate über Kind-Tabellen lesen in der Sammeländerung weiterhin ohne Zeilen
 
 **Gespeichert** wird der Knoten `['master' => 'kursart', 'master_field' => 'tarif_semester', 'master_table' => 'kursarten']`, mit Namen wie die übrigen Formeln: Umbenennen der Verknüpfung oder des Felds im Haupt-Datensatz zieht nach; Löschen, Typwechsel und ein anderes Ziel der Verknüpfung sind gesperrt, solange eine Formel sie liest.
 
-## 16. Kontext Auswahl (geplant, B-142 P1a)
+## 16. Kontext Auswahl (B-142 P1a.1)
 
-Entschieden am 04.12.2026 (ARCHITECTURE Nr. 52, PROCESSES.md §6.3 und Frage 22), noch nicht gebaut. Vor dem Bauen
-bekommt die Funktionsmatrix (Abschnitt 2) die Spalte *Auswahl* und die Konformitätstabelle Fälle für den Kontext
-`select`.
+Entschieden am 04.12.2026 (ARCHITECTURE Nr. 52, PROCESSES.md §6.3 und Frage 22), gebaut am 05.12.2026 (B-142 P1a.1,
+EdElling/SAFT-XT-planung#175). Matrix: Spalte *Auswahl* in Abschnitt 2; Fälle: Kontext `select` in Abschnitt 12.
 
 **Zweck:** Eine Auswahl ist eine Bedingung, die eine Menge von Datensätzen einer Grundtabelle bestimmt. Erlaubt ist
-die ganze Sprache des Feldkontexts mit den Funktionen der Kontexte Regel bzw. Prozess (`param()`, `today()`, `now()`,
-`user()`), dazu `isblank()` und `exists()` aus dem Zeilenrecht. Bedingungen an einem einzelnen Datensatz (`if`,
-`wait when`, Regeln) gehören nicht hierher; sie rechnet PHP.
+die Sprache des Feldkontexts mit `today()` und `now()`, dazu `isblank()`, `exists()` und `user()` aus dem
+Zeilenrecht. `param()` und `@name.feld` kommen mit den Läufen (P1a.2). Bedingungen an einem einzelnen Datensatz
+(`if`, `wait when`, Regeln) gehören nicht hierher; sie rechnet PHP.
 
-**Auswertung:** Die Bedingung wird an ihren obersten `and`-Gliedern geteilt.
+**Auswertung:** Die Bedingung wird an ihren obersten `and`-Gliedern geteilt (`SelectionAnalyzer`).
 
 | Glied | Weg |
 |---|---|
-| in der Teilmenge des Zeilenrechts (Abschnitt 13) | Vorfilter: Abfrage über den Query Builder |
-| feste Teile ohne Feld: `param()`, `today()`, `now()`, `add_days()` und Rechnen auf festen Werten, `@name.feld` | vorab in PHP zu einem Wert ausgerechnet, danach wie ein fester Wert |
-| berechnetes Feld | Vorfilter: gespeicherte Spalte (anders als im Zeilenrecht erlaubt) |
-| Feld gegen Feld, Zahl und Datum | Vorfilter; leere Seite ergibt 0 wie in Abschnitt 5 |
-| Rechnen mit Feldern, `if`, Aggregate mit Vergleich, Text- und Plugin-Funktionen | Nachfilter: `Evaluator` auf der vorgefilterten Menge |
+| in der Teilmenge des Zeilenrechts (Abschnitt 13) ohne `master()` | Vorfilter: Abfrage über den Query Builder (`RowFilterAnalyzer::compileSelection()`, `RowFilterCompiler`) |
+| feste Teile ohne Feld: `today()`, `now()`, `add_days()` auf einem festen Datum und einer festen Zahl, Vorzeichen vor einer Zahl | vorab in PHP zu einem Wert ausgerechnet, danach wie ein fester Wert |
+| berechnetes Feld | Vorfilter: gespeicherte Spalte seines Ergebnistyps (anders als im Zeilenrecht erlaubt) |
+| Feld gegen Feld: Zahl gegen Zahl, Datum gegen Datum, Datum und Uhrzeit gegen Datum und Uhrzeit, beide ohne Pfad | Vorfilter (`whereColumn`); leere Seite ergibt 0 wie in Abschnitt 5 |
+| Rechnen mit Feldern, `if`, Text- und Plugin-Funktionen, `days_between`, mehrzeiliger Text, `<`/`>` auf Text, Feld des Haupt-Datensatzes gegen Feld, Aggregate (nur ohne Person) | Nachfilter: `Evaluator::evaluateCondition()` auf der vorgefilterten Menge |
+| `isblank`, `exists`, `user`, Pfade über mehr als eine Verknüpfung in einem nicht übersetzbaren Glied | Fehler: diese Bausteine gibt es nur im Vorfilter |
 
 **Regel:** Die PHP-Auswertung ist die Referenz. Der Vorfilter darf nie einen Datensatz ausschliessen, den PHP träfe;
 die Konformitätsfälle laufen einmal ganz in PHP und einmal auf dem gemischten Weg und müssen gleich enden, auf allen
-drei Datenbanken. Daraus folgt die **Klasse** einer Auswahl: *ganz übersetzbar* (kein Nachfilter), *gemischt* oder
-*nur PHP*; der Prüfer meldet sie und nennt das nicht übersetzbare Glied.
+drei Datenbanken. Für `isblank`, `exists`, `user` und Pfade, die PHP hier nicht rechnet, sind die Fälle des Kontexts
+`row` die Referenz. Daraus folgt die **Klasse** einer Auswahl: *ganz übersetzbar* (kein Nachfilter), *gemischt* oder
+*nur PHP*; der Prüfer meldet sie und nennt je nicht übersetzbares Glied den Grund, für `days_between(…) > n` die
+Umformung `feld < add_days(today(), -n)`.
 
 **Text:** In den Bedingungskontexten Zeilenrecht, Auswahl, Regel und Prozess vergleichen `=` und `<>` Text ohne
-Unterscheidung von Gross- und Kleinschreibung, sonst genau (wie Abschnitt 13, Nr. 41). In berechneten Feldern, in der
-Sammeländerung und in Auswertungen bleibt der Vergleich genau. Der `Evaluator` bekommt dafür eine Betriebsart je
-Kontext.
+Unterscheidung von Gross- und Kleinschreibung, sonst genau (wie Abschnitt 13, Nr. 41). Im Nachfilter tut das die
+Betriebsart „Bedingung“ des `Evaluator` (`mb_strtolower`). In berechneten Feldern, in der Sammeländerung und in
+Auswertungen bleibt der Vergleich genau.
 
-**Zeilenrecht:** Handelt eine Person, gelten ihre Zeilenrechte für die Grundtabelle und für Pfade und `exists` der
-Bedingung; ein nicht sichtbarer Haupt-Datensatz liest sich als leer (wie Abschnitt 15, Sammeländerung). Aggregate über
-Kind-Datensätze sind für Personen gesperrt, bis sie mit Zeilenrecht lesen (B-210). Bei Definitionen für alle liest
-die Bedingung ohne Zeilenrechte der auslösenden Person, nur auf den deklarierten Tabellen (ARCHITECTURE Nr. 49).
+**Zeilenrecht:** Handelt eine Person, gelten ihre Zeilenrechte für die Grundtabelle (Scope) und für Pfade und
+`exists` der Bedingung (`RowFilter::apply()` in den Unterabfragen); jede Tabelle darin muss sie sehen dürfen
+(Tabellenrecht), sonst ist die Auswahl ungültig. Ein nicht sichtbarer Haupt-Datensatz liest sich im Nachfilter als
+leer (wie Abschnitt 15, Sammeländerung). Aggregate über Kind-Datensätze sind für Personen gesperrt, bis sie mit
+Zeilenrecht lesen (B-210). Bei Definitionen für alle liest die Bedingung ohne Zeilenrechte der auslösenden Person, nur
+auf den deklarierten Tabellen (ARCHITECTURE Nr. 49, ab P2).
+
+**Zählen:** Ganz übersetzbar zählt eine Abfrage. Mit Nachfilter zählt `SelectionQuery::count()` genau, solange der
+Vorfilter höchstens `APP_DATA_BULK_MAX` Datensätze liefert, sonst „höchstens n“ (genau dann als Arbeit, P1a.2).
+
+**Sprunglink:** `?where=<Formel>` an der Datenansicht öffnet eine vorübergehende Ansicht mit dem Filter „Auswahl“
+(`SelectionFilter`), nur für ganz übersetzbare Auswahlen und mit den Rechten der Person beim Öffnen; andere werden
+gemeldet (eingefrorene Trefferliste mit P1a.2).
 
 **Abgrenzung:** Die Filter der Auswertungen (`ReportDefinition::filters`) bleiben eine eigene Struktur mit eigener
 Bedeutung: „ungleich“ schliesst dort leere Werte ein, in der Formel ist `<>` mit leerer Seite 0.

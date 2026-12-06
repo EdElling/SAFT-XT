@@ -257,7 +257,7 @@ class RowFilterCompilerTest extends DynamicDataTestCase
             'Person mit fester ID' => ['lehrperson.benutzer = 5', 'person', ['field' => 'lehrperson.benutzer']],
             'Feld gegen Feld' => ['stufe = stufe', 'integer', ['field' => 'stufe']],
             'Pfad über ein Feld ohne Verknüpfung' => ['titel.x = 1', 'not_relation', ['field' => 'titel', 'path' => 'titel.x']],
-            'Rechnen im Vergleich' => ['stufe + 1 > 2', 'value_expected', []],
+            'Rechnen im Vergleich' => ['stufe + 1 > 2', 'arithmetic', []],
             'Rechnen als Bedingung' => ['stufe + 1', 'arithmetic', []],
             'Zahl als Bedingung' => ['stufe', 'condition_expected', []],
             'Summe' => ['sum(lektionen.kurs) > 1', 'value_expected', []],

@@ -13,8 +13,12 @@ use App\DynamicData\DataAccess;
 use App\DynamicData\DataView;
 use App\DynamicData\DetailRelations;
 use App\DynamicData\DetailSource;
+use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\RowAccess\RowAccess;
 use App\DynamicData\Schema\FieldType;
+use App\DynamicData\Selection\SelectionAnalyzer;
+use App\DynamicData\Selection\SelectionClass;
+use App\DynamicData\Selection\SelectionFilter;
 use App\DynamicData\Ui\BulkRecordActions;
 use App\DynamicData\Ui\BulkUndoActions;
 use App\DynamicData\Ui\DynamicRecordActions;
@@ -102,6 +106,10 @@ class DynamicDataPage extends Page implements HasTable
     #[Url(as: 'bulk')]
     public ?int $bulkHead = null;
 
+    /** Vorübergehende Ansicht einer Auswahl (?where=<Formel>, Sprunglink, ARCHITECTURE Nr. 52); geprüft beim Öffnen. */
+    #[Url(as: 'where')]
+    public ?string $where = null;
+
     /** Meldung, wenn die externe Datenbank einer angebundenen Tabelle nicht erreichbar ist. */
     #[Locked]
     public ?string $unavailable = null;
@@ -124,12 +132,14 @@ class DynamicDataPage extends Page implements HasTable
 
     /**
      * @param  int|null  $bulk  Kopf einer Sammelaktion: öffnet die Liste als vorübergehende Ansicht mit ihren Datensätzen
+     * @param  string|null  $where  Auswahl (Formel im Kontext „Auswahl“): öffnet die Liste als vorübergehende Ansicht mit
+     *                              ihren Treffern (Sprunglink, Nr. 52)
      */
-    public static function urlFor(string $table, int|string|null $record = null, ?int $viewId = null, ?int $bulk = null): string
+    public static function urlFor(string $table, int|string|null $record = null, ?int $viewId = null, ?int $bulk = null, ?string $where = null): string
     {
         $selection = $record === null ? null : CascadePath::formatKey($record);
 
-        return static::getUrl(array_filter(['table' => $table, 'view' => $viewId, 'sel' => $selection, 'bulk' => $bulk], fn ($v) => $v !== null));
+        return static::getUrl(array_filter(['table' => $table, 'view' => $viewId, 'sel' => $selection, 'bulk' => $bulk, 'where' => $where], fn ($v) => $v !== null));
     }
 
     protected function rememberedTableUrl(): string
@@ -166,7 +176,7 @@ class DynamicDataPage extends Page implements HasTable
     private function openTableView(CustomTable $customTable): void
     {
         if ($this->bulkHead === null) {
-            $this->restoreRememberedTableState();
+            $this->openSelectionView($customTable);
 
             return;
         }
@@ -184,10 +194,47 @@ class DynamicDataPage extends Page implements HasTable
         $this->startTransientTableView(['filters' => BulkChangeFilter::state($head, $customTable)]);
     }
 
-    /** Das ✕ am Kärtchen der Sammeländerung beendet die vorübergehende Ansicht, statt den Filter nur zu leeren. */
+    /**
+     * Mit ?where=<Formel> die Treffer einer Auswahl als vorübergehende Ansicht zeigen (Sprunglink, Nr. 52): nur dieser
+     * Filter, nicht gespeichert. Eine ungültige Auswahl oder eine, die sich nicht ganz in der Datenbank filtern lässt,
+     * wird gemeldet; dann gilt der gespeicherte Stand.
+     */
+    private function openSelectionView(CustomTable $customTable): void
+    {
+        if ($this->where === null || trim($this->where) === '') {
+            $this->where = null;
+            $this->restoreRememberedTableState();
+
+            return;
+        }
+
+        try {
+            $selection = app(SelectionAnalyzer::class)->analyze($customTable, $this->where);
+        } catch (FormulaException $e) {
+            $this->where = null;
+            $this->restoreRememberedTableState();
+            Notification::make()->warning()->title(__('data.selection.view.invalid'))->body($e->getMessage())->persistent()->send();
+
+            return;
+        }
+
+        if ($selection->class() !== SelectionClass::Translatable) {
+            $this->where = null;
+            $this->restoreRememberedTableState();
+            $note = $selection->notes[0] ?? ['term' => '', 'reason' => ''];
+            Notification::make()->warning()->title(__('data.selection.view.not_translatable'))
+                ->body(__('data.selection.view.not_translatable_body', $note))->persistent()->send();
+
+            return;
+        }
+
+        $this->startTransientTableView(['filters' => SelectionFilter::state($selection->formula)]);
+    }
+
+    /** Das ✕ am Kärtchen der Sammeländerung oder der Auswahl beendet die vorübergehende Ansicht, statt den Filter nur zu leeren. */
     public function removeTableFilter(string $filterName, ?string $field = null, bool $isRemovingAllFilters = false): void
     {
-        if ($this->transientTableView && $filterName === BulkChangeFilter::NAME) {
+        if ($this->transientTableView && in_array($filterName, [BulkChangeFilter::NAME, SelectionFilter::NAME], true)) {
             $this->endTransientTableView();
 
             return;
@@ -369,6 +416,8 @@ class DynamicDataPage extends Page implements HasTable
                 TrashedFilter::make()->visible(! $external && DataAccess::current($customTable, 'delete')),
                 // B-170: Datensätze einer Sammelaktion, nur als vorübergehende Ansicht über ?bulk=<Kopf>.
                 ...($external ? [] : [BulkChangeFilter::make($customTable)]),
+                // Nr. 52: Treffer einer Auswahl, nur als vorübergehende Ansicht über ?where=<Formel> (Sprunglink).
+                SelectionFilter::make($customTable),
             ])
             // Zwei Spalten, Bezeichnung neben der Eingabe, Systemspalten eingeklappt am Ende; breiter als Filaments
             // grösste Stufe (86 statt 80 rem, Regel in PanelAppearance), damit auch zwei Datumsfelder nebeneinander passen.

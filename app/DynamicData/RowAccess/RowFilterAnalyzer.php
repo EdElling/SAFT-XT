@@ -36,7 +36,32 @@ final class RowFilterAnalyzer
 
     private const array MIRRORED = ['=' => '=', '<>' => '<>', '<' => '>', '<=' => '>=', '>' => '<', '>=' => '<='];
 
+    /** Kontext Auswahl (B-142 P1a.1, Nr. 52): berechnete Felder als Spalten, Feld gegen Feld, kein master(). */
+    private bool $selection = false;
+
     public function __construct(private readonly Parser $parser, private readonly CustomTableLookup $lookup) {}
+
+    /**
+     * Ein Glied einer Auswahl (ARCHITECTURE Nr. 52, FORMULA_SPEC Abschnitt 16) als Vorfilter prüfen: die Teilmenge des
+     * Zeilenrechts, dazu berechnete Felder als gespeicherte Spalten und Feld gegen Feld (Zahl gegen Zahl, Datum gegen
+     * Datum, ohne Pfad); `master()` gibt es hier nicht. Wirft, wenn das Glied nicht übersetzbar ist.
+     *
+     * @param  array<string, mixed>  $node  Knoten des Parsers, feste Teile schon ausgerechnet
+     * @return array<string, mixed> Baum mit Feld-IDs
+     *
+     * @throws FormulaException
+     */
+    public function compileSelection(array $node, CustomTable $table): array
+    {
+        $before = $this->selection;
+        $this->selection = true;
+
+        try {
+            return $this->condition($node, $table, 0);
+        } finally {
+            $this->selection = $before;
+        }
+    }
 
     /**
      * Formel lesen und prüfen.
@@ -103,6 +128,10 @@ final class RowFilterAnalyzer
         $name = (string) $node['call'];
         $args = array_values((array) $node['args']);
 
+        if ($this->selection && $name === 'master') {
+            throw FormulaException::at($pos, __('row_access.errors.unknown_function', ['function' => $name]));
+        }
+
         if (in_array($name, self::RESERVED, true)) {
             throw FormulaException::at($pos, __('row_access.errors.reserved', ['function' => $name]));
         }
@@ -132,6 +161,13 @@ final class RowFilterAnalyzer
         $left = (array) $node['left'];
         $right = (array) $node['right'];
 
+        // menge * 2 > 3: Rechnen auf einer Seite geht nicht in SQL; vor dem Umdrehen, sonst irreführt die Meldung zum Wert.
+        foreach ([$left, $right] as $side) {
+            if (isset($side['op'])) {
+                throw FormulaException::at((int) ($side['pos'] ?? $pos), $this->selection ? __('data.selection.hints.arithmetic') : __('row_access.errors.arithmetic'));
+            }
+        }
+
         // user() = verantwortlich, 5 < menge: Wert links, Bezug rechts → umdrehen.
         if (! self::isReference($left) && self::isReference($right)) {
             [$left, $right, $op] = [$right, $left, self::MIRRORED[$op]];
@@ -139,6 +175,10 @@ final class RowFilterAnalyzer
 
         if (! self::isReference($left)) {
             throw FormulaException::at($pos, __('row_access.errors.value_expected'));
+        }
+
+        if ($this->selection && self::isReference($right)) {
+            return $this->columns($op, $left, $right, $table, $depth, $pos);
         }
 
         [$ref, $kind, $label] = $this->reference($left, $table, $depth);
@@ -152,6 +192,33 @@ final class RowFilterAnalyzer
         }
 
         return ['op' => $op, 'left' => $ref, 'right' => $this->value($right, $kind, $label, $ref, $pos)];
+    }
+
+    /**
+     * Feld gegen Feld (nur Auswahl): beide in der Grundtabelle, ohne Pfad, Zahl gegen Zahl bzw. gleiche Datumsart; eine
+     * leere Seite ergibt 0 wie die Leer-Regel (NULL in SQL).
+     *
+     * @param  array<string, mixed>  $left
+     * @param  array<string, mixed>  $right
+     * @return array<string, mixed>
+     */
+    private function columns(string $op, array $left, array $right, CustomTable $table, int $depth, int $pos): array
+    {
+        if (isset($left['path']) || isset($right['path'])) {
+            throw FormulaException::at($pos, __('row_access.errors.value_expected'));
+        }
+
+        [$leftRef, $leftKind] = $this->reference($left, $table, $depth);
+        [$rightRef, $rightKind] = $this->reference($right, $table, $depth);
+        $numbers = [RowFilterTypes::INTEGER, RowFilterTypes::DECIMAL];
+        $comparable = (in_array($leftKind, $numbers, true) && in_array($rightKind, $numbers, true))
+            || ($leftKind === $rightKind && in_array($leftKind, [RowFilterTypes::DATE, RowFilterTypes::DATETIME], true));
+
+        if (! $comparable) {
+            throw FormulaException::at($pos, __('row_access.errors.value_expected'));
+        }
+
+        return ['op' => $op, 'left' => $leftRef, 'right' => $rightRef];
     }
 
     /**
@@ -209,6 +276,11 @@ final class RowFilterAnalyzer
     {
         $field = CustomField::query()->find((int) ($ref['field_id'] ?? 0));
         $values = $field instanceof CustomField ? FieldDefinitionNormalizer::choiceValues($field) : [];
+
+        // Auswahl (Nr. 52): Text ohne Gross-/Kleinschreibung – den gespeicherten Wert in seiner Schreibweise nehmen.
+        if ($this->selection && $text !== null && ! in_array($text, $values, true)) {
+            $text = array_find($values, static fn (string $v): bool => mb_strtolower($v, 'UTF-8') === mb_strtolower($text, 'UTF-8')) ?? $text;
+        }
 
         if ($text === null || ! in_array($text, $values, true)) {
             throw FormulaException::at($pos, __('row_access.errors.choice', ['value' => (string) $text, 'field' => $label, 'values' => implode(', ', $values)]));
@@ -276,7 +348,7 @@ final class RowFilterAnalyzer
         }
 
         $field = $this->field($current, $last, $pos);
-        $kind = RowFilterTypes::kind($field) ?? throw FormulaException::at($pos, __('row_access.errors.field_type', ['field' => $label]));
+        $kind = RowFilterTypes::kind($field, $this->selection) ?? throw FormulaException::at($pos, __('row_access.errors.field_type', ['field' => $label]));
 
         return [[...($hops === [] ? [] : ['path_ids' => $hops]), 'field_id' => (int) $field->id], $kind, $label];
     }

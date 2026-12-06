@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaContextKind;
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
+use App\DynamicData\Selection\SelectionAnalyzer;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -19,9 +20,9 @@ class FormulaSpecTest extends TestCase
     private const string SPEC = __DIR__.'/../../docs/concept/FORMULA_SPEC.md';
 
     /**
-     * Zeilen der Matrix: Name => [feld: Zeichen, auswertung: Zeichen, zeilenrecht: Zeichen, aggregat: bool].
+     * Zeilen der Matrix: Name => [feld: Zeichen, auswertung: Zeichen, zeilenrecht: Zeichen, auswahl: Zeichen, aggregat: bool].
      *
-     * @return array<string, array{feld: string, auswertung: string, zeilenrecht: string, aggregat: bool}>
+     * @return array<string, array{feld: string, auswertung: string, zeilenrecht: string, auswahl: string, aggregat: bool}>
      */
     private function matrix(): array
     {
@@ -44,6 +45,7 @@ class FormulaSpecTest extends TestCase
                     'feld' => $cells[2],
                     'auswertung' => $cells[3],
                     'zeilenrecht' => $cells[4],
+                    'auswahl' => $cells[5],
                     'aggregat' => str_contains($cells[0], '(Aggregat)'),
                 ];
             }
@@ -101,6 +103,27 @@ class FormulaSpecTest extends TestCase
 
         foreach ([...$allowed, ...RowFilterAnalyzer::RESERVED] as $name) {
             $this->assertArrayHasKey($name, $matrix, "{$name} fehlt in der Matrix.");
+        }
+    }
+
+    /**
+     * Kontext Auswahl (B-142 P1a.1, Abschnitt 16): die Funktionen des Feldkontexts mit today() und now(), dazu die
+     * Bausteine, die es nur im Vorfilter gibt; Aggregate nur ohne Person, kein master().
+     */
+    public function test_the_selection_context_matches_the_selection_analyzer(): void
+    {
+        $matrix = $this->matrix();
+
+        foreach ($matrix as $key => $row) {
+            $name = explode('#', $key)[0];
+            $expected = match (true) {
+                $row['aggregat'] => '✔ ohne Person',
+                in_array($name, SelectionAnalyzer::PREFILTER_ONLY, true) => '✔',
+                str_starts_with($row['feld'], '✔') => '✔',
+                default => '–',
+            };
+
+            $this->assertSame($expected, $row['auswahl'], "{$name}: Spalte Auswahl stimmt nicht mit SelectionAnalyzer überein.");
         }
     }
 
@@ -178,6 +201,7 @@ class FormulaSpecTest extends TestCase
             [FormulaContextKind::Report, $column('auswertung')],
             [FormulaContextKind::ReportCalc, array_values(array_diff($column('auswertung'), array_keys(FormulaAnalyzer::DATE_FUNCTIONS)))],
             [FormulaContextKind::RowAccess, $column('zeilenrecht')],
+            [FormulaContextKind::Selection, $column('auswahl')],
         ] as [$kind, $wanted]) {
             $offered = $kind->functions();
             sort($offered);

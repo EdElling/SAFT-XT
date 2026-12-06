@@ -261,6 +261,16 @@ left it. If the view differs from the default, the button **Reset view** appears
 search, sorting, rows per page and the column selection back to the default. In the administration lists, filters,
 search and sorting only last until you sign out. **Numbers** are right-aligned in all tables.
 
+**Link with a selection:** A link can open a table with a condition, e.g. from a message or later from the
+assistant – such as all group courses with free places. The condition is a formula as in calculated fields, e.g.
+`kursart.form = 'Gruppe' and freie_plaetze > 0` or `offen > 0 and faellig_am < add_days(today(), -30)`. Above the table
+the chip “Selection: …” then shows the condition. You only see records you may see anyway; paths such as
+`kunde.region` and `exists(…)` also only count records you may see. Text and choice values are compared without
+distinguishing upper and lower case. This view is not saved: the ✕ on the chip takes you back to your saved view. If
+the condition cannot be opened (e.g. an unknown field), SAFT reports the reason. If the condition calculates with fields
+(e.g. `preis * 2 > budget`) or uses functions such as `days_between()`, it cannot be shown as a filter; the message names
+the part and, where there is one, a way of writing it that works. In both cases you see your saved view.
+
 ### 4.2 Viewing, creating, editing and deleting records
 
 Clicking a row selects the record (see [4.3](#43-related-tables-the-master-detail-view)). Editing is done with the

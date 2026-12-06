@@ -256,6 +256,9 @@ return [
         'depends_on' => 'Formule correcte – dépend de : :fields',
         'help_toggle' => 'Aide sur les formules',
         'tips' => [
+            'isblank' => 'isblank(champ) – le champ est vide',
+            'exists' => 'exists(table_enfant, condition) – il existe un enregistrement enfant remplissant la condition',
+            'user' => 'user() – la personne connectée : responsable = user()',
             'plus' => 'Additionner : quantite + supplement',
             'minus' => 'Soustraire : prix - rabais (aussi comme signe : -montant)',
             'times' => 'Multiplier : quantite * prix_unitaire',

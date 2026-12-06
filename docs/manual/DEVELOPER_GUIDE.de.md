@@ -1287,6 +1287,24 @@ Schreibweise laufen nur im Kontext `row`). `RowFilterTextCheck::unmatched($baum)
 Rollenformular die Vergleiche `=` ohne Treffer in der Tabelle des Felds (Lesestelle `system`). Ein neuer Dialekt
 braucht `whereTextEquals()` und muss `formula-conformance.json` bestehen.
 
+**Auswahl: Kontext Auswahl der Formelsprache (B-142 P1a.1, Nr. 52).** Eine Menge von Datensätzen bestimmt eine
+Formelbedingung im Kontext `select` (`FormulaContextKind::Selection`), Einzelheiten in
+[FORMULA_SPEC.md](../concept/FORMULA_SPEC.md) Abschnitt 16. `App\DynamicData\Selection\SelectionAnalyzer::analyze($tabelle,
+$formel, asPerson: true)` teilt die Bedingung an den obersten `and`-Gliedern, rechnet feste Teile vorab aus (`today()`,
+`now()`, `add_days()` auf festen Werten) und liefert eine `Selection` mit Vorfilter (Bäume für den
+`RowFilterCompiler` im Modus Auswahl: berechnete Felder als Spalten, Feld gegen Feld für Zahl und Datum per
+`whereColumn`, Auswahlwerte ohne Gross-/Kleinschreibung) und Nachfilter (ASTs für `Evaluator::evaluateCondition()`,
+Text ohne Gross-/Kleinschreibung). `class()` nennt *ganz übersetzbar*, *gemischt* oder *nur PHP*, `notes` je
+Nachfilter-Glied den Grund. `isblank()`, `exists()`, `user()` und lange Pfade gibt es nur im Vorfilter. Im Namen einer
+Person filtern Pfade und `exists()` nach ihren Zeilenrechten (`RowFilterContext::forSelection()`), jede genannte
+Tabelle braucht *sehen*, Aggregate im Nachfilter sind gesperrt (B-210). `SelectionQuery` führt aus: `query()`,
+`constrain()` (Vorfilter an eine vorhandene Abfrage), `matches()` (Nachfilter je Datensatz) und `count()` (genau bis
+`APP_DATA_BULK_MAX` Kandidaten, sonst `atMost`); Lesestelle `person`. Den Sprunglink baut
+`DynamicDataPage::urlFor($tabelle, where: $formel)`; der Filter `SelectionFilter` (`_selection`) gilt nur in der
+vorübergehenden Ansicht. Eine neue Funktion für diesen Kontext steht zuerst in der Spalte „Auswahl“ der Matrix
+(`FormulaSpecTest`) und bekommt Konformitätsfälle mit `select` und `class`; der Konformitätstest rechnet jeden Fall
+gemischt und, wo möglich, ganz in PHP und vergleicht.
+
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 
 Die Kapitel 1–18 beschreiben jeden Baustein für sich. Dieser Anhang führt für die neun häufigsten Aufgaben von der

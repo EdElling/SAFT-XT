@@ -320,4 +320,23 @@ return [
             ],
         ],
     ],
+    'selection' => [
+        'errors' => [
+            'empty' => 'La sélection est vide.',
+            'term' => 'Dans « :term » : :message',
+            'prefilter_only' => 'Dans « :term » : :message isblank(), exists(), user() et les chemins sur plus d’une liaison ne sont disponibles que dans une condition que la base de données peut filtrer.',
+            'aggregate_person' => 'Dans « :term » : les synthèses sur des enregistrements enfants ne sont pas encore disponibles dans une sélection. Créez un champ calculé et sélectionnez sur ce champ.',
+            'hidden_table' => 'Vous n’êtes pas autorisé à voir la table « :table ».',
+        ],
+        'hints' => [
+            'days_between' => 'days_between() ne peut pas être filtré dans la base de données. Mieux : champ < add_days(today(), -30) au lieu de days_between(champ, today()) > 30.',
+            'arithmetic' => 'Elle contient un calcul. Dans la base de données, une sélection compare seulement un champ à une valeur fixe ou un champ à un autre champ (nombre avec nombre, date avec date).',
+        ],
+        'view' => [
+            'indicator' => 'Sélection : :formula',
+            'invalid' => 'Cette sélection ne peut pas être ouverte',
+            'not_translatable' => 'Cette sélection ne peut pas être affichée comme filtre',
+            'not_translatable_body' => 'La partie « :term » ne peut pas être filtrée dans la base de données : :reason',
+        ],
+    ],
 ];

@@ -273,6 +273,17 @@ Sie sie so, wie Sie sie verlassen haben. Weicht die Ansicht von der Vorgabe ab, 
 Vorgabe. In den Listen der Administration gelten Filter, Suche und Sortierung nur bis zum Abmelden. **Zahlen** stehen
 in allen Tabellen rechtsbündig.
 
+**Link mit Auswahl:** Ein Link kann eine Tabelle mit einer Bedingung öffnen, z. B. aus einer Nachricht oder später
+aus dem Assistenten – etwa alle Gruppenkurse mit freien Plätzen. Die Bedingung ist eine Formel wie bei berechneten
+Feldern, z. B. `kursart.form = 'Gruppe' and freie_plaetze > 0` oder `offen > 0 and faellig_am < add_days(today(), -30)`.
+Über der Tabelle steht dann das Kärtchen „Auswahl: …“ mit der Bedingung. Sie sehen nur Datensätze, die Sie ohnehin
+sehen dürfen; auch Pfade wie `kunde.region` und `exists(…)` zählen nur Datensätze, die Sie sehen dürfen. Text und Werte
+von Auswahllisten vergleicht die Auswahl ohne Unterscheidung von Gross- und Kleinschreibung. Diese Ansicht wird nicht
+gespeichert: Das ✕ am Kärtchen führt zurück zu Ihrer gespeicherten Ansicht. Lässt sich die Bedingung nicht öffnen
+(z. B. ein unbekanntes Feld), meldet SAFT den Grund. Rechnet die Bedingung mit Feldern (z. B. `preis * 2 > budget`)
+oder nutzt sie Funktionen wie `days_between()`, lässt sie sich nicht als Filter zeigen; die Meldung nennt den Teil und,
+wo es eine gibt, eine Schreibweise, die geht. In beiden Fällen sehen Sie Ihre gespeicherte Ansicht.
+
 ### 4.2 Datensätze ansehen, anlegen, bearbeiten, löschen
 
 Ein Klick auf eine Zeile wählt den Datensatz aus (siehe [4.3](#43-verknüpfte-tabellen-die-master-detail-ansicht)).

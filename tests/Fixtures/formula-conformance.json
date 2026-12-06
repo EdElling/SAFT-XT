@@ -1076,7 +1076,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Vergleich wahr"
   },
@@ -1087,7 +1088,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Vergleich mit leer ist 0"
   },
@@ -1098,7 +1100,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: ungleich mit leer ist 0 (SQL: NULL)"
   },
@@ -1111,7 +1114,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: negative Dezimalzahl"
   },
@@ -1124,7 +1128,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Ganzzahl gleich"
   },
@@ -1137,7 +1142,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Ganzzahl kleiner"
   },
@@ -1150,7 +1156,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Auswahl gleich"
   },
@@ -1163,7 +1170,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Auswahl ungleich"
   },
@@ -1174,7 +1182,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Auswahl ungleich, leer (NULL) ist 0"
   },
@@ -1187,7 +1196,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Auswahl ungleich, Leertext ist leer"
   },
@@ -1200,7 +1210,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Datum"
   },
@@ -1211,7 +1222,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Datum leer ist 0"
   },
@@ -1224,7 +1236,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Ja/Nein allein"
   },
@@ -1237,7 +1250,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Nein allein"
   },
@@ -1250,7 +1264,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Nein ist 0"
   },
@@ -1261,7 +1276,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Ja/Nein leer ist nicht 0"
   },
@@ -1272,7 +1288,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Ja/Nein ungleich, leer ist 0"
   },
@@ -1287,7 +1304,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: and bindet stärker als or"
   },
@@ -1302,7 +1320,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: and bindet stärker als or"
   },
@@ -1316,7 +1335,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Klammern"
   },
@@ -1326,7 +1346,8 @@
     "expected": "1",
     "scale": 0,
     "contexts": [
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: leer"
   },
@@ -1338,7 +1359,8 @@
     "expected": "0",
     "scale": 0,
     "contexts": [
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: 0 ist nicht leer"
   },
@@ -1350,7 +1372,8 @@
     "expected": "1",
     "scale": 0,
     "contexts": [
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Leertext einer Auswahl ist leer"
   },
@@ -1362,7 +1385,8 @@
     "expected": "0",
     "scale": 0,
     "contexts": [
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Auswahl gesetzt"
   },
@@ -1372,7 +1396,8 @@
     "expected": "1",
     "scale": 0,
     "contexts": [
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Datum leer"
   },
@@ -1384,7 +1409,8 @@
     "expected": "0",
     "scale": 0,
     "contexts": [
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht: Nein ist nicht leer"
   },
@@ -1397,7 +1423,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht Text (Z3c): gleich geschrieben"
   },
@@ -1409,7 +1436,8 @@
     "expected": "1",
     "scale": 0,
     "contexts": [
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht Text (Z3c): Gross-/Kleinschreibung egal (im Feldkontext 0)"
   },
@@ -1421,7 +1449,8 @@
     "expected": "1",
     "scale": 0,
     "contexts": [
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht Text (Z3c): Umlaute ohne Gross-/Kleinschreibung"
   },
@@ -1434,7 +1463,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht Text (Z3c): Akzente zählen, auch bei Kollation *_ci"
   },
@@ -1447,7 +1477,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht Text (Z3c): Leerzeichen am Ende zählen (PAD SPACE)"
   },
@@ -1460,7 +1491,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht Text (Z3c): ß ist nicht ss"
   },
@@ -1473,7 +1505,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht Text (Z3c): ungleich"
   },
@@ -1485,7 +1518,8 @@
     "expected": "0",
     "scale": 0,
     "contexts": [
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht Text (Z3c): ungleich ohne Gross-/Kleinschreibung (im Feldkontext 1)"
   },
@@ -1496,7 +1530,8 @@
     "scale": 0,
     "contexts": [
       "field",
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht Text (Z3c): ungleich mit leer ist 0 (Leer-Regel)"
   },
@@ -1506,7 +1541,8 @@
     "expected": "1",
     "scale": 0,
     "contexts": [
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht Text (Z3c): leer"
   },
@@ -1518,7 +1554,8 @@
     "expected": "0",
     "scale": 0,
     "contexts": [
-      "row"
+      "row",
+      "select"
     ],
     "note": "Zeilenrecht Text (Z3c): nicht leer"
   },
@@ -2929,5 +2966,333 @@
       "bulk"
     ],
     "note": "Haupt-Datensatz (B-166): eigener Wert oder der des Haupt-Datensatzes"
+  },
+  {
+    "formula": "a > b",
+    "fields": {
+      "a": "2",
+      "b": "1"
+    },
+    "expected": "1",
+    "note": "Feld gegen Feld, Zahl: Vorfilter",
+    "contexts": [
+      "select"
+    ],
+    "class": "translatable"
+  },
+  {
+    "formula": "a > b",
+    "fields": {
+      "a": "2"
+    },
+    "expected": "0",
+    "note": "Feld gegen Feld mit leerer Seite: 0 (Leer-Regel)",
+    "contexts": [
+      "select"
+    ],
+    "class": "translatable"
+  },
+  {
+    "formula": "a <> b",
+    "fields": {
+      "a": "2"
+    },
+    "expected": "0",
+    "note": "<> mit leerer Seite ist 0, auch Feld gegen Feld",
+    "contexts": [
+      "select"
+    ],
+    "class": "translatable"
+  },
+  {
+    "formula": "i <= a",
+    "fields": {
+      "i": "3",
+      "a": "3.5"
+    },
+    "expected": "1",
+    "note": "Ganzzahl gegen Dezimalzahl",
+    "contexts": [
+      "select"
+    ],
+    "class": "translatable"
+  },
+  {
+    "formula": "d < e",
+    "fields": {
+      "d": "2026-01-01",
+      "e": "2026-02-01"
+    },
+    "expected": "1",
+    "note": "Feld gegen Feld, Datum",
+    "contexts": [
+      "select"
+    ],
+    "class": "translatable"
+  },
+  {
+    "formula": "k > 3",
+    "fields": {
+      "a": "2"
+    },
+    "expected": "1",
+    "note": "berechnetes Feld als Spalte (k = a * 2)",
+    "contexts": [
+      "select"
+    ],
+    "class": "translatable"
+  },
+  {
+    "formula": "k > 3",
+    "fields": {
+      "a": "1"
+    },
+    "expected": "0",
+    "note": "berechnetes Feld als Spalte",
+    "contexts": [
+      "select"
+    ],
+    "class": "translatable"
+  },
+  {
+    "formula": "d < add_days(today(), -30)",
+    "fields": {
+      "d": "2026-02-01"
+    },
+    "expected": "1",
+    "note": "fester Teil vorab ausgerechnet (2026-02-13)",
+    "contexts": [
+      "select"
+    ],
+    "class": "translatable"
+  },
+  {
+    "formula": "d < add_days(today(), -30)",
+    "fields": {
+      "d": "2026-02-20"
+    },
+    "expected": "0",
+    "note": "fester Teil vorab ausgerechnet",
+    "contexts": [
+      "select"
+    ],
+    "class": "translatable"
+  },
+  {
+    "formula": "z >= now()",
+    "fields": {
+      "z": "2026-03-15 12:00:00"
+    },
+    "expected": "1",
+    "note": "now() als fester Wert (12:00:00 des Tages)",
+    "contexts": [
+      "select"
+    ],
+    "class": "translatable"
+  },
+  {
+    "formula": "days_between(d, today()) > 30",
+    "fields": {
+      "d": "2026-02-01"
+    },
+    "expected": "1",
+    "note": "nur PHP (Umformung: d < add_days(today(), -30))",
+    "contexts": [
+      "select"
+    ],
+    "class": "php"
+  },
+  {
+    "formula": "a + b > 3",
+    "fields": {
+      "a": "2",
+      "b": "2"
+    },
+    "expected": "1",
+    "note": "Rechnen mit Feldern: Nachfilter",
+    "contexts": [
+      "select"
+    ],
+    "class": "php"
+  },
+  {
+    "formula": "a > 1 and a + b > 3",
+    "fields": {
+      "a": "2",
+      "b": "2"
+    },
+    "expected": "1",
+    "note": "gemischt: Vorfilter und Nachfilter",
+    "contexts": [
+      "select"
+    ],
+    "class": "mixed"
+  },
+  {
+    "formula": "a > 1 and a + b > 3",
+    "fields": {
+      "a": "2",
+      "b": "1"
+    },
+    "expected": "0",
+    "note": "gemischt: Nachfilter schliesst aus",
+    "contexts": [
+      "select"
+    ],
+    "class": "mixed"
+  },
+  {
+    "formula": "a > 1 and a + b > 3",
+    "fields": {
+      "a": "1",
+      "b": "5"
+    },
+    "expected": "0",
+    "note": "gemischt: Vorfilter schliesst aus",
+    "contexts": [
+      "select"
+    ],
+    "class": "mixed"
+  },
+  {
+    "formula": "contains(t, 'inz') and s = 'offen'",
+    "fields": {
+      "t": "Einzel",
+      "s": "offen"
+    },
+    "expected": "1",
+    "note": "Textfunktion im Nachfilter",
+    "contexts": [
+      "select"
+    ],
+    "class": "mixed"
+  },
+  {
+    "formula": "t = 'einzel' or a + b > 100",
+    "fields": {
+      "t": "Einzel",
+      "a": "1",
+      "b": "1"
+    },
+    "expected": "1",
+    "note": "Text ohne Gross-/Kleinschreibung auch im Nachfilter",
+    "contexts": [
+      "select"
+    ],
+    "class": "php"
+  },
+  {
+    "formula": "t <> 'EINZEL' or a + b > 100",
+    "fields": {
+      "t": "Einzel",
+      "a": "1",
+      "b": "1"
+    },
+    "expected": "0",
+    "note": "<> auf Text ohne Gross-/Kleinschreibung im Nachfilter",
+    "contexts": [
+      "select"
+    ],
+    "class": "php"
+  },
+  {
+    "formula": "t = 'cafe' or a + b > 100",
+    "fields": {
+      "t": "Café",
+      "a": "1",
+      "b": "1"
+    },
+    "expected": "0",
+    "note": "Akzente bleiben verschieden, auch im Nachfilter",
+    "contexts": [
+      "select"
+    ],
+    "class": "php"
+  },
+  {
+    "formula": "j = 1 and i * 2 = 6",
+    "fields": {
+      "j": "1",
+      "i": "3"
+    },
+    "expected": "1",
+    "note": "gemischt mit Ja/Nein",
+    "contexts": [
+      "select"
+    ],
+    "class": "mixed"
+  },
+  {
+    "formula": "isblank(t) and a > 0",
+    "fields": {
+      "a": "1"
+    },
+    "expected": "1",
+    "note": "isblank im Vorfilter",
+    "contexts": [
+      "select"
+    ],
+    "class": "translatable"
+  },
+  {
+    "formula": "m.a > 1",
+    "fields": {
+      "m.a": "2"
+    },
+    "expected": "1",
+    "note": "Pfad über eine Verknüpfung als Vorfilter",
+    "contexts": [
+      "select"
+    ],
+    "class": "translatable"
+  },
+  {
+    "formula": "m.a + a > 3",
+    "fields": {
+      "m.a": "2",
+      "a": "2"
+    },
+    "expected": "1",
+    "note": "Feld des Haupt-Datensatzes im Nachfilter",
+    "contexts": [
+      "select"
+    ],
+    "class": "php"
+  },
+  {
+    "formula": "m.a + a > 3",
+    "fields": {
+      "a": "5"
+    },
+    "expected": "0",
+    "note": "leere Verknüpfung im Nachfilter: leer",
+    "contexts": [
+      "select"
+    ],
+    "class": "php"
+  },
+  {
+    "formula": "s = 'OFFEN'",
+    "fields": {
+      "s": "offen"
+    },
+    "expected": "1",
+    "note": "Auswahlwert ohne Gross-/Kleinschreibung: gespeicherte Schreibweise im Vorfilter",
+    "contexts": [
+      "select"
+    ],
+    "class": "translatable"
+  },
+  {
+    "formula": "s <> 'Offen'",
+    "fields": {
+      "s": "offen"
+    },
+    "expected": "0",
+    "note": "<> auf Auswahl ohne Gross-/Kleinschreibung",
+    "contexts": [
+      "select"
+    ],
+    "class": "translatable"
   }
 ]

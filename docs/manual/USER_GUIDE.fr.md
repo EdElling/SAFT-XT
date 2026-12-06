@@ -283,6 +283,18 @@ table, vous la retrouvez telle que vous l’avez quittée. Si la vue diffère de
 page et le choix des colonnes par défaut. Dans les listes de l’administration, filtres, recherche et tri ne valent que
 jusqu’à la déconnexion. Les **nombres** sont alignés à droite dans tous les tableaux.
 
+**Lien avec une sélection :** un lien peut ouvrir une table avec une condition, p. ex. depuis un message ou plus
+tard depuis l’assistant – par exemple tous les cours collectifs avec des places libres. La condition est une formule
+comme pour les champs calculés, p. ex. `kursart.form = 'Gruppe' and freie_plaetze > 0` ou `offen > 0 and faellig_am <
+add_days(today(), -30)`. Au-dessus de la table, l’étiquette « Sélection : … » montre alors la condition. Vous ne voyez
+que les enregistrements que vous pouvez voir de toute façon ; les chemins comme `kunde.region` et `exists(…)` ne
+comptent eux aussi que les enregistrements visibles pour vous. Le texte et les valeurs des listes de choix sont comparés
+sans distinguer majuscules et minuscules. Cette vue n’est pas enregistrée : le ✕ de l’étiquette ramène à votre vue
+enregistrée. Si la condition ne peut pas être ouverte (p. ex. un champ inconnu), SAFT en indique la raison. Si la
+condition calcule avec des champs (p. ex. `preis * 2 > budget`) ou utilise des fonctions comme `days_between()`, elle
+ne peut pas être affichée comme filtre ; le message nomme la partie et, s’il y en a une, une écriture qui fonctionne.
+Dans les deux cas, vous voyez votre vue enregistrée.
+
 ### 4.2 Consulter, créer, modifier et supprimer des enregistrements
 
 Les tableaux servent à la **lecture**. Un clic sur une ligne sélectionne l’enregistrement (voir

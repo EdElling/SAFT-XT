@@ -54,10 +54,15 @@ final class RowFilterTypes
         self::RELATION => [],
     ];
 
-    /** Art eines Felds oder null, wenn es in Einschränkungen nicht erlaubt ist. */
-    public static function kind(CustomField $field): ?string
+    /**
+     * Art eines Felds oder null, wenn es in Einschränkungen nicht erlaubt ist. Mit $computed (Kontext Auswahl, ARCHITECTURE
+     * Nr. 52) gilt ein berechnetes Feld als gespeicherte Spalte seines Ergebnistyps.
+     */
+    public static function kind(CustomField $field, bool $computed = false): ?string
     {
-        return match ($field->type) {
+        $type = $computed && $field->type === FieldType::Computed ? $field->type->valueType($field->optionsArray()) : $field->type;
+
+        return match ($type) {
             FieldType::Select => self::SELECT,
             FieldType::Integer => self::INTEGER,
             FieldType::Decimal => self::DECIMAL,

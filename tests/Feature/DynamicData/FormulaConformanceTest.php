@@ -13,6 +13,8 @@ use App\DynamicData\Formula\Recalculator;
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\DynamicData\RowAccess\RowFilterCompiler;
 use App\DynamicData\RowAccess\RowFilterContext;
+use App\DynamicData\Selection\SelectionAnalyzer;
+use App\DynamicData\Selection\SelectionQuery;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Reports\Dialects\QueryDialectResolver;
@@ -69,6 +71,8 @@ class FormulaConformanceTest extends DynamicDataTestCase
             ['name' => 'z', 'label' => 'Z', 'type' => 'datetime'],
             ['name' => 'j', 'label' => 'J', 'type' => 'boolean'],
             ['name' => 'm', 'label' => 'M', 'type' => 'relation', 'options' => ['table' => 'formel_konformitaet_haupt', 'display_field' => 't']],
+            // Auswahl (Abschnitt 16): ein berechnetes Feld gilt dort als gespeicherte Spalte.
+            ['name' => 'k', 'label' => 'K', 'type' => 'computed', 'options' => ['result' => 'decimal', 'precision' => 18, 'scale' => 6, 'formula' => 'a * 2']],
         ]);
     }
 
@@ -264,14 +268,64 @@ class FormulaConformanceTest extends DynamicDataTestCase
         $this->assertSame([], $failures, "Kontext Zeilenrecht weicht von FORMULA_SPEC.md ab:\n- ".implode("\n- ", $failures));
     }
 
+    /**
+     * Kontext Auswahl (B-142 P1a.1, Abschnitt 16): Vorfilter in der Datenbank, dann Nachfilter in PHP – auf dem
+     * Datensatz des Falls. Lässt sich die Formel ganz in PHP rechnen, muss der Evaluator allein dasselbe ergeben (PHP ist
+     * die Referenz, Nr. 52); „class“ nennt die erwartete Klasse.
+     */
+    public function test_select_context_matches_the_specification(): void
+    {
+        $table = $this->table->fresh('fields');
+        $fields = $table->fields->keyBy('name')->all();
+        $failures = [];
+
+        foreach (self::cases() as $case) {
+            if (! in_array('select', $case['contexts'], true)) {
+                continue;
+            }
+
+            $record = $this->record($case);
+            $selection = app(SelectionAnalyzer::class)->analyze($table, $case['formula'], asPerson: false, moment: CarbonImmutable::now());
+            $query = app(SelectionQuery::class);
+            $candidate = $query->query($selection)->whereKey($record->getKey())->first();
+            $actual = $candidate !== null && $query->matches($selection, $candidate) ? '1' : '0';
+            $driver = DynamicRecord::forTable($table)->getConnection()->getDriverName();
+
+            if ($case['expected'] !== $actual) {
+                $failures[] = sprintf('%s mit %s: erwartet %s, %s wählt %s (%s)', $case['formula'], json_encode($case['fields']), $case['expected'], $driver, $actual, $case['note'] ?? '');
+            }
+
+            if (isset($case['class']) && $case['class'] !== $selection->class()->value) {
+                $failures[] = sprintf('%s: Klasse %s statt %s', $case['formula'], $selection->class()->value, $case['class']);
+            }
+
+            // Referenz: ganz in PHP, wo die Formel ohne Bausteine des Vorfilters auskommt.
+            if (preg_match('/\b(isblank|exists|user)\(|\b[a-z_]+\.[a-z_]+\.[a-z_]+/', $case['formula']) === 1) {
+                continue;
+            }
+
+            $ast = app(FormulaAnalyzer::class)->compile($case['formula'], $fields, '', $table->name, allowToday: true)['ast'];
+            $php = (new Evaluator)->evaluateCondition($ast, app(Recalculator::class)->reader($record->fresh() ?? $record, [['ast' => $ast]])) ? '1' : '0';
+
+            if ($php !== $actual) {
+                $failures[] = sprintf('%s mit %s: PHP allein %s, Vor- und Nachfilter %s (%s)', $case['formula'], json_encode($case['fields']), $php, $actual, $case['note'] ?? '');
+            }
+        }
+
+        $this->assertSame([], $failures, "Kontext Auswahl weicht von FORMULA_SPEC.md ab:\n- ".implode("\n- ", $failures));
+    }
+
     public function test_every_case_names_only_known_contexts_and_fields(): void
     {
         foreach (self::cases() as $case) {
-            $this->assertSame([], array_diff($case['contexts'], ['field', 'report', 'bulk', 'row']), $case['formula']);
+            $this->assertSame([], array_diff($case['contexts'], ['field', 'report', 'bulk', 'row', 'select']), $case['formula']);
 
-            if (in_array('row', $case['contexts'], true)) {
-                $this->assertContains($case['expected'], ['0', '1'], 'Im Kontext Zeilenrecht ist ein Datensatz ausgewählt (1) oder nicht (0): '.$case['formula']);
+            if (in_array('row', $case['contexts'], true) || in_array('select', $case['contexts'], true)) {
+                $this->assertContains($case['expected'], ['0', '1'], 'In den Kontexten Zeilenrecht und Auswahl ist ein Datensatz ausgewählt (1) oder nicht (0): '.$case['formula']);
             }
+
+            $this->assertContains($case['class'] ?? 'mixed', ['translatable', 'mixed', 'php'], 'class ist translatable, mixed oder php: '.$case['formula']);
+            $this->assertTrue(! isset($case['class']) || in_array('select', $case['contexts'], true), 'class gibt es nur im Kontext Auswahl: '.$case['formula']);
 
             $this->assertSame([], array_diff(array_keys($case['fields']), ['a', 'b', 'c', 'i', 't', 's', 'd', 'e', 'z', 'j', ...self::MASTER]), $case['formula']);
             $this->assertTrue(! str_contains($case['formula'], 'm.') || ! in_array('row', $case['contexts'], true), 'Im Zeilenrecht sind Felder des Haupt-Datensatzes Pfade (Abschnitt 13), keine Fälle hier: '.$case['formula']);

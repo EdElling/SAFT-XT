@@ -1,0 +1,201 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\DynamicData;
+
+use App\DynamicData\CustomTableLookup;
+use App\DynamicData\DataPermissions;
+use App\DynamicData\Formula\FormulaException;
+use App\DynamicData\RowAccess\RowFilterAnalyzer;
+use App\DynamicData\Selection\SelectionAnalyzer;
+use App\DynamicData\Selection\SelectionClass;
+use App\DynamicData\Selection\SelectionQuery;
+use App\DynamicData\Write\RecordWriter;
+use App\Models\CustomTable;
+use App\Models\Role;
+use App\Models\RowRestriction;
+use App\Models\User;
+use Tests\Support\CoversReadSite;
+
+/**
+ * Auswahl (B-142 P1a.1, ARCHITECTURE Nr. 52, FORMULA_SPEC Abschnitt 16): Klassen und Gründe des Prüfers, ungültige
+ * Auswahlen, Zählen mit Nachfilter und die Zeilenrechte der handelnden Person in der Grundtabelle, in Pfaden, in
+ * exists() und in Feldern des Haupt-Datensatzes im Nachfilter. Läuft auf allen drei Datenbanken.
+ */
+#[CoversReadSite('app/DynamicData/Selection/SelectionQuery.php')]
+class SelectionTest extends DynamicDataTestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        app()->setLocale('de');
+        $this->actingAs($this->superAdmin());
+
+        $this->service()->createTable(['name' => 'kunden', 'label' => 'Kunden'], [
+            ['name' => 'firma', 'label' => 'Firma', 'type' => 'string'],
+            ['name' => 'region', 'label' => 'Region', 'type' => 'select', 'options' => ['options' => [['value' => 'ost'], ['value' => 'west']]]],
+        ]);
+        $this->service()->createTable(['name' => 'bestellungen', 'label' => 'Bestellungen'], [
+            ['name' => 'nummer', 'label' => 'Nummer', 'type' => 'string'],
+            ['name' => 'kunde_id', 'label' => 'Kunde', 'type' => 'relation', 'options' => ['table' => 'kunden', 'display_field' => 'firma']],
+            ['name' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => ['options' => [['value' => 'offen'], ['value' => 'bezahlt']]]],
+            ['name' => 'betrag', 'label' => 'Betrag', 'type' => 'decimal', 'options' => ['precision' => 12, 'scale' => 2]],
+            ['name' => 'datum', 'label' => 'Datum', 'type' => 'date'],
+        ]);
+        $this->service()->createTable(['name' => 'positionen', 'label' => 'Positionen'], [
+            ['name' => 'bestellung_id', 'label' => 'Bestellung', 'type' => 'relation', 'options' => ['table' => 'bestellungen', 'display_field' => 'nummer']],
+            ['name' => 'menge', 'label' => 'Menge', 'type' => 'integer'],
+        ]);
+
+        $writer = app(RecordWriter::class);
+        $kunde = [];
+
+        foreach (['Ost AG' => 'ost', 'Ost GmbH' => 'ost', 'West AG' => 'west'] as $firma => $region) {
+            $kunde[$firma] = $writer->create($this->lookup('kunden'), ['firma' => $firma, 'region' => $region])->id;
+        }
+
+        $bestellung = [];
+
+        foreach ([['B-1', 'Ost AG', 'offen', '100.00'], ['B-2', 'West AG', 'offen', '50.00'], ['B-3', 'Ost GmbH', 'bezahlt', '20.00'], ['B-4', null, 'bezahlt', '5.00']] as [$nummer, $firma, $status, $betrag]) {
+            $bestellung[$nummer] = $writer->create($this->lookup('bestellungen'), ['nummer' => $nummer, 'kunde_id' => $firma === null ? null : $kunde[$firma], 'status' => $status, 'betrag' => $betrag])->id;
+        }
+
+        foreach ([['B-1', 1], ['B-2', 2], ['B-3', 3]] as [$nummer, $menge]) {
+            $writer->create($this->lookup('positionen'), ['bestellung_id' => $bestellung[$nummer], 'menge' => $menge]);
+        }
+    }
+
+    private function lookup(string $name): CustomTable
+    {
+        app(CustomTableLookup::class)->forget();
+
+        return app(CustomTableLookup::class)->byName($name);
+    }
+
+    /**
+     * Person mit Leserecht auf die genannten Tabellen und Einschränkungen *sehen* (Formeltext je Tabelle).
+     *
+     * @param  array<string, string>  $restrictions
+     * @param  list<string>  $tables
+     */
+    private function person(array $restrictions, array $tables = ['kunden', 'bestellungen', 'positionen']): User
+    {
+        $role = Role::query()->create(['name' => 'Vertrieb', 'guard_name' => 'web']);
+        $role->givePermissionTo(array_map(static fn (string $table): string => DataPermissions::name($table, 'view'), $tables));
+
+        foreach ($restrictions as $table => $formula) {
+            $custom = $this->lookup($table);
+            RowRestriction::query()->create(['role_id' => $role->id, 'custom_table_id' => $custom->id, 'view_filter' => app(RowFilterAnalyzer::class)->compile($formula, $custom)]);
+        }
+
+        $user = User::factory()->create()->assignRole($role);
+        $this->actingAs($user);
+
+        return $user;
+    }
+
+    /** Anzahl der Treffer im Namen der angemeldeten Person; null, wenn nur „höchstens“ bekannt ist. */
+    private function hits(string $formula, string $table = 'bestellungen'): ?int
+    {
+        return app(SelectionQuery::class)->count(app(SelectionAnalyzer::class)->analyze($this->lookup($table), $formula))->exact;
+    }
+
+    private function error(string $formula): string
+    {
+        try {
+            app(SelectionAnalyzer::class)->analyze($this->lookup('bestellungen'), $formula);
+        } catch (FormulaException $e) {
+            return $e->getMessage();
+        }
+
+        $this->fail('Keine Fehlermeldung für '.$formula);
+    }
+
+    public function test_the_analyzer_splits_at_and_and_names_the_class_and_reason(): void
+    {
+        $analyzer = app(SelectionAnalyzer::class);
+        $table = $this->lookup('bestellungen');
+
+        $this->assertSame(SelectionClass::Translatable, $analyzer->analyze($table, "status = 'offen' and kunde_id.region = 'ost'")->class());
+
+        $mixed = $analyzer->analyze($table, "status = 'offen' and betrag * 2 > 150");
+        $this->assertSame(SelectionClass::Mixed, $mixed->class());
+        $this->assertSame('betrag * 2 > 150', $mixed->notes[0]['term']);
+        $this->assertStringContainsString(__('data.selection.hints.arithmetic'), $mixed->notes[0]['reason']);
+        // Feld rechts, Rechnung links: Der Grund bleibt das Rechnen, nicht der Typ des Feldes rechts.
+        $this->assertStringContainsString(__('data.selection.hints.arithmetic'), $analyzer->analyze($table, 'betrag * 2 > betrag')->notes[0]['reason']);
+        $this->assertSame(1, $this->hits("status = 'offen' and betrag * 2 > 150"));
+
+        $php = $analyzer->analyze($table, 'days_between(datum, today()) > 30');
+        $this->assertSame(SelectionClass::PhpOnly, $php->class());
+        $this->assertStringContainsString('add_days(today(), -30)', $php->notes[0]['reason']);
+    }
+
+    public function test_invalid_selections_are_rejected_with_a_message(): void
+    {
+        $this->assertSame(__('data.selection.errors.empty'), $this->error('  '));
+        $this->assertStringContainsString('Unbekanntes Feld „preis“', $this->error('preis > 1'));
+        $this->assertStringContainsString('master', $this->error('master(kunde_id)'));
+        // isblank, exists, user und lange Pfade nur im Vorfilter, nicht in einem Glied, das PHP rechnet.
+        $this->assertStringContainsString('isblank(), exists(), user()', $this->error('isblank(nummer) or betrag * 2 > 1'));
+        // Zusammenfassungen über Kind-Datensätze sind für Personen gesperrt (B-210).
+        $this->assertStringContainsString('berechnetes Feld', $this->error('count(positionen) > 1'));
+    }
+
+    public function test_the_base_table_is_filtered_by_the_row_access_of_the_person(): void
+    {
+        $this->assertSame(3, $this->hits('betrag > 10'));
+
+        $this->person(['bestellungen' => "status = 'offen'"]);
+        $this->assertSame(2, $this->hits('betrag > 10'));
+    }
+
+    public function test_paths_and_exists_only_see_records_the_person_may_see(): void
+    {
+        $this->assertSame(1, $this->hits("kunde_id.region = 'west'"));
+        $this->assertSame(3, $this->hits('exists(positionen, menge >= 1)'));
+
+        $this->person(['kunden' => "region = 'ost'", 'positionen' => 'menge > 1']);
+
+        // West AG ist nicht sichtbar: Die Zählung verrät nicht, dass es eine Bestellung dafür gibt.
+        $this->assertSame(0, $this->hits("kunde_id.region = 'west'"));
+        // Die Position von B-1 (Menge 1) ist nicht sichtbar.
+        $this->assertSame(2, $this->hits('exists(positionen, menge >= 1)'));
+    }
+
+    public function test_master_fields_in_the_post_filter_read_with_the_row_access_of_the_person(): void
+    {
+        $formula = "kunde_id.firma = 'West AG' or betrag * 2 > 1000";
+        $this->assertSame(SelectionClass::PhpOnly, app(SelectionAnalyzer::class)->analyze($this->lookup('bestellungen'), $formula)->class());
+        $this->assertSame(1, $this->hits($formula));
+
+        $this->person(['kunden' => "region = 'ost'"]);
+        $this->assertSame(0, $this->hits($formula));
+    }
+
+    public function test_tables_the_person_may_not_see_make_the_selection_invalid(): void
+    {
+        $this->person([], ['kunden', 'bestellungen']);
+
+        $this->assertSame(__('data.selection.errors.hidden_table', ['table' => 'Positionen']), $this->error('exists(positionen, menge > 0)'));
+    }
+
+    public function test_with_a_post_filter_the_count_is_exact_only_up_to_the_bulk_limit(): void
+    {
+        $formula = 'betrag > 0 and betrag * 2 > 30';
+        $selection = app(SelectionAnalyzer::class)->analyze($this->lookup('bestellungen'), $formula);
+
+        $this->assertSame(3, app(SelectionQuery::class)->count($selection)->exact);
+
+        config(['dynamic_data.bulk_max' => 2]);
+        $count = app(SelectionQuery::class)->count($selection);
+
+        $this->assertFalse($count->isExact());
+        $this->assertSame(4, $count->atMost);
+
+        // 0 = ohne Grenze: immer genau.
+        config(['dynamic_data.bulk_max' => 0]);
+        $this->assertSame(3, app(SelectionQuery::class)->count($selection)->exact);
+    }
+}

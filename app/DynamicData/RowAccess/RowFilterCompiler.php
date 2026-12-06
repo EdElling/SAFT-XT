@@ -125,6 +125,11 @@ final class RowFilterCompiler
     {
         $op = (string) $node['op'];
         $right = (array) $node['right'];
+
+        if (isset($right['field_id']) || isset($right['system'])) {
+            return $this->columns($op, (array) $node['left'], $right, $table, $context);
+        }
+
         $user = ($right['call'] ?? null) === 'user';
 
         if (! $user && ! isset($right['num']) && ! isset($right['str'])) {
@@ -173,6 +178,54 @@ final class RowFilterCompiler
     }
 
     /**
+     * Feld gegen Feld (nur Kontext Auswahl, Nr. 52): beide Spalten der Grundtabelle, Zahl gegen Zahl bzw. gleiche
+     * Datumsart. Eine leere Seite ist NULL und damit nicht erfüllt (Leer-Regel).
+     *
+     * @param  array<string, mixed>  $left
+     * @param  array<string, mixed>  $right
+     * @return Closure(EloquentBuilder<*>|QueryBuilder, string): void
+     */
+    private function columns(string $op, array $left, array $right, CustomTable $table, RowFilterContext $context): Closure
+    {
+        if (! $context->selection || isset($left['path_ids']) || isset($right['path_ids']) || ! in_array($op, ['=', '<>', '<', '<=', '>', '>='], true)) {
+            throw self::invalid();
+        }
+
+        [$leftColumn, $leftKind] = $this->column($left, $table, $context);
+        [$rightColumn, $rightKind] = $this->column($right, $table, $context);
+        $numbers = [RowFilterTypes::INTEGER, RowFilterTypes::DECIMAL];
+
+        if (! ((in_array($leftKind, $numbers, true) && in_array($rightKind, $numbers, true))
+            || ($leftKind === $rightKind && in_array($leftKind, [RowFilterTypes::DATE, RowFilterTypes::DATETIME], true)))) {
+            throw self::invalid();
+        }
+
+        return static function (EloquentBuilder|QueryBuilder $q, string $a) use ($op, $leftColumn, $rightColumn): void {
+            $q->whereColumn($a.'.'.$leftColumn, $op, $a.'.'.$rightColumn);
+        };
+    }
+
+    /**
+     * Spalte und Art eines Felds bzw. einer Systemspalte der Tabelle selbst (ohne Pfad).
+     *
+     * @param  array<string, mixed>  $node
+     * @return array{0: string, 1: string}
+     */
+    private function column(array $node, CustomTable $table, RowFilterContext $context): array
+    {
+        if (isset($node['system'])) {
+            $column = (string) $node['system'];
+
+            return [$column, RowFilterTypes::isSystem($column) && ! $table->isExternal() ? RowFilterTypes::SYSTEM[$column] : throw self::invalid()];
+        }
+
+        $field = $this->field($table, (int) ($node['field_id'] ?? 0));
+        $this->assertColumn($context, $table, $field->name);
+
+        return [$field->name, RowFilterTypes::kind($field, $context->selection) ?? throw self::invalid()];
+    }
+
+    /**
      * Feld, Systemspalte oder Pfad; $terminal setzt die Bedingung auf die Spalte des letzten Glieds.
      *
      * @param  array<string, mixed>  $node
@@ -199,7 +252,7 @@ final class RowFilterCompiler
 
             $target = $this->target($current, $relation);
             $this->assertColumn($context, $current, $relation->name);
-            $hops[] = [$relation->name, ...$this->source($target, $context), (string) $target->keyColumn()];
+            $hops[] = [$relation->name, ...$this->source($target, $context), (string) $target->keyColumn(), $context->personScoped ? $target : null];
             $current = $target;
         }
 
@@ -209,7 +262,7 @@ final class RowFilterCompiler
         } else {
             $field = $this->field($current, (int) ($node['field_id'] ?? 0));
             $column = $field->name;
-            $kind = RowFilterTypes::kind($field) ?? throw self::invalid();
+            $kind = RowFilterTypes::kind($field, $context->selection) ?? throw self::invalid();
         }
 
         $this->assertColumn($context, $current, $column);
@@ -225,7 +278,7 @@ final class RowFilterCompiler
                 return;
             }
 
-            [$relation, $targetTable, $snapshot, $key] = $hops[$index];
+            [$relation, $targetTable, $snapshot, $key, $scoped] = $hops[$index];
 
             // Master ohne Datenstand (Z2c-c): kein Ziel, nur „leer“ ist erfüllt.
             if ($snapshot === false) {
@@ -236,9 +289,15 @@ final class RowFilterCompiler
 
             $alias = $this->alias();
             // Mit Papierkorb: Die Zuordnung besteht weiter, auch wenn der Master gelöscht ist (Z2a-c).
-            $sub = static function (QueryBuilder $s) use ($apply, $targetTable, $snapshot, $alias, $key, $index): void {
+            $sub = static function (QueryBuilder $s) use ($apply, $targetTable, $snapshot, $alias, $key, $index, $scoped): void {
                 $s->from($targetTable.' as '.$alias)->select($alias.'.'.$key);
                 self::inSnapshot($s, $alias, $snapshot);
+
+                // Auswahl im Namen einer Person (Nr. 52): Pfade sehen nur, was sie sehen darf.
+                if ($scoped instanceof CustomTable) {
+                    RowFilter::apply($s, $scoped, $alias);
+                }
+
                 $apply($s, $alias, $index + 1);
             };
 
@@ -331,14 +390,21 @@ final class RowFilterCompiler
         $childTable = $this->tableName($child);
         $column = $via->name;
         $key = (string) $table->keyColumn();
+        $scoped = $context->personScoped ? $child : null;
 
-        return function (EloquentBuilder|QueryBuilder $q, string $a) use ($condition, $childTable, $column, $key): void {
+        return function (EloquentBuilder|QueryBuilder $q, string $a) use ($condition, $childTable, $column, $key, $scoped): void {
             $alias = $this->alias();
             // Ohne Papierkorb: Ein gelöschter Kind-Datensatz zählt nicht mehr (Z2a-c).
-            $q->whereExists(static function (QueryBuilder $s) use ($condition, $childTable, $column, $key, $alias, $a): void {
+            $q->whereExists(static function (QueryBuilder $s) use ($condition, $childTable, $column, $key, $alias, $a, $scoped): void {
                 $s->from($childTable.' as '.$alias)->select($alias.'.'.$column)
                     ->whereColumn($alias.'.'.$column, $a.'.'.$key)
                     ->whereNull($alias.'.deleted_at');
+
+                // Auswahl im Namen einer Person (Nr. 52): Es zählen nur Kind-Datensätze, die sie sehen darf.
+                if ($scoped instanceof CustomTable) {
+                    RowFilter::apply($s, $scoped, $alias);
+                }
+
                 $condition($s, $alias);
             });
         };

@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
+Stand: 06.12.2026 (P1a.1 Teil 1 Auswahl umgesetzt, Teil 2 Befehle offen; §15), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -689,6 +689,11 @@ nicht danach: v0.15.0 enthält nach dem App-Administrator A1 bis A3 (APP_ADMIN.m
 P1b und P6a.1 folgen in v0.16.0. P1 ist für sich nützlich
 (Mahnlauf ohne Plugin) und legt Katalog, Definition, Instanz und Kopf so an, dass die späteren Etappen sie nur
 erweitern. A1 ist die Etappe aus AI_AGENTS.md §8.
+
+**Stand P1a.1** (06.12.2026, EdElling/SAFT-XT-planung#175, in zwei Teilen): *Teil 1 Auswahl* umgesetzt – Kontext
+„Auswahl“ mit Prüfer, Klassen, Vor- und Nachfilter, Konformitätsfällen `select` und Sprunglink `?where=` in die
+Datenansicht (Abweichungen im Nachtrag zu Nr. 52). *Teil 2 Befehle* (Vertrag, Register, Ausführer, lesende Befehle,
+Ausgabeschema mit Datenstufe, Karte Trefferliste als Wertobjekt, `Saft::command()`) folgt in der nächsten Sitzung.
 
 | # | Etappe | Inhalt | Setzt voraus | Umfang | Ergebnis für Anwender |
 |---|---|---|---|---|---|

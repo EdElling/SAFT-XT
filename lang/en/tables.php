@@ -256,6 +256,9 @@ return [
         'depends_on' => 'Formula OK – depends on: :fields',
         'help_toggle' => 'Help on formulas',
         'tips' => [
+            'isblank' => 'isblank(field) – the field is empty',
+            'exists' => 'exists(child_table, condition) – there is a child record meeting the condition',
+            'user' => 'user() – the signed-in person: owner = user()',
             'plus' => 'Add: quantity + surcharge',
             'minus' => 'Subtract: price - discount (also as sign: -amount)',
             'times' => 'Multiply: quantity * unit_price',

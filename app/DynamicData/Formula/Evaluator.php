@@ -30,6 +30,9 @@ final class Evaluator
     /** Strenge Auswertung (Sammeländerung): Division durch 0 ist ein Fehler statt leer. */
     private bool $strict = false;
 
+    /** Bedingung (Auswahl, Nr. 52): `=` und `<>` vergleichen Text ohne Gross-/Kleinschreibung, sonst genau. */
+    private bool $caseless = false;
+
     /**
      * @param  array<string, mixed>  $node
      * @param  Closure(string): mixed  $field  Wert eines Felds desselben Datensatzes, bei „verknüpfung.feld“ eines Felds des
@@ -71,6 +74,27 @@ final class Evaluator
             return $this->evaluate($node, $field, $aggregate);
         } finally {
             $this->strict = $previous;
+        }
+    }
+
+    /**
+     * Bedingung im Kontext Auswahl (ARCHITECTURE Nr. 52, FORMULA_SPEC Abschnitt 16): wahr, wenn das Ergebnis nicht leer
+     * und nicht 0 ist. `=` und `<>` vergleichen Text ohne Unterscheidung von Gross- und Kleinschreibung, sonst genau –
+     * wie QueryDialect::whereTextEquals() im Vorfilter.
+     *
+     * @param  array<string, mixed>  $node
+     * @param  Closure(string): mixed  $field
+     * @param  (Closure(array<string, mixed>): mixed)|null  $aggregate
+     */
+    public function evaluateCondition(array $node, Closure $field, ?Closure $aggregate = null): bool
+    {
+        $previous = $this->caseless;
+        $this->caseless = true;
+
+        try {
+            return self::truthy($this->evaluate($node, $field, $aggregate));
+        } finally {
+            $this->caseless = $previous;
         }
     }
 
@@ -172,6 +196,10 @@ final class Evaluator
         $left = (string) $left;
         $right = (string) $right;
         $numbers = self::decimal($left) !== null && self::decimal($right) !== null;
+
+        if ($this->caseless && ! $numbers && in_array($node['op'], ['=', '<>'], true)) {
+            [$left, $right] = [mb_strtolower($left, 'UTF-8'), mb_strtolower($right, 'UTF-8')];
+        }
         $order = $numbers ? bccomp($left, $right, self::SCALE) : strcmp($left, $right) <=> 0;
 
         $result = match ($node['op']) {

@@ -320,4 +320,23 @@ return [
             ],
         ],
     ],
+    'selection' => [
+        'errors' => [
+            'empty' => 'Die Auswahl ist leer.',
+            'term' => 'In „:term“: :message',
+            'prefilter_only' => 'In „:term“: :message isblank(), exists(), user() und Pfade über mehr als eine Verknüpfung gibt es nur in einer Bedingung, die sich in der Datenbank filtern lässt.',
+            'aggregate_person' => 'In „:term“: Zusammenfassungen über Kind-Datensätze gibt es in einer Auswahl noch nicht. Legen Sie dafür ein berechnetes Feld an und wählen Sie danach aus.',
+            'hidden_table' => 'Die Tabelle „:table“ dürfen Sie nicht sehen.',
+        ],
+        'hints' => [
+            'days_between' => 'days_between() lässt sich nicht in der Datenbank filtern. Besser: feld < add_days(today(), -30) statt days_between(feld, today()) > 30.',
+            'arithmetic' => 'Darin wird gerechnet. In der Datenbank vergleicht eine Auswahl nur ein Feld mit einem festen Wert oder ein Feld mit einem anderen Feld (Zahl mit Zahl, Datum mit Datum).',
+        ],
+        'view' => [
+            'indicator' => 'Auswahl: :formula',
+            'invalid' => 'Diese Auswahl lässt sich nicht öffnen',
+            'not_translatable' => 'Diese Auswahl lässt sich nicht als Filter zeigen',
+            'not_translatable_body' => 'Der Teil „:term“ lässt sich nicht in der Datenbank filtern: :reason',
+        ],
+    ],
 ];

@@ -616,4 +616,32 @@ class ListTest extends DuskTestCase
             $browser->type('.fi-ta-search-field input', 'lehrerin')->waitUntilMissingText('Klavier', 15)->assertSee('Geige');
         });
     }
+
+    /** LIS-25: Sprunglink mit Auswahl (?where=, B-142 P1a.1). */
+    public function test_selection_link_filters_the_list_until_its_chip_is_removed(): void
+    {
+        $this->seedOrders();
+        $selection = "kunde_id.ort = 'Köln' and menge > 9";
+
+        $this->browse(function (Browser $browser) use ($selection): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/data/auftraege?where='.rawurlencode($selection))
+                ->waitForText('Auswahl: '.$selection, 15)
+                ->assertSee('A-1')
+                ->assertDontSee('A-2')
+                ->assertDontSee('A-3');
+
+            // Das ✕ am Kärtchen führt zur gespeicherten Ansicht zurück.
+            $browser->clickAtXPath("//button[contains(@class, 'fi-badge-delete-btn')][@*[contains(., '_selection')]]")
+                ->waitUntilMissingText('Auswahl: ', 20)
+                ->waitForText('A-2', 15)
+                ->assertSee('A-3');
+
+            // Rechnen mit Feldern: Meldung mit dem Teil, die Liste bleibt ungefiltert.
+            $browser->visit('/admin/data/auftraege?where='.rawurlencode('menge * 2 > 100'))
+                ->waitForText('Diese Auswahl lässt sich nicht als Filter zeigen', 15)
+                ->assertSee('Darin wird gerechnet')
+                ->assertSee('A-1')
+                ->assertSee('A-2');
+        });
+    }
 }

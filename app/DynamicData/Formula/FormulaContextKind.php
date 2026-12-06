@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\DynamicData\Formula;
 
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
+use App\DynamicData\Selection\SelectionAnalyzer;
 
 /**
  * Stelle, an der eine Formel eingegeben wird (FORMULA_SPEC.md Abschnitt 1). Welche Funktionen der Formeleditor dort
@@ -30,6 +31,12 @@ enum FormulaContextKind: string
 
     /** Bedingung eines Zeilenrechts (sehen bzw. ändern und löschen): Vergleiche, and/or, Funktionen des RowFilterAnalyzer. */
     case RowAccess = 'row_access';
+
+    /**
+     * Auswahl einer Menge (B-142 P1a.1, ARCHITECTURE Nr. 52): wie Feld mit today() und now(), dazu isblank(), exists()
+     * und user() aus dem Zeilenrecht; ohne Zusammenfassungen, weil eine Person auswählt (B-210).
+     */
+    case Selection = 'selection';
 
     /** Rechenzeichen und Vergleiche der Kontexte, die in PHP rechnen. */
     public const array OPERATORS = ['+', '-', '*', '/', '(', ')', ',', '=', '<>', '<', '<=', '>', '>=', 'and', 'or'];
@@ -83,19 +90,20 @@ enum FormulaContextKind: string
             self::Report => [...array_keys(FormulaAnalyzer::FUNCTIONS), ...array_keys(FormulaAnalyzer::DATE_FUNCTIONS)],
             self::ReportCalc => array_keys(FormulaAnalyzer::FUNCTIONS),
             self::RowAccess => array_keys(RowFilterAnalyzer::FUNCTIONS),
+            self::Selection => [...$base, ...FormulaAnalyzer::CLOCK_FUNCTIONS, ...SelectionAnalyzer::PREFILTER_ONLY],
         };
     }
 
     /** Funktionen ohne Angaben, die mit Klammern eingefügt werden. */
     public function takesNoArguments(string $function): bool
     {
-        return in_array($function, FormulaAnalyzer::CLOCK_FUNCTIONS, true) || ($this === self::RowAccess && $function === 'user');
+        return in_array($function, FormulaAnalyzer::CLOCK_FUNCTIONS, true) || (in_array($this, [self::RowAccess, self::Selection], true) && $function === 'user');
     }
 
     /** Felder des Haupt-Datensatzes (verknüpfung.feld, Abschnitt 15); gilt für tableGroups(). */
     public function offersMasters(): bool
     {
-        return in_array($this, [self::Field, self::BulkChange], true);
+        return in_array($this, [self::Field, self::BulkChange, self::Selection], true);
     }
 
     /** Zusammenfassungen über Kind-Tabellen und berechnete Felder (eine Bedingung läuft vor den Formeln). */
@@ -107,6 +115,6 @@ enum FormulaContextKind: string
     /** Funktionen aus Plugins (B-107) gibt es nur, wo PHP rechnet (Abschnitt 2, Spalte Feld). */
     public function offersPlugins(): bool
     {
-        return in_array($this, [self::Field, self::BulkChange, self::Condition], true);
+        return in_array($this, [self::Field, self::BulkChange, self::Condition, self::Selection], true);
     }
 }

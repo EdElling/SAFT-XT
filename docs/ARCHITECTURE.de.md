@@ -1040,6 +1040,20 @@ durch Nr. n“ markiert.
     Lesestellen mit `scope: person` bzw. `system`. Die Filter der Auswertungen bleiben, wie sie sind. Die
     Filterdefinition aus AI_AGENTS.md V5 entfällt; ein „Erweiterter Filter“ für Anwenderinnen auf demselben Filter ist
     ein eigenes Thema (B-213, EdElling/SAFT-XT-planung#163).
+    *Nachtrag P1a.1* (06.12.2026, EdElling/SAFT-XT-planung#175): Auswahl gebaut wie geplant (`SelectionAnalyzer`,
+    `SelectionQuery`, `SelectionFilter` unter `app/DynamicData/Selection`, Modus „Auswahl“ in `RowFilterAnalyzer` und
+    `RowFilterCompiler`), mit fünf Abweichungen. (1) `isblank()`, `exists()`, `user()` und Pfade über mehr als eine
+    Stufe gibt es **nur im Vorfilter**; steht einer davon in einem Glied, das PHP rechnet, ist die Auswahl ungültig.
+    Der `Evaluator` lernt sie nicht: `user()` ginge in PHP ohnehin nicht, weil Benutzerfelder in Formeln gesperrt sind;
+    Referenz dieser Bausteine bleiben die Fälle `row`. (2) Werte eines **Auswahlfeldes** vergleicht die Auswahl ohne
+    Gross-/Kleinschreibung und setzt sie auf die gespeicherte Schreibweise (`status = 'OFFEN'` filtert `offen`); sonst
+    fiele eine solche Bedingung in den Nachfilter und der Sprunglink ginge nicht. Im Zeilenrecht bleibt der Wert genau.
+    (3) Der **Sprunglink** trägt die Formel in der Adresse (`?where=<Formel>`, `DynamicDataPage::urlFor(…, where:)`),
+    ohne Migration. Er öffnet nur *ganz übersetzbare* Auswahlen; für die übrigen meldet die Seite Glied und Grund und
+    zeigt den gespeicherten Stand, bis es eingefrorene Trefferlisten der Instanz gibt (P1a.2). (4) **Zählen** mit
+    Nachfilter ist sofort genau, solange der Vorfilter höchstens `APP_DATA_BULK_MAX` Datensätze liefert, darüber
+    „höchstens n“. (5) `param()` und `@name.feld` kommen mit den Läufen (P1a.2). Glieder mit Rechnen nennen als Grund
+    das Rechnen (vorher irreführend der Typ des Feldes auf der anderen Seite, auch im Zeilenrecht).
 
 53. **Ein Ergebnis, zentral abgeleitete Sichten; die Karte ist ein Verweis** (04.12.2026, B-142, B-051, PROCESSES.md
     §5.1 und Fragen 23, 24, AI_AGENTS.md §5.2; Vertrag ab P1a, Projektor und Karten im Chat ab P6a). Ein Befehl

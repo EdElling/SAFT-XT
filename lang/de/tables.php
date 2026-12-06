@@ -256,6 +256,9 @@ return [
         'depends_on' => 'Formel in Ordnung – hängt ab von: :fields',
         'help_toggle' => 'Hilfe zu den Formeln',
         'tips' => [
+            'isblank' => 'isblank(feld) – das Feld ist leer',
+            'exists' => 'exists(kindtabelle, bedingung) – es gibt einen Kind-Datensatz, der die Bedingung erfüllt',
+            'user' => 'user() – die angemeldete Person: verantwortlich = user()',
             'plus' => 'Addieren: menge + zuschlag',
             'minus' => 'Subtrahieren: preis - rabatt (auch Vorzeichen: -betrag)',
             'times' => 'Multiplizieren: menge * einzelpreis',

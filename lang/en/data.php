@@ -320,4 +320,23 @@ return [
             ],
         ],
     ],
+    'selection' => [
+        'errors' => [
+            'empty' => 'The selection is empty.',
+            'term' => 'In “:term”: :message',
+            'prefilter_only' => 'In “:term”: :message isblank(), exists(), user() and paths across more than one link are only available in a condition that the database can filter.',
+            'aggregate_person' => 'In “:term”: summaries over child records are not yet available in a selection. Create a calculated field for it and select on that field.',
+            'hidden_table' => 'You are not allowed to see the table “:table”.',
+        ],
+        'hints' => [
+            'days_between' => 'days_between() cannot be filtered in the database. Better: field < add_days(today(), -30) instead of days_between(field, today()) > 30.',
+            'arithmetic' => 'It contains a calculation. In the database a selection only compares a field with a fixed value or a field with another field (number with number, date with date).',
+        ],
+        'view' => [
+            'indicator' => 'Selection: :formula',
+            'invalid' => 'This selection cannot be opened',
+            'not_translatable' => 'This selection cannot be shown as a filter',
+            'not_translatable_body' => 'The part “:term” cannot be filtered in the database: :reason',
+        ],
+    ],
 ];
