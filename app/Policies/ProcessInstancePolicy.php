@@ -23,4 +23,15 @@ class ProcessInstancePolicy
     {
         return $this->view($user, $instance);
     }
+
+    /**
+     * Zurücknehmen (Nr. 50): wer die Instanz steuern darf; die Rücknahme handelt wie der Lauf. Einen persönlichen Lauf
+     * nimmt nur seine Eigentümerin zurück, denn die Rücknahme handelt mit ihren Rechten (Entscheid 5 zu P1b.1).
+     */
+    public function undo(User $user, ProcessInstance $instance): bool
+    {
+        $owner = $instance->process_definition?->owner_id;
+
+        return $owner === null ? $this->update($user, $instance) : $owner === $user->id;
+    }
 }

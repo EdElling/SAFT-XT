@@ -43,6 +43,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $message
  * @property Carbon|null $started_at
  * @property Carbon|null $finished_at
+ * @property Carbon|null $undone_at
+ * @property int|null $undone_by
+ * @property array|null $undo_result
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property App|null $app
@@ -72,6 +75,9 @@ class ProcessInstance extends Model
         'work_item_id' => 'int',
         'started_at' => 'datetime',
         'finished_at' => 'datetime',
+        'undone_at' => 'datetime',
+        'undone_by' => 'int',
+        'undo_result' => 'json',
     ];
 
     protected $fillable = [
@@ -94,6 +100,9 @@ class ProcessInstance extends Model
         'message',
         'started_at',
         'finished_at',
+        'undone_at',
+        'undone_by',
+        'undo_result',
     ];
 
     public function app(): BelongsTo

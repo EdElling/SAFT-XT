@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace App\DynamicData\Bulk;
 
-use App\DynamicData\Write\LoggedValue;
+use App\DynamicData\Undo\UndoLog;
+use App\DynamicData\Undo\UndoSource;
+use App\DynamicData\Write\WriteOptions;
 use App\Exceptions\BusinessRuleException;
-use App\Models\Activity;
 use App\Models\BulkChange as BulkChangeHead;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Models\User;
+use App\Work\Types\BulkRecordsWork;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Rücknahme einer Sammelaktion (B-133 S3, BULK_EDIT.md §13): liest je Block die Einträge des Laufs aus dem
@@ -22,18 +27,21 @@ use App\Models\DynamicRecord;
  *   letzten Eintrag des Laufs (Frage 14).
  * - Löschen: im Papierkorb → wiederherstellen; nicht mehr im Papierkorb → schon zurück.
  * - Wiederherstellen: nicht im Papierkorb → erneut löschen; im Papierkorb → schon zurück.
+ *
+ * Quelle der gemeinsamen Arbeit „Rücknahme“ (UndoWork, Nr. 50): handelt als die Person, schreibt mit Herkunft „bulk“
+ * und einer neuen Kennung und legt am Ende den Kopf der Rücknahme an.
  */
-final readonly class BulkUndo
+final readonly class BulkUndo implements UndoSource
 {
-    public const string REVERT = 'revert';
+    public const string REVERT = UndoSource::REVERT;
 
-    public const string ALREADY = 'already';
+    public const string ALREADY = UndoSource::ALREADY;
 
-    public const string CHANGED = 'changed';
+    public const string CHANGED = UndoSource::CHANGED;
 
-    public const string NOT_LOGGED = 'not_logged';
+    public const string NOT_LOGGED = UndoSource::NOT_LOGGED;
 
-    public const string GONE = 'gone';
+    public const string GONE = UndoSource::GONE;
 
     /** So viele Datensätze ordnet die Vorschau ein (wie BulkPreview::SCAN). */
     public const int SCAN = 500;
@@ -109,25 +117,7 @@ final readonly class BulkUndo
      */
     public function logged(array $ids): array
     {
-        $entries = Activity::query()
-            ->select(['id', 'subject_id', 'event', 'attribute_changes'])
-            ->where('subject_type', DynamicRecord::MORPH_PREFIX.$this->table->name)
-            ->whereIn('subject_id', $ids)
-            ->where('properties->run', $this->head->run)
-            ->orderBy('id')
-            ->get();
-        $logged = [];
-
-        foreach ($entries as $entry) {
-            $key = (string) $entry->subject_id;
-            $changes = collect($entry->attribute_changes ?? []);
-            $logged[$key] ??= ['old' => [], 'new' => [], 'events' => []];
-            $logged[$key]['old'] += (array) $changes->get('old', []);
-            $logged[$key]['new'] = [...$logged[$key]['new'], ...(array) $changes->get('attributes', [])];
-            $logged[$key]['events'][] = (string) $entry->event;
-        }
-
-        return $logged;
+        return UndoLog::logged($this->table, $ids, $this->head->run);
     }
 
     /**
@@ -161,22 +151,83 @@ final readonly class BulkUndo
             return [self::NOT_LOGGED, []];
         }
 
-        $current = $record->getAttributes();
-        $written = true;
-        $reverted = true;
-        $old = [];
-
-        foreach ($fields as $field) {
-            $before = $logged['old'][$field] ?? null;
-            $written = $written && LoggedValue::same($record, $field, $current[$field] ?? null, $logged['new'][$field]);
-            $reverted = $reverted && LoggedValue::same($record, $field, $current[$field] ?? null, $before);
-            $old[$field] = LoggedValue::raw($record, $field, $before);
-        }
+        [$written, $reverted, $old] = UndoLog::compare($record, $fields, $logged);
 
         return match (true) {
             $written => [self::REVERT, $old],
             $reverted => [self::ALREADY, []],
             default => [self::CHANGED, []],
         };
+    }
+
+    public function run(): string
+    {
+        return $this->head->run;
+    }
+
+    public function items(): array
+    {
+        return array_map(fn (int|string $id): array => ['table' => $this->table->name, 'id' => $id], BulkRecordsWork::ids(['record_ids' => $this->head->recordIds()]));
+    }
+
+    /** Im Namen der Person (nur Datensätze, die sie sieht, ROW_ACCESS.md §7), mit Papierkorb. */
+    public function load(CustomTable $table, array $ids): Collection
+    {
+        return DynamicRecord::forTable($table)->newQuery()->withTrashed()->whereKey($ids)->get()->keyBy(static fn (DynamicRecord $record): int|string => $record->getKey());
+    }
+
+    public function assess(CustomTable $table, ?DynamicRecord $record, ?array $logged): array
+    {
+        [$status, $values] = $this->classify($record, $logged);
+
+        return [$status, $status === self::REVERT ? match ($this->head->operation) {
+            BulkChangeHead::DELETE => self::RESTORE,
+            BulkChangeHead::RESTORE => self::DELETE,
+            default => self::UPDATE,
+        } : null, $values];
+    }
+
+    public function allows(?User $user): bool
+    {
+        return BulkChangeAccess::canUndo($user, $this->head);
+    }
+
+    public function writeOptions(string $run): WriteOptions
+    {
+        return WriteOptions::bulk($run);
+    }
+
+    public function undoFields(CustomTable $table): array
+    {
+        return $this->fields();
+    }
+
+    public function complete(string $run, array $result, array $reverted): void
+    {
+        $ids = $reverted[$this->table->name] ?? [];
+
+        if ($ids === []) {
+            return;
+        }
+
+        $head = BulkChangeHead::recordRun($run, $this->table, $this->head->inverseOperation(), $ids, (array) $this->head->field_changes, $result, $this->head);
+        $this->head->forceFill(['undone_by_id' => $head->id])->save();
+    }
+
+    public function notes(): string
+    {
+        return $this->droppedFields() !== [] && $this->head->operation === BulkChangeHead::UPDATE
+            ? ' '.__('work.bulk.undo.dropped', ['fields' => implode(', ', $this->droppedFields())])
+            : '';
+    }
+
+    public function undoRun(): string
+    {
+        return BulkRecordsWork::RUN_PREFIX.Str::uuid();
+    }
+
+    public function describe(): string
+    {
+        return $this->table->name.': '.__('work.bulk.undo.label').' '.implode(', ', $this->head->fieldNames());
     }
 }

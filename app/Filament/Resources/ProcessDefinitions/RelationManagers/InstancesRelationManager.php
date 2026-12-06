@@ -63,7 +63,7 @@ class InstancesRelationManager extends RelationManager
             ->filters([
                 SelectFilter::make('status')
                     ->label(__('processes.ui.fields.status'))
-                    ->options(static fn (): array => collect([...ProcessInstance::OPEN, ProcessInstance::DONE, ProcessInstance::FAILED, ProcessInstance::CANCELLED])
+                    ->options(static fn (): array => collect([...ProcessInstance::OPEN, ProcessInstance::DONE, ProcessInstance::FAILED, ProcessInstance::CANCELLED, ProcessInstance::UNDONE])
                         ->mapWithKeys(static fn (string $status): array => [$status => __('processes.status.'.$status)])->all()),
             ]);
     }

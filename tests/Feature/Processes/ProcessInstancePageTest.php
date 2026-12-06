@@ -18,6 +18,7 @@ use App\Models\Role;
 use App\Models\RowRestriction;
 use App\Models\User;
 use App\Processes\ProcessHitsFilter;
+use App\Processes\ProcessSummary;
 use Livewire\Livewire;
 use Tests\Support\CoversReadSite;
 
@@ -62,7 +63,7 @@ class ProcessInstancePageTest extends ProcessTestCase
             ->assertDontSee('R-1');
     }
 
-    public function test_the_protocol_shows_the_message_of_the_code_and_no_values(): void
+    public function test_the_protocol_shows_the_message_of_the_code(): void
     {
         $instance = $this->start($this->define($this->dunning()));
         app(RecordWriter::class)->update(DynamicRecord::forTable($this->table())->newQuery()->findOrFail($this->invoices['R-1']), ['nummer' => 'R-1-neu']);
@@ -70,9 +71,41 @@ class ProcessInstancePageTest extends ProcessTestCase
 
         Livewire::test(ProcessStepsTable::class, ['instanceId' => $instance->id])
             ->assertSee(__('processes.codes.processes_hit_changed'))
-            ->assertSee('processes.hit_changed')
-            ->assertDontSee('R-1-neu')
-            ->assertDontSee('R-2');
+            ->assertSee('processes.hit_changed');
+    }
+
+    public function test_the_protocol_reads_as_steps_in_words_and_hides_internal_entries(): void
+    {
+        $definition = $this->define($this->dunning());
+        $instance = $this->confirm($this->start($definition));
+        $texts = app(ProcessSummary::class)->stepTexts($definition->currentVersion()?->document() ?? []);
+
+        Livewire::test(ProcessStepsTable::class, ['instanceId' => $instance->id])
+            ->assertSee($texts['mahnen'])
+            ->assertSee(__('commands.record.update.label'))
+            ->assertSee('#'.$this->invoices['R-1'].' „R-1“')
+            ->assertDontSee(__('processes.ui.steps.hit_done'))
+            ->set('tableFilters.hide_internal.isActive', false)
+            ->assertSee(__('processes.ui.steps.hit_done'));
+    }
+
+    /** Kurzbezeichnung nur für Datensätze, die die Person sieht (Nr. 37); sonst nur der Schlüssel. */
+    #[CoversReadSite('app/Livewire/ProcessStepsTable.php')]
+    public function test_the_protocol_names_only_records_the_viewer_may_see(): void
+    {
+        $definition = $this->define($this->dunning());
+        $user = $this->person([$definition->runPermission(), ...self::dataRights('view')]);
+        $role = Role::query()->where('name', 'Buchhaltung')->sole();
+        // Nach dem Lauf hat R-2 Mahnstufe 3 und R-1 Mahnstufe 1: die Person sieht nur R-2.
+        RowRestriction::query()->create(['role_id' => $role->id, 'custom_table_id' => $this->table()->id, 'view_filter' => app(RowFilterAnalyzer::class)->compile('mahnstufe >= 3', $this->table())]);
+        $instance = $this->start($definition, ['stichtag' => '2026-12-06'], $user);
+        $this->confirm($instance, [], $user);
+        $this->actingAs($user);
+
+        Livewire::test(ProcessStepsTable::class, ['instanceId' => $instance->id])
+            ->assertSee('#'.$this->invoices['R-2'].' „R-2“')
+            ->assertSee('#'.$this->invoices['R-1'])
+            ->assertDontSee('„R-1“');
     }
 
     public function test_a_run_paused_after_an_error_resumes(): void

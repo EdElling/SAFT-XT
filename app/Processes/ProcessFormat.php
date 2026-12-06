@@ -73,4 +73,10 @@ final class ProcessFormat
     {
         return 'process:'.$uuid;
     }
+
+    /** Kennung der Rücknahme einer Instanz im Protokoll (Nr. 50). */
+    public static function undoRun(string $uuid): string
+    {
+        return 'undo:'.$uuid;
+    }
 }

@@ -60,6 +60,72 @@ final class ProcessSummary
     }
 
     /**
+     * Satz je Block-Schlüssel, für das Protokoll einer Instanz (Klartext statt `je_rechnung`, `mahnen`).
+     *
+     * @param  array<string, mixed>  $document
+     * @return array<string, string>
+     */
+    public function stepTexts(array $document): array
+    {
+        $texts = [];
+        $walk = function (array $blocks, ?string $hitTable) use (&$walk, &$texts): void {
+            foreach ($blocks as $block) {
+                if (! is_array($block)) {
+                    continue;
+                }
+
+                if (is_string($block['id'] ?? null)) {
+                    $texts[$block['id']] = (string) $this->sentence($block, $hitTable);
+                }
+
+                if (($block['block'] ?? null) === ProcessFormat::SELECT && is_string($block['table'] ?? null)) {
+                    $hitTable = $block['table'];
+                }
+
+                foreach (['do', 'then', 'else'] as $branch) {
+                    if (is_array($block[$branch] ?? null)) {
+                        $walk($block[$branch], $hitTable);
+                    }
+                }
+            }
+        };
+        $walk((array) ($document['steps'] ?? []), null);
+
+        return $texts;
+    }
+
+    /**
+     * Schlüssel der foreach-Blöcke: Ihre Zeilen im Protokoll vermerken nur, dass ein Treffer fertig ist (Journal).
+     *
+     * @param  array<string, mixed>  $document
+     * @return list<string>
+     */
+    public static function loopIds(array $document): array
+    {
+        $ids = [];
+        $walk = static function (array $blocks) use (&$walk, &$ids): void {
+            foreach ($blocks as $block) {
+                if (! is_array($block)) {
+                    continue;
+                }
+
+                if (($block['block'] ?? null) === ProcessFormat::FOREACH && is_string($block['id'] ?? null)) {
+                    $ids[] = $block['id'];
+                }
+
+                foreach (['do', 'then', 'else'] as $branch) {
+                    if (is_array($block[$branch] ?? null)) {
+                        $walk($block[$branch]);
+                    }
+                }
+            }
+        };
+        $walk((array) ($document['steps'] ?? []));
+
+        return $ids;
+    }
+
+    /**
      * @param  array<mixed>  $blocks
      * @param  list<array{depth: int, text: string, detail?: string}>  $lines
      */

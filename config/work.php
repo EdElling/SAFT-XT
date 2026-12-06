@@ -16,6 +16,7 @@ use App\Work\Types\ProcessWork;
 use App\Work\Types\RecomputeWork;
 use App\Work\Types\RecordImportWork;
 use App\Work\Types\SnapshotRefreshWork;
+use App\Work\Types\UndoWork;
 
 /*
 | Arbeiten (Fundament 2, F3a): lange Arbeiten in wiederaufnehmbaren Schritten. Vorangetrieben vom Browser der
@@ -39,6 +40,7 @@ return [
         AppBackupWork::class,
         AppRestoreWork::class,
         ProcessWork::class,
+        UndoWork::class,
     ],
 
     // Treiber: auto = Browser der startenden Person und Scheduler; queue = ein Queue-Worker (php artisan queue:work)

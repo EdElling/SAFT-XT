@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Work\Types;
 
 use App\DynamicData\Bulk\BulkChange;
-use App\DynamicData\Bulk\BulkChangeAccess;
 use App\DynamicData\Bulk\BulkUndo;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Validation\RecordChecker;
@@ -18,7 +17,6 @@ use App\Models\BulkChange as BulkChangeHead;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
-use App\Models\User;
 use App\Work\CleansUp;
 use App\Work\DescribesProgress;
 use App\Work\ReportsPhaseProgress;
@@ -48,8 +46,8 @@ use Illuminate\Support\Str;
  * Nach Erfolg hält ein Kopf (App\Models\BulkChange) Kennung, Person, Art und die geänderten Schlüssel fest, für
  * „Letzte Sammeländerungen“ und „Rückgängig“ (S3, BULK_EDIT.md §13).
  *
- * Rücknahme (Parameter undo_of = Kopf): gleiche Phasen, aber Datensätze, die seither geändert wurden, schon zurück sind
- * oder die Prüfung nicht bestehen, werden übersprungen und gemeldet statt die Arbeit scheitern zu lassen (BulkUndo).
+ * Rücknahme: Arbeit „Rücknahme“ (UndoWork, Nr. 50). Ältere Arbeiten mit dem Parameter undo_of (Kopf) laufen über
+ * dieselbe Logik weiter.
  *
  * Parameter: table_id, changes (BulkChange::toArray()), locked (gesperrte Felder), record_ids, dry_run; undo_of.
  */
@@ -71,7 +69,7 @@ final readonly class BulkRecordsWork implements CleansUp, DescribesProgress, Rep
     /** Neue Werte eindeutiger Felder über alle Blöcke der Prüfphase: Feld => Wert (klein) => Schlüssel. */
     private const string UNIQUE_FILE = 'unique.json';
 
-    public function __construct(private RecordWriter $writer, private RecordChecker $checker) {}
+    public function __construct(private RecordWriter $writer, private RecordChecker $checker, private UndoWork $undo) {}
 
     /** Obergrenze je Sammeländerung (dynamic_data.bulk_max); 0 = ohne Grenze. */
     public static function max(): int
@@ -131,17 +129,9 @@ final readonly class BulkRecordsWork implements CleansUp, DescribesProgress, Rep
         $table = CustomTable::query()->with('fields')->find((int) ($step->parameters['table_id'] ?? 0))
             ?? throw new BusinessRuleException(__('work.bulk.table_missing'), 'bulk.table_missing');
 
+        // Rücknahme: gemeinsame Arbeit „Rücknahme“ (Nr. 50); hier nur für Arbeiten, die mit undo_of begonnen wurden.
         if (isset($step->parameters['undo_of'])) {
-            $undo = BulkUndo::of((int) $step->parameters['undo_of'], $table);
-            $user = auth()->user();
-
-            if (! BulkChangeAccess::canUndo($user instanceof User ? $user : null, $undo->head)) {
-                throw new BusinessRuleException(__('work.bulk.undo.not_allowed'), 'bulk.undo_not_allowed');
-            }
-
-            return ($step->state['phase'] ?? self::CHECK) === self::WRITE
-                ? $this->undoWrite($step, $undo)
-                : $this->undoCheck($step, $undo);
+            return $this->undo->advance(BulkUndo::of((int) $step->parameters['undo_of'], $table), $step);
         }
 
         if (! BulkChange::allowed($table)) {
@@ -409,195 +399,6 @@ final readonly class BulkRecordsWork implements CleansUp, DescribesProgress, Rep
     }
 
     /**
-     * Prüfphase der Rücknahme: je Datensatz einordnen (BulkUndo); zurückzunehmende im Probelauf speichern bzw. löschen
-     * oder wiederherstellen. Wer die Prüfung nicht besteht, wird mit Grund gemerkt und in der Schreibphase übersprungen.
-     */
-    private function undoCheck(WorkStep $step, BulkUndo $undo): StepOutcome
-    {
-        $state = $step->state;
-        $ids = self::ids($step->parameters);
-        $block = intdiv((int) $state['index'], self::BLOCK);
-        $chunk = array_slice($ids, (int) $state['index'], self::BLOCK);
-        $records = $this->load($undo->table, $chunk, trashed: true);
-        $logged = $undo->logged($chunk);
-        $options = WriteOptions::bulk((string) $state['run']);
-        $errors = (array) $state['errors'];
-        $failed = (int) $state['failed'];
-        $versions = [];
-
-        $this->writer->trial(function () use ($chunk, $records, $logged, $undo, $options, &$versions, &$errors, &$failed): void {
-            foreach ($chunk as $id) {
-                $record = $records->get($id);
-                [$status, $values] = $undo->classify($record, $logged[(string) $id] ?? null);
-
-                if ($status !== BulkUndo::REVERT || $record === null) {
-                    continue;
-                }
-
-                $problems = $undo->head->operation === BulkChangeHead::UPDATE ? $this->checker->check($undo->table, $values, $record, references: true) : [];
-                $message = $problems === [] ? null : implode(' · ', array_map(
-                    static fn (array $problem): string => ($problem[0] === null ? '' : $problem[0]->label.': ').$problem[1],
-                    $problems,
-                ));
-                $version = RecordVersion::of($record);
-
-                if ($message === null) {
-                    try {
-                        $this->writer->savepoint(fn () => $this->revert($undo, $record, $values, $options));
-                    } catch (BusinessRuleException $e) {
-                        $message = $e->getMessage();
-                    } catch (QueryException $e) {
-                        report($e);
-                        $message = __('work.bulk.database_error');
-                    }
-                }
-
-                if ($message !== null) {
-                    $failed++;
-                    $versions[(string) $id] = false;
-
-                    if (count($errors) < self::MAX_ERRORS) {
-                        $errors[] = self::title($undo->table, $record).': '.$message;
-                    }
-
-                    continue;
-                }
-
-                $versions[(string) $id] = $version;
-            }
-        }, $options);
-
-        self::writeJson($step, "versions-{$block}.json", $versions);
-        $index = (int) $state['index'] + count($chunk);
-        $state = [...$state, 'index' => $index, 'errors' => $errors, 'failed' => $failed];
-
-        return $index < count($ids)
-            ? StepOutcome::continue($state, count($chunk))
-            : StepOutcome::continue([...$state, 'phase' => self::WRITE, 'index' => 0, 'counts' => []], count($chunk));
-    }
-
-    /**
-     * Schreibphase der Rücknahme: erneut einordnen (inzwischen geändert?), dann mit der Version aus der Prüfphase
-     * zurückschreiben bzw. löschen oder wiederherstellen; je Datensatz ein Sicherungspunkt, damit ein Fehler nur ihn
-     * überspringt. Am Ende Kopf der Rücknahme anlegen und am zurückgenommenen Kopf vermerken.
-     */
-    private function undoWrite(WorkStep $step, BulkUndo $undo): StepOutcome
-    {
-        $state = $step->state;
-        $ids = self::ids($step->parameters);
-        $block = intdiv((int) $state['index'], self::BLOCK);
-        $chunk = array_slice($ids, (int) $state['index'], self::BLOCK);
-        $records = $this->load($undo->table, $chunk, trashed: true);
-        $logged = $undo->logged($chunk);
-        $versions = self::readJson($step, "versions-{$block}.json");
-        $options = WriteOptions::bulk((string) $state['run']);
-        $counts = (array) ($state['counts'] ?? []);
-        $errors = (array) $state['errors'];
-        $failed = (int) $state['failed'];
-        $journal = [];
-        $fields = $undo->fields();
-        $note = static function (string $message) use (&$errors): void {
-            if (count($errors) < self::MAX_ERRORS) {
-                $errors[] = $message;
-            }
-        };
-
-        foreach ($chunk as $id) {
-            $version = $versions[(string) $id] ?? null;
-
-            // In der Prüfphase gescheitert: dort schon gezählt und gemeldet.
-            if ($version === false) {
-                continue;
-            }
-
-            $record = $records->get($id);
-            [$status, $values] = $undo->classify($record, $logged[(string) $id] ?? null);
-
-            // Zwischen Prüfung und Schreiben zurückzunehmen geworden oder geblieben, aber ohne geprüfte Version.
-            if ($status === BulkUndo::REVERT && $version === null) {
-                $status = BulkUndo::CHANGED;
-            }
-
-            if ($status !== BulkUndo::REVERT || $record === null) {
-                $counts[$status] = (int) ($counts[$status] ?? 0) + 1;
-
-                if ($status === BulkUndo::CHANGED && $record !== null) {
-                    $note(__('work.bulk.undo.changed_record', ['record' => self::title($undo->table, $record)]));
-                }
-
-                continue;
-            }
-
-            $old = array_intersect_key($record->getAttributes(), array_flip($fields));
-
-            try {
-                $this->writer->savepoint(fn () => $this->revert($undo, $record, $values, $options->expecting((string) $version)));
-            } catch (StaleRecordException) {
-                $counts[BulkUndo::CHANGED] = (int) ($counts[BulkUndo::CHANGED] ?? 0) + 1;
-                $note(__('work.bulk.undo.changed_record', ['record' => self::title($undo->table, $record)]));
-
-                continue;
-            } catch (BusinessRuleException $e) {
-                $failed++;
-                $note(self::title($undo->table, $record).': '.$e->getMessage());
-
-                continue;
-            }
-
-            $journal[] = $undo->head->operation === BulkChangeHead::UPDATE
-                ? ['id' => $record->getKey(), 'old' => $old, 'new' => array_intersect_key($record->getAttributes(), array_flip($fields))]
-                : ['id' => $record->getKey(), 'op' => $undo->head->inverseOperation()];
-            $counts[BulkUndo::REVERT] = (int) ($counts[BulkUndo::REVERT] ?? 0) + 1;
-        }
-
-        self::writeJson($step, "journal-{$block}.json", $journal);
-        $index = (int) $state['index'] + count($chunk);
-        $state = [...$state, 'index' => $index, 'counts' => $counts, 'errors' => $errors, 'failed' => $failed];
-
-        if ($index < count($ids)) {
-            return StepOutcome::continue($state, count($chunk));
-        }
-
-        $reverted = (int) ($counts[BulkUndo::REVERT] ?? 0);
-        $skipped = (int) ($counts[BulkUndo::CHANGED] ?? 0) + $failed + (int) ($counts[BulkUndo::NOT_LOGGED] ?? 0) + (int) ($counts[BulkUndo::GONE] ?? 0);
-        $result = ['reverted' => $reverted, 'already' => (int) ($counts[BulkUndo::ALREADY] ?? 0), 'changed' => (int) ($counts[BulkUndo::CHANGED] ?? 0),
-            'failed' => $failed, 'not_logged' => (int) ($counts[BulkUndo::NOT_LOGGED] ?? 0), 'gone' => (int) ($counts[BulkUndo::GONE] ?? 0), 'skipped' => $skipped];
-
-        if ($reverted > 0) {
-            $head = BulkChangeHead::recordRun((string) $state['run'], $undo->table, $undo->head->inverseOperation(), self::journalIds($step, $block), (array) $undo->head->field_changes, $result, $undo->head);
-            $undo->head->forceFill(['undone_by_id' => $head->id])->save();
-        }
-
-        $message = trans_choice('work.bulk.undo.done', $reverted, ['count' => $reverted]);
-
-        foreach (['already', 'changed', 'failed', 'not_logged', 'gone'] as $key) {
-            if ($result[$key] > 0) {
-                $message .= ' '.trans_choice("work.bulk.undo.{$key}", $result[$key], ['count' => $result[$key]]);
-            }
-        }
-
-        if ($undo->droppedFields() !== [] && $undo->head->operation === BulkChangeHead::UPDATE) {
-            $message .= ' '.__('work.bulk.undo.dropped', ['fields' => implode(', ', $undo->droppedFields())]);
-        }
-
-        return StepOutcome::finished(
-            $message.($errors === [] ? '' : "\n".implode("\n", $errors).($failed + $result['changed'] > count($errors) ? "\n…" : '')),
-            [...$result, 'run' => $state['run'], 'undo_of' => $undo->head->id],
-            count($chunk),
-        );
-    }
-
-    /** @param  array<string, mixed>  $values  alte Werte (Ändern) */
-    private function revert(BulkUndo $undo, DynamicRecord $record, array $values, WriteOptions $options): void
-    {
-        match ($undo->head->operation) {
-            BulkChangeHead::DELETE => $this->writer->restore($record, $options),
-            BulkChangeHead::RESTORE => $this->writer->delete($record, $options),
-            default => $this->writer->update($record, $values, $options),
-        };
-    }
-
-    /**
      * Schlüssel aller Datensätze, die die Schreibphase geändert hat (aus den Journalen der Blöcke 0 bis $last).
      *
      * @return list<int|string>
@@ -656,7 +457,7 @@ final readonly class BulkRecordsWork implements CleansUp, DescribesProgress, Rep
     }
 
     /** Stehen im Datensatz noch die Werte, die die Sammeländerung geschrieben hat? */
-    private static function sameValues(CustomTable $table, DynamicRecord $current, array $written): bool
+    public static function sameValues(CustomTable $table, DynamicRecord $current, array $written): bool
     {
         $expected = DynamicRecord::forTable($table)->newInstance();
         $expected->setRawAttributes($written);

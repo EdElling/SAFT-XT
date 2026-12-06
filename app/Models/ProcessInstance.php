@@ -9,6 +9,7 @@ use App\Models\Concerns\HasStableKey;
 use App\Processes\ProcessBudget;
 use App\Processes\ProcessFormat;
 use App\Support\AppLocale;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Eine Ausführung einer Definition (ARCHITECTURE Nr. 48, 50, PROCESSES.md §7.1): Zustand, Position, Parameter,
@@ -32,6 +33,9 @@ class ProcessInstance extends BaseProcessInstance
 
     public const string CANCELLED = 'cancelled';
 
+    /** Über den Kopf zurückgenommen (ganz oder teilweise, Nr. 50). */
+    public const string UNDONE = 'undone';
+
     /** Zustände, in denen die Instanz noch nicht zu Ende ist. */
     public const array OPEN = [self::RUNNING, self::WAITING, self::PAUSED];
 
@@ -42,6 +46,12 @@ class ProcessInstance extends BaseProcessInstance
     public function getRouteKeyName(): string
     {
         return 'uuid';
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function undoneBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'undone_by');
     }
 
     public function run(): string

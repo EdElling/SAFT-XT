@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Models\WorkItem;
 use App\Support\AppLocale;
 use App\Work\Types\BulkRecordsWork;
+use App\Work\Types\UndoWork;
 use App\Work\WorkService;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -70,7 +71,7 @@ final class BulkUndoActions
             ->registerModalActions([self::undo($table)]);
     }
 
-    /** Bestätigung und Start der Rücknahme (Arbeit bulk_records mit undo_of). */
+    /** Bestätigung und Start der Rücknahme (gemeinsame Arbeit „Rücknahme“, Nr. 50). */
     public static function undo(CustomTable $table): Action
     {
         $head = static fn (array $arguments): ?BulkChangeHead => BulkChangeHead::query()
@@ -122,7 +123,7 @@ final class BulkUndoActions
             ->modalWidth(Width::TwoExtraLarge)
             // Aus der Liste geöffnet: danach auch das Seitenfenster schliessen (die Liste wäre veraltet).
             ->cancelParentActions()
-            ->action(static function (array $arguments, mixed $livewire) use ($table, $head): void {
+            ->action(static function (array $arguments, mixed $livewire) use ($head): void {
                 $found = $head($arguments);
                 $user = self::user();
 
@@ -132,14 +133,7 @@ final class BulkUndoActions
                     return;
                 }
 
-                $item = app(WorkService::class)->startAndAdvance(BulkRecordsWork::KEY, [
-                    'table_id' => $table->id,
-                    'changes' => (array) $found->field_changes,
-                    'locked' => [],
-                    'record_ids' => $found->recordIds(),
-                    'dry_run' => false,
-                    'undo_of' => $found->id,
-                ], $user, app(CurrentApp::class)->id($user));
+                $item = app(WorkService::class)->startAndAdvance(UndoWork::KEY, ['source' => UndoWork::BULK, 'id' => $found->id], $user, app(CurrentApp::class)->id($user));
 
                 if ($item->isOpen()) {
                     $livewire->redirect(WorkItemResource::getUrl('view', ['record' => $item], panel: 'admin'));

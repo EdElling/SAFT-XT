@@ -12,6 +12,7 @@ use App\Models\BulkChange;
 use App\Models\WorkItem;
 use App\Work\Types\AppRestoreWork;
 use App\Work\Types\BulkRecordsWork;
+use App\Work\Types\UndoWork;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ViewRecord;
 
@@ -47,7 +48,7 @@ class ViewWorkItem extends ViewRecord
     {
         $item = $this->getRecord();
 
-        if (! $item instanceof WorkItem || $item->type !== BulkRecordsWork::KEY || $item->status !== WorkItem::DONE || blank($item->result['run'] ?? null)) {
+        if (! $item instanceof WorkItem || ! in_array($item->type, [BulkRecordsWork::KEY, UndoWork::KEY], true) || $item->status !== WorkItem::DONE || blank($item->result['run'] ?? null)) {
             return null;
         }
 

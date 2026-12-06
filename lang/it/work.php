@@ -27,6 +27,7 @@ return [
         'app_backup' => 'Backup dell’app',
         'app_restore' => 'Ripristinare l’app',
         'process' => 'Elaborazione',
+        'undo' => 'Annullamento',
     ],
     'export' => [
         'done' => '1 riga esportata.|:count righe esportate.',

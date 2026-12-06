@@ -6,6 +6,7 @@ namespace App\Filament\Resources\ProcessInstances\Pages;
 
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
+use App\Filament\Resources\ProcessInstances\Actions\UndoProcessAction;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
 use App\Livewire\ProcessInstanceMonitor;
 use App\Livewire\ProcessStepsTable;
@@ -35,9 +36,11 @@ class ViewProcessInstance extends ViewRecord
     /** @return list<Action> */
     protected function getHeaderActions(): array
     {
-        $definition = $this->getRecord() instanceof ProcessInstance ? $this->getRecord()->process_definition : null;
+        $instance = $this->getRecord();
+        $definition = $instance instanceof ProcessInstance ? $instance->process_definition : null;
 
-        return $definition === null ? [] : [
+        return $definition === null || ! $instance instanceof ProcessInstance ? [] : [
+            UndoProcessAction::make($instance),
             Action::make('definition')
                 ->label(__('processes.ui.actions.open_definition'))
                 ->icon('heroicon-o-arrow-left')
@@ -61,6 +64,9 @@ class ViewProcessInstance extends ViewRecord
                     ->state(fn (ProcessInstance $record): ?string => AppLocale::dateTime($record->started_at))->placeholder('–'),
                 TextEntry::make('finished_at')->label(__('processes.ui.fields.finished'))
                     ->state(fn (ProcessInstance $record): ?string => AppLocale::dateTime($record->finished_at))->placeholder('–'),
+                TextEntry::make('undone_at')->label(__('processes.ui.fields.undone'))->columnSpanFull()
+                    ->visible(fn (ProcessInstance $record): bool => $record->undone_at !== null)
+                    ->state(fn (ProcessInstance $record): string => __('processes.undo.state', ['when' => AppLocale::dateTime($record->undone_at) ?? '–', 'who' => $record->undoneBy->name ?? '–'])),
                 TextEntry::make('params')->label(__('processes.ui.fields.params'))->columnSpanFull()
                     ->state(fn (ProcessInstance $record): string => self::params($record))->placeholder('–'),
             ]),

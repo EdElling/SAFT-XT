@@ -27,6 +27,7 @@ return [
         'app_backup' => 'Back up app',
         'app_restore' => 'Restore app',
         'process' => 'Run',
+        'undo' => 'Undo',
     ],
     'export' => [
         'done' => '1 row exported.|:count rows exported.',
