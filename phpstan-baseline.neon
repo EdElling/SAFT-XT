@@ -655,12 +655,6 @@ parameters:
 			path: app/Filament/Resources/CustomTables/Pages/ImportCustomTable.php
 
 		-
-			message: '#^Cannot cast array to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: app/Filament/Resources/CustomTables/Pages/ListCustomTables.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>detail_field_ids" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -709,12 +703,6 @@ parameters:
 			path: app/Filament/Resources/DocumentTemplates/Pages/EditDocumentTemplate.php
 
 		-
-			message: '#^Cannot cast array to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: app/Filament/Resources/DocumentTemplates/Pages/ListDocumentTemplates.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -739,18 +727,6 @@ parameters:
 			path: app/Filament/Resources/Menus/Pages/EditMenu.php
 
 		-
-			message: '#^Cannot cast array to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: app/Filament/Resources/Menus/Pages/ListMenus.php
-
-		-
-			message: '#^Cannot cast array to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: app/Filament/Resources/ReportLinks/Pages/ListReportLinks.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 1
@@ -773,12 +749,6 @@ parameters:
 			identifier: method.notFound
 			count: 1
 			path: app/Filament/Resources/Reports/ReportResource.php
-
-		-
-			message: '#^Cannot cast array to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: app/Filament/Resources/Roles/Pages/ListRoles.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
@@ -811,12 +781,6 @@ parameters:
 			path: app/Filament/Resources/Roles/Schemas/RoleForm.php
 
 		-
-			message: '#^Cannot cast array to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: app/Filament/Resources/ScheduledTasks/Pages/ListScheduledTasks.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>type" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -827,12 +791,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Filament/Resources/TableConnector/Pages/EditConnectedTable.php
-
-		-
-			message: '#^Cannot cast array to string\.$#'
-			identifier: cast.string
-			count: 1
-			path: app/Filament/Resources/TableConnector/Pages/ListConnectedTables.php
 
 		-
 			message: '#^Anonymous function never returns null so it can be removed from the return type\.$#'

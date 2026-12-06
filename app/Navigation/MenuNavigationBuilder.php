@@ -9,11 +9,13 @@ use App\Auth\RoleSimulation;
 use App\DynamicData\DataMenu;
 use App\DynamicData\Diagram\DataModelGraphBuilder;
 use App\Filament\Pages\DataModelPage;
+use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\Reports\ReportResource;
 use App\Models\Menu;
 use App\Models\Report;
 use App\Models\User;
 use App\Plugins\PluginStates;
+use App\Processes\ProcessPermissions;
 use App\Reports\ReportRunner;
 use App\Rules\KnownIcon;
 use Filament\Facades\Filament;
@@ -144,6 +146,11 @@ final class MenuNavigationBuilder
 
         // Ein Datenmodell ohne sichtbare Tabelle wäre leer; ohne ihn entfällt auch eine sonst leere Gruppe.
         if ($menu->route === DataModelPage::ROUTE && ! $this->dataModels->hasTables($menu, $user)) {
+            return null;
+        }
+
+        // Läufe (B-142 P1a.2): ohne Recht am Eintrag, sichtbar mit *verwalten* oder einem Lauf zum Starten.
+        if ($menu->route === ProcessDefinitionResource::INDEX_ROUTE && ! ProcessPermissions::seesList($user)) {
             return null;
         }
 

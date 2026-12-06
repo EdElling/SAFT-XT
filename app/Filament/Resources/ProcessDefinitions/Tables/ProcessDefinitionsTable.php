@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\ProcessDefinitions\Tables;
+
+use App\Filament\Resources\ProcessDefinitions\Actions\StartProcessAction;
+use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
+use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
+use App\Filament\Support\AppFilter;
+use App\Filament\Support\RowIcons;
+use App\Models\ProcessDefinition;
+use App\Models\ProcessInstance;
+use App\Support\AppLocale;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+
+/** Liste „Läufe“: Name, aktiv, Versionen, letzte Instanz; Starten, Bearbeiten (verwalten), Löschen. */
+class ProcessDefinitionsTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->defaultSort('key')
+            ->recordUrl(static fn (ProcessDefinition $record): string => ProcessDefinitionResource::getUrl(
+                auth()->user()?->can('update', $record) ? 'edit' : 'view',
+                ['record' => $record],
+            ))
+            ->columns([
+                TextColumn::make('name')
+                    ->label(__('processes.ui.fields.name'))
+                    ->state(static fn (ProcessDefinition $record): string => $record->displayName())
+                    ->description(static fn (ProcessDefinition $record): string => (string) $record->key)
+                    ->searchable(['key'])
+                    ->wrap(),
+                IconColumn::make('is_active')->label(__('processes.ui.fields.is_active'))->boolean(),
+                TextColumn::make('current_version')
+                    ->label(__('processes.ui.fields.approved_version'))
+                    ->placeholder('–'),
+                TextColumn::make('latest_version')
+                    ->label(__('processes.ui.fields.latest_version'))
+                    ->state(static fn (ProcessDefinition $record): string => self::latest($record))
+                    ->toggleable(),
+                TextColumn::make('last_instance')
+                    ->label(__('processes.ui.fields.last_instance'))
+                    ->badge()
+                    ->state(static fn (ProcessDefinition $record): ?string => self::lastInstance($record)?->status)
+                    ->formatStateUsing(static fn (string $state): string => __('processes.status.'.$state))
+                    ->color(static fn (string $state): string => self::color($state))
+                    ->description(static function (ProcessDefinition $record): string {
+                        $instance = self::lastInstance($record);
+
+                        if ($instance === null) {
+                            return '';
+                        }
+
+                        return trim((AppLocale::dateTime($instance->started_at) ?? '').($instance->isOpen() ? ' · '.($instance->user->name ?? '–') : ''));
+                    })
+                    ->url(static function (ProcessDefinition $record): ?string {
+                        $instance = self::lastInstance($record);
+
+                        return $instance !== null && (auth()->user()?->can('view', $instance) ?? false)
+                            ? ProcessInstanceResource::getUrl('view', ['record' => $instance])
+                            : null;
+                    })
+                    ->placeholder('–'),
+                AppFilter::column(),
+            ])
+            ->recordActions(RowIcons::of([
+                StartProcessAction::make()->iconButton(),
+                EditAction::make()->iconButton()->tooltip(__('filament-actions::edit.single.label')),
+                DeleteAction::make()->iconButton()->tooltip(__('filament-actions::delete.single.label')),
+            ]));
+    }
+
+    /** Farbe eines Zustands der Instanz (Liste, Instanzseite). */
+    public static function color(string $status): string
+    {
+        return match ($status) {
+            ProcessInstance::DONE => 'success',
+            ProcessInstance::FAILED => 'danger',
+            ProcessInstance::RUNNING => 'info',
+            ProcessInstance::WAITING, ProcessInstance::PAUSED => 'warning',
+            default => 'gray',
+        };
+    }
+
+    private static function latest(ProcessDefinition $record): string
+    {
+        $latest = $record->latestVersion();
+
+        return $latest === null ? '–' : $latest->version.($latest->isApproved() ? '' : ' ('.__('processes.ui.versions.draft_short').')');
+    }
+
+    /** Letzte Instanz, die die Person sehen darf. */
+    /**
+     * Letzte Instanz für die Spalte: eine offene sehen alle, die den Lauf starten dürfen, mit Person und Zeit (§8.4);
+     * sonst die letzte eigene, mit *verwalten* die letzte überhaupt.
+     */
+    private static function lastInstance(ProcessDefinition $record): ?ProcessInstance
+    {
+        $user = auth()->user();
+
+        return $record->openInstance() ?? $record->instances()->latest('id')
+            ->when(! ($user?->can('update', $record) ?? false), static fn ($query) => $query->where('user_id', $user?->getAuthIdentifier()))
+            ->first();
+    }
+}

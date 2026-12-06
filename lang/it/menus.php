@@ -77,6 +77,8 @@ return [
         'admin.operations.activity_log' => 'Registro modifiche',
         'admin.operations.system_log' => 'Registro di sistema',
         'data' => 'Dati',
+        'automation' => 'Automazione',
+        'automation.runs' => 'Elaborazioni',
         'data.model' => 'Modello dati',
     ],
     'delete_children' => 'Anche le voci subordinate verranno eliminate.',

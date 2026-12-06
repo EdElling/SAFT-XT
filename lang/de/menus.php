@@ -78,6 +78,8 @@ return [
         'admin.operations.activity_log' => 'Änderungsprotokoll',
         'admin.operations.system_log' => 'Systemprotokoll',
         'data' => 'Daten',
+        'automation' => 'Automatisierung',
+        'automation.runs' => 'Läufe',
         'data.model' => 'Datenmodell',
     ],
     'delete_children' => 'Untergeordnete Einträge werden ebenfalls gelöscht.',

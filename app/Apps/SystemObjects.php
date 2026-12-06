@@ -11,7 +11,7 @@ use Throwable;
 
 /**
  * Was zu keiner App gehört (B-107): Profile (Rollen ohne App, B-186) und Menüeinträge, die nur Seiten des Systems öffnen (Dashboard,
- * Dokumentation, Auswertungen, Administration). Alles andere gehört zu genau einer App.
+ * Dokumentation, Auswertungen, Automatisierung, Administration). Alles andere gehört zu genau einer App.
  */
 final class SystemObjects
 {
@@ -19,6 +19,10 @@ final class SystemObjects
     public static function routes(): array
     {
         $routes = ['filament.admin.pages.dashboard', MenuSeeder::DOCUMENTATION_ROUTE, MenuSeeder::REPORTS_ROUTE];
+
+        foreach (MenuSeeder::AUTOMATION_ENTRIES as $entry) {
+            $routes[] = (string) $entry['route'];
+        }
 
         foreach (MenuSeeder::ADMIN_SUBMENUS as $submenu) {
             foreach ($submenu['children'] as $entry) {

@@ -61,6 +61,7 @@ class MenuGroupSelectionTest extends TestCase
             (string) $this->data->id => 'Daten',
             (string) $this->research->id => self::INDENT.'Daten › Forschung',
             (string) Menu::query()->where('label->de', 'Kennzahlen')->value('id') => 'Kennzahlen',
+            (string) Menu::query()->where('system_key', 'automation')->value('id') => 'Automatisierung',
             (string) Menu::query()->where('system_key', 'admin')->value('id') => 'Administration',
         ] + collect(['admin.access' => 'Benutzer und Zugriff', 'admin.database' => 'Datenbank', 'admin.application' => 'Anwendung', 'admin.operations' => 'Betrieb'])->mapWithKeys(static fn (string $label, string $key): array => [
             // Vereinigung statt Spread: Spread nummeriert die numerischen Schlüssel (Menü-IDs) neu.

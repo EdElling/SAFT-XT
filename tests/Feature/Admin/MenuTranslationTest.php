@@ -60,7 +60,7 @@ class MenuTranslationTest extends TestCase
         app()->setLocale('en');
 
         $this->assertSame(
-            ['Administration' => ['Users and access', 'Database', 'Application', 'Operations']],
+            ['Automation' => ['Runs'], 'Administration' => ['Users and access', 'Database', 'Application', 'Operations']],
             $this->navigation()['groups'],
         );
 

@@ -37,6 +37,12 @@ class ProcessDefinition extends BaseProcessDefinition
     }
 
     /** Name in der Sprache der Anwendung (Rückfallkette), wie App::displayName(). */
+    /** Adressen der Oberfläche über die UUID (Resource mit recordRouteKeyName uuid), nicht über die fortlaufende ID. */
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
+
     public function displayName(): string
     {
         return (string) $this->getTranslation('name', app()->getLocale());
@@ -71,9 +77,55 @@ class ProcessDefinition extends BaseProcessDefinition
         return $this->hasMany(ProcessVersion::class)->orderByDesc('version')->first();
     }
 
+    /**
+     * JSON speichern (PROCESSES.md §7.5): Eine Änderung legt eine neue Version an, eine bestehende Version (freigegeben
+     * oder Entwurf) bleibt unverändert. Der Schlüssel im JSON folgt dem der Definition. Ohne inhaltliche Änderung (auch
+     * bei anderer Reihenfolge der Schlüssel) entsteht keine Version.
+     *
+     * @param  array<string, mixed>  $document
+     */
+    public function revise(array $document, ?int $userId): ?ProcessVersion
+    {
+        $document['key'] = $this->key;
+        $latest = $this->latestVersion();
+
+        if ($latest !== null && self::canonical($latest->document()) === self::canonical($document)) {
+            return null;
+        }
+
+        return ProcessVersion::query()->create([
+            'process_definition_id' => $this->id,
+            'version' => ($latest === null ? 0 : $latest->version) + 1,
+            'definition' => $document,
+            'created_by' => $userId,
+        ]);
+    }
+
+    /** Objekte nach Schlüssel sortiert, Listen in ihrer Reihenfolge (Vergleich unabhängig von der Datenbank). */
+    private static function canonical(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        $value = array_map(self::canonical(...), $value);
+
+        if (! array_is_list($value)) {
+            ksort($value);
+        }
+
+        return $value;
+    }
+
     /** Läuft eine Instanz (auch wartend oder angehalten)? Eine Definition läuft höchstens einmal gleichzeitig (§8.4). */
     public function hasOpenInstance(): bool
     {
         return $this->instances()->whereIn('status', ProcessInstance::OPEN)->exists();
+    }
+
+    /** Die offene Instanz, gleich wer sie gestartet hat. */
+    public function openInstance(): ?ProcessInstance
+    {
+        return $this->instances()->whereIn('status', ProcessInstance::OPEN)->with('user')->latest('id')->first();
     }
 }

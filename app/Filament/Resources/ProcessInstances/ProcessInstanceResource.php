@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\ProcessInstances;
+
+use App\Apps\AppPermissions;
+use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
+use App\Filament\Resources\ProcessInstances\Pages\ViewProcessInstance;
+use App\Filament\Support\LocalizedTitleCase;
+use App\Models\ProcessInstance;
+use App\Models\User;
+use App\Processes\ProcessPermissions;
+use Filament\Resources\Resource;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Seite einer Instanz (PROCESSES.md §7.7, §12): Zustand und Fortschritt, Vorschau, Protokoll, Abbrechen und Fortsetzen.
+ * Ohne Liste; die Instanzen stehen je Lauf auf dessen Seite. Sehen darf die startende Person und wer die Läufe der App
+ * verwaltet (ProcessInstancePolicy); eine fremde Instanz endet in 404.
+ */
+class ProcessInstanceResource extends Resource
+{
+    use LocalizedTitleCase;
+
+    protected static ?string $model = ProcessInstance::class;
+
+    protected static ?string $slug = 'process-instances';
+
+    protected static ?string $recordRouteKeyName = 'uuid';
+
+    protected static bool $shouldRegisterNavigation = false;
+
+    public static function getModelLabel(): string
+    {
+        return __('processes.ui.instance');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('processes.ui.instances');
+    }
+
+    public static function getRecordTitle(?Model $record): string
+    {
+        return $record instanceof ProcessInstance ? (string) ($record->process_definition?->displayName() ?? '–') : '';
+    }
+
+    /** Eigene Instanzen und die der Apps, deren Läufe die Person verwaltet (Nr. 60). */
+    public static function getEloquentQuery(): Builder
+    {
+        $user = auth()->user();
+        $query = parent::getEloquentQuery()->with(['process_definition', 'process_version', 'user']);
+
+        if (! $user instanceof User) {
+            return $query->whereKey([]);
+        }
+
+        if (AppPermissions::can($user, ProcessPermissions::MANAGE, null)) {
+            return $query;
+        }
+
+        $apps = AppPermissions::appIds($user, ProcessPermissions::MANAGE);
+
+        return $query->where(static fn (Builder $query): Builder => $query->where('user_id', $user->id)->orWhereIn('app_id', $apps));
+    }
+
+    /** Ohne eigene Liste: Brotkrumen und „Zurück“ führen zu den Läufen. */
+    public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
+    {
+        return ProcessDefinitionResource::getUrl('index', isAbsolute: $isAbsolute, panel: $panel);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'view' => ViewProcessInstance::route('/{record}'),
+        ];
+    }
+}

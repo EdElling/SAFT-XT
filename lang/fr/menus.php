@@ -77,6 +77,8 @@ return [
         'admin.operations.activity_log' => 'Journal des modifications',
         'admin.operations.system_log' => 'Journal système',
         'data' => 'Données',
+        'automation' => 'Automatisation',
+        'automation.runs' => 'Traitements',
         'data.model' => 'Modèle de données',
     ],
     'delete_children' => 'Les entrées enfants seront également supprimées.',

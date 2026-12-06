@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\ProcessDefinitions\RelationManagers;
+
+use App\Filament\Resources\ProcessDefinitions\Tables\ProcessDefinitionsTable;
+use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
+use App\Models\ProcessInstance;
+use App\Models\User;
+use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * Instanzen eines Laufs (PROCESSES.md §12): wer die Läufe der App verwaltet, sieht alle, sonst nur die eigenen
+ * (ProcessInstancePolicy). Ein Klick öffnet die Instanzseite.
+ */
+class InstancesRelationManager extends RelationManager
+{
+    protected static string $relationship = 'instances';
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('processes.ui.instances');
+    }
+
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return auth()->user()?->can('view', $ownerRecord) ?? false;
+    }
+
+    public function isReadOnly(): bool
+    {
+        return true;
+    }
+
+    public function table(Table $table): Table
+    {
+        $user = auth()->user();
+        $all = $user instanceof User && $user->can('update', $this->getOwnerRecord());
+
+        return $table
+            ->modifyQueryUsing(static fn (Builder $query): Builder => $query->with('user')
+                ->when(! $all, static fn (Builder $query): Builder => $query->where('user_id', $user?->getAuthIdentifier())))
+            ->defaultSort('id', 'desc')
+            ->recordUrl(static fn (ProcessInstance $record): string => ProcessInstanceResource::getUrl('view', ['record' => $record]))
+            ->columns([
+                TextColumn::make('started_at')->label(__('processes.ui.fields.started'))->dateTime('d.m.Y H:i:s'),
+                TextColumn::make('status')
+                    ->label(__('processes.ui.fields.status'))
+                    ->badge()
+                    ->formatStateUsing(static fn (string $state): string => __('processes.status.'.$state))
+                    ->color(static fn (string $state): string => ProcessDefinitionsTable::color($state)),
+                TextColumn::make('user.name')->label(__('processes.ui.fields.user'))->placeholder('–'),
+                TextColumn::make('process_version.version')->label(__('processes.ui.fields.version')),
+                TextColumn::make('finished_at')->label(__('processes.ui.fields.finished'))->dateTime('d.m.Y H:i:s')->placeholder('–'),
+                TextColumn::make('message')->label(__('processes.ui.fields.message'))->wrap()->placeholder('–'),
+            ])
+            ->filters([
+                SelectFilter::make('status')
+                    ->label(__('processes.ui.fields.status'))
+                    ->options(static fn (): array => collect([...ProcessInstance::OPEN, ProcessInstance::DONE, ProcessInstance::FAILED, ProcessInstance::CANCELLED])
+                        ->mapWithKeys(static fn (string $status): array => [$status => __('processes.status.'.$status)])->all()),
+            ]);
+    }
+}

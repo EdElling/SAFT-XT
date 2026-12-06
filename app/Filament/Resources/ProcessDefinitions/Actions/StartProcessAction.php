@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\ProcessDefinitions\Actions;
+
+use App\Commands\FieldRuleException;
+use App\Exceptions\BusinessRuleException;
+use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
+use App\Models\ProcessDefinition;
+use App\Models\User;
+use App\Processes\ProcessService;
+use App\Processes\ProcessSummary;
+use App\Support\AppLocale;
+use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Field;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\View;
+use Illuminate\Auth\Access\AuthorizationException;
+
+/**
+ * Startdialog eines Laufs (PROCESSES.md §8.5): ein Feld je Parameter der freigegebenen Version, vorbelegt mit den
+ * Vorgaben (ProcessService::defaults()), Start über ProcessService::start(); danach die Instanzseite. Bezeichnung eines
+ * Parameters aus `label` (Text oder {Sprache: Text}), sonst sein Name. Oben steht, was der Lauf tut: Beschreibung und
+ * Zusammenfassung der freigegebenen Version (ProcessSummary).
+ */
+final class StartProcessAction
+{
+    public static function make(): Action
+    {
+        return Action::make('start')
+            ->label(__('processes.ui.actions.start'))
+            ->icon('heroicon-o-play')
+            ->color('primary')
+            ->visible(static fn (ProcessDefinition $record): bool => $record->is_active && $record->current_version !== null
+                && (auth()->user()?->can('start', $record) ?? false))
+            ->tooltip(static fn (ProcessDefinition $record): string => ($open = $record->openInstance()) === null
+                ? __('processes.ui.actions.start')
+                : __('processes.ui.start.blocked', ['open' => $open->startedBy()]))
+            ->modalHeading(static fn (ProcessDefinition $record): string => __('processes.ui.start.heading', ['name' => $record->displayName()]))
+            ->modalSubmitActionLabel(__('processes.ui.actions.start'))
+            ->schema(static fn (ProcessDefinition $record): array => self::fields($record))
+            ->fillForm(static fn (ProcessDefinition $record): array => app(ProcessService::class)->defaults(self::specs($record)))
+            ->action(static function (array $data, ProcessDefinition $record, Action $action): void {
+                $user = auth()->user();
+                abort_unless($user instanceof User, 403);
+
+                try {
+                    $instance = app(ProcessService::class)->start($record, $data, $user);
+                } catch (FieldRuleException $e) {
+                    Notification::make()->danger()->title($e->getMessage())->send();
+                    $action->halt();
+
+                    return;
+                } catch (BusinessRuleException|AuthorizationException $e) {
+                    $open = $e instanceof BusinessRuleException && $e->errorCode === 'processes.already_running' ? $record->openInstance() : null;
+
+                    Notification::make()->danger()->title($e->getMessage())->persistent()
+                        ->actions($open !== null && $user->can('view', $open) ? [
+                            Action::make('open_instance')->label(__('processes.ui.actions.open_instance'))
+                                ->url(ProcessInstanceResource::getUrl('view', ['record' => $open])),
+                        ] : [])
+                        ->send();
+
+                    return;
+                }
+
+                $action->redirect(ProcessInstanceResource::getUrl('view', ['record' => $instance]));
+            });
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function specs(ProcessDefinition $definition): array
+    {
+        return array_values(array_filter((array) ($definition->currentVersion()?->document()['params'] ?? []), 'is_array'));
+    }
+
+    /** @return list<Component|Field|Text> */
+    private static function fields(ProcessDefinition $definition): array
+    {
+        $what = Section::make(__('processes.ui.start.what'))->compact()->schema([
+            View::make('filament.processes.summary')->viewData([
+                'lines' => app(ProcessSummary::class)->lines(
+                    $definition->currentVersion()?->document() ?? [],
+                    $definition->getTranslation('description', app()->getLocale()) ?: null,
+                ),
+            ]),
+        ]);
+        $specs = self::specs($definition);
+
+        if ($specs === []) {
+            return [$what, Text::make(__('processes.ui.start.no_params'))->color('gray')];
+        }
+
+        return [$what, ...array_map(static function (array $spec): Field {
+            $name = (string) $spec['name'];
+            $label = self::label($spec['label'] ?? null) ?? $name;
+            $required = (bool) ($spec['required'] ?? false);
+
+            return match ($spec['type'] ?? null) {
+                'date' => DatePicker::make($name)->label($label)->required($required),
+                'number' => TextInput::make($name)->label($label)->numeric()->required($required),
+                'boolean' => Toggle::make($name)->label($label),
+                default => TextInput::make($name)->label($label)->maxLength(255)->required($required),
+            };
+        }, $specs)];
+    }
+
+    private static function label(mixed $label): ?string
+    {
+        if (is_string($label) && $label !== '') {
+            return $label;
+        }
+
+        return is_array($label) && $label !== [] ? (string) AppLocale::pick($label) : null;
+    }
+}

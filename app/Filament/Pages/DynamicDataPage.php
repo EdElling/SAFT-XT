@@ -38,6 +38,7 @@ use App\Models\DynamicRecord;
 use App\Models\User;
 use App\Plugins\Api\DataAction;
 use App\Plugins\PluginRegistry;
+use App\Processes\ProcessHitsFilter;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -110,6 +111,10 @@ class DynamicDataPage extends Page implements HasTable
     #[Url(as: 'where')]
     public ?string $where = null;
 
+    /** Vorübergehende Ansicht der Treffer eines Laufs (?process=<uuid>, eingefrorene Trefferliste, Nr. 52); geprüft beim Öffnen. */
+    #[Url(as: 'process')]
+    public ?string $processInstance = null;
+
     /** Meldung, wenn die externe Datenbank einer angebundenen Tabelle nicht erreichbar ist. */
     #[Locked]
     public ?string $unavailable = null;
@@ -134,12 +139,14 @@ class DynamicDataPage extends Page implements HasTable
      * @param  int|null  $bulk  Kopf einer Sammelaktion: öffnet die Liste als vorübergehende Ansicht mit ihren Datensätzen
      * @param  string|null  $where  Auswahl (Formel im Kontext „Auswahl“): öffnet die Liste als vorübergehende Ansicht mit
      *                              ihren Treffern (Sprunglink, Nr. 52)
+     * @param  string|null  $process  Instanz eines Laufs (UUID): öffnet die Liste als vorübergehende Ansicht mit ihrer
+     *                                eingefrorenen Trefferliste
      */
-    public static function urlFor(string $table, int|string|null $record = null, ?int $viewId = null, ?int $bulk = null, ?string $where = null): string
+    public static function urlFor(string $table, int|string|null $record = null, ?int $viewId = null, ?int $bulk = null, ?string $where = null, ?string $process = null): string
     {
         $selection = $record === null ? null : CascadePath::formatKey($record);
 
-        return static::getUrl(array_filter(['table' => $table, 'view' => $viewId, 'sel' => $selection, 'bulk' => $bulk, 'where' => $where], fn ($v) => $v !== null));
+        return static::getUrl(array_filter(['table' => $table, 'view' => $viewId, 'sel' => $selection, 'bulk' => $bulk, 'where' => $where, 'process' => $process], fn ($v) => $v !== null));
     }
 
     protected function rememberedTableUrl(): string
@@ -176,7 +183,7 @@ class DynamicDataPage extends Page implements HasTable
     private function openTableView(CustomTable $customTable): void
     {
         if ($this->bulkHead === null) {
-            $this->openSelectionView($customTable);
+            $this->processInstance === null ? $this->openSelectionView($customTable) : $this->openProcessView($customTable);
 
             return;
         }
@@ -231,10 +238,29 @@ class DynamicDataPage extends Page implements HasTable
         $this->startTransientTableView(['filters' => SelectionFilter::state($selection->formula)]);
     }
 
+    /**
+     * Mit ?process=<uuid> die eingefrorene Trefferliste einer Instanz als vorübergehende Ansicht zeigen (Sprunglink für
+     * gemischte und nur-PHP-Auswahlen, Nr. 52). Eine fremde, unbekannte oder nicht passende Instanz wird gemeldet.
+     */
+    private function openProcessView(CustomTable $customTable): void
+    {
+        $instance = ProcessHitsFilter::instance($customTable, (string) $this->processInstance);
+
+        if ($instance === null) {
+            $this->processInstance = null;
+            $this->restoreRememberedTableState();
+            Notification::make()->warning()->title(__('processes.ui.filter.missing'))->send();
+
+            return;
+        }
+
+        $this->startTransientTableView(['filters' => ProcessHitsFilter::state($instance)]);
+    }
+
     /** Das ✕ am Kärtchen der Sammeländerung oder der Auswahl beendet die vorübergehende Ansicht, statt den Filter nur zu leeren. */
     public function removeTableFilter(string $filterName, ?string $field = null, bool $isRemovingAllFilters = false): void
     {
-        if ($this->transientTableView && in_array($filterName, [BulkChangeFilter::NAME, SelectionFilter::NAME], true)) {
+        if ($this->transientTableView && in_array($filterName, [BulkChangeFilter::NAME, SelectionFilter::NAME, ProcessHitsFilter::NAME], true)) {
             $this->endTransientTableView();
 
             return;
@@ -418,6 +444,8 @@ class DynamicDataPage extends Page implements HasTable
                 ...($external ? [] : [BulkChangeFilter::make($customTable)]),
                 // Nr. 52: Treffer einer Auswahl, nur als vorübergehende Ansicht über ?where=<Formel> (Sprunglink).
                 SelectionFilter::make($customTable),
+                // Nr. 52: eingefrorene Treffer eines Laufs, nur als vorübergehende Ansicht über ?process=<uuid>.
+                ...($external ? [] : [ProcessHitsFilter::make($customTable)]),
             ])
             // Zwei Spalten, Bezeichnung neben der Eingabe, Systemspalten eingeklappt am Ende; breiter als Filaments
             // grösste Stufe (86 statt 80 rem, Regel in PanelAppearance), damit auch zwei Datumsfelder nebeneinander passen.

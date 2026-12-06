@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\ProcessInstances\Pages;
+
+use App\Filament\Concerns\LimitsFormWidth;
+use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
+use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
+use App\Livewire\ProcessInstanceMonitor;
+use App\Livewire\ProcessStepsTable;
+use App\Models\ProcessInstance;
+use App\Support\AppLocale;
+use Filament\Actions\Action;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Components\Livewire;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+
+/** Eine Instanz: Zustand, Fortschritt und Vorschau (ProcessInstanceMonitor), Protokoll, Angaben. */
+class ViewProcessInstance extends ViewRecord
+{
+    use LimitsFormWidth;
+
+    protected static string $resource = ProcessInstanceResource::class;
+
+    public function getTitle(): string
+    {
+        $record = $this->getRecord();
+
+        return $record instanceof ProcessInstance ? __('processes.ui.instance_title', ['name' => $record->process_definition?->displayName() ?? '–']) : parent::getTitle();
+    }
+
+    /** @return list<Action> */
+    protected function getHeaderActions(): array
+    {
+        $definition = $this->getRecord() instanceof ProcessInstance ? $this->getRecord()->process_definition : null;
+
+        return $definition === null ? [] : [
+            Action::make('definition')
+                ->label(__('processes.ui.actions.open_definition'))
+                ->icon('heroicon-o-arrow-left')
+                ->color('gray')
+                ->visible(auth()->user()?->can('view', $definition) ?? false)
+                ->url(ProcessDefinitionResource::getUrl(auth()->user()?->can('update', $definition) ? 'edit' : 'view', ['record' => $definition])),
+        ];
+    }
+
+    public function infolist(Schema $schema): Schema
+    {
+        return $schema->columns(1)->components([
+            Livewire::make(ProcessInstanceMonitor::class, fn (ProcessInstance $record): array => ['instanceId' => $record->id])->key('process-monitor'),
+            Section::make(__('processes.ui.sections.protocol'))->schema([
+                Livewire::make(ProcessStepsTable::class, fn (ProcessInstance $record): array => ['instanceId' => $record->id])->key('process-steps'),
+            ]),
+            Section::make(__('processes.ui.sections.details'))->columns(2)->collapsible()->schema([
+                TextEntry::make('user.name')->label(__('processes.ui.fields.user'))->placeholder('–'),
+                TextEntry::make('process_version.version')->label(__('processes.ui.fields.version'))->placeholder('–'),
+                TextEntry::make('started_at')->label(__('processes.ui.fields.started'))
+                    ->state(fn (ProcessInstance $record): ?string => AppLocale::dateTime($record->started_at))->placeholder('–'),
+                TextEntry::make('finished_at')->label(__('processes.ui.fields.finished'))
+                    ->state(fn (ProcessInstance $record): ?string => AppLocale::dateTime($record->finished_at))->placeholder('–'),
+                TextEntry::make('params')->label(__('processes.ui.fields.params'))->columnSpanFull()
+                    ->state(fn (ProcessInstance $record): string => self::params($record))->placeholder('–'),
+            ]),
+        ]);
+    }
+
+    private static function params(ProcessInstance $record): string
+    {
+        $params = (array) ($record->params ?? []);
+
+        return implode(' · ', array_map(static fn (string $name, mixed $value): string => $name.': '.($value === null || $value === '' ? '–' : (is_scalar($value) ? (string) $value : '…')), array_keys($params), $params));
+    }
+}

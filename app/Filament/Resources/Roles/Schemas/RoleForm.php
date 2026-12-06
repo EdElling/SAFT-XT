@@ -13,6 +13,7 @@ use App\Filament\Support\AppSelect;
 use App\Models\App;
 use App\Models\CustomTable;
 use App\Models\Menu;
+use App\Models\ProcessDefinition;
 use App\Models\Role;
 use App\Models\User;
 use App\Plugins\PluginRegistry;
@@ -38,7 +39,7 @@ class RoleForm
 {
     /** Bereiche der Funktionsrechte; der Schlüssel der Sprachdatei ersetzt Punkte durch Unterstriche. */
     /** Bereiche der allgemeinen Rechte von SAFT selbst (ohne data.* und ohne Plugins). */
-    public const array RESOURCES = ['users', 'roles', 'menus', 'activity_log', 'identity_providers', 'settings.auth', 'settings.app', 'widgets', 'custom_tables', 'database_connections', 'table_connector', 'reports', 'report_links', 'documents', 'tasks', 'work', 'plugins', 'apps', 'help', 'system_log'];
+    public const array RESOURCES = ['users', 'roles', 'menus', 'activity_log', 'identity_providers', 'settings.auth', 'settings.app', 'widgets', 'custom_tables', 'database_connections', 'table_connector', 'reports', 'report_links', 'documents', 'tasks', 'work', 'plugins', 'apps', 'help', 'system_log', 'processes'];
 
     /**
      * Rolle (mit App) oder Profil (ohne App, Nr. 35). Seit B-220 entscheidet nicht mehr die App-Auswahl, was entsteht:
@@ -399,6 +400,15 @@ class RoleForm
 
     public static function label(string $permission): string
     {
+        // Recht je Lauf (B-142 P1a.2): „Lauf starten: Mahnlauf“.
+        if (str_starts_with($permission, ProcessDefinition::RUN_PERMISSION_PREFIX)) {
+            $key = Str::after($permission, ProcessDefinition::RUN_PERMISSION_PREFIX);
+            $names = once(static fn (): array => ProcessDefinition::query()->get(['key', 'name'])
+                ->mapWithKeys(static fn (ProcessDefinition $definition): array => [$definition->key => $definition->displayName()])->all());
+
+            return __('processes.ui.permissions.run', ['name' => $names[$key] ?? $key]);
+        }
+
         if (($plugin = app(PluginRegistry::class)->forPermission($permission)) !== null) {
             return $plugin->label().': '.($plugin->permissions()[Str::after($permission, $plugin->id().'.')] ?? $permission);
         }

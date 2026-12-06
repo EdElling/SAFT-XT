@@ -77,6 +77,8 @@ return [
         'admin.operations.activity_log' => 'Activity log',
         'admin.operations.system_log' => 'System log',
         'data' => 'Data',
+        'automation' => 'Automation',
+        'automation.runs' => 'Runs',
         'data.model' => 'Data model',
     ],
     'delete_children' => 'Child entries are deleted as well.',

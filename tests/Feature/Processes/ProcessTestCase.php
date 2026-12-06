@@ -42,7 +42,7 @@ abstract class ProcessTestCase extends DynamicDataTestCase
 
         $this->service()->createTable(['name' => 'rechnungen', 'label' => 'Rechnungen'], [
             ['name' => 'nummer', 'label' => 'Nummer', 'type' => 'string'],
-            ['name' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => ['options' => [['value' => 'offen'], ['value' => 'bezahlt']]]],
+            ['name' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => ['options' => [['value' => 'offen', 'label' => ['de' => 'Noch offen', 'en' => 'Open']], ['value' => 'bezahlt']]]],
             ['name' => 'faellig_am', 'label' => 'Fällig am', 'type' => 'date'],
             ['name' => 'mahnstufe', 'label' => 'Mahnstufe', 'type' => 'integer'],
             ['name' => 'gebuehr', 'label' => 'Gebühr', 'type' => 'decimal', 'options' => ['precision' => 10, 'scale' => 2]],

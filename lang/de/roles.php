@@ -7,6 +7,7 @@ return [
     'plural' => 'Rollen',
     'resources' => [
         'system_log' => 'Systemprotokoll',
+        'processes' => 'Prozesse',
         'users' => 'Benutzer',
         'roles' => 'Rollen',
         'menus' => 'Menüs',

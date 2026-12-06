@@ -6,6 +6,7 @@ namespace App\Apps;
 
 use App\DynamicData\DataPermissions;
 use App\Models\CustomTable;
+use App\Models\ProcessDefinition;
 use App\Models\User;
 use App\Plugins\PluginRegistry;
 use Illuminate\Support\Collection;
@@ -19,7 +20,8 @@ use Illuminate\Support\Str;
  * - Profil (Rolle ohne App): nur die zentrale Verwaltung (Recht über ein Profil), keine Datenrechte (Nr. 35).
  * - Rolle der App X: App-Rechte und persönliche Rechte, Rechte von Plugins der App X (von Plugins ohne App nur zentral,
  *   weil Plugins ihre Rechte plattformweit prüfen), Datenrechte auf Tabellen von X, auf freigegebene Tabellen anderer
- *   Apps nur „Anzeigen“. Nie Systemrechte – auch nicht zentral; sie wirken nur über ein Profil.
+ *   Apps nur „Anzeigen“, das Recht je Lauf (processes.run.<key>) nur für Läufe von X. Nie Systemrechte – auch nicht
+ *   zentral; sie wirken nur über ein Profil.
  *
  * Rollenformular, Prüfung beim Speichern und Kopieren nutzen diese Klasse; Entfernen ist immer erlaubt.
  */
@@ -87,6 +89,13 @@ final class GrantablePermissions
             $own = app(PluginApps::class)->appIdFor($plugin);
 
             return $own === $appId || ($own === null && $central);
+        }
+
+        // Recht je Lauf (B-142 P1a.2): nur für Läufe dieser App.
+        if (str_starts_with($permission, ProcessDefinition::RUN_PERMISSION_PREFIX)) {
+            $own = ProcessDefinition::query()->where('key', Str::after($permission, ProcessDefinition::RUN_PERMISSION_PREFIX))->value('app_id');
+
+            return $own !== null && (int) $own === $appId;
         }
 
         return in_array(PermissionScopes::of($permission), [PermissionScope::App, PermissionScope::Personal], true);

@@ -69,8 +69,10 @@ final class ProcessService
             // Höchstens eine offene Instanz je Definition (§8.4): die Definition sperren, dann prüfen.
             ProcessDefinition::query()->whereKey($definition->id)->lockForUpdate()->first();
 
-            if ($definition->hasOpenInstance()) {
-                throw new BusinessRuleException(__('processes.errors.already_running', ['name' => $definition->displayName()]), 'processes.already_running');
+            $open = $definition->openInstance();
+
+            if ($open !== null) {
+                throw new BusinessRuleException(__('processes.errors.already_running', ['name' => $definition->displayName(), 'open' => $open->startedBy()]), 'processes.already_running');
             }
 
             return ProcessInstance::query()->create([
@@ -117,6 +119,30 @@ final class ProcessService
             'status' => ProcessInstance::RUNNING,
             'position' => ['index' => (int) ($position['index'] ?? 0) + 1, 'hit' => 0],
         ]);
+
+        return $this->drive($instance, $user);
+    }
+
+    /**
+     * Angehaltene Instanz fortsetzen (§7.7), z. B. nach einem Fehler mit `on_error: pause`. Ist eine Grenze ausgeschöpft,
+     * hielte sie sofort wieder an: dann abbrechen und mit höherer Grenze neu starten.
+     *
+     * @throws AuthorizationException|BusinessRuleException
+     */
+    public function resume(ProcessInstance $instance, User $user): ProcessInstance
+    {
+        $this->authorizeControl($instance, $user);
+        $instance->refresh();
+
+        if ($instance->status !== ProcessInstance::PAUSED) {
+            throw new BusinessRuleException(__('processes.errors.not_paused'), 'processes.not_paused');
+        }
+
+        if ($instance->stoppedByLimit()) {
+            throw new BusinessRuleException(__('processes.errors.limit_paused'), 'processes.limit_paused');
+        }
+
+        $instance->update(['status' => ProcessInstance::RUNNING, 'message' => null]);
 
         return $this->drive($instance, $user);
     }
@@ -184,6 +210,38 @@ final class ProcessService
         $model = DynamicRecord::forTable($table);
 
         return $model->newQuery()->whereIn($model->getKeyName(), $ids)->pluck($model->getKeyName())->map(static fn (mixed $id): string => (string) $id)->all();
+    }
+
+    /**
+     * Vorgaben der Parameter für den Startdialog (Name => Wert); eine Vorgabe, die sich nicht rechnen lässt, bleibt leer.
+     *
+     * @param  list<array<string, mixed>>  $specs
+     * @return array<string, mixed>
+     */
+    public function defaults(array $specs): array
+    {
+        $moment = CarbonImmutable::now();
+        $values = [];
+
+        foreach ($specs as $spec) {
+            $name = (string) ($spec['name'] ?? '');
+
+            try {
+                $values[$name] = isset($spec['default']) ? $this->expressions->constant((string) $spec['default'], (string) ($spec['type'] ?? ''), new ProcessScope, $moment) : null;
+            } catch (FormulaException) {
+                $values[$name] = null;
+            }
+
+            if ($values[$name] instanceof \DateTimeInterface) {
+                $values[$name] = $values[$name]->format('Y-m-d');
+            }
+
+            if (($spec['type'] ?? null) === 'boolean') {
+                $values[$name] = (bool) $values[$name];
+            }
+        }
+
+        return $values;
     }
 
     /**

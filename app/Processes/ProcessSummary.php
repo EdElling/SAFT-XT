@@ -1,0 +1,262 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Processes;
+
+use App\DynamicData\CustomTableLookup;
+use App\DynamicData\Schema\FieldType;
+use App\Models\CustomField;
+use App\Support\Translations;
+
+/**
+ * Zusammenfassung einer Definition in Sätzen, ohne KI (PROCESSES.md §12): je Block ein Satz, eingerückt nach
+ * Verschachtelung. Läuft auch auf ungültigen Entwürfen; was sich nicht lesen lässt, fällt weg. Zuerst steht die
+ * Beschreibung der Definition; die Bedingung der Auswahl folgt nur als eingeklappte „Genaue Bedingung“ (`detail`).
+ * Feste Werte erscheinen im Klartext (Auswahlwerte mit Bezeichnung, Parameter mit ihrer Bezeichnung, today() als
+ * „heute“), andere Formeln, wie sie geschrieben sind.
+ */
+final class ProcessSummary
+{
+    /** @var array<string, string> Name => Bezeichnung der Parameter der gerade beschriebenen Definition */
+    private array $params = [];
+
+    public function __construct(private readonly CustomTableLookup $lookup) {}
+
+    /**
+     * @param  array<string, mixed>  $document
+     * @return list<array{depth: int, text: string, detail?: string}>
+     */
+    public function lines(array $document, ?string $description = null): array
+    {
+        $lines = [];
+        $params = array_values(array_filter((array) ($document['params'] ?? []), 'is_array'));
+        $this->params = [];
+
+        foreach ($params as $param) {
+            if (is_string($param['name'] ?? null)) {
+                $this->params[$param['name']] = Translations::pick(is_array($param['label'] ?? null) || is_string($param['label'] ?? null) ? $param['label'] : null, $param['name']);
+            }
+        }
+
+        if (filled($description)) {
+            $lines[] = ['depth' => 0, 'text' => trim((string) $description)];
+        }
+
+        if ($params !== []) {
+            $lines[] = ['depth' => 0, 'text' => __('processes.summary.params', ['params' => implode(', ', array_map($this->param(...), $params))])];
+        }
+
+        $this->blocks((array) ($document['steps'] ?? []), 0, null, $lines);
+        $limits = (array) ($document['limits'] ?? []);
+
+        foreach (['max_records' => 'records', 'max_notifications' => 'notifications'] as $key => $kind) {
+            if (isset($limits[$key]) && is_numeric($limits[$key])) {
+                $lines[] = ['depth' => 0, 'text' => __('processes.summary.limit.'.$kind, ['limit' => (int) $limits[$key]])];
+            }
+        }
+
+        return $lines;
+    }
+
+    /**
+     * @param  array<mixed>  $blocks
+     * @param  list<array{depth: int, text: string, detail?: string}>  $lines
+     */
+    private function blocks(array $blocks, int $depth, ?string $hitTable, array &$lines): void
+    {
+        foreach ($blocks as $block) {
+            if (! is_array($block)) {
+                continue;
+            }
+
+            $text = $this->sentence($block, $hitTable);
+
+            if ($text === null) {
+                continue;
+            }
+
+            $where = trim((string) ($block['where'] ?? ''));
+            $lines[] = ($block['block'] ?? null) === ProcessFormat::SELECT && $where !== ''
+                ? ['depth' => $depth, 'text' => $text, 'detail' => $where]
+                : ['depth' => $depth, 'text' => $text];
+
+            if (($block['block'] ?? null) === ProcessFormat::SELECT && is_string($block['table'] ?? null)) {
+                $hitTable = $block['table'];
+            }
+
+            if (($block['block'] ?? null) === ProcessFormat::FOREACH) {
+                $this->blocks((array) ($block['do'] ?? []), $depth + 1, $hitTable, $lines);
+            }
+
+            if (($block['block'] ?? null) === ProcessFormat::IF) {
+                $this->blocks((array) ($block['then'] ?? []), $depth + 1, $hitTable, $lines);
+
+                if (is_array($block['else'] ?? null) && $block['else'] !== []) {
+                    $lines[] = ['depth' => $depth, 'text' => (string) __('processes.summary.else')];
+                    $this->blocks($block['else'], $depth + 1, $hitTable, $lines);
+                }
+            }
+        }
+    }
+
+    /** @param  array<mixed>  $block */
+    private function sentence(array $block, ?string $hitTable): ?string
+    {
+        return match ($block['block'] ?? null) {
+            ProcessFormat::SELECT => $this->select($block),
+            ProcessFormat::PREVIEW => (string) __('processes.summary.preview', ['fields' => $this->fields($block['show'] ?? [], $hitTable)]),
+            ProcessFormat::FOREACH => (string) __('processes.summary.foreach'),
+            ProcessFormat::IF => (string) __('processes.summary.if', ['condition' => (string) ($block['condition'] ?? '')]),
+            ProcessFormat::COMMAND => $this->command($block, $hitTable),
+            default => null,
+        };
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function select(array $block): string
+    {
+        $table = $this->table($block['table'] ?? null);
+        $where = trim((string) ($block['where'] ?? ''));
+        $text = __($where === '' ? 'processes.summary.select_all' : 'processes.summary.select', ['table' => $table]);
+        $order = array_filter((array) ($block['order'] ?? []), 'is_string');
+
+        return $order === [] ? $text : $text.' '.__('processes.summary.order', ['fields' => $this->fields($order, is_string($block['table'] ?? null) ? $block['table'] : null)]);
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function command(array $block, ?string $hitTable): ?string
+    {
+        $command = $block['command'] ?? null;
+
+        if (! is_string($command)) {
+            return null;
+        }
+
+        if ($command === 'notify') {
+            $to = (array) ($block['to'] ?? []);
+            $recipients = array_filter([
+                ($to['starter'] ?? false) ? __('processes.summary.to.starter') : null,
+                isset($to['role']) ? __('processes.summary.to.role', ['role' => (string) $to['role']]) : null,
+                isset($to['user']) ? __('processes.summary.to.user', ['user' => (string) $to['user']]) : null,
+            ]);
+
+            return __('processes.summary.notify', ['to' => implode(', ', $recipients) ?: '–']);
+        }
+
+        $table = is_string($block['table'] ?? null) ? $block['table'] : null;
+        $onHit = $command !== 'record.create' && ($table === null || $table === $hitTable) && ! isset($block['record']);
+        $values = is_array($block['values'] ?? null) ? $block['values'] : [];
+        $key = $onHit ? 'hit' : 'other';
+
+        return match ($command) {
+            'record.create' => __('processes.summary.create', ['table' => $this->table($table), 'fields' => $this->values($values, $table)]),
+            'record.update' => __('processes.summary.update.'.$key, ['table' => $this->table($table), 'fields' => $this->values($values, $table ?? $hitTable)]),
+            'record.delete' => __('processes.summary.delete.'.$key, ['table' => $this->table($table)]),
+            'record.restore' => __('processes.summary.restore.'.$key, ['table' => $this->table($table)]),
+            default => __('processes.summary.command', ['command' => $command]),
+        };
+    }
+
+    /** @param  array<string, mixed>  $param */
+    private function param(array $param): string
+    {
+        $type = (string) ($param['type'] ?? '');
+        $name = (string) ($param['name'] ?? '?');
+        $text = '„'.($this->params[$name] ?? $name).'“ ('.(in_array($type, ProcessFormat::PARAM_TYPES, true) ? __('processes.ui.param_types.'.$type) : $type);
+        $default = $param['default'] ?? null;
+
+        return $text.(is_scalar($default) ? ', '.__('processes.summary.default', ['default' => $this->value((string) $default, null)]) : '').')';
+    }
+
+    /**
+     * Feld und Wert je Eintrag von `values`: „Status“ auf „In Bearbeitung“.
+     *
+     * @param  array<mixed>  $values  Feld => Formel
+     */
+    private function values(array $values, ?string $table): string
+    {
+        $parts = [];
+
+        foreach ($values as $name => $formula) {
+            $field = $this->fields([(string) $name], $table);
+            $parts[] = is_scalar($formula) || $formula === null
+                ? __('processes.summary.value', ['field' => $field, 'value' => $this->value((string) $formula, $this->field($table, (string) $name))])
+                : $field;
+        }
+
+        return $parts === [] ? '–' : implode(', ', $parts);
+    }
+
+    /**
+     * Formel als Klartext, wenn sie ein fester Wert ist: Text (bei Auswahlfeldern die Bezeichnung), Zahl, ja/nein, leer,
+     * Parameter, heute/jetzt. Sonst die Formel selbst.
+     */
+    private function value(string $formula, ?CustomField $field): string
+    {
+        $formula = trim($formula);
+
+        if (preg_match("/^'((?:[^']|'')*)'$/s", $formula, $m) === 1) {
+            return '„'.$this->choice(str_replace("''", "'", $m[1]), $field).'“';
+        }
+
+        if (preg_match('/^param\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)$/', $formula, $m) === 1) {
+            return __('processes.summary.param_value', ['param' => $this->params[$m[1]] ?? $m[1]]);
+        }
+
+        return match (strtolower($formula)) {
+            '' , 'null' => (string) __('processes.summary.empty'),
+            'true' => (string) __('processes.summary.yes'),
+            'false' => (string) __('processes.summary.no'),
+            'today()' => (string) __('processes.summary.today'),
+            'now()' => (string) __('processes.summary.now'),
+            default => is_numeric($formula) ? $formula : __('processes.summary.formula', ['formula' => $formula]),
+        };
+    }
+
+    /** Bezeichnung eines Auswahlwerts, sonst der Wert. */
+    private function choice(string $value, ?CustomField $field): string
+    {
+        if ($field === null || $field->type !== FieldType::Select) {
+            return $value;
+        }
+
+        foreach ((array) ($field->optionsArray()['options'] ?? []) as $option) {
+            if (is_array($option) && (string) ($option['value'] ?? '') === $value) {
+                $label = $option['label'] ?? null;
+
+                return Translations::pick(is_array($label) || is_string($label) ? $label : null, $value);
+            }
+        }
+
+        return $value;
+    }
+
+    private function field(?string $table, string $name): ?CustomField
+    {
+        return $table === null ? null : $this->lookup->byName($table)?->fields->firstWhere('name', $name);
+    }
+
+    private function table(mixed $name): string
+    {
+        if (! is_string($name) || $name === '') {
+            return '–';
+        }
+
+        return $this->lookup->byName($name)->label ?? $name;
+    }
+
+    /** Bezeichnungen der Felder, sonst ihre Namen. */
+    private function fields(mixed $names, ?string $table): string
+    {
+        $names = array_values(array_filter((array) $names, 'is_string'));
+
+        if ($names === []) {
+            return '–';
+        }
+
+        $labels = $table === null ? [] : ($this->lookup->byName($table)?->fields->pluck('label', 'name')->all() ?? []);
+
+        return implode(', ', array_map(static fn (string $name): string => '„'.($labels[ltrim($name, '-')] ?? $name).'“', $names));
+    }
+}

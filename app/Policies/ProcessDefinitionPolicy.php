@@ -16,9 +16,10 @@ use App\Processes\ProcessPermissions;
  */
 class ProcessDefinitionPolicy
 {
+    /** Liste „Läufe“: wer verwaltet oder mindestens einen Lauf starten darf. */
     public function viewAny(User $user): bool
     {
-        return AppPermissions::anywhere($user, ProcessPermissions::MANAGE);
+        return ProcessPermissions::seesList($user);
     }
 
     public function view(User $user, ProcessDefinition $definition): bool

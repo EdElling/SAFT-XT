@@ -60,7 +60,7 @@ trait HasAppTabs
         $allowed = $permission === null ? null : ($user instanceof User ? AppPermissions::appIds($user, $permission) : []);
 
         foreach (App::query()->orderBy('sort_order')->orderBy('id')->when($allowed !== null, static fn (Builder $q): Builder => $q->whereKey($allowed))->get() as $app) {
-            $tabs['app-'.$app->id] = Tab::make((string) $app->name.($app->is_active ? '' : ' ('.__('apps.inactive').')'))
+            $tabs['app-'.$app->id] = Tab::make($app->displayName().($app->is_active ? '' : ' ('.__('apps.inactive').')'))
                 ->modifyQueryUsing(static fn (Builder $query): Builder => $query->where($query->qualifyColumn('app_id'), $app->id))
                 ->badge($counts[(string) $app->id] ?? 0);
         }

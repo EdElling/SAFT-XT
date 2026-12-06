@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Models\Menu;
 use App\Navigation\SystemMenus;
 use Illuminate\Database\Seeder;
@@ -77,13 +78,27 @@ class MenuSeeder extends Seeder
     ];
 
     /**
+     * Automatisierung (B-142 P1a.2, PROCESSES.md §12): Hauptpunkt zwischen Auswertungen und Administration, weil auch
+     * Personen, die Läufe nur starten, ihn sehen. Ohne Recht am Eintrag; sichtbar, wenn die Resource es erlaubt.
+     *
+     * @var list<array<string, mixed>>
+     */
+    public const array AUTOMATION_ENTRIES = [
+        ['system_key' => 'automation.runs', 'route' => ProcessDefinitionResource::INDEX_ROUTE, 'icon' => 'heroicon-o-play-circle', 'permission_name' => null, 'sort_order' => 10],
+    ];
+
+    /**
      * Alle Kennungen, die der Seeder vergibt (für den Test der Sprachdateien).
      *
      * @return list<string>
      */
     public static function systemKeys(): array
     {
-        $keys = [SystemMenus::DASHBOARD, SystemMenus::DOCUMENTATION, SystemMenus::REPORTS, SystemMenus::ADMIN];
+        $keys = [SystemMenus::DASHBOARD, SystemMenus::DOCUMENTATION, SystemMenus::REPORTS, SystemMenus::ADMIN, SystemMenus::AUTOMATION];
+
+        foreach (self::AUTOMATION_ENTRIES as $entry) {
+            $keys[] = (string) $entry['system_key'];
+        }
 
         foreach (self::ADMIN_SUBMENUS as $submenu) {
             $keys[] = $submenu['key'];
@@ -120,6 +135,15 @@ class MenuSeeder extends Seeder
             ['parent_id' => null, 'route' => self::REPORTS_ROUTE],
             ['system_key' => SystemMenus::REPORTS, 'label' => null, 'icon' => 'heroicon-o-presentation-chart-bar', 'permission_name' => 'reports.view', 'sort_order' => 800, 'is_active' => true],
         );
+
+        // Automatisierung (Migration 123): Gruppe ohne Icon, Einträge über ihre Seite erkannt.
+        $automation = Menu::query()->whereNull('parent_id')->whereNull('route')->where('system_key', SystemMenus::AUTOMATION)->first() ?? new Menu;
+        $automation->fill(['system_key' => SystemMenus::AUTOMATION, 'label' => null, 'icon' => null, 'route' => null, 'url' => null, 'sort_order' => 850, 'is_active' => true])->save();
+
+        foreach (self::AUTOMATION_ENTRIES as $entry) {
+            $existing = Menu::query()->where('route', $entry['route'])->first();
+            ($existing ?? new Menu)->fill([...$entry, 'parent_id' => $automation->id, 'label' => null, 'is_active' => $existing->is_active ?? true])->save();
+        }
 
         // Gruppe ohne Icon: Filament erlaubt Icons nur an Gruppe ODER Einträgen.
         $admin = Menu::query()->whereNull('parent_id')->whereNull('route')->where('system_key', SystemMenus::ADMIN)->first() ?? new Menu;

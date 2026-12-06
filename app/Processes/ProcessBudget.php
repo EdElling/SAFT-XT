@@ -50,6 +50,18 @@ final class ProcessBudget
         $this->used[$kind] = $used;
     }
 
+    /** Ist eine Grenze ausgeschöpft? Dann hielte ein Fortsetzen sofort wieder an. */
+    public function exhausted(): bool
+    {
+        foreach ($this->limits as $kind => $limit) {
+            if ($limit !== null && ($this->used[$kind] ?? 0) >= $limit) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** @return array<string, int> */
     public function used(): array
     {

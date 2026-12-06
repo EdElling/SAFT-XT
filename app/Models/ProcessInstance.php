@@ -6,7 +6,9 @@ namespace App\Models;
 
 use App\Models\Base\ProcessInstance as BaseProcessInstance;
 use App\Models\Concerns\HasStableKey;
+use App\Processes\ProcessBudget;
 use App\Processes\ProcessFormat;
+use App\Support\AppLocale;
 
 /**
  * Eine Ausführung einer Definition (ARCHITECTURE Nr. 48, 50, PROCESSES.md §7.1): Zustand, Position, Parameter,
@@ -35,6 +37,12 @@ class ProcessInstance extends BaseProcessInstance
 
     /** Herkunft: von Hand gestartet (Startdialog, Saft-Aufruf). */
     public const string MANUAL = 'manual';
+
+    /** Adressen der Oberfläche über die UUID (Resource mit recordRouteKeyName uuid), nicht über die fortlaufende ID. */
+    public function getRouteKeyName(): string
+    {
+        return 'uuid';
+    }
 
     public function run(): string
     {
@@ -68,5 +76,34 @@ class ProcessInstance extends BaseProcessInstance
     public function counter(): array
     {
         return array_map('intval', (array) ($this->counters ?? []));
+    }
+
+    /** Angehalten, weil eine Grenze ausgeschöpft ist: Fortsetzen hielte sofort wieder an (abbrechen, neu starten). */
+    public function stoppedByLimit(): bool
+    {
+        $usage = array_intersect_key($this->counter(), array_flip([ProcessBudget::RECORDS, ProcessBudget::NOTIFICATIONS]));
+
+        return $this->status === self::PAUSED && ProcessBudget::fromLimits((array) ($this->limits ?? []), $usage)->exhausted();
+    }
+
+    /**
+     * Wer die Instanz wann gestartet hat und ihr Zustand, für Hinweise an alle, die den Lauf starten dürfen (§8.4): Name,
+     * Zeit und Zustand, nicht Parameter oder Treffer.
+     */
+    public function startedBy(): string
+    {
+        return (string) __('processes.ui.open_by', [
+            'user' => $this->user->name ?? '–',
+            'date' => AppLocale::dateTime($this->started_at) ?? '–',
+            'status' => __('processes.status.'.$this->status),
+        ]);
+    }
+
+    /** Tabelle der Auswahl (Name), sobald select gelaufen ist. */
+    public function hitTable(): ?string
+    {
+        $name = ((array) ($this->variables ?? []))['_table'] ?? null;
+
+        return is_string($name) && $name !== '' ? $name : null;
     }
 }

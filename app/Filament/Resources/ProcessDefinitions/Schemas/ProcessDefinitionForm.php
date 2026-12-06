@@ -1,0 +1,195 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\ProcessDefinitions\Schemas;
+
+use App\DynamicData\CustomTableLookup;
+use App\Filament\Support\AppSelect;
+use App\Filament\Support\TranslatableInputs;
+use App\Models\ProcessDefinition;
+use App\Processes\DeclaredEffect;
+use App\Processes\ProcessFormat;
+use App\Processes\ProcessPermissions;
+use App\Processes\ProcessSummary;
+use App\Processes\ProcessValidator;
+use App\Support\Translations;
+use Closure;
+use Filament\Forms\Components\CodeEditor;
+use Filament\Forms\Components\CodeEditor\Enums\Language;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Validation\Rule;
+
+/**
+ * Formular eines Laufs (PROCESSES.md §12): Angaben der Definition und das JSON `saft-process/1` (kein Blockeditor bis
+ * P5), darunter live das Prüfergebnis mit Pfaden, die Zusammenfassung in Sätzen und die deklarierte Wirkung. Ein
+ * ungültiger Entwurf lässt sich speichern; freigeben lässt sich nur ein gültiger.
+ */
+class ProcessDefinitionForm
+{
+    private const int DEBOUNCE_MS = 800;
+
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema->columns(1)->components([
+            Section::make(__('processes.ui.sections.definition'))->columns(2)->schema([
+                AppSelect::make(permission: ProcessPermissions::MANAGE)->disabledOn('edit')->dehydrated(fn (string $operation): bool => $operation === 'create'),
+                TextInput::make('key')
+                    ->label(__('processes.ui.fields.key'))
+                    ->helperText(__('processes.ui.fields.key_help'))
+                    ->required()
+                    ->maxLength(64)
+                    ->regex(ProcessFormat::NAME_PATTERN)
+                    ->rule(static fn (?ProcessDefinition $record) => Rule::unique('process_definitions', 'key')->ignore($record?->id))
+                    ->disabledOn('edit')
+                    ->dehydrated(fn (string $operation): bool => $operation === 'create'),
+                TranslatableInputs::tabs([
+                    ['name' => 'name', 'label' => __('processes.ui.fields.name'), 'required' => true, 'maxLength' => 120],
+                    ['name' => 'description', 'label' => __('processes.ui.fields.description'), 'multiline' => true, 'maxLength' => 2000],
+                ])->columnSpanFull(),
+                Toggle::make('is_active')
+                    ->label(__('processes.ui.fields.is_active'))
+                    ->helperText(__('processes.ui.fields.is_active_help'))
+                    // Aktiv geht nur mit freigegebener Version; die Freigabe schaltet selbst ein.
+                    ->disabled(static fn (?ProcessDefinition $record): bool => $record?->current_version === null)
+                    ->default(false),
+            ]),
+            Section::make(__('processes.ui.sections.json'))->schema([
+                Text::make(static fn (?ProcessDefinition $record): string => self::versionsText($record))->color('gray'),
+                CodeEditor::make('document')
+                    ->hiddenLabel()
+                    ->language(Language::Json)
+                    ->required()
+                    ->live(debounce: self::DEBOUNCE_MS)
+                    ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
+                        if (self::decode($value)['error'] !== null) {
+                            $fail(__('processes.ui.check.json_invalid', ['message' => (string) self::decode($value)['error']]));
+                        }
+                    }),
+            ]),
+            Section::make(__('processes.ui.sections.check'))->schema([
+                View::make('filament.processes.check')->viewData(static fn (Get $get, ?ProcessDefinition $record): array => self::check($get('document'), $record === null ? $get('app_id') : $record->app_id)),
+            ]),
+            Section::make(__('processes.ui.sections.summary'))->schema([
+                View::make('filament.processes.summary')->viewData(static fn (Get $get): array => ['lines' => self::summary($get('document'), $get('description'))]),
+            ]),
+            Section::make(__('processes.ui.sections.effect'))->schema([
+                Text::make(__('processes.ui.effect_help'))->color('gray'),
+                View::make('filament.processes.effect')->viewData(static fn (Get $get): array => ['entries' => self::effect($get('document'))]),
+            ]),
+        ]);
+    }
+
+    /** Leeres Gerüst beim Anlegen. */
+    public static function template(): string
+    {
+        return self::encode([
+            'format' => ProcessFormat::FORMAT,
+            'kind' => ProcessFormat::RUN,
+            'trigger' => ['on' => 'manual'],
+            'params' => [],
+            'effect' => [],
+            'steps' => [],
+        ]);
+    }
+
+    /** @param  array<string, mixed>  $document */
+    public static function encode(array $document): string
+    {
+        return (string) json_encode($document, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /** @return array{document: array<string, mixed>|null, error: string|null} */
+    public static function decode(mixed $json): array
+    {
+        if (! is_string($json) || trim($json) === '') {
+            return ['document' => null, 'error' => __('processes.ui.check.json_empty')];
+        }
+
+        try {
+            $document = json_decode($json, true, 64, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            return ['document' => null, 'error' => $e->getMessage()];
+        }
+
+        return is_array($document) && ! array_is_list($document)
+            ? ['document' => $document, 'error' => null]
+            : ['document' => null, 'error' => __('processes.ui.check.json_object')];
+    }
+
+    /**
+     * Prüfergebnis für die Ansicht: JSON-Fehler oder Fehler und Warnungen des ProcessValidator mit Pfad.
+     *
+     * @return array{json: string|null, errors: list<array{path: string, code: string, message: string}>, warnings: list<array{path: string, code: string, message: string}>, app: bool}
+     */
+    public static function check(mixed $json, mixed $appId): array
+    {
+        $decoded = self::decode($json);
+
+        if ($decoded['document'] === null || ! is_numeric($appId)) {
+            return ['json' => $decoded['error'], 'errors' => [], 'warnings' => [], 'app' => is_numeric($appId)];
+        }
+
+        $validation = app(ProcessValidator::class)->validate($decoded['document'], (int) $appId);
+
+        return ['json' => null, 'errors' => $validation->errors, 'warnings' => $validation->warnings, 'app' => true];
+    }
+
+    /**
+     * Zusammenfassung, vorne die Beschreibung (Text oder {Sprache: Text}).
+     *
+     * @return list<array{depth: int, text: string, detail?: string}>
+     */
+    public static function summary(mixed $json, mixed $description = null): array
+    {
+        $document = self::decode($json)['document'];
+        $description = is_array($description) || is_string($description) ? Translations::pick($description) : null;
+
+        return $document === null ? [] : app(ProcessSummary::class)->lines($document, $description);
+    }
+
+    /** @return list<array{command: string, table: string|null}> */
+    public static function effect(mixed $json): array
+    {
+        $document = self::decode($json)['document'];
+
+        return $document === null ? [] : DeclaredEffect::fromArray((array) ($document['effect'] ?? []))->toArray();
+    }
+
+    /**
+     * „Datensätze ändern: Rechnungen (record.update)“.
+     *
+     * @param  array{command: string, table: string|null}  $entry
+     */
+    public static function effectLabel(array $entry): string
+    {
+        $key = 'processes.ui.commands.'.str_replace('.', '_', $entry['command']);
+        $command = Lang::has($key) ? __($key) : $entry['command'];
+        $table = $entry['table'] === null ? null : (app(CustomTableLookup::class)->byName($entry['table'])->label ?? $entry['table']);
+
+        return $command.($table === null ? '' : ': '.$table).' ('.$entry['command'].')';
+    }
+
+    /** „Freigegeben: Version 2 · Neueste: Version 3 (Entwurf)“. */
+    public static function versionsText(?ProcessDefinition $record): string
+    {
+        $latest = $record?->latestVersion();
+
+        if ($record === null || $latest === null) {
+            return __('processes.ui.versions.new');
+        }
+
+        $approved = $record->current_version === null ? __('processes.ui.versions.none') : __('processes.ui.versions.approved', ['version' => $record->current_version]);
+
+        return $latest->isApproved()
+            ? __('processes.ui.versions.latest_approved', ['version' => $latest->version])
+            : $approved.' · '.__('processes.ui.versions.draft', ['version' => $latest->version]);
+    }
+}

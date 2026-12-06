@@ -28,6 +28,9 @@ final class SystemMenus
 
     public const string DOCUMENTATION = 'documentation';
 
+    /** Hauptpunkt „Automatisierung“ (ohne App) mit „Läufe“ (B-142 P1a.2), später Regeln und Prozesse. */
+    public const string AUTOMATION = 'automation';
+
     public static function has(string $key): bool
     {
         return isset(self::all(AppLocale::default())[$key]);
