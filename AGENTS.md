@@ -95,8 +95,9 @@ parallel starten: sie teilen die Testdatenbank.
   Releases, in dem sie umgesetzt wird. Geht ein Thema über mehrere Releases, bekommt es je Release ein **Teilthema**
   als Zwischenebene: Titel „B-NNN vX.Y.Z: <Etappen>“, Feld „B-Nummer“ `B-NNN/vX.Y.Z`, Milestone dieses Releases,
   Labels des Dachthemas; darunter hängen genau die Etappen dieses Releases. Das Dachthema bleibt Ort für Konzept und
-  Gesamtstand und steht auf „später“, solange Etappen offen sind (sonst auf dem Milestone seiner letzten Etappe);
-  Etappen ohne Release hängen direkt am Dachthema. Ein Teilthema entsteht bei der Planung des Releases, nicht auf
+  Gesamtstand; solange Etappen offen sind, steht es wie diese auf „später“ (bewusst zurückgestellt) oder bleibt ohne
+  Milestone (noch nicht eingeplant), sonst auf dem Milestone seiner letzten Etappe. Etappen ohne Release hängen
+  direkt am Dachthema. Ein Teilthema entsteht bei der Planung des Releases, nicht auf
   Vorrat, und wird mit seiner letzten Etappe geschlossen. So zeigt jeder Milestone auch mit „Show hierarchy“ nur das,
   was in ihm bearbeitet wird, und die Release-Notes nennen das Teilthema mit seinen Etappen. Liegen alle Etappen
   eines Themas in einem Release, entfällt das Teilthema; das Dachthema trägt dann diesen Milestone.
