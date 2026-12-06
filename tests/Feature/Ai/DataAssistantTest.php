@@ -231,7 +231,9 @@ class DataAssistantTest extends DynamicDataTestCase
         // Protokoll (V11): Aufruf mit Eingabe, Ergebnis mit Dauer und Karte, Runde mit Anzahl Werkzeugaufrufen.
         $result = $session->messages()->where('role', AgentMessage::USER)->get()->last()->blocks[0];
         $this->assertIsInt($result['meta']['ms']);
-        $this->assertSame(['id' => 'c1', 'number' => 0, 'exact' => true], array_intersect_key($result['meta']['card'], ['id' => 1, 'number' => 1, 'exact' => 1]));
+        $card = array_intersect_key($result['meta']['card'], ['id' => 1, 'number' => 1, 'exact' => 1]);
+        ksort($card);
+        $this->assertSame(['exact' => true, 'id' => 'c1', 'number' => 0], $card, 'JSON-Spalte: Schlüsselreihenfolge je Datenbank verschieden.');
         $this->assertSame(1, Activity::query()->where('event', AiUsage::EVENT)->latest('id')->firstOrFail()->attribute_changes['attributes']['werkzeuge']);
 
         // Zwei Anfragen à 1200 + 150 Tokens: Budget überschritten, eine weitere Frage geht nicht mehr.
