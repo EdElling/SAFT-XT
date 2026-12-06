@@ -223,8 +223,8 @@ class AuthAdminTest extends DuskTestCase
             $browser->select($this->field('settings.role_claim'), 'groups')->waitForText('Gruppen-Object-ID', 15);
 
             $roles = $browser->script("return [...document.querySelector('select[id\$=\".role_id\"]').options].map(o => o.text.trim());")[0];
-            // Die Auswahl nennt die App hinter dem Rollennamen (B-186), z. B. „benutzer (System)“.
-            $this->assertNotEmpty(array_filter($roles, static fn (string $role): bool => str_starts_with($role, 'benutzer (')));
+            // Gegliedert in Profile und Rollen mit App (B-220): das Profil „benutzer“ ohne Klammer.
+            $this->assertContains('benutzer', $roles);
             $this->assertEmpty(array_filter($roles, static fn (string $role): bool => str_starts_with($role, 'super-admin')));
 
             $this->clickVisibleButton($browser, 'Zuordnung hinzufügen')->pause(900);
@@ -234,7 +234,7 @@ class AuthAdminTest extends DuskTestCase
                     input.dispatchEvent(new Event('input', {bubbles: true}));
                 });
                 document.querySelectorAll('select[id$=".role_id"]').forEach(select => {
-                    select.value = [...select.options].find(o => o.text.trim().startsWith('benutzer (')).value;
+                    select.value = [...select.options].find(o => o.text.trim() === 'benutzer').value;
                     select.dispatchEvent(new Event('change', {bubbles: true}));
                 });
             JS);
