@@ -16,7 +16,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Führt eine Auswahl aus (ARCHITECTURE Nr. 52): Vorfilter über den Query Builder, Nachfilter mit dem Evaluator auf der
- * vorgefilterten Menge. Liest im Namen der angemeldeten Person – die Grundtabelle über den Zeilen-Scope
+ * vorgefilterten Menge. Eine Auswahl ohne Person (Selection::$asPerson = false, Läufe mit deklarierter Wirkung, Nr. 49)
+ * liest die Grundtabelle ohne Zeilenrechte. Sonst liest sie im Namen der angemeldeten Person – die Grundtabelle über den Zeilen-Scope
  * (RowAccessScope), Pfade und exists() über den Filter je Alias im RowFilterCompiler, Felder des Haupt-Datensatzes im Nachfilter
  * wie die Sammeländerung (ein nicht sichtbarer gilt als leer).
  */
@@ -33,7 +34,11 @@ final class SelectionQuery
      */
     public function query(Selection $selection): Builder
     {
-        return $this->constrain(DynamicRecord::forTable($selection->table)->newQuery(), $selection);
+        $query = DynamicRecord::forTable($selection->table)->newQuery();
+
+        // Ohne Person (gespeicherte Definition mit deklarierter Wirkung, Nr. 49): die ganze Grundtabelle; welche Tabellen
+        // gelesen werden dürfen, hat der ProcessValidator gegen die Deklaration geprüft.
+        return $this->constrain($selection->asPerson ? $query : $query->withoutRowAccess(), $selection);
     }
 
     /**

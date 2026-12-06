@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Commands;
 
 use App\Commands\Schema\SchemaValidator;
+use App\DynamicData\Write\RecordWriter;
 use App\Exceptions\BusinessRuleException;
 use Illuminate\Auth\Access\AuthorizationException;
 use InvalidArgumentException;
@@ -13,11 +14,20 @@ use LogicException;
 /**
  * Führt jeden Befehl aus, gleich woher der Aufruf kommt (ARCHITECTURE Nr. 47, PROCESSES.md §5.3): Eingabe gegen das
  * Eingabeschema prüfen und Vorgaben einsetzen, Rechte prüfen (im Befehl, Nr. 56), ausführen, Ausgabe gegen das
- * Ausgabeschema prüfen. Schreiben über den RecordWriter, Herkunft, Idempotenz und Grenzen kommen mit P1a.2.
+ * Ausgabeschema prüfen.
+ *
+ * Probelauf ($context->trial): Befehle mit TrialMode::Real laufen in RecordWriter::trial() – wirklich geschrieben und
+ * zurückgerollt, afterCommit-Wirkungen verfallen –, Befehle mit TrialMode::Describe beschreiben nur (sie lesen
+ * $context->trial selbst). Grenzen zählt der Befehl über $context->budget; Idempotenz je Treffer hält der ProcessRunner
+ * (process_steps).
  */
 final class CommandExecutor
 {
-    public function __construct(private readonly CommandRegistry $registry, private readonly SchemaValidator $validator) {}
+    public function __construct(
+        private readonly CommandRegistry $registry,
+        private readonly SchemaValidator $validator,
+        private readonly RecordWriter $writer,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $input
@@ -40,7 +50,8 @@ final class CommandExecutor
         }
 
         $command->authorize($input, $context);
-        $result = $command->run($input, $context);
+        $execute = static fn (): CommandResult => $command->run($input, $context);
+        $result = $context->trial && $command->trial() === TrialMode::Real ? $this->writer->trial($execute) : $execute();
         $errors = $this->validator->validate($command->outputSchema(), $result->output);
 
         if ($errors !== []) {

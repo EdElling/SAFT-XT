@@ -25,6 +25,7 @@ return [
         'bulk_records' => 'Modification groupée',
         'app_backup' => 'Sauvegarder l’app',
         'app_restore' => 'Restaurer l’app',
+        'process' => 'Traitement',
     ],
     'export' => [
         'done' => '1 ligne exportée.|:count lignes exportées.',

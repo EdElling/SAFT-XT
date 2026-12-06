@@ -11,6 +11,7 @@ use App\Work\Types\BulkRecordsWork;
 use App\Work\Types\DocumentsWork;
 use App\Work\Types\ExportWork;
 use App\Work\Types\NumberBackfillWork;
+use App\Work\Types\ProcessWork;
 use App\Work\Types\RecomputeWork;
 use App\Work\Types\RecordImportWork;
 use App\Work\Types\SnapshotRefreshWork;
@@ -35,6 +36,7 @@ return [
         AppDesignerReportsWork::class,
         AppBackupWork::class,
         AppRestoreWork::class,
+        ProcessWork::class,
     ],
 
     // Treiber: auto = Browser der startenden Person und Scheduler; queue = ein Queue-Worker (php artisan queue:work)

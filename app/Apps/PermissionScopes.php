@@ -33,6 +33,7 @@ final class PermissionScopes
         'apps.export',
         'apps.upgrade',
         'apps.backup',
+        'processes.',
     ];
 
     /** Systemrechte: betreffen die Installation und wirken nur über ein Profil. */

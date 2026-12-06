@@ -25,6 +25,7 @@ return [
         'bulk_records' => 'Bulk edit',
         'app_backup' => 'Back up app',
         'app_restore' => 'Restore app',
+        'process' => 'Run',
     ],
     'export' => [
         'done' => '1 row exported.|:count rows exported.',

@@ -349,7 +349,7 @@ final class BulkChange
                         ? BulkCalc::shift($current, $change['operator'], (int) $change['operand'], $field->type === FieldType::DateTime)
                         : BulkCalc::calculate($current, $change['operator'], (string) BulkCalc::number($change['operand']), self::scale($field), $change['round_mode'], $change['round_mode'] === BulkCalc::ROUND_MULTIPLE ? BulkCalc::number($change['round_value']) : $change['round_value'], $change['round_direction']),
                     self::REPLACE => BulkReplace::apply($current, $change['search'], $change['replace'], $change['case'], $change['word'], $change['keep']),
-                    self::FORMULA => $this->formulaValue($field, BulkFormula::evaluate($this->formula($field), $record, $this->masters)),
+                    self::FORMULA => self::formulaValue($field, BulkFormula::evaluate($this->formula($field), $record, $this->masters)),
                     default => null,
                 };
             } catch (FormulaException $e) {
@@ -376,8 +376,11 @@ final class BulkChange
         return ['values' => $values, 'skipped' => $skipped, 'errors' => $errors];
     }
 
-    /** Formelergebnis für das Feld: auf die Nachkommastellen gerundet, Ja/Nein ungleich 0 = ja, ein Datum als Text. */
-    private function formulaValue(CustomField $field, ?string $result): mixed
+    /**
+     * Formelergebnis für das Feld: auf die Nachkommastellen gerundet, Ja/Nein ungleich 0 = ja, ein Datum als Text. Auch
+     * für die Werte von Prozessen (ProcessExpressions::value()).
+     */
+    public static function formulaValue(CustomField $field, ?string $result): mixed
     {
         return match (true) {
             $result === null => null,

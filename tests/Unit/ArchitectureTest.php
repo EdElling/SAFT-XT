@@ -44,6 +44,10 @@ use PHPUnit\Framework\TestCase;
  *    Apps. Erkannt wird ein Rechtname als Literal (auch mit Platzhalter, z. B. "tasks.{$x}"). Die Ausnahmen sind Stellen
  *    späterer Etappen (Seite „Apps“: A4; Rollen seit A2 ohne Ausnahme) und schrumpfen nur.
  *
+ * 10. Den Akteur „deklarierte Wirkung“ (CommandContext::forDeclaredEffect(), Nr. 49) erzeugt nur der ProcessRunner aus
+ *     einer freigegebenen Version. Jede andere Stelle könnte Befehle mit Rechten handeln lassen, die niemand freigegeben
+ *     hat; der Assistent im Modus Daten erreicht ihn so nie (Nr. 51).
+ *
  * Eine neue Ausnahme braucht einen Grund in der Liste unten; der Zähler je Datei verhindert, dass
  * eine erlaubte Datei unbemerkt weitere Stellen bekommt.
  */
@@ -69,6 +73,13 @@ class ArchitectureTest extends TestCase
 
     /** Erkennung einer Person als Super-Admin über Rollennamen. */
     private const string SUPER_ADMIN_PATTERN = '/hasRole\(|hasAnyRole\(|hasAllRoles\(|hasExactRoles\(|roles\(\)->where\(|::role\(\s*User::ROLE_SUPER_ADMIN|[\'"]super-admin[\'"]/';
+
+    private const string DECLARED_EFFECT_PATTERN = '/CommandContext::forDeclaredEffect\(/';
+
+    /** @var array<string, array{0: int, 1: string}> */
+    private const array DECLARED_EFFECT_EXCEPTIONS = [
+        'app/Processes/ProcessRunner.php' => [1, 'Schritt einer Instanz mit der Wirkung ihrer freigegebenen Version (Nr. 49)'],
+    ];
 
     /** @var array<string, array{0: int, 1: string}> */
     private const array SUPER_ADMIN_EXCEPTIONS = [
@@ -152,6 +163,12 @@ class ArchitectureTest extends TestCase
     {
         $this->assertRule(self::SUPER_ADMIN_PATTERN, [], self::SUPER_ADMIN_EXCEPTIONS,
             'Super-Admin-Erkennung über den Rollennamen: User::isSuperAdmin() bzw. User::superAdmins() nutzen');
+    }
+
+    public function test_only_the_process_runner_acts_with_a_declared_effect(): void
+    {
+        $this->assertRule(self::DECLARED_EFFECT_PATTERN, [], self::DECLARED_EFFECT_EXCEPTIONS,
+            'Akteur „deklarierte Wirkung“ ausserhalb des ProcessRunner (Nr. 49, 51): Befehle im Namen der Person ausführen (CommandContext::person())');
     }
 
     public function test_records_are_only_written_through_the_record_writer(): void

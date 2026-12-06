@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Processes;
+
+use App\Exceptions\BusinessRuleException;
+
+/**
+ * Grenzen einer Instanz (PROCESSES.md §5.3, §6.1): höchstens so viele geschriebene Datensätze und Mitteilungen. Der
+ * Ausführer zählt je Befehl; ist eine Grenze erreicht, wirft er und die Instanz geht auf „angehalten“. null = ohne
+ * Grenze. Probeläufe zählen nicht.
+ */
+final class ProcessBudget
+{
+    public const string RECORDS = 'records';
+
+    public const string NOTIFICATIONS = 'notifications';
+
+    /**
+     * @param  array<string, int|null>  $limits  Art => höchstens
+     * @param  array<string, int>  $used  Art => bisher
+     */
+    public function __construct(private readonly array $limits = [], private array $used = []) {}
+
+    /**
+     * Aus den Grenzen der Definition (`limits`: max_records, max_notifications).
+     *
+     * @param  array<string, mixed>  $limits
+     * @param  array<string, int>  $used
+     */
+    public static function fromLimits(array $limits, array $used = []): self
+    {
+        return new self([
+            self::RECORDS => isset($limits['max_records']) ? (int) $limits['max_records'] : null,
+            self::NOTIFICATIONS => isset($limits['max_notifications']) ? (int) $limits['max_notifications'] : null,
+        ], $used);
+    }
+
+    /** @throws BusinessRuleException mit Code processes.limit_reached */
+    public function charge(string $kind, int $amount = 1): void
+    {
+        $limit = $this->limits[$kind] ?? null;
+        $used = ($this->used[$kind] ?? 0) + $amount;
+
+        if ($limit !== null && $used > $limit) {
+            throw new BusinessRuleException(__('processes.errors.limit_reached.'.$kind, ['limit' => $limit]), 'processes.limit_reached');
+        }
+
+        $this->used[$kind] = $used;
+    }
+
+    /** @return array<string, int> */
+    public function used(): array
+    {
+        return $this->used;
+    }
+
+    /** @param  array<string, int>  $used */
+    public function reset(array $used): void
+    {
+        $this->used = $used;
+    }
+}

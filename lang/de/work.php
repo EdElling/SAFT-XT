@@ -25,6 +25,7 @@ return [
         'bulk_records' => 'Sammeländerung',
         'app_backup' => 'App sichern',
         'app_restore' => 'App wiederherstellen',
+        'process' => 'Lauf',
     ],
     'export' => [
         'done' => '1 Zeile exportiert.|:count Zeilen exportiert.',

@@ -25,7 +25,7 @@ class CommandOutputSchemaTest extends TestCase
         $this->assertNotEmpty($commands);
 
         foreach ($commands as $key => $command) {
-            $this->assertMatchesRegularExpression('/^[a-z]+\.[a-z_]+$/', $key);
+            $this->assertMatchesRegularExpression('/^[a-z]+(\.[a-z_]+)?$/', $key);
             $this->assertSame([], $validator->schemaErrors($command->inputSchema()), "{$key}: Eingabeschema");
             $this->assertSame([], $validator->schemaErrors($command->outputSchema()), "{$key}: Ausgabeschema");
             $this->assertSame('object', $command->inputSchema()['type'] ?? null, "{$key}: Eingabe ist ein Objekt");

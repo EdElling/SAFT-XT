@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Processes;
+
+use App\DynamicData\Formula\FormulaAnalyzer;
+
+/**
+ * Format `saft-process/1` (ARCHITECTURE Nr. 48, PROCESSES.md §6): Namen, Arten, Blöcke und Parametertypen an einer
+ * Stelle. P1a.2 baut die Art `run` mit den Blöcken select, preview, foreach, command und if; die übrigen Arten und
+ * Blöcke lehnt der ProcessValidator mit Hinweis auf ihre Etappe ab.
+ */
+final class ProcessFormat
+{
+    public const string FORMAT = 'saft-process/1';
+
+    public const string RUN = 'run';
+
+    /** Arten nach PROCESSES.md §6.1; gebaut ist bisher nur „run“. */
+    public const array KINDS = ['rule', self::RUN, 'process'];
+
+    public const string SELECT = 'select';
+
+    public const string PREVIEW = 'preview';
+
+    public const string FOREACH = 'foreach';
+
+    public const string COMMAND = 'command';
+
+    public const string IF = 'if';
+
+    /** Blöcke, die P1a.2 ausführt. */
+    public const array BLOCKS = [self::SELECT, self::PREVIEW, self::FOREACH, self::COMMAND, self::IF];
+
+    /** Blöcke späterer Etappen (Meldung statt „unbekannt“). */
+    public const array LATER_BLOCKS = ['human', 'wait', 'repeat', 'call', 'fail', 'end'];
+
+    /** Befehle, die ein Lauf in P1a.2 nutzen kann. */
+    public const array COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', 'notify'];
+
+    /** Lesen der Auswahl: steht in der deklarierten Wirkung als record.search auf der Tabelle (Nr. 49). */
+    public const string READ = 'record.search';
+
+    public const array ON_ERROR = ['continue', 'pause', 'fail'];
+
+    /** Arten von Parametern im Startdialog. */
+    public const array PARAM_TYPES = ['date', 'number', 'text', 'boolean'];
+
+    /** Typ eines festen Teils, der nur in Vergleichen und Textfeldern steht. */
+    public const string TEXT = 'text';
+
+    /** Schlüssel eines Datensatzes (@name): für Verknüpfungsfelder. */
+    public const string KEY = 'key';
+
+    /** Name von Parametern, Variablen und Blockschlüsseln. */
+    public const string NAME_PATTERN = '/^[a-z][a-z0-9_]{0,63}$/';
+
+    public const string ID_PATTERN = '/^[A-Za-z0-9_-]{1,64}$/';
+
+    /** Typ eines Parameters in Formeln. */
+    public static function formulaType(string $paramType): string
+    {
+        return match ($paramType) {
+            'date' => FormulaAnalyzer::DATE,
+            'number', 'boolean' => FormulaAnalyzer::NUMBER,
+            default => self::TEXT,
+        };
+    }
+
+    /** Kennung im Protokoll und in WriteOptions::$run. */
+    public static function run(string $uuid): string
+    {
+        return 'process:'.$uuid;
+    }
+}

@@ -1,0 +1,238 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Processes;
+
+use App\Commands\FieldRuleException;
+use App\DynamicData\Formula\FormulaAnalyzer;
+use App\DynamicData\Formula\FormulaException;
+use App\Exceptions\BusinessRuleException;
+use App\Models\CustomTable;
+use App\Models\DynamicRecord;
+use App\Models\ProcessDefinition;
+use App\Models\ProcessInstance;
+use App\Models\User;
+use App\Models\WorkItem;
+use App\Work\Types\ProcessWork;
+use App\Work\WorkService;
+use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Starten, Vorschau bestätigen und Abbrechen einer Instanz (PROCESSES.md §7, §8.5). Jedes Stück läuft als Arbeit
+ * ProcessWork mit der startenden Person (Nr. 19); gewartet wird in der Instanz (Vorschau).
+ */
+final class ProcessService
+{
+    public function __construct(
+        private readonly ProcessApproval $approval,
+        private readonly ProcessExpressions $expressions,
+        private readonly WorkService $work,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $input  Parameter aus dem Startdialog (Name => Wert)
+     *
+     * @throws AuthorizationException ohne Recht zum Starten
+     * @throws BusinessRuleException inaktiv, nicht freigegeben, Freigabe ungültig, läuft schon, Parameter ungültig
+     */
+    public function start(ProcessDefinition $definition, array $input, User $user): ProcessInstance
+    {
+        if (! ProcessPermissions::canStart($user, $definition)) {
+            throw new AuthorizationException(__('processes.errors.start'));
+        }
+
+        if ($definition->owner_id !== null) {
+            throw new BusinessRuleException(__('processes.errors.personal_later'), 'processes.personal_later');
+        }
+
+        $version = $definition->currentVersion();
+
+        if (! $definition->is_active || $version === null) {
+            throw new BusinessRuleException(__('processes.errors.inactive', ['name' => $definition->displayName()]), 'processes.inactive');
+        }
+
+        $problem = $this->approval->problem($version);
+
+        if ($problem !== null) {
+            $this->approval->invalidate($definition, $problem);
+
+            throw new BusinessRuleException(__('processes.errors.approval_invalid', ['reason' => __('processes.approval.'.$problem)]), 'processes.approval_invalid');
+        }
+
+        $moment = CarbonImmutable::now();
+        $params = $this->params((array) ($version->document()['params'] ?? []), $input, $moment);
+
+        $instance = DB::transaction(function () use ($definition, $version, $params, $user, $moment): ProcessInstance {
+            // Höchstens eine offene Instanz je Definition (§8.4): die Definition sperren, dann prüfen.
+            ProcessDefinition::query()->whereKey($definition->id)->lockForUpdate()->first();
+
+            if ($definition->hasOpenInstance()) {
+                throw new BusinessRuleException(__('processes.errors.already_running', ['name' => $definition->displayName()]), 'processes.already_running');
+            }
+
+            return ProcessInstance::query()->create([
+                'process_definition_id' => $definition->id,
+                'process_version_id' => $version->id,
+                'app_id' => $definition->app_id,
+                'user_id' => $user->id,
+                'origin' => ProcessInstance::MANUAL,
+                'status' => ProcessInstance::RUNNING,
+                'position' => ['index' => 0, 'hit' => 0],
+                'params' => $params,
+                'limits' => (array) ($version->document()['limits'] ?? []),
+                'counters' => [],
+                'started_at' => $moment,
+            ]);
+        });
+
+        return $this->drive($instance, $user);
+    }
+
+    /**
+     * Vorschau bestätigen: abgewählte Treffer festhalten (nur sichtbare lassen sich abwählen) und weiterlaufen.
+     *
+     * @param  list<int|string>  $deselected
+     *
+     * @throws AuthorizationException|BusinessRuleException
+     */
+    public function confirm(ProcessInstance $instance, array $deselected, User $user): ProcessInstance
+    {
+        $this->authorizeControl($instance, $user);
+        $instance->refresh();
+
+        if ($instance->status !== ProcessInstance::WAITING) {
+            throw new BusinessRuleException(__('processes.errors.not_waiting'), 'processes.not_waiting');
+        }
+
+        $hits = array_keys($instance->hitVersions());
+        $chosen = array_values(array_intersect(array_map('strval', $deselected), array_map('strval', $hits)));
+        $visible = $this->visible($instance, $chosen);
+        $position = (array) $instance->position;
+
+        $instance->update([
+            'deselected' => $visible,
+            'status' => ProcessInstance::RUNNING,
+            'position' => ['index' => (int) ($position['index'] ?? 0) + 1, 'hit' => 0],
+        ]);
+
+        return $this->drive($instance, $user);
+    }
+
+    /** @throws AuthorizationException */
+    public function cancel(ProcessInstance $instance, User $user): ProcessInstance
+    {
+        $this->authorizeControl($instance, $user);
+        $instance->refresh();
+
+        if (! $instance->isOpen()) {
+            return $instance;
+        }
+
+        $instance->update(['status' => ProcessInstance::CANCELLED, 'finished_at' => now(), 'message' => __('processes.messages.cancelled')]);
+        $item = $instance->work_item_id === null ? null : WorkItem::query()->find($instance->work_item_id);
+
+        if ($item !== null && $item->isOpen()) {
+            $this->work->cancel($item);
+        }
+
+        return $instance->refresh();
+    }
+
+    /** Startende Person oder wer die Läufe der App verwaltet (ProcessInstancePolicy). */
+    public function canControl(ProcessInstance $instance, User $user): bool
+    {
+        return $user->can('update', $instance);
+    }
+
+    /** @throws AuthorizationException */
+    private function authorizeControl(ProcessInstance $instance, User $user): void
+    {
+        if (! $this->canControl($instance, $user)) {
+            throw new AuthorizationException(__('processes.errors.control'));
+        }
+    }
+
+    private function drive(ProcessInstance $instance, User $user): ProcessInstance
+    {
+        $item = $this->work->start(ProcessWork::KEY, ['instance' => $instance->id], $user, $instance->app_id);
+        $instance->update(['work_item_id' => $item->id]);
+
+        return $instance;
+    }
+
+    /**
+     * Treffer, die die Person sieht (Zeilenrechte der Person; die übrigen lassen sich nicht abwählen, Entscheid 1).
+     *
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    private function visible(ProcessInstance $instance, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $table = CustomTable::query()->where('name', (string) (((array) $instance->variables)['_table'] ?? ''))->first();
+
+        if ($table === null) {
+            return [];
+        }
+
+        $model = DynamicRecord::forTable($table);
+
+        return $model->newQuery()->whereIn($model->getKeyName(), $ids)->pluck($model->getKeyName())->map(static fn (mixed $id): string => (string) $id)->all();
+    }
+
+    /**
+     * Parameter prüfen und Vorgaben einsetzen.
+     *
+     * @param  list<array<string, mixed>>  $specs
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     *
+     * @throws FieldRuleException
+     */
+    public function params(array $specs, array $input, CarbonImmutable $moment): array
+    {
+        $scope = new ProcessScope;
+        $values = [];
+
+        foreach ($specs as $spec) {
+            $name = (string) $spec['name'];
+            $type = (string) $spec['type'];
+            $value = $input[$name] ?? null;
+
+            if (($value === null || $value === '') && isset($spec['default'])) {
+                try {
+                    $value = $this->expressions->constant((string) $spec['default'], $type, $scope, $moment);
+                } catch (FormulaException $e) {
+                    throw new FieldRuleException($e->getMessage(), 'processes.param_invalid', $name);
+                }
+            }
+
+            if ($value === null || $value === '') {
+                if ($spec['required'] ?? false) {
+                    throw new FieldRuleException(__('processes.errors.param_required', ['name' => $name]), 'processes.param_required', $name);
+                }
+
+                $values[$name] = null;
+                $scope->withParam($name, $type, null);
+
+                continue;
+            }
+
+            $values[$name] = match ($type) {
+                'date' => is_string($value) && FormulaAnalyzer::isDate(substr($value, 0, 10)) ? substr($value, 0, 10) : throw new FieldRuleException(__('processes.errors.param_type', ['name' => $name]), 'processes.param_invalid', $name),
+                'number' => is_numeric($value) ? (string) $value : throw new FieldRuleException(__('processes.errors.param_type', ['name' => $name]), 'processes.param_invalid', $name),
+                'boolean' => filter_var($value, FILTER_VALIDATE_BOOL) ? 1 : 0,
+                default => (string) $value,
+            };
+            $scope->withParam($name, $type, $values[$name]);
+        }
+
+        return $values;
+    }
+}

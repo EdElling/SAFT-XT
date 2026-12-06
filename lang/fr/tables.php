@@ -335,6 +335,7 @@ return [
             'aggregate_one_table' => 'Une agrégation ne peut contenir que des champs de « :table ».',
             'aggregate_parent_field' => '« :field » n’est pas un champ de « :table » ; une agrégation n’utilise que des champs de la table enfant (table.champ).',
             'aggregate_nested' => 'Les agrégations ne peuvent pas être imbriquées.',
+            'variable_outside_process' => 'Les variables comme « :name » n’existent que dans les processus.',
             'text_outside_comparison' => 'Un texte entre guillemets n’est possible que dans une comparaison, p. ex. type = \'Dépense\'.',
             'unterminated_text' => 'Le guillemet fermant manque.',
             'not_comparable' => '« :field » ne peut pas être comparé (fichier).',

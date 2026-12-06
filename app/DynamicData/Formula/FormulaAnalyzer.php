@@ -448,6 +448,11 @@ final class FormulaAnalyzer
         $pos = (int) ($node['pos'] ?? 1);
         $child = $scope['child'] ?? null;
 
+        // Variablen (@name.feld) gibt es nur in Prozessen; dort sind sie vor der Prüfung durch feste Werte ersetzt.
+        if (isset($node['var'])) {
+            throw FormulaException::at($pos, __('tables.formula.errors.variable_outside_process', ['name' => Printer::print($node)]));
+        }
+
         if (isset($node['str'])) {
             $text = (string) $node['str'];
             $looksLikeDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', $text) === 1;

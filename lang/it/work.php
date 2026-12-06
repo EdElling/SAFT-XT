@@ -25,6 +25,7 @@ return [
         'bulk_records' => 'Modifica multipla',
         'app_backup' => 'Backup dell’app',
         'app_restore' => 'Ripristinare l’app',
+        'process' => 'Elaborazione',
     ],
     'export' => [
         'done' => '1 riga esportata.|:count righe esportate.',

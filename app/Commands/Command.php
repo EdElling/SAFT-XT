@@ -17,7 +17,7 @@ use Illuminate\Auth\Access\AuthorizationException;
  */
 interface Command
 {
-    /** Stabiler Schlüssel „familie.name“, z. B. „record.count“. */
+    /** Stabiler Schlüssel „familie.name“, z. B. „record.count“, oder ein Wort für Wirkungen nach aussen („notify“). */
     public function key(): string;
 
     /** Name in der aktuellen Sprache. */

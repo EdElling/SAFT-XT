@@ -335,6 +335,7 @@ return [
             'aggregate_one_table' => 'In einer Zusammenfassung dürfen nur Felder von „:table“ vorkommen.',
             'aggregate_parent_field' => '„:field“ ist kein Feld von „:table“; in einer Zusammenfassung zählen nur Felder der Kind-Tabelle (tabelle.feld).',
             'aggregate_nested' => 'Zusammenfassungen lassen sich nicht verschachteln.',
+            'variable_outside_process' => 'Variablen wie „:name“ gibt es nur in Prozessen.',
             'text_outside_comparison' => 'Text in Anführungszeichen ist nur in einem Vergleich möglich, z. B. typ = \'Ausgabe\'.',
             'unterminated_text' => 'Das schliessende Anführungszeichen fehlt.',
             'not_comparable' => '„:field“ lässt sich nicht vergleichen (Datei).',

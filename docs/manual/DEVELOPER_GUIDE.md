@@ -58,7 +58,7 @@ A plugin is an ordinary **Composer package** with a plugin class and a service p
 | Kinds of scheduled tasks | classes implementing `App\Tasks\TaskType` |
 
 **What is guaranteed:** the programming interface for plugins (plugin API) has its **own version number**,
-independent of SAFT – currently **1.15**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
+independent of SAFT – currently **1.16**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, all classes under `App\Plugins\Api` (except
 `ApiManifest`), the test base `App\Plugins\Testing\PluginTestCase`, for kinds of scheduled tasks
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` and `App\Tasks\TaskSkipped`, for kinds of jobs `App\Work\WorkType`,
@@ -460,7 +460,7 @@ Saft::transaction(function (): void { /* several changes: all or nothing */ });
 | `Saft::startWork($kind, $parameters)` | Start a [job](#a8-scheduled-tasks) (since API 1.10) as the signed-in person in their current app; returns the address of the job with its progress |
 | `Saft::afterCommit($callback)` | An outward effect (e-mail, call to a service) only after the running write has been committed (since API 1.10) – from a `RecordSaved` listener or inside `Saft::transaction()`; it does not run after a rollback, and runs at once when no write is in progress |
 | `Saft::notify($person, $notification)` | notification in the bell (see below) |
-| `Saft::command($command, $input)` | run a command of the command catalogue as the signed-in person; returns the output as an array (since API 1.15, see below) |
+| `Saft::command($command, $input, trial: false)` | run a command of the command catalogue as the signed-in person; returns the output as an array (since API 1.15, trial run and writing commands since 1.16, see below) |
 
 **Permissions:** every method checks the data permissions of the signed-in person and otherwise throws an
 `Illuminate\Auth\Access\AuthorizationException`, which SAFT shows as a message. Without a signed-in person (console,
@@ -563,8 +563,8 @@ $table->detachFile($supplier, 'vertrag', $file->id);
 **Commands** (since API 1.15): `Saft::command($command, $input)` runs a command of the command catalogue that processes
 and the assistant use as well ([ARCHITECTURE no. 47](../ARCHITECTURE.md#10-decisions)). It runs as the signed-in
 person in their current app, with their table permissions and row access, and returns the complete output. `where`
-determines a set of records: a formula condition in the context “selection” (as in a jump link `?where=`). So far there
-are the reading commands:
+determines a set of records: a formula condition in the context “selection” (as in a jump link `?where=`). Reading
+commands:
 
 | Command | Input | Output |
 |---|---|---|
@@ -583,10 +583,33 @@ $list = Saft::command('record.search', ['table' => 'rechnungen', 'where' => "sta
 
 If part of the condition cannot be filtered in the database (class `mixed` or `php`, reasons in `notes`), PHP checks
 the rest; it checks no more than `APP_DATA_BULK_MAX` candidates, and then `count` or `total` is `null` and `at_most`
-the upper bound. `record.statistics` only takes conditions the database can filter completely. Errors: unknown command
-`InvalidArgumentException`, missing read permission `AuthorizationException`, otherwise `BusinessRuleException` with a
-code (`commands.invalid_input`, `commands.invalid_selection`, `commands.unknown_table`, `commands.unknown_field`,
-`commands.selection_not_translatable`). Commands of your own from plugins are planned but not possible yet.
+the upper bound. `record.statistics` only takes conditions the database can filter completely.
+
+Writing commands (since API 1.16) write through the RecordWriter with origin `plugin`, with all rules of the table and
+the person's permissions and row access:
+
+| Command | Input | Output |
+|---|---|---|
+| `record.create` | `table`, `values` (field name => value, as stored) | `table`, `id` |
+| `record.update` | `table`, `id`, `values`, optionally `version` (optimistic lock) | `table`, `id`, `changed` |
+| `record.delete` | `table`, `id`, optionally `version` | `table`, `id` |
+| `record.restore` | `table`, `id` | `table`, `id`, `changed` |
+| `notify` | `to` (`starter`, `role`, `users`), `title`, `text` (text or language => text) | `recipients`, `sent` |
+
+With `trial: true` a trial run takes place: writing commands really write and roll back (all checks and plugin events
+run), `notify` only counts the recipients. Notifications go out only after the commit.
+
+```php
+$trial = Saft::command('record.update', ['table' => 'rechnungen', 'id' => 7, 'values' => ['mahnstufe' => 1]], trial: true);
+Saft::command('notify', ['to' => ['role' => 'Buchhaltung'], 'title' => ['de' => 'Mahnlauf fertig', 'en' => 'Dunning run done']]);
+```
+
+Errors: unknown command `InvalidArgumentException`, missing permission `AuthorizationException`, otherwise
+`BusinessRuleException` with a code (`commands.invalid_input`, `commands.invalid_selection`, `commands.unknown_table`,
+`commands.unknown_field`, `commands.selection_not_translatable`, `commands.record_not_found`, `commands.no_trash`,
+`commands.unknown_role`); a violated rule is an `App\Commands\FieldRuleException` with code `commands.invalid_value` or
+`commands.field_not_writable` and the field name in `$field`. Commands of your own from plugins are planned but not
+possible yet.
 
 ## 10. Reacting to changes (events)
 
@@ -1105,7 +1128,7 @@ other entry.
 
 ## 18. API versions and change log
 
-The plugin API has its own version number **major.minor** (currently **1.15**). It is set in `config/saft.php`
+The plugin API has its own version number **major.minor** (currently **1.16**). It is set in `config/saft.php`
 (`api_versions`) and shown under **Documentation › About SAFT XT** and on the **Plugins** page.
 
 | Change | Version | Effect on plugins |
@@ -1134,6 +1157,7 @@ the guaranteed classes; `php artisan saft:plugins --check` checks this.
 | API | SAFT | Changes |
 |---|---|---|
 | **1.15** | 0.15.0 | **Commands** (B-142 P1a.1, no. 47): `Saft::command()` runs a command of the command catalogue as the signed-in person; reading commands `record.search`, `record.get`, `record.count`, `record.statistics` with a selection as a formula condition (chapter 9) |
+| **1.16** | 0.15.0 | **Writing commands** (B-142 P1a.2, no. 47, 49): `record.create`, `record.update`, `record.delete`, `record.restore` and `notify` through `Saft::command()`; new optional parameter `trial` for the trial run (chapter 9) |
 | **1.14** | 0.14.0 | **Languages** (B-194 E3, no. 36): `Saft::locales()`, `Saft::defaultLocale()`, `Saft::localeChain()`; `Manual::LANGUAGES` deprecated (removed with 2.0), manuals and titles in any language, shown through the fallback chain; `MenuSuggestion::$groupKey` and `$subgroupKey` find system groups by their key; `saft:plugins --check` asks for the title of a manual in the default language or in English and names missing active languages |
 | **1.13** | 0.12.0 | **Row access** (B-020): `DataTable::query()`, `find()` and the resolution of a key (`update`, `delete`, `version`, files) return only the records the signed-in person sees under the restrictions of their roles; `withoutAuthorization()` reads all. If a `RecordListener` reads filtered from a table restricted for the person, a notice `row_access.listener_filtered` goes to the system log (chapter 9). Writing (`create`, `update`, `delete`, files) checks row access from Z3a (`row_access.denied`, `row_access.left_view`, `row_access.target_hidden`), not after `withoutAuthorization()`. No new classes; behaviour changed, but visible only once a role has restrictions (role form from Z2d) |
 | **1.12** | 0.11.0 | Event `AppDataRestored` (app, backup, tables): the data of an app was restored from an app backup, after the commit; the restore does not raise `RecordSaving`/`RecordSaved`/`RecordDeleting`/`RecordDeleted` (chapter 10). Writes into an app that is being backed up or restored are rejected with `BusinessRuleException` (code `apps.locked`) |

@@ -1,0 +1,538 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Processes;
+
+use App\Commands\CommandContext;
+use App\Commands\CommandExecutor;
+use App\Commands\FieldRuleException;
+use App\DynamicData\CustomTableLookup;
+use App\DynamicData\Formula\FormulaException;
+use App\DynamicData\Selection\SelectionQuery;
+use App\DynamicData\Write\RecordVersion;
+use App\DynamicData\Write\RecordWriter;
+use App\Exceptions\BusinessRuleException;
+use App\Models\CustomField;
+use App\Models\CustomTable;
+use App\Models\DynamicRecord;
+use App\Models\ProcessInstance;
+use App\Models\ProcessStep;
+use App\Models\User;
+use App\Work\StepOutcome;
+use App\Work\Types\BulkRecordsWork;
+use App\Work\WorkStep;
+use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\QueryException;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+/**
+ * Führt ein Stück einer Instanz aus (ARCHITECTURE Nr. 48, PROCESSES.md §5.3, §7.3, §7.4, §8): von der Position bis zum
+ * nächsten Wartepunkt (Vorschau) oder zum Ende, solange das Zeitbudget der Arbeit reicht.
+ *
+ * - Akteur ist die **deklarierte Wirkung** der freigegebenen Version (Nr. 49); nur hier entsteht er (Architekturtest).
+ *   Gelesen wird ohne Zeilenrechte der Person, nur auf den deklarierten Tabellen (scope system in read-sites.json).
+ * - `select` friert die Treffer mit ihrer Version ein (genau gezählt, auch bei Nachfilter); `preview` hält die Instanz an
+ *   („wartet“), bis die Person bestätigt (ProcessService::confirm()).
+ * - `foreach` läuft je Treffer in **einer** Transaktion auf beiden Verbindungen; die Zeile in process_steps entsteht in
+ *   derselben Transaktion und ist das Journal: Ein wiederholtes Stück überspringt fertige Treffer (Idempotenz). Ein
+ *   inzwischen geänderter Treffer scheitert (optimistische Sperre wie BulkRecordsWork). Fehler je Treffer nach
+ *   `on_error`: weiter, anhalten oder abbrechen.
+ * - Grenzen der Instanz zählt der ProcessBudget; erreicht, geht die Instanz auf „angehalten“.
+ */
+final class ProcessRunner
+{
+    /** Sekunden, die ein Treffer mindestens noch haben soll, bevor der nächste beginnt. */
+    private const float RESERVE = 1.0;
+
+    public function __construct(
+        private readonly CommandExecutor $executor,
+        private readonly ProcessExpressions $expressions,
+        private readonly RecordWriter $writer,
+        private readonly CustomTableLookup $lookup,
+        private readonly SelectionQuery $selections,
+    ) {}
+
+    public function advance(ProcessInstance $instance, WorkStep $step): StepOutcome
+    {
+        $instance->refresh();
+
+        if ($instance->status !== ProcessInstance::RUNNING) {
+            return StepOutcome::finished((string) ($instance->message ?? __('processes.status.'.$instance->status)));
+        }
+
+        $version = $instance->process_version ?? throw new BusinessRuleException(__('processes.errors.version_missing'), 'processes.version_missing');
+        $document = $version->document();
+        $moment = CarbonImmutable::parse($instance->started_at ?? now());
+        $budget = ProcessBudget::fromLimits((array) $instance->limits, self::usage($instance));
+        $user = auth()->user();
+        $context = CommandContext::forDeclaredEffect($user instanceof User ? $user : null, (int) $instance->app_id, $version->approvedEffect(), $instance->run(), $moment, $budget);
+        $scope = $this->scope($instance, $document);
+        $steps = array_values((array) ($document['steps'] ?? []));
+        $position = (array) $instance->position;
+        $index = (int) ($position['index'] ?? 0);
+        $done = 0;
+
+        while ($index < count($steps)) {
+            $block = (array) $steps[$index];
+
+            switch ($block['block']) {
+                case ProcessFormat::SELECT:
+                    $this->select($instance, $block, $scope, $moment);
+                    break;
+
+                case ProcessFormat::PREVIEW:
+                    $instance->update(['status' => ProcessInstance::WAITING, 'position' => ['index' => $index, 'hit' => 0]]);
+
+                    return StepOutcome::finished(__('processes.messages.preview_ready', ['count' => count($instance->hitVersions())]));
+
+                case ProcessFormat::FOREACH:
+                    $outcome = $this->foreach($instance, $block, $scope, $context, $budget, $step, $done);
+
+                    if ($outcome !== null) {
+                        return $outcome;
+                    }
+
+                    break;
+
+                default:
+                    $outcome = $this->topLevel($instance, $block, $scope, $context, $budget);
+
+                    if ($outcome !== null) {
+                        return $outcome;
+                    }
+            }
+
+            $index++;
+            $instance->update(['position' => ['index' => $index, 'hit' => 0]]);
+
+            if ($step->remaining() < self::RESERVE && $index < count($steps)) {
+                return StepOutcome::continue([], $done);
+            }
+        }
+
+        $counters = $instance->counter();
+        $message = __('processes.messages.done', [
+            'processed' => $counters['processed'] ?? 0,
+            'failed' => $counters['failed'] ?? 0,
+            'skipped' => $counters['skipped'] ?? 0,
+        ]);
+        $instance->update(['status' => ProcessInstance::DONE, 'finished_at' => now(), 'message' => $message]);
+
+        return StepOutcome::finished($message, ['processed' => $counters['processed'] ?? 0, 'failed' => $counters['failed'] ?? 0], $done);
+    }
+
+    /**
+     * Treffer einfrieren: Schlüssel => Version, genau gezählt (Vorfilter in der Datenbank, Nachfilter in PHP), dazu die
+     * Anzahl, die die startende Person nicht sieht (Vorschau, Entscheid 1).
+     *
+     * @param  array<string, mixed>  $block
+     *
+     * @throws BusinessRuleException
+     */
+    private function select(ProcessInstance $instance, array $block, ProcessScope $scope, CarbonImmutable $moment): void
+    {
+        if ($this->journaled($instance, (string) $block['id'], '')) {
+            return;
+        }
+
+        $table = $this->table((string) $block['table']);
+        $where = trim((string) ($block['where'] ?? ''));
+
+        try {
+            $selection = $where === '' ? null : $this->expressions->selection($table, $where, $scope, $moment);
+            $model = DynamicRecord::forTable($table);
+            // Ohne Person (deklarierte Wirkung): die ganze Grundtabelle; SelectionQuery tut dasselbe mit Auswahl.
+            $query = $selection === null ? $model->newQuery()->withoutRowAccess() : $this->selections->query($selection);
+        } catch (FormulaException $e) {
+            throw new BusinessRuleException($e->getMessage(), 'processes.invalid_selection', previous: $e);
+        }
+
+        foreach ((array) ($block['order'] ?? []) as $order) {
+            $query->orderBy(ltrim((string) $order, '-'), str_starts_with((string) $order, '-') ? 'desc' : 'asc');
+        }
+
+        $query->orderBy($model->getKeyName());
+        $max = BulkRecordsWork::max();
+        $hits = [];
+        $masters = [];
+
+        foreach ($query->cursor() as $record) {
+            if ($selection !== null && $selection->post !== [] && ! $this->selections->matches($selection, $record, $masters)) {
+                continue;
+            }
+
+            $hits[(string) $record->getKey()] = RecordVersion::of($record);
+
+            if ($max > 0 && count($hits) > $max) {
+                throw new BusinessRuleException(__('processes.errors.too_many_hits', ['max' => $max]), 'processes.too_many_hits');
+            }
+        }
+
+        $visible = $this->countVisible($table, array_keys($hits));
+        $name = (string) $block['as'];
+        $variables = (array) ($instance->variables ?? []);
+        $variables[$name] = ['kind' => 'hits', 'table' => $table->name, 'count' => count($hits)];
+        $variables['_table'] = $table->name;
+
+        $this->writer->batch(function () use ($instance, $block, $hits, $visible, $variables): void {
+            $this->journal($instance, (string) $block['id'], '', null, ProcessStep::DONE, ['count' => count($hits), 'hidden' => count($hits) - $visible]);
+            $instance->update([
+                'hits' => $hits,
+                'hidden_hits' => count($hits) - $visible,
+                'variables' => $variables,
+                'counters' => [...$instance->counter(), 'hits' => count($hits)],
+            ]);
+        });
+        $scope->withHits($name, $table, count($hits));
+    }
+
+    /**
+     * Je Treffer eine Transaktion; null = weiter mit dem nächsten Block, sonst das Ende dieses Stücks.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function foreach(ProcessInstance $instance, array $block, ProcessScope $scope, CommandContext $context, ProcessBudget $budget, WorkStep $step, int &$done): ?StepOutcome
+    {
+        $table = $this->table((string) (((array) $instance->variables)['_table'] ?? ''));
+        $hits = $instance->hitVersions();
+        $keys = array_keys($hits);
+        $position = (array) $instance->position;
+        $onError = (string) ($block['on_error'] ?? 'continue');
+        $id = (string) $block['id'];
+
+        for ($i = (int) ($position['hit'] ?? 0); $i < count($keys); $i++) {
+            if ($step->remaining() < self::RESERVE) {
+                return StepOutcome::continue([], $done);
+            }
+
+            $key = (string) $keys[$i];
+            $next = ['index' => (int) ($position['index'] ?? 0), 'hit' => $i + 1];
+
+            if ($this->journaled($instance, $id, $key)) {
+                continue;
+            }
+
+            if (! $instance->includes($key)) {
+                $this->writer->batch(function () use ($instance, $id, $key, $next): void {
+                    $this->journal($instance, $id, $key, null, ProcessStep::SKIPPED, null);
+                    $instance->update(['position' => $next, 'counters' => self::count($instance, 'skipped')]);
+                });
+
+                continue;
+            }
+
+            $before = $budget->used();
+            $started = microtime(true);
+
+            try {
+                $this->writer->batch(function () use ($instance, $block, $scope, $context, $table, $key, $hits, $id, $next, $budget, $started): void {
+                    $record = DynamicRecord::forTable($table)->newQuery()->withoutRowAccess()->find($key)
+                        ?? throw new BusinessRuleException(__('processes.errors.hit_missing'), 'processes.hit_missing');
+
+                    if (RecordVersion::of($record) !== $hits[$key]) {
+                        throw new BusinessRuleException(__('processes.errors.hit_changed'), 'processes.hit_changed');
+                    }
+
+                    $this->blocks((array) $block['do'], $instance, $scope->fork(), $context, $table, $record, $key);
+                    $this->journal($instance, $id, $key, null, ProcessStep::DONE, null, $started);
+                    $instance->update(['position' => $next, 'counters' => [...self::count($instance, 'processed'), ...$budget->used()]]);
+                }, $context->writeOptions());
+                $done++;
+            } catch (Throwable $e) {
+                $budget->reset($before);
+                // Die Transaktion ist zurückgerollt, das Model im Speicher nicht: Zähler und Position neu lesen.
+                $instance->refresh();
+                [$code, $field] = self::classify($e);
+
+                // Grenze erreicht: der Treffer bleibt offen und die Position stehen; nach dem Fortsetzen kommt er dran.
+                if ($code === 'processes.limit_reached') {
+                    $instance->update(['position' => ['index' => (int) ($position['index'] ?? 0), 'hit' => $i]]);
+
+                    return $this->stop($instance, ProcessInstance::PAUSED, $e->getMessage());
+                }
+
+                $this->writer->batch(function () use ($instance, $id, $key, $next, $code, $field, $started): void {
+                    $this->journal($instance, $id, $key, null, ProcessStep::FAILED, null, $started, $code, $field);
+                    $instance->update(['position' => $next, 'counters' => self::count($instance, 'failed')]);
+                });
+
+                if ($onError === 'pause' || $onError === 'fail') {
+                    return $this->stop($instance, $onError === 'pause' ? ProcessInstance::PAUSED : ProcessInstance::FAILED, __('processes.messages.hit_failed', ['message' => $e->getMessage()]));
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Befehl oder Entscheidung ausserhalb von foreach: eine Transaktion, einmal (Journal mit Treffer '').
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function topLevel(ProcessInstance $instance, array $block, ProcessScope $scope, CommandContext $context, ProcessBudget $budget): ?StepOutcome
+    {
+        $id = (string) $block['id'];
+
+        if ($this->journaled($instance, $id, '')) {
+            return null;
+        }
+
+        $before = $budget->used();
+        $started = microtime(true);
+
+        try {
+            $this->writer->batch(function () use ($instance, $block, $scope, $context, $id, $started, $budget): void {
+                if ($block['block'] === ProcessFormat::IF) {
+                    $this->blocks([$block], $instance, $scope, $context, null, null, '');
+                    $this->journal($instance, $id, '', null, ProcessStep::DONE, null, $started);
+                } else {
+                    $this->command($block, $instance, $scope, $context, null, null, '');
+                }
+
+                $instance->update(['counters' => [...$instance->counter(), ...$budget->used()]]);
+            }, $context->writeOptions());
+        } catch (Throwable $e) {
+            $budget->reset($before);
+            $instance->refresh();
+            [$code, $field] = self::classify($e);
+            $this->journal($instance, $id, '', $block['command'] ?? null, ProcessStep::FAILED, null, $started, $code, $field);
+
+            return $this->stop($instance, $code === 'processes.limit_reached' ? ProcessInstance::PAUSED : ProcessInstance::FAILED, $e->getMessage());
+        }
+
+        return null;
+    }
+
+    /**
+     * Blöcke eines Treffers (bzw. ohne Treffer) in der laufenden Transaktion.
+     *
+     * @param  list<mixed>  $blocks
+     */
+    private function blocks(array $blocks, ProcessInstance $instance, ProcessScope $scope, CommandContext $context, ?CustomTable $hitTable, ?DynamicRecord $hit, string $key): void
+    {
+        foreach ($blocks as $block) {
+            $block = (array) $block;
+
+            if ($block['block'] === ProcessFormat::IF) {
+                $branch = $this->expressions->condition((string) $block['condition'], $hitTable, $scope, $context->moment, $hit) ? 'then' : 'else';
+                $this->blocks((array) ($block[$branch] ?? []), $instance, $scope, $context, $hitTable, $hit, $key);
+
+                continue;
+            }
+
+            $this->command($block, $instance, $scope, $context, $hitTable, $hit, $key);
+        }
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function command(array $block, ProcessInstance $instance, ProcessScope $scope, CommandContext $context, ?CustomTable $hitTable, ?DynamicRecord $hit, string $key): void
+    {
+        $command = (string) $block['command'];
+        $started = microtime(true);
+        $input = $command === 'notify' ? $this->notifyInput($block, $scope, $hitTable, $hit) : $this->recordInput($block, $scope, $context, $hitTable, $hit);
+        $result = $this->executor->run($command, $input, $context);
+
+        if (isset($block['as'], $result->output['id'])) {
+            $scope->withRecord((string) $block['as'], $this->table((string) $input['table']), $result->output['id']);
+        }
+
+        $this->journal($instance, (string) $block['id'], $key, $command, ProcessStep::DONE, $result->output, $started);
+    }
+
+    /**
+     * Eingabe eines Datensatz-Befehls: Tabelle (Vorgabe der Treffer), Schlüssel (Vorgabe der Treffer), Werte.
+     *
+     * @param  array<string, mixed>  $block
+     * @return array<string, mixed>
+     *
+     * @throws FormulaException
+     */
+    private function recordInput(array $block, ProcessScope $scope, CommandContext $context, ?CustomTable $hitTable, ?DynamicRecord $hit): array
+    {
+        $command = (string) $block['command'];
+        $table = isset($block['table']) ? $this->table((string) $block['table']) : $hitTable;
+
+        if ($table === null) {
+            throw new BusinessRuleException(__('processes.validation.table_required'), 'processes.table_required');
+        }
+
+        $input = ['table' => $table->name];
+
+        if ($command !== 'record.create') {
+            $input['id'] = isset($block['record'])
+                ? $this->expressions->simple((string) $block['record'], $hitTable, $scope, $hit)
+                : ($hit !== null && $hitTable?->id === $table->id ? $hit->getKey() : null);
+        }
+
+        if (in_array($command, ['record.create', 'record.update'], true)) {
+            $fields = $table->fields->keyBy('name');
+            $values = [];
+
+            foreach ((array) ($block['values'] ?? []) as $name => $expression) {
+                $field = $fields->get($name);
+
+                if (! $field instanceof CustomField) {
+                    throw new FieldRuleException(__('commands.errors.unknown_field', ['field' => $name, 'table' => $table->label]), 'commands.unknown_field', (string) $name);
+                }
+
+                $values[$name] = $this->expressions->value((string) $expression, $field, $hitTable, $scope, $context->moment, $hit);
+            }
+
+            $input['values'] = $values;
+        }
+
+        return $input;
+    }
+
+    /**
+     * @param  array<string, mixed>  $block
+     * @return array<string, mixed>
+     *
+     * @throws FormulaException
+     */
+    private function notifyInput(array $block, ProcessScope $scope, ?CustomTable $hitTable, ?DynamicRecord $hit): array
+    {
+        $to = (array) $block['to'];
+        $target = [];
+
+        if ($to['starter'] ?? false) {
+            $target['starter'] = true;
+        }
+
+        if (isset($to['role'])) {
+            $target['role'] = (string) $to['role'];
+        }
+
+        if (isset($to['user'])) {
+            $user = $this->expressions->simple((string) $to['user'], $hitTable, $scope, $hit);
+            $target['users'] = is_numeric($user) ? [(int) $user] : [];
+        }
+
+        $render = fn (mixed $text): mixed => is_array($text)
+            ? array_map(fn (mixed $one): string => $this->expressions->interpolate((string) $one, $hitTable, $scope, $hit), $text)
+            : $this->expressions->interpolate((string) $text, $hitTable, $scope, $hit);
+
+        return ['to' => $target, 'title' => $render($block['title']), ...(isset($block['text']) ? ['text' => $render($block['text'])] : [])];
+    }
+
+    /** @param  array<string, mixed>  $document */
+    private function scope(ProcessInstance $instance, array $document): ProcessScope
+    {
+        $scope = new ProcessScope;
+        $params = (array) ($instance->params ?? []);
+
+        foreach ((array) ($document['params'] ?? []) as $spec) {
+            $scope->withParam((string) $spec['name'], (string) $spec['type'], $params[$spec['name']] ?? null);
+        }
+
+        foreach ((array) ($instance->variables ?? []) as $name => $variable) {
+            if (! is_array($variable) || ($variable['kind'] ?? null) !== 'hits') {
+                continue;
+            }
+
+            $table = $this->lookup->byName((string) $variable['table']);
+
+            if ($table !== null) {
+                $scope->withHits((string) $name, $table->loadMissing('fields'), (int) $variable['count']);
+            }
+        }
+
+        return $scope;
+    }
+
+    private function table(string $name): CustomTable
+    {
+        $table = $this->lookup->byName($name) ?? throw new BusinessRuleException(__('commands.errors.unknown_table', ['table' => $name]), 'commands.unknown_table');
+
+        return $table->loadMissing('fields');
+    }
+
+    /**
+     * Wie viele der Treffer die startende Person sieht (ihre Zeilenrechte).
+     *
+     * @param  list<int|string>  $keys
+     */
+    private function countVisible(CustomTable $table, array $keys): int
+    {
+        $model = DynamicRecord::forTable($table);
+        $count = 0;
+
+        foreach (array_chunk($keys, 1000) as $chunk) {
+            $count += $model->newQuery()->whereIn($model->getKeyName(), $chunk)->count();
+        }
+
+        return $count;
+    }
+
+    private function journaled(ProcessInstance $instance, string $block, string $hit): bool
+    {
+        return ProcessStep::query()->where('process_instance_id', $instance->id)->where('block', $block)->where('hit', $hit)->exists();
+    }
+
+    /** @param  array<string, mixed>|null  $output */
+    private function journal(ProcessInstance $instance, string $block, string $hit, ?string $command, string $status, ?array $output, ?float $started = null, ?string $code = null, ?string $field = null): void
+    {
+        ProcessStep::query()->create([
+            'process_instance_id' => $instance->id,
+            'block' => $block,
+            'hit' => $hit,
+            'command' => $command,
+            'status' => $status,
+            'output' => $output,
+            'error_code' => $code === null ? null : mb_substr($code, 0, 64),
+            'error_field' => $field === null || $field === '' ? null : mb_substr($field, 0, 64),
+            'duration_ms' => $started === null ? 0 : (int) round((microtime(true) - $started) * 1000),
+            'created_at' => now(),
+        ]);
+    }
+
+    private function stop(ProcessInstance $instance, string $status, string $message): StepOutcome
+    {
+        $instance->update(['status' => $status, 'message' => $message, 'finished_at' => $status === ProcessInstance::PAUSED ? null : now()]);
+
+        return StepOutcome::finished($message);
+    }
+
+    /** @return array<string, int> */
+    private static function count(ProcessInstance $instance, string $counter): array
+    {
+        $counters = $instance->counter();
+        $counters[$counter] = ($counters[$counter] ?? 0) + 1;
+
+        return $counters;
+    }
+
+    /** @return array<string, int> */
+    private static function usage(ProcessInstance $instance): array
+    {
+        $counters = $instance->counter();
+
+        return array_intersect_key($counters, array_flip([ProcessBudget::RECORDS, ProcessBudget::NOTIFICATIONS]));
+    }
+
+    /**
+     * Code und Feld eines Fehlers für das Protokoll (ohne Werte, Nr. 53); unerwartete Fehler gehen weiter und lassen die
+     * Arbeit scheitern.
+     *
+     * @return array{0: string, 1: string|null}
+     *
+     * @throws Throwable
+     */
+    private static function classify(Throwable $e): array
+    {
+        return match (true) {
+            $e instanceof FieldRuleException => [$e->errorCode, $e->field],
+            $e instanceof BusinessRuleException => [$e->errorCode, null],
+            $e instanceof ValidationException => ['validation', (string) array_key_first($e->errors())],
+            $e instanceof AuthorizationException => ['authorization', null],
+            $e instanceof FormulaException => ['formula', null],
+            // Datenbankfehler eines Treffers (z. B. eindeutiger Index): Code ohne SQL, das Werte enthalten kann.
+            $e instanceof QueryException => ['database', null],
+            default => throw $e,
+        };
+    }
+}

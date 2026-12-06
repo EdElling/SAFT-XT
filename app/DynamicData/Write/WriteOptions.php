@@ -39,6 +39,9 @@ final readonly class WriteOptions
     /** Sammeländerung (B-133): gleiche Prüfungen wie beim Bearbeiten, Kennung „bulk:<uuid>“ als run. */
     public const string BULK = 'bulk';
 
+    /** Schritt einer Instanz (B-142 P1a.2, Nr. 47): Kennung „process:<uuid>“ als run. */
+    public const string PROCESS = 'process';
+
     /** Schritt einer Arbeit (WritesRecords), sofern die Art keine eigenen Optionen mitgibt. */
     public const string WORK = 'work';
 
@@ -84,6 +87,15 @@ final readonly class WriteOptions
     public static function bulk(string $run): self
     {
         return new self(origin: self::BULK, run: $run);
+    }
+
+    /**
+     * Schritt einer Instanz mit ihrer Kennung (Nr. 47, 50). Mit deklarierter Wirkung ohne Phase „Zeilenrecht“: Die
+     * Freigabe der Definition ist die Rechteprüfung (Nr. 49, PROCESSES.md Frage 28); Prüfregeln gelten weiter.
+     */
+    public static function process(string $run, bool $declared): self
+    {
+        return new self(origin: self::PROCESS, run: $run, rowAccess: ! $declared);
     }
 
     /** Feste Datensätze (Demo-Daten): keine Geschäftsregeln von Plugins, kein Protokoll. */

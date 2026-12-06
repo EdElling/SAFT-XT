@@ -16,6 +16,7 @@ use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Closure;
 
 /**
  * Prüft eine Auswahl im Kontext „Auswahl“ (ARCHITECTURE Nr. 52, FORMULA_SPEC Abschnitt 16) und teilt sie an ihren
@@ -44,13 +45,15 @@ final class SelectionAnalyzer
     ) {}
 
     /**
-     * @param  bool  $asPerson  im Namen der angemeldeten Person (Datenansicht, Befehle); false nur für SAFTs eigene Regeln
-     *                          und Tests
+     * @param  bool  $asPerson  im Namen der angemeldeten Person (Datenansicht, Befehle); false ohne Person: Läufe mit
+     *                          deklarierter Wirkung (Nr. 49), SAFTs eigene Regeln und Tests
      * @param  CarbonImmutable|null  $moment  Zeitpunkt für today() und now(); Vorgabe jetzt
+     * @param  (Closure(array<string, mixed>): array<string, mixed>)|null  $bind  setzt feste Teile eines Prozesses ein
+     *                                                                            (param(), @name.feld; ProcessScope::bind())
      *
      * @throws FormulaException
      */
-    public function analyze(CustomTable $table, string $formula, bool $asPerson = true, ?CarbonImmutable $moment = null): Selection
+    public function analyze(CustomTable $table, string $formula, bool $asPerson = true, ?CarbonImmutable $moment = null, ?Closure $bind = null): Selection
     {
         if (trim($formula) === '') {
             throw FormulaException::general(__('data.selection.errors.empty'));
@@ -64,7 +67,7 @@ final class SelectionAnalyzer
         $notes = [];
 
         foreach (self::terms($this->parser->parse($formula)) as $term) {
-            $term = self::fold($term, $moment->toDateString(), $moment->format('Y-m-d H:i:s'));
+            $term = self::fold($bind === null ? $term : $bind($term), $moment->toDateString(), $moment->format('Y-m-d H:i:s'));
 
             try {
                 $tree = $this->rows->compileSelection($term, $table);
@@ -89,6 +92,30 @@ final class SelectionAnalyzer
         }
 
         return new Selection($table, $formula, $pre, $post, $notes, $user instanceof User ? (int) $user->getKey() : null, $asPerson);
+    }
+
+    /**
+     * Tabellen, die der Vorfilter ausser der Grundtabelle liest (Ziele von Pfaden, Kind-Tabellen in exists()): für die
+     * deklarierte Wirkung eines Laufs (Nr. 49), die das Lesen jeder Tabelle nennen muss.
+     *
+     * @return list<CustomTable>
+     */
+    public function readTables(Selection $selection): array
+    {
+        $found = [];
+
+        foreach ($selection->pre as $tree) {
+            foreach (self::tablesOf($tree) as $key) {
+                [$kind, $id] = explode(':', $key);
+                $other = $kind === 'path' ? $this->targetOf((int) $id) : $this->lookup->byId((int) $id);
+
+                if ($other !== null && $other->id !== $selection->table->id) {
+                    $found[$other->id] = $other;
+                }
+            }
+        }
+
+        return array_values($found);
     }
 
     /**

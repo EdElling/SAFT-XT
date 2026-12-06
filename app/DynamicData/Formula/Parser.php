@@ -13,7 +13,9 @@ namespace App\DynamicData\Formula;
  *
  * Grammatik: expr = and ('or' and)* · and = compare ('and' compare)* · compare = sum [vergleich sum] ·
  * sum = term (('+'|'-') term)* · term = unary (('*'|'/') unary)* · unary = '-' unary | primary ·
- * primary = Zahl | 'Text' | Name ('.' Name)* | Name '(' [expr (',' expr)*] ')' | '(' expr ')'
+ * primary = Zahl | 'Text' | Name ('.' Name)* | Name '(' [expr (',' expr)*] ')' | '(' expr ')' | '@' Name ['.' Name]
+ * Variablen eines Prozesses (`@rechnung`, `@rechnung.betrag`, B-142 P1a.2) werden zu ['var' => …, 'var_field' => …];
+ * erlaubt sind sie nur dort, wo ein Prozess sie vorher durch feste Werte ersetzt (App\Processes\ProcessScope).
  * Werte in Funktionen trennt ein Komma; ein Semikolon gilt ebenso (wie in den Formeln der Auswertungen).
  */
 final class Parser
@@ -73,6 +75,9 @@ final class Parser
             } elseif (preg_match('/\G([A-Za-z_][A-Za-z0-9_]*)/', $formula, $m, 0, $i) === 1) {
                 $tokens[] = ['type' => 'name', 'value' => strtolower($m[1]), 'pos' => $at($i)];
                 $i += strlen($m[1]);
+            } elseif ($char === '@' && preg_match('/\G@([A-Za-z_][A-Za-z0-9_]*)(?:\.([A-Za-z_][A-Za-z0-9_]*))?/', $formula, $m, 0, $i) === 1) {
+                $tokens[] = ['type' => 'var', 'value' => strtolower($m[1]).(isset($m[2]) ? '.'.strtolower($m[2]) : ''), 'pos' => $at($i)];
+                $i += strlen($m[0]);
             } elseif ($char === "'") {
                 // Text in einfachen Anführungszeichen; ein Anführungszeichen im Text wird verdoppelt ('l''Ourson').
                 if (preg_match("/\\G'((?:[^']|'')*)'/", $formula, $m, 0, $i) !== 1) {
@@ -210,6 +215,7 @@ final class Parser
             'num' => ['num' => $token['value'], 'pos' => $token['pos']],
             'str' => ['str' => $token['value'], 'pos' => $token['pos']],
             'name' => $this->name($token),
+            'var' => self::variable($token),
             '(' => $this->group(),
             default => throw FormulaException::at($token['pos'], $token['type'] === 'end'
                 ? __('tables.formula.errors.incomplete')
@@ -256,6 +262,17 @@ final class Parser
         }
 
         return ['field' => $token['value'], 'pos' => $token['pos']];
+    }
+
+    /**
+     * @param  array{type: string, value: string, pos: int}  $token
+     * @return array<string, mixed>
+     */
+    private static function variable(array $token): array
+    {
+        [$name, $field] = array_pad(explode('.', $token['value'], 2), 2, null);
+
+        return ['var' => $name, 'var_field' => $field, 'pos' => $token['pos']];
     }
 
     /**

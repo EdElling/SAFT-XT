@@ -59,7 +59,7 @@ mitbringen:
 | Arten geplanter Aufgaben | Klassen, die `App\Tasks\TaskType` umsetzen |
 
 **Was zugesichert ist:** Die Programmierschnittstelle für Plugins (Plugin-API) hat eine **eigene Versionsnummer**,
-unabhängig von SAFT – derzeit **1.15**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
+unabhängig von SAFT – derzeit **1.16**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, alle Klassen unter `App\Plugins\Api` (ausser
 `ApiManifest`), die Test-Basis `App\Plugins\Testing\PluginTestCase`, für Arten geplanter Aufgaben
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` und `App\Tasks\TaskSkipped`, für Arten von Arbeiten `App\Work\WorkType`,
@@ -468,7 +468,7 @@ Saft::transaction(function (): void { /* mehrere Änderungen: alles oder nichts 
 | `Saft::startWork($art, $parameter)` | Eine [Arbeit](#a8-geplante-aufgaben) starten (seit API 1.10), als angemeldete Person in ihrer aktuellen App; liefert die Adresse der Arbeit mit Fortschritt |
 | `Saft::afterCommit($callback)` | Wirkung nach aussen (E-Mail, Aufruf eines Dienstes) erst nach dem Commit des laufenden Schreibvorgangs (seit API 1.10) – aus einem `RecordSaved`-Listener oder innerhalb von `Saft::transaction()`; nach einem Rollback läuft sie nicht, ohne Schreibvorgang sofort |
 | `Saft::notify($person, $meldung)` | Benachrichtigung in die Glocke (siehe unten) |
-| `Saft::command($befehl, $eingabe)` | einen Befehl des Befehlskatalogs ausführen, als die angemeldete Person; liefert die Ausgabe als Array (seit API 1.15, siehe unten) |
+| `Saft::command($befehl, $eingabe, trial: false)` | einen Befehl des Befehlskatalogs ausführen, als die angemeldete Person; liefert die Ausgabe als Array (seit API 1.15, Probelauf und schreibende Befehle seit 1.16, siehe unten) |
 
 **Rechte:** Jede Methode prüft die Datenrechte der angemeldeten Person und wirft sonst eine
 `Illuminate\Auth\Access\AuthorizationException`, die SAFT als Meldung anzeigt. Ohne angemeldete Person (Konsole,
@@ -576,7 +576,7 @@ eigenes `sendToDatabase()` stellt sie in eine Warteschlange, die ohne Queue-Work
 Prozesse und der Assistent verwenden ([ARCHITECTURE Nr. 47](../ARCHITECTURE.de.md#10-entscheidungen)). Er läuft als die
 angemeldete Person in ihrer aktuellen App, mit ihren Tabellen- und Zeilenrechten, und liefert die vollständige Ausgabe.
 Eine Menge von Datensätzen bestimmt `where`, eine Formelbedingung im Kontext „Auswahl“ (wie ein Sprunglink `?where=`).
-Bisher gibt es die lesenden Befehle:
+Lesende Befehle:
 
 | Befehl | Eingabe | Ausgabe |
 |---|---|---|
@@ -596,10 +596,32 @@ $liste = Saft::command('record.search', ['table' => 'rechnungen', 'where' => "st
 Lässt sich ein Teil der Bedingung nicht in der Datenbank filtern (Klasse `mixed` oder `php`, Gründe in `notes`), rechnet
 PHP nach; mehr als `APP_DATA_BULK_MAX` Kandidaten prüft es nicht, dann ist `count` bzw. `total` gleich `null` und
 `at_most` die Obergrenze. `record.statistics` nimmt nur Bedingungen, die sich ganz in der Datenbank filtern lassen.
-Fehler: unbekannter Befehl `InvalidArgumentException`, fehlendes Leserecht `AuthorizationException`, sonst
+
+Schreibende Befehle (seit API 1.16) schreiben über den RecordWriter mit Herkunft `plugin`, mit allen Prüfregeln der
+Tabelle und den Rechten und Zeilenrechten der Person:
+
+| Befehl | Eingabe | Ausgabe |
+|---|---|---|
+| `record.create` | `table`, `values` (Feldname => Wert, wie gespeichert) | `table`, `id` |
+| `record.update` | `table`, `id`, `values`, optional `version` (optimistische Sperre) | `table`, `id`, `changed` |
+| `record.delete` | `table`, `id`, optional `version` | `table`, `id` |
+| `record.restore` | `table`, `id` | `table`, `id`, `changed` |
+| `notify` | `to` (`starter`, `role`, `users`), `title`, `text` (Text oder Sprache => Text) | `recipients`, `sent` |
+
+Mit `trial: true` läuft ein Probelauf: Schreibende Befehle schreiben wirklich und rollen zurück (alle Prüfungen und
+Plugin-Ereignisse laufen), `notify` zählt nur die Empfängerinnen. Mitteilungen gehen erst nach dem Commit hinaus.
+
+```php
+$probe = Saft::command('record.update', ['table' => 'rechnungen', 'id' => 7, 'values' => ['mahnstufe' => 1]], trial: true);
+Saft::command('notify', ['to' => ['role' => 'Buchhaltung'], 'title' => ['de' => 'Mahnlauf fertig', 'en' => 'Dunning run done']]);
+```
+
+Fehler: unbekannter Befehl `InvalidArgumentException`, fehlendes Recht `AuthorizationException`, sonst
 `BusinessRuleException` mit Code (`commands.invalid_input`, `commands.invalid_selection`, `commands.unknown_table`,
-`commands.unknown_field`, `commands.selection_not_translatable`). Eigene Befehle aus Plugins sind vorgesehen, aber noch
-nicht möglich.
+`commands.unknown_field`, `commands.selection_not_translatable`, `commands.record_not_found`, `commands.no_trash`,
+`commands.unknown_role`); eine verletzte Prüfregel ist eine `App\Commands\FieldRuleException` mit Code
+`commands.invalid_value` bzw. `commands.field_not_writable` und dem Feldnamen in `$field`. Eigene Befehle aus Plugins
+sind vorgesehen, aber noch nicht möglich.
 
 ## 10. Auf Änderungen reagieren (Ereignisse)
 
@@ -1126,7 +1148,7 @@ wie bei jeder anderen Erfassung.
 
 ## 18. API-Versionen und Änderungsprotokoll
 
-Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.15**). Sie steht in `config/saft.php`
+Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.16**). Sie steht in `config/saft.php`
 (`api_versions`) und erscheint unter **Dokumentation › Über SAFT XT** sowie auf der Seite **Plugins**.
 
 | Änderung | Version | Wirkung für Plugins |
@@ -1156,6 +1178,7 @@ nicht bei jedem SAFT-Release. Verwenden Sie nur die zugesicherten Klassen; `php 
 | API | SAFT | Änderungen |
 |---|---|---|
 | **1.15** | 0.15.0 | **Befehle** (B-142 P1a.1, Nr. 47): `Saft::command()` führt einen Befehl des Befehlskatalogs als die angemeldete Person aus; lesende Befehle `record.search`, `record.get`, `record.count`, `record.statistics` mit einer Auswahl als Formelbedingung (Kapitel 9) |
+| **1.16** | 0.15.0 | **Schreibende Befehle** (B-142 P1a.2, Nr. 47, 49): `record.create`, `record.update`, `record.delete`, `record.restore` und `notify` über `Saft::command()`; neuer optionaler Parameter `trial` für den Probelauf (Kapitel 9) |
 | **1.14** | 0.14.0 | **Sprachen** (B-194 E3, Nr. 36): `Saft::locales()`, `Saft::defaultLocale()`, `Saft::localeChain()`; `Manual::LANGUAGES` veraltet (entfällt mit 2.0), Handbücher und Titel in jeder Sprache, gezeigt über die Rückfallkette; `MenuSuggestion::$groupKey` und `$subgroupKey` finden Systemgruppen über ihre Kennung; `saft:plugins --check` verlangt den Titel eines Handbuchs in der Vorgabesprache oder auf Englisch und nennt fehlende aktive Sprachen |
 | **1.13** | 0.12.0 | **Zeilenrechte** (B-020): `DataTable::query()`, `find()` und das Auflösen eines Schlüssels (`update`, `delete`, `version`, Dateien) liefern nur die Datensätze, die die angemeldete Person nach den Einschränkungen ihrer Rollen sieht; `withoutAuthorization()` liest alle. Liest ein `RecordListener` gefiltert auf eine für die Person eingeschränkte Tabelle, steht ein Hinweis `row_access.listener_filtered` im Systemprotokoll (Kapitel 9). Schreiben (`create`, `update`, `delete`, Dateien) prüft ab Z3a die Zeilenrechte (`row_access.denied`, `row_access.left_view`, `row_access.target_hidden`), nach `withoutAuthorization()` nicht. Keine neuen Klassen; Verhalten geändert, aber nur sichtbar, sobald eine Rolle Einschränkungen hat (Rollenformular ab Z2d) |
 | **1.12** | 0.11.0 | Ereignis `AppDataRestored` (App, Sicherung, Tabellen): die Daten einer App wurden aus einer App-Sicherung wiederhergestellt, nach dem Commit; die Wiederherstellung löst kein `RecordSaving`/`RecordSaved`/`RecordDeleting`/`RecordDeleted` aus (Kapitel 10). Schreibvorgänge in eine App, die gesichert oder wiederhergestellt wird, lehnt SAFT mit `BusinessRuleException` (Code `apps.locked`) ab |

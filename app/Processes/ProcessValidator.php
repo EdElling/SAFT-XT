@@ -1,0 +1,597 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Processes;
+
+use App\Commands\CommandRegistry;
+use App\DynamicData\CustomTableLookup;
+use App\DynamicData\Formula\FormulaException;
+use App\DynamicData\Formula\Parser;
+use App\DynamicData\Selection\SelectionAnalyzer;
+use App\DynamicData\Validation\RecordChecker;
+use App\Models\CustomField;
+use App\Models\CustomTable;
+use App\Models\Role;
+use Carbon\CarbonImmutable;
+use InvalidArgumentException;
+
+/**
+ * Prüft eine Definition `saft-process/1` vollständig gegen das Datenmodell (ARCHITECTURE Nr. 48, PROCESSES.md §6.5),
+ * bevor sie gespeichert, freigegeben oder gestartet wird. P1a.2 prüft die Art `run`:
+ *
+ * - Aufbau, Arten, Blöcke mit eindeutigem Schlüssel `id`; genau ein `select` und ein `foreach` oben, `preview` dazwischen
+ * - Tabellen der eigenen App, keine angebundene als Schreibziel; Felder vorhanden und beschreibbar; Pflichtfelder bei
+ *   `record.create` belegt
+ * - Formeln gültig im Kontext `process` (Auswahl, Bedingungen, Werte, Vorgaben), Ergebnistyp passt zum Zielfeld
+ * - die **deklarierte Wirkung** deckt alle Befehle und das Lesen der Auswahl (Nr. 49); Unbenutztes ist eine Warnung
+ * - Warnung, wenn der Lauf kein Feld seiner Auswahl setzt (Schutz vor Doppelverarbeitung, §8.4)
+ *
+ * Fehler und Warnungen tragen Pfad und Code. Geprüft wird mit Platzhaltern statt Werten (ProcessScope).
+ */
+final class ProcessValidator
+{
+    private const array ROOT_KEYS = ['format', 'kind', 'key', 'name', 'description', 'trigger', 'params', 'effect', 'limits', 'steps'];
+
+    private ProcessValidation $result;
+
+    private int $appId;
+
+    private CarbonImmutable $moment;
+
+    /** @var array<string, true> */
+    private array $ids = [];
+
+    private ?CustomTable $selectTable = null;
+
+    private ?string $selectVariable = null;
+
+    /** @var list<string> Felder der Grundtabelle, die die Auswahl liest */
+    private array $selectFields = [];
+
+    /** @var list<string> Felder der Treffer, die der Lauf setzt */
+    private array $markedFields = [];
+
+    private bool $deletesHits = false;
+
+    private bool $previewSeen = false;
+
+    private bool $foreachSeen = false;
+
+    public function __construct(
+        private readonly CustomTableLookup $lookup,
+        private readonly ProcessExpressions $expressions,
+        private readonly RecordChecker $checker,
+        private readonly CommandRegistry $commands,
+        private readonly Parser $parser,
+        private readonly SelectionAnalyzer $selections,
+    ) {}
+
+    /** @param  array<string, mixed>  $document */
+    public function validate(array $document, int $appId): ProcessValidation
+    {
+        $this->result = new ProcessValidation;
+        $this->appId = $appId;
+        $this->moment = CarbonImmutable::now();
+        $this->ids = [];
+        $this->selectTable = null;
+        $this->selectVariable = null;
+        $this->selectFields = [];
+        $this->markedFields = [];
+        $this->deletesHits = false;
+        $this->previewSeen = false;
+        $this->foreachSeen = false;
+
+        foreach (array_diff(array_keys($document), self::ROOT_KEYS) as $unknown) {
+            $this->error((string) $unknown, 'unknown_key', ['key' => $unknown]);
+        }
+
+        if (($document['format'] ?? null) !== ProcessFormat::FORMAT) {
+            $this->error('format', 'format', ['format' => ProcessFormat::FORMAT]);
+        }
+
+        $kind = $document['kind'] ?? null;
+
+        if ($kind !== ProcessFormat::RUN) {
+            $this->error('kind', in_array($kind, ProcessFormat::KINDS, true) ? 'kind_later' : 'kind', ['kind' => is_scalar($kind) ? (string) $kind : '?']);
+
+            return $this->result;
+        }
+
+        $trigger = $document['trigger'] ?? ['on' => 'manual'];
+
+        if (! is_array($trigger) || ($trigger['on'] ?? null) !== 'manual') {
+            $this->error('trigger', 'trigger', []);
+        }
+
+        $scope = new ProcessScope(placeholders: true);
+        $this->params($document['params'] ?? [], $scope);
+        $this->limits($document['limits'] ?? []);
+
+        if (! is_array($document['steps'] ?? null) || ! array_is_list($document['steps']) || $document['steps'] === []) {
+            $this->error('steps', 'steps', []);
+        } else {
+            $this->blocks($document['steps'], 'steps', $scope, null, true);
+
+            if ($this->selectTable === null) {
+                $this->error('steps', 'select_missing', []);
+            }
+
+            if (! $this->foreachSeen) {
+                $this->error('steps', 'foreach_missing', []);
+            }
+        }
+
+        $this->effect($document['effect'] ?? []);
+
+        if ($this->selectTable !== null && ! $this->deletesHits && array_intersect($this->selectFields, $this->markedFields) === []) {
+            $this->result->warning('steps', 'processes.no_marker', __('processes.validation.no_marker'));
+        }
+
+        return $this->result;
+    }
+
+    private function params(mixed $params, ProcessScope $scope): void
+    {
+        if (! is_array($params) || ! array_is_list($params)) {
+            $this->error('params', 'params', []);
+
+            return;
+        }
+
+        foreach ($params as $i => $param) {
+            $path = "params[{$i}]";
+            $name = is_array($param) ? ($param['name'] ?? null) : null;
+            $type = is_array($param) ? ($param['type'] ?? null) : null;
+
+            if (! is_string($name) || preg_match(ProcessFormat::NAME_PATTERN, $name) !== 1) {
+                $this->error($path.'.name', 'name', []);
+
+                continue;
+            }
+
+            if ($scope->hasParam($name)) {
+                $this->error($path.'.name', 'param_duplicate', ['name' => $name]);
+            }
+
+            if (! in_array($type, ProcessFormat::PARAM_TYPES, true)) {
+                $this->error($path.'.type', 'param_type', ['types' => implode(', ', ProcessFormat::PARAM_TYPES)]);
+
+                continue;
+            }
+
+            if (isset($param['default'])) {
+                try {
+                    $this->expressions->constant((string) $param['default'], $type, $scope, $this->moment);
+                } catch (FormulaException $e) {
+                    $this->error($path.'.default', 'invalid_value', ['message' => $e->getMessage()]);
+                }
+            }
+
+            $scope->withParam($name, $type, null);
+        }
+    }
+
+    private function limits(mixed $limits): void
+    {
+        if (! is_array($limits)) {
+            $this->error('limits', 'limits', []);
+
+            return;
+        }
+
+        foreach ($limits as $key => $value) {
+            $minimum = ['max_records' => 1, 'max_notifications' => 0][$key] ?? null;
+
+            if ($minimum === null || ! is_int($value) || $value < $minimum) {
+                $this->error("limits.{$key}", 'limits', []);
+            }
+        }
+    }
+
+    /** @param  list<mixed>  $blocks */
+    private function blocks(array $blocks, string $path, ProcessScope $scope, ?CustomTable $hit, bool $top): void
+    {
+        foreach ($blocks as $i => $block) {
+            $at = "{$path}[{$i}]";
+
+            if (! is_array($block) || ! is_string($block['block'] ?? null)) {
+                $this->error($at, 'block_invalid', []);
+
+                continue;
+            }
+
+            $id = $block['id'] ?? null;
+
+            if (! is_string($id) || preg_match(ProcessFormat::ID_PATTERN, $id) !== 1) {
+                $this->error($at.'.id', 'block_id', []);
+            } elseif (isset($this->ids[$id])) {
+                $this->error($at.'.id', 'block_id_duplicate', ['id' => $id]);
+            } else {
+                $this->ids[$id] = true;
+            }
+
+            match ($block['block']) {
+                ProcessFormat::SELECT => $this->select($block, $at, $scope, $top),
+                ProcessFormat::PREVIEW => $this->preview($block, $at, $top),
+                ProcessFormat::FOREACH => $this->foreach($block, $at, $scope, $top),
+                ProcessFormat::COMMAND => $this->command($block, $at, $scope, $hit),
+                ProcessFormat::IF => $this->condition($block, $at, $scope, $hit),
+                default => $this->error($at.'.block', in_array($block['block'], ProcessFormat::LATER_BLOCKS, true) ? 'block_later' : 'block_unknown', ['block' => $block['block']]),
+            };
+        }
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function select(array $block, string $at, ProcessScope $scope, bool $top): void
+    {
+        if (! $top || $this->selectTable !== null || $this->foreachSeen) {
+            $this->error($at, 'select_position', []);
+
+            return;
+        }
+
+        $table = $this->ownTable($block['table'] ?? null, $at.'.table', false);
+        $name = $block['as'] ?? null;
+
+        if (! is_string($name) || preg_match(ProcessFormat::NAME_PATTERN, $name) !== 1) {
+            $this->error($at.'.as', 'name', []);
+        }
+
+        if ($table === null) {
+            return;
+        }
+
+        $this->selectTable = $table;
+        $this->selectVariable = is_string($name) ? $name : null;
+        $this->result->derive(ProcessFormat::READ, $table->name);
+        $where = trim((string) ($block['where'] ?? ''));
+
+        if ($where !== '') {
+            try {
+                $selection = $this->expressions->selection($table, $where, $scope, $this->moment);
+                $this->selectFields = self::fieldsOf($this->parser->parse($where));
+
+                foreach ($this->selections->readTables($selection) as $other) {
+                    if ($other->app_id !== $this->appId) {
+                        $this->error($at.'.where', 'foreign_table', ['table' => $other->name]);
+                    }
+
+                    $this->result->derive(ProcessFormat::READ, $other->name);
+                }
+            } catch (FormulaException $e) {
+                $this->error($at.'.where', 'invalid_selection', ['message' => $e->getMessage()]);
+            }
+        }
+
+        if (isset($block['order'])) {
+            foreach ((array) $block['order'] as $j => $order) {
+                if (! is_string($order) || $this->field($table, ltrim($order, '-')) === null) {
+                    $this->error("{$at}.order[{$j}]", 'unknown_field', ['field' => is_string($order) ? $order : '?', 'table' => $table->name]);
+                }
+            }
+        }
+
+        if ($this->selectVariable !== null) {
+            $scope->withHits($this->selectVariable, $table, null);
+        }
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function preview(array $block, string $at, bool $top): void
+    {
+        if (! $top || $this->selectTable === null || $this->foreachSeen || $this->previewSeen) {
+            $this->error($at, 'preview_position', []);
+
+            return;
+        }
+
+        $this->previewSeen = true;
+
+        if (($block['of'] ?? null) !== '@'.$this->selectVariable) {
+            $this->error($at.'.of', 'variable_of_select', ['name' => '@'.$this->selectVariable]);
+        }
+
+        foreach ((array) ($block['show'] ?? []) as $j => $field) {
+            if (! is_string($field) || $this->field($this->selectTable, $field) === null) {
+                $this->error("{$at}.show[{$j}]", 'unknown_field', ['field' => is_string($field) ? $field : '?', 'table' => $this->selectTable->name]);
+            }
+        }
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function foreach(array $block, string $at, ProcessScope $scope, bool $top): void
+    {
+        if (! $top || $this->selectTable === null || $this->foreachSeen) {
+            $this->error($at, 'foreach_position', []);
+
+            return;
+        }
+
+        $this->foreachSeen = true;
+
+        if (($block['in'] ?? null) !== '@'.$this->selectVariable) {
+            $this->error($at.'.in', 'variable_of_select', ['name' => '@'.$this->selectVariable]);
+        }
+
+        if (isset($block['on_error']) && ! in_array($block['on_error'], ProcessFormat::ON_ERROR, true)) {
+            $this->error($at.'.on_error', 'on_error', ['values' => implode(', ', ProcessFormat::ON_ERROR)]);
+        }
+
+        if (! is_array($block['do'] ?? null) || ! array_is_list($block['do']) || $block['do'] === []) {
+            $this->error($at.'.do', 'steps', []);
+
+            return;
+        }
+
+        $this->blocks($block['do'], $at.'.do', $scope->fork(), $this->selectTable, false);
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function condition(array $block, string $at, ProcessScope $scope, ?CustomTable $hit): void
+    {
+        try {
+            $this->expressions->condition((string) ($block['condition'] ?? ''), $hit, $scope, $this->moment);
+        } catch (FormulaException $e) {
+            $this->error($at.'.condition', 'invalid_condition', ['message' => $e->getMessage()]);
+        }
+
+        foreach (['then', 'else'] as $branch) {
+            $steps = $block[$branch] ?? ($branch === 'else' ? [] : null);
+
+            if (! is_array($steps) || ! array_is_list($steps) || ($branch === 'then' && $steps === [])) {
+                $this->error("{$at}.{$branch}", 'steps', []);
+
+                continue;
+            }
+
+            $this->blocks($steps, "{$at}.{$branch}", $scope->fork(), $hit, false);
+        }
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function command(array $block, string $at, ProcessScope $scope, ?CustomTable $hit): void
+    {
+        $key = $block['command'] ?? null;
+
+        if (! is_string($key) || ! in_array($key, ProcessFormat::COMMANDS, true)) {
+            $this->error($at.'.command', $this->known(is_string($key) ? $key : '') ? 'command_not_allowed' : 'command_unknown', ['command' => is_string($key) ? $key : '?']);
+
+            return;
+        }
+
+        if ($key === 'notify') {
+            $this->notify($block, $at, $scope, $hit);
+
+            return;
+        }
+
+        $explicit = $block['table'] ?? null;
+        $table = $explicit === null && $key !== 'record.create' ? $hit : $this->ownTable($explicit, $at.'.table', true);
+
+        if ($table === null) {
+            if ($explicit === null) {
+                $this->error($at.'.table', 'table_required', []);
+            }
+
+            return;
+        }
+
+        // Schlüssel des Datensatzes: „record“ (einfacher Wert, z. B. @rechnung); ohne Angabe im foreach der Treffer.
+        $onHit = $hit !== null && $table->id === $hit->id && ! isset($block['record']);
+
+        if ($key !== 'record.create' && ! $onHit) {
+            try {
+                $this->expressions->simple((string) ($block['record'] ?? ''), $hit, $scope);
+            } catch (FormulaException $e) {
+                $this->error($at.'.record', 'invalid_value', ['message' => $e->getMessage()]);
+            }
+        }
+
+        if ($table->isExternal()) {
+            $this->error($at.'.table', 'external_table', ['table' => $table->name]);
+        }
+
+        $this->result->derive($key, $table->name);
+
+        if (in_array($key, ['record.create', 'record.update'], true)) {
+            $this->values($block, $at, $table, $scope, $hit, $key === 'record.create');
+
+            if ($onHit) {
+                $this->markedFields = [...$this->markedFields, ...array_keys((array) ($block['values'] ?? []))];
+            }
+        } elseif (isset($block['values'])) {
+            $this->error($at.'.values', 'unknown_key', ['key' => 'values']);
+        }
+
+        $this->deletesHits = $this->deletesHits || ($onHit && $key === 'record.delete');
+
+        if (isset($block['as'])) {
+            if (! is_string($block['as']) || preg_match(ProcessFormat::NAME_PATTERN, $block['as']) !== 1) {
+                $this->error($at.'.as', 'name', []);
+            } else {
+                $scope->withRecord($block['as'], $table, null);
+            }
+        }
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function values(array $block, string $at, CustomTable $table, ProcessScope $scope, ?CustomTable $hit, bool $creating): void
+    {
+        $values = $block['values'] ?? null;
+
+        if (! is_array($values) || ($values === [] && ! $creating) || array_is_list($values) && $values !== []) {
+            $this->error($at.'.values', 'values', []);
+
+            return;
+        }
+
+        $writable = collect($this->checker->fields($table))->keyBy('name');
+
+        foreach ($values as $name => $expression) {
+            $field = $writable->get($name);
+
+            if (! $field instanceof CustomField) {
+                $this->error("{$at}.values.{$name}", 'field_not_writable', ['field' => $name, 'table' => $table->name]);
+
+                continue;
+            }
+
+            try {
+                $this->expressions->value((string) $expression, $field, $hit, $scope, $this->moment);
+            } catch (FormulaException $e) {
+                $this->error("{$at}.values.{$name}", 'invalid_value', ['message' => $e->getMessage()]);
+            }
+        }
+
+        if ($creating) {
+            foreach ($writable as $field) {
+                if ($field->is_required && ! array_key_exists($field->name, $values) && ! $this->checker->hasDefault($table, $field)) {
+                    $this->error($at.'.values', 'required_field', ['field' => $field->name]);
+                }
+            }
+        }
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function notify(array $block, string $at, ProcessScope $scope, ?CustomTable $hit): void
+    {
+        $this->result->derive('notify', null);
+        $to = $block['to'] ?? null;
+
+        if (! is_array($to) || array_diff(array_keys($to), ['starter', 'role', 'user']) !== [] || $to === []) {
+            $this->error($at.'.to', 'notify_to', []);
+        } else {
+            if (isset($to['role']) && ! Role::query()->where('name', $to['role'])->where(fn ($q) => $q->where('app_id', $this->appId)->orWhereNull('app_id'))->exists()) {
+                $this->error($at.'.to.role', 'unknown_role', ['role' => (string) $to['role']]);
+            }
+
+            if (isset($to['user'])) {
+                try {
+                    $this->expressions->simple((string) $to['user'], $hit, $scope);
+                } catch (FormulaException $e) {
+                    $this->error($at.'.to.user', 'invalid_value', ['message' => $e->getMessage()]);
+                }
+            }
+        }
+
+        foreach (['title' => true, 'text' => false] as $key => $required) {
+            $text = $block[$key] ?? null;
+
+            if ($text === null && ! $required) {
+                continue;
+            }
+
+            $texts = is_string($text) ? [$text] : (is_array($text) && $text !== [] && ! array_is_list($text) ? $text : null);
+
+            if ($texts === null) {
+                $this->error("{$at}.{$key}", 'text', []);
+
+                continue;
+            }
+
+            foreach ($texts as $locale => $one) {
+                try {
+                    $this->expressions->interpolate((string) $one, $hit, $scope);
+                } catch (FormulaException $e) {
+                    $this->error("{$at}.{$key}".(is_string($locale) ? ".{$locale}" : ''), 'invalid_value', ['message' => $e->getMessage()]);
+                }
+            }
+        }
+    }
+
+    private function effect(mixed $declared): void
+    {
+        if (! is_array($declared) || ! array_is_list($declared)) {
+            $this->error('effect', 'effect', []);
+
+            return;
+        }
+
+        foreach ($declared as $i => $entry) {
+            $command = is_array($entry) ? ($entry['command'] ?? null) : null;
+
+            if (! is_string($command) || ! in_array($command, [...ProcessFormat::COMMANDS, ProcessFormat::READ], true)) {
+                $this->error("effect[{$i}].command", 'command_not_allowed', ['command' => is_string($command) ? $command : '?']);
+            }
+        }
+
+        $effect = DeclaredEffect::fromArray($declared);
+        $derived = $this->result->derivedEffect();
+
+        foreach ($derived->missingIn($effect)->toArray() as $entry) {
+            $this->error('effect', 'effect_missing', ['command' => $entry['command'], 'table' => $entry['table'] ?? '–']);
+        }
+
+        foreach ($effect->missingIn($derived)->toArray() as $entry) {
+            $this->result->warning('effect', 'processes.effect_unused', __('processes.validation.effect_unused', ['command' => $entry['command'], 'table' => $entry['table'] ?? '–']));
+        }
+    }
+
+    /** Tabelle der eigenen App per Name; als Schreibziel nicht angebunden. */
+    private function ownTable(mixed $name, string $path, bool $write): ?CustomTable
+    {
+        $table = is_string($name) ? $this->lookup->byName($name) : null;
+
+        if ($table === null) {
+            $this->error($path, 'unknown_table', ['table' => is_scalar($name) ? (string) $name : '?']);
+
+            return null;
+        }
+
+        if ($table->app_id !== $this->appId || ! $table->is_active) {
+            $this->error($path, 'foreign_table', ['table' => $table->name]);
+
+            return null;
+        }
+
+        if ($write && $table->isExternal()) {
+            $this->error($path, 'external_table', ['table' => $table->name]);
+
+            return null;
+        }
+
+        return $table->loadMissing('fields');
+    }
+
+    private function field(CustomTable $table, string $name): ?CustomField
+    {
+        return $table->fields->first(static fn (CustomField $f): bool => $f->name === $name && $f->is_active);
+    }
+
+    private function known(string $key): bool
+    {
+        try {
+            $this->commands->get($key);
+
+            return true;
+        } catch (InvalidArgumentException) {
+            return false;
+        }
+    }
+
+    /**
+     * Felder des Datensatzes, die eine Formel liest (ohne Pfade).
+     *
+     * @param  array<string, mixed>  $node
+     * @return list<string>
+     */
+    private static function fieldsOf(array $node): array
+    {
+        $found = isset($node['field']) ? [(string) $node['field']] : [];
+
+        foreach ([$node['left'] ?? null, $node['right'] ?? null, $node['neg'] ?? null, ...(array) ($node['args'] ?? [])] as $child) {
+            if (is_array($child)) {
+                $found = [...$found, ...self::fieldsOf($child)];
+            }
+        }
+
+        return array_values(array_unique($found));
+    }
+
+    /** @param  array<string, scalar>  $parameters */
+    private function error(string $path, string $code, array $parameters): void
+    {
+        $this->result->error($path, 'processes.'.$code, __('processes.validation.'.$code, $parameters));
+    }
+}

@@ -116,21 +116,27 @@ final class Saft
      * ihren Tabellen- und Zeilenrechten. Liefert die vollständige Ausgabe nach dem Ausgabeschema des Befehls, z. B.
      *
      *     Saft::command('record.count', ['table' => 'rechnungen', 'where' => "status = 'offen'"])['count'];
+     *     Saft::command('record.update', ['table' => 'rechnungen', 'id' => 7, 'values' => ['mahnstufe' => 1]], trial: true);
      *
-     * Bisher gibt es die lesenden Befehle `record.search`, `record.get`, `record.count` und `record.statistics`.
+     * Lesend: `record.search`, `record.get`, `record.count`, `record.statistics`. Schreibend (seit API 1.16):
+     * `record.create`, `record.update`, `record.delete`, `record.restore` über den RecordWriter mit Herkunft „plugin“, dazu
+     * `notify` (Mitteilung in der Glocke, nach dem Commit).
      *
      * @param  string  $key  Schlüssel des Befehls, z. B. „record.search“
      * @param  array<string, mixed>  $input  Eingabe nach dem Eingabeschema des Befehls
+     * @param  bool  $trial  Probelauf (seit API 1.16): schreibende Befehle wirklich ausführen und zurückrollen, Mitteilungen
+     *                       nur zählen; die Ausgabe sagt, was geschähe
      * @return array<string, mixed>
      *
      * @throws InvalidArgumentException wenn es den Befehl nicht gibt
      * @throws BusinessRuleException bei ungültiger Eingabe (Code `commands.invalid_input`) oder Auswahl
-     *                               (`commands.invalid_selection`) und anderen fachlichen Fehlern
-     * @throws AuthorizationException ohne das Leserecht auf die Tabelle
+     *                               (`commands.invalid_selection`), Prüfregeln (`commands.invalid_value`) und anderen
+     *                               fachlichen Fehlern
+     * @throws AuthorizationException ohne das Recht auf die Tabelle
      */
-    public static function command(string $key, array $input = []): array
+    public static function command(string $key, array $input = [], bool $trial = false): array
     {
-        return app(CommandExecutor::class)->run($key, $input, CommandContext::person(CommandContext::ORIGIN_PLUGIN))->output;
+        return app(CommandExecutor::class)->run($key, $input, CommandContext::person(CommandContext::ORIGIN_PLUGIN, $trial))->output;
     }
 
     /**

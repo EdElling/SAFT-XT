@@ -15,6 +15,8 @@
         {"model": "App\\Models\\AppManual", "permission": "apps", "app_from": "column", "stage": "A4"},
         {"model": "App\\Models\\AppBaseline", "permission": "apps", "app_from": "column", "stage": "A4"},
         {"model": "App\\Models\\AppDraft", "permission": "apps", "app_from": "column", "stage": "A4"},
+        {"model": "App\\Models\\ProcessDefinition", "permission": "processes", "app_from": "column", "stage": "B-107", "test": "Tests\\Feature\\Processes\\ProcessPermissionsTest::test_manage_and_start_only_in_the_app_of_the_role"},
+        {"model": "App\\Models\\ProcessInstance", "app_from": "column (aus der Definition)", "stage": "person", "reason": "Ausführung eines Laufs: sehen und steuern die startende Person und wer die Läufe der App verwaltet (ProcessInstancePolicy, ProcessPermissionsTest), kein Verwaltungsobjekt"},
         {"model": "App\\Models\\BulkChange", "app_from": "column", "stage": "person", "reason": "Sammeländerung einer Person (Protokoll und Rückgängig), geprüft über die Datenrechte der Tabelle, kein Verwaltungsobjekt"}
     ]
 }

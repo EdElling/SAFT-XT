@@ -335,6 +335,7 @@ return [
             'aggregate_one_table' => 'A summary may only contain fields of “:table”.',
             'aggregate_parent_field' => '“:field” is not a field of “:table”; a summary only uses fields of the child table (table.field).',
             'aggregate_nested' => 'Summaries cannot be nested.',
+            'variable_outside_process' => 'Variables such as “:name” are only available in processes.',
             'text_outside_comparison' => 'Quoted text is only possible in a comparison, e.g. type = \'Expense\'.',
             'unterminated_text' => 'The closing quotation mark is missing.',
             'not_comparable' => '":field" cannot be compared (file).',

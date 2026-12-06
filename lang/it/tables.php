@@ -335,6 +335,7 @@ return [
             'aggregate_one_table' => 'Un’aggregazione può contenere solo campi di «:table».',
             'aggregate_parent_field' => '«:field» non è un campo di «:table»; un’aggregazione usa solo campi della tabella figlia (tabella.campo).',
             'aggregate_nested' => 'Le aggregazioni non possono essere annidate.',
+            'variable_outside_process' => 'Variabili come «:name» esistono solo nei processi.',
             'text_outside_comparison' => 'Un testo tra virgolette è possibile solo in un confronto, ad es. tipo = \'Uscita\'.',
             'unterminated_text' => 'Manca la virgoletta di chiusura.',
             'not_comparable' => '«:field» non può essere confrontato (file).',
