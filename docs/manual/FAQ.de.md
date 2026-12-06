@@ -10,82 +10,77 @@
 
 ## Inhalt
 
-- [Häufige Fragen](#häufige-fragen)
-   - [Ich sehe eine Tabelle nicht im Menü.](#ich-sehe-eine-tabelle-nicht-im-menü)
-   - [Unter einer Bestellung erscheinen keine Positionen.](#unter-einer-bestellung-erscheinen-keine-positionen)
-   - [Ich kann einen Datensatz nicht löschen.](#ich-kann-einen-datensatz-nicht-löschen)
-   - [Ich kann eine Spalte nicht auf einen anderen Typ umstellen.](#ich-kann-eine-spalte-nicht-auf-einen-anderen-typ-umstellen)
+- [Anmeldung und Sitzung](#anmeldung-und-sitzung)
    - [Ich habe „Passwort vergessen“ benutzt, aber keine E-Mail erhalten.](#ich-habe-passwort-vergessen-benutzt-aber-keine-e-mail-erhalten)
    - [Ich habe mein Handy mit der Authenticator-App verloren.](#ich-habe-mein-handy-mit-der-authenticator-app-verloren)
    - [Warum wurde ich abgemeldet?](#warum-wurde-ich-abgemeldet)
+- [Sprache](#sprache)
    - [In welcher Sprache erscheint die Anwendung?](#in-welcher-sprache-erscheint-die-anwendung)
    - [Ich habe Englisch gewählt, aber ein Menüeintrag oder eine Tabelle heisst weiterhin deutsch.](#ich-habe-englisch-gewählt-aber-ein-menüeintrag-oder-eine-tabelle-heisst-weiterhin-deutsch)
+- [Menü, Apps und Berechtigungen](#menü-apps-und-berechtigungen)
+   - [Ich sehe eine Tabelle nicht im Menü.](#ich-sehe-eine-tabelle-nicht-im-menü)
    - [Ich sehe keine Schaltfläche „Exportieren“.](#ich-sehe-keine-schaltfläche-exportieren)
    - [Bei einer Tabelle fehlen „Neuer Datensatz“ und „Bearbeiten“.](#bei-einer-tabelle-fehlen-neuer-datensatz-und-bearbeiten)
-   - [Wie gebe ich jemandem eine bestimmte Ansicht weiter?](#wie-gebe-ich-jemandem-eine-bestimmte-ansicht-weiter)
-   - [Eine Datei lässt sich nicht hochladen.](#eine-datei-lässt-sich-nicht-hochladen)
-   - [Bei einer Verknüpfung fehlt eine Tabelle in der Auswahl.](#bei-einer-verknüpfung-fehlt-eine-tabelle-in-der-auswahl)
    - [Eine App ist aus dem Umschalter verschwunden.](#eine-app-ist-aus-dem-umschalter-verschwunden)
-   - [Ich kann ein Dokument nicht aus einem Dateifeld entfernen.](#ich-kann-ein-dokument-nicht-aus-einem-dateifeld-entfernen)
+- [Datensätze und Listen](#datensätze-und-listen)
+   - [Unter einer Bestellung erscheinen keine Positionen.](#unter-einer-bestellung-erscheinen-keine-positionen)
+   - [Ich kann einen Datensatz nicht löschen.](#ich-kann-einen-datensatz-nicht-löschen)
+   - [Wie gebe ich jemandem eine bestimmte Ansicht weiter?](#wie-gebe-ich-jemandem-eine-bestimmte-ansicht-weiter)
    - [In einer Liste fehlen die Häkchen zum Auswählen.](#in-einer-liste-fehlen-die-häkchen-zum-auswählen)
-   - [Ein Dokument liess sich nicht per E-Mail senden.](#ein-dokument-liess-sich-nicht-per-e-mail-senden)
-   - [Die QR-Rechnung fehlt oder die Banking-App liest sie nicht.](#die-qr-rechnung-fehlt-oder-die-banking-app-liest-sie-nicht)
-   - [Die Word-Datei sieht anders aus als das PDF.](#die-word-datei-sieht-anders-aus-als-das-pdf)
-   - [Statt der Datei erscheint eine Seite „Arbeit“ mit Fortschrittsbalken.](#statt-der-datei-erscheint-eine-seite-arbeit-mit-fortschrittsbalken)
-   - [Der Import einer grossen Datei dauert lange.](#der-import-einer-grossen-datei-dauert-lange)
-   - [Wie bekommen Rechnungen eine fortlaufende Nummer?](#wie-bekommen-rechnungen-eine-fortlaufende-nummer)
-   - [Wie übernehme ich vorhandene Rechnungsnummern in einen Nummernkreis?](#wie-übernehme-ich-vorhandene-rechnungsnummern-in-einen-nummernkreis)
-   - [Wie bekommt eine Rechnung erst beim Versand eine Nummer?](#wie-bekommt-eine-rechnung-erst-beim-versand-eine-nummer)
-   - [Wie bekommen Rechnungen und Gutschriften eigene Nummern?](#wie-bekommen-rechnungen-und-gutschriften-eigene-nummern)
-   - [Wie ändere ich viele Datensätze auf einmal?](#wie-ändere-ich-viele-datensätze-auf-einmal)
-   - [Die Sammeländerung meldet „Nichts geändert“.](#die-sammeländerung-meldet-nichts-geändert)
-   - [Bei der Sammeländerung blieben Datensätze unverändert.](#bei-der-sammeländerung-blieben-datensätze-unverändert)
-   - [Wie mache ich eine Sammeländerung rückgängig?](#wie-mache-ich-eine-sammeländerung-rückgängig)
-   - [Wie exportiere ich nur einige Datensätze?](#wie-exportiere-ich-nur-einige-datensätze)
-   - [Welche Datensätze hat eine Sammeländerung geändert?](#welche-datensätze-hat-eine-sammeländerung-geändert)
    - [Wann und von wem wurde ein Datensatz angelegt?](#wann-und-von-wem-wurde-ein-datensatz-angelegt)
    - [Wie mache ich eine einzelne Änderung rückgängig?](#wie-mache-ich-eine-einzelne-änderung-rückgängig)
+- [Felder und Dateien](#felder-und-dateien)
+   - [Ich kann eine Spalte nicht auf einen anderen Typ umstellen.](#ich-kann-eine-spalte-nicht-auf-einen-anderen-typ-umstellen)
+   - [Eine Datei lässt sich nicht hochladen.](#eine-datei-lässt-sich-nicht-hochladen)
+   - [Bei einer Verknüpfung fehlt eine Tabelle in der Auswahl.](#bei-einer-verknüpfung-fehlt-eine-tabelle-in-der-auswahl)
+   - [Ich kann ein Dokument nicht aus einem Dateifeld entfernen.](#ich-kann-ein-dokument-nicht-aus-einem-dateifeld-entfernen)
+- [Formeln und Filter](#formeln-und-filter)
    - [Wie finde ich Datensätze, bei denen ein Feld leer ist?](#wie-finde-ich-datensätze-bei-denen-ein-feld-leer-ist)
    - [Wie zeige ich Datensätze mit überfälligem Termin?](#wie-zeige-ich-datensätze-mit-überfälligem-termin)
    - [Wie berechne ich die Dauer von der ersten bis zur letzten Lektion?](#wie-berechne-ich-die-dauer-von-der-ersten-bis-zur-letzten-lektion)
    - [Wie zeige ich im Kurs den Tarif seiner Kursart?](#wie-zeige-ich-im-kurs-den-tarif-seiner-kursart)
+- [Sammeländerung](#sammeländerung)
+   - [Wie ändere ich viele Datensätze auf einmal?](#wie-ändere-ich-viele-datensätze-auf-einmal)
+   - [Die Sammeländerung meldet „Nichts geändert“.](#die-sammeländerung-meldet-nichts-geändert)
+   - [Bei der Sammeländerung blieben Datensätze unverändert.](#bei-der-sammeländerung-blieben-datensätze-unverändert)
+   - [Wie mache ich eine Sammeländerung rückgängig?](#wie-mache-ich-eine-sammeländerung-rückgängig)
+   - [Welche Datensätze hat eine Sammeländerung geändert?](#welche-datensätze-hat-eine-sammeländerung-geändert)
    - [Wie setze ich bei vielen Kursen den Tarif ihrer Kursart ein?](#wie-setze-ich-bei-vielen-kursen-den-tarif-ihrer-kursart-ein)
+- [Export, Import und Arbeiten im Hintergrund](#export-import-und-arbeiten-im-hintergrund)
+   - [Wie exportiere ich nur einige Datensätze?](#wie-exportiere-ich-nur-einige-datensätze)
+   - [Statt der Datei erscheint eine Seite „Arbeit“ mit Fortschrittsbalken.](#statt-der-datei-erscheint-eine-seite-arbeit-mit-fortschrittsbalken)
+   - [Der Import einer grossen Datei dauert lange.](#der-import-einer-grossen-datei-dauert-lange)
+- [Dokumente und Versand](#dokumente-und-versand)
+   - [Ein Dokument liess sich nicht per E-Mail senden.](#ein-dokument-liess-sich-nicht-per-e-mail-senden)
+   - [Die QR-Rechnung fehlt oder die Banking-App liest sie nicht.](#die-qr-rechnung-fehlt-oder-die-banking-app-liest-sie-nicht)
+   - [Die Word-Datei sieht anders aus als das PDF.](#die-word-datei-sieht-anders-aus-als-das-pdf)
+- [Nummernkreise](#nummernkreise)
+   - [Wie bekommen Rechnungen eine fortlaufende Nummer?](#wie-bekommen-rechnungen-eine-fortlaufende-nummer)
+   - [Wie übernehme ich vorhandene Rechnungsnummern in einen Nummernkreis?](#wie-übernehme-ich-vorhandene-rechnungsnummern-in-einen-nummernkreis)
+   - [Wie bekommt eine Rechnung erst beim Versand eine Nummer?](#wie-bekommt-eine-rechnung-erst-beim-versand-eine-nummer)
+   - [Wie bekommen Rechnungen und Gutschriften eigene Nummern?](#wie-bekommen-rechnungen-und-gutschriften-eigene-nummern)
+- [Läufe](#läufe)
+   - [Warum kann ich den Lauf nicht starten?](#warum-kann-ich-den-lauf-nicht-starten)
+   - [In der Vorschau eines Laufs lässt sich ein Treffer nicht abwählen.](#in-der-vorschau-eines-laufs-lässt-sich-ein-treffer-nicht-abwählen)
+   - [Ein Lauf trifft einen Datensatz nicht, den ich erwartet habe.](#ein-lauf-trifft-einen-datensatz-nicht-den-ich-erwartet-habe)
+- [Sicherung und Wiederherstellung](#sicherung-und-wiederherstellung)
    - [Beim Speichern meldet SAFT, die App werde gerade gesichert.](#beim-speichern-meldet-saft-die-app-werde-gerade-gesichert)
    - [Wie komme ich nach einem Fehler an einen früheren Stand der Daten?](#wie-komme-ich-nach-einem-fehler-an-einen-früheren-stand-der-daten)
    - [Eine App ist gesperrt, weil sie wiederhergestellt wird.](#eine-app-ist-gesperrt-weil-sie-wiederhergestellt-wird)
+- [Zeilenrechte: Datensätze einer Person](#zeilenrechte-datensätze-einer-person)
    - [Wie ordne ich Datensätze einer Person zu?](#wie-ordne-ich-datensätze-einer-person-zu)
    - [Ich sehe nicht alle Datensätze.](#ich-sehe-nicht-alle-datensätze)
    - [Beim Speichern steht „Nach dieser Änderung dürften Sie den Datensatz nicht mehr bearbeiten“.](#beim-speichern-steht-nach-dieser-änderung-dürften-sie-den-datensatz-nicht-mehr-bearbeiten)
+   - [Warum fehlt bei manchen Datensätzen „Bearbeiten“ oder „Löschen“?](#warum-fehlt-bei-manchen-datensätzen-bearbeiten-oder-löschen)
+- [Rollen und Verwaltung einer App](#rollen-und-verwaltung-einer-app)
    - [Was sind die neuen Profile wie admin-system?](#was-sind-die-neuen-profile-wie-admin-system)
    - [In der Verwaltung sehe ich nur die Einträge einer App.](#in-der-verwaltung-sehe-ich-nur-die-einträge-einer-app)
    - [Warum fehlen in einer Rolle meiner App die Benutzerrechte?](#warum-fehlen-in-einer-rolle-meiner-app-die-benutzerrechte)
    - [Wie gebe ich Personen eine Rolle meiner App?](#wie-gebe-ich-personen-eine-rolle-meiner-app)
-   - [Warum kann ich den Lauf nicht starten?](#warum-kann-ich-den-lauf-nicht-starten)
-   - [In der Vorschau eines Laufs lässt sich ein Treffer nicht abwählen.](#in-der-vorschau-eines-laufs-lässt-sich-ein-treffer-nicht-abwählen)
-   - [Ein Lauf trifft einen Datensatz nicht, den ich erwartet habe.](#ein-lauf-trifft-einen-datensatz-nicht-den-ich-erwartet-habe)
 
 ---
-## Häufige Fragen
 
-### Ich sehe eine Tabelle nicht im Menü.
-
-Sie haben kein Leserecht dafür, es gibt keinen Menüeintrag, oder Ihre Rolle blendet den Eintrag aus. Wenden Sie sich
-an die Administration (Rollen → Datenrechte bzw. Menüeinträge, oder Menüs). Gehört die Tabelle zu einer anderen **App**, wechseln Sie
-zuerst mit dem Umschalter oben in diese App.
-
-### Unter einer Bestellung erscheinen keine Positionen.
-
-Entweder sind für die Tabelle keine Details eingestellt (Table-Designer → Details), oder Ihnen fehlt das
-Leserecht auf die Positionen.
-
-### Ich kann einen Datensatz nicht löschen.
-
-Es verweisen noch andere Datensätze darauf (siehe Meldung). Löschen Sie zuerst diese.
-
-### Ich kann eine Spalte nicht auf einen anderen Typ umstellen.
-
-Die Umstellung würde vorhandene Daten verändern. Sie ist nur bei leerer Spalte oder für verlustfreie Typwechsel
-möglich (siehe [Administratorhandbuch, Kapitel 4](ADMIN_GUIDE.de.md#4-table-designer)).
+## Anmeldung und Sitzung
 
 ### Ich habe „Passwort vergessen“ benutzt, aber keine E-Mail erhalten.
 
@@ -108,6 +103,8 @@ Scrollen und Seitenwechsel. Fünf Minuten vorher erscheint eine Warnung mit **We
 bleiben“ übersteht die Anmeldung das Schliessen des Browsers, höchstens aber 12 Stunden ab der Anmeldung. Siehe
 [Anwenderhandbuch, Kapitel 2](USER_GUIDE.de.md#2-anmelden-und-abmelden).
 
+## Sprache
+
 ### In welcher Sprache erscheint die Anwendung?
 
 In dieser Reihenfolge gilt: die im Konto gespeicherte Wahl, die Wahl in dieser Sitzung oder auf diesem Gerät, die
@@ -120,6 +117,14 @@ Für diesen Eintrag ist keine englische Bezeichnung gepflegt; dann erscheint der
 Installation (meist Deutsch). Die Administration kann
 sie unter Menüs bzw. im Table-Designer ergänzen. Daten wie Firmennamen werden nie übersetzt.
 
+## Menü, Apps und Berechtigungen
+
+### Ich sehe eine Tabelle nicht im Menü.
+
+Sie haben kein Leserecht dafür, es gibt keinen Menüeintrag, oder Ihre Rolle blendet den Eintrag aus. Wenden Sie sich
+an die Administration (Rollen → Datenrechte bzw. Menüeinträge, oder Menüs). Gehört die Tabelle zu einer anderen **App**, wechseln Sie
+zuerst mit dem Umschalter oben in diese App.
+
 ### Ich sehe keine Schaltfläche „Exportieren“.
 
 Entweder ist der Export für diese Tabelle nicht freigegeben (Table-Designer → Export erlauben), oder Ihrer Rolle
@@ -130,36 +135,26 @@ fehlt das Recht (Rollen → Datenrechte → Exportieren).
 Es ist eine angebundene Tabelle einer externen Datenbank (Table-Connector), für die Schreiben nicht freigeschaltet
 ist (Table-Connector → Schreiben), oder Ihrer Rolle fehlt das Recht (Rollen → Datenrechte).
 
-### Wie gebe ich jemandem eine bestimmte Ansicht weiter?
-
-Kopieren Sie die Adresse aus dem Browser – sie enthält Tabelle, Spaltenauswahl und die ausgewählten Datensätze.
-Der Empfänger sieht nur, wofür er Rechte hat.
-
-### Eine Datei lässt sich nicht hochladen.
-
-Das Feld erlaubt nur bestimmte Dateiarten und eine Höchstgrösse und -anzahl (Table-Designer → Feld → Erlaubte
-Dateien, Höchstgrösse je Datei). Geprüft wird der Inhalt: Eine umbenannte Datei mit falscher Endung wird abgewiesen.
-Scheitern auch kleine erlaubte Dateien, ist die Grenze des Servers zu klein (Systemadministration:
-`upload_max_filesize` und `post_max_size`).
-
-### Bei einer Verknüpfung fehlt eine Tabelle in der Auswahl.
-
-Verknüpfungen gibt es zwischen Tabellen derselben App; Tabellen einer anderen App erscheinen nur, wenn diese App sie
-als **Schnittstelle freigegeben** hat – dann mit dem App-Namen in Klammern, und als Anzeigefelder stehen nur die
-freigegebenen Felder zur Wahl (Administratorhandbuch, Kapitel 15). Fehlt die Tabelle, bitten Sie die Administration, sie
-freizugeben – oder legen Sie die neue Tabelle in deren App an.
-
 ### Eine App ist aus dem Umschalter verschwunden.
 
 Die Administration hat sie deaktiviert – etwa für Umbauten oder bevor sie entfernt wird. Ihre Daten bleiben erhalten; sobald
 sie wieder aktiviert ist, erscheint sie wie zuvor. Fragen Sie bei der Administration nach.
 
-### Ich kann ein Dokument nicht aus einem Dateifeld entfernen.
+## Datensätze und Listen
 
-Dokumente, die SAFT aus einer Vorlage erstellt und beim Datensatz abgelegt hat (z. B. eine Rechnung), sind
-schreibgeschützt: Entfernen darf sie nur, wer Datensätze der Tabelle löschen darf. So bleibt nachvollziehbar, welches
-Dokument verschickt wurde. Ein korrigiertes Dokument erstellen Sie einfach neu – es erscheint als neue Fassung daneben
-(Anwenderhandbuch, Abschnitt 4.10). Muss ein Dokument wirklich weg, bitten Sie jemanden mit Lösch-Recht.
+### Unter einer Bestellung erscheinen keine Positionen.
+
+Entweder sind für die Tabelle keine Details eingestellt (Table-Designer → Details), oder Ihnen fehlt das
+Leserecht auf die Positionen.
+
+### Ich kann einen Datensatz nicht löschen.
+
+Es verweisen noch andere Datensätze darauf (siehe Meldung). Löschen Sie zuerst diese.
+
+### Wie gebe ich jemandem eine bestimmte Ansicht weiter?
+
+Kopieren Sie die Adresse aus dem Browser – sie enthält Tabelle, Spaltenauswahl und die ausgewählten Datensätze.
+Der Empfänger sieht nur, wofür er Rechte hat.
 
 ### In einer Liste fehlen die Häkchen zum Auswählen.
 
@@ -167,129 +162,6 @@ Häkchen zum Auswählen mehrerer Datensätze erscheinen nur, wenn es dafür eine
 **„Ändern …“** (Recht *Bearbeiten*, und die Administration erlaubt die Sammeländerung für die Tabelle; Anwenderhandbuch,
 Abschnitt 4.11), **„Ausgewählte löschen“** (Recht *Löschen*), **„Auswahl exportieren“** (Recht *Exportieren* und Export für die Tabelle freigegeben; Abschnitt 4.7) oder **„Dokumente erstellen“** (aktive Dokumentvorlage und
 Recht *Dokumente: erzeugen*; Abschnitt 4.10). Angebundene Tabellen haben keine Sammeländerung, wohl aber „Auswahl exportieren“.
-
-### Ein Dokument liess sich nicht per E-Mail senden.
-
-- **Kein Schalter „Per E-Mail senden“:** Die Vorlage sieht keine E-Mail vor, oder Ihrer Rolle fehlt das Recht
-  *Dokumente: versenden*.
-- **„An“ ist leer oder „keine gültige E-Mail-Adresse“:** Beim Datensatz bzw. beim verknüpften Kunden fehlt die
-  Adresse – oder Sie dürfen die verknüpfte Tabelle nicht lesen. Tragen Sie die Adresse von Hand ein.
-- **„Der Mailserver lehnt die Absenderadresse … ab“** oder eine andere Meldung des Servers: Das ist eine Einstellung
-  der Administration (globale Einstellungen, Reiter E-Mail). Das Dokument wurde trotzdem erstellt und – wenn
-  vorgesehen – abgelegt.
-
-### Die QR-Rechnung fehlt oder die Banking-App liest sie nicht.
-
-- **„Die QR-Rechnung ist ungültig“ oder „fehlen im Briefpapier“:** Im Briefpapier fehlen Angaben des
-  Zahlungsempfängers (PLZ, Ort, IBAN) oder die IBAN ist falsch – die Administration korrigiert das Briefpapier
-  (Administratorhandbuch, Kapitel 16, „QR-Rechnung“).
-- **„Der Betrag der QR-Rechnung ist keine Zahl“:** Beim Datensatz fehlt der Betrag oder er ist kein Zahlenwert.
-- **Die Banking-App erkennt den Code nicht:** Das PDF in Originalgrösse am Bildschirm zeigen oder ausdrucken (nicht
-  verkleinert, „An Seite anpassen“ aus). Der Code muss 46 × 46 mm gross sein.
-
-### Die Word-Datei sieht anders aus als das PDF.
-
-Die Word-Fassung ist zum Nachbearbeiten gedacht, nicht als Ersatz für das PDF: Ein Briefpapier als PDF-Hintergrund, ein
-Logo als SVG und die QR-Rechnung gibt es nur im PDF; Word zeigt stattdessen Logo (PNG/JPEG) und Absender als Text im
-Kopf und verwendet die Schrift Arial. Für den Versand und die Ablage nimmt SAFT immer das PDF.
-
-### Statt der Datei erscheint eine Seite „Arbeit“ mit Fortschrittsbalken.
-
-Export, Import, „Dokumente erstellen“ für viele Datensätze und Datenstände laufen als **Arbeit** in Schritten. Kleine
-Mengen sind fertig, bevor Sie es merken, und die Datei kommt wie gewohnt. Dauert es länger, zeigt SAFT die Seite der
-Arbeit: Lassen Sie sie offen, geht es am schnellsten; Sie dürfen sie aber auch schliessen – die Arbeit läuft im
-Hintergrund weiter, die Glocke meldet das Ende, und die Datei steht 24 Stunden unter **Meine Arbeiten** (Benutzermenü)
-zum Herunterladen bereit.
-
-### Der Import einer grossen Datei dauert lange.
-
-Jeder Datensatz wird wie von Hand erfasst – mit Vorgaben, berechneten Feldern, Summen in übergeordneten Datensätzen und
-den Regeln der Plugins. Das kostet je Datensatz einige Millisekunden; bei zehntausenden Zeilen sind das Minuten. Der
-Fortschritt zeigt erst **Prüfen**, dann **Einspielen**. Sie können die Seite verlassen; bei Fehlern oder Abbruch wird
-nichts angelegt bzw. alles Angelegte wieder entfernt.
-
-### Wie bekommen Rechnungen eine fortlaufende Nummer?
-
-Mit einem Feld vom Typ **Nummernkreis**, z. B. mit dem Muster `R-{YYYY}-{0000}` und jährlichem Neubeginn. SAFT vergibt
-die Nummer beim Anlegen, nie doppelt und nach dem Löschen nicht wieder; danach lässt sie sich nicht ändern. Das Feld
-zeigt deshalb im Formular nur „wird beim Speichern vergeben“. Einrichten im Table-Designer, siehe
-[Administratorhandbuch, Nummernkreise](ADMIN_GUIDE.de.md#nummernkreise).
-
-### Wie übernehme ich vorhandene Rechnungsnummern in einen Nummernkreis?
-
-Stellen Sie das bisherige Feld (Text, Ganzzahl oder Auswahl) im Table-Designer auf den Typ **Nummernkreis** um. Vorher
-zeigt SAFT, wie viele Werte zum Muster passen und wo die Nummern weiterzählen; Werte, die nicht passen, bleiben
-unverändert. Leere Werte lassen sich gleich oder später mit **Jetzt nummerieren** füllen, und mit **Zählerstand
-setzen** beginnt z. B. das nächste Jahr bei 1000. Siehe
-[Administratorhandbuch, Bestehende Felder umstellen](ADMIN_GUIDE.de.md#bestehende-felder-umstellen).
-
-### Wie bekommt eine Rechnung erst beim Versand eine Nummer?
-
-Tragen Sie beim Nummernkreis unter **Vergeben, wenn** eine Bedingung ein, z. B. `status <> 'entwurf'`. Dann bleibt die
-Nummer bei Entwürfen leer und wird beim ersten Speichern vergeben, bei dem die Bedingung zutrifft; danach ist sie fest.
-Verworfene Entwürfe hinterlassen so keine Lücken. Siehe
-[Administratorhandbuch, Vergabe erst bei einer Bedingung](ADMIN_GUIDE.de.md#vergabe-erst-bei-einer-bedingung).
-
-### Wie bekommen Rechnungen und Gutschriften eigene Nummern?
-
-Wählen Sie beim Nummernkreis unter **Gruppe** das Auswahlfeld mit der Belegart und setzen Sie `{GROUP}` ins Muster,
-z. B. `{GROUP}-{YYYY}-{000}`. Je Wahl tragen Sie ein Kurzzeichen ein, z. B. `R` für Rechnung und `G` für Gutschrift;
-dann zählt jede Belegart für sich (`R-2026-001`, `G-2026-001`). Siehe
-[Administratorhandbuch, Eigener Zähler je Gruppe](ADMIN_GUIDE.de.md#eigener-zähler-je-gruppe).
-
-### Wie ändere ich viele Datensätze auf einmal?
-
-Filtern Sie die Liste, setzen Sie die Häkchen (oder „Alle N Datensätze auswählen“) und klicken Sie **„Ändern …“**. Haken Sie die
-Felder an, wählen Sie die Art (*setzen*, *leeren*, *rechnen*, *ersetzen*, *Formel*) und prüfen Sie die Vorschau; **„Nur prüfen“** ändert noch nichts. Beispiel
-Musikschule: Filter Semester und Lehrperson, alle Kurse auswählen, *Lehrperson* auf die neue setzen. Ebenso: Tarif der Kurse eines Fachs *rechnen* „um % ändern“ 5,
-gerundet auf ein Vielfaches 0,05 (mit der Rundungsart *aufrunden* immer nach oben); in Adressen „str.“ durch „strasse“ *ersetzen*. Siehe
-[Anwenderhandbuch 4.11](USER_GUIDE.de.md#411-mehrere-datensätze-ändern-sammeländerung).
-
-### Die Sammeländerung meldet „Nichts geändert“.
-
-Mindestens ein ausgewählter Datensatz besteht die Prüfungen nicht – dieselben wie beim Bearbeiten von Hand (Pflichtfeld,
-Prüfregel, Regel der Tabelle, Plugin). Die Meldung nennt die Datensätze mit Grund. Es gilt alles oder nichts: Wählen Sie
-diese Datensätze ab oder korrigieren Sie sie einzeln und starten Sie die Sammeländerung erneut. Steht „inzwischen von
-jemand anderem geändert“ da, hat jemand während der Sammeländerung gespeichert; sie wurde vollständig zurückgenommen und
-lässt sich einfach wiederholen. Beim Rechnen und bei Formeln kommen zwei Gründe dazu: **„Division durch 0“** (die Formel
-teilt bei diesem Datensatz durch einen Wert 0; mit `if(feld = 0, …, …)` lässt sich das abfangen) und **„Die Zahl ist zu
-gross für das Feld“** (das Ergebnis hat mehr Stellen vor dem Komma, als das Feld erlaubt). Beides zeigt schon die
-Vorschau rot an. Nennt die Meldung einen Konflikt mit einem Datensatz, den Sie nicht finden (z. B. „unterrichtet am Mittwoch 23:00 bereits …“), liegt er zwischen zwei ausgewählten Datensätzen: Die Prüfung sieht die anderen ausgewählten schon mit den neuen Werten.
-
-### Bei der Sammeländerung blieben Datensätze unverändert.
-
-Das ist gewollt, wenn sich bei ihnen nichts ändern würde: Sie hatten schon den neuen Wert („schon so“), oder beim
-Rechnen war der bisherige Wert leer, beim Ersetzen kam der Suchtext nicht vor bzw. die Formel ergab nichts („ohne Wert
-bzw. ohne Treffer“). Vorschau und Meldung zählen beides. Sollen leere Werte gefüllt werden, filtern Sie nach „leer“ und
-wählen *setzen*. Findet *ersetzen* weniger als erwartet, prüfen Sie die Häkchen „Gross-/Kleinschreibung beachten“ und
-„nur ganzes Wort“: „Str.“ als ganzes Wort passt nicht in „Bahnhofstr.“, weil davor ein Buchstabe steht.
-
-### Wie mache ich eine Sammeländerung rückgängig?
-
-Über den Link **„Rückgängig“** in der Erfolgsmeldung oder später über **„Letzte Sammeländerungen“** über der Tabelle.
-Die Bestätigung zeigt vorher, wie viele Datensätze zurückkommen, und Beispiele mit *jetzt → danach*. Datensätze, bei
-denen ein geändertes Feld seither einen anderen Wert hat, bleiben stehen und die Meldung nennt sie. Ist der Knopf
-gesperrt („Kein Datensatz würde zurückgenommen“), wurden alle Datensätze seither wieder geändert, oft von einer späteren
-Sammeländerung: Nehmen Sie zuerst diese zurück. Vergebene Nummern und versendete E-Mails bleiben. Fremde
-Sammeländerungen nimmt nur zurück, wer das Änderungsprotokoll sehen darf. Sammelaktionen aus Plugins (z. B.
-„Lektionen erzeugen“) stehen nicht in der Liste und lassen sich dort nicht zurücknehmen. Siehe
-[Anwenderhandbuch 4.11](USER_GUIDE.de.md#411-mehrere-datensätze-ändern-sammeländerung).
-
-### Wie exportiere ich nur einige Datensätze?
-
-Haken Sie die Datensätze am Zeilenanfang an und wählen Sie in der Leiste über der Tabelle **„Auswahl exportieren“**
-(Excel oder CSV). Die Datei enthält nur die ausgewählten Datensätze, in der Sortierung der Liste und mit den sichtbaren
-Spalten. Über alle Seiten wählen Sie mit dem Häkchen im Tabellenkopf und **„Alle N Datensätze auswählen“**; einzelne
-lassen sich danach wieder abwählen. „Exportieren“ oben exportiert dagegen alle Treffer des Filters. Siehe
-[Anwenderhandbuch 4.7](USER_GUIDE.de.md#47-daten-exportieren).
-
-### Welche Datensätze hat eine Sammeländerung geändert?
-
-Öffnen Sie **„Letzte Sammeländerungen“** über der Tabelle und klicken Sie bei der Sammeländerung auf **„Datensätze
-anzeigen“** (den Link gibt es auch in der Bestätigung „Rückgängig“). Die Liste zeigt dann genau diese Datensätze, mit
-einem Kärtchen „Sammeländerung vom …“ über der Tabelle. Ihre gespeicherte Ansicht bleibt erhalten: Das ✕ am Kärtchen
-oder „Ansicht zurücksetzen“ bringt Ihre bisherigen Filter zurück. Siehe
-[Anwenderhandbuch 4.11](USER_GUIDE.de.md#411-mehrere-datensätze-ändern-sammeländerung).
 
 ### Wann und von wem wurde ein Datensatz angelegt?
 
@@ -307,6 +179,36 @@ wurden, sind nicht angehakt – setzen Sie das Häkchen, wenn Sie sie trotzdem z
 der Eintrag kein Ändern (z. B. „angelegt“), alle Felder stehen schon auf dem alten Wert oder Ihnen fehlt das Recht
 zum Bearbeiten. Ganze Sammeländerungen nehmen Sie über „Letzte Sammeländerungen“ zurück. Siehe
 [Anwenderhandbuch 4.1](USER_GUIDE.de.md#41-die-tabellenansicht).
+
+## Felder und Dateien
+
+### Ich kann eine Spalte nicht auf einen anderen Typ umstellen.
+
+Die Umstellung würde vorhandene Daten verändern. Sie ist nur bei leerer Spalte oder für verlustfreie Typwechsel
+möglich (siehe [Administratorhandbuch, Kapitel 4](ADMIN_GUIDE.de.md#4-table-designer)).
+
+### Eine Datei lässt sich nicht hochladen.
+
+Das Feld erlaubt nur bestimmte Dateiarten und eine Höchstgrösse und -anzahl (Table-Designer → Feld → Erlaubte
+Dateien, Höchstgrösse je Datei). Geprüft wird der Inhalt: Eine umbenannte Datei mit falscher Endung wird abgewiesen.
+Scheitern auch kleine erlaubte Dateien, ist die Grenze des Servers zu klein (Systemadministration:
+`upload_max_filesize` und `post_max_size`).
+
+### Bei einer Verknüpfung fehlt eine Tabelle in der Auswahl.
+
+Verknüpfungen gibt es zwischen Tabellen derselben App; Tabellen einer anderen App erscheinen nur, wenn diese App sie
+als **Schnittstelle freigegeben** hat – dann mit dem App-Namen in Klammern, und als Anzeigefelder stehen nur die
+freigegebenen Felder zur Wahl (Administratorhandbuch, Kapitel 15). Fehlt die Tabelle, bitten Sie die Administration, sie
+freizugeben – oder legen Sie die neue Tabelle in deren App an.
+
+### Ich kann ein Dokument nicht aus einem Dateifeld entfernen.
+
+Dokumente, die SAFT aus einer Vorlage erstellt und beim Datensatz abgelegt hat (z. B. eine Rechnung), sind
+schreibgeschützt: Entfernen darf sie nur, wer Datensätze der Tabelle löschen darf. So bleibt nachvollziehbar, welches
+Dokument verschickt wurde. Ein korrigiertes Dokument erstellen Sie einfach neu – es erscheint als neue Fassung daneben
+(Anwenderhandbuch, Abschnitt 4.10). Muss ein Dokument wirklich weg, bitten Sie jemanden mit Lösch-Recht.
+
+## Formeln und Filter
 
 ### Wie finde ich Datensätze, bei denen ein Feld leer ist?
 
@@ -347,12 +249,173 @@ der Kursart: Ändern Sie dort den Tarif, rechnet SAFT die Kurse dieser Kursart n
 Feld lässt sich in der Datenansicht filtern und sortieren. Ohne Kursart ist es leer. Siehe
 [Berechnete Felder](ADMIN_GUIDE.de.md#berechnete-felder).
 
+## Sammeländerung
+
+### Wie ändere ich viele Datensätze auf einmal?
+
+Filtern Sie die Liste, setzen Sie die Häkchen (oder „Alle N Datensätze auswählen“) und klicken Sie **„Ändern …“**. Haken Sie die
+Felder an, wählen Sie die Art (*setzen*, *leeren*, *rechnen*, *ersetzen*, *Formel*) und prüfen Sie die Vorschau; **„Nur prüfen“** ändert noch nichts. Beispiel
+Musikschule: Filter Semester und Lehrperson, alle Kurse auswählen, *Lehrperson* auf die neue setzen. Ebenso: Tarif der Kurse eines Fachs *rechnen* „um % ändern“ 5,
+gerundet auf ein Vielfaches 0,05 (mit der Rundungsart *aufrunden* immer nach oben); in Adressen „str.“ durch „strasse“ *ersetzen*. Siehe
+[Anwenderhandbuch 4.11](USER_GUIDE.de.md#411-mehrere-datensätze-ändern-sammeländerung).
+
+### Die Sammeländerung meldet „Nichts geändert“.
+
+Mindestens ein ausgewählter Datensatz besteht die Prüfungen nicht – dieselben wie beim Bearbeiten von Hand (Pflichtfeld,
+Prüfregel, Regel der Tabelle, Plugin). Die Meldung nennt die Datensätze mit Grund. Es gilt alles oder nichts: Wählen Sie
+diese Datensätze ab oder korrigieren Sie sie einzeln und starten Sie die Sammeländerung erneut. Steht „inzwischen von
+jemand anderem geändert“ da, hat jemand während der Sammeländerung gespeichert; sie wurde vollständig zurückgenommen und
+lässt sich einfach wiederholen. Beim Rechnen und bei Formeln kommen zwei Gründe dazu: **„Division durch 0“** (die Formel
+teilt bei diesem Datensatz durch einen Wert 0; mit `if(feld = 0, …, …)` lässt sich das abfangen) und **„Die Zahl ist zu
+gross für das Feld“** (das Ergebnis hat mehr Stellen vor dem Komma, als das Feld erlaubt). Beides zeigt schon die
+Vorschau rot an. Nennt die Meldung einen Konflikt mit einem Datensatz, den Sie nicht finden (z. B. „unterrichtet am Mittwoch 23:00 bereits …“), liegt er zwischen zwei ausgewählten Datensätzen: Die Prüfung sieht die anderen ausgewählten schon mit den neuen Werten.
+
+### Bei der Sammeländerung blieben Datensätze unverändert.
+
+Das ist gewollt, wenn sich bei ihnen nichts ändern würde: Sie hatten schon den neuen Wert („schon so“), oder beim
+Rechnen war der bisherige Wert leer, beim Ersetzen kam der Suchtext nicht vor bzw. die Formel ergab nichts („ohne Wert
+bzw. ohne Treffer“). Vorschau und Meldung zählen beides. Sollen leere Werte gefüllt werden, filtern Sie nach „leer“ und
+wählen *setzen*. Findet *ersetzen* weniger als erwartet, prüfen Sie die Häkchen „Gross-/Kleinschreibung beachten“ und
+„nur ganzes Wort“: „Str.“ als ganzes Wort passt nicht in „Bahnhofstr.“, weil davor ein Buchstabe steht.
+
+### Wie mache ich eine Sammeländerung rückgängig?
+
+Über den Link **„Rückgängig“** in der Erfolgsmeldung oder später über **„Letzte Sammeländerungen“** über der Tabelle.
+Die Bestätigung zeigt vorher, wie viele Datensätze zurückkommen, und Beispiele mit *jetzt → danach*. Datensätze, bei
+denen ein geändertes Feld seither einen anderen Wert hat, bleiben stehen und die Meldung nennt sie. Ist der Knopf
+gesperrt („Kein Datensatz würde zurückgenommen“), wurden alle Datensätze seither wieder geändert, oft von einer späteren
+Sammeländerung: Nehmen Sie zuerst diese zurück. Vergebene Nummern und versendete E-Mails bleiben. Fremde
+Sammeländerungen nimmt nur zurück, wer das Änderungsprotokoll sehen darf. Sammelaktionen aus Plugins (z. B.
+„Lektionen erzeugen“) stehen nicht in der Liste und lassen sich dort nicht zurücknehmen. Siehe
+[Anwenderhandbuch 4.11](USER_GUIDE.de.md#411-mehrere-datensätze-ändern-sammeländerung).
+
+### Welche Datensätze hat eine Sammeländerung geändert?
+
+Öffnen Sie **„Letzte Sammeländerungen“** über der Tabelle und klicken Sie bei der Sammeländerung auf **„Datensätze
+anzeigen“** (den Link gibt es auch in der Bestätigung „Rückgängig“). Die Liste zeigt dann genau diese Datensätze, mit
+einem Kärtchen „Sammeländerung vom …“ über der Tabelle. Ihre gespeicherte Ansicht bleibt erhalten: Das ✕ am Kärtchen
+oder „Ansicht zurücksetzen“ bringt Ihre bisherigen Filter zurück. Siehe
+[Anwenderhandbuch 4.11](USER_GUIDE.de.md#411-mehrere-datensätze-ändern-sammeländerung).
+
 ### Wie setze ich bei vielen Kursen den Tarif ihrer Kursart ein?
 
 Mit einer **Sammeländerung**: Kurse auswählen (oder filtern), Feld *Tarif*, Art **Formel**, z. B.
 `kursart.tarif_semester` oder `round(kursart.tarif_semester * 1.05, 2)` für 5 % mehr. Die Vorschau zeigt Beispiele;
 Kurse ohne Kursart bleiben unverändert. Anders als ein berechnetes Feld ist das eine einmalige Änderung, der Tarif folgt
 der Kursart danach nicht. Siehe [Sammeländerung](USER_GUIDE.de.md#411-mehrere-datensätze-ändern-sammeländerung).
+
+## Export, Import und Arbeiten im Hintergrund
+
+### Wie exportiere ich nur einige Datensätze?
+
+Haken Sie die Datensätze am Zeilenanfang an und wählen Sie in der Leiste über der Tabelle **„Auswahl exportieren“**
+(Excel oder CSV). Die Datei enthält nur die ausgewählten Datensätze, in der Sortierung der Liste und mit den sichtbaren
+Spalten. Über alle Seiten wählen Sie mit dem Häkchen im Tabellenkopf und **„Alle N Datensätze auswählen“**; einzelne
+lassen sich danach wieder abwählen. „Exportieren“ oben exportiert dagegen alle Treffer des Filters. Siehe
+[Anwenderhandbuch 4.7](USER_GUIDE.de.md#47-daten-exportieren).
+
+### Statt der Datei erscheint eine Seite „Arbeit“ mit Fortschrittsbalken.
+
+Export, Import, „Dokumente erstellen“ für viele Datensätze und Datenstände laufen als **Arbeit** in Schritten. Kleine
+Mengen sind fertig, bevor Sie es merken, und die Datei kommt wie gewohnt. Dauert es länger, zeigt SAFT die Seite der
+Arbeit: Lassen Sie sie offen, geht es am schnellsten; Sie dürfen sie aber auch schliessen – die Arbeit läuft im
+Hintergrund weiter, die Glocke meldet das Ende, und die Datei steht 24 Stunden unter **Meine Arbeiten** (Benutzermenü)
+zum Herunterladen bereit.
+
+### Der Import einer grossen Datei dauert lange.
+
+Jeder Datensatz wird wie von Hand erfasst – mit Vorgaben, berechneten Feldern, Summen in übergeordneten Datensätzen und
+den Regeln der Plugins. Das kostet je Datensatz einige Millisekunden; bei zehntausenden Zeilen sind das Minuten. Der
+Fortschritt zeigt erst **Prüfen**, dann **Einspielen**. Sie können die Seite verlassen; bei Fehlern oder Abbruch wird
+nichts angelegt bzw. alles Angelegte wieder entfernt.
+
+## Dokumente und Versand
+
+### Ein Dokument liess sich nicht per E-Mail senden.
+
+- **Kein Schalter „Per E-Mail senden“:** Die Vorlage sieht keine E-Mail vor, oder Ihrer Rolle fehlt das Recht
+  *Dokumente: versenden*.
+- **„An“ ist leer oder „keine gültige E-Mail-Adresse“:** Beim Datensatz bzw. beim verknüpften Kunden fehlt die
+  Adresse – oder Sie dürfen die verknüpfte Tabelle nicht lesen. Tragen Sie die Adresse von Hand ein.
+- **„Der Mailserver lehnt die Absenderadresse … ab“** oder eine andere Meldung des Servers: Das ist eine Einstellung
+  der Administration (globale Einstellungen, Reiter E-Mail). Das Dokument wurde trotzdem erstellt und – wenn
+  vorgesehen – abgelegt.
+
+### Die QR-Rechnung fehlt oder die Banking-App liest sie nicht.
+
+- **„Die QR-Rechnung ist ungültig“ oder „fehlen im Briefpapier“:** Im Briefpapier fehlen Angaben des
+  Zahlungsempfängers (PLZ, Ort, IBAN) oder die IBAN ist falsch – die Administration korrigiert das Briefpapier
+  (Administratorhandbuch, Kapitel 16, „QR-Rechnung“).
+- **„Der Betrag der QR-Rechnung ist keine Zahl“:** Beim Datensatz fehlt der Betrag oder er ist kein Zahlenwert.
+- **Die Banking-App erkennt den Code nicht:** Das PDF in Originalgrösse am Bildschirm zeigen oder ausdrucken (nicht
+  verkleinert, „An Seite anpassen“ aus). Der Code muss 46 × 46 mm gross sein.
+
+### Die Word-Datei sieht anders aus als das PDF.
+
+Die Word-Fassung ist zum Nachbearbeiten gedacht, nicht als Ersatz für das PDF: Ein Briefpapier als PDF-Hintergrund, ein
+Logo als SVG und die QR-Rechnung gibt es nur im PDF; Word zeigt stattdessen Logo (PNG/JPEG) und Absender als Text im
+Kopf und verwendet die Schrift Arial. Für den Versand und die Ablage nimmt SAFT immer das PDF.
+
+## Nummernkreise
+
+### Wie bekommen Rechnungen eine fortlaufende Nummer?
+
+Mit einem Feld vom Typ **Nummernkreis**, z. B. mit dem Muster `R-{YYYY}-{0000}` und jährlichem Neubeginn. SAFT vergibt
+die Nummer beim Anlegen, nie doppelt und nach dem Löschen nicht wieder; danach lässt sie sich nicht ändern. Das Feld
+zeigt deshalb im Formular nur „wird beim Speichern vergeben“. Einrichten im Table-Designer, siehe
+[Administratorhandbuch, Nummernkreise](ADMIN_GUIDE.de.md#nummernkreise).
+
+### Wie übernehme ich vorhandene Rechnungsnummern in einen Nummernkreis?
+
+Stellen Sie das bisherige Feld (Text, Ganzzahl oder Auswahl) im Table-Designer auf den Typ **Nummernkreis** um. Vorher
+zeigt SAFT, wie viele Werte zum Muster passen und wo die Nummern weiterzählen; Werte, die nicht passen, bleiben
+unverändert. Leere Werte lassen sich gleich oder später mit **Jetzt nummerieren** füllen, und mit **Zählerstand
+setzen** beginnt z. B. das nächste Jahr bei 1000. Siehe
+[Administratorhandbuch, Bestehende Felder umstellen](ADMIN_GUIDE.de.md#bestehende-felder-umstellen).
+
+### Wie bekommt eine Rechnung erst beim Versand eine Nummer?
+
+Tragen Sie beim Nummernkreis unter **Vergeben, wenn** eine Bedingung ein, z. B. `status <> 'entwurf'`. Dann bleibt die
+Nummer bei Entwürfen leer und wird beim ersten Speichern vergeben, bei dem die Bedingung zutrifft; danach ist sie fest.
+Verworfene Entwürfe hinterlassen so keine Lücken. Siehe
+[Administratorhandbuch, Vergabe erst bei einer Bedingung](ADMIN_GUIDE.de.md#vergabe-erst-bei-einer-bedingung).
+
+### Wie bekommen Rechnungen und Gutschriften eigene Nummern?
+
+Wählen Sie beim Nummernkreis unter **Gruppe** das Auswahlfeld mit der Belegart und setzen Sie `{GROUP}` ins Muster,
+z. B. `{GROUP}-{YYYY}-{000}`. Je Wahl tragen Sie ein Kurzzeichen ein, z. B. `R` für Rechnung und `G` für Gutschrift;
+dann zählt jede Belegart für sich (`R-2026-001`, `G-2026-001`). Siehe
+[Administratorhandbuch, Eigener Zähler je Gruppe](ADMIN_GUIDE.de.md#eigener-zähler-je-gruppe).
+
+## Läufe
+
+### Warum kann ich den Lauf nicht starten?
+
+- **„Läuft schon“:** Ein Lauf hat höchstens eine offene Instanz. Die Meldung nennt, wer ihn wann gestartet hat und in
+  welchem Zustand er ist; wer die Instanz sehen darf, öffnet sie mit „Offene Instanz öffnen“ und bestätigt oder bricht
+  sie ab.
+- **„Der Lauf … ist nicht aktiv“:** Er ist noch nicht freigegeben, ausgeschaltet, oder seine Freigabe gilt nicht mehr
+  (z. B. weil ein Feld gelöscht wurde). Die Verwaltung der App prüft ihn und gibt ihn erneut frei.
+- **Kein Knopf „Starten“ oder Lauf fehlt in der Liste:** Ihnen fehlt das Recht „Lauf starten: <Name>“.
+
+Siehe [Anwenderhandbuch 4.12](USER_GUIDE.de.md#412-läufe-starten) und [Administratorhandbuch, Kapitel 17](ADMIN_GUIDE.de.md#17-läufe-automatisierung).
+
+### In der Vorschau eines Laufs lässt sich ein Treffer nicht abwählen.
+
+Abwählen können Sie nur Treffer, die Sie sehen dürfen. Trifft der Lauf auch Datensätze ausserhalb Ihrer Zeilenrechte,
+steht unter der Vorschau nur ihre Anzahl; sie werden mit den Rechten des Laufs verarbeitet. Soll ein solcher
+Datensatz nicht verarbeitet werden, brechen Sie den Lauf ab und bitten Sie jemanden mit Sicht auf ihn, ihn zu starten.
+
+### Ein Lauf trifft einen Datensatz nicht, den ich erwartet habe.
+
+Die Auswahl schliesst meist bereits verarbeitete Datensätze aus – der Mahnlauf der Musikschule z. B. Rechnungen, die in
+den letzten 30 Tagen gemahnt wurden oder schon auf Mahnstufe 3 stehen. Was ein Lauf auswählt, steht unter „Was dieser
+Lauf tut“ im Startdialog, die genaue Bedingung in der Zusammenfassung des Laufs. Treffer werden beim Start eingefroren:
+Ein Datensatz, der danach geändert wird, kommt erst beim nächsten Start dazu; wurde ein Treffer zwischen Vorschau und
+Verarbeitung geändert, verarbeitet der Lauf ihn nicht und nennt im Protokoll „Der Datensatz wurde seit der Vorschau
+geändert.“
+
+## Sicherung und Wiederherstellung
 
 ### Beim Speichern meldet SAFT, die App werde gerade gesichert.
 
@@ -378,6 +441,8 @@ Grund. Das dauert meist einige Minuten; danach ist alles wieder da, auf dem Stan
 Sicherung erfasst haben, tragen Sie danach nach – die Vorschau der Wiederherstellung nennt der Administration, wer
 betroffen ist. Andere Apps arbeiten normal weiter. Siehe
 [Administratorhandbuch, Kapitel 15](ADMIN_GUIDE.de.md#15-apps-fachanwendungen).
+
+## Zeilenrechte: Datensätze einer Person
 
 ### Wie ordne ich Datensätze einer Person zu?
 
@@ -416,6 +481,8 @@ die Sie ändern dürfen, in der Liste, in den Details und in Detailtabellen; ans
 Bedingung legt die Administration in der Rolle fest („Ändern und Löschen nur, wenn …“). Siehe
 [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).
 
+## Rollen und Verwaltung einer App
+
 ### Was sind die neuen Profile wie admin-system?
 
 Seit Version 0.15 wirken Systemrechte – etwa „Benutzer: bearbeiten“, Einstellungen oder Datenbankverbindungen –
@@ -444,29 +511,3 @@ verwaltet, vergibt nur Rechte dieser App. Siehe [Administratorhandbuch, Kapitel 
 allen aktiven Personen nach Name oder E-Mail. Dafür brauchen Sie das Recht „Rollen: zuweisen“ in dieser App (dazu
 „Rollen: anzeigen“). Konten anlegen kann nur die zentrale Verwaltung. Wer welche Rolle hat, zeigt **Personen der App**
 über der Rollenliste. Siehe [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).
-
-### Warum kann ich den Lauf nicht starten?
-
-- **„Läuft schon“:** Ein Lauf hat höchstens eine offene Instanz. Die Meldung nennt, wer ihn wann gestartet hat und in
-  welchem Zustand er ist; wer die Instanz sehen darf, öffnet sie mit „Offene Instanz öffnen“ und bestätigt oder bricht
-  sie ab.
-- **„Der Lauf … ist nicht aktiv“:** Er ist noch nicht freigegeben, ausgeschaltet, oder seine Freigabe gilt nicht mehr
-  (z. B. weil ein Feld gelöscht wurde). Die Verwaltung der App prüft ihn und gibt ihn erneut frei.
-- **Kein Knopf „Starten“ oder Lauf fehlt in der Liste:** Ihnen fehlt das Recht „Lauf starten: <Name>“.
-
-Siehe [Anwenderhandbuch 4.12](USER_GUIDE.de.md#412-läufe-starten) und [Administratorhandbuch, Kapitel 17](ADMIN_GUIDE.de.md#17-läufe-automatisierung).
-
-### In der Vorschau eines Laufs lässt sich ein Treffer nicht abwählen.
-
-Abwählen können Sie nur Treffer, die Sie sehen dürfen. Trifft der Lauf auch Datensätze ausserhalb Ihrer Zeilenrechte,
-steht unter der Vorschau nur ihre Anzahl; sie werden mit den Rechten des Laufs verarbeitet. Soll ein solcher
-Datensatz nicht verarbeitet werden, brechen Sie den Lauf ab und bitten Sie jemanden mit Sicht auf ihn, ihn zu starten.
-
-### Ein Lauf trifft einen Datensatz nicht, den ich erwartet habe.
-
-Die Auswahl schliesst meist bereits verarbeitete Datensätze aus – der Mahnlauf der Musikschule z. B. Rechnungen, die in
-den letzten 30 Tagen gemahnt wurden oder schon auf Mahnstufe 3 stehen. Was ein Lauf auswählt, steht unter „Was dieser
-Lauf tut“ im Startdialog, die genaue Bedingung in der Zusammenfassung des Laufs. Treffer werden beim Start eingefroren:
-Ein Datensatz, der danach geändert wird, kommt erst beim nächsten Start dazu; wurde ein Treffer zwischen Vorschau und
-Verarbeitung geändert, verarbeitet der Lauf ihn nicht und nennt im Protokoll „Der Datensatz wurde seit der Vorschau
-geändert.“

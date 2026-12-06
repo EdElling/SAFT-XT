@@ -10,82 +10,77 @@
 
 ## Sommaire
 
-- [Questions fréquentes](#questions-fréquentes)
-   - [Je ne vois pas une table dans le menu.](#je-ne-vois-pas-une-table-dans-le-menu)
-   - [Aucune ligne n’apparaît sous une commande.](#aucune-ligne-napparaît-sous-une-commande)
-   - [Je ne peux pas supprimer un enregistrement.](#je-ne-peux-pas-supprimer-un-enregistrement)
-   - [Je ne peux pas changer le type d’une colonne.](#je-ne-peux-pas-changer-le-type-dune-colonne)
+- [Connexion et session](#connexion-et-session)
    - [J’ai utilisé « Mot de passe oublié », mais je n’ai reçu aucun e-mail.](#jai-utilisé--mot-de-passe-oublié--mais-je-nai-reçu-aucun-e-mail)
    - [J’ai perdu mon téléphone avec l’application d’authentification.](#jai-perdu-mon-téléphone-avec-lapplication-dauthentification)
    - [Pourquoi ai-je été déconnecté ?](#pourquoi-ai-je-été-déconnecté-)
+- [Langue](#langue)
    - [Dans quelle langue l’application s’affiche-t-elle ?](#dans-quelle-langue-lapplication-saffiche-t-elle-)
    - [J’ai choisi le français, mais une entrée de menu ou une table reste en allemand.](#jai-choisi-le-français-mais-une-entrée-de-menu-ou-une-table-reste-en-allemand)
+- [Menu, apps et autorisations](#menu-apps-et-autorisations)
+   - [Je ne vois pas une table dans le menu.](#je-ne-vois-pas-une-table-dans-le-menu)
    - [Je ne vois pas de bouton « Exporter ».](#je-ne-vois-pas-de-bouton--exporter-)
    - [Pour une table, « Nouvel enregistrement » et « Modifier » manquent.](#pour-une-table--nouvel-enregistrement--et--modifier--manquent)
-   - [Comment transmettre une vue précise à quelqu’un ?](#comment-transmettre-une-vue-précise-à-quelquun-)
-   - [Un fichier ne se téléverse pas.](#un-fichier-ne-se-téléverse-pas)
-   - [Une table manque dans le choix d’une liaison.](#une-table-manque-dans-le-choix-dune-liaison)
    - [Une app a disparu du sélecteur.](#une-app-a-disparu-du-sélecteur)
-   - [Je ne peux pas retirer un document d’un champ de fichiers.](#je-ne-peux-pas-retirer-un-document-dun-champ-de-fichiers)
+- [Enregistrements et listes](#enregistrements-et-listes)
+   - [Aucune ligne n’apparaît sous une commande.](#aucune-ligne-napparaît-sous-une-commande)
+   - [Je ne peux pas supprimer un enregistrement.](#je-ne-peux-pas-supprimer-un-enregistrement)
+   - [Comment transmettre une vue précise à quelqu’un ?](#comment-transmettre-une-vue-précise-à-quelquun-)
    - [Dans une liste, les cases à cocher pour sélectionner manquent.](#dans-une-liste-les-cases-à-cocher-pour-sélectionner-manquent)
-   - [Un document n’a pas pu être envoyé par e-mail.](#un-document-na-pas-pu-être-envoyé-par-e-mail)
-   - [La QR-facture manque ou l’app bancaire ne la lit pas.](#la-qr-facture-manque-ou-lapp-bancaire-ne-la-lit-pas)
-   - [Le fichier Word n’a pas le même aspect que le PDF.](#le-fichier-word-na-pas-le-même-aspect-que-le-pdf)
-   - [À la place du fichier, une page « Travail » avec barre de progression s’affiche.](#à-la-place-du-fichier-une-page--travail--avec-barre-de-progression-saffiche)
-   - [L’import d’un gros fichier prend du temps.](#limport-dun-gros-fichier-prend-du-temps)
-   - [Comment les factures reçoivent-elles un numéro continu ?](#comment-les-factures-reçoivent-elles-un-numéro-continu-)
-   - [Comment reprendre des numéros de facture existants dans une plage de numéros ?](#comment-reprendre-des-numéros-de-facture-existants-dans-une-plage-de-numéros-)
-   - [Comment une facture reçoit-elle son numéro seulement à l’envoi ?](#comment-une-facture-reçoit-elle-son-numéro-seulement-à-lenvoi-)
-   - [Comment les factures et les notes de crédit reçoivent-elles leurs propres numéros ?](#comment-les-factures-et-les-notes-de-crédit-reçoivent-elles-leurs-propres-numéros-)
-   - [Comment modifier de nombreux enregistrements en une fois ?](#comment-modifier-de-nombreux-enregistrements-en-une-fois-)
-   - [La modification groupée indique « Rien n’a été modifié ».](#la-modification-groupée-indique--rien-na-été-modifié-)
-   - [Lors de la modification groupée, des enregistrements sont restés inchangés.](#lors-de-la-modification-groupée-des-enregistrements-sont-restés-inchangés)
-   - [Comment annuler une modification groupée ?](#comment-annuler-une-modification-groupée-)
-   - [Comment exporter seulement certains enregistrements ?](#comment-exporter-seulement-certains-enregistrements-)
-   - [Quels enregistrements une modification groupée a-t-elle modifiés ?](#quels-enregistrements-une-modification-groupée-a-t-elle-modifiés-)
    - [Quand et par qui un enregistrement a-t-il été créé ?](#quand-et-par-qui-un-enregistrement-a-t-il-été-créé-)
    - [Comment annuler une seule modification ?](#comment-annuler-une-seule-modification-)
+- [Champs et fichiers](#champs-et-fichiers)
+   - [Je ne peux pas changer le type d’une colonne.](#je-ne-peux-pas-changer-le-type-dune-colonne)
+   - [Un fichier ne se téléverse pas.](#un-fichier-ne-se-téléverse-pas)
+   - [Une table manque dans le choix d’une liaison.](#une-table-manque-dans-le-choix-dune-liaison)
+   - [Je ne peux pas retirer un document d’un champ de fichiers.](#je-ne-peux-pas-retirer-un-document-dun-champ-de-fichiers)
+- [Formules et filtres](#formules-et-filtres)
    - [Comment trouver les enregistrements dont un champ est vide ?](#comment-trouver-les-enregistrements-dont-un-champ-est-vide-)
    - [Comment afficher les enregistrements dont la date est dépassée ?](#comment-afficher-les-enregistrements-dont-la-date-est-dépassée-)
    - [Comment calculer la durée de la première à la dernière leçon ?](#comment-calculer-la-durée-de-la-première-à-la-dernière-leçon-)
    - [Comment afficher dans un cours le tarif de son type de cours ?](#comment-afficher-dans-un-cours-le-tarif-de-son-type-de-cours-)
+- [Modification groupée](#modification-groupée)
+   - [Comment modifier de nombreux enregistrements en une fois ?](#comment-modifier-de-nombreux-enregistrements-en-une-fois-)
+   - [La modification groupée indique « Rien n’a été modifié ».](#la-modification-groupée-indique--rien-na-été-modifié-)
+   - [Lors de la modification groupée, des enregistrements sont restés inchangés.](#lors-de-la-modification-groupée-des-enregistrements-sont-restés-inchangés)
+   - [Comment annuler une modification groupée ?](#comment-annuler-une-modification-groupée-)
+   - [Quels enregistrements une modification groupée a-t-elle modifiés ?](#quels-enregistrements-une-modification-groupée-a-t-elle-modifiés-)
    - [Comment reprendre le tarif du type de cours pour de nombreux cours ?](#comment-reprendre-le-tarif-du-type-de-cours-pour-de-nombreux-cours-)
+- [Export, import et travaux en arrière-plan](#export-import-et-travaux-en-arrière-plan)
+   - [Comment exporter seulement certains enregistrements ?](#comment-exporter-seulement-certains-enregistrements-)
+   - [À la place du fichier, une page « Travail » avec barre de progression s’affiche.](#à-la-place-du-fichier-une-page--travail--avec-barre-de-progression-saffiche)
+   - [L’import d’un gros fichier prend du temps.](#limport-dun-gros-fichier-prend-du-temps)
+- [Documents et envoi](#documents-et-envoi)
+   - [Un document n’a pas pu être envoyé par e-mail.](#un-document-na-pas-pu-être-envoyé-par-e-mail)
+   - [La QR-facture manque ou l’app bancaire ne la lit pas.](#la-qr-facture-manque-ou-lapp-bancaire-ne-la-lit-pas)
+   - [Le fichier Word n’a pas le même aspect que le PDF.](#le-fichier-word-na-pas-le-même-aspect-que-le-pdf)
+- [Plages de numéros](#plages-de-numéros)
+   - [Comment les factures reçoivent-elles un numéro continu ?](#comment-les-factures-reçoivent-elles-un-numéro-continu-)
+   - [Comment reprendre des numéros de facture existants dans une plage de numéros ?](#comment-reprendre-des-numéros-de-facture-existants-dans-une-plage-de-numéros-)
+   - [Comment une facture reçoit-elle son numéro seulement à l’envoi ?](#comment-une-facture-reçoit-elle-son-numéro-seulement-à-lenvoi-)
+   - [Comment les factures et les notes de crédit reçoivent-elles leurs propres numéros ?](#comment-les-factures-et-les-notes-de-crédit-reçoivent-elles-leurs-propres-numéros-)
+- [Traitements](#traitements)
+   - [Pourquoi ne puis-je pas lancer le traitement ?](#pourquoi-ne-puis-je-pas-lancer-le-traitement-)
+   - [Dans l’aperçu d’un traitement, un résultat ne peut pas être désélectionné.](#dans-laperçu-dun-traitement-un-résultat-ne-peut-pas-être-désélectionné)
+   - [Un traitement ne touche pas un enregistrement attendu.](#un-traitement-ne-touche-pas-un-enregistrement-attendu)
+- [Sauvegarde et restauration](#sauvegarde-et-restauration)
    - [Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.](#lors-de-lenregistrement-saft-indique-que-lapp-est-en-cours-de-sauvegarde)
    - [Comment retrouver un état antérieur des données après une erreur ?](#comment-retrouver-un-état-antérieur-des-données-après-une-erreur-)
    - [Une app est verrouillée parce qu’elle est restaurée.](#une-app-est-verrouillée-parce-quelle-est-restaurée)
+- [Droits sur les lignes : enregistrements d’une personne](#droits-sur-les-lignes--enregistrements-dune-personne)
    - [Comment attribuer des enregistrements à une personne ?](#comment-attribuer-des-enregistrements-à-une-personne-)
    - [Je ne vois pas tous les enregistrements.](#je-ne-vois-pas-tous-les-enregistrements)
    - [À l’enregistrement, il est écrit « Après cette modification, vous ne pourriez plus modifier l’enregistrement ».](#à-lenregistrement-il-est-écrit--après-cette-modification-vous-ne-pourriez-plus-modifier-lenregistrement-)
+   - [Pourquoi « Modifier » ou « Supprimer » manque-t-il sur certains enregistrements ?](#pourquoi--modifier--ou--supprimer--manque-t-il-sur-certains-enregistrements-)
+- [Rôles et administration d’une app](#rôles-et-administration-dune-app)
    - [Que sont les nouveaux profils comme admin-system ?](#que-sont-les-nouveaux-profils-comme-admin-system-)
    - [Dans l’administration, je ne vois que les entrées d’une app.](#dans-ladministration-je-ne-vois-que-les-entrées-dune-app)
    - [Pourquoi les droits utilisateurs manquent-ils dans un rôle de mon app ?](#pourquoi-les-droits-utilisateurs-manquent-ils-dans-un-rôle-de-mon-app-)
    - [Comment donner un rôle de mon app à des personnes ?](#comment-donner-un-rôle-de-mon-app-à-des-personnes-)
-   - [Pourquoi ne puis-je pas lancer le traitement ?](#pourquoi-ne-puis-je-pas-lancer-le-traitement-)
-   - [Dans l’aperçu d’un traitement, un résultat ne peut pas être désélectionné.](#dans-laperçu-dun-traitement-un-résultat-ne-peut-pas-être-désélectionné)
-   - [Un traitement ne touche pas un enregistrement attendu.](#un-traitement-ne-touche-pas-un-enregistrement-attendu)
 
 ---
-## Questions fréquentes
 
-### Je ne vois pas une table dans le menu.
-
-Vous n’avez pas le droit de lecture, il n’existe pas d’entrée de menu, ou votre rôle masque l’entrée. Adressez-vous à
-l’administration (Rôles → Droits sur les données ou entrées de menu, ou Menus). Si la table appartient à une autre **app**, passez d’abord à
-cette app avec le sélecteur en haut.
-
-### Aucune ligne n’apparaît sous une commande.
-
-Soit aucun détail n’est configuré pour la table (Concepteur de tables → Détails), soit il vous manque le droit de
-lecture sur les lignes.
-
-### Je ne peux pas supprimer un enregistrement.
-
-D’autres enregistrements y font encore référence (voir le message). Supprimez-les d’abord.
-
-### Je ne peux pas changer le type d’une colonne.
-
-Le changement modifierait des données existantes. Il n’est possible que si la colonne est vide ou si le changement de
-type se fait sans perte (voir [Guide d’administration, chapitre 4](ADMIN_GUIDE.fr.md#4-concepteur-de-tables)).
+## Connexion et session
 
 ### J’ai utilisé « Mot de passe oublié », mais je n’ai reçu aucun e-mail.
 
@@ -108,6 +103,8 @@ modifier ou désactiver la limite). Une fenêtre ouverte seule ne compte pas com
 **Continuer à travailler**. Avec « Se souvenir de moi », la connexion survit à la fermeture du navigateur, mais au
 plus 12 heures à partir de la connexion. Voir [Guide utilisateur, chapitre 2](USER_GUIDE.fr.md#2-se-connecter-et-se-déconnecter).
 
+## Langue
+
 ### Dans quelle langue l’application s’affiche-t-elle ?
 
 L’ordre est le suivant : le choix enregistré dans le compte, le choix fait pendant cette session ou sur cet appareil,
@@ -121,6 +118,14 @@ l’installation (généralement l’allemand). L’administration
 peut la compléter sous Menus ou dans le Concepteur de tables. Les données, comme les noms d’entreprises, ne sont jamais
 traduites.
 
+## Menu, apps et autorisations
+
+### Je ne vois pas une table dans le menu.
+
+Vous n’avez pas le droit de lecture, il n’existe pas d’entrée de menu, ou votre rôle masque l’entrée. Adressez-vous à
+l’administration (Rôles → Droits sur les données ou entrées de menu, ou Menus). Si la table appartient à une autre **app**, passez d’abord à
+cette app avec le sélecteur en haut.
+
 ### Je ne vois pas de bouton « Exporter ».
 
 Soit l’export n’est pas autorisé pour cette table (Concepteur de tables → Autoriser l’export), soit votre rôle n’a pas
@@ -131,10 +136,58 @@ le droit (Rôles → Droits sur les données → Exporter).
 Il s’agit d’une table liée d’une base de données externe (Connecteur de tables) pour laquelle l’écriture n’est pas
 activée (Connecteur de tables → Écriture), ou votre rôle n’a pas le droit (Rôles → Droits sur les données).
 
+### Une app a disparu du sélecteur.
+
+L’administration l’a désactivée – p. ex. pour des travaux ou avant de la retirer. Ses données sont conservées ; dès
+qu’elle est réactivée, elle réapparaît comme avant. Renseignez-vous auprès de l’administration.
+
+## Enregistrements et listes
+
+### Aucune ligne n’apparaît sous une commande.
+
+Soit aucun détail n’est configuré pour la table (Concepteur de tables → Détails), soit il vous manque le droit de
+lecture sur les lignes.
+
+### Je ne peux pas supprimer un enregistrement.
+
+D’autres enregistrements y font encore référence (voir le message). Supprimez-les d’abord.
+
 ### Comment transmettre une vue précise à quelqu’un ?
 
 Copiez l’adresse dans le navigateur : elle contient la table, le choix des colonnes et les enregistrements
 sélectionnés. Le destinataire ne voit que ce pour quoi il a des droits.
+
+### Dans une liste, les cases à cocher pour sélectionner manquent.
+
+Les cases à cocher pour sélectionner plusieurs enregistrements n’apparaissent que s’il existe une action groupée que
+vous pouvez utiliser : **« Modifier … »** (droit *Modifier*, et l’administration autorise la modification groupée pour la
+table ; manuel de l’utilisateur, section 4.11), **« Supprimer la sélection »** (droit *Supprimer*), **« Exporter la sélection »** (droit *Exporter* et export activé pour la table ; section 4.7) ou **« Créer des
+documents »** (modèle de document actif et droit *Documents: générer* ; section 4.10). Les tables liées n’ont pas de
+modification groupée, mais bien « Exporter la sélection ».
+
+### Quand et par qui un enregistrement a-t-il été créé ?
+
+Dans le menu des colonnes (icône des colonnes à côté du filtre), affichez les colonnes **Créé le**, **Créé par**,
+**Modifié le** et **Modifié par** ; elles se trouvent à la fin de la liste. Vous pouvez trier selon les dates, choisir
+une période dans le filtre et filtrer par personne. Qui a modifié quoi exactement figure dans l’**historique** d’un
+enregistrement. Voir [Manuel d’utilisation 4.1](USER_GUIDE.fr.md#41-la-vue-tableau).
+
+### Comment annuler une seule modification ?
+
+Ouvrez l’**historique** de l’enregistrement (icône horloge dans la ligne, sur smartphone sous « Détails ») et cliquez
+sur la flèche de retour à côté de l’entrée « modifié ». La confirmation montre pour chaque champ *maintenant → revient
+à* ; décochez les champs qui doivent rester et choisissez **Annuler la modification**. Les champs modifiés depuis ne
+sont pas cochés – cochez-les si vous voulez quand même les annuler. Si la flèche manque, l’entrée n’est pas une
+modification (p. ex. « créé »), tous les champs ont déjà l’ancienne valeur ou vous n’avez pas le droit de modifier.
+Les modifications groupées entières s’annulent via « Dernières modifications groupées ». Voir
+[Manuel d’utilisation 4.1](USER_GUIDE.fr.md#41-la-vue-tableau).
+
+## Champs et fichiers
+
+### Je ne peux pas changer le type d’une colonne.
+
+Le changement modifierait des données existantes. Il n’est possible que si la colonne est vide ou si le changement de
+type se fait sans perte (voir [Guide d’administration, chapitre 4](ADMIN_GUIDE.fr.md#4-concepteur-de-tables)).
 
 ### Un fichier ne se téléverse pas.
 
@@ -150,11 +203,6 @@ Les liaisons existent entre tables de la même app ; les tables d’une autre ap
 comme champs affichés (guide administrateur, chapitre 15). Si la table manque, demandez à l’administration de la
 partager – ou créez la nouvelle table dans cette app.
 
-### Une app a disparu du sélecteur.
-
-L’administration l’a désactivée – p. ex. pour des travaux ou avant de la retirer. Ses données sont conservées ; dès
-qu’elle est réactivée, elle réapparaît comme avant. Renseignez-vous auprès de l’administration.
-
 ### Je ne peux pas retirer un document d’un champ de fichiers.
 
 Les documents que SAFT a créés à partir d’un modèle et déposés avec l’enregistrement (p. ex. une facture) sont protégés
@@ -163,82 +211,50 @@ sait toujours quel document a été envoyé. Créez simplement un document corri
 côté (manuel de l’utilisateur, section 4.10). Si un document doit vraiment disparaître, demandez à une personne ayant
 le droit de suppression.
 
-### Dans une liste, les cases à cocher pour sélectionner manquent.
+## Formules et filtres
 
-Les cases à cocher pour sélectionner plusieurs enregistrements n’apparaissent que s’il existe une action groupée que
-vous pouvez utiliser : **« Modifier … »** (droit *Modifier*, et l’administration autorise la modification groupée pour la
-table ; manuel de l’utilisateur, section 4.11), **« Supprimer la sélection »** (droit *Supprimer*), **« Exporter la sélection »** (droit *Exporter* et export activé pour la table ; section 4.7) ou **« Créer des
-documents »** (modèle de document actif et droit *Documents: générer* ; section 4.10). Les tables liées n’ont pas de
-modification groupée, mais bien « Exporter la sélection ».
+### Comment trouver les enregistrements dont un champ est vide ?
 
-### Un document n’a pas pu être envoyé par e-mail.
+Ouvrez le filtre de la table. Pour les champs texte, nombre et date, choisissez **vides uniquement** (ou **remplis
+uniquement**) à côté de la saisie ; pour les listes de sélection, les liaisons et oui/non, l’entrée **« (vide) »** dans
+la liste. Une étiquette telle que « Numéro de facture : vide » apparaît au-dessus du tableau. Vous continuez avec la
+liste filtrée : exporter, ou tout sélectionner et modifier ensemble. Les champs obligatoires n’ont pas ce choix, car
+ils ne sont jamais vides. Voir [Manuel d’utilisation 4.1](USER_GUIDE.fr.md#41-la-vue-tableau).
 
-- **Pas d’interrupteur « Envoyer par e-mail » :** le modèle ne prévoit pas d’e-mail, ou votre rôle n’a pas le droit
-  *Documents : envoyer*.
-- **« À » est vide ou « pas d’adresse e-mail valable » :** l’enregistrement ou le client lié n’a pas d’adresse – ou vous
-  ne pouvez pas lire la table liée. Saisissez l’adresse à la main.
-- **« Le serveur de messagerie refuse l’adresse d’expéditeur … »** ou un autre message du serveur : c’est un paramètre
-  de l’administration (paramètres globaux, onglet E-mail). Le document a tout de même été créé et – si prévu –
-  déposé.
+### Comment afficher les enregistrements dont la date est dépassée ?
 
-### La QR-facture manque ou l’app bancaire ne la lit pas.
+Créez un **rapport** sous forme de liste et ajoutez une **colonne calculée**, p. ex. *En retard* =
+`days_between([Échéance]; today())` – les jours de l’échéance à aujourd’hui. Dans le même dialogue, choisissez sous
+**Filtre sur cette colonne** « supérieur à » et la valeur 0 ; la liste n’affiche alors que les enregistrements dont la
+date est passée, et la colonne peut être triée. « Échéance dans les 14 prochains jours » s’écrit
+`days_between(today(); [Échéance])` avec le filtre « entre » 0 et 14. Aujourd’hui est la date dans le fuseau horaire de
+l’application, chaque jour à nouveau. `today()` n’est pas possible dans un **champ calculé** : sa valeur est conservée à
+l’enregistrement et serait fausse dès le lendemain. Vous y calculez des durées entre deux champs, p. ex.
+`days_between(debut, fin) + 1`. Voir [manuel d’utilisation 4.9](USER_GUIDE.fr.md#49-rapports) et [Champs
+calculés](ADMIN_GUIDE.fr.md#champs-calculés).
 
-- **« La QR-facture n’est pas valable » ou « il manque dans le papier à lettres » :** il manque des données du
-  bénéficiaire (NPA, localité, IBAN) dans le papier à lettres ou l’IBAN est erroné – l’administration corrige le papier à
-  lettres (manuel d’administration, chapitre 16, « QR-facture »).
-- **« Le montant de la QR-facture n’est pas un nombre » :** l’enregistrement n’a pas de montant ou ce n’est pas un nombre.
-- **L’app bancaire ne reconnaît pas le code :** afficher le PDF en taille réelle à l’écran ou l’imprimer (sans réduction,
-  « ajuster à la page » désactivé). Le code doit mesurer 46 × 46 mm.
+Pour des périodes à partir d’aujourd’hui, aucune formule n’est nécessaire : le filtre d’un champ date propose
+**« jusqu’à aujourd’hui »**, **« à partir d’aujourd’hui »**, **« la semaine prochaine »**, **« N prochains jours »** et
+d’autres. Ils s’appliquent à nouveau à chaque exécution ; « toutes les leçons de la semaine suivante » est donc le
+filtre *la semaine prochaine* sur la date de la leçon.
 
-### Le fichier Word n’a pas le même aspect que le PDF.
+### Comment calculer la durée de la première à la dernière leçon ?
 
-La version Word est destinée à être retravaillée, elle ne remplace pas le PDF : un papier à lettres en arrière-plan PDF,
-un logo SVG et la QR-facture n’existent que dans le PDF ; Word affiche à la place le logo (PNG/JPEG) et l’expéditeur en
-texte dans l’en-tête et utilise la police Arial. Pour l’envoi et le dépôt, SAFT utilise toujours le PDF.
+Avec un **champ calculé** dans la table parente, p. ex. dans le cours : *Durée du cours* =
+`days_between(min(lecons.date), max(lecons.date)) + 1` avec le résultat *Nombre entier*. `min(lecons.date)` est la date
+de la première leçon, `max(…)` celle de la dernière ; le `+ 1` compte le premier jour. Un champ *Première leçon* =
+`min(lecons.date)` avec le résultat *Date* affiche la date elle-même. Si une leçon change, SAFT recalcule le cours ;
+sans leçons, les champs sont vides. Voir [Champs calculés](ADMIN_GUIDE.fr.md#champs-calculés).
 
-### À la place du fichier, une page « Travail » avec barre de progression s’affiche.
+### Comment afficher dans un cours le tarif de son type de cours ?
 
-L’export, l’import, « Créer des documents » pour de nombreux enregistrements et les états des données s’exécutent comme
-**travail** par étapes. Les petites quantités sont terminées avant que vous ne le remarquiez, et le fichier arrive comme
-d’habitude. Si cela dure plus longtemps, SAFT affiche la page du travail : la laisser ouverte est le plus rapide ; mais
-vous pouvez aussi la fermer – le travail se poursuit en arrière-plan, la cloche annonce la fin, et le fichier reste
-téléchargeable 24 heures sous **Mes travaux** (menu utilisateur).
+Avec un **champ calculé** dans le cours qui lit le champ du type de cours par la liaison : *Tarif du type de cours* =
+`kursart.tarif_semester` (avant le point, le nom de colonne de la liaison). Contrairement à « Reprendre de », la valeur
+suit le type de cours : si vous y modifiez le tarif, SAFT recalcule les cours de ce type, en arrière-plan s’ils sont très
+nombreux. Le champ peut être filtré et trié dans la vue des données. Sans type de cours, il est vide. Voir
+[Champs calculés](ADMIN_GUIDE.fr.md#champs-calculés).
 
-### L’import d’un gros fichier prend du temps.
-
-Chaque enregistrement est créé comme à la main – avec valeurs par défaut, champs calculés, sommes dans les
-enregistrements parents et règles des plugins. Cela coûte quelques millisecondes par enregistrement ; avec des dizaines
-de milliers de lignes, cela fait des minutes. La progression montre d’abord **vérification**, puis **importation**. Vous
-pouvez quitter la page ; en cas d’erreur ou d’annulation, rien n’est créé ou tout ce qui a été créé est retiré.
-
-### Comment les factures reçoivent-elles un numéro continu ?
-
-Avec un champ de type **Plage de numéros**, p. ex. avec le modèle `R-{YYYY}-{0000}` et un redémarrage annuel. SAFT
-attribue le numéro à la création, jamais deux fois et pas de nouveau après une suppression ; ensuite, il ne peut plus
-être modifié. C’est pourquoi le formulaire affiche seulement « attribué à l’enregistrement ». Configuration dans le
-concepteur de tables, voir [Manuel d’administration, Plages de numéros](ADMIN_GUIDE.fr.md#plages-de-numéros).
-
-### Comment reprendre des numéros de facture existants dans une plage de numéros ?
-
-Dans le concepteur de tables, faites passer le champ existant (texte, nombre entier ou choix) au type **Plage de
-numéros**. Auparavant, SAFT indique combien de valeurs sont conformes au modèle et où les numéros se poursuivent ; les
-valeurs non conformes restent inchangées. Les valeurs vides peuvent être remplies tout de suite ou plus tard avec
-**Numéroter maintenant**, et avec **Définir le compteur** l’année suivante commence p. ex. à 1000. Voir
-[Manuel d’administration, Convertir des champs existants](ADMIN_GUIDE.fr.md#convertir-des-champs-existants).
-
-### Comment une facture reçoit-elle son numéro seulement à l’envoi ?
-
-Saisissez une condition sous **Attribuer si** pour la plage de numéros, p. ex. `status <> 'brouillon'`. Le numéro reste
-alors vide pour les brouillons et est attribué au premier enregistrement où la condition est vraie ; ensuite il est fixe.
-Les brouillons abandonnés ne laissent ainsi pas de trous. Voir
-[Manuel d’administration, Attribuer seulement si une condition est remplie](ADMIN_GUIDE.fr.md#attribuer-seulement-si-une-condition-est-remplie).
-
-### Comment les factures et les notes de crédit reçoivent-elles leurs propres numéros ?
-
-Sous **Groupe** dans la plage de numéros, choisissez le champ de sélection du type de justificatif et placez `{GROUP}`
-dans le modèle, p. ex. `{GROUP}-{YYYY}-{000}`. Saisissez un code pour chaque choix, p. ex. `R` pour facture et `G` pour
-note de crédit ; chaque type compte alors pour lui-même (`R-2026-001`, `G-2026-001`). Voir
-[Manuel d’administration, Un compteur par groupe](ADMIN_GUIDE.fr.md#un-compteur-par-groupe).
+## Modification groupée
 
 ### Comment modifier de nombreux enregistrements en une fois ?
 
@@ -282,14 +298,6 @@ groupées d’autres personnes. Les actions groupées des plugins (p. ex. « Cr�
 liste et ne peuvent pas y être annulées. Voir
 [Manuel d’utilisation 4.11](USER_GUIDE.fr.md#411-modifier-plusieurs-enregistrements-modification-groupée).
 
-### Comment exporter seulement certains enregistrements ?
-
-Cochez les enregistrements en début de ligne et choisissez **« Exporter la sélection »** (Excel ou CSV) dans la barre
-au-dessus du tableau. Le fichier ne contient que les enregistrements sélectionnés, dans l’ordre de la liste et avec les
-colonnes visibles. Pour sélectionner sur toutes les pages, utilisez la case de l’en-tête et **« Sélectionner tout (N) »** ;
-vous pouvez ensuite en décocher certains. « Exporter » en haut exporte en revanche tous les résultats du filtre. Voir
-[Manuel d’utilisation 4.7](USER_GUIDE.fr.md#47-exporter-des-données).
-
 ### Quels enregistrements une modification groupée a-t-elle modifiés ?
 
 Ouvrez **« Dernières modifications groupées »** au-dessus de la table et cliquez sur **« Afficher les enregistrements »**
@@ -298,70 +306,127 @@ exactement ces enregistrements, avec une étiquette « Modification groupée du 
 enregistrée est conservée : le ✕ de l’étiquette ou « Réinitialiser la vue » rétablit vos filtres précédents. Voir
 [Manuel d’utilisation 4.11](USER_GUIDE.fr.md#411-modifier-plusieurs-enregistrements-modification-groupée).
 
-### Quand et par qui un enregistrement a-t-il été créé ?
-
-Dans le menu des colonnes (icône des colonnes à côté du filtre), affichez les colonnes **Créé le**, **Créé par**,
-**Modifié le** et **Modifié par** ; elles se trouvent à la fin de la liste. Vous pouvez trier selon les dates, choisir
-une période dans le filtre et filtrer par personne. Qui a modifié quoi exactement figure dans l’**historique** d’un
-enregistrement. Voir [Manuel d’utilisation 4.1](USER_GUIDE.fr.md#41-la-vue-tableau).
-
-### Comment annuler une seule modification ?
-
-Ouvrez l’**historique** de l’enregistrement (icône horloge dans la ligne, sur smartphone sous « Détails ») et cliquez
-sur la flèche de retour à côté de l’entrée « modifié ». La confirmation montre pour chaque champ *maintenant → revient
-à* ; décochez les champs qui doivent rester et choisissez **Annuler la modification**. Les champs modifiés depuis ne
-sont pas cochés – cochez-les si vous voulez quand même les annuler. Si la flèche manque, l’entrée n’est pas une
-modification (p. ex. « créé »), tous les champs ont déjà l’ancienne valeur ou vous n’avez pas le droit de modifier.
-Les modifications groupées entières s’annulent via « Dernières modifications groupées ». Voir
-[Manuel d’utilisation 4.1](USER_GUIDE.fr.md#41-la-vue-tableau).
-
-### Comment trouver les enregistrements dont un champ est vide ?
-
-Ouvrez le filtre de la table. Pour les champs texte, nombre et date, choisissez **vides uniquement** (ou **remplis
-uniquement**) à côté de la saisie ; pour les listes de sélection, les liaisons et oui/non, l’entrée **« (vide) »** dans
-la liste. Une étiquette telle que « Numéro de facture : vide » apparaît au-dessus du tableau. Vous continuez avec la
-liste filtrée : exporter, ou tout sélectionner et modifier ensemble. Les champs obligatoires n’ont pas ce choix, car
-ils ne sont jamais vides. Voir [Manuel d’utilisation 4.1](USER_GUIDE.fr.md#41-la-vue-tableau).
-
-### Comment afficher les enregistrements dont la date est dépassée ?
-
-Créez un **rapport** sous forme de liste et ajoutez une **colonne calculée**, p. ex. *En retard* =
-`days_between([Échéance]; today())` – les jours de l’échéance à aujourd’hui. Dans le même dialogue, choisissez sous
-**Filtre sur cette colonne** « supérieur à » et la valeur 0 ; la liste n’affiche alors que les enregistrements dont la
-date est passée, et la colonne peut être triée. « Échéance dans les 14 prochains jours » s’écrit
-`days_between(today(); [Échéance])` avec le filtre « entre » 0 et 14. Aujourd’hui est la date dans le fuseau horaire de
-l’application, chaque jour à nouveau. `today()` n’est pas possible dans un **champ calculé** : sa valeur est conservée à
-l’enregistrement et serait fausse dès le lendemain. Vous y calculez des durées entre deux champs, p. ex.
-`days_between(debut, fin) + 1`. Voir [manuel d’utilisation 4.9](USER_GUIDE.fr.md#49-rapports) et [Champs
-calculés](ADMIN_GUIDE.fr.md#champs-calculés).
-
-Pour des périodes à partir d’aujourd’hui, aucune formule n’est nécessaire : le filtre d’un champ date propose
-**« jusqu’à aujourd’hui »**, **« à partir d’aujourd’hui »**, **« la semaine prochaine »**, **« N prochains jours »** et
-d’autres. Ils s’appliquent à nouveau à chaque exécution ; « toutes les leçons de la semaine suivante » est donc le
-filtre *la semaine prochaine* sur la date de la leçon.
-
-### Comment calculer la durée de la première à la dernière leçon ?
-
-Avec un **champ calculé** dans la table parente, p. ex. dans le cours : *Durée du cours* =
-`days_between(min(lecons.date), max(lecons.date)) + 1` avec le résultat *Nombre entier*. `min(lecons.date)` est la date
-de la première leçon, `max(…)` celle de la dernière ; le `+ 1` compte le premier jour. Un champ *Première leçon* =
-`min(lecons.date)` avec le résultat *Date* affiche la date elle-même. Si une leçon change, SAFT recalcule le cours ;
-sans leçons, les champs sont vides. Voir [Champs calculés](ADMIN_GUIDE.fr.md#champs-calculés).
-
-### Comment afficher dans un cours le tarif de son type de cours ?
-
-Avec un **champ calculé** dans le cours qui lit le champ du type de cours par la liaison : *Tarif du type de cours* =
-`kursart.tarif_semester` (avant le point, le nom de colonne de la liaison). Contrairement à « Reprendre de », la valeur
-suit le type de cours : si vous y modifiez le tarif, SAFT recalcule les cours de ce type, en arrière-plan s’ils sont très
-nombreux. Le champ peut être filtré et trié dans la vue des données. Sans type de cours, il est vide. Voir
-[Champs calculés](ADMIN_GUIDE.fr.md#champs-calculés).
-
 ### Comment reprendre le tarif du type de cours pour de nombreux cours ?
 
 Avec une **modification groupée** : sélectionner (ou filtrer) les cours, champ *Tarif*, type **formule**, p. ex.
 `kursart.tarif_semester` ou `round(kursart.tarif_semester * 1.05, 2)` pour 5 % de plus. L’aperçu montre des exemples ;
 les cours sans type de cours restent inchangés. Contrairement à un champ calculé, c’est une modification unique : le
 tarif ne suit plus le type de cours ensuite. Voir [Modification groupée](USER_GUIDE.fr.md#411-modifier-plusieurs-enregistrements-modification-groupée).
+
+## Export, import et travaux en arrière-plan
+
+### Comment exporter seulement certains enregistrements ?
+
+Cochez les enregistrements en début de ligne et choisissez **« Exporter la sélection »** (Excel ou CSV) dans la barre
+au-dessus du tableau. Le fichier ne contient que les enregistrements sélectionnés, dans l’ordre de la liste et avec les
+colonnes visibles. Pour sélectionner sur toutes les pages, utilisez la case de l’en-tête et **« Sélectionner tout (N) »** ;
+vous pouvez ensuite en décocher certains. « Exporter » en haut exporte en revanche tous les résultats du filtre. Voir
+[Manuel d’utilisation 4.7](USER_GUIDE.fr.md#47-exporter-des-données).
+
+### À la place du fichier, une page « Travail » avec barre de progression s’affiche.
+
+L’export, l’import, « Créer des documents » pour de nombreux enregistrements et les états des données s’exécutent comme
+**travail** par étapes. Les petites quantités sont terminées avant que vous ne le remarquiez, et le fichier arrive comme
+d’habitude. Si cela dure plus longtemps, SAFT affiche la page du travail : la laisser ouverte est le plus rapide ; mais
+vous pouvez aussi la fermer – le travail se poursuit en arrière-plan, la cloche annonce la fin, et le fichier reste
+téléchargeable 24 heures sous **Mes travaux** (menu utilisateur).
+
+### L’import d’un gros fichier prend du temps.
+
+Chaque enregistrement est créé comme à la main – avec valeurs par défaut, champs calculés, sommes dans les
+enregistrements parents et règles des plugins. Cela coûte quelques millisecondes par enregistrement ; avec des dizaines
+de milliers de lignes, cela fait des minutes. La progression montre d’abord **vérification**, puis **importation**. Vous
+pouvez quitter la page ; en cas d’erreur ou d’annulation, rien n’est créé ou tout ce qui a été créé est retiré.
+
+## Documents et envoi
+
+### Un document n’a pas pu être envoyé par e-mail.
+
+- **Pas d’interrupteur « Envoyer par e-mail » :** le modèle ne prévoit pas d’e-mail, ou votre rôle n’a pas le droit
+  *Documents : envoyer*.
+- **« À » est vide ou « pas d’adresse e-mail valable » :** l’enregistrement ou le client lié n’a pas d’adresse – ou vous
+  ne pouvez pas lire la table liée. Saisissez l’adresse à la main.
+- **« Le serveur de messagerie refuse l’adresse d’expéditeur … »** ou un autre message du serveur : c’est un paramètre
+  de l’administration (paramètres globaux, onglet E-mail). Le document a tout de même été créé et – si prévu –
+  déposé.
+
+### La QR-facture manque ou l’app bancaire ne la lit pas.
+
+- **« La QR-facture n’est pas valable » ou « il manque dans le papier à lettres » :** il manque des données du
+  bénéficiaire (NPA, localité, IBAN) dans le papier à lettres ou l’IBAN est erroné – l’administration corrige le papier à
+  lettres (manuel d’administration, chapitre 16, « QR-facture »).
+- **« Le montant de la QR-facture n’est pas un nombre » :** l’enregistrement n’a pas de montant ou ce n’est pas un nombre.
+- **L’app bancaire ne reconnaît pas le code :** afficher le PDF en taille réelle à l’écran ou l’imprimer (sans réduction,
+  « ajuster à la page » désactivé). Le code doit mesurer 46 × 46 mm.
+
+### Le fichier Word n’a pas le même aspect que le PDF.
+
+La version Word est destinée à être retravaillée, elle ne remplace pas le PDF : un papier à lettres en arrière-plan PDF,
+un logo SVG et la QR-facture n’existent que dans le PDF ; Word affiche à la place le logo (PNG/JPEG) et l’expéditeur en
+texte dans l’en-tête et utilise la police Arial. Pour l’envoi et le dépôt, SAFT utilise toujours le PDF.
+
+## Plages de numéros
+
+### Comment les factures reçoivent-elles un numéro continu ?
+
+Avec un champ de type **Plage de numéros**, p. ex. avec le modèle `R-{YYYY}-{0000}` et un redémarrage annuel. SAFT
+attribue le numéro à la création, jamais deux fois et pas de nouveau après une suppression ; ensuite, il ne peut plus
+être modifié. C’est pourquoi le formulaire affiche seulement « attribué à l’enregistrement ». Configuration dans le
+concepteur de tables, voir [Manuel d’administration, Plages de numéros](ADMIN_GUIDE.fr.md#plages-de-numéros).
+
+### Comment reprendre des numéros de facture existants dans une plage de numéros ?
+
+Dans le concepteur de tables, faites passer le champ existant (texte, nombre entier ou choix) au type **Plage de
+numéros**. Auparavant, SAFT indique combien de valeurs sont conformes au modèle et où les numéros se poursuivent ; les
+valeurs non conformes restent inchangées. Les valeurs vides peuvent être remplies tout de suite ou plus tard avec
+**Numéroter maintenant**, et avec **Définir le compteur** l’année suivante commence p. ex. à 1000. Voir
+[Manuel d’administration, Convertir des champs existants](ADMIN_GUIDE.fr.md#convertir-des-champs-existants).
+
+### Comment une facture reçoit-elle son numéro seulement à l’envoi ?
+
+Saisissez une condition sous **Attribuer si** pour la plage de numéros, p. ex. `status <> 'brouillon'`. Le numéro reste
+alors vide pour les brouillons et est attribué au premier enregistrement où la condition est vraie ; ensuite il est fixe.
+Les brouillons abandonnés ne laissent ainsi pas de trous. Voir
+[Manuel d’administration, Attribuer seulement si une condition est remplie](ADMIN_GUIDE.fr.md#attribuer-seulement-si-une-condition-est-remplie).
+
+### Comment les factures et les notes de crédit reçoivent-elles leurs propres numéros ?
+
+Sous **Groupe** dans la plage de numéros, choisissez le champ de sélection du type de justificatif et placez `{GROUP}`
+dans le modèle, p. ex. `{GROUP}-{YYYY}-{000}`. Saisissez un code pour chaque choix, p. ex. `R` pour facture et `G` pour
+note de crédit ; chaque type compte alors pour lui-même (`R-2026-001`, `G-2026-001`). Voir
+[Manuel d’administration, Un compteur par groupe](ADMIN_GUIDE.fr.md#un-compteur-par-groupe).
+
+## Traitements
+
+### Pourquoi ne puis-je pas lancer le traitement ?
+
+- **« Déjà en cours » :** Un traitement a au plus une instance ouverte. Le message indique qui l’a lancée, quand et
+  dans quel état elle se trouve ; qui peut voir l’instance l’ouvre avec « Ouvrir l'instance en cours » et la confirme
+  ou l’annule.
+- **« Le traitement … n’est pas actif » :** Il n’est pas encore approuvé, il est désactivé, ou son approbation ne vaut
+  plus (p. ex. parce qu’un champ a été supprimé). L’administration de l’app le vérifie et l’approuve à nouveau.
+- **Pas de bouton « Lancer » ou traitement absent de la liste :** Il vous manque le droit « Lancer le traitement :
+  <nom> ».
+
+Voir [guide utilisateur 4.12](USER_GUIDE.fr.md#412-lancer-des-traitements) et [guide d’administration, chapitre 17](ADMIN_GUIDE.fr.md#17-traitements-automatisation).
+
+### Dans l’aperçu d’un traitement, un résultat ne peut pas être désélectionné.
+
+Vous ne pouvez désélectionner que les résultats que vous voyez. Si le traitement touche aussi des enregistrements hors
+de vos droits sur les lignes, seul leur nombre figure sous l’aperçu ; ils sont traités avec les droits du traitement.
+Si un tel enregistrement ne doit pas être traité, annulez le traitement et demandez à une personne qui le voit de le
+lancer.
+
+### Un traitement ne touche pas un enregistrement attendu.
+
+La sélection exclut en général les enregistrements déjà traités – la relance de l’école de musique, par exemple, les
+factures relancées dans les 30 derniers jours ou déjà au niveau de rappel 3. Ce que sélectionne un traitement figure
+sous « Ce que fait ce traitement » dans le dialogue de lancement, la condition exacte dans le résumé du traitement. Les
+résultats sont figés au lancement : un enregistrement modifié ensuite n’est pris qu’au lancement suivant ; si un
+résultat a été modifié entre l’aperçu et le traitement, celui-ci ne le traite pas et le protocole indique
+« L’enregistrement a été modifié depuis l’aperçu. »
+
+## Sauvegarde et restauration
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.
 
@@ -387,6 +452,8 @@ indiquent la raison. Cela dure en général quelques minutes ; ensuite tout est 
 Ressaisissez ensuite ce que vous avez saisi depuis la sauvegarde – l’aperçu de la restauration indique à
 l’administration qui est concerné. Les autres apps fonctionnent normalement. Voir
 [Manuel d’administration, chapitre 15](ADMIN_GUIDE.fr.md#15-apps-applications-métier).
+
+## Droits sur les lignes : enregistrements d’une personne
 
 ### Comment attribuer des enregistrements à une personne ?
 
@@ -425,6 +492,8 @@ détail ; vous pouvez consulter tous les enregistrements visibles. La condition 
 rôle (« Modifier et supprimer seulement si … »). Voir
 [Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).
 
+## Rôles et administration d’une app
+
 ### Que sont les nouveaux profils comme admin-system ?
 
 Depuis la version 0.15, les droits système – p. ex. « Utilisateurs : modifier », les paramètres ou les connexions de
@@ -452,31 +521,3 @@ Ouvrez le rôle sous *Rôles* et choisissez « Ajouter une personne » dans l’
 toutes les personnes actives, par nom ou e-mail. Il vous faut le droit « Rôles : attribuer » dans cette app (en plus de
 « Rôles : afficher »). Seule l’administration centrale peut créer des comptes. **Personnes de l’app** au-dessus de la
 liste des rôles montre qui a quel rôle. Voir [Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).
-
-### Pourquoi ne puis-je pas lancer le traitement ?
-
-- **« Déjà en cours » :** Un traitement a au plus une instance ouverte. Le message indique qui l’a lancée, quand et
-  dans quel état elle se trouve ; qui peut voir l’instance l’ouvre avec « Ouvrir l'instance en cours » et la confirme
-  ou l’annule.
-- **« Le traitement … n’est pas actif » :** Il n’est pas encore approuvé, il est désactivé, ou son approbation ne vaut
-  plus (p. ex. parce qu’un champ a été supprimé). L’administration de l’app le vérifie et l’approuve à nouveau.
-- **Pas de bouton « Lancer » ou traitement absent de la liste :** Il vous manque le droit « Lancer le traitement :
-  <nom> ».
-
-Voir [guide utilisateur 4.12](USER_GUIDE.fr.md#412-lancer-des-traitements) et [guide d’administration, chapitre 17](ADMIN_GUIDE.fr.md#17-traitements-automatisation).
-
-### Dans l’aperçu d’un traitement, un résultat ne peut pas être désélectionné.
-
-Vous ne pouvez désélectionner que les résultats que vous voyez. Si le traitement touche aussi des enregistrements hors
-de vos droits sur les lignes, seul leur nombre figure sous l’aperçu ; ils sont traités avec les droits du traitement.
-Si un tel enregistrement ne doit pas être traité, annulez le traitement et demandez à une personne qui le voit de le
-lancer.
-
-### Un traitement ne touche pas un enregistrement attendu.
-
-La sélection exclut en général les enregistrements déjà traités – la relance de l’école de musique, par exemple, les
-factures relancées dans les 30 derniers jours ou déjà au niveau de rappel 3. Ce que sélectionne un traitement figure
-sous « Ce que fait ce traitement » dans le dialogue de lancement, la condition exacte dans le résumé du traitement. Les
-résultats sont figés au lancement : un enregistrement modifié ensuite n’est pris qu’au lancement suivant ; si un
-résultat a été modifié entre l’aperçu et le traitement, celui-ci ne le traite pas et le protocole indique
-« L’enregistrement a été modifié depuis l’aperçu. »

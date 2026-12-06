@@ -10,81 +10,77 @@
 
 ## Contents
 
-- [Frequently asked questions](#frequently-asked-questions)
-   - [I cannot see a table in the menu.](#i-cannot-see-a-table-in-the-menu)
-   - [No lines appear below an order.](#no-lines-appear-below-an-order)
-   - [I cannot delete a record.](#i-cannot-delete-a-record)
-   - [I cannot change a column to another type.](#i-cannot-change-a-column-to-another-type)
+- [Sign-in and session](#sign-in-and-session)
    - [I used "Forgot password" but did not receive an email.](#i-used-forgot-password-but-did-not-receive-an-email)
    - [I lost my phone with the authenticator app.](#i-lost-my-phone-with-the-authenticator-app)
    - [Why was I signed out?](#why-was-i-signed-out)
+- [Language](#language)
    - [In which language does the application appear?](#in-which-language-does-the-application-appear)
    - [I chose English, but a menu entry or a table still has a German name.](#i-chose-english-but-a-menu-entry-or-a-table-still-has-a-german-name)
+- [Menu, apps and permissions](#menu-apps-and-permissions)
+   - [I cannot see a table in the menu.](#i-cannot-see-a-table-in-the-menu)
    - [I do not see an "Export" button.](#i-do-not-see-an-export-button)
    - [A table has no "New record" and "Edit".](#a-table-has-no-new-record-and-edit)
-   - [How do I pass on a specific view to someone?](#how-do-i-pass-on-a-specific-view-to-someone)
-   - [A file cannot be uploaded.](#a-file-cannot-be-uploaded)
-   - [A table is missing from the choice for a relation.](#a-table-is-missing-from-the-choice-for-a-relation)
    - [An app has disappeared from the switcher.](#an-app-has-disappeared-from-the-switcher)
-   - [I cannot remove a document from a file field.](#i-cannot-remove-a-document-from-a-file-field)
+- [Records and lists](#records-and-lists)
+   - [No lines appear below an order.](#no-lines-appear-below-an-order)
+   - [I cannot delete a record.](#i-cannot-delete-a-record)
+   - [How do I pass on a specific view to someone?](#how-do-i-pass-on-a-specific-view-to-someone)
    - [Checkboxes for selecting are missing in a list.](#checkboxes-for-selecting-are-missing-in-a-list)
-   - [A document could not be sent by email.](#a-document-could-not-be-sent-by-email)
-   - [The QR bill is missing or the banking app cannot read it.](#the-qr-bill-is-missing-or-the-banking-app-cannot-read-it)
-   - [The Word file looks different from the PDF.](#the-word-file-looks-different-from-the-pdf)
-   - [Instead of the file, a page “Job” with a progress bar appears.](#instead-of-the-file-a-page-job-with-a-progress-bar-appears)
-   - [Importing a large file takes long.](#importing-a-large-file-takes-long)
-   - [How do invoices get a consecutive number?](#how-do-invoices-get-a-consecutive-number)
-   - [How do I take over existing invoice numbers into a number sequence?](#how-do-i-take-over-existing-invoice-numbers-into-a-number-sequence)
-   - [How does an invoice get its number only when it is sent?](#how-does-an-invoice-get-its-number-only-when-it-is-sent)
-   - [How do invoices and credit notes get numbers of their own?](#how-do-invoices-and-credit-notes-get-numbers-of-their-own)
-   - [How do I change many records at once?](#how-do-i-change-many-records-at-once)
-   - [The bulk edit reports “Nothing changed”.](#the-bulk-edit-reports-nothing-changed)
-   - [Some records stayed unchanged in the bulk edit.](#some-records-stayed-unchanged-in-the-bulk-edit)
-   - [How do I undo a bulk edit?](#how-do-i-undo-a-bulk-edit)
-   - [How do I export only some records?](#how-do-i-export-only-some-records)
-   - [Which records did a bulk edit change?](#which-records-did-a-bulk-edit-change)
    - [When and by whom was a record created?](#when-and-by-whom-was-a-record-created)
    - [How do I undo a single change?](#how-do-i-undo-a-single-change)
+- [Fields and files](#fields-and-files)
+   - [I cannot change a column to another type.](#i-cannot-change-a-column-to-another-type)
+   - [A file cannot be uploaded.](#a-file-cannot-be-uploaded)
+   - [A table is missing from the choice for a relation.](#a-table-is-missing-from-the-choice-for-a-relation)
+   - [I cannot remove a document from a file field.](#i-cannot-remove-a-document-from-a-file-field)
+- [Formulas and filters](#formulas-and-filters)
    - [How do I find records in which a field is empty?](#how-do-i-find-records-in-which-a-field-is-empty)
    - [How do I show records with an overdue date?](#how-do-i-show-records-with-an-overdue-date)
    - [How do I calculate the time from the first to the last lesson?](#how-do-i-calculate-the-time-from-the-first-to-the-last-lesson)
    - [How do I show the fee of its course type in a course?](#how-do-i-show-the-fee-of-its-course-type-in-a-course)
+- [Bulk edit](#bulk-edit)
+   - [How do I change many records at once?](#how-do-i-change-many-records-at-once)
+   - [The bulk edit reports “Nothing changed”.](#the-bulk-edit-reports-nothing-changed)
+   - [Some records stayed unchanged in the bulk edit.](#some-records-stayed-unchanged-in-the-bulk-edit)
+   - [How do I undo a bulk edit?](#how-do-i-undo-a-bulk-edit)
+   - [Which records did a bulk edit change?](#which-records-did-a-bulk-edit-change)
    - [How do I set the fee of their course type for many courses?](#how-do-i-set-the-fee-of-their-course-type-for-many-courses)
+- [Export, import and background jobs](#export-import-and-background-jobs)
+   - [How do I export only some records?](#how-do-i-export-only-some-records)
+   - [Instead of the file, a page “Job” with a progress bar appears.](#instead-of-the-file-a-page-job-with-a-progress-bar-appears)
+   - [Importing a large file takes long.](#importing-a-large-file-takes-long)
+- [Documents and sending](#documents-and-sending)
+   - [A document could not be sent by email.](#a-document-could-not-be-sent-by-email)
+   - [The QR bill is missing or the banking app cannot read it.](#the-qr-bill-is-missing-or-the-banking-app-cannot-read-it)
+   - [The Word file looks different from the PDF.](#the-word-file-looks-different-from-the-pdf)
+- [Number sequences](#number-sequences)
+   - [How do invoices get a consecutive number?](#how-do-invoices-get-a-consecutive-number)
+   - [How do I take over existing invoice numbers into a number sequence?](#how-do-i-take-over-existing-invoice-numbers-into-a-number-sequence)
+   - [How does an invoice get its number only when it is sent?](#how-does-an-invoice-get-its-number-only-when-it-is-sent)
+   - [How do invoices and credit notes get numbers of their own?](#how-do-invoices-and-credit-notes-get-numbers-of-their-own)
+- [Runs](#runs)
+   - [Why can't I start the run?](#why-cant-i-start-the-run)
+   - [A hit in the preview of a run cannot be deselected.](#a-hit-in-the-preview-of-a-run-cannot-be-deselected)
+   - [A run does not hit a record I expected.](#a-run-does-not-hit-a-record-i-expected)
+- [Backup and restore](#backup-and-restore)
    - [When saving, SAFT says the app is being backed up.](#when-saving-saft-says-the-app-is-being-backed-up)
    - [How do I get back an earlier state of the data after a mistake?](#how-do-i-get-back-an-earlier-state-of-the-data-after-a-mistake)
    - [An app is locked because it is being restored.](#an-app-is-locked-because-it-is-being-restored)
+- [Row-level access: records of a person](#row-level-access-records-of-a-person)
    - [How do I assign records to a person?](#how-do-i-assign-records-to-a-person)
    - [I do not see all records.](#i-do-not-see-all-records)
    - [When saving, it says “After this change you would no longer be allowed to edit the record”.](#when-saving-it-says-after-this-change-you-would-no-longer-be-allowed-to-edit-the-record)
+   - [Why is “Edit” or “Delete” missing on some records?](#why-is-edit-or-delete-missing-on-some-records)
+- [Roles and administration of an app](#roles-and-administration-of-an-app)
    - [What are the new profiles like admin-system?](#what-are-the-new-profiles-like-admin-system)
    - [In administration I only see the entries of one app.](#in-administration-i-only-see-the-entries-of-one-app)
    - [Why are user permissions missing in a role of my app?](#why-are-user-permissions-missing-in-a-role-of-my-app)
    - [How do I give people a role of my app?](#how-do-i-give-people-a-role-of-my-app)
-   - [Why can't I start the run?](#why-cant-i-start-the-run)
-   - [A hit in the preview of a run cannot be deselected.](#a-hit-in-the-preview-of-a-run-cannot-be-deselected)
-   - [A run does not hit a record I expected.](#a-run-does-not-hit-a-record-i-expected)
 
 ---
-## Frequently asked questions
 
-### I cannot see a table in the menu.
-
-You have no read permission for it, there is no menu entry, or your role hides the entry. Contact your administrator
-(Roles → Data permissions or Menu entries, or Menus). If the table belongs to another **app**, first switch to
-that app with the switcher at the top.
-
-### No lines appear below an order.
-
-Either no details are set for the table (Table designer → Details), or you lack read permission for the order lines.
-
-### I cannot delete a record.
-
-Other records still refer to it (see the message). Delete those first.
-
-### I cannot change a column to another type.
-
-The change would alter existing data. It is only possible with an empty column or for lossless type changes (see
-[Administrator guide, chapter 4](ADMIN_GUIDE.md#4-table-designer)).
+## Sign-in and session
 
 ### I used "Forgot password" but did not receive an email.
 
@@ -105,6 +101,8 @@ switch off the limit). An open window alone does not count as use, but clicks, t
 do. Five minutes before, a warning appears with **Continue working**. With "Remember me", the sign-in survives closing
 the browser, but for at most 12 hours from sign-in. See [User guide, chapter 2](USER_GUIDE.md#2-signing-in-and-out).
 
+## Language
+
 ### In which language does the application appear?
 
 The following order applies: the choice stored in your account, the choice in this session or on this device, the
@@ -117,6 +115,14 @@ No English label is maintained for this entry, so the text appears in the defaul
 (usually German). The administrator can add it under Menus
 or in the table designer. Data such as company names is never translated.
 
+## Menu, apps and permissions
+
+### I cannot see a table in the menu.
+
+You have no read permission for it, there is no menu entry, or your role hides the entry. Contact your administrator
+(Roles → Data permissions or Menu entries, or Menus). If the table belongs to another **app**, first switch to
+that app with the switcher at the top.
+
 ### I do not see an "Export" button.
 
 Either export is not allowed for this table (Table designer → Allow export), or your role lacks the permission
@@ -127,35 +133,25 @@ Either export is not allowed for this table (Table designer → Allow export), o
 It is a linked table of an external database (table connector) for which writing is not enabled (table connector →
 Writing), or your role lacks the permission (Roles → Data permissions).
 
-### How do I pass on a specific view to someone?
-
-Copy the address from the browser; it contains the table, the column selection and the selected records. The
-recipient only sees what they have permissions for.
-
-### A file cannot be uploaded.
-
-The field only allows certain file kinds and a maximum size and number (Table designer → field → Allowed files,
-Maximum size per file). The content is checked: a renamed file with the wrong extension is rejected. If even small allowed
-files fail, the server's limit is too low (system administration: `upload_max_filesize` and `post_max_size`).
-
-### A table is missing from the choice for a relation.
-
-Relations exist between tables of the same app; tables of another app only appear if that app has **shared them as an
-interface** – then with the app name in brackets, and only the shared fields are offered as display fields
-(administrator guide, chapter 15). If the table is missing, ask the administration to share it – or create the new
-table in that app.
-
 ### An app has disappeared from the switcher.
 
 The administration has deactivated it – e.g. for rework or before it is removed. Its data is kept; as soon as it is
 activated again, it appears as before. Ask the administration.
 
-### I cannot remove a document from a file field.
+## Records and lists
 
-Documents that SAFT created from a template and stored with the record (e.g. an invoice) are write-protected: only
-those who may delete records of the table may remove them. This keeps it traceable which document was sent. Simply
-create a corrected document again – it appears as a new version next to it (user guide, section 4.10). If a document
-really has to go, ask someone with the delete permission.
+### No lines appear below an order.
+
+Either no details are set for the table (Table designer → Details), or you lack read permission for the order lines.
+
+### I cannot delete a record.
+
+Other records still refer to it (see the message). Delete those first.
+
+### How do I pass on a specific view to someone?
+
+Copy the address from the browser; it contains the table, the column selection and the selected records. The
+recipient only sees what they have permissions for.
 
 ### Checkboxes for selecting are missing in a list.
 
@@ -163,122 +159,6 @@ Checkboxes for selecting several records only appear if there is a bulk action y
 *Edit*, and the administration allows bulk edits for the table; user guide, section 4.11), **“Delete selected”**
 (permission *Delete*), **“Export selection”** (permission *Export* and export enabled for the table; section 4.7) or **“Create documents”** (active document template and permission *Documents: generate*; section
 4.10). Linked tables have no bulk edit, but they do have “Export selection”.
-
-### A document could not be sent by email.
-
-- **No switch “Send by email”:** the template provides no email, or your role lacks the permission *Documents: send*.
-- **“To” is empty or “no valid email address”:** the record or the related customer has no address – or you may not
-  read the related table. Enter the address by hand.
-- **“The mail server rejects the sender address …”** or another message from the server: this is a setting of the
-  administration (global settings, Email tab). The document was created anyway and – if provided – stored.
-
-### The QR bill is missing or the banking app cannot read it.
-
-- **“The QR bill is invalid” or “The letterhead lacks for the QR bill”:** creditor details (postcode, town, IBAN) are
-  missing in the letterhead or the IBAN is wrong – the administration corrects the letterhead (Administrator guide,
-  chapter 16, “QR bill”).
-- **“The amount of the QR bill is not a number”:** the record has no amount or it is not a number.
-- **The banking app does not recognise the code:** show the PDF at original size on screen or print it (not scaled down,
-  “fit to page” off). The code must be 46 × 46 mm.
-
-### The Word file looks different from the PDF.
-
-The Word version is meant for editing, not as a replacement for the PDF: a letterhead as PDF background, an SVG logo and
-the QR bill are only in the PDF; Word instead shows the logo (PNG/JPEG) and sender as text in the header and uses the
-Arial font. For sending and storing, SAFT always uses the PDF.
-
-### Instead of the file, a page “Job” with a progress bar appears.
-
-Export, import, “Create documents” for many records and snapshots run as a **job** in steps. Small amounts are done
-before you notice, and the file comes as usual. If it takes longer, SAFT shows the job's page: leaving it open is
-fastest; but you may also close it – the job continues in the background, the bell reports the end, and the file is
-ready for download for 24 hours under **My jobs** (user menu).
-
-### Importing a large file takes long.
-
-Every record is created as if entered by hand – with defaults, computed fields, sums in parent records and the rules of
-the plugins. That costs a few milliseconds per record; with tens of thousands of rows this adds up to minutes. The
-progress shows **checking** first, then **importing**. You may leave the page; on errors or cancel nothing is created,
-or everything created is removed again.
-
-### How do invoices get a consecutive number?
-
-With a field of type **Number sequence**, e.g. with the pattern `R-{YYYY}-{0000}` and a yearly restart. SAFT assigns
-the number on create, never twice and not again after deletion; afterwards it cannot be changed. That is why the form
-only shows "assigned when saving". Set it up in the table designer, see
-[Administrator guide, Number sequences](ADMIN_GUIDE.md#number-sequences).
-
-### How do I take over existing invoice numbers into a number sequence?
-
-Change the existing field (text, integer or choice) to the type **Number sequence** in the table designer. Beforehand,
-SAFT shows how many values match the pattern and where the numbers continue; values that do not match stay unchanged.
-Empty values can be filled right away or later with **Number now**, and with **Set counter** e.g. the next year starts
-at 1000. See [Administrator guide, Converting existing fields](ADMIN_GUIDE.md#converting-existing-fields).
-
-### How does an invoice get its number only when it is sent?
-
-Enter a condition under **Assign when** for the number sequence, e.g. `status <> 'draft'`. The number then stays empty
-for drafts and is assigned on the first save on which the condition is true; after that it is fixed. Discarded drafts
-therefore leave no gaps. See
-[Administrator guide, Assigning only when a condition holds](ADMIN_GUIDE.md#assigning-only-when-a-condition-holds).
-
-### How do invoices and credit notes get numbers of their own?
-
-Under **Group** in the number sequence, choose the select field with the document type and put `{GROUP}` into the
-pattern, e.g. `{GROUP}-{YYYY}-{000}`. Enter a code for each choice, e.g. `R` for invoice and `G` for credit note; each
-document type then counts on its own (`R-2026-001`, `G-2026-001`). See
-[Administrator guide, A counter per group](ADMIN_GUIDE.md#a-counter-per-group).
-
-### How do I change many records at once?
-
-Filter the list, tick the checkboxes (or “Select all N”) and click **“Change …”**. Tick the fields, choose the kind (*set*, *clear*, *calculate*,
-*replace*, *formula*) and check the preview; **“Check only”** changes nothing yet. Music school example: filter semester and teacher, select
-all courses, set *Teacher* to the new one. Likewise: *calculate* the fee of the courses of a subject “change by %” 5,
-rounded to a multiple of 0.05 (with the rounding *round up* always upwards); *replace* “str.” with “strasse” in addresses. See
-[User guide 4.11](USER_GUIDE.md#411-changing-several-records-bulk-edit).
-
-### The bulk edit reports “Nothing changed”.
-
-At least one selected record fails the checks – the same as when editing by hand (required field, validation rule, table
-rule, plugin). The message names the records with the reason. It is all or nothing: deselect these records or correct
-them one by one and start the bulk edit again. If it says “changed by someone else in the meantime”, someone saved
-during the bulk edit; it was fully reverted and can simply be repeated. With calculations and formulas there are two more
-reasons: **“Division by 0”** (the formula divides by a value of 0 for this record; `if(field = 0, …, …)` avoids it)
-and **“The number is too large for the field”** (the result has more digits before the decimal point than the field
-allows). The preview already shows both in red. If the message names a conflict with a record you cannot find (e.g. “already teaches on Wednesday 23:00 …”), it lies between two selected records: the check already sees the other selected ones with their new values.
-
-### Some records stayed unchanged in the bulk edit.
-
-That is intended when nothing would change for them: they already had the new value (“already like that”), or when
-calculating the previous value was empty, when replacing the search text did not occur, or the formula yielded nothing
-(“without a value or match”). Preview and message count both. To fill empty values, filter for “empty” and choose
-*set*. If *replace* finds less than expected, check the boxes “Match case” and “Whole word only”: “Str.” as a whole word
-does not match in “Bahnhofstr.” because a letter comes before it.
-
-### How do I undo a bulk edit?
-
-Via the link **“Undo”** in the success message or later via **“Recent bulk edits”** above the table. The confirmation
-shows beforehand how many records come back and examples with *now → after*. Records where a changed field has a
-different value since stay and the message names them. If the button is disabled (“No record would be undone”), all
-records were changed again since, often by a later bulk edit: undo that one first. Assigned numbers and sent e-mails
-stay. Only those who may view the activity log undo other people's bulk edits. Bulk actions from plugins (e.g. “Generate
-lessons”) are not in the list and cannot be undone there. See
-[User guide 4.11](USER_GUIDE.md#411-changing-several-records-bulk-edit).
-
-### How do I export only some records?
-
-Tick the records at the start of the rows and choose **“Export selection”** (Excel or CSV) in the bar above the table.
-The file contains only the selected records, in the order of the list and with the visible columns. To select across
-all pages, use the checkbox in the table header and **“Select all N”**; you can untick single ones afterwards.
-“Export” at the top, by contrast, exports all matches of the filter. See
-[User guide 4.7](USER_GUIDE.md#47-exporting-data).
-
-### Which records did a bulk edit change?
-
-Open **“Recent bulk edits”** above the table and click **“Show records”** next to the bulk edit (the link is also in
-the “Undo” confirmation). The list then shows exactly those records, with a chip “Bulk edit of …” above the table.
-Your saved view is kept: the ✕ on the chip or “Reset view” brings your previous filters back. See
-[User guide 4.11](USER_GUIDE.md#411-changing-several-records-bulk-edit).
 
 ### When and by whom was a record created?
 
@@ -295,6 +175,35 @@ choose **Undo**. Fields changed again since then are not ticked – tick them if
 arrow is missing, the entry is not an update (e.g. “created”), all fields already have the old value, or you lack the
 right to edit. Whole bulk edits are undone via “Recent bulk edits”. See
 [User guide 4.1](USER_GUIDE.md#41-the-table-view).
+
+## Fields and files
+
+### I cannot change a column to another type.
+
+The change would alter existing data. It is only possible with an empty column or for lossless type changes (see
+[Administrator guide, chapter 4](ADMIN_GUIDE.md#4-table-designer)).
+
+### A file cannot be uploaded.
+
+The field only allows certain file kinds and a maximum size and number (Table designer → field → Allowed files,
+Maximum size per file). The content is checked: a renamed file with the wrong extension is rejected. If even small allowed
+files fail, the server's limit is too low (system administration: `upload_max_filesize` and `post_max_size`).
+
+### A table is missing from the choice for a relation.
+
+Relations exist between tables of the same app; tables of another app only appear if that app has **shared them as an
+interface** – then with the app name in brackets, and only the shared fields are offered as display fields
+(administrator guide, chapter 15). If the table is missing, ask the administration to share it – or create the new
+table in that app.
+
+### I cannot remove a document from a file field.
+
+Documents that SAFT created from a template and stored with the record (e.g. an invoice) are write-protected: only
+those who may delete records of the table may remove them. This keeps it traceable which document was sent. Simply
+create a corrected document again – it appears as a new version next to it (user guide, section 4.10). If a document
+really has to go, ask someone with the delete permission.
+
+## Formulas and filters
 
 ### How do I find records in which a field is empty?
 
@@ -334,12 +243,164 @@ course type: if you change the fee there, SAFT recalculates the courses of this 
 are very many. The field can be filtered and sorted in the data view. Without a course type it is empty. See
 [Computed fields](ADMIN_GUIDE.md#computed-fields).
 
+## Bulk edit
+
+### How do I change many records at once?
+
+Filter the list, tick the checkboxes (or “Select all N”) and click **“Change …”**. Tick the fields, choose the kind (*set*, *clear*, *calculate*,
+*replace*, *formula*) and check the preview; **“Check only”** changes nothing yet. Music school example: filter semester and teacher, select
+all courses, set *Teacher* to the new one. Likewise: *calculate* the fee of the courses of a subject “change by %” 5,
+rounded to a multiple of 0.05 (with the rounding *round up* always upwards); *replace* “str.” with “strasse” in addresses. See
+[User guide 4.11](USER_GUIDE.md#411-changing-several-records-bulk-edit).
+
+### The bulk edit reports “Nothing changed”.
+
+At least one selected record fails the checks – the same as when editing by hand (required field, validation rule, table
+rule, plugin). The message names the records with the reason. It is all or nothing: deselect these records or correct
+them one by one and start the bulk edit again. If it says “changed by someone else in the meantime”, someone saved
+during the bulk edit; it was fully reverted and can simply be repeated. With calculations and formulas there are two more
+reasons: **“Division by 0”** (the formula divides by a value of 0 for this record; `if(field = 0, …, …)` avoids it)
+and **“The number is too large for the field”** (the result has more digits before the decimal point than the field
+allows). The preview already shows both in red. If the message names a conflict with a record you cannot find (e.g. “already teaches on Wednesday 23:00 …”), it lies between two selected records: the check already sees the other selected ones with their new values.
+
+### Some records stayed unchanged in the bulk edit.
+
+That is intended when nothing would change for them: they already had the new value (“already like that”), or when
+calculating the previous value was empty, when replacing the search text did not occur, or the formula yielded nothing
+(“without a value or match”). Preview and message count both. To fill empty values, filter for “empty” and choose
+*set*. If *replace* finds less than expected, check the boxes “Match case” and “Whole word only”: “Str.” as a whole word
+does not match in “Bahnhofstr.” because a letter comes before it.
+
+### How do I undo a bulk edit?
+
+Via the link **“Undo”** in the success message or later via **“Recent bulk edits”** above the table. The confirmation
+shows beforehand how many records come back and examples with *now → after*. Records where a changed field has a
+different value since stay and the message names them. If the button is disabled (“No record would be undone”), all
+records were changed again since, often by a later bulk edit: undo that one first. Assigned numbers and sent e-mails
+stay. Only those who may view the activity log undo other people's bulk edits. Bulk actions from plugins (e.g. “Generate
+lessons”) are not in the list and cannot be undone there. See
+[User guide 4.11](USER_GUIDE.md#411-changing-several-records-bulk-edit).
+
+### Which records did a bulk edit change?
+
+Open **“Recent bulk edits”** above the table and click **“Show records”** next to the bulk edit (the link is also in
+the “Undo” confirmation). The list then shows exactly those records, with a chip “Bulk edit of …” above the table.
+Your saved view is kept: the ✕ on the chip or “Reset view” brings your previous filters back. See
+[User guide 4.11](USER_GUIDE.md#411-changing-several-records-bulk-edit).
+
 ### How do I set the fee of their course type for many courses?
 
 With a **bulk edit**: select (or filter) the courses, field *Fee*, kind **formula**, e.g. `kursart.tarif_semester` or
 `round(kursart.tarif_semester * 1.05, 2)` for 5 % more. The preview shows examples; courses without a course type stay
 unchanged. Unlike a computed field this is a one-time change; the fee does not follow the course type afterwards. See
 [Bulk edit](USER_GUIDE.md#411-changing-several-records-bulk-edit).
+
+## Export, import and background jobs
+
+### How do I export only some records?
+
+Tick the records at the start of the rows and choose **“Export selection”** (Excel or CSV) in the bar above the table.
+The file contains only the selected records, in the order of the list and with the visible columns. To select across
+all pages, use the checkbox in the table header and **“Select all N”**; you can untick single ones afterwards.
+“Export” at the top, by contrast, exports all matches of the filter. See
+[User guide 4.7](USER_GUIDE.md#47-exporting-data).
+
+### Instead of the file, a page “Job” with a progress bar appears.
+
+Export, import, “Create documents” for many records and snapshots run as a **job** in steps. Small amounts are done
+before you notice, and the file comes as usual. If it takes longer, SAFT shows the job's page: leaving it open is
+fastest; but you may also close it – the job continues in the background, the bell reports the end, and the file is
+ready for download for 24 hours under **My jobs** (user menu).
+
+### Importing a large file takes long.
+
+Every record is created as if entered by hand – with defaults, computed fields, sums in parent records and the rules of
+the plugins. That costs a few milliseconds per record; with tens of thousands of rows this adds up to minutes. The
+progress shows **checking** first, then **importing**. You may leave the page; on errors or cancel nothing is created,
+or everything created is removed again.
+
+## Documents and sending
+
+### A document could not be sent by email.
+
+- **No switch “Send by email”:** the template provides no email, or your role lacks the permission *Documents: send*.
+- **“To” is empty or “no valid email address”:** the record or the related customer has no address – or you may not
+  read the related table. Enter the address by hand.
+- **“The mail server rejects the sender address …”** or another message from the server: this is a setting of the
+  administration (global settings, Email tab). The document was created anyway and – if provided – stored.
+
+### The QR bill is missing or the banking app cannot read it.
+
+- **“The QR bill is invalid” or “The letterhead lacks for the QR bill”:** creditor details (postcode, town, IBAN) are
+  missing in the letterhead or the IBAN is wrong – the administration corrects the letterhead (Administrator guide,
+  chapter 16, “QR bill”).
+- **“The amount of the QR bill is not a number”:** the record has no amount or it is not a number.
+- **The banking app does not recognise the code:** show the PDF at original size on screen or print it (not scaled down,
+  “fit to page” off). The code must be 46 × 46 mm.
+
+### The Word file looks different from the PDF.
+
+The Word version is meant for editing, not as a replacement for the PDF: a letterhead as PDF background, an SVG logo and
+the QR bill are only in the PDF; Word instead shows the logo (PNG/JPEG) and sender as text in the header and uses the
+Arial font. For sending and storing, SAFT always uses the PDF.
+
+## Number sequences
+
+### How do invoices get a consecutive number?
+
+With a field of type **Number sequence**, e.g. with the pattern `R-{YYYY}-{0000}` and a yearly restart. SAFT assigns
+the number on create, never twice and not again after deletion; afterwards it cannot be changed. That is why the form
+only shows "assigned when saving". Set it up in the table designer, see
+[Administrator guide, Number sequences](ADMIN_GUIDE.md#number-sequences).
+
+### How do I take over existing invoice numbers into a number sequence?
+
+Change the existing field (text, integer or choice) to the type **Number sequence** in the table designer. Beforehand,
+SAFT shows how many values match the pattern and where the numbers continue; values that do not match stay unchanged.
+Empty values can be filled right away or later with **Number now**, and with **Set counter** e.g. the next year starts
+at 1000. See [Administrator guide, Converting existing fields](ADMIN_GUIDE.md#converting-existing-fields).
+
+### How does an invoice get its number only when it is sent?
+
+Enter a condition under **Assign when** for the number sequence, e.g. `status <> 'draft'`. The number then stays empty
+for drafts and is assigned on the first save on which the condition is true; after that it is fixed. Discarded drafts
+therefore leave no gaps. See
+[Administrator guide, Assigning only when a condition holds](ADMIN_GUIDE.md#assigning-only-when-a-condition-holds).
+
+### How do invoices and credit notes get numbers of their own?
+
+Under **Group** in the number sequence, choose the select field with the document type and put `{GROUP}` into the
+pattern, e.g. `{GROUP}-{YYYY}-{000}`. Enter a code for each choice, e.g. `R` for invoice and `G` for credit note; each
+document type then counts on its own (`R-2026-001`, `G-2026-001`). See
+[Administrator guide, A counter per group](ADMIN_GUIDE.md#a-counter-per-group).
+
+## Runs
+
+### Why can't I start the run?
+
+- **“Already running”:** A run has at most one open instance. The message says who started it, when, and in which
+  state it is; whoever may see the instance opens it with “Open the running instance” and confirms or cancels it.
+- **“The run … is not active”:** It is not approved yet, switched off, or its approval no longer holds (e.g. because a
+  field was deleted). The app's administration checks it and approves it again.
+- **No “Start” button, or the run is missing from the list:** You lack the permission “Start run: <name>”.
+
+See [user guide 4.12](USER_GUIDE.md#412-starting-runs) and [administrator guide, chapter 17](ADMIN_GUIDE.md#17-runs-automation).
+
+### A hit in the preview of a run cannot be deselected.
+
+You can deselect only hits you may see. If the run also hits records outside your row permissions, only their number
+is shown below the preview; they are processed with the rights of the run. If such a record should not be processed,
+cancel the run and ask someone who can see it to start it.
+
+### A run does not hit a record I expected.
+
+The selection usually excludes records already processed – the dunning run of the music school, for instance, skips
+invoices reminded in the last 30 days or already at reminder level 3. What a run selects is shown under “What this run
+does” in the start dialog, the exact condition in the run's summary. Hits are frozen at the start: a record changed
+afterwards is included only at the next start; if a hit was changed between preview and processing, the run does not
+process it and the protocol says “The record was changed since the preview.”
+
+## Backup and restore
 
 ### When saving, SAFT says the app is being backed up.
 
@@ -362,6 +423,8 @@ While the super admin restores the data of an app from a backup, the app is lock
 few minutes; afterwards everything is back, at the state of the backup. Enter again what you recorded since the
 backup – the restore preview tells the administrators who is affected. Other apps keep working normally. See
 [Administrator guide, chapter 15](ADMIN_GUIDE.md#15-apps-business-applications).
+
+## Row-level access: records of a person
 
 ### How do I assign records to a person?
 
@@ -396,6 +459,8 @@ individual lessons. **Edit**, **Delete** and **Restore** then only appear on the
 in the details and in detail tables; you can view all visible ones. The condition is set by the administration in the
 role (“Change and delete only if …”). See [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).
 
+## Roles and administration of an app
+
 ### What are the new profiles like admin-system?
 
 Since version 0.15, system permissions – such as “Users: edit”, settings or database connections – take effect only
@@ -423,27 +488,3 @@ Open the role under *Roles* and choose “Add person” in the **Members** tab; 
 or e-mail. You need the permission “Roles: assign” in this app (plus “Roles: view”). Only central administration can
 create accounts. **People of the app** above the role list shows who has which role. See
 [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).
-
-### Why can't I start the run?
-
-- **“Already running”:** A run has at most one open instance. The message says who started it, when, and in which
-  state it is; whoever may see the instance opens it with “Open the running instance” and confirms or cancels it.
-- **“The run … is not active”:** It is not approved yet, switched off, or its approval no longer holds (e.g. because a
-  field was deleted). The app's administration checks it and approves it again.
-- **No “Start” button, or the run is missing from the list:** You lack the permission “Start run: <name>”.
-
-See [user guide 4.12](USER_GUIDE.md#412-starting-runs) and [administrator guide, chapter 17](ADMIN_GUIDE.md#17-runs-automation).
-
-### A hit in the preview of a run cannot be deselected.
-
-You can deselect only hits you may see. If the run also hits records outside your row permissions, only their number
-is shown below the preview; they are processed with the rights of the run. If such a record should not be processed,
-cancel the run and ask someone who can see it to start it.
-
-### A run does not hit a record I expected.
-
-The selection usually excludes records already processed – the dunning run of the music school, for instance, skips
-invoices reminded in the last 30 days or already at reminder level 3. What a run selects is shown under “What this run
-does” in the start dialog, the exact condition in the run's summary. Hits are frozen at the start: a record changed
-afterwards is included only at the next start; if a hit was changed between preview and processing, the run does not
-process it and the protocol says “The record was changed since the preview.”

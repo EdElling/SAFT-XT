@@ -10,82 +10,77 @@
 
 ## Indice
 
-- [Domande frequenti](#domande-frequenti)
-   - [Non vedo una tabella nel menu.](#non-vedo-una-tabella-nel-menu)
-   - [Sotto un ordine non compaiono righe.](#sotto-un-ordine-non-compaiono-righe)
-   - [Non riesco a eliminare un record.](#non-riesco-a-eliminare-un-record)
-   - [Non riesco a cambiare il tipo di una colonna.](#non-riesco-a-cambiare-il-tipo-di-una-colonna)
+- [Accesso e sessione](#accesso-e-sessione)
    - [Ho usato «Hai smarrito la password?», ma non ho ricevuto alcuna e-mail.](#ho-usato-hai-smarrito-la-password-ma-non-ho-ricevuto-alcuna-e-mail)
    - [Ho perso il telefono con l’app di autenticazione.](#ho-perso-il-telefono-con-lapp-di-autenticazione)
    - [Perché sono stato disconnesso?](#perché-sono-stato-disconnesso)
+- [Lingua](#lingua)
    - [In quale lingua compare l’applicazione?](#in-quale-lingua-compare-lapplicazione)
    - [Ho scelto l’italiano, ma una voce di menu o una tabella resta in tedesco.](#ho-scelto-litaliano-ma-una-voce-di-menu-o-una-tabella-resta-in-tedesco)
+- [Menu, app e autorizzazioni](#menu-app-e-autorizzazioni)
+   - [Non vedo una tabella nel menu.](#non-vedo-una-tabella-nel-menu)
    - [Non vedo il pulsante «Esporta».](#non-vedo-il-pulsante-esporta)
    - [In una tabella mancano «Nuovo record» e «Modifica».](#in-una-tabella-mancano-nuovo-record-e-modifica)
-   - [Come posso inviare a qualcuno una vista precisa?](#come-posso-inviare-a-qualcuno-una-vista-precisa)
-   - [Un file non si riesce a caricare.](#un-file-non-si-riesce-a-caricare)
-   - [In un collegamento manca una tabella nella scelta.](#in-un-collegamento-manca-una-tabella-nella-scelta)
    - [Un’app è scomparsa dal selettore.](#unapp-è-scomparsa-dal-selettore)
-   - [Non riesco a rimuovere un documento da un campo file.](#non-riesco-a-rimuovere-un-documento-da-un-campo-file)
+- [Record ed elenchi](#record-ed-elenchi)
+   - [Sotto un ordine non compaiono righe.](#sotto-un-ordine-non-compaiono-righe)
+   - [Non riesco a eliminare un record.](#non-riesco-a-eliminare-un-record)
+   - [Come posso inviare a qualcuno una vista precisa?](#come-posso-inviare-a-qualcuno-una-vista-precisa)
    - [In un elenco mancano le caselle di spunta per selezionare.](#in-un-elenco-mancano-le-caselle-di-spunta-per-selezionare)
-   - [Non è stato possibile inviare un documento per e-mail.](#non-è-stato-possibile-inviare-un-documento-per-e-mail)
-   - [Manca la fattura QR o l’app bancaria non la legge.](#manca-la-fattura-qr-o-lapp-bancaria-non-la-legge)
-   - [Il file Word appare diverso dal PDF.](#il-file-word-appare-diverso-dal-pdf)
-   - [Al posto del file compare una pagina «Lavoro» con barra di avanzamento.](#al-posto-del-file-compare-una-pagina-lavoro-con-barra-di-avanzamento)
-   - [L’importazione di un file grande richiede molto tempo.](#limportazione-di-un-file-grande-richiede-molto-tempo)
-   - [Come ricevono le fatture un numero progressivo?](#come-ricevono-le-fatture-un-numero-progressivo)
-   - [Come riprendo numeri di fattura esistenti in un intervallo di numerazione?](#come-riprendo-numeri-di-fattura-esistenti-in-un-intervallo-di-numerazione)
-   - [Come riceve una fattura il suo numero solo all’invio?](#come-riceve-una-fattura-il-suo-numero-solo-allinvio)
-   - [Come ricevono fatture e note di credito numeri propri?](#come-ricevono-fatture-e-note-di-credito-numeri-propri)
-   - [Come modifico molti record in una volta?](#come-modifico-molti-record-in-una-volta)
-   - [La modifica multipla segnala «Nulla modificato».](#la-modifica-multipla-segnala-nulla-modificato)
-   - [Nella modifica multipla alcuni record sono rimasti invariati.](#nella-modifica-multipla-alcuni-record-sono-rimasti-invariati)
-   - [Come annullo una modifica multipla?](#come-annullo-una-modifica-multipla)
-   - [Come esporto solo alcuni record?](#come-esporto-solo-alcuni-record)
-   - [Quali record ha modificato una modifica multipla?](#quali-record-ha-modificato-una-modifica-multipla)
    - [Quando e da chi è stato creato un record?](#quando-e-da-chi-è-stato-creato-un-record)
    - [Come annullo una singola modifica?](#come-annullo-una-singola-modifica)
+- [Campi e file](#campi-e-file)
+   - [Non riesco a cambiare il tipo di una colonna.](#non-riesco-a-cambiare-il-tipo-di-una-colonna)
+   - [Un file non si riesce a caricare.](#un-file-non-si-riesce-a-caricare)
+   - [In un collegamento manca una tabella nella scelta.](#in-un-collegamento-manca-una-tabella-nella-scelta)
+   - [Non riesco a rimuovere un documento da un campo file.](#non-riesco-a-rimuovere-un-documento-da-un-campo-file)
+- [Formule e filtri](#formule-e-filtri)
    - [Come trovo i record in cui un campo è vuoto?](#come-trovo-i-record-in-cui-un-campo-è-vuoto)
    - [Come mostro i record con una scadenza superata?](#come-mostro-i-record-con-una-scadenza-superata)
    - [Come calcolo la durata dalla prima all’ultima lezione?](#come-calcolo-la-durata-dalla-prima-allultima-lezione)
    - [Come mostro in un corso la tariffa del suo tipo di corso?](#come-mostro-in-un-corso-la-tariffa-del-suo-tipo-di-corso)
+- [Modifica multipla](#modifica-multipla)
+   - [Come modifico molti record in una volta?](#come-modifico-molti-record-in-una-volta)
+   - [La modifica multipla segnala «Nulla modificato».](#la-modifica-multipla-segnala-nulla-modificato)
+   - [Nella modifica multipla alcuni record sono rimasti invariati.](#nella-modifica-multipla-alcuni-record-sono-rimasti-invariati)
+   - [Come annullo una modifica multipla?](#come-annullo-una-modifica-multipla)
+   - [Quali record ha modificato una modifica multipla?](#quali-record-ha-modificato-una-modifica-multipla)
    - [Come imposto per molti corsi la tariffa del loro tipo di corso?](#come-imposto-per-molti-corsi-la-tariffa-del-loro-tipo-di-corso)
+- [Esportazione, importazione e lavori in background](#esportazione-importazione-e-lavori-in-background)
+   - [Come esporto solo alcuni record?](#come-esporto-solo-alcuni-record)
+   - [Al posto del file compare una pagina «Lavoro» con barra di avanzamento.](#al-posto-del-file-compare-una-pagina-lavoro-con-barra-di-avanzamento)
+   - [L’importazione di un file grande richiede molto tempo.](#limportazione-di-un-file-grande-richiede-molto-tempo)
+- [Documenti e invio](#documenti-e-invio)
+   - [Non è stato possibile inviare un documento per e-mail.](#non-è-stato-possibile-inviare-un-documento-per-e-mail)
+   - [Manca la fattura QR o l’app bancaria non la legge.](#manca-la-fattura-qr-o-lapp-bancaria-non-la-legge)
+   - [Il file Word appare diverso dal PDF.](#il-file-word-appare-diverso-dal-pdf)
+- [Intervalli di numerazione](#intervalli-di-numerazione)
+   - [Come ricevono le fatture un numero progressivo?](#come-ricevono-le-fatture-un-numero-progressivo)
+   - [Come riprendo numeri di fattura esistenti in un intervallo di numerazione?](#come-riprendo-numeri-di-fattura-esistenti-in-un-intervallo-di-numerazione)
+   - [Come riceve una fattura il suo numero solo all’invio?](#come-riceve-una-fattura-il-suo-numero-solo-allinvio)
+   - [Come ricevono fatture e note di credito numeri propri?](#come-ricevono-fatture-e-note-di-credito-numeri-propri)
+- [Elaborazioni](#elaborazioni)
+   - [Perché non posso avviare l’elaborazione?](#perché-non-posso-avviare-lelaborazione)
+   - [Nell’anteprima di un’elaborazione non posso deselezionare un risultato.](#nellanteprima-di-unelaborazione-non-posso-deselezionare-un-risultato)
+   - [Un’elaborazione non trova un record che mi aspettavo.](#unelaborazione-non-trova-un-record-che-mi-aspettavo)
+- [Backup e ripristino](#backup-e-ripristino)
    - [Al salvataggio SAFT segnala che è in corso il backup dell’app.](#al-salvataggio-saft-segnala-che-è-in-corso-il-backup-dellapp)
    - [Come recupero uno stato precedente dei dati dopo un errore?](#come-recupero-uno-stato-precedente-dei-dati-dopo-un-errore)
    - [Un’app è bloccata perché viene ripristinata.](#unapp-è-bloccata-perché-viene-ripristinata)
+- [Diritti sulle righe: record di una persona](#diritti-sulle-righe-record-di-una-persona)
    - [Come assegno i record a una persona?](#come-assegno-i-record-a-una-persona)
    - [Non vedo tutti i record.](#non-vedo-tutti-i-record)
    - [Al salvataggio compare «Dopo questa modifica non potresti più modificare il record».](#al-salvataggio-compare-dopo-questa-modifica-non-potresti-più-modificare-il-record)
+   - [Perché in alcuni record mancano «Modifica» o «Elimina»?](#perché-in-alcuni-record-mancano-modifica-o-elimina)
+- [Ruoli e amministrazione di un’app](#ruoli-e-amministrazione-di-unapp)
    - [Che cosa sono i nuovi profili come admin-system?](#che-cosa-sono-i-nuovi-profili-come-admin-system)
    - [Nell’amministrazione vedo solo le voci di un’app.](#nellamministrazione-vedo-solo-le-voci-di-unapp)
    - [Perché in un ruolo della mia app mancano i diritti sugli utenti?](#perché-in-un-ruolo-della-mia-app-mancano-i-diritti-sugli-utenti)
    - [Come do a delle persone un ruolo della mia app?](#come-do-a-delle-persone-un-ruolo-della-mia-app)
-   - [Perché non posso avviare l’elaborazione?](#perché-non-posso-avviare-lelaborazione)
-   - [Nell’anteprima di un’elaborazione non posso deselezionare un risultato.](#nellanteprima-di-unelaborazione-non-posso-deselezionare-un-risultato)
-   - [Un’elaborazione non trova un record che mi aspettavo.](#unelaborazione-non-trova-un-record-che-mi-aspettavo)
 
 ---
-## Domande frequenti
 
-### Non vedo una tabella nel menu.
-
-Non avete il diritto di lettura, non esiste una voce di menu oppure il vostro ruolo nasconde la voce. Rivolgetevi
-all’amministrazione (Ruoli → Diritti sui dati o voci di menu, oppure Menu). Se la tabella appartiene a un’altra **app**, passate prima a
-quell’app con il selettore in alto.
-
-### Sotto un ordine non compaiono righe.
-
-Per la tabella non sono impostati dettagli (Designer di tabelle → Dettagli) oppure vi manca il diritto di lettura sulle
-righe.
-
-### Non riesco a eliminare un record.
-
-Altri record vi fanno ancora riferimento (vedere il messaggio). Eliminate prima quelli.
-
-### Non riesco a cambiare il tipo di una colonna.
-
-Il cambio modificherebbe dati esistenti. È possibile solo con la colonna vuota o per cambi di tipo senza perdita di
-dati (vedere [Guida all’amministrazione, capitolo 4](ADMIN_GUIDE.it.md#4-designer-di-tabelle)).
+## Accesso e sessione
 
 ### Ho usato «Hai smarrito la password?», ma non ho ricevuto alcuna e-mail.
 
@@ -108,6 +103,8 @@ digitazione, scorrimento e cambi di pagina. Cinque minuti prima appare un avviso
 «Ricordami» l’accesso sopravvive alla chiusura del browser, ma al massimo per 12 ore dall’accesso. Vedere
 [Guida utente, capitolo 2](USER_GUIDE.it.md#2-accedere-e-uscire).
 
+## Lingua
+
 ### In quale lingua compare l’applicazione?
 
 Vale quest’ordine: la scelta salvata nell’account, la scelta fatta in questa sessione o su questo dispositivo, la
@@ -120,6 +117,14 @@ Per questa voce non è stata inserita una denominazione italiana; compare allora
 dell’installazione (di solito il tedesco). L’amministrazione può
 aggiungerla in Menu o nel Designer di tabelle. I dati, come i nomi delle aziende, non vengono mai tradotti.
 
+## Menu, app e autorizzazioni
+
+### Non vedo una tabella nel menu.
+
+Non avete il diritto di lettura, non esiste una voce di menu oppure il vostro ruolo nasconde la voce. Rivolgetevi
+all’amministrazione (Ruoli → Diritti sui dati o voci di menu, oppure Menu). Se la tabella appartiene a un’altra **app**, passate prima a
+quell’app con il selettore in alto.
+
 ### Non vedo il pulsante «Esporta».
 
 L’esportazione non è consentita per questa tabella (Designer di tabelle → Consenti esportazione) oppure al vostro
@@ -130,36 +135,26 @@ ruolo manca il diritto (Ruoli → Diritti sui dati → Esporta).
 Si tratta di una tabella collegata di un database esterno (Connettore di tabelle) per la quale la scrittura non è
 abilitata (Connettore di tabelle → Scrittura), oppure al vostro ruolo manca il diritto (Ruoli → Diritti sui dati).
 
-### Come posso inviare a qualcuno una vista precisa?
-
-Copiate l’indirizzo dal browser: contiene la tabella, la scelta delle colonne e i record selezionati. Il destinatario
-vede solo ciò per cui ha i diritti.
-
-### Un file non si riesce a caricare.
-
-Il campo ammette solo determinati tipi di file, una dimensione e un numero massimi (Progettazione tabelle → campo →
-File consentiti, Dimensione massima per file). Viene controllato il contenuto: un file rinominato con un’estensione errata
-viene rifiutato. Se falliscono anche piccoli file ammessi, il limite del server è troppo basso (amministrazione di
-sistema: `upload_max_filesize` e `post_max_size`).
-
-### In un collegamento manca una tabella nella scelta.
-
-I collegamenti esistono tra tabelle della stessa app; le tabelle di un’altra app compaiono solo se quell’app le ha
-**condivise come interfaccia** – allora con il nome dell’app tra parentesi, e come campi visualizzati si offrono solo i
-campi condivisi (guida per amministratori, capitolo 15). Se la tabella manca, chiedete all’amministrazione di
-condividerla – oppure create la nuova tabella in quell’app.
-
 ### Un’app è scomparsa dal selettore.
 
 L’amministrazione l’ha disattivata – ad es. per lavori o prima di rimuoverla. I suoi dati restano; non appena viene
 riattivata, ricompare come prima. Chiedete all’amministrazione.
 
-### Non riesco a rimuovere un documento da un campo file.
+## Record ed elenchi
 
-I documenti che SAFT ha creato da un modello e depositato presso il record (p. es. una fattura) sono protetti da
-scrittura: può rimuoverli solo chi può cancellare i record della tabella. Così resta tracciabile quale documento è
-stato inviato. Create semplicemente di nuovo un documento corretto – appare come nuova versione accanto (manuale
-utente, sezione 4.10). Se un documento deve davvero sparire, chiedete a qualcuno con il diritto di cancellazione.
+### Sotto un ordine non compaiono righe.
+
+Per la tabella non sono impostati dettagli (Designer di tabelle → Dettagli) oppure vi manca il diritto di lettura sulle
+righe.
+
+### Non riesco a eliminare un record.
+
+Altri record vi fanno ancora riferimento (vedere il messaggio). Eliminate prima quelli.
+
+### Come posso inviare a qualcuno una vista precisa?
+
+Copiate l’indirizzo dal browser: contiene la tabella, la scelta delle colonne e i record selezionati. Il destinatario
+vede solo ciò per cui ha i diritti.
 
 ### In un elenco mancano le caselle di spunta per selezionare.
 
@@ -167,129 +162,6 @@ Le caselle di spunta per selezionare più record appaiono solo se esiste un’az
 **«Modifica …»** (diritto *Modificare*, e l’amministrazione consente la modifica multipla per la tabella; manuale utente,
 sezione 4.11), **«Elimina selezionati»** (diritto *Eliminare*), **«Esporta selezione»** (diritto *Esportare* ed esportazione abilitata per la tabella; sezione 4.7) o **«Crea documenti»** (modello di documento attivo e
 diritto *Documenti: generare*; sezione 4.10). Le tabelle collegate non hanno la modifica multipla, ma hanno «Esporta selezione».
-
-### Non è stato possibile inviare un documento per e-mail.
-
-- **Nessun interruttore «Inviare per e-mail»:** il modello non prevede un’e-mail, o al vostro ruolo manca il diritto
-  *Documenti: inviare*.
-- **«A» è vuoto o «nessun indirizzo e-mail valido»:** il record o il cliente collegato non ha un indirizzo – oppure non
-  potete leggere la tabella collegata. Inserite l’indirizzo a mano.
-- **«Il server di posta rifiuta l’indirizzo mittente …»** o un altro messaggio del server: è un’impostazione
-  dell’amministrazione (impostazioni globali, scheda E-mail). Il documento è stato comunque creato e – se
-  previsto – depositato.
-
-### Manca la fattura QR o l’app bancaria non la legge.
-
-- **«La fattura QR non è valida» o «mancano nella carta intestata»:** nella carta intestata mancano dati del
-  beneficiario (NPA, località, IBAN) o l’IBAN è errato – l’amministrazione corregge la carta intestata (manuale
-  d’amministrazione, capitolo 16, «Fattura QR»).
-- **«L’importo della fattura QR non è un numero»:** il record non ha un importo o non è un numero.
-- **L’app bancaria non riconosce il codice:** mostrare il PDF a grandezza originale sullo schermo o stamparlo (senza
-  riduzione, «adatta alla pagina» disattivato). Il codice deve misurare 46 × 46 mm.
-
-### Il file Word appare diverso dal PDF.
-
-La versione Word serve per la rielaborazione, non sostituisce il PDF: una carta intestata come sfondo PDF, un logo SVG
-e la fattura QR esistono solo nel PDF; Word mostra invece il logo (PNG/JPEG) e il mittente come testo nell’intestazione
-e usa il carattere Arial. Per l’invio e il deposito SAFT usa sempre il PDF.
-
-### Al posto del file compare una pagina «Lavoro» con barra di avanzamento.
-
-Esportazione, importazione, «Crea documenti» per molti record e stati dei dati vengono eseguiti come **lavoro** a
-passi. Le piccole quantità sono pronte prima che ve ne accorgiate e il file arriva come sempre. Se dura di più, SAFT
-mostra la pagina del lavoro: lasciarla aperta è il modo più rapido; potete però anche chiuderla – il lavoro continua in
-background, la campanella segnala la fine e il file resta scaricabile per 24 ore sotto **I miei lavori** (menu
-utente).
-
-### L’importazione di un file grande richiede molto tempo.
-
-Ogni record viene creato come a mano – con valori predefiniti, campi calcolati, somme nei record superiori e regole dei
-plugin. Ciò costa qualche millisecondo per record; con decine di migliaia di righe diventano minuti. L’avanzamento
-mostra prima **verifica**, poi **importazione**. Potete lasciare la pagina; in caso di errori o annullamento non viene
-creato nulla oppure tutto ciò che è stato creato viene rimosso.
-
-### Come ricevono le fatture un numero progressivo?
-
-Con un campo di tipo **Intervallo di numerazione**, p. es. con il modello `R-{YYYY}-{0000}` e ripartenza annuale. SAFT
-assegna il numero alla creazione, mai due volte e non di nuovo dopo l’eliminazione; in seguito non può essere
-modificato. Per questo il modulo mostra solo «assegnato al salvataggio». Si configura nel designer di tabelle, vedere
-[Manuale dell’amministratore, Intervalli di numerazione](ADMIN_GUIDE.it.md#intervalli-di-numerazione).
-
-### Come riprendo numeri di fattura esistenti in un intervallo di numerazione?
-
-Nel designer di tabelle fate passare il campo esistente (testo, numero intero o scelta) al tipo **Intervallo di
-numerazione**. Prima SAFT mostra quanti valori sono conformi al modello e da dove proseguono i numeri; i valori non
-conformi restano invariati. I valori vuoti si possono riempire subito o più tardi con **Numerare ora**, e con
-**Impostare il contatore** l’anno successivo inizia p. es. da 1000. Vedere
-[Manuale dell’amministratore, Convertire campi esistenti](ADMIN_GUIDE.it.md#convertire-campi-esistenti).
-
-### Come riceve una fattura il suo numero solo all’invio?
-
-Inserite una condizione in **Assegna se** per l’intervallo di numerazione, p. es. `status <> 'bozza'`. Il numero resta
-allora vuoto per le bozze e viene assegnato al primo salvataggio in cui la condizione è vera; in seguito è fisso. Le
-bozze scartate non lasciano così lacune. Vedere
-[Manuale di amministrazione, Assegnare solo se una condizione è vera](ADMIN_GUIDE.it.md#assegnare-solo-se-una-condizione-è-vera).
-
-### Come ricevono fatture e note di credito numeri propri?
-
-In **Gruppo** dell’intervallo di numerazione scegliete il campo di selezione con il tipo di documento e inserite
-`{GROUP}` nel modello, p. es. `{GROUP}-{YYYY}-{000}`. Per ogni scelta inserite un codice, p. es. `R` per fattura e `G`
-per nota di credito; ogni tipo conta allora per sé (`R-2026-001`, `G-2026-001`). Vedere
-[Manuale di amministrazione, Un contatore per gruppo](ADMIN_GUIDE.it.md#un-contatore-per-gruppo).
-
-### Come modifico molti record in una volta?
-
-Filtrate l’elenco, spuntate le caselle (o «Seleziona tutti N») e cliccate **«Modifica …»**. Spuntate i campi, scegliete
-il modo (*impostare*, *svuotare*, *calcolare*, *sostituire*, *formula*) e controllate l’anteprima; **«Solo verificare»** non modifica ancora nulla. Esempio della scuola
-di musica: filtrare semestre e docente, selezionare tutti i corsi, impostare *Docente* sul nuovo. Allo stesso modo:
-*calcolare* la tariffa dei corsi di una materia «variare di %» 5, arrotondata al multiplo 0,05 (con il tipo di arrotondamento *per eccesso*, sempre verso l’alto); *sostituire* «str.» con
-«strasse» negli indirizzi. Vedere
-[Manuale utente 4.11](USER_GUIDE.it.md#411-modificare-più-record-modifica-multipla).
-
-### La modifica multipla segnala «Nulla modificato».
-
-Almeno un record selezionato non supera i controlli – gli stessi della modifica manuale (campo obbligatorio, regola di
-validazione, regola della tabella, plugin). Il messaggio indica i record con il motivo. Vale tutto o niente:
-deselezionate questi record o correggeteli uno per uno e riavviate la modifica multipla. Se è scritto «modificato nel
-frattempo da un’altra persona», qualcuno ha salvato durante la modifica multipla; è stata annullata completamente e si
-può semplicemente ripetere. Con calcoli e formule si aggiungono due motivi: **«Divisione per 0»** (la formula divide per
-un valore 0 per questo record; `if(campo = 0, …, …)` lo evita) e **«Il numero è troppo grande per il campo»** (il
-risultato ha più cifre prima della virgola di quante il campo ne consenta). L’anteprima mostra già entrambi in rosso. Se il messaggio indica un conflitto con un record che non trovate (p. es. «insegna già il mercoledì alle 23:00 …»), esiste tra due record selezionati: il controllo vede già gli altri record selezionati con i nuovi valori.
-
-### Nella modifica multipla alcuni record sono rimasti invariati.
-
-È voluto quando per loro non cambierebbe nulla: avevano già il nuovo valore («già così»), oppure nel calcolo il valore
-precedente era vuoto, nella sostituzione il testo cercato non compariva o la formula non dava risultato («senza valore o
-senza corrispondenza»). Anteprima e messaggio contano entrambi i casi. Per riempire valori vuoti filtrate per «vuoto» e
-scegliete *impostare*. Se *sostituire* trova meno del previsto, controllate le caselle «Maiuscole/minuscole» e «Solo
-parola intera»: «Str.» come parola intera non corrisponde in «Bahnhofstr.», perché è preceduto da una lettera.
-
-### Come annullo una modifica multipla?
-
-Con il link **«Annulla»** nel messaggio di riuscita o in seguito con **«Ultime modifiche multiple»** sopra la tabella.
-La conferma mostra prima quanti record tornano indietro ed esempi con *ora → dopo*. I record in cui un campo modificato
-ha nel frattempo un altro valore restano e il messaggio li indica. Se il pulsante è disattivato («Nessun record verrebbe
-annullato»), tutti i record sono stati modificati nel frattempo, spesso da una modifica multipla successiva: annullate
-prima quella. I numeri assegnati e le e-mail inviate restano. Solo chi può vedere il registro delle modifiche annulla le
-modifiche multiple di altre persone. Le azioni di gruppo dei plugin (p. es. «Generare le lezioni») non sono nell’elenco
-e non vi si possono annullare. Vedi
-[Manuale utente 4.11](USER_GUIDE.it.md#411-modificare-più-record-modifica-multipla).
-
-### Come esporto solo alcuni record?
-
-Selezionate i record all’inizio delle righe e scegliete **«Esporta selezione»** (Excel o CSV) nella barra sopra la
-tabella. Il file contiene solo i record selezionati, nell’ordine dell’elenco e con le colonne visibili. Per selezionare
-su tutte le pagine usate la casella nell’intestazione e **«Seleziona tutti N»**; poi se ne possono deselezionare
-singoli. «Esporta» in alto esporta invece tutti i risultati del filtro. Vedi
-[Manuale utente 4.7](USER_GUIDE.it.md#47-esportare-i-dati).
-
-### Quali record ha modificato una modifica multipla?
-
-Aprite **«Ultime modifiche multiple»** sopra la tabella e cliccate su **«Mostra record»** accanto alla modifica
-multipla (il link è anche nella conferma «Annulla»). L’elenco mostra allora esattamente quei record, con un’etichetta
-«Modifica multipla del …» sopra la tabella. La vista salvata resta: la ✕ sull’etichetta o «Reimposta vista» riporta i
-filtri precedenti. Vedi
-[Manuale utente 4.11](USER_GUIDE.it.md#411-modificare-più-record-modifica-multipla).
 
 ### Quando e da chi è stato creato un record?
 
@@ -306,6 +178,36 @@ ai campi che devono restare e scegliete **Annulla la modifica**. I campi modific
 spuntateli se volete annullarli comunque. Se la freccia manca, la voce non è una modifica (ad es. «creato»), tutti i
 campi hanno già il valore precedente oppure vi manca il diritto di modifica. Le modifiche multiple intere si annullano
 tramite «Ultime modifiche multiple». Vedi [Manuale utente 4.1](USER_GUIDE.it.md#41-la-vista-tabella).
+
+## Campi e file
+
+### Non riesco a cambiare il tipo di una colonna.
+
+Il cambio modificherebbe dati esistenti. È possibile solo con la colonna vuota o per cambi di tipo senza perdita di
+dati (vedere [Guida all’amministrazione, capitolo 4](ADMIN_GUIDE.it.md#4-designer-di-tabelle)).
+
+### Un file non si riesce a caricare.
+
+Il campo ammette solo determinati tipi di file, una dimensione e un numero massimi (Progettazione tabelle → campo →
+File consentiti, Dimensione massima per file). Viene controllato il contenuto: un file rinominato con un’estensione errata
+viene rifiutato. Se falliscono anche piccoli file ammessi, il limite del server è troppo basso (amministrazione di
+sistema: `upload_max_filesize` e `post_max_size`).
+
+### In un collegamento manca una tabella nella scelta.
+
+I collegamenti esistono tra tabelle della stessa app; le tabelle di un’altra app compaiono solo se quell’app le ha
+**condivise come interfaccia** – allora con il nome dell’app tra parentesi, e come campi visualizzati si offrono solo i
+campi condivisi (guida per amministratori, capitolo 15). Se la tabella manca, chiedete all’amministrazione di
+condividerla – oppure create la nuova tabella in quell’app.
+
+### Non riesco a rimuovere un documento da un campo file.
+
+I documenti che SAFT ha creato da un modello e depositato presso il record (p. es. una fattura) sono protetti da
+scrittura: può rimuoverli solo chi può cancellare i record della tabella. Così resta tracciabile quale documento è
+stato inviato. Create semplicemente di nuovo un documento corretto – appare come nuova versione accanto (manuale
+utente, sezione 4.10). Se un documento deve davvero sparire, chiedete a qualcuno con il diritto di cancellazione.
+
+## Formule e filtri
 
 ### Come trovo i record in cui un campo è vuoto?
 
@@ -346,12 +248,174 @@ segue il tipo di corso: se lì cambia la tariffa, SAFT ricalcola i corsi di ques
 Il campo si può filtrare e ordinare nella vista dati. Senza tipo di corso è vuoto. Vedi
 [Campi calcolati](ADMIN_GUIDE.it.md#campi-calcolati).
 
+## Modifica multipla
+
+### Come modifico molti record in una volta?
+
+Filtrate l’elenco, spuntate le caselle (o «Seleziona tutti N») e cliccate **«Modifica …»**. Spuntate i campi, scegliete
+il modo (*impostare*, *svuotare*, *calcolare*, *sostituire*, *formula*) e controllate l’anteprima; **«Solo verificare»** non modifica ancora nulla. Esempio della scuola
+di musica: filtrare semestre e docente, selezionare tutti i corsi, impostare *Docente* sul nuovo. Allo stesso modo:
+*calcolare* la tariffa dei corsi di una materia «variare di %» 5, arrotondata al multiplo 0,05 (con il tipo di arrotondamento *per eccesso*, sempre verso l’alto); *sostituire* «str.» con
+«strasse» negli indirizzi. Vedere
+[Manuale utente 4.11](USER_GUIDE.it.md#411-modificare-più-record-modifica-multipla).
+
+### La modifica multipla segnala «Nulla modificato».
+
+Almeno un record selezionato non supera i controlli – gli stessi della modifica manuale (campo obbligatorio, regola di
+validazione, regola della tabella, plugin). Il messaggio indica i record con il motivo. Vale tutto o niente:
+deselezionate questi record o correggeteli uno per uno e riavviate la modifica multipla. Se è scritto «modificato nel
+frattempo da un’altra persona», qualcuno ha salvato durante la modifica multipla; è stata annullata completamente e si
+può semplicemente ripetere. Con calcoli e formule si aggiungono due motivi: **«Divisione per 0»** (la formula divide per
+un valore 0 per questo record; `if(campo = 0, …, …)` lo evita) e **«Il numero è troppo grande per il campo»** (il
+risultato ha più cifre prima della virgola di quante il campo ne consenta). L’anteprima mostra già entrambi in rosso. Se il messaggio indica un conflitto con un record che non trovate (p. es. «insegna già il mercoledì alle 23:00 …»), esiste tra due record selezionati: il controllo vede già gli altri record selezionati con i nuovi valori.
+
+### Nella modifica multipla alcuni record sono rimasti invariati.
+
+È voluto quando per loro non cambierebbe nulla: avevano già il nuovo valore («già così»), oppure nel calcolo il valore
+precedente era vuoto, nella sostituzione il testo cercato non compariva o la formula non dava risultato («senza valore o
+senza corrispondenza»). Anteprima e messaggio contano entrambi i casi. Per riempire valori vuoti filtrate per «vuoto» e
+scegliete *impostare*. Se *sostituire* trova meno del previsto, controllate le caselle «Maiuscole/minuscole» e «Solo
+parola intera»: «Str.» come parola intera non corrisponde in «Bahnhofstr.», perché è preceduto da una lettera.
+
+### Come annullo una modifica multipla?
+
+Con il link **«Annulla»** nel messaggio di riuscita o in seguito con **«Ultime modifiche multiple»** sopra la tabella.
+La conferma mostra prima quanti record tornano indietro ed esempi con *ora → dopo*. I record in cui un campo modificato
+ha nel frattempo un altro valore restano e il messaggio li indica. Se il pulsante è disattivato («Nessun record verrebbe
+annullato»), tutti i record sono stati modificati nel frattempo, spesso da una modifica multipla successiva: annullate
+prima quella. I numeri assegnati e le e-mail inviate restano. Solo chi può vedere il registro delle modifiche annulla le
+modifiche multiple di altre persone. Le azioni di gruppo dei plugin (p. es. «Generare le lezioni») non sono nell’elenco
+e non vi si possono annullare. Vedi
+[Manuale utente 4.11](USER_GUIDE.it.md#411-modificare-più-record-modifica-multipla).
+
+### Quali record ha modificato una modifica multipla?
+
+Aprite **«Ultime modifiche multiple»** sopra la tabella e cliccate su **«Mostra record»** accanto alla modifica
+multipla (il link è anche nella conferma «Annulla»). L’elenco mostra allora esattamente quei record, con un’etichetta
+«Modifica multipla del …» sopra la tabella. La vista salvata resta: la ✕ sull’etichetta o «Reimposta vista» riporta i
+filtri precedenti. Vedi
+[Manuale utente 4.11](USER_GUIDE.it.md#411-modificare-più-record-modifica-multipla).
+
 ### Come imposto per molti corsi la tariffa del loro tipo di corso?
 
 Con una **modifica multipla**: selezionare (o filtrare) i corsi, campo *Tariffa*, tipo **formula**, ad es.
 `kursart.tarif_semester` o `round(kursart.tarif_semester * 1.05, 2)` per il 5 % in più. L’anteprima mostra esempi; i
 corsi senza tipo di corso restano invariati. A differenza di un campo calcolato è una modifica unica: la tariffa poi non
 segue più il tipo di corso. Vedi [Modifica multipla](USER_GUIDE.it.md#411-modificare-più-record-modifica-multipla).
+
+## Esportazione, importazione e lavori in background
+
+### Come esporto solo alcuni record?
+
+Selezionate i record all’inizio delle righe e scegliete **«Esporta selezione»** (Excel o CSV) nella barra sopra la
+tabella. Il file contiene solo i record selezionati, nell’ordine dell’elenco e con le colonne visibili. Per selezionare
+su tutte le pagine usate la casella nell’intestazione e **«Seleziona tutti N»**; poi se ne possono deselezionare
+singoli. «Esporta» in alto esporta invece tutti i risultati del filtro. Vedi
+[Manuale utente 4.7](USER_GUIDE.it.md#47-esportare-i-dati).
+
+### Al posto del file compare una pagina «Lavoro» con barra di avanzamento.
+
+Esportazione, importazione, «Crea documenti» per molti record e stati dei dati vengono eseguiti come **lavoro** a
+passi. Le piccole quantità sono pronte prima che ve ne accorgiate e il file arriva come sempre. Se dura di più, SAFT
+mostra la pagina del lavoro: lasciarla aperta è il modo più rapido; potete però anche chiuderla – il lavoro continua in
+background, la campanella segnala la fine e il file resta scaricabile per 24 ore sotto **I miei lavori** (menu
+utente).
+
+### L’importazione di un file grande richiede molto tempo.
+
+Ogni record viene creato come a mano – con valori predefiniti, campi calcolati, somme nei record superiori e regole dei
+plugin. Ciò costa qualche millisecondo per record; con decine di migliaia di righe diventano minuti. L’avanzamento
+mostra prima **verifica**, poi **importazione**. Potete lasciare la pagina; in caso di errori o annullamento non viene
+creato nulla oppure tutto ciò che è stato creato viene rimosso.
+
+## Documenti e invio
+
+### Non è stato possibile inviare un documento per e-mail.
+
+- **Nessun interruttore «Inviare per e-mail»:** il modello non prevede un’e-mail, o al vostro ruolo manca il diritto
+  *Documenti: inviare*.
+- **«A» è vuoto o «nessun indirizzo e-mail valido»:** il record o il cliente collegato non ha un indirizzo – oppure non
+  potete leggere la tabella collegata. Inserite l’indirizzo a mano.
+- **«Il server di posta rifiuta l’indirizzo mittente …»** o un altro messaggio del server: è un’impostazione
+  dell’amministrazione (impostazioni globali, scheda E-mail). Il documento è stato comunque creato e – se
+  previsto – depositato.
+
+### Manca la fattura QR o l’app bancaria non la legge.
+
+- **«La fattura QR non è valida» o «mancano nella carta intestata»:** nella carta intestata mancano dati del
+  beneficiario (NPA, località, IBAN) o l’IBAN è errato – l’amministrazione corregge la carta intestata (manuale
+  d’amministrazione, capitolo 16, «Fattura QR»).
+- **«L’importo della fattura QR non è un numero»:** il record non ha un importo o non è un numero.
+- **L’app bancaria non riconosce il codice:** mostrare il PDF a grandezza originale sullo schermo o stamparlo (senza
+  riduzione, «adatta alla pagina» disattivato). Il codice deve misurare 46 × 46 mm.
+
+### Il file Word appare diverso dal PDF.
+
+La versione Word serve per la rielaborazione, non sostituisce il PDF: una carta intestata come sfondo PDF, un logo SVG
+e la fattura QR esistono solo nel PDF; Word mostra invece il logo (PNG/JPEG) e il mittente come testo nell’intestazione
+e usa il carattere Arial. Per l’invio e il deposito SAFT usa sempre il PDF.
+
+## Intervalli di numerazione
+
+### Come ricevono le fatture un numero progressivo?
+
+Con un campo di tipo **Intervallo di numerazione**, p. es. con il modello `R-{YYYY}-{0000}` e ripartenza annuale. SAFT
+assegna il numero alla creazione, mai due volte e non di nuovo dopo l’eliminazione; in seguito non può essere
+modificato. Per questo il modulo mostra solo «assegnato al salvataggio». Si configura nel designer di tabelle, vedere
+[Manuale dell’amministratore, Intervalli di numerazione](ADMIN_GUIDE.it.md#intervalli-di-numerazione).
+
+### Come riprendo numeri di fattura esistenti in un intervallo di numerazione?
+
+Nel designer di tabelle fate passare il campo esistente (testo, numero intero o scelta) al tipo **Intervallo di
+numerazione**. Prima SAFT mostra quanti valori sono conformi al modello e da dove proseguono i numeri; i valori non
+conformi restano invariati. I valori vuoti si possono riempire subito o più tardi con **Numerare ora**, e con
+**Impostare il contatore** l’anno successivo inizia p. es. da 1000. Vedere
+[Manuale dell’amministratore, Convertire campi esistenti](ADMIN_GUIDE.it.md#convertire-campi-esistenti).
+
+### Come riceve una fattura il suo numero solo all’invio?
+
+Inserite una condizione in **Assegna se** per l’intervallo di numerazione, p. es. `status <> 'bozza'`. Il numero resta
+allora vuoto per le bozze e viene assegnato al primo salvataggio in cui la condizione è vera; in seguito è fisso. Le
+bozze scartate non lasciano così lacune. Vedere
+[Manuale di amministrazione, Assegnare solo se una condizione è vera](ADMIN_GUIDE.it.md#assegnare-solo-se-una-condizione-è-vera).
+
+### Come ricevono fatture e note di credito numeri propri?
+
+In **Gruppo** dell’intervallo di numerazione scegliete il campo di selezione con il tipo di documento e inserite
+`{GROUP}` nel modello, p. es. `{GROUP}-{YYYY}-{000}`. Per ogni scelta inserite un codice, p. es. `R` per fattura e `G`
+per nota di credito; ogni tipo conta allora per sé (`R-2026-001`, `G-2026-001`). Vedere
+[Manuale di amministrazione, Un contatore per gruppo](ADMIN_GUIDE.it.md#un-contatore-per-gruppo).
+
+## Elaborazioni
+
+### Perché non posso avviare l’elaborazione?
+
+- **«Già in corso»:** Un’elaborazione ha al massimo un’istanza aperta. Il messaggio indica chi l’ha avviata, quando e
+  in quale stato si trova; chi può vedere l’istanza la apre con «Apri l'istanza in corso» e la conferma o la
+  interrompe.
+- **«L’elaborazione … non è attiva»:** Non è ancora approvata, è disattivata o la sua approvazione non vale più (ad es.
+  perché un campo è stato eliminato). L’amministrazione dell’app la verifica e la approva di nuovo.
+- **Nessun pulsante «Avvia» o elaborazione assente dall’elenco:** Vi manca il diritto «Avviare l’elaborazione:
+  <nome>».
+
+Vedi [manuale utente 4.12](USER_GUIDE.it.md#412-avviare-elaborazioni) e [manuale di amministrazione, capitolo 17](ADMIN_GUIDE.it.md#17-elaborazioni-automazione).
+
+### Nell’anteprima di un’elaborazione non posso deselezionare un risultato.
+
+Potete deselezionare solo i risultati che vedete. Se l’elaborazione trova anche record al di fuori dei vostri diritti
+sulle righe, sotto l’anteprima ne è indicato solo il numero; vengono elaborati con i diritti dell’elaborazione. Se un
+tale record non deve essere elaborato, interrompete l’elaborazione e chiedete a una persona che lo vede di avviarla.
+
+### Un’elaborazione non trova un record che mi aspettavo.
+
+La selezione esclude di solito i record già elaborati – i solleciti della scuola di musica, ad esempio, le fatture
+sollecitate negli ultimi 30 giorni o già al livello di sollecito 3. Cosa seleziona un’elaborazione è indicato sotto
+«Cosa fa questa elaborazione» nel dialogo di avvio, la condizione esatta nel riepilogo dell’elaborazione. I risultati
+sono congelati all’avvio: un record modificato in seguito entra solo al prossimo avvio; se un risultato è stato
+modificato tra anteprima ed elaborazione, questa non lo elabora e il protocollo indica «Il record è stato modificato
+dopo l’anteprima.»
+
+## Backup e ripristino
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.
 
@@ -376,6 +440,8 @@ Mentre il super-admin ripristina i dati di un’app da un backup, l’app è blo
 dura alcuni minuti; dopo è tutto di nuovo lì, allo stato del backup. Reinserisca poi quanto registrato dopo il backup
 – l’anteprima del ripristino indica all’amministrazione chi è interessato. Le altre app funzionano normalmente. Vedi
 [Manuale di amministrazione, capitolo 15](ADMIN_GUIDE.it.md#15-app-applicazioni-specialistiche).
+
+## Diritti sulle righe: record di una persona
 
 ### Come assegno i record a una persona?
 
@@ -413,6 +479,8 @@ sui record che potete modificare, nell’elenco, nei dettagli e nelle tabelle di
 record visibili. La condizione la stabilisce l’amministrazione nel ruolo («Modificare ed eliminare solo se …»). Vedere
 [Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).
 
+## Ruoli e amministrazione di un’app
+
 ### Che cosa sono i nuovi profili come admin-system?
 
 Dalla versione 0.15 i diritti di sistema – ad es. «Utenti: modificare», le impostazioni o le connessioni al database –
@@ -442,30 +510,3 @@ Aprite il ruolo in *Ruoli* e scegliete «Aggiungi persona» nella scheda **Membr
 attive, per nome o e-mail. Vi serve il diritto «Ruoli: assegnare» in questa app (oltre a «Ruoli: visualizzare»). Solo
 l’amministrazione centrale può creare account. **Persone dell’app** sopra l’elenco dei ruoli mostra chi ha quale ruolo.
 Vedi [Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).
-
-### Perché non posso avviare l’elaborazione?
-
-- **«Già in corso»:** Un’elaborazione ha al massimo un’istanza aperta. Il messaggio indica chi l’ha avviata, quando e
-  in quale stato si trova; chi può vedere l’istanza la apre con «Apri l'istanza in corso» e la conferma o la
-  interrompe.
-- **«L’elaborazione … non è attiva»:** Non è ancora approvata, è disattivata o la sua approvazione non vale più (ad es.
-  perché un campo è stato eliminato). L’amministrazione dell’app la verifica e la approva di nuovo.
-- **Nessun pulsante «Avvia» o elaborazione assente dall’elenco:** Vi manca il diritto «Avviare l’elaborazione:
-  <nome>».
-
-Vedi [manuale utente 4.12](USER_GUIDE.it.md#412-avviare-elaborazioni) e [manuale di amministrazione, capitolo 17](ADMIN_GUIDE.it.md#17-elaborazioni-automazione).
-
-### Nell’anteprima di un’elaborazione non posso deselezionare un risultato.
-
-Potete deselezionare solo i risultati che vedete. Se l’elaborazione trova anche record al di fuori dei vostri diritti
-sulle righe, sotto l’anteprima ne è indicato solo il numero; vengono elaborati con i diritti dell’elaborazione. Se un
-tale record non deve essere elaborato, interrompete l’elaborazione e chiedete a una persona che lo vede di avviarla.
-
-### Un’elaborazione non trova un record che mi aspettavo.
-
-La selezione esclude di solito i record già elaborati – i solleciti della scuola di musica, ad esempio, le fatture
-sollecitate negli ultimi 30 giorni o già al livello di sollecito 3. Cosa seleziona un’elaborazione è indicato sotto
-«Cosa fa questa elaborazione» nel dialogo di avvio, la condizione esatta nel riepilogo dell’elaborazione. I risultati
-sono congelati all’avvio: un record modificato in seguito entra solo al prossimo avvio; se un risultato è stato
-modificato tra anteprima ed elaborazione, questa non lo elabora e il protocollo indica «Il record è stato modificato
-dopo l’anteprima.»

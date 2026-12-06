@@ -72,7 +72,7 @@ class DocumentationTest extends TestCase
         // Französisch und Italienisch: Anwender-, FAQ- und Administratorhandbuch in der Sprache.
         app()->setLocale('fr');
         Livewire::test(DocumentationPage::class)->assertSeeHtml('id="user-41-la-vue-tableau"')
-            ->assertSeeHtml('id="faq-questions-fréquentes"')
+            ->assertSeeHtml('id="faq-connexion-et-session"')
             ->assertDontSeeHtml('data-language-note');
 
         app()->setLocale('it');
