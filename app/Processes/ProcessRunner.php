@@ -108,7 +108,7 @@ final class ProcessRunner
                         break;
                     }
 
-                    $instance->update(['status' => ProcessInstance::WAITING, 'position' => ['index' => $index, 'hit' => 0]]);
+                    $instance->update(['status' => ProcessInstance::WAITING, 'position' => ['index' => $index, 'hit' => 0], 'expires_at' => ProcessExpiry::deadline($instance)]);
 
                     if ($instance->scheduled()) {
                         ProcessNotices::waitingForConfirmation($instance);
@@ -693,7 +693,9 @@ final class ProcessRunner
 
     private function stop(ProcessInstance $instance, string $status, string $message): StepOutcome
     {
-        $instance->update(['status' => $status, 'message' => $message, 'finished_at' => $status === ProcessInstance::PAUSED ? null : now()]);
+        // Angehalten verfällt die Instanz nach der Wartezeit wie eine wartende Vorschau (B-223).
+        $paused = $status === ProcessInstance::PAUSED;
+        $instance->update(['status' => $status, 'message' => $message, 'finished_at' => $paused ? null : now(), 'expires_at' => $paused ? ProcessExpiry::deadline($instance) : null]);
 
         return StepOutcome::finished($message);
     }

@@ -127,6 +127,19 @@ class AppSettingsPage extends SettingsPage
                         ->in(array_column(ColorScheme::cases(), 'value'))
                         ->required(),
                 ]),
+            // Läufe (B-223): Wartezeit, nach der eine wartende bzw. angehaltene Instanz verfällt.
+            Section::make(__('settings.processes.title'))
+                ->description(__('settings.processes.description'))
+                ->columns(2)
+                ->schema([
+                    TextInput::make('process_expire_hours')
+                        ->label(__('settings.processes.expire_hours'))
+                        ->helperText(__('settings.processes.expire_hours_help'))
+                        ->integer()->minValue(1)->maxValue(720)->required(),
+                    Toggle::make('process_expire_notify_managers')
+                        ->label(__('settings.processes.notify_managers'))
+                        ->helperText(__('settings.processes.notify_managers_help')),
+                ]),
         ];
     }
 
@@ -551,6 +564,8 @@ class AppSettingsPage extends SettingsPage
         $data['ai_daily_limit'] = filled($data['ai_daily_limit'] ?? null) ? (int) $data['ai_daily_limit'] : null;
         $data['ai_personal_threshold'] = max(0, (int) ($data['ai_personal_threshold'] ?? 5));
         $data['ai_session_token_budget'] = max(0, (int) ($data['ai_session_token_budget'] ?? 0));
+        $data['process_expire_hours'] = min(720, max(1, (int) ($data['process_expire_hours'] ?? 24)));
+        $data['process_expire_notify_managers'] = (bool) ($data['process_expire_notify_managers'] ?? false);
         // Nur eingetragene Modelle bekannter Zwecke; ohne Eintrag gilt das allgemeine.
         $data['ai_models'] = array_filter(array_map(static fn (mixed $m): string => trim((string) $m), array_intersect_key((array) ($data['ai_models'] ?? []), array_flip(array_column(AiPurpose::cases(), 'value')))), static fn (string $m): bool => $m !== '');
 

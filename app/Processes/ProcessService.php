@@ -31,6 +31,7 @@ final class ProcessService
         private readonly ProcessValidator $validator,
         private readonly ProcessExpressions $expressions,
         private readonly WorkService $work,
+        private readonly ProcessExpiry $expiry,
     ) {}
 
     /**
@@ -97,6 +98,9 @@ final class ProcessService
             throw new BusinessRuleException(__('processes.errors.approval_invalid', ['reason' => __('processes.approval.'.$problem)]), 'processes.approval_invalid');
         }
 
+        // Ohne Cron (B-223): eine abgelaufene wartende bzw. angehaltene Instanz jetzt abbrechen, mit Protokoll und Mitteilung.
+        $this->expiry->expireFor($definition);
+
         $moment = CarbonImmutable::now();
         $params = $this->params((array) ($version->document()['params'] ?? []), $input, $moment);
 
@@ -139,6 +143,7 @@ final class ProcessService
     {
         $this->authorizeControl($instance, $user);
         $instance->refresh();
+        $this->refuseExpired($instance);
 
         if ($instance->status !== ProcessInstance::WAITING) {
             throw new BusinessRuleException(__('processes.errors.not_waiting'), 'processes.not_waiting');
@@ -149,10 +154,12 @@ final class ProcessService
         $visible = $this->visible($instance, $chosen);
         $position = (array) $instance->position;
 
-        $instance->update([
+        // Bedingt fortsetzen: Hat die Aufgabe die Instanz eben abgebrochen, läuft sie nicht weiter (B-223).
+        $this->continueIf($instance, ProcessInstance::WAITING, [
             'deselected' => $visible,
             'status' => ProcessInstance::RUNNING,
             'position' => ['index' => (int) ($position['index'] ?? 0) + 1, 'hit' => 0],
+            'expires_at' => null,
         ]);
 
         return $this->drive($instance, $user);
@@ -168,6 +175,7 @@ final class ProcessService
     {
         $this->authorizeControl($instance, $user);
         $instance->refresh();
+        $this->refuseExpired($instance);
 
         if ($instance->status !== ProcessInstance::PAUSED) {
             throw new BusinessRuleException(__('processes.errors.not_paused'), 'processes.not_paused');
@@ -177,7 +185,7 @@ final class ProcessService
             throw new BusinessRuleException(__('processes.errors.limit_paused'), 'processes.limit_paused');
         }
 
-        $instance->update(['status' => ProcessInstance::RUNNING, 'message' => null]);
+        $this->continueIf($instance, ProcessInstance::PAUSED, ['status' => ProcessInstance::RUNNING, 'message' => null, 'expires_at' => null]);
 
         return $this->drive($instance, $user);
     }
@@ -237,6 +245,42 @@ final class ProcessService
     public function canControl(ProcessInstance $instance, User $user): bool
     {
         return $user->can('update', $instance);
+    }
+
+    /**
+     * Abgelaufene Instanz (B-223): abbrechen und ablehnen.
+     *
+     * @throws BusinessRuleException
+     */
+    private function refuseExpired(ProcessInstance $instance): void
+    {
+        if ($instance->expired()) {
+            $this->expiry->expire($instance);
+
+            throw new BusinessRuleException(__('processes.errors.expired', ['hours' => ProcessExpiry::hours($instance)]), 'processes.expired');
+        }
+    }
+
+    /**
+     * Zustand nur wechseln, wenn die Instanz noch so steht und nicht abgelaufen ist (gegen den gleichzeitigen Ablauf).
+     *
+     * @param  array<string, mixed>  $values
+     *
+     * @throws BusinessRuleException
+     */
+    private function continueIf(ProcessInstance $instance, string $status, array $values): void
+    {
+        $changed = ProcessInstance::query()->whereKey($instance->id)->where('status', $status)
+            ->where(static fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->update(array_map(static fn (mixed $value): mixed => is_array($value) ? json_encode($value) : $value, $values));
+        $instance->refresh();
+
+        if ($changed === 0) {
+            $this->refuseExpired($instance);
+            $key = $status === ProcessInstance::WAITING ? 'not_waiting' : 'not_paused';
+
+            throw new BusinessRuleException(__('processes.errors.'.$key), 'processes.'.$key);
+        }
     }
 
     /** @throws AuthorizationException */

@@ -51,7 +51,8 @@ class ProcessDefinitionsTable
                 TextColumn::make('last_instance')
                     ->label(__('processes.ui.fields.last_instance'))
                     ->badge()
-                    ->state(static fn (ProcessDefinition $record): ?string => self::lastInstance($record)?->status)
+                    // Eine abgelaufene, noch nicht abgebrochene Instanz sperrt nicht mehr (B-223): „Verfallen“ statt „Wartet“.
+                    ->state(static fn (ProcessDefinition $record): ?string => self::lastInstance($record)?->displayStatus())
                     ->formatStateUsing(static fn (string $state): string => __('processes.status.'.$state))
                     ->color(static fn (string $state): string => self::color($state))
                     ->description(static function (ProcessDefinition $record): string {
@@ -61,7 +62,7 @@ class ProcessDefinitionsTable
                             return '';
                         }
 
-                        return trim((AppLocale::dateTime($instance->started_at) ?? '').($instance->isOpen() ? ' · '.($instance->user->name ?? '–') : ''));
+                        return trim((AppLocale::dateTime($instance->started_at) ?? '').($instance->isOpen() && ! $instance->expired() ? ' · '.($instance->user->name ?? '–') : ''));
                     })
                     ->url(static function (ProcessDefinition $record): ?string {
                         $instance = self::lastInstance($record);

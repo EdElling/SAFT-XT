@@ -99,4 +99,12 @@ return [
         'removed' => 'Token eliminato.',
         'once' => ['heading' => 'Nuovo token – copiarlo ora', 'description' => 'Il token viene mostrato solo ora. Dopo aver lasciato la pagina può solo essere rinnovato. Sotto, l’indirizzo con il token.'],
     ],
+    'processes' => [
+        'title' => 'Elaborazioni',
+        'description' => 'Un\'istanza in attesa della conferma della sua anteprima, o sospesa, blocca la sua elaborazione. Dopo il tempo di attesa viene annullata e l\'elaborazione può essere riavviata.',
+        'expire_hours' => 'Tempo di attesa in ore',
+        'expire_hours_help' => 'Valore predefinito per tutte le elaborazioni (da 1 a 720). Un\'elaborazione può avere il proprio con «limits.expire_hours».',
+        'notify_managers' => 'Avvisare anche la gestione dell\'app',
+        'notify_managers_help' => 'La persona che ha avviato l\'elaborazione viene sempre avvisata. Le elaborazioni pianificate per tutti avvisano la gestione anche senza questa impostazione.',
+    ],
 ];

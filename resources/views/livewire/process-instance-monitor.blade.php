@@ -27,6 +27,12 @@
                 <p data-process-message>{{ $instance->message }}</p>
             @endif
 
+            @if ($expires !== null)
+                <p style="color: var(--gray-500);" data-process-expires>
+                    {{ __($instance->status === \App\Models\ProcessInstance::PAUSED ? 'processes.ui.expires_paused' : 'processes.ui.expires_preview', ['date' => $expires]) }}
+                </p>
+            @endif
+
             @if ($limitPaused)
                 <p style="color: var(--warning-600);" data-process-limit>{{ __('processes.ui.limit_paused') }}</p>
             @endif

@@ -11,6 +11,7 @@ use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessInstance;
 use App\Models\ProcessStep;
+use App\Processes\ProcessExpiry;
 use App\Processes\ProcessStepMessage;
 use App\Processes\ProcessSummary;
 use App\Work\Types\BulkRecordsWork;
@@ -76,6 +77,7 @@ class ProcessStepsTable extends Component implements HasActions, HasSchemas, Has
                 TextColumn::make('block')
                     ->label(__('processes.ui.steps.step'))
                     ->state(static fn (ProcessStep $record): string => match (true) {
+                        $record->block === ProcessExpiry::BLOCK => __('processes.ui.steps.expired'),
                         in_array($record->block, $loops, true) && $record->status === ProcessStep::SKIPPED => __('processes.ui.steps.deselected'),
                         in_array($record->block, $loops, true) => __('processes.ui.steps.hit_done'),
                         default => ($texts[$record->block] ?? '') !== '' ? $texts[$record->block] : $record->block,

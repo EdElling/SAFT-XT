@@ -112,6 +112,12 @@ class AppSettings extends Settings
 
     public ?int $web_cron_min_interval;
 
+    /** Läufe (B-223): Stunden, nach denen eine wartende bzw. angehaltene Instanz verfällt; ein Lauf kann `limits.expire_hours` setzen. */
+    public int $process_expire_hours;
+
+    /** Läufe (B-223): Vom Ablauf erfährt zusätzlich zur startenden Person auch die Verwaltung der App. */
+    public bool $process_expire_notify_managers;
+
     public static function encrypted(): array
     {
         return ['ai_api_key', 'mail_password', 'web_cron_token'];

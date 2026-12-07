@@ -99,4 +99,12 @@ return [
         'removed' => 'Token gelöscht.',
         'once' => ['heading' => 'Neues Token – jetzt kopieren', 'description' => 'Das Token wird nur jetzt angezeigt. Nach dem Verlassen der Seite lässt es sich nur noch erneuern. Darunter die Adresse mit Token.'],
     ],
+    'processes' => [
+        'title' => 'Läufe',
+        'description' => 'Eine Instanz, die auf die Bestätigung ihrer Vorschau wartet oder angehalten ist, sperrt ihren Lauf. Nach der Wartezeit wird sie abgebrochen, und der Lauf lässt sich neu starten.',
+        'expire_hours' => 'Wartezeit in Stunden',
+        'expire_hours_help' => 'Vorgabe für alle Läufe (1 bis 720). Ein Lauf kann mit „limits.expire_hours“ eine eigene haben.',
+        'notify_managers' => 'Auch die Verwaltung der App benachrichtigen',
+        'notify_managers_help' => 'Die startende Person erfährt es immer. Läufe für alle nach Zeitplan melden es der Verwaltung auch ohne diese Einstellung.',
+    ],
 ];

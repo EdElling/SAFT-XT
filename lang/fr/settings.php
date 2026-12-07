@@ -99,4 +99,12 @@ return [
         'removed' => 'Jeton supprimé.',
         'once' => ['heading' => 'Nouveau jeton – à copier maintenant', 'description' => 'Le jeton n’est affiché que maintenant. Après avoir quitté la page, il ne peut plus qu’être renouvelé. En dessous, l’adresse avec le jeton.'],
     ],
+    'processes' => [
+        'title' => 'Traitements',
+        'description' => 'Une instance qui attend la confirmation de son aperçu ou qui est suspendue bloque son traitement. Après le délai d\'attente, elle est annulée et le traitement peut être relancé.',
+        'expire_hours' => 'Délai d\'attente en heures',
+        'expire_hours_help' => 'Valeur par défaut pour tous les traitements (1 à 720). Un traitement peut avoir la sienne avec « limits.expire_hours ».',
+        'notify_managers' => 'Avertir aussi la gestion de l\'app',
+        'notify_managers_help' => 'La personne qui a lancé le traitement est toujours avertie. Les traitements planifiés pour tous avertissent la gestion même sans ce réglage.',
+    ],
 ];

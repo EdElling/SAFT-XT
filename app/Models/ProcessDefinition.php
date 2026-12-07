@@ -144,6 +144,9 @@ class ProcessDefinition extends BaseProcessDefinition
     /** Die offene Instanz, gleich wer sie gestartet hat. */
     public function openInstance(): ?ProcessInstance
     {
-        return $this->instances()->whereIn('status', ProcessInstance::OPEN)->with('user')->latest('id')->first();
+        // Eine abgelaufene wartende bzw. angehaltene Instanz sperrt nicht mehr (B-223), auch bevor sie abgebrochen ist.
+        return $this->instances()->whereIn('status', ProcessInstance::OPEN)
+            ->where(static fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->with('user')->latest('id')->first();
     }
 }

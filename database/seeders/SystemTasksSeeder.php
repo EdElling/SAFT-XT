@@ -28,6 +28,8 @@ class SystemTasksSeeder extends Seeder
         // Sitzungen (B-177): ersetzt Laravels Lotterie, stündlich.
         ['type' => 'sessions_prune', 'at_time' => '00:40', 'parameters' => null, 'frequency' => 'hourly'],
         // Hilfe-Unterhaltungen (B-054): nach 180 Tagen ohne Änderung; der Hilfe-Dialog nennt die Frist.
+        // Läufe (B-223): wartende und angehaltene Instanzen nach ihrer Wartezeit abbrechen, stündlich.
+        ['type' => 'process_expire', 'at_time' => '00:10', 'parameters' => null, 'frequency' => 'hourly'],
         ['type' => 'help_conversations_prune', 'at_time' => '03:50', 'parameters' => ['days' => 180]],
         ['type' => 'demo_reset', 'at_time' => '04:00', 'parameters' => ['demos' => ['shop', 'lager', 'forschung'], 'backup' => true], 'is_active' => false],
     ];

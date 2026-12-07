@@ -14,9 +14,11 @@ use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessInstance;
 use App\Models\User;
+use App\Processes\ProcessExpiry;
 use App\Processes\ProcessFiles;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessService;
+use App\Support\AppLocale;
 use Filament\Notifications\Notification;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\View;
@@ -47,7 +49,13 @@ class ProcessInstanceMonitor extends Component
     public function mount(int $instanceId): void
     {
         $this->instanceId = $instanceId;
-        $this->authorize('view', $this->instance());
+        $instance = $this->instance();
+        $this->authorize('view', $instance);
+
+        // Ohne Cron (B-223): eine abgelaufene Instanz beim Öffnen abbrechen, damit die Seite den Stand zeigt.
+        if ($instance->expired()) {
+            app(ProcessExpiry::class)->expire($instance);
+        }
     }
 
     public function toggle(string $id): void
@@ -114,6 +122,7 @@ class ProcessInstanceMonitor extends Component
             'canCancel' => $user instanceof User && $user->can('cancel', $instance),
             'canResume' => $canControl && $instance->status === ProcessInstance::PAUSED && ! $instance->stoppedByLimit(),
             'limitPaused' => $instance->stoppedByLimit(),
+            'expires' => $instance->isOpen() && $instance->expires_at !== null ? AppLocale::dateTime($instance->expires_at) : null,
             'workId' => $instance->work_item_id,
             'counters' => $instance->counter(),
             'preview' => $preview,

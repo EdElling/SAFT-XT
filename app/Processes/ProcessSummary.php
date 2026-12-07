@@ -50,7 +50,7 @@ final class ProcessSummary
         $this->blocks((array) ($document['steps'] ?? []), 0, null, $lines);
         $limits = (array) ($document['limits'] ?? []);
 
-        foreach (['max_records' => 'records', 'max_notifications' => 'notifications'] as $key => $kind) {
+        foreach (['max_records' => 'records', 'max_notifications' => 'notifications', 'expire_hours' => 'expire'] as $key => $kind) {
             if (isset($limits[$key]) && is_numeric($limits[$key])) {
                 $lines[] = ['depth' => 0, 'text' => __('processes.summary.limit.'.$kind, ['limit' => (int) $limits[$key]])];
             }

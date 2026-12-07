@@ -99,4 +99,12 @@ return [
         'removed' => 'Token deleted.',
         'once' => ['heading' => 'New token – copy it now', 'description' => 'The token is shown only now. After leaving the page it can only be renewed. Below it the address with the token.'],
     ],
+    'processes' => [
+        'title' => 'Runs',
+        'description' => 'An instance waiting for its preview to be confirmed, or paused, blocks its run. After the waiting time it is cancelled and the run can be started again.',
+        'expire_hours' => 'Waiting time in hours',
+        'expire_hours_help' => 'Default for all runs (1 to 720). A run can set its own with “limits.expire_hours”.',
+        'notify_managers' => 'Also notify the app\'s managers',
+        'notify_managers_help' => 'The person who started the run is always told. Scheduled runs for everyone tell the managers even without this setting.',
+    ],
 ];

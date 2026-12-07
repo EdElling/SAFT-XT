@@ -236,9 +236,10 @@ final class ProcessValidator
         }
 
         foreach ($limits as $key => $value) {
-            $minimum = ['max_records' => 1, 'max_notifications' => 0][$key] ?? null;
+            // expire_hours (B-223): Wartezeit, nach der eine wartende bzw. angehaltene Instanz verfällt, höchstens 30 Tage.
+            [$minimum, $maximum] = ['max_records' => [1, PHP_INT_MAX], 'max_notifications' => [0, PHP_INT_MAX], 'expire_hours' => [1, 720]][$key] ?? [null, null];
 
-            if ($minimum === null || ! is_int($value) || $value < $minimum) {
+            if ($minimum === null || ! is_int($value) || $value < $minimum || $value > $maximum) {
                 $this->error("limits.{$key}", 'limits', []);
             }
         }
