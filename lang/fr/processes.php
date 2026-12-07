@@ -43,6 +43,9 @@ return [
         'personal_deactivated' => 'Votre traitement personnel « :name » a été désactivé',
         'by' => 'Par :user (gestion des traitements de cette app).',
         'invalidated' => 'Le traitement « :name » n’est plus approuvé',
+        'scheduled_waiting' => 'Le traitement « :name » attend la confirmation de l’aperçu',
+        'scheduled_waiting_body' => 'Lancé selon le planning, 1 résultat.|Lancé selon le planning, :count résultats.',
+        'open' => 'Ouvrir',
     ],
     'approval' => [
         'not_approved' => 'La version n’est pas approuvée.',
@@ -53,6 +56,7 @@ return [
     ],
     'errors' => [
         'own' => 'Pas de droit pour les automatisations personnelles dans cette app.',
+        'schedule' => 'Seule la personne à qui appartient un traitement personnel peut en définir le planning.',
         'copy' => 'Vous ne pouvez pas copier ce traitement de cette façon.',
         'unknown_param' => 'Le paramètre « :name » n’existe pas.',
         'unknown_variable' => 'La variable « :name » n’existe pas ici.',
@@ -124,6 +128,7 @@ return [
         'notify_to' => 'Destinataires : « starter », « role » et/ou « user ».',
         'personal_notify' => 'Un traitement personnel n’envoie des messages qu’à vous-même : « to » : {"starter": true}.',
         'personal_limit' => 'Un traitement personnel a besoin d’un nombre maximal d’enregistrements modifiés (limits.max_records).',
+        'schedule' => '« schedule » ne connaît que « preview » avec « wait » (attendre la confirmation) ou « skip » (continuer sans confirmation).',
         'unknown_role' => 'Le rôle « :role » n’existe pas dans cette app.',
         'text' => 'Texte ou objet « langue » : « texte ».',
         'effect' => 'L’effet est une liste de « command » et « table ».',
@@ -138,6 +143,7 @@ return [
         'processes_hit_missing' => 'L’enregistrement n’existe plus.',
         'processes_hit_changed' => 'L’enregistrement a été modifié après l’aperçu.',
         'processes_limit_reached' => 'Limite atteinte.',
+        'processes_preview_scheduled' => 'Aperçu ignoré (selon le planning, sans confirmation).',
         'processes_param_invalid' => 'Un paramètre n’est pas valable.',
         'processes_invalid_selection' => 'La sélection n’est pas valable.',
         'processes_too_many_hits' => 'La sélection trouve trop d’enregistrements.',
@@ -202,6 +208,7 @@ return [
     /** Interface des traitements (B-142 P1a.2). */
     'ui' => [
         'open_by' => 'lancé par :user le :date, état « :status »',
+        'by_schedule' => 'Planning',
         'model' => 'Traitement',
         'plural' => 'Traitements',
         'description' => 'Les traitements traitent une sélection d’enregistrements en une fois, p. ex. une relance : sélection, aperçu, confirmation, puis les mêmes étapes pour chaque résultat.',
@@ -219,6 +226,7 @@ return [
         ],
         'fields' => [
             'owner' => 'Personnel pour',
+            'schedule' => 'Planning',
             'is_active_help_personal' => 'Seulement avec une version valide. La gestion des traitements de l’app peut aussi le désactiver.',
             'key' => 'Clé',
             'key_help' => 'Minuscules, chiffres et « _ » ; fixe après la création. Elle définit le droit « Lancer le traitement ».',
@@ -273,6 +281,18 @@ return [
             'record_restore' => 'Restaurer des enregistrements',
             'notify' => 'Envoyer des notifications',
         ],
+        'schedule' => [
+            'heading' => 'Planning de « :name »',
+            'help' => 'Le traitement démarre à ces heures avec les valeurs par défaut de ses paramètres, en votre nom et avec vos droits. S’il a un aperçu, il attend votre confirmation, sauf si le JSON indique « schedule.preview: skip ».',
+            'save' => 'Enregistrer',
+            'remove' => 'Supprimer le planning',
+            'removed' => 'Planning supprimé',
+            'saved' => 'Planning enregistré',
+            'paused' => 'Le planning est suspendu.',
+            'none' => 'Aucun planning',
+            'line' => ':schedule, prochain démarrage :next',
+            'line_paused' => ':schedule (suspendu)',
+        ],
         'copy' => [
             'heading' => 'Copier « :name »',
             'help' => 'La copie reprend la version en vigueur, sans planning ni instances, et est inactive.',
@@ -294,6 +314,7 @@ return [
             'create_personal' => 'Nouveau traitement personnel',
             'copy' => 'Copier',
             'deactivate' => 'Désactiver',
+            'schedule' => 'Planning',
             'deactivate_confirm' => 'Le traitement personnel devient inactif et ne démarre plus non plus selon le planning. La personne qui l’a créé en est informée et peut le réactiver.',
             'deactivated' => 'Traitement désactivé',
             'start' => 'Lancer',

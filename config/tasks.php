@@ -9,6 +9,7 @@ use App\Tasks\Types\DatabaseBackupTask;
 use App\Tasks\Types\DemoResetTask;
 use App\Tasks\Types\FilesPruneTask;
 use App\Tasks\Types\HelpConversationsPruneTask;
+use App\Tasks\Types\ProcessStartTask;
 use App\Tasks\Types\SessionsPruneTask;
 use App\Tasks\Types\SnapshotConnectionRefreshTask;
 use App\Tasks\Types\SnapshotPruneTask;
@@ -36,6 +37,7 @@ return [
         SessionsPruneTask::class,
         AppBackupTask::class,
         HelpConversationsPruneTask::class,
+        ProcessStartTask::class,
     ],
 
     // Ein Lauf, der länger als so viele Stunden auf „läuft“ steht, gilt als abgebrochen.

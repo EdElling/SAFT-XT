@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\Processes;
 
+use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
 use App\Models\ProcessDefinition;
+use App\Models\ProcessInstance;
 use App\Models\User;
 use App\Support\AppLocale;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\App;
 
 /**
- * Mitteilungen rund um persönliche Läufe (B-142 P1b.1, Nr. 51): Greift jemand anders ein (abbrechen, abschalten), erfährt
- * die Eigentümerin, wer es war, in ihrer Sprache.
+ * Mitteilungen rund um persönliche Läufe und Läufe nach Zeitplan (B-142 P1b.1, Nr. 51): Greift jemand anders ein
+ * (abbrechen, abschalten), erfährt die Eigentümerin, wer es war; wartet ein Lauf nach Zeitplan auf die Bestätigung der
+ * Vorschau, erfahren es die Eigentümerin bzw. wer die Läufe der App verwaltet. Jeweils in der Sprache der Person.
  */
 final class ProcessNotices
 {
@@ -25,15 +29,45 @@ final class ProcessNotices
             return;
         }
 
+        self::send($owner, static fn (): Notification => Notification::make()
+            ->title(__('processes.notifications.personal_'.$action, ['name' => $definition->displayName()]))
+            ->body(__('processes.notifications.by', ['user' => $actor->name]))
+            ->warning());
+    }
+
+    /** Lauf nach Zeitplan wartet auf die Bestätigung der Vorschau (`schedule.preview: wait`). */
+    public static function waitingForConfirmation(ProcessInstance $instance): void
+    {
+        $definition = $instance->process_definition;
+
+        if ($definition === null) {
+            return;
+        }
+
+        $recipients = $definition->isPersonal()
+            ? array_filter([$definition->owner])
+            : User::query()->where('is_active', true)->get()->filter(static fn (User $user): bool => ProcessPermissions::canManage($user, $definition->app_id))->all();
+
+        foreach ($recipients as $user) {
+            self::send($user, static fn (): Notification => Notification::make()
+                ->title(__('processes.notifications.scheduled_waiting', ['name' => $definition->displayName()]))
+                ->body(trans_choice('processes.notifications.scheduled_waiting_body', count($instance->hitVersions()), ['count' => count($instance->hitVersions())]))
+                ->info()
+                ->actions([
+                    Action::make('open')->label(__('processes.notifications.open'))
+                        ->url(ProcessInstanceResource::getUrl('view', ['record' => $instance], panel: 'admin')),
+                ]));
+        }
+    }
+
+    /** @param  \Closure(): Notification  $notification  in der Sprache der Person gebaut */
+    private static function send(User $user, \Closure $notification): void
+    {
         $previous = App::getLocale();
 
         try {
-            App::setLocale(AppLocale::forUser($owner));
-            $owner->notifyNow(Notification::make()
-                ->title(__('processes.notifications.personal_'.$action, ['name' => $definition->displayName()]))
-                ->body(__('processes.notifications.by', ['user' => $actor->name]))
-                ->warning()
-                ->toDatabase());
+            App::setLocale(AppLocale::forUser($user));
+            $user->notifyNow($notification()->toDatabase());
         } finally {
             App::setLocale($previous);
         }

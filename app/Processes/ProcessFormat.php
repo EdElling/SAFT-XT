@@ -44,6 +44,13 @@ final class ProcessFormat
 
     public const array ON_ERROR = ['continue', 'pause', 'fail'];
 
+    /** Vorschau nach Zeitplan (`schedule.preview`): warten auf Bestätigung oder ohne Bestätigung weiter. */
+    public const string PREVIEW_WAIT = 'wait';
+
+    public const string PREVIEW_SKIP = 'skip';
+
+    public const array SCHEDULE_PREVIEW = [self::PREVIEW_WAIT, self::PREVIEW_SKIP];
+
     /** Arten von Parametern im Startdialog. */
     public const array PARAM_TYPES = ['date', 'number', 'text', 'boolean'];
 

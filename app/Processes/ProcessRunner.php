@@ -90,7 +90,21 @@ final class ProcessRunner
                     break;
 
                 case ProcessFormat::PREVIEW:
+                    // Nach Zeitplan (B-142 P1b.1): `schedule.preview: skip` läuft ohne Bestätigung weiter (im Protokoll
+                    // vermerkt), sonst wartet die Instanz und die Verwaltung bzw. die Eigentümerin erfährt es.
+                    if ($instance->scheduled() && (((array) ($document['schedule'] ?? []))['preview'] ?? ProcessFormat::PREVIEW_WAIT) === ProcessFormat::PREVIEW_SKIP) {
+                        if (! $this->journaled($instance, (string) $block['id'], '')) {
+                            $this->journal($instance, (string) $block['id'], '', null, ProcessStep::SKIPPED, ['count' => count($instance->hitVersions())], code: 'processes.preview_scheduled');
+                        }
+
+                        break;
+                    }
+
                     $instance->update(['status' => ProcessInstance::WAITING, 'position' => ['index' => $index, 'hit' => 0]]);
+
+                    if ($instance->scheduled()) {
+                        ProcessNotices::waitingForConfirmation($instance);
+                    }
 
                     return StepOutcome::finished(__('processes.messages.preview_ready', ['count' => count($instance->hitVersions())]));
 

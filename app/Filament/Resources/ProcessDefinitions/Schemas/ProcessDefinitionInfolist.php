@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Filament\Resources\ProcessDefinitions\Schemas;
 
 use App\Models\ProcessDefinition;
+use App\Models\ScheduledTask;
+use App\Processes\ProcessSchedule;
 use App\Processes\ProcessSummary;
+use App\Support\AppLocale;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -34,6 +37,12 @@ class ProcessDefinitionInfolist
                     ->visible(static fn (ProcessDefinition $record): bool => $record->isPersonal()),
                 IconEntry::make('is_active')->label(__('processes.ui.fields.is_active'))->boolean(),
                 TextEntry::make('current_version')->label(__('processes.ui.fields.approved_version'))->placeholder('–'),
+                // Zeitplan (B-142 P1b.1): Aufgaben „Prozess starten“ mit Intervall und nächstem Termin bzw. „ruht“.
+                TextEntry::make('schedule')->label(__('processes.ui.fields.schedule'))
+                    ->state(static fn (ProcessDefinition $record): array => self::schedule($record))
+                    ->listWithLineBreaks()
+                    ->placeholder(__('processes.ui.schedule.none'))
+                    ->columnSpanFull(),
             ]),
             Section::make(__('processes.ui.sections.summary'))->schema([
                 View::make('filament.processes.summary')->viewData(static fn (ProcessDefinition $record): array => [
@@ -50,5 +59,13 @@ class ProcessDefinitionInfolist
                         ->extraAttributes(['style' => 'white-space: pre-wrap;', 'data-process-json' => true]),
                 ]),
         ]);
+    }
+
+    /** @return list<string> */
+    private static function schedule(ProcessDefinition $definition): array
+    {
+        return app(ProcessSchedule::class)->tasksOf($definition)->map(static fn (ScheduledTask $task): string => $task->is_active
+            ? __('processes.ui.schedule.line', ['schedule' => $task->schedule()->describe(), 'next' => AppLocale::dateTime($task->next_run_at) ?? '–'])
+            : __('processes.ui.schedule.line_paused', ['schedule' => $task->schedule()->describe()]))->all();
     }
 }

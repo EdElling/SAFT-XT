@@ -12,6 +12,7 @@ use App\Tasks\Frequency;
 use App\Tasks\TaskRegistry;
 use App\Tasks\TaskSchedule;
 use App\Tasks\Types\AppBackupTask;
+use App\Tasks\Types\ProcessStartTask;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -32,7 +33,6 @@ class ScheduledTaskForm
     public static function configure(Schema $schema): Schema
     {
         $registry = app(TaskRegistry::class);
-        $is = fn (Frequency ...$frequencies): \Closure => fn (Get $get): bool => in_array($get('frequency'), array_map(fn (Frequency $f): string => $f->value, $frequencies), true);
 
         return $schema->columns(1)->components([
             Section::make(__('tasks.sections.task'))->columns(2)->schema([
@@ -70,42 +70,7 @@ class ScheduledTaskForm
                     ->columnSpanFull(),
             ]),
             Section::make(__('tasks.sections.schedule'))->columns(3)->schema([
-                Select::make('frequency')
-                    ->label(__('tasks.fields.frequency'))
-                    ->options(Frequency::options())
-                    ->default(Frequency::Daily->value)
-                    ->required()
-                    ->live(),
-                Select::make('interval_hours')
-                    ->label(__('tasks.fields.interval_hours'))
-                    ->options(array_combine(Frequency::INTERVALS, array_map(fn (int $h): string => __('tasks.every_n_hours', ['hours' => $h]), Frequency::INTERVALS)))
-                    ->visible($is(Frequency::EveryHours))
-                    ->required($is(Frequency::EveryHours)),
-                TextInput::make('minute')
-                    ->label(__('tasks.fields.minute'))
-                    ->integer()
-                    ->minValue(0)
-                    ->maxValue(59)
-                    ->default(0)
-                    ->visible($is(Frequency::Hourly))
-                    ->required($is(Frequency::Hourly)),
-                TextInput::make('at_time')
-                    ->label(fn (Get $get): string => $get('frequency') === Frequency::EveryHours->value ? __('tasks.fields.from_time') : __('tasks.fields.at_time'))
-                    ->type('time')
-                    ->regex(self::TIME)
-                    ->default('06:00')
-                    ->visible($is(Frequency::EveryHours, Frequency::Daily, Frequency::Weekdays, Frequency::Weekly))
-                    ->required($is(Frequency::EveryHours, Frequency::Daily, Frequency::Weekdays, Frequency::Weekly)),
-                Select::make('weekday')
-                    ->label(__('tasks.fields.weekday'))
-                    ->options(fn (): array => TaskSchedule::weekdayOptions())
-                    ->default(1)
-                    ->visible($is(Frequency::Weekly))
-                    ->required($is(Frequency::Weekly)),
-                Toggle::make('is_active')
-                    ->label(__('tasks.fields.active'))
-                    ->default(true)
-                    ->columnSpanFull(),
+                ...self::scheduleFields(),
                 Text::make(fn (?Model $record): string => $record instanceof ScheduledTask
                     ? __('tasks.next_run_text', ['time' => $record->next_run_at?->format('d.m.Y H:i') ?? '–'])
                     : '')
@@ -115,10 +80,60 @@ class ScheduledTaskForm
         ]);
     }
 
-    /** Die Art bestimmt die App selbst: über die Tabelle oder, bei „App sichern“, über ihr Feld „app“. */
+    /**
+     * Felder des Zeitplans (Häufigkeit, Intervall, Minute, Uhrzeit, Wochentag, aktiv); auch im Dialog „Zeitplan“ eines
+     * persönlichen Laufs (B-142 P1b.1). Gespeichert über toRecord().
+     *
+     * @return list<Field>
+     */
+    public static function scheduleFields(): array
+    {
+        $is = fn (Frequency ...$frequencies): \Closure => fn (Get $get): bool => in_array($get('frequency'), array_map(fn (Frequency $f): string => $f->value, $frequencies), true);
+
+        return [
+            Select::make('frequency')
+                ->label(__('tasks.fields.frequency'))
+                ->options(Frequency::options())
+                ->default(Frequency::Daily->value)
+                ->required()
+                ->live(),
+            Select::make('interval_hours')
+                ->label(__('tasks.fields.interval_hours'))
+                ->options(array_combine(Frequency::INTERVALS, array_map(fn (int $h): string => __('tasks.every_n_hours', ['hours' => $h]), Frequency::INTERVALS)))
+                ->visible($is(Frequency::EveryHours))
+                ->required($is(Frequency::EveryHours)),
+            TextInput::make('minute')
+                ->label(__('tasks.fields.minute'))
+                ->integer()
+                ->minValue(0)
+                ->maxValue(59)
+                ->default(0)
+                ->visible($is(Frequency::Hourly))
+                ->required($is(Frequency::Hourly)),
+            TextInput::make('at_time')
+                ->label(fn (Get $get): string => $get('frequency') === Frequency::EveryHours->value ? __('tasks.fields.from_time') : __('tasks.fields.at_time'))
+                ->type('time')
+                ->regex(self::TIME)
+                ->default('06:00')
+                ->visible($is(Frequency::EveryHours, Frequency::Daily, Frequency::Weekdays, Frequency::Weekly))
+                ->required($is(Frequency::EveryHours, Frequency::Daily, Frequency::Weekdays, Frequency::Weekly)),
+            Select::make('weekday')
+                ->label(__('tasks.fields.weekday'))
+                ->options(fn (): array => TaskSchedule::weekdayOptions())
+                ->default(1)
+                ->visible($is(Frequency::Weekly))
+                ->required($is(Frequency::Weekly)),
+            Toggle::make('is_active')
+                ->label(__('tasks.fields.active'))
+                ->default(true)
+                ->columnSpanFull(),
+        ];
+    }
+
+    /** Die Art bestimmt die App selbst: über die Tabelle, bei „App sichern“ über ihr Feld „app“, bei „Prozess starten“ über den Lauf. */
     private static function ownAppField(Get $get, ?ScheduledTask $record): bool
     {
-        return filled($get('parameters.table_id')) || ($record->type ?? $get('type')) === AppBackupTask::KEY;
+        return filled($get('parameters.table_id')) || in_array($record->type ?? $get('type'), [AppBackupTask::KEY, ProcessStartTask::KEY], true);
     }
 
     /**

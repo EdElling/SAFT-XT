@@ -58,7 +58,8 @@ class ViewProcessInstance extends ViewRecord
                 Livewire::make(ProcessStepsTable::class, fn (ProcessInstance $record): array => ['instanceId' => $record->id])->key(fn (ProcessInstance $record): string => 'process-steps-'.$record->id),
             ]),
             Section::make(__('processes.ui.sections.details'))->columns(2)->collapsible()->schema([
-                TextEntry::make('user.name')->label(__('processes.ui.fields.user'))->placeholder('–'),
+                TextEntry::make('user.name')->label(__('processes.ui.fields.user'))
+                    ->placeholder(static fn (ProcessInstance $record): string => $record->scheduled() ? __('processes.ui.by_schedule') : '–'),
                 TextEntry::make('process_version.version')->label(__('processes.ui.fields.version'))->placeholder('–'),
                 TextEntry::make('started_at')->label(__('processes.ui.fields.started'))
                     ->state(fn (ProcessInstance $record): ?string => AppLocale::dateTime($record->started_at))->placeholder('–'),

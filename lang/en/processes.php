@@ -43,6 +43,9 @@ return [
         'personal_deactivated' => 'Your personal run “:name” was switched off',
         'by' => 'By :user (manages the runs of this app).',
         'invalidated' => 'Run “:name” is no longer approved',
+        'scheduled_waiting' => 'Run “:name” is waiting for the preview to be confirmed',
+        'scheduled_waiting_body' => 'Started by schedule, 1 hit.|Started by schedule, :count hits.',
+        'open' => 'Open',
     ],
     'approval' => [
         'not_approved' => 'The version is not approved.',
@@ -53,6 +56,7 @@ return [
     ],
     'errors' => [
         'own' => 'No right for own automations in this app.',
+        'schedule' => 'Only the person who owns a personal run can set its schedule.',
         'copy' => 'You may not copy this run this way.',
         'unknown_param' => 'There is no parameter “:name”.',
         'unknown_variable' => 'There is no variable “:name” here.',
@@ -124,6 +128,7 @@ return [
         'notify_to' => 'Recipients: “starter”, “role” and/or “user”.',
         'personal_notify' => 'A personal run sends notifications only to you: “to”: {"starter": true}.',
         'personal_limit' => 'A personal run needs a maximum number of changed records (limits.max_records).',
+        'schedule' => '“schedule” only knows “preview” with “wait” (wait for confirmation) or “skip” (continue without confirmation).',
         'unknown_role' => 'There is no role “:role” in this app.',
         'text' => 'Text or object “language”: “text”.',
         'effect' => 'The effect is a list of “command” and “table”.',
@@ -138,6 +143,7 @@ return [
         'processes_hit_missing' => 'The record no longer exists.',
         'processes_hit_changed' => 'The record was changed after the preview.',
         'processes_limit_reached' => 'Limit reached.',
+        'processes_preview_scheduled' => 'Preview skipped (by schedule, without confirmation).',
         'processes_param_invalid' => 'A parameter is invalid.',
         'processes_invalid_selection' => 'The selection is invalid.',
         'processes_too_many_hits' => 'The selection matches too many records.',
@@ -202,6 +208,7 @@ return [
     /** User interface of runs (B-142 P1a.2). */
     'ui' => [
         'open_by' => 'started by :user on :date, status “:status”',
+        'by_schedule' => 'Schedule',
         'model' => 'Run',
         'plural' => 'Runs',
         'description' => 'Runs process a selection of records at once, e.g. a dunning run: selection, preview, confirmation, then the same steps for each hit.',
@@ -219,6 +226,7 @@ return [
         ],
         'fields' => [
             'owner' => 'Personal for',
+            'schedule' => 'Schedule',
             'is_active_help_personal' => 'Only with a valid version. Whoever manages the runs of the app can switch it off as well.',
             'key' => 'Key',
             'key_help' => 'Lowercase letters, digits and “_”; fixed after creation. It defines the permission “Start run”.',
@@ -273,6 +281,18 @@ return [
             'record_restore' => 'Restore records',
             'notify' => 'Send notifications',
         ],
+        'schedule' => [
+            'heading' => 'Schedule for “:name”',
+            'help' => 'The run starts at these times with the defaults of its parameters, as you and with your rights. If it has a preview, it waits for your confirmation unless the JSON says “schedule.preview: skip”.',
+            'save' => 'Save',
+            'remove' => 'Remove schedule',
+            'removed' => 'Schedule removed',
+            'saved' => 'Schedule saved',
+            'paused' => 'The schedule is paused.',
+            'none' => 'No schedule',
+            'line' => ':schedule, next start :next',
+            'line_paused' => ':schedule (paused)',
+        ],
         'copy' => [
             'heading' => 'Copy “:name”',
             'help' => 'The copy takes the version in effect, without schedule and instances, and is inactive.',
@@ -294,6 +314,7 @@ return [
             'create_personal' => 'New personal run',
             'copy' => 'Copy',
             'deactivate' => 'Switch off',
+            'schedule' => 'Schedule',
             'deactivate_confirm' => 'The personal run becomes inactive and no longer starts on schedule either. Its creator is told and can switch it on again.',
             'deactivated' => 'Run switched off',
             'start' => 'Start',

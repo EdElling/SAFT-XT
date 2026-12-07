@@ -42,6 +42,9 @@ class ProcessInstance extends BaseProcessInstance
     /** Herkunft: von Hand gestartet (Startdialog, Saft-Aufruf). */
     public const string MANUAL = 'manual';
 
+    /** Herkunft: von der Aufgabenart „Prozess starten“ (Zeitplan, B-142 P1b.1). */
+    public const string SCHEDULE = 'schedule';
+
     /** Adressen der Oberfläche über die UUID (Resource mit recordRouteKeyName uuid), nicht über die fortlaufende ID. */
     public function getRouteKeyName(): string
     {
@@ -63,6 +66,11 @@ class ProcessInstance extends BaseProcessInstance
     public function run(): string
     {
         return ProcessFormat::run($this->uuid);
+    }
+
+    public function scheduled(): bool
+    {
+        return $this->origin === self::SCHEDULE;
     }
 
     public function isOpen(): bool

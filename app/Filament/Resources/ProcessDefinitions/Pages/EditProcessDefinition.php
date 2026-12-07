@@ -7,6 +7,7 @@ namespace App\Filament\Resources\ProcessDefinitions\Pages;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\ProcessDefinitions\Actions\ApproveVersionAction;
 use App\Filament\Resources\ProcessDefinitions\Actions\CopyProcessAction;
+use App\Filament\Resources\ProcessDefinitions\Actions\ScheduleProcessAction;
 use App\Filament\Resources\ProcessDefinitions\Actions\StartProcessAction;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
@@ -31,7 +32,7 @@ class EditProcessDefinition extends EditRecord
 
     protected function getHeaderActions(): array
     {
-        return [ApproveVersionAction::make(), StartProcessAction::make(), CopyProcessAction::make(), DeleteAction::make()];
+        return [ApproveVersionAction::make(), StartProcessAction::make(), ScheduleProcessAction::make(), CopyProcessAction::make(), DeleteAction::make()];
     }
 
     /** @param  array<string, mixed>  $data */

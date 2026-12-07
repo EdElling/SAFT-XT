@@ -13,6 +13,7 @@ use App\Tasks\TaskRegistry;
 use App\Tasks\TaskSchedule;
 use App\Tasks\TaskType;
 use App\Tasks\Types\AppBackupTask;
+use App\Tasks\Types\ProcessStartTask;
 use App\Tasks\Types\SnapshotConnectionRefreshTask;
 use Collator;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -52,7 +53,8 @@ class ScheduledTask extends BaseScheduledTask implements DerivesAppId
 
     /**
      * Aufgaben zu einer Tabelle gehören zu deren App (B-107); andere wählen die App im Formular. „App sichern“ für eine
-     * App (B-141) gehört zu dieser App und ruht, wenn sie deaktiviert ist; für alle Apps hat sie keine.
+     * App (B-141) gehört zu dieser App und ruht, wenn sie deaktiviert ist; für alle Apps hat sie keine. „Prozess
+     * starten“ gehört zur App des Laufs.
      */
     public function deriveAppId(): void
     {
@@ -65,6 +67,12 @@ class ScheduledTask extends BaseScheduledTask implements DerivesAppId
         if (! $this->is_system && $this->type === AppBackupTask::KEY) {
             $app = (int) (((array) ($this->parameters ?? []))['app'] ?? 0);
             $this->app_id = $app > 0 ? $app : null;
+        }
+
+        // „Prozess starten“ (B-142 P1b.1) gehört zur App des Laufs: ruht mit ihr und erscheint dort.
+        if (! $this->is_system && $this->type === ProcessStartTask::KEY
+            && ($definition = ProcessStartTask::definition($this->parameterValues())) !== null) {
+            $this->app_id = $definition->app_id;
         }
     }
 

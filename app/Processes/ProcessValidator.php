@@ -31,7 +31,7 @@ use InvalidArgumentException;
  */
 final class ProcessValidator
 {
-    private const array ROOT_KEYS = ['format', 'kind', 'key', 'name', 'description', 'trigger', 'params', 'effect', 'limits', 'steps'];
+    private const array ROOT_KEYS = ['format', 'kind', 'key', 'name', 'description', 'trigger', 'schedule', 'params', 'effect', 'limits', 'steps'];
 
     private ProcessValidation $result;
 
@@ -111,6 +111,8 @@ final class ProcessValidator
             $this->error('trigger', 'trigger', []);
         }
 
+        $this->schedule($document['schedule'] ?? []);
+
         $scope = new ProcessScope(placeholders: true);
         $this->params($document['params'] ?? [], $scope);
         $this->limits($document['limits'] ?? []);
@@ -183,6 +185,22 @@ final class ProcessValidator
             }
 
             $scope->withParam($name, $type, null);
+        }
+    }
+
+    /** Verhalten nach Zeitplan (B-142 P1b.1): `preview` wartet auf Bestätigung (`wait`, Vorgabe) oder entfällt (`skip`). */
+    private function schedule(mixed $schedule): void
+    {
+        if (! is_array($schedule) || ($schedule !== [] && array_is_list($schedule))) {
+            $this->error('schedule', 'schedule', []);
+
+            return;
+        }
+
+        foreach ($schedule as $key => $value) {
+            if ($key !== 'preview' || ! in_array($value, ProcessFormat::SCHEDULE_PREVIEW, true)) {
+                $this->error("schedule.{$key}", 'schedule', []);
+            }
         }
     }
 

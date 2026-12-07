@@ -45,6 +45,39 @@ final class ProcessService
             throw new AuthorizationException(__('processes.errors.start'));
         }
 
+        return $this->open($definition, $input, $user, ProcessInstance::MANUAL);
+    }
+
+    /**
+     * Start nach Zeitplan (Aufgabenart „Prozess starten“, PROCESSES.md §8.5): mit den Vorgaben der Parameter; ein Lauf für
+     * alle ohne Person mit der deklarierten Wirkung, ein persönlicher als Arbeit seiner Eigentümerin (Nr. 19, 51). Ob
+     * der Lauf gerade starten darf (aktiv, Eigentümerin, offene Instanz), prüft die Aufgabe vorher.
+     *
+     * @throws BusinessRuleException inaktiv, Freigabe ungültig, läuft schon, Parameter ungültig
+     * @throws AuthorizationException persönlicher Lauf, dessen Eigentümerin ihn nicht mehr nutzen darf
+     */
+    public function startScheduled(ProcessDefinition $definition): ProcessInstance
+    {
+        $owner = null;
+
+        if ($definition->isPersonal()) {
+            $owner = $definition->owner;
+
+            if ($owner === null || ! ProcessPermissions::owns($owner, $definition)) {
+                throw new AuthorizationException(__('processes.errors.start'));
+            }
+        }
+
+        return $this->open($definition, [], $owner, ProcessInstance::SCHEDULE);
+    }
+
+    /**
+     * Instanz anlegen und das erste Stück starten.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    private function open(ProcessDefinition $definition, array $input, ?User $user, string $origin): ProcessInstance
+    {
         $version = $definition->currentVersion();
 
         if (! $definition->is_active || $version === null) {
@@ -67,7 +100,7 @@ final class ProcessService
         $moment = CarbonImmutable::now();
         $params = $this->params((array) ($version->document()['params'] ?? []), $input, $moment);
 
-        $instance = DB::transaction(function () use ($definition, $version, $params, $user, $moment): ProcessInstance {
+        $instance = DB::transaction(function () use ($definition, $version, $params, $user, $moment, $origin): ProcessInstance {
             // Höchstens eine offene Instanz je Definition (§8.4): die Definition sperren, dann prüfen.
             ProcessDefinition::query()->whereKey($definition->id)->lockForUpdate()->first();
 
@@ -81,8 +114,8 @@ final class ProcessService
                 'process_definition_id' => $definition->id,
                 'process_version_id' => $version->id,
                 'app_id' => $definition->app_id,
-                'user_id' => $user->id,
-                'origin' => ProcessInstance::MANUAL,
+                'user_id' => $user?->id,
+                'origin' => $origin,
                 'status' => ProcessInstance::RUNNING,
                 'position' => ['index' => 0, 'hit' => 0],
                 'params' => $params,
@@ -184,8 +217,8 @@ final class ProcessService
     }
 
     /**
-     * Persönlichen Lauf abschalten (Eigentümerin oder Verwaltung der App): inaktiv; die Eigentümerin
-     * erfährt, wer ihn abgeschaltet hat.
+     * Persönlichen Lauf abschalten (Eigentümerin oder Verwaltung der App): inaktiv, sein Zeitplan ruht; die
+     * Eigentümerin erfährt, wer ihn abgeschaltet hat.
      *
      * @throws AuthorizationException
      */
@@ -196,6 +229,7 @@ final class ProcessService
         }
 
         $definition->update(['is_active' => false]);
+        app(ProcessSchedule::class)->pause($definition);
         ProcessNotices::interventionToOwner($definition, $user, 'deactivated');
     }
 
@@ -213,7 +247,7 @@ final class ProcessService
         }
     }
 
-    private function drive(ProcessInstance $instance, User $user): ProcessInstance
+    private function drive(ProcessInstance $instance, ?User $user): ProcessInstance
     {
         $item = $this->work->start(ProcessWork::KEY, ['instance' => $instance->id], $user, $instance->app_id);
         $instance->update(['work_item_id' => $item->id]);

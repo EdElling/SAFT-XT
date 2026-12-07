@@ -55,7 +55,8 @@ class InstancesRelationManager extends RelationManager
                     ->badge()
                     ->formatStateUsing(static fn (string $state): string => __('processes.status.'.$state))
                     ->color(static fn (string $state): string => ProcessDefinitionsTable::color($state)),
-                TextColumn::make('user.name')->label(__('processes.ui.fields.user'))->placeholder('–'),
+                TextColumn::make('user.name')->label(__('processes.ui.fields.user'))
+                    ->placeholder(static fn (ProcessInstance $record): string => $record->scheduled() ? __('processes.ui.by_schedule') : '–'),
                 TextColumn::make('process_version.version')->label(__('processes.ui.fields.version')),
                 TextColumn::make('finished_at')->label(__('processes.ui.fields.finished'))->dateTime('d.m.Y H:i:s')->placeholder('–'),
                 TextColumn::make('message')->label(__('processes.ui.fields.message'))->wrap()->placeholder('–'),

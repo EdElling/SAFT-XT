@@ -10,6 +10,7 @@ use App\Models\Concerns\HasAuditLog;
 use App\Models\Concerns\HasStableKey;
 use App\Models\Concerns\HasTranslatedAttributes;
 use App\Processes\ProcessPermissions;
+use App\Processes\ProcessSchedule;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -34,7 +35,11 @@ class ProcessDefinition extends BaseProcessDefinition
     protected static function booted(): void
     {
         static::saved(static fn (self $definition) => ProcessPermissions::sync($definition));
-        static::deleted(static fn (self $definition) => ProcessPermissions::remove($definition));
+        static::deleted(static function (self $definition): void {
+            ProcessPermissions::remove($definition);
+            // Zeitplan (Aufgaben „Prozess starten“) geht mit dem Lauf (B-142 P1b.1).
+            app(ProcessSchedule::class)->delete($definition);
+        });
     }
 
     /** Name in der Sprache der Anwendung (Rückfallkette), wie App::displayName(). */

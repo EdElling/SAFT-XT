@@ -43,6 +43,9 @@ return [
         'personal_deactivated' => 'Ihr persönlicher Lauf „:name“ wurde abgeschaltet',
         'by' => 'Von :user (Verwaltung der Läufe dieser App).',
         'invalidated' => 'Lauf „:name“ ist nicht mehr freigegeben',
+        'scheduled_waiting' => 'Lauf „:name“ wartet auf die Bestätigung der Vorschau',
+        'scheduled_waiting_body' => 'Nach Zeitplan gestartet, 1 Treffer.|Nach Zeitplan gestartet, :count Treffer.',
+        'open' => 'Öffnen',
     ],
     'approval' => [
         'not_approved' => 'Die Version ist nicht freigegeben.',
@@ -53,6 +56,7 @@ return [
     ],
     'errors' => [
         'own' => 'Kein Recht für eigene Automatisierungen in dieser App.',
+        'schedule' => 'Den Zeitplan eines persönlichen Laufs setzt nur die Person, der er gehört.',
         'copy' => 'Diesen Lauf dürfen Sie so nicht kopieren.',
         'unknown_param' => 'Den Parameter „:name“ gibt es nicht.',
         'unknown_variable' => 'Die Variable „:name“ gibt es hier nicht.',
@@ -124,6 +128,7 @@ return [
         'notify_to' => 'Empfänger: „starter“, „role“ und/oder „user“.',
         'personal_notify' => 'Ein persönlicher Lauf schickt Mitteilungen nur an Sie selbst: „to“: {"starter": true}.',
         'personal_limit' => 'Ein persönlicher Lauf braucht eine Höchstzahl geänderter Datensätze (limits.max_records).',
+        'schedule' => '„schedule“ kennt nur „preview“ mit „wait“ (auf Bestätigung warten) oder „skip“ (ohne Bestätigung weiter).',
         'unknown_role' => 'Die Rolle „:role“ gibt es in dieser App nicht.',
         'text' => 'Text oder Objekt „Sprache“: „Text“.',
         'effect' => 'Die Wirkung ist eine Liste aus „command“ und „table“.',
@@ -138,6 +143,7 @@ return [
         'processes_hit_missing' => 'Den Datensatz gibt es nicht mehr.',
         'processes_hit_changed' => 'Der Datensatz wurde seit der Vorschau geändert.',
         'processes_limit_reached' => 'Grenze erreicht.',
+        'processes_preview_scheduled' => 'Vorschau übersprungen (nach Zeitplan, ohne Bestätigung).',
         'processes_param_invalid' => 'Ein Parameter ist ungültig.',
         'processes_invalid_selection' => 'Die Auswahl ist ungültig.',
         'processes_too_many_hits' => 'Die Auswahl trifft zu viele Datensätze.',
@@ -202,6 +208,7 @@ return [
     /** Oberfläche der Läufe (B-142 P1a.2). */
     'ui' => [
         'open_by' => 'gestartet von :user am :date, Zustand „:status“',
+        'by_schedule' => 'Zeitplan',
         'model' => 'Lauf',
         'plural' => 'Läufe',
         'description' => 'Läufe verarbeiten eine Auswahl von Datensätzen auf einmal, z. B. einen Mahnlauf: Auswahl, Vorschau, Bestätigen, dann je Treffer dieselben Schritte.',
@@ -219,6 +226,7 @@ return [
         ],
         'fields' => [
             'owner' => 'Persönlich für',
+            'schedule' => 'Zeitplan',
             'is_active_help_personal' => 'Nur mit gültiger Version. Abschalten kann auch, wer die Läufe der App verwaltet.',
             'key' => 'Schlüssel',
             'key_help' => 'Kleinbuchstaben, Ziffern und „_“; nach dem Anlegen fest. Daraus entsteht das Recht „Lauf starten“.',
@@ -273,6 +281,18 @@ return [
             'record_restore' => 'Datensätze wiederherstellen',
             'notify' => 'Mitteilungen senden',
         ],
+        'schedule' => [
+            'heading' => 'Zeitplan für „:name“',
+            'help' => 'Der Lauf startet zu diesen Zeiten mit den Vorgaben seiner Parameter, als Sie und mit Ihren Rechten. Hat er eine Vorschau, wartet er auf Ihre Bestätigung, ausser das JSON sagt „schedule.preview: skip“.',
+            'save' => 'Speichern',
+            'remove' => 'Zeitplan entfernen',
+            'removed' => 'Zeitplan entfernt',
+            'saved' => 'Zeitplan gespeichert',
+            'paused' => 'Der Zeitplan ruht.',
+            'none' => 'Kein Zeitplan',
+            'line' => ':schedule, nächster Start :next',
+            'line_paused' => ':schedule (ruht)',
+        ],
         'copy' => [
             'heading' => '„:name“ kopieren',
             'help' => 'Die Kopie übernimmt die geltende Version, ohne Zeitplan und Instanzen, und ist inaktiv.',
@@ -294,6 +314,7 @@ return [
             'create_personal' => 'Neuer persönlicher Lauf',
             'copy' => 'Kopieren',
             'deactivate' => 'Abschalten',
+            'schedule' => 'Zeitplan',
             'deactivate_confirm' => 'Der persönliche Lauf wird inaktiv und startet auch nach Zeitplan nicht mehr. Wer ihn angelegt hat, erfährt es und kann ihn wieder einschalten.',
             'deactivated' => 'Lauf abgeschaltet',
             'start' => 'Starten',

@@ -43,6 +43,9 @@ return [
         'personal_deactivated' => 'La sua elaborazione personale «:name» è stata disattivata',
         'by' => 'Da :user (gestione delle elaborazioni di questa app).',
         'invalidated' => 'L’elaborazione «:name» non è più approvata',
+        'scheduled_waiting' => 'L’elaborazione «:name» attende la conferma dell’anteprima',
+        'scheduled_waiting_body' => 'Avviata secondo la pianificazione, 1 risultato.|Avviata secondo la pianificazione, :count risultati.',
+        'open' => 'Apri',
     ],
     'approval' => [
         'not_approved' => 'La versione non è approvata.',
@@ -53,6 +56,7 @@ return [
     ],
     'errors' => [
         'own' => 'Nessun diritto per le automazioni personali in questa app.',
+        'schedule' => 'Solo la persona a cui appartiene un’elaborazione personale può impostarne la pianificazione.',
         'copy' => 'Non può copiare questa elaborazione in questo modo.',
         'unknown_param' => 'Il parametro «:name» non esiste.',
         'unknown_variable' => 'La variabile «:name» non esiste qui.',
@@ -124,6 +128,7 @@ return [
         'notify_to' => 'Destinatari: «starter», «role» e/o «user».',
         'personal_notify' => 'Un’elaborazione personale invia messaggi solo a lei: «to»: {"starter": true}.',
         'personal_limit' => 'Un’elaborazione personale richiede un numero massimo di record modificati (limits.max_records).',
+        'schedule' => '«schedule» conosce solo «preview» con «wait» (attendere la conferma) o «skip» (proseguire senza conferma).',
         'unknown_role' => 'Il ruolo «:role» non esiste in questa app.',
         'text' => 'Testo o oggetto «lingua»: «testo».',
         'effect' => 'L’effetto è una lista di «command» e «table».',
@@ -138,6 +143,7 @@ return [
         'processes_hit_missing' => 'Il record non esiste più.',
         'processes_hit_changed' => 'Il record è stato modificato dopo l’anteprima.',
         'processes_limit_reached' => 'Limite raggiunto.',
+        'processes_preview_scheduled' => 'Anteprima saltata (secondo la pianificazione, senza conferma).',
         'processes_param_invalid' => 'Un parametro non è valido.',
         'processes_invalid_selection' => 'La selezione non è valida.',
         'processes_too_many_hits' => 'La selezione trova troppi record.',
@@ -202,6 +208,7 @@ return [
     /** Interfaccia delle elaborazioni (B-142 P1a.2). */
     'ui' => [
         'open_by' => 'avviata da :user il :date, stato «:status»',
+        'by_schedule' => 'Pianificazione',
         'model' => 'Elaborazione',
         'plural' => 'Elaborazioni',
         'description' => 'Le elaborazioni trattano in una volta una selezione di record, p. es. un sollecito: selezione, anteprima, conferma, poi gli stessi passi per ogni risultato.',
@@ -219,6 +226,7 @@ return [
         ],
         'fields' => [
             'owner' => 'Personale per',
+            'schedule' => 'Pianificazione',
             'is_active_help_personal' => 'Solo con una versione valida. Può disattivarla anche chi gestisce le elaborazioni dell’app.',
             'key' => 'Chiave',
             'key_help' => 'Minuscole, cifre e «_»; fissa dopo la creazione. Ne deriva il diritto «Avviare l’elaborazione».',
@@ -273,6 +281,18 @@ return [
             'record_restore' => 'Ripristinare record',
             'notify' => 'Inviare notifiche',
         ],
+        'schedule' => [
+            'heading' => 'Pianificazione di «:name»',
+            'help' => 'L’elaborazione si avvia a questi orari con i valori predefiniti dei suoi parametri, a nome Suo e con i Suoi diritti. Se ha un’anteprima, attende la Sua conferma, a meno che il JSON indichi «schedule.preview: skip».',
+            'save' => 'Salva',
+            'remove' => 'Rimuovi pianificazione',
+            'removed' => 'Pianificazione rimossa',
+            'saved' => 'Pianificazione salvata',
+            'paused' => 'La pianificazione è sospesa.',
+            'none' => 'Nessuna pianificazione',
+            'line' => ':schedule, prossimo avvio :next',
+            'line_paused' => ':schedule (sospesa)',
+        ],
         'copy' => [
             'heading' => 'Copia «:name»',
             'help' => 'La copia riprende la versione in vigore, senza pianificazione né istanze, ed è inattiva.',
@@ -294,6 +314,7 @@ return [
             'create_personal' => 'Nuova elaborazione personale',
             'copy' => 'Copia',
             'deactivate' => 'Disattiva',
+            'schedule' => 'Pianificazione',
             'deactivate_confirm' => 'L’elaborazione personale diventa inattiva e non parte più nemmeno secondo la pianificazione. Chi l’ha creata ne è informato e può riattivarla.',
             'deactivated' => 'Elaborazione disattivata',
             'start' => 'Avvia',
