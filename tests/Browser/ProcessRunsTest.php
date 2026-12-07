@@ -23,6 +23,8 @@ use App\Processes\ProcessSchedule;
 use App\Processes\ProcessService;
 use App\Processes\ProcessSummary;
 use App\Services\DynamicSchemaService;
+use App\Settings\AppSettings;
+use App\Support\AppLocale;
 use App\Tasks\Types\ProcessStartTask;
 use App\Work\WorkService;
 use Laravel\Dusk\Browser;
@@ -31,7 +33,8 @@ use Tests\DuskTestCase;
 /**
  * Läufe (Bereich LAU, B-142 P1a.2, P1b.1): Menü, Bearbeiten mit Zusammenfassung und Freigeben, Startdialog, Vorschau mit
  * Abwahl, eingefrorene Treffer in der Datenansicht, Hinweis auf eine schon offene Instanz, Abbrechen; Rücknahme und
- * Protokoll im Klartext, persönliche Läufe (anlegen, abschalten, kopieren), Zeitplan.
+ * Protokoll im Klartext, persönliche Läufe (anlegen, abschalten, kopieren), Zeitplan; verfallene Vorschau und Wartezeit in
+ * den Einstellungen (B-223).
  */
 class ProcessRunsTest extends DuskTestCase
 {
@@ -331,6 +334,70 @@ class ProcessRunsTest extends DuskTestCase
 
         $this->assertSame(ScheduledTask::SUCCESS, ScheduledTask::query()->where('type', ProcessStartTask::KEY)->sole()->last_status);
         $this->assertContains(__('processes.notifications.scheduled_waiting', ['name' => 'Mahnlauf']), $this->admin->notifications()->get()->map(static fn ($notification): string => (string) ($notification->data['title'] ?? ''))->all());
+    }
+
+    /** LAU-13 */
+    public function test_an_expired_preview_no_longer_blocks_and_the_next_start_cancels_it(): void
+    {
+        $definition = $this->define();
+        $colleague = $this->superAdmin('carla@example.com');
+        $colleague->update(['name' => 'Carla Kollegin']);
+        $old = $this->start($definition, $colleague);
+        $old->update(['expires_at' => now()->subMinute()]);
+
+        $this->browse(function (Browser $browser) use ($definition, $old): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/process-definitions')
+                ->waitForText('Mahnlauf', 15)
+                ->assertSee('Verfallen');
+            $this->rowAction($browser, 'Mahnlauf', 'Starten')
+                ->waitForText('Was dieser Lauf tut', 10);
+            $this->clickVisibleButton($browser, 'Starten')
+                ->waitFor('[data-preview-row="'.$this->invoices['R-1'].'"]', 30)
+                ->assertSeeIn('[data-process-expires]', 'Ohne Bestätigung verfällt die Vorschau am');
+
+            $this->assertSame(ProcessInstance::CANCELLED, $old->refresh()->status);
+            $this->assertSame(2, $definition->instances()->count());
+
+            $browser->visit('/admin/process-instances/'.$old->uuid)
+                ->waitFor('[data-process-monitor][data-status="cancelled"]', 20)
+                ->assertSeeIn('[data-process-message]', 'Verfallen: Die Vorschau wurde nicht innerhalb von 24 Stunden bestätigt.')
+                ->waitForText('Lauf verfallen', 15)
+                ->assertSee('Vorschau nicht rechtzeitig bestätigt, Lauf abgebrochen.');
+        });
+
+        $this->assertContains(__('processes.notifications.expired', ['name' => 'Mahnlauf']), $this->titles($colleague));
+    }
+
+    /** LAU-14 */
+    public function test_the_waiting_time_is_set_in_the_app_settings(): void
+    {
+        $definition = $this->define();
+        $field = 'input[id="form.general.process_expire_hours"]';
+
+        $this->browse(function (Browser $browser) use ($definition, $field): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/app-settings')
+                ->waitFor($field, 15)
+                ->assertSee('Läufe')
+                ->assertInputValue($field, '24')
+                ->clear($field)->type($field, '6')
+                ->press('Änderungen speichern')
+                ->waitUsing(15, 100, static fn (): bool => app(AppSettings::class)->refresh()->process_expire_hours === 6);
+
+            $instance = $this->start($definition, $this->admin);
+            $this->assertEqualsWithDelta(now()->addHours(6)->getTimestamp(), $instance->expires_at?->getTimestamp(), 60);
+
+            $browser->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-expires]', 20)
+                ->assertSeeIn('[data-process-expires]', AppLocale::dateTime($instance->expires_at) ?? '–');
+        });
+    }
+
+    /** @return list<string> */
+    private function titles(User $user): array
+    {
+        return $user->notifications()->get()->map(static fn ($notification): string => (string) ($notification->data['title'] ?? ''))->all();
     }
 
     private function table(): CustomTable
