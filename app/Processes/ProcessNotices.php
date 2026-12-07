@@ -10,6 +10,7 @@ use App\Models\ProcessInstance;
 use App\Models\User;
 use App\Settings\AppSettings;
 use App\Support\AppLocale;
+use App\Support\Bell;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\App;
@@ -108,7 +109,7 @@ final class ProcessNotices
 
         try {
             App::setLocale(AppLocale::forUser($user));
-            $user->notifyNow($notification()->toDatabase());
+            Bell::send($user, $notification());
         } finally {
             App::setLocale($previous);
         }

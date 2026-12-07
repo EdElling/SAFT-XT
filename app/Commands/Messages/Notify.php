@@ -17,6 +17,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Processes\ProcessBudget;
 use App\Support\AppLocale;
+use App\Support\Bell;
 use Filament\Notifications\Notification;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\App;
@@ -164,8 +165,7 @@ final class Notify implements Command
                 $notification->body(self::text($text, $locale));
             }
 
-            // notifyNow statt sendToDatabase: Filaments Datenbank-Benachrichtigung ist ShouldQueue (wie WorkNotifier).
-            $user->notifyNow($notification->info()->toDatabase());
+            Bell::send($user, $notification->info());
         } finally {
             App::setLocale($previous);
         }

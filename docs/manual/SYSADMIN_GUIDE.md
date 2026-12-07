@@ -58,6 +58,7 @@ Installing SAFT step by step is described in [Appendix B](INSTALL_DEVELOPMENT.md
 | Where the cache is kept (permissions, settings, locks): `database` (default) or `file`; with a single web server `file` is faster, several web servers need a shared cache (`database` or `redis`) | `CACHE_STORE=database` in `.env`, then `php artisan optimize` |
 | Keep the global settings in the cache instead of reading them from the database on every request (default off, recommended for production). `php artisan migrate` discards them itself; after changes bypassing SAFT run `php artisan cache:clear` | `SETTINGS_CACHE_ENABLED=true` in `.env`, then `php artisan optimize` |
 | Trust the provider's load balancer when HTTPS ends before the server (proxy addresses, comma-separated) | `TRUSTED_PROXIES` in `.env` |
+| Public address of SAFT, exactly as it appears in the browser (scheme, host, port, subdirectory if any). Links in e-mails and every address built without a browser (cron, web cron, command line) come from it. SAFT stores the “Open” links in the bell as a path; they do not depend on it | `APP_URL` in `.env`, then `php artisan optimize` |
 | Break down response times: `Server-Timing` header with Laravel start-up (`boot`), number and duration of database queries (`db`), remaining application time (`app`) and total (`total`), plus the three slowest queries (`q1` to `q3`: duration, connection, tables and kind of query, no SQL text; "erste" = first query of the connection, includes connecting), shown in the browser's developer tools under Network → request → Timing, also for Livewire clicks. Every visitor sees the timings – switch off again after measuring (default off) | `SERVER_TIMING=true` in `.env`, then `php artisan optimize` |
 | Password of the demo users (teachers of the music school demo, `firstname.lastname@musikschule.example`), set only when the demo seeder creates them; must meet the password rules. Empty (default) = random, then try it out with *View as role and person*. Set it on public demos only deliberately | `DEMO_USER_PASSWORD` in `.env` |
 | Initial value of the default language at installation (settings migration); afterwards active languages and default come from *Global settings → Languages*, `.env` is no longer read | `APP_LOCALE=de` in `.env` |
@@ -243,6 +244,10 @@ abandoned work items.
    `{"tasks":1,"failed":0,"work":0}` (tasks run, of which failed, work items advanced). `php artisan tasks:list` shows
    "Web cron last called", and the notice in the administration disappears. The same is shown in the global settings
    (with the result of the last call) and above the list of scheduled tasks.
+
+**`APP_URL` must be right:** what the web cron triggers runs without a browser; SAFT then builds addresses (e.g. in
+e-mails) from `APP_URL`. If it holds an address other than the public one, such links lead nowhere. Links in the bell
+are not affected: SAFT stores them as a path, so they apply to the address under which SAFT is open.
 
 **Interface and `.env` together:** if the web cron is switched on in the global settings and a token has been
 generated, only that token applies; `WEB_CRON_TOKEN` is then refused. Switched off or without a token,

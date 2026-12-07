@@ -571,7 +571,10 @@ $tabelle->detachFile($lieferant, 'vertrag', $datei->id);
 ```
 
 **Benachrichtigungen in die Glocke** verschicken Sie mit `Saft::notify($person, Notification::make()->…)`. Filaments
-eigenes `sendToDatabase()` stellt sie in eine Warteschlange, die ohne Queue-Worker nie abgearbeitet wird.
+eigenes `sendToDatabase()` stellt sie in eine Warteschlange, die ohne Queue-Worker nie abgearbeitet wird. Links von
+Aktionen, die auf SAFT selbst zeigen (z. B. `Lagerspiegel::getUrl()`), speichert `Saft::notify()` als Pfad; so gelten
+sie für die Adresse, unter der SAFT geöffnet ist, auch wenn die Meldung in einer Aufgabe ohne Browser entsteht und
+`APP_URL` nicht stimmt ([ARCHITECTURE Nr. 64](../ARCHITECTURE.de.md#10-entscheidungen)). Fremde Adressen bleiben.
 
 **Befehle** (seit API 1.15): `Saft::command($befehl, $eingabe)` führt einen Befehl des Befehlskatalogs aus, den auch
 Prozesse und der Assistent verwenden ([ARCHITECTURE Nr. 47](../ARCHITECTURE.de.md#10-entscheidungen)). Er läuft als die

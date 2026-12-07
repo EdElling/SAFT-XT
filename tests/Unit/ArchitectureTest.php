@@ -48,6 +48,10 @@ use PHPUnit\Framework\TestCase;
  *     einer freigegebenen Version. Jede andere Stelle könnte Befehle mit Rechten handeln lassen, die niemand freigegeben
  *     hat; der Assistent im Modus Daten erreicht ihn so nie (Nr. 51).
  *
+ * 11. In die Glocke schreibt nur App\Support\Bell (Nr. 64): sofort, ohne Queue-Worker, und mit Links auf die eigene
+ *     Adresse als Pfad. Ein direktes notifyNow()/toDatabase()/sendToDatabase() speicherte die Adresse aus APP_URL,
+ *     die in Hintergrundarbeit falsch sein oder später nicht mehr stimmen kann (B-221). Plugins nutzen Saft::notify().
+ *
  * Eine neue Ausnahme braucht einen Grund in der Liste unten; der Zähler je Datei verhindert, dass
  * eine erlaubte Datei unbemerkt weitere Stellen bekommt.
  */
@@ -73,6 +77,9 @@ class ArchitectureTest extends TestCase
 
     /** Erkennung einer Person als Super-Admin über Rollennamen. */
     private const string SUPER_ADMIN_PATTERN = '/hasRole\(|hasAnyRole\(|hasAllRoles\(|hasExactRoles\(|roles\(\)->where\(|::role\(\s*User::ROLE_SUPER_ADMIN|[\'"]super-admin[\'"]/';
+
+    /** Speichern einer Meldung in der Glocke an Bell vorbei (Nr. 64); Kommentare ohne Pfeil zählen nicht. */
+    private const string BELL_PATTERN = '/->(?:notifyNow|toDatabase|sendToDatabase)\(/';
 
     private const string DECLARED_EFFECT_PATTERN = '/CommandContext::forDeclaredEffect\(/';
 
@@ -169,6 +176,12 @@ class ArchitectureTest extends TestCase
     {
         $this->assertRule(self::DECLARED_EFFECT_PATTERN, [], self::DECLARED_EFFECT_EXCEPTIONS,
             'Akteur „deklarierte Wirkung“ ausserhalb des ProcessRunner (Nr. 49, 51): Befehle im Namen der Person ausführen (CommandContext::person())');
+    }
+
+    public function test_notifications_reach_the_bell_only_through_bell(): void
+    {
+        $this->assertRule(self::BELL_PATTERN, ['app/Support/Bell.php'], [],
+            'Meldung an Bell vorbei gespeichert (Nr. 64): Bell::send() bzw. in Plugins Saft::notify() nutzen, damit eigene Links als Pfad gespeichert werden');
     }
 
     public function test_the_assistant_never_bypasses_permissions(): void

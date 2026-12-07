@@ -559,7 +559,10 @@ $table->detachFile($supplier, 'vertrag', $file->id);
 ```
 
 **Notifications in the bell** are sent with `Saft::notify($person, Notification::make()->…)`. Filament's own
-`sendToDatabase()` puts them in a queue that is never processed without a queue worker.
+`sendToDatabase()` puts them in a queue that is never processed without a queue worker. `Saft::notify()` stores
+links of actions that point to SAFT itself (e.g. `Lagerspiegel::getUrl()`) as a path, so they apply to the address
+under which SAFT is open, even when the notification is created in a task without a browser and `APP_URL` is wrong
+([ARCHITECTURE no. 64](../ARCHITECTURE.md#10-decisions)). Foreign addresses stay as they are.
 
 **Commands** (since API 1.15): `Saft::command($command, $input)` runs a command of the command catalogue that processes
 and the assistant use as well ([ARCHITECTURE no. 47](../ARCHITECTURE.md#10-decisions)). It runs as the signed-in

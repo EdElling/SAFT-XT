@@ -1445,3 +1445,16 @@ no. n".
     another table is not a stable property of a role; there comparisons stay on fields. *Consequence:*
     `RowFilterAnalyzer` and `RowFilterCompiler` know the kind link only in selection mode; via `Saft::command()` this
     applies from API 1.18. No migration.
+
+64. **Only `Bell` writes to the bell, own links as a path** (7 December 2026, B-221, EdElling/SAFT-XT-planung#174).
+    Notifications in the bell are stored only by `App\Support\Bell::send()`: immediately, without a queue worker, and
+    every action link that points to the own address (host from `APP_URL` or the current request) is stored without
+    scheme and host, with its full path. Foreign addresses stay. Plugins go through `Saft::notify()`, which uses
+    `Bell`. *Why:* work, tasks and runs build their addresses outside a browser request from `APP_URL`. If it is wrong
+    or the address changes later, a stored absolute link leads nowhere (Strato demo, 5 December 2026). A path applies
+    to the address under which SAFT is currently open. `getUrl(isAbsolute: false)` at each call site was not enough:
+    plugins build their links themselves, and Laravel removes a subdirectory only within a request. *Consequence:*
+    architecture rule 11 (`tests/Unit/ArchitectureTest.php`) allows `notifyNow()`, `toDatabase()` and
+    `sendToDatabase()` only in `Bell`. E-mails still build their addresses from `APP_URL`; it must be exactly the
+    public address (sysadmin guide). Notifications already stored stay unchanged. The plugin API stays 1.18 (signature
+    of `Saft::notify()` unchanged). No migration.

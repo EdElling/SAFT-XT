@@ -21,6 +21,7 @@ use App\Models\App;
 use App\Models\CustomTable;
 use App\Models\User;
 use App\Plugins\Api\Events\AppDataRestored;
+use App\Support\Bell;
 use App\Work\CleansUp;
 use App\Work\DescribesProgress;
 use App\Work\StepOutcome;
@@ -543,10 +544,9 @@ final readonly class AppRestoreWork implements CleansUp, DescribesProgress, Work
         $name = (string) App::query()->find($appId)?->displayName();
 
         foreach (User::superAdmins()->get() as $admin) {
-            $admin->notifyNow(Notification::make()->danger()->persistent()
+            Bell::send($admin, Notification::make()->danger()->persistent()
                 ->title(__('apps.restore.failed_title', ['name' => $name]))
-                ->body(__('apps.restore.failed_body', ['name' => $name, 'backup' => $before]))
-                ->toDatabase());
+                ->body(__('apps.restore.failed_body', ['name' => $name, 'backup' => $before])));
         }
     }
 

@@ -58,6 +58,7 @@ und [Anhang C](INSTALL_PRODUCTION.de.md) (Produktionsserver, z. B. ein Managed S
 | Ort des Caches (Rechte, Einstellungen, Sperren): `database` (Vorgabe) oder `file`; mit einem einzigen Webserver ist `file` schneller, mehrere Webserver brauchen einen gemeinsamen Cache (`database` oder `redis`) | `CACHE_STORE=database` in der `.env`, danach `php artisan optimize` |
 | Globale Einstellungen im Cache halten statt bei jedem Aufruf aus der Datenbank zu lesen (Vorgabe aus, für den Betrieb empfohlen). `php artisan migrate` verwirft sie selbst; nach Änderungen an SAFT vorbei `php artisan cache:clear` | `SETTINGS_CACHE_ENABLED=true` in der `.env`, danach `php artisan optimize` |
 | Dem Load Balancer des Hosters vertrauen, wenn HTTPS vor dem Server endet (Adressen des Proxys, kommagetrennt) | `TRUSTED_PROXIES` in der `.env` |
+| Öffentliche Adresse von SAFT, genau so, wie sie im Browser steht (Schema, Host, Port, gegebenenfalls Unterverzeichnis). Aus ihr entstehen die Links in E-Mails und jede Adresse, die ohne Browser gebildet wird (Cron, Web-Cron, Kommandozeile). Links „Öffnen“ in der Glocke speichert SAFT als Pfad; sie hängen nicht davon ab | `APP_URL` in der `.env`, danach `php artisan optimize` |
 | Antwortzeiten aufschlüsseln: Header `Server-Timing` mit Start von Laravel (`boot`), Anzahl und Dauer der Datenbankabfragen (`db`), übriger Zeit der Anwendung (`app`) und gesamt (`total`), dazu die drei langsamsten Abfragen (`q1` bis `q3`: Dauer, Verbindung, Tabellen und Art der Abfrage, kein SQL-Text; „erste“ = erste Abfrage der Verbindung, enthält den Verbindungsaufbau), sichtbar in den Entwicklerwerkzeugen des Browsers unter Netzwerk → Anfrage → Timing, auch für Klicks in Livewire. Jeder Besucher sieht die Zeiten – nach dem Messen wieder ausschalten (Vorgabe aus) | `SERVER_TIMING=true` in der `.env`, danach `php artisan optimize` |
 | Passwort der Demo-Benutzer (Lehrpersonen der Musikschul-Demo, `vorname.nachname@musikschule.example`), gesetzt nur beim Anlegen durch den Demo-Seeder; muss den Passwortregeln genügen. Leer (Vorgabe) = zufällig, ausprobieren dann über *Ansicht als Rolle und Person*. Auf öffentlichen Demos nur bewusst setzen | `DEMO_USER_PASSWORD` in der `.env` |
 | Startwert der Vorgabesprache bei der Installation (Settings-Migration); danach gelten aktive Sprachen und Vorgabe aus *Globale Einstellungen → Sprachen*, die `.env` wird nicht mehr gelesen | `APP_LOCALE=de` in der `.env` |
@@ -248,6 +249,10 @@ ausführen, dann verlassene Arbeiten vorantreiben.
    `php artisan tasks:list` zeigt „Web-Cron zuletzt aufgerufen“, und der Hinweis in der Verwaltung verschwindet.
    Dasselbe steht in den globalen Einstellungen (mit dem Ergebnis des letzten Aufrufs) und über der Liste der
    geplanten Aufgaben.
+
+**`APP_URL` muss stimmen:** Was der Web-Cron anstösst, läuft ohne Browser; Adressen (z. B. in E-Mails) bildet SAFT
+dann aus `APP_URL`. Steht dort eine andere Adresse als die öffentliche, führen solche Links ins Leere. Links in der
+Glocke betrifft das nicht: SAFT speichert sie als Pfad, sie gelten für die Adresse, unter der SAFT geöffnet ist.
 
 **Oberfläche und `.env` zusammen:** Ist der Web-Cron in den globalen Einstellungen eingeschaltet und ein Token
 erzeugt, gilt nur dieses Token; `WEB_CRON_TOKEN` wird dann abgewiesen. Ausgeschaltet oder ohne Token gilt

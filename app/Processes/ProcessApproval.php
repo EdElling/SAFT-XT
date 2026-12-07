@@ -14,6 +14,7 @@ use App\Models\ProcessDefinition;
 use App\Models\ProcessVersion;
 use App\Models\User;
 use App\Support\AppLocale;
+use App\Support\Bell;
 use Filament\Notifications\Notification;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\App;
@@ -110,11 +111,10 @@ final class ProcessApproval
 
             try {
                 App::setLocale(AppLocale::forUser($user));
-                $user->notifyNow(Notification::make()
+                Bell::send($user, Notification::make()
                     ->title(__('processes.notifications.invalidated', ['name' => $definition->displayName()]))
                     ->body(__('processes.approval.'.$problem))
-                    ->warning()
-                    ->toDatabase());
+                    ->warning());
             } finally {
                 App::setLocale($previous);
             }

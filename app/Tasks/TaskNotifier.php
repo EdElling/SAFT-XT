@@ -9,6 +9,7 @@ use App\Models\ScheduledTask;
 use App\Models\TaskRun;
 use App\Models\User;
 use App\Support\AppLocale;
+use App\Support\Bell;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\App;
@@ -43,8 +44,7 @@ final class TaskNotifier
                             ->url(ScheduledTaskResource::getUrl('edit', ['record' => $task], panel: 'admin')),
                     ]);
 
-                // notifyNow statt sendToDatabase: Filaments Datenbank-Benachrichtigung ist ShouldQueue, SAFT läuft ohne Queue-Worker.
-                $admin->notifyNow(($kind === 'failed' ? $notification->danger() : $notification->success())->toDatabase());
+                Bell::send($admin, $kind === 'failed' ? $notification->danger() : $notification->success());
             }
         } finally {
             App::setLocale($previous);

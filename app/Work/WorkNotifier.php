@@ -8,6 +8,7 @@ use App\Filament\Resources\WorkItems\WorkItemResource;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Support\AppLocale;
+use App\Support\Bell;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\App;
@@ -38,8 +39,7 @@ final class WorkNotifier
                         ->url(WorkItemResource::getUrl('view', ['record' => $item], panel: 'admin')),
                 ]);
 
-            // notifyNow statt sendToDatabase: Filaments Datenbank-Benachrichtigung ist ShouldQueue (siehe TaskNotifier).
-            $user->notifyNow(($item->status === WorkItem::DONE ? $notification->success() : $notification->danger())->toDatabase());
+            Bell::send($user, $item->status === WorkItem::DONE ? $notification->success() : $notification->danger());
         } finally {
             App::setLocale($previous);
         }

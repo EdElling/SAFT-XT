@@ -1502,3 +1502,16 @@ durch Nr. n“ markiert.
     Merkmal einer Rolle; dort bleibt es beim Vergleich über Felder. *Folge:* `RowFilterAnalyzer` und
     `RowFilterCompiler` kennen die Art Verknüpfung nur im Auswahlmodus; über `Saft::command()` gilt das ab API 1.18.
     Keine Migration.
+
+64. **In die Glocke schreibt nur `Bell`, eigene Links als Pfad** (07.12.2026, B-221, EdElling/SAFT-XT-planung#174).
+    Meldungen in der Glocke speichert allein `App\Support\Bell::send()`: sofort, ohne Queue-Worker, und jeder Link
+    einer Aktion, der auf die eigene Adresse zeigt (Host aus `APP_URL` bzw. der laufenden Anfrage), wird ohne Schema
+    und Host gespeichert, mit vollem Pfad. Fremde Adressen bleiben. Plugins gehen über `Saft::notify()`, das `Bell`
+    nutzt. *Warum:* Arbeiten, Aufgaben und Läufe bilden ihre Adressen ausserhalb einer Browser-Anfrage aus `APP_URL`.
+    Ist sie falsch oder ändert sich die Adresse später, führt ein gespeicherter absoluter Link ins Leere (Strato-Demo,
+    05.12.2026). Ein Pfad gilt für die Adresse, unter der SAFT gerade geöffnet ist. `getUrl(isAbsolute: false)` je
+    Stelle genügte nicht: Plugins bilden ihre Links selbst, und Laravel entfernt ein Unterverzeichnis nur in einer
+    Anfrage. *Folge:* Architekturregel 11 (`tests/Unit/ArchitectureTest.php`) erlaubt `notifyNow()`, `toDatabase()`
+    und `sendToDatabase()` nur in `Bell`. E-Mails bilden ihre Adressen weiter aus `APP_URL`; sie muss genau die
+    öffentliche Adresse sein (Sysadmin-Handbuch). Bereits gespeicherte Meldungen bleiben unverändert. Die Plugin-API
+    bleibt 1.18 (Signatur von `Saft::notify()` unverändert). Keine Migration.

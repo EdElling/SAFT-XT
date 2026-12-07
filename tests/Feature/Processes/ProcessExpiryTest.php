@@ -65,6 +65,9 @@ class ProcessExpiryTest extends ProcessTestCase
         $title = __('processes.notifications.expired', ['name' => $definition->displayName()]);
         $this->assertContains($title, $this->titles($starter));
         $this->assertNotContains($title, $this->titles($manager));
+        // Der Link „Öffnen“ ist ein Pfad (B-221, Nr. 64), gilt also für die Adresse, unter der SAFT geöffnet ist.
+        $this->assertContains('/admin/process-instances/'.$instance->getRouteKey(), $starter->notifications()->get()
+            ->flatMap(static fn ($notification): array => array_column($notification->data['actions'], 'url'))->all());
         $this->assertSame([0, 2], [$this->value('R-1', 'mahnstufe'), $this->value('R-2', 'mahnstufe')]);
 
         // Ein zweiter Lauf der Aufgabe findet nichts mehr; der Lauf startet neu.

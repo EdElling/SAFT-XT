@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Plugins\PluginRegistry;
 use App\Plugins\SaftPlugin;
 use App\Support\AppLocale;
+use App\Support\Bell;
 use App\Work\WorkService;
 use Closure;
 use Filament\Notifications\Notification;
@@ -60,11 +61,11 @@ final class Saft
 
     /**
      * Benachrichtigung in die Glocke einer Person – sofort, ohne Queue-Worker (Filaments sendToDatabase() stellt sie in
-     * die Warteschlange; SAFT läuft ohne Worker).
+     * die Warteschlange; SAFT läuft ohne Worker). Links auf die eigene Adresse werden als Pfad gespeichert (B-221).
      */
     public static function notify(User $user, Notification $notification): void
     {
-        $user->notifyNow($notification->toDatabase());
+        Bell::send($user, $notification);
     }
 
     /**
