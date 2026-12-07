@@ -440,6 +440,30 @@ résultats sont figés au lancement : un enregistrement modifié ensuite n’est
 résultat a été modifié entre l’aperçu et le traitement, celui-ci ne le traite pas et le protocole indique
 « L’enregistrement a été modifié depuis l’aperçu. »
 
+### Comment défaire un traitement ?
+
+Sur la page du traitement terminé, **« Révoquer le traitement »** défait ce qu’il a écrit : les enregistrements créés
+vont à la corbeille, les enregistrements modifiés retrouvent leurs anciennes valeurs, les enregistrements supprimés
+reviennent. Ce que quelqu’un a modifié entre-temps reste et est signalé ; les messages envoyés et les numéros attribués
+restent. S’il est encore en cours, interrompez-le d’abord. Voir [manuel d’utilisation 4.12](USER_GUIDE.fr.md#412-lancer-des-traitements).
+
+### Mon traitement personnel ne démarre plus selon le planning.
+
+- Il est **désactivé** (vous avez reçu un message indiquant qui l’a fait) : remettez « Actif » sous « Modifier » et
+  réactivez le planning dans la boîte de dialogue **« Planning »**.
+- Il vous manque le droit **« Processus: automatisations personnelles »** ou votre compte est désactivé : la tâche est
+  ignorée avec ce motif.
+- Une instance est encore **ouverte**, p. ex. elle attend votre confirmation de l’aperçu : confirmez-la ou
+  interrompez-la.
+
+Voir [manuel d’utilisation 4.13](USER_GUIDE.fr.md#413-traitements-personnels).
+
+### Pourquoi un traitement lancé selon le planning attend-il au lieu de s’exécuter ?
+
+Si un traitement a un aperçu, il attend une confirmation même lorsqu’il démarre selon le planning ; le message « Le
+traitement … attend la confirmation de l’aperçu » mène à sa page. Pour qu’il s’exécute sans confirmation, son JSON
+indique `"schedule": { "preview": "skip" }`. Voir [manuel d’administration, chapitre 17](ADMIN_GUIDE.fr.md#17-traitements-automatisation).
+
 ## Sauvegarde et restauration
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.

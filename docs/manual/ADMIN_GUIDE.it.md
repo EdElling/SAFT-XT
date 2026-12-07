@@ -1365,6 +1365,7 @@ ha un **tipo**, i relativi **parametri** e una **pianificazione**:
 | Eseguire il backup del database (sistema) | salvare anche i file dei campi file (predefinito attivo) | backup come `php artisan db:backup` in `storage/backups`, i file dei campi file come ZIP accanto (solo se si trovano sul server); se non riesce, l’esecuzione ne indica il motivo e la campanella avvisa i super-admin; predefinito ogni giorno alle 02:30 |
 | Ripulire i backup (sistema) | conservare i backup (giorni, predefinito 14); conservare almeno (predefinito 3) | elimina i backup più vecchi in `storage/backups` (un backup e il suo ZIP contano come uno), i più recenti restano sempre; predefinito ogni giorno alle 02:45 |
 | Backup dell’app | app (vuoto: tutte le app attive); salvare anche i file (predefinito attivo); conservare almeno (predefinito 7); conservare i backup (giorni, predefinito 30) | esegue il backup dei dati di ogni app separatamente in `storage/backups/apps` ([backup per app](#15-app-applicazioni-specialistiche)); durante il backup l’app è solo in lettura; se è bloccata o vi è in corso un’importazione o un altro lavoro di scrittura, viene saltata e salvata alla prossima scadenza; di fabbrica un’attività per tutte le app, ogni giorno alle 02:50, modificabile ed eliminabile |
+| Avvia processo | Elaborazione (le elaborazioni per tutti dell’app; le elaborazioni personali le pianifica la proprietaria sull’elaborazione stessa) | avvia l’elaborazione con i valori predefiniti dei suoi parametri, un’elaborazione per tutti senza persona, con la sua approvazione; saltata se l’elaborazione è disattivata, se un’istanza è già aperta o, per un’elaborazione personale, se l’account della proprietaria è disattivato o le manca il diritto; appartiene all’app dell’elaborazione ([capitolo 17](#17-elaborazioni-automazione)) |
 | Ripulire i file (sistema) | – | elimina i file orfani dei campi file: caricamenti da moduli interrotti, file di record che non esistono più e file senza voce – ogni volta solo dopo 24 ore; l’esecuzione segnala soltanto i file mancanti; predefinito ogni giorno alle 03:00 |
 | Reimpostare i dati dell’app (sistema) | app (le app demo installate, con il nome della loro app); eseguire prima il backup (predefinito attivo) | elimina i **dati** delle app scelte e ricarica lo stato di consegna – tabelle, menu, analisi e diritti restano; i file allegati delle tabelle demo vengono eliminati (salvati prima). Per demo pubbliche; consegnata disattivata ed efficace solo se il server lo consente con `DEMO_RESET=true` (altrimenti «saltata»); predefinito ogni giorno alle 04:00 |
 
@@ -2454,6 +2455,58 @@ con il campo, ma nessun valore.
 L’elaborazione viene eseguita come **lavoro «Elaborazione»** (Amministrazione › Esercizio › Lavori): senza worker di
 coda, finché la pagina è aperta o lo scheduler gira ([capitolo 12](#12-attività-pianificate)).
 
+### Revoca e protocollo
+
+Un’elaborazione terminata (conclusa, non riuscita, annullata) può essere **revocata** sulla pagina dell’istanza: la
+revoca legge i valori precedenti dal registro delle modifiche come per la modifica multipla, sposta i record creati nel
+cestino e ripristina quelli eliminati. I record modificati nel frattempo o che non superano i controlli restano e
+vengono segnalati; i messaggi inviati e i numeri assegnati restano. Si svolge come lavoro «Revoca» con gli stessi
+diritti dell’elaborazione (effetto dichiarato o la proprietaria) e può essere ripetuta se alcuni record sono rimasti.
+Può revocare chi può gestire l’istanza; senza registro delle modifiche (`ACTIVITYLOG_ENABLED=false`) o dopo un
+[ripristino](#15-app-applicazioni-specialistiche) di una tabella interessata non è possibile alcuna revoca. Il
+**protocollo** dell’istanza mostra ogni passo a parole tratte dal riepilogo, con record e comando; il codice compare in
+piccolo sotto.
+
+### Elaborazioni personali
+
+Con il diritto dell’app **Processi: automazioni personali**, gli utenti creano elaborazioni proprie
+([manuale d’uso 4.13](USER_GUIDE.it.md#413-elaborazioni-personali)). Un’elaborazione personale appartiene a una persona,
+non richiede approvazione né effetto dichiarato, ma lavora sempre con i diritti sulle tabelle e sulle righe di questa
+persona, anche secondo la pianificazione. Il verificatore richiede un limite `limits.max_records` e messaggi solo alla
+persona che l’ha avviata.
+
+Chi ha **Processi: gestire** vede le elaborazioni personali dell’app (elenco con «Personale · nome», JSON, istanze e
+protocollo), può **interromperle** e **disattivarle** – la proprietaria riceve allora un messaggio – e **copiarle**: come
+bozza per tutti (richiede effetto e approvazione) o come propria elaborazione personale. Solo la proprietaria può
+modificare, avviare, confermare e revocare. Una copia è inattiva, senza pianificazione né istanze; il registro delle
+modifiche ne indica l’origine.
+
+### Pianificazione
+
+Il tipo di attività **Avvia processo** ([capitolo 12](#12-attività-pianificate)) avvia un’elaborazione a orari fissi,
+con i valori predefiniti dei suoi parametri; un parametro obbligatorio senza valore predefinito fa fallire
+l’elaborazione. Pianificate un’**elaborazione per tutti** in *Attività pianificate › Nuova* (diritto *Attività
+pianificate: creare* nell’app); si avvia senza persona con la sua approvazione, verificata come a ogni avvio. La
+proprietaria pianifica un’**elaborazione personale** con **«Pianificazione»** sulla definizione, senza diritti sulle
+attività pianificate; l’attività compare anche nell’elenco delle attività pianificate. La vista di un’elaborazione
+mostra ogni attività di questo tipo sotto «Pianificazione» con il prossimo avvio.
+
+Se l’elaborazione ha un’anteprima, decide `schedule.preview` nel JSON:
+
+```json
+"schedule": { "preview": "wait" }
+```
+
+- **`wait`** (predefinito se manca): l’istanza attende; chi gestisce le elaborazioni dell’app, o la proprietaria,
+  riceve il messaggio «L’elaborazione … attende la conferma dell’anteprima» e conferma sulla pagina dell’istanza.
+- **`skip`:** l’elaborazione prosegue senza conferma; il protocollo annota «Anteprima saltata».
+
+Un avvio viene saltato (con un motivo nel registro delle esecuzioni dell’attività) se l’elaborazione è disattivata, se
+un’istanza è già aperta o, per un’elaborazione personale, se l’account della proprietaria è disattivato o le manca
+*Processi: automazioni personali*. La disattivazione sospende la pianificazione, l’eliminazione dell’elaborazione ne
+elimina le attività. Lo scheduler o il web-cron fa avanzare il lavoro di un’elaborazione pianificata alla chiamata
+successiva.
+
 ## Allegato A – Panoramica dei diritti
 
 Tutti i diritti, raggruppati per tema, con l’etichetta mostrata modificando un [ruolo](#2-ruoli-e-diritti). Gli utenti
@@ -2490,6 +2543,7 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Documenti: inviare | inviare per e-mail i documenti creati (diritto dell’app, in più a *Documenti: generare*; assegnato a nessuno dopo l’installazione) |
 | Documenti: generare | creare e scaricare documenti da modelli (diritto dell’app, più il diritto di lettura sulla tabella; il deposito in un campo file richiede in più il diritto di modifica, la rimozione di documenti creati il diritto di cancellazione) |
 | Processi: gestire | creare, modificare, approvare, eliminare e avviare le elaborazioni di un’app e gestirne tutte le istanze (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione)) |
+| Processi: automazioni personali | creare, avviare, pianificare e revocare elaborazioni personali nell’app; si svolgono con i propri diritti (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione)) |
 | Avviare l’elaborazione: <nome> | avviare questa elaborazione e gestire le proprie istanze (diritto dell’app, creato con l’elaborazione) |
 | Menu: visualizzare / creare / modificare / eliminare | curare l’albero dei menu (gruppi, voci, ordine, diritti delle voci) |
 | App: visualizzare | aprire la pagina «App» e il modello di dati per app |

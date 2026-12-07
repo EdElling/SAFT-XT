@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
+Stand: 07.12.2026 (P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -387,6 +387,11 @@ Systemtabellen auf der Hauptverbindung (Base-Model-Muster, `LogsActivity` für D
 
 Die Regel der Art `rule` hat **keine Instanzzeile**; ihr Protokoll ist `rule_runs` (RULES.md §7.5).
 
+*Stand 07.12.2026 (P1b.1, #193):* `process_instances` trägt Herkunft `manual` oder `schedule` und das Ergebnis der
+Rücknahme (`undone_at`, `undone_by`, `undo_result`, Migration 129). Persönliche Läufe nutzen `owner_id`; `is_shared`
+ist angelegt, aber noch ungenutzt. Der Zeitplan ist keine eigene Tabelle, sondern eine geplante Aufgabe der Art
+`process_start` (`scheduled_tasks`, Parameter: UUID der Definition). `process_waits` und `human_tasks` folgen mit P3.
+
 ### 7.3 Stücke als Arbeiten
 
 Eine Instanz läuft in **Stücken** von Wartepunkt zu Wartepunkt. Jedes Stück ist eine Arbeit `ProcessWork`
@@ -426,6 +431,13 @@ die Sammeländerung (Nr. 28), legt angelegte Datensätze in den Papierkorb, lös
 Dokumente mit Hinweis und vergebene Nummern (Nr. 26) stehen. Befehle mit `undo: none` (versandte Mails, Webhooks,
 Strukturänderungen) werden in der Rücknahme als nicht zurücknehmbar gemeldet. `bulk_changes` bleibt der Kopf der
 Sammeländerung mit eigener Liste in der Datenansicht (Nr. 28, 29); die Rücknahme-Arbeit wird gemeinsam.
+
+*Stand 07.12.2026 (P1b.1, #193):* Umgesetzt für Läufe. Die Rücknahme ist die gemeinsame Arbeit `UndoWork` mit den
+Quellen `BulkUndo` und `ProcessUndo`, keine eigene Instanz; die Instanz trägt das Ergebnis und lässt sich erneut
+zurücknehmen, wenn Datensätze stehen blieben. Sie handelt wie der Lauf (deklarierte Wirkung bzw. Eigentümerin).
+Zurücknehmen darf, wer die Instanz steuern darf, einen persönlichen Lauf nur die Eigentümerin. Angehängte Dateien und
+erzeugte Dokumente kommen in Läufen erst mit P1b.2 bzw. P4 vor. Das Protokoll zeigt jede Zeile im Klartext aus der
+Zusammenfassung (Ergänzung zu P1a.2); gespeichert bleiben Code und Feld, nie Werte (Nachtrag zu Nr. 50).
 
 ### 7.7 Kontrolle
 
@@ -530,6 +542,13 @@ ist darum `sum(lieferungen.verrechnet = 0)` (FORMULA_SPEC §9).
   Ergebnis und Download.
 - **Zeitplan:** Die Aufgabenart „Prozess starten“ startet die Definition mit den Vorgaben der Parameter. Die Vorschau
   entfällt oder wird zu einem `human`-Schritt „Freigeben“ (Wahl in der Definition).
+  *Stand 07.12.2026 (P1b.1, #193):* Umgesetzt als `ProcessStartTask` (`process_start`, auch über den Web-Cron). Ein
+  Lauf für alle startet ohne Person mit seiner Freigabe, ein persönlicher als Arbeit der Eigentümerin. Statt eines
+  `human`-Schritts (P3) entscheidet `schedule.preview`: `wait` (Vorgabe) hält an und meldet es der Verwaltung bzw. der
+  Eigentümerin, `skip` läuft ohne Bestätigung durch. Übersprungen wird mit Begründung, wenn der Lauf inaktiv ist, eine
+  Instanz offen ist oder die Eigentümerin inaktiv ist bzw. *Eigene Automatisierungen* verloren hat. Läufe für alle plant
+  die Verwaltung über die geplanten Aufgaben, persönliche die Eigentümerin mit der Aktion „Zeitplan“ ohne Rechte für
+  geplante Aufgaben (`ProcessSchedule`); Abschalten lässt den Zeitplan ruhen, Löschen des Laufs löscht ihn.
 - **Ohne Queue-Worker:** 7.8.
 
 ### 8.6 Voraussetzungen und Grenzen
@@ -729,6 +748,15 @@ die Bedingung greifen (`reads`, Nr. 62). Karten über Kennungen mit Sprunglink `
 Werkzeugaufrufe im Audit, Modell je Assistent statt je Werkzeug (B-128, #34, Nachtrag zu Nr. 57), Referenzanfragen
 (Frage 32) als Tests mit der Attrappe `FakeAgentClient`. Die Seitenleiste aus B-211 bleibt bei den
 Formularassistenten in v0.16.0 (#161). Weiter mit P1b.
+
+**Stand P1b.1** (07.12.2026, EdElling/SAFT-XT-planung#193, in vier Teilen): P1b ist geteilt in P1b.1 (Rücknahme,
+persönliche Läufe, Zeitplan) und P1b.2 (#194: `create_each`, `@name`, `record.update_where`, `document.generate`,
+Prüfstein Rechnungslauf Musikschule). *Teil 1* – Rücknahme über die gemeinsame Arbeit `UndoWork` (Migration 129),
+Protokoll im Klartext. *Teil 2* – persönliche Läufe: Recht *Eigene Automatisierungen* (`processes.own`, Migration 130),
+`PersonalProcesses`, Prüfer im Modus `personal`, Runner und Rücknahme mit den Rechten und Zeilenrechten der
+Eigentümerin; die Verwaltung sieht, bricht ab, schaltet ab und kopiert (Entscheid 5). *Teil 3* – Zeitplan (§8.5).
+*Teil 4* – Handbücher, Nachträge zu Nr. 49–51, Browser-Tests. Abweichungen in den Nachträgen; „für mich speichern“ aus
+dem Chat folgt mit P6a.1. Weiter mit P1b.2.
 
 | # | Etappe | Inhalt | Setzt voraus | Umfang | Ergebnis für Anwender |
 |---|---|---|---|---|---|

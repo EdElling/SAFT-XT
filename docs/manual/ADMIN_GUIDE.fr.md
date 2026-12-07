@@ -1405,6 +1405,7 @@ devant le libellé.
 | Sauvegarder la base de données (système) | sauvegarder aussi les fichiers des champs de fichiers (activé par défaut) | sauvegarde comme `php artisan db:backup` vers `storage/backups`, les fichiers des champs de fichiers en ZIP à côté (seulement s’ils se trouvent sur le serveur) ; en cas d’échec, l’exécution en indique la raison et la cloche avertit les super-admins ; par défaut tous les jours à 02:30 |
 | Nettoyer les sauvegardes (système) | conserver les sauvegardes (jours, 14 par défaut) ; conserver au moins (3 par défaut) | supprime les sauvegardes plus anciennes dans `storage/backups` (une sauvegarde et son ZIP comptent pour une), les plus récentes restent toujours ; par défaut tous les jours à 02:45 |
 | Sauvegarder l’app | app (vide : toutes les apps actives) ; sauvegarder aussi les fichiers (activé par défaut) ; conserver au moins (7 par défaut) ; conserver les sauvegardes (jours, 30 par défaut) | sauvegarde les données de chaque app séparément vers `storage/backups/apps` ([sauvegardes par app](#15-apps-applications-métier)) ; pendant la sauvegarde, l’app est en lecture seule ; si elle est verrouillée ou si un import ou un autre travail d’écriture y est en cours, elle est ignorée et sauvegardée à la prochaine échéance ; par défaut une tâche pour toutes les apps, tous les jours à 02:50, modifiable et supprimable |
+| Lancer un processus | Traitement (les traitements pour tous de l’app ; les traitements personnels sont planifiés par leur propriétaire sur le traitement lui-même) | lance le traitement avec les valeurs par défaut de ses paramètres, un traitement pour tous sans personne, avec son approbation ; ignoré si le traitement est désactivé, si une instance est déjà ouverte ou, pour un traitement personnel, si le compte de la propriétaire est désactivé ou s’il lui manque le droit ; appartient à l’app du traitement ([chapitre 17](#17-traitements-automatisation)) |
 | Nettoyer les fichiers (système) | – | supprime les fichiers orphelins des champs de fichiers : téléversements de formulaires interrompus, fichiers d’enregistrements qui n’existent plus et fichiers sans entrée – chaque fois seulement après 24 heures ; l’exécution ne fait que signaler les fichiers manquants ; par défaut tous les jours à 03:00 |
 | Réinitialiser les données d’app (système) | apps (les apps de démo installées, avec le nom de leur app) ; sauvegarder auparavant (activé par défaut) | supprime les **données** des apps choisies et recharge l’état livré – tables, menus, analyses et droits restent ; les fichiers joints des tables de démo sont supprimés (sauvegardés auparavant). Pour les démos publiques ; livrée désactivée et effective seulement si le serveur l’autorise avec `DEMO_RESET=true` (sinon « ignorée ») ; par défaut tous les jours à 04:00 |
 
@@ -2527,6 +2528,58 @@ d’erreur, un code avec le champ, mais aucune valeur.
 Le traitement s’exécute comme **travail « Traitement »** (Administration › Exploitation › Travaux) : sans worker de
 file d’attente, tant que la page est ouverte ou que le planificateur tourne ([chapitre 12](#12-tâches-planifiées)).
 
+### Révocation et protocole
+
+Un traitement terminé (terminé, échoué, annulé) peut être **révoqué** sur la page de l’instance : la révocation lit les
+anciennes valeurs dans le journal des modifications comme pour la modification groupée, met les enregistrements créés
+à la corbeille et restaure les enregistrements supprimés. Les enregistrements modifiés entre-temps ou qui ne passent
+pas les contrôles restent et sont signalés ; les messages envoyés et les numéros attribués restent. Elle s’exécute
+comme travail « Révocation » avec les mêmes droits que le traitement (effet déclaré ou la propriétaire) et peut être
+répétée si des enregistrements sont restés. Peut révoquer qui peut piloter l’instance ; sans journal des modifications
+(`ACTIVITYLOG_ENABLED=false`) ou après une [restauration](#15-apps-applications-métier) d’une table concernée, aucune
+révocation n’est possible. Le **protocole** de l’instance montre chaque étape en mots tirés du résumé, avec
+l’enregistrement et la commande ; le code figure en petit dessous.
+
+### Traitements personnels
+
+Avec le droit d’app **Processus: automatisations personnelles**, les utilisateurs créent leurs propres traitements
+([manuel d’utilisation 4.13](USER_GUIDE.fr.md#413-traitements-personnels)). Un traitement personnel appartient à une
+personne, n’a besoin ni d’approbation ni d’effet déclaré, mais travaille toujours avec les droits sur les tables et sur
+les lignes de cette personne, même selon le planning. Le vérificateur exige une limite `limits.max_records` et des
+messages seulement à la personne qui l’a lancé.
+
+Qui a **Processus: gérer** voit les traitements personnels de l’app (liste avec « Personnel · nom », JSON, instances et
+protocole), peut les **interrompre** et les **désactiver** – la propriétaire reçoit alors un message – et les
+**copier** : comme brouillon pour tous (requiert effet et approbation) ou comme son propre traitement personnel. Seule
+la propriétaire peut modifier, lancer, confirmer et révoquer. Une copie est inactive, sans planning ni instances ; le
+journal des modifications en nomme l’origine.
+
+### Planning
+
+Le type de tâche **Lancer un processus** ([chapitre 12](#12-tâches-planifiées)) lance un traitement à heures fixes,
+avec les valeurs par défaut de ses paramètres ; un paramètre obligatoire sans valeur par défaut fait échouer le
+traitement. Vous planifiez un **traitement pour tous** sous *Tâches planifiées › Nouveau* (droit *Tâches planifiées:
+créer* dans l’app) ; il démarre sans personne avec son approbation, vérifiée comme à chaque lancement. Sa propriétaire
+planifie un **traitement personnel** avec **« Planning »** sur la définition, sans droits sur les tâches planifiées ; la
+tâche apparaît aussi dans la liste des tâches planifiées. La vue d’un traitement montre chaque tâche de ce type sous
+« Planning » avec le prochain démarrage.
+
+Si le traitement a un aperçu, `schedule.preview` dans le JSON décide :
+
+```json
+"schedule": { "preview": "wait" }
+```
+
+- **`wait`** (par défaut s’il manque) : l’instance attend ; qui gère les traitements de l’app, ou la propriétaire,
+  reçoit le message « Le traitement … attend la confirmation de l’aperçu » et confirme sur la page de l’instance.
+- **`skip` :** le traitement s’exécute sans confirmation ; le protocole note « Aperçu ignoré ».
+
+Un lancement est ignoré (avec un motif dans le journal d’exécution de la tâche) si le traitement est désactivé, si une
+instance est déjà ouverte ou, pour un traitement personnel, si le compte de la propriétaire est désactivé ou s’il lui
+manque *Processus: automatisations personnelles*. La désactivation suspend le planning, la suppression du traitement
+supprime ses tâches. Le planificateur ou le web-cron fait avancer le travail d’un traitement planifié à son prochain
+appel.
+
 ## Annexe A – Aperçu des droits
 
 Tous les droits, regroupés par thème, avec le libellé affiché lors de la modification d’un [rôle](#2-rôles-et-droits).
@@ -2564,6 +2617,7 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Documents: envoyer | envoyer par e-mail les documents créés (droit d’app, en plus de *Documents : générer* ; attribué à personne après l’installation) |
 | Documents: générer | créer et télécharger des documents à partir de modèles (droit d’app, plus le droit de lecture sur la table ; le dépôt dans un champ de fichiers requiert en plus le droit de modification, le retrait de documents créés le droit de suppression) |
 | Processus: gérer | créer, modifier, approuver, supprimer et lancer les traitements d’une app et piloter toutes leurs instances (droit d’app, voir [chapitre 17](#17-traitements-automatisation)) |
+| Processus: automatisations personnelles | créer, lancer, planifier et révoquer des traitements personnels dans l’app ; ils s’exécutent avec ses propres droits (droit d’app, voir [chapitre 17](#17-traitements-automatisation)) |
 | Lancer le traitement : <nom> | lancer ce traitement et piloter ses propres instances (droit d’app, créé avec le traitement) |
 | Menus: afficher / créer / modifier / supprimer | gérer l’arborescence des menus (groupes, entrées, ordre, droits des entrées) |
 | Apps: afficher | ouvrir la page « Apps » et le modèle de données par app |

@@ -1008,6 +1008,13 @@ durch Nr. n“ markiert.
     Die deklarierte Wirkung ist auch fürs Lesen die Grenze dessen, was ein Lauf anfassen darf. Treffer, die die Person
     nicht sieht, abwählbar zu machen, hiesse ihre Werte zu zeigen; sie zu verschweigen, hiesse etwas zu tun, das die
     Person nicht weiss.
+    *Nachtrag P1b.1* (07.12.2026, EdElling/SAFT-XT-planung#193): Ein Lauf für alle startet auch nach Zeitplan
+    (Aufgabenart `process_start`, Herkunft `schedule`) mit der deklarierten Wirkung und ohne Person; die Freigabe wird
+    wie bei jedem Start geprüft. Abweichung von PROCESSES.md §8.5: Die Vorschau wird nach Zeitplan nicht zu einem
+    `human`-Schritt „Freigeben“ (der kommt mit P3), sondern `schedule.preview` entscheidet: `wait` (Vorgabe) hält die
+    Instanz an und meldet es der Verwaltung, `skip` läuft ohne Bestätigung durch. Bestätigen darf, wer die Instanz
+    steuern darf. *Warum:* Ohne `human` gibt es keinen anderen Wartepunkt; die Instanz ist schon der Ort, an dem
+    bestätigt wird.
 
 50. **Die Instanz ist der Kopf je Kennung; eine Rücknahme-Arbeit für alle** (04.12.2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §7.6; umgesetzt in P1b). Jede Instanz trägt die Kennung `run`
@@ -1017,6 +1024,14 @@ durch Nr. n“ markiert.
     Rücknahme werden gemeldet. `bulk_changes` bleibt der Kopf der Sammeländerung (Nr. 28, 29); die Rücknahme-Arbeit
     ist gemeinsam. *Warum:* Nr. 29 hat den allgemeinen Kopf je Kennung dem Laufprotokoll von B-142 zugewiesen; eine
     eigene Tabelle neben der Instanz wäre eine zweite Wahrheit über dieselbe Ausführung.
+    *Nachtrag P1b.1* (07.12.2026, EdElling/SAFT-XT-planung#193): Die Rücknahme ist eine gemeinsame **Arbeit**
+    `UndoWork` mit den Quellen `BulkUndo` und `ProcessUndo` (`UndoSource`, `UndoLog`), keine eigene Instanz: Die
+    Instanz des Laufs trägt das Ergebnis (`undone_at`, `undone_by`, `undo_result`, Zustand `undone`, Migration 129) und
+    lässt sich erneut zurücknehmen, wenn Datensätze stehen blieben. Die Rücknahme handelt wie der Lauf (deklarierte
+    Wirkung bzw. Eigentümerin). Ergänzung zu P1a.2: Das Protokoll der Instanz zeigt jede Zeile im Klartext aus der
+    Zusammenfassung (`ProcessSummary::stepTexts()`, `ProcessStepsTable`); gespeichert bleiben Code und Feld, nie Werte.
+    *Warum:* Eine Rücknahme-Instanz bräuchte Definition und Version, die es nicht gibt; die Arbeit hat Fortschritt,
+    Abbruch und Neustart schon.
 
 51. **Ein Assistent, zwei Modi: Daten und Gestalten; persönliche Objekte gehören der Person** (04.12.2026, B-051,
     B-142, AI_AGENTS.md §13, PROCESSES.md §5.4 und §11; umgesetzt ab P6). Der KI-Agent hat **eine Laufzeit**
@@ -1072,6 +1087,18 @@ durch Nr. n“ markiert.
     folgen in v0.16.0. Zusätzlich zum Recht gilt der Hauptschalter der KI. Abweichung: Alte Sitzungen löscht keine
     eigene Aufgabe, sondern die System-Aufgabe der Hilfe-Unterhaltungen mit derselben Frist (umbenannt in
     „Hilfe-Unterhaltungen und Assistent-Sitzungen aufräumen“).
+    *Nachtrag P1b.1* (07.12.2026, EdElling/SAFT-XT-planung#193): Umgesetzt sind persönliche Läufe, noch ohne
+    Assistenten: Recht `processes.own` (*Prozesse: eigene Automatisierungen*, Migration 130), `PersonalProcesses`
+    (anlegen, speichern, kopieren), Prüfer im Modus `personal` (Grenze `max_records` Pflicht, `notify` nur an
+    `starter`, keine Wirkung), Runner und Rücknahme mit `CommandContext::forPersonal()`, Zeitplan über
+    `ProcessSchedule` (Aktion „Zeitplan“ der Eigentümerin ohne `tasks.*`; ruht beim Abschalten, geht mit dem Lauf).
+    Abweichungen: (1) Das Speichern einer flüchtigen Definition als persönliche („für mich speichern“) folgt erst mit
+    dem Assistenten (P6a.1); der Speicherweg `PersonalProcesses` ist vorhanden. (2) Mitteilungen nach aussen gibt es
+    noch nicht; `notify` geht nur an die startende Person. (3) Entscheid 5 (07.12.2026): Wer die Läufe der App
+    verwaltet, sieht persönliche Läufe (JSON, Instanzen, Protokoll), darf sie abbrechen, abschalten und kopieren, und
+    die Eigentümerin erfährt es (`ProcessNotices`); ändern, starten, bestätigen und zurücknehmen darf nur sie. Ist ihr
+    Konto deaktiviert oder fehlt ihr das Recht, wird der Start nach Zeitplan mit Begründung übersprungen. *Warum:*
+    Support und Notbremse brauchen Sicht und Abschalten; Ändern hiesse, im Namen der Eigentümerin zu handeln.
 
 52. **Eine Auswahlsprache: die Formelbedingung, Vorfilter in der Datenbank, Nachfilter in PHP** (04.12.2026, B-142,
     PROCESSES.md Frage 22, FORMULA_SPEC §16; umgesetzt in P1a). Wo eine **Menge** von Datensätzen bestimmt wird

@@ -893,6 +893,52 @@ Den Lauf starten Sie mit dem Recht **„Lauf starten: <Name>“**. Er arbeitet m
 der Freigabe festgelegt hat, nicht mit Ihren: Ein Mahnlauf kann die Mahnstufe auch setzen, wenn Sie Rechnungen sonst
 nicht bearbeiten dürfen.
 
+**Protokoll im Klartext:** Das Protokoll beschreibt jeden Schritt in Worten wie die Zusammenfassung des Laufs, z. B.
+„Wählt Datensätze aus …“, „Treffer abgeschlossen“ oder „Abgewählt, nicht verarbeitet“, mit dem Datensatz als Link und
+dem Befehl. **„Interne Vermerke ausblenden“** (Vorgabe an) blendet die Abschlusszeilen je Treffer aus; der Filter
+„Zustand“ zeigt z. B. nur die Fehler.
+
+**Zurücknehmen:** Ist ein Lauf beendet (fertig, fehlgeschlagen oder abgebrochen), nimmt **„Zurücknehmen“** auf seiner
+Seite zurück, was er geschrieben hat: Angelegte Datensätze gehen in den Papierkorb, geänderte bekommen ihre alten Werte
+aus dem Änderungsprotokoll, gelöschte kommen zurück. Die Bestätigung zeigt je Tabelle, wie viele Datensätze betroffen
+sind. Datensätze, die seither jemand geändert hat oder die die Prüfungen nicht bestehen, bleiben und werden gemeldet;
+versandte Mitteilungen und vergebene Nummern bleiben. Die Rücknahme läuft im Hintergrund; danach steht der Lauf auf
+*Zurückgenommen*, mit Zeitpunkt und Person. Blieben Datensätze stehen, lässt sie sich wiederholen. Zurücknehmen darf,
+wer den Lauf gestartet hat oder die Läufe der App verwaltet, einen persönlichen Lauf nur die Person, der er gehört.
+Ohne Änderungsprotokoll gibt es keine Rücknahme.
+
+**Nach Zeitplan:** Die Administration kann einen Lauf zu festen Zeiten starten lassen (Administratorhandbuch,
+Kapitel 17). Er startet mit den Vorgaben der Parameter und ohne Person; bei „Gestartet von“ steht **Zeitplan**. Hat er
+eine Vorschau, wartet er in der Regel auf die Bestätigung, und wer die Läufe der App verwaltet, bekommt die Mitteilung
+„Lauf … wartet auf die Bestätigung der Vorschau“ mit einem Link auf seine Seite.
+
+### 4.13 Persönliche Läufe
+
+Mit dem Recht **„Prozesse: eigene Automatisierungen“** in einer App legen Sie Läufe an, die nur Ihnen gehören, z. B.
+einen wöchentlichen Lauf, der Ihre überfälligen Rechnungen markiert und Ihnen meldet. Ein persönlicher Lauf arbeitet
+immer **mit Ihren Rechten und Zeilenrechten**, auch nach Zeitplan: Er sieht und ändert nur, was Sie selbst sehen und
+ändern dürfen. Darum braucht er keine Freigabe.
+
+- **Anlegen:** **„Neuer persönlicher Lauf“** unter **Automatisierung › Läufe** fragt nach App, Name, Beschreibung und
+  der Definition (JSON) wie im Administratorhandbuch, Kapitel 17, aber ohne deklarierte Wirkung. Jeder persönliche Lauf
+  braucht eine **Grenze** `limits.max_records` (höchstens so viele geänderte Datensätze) und sendet Mitteilungen nur an
+  die startende Person (`"to": { "starter": true }`). Eine gültige Fassung gilt sofort; eine ungültige wird gespeichert,
+  es gilt aber weiter die vorige.
+- **Liste:** Ihre Läufe tragen „Persönlich · <Ihr Name>“; der Filter „Persönliche Läufe“ zeigt nur sie oder nur die
+  Läufe für alle. Andere sehen Ihre Läufe nicht, ausser wer die Läufe der App verwaltet (für Unterstützung und um sie
+  anzuhalten).
+- **Starten, Vorschau, Zurücknehmen** wie in 4.12. Nur Sie starten, ändern, bestätigen und nehmen Ihren Lauf zurück.
+- **Zeitplan:** **„Zeitplan“** auf der Seite des Laufs startet ihn regelmässig: stündlich, alle N Stunden, täglich,
+  werktags oder wöchentlich, mit Uhrzeit. Die Ansicht zeigt den Zeitplan mit dem nächsten Start; **„Zeitplan
+  entfernen“** im selben Dialog beendet ihn. Hat der Lauf eine Vorschau, wartet er nach Zeitplan auf Ihre Bestätigung,
+  und Sie bekommen eine Mitteilung mit Link; steht im JSON `"schedule": { "preview": "skip" }`, läuft er ohne
+  Bestätigung durch. Ist Ihr Konto deaktiviert oder fehlt Ihnen das Recht, startet er nicht.
+- **Kopieren:** **„Kopieren“** legt eine inaktive Kopie als Ihren persönlichen Lauf an, ohne Zeitplan und Instanzen.
+- **Abschalten:** Wer die Läufe der App verwaltet, kann Ihren Lauf **abbrechen** und **abschalten**, aber nicht ändern
+  oder starten; Sie bekommen dann eine Mitteilung mit dem Namen der Person. Ein abgeschalteter Lauf startet auch nach
+  Zeitplan nicht, sein Zeitplan ruht. Schalten Sie ihn unter „Bearbeiten“ mit **„Aktiv“** wieder ein und aktivieren Sie
+  den Zeitplan im Dialog **„Zeitplan“** erneut.
+
 ---
 
 ## Anhang A – Feldtypen

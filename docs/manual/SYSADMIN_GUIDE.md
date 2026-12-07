@@ -336,6 +336,10 @@ applies: if the tab is closed and "Remember me" is not ticked, the session alrea
 encrypted cookie `saft_activity`. Behind a proxy or firewall, the routes `session/idle` and `session/activity` must be
 reachable. There is no new `.env` variable.
 
+**Runs by schedule:** The task “Start process” only starts a run; its processing is a job taken over by the next
+call of the scheduler or web cron (after `WORK_TAKEOVER_SECONDS`, if no open page drives it). With an interval of one
+minute a run is thus finished one to two minutes after its time, with coarser intervals correspondingly later.
+
 ## 5. AI functions
 
 The AI assistants for reports, tables and document templates (see [Administrator guide, chapter 13](ADMIN_GUIDE.md#13-ai-functions)) are

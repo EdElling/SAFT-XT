@@ -5,28 +5,39 @@ declare(strict_types=1);
 namespace Tests\Browser;
 
 use App\DynamicData\CustomTableLookup;
+use App\DynamicData\DataPermissions;
 use App\DynamicData\Write\RecordWriter;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
 use App\Models\ProcessVersion;
+use App\Models\Role;
+use App\Models\ScheduledTask;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\Processes\PersonalProcesses;
 use App\Processes\ProcessApproval;
+use App\Processes\ProcessPermissions;
+use App\Processes\ProcessSchedule;
 use App\Processes\ProcessService;
+use App\Processes\ProcessSummary;
 use App\Services\DynamicSchemaService;
+use App\Tasks\Types\ProcessStartTask;
 use App\Work\WorkService;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
 /**
- * Läufe (Bereich LAU, B-142 P1a.2): Menü, Bearbeiten mit Zusammenfassung und Freigeben, Startdialog, Vorschau mit
- * Abwahl, eingefrorene Treffer in der Datenansicht, Hinweis auf eine schon offene Instanz, Abbrechen.
+ * Läufe (Bereich LAU, B-142 P1a.2, P1b.1): Menü, Bearbeiten mit Zusammenfassung und Freigeben, Startdialog, Vorschau mit
+ * Abwahl, eingefrorene Treffer in der Datenansicht, Hinweis auf eine schon offene Instanz, Abbrechen; Rücknahme und
+ * Protokoll im Klartext, persönliche Läufe (anlegen, abschalten, kopieren), Zeitplan.
  */
 class ProcessRunsTest extends DuskTestCase
 {
     private const string ADMIN = 'admin@example.com';
+
+    private const string OWNER = 'eva@example.com';
 
     private User $admin;
 
@@ -126,9 +137,11 @@ class ProcessRunsTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($instance): void {
             $this->login($browser, self::ADMIN)
                 ->visit('/admin/process-instances/'.$instance->uuid)
-                ->waitFor('[data-process-data-link]', 30)
-                ->click('[data-process-data-link]')
-                ->waitForText('R-1', 20)
+                ->waitFor('[data-process-data-link]', 30);
+            // Die Instanzseite baut sich beim Laden noch neu auf (Livewire); im Browser in einem Zug klicken, sonst ist
+            // das gefundene Element schon ersetzt („stale element“).
+            $browser->script("document.querySelector('[data-process-data-link]').click();");
+            $browser->waitForText('R-1', 20)
                 ->assertSee('R-2')
                 ->assertDontSee('R-3')
                 ->assertDontSee('R-4');
@@ -162,6 +175,164 @@ class ProcessRunsTest extends DuskTestCase
         });
     }
 
+    /** LAU-06 */
+    public function test_a_finished_run_shows_its_protocol_in_words_and_is_undone(): void
+    {
+        $definition = $this->define();
+        $instance = $this->drive(app(ProcessService::class)->confirm($this->start($definition, $this->admin), [], $this->admin));
+        $this->assertSame([ProcessInstance::DONE, 1, 1], [$instance->status, $this->value('R-1', 'mahnstufe'), $this->value('R-2', 'mahnstufe')]);
+        $selectText = app(ProcessSummary::class)->stepTexts($definition->currentVersion()?->document() ?? [])['auswahl'];
+
+        $this->browse(function (Browser $browser) use ($instance, $selectText): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-monitor][data-status="done"]', 20)
+                ->waitForText($selectText, 15);
+            $this->clickVisibleButton($browser, 'Zurücknehmen')
+                ->waitForText('Lauf zurücknehmen?', 10)
+                ->pause(400);
+            $this->clickVisibleButton($browser, '2 Datensätze zurücknehmen')
+                ->waitFor('[data-process-monitor][data-status="undone"]', 30)
+                ->assertSeeIn('[data-process-status]', 'Zurückgenommen');
+        });
+
+        $this->assertSame([0, 0], [$this->value('R-1', 'mahnstufe'), $this->value('R-2', 'mahnstufe')]);
+    }
+
+    /** LAU-07 */
+    public function test_a_person_creates_and_starts_a_personal_run(): void
+    {
+        $owner = $this->owner();
+        $document = json_encode($this->personalDocument(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+
+        $this->browse(function (Browser $browser) use ($document): void {
+            $this->login($browser, self::OWNER)
+                ->visit('/admin/process-definitions')
+                ->waitForText('Neuer persönlicher Lauf', 15)
+                ->clickLink('Neuer persönlicher Lauf')
+                ->waitForText('Definition (JSON)', 15);
+            // Name und JSON über Livewire setzen (Code-Editor); die App ist vorbelegt.
+            $browser->script(sprintf(
+                "const page = Livewire.find(document.querySelector('.fi-page').getAttribute('wire:id')); page.set('data.name.de', 'Meine Mahnungen'); page.set('data.document', %s);",
+                json_encode($document, JSON_THROW_ON_ERROR),
+            ));
+            $browser->waitForText('Wählt Datensätze aus „Rechnungen“ nach einer Bedingung.', 15);
+            $this->clickVisibleButton($browser, 'Erstellen')
+                ->waitUsing(15, 300, static fn (): bool => ProcessDefinition::query()->whereNotNull('owner_id')->exists());
+            // Ein neuer persönlicher Lauf ist inaktiv; die Eigentümerin schaltet ihn unter „Bearbeiten“ ein.
+            $browser->visit('/admin/process-definitions/'.ProcessDefinition::query()->whereNotNull('owner_id')->sole()->uuid.'/edit')
+                ->waitForText('Definition (JSON)', 15)
+                ->script("Livewire.find(document.querySelector('.fi-page').getAttribute('wire:id')).set('data.is_active', true);");
+            $browser->pause(400);
+            $this->clickVisibleButton($browser, 'Speichern')
+                ->waitUsing(15, 300, static fn (): bool => (bool) ProcessDefinition::query()->whereNotNull('owner_id')->sole()->is_active)
+                ->visit('/admin/process-definitions')
+                ->waitForText('Meine Mahnungen', 15)
+                ->assertSee('Persönlich · Eva Eigen')
+                ->assertDontSee('(Entwurf)');
+            $this->rowAction($browser, 'Meine Mahnungen', 'Starten')
+                ->waitForText('Was dieser Lauf tut', 10);
+            $this->clickVisibleButton($browser, 'Starten')
+                ->waitFor('[data-preview-confirm]', 30)
+                ->click('[data-preview-confirm]')
+                ->waitFor('[data-process-monitor][data-status="done"]', 60);
+        });
+
+        $definition = ProcessDefinition::query()->where('owner_id', $owner->id)->sole();
+        $this->assertSame([1, true], [$definition->current_version, $definition->is_active]);
+        $this->assertSame([1, 1], [$this->value('R-1', 'mahnstufe'), $this->value('R-2', 'mahnstufe')]);
+    }
+
+    /** LAU-08 */
+    public function test_the_administration_switches_off_and_copies_a_personal_run(): void
+    {
+        $owner = $this->owner();
+        $definition = $this->personal($owner);
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/process-definitions/'.$definition->uuid)
+                ->waitForText('Persönlich für', 15)
+                ->assertSee('Eva Eigen')
+                ->assertDontSee('Zeitplan entfernen');
+            $this->clickVisibleButton($browser, 'Abschalten')
+                ->waitForText('wieder einschalten', 10)
+                ->pause(400);
+            $this->clickVisibleButton($browser, 'Bestätigen')
+                ->waitForText('Lauf abgeschaltet', 15);
+            $this->clickVisibleButton($browser, 'Kopieren')
+                ->waitForText('Kopieren als', 10)
+                ->pause(400);
+            $this->clickVisibleButton($browser, 'Kopieren')
+                ->waitForText('„Kopie von Mahnen“ angelegt', 15);
+        });
+
+        $this->assertFalse($definition->refresh()->is_active);
+        $this->assertContains(__('processes.notifications.personal_deactivated', ['name' => 'Mahnen']), $owner->notifications()->get()->map(static fn ($notification): string => (string) ($notification->data['title'] ?? ''))->all());
+        $copy = ProcessDefinition::query()->where('key', '!=', $definition->key)->whereNull('owner_id')->where('key', '!=', 'mahnlauf')->sole();
+        $this->assertFalse($copy->is_active);
+    }
+
+    /** LAU-09 */
+    public function test_the_owner_schedules_a_personal_run(): void
+    {
+        $owner = $this->owner();
+        $definition = $this->personal($owner);
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::OWNER)
+                ->visit('/admin/process-definitions/'.$definition->uuid)
+                ->waitForText('Kein Zeitplan', 15);
+            $this->clickVisibleButton($browser, 'Zeitplan')
+                ->waitForText('Zeitplan für „Mahnen“', 10)
+                ->pause(400);
+            $this->clickVisibleButton($browser, 'Speichern')
+                ->waitForText('Zeitplan gespeichert', 15)
+                ->waitForText('täglich um 06:00, nächster Start', 15);
+        });
+
+        $task = app(ProcessSchedule::class)->personalTask($definition);
+        $this->assertNotNull($task);
+        $this->assertSame([ProcessStartTask::KEY, $owner->id, true], [$task->type, $task->created_by, $task->is_active]);
+    }
+
+    /** LAU-10 */
+    public function test_a_scheduled_task_starts_a_run_for_everyone_that_waits_for_confirmation(): void
+    {
+        $definition = $this->define();
+        ScheduledTask::query()->update(['is_active' => false]);
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/scheduled-tasks/create')
+                ->waitForText('Art', 15);
+            $browser->script("const page = Livewire.find(document.querySelector('.fi-page').getAttribute('wire:id')); page.set('data.type', 'process_start');");
+            $browser->waitForText('Lauf', 15)
+                ->script(sprintf("Livewire.find(document.querySelector('.fi-page').getAttribute('wire:id')).set('data.parameters.definition', '%s');", $definition->uuid));
+            $browser->pause(600);
+            $this->clickVisibleButton($browser, 'Erstellen')
+                ->waitUsing(15, 300, static fn (): bool => ScheduledTask::query()->where('type', ProcessStartTask::KEY)->exists())
+                ->visit('/admin/scheduled-tasks')
+                ->waitForText('Prozess starten', 15);
+            $row = "//tr[contains(@class, 'fi-ta-row')][contains(., 'Prozess starten')]";
+            $browser->clickAtXPath($row."//button[@aria-label='Jetzt ausführen']")
+                ->pause(400);
+            $this->clickVisibleButton($browser, 'Bestätigen')
+                ->waitUsing(20, 300, static fn (): bool => $definition->instances()->exists());
+
+            $instance = $definition->instances()->sole();
+            $this->assertSame([ProcessInstance::SCHEDULE, null], [$instance->origin, $instance->user_id]);
+            $this->drive($instance);
+
+            $browser->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-monitor][data-status="waiting"]', 20)
+                ->assertSee('Zeitplan');
+        });
+
+        $this->assertSame(ScheduledTask::SUCCESS, ScheduledTask::query()->where('type', ProcessStartTask::KEY)->sole()->last_status);
+        $this->assertContains(__('processes.notifications.scheduled_waiting', ['name' => 'Mahnlauf']), $this->admin->notifications()->get()->map(static fn ($notification): string => (string) ($notification->data['title'] ?? ''))->all());
+    }
+
     private function table(): CustomTable
     {
         app(CustomTableLookup::class)->forget();
@@ -171,7 +342,27 @@ class ProcessRunsTest extends DuskTestCase
 
     private function define(bool $approve = true): ProcessDefinition
     {
-        $document = [
+        $document = $this->dunningDocument();
+        $definition = ProcessDefinition::query()->create([
+            'app_id' => $this->table()->app_id,
+            'key' => 'mahnlauf',
+            'kind' => 'run',
+            'name' => ['de' => 'Mahnlauf'],
+            'description' => ['de' => 'Mahnt überfällige Rechnungen.'],
+        ]);
+        $version = ProcessVersion::query()->create(['process_definition_id' => $definition->id, 'version' => 1, 'definition' => $document]);
+
+        if ($approve) {
+            app(ProcessApproval::class)->approve($version, $this->admin);
+        }
+
+        return $definition->refresh();
+    }
+
+    /** @return array<string, mixed> */
+    private function dunningDocument(): array
+    {
+        return [
             'format' => 'saft-process/1',
             'kind' => 'run',
             'key' => 'mahnlauf',
@@ -190,20 +381,6 @@ class ProcessRunsTest extends DuskTestCase
                 ]],
             ],
         ];
-        $definition = ProcessDefinition::query()->create([
-            'app_id' => $this->table()->app_id,
-            'key' => 'mahnlauf',
-            'kind' => 'run',
-            'name' => ['de' => 'Mahnlauf'],
-            'description' => ['de' => 'Mahnt überfällige Rechnungen.'],
-        ]);
-        $version = ProcessVersion::query()->create(['process_definition_id' => $definition->id, 'version' => 1, 'definition' => $document]);
-
-        if ($approve) {
-            app(ProcessApproval::class)->approve($version, $this->admin);
-        }
-
-        return $definition->refresh();
     }
 
     /** Starten und bis zur Vorschau treiben (wie im Startdialog, ohne Browser). */
@@ -214,6 +391,41 @@ class ProcessRunsTest extends DuskTestCase
         app(WorkService::class)->drive(WorkItem::query()->findOrFail($instance->work_item_id));
 
         return $instance->refresh();
+    }
+
+    private function drive(ProcessInstance $instance): ProcessInstance
+    {
+        app(WorkService::class)->drive(WorkItem::query()->findOrFail($instance->refresh()->work_item_id));
+
+        return $instance->refresh();
+    }
+
+    /** Person mit *Eigene Automatisierungen* und Lesen/Ändern der Rechnungen in einer Rolle der App. */
+    private function owner(): User
+    {
+        $role = Role::query()->create(['name' => 'Buchhaltung', 'guard_name' => 'web', 'app_id' => $this->table()->app_id]);
+        $role->givePermissionTo([ProcessPermissions::OWN, DataPermissions::name('rechnungen', 'view'), DataPermissions::name('rechnungen', 'update')]);
+        $owner = $this->activeUser(self::OWNER)->assignRole($role);
+        $owner->update(['name' => 'Eva Eigen']);
+
+        return $owner;
+    }
+
+    private function personal(User $owner): ProcessDefinition
+    {
+        $definition = app(PersonalProcesses::class)->create($owner, (int) $this->table()->app_id, ['de' => 'Mahnen'], null, $this->personalDocument());
+        $definition->update(['is_active' => true]);
+
+        return $definition->refresh();
+    }
+
+    /** @return array<string, mixed> Mahnlauf als persönlicher Lauf: ohne Wirkung, mit Grenze. */
+    private function personalDocument(): array
+    {
+        $document = $this->dunningDocument();
+        unset($document['effect']);
+
+        return [...$document, 'key' => 'mahnen', 'limits' => ['max_records' => 100]];
     }
 
     private function value(string $nummer, string $field): mixed

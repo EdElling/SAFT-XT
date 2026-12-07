@@ -940,6 +940,53 @@ Vous lancez le traitement avec le droit **« Lancer le traitement : <nom> »**. 
 l’administration lors de l’approbation, pas avec les vôtres : une relance peut fixer le niveau de rappel même si vous
 ne pouvez pas modifier les factures autrement.
 
+**Protocole en clair :** Le protocole décrit chaque étape en mots, comme le résumé du traitement, p. ex.
+« Sélectionne des enregistrements … », « Résultat terminé » ou « Désélectionné, non traité », avec l’enregistrement en
+lien et la commande. **« Masquer les entrées internes »** (activé par défaut) masque les lignes de clôture par résultat ;
+le filtre « État » montre p. ex. seulement les erreurs.
+
+**Révoquer :** Une fois un traitement terminé (terminé, échoué ou annulé), **« Révoquer le traitement »** sur sa page
+défait ce qu’il a écrit : les enregistrements créés vont à la corbeille, les enregistrements modifiés retrouvent leurs
+anciennes valeurs depuis le journal des modifications, les enregistrements supprimés reviennent. La confirmation indique
+par table combien d’enregistrements sont concernés. Les enregistrements modifiés entre-temps ou qui ne passent pas les
+contrôles restent et sont signalés ; les messages envoyés et les numéros attribués restent. La révocation s’exécute en
+arrière-plan ; ensuite le traitement est *Révoqué*, avec date et personne. Si des enregistrements sont restés, elle peut
+être répétée. Peut révoquer qui a lancé le traitement ou gère les traitements de l’app ; un traitement personnel,
+seulement la personne à qui il appartient. Sans journal des modifications, pas de révocation.
+
+**Selon le planning :** L’administration peut faire démarrer un traitement à heures fixes (manuel d’administration,
+chapitre 17). Il démarre avec les valeurs par défaut de ses paramètres et sans personne ; « Lancé par » indique
+**Planning**. S’il a un aperçu, il attend en général la confirmation, et qui gère les traitements de l’app reçoit le
+message « Le traitement … attend la confirmation de l’aperçu » avec un lien vers sa page.
+
+### 4.13 Traitements personnels
+
+Avec le droit **« Processus: automatisations personnelles »** dans une app, vous créez des traitements qui
+n’appartiennent qu’à vous, p. ex. un traitement hebdomadaire qui marque vos factures en retard et vous avertit. Un
+traitement personnel travaille toujours **avec vos droits et vos droits sur les lignes**, même selon le planning : il ne
+voit et ne modifie que ce que vous pouvez voir et modifier vous-même. C’est pourquoi il n’a pas besoin d’approbation.
+
+- **Créer :** **« Nouveau traitement personnel »** sous **Automatisation › Traitements** demande l’app, le nom, la
+  description et la définition (JSON) comme dans le manuel d’administration, chapitre 17, mais sans effet déclaré. Tout
+  traitement personnel a besoin d’une **limite** `limits.max_records` (au plus tant d’enregistrements modifiés) et
+  n’envoie des messages qu’à la personne qui l’a lancé (`"to": { "starter": true }`). Une version valide s’applique
+  aussitôt ; une version invalide est enregistrée, mais la précédente reste en vigueur.
+- **Liste :** Vos traitements portent « Personnel · <votre nom> » ; le filtre « Traitements personnels » montre
+  seulement eux ou seulement les traitements pour tous. Les autres ne voient pas vos traitements, sauf qui gère les
+  traitements de l’app (pour l’assistance et pour les arrêter).
+- **Lancer, aperçu, révoquer** comme en 4.12. Vous seul lancez, modifiez, confirmez et révoquez votre traitement.
+- **Planning :** **« Planning »** sur la page du traitement le lance régulièrement : toutes les heures, toutes les
+  N heures, tous les jours, les jours ouvrables ou chaque semaine, avec une heure. La vue montre le planning avec le
+  prochain démarrage ; **« Supprimer le planning »** dans la même boîte de dialogue y met fin. Si le traitement a un
+  aperçu, il attend votre confirmation lorsqu’il démarre selon le planning, et vous recevez un message avec un lien ;
+  si son JSON indique `"schedule": { "preview": "skip" }`, il s’exécute sans confirmation. Si votre compte est
+  désactivé ou s’il vous manque le droit, il ne démarre pas.
+- **Copier :** **« Copier »** crée une copie inactive comme votre traitement personnel, sans planning ni instances.
+- **Désactiver :** Qui gère les traitements de l’app peut **interrompre** et **désactiver** votre traitement, mais pas
+  le modifier ni le lancer ; vous recevez alors un message avec le nom de la personne. Un traitement désactivé ne
+  démarre pas non plus selon le planning ; son planning est suspendu. Réactivez-le sous « Modifier » avec **« Actif »**
+  et réactivez le planning dans la boîte de dialogue **« Planning »**.
+
 ---
 
 ## Annexe A – Types de champs

@@ -1401,7 +1401,23 @@ per language), `effect`, `limits` (`max_records`, `max_notifications`) and `step
   the job to the waiting point); browser `ProcessRunsTest`. A complete example is
   `MusikschuleDemoSeeder::dunningRun()`.
 
-Plugins do not start runs yet; a command `process.start` and scheduled runs come with later stages.
+**Undo, personal runs, schedule (B-142 P1b.1, no. 50, 51).**
+
+- **Undo:** one shared job `UndoWork` with sources (`UndoSource`): `BulkUndo` for the bulk edit, `ProcessUndo` for an
+  instance. `UndoLog` reads the old values per run id from the change log; the instance is the head (`undone_at`,
+  `undone_by`, `undo_result`, status `undone`), not an instance of its own. `ProcessUndo::problem()` says why not
+  (permission, open, already undone, no log, table restored).
+- **Personal runs:** `PersonalProcesses` (`create`, `save`, `copy`), `ProcessValidator::validate(…, personal: true)`
+  (limit `max_records` required, `notify` only to `starter`, no effect), `CommandContext::forPersonal()` – runner and
+  undo act with the owner's permissions and row permissions. `ProcessNotices` reports interventions by the management.
+- **Schedule:** task type `ProcessStartTask` (`process_start`, parameter `definition` = UUID) calls
+  `ProcessService::startScheduled()`; origin `ProcessInstance::SCHEDULE`, a run for everyone without a person, a
+  personal one as a job of its owner. `ProcessSchedule` finds a run's tasks, sets the owner's schedule (`setPersonal`),
+  pauses it when switched off (`pause`) and deletes it with the run. The validator checks `schedule.preview`
+  (`wait` | `skip`), the runner evaluates it at the `preview` block.
+- **Tests:** `ProcessUndoTest`, `PersonalProcessTest`, `ProcessScheduleTest` (also via the web cron).
+
+Plugins do not start runs yet; a command `process.start` comes with a later stage.
 
 **Assistant · Data: runtime (B-051 A1a, no. 51, 53, 56, 57).** SAFT drives the tool loop, not the provider SDK:
 

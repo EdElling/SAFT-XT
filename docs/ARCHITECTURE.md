@@ -970,6 +970,12 @@ no. n".
     are processed and cannot be deselected (decision 06.12.2026). *Why:* The declared effect is the limit of what a
     run may touch, for reading too. Making hits the person cannot see deselectable would mean showing their values;
     hiding them would mean doing something the person does not know about.
+    *Addendum P1b.1* (07.12.2026, EdElling/SAFT-XT-planung#193): A run for everyone also starts by schedule (task
+    type `process_start`, origin `schedule`) with the declared effect and without a person; the approval is checked as
+    at every start. Deviation from PROCESSES.md §8.5: by schedule the preview does not become a `human` step “Approve”
+    (that comes with P3); `schedule.preview` decides instead: `wait` (default) holds the instance and tells the
+    management, `skip` runs through without confirmation. Whoever may control the instance may confirm. *Why:* Without
+    `human` there is no other waiting point; the instance already is the place where confirming happens.
 
 50. **The instance is the header per run ID; one undo work for all** (4 December 2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §7.6; implemented in P1b). Every instance carries the run ID `run`
@@ -979,6 +985,13 @@ no. n".
     stays the header of bulk edits (no. 28, 29); the undo work is shared. *Why:* no. 29 assigned the general header per
     run ID to the run log of B-142; a separate table next to the instance would be a second truth about the same
     execution.
+    *Addendum P1b.1* (07.12.2026, EdElling/SAFT-XT-planung#193): The undo is one shared **work** `UndoWork` with the
+    sources `BulkUndo` and `ProcessUndo` (`UndoSource`, `UndoLog`), not an instance of its own: the run's instance
+    carries the result (`undone_at`, `undone_by`, `undo_result`, status `undone`, migration 129) and can be undone again
+    if records stayed. The undo acts like the run (declared effect or the owner). Supplement to P1a.2: the instance's
+    protocol shows each line in plain text from the summary (`ProcessSummary::stepTexts()`, `ProcessStepsTable`); code
+    and field stay stored, never values. *Why:* An undo instance would need a definition and version that do not exist;
+    the work already has progress, cancelling and restart.
 
 51. **One assistant, two modes: data and design; personal objects belong to the person** (4 December 2026, B-051,
     B-142, AI_AGENTS.md §13, PROCESSES.md §5.4 and §11; implemented from P6). The AI agent has **one runtime**
@@ -1030,6 +1043,18 @@ no. n".
     v0.16.0. Besides the permission, the AI main switch applies. Deviation: old sessions are not deleted by a task of
     their own but by the system task of the help conversations with the same period (renamed “Clean up help
     conversations and assistant sessions”).
+    *Addendum P1b.1* (07.12.2026, EdElling/SAFT-XT-planung#193): Personal runs are implemented, still without the
+    assistant: permission `processes.own` (*Processes: own automations*, migration 130), `PersonalProcesses` (create,
+    save, copy), checker in mode `personal` (limit `max_records` required, `notify` only to `starter`, no effect), runner
+    and undo with `CommandContext::forPersonal()`, schedule via `ProcessSchedule` (action “Schedule” of the owner
+    without `tasks.*`; paused when switched off, deleted with the run). Deviations: (1) Saving a transient definition as
+    a personal one (“save for me”) follows only with the assistant (P6a.1); the saving path `PersonalProcesses` exists.
+    (2) There are no notifications to the outside yet; `notify` goes only to the person who started the run.
+    (3) Decision 5 (07.12.2026): whoever manages the app's runs sees personal runs (JSON, instances, protocol), may
+    cancel, switch off and copy them, and the owner is told (`ProcessNotices`); only the owner may change, start,
+    confirm and undo. If the owner's account is deactivated or the permission is missing, a scheduled start is skipped
+    with a reason. *Why:* Support and an emergency stop need sight and switching off; changing would mean acting in the
+    owner's name.
 
 52. **One selection language: the formula condition, pre-filter in the database, post-filter in PHP** (4 December
     2026, B-142, PROCESSES.md question 22, FORMULA_SPEC §16; implemented in P1a). Wherever a **set** of records is

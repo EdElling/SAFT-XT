@@ -1296,6 +1296,7 @@ foreign key). For large connected tables the source field should have an index i
 | Back up database (system) | include files from file fields (default on) | backup like `php artisan db:backup` to `storage/backups`, the files from file fields as a ZIP alongside (only if they are stored on the server); if it fails, the run names the reason and the bell notifies the super admins; default daily 02:30 |
 | Clean up backups (system) | keep backups (days, default 14); always keep at least (default 3) | deletes older backups in `storage/backups` (a backup and its ZIP count as one), the newest always stay; default daily 02:45 |
 | Back up app | app (empty: all active apps); include files (default on); always keep at least (default 7); keep backups (days, default 30) | backs up the data of each app separately to `storage/backups/apps` ([backups per app](#15-apps-business-applications)); during the backup the app is read-only; if it is locked or an import or another writing job is running there, it is skipped and backed up at the next run; by default one task for all apps, daily 02:50, which can be changed and deleted |
+| Start process | Run (the app's runs for everyone; personal runs are scheduled by their owner on the run itself) | starts the run with the defaults of its parameters, a run for everyone without a person, with its approval; skipped if the run is switched off, an instance is already open or, for a personal run, the owner's account is deactivated or the owner lacks the permission; belongs to the run's app ([chapter 17](#17-runs-automation)) |
 | Clean up files (system) | – | deletes orphaned files from file fields: uploads from cancelled forms, files of records that no longer exist and files without entry – each only after 24 hours; the run only names missing files; default daily 03:00 |
 | Reset app data (system) | apps (the installed demo apps, with the name of their app); back up first (default on) | deletes the **data** of the chosen apps and reloads the delivered state – tables, menus, reports and permissions stay; attached files of the demo tables are deleted (backed up first). For public demos; delivered switched off and only effective if the server allows it with `DEMO_RESET=true` (otherwise "skipped"); default daily 04:00 |
 
@@ -2346,6 +2347,52 @@ step the command, the duration and, on errors, a code with the field, but no val
 Processing runs as the **job “Run”** (Administration › Operations › Jobs): without a queue worker, as long as the
 page is open or the scheduler runs ([chapter 12](#12-scheduled-tasks)).
 
+### Undo and protocol
+
+A finished run (done, failed, cancelled) can be **undone** on the instance page: the undo reads the old values from the
+change log as for a bulk edit, moves created records to the recycle bin and restores deleted ones. Records changed
+since, or that fail the checks, stay and are reported; sent notifications and assigned numbers stay. It runs as the job
+“Undo” with the same rights as the run (declared effect or the owner) and can be repeated if records stayed. Whoever
+may control the instance may undo it; without a change log (`ACTIVITYLOG_ENABLED=false`) or after a
+[restore](#15-apps-business-applications) of an affected table there is no undo. The instance's **protocol** shows each
+step in words from the summary, with record and command; the code stands small below.
+
+### Personal runs
+
+With the app permission **Processes: own automations**, users create their own runs
+([User guide 4.13](USER_GUIDE.md#413-personal-runs)). A personal run belongs to one person, needs no approval and no
+declared effect, but always works with that person's table and row permissions, also by schedule. The checker requires
+a limit `limits.max_records` and notifications only to the person who started it.
+
+Whoever has **Processes: manage** sees the app's personal runs (list with “Personal · name”, JSON, instances and
+protocol), may **cancel** and **switch them off** – the owner then gets a notification – and **copy** them: as a draft
+for everyone (needs effect and approval) or as their own personal run. Only the owner may change, start, confirm and
+undo. A copy is inactive, without schedule and instances; the change log names its origin.
+
+### Schedule
+
+The task type **Start process** ([chapter 12](#12-scheduled-tasks)) starts a run at fixed times, with the defaults of
+its parameters; a required parameter without a default makes the run fail. You schedule a **run for everyone** under
+*Scheduled tasks › New* (permission *Scheduled tasks: create* in the app); it starts without a person with its
+approval, which is checked as at every start. Its owner schedules a **personal run** with **“Schedule”** on the
+definition, without permissions for scheduled tasks; the task also appears in the list of scheduled tasks. The view of
+a run shows each such task under “Schedule” with the next start.
+
+If the run has a preview, `schedule.preview` in the JSON decides:
+
+```json
+"schedule": { "preview": "wait" }
+```
+
+- **`wait`** (default if missing): the instance waits; whoever manages the app's runs, or the owner, gets the
+  notification “Run … is waiting for the preview to be confirmed” and confirms on the instance page.
+- **`skip`:** the run runs through without confirmation; the protocol notes “Preview skipped”.
+
+A start is skipped (with a reason in the task's run log) if the run is switched off, an instance is already open or,
+for a personal run, the owner's account is deactivated or the owner lacks *Processes: own automations*. Switching off pauses
+the schedule, deleting the run deletes its tasks. The scheduler or web cron drives the work of a scheduled run at its
+next call.
+
 ## Appendix A – Permissions at a glance
 
 All permissions, grouped by topic, with the label shown when editing a [role](#2-roles-and-permissions). Users receive
@@ -2382,6 +2429,7 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Documents: send | send created documents by email (app permission, in addition to *Documents: generate*; granted to nobody after installation) |
 | Documents: generate | create and download documents from templates (app permission, plus read permission on the table; storing in a file field also needs the edit permission, removing created documents the delete permission) |
 | Processes: manage | create, change, approve, delete and start an app's runs and control all their instances (app permission, see [chapter 17](#17-runs-automation)) |
+| Processes: own automations | create, start, schedule and undo personal runs in the app; they run with one's own permissions (app permission, see [chapter 17](#17-runs-automation)) |
 | Start run: <name> | start this run and control one's own instances (app permission, created with the run) |
 | Menus: view / create / edit / delete | maintain the menu tree (groups, entries, order, permissions of entries) |
 | Apps: view | open the “Apps” page and the data model per app |

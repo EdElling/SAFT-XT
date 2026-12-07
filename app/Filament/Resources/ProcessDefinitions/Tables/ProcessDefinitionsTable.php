@@ -106,7 +106,10 @@ class ProcessDefinitionsTable
     {
         $latest = $record->latestVersion();
 
-        return $latest === null ? '–' : $latest->version.($latest->isApproved() ? '' : ' ('.__('processes.ui.versions.draft_short').')');
+        // Persönliche Läufe haben keine Freigabe: Entwurf ist, was (noch) nicht gilt.
+        $applies = $record->isPersonal() ? $latest?->version === $record->current_version : $latest?->isApproved();
+
+        return $latest === null ? '–' : $latest->version.($applies ? '' : ' ('.__('processes.ui.versions.draft_short').')');
     }
 
     /** Letzte Instanz, die die Person sehen darf. */

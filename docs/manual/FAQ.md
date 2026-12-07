@@ -413,6 +413,28 @@ does” in the start dialog, the exact condition in the run's summary. Hits are 
 afterwards is included only at the next start; if a hit was changed between preview and processing, the run does not
 process it and the protocol says “The record was changed since the preview.”
 
+### How do I undo a run?
+
+On the page of the finished run, **“Undo”** reverses what it wrote: created records go to the recycle bin, changed ones
+get their old values, deleted ones come back. What someone has changed since stays and is reported; sent notifications
+and assigned numbers stay. If it is still running, cancel it first. See [User guide 4.12](USER_GUIDE.md#412-starting-runs).
+
+### My personal run no longer starts by schedule.
+
+- It is **switched off** (you got a notification saying who did it): set “Active” again under “Edit” and activate the
+  schedule again in the **“Schedule”** dialog.
+- You lack the permission **“Processes: own automations”** or your account is deactivated: the task is skipped with
+  this reason.
+- An instance is still **open**, e.g. it is waiting for you to confirm the preview: confirm or cancel it.
+
+See [User guide 4.13](USER_GUIDE.md#413-personal-runs).
+
+### Why does a run started by schedule wait instead of running through?
+
+If a run has a preview, it waits for a confirmation even when started by schedule; the notification “Run … is waiting
+for the preview to be confirmed” leads to its page. To run through without confirmation, its JSON says
+`"schedule": { "preview": "skip" }`. See [Administrator guide, chapter 17](ADMIN_GUIDE.md#17-runs-automation).
+
 ## Backup and restore
 
 ### When saving, SAFT says the app is being backed up.

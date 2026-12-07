@@ -1347,6 +1347,7 @@ deren **Parameter** und einen **Zeitplan**:
 | Datenbank sichern (System) | Dateien aus Dateifeldern mitsichern (Vorgabe an) | Sicherung wie `php artisan db:backup` nach `storage/backups`, die Dateien aus Dateifeldern als ZIP daneben (nur wenn sie auf dem Server liegen); scheitert sie, nennt der Lauf den Grund und die Glocke meldet es den Super-Admins; Vorgabe täglich 02:30 |
 | Sicherungen aufräumen (System) | Sicherungen aufbewahren (Tage, Vorgabe 14); mindestens behalten (Vorgabe 3) | löscht ältere Sicherungen in `storage/backups` (eine Sicherung und ihr ZIP zählen als eine), die neuesten bleiben immer; Vorgabe täglich 02:45 |
 | App sichern | App (leer: alle aktiven Apps); Dateien mitsichern (Vorgabe an); mindestens behalten (Vorgabe 7); Sicherungen aufbewahren (Tage, Vorgabe 30) | sichert die Daten jeder App einzeln nach `storage/backups/apps` ([Sicherungen je App](#15-apps-fachanwendungen)); während der Sicherung ist die App nur lesbar; ist sie gesperrt oder läuft dort ein Import oder eine andere schreibende Arbeit, wird sie übersprungen und beim nächsten Termin gesichert; ab Werk eine Aufgabe für alle Apps, täglich 02:50, die sich ändern und löschen lässt |
+| Prozess starten | Lauf (Läufe für alle der App; persönliche Läufe plant ihre Eigentümerin am Lauf selbst) | startet den Lauf mit den Vorgaben seiner Parameter, ein Lauf für alle ohne Person mit seiner Freigabe; übersprungen, wenn der Lauf abgeschaltet ist, schon eine Instanz offen ist oder bei einem persönlichen Lauf das Konto der Eigentümerin deaktiviert ist oder ihr das Recht fehlt; gehört zur App des Laufs ([Kapitel 17](#17-läufe-automatisierung)) |
 | Dateien aufräumen (System) | – | löscht verwaiste Dateien aus Dateifeldern: Uploads aus abgebrochenen Formularen, Dateien von Datensätzen, die es nicht mehr gibt, und Dateien ohne Eintrag – jeweils erst nach 24 Stunden; fehlende Dateien nennt der Lauf nur; Vorgabe täglich 03:00 |
 | App-Daten zurücksetzen (System) | Apps (die installierten Demo-Apps, mit dem Namen ihrer App); vorher sichern (Vorgabe an) | löscht die **Daten** der gewählten Apps und lädt den Auslieferungsstand neu – Tabellen, Menüs, Auswertungen und Rechte bleiben; angehängte Dateien der Demo-Tabellen werden gelöscht (vorher mitgesichert). Für öffentliche Demos; ausgeliefert ausgeschaltet und nur wirksam, wenn der Server es mit `DEMO_RESET=true` erlaubt (sonst „übersprungen“); Vorgabe täglich 04:00 |
 
@@ -2427,6 +2428,55 @@ einen Code mit Feld, aber keine Werte.
 Die Verarbeitung läuft als **Arbeit „Lauf“** (Administration › Betrieb › Arbeiten): ohne Queue-Worker, solange die
 Seite offen ist oder der Scheduler läuft ([Kapitel 12](#12-geplante-aufgaben)).
 
+### Rücknahme und Protokoll
+
+Ein beendeter Lauf (fertig, fehlgeschlagen, abgebrochen) lässt sich auf der Seite der Instanz **zurücknehmen**: Die
+Rücknahme liest die alten Werte aus dem Änderungsprotokoll wie bei der Sammeländerung, legt angelegte Datensätze in den
+Papierkorb und stellt gelöschte wieder her. Datensätze, die seither geändert wurden oder die Prüfungen nicht bestehen,
+bleiben und werden gemeldet; versandte Mitteilungen und vergebene Nummern bleiben. Sie läuft als Arbeit „Rücknahme“
+mit denselben Rechten wie der Lauf (deklarierte Wirkung bzw. die Eigentümerin) und lässt sich wiederholen, wenn
+Datensätze stehen blieben. Zurücknehmen darf, wer die Instanz steuern darf; ohne Änderungsprotokoll
+(`ACTIVITYLOG_ENABLED=false`) oder nach einer [Wiederherstellung](#15-apps-fachanwendungen) einer betroffenen Tabelle
+ist keine Rücknahme möglich. Das **Protokoll** der Instanz zeigt jeden Schritt in Worten aus der Zusammenfassung, mit
+Datensatz und Befehl; der Code steht klein darunter.
+
+### Persönliche Läufe
+
+Mit dem App-Recht **Prozesse: eigene Automatisierungen** legen Anwenderinnen und Anwender eigene Läufe an
+([Anwenderhandbuch 4.13](USER_GUIDE.de.md#413-persönliche-läufe)). Ein persönlicher Lauf gehört einer Person, braucht
+keine Freigabe und keine deklarierte Wirkung, arbeitet aber immer mit den Tabellen- und Zeilenrechten dieser Person,
+auch nach Zeitplan. Der Prüfer verlangt eine Grenze `limits.max_records` und Mitteilungen nur an die startende Person.
+
+Wer **Prozesse: verwalten** hat, sieht die persönlichen Läufe der App (Liste mit „Persönlich · Name“, JSON, Instanzen
+und Protokoll), darf sie **abbrechen** und **abschalten** – die Eigentümerin bekommt dann eine Mitteilung – und
+**kopieren**: als Entwurf für alle (braucht Wirkung und Freigabe) oder als eigenen persönlichen Lauf. Ändern, starten,
+bestätigen und zurücknehmen darf nur die Eigentümerin. Eine Kopie ist inaktiv, ohne Zeitplan und Instanzen; das
+Änderungsprotokoll nennt die Herkunft.
+
+### Zeitplan
+
+Die Aufgabenart **Prozess starten** ([Kapitel 12](#12-geplante-aufgaben)) startet einen Lauf zu festen Zeiten, mit den
+Vorgaben seiner Parameter; ein Pflichtparameter ohne Vorgabe lässt den Lauf fehlschlagen. Einen **Lauf für alle** planen
+Sie unter *Geplante Aufgaben › Neu* (Recht *Geplante Aufgaben: anlegen* in der App); er startet ohne Person mit seiner
+Freigabe, die wie bei jedem Start geprüft wird. Einen **persönlichen Lauf** plant seine Eigentümerin mit **„Zeitplan“**
+an der Definition, ohne Rechte für geplante Aufgaben; die Aufgabe erscheint auch in der Liste der geplanten Aufgaben.
+Die Ansicht eines Laufs zeigt unter „Zeitplan“ jede solche Aufgabe mit dem nächsten Start.
+
+Hat der Lauf eine Vorschau, entscheidet `schedule.preview` im JSON:
+
+```json
+"schedule": { "preview": "wait" }
+```
+
+- **`wait`** (Vorgabe ohne Angabe): Die Instanz wartet; wer die Läufe der App verwaltet bzw. die Eigentümerin bekommt
+  die Mitteilung „Lauf … wartet auf die Bestätigung der Vorschau“ und bestätigt auf der Seite der Instanz.
+- **`skip`:** Der Lauf läuft ohne Bestätigung durch; das Protokoll vermerkt „Vorschau übersprungen“.
+
+Übersprungen (mit Begründung im Laufprotokoll der Aufgabe) wird ein Start, wenn der Lauf abgeschaltet ist, schon eine
+Instanz offen ist oder bei einem persönlichen Lauf das Konto der Eigentümerin deaktiviert ist oder ihr *Prozesse: eigene
+Automatisierungen* fehlt. Abschalten lässt den Zeitplan ruhen, Löschen des Laufs löscht seine Aufgaben. Die Arbeit
+eines Laufs nach Zeitplan treibt der Scheduler bzw. Web-Cron beim nächsten Aufruf.
+
 ## Anhang A – Rechte im Überblick
 
 Alle Rechte, nach Themen gruppiert, mit der Bezeichnung, wie sie beim Bearbeiten einer [Rolle](#2-rollen-und-rechte)
@@ -2463,6 +2513,7 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | Dokumente: versenden | erstellte Dokumente per E-Mail senden (App-Recht, zusätzlich zu *Dokumente: erzeugen*; nach der Installation niemandem vergeben) |
 | Dokumente: erzeugen | Dokumente aus Vorlagen erstellen und herunterladen (App-Recht, dazu Leserecht auf die Tabelle; Ablegen im Dateifeld braucht zusätzlich das Bearbeiten-Recht, erstellte Dokumente entfernen das Lösch-Recht) |
 | Prozesse: verwalten | Läufe einer App anlegen, ändern, freigeben, löschen, starten und alle ihre Instanzen steuern (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung)) |
+| Prozesse: eigene Automatisierungen | persönliche Läufe in der App anlegen, starten, planen und zurücknehmen; sie laufen mit den eigenen Rechten (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung)) |
 | Lauf starten: <Name> | diesen Lauf starten und die eigenen Instanzen steuern (App-Recht, entsteht mit dem Lauf) |
 | Menüs: anzeigen / anlegen / bearbeiten / löschen | den Menübaum pflegen (Gruppen, Einträge, Reihenfolge, Rechte der Einträge) |
 | Apps: anzeigen | Seite „Apps“ und Datenmodell je App öffnen |

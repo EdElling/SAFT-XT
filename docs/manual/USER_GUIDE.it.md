@@ -891,6 +891,54 @@ Avviate l’elaborazione con il diritto **«Avviare l’elaborazione: <nome>»**
 dall’amministrazione all’approvazione, non con i vostri: i solleciti possono impostare il livello di sollecito anche se
 altrimenti non potete modificare le fatture.
 
+**Protocollo in chiaro:** Il protocollo descrive ogni passo a parole, come il riepilogo dell’elaborazione, ad es.
+«Seleziona record …», «Risultato concluso» o «Deselezionato, non elaborato», con il record come link e il comando.
+**«Nascondi le voci interne»** (attivo per impostazione predefinita) nasconde le righe di chiusura per risultato; il
+filtro «Stato» mostra ad es. solo gli errori.
+
+**Revocare:** Quando un’elaborazione è terminata (conclusa, non riuscita o annullata), **«Revoca elaborazione»** sulla
+sua pagina annulla ciò che ha scritto: i record creati vanno nel cestino, quelli modificati riprendono i valori
+precedenti dal registro delle modifiche, quelli eliminati tornano. La conferma indica per tabella quanti record sono
+interessati. I record modificati nel frattempo o che non superano i controlli restano e vengono segnalati; i messaggi
+inviati e i numeri assegnati restano. La revoca si svolge in background; poi l’elaborazione è *Revocato*, con data e
+persona. Se alcuni record sono rimasti, può essere ripetuta. Può revocare chi ha avviato l’elaborazione o gestisce le
+elaborazioni dell’app; un’elaborazione personale solo la persona a cui appartiene. Senza registro delle modifiche non c’è
+revoca.
+
+**Secondo la pianificazione:** L’amministrazione può far avviare un’elaborazione a orari fissi (manuale di
+amministrazione, capitolo 17). Si avvia con i valori predefiniti dei suoi parametri e senza persona; «Avviata da»
+indica **Pianificazione**. Se ha un’anteprima, di regola attende la conferma, e chi gestisce le elaborazioni dell’app
+riceve il messaggio «L’elaborazione … attende la conferma dell’anteprima» con un link alla sua pagina.
+
+### 4.13 Elaborazioni personali
+
+Con il diritto **«Processi: automazioni personali»** in un’app create elaborazioni che appartengono solo a voi, ad es.
+un’elaborazione settimanale che contrassegna le vostre fatture scadute e vi avvisa. Un’elaborazione personale lavora
+sempre **con i vostri diritti e i vostri diritti sulle righe**, anche secondo la pianificazione: vede e modifica solo
+ciò che potete vedere e modificare voi stessi. Per questo non richiede approvazione.
+
+- **Creare:** **«Nuova elaborazione personale»** in **Automazione › Elaborazioni** chiede app, nome, descrizione e la
+  definizione (JSON) come nel manuale di amministrazione, capitolo 17, ma senza effetto dichiarato. Ogni elaborazione
+  personale richiede un **limite** `limits.max_records` (al massimo tanti record modificati) e invia messaggi solo alla
+  persona che l’ha avviata (`"to": { "starter": true }`). Una versione valida vale subito; una non valida viene salvata,
+  ma resta in vigore la precedente.
+- **Elenco:** Le vostre elaborazioni portano «Personale · <vostro nome>»; il filtro «Elaborazioni personali» mostra solo
+  queste o solo le elaborazioni per tutti. Gli altri non vedono le vostre elaborazioni, tranne chi gestisce le
+  elaborazioni dell’app (per l’assistenza e per fermarle).
+- **Avviare, anteprima, revocare** come in 4.12. Solo voi avviate, modificate, confermate e revocate la vostra
+  elaborazione.
+- **Pianificazione:** **«Pianificazione»** sulla pagina dell’elaborazione la avvia regolarmente: ogni ora, ogni N ore,
+  ogni giorno, nei giorni feriali o ogni settimana, con un orario. La vista mostra la pianificazione con il prossimo
+  avvio; **«Rimuovi pianificazione»** nella stessa finestra la termina. Se l’elaborazione ha un’anteprima, secondo la
+  pianificazione attende la vostra conferma, e ricevete un messaggio con un link; se il suo JSON indica
+  `"schedule": { "preview": "skip" }`, prosegue senza conferma. Se il vostro account è disattivato o vi manca il
+  diritto, non si avvia.
+- **Copiare:** **«Copia»** crea una copia inattiva come vostra elaborazione personale, senza pianificazione né istanze.
+- **Disattivare:** Chi gestisce le elaborazioni dell’app può **interrompere** e **disattivare** la vostra elaborazione,
+  ma non modificarla né avviarla; ricevete allora un messaggio con il nome della persona. Un’elaborazione disattivata
+  non si avvia nemmeno secondo la pianificazione; la sua pianificazione è sospesa. Riattivatela in «Modifica» con
+  **«Attiva»** e riattivate la pianificazione nella finestra **«Pianificazione»**.
+
 ---
 
 ## Allegato A – Tipi di campo

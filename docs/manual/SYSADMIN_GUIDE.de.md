@@ -341,6 +341,11 @@ dafür steht die letzte Bedienung zusätzlich im verschlüsselten Cookie `saft_a
 Firewall müssen die Routen `session/idle` und `session/activity` erreichbar sein. Eine neue `.env`-Variable gibt es
 nicht.
 
+**Läufe nach Zeitplan:** Die Aufgabe „Prozess starten“ startet einen Lauf nur; seine Verarbeitung ist eine Arbeit,
+die der nächste Aufruf des Schedulers bzw. Web-Cron übernimmt (nach `WORK_TAKEOVER_SECONDS`, falls keine offene Seite
+sie treibt). Bei einem Intervall von einer Minute ist ein Lauf so eine bis zwei Minuten nach dem Termin fertig, bei
+gröberen Intervallen entsprechend später.
+
 ## 5. KI-Funktionen
 
 Die KI-Assistenten für Auswertungen, Tabellen und Dokumentvorlagen (siehe [Administratorhandbuch, Kapitel 13](ADMIN_GUIDE.de.md#13-ki-funktionen))

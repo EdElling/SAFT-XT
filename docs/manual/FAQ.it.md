@@ -428,6 +428,29 @@ sono congelati all’avvio: un record modificato in seguito entra solo al prossi
 modificato tra anteprima ed elaborazione, questa non lo elabora e il protocollo indica «Il record è stato modificato
 dopo l’anteprima.»
 
+### Come annullo gli effetti di un’elaborazione?
+
+Sulla pagina dell’elaborazione terminata, **«Revoca elaborazione»** annulla ciò che ha scritto: i record creati vanno nel
+cestino, quelli modificati riprendono i valori precedenti, quelli eliminati tornano. Ciò che qualcuno ha modificato nel
+frattempo resta e viene segnalato; i messaggi inviati e i numeri assegnati restano. Se è ancora in corso, interrompetela
+prima. Vedere [manuale d’uso 4.12](USER_GUIDE.it.md#412-avviare-elaborazioni).
+
+### La mia elaborazione personale non si avvia più secondo la pianificazione.
+
+- È **disattivata** (avete ricevuto un messaggio con chi l’ha fatto): reimpostate «Attiva» in «Modifica» e riattivate la
+  pianificazione nella finestra **«Pianificazione»**.
+- Vi manca il diritto **«Processi: automazioni personali»** o il vostro account è disattivato: l’attività viene saltata
+  con questo motivo.
+- Un’istanza è ancora **aperta**, ad es. attende la vostra conferma dell’anteprima: confermatela o interrompetela.
+
+Vedere [manuale d’uso 4.13](USER_GUIDE.it.md#413-elaborazioni-personali).
+
+### Perché un’elaborazione avviata secondo la pianificazione attende invece di proseguire?
+
+Se un’elaborazione ha un’anteprima, attende una conferma anche quando si avvia secondo la pianificazione; il messaggio
+«L’elaborazione … attende la conferma dell’anteprima» porta alla sua pagina. Per proseguire senza conferma, il suo JSON
+indica `"schedule": { "preview": "skip" }`. Vedere [manuale di amministrazione, capitolo 17](ADMIN_GUIDE.it.md#17-elaborazioni-automazione).
+
 ## Backup e ripristino
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.

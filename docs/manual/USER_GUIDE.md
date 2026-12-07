@@ -844,6 +844,48 @@ same time.
 You start the run with the permission **“Start run: <name>”**. It works with the rights the administration fixed when
 approving it, not with yours: a dunning run can set the reminder level even if you may not otherwise edit invoices.
 
+**Protocol in plain text:** The protocol describes each step in words, like the run's summary, e.g. “Selects records
+…”, “Hit finished” or “Deselected, not processed”, with the record as a link and the command. **“Hide internal
+entries”** (on by default) hides the closing lines per hit; the filter “Status” shows e.g. only the errors.
+
+**Undo:** Once a run has ended (done, failed or cancelled), **“Undo”** on its page reverses what it wrote: created
+records go to the recycle bin, changed ones get their old values from the change log, deleted ones come back. The
+confirmation shows per table how many records are affected. Records that someone has changed since, or that fail the
+checks, stay and are reported; sent notifications and assigned numbers stay. The undo runs in the background; afterwards
+the run shows *Undone*, with time and person. If records stayed, it can be repeated. Whoever started the run or manages
+the app's runs may undo it; a personal run only the person who owns it. Without a change log there is no undo.
+
+**By schedule:** The administration can have a run start at fixed times (Administrator guide, chapter 17). It starts
+with the defaults of its parameters and without a person; “Started by” shows **Schedule**. If it has a preview, it
+usually waits for confirmation, and whoever manages the app's runs gets the notification “Run … is waiting for the
+preview to be confirmed” with a link to its page.
+
+### 4.13 Personal runs
+
+With the permission **“Processes: own automations”** in an app you create runs that belong only to you, e.g. a weekly
+run that marks your overdue invoices and notifies you. A personal run always works **with your permissions and row
+permissions**, also by schedule: it sees and changes only what you may see and change yourself. That is why it needs no
+approval.
+
+- **Create:** **“New personal run”** under **Automation › Runs** asks for app, name, description and the definition
+  (JSON) as in the Administrator guide, chapter 17, but without a declared effect. Every personal run needs a **limit**
+  `limits.max_records` (at most so many changed records) and sends notifications only to the person who started it
+  (`"to": { "starter": true }`). A valid version applies at once; an invalid one is saved, but the previous one stays in
+  force.
+- **List:** Your runs carry “Personal · <your name>”; the filter “Personal runs” shows only them or only the runs for
+  everyone. Others do not see your runs, except whoever manages the app's runs (for support and to stop them).
+- **Start, preview, undo** as in 4.12. Only you start, change, confirm and undo your run.
+- **Schedule:** **“Schedule”** on the run's page starts it regularly: hourly, every N hours, daily, on weekdays or
+  weekly, with a time. The view shows the schedule with the next start; **“Remove schedule”** in the same dialog ends
+  it. If the run has a preview, it waits for your confirmation when started by schedule, and you get a notification
+  with a link; if its JSON says `"schedule": { "preview": "skip" }`, it runs through without confirmation. If your
+  account is deactivated or you lack the permission, it does not start.
+- **Copy:** **“Copy”** creates an inactive copy as your personal run, without schedule and instances.
+- **Switch off:** Whoever manages the app's runs can **cancel** and **switch off** your run, but not change or start
+  it; you then get a notification with the person's name. A run that is switched off does not start by schedule
+  either; its schedule is paused. Switch it back on under “Edit” with **“Active”** and activate the schedule again in
+  the **“Schedule”** dialog.
+
 ---
 
 ## Appendix A – Field types

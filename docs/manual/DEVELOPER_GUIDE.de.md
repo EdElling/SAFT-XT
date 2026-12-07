@@ -1427,7 +1427,23 @@ sortierten Schlüsseln); der Schlüssel ist nach dem Anlegen fest, weil daraus d
   Arbeit bis zum Wartepunkt); Browser `ProcessRunsTest`. Ein vollständiges Beispiel ist
   `MusikschuleDemoSeeder::dunningRun()`.
 
-Plugins starten Läufe noch nicht; ein Befehl `process.start` und Läufe aus dem Zeitplan kommen mit späteren Etappen.
+**Rücknahme, persönliche Läufe, Zeitplan (B-142 P1b.1, Nr. 50, 51).**
+
+- **Rücknahme:** eine gemeinsame Arbeit `UndoWork` mit Quellen (`UndoSource`): `BulkUndo` für die Sammeländerung,
+  `ProcessUndo` für eine Instanz. `UndoLog` liest die alten Werte je Kennung aus dem Änderungsprotokoll; die Instanz
+  ist der Kopf (`undone_at`, `undone_by`, `undo_result`, Zustand `undone`), keine eigene Instanz. `ProcessUndo::problem()`
+  nennt, warum nicht (Recht, offen, schon zurückgenommen, ohne Protokoll, Tabelle wiederhergestellt).
+- **Persönliche Läufe:** `PersonalProcesses` (`create`, `save`, `copy`), `ProcessValidator::validate(…, personal: true)`
+  (Grenze `max_records` Pflicht, `notify` nur an `starter`, keine Wirkung), `CommandContext::forPersonal()` – Runner und
+  Rücknahme handeln mit den Rechten und Zeilenrechten der Eigentümerin. `ProcessNotices` meldet Eingriffe der Verwaltung.
+- **Zeitplan:** Aufgabenart `ProcessStartTask` (`process_start`, Parameter `definition` = UUID) ruft
+  `ProcessService::startScheduled()`; Herkunft `ProcessInstance::SCHEDULE`, ein Lauf für alle ohne Person, ein
+  persönlicher als Arbeit der Eigentümerin. `ProcessSchedule` findet die Aufgaben eines Laufs, setzt den Zeitplan der
+  Eigentümerin (`setPersonal`), lässt ihn beim Abschalten ruhen (`pause`) und löscht ihn mit dem Lauf. `schedule.preview`
+  (`wait` | `skip`) prüft der Validator, der Runner wertet es am Block `preview` aus.
+- **Tests:** `ProcessUndoTest`, `PersonalProcessTest`, `ProcessScheduleTest` (auch über den Web-Cron).
+
+Plugins starten Läufe noch nicht; ein Befehl `process.start` kommt mit einer späteren Etappe.
 
 **Assistent · Daten: Laufzeit (B-051 A1a, Nr. 51, 53, 56, 57).** Der Werkzeug-Kreislauf liegt bei SAFT, nicht beim
 Anbieter-SDK:

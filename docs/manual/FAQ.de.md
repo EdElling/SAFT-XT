@@ -428,6 +428,30 @@ Ein Datensatz, der danach geändert wird, kommt erst beim nächsten Start dazu; 
 Verarbeitung geändert, verarbeitet der Lauf ihn nicht und nennt im Protokoll „Der Datensatz wurde seit der Vorschau
 geändert.“
 
+### Wie mache ich einen Lauf rückgängig?
+
+Auf der Seite des beendeten Laufs nimmt **„Zurücknehmen“** zurück, was er geschrieben hat: Angelegte Datensätze gehen in
+den Papierkorb, geänderte bekommen ihre alten Werte, gelöschte kommen zurück. Was seither jemand geändert hat, bleibt
+und wird gemeldet; versandte Mitteilungen und vergebene Nummern bleiben. Läuft er noch, brechen Sie ihn zuerst ab.
+Siehe [Anwenderhandbuch 4.12](USER_GUIDE.de.md#412-läufe-starten).
+
+### Mein persönlicher Lauf startet nicht mehr nach Zeitplan.
+
+- Er ist **abgeschaltet** (Sie haben eine Mitteilung bekommen, wer es war): unter „Bearbeiten“ wieder „Aktiv“ setzen
+  und im Dialog **„Zeitplan“** den Zeitplan wieder aktivieren.
+- Ihnen fehlt das Recht **„Prozesse: eigene Automatisierungen“** oder Ihr Konto ist deaktiviert: Die Aufgabe wird mit
+  dieser Begründung übersprungen.
+- Eine Instanz ist noch **offen**, z. B. wartet sie auf Ihre Bestätigung der Vorschau: Bestätigen oder abbrechen Sie
+  sie.
+
+Siehe [Anwenderhandbuch 4.13](USER_GUIDE.de.md#413-persönliche-läufe).
+
+### Warum wartet ein Lauf nach Zeitplan, statt durchzulaufen?
+
+Hat ein Lauf eine Vorschau, wartet er auch nach Zeitplan auf eine Bestätigung; die Mitteilung „Lauf … wartet auf die
+Bestätigung der Vorschau“ führt zu seiner Seite. Soll er ohne Bestätigung durchlaufen, steht in seinem JSON
+`"schedule": { "preview": "skip" }`. Siehe [Administratorhandbuch, Kapitel 17](ADMIN_GUIDE.de.md#17-läufe-automatisierung).
+
 ## Sicherung und Wiederherstellung
 
 ### Beim Speichern meldet SAFT, die App werde gerade gesichert.
