@@ -983,7 +983,7 @@ La page comporte cinq onglets : **Général**, **Langues**, **Assistants IA**, *
 après l’enregistrement et figure dans l’adresse (p. ex. `…/app-settings?tab=mail`), de sorte qu’un lien ou le
 rechargement de la page le rouvre. Si une saisie est erronée, l’onglet contenant l’erreur s’ouvre.
 
-**Général :** nom affiché, logo et jeu de couleurs.
+**Général :** nom affiché, logo, jeu de couleurs et délai d’attente des traitements.
 
 | Réglage | Signification |
 |---|---|
@@ -991,6 +991,8 @@ rechargement de la page le rouvre. Si une saisie est erronée, l’onglet conten
 | **Logo** | Affiché à côté du nom dans l’en-tête et sur la page de connexion. PNG, JPG ou WebP, 1 Mo au plus, idéalement carré ; SVG n’est pas admis (peut contenir des scripts). Sans logo propre, SAFT affiche la goutte de jus. Le supprimer rétablit la goutte de jus. La page « À propos de SAFT XT » montre toujours le logo SAFT |
 | **Utiliser aussi le logo comme icône dans l’onglet du navigateur** | Désactivé par défaut : l’onglet garde la goutte de jus |
 | **Jeu de couleurs** | couleur principale pour tous : **Indigo** (par défaut), **Rouge (HfH)**, **Vert** ou **Gris**. Colore les boutons, les entrées de menu actives, les liens et le marquage de la ligne sélectionnée ; le fond, la police et la mise en page restent. S’applique dès l’enregistrement |
+| **Traitements : délai d’attente en heures** | 24 par défaut, de 1 à 720. Une instance d’un [traitement](#17-traitements-automatisation) peut attendre la confirmation de son aperçu ou rester suspendue aussi longtemps ; ensuite, elle expire (voir là). Un traitement peut avoir son propre délai avec `limits.expire_hours`. S’applique aux instances qui se mettent en attente après l’enregistrement |
+| **Traitements : avertir aussi la gestion de l’app** | Désactivé par défaut : la personne qui a lancé le traitement est avertie de l’expiration. Activé, qui gère les traitements de l’app l’est aussi. Un traitement planifié pour tous n’a pas de personne qui l’a lancé et avertit toujours la gestion |
 
 ![Jeu de couleurs](images/fr/16-color-scheme.png)
 
@@ -1401,6 +1403,7 @@ devant le libellé.
 | Raccourcir le journal des modifications (système) | conserver le journal des modifications (jours, 365 par défaut) ; conserver les connexions (jours, 90 par défaut) | supprime définitivement les entrées plus anciennes du journal des modifications (chapitre 8) ; désactivée à la livraison, le tableau de bord signale les entrées plus anciennes ; par défaut tous les jours à 03:45 |
 | Nettoyer les travaux (système) | conserver les travaux (jours, 30 par défaut) | supprime les fichiers de résultat des [travaux](#travaux) après 24 heures et les travaux terminés après le nombre de jours réglé ; par défaut toutes les heures à la minute 20 |
 | Nettoyer les sessions (système) | – | supprime les sessions de connexion expirées (plus anciennes que la durée de session, 120 minutes par défaut) de la base de données ou sous forme de fichiers ; remplace le nettoyage que Laravel fait sinon au passage dans les requêtes. Avec des sessions dans Redis ou Memcached « ignorée », elles y expirent d’elles-mêmes ; par défaut toutes les heures à la minute 40 |
+| Annuler les traitements expirés (système) | – | annule les instances de [traitements](#17-traitements-automatisation) qui attendent la confirmation de leur aperçu, ou sont suspendues, depuis plus longtemps que leur délai d’attente ; ligne de protocole « Traitement expiré », notification à la personne qui a lancé le traitement. Le résultat nomme les traitements annulés avec la personne et l’heure de lancement. Sans cron, le prochain lancement du traitement ou l’ouverture de l’instance l’annule ; par défaut toutes les heures à la minute 10 |
 | Nettoyer les conversations d’aide et les sessions de l’assistant (système) | Conserver les conversations (jours, 180 par défaut) | supprime les conversations avec l’[assistant d’aide](#assistant-daide) et les sessions de l’assistant de données qui n’ont plus été poursuivies ni renommées depuis aussi longtemps, avec leurs messages ; tant que la tâche est active, la fenêtre d’aide indique le délai sous la liste ; par défaut chaque jour à 03:50 |
 | Sauvegarder la base de données (système) | sauvegarder aussi les fichiers des champs de fichiers (activé par défaut) | sauvegarde comme `php artisan db:backup` vers `storage/backups`, les fichiers des champs de fichiers en ZIP à côté (seulement s’ils se trouvent sur le serveur) ; en cas d’échec, l’exécution en indique la raison et la cloche avertit les super-admins ; par défaut tous les jours à 02:30 |
 | Nettoyer les sauvegardes (système) | conserver les sauvegardes (jours, 14 par défaut) ; conserver au moins (3 par défaut) | supprime les sauvegardes plus anciennes dans `storage/backups` (une sauvegarde et son ZIP comptent pour une), les plus récentes restent toujours ; par défaut tous les jours à 02:45 |
@@ -2478,7 +2481,8 @@ traitement sur le plan métier. Un exemple, la relance de l’école de musique 
   `record.search`. Le traitement ne travaille qu’avec ces droits (voir ci-dessous).
 - **`limits` :** en option `max_records` (au plus tant d’enregistrements écrits) et `max_notifications`. Une limite
   atteinte suspend le traitement ; il n’accepte pas plus de résultats que la limite de la modification groupée (par
-  défaut 5 000, `APP_DATA_BULK_MAX`).
+  défaut 5 000, `APP_DATA_BULK_MAX`). `expire_hours` (1 à 720) remplace, pour ce traitement, le délai d’attente des
+  réglages de l’app (24 heures par défaut) après lequel une instance en attente ou suspendue expire.
 
 Les champs d’un enregistrement lié (`liaison.champ`), `user()` et `has_role()` ne sont pas encore possibles dans les
 traitements. Les comparaisons avec un champ vide ne sont pas remplies ; pour de nouveaux champs sans valeur, écrivez
@@ -2574,6 +2578,15 @@ ou suspendue, « Lancer » est bloqué et le message nomme personne, moment et �
 ouverte ne peut pas être supprimé. Le protocole enregistre par résultat et par étape la commande, la durée et, en cas
 d’erreur, un code avec le champ, mais aucune valeur.
 
+**Expiré :** Une instance en attente ou suspendue ne bloque le traitement que jusqu’à la fin de son délai d’attente
+(`limits.expire_hours` ou la valeur par défaut des [réglages de l’app](#7-paramètres-globaux), 24 heures). Ensuite, elle ne
+compte plus comme ouverte et apparaît comme *Expiré* dans les listes ; la tâche système **Annuler les traitements
+expirés** ([chapitre 12](#12-tâches-planifiées)) l’annule, sans cron le prochain lancement ou l’ouverture de l’instance.
+Le protocole note « Traitement expiré » (code `processes.preview_expired` ou `processes.paused_expired`), la personne
+qui l’a lancé reçoit la notification « Le traitement … a expiré », la gestion aussi si souhaité. SAFT refuse de
+confirmer ou de reprendre une instance expirée. La page de l’instance et le message « Déjà en cours » indiquent le délai
+et l’expiration.
+
 Le traitement s’exécute comme **travail « Traitement »** (Administration › Exploitation › Travaux) : sans worker de
 file d’attente, tant que la page est ouverte ou que le planificateur tourne ([chapitre 12](#12-tâches-planifiées)).
 
@@ -2625,7 +2638,10 @@ Si le traitement a un aperçu, `schedule.preview` dans le JSON décide :
 ```
 
 - **`wait`** (par défaut s’il manque) : l’instance attend ; qui gère les traitements de l’app, ou la propriétaire,
-  reçoit le message « Le traitement … attend la confirmation de l’aperçu » et confirme sur la page de l’instance.
+  reçoit le message « Le traitement … attend la confirmation de l’aperçu » (avec la date à laquelle il expire) et
+  confirme sur la page de l’instance. S’il expire, les mêmes personnes sont averties ; la prochaine échéance annule
+  elle-même une instance expirée et relance le traitement. Si le délai d’attente est plus long que l’intervalle entre
+  les échéances, la prochaine est ignorée tant que l’instance attend encore.
 - **`skip` :** le traitement s’exécute sans confirmation ; le protocole note « Aperçu ignoré ».
 
 Un lancement est ignoré (avec un motif dans le journal d’exécution de la tâche) si le traitement est désactivé, si une

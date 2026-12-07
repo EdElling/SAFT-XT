@@ -988,7 +988,7 @@ durch Nr. n“ markiert.
     optionales `label` je Sprache für den Startdialog und die Zusammenfassung. *Warum:* Eine zweite offene Instanz
     verarbeitete dieselben Treffer doppelt; die Sperre je Definition ist einfacher als Sperren je Treffer. Ein
     Datenbankfehler betrifft meist einen Datensatz, nicht den Lauf. Warten ohne Frist bleibt vorerst (B-223,
-    EdElling/SAFT-XT-planung#178).
+    EdElling/SAFT-XT-planung#178; umgesetzt, siehe Nachtrag B-223).
     *Nachtrag P1b.2* (07.12.2026, EdElling/SAFT-XT-planung#194): `as` am `foreach` nennt den Treffer (`@name`), wie
     `as` an `record.create` den angelegten Datensatz. Ein Parameter vom Typ `record` ist ein Datensatz einer Tabelle
     der App, ausgewählt im Startdialog aus dem, was die startende Person sieht, und in Formeln sein Schlüssel; er hat
@@ -997,6 +997,19 @@ durch Nr. n“ markiert.
     *Erledigt* zu einer Sammeldatei zusammen (`process_instances.files`, Migration 131); aufgeräumt wird mit den
     Arbeiten. *Warum:* Die Instanz ist der Kopf der Ausführung (Nr. 50); ihre Ergebnisse gehören zu ihr und nicht in
     eine Arbeit, deren Ergebnisdatei nach 24 Stunden geht.
+    *Nachtrag B-223* (07.12.2026, EdElling/SAFT-XT-planung#178): Eine wartende (Vorschau) oder angehaltene Instanz
+    verfällt. Beim Eintritt in `waiting` bzw. `paused` setzt der Runner `process_instances.expires_at` (Migration 132)
+    aus `limits.expire_hours` (1–720) oder der Vorgabe der App-Einstellungen (24 Stunden, Settings-Migration 134);
+    bestehende wartende Instanzen bekamen beim Update „jetzt + 24 Stunden“. Danach zählt sie nicht mehr als offen
+    (`openInstance()`), heisst in den Listen „Verfallen“ und wird abgebrochen: von der System-Aufgabe „Abgelaufene Läufe
+    abbrechen“ (`process_expire`, stündlich, Migration 133), ohne Cron beim nächsten Start, beim Öffnen der Instanzseite
+    oder beim Versuch, sie zu bestätigen bzw. fortzusetzen (abgelehnt mit `processes.expired`). Der Abbruch schreibt
+    eine Protokollzeile mit eigenem Code (`processes.preview_expired`, `processes.paused_expired`) und meldet es der
+    startenden Person, ohne sie (Lauf für alle nach Zeitplan) der Verwaltung, auf Wunsch (Einstellung) immer auch der
+    Verwaltung. Keine Erinnerung vor dem Ablauf (Entscheid 07.12.2026). *Warum:* Eine vergessene Vorschau sperrte den
+    Lauf für alle unbegrenzt; nur abbrechen konnten die startende Person und die Verwaltung. Eine wartende Vorschau hat
+    noch nichts verarbeitet, ein Neustart verliert nichts; eine angehaltene Instanz nach Tagen fortzusetzen, arbeitete
+    mit veralteten Versionen aus der Vorschau. Die Sperre je Definition (oben) bleibt; nur „offen“ hat eine Frist.
 
 49. **Gespeicherte Definitionen handeln mit deklarierter Wirkung und Freigabe, ad hoc handelt die Person**
     (04.12.2026, B-142, EdElling/SAFT-XT-planung#146, PROCESSES.md §5.4; umgesetzt ab P1a, Lesestellen ab P2).
@@ -1039,6 +1052,11 @@ durch Nr. n“ markiert.
     Die Sammeldatei herunterladen darf, wer die Läufe der App verwaltet, und die startende Person nur, wenn ihr kein
     Treffer verborgen war (Policy `download`). *Warum:* Die Dokumente enthalten, was die Wirkung lesen darf; die Datei
     an eine Person zu geben, der Treffer verborgen waren, hiesse ihr deren Werte zu zeigen.
+    *Nachtrag B-223* (07.12.2026, EdElling/SAFT-XT-planung#178): Mit `schedule.preview: wait` gilt dieselbe Wartezeit
+    (Nr. 48); die Mitteilung „wartet auf die Bestätigung“ nennt das Datum, an dem die Instanz verfällt, und vom Verfallen
+    erfahren dieselben Personen. Der nächste Termin bricht eine verfallene Instanz selbst ab und startet neu; ist die
+    Wartezeit länger als der Abstand der Termine, überspringt er den Start, solange sie noch wartet. *Warum:* Ohne Frist
+    blockierte ein nicht bestätigter Lauf nach Zeitplan alle folgenden Termine.
 
 50. **Die Instanz ist der Kopf je Kennung; eine Rücknahme-Arbeit für alle** (04.12.2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §7.6; umgesetzt in P1b). Jede Instanz trägt die Kennung `run`

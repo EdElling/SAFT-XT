@@ -1375,8 +1375,8 @@ A new command needs texts in `lang/*/commands.php` and tests with a restricted r
 sorted keys); the key is fixed after creation because the permission `processes.run.<key>` derives from it
 (`ProcessPermissions::sync()` on save). The format is in `App\Processes\ProcessFormat`: root `format`, `kind`, `key`,
 `trigger` (so far only `manual`), `params` (`name`, `type` `date|number|text|boolean`, `default`, `required`, `label`
-per language), `effect`, `limits` (`max_records`, `max_notifications`) and `steps` with the blocks `select`,
-`preview`, `foreach`, `command`, `if`.
+per language), `effect`, `limits` (`max_records`, `max_notifications`,
+`expire_hours`) and `steps` with the blocks `select`, `preview`, `foreach`, `command`, `if`.
 
 - **`ProcessValidator::validate($document, $appId)`** checks against the app's data model and returns
   `ProcessValidation` with errors and warnings per path (`steps[2].do[0].values.mahnstufe`). The `SelectionAnalyzer`
@@ -1422,7 +1422,16 @@ per language), `effect`, `limits` (`max_records`, `max_notifications`) and `step
   personal one as a job of its owner. `ProcessSchedule` finds a run's tasks, sets the owner's schedule (`setPersonal`),
   pauses it when switched off (`pause`) and deletes it with the run. The validator checks `schedule.preview`
   (`wait` | `skip`), the runner evaluates it at the `preview` block.
-- **Tests:** `ProcessUndoTest`, `PersonalProcessTest`, `ProcessScheduleTest` (also via the web cron).
+- **Expiry (B-223):** the runner sets `process_instances.expires_at` on entering `waiting` or `paused`
+  (`ProcessExpiry::deadline()`: `limits.expire_hours` or `AppSettings::$process_expire_hours`); `confirm()`/`resume()`
+  clear it with a conditional update that no longer continues an instance expiring at the same moment (code
+  `processes.expired`). `ProcessExpiry::expire()` cancels under a row lock, writes the log line with the pseudo block
+  `ProcessExpiry::BLOCK` (`~expired`, not a valid block key) and the codes
+  `processes.preview_expired`/`processes.paused_expired`, and notifies via `ProcessNotices::expired()`. Called by the
+  system task `ProcessExpireTask` (`process_expire`), by `ProcessService::open()` (without cron), on confirming and
+  resuming and when the instance page opens. `ProcessDefinition::openInstance()` does not count expired instances;
+  `ProcessInstance::displayStatus()` returns `expired` for display (“Expired”); it is never stored.
+- **Tests:** `ProcessUndoTest`, `PersonalProcessTest`, `ProcessScheduleTest` (also via the web cron), `ProcessExpiryTest`.
 
 **Sets and documents (B-142 P1b.2, no. 47–50, 52, 63).**
 

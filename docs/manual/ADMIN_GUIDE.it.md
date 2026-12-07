@@ -953,7 +953,7 @@ schede salva tutte le schede insieme. La scheda scelta resta aperta dopo il salv
 `…/app-settings?tab=mail`), così un link o il ricaricamento della pagina la riapre. Se un dato è errato, si apre la
 scheda con l’errore.
 
-**Generale:** nome visualizzato, logo e schema di colori.
+**Generale:** nome visualizzato, logo, schema di colori e tempo di attesa delle elaborazioni.
 
 | Impostazione | Significato |
 |---|---|
@@ -961,6 +961,8 @@ scheda con l’errore.
 | **Logo** | Appare accanto al nome nell’intestazione e nella pagina di accesso. PNG, JPG o WebP, al massimo 1 MB, preferibilmente quadrato; SVG non è ammesso (può contenere script). Senza logo proprio SAFT mostra la goccia di succo. Rimuoverlo ripristina la goccia. La pagina «Informazioni su SAFT XT» mostra sempre il logo SAFT |
 | **Usare il logo anche come icona nella scheda del browser** | Disattivato per impostazione predefinita: la scheda mantiene la goccia di succo |
 | **Schema di colori** | colore principale per tutti: **Indaco** (predefinito), **Rosso (HfH)**, **Verde** o **Grigio**. Colora pulsanti, voci di menu attive, link e la marcatura della riga selezionata; sfondo, carattere e layout restano. Vale subito dopo il salvataggio |
+| **Elaborazioni: tempo di attesa in ore** | Predefinito 24, da 1 a 720. Per tanto tempo un’istanza di un’[elaborazione](#17-elaborazioni-automazione) può attendere la conferma della sua anteprima o restare sospesa; poi scade (vedi lì). Un’elaborazione può avere un proprio tempo di attesa con `limits.expire_hours`. Vale per le istanze che entrano in attesa dopo il salvataggio |
+| **Elaborazioni: avvisare anche la gestione dell’app** | Disattivato per impostazione predefinita: della scadenza viene avvisata la persona che ha avviato l’elaborazione. Attivato, lo è anche chi gestisce le elaborazioni dell’app. Un’elaborazione pianificata per tutti non ha una persona che l’ha avviata e avvisa sempre la gestione |
 
 ![Schema di colori](images/it/16-color-scheme.png)
 
@@ -1361,6 +1363,7 @@ ha un **tipo**, i relativi **parametri** e una **pianificazione**:
 | Accorciare il registro modifiche (sistema) | conservare il registro modifiche (giorni, predefinito 365); conservare gli accessi (giorni, predefinito 90) | elimina definitivamente le voci più vecchie del registro modifiche (capitolo 8); disattivata alla consegna, la dashboard segnala le voci più vecchie; predefinito ogni giorno alle 03:45 |
 | Pulire i lavori (sistema) | conservare i lavori (giorni, predefinito 30) | elimina i file di risultato dei [lavori](#lavori) dopo 24 ore e i lavori terminati dopo il numero di giorni impostato; predefinito ogni ora al minuto 20 |
 | Pulire le sessioni (sistema) | – | elimina le sessioni di accesso scadute (più vecchie della durata della sessione, predefinito 120 minuti) dal database o come file; sostituisce la pulizia che Laravel altrimenti fa di passaggio nelle richieste. Con sessioni in Redis o Memcached «saltata», lì scadono da sole; predefinito ogni ora al minuto 40 |
+| Annullare le elaborazioni scadute (sistema) | – | annulla le istanze di [elaborazioni](#17-elaborazioni-automazione) che attendono la conferma della loro anteprima, o sono sospese, da più tempo del loro tempo di attesa; riga di protocollo «Elaborazione scaduta», notifica alla persona che l’ha avviata. Il risultato indica le elaborazioni annullate con persona e ora di avvio. Senza cron le annulla il prossimo avvio dell’elaborazione o l’apertura dell’istanza; predefinito ogni ora al minuto 10 |
 | Pulire le conversazioni di aiuto e le sessioni dell’assistente (sistema) | Conservare le conversazioni (giorni, predefinito 180) | elimina le conversazioni con l’[assistente di aiuto](#assistente-di-aiuto) e le sessioni dell’assistente dati non più proseguite né rinominate da così tanto tempo, insieme ai loro messaggi; finché l’attività è attiva, la finestra di aiuto indica il termine sotto l’elenco; predefinito ogni giorno alle 03:50 |
 | Eseguire il backup del database (sistema) | salvare anche i file dei campi file (predefinito attivo) | backup come `php artisan db:backup` in `storage/backups`, i file dei campi file come ZIP accanto (solo se si trovano sul server); se non riesce, l’esecuzione ne indica il motivo e la campanella avvisa i super-admin; predefinito ogni giorno alle 02:30 |
 | Ripulire i backup (sistema) | conservare i backup (giorni, predefinito 14); conservare almeno (predefinito 3) | elimina i backup più vecchi in `storage/backups` (un backup e il suo ZIP contano come uno), i più recenti restano sempre; predefinito ogni giorno alle 02:45 |
@@ -2407,7 +2410,8 @@ dal punto di vista professionale. Un esempio, i solleciti della scuola di musica
   `record.search`. L’elaborazione lavora solo con questi diritti (vedi sotto).
 - **`limits`:** opzionalmente `max_records` (al massimo tanti record scritti) e `max_notifications`. Raggiunto un
   limite, l’elaborazione si sospende; non accetta più risultati del limite della modifica multipla (predefinito 5000,
-  `APP_DATA_BULK_MAX`).
+  `APP_DATA_BULK_MAX`). `expire_hours` (da 1 a 720) sostituisce, per questa elaborazione, il tempo di attesa delle
+  impostazioni dell’app (predefinito 24 ore) dopo il quale un’istanza in attesa o sospesa scade.
 
 I campi di un record collegato (`collegamento.campo`), `user()` e `has_role()` non sono ancora possibili nelle
 elaborazioni. I confronti con un campo vuoto non sono soddisfatti; per nuovi campi senza valore scrivete
@@ -2500,6 +2504,15 @@ sospesa, «Avvia» è bloccato e il messaggio indica persona, momento e stato. U
 si può eliminare. Il protocollo registra per risultato e passo il comando, la durata e, in caso di errore, un codice
 con il campo, ma nessun valore.
 
+**Scaduta:** Un’istanza in attesa o sospesa blocca l’elaborazione solo fino alla fine del suo tempo di attesa
+(`limits.expire_hours` o il predefinito nelle [impostazioni dell’app](#7-impostazioni-globali), 24 ore). Dopo non conta
+più come aperta e negli elenchi appare come *Scaduta*; la attività di sistema **Annullare le elaborazioni scadute**
+([capitolo 12](#12-attività-pianificate)) la annulla, senza cron il prossimo avvio o l’apertura dell’istanza. Il protocollo
+annota «Elaborazione scaduta» (codice `processes.preview_expired` o `processes.paused_expired`), la persona che l’ha
+avviata riceve la notifica «L’elaborazione … è scaduta», se desiderato anche la gestione. SAFT rifiuta di confermare o
+riprendere un’istanza scaduta. La pagina dell’istanza e il messaggio «Già in corso» indicano il tempo di attesa e la
+scadenza.
+
 L’elaborazione viene eseguita come **lavoro «Elaborazione»** (Amministrazione › Esercizio › Lavori): senza worker di
 coda, finché la pagina è aperta o lo scheduler gira ([capitolo 12](#12-attività-pianificate)).
 
@@ -2549,7 +2562,10 @@ Se l’elaborazione ha un’anteprima, decide `schedule.preview` nel JSON:
 ```
 
 - **`wait`** (predefinito se manca): l’istanza attende; chi gestisce le elaborazioni dell’app, o la proprietaria,
-  riceve il messaggio «L’elaborazione … attende la conferma dell’anteprima» e conferma sulla pagina dell’istanza.
+  riceve il messaggio «L’elaborazione … attende la conferma dell’anteprima» (con la data in cui scade) e conferma sulla
+  pagina dell’istanza. Se scade, vengono avvisate le stesse persone; la prossima scadenza del piano annulla essa stessa
+  un’istanza scaduta e riavvia. Se il tempo di attesa è più lungo dell’intervallo tra le date, la prossima viene
+  saltata finché l’istanza attende ancora.
 - **`skip`:** l’elaborazione prosegue senza conferma; il protocollo annota «Anteprima saltata».
 
 Un avvio viene saltato (con un motivo nel registro delle esecuzioni dell’attività) se l’elaborazione è disattivata, se

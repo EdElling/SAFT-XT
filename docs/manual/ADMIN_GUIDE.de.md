@@ -947,7 +947,7 @@ Die Seite hat fünf Reiter: **Allgemein**, **Sprachen**, **KI-Assistenten**, **E
 offen und steht in der Adresse (z. B. `…/app-settings?tab=mail`), so dass ein Link oder das Neuladen der Seite ihn
 wieder öffnet. Ist ein Eintrag fehlerhaft, öffnet sich der Reiter mit dem Fehler.
 
-**Allgemein:** Anzeigename, Logo und Farbschema.
+**Allgemein:** Anzeigename, Logo, Farbschema und Wartezeit der Läufe.
 
 | Einstellung | Bedeutung |
 |---|---|
@@ -955,6 +955,8 @@ wieder öffnet. Ist ein Eintrag fehlerhaft, öffnet sich der Reiter mit dem Fehl
 | **Logo** | Erscheint neben dem Namen in der Kopfzeile und auf der Anmeldeseite. PNG, JPG oder WebP, höchstens 1 MB, am besten quadratisch; SVG ist nicht erlaubt (kann Skripte enthalten). Ohne eigenes Logo zeigt SAFT den Safttropfen. Entfernen stellt den Safttropfen wieder her. Die Seite „Über SAFT XT“ zeigt immer das SAFT-Logo |
 | **Logo auch als Symbol im Browser-Tab verwenden** | Vorgabe aus: Im Tab bleibt der Safttropfen |
 | **Farbschema** | Hauptfarbe für alle: **Indigo** (Vorgabe), **Rot (HfH)**, **Grün** oder **Grau**. Färbt Schaltflächen, aktive Menüeinträge, Links und die Markierung der ausgewählten Zeile; Hintergrund, Schrift und Layout bleiben. Gilt sofort nach dem Speichern |
+| **Läufe: Wartezeit in Stunden** | Vorgabe 24, 1 bis 720. So lange darf eine Instanz eines [Laufs](#17-läufe-automatisierung) auf die Bestätigung ihrer Vorschau warten oder angehalten sein; danach verfällt sie (siehe unten). Ein Lauf kann mit `limits.expire_hours` eine eigene Wartezeit haben. Gilt für Instanzen, die ab dem Speichern warten |
+| **Läufe: Auch die Verwaltung der App benachrichtigen** | Vorgabe aus: Vom Verfallen erfährt die startende Person. Eingeschaltet bekommt die Mitteilung auch, wer die Läufe der App verwaltet. Ein Lauf für alle nach Zeitplan hat keine startende Person und meldet es der Verwaltung immer |
 
 ![Farbschema](images/de/16-color-scheme.png)
 
@@ -1343,6 +1345,7 @@ deren **Parameter** und einen **Zeitplan**:
 | Änderungsprotokoll kürzen (System) | Protokoll aufbewahren (Tage, Vorgabe 365); Anmeldungen aufbewahren (Tage, Vorgabe 90) | löscht ältere Einträge im Änderungsprotokoll endgültig (Kapitel 8); ausgeliefert ausgeschaltet, das Dashboard weist auf ältere Einträge hin; Vorgabe täglich 03:45 |
 | Arbeiten aufräumen (System) | Arbeiten aufbewahren (Tage, Vorgabe 30) | löscht Ergebnisdateien der [Arbeiten](#arbeiten) nach 24 Stunden und beendete Arbeiten nach der eingestellten Zahl von Tagen; Vorgabe stündlich zur Minute 20 |
 | Sitzungen aufräumen (System) | – | löscht abgelaufene Anmeldesitzungen (älter als die Sitzungsdauer, Vorgabe 120 Minuten) aus der Datenbank bzw. als Dateien; ersetzt das Aufräumen, das Laravel sonst nebenbei in Anfragen erledigt. Bei Sitzungen in Redis oder Memcached „übersprungen“, dort laufen sie selbst ab; Vorgabe stündlich zur Minute 40 |
+| Abgelaufene Läufe abbrechen (System) | – | bricht Instanzen von [Läufen](#17-läufe-automatisierung) ab, die länger als ihre Wartezeit auf die Bestätigung der Vorschau warten oder angehalten sind; Protokollzeile „Lauf verfallen“, Mitteilung an die startende Person. Das Ergebnis nennt die abgebrochenen Läufe mit Person und Startzeit. Ohne Cron bricht der nächste Start des Laufs bzw. das Öffnen der Instanz sie ab; Vorgabe stündlich zur Minute 10 |
 | Hilfe-Unterhaltungen und Assistent-Sitzungen aufräumen (System) | Unterhaltungen aufbewahren (Tage, Vorgabe 180) | löscht Unterhaltungen mit dem [Hilfe-Assistenten](#hilfe-assistent) und Sitzungen des Assistenten · Daten, die so lange nicht mehr fortgesetzt oder umbenannt wurden, samt ihren Nachrichten; solange die Aufgabe aktiv ist, nennt der Hilfe-Dialog unter der Liste die Frist; Vorgabe täglich 03:50 |
 | Datenbank sichern (System) | Dateien aus Dateifeldern mitsichern (Vorgabe an) | Sicherung wie `php artisan db:backup` nach `storage/backups`, die Dateien aus Dateifeldern als ZIP daneben (nur wenn sie auf dem Server liegen); scheitert sie, nennt der Lauf den Grund und die Glocke meldet es den Super-Admins; Vorgabe täglich 02:30 |
 | Sicherungen aufräumen (System) | Sicherungen aufbewahren (Tage, Vorgabe 14); mindestens behalten (Vorgabe 3) | löscht ältere Sicherungen in `storage/backups` (eine Sicherung und ihr ZIP zählen als eine), die neuesten bleiben immer; Vorgabe täglich 02:45 |
@@ -2382,7 +2385,8 @@ fachlich tut. Ein Beispiel, der Mahnlauf der Musikschule (gekürzt):
   `record.search`. Der Lauf arbeitet nur mit diesen Rechten (siehe unten).
 - **`limits`:** optional `max_records` (höchstens so viele geschriebene Datensätze) und `max_notifications`. Ist eine
   Grenze erreicht, hält der Lauf an; mehr Treffer als die Obergrenze der Sammeländerung (Vorgabe 5'000, `APP_DATA_BULK_MAX`) nimmt
-  er nicht an.
+  er nicht an. `expire_hours` (1 bis 720) ersetzt für diesen Lauf die Wartezeit aus den App-Einstellungen
+  (Vorgabe 24 Stunden), nach der eine wartende oder angehaltene Instanz verfällt.
 
 ### Mengen und Belege
 
@@ -2474,6 +2478,14 @@ angehalten ist, ist „Starten“ gesperrt, und die Meldung nennt Person, Zeitpu
 Instanz können Sie nicht löschen. Das Protokoll speichert je Treffer und Schritt den Befehl, die Dauer und bei Fehlern
 einen Code mit Feld, aber keine Werte.
 
+**Verfallen:** Eine wartende oder angehaltene Instanz sperrt den Lauf nur bis zum Ende ihrer Wartezeit
+(`limits.expire_hours` bzw. die Vorgabe in den [App-Einstellungen](#7-globale-einstellungen), 24 Stunden). Danach gilt sie
+nicht mehr als offen und heisst in den Listen *Verfallen*; die System-Aufgabe **Abgelaufene Läufe abbrechen**
+([Kapitel 12](#12-geplante-aufgaben)) bricht sie ab, ohne Cron der nächste Start oder das Öffnen der Instanz. Das Protokoll
+vermerkt „Lauf verfallen“ (Code `processes.preview_expired` bzw. `processes.paused_expired`), die startende Person bekommt
+die Mitteilung „Lauf … ist verfallen“, auf Wunsch auch die Verwaltung. Bestätigen oder Fortsetzen einer verfallenen
+Instanz lehnt SAFT ab. Wartezeit und Ablauf nennen die Instanzseite und die Meldung „Läuft schon“.
+
 Die Verarbeitung läuft als **Arbeit „Lauf“** (Administration › Betrieb › Arbeiten): ohne Queue-Worker, solange die
 Seite offen ist oder der Scheduler läuft ([Kapitel 12](#12-geplante-aufgaben)).
 
@@ -2522,7 +2534,10 @@ Hat der Lauf eine Vorschau, entscheidet `schedule.preview` im JSON:
 ```
 
 - **`wait`** (Vorgabe ohne Angabe): Die Instanz wartet; wer die Läufe der App verwaltet bzw. die Eigentümerin bekommt
-  die Mitteilung „Lauf … wartet auf die Bestätigung der Vorschau“ und bestätigt auf der Seite der Instanz.
+  die Mitteilung „Lauf … wartet auf die Bestätigung der Vorschau“ (mit dem Datum, an dem sie verfällt) und bestätigt
+  auf der Seite der Instanz. Verfällt sie, erfahren es dieselben Personen; der nächste Termin bricht eine verfallene
+  Instanz selbst ab und startet neu. Ist die Wartezeit länger als der Abstand der Termine, wird der nächste Termin
+  übersprungen, solange die Instanz noch wartet.
 - **`skip`:** Der Lauf läuft ohne Bestätigung durch; das Protokoll vermerkt „Vorschau übersprungen“.
 
 Übersprungen (mit Begründung im Laufprotokoll der Aufgabe) wird ein Start, wenn der Lauf abgeschaltet ist, schon eine

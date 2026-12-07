@@ -848,6 +848,14 @@ is blocked; the message says who started it, when, and in which state it is. Who
 **“Open the running instance”** and confirms or cancels it. This way two people never process the same records at the
 same time.
 
+**Waiting time:** An instance waiting for its preview to be confirmed, or paused, does not block the run forever.
+After a waiting time (default 24 hours; the administration can change it) it **expires**: it is cancelled, the log
+notes “Run expired”, you receive the notification “Run … has expired”, and the run can be started again. Until when it
+waits is shown on the run's page (“Without confirmation the preview expires on …”) and in the “Already running”
+message. In the list of runs an expired instance is shown as *Expired*. With a waiting preview nothing has been
+processed yet; with a paused instance the hits already processed stay processed. So finish a run before you are away
+for longer, or start it again afterwards.
+
 You start the run with the permission **“Start run: <name>”**. It works with the rights the administration fixed when
 approving it, not with yours: a dunning run can set the reminder level even if you may not otherwise edit invoices.
 

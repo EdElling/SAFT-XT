@@ -952,7 +952,8 @@ no. n".
     because users with “Start run” need them too; this creates the place “Automation” from no. 51. (10) A parameter
     has an optional `label` per language for the start dialog and the summary. *Why:* A second open instance would
     process the same hits twice; a lock per definition is simpler than locks per hit. A database error usually
-    concerns one record, not the run. Waiting without a deadline stays for now (B-223, EdElling/SAFT-XT-planung#178).
+    concerns one record, not the run. Waiting without a deadline stays for now (B-223, EdElling/SAFT-XT-planung#178;
+    implemented, see addendum B-223).
     *Addendum P1b.2* (07.12.2026, EdElling/SAFT-XT-planung#194): `as` on the `foreach` names the hit (`@name`), like
     `as` on `record.create` names the record created. A parameter of type `record` is a record of a table of the app,
     chosen in the start dialog from what the person starting sees, and in formulas its key; it has no default, so the
@@ -960,6 +961,18 @@ no. n".
     instance's folder and combines the parts of the finished steps before *Done* into one collection file
     (`process_instances.files`, migration 131); it is cleaned up with the jobs. *Why:* The instance is the header of
     the execution (no. 50); its results belong to it and not to a job whose result file goes after 24 hours.
+    *Addendum B-223* (07.12.2026, EdElling/SAFT-XT-planung#178): A waiting (preview) or paused instance expires. On
+    entering `waiting` or `paused` the runner sets `process_instances.expires_at` (migration 132) from
+    `limits.expire_hours` (1–720) or the default in the app settings (24 hours, settings migration 134); existing waiting
+    instances got “now + 24 hours” on update. After that it no longer counts as open (`openInstance()`), is shown as
+    “Expired” in the lists and is cancelled: by the system task “Cancel expired runs” (`process_expire`, hourly, migration
+    133), without cron at the next start, when the instance page opens, or on an attempt to confirm or resume it (refused
+    with `processes.expired`). Cancelling writes a log line with its own code (`processes.preview_expired`,
+    `processes.paused_expired`) and tells the person who started it, without one (scheduled run for everyone) the
+    managers, and if wanted (setting) always the managers too. No reminder before expiry (decided 07.12.2026). *Why:* A
+    forgotten preview blocked the run for everyone indefinitely; only the starter and the managers could cancel it. A
+    waiting preview has processed nothing yet, so a restart loses nothing; resuming a paused instance after days would
+    work with stale versions from the preview. The lock per definition (above) stays; only “open” gets a deadline.
 
 49. **Stored definitions act with a declared effect and an approval, ad hoc the person acts** (4 December 2026,
     B-142, EdElling/SAFT-XT-planung#146, PROCESSES.md §5.4; implemented from P1a, read sites from P2). Ad hoc (by
@@ -999,6 +1012,11 @@ no. n".
     collection file may be downloaded by whoever manages the app's runs, and by the person who started only if no hit
     was hidden from them (policy `download`). *Why:* The documents contain what the effect may read; giving the file
     to a person from whom hits were hidden would show them their values.
+    *Addendum B-223* (07.12.2026, EdElling/SAFT-XT-planung#178): With `schedule.preview: wait` the same waiting time
+    applies (no. 48); the notification “waiting for confirmation” gives the date on which the instance expires, and the
+    same people are told when it expires. The next date cancels an expired instance itself and starts again; if the
+    waiting time is longer than the interval between dates, it skips the start while the instance is still waiting.
+    *Why:* Without a deadline an unconfirmed scheduled run blocked all following dates.
 
 50. **The instance is the header per run ID; one undo work for all** (4 December 2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §7.6; implemented in P1b). Every instance carries the run ID `run`

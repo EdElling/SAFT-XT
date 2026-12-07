@@ -336,6 +336,11 @@ abgelaufene Sitzungen liegen; das ist harmlos (sie gelten trotzdem als abgelaufe
 Ordner `storage/framework/sessions` wächst aber bis zum nächsten Lauf. Bei `redis`, `memcached` oder `cookie` laufen
 Sitzungen selbst ab, die Aufgabe meldet „übersprungen“.
 
+**Läufe:** Wartende und angehaltene Instanzen von Läufen bricht die System-Aufgabe *Abgelaufene Läufe abbrechen*
+stündlich (Minute 10) ab, sobald ihre Wartezeit vorbei ist (App-Einstellungen, Vorgabe 24 Stunden; Spalte
+`process_instances.expires_at`). Ohne Cron sperrt eine abgelaufene Instanz den Lauf trotzdem nicht mehr; abgebrochen und
+gemeldet wird sie dann beim nächsten Start des Laufs oder beim Öffnen der Instanz. Keine `.env`-Variable.
+
 **Abmelden nach Inaktivität:** Unabhängig von `SESSION_LIFETIME` meldet SAFT ab, wenn die letzte Bedienung länger als
 die Grenze in **Authentifizierung → Sitzung** zurückliegt (Vorgabe 4 Stunden, [Administratorhandbuch, Kapitel 5](ADMIN_GUIDE.de.md#5-authentifizierung)).
 Die Abfrage der Benachrichtigungen alle 30 Sekunden hält eine Sitzung zwar am Leben, zählt aber nicht als Bedienung.

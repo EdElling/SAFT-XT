@@ -1401,8 +1401,8 @@ in `process_definitions` (Schlüssel, Name und Beschreibung je Sprache, aktiv, `
 sortierten Schlüsseln); der Schlüssel ist nach dem Anlegen fest, weil daraus das Recht `processes.run.<key>` entsteht
 (`ProcessPermissions::sync()` beim Speichern). Das Format steht in `App\Processes\ProcessFormat`: Wurzel `format`,
 `kind`, `key`, `trigger` (bisher nur `manual`), `params` (`name`, `type` `date|number|text|boolean`, `default`,
-`required`, `label` je Sprache), `effect`, `limits` (`max_records`, `max_notifications`) und `steps` mit den Blöcken
-`select`, `preview`, `foreach`, `command`, `if`.
+`required`, `label` je Sprache), `effect`, `limits` (`max_records`, `max_notifications`,
+`expire_hours`) und `steps` mit den Blöcken `select`, `preview`, `foreach`, `command`, `if`.
 
 - **`ProcessValidator::validate($dokument, $appId)`** prüft gegen das Datenmodell der App und liefert
   `ProcessValidation` mit Fehlern und Warnungen je Pfad (`steps[2].do[0].values.mahnstufe`). Die Auswahl prüft der
@@ -1448,7 +1448,16 @@ sortierten Schlüsseln); der Schlüssel ist nach dem Anlegen fest, weil daraus d
   persönlicher als Arbeit der Eigentümerin. `ProcessSchedule` findet die Aufgaben eines Laufs, setzt den Zeitplan der
   Eigentümerin (`setPersonal`), lässt ihn beim Abschalten ruhen (`pause`) und löscht ihn mit dem Lauf. `schedule.preview`
   (`wait` | `skip`) prüft der Validator, der Runner wertet es am Block `preview` aus.
-- **Tests:** `ProcessUndoTest`, `PersonalProcessTest`, `ProcessScheduleTest` (auch über den Web-Cron).
+- **Verfallen (B-223):** `process_instances.expires_at` setzt der Runner beim Eintritt in `waiting` bzw. `paused`
+  (`ProcessExpiry::deadline()`: `limits.expire_hours` oder `AppSettings::$process_expire_hours`), `confirm()`/`resume()`
+  leeren es mit einem bedingten Update, das eine gleichzeitig abgelaufene Instanz nicht mehr fortsetzt (Code
+  `processes.expired`). `ProcessExpiry::expire()` bricht unter Zeilensperre ab, schreibt die Protokollzeile mit dem
+  Pseudo-Block `ProcessExpiry::BLOCK` (`~expired`, kein gültiger Block-Schlüssel) und den Codes
+  `processes.preview_expired`/`processes.paused_expired` und meldet über `ProcessNotices::expired()`. Aufgerufen von der
+  System-Aufgabe `ProcessExpireTask` (`process_expire`), von `ProcessService::open()` (ohne Cron), beim Bestätigen und
+  Fortsetzen und beim Öffnen der Instanzseite. `ProcessDefinition::openInstance()` zählt abgelaufene Instanzen nicht;
+  `ProcessInstance::displayStatus()` liefert für die Anzeige `expired` („Verfallen“), gespeichert wird das nie.
+- **Tests:** `ProcessUndoTest`, `PersonalProcessTest`, `ProcessScheduleTest` (auch über den Web-Cron), `ProcessExpiryTest`.
 
 **Mengen und Belege (B-142 P1b.2, Nr. 47–50, 52, 63).**
 

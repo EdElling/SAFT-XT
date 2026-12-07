@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 07.12.2026 (P1b.2 umgesetzt: Mengen und Belege, Rechnungslauf der Musikschule; §5.2, §8.3, §15, Fragen 9 und 25; P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
+Stand: 07.12.2026 (B-223 umgesetzt: wartende und angehaltene Instanzen verfallen; §8.4, §8.5, §15, Fragen 8 und 44; P1b.2 umgesetzt: Mengen und Belege, Rechnungslauf der Musikschule; §5.2, §8.3, §15, Fragen 9 und 25; P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -544,8 +544,14 @@ denselben Bausteinen, wenn auch erwachsene Schüler eine Kontaktperson hätten.
   gesperrt. Die Ausnahme ist allein die Art `process` (P3), deren Instanzen je Datensatz nebeneinander laufen dürfen.
   Die Meldung, die Spalte „Letzte Instanz“ und der Tooltip am Startknopf nennen Person, Zeit und Zustand der offenen
   Instanz für alle, die den Lauf starten dürfen; „Offene Instanz öffnen“ nur mit Sicht auf die Instanz (startende
-  Person oder *Prozesse: verwalten*). Umgesetzt in P1a.2 (06.12.2026). Eine wartende Vorschau verfällt bisher nicht:
-  B-223 (EdElling/SAFT-XT-planung#178).
+  Person oder *Prozesse: verwalten*). Umgesetzt in P1a.2 (06.12.2026).
+  *Stand 07.12.2026 (B-223, EdElling/SAFT-XT-planung#178):* Eine wartende (Vorschau) oder angehaltene Instanz verfällt
+  nach ihrer Wartezeit: `limits.expire_hours` (1–720) oder die Vorgabe der App-Einstellungen (24 Stunden, Entscheid
+  07.12.2026). Danach zählt sie nicht mehr als offen und heisst in den Listen „Verfallen“; abgebrochen wird sie von der
+  System-Aufgabe „Abgelaufene Läufe abbrechen“ (stündlich), ohne Cron beim nächsten Start, beim Öffnen der Instanz oder
+  beim Versuch, sie zu bestätigen bzw. fortzusetzen. Protokollzeile mit eigenem Code (`processes.preview_expired`,
+  `processes.paused_expired`), Mitteilung an die startende Person, ohne sie an die Verwaltung, auf Wunsch immer auch an
+  die Verwaltung. Angehaltene Instanzen verfallen mit (Entscheid 07.12.2026), keine Erinnerung vor dem Ablauf.
 - Jeder Treffer in eigener Transaktion; das Protokoll zeigt, was fehlte. Optimistische Sperre je Treffer zwischen
   Vorschau und Ausführung (Version aus der Vorschau, wie `BulkRecordsWork`).
 
@@ -564,6 +570,9 @@ denselben Bausteinen, wenn auch erwachsene Schüler eine Kontaktperson hätten.
   Instanz offen ist oder die Eigentümerin inaktiv ist bzw. *Eigene Automatisierungen* verloren hat. Läufe für alle plant
   die Verwaltung über die geplanten Aufgaben, persönliche die Eigentümerin mit der Aktion „Zeitplan“ ohne Rechte für
   geplante Aufgaben (`ProcessSchedule`); Abschalten lässt den Zeitplan ruhen, Löschen des Laufs löscht ihn.
+  *Stand 07.12.2026 (B-223):* Mit `schedule.preview: wait` gilt die Wartezeit aus 8.4; die Mitteilung nennt das Datum
+  des Ablaufs, vom Verfallen erfahren dieselben Personen. Der nächste Termin bricht eine verfallene Instanz selbst ab und
+  startet neu; ist die Wartezeit länger als der Abstand der Termine, wird er übersprungen, solange sie noch wartet.
 - **Ohne Queue-Worker:** 7.8.
 
 ### 8.6 Voraussetzungen und Grenzen
@@ -782,6 +791,12 @@ Auswahl (Nr. 63); Rücknahme in der Reihenfolge der Schritte und ohne berechnete
 Nachträge zu Nr. 47–50, Nr. 63, Plugin-API 1.18 (`record.update_where`, `document.generate` über `Saft::command()`),
 Browser-Tests. Abweichungen in §8.3 und den Nachträgen. P1b ist damit abgeschlossen; weiter mit P6a.1.
 
+**Stand B-223** (07.12.2026, EdElling/SAFT-XT-planung#178): Wartende und angehaltene Instanzen verfallen (§8.4, §8.5):
+`process_instances.expires_at` (Migrationen 132–134), `limits.expire_hours`, Vorgabe 24 Stunden in den
+App-Einstellungen mit Schalter für die Verwaltung, `ProcessExpiry`, System-Aufgabe „Abgelaufene Läufe abbrechen“,
+Abbruch ohne Cron beim nächsten Start und auf der Instanzseite, Anzeige „Verfallen“ und „verfällt am“; Nachträge zu
+Nr. 48 und 49. Davor in Block 1 noch #174 (B-221) und #167 (B-217).
+
 | # | Etappe | Inhalt | Setzt voraus | Umfang | Ergebnis für Anwender |
 |---|---|---|---|---|---|
 | 1 | **P1a.1 Befehle und Auswahl** | Befehlsvertrag, Register, Ausführer; lesende Befehle `record.search/get/count/statistics`; Kontext „Auswahl“ mit Übersetzer, Klassen und Konformitätstest (Nr. 52), Filter „Auswahl“ der Datenansicht; Ausgabeschema mit Datenstufe je Eigenschaft samt Test, Karte Trefferliste (Nr. 53); `Saft::command()` (Plugin-API Minor, Frage 15) | – | gross | Sprunglink in die gefilterte Datenansicht; Grundlage für alles Weitere (auch B-213) |
@@ -862,6 +877,8 @@ der Sitzung der genannten Etappe entschieden.
    ohne Systemadministration. Wirkungen nach aussen brauchen eine für die App freigegebene Verbindung.
 8. **Läufe ohne Queue-Worker:** **Entschieden 04.12.2026:** von Hand über die Schritte der Arbeit mit offener Seite;
    zeitgesteuert und ohne Seite über Cron bzw. Web-Cron (#54); kein Worker vorausgesetzt (7.8).
+   *Ergänzt 07.12.2026 (B-223):* Was ohne Cron nicht rechtzeitig geschieht, darf nichts sperren: Eine verfallene
+   Instanz gilt sofort nicht mehr als offen; abgebrochen und gemeldet wird sie beim nächsten Anlass (Start, Instanzseite).
 9. **Rückgängig eines Laufs:** **Richtung entschieden 27.11.2026**, nachgeführt 04.12.2026: über den Kopf je Kennung
    (7.6, Nr. 50). Offen für P1b: Sperrt ein versandter Beleg die Rücknahme, oder wird er nur gemeldet? **Teilweise
    entschieden 07.12.2026 (P1b.2):** Erzeugte Dokumente sperren nicht, sie werden gemeldet und bleiben; ein im
@@ -997,3 +1014,7 @@ der Sitzung der genannten Etappe entschieden.
     Befehl eines Plugins gibt, verweist er darauf (Frage 41). (b) **Nicht abbildbare Wünsche zählen.** Ein Protokoll
     ohne Datensatzwerte (Art des Wunsches, fehlender Baustein, App) zeigt, welcher Befehl oder welche Ansichtsart als
     Nächstes den meisten Nutzen brächte. Wer sieht es, und wie lange wird es aufbewahrt?
+44. **Verfallen und Wartepunkte (P3):** Seit B-223 (07.12.2026) verfallen nur die Vorschau eines Laufs und angehaltene
+    Instanzen (`expires_at`). Wartepunkte aus P3 (`wait`, `human`) haben Fristen als Weckzeiten (7.3); sie dürfen nicht
+    mit der Wartezeit der Läufe verfallen. Braucht eine Instanz der Art `process`, die angehalten ist, dieselbe Frist,
+    und wer erfährt es, wenn die startende Person nicht mehr zuständig ist?

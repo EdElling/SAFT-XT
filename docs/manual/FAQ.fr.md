@@ -416,7 +416,8 @@ note de crédit ; chaque type compte alors pour lui-même (`R-2026-001`, `G-2026
 
 - **« Déjà en cours » :** Un traitement a au plus une instance ouverte. Le message indique qui l’a lancée, quand et
   dans quel état elle se trouve ; qui peut voir l’instance l’ouvre avec « Ouvrir l'instance en cours » et la confirme
-  ou l’annule.
+  ou l’annule. Une instance en attente ou suspendue expire après son délai d’attente (24 heures par défaut, le message
+  indique la date) ; ensuite, le traitement peut être relancé.
 - **« Le traitement … n’est pas actif » :** Il n’est pas encore approuvé, il est désactivé, ou son approbation ne vaut
   plus (p. ex. parce qu’un champ a été supprimé). L’administration de l’app le vérifie et l’approuve à nouveau.
 - **Pas de bouton « Lancer » ou traitement absent de la liste :** Il vous manque le droit « Lancer le traitement :

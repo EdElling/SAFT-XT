@@ -910,7 +910,7 @@ below the tabs saves all tabs together. The chosen tab stays open after saving a
 `…/app-settings?tab=mail`), so a link or reloading the page opens it again. If an entry is invalid, the tab with the
 error opens.
 
-**General:** display name, logo and colour scheme.
+**General:** display name, logo, colour scheme and waiting time of runs.
 
 | Setting | Meaning |
 |---|---|
@@ -918,6 +918,8 @@ error opens.
 | **Logo** | Shown next to the name in the header and on the login page. PNG, JPG or WebP, at most 1 MB, ideally square; SVG is not allowed (it can contain scripts). Without an own logo SAFT shows the juice drop. Removing it restores the juice drop. The page “About SAFT XT” always shows the SAFT logo |
 | **Also use the logo as the icon in the browser tab** | Off by default: the tab keeps the juice drop |
 | **Colour scheme** | Main colour for everyone: **Indigo** (default), **Red (HfH)**, **Green** or **Grey**. It colours buttons, active menu entries, links and the marker of the selected row; background, text and layout stay unchanged. Applies immediately after saving |
+| **Runs: waiting time in hours** | Default 24, 1 to 720. This long an instance of a [run](#17-runs-automation) may wait for its preview to be confirmed or stay paused; after that it expires (see there). A run can set its own waiting time with `limits.expire_hours`. Applies to instances that start waiting after saving |
+| **Runs: also notify the app's managers** | Off by default: the person who started the run is told when it expires. Switched on, whoever manages the app's runs is told as well. A scheduled run for everyone has no starting person and always tells the managers |
 
 ![Colour scheme](images/en/16-color-scheme.png)
 
@@ -1292,6 +1294,7 @@ foreign key). For large connected tables the source field should have an index i
 | Trim activity log (system) | keep activity log (days, default 365); keep sign-ins (days, default 90) | permanently deletes older entries in the activity log (chapter 8); shipped switched off, the dashboard points out older entries; default daily 03:45 |
 | Clean up jobs (system) | keep jobs (days, default 30) | deletes result files of [jobs](#jobs) after 24 hours and finished jobs after the set number of days; default hourly at minute 20 |
 | Clean up sessions (system) | – | deletes expired login sessions (older than the session lifetime, default 120 minutes) from the database or as files; replaces the cleanup Laravel otherwise does on the side in requests. With sessions in Redis or Memcached “skipped”, they expire there on their own; default hourly at minute 40 |
+| Cancel expired runs (system) | – | cancels instances of [runs](#17-runs-automation) that have been waiting for their preview to be confirmed, or paused, for longer than their waiting time; log line “Run expired”, notification to the person who started the run. The result names the cancelled runs with person and start time. Without cron the next start of the run or opening the instance cancels it; default hourly at minute 10 |
 | Clean up help conversations and assistant sessions (system) | Keep conversations (days, default 180) | deletes conversations with the [help assistant](#help-assistant) and sessions of the data assistant that have not been continued or renamed for that long, together with their messages; while the task is active, the help dialog shows the period below the list; default daily at 03:50 |
 | Back up database (system) | include files from file fields (default on) | backup like `php artisan db:backup` to `storage/backups`, the files from file fields as a ZIP alongside (only if they are stored on the server); if it fails, the run names the reason and the bell notifies the super admins; default daily 02:30 |
 | Clean up backups (system) | keep backups (days, default 14); always keep at least (default 3) | deletes older backups in `storage/backups` (a backup and its ZIP count as one), the newest always stay; default daily 02:45 |
@@ -2304,6 +2307,8 @@ does in business terms. An example, the dunning run of the music school (shorten
   The run works only with these rights (see below).
 - **`limits`:** optionally `max_records` (at most so many written records) and `max_notifications`. When a limit is
   reached the run pauses; it does not accept more hits than the bulk edit limit (default 5,000, `APP_DATA_BULK_MAX`).
+  `expire_hours` (1 to 720) replaces, for this run, the waiting time from the app settings (default 24 hours) after
+  which a waiting or paused instance expires.
 
 Fields of a linked record (`link.field`), `user()` and `has_role()` are not yet possible in runs. Comparisons with an
 empty field are not met; for new fields without a value write `isblank(field) or …` in the selection and
@@ -2392,6 +2397,14 @@ its view. A run has at most **one open instance**: while one is waiting, running
 message names person, time and state. A run with an open instance cannot be deleted. The protocol stores per hit and
 step the command, the duration and, on errors, a code with the field, but no values.
 
+**Expired:** A waiting or paused instance blocks the run only until the end of its waiting time (`limits.expire_hours`
+or the default in the [app settings](#7-global-settings), 24 hours). After that it no longer counts as open and is shown as
+*Expired* in the lists; the system task **Cancel expired runs** ([chapter 12](#12-scheduled-tasks)) cancels it, without
+cron the next start or opening the instance does. The protocol notes “Run expired” (code `processes.preview_expired`
+or `processes.paused_expired`), the person who started it receives the notification “Run … has expired”, the managers
+too if wanted. SAFT refuses to confirm or resume an expired instance. The instance page and the “Already running”
+message state the waiting time and expiry.
+
 Processing runs as the **job “Run”** (Administration › Operations › Jobs): without a queue worker, as long as the
 page is open or the scheduler runs ([chapter 12](#12-scheduled-tasks)).
 
@@ -2437,7 +2450,10 @@ If the run has a preview, `schedule.preview` in the JSON decides:
 ```
 
 - **`wait`** (default if missing): the instance waits; whoever manages the app's runs, or the owner, gets the
-  notification “Run … is waiting for the preview to be confirmed” and confirms on the instance page.
+  notification “Run … is waiting for the preview to be confirmed” (with the date on which it expires) and confirms on
+  the instance page. If it expires, the same people are told; the next date cancels an expired instance itself and
+  starts again. If the waiting time is longer than the interval between dates, the next date is skipped while the
+  instance is still waiting.
 - **`skip`:** the run runs through without confirmation; the protocol notes “Preview skipped”.
 
 A start is skipped (with a reason in the task's run log) if the run is switched off, an instance is already open or,

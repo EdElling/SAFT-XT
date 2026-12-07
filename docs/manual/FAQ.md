@@ -392,7 +392,9 @@ document type then counts on its own (`R-2026-001`, `G-2026-001`). See
 ### Why can't I start the run?
 
 - **“Already running”:** A run has at most one open instance. The message says who started it, when, and in which
-  state it is; whoever may see the instance opens it with “Open the running instance” and confirms or cancels it.
+  state it is; whoever may see the instance opens it with “Open the running instance” and confirms or cancels it. A
+  waiting or paused instance expires after its waiting time (default 24 hours, the message gives the date); after that
+  the run can be started again.
 - **“The run … is not active”:** It is not approved yet, switched off, or its approval no longer holds (e.g. because a
   field was deleted). The app's administration checks it and approves it again.
 - **No “Start” button, or the run is missing from the list:** You lack the permission “Start run: <name>”.

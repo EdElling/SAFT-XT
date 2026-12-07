@@ -332,6 +332,11 @@ remain; that is harmless (they still count as expired), but the `sessions` table
 `storage/framework/sessions` grows until the next run. With `redis`, `memcached` or `cookie`, sessions expire on their
 own and the task reports “skipped”.
 
+**Runs:** The system task *Cancel expired runs* cancels waiting and paused instances of runs hourly (minute 10) once
+their waiting time is over (app settings, default 24 hours; column `process_instances.expires_at`). Without cron an
+expired instance no longer blocks the run anyway; it is then cancelled and reported at the next start of the run or
+when the instance is opened. No `.env` variable.
+
 **Signing out after inactivity:** Independently of `SESSION_LIFETIME`, SAFT signs out when the last use lies further
 back than the limit in **Authentication → Session** (default 4 hours, [Administrator guide, chapter 5](ADMIN_GUIDE.md#5-authentication)).
 The check for notifications every 30 seconds keeps a session alive but does not count as use. The shorter limit

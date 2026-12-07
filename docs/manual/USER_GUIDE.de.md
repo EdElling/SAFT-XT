@@ -896,6 +896,14 @@ ist „Starten“ gesperrt; die Meldung nennt, wer ihn wann gestartet hat und in
 sehen darf, öffnet sie mit **„Offene Instanz öffnen“** und bestätigt oder bricht sie ab. So verarbeiten zwei Personen
 nie gleichzeitig dieselben Datensätze.
 
+**Wartezeit:** Eine Instanz, die auf die Bestätigung ihrer Vorschau wartet oder angehalten ist, sperrt den Lauf nicht
+unbegrenzt. Nach einer Wartezeit (Vorgabe 24 Stunden, die Administration kann sie ändern) **verfällt** sie: Sie wird
+abgebrochen, das Protokoll vermerkt „Lauf verfallen“, Sie bekommen die Mitteilung „Lauf … ist verfallen“, und der Lauf
+lässt sich neu starten. Bis wann sie wartet, steht auf der Seite des Laufs („Ohne Bestätigung verfällt die Vorschau am
+…“) und in der Meldung „Läuft schon“. In der Liste der Läufe heisst eine abgelaufene Instanz *Verfallen*. Bei einer
+wartenden Vorschau ist noch nichts verarbeitet; bei einer angehaltenen bleiben die bereits verarbeiteten Treffer
+verarbeitet. Schliessen Sie einen Lauf darum ab, bevor Sie länger weg sind, oder starten Sie ihn danach neu.
+
 Den Lauf starten Sie mit dem Recht **„Lauf starten: <Name>“**. Er arbeitet mit den Rechten, die die Administration bei
 der Freigabe festgelegt hat, nicht mit Ihren: Ein Mahnlauf kann die Mahnstufe auch setzen, wenn Sie Rechnungen sonst
 nicht bearbeiten dürfen.
