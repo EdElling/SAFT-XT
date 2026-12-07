@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tasks\Types;
 
+use App\Models\ProcessInstance;
 use App\Models\WorkItem;
+use App\Processes\ProcessFiles;
 use App\Tasks\TaskResult;
 use App\Tasks\TaskType;
 use Filament\Forms\Components\TextInput;
@@ -13,7 +15,8 @@ use Illuminate\Support\Facades\Storage;
 /**
  * System-Aufgabe „Arbeiten aufräumen“ (Fundament 2, F3a), stündlich: löscht Ergebnisdateien nach Ablauf
  * (work_items.expires_at, Vorgabe 24 h nach dem Ende), beendete Arbeiten nach der eingestellten Zahl von Tagen
- * (Vorgabe 30) und Ordner unter work/ ohne Arbeit.
+ * (Vorgabe 30) und Ordner unter work/ ohne Arbeit. Ebenso die Sammeldateien der Läufe (processes/<uuid>, B-142
+ * P1b.2): nach derselben Zahl von Tagen seit dem Ende der Instanz und Ordner ohne Instanz.
  */
 final readonly class WorkPruneTask implements TaskType
 {
@@ -86,7 +89,30 @@ final readonly class WorkPruneTask implements TaskType
             }
         }
 
+        $files += $this->pruneProcessFiles($this->days($parameters));
+
         return new TaskResult(__('tasks.results.work_prune', ['deleted' => $deleted, 'files' => $files]), ['deleted' => $deleted, 'files' => $files]);
+    }
+
+    /** Sammeldateien beendeter Instanzen nach $days Tagen und Ordner ohne Instanz; Anzahl entfernter Ordner. */
+    private function pruneProcessFiles(int $days): int
+    {
+        $disk = ProcessFiles::disk();
+        $removed = 0;
+        $old = ProcessInstance::query()->whereNotIn('status', ProcessInstance::OPEN)->whereNotNull('files')
+            ->where('finished_at', '<', now()->subDays($days))->pluck('uuid')->flip();
+        $known = ProcessInstance::query()->pluck('uuid')->flip();
+
+        foreach ($disk->directories(ProcessFiles::ROOT) as $directory) {
+            $uuid = basename($directory);
+
+            if ($old->has($uuid) || ! $known->has($uuid)) {
+                $disk->deleteDirectory($directory);
+                $removed++;
+            }
+        }
+
+        return $removed;
     }
 
     /** @param  array<string, mixed>  $parameters */

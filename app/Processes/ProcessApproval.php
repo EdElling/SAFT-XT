@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Processes;
 
 use App\Apps\AppPermissions;
+use App\Documents\DocumentGenerator;
+use App\Documents\Templates\TemplateFields;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataAccess;
 use App\Exceptions\BusinessRuleException;
@@ -18,7 +20,8 @@ use Illuminate\Support\Facades\App;
 
 /**
  * Freigabe einer Version mit deklarierter Wirkung (ARCHITECTURE Nr. 49, PROCESSES.md §5.4, Frage 17): Wer freigibt,
- * verwaltet die Läufe der App und hat jedes Recht der Deklaration selbst (Lesen, Anlegen, Ändern, Löschen je Tabelle).
+ * verwaltet die Läufe der App und hat jedes Recht der Deklaration selbst (Lesen, Anlegen, Ändern, Löschen je Tabelle;
+ * für document.generate *Dokumente: erzeugen* und Leserecht auf jeder Tabelle, die eine Vorlage erreichen kann).
  * Die Freigabe wird bei **jedem Start** geprüft; ist sie ungültig (Person fehlt, inaktiv, Recht verloren, Definition
  * nicht mehr gültig), wird die Definition inaktiv und wer die Läufe der App verwaltet, bekommt eine Mitteilung. Die
  * sofortige Prüfung bei Änderungen an Rollen und Konten kommt mit P2.
@@ -128,6 +131,12 @@ final class ProcessApproval
         $missing = [];
 
         foreach ($effect->toArray() as $entry) {
+            if ($entry['command'] === ProcessFormat::DOCUMENT) {
+                $missing = [...$missing, ...$this->missingForDocuments($user, (string) $entry['table'], $appId)];
+
+                continue;
+            }
+
             $action = self::ACTIONS[$entry['command']] ?? null;
             $table = $entry['table'] === null ? null : $this->lookup->byName($entry['table']);
             $allowed = $action === null
@@ -136,6 +145,31 @@ final class ProcessApproval
 
             if (! $allowed) {
                 $missing[] = $entry['command'].($entry['table'] === null ? '' : ': '.$entry['table']);
+            }
+        }
+
+        return array_values(array_unique($missing));
+    }
+
+    /**
+     * Belege (B-142 P1b.2): Recht *Dokumente: erzeugen* der App und Leserecht auf der Grundtabelle und allem, was eine
+     * Vorlage von ihr aus erreicht (gerendert wird ohne Zeilenrechte, RecordContext $system).
+     *
+     * @return list<string>
+     */
+    private function missingForDocuments(User $user, string $tableName, int $appId): array
+    {
+        $table = $this->lookup->byName($tableName);
+
+        if ($table === null || $table->app_id !== $appId || ! AppPermissions::can($user, DocumentGenerator::PERMISSION, $appId)) {
+            return [ProcessFormat::DOCUMENT.': '.$tableName];
+        }
+
+        $missing = [];
+
+        foreach (TemplateFields::reachable($table) as $name => $reached) {
+            if (! DataAccess::allows($user, $reached, 'view')) {
+                $missing[] = ProcessFormat::READ.': '.$name;
             }
         }
 

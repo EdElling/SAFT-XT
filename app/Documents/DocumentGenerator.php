@@ -83,15 +83,19 @@ final class DocumentGenerator
 
     /**
      * @param  string  $format  pdf oder docx (D4b); Word-Dateien werden nie abgelegt – verbindlich bleibt das PDF
+     * @param  WriteOptions|null  $options  Ablage mit Herkunft und Kennung des Aufrufers (Lauf: `process:<uuid>`, damit
+     *                                      die Rücknahme sie findet); sonst Herkunft „document“
+     * @param  bool  $system  Beleg eines Laufs mit deklarierter Wirkung (B-142 P1b.2): Rechte prüft die Deklaration
+     *                        und ihre Freigabe, nicht die Person; gerendert ohne Zeilenrechte
      * @return array{document: RenderedDocument, sha256: string, file: ?RecordFile}
      *
      * @throws BusinessRuleException wenn Ablegen gewünscht, aber nicht erlaubt oder das Dateifeld voll ist
      */
-    public function generate(DocumentTemplate $template, DynamicRecord $record, ?User $user, bool $store, string $format = DocumentTemplate::FORMAT_PDF): array
+    public function generate(DocumentTemplate $template, DynamicRecord $record, ?User $user, bool $store, string $format = DocumentTemplate::FORMAT_PDF, ?WriteOptions $options = null, bool $system = false): array
     {
         $table = $template->customTable ?? CustomTable::query()->findOrFail($template->custom_table_id);
 
-        if (! $this->templatesFor($table, $user)->contains('id', $template->id)) {
+        if (! $system && ! $this->templatesFor($table, $user)->contains('id', $template->id)) {
             throw new BusinessRuleException(__('documents.generate.not_allowed'), 'documents.not_allowed');
         }
 
@@ -99,16 +103,20 @@ final class DocumentGenerator
             throw new BusinessRuleException(__('documents.generate.format_not_allowed'), 'documents.format_not_allowed');
         }
 
-        $document = $this->renderer->render($template, $record, $user, $format);
+        $document = $this->renderer->render($template, $record, $user, $format, $system);
         $sha256 = hash('sha256', $document->content());
         $file = null;
 
         if ($store && ! $document->isDocx()) {
-            if (! $this->canStore($template, $table, $record, $user)) {
+            $allowed = $system
+                ? $this->storageField($template, $table) !== null && ! $record->trashed() && $table->supports('update')
+                : $this->canStore($template, $table, $record, $user);
+
+            if (! $allowed) {
                 throw new BusinessRuleException(__('documents.generate.store_not_allowed'), 'documents.store_not_allowed');
             }
 
-            $file = $this->store($template, $table, $record, $document, $sha256);
+            $file = $this->store($template, $table, $record, $document, $sha256, $options);
         }
 
         activity('data')
@@ -128,7 +136,7 @@ final class DocumentGenerator
     }
 
     /** Als neue Datei ins Dateifeld legen und den Datensatz speichern (Protokoll: Änderung des Dateifelds). */
-    private function store(DocumentTemplate $template, CustomTable $table, DynamicRecord $record, RenderedDocument $document, string $sha256): RecordFile
+    private function store(DocumentTemplate $template, CustomTable $table, DynamicRecord $record, RenderedDocument $document, string $sha256, ?WriteOptions $options = null): RecordFile
     {
         $field = $this->storageField($template, $table);
         $references = array_values(array_filter((array) (RecordFiles::references($record->getAttribute($field->name)) ?? []), 'is_array'));
@@ -164,7 +172,7 @@ final class DocumentGenerator
             app(RecordWriter::class)->save($record);
 
             return $file;
-        }, WriteOptions::defaults()->withOrigin(WriteOptions::DOCUMENT));
+        }, $options ?? WriteOptions::defaults()->withOrigin(WriteOptions::DOCUMENT));
     }
 
     /**

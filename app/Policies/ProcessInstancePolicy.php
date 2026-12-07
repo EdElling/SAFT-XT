@@ -20,6 +20,16 @@ class ProcessInstancePolicy
     }
 
     /**
+     * Sammeldatei herunterladen (B-142 P1b.2): Die Dokumente sind ohne Zeilenrechte gerendert (deklarierte Wirkung).
+     * Wer die Läufe der App verwaltet, darf; die startende Person nur, wenn sie alle Treffer sieht (hidden_hits 0).
+     */
+    public function download(User $user, ProcessInstance $instance): bool
+    {
+        return ProcessPermissions::canManage($user, $instance->app_id)
+            || ($instance->user_id === $user->id && (int) $instance->hidden_hits === 0);
+    }
+
+    /**
      * Steuern (Vorschau bestätigen, fortsetzen): die startende Person oder wer verwaltet; bei einem persönlichen Lauf nur
      * die Eigentümerin, weil das Stück danach als sie läuft (Entscheid 5 zu P1b.1).
      */

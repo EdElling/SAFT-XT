@@ -14,6 +14,9 @@ return [
         'restore' => ['label' => 'Ripristinare record', 'describe' => 'Ripristinare un record di «:table» dal cestino'],
         'update_where' => ['label' => 'Modificare record per condizione', 'describe' => 'Modificare i record di «:table» che soddisfano :where: :fields'],
     ],
+    'document' => [
+        'generate' => ['label' => 'Generare documento', 'describe' => 'Generare un documento dal modello «:template»'],
+    ],
     'notify' => ['label' => 'Inviare notifica', 'describe' => 'Inviare la notifica «:title»'],
     'describe' => [
         'all' => 'tutti',
@@ -36,6 +39,7 @@ return [
         'unknown_field' => 'Il campo «:field» non esiste in «:table».',
         'selection_not_translatable' => 'Gli indicatori sono disponibili solo per una selezione che il database può filtrare completamente. Non traducibile: :terms',
         'set_too_many' => 'Più di :max record in «:table» in una volta; gli insiemi più grandi richiedono un\'esecuzione con selezione e «Per ogni risultato».',
+        'unknown_template' => 'Il modello di documento «:template» non esiste in questa app o è inattivo.',
     ],
     'schema' => [
         'type' => 'atteso :type',

@@ -19,7 +19,9 @@ use Illuminate\Support\Collection;
  * Rücknahme einer Instanz über den Kopf je Kennung (ARCHITECTURE Nr. 50, PROCESSES.md §7.6): Die Datensätze stehen im
  * Schrittprotokoll (process_steps mit Tabelle und Schlüssel in output), die alten Werte im Änderungsprotokoll unter der
  * Kennung `process:<uuid>`. Angelegte Datensätze gehen in den Papierkorb, geänderte bekommen ihre alten Werte, gelöschte
- * kommen zurück. Mitteilungen (`undo: none`) und vergebene Nummern (Nr. 26) bleiben und werden gemeldet.
+ * kommen zurück. Mitteilungen (`undo: none`) und vergebene Nummern (Nr. 26) bleiben und werden gemeldet. Erzeugte
+ * Dokumente (B-142 P1b.2) bleiben ebenso, wo sie sind (Sammeldatei, Download); ein im Datensatz abgelegtes wird gelöst
+ * (die Änderung des Dateifelds geht zurück, RecordFiles::sync() entfernt die Datei).
  *
  * Akteur wie beim Lauf (Entscheid 1 zu P1b.1): ein Lauf für alle mit der deklarierten Wirkung (ohne Zeilenrechte, nur
  * die Datensätze, die dieser Lauf geschrieben hat), ein persönlicher Lauf als seine Eigentümerin mit ihren Rechten.
@@ -55,9 +57,14 @@ final readonly class ProcessUndo implements UndoSource
         $byTable = [];
 
         $steps = ProcessStep::query()->where('process_instance_id', $this->instance->id)->where('status', ProcessStep::DONE)
-            ->whereIn('command', self::RECORD_COMMANDS)->orderByDesc('id')->get(['output']);
+            ->whereIn('command', [...self::RECORD_COMMANDS, ProcessFormat::DOCUMENT])->orderByDesc('id')->get(['command', 'output']);
 
         foreach ($steps as $step) {
+            // Ein Dokument ändert den Datensatz nur, wenn es abgelegt wurde.
+            if ($step->command === ProcessFormat::DOCUMENT && ! (bool) (((array) ($step->output ?? []))['stored'] ?? false)) {
+                continue;
+            }
+
             foreach (array_reverse(self::records((array) ($step->output ?? []))) as [$table, $id]) {
                 $byTable[$table][(string) $id] = $id;
             }
@@ -161,15 +168,17 @@ final readonly class ProcessUndo implements UndoSource
             'status' => ProcessInstance::UNDONE,
             'undone_at' => now(),
             'undone_by' => $user instanceof User ? $user->id : null,
-            'undo_result' => [...$result, 'notifications' => $this->notifications()],
+            'undo_result' => [...$result, 'notifications' => $this->notifications(), 'documents' => $this->documents()],
         ])->save();
     }
 
     public function notes(): string
     {
         $notifications = $this->notifications();
+        $documents = $this->documents();
 
-        return $notifications === 0 ? '' : ' '.trans_choice('processes.undo.notifications_remain', $notifications, ['count' => $notifications]);
+        return ($notifications === 0 ? '' : ' '.trans_choice('processes.undo.notifications_remain', $notifications, ['count' => $notifications]))
+            .($documents === 0 ? '' : ' '.trans_choice('processes.undo.documents_remain', $documents, ['count' => $documents]));
     }
 
     public function undoRun(): string
@@ -188,11 +197,17 @@ final readonly class ProcessUndo implements UndoSource
         return ProcessStep::query()->where('process_instance_id', $this->instance->id)->where('status', ProcessStep::DONE)->where('command', 'notify')->count();
     }
 
+    /** Dokumente dieses Laufs: bleiben, wo sie sind; abgelegte werden vom Datensatz gelöst. */
+    public function documents(): int
+    {
+        return ProcessStep::query()->where('process_instance_id', $this->instance->id)->where('status', ProcessStep::DONE)->where('command', ProcessFormat::DOCUMENT)->count();
+    }
+
     /**
      * Vorschau für die Bestätigung: die ersten SCAN Datensätze einordnen, ohne zu schreiben; Zählungen je Einordnung
      * und je Tabelle.
      *
-     * @return array{counts: array<string, int>, tables: array<string, array{label: string, count: int}>, total: int, partial: bool, notifications: int}
+     * @return array{counts: array<string, int>, tables: array<string, array{label: string, count: int}>, total: int, partial: bool, notifications: int, documents: int}
      */
     public function preview(): array
     {
@@ -228,7 +243,7 @@ final readonly class ProcessUndo implements UndoSource
             }
         }
 
-        return ['counts' => $counts, 'tables' => $tables, 'total' => count($items), 'partial' => count($items) > self::SCAN, 'notifications' => $this->notifications()];
+        return ['counts' => $counts, 'tables' => $tables, 'total' => count($items), 'partial' => count($items) > self::SCAN, 'notifications' => $this->notifications(), 'documents' => $this->documents()];
     }
 
     /** Wurde eine der Tabellen dieses Laufs nach seinem Ende wiederhergestellt (B-141 W2)? Dann gibt es den Stand nicht mehr. */

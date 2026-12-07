@@ -71,6 +71,51 @@ final class TemplateFields
         });
     }
 
+    /**
+     * Tabellen, die eine Vorlage auf $table lesen kann (RecordContext): die Grundtabelle, Ziele von Verknüpfungen (bis
+     * MAX_DEPTH Schritte, das letzte nur für die Anzeige) und Kind-Tabellen auf jeder Stufe. Für die Freigabe eines Laufs
+     * mit document.generate (B-142 P1b.2): Wer freigibt, muss sie alle lesen dürfen.
+     *
+     * @return array<string, CustomTable> Name => Tabelle
+     */
+    public static function reachable(CustomTable $table): array
+    {
+        $found = [];
+        $depths = [];
+        $visit = static function (CustomTable $table, int $depth) use (&$visit, &$found, &$depths): void {
+            $found[$table->name] = $table;
+
+            if (isset($depths[$table->name]) && $depths[$table->name] <= $depth) {
+                return;
+            }
+
+            $depths[$table->name] = $depth;
+
+            foreach (self::fields($table) as $field) {
+                $target = self::target($field);
+
+                if ($target === null) {
+                    continue;
+                }
+
+                if ($depth >= self::MAX_DEPTH) {
+                    $found[$target->name] = $target;
+                } else {
+                    $visit($target, $depth + 1);
+                }
+            }
+
+            foreach (self::children($table) as $field) {
+                if ($field->customTable !== null) {
+                    $visit($field->customTable, $depth + 1);
+                }
+            }
+        };
+        $visit($table, 0);
+
+        return $found;
+    }
+
     /** Formatierungen (Filter), wie sie in der Vorlage stehen; Zahl: mit Stellen, z. B. Zahl:2. */
     public const array FILTERS = ['CHF', 'Zahl', 'Datum', 'DatumLang', 'Zeilen', 'Roh', 'Gross'];
 

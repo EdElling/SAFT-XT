@@ -14,6 +14,9 @@ return [
         'restore' => ['label' => 'Restore record', 'describe' => 'Restore a record in “:table” from the trash'],
         'update_where' => ['label' => 'Change records by condition', 'describe' => 'Change records in “:table” that meet :where: :fields'],
     ],
+    'document' => [
+        'generate' => ['label' => 'Generate document', 'describe' => 'Generate a document from the template “:template”'],
+    ],
     'notify' => ['label' => 'Send notification', 'describe' => 'Send notification “:title”'],
     'describe' => [
         'all' => 'all',
@@ -36,6 +39,7 @@ return [
         'unknown_field' => 'The field “:field” does not exist in “:table”.',
         'selection_not_translatable' => 'Figures are only available for a selection the database can filter completely. Not translatable: :terms',
         'set_too_many' => 'More than :max records in “:table” at once; larger sets belong in a run with a selection and “For each hit”.',
+        'unknown_template' => 'The document template “:template” does not exist in this app or is inactive.',
     ],
     'schema' => [
         'type' => 'expected :type',

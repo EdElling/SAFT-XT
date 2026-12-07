@@ -58,7 +58,7 @@ final class WritePhases
         $definition = $record->definition();
 
         if ($definition !== null && $definition->files !== [] && ($table = $record->customTable()) !== null) {
-            $this->files->assertDocumentsKept($record, $table);
+            $this->files->assertDocumentsKept($record, $table, $options);
         }
 
         if (! $record->hasSoftDeleteColumn()) {

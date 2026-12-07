@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Commands\Documents\DocumentGenerate;
 use App\Commands\Messages\Notify;
 use App\Commands\Records\RecordCount;
 use App\Commands\Records\RecordCreate;
@@ -29,6 +30,7 @@ return [
         RecordDelete::class,
         RecordRestore::class,
         RecordUpdateWhere::class,
+        DocumentGenerate::class,
         Notify::class,
     ],
 

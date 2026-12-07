@@ -6,6 +6,7 @@ namespace App\DynamicData\Files;
 
 use App\DynamicData\DataAccess;
 use App\DynamicData\Schema\FieldType;
+use App\DynamicData\Write\WriteOptions;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CustomField;
 use App\Models\CustomTable;
@@ -142,13 +143,19 @@ final class RecordFiles
 
     /**
      * Vor dem Speichern (B-124): Erzeugte Dokumente sind schreibgeschützt – aus dem Dateifeld entfernen darf sie nur, wer
-     * Datensätze der Tabelle löschen darf. Ohne angemeldete Person (Konsole, Seeder) gilt die Sperre nicht.
+     * Datensätze der Tabelle löschen darf. Ohne angemeldete Person (Konsole, Seeder) gilt die Sperre nicht, ebenso nicht
+     * für die Rücknahme eines Laufs (Kennung `undo:…`, B-142 P1b.2): Sie stellt den Stand vor dem Lauf her und löst
+     * damit nur Dokumente, die dieser Lauf abgelegt hat (ARCHITECTURE Nr. 50).
      *
      * @throws BusinessRuleException
      */
-    public function assertDocumentsKept(DynamicRecord $record, CustomTable $table): void
+    public function assertDocumentsKept(DynamicRecord $record, CustomTable $table, ?WriteOptions $options = null): void
     {
         $user = auth()->user();
+
+        if ($options !== null && $options->origin === WriteOptions::PROCESS && str_starts_with((string) $options->run, 'undo:')) {
+            return;
+        }
 
         if (! $user instanceof User || ! $record->exists || DataAccess::allows($user, $table, 'delete')) {
             return;

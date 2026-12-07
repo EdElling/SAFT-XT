@@ -40,6 +40,14 @@
                 ]) }}
             </p>
 
+            @foreach ($files as $file)
+                <div data-process-file>
+                    <x-filament::link :href="$file['url']" icon="heroicon-o-arrow-down-tray">
+                        {{ trans_choice('processes.ui.file_download', $file['count'], ['name' => $file['name'], 'count' => $file['count']]) }}
+                    </x-filament::link>
+                </div>
+            @endforeach
+
             @if ($dataUrl !== null)
                 <div>
                     <x-filament::link :href="$dataUrl" icon="heroicon-o-table-cells" data-process-data-link>{{ __('processes.ui.actions.open_hits') }}</x-filament::link>

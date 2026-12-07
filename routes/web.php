@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\IdleSessionController;
 use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\DocumentationImageController;
+use App\Http\Controllers\ProcessFileController;
 use App\Http\Controllers\RecordFileController;
 use App\Http\Controllers\RoleSimulationController;
 use App\Http\Controllers\ThemeController;
@@ -39,6 +40,9 @@ Route::middleware(['auth'])->get('files/{file}', RecordFileController::class)->w
 
 // Ergebnisdatei einer Arbeit (Fundament 2, F3a).
 Route::middleware(['auth'])->get('work/{uuid}/download', WorkDownloadController::class)->whereUuid('uuid')->name('work.download');
+
+// Sammeldatei eines Laufs mit document.generate (B-142 P1b.2).
+Route::middleware(['auth'])->get('processes/{uuid}/files/{index}', ProcessFileController::class)->whereUuid('uuid')->whereNumber('index')->name('processes.file');
 
 // Aktuelle App wechseln (B-107).
 Route::middleware(['auth', 'throttle:60,1'])->post('apps/{app}/switch', AppSwitchController::class)->whereNumber('app')->name('apps.switch');

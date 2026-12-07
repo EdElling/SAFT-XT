@@ -50,12 +50,18 @@ final class ProcessRunner
     /** Sekunden, die ein Treffer mindestens noch haben soll, bevor der nächste beginnt. */
     private const float RESERVE = 1.0;
 
+    /** Dasselbe für Läufe mit document.generate: ein PDF zu rendern dauert länger (B-142 P1b.2). */
+    private const float RESERVE_DOCUMENTS = 5.0;
+
+    private float $reserve = self::RESERVE;
+
     public function __construct(
         private readonly CommandExecutor $executor,
         private readonly ProcessExpressions $expressions,
         private readonly RecordWriter $writer,
         private readonly CustomTableLookup $lookup,
         private readonly SelectionQuery $selections,
+        private readonly ProcessFiles $files,
     ) {}
 
     public function advance(ProcessInstance $instance, WorkStep $step): StepOutcome
@@ -81,6 +87,7 @@ final class ProcessRunner
         $position = (array) $instance->position;
         $index = (int) ($position['index'] ?? 0);
         $done = 0;
+        $this->reserve = ProcessFormat::uses($steps, ProcessFormat::DOCUMENT) ? self::RESERVE_DOCUMENTS : self::RESERVE;
 
         while ($index < count($steps)) {
             $block = (array) $steps[$index];
@@ -129,11 +136,12 @@ final class ProcessRunner
             $index++;
             $instance->update(['position' => ['index' => $index, 'hit' => 0]]);
 
-            if ($step->remaining() < self::RESERVE && $index < count($steps)) {
+            if ($step->remaining() < $this->reserve && $index < count($steps)) {
                 return StepOutcome::continue([], $done);
             }
         }
 
+        $this->assemble($instance, $steps);
         $counters = $instance->counter();
         $message = __('processes.messages.done', [
             'processed' => $counters['processed'] ?? 0,
@@ -225,7 +233,7 @@ final class ProcessRunner
         $id = (string) $block['id'];
 
         for ($i = (int) ($position['hit'] ?? 0); $i < count($keys); $i++) {
-            if ($step->remaining() < self::RESERVE) {
+            if ($step->remaining() < $this->reserve) {
                 return StepOutcome::continue([], $done);
             }
 
@@ -368,7 +376,19 @@ final class ProcessRunner
             return;
         }
 
-        $input = $command === 'notify' ? $this->notifyInput($block, $scope, $hitTable, $hit) : $this->recordInput($block, $scope, $context, $hitTable, $hit);
+        $input = match ($command) {
+            'notify' => $this->notifyInput($block, $scope, $hitTable, $hit),
+            ProcessFormat::DOCUMENT => $this->documentInput($block, $scope, $hitTable, $hit),
+            default => $this->recordInput($block, $scope, $context, $hitTable, $hit),
+        };
+
+        // Sammeldatei (`collect`): das Dokument im Ordner der Instanz ablegen; zusammengefügt wird am Ende.
+        if ($command === ProcessFormat::DOCUMENT && isset($block['collect'])) {
+            $context = $context->withCollector(function (string $name, string $content) use ($instance, $block, $key): void {
+                $this->files->put($instance, (string) $block['id'], $key, $content);
+            });
+        }
+
         $result = $this->executor->run($command, $input, $context);
 
         if (isset($block['as'], $result->output['id'])) {
@@ -505,6 +525,53 @@ final class ProcessRunner
         }
 
         return $values;
+    }
+
+    /**
+     * Eingabe von document.generate: Vorlage, Datensatz (`record` oder der Treffer), Ablage.
+     *
+     * @param  array<string, mixed>  $block
+     * @return array<string, mixed>
+     *
+     * @throws FormulaException
+     */
+    private function documentInput(array $block, ProcessScope $scope, ?CustomTable $hitTable, ?DynamicRecord $hit): array
+    {
+        $id = isset($block['record']) ? $this->expressions->simple((string) $block['record'], $hitTable, $scope, $hit) : $hit?->getKey();
+
+        if ($id === null || $id === '') {
+            throw new BusinessRuleException(__('processes.validation.document_record'), 'processes.document_record');
+        }
+
+        return ['template' => (string) $block['template'], 'id' => is_int($id) ? $id : (string) $id, 'store' => (bool) ($block['store'] ?? false)];
+    }
+
+    /**
+     * Sammeldateien am Ende des Laufs (PROCESSES.md §8.3): je Block document.generate mit `collect` ein PDF oder ZIP im
+     * Ordner der Instanz; ein schon zusammengefügter Block wird nicht wiederholt (fortgesetztes Stück).
+     *
+     * @param  list<mixed>  $steps
+     */
+    private function assemble(ProcessInstance $instance, array $steps): void
+    {
+        $files = array_values((array) ($instance->files ?? []));
+        $assembled = array_column($files, 'block');
+
+        foreach (ProcessFormat::blocksOf($steps, ProcessFormat::DOCUMENT) as $block) {
+            if (! isset($block['collect']) || in_array($block['id'], $assembled, true)) {
+                continue;
+            }
+
+            $file = $this->files->assemble($instance, (string) $block['id'], (string) $block['template'], (string) $block['collect']);
+
+            if ($file !== null) {
+                $files[] = $file;
+            }
+        }
+
+        if ($files !== array_values((array) ($instance->files ?? []))) {
+            $instance->update(['files' => $files]);
+        }
     }
 
     /**

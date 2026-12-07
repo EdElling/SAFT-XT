@@ -47,8 +47,13 @@ final class ProcessFormat
 
     public const string UPDATE_WHERE = 'record.update_where';
 
-    /** Befehle, die ein Lauf nutzen kann (P1a.2, dazu P1b.2: update_where und create_each). */
-    public const array COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::CREATE_EACH, 'notify'];
+    public const string DOCUMENT = 'document.generate';
+
+    /** Befehle, die ein Lauf nutzen kann (P1a.2, dazu P1b.2: update_where, create_each und document.generate). */
+    public const array COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::CREATE_EACH, self::DOCUMENT, 'notify'];
+
+    /** Sammeldatei eines Blocks document.generate (`collect`): ein PDF mit allen Dokumenten oder ein ZIP. */
+    public const array COLLECT = ['pdf', 'zip'];
 
     /** Lesen der Auswahl: steht in der deklarierten Wirkung als record.search auf der Tabelle (Nr. 49). */
     public const string READ = 'record.search';
@@ -91,6 +96,45 @@ final class ProcessFormat
         }
 
         return $relations->count() === 1 ? (string) $relations->first()?->name : null;
+    }
+
+    /**
+     * Alle Befehlsblöcke $command in den Schritten, auch in foreach und if.
+     *
+     * @param  array<mixed>  $steps
+     * @return list<array<string, mixed>>
+     */
+    public static function blocksOf(array $steps, string $command): array
+    {
+        $found = [];
+
+        foreach ($steps as $block) {
+            if (! is_array($block)) {
+                continue;
+            }
+
+            $nested = match ($block['block'] ?? null) {
+                self::FOREACH => [$block['do'] ?? []],
+                self::IF => [$block['then'] ?? [], $block['else'] ?? []],
+                default => [],
+            };
+
+            if (($block['block'] ?? null) === self::COMMAND && ($block['command'] ?? null) === $command) {
+                $found[] = $block;
+            }
+
+            foreach ($nested as $branch) {
+                $found = [...$found, ...self::blocksOf(is_array($branch) ? $branch : [], $command)];
+            }
+        }
+
+        return $found;
+    }
+
+    /** @param  array<mixed>  $steps */
+    public static function uses(array $steps, string $command): bool
+    {
+        return self::blocksOf($steps, $command) !== [];
     }
 
     /** Typ eines Parameters in Formeln. */

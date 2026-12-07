@@ -20,6 +20,9 @@ use Stringable;
  * Geladen wird erst, was die Vorlage verwendet. Verknüpfte Felder und Kind-Datensätze nur mit Leserecht auf deren
  * Tabelle; ohne Recht bleiben sie leer, die Anzeige einer Verknüpfung ({{kunde_id}}) erscheint trotzdem.
  *
+ * $system (B-142 P1b.2): Beleg eines Laufs mit deklarierter Wirkung (ARCHITECTURE Nr. 49) – ohne Person und ohne
+ * Zeilenrechte; was die Vorlage erreichen kann, hat die freigebende Person lesen dürfen (ProcessApproval).
+ *
  * Nur die Methoden von ArrayAccess und __toString sind öffentlich – Mustache würde öffentliche Methoden mit dem Namen
  * eines Platzhalters aufrufen.
  *
@@ -40,6 +43,7 @@ final class RecordContext implements ArrayAccess, Stringable
         private readonly string $locale,
         private readonly int $depth = 0,
         private readonly ?string $label = null,
+        private readonly bool $system = false,
     ) {}
 
     public function __toString(): string
@@ -89,7 +93,9 @@ final class RecordContext implements ArrayAccess, Stringable
 
         $options = $field->optionsArray();
         $target = TemplateFields::target($field);
-        $related = $target === null ? null : DynamicRecord::forTableName($target->name)->newQuery()->withTrashed()->find($raw);
+        $related = $target === null ? null : ($this->system
+            ? DynamicRecord::forTableName($target->name)->newQuery()->withoutRowAccess()->withTrashed()->find($raw)
+            : DynamicRecord::forTableName($target->name)->newQuery()->withTrashed()->find($raw));
 
         if ($related === null) {
             return null;
@@ -97,11 +103,11 @@ final class RecordContext implements ArrayAccess, Stringable
 
         $label = (string) (RelationDisplay::label($related, $options) ?? '#'.$raw);
 
-        if ($this->depth >= TemplateFields::MAX_DEPTH || ! DataAccess::allows($this->user, $target, 'view')) {
+        if ($this->depth >= TemplateFields::MAX_DEPTH || ! ($this->system || DataAccess::allows($this->user, $target, 'view'))) {
             return new FieldValue($raw, $type, $options, $this->locale, $label);
         }
 
-        return new self($related, $target, $this->user, $this->locale, $this->depth + 1, $label);
+        return new self($related, $target, $this->user, $this->locale, $this->depth + 1, $label, $this->system);
     }
 
     /** @return list<self> */
@@ -111,18 +117,19 @@ final class RecordContext implements ArrayAccess, Stringable
         $child = $field?->customTable;
         $key = $this->record->getKey();
 
-        if ($child === null || $key === null || ! DataAccess::allows($this->user, $child, 'view')) {
+        if ($child === null || $key === null || ! ($this->system || DataAccess::allows($this->user, $child, 'view'))) {
             return [];
         }
 
-        $model = DynamicRecord::forTableName($child->name);
+        $query = $this->system ? DynamicRecord::forTableName($child->name)->newQuery()->withoutRowAccess() : DynamicRecord::forTableName($child->name)->newQuery();
+        $model = $query->getModel();
 
-        return $model->newQuery()
+        return $query
             ->where($field->name, $key)
             ->orderBy($model->getKeyName())
             ->limit(self::MAX_CHILDREN)
             ->get()
-            ->map(fn (DynamicRecord $record): self => new self($record, $child, $this->user, $this->locale, $this->depth + 1))
+            ->map(fn (DynamicRecord $record): self => new self($record, $child, $this->user, $this->locale, $this->depth + 1, null, $this->system))
             ->values()
             ->all();
     }

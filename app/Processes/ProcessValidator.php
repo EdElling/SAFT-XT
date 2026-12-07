@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Processes;
 
 use App\Commands\CommandRegistry;
+use App\Documents\DocumentGenerator;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\Formula\Parser;
@@ -12,6 +13,7 @@ use App\DynamicData\Selection\SelectionAnalyzer;
 use App\DynamicData\Validation\RecordChecker;
 use App\Models\CustomField;
 use App\Models\CustomTable;
+use App\Models\DocumentTemplate;
 use App\Models\Role;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
@@ -65,6 +67,7 @@ final class ProcessValidator
         private readonly CommandRegistry $commands,
         private readonly Parser $parser,
         private readonly SelectionAnalyzer $selections,
+        private readonly DocumentGenerator $documents,
     ) {}
 
     private bool $personal = false;
@@ -423,6 +426,12 @@ final class ProcessValidator
             return;
         }
 
+        if ($key === ProcessFormat::DOCUMENT) {
+            $this->document($block, $at, $scope, $hit);
+
+            return;
+        }
+
         $explicit = $block['table'] ?? null;
         $table = $explicit === null && $key !== 'record.create' ? $hit : $this->ownTable($explicit, $at.'.table', true);
 
@@ -544,6 +553,67 @@ final class ProcessValidator
 
         if ($this->selectTable !== null && $table->id === $this->selectTable->id) {
             $this->markedFields = [...$this->markedFields, ...array_map('strval', array_keys((array) ($block['values'] ?? [])))];
+        }
+    }
+
+    /**
+     * `document.generate` (§8.3): aktive Vorlage der App; Datensatz `record` oder der Treffer derselben Tabelle; Ablage
+     * nur mit Dateifeld der Vorlage; Sammeldatei `collect` als PDF oder ZIP. Wirkung: document.generate auf der
+     * Grundtabelle, mit Ablage auch record.update. Was die Vorlage sonst liest, prüft die Freigabe (ProcessApproval).
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function document(array $block, string $at, ProcessScope $scope, ?CustomTable $hit): void
+    {
+        $name = $block['template'] ?? null;
+        $template = is_string($name) && $name !== ''
+            ? DocumentTemplate::query()->where('app_id', $this->appId)->where('name', $name)->where('is_active', true)->first()
+            : null;
+
+        if ($template === null) {
+            $this->error($at.'.template', 'unknown_template', ['template' => is_scalar($name) ? (string) $name : '?']);
+
+            return;
+        }
+
+        $table = $this->lookup->byId($template->custom_table_id);
+
+        if ($table === null || $table->app_id !== $this->appId || ! $table->is_active) {
+            $this->error($at.'.template', 'unknown_template', ['template' => $template->name]);
+
+            return;
+        }
+
+        $table->loadMissing('fields');
+
+        if (isset($block['record'])) {
+            try {
+                $this->expressions->simple((string) $block['record'], $hit, $scope);
+            } catch (FormulaException $e) {
+                $this->error($at.'.record', 'invalid_value', ['message' => $e->getMessage()]);
+            }
+        } elseif ($hit === null || $hit->id !== $table->id) {
+            $this->error($at.'.record', 'document_record', ['table' => $table->name]);
+        }
+
+        $store = $block['store'] ?? false;
+
+        if (! is_bool($store)) {
+            $this->error($at.'.store', 'document_store', []);
+        } elseif ($store && $this->documents->storageField($template, $table) === null) {
+            $this->error($at.'.store', 'document_no_field', ['template' => $template->name]);
+        } elseif ($store && $table->isExternal()) {
+            $this->error($at.'.store', 'external_table', ['table' => $table->name]);
+        }
+
+        if (isset($block['collect']) && ! in_array($block['collect'], ProcessFormat::COLLECT, true)) {
+            $this->error($at.'.collect', 'document_collect', ['formats' => implode(', ', ProcessFormat::COLLECT)]);
+        }
+
+        $this->result->derive(ProcessFormat::DOCUMENT, $table->name);
+
+        if ($store === true) {
+            $this->result->derive('record.update', $table->name);
         }
     }
 

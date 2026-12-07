@@ -224,6 +224,7 @@ final class ProcessSummary
             'record.restore' => __('processes.summary.restore.'.$key, ['table' => $this->table($table)]),
             ProcessFormat::UPDATE_WHERE => __('processes.summary.update_where', ['table' => $this->table($table), 'fields' => $this->values($values, $table, $hitTable)]),
             ProcessFormat::CREATE_EACH => $this->createEach($block, $table, $values),
+            ProcessFormat::DOCUMENT => $this->document($block),
             default => __('processes.summary.command', ['command' => $command]),
         };
     }
@@ -246,6 +247,30 @@ final class ProcessSummary
         $then = is_array($block['then'] ?? null) ? $block['then'] : [];
 
         return $then === [] ? $text : $text.' '.__('processes.summary.create_each_then', ['fields' => $this->values($then, $children, $children)]);
+    }
+
+    /**
+     * „Erzeugt das Dokument „Rechnung“ für den Treffer; legt es im Datensatz ab; fasst alle zu einem PDF zusammen.“
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function document(array $block): string
+    {
+        $template = is_string($block['template'] ?? null) ? $block['template'] : '?';
+        $record = is_string($block['record'] ?? null) ? trim($block['record']) : null;
+        $text = $record === null
+            ? __('processes.summary.document.hit', ['template' => $template])
+            : __('processes.summary.document.other', ['template' => $template, 'record' => $this->value($record, null)]);
+
+        if (($block['store'] ?? false) === true) {
+            $text .= ' '.__('processes.summary.document.store');
+        }
+
+        if (is_string($block['collect'] ?? null) && in_array($block['collect'], ProcessFormat::COLLECT, true)) {
+            $text .= ' '.__('processes.summary.document.collect_'.$block['collect']);
+        }
+
+        return $text;
     }
 
     /** @param  array<string, mixed>  $param */

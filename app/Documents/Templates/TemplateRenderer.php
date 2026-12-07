@@ -32,10 +32,11 @@ final class TemplateRenderer
 
     /**
      * @param  string  $format  pdf oder docx (D4b: Word-Fassung aus demselben Inhalt, ohne QR-Rechnung)
+     * @param  bool  $system  ohne Zeilen- und Leserechte der Person (Beleg eines Laufs mit deklarierter Wirkung, B-142 P1b.2)
      *
      * @throws TemplateException
      */
-    public function render(DocumentTemplate $template, DynamicRecord $record, ?User $user, string $format = DocumentTemplate::FORMAT_PDF): RenderedDocument
+    public function render(DocumentTemplate $template, DynamicRecord $record, ?User $user, string $format = DocumentTemplate::FORMAT_PDF, bool $system = false): RenderedDocument
     {
         $table = $template->customTable ?? CustomTable::query()->findOrFail($template->custom_table_id);
         $locale = $this->locale($template, $record);
@@ -45,7 +46,7 @@ final class TemplateRenderer
 
         try {
             $letterhead = $this->letterheads->for($template->app_id);
-            $context = new DocumentContext(new RecordContext($record, $table, $user, $locale), $letterhead, $locale);
+            $context = new DocumentContext(new RecordContext($record, $table, $user, $locale, system: $system), $letterhead, $locale);
             $html = $this->engine->html($template->body, $context);
             $recipient = $this->recipient((string) $template->recipient, $context);
             $fileName = self::fileName($this->engine->text((string) $template->file_name, $context), $template->name);

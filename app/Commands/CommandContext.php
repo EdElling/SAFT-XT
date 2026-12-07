@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Processes\DeclaredEffect;
 use App\Processes\ProcessBudget;
 use Carbon\CarbonImmutable;
+use Closure;
 
 /**
  * Wer einen Befehl ausführt und woher der Aufruf kommt (ARCHITECTURE Nr. 47, 49, 56). Zwei Akteure:
@@ -18,7 +19,8 @@ use Carbon\CarbonImmutable;
  * - **die deklarierte Wirkung** einer freigegebenen Definition ($effect): Befehle prüfen gegen die Deklaration, nicht
  *   gegen die Person, die startet; nur der ProcessRunner erzeugt diesen Akteur (Architekturtest)
  *
- * Dazu die Kennung `run` der Instanz, Probelauf und die Grenzen der Instanz.
+ * Dazu die Kennung `run` der Instanz, Probelauf und die Grenzen der Instanz, und für `document.generate` eine
+ * Sammelstelle ($collect: Dateiname und Inhalt), die der ProcessRunner für Blöcke mit `collect` setzt (B-142 P1b.2).
  */
 final readonly class CommandContext
 {
@@ -40,7 +42,14 @@ final readonly class CommandContext
         public ?string $run = null,
         public bool $trial = false,
         public ?ProcessBudget $budget = null,
+        public ?Closure $collect = null,
     ) {}
+
+    /** @param  Closure(string, string): void  $collect  Dateiname und Inhalt eines erzeugten Dokuments */
+    public function withCollector(?Closure $collect): self
+    {
+        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $collect);
+    }
 
     /** Im Namen der angemeldeten Person in ihrer aktuellen App. */
     public static function person(string $origin = self::ORIGIN_PERSON, bool $trial = false): self

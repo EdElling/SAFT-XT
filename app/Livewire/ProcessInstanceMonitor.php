@@ -14,6 +14,7 @@ use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessInstance;
 use App\Models\User;
+use App\Processes\ProcessFiles;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessService;
 use Filament\Notifications\Notification;
@@ -117,7 +118,26 @@ class ProcessInstanceMonitor extends Component
             'counters' => $instance->counter(),
             'preview' => $preview,
             'dataUrl' => $card?->url(),
+            'files' => $user instanceof User && $user->can('download', $instance) ? $this->files($instance) : [],
         ]);
+    }
+
+    /**
+     * Sammeldateien der Instanz (B-142 P1b.2), solange es sie gibt.
+     *
+     * @return list<array{name: string, count: int, url: string}>
+     */
+    private function files(ProcessInstance $instance): array
+    {
+        $files = [];
+
+        foreach (array_values((array) ($instance->files ?? [])) as $index => $entry) {
+            if (is_array($entry) && ProcessFiles::file($instance, $index) !== null) {
+                $files[] = ['name' => (string) $entry['name'], 'count' => (int) ($entry['count'] ?? 0), 'url' => route('processes.file', ['uuid' => $instance->uuid, 'index' => $index])];
+            }
+        }
+
+        return $files;
     }
 
     /**
