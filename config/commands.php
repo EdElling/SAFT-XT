@@ -11,6 +11,7 @@ use App\Commands\Records\RecordRestore;
 use App\Commands\Records\RecordSearch;
 use App\Commands\Records\RecordStatistics;
 use App\Commands\Records\RecordUpdate;
+use App\Commands\Records\RecordUpdateWhere;
 
 /*
 | Befehlskatalog (ARCHITECTURE Nr. 47, PROCESSES.md §5): was Regeln, Prozesse, der Assistent, Plugins und später REST
@@ -27,6 +28,12 @@ return [
         RecordUpdate::class,
         RecordDelete::class,
         RecordRestore::class,
+        RecordUpdateWhere::class,
         Notify::class,
     ],
+
+    // Höchstens so viele Datensätze ändert bzw. legt ein Befehl über eine Menge in einer Transaktion an
+    // (record.update_where, record.create_each im Lauf; B-142 P1b.2, PROCESSES.md Frage 25); 0 = ohne Grenze.
+    // Grössere Mengen gehören in einen Lauf mit select und foreach (eine Transaktion je Treffer).
+    'set_max' => (int) env('PROCESS_SET_MAX', 200),
 ];

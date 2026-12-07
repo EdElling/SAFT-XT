@@ -12,6 +12,7 @@ return [
         'update' => ['label' => 'Update record', 'describe' => 'Update a record in “:table”: :fields'],
         'delete' => ['label' => 'Delete record', 'describe' => 'Move a record in “:table” to the trash'],
         'restore' => ['label' => 'Restore record', 'describe' => 'Restore a record in “:table” from the trash'],
+        'update_where' => ['label' => 'Change records by condition', 'describe' => 'Change records in “:table” that meet :where: :fields'],
     ],
     'notify' => ['label' => 'Send notification', 'describe' => 'Send notification “:title”'],
     'describe' => [
@@ -34,6 +35,7 @@ return [
         'unknown_table' => 'The table “:table” does not exist.',
         'unknown_field' => 'The field “:field” does not exist in “:table”.',
         'selection_not_translatable' => 'Figures are only available for a selection the database can filter completely. Not translatable: :terms',
+        'set_too_many' => 'More than :max records in “:table” at once; larger sets belong in a run with a selection and “For each hit”.',
     ],
     'schema' => [
         'type' => 'expected :type',

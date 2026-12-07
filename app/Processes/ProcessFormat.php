@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Processes;
 
 use App\DynamicData\Formula\FormulaAnalyzer;
+use App\DynamicData\Schema\FieldType;
+use App\Models\CustomField;
+use App\Models\CustomTable;
 
 /**
  * Format `saft-process/1` (ARCHITECTURE Nr. 48, PROCESSES.md §6): Namen, Arten, Blöcke und Parametertypen an einer
@@ -36,8 +39,16 @@ final class ProcessFormat
     /** Blöcke späterer Etappen (Meldung statt „unbekannt“). */
     public const array LATER_BLOCKS = ['human', 'wait', 'repeat', 'call', 'fail', 'end'];
 
-    /** Befehle, die ein Lauf in P1a.2 nutzen kann. */
-    public const array COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', 'notify'];
+    /**
+     * Je Kind-Datensatz des Treffers ein record.create, danach ein record.update am Kind (`then`); zusammengesetzt im
+     * ProcessRunner, kein eigener Befehl im Katalog (PROCESSES.md §8.3, B-142 P1b.2).
+     */
+    public const string CREATE_EACH = 'record.create_each';
+
+    public const string UPDATE_WHERE = 'record.update_where';
+
+    /** Befehle, die ein Lauf nutzen kann (P1a.2, dazu P1b.2: update_where und create_each). */
+    public const array COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::CREATE_EACH, 'notify'];
 
     /** Lesen der Auswahl: steht in der deklarierten Wirkung als record.search auf der Tabelle (Nr. 49). */
     public const string READ = 'record.search';
@@ -64,6 +75,23 @@ final class ProcessFormat
     public const string NAME_PATTERN = '/^[a-z][a-z0-9_]{0,63}$/';
 
     public const string ID_PATTERN = '/^[A-Za-z0-9_-]{1,64}$/';
+
+    /**
+     * Verknüpfung der Kind-Tabelle auf die Tabelle der Treffer (create_each): die genannte (`via`) oder die einzige;
+     * null, wenn es keine bzw. mehrere ohne Angabe gibt.
+     */
+    public static function childRelation(CustomTable $children, CustomTable $parent, mixed $via): ?string
+    {
+        $relations = $children->fields->filter(static fn (CustomField $field): bool => $field->is_active
+            && $field->valueType() === FieldType::Relation
+            && ($field->optionsArray()['table'] ?? null) === $parent->name);
+
+        if (is_string($via)) {
+            return $relations->firstWhere('name', $via)?->name;
+        }
+
+        return $relations->count() === 1 ? (string) $relations->first()?->name : null;
+    }
 
     /** Typ eines Parameters in Formeln. */
     public static function formulaType(string $paramType): string

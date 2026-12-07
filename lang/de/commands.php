@@ -12,6 +12,7 @@ return [
         'update' => ['label' => 'Datensatz ändern', 'describe' => 'Datensatz in „:table“ ändern: :fields'],
         'delete' => ['label' => 'Datensatz löschen', 'describe' => 'Datensatz in „:table“ in den Papierkorb legen'],
         'restore' => ['label' => 'Datensatz wiederherstellen', 'describe' => 'Datensatz in „:table“ aus dem Papierkorb holen'],
+        'update_where' => ['label' => 'Datensätze nach Bedingung ändern', 'describe' => 'Datensätze in „:table“ ändern, die :where erfüllen: :fields'],
     ],
     'notify' => ['label' => 'Mitteilung senden', 'describe' => 'Mitteilung „:title“ senden'],
     'describe' => [
@@ -34,6 +35,7 @@ return [
         'unknown_table' => 'Die Tabelle „:table“ gibt es nicht.',
         'unknown_field' => 'Das Feld „:field“ gibt es in „:table“ nicht.',
         'selection_not_translatable' => 'Kennzahlen gibt es nur für eine Auswahl, die sich ganz in der Datenbank filtern lässt. Nicht übersetzbar: :terms',
+        'set_too_many' => 'Mehr als :max Datensätze in „:table“ auf einmal; grössere Mengen gehören in einen Lauf mit Auswahl und „Je Treffer“.',
     ],
     'schema' => [
         'type' => 'erwartet :type',

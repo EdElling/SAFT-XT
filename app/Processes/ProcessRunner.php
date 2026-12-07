@@ -7,6 +7,7 @@ namespace App\Processes;
 use App\Commands\CommandContext;
 use App\Commands\CommandExecutor;
 use App\Commands\FieldRuleException;
+use App\Commands\Records\RecordUpdateWhere;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\Selection\SelectionQuery;
@@ -256,7 +257,14 @@ final class ProcessRunner
                         throw new BusinessRuleException(__('processes.errors.hit_changed'), 'processes.hit_changed');
                     }
 
-                    $this->blocks((array) $block['do'], $instance, $scope->fork(), $context, $table, $record, $key);
+                    // Mit `as` steht der Treffer als Datensatz-Variable bereit (@name, @name.feld; B-142 P1b.2).
+                    $hitScope = $scope->fork();
+
+                    if (is_string($block['as'] ?? null)) {
+                        $hitScope->withRecord($block['as'], $table, $record->getKey(), $record);
+                    }
+
+                    $this->blocks((array) $block['do'], $instance, $hitScope, $context, $table, $record, $key);
                     $this->journal($instance, $id, $key, null, ProcessStep::DONE, null, $started);
                     $instance->update(['position' => $next, 'counters' => [...self::count($instance, 'processed'), ...$budget->used()]]);
                 }, $context->writeOptions());
@@ -353,6 +361,13 @@ final class ProcessRunner
     {
         $command = (string) $block['command'];
         $started = microtime(true);
+
+        if ($command === ProcessFormat::CREATE_EACH) {
+            $this->journal($instance, (string) $block['id'], $key, $command, ProcessStep::DONE, $this->createEach($block, $instance, $scope, $context, $hitTable, $hit), $started);
+
+            return;
+        }
+
         $input = $command === 'notify' ? $this->notifyInput($block, $scope, $hitTable, $hit) : $this->recordInput($block, $scope, $context, $hitTable, $hit);
         $result = $this->executor->run($command, $input, $context);
 
@@ -361,6 +376,74 @@ final class ProcessRunner
         }
 
         $this->journal($instance, (string) $block['id'], $key, $command, ProcessStep::DONE, $result->output, $started);
+    }
+
+    /**
+     * `record.create_each` (PROCESSES.md §8.3, B-142 P1b.2): je Kind-Datensatz des Treffers (Verknüpfung auf ihn,
+     * optional mit Bedingung im Kontext „Auswahl“) ein record.create in der Zieltabelle, danach ein record.update am Kind
+     * (`then`, die Markierung gegen Doppelverarbeitung). Alles in der Transaktion des Treffers, über den Ausführer (Rechte,
+     * Grenzen, Prüfregeln); höchstens commands.set_max Kinder (Frage 25). Die Kinder liest der Lauf wie seine Treffer:
+     * mit deklarierter Wirkung ohne Zeilenrechte, persönlich mit denen der Eigentümerin.
+     *
+     * @param  array<string, mixed>  $block
+     * @return array{count: int, records: list<array{table: string, id: int|string}>} für das Schrittprotokoll (Rücknahme)
+     *
+     * @throws FormulaException
+     */
+    private function createEach(array $block, ProcessInstance $instance, ProcessScope $scope, CommandContext $context, ?CustomTable $hitTable, ?DynamicRecord $hit): array
+    {
+        if ($hitTable === null || $hit === null) {
+            throw new BusinessRuleException(__('processes.validation.create_each_position'), 'processes.create_each_position');
+        }
+
+        $children = $this->table((string) ($block['children'] ?? ''));
+        $target = $this->table((string) ($block['table'] ?? ''));
+        $via = ProcessFormat::childRelation($children, $hitTable, $block['via'] ?? null)
+            ?? throw new BusinessRuleException(__('processes.validation.children_relation', ['children' => $children->name, 'table' => $hitTable->name]), 'processes.children_relation');
+        $personal = $instance->isPersonal();
+        $query = $this->records($children, $personal)->where($via, $hit->getKey());
+        $where = trim((string) ($block['where'] ?? ''));
+        $selection = null;
+
+        if ($where !== '') {
+            $selection = $this->expressions->selection($children, $where, $scope, $context->moment, $personal);
+            $query = $this->selections->constrain($query, $selection);
+        }
+
+        $query->orderBy($query->getModel()->getKeyName());
+        $max = RecordUpdateWhere::max();
+        $list = [];
+        $masters = [];
+
+        foreach ($query->cursor() as $child) {
+            if ($selection !== null && $selection->post !== [] && ! $this->selections->matches($selection, $child, $masters)) {
+                continue;
+            }
+
+            $list[] = $child;
+
+            if ($max > 0 && count($list) > $max) {
+                throw new BusinessRuleException(__('commands.errors.set_too_many', ['max' => $max, 'table' => $children->label]), 'commands.set_too_many');
+            }
+        }
+
+        $records = [];
+        $then = (array) ($block['then'] ?? []);
+
+        foreach ($list as $child) {
+            $created = $this->executor->run('record.create', ['table' => $target->name, 'values' => $this->values((array) ($block['values'] ?? []), $target, $children, $scope, $context, $child)], $context);
+            $records[] = ['table' => $target->name, 'id' => $created->output['id']];
+
+            if ($then !== []) {
+                $updated = $this->executor->run('record.update', ['table' => $children->name, 'id' => $child->getKey(), 'values' => $this->values($then, $children, $children, $scope, $context, $child)], $context);
+
+                if ($updated->output['changed'] ?? false) {
+                    $records[] = ['table' => $children->name, 'id' => $child->getKey()];
+                }
+            }
+        }
+
+        return ['count' => count($list), 'records' => $records];
     }
 
     /**
@@ -382,30 +465,46 @@ final class ProcessRunner
 
         $input = ['table' => $table->name];
 
-        if ($command !== 'record.create') {
+        // Bedingung von update_where: feste Teile (param(), @name.feld) eingesetzt; prüfen und lesen tut der Befehl.
+        if ($command === ProcessFormat::UPDATE_WHERE) {
+            $input['where'] = $this->expressions->bound((string) ($block['where'] ?? ''), $scope);
+        } elseif ($command !== 'record.create') {
             $input['id'] = isset($block['record'])
                 ? $this->expressions->simple((string) $block['record'], $hitTable, $scope, $hit)
                 : ($hit !== null && $hitTable?->id === $table->id ? $hit->getKey() : null);
         }
 
-        if (in_array($command, ['record.create', 'record.update'], true)) {
-            $fields = $table->fields->keyBy('name');
-            $values = [];
-
-            foreach ((array) ($block['values'] ?? []) as $name => $expression) {
-                $field = $fields->get($name);
-
-                if (! $field instanceof CustomField) {
-                    throw new FieldRuleException(__('commands.errors.unknown_field', ['field' => $name, 'table' => $table->label]), 'commands.unknown_field', (string) $name);
-                }
-
-                $values[$name] = $this->expressions->value((string) $expression, $field, $hitTable, $scope, $context->moment, $hit);
-            }
-
-            $input['values'] = $values;
+        if (in_array($command, ['record.create', 'record.update', ProcessFormat::UPDATE_WHERE], true)) {
+            $input['values'] = $this->values((array) ($block['values'] ?? []), $table, $hitTable, $scope, $context, $hit);
         }
 
         return $input;
+    }
+
+    /**
+     * Werte für Felder von $table, gerechnet im Kontext des Datensatzes $hit (Treffer bzw. Kind bei create_each).
+     *
+     * @param  array<mixed>  $expressions  Feld => Formel
+     * @return array<string, mixed>
+     *
+     * @throws FormulaException
+     */
+    private function values(array $expressions, CustomTable $table, ?CustomTable $hitTable, ProcessScope $scope, CommandContext $context, ?DynamicRecord $hit): array
+    {
+        $fields = $table->fields->keyBy('name');
+        $values = [];
+
+        foreach ($expressions as $name => $expression) {
+            $field = $fields->get($name);
+
+            if (! $field instanceof CustomField) {
+                throw new FieldRuleException(__('commands.errors.unknown_field', ['field' => $name, 'table' => $table->label]), 'commands.unknown_field', (string) $name);
+            }
+
+            $values[(string) $name] = $this->expressions->value((string) $expression, $field, $hitTable, $scope, $context->moment, $hit);
+        }
+
+        return $values;
     }
 
     /**

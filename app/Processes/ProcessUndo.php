@@ -27,7 +27,7 @@ use Illuminate\Support\Collection;
 final readonly class ProcessUndo implements UndoSource
 {
     /** Befehle, deren Wirkung die Rücknahme zurücknimmt. */
-    public const array RECORD_COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore'];
+    public const array RECORD_COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', ProcessFormat::UPDATE_WHERE, ProcessFormat::CREATE_EACH];
 
     /** So viele Datensätze ordnet die Vorschau ein (wie BulkUndo::SCAN). */
     public const int SCAN = 500;
@@ -45,21 +45,22 @@ final readonly class ProcessUndo implements UndoSource
         return $this->instance->process_definition?->owner_id === null;
     }
 
+    /**
+     * Rückwärts in der Reihenfolge des Laufs (B-142 P1b.2): Was zuletzt geschrieben wurde, kommt zuerst zurück, die
+     * Positionen also vor ihrer Rechnung. Ein Schritt nennt einen Datensatz (`table`, `id`) oder mehrere (`records`:
+     * Schlüssel in `table` bei update_where, Paare aus Tabelle und Schlüssel bei create_each).
+     */
     public function items(): array
     {
         $byTable = [];
 
         $steps = ProcessStep::query()->where('process_instance_id', $this->instance->id)->where('status', ProcessStep::DONE)
-            ->whereIn('command', self::RECORD_COMMANDS)->orderBy('id')->get(['output']);
+            ->whereIn('command', self::RECORD_COMMANDS)->orderByDesc('id')->get(['output']);
 
         foreach ($steps as $step) {
-            $output = (array) ($step->output ?? []);
-
-            if (! isset($output['table'], $output['id']) || ! is_string($output['table'])) {
-                continue;
+            foreach (array_reverse(self::records((array) ($step->output ?? []))) as [$table, $id]) {
+                $byTable[$table][(string) $id] = $id;
             }
-
-            $byTable[$output['table']][(string) $output['id']] = $output['id'];
         }
 
         $items = [];
@@ -71,6 +72,33 @@ final readonly class ProcessUndo implements UndoSource
         }
 
         return $items;
+    }
+
+    /**
+     * Datensätze eines Schritts als Paare aus Tabelle und Schlüssel.
+     *
+     * @param  array<string, mixed>  $output
+     * @return list<array{0: string, 1: int|string}>
+     */
+    private static function records(array $output): array
+    {
+        $table = is_string($output['table'] ?? null) ? $output['table'] : null;
+
+        if (! is_array($output['records'] ?? null)) {
+            return $table !== null && (is_int($output['id'] ?? null) || is_string($output['id'] ?? null)) ? [[$table, $output['id']]] : [];
+        }
+
+        $pairs = [];
+
+        foreach ($output['records'] as $record) {
+            if (is_array($record) && is_string($record['table'] ?? null) && (is_int($record['id'] ?? null) || is_string($record['id'] ?? null))) {
+                $pairs[] = [$record['table'], $record['id']];
+            } elseif ($table !== null && (is_int($record) || is_string($record))) {
+                $pairs[] = [$table, $record];
+            }
+        }
+
+        return $pairs;
     }
 
     /**

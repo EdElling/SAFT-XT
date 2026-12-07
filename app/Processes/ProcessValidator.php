@@ -356,7 +356,20 @@ final class ProcessValidator
             return;
         }
 
-        $this->blocks($block['do'], $at.'.do', $scope->fork(), $this->selectTable, false);
+        $hitScope = $scope->fork();
+
+        // `as`: der aktuelle Treffer als Datensatz-Variable (@name, @name.feld; B-142 P1b.2).
+        if (isset($block['as'])) {
+            if (! is_string($block['as']) || preg_match(ProcessFormat::NAME_PATTERN, $block['as']) !== 1) {
+                $this->error($at.'.as', 'name', []);
+            } elseif ($scope->hasVariable($block['as'])) {
+                $this->error($at.'.as', 'variable_duplicate', ['name' => '@'.$block['as']]);
+            } else {
+                $hitScope->withRecord($block['as'], $this->selectTable, null);
+            }
+        }
+
+        $this->blocks($block['do'], $at.'.do', $hitScope, $this->selectTable, false);
     }
 
     /** @param  array<string, mixed>  $block */
@@ -394,6 +407,18 @@ final class ProcessValidator
 
         if ($key === 'notify') {
             $this->notify($block, $at, $scope, $hit);
+
+            return;
+        }
+
+        if ($key === ProcessFormat::CREATE_EACH) {
+            $this->createEach($block, $at, $scope, $hit);
+
+            return;
+        }
+
+        if ($key === ProcessFormat::UPDATE_WHERE) {
+            $this->updateWhere($block, $at, $scope, $hit);
 
             return;
         }
@@ -447,13 +472,113 @@ final class ProcessValidator
         }
     }
 
-    /** @param  array<string, mixed>  $block */
-    private function values(array $block, string $at, CustomTable $table, ProcessScope $scope, ?CustomTable $hit, bool $creating): void
+    /**
+     * `record.create_each` (§8.3): nur je Treffer; Kind-Tabelle mit Verknüpfung auf die Treffer, Bedingung im Kontext
+     * „Auswahl“, Werte der Zieltabelle im Kontext des Kinds, `then` am Kind. Wirkung: Lesen der Kinder (und der Tabellen
+     * ihrer Bedingung), Anlegen in der Zieltabelle, Ändern der Kinder.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function createEach(array $block, string $at, ProcessScope $scope, ?CustomTable $hit): void
     {
-        $values = $block['values'] ?? null;
+        if ($hit === null) {
+            $this->error($at, 'create_each_position', []);
+
+            return;
+        }
+
+        $children = $this->ownTable($block['children'] ?? null, $at.'.children', false);
+        $target = $this->ownTable($block['table'] ?? null, $at.'.table', true);
+
+        if ($children === null || $target === null) {
+            return;
+        }
+
+        if (ProcessFormat::childRelation($children, $hit, $block['via'] ?? null) === null) {
+            $this->error($at.(isset($block['via']) ? '.via' : '.children'), 'children_relation', ['children' => $children->name, 'table' => $hit->name]);
+
+            return;
+        }
+
+        $this->result->derive(ProcessFormat::READ, $children->name);
+        $this->readSelection($children, $block['where'] ?? null, $at.'.where', $scope);
+        $this->result->derive('record.create', $target->name);
+        $this->values($block, $at, $target, $scope, $children, true);
+
+        if (isset($block['then'])) {
+            if ($children->isExternal()) {
+                $this->error($at.'.children', 'external_table', ['table' => $children->name]);
+
+                return;
+            }
+
+            $this->result->derive('record.update', $children->name);
+            $this->values($block, $at, $children, $scope, $children, false, 'then');
+            $this->markedFields = [...$this->markedFields, ...array_map('strval', array_keys((array) $block['then']))];
+        }
+    }
+
+    /**
+     * `record.update_where`: Tabelle der eigenen App, Bedingung im Kontext „Auswahl“ (Pflicht), feste Werte im Kontext
+     * des Treffers. Wirkung: Ändern und Lesen der Tabelle, Lesen der Tabellen der Bedingung.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function updateWhere(array $block, string $at, ProcessScope $scope, ?CustomTable $hit): void
+    {
+        $table = $this->ownTable($block['table'] ?? null, $at.'.table', true);
+
+        if ($table === null) {
+            return;
+        }
+
+        if (trim((string) ($block['where'] ?? '')) === '') {
+            $this->error($at.'.where', 'where_required', []);
+        } else {
+            $this->readSelection($table, $block['where'], $at.'.where', $scope);
+        }
+
+        $this->result->derive('record.update', $table->name);
+        $this->result->derive(ProcessFormat::READ, $table->name);
+        $this->values($block, $at, $table, $scope, $hit, false);
+
+        if ($this->selectTable !== null && $table->id === $this->selectTable->id) {
+            $this->markedFields = [...$this->markedFields, ...array_map('strval', array_keys((array) ($block['values'] ?? [])))];
+        }
+    }
+
+    /** Bedingung im Kontext „Auswahl“ auf $table prüfen und das Lesen ihrer Tabellen ableiten (leer = keine). */
+    private function readSelection(CustomTable $table, mixed $where, string $path, ProcessScope $scope): void
+    {
+        $where = trim(is_string($where) ? $where : '');
+
+        if ($where === '') {
+            return;
+        }
+
+        try {
+            $selection = $this->expressions->selection($table, $where, $scope, $this->moment);
+
+            foreach ($this->selections->readTables($selection) as $other) {
+                if ($other->app_id !== $this->appId) {
+                    $this->error($path, 'foreign_table', ['table' => $other->name]);
+                }
+
+                $this->result->derive(ProcessFormat::READ, $other->name);
+            }
+        } catch (FormulaException $e) {
+            $this->error($path, 'invalid_selection', ['message' => $e->getMessage()]);
+        }
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function values(array $block, string $at, CustomTable $table, ProcessScope $scope, ?CustomTable $hit, bool $creating, string $key = 'values'): void
+    {
+        $values = $block[$key] ?? null;
+        $at .= '.'.$key;
 
         if (! is_array($values) || ($values === [] && ! $creating) || array_is_list($values) && $values !== []) {
-            $this->error($at.'.values', 'values', []);
+            $this->error($at, 'values', []);
 
             return;
         }
@@ -464,7 +589,7 @@ final class ProcessValidator
             $field = $writable->get($name);
 
             if (! $field instanceof CustomField) {
-                $this->error("{$at}.values.{$name}", 'field_not_writable', ['field' => $name, 'table' => $table->name]);
+                $this->error("{$at}.{$name}", 'field_not_writable', ['field' => $name, 'table' => $table->name]);
 
                 continue;
             }
@@ -472,14 +597,14 @@ final class ProcessValidator
             try {
                 $this->expressions->value((string) $expression, $field, $hit, $scope, $this->moment);
             } catch (FormulaException $e) {
-                $this->error("{$at}.values.{$name}", 'invalid_value', ['message' => $e->getMessage()]);
+                $this->error("{$at}.{$name}", 'invalid_value', ['message' => $e->getMessage()]);
             }
         }
 
         if ($creating) {
             foreach ($writable as $field) {
                 if ($field->is_required && ! array_key_exists($field->name, $values) && ! $this->checker->hasDefault($table, $field)) {
-                    $this->error($at.'.values', 'required_field', ['field' => $field->name]);
+                    $this->error($at, 'required_field', ['field' => $field->name]);
                 }
             }
         }

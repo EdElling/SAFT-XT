@@ -12,6 +12,7 @@ return [
         'update' => ['label' => 'Modifier un enregistrement', 'describe' => 'Modifier un enregistrement dans « :table » : :fields'],
         'delete' => ['label' => 'Supprimer un enregistrement', 'describe' => 'Mettre un enregistrement de « :table » à la corbeille'],
         'restore' => ['label' => 'Restaurer un enregistrement', 'describe' => 'Restaurer un enregistrement de « :table » depuis la corbeille'],
+        'update_where' => ['label' => 'Modifier des enregistrements selon une condition', 'describe' => 'Modifier les enregistrements de « :table » qui remplissent :where : :fields'],
     ],
     'notify' => ['label' => 'Envoyer une notification', 'describe' => 'Envoyer la notification « :title »'],
     'describe' => [
@@ -34,6 +35,7 @@ return [
         'unknown_table' => 'La table « :table » n’existe pas.',
         'unknown_field' => 'Le champ « :field » n’existe pas dans « :table ».',
         'selection_not_translatable' => 'Les indicateurs ne sont disponibles que pour une sélection que la base de données peut filtrer entièrement. Non traduisible : :terms',
+        'set_too_many' => 'Plus de :max enregistrements dans « :table » à la fois ; les grands ensembles relèvent d’une exécution avec sélection et « Pour chaque résultat ».',
     ],
     'schema' => [
         'type' => ':type attendu',

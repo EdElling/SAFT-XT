@@ -59,6 +59,17 @@ final class ProcessExpressions
     }
 
     /**
+     * Formel mit eingesetzten festen Teilen (param(), @name.feld) als Text, z. B. für die Bedingung von
+     * record.update_where, die der Befehl selbst als Auswahl prüft.
+     *
+     * @throws FormulaException
+     */
+    public function bound(string $formula, ProcessScope $scope): string
+    {
+        return Printer::print($scope->bind($this->parser->parse($formula)));
+    }
+
+    /**
      * Bedingung prüfen und mit dem Treffer auswerten.
      *
      * @throws FormulaException

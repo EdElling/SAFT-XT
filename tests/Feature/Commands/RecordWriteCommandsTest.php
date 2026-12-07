@@ -71,6 +71,38 @@ class RecordWriteCommandsTest extends ProcessTestCase
         $this->execute('record.create', ['values' => ['nummer' => 'R-9']]);
     }
 
+    public function test_update_where_changes_the_records_of_the_condition_the_person_sees_within_the_upper_limit(): void
+    {
+        $user = $this->person(self::dataRights('view', 'update'));
+        RowRestriction::query()->create(['role_id' => Role::query()->where('name', 'Buchhaltung')->sole()->id, 'custom_table_id' => $this->table()->id, 'view_filter' => app(RowFilterAnalyzer::class)->compile('mahnstufe >= 2', $this->table())]);
+        $this->actingAs($user);
+
+        // Offen sind R-1, R-2, R-4 und R-5; die Person sieht davon R-2 und R-5.
+        $output = $this->execute('record.update_where', ['where' => "status = 'offen'", 'values' => ['gebuehr' => '7']]);
+
+        $this->assertSame([2, 2], [$output['count'], $output['changed']]);
+        $this->assertEqualsCanonicalizing([$this->invoices['R-2'], $this->invoices['R-5']], $output['records']);
+        $this->assertSame(['0.00', '7.00'], [(string) $this->value('R-1', 'gebuehr'), (string) $this->value('R-2', 'gebuehr')]);
+
+        // Über der Obergrenze schreibt der Befehl nichts.
+        config(['commands.set_max' => 1]);
+
+        try {
+            $this->execute('record.update_where', ['where' => "status = 'offen'", 'values' => ['gebuehr' => '9']]);
+            $this->fail('Obergrenze nicht beachtet');
+        } catch (BusinessRuleException $e) {
+            $this->assertSame('commands.set_too_many', $e->errorCode);
+        }
+
+        $this->assertSame('7.00', (string) $this->value('R-2', 'gebuehr'));
+    }
+
+    public function test_update_where_with_the_declared_effect_needs_update_and_search(): void
+    {
+        $this->expectException(AuthorizationException::class);
+        $this->execute('record.update_where', ['where' => "status = 'offen'", 'values' => ['gebuehr' => '7']], $this->declared([['command' => 'record.update', 'table' => 'rechnungen']]));
+    }
+
     public function test_rules_of_the_target_table_apply_with_code_and_field(): void
     {
         try {

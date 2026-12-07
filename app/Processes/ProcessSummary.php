@@ -143,7 +143,9 @@ final class ProcessSummary
             }
 
             $where = trim((string) ($block['where'] ?? ''));
-            $lines[] = ($block['block'] ?? null) === ProcessFormat::SELECT && $where !== ''
+            $withDetail = ($block['block'] ?? null) === ProcessFormat::SELECT
+                || in_array($block['command'] ?? null, [ProcessFormat::UPDATE_WHERE, ProcessFormat::CREATE_EACH], true);
+            $lines[] = $withDetail && $where !== ''
                 ? ['depth' => $depth, 'text' => $text, 'detail' => $where]
                 : ['depth' => $depth, 'text' => $text];
 
@@ -216,12 +218,34 @@ final class ProcessSummary
         $key = $onHit ? 'hit' : 'other';
 
         return match ($command) {
-            'record.create' => __('processes.summary.create', ['table' => $this->table($table), 'fields' => $this->values($values, $table)]),
-            'record.update' => __('processes.summary.update.'.$key, ['table' => $this->table($table), 'fields' => $this->values($values, $table ?? $hitTable)]),
+            'record.create' => __('processes.summary.create', ['table' => $this->table($table), 'fields' => $this->values($values, $table, $hitTable)]),
+            'record.update' => __('processes.summary.update.'.$key, ['table' => $this->table($table), 'fields' => $this->values($values, $table ?? $hitTable, $hitTable)]),
             'record.delete' => __('processes.summary.delete.'.$key, ['table' => $this->table($table)]),
             'record.restore' => __('processes.summary.restore.'.$key, ['table' => $this->table($table)]),
+            ProcessFormat::UPDATE_WHERE => __('processes.summary.update_where', ['table' => $this->table($table), 'fields' => $this->values($values, $table, $hitTable)]),
+            ProcessFormat::CREATE_EACH => $this->createEach($block, $table, $values),
             default => __('processes.summary.command', ['command' => $command]),
         };
+    }
+
+    /**
+     * „Je „Lieferungen“ des Treffers (nach einer Bedingung) legt in „Positionen“ einen Datensatz an (…); setzt danach
+     * am Kind …“
+     *
+     * @param  array<string, mixed>  $block
+     * @param  array<mixed>  $values
+     */
+    private function createEach(array $block, ?string $table, array $values): string
+    {
+        $children = is_string($block['children'] ?? null) ? $block['children'] : null;
+        $text = __(trim((string) ($block['where'] ?? '')) === '' ? 'processes.summary.create_each' : 'processes.summary.create_each_where', [
+            'children' => $this->table($children),
+            'table' => $this->table($table),
+            'fields' => $this->values($values, $table, $children),
+        ]);
+        $then = is_array($block['then'] ?? null) ? $block['then'] : [];
+
+        return $then === [] ? $text : $text.' '.__('processes.summary.create_each_then', ['fields' => $this->values($then, $children, $children)]);
     }
 
     /** @param  array<string, mixed>  $param */
@@ -240,14 +264,14 @@ final class ProcessSummary
      *
      * @param  array<mixed>  $values  Feld => Formel
      */
-    private function values(array $values, ?string $table): string
+    private function values(array $values, ?string $table, ?string $context = null): string
     {
         $parts = [];
 
         foreach ($values as $name => $formula) {
             $field = $this->fields([(string) $name], $table);
             $parts[] = is_scalar($formula) || $formula === null
-                ? __('processes.summary.value', ['field' => $field, 'value' => $this->value((string) $formula, $this->field($table, (string) $name))])
+                ? __('processes.summary.value', ['field' => $field, 'value' => $this->value((string) $formula, $this->field($table, (string) $name), $context)])
                 : $field;
         }
 
@@ -258,9 +282,25 @@ final class ProcessSummary
      * Formel als Klartext, wenn sie ein fester Wert ist: Text (bei Auswahlfeldern die Bezeichnung), Zahl, ja/nein, leer,
      * Parameter, heute/jetzt. Sonst die Formel selbst.
      */
-    private function value(string $formula, ?CustomField $field): string
+    private function value(string $formula, ?CustomField $field, ?string $context = null): string
     {
         $formula = trim($formula);
+
+        // Variable (@beleg, @kunde.name), der Datensatz selbst (id) und ein Feld des Datensatzes, in dessen Kontext der
+        // Wert gerechnet wird (Treffer bzw. Kind bei create_each).
+        if (preg_match('/^@([a-z][a-z0-9_]*)(?:\.([a-z][a-z0-9_]*))?$/', $formula, $m) === 1) {
+            return isset($m[2]) && $m[2] !== 'id'
+                ? __('processes.summary.variable_field', ['field' => $m[2], 'name' => '@'.$m[1]])
+                : __('processes.summary.variable', ['name' => '@'.$m[1]]);
+        }
+
+        if ($context !== null && $formula === 'id') {
+            return (string) __('processes.summary.self');
+        }
+
+        if ($context !== null && preg_match('/^[a-z][a-z0-9_]*$/', $formula) === 1 && ($source = $this->field($context, $formula)) !== null) {
+            return __('processes.summary.field_value', ['field' => $source->label]);
+        }
 
         if (preg_match("/^'((?:[^']|'')*)'$/s", $formula, $m) === 1) {
             return '„'.$this->choice(str_replace("''", "'", $m[1]), $field).'“';

@@ -12,6 +12,7 @@ return [
         'update' => ['label' => 'Modificare record', 'describe' => 'Modificare un record in «:table»: :fields'],
         'delete' => ['label' => 'Eliminare record', 'describe' => 'Spostare un record di «:table» nel cestino'],
         'restore' => ['label' => 'Ripristinare record', 'describe' => 'Ripristinare un record di «:table» dal cestino'],
+        'update_where' => ['label' => 'Modificare record per condizione', 'describe' => 'Modificare i record di «:table» che soddisfano :where: :fields'],
     ],
     'notify' => ['label' => 'Inviare notifica', 'describe' => 'Inviare la notifica «:title»'],
     'describe' => [
@@ -34,6 +35,7 @@ return [
         'unknown_table' => 'La tabella «:table» non esiste.',
         'unknown_field' => 'Il campo «:field» non esiste in «:table».',
         'selection_not_translatable' => 'Gli indicatori sono disponibili solo per una selezione che il database può filtrare completamente. Non traducibile: :terms',
+        'set_too_many' => 'Più di :max record in «:table» in una volta; gli insiemi più grandi richiedono un\'esecuzione con selezione e «Per ogni risultato».',
     ],
     'schema' => [
         'type' => 'atteso :type',

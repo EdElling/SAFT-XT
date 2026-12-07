@@ -224,7 +224,10 @@ final readonly class UndoWork implements CleansUp, DescribesProgress, ReportsPha
                     try {
                         $this->writer->savepoint(fn () => $this->revert($record, $action, $values, $options));
                     } catch (BusinessRuleException $e) {
-                        $message = $e->getMessage();
+                        // Löschsperre beim Zurücknehmen einer Anlage (B-142 P1b.2): Die Kinder hat meist derselbe Lauf
+                        // angelegt, und sie kommen in der Reihenfolge der Quelle vorher zurück (ProcessUndo::items()).
+                        // Ob die Sperre dann noch greift, zeigt erst die Schreibphase; dort wird ein Rest gemeldet.
+                        $message = $action === UndoSource::DELETE && $e->errorCode === 'dynamic.has_details' ? null : $e->getMessage();
                     } catch (QueryException $e) {
                         report($e);
                         $message = __('work.bulk.database_error');
