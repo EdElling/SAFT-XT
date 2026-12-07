@@ -5,16 +5,23 @@ declare(strict_types=1);
 namespace App\Filament\Resources\ProcessDefinitions\Actions;
 
 use App\Commands\FieldRuleException;
+use App\DynamicData\CustomTableLookup;
+use App\DynamicData\RelationDisplay;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
+use App\Models\CustomField;
+use App\Models\CustomTable;
+use App\Models\DynamicRecord;
 use App\Models\ProcessDefinition;
 use App\Models\User;
+use App\Processes\ProcessFormat;
 use App\Processes\ProcessService;
 use App\Processes\ProcessSummary;
 use App\Support\AppLocale;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -28,7 +35,8 @@ use Illuminate\Auth\Access\AuthorizationException;
  * Startdialog eines Laufs (PROCESSES.md §8.5): ein Feld je Parameter der freigegebenen Version, vorbelegt mit den
  * Vorgaben (ProcessService::defaults()), Start über ProcessService::start(); danach die Instanzseite. Bezeichnung eines
  * Parameters aus `label` (Text oder {Sprache: Text}), sonst sein Name. Oben steht, was der Lauf tut: Beschreibung und
- * Zusammenfassung der freigegebenen Version (ProcessSummary).
+ * Zusammenfassung der freigegebenen Version (ProcessSummary). Ein Parameter „Datensatz“ ist eine Auswahl mit Suche aus
+ * den Datensätzen seiner Tabelle, die die Person sieht (B-142 P1b.2).
  */
 final class StartProcessAction
 {
@@ -107,9 +115,37 @@ final class StartProcessAction
                 'date' => DatePicker::make($name)->label($label)->required($required),
                 'number' => TextInput::make($name)->label($label)->numeric()->required($required),
                 'boolean' => Toggle::make($name)->label($label),
+                ProcessFormat::RECORD_PARAM => self::recordSelect($spec)->label($label)->required(),
                 default => TextInput::make($name)->label($label)->maxLength(255)->required($required),
             };
         }, $specs)];
+    }
+
+    /**
+     * Auswahl eines Datensatzes der Tabelle des Parameters: angezeigt mit den Feldern aus `display`, sonst dem ersten
+     * Textfeld der Tabelle; nur Datensätze, die die Person sieht.
+     *
+     * @param  array<string, mixed>  $spec
+     */
+    private static function recordSelect(array $spec): Select
+    {
+        $name = (string) $spec['name'];
+        $table = app(CustomTableLookup::class)->byName((string) ($spec['table'] ?? ''));
+
+        if (! $table instanceof CustomTable) {
+            return Select::make($name)->options([]);
+        }
+
+        $display = array_values(array_filter((array) ($spec['display'] ?? []), 'is_string'));
+        $display = $display !== [] ? $display : array_values(array_filter([$table->loadMissing('fields')->fields
+            ->first(static fn (CustomField $field): bool => $field->is_active && in_array($field->type->value, ['string', 'number'], true))?->name]));
+        $options = ['table' => $table->name, 'display_fields' => $display, 'separator' => ' '];
+        $query = static fn () => DynamicRecord::forTable($table)->newQuery();
+
+        return Select::make($name)
+            ->searchable()
+            ->options(static fn (): array => RelationDisplay::options($query(), $options, 50))
+            ->getSearchResultsUsing(static fn (string $search): array => RelationDisplay::options(RelationDisplay::search($query(), $options, $search), $options, 50));
     }
 
     private static function label(mixed $label): ?string

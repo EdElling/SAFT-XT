@@ -352,11 +352,33 @@ final class ProcessService
                 'date' => is_string($value) && FormulaAnalyzer::isDate(substr($value, 0, 10)) ? substr($value, 0, 10) : throw new FieldRuleException(__('processes.errors.param_type', ['name' => $name]), 'processes.param_invalid', $name),
                 'number' => is_numeric($value) ? (string) $value : throw new FieldRuleException(__('processes.errors.param_type', ['name' => $name]), 'processes.param_invalid', $name),
                 'boolean' => filter_var($value, FILTER_VALIDATE_BOOL) ? 1 : 0,
+                ProcessFormat::RECORD_PARAM => $this->recordParam($spec, $value),
                 default => (string) $value,
             };
             $scope->withParam($name, $type, $values[$name]);
         }
 
         return $values;
+    }
+
+    /**
+     * Parameter „Datensatz“ (B-142 P1b.2): ein Schlüssel der Tabelle `table`, den die startende Person sieht.
+     *
+     * @param  array<string, mixed>  $spec
+     *
+     * @throws FieldRuleException
+     */
+    private function recordParam(array $spec, mixed $value): int|string
+    {
+        $name = (string) $spec['name'];
+        $table = CustomTable::query()->where('name', (string) ($spec['table'] ?? ''))->first();
+        $key = is_int($value) || (is_string($value) && ctype_digit($value)) ? (int) $value : (is_string($value) ? $value : null);
+        $model = $table === null ? null : DynamicRecord::forTable($table);
+
+        if ($model === null || $key === null || ! $model->newQuery()->whereKey($key)->exists()) {
+            throw new FieldRuleException(__('processes.errors.param_type', ['name' => $name]), 'processes.param_invalid', $name);
+        }
+
+        return $key;
     }
 }

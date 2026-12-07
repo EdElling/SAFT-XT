@@ -8,6 +8,7 @@ use App\Apps\AppPermissions;
 use App\Exceptions\BusinessRuleException;
 use App\Models\ProcessDefinition;
 use App\Models\User;
+use App\Processes\ProcessFormat;
 use App\Processes\ProcessPermissions;
 use App\Processes\ProcessService;
 use App\Tasks\TaskResult;
@@ -98,6 +99,13 @@ final readonly class ProcessStartTask implements TaskType
 
             if (! ProcessPermissions::canOwn($owner, $definition->app_id)) {
                 throw new TaskSkipped(__('tasks.results.process_owner_right', ['name' => $name, 'user' => $owner->name]));
+            }
+        }
+
+        // Ein Parameter „Datensatz“ hat keine Vorgabe (B-142 P1b.2): nur im Startdialog zu wählen.
+        foreach ((array) ($definition->currentVersion()?->document()['params'] ?? []) as $param) {
+            if (is_array($param) && ($param['type'] ?? null) === ProcessFormat::RECORD_PARAM) {
+                throw new TaskSkipped(__('tasks.results.process_record_param', ['name' => $name, 'param' => (string) ($param['name'] ?? '?')]));
             }
         }
 

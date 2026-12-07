@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DynamicData\Undo;
 
+use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Write\LoggedValue;
 use App\Models\Activity;
 use App\Models\CustomField;
@@ -44,10 +45,15 @@ final class UndoLog
         return $logged;
     }
 
-    /** @return list<string> aktive Felder der Tabelle */
+    /**
+     * Aktive Felder der Tabelle ohne berechnete (B-142 P1b.2): Diese leiten sich ab, z. B. die Summe einer Rechnung aus
+     * Positionen, die derselbe Lauf danach angelegt hat; sie zählen nicht als Änderung und werden nicht zurückgesetzt.
+     *
+     * @return list<string>
+     */
     public static function activeFields(CustomTable $table): array
     {
-        return $table->fields->filter(static fn (CustomField $f): bool => $f->is_active)->pluck('name')->values()->all();
+        return $table->fields->filter(static fn (CustomField $f): bool => $f->is_active && $f->type !== FieldType::Computed)->pluck('name')->values()->all();
     }
 
     /**

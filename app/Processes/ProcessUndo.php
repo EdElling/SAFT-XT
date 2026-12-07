@@ -50,7 +50,8 @@ final readonly class ProcessUndo implements UndoSource
     /**
      * Rückwärts in der Reihenfolge des Laufs (B-142 P1b.2): Was zuletzt geschrieben wurde, kommt zuerst zurück, die
      * Positionen also vor ihrer Rechnung. Ein Schritt nennt einen Datensatz (`table`, `id`) oder mehrere (`records`:
-     * Schlüssel in `table` bei update_where, Paare aus Tabelle und Schlüssel bei create_each).
+     * Schlüssel in `table` bei update_where, Paare aus Tabelle und Schlüssel bei create_each). Ein Datensatz, den mehrere
+     * Schritte nennen (angelegt, dann ein Dokument abgelegt), zählt beim frühesten, damit die Kinder vor ihm kommen.
      */
     public function items(): array
     {
@@ -59,15 +60,23 @@ final readonly class ProcessUndo implements UndoSource
         $steps = ProcessStep::query()->where('process_instance_id', $this->instance->id)->where('status', ProcessStep::DONE)
             ->whereIn('command', [...self::RECORD_COMMANDS, ProcessFormat::DOCUMENT])->orderByDesc('id')->get(['command', 'output']);
 
+        $ordered = [];
+
         foreach ($steps as $step) {
             // Ein Dokument ändert den Datensatz nur, wenn es abgelegt wurde.
             if ($step->command === ProcessFormat::DOCUMENT && ! (bool) (((array) ($step->output ?? []))['stored'] ?? false)) {
                 continue;
             }
 
+            // Ein Datensatz steht dort, wo er zuerst geschrieben wurde (beim Anlegen), nicht bei einer späteren Ablage.
             foreach (array_reverse(self::records((array) ($step->output ?? []))) as [$table, $id]) {
-                $byTable[$table][(string) $id] = $id;
+                unset($ordered[$table."\0".$id]);
+                $ordered[$table."\0".$id] = [$table, $id];
             }
+        }
+
+        foreach ($ordered as [$table, $id]) {
+            $byTable[$table][(string) $id] = $id;
         }
 
         $items = [];

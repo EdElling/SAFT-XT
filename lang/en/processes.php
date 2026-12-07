@@ -99,6 +99,7 @@ return [
         'name' => 'Names start with a lowercase letter and contain only lowercase letters, digits and “_”.',
         'param_duplicate' => 'The parameter “:name” appears twice.',
         'param_type' => 'Allowed kinds: :types.',
+        'param_record_default' => 'A “record” parameter has no default; it is chosen in the start dialog.',
         'invalid_value' => ':message',
         'limits' => 'Limits: “max_records” (at least 1) and “max_notifications” (at least 0) as whole numbers.',
         'steps' => 'A non-empty list of blocks is expected here.',
@@ -286,6 +287,7 @@ return [
             'number' => 'Number',
             'text' => 'Text',
             'boolean' => 'Yes/No',
+            'record' => 'Record',
         ],
         'versions' => [
             'personal_none' => 'No valid version yet',

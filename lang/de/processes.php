@@ -99,6 +99,7 @@ return [
         'name' => 'Namen beginnen mit einem Kleinbuchstaben und enthalten nur Kleinbuchstaben, Ziffern und „_“.',
         'param_duplicate' => 'Den Parameter „:name“ gibt es zweimal.',
         'param_type' => 'Erlaubte Arten: :types.',
+        'param_record_default' => 'Ein Parameter „Datensatz“ hat keine Vorgabe; er wird im Startdialog gewählt.',
         'invalid_value' => ':message',
         'limits' => 'Grenzen: „max_records“ (mindestens 1) und „max_notifications“ (mindestens 0) als ganze Zahl.',
         'steps' => 'Hier steht eine nicht leere Liste von Blöcken.',
@@ -286,6 +287,7 @@ return [
             'number' => 'Zahl',
             'text' => 'Text',
             'boolean' => 'Ja/Nein',
+            'record' => 'Datensatz',
         ],
         'versions' => [
             'personal_none' => 'Noch keine gültige Version',

@@ -99,6 +99,7 @@ return [
         'name' => 'Les noms commencent par une minuscule et ne contiennent que des minuscules, des chiffres et « _ ».',
         'param_duplicate' => 'Le paramètre « :name » figure deux fois.',
         'param_type' => 'Types autorisés : :types.',
+        'param_record_default' => 'Un paramètre « enregistrement » n’a pas de valeur par défaut ; il se choisit dans la boîte de dialogue de démarrage.',
         'invalid_value' => ':message',
         'limits' => 'Limites : « max_records » (au moins 1) et « max_notifications » (au moins 0) en nombres entiers.',
         'steps' => 'Une liste non vide de blocs est attendue ici.',
@@ -286,6 +287,7 @@ return [
             'number' => 'Nombre',
             'text' => 'Texte',
             'boolean' => 'Oui/Non',
+            'record' => 'Enregistrement',
         ],
         'versions' => [
             'personal_none' => 'Pas encore de version valide',

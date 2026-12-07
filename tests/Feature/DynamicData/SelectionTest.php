@@ -155,6 +155,24 @@ class SelectionTest extends DynamicDataTestCase
         $this->assertStringContainsString('berechnetes Feld', $this->error('count(positionen) > 1'));
     }
 
+    public function test_a_relation_equals_a_fixed_key_in_the_database_also_inside_exists(): void
+    {
+        $analyzer = app(SelectionAnalyzer::class);
+        $ost = (int) DynamicRecord::forTable($this->lookup('kunden'))->newQuery()->where('firma', 'Ost AG')->value('id');
+
+        // Nr. 63: = und <> gegen einen festen Schlüssel, in der Datenbank gefiltert; in exists() ebenso.
+        $this->assertSame(SelectionClass::Translatable, $analyzer->analyze($this->lookup('bestellungen'), 'kunde_id = '.$ost)->class());
+        $this->assertSame(1, $this->hits('kunde_id = '.$ost));
+        $this->assertSame(2, $this->hits('kunde_id <> '.$ost), 'Leer zählt nicht als ungleich (Leer-Regel).');
+        $this->assertSame(1, $this->hits('exists(bestellungen, kunde_id = '.$ost.')', 'kunden'));
+        $this->assertSame(1, $this->hits("exists(positionen, bestellung_id.kunde_id = {$ost})", 'bestellungen'));
+
+        // Kein Vergleich der Grösse, kein Text als Ersatz für leer; in Zeilenrechten bleibt es beim Pfad.
+        $this->assertStringContainsString('ist eine Verknüpfung', $this->error('exists(positionen, bestellung_id > 1)'));
+        $this->expectException(FormulaException::class);
+        app(RowFilterAnalyzer::class)->compile('kunde_id = '.$ost, $this->lookup('bestellungen'));
+    }
+
     public function test_the_base_table_is_filtered_by_the_row_access_of_the_person(): void
     {
         $this->assertSame(3, $this->hits('betrag > 10'));

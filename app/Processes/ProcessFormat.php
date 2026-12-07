@@ -67,8 +67,10 @@ final class ProcessFormat
 
     public const array SCHEDULE_PREVIEW = [self::PREVIEW_WAIT, self::PREVIEW_SKIP];
 
-    /** Arten von Parametern im Startdialog. */
-    public const array PARAM_TYPES = ['date', 'number', 'text', 'boolean'];
+    /** Arten von Parametern im Startdialog; `record` ist ein Datensatz einer Tabelle der App (`table`, B-142 P1b.2). */
+    public const array PARAM_TYPES = ['date', 'number', 'text', 'boolean', self::RECORD_PARAM];
+
+    public const string RECORD_PARAM = 'record';
 
     /** Typ eines festen Teils, der nur in Vergleichen und Textfeldern steht. */
     public const string TEXT = 'text';
@@ -143,6 +145,7 @@ final class ProcessFormat
         return match ($paramType) {
             'date' => FormulaAnalyzer::DATE,
             'number', 'boolean' => FormulaAnalyzer::NUMBER,
+            self::RECORD_PARAM => self::KEY,
             default => self::TEXT,
         };
     }

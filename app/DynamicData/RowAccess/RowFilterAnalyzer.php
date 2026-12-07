@@ -189,6 +189,15 @@ final class RowFilterAnalyzer
         [$ref, $kind, $label] = $this->reference($left, $table, $depth);
 
         if ($kind === RowFilterTypes::RELATION) {
+            // Auswahl (B-142 P1b.2, ARCHITECTURE Nr. 63): eine Verknüpfung gleich bzw. ungleich einem festen Schlüssel,
+            // z. B. semester = param(semester) oder kunde = @kunde in einem Lauf. In Zeilenrechten bleibt es beim Pfad.
+            $key = isset($right['num']) && preg_match('/^\d+$/', (string) $right['num']) === 1 ? ['num' => (string) $right['num']]
+                : (isset($right['str']) && (string) $right['str'] !== '' ? ['str' => (string) $right['str']] : null);
+
+            if ($this->selection && $key !== null && in_array($op, ['=', '<>'], true)) {
+                return ['op' => $op, 'left' => $ref, 'right' => $key];
+            }
+
             throw FormulaException::at((int) ($left['pos'] ?? $pos), __('row_access.errors.relation', ['field' => $label]));
         }
 

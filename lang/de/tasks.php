@@ -114,6 +114,7 @@ return [
         'process_owner_inactive' => 'Das Konto der Person, der der Lauf „:name“ gehört, ist deaktiviert.',
         'process_owner_right' => ':user hat das Recht „Eigene Automatisierungen“ für den Lauf „:name“ nicht mehr.',
         'process_open' => 'Lauf „:name“ ist noch offen (:open).',
+        'process_record_param' => 'Lauf „:name“ übersprungen: Der Parameter „:param“ ist ein Datensatz und lässt sich nur im Startdialog wählen.',
         'files_prune' => ':deleted verwaiste Dateien gelöscht (:size).',
         'files_missing' => '{1} 1 Datei fehlt im Speicher: :files|[2,*] :count Dateien fehlen im Speicher: :files',
         'db_backup_files' => 'Dateien: :file (:kb KB).',

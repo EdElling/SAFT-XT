@@ -28,6 +28,7 @@ final class ProcessScope
         FormulaAnalyzer::DATE => '2000-01-01',
         FormulaAnalyzer::DATETIME => '2000-01-01 00:00:00',
         ProcessFormat::TEXT => 'x',
+        ProcessFormat::KEY => '1',
     ];
 
     /** @var array<string, array{type: string, value: mixed}> */

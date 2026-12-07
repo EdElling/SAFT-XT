@@ -114,6 +114,7 @@ return [
         'process_owner_inactive' => 'Le compte de la personne à qui appartient le traitement « :name » est désactivé.',
         'process_owner_right' => ':user n’a plus le droit « automatisations personnelles » pour le traitement « :name ».',
         'process_open' => 'Le traitement « :name » est encore ouvert (:open).',
+        'process_record_param' => 'Traitement « :name » ignoré : le paramètre « :param » est un enregistrement et ne se choisit que dans la boîte de dialogue de démarrage.',
         'files_prune' => ':deleted fichiers orphelins supprimés (:size).',
         'files_missing' => '{1} 1 fichier manque dans le stockage : :files|[2,*] :count fichiers manquent dans le stockage : :files',
         'db_backup_files' => 'Fichiers : :file (:kb Ko).',

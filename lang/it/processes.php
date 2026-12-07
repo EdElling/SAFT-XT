@@ -99,6 +99,7 @@ return [
         'name' => 'I nomi iniziano con una lettera minuscola e contengono solo lettere minuscole, cifre e «_».',
         'param_duplicate' => 'Il parametro «:name» compare due volte.',
         'param_type' => 'Tipi consentiti: :types.',
+        'param_record_default' => 'Un parametro «record» non ha un valore predefinito; si sceglie nella finestra di avvio.',
         'invalid_value' => ':message',
         'limits' => 'Limiti: «max_records» (almeno 1) e «max_notifications» (almeno 0) come numeri interi.',
         'steps' => 'Qui è attesa una lista non vuota di blocchi.',
@@ -286,6 +287,7 @@ return [
             'number' => 'Numero',
             'text' => 'Testo',
             'boolean' => 'Sì/No',
+            'record' => 'Record',
         ],
         'versions' => [
             'personal_none' => 'Ancora nessuna versione valida',

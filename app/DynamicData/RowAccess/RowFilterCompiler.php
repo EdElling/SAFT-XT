@@ -138,6 +138,7 @@ final class RowFilterCompiler
 
         $userId = $context->userId;
         $dialects = $this->dialects;
+        $selection = $context->selection;
 
         return $this->reference((array) $node['left'], $table, $context, $depth, null, static function (EloquentBuilder|QueryBuilder $q, string $column, string $kind) use ($op, $right, $user, $userId, $dialects): void {
             if ($user) {
@@ -151,6 +152,8 @@ final class RowFilterCompiler
                 RowFilterTypes::INTEGER => (int) $right['num'],
                 RowFilterTypes::BOOLEAN => (string) $right['num'] === '1',
                 RowFilterTypes::DECIMAL => (string) $right['num'],
+                // Verknüpfung gegen festen Schlüssel (nur Auswahl, Nr. 63).
+                RowFilterTypes::RELATION => isset($right['num']) ? (int) $right['num'] : (string) ($right['str'] ?? ''),
                 default => (string) ($right['str'] ?? ''),
             };
 
@@ -166,7 +169,11 @@ final class RowFilterCompiler
             if (($kind === RowFilterTypes::SELECT || $kind === RowFilterTypes::TEXT) && $op === '<>') {
                 $q->where($column, '<>', '');
             }
-        }, check: static function (string $kind) use ($op, $user, $right): bool {
+        }, relationKey: $selection, check: static function (string $kind) use ($op, $user, $right, $selection): bool {
+            if ($kind === RowFilterTypes::RELATION) {
+                return $selection && ! $user && in_array($op, ['=', '<>'], true) && (isset($right['num']) || isset($right['str']));
+            }
+
             return in_array($op, RowFilterTypes::OPERATORS[$kind], true)
                 && ($kind === RowFilterTypes::PERSON) === $user
                 && match ($kind) {
@@ -233,7 +240,7 @@ final class RowFilterCompiler
      * @param  (Closure(string): bool)|null  $check  Art passt zur Bedingung?
      * @return Closure(EloquentBuilder<*>|QueryBuilder, string): void
      */
-    private function reference(array $node, CustomTable $table, RowFilterContext $context, int $depth, ?string $expectedKind, Closure $terminal, bool $blank = false, ?Closure $check = null): Closure
+    private function reference(array $node, CustomTable $table, RowFilterContext $context, int $depth, ?string $expectedKind, Closure $terminal, bool $blank = false, ?Closure $check = null, bool $relationKey = false): Closure
     {
         $hops = [];
         $current = $table;
@@ -267,7 +274,7 @@ final class RowFilterCompiler
 
         $this->assertColumn($context, $current, $column);
 
-        if (($expectedKind !== null && $kind !== $expectedKind) || ($check !== null && ! $check($kind)) || ($kind === RowFilterTypes::RELATION && ! $blank)) {
+        if (($expectedKind !== null && $kind !== $expectedKind) || ($check !== null && ! $check($kind)) || ($kind === RowFilterTypes::RELATION && ! $blank && ! $relationKey)) {
             throw self::invalid();
         }
 

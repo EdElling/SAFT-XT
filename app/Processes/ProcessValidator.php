@@ -179,6 +179,26 @@ final class ProcessValidator
                 continue;
             }
 
+            // Datensatz (B-142 P1b.2): Tabelle der eigenen App, gewählt im Startdialog; ohne Vorgabe, darum mit Zeitplan
+            // übersprungen (ProcessStartTask). `display` nennt die Felder der Auswahl.
+            if ($type === ProcessFormat::RECORD_PARAM) {
+                $table = $this->ownTable($param['table'] ?? null, $path.'.table', false);
+
+                if (isset($param['default'])) {
+                    $this->error($path.'.default', 'param_record_default', []);
+                }
+
+                foreach ($table === null ? [] : (array) ($param['display'] ?? []) as $field) {
+                    if (! is_string($field) || $this->field($table, $field) === null) {
+                        $this->error($path.'.display', 'unknown_field', ['field' => is_scalar($field) ? (string) $field : '?', 'table' => $table->name]);
+                    }
+                }
+
+                $scope->withParam($name, $type, null);
+
+                continue;
+            }
+
             if (isset($param['default'])) {
                 try {
                     $this->expressions->constant((string) $param['default'], $type, $scope, $this->moment);

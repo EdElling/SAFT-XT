@@ -51,6 +51,13 @@ use RuntimeException;
  *
  * Personenbezogen (1.11, B-215, Nr. 62): Die Tabellen Schüler, Kontaktpersonen und Lehrpersonen sind gekennzeichnet
  * (gefahrloser Schritt beim Aktualisieren).
+ *
+ * Rechnungslauf (1.12, B-142 P1b.2, B-137): Anmeldungen haben die Felder Semester (aus dem Kurs übernommen) und
+ * Rechnung (leer = noch nicht verrechnet),
+ * Schüler das Feld Rechnung an (Kontaktperson), der Positionstext übernimmt die Kursbezeichnung. Der Lauf
+ * „Rechnungslauf“ legt je Schülerin bzw. Schüler mit unverrechneten Anmeldungen eines Semesters eine Rechnung mit einer
+ * Position je Anmeldung an, markiert die Anmeldungen, erzeugt die Semesterrechnung und fasst alle zu einem PDF zusammen.
+ * Die Rechnungen des HS 2026 sind schon verrechnet, im FS 2027 warten drei Anmeldungen im Workshop Songwriting.
  */
 class MusikschuleDemoSeeder extends Seeder
 {
@@ -63,6 +70,9 @@ class MusikschuleDemoSeeder extends Seeder
 
     /** Schlüssel des Demo-Laufs (1.10, B-142 P1a.2). */
     public const string DUNNING_RUN = 'mahnlauf';
+
+    /** Schlüssel des Rechnungslaufs (1.12, B-142 P1b.2). */
+    public const string INVOICE_RUN = 'rechnungslauf';
 
     /** Rolle der Musikschul-Verwaltung aus der App-Definition, startet den Mahnlauf. */
     public const string OFFICE_ROLE = 'Musikschule';
@@ -126,7 +136,9 @@ class MusikschuleDemoSeeder extends Seeder
         }
 
         $this->seedTeacherAccounts();
+        $this->seedInvoiceLinks();
         $this->seedDunningRun();
+        $this->seedInvoiceRun();
         $this->seedDemoManual();
         // Zahlungsempfänger der QR-Rechnung (1.4), nur wo im Briefpapier noch nichts steht; Beispiel-IBAN von SIX.
         $this->demoQrCreditor('musikschule_rechnungen', [
@@ -249,6 +261,7 @@ class MusikschuleDemoSeeder extends Seeder
     {
         $this->seedRecords();
         $this->seedTeacherAccounts();
+        $this->seedInvoiceLinks();
     }
 
     /**
@@ -282,6 +295,77 @@ class MusikschuleDemoSeeder extends Seeder
 
             $user->assignRole([User::ROLE_DEFAULT, $role]);
             $teacher->setAttribute('benutzer', $user->id)->save();
+        }
+    }
+
+    /**
+     * Felder des Rechnungslaufs (1.12) in den Demo-Daten füllen, nur wo sie leer sind: Semester der Anmeldungen aus
+     * ihrem Kurs, „Rechnung an“ aus dem
+     * Rechnungsempfänger der Kontakte, „Rechnung“ der Anmeldungen aus der Rechnung mit einer Position für ihren Kurs
+     * (an die Schülerin bzw. den Schüler oder ihre Kontaktperson). Dazu drei unverrechnete Anmeldungen im Workshop
+     * Songwriting des FS 2027. Nur mit den Beispieldaten dieses Seeders; ohne die Felder geschieht nichts.
+     */
+    private function seedInvoiceLinks(): void
+    {
+        $lookup = app(CustomTableLookup::class);
+        $lookup->forget();
+
+        $enrolments = $lookup->byName('musikschule_anmeldungen');
+
+        if ($enrolments?->fields->firstWhere('name', 'rechnung') === null || $enrolments->fields->firstWhere('name', 'semester') === null
+            || $lookup->byName('musikschule_schueler')?->fields->firstWhere('name', 'rechnung_an') === null || ! $this->hasDemoRecords()) {
+            return;
+        }
+
+        $students = DynamicRecord::forTableName('musikschule_schueler')->newQuery()->get()->keyBy('id');
+        $courses = DynamicRecord::forTableName('musikschule_kurse')->newQuery()->get()->keyBy('id');
+
+        foreach (DynamicRecord::forTableName('musikschule_anmeldungen')->newQuery()->whereNull('semester')->orderBy('id')->get() as $enrolment) {
+            $semester = $courses->get($enrolment->getAttribute('kurs'))?->getAttribute('semester');
+
+            if ($semester !== null) {
+                $enrolment->setAttribute('semester', $semester)->save();
+            }
+        }
+
+        foreach (DynamicRecord::forTableName('musikschule_schuelerkontakte')->newQuery()->where('rechnungsempfaenger', true)->orderBy('id')->get() as $contact) {
+            $student = $students->get($contact->getAttribute('schueler'));
+
+            if ($student !== null && $student->getAttribute('rechnung_an') === null) {
+                $student->setAttribute('rechnung_an', $contact->getAttribute('kontaktperson'))->save();
+            }
+        }
+
+        $invoices = DynamicRecord::forTableName('musikschule_rechnungen')->newQuery()->get()->keyBy('id');
+        $lines = DynamicRecord::forTableName('musikschule_rechnungspositionen')->newQuery()->whereNotNull('kurs')->orderBy('id')->get();
+
+        foreach (DynamicRecord::forTableName('musikschule_anmeldungen')->newQuery()->whereNull('rechnung')->where('status', 'aktiv')->orderBy('id')->get() as $enrolment) {
+            $student = $students->get($enrolment->getAttribute('schueler'));
+            $line = $lines->first(static function (DynamicRecord $line) use ($enrolment, $student, $invoices): bool {
+                $invoice = $invoices->get($line->getAttribute('rechnung'));
+
+                return $invoice !== null && (int) $line->getAttribute('kurs') === (int) $enrolment->getAttribute('kurs')
+                    && ((int) $invoice->getAttribute('schueler') === (int) $enrolment->getAttribute('schueler')
+                        || ($student?->getAttribute('rechnung_an') !== null && (int) $invoice->getAttribute('kontaktperson') === (int) $student->getAttribute('rechnung_an')));
+            });
+
+            if ($line !== null) {
+                $enrolment->setAttribute('rechnung', $line->getAttribute('rechnung'))->save();
+            }
+        }
+
+        $workshop = DynamicRecord::forTableName('musikschule_kurse')->newQuery()->where('bezeichnung', 'Workshop Songwriting')->first();
+
+        if ($workshop === null || DynamicRecord::forTableName('musikschule_anmeldungen')->newQuery()->where('kurs', $workshop->getKey())->exists()) {
+            return;
+        }
+
+        foreach ([['Lena', 'Meier'], ['Sarah', 'Fischer'], ['Kevin', 'Müller']] as [$first, $last]) {
+            $student = $students->first(static fn (DynamicRecord $s): bool => $s->getAttribute('vorname') === $first && $s->getAttribute('nachname') === $last);
+
+            if ($student !== null) {
+                DynamicRecord::forTableName('musikschule_anmeldungen')->create(['schueler' => $student->getKey(), 'kurs' => $workshop->getKey(), 'datum' => '2026-12-03', 'status' => 'aktiv']);
+            }
         }
     }
 
@@ -322,6 +406,105 @@ class MusikschuleDemoSeeder extends Seeder
         }
 
         Role::query()->where('app_id', $app->id)->where('name', self::OFFICE_ROLE)->first()?->givePermissionTo($definition->runPermission());
+    }
+
+    /**
+     * Rechnungslauf der Demo (1.12, B-142 P1b.2): wie der Mahnlauf einmal anlegen, freigeben und der Rolle „Musikschule“
+     * zum Starten geben. Ohne das Feld Rechnung der Anmeldungen (Aktualisieren auf 1.12 abgewählt) geschieht nichts.
+     */
+    private function seedInvoiceRun(): void
+    {
+        $app = self::installedApp();
+        $lookup = app(CustomTableLookup::class);
+        $lookup->forget();
+        $enrolments = $lookup->byName('musikschule_anmeldungen');
+
+        if ($app === null || $enrolments === null || $enrolments->fields->firstWhere('name', 'rechnung') === null
+            || $lookup->byName('musikschule_schueler')?->fields->firstWhere('name', 'rechnung_an') === null
+            || ProcessDefinition::query()->where('app_id', $app->id)->where('key', self::INVOICE_RUN)->exists()) {
+            return;
+        }
+
+        $admin = $this->superAdmin();
+        $definition = ProcessDefinition::query()->create([
+            'app_id' => $app->id,
+            'key' => self::INVOICE_RUN,
+            'kind' => ProcessFormat::RUN,
+            'name' => ['de' => 'Rechnungslauf', 'en' => 'Invoice run', 'fr' => 'Facturation', 'it' => 'Fatturazione'],
+            'description' => [
+                'de' => 'Verrechnet die aktiven Anmeldungen eines Semesters, die noch auf keiner Rechnung stehen: je Schülerin bzw. Schüler eine Rechnung an die Person aus „Rechnung an“ (sonst an sie bzw. ihn selbst) mit einer Position je Anmeldung. Die Anmeldungen bekommen die Rechnung eingetragen, die Semesterrechnung wird erzeugt und an der Rechnung abgelegt; am Ende steht ein PDF mit allen Rechnungen zum Herunterladen bereit.',
+                'en' => 'Bills the active enrolments of a semester that are not on an invoice yet: one invoice per student to the person in “Invoice to” (otherwise to the student), with one line per enrolment. The enrolments get the invoice entered, the semester invoice is generated and stored with the invoice; at the end one PDF with all invoices is ready to download.',
+                'fr' => 'Facture les inscriptions actives d’un semestre qui ne figurent encore sur aucune facture : une facture par élève, adressée à la personne de « Facture à » (sinon à l’élève), avec une ligne par inscription. Les inscriptions reçoivent la facture, la facture semestrielle est générée et classée avec la facture ; à la fin, un PDF avec toutes les factures est prêt à télécharger.',
+                'it' => 'Fattura le iscrizioni attive di un semestre che non figurano ancora su alcuna fattura: una fattura per allievo, alla persona indicata in «Fattura a» (altrimenti all’allievo), con una riga per iscrizione. Le iscrizioni ricevono la fattura, la fattura semestrale viene generata e archiviata con la fattura; alla fine un PDF con tutte le fatture è pronto da scaricare.',
+            ],
+            'is_active' => false,
+        ]);
+        $version = $definition->revise(self::invoiceRun(), (int) $admin->id);
+
+        if ($version !== null) {
+            app(ProcessApproval::class)->approve($version, $admin);
+        }
+
+        Role::query()->where('app_id', $app->id)->where('name', self::OFFICE_ROLE)->first()?->givePermissionTo($definition->runPermission());
+    }
+
+    /**
+     * Die Definition des Rechnungslaufs (saft-process/1): Benchmark für Mengen und Belege (B-137, PROCESSES.md §8.3).
+     *
+     * @return array<string, mixed>
+     */
+    public static function invoiceRun(): array
+    {
+        $open = "status = 'aktiv' and isblank(rechnung) and semester = param(semester)";
+
+        return [
+            'format' => ProcessFormat::FORMAT,
+            'kind' => ProcessFormat::RUN,
+            'key' => self::INVOICE_RUN,
+            'trigger' => ['on' => 'manual'],
+            'params' => [
+                ['name' => 'semester', 'type' => ProcessFormat::RECORD_PARAM, 'table' => 'musikschule_semester', 'display' => ['bezeichnung'],
+                    'label' => ['de' => 'Semester', 'en' => 'Semester', 'fr' => 'Semestre', 'it' => 'Semestre']],
+                ['name' => 'datum', 'type' => 'date', 'default' => 'today()',
+                    'label' => ['de' => 'Rechnungsdatum', 'en' => 'Invoice date', 'fr' => 'Date de facture', 'it' => 'Data della fattura']],
+                ['name' => 'frist', 'type' => 'number', 'default' => '30',
+                    'label' => ['de' => 'Zahlbar innert Tagen', 'en' => 'Payable within days', 'fr' => 'Payable sous jours', 'it' => 'Pagabile entro giorni']],
+            ],
+            'effect' => [
+                ['command' => 'record.search', 'table' => 'musikschule_schueler'],
+                ['command' => 'record.search', 'table' => 'musikschule_anmeldungen'],
+                ['command' => 'record.create', 'table' => 'musikschule_rechnungen'],
+                ['command' => 'record.create', 'table' => 'musikschule_rechnungspositionen'],
+                ['command' => 'record.update', 'table' => 'musikschule_anmeldungen'],
+                ['command' => 'document.generate', 'table' => 'musikschule_rechnungen'],
+                ['command' => 'record.update', 'table' => 'musikschule_rechnungen'],
+            ],
+            'steps' => [
+                ['id' => 'auswahl', 'block' => 'select', 'table' => 'musikschule_schueler', 'as' => 'schueler', 'order' => ['nachname', 'vorname'],
+                    'where' => 'exists(musikschule_anmeldungen, '.$open.')'],
+                ['id' => 'vorschau', 'block' => 'preview', 'of' => '@schueler', 'show' => ['vorname', 'nachname', 'rechnung_an']],
+                ['id' => 'je_schueler', 'block' => 'foreach', 'in' => '@schueler', 'do' => [
+                    ['id' => 'rechnung', 'block' => 'command', 'command' => 'record.create', 'table' => 'musikschule_rechnungen', 'as' => 'rechnung', 'values' => [
+                        'datum' => 'param(datum)',
+                        'faellig_am' => 'add_days(param(datum), param(frist))',
+                        'status' => "'versendet'",
+                        'semester' => 'param(semester)',
+                        'schueler' => 'id',
+                        'kontaktperson' => 'rechnung_an',
+                    ]],
+                    ['id' => 'positionen', 'block' => 'command', 'command' => ProcessFormat::CREATE_EACH, 'children' => 'musikschule_anmeldungen', 'where' => $open,
+                        'table' => 'musikschule_rechnungspositionen', 'values' => [
+                            'rechnung' => '@rechnung',
+                            'art' => "'kurs'",
+                            'menge' => '1',
+                            'kurs' => 'kurs',
+                            'rabatt_prozent' => 'rabatt_prozent',
+                        ], 'then' => ['rechnung' => '@rechnung']],
+                    ['id' => 'beleg', 'block' => 'command', 'command' => ProcessFormat::DOCUMENT, 'template' => 'Semesterrechnung', 'record' => '@rechnung',
+                        'store' => true, 'collect' => 'pdf'],
+                ]],
+            ],
+        ];
     }
 
     /**

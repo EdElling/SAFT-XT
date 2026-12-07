@@ -23,7 +23,7 @@
         },
         "icon": "heroicon-o-musical-note",
         "prefix": "musikschule",
-        "version": "1.11",
+        "version": "1.12",
         "interface_version": 1,
         "manual": [],
         "saft_min": "0.12.0"
@@ -225,6 +225,75 @@
                     "show_in_form": true,
                     "is_active": true,
                     "sort_order": 4
+                },
+                {
+                    "key": "b99c5a4c-95bd-494e-9318-e508ae664277",
+                    "name": "semester",
+                    "label": {
+                        "de": "Semester",
+                        "en": "Semester",
+                        "fr": "Semestre",
+                        "it": "Semestre"
+                    },
+                    "description": {
+                        "de": "Semester des Kurses, beim Erfassen aus dem Kurs übernommen. Der Rechnungslauf wählt danach aus.",
+                        "en": "Semester of the course, taken from the course on entry. The invoice run selects by it.",
+                        "fr": "Semestre du cours, repris du cours à la saisie. La facturation sélectionne d’après lui.",
+                        "it": "Semestre del corso, ripreso dal corso all’inserimento. La fatturazione seleziona in base ad esso."
+                    },
+                    "type": "relation",
+                    "options": {
+                        "table": "musikschule_semester",
+                        "separator": " ",
+                        "display_field": "bezeichnung",
+                        "display_fields": [
+                            "bezeichnung"
+                        ],
+                        "copy_from": "kurs.semester"
+                    },
+                    "validation_rules": null,
+                    "is_required": false,
+                    "is_unique": false,
+                    "is_searchable": false,
+                    "is_sortable": true,
+                    "show_in_table": true,
+                    "show_in_form": true,
+                    "is_active": true,
+                    "sort_order": 5
+                },
+                {
+                    "key": "5b8b4aae-ab56-4542-8b80-e97e113b44ce",
+                    "name": "rechnung",
+                    "label": {
+                        "de": "Rechnung",
+                        "en": "Invoice",
+                        "fr": "Facture",
+                        "it": "Fattura"
+                    },
+                    "description": {
+                        "de": "Rechnung, auf der diese Anmeldung verrechnet ist. Leer = noch nicht verrechnet; der Rechnungslauf setzt sie.",
+                        "en": "Invoice on which this enrolment is billed. Empty = not billed yet; the invoice run sets it.",
+                        "fr": "Facture sur laquelle cette inscription est facturée. Vide = pas encore facturée ; la facturation la renseigne.",
+                        "it": "Fattura su cui è fatturata questa iscrizione. Vuoto = non ancora fatturata; la fatturazione la imposta."
+                    },
+                    "type": "relation",
+                    "options": {
+                        "table": "musikschule_rechnungen",
+                        "separator": " ",
+                        "display_field": "rechnungsnummer",
+                        "display_fields": [
+                            "rechnungsnummer"
+                        ]
+                    },
+                    "validation_rules": null,
+                    "is_required": false,
+                    "is_unique": false,
+                    "is_searchable": false,
+                    "is_sortable": true,
+                    "show_in_table": true,
+                    "show_in_form": true,
+                    "is_active": true,
+                    "sort_order": 6
                 }
             ],
             "rules": [],
@@ -3563,7 +3632,8 @@
                     },
                     "type": "string",
                     "options": {
-                        "length": 255
+                        "length": 255,
+                        "copy_from": "kurs.bezeichnung"
                     },
                     "validation_rules": null,
                     "is_required": true,
@@ -4256,6 +4326,41 @@
                     "show_in_form": true,
                     "is_active": true,
                     "sort_order": 13
+                },
+                {
+                    "key": "e4f14a80-169d-4fab-b1de-30d6f54c6414",
+                    "name": "rechnung_an",
+                    "label": {
+                        "de": "Rechnung an",
+                        "en": "Invoice to",
+                        "fr": "Facture à",
+                        "it": "Fattura a"
+                    },
+                    "description": {
+                        "de": "Kontaktperson, die die Rechnungen erhält (bei Minderjährigen). Leer = die Rechnung geht an die Schülerin oder den Schüler selbst.",
+                        "en": "Contact person who receives the invoices (for minors). Empty = the invoice goes to the student.",
+                        "fr": "Personne de contact qui reçoit les factures (pour les mineurs). Vide = la facture est adressée à l’élève.",
+                        "it": "Persona di contatto che riceve le fatture (per i minorenni). Vuoto = la fattura va all’allievo stesso."
+                    },
+                    "type": "relation",
+                    "options": {
+                        "table": "musikschule_kontaktpersonen",
+                        "separator": " ",
+                        "display_field": "vorname",
+                        "display_fields": [
+                            "vorname",
+                            "nachname"
+                        ]
+                    },
+                    "validation_rules": null,
+                    "is_required": false,
+                    "is_unique": false,
+                    "is_searchable": false,
+                    "is_sortable": true,
+                    "show_in_table": true,
+                    "show_in_form": true,
+                    "is_active": true,
+                    "sort_order": 14
                 }
             ],
             "rules": [],

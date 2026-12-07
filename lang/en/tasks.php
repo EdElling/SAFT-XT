@@ -114,6 +114,7 @@ return [
         'process_owner_inactive' => 'The account of the person who owns the run “:name” is deactivated.',
         'process_owner_right' => ':user no longer has the right “own automations” for the run “:name”.',
         'process_open' => 'Run “:name” is still open (:open).',
+        'process_record_param' => 'Run “:name” skipped: the parameter “:param” is a record and can only be chosen in the start dialog.',
         'files_prune' => ':deleted orphaned files deleted (:size).',
         'files_missing' => '{1} 1 file is missing from storage: :files|[2,*] :count files are missing from storage: :files',
         'db_backup_files' => 'Files: :file (:kb KB).',

@@ -35,6 +35,7 @@ use App\Reports\ReportResult;
 use App\Reports\ReportRunner;
 use App\Reports\ValueFormatter;
 use App\Services\DynamicSchemaService;
+use App\Work\Types\UndoWork;
 use App\Work\WorkService;
 use Database\Seeders\DemoDataSeeder;
 use Database\Seeders\ForschungDemoSeeder;
@@ -447,7 +448,7 @@ class DemoSeedersTest extends DynamicDataTestCase
 
         $this->seed(MusikschuleDemoSeeder::class);
 
-        $this->assertSame('1.11', $app->fresh()->version);
+        $this->assertSame('1.12', $app->fresh()->version);
         $this->assertNotNull(CustomField::query()->where('custom_table_id', $table->id)->where('name', 'dokumente')->first());
         $this->assertSame(['dokumente'], DocumentTemplate::query()->where('app_id', $app->id)->pluck('file_field')->all(), 'Nicht doppelt, mit Ablage.');
         $this->assertNotNull(DocumentTemplate::query()->where('app_id', $app->id)->value('email_to'), 'Mit E-Mail (1.3).');
@@ -483,7 +484,7 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->seed(MusikschuleDemoSeeder::class);
 
         $app = MusikschuleDemoSeeder::installedApp();
-        $this->assertSame(['1.11', 21], [$app->version, CustomTable::query()->where('app_id', $app->id)->count()]);
+        $this->assertSame(['1.12', 21], [$app->version, CustomTable::query()->where('app_id', $app->id)->count()]);
         $this->assertTrue(Menu::query()->where('app_id', $app->id)->where('label->de', 'Ferien')->exists());
         $this->assertTrue(Role::query()->where('app_id', $app->id)->where('name', 'Musikschule')->sole()->hasPermissionTo('data.musikschule_ferien.update'));
         $this->assertCounts(['musikschule_ferien' => 8, 'musikschule_faecher' => 1]);
@@ -577,7 +578,7 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->seed(MusikschuleDemoSeeder::class);
 
         $app = MusikschuleDemoSeeder::installedApp();
-        $this->assertSame('1.11', $app->version);
+        $this->assertSame('1.12', $app->version);
         $role = Role::query()->where('app_id', $app->id)->where('name', MusikschuleDemoSeeder::TEACHER_ROLE)->sole();
         $this->assertSame(6, $role->rowRestrictions()->count());
         $this->assertSame(6, DynamicRecord::forTableName('musikschule_lehrpersonen')->newQuery()->whereNotNull('benutzer')->count());
@@ -611,7 +612,7 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->seed(MusikschuleDemoSeeder::class);
 
         $app = MusikschuleDemoSeeder::installedApp();
-        $this->assertSame('1.11', $app->version);
+        $this->assertSame('1.12', $app->version);
         $plugin = static fn (string $role): array => Role::query()->where('app_id', $app->id)->where('name', $role)->sole()
             ->permissions->pluck('name')->filter(static fn (string $p): bool => str_starts_with($p, 'musikschule-planung.'))->sort()->values()->all();
         $this->assertSame(['musikschule-planung.attendance', 'musikschule-planung.timetable'], $plugin(MusikschuleDemoSeeder::TEACHER_ROLE));
@@ -674,6 +675,64 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->assertSame($reminded, $invoices()->filter(static fn (DynamicRecord $r): bool => (int) $r->mahnstufe === 1)->pluck('id')->all(), 'Innert 30 Tagen keine zweite Mahnung.');
     }
 
+    public function test_musikschule_invoice_run_bills_open_enrolments_of_a_semester_with_documents_and_is_undone(): void
+    {
+        Storage::fake('local');
+        $this->superAdmin();
+        $this->seed(MusikschuleDemoSeeder::class);
+        $this->seed(MusikschuleDemoSeeder::class);
+
+        $app = MusikschuleDemoSeeder::installedApp();
+        $definition = ProcessDefinition::query()->where('app_id', $app->id)->where('key', MusikschuleDemoSeeder::INVOICE_RUN)->sole();
+        $this->assertSame([1, true], [$definition->current_version, $definition->is_active]);
+        $this->assertSame([], $definition->currentVersion()->validation['warnings'] ?? [], 'Der Prüfer hat keine Einwände.');
+        $office = User::factory()->create()->assignRole(Role::query()->where('app_id', $app->id)->where('name', MusikschuleDemoSeeder::OFFICE_ROLE)->sole());
+        $this->assertTrue($office->hasPermissionTo($definition->runPermission()));
+
+        $rows = static fn (string $table): Collection => DynamicRecord::forTableName('musikschule_'.$table)->newQuery()->withoutRowAccess()->orderBy('id')->get();
+        $semester = static fn (string $name): int => (int) $rows('semester')->firstWhere('bezeichnung', $name)->id;
+        // Vorbelegt: Rechnung an aus dem Rechnungsempfänger, verrechnete Anmeldungen mit ihrer Rechnung; im FS 2027 drei offen.
+        $lena = $rows('schueler')->first(static fn (DynamicRecord $s): bool => $s->vorname === 'Lena' && $s->nachname === 'Meier');
+        $this->assertSame('Claudia', $rows('kontaktpersonen')->firstWhere('id', $lena->rechnung_an)?->vorname);
+        $this->assertSame(3, $rows('anmeldungen')->filter(static fn (DynamicRecord $a): bool => $a->status === 'aktiv' && $a->rechnung === null)->count());
+        $invoicesBefore = $rows('rechnungen')->count();
+
+        $run = function (int $semester) use ($definition, $office): ProcessInstance {
+            $this->actingAs($office);
+            $instance = app(ProcessService::class)->start($definition, ['semester' => $semester, 'datum' => '2026-12-07', 'frist' => '30'], $office);
+            app(WorkService::class)->drive(WorkItem::query()->findOrFail($instance->refresh()->work_item_id));
+
+            if ($instance->refresh()->status === ProcessInstance::WAITING) {
+                $instance = app(ProcessService::class)->confirm($instance, [], $office);
+                app(WorkService::class)->drive(WorkItem::query()->findOrFail($instance->refresh()->work_item_id));
+            }
+
+            return $instance->refresh();
+        };
+
+        $this->assertSame(0, $run($semester('HS 2026'))->counter()['hits'] ?? 0, 'Das HS 2026 ist schon verrechnet.');
+
+        $instance = $run($semester('FS 2027'));
+        $this->assertSame(ProcessInstance::DONE, $instance->status, (string) $instance->message);
+        $new = $rows('rechnungen')->slice($invoicesBefore)->values();
+        $this->assertCount(3, $new);
+        $this->assertSame(['versendet', '2027-01-06'], [$new[0]->status, substr((string) $new[0]->faellig_am, 0, 10)]);
+        $this->assertSame(3, $new->filter(static fn (DynamicRecord $r): bool => str_starts_with((string) $r->rechnungsnummer, 'R-2026-'))->count());
+        $lines = $rows('rechnungspositionen')->whereIn('rechnung', $new->pluck('id')->all());
+        $this->assertSame(['Workshop Songwriting'], $lines->pluck('text')->unique()->values()->all(), 'Text aus dem Kurs übernommen.');
+        $this->assertSame(['120.00'], $lines->map(static fn (DynamicRecord $l): string => (string) $l->einzelpreis)->unique()->values()->all());
+        $this->assertSame(0, $rows('anmeldungen')->filter(static fn (DynamicRecord $a): bool => $a->status === 'aktiv' && $a->rechnung === null)->count());
+        $this->assertSame((int) $lena->rechnung_an, (int) $new->firstWhere('schueler', $lena->id)?->kontaktperson, 'An die Person aus „Rechnung an“.');
+        $this->assertSame([1, 1, 1], $new->map(static fn (DynamicRecord $r): int => count((array) $r->dokumente))->all(), 'Semesterrechnung abgelegt.');
+        $this->assertSame(3, $instance->files[0]['count'] ?? null, 'Ein PDF mit allen Rechnungen.');
+
+        $this->actingAs($this->superAdmin());
+        $undo = app(WorkService::class)->startAndDrive(UndoWork::KEY, ['source' => UndoWork::PROCESS, 'id' => $instance->id], $this->superAdmin(), $app->id);
+        $this->assertSame(WorkItem::DONE, $undo->status, (string) $undo->message);
+        $this->assertSame($invoicesBefore, $rows('rechnungen')->count(), (string) $undo->message);
+        $this->assertSame(3, $rows('anmeldungen')->filter(static fn (DynamicRecord $a): bool => $a->status === 'aktiv' && $a->rechnung === null)->count());
+    }
+
     public function test_musikschule_demo_update_to_1_5_turns_invoice_numbers_into_a_number_sequence(): void
     {
         $storage = sys_get_temp_dir().'/saft-musikschule-'.uniqid();
@@ -706,7 +765,7 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->seed(MusikschuleDemoSeeder::class);
 
         $field = CustomField::query()->where('name', 'rechnungsnummer')->whereHas('custom_table', fn ($q) => $q->where('name', 'musikschule_rechnungen'))->sole();
-        $this->assertSame(['1.11', FieldType::Number], [MusikschuleDemoSeeder::installedApp()->version, $field->type]);
+        $this->assertSame(['1.12', FieldType::Number], [MusikschuleDemoSeeder::installedApp()->version, $field->type]);
         $this->assertSame(['R-2026-001', 'R-2026-005', 'Alt 17'], DynamicRecord::forTableName('musikschule_rechnungen')->newQuery()->orderBy('id')->pluck('rechnungsnummer')->all());
         $this->assertSame(['2026' => 5], app(NumberSequences::class)->periods($field->id));
         $this->assertSame('R-2026-006', app(RecordWriter::class)->create('musikschule_rechnungen', ['datum' => '2026-11-26', 'status' => 'versendet'], WriteOptions::ui())->rechnungsnummer);
@@ -745,7 +804,7 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->seed(MusikschuleDemoSeeder::class);
 
         $field = CustomField::query()->where('name', 'rechnungsnummer')->whereHas('custom_table', fn ($q) => $q->where('name', 'musikschule_rechnungen'))->sole();
-        $this->assertSame(['1.11', "status <> 'entwurf'"], [MusikschuleDemoSeeder::installedApp()->version, $field->optionsArray()[NumberCondition::OPTION] ?? null]);
+        $this->assertSame(['1.12', "status <> 'entwurf'"], [MusikschuleDemoSeeder::installedApp()->version, $field->optionsArray()[NumberCondition::OPTION] ?? null]);
         $this->assertSame('R-2026-001', DynamicRecord::forTableName('musikschule_rechnungen')->newQuery()->findOrFail($oldDraft->id)->rechnungsnummer, 'Vergebene Nummern bleiben.');
 
         $draft = app(RecordWriter::class)->create('musikschule_rechnungen', ['datum' => '2026-11-26', 'status' => 'entwurf'], WriteOptions::ui());

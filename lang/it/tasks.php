@@ -114,6 +114,7 @@ return [
         'process_owner_inactive' => 'L’account della persona a cui appartiene l’elaborazione «:name» è disattivato.',
         'process_owner_right' => ':user non ha più il diritto «automazioni personali» per l’elaborazione «:name».',
         'process_open' => 'L’elaborazione «:name» è ancora aperta (:open).',
+        'process_record_param' => 'Elaborazione «:name» saltata: il parametro «:param» è un record e si può scegliere solo nella finestra di avvio.',
         'files_prune' => ':deleted file orfani eliminati (:size).',
         'files_missing' => '{1} Manca 1 file nello spazio di archiviazione: :files|[2,*] Mancano :count file nello spazio di archiviazione: :files',
         'db_backup_files' => 'File: :file (:kb KB).',
