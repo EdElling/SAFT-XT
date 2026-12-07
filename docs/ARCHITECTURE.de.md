@@ -945,6 +945,16 @@ durch Nr. n“ markiert.
     `record.statistics` bleibt bei ganz übersetzbaren Auswahlen. *Warum:* Ein künstlicher Familienname
     (`message.notify`) hätte nur den Schlüssel verlängert. Die Arbeit für Kennzahlen braucht eine Antwort, wie der
     Assistent auf das Ergebnis wartet; das gehört zu A1.
+    *Nachtrag P1b.2* (07.12.2026, EdElling/SAFT-XT-planung#194): Neue Befehle `record.update_where` (feste Werte in
+    allen Datensätzen einer Auswahl) und `document.generate` (Dokument aus einer Vorlage der App, auf Wunsch im
+    Dateifeld abgelegt), auch über `Saft::command()` (API 1.18). Abweichungen: (1) `record.create_each` ist kein Befehl
+    des Katalogs, sondern ein Schritt des Runners, der je Kind `record.create` und für `then` `record.update` ausführt;
+    jeder geschriebene Datensatz steht so mit einem bekannten Befehl im Journal und in der Rücknahme. (2) Mengenbefehle
+    haben eine harte Obergrenze `PROCESS_SET_MAX` (Vorgabe 200), geprüft vor dem ersten Schreiben; darüber scheitert
+    der Treffer, ohne zu schreiben (PROCESSES.md Frage 25). (3) `document.generate` versendet nicht; Versand folgt mit
+    den Mitteilungen nach aussen (P4). *Warum:* Ein eigener Befehl für `create_each` hätte Werte je Kind aus einem
+    zweiten Kontext rechnen und eigene Rücknahme-Regeln tragen müssen. Ein Mengenbefehl läuft in der Transaktion
+    eines Treffers; ohne Grenze hielte er sie beliebig lange.
 
 48. **Prozesse sind Daten aus Blöcken; die Instanz wartet, die Arbeit führt ein Stück aus** (04.12.2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §6–7; umgesetzt ab P1a). Regeln, Läufe und Prozesse sind Definitionen
@@ -979,6 +989,14 @@ durch Nr. n“ markiert.
     verarbeitete dieselben Treffer doppelt; die Sperre je Definition ist einfacher als Sperren je Treffer. Ein
     Datenbankfehler betrifft meist einen Datensatz, nicht den Lauf. Warten ohne Frist bleibt vorerst (B-223,
     EdElling/SAFT-XT-planung#178).
+    *Nachtrag P1b.2* (07.12.2026, EdElling/SAFT-XT-planung#194): `as` am `foreach` nennt den Treffer (`@name`), wie
+    `as` an `record.create` den angelegten Datensatz. Ein Parameter vom Typ `record` ist ein Datensatz einer Tabelle
+    der App, ausgewählt im Startdialog aus dem, was die startende Person sieht, und in Formeln sein Schlüssel; er hat
+    keine Vorgabe, darum überspringt der Zeitplan einen solchen Lauf. Ein Block `document.generate` mit `collect`
+    (`pdf`, `zip`) legt jedes Dokument im Ordner der Instanz ab und fasst die Teile der erledigten Schritte vor
+    *Erledigt* zu einer Sammeldatei zusammen (`process_instances.files`, Migration 131); aufgeräumt wird mit den
+    Arbeiten. *Warum:* Die Instanz ist der Kopf der Ausführung (Nr. 50); ihre Ergebnisse gehören zu ihr und nicht in
+    eine Arbeit, deren Ergebnisdatei nach 24 Stunden geht.
 
 49. **Gespeicherte Definitionen handeln mit deklarierter Wirkung und Freigabe, ad hoc handelt die Person**
     (04.12.2026, B-142, EdElling/SAFT-XT-planung#146, PROCESSES.md §5.4; umgesetzt ab P1a, Lesestellen ab P2).
@@ -1015,6 +1033,12 @@ durch Nr. n“ markiert.
     Instanz an und meldet es der Verwaltung, `skip` läuft ohne Bestätigung durch. Bestätigen darf, wer die Instanz
     steuern darf. *Warum:* Ohne `human` gibt es keinen anderen Wartepunkt; die Instanz ist schon der Ort, an dem
     bestätigt wird.
+    *Nachtrag P1b.2* (07.12.2026, EdElling/SAFT-XT-planung#194): `document.generate` rendert mit deklarierter Wirkung
+    ohne Person und ohne Zeilenrechte (`RecordContext` im Systemmodus); die Freigabe verlangt darum *Dokumente:
+    erzeugen* und das Leserecht auf jeder Tabelle, die die Vorlage erreichen kann (`TemplateFields::reachable()`).
+    Die Sammeldatei herunterladen darf, wer die Läufe der App verwaltet, und die startende Person nur, wenn ihr kein
+    Treffer verborgen war (Policy `download`). *Warum:* Die Dokumente enthalten, was die Wirkung lesen darf; die Datei
+    an eine Person zu geben, der Treffer verborgen waren, hiesse ihr deren Werte zu zeigen.
 
 50. **Die Instanz ist der Kopf je Kennung; eine Rücknahme-Arbeit für alle** (04.12.2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §7.6; umgesetzt in P1b). Jede Instanz trägt die Kennung `run`
@@ -1032,6 +1056,12 @@ durch Nr. n“ markiert.
     Zusammenfassung (`ProcessSummary::stepTexts()`, `ProcessStepsTable`); gespeichert bleiben Code und Feld, nie Werte.
     *Warum:* Eine Rücknahme-Instanz bräuchte Definition und Version, die es nicht gibt; die Arbeit hat Fortschritt,
     Abbruch und Neustart schon.
+    *Nachtrag P1b.2* (07.12.2026, EdElling/SAFT-XT-planung#194): Erzeugte Dokumente bleiben, wo sie sind (Sammeldatei,
+    Download), mit Hinweis; ein im Datensatz abgelegtes wird gelöst, weil die Ablage eine Änderung des Dateifelds mit
+    der Kennung des Laufs ist. Die Rücknahme ordnet die Datensätze nach ihrem frühesten Schritt, damit mit
+    `record.create_each` angelegte Kinder vor ihrem Haupt-Datensatz zurückgehen. `UndoLog` übergeht berechnete Felder
+    – auch für die Sammeländerung –, weil sie sich mit jeder Änderung eines Kinds ändern und sonst jeden
+    Haupt-Datensatz als „seither geändert“ stehen liessen.
 
 51. **Ein Assistent, zwei Modi: Daten und Gestalten; persönliche Objekte gehören der Person** (04.12.2026, B-051,
     B-142, AI_AGENTS.md §13, PROCESSES.md §5.4 und §11; umgesetzt ab P6). Der KI-Agent hat **eine Laufzeit**
@@ -1442,3 +1472,15 @@ durch Nr. n“ markiert.
     Plugin-API 1.17 hat `DataTable::isPersonal()`, keine Liste je Feld. Migration 127 legt `custom_tables.is_personal`
     an; Nr. 61 war nicht veröffentlicht, eine Übernahme von Feldern gibt es nicht. Die Schwelle mindert weiterhin nur
     das Risiko (Nr. 61, *Folge*).
+
+63. **Eine Verknüpfung darf in einer Auswahl mit einem festen Schlüssel verglichen werden** (07.12.2026, B-142 P1b.2,
+    EdElling/SAFT-XT-planung#194, FORMULA_SPEC §16). Im Kontext „Auswahl“ (Nr. 52) ist `verknüpfung = wert` und
+    `verknüpfung <> wert` erlaubt, wenn der Wert ein fester Schlüssel ist: eine Zahl, ein nicht leerer Text oder ein
+    Ausdruck, der vorab zu einem solchen wird (`param(semester)` eines Parameters `record`, `@rechnung`). Übersetzt wird
+    er in den Vorfilter wie ein Vergleich auf die Spalte der Verknüpfung; im Zeilenrecht und in berechneten Feldern
+    bleibt ein solcher Vergleich abgelehnt. *Warum:* Läufe arbeiten mit „den Anmeldungen dieses Semesters“ oder „den
+    Rechnungen dieses Kunden“; über ein Feld des Haupt-Datensatzes (Nr. 44) oder eine Hilfsspalte zu gehen wäre
+    umständlich und für `@name` unmöglich. Im Zeilenrecht ist der Schlüssel einer anderen Tabelle kein stabiles
+    Merkmal einer Rolle; dort bleibt es beim Vergleich über Felder. *Folge:* `RowFilterAnalyzer` und
+    `RowFilterCompiler` kennen die Art Verknüpfung nur im Auswahlmodus; über `Saft::command()` gilt das ab API 1.18.
+    Keine Migration.

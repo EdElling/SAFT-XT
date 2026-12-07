@@ -862,7 +862,8 @@ Sie die Läufe, die Sie starten dürfen.
 
 1. **Starten:** **„Starten“** in der Zeile des Laufs öffnet den Dialog. Oben steht **„Was dieser Lauf tut“** in
    Sätzen: welche Datensätze er wählt, was er mit jedem tut und wen er benachrichtigt. Darunter füllen Sie die
-   **Parameter** aus, z. B. den Stichtag und die Mahngebühr; die Vorgaben sind schon eingesetzt.
+   **Parameter** aus, z. B. den Stichtag und die Mahngebühr; die Vorgaben sind schon eingesetzt. Ein Parameter wie
+   „Semester“ beim **Rechnungslauf** ist eine Auswahl mit Suche: Sie wählen einen Datensatz, den Sie sehen dürfen.
 2. **Vorschau:** Nach dem Start sucht SAFT die Treffer und hält an. Die Seite des Laufs zeigt die **Vorschau** mit den
    Spalten, die der Lauf vorsieht. Entfernen Sie das Häkchen bei Treffern, die nicht verarbeitet werden sollen –
    abgewählte Treffer werden übersprungen. Trifft der Lauf Datensätze, die Sie nicht sehen dürfen, steht nur ihre
@@ -878,6 +879,12 @@ keine Werte. Jeder Treffer wird für sich gespeichert: Scheitert einer, bleiben 
 macht mit dem nächsten weiter. Ist er so eingerichtet, dass er bei einem Fehler anhält, setzt **„Fortsetzen“** ihn mit
 dem nächsten Treffer fort. Hat er eine Grenze erreicht (z. B.
 höchstens so viele geänderte Datensätze), brechen Sie ihn ab; die Administration kann die Grenze erhöhen.
+
+**Dokumente eines Laufs:** Erzeugt ein Lauf Dokumente, z. B. der Rechnungslauf die Semesterrechnungen, liegen sie je
+nach Einrichtung im Datensatz (beim Rechnungslauf unter „Dokumente“ der Rechnung) und am Ende gesammelt in einer Datei:
+**„… herunterladen (N Dokumente)“** auf der Seite des Laufs lädt ein PDF mit allen Dokumenten bzw. eine ZIP-Datei. Den
+Link sehen Sie, wenn Sie den Lauf gestartet haben und alle seine Treffer sehen dürfen, oder wenn Sie die Läufe der App
+verwalten. Die Datei wird nach einiger Zeit (Vorgabe 30 Tage) aufgeräumt; die Dokumente im Datensatz bleiben.
 
 **Treffer in der Datenansicht:** **„Treffer in der Datenansicht öffnen“** zeigt genau die Datensätze dieser Instanz in
 der gewohnten Tabelle, mit einem Kärtchen „Treffer des Laufs … vom …“ über der Tabelle. Es sind die Treffer, die beim
@@ -902,13 +909,15 @@ dem Befehl. **„Interne Vermerke ausblenden“** (Vorgabe an) blendet die Absch
 Seite zurück, was er geschrieben hat: Angelegte Datensätze gehen in den Papierkorb, geänderte bekommen ihre alten Werte
 aus dem Änderungsprotokoll, gelöschte kommen zurück. Die Bestätigung zeigt je Tabelle, wie viele Datensätze betroffen
 sind. Datensätze, die seither jemand geändert hat oder die die Prüfungen nicht bestehen, bleiben und werden gemeldet;
-versandte Mitteilungen und vergebene Nummern bleiben. Die Rücknahme läuft im Hintergrund; danach steht der Lauf auf
+versandte Mitteilungen und vergebene Nummern bleiben. Erzeugte Dokumente bleiben in der Sammeldatei; ein im Datensatz
+abgelegtes wird dort entfernt. Die Rücknahme läuft im Hintergrund; danach steht der Lauf auf
 *Zurückgenommen*, mit Zeitpunkt und Person. Blieben Datensätze stehen, lässt sie sich wiederholen. Zurücknehmen darf,
 wer den Lauf gestartet hat oder die Läufe der App verwaltet, einen persönlichen Lauf nur die Person, der er gehört.
 Ohne Änderungsprotokoll gibt es keine Rücknahme.
 
 **Nach Zeitplan:** Die Administration kann einen Lauf zu festen Zeiten starten lassen (Administratorhandbuch,
-Kapitel 17). Er startet mit den Vorgaben der Parameter und ohne Person; bei „Gestartet von“ steht **Zeitplan**. Hat er
+Kapitel 17). Er startet mit den Vorgaben der Parameter und ohne Person; bei „Gestartet von“ steht **Zeitplan**. Ein
+Lauf mit einem Parameter, den man auswählen muss (z. B. „Semester“), startet nur von Hand. Hat er
 eine Vorschau, wartet er in der Regel auf die Bestätigung, und wer die Läufe der App verwaltet, bekommt die Mitteilung
 „Lauf … wartet auf die Bestätigung der Vorschau“ mit einem Link auf seine Seite.
 

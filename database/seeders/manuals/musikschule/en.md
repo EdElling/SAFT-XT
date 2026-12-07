@@ -79,6 +79,16 @@ At the bottom of the semester invoice is the **QR bill** (otherwise on a page of
 invoice number as reference, payable by the contact person or the student. The creditor is the sender of the letterhead (demo: SIX sample
 IBAN if no IBAN has been entered yet).
 
+### Invoice run
+
+The **Invoice run** (also under **Automation › Runs**, role *Musikschule*) bills a **semester**: in the start dialog
+you choose the semester, the invoice date and the payment period. It takes each student with active enrolments in this
+semester that have no **Invoice** entered yet, creates a sent invoice – to the person in **Invoice to**, otherwise to
+the student – with one line per enrolment, enters the invoice in the enrolments and files the semester invoice as a
+PDF in its **Documents**. At the end, **“Download …”** on the run's page downloads one PDF with all invoices. A second
+run for the same semester bills only what has been added since. **“Undo”** deletes the invoices with their lines and
+empties the invoice in the enrolments again.
+
 ### Dunning run
 
 Under **Automation › Runs** you find the **Dunning run** (role *Musikschule*). It selects sent invoices with an open

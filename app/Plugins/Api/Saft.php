@@ -124,7 +124,9 @@ final class Saft
      *
      * Lesend: `record.search`, `record.get`, `record.count`, `record.statistics`. Schreibend (seit API 1.16):
      * `record.create`, `record.update`, `record.delete`, `record.restore` über den RecordWriter mit Herkunft „plugin“, dazu
-     * `notify` (Mitteilung in der Glocke, nach dem Commit).
+     * `notify` (Mitteilung in der Glocke, nach dem Commit). Seit API 1.18: `record.update_where` (feste Werte in allen
+     * Datensätzen, die eine Bedingung erfüllen, höchstens `PROCESS_SET_MAX`) und `document.generate` (Dokument aus einer
+     * Vorlage der aktuellen App, auf Wunsch im Dateifeld abgelegt).
      *
      * @param  string  $key  Schlüssel des Befehls, z. B. „record.search“
      * @param  array<string, mixed>  $input  Eingabe nach dem Eingabeschema des Befehls

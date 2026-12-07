@@ -860,7 +860,8 @@ Le elaborazioni sono configurate dall’amministrazione (manuale di amministrazi
 
 1. **Avviare:** **«Avvia»** nella riga dell’elaborazione apre il dialogo. In alto, **«Cosa fa questa elaborazione»**
    spiega a parole quali record seleziona, cosa fa con ciascuno e chi avvisa. Sotto compilate i **parametri**, ad es.
-   la data di riferimento e le spese di sollecito; i valori predefiniti sono già inseriti.
+   la data di riferimento e le spese di sollecito; i valori predefiniti sono già inseriti. Un parametro come
+   «Semestre» della **fatturazione** è una scelta con ricerca: scegliete un record che potete vedere.
 2. **Anteprima:** Dopo l’avvio SAFT cerca i risultati e si ferma. La pagina dell’elaborazione mostra l’**anteprima**
    con le colonne previste. Togliete la spunta ai risultati da non elaborare – i risultati deselezionati vengono
    saltati. Se l’elaborazione trova record che non potete vedere, ne è indicato solo il numero; vengono elaborati
@@ -876,6 +877,13 @@ nessun valore. Ogni risultato è salvato a sé: se uno fallisce, gli altri resta
 con il successivo. Se è configurata per fermarsi in caso di errore, **«Riprendi»** la continua con il risultato
 successivo. Se ha raggiunto un limite (ad es. al massimo tanti record modificati), interrompetela; l’amministrazione
 può aumentare il limite.
+
+**Documenti di un’elaborazione:** Se un’elaborazione crea documenti, ad es. la fatturazione le fatture semestrali,
+questi si trovano secondo la configurazione nel record (per la fatturazione sotto «Documenti» della fattura) e alla fine
+riuniti in un file: **«Scaricare … (N documenti)»** sulla pagina dell’elaborazione scarica un PDF con tutti i documenti
+o un file ZIP. Vedete il link se avete avviato l’elaborazione e potete vedere tutti i suoi risultati, oppure se gestite
+le elaborazioni dell’app. Il file viene eliminato dopo un certo tempo (predefinito 30 giorni); i documenti nel record
+restano.
 
 **Risultati nella vista dati:** **«Apri i risultati nella vista dati»** mostra esattamente i record di questa istanza
 nella solita tabella, con un’etichetta «Risultati dell’elaborazione … del …» sopra la tabella. Sono i risultati trovati
@@ -900,14 +908,16 @@ filtro «Stato» mostra ad es. solo gli errori.
 sua pagina annulla ciò che ha scritto: i record creati vanno nel cestino, quelli modificati riprendono i valori
 precedenti dal registro delle modifiche, quelli eliminati tornano. La conferma indica per tabella quanti record sono
 interessati. I record modificati nel frattempo o che non superano i controlli restano e vengono segnalati; i messaggi
-inviati e i numeri assegnati restano. La revoca si svolge in background; poi l’elaborazione è *Revocato*, con data e
+inviati e i numeri assegnati restano. I documenti creati restano nel file raccolto; uno depositato in un record ne
+viene tolto. La revoca si svolge in background; poi l’elaborazione è *Revocato*, con data e
 persona. Se alcuni record sono rimasti, può essere ripetuta. Può revocare chi ha avviato l’elaborazione o gestisce le
 elaborazioni dell’app; un’elaborazione personale solo la persona a cui appartiene. Senza registro delle modifiche non c’è
 revoca.
 
 **Secondo la pianificazione:** L’amministrazione può far avviare un’elaborazione a orari fissi (manuale di
 amministrazione, capitolo 17). Si avvia con i valori predefiniti dei suoi parametri e senza persona; «Avviata da»
-indica **Pianificazione**. Se ha un’anteprima, di regola attende la conferma, e chi gestisce le elaborazioni dell’app
+indica **Pianificazione**. Un’elaborazione con un parametro da scegliere (ad es. «Semestre») si avvia solo a mano. Se
+ha un’anteprima, di regola attende la conferma, e chi gestisce le elaborazioni dell’app
 riceve il messaggio «L’elaborazione … attende la conferma dell’anteprima» con un link alla sua pagina.
 
 ### 4.13 Elaborazioni personali

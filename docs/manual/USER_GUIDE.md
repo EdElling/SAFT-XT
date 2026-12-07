@@ -816,7 +816,8 @@ you may start.
 
 1. **Start:** **“Start”** in the run's row opens the dialog. At the top, **“What this run does”** explains in
    sentences which records it selects, what it does with each and whom it notifies. Below, fill in the
-   **parameters**, e.g. the reference date and the reminder fee; the defaults are already filled in.
+   **parameters**, e.g. the reference date and the reminder fee; the defaults are already filled in. A parameter such
+   as “Semester” in the **invoice run** is a selection with search: you choose a record you may see.
 2. **Preview:** After the start, SAFT looks for the hits and stops. The run's page shows the **preview** with the
    columns the run provides. Untick hits that should not be processed – deselected hits are skipped. If the run hits
    records you may not see, only their number is shown below; they are processed as well and cannot be deselected.
@@ -830,6 +831,12 @@ protocol gives the reason (e.g. “The record was changed since the preview.”)
 own: if one fails, the others stay processed and the run continues with the next one. If the run is set up to pause on
 an error, **“Resume”** continues with the next hit. If it reached a limit (e.g. at most so many changed records),
 cancel it; the administration can raise the limit.
+
+**Documents of a run:** If a run creates documents, e.g. the invoice run the semester invoices, they lie, depending on
+the setup, in the record (for the invoice run under “Documents” of the invoice) and at the end together in one file:
+**“Download … (N documents)”** on the run's page downloads a PDF with all documents or a ZIP file. You see the link if
+you started the run and may see all its hits, or if you manage the app's runs. The file is cleaned up after a while
+(default 30 days); the documents in the record stay.
 
 **Hits in the data view:** **“Open hits in the data view”** shows exactly the records of this instance in the usual
 table, with a chip “Hits of run … from …” above the table. These are the hits found at the start, even if they no
@@ -851,12 +858,14 @@ entries”** (on by default) hides the closing lines per hit; the filter “Stat
 **Undo:** Once a run has ended (done, failed or cancelled), **“Undo”** on its page reverses what it wrote: created
 records go to the recycle bin, changed ones get their old values from the change log, deleted ones come back. The
 confirmation shows per table how many records are affected. Records that someone has changed since, or that fail the
-checks, stay and are reported; sent notifications and assigned numbers stay. The undo runs in the background; afterwards
+checks, stay and are reported; sent notifications and assigned numbers stay. Created documents stay in the collection file; one filed in a record is
+removed there. The undo runs in the background; afterwards
 the run shows *Undone*, with time and person. If records stayed, it can be repeated. Whoever started the run or manages
 the app's runs may undo it; a personal run only the person who owns it. Without a change log there is no undo.
 
 **By schedule:** The administration can have a run start at fixed times (Administrator guide, chapter 17). It starts
-with the defaults of its parameters and without a person; “Started by” shows **Schedule**. If it has a preview, it
+with the defaults of its parameters and without a person; “Started by” shows **Schedule**. A run with a parameter that
+has to be chosen (e.g. “Semester”) only starts by hand. If it has a preview, it
 usually waits for confirmation, and whoever manages the app's runs gets the notification “Run … is waiting for the
 preview to be confirmed” with a link to its page.
 

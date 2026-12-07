@@ -82,6 +82,17 @@ Unten auf der Semesterrechnung steht die **QR-Rechnung** (sonst auf einer eigene
 der Rechnungsnummer als Referenz, zahlbar durch die Kontaktperson bzw. die Schülerin oder den Schüler. Zahlungsempfänger ist
 der Absender des Briefpapiers (Demo: Beispiel-IBAN von SIX, falls noch keine IBAN eingetragen ist).
 
+### Rechnungslauf
+
+Der **Rechnungslauf** (ebenfalls unter **Automatisierung › Läufe**, Rolle *Musikschule*) verrechnet ein **Semester**:
+Im Startdialog wählen Sie das Semester, das Rechnungsdatum und die Zahlungsfrist. Er nimmt jede Schülerin und jeden
+Schüler mit aktiven Anmeldungen dieses Semesters, die noch keine **Rechnung** eingetragen haben, legt eine versendete
+Rechnung an – an die Person in **Rechnung an**, sonst an die Schülerin bzw. den Schüler – mit einer Position je
+Anmeldung, trägt die Rechnung in den Anmeldungen ein und legt die Semesterrechnung als PDF in ihren **Dokumenten** ab.
+Am Ende lädt **„… herunterladen“** auf der Seite des Laufs ein PDF mit allen Rechnungen. Ein zweiter Lauf für dasselbe
+Semester verrechnet nur, was seither dazugekommen ist. **„Zurücknehmen“** löscht die Rechnungen samt Positionen und
+leert die Rechnung in den Anmeldungen wieder.
+
 ### Mahnlauf
 
 Unter **Automatisierung › Läufe** steht der **Mahnlauf** (Rolle *Musikschule*). Er wählt versendete Rechnungen mit

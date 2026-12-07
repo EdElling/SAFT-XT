@@ -447,6 +447,15 @@ vont à la corbeille, les enregistrements modifiés retrouvent leurs anciennes v
 reviennent. Ce que quelqu’un a modifié entre-temps reste et est signalé ; les messages envoyés et les numéros attribués
 restent. S’il est encore en cours, interrompez-le d’abord. Voir [manuel d’utilisation 4.12](USER_GUIDE.fr.md#412-lancer-des-traitements).
 
+### Où trouver les documents d’un traitement, p. ex. les factures ?
+
+Si le traitement les dépose dans l’enregistrement, ils s’y trouvent sous « Documents » (pour la facturation de l’école
+de musique dans la facture). Le fichier groupé avec tous les documents se télécharge avec **« Télécharger …
+(N documents) »** sur la page du traitement. Si le lien manque, vous ne voyez pas tous les résultats du traitement ou
+ne l’avez pas lancé – c’est alors la personne qui gère les traitements de l’app qui le télécharge –, ou le fichier a
+déjà été nettoyé (après 30 jours) ; les documents dans l’enregistrement restent. Voir
+[guide utilisateur 4.12](USER_GUIDE.fr.md#412-lancer-des-traitements).
+
 ### Mon traitement personnel ne démarre plus selon le planning.
 
 - Il est **désactivé** (vous avez reçu un message indiquant qui l’a fait) : remettez « Actif » sous « Modifier » et

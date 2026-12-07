@@ -908,7 +908,8 @@ lancer.
 1. **Lancer :** **« Lancer »** sur la ligne du traitement ouvre le dialogue. En haut, **« Ce que fait ce traitement »**
    explique en phrases quels enregistrements il sélectionne, ce qu’il fait de chacun et qui il notifie. En dessous,
    remplissez les **paramètres**, p. ex. la date de référence et les frais de rappel ; les valeurs par défaut sont
-   déjà inscrites.
+   déjà inscrites. Un paramètre comme « Semestre » de la **facturation** est une sélection avec recherche : vous
+   choisissez un enregistrement que vous pouvez voir.
 2. **Aperçu :** Après le lancement, SAFT cherche les résultats et s’arrête. La page du traitement montre l’**aperçu**
    avec les colonnes prévues par le traitement. Décochez les résultats à ne pas traiter – les résultats désélectionnés
    sont ignorés. Si le traitement touche des enregistrements que vous ne pouvez pas voir, seul leur nombre est
@@ -924,6 +925,13 @@ l’aperçu. »), mais aucune valeur. Chaque résultat est enregistré séparém
 traités et le traitement continue avec le suivant. S’il est configuré pour s’arrêter en cas d’erreur, **« Reprendre »**
 le poursuit avec le résultat suivant. S’il a atteint une limite (p. ex. au plus tant d’enregistrements modifiés),
 annulez-le ; l’administration peut relever la limite.
+
+**Documents d’un traitement :** Si un traitement crée des documents, p. ex. la facturation les factures semestrielles,
+ils se trouvent selon la configuration dans l’enregistrement (pour la facturation sous « Documents » de la facture) et
+à la fin réunis dans un fichier : **« Télécharger … (N documents) »** sur la page du traitement télécharge un PDF avec
+tous les documents ou un fichier ZIP. Vous voyez le lien si vous avez lancé le traitement et pouvez voir tous ses
+résultats, ou si vous gérez les traitements de l’app. Le fichier est nettoyé au bout d’un certain temps (30 jours par
+défaut) ; les documents dans l’enregistrement restent.
 
 **Résultats dans la vue des données :** **« Ouvrir les résultats dans la vue des données »** montre exactement les
 enregistrements de cette instance dans le tableau habituel, avec une étiquette « Résultats du traitement … du … »
@@ -949,14 +957,16 @@ le filtre « État » montre p. ex. seulement les erreurs.
 défait ce qu’il a écrit : les enregistrements créés vont à la corbeille, les enregistrements modifiés retrouvent leurs
 anciennes valeurs depuis le journal des modifications, les enregistrements supprimés reviennent. La confirmation indique
 par table combien d’enregistrements sont concernés. Les enregistrements modifiés entre-temps ou qui ne passent pas les
-contrôles restent et sont signalés ; les messages envoyés et les numéros attribués restent. La révocation s’exécute en
+contrôles restent et sont signalés ; les messages envoyés et les numéros attribués restent. Les documents créés restent dans le fichier groupé ; un document
+déposé dans un enregistrement en est retiré. La révocation s’exécute en
 arrière-plan ; ensuite le traitement est *Révoqué*, avec date et personne. Si des enregistrements sont restés, elle peut
 être répétée. Peut révoquer qui a lancé le traitement ou gère les traitements de l’app ; un traitement personnel,
 seulement la personne à qui il appartient. Sans journal des modifications, pas de révocation.
 
 **Selon le planning :** L’administration peut faire démarrer un traitement à heures fixes (manuel d’administration,
 chapitre 17). Il démarre avec les valeurs par défaut de ses paramètres et sans personne ; « Lancé par » indique
-**Planning**. S’il a un aperçu, il attend en général la confirmation, et qui gère les traitements de l’app reçoit le
+**Planning**. Un traitement avec un paramètre qu’il faut choisir (p. ex. « Semestre ») ne démarre qu’à la main. S’il
+a un aperçu, il attend en général la confirmation, et qui gère les traitements de l’app reçoit le
 message « Le traitement … attend la confirmation de l’aperçu » avec un lien vers sa page.
 
 ### 4.13 Traitements personnels

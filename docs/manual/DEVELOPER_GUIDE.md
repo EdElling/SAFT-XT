@@ -58,7 +58,7 @@ A plugin is an ordinary **Composer package** with a plugin class and a service p
 | Kinds of scheduled tasks | classes implementing `App\Tasks\TaskType` |
 
 **What is guaranteed:** the programming interface for plugins (plugin API) has its **own version number**,
-independent of SAFT – currently **1.17**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
+independent of SAFT – currently **1.18**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, all classes under `App\Plugins\Api` (except
 `ApiManifest`), the test base `App\Plugins\Testing\PluginTestCase`, for kinds of scheduled tasks
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` and `App\Tasks\TaskSkipped`, for kinds of jobs `App\Work\WorkType`,
@@ -595,7 +595,13 @@ the person's permissions and row access:
 | `record.update` | `table`, `id`, `values`, optionally `version` (optimistic lock) | `table`, `id`, `changed` |
 | `record.delete` | `table`, `id`, optionally `version` | `table`, `id` |
 | `record.restore` | `table`, `id` | `table`, `id`, `changed` |
+| `record.update_where` (since 1.18) | `table`, `where` (condition as for `record.search`, required), `values` (fixed values) | `table`, `count`, `changed`, `records` |
+| `document.generate` (since 1.18) | `template` (name of the template in the current app), `id` (record of the base table), optionally `store` | `template`, `table`, `id`, `name`, `stored` |
 | `notify` | `to` (`starter`, `role`, `users`), `title`, `text` (text or language => text) | `recipients`, `sent` |
+
+`record.update_where` writes at most `PROCESS_SET_MAX` records (default 200); if the condition hits more, it writes
+nothing (`commands.set_too_many`). `document.generate` needs *Documents: generate* and, for `store`, the permission to
+edit; the command does not return the document itself, only its name.
 
 With `trial: true` a trial run takes place: writing commands really write and roll back (all checks and plugin events
 run), `notify` only counts the recipients. Notifications go out only after the commit.
@@ -1129,7 +1135,7 @@ other entry.
 
 ## 18. API versions and change log
 
-The plugin API has its own version number **major.minor** (currently **1.17**). It is set in `config/saft.php`
+The plugin API has its own version number **major.minor** (currently **1.18**). It is set in `config/saft.php`
 (`api_versions`) and shown under **Documentation › About SAFT XT** and on the **Plugins** page.
 
 | Change | Version | Effect on plugins |
@@ -1158,6 +1164,7 @@ the guaranteed classes; `php artisan saft:plugins --check` checks this.
 | API | SAFT | Changes |
 |---|---|---|
 | **1.15** | 0.15.0 | **Commands** (B-142 P1a.1, no. 47): `Saft::command()` runs a command of the command catalogue as the signed-in person; reading commands `record.search`, `record.get`, `record.count`, `record.statistics` with a selection as a formula condition (chapter 9) |
+| **1.18** | 0.16.0 | **Commands on sets and documents** (B-142 P1b.2, no. 47, 52, 63): `record.update_where` and `document.generate` via `Saft::command()`; conditions may compare a link with a fixed key (`kunde = 7`) (chapter 9) |
 | **1.17** | 0.15.0 | **Personal data and model view** (B-051 A1b, B-215, no. 53, 62): `DataTable::isPersonal()` – the table is marked as personal data; a plugin that passes numbers to an AI model then reduces small counts and passes on no field values. Output schemas of commands know `x-count` (count of records) and `x-field-value` (value of a field); `record.count`, `record.search` and `record.statistics` also return `table` and `reads` (further tables the condition reads) |
 | **1.16** | 0.15.0 | **Writing commands** (B-142 P1a.2, no. 47, 49): `record.create`, `record.update`, `record.delete`, `record.restore` and `notify` through `Saft::command()`; new optional parameter `trial` for the trial run (chapter 9) |
 | **1.14** | 0.14.0 | **Languages** (B-194 E3, no. 36): `Saft::locales()`, `Saft::defaultLocale()`, `Saft::localeChain()`; `Manual::LANGUAGES` deprecated (removed with 2.0), manuals and titles in any language, shown through the fallback chain; `MenuSuggestion::$groupKey` and `$subgroupKey` find system groups by their key; `saft:plugins --check` asks for the title of a manual in the default language or in English and names missing active languages |
@@ -1416,6 +1423,28 @@ per language), `effect`, `limits` (`max_records`, `max_notifications`) and `step
   pauses it when switched off (`pause`) and deletes it with the run. The validator checks `schedule.preview`
   (`wait` | `skip`), the runner evaluates it at the `preview` block.
 - **Tests:** `ProcessUndoTest`, `PersonalProcessTest`, `ProcessScheduleTest` (also via the web cron).
+
+**Sets and documents (B-142 P1b.2, no. 47–50, 52, 63).**
+
+- **Commands:** `record.update_where` (command, `RecordUpdateWhere::max()` = `commands.set_max`), `record.create_each`
+  (not a command of the catalogue but a step of the runner: children via `ProcessFormat::childRelation()`, one
+  `record.create` per child, then `then` as `record.update` on the child) and `document.generate`
+  (`DocumentGenerate`, `DocumentGenerator` with the effect as actor, `RecordContext` in system mode). `as` on the
+  `foreach` makes the hit available as `@name` (`ProcessScope`).
+- **Collection file:** `CommandContext::withCollector()` passes each document of a block with `collect` to
+  `ProcessFiles` (`processes/<uuid>/parts/<block>/<hit>.pdf`); before *Done*, `ProcessFiles::assemble()` combines the
+  parts of the finished steps via `DocumentBatch::assemble()` and writes `process_instances.files` (migration 131).
+  Download via `ProcessFileController` (route `processes.file`, policy `download`), cleanup in
+  `WorkPruneTask::pruneProcessFiles()`.
+- **Parameter `record`:** `ProcessFormat::RECORD_PARAM`; `StartProcessAction::recordSelect()` offers the records
+  visible to the person, `ProcessService` checks the value with their row access, `ProcessStartTask` skips the
+  schedule (`tasks.results.process_record_param`).
+- **Selection:** `RowFilterAnalyzer` and `RowFilterCompiler` allow, in selection mode, a link `=`/`<>` a fixed key
+  (no. 63); row access stays without.
+- **Undo:** `ProcessUndo` includes `document.generate` only when filed, orders the records by their earliest step
+  (children before the master record) and reports remaining documents; `UndoLog` skips computed fields.
+- **Tests:** `ProcessSetCommandsTest`, `ProcessDocumentsTest`, `ProcessRecordParamTest`,
+  `DemoSeedersTest::test_musikschule_invoice_run_…`. A complete example is `MusikschuleDemoSeeder::invoiceRun()`.
 
 Plugins do not start runs yet; a command `process.start` comes with a later stage.
 

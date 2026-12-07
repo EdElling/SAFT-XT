@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 07.12.2026 (P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
+Stand: 07.12.2026 (P1b.2 umgesetzt: Mengen und Belege, Rechnungslauf der Musikschule; §5.2, §8.3, §15, Fragen 9 und 25; P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -155,11 +155,11 @@ die nicht von der Person selbst ausgelöst sind, einen Haltepunkt davor (6.5), u
 | Familie | Befehle | Wirkung | Probelauf | Rücknahme | Etappe |
 |---|---|---|---|---|---|
 | Datensätze lesen | `record.search`, `record.get`, `record.count`, `record.statistics` | read | – | – | P1 |
-| Datensätze schreiben | `record.create` (mit `unless_linked`: nur, wenn noch keiner verknüpft ist), `record.update`, `record.update_where`, `record.delete`, `record.restore`, zusammengesetzt `create_each` (8.3) | write | real | change_set bzw. trash | P1 (`update_where`, `create_each` P1b) |
+| Datensätze schreiben | `record.create` (mit `unless_linked`: nur, wenn noch keiner verknüpft ist), `record.update`, `record.update_where`, `record.delete`, `record.restore`, zusammengesetzt `record.create_each` (8.3, Schritt des Runners, kein Katalogbefehl) | write | real | change_set bzw. trash | P1 (`update_where`, `create_each` P1b.2) |
 | Dateien | `file.attach`, `file.detach` | write | real | change_set | P4 |
 | Mitteilungen | `notify` (Glocke), `mail` | external | describe | none | `notify` P1, `mail` P4 |
 | Auswertungen | `report.run`, `report.create`, `report.update`, `report.delete` | read bzw. structure; eine **persönliche** Auswertung (Eigentümerin, nicht geteilt) gilt als persönliches Objekt und ist im Modus Daten erlaubt (Nr. 51) | describe | wie Struktur (Frage 13) | P4 |
-| Ein- und Ausgabe | `export.start`, `import.start`, `document.generate` | read, write, external | describe | change_set (Import, Dokument im Dateifeld) | P4 |
+| Ein- und Ausgabe | `export.start`, `import.start`, `document.generate` | read, write, external | describe | change_set (Import, Dokument im Dateifeld) | `document.generate` P1b.2 (ohne Versand), übrige P4 |
 | Arbeiten | `work.start` (nur Arbeiten mit `DescribesParameters`) | je Arbeit | describe | je Arbeit | P4 |
 | Prozesse | `process.start`, `process.list`, `process.status`, `process.preview` (Vorschau einer Definition mit Parametern als Zahlen), `process.pause` (9, 11) | read bzw. je Definition | describe | je Definition | P1b (`start`), P3, P6 |
 | Struktur (nur Modus Gestalten, Nr. 51) | Menüs, Vorlagen, geplante Aufgaben anlegen oder ändern | structure | describe | Anlegen: Löschen des angelegten Objekts, solange unverändert; Ändern und Löschen: none (Frage 13) | P4, nur über Freigabe |
@@ -521,6 +521,21 @@ Markierung gegen Doppelverrechnung). Die Auswahl nutzt `exists(kind, bedingung)`
 übersetzbar, Nr. 52); ein Aggregat nimmt als zweiten Wert die Verknüpfung, keine Bedingung, die Anzahl in der Vorschau
 ist darum `sum(lieferungen.verrechnet = 0)` (FORMULA_SPEC §9).
 
+**Umgesetzt in P1b.2** (07.12.2026, EdElling/SAFT-XT-planung#194), mit Abweichungen vom Beispiel oben: (1) Der Befehl
+heisst `record.create_each` und ist ein Schritt des Runners, kein Befehl des Katalogs (Nachtrag zu Nr. 47); `via`
+nennt bei mehreren Verknüpfungen die gemeinte. (2) Die Wirkung deklariert Befehle je Tabelle; `document.generate`
+steht mit der Tabelle der Vorlage, nicht mit dem Vorlagennamen. (3) `store` ist ein Schalter (`true`), das Format ist
+immer PDF; `collect` (`pdf` oder `zip`) fasst die Dokumente eines Blocks zu einer Sammeldatei an der Instanz zusammen.
+(4) `as` am `foreach` nennt den Treffer (`@schueler`). (5) Eine Verknüpfung darf in der Auswahl mit einem festen
+Schlüssel verglichen werden (Nr. 63), etwa `semester = param(semester)` mit einem Parameter vom Typ `record`.
+(6) `record.create_each` und `record.update_where` schreiben höchstens `PROCESS_SET_MAX` (200) Datensätze je Schritt.
+Prüfstein ist der **Rechnungslauf der Musikschule** (`MusikschuleDemoSeeder::invoiceRun()`, App 1.12): je Schülerin
+oder Schüler mit aktiven, nicht verrechneten Anmeldungen eines Semesters eine Rechnung an die Person in „Rechnung an“,
+eine Position je Anmeldung, die Rechnung in der Anmeldung als Markierung, die Semesterrechnung abgelegt und gesammelt.
+Gruppiert wird je Schülerin oder Schüler, nicht je Rechnungsempfänger (F-20 in MUSIKSCHULE.md M-5): Zwei Kinder
+derselben Kontaktperson bekommen zwei Rechnungen. Eine Gruppierung über die Kontaktperson als Master-Tabelle ginge mit
+denselben Bausteinen, wenn auch erwachsene Schüler eine Kontaktperson hätten.
+
 ### 8.4 Kein Doppelverarbeiten
 
 - Verarbeitete Datensätze werden **markiert** (`verrechnet`, `mahnstufe + 1`, `gemahnt_am`), die Auswahl schliesst
@@ -758,6 +773,15 @@ Eigentümerin; die Verwaltung sieht, bricht ab, schaltet ab und kopiert (Entsche
 *Teil 4* – Handbücher, Nachträge zu Nr. 49–51, Browser-Tests. Abweichungen in den Nachträgen; „für mich speichern“ aus
 dem Chat folgt mit P6a.1. Weiter mit P1b.2.
 
+**Stand P1b.2** (07.12.2026, EdElling/SAFT-XT-planung#194, in vier Teilen): *Teil 1* – Mengen: `record.update_where`,
+`record.create_each` mit `then`, `as` am `foreach`, Grenze `PROCESS_SET_MAX`. *Teil 2* – Belege: `document.generate`
+mit Ablage und Sammeldatei (PDF oder ZIP, Migration 131, Download auf der Instanzseite, Aufräumen mit den Arbeiten),
+Freigabe mit Leserecht auf allen Tabellen, die die Vorlage erreicht. *Teil 3* – Rechnungslauf der Musikschule
+(App 1.12) mit Parameter „Datensatz“ (`record`) und dem Vergleich einer Verknüpfung mit einem festen Schlüssel in der
+Auswahl (Nr. 63); Rücknahme in der Reihenfolge der Schritte und ohne berechnete Felder. *Teil 4* – Handbücher,
+Nachträge zu Nr. 47–50, Nr. 63, Plugin-API 1.18 (`record.update_where`, `document.generate` über `Saft::command()`),
+Browser-Tests. Abweichungen in §8.3 und den Nachträgen. P1b ist damit abgeschlossen; weiter mit P6a.1.
+
 | # | Etappe | Inhalt | Setzt voraus | Umfang | Ergebnis für Anwender |
 |---|---|---|---|---|---|
 | 1 | **P1a.1 Befehle und Auswahl** | Befehlsvertrag, Register, Ausführer; lesende Befehle `record.search/get/count/statistics`; Kontext „Auswahl“ mit Übersetzer, Klassen und Konformitätstest (Nr. 52), Filter „Auswahl“ der Datenansicht; Ausgabeschema mit Datenstufe je Eigenschaft samt Test, Karte Trefferliste (Nr. 53); `Saft::command()` (Plugin-API Minor, Frage 15) | – | gross | Sprunglink in die gefilterte Datenansicht; Grundlage für alles Weitere (auch B-213) |
@@ -839,7 +863,10 @@ der Sitzung der genannten Etappe entschieden.
 8. **Läufe ohne Queue-Worker:** **Entschieden 04.12.2026:** von Hand über die Schritte der Arbeit mit offener Seite;
    zeitgesteuert und ohne Seite über Cron bzw. Web-Cron (#54); kein Worker vorausgesetzt (7.8).
 9. **Rückgängig eines Laufs:** **Richtung entschieden 27.11.2026**, nachgeführt 04.12.2026: über den Kopf je Kennung
-   (7.6, Nr. 50). Offen für P1b: Sperrt ein versandter Beleg die Rücknahme, oder wird er nur gemeldet?
+   (7.6, Nr. 50). Offen für P1b: Sperrt ein versandter Beleg die Rücknahme, oder wird er nur gemeldet? **Teilweise
+   entschieden 07.12.2026 (P1b.2):** Erzeugte Dokumente sperren nicht, sie werden gemeldet und bleiben; ein im
+   Datensatz abgelegtes wird gelöst (Nachtrag zu Nr. 50). Versand gibt es in Läufen noch nicht; die Frage für
+   versandte Belege bleibt bis P4.
 10. **Blöcke oder Graph:** **Entschieden 04.12.2026:** Baum aus Blöcken ohne Sprünge; Rücksprünge über den Block
     `repeat … until` mit Höchstzahl (Vorgabe 10) (6.2).
 11. **Versionen:** **Entschieden 04.12.2026:** Laufende Instanzen bleiben auf ihrer Version; kein Umstellen, sondern
@@ -890,7 +917,11 @@ der Sitzung der genannten Etappe entschieden.
     Meldungen je Treffer, das Modell Code der `BusinessRuleException`, Feldname und Anzahl, ohne Werte.
 25. **Befehle, die Arbeiten starten (P4):** `import.start`, `export.start`, `document.generate`, `work.start` und
     grosse `record.update_where` passen nicht in „ein Stück, eine Transaktion“ (7.4), weil eine Transaktion nicht
-    über Arbeitsschritte reicht (Nr. 33). Braucht es einen Wartepunkt „auf eine Arbeit warten“ (6.2)?
+    über Arbeitsschritte reicht (Nr. 33). Braucht es einen Wartepunkt „auf eine Arbeit warten“ (6.2)? **Teilweise
+   entschieden 07.12.2026 (P1b.2):** `record.update_where` und `record.create_each` laufen in der Transaktion des
+   Treffers mit harter Obergrenze `PROCESS_SET_MAX` (Vorgabe 200), geprüft vor dem ersten Schreiben; grössere Mengen
+   gehören in einen Lauf mit `select` und `foreach`. `document.generate` erzeugt je Treffer ein Dokument im Stück; die
+   Sammeldatei entsteht am Ende der Instanz. Für Import, Export und `work.start` bleibt die Frage offen (P4).
 26. **To-do-Liste (P3):** Ein `human`-Schritt blockiert seine Instanz; im `foreach` entstünden die Aufgaben
     nacheinander. Braucht es einen nicht blockierenden Befehl (Arbeitsname `task.create`) für Beispiel 3.1 aus
     AI_AGENTS.md, und sind `human` und `wait` innerhalb von `foreach` erlaubt?

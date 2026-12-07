@@ -1,6 +1,6 @@
 # Fachkonzept: Verwaltung einer kleineren Musikschule
 
-Stand: 06.12.2026 (App 1.10: Mahnfelder, Mahnlauf aus dem Demo-Seeder, B-142 P1a.2), 05.12.2026 · Status: **erster Entwurf zur Diskussion** · Backlog: noch ohne Nummer · Bezug: Demo
+Stand: 07.12.2026 (App 1.12: Semester und Rechnung an der Anmeldung, Rechnung an beim Schüler, Rechnungslauf aus dem Demo-Seeder, B-142 P1b.2), 06.12.2026 (App 1.10: Mahnfelder, Mahnlauf aus dem Demo-Seeder, B-142 P1a.2), 05.12.2026 · Status: **erster Entwurf zur Diskussion** · Backlog: noch ohne Nummer · Bezug: Demo
 „Musikschule“ (`database/seeders/apps/musikschule.saft-app.json`, App 1.10, Plugin `musikschule-planung`; die
 Umstellung der Plugin-Seiten auf Zeilenrechte, EdElling/SAFT-XT-planung#138, ist vorausgesetzt),
 [PROCESSES.md](PROCESSES.md) (B-142), [AI_AGENTS.md](AI_AGENTS.md) (B-051), [PORTAL.md](PORTAL.md),
@@ -807,6 +807,7 @@ fachlicher Sicht muss sie:
 | GP-6 Einzelrechnung | von Hand; Dokumentvorlage „Semesterrechnung“ mit QR-Rechnung, Ablage und E-Mail |
 | Auswertungen | fünf: Belegung, Einnahmen, offene Rechnungen, Präsenzquote, Stunden und Honorar |
 | Regeln | eine Tabellenregel (Ferien: Bis ≥ Von) |
+| M-5 Semesterrechnungen (Teil) | Lauf „Rechnungslauf“ aus dem Demo-Seeder (B-142 P1b.2, App 1.12): Parameter Semester (Datensatz), Rechnungsdatum, Zahlungsfrist; je Schülerin oder Schüler mit aktiven, nicht verrechneten Anmeldungen des Semesters eine versendete Rechnung an „Rechnung an“ (sonst die Person selbst), eine Position je Anmeldung, die Rechnung in der Anmeldung als Markierung, Semesterrechnung als PDF abgelegt und als Sammel-PDF. Ohne Gruppierung je Rechnungsempfänger (F-20), Entwurf mit Prüfung (M-6), anteilige Kurse (F-4), Miete und Klärungsliste |
 | M-8 Mahnlauf (Teil) | Lauf „Mahnlauf“ aus dem Demo-Seeder (B-142 P1a.2, App 1.10): versendet, offen > 0, mehr als 30 Tage fällig, Stufe < 3, höchstens einmal je 30 Tage; Stufe + 1, Gemahnt am, Mahngebühr; Mitteilung vor der dritten Mahnung. Ohne Schreiben je Rechnungsempfänger, Versand und Mahnsperre |
 | Beispieldaten | ein abgeschlossenes Semester mit Lektionen, Präsenzen, Rechnungen und Zahlungen (voll, in Raten, offen, storniert), ein begonnenes mit zwei Kursen und einem Rechnungsentwurf |
 

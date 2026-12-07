@@ -2247,7 +2247,7 @@ A **run** processes a selection of an app's records in fixed steps: ask for para
 preview, and after confirmation execute the same commands for each hit – for example a dunning run that sends
 reminders for overdue invoices. How users start a run is described in the
 [user guide 4.12](USER_GUIDE.md#412-starting-runs). Runs belong to an app but are not part of the app definition; the
-music school demo creates its dunning run through the demo seeder.
+music school demo creates its dunning run and its invoice run through the demo seeder.
 
 **Menu:** **Automation › Runs** (top level). The list shows each run's name, app, active, approved and latest version
 and the last instance. Whoever manages sees all runs of their apps; whoever may only start sees only those.
@@ -2288,15 +2288,18 @@ does in business terms. An example, the dunning run of the music school (shorten
 }
 ```
 
-- **`params`:** inputs in the start dialog with `name`, `type` (`date`, `number`, `text`, `boolean`), optionally
-  `default` (fixed value or `today()`), `required` and `label` (label per language; without it the name is shown). In
-  formulas a parameter is written `param(name)`.
+- **`params`:** inputs in the start dialog with `name`, `type` (`date`, `number`, `text`, `boolean`, `record`),
+  optionally `default` (fixed value or `today()`), `required` and `label` (label per language; without it the name is
+  shown). In formulas a parameter is written `param(name)`. A **`record`** parameter names a table of the app with
+  `table` and the fields the selection shows with `display`; the start dialog offers only records the person starting
+  the run can see. It has no default; in formulas it is the record's key (`semester = param(semester)`).
 - **`steps`:** exactly one **`select`** (table of the app and the selection as a formula condition as in bulk edit,
   plus `order`), at most one **`preview`** with the columns in `show`, exactly one **`foreach`** with the steps per
-  hit: **`command`** (`record.create`, `record.update`, `record.delete`, `record.restore`, `notify`) and **`if`** with
-  `condition`, `then` and `else`. Every block has a unique `id`. Values in `values` are formulas with the hit's
-  fields, `param(…)` and `@name.field` (a record created with `as`). `on_error` on the `foreach` chooses what happens
-  after an error on a hit: `continue` (default), `pause` or `fail`.
+  hit: **`command`** (`record.create`, `record.update`, `record.delete`, `record.restore`, `notify`, plus the commands
+  on sets and documents in the next section) and **`if`** with `condition`, `then` and `else`. Every block has a unique
+  `id`. Values in `values` are formulas with the hit's fields, `param(…)` and `@name.field` (a record created with
+  `as`). `as` on the `foreach` names the hit itself (`@schueler`, `@schueler.rechnung_an`). `on_error` on the
+  `foreach` chooses what happens after an error on a hit: `continue` (default), `pause` or `fail`.
 - **`effect`:** the **declared effect** – which commands the run needs on which tables, reading as `record.search`.
   The run works only with these rights (see below).
 - **`limits`:** optionally `max_records` (at most so many written records) and `max_notifications`. When a limit is
@@ -2305,6 +2308,50 @@ does in business terms. An example, the dunning run of the music school (shorten
 Fields of a linked record (`link.field`), `user()` and `has_role()` are not yet possible in runs. Comparisons with an
 empty field are not met; for new fields without a value write `isblank(field) or …` in the selection and
 `coalesce(field, 0)` in values.
+
+### Sets and documents
+
+Three commands act per hit on several records or create documents. One example is the music school's **invoice run**:
+for each pupil with open enrolments in a semester, an invoice with one item per enrolment, then the semester invoice
+(shortened):
+
+```json
+{ "id": "je_schueler", "block": "foreach", "in": "@schueler", "as": "schueler", "do": [
+  { "id": "rechnung", "block": "command", "command": "record.create", "table": "musikschule_rechnungen", "as": "rechnung",
+    "values": { "datum": "param(datum)", "status": "'versendet'", "schueler": "id", "kontaktperson": "rechnung_an" } },
+  { "id": "positionen", "block": "command", "command": "record.create_each", "children": "musikschule_anmeldungen",
+    "where": "status = 'aktiv' and isblank(rechnung) and semester = param(semester)",
+    "table": "musikschule_rechnungspositionen",
+    "values": { "rechnung": "@rechnung", "kurs": "kurs", "menge": "1", "rabatt_prozent": "rabatt_prozent" },
+    "then": { "rechnung": "@rechnung" } },
+  { "id": "beleg", "block": "command", "command": "document.generate", "template": "Semesterrechnung",
+    "record": "@rechnung", "store": true, "collect": "pdf" } ] }
+```
+
+- **`record.create_each`** (only in `foreach`): for each record from `children` that refers to the hit (with several
+  links, `via` names the one meant) and meets the condition `where`, one record in `table`. The values are calculated
+  with the child record's fields; `then` afterwards sets values on the child – this is the mark that keeps a second
+  run from billing it again.
+- **`record.update_where`:** sets `values` in all records of `table` that meet `where` (required), e.g.
+  `kunde = @kunde and betrag >= 100`.
+- **`document.generate`:** creates a document from the template `template` (name in the app) for the hit or for the
+  record from `record`. `store: true` files it in the template's file field; `collect` (`pdf` or `zip`) combines all
+  documents of this step into one file at the end, offered for download on the instance page. Sending by e-mail is not
+  yet available in runs.
+
+Conditions in `where` follow the selection: they may also compare a link with a fixed key
+(`semester = param(semester)`, `kunde = @kunde`). A step with `record.create_each` or `record.update_where` takes at
+most 200 records at once (`PROCESS_SET_MAX`, system administration guide); more makes the hit fail without writing
+anything – larger sets belong in a run of their own with a selection and “For each hit”. Every record written counts
+towards `max_records`. The declared effect needs, for `record.create_each`, reading the child table, creating in the
+target table and, with `then`, changing the children; for `record.update_where` reading and changing; for
+`document.generate` the command itself and, when filing, `record.update` on the template's table. The checker derives
+this from the definition and names what is missing.
+
+The collection file lies on the server in the instance's folder and is cleaned up with the jobs (task *Clean up jobs*,
+after the same number of days). It may be downloaded by whoever manages the app's runs, and by the person who started
+the run if no hit was hidden from them: the documents are created with the run's rights and may contain data they
+cannot see.
 
 ### Check result and summary
 
@@ -2323,8 +2370,9 @@ Saving creates a **new version** only if the JSON changed; name and description 
 always starts with the **approved** version; a newer one stays a draft until it is approved.
 
 **“Approve version N”** shows the declared effect as permissions (“Change records: Invoices”). Only someone with
-*Processes: manage* in the app **who** also holds each of these permissions may approve; approval switches the run
-active. From then on the run works with the declared effect, **not** with the rights of the person starting it – a
+*Processes: manage* in the app **who** also holds each of these permissions may approve; for `document.generate` these
+are *Documents: generate* and the read permission on every table the template can reach (linked and child tables).
+Approval switches the run active. From then on the run works with the declared effect, **not** with the rights of the person starting it – a
 dunning run can set the reminder level even if accounting may not otherwise edit invoices. The preview still shows the
 person starting it only what they may see; further hits appear as a number.
 
@@ -2351,7 +2399,10 @@ page is open or the scheduler runs ([chapter 12](#12-scheduled-tasks)).
 
 A finished run (done, failed, cancelled) can be **undone** on the instance page: the undo reads the old values from the
 change log as for a bulk edit, moves created records to the recycle bin and restores deleted ones. Records changed
-since, or that fail the checks, stay and are reported; sent notifications and assigned numbers stay. It runs as the job
+since, or that fail the checks, stay and are reported; sent notifications and assigned numbers stay. Created documents
+stay where they are (collection file, download); one filed in a record is detached because the change of the file field
+is reverted. Children created with `record.create_each` go to the recycle bin before their master record, marked
+children get their old value back. Computed fields do not count as a change. It runs as the job
 “Undo” with the same rights as the run (declared effect or the owner) and can be repeated if records stayed. Whoever
 may control the instance may undo it; without a change log (`ACTIVITYLOG_ENABLED=false`) or after a
 [restore](#15-apps-business-applications) of an affected table there is no undo. The instance's **protocol** shows each
@@ -2372,7 +2423,8 @@ undo. A copy is inactive, without schedule and instances; the change log names i
 ### Schedule
 
 The task type **Start process** ([chapter 12](#12-scheduled-tasks)) starts a run at fixed times, with the defaults of
-its parameters; a required parameter without a default makes the run fail. You schedule a **run for everyone** under
+its parameters; a required parameter without a default makes the run fail, a “record” parameter makes the start be
+skipped (it can only be chosen in the start dialog). You schedule a **run for everyone** under
 *Scheduled tasks › New* (permission *Scheduled tasks: create* in the app); it starts without a person with its
 approval, which is checked as at every start. Its owner schedules a **personal run** with **“Schedule”** on the
 definition, without permissions for scheduled tasks; the task also appears in the list of scheduled tasks. The view of

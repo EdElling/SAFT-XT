@@ -1,6 +1,6 @@
 # Spezifikation der Formelsprache
 
-Stand: 06.12.2026 (`notexists()` und `isblank()` auf Dateifeldern in der Auswahl, B-226, Abschnitt 16; Kontext Prozess für Läufe, B-142 P1a.2, Abschnitt 17; Auswahl mit `param()` und `@name.feld`, Abschnitt 16); 05.12.2026 (Kontext Auswahl gebaut, B-142 P1a.1, Abschnitt 16); 04.12.2026 (Assistent der Auswertungen filtert berechnete Spalten B-205; KI-Assistenten mit Ergebnis Datum B-206; Kontext Auswahl geplant, ARCHITECTURE Nr. 52, Abschnitt 16; Formeleditor B-209 E1 und E2; Felder des Haupt-Datensatzes B-166 E1 und E2; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs-, Zeilenrecht- und Auswahlkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
+Stand: 07.12.2026 (Verknüpfung gegen festen Schlüssel in der Auswahl, ARCHITECTURE Nr. 63, Abschnitte 13 und 16; Parameter `record`, `as` am `foreach`, `where` von `record.create_each` und `record.update_where`, B-142 P1b.2, Abschnitt 17); 06.12.2026 (`notexists()` und `isblank()` auf Dateifeldern in der Auswahl, B-226, Abschnitt 16; Kontext Prozess für Läufe, B-142 P1a.2, Abschnitt 17; Auswahl mit `param()` und `@name.feld`, Abschnitt 16); 05.12.2026 (Kontext Auswahl gebaut, B-142 P1a.1, Abschnitt 16); 04.12.2026 (Assistent der Auswertungen filtert berechnete Spalten B-205; KI-Assistenten mit Ergebnis Datum B-206; Kontext Auswahl geplant, ARCHITECTURE Nr. 52, Abschnitt 16; Formeleditor B-209 E1 und E2; Felder des Haupt-Datensatzes B-166 E1 und E2; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs-, Zeilenrecht- und Auswahlkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
 
 ## 1. Zweck und Geltung
 
@@ -241,7 +241,7 @@ Eine Einschränkung ist eine **Bedingung**: Ein Datensatz zählt, wenn sie wahr 
 | Ja/Nein | Ja/Nein | `=` `<>` | `1` oder `0` |
 | Text (Z3c) | Text (einzeilig), Nummernkreis | `=` `<>` | Text in Anführungszeichen, nicht leer; verglichen **ohne Unterscheidung von Gross- und Kleinschreibung**, sonst genau (Akzente, Leerzeichen, ß ≠ ss) – `QueryDialect::whereTextEquals()`, ARCHITECTURE Nr. 41 |
 | Person | Benutzer, `created_by`, `updated_by` | `=` `<>` | nur `user()` |
-| Verknüpfung | Verknüpfung | keine | nur als Pfad, in `master()` oder `isblank()` |
+| Verknüpfung | Verknüpfung | keine; im Kontext Auswahl `=` `<>` (Nr. 63) | nur als Pfad, in `master()` oder `isblank()`; in der Auswahl auch ein fester Schlüssel (Zahl, Text, `param()`, `@name`) |
 
 **Nicht erlaubt:** mehrzeilige Textfelder, `<`/`>` auf Text (die Reihenfolge hinge von der Kollation ab), berechnete Felder, Dateien, feste IDs von Benutzern und Datensätzen (sie gelten nur in einer Installation), Rechnen, Aggregate, Text- und Plugin-Funktionen, Pfade über Verbindungen hinweg.
 
@@ -342,6 +342,11 @@ die Sprache des Feldkontexts mit `today()` und `now()`, dazu `isblank()`, `exist
 Zeilenrecht und `notexists()`. In Läufen kommen `param()` und `@name.feld` als feste Teile dazu (Abschnitt 17). Bedingungen an einem einzelnen Datensatz
 (`if`, `wait when`, Regeln) gehören nicht hierher; sie rechnet PHP.
 
+**Verknüpfung gegen festen Schlüssel** (07.12.2026, ARCHITECTURE Nr. 63): Anders als im Zeilenrecht darf eine
+Verknüpfung mit `=` oder `<>` gegen einen festen Schlüssel stehen – eine Zahl, einen nicht leeren Text oder einen
+festen Teil eines Laufs, der zu einem solchen wird (`semester = param(semester)`, `kunde = @kunde`). Der Vergleich geht
+in den Vorfilter wie einer auf die Spalte der Verknüpfung, auch innerhalb von `exists()`.
+
 **Auswertung:** Die Bedingung wird an ihren obersten `and`-Gliedern geteilt (`SelectionAnalyzer`).
 
 | Glied | Weg |
@@ -423,6 +428,12 @@ Bestand, ohne Zeilenrechte (deklarierte Wirkung).
 **Leer:** wie überall (Abschnitt 5). Ein neues Feld ohne Wert ist leer, `mahnstufe < 3` ist dann nicht erfüllt; die
 Auswahl schreibt `isblank(mahnstufe) or mahnstufe < 3`, der Wert `coalesce(mahnstufe, 0) + 1`. Ein leeres Ergebnis
 eines Werts setzt das Feld leer (anders als die Sammeländerung, die den Datensatz dann unverändert lässt).
+
+**Ergänzt in P1b.2** (07.12.2026, EdElling/SAFT-XT-planung#194): `as` am `foreach` macht den Treffer zu `@name`
+(`@schueler`, `@schueler.rechnung_an`). Ein Parameter vom Typ `record` ist in Formeln der Schlüssel des gewählten
+Datensatzes (Platzhalter beim Prüfen: `1`). Das `where` von `record.update_where` ist eine Auswahl auf dessen Tabelle,
+das von `record.create_each` eine Auswahl auf der Kind-Tabelle, beide mit festen Teilen; `values` von
+`record.create_each` rechnen mit den Feldern des Kinds, `then` setzt einfache Werte am Kind.
 
 **Nicht im Kontext Prozess** (Stand P1a.2): Felder des Haupt-Datensatzes `verknüpfung.feld` (sie läsen nach Abschnitt
 15 mit dem Zeilenrecht einer Person, ein Lauf handelt mit deklarierter Wirkung; abgelehnt mit „Felder des

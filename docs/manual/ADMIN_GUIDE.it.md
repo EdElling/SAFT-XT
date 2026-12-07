@@ -2349,7 +2349,7 @@ Un’**elaborazione** tratta una selezione di record di un’app secondo passi f
 record, mostrare un’anteprima e, dopo la conferma, eseguire gli stessi comandi per ogni risultato – ad esempio i
 solleciti di pagamento per le fatture scadute. Come si avvia un’elaborazione è descritto nel
 [manuale utente 4.12](USER_GUIDE.it.md#412-avviare-elaborazioni). Le elaborazioni appartengono a un’app ma non fanno
-parte della definizione dell’app; la demo Scuola di musica crea i suoi solleciti tramite il seeder della demo.
+parte della definizione dell’app; la demo Scuola di musica crea i suoi solleciti e la sua fatturazione tramite il seeder della demo.
 
 **Menu:** **Automazione › Elaborazioni** (primo livello). L’elenco mostra per ogni elaborazione nome, app, attiva,
 versione approvata e più recente e l’ultima istanza. Chi gestisce vede tutte le elaborazioni delle sue app; chi può
@@ -2391,15 +2391,18 @@ dal punto di vista professionale. Un esempio, i solleciti della scuola di musica
 }
 ```
 
-- **`params`:** dati del dialogo di avvio con `name`, `type` (`date`, `number`, `text`, `boolean`), opzionalmente
-  `default` (valore fisso o `today()`), `required` e `label` (etichetta per lingua; senza, compare il nome). Nelle
-  formule un parametro si scrive `param(nome)`.
+- **`params`:** dati del dialogo di avvio con `name`, `type` (`date`, `number`, `text`, `boolean`, `record`),
+  opzionalmente `default` (valore fisso o `today()`), `required` e `label` (etichetta per lingua; senza, compare il
+  nome). Nelle formule un parametro si scrive `param(nome)`. Un parametro **`record`** nomina con `table` una tabella
+  dell’app e con `display` i campi che la scelta mostra; il dialogo di avvio offre solo i record che la persona che avvia
+  vede. Non ha valore predefinito; nelle formule è la chiave del record (`semester = param(semester)`).
 - **`steps`:** esattamente un **`select`** (tabella dell’app e selezione come condizione di formula come nella modifica
   multipla, più `order`), al massimo un **`preview`** con le colonne in `show`, esattamente un **`foreach`** con i passi
-  per risultato: **`command`** (`record.create`, `record.update`, `record.delete`, `record.restore`, `notify`) e
-  **`if`** con `condition`, `then` ed `else`. Ogni blocco ha un `id` univoco. I valori in `values` sono formule con i
-  campi del risultato, `param(…)` e `@nome.campo` (un record creato con `as`). `on_error` sul `foreach` sceglie cosa
-  succede dopo un errore su un risultato: `continue` (predefinito), `pause` o `fail`.
+  per risultato: **`command`** (`record.create`, `record.update`, `record.delete`, `record.restore`, `notify`, più i
+  comandi su insiemi e documenti della sezione seguente) e **`if`** con `condition`, `then` ed `else`. Ogni blocco ha
+  un `id` univoco. I valori in `values` sono formule con i campi del risultato, `param(…)` e `@nome.campo` (un record
+  creato con `as`). `as` sul `foreach` nomina il risultato stesso (`@schueler`, `@schueler.rechnung_an`). `on_error`
+  sul `foreach` sceglie cosa succede dopo un errore su un risultato: `continue` (predefinito), `pause` o `fail`.
 - **`effect`:** l’**effetto dichiarato** – quali comandi servono all’elaborazione su quali tabelle, la lettura come
   `record.search`. L’elaborazione lavora solo con questi diritti (vedi sotto).
 - **`limits`:** opzionalmente `max_records` (al massimo tanti record scritti) e `max_notifications`. Raggiunto un
@@ -2409,6 +2412,50 @@ dal punto di vista professionale. Un esempio, i solleciti della scuola di musica
 I campi di un record collegato (`collegamento.campo`), `user()` e `has_role()` non sono ancora possibili nelle
 elaborazioni. I confronti con un campo vuoto non sono soddisfatti; per nuovi campi senza valore scrivete
 `isblank(campo) or …` nella selezione e `coalesce(campo, 0)` nei valori.
+
+### Insiemi e documenti
+
+Tre comandi agiscono per risultato su più record o creano documenti. Un esempio è la **fatturazione** della scuola di
+musica: per ogni allievo con iscrizioni aperte di un semestre, una fattura con una posizione per iscrizione, poi la
+fattura semestrale (abbreviato):
+
+```json
+{ "id": "je_schueler", "block": "foreach", "in": "@schueler", "as": "schueler", "do": [
+  { "id": "rechnung", "block": "command", "command": "record.create", "table": "musikschule_rechnungen", "as": "rechnung",
+    "values": { "datum": "param(datum)", "status": "'versendet'", "schueler": "id", "kontaktperson": "rechnung_an" } },
+  { "id": "positionen", "block": "command", "command": "record.create_each", "children": "musikschule_anmeldungen",
+    "where": "status = 'aktiv' and isblank(rechnung) and semester = param(semester)",
+    "table": "musikschule_rechnungspositionen",
+    "values": { "rechnung": "@rechnung", "kurs": "kurs", "menge": "1", "rabatt_prozent": "rabatt_prozent" },
+    "then": { "rechnung": "@rechnung" } },
+  { "id": "beleg", "block": "command", "command": "document.generate", "template": "Semesterrechnung",
+    "record": "@rechnung", "store": true, "collect": "pdf" } ] }
+```
+
+- **`record.create_each`** (solo in `foreach`): per ogni record di `children` che rimanda al risultato (con più
+  collegamenti, `via` nomina quello inteso) e soddisfa la condizione `where`, un record in `table`. I valori si
+  calcolano con i campi del record figlio; `then` imposta poi valori sul figlio – è il segno che impedisce a una seconda
+  elaborazione di fatturarlo di nuovo.
+- **`record.update_where`:** imposta `values` in tutti i record di `table` che soddisfano `where` (obbligatorio), ad
+  es. `kunde = @kunde and betrag >= 100`.
+- **`document.generate`:** crea un documento dal modello `template` (nome nell’app) per il risultato o per il record di
+  `record`. `store: true` lo deposita nel campo file del modello; `collect` (`pdf` o `zip`) riunisce alla fine tutti i
+  documenti di questo passo in un file, offerto per il download sulla pagina dell’istanza. L’invio per e-mail non
+  esiste ancora nelle elaborazioni.
+
+Le condizioni in `where` seguono la selezione: possono anche confrontare un collegamento con una chiave fissa
+(`semester = param(semester)`, `kunde = @kunde`). Un passo con `record.create_each` o `record.update_where` prende al
+massimo 200 record alla volta (`PROCESS_SET_MAX`, manuale di amministrazione di sistema); di più fa fallire il risultato
+senza scrivere nulla – insiemi più grandi vanno in un’elaborazione a sé con selezione e «Per ogni risultato». Ogni
+record scritto conta per `max_records`. L’effetto dichiarato richiede per `record.create_each` la lettura della tabella
+figlia, la creazione nella tabella di destinazione e, con `then`, la modifica dei figli; per `record.update_where`
+lettura e modifica; per `document.generate` il comando stesso e, con deposito, `record.update` sulla tabella del
+modello. La verifica lo deduce dalla definizione e nomina ciò che manca.
+
+Il file raccolto si trova sul server nella cartella dell’istanza ed è eliminato con i lavori (attività *Pulire i
+lavori*, dopo lo stesso numero di giorni). Può scaricarlo chi gestisce le elaborazioni dell’app, e la persona che ha
+avviato l’elaborazione se nessun risultato le era nascosto: i documenti sono creati con i diritti dell’elaborazione e
+possono contenere dati che lei non vede.
 
 ### Risultato della verifica e riepilogo
 
@@ -2428,8 +2475,9 @@ Il salvataggio crea una **nuova versione** solo se il JSON è cambiato; nome e d
 Un’elaborazione parte sempre con la versione **approvata**; una più recente resta bozza finché non è approvata.
 
 **«Approva la versione N»** mostra l’effetto dichiarato come diritti («Modificare record: Fatture»). Può approvare solo
-chi ha *Processi: gestire* nell’app **e** possiede personalmente ciascuno di questi diritti; l’approvazione attiva
-l’elaborazione. Da quel momento essa lavora con l’effetto dichiarato, **non** con i diritti di chi la avvia – i
+chi ha *Processi: gestire* nell’app **e** possiede personalmente ciascuno di questi diritti; per `document.generate`
+sono *Documenti: generare* e il diritto di lettura su ogni tabella che il modello può raggiungere (tabelle collegate e
+figlie). L’approvazione attiva l’elaborazione. Da quel momento essa lavora con l’effetto dichiarato, **non** con i diritti di chi la avvia – i
 solleciti possono impostare il livello di sollecito anche se la contabilità non può altrimenti modificare le fatture.
 L’anteprima mostra comunque a chi avvia solo ciò che può vedere; gli altri risultati compaiono come numero.
 
@@ -2460,7 +2508,10 @@ coda, finché la pagina è aperta o lo scheduler gira ([capitolo 12](#12-attivit
 Un’elaborazione terminata (conclusa, non riuscita, annullata) può essere **revocata** sulla pagina dell’istanza: la
 revoca legge i valori precedenti dal registro delle modifiche come per la modifica multipla, sposta i record creati nel
 cestino e ripristina quelli eliminati. I record modificati nel frattempo o che non superano i controlli restano e
-vengono segnalati; i messaggi inviati e i numeri assegnati restano. Si svolge come lavoro «Revoca» con gli stessi
+vengono segnalati; i messaggi inviati e i numeri assegnati restano. I documenti creati restano dove sono (file
+raccolto, download); uno depositato in un record ne viene staccato, perché la modifica del campo file viene annullata. I
+figli creati con `record.create_each` vanno nel cestino prima del loro record principale, i figli segnati riprendono il
+valore precedente. I campi calcolati non contano come modifica. Si svolge come lavoro «Revoca» con gli stessi
 diritti dell’elaborazione (effetto dichiarato o la proprietaria) e può essere ripetuta se alcuni record sono rimasti.
 Può revocare chi può gestire l’istanza; senza registro delle modifiche (`ACTIVITYLOG_ENABLED=false`) o dopo un
 [ripristino](#15-app-applicazioni-specialistiche) di una tabella interessata non è possibile alcuna revoca. Il
@@ -2485,7 +2536,7 @@ modifiche ne indica l’origine.
 
 Il tipo di attività **Avvia processo** ([capitolo 12](#12-attività-pianificate)) avvia un’elaborazione a orari fissi,
 con i valori predefiniti dei suoi parametri; un parametro obbligatorio senza valore predefinito fa fallire
-l’elaborazione. Pianificate un’**elaborazione per tutti** in *Attività pianificate › Nuova* (diritto *Attività
+l’elaborazione, un parametro «record» fa saltare l’avvio (si sceglie solo nel dialogo di avvio). Pianificate un’**elaborazione per tutti** in *Attività pianificate › Nuova* (diritto *Attività
 pianificate: creare* nell’app); si avvia senza persona con la sua approvazione, verificata come a ogni avvio. La
 proprietaria pianifica un’**elaborazione personale** con **«Pianificazione»** sulla definizione, senza diritti sulle
 attività pianificate; l’attività compare anche nell’elenco delle attività pianificate. La vista di un’elaborazione

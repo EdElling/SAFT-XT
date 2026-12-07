@@ -419,6 +419,14 @@ On the page of the finished run, **“Undo”** reverses what it wrote: created 
 get their old values, deleted ones come back. What someone has changed since stays and is reported; sent notifications
 and assigned numbers stay. If it is still running, cancel it first. See [User guide 4.12](USER_GUIDE.md#412-starting-runs).
 
+### Where do I find the documents of a run, e.g. the invoices?
+
+If the run files them in the record, they are there under “Documents” (for the music school's invoice run in the
+invoice). The collection file with all documents is downloaded with **“Download … (N documents)”** on the run's page.
+If the link is missing, you cannot see all hits of the run or did not start it – then whoever manages the app's runs
+downloads it – or the file has already been cleaned up (after 30 days); the documents in the record stay. See
+[user guide 4.12](USER_GUIDE.md#412-starting-runs).
+
 ### My personal run no longer starts by schedule.
 
 - It is **switched off** (you got a notification saying who did it): set “Active” again under “Edit” and activate the

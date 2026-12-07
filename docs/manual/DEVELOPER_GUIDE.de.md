@@ -59,7 +59,7 @@ mitbringen:
 | Arten geplanter Aufgaben | Klassen, die `App\Tasks\TaskType` umsetzen |
 
 **Was zugesichert ist:** Die Programmierschnittstelle für Plugins (Plugin-API) hat eine **eigene Versionsnummer**,
-unabhängig von SAFT – derzeit **1.17**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
+unabhängig von SAFT – derzeit **1.18**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, alle Klassen unter `App\Plugins\Api` (ausser
 `ApiManifest`), die Test-Basis `App\Plugins\Testing\PluginTestCase`, für Arten geplanter Aufgaben
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` und `App\Tasks\TaskSkipped`, für Arten von Arbeiten `App\Work\WorkType`,
@@ -607,7 +607,13 @@ Tabelle und den Rechten und Zeilenrechten der Person:
 | `record.update` | `table`, `id`, `values`, optional `version` (optimistische Sperre) | `table`, `id`, `changed` |
 | `record.delete` | `table`, `id`, optional `version` | `table`, `id` |
 | `record.restore` | `table`, `id` | `table`, `id`, `changed` |
+| `record.update_where` (seit 1.18) | `table`, `where` (Bedingung wie bei `record.search`, Pflicht), `values` (feste Werte) | `table`, `count`, `changed`, `records` |
+| `document.generate` (seit 1.18) | `template` (Name der Vorlage in der aktuellen App), `id` (Datensatz der Grundtabelle), optional `store` | `template`, `table`, `id`, `name`, `stored` |
 | `notify` | `to` (`starter`, `role`, `users`), `title`, `text` (Text oder Sprache => Text) | `recipients`, `sent` |
+
+`record.update_where` schreibt höchstens `PROCESS_SET_MAX` Datensätze (Vorgabe 200); trifft die Bedingung mehr, schreibt
+er nichts (`commands.set_too_many`). `document.generate` braucht *Dokumente: erzeugen* und für `store` das Recht zu
+bearbeiten; das Dokument selbst gibt der Befehl nicht zurück, nur seinen Namen.
 
 Mit `trial: true` läuft ein Probelauf: Schreibende Befehle schreiben wirklich und rollen zurück (alle Prüfungen und
 Plugin-Ereignisse laufen), `notify` zählt nur die Empfängerinnen. Mitteilungen gehen erst nach dem Commit hinaus.
@@ -1149,7 +1155,7 @@ wie bei jeder anderen Erfassung.
 
 ## 18. API-Versionen und Änderungsprotokoll
 
-Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.17**). Sie steht in `config/saft.php`
+Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.18**). Sie steht in `config/saft.php`
 (`api_versions`) und erscheint unter **Dokumentation › Über SAFT XT** sowie auf der Seite **Plugins**.
 
 | Änderung | Version | Wirkung für Plugins |
@@ -1179,6 +1185,7 @@ nicht bei jedem SAFT-Release. Verwenden Sie nur die zugesicherten Klassen; `php 
 | API | SAFT | Änderungen |
 |---|---|---|
 | **1.15** | 0.15.0 | **Befehle** (B-142 P1a.1, Nr. 47): `Saft::command()` führt einen Befehl des Befehlskatalogs als die angemeldete Person aus; lesende Befehle `record.search`, `record.get`, `record.count`, `record.statistics` mit einer Auswahl als Formelbedingung (Kapitel 9) |
+| **1.18** | 0.16.0 | **Befehle über Mengen und Belege** (B-142 P1b.2, Nr. 47, 52, 63): `record.update_where` und `document.generate` über `Saft::command()`; in Bedingungen darf eine Verknüpfung mit einem festen Schlüssel verglichen werden (`kunde = 7`) (Kapitel 9) |
 | **1.17** | 0.15.0 | **Personenbezogen und Modell-Sicht** (B-051 A1b, B-215, Nr. 53, 62): `DataTable::isPersonal()` – die Tabelle ist als personenbezogen gekennzeichnet; ein Plugin, das Zahlen an ein KI-Modell gibt, mindert dann kleine Anzahlen und gibt keine Feldwerte weiter. Ausgabeschemata der Befehle kennen `x-count` (Anzahl von Datensätzen) und `x-field-value` (Wert eines Felds); `record.count`, `record.search` und `record.statistics` liefern zusätzlich `table` und `reads` (weitere Tabellen, aus denen die Bedingung liest) |
 | **1.16** | 0.15.0 | **Schreibende Befehle** (B-142 P1a.2, Nr. 47, 49): `record.create`, `record.update`, `record.delete`, `record.restore` und `notify` über `Saft::command()`; neuer optionaler Parameter `trial` für den Probelauf (Kapitel 9) |
 | **1.14** | 0.14.0 | **Sprachen** (B-194 E3, Nr. 36): `Saft::locales()`, `Saft::defaultLocale()`, `Saft::localeChain()`; `Manual::LANGUAGES` veraltet (entfällt mit 2.0), Handbücher und Titel in jeder Sprache, gezeigt über die Rückfallkette; `MenuSuggestion::$groupKey` und `$subgroupKey` finden Systemgruppen über ihre Kennung; `saft:plugins --check` verlangt den Titel eines Handbuchs in der Vorgabesprache oder auf Englisch und nennt fehlende aktive Sprachen |
@@ -1442,6 +1449,30 @@ sortierten Schlüsseln); der Schlüssel ist nach dem Anlegen fest, weil daraus d
   Eigentümerin (`setPersonal`), lässt ihn beim Abschalten ruhen (`pause`) und löscht ihn mit dem Lauf. `schedule.preview`
   (`wait` | `skip`) prüft der Validator, der Runner wertet es am Block `preview` aus.
 - **Tests:** `ProcessUndoTest`, `PersonalProcessTest`, `ProcessScheduleTest` (auch über den Web-Cron).
+
+**Mengen und Belege (B-142 P1b.2, Nr. 47–50, 52, 63).**
+
+- **Befehle:** `record.update_where` (Befehl, `RecordUpdateWhere::max()` = `commands.set_max`), `record.create_each`
+  (kein Befehl des Katalogs, sondern ein Schritt des Runners: Kinder über `ProcessFormat::childRelation()`, je Kind
+  `record.create`, danach `then` als `record.update` am Kind) und `document.generate` (`DocumentGenerate`,
+  `DocumentGenerator` mit der Wirkung als Akteur, `RecordContext` im Systemmodus). `as` am `foreach` macht den Treffer
+  als `@name` greifbar (`ProcessScope`).
+- **Sammeldatei:** `CommandContext::withCollector()` gibt jedes Dokument eines Blocks mit `collect` an `ProcessFiles`
+  (`processes/<uuid>/parts/<block>/<treffer>.pdf`); vor *Erledigt* fasst `ProcessFiles::assemble()` die Teile der
+  erledigten Schritte über `DocumentBatch::assemble()` zusammen und schreibt `process_instances.files` (Migration 131).
+  Herunterladen über `ProcessFileController` (Route `processes.file`, Policy `download`), aufräumen in
+  `WorkPruneTask::pruneProcessFiles()`.
+- **Parameter `record`:** `ProcessFormat::RECORD_PARAM`; `StartProcessAction::recordSelect()` bietet die für die Person
+  sichtbaren Datensätze an, `ProcessService` prüft den Wert mit ihren Zeilenrechten, `ProcessStartTask` überspringt
+  den Zeitplan (`tasks.results.process_record_param`).
+- **Auswahl:** `RowFilterAnalyzer` und `RowFilterCompiler` lassen im Auswahlmodus eine Verknüpfung `=`/`<>` mit einem
+  festen Schlüssel zu (Nr. 63); Zeilenrechte bleiben ohne.
+- **Rücknahme:** `ProcessUndo` nimmt `document.generate` nur mit Ablage auf, ordnet die Datensätze nach ihrem
+  frühesten Schritt (Kinder vor dem Haupt-Datensatz) und meldet bleibende Dokumente; `UndoLog` übergeht berechnete
+  Felder.
+- **Tests:** `ProcessSetCommandsTest`, `ProcessDocumentsTest`, `ProcessRecordParamTest`,
+  `DemoSeedersTest::test_musikschule_invoice_run_…`. Ein vollständiges Beispiel ist
+  `MusikschuleDemoSeeder::invoiceRun()`.
 
 Plugins starten Läufe noch nicht; ein Befehl `process.start` kommt mit einer späteren Etappe.
 

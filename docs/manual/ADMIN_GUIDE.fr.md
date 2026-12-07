@@ -2418,7 +2418,7 @@ Un **traitement** traite une sélection d’enregistrements d’une app selon de
 sélectionner des enregistrements, montrer un aperçu et, après confirmation, exécuter les mêmes commandes pour chaque
 résultat – par exemple une relance qui rappelle les factures en retard. La façon de lancer un traitement est décrite
 dans le [guide utilisateur 4.12](USER_GUIDE.fr.md#412-lancer-des-traitements). Les traitements appartiennent à une app
-mais ne font pas partie de la définition d’app ; la démo École de musique crée sa relance par le seeder de démo.
+mais ne font pas partie de la définition d’app ; la démo École de musique crée sa relance et sa facturation par le seeder de démo.
 
 **Menu :** **Automatisation › Traitements** (premier niveau). La liste montre pour chaque traitement le nom, l’app,
 actif, la version approuvée et la plus récente ainsi que la dernière instance. Qui gère voit tous les traitements de
@@ -2460,16 +2460,20 @@ traitement sur le plan métier. Un exemple, la relance de l’école de musique 
 }
 ```
 
-- **`params` :** saisies du dialogue de lancement avec `name`, `type` (`date`, `number`, `text`, `boolean`), en option
-  `default` (valeur fixe ou `today()`), `required` et `label` (libellé par langue ; sans lui, le nom s’affiche). Dans
-  les formules, un paramètre s’écrit `param(nom)`.
+- **`params` :** saisies du dialogue de lancement avec `name`, `type` (`date`, `number`, `text`, `boolean`, `record`),
+  en option `default` (valeur fixe ou `today()`), `required` et `label` (libellé par langue ; sans lui, le nom
+  s’affiche). Dans les formules, un paramètre s’écrit `param(nom)`. Un paramètre **`record`** (enregistrement) nomme
+  avec `table` une table de l’app et avec `display` les champs que la sélection montre ; le dialogue de lancement ne
+  propose que les enregistrements que la personne qui lance voit. Il n’a pas de valeur par défaut ; dans les formules,
+  c’est la clé de l’enregistrement (`semester = param(semester)`).
 - **`steps` :** exactement un **`select`** (table de l’app et sélection en condition de formule comme dans la
   modification groupée, plus `order`), au plus un **`preview`** avec les colonnes dans `show`, exactement un
   **`foreach`** avec les étapes par résultat : **`command`** (`record.create`, `record.update`, `record.delete`,
-  `record.restore`, `notify`) et **`if`** avec `condition`, `then` et `else`. Chaque bloc a un `id` unique. Les valeurs
-  de `values` sont des formules avec les champs du résultat, `param(…)` et `@nom.champ` (un enregistrement créé avec
-  `as`). `on_error` sur le `foreach` choisit ce qui se passe après une erreur sur un résultat : `continue` (par
-  défaut), `pause` ou `fail`.
+  `record.restore`, `notify`, plus les commandes sur des ensembles et des documents de la section suivante) et
+  **`if`** avec `condition`, `then` et `else`. Chaque bloc a un `id` unique. Les valeurs de `values` sont des formules
+  avec les champs du résultat, `param(…)` et `@nom.champ` (un enregistrement créé avec `as`). `as` sur le `foreach`
+  nomme le résultat lui-même (`@schueler`, `@schueler.rechnung_an`). `on_error` sur le `foreach` choisit ce qui se
+  passe après une erreur sur un résultat : `continue` (par défaut), `pause` ou `fail`.
 - **`effect` :** l’**effet déclaré** – les commandes dont le traitement a besoin sur quelles tables, la lecture comme
   `record.search`. Le traitement ne travaille qu’avec ces droits (voir ci-dessous).
 - **`limits` :** en option `max_records` (au plus tant d’enregistrements écrits) et `max_notifications`. Une limite
@@ -2479,6 +2483,50 @@ traitement sur le plan métier. Un exemple, la relance de l’école de musique 
 Les champs d’un enregistrement lié (`liaison.champ`), `user()` et `has_role()` ne sont pas encore possibles dans les
 traitements. Les comparaisons avec un champ vide ne sont pas remplies ; pour de nouveaux champs sans valeur, écrivez
 `isblank(champ) or …` dans la sélection et `coalesce(champ, 0)` dans les valeurs.
+
+### Ensembles et documents
+
+Trois commandes agissent par résultat sur plusieurs enregistrements ou créent des documents. Un exemple est la
+**facturation** de l’école de musique : pour chaque élève ayant des inscriptions ouvertes d’un semestre, une facture
+avec une position par inscription, puis la facture semestrielle (abrégée) :
+
+```json
+{ "id": "je_schueler", "block": "foreach", "in": "@schueler", "as": "schueler", "do": [
+  { "id": "rechnung", "block": "command", "command": "record.create", "table": "musikschule_rechnungen", "as": "rechnung",
+    "values": { "datum": "param(datum)", "status": "'versendet'", "schueler": "id", "kontaktperson": "rechnung_an" } },
+  { "id": "positionen", "block": "command", "command": "record.create_each", "children": "musikschule_anmeldungen",
+    "where": "status = 'aktiv' and isblank(rechnung) and semester = param(semester)",
+    "table": "musikschule_rechnungspositionen",
+    "values": { "rechnung": "@rechnung", "kurs": "kurs", "menge": "1", "rabatt_prozent": "rabatt_prozent" },
+    "then": { "rechnung": "@rechnung" } },
+  { "id": "beleg", "block": "command", "command": "document.generate", "template": "Semesterrechnung",
+    "record": "@rechnung", "store": true, "collect": "pdf" } ] }
+```
+
+- **`record.create_each`** (seulement dans `foreach`) : pour chaque enregistrement de `children` qui renvoie au
+  résultat (avec plusieurs liaisons, `via` nomme celle visée) et remplit la condition `where`, un enregistrement dans
+  `table`. Les valeurs se calculent avec les champs de l’enregistrement enfant ; `then` fixe ensuite des valeurs sur
+  l’enfant – c’est la marque qui empêche un deuxième traitement de le facturer à nouveau.
+- **`record.update_where` :** fixe `values` dans tous les enregistrements de `table` qui remplissent `where`
+  (obligatoire), p. ex. `kunde = @kunde and betrag >= 100`.
+- **`document.generate` :** crée un document à partir du modèle `template` (nom dans l’app) pour le résultat ou pour
+  l’enregistrement de `record`. `store: true` le dépose dans le champ de fichier du modèle ; `collect` (`pdf` ou `zip`)
+  réunit à la fin tous les documents de cette étape en un fichier, proposé au téléchargement sur la page de l’instance.
+  L’envoi par e-mail n’existe pas encore dans les traitements.
+
+Les conditions de `where` suivent la sélection : elles peuvent aussi comparer une liaison avec une clé fixe
+(`semester = param(semester)`, `kunde = @kunde`). Une étape avec `record.create_each` ou `record.update_where` prend au
+plus 200 enregistrements à la fois (`PROCESS_SET_MAX`, manuel d’administration système) ; davantage fait échouer le
+résultat sans rien écrire – les ensembles plus grands vont dans un traitement à part avec sélection et « Pour chaque
+résultat ». Chaque enregistrement écrit compte pour `max_records`. L’effet déclaré requiert pour `record.create_each`
+la lecture de la table enfant, la création dans la table cible et, avec `then`, la modification des enfants ; pour
+`record.update_where` lecture et modification ; pour `document.generate` la commande elle-même et, avec dépôt,
+`record.update` sur la table du modèle. Le vérificateur le déduit de la définition et nomme ce qui manque.
+
+Le fichier groupé se trouve sur le serveur dans le dossier de l’instance et est nettoyé avec les travaux (tâche
+*Nettoyer les travaux*, après le même nombre de jours). Peut le télécharger qui gère les traitements de l’app, et la
+personne qui a lancé le traitement si aucun résultat ne lui était caché : les documents sont créés avec les droits du
+traitement et peuvent contenir des données qu’elle ne voit pas.
 
 ### Résultat de la vérification et résumé
 
@@ -2501,7 +2549,8 @@ son approbation.
 
 **« Approuver la version N »** montre l’effet déclaré sous forme de droits (« Modifier des enregistrements :
 Factures »). Seule une personne qui a *Processus: gérer* dans l’app **et** possède elle-même chacun de ces droits peut
-approuver ; l’approbation active le traitement. Dès lors, il travaille avec l’effet déclaré, **pas** avec les droits de
+approuver ; pour `document.generate`, ce sont *Documents : générer* et le droit de lecture sur chaque table que le
+modèle peut atteindre (tables liées et enfants). L’approbation active le traitement. Dès lors, il travaille avec l’effet déclaré, **pas** avec les droits de
 la personne qui le lance – une relance peut fixer le niveau de rappel même si la comptabilité ne peut pas modifier les
 factures autrement. L’aperçu ne montre toutefois à la personne qui lance que ce qu’elle peut voir ; les autres
 résultats apparaissent comme un nombre.
@@ -2533,7 +2582,11 @@ file d’attente, tant que la page est ouverte ou que le planificateur tourne ([
 Un traitement terminé (terminé, échoué, annulé) peut être **révoqué** sur la page de l’instance : la révocation lit les
 anciennes valeurs dans le journal des modifications comme pour la modification groupée, met les enregistrements créés
 à la corbeille et restaure les enregistrements supprimés. Les enregistrements modifiés entre-temps ou qui ne passent
-pas les contrôles restent et sont signalés ; les messages envoyés et les numéros attribués restent. Elle s’exécute
+pas les contrôles restent et sont signalés ; les messages envoyés et les numéros attribués restent. Les documents créés
+restent où ils sont (fichier groupé, téléchargement) ; un document déposé dans un enregistrement en est détaché, car la
+modification du champ de fichier est annulée. Les enfants créés avec `record.create_each` vont à la corbeille avant leur
+enregistrement principal, les enfants marqués retrouvent leur ancienne valeur. Les champs calculés ne comptent pas
+comme modification. Elle s’exécute
 comme travail « Révocation » avec les mêmes droits que le traitement (effet déclaré ou la propriétaire) et peut être
 répétée si des enregistrements sont restés. Peut révoquer qui peut piloter l’instance ; sans journal des modifications
 (`ACTIVITYLOG_ENABLED=false`) ou après une [restauration](#15-apps-applications-métier) d’une table concernée, aucune
@@ -2558,7 +2611,8 @@ journal des modifications en nomme l’origine.
 
 Le type de tâche **Lancer un processus** ([chapitre 12](#12-tâches-planifiées)) lance un traitement à heures fixes,
 avec les valeurs par défaut de ses paramètres ; un paramètre obligatoire sans valeur par défaut fait échouer le
-traitement. Vous planifiez un **traitement pour tous** sous *Tâches planifiées › Nouveau* (droit *Tâches planifiées:
+traitement, un paramètre « enregistrement » fait ignorer le lancement (il ne se choisit que dans le dialogue de
+lancement). Vous planifiez un **traitement pour tous** sous *Tâches planifiées › Nouveau* (droit *Tâches planifiées:
 créer* dans l’app) ; il démarre sans personne avec son approbation, vérifiée comme à chaque lancement. Sa propriétaire
 planifie un **traitement personnel** avec **« Planning »** sur la définition, sans droits sur les tâches planifiées ; la
 tâche apparaît aussi dans la liste des tâches planifiées. La vue d’un traitement montre chaque tâche de ce type sous

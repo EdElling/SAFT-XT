@@ -435,6 +435,14 @@ cestino, quelli modificati riprendono i valori precedenti, quelli eliminati torn
 frattempo resta e viene segnalato; i messaggi inviati e i numeri assegnati restano. Se è ancora in corso, interrompetela
 prima. Vedere [manuale d’uso 4.12](USER_GUIDE.it.md#412-avviare-elaborazioni).
 
+### Dove trovo i documenti di un’elaborazione, ad es. le fatture?
+
+Se l’elaborazione li deposita nel record, si trovano lì sotto «Documenti» (per la fatturazione della scuola di musica
+nella fattura). Il file raccolto con tutti i documenti si scarica con **«Scaricare … (N documenti)»** sulla pagina
+dell’elaborazione. Se il link manca, non vedete tutti i risultati dell’elaborazione o non l’avete avviata – allora lo
+scarica chi gestisce le elaborazioni dell’app –, oppure il file è già stato eliminato (dopo 30 giorni); i documenti nel
+record restano. Vedi [manuale utente 4.12](USER_GUIDE.it.md#412-avviare-elaborazioni).
+
 ### La mia elaborazione personale non si avvia più secondo la pianificazione.
 
 - È **disattivata** (avete ricevuto un messaggio con chi l’ha fatto): reimpostate «Attiva» in «Modifica» e riattivate la

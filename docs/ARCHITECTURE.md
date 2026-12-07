@@ -912,6 +912,16 @@ no. n".
     over a post-filter as a job are deferred (B-224, EdElling/SAFT-XT-planung#179); `record.statistics` stays with
     fully translatable selections. *Why:* An artificial family name (`message.notify`) would only have lengthened the
     key. The job for figures needs an answer to how the assistant waits for the result; that belongs to A1.
+    *Addendum P1b.2* (07.12.2026, EdElling/SAFT-XT-planung#194): New commands `record.update_where` (fixed values in
+    all records of a selection) and `document.generate` (document from a template of the app, optionally filed in the
+    file field), also via `Saft::command()` (API 1.18). Deviations: (1) `record.create_each` is not a command of the
+    catalogue but a step of the runner that executes `record.create` per child and `record.update` for `then`; so every
+    record written is in the journal and the undo with a known command. (2) Set commands have a hard limit
+    `PROCESS_SET_MAX` (default 200), checked before the first write; above it the hit fails without writing
+    (PROCESSES.md question 25). (3) `document.generate` does not send; sending follows with outbound notifications
+    (P4). *Why:* A command of its own for `create_each` would have had to calculate values per child from a second
+    context and carry its own undo rules. A set command runs in the transaction of one hit; without a limit it would
+    hold it for any length of time.
 
 48. **Processes are data made of blocks; the instance waits, work runs one segment** (4 December 2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §6–7; implemented from P1a). Rules, runs and processes are definitions
@@ -943,6 +953,13 @@ no. n".
     has an optional `label` per language for the start dialog and the summary. *Why:* A second open instance would
     process the same hits twice; a lock per definition is simpler than locks per hit. A database error usually
     concerns one record, not the run. Waiting without a deadline stays for now (B-223, EdElling/SAFT-XT-planung#178).
+    *Addendum P1b.2* (07.12.2026, EdElling/SAFT-XT-planung#194): `as` on the `foreach` names the hit (`@name`), like
+    `as` on `record.create` names the record created. A parameter of type `record` is a record of a table of the app,
+    chosen in the start dialog from what the person starting sees, and in formulas its key; it has no default, so the
+    schedule skips such a run. A `document.generate` block with `collect` (`pdf`, `zip`) puts each document in the
+    instance's folder and combines the parts of the finished steps before *Done* into one collection file
+    (`process_instances.files`, migration 131); it is cleaned up with the jobs. *Why:* The instance is the header of
+    the execution (no. 50); its results belong to it and not to a job whose result file goes after 24 hours.
 
 49. **Stored definitions act with a declared effect and an approval, ad hoc the person acts** (4 December 2026,
     B-142, EdElling/SAFT-XT-planung#146, PROCESSES.md §5.4; implemented from P1a, read sites from P2). Ad hoc (by
@@ -976,6 +993,12 @@ no. n".
     (that comes with P3); `schedule.preview` decides instead: `wait` (default) holds the instance and tells the
     management, `skip` runs through without confirmation. Whoever may control the instance may confirm. *Why:* Without
     `human` there is no other waiting point; the instance already is the place where confirming happens.
+    *Addendum P1b.2* (07.12.2026, EdElling/SAFT-XT-planung#194): `document.generate` renders with the declared effect
+    without a person and without row access (`RecordContext` in system mode); approval therefore requires *Documents:
+    generate* and the read permission on every table the template can reach (`TemplateFields::reachable()`). The
+    collection file may be downloaded by whoever manages the app's runs, and by the person who started only if no hit
+    was hidden from them (policy `download`). *Why:* The documents contain what the effect may read; giving the file
+    to a person from whom hits were hidden would show them their values.
 
 50. **The instance is the header per run ID; one undo work for all** (4 December 2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §7.6; implemented in P1b). Every instance carries the run ID `run`
@@ -992,6 +1015,12 @@ no. n".
     protocol shows each line in plain text from the summary (`ProcessSummary::stepTexts()`, `ProcessStepsTable`); code
     and field stay stored, never values. *Why:* An undo instance would need a definition and version that do not exist;
     the work already has progress, cancelling and restart.
+    *Addendum P1b.2* (07.12.2026, EdElling/SAFT-XT-planung#194): Created documents stay where they are (collection
+    file, download), with a note; one filed in a record is detached because filing is a change of the file field with
+    the run's ID. The undo orders the records by their earliest step so that children created with
+    `record.create_each` go back before their master record. `UndoLog` skips computed fields – for bulk edits too –
+    because they change with every change of a child and would otherwise leave every master record standing as
+    “changed since”.
 
 51. **One assistant, two modes: data and design; personal objects belong to the person** (4 December 2026, B-051,
     B-142, AI_AGENTS.md §13, PROCESSES.md §5.4 and §11; implemented from P6). The AI agent has **one runtime**
@@ -1387,3 +1416,14 @@ no. n".
     `reads`; an output without `table` counts as personal. Plugin API 1.17 has `DataTable::isPersonal()`, no list per
     field. Migration 127 creates `custom_tables.is_personal`; no. 61 was not released, so there is no carry-over from
     fields. The threshold still only reduces the risk (no. 61, *consequence*).
+
+63. **A link may be compared with a fixed key in a selection** (7 December 2026, B-142 P1b.2,
+    EdElling/SAFT-XT-planung#194, FORMULA_SPEC §16). In the context “selection” (no. 52), `link = value` and
+    `link <> value` are allowed when the value is a fixed key: a number, a non-empty text or an expression that becomes
+    one beforehand (`param(semester)` of a `record` parameter, `@rechnung`). It is translated into the pre-filter like
+    a comparison on the link's column; in row access and computed fields such a comparison stays rejected. *Why:*
+    Runs work with “the enrolments of this semester” or “the invoices of this customer”; going through a field of the
+    master record (no. 44) or a helper column would be awkward and impossible for `@name`. In row access the key of
+    another table is not a stable property of a role; there comparisons stay on fields. *Consequence:*
+    `RowFilterAnalyzer` and `RowFilterCompiler` know the kind link only in selection mode; via `Saft::command()` this
+    applies from API 1.18. No migration.

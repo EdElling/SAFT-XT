@@ -82,6 +82,17 @@ In fondo alla fattura semestrale c’è la **fattura QR** (altrimenti su una pag
 numero di fattura come riferimento, pagabile dalla persona di contatto o dall’allievo. Il beneficiario è il mittente della carta intestata
 (demo: IBAN di esempio di SIX se non è ancora indicato alcun IBAN).
 
+### Fatturazione
+
+La **Fatturazione** (anch’essa sotto **Automazione › Elaborazioni**, ruolo *Musikschule*) fattura un **semestre**: nel
+dialogo di avvio scegliete il semestre, la data della fattura e il termine di pagamento. Prende ogni allievo con
+iscrizioni attive di questo semestre senza **Fattura** inserita, crea una fattura inviata – alla persona in
+**Fattura a**, altrimenti all’allievo – con una posizione per iscrizione, inserisce la fattura nelle iscrizioni e
+deposita la fattura semestrale in PDF nei suoi **Documenti**. Alla fine **«Scaricare …»** sulla pagina
+dell’elaborazione scarica un PDF con tutte le fatture. Una seconda fatturazione dello stesso semestre fattura solo ciò
+che si è aggiunto da allora. **«Revoca elaborazione»** elimina le fatture con le loro posizioni e svuota di nuovo la
+fattura nelle iscrizioni.
+
 ### Solleciti di pagamento
 
 Sotto **Automazione › Elaborazioni** trovate i **Solleciti di pagamento** (ruolo *Musikschule*). Selezionano le

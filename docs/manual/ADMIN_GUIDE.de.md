@@ -2325,7 +2325,7 @@ Ein **Lauf** verarbeitet eine Auswahl von Datensätzen einer App in festen Schri
 auswählen, eine Vorschau zeigen, nach dem Bestätigen je Treffer dieselben Befehle ausführen – etwa ein Mahnlauf, der
 überfällige Rechnungen mahnt. Wie Anwenderinnen und Anwender einen Lauf starten, steht im
 [Anwenderhandbuch 4.12](USER_GUIDE.de.md#412-läufe-starten). Läufe gehören zu einer App, gehen aber nicht mit der
-App-Definition mit; die Musikschule-Demo legt ihren Mahnlauf über den Demo-Seeder an.
+App-Definition mit; die Musikschule-Demo legt ihren Mahnlauf und ihren Rechnungslauf über den Demo-Seeder an.
 
 **Menü:** **Automatisierung › Läufe** (oberste Ebene). Die Liste zeigt je Lauf Name, App, aktiv, freigegebene und
 neueste Version und die letzte Instanz. Wer verwaltet, sieht alle Läufe seiner Apps; wer nur starten darf, nur diese.
@@ -2366,20 +2366,67 @@ fachlich tut. Ein Beispiel, der Mahnlauf der Musikschule (gekürzt):
 }
 ```
 
-- **`params`:** Eingaben im Startdialog mit `name`, `type` (`date`, `number`, `text`, `boolean`), optional `default`
-  (fester Wert oder `today()`), `required` und `label` (Bezeichnung je Sprache; ohne sie steht der Name). In Formeln
-  heisst ein Parameter `param(name)`.
+- **`params`:** Eingaben im Startdialog mit `name`, `type` (`date`, `number`, `text`, `boolean`, `record`), optional
+  `default` (fester Wert oder `today()`), `required` und `label` (Bezeichnung je Sprache; ohne sie steht der Name). In
+  Formeln heisst ein Parameter `param(name)`. Ein Parameter **`record`** (Datensatz) nennt mit `table` eine Tabelle der
+  App und mit `display` die Felder, die die Auswahl zeigt; der Startdialog bietet nur Datensätze an, die die startende
+  Person sieht. Er hat keine Vorgabe, in Formeln ist er der Schlüssel des Datensatzes (`semester = param(semester)`).
 - **`steps`:** genau ein **`select`** (Tabelle der App und Auswahl als Formelbedingung wie in der Sammeländerung, dazu
   `order`), höchstens eine **`preview`** mit den Spalten in `show`, genau ein **`foreach`** mit den Schritten je
-  Treffer: **`command`** (`record.create`, `record.update`, `record.delete`, `record.restore`, `notify`) und **`if`**
-  mit `condition`, `then` und `else`. Jeder Block hat eine eindeutige `id`. Werte in `values` sind Formeln mit den
-  Feldern des Treffers, `param(…)` und `@name.feld` (ein mit `as` angelegter Datensatz). `on_error` am `foreach`
-  wählt, was nach einem Fehler je Treffer geschieht: `continue` (Vorgabe), `pause` oder `fail`.
+  Treffer: **`command`** (`record.create`, `record.update`, `record.delete`, `record.restore`, `notify`, dazu die
+  Befehle über Mengen und Belege im nächsten Abschnitt) und **`if`** mit `condition`, `then` und `else`. Jeder Block hat
+  eine eindeutige `id`. Werte in `values` sind Formeln mit den Feldern des Treffers, `param(…)` und `@name.feld` (ein
+  mit `as` angelegter Datensatz). `as` am `foreach` nennt den Treffer selbst (`@schueler`, `@schueler.rechnung_an`).
+  `on_error` am `foreach` wählt, was nach einem Fehler je Treffer geschieht: `continue` (Vorgabe), `pause` oder `fail`.
 - **`effect`:** die **deklarierte Wirkung** – welche Befehle der Lauf auf welchen Tabellen braucht, Lesen als
   `record.search`. Der Lauf arbeitet nur mit diesen Rechten (siehe unten).
 - **`limits`:** optional `max_records` (höchstens so viele geschriebene Datensätze) und `max_notifications`. Ist eine
   Grenze erreicht, hält der Lauf an; mehr Treffer als die Obergrenze der Sammeländerung (Vorgabe 5'000, `APP_DATA_BULK_MAX`) nimmt
   er nicht an.
+
+### Mengen und Belege
+
+Drei Befehle wirken je Treffer auf mehrere Datensätze bzw. erzeugen Dokumente. Ein Beispiel ist der **Rechnungslauf**
+der Musikschule: je Schülerin oder Schüler mit offenen Anmeldungen eines Semesters eine Rechnung mit einer Position je
+Anmeldung, dann die Semesterrechnung (gekürzt):
+
+```json
+{ "id": "je_schueler", "block": "foreach", "in": "@schueler", "as": "schueler", "do": [
+  { "id": "rechnung", "block": "command", "command": "record.create", "table": "musikschule_rechnungen", "as": "rechnung",
+    "values": { "datum": "param(datum)", "status": "'versendet'", "schueler": "id", "kontaktperson": "rechnung_an" } },
+  { "id": "positionen", "block": "command", "command": "record.create_each", "children": "musikschule_anmeldungen",
+    "where": "status = 'aktiv' and isblank(rechnung) and semester = param(semester)",
+    "table": "musikschule_rechnungspositionen",
+    "values": { "rechnung": "@rechnung", "kurs": "kurs", "menge": "1", "rabatt_prozent": "rabatt_prozent" },
+    "then": { "rechnung": "@rechnung" } },
+  { "id": "beleg", "block": "command", "command": "document.generate", "template": "Semesterrechnung",
+    "record": "@rechnung", "store": true, "collect": "pdf" } ] }
+```
+
+- **`record.create_each`** (nur in `foreach`): je Datensatz aus `children`, der auf den Treffer verweist (bei mehreren
+  Verknüpfungen nennt `via` die gemeinte) und die Bedingung `where` erfüllt, ein Datensatz in `table`. Die Werte rechnen
+  mit den Feldern des Kind-Datensatzes; `then` setzt danach Werte am Kind – das ist die Markierung, die einen zweiten
+  Lauf davon abhält, es noch einmal zu verrechnen.
+- **`record.update_where`:** setzt `values` in allen Datensätzen von `table`, die `where` erfüllen (Pflicht), z. B.
+  `kunde = @kunde and betrag >= 100`.
+- **`document.generate`:** erzeugt ein Dokument aus der Vorlage `template` (Name in der App) für den Treffer oder den
+  Datensatz aus `record`. `store: true` legt es im Dateifeld der Vorlage ab; `collect` (`pdf` oder `zip`) fasst am Ende
+  alle Dokumente dieses Schritts zu einer Datei zusammen, die auf der Seite der Instanz zum Herunterladen bereitsteht.
+  Versand per E-Mail gibt es in Läufen noch nicht.
+
+Bedingungen in `where` folgen der Auswahl: Sie dürfen auch eine Verknüpfung mit einem festen Schlüssel vergleichen
+(`semester = param(semester)`, `kunde = @kunde`). Ein Schritt mit `record.create_each` oder `record.update_where` nimmt
+höchstens 200 Datensätze auf einmal (`PROCESS_SET_MAX`, Systemhandbuch); mehr lässt den Treffer scheitern, ohne etwas zu
+schreiben – grössere Mengen gehören in einen eigenen Lauf mit Auswahl und „Je Treffer“. Jeder geschriebene Datensatz
+zählt für `max_records`. Die deklarierte Wirkung braucht für `record.create_each` das Lesen der Kind-Tabelle, das
+Anlegen in der Zieltabelle und mit `then` das Ändern der Kinder; für `record.update_where` Lesen und Ändern; für
+`document.generate` den Befehl selbst und mit Ablage `record.update` der Tabelle der Vorlage. Der Prüfer leitet das aus
+der Definition ab und nennt, was fehlt.
+
+Die Sammeldatei liegt auf dem Server im Ordner der Instanz und wird mit den Arbeiten aufgeräumt (Aufgabe *Arbeiten
+aufräumen*, nach derselben Zahl von Tagen). Herunterladen darf sie, wer die Läufe der App verwaltet, und die startende
+Person, wenn ihr kein Treffer verborgen war: Die Dokumente sind mit den Rechten des Laufs erzeugt und können Daten
+enthalten, die sie nicht sieht.
 
 Felder eines verknüpften Datensatzes (`verknüpfung.feld`), `user()` und `has_role()` sind in Läufen noch nicht
 möglich. Vergleiche mit einem leeren Feld sind nicht erfüllt; für neue Felder ohne Wert schreiben Sie darum
@@ -2402,8 +2449,10 @@ Speichern legt nur dann eine **neue Version** an, wenn sich das JSON geändert h
 Version. Gestartet wird immer die **freigegebene** Version; eine neuere bleibt Entwurf, bis sie freigegeben ist.
 
 **„Version N freigeben“** zeigt die deklarierte Wirkung als Rechte („Datensätze ändern: Rechnungen“). Freigeben darf
-nur, wer *Prozesse: verwalten* in der App hat **und** jedes dieser Rechte selbst besitzt; die Freigabe schaltet den Lauf
-aktiv. Ab dann arbeitet der Lauf mit der deklarierten Wirkung, **nicht** mit den Rechten der startenden Person – so
+nur, wer *Prozesse: verwalten* in der App hat **und** jedes dieser Rechte selbst besitzt; für `document.generate` sind
+das *Dokumente: erzeugen* und das Leserecht auf jeder Tabelle, die die Vorlage erreichen kann (verknüpfte und
+Kind-Tabellen). Die Freigabe schaltet den Lauf aktiv. Ab dann arbeitet der Lauf mit der deklarierten Wirkung,
+**nicht** mit den Rechten der startenden Person – so
 kann ein Mahnlauf die Mahnstufe setzen, auch wenn die Buchhaltung Rechnungen sonst nicht bearbeiten darf. Die Vorschau
 zeigt der startenden Person trotzdem nur, was sie sehen darf; weitere Treffer erscheinen als Anzahl.
 
@@ -2433,7 +2482,10 @@ Seite offen ist oder der Scheduler läuft ([Kapitel 12](#12-geplante-aufgaben)).
 Ein beendeter Lauf (fertig, fehlgeschlagen, abgebrochen) lässt sich auf der Seite der Instanz **zurücknehmen**: Die
 Rücknahme liest die alten Werte aus dem Änderungsprotokoll wie bei der Sammeländerung, legt angelegte Datensätze in den
 Papierkorb und stellt gelöschte wieder her. Datensätze, die seither geändert wurden oder die Prüfungen nicht bestehen,
-bleiben und werden gemeldet; versandte Mitteilungen und vergebene Nummern bleiben. Sie läuft als Arbeit „Rücknahme“
+bleiben und werden gemeldet; versandte Mitteilungen und vergebene Nummern bleiben. Erzeugte Dokumente bleiben, wo sie
+sind (Sammeldatei, Download); ein im Datensatz abgelegtes wird gelöst, weil die Änderung des Dateifelds zurückgeht. Mit
+`record.create_each` angelegte Kinder kommen vor ihrem Haupt-Datensatz in den Papierkorb, markierte Kinder bekommen ihren
+alten Wert zurück. Berechnete Felder zählen nicht als Änderung. Sie läuft als Arbeit „Rücknahme“
 mit denselben Rechten wie der Lauf (deklarierte Wirkung bzw. die Eigentümerin) und lässt sich wiederholen, wenn
 Datensätze stehen blieben. Zurücknehmen darf, wer die Instanz steuern darf; ohne Änderungsprotokoll
 (`ACTIVITYLOG_ENABLED=false`) oder nach einer [Wiederherstellung](#15-apps-fachanwendungen) einer betroffenen Tabelle
@@ -2456,7 +2508,8 @@ bestätigen und zurücknehmen darf nur die Eigentümerin. Eine Kopie ist inaktiv
 ### Zeitplan
 
 Die Aufgabenart **Prozess starten** ([Kapitel 12](#12-geplante-aufgaben)) startet einen Lauf zu festen Zeiten, mit den
-Vorgaben seiner Parameter; ein Pflichtparameter ohne Vorgabe lässt den Lauf fehlschlagen. Einen **Lauf für alle** planen
+Vorgaben seiner Parameter; ein Pflichtparameter ohne Vorgabe lässt den Lauf fehlschlagen, ein Parameter „Datensatz“
+lässt den Start überspringen (er ist nur im Startdialog zu wählen). Einen **Lauf für alle** planen
 Sie unter *Geplante Aufgaben › Neu* (Recht *Geplante Aufgaben: anlegen* in der App); er startet ohne Person mit seiner
 Freigabe, die wie bei jedem Start geprüft wird. Einen **persönlichen Lauf** plant seine Eigentümerin mit **„Zeitplan“**
 an der Definition, ohne Rechte für geplante Aufgaben; die Aufgabe erscheint auch in der Liste der geplanten Aufgaben.

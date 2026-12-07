@@ -435,6 +435,14 @@ den Papierkorb, geänderte bekommen ihre alten Werte, gelöschte kommen zurück.
 und wird gemeldet; versandte Mitteilungen und vergebene Nummern bleiben. Läuft er noch, brechen Sie ihn zuerst ab.
 Siehe [Anwenderhandbuch 4.12](USER_GUIDE.de.md#412-läufe-starten).
 
+### Wo finde ich die Dokumente eines Laufs, z. B. die Rechnungen?
+
+Legt der Lauf sie im Datensatz ab, stehen sie dort unter „Dokumente“ (beim Rechnungslauf der Musikschule in der
+Rechnung). Die Sammeldatei mit allen Dokumenten lädt **„… herunterladen (N Dokumente)“** auf der Seite des Laufs. Fehlt
+der Link, sehen Sie nicht alle Treffer des Laufs oder haben ihn nicht gestartet – dann lädt ihn die Verwaltung der App
+–, oder die Datei ist schon aufgeräumt (nach 30 Tagen); die Dokumente im Datensatz bleiben. Siehe
+[Anwenderhandbuch 4.12](USER_GUIDE.de.md#412-läufe-starten).
+
 ### Mein persönlicher Lauf startet nicht mehr nach Zeitplan.
 
 - Er ist **abgeschaltet** (Sie haben eine Mitteilung bekommen, wer es war): unter „Bearbeiten“ wieder „Aktiv“ setzen

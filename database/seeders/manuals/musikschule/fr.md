@@ -82,6 +82,17 @@ En bas de la facture semestrielle figure la **QR-facture** (sinon sur une page p
 numéro de facture comme référence, payable par la personne de contact ou l’élève. Le bénéficiaire est l’expéditeur du papier à
 lettres (démo : IBAN d’exemple de SIX si aucun IBAN n’est encore saisi).
 
+### Facturation
+
+La **Facturation** (aussi sous **Automatisation › Traitements**, rôle *Musikschule*) facture un **semestre** : dans le
+dialogue de lancement, vous choisissez le semestre, la date de facture et le délai de paiement. Elle prend chaque élève
+ayant des inscriptions actives de ce semestre sans **Facture** inscrite, crée une facture envoyée – à la personne dans
+**Facture à**, sinon à l’élève – avec une position par inscription, inscrit la facture dans les inscriptions et dépose
+la facture semestrielle en PDF dans ses **Documents**. À la fin, **« Télécharger … »** sur la page du traitement
+télécharge un PDF avec toutes les factures. Une deuxième facturation du même semestre ne facture que ce qui s’est
+ajouté depuis. **« Révoquer le traitement »** supprime les factures avec leurs positions et vide à nouveau la facture
+dans les inscriptions.
+
 ### Relance des factures
 
 Sous **Automatisation › Traitements** se trouve la **Relance des factures** (rôle *Musikschule*). Elle sélectionne les
