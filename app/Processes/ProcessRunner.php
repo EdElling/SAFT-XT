@@ -24,6 +24,7 @@ use App\Work\Types\BulkRecordsWork;
 use App\Work\WorkStep;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -34,6 +35,7 @@ use Throwable;
  *
  * - Akteur ist die **deklarierte Wirkung** der freigegebenen Version (Nr. 49); nur hier entsteht er (Architekturtest).
  *   Gelesen wird ohne Zeilenrechte der Person, nur auf den deklarierten Tabellen (scope system in read-sites.json).
+ *   Ein **persönlicher Lauf** handelt als seine Eigentümerin mit ihren Tabellen- und Zeilenrechten (Nr. 51).
  * - `select` friert die Treffer mit ihrer Version ein (genau gezählt, auch bei Nachfilter); `preview` hält die Instanz an
  *   („wartet“), bis die Person bestätigt (ProcessService::confirm()).
  * - `foreach` läuft je Treffer in **einer** Transaktion auf beiden Verbindungen; die Zeile in process_steps entsteht in
@@ -68,7 +70,11 @@ final class ProcessRunner
         $moment = CarbonImmutable::parse($instance->started_at ?? now());
         $budget = ProcessBudget::fromLimits((array) $instance->limits, self::usage($instance));
         $user = auth()->user();
-        $context = CommandContext::forDeclaredEffect($user instanceof User ? $user : null, (int) $instance->app_id, $version->approvedEffect(), $instance->run(), $moment, $budget);
+        $user = $user instanceof User ? $user : null;
+        // Persönlicher Lauf (Nr. 51): als seine Eigentümerin mit ihren Rechten (die Arbeit läuft als sie, Nr. 19).
+        $context = $instance->isPersonal()
+            ? CommandContext::forPersonal($user, (int) $instance->app_id, $instance->run(), $moment, $budget)
+            : CommandContext::forDeclaredEffect($user, (int) $instance->app_id, $version->approvedEffect(), $instance->run(), $moment, $budget);
         $scope = $this->scope($instance, $document);
         $steps = array_values((array) ($document['steps'] ?? []));
         $position = (array) $instance->position;
@@ -140,12 +146,12 @@ final class ProcessRunner
 
         $table = $this->table((string) $block['table']);
         $where = trim((string) ($block['where'] ?? ''));
+        $personal = $instance->isPersonal();
 
         try {
-            $selection = $where === '' ? null : $this->expressions->selection($table, $where, $scope, $moment);
-            $model = DynamicRecord::forTable($table);
-            // Ohne Person (deklarierte Wirkung): die ganze Grundtabelle; SelectionQuery tut dasselbe mit Auswahl.
-            $query = $selection === null ? $model->newQuery()->withoutRowAccess() : $this->selections->query($selection);
+            $selection = $where === '' ? null : $this->expressions->selection($table, $where, $scope, $moment, $personal);
+            // Deklarierte Wirkung: die ganze Grundtabelle; persönlich: was die Eigentümerin sieht. SelectionQuery ebenso.
+            $query = $selection === null ? $this->records($table, $personal) : $this->selections->query($selection);
         } catch (FormulaException $e) {
             throw new BusinessRuleException($e->getMessage(), 'processes.invalid_selection', previous: $e);
         }
@@ -154,7 +160,7 @@ final class ProcessRunner
             $query->orderBy(ltrim((string) $order, '-'), str_starts_with((string) $order, '-') ? 'desc' : 'asc');
         }
 
-        $query->orderBy($model->getKeyName());
+        $query->orderBy($query->getModel()->getKeyName());
         $max = BulkRecordsWork::max();
         $hits = [];
         $masters = [];
@@ -229,7 +235,7 @@ final class ProcessRunner
 
             try {
                 $this->writer->batch(function () use ($instance, $block, $scope, $context, $table, $key, $hits, $id, $next, $budget, $started): void {
-                    $record = DynamicRecord::forTable($table)->newQuery()->withoutRowAccess()->find($key)
+                    $record = $this->records($table, $instance->isPersonal())->find($key)
                         ?? throw new BusinessRuleException(__('processes.errors.hit_missing'), 'processes.hit_missing');
 
                     if (RecordVersion::of($record) !== $hits[$key]) {
@@ -449,6 +455,21 @@ final class ProcessRunner
         $table = $this->lookup->byName($name) ?? throw new BusinessRuleException(__('commands.errors.unknown_table', ['table' => $name]), 'commands.unknown_table');
 
         return $table->loadMissing('fields');
+    }
+
+    /**
+     * Datensätze einer Tabelle für den Lauf: mit deklarierter Wirkung ohne Zeilenrechte (nur deklarierte Tabellen, Nr. 49),
+     * persönlich mit den Zeilenrechten der Eigentümerin (Nr. 51).
+     *
+     * @return Builder<DynamicRecord>
+     */
+    private function records(CustomTable $table, bool $personal): Builder
+    {
+        if ($personal) {
+            return DynamicRecord::forTable($table)->newQuery();
+        }
+
+        return DynamicRecord::forTable($table)->newQuery()->withoutRowAccess();
     }
 
     /**

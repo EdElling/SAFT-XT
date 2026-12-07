@@ -28,6 +28,7 @@ final class ProcessService
 {
     public function __construct(
         private readonly ProcessApproval $approval,
+        private readonly ProcessValidator $validator,
         private readonly ProcessExpressions $expressions,
         private readonly WorkService $work,
     ) {}
@@ -44,19 +45,20 @@ final class ProcessService
             throw new AuthorizationException(__('processes.errors.start'));
         }
 
-        if ($definition->owner_id !== null) {
-            throw new BusinessRuleException(__('processes.errors.personal_later'), 'processes.personal_later');
-        }
-
         $version = $definition->currentVersion();
 
         if (! $definition->is_active || $version === null) {
             throw new BusinessRuleException(__('processes.errors.inactive', ['name' => $definition->displayName()]), 'processes.inactive');
         }
 
-        $problem = $this->approval->problem($version);
+        // Persönlicher Lauf (Nr. 51): keine Freigabe, aber bei jedem Start gültig nach den Regeln für persönliche Läufe.
+        if ($definition->isPersonal()) {
+            $validation = $this->validator->validate($version->document(), $definition->app_id, personal: true);
 
-        if ($problem !== null) {
+            if (! $validation->ok()) {
+                throw new BusinessRuleException(__('processes.errors.invalid_definition', ['message' => $validation->errors[0]['path'].': '.$validation->errors[0]['message']]), 'processes.invalid_definition');
+            }
+        } elseif (($problem = $this->approval->problem($version)) !== null) {
             $this->approval->invalidate($definition, $problem);
 
             throw new BusinessRuleException(__('processes.errors.approval_invalid', ['reason' => __('processes.approval.'.$problem)]), 'processes.approval_invalid');
@@ -147,10 +149,18 @@ final class ProcessService
         return $this->drive($instance, $user);
     }
 
-    /** @throws AuthorizationException */
+    /**
+     * Abbrechen: wer steuern darf und, auch bei persönlichen Läufen, wer die Läufe der App verwaltet; die Eigentümerin
+     * erfährt, wer ihren Lauf abgebrochen hat.
+     *
+     * @throws AuthorizationException
+     */
     public function cancel(ProcessInstance $instance, User $user): ProcessInstance
     {
-        $this->authorizeControl($instance, $user);
+        if (! $user->can('cancel', $instance)) {
+            throw new AuthorizationException(__('processes.errors.control'));
+        }
+
         $instance->refresh();
 
         if (! $instance->isOpen()) {
@@ -164,7 +174,29 @@ final class ProcessService
             $this->work->cancel($item);
         }
 
+        $definition = $instance->process_definition;
+
+        if ($definition !== null && $definition->isPersonal()) {
+            ProcessNotices::interventionToOwner($definition, $user, 'cancelled');
+        }
+
         return $instance->refresh();
+    }
+
+    /**
+     * Persönlichen Lauf abschalten (Eigentümerin oder Verwaltung der App): inaktiv; die Eigentümerin
+     * erfährt, wer ihn abgeschaltet hat.
+     *
+     * @throws AuthorizationException
+     */
+    public function deactivate(ProcessDefinition $definition, User $user): void
+    {
+        if (! $user->can('deactivate', $definition)) {
+            throw new AuthorizationException(__('processes.errors.manage'));
+        }
+
+        $definition->update(['is_active' => false]);
+        ProcessNotices::interventionToOwner($definition, $user, 'deactivated');
     }
 
     /** Startende Person oder wer die Läufe der App verwaltet (ProcessInstancePolicy). */

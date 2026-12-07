@@ -17,6 +17,7 @@ return [
         'login_failed' => 'sign-in failed',
         'logout' => 'sign-out',
         'exported' => 'exported',
+        'copied' => 'copied',
         'imported' => 'imported',
         'role_simulation_started' => 'View as role started',
         'role_simulation_stopped' => 'View as role ended',

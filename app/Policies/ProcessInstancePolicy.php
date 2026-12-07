@@ -19,9 +19,23 @@ class ProcessInstancePolicy
         return $instance->user_id === $user->id || ProcessPermissions::canManage($user, $instance->app_id);
     }
 
+    /**
+     * Steuern (Vorschau bestätigen, fortsetzen): die startende Person oder wer verwaltet; bei einem persönlichen Lauf nur
+     * die Eigentümerin, weil das Stück danach als sie läuft (Entscheid 5 zu P1b.1).
+     */
     public function update(User $user, ProcessInstance $instance): bool
     {
+        if ($instance->isPersonal()) {
+            return $instance->process_definition?->owner_id === $user->id;
+        }
+
         return $this->view($user, $instance);
+    }
+
+    /** Abbrechen: wer steuern darf und, auch bei persönlichen Läufen, wer die Läufe der App verwaltet. */
+    public function cancel(User $user, ProcessInstance $instance): bool
+    {
+        return $this->update($user, $instance) || ProcessPermissions::canManage($user, $instance->app_id);
     }
 
     /**
@@ -30,8 +44,8 @@ class ProcessInstancePolicy
      */
     public function undo(User $user, ProcessInstance $instance): bool
     {
-        $owner = $instance->process_definition?->owner_id;
+        $definition = $instance->process_definition;
 
-        return $owner === null ? $this->update($user, $instance) : $owner === $user->id;
+        return $definition !== null && $definition->isPersonal() ? ProcessPermissions::owns($user, $definition) : $this->update($user, $instance);
     }
 }

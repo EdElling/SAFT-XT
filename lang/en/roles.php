@@ -41,6 +41,7 @@ return [
         'import' => 'import',
         'assistant' => 'use assistant',
         'manage' => 'manage',
+        'own' => 'own automations',
         'generate' => 'generate',
         'send' => 'send',
         'install' => 'install',

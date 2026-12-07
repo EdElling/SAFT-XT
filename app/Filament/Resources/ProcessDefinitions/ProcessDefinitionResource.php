@@ -59,11 +59,14 @@ class ProcessDefinitionResource extends Resource
         return $record instanceof ProcessDefinition ? $record->displayName() : '';
     }
 
-    /** Definitionen der Apps, deren Läufe die Person verwaltet, und die aktiven, die sie starten darf (Nr. 60). */
+    /**
+     * Definitionen der Apps, deren Läufe die Person verwaltet (auch persönliche), die aktiven, die sie starten darf
+     * (Nr. 60), und ihre eigenen persönlichen (Nr. 51).
+     */
     public static function getEloquentQuery(): Builder
     {
         $user = auth()->user();
-        $query = parent::getEloquentQuery()->whereNull('owner_id')->with('app');
+        $query = parent::getEloquentQuery()->with(['app', 'owner']);
 
         return $user instanceof User ? ProcessPermissions::scope($query, $user) : $query->whereKey([]);
     }

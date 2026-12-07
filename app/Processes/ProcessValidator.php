@@ -67,10 +67,17 @@ final class ProcessValidator
         private readonly SelectionAnalyzer $selections,
     ) {}
 
-    /** @param  array<string, mixed>  $document */
-    public function validate(array $document, int $appId): ProcessValidation
+    private bool $personal = false;
+
+    /**
+     * @param  array<string, mixed>  $document
+     * @param  bool  $personal  persönlicher Lauf (Nr. 51): ohne deklarierte Wirkung, Mitteilungen nur an die
+     *                          Eigentümerin, Höchstzahl Datensätze ist Pflicht
+     */
+    public function validate(array $document, int $appId, bool $personal = false): ProcessValidation
     {
         $this->result = new ProcessValidation;
+        $this->personal = $personal;
         $this->appId = $appId;
         $this->moment = CarbonImmutable::now();
         $this->ids = [];
@@ -108,6 +115,10 @@ final class ProcessValidator
         $this->params($document['params'] ?? [], $scope);
         $this->limits($document['limits'] ?? []);
 
+        if ($personal && ! isset(((array) ($document['limits'] ?? []))['max_records'])) {
+            $this->error('limits.max_records', 'personal_limit', []);
+        }
+
         if (! is_array($document['steps'] ?? null) || ! array_is_list($document['steps']) || $document['steps'] === []) {
             $this->error('steps', 'steps', []);
         } else {
@@ -122,7 +133,10 @@ final class ProcessValidator
             }
         }
 
-        $this->effect($document['effect'] ?? []);
+        // Ein persönlicher Lauf handelt mit den Rechten seiner Eigentümerin, nicht mit einer Deklaration.
+        if (! $personal) {
+            $this->effect($document['effect'] ?? []);
+        }
 
         if ($this->selectTable !== null && ! $this->deletesHits && array_intersect($this->selectFields, $this->markedFields) === []) {
             $this->result->warning('steps', 'processes.no_marker', __('processes.validation.no_marker'));
@@ -461,6 +475,9 @@ final class ProcessValidator
 
         if (! is_array($to) || array_diff(array_keys($to), ['starter', 'role', 'user']) !== [] || $to === []) {
             $this->error($at.'.to', 'notify_to', []);
+        } elseif ($this->personal && $to !== ['starter' => true]) {
+            // Mitteilungen nach aussen nur bis zur Obergrenze je App, Vorgabe 0 (Nr. 51): nur an die Eigentümerin.
+            $this->error($at.'.to', 'personal_notify', []);
         } else {
             if (isset($to['role']) && ! Role::query()->where('name', $to['role'])->where(fn ($q) => $q->where('app_id', $this->appId)->orWhereNull('app_id'))->exists()) {
                 $this->error($at.'.to.role', 'unknown_role', ['role' => (string) $to['role']]);

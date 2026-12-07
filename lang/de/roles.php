@@ -41,6 +41,7 @@ return [
         'import' => 'importieren',
         'assistant' => 'Assistent nutzen',
         'manage' => 'verwalten',
+        'own' => 'eigene Automatisierungen',
         'generate' => 'erzeugen',
         'send' => 'versenden',
         'install' => 'installieren',

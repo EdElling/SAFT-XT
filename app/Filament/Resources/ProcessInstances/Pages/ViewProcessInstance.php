@@ -53,9 +53,9 @@ class ViewProcessInstance extends ViewRecord
     public function infolist(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
-            Livewire::make(ProcessInstanceMonitor::class, fn (ProcessInstance $record): array => ['instanceId' => $record->id])->key('process-monitor'),
+            Livewire::make(ProcessInstanceMonitor::class, fn (ProcessInstance $record): array => ['instanceId' => $record->id])->key(fn (ProcessInstance $record): string => 'process-monitor-'.$record->id),
             Section::make(__('processes.ui.sections.protocol'))->schema([
-                Livewire::make(ProcessStepsTable::class, fn (ProcessInstance $record): array => ['instanceId' => $record->id])->key('process-steps'),
+                Livewire::make(ProcessStepsTable::class, fn (ProcessInstance $record): array => ['instanceId' => $record->id])->key(fn (ProcessInstance $record): string => 'process-steps-'.$record->id),
             ]),
             Section::make(__('processes.ui.sections.details'))->columns(2)->collapsible()->schema([
                 TextEntry::make('user.name')->label(__('processes.ui.fields.user'))->placeholder('–'),

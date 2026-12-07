@@ -17,6 +17,7 @@ return [
         'login_failed' => 'échec de connexion',
         'logout' => 'déconnexion',
         'exported' => 'exporté',
+        'copied' => 'copié',
         'imported' => 'importé',
         'role_simulation_started' => 'Affichage en tant que rôle démarré',
         'role_simulation_stopped' => 'Affichage en tant que rôle terminé',

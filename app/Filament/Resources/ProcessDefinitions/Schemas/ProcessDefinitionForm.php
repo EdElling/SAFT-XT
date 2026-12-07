@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\ProcessDefinitions\Schemas;
 
 use App\DynamicData\CustomTableLookup;
+use App\Filament\Resources\ProcessDefinitions\Pages\CreateProcessDefinition;
 use App\Filament\Support\AppSelect;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\ProcessDefinition;
@@ -19,6 +20,7 @@ use Filament\Forms\Components\CodeEditor;
 use Filament\Forms\Components\CodeEditor\Enums\Language;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
@@ -40,8 +42,14 @@ class ProcessDefinitionForm
     {
         return $schema->columns(1)->components([
             Section::make(__('processes.ui.sections.definition'))->columns(2)->schema([
-                AppSelect::make(permission: ProcessPermissions::MANAGE)->disabledOn('edit')->dehydrated(fn (string $operation): bool => $operation === 'create'),
+                AppSelect::make(permission: ProcessPermissions::MANAGE)
+                    // Persönlicher Lauf: die Apps mit *Eigene Automatisierungen* (Nr. 51).
+                    ->options(static fn (mixed $livewire, ?ProcessDefinition $record): array => AppSelect::options(self::permission($livewire, $record)))
+                    ->default(static fn (mixed $livewire): ?int => AppSelect::defaultId(self::permission($livewire, null)))
+                    ->disabledOn('edit')->dehydrated(fn (string $operation): bool => $operation === 'create'),
                 TextInput::make('key')
+                    // Persönlicher Lauf: Schlüssel aus dem Namen (PersonalProcesses::freeKey()).
+                    ->hidden(static fn (mixed $livewire, ?ProcessDefinition $record): bool => self::isPersonal($livewire, $record))
                     ->label(__('processes.ui.fields.key'))
                     ->helperText(__('processes.ui.fields.key_help'))
                     ->required()
@@ -56,7 +64,7 @@ class ProcessDefinitionForm
                 ])->columnSpanFull(),
                 Toggle::make('is_active')
                     ->label(__('processes.ui.fields.is_active'))
-                    ->helperText(__('processes.ui.fields.is_active_help'))
+                    ->helperText(static fn (mixed $livewire, ?ProcessDefinition $record): string => __(self::isPersonal($livewire, $record) ? 'processes.ui.fields.is_active_help_personal' : 'processes.ui.fields.is_active_help'))
                     // Aktiv geht nur mit freigegebener Version; die Freigabe schaltet selbst ein.
                     ->disabled(static fn (?ProcessDefinition $record): bool => $record?->current_version === null)
                     ->default(false),
@@ -75,29 +83,59 @@ class ProcessDefinitionForm
                     }),
             ]),
             Section::make(__('processes.ui.sections.check'))->schema([
-                View::make('filament.processes.check')->viewData(static fn (Get $get, ?ProcessDefinition $record): array => self::check($get('document'), $record === null ? $get('app_id') : $record->app_id)),
+                View::make('filament.processes.check')->viewData(static fn (Get $get, mixed $livewire, ?ProcessDefinition $record): array => self::check($get('document'), $record === null ? $get('app_id') : $record->app_id, self::isPersonal($livewire, $record))),
             ]),
             Section::make(__('processes.ui.sections.summary'))->schema([
                 View::make('filament.processes.summary')->viewData(static fn (Get $get): array => ['lines' => self::summary($get('document'), $get('description'))]),
             ]),
-            Section::make(__('processes.ui.sections.effect'))->schema([
-                Text::make(__('processes.ui.effect_help'))->color('gray'),
-                View::make('filament.processes.effect')->viewData(static fn (Get $get): array => ['entries' => self::effect($get('document'))]),
-            ]),
+            Section::make(__('processes.ui.sections.effect'))
+                // Ein persönlicher Lauf handelt mit den Rechten seiner Eigentümerin, ohne Deklaration.
+                ->hidden(static fn (mixed $livewire, ?ProcessDefinition $record): bool => self::isPersonal($livewire, $record))
+                ->schema([
+                    Text::make(__('processes.ui.effect_help'))->color('gray'),
+                    View::make('filament.processes.effect')->viewData(static fn (Get $get): array => ['entries' => self::effect($get('document'))]),
+                ]),
         ]);
     }
 
-    /** Leeres Gerüst beim Anlegen. */
-    public static function template(): string
+    /** Leeres Gerüst beim Anlegen; persönlich ohne Wirkung, mit der Pflichtgrenze für Datensätze. */
+    public static function template(bool $personal = false): string
     {
         return self::encode([
             'format' => ProcessFormat::FORMAT,
             'kind' => ProcessFormat::RUN,
             'trigger' => ['on' => 'manual'],
             'params' => [],
-            'effect' => [],
+            ...($personal ? ['limits' => ['max_records' => 100]] : ['effect' => []]),
             'steps' => [],
         ]);
+    }
+
+    /** Persönlicher Lauf: bestehender mit Eigentümerin, oder Anlegen mit ?personal=1. */
+    public static function isPersonal(mixed $livewire, ?ProcessDefinition $record): bool
+    {
+        return $record !== null ? $record->isPersonal() : ($livewire instanceof CreateProcessDefinition && $livewire->personal);
+    }
+
+    private static function permission(mixed $livewire, ?ProcessDefinition $record): string
+    {
+        return self::isPersonal($livewire, $record) ? ProcessPermissions::OWN : ProcessPermissions::MANAGE;
+    }
+
+    /** Nach dem Speichern eines persönlichen Laufs: gilt die neueste Version, oder bleibt sie ungültiger Entwurf? */
+    public static function notifyPersonalSave(ProcessDefinition $definition): void
+    {
+        $latest = $definition->latestVersion();
+
+        if ($latest === null || $definition->current_version === $latest->version) {
+            return;
+        }
+
+        Notification::make()->warning()->persistent()
+            ->title($definition->current_version === null
+                ? __('processes.ui.personal.saved_draft')
+                : __('processes.ui.personal.saved_invalid', ['version' => $definition->current_version]))
+            ->send();
     }
 
     /** @param  array<string, mixed>  $document */
@@ -129,7 +167,7 @@ class ProcessDefinitionForm
      *
      * @return array{json: string|null, errors: list<array{path: string, code: string, message: string}>, warnings: list<array{path: string, code: string, message: string}>, app: bool}
      */
-    public static function check(mixed $json, mixed $appId): array
+    public static function check(mixed $json, mixed $appId, bool $personal = false): array
     {
         $decoded = self::decode($json);
 
@@ -137,7 +175,7 @@ class ProcessDefinitionForm
             return ['json' => $decoded['error'], 'errors' => [], 'warnings' => [], 'app' => is_numeric($appId)];
         }
 
-        $validation = app(ProcessValidator::class)->validate($decoded['document'], (int) $appId);
+        $validation = app(ProcessValidator::class)->validate($decoded['document'], (int) $appId, $personal);
 
         return ['json' => null, 'errors' => $validation->errors, 'warnings' => $validation->warnings, 'app' => true];
     }
@@ -184,6 +222,12 @@ class ProcessDefinitionForm
 
         if ($record === null || $latest === null) {
             return __('processes.ui.versions.new');
+        }
+
+        if ($record->isPersonal()) {
+            $current = $record->current_version === null ? __('processes.ui.versions.personal_none') : __('processes.ui.versions.personal_current', ['version' => $record->current_version]);
+
+            return $record->current_version === $latest->version ? $current : $current.' · '.__('processes.ui.versions.personal_invalid', ['version' => $latest->version]);
         }
 
         $approved = $record->current_version === null ? __('processes.ui.versions.none') : __('processes.ui.versions.approved', ['version' => $record->current_version]);

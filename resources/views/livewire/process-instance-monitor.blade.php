@@ -6,7 +6,7 @@
             <x-filament::badge :color="$color" style="display: inline-flex;" data-process-status>{{ __('processes.status.'.$instance->status) }}</x-filament::badge>
         </x-slot>
 
-        @if ($canControl && $instance->isOpen())
+        @if ($canCancel && $instance->isOpen())
             <x-slot name="afterHeader">
                 <div style="display: flex; gap: .5rem;">
                     @if ($canResume)

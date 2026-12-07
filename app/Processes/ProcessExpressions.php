@@ -47,9 +47,9 @@ final class ProcessExpressions
      *
      * @throws FormulaException
      */
-    public function selection(CustomTable $table, string $where, ProcessScope $scope, CarbonImmutable $moment): Selection
+    public function selection(CustomTable $table, string $where, ProcessScope $scope, CarbonImmutable $moment, bool $asPerson = false): Selection
     {
-        $selection = $this->selections->analyze($table, $where, false, $moment, $scope->bind(...));
+        $selection = $this->selections->analyze($table, $where, $asPerson, $moment, $scope->bind(...));
 
         foreach ($selection->post as $ast) {
             self::assertNoMasters($ast);

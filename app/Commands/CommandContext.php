@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 /**
  * Wer einen Befehl ausführt und woher der Aufruf kommt (ARCHITECTURE Nr. 47, 49, 56). Zwei Akteure:
  *
- * - **die Person** (ad hoc, Plugins, später der Assistent): ihre Tabellen- und Zeilenrechte
+ * - **die Person** (ad hoc, Plugins, Assistent, persönliche Läufe als ihre Eigentümerin): ihre Tabellen- und Zeilenrechte
  * - **die deklarierte Wirkung** einer freigegebenen Definition ($effect): Befehle prüfen gegen die Deklaration, nicht
  *   gegen die Person, die startet; nur der ProcessRunner erzeugt diesen Akteur (Architekturtest)
  *
@@ -58,6 +58,15 @@ final readonly class CommandContext
     public static function forDeclaredEffect(?User $user, int $appId, DeclaredEffect $effect, string $run, CarbonImmutable $moment, ProcessBudget $budget, bool $trial = false): self
     {
         return new self($user, $appId, self::ORIGIN_PROCESS, $moment, $effect, $run, $trial, $budget);
+    }
+
+    /**
+     * Schritt eines persönlichen Laufs (Nr. 51): handelt als die Eigentümerin mit ihren Tabellen- und Zeilenrechten, mit
+     * Kennung und Grenzen der Instanz.
+     */
+    public static function forPersonal(?User $owner, int $appId, string $run, CarbonImmutable $moment, ProcessBudget $budget): self
+    {
+        return new self($owner, $appId, self::ORIGIN_PROCESS, $moment, null, $run, false, $budget);
     }
 
     /** Handelt die deklarierte Wirkung statt der Person? */

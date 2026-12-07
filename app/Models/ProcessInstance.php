@@ -54,6 +54,12 @@ class ProcessInstance extends BaseProcessInstance
         return $this->belongsTo(User::class, 'undone_by');
     }
 
+    /** Instanz eines persönlichen Laufs: handelt als dessen Eigentümerin (Nr. 51). */
+    public function isPersonal(): bool
+    {
+        return $this->process_definition?->owner_id !== null;
+    }
+
     public function run(): string
     {
         return ProcessFormat::run($this->uuid);

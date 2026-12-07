@@ -16,7 +16,9 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 /** Liste „Läufe“: Name, aktiv, Versionen, letzte Instanz; Starten, Bearbeiten (verwalten), Löschen. */
 class ProcessDefinitionsTable
@@ -33,7 +35,9 @@ class ProcessDefinitionsTable
                 TextColumn::make('name')
                     ->label(__('processes.ui.fields.name'))
                     ->state(static fn (ProcessDefinition $record): string => $record->displayName())
-                    ->description(static fn (ProcessDefinition $record): string => (string) $record->key)
+                    ->description(static fn (ProcessDefinition $record): string => $record->isPersonal()
+                        ? __('processes.ui.personal.badge', ['user' => $record->owner->name ?? '–'])
+                        : (string) $record->key)
                     ->searchable(['key'])
                     ->wrap(),
                 IconColumn::make('is_active')->label(__('processes.ui.fields.is_active'))->boolean(),
@@ -68,6 +72,16 @@ class ProcessDefinitionsTable
                     })
                     ->placeholder('–'),
                 AppFilter::column(),
+            ])
+            ->filters([
+                TernaryFilter::make('personal')
+                    ->label(__('processes.ui.personal.filter'))
+                    ->trueLabel(__('processes.ui.personal.only'))
+                    ->falseLabel(__('processes.ui.personal.shared'))
+                    ->queries(
+                        true: static fn (Builder $query): Builder => $query->whereNotNull('owner_id'),
+                        false: static fn (Builder $query): Builder => $query->whereNull('owner_id'),
+                    ),
             ])
             ->recordActions(RowIcons::of([
                 StartProcessAction::make()->iconButton(),

@@ -17,6 +17,7 @@ return [
         'login_failed' => 'accesso non riuscito',
         'logout' => 'disconnessione',
         'exported' => 'esportato',
+        'copied' => 'copiato',
         'imported' => 'importato',
         'role_simulation_started' => 'Visualizzazione come ruolo avviata',
         'role_simulation_stopped' => 'Visualizzazione come ruolo terminata',

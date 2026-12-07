@@ -17,6 +17,7 @@ return [
         'login_failed' => 'Anmeldung fehlgeschlagen',
         'logout' => 'Abmeldung',
         'exported' => 'exportiert',
+        'copied' => 'kopiert',
         'imported' => 'importiert',
         'role_simulation_started' => 'Ansicht als Rolle gestartet',
         'role_simulation_stopped' => 'Ansicht als Rolle beendet',

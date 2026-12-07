@@ -73,11 +73,17 @@ final readonly class ProcessUndo implements UndoSource
         return $items;
     }
 
-    /** Lauf für alle: nur Datensätze, die dieser Lauf geschrieben hat (items()), ohne Zeilenrechte (Nr. 49, 50). */
+    /**
+     * Lauf für alle: nur Datensätze, die dieser Lauf geschrieben hat (items()), ohne Zeilenrechte (Nr. 49, 50);
+     * persönlicher Lauf: mit den Zeilenrechten der Eigentümerin, die zurücknimmt (Nr. 51).
+     */
     public function load(CustomTable $table, array $ids): Collection
     {
-        return DynamicRecord::forTable($table)->newQuery()->withoutRowAccess()->withTrashed()->whereKey($ids)->get()
-            ->keyBy(static fn (DynamicRecord $record): int|string => $record->getKey());
+        $query = $this->declared()
+            ? DynamicRecord::forTable($table)->newQuery()->withoutRowAccess()
+            : DynamicRecord::forTable($table)->newQuery();
+
+        return $query->withTrashed()->whereKey($ids)->get()->keyBy(static fn (DynamicRecord $record): int|string => $record->getKey());
     }
 
     public function assess(CustomTable $table, ?DynamicRecord $record, ?array $logged): array

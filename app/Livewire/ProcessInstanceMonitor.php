@@ -110,6 +110,7 @@ class ProcessInstanceMonitor extends Component
             'instance' => $instance,
             'color' => ProcessDefinitionsTable::color($instance->status),
             'canControl' => $canControl,
+            'canCancel' => $user instanceof User && $user->can('cancel', $instance),
             'canResume' => $canControl && $instance->status === ProcessInstance::PAUSED && ! $instance->stoppedByLimit(),
             'limitPaused' => $instance->stoppedByLimit(),
             'workId' => $instance->work_item_id,

@@ -10,6 +10,7 @@ use App\Models\Concerns\HasAuditLog;
 use App\Models\Concerns\HasStableKey;
 use App\Models\Concerns\HasTranslatedAttributes;
 use App\Processes\ProcessPermissions;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -46,6 +47,18 @@ class ProcessDefinition extends BaseProcessDefinition
     public function displayName(): string
     {
         return (string) $this->getTranslation('name', app()->getLocale());
+    }
+
+    /** Persönlicher Lauf: gehört einer Person und läuft als sie (Nr. 51). */
+    public function isPersonal(): bool
+    {
+        return $this->owner_id !== null;
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'owner_id');
     }
 
     public function runPermission(): string

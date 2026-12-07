@@ -6,11 +6,13 @@ namespace App\Filament\Resources\ProcessDefinitions\Pages;
 
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\ProcessDefinitions\Actions\ApproveVersionAction;
+use App\Filament\Resources\ProcessDefinitions\Actions\CopyProcessAction;
 use App\Filament\Resources\ProcessDefinitions\Actions\StartProcessAction;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Models\ProcessDefinition;
 use App\Models\User;
+use App\Processes\PersonalProcesses;
 use App\Support\Translations;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
@@ -29,7 +31,7 @@ class EditProcessDefinition extends EditRecord
 
     protected function getHeaderActions(): array
     {
-        return [ApproveVersionAction::make(), StartProcessAction::make(), DeleteAction::make()];
+        return [ApproveVersionAction::make(), StartProcessAction::make(), CopyProcessAction::make(), DeleteAction::make()];
     }
 
     /** @param  array<string, mixed>  $data */
@@ -50,6 +52,23 @@ class EditProcessDefinition extends EditRecord
         unset($data['document'], $data['app_id'], $data['key']);
         $data['name'] = Translations::clean($data['name'] ?? null, 120);
         $data['description'] = Translations::clean($data['description'] ?? null, 2000) ?: null;
+
+        if ($record->isPersonal()) {
+            // Persönlicher Lauf (Nr. 51): eine gültige Version gilt sofort; aktiv nur mit geltender Version.
+            DB::transaction(static function () use ($record, $data, $document, $user): void {
+                $record->fill($data);
+                $record->save();
+                app(PersonalProcesses::class)->save($record, $document, $user);
+                $record->refresh();
+
+                if ($record->is_active && $record->current_version === null) {
+                    $record->update(['is_active' => false]);
+                }
+            });
+            ProcessDefinitionForm::notifyPersonalSave($record);
+
+            return $record;
+        }
 
         DB::transaction(static function () use ($record, $data, $document, $user): void {
             $record->fill($data);

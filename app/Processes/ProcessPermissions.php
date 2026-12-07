@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Processes;
 
 use App\Apps\AppPermissions;
+use App\Auth\RoleSimulation;
 use App\Models\ProcessDefinition;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,15 +21,53 @@ final class ProcessPermissions
 {
     public const string MANAGE = 'processes.manage';
 
+    /** *Eigene Automatisierungen*: persönliche Läufe (Nr. 51). */
+    public const string OWN = 'processes.own';
+
     public static function canManage(User $user, ?int $appId): bool
     {
         return AppPermissions::can($user, self::MANAGE, $appId);
     }
 
-    /** Starten: Recht je Definition oder verwalten, in der App der Definition. */
+    public static function canOwn(User $user, ?int $appId): bool
+    {
+        return AppPermissions::can($user, self::OWN, $appId);
+    }
+
+    /**
+     * Ist die Person Eigentümerin des persönlichen Laufs und darf sie ihn jetzt nutzen: Konto aktiv, Recht *Eigene
+     * Automatisierungen* in der App, keine „Ansicht als Rolle“ (dann besitzt niemand etwas, wie bei Auswertungen).
+     */
+    public static function owns(User $user, ProcessDefinition $definition): bool
+    {
+        return $definition->owner_id !== null && $definition->owner_id === $user->id && $user->is_active
+            && ! app(RoleSimulation::class)->isActive() && self::canOwn($user, $definition->app_id);
+    }
+
+    /**
+     * Starten: Lauf für alle mit dem Recht je Definition oder verwalten; persönlicher Lauf nur seine Eigentümerin (Nr. 51),
+     * auch nicht wer die Läufe der App verwaltet.
+     */
     public static function canStart(User $user, ProcessDefinition $definition): bool
     {
+        if ($definition->isPersonal()) {
+            return self::owns($user, $definition);
+        }
+
         return self::canManage($user, $definition->app_id) || AppPermissions::can($user, $definition->runPermission(), $definition->app_id);
+    }
+
+    /**
+     * Sehen: Lauf für alle wer ihn starten darf; persönlicher Lauf die Eigentümerin und, für Support und um ihn
+     * anzuhalten, wer die Läufe der App verwaltet (Entscheid 5 zu P1b.1).
+     */
+    public static function canView(User $user, ProcessDefinition $definition): bool
+    {
+        if ($definition->isPersonal()) {
+            return $definition->owner_id === $user->id || self::canManage($user, $definition->app_id);
+        }
+
+        return self::canStart($user, $definition);
     }
 
     /**
@@ -45,13 +84,20 @@ final class ProcessPermissions
             ->values()->all();
     }
 
-    /** Sieht die Person die Liste „Läufe“: verwalten in einer App oder mindestens ein Lauf zum Starten. */
+    /**
+     * Sieht die Person die Liste „Läufe“: verwalten in einer App, *Eigene Automatisierungen*, eigene persönliche Läufe
+     * oder mindestens ein Lauf zum Starten.
+     */
     public static function seesList(User $user): bool
     {
-        return AppPermissions::anywhere($user, self::MANAGE) || self::startableIds($user) !== [];
+        return AppPermissions::anywhere($user, self::MANAGE) || AppPermissions::anywhere($user, self::OWN)
+            || ProcessDefinition::query()->where('owner_id', $user->id)->exists() || self::startableIds($user) !== [];
     }
 
-    /** Liste „Läufe“: alle Definitionen der Apps, deren Läufe die Person verwaltet, dazu die, die sie starten darf. */
+    /**
+     * Liste „Läufe“: alle Definitionen der Apps, deren Läufe die Person verwaltet (auch persönliche, Entscheid 5 zu
+     * P1b.1), dazu die Läufe für alle, die sie starten darf, und ihre eigenen persönlichen.
+     */
     public static function scope(Builder $query, User $user): Builder
     {
         if (AppPermissions::can($user, self::MANAGE, null)) {
@@ -62,11 +108,19 @@ final class ProcessPermissions
         $startable = self::startableIds($user);
 
         return $query->where(static fn (Builder $query): Builder => $query->whereIn($query->qualifyColumn('app_id'), $apps)
-            ->orWhereIn($query->qualifyColumn('id'), $startable));
+            ->orWhereIn($query->qualifyColumn('id'), $startable)
+            ->orWhere($query->qualifyColumn('owner_id'), $user->id));
     }
 
+    /** Persönliche Läufe haben kein Recht je Definition: Starten darf nur die Eigentümerin. */
     public static function sync(ProcessDefinition $definition): void
     {
+        if ($definition->isPersonal()) {
+            self::remove($definition);
+
+            return;
+        }
+
         $previous = $definition->getOriginal('key');
         $name = $definition->runPermission();
 

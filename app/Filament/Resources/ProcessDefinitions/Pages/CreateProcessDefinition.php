@@ -10,16 +10,19 @@ use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Models\ProcessDefinition;
 use App\Models\User;
+use App\Processes\PersonalProcesses;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessPermissions;
 use App\Support\Translations;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 
 /**
  * Lauf anlegen: Definition und Version 1 in einer Transaktion. Die App prüft der Server gegen *Prozesse: verwalten*
- * (Nr. 60), nicht nur die Auswahl im Formular.
+ * (Nr. 60), nicht nur die Auswahl im Formular. Mit ?personal=1 ein persönlicher Lauf (B-142 P1b.1, Nr. 51): App gegen
+ * *Eigene Automatisierungen*, Schlüssel aus dem Namen, gültige Version gilt sofort.
  */
 class CreateProcessDefinition extends CreateRecord
 {
@@ -27,9 +30,31 @@ class CreateProcessDefinition extends CreateRecord
 
     protected static string $resource = ProcessDefinitionResource::class;
 
+    /** Persönlicher Lauf (aus ?personal=1, danach fest). */
+    #[Locked]
+    public bool $personal = false;
+
+    public function mount(): void
+    {
+        $this->personal = request()->boolean('personal');
+        parent::mount();
+    }
+
+    /** Neuer Lauf für alle braucht *verwalten*, ein persönlicher *Eigene Automatisierungen* (statt Filaments „create“). */
+    protected function authorizeAccess(): void
+    {
+        $user = auth()->user();
+        abort_unless($user instanceof User && $user->can($this->personal ? 'createPersonal' : 'create', ProcessDefinition::class), 403);
+    }
+
+    public function getTitle(): string
+    {
+        return $this->personal ? __('processes.ui.actions.create_personal') : parent::getTitle();
+    }
+
     protected function afterFill(): void
     {
-        $this->form->fill([...$this->form->getRawState(), 'document' => ProcessDefinitionForm::template()]);
+        $this->form->fill([...$this->form->getRawState(), 'document' => ProcessDefinitionForm::template($this->personal)]);
     }
 
     /** @param  array<string, mixed>  $data */
@@ -38,9 +63,16 @@ class CreateProcessDefinition extends CreateRecord
         $user = auth()->user();
         abort_unless($user instanceof User, 403);
         $appId = is_numeric($data['app_id'] ?? null) ? (int) $data['app_id'] : null;
-        AppPermissions::authorizeStore($user, ProcessPermissions::MANAGE, $appId);
+        AppPermissions::authorizeStore($user, $this->personal ? ProcessPermissions::OWN : ProcessPermissions::MANAGE, $appId);
         abort_if($appId === null, 403);
         $document = (array) ProcessDefinitionForm::decode($data['document'] ?? null)['document'];
+
+        if ($this->personal) {
+            $definition = app(PersonalProcesses::class)->create($user, $appId, Translations::clean($data['name'] ?? null, 120), Translations::clean($data['description'] ?? null, 2000) ?: null, $document);
+            ProcessDefinitionForm::notifyPersonalSave($definition);
+
+            return $definition;
+        }
 
         return DB::transaction(static function () use ($data, $appId, $document, $user): ProcessDefinition {
             $definition = ProcessDefinition::query()->create([
