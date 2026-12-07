@@ -308,6 +308,11 @@ no. n".
 6. **The database is authoritative, the definition is generated** (B-107). `saft-app/1` and `saft-schema/1` are
    exports, not sources; updating runs through a change plan with three-way comparison and classification instead
    of overwriting. *Why:* no second truth; make destructive changes visible.
+   *Addendum (07.12.2026, B-217, EdElling/SAFT-XT-planung#167):* If an object of the package is missing by its key, the
+   plan matches by name (table, field, role of the app; menu by path). An unbound object of the same name is taken over
+   (step “adopt”: assign the key, data and references stay, differences as a conflict). If it does not fit (different
+   type, different target table, options against the data) or a table name belongs to another app, the plan is blocked
+   and nothing is run. Role names outside the app keep getting the prefix. Fresh installs unchanged.
 7. **Plugin API as a contract** (since the beginning). Guaranteed classes in the `ApiManifest`, contract test against
    `plugin-api.json`, own version number, required tables as a contract, plugins dormant when dependencies are
    missing. *Why:* plugins by external developers and AI agents must be able to rely on signatures.

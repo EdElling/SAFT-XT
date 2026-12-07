@@ -15,6 +15,11 @@ final class ChangeText
     {
         $head = __('apps.update.kind.'.$step->kind).' · '.$step->label;
 
+        // Gleichnamiges Objekt, das nicht passt (B-217): nur „schon vorhanden“, der Grund steht beim Schritt.
+        if ($step->action === ChangeStep::ADOPT && $step->blocked !== null) {
+            return $head.': '.__('apps.update.text.adopt_clash');
+        }
+
         if ($step->action !== ChangeStep::UPDATE || $step->changes === []) {
             return $head.': '.__('apps.update.text.'.$step->action);
         }

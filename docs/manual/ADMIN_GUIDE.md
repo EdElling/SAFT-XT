@@ -1881,6 +1881,15 @@ the state in SAFT stays. Tables and fields created in SAFT since the baseline an
 “Only in SAFT, stays unchanged” and are never removed. An app without a baseline (created here) can be updated as well;
 then every difference is a conflict.
 
+**Same name in SAFT:** If the package brings a table, field, role or menu entry that already exists in SAFT under the
+same name (created by hand, not from the package), the object is **taken over** (step “already exists in SAFT – take
+over”, safe, preselected): it receives the app’s key, data and references (row access, formulas, reports) stay. Further
+differences – such as label, required, choices or a role’s permissions – appear as a conflict; without a choice the
+state in SAFT stays. If a field of the same name does not fit (different type, link to another table, settings the data
+cannot take) or a table of the same name belongs to another app, the update is **blocked**: the plan names the reason
+under “Not possible”, nothing is run and nothing is backed up. Rename the field in SAFT and update again. If the name of
+a new role exists outside the app, it receives the app’s prefix, as when installing.
+
 The **preview** names versions, obstacles (e.g. file of another app, missing interface) and notes (e.g. no newer
 version) and lists the steps with their rating:
 

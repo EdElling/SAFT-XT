@@ -23,6 +23,7 @@
    - [In una tabella mancano «Nuovo record» e «Modifica».](#in-una-tabella-mancano-nuovo-record-e-modifica)
    - [Un’app è scomparsa dal selettore.](#unapp-è-scomparsa-dal-selettore)
    - [Non vedo l’assistente dati.](#non-vedo-lassistente-dati)
+   - [L’aggiornamento di un’app segnala che un campo esiste già.](#laggiornamento-di-unapp-segnala-che-un-campo-esiste-già)
 - [Record ed elenchi](#record-ed-elenchi)
    - [Sotto un ordine non compaiono righe.](#sotto-un-ordine-non-compaiono-righe)
    - [Non riesco a eliminare un record.](#non-riesco-a-eliminare-un-record)
@@ -152,6 +153,13 @@ Chiedi all’amministrazione.
 È voluto. Per le tabelle con dati personali (contrassegnate come *Dati personali* nella configurazione) il modello IA
 vede i piccoli conteggi solo in modo approssimativo, per sapere il meno possibile su singole persone. SAFT determina il
 numero esatto per te e lo mostra sulla scheda; con **Apri nella vista dati** vedi i record stessi.
+
+### L’aggiornamento di un’app segnala che un campo esiste già.
+
+Il campo è stato creato a mano in SAFT e il pacchetto ne porta uno con lo stesso nome. Se è compatibile (stesso tipo),
+il piano delle modifiche riprende il campo con i suoi dati e diritti sulle righe – passo «esiste già in SAFT –
+riprendere». Se figura sotto «Non possibile» (ad es. altro tipo), rinominate il campo nel designer di tabelle e
+riavviate «Aggiorna …»; fino ad allora non viene modificato nulla (manuale dell’amministratore, App).
 
 ## Record ed elenchi
 

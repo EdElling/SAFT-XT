@@ -74,7 +74,7 @@ final class ChangeExecutor
             throw new BusinessRuleException(implode(' ', $plan->blockers));
         }
 
-        $steps = array_values(array_filter($plan->steps, static fn (ChangeStep $s): bool => $s->selectable() && in_array($s->id, $selected, true)));
+        $steps = self::withAdoptions($plan, array_values(array_filter($plan->steps, static fn (ChangeStep $s): bool => $s->selectable() && in_array($s->id, $selected, true))));
 
         // Nichts gewählt: weder sichern noch einen neuen Ausgangsstand speichern.
         if ($steps === []) {
@@ -127,6 +127,14 @@ final class ChangeExecutor
     private function run(App $app, array $steps, User $user): void
     {
         $of = static fn (string $kind, string $action): array => array_values(array_filter($steps, static fn (ChangeStep $s): bool => $s->kind === $kind && $s->action === $action));
+
+        // 0. Gleichnamige Objekte in SAFT übernehmen (B-217): Schlüssel des Pakets zuordnen; Daten und Bezüge bleiben.
+        foreach (['table', 'field', 'role', 'menu'] as $kind) {
+            foreach ($of($kind, ChangeStep::ADOPT) as $step) {
+                $this->adopt($step);
+                $this->done[] = $step->label;
+            }
+        }
 
         // 1. App
         foreach ($of('app', ChangeStep::UPDATE) as $step) {
@@ -198,6 +206,47 @@ final class ChangeExecutor
                 $this->done[] = $step->label;
             }
         }
+    }
+
+    /**
+     * Schritte, die ein übernommenes Objekt voraussetzen (Konflikt desselben Objekts, Feld einer übernommenen Tabelle),
+     * nehmen das Übernehmen mit (B-217).
+     *
+     * @param  list<ChangeStep>  $steps
+     * @return list<ChangeStep>
+     */
+    private static function withAdoptions(ChangePlan $plan, array $steps): array
+    {
+        $adoptions = array_filter($plan->steps, static fn (ChangeStep $s): bool => $s->action === ChangeStep::ADOPT && $s->selectable());
+
+        do {
+            $added = false;
+
+            foreach ($adoptions as $adoption) {
+                $needed = ! in_array($adoption, $steps, true) && collect($steps)->contains(static fn (ChangeStep $s): bool => ($s->kind === $adoption->kind && $s->key === $adoption->key)
+                    || ($adoption->kind === 'table' && $s->table === $adoption->key));
+
+                if ($needed) {
+                    $steps[] = $adoption;
+                    $added = true;
+                }
+            }
+        } while ($added);
+
+        return $steps;
+    }
+
+    private function adopt(ChangeStep $step): void
+    {
+        $query = match ($step->kind) {
+            'table' => CustomTable::query(),
+            'field' => CustomField::query(),
+            'role' => Role::query(),
+            'menu' => Menu::query(),
+            default => throw new BusinessRuleException(__('apps.update.errors.nothing')),
+        };
+
+        $query->where('uuid', (string) $step->local)->firstOrFail()->forceFill(['uuid' => $step->key])->saveQuietly();
     }
 
     /** @param  list<ChangeStep>  $steps */

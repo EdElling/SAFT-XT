@@ -74,10 +74,22 @@ final class ChangePlanner
     /** @var list<string> Tabellen und Felder, die es nur in SAFT gibt (seit dem Ausgangsstand angelegt; bleiben) */
     private array $local = [];
 
+    /** @var list<string> Schlüssel lokaler Objekte, die ein Übernehmen-Schritt übernimmt (B-217; nicht entfernen) */
+    private array $adopted = [];
+
+    /** Gleichnamiges Objekt in SAFT passt nicht zum Paket (B-217): Das Aktualisieren ist gesperrt. */
+    private bool $clash = false;
+
+    /** Präfix der App (Namen neuer Rollen) */
+    private string $prefix = '';
+
     /** @param  array<string, mixed>  $target */
     public function plan(App $app, array $target, ?User $user = null): ChangePlan
     {
         $this->local = [];
+        $this->adopted = [];
+        $this->clash = false;
+        $this->prefix = (string) ($app->prefix ?? '');
         $blockers = array_slice($this->validator->errors($target), 0, 20);
 
         if ($blockers !== []) {
@@ -131,7 +143,7 @@ final class ChangePlanner
             ...$this->laterSteps($base, $current, $target),
         ];
 
-        return new ChangePlan($steps, $missing, $warnings, $target, $from !== '' ? $from : null, $baseline?->version, $base !== null, $requires, $this->local);
+        return new ChangePlan($steps, [...$missing, ...$this->clashBlockers()], $warnings, $target, $from !== '' ? $from : null, $baseline?->version, $base !== null, $requires, $this->local);
     }
 
     // --- App ---------------------------------------------------------------------------------------------------
@@ -163,12 +175,26 @@ final class ChangePlanner
         $bas = $base === null ? null : self::byKey($base);
         $cur = self::byKey($current);
         $tgt = self::byKey($target);
+        $named = array_column($current, null, 'name');
         $steps = [];
 
         foreach ($tgt as $key => $table) {
             $label = self::label($table);
 
             if (! isset($cur[$key])) {
+                // Gleichnamige Tabelle der App ohne Schlüssel des Pakets: übernehmen (B-217); sonst ist der Name vergeben.
+                if (($local = $this->unbound($named[(string) $table['name']] ?? null, $tgt)) !== null) {
+                    $steps = [...$steps, ...$this->adoptTable($key, $label, $table, $local)];
+
+                    continue;
+                }
+
+                if (($taken = $this->tableTaken((string) $table['name'])) !== null) {
+                    $steps[] = new ChangeStep('table:'.$key.':adopt', 'table', ChangeStep::ADOPT, $key, $label, conflict: true, target: $table, blocked: $taken);
+
+                    continue;
+                }
+
                 // Lokal entfernt, im Paket noch da: nur bei Änderungen im Paket als Konflikt anbieten.
                 if ($bas !== null && isset($bas[$key])) {
                     if (! self::same($bas[$key], $table)) {
@@ -197,7 +223,7 @@ final class ChangePlanner
         }
 
         foreach ($cur as $key => $table) {
-            if (isset($tgt[$key])) {
+            if (isset($tgt[$key]) || in_array($key, $this->adopted, true)) {
                 continue;
             }
 
@@ -228,11 +254,19 @@ final class ChangePlanner
     {
         $steps = [];
         $rows = $model === null ? 0 : $this->count($model->name);
+        $named = array_column(array_values($cur), null, 'name');
 
         foreach ($tgt as $key => $field) {
             $label = $tableLabel.' › '.$field['name'];
 
             if (! isset($cur[$key])) {
+                // Gleichnamiges Feld ohne Schlüssel des Pakets (B-217): übernehmen bzw. bei anderem Typ sperren.
+                if (($local = $this->unbound($named[(string) $field['name']] ?? null, $tgt)) !== null) {
+                    $steps = [...$steps, ...$this->adoptField($key, $label, $field, $local, $tableKey, $model)];
+
+                    continue;
+                }
+
                 if ($bas !== null && isset($bas[$key])) {
                     if (! self::same($bas[$key], $field)) {
                         $steps[] = new ChangeStep('field:'.$key, 'field', ChangeStep::CREATE, $key, $label, conflict: true, notes: [__('apps.update.notes.removed_locally')], target: $field, table: $tableKey);
@@ -259,7 +293,7 @@ final class ChangePlanner
         }
 
         foreach ($cur as $key => $field) {
-            if (isset($tgt[$key])) {
+            if (isset($tgt[$key]) || in_array($key, $this->adopted, true)) {
                 continue;
             }
 
@@ -275,6 +309,164 @@ final class ChangePlanner
             $usages = $model === null ? [] : $this->interfaces->usages($model, (string) $field['name']);
             $blocked = $usages !== [] ? __('apps.update.notes.interface_used', ['usages' => implode(', ', $usages)]) : null;
             $steps = [...$steps, ...$this->removal('field', $key, $tableLabel.' › '.$field['name'], $values, (bool) ($field['is_active'] ?? true), $conflict, $blocked, $tableKey)];
+        }
+
+        return $steps;
+    }
+
+    // --- Gleichnamige lokale Objekte (B-217) -------------------------------------------------------------------
+
+    /** Tabellenname schon vergeben (installationsweit eindeutig): Grund wie beim Installieren; sperrt das Aktualisieren. */
+    private function tableTaken(string $name): ?string
+    {
+        $owner = CustomTable::query()->where('name', $name)->first();
+
+        if ($owner === null) {
+            return null;
+        }
+
+        $this->clash = true;
+        $app = $owner->app_id === null ? null : App::query()->find($owner->app_id);
+
+        return __('apps.install.errors.table_exists', ['table' => $name, 'app' => $app instanceof App ? $app->displayName() : __('apps.system')]);
+    }
+
+    /** @return list<string> Hinderungsgrund, wenn ein gleichnamiges Objekt nicht zum Paket passt */
+    private function clashBlockers(): array
+    {
+        return $this->clash ? [__('apps.update.errors.adopt_blocked')] : [];
+    }
+
+    /**
+     * Lokales Objekt gleichen Namens, das noch keinem Objekt des Pakets zugeordnet ist (sein Schlüssel steht nicht im
+     * Paket und es wird nicht schon übernommen).
+     *
+     * @param  array<string, mixed>|null  $object
+     * @param  array<string, array<string, mixed>>  $tgt
+     * @return array<string, mixed>|null
+     */
+    private function unbound(?array $object, array $tgt): ?array
+    {
+        $key = (string) ($object['key'] ?? '');
+
+        return $object === null || isset($tgt[$key]) || in_array($key, $this->adopted, true) ? null : $object;
+    }
+
+    /**
+     * Tabelle übernehmen: Schlüssel zuordnen, Abweichungen als Konflikt, Felder über ihren Namen abgleichen. Felder nur in
+     * SAFT bleiben (wie eigene Anpassungen).
+     *
+     * @param  array<string, mixed>  $table
+     * @param  array<string, mixed>  $local
+     * @return list<ChangeStep>
+     */
+    private function adoptTable(string $key, string $label, array $table, array $local): array
+    {
+        $this->adopted[] = (string) $local['key'];
+        $model = CustomTable::query()->where('name', (string) $local['name'])->with('fields')->first();
+        $rows = $model === null ? 0 : $this->count($model->name);
+        $steps = [new ChangeStep('table:'.$key.':adopt', 'table', ChangeStep::ADOPT, $key, $label,
+            notes: [trans_choice('apps.update.notes.rows', $rows, ['count' => $rows]), __('apps.update.notes.adopt')], target: $table, local: (string) $local['key'])];
+        [, $conflicts] = $this->attrDiff(null, $local, $table, self::TABLE_ATTRS, self::tableValue(...));
+
+        if ($conflicts !== []) {
+            [$level, $notes, $blocked] = $this->tableRisk($conflicts, $model);
+            $steps[] = new ChangeStep('table:'.$key.':conflict', 'table', ChangeStep::UPDATE, $key, $label, $conflicts, $level, true, $notes, $table, blocked: $blocked);
+        }
+
+        return [...$steps, ...$this->fieldSteps([], self::byKey((array) ($local['fields'] ?? [])), self::byKey((array) $table['fields']), $key, $label, $model, true)];
+    }
+
+    /**
+     * Feld übernehmen: gleicher Typ (und verträgliche Optionen) bekommt den Schlüssel des Pakets, weitere Abweichungen
+     * sind ein Konflikt (Vorauswahl „behalten“); sonst ein gesperrter Schritt, der das Aktualisieren sperrt.
+     *
+     * @param  array<string, mixed>  $field
+     * @param  array<string, mixed>  $local
+     * @return list<ChangeStep>
+     */
+    private function adoptField(string $key, string $label, array $field, array $local, string $tableKey, ?CustomTable $model): array
+    {
+        $this->adopted[] = (string) $local['key'];
+        $values = $model === null ? 0 : $this->count($model->name, (string) $local['name']);
+        $note = trans_choice('apps.update.notes.values', $values, ['count' => $values]);
+        $mismatch = $this->fieldMismatch($local, $field, $model);
+
+        if ($mismatch !== null) {
+            $this->clash = true;
+
+            return [new ChangeStep('field:'.$key.':adopt', 'field', ChangeStep::ADOPT, $key, $label, level: ChangeStep::RISKY, conflict: true, notes: [$note],
+                target: $field, table: $tableKey, blocked: $mismatch.' '.__('apps.update.notes.adopt_rename'), local: (string) $local['key'])];
+        }
+
+        $steps = [new ChangeStep('field:'.$key.':adopt', 'field', ChangeStep::ADOPT, $key, $label, notes: [$note, __('apps.update.notes.adopt')],
+            target: $field, table: $tableKey, local: (string) $local['key'])];
+        [, $conflicts] = $this->attrDiff(null, $local, $field, self::FIELD_ATTRS, self::fieldValue(...));
+
+        if ($conflicts !== []) {
+            [$level, $notes, $blocked] = $this->fieldRisk($conflicts, $local, $model);
+            $steps[] = new ChangeStep('field:'.$key.':conflict', 'field', ChangeStep::UPDATE, $key, $label, $conflicts, $level, true, $notes, $field, $tableKey, $blocked);
+        }
+
+        return $steps;
+    }
+
+    /**
+     * Passt das Feld des Pakets zum gleichnamigen Feld in SAFT? Nein bei anderem Typ, anderer Zieltabelle einer
+     * Verknüpfung oder Einstellungen, die die Spalte mit ihren Daten nicht verträgt (Länge, Nachkommastellen, Muster –
+     * dieselbe Prüfung wie im Table-Designer). Alles Übrige ist ein Konflikt.
+     *
+     * @param  array<string, mixed>  $local
+     * @param  array<string, mixed>  $field
+     */
+    private function fieldMismatch(array $local, array $field, ?CustomTable $model): ?string
+    {
+        $name = (string) $field['name'];
+        [$from, $to] = [(string) ($local['type'] ?? ''), (string) ($field['type'] ?? '')];
+        $type = static fn (string $t): string => FieldType::tryFrom($t)?->label() ?? $t;
+
+        if ($from !== $to) {
+            return __('apps.update.notes.adopt_type', ['name' => $name, 'local' => $type($from), 'package' => $type($to)]);
+        }
+
+        [$options, $target] = [(array) self::fieldValue($local, 'options'), (array) self::fieldValue($field, 'options')];
+
+        if ($to === FieldType::Relation->value && ($options['table'] ?? null) !== ($target['table'] ?? null)) {
+            return __('apps.update.notes.adopt_relation', ['name' => $name, 'local' => (string) ($options['table'] ?? '–'), 'package' => (string) ($target['table'] ?? '–')]);
+        }
+
+        $column = $model?->fields->firstWhere('name', (string) $local['name']);
+
+        if ($column instanceof CustomField && in_array($to, [FieldType::String->value, FieldType::Decimal->value, FieldType::Number->value], true) && ! self::same($options, $target)) {
+            $problem = $this->service->fieldChangeProblem($column, ['options' => $target]);
+
+            if ($problem !== null) {
+                return __('apps.update.notes.adopt_options', ['name' => $name, 'problem' => $problem]);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Rolle bzw. Menü übernehmen (gleicher Name bzw. Pfad in der App): Schlüssel zuordnen, Abweichungen als Konflikt.
+     *
+     * @param  list<string>  $attrs
+     * @param  array<string, mixed>  $object
+     * @param  array<string, mixed>  $local
+     * @param  callable(array<string, mixed>, string): mixed  $value
+     * @return list<ChangeStep>
+     */
+    private function adoptObject(string $kind, string $key, string $label, array $object, array $local, array $attrs, callable $value): array
+    {
+        $this->adopted[] = (string) $local['key'];
+        $steps = [new ChangeStep("{$kind}:{$key}:adopt", $kind, ChangeStep::ADOPT, $key, $label, notes: [__('apps.update.notes.adopt')], target: $object, local: (string) $local['key'])];
+        // Gleicher Pfad heisst gleiche Gruppe; ihr Schlüssel kann noch der lokale sein.
+        [, $conflicts] = $this->attrDiff(null, $local, $object, $kind === 'menu' ? array_values(array_diff($attrs, ['parent'])) : $attrs, $value);
+
+        if ($conflicts !== []) {
+            [$level, $notes] = $this->objectRisk($kind, $conflicts, (string) $local['key']);
+            $steps[] = new ChangeStep("{$kind}:{$key}:conflict", $kind, ChangeStep::UPDATE, $key, $label, $conflicts, $level, true, $notes, $object);
         }
 
         return $steps;
@@ -605,10 +797,23 @@ final class ChangePlanner
         // Elterngruppe über den Schlüssel vergleichen, anzeigen und ausführen über den Pfad.
         $value = static fn (array $o, string $a): mixed => $a === 'parent' && array_key_exists('parent_key', $o) ? $o['parent_key'] : ($o[$a] ?? null);
 
+        // Rollen über den Namen, Menüs über den Pfad (B-217).
+        $named = match ($kind) {
+            'role' => array_column(array_values($cur), null, 'name'),
+            'menu' => array_column(array_values($cur), null, 'path'),
+            default => [],
+        };
+
         foreach ($tgt as $key => $object) {
             $label = self::objectLabel($kind, $object);
 
             if (! isset($cur[$key])) {
+                if (($local = $this->unbound($named[$kind === 'menu' ? (string) ($object['path'] ?? '') : (string) ($object['name'] ?? '')] ?? null, $tgt)) !== null) {
+                    $steps = [...$steps, ...$this->adoptObject($kind, $key, $label, $object, $local, $attrs, $value)];
+
+                    continue;
+                }
+
                 if ($bas !== null && isset($bas[$key])) {
                     if (! self::same($bas[$key], $object)) {
                         $steps[] = new ChangeStep("{$kind}:{$key}", $kind, ChangeStep::CREATE, $key, $label, conflict: true, notes: [__('apps.update.notes.removed_locally')], target: $object);
@@ -617,7 +822,10 @@ final class ChangePlanner
                     continue;
                 }
 
-                $steps[] = new ChangeStep("{$kind}:{$key}", $kind, ChangeStep::CREATE, $key, $label, target: $object, blocked: $this->createBlocked($kind, $object));
+                // Name ausserhalb der App vergeben: Die Rolle bekommt das Präfix der App (wie beim Installieren).
+                $taken = $kind === 'role' && Role::query()->where('name', (string) ($object['name'] ?? ''))->exists()
+                    ? [__('apps.update.notes.role_taken', ['role' => (string) $object['name'], 'new' => $this->installer->roleName((string) $object['name'], $this->prefix)])] : [];
+                $steps[] = new ChangeStep("{$kind}:{$key}", $kind, ChangeStep::CREATE, $key, $label, notes: $taken, target: $object, blocked: $this->createBlocked($kind, $object));
 
                 continue;
             }
@@ -635,7 +843,7 @@ final class ChangePlanner
         }
 
         foreach ($cur as $key => $object) {
-            if (isset($tgt[$key])) {
+            if (isset($tgt[$key]) || in_array($key, $this->adopted, true)) {
                 continue;
             }
 
@@ -705,6 +913,11 @@ final class ChangePlanner
     /** Neues Objekt, das sich nicht anlegen lässt: Aufgabe einer unbekannten Art oder mit fehlendem Ziel. */
     private function createBlocked(string $kind, array $object): ?string
     {
+        // Tabellennamen sind installationsweit eindeutig (B-217): wie beim Installieren sperren.
+        if ($kind === 'external_table' && ($taken = $this->tableTaken((string) ($object['name'] ?? ''))) !== null) {
+            return $taken;
+        }
+
         if ($kind !== 'task') {
             return null;
         }

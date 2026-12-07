@@ -1,6 +1,6 @@
 # Konzept: Apps (Fachanwendungen) in SAFT XT
 
-Stand: 18.11.2026 · Status: abgestimmt, Etappe 1a in Planung · Backlog: B-107 · 27.11.2026 ergänzt um 7.1 (Ausbau des KI-App-Designers: Fachkonzept und Schritte, Vorschlag zur Diskussion, B-178) · 04.12.2026 Einordnung von 7.1 in den Modus Gestalten (Nr. 51), Nutzenfrage 7.1.6 entschieden, Etappe P6b.1 · 05.12.2026 Rollen ohne App als Profile (B-186, Nr. 35) · 05.12.2026 Verweis auf die delegierte Verwaltung je App ([APP_ADMIN.md](APP_ADMIN.md), B-187)
+Stand: 18.11.2026 · Status: abgestimmt, Etappe 1a in Planung · Backlog: B-107 · 27.11.2026 ergänzt um 7.1 (Ausbau des KI-App-Designers: Fachkonzept und Schritte, Vorschlag zur Diskussion, B-178) · 04.12.2026 Einordnung von 7.1 in den Modus Gestalten (Nr. 51), Nutzenfrage 7.1.6 entschieden, Etappe P6b.1 · 05.12.2026 Rollen ohne App als Profile (B-186, Nr. 35) · 05.12.2026 Verweis auf die delegierte Verwaltung je App ([APP_ADMIN.md](APP_ADMIN.md), B-187) · 07.12.2026 Gleichnamiges beim Aktualisieren übernehmen (B-217, Abschnitt 6)
 
 ## 1. Ziel
 
@@ -169,6 +169,13 @@ Nach dem Ausführen ist das Paket der neue Ausgangsstand, auch wenn Konflikte �
 Plan für alle Teile, Ausführen für App, Tabellen, Felder; **6b** Ausführen für Tabellenverknüpfungen, Auswertungen,
 Menüs, Rollen, Aufgaben, Handbuch, angebundene Tabellen. Aktualisieren geht nur aus derselben Quelle (App-Schlüssel);
 eine Kopie ist eigenständig – Übernahme aus einer Kopie über Namen: B-111.
+
+Entschieden 07.12.2026 (B-217, #167): Gleichnamiges in SAFT ohne Schlüssel des Pakets (von Hand angelegt) wird im Plan
+übernommen statt neu angelegt – Tabelle und Feld über den technischen Namen, Rolle der App über den Namen, Menü über den
+Pfad; Abweichungen sind Konflikte (Vorauswahl „behalten“). Anderer Typ, andere Zieltabelle einer Verknüpfung oder
+Optionen, die die Daten nicht vertragen, sowie Tabellennamen einer anderen App sperren das Aktualisieren vor dem Start
+(nichts ausgeführt, keine Sicherung). Rollennamen ausserhalb der App: Präfix wie beim Installieren. Installieren bleibt
+unverändert (Tabellennamen sperren dort schon).
 
 Entschieden für Etappe 6b (20.11.2026): Rolle mit Mitgliedern entfernen ist zerstörend (nicht vorgewählt, Bestätigung),
 ohne Mitglieder heikel. Neue Auswertungen gehören der aktualisierenden Person, persönliche Auswertungen anderer bleiben

@@ -50,12 +50,20 @@ final readonly class ChangePlan
     /** @return list<string> */
     public function preselected(): array
     {
+        if (! $this->canApply()) {
+            return [];
+        }
+
         return array_values(array_map(static fn (ChangeStep $s): string => $s->id, array_filter($this->steps, static fn (ChangeStep $s): bool => $s->preselected())));
     }
 
-    /** @return list<ChangeStep> */
+    /** @return list<ChangeStep> Wählbare Schritte; keine, solange ein Hinderungsgrund besteht (B-217: nichts ausführen). */
     public function selectable(): array
     {
+        if (! $this->canApply()) {
+            return [];
+        }
+
         return array_values(array_filter($this->steps, static fn (ChangeStep $s): bool => $s->selectable()));
     }
 

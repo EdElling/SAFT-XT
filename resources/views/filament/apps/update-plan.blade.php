@@ -13,7 +13,7 @@
 
     @if ($plan->blockers !== [])
         <div class="rounded-lg bg-danger-50 p-3 text-danger-700 dark:bg-danger-500/10 dark:text-danger-400" data-app-update-blockers>
-            <p class="font-semibold">{{ __('apps.install.blocked') }}</p>
+            <p class="font-semibold">{{ __('apps.update.blockers') }}</p>
             <ul style="list-style: disc; padding-inline-start: 1.5rem;">
                 @foreach ($plan->blockers as $blocker)
                     <li>{{ $blocker }}</li>

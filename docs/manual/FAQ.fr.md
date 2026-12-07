@@ -23,6 +23,7 @@
    - [Pour une table, « Nouvel enregistrement » et « Modifier » manquent.](#pour-une-table--nouvel-enregistrement--et--modifier--manquent)
    - [Une app a disparu du sélecteur.](#une-app-a-disparu-du-sélecteur)
    - [Je ne vois pas l’assistant de données.](#je-ne-vois-pas-lassistant-de-données)
+   - [La mise à jour d’une app signale qu’un champ existe déjà.](#la-mise-à-jour-dune-app-signale-quun-champ-existe-déjà)
 - [Enregistrements et listes](#enregistrements-et-listes)
    - [Aucune ligne n’apparaît sous une commande.](#aucune-ligne-napparaît-sous-une-commande)
    - [Je ne peux pas supprimer un enregistrement.](#je-ne-peux-pas-supprimer-un-enregistrement)
@@ -154,6 +155,13 @@ C’est voulu. Pour les tables contenant des données personnelles (marquées *D
 le modèle IA ne voit les petits nombres qu’approximativement, afin d’apprendre le moins possible sur des personnes
 individuelles. SAFT détermine le nombre exact pour vous et l’affiche sur la carte ; avec **Ouvrir dans la vue des
 données**, vous voyez les enregistrements eux-mêmes.
+
+### La mise à jour d’une app signale qu’un champ existe déjà.
+
+Le champ a été créé à la main dans SAFT, et le paquet en apporte un du même nom. S’il convient (même type), le plan de
+modifications reprend le champ avec ses données et ses droits sur les lignes – étape « existe déjà dans SAFT –
+reprendre ». S’il figure sous « Impossible » (p. ex. autre type), renommez le champ dans le concepteur de tables et
+relancez « Mettre à jour … » ; d’ici là, rien n’est modifié (guide de l’administrateur, Apps).
 
 ## Enregistrements et listes
 

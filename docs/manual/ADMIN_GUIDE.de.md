@@ -1950,6 +1950,16 @@ was nur in SAFT angepasst wurde, bleibt; haben beide dieselbe Eigenschaft versch
 SAFT angelegt wurden und im Paket fehlen, stehen unter „Nur in SAFT, bleibt unverändert“ und werden nie entfernt. Eine
 App ohne Ausgangsstand (hier erstellt) lässt sich ebenfalls aktualisieren; dann ist jede Abweichung ein Konflikt.
 
+**Gleichnamiges in SAFT:** Bringt das Paket eine Tabelle, ein Feld, eine Rolle oder einen Menüeintrag, den es in SAFT
+unter demselben Namen schon gibt (von Hand angelegt, nicht aus dem Paket), wird das Objekt **übernommen** (Schritt „in
+SAFT schon vorhanden – übernehmen“, sicher, vorgewählt): Es erhält den Schlüssel der App, Daten und Bezüge
+(Zeilenrechte, Formeln, Auswertungen) bleiben. Weitere Abweichungen – etwa Bezeichnung, Pflicht, Auswahlwerte oder
+Rechte einer Rolle – erscheinen als Konflikt; ohne Wahl bleibt der Stand in SAFT. Passt ein gleichnamiges Feld nicht
+(anderer Typ, Verknüpfung auf eine andere Tabelle, Einstellungen, die die Daten nicht vertragen) oder gehört eine
+gleichnamige Tabelle einer anderen App, ist das Aktualisieren **gesperrt**: Der Plan nennt den Grund unter „Nicht
+ausführbar“, es wird nichts ausgeführt und nichts gesichert. Benennen Sie das Feld in SAFT um und aktualisieren Sie
+erneut. Gibt es den Namen einer neuen Rolle ausserhalb der App, erhält sie wie beim Installieren das Präfix der App.
+
 Die **Vorschau** nennt Versionen, Hinderungsgründe (z. B. Datei einer anderen App, fehlende Schnittstelle) und Hinweise
 (z. B. keine neuere Version) und listet die Schritte mit ihrer Einstufung:
 

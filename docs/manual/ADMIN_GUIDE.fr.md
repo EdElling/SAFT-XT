@@ -2031,6 +2031,16 @@ présélectionné, sans choix l’état dans SAFT reste. Les tables et champs cr
 absents du paquet figurent sous « Seulement dans SAFT, reste inchangé » et ne sont jamais retirés. Une app sans état de
 référence (créée ici) peut aussi être mise à jour ; chaque écart est alors un conflit.
 
+**Même nom dans SAFT :** si le paquet apporte une table, un champ, un rôle ou une entrée de menu qui existe déjà dans SAFT
+sous le même nom (créé à la main, pas issu du paquet), l’objet est **repris** (étape « existe déjà dans SAFT –
+reprendre », sûre, présélectionnée) : il reçoit la clé de l’app, les données et les références (droits sur les lignes,
+formules, rapports) restent. Les autres écarts – p. ex. libellé, obligatoire, valeurs de choix ou droits d’un rôle –
+apparaissent comme conflit ; sans choix, l’état dans SAFT reste. Si un champ du même nom ne convient pas (autre type,
+lien vers une autre table, réglages que les données ne supportent pas) ou si une table du même nom appartient à une
+autre app, la mise à jour est **bloquée** : le plan indique la raison sous « Impossible », rien n’est exécuté ni
+sauvegardé. Renommez le champ dans SAFT et mettez à jour à nouveau. Si le nom d’un nouveau rôle existe hors de l’app, il
+reçoit le préfixe de l’app, comme lors de l’installation.
+
 L’**aperçu** indique les versions, les empêchements (p. ex. fichier d’une autre app, interface manquante) et les
 remarques (p. ex. pas de version plus récente) et liste les étapes avec leur classement :
 

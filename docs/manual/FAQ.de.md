@@ -23,6 +23,7 @@
    - [Bei einer Tabelle fehlen „Neuer Datensatz“ und „Bearbeiten“.](#bei-einer-tabelle-fehlen-neuer-datensatz-und-bearbeiten)
    - [Eine App ist aus dem Umschalter verschwunden.](#eine-app-ist-aus-dem-umschalter-verschwunden)
    - [Ich sehe den Assistenten für Daten nicht.](#ich-sehe-den-assistenten-für-daten-nicht)
+   - [Beim Aktualisieren einer App gibt es ein Feld schon.](#beim-aktualisieren-einer-app-gibt-es-ein-feld-schon)
 - [Datensätze und Listen](#datensätze-und-listen)
    - [Unter einer Bestellung erscheinen keine Positionen.](#unter-einer-bestellung-erscheinen-keine-positionen)
    - [Ich kann einen Datensatz nicht löschen.](#ich-kann-einen-datensatz-nicht-löschen)
@@ -152,6 +153,13 @@ App, kann der Reiter fehlen. Fragen Sie bei der Administration nach.
 Das ist so gewollt. Bei Tabellen mit Personendaten (in der Einrichtung als *Personenbezogen* gekennzeichnet) sieht das
 KI-Modell kleine Anzahlen nur ungefähr, damit es möglichst nichts über einzelne Personen erfährt. Die genaue Zahl
 ermittelt SAFT für Sie und zeigt sie auf der Karte; mit **In der Datenansicht öffnen** sehen Sie die Datensätze selbst.
+
+### Beim Aktualisieren einer App gibt es ein Feld schon.
+
+Das Feld wurde in SAFT von Hand angelegt, und das Paket bringt eines mit demselben Namen. Passt es (gleicher Typ),
+übernimmt der Änderungsplan das Feld samt Daten und Zeilenrechten – Schritt „in SAFT schon vorhanden – übernehmen“.
+Steht es unter „Nicht ausführbar“ (z. B. anderer Typ), benennen Sie das Feld im Table-Designer um und starten
+„Aktualisieren …“ erneut; bis dahin wird nichts geändert (Administratorhandbuch, Apps).
 
 ## Datensätze und Listen
 

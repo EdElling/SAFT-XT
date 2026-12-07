@@ -310,6 +310,12 @@ durch Nr. n“ markiert.
 6. **Datenbank ist massgeblich, Definition wird erzeugt** (B-107). `saft-app/1` und `saft-schema/1` sind Export,
    nicht Quelle; Aktualisieren läuft über einen Änderungsplan mit Drei-Wege-Vergleich und Einstufung statt
    Überschreiben. *Warum:* keine zweite Wahrheit; zerstörende Änderungen sichtbar machen.
+   *Nachtrag (07.12.2026, B-217, EdElling/SAFT-XT-planung#167):* Fehlt ein Objekt des Pakets über seinen Schlüssel,
+   gleicht der Plan über den Namen ab (Tabelle, Feld, Rolle der App; Menü über den Pfad). Ein ungebundenes
+   gleichnamiges Objekt wird übernommen (Schritt „adopt“: Schlüssel zuordnen, Daten und Bezüge bleiben, Abweichungen
+   als Konflikt). Passt es nicht (anderer Typ, andere Zieltabelle, Optionen gegen die Daten) oder gehört ein
+   Tabellenname einer anderen App, ist der Plan gesperrt und es wird nichts ausgeführt. Rollennamen ausserhalb der App
+   erhalten weiter das Präfix. Neuinstallation unverändert.
 7. **Plugin-API als Vertrag** (seit Beginn). Zugesicherte Klassen im `ApiManifest`, Vertragstest gegen
    `plugin-api.json`, eigene Versionsnummer, Pflicht-Tabellen als Vertrag, Plugins ruhen bei fehlenden
    Abhängigkeiten. *Warum:* Plugins externer Entwickler und KI-Agenten müssen sich auf Signaturen verlassen können.

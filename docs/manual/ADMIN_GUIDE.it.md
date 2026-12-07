@@ -1973,6 +1973,16 @@ un **conflitto** – non preselezionato, senza scelta resta lo stato in SAFT. Ta
 di riferimento e assenti dal pacchetto figurano sotto «Solo in SAFT, resta invariato» e non vengono mai rimossi. Anche
 un’app senza stato di riferimento (creata qui) si può aggiornare; ogni differenza è allora un conflitto.
 
+**Stesso nome in SAFT:** se il pacchetto porta una tabella, un campo, un ruolo o una voce di menu che in SAFT esiste già
+con lo stesso nome (creato a mano, non dal pacchetto), l’oggetto viene **ripreso** (passo «esiste già in SAFT –
+riprendere», sicuro, preselezionato): riceve la chiave dell’app, dati e riferimenti (diritti sulle righe, formule,
+report) restano. Le altre differenze – ad es. etichetta, obbligatorio, valori di scelta o diritti di un ruolo –
+appaiono come conflitto; senza scelta resta lo stato in SAFT. Se un campo con lo stesso nome non è compatibile (altro
+tipo, collegamento a un’altra tabella, impostazioni che i dati non sopportano) o una tabella con lo stesso nome
+appartiene a un’altra app, l’aggiornamento è **bloccato**: il piano indica il motivo sotto «Non possibile», non viene
+eseguito né salvato nulla. Rinominate il campo in SAFT e aggiornate di nuovo. Se il nome di un nuovo ruolo esiste fuori
+dall’app, riceve il prefisso dell’app, come all’installazione.
+
 L’**anteprima** indica versioni, impedimenti (ad es. file di un’altra app, interfaccia mancante) e avvisi (ad es. nessuna
 versione più recente) ed elenca i passi con la loro classificazione:
 

@@ -643,4 +643,153 @@ class AppUpdateTest extends DynamicDataTestCase
 
         $this->assertEqualsCanonicalizing(['data.vk_kunden.view', 'reports.view'], $sales->fresh()?->permissions->pluck('name')->all());
     }
+
+    /**
+     * Paket mit dem Feld „betreuer“ in den Kunden (wie aus einer anderen Installation exportiert: eigener Schlüssel).
+     *
+     * @param  array<string, mixed>  $field
+     * @return array<string, mixed>
+     */
+    private function packageWithField(array $field): array
+    {
+        return $this->package(static function (array $d) use ($field): array {
+            $customers = array_search('vk_kunden', array_column($d['tables'], 'name'), true);
+            $d['tables'][$customers]['fields'] = [
+                ...array_values(array_filter($d['tables'][$customers]['fields'], static fn (array $f): bool => $f['name'] !== 'betreuer')),
+                $field,
+            ];
+
+            return $d;
+        });
+    }
+
+    /** @return array<string, mixed> Feld „betreuer“ der Kunden, wie es die Definition beschreibt */
+    private function exportedField(): array
+    {
+        $customers = collect($this->definition()['tables'])->firstWhere('name', 'vk_kunden');
+
+        return collect($customers['fields'])->firstWhere('name', 'betreuer');
+    }
+
+    public function test_a_local_field_of_the_same_name_and_type_is_adopted_with_its_data_and_row_access(): void
+    {
+        // Paket 2.0 bringt „betreuer“ (Benutzer); in SAFT wurde es seit 1.0 von Hand angelegt – mit Daten und Zeilenrecht.
+        $customers = CustomTable::query()->where('name', 'vk_kunden')->sole();
+        $this->service()->addField($customers, ['name' => 'betreuer', 'label' => 'Betreuung', 'type' => 'user']);
+        $packaged = [...$this->exportedField(), 'key' => $key = (string) Str::uuid(), 'label' => ['de' => 'Betreuer']];
+        $local = $this->key('vk_kunden', 'betreuer');
+        DynamicRecord::forTableName('vk_kunden')->create(['firma' => 'Muster AG', 'betreuer' => $this->admin->id]);
+        $role = Role::query()->create(['name' => 'betreuung', 'guard_name' => 'web', 'app_id' => $this->sales->id]);
+        RowRestriction::query()->create(['role_id' => $role->id, 'custom_table_id' => $customers->id, 'view_filter' => app(RowFilterAnalyzer::class)->compile('betreuer = user()', $customers->refresh())]);
+
+        // Die eigene Rolle gehört nicht zum Paket (sie bleibt als Anpassung in SAFT).
+        $package = $this->packageWithField($packaged);
+        $package['roles'] = array_values(array_filter($package['roles'], static fn (array $r): bool => $r['name'] !== 'betreuung'));
+        $plan = $this->plan($package);
+
+        $this->assertSame([], $plan->blockers);
+        $adopt = $plan->step('field:'.$key.':adopt');
+        $this->assertSame([ChangeStep::ADOPT, ChangeStep::SAFE, $local], [$adopt->action, $adopt->level, $adopt->local]);
+        $this->assertTrue($adopt->preselected());
+        $this->assertStringContainsString('in SAFT schon vorhanden – übernehmen', ChangeText::summary($adopt));
+        $this->assertStringContainsString('1 Wert vorhanden', implode(' ', $adopt->notes));
+        $conflict = $plan->step('field:'.$key.':conflict');
+        $this->assertSame(['label'], array_column($conflict->changes, 'attr'));
+        $this->assertFalse($conflict->preselected(), 'Abweichungen: Vorauswahl „behalten“.');
+        $this->assertNull($plan->step('field:'.$key), 'Nicht neu anlegen.');
+        $this->assertSame([], array_filter($plan->steps, static fn (ChangeStep $s): bool => $s->key === $local), 'Das lokale Feld wird nicht entfernt.');
+        $this->assertSame([], array_filter($plan->local, static fn (string $l): bool => str_contains($l, 'betreuer')));
+
+        // Nur den Konflikt gewählt: Das Übernehmen kommt mit, die Bezeichnung des Pakets gilt.
+        app(ChangeExecutor::class)->apply($this->sales, $plan, ['field:'.$key.':conflict'], false, $this->admin);
+
+        $field = CustomField::query()->where('uuid', $key)->sole();
+        $this->assertSame('betreuer', $field->name);
+        $this->assertSame('Betreuer', $field->getTranslation('label', 'de'));
+        $this->assertNull(CustomField::query()->where('uuid', $local)->first());
+        $this->assertSame($this->admin->id, (int) DynamicRecord::forTableName('vk_kunden')->newQuery()->withoutRowAccess()->where('firma', 'Muster AG')->value('betreuer'));
+        $this->assertSame('betreuer = user()', RowFilterTree::print((array) $role->rowRestrictions()->sole()->view_filter));
+        $this->assertSame('2.0', $this->sales->fresh()->version);
+
+        // Danach gleicht der Plan über den Schlüssel ab: nichts mehr zu übernehmen.
+        $this->assertNull($this->plan($package)->step('field:'.$key.':adopt'));
+    }
+
+    public function test_a_local_field_of_another_type_or_a_taken_table_name_blocks_the_update(): void
+    {
+        $customers = CustomTable::query()->where('name', 'vk_kunden')->sole();
+        $this->service()->addField($customers, ['name' => 'betreuer', 'label' => 'Betreuung', 'type' => 'string']);
+        $local = $this->key('vk_kunden', 'betreuer');
+        DynamicRecord::forTableName('vk_kunden')->create(['firma' => 'Muster AG', 'betreuer' => 'Anna']);
+        $packaged = [...$this->exportedField(), 'key' => $key = (string) Str::uuid(), 'type' => 'user', 'options' => []];
+
+        $plan = $this->plan($this->packageWithField($packaged));
+
+        $this->assertFalse($plan->canApply());
+        $this->assertStringContainsString('passen nicht zum Paket', implode(' ', $plan->blockers));
+        $step = $plan->step('field:'.$key.':adopt');
+        $this->assertTrue($step->conflict);
+        $this->assertStringContainsString('vom Typ Text (einzeilig), im Paket vom Typ Benutzer', (string) $step->blocked);
+        $this->assertStringContainsString('umbenennen', (string) $step->blocked);
+        $this->assertSame([], $plan->selectable());
+        $this->assertSame([], $plan->preselected());
+
+        try {
+            app(ChangeExecutor::class)->apply($this->sales, $plan, ['field:'.$key.':adopt'], false, $this->admin);
+            $this->fail('Sperre erwartet');
+        } catch (BusinessRuleException $e) {
+            $this->assertStringContainsString('passen nicht zum Paket', $e->getMessage());
+        }
+
+        Process::assertNothingRan();
+        $this->assertSame('string', CustomField::query()->where('uuid', $local)->sole()->type->value, 'Nichts ausgeführt.');
+        $this->assertNull(CustomField::query()->where('uuid', $key)->first());
+        $this->assertSame('1.0', $this->sales->fresh()->version);
+
+        // Neue Tabelle, deren Name eine andere App belegt: ebenfalls gesperrt.
+        $shop = App::query()->create(['name' => ['de' => 'Shop'], 'prefix' => 'shop', 'sort_order' => 2]);
+        $this->service()->createTable(['app_id' => $shop->id, 'name' => 'vk_lager', 'label' => 'Lager'], [['name' => 'ort', 'label' => 'Ort', 'type' => 'string']]);
+        $plan = $this->plan($this->package(static function (array $d): array {
+            $d['tables'][] = ['key' => (string) Str::uuid(), 'name' => 'vk_lager', 'label' => ['de' => 'Lager'], 'fields' => [['key' => (string) Str::uuid(), 'name' => 'ort', 'label' => ['de' => 'Ort'], 'type' => 'string']]];
+
+            return $d;
+        }));
+        $this->assertFalse($plan->canApply());
+        $blocked = collect($plan->steps)->firstWhere('blocked', '!=', null);
+        $this->assertStringContainsString('„vk_lager“ gibt es schon (App „Shop“)', (string) $blocked->blocked);
+    }
+
+    public function test_a_local_role_of_the_same_name_is_adopted_and_a_taken_name_gets_the_prefix(): void
+    {
+        $local = Role::query()->create(['name' => 'lager', 'guard_name' => 'web', 'app_id' => $this->sales->id]);
+        $local->givePermissionTo('data.vk_kunden.view');
+        User::factory()->create()->assignRole($local);
+        $shop = App::query()->create(['name' => ['de' => 'Shop'], 'prefix' => 'shop', 'sort_order' => 2]);
+        Role::query()->create(['name' => 'auditor', 'guard_name' => 'web', 'app_id' => $shop->id]);
+        $exported = collect($this->definition()['roles'])->firstWhere('name', 'lager');
+        $package = $this->package(static function (array $d) use ($exported): array {
+            $d['roles'] = [
+                [...$exported, 'key' => (string) Str::uuid(), 'permissions' => ['data.vk_kunden.view', 'data.vk_bestellungen.view']],
+                [...$exported, 'key' => (string) Str::uuid(), 'name' => 'auditor', 'permissions' => []],
+            ];
+
+            return $d;
+        });
+        [$lager, $auditor] = array_column($package['roles'], 'key');
+
+        $plan = $this->plan($package);
+
+        $this->assertSame((string) $local->uuid, $plan->step('role:'.$lager.':adopt')->local);
+        $this->assertFalse($plan->step('role:'.$lager.':conflict')->preselected());
+        $this->assertNull($plan->step('role:'.$local->uuid.':delete'), 'Die lokale Rolle wird nicht entfernt.');
+        $this->assertStringContainsString('heisst „auditor-vk“', implode(' ', $plan->step('role:'.$auditor)->notes));
+
+        app(ChangeExecutor::class)->apply($this->sales, $plan, [...$plan->preselected(), 'role:'.$lager.':conflict'], false, $this->admin);
+
+        $role = Role::query()->where('uuid', $lager)->sole();
+        $this->assertSame($local->id, $role->id);
+        $this->assertSame(1, $role->users()->count());
+        $this->assertEqualsCanonicalizing(['data.vk_kunden.view', 'data.vk_bestellungen.view'], $role->permissions->pluck('name')->all());
+        $this->assertTrue(Role::query()->where('uuid', $auditor)->where('name', 'auditor-vk')->exists());
+    }
 }

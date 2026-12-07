@@ -23,6 +23,7 @@
    - [A table has no "New record" and "Edit".](#a-table-has-no-new-record-and-edit)
    - [An app has disappeared from the switcher.](#an-app-has-disappeared-from-the-switcher)
    - [I do not see the data assistant.](#i-do-not-see-the-data-assistant)
+   - [Updating an app says a field already exists.](#updating-an-app-says-a-field-already-exists)
 - [Records and lists](#records-and-lists)
    - [No lines appear below an order.](#no-lines-appear-below-an-order)
    - [I cannot delete a record.](#i-cannot-delete-a-record)
@@ -150,6 +151,13 @@ tab may be missing. Ask the administration.
 That is intended. For tables with personal data (marked as *Personal data* in the setup) the AI model sees small
 counts only roughly, so that it learns as little as possible about individual people. SAFT determines the exact number
 for you and shows it on the card; with **Open in the data view** you see the records themselves.
+
+### Updating an app says a field already exists.
+
+The field was created by hand in SAFT, and the package brings one with the same name. If it fits (same type), the
+change plan takes the field over with its data and row access – step “already exists in SAFT – take over”. If it is
+listed under “Not possible” (e.g. different type), rename the field in the table designer and start “Update …” again;
+until then nothing is changed (administrator guide, Apps).
 
 ## Records and lists
 

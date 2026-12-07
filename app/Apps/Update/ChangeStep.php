@@ -19,6 +19,9 @@ final readonly class ChangeStep
 
     public const string DELETE = 'delete';
 
+    /** Gleichnamiges lokales Objekt ohne Schlüssel der Definition übernehmen (B-217): bekommt den Schlüssel, Daten bleiben. */
+    public const string ADOPT = 'adopt';
+
     public const string SAFE = 'safe';
 
     public const string RISKY = 'risky';
@@ -35,6 +38,7 @@ final readonly class ChangeStep
      * @param  array<string, mixed>  $target  Objekt aus dem Paket (Anlegen, Ändern)
      * @param  string|null  $table  Schlüssel der Tabelle (bei Feldern)
      * @param  string|null  $blocked  Grund, warum der Schritt nicht ausführbar ist (z. B. Schnittstelle genutzt)
+     * @param  string|null  $local  Schlüssel des lokalen Objekts, das ein Übernehmen-Schritt übernimmt (B-217)
      */
     public function __construct(
         public string $id,
@@ -49,6 +53,7 @@ final readonly class ChangeStep
         public array $target = [],
         public ?string $table = null,
         public ?string $blocked = null,
+        public ?string $local = null,
     ) {}
 
     /** Führt Etappe 6a diesen Schritt aus? */
