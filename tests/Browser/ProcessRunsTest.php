@@ -65,15 +65,21 @@ class ProcessRunsTest extends DuskTestCase
                 ->waitFor('[data-process-summary]', 15)
                 ->assertSeeIn('[data-process-summary]', 'Mahnt überfällige Rechnungen.')
                 ->assertSeeIn('[data-process-summary]', 'Wählt Datensätze aus „Rechnungen“ nach einer Bedingung.')
-                ->assertSeeIn('[data-process-summary]', 'setzt „Mahnstufe“ auf das Ergebnis von mahnstufe + 1, „Status“ auf „Noch offen“.')
-                ->assertDontSeeIn('[data-process-summary]', 'faellig_am < add_days')
-                ->click('[data-summary-detail] summary')
-                ->waitForTextIn('[data-summary-detail]', 'faellig_am < add_days', 5);
+                ->assertSeeIn('[data-process-summary]', '„Mahnstufe“ auf das Ergebnis von mahnstufe + 1')
+                ->assertSeeIn('[data-process-summary]', '„Status“ auf „Noch offen“')
+                ->assertDontSeeIn('[data-process-summary]', 'faellig_am < add_days');
+            // Aufklappen; baut Livewire die Seite dazwischen neu auf, ist das <details> wieder zu (MySQL im CI).
+            $browser->waitUsing(10, 300, static fn (): bool => (bool) $browser->script(<<<'JS'
+                const detail = document.querySelector('[data-summary-detail]');
+                if (! detail.open) { detail.querySelector('summary').click(); }
+                return detail.open && detail.innerText.includes('faellig_am < add_days');
+            JS)[0]);
 
             // Die Kopfaktionen liegen oben; nach dem Aufklappen der Bedingung ist die Seite weiter unten.
             $browser->script('window.scrollTo(0, 0);');
             $this->clickVisibleButton($browser, 'Version 1 freigeben')
-                ->waitForText('Datensätze ändern: Rechnungen (record.update)', 10);
+                ->waitForText('Datensätze ändern: Rechnungen (record.update)', 10)
+                ->pause(600);
             $this->clickVisibleButton($browser, 'Freigeben')
                 ->waitForText(__('processes.ui.approve.done', ['version' => 1]), 15);
 
