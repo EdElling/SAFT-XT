@@ -67,9 +67,13 @@ class ProcessRunsTest extends DuskTestCase
                 ->assertSeeIn('[data-process-summary]', 'Wählt Datensätze aus „Rechnungen“ nach einer Bedingung.')
                 ->assertSeeIn('[data-process-summary]', '„Mahnstufe“ auf das Ergebnis von mahnstufe + 1')
                 ->assertSeeIn('[data-process-summary]', '„Status“ auf „Noch offen“')
-                ->assertDontSeeIn('[data-process-summary]', 'faellig_am < add_days')
-                ->click('[data-summary-detail] summary')
-                ->waitForTextIn('[data-summary-detail]', 'faellig_am < add_days', 5);
+                ->assertDontSeeIn('[data-process-summary]', 'faellig_am < add_days');
+            // Aufklappen; baut Livewire die Seite dazwischen neu auf, ist das <details> wieder zu (MySQL im CI).
+            $browser->waitUsing(10, 300, static fn (): bool => (bool) $browser->script(<<<'JS'
+                const detail = document.querySelector('[data-summary-detail]');
+                if (! detail.open) { detail.querySelector('summary').click(); }
+                return detail.open && detail.innerText.includes('faellig_am < add_days');
+            JS)[0]);
 
             // Die Kopfaktionen liegen oben; nach dem Aufklappen der Bedingung ist die Seite weiter unten.
             $browser->script('window.scrollTo(0, 0);');
