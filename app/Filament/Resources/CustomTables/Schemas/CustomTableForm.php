@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\CustomTables\Schemas;
 
-use App\Ai\AiConfig;
-use App\Ai\AiUsage;
 use App\Apps\AppInterfaces;
-use App\DynamicData\Assistant\TableAssistant;
 use App\DynamicData\DataMenu;
 use App\DynamicData\DetailRelations;
 use App\DynamicData\DynamicDataNamespace;
@@ -24,7 +21,6 @@ use App\Filament\Support\TranslatableInputs;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
-use App\Models\User;
 use App\Plugins\PluginDependencies;
 use App\Support\AppLocale;
 use App\Support\Translations;
@@ -54,17 +50,11 @@ class CustomTableForm
         return $schema
             ->columns(1)
             ->components([
-                // KI-Assistent: nur beim Anlegen und für Berechtigte (Zustand liegt in der Seite CreateCustomTable).
-                View::make('filament.custom-tables.assistant')
-                    // Eine Bedingung: visible() würde ein vorheriges visibleOn() ersetzen. Beim Bearbeiten gibt es „Mit KI anpassen“.
-                    ->visible(fn (string $operation): bool => $operation === 'create' && TableAssistant::availableFor(auth()->user() instanceof User ? auth()->user() : null))
-                    ->viewData(fn ($livewire): array => [
-                        'history' => $livewire->assistantHistory ?? [],
-                        'reply' => $livewire->assistantReply ?? null,
-                        'replyKind' => $livewire->assistantReplyKind ?? null,
-                        'remaining' => auth()->user() instanceof User ? AiUsage::remainingToday(auth()->user()) : 0,
-                        'provider' => app(AiConfig::class)->providerLabel(),
-                    ]),
+                // KI-Assistent als Andockfenster (B-211; Zustand in der Seite, ChatsWithAssistant): beim Anlegen „Tabelle
+                // beschreiben“, beim Bearbeiten „Mit KI anpassen“. Fest positioniert, der Ort im Formular spielt keine Rolle.
+                View::make('filament.assistant.dock')
+                    ->visible(fn ($livewire): bool => method_exists($livewire, 'assistantView'))
+                    ->viewData(fn ($livewire): array => ['assistant' => $livewire->assistantView()]),
                 Section::make(__('tables.form.table'))
                     ->columns(2)
                     ->schema([

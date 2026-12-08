@@ -23,7 +23,13 @@ class CreateDocumentTemplate extends CreateRecord
 
         if ($record instanceof DocumentTemplate) {
             $this->notifyTemplateWarnings($record);
+            $this->attachAssistantSession($record->id);
         }
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [$this->assistantToggleAction()];
     }
 
     protected function getRedirectUrl(): string

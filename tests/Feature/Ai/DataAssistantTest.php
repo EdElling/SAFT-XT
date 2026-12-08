@@ -323,6 +323,45 @@ class DataAssistantTest extends DynamicDataTestCase
         $this->assertModelExists($session);
     }
 
+    /** B-211: „Antworten“ bei offener Rückfrage; ohne vorgegebene Antworten stimmen Knopf und leeres Feld zu. */
+    public function test_a_question_without_options_is_confirmed_with_the_button_or_an_empty_field(): void
+    {
+        $user = $this->person();
+        $drive = function (AssistantSession $session): void {
+            $item = WorkItem::query()->findOrFail($session->refresh()->work_item_id);
+
+            while ($item->isOpen()) {
+                $item = app(WorkRunner::class)->advance($item, 60);
+            }
+        };
+
+        $this->fake->tool('ask_user', ['question' => 'Alle Buchungen zählen?']);
+        $chat = Livewire::test(AssistantChat::class)->set('question', 'Wie viele?')->call('ask');
+        $session = AssistantSession::query()->ownedBy($user)->sole();
+        $drive($session);
+        $chat->call('poll')
+            ->assertSee(__('assistant.chat.placeholder_answer'))
+            ->assertSeeHtml('data-assistant-confirm')
+            ->assertDontSeeHtml('data-assistant-option');
+
+        $this->fake->text('Gut.');
+        $chat->set('question', '')->call('ask')->assertSet('error', null);
+        $drive($session);
+        $this->assertSame(__('assistant.chat.confirm_text'), $session->messages()->where('role', AgentMessage::USER)->get()->last()->toAgentMessage()->text());
+        $chat->call('poll')->assertDontSeeHtml('data-assistant-confirm')->assertSee(__('assistant_chat.send'));
+
+        // Mit vorgegebenen Antworten ist ein leeres Feld mehrdeutig: keine Zustimmung, und „Ja, so machen“ fehlt.
+        $this->fake->tool('ask_user', ['question' => 'Welche Tabelle?', 'options' => ['Buchungen', 'Gehälter']]);
+        $chat->set('question', 'Und dann?')->call('ask');
+        $drive($session);
+        $chat->call('poll')->assertDontSeeHtml('data-assistant-confirm')->assertSee(__('assistant.chat.answer'));
+        $count = $session->messages()->count();
+        $chat->set('question', '')->call('ask')
+            ->assertSet('error', __('assistant.errors.prompt_empty'))
+            ->call('confirm');
+        $this->assertSame($count, $session->messages()->count());
+    }
+
     public function test_chat_without_permission_shows_a_note(): void
     {
         $this->person(['data.buchungen.view']);

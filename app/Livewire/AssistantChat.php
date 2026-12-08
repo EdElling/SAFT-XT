@@ -72,6 +72,14 @@ final class AssistantChat extends Component
         $this->send($this->question);
     }
 
+    /** „Ja, so machen“ bei einer Rückfrage ohne vorgegebene Antworten (B-211). */
+    public function confirm(): void
+    {
+        if ($this->openQuestion() === []) {
+            $this->send('');
+        }
+    }
+
     /** Vorgeschlagene Antwort auf eine Rückfrage (Knopf). */
     public function answer(string $option): void
     {
@@ -99,6 +107,11 @@ final class AssistantChat extends Component
     {
         $this->error = null;
 
+        // Leeres Feld nach einer Rückfrage ohne vorgegebene Antworten: Zustimmung (B-211). Mit Antworten wäre es mehrdeutig.
+        if (trim($text) === '' && $this->openQuestion() === []) {
+            $text = __('assistant.chat.confirm_text');
+        }
+
         try {
             $session = $this->assistant()->ask($this->user(), $this->session(), $text);
         } catch (BusinessRuleException $e) {
@@ -109,6 +122,30 @@ final class AssistantChat extends Component
 
         $this->sessionId = $session->id;
         $this->question = '';
+    }
+
+    /**
+     * Vorgegebene Antworten der offenen Rückfrage (ask_user); null, wenn keine offen ist (auch bei einer Auswahlkarte).
+     *
+     * @return list<string>|null
+     */
+    private function openQuestion(): ?array
+    {
+        $session = $this->session();
+
+        if ($session === null || $this->assistant()->openWork($session) !== null) {
+            return null;
+        }
+
+        $asked = $session->messages()->reorder()->orderByDesc('id')->limit(2)->get()->get(1);
+
+        if ($asked?->kind !== AssistantMessage::QUESTION) {
+            return null;
+        }
+
+        $ask = collect($asked->toAgentMessage()->toolUses())->first(static fn (ToolUseBlock $use): bool => $use->name === AskUserTool::NAME);
+
+        return $ask === null ? null : array_values(array_map('strval', (array) ($ask->input['options'] ?? [])));
     }
 
     /** Alle 2 s, solange eine Runde läuft: die Arbeit ein Zeitbudget lang treiben (wie WorkProgress). */
@@ -161,6 +198,7 @@ final class AssistantChat extends Component
             'messages' => $session === null ? [] : $this->entries($user, $session, $work === null),
             'current' => $session,
             'working' => $work !== null,
+            'openQuestion' => $work === null && $session !== null ? $this->openQuestion() : null,
             'progress' => $work === null ? null : $this->progress($work),
             'retentionDays' => HelpConversationsPruneTask::activeDays(),
         ]);

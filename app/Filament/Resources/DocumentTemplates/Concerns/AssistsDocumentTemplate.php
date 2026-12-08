@@ -4,77 +4,78 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\DocumentTemplates\Concerns;
 
+use App\Ai\AiConfig;
 use App\Ai\AiUsage;
+use App\Ai\FormAssistant\FormAssistantTurn;
 use App\Documents\Assistant\TemplateAssistant;
 use App\Documents\Assistant\TemplateAssistantResult;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Concerns\ChatsWithAssistant;
 use App\Models\CustomTable;
 use App\Models\User;
-use Filament\Notifications\Notification;
+use Filament\Resources\Pages\EditRecord;
 
 /**
- * KI-Assistent auf den Seiten einer Dokumentvorlage (B-124, D2a): Ein gültiger Vorschlag ersetzt Empfänger, Inhalt und
- * Dateiname im Formular (gespeichert wird erst mit „Speichern“); „Rückgängig“ stellt den Stand davor wieder her. Den
- * Namen setzt der Assistent nur, solange er leer ist oder noch vom Assistenten stammt.
+ * KI-Assistent auf den Seiten einer Dokumentvorlage (B-124, D2a; als Chat im Andockfenster seit B-211): Ein gültiger
+ * Vorschlag ersetzt Empfänger, Inhalt und Dateiname im Formular (gespeichert wird erst mit „Speichern“); „Rückgängig“
+ * stellt den Stand davor wieder her. Den Namen setzt der Assistent nur, solange er leer ist oder noch vom Assistenten
+ * stammt.
  */
 trait AssistsDocumentTemplate
 {
-    public string $assistantPrompt = '';
+    use ChatsWithAssistant;
 
-    /** @var list<array{role: string, content: string}> */
-    public array $assistantHistory = [];
-
-    public ?string $assistantReply = null;
-
-    public ?string $assistantReplyKind = null;
-
-    /** Stand vor dem letzten Vorschlag. @var array<string, string>|null */
-    public ?array $assistantUndo = null;
-
-    public ?string $assistantName = null;
+    /** Zuletzt vom Assistenten gesetzter Name. */
+    public ?string $assistantSetName = null;
 
     private const array ASSISTANT_FIELDS = ['name', 'recipient', 'body', 'file_name'];
 
-    public function askAssistant(): void
+    protected function assistantName(): string
+    {
+        return 'templates';
+    }
+
+    /** Beim Bearbeiten die Vorlage; beim Anlegen keine, bis zum ersten Speichern (attachAssistantSession). */
+    protected function assistantSubject(): ?int
+    {
+        return $this instanceof EditRecord ? (int) $this->getRecord()->getKey() : null;
+    }
+
+    protected function assistantAvailable(): bool
     {
         $user = auth()->user();
         $data = (array) $this->data;
-        $table = filled($data['custom_table_id'] ?? null) ? CustomTable::query()->find((int) $data['custom_table_id']) : null;
 
-        abort_unless($user instanceof User && $table !== null && TemplateAssistant::availableFor($user, $table->app_id), 403);
+        return TemplateAssistant::availableFor($user instanceof User ? $user : null, filled($data['app_id'] ?? null) ? (int) $data['app_id'] : null);
+    }
 
-        try {
-            $result = app(TemplateAssistant::class)->propose($user, $table, $this->assistantPrompt, $data, $this->assistantHistory);
-        } catch (BusinessRuleException $e) {
-            Notification::make()->danger()->title($e->getMessage())->send();
+    private function assistantTable(): ?CustomTable
+    {
+        $data = (array) $this->data;
 
-            return;
-        }
+        return filled($data['custom_table_id'] ?? null) ? CustomTable::query()->find((int) $data['custom_table_id']) : null;
+    }
 
-        $this->assistantReplyKind = $result->status;
+    protected function assistantTurn(User $user, string $prompt, array $history): FormAssistantTurn
+    {
+        $data = (array) $this->data;
+        $table = $this->assistantTable() ?? throw new BusinessRuleException(__('documents.assistant.choose_table'));
+        $result = app(TemplateAssistant::class)->propose($user, $table, $prompt, $data, $history);
 
         if ($result->status === TemplateAssistantResult::ERROR) {
-            $this->assistantReply = $result->message;
-
-            return;
+            return FormAssistantTurn::error((string) $result->message);
         }
-
-        $this->assistantHistory = $result->history;
-        $this->assistantPrompt = '';
 
         if ($result->status === TemplateAssistantResult::QUESTION || $result->template === null) {
-            $this->assistantReply = $result->message;
-
-            return;
+            return new FormAssistantTurn(FormAssistantTurn::QUESTION, (string) $result->message, $result->history);
         }
 
-        $this->assistantUndo = array_map(static fn (mixed $v): string => (string) $v, array_intersect_key($data + array_fill_keys(self::ASSISTANT_FIELDS, ''), array_flip(self::ASSISTANT_FIELDS)));
         $proposal = $result->template;
         $name = $data['name'] ?? null;
 
-        if (filled($proposal['name']) && (blank($name) || $name === $this->assistantName)) {
+        if (filled($proposal['name']) && (blank($name) || $name === $this->assistantSetName)) {
             $this->data['name'] = $proposal['name'];
-            $this->assistantName = $proposal['name'];
+            $this->assistantSetName = $proposal['name'];
         }
 
         $this->data['recipient'] = $proposal['recipient'];
@@ -84,39 +85,43 @@ trait AssistsDocumentTemplate
             $this->data['file_name'] = $proposal['file_name'];
         }
 
-        $this->assistantReply = trim(__('documents.assistant.applied').' '.(string) $result->message);
         $this->refreshPreview();
+
+        return new FormAssistantTurn(FormAssistantTurn::PROPOSAL, trim(__('documents.assistant.applied').' '.(string) $result->message), $result->history, applied: true);
     }
 
-    public function undoAssistant(): void
+    protected function assistantSnapshot(): array
     {
-        if ($this->assistantUndo === null) {
-            return;
-        }
+        $data = (array) $this->data;
 
-        foreach ($this->assistantUndo as $field => $value) {
+        return array_map(static fn (mixed $v): string => (string) $v, array_intersect_key($data + array_fill_keys(self::ASSISTANT_FIELDS, ''), array_flip(self::ASSISTANT_FIELDS)));
+    }
+
+    protected function restoreAssistantSnapshot(array $snapshot): void
+    {
+        foreach ($snapshot as $field => $value) {
             $this->data[$field] = $value;
         }
 
-        $this->assistantUndo = null;
-        $this->assistantReplyKind = null;
-        $this->assistantReply = __('documents.assistant.undone');
         $this->refreshPreview();
     }
 
-    public function resetAssistant(): void
+    protected function afterAssistantReset(): void
     {
-        $this->assistantHistory = [];
-        $this->assistantReply = null;
-        $this->assistantReplyKind = null;
-        $this->assistantPrompt = '';
-        $this->assistantUndo = null;
+        $this->assistantSetName = null;
     }
 
-    public function assistantRemaining(): int
+    protected function assistantTexts(): array
     {
         $user = auth()->user();
 
-        return $user instanceof User ? AiUsage::remainingToday($user) : 0;
+        return [
+            'title' => __('documents.assistant.title'),
+            'intro' => $this->assistantTable() === null ? __('documents.assistant.choose_table') : __('assistant.chat.intro'),
+            'placeholder' => __('documents.assistant.placeholder'),
+            'placeholder_followup' => __('documents.assistant.placeholder_followup'),
+            'privacy' => __('documents.assistant.privacy', ['provider' => app(AiConfig::class)->providerLabel()]),
+            'remaining' => $user instanceof User ? AiUsage::remainingToday($user) : 0,
+        ];
     }
 }

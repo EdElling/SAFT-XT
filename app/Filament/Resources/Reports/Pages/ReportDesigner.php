@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Reports\Pages;
 
 use App\Ai\AiConfig;
+use App\Ai\FormAssistant\FormAssistantTurn;
 use App\Apps\CurrentApp;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaContext;
@@ -14,6 +15,7 @@ use App\DynamicData\Schema\SystemFields;
 use App\DynamicData\UserNames;
 use App\Exceptions\BusinessRuleException;
 use App\ExternalData\Snapshots\SnapshotService;
+use App\Filament\Concerns\ChatsWithAssistant;
 use App\Filament\Forms\Components\FormulaEditor;
 use App\Filament\Resources\Reports\ReportResource;
 use App\Filament\Resources\WorkItems\WorkItemResource;
@@ -60,6 +62,8 @@ use Illuminate\Support\HtmlString;
  */
 class ReportDesigner extends Page
 {
+    use ChatsWithAssistant;
+
     protected static string $resource = ReportResource::class;
 
     protected string $view = 'filament.reports.designer';
@@ -82,16 +86,6 @@ class ReportDesigner extends Page
     /** Gewünschte Grundtabelle (0 = Auswahl aufheben), die nach „Aufbau leeren?“ gesetzt wird */
     public ?int $pendingChange = null;
 
-    /** KI-Assistent: Eingabe, Gesprächsverlauf (für Nachfragen), letzte Antwort bzw. Rückfrage */
-    public string $assistantPrompt = '';
-
-    /** @var list<array{role: string, content: string}> */
-    public array $assistantHistory = [];
-
-    public ?string $assistantReply = null;
-
-    public ?string $assistantReplyKind = null;
-
     /** Zuletzt vom Assistenten gesetzter Name: Solange das Feld ihn noch zeigt, folgt der Name dem Assistenten. */
     public ?string $assistantTitle = null;
 
@@ -112,6 +106,8 @@ class ReportDesigner extends Page
             $this->state = (new DesignerState)->toArray();
             $this->form->fill(['is_shared' => false]);
         }
+
+        $this->loadAssistant();
     }
 
     public function getTitle(): string|Htmlable
@@ -141,6 +137,7 @@ class ReportDesigner extends Page
     protected function getHeaderActions(): array
     {
         return [
+            $this->assistantToggleAction(),
             Action::make('cancel')
                 ->label(__('filament-panels::resources/pages/edit-record.form.actions.cancel.label'))
                 ->color('gray')
@@ -1058,53 +1055,89 @@ class ReportDesigner extends Page
         $report = $this->recordId === null
             ? Report::create([...$data, 'owner_id' => $this->user()?->id])
             : tap(Report::query()->findOrFail($this->recordId))->update($data);
+        $this->attachAssistantSession($report->id);
 
         Notification::make()->title(__('filament-panels::resources/pages/edit-record.notifications.saved.title'))->success()->send();
         $this->redirect(ReportResource::getUrl('view', ['record' => $report]));
     }
 
-    // --- KI-Assistent ------------------------------------------------------------------
+    // --- KI-Assistent (Andockfenster, ChatsWithAssistant) ------------------------------
 
-    /** Beschreibung an den Assistenten; ein gültiger Vorschlag ersetzt den Aufbau im Editor (gespeichert wird erst mit „Speichern“). */
-    public function askAssistant(): void
+    protected function assistantName(): string
     {
-        $user = $this->user();
-        abort_unless(ReportAssistant::availableFor($user), 403);
+        return 'reports';
+    }
 
-        try {
-            $result = app(ReportAssistant::class)->propose($user, $this->assistantPrompt, $this->state, $this->assistantHistory);
-        } catch (BusinessRuleException $e) {
-            Notification::make()->danger()->title($e->getMessage())->send();
+    protected function assistantSubject(): ?int
+    {
+        return $this->recordId;
+    }
 
-            return;
-        }
+    protected function assistantAvailable(): bool
+    {
+        return ReportAssistant::availableFor($this->user());
+    }
 
-        $this->assistantReplyKind = $result->status;
+    /** Ein gültiger Vorschlag ersetzt den Aufbau im Editor (gespeichert wird erst mit „Speichern“). */
+    protected function assistantTurn(User $user, string $prompt, array $history): FormAssistantTurn
+    {
+        $result = app(ReportAssistant::class)->propose($user, $prompt, $this->state, $history);
 
         if ($result->status === AssistantResult::ERROR) {
-            $this->assistantReply = $result->message;
-
-            return;
+            return FormAssistantTurn::error((string) $result->message);
         }
 
-        $this->assistantHistory = $result->history;
-        $this->assistantPrompt = '';
-
         if ($result->status === AssistantResult::QUESTION) {
-            $this->assistantReply = $result->message;
-
-            return;
+            return new FormAssistantTurn(FormAssistantTurn::QUESTION, (string) $result->message, $result->history);
         }
 
         $this->state = DesignerState::fromArray($result->state ?? [])->toArray();
         $this->afterChange();
-        $this->assistantReply = __('assistant.applied');
 
         // Der Name folgt dem Assistenten, solange niemand ihn von Hand eingetragen oder geändert hat.
         if (filled($result->title) && $this->nameFollowsAssistant()) {
             $this->meta['name'] = $result->title;
             $this->assistantTitle = $result->title;
         }
+
+        return new FormAssistantTurn(FormAssistantTurn::PROPOSAL, __('assistant.applied'), $result->history, applied: true);
+    }
+
+    protected function assistantSnapshot(): array
+    {
+        return ['state' => $this->state, 'name' => $this->meta['name'] ?? null, 'title' => $this->assistantTitle];
+    }
+
+    protected function restoreAssistantSnapshot(array $snapshot): void
+    {
+        $this->state = (array) $snapshot['state'];
+        $this->meta['name'] = $snapshot['name'];
+        $this->assistantTitle = $snapshot['title'];
+        $this->afterChange();
+    }
+
+    /** Neu beginnen: einen vom Assistenten gesetzten Namen leeren, der nächste Vorschlag setzt ihn neu. */
+    protected function afterAssistantReset(): void
+    {
+        if ($this->assistantTitle !== null && ($this->meta['name'] ?? null) === $this->assistantTitle) {
+            $this->meta['name'] = null;
+        }
+
+        $this->assistantTitle = null;
+    }
+
+    protected function assistantTexts(): array
+    {
+        $user = $this->user();
+
+        return [
+            'title' => __('assistant.title'),
+            'intro' => __('assistant.chat.intro'),
+            'placeholder' => __('assistant.placeholder'),
+            'placeholder_followup' => __('assistant.placeholder_followup'),
+            'privacy' => __('assistant.privacy', ['provider' => app(AiConfig::class)->providerLabel()]),
+            'remaining' => $user === null ? 0 : ReportAssistant::remainingToday($user),
+        ];
     }
 
     private function nameFollowsAssistant(): bool
@@ -1112,21 +1145,6 @@ class ReportDesigner extends Page
         $name = $this->meta['name'] ?? null;
 
         return blank($name) || ($this->assistantTitle !== null && $name === $this->assistantTitle);
-    }
-
-    public function resetAssistant(): void
-    {
-        $this->assistantHistory = [];
-        $this->assistantReply = null;
-        $this->assistantReplyKind = null;
-        $this->assistantPrompt = '';
-
-        // Neu beginnen: einen vom Assistenten gesetzten Namen leeren, der nächste Vorschlag setzt ihn neu.
-        if ($this->assistantTitle !== null && ($this->meta['name'] ?? null) === $this->assistantTitle) {
-            $this->meta['name'] = null;
-        }
-
-        $this->assistantTitle = null;
     }
 
     // --- Ansicht -------------------------------------------------------------------------
@@ -1168,9 +1186,7 @@ class ReportDesigner extends Page
                 ->all(),
             'hasContent' => $hasContent,
             'grouped' => $state->isGrouped(),
-            'assistantAvailable' => $assistant = ReportAssistant::availableFor($user),
-            'assistantRemaining' => $assistant && $user !== null ? ReportAssistant::remainingToday($user) : 0,
-            'assistantProvider' => app(AiConfig::class)->providerLabel(),
+            'assistant' => $this->assistantView(),
         ];
     }
 

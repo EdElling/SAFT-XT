@@ -1181,6 +1181,8 @@ durch Nr. n“ markiert.
     *Eigene Automatisierungen*. Aus dem persönlichen Lauf stellt die Eigentümerin den **Antrag für alle** (Nr. 66),
     auf Wunsch gleich beim Speichern. Damit ist B-228 (EdElling/SAFT-XT-planung#199) in #197 aufgegangen; offen
     bleibt, beim Speichern Parameter vorzuschlagen (#199, später).
+    *Nachtrag B-211* (08.12.2026, EdElling/SAFT-XT-planung#161): Die Assistenten der drei Formulare sprechen jetzt im
+    Andockfenster neben dem Editor, ihr Gespräch ist eine Sitzung im Modus `design` (Nr. 67).
 
 52. **Eine Auswahlsprache: die Formelbedingung, Vorfilter in der Datenbank, Nachfilter in PHP** (04.12.2026, B-142,
     PROCESSES.md Frage 22, FORMULA_SPEC §16; umgesetzt in P1a). Wo eine **Menge** von Datensätzen bestimmt wird
@@ -1639,3 +1641,26 @@ durch Nr. n“ markiert.
     Abschnitt „Herkunft und Antrag“ auf der Seite des Laufs, Filter „Offene Anträge“ in der Liste, Mitteilungen über
     `ProcessNotices` und `Bell` (Nr. 64). Bis zum Modus Gestalten (P6b.2) prüft die Verwaltung von Hand im Formular.
     Plugin-API unverändert 1.19.
+
+67. **Die Formular-Assistenten sprechen in einem Andockfenster neben dem Editor; ihr Gespräch ist eine Sitzung im
+    Modus Gestalten** (08.12.2026, B-211, EdElling/SAFT-XT-planung#161; Nachtrag zu Nr. 51). Die Assistenten für
+    Auswertungen, Tabellen (anlegen und anpassen) und Dokumentvorlagen zeigen ihr Gespräch als Chat in einem Fenster
+    rechts neben dem Editor, nicht im Fenster hinter **?**: Der Vorschlag landet im Editor der Seite, der daneben
+    sichtbar und bedienbar bleibt. Das Fenster gehört zur Seite (Trait `ChatsWithAssistant`), weil nur sie den
+    Editor-Zustand hält und einen Vorschlag übernehmen kann; Knopf **Assistent** in der Kopfzeile, ab 1280 px neben dem
+    Inhalt, darunter überlagernd und nach einem übernommenen Vorschlag geschlossen. Hilfe und Assistent · Daten hinter
+    **?** legen sich modal darüber, das Fenster bleibt offen. Nach einer Rückfrage gilt **Ja, so machen** oder ein
+    leeres Feld als Zustimmung; der Sendeknopf heisst dann **Antworten**. Im Assistenten · Daten gilt das nur für
+    Rückfragen ohne vorgegebene Antworten. Das Gespräch ist eine `AssistantSession` im Modus `design` mit dem Kontext
+    `{assistant, subject}` (Nr. 51, AI_AGENTS.md §13.8 Anforderung 1), ohne Migration; der Verlauf für das Modell und
+    ein noch nicht übernommener Vorschlag stehen im Entwurf. Zu einem gespeicherten Gegenstand lädt die Seite das
+    letzte Gespräch der Person wieder; beim Anlegen beginnt es neu und geht beim ersten Speichern auf den neuen
+    Gegenstand über (Auswertung, Vorlage). *Warum:* Im Formular war der Dialog nicht als Verlauf erkennbar, nach einer
+    Rückfrage fehlten Anfrage und frühere Schritte, und ein leeres „Anpassen“ zur Zustimmung ergab eine Fehlermeldung
+    (Test 04.12.2026). Das modale Fenster hinter **?** hätte den Editor gesperrt, und eine fremde Komponente hätte den
+    Zustand der Seite über Ereignisse lesen und ändern müssen. Die Sitzung im Modus Gestalten erspart einen eigenen
+    Speicher und macht das Gespräch nach dem Neuladen und in Browser-Tests aus gespeicherten Nachrichten verfügbar.
+    *Folge:* Die Assistenten selbst (`ReportAssistant`, `TableAssistant`, `TemplateAssistant`) und ihre Rechte bleiben
+    unverändert; sie laufen weiter ohne Werkzeugschleife (Nr. 57) und werden erst mit ihrer Etappe Werkzeuge des
+    Modus Gestalten. Sitzungen im Modus `design` erscheinen in keiner Sitzungsliste; das Aufräumen übernimmt die
+    System-Aufgabe der Hilfe-Unterhaltungen. Plugin-API unverändert 1.19.

@@ -165,7 +165,8 @@ Administration es abgeschaltet hat. Auf fremden oder gemeinsam genutzten Geräte
 - **Assistent · Daten:** Haben Sie in der aktuellen App das Recht dazu, zeigt das Fenster hinter **?** einen zweiten
   Reiter **Assistent · Daten**. Dort fragen Sie nach den Daten der App, z. B. „Wie finde ich Buchungen ohne Beleg?“.
   Der Assistent kennt die Tabellen und Felder, die Sie sehen dürfen, und Ihr Menü; er antwortet mit einer Erklärung,
-  einer Anleitung mit Links auf die passenden Seiten oder einer Rückfrage mit Antwortknöpfen. Über der Antwort sehen
+  einer Anleitung mit Links auf die passenden Seiten oder einer Rückfrage mit Antwortknöpfen; bei einer Rückfrage ohne
+  Antwortknöpfe stimmen Sie mit **Ja, so machen** oder mit **Antworten** bei leerem Feld zu. Über der Antwort sehen
   Sie, was er dafür nachgeschaut hat. Er zählt auch Datensätze und ermittelt Kennzahlen, z. B. „Wie viele offene
   Rechnungen sind älter als 30 Tage?“, und zeigt das Ergebnis als **Karte** mit der Zahl und dem Knopf **In der
   Datenansicht öffnen**, der die Liste gleich gefiltert öffnet. Datensätze selbst sieht er nicht. Ändern lässt er Daten
@@ -636,11 +637,16 @@ Zusammenfassen:
 Beispiel in der Forschungs-Demo: **Budget je Publikation** (Grundtabelle Publikationen, Spalten Projekt und Projekt ›
 Budget (CHF), Wert Anzahl Datensätze, Kennzahl `[Budget (CHF)] ÷ [Publikationen]`).
 
-**KI-Assistent:** Ist er eingerichtet und haben Sie das Recht dazu, steht über dem Editor das Feld **Auswertung
-beschreiben**. Beschreiben Sie in eigenen Worten, was Sie sehen möchten, z. B. „Einkaufsvolumen je Lieferant 2026
-als Balken“; der Vorschlag füllt den Editor und lässt sich wie gewohnt prüfen und ändern. Gespeichert wird erst mit
-**Speichern**. Mit einer weiteren Eingabe passen Sie den Vorschlag an („nur Eingänge“, „als Linie“); **Neu beginnen**
-startet ein neues Gespräch. Den Namen der Auswertung setzt der Assistent, solange Sie ihn nicht selbst eintragen oder
+**KI-Assistent:** Ist er eingerichtet und haben Sie das Recht dazu, öffnet der Knopf **Assistent** oben rechts ein
+Fenster neben dem Editor (beim Anlegen ist es schon offen). Beschreiben Sie in eigenen Worten, was Sie sehen möchten,
+z. B. „Einkaufsvolumen je Lieferant 2026 als Balken“; der Vorschlag füllt den Editor daneben und lässt sich wie gewohnt
+prüfen und ändern. Gespeichert wird erst mit **Speichern**. Das Fenster zeigt das Gespräch als Verlauf: Ihre Anfragen,
+Rückfragen und übernommene Vorschläge. Mit einer weiteren Eingabe passen Sie den Vorschlag an („nur Eingänge“, „als
+Linie“); **Rückgängig** stellt den Stand vor dem letzten Vorschlag her, **Neu beginnen** startet ein neues Gespräch.
+Stellt der Assistent eine **Rückfrage**, stimmen Sie mit **Ja, so machen** zu oder mit **Antworten** bei leerem Feld;
+eine andere Antwort tippen Sie ein. Bei einer gespeicherten Auswertung bleibt das Gespräch erhalten, auch nach dem
+Neuladen der Seite. Auf schmalen Bildschirmen liegt das Fenster über dem Editor und schliesst sich nach einem
+übernommenen Vorschlag; der Knopf **Assistent** öffnet es wieder. Den Namen der Auswertung setzt der Assistent, solange Sie ihn nicht selbst eintragen oder
 ändern; **Neu beginnen** leert einen so gesetzten Namen. Der Assistent bildet auch Formeln, Kennzahlen aus Werten und Datumsfilter wie „bis heute“ oder „nächste Woche“, in Listen auch einen Filter auf eine berechnete Spalte: „überfällige Rechnungen“ ergibt die Spalte `days_between([Fällig]; today())` mit dem Filter „grösser als 0“, „Zahlungsziel 30 Tage überschritten“ die Spalte `add_days([Rechnungsdatum]; 30)` mit „bis heute“. Reicht ein Filter auf das Feld selbst (z. B. „fällig vor heute“), setzt er diesen und keine berechnete Spalte. Übermittelt werden Ihre Beschreibung und die Namen der
 Tabellen und Felder der aktuellen App, die Sie auswerten dürfen, dazu freigegebene Felder anderer Apps – **nie
 Datensätze**. Die Zahl der Anfragen pro Tag ist begrenzt; der

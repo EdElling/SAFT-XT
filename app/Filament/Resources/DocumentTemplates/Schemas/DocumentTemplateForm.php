@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\DocumentTemplates\Schemas;
 
-use App\Documents\Assistant\TemplateAssistant;
 use App\Documents\LetterheadResolver;
 use App\Documents\QrBill\QrBillFactory;
 use App\Documents\Templates\TemplateChecker;
@@ -65,11 +64,10 @@ class DocumentTemplateForm
                                 ->required()->live()->columnSpanFull()
                                 ->in(static fn (): array => array_keys(self::appOptions()))
                                 ->afterStateUpdated(static fn (Set $set) => $set('custom_table_id', null)),
-                            View::make('filament.components.template-assistant')->columnSpanFull()
-                                ->visible(static fn (Get $get): bool => TemplateAssistant::availableFor(
-                                    ($user = auth()->user()) instanceof User ? $user : null,
-                                    filled($get('app_id')) ? (int) $get('app_id') : null,
-                                )),
+                            // KI-Assistent als Andockfenster (B-211; Zustand in der Seite, AssistsDocumentTemplate).
+                            View::make('filament.assistant.dock')->columnSpanFull()
+                                ->visible(static fn ($livewire): bool => method_exists($livewire, 'assistantView'))
+                                ->viewData(static fn ($livewire): array => ['assistant' => $livewire->assistantView()]),
                             TextInput::make('name')->label(__('documents.templates.fields.name'))->required()->maxLength(150)
                                 ->unique(ignoreRecord: true, modifyRuleUsing: static fn (Unique $rule, Get $get): Unique => $rule->where('app_id', $get('app_id'))),
                             Select::make('custom_table_id')->label(__('documents.templates.fields.table'))

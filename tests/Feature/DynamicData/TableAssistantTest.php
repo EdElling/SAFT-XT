@@ -12,6 +12,7 @@ use App\Filament\Resources\CustomTables\Pages\CreateCustomTable;
 use App\Filament\Resources\CustomTables\Pages\EditCustomTable;
 use App\Filament\Resources\CustomTables\Schemas\CustomTableForm;
 use App\Models\App;
+use App\Models\AssistantSession;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\Menu;
@@ -19,7 +20,9 @@ use App\Models\User;
 use App\Reports\Assistant\AssistantClient;
 use App\Settings\AppSettings;
 use Filament\Actions\Testing\TestAction;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
+use PHPUnit\Framework\Assert;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Fakes\FakeAssistantClient;
 
@@ -50,6 +53,15 @@ class TableAssistantTest extends DynamicDataTestCase
 
         $this->fake = new FakeAssistantClient;
         $this->app->instance(AssistantClient::class, $this->fake);
+
+        // Zeilen des wartenden Vorschlags im Andockfenster, genau wie gespeichert (B-211).
+        Testable::macro('assertProposalLines', function (array $lines): Testable {
+            /** @var Testable $this */
+            $last = AssistantSession::query()->latest('id')->firstOrFail()->messages()->get()->last();
+            Assert::assertSame($lines, $last?->blocks[0]['meta']['lines'] ?? null);
+
+            return $this->assertSeeHtml('data-assistant-apply');
+        });
     }
 
     /** @return array<string, string> */
@@ -89,10 +101,10 @@ class TableAssistantTest extends DynamicDataTestCase
         $this->fake->push($this->members());
 
         $page = Livewire::test(CreateCustomTable::class)
-            ->assertSeeHtml('data-table-assistant')
+            ->assertSeeHtml('data-assistant-dock="tables"')
             ->set('assistantPrompt', 'Mitglieder eines Vereins mit Eintrittsdatum und Kategorie')
-            ->call('askTableAssistant')
-            ->assertSet('assistantReplyKind', 'proposal')
+            ->call('askAssistant')
+            ->assertSeeHtml('data-assistant-dock-entry="applied"')
             ->assertFormSet(['name' => 'mitglieder', 'label.de' => 'Mitglieder', 'label.en' => 'Members']);
 
         $this->assertNull(CustomTable::query()->where('name', 'mitglieder')->first(), 'Noch nichts angelegt.');
@@ -121,7 +133,7 @@ class TableAssistantTest extends DynamicDataTestCase
         $this->fake->push($this->members(['name' => 'vereine']))->push($this->members());
         $page = Livewire::test(CreateCustomTable::class)
             ->set('assistantPrompt', 'Mitglieder')
-            ->call('askTableAssistant')
+            ->call('askAssistant')
             ->assertFormSet(['name' => 'mitglieder']);
         $this->assertStringContainsString('„vereine“ ist schon vergeben', end($this->fake->requests[1]['messages'])['content']);
 
@@ -129,7 +141,7 @@ class TableAssistantTest extends DynamicDataTestCase
         $this->fake->push($this->members(['fields' => [...$this->members()['fields'], $this->field('bemerkungen', 'text')]]));
         $page->fillForm(['label.de' => 'Vereinsmitglieder'])
             ->set('assistantPrompt', 'zusätzlich ein Feld Bemerkungen')
-            ->call('askTableAssistant');
+            ->call('askAssistant');
         $request = end($this->fake->requests[2]['messages'])['content'];
         $this->assertStringContainsString('Vereinsmitglieder', $request);
         $this->assertCount(5, $this->fake->requests[2]['messages'], 'Verlauf mit Korrekturrunde.');
@@ -138,8 +150,8 @@ class TableAssistantTest extends DynamicDataTestCase
         // Unbekannte Zieltabelle zweimal → Meldung, Formular unverändert.
         $bad = $this->members(['fields' => [$this->field('x_id', 'relation', ['relation_table' => 'gibtsnicht', 'relation_display' => ['name']])]]);
         $this->fake->push($bad)->push($bad);
-        $page->set('assistantPrompt', 'neu')->call('askTableAssistant')
-            ->assertSet('assistantReplyKind', 'error')
+        $page->set('assistantPrompt', 'neu')->call('askAssistant')
+            ->assertSeeHtml('data-assistant-dock-entry="error"')
             ->assertSee('Kein gültiger Vorschlag');
     }
 
@@ -167,17 +179,15 @@ class TableAssistantTest extends DynamicDataTestCase
         ]);
 
         Livewire::test(EditCustomTable::class, ['record' => $table->id])
-            ->callAction('aiAdjust', ['prompt' => 'Eintrittsdatum, Verein, E-Mail eindeutig, Kategorie Junior, Code eindeutig'])
-            ->assertActionMounted('aiAdjust')
-            ->assertSet('aiMessages.1.role', 'assistant')
-            ->assertSet('aiSummary', [
+            ->set('assistantPrompt', 'Eintrittsdatum, Verein, E-Mail eindeutig, Kategorie Junior, Code eindeutig')->call('askAssistant')
+            ->assertProposalLines([
                 'Neu: Eintrittsdatum (Datum)',
                 'Neu: Verein_id (Verknüpfung → vereine)',
                 'Ändern: E-Mail – Pflicht an, eindeutig an',
                 'Ändern: Kategorie – 1 weitere Auswahloptionen',
                 'Ändern: Code – eindeutig an',
             ])
-            ->callAction(TestAction::make('aiApply'))
+            ->call('applyAssistant')
             ->assertNotified('Nicht alles übernommen:');
 
         $table->refresh();
@@ -208,12 +218,12 @@ class TableAssistantTest extends DynamicDataTestCase
         ]);
 
         Livewire::test(EditCustomTable::class, ['record' => $table->id])
-            ->callAction('aiAdjust', ['prompt' => 'Valuta ergänzen und das Datum beschreiben'])
-            ->assertSet('aiSummary', [
+            ->set('assistantPrompt', 'Valuta ergänzen und das Datum beschreiben')->call('askAssistant')
+            ->assertProposalLines([
                 'Neu: Valuta (Datum)',
                 'Ändern: Datum – Beschreibung „Datum der Zahlung, nicht des Belegs“',
             ])
-            ->callAction(TestAction::make('aiApply'));
+            ->call('applyAssistant');
 
         $this->assertStringContainsString('Brutto in CHF', $this->fake->sentText(), 'Vorhandene Beschreibungen gehen an das Modell.');
         $fields = $table->refresh()->fields->keyBy('name');
@@ -226,7 +236,7 @@ class TableAssistantTest extends DynamicDataTestCase
     public function test_removing_a_field_from_the_list_needs_a_confirmation(): void
     {
         $this->fake->push($this->members());
-        $page = Livewire::test(CreateCustomTable::class)->set('assistantPrompt', 'Mitglieder')->call('askTableAssistant');
+        $page = Livewire::test(CreateCustomTable::class)->set('assistantPrompt', 'Mitglieder')->call('askAssistant');
         $key = array_key_first($page->get('data.fields'));
 
         $page->mountAction(TestAction::make('delete')->schemaComponent('fields', 'form')->arguments(['item' => $key]))
@@ -251,21 +261,20 @@ class TableAssistantTest extends DynamicDataTestCase
         $table = CustomTable::query()->where('name', 'vereine')->sole();
         $this->fake->push(['kind' => 'question', 'question' => 'Typänderungen bitte von Hand im Table-Designer.', 'add' => [], 'change' => []]);
 
-        // Beim Bearbeiten nur „Mit KI anpassen“, nicht das Eingabefeld der neuen Tabelle (dessen Methode hat nur die Anlegeseite).
+        // Beim Bearbeiten der Assistent „Mit KI anpassen“; eine Rückfrage steht im Verlauf, kein Vorschlag zum Übernehmen.
         Livewire::test(EditCustomTable::class, ['record' => $table->id])
-            ->assertDontSeeHtml('data-table-assistant')
-            ->assertActionVisible('aiAdjust')
-            ->callAction('aiAdjust', ['prompt' => 'Ort als Zahl'])
-            // Rückfrage im Dialog (keine Benachrichtigung), kein Vorschlag zum Übernehmen.
-            ->assertActionMounted('aiAdjust')
-            ->assertSet('aiMessages', [['role' => 'user', 'text' => 'Ort als Zahl'], ['role' => 'assistant', 'text' => 'Typänderungen bitte von Hand im Table-Designer.']])
-            ->assertSet('aiChanges', null)
+            ->assertActionVisible('assistant')
+            ->set('assistantPrompt', 'Ort als Zahl')->call('askAssistant')
+            ->assertSet('assistantAwaitsAnswer', true)
+            ->assertSee('Typänderungen bitte von Hand im Table-Designer.')
+            ->assertDontSeeHtml('data-assistant-apply')
             ->assertNotNotified();
 
-        // Ohne Recht: weder Eingabefeld noch Aktion.
+        // Ohne Recht: weder Fenster noch Knopf.
         $this->actingAs($this->userWithPermissions(['custom_tables.view', 'custom_tables.create', 'custom_tables.update']));
-        Livewire::test(CreateCustomTable::class)->assertDontSeeHtml('data-table-assistant');
-        Livewire::test(EditCustomTable::class, ['record' => $table->id])->assertActionHidden('aiAdjust');
+        Livewire::test(CreateCustomTable::class)->assertDontSeeHtml('data-assistant-dock=')->assertActionHidden('assistant');
+        Livewire::test(EditCustomTable::class, ['record' => $table->id])->assertDontSeeHtml('data-assistant-dock=')->assertActionHidden('assistant')
+            ->call('askAssistant')->assertForbidden();
 
         // Tageslimit gemeinsam mit dem Auswertungs-Assistenten.
         config(['ai.daily_limit' => 1]);
@@ -284,8 +293,8 @@ class TableAssistantTest extends DynamicDataTestCase
 
         Livewire::test(CreateCustomTable::class)
             ->set('assistantPrompt', 'Mitglieder mit Foto und Vertrag als PDF')
-            ->call('askTableAssistant')
-            ->assertSet('assistantReplyKind', 'proposal')
+            ->call('askAssistant')
+            ->assertSeeHtml('data-assistant-dock-entry="applied"')
             ->call('create')
             ->assertHasNoFormErrors();
 
@@ -313,8 +322,8 @@ class TableAssistantTest extends DynamicDataTestCase
         Livewire::test(CreateCustomTable::class)
             ->fillForm(['app_id' => null])
             ->set('assistantPrompt', 'Erstelle in der Gruppe Sales der App Lagerverwaltung eine Tabelle Kunden')
-            ->call('askTableAssistant')
-            ->assertSet('assistantReplyKind', 'proposal')
+            ->call('askAssistant')
+            ->assertSeeHtml('data-assistant-dock-entry="applied"')
             ->assertFormSet(['app_id' => $lager->id, 'menu_group' => (string) $sales->id, 'name' => 'lager_kunden']);
         $sent = $this->fake->sentText();
         // Das Datenmodell steckt als Text in der Anfrage: Anführungszeichen maskiert.
@@ -329,8 +338,8 @@ class TableAssistantTest extends DynamicDataTestCase
         Livewire::test(CreateCustomTable::class)
             ->fillForm(['app_id' => null])
             ->set('assistantPrompt', 'Eine Tabelle Kunden')
-            ->call('askTableAssistant')
-            ->assertSet('assistantReplyKind', 'question');
+            ->call('askAssistant')
+            ->assertSet('assistantAwaitsAnswer', true);
         $this->assertStringContainsString(__('tables_assistant.errors.app_missing'), end($this->fake->requests[array_key_last($this->fake->requests)]['messages'])['content']);
 
         // Systemgruppe und Verknüpfung in eine andere App werden zurückgewiesen.
@@ -340,8 +349,8 @@ class TableAssistantTest extends DynamicDataTestCase
         $this->fake->push($bad)->push($bad);
         Livewire::test(CreateCustomTable::class)
             ->set('assistantPrompt', 'Kunden im Lager mit Verein')
-            ->call('askTableAssistant')
-            ->assertSet('assistantReplyKind', 'error');
+            ->call('askAssistant')
+            ->assertSeeHtml('data-assistant-dock-entry="error"');
         $correction = end($this->fake->requests[array_key_last($this->fake->requests)]['messages'])['content'];
         $this->assertStringContainsString(__('tables_assistant.errors.menu_group', ['id' => (string) $system->id]), $correction);
         $this->assertStringContainsString('verein_id', $correction);
@@ -364,8 +373,8 @@ class TableAssistantTest extends DynamicDataTestCase
         Livewire::test(CreateCustomTable::class)
             ->fillForm(['app_id' => $lager->id])
             ->set('assistantPrompt', 'Kunden mit ihrem Verein')
-            ->call('askTableAssistant')
-            ->assertSet('assistantReplyKind', 'proposal')
+            ->call('askAssistant')
+            ->assertSeeHtml('data-assistant-dock-entry="applied"')
             ->call('create')
             ->assertHasNoFormErrors();
         $this->assertStringContainsString(__('tables_assistant.errors.relation_shared_fields', ['name' => 'verein_id', 'table' => 'vereine', 'fields' => 'ort']), end($this->fake->requests[1]['messages'])['content']);
@@ -380,8 +389,8 @@ class TableAssistantTest extends DynamicDataTestCase
         $this->fake->push($this->members(['icon' => 'vereinsfahne']))->push($this->members(['icon' => 'users']));
         Livewire::test(CreateCustomTable::class)
             ->set('assistantPrompt', 'Mitglieder eines Vereins')
-            ->call('askTableAssistant')
-            ->assertSet('assistantReplyKind', 'proposal')
+            ->call('askAssistant')
+            ->assertSeeHtml('data-assistant-dock-entry="applied"')
             ->assertFormSet(['icon' => 'heroicon-o-users']);
         $this->assertStringContainsString(__('tables_assistant.errors.icon', ['icon' => 'vereinsfahne']), end($this->fake->requests[1]['messages'])['content']);
         $this->assertStringContainsString('truck', $this->fake->sentText(), 'Die Liste der Symbole ist im Kontext.');
@@ -390,11 +399,9 @@ class TableAssistantTest extends DynamicDataTestCase
         $table = CustomTable::query()->where('name', 'vereine')->sole();
         $this->fake->push(['kind' => 'changes', 'question' => null, 'icon' => 'flag', 'add' => [], 'change' => []]);
         Livewire::test(EditCustomTable::class, ['record' => $table->id])
-            ->callAction('aiAdjust', ['prompt' => 'Bitte ein Fahnen-Symbol'])
-            ->assertActionMounted('aiAdjust')
-            ->assertSet('aiMessages.1.role', 'assistant')
-            ->assertSet('aiSummary', [__('tables_assistant.summary.icon', ['icon' => 'flag'])])
-            ->callAction(TestAction::make('aiApply'));
+            ->set('assistantPrompt', 'Bitte ein Fahnen-Symbol')->call('askAssistant')
+            ->assertProposalLines([__('tables_assistant.summary.icon', ['icon' => 'flag'])])
+            ->call('applyAssistant');
         $this->assertSame('heroicon-o-flag', $table->fresh()->icon);
     }
 
@@ -409,8 +416,8 @@ class TableAssistantTest extends DynamicDataTestCase
         $this->fake->push($proposal('maximum=3'))->push($proposal('min=1; max=3'));
         $page = Livewire::test(CreateCustomTable::class)
             ->set('assistantPrompt', 'Mitglieder, Menge maximal 3')
-            ->call('askTableAssistant')
-            ->assertSet('assistantReplyKind', 'proposal');
+            ->call('askAssistant')
+            ->assertSeeHtml('data-assistant-dock-entry="applied"');
         $this->assertStringContainsString('Regel „maximum“ gibt es nicht', end($this->fake->requests[1]['messages'])['content']);
 
         $page->call('create')->assertHasNoFormErrors();
@@ -432,8 +439,8 @@ class TableAssistantTest extends DynamicDataTestCase
         $this->fake->push($proposal('sum(positionen.betrag)'))->push($proposal('round(menge * preis, 2)'));
         $page = Livewire::test(CreateCustomTable::class)
             ->set('assistantPrompt', 'Mitglieder mit Menge, Preis und Betrag')
-            ->call('askTableAssistant')
-            ->assertSet('assistantReplyKind', 'proposal');
+            ->call('askAssistant')
+            ->assertSeeHtml('data-assistant-dock-entry="applied"');
         $this->assertStringContainsString('„positionen“ ist keine Tabelle', end($this->fake->requests[1]['messages'])['content']);
         $this->assertStringContainsString('computed (B-122)', $this->fake->requests[0]['system'][0]['text'], 'Die KI kennt die Formelsyntax.');
 
@@ -459,8 +466,8 @@ class TableAssistantTest extends DynamicDataTestCase
 
         // Zahl in einem Datum, dann today() im berechneten Feld: Die Korrekturrunde reicht nicht, kein Vorschlag.
         $this->fake->push($proposal('computed_date', 'days_between(rechnungsdatum, bezahlt_am)'))->push($proposal('computed_date', 'add_days(today(), 30)'));
-        $page = Livewire::test(CreateCustomTable::class)->set('assistantPrompt', 'Rechnungen mit Fälligkeit')->call('askTableAssistant');
-        $this->assertNotSame('proposal', $page->get('assistantReplyKind'));
+        $page = Livewire::test(CreateCustomTable::class)->set('assistantPrompt', 'Rechnungen mit Fälligkeit')->call('askAssistant');
+        $page->assertDontSeeHtml('data-assistant-dock-entry="applied"');
         $correction = end($this->fake->requests[1]['messages'])['content'];
         $this->assertStringContainsString('faellig_am', $correction);
         $this->assertStringContainsString(__('tables.formula.types.number'), $correction, 'Die Meldung nennt, was die Formel ergibt.');
@@ -473,10 +480,10 @@ class TableAssistantTest extends DynamicDataTestCase
 
         // Datum in einer Zahl: Korrektur, dann der gültige Vorschlag.
         $this->fake->push($proposal('computed', 'add_days(rechnungsdatum, 30)'))->push($proposal('computed_date', 'add_days(rechnungsdatum, 30)'));
-        $page->set('assistantPrompt', 'Rechnungen mit Fälligkeit')->call('askTableAssistant');
+        $page->set('assistantPrompt', 'Rechnungen mit Fälligkeit')->call('askAssistant');
         $this->assertStringContainsString(__('tables.formula.types.date'), end($this->fake->requests[3]['messages'])['content']);
 
-        $page->assertSet('assistantReplyKind', 'proposal')->call('create')->assertHasNoFormErrors();
+        $page->assertSeeHtml('data-assistant-dock-entry="applied"')->call('create')->assertHasNoFormErrors();
         $fields = CustomTable::query()->where('name', 'rechnungen')->sole()->fields->keyBy('name');
         $this->assertSame([FieldType::Computed, 'date'], [$fields['faellig_am']->type, $fields['faellig_am']->optionsArray()['result']]);
         $this->assertSame(['datetime', 'integer'], [$fields['zahlung_bis']->optionsArray()['result'], $fields['tage']->optionsArray()['result']]);
@@ -509,12 +516,12 @@ class TableAssistantTest extends DynamicDataTestCase
         ]);
 
         Livewire::test(EditCustomTable::class, ['record' => $courses->id])
-            ->callAction('aiAdjust', ['prompt' => 'Erste Lektion und Kursdauer in Tagen'])
-            ->assertSet('aiSummary', [
+            ->set('assistantPrompt', 'Erste Lektion und Kursdauer in Tagen')->call('askAssistant')
+            ->assertProposalLines([
                 'Neu: Erste Lektion (Berechnet, Datum) – Formel: min(lektionen.datum)',
                 'Neu: Kursdauer in Tagen (Berechnet) – Formel: days_between(erste_lektion, max(lektionen.datum)) + 1',
             ])
-            ->callAction(TestAction::make('aiApply'))
+            ->call('applyAssistant')
             ->assertNotified(__('tables_assistant.applied_all'));
 
         $course = DynamicRecord::forTableName('kurse')->newQuery()->findOrFail($course->id);
@@ -551,14 +558,13 @@ class TableAssistantTest extends DynamicDataTestCase
         $this->fake->push($proposal('status * gesamt'))->push($proposal("if(status = 'bezahlt', 0, gesamt)"));
 
         Livewire::test(EditCustomTable::class, ['record' => $orders->id])
-            ->callAction('aiAdjust', ['prompt' => 'Positionen über 2 Stück zählen, Gesamt, Zahlbetrag 0 wenn bezahlt'])
-            ->assertActionMounted('aiAdjust')
-            ->assertSet('aiSummary', [
+            ->set('assistantPrompt', 'Positionen über 2 Stück zählen, Gesamt, Zahlbetrag 0 wenn bezahlt')->call('askAssistant')
+            ->assertProposalLines([
                 'Neu: Positionen über 2 Stk. (Berechnet) – Formel: sum(positionen.menge > 2)',
                 'Neu: Gesamt (Berechnet) – Formel: sum(positionen.menge * positionen.preis)',
                 "Neu: Zahlbetrag (Berechnet) – Formel: if(status = 'bezahlt', 0, gesamt)",
             ])
-            ->callAction(TestAction::make('aiApply'))
+            ->call('applyAssistant')
             ->assertNotified(__('tables_assistant.applied_all'));
 
         $this->assertStringContainsString('„status“ ist kein Zahlenfeld', end($this->fake->requests[1]['messages'])['content']);
@@ -590,16 +596,14 @@ class TableAssistantTest extends DynamicDataTestCase
         $this->fake->push($proposal(['ende >= menge']))->push($proposal(['ende >= beginn', 'menge > 0']));
 
         Livewire::test(EditCustomTable::class, ['record' => $table->id])
-            ->callAction('aiAdjust', ['prompt' => 'Menge maximal 3, Feld Ende, Ende nicht vor Beginn, Menge grösser 0'])
-            ->assertActionMounted('aiAdjust')
-            ->assertSet('aiMessages.1.role', 'assistant')
-            ->assertSet('aiSummary', [
+            ->set('assistantPrompt', 'Menge maximal 3, Feld Ende, Ende nicht vor Beginn, Menge grösser 0')->call('askAssistant')
+            ->assertProposalLines([
                 'Neu: Ende (Datum)',
                 'Ändern: Menge – Regeln: Maximum 3',
                 'Regel: Ende ≥ Beginn',
                 'Regel: Menge > 0',
             ])
-            ->callAction(TestAction::make('aiApply'))
+            ->call('applyAssistant')
             ->assertNotified(__('tables_assistant.applied_all'));
         $this->assertStringContainsString('Tabellenregel', end($this->fake->requests[1]['messages'])['content']);
 
@@ -624,9 +628,9 @@ class TableAssistantTest extends DynamicDataTestCase
         $this->fake->push($rules(['lieferdatum >= bestelldatum']))->push($rules(['lieferdatum > bestelldatum']));
 
         Livewire::test(EditCustomTable::class, ['record' => $table->id])
-            ->callAction('aiAdjust', ['prompt' => 'Lieferdatum > Bestelldatum'])
-            ->assertSet('aiSummary', ['Regel ändern: Lieferdatum ≥ Bestelldatum → Lieferdatum > Bestelldatum'])
-            ->callAction(TestAction::make('aiApply'));
+            ->set('assistantPrompt', 'Lieferdatum > Bestelldatum')->call('askAssistant')
+            ->assertProposalLines(['Regel ändern: Lieferdatum ≥ Bestelldatum → Lieferdatum > Bestelldatum'])
+            ->call('applyAssistant');
         $this->assertStringContainsString('lieferdatum >= bestelldatum', $this->fake->sentText(), 'Vorhandene Regeln im Kontext.');
         $this->assertStringContainsString(__('tables_assistant.errors.table_rule_exists'), end($this->fake->requests[1]['messages'])['content']);
 
@@ -636,35 +640,44 @@ class TableAssistantTest extends DynamicDataTestCase
         $this->assertSame(['de' => 'Zu früh'], $saved[0]->message, 'Eigene Meldung bleibt.');
     }
 
-    public function test_adjusting_is_a_conversation_in_the_dialog(): void
+    public function test_adjusting_is_a_conversation_that_survives_a_reload(): void
     {
         $table = CustomTable::query()->where('name', 'vereine')->sole();
         $this->fake->push(['kind' => 'changes', 'question' => '', 'icon' => 'flag', 'add' => [], 'change' => [], 'add_rules' => []])
             ->push(['kind' => 'question', 'question' => 'Welche Farbe?', 'icon' => '', 'add' => [], 'change' => [], 'add_rules' => []]);
 
+        Livewire::test(EditCustomTable::class, ['record' => $table->id])
+            ->assertSeeHtml('data-assistant-dock="tables_edit"')
+            ->set('assistantPrompt', 'Fahnen-Symbol')->call('askAssistant')
+            ->assertSet('assistantPrompt', '')
+            ->assertSeeHtml('data-assistant-apply')
+            // Zweiter Wunsch: Rückfrage erscheint im Verlauf, der Vorschlag bleibt übernehmbar.
+            ->set('assistantPrompt', 'Und farbig?')->call('askAssistant')
+            ->assertSet('assistantAwaitsAnswer', true)
+            ->assertSee('Welche Farbe?')
+            ->assertSeeHtml('data-assistant-apply');
+
+        $session = AssistantSession::query()->sole();
+        $this->assertSame(['assistant' => 'tables_edit', 'subject' => (string) $table->id], $session->context);
+        $this->assertSame('heroicon-o-flag', $session->draft['pending']['icon'] ?? null);
+        $this->assertSame([__('tables_assistant.summary.icon', ['icon' => 'flag'])], $session->messages()->get()[1]->blocks[0]['meta']['lines']);
+
+        // Neu geladen: Verlauf, offene Rückfrage und wartender Vorschlag sind noch da; „Übernehmen“ führt ihn aus.
         $page = Livewire::test(EditCustomTable::class, ['record' => $table->id])
-            ->callAction('aiAdjust', ['prompt' => 'Fahnen-Symbol'])
-            ->assertActionMounted('aiAdjust')
-            ->assertSet('mountedActions.0.data.prompt', null)
-            // Zweiter Wunsch im selben Dialog: Rückfrage erscheint im Verlauf, der Vorschlag bleibt übernehmbar.
-            ->set('mountedActions.0.data.prompt', 'Und farbig?')
-            ->callMountedAction()
-            ->assertActionMounted('aiAdjust')
-            ->assertSet('aiMessages.3', ['role' => 'assistant', 'text' => 'Welche Farbe?'])
-            ->assertNotSet('aiChanges', null);
-        $this->assertCount(4, $page->get('aiMessages'));
+            ->assertSet('assistantAwaitsAnswer', true)
+            ->assertSee('Welche Farbe?')
+            ->assertSeeHtml('data-assistant-dock-lines')
+            ->call('applyAssistant')
+            ->assertNotified(__('tables_assistant.applied_all'))
+            ->assertRedirect();
+        $this->assertSame('heroicon-o-flag', $table->refresh()->icon);
+        $this->assertArrayNotHasKey('pending', (array) $session->refresh()->draft);
+        $this->assertSame('Übernommen.', $session->messages()->get()->last()->blocks[0]['text']);
 
-        // Der offene Dialog zeigt den Verlauf samt Vorschlag (Livewire-Tests rendern Modals nicht: Schema direkt).
-        $instance = $page->instance();
-        $html = (string) $instance->getSchema($instance->getMountedActionSchemaName())?->toHtml();
-        $this->assertStringContainsString('data-table-assistant-preview', $html);
-        $this->assertStringContainsString(e(__('tables_assistant.summary.icon', ['icon' => 'flag'])), $html);
-        $this->assertStringContainsString('Welche Farbe?', $html);
-
-        $page->callAction(TestAction::make('aiReset'))
-            ->assertSet('aiMessages', [])
-            ->assertSet('aiChanges', null)
-            ->assertSet('aiHistory', []);
+        $page->call('resetAssistant')
+            ->assertSet('assistantSessionId', null)
+            ->assertSet('assistantHistory', [])
+            ->assertDontSeeHtml('data-assistant-apply');
     }
 
     public function test_a_rule_written_the_other_way_round_replaces_the_existing_one(): void
@@ -680,9 +693,9 @@ class TableAssistantTest extends DynamicDataTestCase
         $this->fake->push(['kind' => 'changes', 'question' => '', 'icon' => '', 'add' => [], 'change' => [], 'add_rules' => ['lieferdatum >= bestelldatum']]);
 
         Livewire::test(EditCustomTable::class, ['record' => $table->id])
-            ->callAction('aiAdjust', ['prompt' => 'Lieferdatum frühestens am Bestelldatum'])
-            ->assertSet('aiSummary', ['Regel ändern: Bestelldatum < Lieferdatum → Bestelldatum ≤ Lieferdatum'])
-            ->callAction(TestAction::make('aiApply'));
+            ->set('assistantPrompt', 'Lieferdatum frühestens am Bestelldatum')->call('askAssistant')
+            ->assertProposalLines(['Regel ändern: Bestelldatum < Lieferdatum → Bestelldatum ≤ Lieferdatum'])
+            ->call('applyAssistant');
 
         $saved = $table->fresh()->tableRules();
         $this->assertCount(1, $saved, 'Keine zweite, widersprüchliche Regel.');

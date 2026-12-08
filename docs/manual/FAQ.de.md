@@ -23,6 +23,7 @@
    - [Bei einer Tabelle fehlen „Neuer Datensatz“ und „Bearbeiten“.](#bei-einer-tabelle-fehlen-neuer-datensatz-und-bearbeiten)
    - [Eine App ist aus dem Umschalter verschwunden.](#eine-app-ist-aus-dem-umschalter-verschwunden)
    - [Ich sehe den Assistenten für Daten nicht.](#ich-sehe-den-assistenten-für-daten-nicht)
+   - [Der Assistent hat eine Rückfrage gestellt. Wie stimme ich zu?](#der-assistent-hat-eine-rückfrage-gestellt-wie-stimme-ich-zu)
    - [Beim Aktualisieren einer App gibt es ein Feld schon.](#beim-aktualisieren-einer-app-gibt-es-ein-feld-schon)
 - [Datensätze und Listen](#datensätze-und-listen)
    - [Unter einer Bestellung erscheinen keine Positionen.](#unter-einer-bestellung-erscheinen-keine-positionen)
@@ -159,6 +160,15 @@ App, kann der Reiter fehlen. Fragen Sie bei der Administration nach.
 Das ist so gewollt. Bei Tabellen mit Personendaten (in der Einrichtung als *Personenbezogen* gekennzeichnet) sieht das
 KI-Modell kleine Anzahlen nur ungefähr, damit es möglichst nichts über einzelne Personen erfährt. Die genaue Zahl
 ermittelt SAFT für Sie und zeigt sie auf der Karte; mit **In der Datenansicht öffnen** sehen Sie die Datensätze selbst.
+
+### Der Assistent hat eine Rückfrage gestellt. Wie stimme ich zu?
+
+Klicken Sie unter der Rückfrage auf **Ja, so machen** oder lassen Sie das Eingabefeld leer und klicken Sie auf
+**Antworten** – beides gilt als Zustimmung. Solange eine Rückfrage offen ist, heisst der Knopf **Antworten** statt
+**Anpassen**. Möchten Sie etwas anderes, tippen Sie Ihre Antwort ein. Bietet der Assistent · Daten Antwortknöpfe an,
+wählen Sie einen davon; ein leeres Feld gilt dort nicht als Zustimmung, weil nicht klar wäre, welche Antwort gemeint
+ist. Die Assistenten für Auswertungen, Tabellen und Dokumentvorlagen öffnen Sie mit dem Knopf **Assistent** oben
+rechts auf der Seite; das Fenster steht neben dem Editor.
 
 ### Beim Aktualisieren einer App gibt es ein Feld schon.
 

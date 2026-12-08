@@ -50,6 +50,10 @@
                                         <x-filament::button size="sm" color="gray" wire:click="answer(@js($option))" data-assistant-option>{{ $option }}</x-filament::button>
                                     @endforeach
                                 </div>
+                            @elseif (($message['active'] ?? false) && $openQuestion === [])
+                                <div class="saft-help-options">
+                                    <x-filament::button size="sm" icon="heroicon-m-check" wire:click="confirm" data-assistant-confirm>{{ __('assistant.chat.confirm') }}</x-filament::button>
+                                </div>
                             @endif
                         @endisset
                     </div>
@@ -70,14 +74,14 @@
             <form class="saft-help-input" wire:submit="ask" style="display: flex; flex-direction: column; gap: .5rem">
                 <textarea wire:model="question"
                           maxlength="{{ \App\Ai\Agent\DataAssistant::MAX_QUESTION }}"
-                          placeholder="{{ __('assistant_chat.placeholder') }}"
+                          placeholder="{{ $openQuestion === [] ? __('assistant.chat.placeholder_answer') : __('assistant_chat.placeholder') }}"
                           aria-label="{{ __('assistant_chat.placeholder') }}"
                           @disabled($working)
                           x-on:keydown.enter="if (! $event.shiftKey) { $event.preventDefault(); $el.form.requestSubmit() }"
                           data-assistant-input></textarea>
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: .75rem">
                     <span class="saft-help-note">{{ __('assistant_chat.disclaimer') }}</span>
-                    <x-filament::button type="submit" icon="heroicon-m-paper-airplane" :disabled="$working" wire:loading.attr="disabled" wire:target="ask" data-assistant-send>{{ __('assistant_chat.send') }}</x-filament::button>
+                    <x-filament::button type="submit" icon="heroicon-m-paper-airplane" :disabled="$working" wire:loading.attr="disabled" wire:target="ask" data-assistant-send>{{ $openQuestion !== null ? __('assistant.chat.answer') : __('assistant_chat.send') }}</x-filament::button>
                 </div>
             </form>
         </div>

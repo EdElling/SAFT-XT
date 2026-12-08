@@ -1579,6 +1579,37 @@ Plugins do not start runs yet; a command `process.start` comes with a later stag
 - **Tests:** `tests/Feature/Ai/DataAssistantChoiceTest.php`, `tests/Feature/Processes/AssistantSaveRequestTest.php`,
   `AssistantSaveRequestPageTest.php`, in the browser LAU-21 to LAU-27 in `tests/Browser/ProcessRunsTest.php`.
 
+**Form assistants as a chat (B-211, no. 67).** The assistants for reports, tables and document templates
+(`ReportAssistant`, `TableAssistant`, `TemplateAssistant`) stay as they are; only their interface is shared:
+
+- **Trait** `App\Filament\Concerns\ChatsWithAssistant` for the page that holds the editor (`ReportDesigner`,
+  `CreateCustomTable`, `EditCustomTable`, via `AssistsDocumentTemplate` the template pages). The page provides
+  `assistantName()` (`reports`, `tables`, `tables_edit`, `templates`), `assistantSubject()` (key of the saved subject,
+  `null` when creating), `assistantAvailable()`, `assistantTexts()` and `assistantTurn($user, $prompt, $history)`: it
+  asks its assistant, applies a valid proposal to the editor itself and returns an
+  `App\Ai\FormAssistant\FormAssistantTurn` (status, text, history, lines, `applied` or `pending`). Optionally
+  `assistantSnapshot()`/`restoreAssistantSnapshot()` for **Undo**, `applyAssistantPending()` and
+  `afterAssistantApplied()` for a proposal with **Apply** (adjust table), `afterAssistantReset()`.
+- **Confirming:** After a question (`assistantAwaitsAnswer`) an empty field becomes `assistant.chat.confirm_text`;
+  `confirmAssistant()` is the “Yes, do it” button. A `BusinessRuleException` of the assistant becomes `assistantError`
+  below the input field, an invalid proposal an error message in the history.
+- **Conversation:** `App\Ai\FormAssistant\FormAssistantSessions` stores it as an `AssistantSession` in mode `design`
+  with `context = {assistant, subject}`; messages are text blocks with `$meta` (`lines`, `applied`, `pending`,
+  `undone`), the history for the model and a waiting proposal are in the draft (`draft.history`, `draft.pending`).
+  `loadAssistant()` in `mount()` loads the last conversation about the subject; `attachAssistantSession($id)` after
+  the first save attaches a conversation from creating to the new subject. No migration; cleanup via the existing
+  system task.
+- **View:** `filament.assistant.dock` with `['assistant' => $this->assistantView()]`, fixed position, so it also works
+  as a `View` component inside a form (without its own `<form>`). `assistantToggleAction()` provides the header button;
+  it sends the browser event `saft-assistant-toggle`, an applied proposal sends `saft-assistant-applied` (closes the
+  panel below 1280 px). Alpine `$persist` remembers open/closed per assistant.
+- **Data assistant:** `AssistantChat::confirm()` and an empty field only agree to a question without `options`
+  (`openQuestion()`); with an open question the send button is called “Reply”.
+- **Plugin API:** unchanged 1.19.
+- **Tests:** `tests/Feature/Reports/ReportAssistantTest.php`, `tests/Feature/DynamicData/TableAssistantTest.php`,
+  `tests/Feature/Documents/TemplateAssistantTest.php`, `tests/Feature/Ai/DataAssistantTest.php`, in the browser KIA-24
+  to KIA-26 in `tests/Browser/AssistantTest.php`.
+
 ## Appendix A – Step-by-step guides
 
 Chapters 1–18 describe each building block on its own. This appendix takes the nine most common tasks from an empty

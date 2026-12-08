@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Reports;
 
 use App\Filament\Resources\Reports\Pages\ReportDesigner;
+use App\Models\AssistantSession;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Models\Report;
 use App\Models\User;
 use App\Reports\Assistant\AssistantClient;
 use App\Reports\Assistant\AssistantReply;
@@ -121,7 +123,7 @@ class ReportAssistantTest extends DynamicDataTestCase
         $this->fake->push($this->proposal());
 
         Livewire::test(ReportDesigner::class)
-            ->assertSeeHtml('data-report-assistant')
+            ->assertSeeHtml('data-assistant-dock="reports"')
             ->assertSee('Heute noch 50 Anfragen.')
             ->set('assistantPrompt', 'Umsatz pro Monat für 2026 als Balken')
             ->call('askAssistant')
@@ -130,7 +132,7 @@ class ReportAssistantTest extends DynamicDataTestCase
             ->assertSet('state.values.0.agg', 'sum')
             ->assertSet('state.rows.0.bucket', 'month')
             ->assertSet('meta.name', 'Umsatz je Monat 2026')
-            ->assertSet('assistantReplyKind', 'report')
+            ->assertSeeHtml('data-assistant-dock-entry="applied"')
             ->assertSee('Summe Betrag je Monat (Datum)')
             ->assertSee('Vorschlag übernommen');
 
@@ -193,7 +195,7 @@ class ReportAssistantTest extends DynamicDataTestCase
             ->set('assistantPrompt', 'Torte')
             ->call('askAssistant')
             ->assertSet('state.base', null)
-            ->assertSet('assistantReplyKind', 'error')
+            ->assertSeeHtml('data-assistant-dock-entry="error"')
             ->assertSee('Kein gültiger Vorschlag');
     }
 
@@ -210,7 +212,7 @@ class ReportAssistantTest extends DynamicDataTestCase
         Livewire::test(ReportDesigner::class)
             ->set('assistantPrompt', 'Bruttoumsatz je Monat')
             ->call('askAssistant')
-            ->assertSet('assistantReplyKind', 'report')
+            ->assertSeeHtml('data-assistant-dock-entry="applied"')
             ->assertSet('state.values.0.expr', ['op' => '*', 'left' => ['field' => $betrag], 'right' => ['num' => '1.19']])
             ->assertSet('state.values.0.label', 'Brutto')
             ->assertSee('Brutto')
@@ -352,7 +354,7 @@ class ReportAssistantTest extends DynamicDataTestCase
         $designer = Livewire::test(ReportDesigner::class)
             ->set('assistantPrompt', 'Umsatz')
             ->call('askAssistant')
-            ->assertSet('assistantReplyKind', 'question')
+            ->assertSet('assistantAwaitsAnswer', true)
             ->assertSee('Meinen Sie mit Umsatz den Betrag der Bestellungen?')
             ->assertSet('state.base', null)
             ->set('assistantPrompt', 'Ja, je Monat')
@@ -368,6 +370,81 @@ class ReportAssistantTest extends DynamicDataTestCase
         $this->assertStringContainsString('"visual":"bar"', end($messages)['content']);
 
         $designer->call('resetAssistant')->assertSet('assistantHistory', []);
+    }
+
+    public function test_question_is_confirmed_with_the_button_or_an_empty_field(): void
+    {
+        $question = [...$this->proposal(), 'kind' => 'question', 'question' => 'Je Monat zählen?', 'base' => null, 'rows' => [], 'values' => [], 'filters' => [], 'visual' => 'table'];
+        $this->fake->push($question)->push($this->proposal())->push($question)->push($this->proposal(['visual' => 'line']));
+
+        $designer = Livewire::test(ReportDesigner::class)
+            ->set('assistantPrompt', 'Umsatz')->call('askAssistant')
+            ->assertSet('assistantAwaitsAnswer', true)
+            ->assertSee('Antworten')
+            ->assertSeeHtml('data-assistant-confirm')
+            // Knopf „Ja, so machen“: geht als Antwort der Person an das Modell und steht im Verlauf.
+            ->call('confirmAssistant')
+            ->assertSet('assistantAwaitsAnswer', false)
+            ->assertSet('state.visual', 'bar')
+            ->assertDontSeeHtml('data-assistant-confirm')
+            ->assertSee('Ja, so machen.');
+        $this->assertStringContainsString('Ja, so machen.', end($this->fake->requests[1]['messages'])['content']);
+
+        // Leeres Feld nach einer Rückfrage: Zustimmung statt „Bitte zuerst beschreiben“.
+        $designer->set('assistantPrompt', 'als Linie')->call('askAssistant')
+            ->assertSet('assistantAwaitsAnswer', true)
+            ->set('assistantPrompt', '')->call('askAssistant')
+            ->assertSet('assistantError', null)
+            ->assertSet('state.visual', 'line');
+        $this->assertCount(4, $this->fake->requests);
+        $this->assertStringContainsString('Ja, so machen.', end($this->fake->requests[3]['messages'])['content']);
+
+        // Ohne offene Rückfrage tut der Knopf nichts.
+        $designer->call('confirmAssistant');
+        $this->assertCount(4, $this->fake->requests);
+    }
+
+    public function test_conversation_survives_a_reload_once_the_report_is_saved(): void
+    {
+        $this->fake->push($this->proposal(['title' => 'Umsatz je Monat']))->push($this->proposal(['visual' => 'line']));
+
+        Livewire::test(ReportDesigner::class)
+            ->set('assistantPrompt', 'Umsatz je Monat')->call('askAssistant')
+            ->call('save');
+        $report = Report::query()->where('name', 'Umsatz je Monat')->sole();
+        $session = AssistantSession::query()->sole();
+        $this->assertSame(['assistant' => 'reports', 'subject' => (string) $report->id], $session->context);
+        $this->assertSame('design', $session->mode);
+
+        // Neu geladen: Verlauf sichtbar, und die nächste Anfrage kennt ihn.
+        Livewire::test(ReportDesigner::class, ['record' => $report->id])
+            ->assertSee('Umsatz je Monat')
+            ->assertSeeHtml('data-assistant-dock-entry="applied"')
+            ->assertSet('assistantSessionId', $session->id)
+            ->set('assistantPrompt', 'als Linie')->call('askAssistant')
+            ->assertSet('state.visual', 'line');
+        $this->assertCount(3, $this->fake->requests[1]['messages']);
+        $this->assertSame(4, $session->messages()->count());
+
+        // Ein neues Anlegen beginnt leer.
+        Livewire::test(ReportDesigner::class)->assertSet('assistantSessionId', null)->assertSeeHtml('data-assistant-dock-intro');
+    }
+
+    public function test_undo_restores_the_state_before_the_proposal(): void
+    {
+        $this->fake->push($this->proposal(['title' => 'Umsatz je Monat']))->push($this->proposal(['visual' => 'line', 'title' => 'Als Linie']));
+
+        Livewire::test(ReportDesigner::class)
+            ->set('assistantPrompt', 'Umsatz je Monat')->call('askAssistant')
+            ->assertDispatched('saft-assistant-applied')
+            ->set('assistantPrompt', 'als Linie')->call('askAssistant')
+            ->assertSet('state.visual', 'line')
+            ->assertSeeHtml('data-assistant-dock-undo')
+            ->call('undoAssistant')
+            ->assertSet('state.visual', 'bar')
+            ->assertSet('meta.name', 'Umsatz je Monat')
+            ->assertDontSeeHtml('data-assistant-dock-undo')
+            ->assertSee('Rückgängig gemacht');
     }
 
     public function test_name_follows_the_assistant_until_edited_by_hand(): void
@@ -400,31 +477,31 @@ class ReportAssistantTest extends DynamicDataTestCase
     {
         // Leere Eingabe (z. B. noch einmal senden nach einer Antwort): eigene Meldung, keine Anfrage.
         Livewire::test(ReportDesigner::class)->set('assistantPrompt', '  ')->call('askAssistant')
-            ->assertNotified('Bitte zuerst beschreiben, was der Assistent tun soll.');
+            ->assertSet('assistantError', 'Bitte zuerst beschreiben, was der Assistent tun soll.');
         $this->assertCount(0, $this->fake->requests);
 
         $this->fake->push(new AssistantReply(null, 'refusal'));
         Livewire::test(ReportDesigner::class)->set('assistantPrompt', 'x')->call('askAssistant')
-            ->assertSet('assistantReplyKind', 'error')
+            ->assertSeeHtml('data-assistant-dock-entry="error"')
             ->assertSee('hat diese Anfrage nicht bearbeitet');
 
         config(['ai.daily_limit' => 1]);
         Livewire::test(ReportDesigner::class)->set('assistantPrompt', 'x')->call('askAssistant')
-            ->assertNotified('Das Tageslimit von 1 Anfragen ist erreicht. Morgen geht es weiter.');
+            ->assertSet('assistantError', 'Das Tageslimit von 1 Anfragen ist erreicht. Morgen geht es weiter.');
         $this->assertCount(1, $this->fake->requests);
 
         // Ohne Recht, abgeschaltet oder ohne Anbieter: unsichtbar.
         $this->actingAs($this->userWithPermissions(['reports.view', 'reports.create']));
-        Livewire::test(ReportDesigner::class)->assertDontSeeHtml('data-report-assistant')->call('askAssistant')->assertForbidden();
+        Livewire::test(ReportDesigner::class)->assertDontSeeHtml('data-assistant-dock="reports"')->call('askAssistant')->assertForbidden();
 
         $this->actingAs($this->admin);
         config(['ai.provider' => 'none']);
-        Livewire::test(ReportDesigner::class)->assertDontSeeHtml('data-report-assistant');
+        Livewire::test(ReportDesigner::class)->assertDontSeeHtml('data-assistant-dock="reports"');
         config(['ai.provider' => 'anthropic']);
         $settings = app(AppSettings::class);
         $settings->ai_assistant_enabled = false;
         $settings->save();
-        Livewire::test(ReportDesigner::class)->assertDontSeeHtml('data-report-assistant');
+        Livewire::test(ReportDesigner::class)->assertDontSeeHtml('data-assistant-dock="reports"');
     }
 
     public function test_schema_is_strict(): void

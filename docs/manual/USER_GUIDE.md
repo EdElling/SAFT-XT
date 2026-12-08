@@ -159,7 +159,8 @@ other people's or shared devices.
 - **Assistant · Data:** if you have the permission in the current app, the window behind **?** shows a second tab
   **Assistant · Data**. There you ask about the data of the app, e.g. “How do I find bookings without a receipt?”. The
   assistant knows the tables and fields you may see and your menu; it answers with an explanation, a guide with links
-  to the matching pages, or a question with answer buttons. Above the answer you see what it looked up for it. It also
+  to the matching pages, or a question with answer buttons; for a question without answer buttons, agree with
+  **Yes, do it** or with **Reply** and an empty field. Above the answer you see what it looked up for it. It also
   counts records and determines figures, e.g. “How many open invoices are older than 30 days?”, and shows the result as
   a **card** with the number and the button **Open in the data view**, which opens the list already filtered. It does
   not see the records themselves. It changes data only through a **run** that it proposes and you approve
@@ -603,10 +604,15 @@ values** (under "Values", as soon as there is a value). It computes per result r
 Example in the research demo: **Budget je Publikation** (base table Publications, columns Project and Project ›
 Budget (CHF), value Number of records, figure `[Budget (CHF)] ÷ [Publikationen]`).
 
-**AI assistant:** If it is set up and you have the permission, the field **Describe the report** appears above the editor.
-Describe in your own words what you want to see, e.g. "purchase volume per supplier for 2026 as bars"; the proposal
-fills the editor and can be checked and changed as usual. Nothing is saved until you click **Save**. A further entry
-adjusts the proposal ("only receipts", "as a line"); **Start over** begins a new conversation. The assistant sets the
+**AI assistant:** If it is set up and you have the permission, the **Assistant** button at the top right opens a
+panel next to the editor (when creating a report it is already open). Describe in your own words what you want to see,
+e.g. "purchase volume per supplier for 2026 as bars"; the proposal fills the editor next to it and can be checked and
+changed as usual. Nothing is saved until you click **Save**. The panel shows the conversation as a history: your
+requests, questions and applied proposals. A further entry adjusts the proposal ("only receipts", "as a line"); **Undo**
+restores the state before the last proposal, **Start over** begins a new conversation. If the assistant asks a
+**question**, agree with **Yes, do it** or with **Reply** and an empty field; type any other answer. For a saved report
+the conversation is kept, also after reloading the page. On narrow screens the panel lies over the editor and closes
+after an applied proposal; the **Assistant** button opens it again. The assistant sets the
 name of the report as long as you do not enter or change it yourself; **Start over** clears a name set this way. The
 assistant also builds formulas, figures from values and date filters such as “until today” or “next week”; in lists also a filter on a calculated column: “overdue invoices” gives the column `days_between([Due]; today())` with the filter “greater than 0”, “30-day payment term exceeded” the column `add_days([Invoice date]; 30)` with “until today”. If a filter on the field itself is enough (e.g. “due before today”), it sets that one and no calculated column. Your description and the names of the tables and fields of the current app you may evaluate, plus shared fields of other apps, are
 transmitted – **never records**. The number of requests per day is limited; the assistant shows how many are left today.

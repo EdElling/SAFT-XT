@@ -1134,6 +1134,8 @@ no. n".
     the owner makes the **request for everyone** (no. 66), optionally right when saving. B-228
     (EdElling/SAFT-XT-planung#199) has thereby been absorbed into #197; suggesting parameters when saving remains open
     (#199, later).
+    *Addendum B-211* (8 December 2026, EdElling/SAFT-XT-planung#161): The assistants of the three forms now talk in the
+    docked panel next to the editor; their conversation is a session in mode `design` (no. 67).
 
 52. **One selection language: the formula condition, pre-filter in the database, post-filter in PHP** (4 December
     2026, B-142, PROCESSES.md question 22, FORMULA_SPEC §16; implemented in P1a). Wherever a **set** of records is
@@ -1578,3 +1580,25 @@ no. n".
     `ProcessRequests` (request, withdraw, accept, decline), section “Origin and request” on the run's page, filter
     “Open requests” in the list, notifications via `ProcessNotices` and `Bell` (no. 64). Until the design mode (P6b.2)
     the administration reviews by hand in the form. Plugin API unchanged at 1.19.
+
+67. **The form assistants talk in a docked panel next to the editor; their conversation is a session in the design
+    mode** (8 December 2026, B-211, EdElling/SAFT-XT-planung#161; addendum to no. 51). The assistants for reports,
+    tables (create and adjust) and document templates show their conversation as a chat in a panel to the right of the
+    editor, not in the panel behind **?**: the proposal lands in the page's editor, which stays visible and usable next
+    to it. The panel belongs to the page (trait `ChatsWithAssistant`), because only the page holds the editor state and
+    can apply a proposal; **Assistant** button in the header, from 1280 px next to the content, below that overlaying it
+    and closed after an applied proposal. Help and the data assistant behind **?** open modally on top, the panel stays
+    open. After a question, **Yes, do it** or an empty field counts as agreement; the send button is then called
+    **Reply**. In the data assistant this only applies to questions without given answers. The conversation is an
+    `AssistantSession` in mode `design` with the context `{assistant, subject}` (no. 51, AI_AGENTS.md §13.8 requirement
+    1), without a migration; the history for the model and a proposal not yet applied are kept in the draft. For a
+    saved subject the page loads the person's last conversation again; when creating it starts afresh and passes to the
+    new subject on the first save (report, template). *Why:* In the form the dialog was not recognisable as a history,
+    after a question the request and earlier steps were missing, and an empty “Adjust” meant as agreement gave an
+    error message (test of 4 December 2026). The modal panel behind **?** would have locked the editor, and a separate
+    component would have had to read and change the page's state through events. The session in the design mode saves
+    a store of its own and makes the conversation available after reloading and in browser tests from stored messages.
+    *Consequence:* The assistants themselves (`ReportAssistant`, `TableAssistant`, `TemplateAssistant`) and their
+    permissions stay unchanged; they keep running without a tool loop (no. 57) and only become tools of the design
+    mode with their stage. Sessions in mode `design` appear in no session list; cleanup is done by the system task for
+    help conversations. Plugin API unchanged at 1.19.

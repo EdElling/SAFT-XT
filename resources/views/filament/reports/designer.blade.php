@@ -123,9 +123,7 @@
 
     <div>{{ $this->form }}</div>
 
-    @if ($assistantAvailable)
-        @include('filament.reports.assistant')
-    @endif
+    @include('filament.assistant.dock', ['assistant' => $assistant])
 
     <div class="saft-designer" data-report-designer>
         {{-- Felder ----------------------------------------------------------------------------- --}}

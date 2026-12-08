@@ -23,6 +23,7 @@
    - [A table has no "New record" and "Edit".](#a-table-has-no-new-record-and-edit)
    - [An app has disappeared from the switcher.](#an-app-has-disappeared-from-the-switcher)
    - [I do not see the data assistant.](#i-do-not-see-the-data-assistant)
+   - [The assistant asked a question. How do I agree?](#the-assistant-asked-a-question-how-do-i-agree)
    - [Updating an app says a field already exists.](#updating-an-app-says-a-field-already-exists)
 - [Records and lists](#records-and-lists)
    - [No lines appear below an order.](#no-lines-appear-below-an-order)
@@ -157,6 +158,14 @@ tab may be missing. Ask the administration.
 That is intended. For tables with personal data (marked as *Personal data* in the setup) the AI model sees small
 counts only roughly, so that it learns as little as possible about individual people. SAFT determines the exact number
 for you and shows it on the card; with **Open in the data view** you see the records themselves.
+
+### The assistant asked a question. How do I agree?
+
+Click **Yes, do it** below the question, or leave the input field empty and click **Reply** – both count as
+agreement. While a question is open, the button is called **Reply** instead of **Adjust**. If you want something else,
+type your answer. If the data assistant offers answer buttons, choose one of them; an empty field does not count as
+agreement there, because it would not be clear which answer is meant. You open the assistants for reports, tables and
+document templates with the **Assistant** button at the top right of the page; the panel sits next to the editor.
 
 ### Updating an app says a field already exists.
 

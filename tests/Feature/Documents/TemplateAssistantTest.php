@@ -7,6 +7,7 @@ namespace Tests\Feature\Documents;
 use App\Documents\Assistant\TemplateAssistant;
 use App\Filament\Resources\DocumentTemplates\Pages\CreateDocumentTemplate;
 use App\Filament\Resources\DocumentTemplates\Pages\EditDocumentTemplate;
+use App\Models\AssistantSession;
 use App\Models\CustomTable;
 use App\Models\DocumentTemplate;
 use App\Models\Role;
@@ -83,6 +84,12 @@ class TemplateAssistantTest extends DynamicDataTestCase
 
         $page->call('undoAssistant')->assertSet('data.body', $original)->assertSet('data.file_name', $this->template->file_name);
 
+        // Neu geladen: das Gespräch zur Vorlage ist noch da, „Rückgängig“ nicht mehr.
+        Livewire::test(EditDocumentTemplate::class, ['record' => $this->template->getKey()])
+            ->assertSee('Mahnung mit offenen Positionen.')
+            ->assertSee(__('assistant.chat.undone'))
+            ->assertDontSeeHtml('data-assistant-dock-undo');
+
         $log = Activity::query()->where('event', 'assistant')->latest('id')->firstOrFail();
         $this->assertSame(['documents', 'Mahnung statt Rechnung', 'template'], [$log->log_name, $log->attribute_changes['attributes']['anfrage'], $log->attribute_changes['attributes']['ergebnis']]);
     }
@@ -109,11 +116,19 @@ class TemplateAssistantTest extends DynamicDataTestCase
             ->push(['kind' => 'question', 'question' => 'Mit oder ohne Positionen?', 'name' => '', 'recipient' => '', 'body' => '', 'file_name' => '', 'note' => ''])
             ->push($this->proposal('<p>{{belegnummer}}</p>'));
 
-        Livewire::test(CreateDocumentTemplate::class)
-            ->fillForm(['app_id' => $this->receipts->app_id, 'custom_table_id' => $this->receipts->id])
+        // Ohne Grundtabelle: Hinweis statt Anfrage.
+        $page = Livewire::test(CreateDocumentTemplate::class)
+            ->fillForm(['app_id' => $this->receipts->app_id])
+            ->assertSee(__('documents.assistant.choose_table'))
             ->set('assistantPrompt', 'Mahnung')
             ->call('askAssistant')
-            ->assertSet('assistantReplyKind', 'question')
+            ->assertSet('assistantError', __('documents.assistant.choose_table'));
+        $this->assertCount(0, $this->fake->requests);
+
+        $page->fillForm(['custom_table_id' => $this->receipts->id])
+            ->set('assistantPrompt', 'Mahnung')
+            ->call('askAssistant')
+            ->assertSet('assistantAwaitsAnswer', true)
             ->assertSee('Mit oder ohne Positionen?')
             ->set('assistantPrompt', 'ohne')
             ->call('askAssistant')
@@ -121,6 +136,11 @@ class TemplateAssistantTest extends DynamicDataTestCase
             ->assertSet('data.body', "<p>{{belegnummer}}</p>\n");
 
         $this->assertCount(3, $this->fake->requests[1]['messages'], 'Anfrage, Rückfrage und Antwort im Verlauf.');
+
+        // Beim ersten Speichern gehört das Gespräch zur neuen Vorlage.
+        $page->call('create')->assertHasNoFormErrors();
+        $created = DocumentTemplate::query()->where('name', 'Mahnung')->sole();
+        $this->assertSame(['assistant' => 'templates', 'subject' => (string) $created->id], AssistantSession::query()->sole()->context);
     }
 
     public function test_needs_its_own_app_permission_and_the_switched_on_assistant(): void

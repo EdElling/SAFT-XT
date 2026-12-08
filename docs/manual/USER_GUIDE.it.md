@@ -163,7 +163,8 @@ dispositivi altrui o condivisi.
 - **Assistente · Dati:** se nell’app attuale ne hai il diritto, la finestra dietro **?** mostra una seconda scheda
   **Assistente · Dati**. Lì fai domande sui dati dell’app, p. es. «Come trovo le registrazioni senza giustificativo?».
   L’assistente conosce le tabelle e i campi che puoi vedere e il tuo menu; risponde con una spiegazione, una guida con
-  link alle pagine corrispondenti o una domanda con pulsanti di risposta. Sopra la risposta vedi che cosa ha consultato.
+  link alle pagine corrispondenti o una domanda con pulsanti di risposta; per una domanda senza pulsanti di risposta
+  confermi con **Sì, procedi** oppure con **Rispondi** e il campo vuoto. Sopra la risposta vedi che cosa ha consultato.
   Conta anche i record e determina indicatori, p. es. «Quante fatture aperte hanno più di 30 giorni?», e mostra il
   risultato come **scheda** con il numero e il pulsante **Apri nella vista dati**, che apre l’elenco già filtrato. Non
   vede i record stessi. Modifica dati solo tramite un’**elaborazione** che ti propone e che approvi
@@ -632,11 +633,16 @@ riepilogo:
 Esempio nella demo Ricerca: **Budget je Publikation** (tabella di base Pubblicazioni, colonne Progetto e Progetto ›
 Budget (CHF), valore Numero di record, indicatore `[Budget (CHF)] ÷ [Publikationen]`).
 
-**Assistente IA:** se è configurato e ne avete il diritto, sopra l’editor compare il campo **Descrivere il report
-(assistente IA)**. Descrivete con parole vostre cosa volete vedere, ad es. «Volume d’acquisto per fornitore 2026 a
-barre»; la proposta riempie l’editor e si può verificare e modificare come di consueto. Si salva solo con **Salva**.
-Con un ulteriore inserimento adattate la proposta («solo entrate», «a linee»); **Ricominciare** avvia una nuova
-conversazione. L’assistente imposta il nome del report finché non lo inserite o modificate voi; **Ricominciare** cancella
+**Assistente IA:** se è configurato e ne avete il diritto, il pulsante **Assistente** in alto a destra apre un
+pannello accanto all’editor (durante la creazione è già aperto). Descrivete con parole vostre cosa volete vedere, ad es.
+«Volume d’acquisto per fornitore 2026 a barre»; la proposta riempie l’editor accanto e si può verificare e modificare
+come di consueto. Si salva solo con **Salva**. Il pannello mostra la conversazione come cronologia: le vostre
+richieste, le domande e le proposte applicate. Con un ulteriore inserimento adattate la proposta («solo entrate», «a
+linee»); **Annulla** ripristina lo stato prima dell’ultima proposta, **Ricominciare** avvia una nuova conversazione. Se
+l’assistente pone una **domanda**, confermate con **Sì, procedi** oppure con **Rispondi** e il campo vuoto; ogni altra
+risposta la digitate. Per un report salvato la conversazione rimane, anche dopo aver ricaricato la pagina. Sugli
+schermi stretti il pannello copre l’editor e si chiude dopo una proposta applicata; il pulsante **Assistente** lo
+riapre. L’assistente imposta il nome del report finché non lo inserite o modificate voi; **Ricominciare** cancella
 un nome impostato così. L’assistente crea anche formule, indicatori dai valori e filtri di data come «fino a oggi» o «settimana prossima»; negli elenchi anche un filtro su una colonna calcolata: «fatture in ritardo» dà la colonna `days_between([Scadenza]; today())` con il filtro «maggiore di 0», «termine di pagamento di 30 giorni superato» la colonna `add_days([Data fattura]; 30)` con «fino a oggi». Se basta un filtro sul campo stesso (p. es. «scadenza prima di oggi»), imposta quello e nessuna colonna calcolata. Vengono trasmessi la vostra descrizione e i nomi delle tabelle e dei campi dell’app attuale che potete analizzare, più i campi condivisi di altre app – **mai
 record**. Il numero di richieste al giorno è limitato; l’assistente indica quante
 ne restano oggi.

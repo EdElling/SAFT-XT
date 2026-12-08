@@ -1609,6 +1609,37 @@ Anbieter-SDK:
 - **Tests:** `tests/Feature/Ai/DataAssistantChoiceTest.php`, `tests/Feature/Processes/AssistantSaveRequestTest.php`,
   `AssistantSaveRequestPageTest.php`, im Browser LAU-21 bis LAU-27 in `tests/Browser/ProcessRunsTest.php`.
 
+**Formular-Assistenten als Chat (B-211, Nr. 67).** Die Assistenten für Auswertungen, Tabellen und Dokumentvorlagen
+(`ReportAssistant`, `TableAssistant`, `TemplateAssistant`) bleiben, wie sie sind; nur ihre Oberfläche ist gemeinsam:
+
+- **Trait** `App\Filament\Concerns\ChatsWithAssistant` für die Seite, die den Editor hält (`ReportDesigner`,
+  `CreateCustomTable`, `EditCustomTable`, über `AssistsDocumentTemplate` die Vorlagen-Seiten). Die Seite liefert
+  `assistantName()` (`reports`, `tables`, `tables_edit`, `templates`), `assistantSubject()` (Kennung des gespeicherten
+  Gegenstands, beim Anlegen `null`), `assistantAvailable()`, `assistantTexts()` und `assistantTurn($user, $prompt,
+  $history)`: Sie fragt ihren Assistenten, übernimmt einen gültigen Vorschlag selbst in den Editor und gibt ein
+  `App\Ai\FormAssistant\FormAssistantTurn` zurück (Status, Text, Verlauf, Zeilen, `applied` oder `pending`). Optional
+  `assistantSnapshot()`/`restoreAssistantSnapshot()` für **Rückgängig**, `applyAssistantPending()` und
+  `afterAssistantApplied()` für einen Vorschlag mit **Übernehmen** (Tabelle anpassen), `afterAssistantReset()`.
+- **Bestätigen:** Nach einer Rückfrage (`assistantAwaitsAnswer`) wird ein leeres Feld zu `assistant.chat.confirm_text`;
+  `confirmAssistant()` ist der Knopf „Ja, so machen“. Ein `BusinessRuleException` des Assistenten wird
+  `assistantError` unter dem Eingabefeld, ein fehlerhafter Vorschlag eine Fehlernachricht im Verlauf.
+- **Gespräch:** `App\Ai\FormAssistant\FormAssistantSessions` speichert es als `AssistantSession` im Modus `design` mit
+  `context = {assistant, subject}`; Nachrichten sind Textblöcke mit `$meta` (`lines`, `applied`, `pending`, `undone`),
+  der Verlauf für das Modell und ein wartender Vorschlag stehen im Entwurf (`draft.history`, `draft.pending`).
+  `loadAssistant()` im `mount()` lädt das letzte Gespräch zum Gegenstand; `attachAssistantSession($id)` nach dem ersten
+  Speichern hängt ein Gespräch vom Anlegen an den neuen Gegenstand. Keine Migration; Aufräumen über die vorhandene
+  System-Aufgabe.
+- **Ansicht:** `filament.assistant.dock` mit `['assistant' => $this->assistantView()]`, fest positioniert, darum auch als
+  `View`-Komponente im Formular möglich (ohne eigenes `<form>`). Den Knopf in der Kopfzeile liefert
+  `assistantToggleAction()`; er schickt das Browser-Ereignis `saft-assistant-toggle`, ein übernommener Vorschlag
+  `saft-assistant-applied` (schliesst das Fenster unter 1280 px). Offen/zu merkt sich Alpine `$persist` je Assistent.
+- **Assistent · Daten:** `AssistantChat::confirm()` und ein leeres Feld stimmen nur einer Rückfrage ohne `options` zu
+  (`openQuestion()`); der Sendeknopf heisst bei offener Rückfrage „Antworten“.
+- **Plugin-API:** unverändert 1.19.
+- **Tests:** `tests/Feature/Reports/ReportAssistantTest.php`, `tests/Feature/DynamicData/TableAssistantTest.php`,
+  `tests/Feature/Documents/TemplateAssistantTest.php`, `tests/Feature/Ai/DataAssistantTest.php`, im Browser KIA-24 bis
+  KIA-26 in `tests/Browser/AssistantTest.php`.
+
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 
 Die Kapitel 1–18 beschreiben jeden Baustein für sich. Dieser Anhang führt für die neun häufigsten Aufgaben von der

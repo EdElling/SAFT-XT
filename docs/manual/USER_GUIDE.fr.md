@@ -171,7 +171,8 @@ l’administration l’a désactivée. Ne la cochez pas sur des appareils d’au
   onglet **Assistant · Données**. Vous y posez des questions sur les données de l’app, p. ex. « Comment trouver les
   écritures sans justificatif ? ». L’assistant connaît les tables et les champs que vous pouvez voir ainsi que votre
   menu ; il répond par une explication, un guide avec des liens vers les pages correspondantes ou une question avec des
-  boutons de réponse. Au-dessus de la réponse, vous voyez ce qu’il a consulté. Il compte aussi des enregistrements et
+  boutons de réponse ; pour une question sans boutons de réponse, acceptez avec **Oui, faites-le** ou avec **Répondre**
+  et un champ vide. Au-dessus de la réponse, vous voyez ce qu’il a consulté. Il compte aussi des enregistrements et
   détermine des indicateurs, p. ex. « Combien de factures ouvertes ont plus de 30 jours ? », et affiche le résultat sous
   forme de **carte** avec le nombre et le bouton **Ouvrir dans la vue des données**, qui ouvre la liste déjà filtrée.
   Il ne voit pas les enregistrements eux-mêmes. Il ne modifie des données que par un **traitement** qu’il vous propose
@@ -661,11 +662,16 @@ ligne du résultat *après* le résumé :
 Exemple dans la démo Recherche : **Budget je Publikation** (table de base Publications, colonnes Projet et Projet ›
 Budget (CHF), valeur Nombre d’enregistrements, indicateur `[Budget (CHF)] ÷ [Publikationen]`).
 
-**Assistant IA :** s’il est configuré et que vous en avez le droit, le champ **Décrire le rapport (assistant IA)**
-apparaît au-dessus de l’éditeur. Décrivez avec vos propres mots ce que vous voulez voir, p. ex. « Volume d’achat par
-fournisseur 2026 en barres » ; la proposition remplit l’éditeur et peut être vérifiée et modifiée comme d’habitude.
-Rien n’est enregistré avant **Sauvegarder**. Une saisie supplémentaire adapte la proposition (« seulement les entrées »,
-« en lignes ») ; **Recommencer** démarre une nouvelle conversation. L’assistant définit le nom du rapport tant que vous
+**Assistant IA :** s’il est configuré et que vous en avez le droit, le bouton **Assistant** en haut à droite ouvre un
+panneau à côté de l’éditeur (lors de la création, il est déjà ouvert). Décrivez avec vos propres mots ce que vous voulez
+voir, p. ex. « Volume d’achat par fournisseur 2026 en barres » ; la proposition remplit l’éditeur à côté et peut être
+vérifiée et modifiée comme d’habitude. Rien n’est enregistré avant **Sauvegarder**. Le panneau affiche la conversation
+sous forme d’historique : vos demandes, les questions et les propositions appliquées. Une saisie supplémentaire adapte
+la proposition (« seulement les entrées », « en lignes ») ; **Annuler** rétablit l’état avant la dernière proposition,
+**Recommencer** démarre une nouvelle conversation. Si l’assistant pose une **question**, acceptez avec **Oui,
+faites-le** ou avec **Répondre** et un champ vide ; saisissez toute autre réponse. Pour un rapport enregistré, la
+conversation est conservée, même après le rechargement de la page. Sur les écrans étroits, le panneau recouvre
+l’éditeur et se ferme après une proposition appliquée ; le bouton **Assistant** le rouvre. L’assistant définit le nom du rapport tant que vous
 ne le saisissez ou ne le modifiez pas vous-même ; **Recommencer** efface un nom ainsi défini. L’assistant crée aussi des
 formules, des indicateurs à partir des valeurs et des filtres de date comme « jusqu’à aujourd’hui » ou « la semaine
 prochaine » ; dans les listes aussi un filtre sur une colonne calculée : « factures en retard » donne la colonne `days_between([Échéance]; today())` avec le filtre « supérieur à 0 », « délai de paiement de 30 jours dépassé » la colonne `add_days([Date de facture]; 30)` avec « jusqu’à aujourd’hui ». Si un filtre sur le champ lui-même suffit (p. ex. « échéance avant aujourd’hui »), il pose celui-ci et aucune colonne calculée. Sont transmis

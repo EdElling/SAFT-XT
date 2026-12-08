@@ -4,85 +4,107 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\CustomTables\Pages;
 
+use App\Ai\AiConfig;
+use App\Ai\AiUsage;
+use App\Ai\FormAssistant\FormAssistantTurn;
 use App\Apps\AppPermissions;
 use App\DynamicData\Assistant\TableAssistant;
 use App\DynamicData\Assistant\TableAssistantResult;
 use App\DynamicData\DataMenu;
-use App\Exceptions\BusinessRuleException;
+use App\Filament\Concerns\ChatsWithAssistant;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\CustomTables\CustomTableResource;
 use App\Filament\Resources\CustomTables\Schemas\FieldForm;
 use App\Filament\Support\AppSelect;
 use App\Models\User;
 use App\Services\DynamicSchemaService;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 
 class CreateCustomTable extends CreateRecord
 {
+    use ChatsWithAssistant;
     use LimitsFormWidth;
 
     protected static string $resource = CustomTableResource::class;
 
-    /** KI-Assistent: Eingabe, Gesprächsverlauf (für Nachfragen), letzte Antwort bzw. Rückfrage */
-    public string $assistantPrompt = '';
-
-    /** @var list<array{role: string, content: string}> */
-    public array $assistantHistory = [];
-
-    public ?string $assistantReply = null;
-
-    public ?string $assistantReplyKind = null;
-
-    /** Beschreibung an den Assistenten; ein gültiger Vorschlag füllt das Formular (angelegt wird erst mit „Erstellen“). */
-    public function askTableAssistant(): void
+    protected function getHeaderActions(): array
     {
-        $user = auth()->user();
-        abort_unless($user instanceof User && TableAssistant::availableFor($user), 403);
-
-        try {
-            $result = app(TableAssistant::class)->proposeTable($user, $this->assistantPrompt, $this->form->getRawState(), $this->assistantHistory);
-        } catch (BusinessRuleException $e) {
-            Notification::make()->danger()->title($e->getMessage())->send();
-
-            return;
-        }
-
-        $this->assistantReplyKind = $result->status;
-        $this->assistantReply = $result->message;
-
-        if ($result->status === TableAssistantResult::ERROR) {
-            return;
-        }
-
-        $this->assistantHistory = $result->history;
-        $this->assistantPrompt = '';
-
-        if ($result->status === TableAssistantResult::PROPOSAL) {
-            // App aus dem Vorschlag (im Text genannt), sonst die gewählte (B-107); der Name bekommt ihr Präfix.
-            $proposal = $result->proposal ?? [];
-            $appId = $proposal['app_id'] ?? $this->form->getRawState()['app_id'] ?? null;
-            $prefix = AppSelect::prefix($appId);
-
-            if ($prefix !== '' && filled($proposal['name'] ?? null) && ! str_starts_with((string) $proposal['name'], $prefix)) {
-                $proposal['name'] = mb_substr($prefix.$proposal['name'], 0, 63);
-            }
-
-            $this->form->fill([...$proposal, 'app_id' => $appId]);
-            $this->assistantReply = __('tables_assistant.applied_form');
-            // Vorgeschlagene Felder eingeklappt zeigen (Kopfzeile: Bezeichnung · Typ · Eigenschaften); von Hand ergänzte bleiben offen.
-            $this->js("window.dispatchEvent(new CustomEvent('repeater-collapse', { detail: 'data.fields' }))");
-        }
+        return [$this->assistantToggleAction()];
     }
 
-    public function resetTableAssistant(): void
+    // --- KI-Assistent (Andockfenster, ChatsWithAssistant) ------------------------------
+
+    protected function assistantName(): string
     {
-        $this->assistantHistory = [];
-        $this->assistantReply = null;
-        $this->assistantReplyKind = null;
-        $this->assistantPrompt = '';
+        return 'tables';
+    }
+
+    /** Beim Anlegen gibt es noch keinen Gegenstand; „Tabelle anpassen“ ist ein eigener Assistent. */
+    protected function assistantSubject(): ?int
+    {
+        return null;
+    }
+
+    protected function assistantAvailable(): bool
+    {
+        $user = auth()->user();
+
+        return TableAssistant::availableFor($user instanceof User ? $user : null);
+    }
+
+    /** Ein gültiger Vorschlag füllt das Formular (angelegt wird erst mit „Erstellen“). */
+    protected function assistantTurn(User $user, string $prompt, array $history): FormAssistantTurn
+    {
+        $result = app(TableAssistant::class)->proposeTable($user, $prompt, $this->form->getRawState(), $history);
+
+        if ($result->status === TableAssistantResult::ERROR) {
+            return FormAssistantTurn::error((string) $result->message);
+        }
+
+        if ($result->status === TableAssistantResult::QUESTION) {
+            return new FormAssistantTurn(FormAssistantTurn::QUESTION, (string) $result->message, $result->history);
+        }
+
+        // App aus dem Vorschlag (im Text genannt), sonst die gewählte (B-107); der Name bekommt ihr Präfix.
+        $proposal = $result->proposal ?? [];
+        $appId = $proposal['app_id'] ?? $this->form->getRawState()['app_id'] ?? null;
+        $prefix = AppSelect::prefix($appId);
+
+        if ($prefix !== '' && filled($proposal['name'] ?? null) && ! str_starts_with((string) $proposal['name'], $prefix)) {
+            $proposal['name'] = mb_substr($prefix.$proposal['name'], 0, 63);
+        }
+
+        $this->form->fill([...$proposal, 'app_id' => $appId]);
+        // Vorgeschlagene Felder eingeklappt zeigen (Kopfzeile: Bezeichnung · Typ · Eigenschaften); von Hand ergänzte bleiben offen.
+        $this->js("window.dispatchEvent(new CustomEvent('repeater-collapse', { detail: 'data.fields' }))");
+
+        return new FormAssistantTurn(FormAssistantTurn::PROPOSAL, __('tables_assistant.applied_form'), $result->history, applied: true);
+    }
+
+    protected function assistantSnapshot(): array
+    {
+        return $this->form->getRawState();
+    }
+
+    protected function restoreAssistantSnapshot(array $snapshot): void
+    {
+        $this->form->fill($snapshot);
+    }
+
+    protected function assistantTexts(): array
+    {
+        $user = auth()->user();
+
+        return [
+            'title' => __('tables_assistant.title'),
+            'intro' => __('assistant.chat.intro'),
+            'placeholder' => __('tables_assistant.placeholder'),
+            'placeholder_followup' => __('tables_assistant.placeholder_followup'),
+            'privacy' => __('tables_assistant.privacy', ['provider' => app(AiConfig::class)->providerLabel()]),
+            'remaining' => $user instanceof User ? AiUsage::remainingToday($user) : 0,
+        ];
     }
 
     /** Anlegen ausschließlich über den Service (Metadaten + physische Tabelle). */

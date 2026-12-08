@@ -215,8 +215,6 @@ return [
         'placeholder_followup' => 'Änderung beschreiben, z. B. „Spalte Rabatt ergänzen“ oder „Schlusstext kürzer“',
         'choose_table' => 'Zuerst App und Grundtabelle wählen.',
         'applied' => 'Vorschlag übernommen – Empfänger, Inhalt und Vorschau prüfen. Gespeichert ist er erst, wenn Sie die Vorlage speichern.',
-        'undo' => 'Rückgängig',
-        'undone' => 'Stand vor dem Vorschlag wiederhergestellt.',
         'empty_body' => 'Der Inhalt (body) ist leer.',
         'privacy' => 'Ihre Beschreibung, die Vorlage und die Namen der Felder dieser Tabelle werden an :provider übermittelt – keine Datensätze.',
     ],

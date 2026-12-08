@@ -23,6 +23,7 @@
    - [Pour une table, « Nouvel enregistrement » et « Modifier » manquent.](#pour-une-table--nouvel-enregistrement--et--modifier--manquent)
    - [Une app a disparu du sélecteur.](#une-app-a-disparu-du-sélecteur)
    - [Je ne vois pas l’assistant de données.](#je-ne-vois-pas-lassistant-de-données)
+   - [L’assistant a posé une question. Comment l’accepter ?](#lassistant-a-posé-une-question-comment-laccepter-)
    - [La mise à jour d’une app signale qu’un champ existe déjà.](#la-mise-à-jour-dune-app-signale-quun-champ-existe-déjà)
 - [Enregistrements et listes](#enregistrements-et-listes)
    - [Aucune ligne n’apparaît sous une commande.](#aucune-ligne-napparaît-sous-une-commande)
@@ -161,6 +162,15 @@ C’est voulu. Pour les tables contenant des données personnelles (marquées *D
 le modèle IA ne voit les petits nombres qu’approximativement, afin d’apprendre le moins possible sur des personnes
 individuelles. SAFT détermine le nombre exact pour vous et l’affiche sur la carte ; avec **Ouvrir dans la vue des
 données**, vous voyez les enregistrements eux-mêmes.
+
+### L’assistant a posé une question. Comment l’accepter ?
+
+Cliquez sous la question sur **Oui, faites-le** ou laissez le champ de saisie vide et cliquez sur **Répondre** –
+les deux valent acceptation. Tant qu’une question est ouverte, le bouton s’appelle **Répondre** au lieu d’**Adapter**.
+Si vous souhaitez autre chose, saisissez votre réponse. Si l’assistant de données propose des boutons de réponse,
+choisissez-en un ; un champ vide n’y vaut pas acceptation, car on ne saurait pas quelle réponse est visée. Vous ouvrez
+les assistants pour les rapports, les tables et les modèles de documents avec le bouton **Assistant** en haut à droite
+de la page ; le panneau se trouve à côté de l’éditeur.
 
 ### La mise à jour d’une app signale qu’un champ existe déjà.
 

@@ -20,9 +20,15 @@ class EditDocumentTemplate extends EditRecord
 
     protected static string $resource = DocumentTemplateResource::class;
 
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+        $this->loadAssistant();
+    }
+
     protected function getHeaderActions(): array
     {
-        return [DeleteAction::make()];
+        return [$this->assistantToggleAction(), DeleteAction::make()];
     }
 
     protected function afterSave(): void
