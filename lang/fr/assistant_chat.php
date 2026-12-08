@@ -21,6 +21,12 @@ return [
         'validate' => 'Condition vérifiée',
         'record_count' => 'Enregistrements comptés',
         'record_statistics' => 'Indicateurs déterminés',
+        'draft_select' => 'Sélection définie',
+        'draft_step' => 'Étape définie',
+        'draft_check' => 'Brouillon vérifié',
+        'propose_process' => 'Traitement proposé',
+        'process_status' => 'État du traitement lu',
+        'process_pause' => 'Traitement suspendu',
     ],
     'work' => [
         'answer' => 'Réponse rédigée',

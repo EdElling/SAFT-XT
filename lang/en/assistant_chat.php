@@ -21,6 +21,12 @@ return [
         'validate' => 'Checked a condition',
         'record_count' => 'Records counted',
         'record_statistics' => 'Figures determined',
+        'draft_select' => 'Selection set',
+        'draft_step' => 'Step set',
+        'draft_check' => 'Draft checked',
+        'propose_process' => 'Run proposed',
+        'process_status' => 'Read the state of the run',
+        'process_pause' => 'Run paused',
     ],
     'work' => [
         'answer' => 'Answer written',

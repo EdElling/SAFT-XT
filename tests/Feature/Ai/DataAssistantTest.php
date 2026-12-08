@@ -11,6 +11,9 @@ use App\Ai\AiConfig;
 use App\Ai\AiPurpose;
 use App\Ai\AiUsage;
 use App\Ai\PersonMenu;
+use App\Ai\Tools\AskUserTool;
+use App\Ai\Tools\ChooseRecordTool;
+use App\Ai\Tools\ToolRegistry;
 use App\Exceptions\BusinessRuleException;
 use App\Livewire\AssistantChat;
 use App\Models\App;
@@ -22,6 +25,7 @@ use App\Models\User;
 use App\Models\WorkItem;
 use App\Settings\AppSettings;
 use App\Work\WorkRunner;
+use Illuminate\Support\Facades\Lang;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Fakes\FakeAgentClient;
@@ -90,6 +94,22 @@ class DataAssistantTest extends DynamicDataTestCase
     private function last(AssistantSession $session): AssistantMessage
     {
         return $session->messages()->get()->last();
+    }
+
+    /** Abnahme v0.16.0, Befund B7: Jeder Schritt über der Antwort hat eine Beschriftung in allen Sprachen, nie den Werkzeugnamen. */
+    public function test_every_tool_shown_as_a_step_has_a_label_in_every_language(): void
+    {
+        foreach (ToolRegistry::TOOLS as $class) {
+            $name = app($class)->name();
+
+            if (in_array($name, [AskUserTool::NAME, ChooseRecordTool::NAME], true)) {
+                continue;
+            }
+
+            foreach (['de', 'en', 'fr', 'it'] as $locale) {
+                $this->assertTrue(Lang::has('assistant_chat.tools.'.$name, $locale, false), $locale.': '.$name);
+            }
+        }
     }
 
     public function test_available_with_the_permission_of_a_role_of_the_current_app(): void

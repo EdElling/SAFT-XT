@@ -21,6 +21,12 @@ return [
         'validate' => 'Bedingung geprüft',
         'record_count' => 'Datensätze gezählt',
         'record_statistics' => 'Kennzahlen ermittelt',
+        'draft_select' => 'Auswahl gesetzt',
+        'draft_step' => 'Schritt gesetzt',
+        'draft_check' => 'Entwurf geprüft',
+        'propose_process' => 'Lauf vorgeschlagen',
+        'process_status' => 'Zustand des Laufs gelesen',
+        'process_pause' => 'Lauf angehalten',
     ],
     'work' => [
         'answer' => 'Antwort erstellt',
