@@ -458,8 +458,9 @@ final class ProcessService
     {
         if ($instance->expired()) {
             $this->expiry->expire($instance);
+            $hours = ProcessExpiry::hours($instance);
 
-            throw new BusinessRuleException(__('processes.errors.expired', ['hours' => ProcessExpiry::hours($instance)]), 'processes.expired');
+            throw new BusinessRuleException(trans_choice('processes.errors.expired', $hours, ['hours' => $hours]), 'processes.expired');
         }
     }
 

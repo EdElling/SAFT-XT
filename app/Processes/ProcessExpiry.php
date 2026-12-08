@@ -81,7 +81,7 @@ final class ProcessExpiry
             $locked->update([
                 'status' => ProcessInstance::CANCELLED,
                 'finished_at' => now(),
-                'message' => __('processes.messages.'.substr($code, strlen('processes.')), ['hours' => $hours]),
+                'message' => trans_choice('processes.messages.'.substr($code, strlen('processes.')), $hours, ['hours' => $hours]),
             ]);
 
             ProcessStep::query()->create([

@@ -114,6 +114,29 @@ class ProcessExpiryTest extends ProcessTestCase
         $this->assertSame([ProcessInstance::DONE, null], [$done->status, $done->expires_at]);
     }
 
+    public function test_a_waiting_time_of_one_hour_reads_in_the_singular(): void
+    {
+        $definition = $this->define($this->dunning(['limits' => ['expire_hours' => 1]]));
+        $first = $this->start($definition);
+        $this->travel(2)->hours();
+
+        try {
+            $this->confirm($first);
+            $this->fail('Eine abgelaufene Vorschau lässt sich nicht bestätigen.');
+        } catch (BusinessRuleException $e) {
+            $this->assertSame('Der Lauf ist verfallen (Wartezeit 1 Stunde) und wurde abgebrochen. Starten Sie ihn neu.', $e->getMessage());
+        }
+
+        $this->assertSame('Verfallen: Die Vorschau wurde nicht innerhalb einer Stunde bestätigt.', $first->refresh()->message);
+        $this->assertStringStartsWith('Die Vorschau wurde nicht innerhalb einer Stunde bestätigt;', (string) $this->admin->notifications()->latest()->first()?->data['body']);
+
+        // Ab zwei Stunden die Mehrzahl.
+        $second = $this->start($this->define($this->dunning(['key' => 'mahnen_2', 'limits' => ['expire_hours' => 2]])));
+        $this->travel(3)->hours();
+        $this->expireTask();
+        $this->assertSame('Verfallen: Die Vorschau wurde nicht innerhalb von 2 Stunden bestätigt.', $second->refresh()->message);
+    }
+
     public function test_a_paused_instance_expires_and_can_no_longer_be_resumed(): void
     {
         $document = $this->dunning(['limits' => ['expire_hours' => 4]]);

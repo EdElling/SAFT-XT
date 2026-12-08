@@ -229,12 +229,12 @@ richtige Seite, wenn die Hintergrundarbeit mit einer falschen `APP_URL` lief.
 **Erwartet:**
 - Schritt 2: Ablauf genau eine Stunde nach dem Start.
 - Schritt 4: Administrator (startende Person) und Verwaltung bekommen „Lauf „Mahnlauf“ ist verfallen“ („Die Vorschau
-  wurde nicht innerhalb von 1 Stunden bestätigt …“). Die Instanz ist **Abgebrochen** mit „Verfallen: Die Vorschau wurde
-  nicht innerhalb von 1 Stunden bestätigt.“, das Protokoll zeigt „Lauf verfallen“. Die Liste zeigt **Verfallen**,
+  wurde nicht innerhalb einer Stunde bestätigt …“). Die Instanz ist **Abgebrochen** mit „Verfallen: Die Vorschau wurde
+  nicht innerhalb einer Stunde bestätigt.“, das Protokoll zeigt „Lauf verfallen“. Die Liste zeigt **Verfallen**,
   **Starten** ist frei. Das Ergebnis der Aufgabe nennt den Lauf mit Person und Startzeit.
 
-*Bekannt:* Bei einer Wartezeit von 1 steht in den Texten „1 Stunden“ (Befund B1, schon notiert); kein
-neuer Befund.
+Bei einer Wartezeit von 1 steht in allen Texten die Einzahl („einer Stunde“, „Wartezeit 1 Stunde“; Befund B1, behoben
+am 08.12.2026).
 
 **Testliste:** LAU-13, LAU-14, LAU-28.
 

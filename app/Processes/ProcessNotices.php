@@ -107,7 +107,7 @@ final class ProcessNotices
         foreach ($recipients->filter(static fn (User $user): bool => $user->is_active)->unique('id') as $user) {
             self::send($user, static fn (): Notification => Notification::make()
                 ->title(__('processes.notifications.expired', ['name' => $definition->displayName()]))
-                ->body(__('processes.notifications.'.($paused ? 'expired_paused_body' : 'expired_preview_body'), ['hours' => $hours]))
+                ->body(trans_choice('processes.notifications.'.($paused ? 'expired_paused_body' : 'expired_preview_body'), $hours, ['hours' => $hours]))
                 ->warning()
                 ->actions([
                     Action::make('open')->label(__('processes.notifications.open'))
