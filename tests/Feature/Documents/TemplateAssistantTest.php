@@ -140,7 +140,7 @@ class TemplateAssistantTest extends DynamicDataTestCase
         // Beim ersten Speichern gehört das Gespräch zur neuen Vorlage.
         $page->call('create')->assertHasNoFormErrors();
         $created = DocumentTemplate::query()->where('name', 'Mahnung')->sole();
-        $this->assertSame(['assistant' => 'templates', 'subject' => (string) $created->id], AssistantSession::query()->sole()->context);
+        $this->assertEquals(['assistant' => 'templates', 'subject' => (string) $created->id], AssistantSession::query()->sole()->context, 'Schlüssel in beliebiger Reihenfolge (JSON in MySQL).');
     }
 
     public function test_needs_its_own_app_permission_and_the_switched_on_assistant(): void

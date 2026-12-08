@@ -413,7 +413,7 @@ class ReportAssistantTest extends DynamicDataTestCase
             ->call('save');
         $report = Report::query()->where('name', 'Umsatz je Monat')->sole();
         $session = AssistantSession::query()->sole();
-        $this->assertSame(['assistant' => 'reports', 'subject' => (string) $report->id], $session->context);
+        $this->assertEquals(['assistant' => 'reports', 'subject' => (string) $report->id], $session->context, 'Schlüssel in beliebiger Reihenfolge (JSON in MySQL).');
         $this->assertSame('design', $session->mode);
 
         // Neu geladen: Verlauf sichtbar, und die nächste Anfrage kennt ihn.

@@ -110,7 +110,7 @@ class DataAssistantChoiceTest extends DynamicDataTestCase
 
         // Entwurf: Parameter ohne Schlüssel, Bindung an den Verweis; der Probelauf trifft die zwei Lieferungen.
         $draft = RunProposal::draft($session);
-        $this->assertSame([['name' => 'kunde', 'type' => 'record', 'table' => 'kunden', 'required' => true, 'label' => ['de' => 'Kunde']]], $draft['params']);
+        $this->assertEquals([['name' => 'kunde', 'type' => 'record', 'table' => 'kunden', 'required' => true, 'label' => ['de' => 'Kunde']]], $draft['params'], 'Schlüssel in beliebiger Reihenfolge (JSON in MySQL).');
         $this->assertSame(['kunde' => 'r1'], RunProposal::bindings($session));
         $this->assertSame(2, json_decode($this->fake->results(4)[0]['content'], true)['hits']);
 

@@ -658,7 +658,7 @@ class TableAssistantTest extends DynamicDataTestCase
             ->assertSeeHtml('data-assistant-apply');
 
         $session = AssistantSession::query()->sole();
-        $this->assertSame(['assistant' => 'tables_edit', 'subject' => (string) $table->id], $session->context);
+        $this->assertEquals(['assistant' => 'tables_edit', 'subject' => (string) $table->id], $session->context, 'Schlüssel in beliebiger Reihenfolge (JSON in MySQL).');
         $this->assertSame('heroicon-o-flag', $session->draft['pending']['icon'] ?? null);
         $this->assertSame([__('tables_assistant.summary.icon', ['icon' => 'flag'])], $session->messages()->get()[1]->blocks[0]['meta']['lines']);
 

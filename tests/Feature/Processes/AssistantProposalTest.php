@@ -40,7 +40,7 @@ class AssistantProposalTest extends ProcessTestCase
         $this->assertNull($instance->process_definition_id);
         $this->assertSame('Mahnen', $instance->displayName());
         $this->assertEqualsCanonicalizing([$this->invoices['R-1'], $this->invoices['R-2'], $this->invoices['R-4']], array_map('intval', array_keys($instance->hitVersions())));
-        $this->assertSame(['index' => 1, 'hit' => 0], (array) $instance->position);
+        $this->assertEquals(['index' => 1, 'hit' => 0], (array) $instance->position, 'Schlüssel in beliebiger Reihenfolge (JSON in MySQL).');
         $this->assertSame(['max_records' => 3], (array) $instance->limits);
         $this->assertTrue($instance->expires_at?->between(now()->addHours(23), now()->addHours(25)));
 
