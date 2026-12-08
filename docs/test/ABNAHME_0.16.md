@@ -430,18 +430,28 @@ nach (z. B. ob „offen“ den Betrag oder den Status meint) – dann „Betrag�
 
 ### A4.4 Heikler Schritt: löschen
 
-**Text für den Assistenten:**
+**Texte für den Assistenten** (nacheinander, je mit **Neu beginnen**):
 
 > Lege alle stornierten Rechnungen in den Papierkorb.
 
-**Schritte:**
-1. Vorschlag öffnen, **Freigeben und ausführen** **ohne** das Häkchen beim heiklen Schritt.
-2. Häkchen setzen, erneut freigeben.
-3. **Zurücknehmen**.
+> Lege die Rechnungspositionen der stornierten Rechnungen in den Papierkorb.
 
-**Erwartet:** Unter **Heikle Schritte, bitte einzeln bestätigen** „Schritt „…“ löscht Datensätze.“; ohne Häkchen die
-Meldung „Bestätigen Sie jeden heiklen Schritt einzeln.“, der Vorschlag bleibt *Vorgeschlagen*. **1 Treffer**
-(R-2026-007). Mit Häkchen liegt sie im Papierkorb; nach der Rücknahme ist sie zurück.
+**Schritte:**
+1. Ersten Text senden.
+2. Neu beginnen, zweiten Text senden. Vorschlag öffnen, **Freigeben und ausführen** **ohne** das Häkchen beim heiklen
+   Schritt.
+3. Häkchen setzen, erneut freigeben.
+4. **Zurücknehmen**.
+
+**Erwartet:**
+- Schritt 1: Die einzige stornierte Rechnung R-2026-007 hat noch zwei Positionen; SAFT löscht keinen Datensatz, an dem
+  Positionen hängen. Der Probelauf scheitert daran, und der Assistent sagt das und fragt nach (z. B. „Nichts löschen“,
+  „Positionen mitlöschen …“), statt einen Lauf vorzuschlagen, der nichts tut. Die Rückfrage steht **einmal** da
+  (Befund B10). „Nichts löschen“ wählen.
+- Schritt 2: Unter **Heikle Schritte, bitte einzeln bestätigen** „Schritt „…“ löscht Datensätze.“; ohne Häkchen die
+  Meldung „Bestätigen Sie jeden heiklen Schritt einzeln.“, der Vorschlag bleibt *Vorgeschlagen*. **2 Treffer** (die
+  Positionen von R-2026-007).
+- Schritt 3: Beide Positionen liegen im Papierkorb; nach der Rücknahme (Schritt 4) sind sie zurück.
 
 **Testliste:** LAU-16.
 
