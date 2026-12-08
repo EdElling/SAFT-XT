@@ -224,7 +224,8 @@ richtige Seite, wenn die Hintergrundarbeit mit einer falschen `APP_URL` lief.
 **Ziel:** Eine wartende Vorschau verfällt nach der Wartezeit; die Verwaltung wird auf Wunsch benachrichtigt.
 
 **Schritte:**
-1. Als **Administrator** App-Einstellungen (App Musikschule), Reiter **Allgemein**, Abschnitt **Läufe**:
+1. Als **Administrator** **Globale Einstellungen** (gelten für alle Apps; Einstellungen je App: B-231), Reiter
+   **Allgemein**, Abschnitt **Läufe**:
    **Wartezeit in Stunden** von 24 auf **1** setzen, **Auch die Verwaltung der App benachrichtigen** einschalten,
    speichern.
 2. Als Administrator den **Mahnlauf** starten und die Vorschau offen lassen. Auf der Instanzseite die Zeile
