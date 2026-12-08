@@ -21,6 +21,8 @@ use App\Processes\ProcessExpiry;
  */
 final class ProposeProcessTool extends DraftTool
 {
+    public const string NAME = 'propose_process';
+
     public function __construct(
         RunProposal $proposal,
         private readonly ModelView $view,
@@ -31,7 +33,7 @@ final class ProposeProcessTool extends DraftTool
 
     public function name(): string
     {
-        return 'propose_process';
+        return self::NAME;
     }
 
     public function description(): string

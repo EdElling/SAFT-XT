@@ -13,6 +13,7 @@ use App\Ai\Agent\DataAssistant;
 use App\Ai\RecordChoices;
 use App\Ai\Tools\AskUserTool;
 use App\Ai\Tools\ChooseRecordTool;
+use App\Ai\Tools\ProposeProcessTool;
 use App\Ai\Tools\RecordReference;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Concerns\PinsPageApp;
@@ -235,6 +236,8 @@ final class AssistantChat extends Component
         $cards = [];
         /** @var array<string, true> $open Karten der laufenden Runde, die noch keine Antwort gesetzt hat */
         $open = [];
+        /** @var array<string, true> $proposals Karten von Vorschlägen (propose_process) */
+        $proposals = [];
         $messages = $session->messages()->get();
         $chosen = array_column(RecordReference::choices($session), 'key', 'card');
         $lastId = $messages->last()?->id;
@@ -290,6 +293,10 @@ final class AssistantChat extends Component
                     if (isset($result->meta['card']['id'])) {
                         $cards[(string) $result->meta['card']['id']] = $result->meta['card'];
                         $open[(string) $result->meta['card']['id']] = true;
+
+                        if ($result->name === ProposeProcessTool::NAME) {
+                            $proposals[(string) $result->meta['card']['id']] = true;
+                        }
                     }
                 }
 
@@ -306,6 +313,14 @@ final class AssistantChat extends Component
 
             if (preg_match_all('/\[\[card:([A-Za-z0-9_-]+)\]\]/u', $text, $found) > 0) {
                 $open = array_diff_key($open, array_flip($found[1]));
+            }
+
+            // Vorschlag, dessen Karte die Antwort nicht gesetzt hat: unten anfügen, sonst fehlte der Weg zur
+            // Freigabe (Abnahme v0.16.0, Befund B12).
+            if ($message->kind === AssistantMessage::ANSWER) {
+                $runs = array_keys(array_intersect_key($open, $proposals));
+                $text = trim($text."\n\n".implode("\n\n", array_map(static fn (string $id): string => '[[card:'.$id.']]', $runs)));
+                $open = array_diff_key($open, array_flip($runs));
             }
 
             $ask = collect($agent->toolUses())->first(static fn (ToolUseBlock $use): bool => $use->name === AskUserTool::NAME && ! isset($rejected[$use->id]));

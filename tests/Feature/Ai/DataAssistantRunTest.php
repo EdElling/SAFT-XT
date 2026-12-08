@@ -116,6 +116,27 @@ class DataAssistantRunTest extends DynamicDataTestCase
             ->assertSee('Mahnen');
     }
 
+    /** Abnahme v0.16.0, Befund B12: Setzt die Antwort nur die Trefferkarte, steht die Karte des Vorschlags trotzdem da. */
+    public function test_a_proposal_card_the_answer_left_out_is_appended(): void
+    {
+        $user = $this->person();
+        $this->fake
+            ->tool('draft_select', ['name' => 'Mahnen', 'table' => 'rechnungen', 'where' => "status = 'offen'"])
+            ->tool('draft_step', ['action' => 'add', 'id' => 'mahnen', 'block' => ['block' => 'command', 'command' => 'record.update', 'values' => ['mahnstufe' => 'coalesce(mahnstufe, 0) + 1']]])
+            ->tool('draft_check')
+            ->tool('propose_process')
+            ->text("Es betrifft 2 Rechnungen.\n\n[[card:c1]]");
+
+        $session = $this->ask($user, 'Mahne alle offenen Rechnungen');
+
+        $html = Livewire::test(AssistantChat::class)->call('open', $session->id)
+            ->assertSeeHtml('data-assistant-card="c1"')
+            ->assertSeeHtml('data-assistant-card="c2"')
+            ->assertSee(__('assistant_chat.cards.review'))
+            ->html();
+        $this->assertSame(1, substr_count($html, 'data-assistant-card="c2"'), 'Einmal, nicht zusätzlich unter einem Fehler.');
+    }
+
     public function test_cards_of_a_turn_that_ends_at_the_limit_appear_under_the_message(): void
     {
         config(['ai.agent.max_model_calls' => 2]);
