@@ -15,6 +15,7 @@ use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
+use App\Models\Role;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Processes\PersonalProcesses;
@@ -46,6 +47,10 @@ class Abnahme016SeederTest extends DynamicDataTestCase
         $writer = app(RecordWriter::class);
         $writer->update($rows('rechnungen')->firstWhere('status', 'versendet'), ['mahnstufe' => 2, 'mahngebuehr' => 20]);
 
+        // Rechte, die der Rolle „Musikschule“ von Hand entzogen wurden, ergänzt der Seeder aus dem App-Paket.
+        $appOffice = Role::query()->where('app_id', $app->id)->where('name', MusikschuleDemoSeeder::OFFICE_ROLE)->sole();
+        $appOffice->revokePermissionTo(['data.musikschule_rechnungen.view', 'data.musikschule_schueler.update']);
+
         config(['saft.demo_user_password' => 'zu-kurz']);
         $this->seed(Abnahme016Seeder::class);
         $office = User::query()->where('email', Abnahme016Seeder::OFFICE_EMAIL)->sole();
@@ -64,7 +69,7 @@ class Abnahme016SeederTest extends DynamicDataTestCase
 
         $this->assertEqualsCanonicalizing([User::ROLE_DEFAULT, Abnahme016Seeder::OFFICE_ROLE, MusikschuleDemoSeeder::OFFICE_ROLE], $office->roles->pluck('name')->all());
 
-        foreach (['processes.manage', 'processes.own', 'assistant.data', 'processes.run.'.MusikschuleDemoSeeder::DUNNING_RUN] as $permission) {
+        foreach (['processes.manage', 'processes.own', 'assistant.data', 'processes.run.'.MusikschuleDemoSeeder::DUNNING_RUN, 'data.musikschule_rechnungen.view', 'data.musikschule_schueler.update'] as $permission) {
             $this->assertTrue($office->hasPermissionTo($permission), $permission);
         }
 

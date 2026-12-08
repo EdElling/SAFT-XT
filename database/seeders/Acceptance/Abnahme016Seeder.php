@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders\Acceptance;
 
+use App\Apps\PermissionScopes;
 use App\DynamicData\Write\RecordWriter;
 use App\DynamicData\Write\WriteOptions;
 use App\Models\AssistantSession;
@@ -244,6 +245,7 @@ class Abnahme016Seeder extends Seeder
         $teacherRole = $this->role(self::TEACHER_ROLE, $appId, ['processes.own', 'assistant.data']);
         $appOffice = Role::query()->where('app_id', $appId)->where('name', MusikschuleDemoSeeder::OFFICE_ROLE)->firstOrFail();
 
+        $this->restorePackageRights($appOffice);
         $office->syncRoles([User::ROLE_DEFAULT, $appOffice, $officeRole]);
         $office->update(['current_app_id' => $appId]);
 
@@ -257,6 +259,25 @@ class Abnahme016Seeder extends Seeder
         $other->update(['current_app_id' => $appId]);
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+
+    /**
+     * Die Rolle „Musikschule“ der Demo hat alle Rechte ihres App-Pakets; fehlende (z. B. nach früheren Tests von Hand
+     * entzogene) kommen wieder dazu. Nur ergänzen, nie entziehen: Rechte von Läufen u. Ä. bleiben.
+     */
+    private function restorePackageRights(Role $role): void
+    {
+        $package = json_decode((string) file_get_contents(database_path(MusikschuleDemoSeeder::FILE)), true, 512, JSON_THROW_ON_ERROR);
+        $names = collect((array) ($package['roles'] ?? []))->firstWhere('name', MusikschuleDemoSeeder::OFFICE_ROLE)['permissions'] ?? [];
+        $missing = Permission::query()->where('guard_name', 'web')
+            ->whereIn('name', PermissionScopes::splitSystem((array) $names)[0])
+            ->whereNotIn('id', $role->permissions()->pluck('permissions.id'))
+            ->get();
+
+        if ($missing->isNotEmpty()) {
+            $role->givePermissionTo($missing);
+            $this->line('Rolle „'.MusikschuleDemoSeeder::OFFICE_ROLE.'“: '.$missing->count().' Rechte aus dem App-Paket ergänzt.');
+        }
     }
 
     /** @param  list<string>  $permissions */
