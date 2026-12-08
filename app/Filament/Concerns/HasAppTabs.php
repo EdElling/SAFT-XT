@@ -33,12 +33,26 @@ trait HasAppTabs
 
     /**
      * Leserecht der Liste (B-187 A1, Nr. 60): Die Auswahl zeigt nur Apps, in denen die Person es hat, „System“ nur mit
-     * dem Recht über ein Profil; „Alle“ heisst „alle meine“. Null: alle Apps (Listen, die erst eine spätere Etappe
-     * begrenzt).
+     * dem Recht über ein Profil; „Alle“ heisst „alle meine“. Null: alle Apps, sofern appTabsAppIds() nichts anderes
+     * sagt.
      */
     protected function appTabsPermission(): ?string
     {
         return null;
+    }
+
+    /**
+     * Apps der Auswahl; Null: alle. Vorgabe aus appTabsPermission(); Listen, die mehrere Rechte öffnen (Läufe),
+     * bestimmen sie selbst.
+     *
+     * @return list<int>|null
+     */
+    protected function appTabsAppIds(): ?array
+    {
+        $user = auth()->user();
+        $permission = $this->appTabsPermission();
+
+        return $permission === null ? null : ($user instanceof User ? AppPermissions::appIds($user, $permission) : []);
     }
 
     /** Grundabfrage für die Anzahl je Eintrag; Listen, die nur einen Teil zeigen (Rollen ohne Profile), schränken sie ein. */
@@ -57,7 +71,7 @@ trait HasAppTabs
 
         $user = auth()->user();
         $permission = $this->appTabsPermission();
-        $allowed = $permission === null ? null : ($user instanceof User ? AppPermissions::appIds($user, $permission) : []);
+        $allowed = $this->appTabsAppIds();
 
         foreach (App::query()->orderBy('sort_order')->orderBy('id')->when($allowed !== null, static fn (Builder $q): Builder => $q->whereKey($allowed))->get() as $app) {
             $tabs['app-'.$app->id] = Tab::make($app->displayName().($app->is_active ? '' : ' ('.__('apps.inactive').')'))

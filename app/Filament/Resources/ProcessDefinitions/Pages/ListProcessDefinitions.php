@@ -9,6 +9,8 @@ use App\Filament\Concerns\HeaderActionsInTable;
 use App\Filament\Concerns\RunListTabs;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Models\ProcessDefinition;
+use App\Models\User;
+use App\Processes\ProcessPermissions;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
@@ -24,6 +26,14 @@ class ListProcessDefinitions extends ListRecords
     public function getSubheading(): ?string
     {
         return __('processes.ui.description');
+    }
+
+    /** Mehrere Rechte öffnen die Liste: Apps nach ProcessPermissions::listAppIds(). */
+    protected function appTabsAppIds(): ?array
+    {
+        $user = auth()->user();
+
+        return $user instanceof User ? ProcessPermissions::listAppIds($user, static::getResource()::getEloquentQuery()) : [];
     }
 
     protected function runListTab(): string

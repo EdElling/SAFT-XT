@@ -12,6 +12,7 @@ use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
 use App\Filament\Support\AppFilter;
 use App\Models\ProcessInstance;
 use App\Models\User;
+use App\Processes\ProcessPermissions;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -46,6 +47,14 @@ class ListAssistantRuns extends ListRecords
     public static function canAccess(array $parameters = []): bool
     {
         return auth()->user() instanceof User;
+    }
+
+    /** Mehrere Rechte öffnen die Liste: Apps nach ProcessPermissions::listAppIds(). */
+    protected function appTabsAppIds(): ?array
+    {
+        $user = auth()->user();
+
+        return $user instanceof User ? ProcessPermissions::listAppIds($user, self::assistantRunsQuery()) : [];
     }
 
     protected function runListTab(): string

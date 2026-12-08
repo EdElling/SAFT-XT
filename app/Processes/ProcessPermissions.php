@@ -114,6 +114,27 @@ final class ProcessPermissions
             ->orWhere($query->qualifyColumn('owner_id'), $user->id));
     }
 
+    /**
+     * Apps der App-Auswahl über den Listen „Läufe“ und „Läufe des Assistenten“ (Abnahme v0.16.0): alle mit *verwalten*
+     * oder *Eigene Automatisierungen* über ein Profil; sonst die Apps mit einem der beiden Rechte und die Apps der Läufe,
+     * die die Person in der Liste sieht.
+     *
+     * @param  Builder<covariant \Illuminate\Database\Eloquent\Model>  $visible  Liste, wie die Person sie sieht
+     * @return list<int>|null Null: alle Apps
+     */
+    public static function listAppIds(User $user, Builder $visible): ?array
+    {
+        if (AppPermissions::can($user, self::MANAGE, null) || AppPermissions::can($user, self::OWN, null)) {
+            return null;
+        }
+
+        return collect(AppPermissions::appIds($user, self::MANAGE))
+            ->merge(AppPermissions::appIds($user, self::OWN))
+            ->merge($visible->whereNotNull($visible->qualifyColumn('app_id'))->distinct()->pluck($visible->qualifyColumn('app_id')))
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->unique()->values()->all();
+    }
+
     /** Persönliche Läufe haben kein Recht je Definition: Starten darf nur die Eigentümerin. */
     public static function sync(ProcessDefinition $definition): void
     {

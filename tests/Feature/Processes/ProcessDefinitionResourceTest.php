@@ -9,6 +9,7 @@ use App\Filament\Resources\ProcessDefinitions\Pages\EditProcessDefinition;
 use App\Filament\Resources\ProcessDefinitions\Pages\ListProcessDefinitions;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
+use App\Filament\Resources\ProcessInstances\Pages\ListAssistantRuns;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
 use App\Filament\Resources\Roles\Schemas\RoleForm;
 use App\Models\App;
@@ -16,6 +17,7 @@ use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
 use App\Models\User;
 use App\Navigation\MenuNavigationBuilder;
+use App\Processes\ProcessPermissions;
 use App\Processes\ProcessService;
 use App\Processes\ProcessSummary;
 use Filament\Actions\Action;
@@ -163,6 +165,24 @@ class ProcessDefinitionResourceTest extends ProcessTestCase
 
         $this->actingAs($this->person(self::dataRights('view'), 'Ohne'));
         $this->get(ProcessDefinitionResource::getUrl('index'))->assertForbidden();
+    }
+
+    /** Abnahme v0.16.0, A0.2: Die App-Auswahl über den Läufen zeigt nur Apps, in denen die Person Läufe hat oder sieht. */
+    public function test_the_app_select_of_the_run_lists_offers_only_apps_of_the_persons_runs(): void
+    {
+        $definition = $this->define($this->dunning());
+        $other = App::query()->create(['name' => ['de' => 'Andere'], 'sort_order' => 99, 'is_active' => true]);
+        $own = 'app-'.$this->table()->app_id;
+
+        $this->actingAs($this->person([self::manage(), ProcessPermissions::OWN], 'Verwaltung'));
+        $this->assertSame([$own, 'all'], array_keys(Livewire::test(ListProcessDefinitions::class)->instance()->getTabs()));
+        $this->assertSame([$own, 'all'], array_keys(Livewire::test(ListAssistantRuns::class)->instance()->getTabs()));
+
+        $this->actingAs($this->person([$definition->runPermission()], 'Starten'));
+        $this->assertSame([$own, 'all'], array_keys(Livewire::test(ListProcessDefinitions::class)->instance()->getTabs()));
+
+        $this->actingAs($this->admin);
+        $this->assertContains('app-'.$other->id, array_keys(Livewire::test(ListProcessDefinitions::class)->instance()->getTabs()));
     }
 
     public function test_the_menu_entry_needs_a_run_to_start_or_the_manage_right(): void
