@@ -62,8 +62,10 @@ Passwörter unverändert):
 „Abnahme: Verwaltung“ hat *Prozesse: verwalten*, *Prozesse: eigene Automatisierungen* und *KI-Assistent: Daten
 bearbeiten*; „Abnahme: Lehrperson KI“ hat die beiden letzten. Die Rollen gehören nicht zur App-Definition.
 
-**Tipp:** Für die Personen je ein eigenes Browserprofil oder ein privates Fenster nehmen; dann bleiben alle
-gleichzeitig angemeldet.
+**Tipp:** Alle privaten Fenster eines Browsers teilen die Anmeldung. Getrennt angemeldet bleibt, wer in einem anderen
+Fenstertyp oder Browser arbeitet oder über eine andere Adresse: z. B. Verwaltung in Firefox normal, Anna Bucher in
+Firefox privat, Luca Moretti in Chrome normal, Administrator in Chrome privat; zusätzlich gilt `http://127.0.0.1:8000`
+als eigene Anmeldung neben `http://localhost:8000`.
 
 ### A0.1 Testdaten einrichten
 
