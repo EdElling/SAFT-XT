@@ -10,6 +10,7 @@ use App\Ai\Agent\Blocks\ToolUseBlock;
 use App\Ai\AiConfig;
 use App\Ai\Tools\AgentTool;
 use App\Ai\Tools\AskUserTool;
+use App\Ai\Tools\ChooseRecordTool;
 use App\Ai\Tools\ToolRegistry;
 use App\Commands\Schema\SchemaValidator;
 use App\Exceptions\BusinessRuleException;
@@ -28,6 +29,9 @@ use Throwable;
  */
 final class AgentLoop
 {
+    /** Werkzeuge, nach denen die Runde endet und die Person antwortet (Rückfrage, Auswahlkarte). */
+    public const array ENDS_TURN = [AskUserTool::NAME, ChooseRecordTool::NAME];
+
     public function __construct(
         private readonly AgentClient $client,
         private readonly ToolRegistry $registry,
@@ -134,7 +138,7 @@ final class AgentLoop
         foreach ($uses as $use) {
             $state['tools']++;
             $results[] = $this->run($use, $tools, $context, $state['tools'], $cards);
-            $asked = $asked || ($use->name === AskUserTool::NAME && ! end($results)->isError);
+            $asked = $asked || (in_array($use->name, self::ENDS_TURN, true) && ! end($results)->isError);
         }
 
         $session->assistant_messages()->create([

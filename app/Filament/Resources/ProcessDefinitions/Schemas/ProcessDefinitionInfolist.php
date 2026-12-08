@@ -44,6 +44,7 @@ class ProcessDefinitionInfolist
                     ->placeholder(__('processes.ui.schedule.none'))
                     ->columnSpanFull(),
             ]),
+            ProcessRequestSection::make(),
             Section::make(__('processes.ui.sections.summary'))->schema([
                 View::make('filament.processes.summary')->viewData(static fn (ProcessDefinition $record): array => [
                     'lines' => app(ProcessSummary::class)->lines($record->currentVersion()?->document() ?? []),

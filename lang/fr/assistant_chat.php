@@ -27,9 +27,19 @@ return [
         'question' => 'Question posée',
     ],
     'errors' => [
+        'choice_closed' => 'Il n’est plus possible de choisir sur cette carte.',
+        'choice_invalid' => 'Cet enregistrement ne figure pas (plus) sur la carte.',
         'limit' => 'L’assistant a atteint la limite pour cette question. Ce qui a été produit jusque-là figure ci-dessous ; continuez dans la même conversation.',
         'busy' => 'L’assistant travaille encore sur la dernière question.',
         'budget' => 'Cette conversation a atteint son budget. Veuillez commencer une nouvelle conversation.',
+    ],
+    'choice' => [
+        'chosen' => 'Choisi : :label',
+        'not_visible' => '(plus visible)',
+        'unavailable' => 'Les enregistrements ne peuvent pas être affichés.',
+        'empty' => 'Aucun enregistrement dans « :table ».',
+        'closed' => 'Non choisi.',
+        'more' => 'Il y a plus de :count enregistrements. Décrivez plus précisément celui que vous voulez.',
     ],
     'cards' => [
         'at_most' => 'au plus :count',

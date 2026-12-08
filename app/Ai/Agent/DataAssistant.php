@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Ai\Agent;
 
+use App\Ai\Agent\Blocks\TextBlock;
 use App\Ai\AiConfig;
 use App\Ai\AiUsage;
 use App\Ai\PersonMenu;
+use App\Ai\RecordChoices;
+use App\Ai\Tools\ChooseRecordTool;
+use App\Ai\Tools\RecordReference;
 use App\Apps\AppPermissions;
 use App\Apps\CurrentApp;
 use App\Commands\Card;
@@ -38,6 +42,7 @@ final class DataAssistant
         private readonly WorkService $work,
         private readonly PersonMenu $menu,
         private readonly AppSettings $settings,
+        private readonly RecordChoices $choices,
     ) {}
 
     public function availableFor(?User $user): bool
@@ -57,43 +62,104 @@ final class DataAssistant
     public function ask(User $user, ?AssistantSession $session, string $question): AssistantSession
     {
         $question = trim($question);
-
-        if (! $this->availableFor($user)) {
-            throw new BusinessRuleException(__('assistant.errors.not_available'));
-        }
+        $this->guard($user, $session);
 
         if ($question === '' || mb_strlen($question) > self::MAX_QUESTION) {
             throw new BusinessRuleException(__($question === '' ? 'assistant.errors.prompt_empty' : 'assistant.errors.prompt_length', ['max' => self::MAX_QUESTION]));
+        }
+
+        $session ??= AssistantSession::query()->create([
+            'user_id' => $user->getKey(),
+            'app_id' => $this->apps->id($user),
+            'mode' => AgentMode::Data->value,
+            'title' => Str::limit(preg_replace('/\s+/u', ' ', $question) ?? $question, 120),
+            'language' => app()->getLocale(),
+        ]);
+
+        return $this->turn($user, $session, AgentMessage::userText($question));
+    }
+
+    /**
+     * Wahl auf einer Auswahlkarte (B-051 P6a.1b, Nr. 53): nur auf der Karte, mit der die letzte Runde endete, und nur
+     * einen der Datensätze, die die Karte der Person jetzt zeigt. Das Modell bekommt einen Verweis „r1“; Tabelle und
+     * Schlüssel stehen in den Metadaten der Nachricht und gehen nie an den Anbieter.
+     *
+     * @throws BusinessRuleException mit einer Meldung für die Anzeige
+     */
+    public function choose(User $user, AssistantSession $session, string $card, int|string $key): AssistantSession
+    {
+        $this->guard($user, $session);
+        $meta = self::openSelection($session)[$card] ?? throw new BusinessRuleException(__('assistant_chat.errors.choice_closed'));
+        $table = (string) ($meta['reference']['selection']['table'] ?? '');
+        $rows = $this->choices->rows($table, (string) ($meta['reference']['selection']['where'] ?? ''))['rows'];
+        $row = collect($rows)->first(static fn (array $row): bool => (string) $row['id'] === (string) $key)
+            ?? throw new BusinessRuleException(__('assistant_chat.errors.choice_invalid'));
+        $ref = RecordReference::next($session);
+        $text = "I chose a record on card {$card}: reference {$ref} (table {$table}).";
+
+        return $this->turn($user, $session, new AgentMessage(AgentMessage::USER, [
+            new TextBlock($text, ['choice' => ['card' => $card, 'ref' => $ref, 'table' => $table, 'key' => $row['id']]]),
+        ]));
+    }
+
+    /**
+     * Auswahlkarten, auf denen die Person jetzt wählen kann: die der letzten Nachricht, wenn die Runde mit ihnen endete.
+     *
+     * @return array<string, array<string, mixed>> Kennung => Karte
+     */
+    public static function openSelection(AssistantSession $session): array
+    {
+        $last = $session->messages()->reorder()->latest('id')->first();
+        $open = [];
+
+        if ($last === null || $last->role !== AgentMessage::USER) {
+            return [];
+        }
+
+        foreach ((array) $last->blocks as $block) {
+            $card = (array) ($block['meta']['card'] ?? []);
+
+            if (($block['name'] ?? null) === ChooseRecordTool::NAME && ($card['kind'] ?? null) === CardKind::Selection->value && is_string($card['id'] ?? null)) {
+                $open[$card['id']] = $card;
+            }
+        }
+
+        return $open;
+    }
+
+    /** @throws BusinessRuleException */
+    private function guard(User $user, ?AssistantSession $session): void
+    {
+        if (! $this->availableFor($user)) {
+            throw new BusinessRuleException(__('assistant.errors.not_available'));
         }
 
         if (($limit = AiUsage::limitMessage($user)) !== null) {
             throw new BusinessRuleException($limit);
         }
 
-        $appId = $this->apps->id($user);
+        if ($session === null) {
+            return;
+        }
 
-        if ($session !== null && ($session->user_id !== $user->getKey() || $session->app_id !== $appId || $session->mode !== AgentMode::Data->value)) {
+        if ($session->user_id !== $user->getKey() || $session->app_id !== $this->apps->id($user) || $session->mode !== AgentMode::Data->value) {
             throw new BusinessRuleException(__('assistant.errors.not_available'));
         }
 
-        if ($session !== null && $this->openWork($session) !== null) {
+        if ($this->openWork($session) !== null) {
             throw new BusinessRuleException(__('assistant_chat.errors.busy'));
         }
 
-        if ($session !== null && app(AgentLoop::class)->overBudget($session)) {
+        if (app(AgentLoop::class)->overBudget($session)) {
             throw new BusinessRuleException(__('assistant_chat.errors.budget'));
         }
+    }
 
-        $session ??= AssistantSession::query()->create([
-            'user_id' => $user->getKey(),
-            'app_id' => $appId,
-            'mode' => AgentMode::Data->value,
-            'title' => Str::limit(preg_replace('/\s+/u', ' ', $question) ?? $question, 120),
-            'language' => app()->getLocale(),
-        ]);
-
-        $session->assistant_messages()->create(['role' => AgentMessage::USER, 'blocks' => AgentMessage::userText($question)->toArray()['blocks']]);
-        $session->forceFill(['work_item_id' => $this->work->start(AssistantTurnWork::KEY, ['session_id' => $session->id], $user, $appId)->id])->saveQuietly();
+    /** Nachricht der Person speichern und die Runde als Arbeit starten. */
+    private function turn(User $user, AssistantSession $session, AgentMessage $message): AssistantSession
+    {
+        $session->assistant_messages()->create(['role' => AgentMessage::USER, 'blocks' => $message->toArray()['blocks']]);
+        $session->forceFill(['work_item_id' => $this->work->start(AssistantTurnWork::KEY, ['session_id' => $session->id], $user, (int) $this->apps->id($user))->id])->saveQuietly();
         $session->touch();
 
         return $session;
@@ -148,6 +214,35 @@ final class DataAssistant
         }
 
         return $html;
+    }
+
+    /**
+     * Auswahlkarte als HTML (B-051 P6a.1b): die Treffer jetzt mit den Rechten der Person; solange gewählt werden kann, je
+     * Treffer ein Knopf (AssistantChat::choose), danach die gewählte Zeile hervorgehoben.
+     *
+     * @param  array<string, mixed>  $card  aus ToolResultBlock::$meta
+     */
+    public function selectionCard(array $card, bool $active, int|string|null $chosen): string
+    {
+        $selection = (array) ($card['reference']['selection'] ?? []);
+
+        try {
+            $found = $this->choices->rows((string) ($selection['table'] ?? ''), (string) ($selection['where'] ?? ''));
+        } catch (BusinessRuleException) {
+            $found = null;
+        }
+
+        return view('livewire.partials.assistant-selection-card', [
+            'id' => (string) ($card['id'] ?? ''),
+            'title' => (string) ($card['title'] ?? ''),
+            'table' => $found['label'] ?? '',
+            'rows' => $found['rows'] ?? [],
+            'more' => $found !== null && $found['at_most'] > count($found['rows']),
+            'unavailable' => $found === null,
+            'active' => $active && $chosen === null,
+            'chosen' => $chosen === null ? null : (string) $chosen,
+            'chosenLabel' => $chosen === null ? null : $this->choices->labelOf((string) ($selection['table'] ?? ''), $chosen),
+        ])->render();
     }
 
     /**

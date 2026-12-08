@@ -9,7 +9,10 @@ use App\Ai\Agent\AgentMode;
 use App\Ai\Agent\Blocks\TextBlock;
 use App\Ai\Agent\Blocks\ToolUseBlock;
 use App\Ai\Agent\DataAssistant;
+use App\Ai\RecordChoices;
 use App\Ai\Tools\AskUserTool;
+use App\Ai\Tools\ChooseRecordTool;
+use App\Ai\Tools\RecordReference;
 use App\Apps\CurrentApp;
 use App\Exceptions\BusinessRuleException;
 use App\Models\AssistantMessage;
@@ -73,6 +76,23 @@ final class AssistantChat extends Component
     public function answer(string $option): void
     {
         $this->send($option);
+    }
+
+    /** Wahl auf einer Auswahlkarte (B-051 P6a.1b): das Modell bekommt einen Verweis, nie den Datensatz. */
+    public function choose(string $card, string $key): void
+    {
+        $this->error = null;
+        $session = $this->session();
+
+        if ($session === null) {
+            return;
+        }
+
+        try {
+            $this->assistant()->choose($this->user(), $session, $card, ctype_digit($key) ? (int) $key : $key);
+        } catch (BusinessRuleException $e) {
+            $this->error = $e->getMessage();
+        }
     }
 
     private function send(string $text): void
@@ -161,6 +181,8 @@ final class AssistantChat extends Component
         /** @var array<string, true> $open Karten der laufenden Runde, die noch keine Antwort gesetzt hat */
         $open = [];
         $messages = $session->messages()->get();
+        $chosen = array_column(RecordReference::choices($session), 'key', 'card');
+        $lastId = $messages->last()?->id;
 
         foreach ($messages as $i => $message) {
             $agent = $message->toAgentMessage();
@@ -179,13 +201,31 @@ final class AssistantChat extends Component
             }
 
             if ($message->role === AgentMessage::USER) {
-                if (($agent->blocks[0] ?? null) instanceof TextBlock) {
-                    $entries[] = ['role' => 'user', 'text' => $agent->text()];
+                $first = $agent->blocks[0] ?? null;
+
+                if ($first instanceof TextBlock) {
+                    $choice = (array) ($first->meta['choice'] ?? []);
+                    $entries[] = ['role' => 'user', 'text' => $choice === [] ? $agent->text() : __('assistant_chat.choice.chosen', [
+                        'label' => app(RecordChoices::class)->labelOf((string) $choice['table'], $choice['key']) ?? __('assistant_chat.choice.not_visible'),
+                    ])];
                     $open = [];
                 }
 
-                // Karten der Werkzeugergebnisse (Nr. 53): die Antwort setzt sie über ihre Kennung ein.
+                // Karten der Werkzeugergebnisse (Nr. 53): die Antwort setzt sie über ihre Kennung ein. Eine Auswahlkarte
+                // steht für sich, weil die Runde mit ihr endet (B-051 P6a.1b).
                 foreach ($agent->toolResults() as $result) {
+                    if ($result->name === ChooseRecordTool::NAME && isset($result->meta['card']['id'])) {
+                        $id = (string) $result->meta['card']['id'];
+                        $entries[] = ['role' => 'assistant', 'steps' => self::counted($steps), 'html' => $this->assistant()->selectionCard(
+                            $result->meta['card'],
+                            $idle && $message->id === $lastId,
+                            $chosen[$id] ?? null,
+                        )];
+                        $steps = [];
+
+                        continue;
+                    }
+
                     if (isset($result->meta['card']['id'])) {
                         $cards[(string) $result->meta['card']['id']] = $result->meta['card'];
                         $open[(string) $result->meta['card']['id']] = true;
@@ -196,7 +236,7 @@ final class AssistantChat extends Component
             }
 
             foreach ($agent->toolUses() as $use) {
-                if ($use->name !== AskUserTool::NAME) {
+                if (! in_array($use->name, [AskUserTool::NAME, ChooseRecordTool::NAME], true)) {
                     $steps[] = Lang::has($key = 'assistant_chat.tools.'.$use->name) ? __($key) : $use->name;
                 }
             }

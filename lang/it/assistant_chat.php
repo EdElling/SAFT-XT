@@ -27,9 +27,19 @@ return [
         'question' => 'Domanda posta',
     ],
     'errors' => [
+        'choice_closed' => 'Su questa scheda non si può più scegliere.',
+        'choice_invalid' => 'Questo record non è (più) sulla scheda.',
         'limit' => 'L’assistente ha raggiunto il limite per questa domanda. Quanto prodotto finora è riportato sotto; si può continuare nella stessa conversazione.',
         'busy' => 'L’assistente sta ancora lavorando all’ultima domanda.',
         'budget' => 'Questa conversazione ha raggiunto il suo budget. Iniziare una nuova conversazione.',
+    ],
+    'choice' => [
+        'chosen' => 'Scelto: :label',
+        'not_visible' => '(non più visibile)',
+        'unavailable' => 'I record non si possono mostrare.',
+        'empty' => 'Nessun record in «:table».',
+        'closed' => 'Non scelto.',
+        'more' => 'Ci sono più di :count record. Descriva più precisamente quale intende.',
     ],
     'cards' => [
         'at_most' => 'al massimo :count',

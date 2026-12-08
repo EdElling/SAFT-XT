@@ -52,6 +52,12 @@ final readonly class Card
         return new self(CardKind::Hits, $title, ['selection' => ['table' => $table, 'where' => $where]]);
     }
 
+    /** Auswahlkarte (B-051 P6a.1b): die Person wählt aus den Treffern einen Datensatz, das Modell bekommt einen Verweis. */
+    public static function selection(string $title, string $table, string $where): self
+    {
+        return new self(CardKind::Selection, $title, ['selection' => ['table' => $table, 'where' => $where]]);
+    }
+
     public static function record(string $title, string $table, int|string $id): self
     {
         return new self(CardKind::Record, $title, ['record' => ['table' => $table, 'id' => $id]]);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Processes;
 
+use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
@@ -19,7 +20,8 @@ use Illuminate\Support\Facades\App;
  * Mitteilungen rund um persönliche Läufe und Läufe nach Zeitplan (B-142 P1b.1, Nr. 51): Greift jemand anders ein
  * (abbrechen, abschalten), erfährt die Eigentümerin, wer es war; wartet ein Lauf nach Zeitplan auf die Bestätigung der
  * Vorschau, erfahren es die Eigentümerin bzw. wer die Läufe der App verwaltet; verfällt eine Instanz (B-223), die
- * startende Person. Jeweils in der Sprache der Person.
+ * startende Person. Ein Antrag „für alle“ (Nr. 66) geht an die Verwaltung der App, die Entscheidung an die
+ * Eigentümerin. Jeweils in der Sprache der Person.
  */
 final class ProcessNotices
 {
@@ -112,6 +114,47 @@ final class ProcessNotices
                         ->url(ProcessInstanceResource::getUrl('view', ['record' => $instance], panel: 'admin')),
                 ]));
         }
+    }
+
+    /** Antrag „für alle“ gestellt (Nr. 66): an alle, die die Läufe der App verwalten, ausser der Eigentümerin selbst. */
+    public static function requested(ProcessDefinition $definition, User $owner): void
+    {
+        foreach (self::managers($definition) as $user) {
+            if ($user->id === $owner->id) {
+                continue;
+            }
+
+            self::send($user, static fn (): Notification => Notification::make()
+                ->title(__('processes.notifications.requested', ['name' => $definition->displayName()]))
+                ->body(__('processes.notifications.request_by', ['user' => $owner->name]).($definition->request_note === null ? '' : ' '.$definition->request_note))
+                ->info()
+                ->actions([
+                    Action::make('open')->label(__('processes.notifications.open_request'))
+                        ->url(ProcessDefinitionResource::getUrl('view', ['record' => $definition], panel: 'admin')),
+                ]));
+        }
+    }
+
+    /** Antrag übernommen oder abgelehnt: Die Eigentümerin erfährt, von wem, und bei Ablehnung die Begründung. */
+    public static function requestDecided(ProcessDefinition $definition, User $actor): void
+    {
+        $owner = $definition->owner;
+
+        if ($owner === null || ! $owner->is_active || $owner->id === $actor->id) {
+            return;
+        }
+
+        $accepted = $definition->request_status === ProcessDefinition::REQUEST_ACCEPTED;
+
+        self::send($owner, static fn (): Notification => Notification::make()
+            ->title(__('processes.notifications.request_'.($accepted ? 'accepted' : 'declined'), ['name' => $definition->displayName()]))
+            ->body(__('processes.notifications.by', ['user' => $actor->name]).($accepted ? '' : ' '.__('processes.notifications.request_reason', ['reason' => (string) $definition->request_reply])))
+            ->color($accepted ? 'success' : 'warning')
+            ->icon($accepted ? 'heroicon-o-check-circle' : 'heroicon-o-x-circle')
+            ->actions([
+                Action::make('open')->label(__('processes.notifications.open'))
+                    ->url(ProcessDefinitionResource::getUrl('edit', ['record' => $definition], panel: 'admin')),
+            ]));
     }
 
     /** @return list<User> aktive Personen, die die Läufe der App verwalten */

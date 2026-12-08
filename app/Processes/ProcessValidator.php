@@ -79,7 +79,8 @@ final class ProcessValidator
      * @param  bool  $personal  persönlicher Lauf (Nr. 51): ohne deklarierte Wirkung, Mitteilungen nur an die
      *                          Eigentümerin, Höchstzahl Datensätze ist Pflicht
      * @param  bool  $proposal  Vorschlag des Assistenten (Nr. 65, PROCESSES.md §11): wie persönlich, dazu zuerst `select`,
-     *                          ohne `preview` (die Freigabe ist die Vorschau, Frage 36), ohne `schedule`, `params`,
+     *                          ohne `preview` (die Freigabe ist die Vorschau, Frage 36), ohne `schedule`, Parameter nur
+     *                          der Art „Datensatz“ (P6a.1b),
      *                          `effect` und `limits` (die Grenzen setzt SAFT bei der Freigabe)
      */
     public function validate(array $document, int $appId, bool $personal = false, bool $proposal = false): ProcessValidation
@@ -116,9 +117,16 @@ final class ProcessValidator
         }
 
         if ($proposal) {
-            foreach (['schedule', 'params', 'effect', 'limits'] as $key) {
+            foreach (['schedule', 'effect', 'limits'] as $key) {
                 if (array_key_exists($key, $document)) {
                     $this->error($key, 'proposal_key', ['key' => $key]);
+                }
+            }
+
+            // Nur der Parameter „Datensatz“ aus einer Auswahlkarte (P6a.1b, Nr. 53): SAFT bindet den Verweis beim Vorschlagen.
+            foreach (is_array($document['params'] ?? null) ? $document['params'] : [] as $i => $param) {
+                if (is_array($param) && ($param['type'] ?? null) !== ProcessFormat::RECORD_PARAM) {
+                    $this->error("params[{$i}].type", 'proposal_param', []);
                 }
             }
 

@@ -27,9 +27,19 @@ return [
         'question' => 'Rückfrage gestellt',
     ],
     'errors' => [
+        'choice_closed' => 'Auf dieser Karte lässt sich nicht mehr wählen.',
+        'choice_invalid' => 'Diesen Datensatz gibt es auf der Karte nicht (mehr).',
         'limit' => 'Der Assistent hat die Grenze für diese Frage erreicht. Was bis dahin entstanden ist, sehen Sie unten; fragen Sie im selben Gespräch weiter.',
         'busy' => 'Der Assistent arbeitet noch an der letzten Frage.',
         'budget' => 'Diese Unterhaltung hat ihr Budget erreicht. Bitte ein neues Gespräch beginnen.',
+    ],
+    'choice' => [
+        'chosen' => 'Gewählt: :label',
+        'not_visible' => '(nicht mehr sichtbar)',
+        'unavailable' => 'Die Treffer lassen sich nicht anzeigen.',
+        'empty' => 'Keine Treffer in „:table“.',
+        'closed' => 'Nicht gewählt.',
+        'more' => 'Es gibt mehr als :count Treffer. Beschreiben Sie genauer, welchen Sie meinen.',
     ],
     'cards' => [
         'at_most' => 'höchstens :count',

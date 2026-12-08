@@ -82,7 +82,7 @@ class AssistantProposalTest extends ProcessTestCase
         $this->assertStringNotContainsString('storniert', (string) json_encode($trial));
     }
 
-    public function test_a_proposal_has_no_preview_params_effect_or_limits_and_starts_with_select(): void
+    public function test_a_proposal_has_no_preview_effect_or_limits_only_record_params_and_starts_with_select(): void
     {
         $validator = app(ProcessValidator::class);
         $appId = (int) $this->table()->app_id;
@@ -90,7 +90,8 @@ class AssistantProposalTest extends ProcessTestCase
 
         $this->assertSame([], $codes($this->document()));
         $this->assertContains('processes.proposal_key', $codes([...$this->document(), 'limits' => ['max_records' => 5]]));
-        $this->assertContains('processes.proposal_key', $codes([...$this->document(), 'params' => []]));
+        $this->assertContains('processes.proposal_param', $codes([...$this->document(), 'params' => [['name' => 'stichtag', 'type' => 'date']]]));
+        $this->assertSame([], $codes([...$this->document(), 'params' => [['name' => 'rechnung', 'type' => 'record', 'table' => 'rechnungen', 'required' => true]]]));
 
         $withPreview = $this->document();
         array_splice($withPreview['steps'], 1, 0, [['id' => 'vorschau', 'block' => 'preview', 'of' => '@treffer']]);

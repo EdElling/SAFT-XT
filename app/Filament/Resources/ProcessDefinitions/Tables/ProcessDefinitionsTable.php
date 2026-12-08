@@ -16,6 +16,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,7 +37,7 @@ class ProcessDefinitionsTable
                     ->label(__('processes.ui.fields.name'))
                     ->state(static fn (ProcessDefinition $record): string => $record->displayName())
                     ->description(static fn (ProcessDefinition $record): string => $record->isPersonal()
-                        ? __('processes.ui.personal.badge', ['user' => $record->owner->name ?? '–'])
+                        ? __('processes.ui.personal.badge', ['user' => $record->owner->name ?? '–']).($record->hasOpenRequest() ? ' · '.__('processes.ui.request.open_badge') : '')
                         : (string) $record->key)
                     ->searchable(['key'])
                     ->wrap(),
@@ -83,6 +84,10 @@ class ProcessDefinitionsTable
                         true: static fn (Builder $query): Builder => $query->whereNotNull('owner_id'),
                         false: static fn (Builder $query): Builder => $query->whereNull('owner_id'),
                     ),
+                // Anträge „für alle“ (Nr. 66) für die Verwaltung der App und die Eigentümerin.
+                Filter::make('requests')
+                    ->label(__('processes.ui.request.filter'))
+                    ->query(static fn (Builder $query): Builder => $query->where('request_status', ProcessDefinition::REQUEST_OPEN)),
             ])
             ->recordActions(RowIcons::of([
                 StartProcessAction::make()->iconButton(),

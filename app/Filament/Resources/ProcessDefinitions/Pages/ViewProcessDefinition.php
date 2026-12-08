@@ -7,6 +7,7 @@ namespace App\Filament\Resources\ProcessDefinitions\Pages;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\ProcessDefinitions\Actions\CopyProcessAction;
 use App\Filament\Resources\ProcessDefinitions\Actions\DeactivateProcessAction;
+use App\Filament\Resources\ProcessDefinitions\Actions\ProcessRequestActions;
 use App\Filament\Resources\ProcessDefinitions\Actions\ScheduleProcessAction;
 use App\Filament\Resources\ProcessDefinitions\Actions\StartProcessAction;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
@@ -25,6 +26,6 @@ class ViewProcessDefinition extends ViewRecord
 
     protected function getHeaderActions(): array
     {
-        return [StartProcessAction::make(), EditAction::make(), ScheduleProcessAction::make(), CopyProcessAction::make(), DeactivateProcessAction::make()];
+        return [StartProcessAction::make(), EditAction::make(), ScheduleProcessAction::make(), ...ProcessRequestActions::all(), CopyProcessAction::make(), DeactivateProcessAction::make()];
     }
 }

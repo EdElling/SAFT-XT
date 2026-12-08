@@ -29,6 +29,18 @@ class ProcessDefinition extends BaseProcessDefinition
     /** Recht je Definition (App-Recht, PermissionScopes „processes.“). */
     public const string RUN_PERMISSION_PREFIX = 'processes.run.';
 
+    /** Antrag „für alle“ offen (Nr. 66). */
+    public const string REQUEST_OPEN = 'open';
+
+    /** Antrag übernommen: die Verwaltung hat eine Kopie für alle angelegt (`request_result_id`). */
+    public const string REQUEST_ACCEPTED = 'accepted';
+
+    /** Antrag abgelehnt, mit Begründung (`request_reply`). */
+    public const string REQUEST_DECLINED = 'declined';
+
+    /** Antrag von der Eigentümerin zurückgezogen. */
+    public const string REQUEST_WITHDRAWN = 'withdrawn';
+
     /** @var list<string> */
     public array $translatable = ['name', 'description'];
 
@@ -64,6 +76,37 @@ class ProcessDefinition extends BaseProcessDefinition
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    /**
+     * Lauf des Assistenten, aus dem dieser persönliche Lauf gespeichert wurde (B-051 P6a.1b).
+     *
+     * @return BelongsTo<ProcessInstance, $this>
+     */
+    public function sourceInstance(): BelongsTo
+    {
+        return $this->belongsTo(ProcessInstance::class, 'source_instance_id');
+    }
+
+    /**
+     * Kopie für alle, die bei der Übernahme eines Antrags entstand (Nr. 66).
+     *
+     * @return BelongsTo<self, $this>
+     */
+    public function requestResult(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'request_result_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function requestDecider(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'request_decided_by');
+    }
+
+    public function hasOpenRequest(): bool
+    {
+        return $this->request_status === self::REQUEST_OPEN;
     }
 
     public function runPermission(): string

@@ -59,7 +59,7 @@ final class DraftCheckTool extends DraftTool
             return new ToolOutcome($content);
         }
 
-        $result = $this->trial->draft($context->user, (int) $context->appId, $definition);
+        $result = $this->trial->draft($context->user, (int) $context->appId, $definition, RunProposal::boundParams($context));
         $table = (string) ($definition['steps'][0]['table'] ?? '');
         // Personenbezogen auch über die Tabellen, aus denen die Bedingungen lesen (Nr. 62).
         $reads = $this->proposal->check($definition, $context)->derivedEffect()->tables();

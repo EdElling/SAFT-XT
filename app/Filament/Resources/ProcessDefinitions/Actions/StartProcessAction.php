@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\ProcessDefinitions\Actions;
 
+use App\Ai\RecordChoices;
 use App\Commands\FieldRuleException;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\RelationDisplay;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
-use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessDefinition;
@@ -137,8 +137,7 @@ final class StartProcessAction
         }
 
         $display = array_values(array_filter((array) ($spec['display'] ?? []), 'is_string'));
-        $display = $display !== [] ? $display : array_values(array_filter([$table->loadMissing('fields')->fields
-            ->first(static fn (CustomField $field): bool => $field->is_active && in_array($field->type->value, ['string', 'number'], true))?->name]));
+        $display = $display !== [] ? $display : RecordChoices::displayFields($table);
         $options = ['table' => $table->name, 'display_fields' => $display, 'separator' => ' '];
         $query = static fn () => DynamicRecord::forTable($table)->newQuery();
 

@@ -125,7 +125,7 @@ class DataAssistantTest extends DynamicDataTestCase
 
         $session = $this->ask($user, 'Welche Buchungen haben keinen Beleg?');
 
-        $this->assertSame(['schema', 'pages', 'validate', 'record_count', 'record_statistics', 'draft_select', 'draft_step', 'draft_check', 'propose_process', 'process_status', 'process_pause', 'ask_user'], $this->fake->toolNames());
+        $this->assertSame(['schema', 'pages', 'validate', 'record_count', 'record_statistics', 'choose_record', 'draft_select', 'draft_step', 'draft_check', 'propose_process', 'process_status', 'process_pause', 'ask_user'], $this->fake->toolNames());
         $this->assertTrue($this->fake->calls[0]['system'][0]['cache'] ?? false, 'Anweisungen werden zwischengespeichert.');
         $schema = $this->fake->results(1)[0];
         $this->assertFalse($schema['error']);

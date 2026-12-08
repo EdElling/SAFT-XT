@@ -72,7 +72,7 @@ final readonly class AgentMessage
     private static function block(array $b): Block
     {
         return match ($b['type'] ?? null) {
-            TextBlock::TYPE => new TextBlock((string) $b['text']),
+            TextBlock::TYPE => new TextBlock((string) $b['text'], (array) ($b['meta'] ?? [])),
             ToolUseBlock::TYPE => new ToolUseBlock((string) $b['id'], (string) $b['name'], (array) ($b['input'] ?? [])),
             ToolResultBlock::TYPE => new ToolResultBlock((string) $b['tool_use_id'], (string) $b['content'], (bool) ($b['is_error'] ?? false), (string) ($b['name'] ?? ''), (array) ($b['meta'] ?? [])),
             DocumentBlock::TYPE => new DocumentBlock((string) $b['media_type'], (string) $b['data'], isset($b['title']) ? (string) $b['title'] : null),

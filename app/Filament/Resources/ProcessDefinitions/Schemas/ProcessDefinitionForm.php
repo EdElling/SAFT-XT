@@ -69,6 +69,7 @@ class ProcessDefinitionForm
                     ->disabled(static fn (?ProcessDefinition $record): bool => $record?->current_version === null)
                     ->default(false),
             ]),
+            ProcessRequestSection::make(),
             Section::make(__('processes.ui.sections.json'))->schema([
                 Text::make(static fn (?ProcessDefinition $record): string => self::versionsText($record))->color('gray'),
                 CodeEditor::make('document')

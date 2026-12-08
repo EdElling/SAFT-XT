@@ -169,6 +169,16 @@ class RowAccessScopeTest extends DynamicDataTestCase
             ->assertCountTableRecords(1);
     }
 
+    public function test_a_restriction_on_a_text_field_filters_eloquent_queries_without_recursion(): void
+    {
+        // Bis B-051 P6a.1b ging der Textvergleich über getConnection() am Eloquent-Builder und wendete den Scope endlos an.
+        $this->person($this->role('Ohne West AG', "firma <> 'west ag'"));
+        $query = static fn () => DynamicRecord::forTable(app(CustomTableLookup::class)->byName('kunden'))->newQuery();
+
+        $this->assertFalse($query()->whereKey($this->kunde['West AG']->id)->exists());
+        $this->assertSame(['Ost AG', 'Ost GmbH', 'West GmbH'], $query()->orderBy('firma')->pluck('firma')->all());
+    }
+
     public function test_direct_call_of_a_hidden_or_missing_record_is_not_found(): void
     {
         $this->ost();

@@ -27,9 +27,19 @@ return [
         'question' => 'Question asked',
     ],
     'errors' => [
+        'choice_closed' => 'You can no longer choose on this card.',
+        'choice_invalid' => 'This record is not (or no longer) on the card.',
         'limit' => 'The assistant reached the limit for this question. What it produced so far is shown below; continue in the same conversation.',
         'busy' => 'The assistant is still working on the last question.',
         'budget' => 'This conversation has reached its budget. Please start a new conversation.',
+    ],
+    'choice' => [
+        'chosen' => 'Chosen: :label',
+        'not_visible' => '(no longer visible)',
+        'unavailable' => 'The records cannot be shown.',
+        'empty' => 'No records in “:table”.',
+        'closed' => 'Not chosen.',
+        'more' => 'There are more than :count records. Describe more precisely which one you mean.',
     ],
     'cards' => [
         'at_most' => 'at most :count',

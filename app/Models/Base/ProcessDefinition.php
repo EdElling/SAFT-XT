@@ -32,10 +32,22 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $current_version
  * @property int|null $owner_id
  * @property bool $is_shared
+ * @property int|null $source_instance_id
+ * @property string|null $request_status
+ * @property int|null $request_version
+ * @property string|null $request_note
+ * @property Carbon|null $requested_at
+ * @property string|null $request_reply
+ * @property int|null $request_decided_by
+ * @property Carbon|null $request_decided_at
+ * @property int|null $request_result_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property App $app
  * @property User|null $user
+ * @property \App\Models\ProcessDefinition|null $process_definition
+ * @property ProcessInstance|null $process_instance
+ * @property Collection|\App\Models\ProcessDefinition[] $process_definitions
  * @property Collection|ProcessInstance[] $process_instances
  * @property Collection|ProcessVersion[] $process_versions
  */
@@ -51,6 +63,12 @@ class ProcessDefinition extends Model
         'current_version' => 'int',
         'owner_id' => 'int',
         'is_shared' => 'bool',
+        'source_instance_id' => 'int',
+        'request_version' => 'int',
+        'requested_at' => 'datetime',
+        'request_decided_by' => 'int',
+        'request_decided_at' => 'datetime',
+        'request_result_id' => 'int',
     ];
 
     protected $fillable = [
@@ -64,6 +82,15 @@ class ProcessDefinition extends Model
         'current_version',
         'owner_id',
         'is_shared',
+        'source_instance_id',
+        'request_status',
+        'request_version',
+        'request_note',
+        'requested_at',
+        'request_reply',
+        'request_decided_by',
+        'request_decided_at',
+        'request_result_id',
     ];
 
     public function app(): BelongsTo
@@ -73,7 +100,22 @@ class ProcessDefinition extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'owner_id');
+        return $this->belongsTo(User::class, 'request_decided_by');
+    }
+
+    public function process_definition(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\ProcessDefinition::class, 'request_result_id');
+    }
+
+    public function process_instance(): BelongsTo
+    {
+        return $this->belongsTo(ProcessInstance::class, 'source_instance_id');
+    }
+
+    public function process_definitions(): HasMany
+    {
+        return $this->hasMany(\App\Models\ProcessDefinition::class, 'request_result_id');
     }
 
     public function process_instances(): HasMany

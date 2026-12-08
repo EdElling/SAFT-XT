@@ -66,7 +66,7 @@ final class ProposeProcessTool extends DraftTool
         }
 
         $after = isset($input['after']) ? RunReference::resolve($context, (string) $input['after']) : null;
-        $card = $this->proposal->propose($definition, $context, ['after' => $after]);
+        $card = $this->proposal->propose($definition, $context, ['after' => $after, 'params' => RunProposal::boundParams($context)]);
         $instance = ProcessInstance::query()->where('uuid', (string) $card->reference['instance'])->firstOrFail();
         $proposal = (array) ($instance->proposal ?? []);
         $output = [

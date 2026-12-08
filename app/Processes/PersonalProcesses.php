@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Processes;
 
+use App\Auth\RoleSimulation;
+use App\Commands\FieldRuleException;
 use App\Exceptions\BusinessRuleException;
 use App\Models\ProcessDefinition;
+use App\Models\ProcessInstance;
 use App\Models\ProcessVersion;
 use App\Models\User;
 use App\Support\Translations;
@@ -17,7 +20,7 @@ use Illuminate\Support\Str;
  * Persönliche Läufe (B-142 P1b.1, ARCHITECTURE Nr. 51, PROCESSES.md §5.4): anlegen, speichern und kopieren. Ein
  * persönlicher Lauf braucht keine Freigabe: Jede gespeicherte Version, die die Regeln für persönliche Läufe erfüllt
  * (ProcessValidator mit personal), wird sofort die gültige; eine ungültige bleibt Entwurf, die bisherige gilt weiter.
- * Den Speicherweg nutzt später auch der Assistent („für mich speichern“, P6a.1).
+ * Aus einem Lauf des Assistenten entsteht so ein persönlicher Lauf („für mich speichern“, B-051 P6a.1b, Nr. 65).
  */
 final readonly class PersonalProcesses
 {
@@ -82,20 +85,102 @@ final readonly class PersonalProcesses
         return true;
     }
 
+    /** Kennung des Vorschau-Blocks, den „für mich speichern“ einfügt. */
+    public const string PREVIEW_ID = 'vorschau';
+
+    /**
+     * „Für mich speichern“ (B-051 P6a.1b, Nr. 51, 65): aus der Definition eines Laufs des Assistenten wird ein persönlicher
+     * Lauf der Person, der die Instanz gehört. Die Grenze `max_records` ist Pflicht (Vorgabe: die freigegebene bzw.
+     * vorgeschlagene); mit $preview steht vor den Schritten eine Vorschau, damit ein späterer Start die Treffer erst zeigt.
+     * Parameter „Datensatz“ aus einer Auswahlkarte bleiben Parameter ohne Vorgabe: Der Startdialog fragt danach. Die Herkunft
+     * steht in `source_instance_id` und im Änderungsprotokoll (`saved_from`).
+     *
+     * @param  array<string, string>  $name
+     * @param  array<string, string>|null  $description
+     *
+     * @throws AuthorizationException ohne *Eigene Automatisierungen* oder für einen fremden Lauf
+     * @throws BusinessRuleException ersetzter Vorschlag, ungültige Grenze
+     */
+    public function fromInstance(ProcessInstance $instance, User $user, array $name, ?array $description, int $maxRecords, bool $preview): ProcessDefinition
+    {
+        if (! $instance->isAdHoc() || $instance->user_id !== $user->id || ! $user->is_active || app(RoleSimulation::class)->isActive()) {
+            throw new AuthorizationException(__('processes.errors.save_foreign'));
+        }
+
+        if ($instance->status === ProcessInstance::REPLACED) {
+            throw new BusinessRuleException(__('processes.errors.save_replaced'), 'processes.save_replaced');
+        }
+
+        if ($maxRecords < 1) {
+            throw new FieldRuleException(__('processes.errors.limit_invalid'), 'processes.limit_invalid', 'max_records');
+        }
+
+        $document = self::fromProposal($instance->document(), $name, $description, $maxRecords, $preview);
+
+        return DB::transaction(function () use ($instance, $user, $name, $description, $document): ProcessDefinition {
+            $definition = $this->create($user, $instance->app_id, $name, $description, $document);
+            $definition->forceFill(['source_instance_id' => $instance->id])->saveQuietly();
+
+            activity($definition->getActivitylogOptions()->logName)->performedOn($definition)->causedBy($user)->event('saved_from')->withProperties([
+                'saved_from' => ['instance' => $instance->uuid, 'assistant_session_id' => $instance->assistant_session_id, 'status' => $instance->status],
+            ])->log('saved_from');
+
+            return $definition->refresh();
+        });
+    }
+
+    /**
+     * Definition eines Vorschlags als persönlicher Lauf: Name, Beschreibung, Grenze, Parameter als Pflicht, auf Wunsch die
+     * Vorschau nach der Auswahl.
+     *
+     * @param  array<string, mixed>  $document
+     * @param  array<string, string>  $name
+     * @param  array<string, string>|null  $description
+     * @return array<string, mixed>
+     */
+    public static function fromProposal(array $document, array $name, ?array $description, int $maxRecords, bool $preview): array
+    {
+        $document['name'] = $name;
+        unset($document['description']);
+
+        if ($description !== null && $description !== []) {
+            $document['description'] = $description;
+        }
+
+        $document['limits'] = [...(array) ($document['limits'] ?? []), 'max_records' => $maxRecords];
+
+        if (isset($document['params'])) {
+            $document['params'] = array_map(static fn (array $param): array => [...$param, 'required' => true], array_values(array_filter((array) $document['params'], 'is_array')));
+        }
+
+        $steps = array_values((array) ($document['steps'] ?? []));
+        $hasPreview = in_array(ProcessFormat::PREVIEW, array_column(array_filter($steps, 'is_array'), 'block'), true);
+        $select = (array) ($steps[0] ?? []);
+
+        if ($preview && ! $hasPreview && ($select['block'] ?? null) === ProcessFormat::SELECT && isset($select['as'])) {
+            array_splice($steps, 1, 0, [['id' => self::PREVIEW_ID, 'block' => ProcessFormat::PREVIEW, 'of' => '@'.$select['as']]]);
+            $document['steps'] = $steps;
+        }
+
+        return $document;
+    }
+
     /**
      * Kopie für Analyse oder Verbesserung (Entscheid zu P1b.1): als Entwurf für alle (braucht Wirkung und Freigabe) oder
      * als persönlicher Lauf der kopierenden Person. Die Kopie nimmt die aktuelle (sonst neueste) Version mit, ohne
-     * Zeitplan und Instanzen, und ist inaktiv; das Änderungsprotokoll nennt die Herkunft.
+     * Zeitplan und Instanzen, und ist inaktiv; das Änderungsprotokoll nennt die Herkunft. Mit $version eine bestimmte
+     * Version (die eines Antrags, Nr. 66).
      *
      * @throws AuthorizationException|BusinessRuleException
      */
-    public function copy(ProcessDefinition $source, User $user, bool $personal): ProcessDefinition
+    public function copy(ProcessDefinition $source, User $user, bool $personal, ?int $version = null): ProcessDefinition
     {
         if (! $user->can('copy', $source) || ($personal ? ! ProcessPermissions::canOwn($user, $source->app_id) : ! ProcessPermissions::canManage($user, $source->app_id))) {
             throw new AuthorizationException(__('processes.errors.copy'));
         }
 
-        $version = $source->currentVersion() ?? $source->latestVersion()
+        $version = ($version === null ? null : $source->versions()->where('version', $version)->first())
+            ?? $source->currentVersion() ?? $source->latestVersion()
             ?? throw new BusinessRuleException(__('processes.errors.version_missing'), 'processes.version_missing');
         $name = array_map(static fn (string $text): string => (string) __('processes.ui.copy.name', ['name' => $text]), array_filter((array) $source->getTranslations('name'), 'is_string'));
 

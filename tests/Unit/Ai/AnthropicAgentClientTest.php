@@ -28,7 +28,7 @@ class AnthropicAgentClientTest extends TestCase
                 AgentMessage::userText('Frage'),
                 new AgentMessage(AgentMessage::ASSISTANT, [new ToolUseBlock('t1', 'pages', [])]),
                 new AgentMessage(AgentMessage::USER, [new ToolResultBlock('t1', '{"pages":[]}', false, 'pages')]),
-                AgentMessage::userText('Antwort der Person'),
+                new AgentMessage(AgentMessage::USER, [new TextBlock('Antwort der Person', ['choice' => ['ref' => 'r1', 'table' => 'kunden', 'key' => 4711]])]),
             ],
         );
 
@@ -47,12 +47,16 @@ class AnthropicAgentClientTest extends TestCase
         $this->assertSame([
             ['type' => 'tool_result', 'tool_use_id' => 't1', 'content' => '{"pages":[]}', 'is_error' => false],
             ['type' => 'text', 'text' => 'Antwort der Person'],
-        ], $json['messages'][2]['content'], 'Werkzeugergebnis vor dem Text der Person.');
+        ], $json['messages'][2]['content'], 'Werkzeugergebnis vor dem Text der Person; die Metadaten einer Wahl gehen nicht mit.');
+        $this->assertStringNotContainsString('4711', $raw);
     }
 
     public function test_messages_survive_storage(): void
     {
         $message = new AgentMessage(AgentMessage::ASSISTANT, [new TextBlock('a'), new ToolUseBlock('t', 'schema', ['tables' => ['x']])]);
+        $choice = new AgentMessage(AgentMessage::USER, [new TextBlock('gewählt', ['choice' => ['ref' => 'r1', 'key' => 3]])]);
+
+        $this->assertEquals($choice, AgentMessage::fromArray($choice->toArray()));
 
         $this->assertEquals($message, AgentMessage::fromArray($message->toArray()));
     }

@@ -7,6 +7,7 @@ namespace App\Ai\Proposals;
 use App\Ai\Agent\AgentContext;
 use App\Ai\Agent\AgentMode;
 use App\Ai\Agent\ProposalType;
+use App\Ai\Tools\RecordReference;
 use App\Commands\Card;
 use App\Exceptions\BusinessRuleException;
 use App\Models\AssistantSession;
@@ -82,7 +83,9 @@ final readonly class RunProposal implements ProposalType
     }
 
     /**
-     * @param  array{after?: string|null}  $options  `after`: UUID des fertigen Vorgängers (Stufe B)
+     * @param  array{after?: string|null, params?: array<string, int|string>}  $options  `after`: UUID des fertigen
+     *                                                                                   Vorgängers (Stufe B); `params`:
+     *                                                                                   gebundene Parameter „Datensatz“
      *
      * @throws BusinessRuleException
      */
@@ -95,7 +98,7 @@ final readonly class RunProposal implements ProposalType
             throw new BusinessRuleException(__('processes.errors.after_invalid'), 'processes.after_invalid');
         }
 
-        $instance = $this->service->propose($context->user, (int) $context->appId, $definition, $session, $after);
+        $instance = $this->service->propose($context->user, (int) $context->appId, $definition, $session, $after, (array) ($options['params'] ?? []));
 
         return Card::instance($instance->displayName(), $instance->uuid);
     }
@@ -112,10 +115,37 @@ final readonly class RunProposal implements ProposalType
         return ($draft['type'] ?? null) === self::KEY ? (array) ($draft['definition'] ?? []) : [];
     }
 
-    /** @param  array<string, mixed>  $definition */
-    public static function store(AssistantSession $session, array $definition): void
+    /**
+     * Entwurf speichern; $bindings (Parameter => Verweis „r1“ einer Auswahlkarte, Nr. 53) ersetzt die bisherigen, null
+     * behält sie. Die Definition selbst enthält nie einen Schlüssel.
+     *
+     * @param  array<string, mixed>  $definition
+     * @param  array<string, string>|null  $bindings
+     */
+    public static function store(AssistantSession $session, array $definition, ?array $bindings = null): void
     {
-        $session->forceFill(['draft' => ['type' => self::KEY, 'definition' => $definition]])->saveQuietly();
+        $bindings ??= self::bindings($session);
+        $session->forceFill(['draft' => ['type' => self::KEY, 'definition' => $definition, 'bindings' => $bindings]])->saveQuietly();
+    }
+
+    /** @return array<string, string> Parameter => Verweis des Entwurfs */
+    public static function bindings(?AssistantSession $session): array
+    {
+        $draft = (array) ($session->draft ?? []);
+
+        return ($draft['type'] ?? null) === self::KEY ? array_filter((array) ($draft['bindings'] ?? []), 'is_string') : [];
+    }
+
+    /**
+     * Werte der Parameter „Datensatz“: jeder Verweis des Entwurfs aufgelöst zum Schlüssel, den die Person gewählt hat.
+     *
+     * @return array<string, int|string>
+     *
+     * @throws BusinessRuleException unbekannter Verweis
+     */
+    public static function boundParams(AgentContext $context): array
+    {
+        return array_map(static fn (string $ref): int|string => RecordReference::resolve($context, $ref)['key'], self::bindings($context->session()));
     }
 
     /**
@@ -124,9 +154,10 @@ final readonly class RunProposal implements ProposalType
      *
      * @param  array<string, mixed>  $current  bisheriger Entwurf
      * @param  array<string, mixed>  $input  Eingabe von `draft_select`
+     * @param  list<array<string, mixed>>  $params  Parameter „Datensatz“ (Art, Tabelle, Pflicht) aus den Auswahlkarten
      * @return array<string, mixed>
      */
-    public static function withSelection(array $current, array $input): array
+    public static function withSelection(array $current, array $input, array $params = []): array
     {
         $locale = app()->getLocale();
         $previous = (array) ($current['steps'][0] ?? []);
@@ -153,6 +184,10 @@ final readonly class RunProposal implements ProposalType
 
         if (trim((string) ($input['description'] ?? '')) !== '') {
             $definition['description'] = [$locale => trim((string) $input['description'])];
+        }
+
+        if ($params !== []) {
+            $definition['params'] = $params;
         }
 
         return $definition;

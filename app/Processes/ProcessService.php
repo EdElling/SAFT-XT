@@ -45,14 +45,16 @@ final class ProcessService
      * die Auswahl jetzt ausführen (Treffer mit Version), einen Probelauf machen und die Pflichtgrenzen vorschlagen. Die
      * Instanz steht danach im Zustand „vorgeschlagen“ und wartet höchstens 24 Stunden auf die Freigabe der Person. Ein
      * offener Vorschlag derselben Sitzung wird ersetzt (Frage 37). Mit $after hängt der Vorschlag an einen fertigen Lauf
-     * derselben Sitzung (Stufe B) und schreibt unter dessen Kennung.
+     * derselben Sitzung (Stufe B) und schreibt unter dessen Kennung. $params sind die Werte der Parameter „Datensatz“, die
+     * SAFT aus den Verweisen der Auswahlkarten gebunden hat (P6a.1b, Nr. 53); die Definition selbst enthält keine Schlüssel.
      *
      * @param  array<string, mixed>  $document
+     * @param  array<string, int|string>  $params
      *
      * @throws AuthorizationException ohne *Assistent: Daten bearbeiten* in der App
      * @throws BusinessRuleException Definition ungültig, Vorgänger unpassend, zu viele Treffer
      */
-    public function propose(User $user, int $appId, array $document, ?AssistantSession $session = null, ?ProcessInstance $after = null): ProcessInstance
+    public function propose(User $user, int $appId, array $document, ?AssistantSession $session = null, ?ProcessInstance $after = null, array $params = []): ProcessInstance
     {
         if (! AppPermissions::can($user, AgentMode::Data->permission(), $appId)) {
             throw new AuthorizationException(__('processes.errors.propose'));
@@ -64,6 +66,7 @@ final class ProcessService
             throw new BusinessRuleException(__('processes.errors.invalid_definition', ['message' => $validation->errors[0]['path'].': '.$validation->errors[0]['message']]), 'processes.invalid_definition');
         }
 
+        $values = $this->params((array) ($document['params'] ?? []), $params, CarbonImmutable::now());
         $head = null;
 
         if ($after !== null) {
@@ -74,7 +77,7 @@ final class ProcessService
             }
         }
 
-        $instance = DB::transaction(function () use ($user, $appId, $document, $session, $head): ProcessInstance {
+        $instance = DB::transaction(function () use ($user, $appId, $document, $session, $head, $values): ProcessInstance {
             if ($session !== null) {
                 ProcessInstance::query()->where('assistant_session_id', $session->id)->where('status', ProcessInstance::PROPOSED)
                     ->update(['status' => ProcessInstance::REPLACED, 'finished_at' => now(), 'expires_at' => null]);
@@ -89,7 +92,7 @@ final class ProcessService
                 'assistant_session_id' => $session?->id,
                 'parent_id' => $head?->id,
                 'position' => ['index' => 0, 'hit' => 0],
-                'params' => [],
+                'params' => $values,
                 'limits' => [],
                 'counters' => [],
                 'started_at' => now(),
@@ -151,6 +154,9 @@ final class ProcessService
         if ($instance->parent_id !== null && ProcessInstance::query()->whereKey($instance->head()->chainIds())->whereIn('status', ProcessInstance::OPEN)->exists()) {
             throw new BusinessRuleException(__('processes.errors.chain_open'), 'processes.chain_open');
         }
+
+        // Der gewählte Datensatz (Parameter „Datensatz“) muss für die Person noch sichtbar sein (Nr. 53).
+        $this->params((array) ($instance->document()['params'] ?? []), (array) $instance->params, CarbonImmutable::now());
 
         $hits = array_keys($instance->hitVersions());
         $chosen = array_values(array_intersect(array_map('strval', $deselected), array_map('strval', $hits)));

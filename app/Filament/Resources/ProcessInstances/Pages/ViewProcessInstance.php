@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\ProcessInstances\Pages;
 
+use App\Ai\RecordChoices;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
+use App\Filament\Resources\ProcessInstances\Actions\SaveForMeAction;
 use App\Filament\Resources\ProcessInstances\Actions\UndoProcessAction;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
 use App\Livewire\ProcessInstanceMonitor;
 use App\Livewire\ProcessStepsTable;
+use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
+use App\Processes\ProcessFormat;
 use App\Support\AppLocale;
+use App\Support\Translations;
 use Filament\Actions\Action;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Pages\ViewRecord;
@@ -51,6 +56,7 @@ class ViewProcessInstance extends ViewRecord
 
         if ($definition === null) {
             return [
+                SaveForMeAction::make($instance),
                 UndoProcessAction::make($instance),
                 Action::make('head')
                     ->label(__('processes.ui.actions.open_head'))
@@ -104,14 +110,45 @@ class ViewProcessInstance extends ViewRecord
                     ->state(fn (ProcessInstance $record): string => __('processes.undo.state', ['when' => AppLocale::dateTime($record->undone_at) ?? '–', 'who' => $record->undoneBy->name ?? '–'])),
                 TextEntry::make('params')->label(__('processes.ui.fields.params'))->columnSpanFull()
                     ->state(fn (ProcessInstance $record): string => self::params($record))->placeholder('–'),
+                TextEntry::make('saved_as')->label(__('processes.ui.save.saved_as'))->columnSpanFull()
+                    ->visible(fn (ProcessInstance $record): bool => self::savedAs($record) !== [])
+                    ->state(fn (ProcessInstance $record): array => array_map(static fn (ProcessDefinition $definition): string => $definition->displayName(), self::savedAs($record)))
+                    ->url(fn (ProcessInstance $record): ?string => ($first = self::savedAs($record)[0] ?? null) === null ? null
+                        : ProcessDefinitionResource::getUrl(auth()->user()?->can('update', $first) ? 'edit' : 'view', ['record' => $first]))
+                    ->badge(),
             ]),
         ]);
     }
 
+    /** Parameter mit ihrem Wert; ein Parameter „Datensatz“ mit der heutigen Bezeichnung, wenn die Person ihn sieht. */
     private static function params(ProcessInstance $record): string
     {
         $params = (array) ($record->params ?? []);
+        $specs = collect((array) ($record->document()['params'] ?? []))->filter(static fn (mixed $spec): bool => is_array($spec))->keyBy('name');
 
-        return implode(' · ', array_map(static fn (string $name, mixed $value): string => $name.': '.($value === null || $value === '' ? '–' : (is_scalar($value) ? (string) $value : '…')), array_keys($params), $params));
+        return implode(' · ', array_map(static function (string $name, mixed $value) use ($specs): string {
+            $spec = (array) ($specs[$name] ?? []);
+
+            if (($spec['type'] ?? null) === ProcessFormat::RECORD_PARAM && (is_int($value) || is_string($value)) && $value !== '') {
+                $value = app(RecordChoices::class)->labelOf((string) ($spec['table'] ?? ''), $value) ?? $value;
+            }
+
+            return Translations::pick((array) ($spec['label'] ?? []), $name).': '.($value === null || $value === '' ? '–' : (is_scalar($value) ? (string) $value : '…'));
+        }, array_keys($params), $params));
+    }
+
+    /**
+     * Persönliche Läufe, die aus diesem Lauf des Assistenten gespeichert wurden und die die Person sehen darf.
+     *
+     * @return list<ProcessDefinition>
+     */
+    private static function savedAs(ProcessInstance $record): array
+    {
+        if (! $record->isAdHoc()) {
+            return [];
+        }
+
+        return ProcessDefinition::query()->where('source_instance_id', $record->id)->orderBy('id')->get()
+            ->filter(static fn (ProcessDefinition $definition): bool => auth()->user()?->can('view', $definition) ?? false)->values()->all();
     }
 }

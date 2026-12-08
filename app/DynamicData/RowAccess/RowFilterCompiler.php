@@ -159,8 +159,11 @@ final class RowFilterCompiler
 
             if ($kind === RowFilterTypes::TEXT) {
                 // Ohne Gross-/Kleinschreibung, sonst genau – auf jeder Datenbank gleich (Z3c, Nr. 41).
-                $connection = $q->getConnection();
-                $connection instanceof Connection ? $dialects->for($connection)->whereTextEquals($q instanceof EloquentBuilder ? $q->getQuery() : $q, $column, $op, $value) : throw self::invalid();
+                // Verbindung vom Basis-Builder: getConnection() am Eloquent-Builder ginge über toBase() und wendete den
+                // Zeilenrecht-Scope erneut an (endlose Rekursion, B-051 P6a.1b).
+                $base = $q instanceof EloquentBuilder ? $q->getQuery() : $q;
+                $connection = $base->getConnection();
+                $connection instanceof Connection ? $dialects->for($connection)->whereTextEquals($base, $column, $op, $value) : throw self::invalid();
             } else {
                 $q->where($column, $op, $value);
             }

@@ -20,6 +20,7 @@ final class ToolRegistry
         ValidateTool::class,
         RecordCountTool::class,
         RecordStatisticsTool::class,
+        ChooseRecordTool::class,
         DraftSelectTool::class,
         DraftStepTool::class,
         DraftCheckTool::class,

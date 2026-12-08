@@ -39,14 +39,15 @@ final readonly class ProcessTrial
      * (Prüfer im Modus `proposal`).
      *
      * @param  array<string, mixed>  $document
+     * @param  array<string, int|string>  $params  gebundene Parameter „Datensatz“ (P6a.1b)
      * @return array{hits: int, trial: array{tried: int, ok: int, failed: int, records: int, stopped: bool, errors: list<array{code: string, field: string|null, count: int}>}}
      */
-    public function draft(User $user, int $appId, array $document): array
+    public function draft(User $user, int $appId, array $document, array $params = []): array
     {
         $runner = app(ProcessRunner::class);
 
         /** @var array{hits: int, trial: array{tried: int, ok: int, failed: int, records: int, stopped: bool, errors: list<array{code: string, field: string|null, count: int}>}} */
-        return $this->writer->trial(static function () use ($runner, $user, $appId, $document): array {
+        return $this->writer->trial(static function () use ($runner, $user, $appId, $document, $params): array {
             $instance = ProcessInstance::query()->create([
                 'app_id' => $appId,
                 'user_id' => $user->id,
@@ -54,7 +55,7 @@ final readonly class ProcessTrial
                 'status' => ProcessInstance::PROPOSED,
                 'definition' => $document,
                 'position' => ['index' => 0, 'hit' => 0],
-                'params' => [],
+                'params' => $params,
                 'limits' => [],
                 'counters' => [],
                 'started_at' => now(),
