@@ -80,6 +80,8 @@ class Abnahme016Seeder extends Seeder
             throw new RuntimeException('Es fehlen Benutzer der Demo-Lehrpersonen (Anna Bucher, Luca Moretti).');
         }
 
+        $this->passwords($people);
+
         // Wie die Demo-Seeder ohne angemeldete Person: Zeilenrechte gelten nicht, Protokolleinträge ohne Verursacher.
         $previous = Auth::user();
         Auth::forgetUser();
@@ -106,7 +108,7 @@ class Abnahme016Seeder extends Seeder
         }
 
         if (! $user->exists) {
-            $user->fill(['name' => 'Verwaltung Musikschule', 'password' => $this->password(), 'email_verified_at' => now()]);
+            $user->fill(['name' => 'Verwaltung Musikschule', 'password' => Str::password(20), 'email_verified_at' => now()]);
         }
 
         $user->fill(['is_active' => true])->save();
@@ -270,16 +272,23 @@ class Abnahme016Seeder extends Seeder
         return $role;
     }
 
-    /** DEMO_USER_PASSWORD, wenn es den Passwortregeln genügt; sonst zufällig. */
-    private function password(): string
+    /**
+     * Die Testpersonen melden sich mit DEMO_USER_PASSWORD an: bei jedem Lauf gesetzt, wenn es den Passwortregeln
+     * genügt; sonst bleiben ihre Passwörter, und der Seeder warnt.
+     *
+     * @param  list<int>  $people
+     */
+    private function passwords(array $people): void
     {
         $password = (string) config('saft.demo_user_password');
 
-        if ($password !== '' && Validator::make(['password' => $password], ['password' => Password::defaults()])->fails()) {
-            $password = '';
+        if ($password === '' || Validator::make(['password' => $password], ['password' => Password::defaults()])->fails()) {
+            $this->command?->warn('DEMO_USER_PASSWORD fehlt oder genügt den Passwortregeln nicht – Passwörter der Testpersonen unverändert.');
+
+            return;
         }
 
-        return $password === '' ? Str::password(20) : $password;
+        User::query()->whereKey($people)->get()->each(static fn (User $user): bool => $user->update(['password' => $password]));
     }
 
     private function line(string $message): void

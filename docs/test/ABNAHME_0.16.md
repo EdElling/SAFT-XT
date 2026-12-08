@@ -48,7 +48,9 @@ Abweichung ein Befund.
 **Voraussetzungen:** lokale Installation auf `http://localhost:8000`, Datenbank SAFT2, Musikschule-Demo 1.12, KI
 eingerichtet (Hauptschalter und Hilfe-Assistent ein).
 
-**Testpersonen** (Passwort: Wert von `DEMO_USER_PASSWORD` in `.env`):
+**Testpersonen** (Passwort: Wert von `DEMO_USER_PASSWORD` in `.env`, mindestens 12 Zeichen; der Seeder in A0.1 setzt
+es bei jedem Lauf für Verwaltung, Anna Bucher und Luca Moretti, ein zu kurzes meldet er als Warnung und lässt die
+Passwörter unverändert):
 
 | Person | Anmeldung | Rollen in der Musikschule | Zweck |
 |---|---|---|---|

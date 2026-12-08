@@ -24,6 +24,7 @@ use Database\Seeders\Acceptance\Abnahme016Seeder;
 use Database\Seeders\MusikschuleDemoSeeder;
 use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Tests\Feature\DynamicData\DynamicDataTestCase;
@@ -45,11 +46,22 @@ class Abnahme016SeederTest extends DynamicDataTestCase
         $writer = app(RecordWriter::class);
         $writer->update($rows('rechnungen')->firstWhere('status', 'versendet'), ['mahnstufe' => 2, 'mahngebuehr' => 20]);
 
+        config(['saft.demo_user_password' => 'zu-kurz']);
+        $this->seed(Abnahme016Seeder::class);
+        $office = User::query()->where('email', Abnahme016Seeder::OFFICE_EMAIL)->sole();
+        $this->assertFalse(Hash::check('zu-kurz', $office->password), 'Ein Passwort gegen die Regeln bleibt ungesetzt.');
+
+        config(['saft.demo_user_password' => 'Abnahme-Passwort-016']);
         $this->seed(Abnahme016Seeder::class);
 
         $office = User::query()->where('email', Abnahme016Seeder::OFFICE_EMAIL)->sole();
         $anna = User::query()->where('email', Abnahme016Seeder::TEACHER_EMAIL)->sole();
         $luca = User::query()->where('email', Abnahme016Seeder::NO_ASSISTANT_EMAIL)->sole();
+
+        foreach ([$office, $anna, $luca] as $person) {
+            $this->assertTrue(Hash::check('Abnahme-Passwort-016', $person->password), $person->email);
+        }
+
         $this->assertEqualsCanonicalizing([User::ROLE_DEFAULT, Abnahme016Seeder::OFFICE_ROLE, MusikschuleDemoSeeder::OFFICE_ROLE], $office->roles->pluck('name')->all());
 
         foreach (['processes.manage', 'processes.own', 'assistant.data', 'processes.run.'.MusikschuleDemoSeeder::DUNNING_RUN] as $permission) {
