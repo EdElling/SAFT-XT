@@ -7,6 +7,7 @@ namespace App\Livewire;
 use App\Commands\Card;
 use App\Commands\FieldRuleException;
 use App\DynamicData\CustomTableLookup;
+use App\DynamicData\DataPermissions;
 use App\DynamicData\Ui\DynamicValueFormatter;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\ProcessDefinitions\Tables\ProcessDefinitionsTable;
@@ -43,7 +44,7 @@ use Livewire\Component;
  * Probelaufs und das Formular der Freigabe: Höchstzahl der Datensätze (vorbelegt) und je heiklem Schritt ein Häkchen.
  * Die Trefferliste mit Abwahl ist dieselbe wie bei der Vorschau; die Freigabe übernimmt die Abwahl (Frage 36).
  *
- * Die Vorschau zeigt nur Treffer, die die Person sieht (Zeilenrechte), die übrigen als Anzahl (hidden_hits); abwählen
+ * Die Vorschau zeigt nur Treffer, die die Person sieht (Tabellen- und Zeilenrechte), die übrigen als Anzahl; abwählen
  * lassen sich nur sichtbare (Entscheid 1 zu P1a.2). Gezeigt werden die Felder aus `show` des Blocks preview.
  *
  * Abbrechen und Verwerfen fragen im Dialog von SAFT nach, nicht im Fenster des Browsers (Abnahme v0.16.0, Befund B4).
@@ -268,9 +269,11 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
         $model = DynamicRecord::forTable($table);
         $key = $model->getKeyName();
         $visible = [];
+        // Ohne Leserecht auf die Tabelle keine Zeilen, auch wenn die Person die Instanz sehen darf (Abnahme v0.16.0, Befund B6).
+        $readable = auth()->user()?->can(DataPermissions::name($table->name, 'view')) ?? false;
 
         // Im Namen der Person (Zeilenrechte): nur Schlüssel, in Stücken unter der Grenze der Parameter je Abfrage.
-        foreach (array_chunk($order, 1000) as $chunk) {
+        foreach ($readable ? array_chunk($order, 1000) : [] as $chunk) {
             foreach ($model->newQuery()->whereIn($key, $chunk)->pluck($key) as $id) {
                 $visible[(string) $id] = true;
             }
@@ -290,7 +293,8 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
                 'values' => array_map(static fn (CustomField $field): ?string => DynamicValueFormatter::display($field, $records[$id]), $fields),
             ] : null, $pageIds))),
             'visible' => count($ids),
-            'hidden' => (int) $instance->hidden_hits,
+            // Für die Person, die ansieht: alle Treffer, die sie nicht lesen darf; verarbeitet werden sie trotzdem.
+            'hidden' => count($order) - count($ids),
             'total' => count($order),
             'pages' => $pages,
         ];

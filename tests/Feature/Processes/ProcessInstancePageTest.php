@@ -64,6 +64,20 @@ class ProcessInstancePageTest extends ProcessTestCase
             ->assertDontSee('R-1');
     }
 
+    /** Abnahme v0.16.0, Befund B6: Wer die Läufe verwaltet, aber die Tabelle nicht lesen darf, sieht keine Zeilen. */
+    public function test_managers_without_read_permission_on_the_table_see_no_hit_rows(): void
+    {
+        $instance = $this->start($this->define($this->dunning()));
+
+        $this->actingAs($this->person([self::manage()], 'Verwaltung'));
+
+        Livewire::test(ProcessInstanceMonitor::class, ['instanceId' => $instance->id])
+            ->assertSee(__('processes.ui.preview.empty'))
+            ->assertDontSeeHtml('data-preview-row=')
+            ->assertSee(trans_choice('processes.ui.preview.hidden', 2, ['count' => 2]))
+            ->assertDontSee('R-1');
+    }
+
     public function test_the_protocol_shows_the_message_of_the_code(): void
     {
         $instance = $this->start($this->define($this->dunning()));
