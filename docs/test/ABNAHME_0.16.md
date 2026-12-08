@@ -454,7 +454,8 @@ Meldung „Bestätigen Sie jeden heiklen Schritt einzeln.“, der Vorschlag blei
 4. **Automatisierung › Läufe**, Reiter **Läufe des Assistenten**.
 
 **Erwartet:** Der erste Vorschlag steht auf **Ersetzt**, der zweite (4 Treffer: R-2026-010, -012, -020, -024) nach dem
-Verwerfen auf **Verworfen** („Vorschlag verwerfen? Er bleibt zum Nachvollziehen in der Liste stehen.“). Der Reiter
+Verwerfen auf **Verworfen** (Dialog „Vorschlag verwerfen?“ mit „Er bleibt zum Nachvollziehen in der Liste stehen.“ und
+**Bestätigen**, Befund B4). Der Reiter
 zeigt beide mit Person und Zustand; die Zahl „… vorgeschlagen“ ist 0.
 
 **Testliste:** LAU-17, LAU-20.
