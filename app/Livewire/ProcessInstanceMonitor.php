@@ -22,7 +22,12 @@ use App\Processes\ProcessService;
 use App\Processes\ProcessStepMessage;
 use App\Processes\ProcessSummary;
 use App\Support\AppLocale;
+use Filament\Actions\Action;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Concerns\InteractsWithSchemas;
+use Filament\Schemas\Contracts\HasSchemas;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -40,9 +45,14 @@ use Livewire\Component;
  *
  * Die Vorschau zeigt nur Treffer, die die Person sieht (Zeilenrechte), die übrigen als Anzahl (hidden_hits); abwählen
  * lassen sich nur sichtbare (Entscheid 1 zu P1a.2). Gezeigt werden die Felder aus `show` des Blocks preview.
+ *
+ * Abbrechen und Verwerfen fragen im Dialog von SAFT nach, nicht im Fenster des Browsers (Abnahme v0.16.0, Befund B4).
  */
-class ProcessInstanceMonitor extends Component
+class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
 {
+    use InteractsWithActions;
+    use InteractsWithSchemas;
+
     public const int PER_PAGE = 50;
 
     #[Locked]
@@ -109,6 +119,33 @@ class ProcessInstanceMonitor extends Component
         }
 
         $this->dispatch('process-changed');
+    }
+
+    public function cancelAction(): Action
+    {
+        return Action::make('cancel')
+            ->label(__('processes.ui.actions.cancel'))
+            ->icon('heroicon-o-x-circle')
+            ->color('danger')
+            ->size('sm')
+            ->requiresConfirmation()
+            ->modalHeading(__('processes.ui.actions.cancel_heading'))
+            ->modalDescription(__('processes.ui.actions.cancel_confirm'))
+            ->extraAttributes(['data-process-cancel' => true])
+            ->action(fn (ProcessService $service) => $this->cancel($service));
+    }
+
+    public function rejectAction(): Action
+    {
+        return Action::make('reject')
+            ->label(__('processes.ui.proposal.reject'))
+            ->icon('heroicon-o-x-mark')
+            ->color('gray')
+            ->requiresConfirmation()
+            ->modalHeading(__('processes.ui.proposal.reject_heading'))
+            ->modalDescription(__('processes.ui.proposal.reject_confirm'))
+            ->extraAttributes(['data-proposal-reject' => true])
+            ->action(fn (ProcessService $service) => $this->reject($service));
     }
 
     public function reject(ProcessService $service): void

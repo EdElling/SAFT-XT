@@ -19,6 +19,7 @@ use App\Models\RowRestriction;
 use App\Models\User;
 use App\Processes\ProcessHitsFilter;
 use App\Processes\ProcessSummary;
+use Filament\Actions\Action;
 use Livewire\Livewire;
 use Tests\Support\CoversReadSite;
 
@@ -135,7 +136,11 @@ class ProcessInstancePageTest extends ProcessTestCase
             ->assertSeeHtml('data-process-limit')
             ->call('resume')
             ->assertNotified(__('processes.errors.limit_paused'))
-            ->call('cancel');
+            // Nachfrage im Dialog von SAFT, nicht im Fenster des Browsers (Abnahme v0.16.0, Befund B4).
+            ->assertActionExists('cancel', static fn (Action $action): bool => $action->isConfirmationRequired()
+                && $action->getModalHeading() === 'Lauf abbrechen?')
+            ->assertDontSeeHtml('wire:confirm')
+            ->callAction('cancel');
 
         $this->assertSame(ProcessInstance::CANCELLED, $instance->refresh()->status);
     }

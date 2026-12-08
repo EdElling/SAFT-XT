@@ -15,6 +15,7 @@ use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
 use App\Models\User;
 use App\Processes\ProcessService;
+use Filament\Actions\Action;
 use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 use Tests\Support\CoversReadSite;
@@ -96,7 +97,10 @@ class AssistantProposalPageTest extends ProcessTestCase
             ->assertDontSeeHtml('data-proposal-approve');
 
         $this->actingAs($user);
-        Livewire::test(ProcessInstanceMonitor::class, ['instanceId' => $instance->id])->call('reject');
+        Livewire::test(ProcessInstanceMonitor::class, ['instanceId' => $instance->id])
+            ->assertActionExists('reject', static fn (Action $action): bool => $action->isConfirmationRequired()
+                && $action->getModalHeading() === 'Vorschlag verwerfen?')
+            ->callAction('reject');
 
         $this->assertSame(ProcessInstance::REJECTED, $instance->refresh()->status);
     }

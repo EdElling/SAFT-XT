@@ -19,10 +19,7 @@
                             {{ __('processes.ui.actions.resume') }}
                         </x-filament::button>
                     @endif
-                    <x-filament::button color="danger" size="sm" icon="heroicon-o-x-circle" wire:click="cancel"
-                        wire:confirm="{{ __('processes.ui.actions.cancel_confirm') }}" data-process-cancel>
-                        {{ __('processes.ui.actions.cancel') }}
-                    </x-filament::button>
+                    {{ $this->cancelAction }}
                 </div>
             </x-slot>
         @endif
@@ -200,12 +197,10 @@
                     <x-filament::button icon="heroicon-o-play" wire:click="approve" data-proposal-approve>
                         {{ __('processes.ui.proposal.approve') }}
                     </x-filament::button>
-                    <x-filament::button color="gray" icon="heroicon-o-x-mark" wire:click="reject"
-                        wire:confirm="{{ __('processes.ui.proposal.reject_confirm') }}" data-proposal-reject>
-                        {{ __('processes.ui.proposal.reject') }}
-                    </x-filament::button>
+                    {{ $this->rejectAction }}
                 </div>
             </div>
         </x-filament::section>
     @endif
+    <x-filament-actions::modals />
 </div>

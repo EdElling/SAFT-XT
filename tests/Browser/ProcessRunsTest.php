@@ -194,7 +194,10 @@ class ProcessRunsTest extends DuskTestCase
                 ->clickLink('Offene Instanz öffnen')
                 ->waitFor('[data-process-cancel]', 20)
                 ->click('[data-process-cancel]')
-                ->acceptDialog()
+                ->waitForText('Lauf abbrechen?', 10)
+                ->pause(300);
+            // Dialog von SAFT statt Fenster des Browsers (Abnahme v0.16.0, Befund B4).
+            $this->clickVisibleButton($browser, 'Bestätigen')
                 ->waitFor('[data-process-monitor][data-status="cancelled"]', 20);
 
             $this->assertSame(ProcessInstance::CANCELLED, $instance->refresh()->status);
@@ -492,8 +495,10 @@ class ProcessRunsTest extends DuskTestCase
                 ->waitFor('[data-proposal-reject]', 20)
                 ->pause(800)
                 ->click('[data-proposal-reject]')
-                ->assertDialogOpened('Vorschlag verwerfen? Er bleibt zum Nachvollziehen in der Liste stehen.')
-                ->acceptDialog()
+                ->waitForText('Vorschlag verwerfen?', 10)
+                ->assertSee('Er bleibt zum Nachvollziehen in der Liste stehen.')
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Bestätigen')
                 ->waitFor('[data-process-monitor][data-status="rejected"]', 20)
                 ->assertSeeIn('[data-process-status]', 'Verworfen')
                 ->assertMissing('[data-proposal-approve]');
