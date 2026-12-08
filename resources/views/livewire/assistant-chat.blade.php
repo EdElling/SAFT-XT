@@ -47,7 +47,7 @@
                             @if (($message['active'] ?? false) && ($message['options'] ?? []) !== [])
                                 <div class="saft-help-options">
                                     @foreach ($message['options'] as $option)
-                                        <x-filament::button size="sm" color="gray" wire:click="answer(@js($option))" data-assistant-option>{{ $option }}</x-filament::button>
+                                        <x-filament::button size="sm" color="gray" wire:click="answer({{ \Illuminate\Support\Js::from($option) }})" data-assistant-option>{{ $option }}</x-filament::button>
                                     @endforeach
                                 </div>
                             @elseif (($message['active'] ?? false) && $openQuestion === [])

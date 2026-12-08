@@ -12,7 +12,7 @@
     @else
         <div style="display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .25rem">
             @foreach ($rows as $row)
-                <x-filament::button size="xs" color="gray" wire:click="choose(@js($id), @js((string) $row['id']))" data-assistant-choice="{{ $row['id'] }}">{{ $row['label'] }}</x-filament::button>
+                <x-filament::button size="xs" color="gray" wire:click="choose({{ \Illuminate\Support\Js::from($id) }}, {{ \Illuminate\Support\Js::from((string) $row['id']) }})" data-assistant-choice="{{ $row['id'] }}">{{ $row['label'] }}</x-filament::button>
             @endforeach
         </div>
         @if ($more)
