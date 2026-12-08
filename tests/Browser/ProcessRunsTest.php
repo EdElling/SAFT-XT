@@ -4,22 +4,33 @@ declare(strict_types=1);
 
 namespace Tests\Browser;
 
+use App\Ai\Agent\AgentMessage;
 use App\Ai\Agent\AgentMode;
+use App\Ai\Agent\Blocks\TextBlock;
+use App\Ai\Agent\Blocks\ToolResultBlock;
+use App\Ai\Agent\Blocks\ToolUseBlock;
+use App\Ai\Tools\ChooseRecordTool;
+use App\Commands\Card;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataPermissions;
+use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\DynamicData\Write\RecordWriter;
+use App\Models\AssistantMessage;
+use App\Models\AssistantSession;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
 use App\Models\ProcessVersion;
 use App\Models\Role;
+use App\Models\RowRestriction;
 use App\Models\ScheduledTask;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Processes\PersonalProcesses;
 use App\Processes\ProcessApproval;
 use App\Processes\ProcessPermissions;
+use App\Processes\ProcessRequests;
 use App\Processes\ProcessSchedule;
 use App\Processes\ProcessService;
 use App\Processes\ProcessSummary;
@@ -30,6 +41,7 @@ use App\Tasks\Types\ProcessStartTask;
 use App\Work\WorkService;
 use Facebook\WebDriver\WebDriverBy;
 use Laravel\Dusk\Browser;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\DuskTestCase;
 
 /**
@@ -37,8 +49,10 @@ use Tests\DuskTestCase;
  * Abwahl, eingefrorene Treffer in der Datenansicht, Hinweis auf eine schon offene Instanz, Abbrechen; Rücknahme und
  * Protokoll im Klartext, persönliche Läufe (anlegen, abschalten, kopieren), Zeitplan; verfallene Vorschau und Wartezeit in
  * den Einstellungen (B-223); Läufe des Assistenten (B-051 P6a.1a, Nr. 65): Freigabe mit Grenze und Abwahl, heikle
- * Schritte, Verwerfen, Anhalten und Fortsetzen, Rücknahme einer Folge, Reiter „Läufe des Assistenten“. Die Vorschläge
- * entstehen ohne KI über ProcessService::propose().
+ * Schritte, Verwerfen, Anhalten und Fortsetzen, Rücknahme einer Folge, Reiter „Läufe des Assistenten“; Auswahl und eigene
+ * Routinen (B-051 P6a.1b, Nr. 66): Parameter „Datensatz“ im Vorschlag, für mich speichern, Antrag stellen, zurückziehen,
+ * übernehmen und ablehnen, Auswahlkarte im Chat. Die Vorschläge entstehen ohne KI über ProcessService::propose(), die
+ * Auswahlkarte aus gespeicherten Nachrichten.
  */
 class ProcessRunsTest extends DuskTestCase
 {
@@ -52,6 +66,9 @@ class ProcessRunsTest extends DuskTestCase
 
     /** @var array<string, int> */
     private array $invoices = [];
+
+    /** @var array<string, int> Lieferungen der Kunden (LAU-21) */
+    private array $deliveries = [];
 
     protected function setUp(): void
     {
@@ -580,6 +597,242 @@ class ProcessRunsTest extends DuskTestCase
         });
     }
 
+    /** LAU-21 */
+    public function test_a_proposal_with_a_chosen_record_shows_it_and_changes_only_its_records(): void
+    {
+        $customers = $this->customers();
+        $user = $this->assistantUser();
+        $this->grant($user, [DataPermissions::name('kunden', 'view'), DataPermissions::name('lieferungen', 'view'), DataPermissions::name('lieferungen', 'update')]);
+        $this->actingAs($user);
+        $instance = app(ProcessService::class)->propose($user, (int) $this->table()->app_id, $this->deliveryDocument(), null, null, ['kunde' => $customers['Müller AG']]);
+
+        $this->browse(function (Browser $browser) use ($instance): void {
+            $this->login($browser, self::ASSISTANT)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-proposal-approve]', 20)
+                ->assertSee('Kunde: Müller AG')
+                ->assertPresent('[data-preview-row="'.$this->deliveries['L-1'].'"]')
+                ->assertPresent('[data-preview-row="'.$this->deliveries['L-2'].'"]')
+                ->assertMissing('[data-preview-row="'.$this->deliveries['L-3'].'"]')
+                ->pause(800)
+                ->click('[data-proposal-approve]')
+                ->waitUsing(60, 500, static fn (): bool => $instance->refresh()->status === ProcessInstance::DONE)
+                ->waitFor('[data-process-monitor][data-status="done"]', 30);
+        });
+
+        $this->assertSame([1, 1, 0], array_map(fn (string $nummer): int => (int) $this->delivery($nummer, 'geprueft'), ['L-1', 'L-2', 'L-3']));
+    }
+
+    /** LAU-22 */
+    public function test_a_finished_assistant_run_is_saved_as_a_personal_run(): void
+    {
+        $user = $this->saver();
+        $instance = $this->drive(app(ProcessService::class)->approve($this->propose($user), $user));
+
+        $this->browse(function (Browser $browser) use ($instance): void {
+            $this->login($browser, self::ASSISTANT)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-monitor][data-status="done"]', 20)
+                ->pause(400);
+            $this->clickVisibleButton($browser, 'Für mich speichern')
+                ->waitFor('.fi-modal-window input[id$=".name"]', 10)
+                ->assertSee('Als persönlichen Lauf speichern')
+                ->assertInputValue('.fi-modal-window input[id$=".name"]', 'Mahnen')
+                ->assertInputValue('.fi-modal-window input[id$=".max_records"]', '3')
+                ->clear('.fi-modal-window input[id$=".name"]')
+                ->type('.fi-modal-window input[id$=".name"]', 'Meine Mahnung')
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Speichern')
+                ->waitUsing(20, 300, static fn (): bool => ProcessDefinition::query()->where('source_instance_id', $instance->id)->exists());
+            $definition = ProcessDefinition::query()->where('source_instance_id', $instance->id)->sole();
+            $browser->waitForLocation('/admin/process-definitions/'.$definition->uuid.'/edit', 15)
+                ->waitForText('Herkunft und Antrag', 15)
+                ->assertSee('Entstanden aus')
+                ->assertSee('Lauf des Assistenten „Mahnen“')
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitForText('Gespeichert als', 15)
+                ->assertSee('Meine Mahnung');
+        });
+
+        $definition = ProcessDefinition::query()->where('source_instance_id', $instance->id)->sole();
+        $document = (array) $definition->currentVersion()?->document();
+        $this->assertSame([$user->id, null, 3], [$definition->owner_id, $definition->request_status, $document['limits']['max_records'] ?? null]);
+        $this->assertContains(PersonalProcesses::PREVIEW_ID, array_column($document['steps'], 'id'));
+    }
+
+    /** LAU-23 */
+    public function test_the_owner_requests_a_personal_run_for_everyone_and_withdraws_it(): void
+    {
+        [, $definition] = $this->saved();
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ASSISTANT)
+                ->visit('/admin/process-definitions/'.$definition->uuid)
+                ->waitForText('Herkunft und Antrag', 15)
+                ->pause(400);
+            $this->clickVisibleButton($browser, 'Für alle beantragen')
+                ->waitFor('.fi-modal-window textarea[id$=".note"]', 10)
+                ->type('.fi-modal-window textarea[id$=".note"]', 'Nützt der ganzen Buchhaltung')
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Antrag stellen')
+                ->waitForText('Antrag gestellt', 15)
+                ->waitForText('Nützt der ganzen Buchhaltung', 15)
+                ->assertSee('Offen');
+            $this->assertSame(ProcessDefinition::REQUEST_OPEN, $definition->refresh()->request_status);
+
+            $this->clickVisibleButton($browser, 'Antrag zurückziehen')
+                ->waitFor('.fi-modal-window', 10)
+                ->pause(400);
+            $this->clickVisibleButton($browser, 'Bestätigen')
+                ->waitForText('Antrag zurückgezogen', 15)
+                ->waitForText('Zurückgezogen', 15);
+        });
+
+        $this->assertSame(ProcessDefinition::REQUEST_WITHDRAWN, $definition->refresh()->request_status);
+        $this->assertContains(__('processes.notifications.requested', ['name' => 'Meine Mahnung']), $this->titles($this->admin));
+    }
+
+    /** LAU-24 */
+    public function test_the_administration_finds_an_open_request_and_accepts_it_as_a_draft_for_everyone(): void
+    {
+        [$user, $definition] = $this->saved();
+        app(PersonalProcesses::class)->fromInstance($this->propose($user), $user, ['de' => 'Ohne Antrag'], null, 3, true);
+        app(ProcessRequests::class)->request($definition, $user, null);
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/process-definitions')
+                ->waitForText('Ohne Antrag', 15)
+                ->assertSee('Antrag offen');
+            $this->applyFilters($browser, static fn (Browser $browser): Browser => $browser->check('input[id$="requests.isActive"]'))
+                ->waitUntilMissingText('Ohne Antrag', 15)
+                ->assertSee('Meine Mahnung')
+                ->visit('/admin/process-definitions/'.$definition->uuid)
+                ->waitForText('Herkunft und Antrag', 15)
+                ->pause(400);
+            $this->clickVisibleButton($browser, 'Antrag übernehmen')
+                ->waitForText('Entwurf für alle', 10)
+                ->pause(400);
+            $this->clickVisibleButton($browser, 'Bestätigen')
+                ->waitUsing(20, 300, static fn (): bool => $definition->refresh()->request_result_id !== null);
+            $copy = ProcessDefinition::query()->findOrFail($definition->request_result_id);
+            $browser->waitForLocation('/admin/process-definitions/'.$copy->uuid.'/edit', 15)
+                ->visit('/admin/process-definitions/'.$definition->uuid)
+                ->waitForText('Herkunft und Antrag', 15)
+                ->assertSee('Übernommen')
+                ->assertSee('Lauf für alle');
+        });
+
+        $copy = ProcessDefinition::query()->findOrFail($definition->refresh()->request_result_id);
+        $this->assertSame([ProcessDefinition::REQUEST_ACCEPTED, null, false], [$definition->request_status, $copy->owner_id, $copy->is_active]);
+        $this->assertContains(__('processes.notifications.request_accepted', ['name' => 'Meine Mahnung']), $this->titles($user));
+    }
+
+    /** LAU-25 */
+    public function test_declining_a_request_needs_a_reason_that_the_owner_sees(): void
+    {
+        [$user, $definition] = $this->saved();
+        app(ProcessRequests::class)->request($definition, $user, null);
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/process-definitions/'.$definition->uuid)
+                ->waitForText('Herkunft und Antrag', 15)
+                ->pause(400);
+            $this->clickVisibleButton($browser, 'Antrag ablehnen')
+                ->waitFor('.fi-modal-window textarea[id$=".reply"]', 10)
+                ->pause(300);
+            $this->disableNativeValidation($browser);
+            $this->clickVisibleButton($browser, 'Antrag ablehnen')
+                ->waitForText('Begründung muss ausgefüllt werden.', 10);
+            $this->assertSame(ProcessDefinition::REQUEST_OPEN, $definition->refresh()->request_status);
+
+            $browser->type('.fi-modal-window textarea[id$=".reply"]', 'Bitte zuerst mit der Buchhaltung klären');
+            $this->clickVisibleButton($browser, 'Antrag ablehnen')
+                ->waitForText('Antrag abgelehnt', 15)
+                // Die Meldung verdeckt sonst das Benutzermenü.
+                ->waitUntilMissingText('Antrag abgelehnt', 20);
+
+            $this->logout($browser);
+            $this->login($browser, self::ASSISTANT)
+                ->visit('/admin/process-definitions/'.$definition->uuid)
+                ->waitForText('Herkunft und Antrag', 15)
+                ->assertSee('Abgelehnt')
+                ->assertSee('Bitte zuerst mit der Buchhaltung klären');
+        });
+
+        $this->assertSame(ProcessDefinition::REQUEST_DECLINED, $definition->refresh()->request_status);
+        $this->assertContains(__('processes.notifications.request_declined', ['name' => 'Meine Mahnung']), $this->titles($user));
+    }
+
+    /** LAU-26 */
+    public function test_saving_can_request_the_run_for_everyone_right_away(): void
+    {
+        $user = $this->saver();
+        $instance = $this->drive(app(ProcessService::class)->approve($this->propose($user), $user));
+
+        $this->browse(function (Browser $browser) use ($instance): void {
+            $this->login($browser, self::ASSISTANT)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-monitor][data-status="done"]', 20)
+                ->pause(400);
+            $this->clickVisibleButton($browser, 'Für mich speichern')
+                ->waitFor('.fi-modal-window [id$=".request"]', 10)
+                ->assertMissing('.fi-modal-window textarea[id$=".note"]')
+                ->click('.fi-modal-window [id$=".request"]')
+                ->waitFor('.fi-modal-window textarea[id$=".note"]', 10)
+                ->type('.fi-modal-window textarea[id$=".note"]', 'Gleich für alle')
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Speichern')
+                ->waitUsing(20, 300, static fn (): bool => ProcessDefinition::query()->where('source_instance_id', $instance->id)->exists())
+                ->waitForText('Herkunft und Antrag', 15)
+                ->assertSee('Offen');
+        });
+
+        $definition = ProcessDefinition::query()->where('source_instance_id', $instance->id)->sole();
+        $this->assertSame([ProcessDefinition::REQUEST_OPEN, 'Gleich für alle', 1], [$definition->request_status, $definition->request_note, $definition->request_version]);
+    }
+
+    /** LAU-27 */
+    public function test_a_selection_card_in_the_chat_shows_only_visible_records_and_the_choice(): void
+    {
+        $customers = $this->customers();
+        $user = $this->assistantUser();
+        $this->grant($user, [DataPermissions::name('kunden', 'view')]);
+        RowRestriction::query()->create(['role_id' => $user->roles()->firstOrFail()->id, 'custom_table_id' => $this->named('kunden')->id,
+            'view_filter' => app(RowFilterAnalyzer::class)->compile("firma <> 'Weber AG'", $this->named('kunden'))]);
+        $user->forceFill(['current_app_id' => $this->table()->app_id])->save();
+        // Eingerichtet heisst nur „Anbieter gewählt“; ohne Frage geht keine Anfrage hinaus (wie KIA-19).
+        $settings = app(AppSettings::class);
+        $settings->ai_provider = 'anthropic';
+        $settings->ai_assistant_enabled = true;
+        $settings->save();
+        $open = $this->selectionSession($user, 'Welcher Kunde ist gemeint?');
+        $chosen = $this->selectionSession($user, 'Lieferungen von Müller prüfen', $customers['Müller AG']);
+
+        $this->browse(function (Browser $browser) use ($open, $chosen, $customers): void {
+            $this->login($browser, self::ASSISTANT)
+                ->waitFor('[data-help-button]', 15)
+                ->click('[data-help-button]')
+                // Ohne Recht auf die Hilfe steht der Chat ohne Reiter im Fenster.
+                ->waitFor('[data-assistant-sessions]', 15)
+                ->click('[data-assistant-sessions] summary')
+                ->waitFor('[data-assistant-chat] [data-help-open="'.$open->id.'"]', 10)
+                ->click('[data-assistant-chat] [data-help-open="'.$open->id.'"]')
+                ->waitFor('[data-assistant-selection]', 15)
+                ->assertSeeIn('[data-assistant-selection]', 'Welcher Kunde?')
+                ->assertPresent('[data-assistant-choice="'.$customers['Müller AG'].'"]')
+                ->assertPresent('[data-assistant-choice="'.$customers['Muster GmbH'].'"]')
+                ->assertMissing('[data-assistant-choice="'.$customers['Weber AG'].'"]')
+                ->click('[data-assistant-sessions] summary')
+                ->waitFor('[data-assistant-chat] [data-help-open="'.$chosen->id.'"]', 10)
+                ->click('[data-assistant-chat] [data-help-open="'.$chosen->id.'"]')
+                ->waitFor('[data-assistant-selection-chosen]', 15)
+                ->assertSeeIn('[data-assistant-selection-chosen]', 'Gewählt: Müller AG')
+                ->assertMissing('[data-assistant-choice]');
+        });
+    }
+
     /** @return list<string> */
     private function titles(User $user): array
     {
@@ -732,5 +985,113 @@ class ProcessRunsTest extends DuskTestCase
     private function value(string $nummer, string $field): mixed
     {
         return DynamicRecord::forTable($this->table())->newQuery()->withoutRowAccess()->find($this->invoices[$nummer])?->getAttribute($field);
+    }
+
+    /** Person aus assistantUser() mit zusätzlich *Eigene Automatisierungen* (für „Für mich speichern“). */
+    private function saver(): User
+    {
+        $user = $this->assistantUser();
+        $this->grant($user, [ProcessPermissions::OWN]);
+
+        return $user;
+    }
+
+    /** @param  list<string>  $permissions  zusätzlich in der Rolle der Person */
+    private function grant(User $user, array $permissions): void
+    {
+        $user->roles()->firstOrFail()->givePermissionTo($permissions);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+
+    /** @return array{User, ProcessDefinition} Person und ihr persönlicher Lauf „Meine Mahnung“ aus einem Vorschlag */
+    private function saved(): array
+    {
+        $user = $this->saver();
+
+        return [$user, app(PersonalProcesses::class)->fromInstance($this->propose($user), $user, ['de' => 'Meine Mahnung'], null, 3, true)];
+    }
+
+    /**
+     * Kunden und ihre Lieferungen mit einer Verknüpfung (für den Parameter „Datensatz“, P6a.1b).
+     *
+     * @return array<string, int> Firma => Schlüssel
+     */
+    private function customers(): array
+    {
+        $schema = app(DynamicSchemaService::class);
+        $schema->createTable(['name' => 'kunden', 'label' => 'Kunden'], [['name' => 'firma', 'label' => 'Firma', 'type' => 'string']]);
+        $schema->createTable(['name' => 'lieferungen', 'label' => 'Lieferungen'], [
+            ['name' => 'nummer', 'label' => 'Nummer', 'type' => 'string'],
+            ['name' => 'kunde', 'label' => 'Kunde', 'type' => 'relation', 'options' => ['table' => 'kunden', 'display_field' => 'firma']],
+            ['name' => 'geprueft', 'label' => 'Geprüft', 'type' => 'integer'],
+        ]);
+        $writer = app(RecordWriter::class);
+        $customers = [];
+
+        foreach (['Müller AG' => ['L-1', 'L-2'], 'Muster GmbH' => [], 'Weber AG' => ['L-3']] as $firma => $deliveries) {
+            $customers[$firma] = (int) $writer->create($this->named('kunden'), ['firma' => $firma])->getKey();
+
+            foreach ($deliveries as $nummer) {
+                $this->deliveries[$nummer] = (int) $writer->create($this->named('lieferungen'), ['nummer' => $nummer, 'kunde' => $customers[$firma], 'geprueft' => 0])->getKey();
+            }
+        }
+
+        return $customers;
+    }
+
+    /** @return array<string, mixed> Vorschlag „Lieferungen prüfen“ mit dem Parameter „Datensatz“ aus einer Auswahlkarte */
+    private function deliveryDocument(): array
+    {
+        return [
+            'format' => 'saft-process/1',
+            'kind' => 'run',
+            'name' => ['de' => 'Lieferungen prüfen'],
+            'params' => [['name' => 'kunde', 'type' => 'record', 'table' => 'kunden', 'required' => true, 'label' => ['de' => 'Kunde']]],
+            'steps' => [
+                ['id' => 'auswahl', 'block' => 'select', 'table' => 'lieferungen', 'as' => 'treffer', 'where' => 'kunde = param(kunde) and geprueft = 0'],
+                ['id' => 'je_treffer', 'block' => 'foreach', 'in' => '@treffer', 'do' => [
+                    ['id' => 'pruefen', 'block' => 'command', 'command' => 'record.update', 'values' => ['geprueft' => '1']],
+                ]],
+            ],
+        ];
+    }
+
+    /**
+     * Sitzung des Assistenten, deren Runde mit einer Auswahlkarte endete, wie sie `choose_record` hinterlässt; mit $chosen
+     * hat die Person darauf schon gewählt und der Assistent geantwortet. Ohne Anbieter.
+     */
+    private function selectionSession(User $user, string $title, ?int $chosen = null): AssistantSession
+    {
+        $session = AssistantSession::query()->create(['user_id' => $user->id, 'app_id' => $this->table()->app_id, 'mode' => AgentMode::Data->value,
+            'title' => $title, 'language' => 'de']);
+        $card = [...Card::selection('Welcher Kunde?', 'kunden', '')->toArray(), 'id' => 'c1', 'number' => 2, 'exact' => true];
+        $messages = [
+            [AgentMessage::USER, null, [new TextBlock($title)]],
+            [AgentMessage::ASSISTANT, AssistantMessage::QUESTION, [new ToolUseBlock('t1', ChooseRecordTool::NAME, ['table' => 'kunden', 'question' => 'Welcher Kunde?'])]],
+            [AgentMessage::USER, null, [new ToolResultBlock('t1', '{"card":"c1","shown":true}', false, ChooseRecordTool::NAME, ['card' => $card])]],
+        ];
+
+        if ($chosen !== null) {
+            $messages[] = [AgentMessage::USER, null, [new TextBlock('I chose a record on card c1: reference r1 (table kunden).', ['choice' => ['card' => 'c1', 'ref' => 'r1', 'table' => 'kunden', 'key' => $chosen]])]];
+            $messages[] = [AgentMessage::ASSISTANT, AssistantMessage::ANSWER, [new TextBlock('Danke, ich bereite den Lauf vor.')]];
+        }
+
+        foreach ($messages as [$role, $kind, $blocks]) {
+            $session->assistant_messages()->create(['role' => $role, 'kind' => $kind, 'blocks' => (new AgentMessage($role, $blocks))->toArray()['blocks']]);
+        }
+
+        return $session;
+    }
+
+    private function named(string $name): CustomTable
+    {
+        app(CustomTableLookup::class)->forget();
+
+        return app(CustomTableLookup::class)->byName($name);
+    }
+
+    private function delivery(string $nummer, string $field): mixed
+    {
+        return DynamicRecord::forTable($this->named('lieferungen'))->newQuery()->withoutRowAccess()->find($this->deliveries[$nummer])?->getAttribute($field);
     }
 }

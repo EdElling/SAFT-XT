@@ -1,6 +1,6 @@
 # Architektur-Review: Voraussetzungen für KI-Agenten in SAFT XT
 
-Stand: 27.11.2026, nachgeführt 08.12.2026 (P6a.1a umgesetzt, EdElling/SAFT-XT-planung#196: Läufe vorschlagen mit Entwurf in Schritten, Stufen A und B, ARCHITECTURE Nr. 65; §8, §13.5, §13.6, V11 mit Grenze 12 und erzwungener Antwort im letzten Modellaufruf), 06.12.2026 (A1b umgesetzt, Abschnitt 8, EdElling/SAFT-XT-planung#191: Zahlen über den Projektor, Karten, Budget, Modell je Assistent; Frage 1 neu entschieden: Kennzeichnung „personenbezogen“ je Tabelle, auch über die Bedingung, ARCHITECTURE Nr. 62; zuvor A1a, #189, und Nr. 61) und 05.12.2026 (V15 Feldbeschreibung umgesetzt, B-172; A1 für v0.15.0 eingeplant, nach P1a.1 und P1a.2, PROCESSES.md §15) und 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146; Begriffe im Text angeglichen, Abschnitt 13 „Profile“ mit ARCHITECTURE Nr. 51; Auswahlsprache Nr. 52, Sichten eines Ergebnisses Nr. 53, Reihenfolge der Etappen in PROCESSES.md §15, Grundsätze als Nr. 54 bis 57, Anforderungen des Modus Gestalten in 13.8) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
+Stand: 27.11.2026, nachgeführt 08.12.2026 (P6a.1b umgesetzt, EdElling/SAFT-XT-planung#197: Auswahlkarte mit Verweis rN, für mich speichern, Antrag für alle als Kopie, ARCHITECTURE Nr. 66; §13.3) und 08.12.2026 (P6a.1a umgesetzt, EdElling/SAFT-XT-planung#196: Läufe vorschlagen mit Entwurf in Schritten, Stufen A und B, ARCHITECTURE Nr. 65; §8, §13.5, §13.6, V11 mit Grenze 12 und erzwungener Antwort im letzten Modellaufruf), 06.12.2026 (A1b umgesetzt, Abschnitt 8, EdElling/SAFT-XT-planung#191: Zahlen über den Projektor, Karten, Budget, Modell je Assistent; Frage 1 neu entschieden: Kennzeichnung „personenbezogen“ je Tabelle, auch über die Bedingung, ARCHITECTURE Nr. 62; zuvor A1a, #189, und Nr. 61) und 05.12.2026 (V15 Feldbeschreibung umgesetzt, B-172; A1 für v0.15.0 eingeplant, nach P1a.1 und P1a.2, PROCESSES.md §15) und 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146; Begriffe im Text angeglichen, Abschnitt 13 „Profile“ mit ARCHITECTURE Nr. 51; Auswahlsprache Nr. 52, Sichten eines Ergebnisses Nr. 53, Reihenfolge der Etappen in PROCESSES.md §15, Grundsätze als Nr. 54 bis 57, Anforderungen des Modus Gestalten in 13.8) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
 
 > **Nachgeführt 04.12.2026 (#146):** B-142 ist zur Prozess-Engine mit Befehlskatalog erweitert worden
 > ([PROCESSES.md](PROCESSES.md)). Der Text unten ist darauf angeglichen: (1) Die Werkzeugschicht (V2) wird aus dem
@@ -861,6 +861,14 @@ Auswertung oder ein eigener Lauf ist zwar eine Definition, aber Teil der Anwende
 | Dokumentvorlage | – (eigenes Thema B-212, EdElling/SAFT-XT-planung#162) | Gestalten |
 
 Mitteilungen nach aussen aus persönlichen Definitionen gibt es nur bis zu einer Obergrenze je App, Vorgabe 0.
+
+*Stand P6a.1b* (08.12.2026, EdElling/SAFT-XT-planung#197, ARCHITECTURE Nr. 66): Für Läufe gebaut. Die Person speichert
+einen Lauf des Assistenten mit **„Für mich speichern“** auf seiner Seite als persönlichen Lauf (Grenze, auf Wunsch
+Vorschau, Herkunft); es ist ein Knopf der Person, kein Werkzeug des Modells, und steht nicht auf der Karte im Chat. Den
+**Antrag** stellt die Eigentümerin auf der Seite des persönlichen Laufs oder gleich beim Speichern. Er friert die
+geltende Version ein; die Verwaltung der App übernimmt ihn als Kopie für alle (Entwurf ohne Wirkung, Freigabe mit
+deklarierter Wirkung wie bisher) oder lehnt ihn mit Begründung ab, beides mit Mitteilung in der Glocke. Bis zum Modus
+Gestalten prüft die Verwaltung im Formular. Regeln und Benachrichtigungen bleiben offen.
 
 ### 13.4 Modell und Anbieter
 

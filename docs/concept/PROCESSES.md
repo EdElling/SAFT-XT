@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 08.12.2026 (P6a.1a umgesetzt: Läufe des Assistenten, Vorschlag als Instanz ohne Definition, ARCHITECTURE Nr. 65; §7.1, §11, §15, Fragen 24, 35–37), 07.12.2026 (B-223 umgesetzt: wartende und angehaltene Instanzen verfallen; §8.4, §8.5, §15, Fragen 8 und 44; P1b.2 umgesetzt: Mengen und Belege, Rechnungslauf der Musikschule; §5.2, §8.3, §15, Fragen 9 und 25; P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
+Stand: 08.12.2026 (P6a.1b umgesetzt: Auswahlkarte mit Parameter „Datensatz“, für mich speichern, Antrag für alle, ARCHITECTURE Nr. 66 und Nachträge zu Nr. 51, 53, 65; §11, §15; P6a.1a umgesetzt: Läufe des Assistenten, Vorschlag als Instanz ohne Definition, ARCHITECTURE Nr. 65; §7.1, §11, §15, Fragen 24, 35–37), 07.12.2026 (B-223 umgesetzt: wartende und angehaltene Instanzen verfallen; §8.4, §8.5, §15, Fragen 8 und 44; P1b.2 umgesetzt: Mengen und Belege, Rechnungslauf der Musikschule; §5.2, §8.3, §15, Fragen 9 und 25; P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -692,6 +692,26 @@ die persönliche Benachrichtigung (RULES.md §4.1). Der Agent kann vorhandene De
 - **Offen:** „Für mich speichern“, Antrag und Auswahlkarte (P6a.1b, #197); einen erledigten Lauf als Lauf speichern
   (B-228, #199, später).
 
+**Stand P6a.1b** (08.12.2026, EdElling/SAFT-XT-planung#197): Auswahlkarte, Speichern und Antrag sind gebaut
+(ARCHITECTURE Nr. 66 und Nachträge zu Nr. 51, 53, 65):
+
+- **Auswahlkarte mit Rückfluss:** Das Werkzeug `choose_record` zeigt der Person bis zu 20 Treffer einer Bedingung und
+  beendet die Runde. Die Wahl erreicht das Modell als Verweis `r1`, `r2`, …; `draft_select` setzt ihn als Parameter der
+  Art `record`, die Bedingung vergleicht ein Verknüpfungsfeld mit `param(name)`. Beim Vorschlagen bindet SAFT den
+  Schlüssel an die Instanz, die Freigabe prüft die Sichtbarkeit erneut. Ein Vorschlag hat damit Parameter, aber nur
+  diese Art. Nicht möglich ist „genau dieser eine Datensatz“: Die Auswahlsprache vergleicht nur Verknüpfungen mit einem
+  Schlüssel (Nr. 63), nicht `id`.
+- **Für mich speichern:** Abweichend von der Tabelle oben gibt es das nicht bei der Freigabe und nicht auf der Karte im
+  Chat (Nutzerentscheid 08.12.2026), sondern als Knopf auf der Seite eines eigenen Laufs des Assistenten, vor oder nach
+  der Ausführung. Der persönliche Lauf übernimmt die Grenze, bekommt auf Wunsch eine Vorschau nach der Auswahl, macht
+  Parameter „Datensatz“ zur Pflicht ohne Vorgabe und nennt seine Herkunft. Damit ist B-228 aufgegangen; Parameter
+  beim Speichern vorschlagen bleibt #199 (später).
+- **Antrag:** Abweichend vom Text oben ohne Modus Gestalten. Die Eigentümerin stellt ihn auf der Seite ihres
+  persönlichen Laufs oder gleich beim Speichern; beantragt wird die geltende Version, eingefroren. Die Verwaltung
+  erfährt es in der Glocke, findet ihn über den Filter „Offene Anträge“ und übernimmt ihn als Kopie für alle (Entwurf,
+  inaktiv, ohne Wirkung; Wirkung und Freigabe von Hand im Formular) oder lehnt ihn mit Begründung ab. Der Antrag steht
+  an der Definition, eine eigene Tabelle gibt es nicht (Migration 136). Das Prüfen im Gespräch folgt mit P6b.2.
+
 ## 12. Bedienung
 
 - **Begriffe** (Frage 14, entschieden 04.12.2026): Menü **Automatisierung** mit den Arten **Regeln**, **Läufe**,
@@ -832,6 +852,14 @@ Werkzeuge `draft_select`, `draft_step`, `draft_check`, `propose_process`, `proce
 letzten (Nachtrag zu Nr. 57). *Teil 4* – Handbücher, Nr. 65 und Nachträge zu Nr. 50, 51, 53, 54, 57, Browser-Tests
 LAU-15 bis LAU-20. Abweichungen in §11 und den Nachträgen; neu zurückgestellt B-228 „Als Lauf speichern“ (#199).
 Weiter mit P6a.1b.
+
+**Stand P6a.1b** (08.12.2026, EdElling/SAFT-XT-planung#197, in vier Teilen): *Teile 1–3* – Auswahlkarte
+(`choose_record`, Verweis `rN`, Parameter „Datensatz“ im Vorschlag, erneute Prüfung bei der Freigabe), „für mich
+speichern“ auf der Seite des Laufs (`PersonalProcesses::fromInstance()`, Grenze, Vorschau, Herkunft) und Antrag für
+alle (`ProcessRequests`, Migration 136, Glocke, Abschnitt „Herkunft und Antrag“, Filter „Offene Anträge“); nebenbei
+behoben eine endlose Rekursion im Zeilenrecht mit Textvergleich. *Teil 4* – Handbücher, Nr. 66 und Nachträge zu Nr. 51,
+53, 65, Browser-Tests LAU-21 ff. B-228 ist in #197 aufgegangen, #199 bleibt als „Parameter beim Speichern
+vorschlagen“ (später). Plugin-API bleibt 1.19. P6a.1 ist damit abgeschlossen; in Block 2 von v0.16.0 folgt noch #161.
 
 | # | Etappe | Inhalt | Setzt voraus | Umfang | Ergebnis für Anwender |
 |---|---|---|---|---|---|

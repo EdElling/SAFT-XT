@@ -31,6 +31,7 @@
    - [4.12 Läufe starten](#412-läufe-starten)
    - [4.13 Persönliche Läufe](#413-persönliche-läufe)
    - [4.14 Läufe des Assistenten](#414-läufe-des-assistenten)
+   - [4.15 Läufe speichern und für alle beantragen](#415-läufe-speichern-und-für-alle-beantragen)
 - [Anhang A – Feldtypen](#anhang-a--feldtypen)
 - [Anhang B – Glossar](#anhang-b--glossar)
 
@@ -984,6 +985,13 @@ freigeben, ist nichts geändert.
   Bitten Sie den Assistenten im selben Gespräch um eine Änderung, ersetzt sein neuer Vorschlag den alten (*Ersetzt*).
 - **Verfall:** Ohne Freigabe verfällt ein Vorschlag nach **24 Stunden**; die Seite nennt den Zeitpunkt („Ohne Freigabe
   verfällt der Vorschlag am …“). Danach bitten Sie den Assistenten erneut.
+- **Datensatz wählen:** Meinen Sie einen bestimmten Datensatz, z. B. „die offenen Rechnungen des Kunden Müller“, zeigt
+  der Assistent eine **Auswahlkarte** mit bis zu 20 passenden Datensätzen, gelesen mit Ihren Rechten. Klicken Sie auf
+  den richtigen; die Karte zeigt danach „Gewählt: …“. Gibt es mehr Treffer, bittet die Karte, genauer zu beschreiben,
+  welchen Sie meinen. Der Assistent erfährt nicht, welchen Datensatz Sie gewählt haben, nur dass Sie gewählt haben. Im
+  Vorschlag steht der Datensatz bei **„Parameter“** mit seiner Bezeichnung, und die Auswahl grenzt über ein
+  Verknüpfungsfeld darauf ein (die Rechnungen *dieses* Kunden). Bei der Freigabe prüft SAFT, ob Sie ihn noch sehen
+  dürfen. Wählen können Sie nur auf der Karte, mit der die letzte Antwort endete; eine ältere zeigt „Nicht gewählt“.
 
 **Während und nach dem Lauf:** Die Seite zeigt Fortschritt, Zähler und Protokoll wie bei jedem Lauf
 ([4.12](#412-läufe-starten)). **„Anhalten“** hält einen laufenden Lauf vor dem nächsten Treffer an, **„Fortsetzen“**
@@ -1008,6 +1016,35 @@ Freigeben, verwerfen, fortsetzen und zurücknehmen darf nur die Person, der der 
 Wer die Läufe der App verwaltet, sieht ihn und kann ihn anhalten oder abbrechen; beim Abbrechen bekommen Sie eine
 Mitteilung. Vorschläge eines KI-Modells können Fehler enthalten: Prüfen Sie Zusammenfassung, Probelauf und Treffer,
 bevor Sie freigeben.
+
+### 4.15 Läufe speichern und für alle beantragen
+
+Ein Lauf des Assistenten gilt einmal. Wollen Sie ihn wieder verwenden, speichern Sie ihn als **persönlichen Lauf**
+([4.13](#413-persönliche-läufe)); dafür brauchen Sie in der App zusätzlich das Recht **„Prozesse: eigene
+Automatisierungen“**. Einen persönlichen Lauf, der allen nützt, beantragen Sie für alle.
+
+- **Für mich speichern:** Auf der Seite eines eigenen Laufs des Assistenten, vor oder nach der Freigabe, öffnet
+  **„Für mich speichern“** einen Dialog mit **Name**, **Beschreibung**, **„Höchstens geschriebene Datensätze“**
+  (Vorgabe ist die Grenze dieses Laufs; bei mehr hält der gespeicherte Lauf an), **„Vor dem Ausführen die Treffer
+  zeigen“** (der Lauf zeigt nach dem Start zuerst die Treffer, Sie bestätigen oder wählen ab) und **„Gleich für alle
+  beantragen“**. **„Speichern“** öffnet den neuen persönlichen Lauf zum Bearbeiten. Er läuft ohne Assistenten, mit
+  Ihren Rechten; Sie starten ihn unter **Automatisierung › Läufe** oder geben ihm einen Zeitplan. Hatte der Vorschlag
+  einen gewählten Datensatz, fragt der Startdialog jedes Mal danach.
+- **Herkunft:** Die Seite des Laufs des Assistenten nennt danach **„Gespeichert als“** mit Link auf den persönlichen
+  Lauf; dieser nennt im Abschnitt **„Herkunft und Antrag“** bei **„Entstanden aus“** den Lauf des Assistenten. Aus
+  einer Folge wird nur der eine Schritt gespeichert. Ein ersetzter Vorschlag lässt sich nicht speichern; speichern Sie
+  den neueren.
+- **Für alle beantragen:** Auf der Seite eines eigenen persönlichen Laufs wählen Sie **„Für alle beantragen“**, auf
+  Wunsch mit einer **„Notiz an die Verwaltung“**, und **„Antrag stellen“**. Beantragt wird die geltende Version;
+  ändern Sie den Lauf danach, betrifft das den Antrag nicht. Wer die Läufe der App verwaltet, erfährt es in der
+  Glocke. Je Lauf ist höchstens ein Antrag offen; in der Liste steht dann „Antrag offen“ beim Lauf. Mit **„Antrag
+  zurückziehen“** ziehen Sie ihn zurück, solange niemand entschieden hat.
+- **Stand des Antrags:** Der Abschnitt **„Herkunft und Antrag“** zeigt den Zustand (*Offen*, *Übernommen*,
+  *Abgelehnt*, *Zurückgezogen*), wann welche Version beantragt wurde, Ihre Notiz und wer wann entschieden hat.
+- **Entscheidung:** Wird der Antrag **übernommen**, legt die Verwaltung eine Kopie als **Lauf für alle** an, ergänzt
+  dort die Wirkung und gibt ihn frei; der Abschnitt verlinkt ihn bei **„Lauf für alle“**. Wird er **abgelehnt**,
+  steht die **Begründung** im Abschnitt. In beiden Fällen bekommen Sie eine Mitteilung in der Glocke. Ihr persönlicher
+  Lauf bleibt so oder so, wie er ist.
 
 ---
 

@@ -31,6 +31,7 @@
    - [4.12 Starting runs](#412-starting-runs)
    - [4.13 Personal runs](#413-personal-runs)
    - [4.14 Assistant runs](#414-assistant-runs)
+   - [4.15 Saving runs and requesting them for everyone](#415-saving-runs-and-requesting-them-for-everyone)
 - [Appendix A – Field types](#appendix-a--field-types)
 - [Appendix B – Glossary](#appendix-b--glossary)
 
@@ -929,6 +930,13 @@ together a **run** and presents it to you as a **proposal**. Nothing is changed 
   the assistant for a change in the same conversation, its new proposal replaces the old one (*Replaced*).
 - **Expiry:** Without approval a proposal expires after **24 hours**; the page names the time (“Without approval the
   proposal expires on …”). After that, ask the assistant again.
+- **Choosing a record:** If you mean a particular record, e.g. “the open invoices of the customer Müller”, the
+  assistant shows a **selection card** with up to 20 matching records, read with your permissions. Click the right
+  one; the card then shows “Chosen: …”. If there are more hits, the card asks you to describe more precisely which one
+  you mean. The assistant does not learn which record you chose, only that you chose one. In the proposal the record
+  is listed under **“Parameters”** with its label, and the selection narrows down to it via a link field (the invoices
+  of *this* customer). On approval SAFT checks whether you may still see it. You can only choose on the card the last
+  answer ended with; an older one shows “Not chosen”.
 
 **During and after the run:** The page shows progress, counters and log like for any run ([4.12](#412-starting-runs)).
 **“Pause”** stops a running run before the next hit, **“Resume”** continues, **“Cancel”** ends it; what has been
@@ -950,6 +958,33 @@ assistant runs.
 Only the person to whom the assistant proposed the run may approve, discard, resume and undo it. Whoever manages the
 app's runs sees it and can pause or cancel it; if it is cancelled, you get a notification. Proposals of an AI model
 can contain errors: check summary, trial run and hits before you approve.
+
+### 4.15 Saving runs and requesting them for everyone
+
+An assistant run applies once. To use it again, save it as a **personal run** ([4.13](#413-personal-runs)); for this
+you also need the permission **“Processes: own automations”** in the app. A personal run that is useful to everyone
+can be requested for everyone.
+
+- **Save for me:** On the page of one of your own assistant runs, before or after approval, **“Save for me”** opens a
+  dialog with **Name**, **Description**, **“Records written at most”** (the default is the limit of this run; with
+  more, the saved run pauses), **“Show the hits before running”** (after the start the run first shows the hits, you
+  confirm or deselect) and **“Request it for everyone right away”**. **“Save”** opens the new personal run for editing.
+  It runs without the assistant, with your permissions; you start it under **Automation › Runs** or give it a
+  schedule. If the proposal had a chosen record, the start dialog asks for it every time.
+- **Origin:** The page of the assistant run then names **“Saved as”** with a link to the personal run; the personal
+  run names the assistant run in the section **“Origin and request”** under **“Created from”**. From a sequence only
+  the one step is saved. A replaced proposal cannot be saved; save the newer one.
+- **Request for everyone:** On the page of one of your own personal runs choose **“Request for everyone”**, optionally
+  with a **“Note to the managers”**, and **“Make request”**. The version in force is requested; if you change the run
+  afterwards, that does not affect the request. Whoever manages the runs of the app is told in the bell. At most one
+  request per run is open; the list then shows “Request open” next to the run. With **“Withdraw request”** you
+  withdraw it as long as nobody has decided.
+- **State of the request:** The section **“Origin and request”** shows the state (*Open*, *Accepted*, *Declined*,
+  *Withdrawn*), when which version was requested, your note and who decided when.
+- **Decision:** If the request is **accepted**, the managers create a copy as a **run for everyone**, add the effect
+  there and approve it; the section links it under **“Run for everyone”**. If it is **declined**, the **reason** is
+  shown in the section. In both cases you get a notification in the bell. Your personal run stays as it is either
+  way.
 
 ---
 

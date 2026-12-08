@@ -68,6 +68,9 @@
    - [L’assistant a proposé un traitement. Qu’est-ce qui est déjà modifié ?](#lassistant-a-proposé-un-traitement-quest-ce-qui-est-déjà-modifié-)
    - [Un traitement de l’assistant n’a pas « Révoquer le traitement ».](#un-traitement-de-lassistant-na-pas--révoquer-le-traitement-)
    - [L’assistant indique avoir atteint la limite pour cette question.](#lassistant-indique-avoir-atteint-la-limite-pour-cette-question)
+   - [L’enregistrement cherché manque sur la carte de choix de l’assistant.](#lenregistrement-cherché-manque-sur-la-carte-de-choix-de-lassistant)
+   - [Un traitement de l’assistant n’a pas « Enregistrer pour moi ».](#un-traitement-de-lassistant-na-pas--enregistrer-pour-moi-)
+   - [Qu’advient-il de ma demande « pour tous » ?](#quadvient-il-de-ma-demande--pour-tous--)
 - [Sauvegarde et restauration](#sauvegarde-et-restauration)
    - [Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.](#lors-de-lenregistrement-saft-indique-que-lapp-est-en-cours-de-sauvegarde)
    - [Comment retrouver un état antérieur des données après une erreur ?](#comment-retrouver-un-état-antérieur-des-données-après-une-erreur-)
@@ -506,6 +509,33 @@ Voir [guide utilisateur 4.14](USER_GUIDE.fr.md#414-traitements-de-lassistant).
 Pour chaque question, l’assistant ne peut effectuer qu’un certain nombre d’étapes de travail. Ce qui a été produit
 jusque-là, p. ex. une carte avec une proposition, figure sous le message. Continuez dans la même conversation, p. ex.
 « Continue » ou avec une question plus précise ; l’assistant connaît la conversation jusqu’ici.
+
+### L’enregistrement cherché manque sur la carte de choix de l’assistant.
+
+- La carte ne montre que les enregistrements que **vous pouvez voir**, et au plus 20. Si elle indique « Il y a plus
+  de 20 enregistrements », décrivez plus précisément à l’assistant celui que vous voulez, p. ex. par son nom.
+- **« Non choisi »** figure sur une carte sur laquelle vous ne pouvez plus choisir, parce que la conversation a
+  continué. Demandez à l’assistant de montrer le choix encore une fois.
+
+Voir le [manuel d’utilisation 4.14](USER_GUIDE.fr.md#414-traitements-de-lassistant).
+
+### Un traitement de l’assistant n’a pas « Enregistrer pour moi ».
+
+- Il vous manque dans l’app le droit **« Processus: automatisations personnelles »** ; adressez-vous à
+  l’administration.
+- Le traitement ne vous a **pas été proposé** : seule la personne concernée peut l’enregistrer.
+- La proposition est **remplacée** : enregistrez la plus récente de la même conversation.
+- Une **vue en tant que rôle** est active : terminez-la d’abord.
+
+Voir le [manuel d’utilisation 4.15](USER_GUIDE.fr.md#415-enregistrer-des-traitements-et-les-demander-pour-tous).
+
+### Qu’advient-il de ma demande « pour tous » ?
+
+Qui gère les traitements de l’app reçoit un message et examine votre traitement. Si la demande est acceptée, une copie
+est créée comme traitement pour tous, d’abord comme brouillon inactif ; elle n’est à disposition de tous qu’une fois que
+les gestionnaires ont complété l’effet et l’ont approuvée. Si elle est refusée, le motif figure dans le message et dans
+la section **« Origine et demande »**. Votre traitement personnel reste inchangé dans tous les cas. Tant que personne
+n’a décidé, vous retirez la demande avec **« Retirer la demande »**. Voir le [manuel d’utilisation 4.15](USER_GUIDE.fr.md#415-enregistrer-des-traitements-et-les-demander-pour-tous).
 
 ## Sauvegarde et restauration
 

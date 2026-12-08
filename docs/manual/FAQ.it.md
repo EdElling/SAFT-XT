@@ -68,6 +68,9 @@
    - [L’assistente ha proposto un’elaborazione. Cosa è già stato modificato?](#lassistente-ha-proposto-unelaborazione-cosa-è-già-stato-modificato)
    - [In un’elaborazione dell’assistente manca «Revoca elaborazione».](#in-unelaborazione-dellassistente-manca-revoca-elaborazione)
    - [L’assistente dice di aver raggiunto il limite per questa domanda.](#lassistente-dice-di-aver-raggiunto-il-limite-per-questa-domanda)
+   - [Sulla scheda di scelta dell’assistente manca il record cercato.](#sulla-scheda-di-scelta-dellassistente-manca-il-record-cercato)
+   - [In un’elaborazione dell’assistente manca «Salva per me».](#in-unelaborazione-dellassistente-manca-salva-per-me)
+   - [Che cosa succede alla mia richiesta «per tutti»?](#che-cosa-succede-alla-mia-richiesta-per-tutti)
 - [Backup e ripristino](#backup-e-ripristino)
    - [Al salvataggio SAFT segnala che è in corso il backup dell’app.](#al-salvataggio-saft-segnala-che-è-in-corso-il-backup-dellapp)
    - [Come recupero uno stato precedente dei dati dopo un errore?](#come-recupero-uno-stato-precedente-dei-dati-dopo-un-errore)
@@ -492,6 +495,32 @@ Vedere [manuale utente 4.14](USER_GUIDE.it.md#414-elaborazioni-dellassistente).
 Per ogni domanda l’assistente può fare solo un certo numero di passi di lavoro. Ciò che è stato prodotto fin lì, ad es.
 una scheda con una proposta, figura sotto il messaggio. Continuate nella stessa conversazione, ad es. «Continua» o con
 una domanda più precisa; l’assistente conosce la conversazione finora.
+
+### Sulla scheda di scelta dell’assistente manca il record cercato.
+
+- La scheda mostra solo i record che **potete vedere**, e al massimo 20. Se sotto c’è scritto «Ci sono più di 20
+  record», descrivete all’assistente più precisamente quale intendete, ad es. con il nome.
+- **«Non scelto»** figura su una scheda su cui non potete più scegliere, perché la conversazione è andata avanti.
+  Chiedete all’assistente di mostrare di nuovo la scelta.
+
+Vedere il [manuale utente 4.14](USER_GUIDE.it.md#414-elaborazioni-dellassistente).
+
+### In un’elaborazione dell’assistente manca «Salva per me».
+
+- Vi manca nell’app il diritto **«Processi: automazioni personali»**; rivolgetevi all’amministrazione.
+- L’elaborazione **non è stata proposta a voi**: può salvarla solo la persona a cui è destinata.
+- La proposta è **sostituita**: salvate quella più recente della stessa conversazione.
+- È attiva una **vista come ruolo**: terminatela prima.
+
+Vedere il [manuale utente 4.15](USER_GUIDE.it.md#415-salvare-elaborazioni-e-richiederle-per-tutti).
+
+### Che cosa succede alla mia richiesta «per tutti»?
+
+Chi gestisce le elaborazioni dell’app riceve un messaggio ed esamina la vostra elaborazione. Se la richiesta viene
+accolta, nasce una copia come elaborazione per tutti, dapprima come bozza inattiva; è a disposizione di tutti solo
+quando la gestione ha completato l’effetto e l’ha approvata. Se viene respinta, il motivo figura nel messaggio e nella
+sezione **«Origine e richiesta»**. La vostra elaborazione personale resta invariata in ogni caso. Finché nessuno ha
+deciso, ritirate la richiesta con **«Ritirare la richiesta»**. Vedere il [manuale utente 4.15](USER_GUIDE.it.md#415-salvare-elaborazioni-e-richiederle-per-tutti).
 
 ## Backup e ripristino
 

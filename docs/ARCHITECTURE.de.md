@@ -1171,6 +1171,16 @@ durch Nr. n“ markiert.
     Mitteilungen nach aussen gibt es in Vorschlägen nicht; die Grenze dafür (PROCESSES.md §11) entfällt bis dahin.
     (3) Der Assistent darf nur anhalten (`process_pause`); fortsetzen, abbrechen und zurücknehmen tut die Person auf
     der Instanzseite.
+    *Nachtrag P6a.1b* (08.12.2026, EdElling/SAFT-XT-planung#197): **Für mich speichern** ist ein Knopf der Person auf
+    der Seite eines eigenen Laufs des Assistenten, kein Werkzeug des Modells und nicht auf der Karte im Chat
+    (Nutzerentscheid 08.12.2026). `PersonalProcesses::fromInstance()` macht aus der Definition der Instanz einen
+    persönlichen Lauf: Name und Beschreibung aus dem Dialog, Grenze `max_records` als Pflicht (Vorgabe: die
+    freigegebene bzw. vorgeschlagene), auf Wunsch ein Block `preview` nach der Auswahl, Parameter „Datensatz“ als
+    Pflicht ohne Vorgabe (der Startdialog fragt danach), Herkunft in `source_instance_id` und im Änderungsprotokoll
+    (`saved_from`). Ein ersetzter Vorschlag lässt sich nicht speichern, aus einer Folge nur der eine Schritt; nötig ist
+    *Eigene Automatisierungen*. Aus dem persönlichen Lauf stellt die Eigentümerin den **Antrag für alle** (Nr. 66),
+    auf Wunsch gleich beim Speichern. Damit ist B-228 (EdElling/SAFT-XT-planung#199) in #197 aufgegangen; offen
+    bleibt, beim Speichern Parameter vorzuschlagen (#199, später).
 
 52. **Eine Auswahlsprache: die Formelbedingung, Vorfilter in der Datenbank, Nachfilter in PHP** (04.12.2026, B-142,
     PROCESSES.md Frage 22, FORMULA_SPEC §16; umgesetzt in P1a). Wo eine **Menge** von Datensätzen bestimmt wird
@@ -1324,6 +1334,18 @@ durch Nr. n“ markiert.
     Frage 24); die Meldung je Treffer sieht nur die Person, weil sie Werte enthalten kann. Anzahlen gehen durch den
     Projektor mit der Schwelle (Nr. 61, 62). Endet eine Runde an einer Grenze, stehen ihre Karten unter der Meldung
     (Nachtrag zu Nr. 57).
+    *Nachtrag P6a.1b* (08.12.2026, EdElling/SAFT-XT-planung#197): Neue Kartenart **Auswahl** (`Card::selection()`) aus
+    dem Werkzeug `choose_record` (Tabelle, Bedingung, Frage; Stufe 1, das Modell erfährt nur die Anzahl über den
+    Projektor). Das Werkzeug beendet die Runde wie eine Rückfrage (`AgentLoop::ENDS_TURN`). Die Karte zeigt höchstens
+    20 Treffer (`RecordChoices::LIMIT`) mit derselben Bezeichnung wie die Auswahl „Datensatz“ im Startdialog, gelesen
+    mit den Rechten der Person beim Anzeigen; gewählt wird nur auf der Karte, mit der die letzte Runde endete, und nur
+    ein Treffer, den die Karte jetzt zeigt. Die Wahl wird eine Nachricht der Person mit dem undurchsichtigen Verweis
+    **`rN`** (`RecordReference`, je Sitzung fortlaufend); Tabelle und Schlüssel stehen in `TextBlock::$meta`, das nie
+    an den Anbieter geht. **Rückfluss als Parameter:** `draft_select` setzt einen Verweis als Parameter der Art
+    `record` (`params: [{name, label, ref}]`, höchstens drei), die Bedingung vergleicht ein Verknüpfungsfeld mit
+    `param(name)`. Die Definition enthält keinen Schlüssel; die Bindung Parameter → Verweis liegt im Entwurf, gebunden
+    wird beim Vorschlagen (Nachtrag zu Nr. 65). Abweichung: Der Parameter vergleicht nur Verknüpfungen (Nr. 63);
+    „genau diesen einen Datensatz“ (Vergleich mit `id`) kennt die Auswahlsprache nicht.
 
 54. **Das Modell übersetzt, SAFT führt aus; freigegeben wird ein eingefrorenes Objekt** (04.12.2026, B-051,
     AI_AGENTS.md §5.1 und §9 Vorschläge 1 und 5; gilt für die bestehenden Assistenten schon heute, für den Agenten ab
@@ -1587,3 +1609,33 @@ durch Nr. n“ markiert.
     Definition; „Anhalten“ gilt für jede laufende Instanz. Ein gelungener Lauf lässt sich noch nicht als Definition
     speichern („für mich speichern“ in P6a.1b, EdElling/SAFT-XT-planung#197; „Als Lauf speichern“ B-228, #199).
     Plugin-API 1.19 mit den Befehlen `process.status` und `process.pause`.
+    *Nachtrag P6a.1b* (08.12.2026, EdElling/SAFT-XT-planung#197): Ein Vorschlag hat jetzt doch Parameter, aber nur der
+    Art „Datensatz“ aus einer Auswahlkarte (Nachtrag zu Nr. 53; andere lehnt der Prüfer mit `proposal_param` ab).
+    `draft_check` und `propose_process` lösen die Verweise des Entwurfs zu Schlüsseln auf; `ProcessService::propose()`
+    prüft sie wie im Startdialog und speichert sie in `params` der Instanz, deren Seite sie mit der heutigen
+    Bezeichnung zeigt. Die **Freigabe prüft jeden gebundenen Datensatz erneut** mit den Rechten der Person; sieht sie
+    ihn nicht mehr, lehnt SAFT mit `processes.param_invalid` ab. Ein gelungener Lauf lässt sich als persönlicher Lauf
+    speichern (Nachtrag zu Nr. 51); die Seite der Instanz nennt dann „Gespeichert als“. Plugin-API bleibt 1.19.
+
+66. **Ein Antrag macht aus einem persönlichen Lauf eine Kopie für alle; keine eigene Tabelle** (08.12.2026, B-051
+    P6a.1b, EdElling/SAFT-XT-planung#197, PROCESSES.md §11; ergänzt Nr. 49 und 51). Die Eigentümerin eines
+    persönlichen Laufs beantragt, dass er für alle gilt (`ProcessRequests::request()`, Aktion „Für alle beantragen“
+    oder gleich beim Speichern aus einem Lauf des Assistenten). Der Antrag steht **an der Definition**: Migration 136
+    ergänzt `process_definitions` um `request_status` (`open`, `accepted`, `declined`, `withdrawn`), `request_version`
+    (die beim Stellen geltende Version, **eingefroren**), `request_note`, `requested_at`, `request_reply`,
+    `request_decided_by`, `request_decided_at` und `request_result_id`, dazu `source_instance_id` für die Herkunft aus
+    einem Lauf des Assistenten. Je Lauf ist höchstens ein Antrag offen; beantragt wird nur eine gültige Version. Wer die
+    Läufe der App verwaltet, erfährt es in der Glocke und entscheidet: **Übernehmen** legt eine Kopie der beantragten
+    Version als Entwurf für alle an (`PersonalProcesses::copy(…, personal: false, version: …)`, inaktiv, ohne
+    Wirkung, wie „Kopieren“ aus P1b.1); Wirkung und Freigabe folgen auf dem vorhandenen Weg (Nr. 49). **Ablehnen**
+    verlangt eine Begründung. Die Eigentümerin erfährt die Entscheidung in der Glocke und kann den Antrag bis dahin
+    zurückziehen. Der persönliche Lauf bleibt in jedem Fall unverändert. Jeder Schritt steht im Änderungsprotokoll der
+    Definition (`requested`, `request_withdrawn`, `request_accepted`, `request_declined`). *Warum:* Ein Antrag ist ein
+    Zustand eines Laufs, keine Sache mit eigenem Leben; eine Tabelle `process_requests` brächte Rechte, Liste und
+    Aufräumen für höchstens einen offenen Eintrag je Lauf, die Geschichte steht ohnehin im Protokoll. Die eingefrorene
+    Version verhindert, dass sich nach dem Antrag ändert, was die Verwaltung prüft. Eine Kopie statt einer Umwandlung
+    lässt der Eigentümerin ihren Lauf und verlangt für den Lauf für alle die volle Freigabe mit deklarierter Wirkung,
+    die ein persönlicher Lauf nie hatte. *Folge:* `ProcessRequests` (stellen, zurückziehen, übernehmen, ablehnen),
+    Abschnitt „Herkunft und Antrag“ auf der Seite des Laufs, Filter „Offene Anträge“ in der Liste, Mitteilungen über
+    `ProcessNotices` und `Bell` (Nr. 64). Bis zum Modus Gestalten (P6b.2) prüft die Verwaltung von Hand im Formular.
+    Plugin-API unverändert 1.19.

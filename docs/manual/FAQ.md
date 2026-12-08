@@ -68,6 +68,9 @@
    - [The assistant proposed a run. What has already been changed?](#the-assistant-proposed-a-run-what-has-already-been-changed)
    - [An assistant run has no “Undo”.](#an-assistant-run-has-no-undo)
    - [The assistant says it has reached the limit for this question.](#the-assistant-says-it-has-reached-the-limit-for-this-question)
+   - [The record I am looking for is missing on the assistant's selection card.](#the-record-i-am-looking-for-is-missing-on-the-assistants-selection-card)
+   - [“Save for me” is missing on an assistant run.](#save-for-me-is-missing-on-an-assistant-run)
+   - [What happens to my request “for everyone”?](#what-happens-to-my-request-for-everyone)
 - [Backup and restore](#backup-and-restore)
    - [When saving, SAFT says the app is being backed up.](#when-saving-saft-says-the-app-is-being-backed-up)
    - [How do I get back an earlier state of the data after a mistake?](#how-do-i-get-back-an-earlier-state-of-the-data-after-a-mistake)
@@ -477,6 +480,32 @@ See [User guide 4.14](USER_GUIDE.md#414-assistant-runs).
 For each question the assistant may only take a certain number of working steps. What was produced up to then, e.g. a
 card with a proposal, is shown below the message. Continue asking in the same conversation, e.g. “Go on” or with a
 narrower question; the assistant knows the conversation so far.
+
+### The record I am looking for is missing on the assistant's selection card.
+
+- The card only shows records that **you may see**, and at most 20. If it says “There are more than 20 records”
+  below, describe more precisely to the assistant which one you mean, e.g. by its name.
+- **“Not chosen”** is shown on a card on which you can no longer choose because the conversation has moved on. Ask
+  the assistant to show the selection again.
+
+See [User guide 4.14](USER_GUIDE.md#414-assistant-runs).
+
+### “Save for me” is missing on an assistant run.
+
+- You lack the permission **“Processes: own automations”** in the app; ask the administration.
+- The run was **not proposed to you**: only the person it applies to can save it.
+- The proposal has been **replaced**: save the newer one from the same conversation.
+- A **view as role** is active: end it first.
+
+See [User guide 4.15](USER_GUIDE.md#415-saving-runs-and-requesting-them-for-everyone).
+
+### What happens to my request “for everyone”?
+
+Whoever manages the runs of the app gets a notification and reviews your run. If the request is accepted, a copy is
+created as a run for everyone, first as an inactive draft; it is only available to everyone once the managers have
+added the effect and approved it. If it is declined, the reason is in the notification and in the section **“Origin
+and request”**. Your personal run stays unchanged in every case. As long as nobody has decided, you withdraw the
+request with **“Withdraw request”**. See [User guide 4.15](USER_GUIDE.md#415-saving-runs-and-requesting-them-for-everyone).
 
 ## Backup and restore
 

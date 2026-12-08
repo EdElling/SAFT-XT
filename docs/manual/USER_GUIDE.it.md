@@ -31,6 +31,7 @@
    - [4.12 Avviare elaborazioni](#412-avviare-elaborazioni)
    - [4.13 Elaborazioni personali](#413-elaborazioni-personali)
    - [4.14 Elaborazioni dell’assistente](#414-elaborazioni-dellassistente)
+   - [4.15 Salvare elaborazioni e richiederle per tutti](#415-salvare-elaborazioni-e-richiederle-per-tutti)
 - [Allegato A – Tipi di campo](#allegato-a--tipi-di-campo)
 - [Allegato B – Glossario](#allegato-b--glossario)
 
@@ -985,6 +986,13 @@ modificato.
   all’assistente una modifica nella stessa conversazione, la sua nuova proposta sostituisce la vecchia (*Sostituito*).
 - **Scadenza:** Senza approvazione una proposta scade dopo **24 ore**; la pagina indica il momento («Senza approvazione
   la proposta scade il …»). Dopo, chiedete di nuovo all’assistente.
+- **Scegliere un record:** Se intendete un record preciso, ad es. «le fatture aperte del cliente Müller», l’assistente
+  mostra una **scheda di scelta** con fino a 20 record corrispondenti, letti con i vostri diritti. Cliccate su quello
+  giusto; la scheda mostra poi «Scelto: …». Se i risultati sono di più, la scheda chiede di descrivere più
+  precisamente quale intendete. L’assistente non viene a sapere quale record avete scelto, solo che avete scelto. Nella
+  proposta il record figura sotto **«Parametri»** con la sua denominazione, e la selezione vi si restringe tramite un
+  campo di collegamento (le fatture di *questo* cliente). All’approvazione SAFT verifica che possiate ancora vederlo.
+  Potete scegliere solo sulla scheda con cui è terminata l’ultima risposta; una più vecchia mostra «Non scelto».
 
 **Durante e dopo l’elaborazione:** La pagina mostra avanzamento, contatori e protocollo come per ogni elaborazione
 ([4.12](#412-avviare-elaborazioni)). **«Metti in pausa»** ferma un’elaborazione in corso prima del risultato
@@ -1010,6 +1018,35 @@ Solo la persona a cui l’assistente ha proposto l’elaborazione può approvarl
 gestisce le elaborazioni dell’app la vede e può metterla in pausa o interromperla; in caso di interruzione ricevete un
 messaggio. Le proposte di un modello di IA possono contenere errori: verificate riepilogo, prova e risultati prima di
 approvare.
+
+### 4.15 Salvare elaborazioni e richiederle per tutti
+
+Un’elaborazione dell’assistente vale una volta. Per riutilizzarla, salvatela come **elaborazione personale**
+([4.13](#413-elaborazioni-personali)); per questo vi serve in più il diritto **«Processi: automazioni personali»**
+nell’app. Un’elaborazione personale utile a tutti si può richiedere per tutti.
+
+- **Salva per me:** Sulla pagina di una vostra elaborazione dell’assistente, prima o dopo l’approvazione, **«Salva per
+  me»** apre un dialogo con **Nome**, **Descrizione**, **«Record scritti al massimo»** (predefinito è il limite di
+  questa elaborazione; oltre, l’elaborazione salvata si ferma), **«Mostrare i risultati prima dell’esecuzione»** (dopo
+  l’avvio l’elaborazione mostra prima i risultati; confermate o deselezionate) e **«Richiedere subito per tutti»**.
+  **«Salva»** apre la nuova elaborazione personale in modifica. Viene eseguita senza l’assistente, con i vostri
+  diritti; la avviate in **Automazione › Elaborazioni** o le date una pianificazione. Se la proposta aveva un record
+  scelto, il dialogo di avvio lo chiede ogni volta.
+- **Origine:** La pagina dell’elaborazione dell’assistente indica poi **«Salvata come»** con un link all’elaborazione
+  personale; questa nomina l’elaborazione dell’assistente nella sezione **«Origine e richiesta»** sotto **«Nata da»**.
+  Di una sequenza viene salvato solo il passo in questione. Una proposta sostituita non si può salvare; salvate quella
+  più recente.
+- **Richiedere per tutti:** Sulla pagina di una vostra elaborazione personale scegliete **«Richiedere per tutti»**, se
+  volete con una **«Nota per la gestione»**, e **«Fare la richiesta»**. Viene richiesta la versione valida; se
+  modificate l’elaborazione in seguito, la richiesta non ne è toccata. Chi gestisce le elaborazioni dell’app ne viene
+  informato nella campanella. Per ogni elaborazione è aperta al massimo una richiesta; l’elenco mostra allora
+  «Richiesta aperta» accanto all’elaborazione. Con **«Ritirare la richiesta»** la ritirate finché nessuno ha deciso.
+- **Stato della richiesta:** La sezione **«Origine e richiesta»** mostra lo stato (*Aperta*, *Accolta*, *Respinta*,
+  *Ritirata*), quando è stata richiesta quale versione, la vostra nota e chi ha deciso quando.
+- **Decisione:** Se la richiesta viene **accolta**, la gestione crea una copia come **elaborazione per tutti**, vi
+  completa l’effetto e la approva; la sezione la collega sotto **«Elaborazione per tutti»**. Se viene **respinta**, il
+  **motivo** figura nella sezione. In entrambi i casi ricevete un messaggio nella campanella. La vostra elaborazione
+  personale resta com’è in ogni caso.
 
 ---
 

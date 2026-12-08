@@ -1554,7 +1554,8 @@ risultato arriva nell’editor o nel modulo, vi viene controllato e diventa effe
   per numeri e date, con *Trasmettere i valori dei campi di selezione* anche la distribuzione); per le tabelle con dati
   personali solo attenuati (vedi [Assistente · Dati](#assistente--dati)). Quando propone un’elaborazione, inoltre il
   risultato della verifica della bozza, i numeri del conteggio e della prova e gli errori come codice con campo e
-  numero, mai valori.
+  numero, mai valori. Per una scheda di scelta solo il numero di risultati e, dopo la scelta, un riferimento come
+  `r1`, mai il record.
 - **Non vengono mai trasmessi** record, risultati dei report, dati degli utenti o dati di accesso.
 - Sopra il campo di inserimento le persone vedono a quale provider va la loro descrizione.
 - Il contratto con il provider (trattamento per conto terzi, luogo di archiviazione) è di competenza
@@ -1622,6 +1623,10 @@ l’interruttore principale è attivo e la persona ha il diritto *Assistente IA:
   come proposta; si modifica qualcosa solo dopo l’approvazione della persona. Può mettere in pausa le elaborazioni in
   corso nate dalla conversazione; tutto il resto lo decide la persona (vedi
   [Elaborazioni dell’assistente](#elaborazioni-dellassistente)).
+- **Scheda di scelta:** se la persona intende un record preciso («le fatture del cliente Müller»), le mostra una
+  scheda con fino a 20 risultati di una condizione, letti con i suoi diritti; lei sceglie con un clic. Il modello viene
+  a sapere solo un riferimento come `r1`, mai il record. SAFT inserisce la chiave solo alla proposta di
+  un’elaborazione (parametro «Record»), e l’approvazione verifica di nuovo che la persona lo veda.
 - **Schede:** i numeri compaiono nella risposta come scheda con il numero esatto e il pulsante **Apri nella vista
   dati**, che apre l’elenco con la condizione come filtro. Se la condizione non si può aprire come filtro (perché una
   parte viene verificata in PHP) o la persona non può più vedere la tabella, la scheda mostra un avviso invece del
@@ -2572,9 +2577,12 @@ definizione e compare in **Automazione › Elaborazioni** nella scheda **«Elabo
 
 - **Proposta:** l’assistente imposta la definizione passo per passo (selezione, passi per risultato). SAFT verifica ogni
   passo come per un’elaborazione personale (nessun effetto, messaggi solo alla persona) e richiede inoltre: la
-  definizione inizia con la selezione e non ha parametri, pianificazione, anteprima né limiti – i limiti li fissa SAFT.
+  definizione inizia con la selezione e non ha pianificazione, anteprima né limiti – i limiti li fissa SAFT.
   Alla proposta SAFT congela i risultati ed esegue una prova su al massimo 20 risultati, che viene annullata. L’istanza
   è quindi *Proposto*.
+- **Parametro «Record»:** esistono parametri solo di questo tipo, da una scheda di scelta dell’assistente. Alla
+  proposta SAFT inserisce il record scelto (la pagina lo mostra sotto «Parametri») e all’approvazione verifica di nuovo
+  che la persona lo veda ancora; altrimenti SAFT rifiuta l’approvazione.
 - **Approvazione:** solo la persona può approvare. Il limite `max_records` è obbligatorio, proposto in base alla prova
   ed esteso a tutti i risultati; i risultati deselezionati vengono saltati, l’approvazione sostituisce l’anteprima. I
   comandi `record.delete` e `record.update_where` sono **delicati**; ciascuno di questi passi è confermato
@@ -2591,6 +2599,34 @@ definizione e compare in **Automazione › Elaborazioni** nella scheda **«Elabo
   interrompe (la persona riceve allora un messaggio). Solo la persona può approvare, scartare, riprendere e revocare.
 - **Mettere in pausa** esiste per ogni elaborazione in corso, anche con definizione: si ferma prima del risultato
   successivo e, come ogni istanza sospesa, scade dopo il tempo di attesa.
+- **Salva per me:** con il diritto aggiuntivo **Processi: automazioni personali** la persona salva una propria
+  elaborazione dell’assistente sulla sua pagina come elaborazione personale
+  ([manuale utente 4.15](USER_GUIDE.it.md#415-salvare-elaborazioni-e-richiederle-per-tutti)). Vengono riprese la
+  definizione, il limite `max_records` (modificabile) e, se desiderato, un blocco `preview` dopo la selezione. I
+  parametri «Record» diventano obbligatori senza valore predefinito e si scelgono quindi nel dialogo di avvio; secondo
+  la pianificazione un’elaborazione del genere viene saltata. L’elaborazione personale nomina l’elaborazione
+  dell’assistente nella sezione **«Origine e richiesta»**, e il registro delle modifiche lo annota come `saved_from`.
+
+### Richieste per tutti
+
+La proprietaria di un’elaborazione personale può richiedere che valga per tutti
+([manuale utente 4.15](USER_GUIDE.it.md#415-salvare-elaborazioni-e-richiederle-per-tutti)), anche direttamente al
+salvataggio da un’elaborazione dell’assistente. Viene richiesta la versione valida; resta congelata per la richiesta,
+anche se la proprietaria modifica l’elaborazione in seguito. Per ogni elaborazione è aperta al massimo una richiesta.
+
+- **Messaggio:** tutte le persone con **Processi: gestire** nell’app ricevono un messaggio nella campanella con un link
+  all’elaborazione. L’elenco mostra «Richiesta aperta» accanto all’elaborazione; il filtro **«Richieste aperte»**
+  mostra solo queste elaborazioni.
+- **Esaminare:** la sezione **«Origine e richiesta»** sulla pagina dell’elaborazione mostra origine, versione
+  richiesta, nota e stato. L’esame avviene a mano: definizione (JSON), riepilogo, istanze e protocollo.
+- **Accogliere:** **«Accogliere la richiesta»** crea una copia della versione richiesta come **bozza per tutti**,
+  inattiva e senza effetto, e la apre. Completate lì l’effetto dichiarato, approvate la versione e attivate
+  l’elaborazione; solo allora altri possono avviarla. L’elaborazione personale collega la copia sotto **«Elaborazione
+  per tutti»**.
+- **Respingere:** **«Respingere la richiesta»** richiede un **motivo**; la proprietaria lo vede nel messaggio e nella
+  sezione «Origine e richiesta».
+- **Proprietaria:** riceve un messaggio per entrambe le decisioni e può ritirare la richiesta fino ad allora. La sua
+  elaborazione personale resta invariata. Ogni passo figura nel registro delle modifiche dell’elaborazione.
 
 ### Pianificazione
 

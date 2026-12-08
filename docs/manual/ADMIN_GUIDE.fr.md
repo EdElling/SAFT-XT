@@ -1598,7 +1598,8 @@ proposer : le résultat arrive dans l’éditeur ou le formulaire, y est contrô
   aussi la répartition) ; pour les tables de données personnelles, seulement atténués (voir
   [Assistant · Données](#assistant--données)). Lors de la proposition d’un traitement, en plus le résultat de la
   vérification du brouillon, les nombres issus du comptage et de l’essai, et les erreurs sous forme de code avec champ
-  et nombre, jamais de valeurs.
+  et nombre, jamais de valeurs. Pour une carte de choix, seulement le nombre de résultats et, après le choix, une
+  référence comme `r1`, jamais l’enregistrement.
 - **Ne sont jamais transmis** les enregistrements, les résultats des rapports, les données des utilisateurs ni les
   données d’accès.
 - Au-dessus du champ de saisie, les personnes voient à quel fournisseur leur description est envoyée.
@@ -1669,6 +1670,10 @@ les données* dans l’app actuelle.
   traitement et le présente comme proposition ; rien n’est modifié avant l’approbation de la personne. Il peut mettre en
   pause les traitements en cours issus de la conversation ; tout le reste est décidé par la personne (voir
   [Traitements de l’assistant](#traitements-de-lassistant)).
+- **Carte de choix :** si la personne pense à un enregistrement précis (« les factures du client Müller »), il lui
+  montre une carte avec jusqu’à 20 résultats d’une condition, lus avec ses droits ; elle choisit d’un clic. Le modèle
+  n’apprend qu’une référence comme `r1`, jamais l’enregistrement. SAFT n’insère la clé qu’à la proposition d’un
+  traitement (paramètre « Enregistrement »), et l’approbation vérifie à nouveau que la personne le voit.
 - **Cartes :** les nombres apparaissent dans la réponse sous forme de carte avec le nombre exact et le bouton **Ouvrir
   dans la vue des données**, qui ouvre la liste avec la condition comme filtre. Si la condition ne peut pas être ouverte
   comme filtre (parce qu’une partie est vérifiée en PHP) ou si la personne ne peut plus voir la table, la carte affiche
@@ -2647,9 +2652,12 @@ définition, et elle figure sous **Automatisation › Traitements** dans l’ong
 
 - **Proposition :** l’assistant pose la définition étape par étape (sélection, étapes par résultat). SAFT vérifie
   chaque étape comme pour un traitement personnel (pas d’effet, messages seulement à la personne) et exige en outre : la
-  définition commence par la sélection et n’a ni paramètres, ni planning, ni aperçu, ni limites – les limites sont
+  définition commence par la sélection et n’a ni planning, ni aperçu, ni limites – les limites sont
   fixées par SAFT. Lors de la proposition, SAFT fige les résultats et fait un essai sur au plus 20 résultats, qui est
   annulé. L’instance est alors *Proposé*.
+- **Paramètre « Enregistrement » :** il n’existe de paramètres que de ce type, issus d’une carte de choix de
+  l’assistant. À la proposition, SAFT insère l’enregistrement choisi (la page l’affiche sous « Paramètres ») et vérifie
+  à l’approbation que la personne le voit encore ; sinon SAFT refuse l’approbation.
 - **Approbation :** seule la personne peut approuver. La limite `max_records` est obligatoire, proposée d’après l’essai
   et extrapolée à tous les résultats ; les résultats désélectionnés sont ignorés, l’approbation remplace l’aperçu. Les
   commandes `record.delete` et `record.update_where` sont **sensibles** ; chacune de ces étapes est confirmée
@@ -2666,6 +2674,36 @@ définition, et elle figure sous **Automatisation › Traitements** dans l’ong
   interrompt (la personne reçoit alors un message). Seule la personne peut approuver, rejeter, reprendre et révoquer.
 - **Mettre en pause** existe pour tout traitement en cours, aussi avec définition : il s’arrête avant le résultat
   suivant et, comme toute instance suspendue, expire après le délai d’attente.
+- **Enregistrer pour moi :** avec le droit supplémentaire **Processus: automatisations personnelles**, la personne
+  enregistre un de ses traitements de l’assistant sur sa page comme traitement personnel
+  ([manuel d’utilisation 4.15](USER_GUIDE.fr.md#415-enregistrer-des-traitements-et-les-demander-pour-tous)). Sont
+  repris la définition, la limite `max_records` (modifiable) et, si souhaité, un bloc `preview` après la sélection. Les
+  paramètres « Enregistrement » deviennent obligatoires sans valeur par défaut et se choisissent donc dans le dialogue
+  de démarrage ; selon le planning, un tel traitement est sauté. Le traitement personnel nomme le traitement de
+  l’assistant dans la section **« Origine et demande »**, et le journal des modifications le consigne comme
+  `saved_from`.
+
+### Demandes pour tous
+
+La propriétaire d’un traitement personnel peut demander qu’il s’applique à tous
+([manuel d’utilisation 4.15](USER_GUIDE.fr.md#415-enregistrer-des-traitements-et-les-demander-pour-tous)), aussi
+directement en l’enregistrant depuis un traitement de l’assistant. C’est la version en vigueur qui est demandée ; elle
+reste figée pour la demande, même si la propriétaire modifie le traitement ensuite. Une seule demande par traitement
+peut être ouverte.
+
+- **Message :** toutes les personnes ayant **Processus: gérer** dans l’app reçoivent un message dans la cloche avec un
+  lien vers le traitement. La liste indique « Demande ouverte » à côté du traitement ; le filtre **« Demandes
+  ouvertes »** ne montre que ces traitements.
+- **Examiner :** la section **« Origine et demande »** sur la page du traitement montre l’origine, la version demandée,
+  la note et l’état. L’examen se fait à la main : définition (JSON), résumé, instances et protocole.
+- **Accepter :** **« Accepter la demande »** crée une copie de la version demandée comme **brouillon pour tous**,
+  inactive et sans effet, et l’ouvre. Complétez-y l’effet déclaré, approuvez la version et activez le traitement ;
+  ce n’est qu’ensuite que d’autres peuvent le lancer. Le traitement personnel relie la copie sous **« Traitement pour
+  tous »**.
+- **Refuser :** **« Refuser la demande »** exige un **motif** ; la propriétaire le voit dans le message et dans la
+  section « Origine et demande ».
+- **Propriétaire :** elle reçoit un message pour les deux décisions et peut retirer la demande jusque-là. Son
+  traitement personnel reste inchangé. Chaque étape figure dans le journal des modifications du traitement.
 
 ### Planning
 

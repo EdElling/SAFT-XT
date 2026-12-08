@@ -1532,7 +1532,8 @@ landet im Editor bzw. Formular, wird dort geprüft und erst mit **Speichern** bz
   grösster Wert bei Zahl und Datum, mit *Werte von Auswahlfeldern übertragen* auch die Verteilung); bei
   personenbezogenen Tabellen nur gemindert (siehe [Assistent · Daten](#assistent--daten)). Beim Vorschlagen eines
   Laufs zusätzlich das Prüfergebnis des Entwurfs, die Zahlen aus Zählung und Probelauf und Fehler als Code mit Feld
-  und Anzahl, nie Werte.
+  und Anzahl, nie Werte. Bei einer Auswahlkarte nur die Anzahl der Treffer und nach der Wahl ein Verweis wie `r1`,
+  nie der Datensatz.
 - **Nie übertragen** werden Datensätze, Ergebnisse von Auswertungen, Benutzerdaten oder Zugangsdaten.
 - Über dem Eingabefeld sehen die Personen, an welchen Anbieter ihre Beschreibung geht.
 - Für den Vertrag mit dem Anbieter (Auftragsverarbeitung, Speicherort) ist die Organisation zuständig; die **Region der
@@ -1598,6 +1599,10 @@ Hauptschalter eingeschaltet ist und die Person in der aktuellen App das Recht *K
 - **Läufe vorschlagen:** Bittet die Person darum, viele Datensätze zu ändern, stellt er einen Lauf zusammen und legt
   ihn als Vorschlag vor; geändert wird erst nach ihrer Freigabe. Laufende Läufe aus dem Gespräch darf er anhalten,
   alles Weitere entscheidet die Person (siehe [Läufe des Assistenten](#läufe-des-assistenten)).
+- **Auswahlkarte:** Meint die Person einen bestimmten Datensatz („die Rechnungen des Kunden Müller“), zeigt er ihr
+  eine Karte mit bis zu 20 Treffern einer Bedingung, gelesen mit ihren Rechten; sie wählt per Klick. Das Modell
+  erfährt nur einen Verweis wie `r1`, nie den Datensatz. Erst beim Vorschlagen eines Laufs setzt SAFT den Schlüssel
+  ein (Parameter „Datensatz“), und die Freigabe prüft erneut, ob die Person ihn sieht.
 - **Karten:** Zahlen erscheinen in der Antwort als Karte mit der genauen Zahl und dem Knopf **In der Datenansicht
   öffnen**, der die Liste mit der Bedingung als Filter öffnet. Lässt sich die Bedingung nicht als Filter öffnen (weil
   ein Teil davon in PHP geprüft wird) oder darf die Person die Tabelle nicht mehr sehen, steht auf der Karte ein Hinweis
@@ -2543,9 +2548,12 @@ Definition in der Liste der Läufe: Er ist eine einzelne Instanz, die ihre Defin
 
 - **Vorschlag:** Der Assistent setzt die Definition Schritt für Schritt (Auswahl, Schritte je Treffer). SAFT prüft
   jeden Schritt wie bei einem persönlichen Lauf (keine Wirkung, Mitteilungen nur an die Person) und verlangt
-  zusätzlich: Die Definition beginnt mit der Auswahl und hat keine Parameter, keinen Zeitplan, keine Vorschau und
+  zusätzlich: Die Definition beginnt mit der Auswahl und hat keinen Zeitplan, keine Vorschau und
   keine Grenzen – die Grenzen setzt SAFT. Beim Vorschlagen friert SAFT die Treffer ein und macht einen Probelauf über
   höchstens 20 Treffer, der zurückgerollt wird. Die Instanz steht dann auf *Vorgeschlagen*.
+- **Parameter „Datensatz“:** Parameter gibt es nur dieser Art, aus einer Auswahlkarte des Assistenten. SAFT setzt
+  beim Vorschlagen den gewählten Datensatz ein (die Seite zeigt ihn bei „Parameter“) und prüft bei der Freigabe erneut,
+  ob die Person ihn noch sieht; sonst lehnt SAFT die Freigabe ab.
 - **Freigabe:** Freigeben darf nur die Person selbst. Pflicht ist die Grenze `max_records`, vorgeschlagen aus dem
   Probelauf und auf alle Treffer hochgerechnet; abgewählte Treffer werden übersprungen, die Freigabe ersetzt die
   Vorschau. Die Befehle `record.delete` und `record.update_where` gelten als **heikel**; jeder solche Schritt wird
@@ -2562,6 +2570,33 @@ Definition in der Liste der Läufe: Er ist eine einzelne Instanz, die ihre Defin
   ab (die Person bekommt dann eine Mitteilung). Freigeben, verwerfen, fortsetzen und zurücknehmen darf nur die Person.
 - **Anhalten** gibt es für jeden laufenden Lauf, auch mit Definition: Er hält vor dem nächsten Treffer an und verfällt
   wie jede angehaltene Instanz nach der Wartezeit.
+- **Für mich speichern:** Mit dem zusätzlichen Recht **Prozesse: eigene Automatisierungen** speichert die Person
+  einen eigenen Lauf des Assistenten auf seiner Seite als persönlichen Lauf
+  ([Anwenderhandbuch 4.15](USER_GUIDE.de.md#415-läufe-speichern-und-für-alle-beantragen)). Übernommen werden die
+  Definition, die Grenze `max_records` (änderbar) und auf Wunsch ein Block `preview` nach der Auswahl. Parameter
+  „Datensatz“ werden Pflicht ohne Vorgabe und darum im Startdialog gewählt; nach Zeitplan wird ein solcher Lauf
+  übersprungen. Der persönliche Lauf nennt im Abschnitt **„Herkunft und Antrag“** den Lauf des Assistenten, das
+  Änderungsprotokoll hält es als `saved_from` fest.
+
+### Anträge für alle
+
+Die Eigentümerin eines persönlichen Laufs kann beantragen, dass er für alle gilt
+([Anwenderhandbuch 4.15](USER_GUIDE.de.md#415-läufe-speichern-und-für-alle-beantragen)), auch gleich beim Speichern
+aus einem Lauf des Assistenten. Beantragt wird die geltende Version; sie bleibt für den Antrag eingefroren, auch wenn
+die Eigentümerin den Lauf danach ändert. Je Lauf ist höchstens ein Antrag offen.
+
+- **Mitteilung:** Alle mit **Prozesse: verwalten** in der App bekommen eine Mitteilung in der Glocke mit Link auf den
+  Lauf. In der Liste steht „Antrag offen“ beim Lauf; der Filter **„Offene Anträge“** zeigt nur solche Läufe.
+- **Prüfen:** Der Abschnitt **„Herkunft und Antrag“** auf der Seite des Laufs zeigt Herkunft, beantragte Version,
+  Notiz und Zustand. Geprüft wird von Hand: Definition (JSON), Zusammenfassung, Instanzen und Protokoll.
+- **Übernehmen:** **„Antrag übernehmen“** legt eine Kopie der beantragten Version als **Entwurf für alle** an, inaktiv
+  und ohne Wirkung, und öffnet sie. Ergänzen Sie dort die deklarierte Wirkung, geben Sie die Version frei und schalten
+  Sie den Lauf aktiv; erst dann können andere ihn starten. Der persönliche Lauf verlinkt die Kopie bei **„Lauf für
+  alle“**.
+- **Ablehnen:** **„Antrag ablehnen“** verlangt eine **Begründung**; die Eigentümerin sieht sie in der Mitteilung und
+  im Abschnitt „Herkunft und Antrag“.
+- **Eigentümerin:** Sie bekommt bei beiden Entscheidungen eine Mitteilung und kann den Antrag bis dahin zurückziehen.
+  Ihr persönlicher Lauf bleibt unverändert. Jeder Schritt steht im Änderungsprotokoll des Laufs.
 
 ### Zeitplan
 

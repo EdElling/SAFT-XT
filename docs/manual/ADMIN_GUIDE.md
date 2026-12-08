@@ -1474,7 +1474,8 @@ in the editor or form, is checked there and only takes effect with **Save** or *
   figures** (count, filled, distinct values, smallest and largest value for numbers and dates, with *Send the values of
   selection fields* also the distribution); for personal-data tables only reduced (see
   [Assistant · Data](#assistant--data)). When proposing a run, additionally the check result of the draft, the numbers
-  from counting and the trial run, and errors as code with field and count, never values.
+  from counting and the trial run, and errors as code with field and count, never values. For a selection card only
+  the number of hits and, after the choice, a reference such as `r1`, never the record.
 - **Never transmitted** are records, report results, user data or credentials.
 - Above the input field people see which provider receives their description.
 - The contract with the provider (data processing agreement, storage location) is the organisation's responsibility;
@@ -1539,6 +1540,10 @@ the permission *AI assistant: work with data* in the current app.
 - **Proposing runs:** if the person asks it to change many records, it puts together a run and presents it as a
   proposal; changes happen only after the person approves it. It may pause running runs from the conversation;
   everything else is decided by the person (see [Assistant runs](#assistant-runs)).
+- **Selection card:** if the person means a particular record (“the invoices of the customer Müller”), it shows a
+  card with up to 20 hits of a condition, read with the person's permissions; the person chooses with a click. The
+  model only learns a reference such as `r1`, never the record. SAFT inserts the key only when a run is proposed
+  (parameter “Record”), and approval checks again whether the person sees it.
 - **Cards:** numbers appear in the answer as a card with the exact number and the button **Open in the data view**,
   which opens the list with the condition as a filter. If the condition cannot be opened as a filter (because part of
   it is checked in PHP) or the person may no longer see the table, the card shows a note instead of the button. In an
@@ -2455,9 +2460,12 @@ tab **“Assistant runs”**.
 
 - **Proposal:** the assistant sets the definition step by step (selection, steps per hit). SAFT checks every step as
   for a personal run (no effect, notifications only to the person) and additionally requires: the definition starts
-  with the selection and has no parameters, no schedule, no preview and no limits – the limits are set by SAFT. When
+  with the selection and has no schedule, no preview and no limits – the limits are set by SAFT. When
   proposing, SAFT freezes the hits and makes a trial run over at most 20 hits, which is rolled back. The instance is
   then *Proposed*.
+- **Parameter “Record”:** parameters exist only of this type, from a selection card of the assistant. When proposing,
+  SAFT inserts the chosen record (the page shows it under “Parameters”) and on approval checks again whether the
+  person still sees it; otherwise SAFT refuses the approval.
 - **Approval:** only the person may approve. The limit `max_records` is mandatory, suggested from the trial run and
   extrapolated to all hits; deselected hits are skipped, the approval replaces the preview. The commands
   `record.delete` and `record.update_where` count as **sensitive**; each such step is confirmed individually. After
@@ -2473,6 +2481,32 @@ tab **“Assistant runs”**.
   then gets a notification). Only the person may approve, discard, resume and undo.
 - **Pause** is available for every running run, also with a definition: it stops before the next hit and, like every
   paused instance, expires after the waiting time.
+- **Save for me:** with the additional permission **Processes: own automations** the person saves one of their own
+  assistant runs on its page as a personal run
+  ([User guide 4.15](USER_GUIDE.md#415-saving-runs-and-requesting-them-for-everyone)). The definition, the limit
+  `max_records` (changeable) and optionally a `preview` block after the selection are taken over. Parameters “Record”
+  become required without a default and are therefore chosen in the start dialog; by schedule such a run is skipped.
+  The personal run names the assistant run in the section **“Origin and request”**, and the change log records it as
+  `saved_from`.
+
+### Requests for everyone
+
+The owner of a personal run can request that it applies to everyone
+([User guide 4.15](USER_GUIDE.md#415-saving-runs-and-requesting-them-for-everyone)), also right when saving from an
+assistant run. The version in force is requested; it stays frozen for the request even if the owner changes the run
+afterwards. At most one request per run is open.
+
+- **Notification:** everyone with **Processes: manage** in the app gets a notification in the bell with a link to the
+  run. The list shows “Request open” next to the run; the filter **“Open requests”** shows only such runs.
+- **Review:** the section **“Origin and request”** on the run's page shows origin, requested version, note and state.
+  Review is done by hand: definition (JSON), summary, instances and log.
+- **Accept:** **“Accept request”** creates a copy of the requested version as a **draft for everyone**, inactive and
+  without effect, and opens it. Add the declared effect there, approve the version and set the run active; only then
+  can others start it. The personal run links the copy under **“Run for everyone”**.
+- **Decline:** **“Decline request”** requires a **reason**; the owner sees it in the notification and in the section
+  “Origin and request”.
+- **Owner:** the owner gets a notification for both decisions and can withdraw the request until then. The personal
+  run stays unchanged. Every step is in the change log of the run.
 
 ### Schedule
 

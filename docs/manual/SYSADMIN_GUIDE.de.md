@@ -103,6 +103,10 @@ Hinweise:
   `assistant_session_id`, `parent_id`, `proposal` und `approved_at`. Neue `.env`-Variablen gibt es nicht. Vorschläge
   des Assistenten, die niemand freigibt, bricht nach 24 Stunden die System-Aufgabe *Abgelaufene Läufe abbrechen* ab; ein
   freigegebener Lauf ist eine Arbeit „Lauf“ wie jeder andere.
+- **Speichern und Antrag (ab 0.16):** Migration 136 ergänzt `process_definitions` um `source_instance_id` (Herkunft
+  aus einem Lauf des Assistenten) und die Spalten des Antrags „für alle“: `request_status`, `request_version`,
+  `request_note`, `requested_at`, `request_reply`, `request_decided_by`, `request_decided_at` und
+  `request_result_id`. Fremdschlüssel werden beim Löschen auf leer gesetzt. Neue `.env`-Variablen gibt es nicht.
 - **Dokumente (PDF):** SAFT erzeugt PDFs mit der Bibliothek tc-lib-pdf (reines PHP, ohne externe Programme). Für
   Logos als PNG oder GIF braucht PHP die Erweiterung `gd`. Briefpapier, Logos und Hausschriften liegen unter
   `storage/app/private/documents` und sind im ZIP von `db:backup` enthalten. Umgewandelte Schriften und verkleinerte Logos legt SAFT unter `storage/framework/cache/pdf-fonts` bzw.

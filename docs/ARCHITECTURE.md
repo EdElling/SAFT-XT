@@ -1124,6 +1124,16 @@ no. n".
     (#199, later). (2) Notifications to the outside do not exist in proposals; the limit for them (PROCESSES.md §11)
     is dropped until then. (3) The assistant may only pause (`process_pause`); resuming, cancelling and undoing are done
     by the person on the instance page.
+    *Addendum P6a.1b* (8 December 2026, EdElling/SAFT-XT-planung#197): **Save for me** is a button of the person on
+    the page of one of their own assistant runs, not a tool of the model and not on the card in the chat (user
+    decision 8 December 2026). `PersonalProcesses::fromInstance()` turns the definition of the instance into a
+    personal run: name and description from the dialog, limit `max_records` required (default: the approved or
+    proposed one), optionally a `preview` block after the selection, parameters “Record” required without a default
+    (the start dialog asks for them), origin in `source_instance_id` and in the change log (`saved_from`). A replaced
+    proposal cannot be saved, from a sequence only the one step; *Own automations* is required. From the personal run
+    the owner makes the **request for everyone** (no. 66), optionally right when saving. B-228
+    (EdElling/SAFT-XT-planung#199) has thereby been absorbed into #197; suggesting parameters when saving remains open
+    (#199, later).
 
 52. **One selection language: the formula condition, pre-filter in the database, post-filter in PHP** (4 December
     2026, B-142, PROCESSES.md question 22, FORMULA_SPEC §16; implemented in P1a). Wherever a **set** of records is
@@ -1274,6 +1284,18 @@ no. n".
     question 24); only the person sees the message per hit, because it can contain values. Counts pass through the
     projector with the threshold (nos. 61, 62). If a turn ends at a limit, its cards are shown below the message
     (addendum to no. 57).
+    *Addendum P6a.1b* (8 December 2026, EdElling/SAFT-XT-planung#197): New card kind **selection**
+    (`Card::selection()`) from the tool `choose_record` (table, condition, question; level 1, the model only learns
+    the count through the projector). The tool ends the turn like a follow-up question (`AgentLoop::ENDS_TURN`). The
+    card shows at most 20 hits (`RecordChoices::LIMIT`) with the same label as the selection “Record” in the start
+    dialog, read with the person's permissions at display time; a choice is only possible on the card the last turn
+    ended with, and only for a hit the card shows now. The choice becomes a message of the person with the opaque
+    reference **`rN`** (`RecordReference`, sequential per session); table and key are kept in `TextBlock::$meta`,
+    which never goes to the provider. **Flowing back as a parameter:** `draft_select` sets a reference as a parameter
+    of the type `record` (`params: [{name, label, ref}]`, at most three), and the condition compares a link field with
+    `param(name)`. The definition contains no key; the binding parameter → reference is kept in the draft and bound
+    when proposing (addendum to no. 65). Deviation: the parameter only compares links (no. 63); the selection language
+    has no “exactly this one record” (comparison with `id`).
 
 54. **The model translates, SAFT executes; what is approved is a frozen object** (4 December 2026, B-051,
     AI_AGENTS.md §5.1 and §9 proposals 1 and 5; already true for the existing assistants, for the agent from A1).
@@ -1527,3 +1549,32 @@ no. n".
     instance. A successful run cannot yet be saved as a definition (“save for me” in P6a.1b,
     EdElling/SAFT-XT-planung#197; “Save as run” B-228, #199). Plugin API 1.19 with the commands `process.status` and
     `process.pause`.
+    *Addendum P6a.1b* (8 December 2026, EdElling/SAFT-XT-planung#197): A proposal may now have parameters after all,
+    but only of the type “Record” from a selection card (addendum to no. 53; the checker refuses others with
+    `proposal_param`). `draft_check` and `propose_process` resolve the references of the draft to keys;
+    `ProcessService::propose()` checks them as in the start dialog and stores them in the instance's `params`, which
+    its page shows with today's label. **Approval checks every bound record again** with the person's permissions; if
+    the person no longer sees it, SAFT refuses with `processes.param_invalid`. A successful run can be saved as a
+    personal run (addendum to no. 51); the instance page then names “Saved as”. Plugin API stays 1.19.
+
+66. **A request turns a personal run into a copy for everyone; no table of its own** (8 December 2026, B-051
+    P6a.1b, EdElling/SAFT-XT-planung#197, PROCESSES.md §11; adds to nos. 49 and 51). The owner of a personal run
+    requests that it applies to everyone (`ProcessRequests::request()`, action “Request for everyone”, or right when
+    saving from an assistant run). The request lives **on the definition**: migration 136 adds to
+    `process_definitions` the columns `request_status` (`open`, `accepted`, `declined`, `withdrawn`),
+    `request_version` (the version in force when requesting, **frozen**), `request_note`, `requested_at`,
+    `request_reply`, `request_decided_by`, `request_decided_at` and `request_result_id`, plus `source_instance_id` for
+    the origin in an assistant run. At most one request per run is open; only a valid version can be requested.
+    Whoever manages the runs of the app learns about it in the bell and decides: **accept** creates a copy of the
+    requested version as a draft for everyone (`PersonalProcesses::copy(…, personal: false, version: …)`, inactive,
+    without effect, like “Copy” from P1b.1); effect and approval follow the existing path (no. 49). **Decline**
+    requires a reason. The owner learns the decision in the bell and can withdraw the request until then. The personal
+    run stays unchanged in every case. Every step is in the change log of the definition (`requested`,
+    `request_withdrawn`, `request_accepted`, `request_declined`). *Why:* A request is a state of a run, not a thing
+    with a life of its own; a table `process_requests` would bring permissions, a list and clean-up for at most one
+    open entry per run, and the history is in the log anyway. The frozen version prevents what the administration is
+    reviewing from changing after the request. A copy instead of a conversion leaves the owner their run and requires
+    the full approval with declared effect for the run for everyone, which a personal run never had. *Consequence:*
+    `ProcessRequests` (request, withdraw, accept, decline), section “Origin and request” on the run's page, filter
+    “Open requests” in the list, notifications via `ProcessNotices` and `Bell` (no. 64). Until the design mode (P6b.2)
+    the administration reviews by hand in the form. Plugin API unchanged at 1.19.

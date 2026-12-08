@@ -68,6 +68,9 @@
    - [Der Assistent hat einen Lauf vorgeschlagen. Was ist schon geändert?](#der-assistent-hat-einen-lauf-vorgeschlagen-was-ist-schon-geändert)
    - [Bei einem Lauf des Assistenten fehlt „Zurücknehmen“.](#bei-einem-lauf-des-assistenten-fehlt-zurücknehmen)
    - [Der Assistent meldet, er habe die Grenze für diese Frage erreicht.](#der-assistent-meldet-er-habe-die-grenze-für-diese-frage-erreicht)
+   - [Auf der Auswahlkarte des Assistenten fehlt der gesuchte Datensatz.](#auf-der-auswahlkarte-des-assistenten-fehlt-der-gesuchte-datensatz)
+   - [Bei einem Lauf des Assistenten fehlt „Für mich speichern“.](#bei-einem-lauf-des-assistenten-fehlt-für-mich-speichern)
+   - [Was geschieht mit meinem Antrag „für alle“?](#was-geschieht-mit-meinem-antrag-für-alle)
 - [Sicherung und Wiederherstellung](#sicherung-und-wiederherstellung)
    - [Beim Speichern meldet SAFT, die App werde gerade gesichert.](#beim-speichern-meldet-saft-die-app-werde-gerade-gesichert)
    - [Wie komme ich nach einem Fehler an einen früheren Stand der Daten?](#wie-komme-ich-nach-einem-fehler-an-einen-früheren-stand-der-daten)
@@ -493,6 +496,32 @@ Siehe [Anwenderhandbuch 4.14](USER_GUIDE.de.md#414-läufe-des-assistenten).
 Für jede Frage darf der Assistent nur eine bestimmte Zahl von Arbeitsschritten machen. Was bis dahin entstanden ist,
 z. B. eine Karte mit einem Vorschlag, steht unter der Meldung. Fragen Sie im selben Gespräch weiter, z. B. „Mach
 weiter“ oder mit einer engeren Frage; der Assistent kennt den bisherigen Verlauf.
+
+### Auf der Auswahlkarte des Assistenten fehlt der gesuchte Datensatz.
+
+- Die Karte zeigt nur Datensätze, die **Sie sehen dürfen**, und höchstens 20. Steht darunter „Es gibt mehr als 20
+  Treffer“, beschreiben Sie dem Assistenten genauer, welchen Sie meinen, z. B. mit dem Namen.
+- **„Nicht gewählt“** steht auf einer Karte, auf der Sie nicht mehr wählen können, weil das Gespräch weitergegangen
+  ist. Bitten Sie den Assistenten, die Auswahl noch einmal zu zeigen.
+
+Siehe [Anwenderhandbuch 4.14](USER_GUIDE.de.md#414-läufe-des-assistenten).
+
+### Bei einem Lauf des Assistenten fehlt „Für mich speichern“.
+
+- Ihnen fehlt in der App das Recht **„Prozesse: eigene Automatisierungen“**; fragen Sie die Administration.
+- Der Lauf wurde **nicht Ihnen** vorgeschlagen: Speichern kann nur die Person, der er gilt.
+- Der Vorschlag ist **ersetzt**: Speichern Sie den neueren aus demselben Gespräch.
+- Eine **Ansicht als Rolle** ist aktiv: Beenden Sie sie zuerst.
+
+Siehe [Anwenderhandbuch 4.15](USER_GUIDE.de.md#415-läufe-speichern-und-für-alle-beantragen).
+
+### Was geschieht mit meinem Antrag „für alle“?
+
+Wer die Läufe der App verwaltet, bekommt eine Mitteilung und prüft Ihren Lauf. Wird der Antrag übernommen, entsteht
+eine Kopie als Lauf für alle, zuerst als inaktiver Entwurf; allen steht sie erst zur Verfügung, wenn die Verwaltung die
+Wirkung ergänzt und sie freigegeben hat. Wird er abgelehnt, steht die Begründung in der Mitteilung und im Abschnitt
+**„Herkunft und Antrag“**. Ihr persönlicher Lauf bleibt in jedem Fall unverändert. Solange niemand entschieden hat,
+ziehen Sie den Antrag mit **„Antrag zurückziehen“** zurück. Siehe [Anwenderhandbuch 4.15](USER_GUIDE.de.md#415-läufe-speichern-und-für-alle-beantragen).
 
 ## Sicherung und Wiederherstellung
 

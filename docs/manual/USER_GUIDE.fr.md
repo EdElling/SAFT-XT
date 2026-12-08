@@ -31,6 +31,7 @@
    - [4.12 Lancer des traitements](#412-lancer-des-traitements)
    - [4.13 Traitements personnels](#413-traitements-personnels)
    - [4.14 Traitements de l’assistant](#414-traitements-de-lassistant)
+   - [4.15 Enregistrer des traitements et les demander pour tous](#415-enregistrer-des-traitements-et-les-demander-pour-tous)
 - [Annexe A – Types de champs](#annexe-a--types-de-champs)
 - [Annexe B – Glossaire](#annexe-b--glossaire)
 
@@ -1036,6 +1037,14 @@ factures ouvertes échues depuis 30 jours ». Il prépare alors un **traitement*
   l’ancienne (*Remplacé*).
 - **Expiration :** Sans approbation, une proposition expire après **24 heures** ; la page indique le moment (« Sans
   approbation, la proposition expire le … »). Ensuite, redemandez à l’assistant.
+- **Choisir un enregistrement :** Si vous pensez à un enregistrement précis, p. ex. « les factures ouvertes du client
+  Müller », l’assistant affiche une **carte de choix** avec jusqu’à 20 enregistrements correspondants, lus avec vos
+  droits. Cliquez sur le bon ; la carte indique ensuite « Choisi : … ». S’il y a plus de résultats, la carte vous
+  demande de décrire plus précisément celui que vous voulez. L’assistant n’apprend pas quel enregistrement vous avez
+  choisi, seulement que vous avez choisi. Dans la proposition, l’enregistrement figure sous **« Paramètres »** avec sa
+  désignation, et la sélection s’y restreint par un champ de liaison (les factures de *ce* client). Lors de
+  l’approbation, SAFT vérifie que vous pouvez encore le voir. Vous ne pouvez choisir que sur la carte qui termine la
+  dernière réponse ; une carte plus ancienne indique « Non choisi ».
 
 **Pendant et après le traitement :** La page montre la progression, les compteurs et le protocole comme pour tout
 traitement ([4.12](#412-lancer-des-traitements)). **« Mettre en pause »** arrête un traitement en cours avant le
@@ -1062,6 +1071,37 @@ Seule la personne à qui l’assistant a proposé le traitement peut l’approuv
 Qui gère les traitements de l’app le voit et peut le mettre en pause ou l’annuler ; en cas d’annulation, vous recevez
 un message. Les propositions d’un modèle d’IA peuvent contenir des erreurs : vérifiez le résumé, l’essai et les
 résultats avant d’approuver.
+
+### 4.15 Enregistrer des traitements et les demander pour tous
+
+Un traitement de l’assistant s’applique une fois. Pour le réutiliser, enregistrez-le comme **traitement personnel**
+([4.13](#413-traitements-personnels)) ; il vous faut pour cela en plus le droit **« Processus: automatisations
+personnelles »** dans l’app. Un traitement personnel utile à tous peut être demandé pour tous.
+
+- **Enregistrer pour moi :** Sur la page d’un de vos traitements de l’assistant, avant ou après l’approbation,
+  **« Enregistrer pour moi »** ouvre un dialogue avec **Nom**, **Description**, **« Enregistrements écrits au
+  maximum »** (par défaut, la limite de ce traitement ; au-delà, le traitement enregistré s’interrompt), **« Montrer les
+  résultats avant l’exécution »** (après le démarrage, le traitement montre d’abord les résultats ; vous confirmez ou
+  désélectionnez) et **« Demander tout de suite pour tous »**. **« Enregistrer »** ouvre le nouveau traitement personnel
+  en modification. Il s’exécute sans l’assistant, avec vos droits ; vous le lancez sous **Automatisation ›
+  Traitements** ou lui donnez un planning. Si la proposition avait un enregistrement choisi, le dialogue de démarrage le
+  demande à chaque fois.
+- **Origine :** La page du traitement de l’assistant indique ensuite **« Enregistré comme »** avec un lien vers le
+  traitement personnel ; celui-ci nomme le traitement de l’assistant dans la section **« Origine et demande »** sous
+  **« Issu de »**. D’une suite, seule l’étape concernée est enregistrée. Une proposition remplacée ne peut pas être
+  enregistrée ; enregistrez la plus récente.
+- **Demander pour tous :** Sur la page d’un de vos traitements personnels, choisissez **« Demander pour tous »**, si
+  vous le souhaitez avec une **« Note aux gestionnaires »**, puis **« Faire la demande »**. C’est la version en vigueur
+  qui est demandée ; si vous modifiez le traitement ensuite, la demande n’est pas concernée. Qui gère les traitements de
+  l’app en est informé dans la cloche. Une seule demande par traitement peut être ouverte ; la liste indique alors
+  « Demande ouverte » à côté du traitement. Avec **« Retirer la demande »**, vous la retirez tant que personne n’a
+  décidé.
+- **État de la demande :** La section **« Origine et demande »** montre l’état (*Ouverte*, *Acceptée*, *Refusée*,
+  *Retirée*), quand quelle version a été demandée, votre note et qui a décidé quand.
+- **Décision :** Si la demande est **acceptée**, les gestionnaires créent une copie comme **traitement pour tous**, y
+  complètent l’effet et l’approuvent ; la section la relie sous **« Traitement pour tous »**. Si elle est **refusée**,
+  le **motif** figure dans la section. Dans les deux cas, vous recevez un message dans la cloche. Votre traitement
+  personnel reste tel quel dans tous les cas.
 
 ---
 

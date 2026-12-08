@@ -1544,6 +1544,41 @@ Plugins do not start runs yet; a command `process.start` comes with a later stag
   `ProcessInstanceCommandsTest.php`, `tests/Feature/Ai/DataAssistantRunTest.php`, in the browser LAU-15 to LAU-20 in
   `tests/Browser/ProcessRunsTest.php`.
 
+**Assistant · Data: selection card, save for me, request (B-051 P6a.1b, nos. 51, 53, 65, 66).**
+
+- **Selection card:** the tool `App\Ai\Tools\ChooseRecordTool` (`choose_record`: `table`, `where`, `question`;
+  level 1) counts via `record.count`, returns `Card::selection()` and ends the turn (`AgentLoop::ENDS_TURN` next to
+  `ask_user`). `App\Ai\RecordChoices` reads the rows of the card (at most `LIMIT` = 20) via `record.search` as the
+  signed-in person, labelled as in the start dialog; none of it goes to the model.
+  `DataAssistant::choose($user, $session, $card, $key)` only accepts a choice on the card the last turn ended with
+  (`openSelection()`), and only a hit the card shows now; Livewire method `AssistantChat::choose()`, view
+  `livewire.partials.assistant-selection-card`.
+- **Reference:** the choice becomes a message of the person with a `TextBlock` whose `$meta['choice']` holds card,
+  reference, table and key. Like `ToolResultBlock::$meta`, `TextBlock::$meta` never goes to the provider; the model
+  only reads the text with the reference `r1`, `r2`, … `App\Ai\Tools\RecordReference` collects the choices of the
+  session (`choices()`), resolves a reference (`resolve()`, otherwise `assistant.record_unknown`) and assigns the next
+  one (`next()`).
+- **Flowing back:** `draft_select` takes `params: [{name, label, ref}]` (at most three) and sets one parameter `record`
+  per entry with the table of the choice; `RunProposal::store()` keeps the binding parameter → reference in the draft
+  (`bindings`), the definition contains no key. `draft_check` and `propose_process` resolve the bindings with
+  `RunProposal::boundParams()`; `ProcessService::propose(…, $params)` checks them as in the start dialog, `approve()`
+  checks them again (`processes.param_invalid`). In proposal mode the checker only allows parameters of the type
+  `record` (`proposal_param`).
+- **Save for me:** `PersonalProcesses::fromInstance($instance, $user, $name, $description, $maxRecords, $preview)`
+  builds the definition with `fromProposal()` (limit, parameters required, optionally a `preview` block with the ID
+  `PersonalProcesses::PREVIEW_ID` after the selection), creates the personal run, sets `source_instance_id` and logs
+  `saved_from`. Interface: `SaveForMeAction` on `ViewProcessInstance` (`?action=save_for_me` opens it directly),
+  display “Saved as”.
+- **Request:** `App\Processes\ProcessRequests` with `request()`, `withdraw()`, `accept()` (copy of the requested
+  version via `PersonalProcesses::copy(…, personal: false, version: …)`) and `decline()` (reason required,
+  `FieldRuleException` on `reply`); `canDecide()` means managing the app's runs. Text at most `MAX_TEXT` = 2000
+  characters. States as constants `ProcessDefinition::REQUEST_*`, `hasOpenRequest()`; notifications via
+  `ProcessNotices::requested()` and `requestDecided()`. Interface: `ProcessRequestActions` (view and edit pages),
+  `ProcessRequestSection` (“Origin and request”), filter `requests` in `ProcessDefinitionsTable`. Migration 136.
+- **Plugin API:** unchanged at 1.19; none of the new classes is in the `ApiManifest`.
+- **Tests:** `tests/Feature/Ai/DataAssistantChoiceTest.php`, `tests/Feature/Processes/AssistantSaveRequestTest.php`,
+  `AssistantSaveRequestPageTest.php`, in the browser LAU-21 to LAU-27 in `tests/Browser/ProcessRunsTest.php`.
+
 ## Appendix A – Step-by-step guides
 
 Chapters 1–18 describe each building block on its own. This appendix takes the nine most common tasks from an empty
