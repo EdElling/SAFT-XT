@@ -98,6 +98,10 @@ Notes:
   `PROCESS_SET_MAX` (default 200, table above). Collection files of runs (PDF or ZIP of all documents of a step) are
   stored under `storage/app/private/processes/<instance>`; the system task *Clean up jobs* deletes the folders of
   finished instances after the same number of days as the jobs, folders without an instance right away.
+- **Runs of the assistant (from 0.16):** Migration 135 adds the columns `definition`, `assistant_session_id`,
+  `parent_id`, `proposal` and `approved_at` to `process_instances`. There are no new `.env` variables. Proposals of the
+  assistant that nobody approves are cancelled after 24 hours by the system task *Cancel expired runs*; an approved run
+  is a job “Run” like any other.
 - **Documents (PDF):** SAFT generates PDFs with the library tc-lib-pdf (pure PHP, no external programs). For logos
   as PNG or GIF, PHP needs the extension `gd`. Letterheads, logos and house fonts are stored under
   `storage/app/private/documents` and are included in the ZIP of `db:backup`. SAFT stores converted fonts and reduced logos under `storage/framework/cache/pdf-fonts` and `pdf-logos`; they

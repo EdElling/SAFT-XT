@@ -58,7 +58,7 @@ A plugin is an ordinary **Composer package** with a plugin class and a service p
 | Kinds of scheduled tasks | classes implementing `App\Tasks\TaskType` |
 
 **What is guaranteed:** the programming interface for plugins (plugin API) has its **own version number**,
-independent of SAFT – currently **1.18**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
+independent of SAFT – currently **1.19**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, all classes under `App\Plugins\Api` (except
 `ApiManifest`), the test base `App\Plugins\Testing\PluginTestCase`, for kinds of scheduled tasks
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` and `App\Tasks\TaskSkipped`, for kinds of jobs `App\Work\WorkType`,
@@ -614,6 +614,14 @@ $trial = Saft::command('record.update', ['table' => 'rechnungen', 'id' => 7, 'va
 Saft::command('notify', ['to' => ['role' => 'Buchhaltung'], 'title' => ['de' => 'Mahnlauf fertig', 'en' => 'Dunning run done']]);
 ```
 
+Commands for runs (since API 1.19) address an instance by its identifier (UUID); whoever may not see or control it
+gets the same answer as for an unknown one (`commands.unknown_instance`):
+
+| Command | Input | Output |
+|---|---|---|
+| `process.status` | `instance` | `table`, `status`, `hits`, `processed`, `failed`, `skipped`, `errors` (per error `code`, `field`, `count`; never values or messages) |
+| `process.pause` | `instance` | `status` – pauses a running instance before the next hit (permission as for cancelling); if it is not running, `processes.not_running` |
+
 Errors: unknown command `InvalidArgumentException`, missing permission `AuthorizationException`, otherwise
 `BusinessRuleException` with a code (`commands.invalid_input`, `commands.invalid_selection`, `commands.unknown_table`,
 `commands.unknown_field`, `commands.selection_not_translatable`, `commands.record_not_found`, `commands.no_trash`,
@@ -1138,7 +1146,7 @@ other entry.
 
 ## 18. API versions and change log
 
-The plugin API has its own version number **major.minor** (currently **1.18**). It is set in `config/saft.php`
+The plugin API has its own version number **major.minor** (currently **1.19**). It is set in `config/saft.php`
 (`api_versions`) and shown under **Documentation › About SAFT XT** and on the **Plugins** page.
 
 | Change | Version | Effect on plugins |
@@ -1167,6 +1175,7 @@ the guaranteed classes; `php artisan saft:plugins --check` checks this.
 | API | SAFT | Changes |
 |---|---|---|
 | **1.15** | 0.15.0 | **Commands** (B-142 P1a.1, no. 47): `Saft::command()` runs a command of the command catalogue as the signed-in person; reading commands `record.search`, `record.get`, `record.count`, `record.statistics` with a selection as a formula condition (chapter 9) |
+| **1.19** | 0.16.0 | **Commands for runs** (B-051 P6a.1a, no. 47, 65): `process.status` (state, counts, errors as code) and `process.pause` (pause a running instance) via `Saft::command()` (chapter 9) |
 | **1.18** | 0.16.0 | **Commands on sets and documents** (B-142 P1b.2, no. 47, 52, 63): `record.update_where` and `document.generate` via `Saft::command()`; conditions may compare a link with a fixed key (`kunde = 7`) (chapter 9) |
 | **1.17** | 0.15.0 | **Personal data and model view** (B-051 A1b, B-215, no. 53, 62): `DataTable::isPersonal()` – the table is marked as personal data; a plugin that passes numbers to an AI model then reduces small counts and passes on no field values. Output schemas of commands know `x-count` (count of records) and `x-field-value` (value of a field); `record.count`, `record.search` and `record.statistics` also return `table` and `reads` (further tables the condition reads) |
 | **1.16** | 0.15.0 | **Writing commands** (B-142 P1a.2, no. 47, 49): `record.create`, `record.update`, `record.delete`, `record.restore` and `notify` through `Saft::command()`; new optional parameter `trial` for the trial run (chapter 9) |
@@ -1464,13 +1473,17 @@ Plugins do not start runs yet; a command `process.start` comes with a later stag
 
 - **Message model** in `App\Ai\Agent`: `AgentMessage` with blocks (`TextBlock`, `ToolUseBlock`, `ToolResultBlock`,
   `DocumentBlock`, `ImageBlock`), `ToolDefinition`, `AgentReply` (stop reason, usage). The interface
-  `AgentClient::turn($system, $tools, $messages)` is provider-neutral; `AnthropicAgentClient` translates (own keys
-  `x-…` in the schema are removed, the last tool gets the cache point). In tests `Tests\Fakes\FakeAgentClient`
+  `AgentClient::turn($system, $tools, $messages, $answer)` is provider-neutral; `AnthropicAgentClient` translates (own
+  keys `x-…` in the schema are removed, the last tool gets the cache point). With `$answer = true` the model must answer
+  and may not call a tool (in the Anthropic client `tool_choice: none`); the tools are still sent, because the history
+  contains calls and the cache needs them. In tests `Tests\Fakes\FakeAgentClient`
   replaces the provider (`text()`, `tool()`, `fail()`, recorded `calls`).
 - **Session and turn:** `AssistantSession` (person, app, mode, context, usage) with `AssistantMessage` (blocks in JSON,
   kind `answer`, `question`, `error`). Every question starts the work `AssistantTurnWork` (`assistant_turn`); a step is
   one model call with the tools after it (`AgentLoop::step`). Limits in `config/ai.php` under `agent`
-  (`max_model_calls`, `max_tool_calls`, `history_turns`).
+  (`max_model_calls` 12, `max_tool_calls` 20, `history_turns`); the last allowed model call is made with
+  `$answer = true`. If a turn still ends at a limit, `DataAssistant` appends the cards of the turn to the error message
+  (`assistant_chat.errors.limit`).
 - **Profile and tools:** `AgentMode` (today only `data`, permission `assistant.data` per app), `DataProfile`
   (instructions, app description and app manual, highest data level). `ToolRegistry` selects the tools by mode and
   data level: `schema`, `pages`, `validate`, `ask_user`. A tool (`AgentTool`) takes a JSON schema as input; SAFT checks
@@ -1503,6 +1516,33 @@ Plugins do not start runs yet; a command `process.start` comes with a later stag
 - **Tests:** reference queries in `tests/Feature/Ai/DataAssistantReferenceTest.php` (`FakeAgentClient::tool()` and
   `results()`), projector in `tests/Feature/Commands/ModelViewTest.php`, marker in
   `tests/Feature/DynamicData/PersonalTablesTest.php`.
+
+**Assistant · Data: proposing runs (B-051 P6a.1a, no. 51, 54, 65).**
+
+- **Draft in steps:** `App\Ai\Proposals\RunProposal` (proposal type “run”) keeps the draft in
+  `assistant_sessions.draft`: a selection (`select` “auswahl”) and a `foreach` block (“je_treffer”). The tools
+  `draft_select` (name, table, condition; counts via `record.count`), `draft_step` (set, replace or remove a step per
+  hit) and `draft_check` (check and trial run) answer with the check result with path and code; `propose_process`
+  creates the proposal, with `after` as the next step after a finished run of the session. `process_status` and
+  `process_pause` call the commands of the same name. The model addresses a run only by the identifier of its card
+  (`c1`, …), resolved by `RunReference`; it never sees the UUID.
+- **Contract:** `ProposalType::propose()` (formerly `apply()`) creates the proposal and returns the card; it applies
+  nothing, execution only follows approval.
+- **Engine:** `ProcessService::propose($user, $appId, $document, $session, $after)` checks with
+  `ProcessValidator::validate(…, proposal: true)`, freezes the hits, makes a trial run via `ProcessTrial` (at most
+  `ProcessTrial::SAMPLE` = 20 hits, rolled back) and suggests `limits.max_records`.
+  `approve($instance, $user, $limits, $deselected, $confirmed)` requires the confirmation of every sensitive step
+  (`ProcessService::RISKY`: `record.delete`, `record.update_where`), `reject()` discards, `pause()` pauses.
+  Migration 135 adds `definition`, `assistant_session_id`, `parent_id`, `proposal` and `approved_at` to
+  `process_instances`; states `proposed`, `rejected`, `replaced`, origin `assistant`. `ProcessInstance::head()` is the
+  first run of a sequence, whose identifier `assistant:<uuid>` all members share.
+- **Permissions:** `ProcessInstancePolicy` – control (`update`) only the person, undo (`undo`) only on the first run,
+  pause and cancel (`cancel`) also the management.
+- **Interface:** approval, discarding and pausing in `ProcessInstanceMonitor`, list `ListAssistantRuns` with the trait
+  `RunListTabs`, card `livewire.partials.assistant-card`.
+- **Tests:** `tests/Feature/Processes/AssistantProposalTest.php`, `AssistantProposalPageTest.php`,
+  `ProcessInstanceCommandsTest.php`, `tests/Feature/Ai/DataAssistantRunTest.php`, in the browser LAU-15 to LAU-20 in
+  `tests/Browser/ProcessRunsTest.php`.
 
 ## Appendix A – Step-by-step guides
 

@@ -65,6 +65,9 @@
    - [Pourquoi ne puis-je pas lancer le traitement ?](#pourquoi-ne-puis-je-pas-lancer-le-traitement-)
    - [Dans l’aperçu d’un traitement, un résultat ne peut pas être désélectionné.](#dans-laperçu-dun-traitement-un-résultat-ne-peut-pas-être-désélectionné)
    - [Un traitement ne touche pas un enregistrement attendu.](#un-traitement-ne-touche-pas-un-enregistrement-attendu)
+   - [L’assistant a proposé un traitement. Qu’est-ce qui est déjà modifié ?](#lassistant-a-proposé-un-traitement-quest-ce-qui-est-déjà-modifié-)
+   - [Un traitement de l’assistant n’a pas « Révoquer le traitement ».](#un-traitement-de-lassistant-na-pas--révoquer-le-traitement-)
+   - [L’assistant indique avoir atteint la limite pour cette question.](#lassistant-indique-avoir-atteint-la-limite-pour-cette-question)
 - [Sauvegarde et restauration](#sauvegarde-et-restauration)
    - [Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.](#lors-de-lenregistrement-saft-indique-que-lapp-est-en-cours-de-sauvegarde)
    - [Comment retrouver un état antérieur des données après une erreur ?](#comment-retrouver-un-état-antérieur-des-données-après-une-erreur-)
@@ -481,6 +484,28 @@ Voir [manuel d’utilisation 4.13](USER_GUIDE.fr.md#413-traitements-personnels).
 Si un traitement a un aperçu, il attend une confirmation même lorsqu’il démarre selon le planning ; le message « Le
 traitement … attend la confirmation de l’aperçu » mène à sa page. Pour qu’il s’exécute sans confirmation, son JSON
 indique `"schedule": { "preview": "skip" }`. Voir [manuel d’administration, chapitre 17](ADMIN_GUIDE.fr.md#17-traitements-automatisation).
+
+### L’assistant a proposé un traitement. Qu’est-ce qui est déjà modifié ?
+
+Rien. Une proposition ne modifie quelque chose qu’une fois approuvée sur sa page avec **« Approuver et exécuter »** ;
+l’essai qui y figure n’enregistre rien. Vous l’ouvrez avec **« Examiner et approuver »** sur la carte dans le chat ou
+sous **Automatisation › Traitements** dans l’onglet **« Traitements de l’assistant »**. Sans approbation, elle expire
+après 24 heures ; **« Rejeter »** y met fin immédiatement. Voir [guide utilisateur 4.14](USER_GUIDE.fr.md#414-traitements-de-lassistant).
+
+### Un traitement de l’assistant n’a pas « Révoquer le traitement ».
+
+- Le traitement est une **étape ultérieure d’une suite** : seule la suite entière est révoquée, sur le premier
+  traitement. La page affiche pour cela **« Vers le premier traitement de la suite »**.
+- Le traitement est **encore en cours** ou en pause : annulez-le d’abord.
+- Vous n’êtes **pas la personne** à qui l’assistant a proposé le traitement : seule elle peut le révoquer.
+
+Voir [guide utilisateur 4.14](USER_GUIDE.fr.md#414-traitements-de-lassistant).
+
+### L’assistant indique avoir atteint la limite pour cette question.
+
+Pour chaque question, l’assistant ne peut effectuer qu’un certain nombre d’étapes de travail. Ce qui a été produit
+jusque-là, p. ex. une carte avec une proposition, figure sous le message. Continuez dans la même conversation, p. ex.
+« Continue » ou avec une question plus précise ; l’assistant connaît la conversation jusqu’ici.
 
 ## Sauvegarde et restauration
 

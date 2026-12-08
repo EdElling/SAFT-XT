@@ -29,6 +29,8 @@
    - [4.10 Creare documenti](#410-creare-documenti)
    - [4.11 Modificare più record (modifica multipla)](#411-modificare-più-record-modifica-multipla)
    - [4.12 Avviare elaborazioni](#412-avviare-elaborazioni)
+   - [4.13 Elaborazioni personali](#413-elaborazioni-personali)
+   - [4.14 Elaborazioni dell’assistente](#414-elaborazioni-dellassistente)
 - [Allegato A – Tipi di campo](#allegato-a--tipi-di-campo)
 - [Allegato B – Glossario](#allegato-b--glossario)
 
@@ -163,10 +165,13 @@ dispositivi altrui o condivisi.
   link alle pagine corrispondenti o una domanda con pulsanti di risposta. Sopra la risposta vedi che cosa ha consultato.
   Conta anche i record e determina indicatori, p. es. «Quante fatture aperte hanno più di 30 giorni?», e mostra il
   risultato come **scheda** con il numero e il pulsante **Apri nella vista dati**, che apre l’elenco già filtrato. Non
-  vede i record stessi e non modifica nulla. Per le tabelle con dati personali indica i piccoli conteggi solo in modo
+  vede i record stessi. Modifica dati solo tramite un’**elaborazione** che ti propone e che approvi
+  ([4.14](#414-elaborazioni-dellassistente)). Per le tabelle con dati personali indica i piccoli conteggi solo in modo
   approssimativo («meno di 5»); il numero esatto è sulla scheda. Le sessioni precedenti si riaprono sotto **Sessioni**;
   appartengono all’app in cui le hai iniziate. Se una sessione è diventata molto lunga, l’assistente ti chiede di
-  iniziare una nuova conversazione.
+  iniziare una nuova conversazione. Per ogni domanda l’assistente ha un limite di passi di lavoro; se lo raggiunge, la
+  chat mostra un messaggio e sotto ciò che è stato prodotto fin lì (p. es. schede). Continua allora nella stessa
+  conversazione.
 - La **dashboard** è la pagina iniziale. I riquadri (widget) sono disposti su due colonne che crescono verso il basso
   in modo indipendente; i riquadri larghi seguono sotto, a tutta larghezza. Quali riquadri vedete lo stabilisce
   l’amministrazione tramite il vostro ruolo; possono aggiungersi riquadri dei plugin, p. es. *Magazzino: scorta minima* – portano sotto l’etichetta «Plugin: …», come le pagine dei plugin sotto il titolo; i riquadri di un plugin compaiono solo nell’app a cui appartiene. Potete **disporli** voi stessi: **«Personalizza dashboard»** (in alto a
@@ -956,6 +961,55 @@ ciò che potete vedere e modificare voi stessi. Per questo non richiede approvaz
   ma non modificarla né avviarla; ricevete allora un messaggio con il nome della persona. Un’elaborazione disattivata
   non si avvia nemmeno secondo la pianificazione; la sua pianificazione è sospesa. Riattivatela in «Modifica» con
   **«Attiva»** e riattivate la pianificazione nella finestra **«Pianificazione»**.
+
+### 4.14 Elaborazioni dell’assistente
+
+Nella scheda **Assistente · Dati** ([capitolo 3](#3-interfaccia-e-dashboard)) potete chiedere all’assistente di
+modificare molti record in una volta, ad es. «Aumenta di 1 il livello di sollecito di tutte le fatture aperte scadute
+da 30 giorni». Prepara allora un’**elaborazione** e ve la presenta come **proposta**. Finché non la approvate, nulla è
+modificato.
+
+- **Scheda nella chat:** La proposta appare come scheda con il suo stato (*Proposto*, più tardi ad es. *In corso* o
+  *Concluso*) e il link **«Esamina e approva»**, dopo l’approvazione **«Apri elaborazione»**. La scheda mostra sempre lo
+  stato attuale, anche in una conversazione meno recente.
+- **Esaminare:** La pagina della proposta spiega a parole cosa fa l’elaborazione (come «Cosa fa questa elaborazione»
+  in [4.12](#412-avviare-elaborazioni)), il risultato di una **prova** con al massimo 20 risultati (senza errore, con
+  errore e relativo motivo, record interessati; non è stato salvato nulla) e i **risultati**. Togliete la spunta ai
+  risultati da non elaborare.
+- **Approvare:** La sezione **«Approvazione»** contiene **«Modificare al massimo questo numero di record»**, proposto in
+  base alla prova; raggiunto il numero, l’elaborazione si mette in pausa. Se l’elaborazione elimina record o modifica
+  tutti i record che soddisfano una condizione, ciascuno di questi passi compare con una casella sotto **«Passi
+  delicati, confermarli uno per uno»**; se ne manca una, SAFT rifiuta l’approvazione con un messaggio. **«Approva ed
+  esegui»** avvia l’elaborazione in background. Lavora **a vostro nome**, con i vostri diritti e diritti sulle righe.
+- **Scartare:** **«Scarta»** termina la proposta dopo una conferma; resta nell’elenco come *Rifiutato*. Se chiedete
+  all’assistente una modifica nella stessa conversazione, la sua nuova proposta sostituisce la vecchia (*Sostituito*).
+- **Scadenza:** Senza approvazione una proposta scade dopo **24 ore**; la pagina indica il momento («Senza approvazione
+  la proposta scade il …»). Dopo, chiedete di nuovo all’assistente.
+
+**Durante e dopo l’elaborazione:** La pagina mostra avanzamento, contatori e protocollo come per ogni elaborazione
+([4.12](#412-avviare-elaborazioni)). **«Metti in pausa»** ferma un’elaborazione in corso prima del risultato
+successivo, **«Riprendi»** la continua, **«Interrompi»** la termina; ciò che è elaborato resta elaborato. La pausa
+esiste per ogni elaborazione in corso, anche per quelle di 4.12. Nella conversazione potete chiedere all’assistente di
+mettere in pausa l’elaborazione; riprendere, interrompere e revocare spetta a voi. «Origine» indica *Assistente*,
+«Approvata» il momento dell’approvazione, e la **cronologia** di un record modificato «(assistente)».
+
+**Passo dopo passo:** Dopo un’elaborazione conclusa l’assistente può proporre un passo successivo nella stessa
+conversazione, ad es. «e ora una tassa di 5 franchi sulle fatture sollecitate». Anch’esso richiede la vostra
+approvazione, possibile solo quando il precedente è terminato. Tutti i passi formano una **sequenza**: **«Revoca
+elaborazione»** esiste solo sulla prima elaborazione della sequenza e revoca tutti i suoi passi insieme;
+un’elaborazione successiva mostra invece **«Alla prima elaborazione della sequenza»**.
+
+**Trovare le elaborazioni dell’assistente:** In **Automazione › Elaborazioni** ci sono le schede **«Elaborazioni»** e
+**«Elaborazioni dell’assistente»**. La seconda appare non appena esistono elaborazioni di questo tipo per voi e indica
+con un numero quante proposte attendono la vostra approvazione (ad es. «1 proposta»). Lì filtrate per app; un clic su
+una riga apre l’elaborazione, e **«Elaborazioni dell’assistente»** sulla sua pagina riporta all’elenco. Vedete la voce
+di menu «Elaborazioni» anche se non potete avviare altre elaborazioni, purché abbiate elaborazioni dell’assistente
+vostre.
+
+Solo la persona a cui l’assistente ha proposto l’elaborazione può approvarla, scartarla, riprenderla e revocarla. Chi
+gestisce le elaborazioni dell’app la vede e può metterla in pausa o interromperla; in caso di interruzione ricevete un
+messaggio. Le proposte di un modello di IA possono contenere errori: verificate riepilogo, prova e risultati prima di
+approvare.
 
 ---
 

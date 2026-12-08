@@ -65,6 +65,9 @@
    - [Perché non posso avviare l’elaborazione?](#perché-non-posso-avviare-lelaborazione)
    - [Nell’anteprima di un’elaborazione non posso deselezionare un risultato.](#nellanteprima-di-unelaborazione-non-posso-deselezionare-un-risultato)
    - [Un’elaborazione non trova un record che mi aspettavo.](#unelaborazione-non-trova-un-record-che-mi-aspettavo)
+   - [L’assistente ha proposto un’elaborazione. Cosa è già stato modificato?](#lassistente-ha-proposto-unelaborazione-cosa-è-già-stato-modificato)
+   - [In un’elaborazione dell’assistente manca «Revoca elaborazione».](#in-unelaborazione-dellassistente-manca-revoca-elaborazione)
+   - [L’assistente dice di aver raggiunto il limite per questa domanda.](#lassistente-dice-di-aver-raggiunto-il-limite-per-questa-domanda)
 - [Backup e ripristino](#backup-e-ripristino)
    - [Al salvataggio SAFT segnala che è in corso il backup dell’app.](#al-salvataggio-saft-segnala-che-è-in-corso-il-backup-dellapp)
    - [Come recupero uno stato precedente dei dati dopo un errore?](#come-recupero-uno-stato-precedente-dei-dati-dopo-un-errore)
@@ -467,6 +470,28 @@ Vedere [manuale d’uso 4.13](USER_GUIDE.it.md#413-elaborazioni-personali).
 Se un’elaborazione ha un’anteprima, attende una conferma anche quando si avvia secondo la pianificazione; il messaggio
 «L’elaborazione … attende la conferma dell’anteprima» porta alla sua pagina. Per proseguire senza conferma, il suo JSON
 indica `"schedule": { "preview": "skip" }`. Vedere [manuale di amministrazione, capitolo 17](ADMIN_GUIDE.it.md#17-elaborazioni-automazione).
+
+### L’assistente ha proposto un’elaborazione. Cosa è già stato modificato?
+
+Nulla. Una proposta modifica qualcosa solo quando la approvate sulla sua pagina con **«Approva ed esegui»**; la prova
+che vi figura non salva nulla. La aprite con **«Esamina e approva»** sulla scheda nella chat oppure in **Automazione ›
+Elaborazioni** nella scheda **«Elaborazioni dell’assistente»**. Se non la approvate, scade dopo 24 ore; **«Scarta»** la
+termina subito. Vedere [manuale utente 4.14](USER_GUIDE.it.md#414-elaborazioni-dellassistente).
+
+### In un’elaborazione dell’assistente manca «Revoca elaborazione».
+
+- L’elaborazione è un **passo successivo di una sequenza**: si revoca solo l’intera sequenza, sulla prima
+  elaborazione. Per questo la pagina mostra **«Alla prima elaborazione della sequenza»**.
+- L’elaborazione è **ancora in corso** o in pausa: interrompetela prima.
+- Non siete **la persona** a cui l’assistente ha proposto l’elaborazione: solo lei la revoca.
+
+Vedere [manuale utente 4.14](USER_GUIDE.it.md#414-elaborazioni-dellassistente).
+
+### L’assistente dice di aver raggiunto il limite per questa domanda.
+
+Per ogni domanda l’assistente può fare solo un certo numero di passi di lavoro. Ciò che è stato prodotto fin lì, ad es.
+una scheda con una proposta, figura sotto il messaggio. Continuate nella stessa conversazione, ad es. «Continua» o con
+una domanda più precisa; l’assistente conosce la conversazione finora.
 
 ## Backup e ripristino
 

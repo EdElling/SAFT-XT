@@ -1423,7 +1423,7 @@ in the editor or form, is checked there and only takes effect with **Save** or *
 | **Tables** | Table designer: "Describe the table" when creating, **Adjust with AI** for existing tables | AI assistant: Table designer | New table with app (named in the text, otherwise the chosen one; if both are open, it asks), menu group of that app, icon, fields, types (including file fields with kinds, size and number), choices, relations to existing tables, computed fields with a formula (within the same record, e.g. `round(quantity * price, 2)`), field rules (minimum/maximum, length, e-mail, URL) and labels in all four languages. For existing tables as a conversation (dialog with history; questions and notes appear there, a further request refines the proposal, **Apply** carries it out, **Start over** clears the history): new fields – also computed ones with conditions and totals across child tables, e.g. "number of lines above 2 pieces" = `sum(lines.quantity > 2)`, and with result *Date* or *Date and time*, e.g. "Due on" = `add_days(invoice_date, 30)`, "First lesson" = `min(lessons.date)` or "Course length in days" = `days_between(start, end) + 1` (shown as "Computed, Date" in the preview; it does not propose `today()` and `now()` for computed fields, "overdue" belongs in a report); every formula is checked like by hand before it is proposed, including whether it fits the result type –, a different icon on request, labels, required/unique/searchable/sortable, further choices, display fields of relations, setting or removing field rules and new table rules (e.g. “delivery date not before order date”). A rule on the same two fields replaces the existing one; contradictory or unfulfillable rules are not proposed – the assistant explains why. Changing types, renaming, deleting, changing or removing existing rules and own rule messages stay manual. The assistant proposes **field descriptions** for new fields where the label does not speak for itself, and adds or changes them for existing fields on request ("Describe the fields") – in the language you write in; the other languages show this text until you add them by hand |
 | **Document templates** | Create or edit a document template, field “Describe the template” | AI assistant: Documents (app permission) | Write or, on request, change recipient, content (HTML with placeholders) and file name, when creating also the name; uses only fields of the base table, its relations and child tables and never calculates itself (totals come from computed fields); asks questions. Never the letterhead (see [chapter 16](#16-documents)) |
 | **Help** | **?** button in the header; **Documentation** › tab **AI assistant** | AI assistant: Help | Answers questions about using SAFT from the manuals the person may see, with references to the sections; proposes nothing and changes nothing |
-| **Assistant · Data** | **?** button in the header, tab **Assistant · Data** | AI assistant: work with data (app permission) | Answers questions about the data of the current app from the data model and the menu, checks conditions and formulas, counts records and determines figures, shows numbers as cards with a link into the filtered data view, gives guides with links to pages; changes nothing, only the person sees records (section *Assistant · Data* below) |
+| **Assistant · Data** | **?** button in the header, tab **Assistant · Data** | AI assistant: work with data (app permission) | Answers questions about the data of the current app from the data model and the menu, checks conditions and formulas, counts records and determines figures, shows numbers as cards with a link into the filtered data view, gives guides with links to pages; proposes runs that change something only after the person approves them ([chapter 17](#assistant-runs)); only the person sees records (section *Assistant · Data* below) |
 
 ### Setup
 
@@ -1473,7 +1473,8 @@ in the editor or form, is checked there and only takes effect with **Save** or *
   and the labels of the person's menu entries, the result of checked conditions (valid or error text) and **counts and
   figures** (count, filled, distinct values, smallest and largest value for numbers and dates, with *Send the values of
   selection fields* also the distribution); for personal-data tables only reduced (see
-  [Assistant · Data](#assistant--data)).
+  [Assistant · Data](#assistant--data)). When proposing a run, additionally the check result of the draft, the numbers
+  from counting and the trial run, and errors as code with field and count, never values.
 - **Never transmitted** are records, report results, user data or credentials.
 - Above the input field people see which provider receives their description.
 - The contract with the provider (data processing agreement, storage location) is the organisation's responsibility;
@@ -1533,9 +1534,11 @@ the permission *AI assistant: work with data* in the current app.
   answers with an explanation, a **guide** in steps with links to pages of their menu, or a **question** with suggested answers as
   buttons. Above the answer it lists the steps it took (e.g. “Read the data model”, “Checked a condition (2×)”). SAFT
   removes links to pages that do not exist or that the person does not see, and links to the outside.
-- **What it cannot do:** it changes nothing and sees no records (rows, names, texts). Figures exist only for
-  conditions that can be filtered entirely in the database. Proposing runs follows with a later version. The Help tab
-  answers questions about using SAFT.
+- **What it cannot do:** it changes nothing by itself and sees no records (rows, names, texts). Figures exist only for
+  conditions that can be filtered entirely in the database. The Help tab answers questions about using SAFT.
+- **Proposing runs:** if the person asks it to change many records, it puts together a run and presents it as a
+  proposal; changes happen only after the person approves it. It may pause running runs from the conversation;
+  everything else is decided by the person (see [Assistant runs](#assistant-runs)).
 - **Cards:** numbers appear in the answer as a card with the exact number and the button **Open in the data view**,
   which opens the list with the condition as a filter. If the condition cannot be opened as a filter (because part of
   it is checked in PHP) or the person may no longer see the table, the card shows a note instead of the button. In an
@@ -1550,8 +1553,9 @@ the permission *AI assistant: work with data* in the current app.
   starts a new session.
 - **Flow:** every question is a turn that runs as the work **Assistant answers** (visible under **Work**). The model
   calls tools; SAFT checks every input and runs the tool with the permissions of the person until there is an answer.
-  A turn makes at most 8 requests to the model and 20 tool calls; beyond that it ends with a message. The daily limit
-  counts a turn as one request.
+  A turn makes at most 12 requests to the model and 20 tool calls; in the last request the model must answer and may
+  not call a tool. If the turn still ends at a limit, the chat shows a message and below it the cards produced up to
+  then; the person continues asking in the same conversation. The daily limit counts a turn as one request.
 - **Sessions** belong to the person and the app in which they were started; they can be reopened, continued and
   deleted under **Sessions**. The system task **Clean up help conversations and assistant sessions** deletes them with
   the same period as the help conversations.
@@ -2441,6 +2445,34 @@ Whoever has **Processes: manage** sees the app's personal runs (list with “Per
 protocol), may **cancel** and **switch them off** – the owner then gets a notification – and **copy** them: as a draft
 for everyone (needs effect and approval) or as their own personal run. Only the owner may change, start, confirm and
 undo. A copy is inactive, without schedule and instances; the change log names its origin.
+
+### Assistant runs
+
+With the app permission **AI assistant: work with data**, the [Assistant · Data](#assistant--data) puts together runs
+in the conversation ([User guide 4.14](USER_GUIDE.md#414-assistant-runs)). Such a run has no definition in the list of
+runs: it is a single instance that carries its definition itself, and it is listed under **Automation › Runs** in the
+tab **“Assistant runs”**.
+
+- **Proposal:** the assistant sets the definition step by step (selection, steps per hit). SAFT checks every step as
+  for a personal run (no effect, notifications only to the person) and additionally requires: the definition starts
+  with the selection and has no parameters, no schedule, no preview and no limits – the limits are set by SAFT. When
+  proposing, SAFT freezes the hits and makes a trial run over at most 20 hits, which is rolled back. The instance is
+  then *Proposed*.
+- **Approval:** only the person may approve. The limit `max_records` is mandatory, suggested from the trial run and
+  extrapolated to all hits; deselected hits are skipped, the approval replaces the preview. The commands
+  `record.delete` and `record.update_where` count as **sensitive**; each such step is confirmed individually. After
+  that the instance runs as this person, with their table and row permissions, with the origin *Assistant* and the
+  identifier `assistant:<uuid>` in the change log.
+- **States and expiry:** without approval a proposal expires after 24 hours, independently of the app's waiting time
+  and without a notification (code `processes.proposal_expired`). *Rejected* means the person discarded it,
+  *Replaced* that the assistant presented a new one in the same conversation. Neither has had any effect; both stay
+  for reference.
+- **Sequences:** a next step after a finished run of the same conversation writes under the identifier of the first
+  run and can only be approved once the previous one has ended. Only the whole sequence is undone, on the first run.
+- **Management:** whoever has **Processes: manage** sees the app's assistant runs, pauses and cancels them (the person
+  then gets a notification). Only the person may approve, discard, resume and undo.
+- **Pause** is available for every running run, also with a definition: it stops before the next hit and, like every
+  paused instance, expires after the waiting time.
 
 ### Schedule
 

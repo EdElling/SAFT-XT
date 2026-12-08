@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Browser;
 
+use App\Ai\Agent\AgentMode;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataPermissions;
 use App\DynamicData\Write\RecordWriter;
@@ -27,6 +28,7 @@ use App\Settings\AppSettings;
 use App\Support\AppLocale;
 use App\Tasks\Types\ProcessStartTask;
 use App\Work\WorkService;
+use Facebook\WebDriver\WebDriverBy;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
@@ -34,13 +36,17 @@ use Tests\DuskTestCase;
  * Läufe (Bereich LAU, B-142 P1a.2, P1b.1): Menü, Bearbeiten mit Zusammenfassung und Freigeben, Startdialog, Vorschau mit
  * Abwahl, eingefrorene Treffer in der Datenansicht, Hinweis auf eine schon offene Instanz, Abbrechen; Rücknahme und
  * Protokoll im Klartext, persönliche Läufe (anlegen, abschalten, kopieren), Zeitplan; verfallene Vorschau und Wartezeit in
- * den Einstellungen (B-223).
+ * den Einstellungen (B-223); Läufe des Assistenten (B-051 P6a.1a, Nr. 65): Freigabe mit Grenze und Abwahl, heikle
+ * Schritte, Verwerfen, Anhalten und Fortsetzen, Rücknahme einer Folge, Reiter „Läufe des Assistenten“. Die Vorschläge
+ * entstehen ohne KI über ProcessService::propose().
  */
 class ProcessRunsTest extends DuskTestCase
 {
     private const string ADMIN = 'admin@example.com';
 
     private const string OWNER = 'eva@example.com';
+
+    private const string ASSISTANT = 'sina@example.com';
 
     private User $admin;
 
@@ -394,6 +400,186 @@ class ProcessRunsTest extends DuskTestCase
         });
     }
 
+    /** LAU-15 */
+    public function test_a_proposal_is_approved_with_a_changed_limit_and_a_deselected_hit(): void
+    {
+        $instance = $this->propose($this->assistantUser());
+        $this->assertSame(3, ((array) $instance->limits)['max_records']);
+
+        $this->browse(function (Browser $browser) use ($instance): void {
+            $this->login($browser, self::ASSISTANT)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-proposal-approve]', 20)
+                ->assertSeeIn('[data-process-status]', 'Vorgeschlagen')
+                ->assertSeeIn('[data-proposal-trial]', 'Gespeichert wurde nichts.')
+                ->assertSeeIn('[data-process-expires]', 'Ohne Freigabe verfällt der Vorschlag am')
+                ->assertPresent('[data-preview-row="'.$this->invoices['R-1'].'"]')
+                ->assertPresent('[data-preview-row="'.$this->invoices['R-4'].'"]')
+                ->assertMissing('[data-preview-row="'.$this->invoices['R-3'].'"]')
+                ->assertInputValue('[data-proposal-max-records]', '3')
+                // Die Seite baut sich beim Laden noch neu auf (Livewire, siehe LAU-03).
+                ->pause(800)
+                ->click('[data-preview-toggle="'.$this->invoices['R-2'].'"]')
+                ->pause(800)
+                ->clear('[data-proposal-max-records]')
+                ->type('[data-proposal-max-records]', '5')
+                ->click('[data-proposal-approve]')
+                ->waitUsing(60, 500, static fn (): bool => $instance->refresh()->status === ProcessInstance::DONE)
+                ->waitFor('[data-process-monitor][data-status="done"]', 30)
+                ->assertSeeIn('[data-process-status]', 'Fertig')
+                ->assertMissing('[data-process-proposal]');
+        });
+
+        $instance->refresh();
+        $this->assertSame(5, ((array) $instance->limits)['max_records']);
+        $this->assertNotNull($instance->approved_at);
+        $this->assertSame([1, 0, 1, 0], [$this->value('R-1', 'mahnstufe'), $this->value('R-2', 'mahnstufe'), $this->value('R-4', 'mahnstufe'), $this->value('R-3', 'mahnstufe')]);
+    }
+
+    /** LAU-16 */
+    public function test_a_risky_step_is_only_approved_with_its_checkbox(): void
+    {
+        $deleting = $this->proposalDocument("status = 'bezahlt'", []);
+        $deleting['steps'][1]['do'] = [['id' => 'loeschen', 'block' => 'command', 'command' => 'record.delete']];
+        $instance = $this->propose($this->assistantUser(['view', 'delete']), $deleting);
+
+        $this->browse(function (Browser $browser) use ($instance): void {
+            $this->login($browser, self::ASSISTANT)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-proposal-risky-step="loeschen"]', 20)
+                ->assertSeeIn('[data-process-approval]', 'Heikle Schritte, bitte einzeln bestätigen')
+                ->assertSeeIn('[data-proposal-risky]', 'löscht Datensätze')
+                ->pause(800)
+                ->click('[data-proposal-approve]')
+                ->waitForText('Bestätigen Sie jeden heiklen Schritt einzeln.', 10);
+            $this->assertSame(ProcessInstance::PROPOSED, $instance->refresh()->status);
+
+            $browser->click('[data-proposal-risky-step="loeschen"]')
+                ->click('[data-proposal-approve]')
+                ->waitUsing(60, 500, static fn (): bool => $instance->refresh()->status === ProcessInstance::DONE)
+                ->waitFor('[data-process-monitor][data-status="done"]', 30);
+        });
+
+        $this->assertNull($this->value('R-3', 'nummer'), 'R-3 liegt im Papierkorb.');
+        $this->assertSame('R-1', $this->value('R-1', 'nummer'));
+    }
+
+    /** LAU-17 */
+    public function test_a_proposal_is_rejected_after_a_confirmation(): void
+    {
+        $instance = $this->propose($this->assistantUser());
+
+        $this->browse(function (Browser $browser) use ($instance): void {
+            $this->login($browser, self::ASSISTANT)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-proposal-reject]', 20)
+                ->pause(800)
+                ->click('[data-proposal-reject]')
+                ->assertDialogOpened('Vorschlag verwerfen? Er bleibt zum Nachvollziehen in der Liste stehen.')
+                ->acceptDialog()
+                ->waitFor('[data-process-monitor][data-status="rejected"]', 20)
+                ->assertSeeIn('[data-process-status]', 'Verworfen')
+                ->assertMissing('[data-proposal-approve]');
+        });
+
+        $this->assertSame(ProcessInstance::REJECTED, $instance->refresh()->status);
+        $this->assertSame([0, 0, 0], [$this->value('R-1', 'mahnstufe'), $this->value('R-2', 'mahnstufe'), $this->value('R-4', 'mahnstufe')]);
+    }
+
+    /** LAU-18 */
+    public function test_a_running_run_is_paused_and_resumed(): void
+    {
+        $user = $this->assistantUser();
+        $instance = app(ProcessService::class)->approve($this->propose($user), $user);
+        // Ohne Arbeit treibt die Seite den Lauf nicht weiter: Er steht auf „Läuft“, bis der Test ihn anhält.
+        $work = $instance->work_item_id;
+        $instance->update(['work_item_id' => null]);
+        WorkItem::query()->whereKey($work)->delete();
+
+        $this->browse(function (Browser $browser) use ($instance): void {
+            $this->login($browser, self::ASSISTANT)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-pause]', 20)
+                ->assertSeeIn('[data-process-status]', 'Läuft')
+                ->pause(800)
+                ->click('[data-process-pause]')
+                ->waitFor('[data-process-monitor][data-status="paused"]', 20)
+                ->assertSeeIn('[data-process-status]', 'Angehalten');
+            $this->assertSame(ProcessInstance::PAUSED, $instance->refresh()->status);
+            $this->assertSame([0, 0, 0], [$this->value('R-1', 'mahnstufe'), $this->value('R-2', 'mahnstufe'), $this->value('R-4', 'mahnstufe')]);
+
+            $browser->waitFor('[data-process-resume]', 10)
+                ->click('[data-process-resume]')
+                ->waitUsing(60, 500, static fn (): bool => $instance->refresh()->status === ProcessInstance::DONE)
+                ->waitFor('[data-process-monitor][data-status="done"]', 30);
+        });
+
+        $this->assertSame([1, 1, 1], [$this->value('R-1', 'mahnstufe'), $this->value('R-2', 'mahnstufe'), $this->value('R-4', 'mahnstufe')]);
+    }
+
+    /** LAU-19 */
+    public function test_a_sequence_is_undone_on_its_first_run_only(): void
+    {
+        $user = $this->assistantUser();
+        $service = app(ProcessService::class);
+        $first = $this->drive($service->approve($this->propose($user), $user));
+        $next = $this->proposalDocument("status = 'offen' and mahnstufe >= 1", ['mahnstufe' => 'mahnstufe + 1'], 'Nochmals mahnen');
+        $second = $this->drive($service->approve($this->propose($user, $next, $first), $user));
+        $this->assertSame([ProcessInstance::DONE, ProcessInstance::DONE, 2], [$first->status, $second->status, $this->value('R-1', 'mahnstufe')]);
+
+        $this->browse(function (Browser $browser) use ($first, $second): void {
+            $this->login($browser, self::ASSISTANT)
+                ->visit('/admin/process-instances/'.$second->uuid)
+                ->waitFor('[data-process-monitor][data-status="done"]', 20)
+                ->waitForText('Zum ersten Lauf der Folge', 10)
+                ->assertDontSee('Zurücknehmen')
+                ->clickLink('Zum ersten Lauf der Folge')
+                ->waitForLocation('/admin/process-instances/'.$first->uuid, 15)
+                ->waitFor('[data-process-monitor][data-status="done"]', 20)
+                ->assertDontSee('Zum ersten Lauf der Folge');
+            $this->clickVisibleButton($browser, 'Zurücknehmen')
+                ->waitForText('Lauf zurücknehmen?', 10)
+                ->pause(400);
+            $browser->driver->findElement(WebDriverBy::xpath("//button[contains(normalize-space(.), 'Datensätze zurücknehmen')]"))->click();
+            $browser->waitFor('[data-process-monitor][data-status="undone"]', 30)
+                ->assertSeeIn('[data-process-status]', 'Zurückgenommen');
+        });
+
+        $this->assertSame([0, 0, 0], [$this->value('R-1', 'mahnstufe'), $this->value('R-2', 'mahnstufe'), $this->value('R-4', 'mahnstufe')]);
+    }
+
+    /** LAU-20 */
+    public function test_assistant_runs_have_their_own_tab_only_for_people_who_have_some(): void
+    {
+        $this->propose($this->assistantUser());
+        $definition = $this->define();
+        ProcessPermissions::sync($definition);
+        $role = Role::query()->create(['name' => 'Mahnwesen', 'guard_name' => 'web', 'app_id' => $this->table()->app_id]);
+        $role->givePermissionTo([$definition->runPermission(), DataPermissions::name('rechnungen', 'view')]);
+        $this->activeUser('max@example.com')->assignRole($role);
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ASSISTANT)
+                ->assertSeeIn(self::SELECTOR_SIDEBAR, 'Läufe')
+                ->visit('/admin/process-definitions')
+                ->waitFor('[data-run-tab="assistant"]', 15)
+                ->assertSeeIn('[data-run-tab="assistant"]', 'Läufe des Assistenten')
+                ->assertSeeIn('[data-run-tab="assistant"]', '1 vorgeschlagen')
+                ->click('[data-run-tab="assistant"]')
+                ->waitForLocation('/admin/process-instances/assistant', 15)
+                ->waitForText('Sina Sekretariat', 15);
+            $this->clickRow($browser, 'Mahnen')
+                ->waitFor('[data-process-proposal]', 20)
+                ->assertSeeIn('[data-process-status]', 'Vorgeschlagen');
+
+            $this->logout($browser);
+            $this->login($browser, 'max@example.com')
+                ->visit('/admin/process-definitions')
+                ->waitForText('Mahnlauf', 15)
+                ->assertMissing('[data-run-tab="assistant"]');
+        });
+    }
+
     /** @return list<string> */
     private function titles(User $user): array
     {
@@ -493,6 +679,54 @@ class ProcessRunsTest extends DuskTestCase
         unset($document['effect']);
 
         return [...$document, 'key' => 'mahnen', 'limits' => ['max_records' => 100]];
+    }
+
+    /**
+     * Person mit *Assistent: Daten bearbeiten* und Rechten auf den Rechnungen in einer Rolle der App.
+     *
+     * @param  list<string>  $actions
+     */
+    private function assistantUser(array $actions = ['view', 'update']): User
+    {
+        $role = Role::query()->create(['name' => 'Sekretariat', 'guard_name' => 'web', 'app_id' => $this->table()->app_id]);
+        $role->givePermissionTo([...array_map(static fn (string $action): string => DataPermissions::name('rechnungen', $action), $actions), AgentMode::Data->permission()]);
+        $user = $this->activeUser(self::ASSISTANT)->assignRole($role);
+        $user->update(['name' => 'Sina Sekretariat']);
+
+        return $user;
+    }
+
+    /**
+     * Definition eines Vorschlags wie aus dem Entwurf des Assistenten: Auswahl und Schritte je Treffer, ohne Vorschau.
+     *
+     * @param  array<string, string>  $values
+     * @return array<string, mixed>
+     */
+    private function proposalDocument(string $where = "status = 'offen'", array $values = ['mahnstufe' => 'mahnstufe + 1'], string $name = 'Mahnen'): array
+    {
+        return [
+            'format' => 'saft-process/1',
+            'kind' => 'run',
+            'name' => ['de' => $name],
+            'steps' => [
+                ['id' => 'auswahl', 'block' => 'select', 'table' => 'rechnungen', 'as' => 'treffer', 'where' => $where],
+                ['id' => 'je_treffer', 'block' => 'foreach', 'in' => '@treffer', 'do' => [
+                    ['id' => 'setzen', 'block' => 'command', 'command' => 'record.update', 'values' => $values],
+                ]],
+            ],
+        ];
+    }
+
+    /**
+     * Vorschlag ohne KI anlegen (wie `propose_process`).
+     *
+     * @param  array<string, mixed>|null  $document
+     */
+    private function propose(User $user, ?array $document = null, ?ProcessInstance $after = null): ProcessInstance
+    {
+        $this->actingAs($user);
+
+        return app(ProcessService::class)->propose($user, (int) $this->table()->app_id, $document ?? $this->proposalDocument(), null, $after);
     }
 
     private function value(string $nummer, string $field): mixed

@@ -1501,7 +1501,7 @@ risultato arriva nell’editor o nel modulo, vi viene controllato e diventa effe
 | **Tabelle** | Designer di tabelle: «Descrivere la tabella» alla creazione, **Adattare con l’IA** per le tabelle esistenti | Assistente IA: Designer di tabelle | nuova tabella con app (indicata nel testo, altrimenti quella scelta; se mancano entrambe, chiede), gruppo di menu di quell’app, icona, campi, tipi (anche campi file con tipi, dimensione e numero), opzioni di selezione, collegamenti a tabelle esistenti, campi calcolati con formula (nello stesso record, ad es. `round(quantita * prezzo, 2)`), regole di campo (minimo/massimo, lunghezza, e-mail, URL) ed etichette in tutte e quattro le lingue. Per le tabelle esistenti come conversazione (dialogo con cronologia; domande e indicazioni vi compaiono, un’altra richiesta affina la proposta, **Applicare** la esegue, **Ricominciare** svuota la cronologia): nuovi campi – anche calcolati con condizioni e somme sulle tabelle figlie, ad es. «numero di righe oltre 2 pezzi» = `sum(righe.quantita > 2)`, e con risultato *Data* o *Data e ora*, ad es. «Scadenza» = `add_days(data_fattura, 30)`, «Prima lezione» = `min(lezioni.data)` o «Durata del corso in giorni» = `days_between(inizio, fine) + 1` (nell’anteprima «Calcolato, Data»; non propone `today()` né `now()` per i campi calcolati, «scaduto» va in un’analisi); ogni formula viene verificata prima della proposta come a mano, anche se corrisponde al tipo di risultato –, su richiesta un’altra icona, etichette, obbligatorio/univoco/ricercabile/ordinabile, altre opzioni di selezione, campi visualizzati dei collegamenti, impostare o rimuovere regole di campo e nuove regole di tabella (ad es. «data di consegna non prima della data dell’ordine»). Una regola sugli stessi due campi sostituisce quella esistente; regole contraddittorie o mai soddisfacibili non vengono proposte – l’assistente spiega perché. Cambiare tipo, rinominare, eliminare, modificare o rimuovere regole esistenti e i messaggi propri delle regole restano lavoro manuale. L’assistente propone **descrizioni dei campi** per i nuovi campi la cui etichetta non parla da sé e le aggiunge o le modifica su richiesta per i campi esistenti («Descrivi i campi») – nella lingua in cui scrivete; le altre lingue mostrano questo testo finché non le completate a mano |
 | **Modelli di documenti** | Creare o modificare un modello di documento, campo «Descrivere il modello» | Assistente IA: Documenti (diritto dell’app) | scrive o, su richiesta, modifica destinatario, contenuto (HTML con segnaposto) e nome del file, alla creazione anche il nome; usa solo campi della tabella di base, dei suoi collegamenti e delle tabelle figlie e non calcola mai da sé (i totali vengono da campi calcolati); pone domande. Mai la carta intestata (vedi [capitolo 16](#16-documenti)) |
 | **Aiuto** | pulsante **?** nell’intestazione; **Documentazione** › scheda **Assistente IA** | Assistente IA: Aiuto | risponde alle domande sull’uso in base ai manuali che la persona può vedere, con rimandi alle sezioni; non propone nulla e non modifica nulla |
-| **Assistente · Dati** | pulsante **?** nell’intestazione, scheda **Assistente · Dati** | Assistente IA: lavorare con i dati (diritto dell’app) | risponde alle domande sui dati dell’app attuale a partire dal modello dei dati e dal menu, verifica condizioni e formule, conta record e determina indicatori, mostra i numeri come schede con un link alla vista dati filtrata, fornisce guide con link alle pagine; non modifica nulla, solo la persona vede i record (sezione *Assistente · Dati* sotto) |
+| **Assistente · Dati** | pulsante **?** nell’intestazione, scheda **Assistente · Dati** | Assistente IA: lavorare con i dati (diritto dell’app) | risponde alle domande sui dati dell’app attuale a partire dal modello dei dati e dal menu, verifica condizioni e formule, conta record e determina indicatori, mostra i numeri come schede con un link alla vista dati filtrata, fornisce guide con link alle pagine; propone elaborazioni che modificano qualcosa solo dopo l’approvazione della persona ([capitolo 17](#elaborazioni-dellassistente)); solo la persona vede i record (sezione *Assistente · Dati* sotto) |
 
 ### Configurazione
 
@@ -1552,7 +1552,9 @@ risultato arriva nell’editor o nel modulo, vi viene controllato e diventa effe
   descrizioni dei campi), le etichette delle voci del menu della persona, il risultato delle condizioni verificate
   (valida o testo dell’errore) e **conteggi e indicatori** (numero, compilati, valori distinti, valore minimo e massimo
   per numeri e date, con *Trasmettere i valori dei campi di selezione* anche la distribuzione); per le tabelle con dati
-  personali solo attenuati (vedi [Assistente · Dati](#assistente--dati)).
+  personali solo attenuati (vedi [Assistente · Dati](#assistente--dati)). Quando propone un’elaborazione, inoltre il
+  risultato della verifica della bozza, i numeri del conteggio e della prova e gli errori come codice con campo e
+  numero, mai valori.
 - **Non vengono mai trasmessi** record, risultati dei report, dati degli utenti o dati di accesso.
 - Sopra il campo di inserimento le persone vedono a quale provider va la loro descrizione.
 - Il contratto con il provider (trattamento per conto terzi, luogo di archiviazione) è di competenza
@@ -1613,9 +1615,13 @@ l’interruttore principale è attivo e la persona ha il diritto *Assistente IA:
   e risponde con una spiegazione, una **guida** a passi con link a pagine del suo menu o una **domanda** con risposte proposte come
   pulsanti. Sopra la risposta sono elencati i passi eseguiti (p. es. «Modello dei dati letto», «Condizione verificata
   (2×)»). SAFT rimuove i link a pagine inesistenti o che la persona non vede e i link esterni.
-- **Cosa non sa fare:** non modifica nulla e non vede alcun record (righe, nomi, testi). Gli indicatori esistono solo
-  per condizioni che si possono filtrare interamente nel database. Proporre esecuzioni seguirà in una versione
-  successiva. La scheda Aiuto risponde alle domande sull’uso di SAFT.
+- **Cosa non sa fare:** non modifica nulla da sé e non vede alcun record (righe, nomi, testi). Gli indicatori esistono
+  solo per condizioni che si possono filtrare interamente nel database. La scheda Aiuto risponde alle domande sull’uso
+  di SAFT.
+- **Proporre elaborazioni:** se la persona gli chiede di modificare molti record, prepara un’elaborazione e la presenta
+  come proposta; si modifica qualcosa solo dopo l’approvazione della persona. Può mettere in pausa le elaborazioni in
+  corso nate dalla conversazione; tutto il resto lo decide la persona (vedi
+  [Elaborazioni dell’assistente](#elaborazioni-dellassistente)).
 - **Schede:** i numeri compaiono nella risposta come scheda con il numero esatto e il pulsante **Apri nella vista
   dati**, che apre l’elenco con la condizione come filtro. Se la condizione non si può aprire come filtro (perché una
   parte viene verificata in PHP) o la persona non può più vedere la tabella, la scheda mostra un avviso invece del
@@ -1630,8 +1636,10 @@ l’interruttore principale è attivo e la persona ha il diritto *Assistente IA:
   persona inizia una nuova sessione.
 - **Svolgimento:** ogni domanda è un turno eseguito come lavoro **L’assistente risponde** (visibile sotto **Lavori**).
   Il modello chiama strumenti; SAFT verifica ogni immissione ed esegue lo strumento con i diritti della persona finché
-  c’è una risposta. Un turno fa al massimo 8 richieste al modello e 20 chiamate di strumenti; oltre termina con un
-  messaggio. Il limite giornaliero conta un turno come una richiesta.
+  c’è una risposta. Un turno fa al massimo 12 richieste al modello e 20 chiamate di strumenti; nell’ultima richiesta il
+  modello deve rispondere e non può più chiamare strumenti. Se il turno termina comunque a un limite, la chat mostra un
+  messaggio e sotto le schede prodotte fin lì; la persona continua nella stessa conversazione. Il limite giornaliero
+  conta un turno come una richiesta.
 - **Le sessioni** appartengono alla persona e all’app in cui sono iniziate; si possono riaprire, proseguire ed
   eliminare sotto **Sessioni**. L’attività di sistema **Pulire le conversazioni di aiuto e le sessioni dell’assistente**
   le elimina con lo stesso termine delle conversazioni di aiuto.
@@ -2554,6 +2562,35 @@ protocollo), può **interromperle** e **disattivarle** – la proprietaria ricev
 bozza per tutti (richiede effetto e approvazione) o come propria elaborazione personale. Solo la proprietaria può
 modificare, avviare, confermare e revocare. Una copia è inattiva, senza pianificazione né istanze; il registro delle
 modifiche ne indica l’origine.
+
+### Elaborazioni dell’assistente
+
+Con il diritto dell’app **Assistente IA: lavorare con i dati**, l’[Assistente · Dati](#assistente--dati) prepara
+elaborazioni nella conversazione ([manuale d’uso 4.14](USER_GUIDE.it.md#414-elaborazioni-dellassistente)). Una tale
+elaborazione non ha una definizione nell’elenco delle elaborazioni: è un’istanza singola che porta con sé la propria
+definizione e compare in **Automazione › Elaborazioni** nella scheda **«Elaborazioni dell’assistente»**.
+
+- **Proposta:** l’assistente imposta la definizione passo per passo (selezione, passi per risultato). SAFT verifica ogni
+  passo come per un’elaborazione personale (nessun effetto, messaggi solo alla persona) e richiede inoltre: la
+  definizione inizia con la selezione e non ha parametri, pianificazione, anteprima né limiti – i limiti li fissa SAFT.
+  Alla proposta SAFT congela i risultati ed esegue una prova su al massimo 20 risultati, che viene annullata. L’istanza
+  è quindi *Proposto*.
+- **Approvazione:** solo la persona può approvare. Il limite `max_records` è obbligatorio, proposto in base alla prova
+  ed esteso a tutti i risultati; i risultati deselezionati vengono saltati, l’approvazione sostituisce l’anteprima. I
+  comandi `record.delete` e `record.update_where` sono **delicati**; ciascuno di questi passi è confermato
+  singolarmente. Poi l’istanza viene eseguita a nome di questa persona, con i suoi diritti sulle tabelle e sulle righe,
+  con l’origine *Assistente* e l’identificativo `assistant:<uuid>` nel registro delle modifiche.
+- **Stati e scadenza:** senza approvazione una proposta scade dopo 24 ore, indipendentemente dal tempo di attesa
+  dell’app e senza messaggio (codice `processes.proposal_expired`). *Rifiutato* significa che la persona l’ha scartata,
+  *Sostituito* che l’assistente ne ha presentata una nuova nella stessa conversazione. Nessuna delle due ha avuto
+  effetto; restano entrambe come riferimento.
+- **Sequenze:** un passo successivo dopo un’elaborazione conclusa della stessa conversazione scrive con l’identificativo
+  della prima elaborazione e si può approvare solo quando la precedente è terminata. Si revoca solo l’intera sequenza,
+  sulla prima elaborazione.
+- **Gestione:** chi ha **Processi: gestire** vede le elaborazioni dell’assistente dell’app, le mette in pausa e le
+  interrompe (la persona riceve allora un messaggio). Solo la persona può approvare, scartare, riprendere e revocare.
+- **Mettere in pausa** esiste per ogni elaborazione in corso, anche con definizione: si ferma prima del risultato
+  successivo e, come ogni istanza sospesa, scade dopo il tempo di attesa.
 
 ### Pianificazione
 

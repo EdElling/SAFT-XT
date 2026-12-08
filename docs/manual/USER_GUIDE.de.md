@@ -29,6 +29,8 @@
    - [4.10 Dokumente erstellen](#410-dokumente-erstellen)
    - [4.11 Mehrere Datensätze ändern (Sammeländerung)](#411-mehrere-datensätze-ändern-sammeländerung)
    - [4.12 Läufe starten](#412-läufe-starten)
+   - [4.13 Persönliche Läufe](#413-persönliche-läufe)
+   - [4.14 Läufe des Assistenten](#414-läufe-des-assistenten)
 - [Anhang A – Feldtypen](#anhang-a--feldtypen)
 - [Anhang B – Glossar](#anhang-b--glossar)
 
@@ -165,10 +167,13 @@ Administration es abgeschaltet hat. Auf fremden oder gemeinsam genutzten Geräte
   einer Anleitung mit Links auf die passenden Seiten oder einer Rückfrage mit Antwortknöpfen. Über der Antwort sehen
   Sie, was er dafür nachgeschaut hat. Er zählt auch Datensätze und ermittelt Kennzahlen, z. B. „Wie viele offene
   Rechnungen sind älter als 30 Tage?“, und zeigt das Ergebnis als **Karte** mit der Zahl und dem Knopf **In der
-  Datenansicht öffnen**, der die Liste gleich gefiltert öffnet. Datensätze selbst sieht er nicht, und er ändert nichts.
+  Datenansicht öffnen**, der die Liste gleich gefiltert öffnet. Datensätze selbst sieht er nicht. Ändern lässt er Daten
+  nur über einen **Lauf**, den er Ihnen vorschlägt und den Sie freigeben ([4.14](#414-läufe-des-assistenten)).
   Bei Tabellen mit Personendaten nennt er kleine Anzahlen nur ungefähr („weniger als 5“); die genaue Zahl steht auf
   der Karte. Frühere Sitzungen öffnen Sie unter **Sitzungen** wieder; sie gehören zur App, in der Sie sie begonnen
-  haben. Ist eine Sitzung sehr lang geworden, bittet Sie der Assistent, ein neues Gespräch zu beginnen.
+  haben. Ist eine Sitzung sehr lang geworden, bittet Sie der Assistent, ein neues Gespräch zu beginnen. Je Frage hat
+  der Assistent eine Grenze an Arbeitsschritten; erreicht er sie, steht eine Meldung im Chat und darunter, was bis
+  dahin entstanden ist (z. B. Karten). Fragen Sie dann im selben Gespräch weiter.
 - Das **Dashboard** ist die Startseite. Die Kacheln (Widgets) stehen in zwei Spalten, die unabhängig voneinander
   nach unten wachsen; breite Kacheln folgen darunter über die volle Breite. Welche Kacheln Sie sehen, legt die
   Administration über Ihre Rolle fest; dazu können Kacheln aus Plugins kommen, z. B. *Lager: Mindestbestand* – sie tragen darunter das Etikett „Plugin: …“, wie auch Seiten aus Plugins unter ihrem Titel; Kacheln eines Plugins erscheinen nur in der App, zu der das Plugin gehört. **Anordnen** können Sie sie selbst: **„Dashboard anpassen“** (oben rechts)
@@ -955,6 +960,54 @@ immer **mit Ihren Rechten und Zeilenrechten**, auch nach Zeitplan: Er sieht und 
   oder starten; Sie bekommen dann eine Mitteilung mit dem Namen der Person. Ein abgeschalteter Lauf startet auch nach
   Zeitplan nicht, sein Zeitplan ruht. Schalten Sie ihn unter „Bearbeiten“ mit **„Aktiv“** wieder ein und aktivieren Sie
   den Zeitplan im Dialog **„Zeitplan“** erneut.
+
+### 4.14 Läufe des Assistenten
+
+Im Reiter **Assistent · Daten** ([Kapitel 3](#3-oberfläche-und-dashboard)) können Sie den Assistenten bitten, viele
+Datensätze auf einmal zu ändern, z. B. „Erhöhe bei allen offenen Rechnungen, die seit 30 Tagen fällig sind, die
+Mahnstufe um 1“. Er stellt dann einen **Lauf** zusammen und legt ihn Ihnen als **Vorschlag** vor. Bis Sie ihn
+freigeben, ist nichts geändert.
+
+- **Karte im Chat:** Der Vorschlag erscheint als Karte mit seinem Zustand (*Vorgeschlagen*, später z. B. *Läuft* oder
+  *Fertig*) und dem Link **„Ansehen und freigeben“**, nach der Freigabe **„Lauf öffnen“**. Die Karte zeigt immer den
+  heutigen Zustand, auch in einem älteren Gespräch.
+- **Ansehen:** Die Seite des Vorschlags zeigt in Sätzen, was der Lauf tut (wie „Was dieser Lauf tut“ in
+  [4.12](#412-läufe-starten)), das Ergebnis eines **Probelaufs** mit bis zu 20 Treffern (ohne Fehler, mit Fehler samt
+  Grund, betroffene Datensätze; gespeichert wurde dabei nichts) und die **Treffer**. Entfernen Sie das Häkchen bei
+  Treffern, die nicht verarbeitet werden sollen.
+- **Freigeben:** Im Abschnitt **„Freigabe“** steht **„Höchstens so viele Datensätze ändern“**, vorgeschlagen aus dem
+  Probelauf; ist die Zahl erreicht, hält der Lauf an. Löscht der Lauf Datensätze oder ändert er alle Datensätze, auf die
+  eine Bedingung passt, steht unter **„Heikle Schritte, bitte einzeln bestätigen“** jeder solche Schritt mit einem
+  Häkchen; fehlt eines, lehnt SAFT die Freigabe mit einer Meldung ab. **„Freigeben und ausführen“** startet den Lauf
+  im Hintergrund. Er arbeitet **als Sie**, mit Ihren Rechten und Zeilenrechten.
+- **Verwerfen:** **„Verwerfen“** beendet den Vorschlag nach einer Rückfrage; er bleibt als *Verworfen* in der Liste.
+  Bitten Sie den Assistenten im selben Gespräch um eine Änderung, ersetzt sein neuer Vorschlag den alten (*Ersetzt*).
+- **Verfall:** Ohne Freigabe verfällt ein Vorschlag nach **24 Stunden**; die Seite nennt den Zeitpunkt („Ohne Freigabe
+  verfällt der Vorschlag am …“). Danach bitten Sie den Assistenten erneut.
+
+**Während und nach dem Lauf:** Die Seite zeigt Fortschritt, Zähler und Protokoll wie bei jedem Lauf
+([4.12](#412-läufe-starten)). **„Anhalten“** hält einen laufenden Lauf vor dem nächsten Treffer an, **„Fortsetzen“**
+macht weiter, **„Abbrechen“** beendet ihn; Verarbeitetes bleibt verarbeitet. Anhalten gibt es bei jedem laufenden Lauf,
+auch bei den Läufen aus 4.12. Den Assistenten können Sie im Gespräch bitten, den Lauf anzuhalten; fortsetzen,
+abbrechen und zurücknehmen tun nur Sie. Bei „Herkunft“ steht *Assistent*, bei „Freigegeben“ der Zeitpunkt der
+Freigabe, im **Verlauf** eines geänderten Datensatzes „(Assistent)“.
+
+**Schritt für Schritt:** Nach einem fertigen Lauf kann der Assistent im selben Gespräch einen nächsten Schritt
+vorschlagen, z. B. „und jetzt bei den gemahnten Rechnungen 5 Franken Gebühr“. Auch er braucht Ihre Freigabe, die erst
+möglich ist, wenn der vorige beendet ist. Alle Schritte bilden eine **Folge**: **„Zurücknehmen“** gibt es nur am ersten Lauf der
+Folge und nimmt alle ihre Schritte zusammen zurück; ein späterer Lauf zeigt stattdessen **„Zum ersten Lauf der
+Folge“**.
+
+**Läufe des Assistenten finden:** Unter **Automatisierung › Läufe** stehen die Reiter **„Läufe“** und **„Läufe des
+Assistenten“**. Der zweite erscheint, sobald es solche Läufe für Sie gibt, und nennt mit einer Zahl, wie viele
+Vorschläge auf Ihre Freigabe warten (z. B. „1 vorgeschlagen“). Darin filtern Sie nach App; ein Klick auf eine Zeile
+öffnet den Lauf, **„Läufe des Assistenten“** auf seiner Seite führt zurück. Den Menüeintrag „Läufe“ sehen Sie auch dann,
+wenn Sie sonst keine Läufe starten dürfen, aber eigene Läufe des Assistenten haben.
+
+Freigeben, verwerfen, fortsetzen und zurücknehmen darf nur die Person, der der Assistent den Lauf vorgeschlagen hat.
+Wer die Läufe der App verwaltet, sieht ihn und kann ihn anhalten oder abbrechen; beim Abbrechen bekommen Sie eine
+Mitteilung. Vorschläge eines KI-Modells können Fehler enthalten: Prüfen Sie Zusammenfassung, Probelauf und Treffer,
+bevor Sie freigeben.
 
 ---
 

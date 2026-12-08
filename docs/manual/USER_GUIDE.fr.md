@@ -29,6 +29,8 @@
    - [4.10 Créer des documents](#410-créer-des-documents)
    - [4.11 Modifier plusieurs enregistrements (modification groupée)](#411-modifier-plusieurs-enregistrements-modification-groupée)
    - [4.12 Lancer des traitements](#412-lancer-des-traitements)
+   - [4.13 Traitements personnels](#413-traitements-personnels)
+   - [4.14 Traitements de l’assistant](#414-traitements-de-lassistant)
 - [Annexe A – Types de champs](#annexe-a--types-de-champs)
 - [Annexe B – Glossaire](#annexe-b--glossaire)
 
@@ -171,11 +173,14 @@ l’administration l’a désactivée. Ne la cochez pas sur des appareils d’au
   boutons de réponse. Au-dessus de la réponse, vous voyez ce qu’il a consulté. Il compte aussi des enregistrements et
   détermine des indicateurs, p. ex. « Combien de factures ouvertes ont plus de 30 jours ? », et affiche le résultat sous
   forme de **carte** avec le nombre et le bouton **Ouvrir dans la vue des données**, qui ouvre la liste déjà filtrée.
-  Il ne voit pas les enregistrements eux-mêmes et ne modifie rien. Pour les tables contenant des données personnelles,
+  Il ne voit pas les enregistrements eux-mêmes. Il ne modifie des données que par un **traitement** qu’il vous propose
+  et que vous approuvez ([4.14](#414-traitements-de-lassistant)). Pour les tables contenant des données personnelles,
   il n’indique les petits nombres qu’approximativement (« moins de 5 ») ; le nombre exact figure sur la carte. Vous
   rouvrez les sessions précédentes sous **Sessions** ; elles appartiennent à l’app dans laquelle vous les avez
   commencées. Lorsqu’une session est devenue très longue, l’assistant vous demande de commencer une nouvelle
-  conversation.
+  conversation. Pour chaque question, l’assistant dispose d’un nombre limité d’étapes de travail ; s’il l’atteint, le
+  chat affiche un message et, en dessous, ce qui a été produit jusque-là (p. ex. des cartes). Continuez alors dans la
+  même conversation.
 - Le **tableau de bord** est la page d’accueil. Les tuiles (widgets) sont disposées sur deux colonnes qui s’allongent
   indépendamment l’une de l’autre ; les tuiles larges suivent en dessous sur toute la largeur. Les tuiles que vous
   voyez sont définies par l’administration via votre rôle ; des tuiles issues de plugins peuvent s’y ajouter, p. ex.
@@ -1005,6 +1010,58 @@ voit et ne modifie que ce que vous pouvez voir et modifier vous-même. C’est p
   le modifier ni le lancer ; vous recevez alors un message avec le nom de la personne. Un traitement désactivé ne
   démarre pas non plus selon le planning ; son planning est suspendu. Réactivez-le sous « Modifier » avec **« Actif »**
   et réactivez le planning dans la boîte de dialogue **« Planning »**.
+
+### 4.14 Traitements de l’assistant
+
+Dans l’onglet **Assistant · Données** ([chapitre 3](#3-interface-et-tableau-de-bord)), vous pouvez demander à
+l’assistant de modifier de nombreux enregistrements à la fois, p. ex. « Augmente de 1 le niveau de rappel de toutes les
+factures ouvertes échues depuis 30 jours ». Il prépare alors un **traitement** et vous le présente comme
+**proposition**. Rien n’est modifié tant que vous ne l’avez pas approuvé.
+
+- **Carte dans le chat :** La proposition apparaît sous forme de carte avec son état (*Proposé*, plus tard p. ex.
+  *En cours* ou *Terminé*) et le lien **« Examiner et approuver »**, après l’approbation **« Ouvrir le traitement »**. La
+  carte montre toujours l’état actuel, même dans une conversation plus ancienne.
+- **Examiner :** La page de la proposition explique en phrases ce que fait le traitement (comme « Ce que fait ce
+  traitement » en [4.12](#412-lancer-des-traitements)), le résultat d’un **essai** sur au plus 20 résultats (sans
+  erreur, avec erreur et sa raison, enregistrements concernés ; rien n’a été enregistré) et les **résultats**. Décochez
+  les résultats à ne pas traiter.
+- **Approuver :** La section **« Approbation »** contient **« Modifier au maximum ce nombre d’enregistrements »**,
+  proposé d’après l’essai ; une fois ce nombre atteint, le traitement se met en pause. Si le traitement supprime des
+  enregistrements ou modifie tous les enregistrements qui remplissent une condition, chacune de ces étapes figure avec
+  une case à cocher sous **« Étapes sensibles, à confirmer une par une »** ; s’il en manque une, SAFT refuse
+  l’approbation avec un message. **« Approuver et exécuter »** lance le traitement en arrière-plan. Il travaille
+  **en votre nom**, avec vos droits et vos droits sur les lignes.
+- **Rejeter :** **« Rejeter »** met fin à la proposition après une confirmation ; elle reste dans la liste comme
+  *Rejeté*. Si vous demandez une modification à l’assistant dans la même conversation, sa nouvelle proposition remplace
+  l’ancienne (*Remplacé*).
+- **Expiration :** Sans approbation, une proposition expire après **24 heures** ; la page indique le moment (« Sans
+  approbation, la proposition expire le … »). Ensuite, redemandez à l’assistant.
+
+**Pendant et après le traitement :** La page montre la progression, les compteurs et le protocole comme pour tout
+traitement ([4.12](#412-lancer-des-traitements)). **« Mettre en pause »** arrête un traitement en cours avant le
+résultat suivant, **« Reprendre »** le poursuit, **« Annuler »** y met fin ; ce qui est traité le reste. La mise en pause
+existe pour tout traitement en cours, aussi pour ceux de 4.12. Vous pouvez demander à l’assistant, dans la
+conversation, de mettre le traitement en pause ; reprendre, annuler et révoquer, c’est vous qui le faites. « Origine »
+indique *Assistant*, « Approuvé » le moment de l’approbation, et l’**historique** d’un enregistrement modifié
+« (assistant) ».
+
+**Pas à pas :** Après un traitement terminé, l’assistant peut proposer une étape suivante dans la même conversation,
+p. ex. « et maintenant des frais de 5 francs sur les factures relancées ». Elle aussi doit être approuvée, ce qui n’est
+possible qu’une fois la précédente terminée. Toutes les étapes forment une **suite** : **« Révoquer le traitement »**
+n’existe que sur le premier traitement de la suite et révoque toutes ses étapes ensemble ; un traitement ultérieur
+affiche à la place **« Vers le premier traitement de la suite »**.
+
+**Retrouver les traitements de l’assistant :** Sous **Automatisation › Traitements** figurent les onglets
+**« Traitements »** et **« Traitements de l’assistant »**. Le second apparaît dès qu’il existe de tels traitements pour
+vous et indique par un nombre combien de propositions attendent votre approbation (p. ex. « 1 proposé »). Vous y filtrez
+par app ; un clic sur une ligne ouvre le traitement, et **« Traitements de l’assistant »** sur sa page ramène à la
+liste. Vous voyez l’entrée de menu « Traitements » même si vous ne pouvez lancer aucun autre traitement, dès que vous
+avez vos propres traitements de l’assistant.
+
+Seule la personne à qui l’assistant a proposé le traitement peut l’approuver, le rejeter, le reprendre et le révoquer.
+Qui gère les traitements de l’app le voit et peut le mettre en pause ou l’annuler ; en cas d’annulation, vous recevez
+un message. Les propositions d’un modèle d’IA peuvent contenir des erreurs : vérifiez le résumé, l’essai et les
+résultats avant d’approuver.
 
 ---
 

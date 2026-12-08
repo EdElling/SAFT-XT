@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -1086,6 +1086,11 @@ durch Nr. n“ markiert.
     `record.create_each` angelegte Kinder vor ihrem Haupt-Datensatz zurückgehen. `UndoLog` übergeht berechnete Felder
     – auch für die Sammeländerung –, weil sie sich mit jeder Änderung eines Kinds ändern und sonst jeden
     Haupt-Datensatz als „seither geändert“ stehen liessen.
+    *Nachtrag P6a.1a* (08.12.2026, EdElling/SAFT-XT-planung#196): Für Läufe des Assistenten (Nr. 65) ist die Kennung
+    `assistant:<uuid>` die des ersten Laufs einer Folge; jeder nächste Schritt (Stufe B, Nr. 51) schreibt unter ihr.
+    `ProcessUndo` nimmt am ersten Lauf alle Glieder zusammen zurück (`ProcessInstance::chainIds()`); ein späteres Glied
+    hat keine eigene Rücknahme. *Warum:* Ein Glied allein zurückzunehmen liesse Folgeschritte stehen, die auf seinen
+    Werten aufbauen; der Kopf je Kennung ist genau die Klammer dafür.
 
 51. **Ein Assistent, zwei Modi: Daten und Gestalten; persönliche Objekte gehören der Person** (04.12.2026, B-051,
     B-142, AI_AGENTS.md §13, PROCESSES.md §5.4 und §11; umgesetzt ab P6). Der KI-Agent hat **eine Laufzeit**
@@ -1153,6 +1158,19 @@ durch Nr. n“ markiert.
     die Eigentümerin erfährt es (`ProcessNotices`); ändern, starten, bestätigen und zurücknehmen darf nur sie. Ist ihr
     Konto deaktiviert oder fehlt ihr das Recht, wird der Start nach Zeitplan mit Begründung übersprungen. *Warum:*
     Support und Notbremse brauchen Sicht und Abschalten; Ändern hiesse, im Namen der Eigentümerin zu handeln.
+    *Nachtrag P6a.1a* (08.12.2026, EdElling/SAFT-XT-planung#196): Der Modus Daten schlägt Läufe vor (Nr. 65). Der
+    **Entwurf in Schritten** liegt in `assistant_sessions.draft` (Auswahl und ein `foreach` mit den Schritten je
+    Treffer), gesetzt über die Werkzeuge `draft_select`, `draft_step` und `draft_check` und vorgeschlagen mit
+    `propose_process`; nach jedem Schritt antwortet der Prüfer mit Pfad und Code. Gebaut sind Stufe A (planen, einmal
+    freigeben) und Stufe B (`after`: nächster Schritt nach einem fertigen Lauf derselben Sitzung, mit eigener Freigabe,
+    erst nach dem Ende des vorigen); Stufe C bleibt zurückgestellt. Der `ProcessValidator` prüft im Vorschlagsmodus wie
+    für persönliche Läufe (keine Wirkung, `notify` nur an die Person) und verlangt zusätzlich `select` zuerst, ohne
+    `schedule`, `params`, `effect`, `limits` und `preview`. Nötig ist nur `assistant.data`; `processes.own` braucht erst
+    das Speichern. Abweichungen: (1) „Für mich speichern“, Antrag und Auswahlkarte folgen mit P6a.1b
+    (EdElling/SAFT-XT-planung#197); einen erledigten Lauf als Lauf zu speichern ist B-228 (#199, später). (2)
+    Mitteilungen nach aussen gibt es in Vorschlägen nicht; die Grenze dafür (PROCESSES.md §11) entfällt bis dahin.
+    (3) Der Assistent darf nur anhalten (`process_pause`); fortsetzen, abbrechen und zurücknehmen tut die Person auf
+    der Instanzseite.
 
 52. **Eine Auswahlsprache: die Formelbedingung, Vorfilter in der Datenbank, Nachfilter in PHP** (04.12.2026, B-142,
     PROCESSES.md Frage 22, FORMULA_SPEC §16; umgesetzt in P1a). Wo eine **Menge** von Datensätzen bestimmt wird
@@ -1298,6 +1316,14 @@ durch Nr. n“ markiert.
     nur für eine ganz übersetzbare Auswahl, sonst steht auf der Karte ein Hinweis ohne Link; `?process=` löst
     `Card::url()` seit P1a.2 auf, Karten aus Läufen entstehen im Assistenten erst, wenn er Läufe vorschlägt (P6a).
     `record.search` und `record.get` bietet der Assistent dem Modell noch nicht an, ihre Zeilen sind Stufe 3.
+    *Nachtrag P6a.1a* (08.12.2026, EdElling/SAFT-XT-planung#196): Karten der Art **Instanz** entstehen jetzt im Chat:
+    `propose_process` und `process_status` liefern eine Karte, die SAFT mit dem heutigen Zustand als Badge und dem Link
+    „Ansehen und freigeben“ bzw. „Lauf öffnen“ zeigt. Das Modell spricht einen Lauf nur über die Kennung seiner Karte an
+    (`RunReference` löst `c1`, `c2`, … in der Sitzung auf), nie über die UUID – der undurchsichtige Verweis dieser
+    Entscheidung. Fehler aus Probelauf und `process.status` erreichen das Modell als Code, Feld und Anzahl (PROCESSES.md
+    Frage 24); die Meldung je Treffer sieht nur die Person, weil sie Werte enthalten kann. Anzahlen gehen durch den
+    Projektor mit der Schwelle (Nr. 61, 62). Endet eine Runde an einer Grenze, stehen ihre Karten unter der Meldung
+    (Nachtrag zu Nr. 57).
 
 54. **Das Modell übersetzt, SAFT führt aus; freigegeben wird ein eingefrorenes Objekt** (04.12.2026, B-051,
     AI_AGENTS.md §5.1 und §9 Vorschläge 1 und 5; gilt für die bestehenden Assistenten schon heute, für den Agenten ab
@@ -1315,6 +1341,14 @@ durch Nr. n“ markiert.
     externe Agenten brauchen ein Objekt, das sich nach der Freigabe nicht mehr ändert. *Folge:* Was die Sprachen nicht
     ausdrücken, entsteht nicht im Gespräch, sondern als Befehl des Kerns oder eines Plugins (PROCESSES.md Frage 43).
     Kein Werkzeug nimmt SQL, Eloquent-Aufrufe oder Code entgegen.
+    *Nachtrag P6a.1a* (08.12.2026, EdElling/SAFT-XT-planung#196): Das eingefrorene Objekt im Modus Daten ist die
+    Instanz im Zustand `proposed` (Nr. 65) mit Definition, eingefrorenen Treffern, Grenze und Prüfergebnis samt
+    Probelauf. Eine Nachbesserung im Gespräch ist ein neuer Vorschlag; der offene derselben Sitzung wird `replaced`.
+    Heikle Befehle (`record.delete`, `record.update_where`) bestätigt die Person je Schritt einzeln, `max_records` ist
+    Pflicht. Abweichung: Die Methode des Vorschlagsvertrags heisst `ProposalType::propose()` statt `apply()`. Sie legt
+    nur das eingefrorene Objekt an und gibt die Karte zurück; angewendet wird erst mit der Freigabe durch die Person
+    (`ProcessService::approve()`). *Warum:* `apply()` legte nahe, dass der Vorschlagstyp etwas ausführt – genau das
+    schliesst diese Entscheidung aus.
 
 55. **Datenstufen: was ein Modell sehen darf** (04.12.2026, B-051, AI_AGENTS.md §5.2 und §9 Vorschlag 2; umgesetzt
     ab P1a.1 im Ausgabeschema, ab A1 im Projektor). Vier Stufen: **0** Metadaten (Schema, Regeln, Rechte, Menü,
@@ -1397,6 +1431,14 @@ durch Nr. n“ markiert.
     Modell; jeder Client bekommt seinen Zweck über `withPurpose()`. Ein Modell je Werkzeug hätte innerhalb einer Runde
     den Zwischenspeicher des Anbieters verworfen. Das Änderungsprotokoll nennt je Runde Modell, Tokens und die Zahl der
     Werkzeugaufrufe (`werkzeuge`); jedes Werkzeugergebnis trägt seine Dauer in den Metadaten.
+    *Nachtrag P6a.1a* (08.12.2026, EdElling/SAFT-XT-planung#196): Die Grenze liegt bei **12 Modellaufrufen** je Runde
+    (`agent.max_model_calls`, keine `.env`-Variable), die Werkzeugaufrufe bleiben bei 20. Der letzte erlaubte Aufruf
+    geht mit `AgentClient::turn(…, answer: true)`: Das Modell muss antworten und darf kein Werkzeug rufen (beim
+    Anthropic-Client `tool_choice: none`); die Werkzeuge gehen trotzdem mit, weil der Verlauf Aufrufe enthält und der
+    Zwischenspeicher sie braucht. Endet eine Runde dennoch an einer Grenze, zeigt der Chat die Meldung und darunter die
+    Karten der Runde; die Person fragt im selben Gespräch weiter. *Warum:* In einer Live-Probe (08.12.2026) reichten
+    8 Aufrufe für Entwurf, Prüfung und Vorschlag eines Laufs nicht, und eine an der Grenze beendete Runde liess die
+    Person ohne Antwort, obwohl schon Karten entstanden waren.
 
 58. **Der Web-Cron ist ein weiterer Auslöser, kein eigener Mechanismus** (05.12.2026, B-117). Für Hosting ohne
     Cron-Dienst ruft ein externer Dienst `/web-cron` auf. Die Adresse tut dasselbe wie der Cron-Eintrag:
@@ -1521,3 +1563,27 @@ durch Nr. n“ markiert.
     und `sendToDatabase()` nur in `Bell`. E-Mails bilden ihre Adressen weiter aus `APP_URL`; sie muss genau die
     öffentliche Adresse sein (Sysadmin-Handbuch). Bereits gespeicherte Meldungen bleiben unverändert. Die Plugin-API
     bleibt 1.18 (Signatur von `Saft::notify()` unverändert). Keine Migration.
+
+65. **Ein Vorschlag des Assistenten ist eine Instanz ohne Definition** (08.12.2026, B-051 P6a.1a,
+    EdElling/SAFT-XT-planung#196, PROCESSES.md §11 und Fragen 35–37; ergänzt Nr. 48, 50, 51 und 54). Was der Assistent
+    im Modus Daten als Lauf vorschlägt, wird keine Definition mit Version, sondern eine **Instanz, die ihre geprüfte
+    Definition selbst trägt**: Migration 135 ergänzt `process_instances` um `definition`, `assistant_session_id`,
+    `parent_id` (erster Lauf einer Folge), `proposal` (Prüfergebnis, Probelauf, heikle Schritte) und `approved_at`. Die
+    Instanz beginnt im Zustand `proposed` mit eingefrorenen Treffern und vorgeschlagener Grenze `max_records`; neu sind
+    die Endzustände `rejected` (verworfen) und `replaced` (durch einen neueren Vorschlag derselben Sitzung ersetzt),
+    dazu die Herkunft `assistant` mit der Kennung `assistant:<uuid>`. Der Vorschlag hat keine Parameter, keinen
+    Zeitplan, keine Vorschau und keine deklarierte Wirkung; die Freigabe mit Abwahl ist die Vorschau (PROCESSES.md
+    Frage 36). Ohne Freigabe verfällt er nach 24 Stunden. Freigeben, verwerfen, fortsetzen und zurücknehmen darf nur
+    die Person, der er gilt, und die Instanz läuft als sie (Nr. 56); wer die Läufe der App verwaltet, sieht sie, hält
+    sie an und bricht sie ab. Ein nächster Schritt (Stufe B) zeigt mit `parent_id` auf den ersten Lauf der Folge,
+    schreibt unter dessen Kennung und wird nur mit ihm als Ganzes zurückgenommen. *Warum:* Eine Definition hat Name,
+    Versionen, Freigabe mit deklarierter Wirkung, ein Startrecht und einen Platz in der Liste; für einen einmaligen
+    Lauf aus einem Gespräch wäre das alles leer oder irreführend, und jede Nachbesserung im Chat erzeugte eine Version.
+    Die Instanz hat Treffer, Zähler, Protokoll, Kopf für die Rücknahme (Nr. 50) und Verfall (Nachtrag zu Nr. 48)
+    schon; der Runner liest die Definition nur aus der Instanz statt aus der Version. Eigene Zustände für Verworfen und
+    Ersetzt halten die Listen ehrlich, ohne Vorschläge zu löschen, die zum Nachvollziehen gebraucht werden
+    (PROCESSES.md Frage 37). *Folge:* `ProcessInstance::isAdHoc()` unterscheidet die Fälle; Policy, Runner, Rücknahme
+    und Verfall fragen danach. Die Oberfläche zeigt diese Läufe im Reiter „Läufe des Assistenten“ neben den Läufen mit
+    Definition; „Anhalten“ gilt für jede laufende Instanz. Ein gelungener Lauf lässt sich noch nicht als Definition
+    speichern („für mich speichern“ in P6a.1b, EdElling/SAFT-XT-planung#197; „Als Lauf speichern“ B-228, #199).
+    Plugin-API 1.19 mit den Befehlen `process.status` und `process.pause`.

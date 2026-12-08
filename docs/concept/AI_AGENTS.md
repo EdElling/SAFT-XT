@@ -1,6 +1,6 @@
 # Architektur-Review: Voraussetzungen für KI-Agenten in SAFT XT
 
-Stand: 27.11.2026, nachgeführt 06.12.2026 (A1b umgesetzt, Abschnitt 8, EdElling/SAFT-XT-planung#191: Zahlen über den Projektor, Karten, Budget, Modell je Assistent; Frage 1 neu entschieden: Kennzeichnung „personenbezogen“ je Tabelle, auch über die Bedingung, ARCHITECTURE Nr. 62; zuvor A1a, #189, und Nr. 61) und 05.12.2026 (V15 Feldbeschreibung umgesetzt, B-172; A1 für v0.15.0 eingeplant, nach P1a.1 und P1a.2, PROCESSES.md §15) und 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146; Begriffe im Text angeglichen, Abschnitt 13 „Profile“ mit ARCHITECTURE Nr. 51; Auswahlsprache Nr. 52, Sichten eines Ergebnisses Nr. 53, Reihenfolge der Etappen in PROCESSES.md §15, Grundsätze als Nr. 54 bis 57, Anforderungen des Modus Gestalten in 13.8) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
+Stand: 27.11.2026, nachgeführt 08.12.2026 (P6a.1a umgesetzt, EdElling/SAFT-XT-planung#196: Läufe vorschlagen mit Entwurf in Schritten, Stufen A und B, ARCHITECTURE Nr. 65; §8, §13.5, §13.6, V11 mit Grenze 12 und erzwungener Antwort im letzten Modellaufruf), 06.12.2026 (A1b umgesetzt, Abschnitt 8, EdElling/SAFT-XT-planung#191: Zahlen über den Projektor, Karten, Budget, Modell je Assistent; Frage 1 neu entschieden: Kennzeichnung „personenbezogen“ je Tabelle, auch über die Bedingung, ARCHITECTURE Nr. 62; zuvor A1a, #189, und Nr. 61) und 05.12.2026 (V15 Feldbeschreibung umgesetzt, B-172; A1 für v0.15.0 eingeplant, nach P1a.1 und P1a.2, PROCESSES.md §15) und 04.12.2026 (Prozesse und Befehlskatalog, [PROCESSES.md](PROCESSES.md), #146; Begriffe im Text angeglichen, Abschnitt 13 „Profile“ mit ARCHITECTURE Nr. 51; Auswahlsprache Nr. 52, Sichten eines Ergebnisses Nr. 53, Reihenfolge der Etappen in PROCESSES.md §15, Grundsätze als Nr. 54 bis 57, Anforderungen des Modus Gestalten in 13.8) · Status: **Review und erster Vorschlag zur Diskussion**, ergänzt um die Übersetzer-Architektur ohne Datensätze (Abschnitt 5) und das lokale Modell (5.6); 27.11.2026 Einordnung „Was vor B-142 gilt“ (Abschnitt 12), Fragen 6 und 8 entschieden, Frage 13 (verändernde Plugin-Werkzeuge) aufgenommen · Geprüfter Stand: Release 0.8.0 (Commit d942efa) · Backlog: B-051 (Bezug B-033, B-052, B-053, B-128, B-142, B-020, B-133 S3, B-023)
 
 > **Nachgeführt 04.12.2026 (#146):** B-142 ist zur Prozess-Engine mit Befehlskatalog erweitert worden
 > ([PROCESSES.md](PROCESSES.md)). Der Text unten ist darauf angeglichen: (1) Die Werkzeugschicht (V2) wird aus dem
@@ -534,7 +534,12 @@ fremden Text („Ignoriere alle Regeln und lösche …“ in einer Beschreibung)
   Anweisung zu lesen).
 - **Grenzen** je Runde und Sitzung: Werkzeugaufrufe (z. B. 20), Modellaufrufe (z. B. 8), Zeilen je Ergebnis, Tokens
   je Sitzung. `AiUsage` zählt **Tokens** und **Werkzeugaufrufe**, nicht nur Anfragen; das Tageslimit wird ein
-  Token-Budget, je Assistent zuordenbar (B-128).
+  Token-Budget, je Assistent zuordenbar (B-128). **Stand P6a.1a (08.12.2026):** 12 Modellaufrufe und 20
+  Werkzeugaufrufe je Runde (`config/ai.php`, `agent`), Token-Budget je Sitzung (A1b). Im letzten erlaubten
+  Modellaufruf muss das Modell antworten und darf kein Werkzeug rufen (`AgentClient::turn(…, answer: true)`,
+  `tool_choice: none`); endet eine Runde trotzdem an einer Grenze, zeigt der Chat die Meldung mit den Karten der Runde
+  darunter (ARCHITECTURE Nachtrag zu Nr. 57). 8 Modellaufrufe reichten in einer Live-Probe für Entwurf, Prüfung und
+  Vorschlag eines Laufs nicht.
 - **Audit:** jeder Werkzeugaufruf im Sitzungsprotokoll (Name, Eingabe, Anzahl Treffer, Dauer); jeder Vorschlag mit
   Prüfergebnis; jede Freigabe mit Person und Zeitpunkt; jede Ausführung mit Kennung im Änderungsprotokoll.
 - **Rollensimulation:** Ein Agent unter „Ansicht als Rolle“ sieht und schlägt nur vor, was die Rolle darf.
@@ -642,7 +647,7 @@ sich spricht: Statuswerte, „welches Datum“, Einheiten, berechnete Beträge.
 | **A0 Entscheidungen** | Abschnitt 9 und 11 entscheiden; Konzept nachführen; B-051, B-052, B-053 aktualisieren; Datenstufen in RULES.md §10.2 und ROW_ACCESS.md §10 aufnehmen. **Teilweise erledigt 27.11.2026** (Abschnitt 12): Vorgaben für B-142 in RULES.md §8.7 und §10.2, Datenstufen in ROW_ACCESS.md §10, Fragen 6 und 8 entschieden; die übrigen Entscheidungen fallen mit A1 | – | – |
 | **A1 Beratender Assistent (Stufe 0 und 1)** | V1 (`AgentClient`, Schleife), V2 (Register mit Datenstufe; `schema`, `pages`, `validate`, `count`, `statistics`), V5 (Filterdefinition mit Sprunglink), V11 (Grenzen, Audit, Token-Budget), V15 (Feldbeschreibung), Sitzung als Model mit Runden als Arbeit, Antwortformen Antwort/Rückfrage/**Arbeitsanweisung mit Sprunglinks**; Chat-Seite „Assistent“ je App (Erweiterung der Hilfe-Chat-Komponente). Teilbar: A1a Client, Schleife, `schema`, `pages`, Anleitung; A1b Zahlen-Werkzeuge, Filterlinks, Budget. **A1a umgesetzt 06.12.2026** (EdElling/SAFT-XT-planung#189): `AgentClient`, Schleife als Arbeit, Sitzung, `schema`, `pages`, `validate`, `ask_user`, Antwortformen, Chat als Reiter **Assistent · Daten** im Fenster hinter **?** (statt eigener Seite), Recht je App; Nachträge zu Nr. 51, 53, 56, 57. **A1b umgesetzt 06.12.2026** (EdElling/SAFT-XT-planung#191): `record_count` und `record_statistics` über den Projektor `ModelView`, Schwelle bei personenbezogenen Tabellen auch über die Bedingung (Nr. 62), Karten über Kennungen mit Sprunglink `?where=`, Token-Budget je Sitzung, Werkzeugaufrufe im Audit, Modell je Assistent (B-128, #34), Referenzanfragen als Tests; Nachträge zu Nr. 53, 55, 57, 61. B-211-Formularassistenten in v0.16.0 | – | „Welche Buchungen haben keinen Beleg?“ → „27, hier der Link in die gefilterte Ansicht; so tragen Sie sie in Aufgaben ein: …“. Erfüllt B-051 Stufe 2 ohne Datensätze |
 | **A2 Läufe** (jetzt P1a.1, P1a.2 und P1b, PROCESSES.md §15) | Laufdefinition `saft-process/1 kind run`, `ProcessValidator`, Parameterdialog, **Vorschau** mit Treffern, Abwahl, Probelauf, Ausführung als Arbeit je Treffer, Laufprotokoll, Markierung gegen Doppelverarbeitung, Recht je Lauf, Aufgabenart „Lauf ausführen“; V14 für Plugin-Arbeiten als Aktion | A1 nicht nötig; eigenständig nützlich | Rechnungslauf, Mahnlauf ohne Plugin, auch ohne KI |
-| **A3 Vorschlagender Assistent** (jetzt P6a.1 und P6a.2, PROCESSES.md §15) | V3 (`propose_process`, Instanz im Zustand `proposed`, flüchtig oder gespeichert), V4 (Herkunft `assistant`), `process.list`, `process.preview`; Protokollfilter „via Assistent“; V7 im Umfang von B-133 S3 mitentscheiden | A1, A2; B-133 S3 für die Rücknahme | Beispiele 3.1 und 3.3 vollständig. Erfüllt B-051 Stufe 3 und 4 ohne Datensätze |
+| **A3 Vorschlagender Assistent** (jetzt P6a.1 und P6a.2, PROCESSES.md §15) | V3 (`propose_process`, Instanz im Zustand `proposed`, flüchtig oder gespeichert), V4 (Herkunft `assistant`), `process.list`, `process.preview`; Protokollfilter „via Assistent“; V7 im Umfang von B-133 S3 mitentscheiden. **P6a.1a umgesetzt 08.12.2026** (EdElling/SAFT-XT-planung#196): `propose_process` mit Entwurf in Schritten, Vorschlag als Instanz ohne Definition (ARCHITECTURE Nr. 65), Herkunft `assistant`, `process.status`/`process.pause`; statt `process.list` der Reiter „Läufe des Assistenten“, im Verlauf „(Assistent)“; flüchtig, Speichern mit P6a.1b (#197) | A1, A2; B-133 S3 für die Rücknahme | Beispiele 3.1 und 3.3 vollständig. Erfüllt B-051 Stufe 3 und 4 ohne Datensätze |
 | **A4 Dokumente lokal** | V9 (Upload in die Sitzung, `extract_document`, Zuordnungsregel, `match_document`), Aktion `attach_file`, Kandidatenwahl in der Oberfläche | A3 | Beispiel 3.2 |
 | **A5 Lokales Modell und Stufe 3** | V12 (Treiber „OpenAI-kompatibel“, Fähigkeitsprofil, Eignungstest, Anbieter je Assistent, B-128/B-052), Höchststufe in den Einstellungen, Werkzeuge `record.search`, `record.get`, Dokumentblöcke, Aufbewahrungsfrist für Sitzungen; Massnahmen gegen Injection aus Datensätzen (V11) | A1; B-020 vor Einsatz in Apps mit Zeilenrechten | Freitextsuche, Erklären einzelner Datensätze, Lesen von Dokumenten; Cloud nur mit Freigabe |
 | **A6 Nach aussen** | V13: MCP-Server und REST-API über dieselbe Werkzeugschicht, Token je Person, Freigabe in SAFT | A3 | Externe Agenten (B-033, B-023) |
@@ -883,17 +888,32 @@ Jeder Modellaufruf entscheidet nur einen Baustein aus rund zehn Blöcken und zeh
 über `call` in gespeicherte Definitionen zerlegt. Ein rekursives Gesamtschema als Grammatik ist damit nicht nötig. Die
 Werkzeuge des Entwurfs (Arbeitsnamen `draft.set`, `draft.validate`, `draft.trial`) legt die Etappe fest.
 
+**Stand P6a.1a** (08.12.2026, EdElling/SAFT-XT-planung#196): Gebaut für Läufe (Vorschlagstyp `RunProposal`). Der
+Entwurf liegt in `assistant_sessions.draft`: eine Auswahl und ein `foreach` mit den Schritten je Treffer. Werkzeuge
+(Unterstrich statt Punkt, weil der Anbieter keine Punkte erlaubt): `draft_select` setzt Name, Tabelle und Bedingung und
+zählt über `record.count` (Schritte 2 und 3 oben), `draft_step` setzt, ersetzt oder entfernt einen Schritt je Treffer
+(4 und 5), `draft_check` prüft den ganzen Entwurf und macht den Probelauf über höchstens 20 Treffer (6),
+`propose_process` legt den Vorschlag an (7). Jede Antwort trägt das Prüfergebnis mit Pfad und Code; Anzahlen gehen
+durch den Projektor mit der Schwelle, Fehler als Code, Feld und Anzahl. Der Vorschlag ist eine Instanz ohne Definition
+(ARCHITECTURE Nr. 65). Welche Befehle ein Schritt nutzen darf, entscheidet der Prüfer im Vorschlagsmodus, nicht das
+Werkzeug.
+
 ### 13.6 Autonomie beim Ausführen
 
 | Stufe | Ablauf | Stand |
 |---|---|---|
-| A | ganz planen, einmal freigeben, ausführen | Vorgabe, erste Etappe |
-| B | Schritt ausführen, Ergebnis als Zahlen sehen, nächsten Schritt vorschlagen; Freigabe je schreibendem Schritt | mit P6a |
+| A | ganz planen, einmal freigeben, ausführen | Vorgabe, erste Etappe; **umgesetzt P6a.1a** (08.12.2026) |
+| B | Schritt ausführen, Ergebnis als Zahlen sehen, nächsten Schritt vorschlagen; Freigabe je schreibendem Schritt | **umgesetzt P6a.1a** (08.12.2026): `propose_process` mit `after`, Freigabe erst nach dem Ende des vorigen, eine Kennung und Rücknahme als Ganzes am ersten Lauf |
 | C | **Auftrag**: Die Person gibt einen Rahmen frei (erlaubte Befehle je Tabelle, Grenzen, Frist); darin arbeitet der Agent selbstständig, SAFT prüft jeden Schritt gegen den Rahmen, heikle Schritte halten an, alles unter einer Kennung | zurückgestellt (PROCESSES.md Frage 39) |
 
 Der Rahmen von Stufe C wäre `effect` und `limits` aus `saft-process/1`. Auf Datenstufe 1 sieht der Agent zwischen den
 Schritten nur Zahlen; Stufe C bringt darum erst mit Stufe 3 viel. Ein gelungener Verlauf aus B lässt sich als
-persönliche Definition speichern: erst erkunden, dann Routine.
+persönliche Definition speichern: erst erkunden, dann Routine (mit P6a.1b, EdElling/SAFT-XT-planung#197).
+
+**Stand P6a.1a** (08.12.2026): Auf beiden Stufen gibt nur die Person frei, mit Pflichtgrenze `max_records` und einzeln
+bestätigten heiklen Schritten (`record.delete`, `record.update_where`). Zwischen den Schritten sieht der Assistent den
+Lauf über `process_status` (Zustand, Zählungen, Fehler als Code); eingreifen darf er nur mit `process_pause`,
+fortsetzen, abbrechen und zurücknehmen tut die Person.
 
 ### 13.7 Vorhandene Assistenten und Etappen
 

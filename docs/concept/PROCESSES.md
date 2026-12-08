@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 07.12.2026 (B-223 umgesetzt: wartende und angehaltene Instanzen verfallen; §8.4, §8.5, §15, Fragen 8 und 44; P1b.2 umgesetzt: Mengen und Belege, Rechnungslauf der Musikschule; §5.2, §8.3, §15, Fragen 9 und 25; P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
+Stand: 08.12.2026 (P6a.1a umgesetzt: Läufe des Assistenten, Vorschlag als Instanz ohne Definition, ARCHITECTURE Nr. 65; §7.1, §11, §15, Fragen 24, 35–37), 07.12.2026 (B-223 umgesetzt: wartende und angehaltene Instanzen verfallen; §8.4, §8.5, §15, Fragen 8 und 44; P1b.2 umgesetzt: Mengen und Belege, Rechnungslauf der Musikschule; §5.2, §8.3, §15, Fragen 9 und 25; P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -365,6 +365,7 @@ Definition nutzt, sind **Nutzungen** im Table-Designer: Umbenennen führt nach, 
 | Zustand | Bedeutung |
 |---|---|
 | `proposed` | Vorschlag (Agent) bzw. Entwurf, noch nicht freigegeben |
+| `rejected`, `replaced` | Vorschlag verworfen bzw. durch einen neueren derselben Sitzung ersetzt; hat nichts bewirkt (P6a.1a, Frage 37) |
 | `approved` | freigegeben, noch nicht gestartet |
 | `running` | ein Stück läuft als Arbeit |
 | `waiting` | ruht an einem Wartepunkt (Zeit, Bedingung, Ereignis, Mensch) |
@@ -667,6 +668,30 @@ sie mit deklarierter Wirkung frei (5.4, Nr. 49). Regeln entstehen aus dem Modus 
 die persönliche Benachrichtigung (RULES.md §4.1). Der Agent kann vorhandene Definitionen auch nur starten
 (`process.start` mit Parametern): Das ist der Weg „vorgefertigte Aktion“ aus AI_AGENTS 5.3.
 
+**Stand P6a.1a** (08.12.2026, EdElling/SAFT-XT-planung#196): Die Phasen Vorschlagen bis Nachvollziehen sind für die Art
+`run` gebaut, mit folgenden Festlegungen (ARCHITECTURE Nr. 65 und Nachträge zu Nr. 50, 51, 53, 54, 57):
+
+- **Vorschlag als Instanz ohne Definition:** `ProcessService::propose()` prüft (Vorschlagsmodus des Prüfers), friert
+  die Treffer ein, macht einen Probelauf über höchstens 20 Treffer (`ProcessTrial`, zurückgerollt) und rechnet
+  `max_records` daraus auf alle Treffer hoch. Ein offener Vorschlag derselben Sitzung wird `replaced`.
+- **Zeigen und Freigeben** auf der Instanzseite: Zusammenfassung in Sätzen, Probelauf mit Fehlertexten, Treffer mit
+  Abwahl, Abschnitt „Freigabe“ mit der Höchstzahl und einem Häkchen je heiklem Schritt (`record.delete`,
+  `record.update_where`) statt eines Haltepunkts, „Freigeben und ausführen“ und „Verwerfen“. Im Chat eine Karte der
+  Art Instanz mit dem heutigen Zustand und „Ansehen und freigeben“ bzw. „Lauf öffnen“.
+- **Pflichtgrenzen:** `max_records` ist Pflicht. Mitteilungen nach aussen gibt es in Vorschlägen nicht (`notify` nur
+  an die Person), die Grenze dafür entfällt bis dahin. „Start bis“ ist der **Verfall des Vorschlags** 24 Stunden nach
+  dem Vorschlagen; nach der Freigabe startet der Lauf sofort. „Laufzeit bis“ entfällt, weil Läufe keine Wartepunkte
+  haben (kommt mit P6a.2).
+- **Überwachen und Eingreifen:** `process.status` und `process.pause` (Plugin-API 1.19) als Werkzeuge
+  `process_status` und `process_pause`, angesprochen über die Karten-Kennung. Statt `process.list` hat die Person den
+  Reiter **„Läufe | Läufe des Assistenten“** über beiden Listen, mit der Zahl offener Vorschläge. „Anhalten“ gibt es
+  für jede laufende Instanz.
+- **Stufe B:** `propose_process` mit `after` hängt an einen fertigen Lauf derselben Sitzung, schreibt unter dessen
+  Kennung und lässt sich erst nach dem Ende des vorigen freigeben; zurückgenommen wird die Folge nur als Ganzes am
+  ersten Lauf („Zum ersten Lauf der Folge“ an den übrigen).
+- **Offen:** „Für mich speichern“, Antrag und Auswahlkarte (P6a.1b, #197); einen erledigten Lauf als Lauf speichern
+  (B-228, #199, später).
+
 ## 12. Bedienung
 
 - **Begriffe** (Frage 14, entschieden 04.12.2026): Menü **Automatisierung** mit den Arten **Regeln**, **Läufe**,
@@ -797,6 +822,17 @@ App-Einstellungen mit Schalter für die Verwaltung, `ProcessExpiry`, System-Aufg
 Abbruch ohne Cron beim nächsten Start und auf der Instanzseite, Anzeige „Verfallen“ und „verfällt am“; Nachträge zu
 Nr. 48 und 49. Davor in Block 1 noch #174 (B-221) und #167 (B-217).
 
+**Stand P6a.1a** (08.12.2026, EdElling/SAFT-XT-planung#196, in vier Teilen): P6a.1 ist geteilt in P6a.1a (Lauf
+vorschlagen) und P6a.1b (#197: Auswahlkarte mit Rückfluss, „für mich speichern“, Antrag). *Teile 1 und 2* – Engine und
+Werkzeuge: Vorschlag als Instanz ohne Definition (Nr. 65, Migration 135), Zustände `proposed`, `rejected`,
+`replaced`, Herkunft `assistant`, Probelauf `ProcessTrial`, Freigabe mit Grenzen und heiklen Schritten, Stufe B,
+Werkzeuge `draft_select`, `draft_step`, `draft_check`, `propose_process`, `process_status`, `process_pause`, Plugin-API
+1.19. *Teil 3* – Oberfläche: Freigabe auf der Instanzseite, „Anhalten“ für jede laufende Instanz, Karte im Chat, Reiter
+„Läufe | Läufe des Assistenten“; aus einer Live-Probe die Grenze von 12 Modellaufrufen mit erzwungener Antwort im
+letzten (Nachtrag zu Nr. 57). *Teil 4* – Handbücher, Nr. 65 und Nachträge zu Nr. 50, 51, 53, 54, 57, Browser-Tests
+LAU-15 bis LAU-20. Abweichungen in §11 und den Nachträgen; neu zurückgestellt B-228 „Als Lauf speichern“ (#199).
+Weiter mit P6a.1b.
+
 | # | Etappe | Inhalt | Setzt voraus | Umfang | Ergebnis für Anwender |
 |---|---|---|---|---|---|
 | 1 | **P1a.1 Befehle und Auswahl** | Befehlsvertrag, Register, Ausführer; lesende Befehle `record.search/get/count/statistics`; Kontext „Auswahl“ mit Übersetzer, Klassen und Konformitätstest (Nr. 52), Filter „Auswahl“ der Datenansicht; Ausgabeschema mit Datenstufe je Eigenschaft samt Test, Karte Trefferliste (Nr. 53); `Saft::command()` (Plugin-API Minor, Frage 15) | – | gross | Sprunglink in die gefilterte Datenansicht; Grundlage für alles Weitere (auch B-213) |
@@ -854,8 +890,8 @@ blockiert nichts.
 ## 16. Offene Fragen
 
 Die Fragen 1 bis 9 stammen aus RULES.md §13 (Nummern unverändert), 10 bis 18 sind vom 04.12.2026. Die Fragen 19 bis
-21 hält Nr. 51 fest; 22 bis 43 stammen aus dem Review der Konzepte vom 04.12.2026. Die Fragen 22 (Nr. 52), 23 und 24 (Nr. 53) und 38 sind
-entschieden, 30 zum Teil; die übrigen sind **offen**. Sie werden in
+21 hält Nr. 51 fest; 22 bis 43 stammen aus dem Review der Konzepte vom 04.12.2026. Die Fragen 22 (Nr. 52), 23 und 24 (Nr. 53), 35 bis 37
+(Nr. 65) und 38 sind entschieden, 30 zum Teil; die übrigen sind **offen**. Sie werden in
 der Sitzung der genannten Etappe entschieden.
 
 1. **Syntax:** Formelsprache gesetzt, Bausteine zusätzlich? **Entschieden 04.12.2026:** Die Formel ist die Wahrheit;
@@ -931,7 +967,9 @@ der Sitzung der genannten Etappe entschieden.
     auch für Plugins; im Chat über Kennungen im Antworttext; die Wahl der Person fliesst als undurchsichtiger Verweis
     zurück und wird Parameter der Art „Datensatz“ (5.1).
 24. **Fehler aus dem Probelauf für das Modell (P6a):** **Entschieden 04.12.2026 (Nr. 53):** Die Person sieht die
-    Meldungen je Treffer, das Modell Code der `BusinessRuleException`, Feldname und Anzahl, ohne Werte.
+    Meldungen je Treffer, das Modell Code der `BusinessRuleException`, Feldname und Anzahl, ohne Werte. **Umgesetzt
+    08.12.2026 (P6a.1a):** in `draft_check`, `propose_process` und `process.status`; die Meldung bleibt beim Modell
+    auch in `process.status` aussen vor, weil sie Werte enthalten kann.
 25. **Befehle, die Arbeiten starten (P4):** `import.start`, `export.start`, `document.generate`, `work.start` und
     grosse `record.update_where` passen nicht in „ein Stück, eine Transaktion“ (7.4), weil eine Transaktion nicht
     über Arbeitsschritte reicht (Nr. 33). Braucht es einen Wartepunkt „auf eine Arbeit warten“ (6.2)? **Teilweise
@@ -972,10 +1010,17 @@ der Sitzung der genannten Etappe entschieden.
     Laufzeit von bis zu 30 Tagen Rechte verliert (Frage 17 regelt nur Freigaben gespeicherter Definitionen)?
 35. **Korrekturrunden (P6a):** „Fehler gehen einmal zur Korrektur zurück“ (11) stammt aus den Assistenten mit einer
     Antwort; in der Werkzeugschleife mit Entwurf in Schritten gelten die Grenzen je Runde (AI_AGENTS V11).
+    **Entschieden 08.12.2026 (P6a.1a):** Keine feste Zahl von Korrekturen. Der Prüfer antwortet nach jedem Schritt mit
+    Pfad und Code, das Modell bessert nach, so oft es die Grenzen der Runde erlauben (12 Modellaufrufe, 20
+    Werkzeugaufrufe; Nachtrag zu Nr. 57); `propose_process` nimmt nur einen gültigen Entwurf.
 36. **Vorschau doppelt (P6a):** Ein Ad-hoc-Lauf hat die Freigabe mit Abwahl von Treffern (11) und den Block
     `preview`, der erneut wartet. Vorschlag: Bei Vorschlägen des Agenten ist die Freigabe der `preview`-Schritt.
+    **Entschieden 08.12.2026 (P6a.1a, Nr. 65):** wie vorgeschlagen. Ein Vorschlag enthält keinen Block `preview` (der
+    Prüfer lehnt ihn ab, `proposal_preview`); die Freigabe zeigt die Treffer mit Abwahl.
 37. **Zustände (P6a):** Für verworfene und ersetzte Vorschläge fehlen Zustände in 7.1 (`rejected`, „ersetzt“); jede
     Nachbesserung im Chat erzeugte sonst eine weitere Instanz `proposed` in den Listen.
+    **Entschieden 08.12.2026 (P6a.1a, Nr. 65):** Zustände `rejected` und `replaced` (7.1); ein neuer Vorschlag derselben
+    Sitzung ersetzt den offenen. Beide bleiben zum Nachvollziehen in der Liste „Läufe des Assistenten“.
 38. **Reihenfolge der Etappen:** P6a setzte P4 voraus, A1 aus AI_AGENTS.md hatte keinen Platz in den P-Etappen, und
     P1a war mit Nr. 52 und Nr. 53 zu gross geworden. **Entschieden 04.12.2026:** P1a geteilt in P1a.1 (Befehle und
     Auswahl) und P1a.2 (Läufe), P6a in P6a.1 (Ad-hoc-Läufe, braucht nur A1 und P1b) und P6a.2. Reihenfolge: P1a.1 →

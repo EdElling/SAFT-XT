@@ -1543,7 +1543,7 @@ proposer : le résultat arrive dans l’éditeur ou le formulaire, y est contrô
 | **Tables** | Concepteur de tables : « Décrire la table » à la création, **Adapter avec l’IA** pour les tables existantes | Assistant IA : Concepteur de tables | nouvelle table avec app (nommée dans le texte, sinon celle choisie ; si les deux manquent, il demande), groupe de menu de cette app, icône, champs, types (y compris champs de fichiers avec types, taille et nombre), options de sélection, liaisons vers des tables existantes, champs calculés avec formule (dans le même enregistrement, p. ex. `round(quantite * prix, 2)`), règles de champ (minimum/maximum, longueur, e-mail, URL) et libellés dans les quatre langues. Pour les tables existantes sous forme de conversation (dialogue avec historique ; questions et remarques y apparaissent, un autre souhait affine la proposition, **Appliquer** l’exécute, **Recommencer** vide l’historique) : nouveaux champs – aussi calculés avec conditions et sommes sur les tables enfants, p. ex. « nombre de lignes au-delà de 2 pièces » = `sum(lignes.quantite > 2)`, et avec le résultat *Date* ou *Date et heure*, p. ex. « Échéance » = `add_days(date_facture, 30)`, « Première leçon » = `min(lecons.date)` ou « Durée du cours en jours » = `days_between(debut, fin) + 1` (dans l’aperçu « Calculé, Date » ; il ne propose pas `today()` ni `now()` pour les champs calculés, « en retard » relève d’une analyse) ; chaque formule est vérifiée comme à la main avant d’être proposée, y compris sa concordance avec le type de résultat –, une autre icône sur demande, libellés, obligatoire/unique/recherchable/triable, options de sélection supplémentaires, champs affichés des liaisons, définir ou supprimer des règles de champ et nouvelles règles de table (p. ex. « date de livraison pas avant la date de commande »). Une règle sur les deux mêmes champs remplace l’existante ; les règles contradictoires ou jamais remplissables ne sont pas proposées – l’assistant explique pourquoi. Changer de type, renommer, supprimer, modifier ou supprimer des règles existantes et les messages de règles propres restent manuels. L’assistant propose des **descriptions de champs** pour les nouveaux champs dont le libellé ne parle pas de lui-même, et les ajoute ou les modifie sur demande pour les champs existants (« Décris les champs ») – dans la langue dans laquelle vous écrivez ; les autres langues affichent ce texte jusqu’à ce que vous les complétiez à la main |
 | **Modèles de documents** | Créer ou modifier un modèle de document, champ « Décrire le modèle » | Assistant IA : Documents (droit d’app) | écrit ou, sur demande, modifie destinataire, contenu (HTML avec espaces réservés) et nom de fichier, à la création aussi le nom ; n’utilise que les champs de la table de base, de ses liaisons et tables enfants et ne calcule jamais lui-même (les totaux viennent de champs calculés) ; pose des questions. Jamais le papier à lettres (voir [chapitre 16](#16-documents)) |
 | **Aide** | bouton **?** dans l’en-tête ; **Documentation** › onglet **Assistant IA** | Assistant IA : Aide | répond aux questions sur l’utilisation à partir des manuels que la personne peut voir, avec renvois aux sections ; ne propose rien et ne modifie rien |
-| **Assistant · Données** | bouton **?** dans l’en-tête, onglet **Assistant · Données** | Assistant IA : travailler avec les données (droit d’app) | répond aux questions sur les données de l’app actuelle à partir du modèle de données et du menu, vérifie des conditions et des formules, compte des enregistrements et détermine des indicateurs, affiche les nombres sous forme de cartes avec un lien vers la vue de données filtrée, donne des guides avec liens vers les pages ; ne modifie rien, seule la personne voit les enregistrements (section *Assistant · Données* ci-dessous) |
+| **Assistant · Données** | bouton **?** dans l’en-tête, onglet **Assistant · Données** | Assistant IA : travailler avec les données (droit d’app) | répond aux questions sur les données de l’app actuelle à partir du modèle de données et du menu, vérifie des conditions et des formules, compte des enregistrements et détermine des indicateurs, affiche les nombres sous forme de cartes avec un lien vers la vue de données filtrée, donne des guides avec liens vers les pages ; propose des traitements qui ne modifient quelque chose qu’après l’approbation de la personne ([chapitre 17](#traitements-de-lassistant)) ; seule la personne voit les enregistrements (section *Assistant · Données* ci-dessous) |
 
 ### Configuration
 
@@ -1596,7 +1596,9 @@ proposer : le résultat arrive dans l’éditeur ou le formulaire, y est contrô
   vérifiées (valide ou texte d’erreur) ainsi que des **nombres et indicateurs** (nombre, remplis, valeurs distinctes,
   valeur minimale et maximale pour les nombres et les dates, avec *Transmettre les valeurs des champs de sélection*
   aussi la répartition) ; pour les tables de données personnelles, seulement atténués (voir
-  [Assistant · Données](#assistant--données)).
+  [Assistant · Données](#assistant--données)). Lors de la proposition d’un traitement, en plus le résultat de la
+  vérification du brouillon, les nombres issus du comptage et de l’essai, et les erreurs sous forme de code avec champ
+  et nombre, jamais de valeurs.
 - **Ne sont jamais transmis** les enregistrements, les résultats des rapports, les données des utilisateurs ni les
   données d’accès.
 - Au-dessus du champ de saisie, les personnes voient à quel fournisseur leur description est envoyée.
@@ -1660,9 +1662,13 @@ les données* dans l’app actuelle.
   réponses proposées sous forme de boutons. Au-dessus de la réponse figurent les étapes effectuées (p. ex. « Modèle de
   données lu », « Condition vérifiée (2×) »). SAFT retire les liens vers des pages inexistantes ou que la personne ne
   voit pas ainsi que les liens externes.
-- **Ce qu’il ne sait pas faire :** il ne modifie rien et ne voit aucun enregistrement (lignes, noms, textes). Les
-  indicateurs n’existent que pour des conditions qui peuvent être filtrées entièrement dans la base de données. Proposer
-  des exécutions suivra dans une version ultérieure. L’onglet Aide répond aux questions sur l’utilisation de SAFT.
+- **Ce qu’il ne sait pas faire :** il ne modifie rien lui-même et ne voit aucun enregistrement (lignes, noms, textes).
+  Les indicateurs n’existent que pour des conditions qui peuvent être filtrées entièrement dans la base de données.
+  L’onglet Aide répond aux questions sur l’utilisation de SAFT.
+- **Proposer des traitements :** si la personne lui demande de modifier de nombreux enregistrements, il prépare un
+  traitement et le présente comme proposition ; rien n’est modifié avant l’approbation de la personne. Il peut mettre en
+  pause les traitements en cours issus de la conversation ; tout le reste est décidé par la personne (voir
+  [Traitements de l’assistant](#traitements-de-lassistant)).
 - **Cartes :** les nombres apparaissent dans la réponse sous forme de carte avec le nombre exact et le bouton **Ouvrir
   dans la vue des données**, qui ouvre la liste avec la condition comme filtre. Si la condition ne peut pas être ouverte
   comme filtre (parce qu’une partie est vérifiée en PHP) ou si la personne ne peut plus voir la table, la carte affiche
@@ -1679,8 +1685,10 @@ les données* dans l’app actuelle.
   commence une nouvelle session.
 - **Déroulement :** chaque question est un tour exécuté comme travail **L’assistant répond** (visible sous
   **Travaux**). Le modèle appelle des outils ; SAFT vérifie chaque saisie et exécute l’outil avec les droits de la
-  personne jusqu’à obtenir une réponse. Un tour comprend au plus 8 requêtes au modèle et 20 appels d’outils ; au-delà,
-  il se termine par un message. La limite journalière compte un tour comme une requête.
+  personne jusqu’à obtenir une réponse. Un tour comprend au plus 12 requêtes au modèle et 20 appels d’outils ; lors de
+  la dernière requête, le modèle doit répondre et ne peut plus appeler d’outil. Si le tour se termine malgré tout à une
+  limite, le chat affiche un message et, en dessous, les cartes produites jusque-là ; la personne continue dans la même
+  conversation. La limite journalière compte un tour comme une requête.
 - **Les sessions** appartiennent à la personne et à l’app dans laquelle elles ont commencé ; elles peuvent être
   rouvertes, poursuivies et supprimées sous **Sessions**. La tâche système **Nettoyer les conversations d’aide et les
   sessions de l’assistant** les supprime avec le même délai que les conversations d’aide.
@@ -2629,6 +2637,35 @@ protocole), peut les **interrompre** et les **désactiver** – la propriétaire
 **copier** : comme brouillon pour tous (requiert effet et approbation) ou comme son propre traitement personnel. Seule
 la propriétaire peut modifier, lancer, confirmer et révoquer. Une copie est inactive, sans planning ni instances ; le
 journal des modifications en nomme l’origine.
+
+### Traitements de l’assistant
+
+Avec le droit d’app **Assistant IA : travailler avec les données**, l’[Assistant · Données](#assistant--données)
+prépare des traitements dans la conversation ([manuel d’utilisation 4.14](USER_GUIDE.fr.md#414-traitements-de-lassistant)).
+Un tel traitement n’a pas de définition dans la liste des traitements : c’est une instance unique qui porte elle-même sa
+définition, et elle figure sous **Automatisation › Traitements** dans l’onglet **« Traitements de l’assistant »**.
+
+- **Proposition :** l’assistant pose la définition étape par étape (sélection, étapes par résultat). SAFT vérifie
+  chaque étape comme pour un traitement personnel (pas d’effet, messages seulement à la personne) et exige en outre : la
+  définition commence par la sélection et n’a ni paramètres, ni planning, ni aperçu, ni limites – les limites sont
+  fixées par SAFT. Lors de la proposition, SAFT fige les résultats et fait un essai sur au plus 20 résultats, qui est
+  annulé. L’instance est alors *Proposé*.
+- **Approbation :** seule la personne peut approuver. La limite `max_records` est obligatoire, proposée d’après l’essai
+  et extrapolée à tous les résultats ; les résultats désélectionnés sont ignorés, l’approbation remplace l’aperçu. Les
+  commandes `record.delete` et `record.update_where` sont **sensibles** ; chacune de ces étapes est confirmée
+  séparément. Ensuite l’instance s’exécute au nom de cette personne, avec ses droits sur les tables et sur les lignes,
+  avec l’origine *Assistant* et l’identifiant `assistant:<uuid>` dans le journal des modifications.
+- **États et expiration :** sans approbation, une proposition expire après 24 heures, indépendamment du délai
+  d’attente de l’app et sans message (code `processes.proposal_expired`). *Rejeté* signifie que la personne l’a rejetée,
+  *Remplacé* que l’assistant en a présenté une nouvelle dans la même conversation. Aucune des deux n’a eu d’effet ; les
+  deux restent pour mémoire.
+- **Suites :** une étape suivante après un traitement terminé de la même conversation écrit sous l’identifiant du
+  premier traitement et ne peut être approuvée qu’une fois la précédente terminée. Seule la suite entière est révoquée,
+  sur le premier traitement.
+- **Gestion :** qui a **Processus: gérer** voit les traitements de l’assistant de l’app, les met en pause et les
+  interrompt (la personne reçoit alors un message). Seule la personne peut approuver, rejeter, reprendre et révoquer.
+- **Mettre en pause** existe pour tout traitement en cours, aussi avec définition : il s’arrête avant le résultat
+  suivant et, comme toute instance suspendue, expire après le délai d’attente.
 
 ### Planning
 

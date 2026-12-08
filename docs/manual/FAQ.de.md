@@ -65,6 +65,9 @@
    - [Warum kann ich den Lauf nicht starten?](#warum-kann-ich-den-lauf-nicht-starten)
    - [In der Vorschau eines Laufs lässt sich ein Treffer nicht abwählen.](#in-der-vorschau-eines-laufs-lässt-sich-ein-treffer-nicht-abwählen)
    - [Ein Lauf trifft einen Datensatz nicht, den ich erwartet habe.](#ein-lauf-trifft-einen-datensatz-nicht-den-ich-erwartet-habe)
+   - [Der Assistent hat einen Lauf vorgeschlagen. Was ist schon geändert?](#der-assistent-hat-einen-lauf-vorgeschlagen-was-ist-schon-geändert)
+   - [Bei einem Lauf des Assistenten fehlt „Zurücknehmen“.](#bei-einem-lauf-des-assistenten-fehlt-zurücknehmen)
+   - [Der Assistent meldet, er habe die Grenze für diese Frage erreicht.](#der-assistent-meldet-er-habe-die-grenze-für-diese-frage-erreicht)
 - [Sicherung und Wiederherstellung](#sicherung-und-wiederherstellung)
    - [Beim Speichern meldet SAFT, die App werde gerade gesichert.](#beim-speichern-meldet-saft-die-app-werde-gerade-gesichert)
    - [Wie komme ich nach einem Fehler an einen früheren Stand der Daten?](#wie-komme-ich-nach-einem-fehler-an-einen-früheren-stand-der-daten)
@@ -468,6 +471,28 @@ Siehe [Anwenderhandbuch 4.13](USER_GUIDE.de.md#413-persönliche-läufe).
 Hat ein Lauf eine Vorschau, wartet er auch nach Zeitplan auf eine Bestätigung; die Mitteilung „Lauf … wartet auf die
 Bestätigung der Vorschau“ führt zu seiner Seite. Soll er ohne Bestätigung durchlaufen, steht in seinem JSON
 `"schedule": { "preview": "skip" }`. Siehe [Administratorhandbuch, Kapitel 17](ADMIN_GUIDE.de.md#17-läufe-automatisierung).
+
+### Der Assistent hat einen Lauf vorgeschlagen. Was ist schon geändert?
+
+Nichts. Ein Vorschlag ändert erst etwas, wenn Sie ihn auf seiner Seite mit **„Freigeben und ausführen“** freigeben;
+der Probelauf darauf speichert nichts. Sie öffnen ihn über **„Ansehen und freigeben“** auf der Karte im Chat oder unter
+**Automatisierung › Läufe** im Reiter **„Läufe des Assistenten“**. Geben Sie ihn nicht frei, verfällt er nach 24
+Stunden; mit **„Verwerfen“** beenden Sie ihn sofort. Siehe [Anwenderhandbuch 4.14](USER_GUIDE.de.md#414-läufe-des-assistenten).
+
+### Bei einem Lauf des Assistenten fehlt „Zurücknehmen“.
+
+- Der Lauf ist ein **späterer Schritt einer Folge**: Zurückgenommen wird nur die ganze Folge, am ersten Lauf. Die Seite
+  zeigt dafür **„Zum ersten Lauf der Folge“**.
+- Der Lauf **läuft noch** oder ist angehalten: Brechen Sie ihn zuerst ab.
+- Sie sind **nicht die Person**, der der Assistent den Lauf vorgeschlagen hat: Nur sie nimmt ihn zurück.
+
+Siehe [Anwenderhandbuch 4.14](USER_GUIDE.de.md#414-läufe-des-assistenten).
+
+### Der Assistent meldet, er habe die Grenze für diese Frage erreicht.
+
+Für jede Frage darf der Assistent nur eine bestimmte Zahl von Arbeitsschritten machen. Was bis dahin entstanden ist,
+z. B. eine Karte mit einem Vorschlag, steht unter der Meldung. Fragen Sie im selben Gespräch weiter, z. B. „Mach
+weiter“ oder mit einer engeren Frage; der Assistent kennt den bisherigen Verlauf.
 
 ## Sicherung und Wiederherstellung
 

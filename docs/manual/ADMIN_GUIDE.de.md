@@ -1480,7 +1480,7 @@ landet im Editor bzw. Formular, wird dort geprüft und erst mit **Speichern** bz
 | **Tabellen** | Table-Designer: beim Anlegen „Tabelle beschreiben“, bei bestehenden Tabellen **Mit KI anpassen** | KI-Assistent: Table-Designer | Neue Tabelle mit App (im Text genannt, sonst die gewählte; ist beides offen, fragt er nach), Menügruppe dieser App, Symbol, Feldern, Typen (auch Dateifelder mit Arten, Grösse und Anzahl), Auswahloptionen, Verknüpfungen zu bestehenden Tabellen, berechneten Feldern mit Formel (im selben Datensatz, z. B. `round(menge * preis, 2)`), Feldregeln (Minimum/Maximum, Länge, E-Mail, URL) und Bezeichnungen in allen vier Sprachen. Bei bestehenden Tabellen im Gespräch (Dialog mit Verlauf; Rückfragen und Hinweise erscheinen dort, ein weiterer Wunsch verfeinert den Vorschlag, **Übernehmen** führt ihn aus, **Neu beginnen** leert den Verlauf): neue Felder – auch berechnete mit Bedingungen und Summen über Kind-Tabellen, z. B. „Anzahl Positionen über 2 Stück“ = `sum(positionen.menge > 2)`, und mit Ergebnis *Datum* bzw. *Datum und Uhrzeit*, z. B. „Fällig am“ = `add_days(rechnungsdatum, 30)`, „Erste Lektion“ = `min(lektionen.datum)` oder „Kursdauer in Tagen“ = `days_between(beginn, ende) + 1` (in der Vorschau „Berechnet, Datum“; `today()` und `now()` schlägt er für berechnete Felder nicht vor, „überfällig“ gehört in eine Auswertung); jede Formel wird vor dem Vorschlag wie von Hand geprüft, auch ob sie zur Ergebnisart passt –, auf Wunsch ein anderes Symbol, Bezeichnungen, Pflicht/eindeutig/durchsuchbar/sortierbar, weitere Auswahloptionen, Anzeigefelder von Verknüpfungen, Feldregeln setzen oder entfernen und neue Tabellenregeln (z. B. „Lieferdatum nicht vor Bestelldatum“). Eine Regel auf dieselben zwei Felder ersetzt die vorhandene; widersprüchliche oder nie erfüllbare Regeln schlägt er nicht vor, sondern erklärt, warum. Typ ändern, umbenennen, löschen, vorhandene Regeln ändern oder entfernen und eigene Regelmeldungen bleiben Handarbeit. **Feldbeschreibungen** schlägt er bei neuen Feldern vor, wo die Bezeichnung nicht für sich spricht, und ergänzt oder ändert sie auf Wunsch bei bestehenden („Beschreibe die Felder“) – in der Sprache, in der Sie schreiben; die übrigen Sprachen zeigen diesen Text, bis Sie sie von Hand nachtragen |
 | **Dokumentvorlagen** | Dokumentvorlage anlegen oder bearbeiten, Feld „Vorlage beschreiben“ | KI-Assistent: Dokumente (App-Recht) | Empfänger, Inhalt (HTML mit Platzhaltern) und Dateiname schreiben bzw. auf Zuruf ändern, beim Anlegen auch den Namen; nutzt nur Felder der Grundtabelle, ihrer Verknüpfungen und Kind-Tabellen und rechnet nie selbst (Summen kommen aus berechneten Feldern); Rückfragen stellen. Nie das Briefpapier (siehe [Kapitel 16](#16-dokumente)) |
 | **Hilfe** | Knopf **?** in der Kopfzeile; **Dokumentation** › Reiter **KI-Assistent** | KI-Assistent: Hilfe | Beantwortet Fragen zur Bedienung aus den Handbüchern, die die Person sehen darf, mit Verweisen auf die Abschnitte; schlägt nichts vor und ändert nichts |
-| **Assistent · Daten** | Knopf **?** in der Kopfzeile, Reiter **Assistent · Daten** | KI-Assistent: Daten bearbeiten (App-Recht) | Beantwortet Fragen zu den Daten der aktuellen App aus Datenmodell und Menü, prüft Bedingungen und Formeln, zählt Datensätze und ermittelt Kennzahlen, zeigt Zahlen als Karten mit Link in die gefilterte Datenansicht, gibt Anleitungen mit Links auf die Seiten; ändert nichts, Datensätze sieht nur die Person (Abschnitt *Assistent · Daten* unten) |
+| **Assistent · Daten** | Knopf **?** in der Kopfzeile, Reiter **Assistent · Daten** | KI-Assistent: Daten bearbeiten (App-Recht) | Beantwortet Fragen zu den Daten der aktuellen App aus Datenmodell und Menü, prüft Bedingungen und Formeln, zählt Datensätze und ermittelt Kennzahlen, zeigt Zahlen als Karten mit Link in die gefilterte Datenansicht, gibt Anleitungen mit Links auf die Seiten; schlägt Läufe vor, die erst nach der Freigabe durch die Person etwas ändern ([Kapitel 17](#läufe-des-assistenten)); Datensätze sieht nur die Person (Abschnitt *Assistent · Daten* unten) |
 
 ### Einrichten
 
@@ -1530,7 +1530,9 @@ landet im Editor bzw. Formular, wird dort geprüft und erst mit **Speichern** bz
   Feldbeschreibungen) und die Bezeichnungen der Menüeinträge der Person, das Ergebnis geprüfter Bedingungen
   (gültig oder Fehlertext) sowie **Anzahlen und Kennzahlen** (Anzahl, gefüllt, verschiedene Werte, kleinster und
   grösster Wert bei Zahl und Datum, mit *Werte von Auswahlfeldern übertragen* auch die Verteilung); bei
-  personenbezogenen Tabellen nur gemindert (siehe [Assistent · Daten](#assistent--daten)).
+  personenbezogenen Tabellen nur gemindert (siehe [Assistent · Daten](#assistent--daten)). Beim Vorschlagen eines
+  Laufs zusätzlich das Prüfergebnis des Entwurfs, die Zahlen aus Zählung und Probelauf und Fehler als Code mit Feld
+  und Anzahl, nie Werte.
 - **Nie übertragen** werden Datensätze, Ergebnisse von Auswertungen, Benutzerdaten oder Zugangsdaten.
 - Über dem Eingabefeld sehen die Personen, an welchen Anbieter ihre Beschreibung geht.
 - Für den Vertrag mit dem Anbieter (Auftragsverarbeitung, Speicherort) ist die Organisation zuständig; die **Region der
@@ -1590,9 +1592,12 @@ Hauptschalter eingeschaltet ist und die Person in der aktuellen App das Recht *K
   Antwortvorschlägen als Knöpfen. Über der Antwort stehen die Schritte, die er dafür ausgeführt hat (z. B.
   „Datenmodell gelesen“, „Bedingung geprüft (2×)“). Links auf Seiten, die es nicht gibt oder die die Person nicht
   sieht, und Links nach aussen entfernt SAFT.
-- **Was er nicht kann:** Er ändert nichts und sieht keine Datensätze (Zeilen, Namen, Texte). Kennzahlen gibt es nur
-  für Bedingungen, die sich ganz in der Datenbank filtern lassen. Läufe vorschlagen folgt mit einer späteren Version.
-  Fragen zur Bedienung von SAFT beantwortet der Reiter Hilfe.
+- **Was er nicht kann:** Er ändert nichts selbst und sieht keine Datensätze (Zeilen, Namen, Texte). Kennzahlen gibt es
+  nur für Bedingungen, die sich ganz in der Datenbank filtern lassen. Fragen zur Bedienung von SAFT beantwortet der
+  Reiter Hilfe.
+- **Läufe vorschlagen:** Bittet die Person darum, viele Datensätze zu ändern, stellt er einen Lauf zusammen und legt
+  ihn als Vorschlag vor; geändert wird erst nach ihrer Freigabe. Laufende Läufe aus dem Gespräch darf er anhalten,
+  alles Weitere entscheidet die Person (siehe [Läufe des Assistenten](#läufe-des-assistenten)).
 - **Karten:** Zahlen erscheinen in der Antwort als Karte mit der genauen Zahl und dem Knopf **In der Datenansicht
   öffnen**, der die Liste mit der Bedingung als Filter öffnet. Lässt sich die Bedingung nicht als Filter öffnen (weil
   ein Teil davon in PHP geprüft wird) oder darf die Person die Tabelle nicht mehr sehen, steht auf der Karte ein Hinweis
@@ -1607,8 +1612,10 @@ Hauptschalter eingeschaltet ist und die Person in der aktuellen App das Recht *K
   Person eine neue Sitzung.
 - **Ablauf:** Jede Frage ist eine Runde, die als Arbeit **Assistent antwortet** läuft (sichtbar unter **Arbeiten**).
   Das Modell ruft Werkzeuge auf; SAFT prüft jede Eingabe und führt das Werkzeug mit den Rechten der Person aus, bis
-  eine Antwort steht. Je Runde gehen höchstens 8 Anfragen an das Modell und 20 Werkzeugaufrufe; darüber endet die Runde
-  mit einer Meldung. Das Tageslimit zählt eine Runde als eine Anfrage.
+  eine Antwort steht. Je Runde gehen höchstens 12 Anfragen an das Modell und 20 Werkzeugaufrufe; in der letzten
+  Anfrage muss das Modell antworten und darf kein Werkzeug mehr rufen. Endet die Runde trotzdem an einer Grenze, zeigt
+  der Chat eine Meldung und darunter die Karten, die bis dahin entstanden sind; die Person fragt im selben Gespräch
+  weiter. Das Tageslimit zählt eine Runde als eine Anfrage.
 - **Sitzungen** gehören der Person und der App, in der sie begonnen wurden; sie lassen sich unter **Sitzungen** wieder
   öffnen, fortsetzen und löschen. Die System-Aufgabe **Hilfe-Unterhaltungen und Assistent-Sitzungen aufräumen** löscht
   sie mit derselben Frist wie die Hilfe-Unterhaltungen.
@@ -2526,6 +2533,35 @@ und Protokoll), darf sie **abbrechen** und **abschalten** – die Eigentümerin 
 **kopieren**: als Entwurf für alle (braucht Wirkung und Freigabe) oder als eigenen persönlichen Lauf. Ändern, starten,
 bestätigen und zurücknehmen darf nur die Eigentümerin. Eine Kopie ist inaktiv, ohne Zeitplan und Instanzen; das
 Änderungsprotokoll nennt die Herkunft.
+
+### Läufe des Assistenten
+
+Mit dem App-Recht **KI-Assistent: Daten bearbeiten** stellt der [Assistent · Daten](#assistent--daten) im Gespräch
+Läufe zusammen ([Anwenderhandbuch 4.14](USER_GUIDE.de.md#414-läufe-des-assistenten)). Ein solcher Lauf hat keine
+Definition in der Liste der Läufe: Er ist eine einzelne Instanz, die ihre Definition selbst trägt, und steht unter
+**Automatisierung › Läufe** im Reiter **„Läufe des Assistenten“**.
+
+- **Vorschlag:** Der Assistent setzt die Definition Schritt für Schritt (Auswahl, Schritte je Treffer). SAFT prüft
+  jeden Schritt wie bei einem persönlichen Lauf (keine Wirkung, Mitteilungen nur an die Person) und verlangt
+  zusätzlich: Die Definition beginnt mit der Auswahl und hat keine Parameter, keinen Zeitplan, keine Vorschau und
+  keine Grenzen – die Grenzen setzt SAFT. Beim Vorschlagen friert SAFT die Treffer ein und macht einen Probelauf über
+  höchstens 20 Treffer, der zurückgerollt wird. Die Instanz steht dann auf *Vorgeschlagen*.
+- **Freigabe:** Freigeben darf nur die Person selbst. Pflicht ist die Grenze `max_records`, vorgeschlagen aus dem
+  Probelauf und auf alle Treffer hochgerechnet; abgewählte Treffer werden übersprungen, die Freigabe ersetzt die
+  Vorschau. Die Befehle `record.delete` und `record.update_where` gelten als **heikel**; jeder solche Schritt wird
+  einzeln bestätigt. Danach läuft die Instanz als diese Person, mit ihren Tabellen- und Zeilenrechten, mit der Herkunft
+  *Assistent* und der Kennung `assistant:<uuid>` im Änderungsprotokoll.
+- **Zustände und Verfall:** Ohne Freigabe verfällt ein Vorschlag nach 24 Stunden, unabhängig von der Wartezeit der
+  App und ohne Mitteilung (Code `processes.proposal_expired`). *Verworfen* heisst, die Person hat ihn verworfen,
+  *Ersetzt*, dass der Assistent im selben Gespräch einen neuen vorgelegt hat. Beide haben nichts bewirkt und bleiben
+  zum Nachvollziehen stehen.
+- **Folgen:** Ein nächster Schritt nach einem fertigen Lauf desselben Gesprächs schreibt unter der Kennung des ersten
+  Laufs und lässt sich erst freigeben, wenn der vorige beendet ist. Zurückgenommen wird nur die ganze Folge, am ersten
+  Lauf.
+- **Verwaltung:** Wer **Prozesse: verwalten** hat, sieht die Läufe des Assistenten der App, hält sie an und bricht sie
+  ab (die Person bekommt dann eine Mitteilung). Freigeben, verwerfen, fortsetzen und zurücknehmen darf nur die Person.
+- **Anhalten** gibt es für jeden laufenden Lauf, auch mit Definition: Er hält vor dem nächsten Treffer an und verfällt
+  wie jede angehaltene Instanz nach der Wartezeit.
 
 ### Zeitplan
 

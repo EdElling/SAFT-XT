@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -1044,6 +1044,11 @@ no. n".
     `record.create_each` go back before their master record. `UndoLog` skips computed fields – for bulk edits too –
     because they change with every change of a child and would otherwise leave every master record standing as
     “changed since”.
+    *Addendum P6a.1a* (8 December 2026, EdElling/SAFT-XT-planung#196): For assistant runs (no. 65) the run ID
+    `assistant:<uuid>` is that of the first run of a sequence; every next step (stage B, no. 51) writes under it.
+    `ProcessUndo` undoes all members together on the first run (`ProcessInstance::chainIds()`); a later member has no
+    undo of its own. *Why:* Undoing one member alone would leave following steps that build on its values; the header
+    per run ID is exactly the bracket for that.
 
 51. **One assistant, two modes: data and design; personal objects belong to the person** (4 December 2026, B-051,
     B-142, AI_AGENTS.md §13, PROCESSES.md §5.4 and §11; implemented from P6). The AI agent has **one runtime**
@@ -1107,6 +1112,18 @@ no. n".
     confirm and undo. If the owner's account is deactivated or the permission is missing, a scheduled start is skipped
     with a reason. *Why:* Support and an emergency stop need sight and switching off; changing would mean acting in the
     owner's name.
+    *Addendum P6a.1a* (8 December 2026, EdElling/SAFT-XT-planung#196): The data mode proposes runs (no. 65). The
+    **draft in steps** lives in `assistant_sessions.draft` (selection and a `foreach` with the steps per hit), set via
+    the tools `draft_select`, `draft_step` and `draft_check` and proposed with `propose_process`; after each step the
+    checker answers with path and code. Built are stage A (plan, approve once) and stage B (`after`: next step after a
+    finished run of the same session, with its own approval, only after the previous one has ended); stage C stays
+    deferred. The `ProcessValidator` checks in proposal mode as for personal runs (no effect, `notify` only to the
+    person) and additionally requires `select` first, without `schedule`, `params`, `effect`, `limits` and `preview`.
+    Only `assistant.data` is needed; `processes.own` is only needed for saving. Deviations: (1) “Save for me”, request
+    and selection card follow with P6a.1b (EdElling/SAFT-XT-planung#197); saving a finished run as a run is B-228
+    (#199, later). (2) Notifications to the outside do not exist in proposals; the limit for them (PROCESSES.md §11)
+    is dropped until then. (3) The assistant may only pause (`process_pause`); resuming, cancelling and undoing are done
+    by the person on the instance page.
 
 52. **One selection language: the formula condition, pre-filter in the database, post-filter in PHP** (4 December
     2026, B-142, PROCESSES.md question 22, FORMULA_SPEC §16; implemented in P1a). Wherever a **set** of records is
@@ -1249,6 +1266,14 @@ no. n".
     shows a note without a link; `Card::url()` resolves `?process=` since P1a.2, cards from runs appear in the
     assistant only once it proposes runs (P6a). The assistant does not offer `record.search` and `record.get` to the
     model yet; their rows are level 3.
+    *Addendum P6a.1a* (8 December 2026, EdElling/SAFT-XT-planung#196): Cards of the kind **instance** now appear in the
+    chat: `propose_process` and `process_status` return a card that SAFT shows with today's state as a badge and the
+    link “Review and approve” or “Open run”. The model addresses a run only by the identifier of its card
+    (`RunReference` resolves `c1`, `c2`, … within the session), never by the UUID – the opaque reference of this
+    decision. Errors from the trial run and `process.status` reach the model as code, field and count (PROCESSES.md
+    question 24); only the person sees the message per hit, because it can contain values. Counts pass through the
+    projector with the threshold (nos. 61, 62). If a turn ends at a limit, its cards are shown below the message
+    (addendum to no. 57).
 
 54. **The model translates, SAFT executes; what is approved is a frozen object** (4 December 2026, B-051,
     AI_AGENTS.md §5.1 and §9 proposals 1 and 5; already true for the existing assistants, for the agent from A1).
@@ -1266,6 +1291,14 @@ no. n".
     no longer changes after approval. *Consequence:* what the languages cannot express does not come into being in a
     conversation but as a command of the core or of a plugin (PROCESSES.md question 43). No tool accepts SQL, Eloquent
     calls or code.
+    *Addendum P6a.1a* (8 December 2026, EdElling/SAFT-XT-planung#196): The frozen object in the data mode is the
+    instance in the state `proposed` (no. 65) with definition, frozen hits, limit and check result including the trial
+    run. A correction in the conversation is a new proposal; the open one of the same session becomes `replaced`. The
+    person confirms sensitive commands (`record.delete`, `record.update_where`) step by step, `max_records` is
+    mandatory. Deviation: the method of the proposal contract is called `ProposalType::propose()` instead of `apply()`.
+    It only creates the frozen object and returns the card; applying happens only with the person's approval
+    (`ProcessService::approve()`). *Why:* `apply()` suggested that the proposal type executes something – exactly what
+    this decision rules out.
 
 55. **Data levels: what a model may see** (4 December 2026, B-051, AI_AGENTS.md §5.2 and §9 proposal 2; implemented
     from P1a.1 in the output schema, from A1 in the projector). Four levels: **0** metadata (schema, rules,
@@ -1344,6 +1377,13 @@ no. n".
     its purpose through `withPurpose()`. A model per tool would have discarded the provider's cache within a turn. The
     activity log names model, tokens and the number of tool calls (`werkzeuge`) per turn; every tool result carries its
     duration in the metadata.
+    *Addendum P6a.1a* (8 December 2026, EdElling/SAFT-XT-planung#196): The limit is **12 model calls** per turn
+    (`agent.max_model_calls`, no `.env` variable); tool calls stay at 20. The last allowed call is made with
+    `AgentClient::turn(…, answer: true)`: the model must answer and may not call a tool (in the Anthropic client
+    `tool_choice: none`); the tools are still sent because the history contains calls and the cache needs them. If a
+    turn still ends at a limit, the chat shows the message and below it the cards of the turn; the person continues in
+    the same conversation. *Why:* In a live test (8 December 2026) 8 calls were not enough to draft, check and propose
+    a run, and a turn ended at the limit left the person without an answer although cards had already been produced.
 
 58. **The web cron is one more trigger, not a mechanism of its own** (5 December 2026, B-117). For hosting without
     a cron service, an external service calls `/web-cron`. The address does the same as the cron entry:
@@ -1463,3 +1503,27 @@ no. n".
     `sendToDatabase()` only in `Bell`. E-mails still build their addresses from `APP_URL`; it must be exactly the
     public address (sysadmin guide). Notifications already stored stay unchanged. The plugin API stays 1.18 (signature
     of `Saft::notify()` unchanged). No migration.
+
+65. **A proposal of the assistant is an instance without a definition** (8 December 2026, B-051 P6a.1a,
+    EdElling/SAFT-XT-planung#196, PROCESSES.md §11 and questions 35–37; extends nos. 48, 50, 51 and 54). What the
+    assistant proposes as a run in the data mode does not become a definition with a version but an **instance that
+    carries its checked definition itself**: migration 135 adds `definition`, `assistant_session_id`, `parent_id`
+    (first run of a sequence), `proposal` (check result, trial run, sensitive steps) and `approved_at` to
+    `process_instances`. The instance starts in the state `proposed` with frozen hits and a suggested limit
+    `max_records`; new are the end states `rejected` (discarded) and `replaced` (replaced by a newer proposal of the
+    same session), plus the origin `assistant` with the run ID `assistant:<uuid>`. The proposal has no parameters, no
+    schedule, no preview and no declared effect; the approval with deselection is the preview (PROCESSES.md
+    question 36). Without approval it expires after 24 hours. Only the person it is meant for may approve, discard,
+    resume and undo it, and the instance runs as that person (no. 56); whoever manages the app's runs sees it, pauses
+    it and cancels it. A next step (stage B) points with `parent_id` to the first run of the sequence, writes under its
+    run ID and is only undone together with it as a whole. *Why:* A definition has a name, versions, an approval with
+    declared effect, a start permission and a place in the list; for a one-off run from a conversation all of that
+    would be empty or misleading, and every correction in the chat would create a version. The instance already has
+    hits, counters, a protocol, the header for undo (no. 50) and expiry (addendum to no. 48); the runner only reads the
+    definition from the instance instead of the version. Separate states for discarded and replaced keep the lists
+    honest without deleting proposals that are needed for tracing (PROCESSES.md question 37). *Consequence:*
+    `ProcessInstance::isAdHoc()` distinguishes the cases; policy, runner, undo and expiry ask for it. The interface
+    shows these runs in the tab “Assistant runs” next to the runs with a definition; “Pause” applies to every running
+    instance. A successful run cannot yet be saved as a definition (“save for me” in P6a.1b,
+    EdElling/SAFT-XT-planung#197; “Save as run” B-228, #199). Plugin API 1.19 with the commands `process.status` and
+    `process.pause`.

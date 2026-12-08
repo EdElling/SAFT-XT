@@ -59,7 +59,7 @@ mitbringen:
 | Arten geplanter Aufgaben | Klassen, die `App\Tasks\TaskType` umsetzen |
 
 **Was zugesichert ist:** Die Programmierschnittstelle für Plugins (Plugin-API) hat eine **eigene Versionsnummer**,
-unabhängig von SAFT – derzeit **1.18**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
+unabhängig von SAFT – derzeit **1.19**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, alle Klassen unter `App\Plugins\Api` (ausser
 `ApiManifest`), die Test-Basis `App\Plugins\Testing\PluginTestCase`, für Arten geplanter Aufgaben
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` und `App\Tasks\TaskSkipped`, für Arten von Arbeiten `App\Work\WorkType`,
@@ -626,6 +626,14 @@ $probe = Saft::command('record.update', ['table' => 'rechnungen', 'id' => 7, 'va
 Saft::command('notify', ['to' => ['role' => 'Buchhaltung'], 'title' => ['de' => 'Mahnlauf fertig', 'en' => 'Dunning run done']]);
 ```
 
+Befehle für Läufe (seit API 1.19) sprechen eine Instanz über ihre Kennung (UUID) an; wer sie nicht sehen bzw. steuern
+darf, bekommt dieselbe Antwort wie bei einer unbekannten (`commands.unknown_instance`):
+
+| Befehl | Eingabe | Ausgabe |
+|---|---|---|
+| `process.status` | `instance` | `table`, `status`, `hits`, `processed`, `failed`, `skipped`, `errors` (je Fehler `code`, `field`, `count`; nie Werte oder Meldungen) |
+| `process.pause` | `instance` | `status` – hält eine laufende Instanz vor dem nächsten Treffer an (Recht wie Abbrechen); ist sie nicht am Laufen, `processes.not_running` |
+
 Fehler: unbekannter Befehl `InvalidArgumentException`, fehlendes Recht `AuthorizationException`, sonst
 `BusinessRuleException` mit Code (`commands.invalid_input`, `commands.invalid_selection`, `commands.unknown_table`,
 `commands.unknown_field`, `commands.selection_not_translatable`, `commands.record_not_found`, `commands.no_trash`,
@@ -1158,7 +1166,7 @@ wie bei jeder anderen Erfassung.
 
 ## 18. API-Versionen und Änderungsprotokoll
 
-Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.18**). Sie steht in `config/saft.php`
+Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.19**). Sie steht in `config/saft.php`
 (`api_versions`) und erscheint unter **Dokumentation › Über SAFT XT** sowie auf der Seite **Plugins**.
 
 | Änderung | Version | Wirkung für Plugins |
@@ -1188,6 +1196,7 @@ nicht bei jedem SAFT-Release. Verwenden Sie nur die zugesicherten Klassen; `php 
 | API | SAFT | Änderungen |
 |---|---|---|
 | **1.15** | 0.15.0 | **Befehle** (B-142 P1a.1, Nr. 47): `Saft::command()` führt einen Befehl des Befehlskatalogs als die angemeldete Person aus; lesende Befehle `record.search`, `record.get`, `record.count`, `record.statistics` mit einer Auswahl als Formelbedingung (Kapitel 9) |
+| **1.19** | 0.16.0 | **Befehle für Läufe** (B-051 P6a.1a, Nr. 47, 65): `process.status` (Zustand, Zählungen, Fehler als Code) und `process.pause` (laufende Instanz anhalten) über `Saft::command()` (Kapitel 9) |
 | **1.18** | 0.16.0 | **Befehle über Mengen und Belege** (B-142 P1b.2, Nr. 47, 52, 63): `record.update_where` und `document.generate` über `Saft::command()`; in Bedingungen darf eine Verknüpfung mit einem festen Schlüssel verglichen werden (`kunde = 7`) (Kapitel 9) |
 | **1.17** | 0.15.0 | **Personenbezogen und Modell-Sicht** (B-051 A1b, B-215, Nr. 53, 62): `DataTable::isPersonal()` – die Tabelle ist als personenbezogen gekennzeichnet; ein Plugin, das Zahlen an ein KI-Modell gibt, mindert dann kleine Anzahlen und gibt keine Feldwerte weiter. Ausgabeschemata der Befehle kennen `x-count` (Anzahl von Datensätzen) und `x-field-value` (Wert eines Felds); `record.count`, `record.search` und `record.statistics` liefern zusätzlich `table` und `reads` (weitere Tabellen, aus denen die Bedingung liest) |
 | **1.16** | 0.15.0 | **Schreibende Befehle** (B-142 P1a.2, Nr. 47, 49): `record.create`, `record.update`, `record.delete`, `record.restore` und `notify` über `Saft::command()`; neuer optionaler Parameter `trial` für den Probelauf (Kapitel 9) |
@@ -1493,13 +1502,17 @@ Anbieter-SDK:
 
 - **Nachrichtenmodell** in `App\Ai\Agent`: `AgentMessage` mit Blöcken (`TextBlock`, `ToolUseBlock`, `ToolResultBlock`,
   `DocumentBlock`, `ImageBlock`), `ToolDefinition`, `AgentReply` (Stop-Grund, Verbrauch). Die Schnittstelle
-  `AgentClient::turn($system, $tools, $messages)` ist anbieterneutral; `AnthropicAgentClient` übersetzt (eigene
-  Schlüssel `x-…` im Schema werden entfernt, das letzte Werkzeug bekommt den Cache-Punkt). In Tests ersetzt
+  `AgentClient::turn($system, $tools, $messages, $answer)` ist anbieterneutral; `AnthropicAgentClient` übersetzt (eigene
+  Schlüssel `x-…` im Schema werden entfernt, das letzte Werkzeug bekommt den Cache-Punkt). Mit `$answer = true` muss
+  das Modell antworten und darf kein Werkzeug rufen (beim Anthropic-Client `tool_choice: none`); die Werkzeuge gehen
+  trotzdem mit, weil der Verlauf Aufrufe enthält und der Zwischenspeicher sie braucht. In Tests ersetzt
   `Tests\Fakes\FakeAgentClient` den Anbieter (`text()`, `tool()`, `fail()`, mitgeschnittene `calls`).
 - **Sitzung und Runde:** `AssistantSession` (Person, App, Modus, Kontext, Verbrauch) mit `AssistantMessage` (Blöcke im
   JSON, Art `answer`, `question`, `error`). Jede Frage startet die Arbeit `AssistantTurnWork` (`assistant_turn`); ein
   Schritt ist ein Modellaufruf mit den Werkzeugen danach (`AgentLoop::step`). Grenzen in `config/ai.php` unter
-  `agent` (`max_model_calls`, `max_tool_calls`, `history_turns`).
+  `agent` (`max_model_calls` 12, `max_tool_calls` 20, `history_turns`); der letzte erlaubte Modellaufruf geht mit
+  `$answer = true`. Endet eine Runde trotzdem an einer Grenze, hängt `DataAssistant` die Karten der Runde an die
+  Fehlermeldung (`assistant_chat.errors.limit`).
 - **Profil und Werkzeuge:** `AgentMode` (heute nur `data`, Recht `assistant.data` je App), `DataProfile` (Anweisungen,
   App-Beschreibung und App-Handbuch, höchste Datenstufe). `ToolRegistry` wählt die Werkzeuge nach Modus und
   Datenstufe: `schema`, `pages`, `validate`, `ask_user`. Ein Werkzeug (`AgentTool`) hat ein JSON-Schema als Eingabe;
@@ -1532,6 +1545,33 @@ Anbieter-SDK:
 - **Tests:** Referenzanfragen in `tests/Feature/Ai/DataAssistantReferenceTest.php` (`FakeAgentClient::tool()` und
   `results()`), Projektor in `tests/Feature/Commands/ModelViewTest.php`, Kennzeichnung in
   `tests/Feature/DynamicData/PersonalTablesTest.php`.
+
+**Assistent · Daten: Läufe vorschlagen (B-051 P6a.1a, Nr. 51, 54, 65).**
+
+- **Entwurf in Schritten:** `App\Ai\Proposals\RunProposal` (Vorschlagstyp „Lauf“) hält den Entwurf in
+  `assistant_sessions.draft`: eine Auswahl (`select` „auswahl“) und einen Block `foreach` („je_treffer“). Die Werkzeuge
+  `draft_select` (Name, Tabelle, Bedingung; zählt über `record.count`), `draft_step` (Schritt je Treffer setzen,
+  ersetzen, entfernen) und `draft_check` (Prüfung und Probelauf) antworten mit dem Prüfergebnis mit Pfad und Code;
+  `propose_process` legt den Vorschlag an, mit `after` als nächsten Schritt nach einem fertigen Lauf der Sitzung.
+  `process_status` und `process_pause` rufen die gleichnamigen Befehle. Das Modell spricht einen Lauf nur über die
+  Kennung seiner Karte an (`c1`, …), `RunReference` löst sie auf; die UUID sieht es nie.
+- **Vertrag:** `ProposalType::propose()` (vorher `apply()`) legt den Vorschlag an und gibt die Karte zurück; es wendet
+  nichts an, ausgeführt wird erst nach der Freigabe.
+- **Engine:** `ProcessService::propose($user, $appId, $document, $session, $after)` prüft mit
+  `ProcessValidator::validate(…, proposal: true)`, friert die Treffer ein, macht über `ProcessTrial` einen Probelauf
+  (höchstens `ProcessTrial::SAMPLE` = 20 Treffer, zurückgerollt) und schlägt `limits.max_records` vor.
+  `approve($instance, $user, $limits, $deselected, $confirmed)` verlangt die Bestätigung jedes heiklen Schritts
+  (`ProcessService::RISKY`: `record.delete`, `record.update_where`), `reject()` verwirft, `pause()` hält an.
+  Migration 135 ergänzt `process_instances` um `definition`, `assistant_session_id`, `parent_id`, `proposal` und
+  `approved_at`; Zustände `proposed`, `rejected`, `replaced`, Herkunft `assistant`. `ProcessInstance::head()` ist der
+  erste Lauf einer Folge, dessen Kennung `assistant:<uuid>` alle Glieder teilen.
+- **Rechte:** `ProcessInstancePolicy` – steuern (`update`) nur die Person, zurücknehmen (`undo`) nur am ersten Lauf,
+  anhalten und abbrechen (`cancel`) auch die Verwaltung.
+- **Oberfläche:** Freigabe, Verwerfen und Anhalten im `ProcessInstanceMonitor`, Liste
+  `ListAssistantRuns` mit dem Trait `RunListTabs`, Karte `livewire.partials.assistant-card`.
+- **Tests:** `tests/Feature/Processes/AssistantProposalTest.php`, `AssistantProposalPageTest.php`,
+  `ProcessInstanceCommandsTest.php`, `tests/Feature/Ai/DataAssistantRunTest.php`, im Browser LAU-15 bis LAU-20 in
+  `tests/Browser/ProcessRunsTest.php`.
 
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 

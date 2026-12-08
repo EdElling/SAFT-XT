@@ -65,6 +65,9 @@
    - [Why can't I start the run?](#why-cant-i-start-the-run)
    - [A hit in the preview of a run cannot be deselected.](#a-hit-in-the-preview-of-a-run-cannot-be-deselected)
    - [A run does not hit a record I expected.](#a-run-does-not-hit-a-record-i-expected)
+   - [The assistant proposed a run. What has already been changed?](#the-assistant-proposed-a-run-what-has-already-been-changed)
+   - [An assistant run has no “Undo”.](#an-assistant-run-has-no-undo)
+   - [The assistant says it has reached the limit for this question.](#the-assistant-says-it-has-reached-the-limit-for-this-question)
 - [Backup and restore](#backup-and-restore)
    - [When saving, SAFT says the app is being backed up.](#when-saving-saft-says-the-app-is-being-backed-up)
    - [How do I get back an earlier state of the data after a mistake?](#how-do-i-get-back-an-earlier-state-of-the-data-after-a-mistake)
@@ -452,6 +455,28 @@ See [User guide 4.13](USER_GUIDE.md#413-personal-runs).
 If a run has a preview, it waits for a confirmation even when started by schedule; the notification “Run … is waiting
 for the preview to be confirmed” leads to its page. To run through without confirmation, its JSON says
 `"schedule": { "preview": "skip" }`. See [Administrator guide, chapter 17](ADMIN_GUIDE.md#17-runs-automation).
+
+### The assistant proposed a run. What has already been changed?
+
+Nothing. A proposal only changes something once you approve it on its page with **“Approve and run”**; the trial run
+shown there saves nothing. You open it with **“Review and approve”** on the card in the chat or under **Automation ›
+Runs** in the tab **“Assistant runs”**. If you do not approve it, it expires after 24 hours; **“Discard”** ends it
+right away. See [User guide 4.14](USER_GUIDE.md#414-assistant-runs).
+
+### An assistant run has no “Undo”.
+
+- The run is a **later step of a sequence**: only the whole sequence is undone, on the first run. The page shows
+  **“To the first run of the sequence”** for this.
+- The run is **still running** or paused: cancel it first.
+- You are **not the person** to whom the assistant proposed the run: only that person undoes it.
+
+See [User guide 4.14](USER_GUIDE.md#414-assistant-runs).
+
+### The assistant says it has reached the limit for this question.
+
+For each question the assistant may only take a certain number of working steps. What was produced up to then, e.g. a
+card with a proposal, is shown below the message. Continue asking in the same conversation, e.g. “Go on” or with a
+narrower question; the assistant knows the conversation so far.
 
 ## Backup and restore
 

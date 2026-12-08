@@ -99,6 +99,10 @@ Hinweise:
   `PROCESS_SET_MAX` (Vorgabe 200, Tabelle oben). Sammeldateien von Läufen (PDF oder ZIP aller Dokumente eines Schritts)
   liegen unter `storage/app/private/processes/<instanz>`; die Systemaufgabe *Arbeiten aufräumen* löscht die Ordner
   beendeter Instanzen nach derselben Zahl von Tagen wie die Arbeiten, Ordner ohne Instanz sofort.
+- **Läufe des Assistenten (ab 0.16):** Migration 135 ergänzt `process_instances` um die Spalten `definition`,
+  `assistant_session_id`, `parent_id`, `proposal` und `approved_at`. Neue `.env`-Variablen gibt es nicht. Vorschläge
+  des Assistenten, die niemand freigibt, bricht nach 24 Stunden die System-Aufgabe *Abgelaufene Läufe abbrechen* ab; ein
+  freigegebener Lauf ist eine Arbeit „Lauf“ wie jeder andere.
 - **Dokumente (PDF):** SAFT erzeugt PDFs mit der Bibliothek tc-lib-pdf (reines PHP, ohne externe Programme). Für
   Logos als PNG oder GIF braucht PHP die Erweiterung `gd`. Briefpapier, Logos und Hausschriften liegen unter
   `storage/app/private/documents` und sind im ZIP von `db:backup` enthalten. Umgewandelte Schriften und verkleinerte Logos legt SAFT unter `storage/framework/cache/pdf-fonts` bzw.

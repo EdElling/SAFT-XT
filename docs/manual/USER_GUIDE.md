@@ -29,6 +29,8 @@
    - [4.10 Creating documents](#410-creating-documents)
    - [4.11 Changing several records (bulk edit)](#411-changing-several-records-bulk-edit)
    - [4.12 Starting runs](#412-starting-runs)
+   - [4.13 Personal runs](#413-personal-runs)
+   - [4.14 Assistant runs](#414-assistant-runs)
 - [Appendix A – Field types](#appendix-a--field-types)
 - [Appendix B – Glossary](#appendix-b--glossary)
 
@@ -159,10 +161,12 @@ other people's or shared devices.
   to the matching pages, or a question with answer buttons. Above the answer you see what it looked up for it. It also
   counts records and determines figures, e.g. “How many open invoices are older than 30 days?”, and shows the result as
   a **card** with the number and the button **Open in the data view**, which opens the list already filtered. It does
-  not see the records themselves and changes nothing. For tables with personal data it gives small counts only
+  not see the records themselves. It changes data only through a **run** that it proposes and you approve
+  ([4.14](#414-assistant-runs)). For tables with personal data it gives small counts only
   roughly (“fewer than 5”); the exact number is on the card. You reopen earlier sessions under **Sessions**; they
   belong to the app in which you started them. When a session has become very long, the assistant asks you to start a
-  new conversation.
+  new conversation. For each question the assistant has a limit of working steps; if it reaches it, the chat shows a
+  message and below it what was produced up to then (e.g. cards). Then continue asking in the same conversation.
 - The **dashboard** is the start page. The tiles (widgets) are arranged in two columns that grow downwards
   independently; wide tiles follow below across the full width. Which tiles you see is set by the administrator
   through your role; tiles from plugins can be added, e.g. *Warehouse: minimum stock* – they carry the label "Plugin: …" below them, as pages from plugins do below their title; tiles of a plugin only appear in the app the plugin belongs to. You **arrange** them yourself: **"Customize dashboard"** (top right) shows a handle and
@@ -902,6 +906,50 @@ approval.
   it; you then get a notification with the person's name. A run that is switched off does not start by schedule
   either; its schedule is paused. Switch it back on under “Edit” with **“Active”** and activate the schedule again in
   the **“Schedule”** dialog.
+
+### 4.14 Assistant runs
+
+In the tab **Assistant · Data** ([chapter 3](#3-interface-and-dashboard)) you can ask the assistant to change many
+records at once, e.g. “Raise the dunning level by 1 for all open invoices that have been due for 30 days”. It then puts
+together a **run** and presents it to you as a **proposal**. Nothing is changed until you approve it.
+
+- **Card in the chat:** The proposal appears as a card with its state (*Proposed*, later e.g. *Running* or *Done*) and
+  the link **“Review and approve”**, after approval **“Open run”**. The card always shows the current state, also in an
+  older conversation.
+- **Review:** The page of the proposal shows in sentences what the run does (like “What this run does” in
+  [4.12](#412-starting-runs)), the result of a **trial run** with up to 20 hits (without error, with error and its
+  reason, records affected; nothing was saved) and the **hits**. Clear the checkbox of hits that should not be
+  processed.
+- **Approve:** The section **“Approval”** contains **“Change at most this many records”**, suggested from the trial
+  run; when the number is reached, the run pauses. If the run deletes records or changes all records that match a
+  condition, each such step is listed with a checkbox under **“Sensitive steps, please confirm each one”**; if one is
+  missing, SAFT refuses the approval with a message. **“Approve and run”** starts the run in the background. It works
+  **as you**, with your permissions and row access.
+- **Discard:** **“Discard”** ends the proposal after a confirmation; it stays in the list as *Rejected*. If you ask
+  the assistant for a change in the same conversation, its new proposal replaces the old one (*Replaced*).
+- **Expiry:** Without approval a proposal expires after **24 hours**; the page names the time (“Without approval the
+  proposal expires on …”). After that, ask the assistant again.
+
+**During and after the run:** The page shows progress, counters and log like for any run ([4.12](#412-starting-runs)).
+**“Pause”** stops a running run before the next hit, **“Resume”** continues, **“Cancel”** ends it; what has been
+processed stays processed. Pause is available for every running run, also for the runs from 4.12. You can ask the
+assistant in the conversation to pause the run; resuming, cancelling and undoing are up to you. “Origin” shows
+*Assistant*, “Approved” the time of approval, and the **history** of a changed record “(assistant)”.
+
+**Step by step:** After a finished run the assistant can propose a next step in the same conversation, e.g. “and now
+a fee of 5 francs on the reminded invoices”. It also needs your approval, which is only possible once the previous
+one has ended. All steps form a **sequence**: **“Undo”** is only available on the first run of the sequence and undoes
+all its steps together; a later run shows **“To the first run of the sequence”** instead.
+
+**Finding assistant runs:** Under **Automation › Runs** there are the tabs **“Runs”** and **“Assistant runs”**. The
+second appears as soon as there are such runs for you and shows with a number how many proposals are waiting for your
+approval (e.g. “1 proposed”). There you filter by app; a click on a row opens the run, and **“Assistant runs”** on its
+page leads back. You see the menu entry “Runs” even if you may not start any other runs, as long as you have your own
+assistant runs.
+
+Only the person to whom the assistant proposed the run may approve, discard, resume and undo it. Whoever manages the
+app's runs sees it and can pause or cancel it; if it is cancelled, you get a notification. Proposals of an AI model
+can contain errors: check summary, trial run and hits before you approve.
 
 ---
 
