@@ -903,15 +903,17 @@ all’avvio, anche se non corrispondono più alla selezione – per i solleciti,
 modifica multipla, la ✕ dell’etichetta riporta alla vostra vista salvata.
 
 **«Già in corso»:** Un’elaborazione ha al massimo **un’istanza aperta** (in attesa, in corso o sospesa). Finché ce n’è
-una aperta, «Avvia» è bloccato; il messaggio indica chi l’ha avviata, quando e in quale stato si trova. Chi può vedere
-l’istanza la apre con **«Apri l'istanza in corso»** e la conferma o la interrompe. Così due persone non elaborano mai
-contemporaneamente gli stessi record.
+una aperta, «Avvia» è bloccato; il suggerimento di «Avvia» indica chi l’ha avviata, quando e in quale stato si trova.
+Chi può vedere l’istanza la apre tramite il contrassegno nella colonna **«Ultima istanza»** e la conferma o la
+interrompe. Se qualcuno avvia l’elaborazione mentre il vostro dialogo di avvio è aperto, «Avvia» nel dialogo segnala
+«Già in corso» con **«Apri l'istanza in corso»**. Così due persone non elaborano mai contemporaneamente gli stessi
+record.
 
 **Tempo di attesa:** Un’istanza in attesa della conferma della sua anteprima, o sospesa, non blocca l’elaborazione
 all’infinito. Dopo un tempo di attesa (24 ore come predefinito, l’amministrazione può modificarlo) **scade**: viene
 annullata, il protocollo annota «Elaborazione scaduta», ricevete la notifica «L’elaborazione … è scaduta» e
 l’elaborazione può essere riavviata. Fino a quando attende è indicato nella pagina dell’elaborazione («Senza conferma
-l’anteprima scade il …») e nel messaggio «Già in corso». Nell’elenco delle elaborazioni un’istanza scaduta appare come
+l’anteprima scade il …») e nel suggerimento di «Avvia». Nell’elenco delle elaborazioni un’istanza scaduta appare come
 *Scaduta*. Con un’anteprima in attesa non è ancora stato elaborato nulla; con un’istanza sospesa i risultati già
 elaborati restano tali. Concludete quindi un’elaborazione prima di un’assenza lunga, oppure riavviatela in seguito.
 

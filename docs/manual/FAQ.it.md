@@ -427,10 +427,11 @@ per nota di credito; ogni tipo conta allora per sé (`R-2026-001`, `G-2026-001`)
 
 ### Perché non posso avviare l’elaborazione?
 
-- **«Già in corso»:** Un’elaborazione ha al massimo un’istanza aperta. Il messaggio indica chi l’ha avviata, quando e
-  in quale stato si trova; chi può vedere l’istanza la apre con «Apri l'istanza in corso» e la conferma o la
-  interrompe. Un’istanza in attesa o sospesa scade dopo il suo tempo di attesa (24 ore come predefinito, il messaggio
-  indica la data); dopo, l’elaborazione può essere riavviata.
+- **«Già in corso»:** Un’elaborazione ha al massimo un’istanza aperta; finché è aperta, «Avvia» è bloccato. Il
+  suggerimento di «Avvia» indica chi l’ha avviata, quando e in quale stato si trova; chi può vedere l’istanza la apre
+  tramite il contrassegno nella colonna «Ultima istanza» e la conferma o la interrompe. Un’istanza in attesa o sospesa
+  scade dopo il suo tempo di attesa (24 ore come predefinito, il suggerimento indica la data); dopo, l’elaborazione può
+  essere riavviata.
 - **«L’elaborazione … non è attiva»:** Non è ancora approvata, è disattivata o la sua approvazione non vale più (ad es.
   perché un campo è stato eliminato). L’amministrazione dell’app la verifica e la approva di nuovo.
 - **Nessun pulsante «Avvia» o elaborazione assente dall’elenco:** Vi manca il diritto «Avviare l’elaborazione:

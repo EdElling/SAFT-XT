@@ -2616,7 +2616,7 @@ compte plus comme ouverte et apparaît comme *Expiré* dans les listes ; la tâc
 expirés** ([chapitre 12](#12-tâches-planifiées)) l’annule, sans cron le prochain lancement ou l’ouverture de l’instance.
 Le protocole note « Traitement expiré » (code `processes.preview_expired` ou `processes.paused_expired`), la personne
 qui l’a lancé reçoit la notification « Le traitement … a expiré », la gestion aussi si souhaité. SAFT refuse de
-confirmer ou de reprendre une instance expirée. La page de l’instance et le message « Déjà en cours » indiquent le délai
+confirmer ou de reprendre une instance expirée. La page de l’instance et l’infobulle de « Lancer » indiquent le délai
 et l’expiration.
 
 Le traitement s’exécute comme **travail « Traitement »** (Administration › Exploitation › Travaux) : sans worker de

@@ -2541,7 +2541,7 @@ più come aperta e negli elenchi appare come *Scaduta*; l’attività di sistema
 ([capitolo 12](#12-attività-pianificate)) la annulla, senza cron il prossimo avvio o l’apertura dell’istanza. Il protocollo
 annota «Elaborazione scaduta» (codice `processes.preview_expired` o `processes.paused_expired`), la persona che l’ha
 avviata riceve la notifica «L’elaborazione … è scaduta», se desiderato anche la gestione. SAFT rifiuta di confermare o
-riprendere un’istanza scaduta. La pagina dell’istanza e il messaggio «Già in corso» indicano il tempo di attesa e la
+riprendere un’istanza scaduta. La pagina dell’istanza e il suggerimento di «Avvia» indicano il tempo di attesa e la
 scadenza.
 
 L’elaborazione viene eseguita come **lavoro «Elaborazione»** (Amministrazione › Esercizio › Lavori): senza worker di

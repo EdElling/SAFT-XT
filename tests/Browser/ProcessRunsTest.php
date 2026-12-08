@@ -175,7 +175,7 @@ class ProcessRunsTest extends DuskTestCase
     }
 
     /** LAU-04 */
-    public function test_a_second_start_names_the_open_instance_and_it_can_be_cancelled(): void
+    public function test_an_open_instance_disables_start_and_is_cancelled_from_the_last_instance_column(): void
     {
         $definition = $this->define();
         $colleague = $this->superAdmin('carla@example.com');
@@ -187,11 +187,14 @@ class ProcessRunsTest extends DuskTestCase
                 ->visit('/admin/process-definitions')
                 ->waitForText('Mahnlauf', 15)
                 ->assertSee('Carla Kollegin');
-            $this->rowAction($browser, 'Mahnlauf', 'Starten')
-                ->waitForText('Was dieser Lauf tut', 10);
-            $this->clickVisibleButton($browser, 'Starten')
-                ->waitForText('läuft schon: gestartet von Carla Kollegin', 15)
-                ->clickLink('Offene Instanz öffnen')
+            // Starten gesperrt, solange die Instanz offen ist (Abnahme v0.16.0, Befund B5); „Letzte Instanz“ führt zu ihr.
+            $row = "//tr[contains(@class, 'fi-ta-row')][contains(., 'Mahnlauf')]";
+            $buttons = $browser->driver->findElements(WebDriverBy::xpath($row."//button[@aria-label='Starten' or contains(., 'Starten')][not(ancestor-or-self::*[contains(@class, 'saft-mobile-only')])]"));
+            $this->assertNotEmpty($buttons);
+            // Filament sperrt mit aria-disabled (nicht disabled), damit der Tooltip bleibt.
+            $this->assertSame('true', $buttons[0]->getAttribute('aria-disabled'), 'Starten ist gesperrt.');
+            $this->assertStringContainsString('Läuft schon: gestartet von Carla Kollegin', (string) $buttons[0]->getAttribute('x-tooltip'));
+            $browser->clickAtXPath($row."//a[contains(@href, '/process-instances/')]")
                 ->waitFor('[data-process-cancel]', 20)
                 ->click('[data-process-cancel]')
                 ->waitForText('Lauf abbrechen?', 10)

@@ -904,15 +904,16 @@ Start gefunden wurden, auch wenn sie inzwischen nicht mehr in die Auswahl passen
 gemahnten Rechnungen. Wie bei einer Sammeländerung führt das ✕ am Kärtchen zurück zu Ihrer gespeicherten Ansicht.
 
 **„Läuft schon“:** Ein Lauf hat höchstens **eine offene Instanz** (wartend, laufend oder angehalten). Ist eine offen,
-ist „Starten“ gesperrt; die Meldung nennt, wer ihn wann gestartet hat und in welchem Zustand er ist. Wer die Instanz
-sehen darf, öffnet sie mit **„Offene Instanz öffnen“** und bestätigt oder bricht sie ab. So verarbeiten zwei Personen
-nie gleichzeitig dieselben Datensätze.
+ist „Starten“ gesperrt; der Hinweis an „Starten“ nennt, wer ihn wann gestartet hat und in welchem Zustand er ist. Wer
+die Instanz sehen darf, öffnet sie über das Kennzeichen in der Spalte **„Letzte Instanz“** und bestätigt oder bricht
+sie ab. Startet jemand den Lauf, während Ihr Startdialog offen ist, meldet „Starten“ im Dialog „Läuft schon“ mit
+**„Offene Instanz öffnen“**. So verarbeiten zwei Personen nie gleichzeitig dieselben Datensätze.
 
 **Wartezeit:** Eine Instanz, die auf die Bestätigung ihrer Vorschau wartet oder angehalten ist, sperrt den Lauf nicht
 unbegrenzt. Nach einer Wartezeit (Vorgabe 24 Stunden, die Administration kann sie ändern) **verfällt** sie: Sie wird
 abgebrochen, das Protokoll vermerkt „Lauf verfallen“, Sie bekommen die Mitteilung „Lauf … ist verfallen“, und der Lauf
 lässt sich neu starten. Bis wann sie wartet, steht auf der Seite des Laufs („Ohne Bestätigung verfällt die Vorschau am
-…“) und in der Meldung „Läuft schon“. In der Liste der Läufe heisst eine abgelaufene Instanz *Verfallen*. Bei einer
+…“) und im Hinweis an „Starten“. In der Liste der Läufe heisst eine abgelaufene Instanz *Verfallen*. Bei einer
 wartenden Vorschau ist noch nichts verarbeitet; bei einer angehaltenen bleiben die bereits verarbeiteten Treffer
 verarbeitet. Schliessen Sie einen Lauf darum ab, bevor Sie länger weg sind, oder starten Sie ihn danach neu.
 

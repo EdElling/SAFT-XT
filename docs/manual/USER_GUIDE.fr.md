@@ -952,15 +952,17 @@ relance, les factures qui viennent d’être relancées. Comme pour une modifica
 votre vue enregistrée.
 
 **« Déjà en cours » :** Un traitement a au plus **une instance ouverte** (en attente, en cours ou suspendue). Tant
-qu’une est ouverte, « Lancer » est bloqué ; le message indique qui l’a lancée, quand et dans quel état elle se trouve.
-Qui peut voir l’instance l’ouvre avec **« Ouvrir l'instance en cours »** et la confirme ou l’annule. Ainsi, deux
-personnes ne traitent jamais les mêmes enregistrements en même temps.
+qu’une est ouverte, « Lancer » est bloqué ; l’infobulle de « Lancer » indique qui l’a lancée, quand et dans quel état
+elle se trouve. Qui peut voir l’instance l’ouvre par le badge de la colonne **« Dernière instance »** et la confirme ou
+l’annule. Si quelqu’un lance le traitement pendant que votre dialogue de lancement est ouvert, « Lancer » dans le
+dialogue signale « Déjà en cours » avec **« Ouvrir l'instance en cours »**. Ainsi, deux personnes ne traitent jamais
+les mêmes enregistrements en même temps.
 
 **Délai d’attente :** Une instance qui attend la confirmation de son aperçu, ou qui est suspendue, ne bloque pas le
 traitement indéfiniment. Après un délai d’attente (24 heures par défaut, l’administration peut le modifier), elle
 **expire** : elle est annulée, le protocole note « Traitement expiré », vous recevez la notification « Le traitement …
 a expiré », et le traitement peut être relancé. La page du traitement indique jusqu’à quand elle attend (« Sans
-confirmation, l’aperçu expire le … »), de même que le message « Déjà en cours ». Dans la liste des traitements, une
+confirmation, l’aperçu expire le … »), de même que l’infobulle de « Lancer ». Dans la liste des traitements, une
 instance expirée apparaît comme *Expiré*. Avec un aperçu en attente, rien n’a encore été traité ; avec une instance
 suspendue, les résultats déjà traités le restent. Terminez donc un traitement avant une longue absence, ou relancez-le
 ensuite.

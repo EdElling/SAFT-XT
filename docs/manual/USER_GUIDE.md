@@ -855,15 +855,16 @@ longer match the selection – for the dunning run, the invoices just reminded. 
 returns to your saved view.
 
 **“Already running”:** A run has at most **one open instance** (waiting, running or paused). While one is open, “Start”
-is blocked; the message says who started it, when, and in which state it is. Whoever may see the instance opens it with
-**“Open the running instance”** and confirms or cancels it. This way two people never process the same records at the
-same time.
+is blocked; the tooltip of “Start” says who started it, when, and in which state it is. Whoever may see the instance
+opens it via the badge in the column **“Last instance”** and confirms or cancels it. If someone starts the run while
+your start dialog is open, “Start” in the dialog reports “Already running” with **“Open the running instance”**. This
+way two people never process the same records at the same time.
 
 **Waiting time:** An instance waiting for its preview to be confirmed, or paused, does not block the run forever.
 After a waiting time (default 24 hours; the administration can change it) it **expires**: it is cancelled, the log
 notes “Run expired”, you receive the notification “Run … has expired”, and the run can be started again. Until when it
-waits is shown on the run's page (“Without confirmation the preview expires on …”) and in the “Already running”
-message. In the list of runs an expired instance is shown as *Expired*. With a waiting preview nothing has been
+waits is shown on the run's page (“Without confirmation the preview expires on …”) and in the tooltip of
+“Start”. In the list of runs an expired instance is shown as *Expired*. With a waiting preview nothing has been
 processed yet; with a paused instance the hits already processed stay processed. So finish a run before you are away
 for longer, or start it again afterwards.
 

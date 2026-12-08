@@ -546,6 +546,9 @@ denselben Bausteinen, wenn auch erwachsene Schüler eine Kontaktperson hätten.
   Die Meldung, die Spalte „Letzte Instanz“ und der Tooltip am Startknopf nennen Person, Zeit und Zustand der offenen
   Instanz für alle, die den Lauf starten dürfen; „Offene Instanz öffnen“ nur mit Sicht auf die Instanz (startende
   Person oder *Prozesse: verwalten*). Umgesetzt in P1a.2 (06.12.2026).
+  *Stand 08.12.2026 (Abnahme v0.16.0, Befund B5):* Der Knopf „Starten“ ist bei offener Instanz tatsächlich gesperrt
+  (bisher nur die Meldung nach dem Klick); zur Instanz führt das Kennzeichen in „Letzte Instanz“. Die Meldung mit
+  „Offene Instanz öffnen“ bleibt für den Fall, dass jemand startet, während der Startdialog offen ist.
   *Stand 07.12.2026 (B-223, EdElling/SAFT-XT-planung#178):* Eine wartende (Vorschau) oder angehaltene Instanz verfällt
   nach ihrer Wartezeit: `limits.expire_hours` (1–720) oder die Vorgabe der App-Einstellungen (24 Stunden, Entscheid
   07.12.2026). Danach zählt sie nicht mehr als offen und heisst in den Listen „Verfallen“; abgebrochen wird sie von der

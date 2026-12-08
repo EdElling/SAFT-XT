@@ -2428,8 +2428,8 @@ or the default in the [app settings](#7-global-settings), 24 hours). After that 
 *Expired* in the lists; the system task **Cancel expired runs** ([chapter 12](#12-scheduled-tasks)) cancels it, without
 cron the next start or opening the instance does. The protocol notes “Run expired” (code `processes.preview_expired`
 or `processes.paused_expired`), the person who started it receives the notification “Run … has expired”, the managers
-too if wanted. SAFT refuses to confirm or resume an expired instance. The instance page and the “Already running”
-message state the waiting time and expiry.
+too if wanted. SAFT refuses to confirm or resume an expired instance. The instance page and the tooltip of
+“Start” state the waiting time and expiry.
 
 Processing runs as the **job “Run”** (Administration › Operations › Jobs): without a queue worker, as long as the
 page is open or the scheduler runs ([chapter 12](#12-scheduled-tasks)).

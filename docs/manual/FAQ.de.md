@@ -428,10 +428,11 @@ dann zählt jede Belegart für sich (`R-2026-001`, `G-2026-001`). Siehe
 
 ### Warum kann ich den Lauf nicht starten?
 
-- **„Läuft schon“:** Ein Lauf hat höchstens eine offene Instanz. Die Meldung nennt, wer ihn wann gestartet hat und in
-  welchem Zustand er ist; wer die Instanz sehen darf, öffnet sie mit „Offene Instanz öffnen“ und bestätigt oder bricht
-  sie ab. Eine wartende oder angehaltene Instanz verfällt nach ihrer Wartezeit (Vorgabe 24 Stunden, die Meldung nennt
-  das Datum); danach lässt sich der Lauf wieder starten.
+- **„Läuft schon“:** Ein Lauf hat höchstens eine offene Instanz; solange sie offen ist, ist „Starten“ gesperrt. Der
+  Hinweis an „Starten“ nennt, wer ihn wann gestartet hat und in welchem Zustand er ist; wer die Instanz sehen darf,
+  öffnet sie über das Kennzeichen in der Spalte „Letzte Instanz“ und bestätigt oder bricht sie ab. Eine wartende oder
+  angehaltene Instanz verfällt nach ihrer Wartezeit (Vorgabe 24 Stunden, der Hinweis nennt das Datum); danach lässt
+  sich der Lauf wieder starten.
 - **„Der Lauf … ist nicht aktiv“:** Er ist noch nicht freigegeben, ausgeschaltet, oder seine Freigabe gilt nicht mehr
   (z. B. weil ein Feld gelöscht wurde). Die Verwaltung der App prüft ihn und gibt ihn erneut frei.
 - **Kein Knopf „Starten“ oder Lauf fehlt in der Liste:** Ihnen fehlt das Recht „Lauf starten: <Name>“.

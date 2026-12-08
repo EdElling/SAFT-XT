@@ -182,13 +182,18 @@ als eigene Anmeldung neben `http://localhost:8000`.
 
 **Schritte:**
 1. Als **Administrator** den Mahnlauf starten und die Vorschau offen lassen (Seite schliessen).
-2. Als **Verwaltung** in der Liste **Läufe** die Spalte „Letzte Instanz“ und den Tooltip von **Starten** ansehen, dann
-   **Starten** wählen.
-3. In der Meldung **Offene Instanz öffnen**, dort **Abbrechen** und bestätigen.
+2. Als **Verwaltung** in der Liste **Läufe** die Spalte „Letzte Instanz“ ansehen und mit der Maus auf **Starten** des
+   Mahnlaufs zeigen; versuchen, ihn anzuklicken.
+3. Auf das Kennzeichen **Wartet auf die Vorschau** in der Spalte „Letzte Instanz“ klicken, dort **Abbrechen** und im
+   Dialog **Bestätigen**.
+4. Zurück in der Liste **Läufe**.
 
-**Erwartet:** Spalte und Tooltip nennen „Wartet auf die Vorschau“, Zeit und „Administrator“, dazu „verfällt am …“
-(24 Stunden später). Die Meldung lautet „Der Lauf „Mahnlauf“ läuft schon: gestartet von Administrator am …, Zustand
-„Wartet auf die Vorschau““. Nach dem Abbrechen ist die Instanz **Abgebrochen**, der Lauf startet wieder.
+**Erwartet:**
+- **Starten** des Mahnlaufs ist gesperrt (blass, nicht anklickbar); **Starten** des Rechnungslaufs bleibt frei.
+- Spalte und Tooltip nennen „Wartet auf die Vorschau“, Zeit und „Administrator“, dazu „verfällt am …“ (24 Stunden
+  später); der Tooltip lautet „Läuft schon: gestartet von Administrator am …, Zustand „Wartet auf die Vorschau“ …“.
+- Das Kennzeichen öffnet die wartende Instanz. Der Dialog heisst „Lauf abbrechen?“ (Befund B4). Danach ist die
+  Instanz **Abgebrochen**, und **Starten** ist wieder frei (Befund B5, behoben am 08.12.2026).
 
 **Testliste:** LAU-04.
 

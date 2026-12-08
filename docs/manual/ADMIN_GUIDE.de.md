@@ -2514,7 +2514,7 @@ nicht mehr als offen und heisst in den Listen *Verfallen*; die System-Aufgabe **
 ([Kapitel 12](#12-geplante-aufgaben)) bricht sie ab, ohne Cron der nächste Start oder das Öffnen der Instanz. Das Protokoll
 vermerkt „Lauf verfallen“ (Code `processes.preview_expired` bzw. `processes.paused_expired`), die startende Person bekommt
 die Mitteilung „Lauf … ist verfallen“, auf Wunsch auch die Verwaltung. Bestätigen oder Fortsetzen einer verfallenen
-Instanz lehnt SAFT ab. Wartezeit und Ablauf nennen die Instanzseite und die Meldung „Läuft schon“.
+Instanz lehnt SAFT ab. Wartezeit und Ablauf nennen die Instanzseite und der Hinweis an „Starten“.
 
 Die Verarbeitung läuft als **Arbeit „Lauf“** (Administration › Betrieb › Arbeiten): ohne Queue-Worker, solange die
 Seite offen ist oder der Scheduler läuft ([Kapitel 12](#12-geplante-aufgaben)).

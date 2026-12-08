@@ -48,6 +48,10 @@ final class StartProcessAction
             ->color('primary')
             ->visible(static fn (ProcessDefinition $record): bool => $record->is_active && $record->current_version !== null
                 && (auth()->user()?->can('start', $record) ?? false))
+            // Eine offene Instanz sperrt den Start (§8.4): Knopf gesperrt, der Tooltip nennt sie, die Spalte „Letzte Instanz“
+            // führt zu ihr (Abnahme v0.16.0, Befund B5). Gesperrt ist nur der Knopf: Startet jemand, während der Dialog offen
+            // ist, meldet ProcessService::start() beim Absenden „läuft schon“ mit Link, statt dass Filament still schliesst.
+            ->disabled(static fn (ProcessDefinition $record, Action $action): bool => $action->getNestingIndex() === null && $record->openInstance() !== null)
             ->tooltip(static fn (ProcessDefinition $record): string => ($open = $record->openInstance()) === null
                 ? __('processes.ui.actions.start')
                 : __('processes.ui.start.blocked', ['open' => $open->startedBy()]))

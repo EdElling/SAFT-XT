@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Processes;
 
+use App\Filament\Resources\ProcessDefinitions\Actions\StartProcessAction;
 use App\Filament\Resources\ProcessDefinitions\Pages\CreateProcessDefinition;
 use App\Filament\Resources\ProcessDefinitions\Pages\EditProcessDefinition;
 use App\Filament\Resources\ProcessDefinitions\Pages\ListProcessDefinitions;
@@ -229,25 +230,32 @@ class ProcessDefinitionResourceTest extends ProcessTestCase
         $this->assertStringContainsString($this->admin->name, $message);
         $this->assertStringContainsString(__('processes.status.waiting'), $message);
 
+        // Knopf gesperrt, Tooltip nennt die offene Instanz, „Letzte Instanz“ verlinkt sie (Abnahme v0.16.0, Befund B5).
         Livewire::test(ListProcessDefinitions::class)
             ->assertSeeHtml('href="'.$url.'"')
-            ->assertActionExists(TestAction::make('start')->table($definition), static fn (Action $action): bool => str_contains((string) $action->getTooltip(), __('processes.ui.start.blocked', ['open' => $open->startedBy()])))
-            ->callAction(TestAction::make('start')->table($definition), ['stichtag' => '2026-12-06', 'gebuehr' => '7'])
-            ->assertNotified(
-                Notification::make()->danger()->title($message)->persistent()
-                    ->actions([Action::make('open_instance')->label(__('processes.ui.actions.open_instance'))->url($url)]),
-            );
+            ->assertActionExists(TestAction::make('start')->table($definition), static fn (Action $action): bool => str_contains((string) $action->getTooltip(), __('processes.ui.start.blocked', ['open' => $open->startedBy()])));
 
-        // Eine Kollegin, die nur starten darf: sieht Person und Zeit, aber weder Link noch Knopf zur fremden Instanz.
-        $this->actingAs($this->person([$definition->runPermission()], 'Starten'));
+        $this->assertTrue(StartProcessAction::make()->record($definition)->isDisabled(), 'Knopf in der Liste gesperrt.');
 
+        // Eine Kollegin, die nur starten darf: sieht Person und Zeit, aber keinen Link zur fremden Instanz. Startet
+        // jemand, während ihr Dialog offen ist, meldet das Absenden „läuft schon“.
+        $starter = $this->person([$definition->runPermission()], 'Starten');
+        $this->actingAs($starter);
         Livewire::test(ListProcessDefinitions::class)
             ->assertSee($this->admin->name)
-            ->assertDontSeeHtml('href="'.$url.'"')
-            ->callAction(TestAction::make('start')->table($definition), ['stichtag' => '2026-12-06', 'gebuehr' => '7'])
-            ->assertNotified(Notification::make()->danger()->title($message)->persistent());
+            ->assertDontSeeHtml('href="'.$url.'"');
+        $open->update(['status' => ProcessInstance::CANCELLED]);
 
-        $this->assertSame(1, ProcessInstance::query()->count());
+        $list = Livewire::test(ListProcessDefinitions::class)
+            ->mountAction(TestAction::make('start')->table($definition))
+            ->fillForm(['stichtag' => '2026-12-06', 'gebuehr' => '7']);
+        $this->assertFalse(StartProcessAction::make()->record($definition)->isDisabled(), 'Ohne offene Instanz frei.');
+        $second = $this->start($definition);
+        $this->actingAs($starter);
+        $list->callMountedAction()
+            ->assertNotified(Notification::make()->danger()->title(__('processes.errors.already_running', ['name' => 'Mahnlauf', 'open' => $second->startedBy()]))->persistent());
+
+        $this->assertSame(1, ProcessInstance::query()->where('status', '!=', ProcessInstance::CANCELLED)->count());
     }
 
     public function test_the_start_dialog_offers_the_defaults_of_the_parameters(): void
