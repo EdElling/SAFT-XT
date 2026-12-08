@@ -637,12 +637,6 @@ parameters:
 			path: app/Filament/Resources/CustomTables/CustomTableResource.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$label\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Filament/Resources/CustomTables/Pages/EditCustomTable.php
-
-		-
 			message: '#^Access to an undefined property App\\Filament\\Resources\\CustomTables\\Pages\\ImportCustomTable\:\:\$form\.$#'
 			identifier: property.notFound
 			count: 2
