@@ -261,7 +261,11 @@ class Abnahme016Seeder extends Seeder
     private function role(string $name, int $appId, array $permissions): Role
     {
         $role = Role::query()->firstOrCreate(['name' => $name, 'guard_name' => 'web', 'app_id' => $appId]);
-        $role->syncPermissions(array_map(static fn (string $p): Permission => Permission::findOrCreate($p, 'web'), $permissions));
+        foreach ($permissions as $permission) {
+            Permission::findOrCreate($permission, 'web');
+        }
+
+        $role->syncPermissions($permissions);
 
         return $role;
     }
