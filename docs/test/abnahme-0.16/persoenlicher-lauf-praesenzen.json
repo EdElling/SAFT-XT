@@ -1,0 +1,17 @@
+{
+    "format": "saft-process/1",
+    "kind": "run",
+    "key": "praesenzen_vermerken",
+    "trigger": { "on": "manual" },
+    "params": [
+        { "name": "datum", "type": "date", "default": "today()", "label": { "de": "Datum der Lektionen" } }
+    ],
+    "limits": { "max_records": 10 },
+    "steps": [
+        { "id": "auswahl", "block": "select", "table": "musikschule_praesenzen", "as": "praesenzen", "where": "lektion.datum = param(datum)" },
+        { "id": "vorschau", "block": "preview", "of": "@praesenzen", "show": ["schueler", "status"] },
+        { "id": "je_praesenz", "block": "foreach", "in": "@praesenzen", "do": [
+            { "id": "vermerken", "block": "command", "command": "record.update", "values": { "bemerkung": "'Abnahme'" } }
+        ] }
+    ]
+}

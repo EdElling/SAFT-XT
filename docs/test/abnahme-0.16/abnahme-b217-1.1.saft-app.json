@@ -1,0 +1,168 @@
+{
+    "format": "saft-app/1",
+    "saft": "0.15.0",
+    "api": "1.19",
+    "parts": [],
+    "plugins": {},
+    "app": {
+        "key": "3f0b6c2e-8d41-4a7b-9e55-21c7a0b1d217",
+        "name": {
+            "de": "Abnahme B-217",
+            "en": "Acceptance B-217",
+            "fr": "Recette B-217",
+            "it": "Collaudo B-217"
+        },
+        "description": {
+            "de": "Kleine App zum Prüfen von „Gleichnamiges übernehmen“ beim Aktualisieren (Abnahme v0.16.0).",
+            "en": "Small app to test adopting same-name objects on update (acceptance v0.16.0).",
+            "fr": "Petite application pour tester la reprise d’objets homonymes lors de la mise à jour (recette v0.16.0).",
+            "it": "Piccola app per verificare la ripresa di oggetti omonimi durante l’aggiornamento (collaudo v0.16.0)."
+        },
+        "icon": "heroicon-o-beaker",
+        "prefix": "abn",
+        "version": "1.1",
+        "interface_version": 1,
+        "manual": [],
+        "saft_min": "0.15.0"
+    },
+    "tables": [
+        {
+            "key": "6a1d9e40-3c2b-4f8a-b7d1-0e5f2a9c8217",
+            "name": "abn_aufgaben",
+            "label": {
+                "de": "Aufgaben",
+                "en": "Tasks",
+                "fr": "Tâches",
+                "it": "Compiti"
+            },
+            "description": {
+                "de": "Aufgaben für die Abnahme.",
+                "en": "Tasks for the acceptance test.",
+                "fr": "Tâches pour la recette.",
+                "it": "Compiti per il collaudo."
+            },
+            "icon": "heroicon-o-check-circle",
+            "is_active": true,
+            "export_enabled": true,
+            "import_enabled": true,
+            "rules": [],
+            "details": [],
+            "fields": [
+                {
+                    "key": "b2c4e6f8-1a3c-4e5f-8a9b-0c1d2e3f4217",
+                    "name": "titel",
+                    "label": {
+                        "de": "Titel",
+                        "en": "Title",
+                        "fr": "Titre",
+                        "it": "Titolo"
+                    },
+                    "type": "string",
+                    "options": {
+                        "length": 100
+                    },
+                    "validation_rules": null,
+                    "is_required": true,
+                    "is_unique": false,
+                    "is_searchable": true,
+                    "is_sortable": true,
+                    "show_in_table": true,
+                    "show_in_form": true,
+                    "is_active": true,
+                    "sort_order": 0
+                },
+                {
+                    "key": "e3a5c7e9-2b4d-4f6a-9c0e-1d3f5a7c9217",
+                    "name": "bemerkung",
+                    "label": {
+                        "de": "Bemerkung",
+                        "en": "Remark",
+                        "fr": "Remarque",
+                        "it": "Osservazione"
+                    },
+                    "type": "string",
+                    "options": {
+                        "length": 200
+                    },
+                    "validation_rules": null,
+                    "is_required": false,
+                    "is_unique": false,
+                    "is_searchable": true,
+                    "is_sortable": true,
+                    "show_in_table": true,
+                    "show_in_form": true,
+                    "is_active": true,
+                    "sort_order": 1
+                },
+                {
+                    "key": "f4b6d8fa-3c5e-4a7b-8d1f-2e4a6c8e0217",
+                    "name": "prioritaet",
+                    "label": {
+                        "de": "Priorität",
+                        "en": "Priority",
+                        "fr": "Priorité",
+                        "it": "Priorità"
+                    },
+                    "type": "integer",
+                    "options": null,
+                    "validation_rules": null,
+                    "is_required": false,
+                    "is_unique": false,
+                    "is_searchable": false,
+                    "is_sortable": true,
+                    "show_in_table": true,
+                    "show_in_form": true,
+                    "is_active": true,
+                    "sort_order": 2
+                }
+            ]
+        }
+    ],
+    "external_tables": [],
+    "report_links": [],
+    "reports": [],
+    "menus": [
+        {
+            "key": "c7e1f3a5-9b2d-4c6e-8f0a-1b3d5e7f9217",
+            "path": "Abnahme B-217",
+            "parent": null,
+            "label": {
+                "de": "Abnahme B-217",
+                "en": "Acceptance B-217",
+                "fr": "Recette B-217",
+                "it": "Collaudo B-217"
+            },
+            "icon": "heroicon-o-beaker",
+            "permission_name": null,
+            "sort_order": 990,
+            "is_active": true,
+            "target": {
+                "type": "group"
+            }
+        },
+        {
+            "key": "d8f2a4b6-0c3e-4d7f-9a1b-2c4e6f8a0217",
+            "path": "Abnahme B-217 › Aufgaben",
+            "parent": "Abnahme B-217",
+            "label": {
+                "de": "Aufgaben",
+                "en": "Tasks",
+                "fr": "Tâches",
+                "it": "Compiti"
+            },
+            "icon": "heroicon-o-check-circle",
+            "permission_name": "data.abn_aufgaben.view",
+            "sort_order": 10,
+            "is_active": true,
+            "target": {
+                "type": "data",
+                "table": "abn_aufgaben",
+                "columns": []
+            }
+        }
+    ],
+    "roles": [],
+    "tasks": [],
+    "documents": [],
+    "requires": []
+}
