@@ -7,6 +7,7 @@ namespace App\Livewire;
 use App\Ai\Agent\AgentMessage;
 use App\Ai\Agent\AgentMode;
 use App\Ai\Agent\Blocks\TextBlock;
+use App\Ai\Agent\Blocks\ToolResultBlock;
 use App\Ai\Agent\Blocks\ToolUseBlock;
 use App\Ai\Agent\DataAssistant;
 use App\Ai\RecordChoices;
@@ -237,6 +238,12 @@ final class AssistantChat extends Component
         $messages = $session->messages()->get();
         $chosen = array_column(RecordReference::choices($session), 'key', 'card');
         $lastId = $messages->last()?->id;
+        // Rückfragen, die SAFT abgelehnt hat (z. B. Antwort zu lang): Das Modell stellt sie neu, gezeigt wird nur diese
+        // (Abnahme v0.16.0, Befund B10).
+        $rejected = $messages->flatMap(static fn (AssistantMessage $m): array => $m->role === AgentMessage::USER ? $m->toAgentMessage()->toolResults() : [])
+            ->filter(static fn (ToolResultBlock $result): bool => $result->isError)
+            ->mapWithKeys(static fn (ToolResultBlock $result): array => [$result->toolUseId => true])
+            ->all();
 
         foreach ($messages as $i => $message) {
             $agent = $message->toAgentMessage();
@@ -301,7 +308,7 @@ final class AssistantChat extends Component
                 $open = array_diff_key($open, array_flip($found[1]));
             }
 
-            $ask = collect($agent->toolUses())->first(static fn (ToolUseBlock $use): bool => $use->name === AskUserTool::NAME);
+            $ask = collect($agent->toolUses())->first(static fn (ToolUseBlock $use): bool => $use->name === AskUserTool::NAME && ! isset($rejected[$use->id]));
 
             if ($text === '' && $ask === null) {
                 continue;

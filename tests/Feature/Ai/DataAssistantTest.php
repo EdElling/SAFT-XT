@@ -147,6 +147,8 @@ class DataAssistantTest extends DynamicDataTestCase
 
         $this->assertSame(['schema', 'pages', 'validate', 'record_count', 'record_statistics', 'choose_record', 'draft_select', 'draft_step', 'draft_check', 'propose_process', 'process_status', 'process_pause', 'ask_user'], $this->fake->toolNames());
         $this->assertTrue($this->fake->calls[0]['system'][0]['cache'] ?? false, 'Anweisungen werden zwischengespeichert.');
+        // Abnahme v0.16.0, Befund B11: Das Modell weiss, dass ein Lauf zurückgenommen werden kann, auch das Löschen.
+        $this->assertStringContainsString('Never call deleting irreversible.', implode("\n", array_column($this->fake->calls[0]['system'], 'text')));
         $schema = $this->fake->results(1)[0];
         $this->assertFalse($schema['error']);
         $this->assertStringContainsString('buchungen', $schema['content']);
@@ -327,6 +329,21 @@ class DataAssistantTest extends DynamicDataTestCase
 
         // Neu geladen: Die Seite gehört zur gewählten App.
         Livewire::test(AssistantChat::class)->assertSet('appId', $other->id);
+    }
+
+    /** Abnahme v0.16.0, Befund B10: Eine abgelehnte Rückfrage (Antwort zu lang) erscheint nicht neben der neu gestellten. */
+    public function test_a_rejected_question_is_not_shown_next_to_the_one_asked_again(): void
+    {
+        $user = $this->person();
+        $this->fake->tool('ask_user', ['question' => 'Wie soll ich vorgehen?', 'options' => ['Nichts', str_repeat('Zu lang ', 15)]])
+            ->tool('ask_user', ['question' => 'Wie soll ich vorgehen?', 'options' => ['Nichts', 'Alles']]);
+
+        $session = $this->ask($user, 'Lösche die stornierten.');
+        $html = Livewire::test(AssistantChat::class)->call('open', $session->id)->html();
+
+        $this->assertSame(1, substr_count($html, 'Wie soll ich vorgehen?'));
+        $this->assertStringContainsString('Alles', $html);
+        $this->assertStringNotContainsString('Zu lang', $html);
     }
 
     public function test_chat_asks_drives_the_turn_and_offers_the_options_of_a_question(): void
