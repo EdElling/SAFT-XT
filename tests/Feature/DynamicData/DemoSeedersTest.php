@@ -675,6 +675,20 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->assertSame($reminded, $invoices()->filter(static fn (DynamicRecord $r): bool => (int) $r->mahnstufe === 1)->pluck('id')->all(), 'Innert 30 Tagen keine zweite Mahnung.');
     }
 
+    /** Abnahme v0.16.0, Befund B2: schon nach dem ersten Seeder-Lauf tragen die Workshop-Anmeldungen ihr Semester. */
+    public function test_musikschule_workshop_enrolments_have_their_semester_after_one_run(): void
+    {
+        $this->superAdmin();
+        $this->seed(MusikschuleDemoSeeder::class);
+
+        $rows = static fn (string $table): Collection => DynamicRecord::forTableName('musikschule_'.$table)->newQuery()->withoutRowAccess()->orderBy('id')->get();
+        $workshop = $rows('kurse')->firstWhere('bezeichnung', 'Workshop Songwriting');
+        $spring = (int) $rows('semester')->firstWhere('bezeichnung', 'FS 2027')->id;
+        $enrolments = $rows('anmeldungen')->where('kurs', $workshop->id);
+
+        $this->assertSame([$spring, $spring, $spring], $enrolments->map(static fn (DynamicRecord $a): int => (int) $a->semester)->values()->all());
+    }
+
     public function test_musikschule_invoice_run_bills_open_enrolments_of_a_semester_with_documents_and_is_undone(): void
     {
         Storage::fake('local');

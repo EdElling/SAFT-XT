@@ -303,7 +303,8 @@ class MusikschuleDemoSeeder extends Seeder
      * ihrem Kurs, „Rechnung an“ aus dem
      * Rechnungsempfänger der Kontakte, „Rechnung“ der Anmeldungen aus der Rechnung mit einer Position für ihren Kurs
      * (an die Schülerin bzw. den Schüler oder ihre Kontaktperson). Dazu drei unverrechnete Anmeldungen im Workshop
-     * Songwriting des FS 2027. Nur mit den Beispieldaten dieses Seeders; ohne die Felder geschieht nichts.
+     * Songwriting des FS 2027, gleich mit dem Semester des Kurses (sonst fände sie der Rechnungslauf erst nach einem
+     * zweiten Seeder-Lauf). Nur mit den Beispieldaten dieses Seeders; ohne die Felder geschieht nichts.
      */
     private function seedInvoiceLinks(): void
     {
@@ -364,7 +365,8 @@ class MusikschuleDemoSeeder extends Seeder
             $student = $students->first(static fn (DynamicRecord $s): bool => $s->getAttribute('vorname') === $first && $s->getAttribute('nachname') === $last);
 
             if ($student !== null) {
-                DynamicRecord::forTableName('musikschule_anmeldungen')->create(['schueler' => $student->getKey(), 'kurs' => $workshop->getKey(), 'datum' => '2026-12-03', 'status' => 'aktiv']);
+                DynamicRecord::forTableName('musikschule_anmeldungen')->create(['schueler' => $student->getKey(), 'kurs' => $workshop->getKey(),
+                    'semester' => $workshop->getAttribute('semester'), 'datum' => '2026-12-03', 'status' => 'aktiv']);
             }
         }
     }
