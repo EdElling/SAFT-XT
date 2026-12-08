@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Commands\Documents\DocumentGenerate;
 use App\Commands\Messages\Notify;
+use App\Commands\Processes\ProcessPause;
+use App\Commands\Processes\ProcessStatus;
 use App\Commands\Records\RecordCount;
 use App\Commands\Records\RecordCreate;
 use App\Commands\Records\RecordDelete;
@@ -32,6 +34,8 @@ return [
         RecordUpdateWhere::class,
         DocumentGenerate::class,
         Notify::class,
+        ProcessStatus::class,
+        ProcessPause::class,
     ],
 
     // Höchstens so viele Datensätze ändert bzw. legt ein Befehl über eine Menge in einer Transaktion an

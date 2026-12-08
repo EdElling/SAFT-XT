@@ -20,6 +20,12 @@ final class ToolRegistry
         ValidateTool::class,
         RecordCountTool::class,
         RecordStatisticsTool::class,
+        DraftSelectTool::class,
+        DraftStepTool::class,
+        DraftCheckTool::class,
+        ProposeProcessTool::class,
+        ProcessStatusTool::class,
+        ProcessPauseTool::class,
         AskUserTool::class,
     ];
 

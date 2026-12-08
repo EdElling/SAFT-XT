@@ -21,6 +21,7 @@ use Closure;
  *
  * Dazu die Kennung `run` der Instanz, Probelauf und die Grenzen der Instanz, und für `document.generate` eine
  * Sammelstelle ($collect: Dateiname und Inhalt), die der ProcessRunner für Blöcke mit `collect` setzt (B-142 P1b.2).
+ * $rolledBack: Der Aufrufer rollt den ganzen Probelauf zurück, ein Befehl muss es nicht selbst tun (B-051 P6a.1a).
  */
 final readonly class CommandContext
 {
@@ -33,6 +34,9 @@ final readonly class CommandContext
     /** Herkunft: Schritt einer Instanz (gespeicherte Definition). */
     public const string ORIGIN_PROCESS = 'process';
 
+    /** Herkunft: Schritt eines Laufs aus dem Assistenten (B-051 P6a.1a), als die freigebende Person. */
+    public const string ORIGIN_ASSISTANT = 'assistant';
+
     public function __construct(
         public ?User $user,
         public ?int $appId,
@@ -43,12 +47,13 @@ final readonly class CommandContext
         public bool $trial = false,
         public ?ProcessBudget $budget = null,
         public ?Closure $collect = null,
+        public bool $rolledBack = false,
     ) {}
 
     /** @param  Closure(string, string): void  $collect  Dateiname und Inhalt eines erzeugten Dokuments */
     public function withCollector(?Closure $collect): self
     {
-        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $collect);
+        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $collect, $this->rolledBack);
     }
 
     /** Im Namen der angemeldeten Person in ihrer aktuellen App. */
@@ -78,6 +83,17 @@ final readonly class CommandContext
         return new self($owner, $appId, self::ORIGIN_PROCESS, $moment, null, $run, false, $budget);
     }
 
+    /**
+     * Schritt eines Laufs aus dem Assistenten (Nr. 65, PROCESSES.md §11): handelt als die Person, die freigegeben hat,
+     * mit ihren Tabellen- und Zeilenrechten, mit Kennung und Grenzen der Instanz. Im Probelauf ($trial) rollt der
+     * Aufrufer alles zurück (ProcessTrial): Datensatz-Befehle schreiben darum ohne eigenes Zurückrollen, damit spätere
+     * Schritte eines Treffers ihre Wirkung sehen; Mitteilungen und Dokumente beschreiben nur.
+     */
+    public static function forAssistant(?User $user, int $appId, string $run, CarbonImmutable $moment, ProcessBudget $budget, bool $trial = false): self
+    {
+        return new self($user, $appId, self::ORIGIN_ASSISTANT, $moment, null, $run, $trial, $budget, rolledBack: $trial);
+    }
+
     /** Handelt die deklarierte Wirkung statt der Person? */
     public function declared(): bool
     {
@@ -89,6 +105,10 @@ final readonly class CommandContext
     {
         if ($this->origin === self::ORIGIN_PROCESS) {
             return WriteOptions::process((string) $this->run, $this->declared());
+        }
+
+        if ($this->origin === self::ORIGIN_ASSISTANT) {
+            return WriteOptions::assistant((string) $this->run);
         }
 
         $options = $this->origin === self::ORIGIN_PLUGIN ? WriteOptions::plugin() : WriteOptions::ui();

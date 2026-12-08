@@ -38,6 +38,25 @@ final class ProcessNotices
             ->warning());
     }
 
+    /** Lauf aus dem Assistenten von jemand anderem (Verwaltung der App) abgebrochen: Die Person erfährt, wer es war. */
+    public static function assistantCancelled(ProcessInstance $instance, User $actor): void
+    {
+        $user = $instance->user;
+
+        if ($user === null || ! $user->is_active) {
+            return;
+        }
+
+        self::send($user, static fn (): Notification => Notification::make()
+            ->title(__('processes.notifications.assistant_cancelled', ['name' => $instance->displayName()]))
+            ->body(__('processes.notifications.by', ['user' => $actor->name]))
+            ->warning()
+            ->actions([
+                Action::make('open')->label(__('processes.notifications.open'))
+                    ->url(ProcessInstanceResource::getUrl('view', ['record' => $instance], panel: 'admin')),
+            ]));
+    }
+
     /** Lauf nach Zeitplan wartet auf die Bestätigung der Vorschau (`schedule.preview: wait`). */
     public static function waitingForConfirmation(ProcessInstance $instance): void
     {

@@ -72,15 +72,22 @@ final class ProcessValidator
 
     private bool $personal = false;
 
+    private bool $proposal = false;
+
     /**
      * @param  array<string, mixed>  $document
      * @param  bool  $personal  persönlicher Lauf (Nr. 51): ohne deklarierte Wirkung, Mitteilungen nur an die
      *                          Eigentümerin, Höchstzahl Datensätze ist Pflicht
+     * @param  bool  $proposal  Vorschlag des Assistenten (Nr. 65, PROCESSES.md §11): wie persönlich, dazu zuerst `select`,
+     *                          ohne `preview` (die Freigabe ist die Vorschau, Frage 36), ohne `schedule`, `params`,
+     *                          `effect` und `limits` (die Grenzen setzt SAFT bei der Freigabe)
      */
-    public function validate(array $document, int $appId, bool $personal = false): ProcessValidation
+    public function validate(array $document, int $appId, bool $personal = false, bool $proposal = false): ProcessValidation
     {
+        $personal = $personal || $proposal;
         $this->result = new ProcessValidation;
         $this->personal = $personal;
+        $this->proposal = $proposal;
         $this->appId = $appId;
         $this->moment = CarbonImmutable::now();
         $this->ids = [];
@@ -108,6 +115,20 @@ final class ProcessValidator
             return $this->result;
         }
 
+        if ($proposal) {
+            foreach (['schedule', 'params', 'effect', 'limits'] as $key) {
+                if (array_key_exists($key, $document)) {
+                    $this->error($key, 'proposal_key', ['key' => $key]);
+                }
+            }
+
+            $first = is_array($document['steps'] ?? null) ? ($document['steps'][0] ?? null) : null;
+
+            if (is_array($first) && ($first['block'] ?? null) !== ProcessFormat::SELECT) {
+                $this->error('steps[0]', 'proposal_select_first', []);
+            }
+        }
+
         $trigger = $document['trigger'] ?? ['on' => 'manual'];
 
         if (! is_array($trigger) || ($trigger['on'] ?? null) !== 'manual') {
@@ -120,7 +141,7 @@ final class ProcessValidator
         $this->params($document['params'] ?? [], $scope);
         $this->limits($document['limits'] ?? []);
 
-        if ($personal && ! isset(((array) ($document['limits'] ?? []))['max_records'])) {
+        if ($personal && ! $proposal && ! isset(((array) ($document['limits'] ?? []))['max_records'])) {
             $this->error('limits.max_records', 'personal_limit', []);
         }
 
@@ -336,6 +357,12 @@ final class ProcessValidator
     /** @param  array<string, mixed>  $block */
     private function preview(array $block, string $at, bool $top): void
     {
+        if ($this->proposal) {
+            $this->error($at, 'proposal_preview', []);
+
+            return;
+        }
+
         if (! $top || $this->selectTable === null || $this->foreachSeen || $this->previewSeen) {
             $this->error($at, 'preview_position', []);
 

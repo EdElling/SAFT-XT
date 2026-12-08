@@ -9,7 +9,9 @@ use App\Models\Concerns\HasStableKey;
 use App\Processes\ProcessBudget;
 use App\Processes\ProcessFormat;
 use App\Support\AppLocale;
+use App\Support\Translations;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Eine Ausführung einer Definition (ARCHITECTURE Nr. 48, 50, PROCESSES.md §7.1): Zustand, Position, Parameter,
@@ -39,6 +41,15 @@ class ProcessInstance extends BaseProcessInstance
     /** Nur zur Anzeige (displayStatus()): abgelaufen, aber noch nicht abgebrochen; gespeichert wird es nie. */
     public const string EXPIRED = 'expired';
 
+    /** Vorschlag des Assistenten, wartet auf die Freigabe der Person (B-051 P6a.1a, PROCESSES.md §11). */
+    public const string PROPOSED = 'proposed';
+
+    /** Vorschlag, den die Person verworfen hat. */
+    public const string REJECTED = 'rejected';
+
+    /** Vorschlag, den ein neuerer Vorschlag derselben Sitzung ersetzt hat (PROCESSES.md Frage 37). */
+    public const string REPLACED = 'replaced';
+
     /** Zustände, in denen die Instanz noch nicht zu Ende ist. */
     public const array OPEN = [self::RUNNING, self::WAITING, self::PAUSED];
 
@@ -47,6 +58,9 @@ class ProcessInstance extends BaseProcessInstance
 
     /** Herkunft: von der Aufgabenart „Prozess starten“ (Zeitplan, B-142 P1b.1). */
     public const string SCHEDULE = 'schedule';
+
+    /** Herkunft: Vorschlag des Assistenten, ohne Definition, handelt als die freigebende Person (Nr. 65). */
+    public const string ASSISTANT = 'assistant';
 
     /** Adressen der Oberfläche über die UUID (Resource mit recordRouteKeyName uuid), nicht über die fortlaufende ID. */
     public function getRouteKeyName(): string
@@ -66,9 +80,77 @@ class ProcessInstance extends BaseProcessInstance
         return $this->process_definition?->owner_id !== null;
     }
 
+    /** Lauf aus dem Assistenten (Nr. 65): ohne Definition, die eingefrorene Definition steht in der Instanz. */
+    public function isAdHoc(): bool
+    {
+        return $this->origin === self::ASSISTANT;
+    }
+
+    /** Handelt als eine Person mit ihren Rechten (persönlicher Lauf, Lauf aus dem Assistenten), nicht mit einer Deklaration. */
+    public function actsAsPerson(): bool
+    {
+        return $this->isAdHoc() || $this->isPersonal();
+    }
+
+    /** @return array<string, mixed> die Definition, nach der die Instanz läuft: eigene (Assistent) oder die der Version */
+    public function document(): array
+    {
+        return $this->definition !== null ? (array) $this->definition : ($this->process_version?->document() ?? []);
+    }
+
+    /** Name für die Anzeige: der des Laufs, beim Assistenten der aus seiner Definition. */
+    public function displayName(): string
+    {
+        if ($this->process_definition !== null) {
+            return $this->process_definition->displayName();
+        }
+
+        $name = $this->document()['name'] ?? null;
+        $name = is_array($name) || is_string($name) ? Translations::pick($name) : '';
+
+        return $name !== '' ? $name : (string) __('processes.ui.assistant_run');
+    }
+
+    /** @return BelongsTo<self, $this> erster Lauf einer Folge (Stufe B) */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    /** @return HasMany<self, $this> weitere Glieder einer Folge, in ihrer Reihenfolge */
+    public function followers(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->orderBy('id');
+    }
+
+    /** Erster Lauf der Folge (diese Instanz, wenn sie keinen Vorgänger hat). */
+    public function head(): self
+    {
+        return $this->parent ?? $this;
+    }
+
+    /**
+     * Instanzen der Folge, deren Wirkung zusammen zurückgenommen wird: der erste Lauf und die freigegebenen Glieder.
+     *
+     * @return list<int>
+     */
+    public function chainIds(): array
+    {
+        $head = $this->head();
+
+        return [$head->id, ...$head->followers()->whereNotNull('approved_at')->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all()];
+    }
+
+    /** Kennung im Änderungsprotokoll: `process:<uuid>`, beim Assistenten `assistant:<uuid>` des ersten Laufs der Folge. */
     public function run(): string
     {
-        return ProcessFormat::run($this->uuid);
+        return $this->isAdHoc() ? ProcessFormat::assistantRun($this->head()->uuid) : ProcessFormat::run($this->uuid);
+    }
+
+    /** Vorschlag, der noch auf die Freigabe wartet (und nicht abgelaufen ist). */
+    public function isProposed(): bool
+    {
+        return $this->status === self::PROPOSED;
     }
 
     public function scheduled(): bool
@@ -87,7 +169,7 @@ class ProcessInstance extends BaseProcessInstance
      */
     public function expired(): bool
     {
-        return in_array($this->status, [self::WAITING, self::PAUSED], true) && $this->expires_at !== null && $this->expires_at->isPast();
+        return in_array($this->status, [self::WAITING, self::PAUSED, self::PROPOSED], true) && $this->expires_at !== null && $this->expires_at->isPast();
     }
 
     /**

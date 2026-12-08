@@ -30,11 +30,21 @@ final class ProcessExpiry
 
     public const string PAUSED_EXPIRED = 'processes.paused_expired';
 
+    /** Pflichtgrenze „Start bis“ eines Vorschlags des Assistenten (PROCESSES.md §11, Frage 16). */
+    public const int PROPOSAL_HOURS = 24;
+
+    /** Vorschlag des Assistenten nicht binnen der Frist freigegeben (PROCESSES.md §11, „Start bis“). */
+    public const string PROPOSAL_EXPIRED = 'processes.proposal_expired';
+
     public function __construct(private readonly WorkService $work) {}
 
     /** Wartezeit in Stunden: aus der Definition (`limits.expire_hours`), sonst die Vorgabe der Einstellungen. */
     public static function hours(ProcessInstance $instance): int
     {
+        if ($instance->status === ProcessInstance::PROPOSED) {
+            return self::PROPOSAL_HOURS;
+        }
+
         $hours = ((array) ($instance->limits ?? []))['expire_hours'] ?? null;
 
         return is_int($hours) && $hours > 0 ? $hours : max(1, app(AppSettings::class)->process_expire_hours);
@@ -61,13 +71,17 @@ final class ProcessExpiry
                 return null;
             }
 
-            $code = $locked->status === ProcessInstance::PAUSED ? self::PAUSED_EXPIRED : self::PREVIEW_EXPIRED;
+            $code = match ($locked->status) {
+                ProcessInstance::PAUSED => self::PAUSED_EXPIRED,
+                ProcessInstance::PROPOSED => self::PROPOSAL_EXPIRED,
+                default => self::PREVIEW_EXPIRED,
+            };
             $hours = self::hours($locked);
 
             $locked->update([
                 'status' => ProcessInstance::CANCELLED,
                 'finished_at' => now(),
-                'message' => __('processes.messages.'.($code === self::PAUSED_EXPIRED ? 'paused_expired' : 'preview_expired'), ['hours' => $hours]),
+                'message' => __('processes.messages.'.substr($code, strlen('processes.')), ['hours' => $hours]),
             ]);
 
             ProcessStep::query()->create([
@@ -97,7 +111,10 @@ final class ProcessExpiry
             $this->work->cancel($item);
         }
 
-        ProcessNotices::expired($instance, $code === self::PAUSED_EXPIRED);
+        // Ein verfallener Vorschlag braucht keine Mitteilung: Er hat nichts bewirkt, der Chat zeigt seinen Zustand.
+        if ($code !== self::PROPOSAL_EXPIRED) {
+            ProcessNotices::expired($instance, $code === self::PAUSED_EXPIRED);
+        }
 
         return true;
     }
@@ -123,7 +140,7 @@ final class ProcessExpiry
         $expired = [];
 
         ($query ?? ProcessInstance::query())
-            ->whereIn('status', [ProcessInstance::WAITING, ProcessInstance::PAUSED])
+            ->whereIn('status', [ProcessInstance::WAITING, ProcessInstance::PAUSED, ProcessInstance::PROPOSED])
             ->whereNotNull('expires_at')
             ->where('expires_at', '<=', now())
             ->orderBy('id')

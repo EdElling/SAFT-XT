@@ -13,6 +13,7 @@ use App\Models\DynamicRecord;
 use App\Models\ProcessInstance;
 use App\Models\ProcessStep;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -44,7 +45,18 @@ final readonly class ProcessUndo implements UndoSource
     /** Lauf für alle (deklarierte Wirkung) oder persönlicher Lauf (Eigentümerin). */
     public function declared(): bool
     {
-        return $this->instance->process_definition?->owner_id === null;
+        return ! $this->instance->actsAsPerson();
+    }
+
+    /**
+     * Instanzen, deren Wirkung zurückgeht: die Instanz selbst, bei einer Folge aus dem Assistenten (Stufe B) der erste
+     * Lauf und alle freigegebenen Glieder unter derselben Kennung (Nr. 65).
+     *
+     * @return list<int>
+     */
+    private function instances(): array
+    {
+        return $this->instance->isAdHoc() ? $this->instance->chainIds() : [$this->instance->id];
     }
 
     /**
@@ -57,7 +69,7 @@ final readonly class ProcessUndo implements UndoSource
     {
         $byTable = [];
 
-        $steps = ProcessStep::query()->where('process_instance_id', $this->instance->id)->where('status', ProcessStep::DONE)
+        $steps = ProcessStep::query()->whereIn('process_instance_id', $this->instances())->where('status', ProcessStep::DONE)
             ->whereIn('command', [...self::RECORD_COMMANDS, ProcessFormat::DOCUMENT])->orderByDesc('id')->get(['command', 'output']);
 
         $ordered = [];
@@ -96,7 +108,7 @@ final readonly class ProcessUndo implements UndoSource
      * @param  array<string, mixed>  $output
      * @return list<array{0: string, 1: int|string}>
      */
-    private static function records(array $output): array
+    public static function records(array $output): array
     {
         $table = is_string($output['table'] ?? null) ? $output['table'] : null;
 
@@ -151,7 +163,7 @@ final readonly class ProcessUndo implements UndoSource
     {
         return match (true) {
             $user === null || ! $user->can('undo', $this->instance) => 'not_allowed',
-            $this->instance->isOpen() => 'open',
+            ProcessInstance::query()->whereKey($this->instances())->whereIn('status', ProcessInstance::OPEN)->exists() => 'open',
             $this->instance->undone_at !== null && (int) (((array) ($this->instance->undo_result ?? []))['skipped'] ?? 0) === 0 => 'undone',
             ! (bool) config('activitylog.enabled', true) => 'no_log',
             $this->restoredSince() => 'restored',
@@ -161,7 +173,7 @@ final readonly class ProcessUndo implements UndoSource
 
     public function writeOptions(string $run): WriteOptions
     {
-        return WriteOptions::process($run, $this->declared());
+        return $this->instance->isAdHoc() ? WriteOptions::assistant($run) : WriteOptions::process($run, $this->declared());
     }
 
     public function undoFields(CustomTable $table): array
@@ -179,6 +191,13 @@ final readonly class ProcessUndo implements UndoSource
             'undone_by' => $user instanceof User ? $user->id : null,
             'undo_result' => [...$result, 'notifications' => $this->notifications(), 'documents' => $this->documents()],
         ])->save();
+
+        // Glieder einer Folge gehen mit dem ersten Lauf zurück.
+        ProcessInstance::query()->whereKey(array_diff($this->instances(), [$this->instance->id]))->update([
+            'status' => ProcessInstance::UNDONE,
+            'undone_at' => now(),
+            'undone_by' => $user instanceof User ? $user->id : null,
+        ]);
     }
 
     public function notes(): string
@@ -197,19 +216,19 @@ final readonly class ProcessUndo implements UndoSource
 
     public function describe(): string
     {
-        return ($this->instance->process_definition?->displayName() ?? '–').': '.__('work.bulk.undo.label');
+        return $this->instance->displayName().': '.__('work.bulk.undo.label');
     }
 
     /** Mitteilungen dieses Laufs: bleiben, weil sie versandt sind (UndoMode::None). */
     public function notifications(): int
     {
-        return ProcessStep::query()->where('process_instance_id', $this->instance->id)->where('status', ProcessStep::DONE)->where('command', 'notify')->count();
+        return ProcessStep::query()->whereIn('process_instance_id', $this->instances())->where('status', ProcessStep::DONE)->where('command', 'notify')->count();
     }
 
     /** Dokumente dieses Laufs: bleiben, wo sie sind; abgelegte werden vom Datensatz gelöst. */
     public function documents(): int
     {
-        return ProcessStep::query()->where('process_instance_id', $this->instance->id)->where('status', ProcessStep::DONE)->where('command', ProcessFormat::DOCUMENT)->count();
+        return ProcessStep::query()->whereIn('process_instance_id', $this->instances())->where('status', ProcessStep::DONE)->where('command', ProcessFormat::DOCUMENT)->count();
     }
 
     /**
@@ -258,7 +277,8 @@ final readonly class ProcessUndo implements UndoSource
     /** Wurde eine der Tabellen dieses Laufs nach seinem Ende wiederhergestellt (B-141 W2)? Dann gibt es den Stand nicht mehr. */
     private function restoredSince(): bool
     {
-        $end = $this->instance->finished_at ?? $this->instance->started_at;
+        $end = ProcessInstance::query()->whereKey($this->instances())->max('finished_at');
+        $end = $end === null ? ($this->instance->finished_at ?? $this->instance->started_at) : Carbon::parse($end);
 
         foreach (array_unique(array_column($this->items(), 'table')) as $name) {
             $table = CustomTable::query()->where('name', $name)->first();

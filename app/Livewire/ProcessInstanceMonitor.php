@@ -193,7 +193,7 @@ class ProcessInstanceMonitor extends Component
     {
         $show = [];
 
-        foreach ((array) ($instance->process_version?->document()['steps'] ?? []) as $block) {
+        foreach ((array) ($instance->document()['steps'] ?? []) as $block) {
             if (is_array($block) && ($block['block'] ?? null) === ProcessFormat::PREVIEW) {
                 $show = array_values(array_filter((array) ($block['show'] ?? []), 'is_string'));
             }
@@ -207,7 +207,7 @@ class ProcessInstanceMonitor extends Component
 
     private function selectWhere(ProcessInstance $instance): string
     {
-        foreach ((array) ($instance->process_version?->document()['steps'] ?? []) as $block) {
+        foreach ((array) ($instance->document()['steps'] ?? []) as $block) {
             if (is_array($block) && ($block['block'] ?? null) === ProcessFormat::SELECT) {
                 return (string) ($block['where'] ?? '');
             }

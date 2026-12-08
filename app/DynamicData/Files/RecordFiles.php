@@ -153,7 +153,7 @@ final class RecordFiles
     {
         $user = auth()->user();
 
-        if ($options !== null && $options->origin === WriteOptions::PROCESS && str_starts_with((string) $options->run, 'undo:')) {
+        if ($options !== null && in_array($options->origin, [WriteOptions::PROCESS, WriteOptions::ASSISTANT], true) && str_starts_with((string) $options->run, 'undo:')) {
             return;
         }
 

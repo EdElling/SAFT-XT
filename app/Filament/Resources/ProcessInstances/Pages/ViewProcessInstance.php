@@ -30,7 +30,7 @@ class ViewProcessInstance extends ViewRecord
     {
         $record = $this->getRecord();
 
-        return $record instanceof ProcessInstance ? __('processes.ui.instance_title', ['name' => $record->process_definition?->displayName() ?? '–']) : parent::getTitle();
+        return $record instanceof ProcessInstance ? __('processes.ui.instance_title', ['name' => $record->displayName()]) : parent::getTitle();
     }
 
     /** @return list<Action> */

@@ -18,6 +18,10 @@ return [
         'generate' => ['label' => 'Dokument erzeugen', 'describe' => 'Dokument aus der Vorlage „:template“ erzeugen'],
     ],
     'notify' => ['label' => 'Mitteilung senden', 'describe' => 'Mitteilung „:title“ senden'],
+    'process' => [
+        'status' => ['label' => 'Zustand eines Laufs', 'describe' => 'Zustand und Zählungen eines Laufs lesen'],
+        'pause' => ['label' => 'Lauf anhalten', 'describe' => 'Einen laufenden Lauf anhalten'],
+    ],
     'describe' => [
         'all' => 'alle',
     ],
@@ -36,6 +40,7 @@ return [
         'invalid_input' => 'Ungültige Eingabe für den Befehl „:command“: :errors',
         'forbidden' => 'Keine Berechtigung, Datensätze in „:table“ zu lesen.',
         'unknown_table' => 'Die Tabelle „:table“ gibt es nicht.',
+        'unknown_instance' => 'Diesen Lauf gibt es nicht oder er ist für Sie nicht erreichbar.',
         'unknown_field' => 'Das Feld „:field“ gibt es in „:table“ nicht.',
         'selection_not_translatable' => 'Kennzahlen gibt es nur für eine Auswahl, die sich ganz in der Datenbank filtern lässt. Nicht übersetzbar: :terms',
         'set_too_many' => 'Mehr als :max Datensätze in „:table“ auf einmal; grössere Mengen gehören in einen Lauf mit Auswahl und „Je Treffer“.',

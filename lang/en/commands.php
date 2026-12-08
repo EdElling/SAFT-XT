@@ -18,6 +18,10 @@ return [
         'generate' => ['label' => 'Generate document', 'describe' => 'Generate a document from the template “:template”'],
     ],
     'notify' => ['label' => 'Send notification', 'describe' => 'Send notification “:title”'],
+    'process' => [
+        'status' => ['label' => 'State of a run', 'describe' => 'Read the state and counts of a run'],
+        'pause' => ['label' => 'Pause run', 'describe' => 'Pause a running run'],
+    ],
     'describe' => [
         'all' => 'all',
     ],
@@ -36,6 +40,7 @@ return [
         'invalid_input' => 'Invalid input for the command “:command”: :errors',
         'forbidden' => 'You are not allowed to read records in “:table”.',
         'unknown_table' => 'The table “:table” does not exist.',
+        'unknown_instance' => 'This run does not exist or is not available to you.',
         'unknown_field' => 'The field “:field” does not exist in “:table”.',
         'selection_not_translatable' => 'Figures are only available for a selection the database can filter completely. Not translatable: :terms',
         'set_too_many' => 'More than :max records in “:table” at once; larger sets belong in a run with a selection and “For each hit”.',

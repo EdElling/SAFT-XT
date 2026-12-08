@@ -55,6 +55,9 @@ final class ProcessRunner
 
     private float $reserve = self::RESERVE;
 
+    /** Probelauf (ProcessTrial): Der Aufrufer rollt alles zurück; Mitteilungen und Dokumente beschreiben nur. */
+    private bool $trial = false;
+
     public function __construct(
         private readonly CommandExecutor $executor,
         private readonly ProcessExpressions $expressions,
@@ -72,16 +75,24 @@ final class ProcessRunner
             return StepOutcome::finished((string) ($instance->message ?? __('processes.status.'.$instance->status)));
         }
 
-        $version = $instance->process_version ?? throw new BusinessRuleException(__('processes.errors.version_missing'), 'processes.version_missing');
-        $document = $version->document();
+        $version = $instance->process_version;
+
+        if ($version === null && ! $instance->isAdHoc()) {
+            throw new BusinessRuleException(__('processes.errors.version_missing'), 'processes.version_missing');
+        }
+
+        $document = $instance->document();
         $moment = CarbonImmutable::parse($instance->started_at ?? now());
         $budget = ProcessBudget::fromLimits((array) $instance->limits, self::usage($instance));
         $user = auth()->user();
         $user = $user instanceof User ? $user : null;
-        // Persönlicher Lauf (Nr. 51): als seine Eigentümerin mit ihren Rechten (die Arbeit läuft als sie, Nr. 19).
-        $context = $instance->isPersonal()
-            ? CommandContext::forPersonal($user, (int) $instance->app_id, $instance->run(), $moment, $budget)
-            : CommandContext::forDeclaredEffect($user, (int) $instance->app_id, $version->approvedEffect(), $instance->run(), $moment, $budget);
+        // Lauf aus dem Assistenten (Nr. 65): als die freigebende Person; persönlicher Lauf (Nr. 51): als seine
+        // Eigentümerin mit ihren Rechten (die Arbeit läuft als sie, Nr. 19); sonst die deklarierte Wirkung.
+        $context = match (true) {
+            $instance->isAdHoc() => CommandContext::forAssistant($user, (int) $instance->app_id, $instance->run(), $moment, $budget, $this->trial),
+            $instance->isPersonal() => CommandContext::forPersonal($user, (int) $instance->app_id, $instance->run(), $moment, $budget),
+            default => CommandContext::forDeclaredEffect($user, (int) $instance->app_id, $version?->approvedEffect() ?? DeclaredEffect::fromArray([]), $instance->run(), $moment, $budget),
+        };
         $scope = $this->scope($instance, $document);
         $steps = array_values((array) ($document['steps'] ?? []));
         $position = (array) $instance->position;
@@ -154,6 +165,71 @@ final class ProcessRunner
     }
 
     /**
+     * Vorschlag des Assistenten (Nr. 65): die Auswahl (erster Block) jetzt einfrieren, wie beim Start; danach steht die
+     * Instanz hinter der Auswahl und wartet auf die Freigabe.
+     *
+     * @throws BusinessRuleException
+     */
+    public function freeze(ProcessInstance $instance): void
+    {
+        $document = $instance->document();
+        $block = (array) (((array) ($document['steps'] ?? []))[0] ?? []);
+
+        if (($block['block'] ?? null) !== ProcessFormat::SELECT) {
+            throw new BusinessRuleException(__('processes.validation.proposal_select_first'), 'processes.proposal_select_first');
+        }
+
+        $this->select($instance, $block, $this->scope($instance, $document), CarbonImmutable::parse($instance->started_at ?? now()));
+        $instance->update(['position' => ['index' => 1, 'hit' => 0]]);
+    }
+
+    /**
+     * Probelauf eines Vorschlags (ProcessTrial, nur innerhalb von RecordWriter::trial()): die Schritte für die ersten
+     * $sample Treffer bis zum Ende, Mitteilungen und Dokumente nur beschrieben. Liefert Zählungen und Fehler als Code und
+     * Feld (Nr. 53, ohne Werte) sowie die geschriebenen Datensätze.
+     *
+     * @return array{tried: int, ok: int, failed: int, records: int, stopped: bool, errors: list<array{code: string, field: string|null, count: int}>}
+     */
+    public function trial(ProcessInstance $instance, int $sample): array
+    {
+        $hits = array_slice($instance->hitVersions(), 0, $sample, true);
+        $instance->update(['status' => ProcessInstance::RUNNING, 'hits' => $hits, 'deselected' => [], 'counters' => []]);
+        $this->trial = true;
+
+        try {
+            $this->advance($instance, new WorkStep([], [], microtime(true) + 3600, 'work/trial'));
+        } finally {
+            $this->trial = false;
+        }
+
+        $instance->refresh();
+        $steps = ProcessStep::query()->where('process_instance_id', $instance->id)->get(['block', 'hit', 'command', 'status', 'output', 'error_code', 'error_field']);
+        $errors = [];
+        $records = 0;
+
+        foreach ($steps as $row) {
+            if ($row->status === ProcessStep::FAILED) {
+                $id = $row->error_code."\0".$row->error_field;
+                $errors[$id] ??= ['code' => (string) $row->error_code, 'field' => $row->error_field, 'count' => 0];
+                $errors[$id]['count']++;
+            } elseif ($row->status === ProcessStep::DONE && in_array($row->command, ProcessUndo::RECORD_COMMANDS, true)) {
+                $records += count(ProcessUndo::records((array) ($row->output ?? [])));
+            }
+        }
+
+        $counters = $instance->counter();
+
+        return [
+            'tried' => count($hits),
+            'ok' => (int) ($counters['processed'] ?? 0),
+            'failed' => (int) ($counters['failed'] ?? 0),
+            'records' => $records,
+            'stopped' => $instance->status !== ProcessInstance::DONE,
+            'errors' => array_values($errors),
+        ];
+    }
+
+    /**
      * Treffer einfrieren: Schlüssel => Version, genau gezählt (Vorfilter in der Datenbank, Nachfilter in PHP), dazu die
      * Anzahl, die die startende Person nicht sieht (Vorschau, Entscheid 1).
      *
@@ -169,7 +245,7 @@ final class ProcessRunner
 
         $table = $this->table((string) $block['table']);
         $where = trim((string) ($block['where'] ?? ''));
-        $personal = $instance->isPersonal();
+        $personal = $instance->actsAsPerson();
 
         try {
             $selection = $where === '' ? null : $this->expressions->selection($table, $where, $scope, $moment, $personal);
@@ -237,6 +313,11 @@ final class ProcessRunner
                 return StepOutcome::continue([], $done);
             }
 
+            // Angehalten (process.pause, Knopf „Anhalten“) oder abgebrochen: wirkt vor dem nächsten Treffer.
+            if (! $this->trial && ($status = ProcessInstance::query()->whereKey($instance->id)->value('status')) !== ProcessInstance::RUNNING) {
+                return StepOutcome::finished(__('processes.status.'.$status));
+            }
+
             $key = (string) $keys[$i];
             $next = ['index' => (int) ($position['index'] ?? 0), 'hit' => $i + 1];
 
@@ -258,7 +339,7 @@ final class ProcessRunner
 
             try {
                 $this->writer->batch(function () use ($instance, $block, $scope, $context, $table, $key, $hits, $id, $next, $budget, $started): void {
-                    $record = $this->records($table, $instance->isPersonal())->find($key)
+                    $record = $this->records($table, $instance->actsAsPerson())->find($key)
                         ?? throw new BusinessRuleException(__('processes.errors.hit_missing'), 'processes.hit_missing');
 
                     if (RecordVersion::of($record) !== $hits[$key]) {
@@ -420,7 +501,7 @@ final class ProcessRunner
         $target = $this->table((string) ($block['table'] ?? ''));
         $via = ProcessFormat::childRelation($children, $hitTable, $block['via'] ?? null)
             ?? throw new BusinessRuleException(__('processes.validation.children_relation', ['children' => $children->name, 'table' => $hitTable->name]), 'processes.children_relation');
-        $personal = $instance->isPersonal();
+        $personal = $instance->actsAsPerson();
         $query = $this->records($children, $personal)->where($via, $hit->getKey());
         $where = trim((string) ($block['where'] ?? ''));
         $selection = null;

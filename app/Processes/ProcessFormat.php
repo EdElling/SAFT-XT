@@ -156,6 +156,15 @@ final class ProcessFormat
         return 'process:'.$uuid;
     }
 
+    /**
+     * Kennung eines Laufs aus dem Assistenten (B-051 P6a.1a, PROCESSES.md §11): `assistant:<uuid>` des ersten Laufs
+     * einer Folge (Stufe B); alle Glieder schreiben unter ihr.
+     */
+    public static function assistantRun(string $uuid): string
+    {
+        return 'assistant:'.$uuid;
+    }
+
     /** Kennung der Rücknahme einer Instanz im Protokoll (Nr. 50). */
     public static function undoRun(string $uuid): string
     {

@@ -42,6 +42,9 @@ final readonly class WriteOptions
     /** Schritt einer Instanz (B-142 P1a.2, Nr. 47): Kennung „process:<uuid>“ als run. */
     public const string PROCESS = 'process';
 
+    /** Schritt eines Laufs aus dem Assistenten (B-051 P6a.1a): als die freigebende Person, Kennung „assistant:<uuid>“. */
+    public const string ASSISTANT = 'assistant';
+
     /** Schritt einer Arbeit (WritesRecords), sofern die Art keine eigenen Optionen mitgibt. */
     public const string WORK = 'work';
 
@@ -96,6 +99,15 @@ final readonly class WriteOptions
     public static function process(string $run, bool $declared): self
     {
         return new self(origin: self::PROCESS, run: $run, rowAccess: ! $declared);
+    }
+
+    /**
+     * Schritt eines Laufs aus dem Assistenten (Nr. 65): handelt als die Person, die freigegeben hat, mit Zeilenrecht
+     * (Nr. 39, 56); im Änderungsprotokoll „via assistant“.
+     */
+    public static function assistant(string $run): self
+    {
+        return new self(origin: self::ASSISTANT, run: $run);
     }
 
     /** Feste Datensätze (Demo-Daten): keine Geschäftsregeln von Plugins, kein Protokoll. */

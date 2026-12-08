@@ -65,7 +65,7 @@ final readonly class ProcessExpireTask implements TaskType
     private static function describeInstance(ProcessInstance $instance): string
     {
         return __('tasks.results.process_expire_item', [
-            'name' => $instance->process_definition?->displayName() ?? '–',
+            'name' => $instance->displayName(),
             'user' => $instance->user->name ?? __('processes.ui.by_schedule'),
             'date' => AppLocale::dateTime($instance->started_at) ?? '–',
         ]);

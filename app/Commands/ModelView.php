@@ -33,6 +33,18 @@ final class ModelView
      */
     public function project(Command $command, array $output, DataLevel $max, int $threshold): array
     {
+        return $this->projectWith($command->outputSchema(), $output, $max, $threshold);
+    }
+
+    /**
+     * Dasselbe für ein Ergebnis, das kein Befehl ist (Werkzeuge des Entwurfs, Vorschlag; B-051 P6a.1a), nach $schema.
+     *
+     * @param  array<string, mixed>  $schema  Ausgabeschema mit `x-data-level` je Eigenschaft
+     * @param  array<string, mixed>  $output
+     * @return array<string, mixed>
+     */
+    public function projectWith(array $schema, array $output, DataLevel $max, int $threshold): array
+    {
         $personal = $this->personal($output);
         $context = [
             'max' => $max->value,
@@ -41,7 +53,7 @@ final class ModelView
             'personal' => $personal,
         ];
 
-        return (array) $this->value($command->outputSchema(), $output, $context);
+        return (array) $this->value($schema, $output, $context);
     }
 
     /**

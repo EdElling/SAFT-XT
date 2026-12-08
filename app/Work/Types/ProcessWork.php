@@ -40,9 +40,7 @@ final readonly class ProcessWork implements CleansUp, DescribesProgress, WorkTyp
     {
         $instance = self::instance($parameters);
 
-        $definition = $instance?->process_definition;
-
-        return $definition === null ? '–' : $definition->displayName();
+        return $instance === null ? '–' : $instance->displayName();
     }
 
     public function prepare(array $parameters): WorkPlan

@@ -18,6 +18,10 @@ return [
         'generate' => ['label' => 'Générer un document', 'describe' => 'Générer un document à partir du modèle « :template »'],
     ],
     'notify' => ['label' => 'Envoyer une notification', 'describe' => 'Envoyer la notification « :title »'],
+    'process' => [
+        'status' => ['label' => 'État d’un traitement', 'describe' => 'Lire l’état et les comptages d’un traitement'],
+        'pause' => ['label' => 'Suspendre le traitement', 'describe' => 'Suspendre un traitement en cours'],
+    ],
     'describe' => [
         'all' => 'tous',
     ],
@@ -36,6 +40,7 @@ return [
         'invalid_input' => 'Saisie non valide pour la commande « :command » : :errors',
         'forbidden' => 'Vous n’avez pas le droit de lire les enregistrements de « :table ».',
         'unknown_table' => 'La table « :table » n’existe pas.',
+        'unknown_instance' => 'Ce traitement n’existe pas ou ne vous est pas accessible.',
         'unknown_field' => 'Le champ « :field » n’existe pas dans « :table ».',
         'selection_not_translatable' => 'Les indicateurs ne sont disponibles que pour une sélection que la base de données peut filtrer entièrement. Non traduisible : :terms',
         'set_too_many' => 'Plus de :max enregistrements dans « :table » à la fois ; les grands ensembles relèvent d’une exécution avec sélection et « Pour chaque résultat ».',

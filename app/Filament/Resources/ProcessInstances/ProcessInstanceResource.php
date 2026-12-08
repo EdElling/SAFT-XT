@@ -44,7 +44,7 @@ class ProcessInstanceResource extends Resource
 
     public static function getRecordTitle(?Model $record): string
     {
-        return $record instanceof ProcessInstance ? (string) ($record->process_definition?->displayName() ?? '–') : '';
+        return $record instanceof ProcessInstance ? $record->displayName() : '';
     }
 
     /** Eigene Instanzen und die der Apps, deren Läufe die Person verwaltet (Nr. 60). */

@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Ai\Tools;
+
+use App\Ai\Agent\AgentContext;
+use App\Ai\Proposals\RunProposal;
+use App\Processes\ProcessFormat;
+
+/**
+ * `draft_step`: einen Schritt je Treffer (Block `command` oder `if`) im Entwurf hinzufügen, ersetzen oder entfernen.
+ * Antwort: Prüfergebnis des ganzen Entwurfs mit Pfad und Code.
+ */
+final class DraftStepTool extends DraftTool
+{
+    public function name(): string
+    {
+        return 'draft_step';
+    }
+
+    public function description(): string
+    {
+        return 'Add, replace or remove one step that the run executes for each hit of the selection, by its id. A step '
+            .'is a block "command" (with "command" and its inputs, e.g. record.update with "values") or "if" (with '
+            .'"condition", "then", "else" as lists of blocks with their own ids). Returns the check result of the whole '
+            .'draft with path and code for each error.';
+    }
+
+    public function inputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'required' => ['action', 'id'],
+            'additionalProperties' => false,
+            'properties' => [
+                'action' => ['type' => 'string', 'enum' => ['add', 'replace', 'remove']],
+                'id' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 64, 'description' => 'id of the step: letters, digits, _ and -'],
+                'block' => ['type' => 'object', 'description' => 'the block for add and replace, without id'],
+                'before' => ['type' => 'string', 'description' => 'add before the step with this id; default at the end'],
+            ],
+        ];
+    }
+
+    public function run(array $input, AgentContext $context): ToolOutcome
+    {
+        $session = $this->session($context);
+        $definition = RunProposal::withStep(RunProposal::draft($session), $input);
+        RunProposal::store($session, $definition);
+
+        return new ToolOutcome([...$this->checked($definition, $context), 'steps' => array_column((array) ($definition['steps'][1]['do'] ?? []), 'id'), 'blocks' => ProcessFormat::BLOCKS]);
+    }
+}

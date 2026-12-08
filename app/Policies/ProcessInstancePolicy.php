@@ -10,7 +10,8 @@ use App\Processes\ProcessPermissions;
 
 /**
  * Instanzen (PROCESSES.md §7.7): sehen und steuern (bestätigen, abbrechen) die startende Person und wer die Läufe der
- * App verwaltet. *Prozesse: überwachen* kommt mit P3.
+ * App verwaltet. *Prozesse: überwachen* kommt mit P3. Läufe aus dem Assistenten (Nr. 65) steuert nur die Person, die
+ * sie freigibt; wer verwaltet, sieht sie, hält sie an und bricht sie ab.
  */
 class ProcessInstancePolicy
 {
@@ -35,6 +36,11 @@ class ProcessInstancePolicy
      */
     public function update(User $user, ProcessInstance $instance): bool
     {
+        // Lauf aus dem Assistenten (Nr. 65): nur die Person, die ihn bekommen und freigegeben hat; er läuft als sie.
+        if ($instance->isAdHoc()) {
+            return $instance->user_id === $user->id;
+        }
+
         if ($instance->isPersonal()) {
             return $instance->process_definition?->owner_id === $user->id;
         }
@@ -54,6 +60,11 @@ class ProcessInstancePolicy
      */
     public function undo(User $user, ProcessInstance $instance): bool
     {
+        // Eine Folge aus dem Assistenten (Stufe B) wird nur als Ganzes am ersten Lauf zurückgenommen.
+        if ($instance->isAdHoc()) {
+            return $instance->parent_id === null && $instance->user_id === $user->id;
+        }
+
         $definition = $instance->process_definition;
 
         return $definition !== null && $definition->isPersonal() ? ProcessPermissions::owns($user, $definition) : $this->update($user, $instance);

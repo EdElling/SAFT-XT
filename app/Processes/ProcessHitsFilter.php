@@ -58,7 +58,7 @@ final class ProcessHitsFilter
 
                 return $found === null ? [] : [
                     Indicator::make(__('processes.ui.filter.indicator', [
-                        'name' => $found->process_definition?->displayName() ?? '–',
+                        'name' => $found->displayName(),
                         'when' => AppLocale::dateTime($found->started_at) ?? '—',
                         'count' => count($found->hitVersions()),
                     ])),

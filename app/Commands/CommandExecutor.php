@@ -51,7 +51,7 @@ final class CommandExecutor
 
         $command->authorize($input, $context);
         $execute = static fn (): CommandResult => $command->run($input, $context);
-        $result = $context->trial && $command->trial() === TrialMode::Real ? $this->writer->trial($execute) : $execute();
+        $result = $context->trial && ! $context->rolledBack && $command->trial() === TrialMode::Real ? $this->writer->trial($execute) : $execute();
         $errors = $this->validator->validate($command->outputSchema(), $result->output);
 
         if ($errors !== []) {

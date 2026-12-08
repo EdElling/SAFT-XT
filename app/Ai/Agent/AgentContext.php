@@ -22,16 +22,23 @@ final readonly class AgentContext
         public AgentMode $mode,
         public array $subject = [],
         public DataLevel $maxLevel = DataLevel::Metadata,
+        public ?int $sessionId = null,
     ) {}
 
     /** Mit der Höchst-Datenstufe des Profils (Nr. 55); die Werkzeuge geben dem Modell nichts darüber. */
     public function withMaxLevel(DataLevel $level): self
     {
-        return new self($this->user, $this->appId, $this->mode, $this->subject, $level);
+        return new self($this->user, $this->appId, $this->mode, $this->subject, $level, $this->sessionId);
+    }
+
+    /** Sitzung, in der die Werkzeuge laufen (Entwurf, Karten; B-051 P6a.1a); null ausserhalb einer Sitzung. */
+    public function session(): ?AssistantSession
+    {
+        return $this->sessionId === null ? null : AssistantSession::query()->whereKey($this->sessionId)->where('user_id', $this->user->id)->first();
     }
 
     public static function of(AssistantSession $session, User $user): self
     {
-        return new self($user, $session->app_id, $session->agentMode(), (array) ($session->context ?? []));
+        return new self($user, $session->app_id, $session->agentMode(), (array) ($session->context ?? []), sessionId: $session->id);
     }
 }

@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace App\Models\Base;
 
 use App\Models\App;
+use App\Models\AssistantSession;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessStep;
 use App\Models\ProcessVersion;
@@ -27,6 +28,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $uuid
  * @property int|null $process_definition_id
  * @property int|null $process_version_id
+ * @property array|null $definition
+ * @property int|null $assistant_session_id
+ * @property int|null $parent_id
+ * @property array|null $proposal
  * @property int|null $app_id
  * @property int|null $user_id
  * @property string $origin
@@ -42,6 +47,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $work_item_id
  * @property string|null $message
  * @property Carbon|null $started_at
+ * @property Carbon|null $approved_at
  * @property Carbon|null $finished_at
  * @property Carbon|null $expires_at
  * @property Carbon|null $undone_at
@@ -51,10 +57,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property App|null $app
+ * @property AssistantSession|null $assistant_session
+ * @property \App\Models\ProcessInstance|null $process_instance
  * @property ProcessDefinition|null $process_definition
  * @property ProcessVersion|null $process_version
  * @property User|null $user
  * @property WorkItem|null $work_item
+ * @property Collection|\App\Models\ProcessInstance[] $process_instances
  * @property Collection|ProcessStep[] $process_steps
  */
 class ProcessInstance extends Model
@@ -64,6 +73,10 @@ class ProcessInstance extends Model
     protected $casts = [
         'process_definition_id' => 'int',
         'process_version_id' => 'int',
+        'definition' => 'json',
+        'assistant_session_id' => 'int',
+        'parent_id' => 'int',
+        'proposal' => 'json',
         'app_id' => 'int',
         'user_id' => 'int',
         'position' => 'json',
@@ -76,6 +89,7 @@ class ProcessInstance extends Model
         'hidden_hits' => 'int',
         'work_item_id' => 'int',
         'started_at' => 'datetime',
+        'approved_at' => 'datetime',
         'finished_at' => 'datetime',
         'expires_at' => 'datetime',
         'undone_at' => 'datetime',
@@ -88,6 +102,10 @@ class ProcessInstance extends Model
         'uuid',
         'process_definition_id',
         'process_version_id',
+        'definition',
+        'assistant_session_id',
+        'parent_id',
+        'proposal',
         'app_id',
         'user_id',
         'origin',
@@ -103,6 +121,7 @@ class ProcessInstance extends Model
         'work_item_id',
         'message',
         'started_at',
+        'approved_at',
         'finished_at',
         'expires_at',
         'undone_at',
@@ -114,6 +133,16 @@ class ProcessInstance extends Model
     public function app(): BelongsTo
     {
         return $this->belongsTo(App::class);
+    }
+
+    public function assistant_session(): BelongsTo
+    {
+        return $this->belongsTo(AssistantSession::class);
+    }
+
+    public function process_instance(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\ProcessInstance::class, 'parent_id');
     }
 
     public function process_definition(): BelongsTo
@@ -134,6 +163,11 @@ class ProcessInstance extends Model
     public function work_item(): BelongsTo
     {
         return $this->belongsTo(WorkItem::class);
+    }
+
+    public function process_instances(): HasMany
+    {
+        return $this->hasMany(\App\Models\ProcessInstance::class, 'parent_id');
     }
 
     public function process_steps(): HasMany

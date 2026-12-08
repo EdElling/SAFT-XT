@@ -64,7 +64,7 @@ class ProcessStepsTable extends Component implements HasActions, HasSchemas, Has
     public function table(Table $table): Table
     {
         $hitTable = $this->hitTable();
-        $document = ProcessInstance::query()->find($this->instanceId)?->process_version?->document() ?? [];
+        $document = ProcessInstance::query()->find($this->instanceId)?->document() ?? [];
         $texts = app(ProcessSummary::class)->stepTexts($document);
         $loops = ProcessSummary::loopIds($document);
         $commands = app(CommandRegistry::class);

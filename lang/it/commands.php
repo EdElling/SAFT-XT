@@ -18,6 +18,10 @@ return [
         'generate' => ['label' => 'Generare documento', 'describe' => 'Generare un documento dal modello «:template»'],
     ],
     'notify' => ['label' => 'Inviare notifica', 'describe' => 'Inviare la notifica «:title»'],
+    'process' => [
+        'status' => ['label' => 'Stato di un’elaborazione', 'describe' => 'Leggere lo stato e i conteggi di un’elaborazione'],
+        'pause' => ['label' => 'Sospendere l’elaborazione', 'describe' => 'Sospendere un’elaborazione in corso'],
+    ],
     'describe' => [
         'all' => 'tutti',
     ],
@@ -36,6 +40,7 @@ return [
         'invalid_input' => 'Input non valido per il comando «:command»: :errors',
         'forbidden' => 'Non hai l’autorizzazione a leggere i record di «:table».',
         'unknown_table' => 'La tabella «:table» non esiste.',
+        'unknown_instance' => 'Questa elaborazione non esiste o non le è accessibile.',
         'unknown_field' => 'Il campo «:field» non esiste in «:table».',
         'selection_not_translatable' => 'Gli indicatori sono disponibili solo per una selezione che il database può filtrare completamente. Non traducibile: :terms',
         'set_too_many' => 'Più di :max record in «:table» in una volta; gli insiemi più grandi richiedono un\'esecuzione con selezione e «Per ogni risultato».',

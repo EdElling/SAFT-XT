@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Processes;
 
+use App\Ai\Agent\AgentMode;
+use App\Apps\AppPermissions;
 use App\Commands\FieldRuleException;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaException;
 use App\Exceptions\BusinessRuleException;
+use App\Models\AssistantSession;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessDefinition;
@@ -33,6 +36,195 @@ final class ProcessService
         private readonly WorkService $work,
         private readonly ProcessExpiry $expiry,
     ) {}
+
+    /** Befehle, die die Person bei der Freigabe eines Vorschlags einzeln bestätigt (heikle Schritte, PROCESSES.md §11). */
+    public const array RISKY = ['record.delete', ProcessFormat::UPDATE_WHERE];
+
+    /**
+     * Vorschlag des Assistenten (B-051 P6a.1a, ARCHITECTURE Nr. 65, PROCESSES.md §11): die geprüfte Definition einfrieren,
+     * die Auswahl jetzt ausführen (Treffer mit Version), einen Probelauf machen und die Pflichtgrenzen vorschlagen. Die
+     * Instanz steht danach im Zustand „vorgeschlagen“ und wartet höchstens 24 Stunden auf die Freigabe der Person. Ein
+     * offener Vorschlag derselben Sitzung wird ersetzt (Frage 37). Mit $after hängt der Vorschlag an einen fertigen Lauf
+     * derselben Sitzung (Stufe B) und schreibt unter dessen Kennung.
+     *
+     * @param  array<string, mixed>  $document
+     *
+     * @throws AuthorizationException ohne *Assistent: Daten bearbeiten* in der App
+     * @throws BusinessRuleException Definition ungültig, Vorgänger unpassend, zu viele Treffer
+     */
+    public function propose(User $user, int $appId, array $document, ?AssistantSession $session = null, ?ProcessInstance $after = null): ProcessInstance
+    {
+        if (! AppPermissions::can($user, AgentMode::Data->permission(), $appId)) {
+            throw new AuthorizationException(__('processes.errors.propose'));
+        }
+
+        $validation = $this->validator->validate($document, $appId, proposal: true);
+
+        if (! $validation->ok()) {
+            throw new BusinessRuleException(__('processes.errors.invalid_definition', ['message' => $validation->errors[0]['path'].': '.$validation->errors[0]['message']]), 'processes.invalid_definition');
+        }
+
+        $head = null;
+
+        if ($after !== null) {
+            $head = $after->head();
+
+            if (! $after->isAdHoc() || $after->user_id !== $user->id || $after->assistant_session_id !== $session?->id || $after->status !== ProcessInstance::DONE || $head->undone_at !== null) {
+                throw new BusinessRuleException(__('processes.errors.after_invalid'), 'processes.after_invalid');
+            }
+        }
+
+        $instance = DB::transaction(function () use ($user, $appId, $document, $session, $head): ProcessInstance {
+            if ($session !== null) {
+                ProcessInstance::query()->where('assistant_session_id', $session->id)->where('status', ProcessInstance::PROPOSED)
+                    ->update(['status' => ProcessInstance::REPLACED, 'finished_at' => now(), 'expires_at' => null]);
+            }
+
+            $instance = ProcessInstance::query()->create([
+                'app_id' => $appId,
+                'user_id' => $user->id,
+                'origin' => ProcessInstance::ASSISTANT,
+                'status' => ProcessInstance::PROPOSED,
+                'definition' => $document,
+                'assistant_session_id' => $session?->id,
+                'parent_id' => $head?->id,
+                'position' => ['index' => 0, 'hit' => 0],
+                'params' => [],
+                'limits' => [],
+                'counters' => [],
+                'started_at' => now(),
+                'expires_at' => now()->addHours(ProcessExpiry::PROPOSAL_HOURS),
+            ]);
+            app(ProcessRunner::class)->freeze($instance);
+
+            return $instance;
+        });
+
+        $trial = app(ProcessTrial::class)->run($instance);
+        $hits = count($instance->hitVersions());
+        $perHit = $trial['tried'] === 0 ? 1.0 : $trial['records'] / $trial['tried'];
+        $instance->update([
+            'limits' => ['max_records' => max(1, $hits, (int) ceil($perHit * $hits))],
+            'proposal' => ['validation' => $validation->toArray(), 'trial' => $trial, 'risky' => $this->risky($document)],
+        ]);
+
+        return $instance->refresh();
+    }
+
+    /**
+     * Vorschlag freigeben und ausführen (PROCESSES.md §11 „Freigeben“): nur die Person, die ihn bekommen hat; mit ihren
+     * Grenzen, abgewählten Treffern (die Freigabe ist die Vorschau, Frage 36) und der Bestätigung jedes heiklen Schritts.
+     * Danach läuft die Instanz als diese Person (Nr. 56, 65).
+     *
+     * @param  array{max_records?: int}  $limits
+     * @param  list<int|string>  $deselected
+     * @param  list<string>  $confirmed  Kennungen der bestätigten heiklen Schritte
+     *
+     * @throws AuthorizationException|BusinessRuleException
+     */
+    public function approve(ProcessInstance $instance, User $user, array $limits = [], array $deselected = [], array $confirmed = []): ProcessInstance
+    {
+        $this->authorizeControl($instance, $user);
+        $instance->refresh();
+        $this->refuseExpired($instance);
+
+        if (! $instance->isAdHoc() || $instance->status !== ProcessInstance::PROPOSED) {
+            throw new BusinessRuleException(__('processes.errors.not_proposed'), 'processes.not_proposed');
+        }
+
+        if (! AppPermissions::can($user, AgentMode::Data->permission(), $instance->app_id)) {
+            throw new AuthorizationException(__('processes.errors.propose'));
+        }
+
+        $risky = array_column((array) (((array) ($instance->proposal ?? []))['risky'] ?? []), 'id');
+
+        if (array_diff($risky, $confirmed) !== []) {
+            throw new BusinessRuleException(__('processes.errors.risky_unconfirmed'), 'processes.risky_unconfirmed');
+        }
+
+        $max = $limits['max_records'] ?? (((array) $instance->limits)['max_records'] ?? null);
+
+        if (! is_int($max) || $max < 1) {
+            throw new FieldRuleException(__('processes.errors.limit_invalid'), 'processes.limit_invalid', 'max_records');
+        }
+
+        if ($instance->parent_id !== null && ProcessInstance::query()->whereKey($instance->head()->chainIds())->whereIn('status', ProcessInstance::OPEN)->exists()) {
+            throw new BusinessRuleException(__('processes.errors.chain_open'), 'processes.chain_open');
+        }
+
+        $hits = array_keys($instance->hitVersions());
+        $chosen = array_values(array_intersect(array_map('strval', $deselected), array_map('strval', $hits)));
+
+        $this->continueIf($instance, ProcessInstance::PROPOSED, [
+            'deselected' => $this->visible($instance, $chosen),
+            'limits' => [...(array) $instance->limits, 'max_records' => $max],
+            'status' => ProcessInstance::RUNNING,
+            'approved_at' => now(),
+            'expires_at' => null,
+        ]);
+
+        return $this->drive($instance, $user);
+    }
+
+    /**
+     * Vorschlag verwerfen: Er hat nichts bewirkt und bleibt zum Nachvollziehen stehen.
+     *
+     * @throws AuthorizationException|BusinessRuleException
+     */
+    public function reject(ProcessInstance $instance, User $user): ProcessInstance
+    {
+        $this->authorizeControl($instance, $user);
+
+        $changed = ProcessInstance::query()->whereKey($instance->id)->where('status', ProcessInstance::PROPOSED)
+            ->update(['status' => ProcessInstance::REJECTED, 'finished_at' => now(), 'expires_at' => null]);
+
+        if ($changed === 0) {
+            throw new BusinessRuleException(__('processes.errors.not_proposed'), 'processes.not_proposed');
+        }
+
+        return $instance->refresh();
+    }
+
+    /**
+     * Anhalten (PROCESSES.md §7.7, `process.pause`): wirkt vor dem nächsten Treffer und ist ungefährlich; fortsetzen wie
+     * nach einem Fehler. Die angehaltene Instanz verfällt nach der Wartezeit (B-223).
+     *
+     * @throws AuthorizationException|BusinessRuleException
+     */
+    public function pause(ProcessInstance $instance, User $user): ProcessInstance
+    {
+        if (! $user->can('cancel', $instance)) {
+            throw new AuthorizationException(__('processes.errors.control'));
+        }
+
+        $changed = ProcessInstance::query()->whereKey($instance->id)->where('status', ProcessInstance::RUNNING)
+            ->update(['status' => ProcessInstance::PAUSED, 'message' => __('processes.messages.paused'), 'expires_at' => ProcessExpiry::deadline($instance)]);
+
+        if ($changed === 0) {
+            throw new BusinessRuleException(__('processes.errors.not_running'), 'processes.not_running');
+        }
+
+        return $instance->refresh();
+    }
+
+    /**
+     * Heikle Schritte einer Definition (RISKY), auch in foreach und if.
+     *
+     * @param  array<string, mixed>  $document
+     * @return list<array{id: string, command: string}>
+     */
+    public function risky(array $document): array
+    {
+        $found = [];
+
+        foreach (self::RISKY as $command) {
+            foreach (ProcessFormat::blocksOf((array) ($document['steps'] ?? []), $command) as $block) {
+                $found[] = ['id' => (string) ($block['id'] ?? ''), 'command' => $command];
+            }
+        }
+
+        return $found;
+    }
 
     /**
      * @param  array<string, mixed>  $input  Parameter aus dem Startdialog (Name => Wert)
@@ -221,6 +413,10 @@ final class ProcessService
             ProcessNotices::interventionToOwner($definition, $user, 'cancelled');
         }
 
+        if ($instance->isAdHoc() && $instance->user_id !== $user->id && $instance->user !== null) {
+            ProcessNotices::assistantCancelled($instance, $user);
+        }
+
         return $instance->refresh();
     }
 
@@ -277,7 +473,11 @@ final class ProcessService
 
         if ($changed === 0) {
             $this->refuseExpired($instance);
-            $key = $status === ProcessInstance::WAITING ? 'not_waiting' : 'not_paused';
+            $key = match ($status) {
+                ProcessInstance::WAITING => 'not_waiting',
+                ProcessInstance::PROPOSED => 'not_proposed',
+                default => 'not_paused',
+            };
 
             throw new BusinessRuleException(__('processes.errors.'.$key), 'processes.'.$key);
         }
