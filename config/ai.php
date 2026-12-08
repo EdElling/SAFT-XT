@@ -30,7 +30,7 @@ return [
     // Assistent (B-051, AI_AGENTS.md V11): Grenzen je Runde – Anfragen an das Modell und Werkzeugaufrufe – und wie viele
     // frühere Fragen einer Sitzung mitgehen. Keine Einstellung: Das Token-Budget kommt mit A1 Teil 2.
     'agent' => [
-        'max_model_calls' => 8,
+        'max_model_calls' => 12,
         'max_tool_calls' => 20,
         'history_turns' => 10,
     ],

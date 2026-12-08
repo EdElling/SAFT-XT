@@ -27,6 +27,9 @@
                     <div class="saft-help-msg user" data-assistant-question>{{ $message['text'] }}</div>
                 @elseif ($message['role'] === 'error')
                     <div class="saft-help-msg error" role="alert" data-assistant-error>{{ $message['text'] }}</div>
+                    @isset($message['html'])
+                        <div class="saft-help-msg assistant" data-assistant-error-cards>{!! $message['html'] !!}</div>
+                    @endisset
                 @else
                     <div class="saft-help-msg assistant" data-assistant-answer>
                         @if (($message['steps'] ?? []) !== [])

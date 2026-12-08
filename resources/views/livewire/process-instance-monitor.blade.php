@@ -9,6 +9,11 @@
         @if ($canCancel && $instance->isOpen())
             <x-slot name="afterHeader">
                 <div style="display: flex; gap: .5rem;">
+                    @if ($canPause)
+                        <x-filament::button color="warning" size="sm" icon="heroicon-o-pause" wire:click="pause" data-process-pause>
+                            {{ __('processes.ui.actions.pause') }}
+                        </x-filament::button>
+                    @endif
                     @if ($canResume)
                         <x-filament::button color="primary" size="sm" icon="heroicon-o-play" wire:click="resume" data-process-resume>
                             {{ __('processes.ui.actions.resume') }}
@@ -29,7 +34,11 @@
 
             @if ($expires !== null)
                 <p style="color: var(--gray-500);" data-process-expires>
-                    {{ __($instance->status === \App\Models\ProcessInstance::PAUSED ? 'processes.ui.expires_paused' : 'processes.ui.expires_preview', ['date' => $expires]) }}
+                    {{ __(match ($instance->status) {
+                        \App\Models\ProcessInstance::PAUSED => 'processes.ui.expires_paused',
+                        \App\Models\ProcessInstance::PROPOSED => 'processes.ui.expires_proposal',
+                        default => 'processes.ui.expires_preview',
+                    }, ['date' => $expires]) }}
                 </p>
             @endif
 
@@ -62,6 +71,35 @@
         </div>
     </x-filament::section>
 
+    {{-- Vorschlag des Assistenten (B-051 P6a.1a): was er tut und wie der Probelauf ausging. --}}
+    @if ($proposal !== null)
+        <x-filament::section data-process-proposal>
+            <x-slot name="heading">{{ __('processes.ui.proposal.title') }}</x-slot>
+            <x-slot name="description">{{ __('processes.ui.proposal.description') }}</x-slot>
+
+            @include('filament.processes.summary', ['lines' => $proposal['lines']])
+
+            <div style="margin-top: 1rem; font-size: .875rem; display: flex; flex-direction: column; gap: .35rem;" data-proposal-trial>
+                <p style="font-weight: 600;">{{ __('processes.ui.proposal.trial_title') }}</p>
+                <p>{{ trans_choice('processes.ui.proposal.trial', (int) ($proposal['trial']['tried'] ?? 0), [
+                    'tried' => (int) ($proposal['trial']['tried'] ?? 0),
+                    'ok' => (int) ($proposal['trial']['ok'] ?? 0),
+                    'failed' => (int) ($proposal['trial']['failed'] ?? 0),
+                    'records' => (int) ($proposal['trial']['records'] ?? 0),
+                ]) }}</p>
+                @if ($proposal['trial']['stopped'] ?? false)
+                    <p style="color: var(--warning-600);" data-proposal-trial-stopped>{{ __('processes.ui.proposal.trial_stopped') }}</p>
+                @endif
+                @foreach ($proposal['errors'] as $error)
+                    <p style="color: var(--danger-600);" data-proposal-trial-error="{{ $error['code'] }}">{{ trans_choice('processes.ui.proposal.trial_error', $error['count'], ['message' => $error['text'], 'count' => $error['count']]) }}</p>
+                @endforeach
+                @foreach ($proposal['warnings'] as $warning)
+                    <p style="color: var(--warning-600);" data-proposal-warning>{{ __('processes.ui.check.warning') }}: {{ $warning['message'] ?? '' }}</p>
+                @endforeach
+            </div>
+        </x-filament::section>
+    @endif
+
     {{-- Fortschritt des laufenden bzw. letzten Stücks; der Schlüssel wechselt mit jedem Stück. --}}
     @if ($workId !== null && $instance->status === \App\Models\ProcessInstance::RUNNING)
         <livewire:work-progress :work-id="$workId" :key="'process-work-'.$workId" />
@@ -69,7 +107,7 @@
 
     @if ($preview !== null)
         <x-filament::section data-process-preview>
-            <x-slot name="heading">{{ __('processes.ui.preview.title') }}</x-slot>
+            <x-slot name="heading">{{ __($proposal !== null ? 'processes.ui.proposal.hits_title' : 'processes.ui.preview.title') }}</x-slot>
             <x-slot name="description">
                 {{ __('processes.ui.preview.description', ['visible' => $preview['visible'], 'selected' => $preview['visible'] - count($deselected)]) }}
             </x-slot>
@@ -118,13 +156,56 @@
                 @endif
             @endif
 
-            @if ($canControl)
+            @if ($canControl && $proposal === null)
                 <div style="margin-top: 1rem; display: flex; gap: .5rem;">
                     <x-filament::button icon="heroicon-o-check" wire:click="confirm" data-preview-confirm>
                         {{ __('processes.ui.actions.confirm', ['count' => $preview['visible'] - count($deselected) + $preview['hidden']]) }}
                     </x-filament::button>
                 </div>
             @endif
+        </x-filament::section>
+    @endif
+
+    {{-- Freigabe eines Vorschlags: Grenze und je heiklem Schritt ein Häkchen; nur die Person, die ihn bekommen hat. --}}
+    @if ($proposal !== null && $canControl)
+        <x-filament::section data-process-approval>
+            <x-slot name="heading">{{ __('processes.ui.proposal.approval_title') }}</x-slot>
+            <x-slot name="description">{{ __('processes.ui.proposal.approval_description') }}</x-slot>
+
+            <div style="display: flex; flex-direction: column; gap: 1rem; font-size: .875rem;">
+                <div style="max-width: 16rem;">
+                    <label for="proposal-max-records" style="display: block; font-weight: 500; margin-bottom: .25rem;">{{ __('processes.ui.proposal.max_records') }}</label>
+                    <x-filament::input.wrapper :valid="! $errors->has('maxRecords')">
+                        <x-filament::input type="number" min="1" id="proposal-max-records" wire:model="maxRecords" data-proposal-max-records />
+                    </x-filament::input.wrapper>
+                    @error('maxRecords')
+                        <p style="color: var(--danger-600); margin-top: .25rem;" data-proposal-max-records-error>{{ $message }}</p>
+                    @enderror
+                    <p style="color: var(--gray-500); margin-top: .25rem;">{{ __('processes.ui.proposal.max_records_help') }}</p>
+                </div>
+
+                @if ($proposal['risky'] !== [])
+                    <div style="display: flex; flex-direction: column; gap: .5rem;" data-proposal-risky>
+                        <p style="font-weight: 500; color: var(--danger-600);">{{ __('processes.ui.proposal.risky_title') }}</p>
+                        @foreach ($proposal['risky'] as $step)
+                            <label style="display: flex; gap: .5rem; align-items: center;">
+                                <input type="checkbox" class="fi-checkbox-input" value="{{ $step['id'] }}" wire:model="confirmedRisky" data-proposal-risky-step="{{ $step['id'] }}">
+                                <span>{{ __('processes.ui.proposal.risky_step', ['step' => $step['id'], 'command' => __('processes.ui.proposal.risky_commands.'.str_replace('.', '_', $step['command']))]) }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                @endif
+
+                <div style="display: flex; gap: .5rem;">
+                    <x-filament::button icon="heroicon-o-play" wire:click="approve" data-proposal-approve>
+                        {{ __('processes.ui.proposal.approve') }}
+                    </x-filament::button>
+                    <x-filament::button color="gray" icon="heroicon-o-x-mark" wire:click="reject"
+                        wire:confirm="{{ __('processes.ui.proposal.reject_confirm') }}" data-proposal-reject>
+                        {{ __('processes.ui.proposal.reject') }}
+                    </x-filament::button>
+                </div>
+            </div>
         </x-filament::section>
     @endif
 </div>

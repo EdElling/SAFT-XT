@@ -27,7 +27,7 @@ return [
         'question' => 'Rückfrage gestellt',
     ],
     'errors' => [
-        'limit' => 'Der Assistent hat die Grenze für diese Frage erreicht. Bitte die Frage genauer stellen oder aufteilen.',
+        'limit' => 'Der Assistent hat die Grenze für diese Frage erreicht. Was bis dahin entstanden ist, sehen Sie unten; fragen Sie im selben Gespräch weiter.',
         'busy' => 'Der Assistent arbeitet noch an der letzten Frage.',
         'budget' => 'Diese Unterhaltung hat ihr Budget erreicht. Bitte ein neues Gespräch beginnen.',
     ],
@@ -35,5 +35,7 @@ return [
         'at_most' => 'höchstens :count',
         'open' => 'In der Datenansicht öffnen',
         'no_link' => 'Diese Bedingung lässt sich nicht als Filter öffnen.',
+        'review' => 'Ansehen und freigeben',
+        'open_run' => 'Lauf öffnen',
     ],
 ];

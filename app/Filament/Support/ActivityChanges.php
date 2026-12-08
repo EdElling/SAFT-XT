@@ -110,6 +110,7 @@ final class ActivityChanges
         $origin = match (true) {
             ($activity->properties['reverts'] ?? null) !== null => ' ('.__('data.history.undo.marker').')',
             ($activity->properties['via'] ?? null) === WriteOptions::BULK => ' ('.__('data.bulk.history').')',
+            ($activity->properties['via'] ?? null) === WriteOptions::ASSISTANT => ' ('.__('data.history.assistant').')',
             default => '',
         };
 

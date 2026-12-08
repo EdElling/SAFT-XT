@@ -7,6 +7,7 @@ namespace App\Processes;
 use App\Apps\AppPermissions;
 use App\Auth\RoleSimulation;
 use App\Models\ProcessDefinition;
+use App\Models\ProcessInstance;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Spatie\Permission\Models\Permission;
@@ -85,13 +86,14 @@ final class ProcessPermissions
     }
 
     /**
-     * Sieht die Person die Liste „Läufe“: verwalten in einer App, *Eigene Automatisierungen*, eigene persönliche Läufe
-     * oder mindestens ein Lauf zum Starten.
+     * Sieht die Person die Liste „Läufe“: verwalten in einer App, *Eigene Automatisierungen*, eigene persönliche Läufe,
+     * mindestens ein Lauf zum Starten oder eigene Läufe des Assistenten (B-051 P6a.1a; von dort „Läufe des Assistenten“).
      */
     public static function seesList(User $user): bool
     {
         return AppPermissions::anywhere($user, self::MANAGE) || AppPermissions::anywhere($user, self::OWN)
-            || ProcessDefinition::query()->where('owner_id', $user->id)->exists() || self::startableIds($user) !== [];
+            || ProcessDefinition::query()->where('owner_id', $user->id)->exists() || self::startableIds($user) !== []
+            || ProcessInstance::query()->where('user_id', $user->id)->where('origin', ProcessInstance::ASSISTANT)->exists();
     }
 
     /**

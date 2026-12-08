@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire;
 
 use App\Commands\Card;
+use App\Commands\FieldRuleException;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Ui\DynamicValueFormatter;
 use App\Exceptions\BusinessRuleException;
@@ -18,6 +19,8 @@ use App\Processes\ProcessExpiry;
 use App\Processes\ProcessFiles;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessService;
+use App\Processes\ProcessStepMessage;
+use App\Processes\ProcessSummary;
 use App\Support\AppLocale;
 use Filament\Notifications\Notification;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -30,6 +33,10 @@ use Livewire\Component;
  * Zustand einer Instanz (PROCESSES.md §7.7, §8.5): Fortschritt des laufenden Stücks (WorkProgress, Treiber wie bei den
  * Arbeiten), die Karte Vorschau mit Abwahl und Bestätigen sowie Abbrechen und Fortsetzen. Fragt nach, solange die
  * Instanz läuft.
+ *
+ * Ein Vorschlag des Assistenten (B-051 P6a.1a, Nr. 65) zeigt dazu die Zusammenfassung in Worten, das Ergebnis des
+ * Probelaufs und das Formular der Freigabe: Höchstzahl der Datensätze (vorbelegt) und je heiklem Schritt ein Häkchen.
+ * Die Trefferliste mit Abwahl ist dieselbe wie bei der Vorschau; die Freigabe übernimmt die Abwahl (Frage 36).
  *
  * Die Vorschau zeigt nur Treffer, die die Person sieht (Zeilenrechte), die übrigen als Anzahl (hidden_hits); abwählen
  * lassen sich nur sichtbare (Entscheid 1 zu P1a.2). Gezeigt werden die Felder aus `show` des Blocks preview.
@@ -46,11 +53,19 @@ class ProcessInstanceMonitor extends Component
 
     public int $page = 1;
 
+    /** Höchstzahl der Datensätze für die Freigabe eines Vorschlags, vorbelegt aus dem Probelauf. */
+    public ?int $maxRecords = null;
+
+    /** @var list<string> Kennungen der bestätigten heiklen Schritte */
+    public array $confirmedRisky = [];
+
     public function mount(int $instanceId): void
     {
         $this->instanceId = $instanceId;
         $instance = $this->instance();
         $this->authorize('view', $instance);
+        $max = ((array) ($instance->limits ?? []))['max_records'] ?? null;
+        $this->maxRecords = is_int($max) ? $max : null;
 
         // Ohne Cron (B-223): eine abgelaufene Instanz beim Öffnen abbrechen, damit die Seite den Stand zeigt.
         if ($instance->expired()) {
@@ -74,6 +89,36 @@ class ProcessInstanceMonitor extends Component
     {
         $this->control(fn (User $user): ProcessInstance => $service->confirm($this->instance(), $this->deselected, $user));
         $this->deselected = [];
+    }
+
+    /** Vorschlag freigeben und ausführen: Grenze, Abwahl und bestätigte heikle Schritte (ProcessService::approve). */
+    public function approve(ProcessService $service): void
+    {
+        $this->resetErrorBag();
+        $user = Auth::user();
+        abort_unless($user instanceof User, 403);
+
+        try {
+            $service->approve($this->instance(), $user, ['max_records' => (int) ($this->maxRecords ?? 0)], $this->deselected, $this->confirmedRisky);
+            $this->deselected = [];
+            Notification::make()->success()->title(__('processes.ui.proposal.approved'))->send();
+        } catch (FieldRuleException $e) {
+            $this->addError('maxRecords', $e->getMessage());
+        } catch (BusinessRuleException|AuthorizationException $e) {
+            Notification::make()->danger()->title($e->getMessage())->send();
+        }
+
+        $this->dispatch('process-changed');
+    }
+
+    public function reject(ProcessService $service): void
+    {
+        $this->control(fn (User $user): ProcessInstance => $service->reject($this->instance(), $user));
+    }
+
+    public function pause(ProcessService $service): void
+    {
+        $this->control(fn (User $user): ProcessInstance => $service->pause($this->instance(), $user));
     }
 
     public function cancel(ProcessService $service): void
@@ -112,7 +157,8 @@ class ProcessInstanceMonitor extends Component
         $user = Auth::user();
         $canControl = $user instanceof User && $user->can('update', $instance);
         $table = $instance->hitTable() === null ? null : app(CustomTableLookup::class)->byName($instance->hitTable());
-        $preview = $instance->status === ProcessInstance::WAITING && $table !== null ? $this->preview($instance, $table) : null;
+        $proposed = $instance->isProposed();
+        $preview = ($instance->status === ProcessInstance::WAITING || $proposed) && $table !== null ? $this->preview($instance, $table) : null;
         $card = $table === null ? null : Card::preview(__('processes.ui.preview.title'), $table->name, $this->selectWhere($instance), $instance->uuid);
 
         return view('livewire.process-instance-monitor', [
@@ -121,14 +167,39 @@ class ProcessInstanceMonitor extends Component
             'canControl' => $canControl,
             'canCancel' => $user instanceof User && $user->can('cancel', $instance),
             'canResume' => $canControl && $instance->status === ProcessInstance::PAUSED && ! $instance->stoppedByLimit(),
+            'canPause' => $user instanceof User && $user->can('cancel', $instance) && $instance->status === ProcessInstance::RUNNING,
+            'proposal' => $proposed ? $this->proposal($instance, $table) : null,
             'limitPaused' => $instance->stoppedByLimit(),
-            'expires' => $instance->isOpen() && $instance->expires_at !== null ? AppLocale::dateTime($instance->expires_at) : null,
+            'expires' => ($instance->isOpen() || $proposed) && $instance->expires_at !== null ? AppLocale::dateTime($instance->expires_at) : null,
             'workId' => $instance->work_item_id,
             'counters' => $instance->counter(),
             'preview' => $preview,
             'dataUrl' => $card?->url(),
             'files' => $user instanceof User && $user->can('download', $instance) ? $this->files($instance) : [],
         ]);
+    }
+
+    /**
+     * Angaben zum Vorschlag: Zusammenfassung, Probelauf, Warnungen der Prüfung, heikle Schritte.
+     *
+     * @return array{lines: list<array{depth: int, text: string, detail?: string}>, trial: array<string, mixed>, errors: list<array{text: string, code: string, count: int}>, warnings: list<array<string, mixed>>, risky: list<array{id: string, command: string}>}
+     */
+    private function proposal(ProcessInstance $instance, ?CustomTable $table): array
+    {
+        $proposal = (array) ($instance->proposal ?? []);
+        $trial = (array) ($proposal['trial'] ?? []);
+
+        return [
+            'lines' => app(ProcessSummary::class)->lines($instance->document()),
+            'trial' => $trial,
+            'errors' => array_values(array_map(static fn (array $error): array => [
+                'text' => ProcessStepMessage::for((string) ($error['code'] ?? ''), isset($error['field']) ? (string) $error['field'] : null, $table) ?? (string) ($error['code'] ?? ''),
+                'code' => (string) ($error['code'] ?? ''),
+                'count' => (int) ($error['count'] ?? 0),
+            ], array_filter((array) ($trial['errors'] ?? []), 'is_array'))),
+            'warnings' => array_values(array_filter((array) (((array) ($proposal['validation'] ?? []))['warnings'] ?? []), 'is_array')),
+            'risky' => array_values(array_map(static fn (mixed $step): array => ['id' => (string) ($step['id'] ?? ''), 'command' => (string) ($step['command'] ?? '')], array_filter((array) ($proposal['risky'] ?? []), 'is_array'))),
+        ];
     }
 
     /**

@@ -205,6 +205,8 @@ class DataAssistantTest extends DynamicDataTestCase
         $session = $this->ask($user, 'Endlos');
 
         $this->assertStringContainsString('last step', implode("\n", array_column($this->fake->calls[1]['system'], 'text')));
+        // Im letzten Schritt muss das Modell antworten (tool_choice none), vorher darf es Werkzeuge rufen.
+        $this->assertSame([false, true], [$this->fake->calls[0]['answer'], $this->fake->calls[1]['answer']]);
         $this->assertSame(AssistantMessage::ERROR, $this->last($session)->kind);
         $this->assertSame(__('assistant_chat.errors.limit'), $this->last($session)->toAgentMessage()->text());
 

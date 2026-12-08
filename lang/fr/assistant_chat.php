@@ -27,7 +27,7 @@ return [
         'question' => 'Question posée',
     ],
     'errors' => [
-        'limit' => 'L’assistant a atteint la limite pour cette question. Veuillez la préciser ou la diviser.',
+        'limit' => 'L’assistant a atteint la limite pour cette question. Ce qui a été produit jusque-là figure ci-dessous ; continuez dans la même conversation.',
         'busy' => 'L’assistant travaille encore sur la dernière question.',
         'budget' => 'Cette conversation a atteint son budget. Veuillez commencer une nouvelle conversation.',
     ],
@@ -35,5 +35,7 @@ return [
         'at_most' => 'au plus :count',
         'open' => 'Ouvrir dans la vue des données',
         'no_link' => 'Cette condition ne peut pas être ouverte comme filtre.',
+        'review' => 'Examiner et approuver',
+        'open_run' => 'Ouvrir le traitement',
     ],
 ];

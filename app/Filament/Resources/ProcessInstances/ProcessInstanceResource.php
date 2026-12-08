@@ -6,6 +6,7 @@ namespace App\Filament\Resources\ProcessInstances;
 
 use App\Apps\AppPermissions;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
+use App\Filament\Resources\ProcessInstances\Pages\ListAssistantRuns;
 use App\Filament\Resources\ProcessInstances\Pages\ViewProcessInstance;
 use App\Filament\Support\LocalizedTitleCase;
 use App\Models\ProcessInstance;
@@ -17,7 +18,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Seite einer Instanz (PROCESSES.md §7.7, §12): Zustand und Fortschritt, Vorschau, Protokoll, Abbrechen und Fortsetzen.
- * Ohne Liste; die Instanzen stehen je Lauf auf dessen Seite. Sehen darf die startende Person und wer die Läufe der App
+ * Ohne allgemeine Liste; die Instanzen stehen je Lauf auf dessen Seite, die Läufe des Assistenten (ohne Definition)
+ * auf der Seite „Läufe des Assistenten“ (ListAssistantRuns). Sehen darf die startende Person und wer die Läufe der App
  * verwaltet (ProcessInstancePolicy); eine fremde Instanz endet in 404.
  */
 class ProcessInstanceResource extends Resource
@@ -75,6 +77,7 @@ class ProcessInstanceResource extends Resource
     public static function getPages(): array
     {
         return [
+            'assistant' => ListAssistantRuns::route('/assistant'),
             'view' => ViewProcessInstance::route('/{record}'),
         ];
     }

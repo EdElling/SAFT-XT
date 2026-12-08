@@ -43,7 +43,7 @@ final class AnthropicAgentClient implements AgentClient
         return $this->config->model($this->purpose);
     }
 
-    public function turn(array $system, array $tools, array $messages): AgentReply
+    public function turn(array $system, array $tools, array $messages, bool $answer = false): AgentReply
     {
         $common = [
             'model' => $this->model(),
@@ -51,6 +51,7 @@ final class AnthropicAgentClient implements AgentClient
             ...self::request($system, $tools, $messages),
             'outputConfig' => ['effort' => $this->config->effort()],
             'requestOptions' => ['timeout' => (float) config('ai.timeout', 120)],
+            ...($answer ? ['toolChoice' => ['type' => 'none']] : []),
         ];
 
         $message = match ($this->config->provider()) {

@@ -33,13 +33,40 @@ class ViewProcessInstance extends ViewRecord
         return $record instanceof ProcessInstance ? __('processes.ui.instance_title', ['name' => $record->displayName()]) : parent::getTitle();
     }
 
-    /** @return list<Action> */
+    /**
+     * Rücknahme (auch für Läufe des Assistenten, dort nur am ersten Lauf einer Folge), Sprung zur Definition bzw. bei
+     * einem Lauf des Assistenten zum ersten Lauf der Folge und zur Liste seiner Läufe.
+     *
+     * @return list<Action>
+     */
     protected function getHeaderActions(): array
     {
         $instance = $this->getRecord();
-        $definition = $instance instanceof ProcessInstance ? $instance->process_definition : null;
 
-        return $definition === null || ! $instance instanceof ProcessInstance ? [] : [
+        if (! $instance instanceof ProcessInstance) {
+            return [];
+        }
+
+        $definition = $instance->process_definition;
+
+        if ($definition === null) {
+            return [
+                UndoProcessAction::make($instance),
+                Action::make('head')
+                    ->label(__('processes.ui.actions.open_head'))
+                    ->icon('heroicon-o-arrow-up')
+                    ->color('gray')
+                    ->visible($instance->parent_id !== null)
+                    ->url(fn (): string => ProcessInstanceResource::getUrl('view', ['record' => $instance->head()])),
+                Action::make('assistant_runs')
+                    ->label(__('processes.ui.assistant_runs.title'))
+                    ->icon('heroicon-o-sparkles')
+                    ->color('gray')
+                    ->url(ProcessInstanceResource::getUrl('assistant')),
+            ];
+        }
+
+        return [
             UndoProcessAction::make($instance),
             Action::make('definition')
                 ->label(__('processes.ui.actions.open_definition'))
@@ -60,7 +87,14 @@ class ViewProcessInstance extends ViewRecord
             Section::make(__('processes.ui.sections.details'))->columns(2)->collapsible()->schema([
                 TextEntry::make('user.name')->label(__('processes.ui.fields.user'))
                     ->placeholder(static fn (ProcessInstance $record): string => $record->scheduled() ? __('processes.ui.by_schedule') : '–'),
-                TextEntry::make('process_version.version')->label(__('processes.ui.fields.version'))->placeholder('–'),
+                TextEntry::make('process_version.version')->label(__('processes.ui.fields.version'))->placeholder('–')
+                    ->visible(fn (ProcessInstance $record): bool => ! $record->isAdHoc()),
+                TextEntry::make('origin')->label(__('processes.ui.fields.origin'))
+                    ->visible(fn (ProcessInstance $record): bool => $record->isAdHoc())
+                    ->state(fn (ProcessInstance $record): string => $record->parent_id === null ? __('processes.ui.origin_assistant') : __('processes.ui.origin_assistant_follow')),
+                TextEntry::make('approved_at')->label(__('processes.ui.fields.approved'))
+                    ->visible(fn (ProcessInstance $record): bool => $record->isAdHoc())
+                    ->state(fn (ProcessInstance $record): ?string => AppLocale::dateTime($record->approved_at))->placeholder('–'),
                 TextEntry::make('started_at')->label(__('processes.ui.fields.started'))
                     ->state(fn (ProcessInstance $record): ?string => AppLocale::dateTime($record->started_at))->placeholder('–'),
                 TextEntry::make('finished_at')->label(__('processes.ui.fields.finished'))

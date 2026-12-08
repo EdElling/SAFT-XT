@@ -71,6 +71,7 @@ return [
         'label' => 'History',
         'restored' => 'Restored from backup of :when (:backup)',
         'restore_rolled_back' => 'Restore rolled back (:backup restored)',
+        'assistant' => 'assistant',
         'when' => 'Time',
         'who' => 'By',
         'what' => 'Change',

@@ -148,7 +148,8 @@ final class AssistantChat extends Component
 
     /**
      * Verlauf für die Anzeige: Fragen der Person, Antworten als HTML mit den Schritten davor, Rückfragen mit Knöpfen
-     * (nur die letzte und nur, solange keine Runde läuft), Fehler. Werkzeugergebnisse zeigt die Ansicht nicht.
+     * (nur die letzte und nur, solange keine Runde läuft), Fehler. Werkzeugergebnisse zeigt die Ansicht nicht; endet eine
+     * Runde mit einem Fehler (z. B. an der Grenze), stehen die Karten der Runde, die keine Antwort gesetzt hat, darunter.
      *
      * @return list<array{role: string, text?: string, html?: string, steps?: list<string>, question?: string, options?: list<string>, active?: bool}>
      */
@@ -157,14 +158,22 @@ final class AssistantChat extends Component
         $entries = [];
         $steps = [];
         $cards = [];
+        /** @var array<string, true> $open Karten der laufenden Runde, die noch keine Antwort gesetzt hat */
+        $open = [];
         $messages = $session->messages()->get();
 
         foreach ($messages as $i => $message) {
             $agent = $message->toAgentMessage();
 
             if ($message->kind === AssistantMessage::ERROR) {
-                $entries[] = ['role' => 'error', 'text' => $agent->text()];
+                $placed = implode("\n\n", array_map(static fn (string $id): string => '[[card:'.$id.']]', array_keys($open)));
+                $entries[] = array_filter([
+                    'role' => 'error',
+                    'text' => $agent->text(),
+                    'html' => $placed === '' ? null : $this->assistant()->html($user, $placed, $cards),
+                ], static fn (mixed $v): bool => $v !== null);
                 $steps = [];
+                $open = [];
 
                 continue;
             }
@@ -172,12 +181,14 @@ final class AssistantChat extends Component
             if ($message->role === AgentMessage::USER) {
                 if (($agent->blocks[0] ?? null) instanceof TextBlock) {
                     $entries[] = ['role' => 'user', 'text' => $agent->text()];
+                    $open = [];
                 }
 
                 // Karten der Werkzeugergebnisse (Nr. 53): die Antwort setzt sie über ihre Kennung ein.
                 foreach ($agent->toolResults() as $result) {
                     if (isset($result->meta['card']['id'])) {
                         $cards[(string) $result->meta['card']['id']] = $result->meta['card'];
+                        $open[(string) $result->meta['card']['id']] = true;
                     }
                 }
 
@@ -191,6 +202,11 @@ final class AssistantChat extends Component
             }
 
             $text = trim($agent->text());
+
+            if (preg_match_all('/\[\[card:([A-Za-z0-9_-]+)\]\]/u', $text, $found) > 0) {
+                $open = array_diff_key($open, array_flip($found[1]));
+            }
+
             $ask = collect($agent->toolUses())->first(static fn (ToolUseBlock $use): bool => $use->name === AskUserTool::NAME);
 
             if ($text === '' && $ask === null) {

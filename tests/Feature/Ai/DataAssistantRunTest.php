@@ -111,7 +111,26 @@ class DataAssistantRunTest extends DynamicDataTestCase
 
         Livewire::test(AssistantChat::class)->call('open', $session->id)
             ->assertSeeHtml('data-assistant-card="c2"')
+            ->assertSeeHtml('data-assistant-card-status="proposed"')
+            ->assertSee(__('assistant_chat.cards.review'))
             ->assertSee('Mahnen');
+    }
+
+    public function test_cards_of_a_turn_that_ends_at_the_limit_appear_under_the_message(): void
+    {
+        config(['ai.agent.max_model_calls' => 2]);
+        $user = $this->person();
+        $this->fake
+            ->tool('draft_select', ['name' => 'Mahnen', 'table' => 'rechnungen', 'where' => "status = 'offen'"])
+            ->tool('draft_select', ['name' => 'Mahnen', 'table' => 'rechnungen', 'where' => "status = 'offen'"]);
+
+        $session = $this->ask($user, 'Mahne alle offenen Rechnungen');
+
+        Livewire::test(AssistantChat::class)->call('open', $session->id)
+            ->assertSee(__('assistant_chat.errors.limit'))
+            ->assertSeeHtml('data-assistant-error-cards')
+            ->assertSeeHtml('data-assistant-card="c1"')
+            ->assertSeeHtml('data-assistant-card="c2"');
     }
 
     public function test_trial_errors_reach_the_model_as_code_field_and_count_without_values(): void

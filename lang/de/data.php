@@ -71,6 +71,7 @@ return [
         'label' => 'Verlauf',
         'restored' => 'Wiederhergestellt aus Sicherung vom :when (:backup)',
         'restore_rolled_back' => 'Wiederherstellung zurückgenommen (:backup eingespielt)',
+        'assistant' => 'Assistent',
         'when' => 'Zeitpunkt',
         'who' => 'Durch',
         'what' => 'Änderung',

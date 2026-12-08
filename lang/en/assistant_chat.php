@@ -27,7 +27,7 @@ return [
         'question' => 'Question asked',
     ],
     'errors' => [
-        'limit' => 'The assistant reached the limit for this question. Please ask more precisely or split the question.',
+        'limit' => 'The assistant reached the limit for this question. What it produced so far is shown below; continue in the same conversation.',
         'busy' => 'The assistant is still working on the last question.',
         'budget' => 'This conversation has reached its budget. Please start a new conversation.',
     ],
@@ -35,5 +35,7 @@ return [
         'at_most' => 'at most :count',
         'open' => 'Open in the data view',
         'no_link' => 'This condition cannot be opened as a filter.',
+        'review' => 'Review and approve',
+        'open_run' => 'Open run',
     ],
 ];

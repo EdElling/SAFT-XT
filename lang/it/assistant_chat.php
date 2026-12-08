@@ -27,7 +27,7 @@ return [
         'question' => 'Domanda posta',
     ],
     'errors' => [
-        'limit' => 'L’assistente ha raggiunto il limite per questa domanda. Formulatela in modo più preciso o suddividetela.',
+        'limit' => 'L’assistente ha raggiunto il limite per questa domanda. Quanto prodotto finora è riportato sotto; si può continuare nella stessa conversazione.',
         'busy' => 'L’assistente sta ancora lavorando all’ultima domanda.',
         'budget' => 'Questa conversazione ha raggiunto il suo budget. Iniziare una nuova conversazione.',
     ],
@@ -35,5 +35,7 @@ return [
         'at_most' => 'al massimo :count',
         'open' => 'Apri nella vista dati',
         'no_link' => 'Questa condizione non può essere aperta come filtro.',
+        'review' => 'Esamina e approva',
+        'open_run' => 'Apri elaborazione',
     ],
 ];

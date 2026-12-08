@@ -10,9 +10,12 @@ use App\Ai\PersonMenu;
 use App\Apps\AppPermissions;
 use App\Apps\CurrentApp;
 use App\Commands\Card;
+use App\Commands\CardKind;
 use App\Documentation\Documentation;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Resources\ProcessDefinitions\Tables\ProcessDefinitionsTable;
 use App\Models\AssistantSession;
+use App\Models\ProcessInstance;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Settings\AppSettings;
@@ -149,19 +152,33 @@ final class DataAssistant
 
     /**
      * Karte als HTML; der Sprunglink wird jetzt mit den Rechten der Person aufgelöst (Nr. 53), die Zahl ist die von damals.
+     * Die Karte eines Laufs zeigt dazu seinen heutigen Zustand; ein Vorschlag verlinkt mit „Ansehen und freigeben“.
      *
      * @param  array<string, mixed>  $card
      */
     private static function card(array $card): string
     {
         $model = Card::fromArray($card);
+        $url = $model?->url();
+        $status = null;
+
+        if ($model?->kind === CardKind::Instance && $url !== null) {
+            $status = ProcessInstance::query()->where('uuid', (string) ($model->reference['instance'] ?? ''))->first()?->displayStatus();
+        }
 
         return view('livewire.partials.assistant-card', [
             'id' => (string) ($card['id'] ?? ''),
             'title' => (string) ($card['title'] ?? ''),
             'number' => is_int($card['number'] ?? null) ? $card['number'] : null,
             'exact' => (bool) ($card['exact'] ?? true),
-            'url' => $model?->url(),
+            'url' => $url,
+            'status' => $status,
+            'statusColor' => $status === null ? null : ProcessDefinitionsTable::color($status),
+            'linkLabel' => match (true) {
+                $status === ProcessInstance::PROPOSED => __('assistant_chat.cards.review'),
+                $model?->kind === CardKind::Instance => __('assistant_chat.cards.open_run'),
+                default => __('assistant_chat.cards.open'),
+            },
         ])->render();
     }
 }

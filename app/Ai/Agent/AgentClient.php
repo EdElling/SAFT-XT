@@ -23,6 +23,8 @@ interface AgentClient
      * @param  list<array{text: string, cache?: bool}>  $system  unveränderliche Teile zuerst; „cache“ ist ein Hinweis
      * @param  list<ToolDefinition>  $tools
      * @param  list<AgentMessage>  $messages  Verlauf, zuletzt eine Nachricht der Person (Text oder Werkzeugergebnisse)
+     * @param  bool  $answer  nur antworten, kein Werkzeug rufen (letzter Schritt einer Runde); die Werkzeuge gehen trotzdem
+     *                        mit, weil der Verlauf Aufrufe enthält und der Cache sie braucht
      */
-    public function turn(array $system, array $tools, array $messages): AgentReply;
+    public function turn(array $system, array $tools, array $messages, bool $answer = false): AgentReply;
 }

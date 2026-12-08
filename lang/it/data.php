@@ -71,6 +71,7 @@ return [
         'label' => 'Cronologia',
         'restored' => 'Ripristinato dal backup del :when (:backup)',
         'restore_rolled_back' => 'Ripristino annullato (:backup reinserito)',
+        'assistant' => 'assistente',
         'when' => 'Data',
         'who' => 'Da',
         'what' => 'Modifica',

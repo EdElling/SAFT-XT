@@ -73,9 +73,9 @@ final class FakeAgentClient implements AgentClient
         return 'fake-model';
     }
 
-    public function turn(array $system, array $tools, array $messages): AgentReply
+    public function turn(array $system, array $tools, array $messages, bool $answer = false): AgentReply
     {
-        $this->calls[] = ['system' => $system, 'tools' => $tools, 'messages' => $messages];
+        $this->calls[] = ['system' => $system, 'tools' => $tools, 'messages' => $messages, 'answer' => $answer];
         $reply = array_shift($this->replies) ?? new AgentReply(new AgentMessage(AgentMessage::ASSISTANT, [new TextBlock('Antwort')]), AgentReply::END_TURN, 10, 5);
 
         if ($reply instanceof RuntimeException) {

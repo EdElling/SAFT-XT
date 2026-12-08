@@ -99,6 +99,8 @@ class ProcessDefinitionsTable
             ProcessInstance::FAILED => 'danger',
             ProcessInstance::RUNNING => 'info',
             ProcessInstance::WAITING, ProcessInstance::PAUSED => 'warning',
+            // Vorschlag des Assistenten (B-051 P6a.1a): wartet auf die Freigabe, in der Akzentfarbe.
+            ProcessInstance::PROPOSED => 'primary',
             default => 'gray',
         };
     }

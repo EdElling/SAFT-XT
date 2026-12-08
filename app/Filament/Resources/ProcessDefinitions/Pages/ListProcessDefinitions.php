@@ -6,6 +6,7 @@ namespace App\Filament\Resources\ProcessDefinitions\Pages;
 
 use App\Filament\Concerns\HasAppTabs;
 use App\Filament\Concerns\HeaderActionsInTable;
+use App\Filament\Concerns\RunListTabs;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Models\ProcessDefinition;
 use Filament\Actions\Action;
@@ -16,12 +17,18 @@ class ListProcessDefinitions extends ListRecords
 {
     use HasAppTabs;
     use HeaderActionsInTable;
+    use RunListTabs;
 
     protected static string $resource = ProcessDefinitionResource::class;
 
     public function getSubheading(): ?string
     {
         return __('processes.ui.description');
+    }
+
+    protected function runListTab(): string
+    {
+        return 'runs';
     }
 
     protected function getHeaderActions(): array

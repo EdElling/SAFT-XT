@@ -52,7 +52,7 @@ final class AgentLoop
     /** @param  array{calls: int, tools: int, in: int, out: int, cache: int}  $state */
     public function step(AssistantSession $session, AgentContext $context, AgentProfile $profile, array $state): LoopStep
     {
-        $maxCalls = (int) config('ai.agent.max_model_calls', 8);
+        $maxCalls = (int) config('ai.agent.max_model_calls', 12);
 
         if ($state['calls'] >= $maxCalls) {
             return $this->fail($session, $state, __('assistant_chat.errors.limit'));
@@ -67,8 +67,11 @@ final class AgentLoop
         $tools = $this->registry->for($context, $context->maxLevel);
         $system = $profile->system($context);
 
-        if ($state['calls'] === $maxCalls - 1) {
-            $system[] = ['text' => 'This is your last step in this turn: answer now from what you have, without calling tools.'];
+        // Letzter Schritt: Das Modell muss antworten (kein Werkzeug), damit die Runde nie ohne Antwort endet.
+        $last = $state['calls'] === $maxCalls - 1;
+
+        if ($last) {
+            $system[] = ['text' => 'This is your last step in this turn: answer now from what you have, without calling tools. Place the cards you already have.'];
         }
 
         try {
@@ -76,6 +79,7 @@ final class AgentLoop
                 $system,
                 array_values(array_map(static fn (AgentTool $t): ToolDefinition => new ToolDefinition($t->name(), $t->description(), $t->inputSchema()), $tools)),
                 $this->history($session),
+                $last,
             );
         } catch (BusinessRuleException $e) {
             return $this->fail($session, $state, $e->getMessage());

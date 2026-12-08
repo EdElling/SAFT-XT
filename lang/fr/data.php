@@ -71,6 +71,7 @@ return [
         'label' => 'Historique',
         'restored' => 'Restauré depuis la sauvegarde du :when (:backup)',
         'restore_rolled_back' => 'Restauration annulée (:backup réimporté)',
+        'assistant' => 'assistant',
         'when' => 'Date',
         'who' => 'Par',
         'what' => 'Modification',
