@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire;
 
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Concerns\PinsPageApp;
 use App\Help\HelpAssistant;
 use App\Models\AiHelpConversation;
 use App\Models\AiHelpMessage;
@@ -16,10 +17,13 @@ use Livewire\Component;
 
 /**
  * Hilfe-Assistent: gespeicherte Unterhaltungen der angemeldeten Person, Verlauf, Eingabe. Auf der Seite
- * „Dokumentation“ (Reiter) und im seitlichen Fenster hinter dem Knopf „?“ in der Kopfzeile.
+ * „Dokumentation“ (Reiter) und im seitlichen Fenster hinter dem Knopf „?“ in der Kopfzeile. Fragt nur in der App der
+ * Seite (PinsPageApp, Befund B8).
  */
 final class HelpAssistantChat extends Component
 {
+    use PinsPageApp;
+
     /** Im seitlichen Fenster: Liste der Unterhaltungen eingeklappt. */
     public bool $compact = false;
 
@@ -62,6 +66,13 @@ final class HelpAssistantChat extends Component
     public function ask(): void
     {
         $this->error = null;
+
+        // Das Datenmodell im Kontext ist das der aktuellen App: nur, solange es die der Seite ist (Befund B8).
+        if (($changed = $this->appChanged()) !== null) {
+            $this->error = $changed;
+
+            return;
+        }
         $conversation = $this->conversationId === null ? null
             : AiHelpConversation::query()->ownedBy($this->user())->find($this->conversationId);
 

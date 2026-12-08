@@ -302,6 +302,33 @@ class DataAssistantTest extends DynamicDataTestCase
         $this->assistant()->ask($other, $session, 'Fremde Sitzung');
     }
 
+    /** Abnahme v0.16.0, Befund B8: Der Assistent fragt in der App seiner Seite, nicht in einer inzwischen gewählten. */
+    public function test_chat_stays_in_the_app_of_its_page_and_asks_to_reload_after_a_switch_elsewhere(): void
+    {
+        $user = $this->person();
+        $other = App::query()->create(['name' => ['de' => 'Andere'], 'sort_order' => 99, 'is_active' => true]);
+        $role = Role::query()->create(['name' => 'andere-'.uniqid(), 'guard_name' => 'web', 'app_id' => $other->id]);
+        $role->givePermissionTo('assistant.data');
+        $user->assignRole($role);
+
+        $chat = Livewire::test(AssistantChat::class)->assertSet('appId', $this->testApp->id);
+
+        // In einem anderen Fenster in die andere App gewechselt.
+        $user->update(['current_app_id' => $other->id]);
+
+        $chat->set('question', 'Wie viele Buchungen?')->call('ask')
+            ->assertSet('error', __('assistant_chat.errors.app_changed', ['page' => $this->testApp->displayName(), 'current' => 'Andere']))
+            ->assertSet('question', 'Wie viele Buchungen?');
+        $this->assertSame(0, AssistantSession::query()->ownedBy($user)->count(), 'Keine Frage in der fremden App.');
+
+        // Zustand einer Seite von vor dem Update (ohne App): Hinweis ohne Namen.
+        $stale = new AssistantChat;
+        $this->assertSame(__('assistant_chat.errors.app_changed_unknown'), (fn (): ?string => $this->appChanged())->call($stale));
+
+        // Neu geladen: Die Seite gehört zur gewählten App.
+        Livewire::test(AssistantChat::class)->assertSet('appId', $other->id);
+    }
+
     public function test_chat_asks_drives_the_turn_and_offers_the_options_of_a_question(): void
     {
         $user = $this->person();

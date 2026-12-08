@@ -33,6 +33,8 @@ return [
         'question' => 'Question asked',
     ],
     'errors' => [
+        'app_changed_unknown' => 'The current app has changed (e.g. in another window). Please reload the page.',
+        'app_changed' => 'This page belongs to the app “:page”, but “:current” has been selected since (e.g. in another window). Please reload the page.',
         'choice_closed' => 'You can no longer choose on this card.',
         'choice_invalid' => 'This record is not (or no longer) on the card.',
         'limit' => 'The assistant reached the limit for this question. What it produced so far is shown below; continue in the same conversation.',

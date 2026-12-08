@@ -33,6 +33,8 @@ return [
         'question' => 'Rückfrage gestellt',
     ],
     'errors' => [
+        'app_changed_unknown' => 'Die aktuelle App hat sich geändert (z. B. in einem anderen Fenster). Bitte die Seite neu laden.',
+        'app_changed' => 'Diese Seite gehört zur App „:page“, inzwischen ist „:current“ gewählt (z. B. in einem anderen Fenster). Bitte die Seite neu laden.',
         'choice_closed' => 'Auf dieser Karte lässt sich nicht mehr wählen.',
         'choice_invalid' => 'Diesen Datensatz gibt es auf der Karte nicht (mehr).',
         'limit' => 'Der Assistent hat die Grenze für diese Frage erreicht. Was bis dahin entstanden ist, sehen Sie unten; fragen Sie im selben Gespräch weiter.',

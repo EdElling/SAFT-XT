@@ -13,8 +13,8 @@ use App\Ai\RecordChoices;
 use App\Ai\Tools\AskUserTool;
 use App\Ai\Tools\ChooseRecordTool;
 use App\Ai\Tools\RecordReference;
-use App\Apps\CurrentApp;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Concerns\PinsPageApp;
 use App\Models\AssistantMessage;
 use App\Models\AssistantSession;
 use App\Models\User;
@@ -31,9 +31,13 @@ use Livewire\Component;
  * „Assistent · Daten“ im seitlichen Fenster hinter „?“ (Reiter neben der Hilfe, B-051 A1a, nimmt B-211 Punkt 3 auf):
  * Sitzungen der Person in der aktuellen App, Verlauf mit Schritten, Rückfrage mit Knöpfen, Eingabe. Solange eine Runde
  * läuft, fragt die Ansicht alle 2 s nach und treibt die Arbeit wie WorkProgress (startende Person, ohne Queue-Worker).
+ *
+ * Die App ist die der Seite (PinsPageApp, Befund B8).
  */
 final class AssistantChat extends Component
 {
+    use PinsPageApp;
+
     public ?int $sessionId = null;
 
     public string $question = '';
@@ -64,7 +68,7 @@ final class AssistantChat extends Component
         $user = $this->user();
 
         return AssistantSession::query()->ownedBy($user)->where('mode', AgentMode::Data->value)
-            ->where('app_id', app(CurrentApp::class)->id($user));
+            ->where('app_id', $this->appId);
     }
 
     public function ask(): void
@@ -90,6 +94,12 @@ final class AssistantChat extends Component
     public function choose(string $card, string $key): void
     {
         $this->error = null;
+
+        if (($changed = $this->appChanged()) !== null) {
+            $this->error = $changed;
+
+            return;
+        }
         $session = $this->session();
 
         if ($session === null) {
@@ -106,6 +116,12 @@ final class AssistantChat extends Component
     private function send(string $text): void
     {
         $this->error = null;
+
+        if (($changed = $this->appChanged()) !== null) {
+            $this->error = $changed;
+
+            return;
+        }
 
         // Leeres Feld nach einer Rückfrage ohne vorgegebene Antworten: Zustimmung (B-211). Mit Antworten wäre es mehrdeutig.
         if (trim($text) === '' && $this->openQuestion() === []) {

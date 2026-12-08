@@ -33,6 +33,8 @@ return [
         'question' => 'Question posée',
     ],
     'errors' => [
+        'app_changed_unknown' => 'L’app actuelle a changé (p. ex. dans une autre fenêtre). Veuillez recharger la page.',
+        'app_changed' => 'Cette page appartient à l’app « :page », mais « :current » a été choisie entre-temps (p. ex. dans une autre fenêtre). Veuillez recharger la page.',
         'choice_closed' => 'Il n’est plus possible de choisir sur cette carte.',
         'choice_invalid' => 'Cet enregistrement ne figure pas (plus) sur la carte.',
         'limit' => 'L’assistant a atteint la limite pour cette question. Ce qui a été produit jusque-là figure ci-dessous ; continuez dans la même conversation.',

@@ -351,6 +351,23 @@ class HelpAssistantTest extends DynamicDataTestCase
         $this->get(DocumentationPage::getUrl())->assertOk()->assertDontSee('data-doc-tab="assistant"', false);
     }
 
+    /** Abnahme v0.16.0, Befund B8: Die Hilfe fragt mit dem Datenmodell der App ihrer Seite, nicht einer inzwischen gewählten. */
+    public function test_chat_asks_to_reload_when_the_app_was_switched_elsewhere(): void
+    {
+        $admin = $this->superAdmin();
+        $first = App::query()->create(['name' => ['de' => 'Erste'], 'sort_order' => 1, 'is_active' => true]);
+        $second = App::query()->create(['name' => ['de' => 'Zweite'], 'sort_order' => 2, 'is_active' => true]);
+        $admin->update(['current_app_id' => $first->id]);
+        $this->actingAs($admin);
+
+        $chat = Livewire::test(HelpAssistantChat::class, ['compact' => true])->assertSet('appId', $first->id);
+        $admin->update(['current_app_id' => $second->id]);
+
+        $chat->set('question', 'Wie mahne ich?')->call('ask')
+            ->assertSet('error', __('assistant_chat.errors.app_changed', ['page' => 'Erste', 'current' => 'Zweite']));
+        $this->assertSame(0, AiHelpConversation::query()->count());
+    }
+
     public function test_opening_from_a_page_prefills_the_question(): void
     {
         $this->actingAs($this->superAdmin());

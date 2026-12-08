@@ -33,6 +33,8 @@ return [
         'question' => 'Domanda posta',
     ],
     'errors' => [
+        'app_changed_unknown' => 'L’app attuale è cambiata (p. es. in un’altra finestra). Ricaricate la pagina.',
+        'app_changed' => 'Questa pagina appartiene all’app «:page», ma nel frattempo è stata scelta «:current» (p. es. in un’altra finestra). Ricaricate la pagina.',
         'choice_closed' => 'Su questa scheda non si può più scegliere.',
         'choice_invalid' => 'Questo record non è (più) sulla scheda.',
         'limit' => 'L’assistente ha raggiunto il limite per questa domanda. Quanto prodotto finora è riportato sotto; si può continuare nella stessa conversazione.',
