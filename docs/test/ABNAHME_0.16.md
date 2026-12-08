@@ -29,7 +29,7 @@ Zusammen etwa 4½ Stunden. A1.6 (Verfall) braucht eine Stunde Wartezeit; sie lä
 
 ## Über die KI-Fälle
 
-Die Abschnitte A4 und A6 sprechen mit dem eingerichteten KI-Modell (App-Einstellungen › KI-Assistent, derzeit
+Die Abschnitte A4 und A6 sprechen mit dem eingerichteten KI-Modell (Globale Einstellungen › KI-Assistent, derzeit
 `claude-haiku-5-5`). **Antworten eines Modells streuen:** Wortlaut, Reihenfolge der Schritte und manchmal der Weg
 unterscheiden sich von Mal zu Mal. Die Anleitung beschreibt darum das **Verhalten** (Vorschlag statt Antwort, Rückfrage
 statt Vorschlag, wie viele Treffer, welche Grenze), nicht den Text. Weicht das Verhalten ab: **Neu beginnen** und den
@@ -576,7 +576,7 @@ anderer Lehrpersonen.
 
 1. Als Administrator unter **Geplante Aufgaben** die Aufgabe **Prozess starten** des Mahnlaufs wieder **aktiv**
    schalten (täglich 12:00), falls sie wieder laufen soll.
-2. App-Einstellungen › Allgemein › Läufe: Wartezeit **24**, Schalter aus (falls in A1.6 nicht schon geschehen).
+2. Globale Einstellungen › Allgemein › Läufe: Wartezeit **24**, Schalter aus (falls in A1.6 nicht schon geschehen).
 3. **Apps** › Abnahme B-217 › **Entfernen …** › **Entfernen vormerken** (mit Daten).
 4. Claude lässt (nach Rückfrage) den Seeder erneut laufen. Er entfernt persönliche Läufe, Anträge und Kopien, Läufe
    des Assistenten, Sitzungen und Mitteilungen der drei Testpersonen und stellt die Daten wie in A0.1 her. Die
