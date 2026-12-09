@@ -12,6 +12,7 @@ use App\Models\ProcessInstance;
 use App\Models\ProcessVersion;
 use App\Models\User;
 use App\Support\Translations;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -92,16 +93,18 @@ final readonly class PersonalProcesses
      * „Für mich speichern“ (B-051 P6a.1b, Nr. 51, 65): aus der Definition eines Laufs des Assistenten wird ein persönlicher
      * Lauf der Person, der die Instanz gehört. Die Grenze `max_records` ist Pflicht (Vorgabe: die freigegebene bzw.
      * vorgeschlagene); mit $preview steht vor den Schritten eine Vorschau, damit ein späterer Start die Treffer erst zeigt.
-     * Parameter „Datensatz“ aus einer Auswahlkarte bleiben Parameter ohne Vorgabe: Der Startdialog fragt danach. Die Herkunft
-     * steht in `source_instance_id` und im Änderungsprotokoll (`saved_from`).
+     * Parameter „Datensatz“ aus einer Auswahlkarte bleiben Parameter ohne Vorgabe: Der Startdialog fragt danach. Feste Werte,
+     * die die Person in $params wählt, werden Parameter mit Bezeichnung und Vorgabe (B-228, ParamSuggestions). Die Herkunft
+     * steht in `source_instance_id` und im Änderungsprotokoll (`saved_from`, mit den Namen der übernommenen Parameter).
      *
      * @param  array<string, string>  $name
      * @param  array<string, string>|null  $description
+     * @param  array<string, array{label?: string|null, default?: string|null}>  $params  gewählte Vorschläge je Name
      *
      * @throws AuthorizationException ohne *Eigene Automatisierungen* oder für einen fremden Lauf
      * @throws BusinessRuleException ersetzter Vorschlag, ungültige Grenze
      */
-    public function fromInstance(ProcessInstance $instance, User $user, array $name, ?array $description, int $maxRecords, bool $preview): ProcessDefinition
+    public function fromInstance(ProcessInstance $instance, User $user, array $name, ?array $description, int $maxRecords, bool $preview, array $params = []): ProcessDefinition
     {
         if (! $instance->isAdHoc() || $instance->user_id !== $user->id || ! $user->is_active || app(RoleSimulation::class)->isActive()) {
             throw new AuthorizationException(__('processes.errors.save_foreign'));
@@ -115,22 +118,35 @@ final readonly class PersonalProcesses
             throw new FieldRuleException(__('processes.errors.limit_invalid'), 'processes.limit_invalid', 'max_records');
         }
 
-        $document = self::fromProposal($instance->document(), $name, $description, $maxRecords, $preview);
+        $document = $instance->document();
 
-        return DB::transaction(function () use ($instance, $user, $name, $description, $document): ProcessDefinition {
+        if ($params !== []) {
+            $document = app(ParamSuggestions::class)->apply($document, $params, self::reference($instance), app()->getLocale());
+        }
+
+        $document = self::fromProposal($document, $name, $description, $maxRecords, $preview);
+
+        return DB::transaction(function () use ($instance, $user, $name, $description, $document, $params): ProcessDefinition {
             $definition = $this->create($user, $instance->app_id, $name, $description, $document);
             $definition->forceFill(['source_instance_id' => $instance->id])->saveQuietly();
 
             activity($definition->getActivitylogOptions()->logName)->performedOn($definition)->causedBy($user)->event('saved_from')->withProperties([
-                'saved_from' => ['instance' => $instance->uuid, 'assistant_session_id' => $instance->assistant_session_id, 'status' => $instance->status],
+                'saved_from' => ['instance' => $instance->uuid, 'assistant_session_id' => $instance->assistant_session_id, 'status' => $instance->status,
+                    'params' => array_keys($params)],
             ])->log('saved_from');
 
             return $definition->refresh();
         });
     }
 
+    /** Bezugszeitpunkt für feste Datumswerte eines Laufs des Assistenten: sein Start (Nr. 48), daran misst er today(). */
+    public static function reference(ProcessInstance $instance): CarbonImmutable
+    {
+        return CarbonImmutable::parse($instance->started_at ?? $instance->created_at ?? now());
+    }
+
     /**
-     * Definition eines Vorschlags als persönlicher Lauf: Name, Beschreibung, Grenze, Parameter als Pflicht, auf Wunsch die
+     * Definition eines Vorschlags als persönlicher Lauf: Name, Beschreibung, Grenze, Parameter „Datensatz“ als Pflicht, auf Wunsch die
      * Vorschau nach der Auswahl.
      *
      * @param  array<string, mixed>  $document
@@ -150,7 +166,8 @@ final readonly class PersonalProcesses
         $document['limits'] = [...(array) ($document['limits'] ?? []), 'max_records' => $maxRecords];
 
         if (isset($document['params'])) {
-            $document['params'] = array_map(static fn (array $param): array => [...$param, 'required' => true], array_values(array_filter((array) $document['params'], 'is_array')));
+            $document['params'] = array_map(static fn (array $param): array => ($param['type'] ?? null) === ProcessFormat::RECORD_PARAM ? [...$param, 'required' => true] : $param,
+                array_values(array_filter((array) $document['params'], 'is_array')));
         }
 
         $steps = array_values((array) ($document['steps'] ?? []));

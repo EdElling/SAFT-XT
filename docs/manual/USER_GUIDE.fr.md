@@ -1100,6 +1100,15 @@ personnelles »** dans l’app. Un traitement personnel utile à tous peut être
   en modification. Il s’exécute sans l’assistant, avec vos droits ; vous le lancez sous **Automatisation ›
   Traitements** ou lui donnez un planning. Si la proposition avait un enregistrement choisi, le dialogue de démarrage le
   demande à chaque fois.
+- **Valeurs fixes comme paramètres :** Si le traitement contient des valeurs fixes, p. ex. un statut, un montant ou une
+  date, le dialogue les liste dans la section **« Valeurs fixes comme paramètres »**, chacune avec l’endroit où elle
+  figure (p. ex. « Sélection : offen > 500 » ou « Valeur : mahngebuehr = 20 »). Activez **« Comme paramètre »** et la
+  boîte de démarrage demande la valeur à chaque démarrage ; vous lui donnez un **Libellé** et une **Valeur par
+  défaut** (une formule sans champs, p. ex. `today()`, `add_days(today(), -30)`, `500` ou `'ouvert'`), que la boîte de
+  démarrage préremplit et qu’une planification utilise. Une date fixe est déjà activée et SAFT la convertit en écart
+  par rapport au jour du traitement : si le traitement date du 9 décembre et la date est le 9 novembre, la valeur par
+  défaut est `add_days(today(), -30)`. Ce que vous n’activez pas reste fixe. Un enregistrement choisi reste sans valeur
+  par défaut ; le traitement le demande à chaque démarrage et ne démarre donc pas selon une planification.
 - **Origine :** La page du traitement de l’assistant indique ensuite **« Enregistré comme »** avec un lien vers le
   traitement personnel ; celui-ci nomme le traitement de l’assistant dans la section **« Origine et demande »** sous
   **« Issu de »**. D’une suite, seule l’étape concernée est enregistrée. Une proposition remplacée ne peut pas être

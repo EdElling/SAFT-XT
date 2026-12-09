@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 09.12.2026 (B-234 umgesetzt: Feld eines Parameter-Datensatzes `param(x).feld`, auch über Verknüpfungen, Nachtrag zu ARCHITECTURE Nr. 63; §8.3, §11), 09.12.2026 (B-229 umgesetzt: der Datensatz selbst in der Auswahl mit `id = param(x)`, Nachträge zu ARCHITECTURE Nr. 63, 65, 66; §8.3, §11), 08.12.2026 (B-211 umgesetzt: Formular-Assistenten als Chat im Andockfenster, ARCHITECTURE Nr. 67; §15; P6a.1b umgesetzt: Auswahlkarte mit Parameter „Datensatz“, für mich speichern, Antrag für alle, ARCHITECTURE Nr. 66 und Nachträge zu Nr. 51, 53, 65; §11, §15; P6a.1a umgesetzt: Läufe des Assistenten, Vorschlag als Instanz ohne Definition, ARCHITECTURE Nr. 65; §7.1, §11, §15, Fragen 24, 35–37), 07.12.2026 (B-223 umgesetzt: wartende und angehaltene Instanzen verfallen; §8.4, §8.5, §15, Fragen 8 und 44; P1b.2 umgesetzt: Mengen und Belege, Rechnungslauf der Musikschule; §5.2, §8.3, §15, Fragen 9 und 25; P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
+Stand: 09.12.2026 (B-228 umgesetzt: beim Speichern feste Werte als Parameter vorschlagen, festes Datum relativ zum Start, Nachtrag zu ARCHITECTURE Nr. 51; §11), 09.12.2026 (B-234 umgesetzt: Feld eines Parameter-Datensatzes `param(x).feld`, auch über Verknüpfungen, Nachtrag zu ARCHITECTURE Nr. 63; §8.3, §11), 09.12.2026 (B-229 umgesetzt: der Datensatz selbst in der Auswahl mit `id = param(x)`, Nachträge zu ARCHITECTURE Nr. 63, 65, 66; §8.3, §11), 08.12.2026 (B-211 umgesetzt: Formular-Assistenten als Chat im Andockfenster, ARCHITECTURE Nr. 67; §15; P6a.1b umgesetzt: Auswahlkarte mit Parameter „Datensatz“, für mich speichern, Antrag für alle, ARCHITECTURE Nr. 66 und Nachträge zu Nr. 51, 53, 65; §11, §15; P6a.1a umgesetzt: Läufe des Assistenten, Vorschlag als Instanz ohne Definition, ARCHITECTURE Nr. 65; §7.1, §11, §15, Fragen 24, 35–37), 07.12.2026 (B-223 umgesetzt: wartende und angehaltene Instanzen verfallen; §8.4, §8.5, §15, Fragen 8 und 44; P1b.2 umgesetzt: Mengen und Belege, Rechnungslauf der Musikschule; §5.2, §8.3, §15, Fragen 9 und 25; P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -696,7 +696,7 @@ die persönliche Benachrichtigung (RULES.md §4.1). Der Agent kann vorhandene De
   Kennung und lässt sich erst nach dem Ende des vorigen freigeben; zurückgenommen wird die Folge nur als Ganzes am
   ersten Lauf („Zum ersten Lauf der Folge“ an den übrigen).
 - **Offen:** „Für mich speichern“, Antrag und Auswahlkarte (P6a.1b, #197); einen erledigten Lauf als Lauf speichern
-  (B-228, #199, später).
+  (B-228, #199, später). *Beide erledigt:* P6a.1b am 08.12.2026, B-228 als Parameter beim Speichern am 09.12.2026.
 
 **Stand P6a.1b** (08.12.2026, EdElling/SAFT-XT-planung#197): Auswahlkarte, Speichern und Antrag sind gebaut
 (ARCHITECTURE Nr. 66 und Nachträge zu Nr. 51, 53, 65):
@@ -716,6 +716,14 @@ die persönliche Benachrichtigung (RULES.md §4.1). Der Agent kann vorhandene De
   der Ausführung. Der persönliche Lauf übernimmt die Grenze, bekommt auf Wunsch eine Vorschau nach der Auswahl, macht
   Parameter „Datensatz“ zur Pflicht ohne Vorgabe und nennt seine Herkunft. Damit ist B-228 aufgegangen; Parameter
   beim Speichern vorschlagen bleibt #199 (später).
+  *Stand B-228* (09.12.2026, EdElling/SAFT-XT-planung#199, Nachtrag zu Nr. 51): Der Dialog schlägt jetzt feste Werte
+  als Parameter vor, ohne KI aus der Definition (`ParamSuggestions`): Vergleiche eines Felds mit einem festen Wert in
+  Auswahl und `if`, Werte aus einem Literal in `record.create`/`record.update`; nie Schlüssel, Verknüpfungen oder
+  Literale in Rechnungen. Gleiches Feld mit gleichem Wert wird ein Parameter. Ein festes Datum wird relativ zu
+  `started_at` der Instanz (`add_days(today(), n)`) und ist als einziges vorgewählt. Die Person gibt Bezeichnung und
+  Vorgabe; ein Zeitplan nimmt die Vorgabe. Parameter „Datensatz“ bleiben ohne Vorgabe (Nr. 53), der Lauf startet
+  darum nicht nach Zeitplan. Ein Antrag nimmt die Parameter mit der Version mit. Eine Auswahlliste für Parameter zu
+  Auswahlfeldern folgt mit B-236 (#210, später).
 - **Antrag:** Abweichend vom Text oben ohne Modus Gestalten. Die Eigentümerin stellt ihn auf der Seite ihres
   persönlichen Laufs oder gleich beim Speichern; beantragt wird die geltende Version, eingefroren. Die Verwaltung
   erfährt es in der Glocke, findet ihn über den Filter „Offene Anträge“ und übernimmt ihn als Kopie für alle (Entwurf,

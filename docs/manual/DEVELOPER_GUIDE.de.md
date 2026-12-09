@@ -1612,6 +1612,15 @@ Anbieter-SDK:
   der Kennung `PersonalProcesses::PREVIEW_ID` nach der Auswahl), legt den persönlichen Lauf an, setzt
   `source_instance_id` und protokolliert `saved_from`. Oberfläche: `SaveForMeAction` auf `ViewProcessInstance`
   (`?action=save_for_me` öffnet sie direkt), Anzeige „Gespeichert als“.
+- **Parameter beim Speichern (B-228, Nachtrag zu Nr. 51):** `App\Processes\ParamSuggestions::suggest($document,
+  $reference)` nennt feste Werte der Definition als Kandidaten (Name, Art, Bezeichnung in allen Sprachen, Vorgabe,
+  vorgewählt, Stellen); `apply($document, $chosen, $reference, $locale)` prüft jede gewählte Vorgabe mit
+  `ProcessExpressions::constant()` (`FieldRuleException` `processes.param_default`), setzt `param(name)` an den
+  Positionen ein, die der Parser meldet (`pos`), und hängt die Parameter an. Bezugszeitpunkt ist
+  `PersonalProcesses::reference($instance)` (`started_at`). `fromInstance(…, $params)` nimmt die gewählten je Name;
+  `fromProposal()` macht nur Parameter „Datensatz“ zur Pflicht. Der Dialog zeigt sie als festen Repeater `params`.
+  Tests: `tests/Feature/Processes/ParamSuggestionsTest.php`, `AssistantSaveRequestPageTest.php`, im Browser LAU-29 und
+  LAU-30.
 - **Antrag:** `App\Processes\ProcessRequests` mit `request()`, `withdraw()`, `accept()` (Kopie der beantragten Version
   über `PersonalProcesses::copy(…, personal: false, version: …)`) und `decline()` (Begründung Pflicht,
   `FieldRuleException` auf `reply`); `canDecide()` heisst Läufe der App verwalten. Text höchstens `MAX_TEXT` = 2000

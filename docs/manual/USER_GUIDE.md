@@ -981,6 +981,14 @@ can be requested for everyone.
   confirm or deselect) and **“Request it for everyone right away”**. **“Save”** opens the new personal run for editing.
   It runs without the assistant, with your permissions; you start it under **Automation › Runs** or give it a
   schedule. If the proposal had a chosen record, the start dialog asks for it every time.
+- **Fixed values as parameters:** If the run contains fixed values, such as a status, an amount or a date, the dialog
+  lists them in the section **“Fixed values as parameters”**, each with the place where the value stands (e.g.
+  “Selection: offen > 500” or “Value: mahngebuehr = 20”). Switch on **“As parameter”** and the start dialog asks for
+  the value at every start; you give it a **Label** and a **Default** (a formula without fields, e.g. `today()`,
+  `add_days(today(), -30)`, `500` or `'open'`), which the start dialog prefills and a schedule uses. A fixed date is
+  already switched on, and SAFT turns it into a distance from the day of the run: if the run was on 9 December and the
+  date is 9 November, the default is `add_days(today(), -30)`. What you do not switch on stays fixed. A chosen record
+  stays without a default; the run asks for it at every start and therefore does not start on a schedule.
 - **Origin:** The page of the assistant run then names **“Saved as”** with a link to the personal run; the personal
   run names the assistant run in the section **“Origin and request”** under **“Created from”**. From a sequence only
   the one step is saved. A replaced proposal cannot be saved; save the newer one.

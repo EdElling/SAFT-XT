@@ -73,6 +73,7 @@
    - [Kann der Assistent einen Lauf für genau einen Datensatz vorschlagen?](#kann-der-assistent-einen-lauf-für-genau-einen-datensatz-vorschlagen)
    - [Bei einem Lauf des Assistenten fehlt „Für mich speichern“.](#bei-einem-lauf-des-assistenten-fehlt-für-mich-speichern)
    - [Was geschieht mit meinem Antrag „für alle“?](#was-geschieht-mit-meinem-antrag-für-alle)
+   - [Wie starte ich einen gespeicherten Lauf des Assistenten mit anderen Werten?](#wie-starte-ich-einen-gespeicherten-lauf-des-assistenten-mit-anderen-werten)
 - [Sicherung und Wiederherstellung](#sicherung-und-wiederherstellung)
    - [Beim Speichern meldet SAFT, die App werde gerade gesichert.](#beim-speichern-meldet-saft-die-app-werde-gerade-gesichert)
    - [Wie komme ich nach einem Fehler an einen früheren Stand der Daten?](#wie-komme-ich-nach-einem-fehler-an-einen-früheren-stand-der-daten)
@@ -555,6 +556,15 @@ eine Kopie als Lauf für alle, zuerst als inaktiver Entwurf; allen steht sie ers
 Wirkung ergänzt und sie freigegeben hat. Wird er abgelehnt, steht die Begründung in der Mitteilung und im Abschnitt
 **„Herkunft und Antrag“**. Ihr persönlicher Lauf bleibt in jedem Fall unverändert. Solange niemand entschieden hat,
 ziehen Sie den Antrag mit **„Antrag zurückziehen“** zurück. Siehe [Anwenderhandbuch 4.15](USER_GUIDE.de.md#415-läufe-speichern-und-für-alle-beantragen).
+
+### Wie starte ich einen gespeicherten Lauf des Assistenten mit anderen Werten?
+
+Schalten Sie beim Speichern im Abschnitt **„Feste Werte als Parameter“** die Werte ein, die Sie ändern wollen, zum
+Beispiel den Status, den Betrag oder das Fälligkeitsdatum. Der Startdialog fragt sie dann bei jedem Start ab,
+vorausgefüllt mit der **Vorgabe**; nach Zeitplan gilt die Vorgabe. Ein festes Datum macht SAFT dabei relativ, aus dem
+Datum von damals wird etwa `add_days(today(), -30)`. Haben Sie den Lauf schon ohne Parameter gespeichert, speichern
+Sie den Lauf des Assistenten noch einmal oder passen Sie das JSON des persönlichen Laufs an. Siehe
+[Anwenderhandbuch 4.15](USER_GUIDE.de.md#415-läufe-speichern-und-für-alle-beantragen).
 
 ## Sicherung und Wiederherstellung
 

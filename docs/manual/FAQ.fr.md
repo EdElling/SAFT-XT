@@ -73,6 +73,7 @@
    - [L’assistant peut-il proposer un traitement pour un seul enregistrement ?](#lassistant-peut-il-proposer-un-traitement-pour-un-seul-enregistrement-)
    - [Un traitement de l’assistant n’a pas « Enregistrer pour moi ».](#un-traitement-de-lassistant-na-pas--enregistrer-pour-moi-)
    - [Qu’advient-il de ma demande « pour tous » ?](#quadvient-il-de-ma-demande--pour-tous--)
+   - [Comment démarrer un traitement de l’assistant enregistré avec d’autres valeurs ?](#comment-démarrer-un-traitement-de-lassistant-enregistré-avec-dautres-valeurs-)
 - [Sauvegarde et restauration](#sauvegarde-et-restauration)
    - [Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.](#lors-de-lenregistrement-saft-indique-que-lapp-est-en-cours-de-sauvegarde)
    - [Comment retrouver un état antérieur des données après une erreur ?](#comment-retrouver-un-état-antérieur-des-données-après-une-erreur-)
@@ -569,6 +570,15 @@ est créée comme traitement pour tous, d’abord comme brouillon inactif ; elle
 les gestionnaires ont complété l’effet et l’ont approuvée. Si elle est refusée, le motif figure dans le message et dans
 la section **« Origine et demande »**. Votre traitement personnel reste inchangé dans tous les cas. Tant que personne
 n’a décidé, vous retirez la demande avec **« Retirer la demande »**. Voir le [manuel d’utilisation 4.15](USER_GUIDE.fr.md#415-enregistrer-des-traitements-et-les-demander-pour-tous).
+
+### Comment démarrer un traitement de l’assistant enregistré avec d’autres valeurs ?
+
+Lors de l’enregistrement, activez dans la section **« Valeurs fixes comme paramètres »** les valeurs que vous voulez
+changer, p. ex. le statut, le montant ou la date d’échéance. La boîte de démarrage les demande alors à chaque
+démarrage, préremplies avec la **Valeur par défaut** ; une planification utilise la valeur par défaut. SAFT rend une
+date fixe relative : la date d’alors devient p. ex. `add_days(today(), -30)`. Si vous avez déjà enregistré le
+traitement sans paramètres, enregistrez à nouveau le traitement de l’assistant ou adaptez le JSON du traitement
+personnel. Voir [manuel d’utilisation 4.15](USER_GUIDE.fr.md#415-enregistrer-des-traitements-et-les-demander-pour-tous).
 
 ## Sauvegarde et restauration
 

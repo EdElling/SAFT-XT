@@ -1045,6 +1045,15 @@ nell’app. Un’elaborazione personale utile a tutti si può richiedere per tut
   **«Salva»** apre la nuova elaborazione personale in modifica. Viene eseguita senza l’assistente, con i vostri
   diritti; la avviate in **Automazione › Elaborazioni** o le date una pianificazione. Se la proposta aveva un record
   scelto, il dialogo di avvio lo chiede ogni volta.
+- **Valori fissi come parametri:** Se l’elaborazione contiene valori fissi, ad es. uno stato, un importo o una data, il
+  dialogo li elenca nella sezione **«Valori fissi come parametri»**, ciascuno con il punto in cui si trova (ad es.
+  «Selezione: offen > 500» o «Valore: mahngebuehr = 20»). Attivate **«Come parametro»** e la finestra di avvio chiede
+  il valore a ogni avvio; gli date un’**Etichetta** e un **Valore predefinito** (una formula senza campi, ad es.
+  `today()`, `add_days(today(), -30)`, `500` o `'aperto'`), che la finestra di avvio precompila e che una
+  pianificazione usa. Una data fissa è già attivata e SAFT la converte in una distanza dal giorno dell’elaborazione:
+  se l’elaborazione era del 9 dicembre e la data è il 9 novembre, il valore predefinito è `add_days(today(), -30)`.
+  Ciò che non attivate resta fisso. Un record scelto resta senza valore predefinito; l’elaborazione lo chiede a ogni
+  avvio e per questo non parte secondo una pianificazione.
 - **Origine:** La pagina dell’elaborazione dell’assistente indica poi **«Salvata come»** con un link all’elaborazione
   personale; questa nomina l’elaborazione dell’assistente nella sezione **«Origine e richiesta»** sotto **«Nata da»**.
   Di una sequenza viene salvato solo il passo in questione. Una proposta sostituita non si può salvare; salvate quella

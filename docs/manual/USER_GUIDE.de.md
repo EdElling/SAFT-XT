@@ -1042,6 +1042,15 @@ Automatisierungen“**. Einen persönlichen Lauf, der allen nützt, beantragen S
   beantragen“**. **„Speichern“** öffnet den neuen persönlichen Lauf zum Bearbeiten. Er läuft ohne Assistenten, mit
   Ihren Rechten; Sie starten ihn unter **Automatisierung › Läufe** oder geben ihm einen Zeitplan. Hatte der Vorschlag
   einen gewählten Datensatz, fragt der Startdialog jedes Mal danach.
+- **Feste Werte als Parameter:** Enthält der Lauf feste Werte, etwa einen Status, einen Betrag oder ein Datum, zeigt
+  der Dialog sie im Abschnitt **„Feste Werte als Parameter“**, je mit der Stelle, an der der Wert steht (z. B.
+  „Auswahl: offen > 500“ oder „Wert: mahngebuehr = 20“). Schalten Sie **„Als Parameter“** ein, fragt der Startdialog
+  den Wert bei jedem Start ab; Sie geben ihm eine **Bezeichnung** und eine **Vorgabe** (eine Formel ohne Felder, z. B.
+  `today()`, `add_days(today(), -30)`, `500` oder `'offen'`), die der Startdialog vorausfüllt und die ein Zeitplan
+  verwendet. Ein festes Datum ist schon eingeschaltet und rechnet SAFT in einen Abstand zum Tag des Laufs um: War der
+  Lauf am 09.12. und das Datum der 09.11., ist die Vorgabe `add_days(today(), -30)`. Was Sie nicht einschalten, bleibt
+  fest. Ein gewählter Datensatz bleibt ohne Vorgabe; nach ihm fragt der Lauf bei jedem Start, und nach Zeitplan
+  startet er darum nicht.
 - **Herkunft:** Die Seite des Laufs des Assistenten nennt danach **„Gespeichert als“** mit Link auf den persönlichen
   Lauf; dieser nennt im Abschnitt **„Herkunft und Antrag“** bei **„Entstanden aus“** den Lauf des Assistenten. Aus
   einer Folge wird nur der eine Schritt gespeichert. Ein ersetzter Vorschlag lässt sich nicht speichern; speichern Sie

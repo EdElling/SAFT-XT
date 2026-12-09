@@ -50,6 +50,35 @@ class AssistantSaveRequestPageTest extends ProcessTestCase
         Livewire::test(ViewProcessInstance::class, ['record' => $instance->uuid])->assertSee('Meine Mahnung');
     }
 
+    public function test_the_owner_turns_a_suggested_fixed_value_into_a_parameter_with_label_and_default(): void
+    {
+        $user = $this->owner();
+        $instance = $this->drive(app(ProcessService::class)->approve($this->propose($user), $user));
+        $rows = [
+            ['name' => 'status', 'title' => 'Status · Text', 'places' => "Auswahl: status = 'offen'", 'chosen' => false, 'label' => 'Status', 'default' => "'offen'"],
+            ['name' => 'mahnstufe', 'title' => 'Mahnstufe · Zahl', 'places' => 'Auswahl: mahnstufe < 3', 'chosen' => false, 'label' => 'Mahnstufe', 'default' => '3'],
+        ];
+
+        Livewire::test(ViewProcessInstance::class, ['record' => $instance->uuid])
+            ->mountAction(TestAction::make(SaveForMeAction::NAME))
+            ->assertSchemaStateSet(function (array $state) use ($rows): array {
+                $this->assertSame($rows, array_values((array) $state['params']));
+
+                return [];
+            })
+            ->fillForm(['name' => 'Mahnen bis Stufe', 'params' => [$rows[0], [...$rows[1], 'chosen' => true, 'label' => 'Bis Stufe', 'default' => '2']]])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $definition = ProcessDefinition::query()->where('source_instance_id', $instance->id)->sole();
+        $document = $definition->currentVersion()?->document() ?? [];
+        $this->assertSame("status = 'offen' and mahnstufe < param(mahnstufe)", $document['steps'][0]['where']);
+        $this->assertSame([['name' => 'mahnstufe', 'type' => 'number', 'label' => ['de' => 'Bis Stufe'], 'default' => '2', 'required' => true]], $document['params']);
+
+        $definition->update(['is_active' => true]);
+        $this->assertEquals(['mahnstufe' => 2], (array) $this->start($definition, [], $user)->params);
+    }
+
     public function test_save_is_offered_only_to_the_owner_with_own_automations(): void
     {
         $user = $this->owner();

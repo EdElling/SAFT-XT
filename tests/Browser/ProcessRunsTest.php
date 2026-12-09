@@ -51,8 +51,8 @@ use Tests\DuskTestCase;
  * den Einstellungen (B-223); Läufe des Assistenten (B-051 P6a.1a, Nr. 65): Freigabe mit Grenze und Abwahl, heikle
  * Schritte, Verwerfen, Anhalten und Fortsetzen, Rücknahme einer Folge, Reiter „Läufe des Assistenten“; Auswahl und eigene
  * Routinen (B-051 P6a.1b, Nr. 66): Parameter „Datensatz“ im Vorschlag, für mich speichern, Antrag stellen, zurückziehen,
- * übernehmen und ablehnen, Auswahlkarte im Chat. Die Vorschläge entstehen ohne KI über ProcessService::propose(), die
- * Auswahlkarte aus gespeicherten Nachrichten.
+ * übernehmen und ablehnen, Auswahlkarte im Chat; feste Werte als Parameter beim Speichern (B-228). Die Vorschläge
+ * entstehen ohne KI über ProcessService::propose(), die Auswahlkarte aus gespeicherten Nachrichten.
  */
 class ProcessRunsTest extends DuskTestCase
 {
@@ -799,6 +799,79 @@ class ProcessRunsTest extends DuskTestCase
 
         $definition = ProcessDefinition::query()->where('source_instance_id', $instance->id)->sole();
         $this->assertSame([ProcessDefinition::REQUEST_OPEN, 'Gleich für alle', 1], [$definition->request_status, $definition->request_note, $definition->request_version]);
+    }
+
+    /** LAU-29 */
+    public function test_saving_turns_fixed_values_into_parameters_and_keeps_the_dialog_open_on_an_invalid_default(): void
+    {
+        $user = $this->saver();
+        $date = now()->subDays(30)->toDateString();
+        $instance = $this->drive(app(ProcessService::class)->approve($this->propose($user, $this->proposalDocument("status = 'offen' and faellig_am < '{$date}'")), $user));
+        $item = static fn (int $n): string => '.fi-modal-window .fi-fo-repeater-item:nth-child('.$n.') ';
+
+        $this->browse(function (Browser $browser) use ($instance, $date, $item): void {
+            $this->login($browser, self::ASSISTANT)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-monitor][data-status="done"]', 20)
+                ->pause(400);
+            $this->clickVisibleButton($browser, 'Für mich speichern')
+                ->waitForText('Feste Werte als Parameter', 10)
+                ->assertSee("Auswahl: status = 'offen'")
+                ->assertSee("Auswahl: faellig_am < '{$date}'")
+                ->assertMissing($item(1).'input[id$=".label"]')
+                ->assertInputValue($item(2).'input[id$=".default"]', 'add_days(today(), -30)')
+                ->click($item(1).'[id$=".chosen"]')
+                ->waitFor($item(1).'input[id$=".label"]', 10)
+                ->clear($item(1).'input[id$=".label"]')
+                ->type($item(1).'input[id$=".label"]', 'Rechnungsstatus')
+                ->clear($item(2).'input[id$=".default"]')
+                ->type($item(2).'input[id$=".default"]', 'mahnstufe')
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Speichern')
+                ->waitForText('ist keine gültige Formel ohne Felder', 10)
+                ->assertPresent('.fi-modal-window input[id$=".name"]')
+                ->clear($item(2).'input[id$=".default"]')
+                ->type($item(2).'input[id$=".default"]', 'add_days(today(), -60)')
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Speichern')
+                ->waitUsing(20, 300, static fn (): bool => ProcessDefinition::query()->where('source_instance_id', $instance->id)->exists())
+                ->waitForText('Herkunft und Antrag', 15);
+        });
+
+        $document = (array) ProcessDefinition::query()->where('source_instance_id', $instance->id)->sole()->currentVersion()?->document();
+        $this->assertSame('status = param(status) and faellig_am < param(faellig_am)', $document['steps'][0]['where']);
+        $this->assertSame([['status', 'Rechnungsstatus', "'offen'"], ['faellig_am', 'Fällig am', 'add_days(today(), -60)']],
+            array_map(static fn (array $param): array => [$param['name'], $param['label']['de'] ?? null, $param['default']], $document['params']));
+    }
+
+    /** LAU-30 */
+    public function test_the_start_dialog_of_a_saved_run_asks_for_its_parameters_with_their_defaults(): void
+    {
+        $user = $this->saver();
+        $instance = $this->drive(app(ProcessService::class)->approve($this->propose($user, $this->proposalDocument("status = 'offen' and faellig_am < '".now()->subDays(30)->toDateString()."'")), $user));
+        $definition = app(PersonalProcesses::class)->fromInstance($instance, $user, ['de' => 'Mahnen nach Status'], null, 10, true,
+            ['status' => ['label' => 'Rechnungsstatus', 'default' => ''], 'faellig_am' => ['label' => '', 'default' => '']]);
+        $definition->update(['is_active' => true]);
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ASSISTANT)
+                ->visit('/admin/process-definitions')
+                ->waitForText('Mahnen nach Status', 15);
+            $this->rowAction($browser, 'Mahnen nach Status', 'Starten')
+                ->waitForText('Was dieser Lauf tut', 10)
+                ->assertSee('Rechnungsstatus')
+                ->assertSee('Fällig am')
+                ->assertInputValue('.fi-modal-window input[id$=".status"]', 'offen')
+                ->clear('.fi-modal-window input[id$=".status"]')
+                ->type('.fi-modal-window input[id$=".status"]', 'bezahlt')
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Starten')
+                ->waitFor('[data-preview-row="'.$this->invoices['R-3'].'"]', 30)
+                ->assertMissing('[data-preview-row="'.$this->invoices['R-1'].'"]')
+                ->assertMissing('[data-preview-row="'.$this->invoices['R-2'].'"]');
+        });
+
+        $this->assertSame(['status' => 'bezahlt', 'faellig_am' => now()->subDays(30)->toDateString()], (array) ProcessInstance::query()->where('process_definition_id', $definition->id)->sole()->params);
     }
 
     /** LAU-27 */

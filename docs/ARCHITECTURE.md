@@ -1136,6 +1136,25 @@ no. n".
     (#199, later).
     *Addendum B-211* (8 December 2026, EdElling/SAFT-XT-planung#161): The assistants of the three forms now talk in the
     docked panel next to the editor; their conversation is a session in mode `design` (no. 67).
+    *Addendum B-228* (9 December 2026, EdElling/SAFT-XT-planung#199): On **saving, SAFT suggests fixed values as
+    parameters**, without AI, from the definition (`ParamSuggestions`). Candidates are comparisons of exactly one field
+    (also across a relation or inside a function such as `coalesce(mahnstufe, 0)`) with a fixed value in the selection
+    and in conditions of `if`, and values of `record.create`/`record.update` consisting of a literal only; the type
+    follows the field (date, number, yes/no, text for text and choice fields). Never: keys, `id`, relations, user and
+    file fields, literals inside calculations, placeholders, the conditions of `record.update_where` and
+    `record.create_each`. The same field with the same value becomes one parameter. A **fixed date becomes relative**
+    to the start of the instance (`started_at`, no. 48), against which the proposal's `today()` was measured too:
+    `'2026-11-09'` with a start on 9 December 2026 becomes the default `add_days(today(), -30)`; only fixed dates are
+    preselected. The person chooses in the dialog and gives label and default (a formula without fields, checked
+    before saving); SAFT inserts `param(name)` in place and leaves the rest of the formula as it is. Chosen parameters
+    are required except yes/no and carry their default, which a schedule uses. A **“record” parameter gets no default**
+    from the conversation, since the definition would otherwise contain a key (no. 53); such a run still does not start
+    on a schedule, and the dialog says so. A request (no. 66) takes the parameters along with the version. *Why:* A
+    saved run with a fixed cut-off date is wrong at its next start, and values such as an amount or a status could
+    only be changed in the JSON. Without AI it works at every data level, is testable and needs no conversation;
+    everything needed is in the definition. A choice list for parameters of choice fields is B-236
+    (EdElling/SAFT-XT-planung#210). *Consequence:* `PersonalProcesses::fromInstance(…, $params)`, `saved_from` names
+    the parameters. No migration, no format change, plugin API unchanged at 1.19.
 
 52. **One selection language: the formula condition, pre-filter in the database, post-filter in PHP** (4 December
     2026, B-142, PROCESSES.md question 22, FORMULA_SPEC §16; implemented in P1a). Wherever a **set** of records is

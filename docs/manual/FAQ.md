@@ -73,6 +73,7 @@
    - [Can the assistant propose a run for exactly one record?](#can-the-assistant-propose-a-run-for-exactly-one-record)
    - [“Save for me” is missing on an assistant run.](#save-for-me-is-missing-on-an-assistant-run)
    - [What happens to my request “for everyone”?](#what-happens-to-my-request-for-everyone)
+   - [How do I start a saved assistant run with other values?](#how-do-i-start-a-saved-assistant-run-with-other-values)
 - [Backup and restore](#backup-and-restore)
    - [When saving, SAFT says the app is being backed up.](#when-saving-saft-says-the-app-is-being-backed-up)
    - [How do I get back an earlier state of the data after a mistake?](#how-do-i-get-back-an-earlier-state-of-the-data-after-a-mistake)
@@ -536,6 +537,14 @@ created as a run for everyone, first as an inactive draft; it is only available 
 added the effect and approved it. If it is declined, the reason is in the notification and in the section **“Origin
 and request”**. Your personal run stays unchanged in every case. As long as nobody has decided, you withdraw the
 request with **“Withdraw request”**. See [User guide 4.15](USER_GUIDE.md#415-saving-runs-and-requesting-them-for-everyone).
+
+### How do I start a saved assistant run with other values?
+
+When saving, switch on the values you want to change in the section **“Fixed values as parameters”**, for example
+the status, the amount or the due date. The start dialog then asks for them at every start, prefilled with the
+**Default**; a schedule uses the default. SAFT makes a fixed date relative, so the date of back then becomes e.g.
+`add_days(today(), -30)`. If you already saved the run without parameters, save the assistant run again or adjust the
+JSON of the personal run. See [User guide 4.15](USER_GUIDE.md#415-saving-runs-and-requesting-them-for-everyone).
 
 ## Backup and restore
 

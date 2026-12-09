@@ -1183,6 +1183,25 @@ durch Nr. n“ markiert.
     bleibt, beim Speichern Parameter vorzuschlagen (#199, später).
     *Nachtrag B-211* (08.12.2026, EdElling/SAFT-XT-planung#161): Die Assistenten der drei Formulare sprechen jetzt im
     Andockfenster neben dem Editor, ihr Gespräch ist eine Sitzung im Modus `design` (Nr. 67).
+    *Nachtrag B-228* (09.12.2026, EdElling/SAFT-XT-planung#199): Beim **Speichern schlägt SAFT feste Werte als
+    Parameter vor**, ohne KI aus der Definition (`ParamSuggestions`). Kandidaten sind Vergleiche genau eines Felds (auch
+    über eine Verknüpfung oder in einer Funktion wie `coalesce(mahnstufe, 0)`) mit einem festen Wert in der Auswahl und
+    in Bedingungen von `if` sowie Werte von `record.create`/`record.update`, die ganz aus einem Literal bestehen; die
+    Art folgt dem Feld (Datum, Zahl, Ja/Nein, Text für Text- und Auswahlfelder). Nie: Schlüssel, `id`, Verknüpfungen,
+    Benutzer- und Dateifelder, Literale in Rechnungen, Platzhalter, die Bedingungen von `record.update_where` und
+    `record.create_each`. Dasselbe Feld mit demselben Wert wird ein Parameter. Ein **festes Datum wird relativ** zum
+    Start der Instanz (`started_at`, Nr. 48), an dem auch `today()` des Vorschlags gemessen wurde: aus `'2026-11-09'`
+    bei Start am 09.12.2026 die Vorgabe `add_days(today(), -30)`; nur feste Datumswerte sind vorgewählt. Die Person
+    wählt im Dialog, gibt Bezeichnung und Vorgabe (Formel ohne Felder, geprüft vor dem Speichern); SAFT setzt
+    `param(name)` an Ort und Stelle ein, der Rest der Formel bleibt. Gewählte Parameter sind Pflicht ausser Ja/Nein
+    und tragen ihre Vorgabe, nach Zeitplan gilt sie. Ein **Parameter „Datensatz“ bekommt keine Vorgabe** aus dem
+    Gespräch, weil die Definition sonst einen Schlüssel enthielte (Nr. 53); ein solcher Lauf startet weiter nicht nach
+    Zeitplan, der Dialog sagt das. Ein Antrag (Nr. 66) übernimmt die Parameter mit der Version. *Warum:* Ein
+    gespeicherter Lauf mit festem Stichtag ist beim nächsten Start falsch, und Werte wie Betrag oder Status liessen sich
+    nur im JSON ändern. Ohne KI geht es auf jeder Datenstufe, ist prüfbar und braucht kein Gespräch; alles Nötige steht
+    in der Definition. Eine Auswahlliste für Parameter zu Auswahlfeldern ist B-236 (EdElling/SAFT-XT-planung#210).
+    *Folge:* `PersonalProcesses::fromInstance(…, $params)`, `saved_from` nennt die Namen der Parameter. Keine
+    Migration, kein neues Format, Plugin-API unverändert 1.19.
 
 52. **Eine Auswahlsprache: die Formelbedingung, Vorfilter in der Datenbank, Nachfilter in PHP** (04.12.2026, B-142,
     PROCESSES.md Frage 22, FORMULA_SPEC §16; umgesetzt in P1a). Wo eine **Menge** von Datensätzen bestimmt wird

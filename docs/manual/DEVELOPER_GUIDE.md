@@ -1581,6 +1581,15 @@ Plugins do not start runs yet; a command `process.start` comes with a later stag
   `PersonalProcesses::PREVIEW_ID` after the selection), creates the personal run, sets `source_instance_id` and logs
   `saved_from`. Interface: `SaveForMeAction` on `ViewProcessInstance` (`?action=save_for_me` opens it directly),
   display “Saved as”.
+- **Parameters on saving (B-228, addendum to no. 51):** `App\Processes\ParamSuggestions::suggest($document,
+  $reference)` lists fixed values of the definition as candidates (name, type, label in all languages, default,
+  preselected, places); `apply($document, $chosen, $reference, $locale)` checks each chosen default with
+  `ProcessExpressions::constant()` (`FieldRuleException` `processes.param_default`), inserts `param(name)` at the
+  positions the parser reports (`pos`) and appends the parameters. The reference is
+  `PersonalProcesses::reference($instance)` (`started_at`). `fromInstance(…, $params)` takes the chosen ones by name;
+  `fromProposal()` makes only “record” parameters required. The dialog shows them as a fixed repeater `params`.
+  Tests: `tests/Feature/Processes/ParamSuggestionsTest.php`, `AssistantSaveRequestPageTest.php`, browser LAU-29 and
+  LAU-30.
 - **Request:** `App\Processes\ProcessRequests` with `request()`, `withdraw()`, `accept()` (copy of the requested
   version via `PersonalProcesses::copy(…, personal: false, version: …)`) and `decline()` (reason required,
   `FieldRuleException` on `reply`); `canDecide()` means managing the app's runs. Text at most `MAX_TEXT` = 2000

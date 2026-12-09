@@ -10,6 +10,8 @@ use App\DynamicData\DataPermissions;
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\DynamicData\Write\RecordWriter;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Resources\ProcessInstances\Actions\SaveForMeAction;
+use App\Filament\Resources\ProcessInstances\Pages\ViewProcessInstance;
 use App\Models\Activity;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
@@ -21,8 +23,10 @@ use App\Processes\PersonalProcesses;
 use App\Processes\ProcessPermissions;
 use App\Processes\ProcessRequests;
 use App\Processes\ProcessService;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Notifications\DatabaseNotification;
+use Livewire\Livewire;
 use Tests\Support\CoversReadSite;
 
 /**
@@ -68,6 +72,16 @@ class AssistantSaveRequestTest extends ProcessTestCase
 
         $this->drive(app(ProcessService::class)->approve($instance, $user));
         $this->assertSame(2, DynamicRecord::forTable($this->named('lieferungen'))->newQuery()->withoutRowAccess()->where('geprueft', 1)->count());
+    }
+
+    public function test_the_save_dialog_says_that_a_record_parameter_keeps_the_run_off_the_schedule(): void
+    {
+        $user = $this->owner();
+        $instance = $this->propose($user, $this->withRecord(), ['kunde' => $this->customers['Anna']]);
+
+        Livewire::test(ViewProcessInstance::class, ['record' => $instance->uuid])
+            ->mountAction(TestAction::make(SaveForMeAction::NAME))
+            ->assertMountedActionModalSee('Nach dem Parameter „Datensatz“ (kunde) fragt der Lauf bei jedem Start; nach Zeitplan startet er darum nicht.');
     }
 
     public function test_a_record_parameter_needs_a_visible_record_on_proposal_and_on_approval(): void

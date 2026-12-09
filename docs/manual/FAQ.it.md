@@ -73,6 +73,7 @@
    - [L’assistente può proporre un’elaborazione per un solo record?](#lassistente-può-proporre-unelaborazione-per-un-solo-record)
    - [In un’elaborazione dell’assistente manca «Salva per me».](#in-unelaborazione-dellassistente-manca-salva-per-me)
    - [Che cosa succede alla mia richiesta «per tutti»?](#che-cosa-succede-alla-mia-richiesta-per-tutti)
+   - [Come avvio un’elaborazione dell’assistente salvata con altri valori?](#come-avvio-unelaborazione-dellassistente-salvata-con-altri-valori)
 - [Backup e ripristino](#backup-e-ripristino)
    - [Al salvataggio SAFT segnala che è in corso il backup dell’app.](#al-salvataggio-saft-segnala-che-è-in-corso-il-backup-dellapp)
    - [Come recupero uno stato precedente dei dati dopo un errore?](#come-recupero-uno-stato-precedente-dei-dati-dopo-un-errore)
@@ -553,6 +554,15 @@ accolta, nasce una copia come elaborazione per tutti, dapprima come bozza inatti
 quando la gestione ha completato l’effetto e l’ha approvata. Se viene respinta, il motivo figura nel messaggio e nella
 sezione **«Origine e richiesta»**. La vostra elaborazione personale resta invariata in ogni caso. Finché nessuno ha
 deciso, ritirate la richiesta con **«Ritirare la richiesta»**. Vedere il [manuale utente 4.15](USER_GUIDE.it.md#415-salvare-elaborazioni-e-richiederle-per-tutti).
+
+### Come avvio un’elaborazione dell’assistente salvata con altri valori?
+
+Al salvataggio attivate nella sezione **«Valori fissi come parametri»** i valori che volete cambiare, ad es. lo
+stato, l’importo o la data di scadenza. La finestra di avvio li chiede allora a ogni avvio, precompilati con il
+**Valore predefinito**; una pianificazione usa il valore predefinito. SAFT rende relativa una data fissa: la data di
+allora diventa ad es. `add_days(today(), -30)`. Se avete già salvato l’elaborazione senza parametri, salvate di nuovo
+l’elaborazione dell’assistente o adattate il JSON dell’elaborazione personale. Vedi
+[manuale utente 4.15](USER_GUIDE.it.md#415-salvare-elaborazioni-e-richiederle-per-tutti).
 
 ## Backup e ripristino
 
