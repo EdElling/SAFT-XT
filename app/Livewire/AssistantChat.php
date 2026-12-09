@@ -10,7 +10,6 @@ use App\Ai\Agent\Blocks\TextBlock;
 use App\Ai\Agent\Blocks\ToolResultBlock;
 use App\Ai\Agent\Blocks\ToolUseBlock;
 use App\Ai\Agent\DataAssistant;
-use App\Ai\RecordChoices;
 use App\Ai\Tools\AskUserTool;
 use App\Ai\Tools\ChooseRecordTool;
 use App\Ai\Tools\ProposeProcessTool;
@@ -268,10 +267,10 @@ final class AssistantChat extends Component
                 $first = $agent->blocks[0] ?? null;
 
                 if ($first instanceof TextBlock) {
-                    $choice = (array) ($first->meta['choice'] ?? []);
-                    $entries[] = ['role' => 'user', 'text' => $choice === [] ? $agent->text() : __('assistant_chat.choice.chosen', [
-                        'label' => app(RecordChoices::class)->labelOf((string) $choice['table'], $choice['key']) ?? __('assistant_chat.choice.not_visible'),
-                    ])];
+                    // Eine Wahl auf der Auswahlkarte zeigt die Karte selbst; keine zweite Zeile im Chat (B-235).
+                    if (! isset($first->meta['choice'])) {
+                        $entries[] = ['role' => 'user', 'text' => $agent->text()];
+                    }
                     $open = [];
                 }
 

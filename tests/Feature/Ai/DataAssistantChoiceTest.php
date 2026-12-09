@@ -119,9 +119,11 @@ class DataAssistantChoiceTest extends DynamicDataTestCase
         $this->assertCount(2, $instance->hitVersions());
         $this->assertArrayNotHasKey('default', $instance->document()['params'][0], 'Die Definition enthält keinen Schlüssel.');
 
-        Livewire::test(AssistantChat::class)->call('open', $session->id)
-            ->assertSee(__('assistant_chat.choice.chosen', ['label' => 'Müller AG']))
-            ->assertDontSeeHtml('data-assistant-choice=');
+        $html = Livewire::test(AssistantChat::class)->call('open', $session->id)
+            ->assertSeeHtml('data-assistant-selection-chosen')
+            ->assertDontSeeHtml('data-assistant-choice=')
+            ->html();
+        $this->assertSame(1, substr_count($html, e(__('assistant_chat.choice.chosen', ['label' => 'Müller AG']))), 'Die Wahl steht nur an der Karte, nicht zusätzlich als Chatzeile (B-235).');
     }
 
     public function test_only_a_shown_record_of_the_open_card_can_be_chosen(): void
