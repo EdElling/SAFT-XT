@@ -1002,6 +1002,8 @@ freigeben, ist nichts geändert.
   Verknüpfungsfeld darauf ein (die Rechnungen *dieses* Kunden) oder, wenn der Lauf genau diesem Datensatz gilt („diese
   Rechnung stornieren“), trifft sie nur ihn. Bei der Freigabe prüft SAFT, ob Sie ihn noch sehen
   dürfen. Wählen können Sie nur auf der Karte, mit der die letzte Antwort endete; eine ältere zeigt „Nicht gewählt“.
+  Steht, was der Lauf braucht, am gewählten Datensatz (die Kontaktperson, an die eine Rechnung geht, am Schüler),
+  nimmt der Lauf es von dort; Sie wählen es nicht ein zweites Mal.
 
 **Während und nach dem Lauf:** Die Seite zeigt Fortschritt, Zähler und Protokoll wie bei jedem Lauf
 ([4.12](#412-läufe-starten)). **„Anhalten“** hält einen laufenden Lauf vor dem nächsten Treffer an, **„Fortsetzen“**

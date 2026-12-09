@@ -514,6 +514,9 @@ See [User guide 4.14](USER_GUIDE.md#414-assistant-runs).
 - Nobody types a key or a number into the condition: it reads `id = param(invoice)`, and SAFT fills in your choice. On
   approval SAFT checks whether you may still see the record.
 - If you save the run for yourself, it asks at every start which record it should work on.
+- What is stored on the chosen record, the run takes from there: for “the invoice to the contact person of pupil
+  Meier” you choose the pupil, and the run follows `param(schueler).rechnung_an`. You do not choose the contact person
+  a second time.
 
 See [User guide 4.14](USER_GUIDE.md#414-assistant-runs).
 

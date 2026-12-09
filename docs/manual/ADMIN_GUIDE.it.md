@@ -2478,16 +2478,21 @@ fattura semestrale (abbreviato):
   documenti di questo passo in un file, offerto per il download sulla pagina dell’istanza. L’invio per e-mail non
   esiste ancora nelle elaborazioni.
 
-Le condizioni in `where` seguono la selezione: possono anche confrontare un collegamento con una chiave fissa
-(`semester = param(semester)`, `kunde = @kunde`). `id = param(fattura)` sceglie esattamente un record se il parametro
-`record` è della stessa tabella; una chiave scritta a mano (`id = 5`) non esiste, e in `record.update_where` `id` non è
-possibile. Un passo con `record.create_each` o `record.update_where` prende al
-massimo 200 record alla volta (`PROCESS_SET_MAX`, manuale di amministrazione di sistema); di più fa fallire il risultato
-senza scrivere nulla – insiemi più grandi vanno in un’elaborazione a sé con selezione e «Per ogni risultato». Ogni
-record scritto conta per `max_records`. L’effetto dichiarato richiede per `record.create_each` la lettura della tabella
-figlia, la creazione nella tabella di destinazione e, con `then`, la modifica dei figli; per `record.update_where`
-lettura e modifica; per `document.generate` il comando stesso e, con deposito, `record.update` sulla tabella del
-modello. La verifica lo deduce dalla definizione e nomina ciò che manca.
+Le condizioni in `where` seguono la selezione: possono anche confrontare un collegamento con una chiave fissa (`semester
+= param(semester)`, `kunde = @kunde`). `id = param(fattura)` sceglie esattamente un record se il parametro `record` è
+della stessa tabella; una chiave scritta a mano (`id = 5`) non esiste, e in `record.update_where` `id` non è possibile.
+`param(schueler).rechnung_an` segue un campo del record scelto, anche attraverso collegamenti
+(`param(schueler).rechnung_an.ort.name`), in `where`, `if`, nei valori e nei segnaposto `{{param(x).campo}}`, non nei
+valori predefiniti. Un’esecuzione per tutti ha allora bisogno, nel suo effetto, della lettura della tabella del
+parametro e di ogni tabella del percorso; quando agisce una persona, SAFT legge con i suoi diritti sulle righe, e un
+record che non vede fa fallire l'esecuzione o il risultato. Se un campo lungo il percorso è vuoto, il valore è vuoto e
+nessun confronto è soddisfatto. Un passo con `record.create_each` o `record.update_where` prende al massimo 200 record
+alla volta (`PROCESS_SET_MAX`, manuale di amministrazione di sistema); di più fa fallire il risultato senza scrivere
+nulla – insiemi più grandi vanno in un’elaborazione a sé con selezione e «Per ogni risultato». Ogni record scritto conta
+per `max_records`. L’effetto dichiarato richiede per `record.create_each` la lettura della tabella figlia, la creazione
+nella tabella di destinazione e, con `then`, la modifica dei figli; per `record.update_where` lettura e modifica; per
+`document.generate` il comando stesso e, con deposito, `record.update` sulla tabella del modello. La verifica lo deduce
+dalla definizione e nomina ciò che manca.
 
 Il file raccolto si trova sul server nella cartella dell’istanza ed è eliminato con i lavori (attività *Pulire i
 lavori*, dopo lo stesso numero di giorni). Può scaricarlo chi gestisce le elaborazioni dell’app, e la persona che ha

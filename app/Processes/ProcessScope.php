@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Processes;
 
+use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\Formula\Printer;
+use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\DynamicData\Schema\FieldType;
+use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use ArrayObject;
 use DateTimeInterface;
 
 /**
@@ -19,6 +23,12 @@ use DateTimeInterface;
  *
  * Variablen: `select … as: name` (Menge, `@name.count`) und `command … as: name` (Datensatz, `@name` = Schlüssel,
  * `@name.feld` = Wert). Im Prüfer (placeholders) stehen Platzhalter des richtigen Typs statt der Werte.
+ *
+ * Felder eines Parameters „Datensatz“ (`param(schueler).rechnung_an`, auch über Verknüpfungen, B-234, Nachtrag zu
+ * Nr. 63): einmal gelesen und wie jeder feste Teil eingesetzt. Gelesen wird mit den Zeilenrechten der handelnden Person
+ * ($asPerson: Vorschlag, persönlicher Lauf), sonst ohne sie auf den Tabellen, die der Prüfer als Lesen ableitet
+ * (readTables(), deklarierte Wirkung, Nr. 49). Endet der Pfad auf einer Verknüpfung, wird nur ihr Schlüssel eingesetzt,
+ * markiert mit der Zieltabelle (RECORD_MARK).
  */
 final class ProcessScope
 {
@@ -40,8 +50,26 @@ final class ProcessScope
     /** @var array<string, array{kind: string, table: CustomTable, id?: int|string|null, count?: int|null, record?: DynamicRecord|null}> */
     private array $variables = [];
 
-    /** @param  bool  $placeholders  für den Prüfer: Werte sind Platzhalter ihres Typs */
-    public function __construct(public readonly bool $placeholders = false) {}
+    /**
+     * Tabellen, aus denen Felder von Parametern gelesen wurden, und die gelesenen Datensätze; geteilt mit den Kopien aus
+     * fork(): Was ein Schritt je Treffer liest, zählt für den ganzen Lauf.
+     *
+     * @var ArrayObject<string, true>
+     */
+    private ArrayObject $reads;
+
+    /** @var ArrayObject<string, DynamicRecord|null> */
+    private ArrayObject $records;
+
+    /**
+     * @param  bool  $placeholders  für den Prüfer: Werte sind Platzhalter ihres Typs
+     * @param  bool  $asPerson  Felder von Parameter-Datensätzen mit den Zeilenrechten der angemeldeten Person lesen
+     */
+    public function __construct(public readonly bool $placeholders = false, public readonly bool $asPerson = false)
+    {
+        $this->reads = new ArrayObject;
+        $this->records = new ArrayObject;
+    }
 
     /**
      * @param  string  $type  Art des Parameters (ProcessFormat::PARAM_TYPES)
@@ -84,6 +112,16 @@ final class ProcessScope
         return isset($this->variables[$name]);
     }
 
+    /**
+     * Tabellen, deren Datensätze Felder von Parametern geliefert haben (param(x).feld): für das abgeleitete Lesen.
+     *
+     * @return list<string>
+     */
+    public function readTables(): array
+    {
+        return array_keys($this->reads->getArrayCopy());
+    }
+
     /** Tabelle einer Variablen (Datensatz oder Menge), sonst null. */
     public function tableOf(string $name): ?CustomTable
     {
@@ -105,8 +143,8 @@ final class ProcessScope
             $pos = (int) ($node['pos'] ?? 1);
 
             if (($node['call'] ?? null) === 'param') {
-                $literal = $this->literal(...[...$this->param($node, $pos), $pos]);
-                $table = $this->params[self::paramName($node)]['table'] ?? null;
+                [$type, $value, $table] = $this->param($node, $pos);
+                $literal = $this->literal($type, $value, $pos);
 
                 return $table === null ? $literal : [...$literal, self::RECORD_MARK => $table];
             }
@@ -156,8 +194,11 @@ final class ProcessScope
     }
 
     /**
+     * Typ, Wert und Tabelle (nur bei einem Schlüssel eines Datensatzes, für RECORD_MARK) eines Parameters bzw. eines
+     * Feldes davon.
+     *
      * @param  array<string, mixed>  $node
-     * @return array{0: string, 1: mixed}
+     * @return array{0: string, 1: mixed, 2: ?string}
      */
     private function param(array $node, int $pos): array
     {
@@ -167,9 +208,137 @@ final class ProcessScope
             throw FormulaException::at($pos, __('processes.errors.unknown_param', ['name' => $name === '' ? '?' : $name]));
         }
 
+        $path = array_map('strval', (array) ($node['param_path'] ?? []));
+
+        if ($path !== []) {
+            return $this->paramPath($name, $path, $pos);
+        }
+
         $type = ProcessFormat::formulaType($this->params[$name]['type']);
 
-        return [$type, $this->placeholders ? self::PLACEHOLDERS[$type] : $this->params[$name]['value']];
+        return [$type, $this->placeholders ? self::PLACEHOLDERS[$type] : $this->params[$name]['value'], $this->params[$name]['table']];
+    }
+
+    /**
+     * Einem Feld eines Parameters „Datensatz“ folgen (B-234): jedes Glied ausser dem letzten eine Verknüpfung, höchstens
+     * RowFilterAnalyzer::MAX_DEPTH Glieder, in derselben Verbindung. Eine leere Verknüpfung unterwegs ergibt einen
+     * leeren Wert (Leer-Regel); ein Datensatz, den die handelnde Person nicht sieht oder den es nicht mehr gibt, ist ein
+     * Fehler, der den Pfad wie geschrieben nennt, nie einen Wert.
+     *
+     * @param  non-empty-list<string>  $path
+     * @return array{0: string, 1: mixed, 2: ?string}
+     *
+     * @throws FormulaException
+     */
+    private function paramPath(string $name, array $path, int $pos): array
+    {
+        $label = 'param('.$name.').'.implode('.', $path);
+        $lookup = app(CustomTableLookup::class);
+        $table = $this->params[$name]['table'] === null ? null : $lookup->byName($this->params[$name]['table']);
+
+        if ($table === null) {
+            throw FormulaException::at($pos, __('processes.errors.param_path_type', ['path' => $label]));
+        }
+
+        if (count($path) > RowFilterAnalyzer::MAX_DEPTH) {
+            throw FormulaException::at($pos, __('row_access.errors.depth', ['max' => RowFilterAnalyzer::MAX_DEPTH]));
+        }
+
+        $key = $this->placeholders ? null : $this->params[$name]['value'];
+        $last = array_pop($path);
+
+        foreach ($path as $step) {
+            $relation = $this->pathField($table, $step, $label, $pos);
+
+            if ($relation->valueType() !== FieldType::Relation) {
+                throw FormulaException::at($pos, __('row_access.errors.not_relation', ['field' => $step, 'path' => $label]));
+            }
+
+            $target = $this->pathTarget($lookup, $table, $relation, $label, $pos);
+            $key = self::key($this->pathRecord($table, $key, $label, $pos)?->getAttribute($relation->name));
+            $table = $target;
+        }
+
+        $field = $table->fields->first(static fn (CustomField $f): bool => $f->name === $last && $f->is_active);
+
+        // param(x).id und param(x).verknüpfung.id: der Schlüssel selbst, ohne zu lesen.
+        if ($field === null && $last === 'id') {
+            return [ProcessFormat::KEY, $this->placeholders ? self::PLACEHOLDERS[ProcessFormat::KEY] : $key, $table->name];
+        }
+
+        $field = $this->pathField($table, $last, $label, $pos);
+        $valueType = $field->valueType();
+
+        if ($valueType === FieldType::File) {
+            throw FormulaException::at($pos, __('processes.errors.param_path_file', ['path' => $label]));
+        }
+
+        $target = $valueType === FieldType::Relation ? $this->pathTarget($lookup, $table, $field, $label, $pos) : null;
+        $type = $target !== null ? ProcessFormat::KEY : (FormulaAnalyzer::targetOf($valueType) ?? ProcessFormat::TEXT);
+
+        if ($this->placeholders) {
+            $this->reads[$table->name] = true;
+
+            return [$type, self::PLACEHOLDERS[$type], $target?->name];
+        }
+
+        $value = $this->pathRecord($table, $key, $label, $pos)?->getAttribute($field->name);
+
+        if ($value instanceof DateTimeInterface) {
+            $value = $value->format($valueType === FieldType::Date ? 'Y-m-d' : 'Y-m-d H:i:s');
+        }
+
+        return [$type, $target !== null ? self::key($value) : $value, $target?->name];
+    }
+
+    private function pathField(CustomTable $table, string $name, string $label, int $pos): CustomField
+    {
+        return $table->fields->first(static fn (CustomField $f): bool => $f->name === $name && $f->is_active)
+            ?? throw FormulaException::at($pos, __('processes.errors.param_path_field', ['field' => $name, 'table' => $table->label, 'path' => $label]));
+    }
+
+    private function pathTarget(CustomTableLookup $lookup, CustomTable $table, CustomField $relation, string $label, int $pos): CustomTable
+    {
+        $target = $lookup->byName((string) ($relation->optionsArray()['table'] ?? ''))
+            ?? throw FormulaException::at($pos, __('processes.errors.param_path_field', ['field' => $relation->name, 'table' => $table->label, 'path' => $label]));
+
+        if (RowFilterAnalyzer::connectionOf($target) !== RowFilterAnalyzer::connectionOf($table)) {
+            throw FormulaException::at($pos, __('row_access.errors.other_connection', ['path' => $label]));
+        }
+
+        return $target;
+    }
+
+    /**
+     * Datensatz eines Glieds, einmal je Lauf gelesen; null bei leerem Schlüssel und im Prüfer.
+     *
+     * @throws FormulaException wenn die handelnde Person ihn nicht sieht oder es ihn nicht mehr gibt
+     */
+    private function pathRecord(CustomTable $table, int|string|null $key, string $label, int $pos): ?DynamicRecord
+    {
+        $this->reads[$table->name] = true;
+
+        if ($this->placeholders || $key === null) {
+            return null;
+        }
+
+        $cacheKey = $table->name.'#'.$key;
+
+        if (! $this->records->offsetExists($cacheKey)) {
+            // Handelt eine Person, liest sie mit ihren Zeilenrechten; ein Lauf für alle liest ohne sie, aber nur auf
+            // Tabellen, die seine Wirkung als Lesen deklariert (ProcessValidator leitet sie aus readTables() ab).
+            $record = $this->asPerson
+                ? DynamicRecord::forTable($table)->newQuery()->find($key)
+                : DynamicRecord::forTable($table)->newQuery()->withoutRowAccess()->find($key);
+            $this->records[$cacheKey] = $record;
+        }
+
+        return $this->records[$cacheKey] ?? throw FormulaException::at($pos, __('processes.errors.param_path_record', ['path' => $label]));
+    }
+
+    private static function key(mixed $value): int|string|null
+    {
+        return is_int($value) || (is_string($value) && $value !== '') ? $value : (is_numeric($value) ? (int) $value : null);
     }
 
     /** @param  array<string, mixed>  $node */

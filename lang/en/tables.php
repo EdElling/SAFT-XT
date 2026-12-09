@@ -312,6 +312,7 @@ return [
             'incomplete' => 'The formula is incomplete.',
             'expected' => '“:token” is missing.',
             'field_expected' => 'A field name is missing after the dot.',
+            'call_field' => 'No field can follow “:function(…)”; a field only follows param(name) of a “record” parameter.',
             'self' => 'A field cannot calculate with itself (“:field”).',
             'division_by_zero' => 'Division by 0.',
             'unknown_field' => 'Unknown field “:field”.',

@@ -533,6 +533,9 @@ Siehe [Anwenderhandbuch 4.14](USER_GUIDE.de.md#414-läufe-des-assistenten).
 - Einen Schlüssel oder eine Nummer schreibt dabei niemand in die Bedingung: Dort steht `id = param(rechnung)`, und SAFT
   setzt Ihre Wahl ein. Bei der Freigabe prüft SAFT, ob Sie den Datensatz noch sehen dürfen.
 - Speichern Sie den Lauf für sich, fragt er bei jedem Start, welchen Datensatz er bearbeiten soll.
+- Was am gewählten Datensatz steht, nimmt der Lauf von dort: Für „die Rechnung an die Kontaktperson des Schülers
+  Meier“ wählen Sie den Schüler, und der Lauf folgt `param(schueler).rechnung_an`. Die Kontaktperson wählen Sie nicht
+  ein zweites Mal.
 
 Siehe [Anwenderhandbuch 4.14](USER_GUIDE.de.md#414-läufe-des-assistenten).
 

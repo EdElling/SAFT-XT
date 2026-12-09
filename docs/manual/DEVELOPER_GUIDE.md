@@ -1403,7 +1403,10 @@ per language), `effect`, `limits` (`max_records`, `max_notifications`,
   `ProcessScope::bind()` marks the value of a `record` parameter with its table (`ProcessScope::RECORD_MARK`); only
   then does `RowFilterAnalyzer` accept `id = param(x)` in the selection context (B-229, addendum to ARCHITECTURE
   no. 63), and `RowFilterCompiler` then compares the key column (`keyColumn()`). Whoever calls `withParam()` for such a
-  parameter passes the table along.
+  parameter passes the table along. `param(x).field`, also over links, is a fixed part too (B-234): the parser stores
+  the path as `param_path` on the `param` call, `ProcessScope` reads every record along it once per run (with row
+  access for `ProcessScope(asPerson: true)`, as the runner sets it for proposals and personal runs, otherwise without),
+  and `readTables()` names the tables read, from which `ProcessValidator` derives reading for the effect.
 - **`ProcessApproval`**: `approve($version, $person)` requires *Processes: manage* and every permission of the effect
   (`missingRights()`); `problem($version)` re-checks at **every start** (person active, permissions, effect, data
   model), `invalidate()` switches the run off and notifies the managers.

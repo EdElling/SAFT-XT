@@ -1,6 +1,6 @@
 # Spezifikation der Formelsprache
 
-Stand: 09.12.2026 (der Datensatz selbst in der Auswahl, `id = param(x)` nur mit einem Parameter „Datensatz“ derselben Tabelle, B-229, Nachtrag zu ARCHITECTURE Nr. 63, Abschnitte 16 und 17); 07.12.2026 (Verknüpfung gegen festen Schlüssel in der Auswahl, ARCHITECTURE Nr. 63, Abschnitte 13 und 16; Parameter `record`, `as` am `foreach`, `where` von `record.create_each` und `record.update_where`, B-142 P1b.2, Abschnitt 17); 06.12.2026 (`notexists()` und `isblank()` auf Dateifeldern in der Auswahl, B-226, Abschnitt 16; Kontext Prozess für Läufe, B-142 P1a.2, Abschnitt 17; Auswahl mit `param()` und `@name.feld`, Abschnitt 16); 05.12.2026 (Kontext Auswahl gebaut, B-142 P1a.1, Abschnitt 16); 04.12.2026 (Assistent der Auswertungen filtert berechnete Spalten B-205; KI-Assistenten mit Ergebnis Datum B-206; Kontext Auswahl geplant, ARCHITECTURE Nr. 52, Abschnitt 16; Formeleditor B-209 E1 und E2; Felder des Haupt-Datensatzes B-166 E1 und E2; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs-, Zeilenrecht- und Auswahlkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
+Stand: 09.12.2026 (Feld eines Parameters „Datensatz“ `param(x).feld`, auch über Verknüpfungen, leerer Text `''` im Vergleich ist leer, B-234, Nachtrag zu ARCHITECTURE Nr. 63, Abschnitte 5, 16 und 17); 09.12.2026 (der Datensatz selbst in der Auswahl, `id = param(x)` nur mit einem Parameter „Datensatz“ derselben Tabelle, B-229, Nachtrag zu ARCHITECTURE Nr. 63, Abschnitte 16 und 17); 07.12.2026 (Verknüpfung gegen festen Schlüssel in der Auswahl, ARCHITECTURE Nr. 63, Abschnitte 13 und 16; Parameter `record`, `as` am `foreach`, `where` von `record.create_each` und `record.update_where`, B-142 P1b.2, Abschnitt 17); 06.12.2026 (`notexists()` und `isblank()` auf Dateifeldern in der Auswahl, B-226, Abschnitt 16; Kontext Prozess für Läufe, B-142 P1a.2, Abschnitt 17; Auswahl mit `param()` und `@name.feld`, Abschnitt 16); 05.12.2026 (Kontext Auswahl gebaut, B-142 P1a.1, Abschnitt 16); 04.12.2026 (Assistent der Auswertungen filtert berechnete Spalten B-205; KI-Assistenten mit Ergebnis Datum B-206; Kontext Auswahl geplant, ARCHITECTURE Nr. 52, Abschnitt 16; Formeleditor B-209 E1 und E2; Felder des Haupt-Datensatzes B-166 E1 und E2; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs-, Zeilenrecht- und Auswahlkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
 
 ## 1. Zweck und Geltung
 
@@ -113,6 +113,7 @@ Leer breitet sich aus: Jede Rechnung, jedes Vorzeichen und jede Zahlfunktion (`r
 
 - `coalesce(a, b, …)` liefert den ersten nicht leeren Wert – der einzige Weg, Leer zu ersetzen.
 - Vergleiche mit einer leeren Seite sind **nicht erfüllt (0)**, auch `<>`. `feld <> 'x'` ist bei leerem Feld 0, nicht 1. Wer „leer oder ungleich“ meint, schreibt `coalesce(feld, 0) <> 1` bzw. prüft gezielt.
+- Ein leerer Text `''` ist leer: `feld = ''` und `feld <> ''` sind nie erfüllt (Leer prüft `isblank()`). So steht auch ein fester Teil eines Laufs ohne Wert da (Abschnitt 17, B-234).
 - `and`/`or` behandeln leer wie 0.
 - `if(bedingung, dann, sonst)`: eine leere Bedingung gilt als 0 und wählt „sonst“; ohne „sonst“ ist das Ergebnis leer. Nur der gewählte Zweig wird gerechnet.
 - Textfunktionen mit leerer Seite ergeben 0.
@@ -355,6 +356,12 @@ Markierung ist `id` ein Fehler, der das Glied ungültig macht (kein Nachfilter).
 nicht. Hat eine angebundene Tabelle ein eigenes Feld `id`, ist `id` dieses Feld wie bisher. Ein leerer Parameter
 erfüllt keinen Vergleich. Fehlermeldungen nennen das Glied wie geschrieben (`param(x)`), nie den eingesetzten Wert.
 
+**Feld eines Parameter-Datensatzes** (09.12.2026, B-234, Nachtrag zu ARCHITECTURE Nr. 63): `param(x).feld`, auch über
+Verknüpfungen (`param(schueler).rechnung_an.ort.name`), ist ein fester Teil wie `param(x)` (Abschnitt 17) und geht in den
+Vorfilter. Endet der Pfad auf einer Verknüpfung, ist der Wert deren Schlüssel mit der Zieltabelle als Markierung:
+`kontaktperson = param(schueler).rechnung_an` vergleicht die Verknüpfung (Nr. 63), `id = param(schueler).rechnung_an`
+wählt auf der Zieltabelle genau diesen Datensatz. Hinweise zu Gliedern im Nachfilter nennen das Glied wie geschrieben.
+
 **Auswertung:** Die Bedingung wird an ihren obersten `and`-Gliedern geteilt (`SelectionAnalyzer`).
 
 | Glied | Weg |
@@ -417,17 +424,23 @@ Typs (Datum, Zahl, Text, Ja/Nein). Damit gehen sie in der Auswahl in den Vorfilt
 ihres Typs (`ProcessScope(placeholders: true)`); ein unbekannter Parameter oder eine unbekannte Variable ist ein
 Fehler mit Pfad. Der Wert eines Parameters `record` trägt seine Tabelle als Markierung, damit `id = param(x)` in
 `select.where` und `record.create_each` gilt (Abschnitt 16); in der Bedingung von `record.update_where`, die als Text an
-den Befehl geht, meldet der Prüfer `id` als Fehler. `today()` und `now()` sind der **Zeitpunkt der Instanz** (Start), für alle Schritte und Treffer
+den Befehl geht, meldet der Prüfer `id` als Fehler. **Feld eines Parameters `record`** (B-234): `param(x).feld` bzw.
+`param(x).verknüpfung.feld`, höchstens 5 Glieder, jedes ausser dem letzten eine Verknüpfung in derselben Verbindung,
+kein Dateifeld; `param(x).id` ist `param(x)`. `ProcessScope` liest jeden Datensatz entlang des Pfads einmal je Lauf:
+handelt eine Person (Vorschlag, persönlicher Lauf), mit ihren Zeilenrechten, sonst ohne sie; der Prüfer leitet dann das
+Lesen jeder gelesenen Tabelle ab (Nr. 49). Eine leere Verknüpfung unterwegs ergibt leer; ein nicht sichtbarer oder
+gelöschter Datensatz ist ein Fehler, der den Pfad wie geschrieben nennt (`processes.errors.param_path_record`). Ein
+Punkt nach einer anderen Funktion ist ein Lesefehler. `today()` und `now()` sind der **Zeitpunkt der Instanz** (Start), für alle Schritte und Treffer
 gleich, auch wenn die Verarbeitung über Mitternacht läuft.
 
 | Stelle | Formel | Felder | Auswertung |
 |---|---|---|---|
-| `params[].default` | ohne Felder, z. B. `today()`, `add_days(today(), -30)`, `10` | keine | einmal beim Öffnen des Startdialogs bzw. beim Start |
+| `params[].default` | ohne Felder, z. B. `today()`, `add_days(today(), -30)`, `10`; kein `param(x).feld` | keine | einmal beim Öffnen des Startdialogs bzw. beim Start |
 | `select.where` | Kontext Auswahl (Abschnitt 16), mit festen Teilen | Grundtabelle | Vor- und Nachfilter, **ohne** Zeilenrechte der startenden Person, nur auf deklarierten Tabellen (Nr. 49) |
 | `if.condition` | Bedingung wie Feldkontext | Felder des Treffers | `Evaluator::evaluateCondition()`; Text ohne Gross-/Kleinschreibung (Abschnitt 16, *Text*) |
 | `command.values` bei Zahl, Ja/Nein, Datum, Datum und Uhrzeit | Formel wie Sammeländerung, **streng** | Felder des Treffers, das Zielfeld meint seinen bisherigen Wert | `Evaluator::evaluateStrict()`: Division durch 0 ist ein Fehler je Treffer; Ergebnistyp muss zum Feld passen (Abschnitt 4) |
-| `command.values` bei Text, Auswahl, Verknüpfung, Benutzer | **einfacher Wert**: `'Text'`, Zahl, Feld des Treffers, `id`, `param(x)`, `@name`, `@name.feld` | wie links | ohne Rechnen; anderes ist ein Fehler („Hier ist nur ein einfacher Wert möglich“) |
-| `notify.title`, `notify.text` | Platzhalter `{{feld}}`, `{{@name.feld}}`, `{{param(x)}}` im Text je Sprache | Felder des Treffers | eingesetzt als Text, ohne Formel |
+| `command.values` bei Text, Auswahl, Verknüpfung, Benutzer | **einfacher Wert**: `'Text'`, Zahl, Feld des Treffers, `id`, `param(x)`, `param(x).feld`, `@name`, `@name.feld` | wie links | ohne Rechnen; anderes ist ein Fehler („Hier ist nur ein einfacher Wert möglich“) |
+| `notify.title`, `notify.text` | Platzhalter `{{feld}}`, `{{@name.feld}}`, `{{param(x)}}`, `{{param(x).feld}}` im Text je Sprache | Felder des Treffers | eingesetzt als Text, ohne Formel |
 
 **Stand des Treffers:** Je Treffer liest SAFT den Datensatz einmal, prüft seine Version gegen die Vorschau
 (`processes.hit_changed`) und rechnet alle Bedingungen und Werte dieses Durchgangs mit **diesem** Stand – auch nach

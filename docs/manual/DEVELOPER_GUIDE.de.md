@@ -1430,7 +1430,11 @@ sortierten Schlüsseln); der Schlüssel ist nach dem Anlegen fest, weil daraus d
   `ProcessScope::bind()` markiert den Wert eines Parameters `record` mit seiner Tabelle (`ProcessScope::RECORD_MARK`);
   nur so nimmt `RowFilterAnalyzer` im Kontext Auswahl `id = param(x)` an (B-229, Nachtrag zu ARCHITECTURE Nr. 63), und
   `RowFilterCompiler` vergleicht dann die Schlüsselspalte (`keyColumn()`). Wer `withParam()` für einen solchen
-  Parameter aufruft, gibt die Tabelle mit.
+  Parameter aufruft, gibt die Tabelle mit. Auch `param(x).feld`, über Verknüpfungen auch mehrstufig, ist ein fester
+  Teil (B-234): Der Parser legt den Pfad als `param_path` an den Aufruf `param`, `ProcessScope` liest jeden Datensatz
+  entlang des Pfads einmal je Lauf (mit Zeilenrechten bei `ProcessScope(asPerson: true)`, wie der Runner es für
+  Vorschläge und persönliche Läufe setzt, sonst ohne), und `readTables()` nennt die gelesenen Tabellen, aus denen
+  `ProcessValidator` das Lesen für die Wirkung ableitet.
 - **`ProcessApproval`**: `approve($version, $person)` verlangt *Prozesse: verwalten* und jedes Recht der Wirkung
   (`missingRights()`); `problem($version)` prüft bei **jedem Start** neu (Person aktiv, Rechte, Wirkung, Datenmodell),
   `invalidate()` schaltet den Lauf aus und benachrichtigt die Verwalter.

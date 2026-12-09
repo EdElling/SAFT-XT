@@ -689,7 +689,8 @@ final class ProcessRunner
     /** @param  array<string, mixed>  $document */
     private function scope(ProcessInstance $instance, array $document): ProcessScope
     {
-        $scope = new ProcessScope;
+        // Felder von Parameter-Datensätzen (B-234) liest eine handelnde Person mit ihren Zeilenrechten.
+        $scope = new ProcessScope(asPerson: $instance->actsAsPerson());
         $params = (array) ($instance->params ?? []);
 
         foreach ((array) ($document['params'] ?? []) as $spec) {

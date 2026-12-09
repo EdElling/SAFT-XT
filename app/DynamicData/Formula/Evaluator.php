@@ -222,8 +222,10 @@ final class Evaluator
      */
     private function operand(array $node, Closure $field, ?Closure $aggregate): ?string
     {
+        // Leerer Text ist leer (Abschnitt 5): Ein Vergleich damit ist nie erfüllt, auch `<>`. So steht ein fester Teil eines
+        // Laufs ohne Wert da (param(x), @name.feld, param(x).feld, B-234).
         if (isset($node['str'])) {
-            return (string) $node['str'];
+            return (string) $node['str'] === '' ? null : (string) $node['str'];
         }
 
         // Eine Zusammenfassung trägt auch „field“ (das Feld der Kind-Tabelle), ist aber kein Feld dieses Datensatzes.

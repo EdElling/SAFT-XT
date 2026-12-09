@@ -531,6 +531,9 @@ Vedere il [manuale utente 4.14](USER_GUIDE.it.md#414-elaborazioni-dellassistente
 - Nessuno scrive una chiave o un numero nella condizione: vi si legge `id = param(fattura)`, e SAFT inserisce la vostra
   scelta. All’approvazione SAFT verifica che possiate ancora vedere il record.
 - Se salvate l’elaborazione per voi, a ogni avvio chiede quale record elaborare.
+- Ciò che è registrato nel record scelto, l’elaborazione lo prende da lì: per «la fattura alla persona di contatto
+  dell’allievo Meier» scegliete l’allievo, e l’elaborazione segue `param(schueler).rechnung_an`. Non scegliete la
+  persona di contatto una seconda volta.
 
 Vedere il [manuale utente 4.14](USER_GUIDE.it.md#414-elaborazioni-dellassistente).
 

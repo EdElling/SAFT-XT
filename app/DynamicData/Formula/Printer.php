@@ -37,7 +37,8 @@ final class Printer
             isset($node['path']) => implode('.', $node['path']),
             isset($node['var']) => '@'.$node['var'].(($node['var_field'] ?? null) === null ? '' : '.'.$node['var_field']),
             isset($node['neg']) => '-'.self::print($node['neg'], 6),
-            isset($node['call']) => $node['call'].'('.implode(', ', array_map(static fn (array $a): string => self::print($a), $node['args'])).')',
+            isset($node['call']) => $node['call'].'('.implode(', ', array_map(static fn (array $a): string => self::print($a), $node['args'])).')'
+                .(isset($node['param_path']) ? '.'.implode('.', $node['param_path']) : ''),
             default => '',
         };
     }

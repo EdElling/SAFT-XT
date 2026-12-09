@@ -27,6 +27,9 @@ use DateTimeInterface;
  * today() und now() der Zeitpunkt der Instanz; danach prüfen FormulaAnalyzer bzw. SelectionAnalyzer und rechnet der
  * Evaluator wie gewohnt. Felder sind die des Treffers (im foreach), sonst gibt es keine.
  *
+ * Felder eines Parameters „Datensatz“ (param(x).feld, auch über Verknüpfungen, B-234) sind feste Teile wie param(x);
+ * nur in Vorgaben von Parametern gibt es sie nicht.
+ *
  * Felder des Haupt-Datensatzes (verknüpfung.feld) sind in Prozessen noch nicht erlaubt: Sie läsen im Namen der Person,
  * eine Definition mit deklarierter Wirkung aber ohne sie (Nr. 49).
  */
@@ -108,7 +111,7 @@ final class ProcessExpressions
 
     /**
      * Wert für ein Feld: Zahl, Ja/Nein, Datum und Datum mit Zeit als Formel; Text, Auswahl, Verknüpfung und Benutzer als
-     * einfacher Wert ('Text', Feld des Treffers, id, param(x), @name, @name.feld).
+     * einfacher Wert ('Text', Feld des Treffers, id, param(x), param(x).feld, @name, @name.feld).
      *
      * @throws FormulaException
      */
@@ -135,6 +138,11 @@ final class ProcessExpressions
     {
         $type = ProcessFormat::formulaType($paramType);
 
+        // Der Startdialog liest keine Datensätze: in Vorgaben kein Feld eines Parameters (B-234).
+        Printer::map($this->parser->parse($formula), static fn (array $node): array => isset($node['param_path'])
+            ? throw FormulaException::at((int) ($node['pos'] ?? 1), __('processes.errors.param_path_default', ['path' => Printer::print($node)]))
+            : $node);
+
         if ($type === ProcessFormat::TEXT) {
             return $this->simple($formula, null, $scope);
         }
@@ -146,7 +154,7 @@ final class ProcessExpressions
     }
 
     /**
-     * Einfacher Wert ohne Rechnen: 'Text', Zahl, Feld des Treffers, id, param(x), @name, @name.feld.
+     * Einfacher Wert ohne Rechnen: 'Text', Zahl, Feld des Treffers, id, param(x), param(x).feld, @name, @name.feld.
      *
      * @throws FormulaException
      */
@@ -189,7 +197,7 @@ final class ProcessExpressions
     }
 
     /**
-     * Platzhalter {{feld}}, {{@name.feld}} und {{param(x)}} in einem Text einsetzen (Mitteilungen).
+     * Platzhalter {{feld}}, {{@name.feld}}, {{param(x)}} und {{param(x).feld}} in einem Text einsetzen (Mitteilungen).
      *
      * @throws FormulaException
      */

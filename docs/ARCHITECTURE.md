@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -1536,6 +1536,28 @@ no. n".
     for exactly one record (“cancel this invoice”) could neither be proposed nor saved. The key stays opaque (no. 53):
     it only comes from a choice of the person in the start dialog or on a selection card, whose visibility SAFT checks
     on start or approval. *Consequence:* No migration, plugin API unchanged at 1.19.
+
+    *Addendum B-234* (9 December 2026, EdElling/SAFT-XT-planung#205): A fixed part can also be **a field of a parameter
+    of the type “Record”**, also over several links: `param(schueler).rechnung_an`, `param(schueler).rechnung_an.ort.name`
+    (at most 5 members, every one but the last a link, within one connection, no file field). It works wherever
+    `param(x)` works: selection, `if`, values of commands, placeholders `{{param(x).field}}`; not in defaults of
+    parameters. `ProcessScope` reads the path once per run and binds the value like `param(x)`, no subquery; the
+    selection stays fully translatable. If the path ends on a link, only its key is bound, marked with the target table
+    (`RECORD_MARK`): `kontaktperson = param(schueler).rechnung_an` per no. 63, `id = param(schueler).rechnung_an` on the
+    table of the contact persons. `param(x).id` is the same as `param(x)`. **Rights:** If a person acts (proposal,
+    approval and execution of a proposal, personal run, no. 56), SAFT reads every record along the path with their row
+    access; one they cannot see is reported by the run as an error naming the path as written (on proposal for the run,
+    on execution for each hit). A run for everyone reads without row access, but the checker derives reading
+    (`record.search`) of the parameter's table and of every table the path reads, and the effect must declare it
+    (no. 49). **Empty:** An empty link along the way or an empty field gives an empty value; a comparison with it is
+    never met, `<>` included (FORMULA_SPEC section 5). To that end an empty text `''` counts as empty in the
+    `Evaluator`; before, `link <> param(x)` with an empty parameter was true for every record in the post-filter. Notes
+    on post-filter terms name them as written, never with the value read. *Why:* The assistant found the recipient on the
+    chosen pupil but could not address that record and let the person choose it a second time. Reading once instead of a
+    subquery keeps one way for all places (no. 52, fixed parts) and needs no new SQL; row access follows the same rule as
+    the selection itself (no. 52). Treating an invisible record as “empty” would pretend 0 hits or clear a field in
+    values. *Consequence:* New read site in `ProcessScope` with `scope: person` and `system`. No migration, plugin API
+    unchanged at 1.19.
 
 64. **Only `Bell` writes to the bell, own links as a path** (7 December 2026, B-221, EdElling/SAFT-XT-planung#174).
     Notifications in the bell are stored only by `App\Support\Bell::send()`: immediately, without a queue worker, and

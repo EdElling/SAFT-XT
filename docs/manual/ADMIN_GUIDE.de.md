@@ -2449,15 +2449,19 @@ Anmeldung, dann die Semesterrechnung (gekürzt):
   Versand per E-Mail gibt es in Läufen noch nicht.
 
 Bedingungen in `where` folgen der Auswahl: Sie dürfen auch eine Verknüpfung mit einem festen Schlüssel vergleichen
-(`semester = param(semester)`, `kunde = @kunde`). Genau einen Datensatz wählt `id = param(rechnung)`, wenn der
-Parameter `record` aus derselben Tabelle ist; einen Schlüssel von Hand (`id = 5`) gibt es nicht, und in
-`record.update_where` ist `id` nicht möglich. Ein Schritt mit `record.create_each` oder `record.update_where` nimmt
-höchstens 200 Datensätze auf einmal (`PROCESS_SET_MAX`, Systemhandbuch); mehr lässt den Treffer scheitern, ohne etwas zu
-schreiben – grössere Mengen gehören in einen eigenen Lauf mit Auswahl und „Je Treffer“. Jeder geschriebene Datensatz
-zählt für `max_records`. Die deklarierte Wirkung braucht für `record.create_each` das Lesen der Kind-Tabelle, das
-Anlegen in der Zieltabelle und mit `then` das Ändern der Kinder; für `record.update_where` Lesen und Ändern; für
-`document.generate` den Befehl selbst und mit Ablage `record.update` der Tabelle der Vorlage. Der Prüfer leitet das aus
-der Definition ab und nennt, was fehlt.
+(`semester = param(semester)`, `kunde = @kunde`). Genau einen Datensatz wählt `id = param(rechnung)`, wenn der Parameter
+`record` aus derselben Tabelle ist; einen Schlüssel von Hand (`id = 5`) gibt es nicht, und in `record.update_where` ist
+`id` nicht möglich. Einem Feld des gewählten Datensatzes folgt `param(schueler).rechnung_an`, auch über Verknüpfungen
+(`param(schueler).rechnung_an.ort.name`), in `where`, `if`, Werten und Platzhaltern `{{param(x).feld}}`, nicht in
+Vorgaben. Ein Lauf für alle braucht dafür in der Wirkung das Lesen der Tabelle des Parameters und jeder Tabelle auf dem
+Pfad; handelt eine Person, liest SAFT mit ihren Zeilenrechten, und ein Datensatz, den sie nicht sieht, lässt den Lauf
+bzw. den Treffer scheitern. Ist ein Feld unterwegs leer, ist der Wert leer und kein Vergleich erfüllt. Ein Schritt mit
+`record.create_each` oder `record.update_where` nimmt höchstens 200 Datensätze auf einmal (`PROCESS_SET_MAX`,
+Systemhandbuch); mehr lässt den Treffer scheitern, ohne etwas zu schreiben – grössere Mengen gehören in einen eigenen
+Lauf mit Auswahl und „Je Treffer“. Jeder geschriebene Datensatz zählt für `max_records`. Die deklarierte Wirkung braucht
+für `record.create_each` das Lesen der Kind-Tabelle, das Anlegen in der Zieltabelle und mit `then` das Ändern der
+Kinder; für `record.update_where` Lesen und Ändern; für `document.generate` den Befehl selbst und mit Ablage
+`record.update` der Tabelle der Vorlage. Der Prüfer leitet das aus der Definition ab und nennt, was fehlt.
 
 Die Sammeldatei liegt auf dem Server im Ordner der Instanz und wird mit den Arbeiten aufgeräumt (Aufgabe *Arbeiten
 aufräumen*, nach derselben Zahl von Tagen). Herunterladen darf sie, wer die Läufe der App verwaltet, und die startende

@@ -165,6 +165,17 @@ final class ProcessValidator
             if (! $this->foreachSeen) {
                 $this->error('steps', 'foreach_missing', []);
             }
+
+            // Felder von Parameter-Datensätzen (param(x).feld, B-234) lesen deren Tabellen: als Lesen ableiten (Nr. 49).
+            foreach ($scope->readTables() as $name) {
+                $other = $this->lookup->byName($name);
+
+                if ($other !== null && $other->app_id !== $this->appId) {
+                    $this->error('steps', 'foreign_table', ['table' => $name]);
+                }
+
+                $this->result->derive(ProcessFormat::READ, $name);
+            }
         }
 
         // Ein persönlicher Lauf handelt mit den Rechten seiner Eigentümerin, nicht mit einer Deklaration.

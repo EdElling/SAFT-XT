@@ -2370,16 +2370,20 @@ for each pupil with open enrolments in a semester, an invoice with one item per 
   documents of this step into one file at the end, offered for download on the instance page. Sending by e-mail is not
   yet available in runs.
 
-Conditions in `where` follow the selection: they may also compare a link with a fixed key
-(`semester = param(semester)`, `kunde = @kunde`). `id = param(invoice)` selects exactly one record when the parameter
-`record` is from the same table; there is no key typed by hand (`id = 5`), and `id` is not possible in
-`record.update_where`. A step with `record.create_each` or `record.update_where` takes at
-most 200 records at once (`PROCESS_SET_MAX`, system administration guide); more makes the hit fail without writing
-anything – larger sets belong in a run of their own with a selection and “For each hit”. Every record written counts
-towards `max_records`. The declared effect needs, for `record.create_each`, reading the child table, creating in the
-target table and, with `then`, changing the children; for `record.update_where` reading and changing; for
-`document.generate` the command itself and, when filing, `record.update` on the template's table. The checker derives
-this from the definition and names what is missing.
+Conditions in `where` follow the selection: they may also compare a link with a fixed key (`semester = param(semester)`,
+`kunde = @kunde`). `id = param(invoice)` selects exactly one record when the parameter `record` is from the same table;
+there is no key typed by hand (`id = 5`), and `id` is not possible in `record.update_where`.
+`param(schueler).rechnung_an` follows a field of the chosen record, also over links
+(`param(schueler).rechnung_an.ort.name`), in `where`, `if`, values and placeholders `{{param(x).field}}`, not in
+defaults. A run for everyone then needs reading of the parameter's table and of every table on the path in its effect;
+when a person acts, SAFT reads with their row access, and a record they cannot see makes the run or the hit fail. If a
+field along the way is empty, the value is empty and no comparison is met. A step with `record.create_each` or
+`record.update_where` takes at most 200 records at once (`PROCESS_SET_MAX`, system administration guide); more makes the
+hit fail without writing anything – larger sets belong in a run of their own with a selection and “For each hit”. Every
+record written counts towards `max_records`. The declared effect needs, for `record.create_each`, reading the child
+table, creating in the target table and, with `then`, changing the children; for `record.update_where` reading and
+changing; for `document.generate` the command itself and, when filing, `record.update` on the template's table. The
+checker derives this from the definition and names what is missing.
 
 The collection file lies on the server in the instance's folder and is cleaned up with the jobs (task *Clean up jobs*,
 after the same number of days). It may be downloaded by whoever manages the app's runs, and by the person who started

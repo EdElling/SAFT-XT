@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -1597,6 +1597,29 @@ durch Nr. n“ markiert.
     stornieren“) liess sich weder vorschlagen noch speichern. Der Schlüssel bleibt undurchsichtig (Nr. 53): Er kommt
     nur aus einer Wahl der Person im Startdialog oder auf einer Auswahlkarte, deren Sichtbarkeit SAFT bei Start bzw.
     Freigabe prüft. *Folge:* Keine Migration, Plugin-API unverändert 1.19.
+
+    *Nachtrag B-234* (09.12.2026, EdElling/SAFT-XT-planung#205): Ein fester Teil ist auch **ein Feld eines Parameters
+    „Datensatz“**, über Verknüpfungen auch mehrstufig: `param(schueler).rechnung_an`, `param(schueler).rechnung_an.ort.name`
+    (höchstens 5 Glieder, jedes ausser dem letzten eine Verknüpfung, in derselben Verbindung, kein Dateifeld). Er gilt
+    überall, wo `param(x)` gilt: Auswahl, `if`, Werte von Befehlen, Platzhalter `{{param(x).feld}}`; nicht in Vorgaben
+    von Parametern. `ProcessScope` liest den Pfad einmal je Lauf und setzt den Wert wie `param(x)` ein, keine
+    Unterabfrage; die Auswahl bleibt ganz übersetzbar. Endet der Pfad auf einer Verknüpfung, wird nur ihr Schlüssel
+    eingesetzt, markiert mit der Zieltabelle (`RECORD_MARK`): `kontaktperson = param(schueler).rechnung_an` nach Nr. 63,
+    `id = param(schueler).rechnung_an` auf der Tabelle der Kontaktpersonen. `param(x).id` ist dasselbe wie `param(x)`.
+    **Rechte:** Handelt eine Person (Vorschlag, Freigabe und Ausführung eines Vorschlags, persönlicher Lauf, Nr. 56),
+    liest SAFT jeden Datensatz entlang des Pfads mit ihren Zeilenrechten; einen, den sie nicht sieht, meldet der Lauf als
+    Fehler mit dem Pfad wie geschrieben (beim Vorschlag für den Lauf, bei der Ausführung für jeden Treffer). Ein Lauf für
+    alle liest ohne Zeilenrechte, aber der Prüfer leitet das Lesen (`record.search`) der Tabelle des Parameters und jeder
+    gelesenen Tabelle des Pfads ab, die Wirkung muss es deklarieren (Nr. 49). **Leer:** Eine leere Verknüpfung unterwegs
+    oder ein leeres Feld ergibt einen leeren Wert; ein Vergleich damit ist nie erfüllt, auch `<>` (FORMULA_SPEC
+    Abschnitt 5). Dafür zählt im `Evaluator` ein leerer Text `''` als leer; vorher war `verknüpfung <> param(x)` mit
+    leerem Parameter im Nachfilter für jeden Datensatz wahr. Hinweise auf Glieder im Nachfilter nennen sie wie
+    geschrieben, nie mit dem gelesenen Wert. *Warum:* Der Assistent fand die Empfängerin am gewählten Schüler, konnte sie
+    aber nicht ansprechen und liess sie ein zweites Mal wählen. Einmal lesen statt Unterabfrage hält einen Weg für alle
+    Stellen (Nr. 52, feste Teile) und braucht kein neues SQL; die Zeilenrechte folgen derselben Regel wie die Auswahl
+    selbst (Nr. 52). Ein nicht sichtbarer Datensatz als „leer“ täuschte 0 Treffer vor oder leerte bei Werten ein Feld.
+    *Folge:* Neue Lesestelle in `ProcessScope` mit `scope: person` und `system`. Keine Migration, Plugin-API unverändert
+    1.19.
 
 64. **In die Glocke schreibt nur `Bell`, eigene Links als Pfad** (07.12.2026, B-221, EdElling/SAFT-XT-planung#174).
     Meldungen in der Glocke speichert allein `App\Support\Bell::send()`: sofort, ohne Queue-Worker, und jeder Link

@@ -85,7 +85,8 @@ final class SelectionAnalyzer
                 }
 
                 $post[] = $this->postFilter($table, $text, $asPerson);
-                $notes[] = ['term' => $text, 'reason' => self::reason($term, $notTranslatable)];
+                // Wie geschrieben: Ein eingesetzter Wert (param(x).feld, B-234) steht weder in der Vorschau noch beim Modell.
+                $notes[] = ['term' => $written, 'reason' => self::reason($term, $notTranslatable)];
 
                 continue;
             }

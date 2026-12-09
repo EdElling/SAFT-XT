@@ -312,6 +312,7 @@ return [
             'incomplete' => 'La formule est incomplète.',
             'expected' => '« :token » manque.',
             'field_expected' => 'Un nom de champ manque après le point.',
+            'call_field' => 'Aucun champ ne peut suivre « :function(…) » ; un champ ne suit que param(nom) d’un paramètre « enregistrement ».',
             'self' => 'Un champ ne peut pas calculer avec lui-même (« :field »).',
             'division_by_zero' => 'Division par 0.',
             'unknown_field' => 'Champ inconnu « :field ».',

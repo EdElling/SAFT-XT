@@ -312,6 +312,7 @@ return [
             'incomplete' => 'Die Formel ist unvollständig.',
             'expected' => '„:token“ fehlt.',
             'field_expected' => 'Nach dem Punkt fehlt ein Feldname.',
+            'call_field' => 'Nach „:function(…)“ folgt kein Feld; ein Feld folgt nur auf param(name) eines Parameters „Datensatz“.',
             'self' => 'Ein Feld kann nicht mit sich selbst rechnen („:field“).',
             'division_by_zero' => 'Division durch 0.',
             'unknown_field' => 'Unbekanntes Feld „:field“.',

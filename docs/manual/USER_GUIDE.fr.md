@@ -1056,7 +1056,9 @@ factures ouvertes échues depuis 30 jours ». Il prépare alors un **traitement*
   désignation, et la sélection s’y restreint par un champ de liaison (les factures de *ce* client) ou, si le traitement
   porte sur cet enregistrement précis (« annuler cette facture »), ne touche que lui. Lors de
   l’approbation, SAFT vérifie que vous pouvez encore le voir. Vous ne pouvez choisir que sur la carte qui termine la
-  dernière réponse ; une carte plus ancienne indique « Non choisi ».
+  dernière réponse ; une carte plus ancienne indique « Non choisi ». Si ce dont l’exécution a besoin figure dans
+  l’enregistrement choisi (la personne de contact à qui va une facture, enregistrée chez l’élève), l’exécution le prend
+  là ; vous ne le choisissez pas une seconde fois.
 
 **Pendant et après le traitement :** La page montre la progression, les compteurs et le protocole comme pour tout
 traitement ([4.12](#412-lancer-des-traitements)). **« Mettre en pause »** arrête un traitement en cours avant le

@@ -2550,14 +2550,19 @@ avec une position par inscription, puis la facture semestrielle (abrégée) :
   réunit à la fin tous les documents de cette étape en un fichier, proposé au téléchargement sur la page de l’instance.
   L’envoi par e-mail n’existe pas encore dans les traitements.
 
-Les conditions de `where` suivent la sélection : elles peuvent aussi comparer une liaison avec une clé fixe
-(`semester = param(semester)`, `kunde = @kunde`). `id = param(facture)` choisit exactement un enregistrement si le
-paramètre `record` est de la même table ; une clé saisie à la main (`id = 5`) n’existe pas, et `id` n’est pas possible
-dans `record.update_where`. Une étape avec `record.create_each` ou `record.update_where` prend au
-plus 200 enregistrements à la fois (`PROCESS_SET_MAX`, manuel d’administration système) ; davantage fait échouer le
-résultat sans rien écrire – les ensembles plus grands vont dans un traitement à part avec sélection et « Pour chaque
-résultat ». Chaque enregistrement écrit compte pour `max_records`. L’effet déclaré requiert pour `record.create_each`
-la lecture de la table enfant, la création dans la table cible et, avec `then`, la modification des enfants ; pour
+Les conditions de `where` suivent la sélection : elles peuvent aussi comparer une liaison avec une clé fixe (`semester =
+param(semester)`, `kunde = @kunde`). `id = param(facture)` choisit exactement un enregistrement si le paramètre `record`
+est de la même table ; une clé saisie à la main (`id = 5`) n’existe pas, et `id` n’est pas possible dans
+`record.update_where`. `param(schueler).rechnung_an` suit un champ de l’enregistrement choisi, aussi à travers des liens
+(`param(schueler).rechnung_an.ort.name`), dans `where`, `if`, les valeurs et les espaces réservés `{{param(x).champ}}`,
+pas dans les valeurs par défaut. Une exécution pour tous a alors besoin, dans son effet, de la lecture de la table du
+paramètre et de chaque table du chemin ; quand une personne agit, SAFT lit avec ses droits sur les lignes, et un
+enregistrement qu’elle ne voit pas fait échouer l’exécution ou le résultat. Si un champ du chemin est vide, la valeur
+est vide et aucune comparaison n’est remplie. Une étape avec `record.create_each` ou `record.update_where` prend au plus
+200 enregistrements à la fois (`PROCESS_SET_MAX`, manuel d’administration système) ; davantage fait échouer le résultat
+sans rien écrire – les ensembles plus grands vont dans un traitement à part avec sélection et « Pour chaque résultat ».
+Chaque enregistrement écrit compte pour `max_records`. L’effet déclaré requiert pour `record.create_each` la lecture de
+la table enfant, la création dans la table cible et, avec `then`, la modification des enfants ; pour
 `record.update_where` lecture et modification ; pour `document.generate` la commande elle-même et, avec dépôt,
 `record.update` sur la table du modèle. Le vérificateur le déduit de la définition et nomme ce qui manque.
 

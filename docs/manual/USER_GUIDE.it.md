@@ -1004,6 +1004,8 @@ modificato.
   campo di collegamento (le fatture di *questo* cliente) o, se l’elaborazione riguarda proprio quel record
   («annulla questa fattura»), colpisce solo lui. All’approvazione SAFT verifica che possiate ancora vederlo.
   Potete scegliere solo sulla scheda con cui è terminata l’ultima risposta; una più vecchia mostra «Non scelto».
+  Se ciò che serve all’elaborazione si trova nel record scelto (la persona di contatto a cui va una fattura, registrata
+  presso l’allievo), l’elaborazione lo prende da lì; non lo scegliete una seconda volta.
 
 **Durante e dopo l’elaborazione:** La pagina mostra avanzamento, contatori e protocollo come per ogni elaborazione
 ([4.12](#412-avviare-elaborazioni)). **«Metti in pausa»** ferma un’elaborazione in corso prima del risultato

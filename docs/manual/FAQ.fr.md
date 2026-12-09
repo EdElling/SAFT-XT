@@ -546,6 +546,9 @@ Voir le [manuel d’utilisation 4.14](USER_GUIDE.fr.md#414-traitements-de-lassis
 - Personne n’écrit de clé ni de numéro dans la condition : elle s’écrit `id = param(facture)`, et SAFT y place votre
   choix. Lors de l’approbation, SAFT vérifie que vous pouvez encore voir l’enregistrement.
 - Si vous enregistrez le traitement pour vous, il demande à chaque démarrage quel enregistrement traiter.
+- Ce qui figure dans l’enregistrement choisi, le traitement le prend là : pour « la facture à la personne de contact
+  de l’élève Meier », vous choisissez l’élève, et le traitement suit `param(schueler).rechnung_an`. Vous ne choisissez
+  pas la personne de contact une seconde fois.
 
 Voir [manuel d’utilisation 4.14](USER_GUIDE.fr.md#414-traitements-de-lassistant).
 

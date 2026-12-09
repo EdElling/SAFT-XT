@@ -43,7 +43,8 @@ final readonly class ChooseRecordTool implements AgentTool
             .'with the records of the table that meet the condition (at most 20; narrow the condition, e.g. by a name, '
             .'so the right one is among them). This ends your turn. When the person has chosen, the next message gives '
             .'you a reference like r1, never the record: use it in draft_select as a parameter {"name", "ref"} and compare '
-            .'a link field with param(name) in the condition. The parameter table is the table of the chosen record.';
+            .'a link field with param(name) in the condition, or follow a field of the chosen record with param(name).field '
+            .'instead of letting the person choose again. The parameter table is the table of the chosen record.';
     }
 
     public function inputSchema(): array

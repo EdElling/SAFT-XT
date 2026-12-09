@@ -44,7 +44,8 @@ final class DraftSelectTool extends DraftTool
             .'result and how many records the selection meets now. "params" binds records the person chose on a selection '
             .'card (choose_record): each {"name", "ref"} becomes a parameter of the type record; compare a link field with '
             .'param(name) in "where", or select exactly that record with id = param(name) when it is from the table of the '
-            .'run. Without "params" the draft has none.';
+            .'run. A field of the chosen record is param(name).field, also over links (param(name).link.field), e.g. '
+            .'kontaktperson = param(schueler).rechnung_an. Without "params" the draft has none.';
     }
 
     public function inputSchema(): array

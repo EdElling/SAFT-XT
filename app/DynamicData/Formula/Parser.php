@@ -13,8 +13,11 @@ namespace App\DynamicData\Formula;
  *
  * Grammatik: expr = and ('or' and)* · and = compare ('and' compare)* · compare = sum [vergleich sum] ·
  * sum = term (('+'|'-') term)* · term = unary (('*'|'/') unary)* · unary = '-' unary | primary ·
- * primary = Zahl | 'Text' | Name ('.' Name)* | Name '(' [expr (',' expr)*] ')' | '(' expr ')' | '@' Name ['.' Name]
+ * primary = Zahl | 'Text' | Name ('.' Name)* | Name '(' [expr (',' expr)*] ')' ['.' Name ('.' Name)*] | '(' expr ')' |
+ *           '@' Name ['.' Name]
  * Variablen eines Prozesses (`@rechnung`, `@rechnung.betrag`, B-142 P1a.2) werden zu ['var' => …, 'var_field' => …];
+ * ein Feld eines Parameters „Datensatz“ (`param(schueler).rechnung_an`, B-234) zu ['call' => 'param', 'args' => …,
+ * 'param_path' => ['rechnung_an']]; einen Punkt nach einer anderen Funktion gibt es nicht.
  * erlaubt sind sie nur dort, wo ein Prozess sie vorher durch feste Werte ersetzt (App\Processes\ProcessScope).
  * Werte in Funktionen trennt ein Komma; ein Semikolon gilt ebenso (wie in den Formeln der Auswertungen).
  */
@@ -240,12 +243,38 @@ final class Parser
             }
 
             $this->expect(')');
+            $call = ['call' => $token['value'], 'args' => $args, 'pos' => $token['pos']];
 
-            return ['call' => $token['value'], 'args' => $args, 'pos' => $token['pos']];
+            if ($this->peek()['type'] !== '.') {
+                return $call;
+            }
+
+            // Feld eines Parameters „Datensatz“ (B-234); einlösen kann es nur ein Lauf (App\Processes\ProcessScope).
+            if ($token['value'] !== 'param') {
+                throw FormulaException::at($this->peek()['pos'], __('tables.formula.errors.call_field', ['function' => $token['value']]));
+            }
+
+            return [...$call, 'param_path' => $this->fields()];
         }
 
         // Pfade über mehrere Ebenen (kurs.lehrperson.benutzer, B-020 Z2a); wo sie erlaubt sind, entscheidet der Kontext.
-        $path = [$token['value']];
+        $path = [$token['value'], ...$this->fields()];
+
+        if (count($path) > 1) {
+            return ['path' => $path, 'pos' => $token['pos']];
+        }
+
+        return ['field' => $token['value'], 'pos' => $token['pos']];
+    }
+
+    /**
+     * Feldnamen nach je einem Punkt (keine, wenn kein Punkt folgt).
+     *
+     * @return list<string>
+     */
+    private function fields(): array
+    {
+        $names = [];
 
         while ($this->accept('.')) {
             $field = $this->next();
@@ -254,14 +283,10 @@ final class Parser
                 throw FormulaException::at($field['pos'], __('tables.formula.errors.field_expected'));
             }
 
-            $path[] = $field['value'];
+            $names[] = $field['value'];
         }
 
-        if (count($path) > 1) {
-            return ['path' => $path, 'pos' => $token['pos']];
-        }
-
-        return ['field' => $token['value'], 'pos' => $token['pos']];
+        return $names;
     }
 
     /**
