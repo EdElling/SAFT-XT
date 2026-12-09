@@ -1663,6 +1663,34 @@ Anbieter-SDK:
   `tests/Feature/Documents/TemplateAssistantTest.php`, `tests/Feature/Ai/DataAssistantTest.php`, im Browser KIA-24 bis
   KIA-26 in `tests/Browser/AssistantTest.php`.
 
+**Assistent für Läufe (B-233, Nr. 69).** Der erste Assistent im Modus Gestalten mit Werkzeugschleife:
+
+- **Profil:** `App\Ai\Agent\ProcessFormProfile` (`ASSISTANT` = `processes`, Modus `design`, höchste Stufe
+  `DataLevel::Metadata`). Anweisungen und App-Beschreibung sind zwischengespeichert, der Lauf im Entwurf steht als
+  letzter Block ohne Cache. `AgentProfile::purpose()` nennt den Zweck (`AiPurpose::Processes`); `AgentContext::
+  isProcessForm()` und `personal()` lesen den Kontext der Sitzung `{assistant, subject, personal}`, nach dem
+  `AssistantTurnWork` das Profil wählt.
+- **Werkzeuge:** `draft_step` mit `parent` (`top`, Kennung eines `foreach` oder `if`) und `branch` (`then`, `else`);
+  ersetzen und entfernen finden den Block überall, die Antwort nennt die Gliederung (`RunProposal::outline()`).
+  `FormDraftSelectTool` ist `draft_select` im Modus Gestalten (ändert die vorhandene Auswahl, Name optional, ohne
+  Auswahlkarte), `DraftParamsTool` (`draft_params`) setzt und entfernt Parameter. `draft_check` probiert im Formular
+  mit den Vorgaben der Parameter und meldet sonst `trial_skipped`; `propose_process` und das `draft_select` des
+  Assistenten · Daten gibt es nur im Modus `data`.
+- **Entwurf:** `RunProposal::store(…, $extra)` hält neben der Definition `trial`, `editor`, `seeded` und `applied`
+  (Hash über `RunProposal::hash()`). `formDocument()` macht daraus das Dokument des Editors (persönlich ohne
+  Wirkung, für alle mit abgeleiteter Wirkung), `formCheck()` prüft wie das Formular.
+- **Dienst:** `App\Ai\FormAssistant\ProcessFormAssistant` (`PERMISSION` = `processes.assistant`) mit
+  `availableFor()`, `ask()` (prüft Länge, Budget, App; legt die Sitzung an, setzt den Entwurf neu, wenn sich der
+  Editor geändert hat, und startet die Arbeit), `entries()`, `pending()`, `lines()` (Prüfung, Treffer, Probelauf,
+  Zusammenfassung mit Einrückung) und `apply()`.
+- **Seiten:** Trait `App\Filament\Resources\ProcessDefinitions\Concerns\AssistsProcessDefinition` über
+  `ChatsWithAssistant` auf `CreateProcessDefinition` und `EditProcessDefinition`; `pollAssistant()` treibt die
+  Arbeit, die Ansicht `filament.assistant.dock` fragt mit `wire:poll.2s` nach, solange sie läuft. Migration 137
+  legt das Recht an.
+- **Plugin-API:** unverändert 1.19.
+- **Tests:** `tests/Feature/Processes/ProcessFormAssistantTest.php`, im Browser LAU-31 in
+  `tests/Browser/ProcessRunsTest.php`.
+
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 
 Die Kapitel 1–18 beschreiben jeden Baustein für sich. Dieser Anhang führt für die neun häufigsten Aufgaben von der

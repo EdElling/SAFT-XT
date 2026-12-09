@@ -32,6 +32,7 @@
    - [4.13 Personal runs](#413-personal-runs)
    - [4.14 Assistant runs](#414-assistant-runs)
    - [4.15 Saving runs and requesting them for everyone](#415-saving-runs-and-requesting-them-for-everyone)
+   - [4.16 Building and changing runs with the assistant](#416-building-and-changing-runs-with-the-assistant)
 - [Appendix A – Field types](#appendix-a--field-types)
 - [Appendix B – Glossary](#appendix-b--glossary)
 
@@ -1003,6 +1004,34 @@ can be requested for everyone.
   there and approve it; the section links it under **“Run for everyone”**. If it is **declined**, the **reason** is
   shown in the section. In both cases you get a notification in the bell. Your personal run stays as it is either
   way.
+
+### 4.16 Building and changing runs with the assistant
+
+On the pages of a run – **Create**, **New personal run** and **Edit** – the **“Assistant”** button opens a panel to the
+right of the form. There you describe in your own words what the run should do or what should change, e.g. “Raise the
+dunning level by one for all open invoices older than 30 days” or “Notify me of the first reminder too”. You need the
+permission **“AI assistant: Runs”** in the app and the permission for the page (“Processes: manage” for runs for
+everyone, “Processes: own automations” for personal runs). Unlike the Assistant · Data ([4.14](#414-assistant-runs)),
+nothing runs here: the assistant writes the definition, you apply it to the form and save it there.
+
+- **Build and change:** The assistant works on the run as it is in the editor right now, including your own changes. On
+  an existing run it changes only what you ask for; preview, parameters and decisions stay. While it works, the panel
+  shows “The assistant is working on the run …”.
+- **Below the answer:** **“Check”** (no errors or how many), **“Meets … records now”** (counted with your permissions;
+  missing when the run has parameters), the result of a **trial run** on the first hits (nothing is kept) and the
+  **summary** in sentences. Only you see these figures; the assistant gets no counts and no values.
+- **Apply:** **“Apply”** puts the run into the editor. When creating, the assistant fills empty name and description
+  fields. For a run for everyone SAFT enters the effect derived from the steps; for a personal run the limit stays.
+  **“Undo”** restores the editor as it was before applying. Nothing is saved until **“Create”** or **“Save”**; a run for
+  everyone then needs approval as always.
+- **Particular records and changing values:** Instead of a fixed record or date the assistant sets a **parameter** that
+  the start dialog asks for, e.g. the semester or a reference date with the default “30 days ago”. There is no selection
+  card as with the Assistant · Data. If a parameter has no default, there is no trial run; it comes with the start.
+- **Conversation:** When editing, the conversation stays with the run, also after reloading; a conversation started
+  while creating moves to the new run with “Create”. **“Start over”** begins a new conversation. If you change the app
+  while creating, start over as well.
+
+Proposals of an AI model can contain mistakes: check the applied run before you save it.
 
 ---
 

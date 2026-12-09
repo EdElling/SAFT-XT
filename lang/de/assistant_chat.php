@@ -23,6 +23,7 @@ return [
         'record_statistics' => 'Kennzahlen ermittelt',
         'draft_select' => 'Auswahl gesetzt',
         'draft_step' => 'Schritt gesetzt',
+        'draft_params' => 'Parameter gesetzt',
         'draft_check' => 'Entwurf geprüft',
         'propose_process' => 'Lauf vorgeschlagen',
         'process_status' => 'Zustand des Laufs gelesen',

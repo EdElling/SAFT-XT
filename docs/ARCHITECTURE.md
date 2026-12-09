@@ -1155,6 +1155,9 @@ no. n".
     everything needed is in the definition. A choice list for parameters of choice fields is B-236
     (EdElling/SAFT-XT-planung#210). *Consequence:* `PersonalProcesses::fromInstance(…, $params)`, `saved_from` names
     the parameters. No migration, no format change, plugin API unchanged at 1.19.
+    *Addendum B-233* (9 December 2026, EdElling/SAFT-XT-planung#204): The **design** mode has its first assistant with
+    tools, the assistant for runs on the pages of a run (no. 69). It designs the run in the editor; a personal run
+    stays personal with its limit, a run for everyone needs approval like any other.
 
 52. **One selection language: the formula condition, pre-filter in the database, post-filter in PHP** (4 December
     2026, B-142, PROCESSES.md question 22, FORMULA_SPEC §16; implemented in P1a). Wherever a **set** of records is
@@ -1432,6 +1435,9 @@ no. n".
     turn still ends at a limit, the chat shows the message and below it the cards of the turn; the person continues in
     the same conversation. *Why:* In a live test (8 December 2026) 8 calls were not enough to draft, check and propose
     a run, and a turn ended at the limit left the person without an answer although cards had already been produced.
+    *Addendum B-233* (9 December 2026, EdElling/SAFT-XT-planung#204): The loop works the same for every profile; the
+    profile names its purpose (`AgentProfile::purpose()`, for model and log), the assistant for runs has
+    `AiPurpose::Processes`. `ToolRegistry` selects by mode and the tool's `available()`.
 
 58. **The web cron is one more trigger, not a mechanism of its own** (5 December 2026, B-117). For hosting without
     a cron service, an external service calls `/web-cron`. The address does the same as the cron entry:
@@ -1671,6 +1677,9 @@ no. n".
     permissions stay unchanged; they keep running without a tool loop (no. 57) and only become tools of the design
     mode with their stage. Sessions in mode `design` appear in no session list; cleanup is done by the system task for
     help conversations. Plugin API unchanged at 1.19.
+    *Addendum B-233* (9 December 2026, EdElling/SAFT-XT-planung#204): The assistant for runs uses the same panel
+    (trait `AssistsProcessDefinition` over `ChatsWithAssistant`), but with the tool loop as a job; the panel polls every
+    2 seconds while a turn is running. Session context `{assistant, subject, personal}` (no. 69).
 
 68. **Confirmations before an effect are asked in the SAFT dialog, never in the browser's window** (9 December 2026,
     B-230, EdElling/SAFT-XT-planung#201). A button that asks before deleting, cancelling or discarding is a Filament
@@ -1684,3 +1693,24 @@ no. n".
     criticised twice in the acceptance of v0.16.0 (finding B4, runs 4d6f4e2, then #201). *Consequence:* Converted are
     cancelling a job (`WorkProgress`), deleting a conversation in help and the data assistant (shared action
     `ConfirmsConversationDelete`) and deleting a draft in the app designer. Plugin API unchanged at 1.19.
+
+69. **The assistant for runs works in the editor of the run: design mode, data level 0, apply instead of proposal**
+    (9 December 2026, B-233, EdElling/SAFT-XT-planung#204; adds to nos. 51, 57 and 67). On “Create run”, “New personal
+    run” and “Edit run” there is the button **Assistant** with the panel from no. 67. It needs the new permission
+    `processes.assistant` per app (**AI assistant: Runs**, migration 137), the page's permission and the main switch;
+    nobody changes another person's personal run. Each turn is the job `assistant_turn` (no. 57) with the profile
+    `ProcessFormProfile` (mode `design`, purpose `AiPurpose::Processes`) and the same draft tools as the data assistant
+    (`draft_select`, `draft_step`, `draft_check`, `schema`, `validate`, `ask_user`), plus `draft_params`. The draft
+    starts from the run as it is in the editor and can be edited **completely**: steps are found by their ID, also
+    inside conditions and their “else” branch (`parent`, `branch`), parameters by their name. The model sees only
+    **data level 0**: names of tables and fields the person may see, choice values per the setting as in the data
+    assistant, no records and no counts. SAFT shows hits and the trial to the person below the draft; without a value
+    for a parameter there is no trial (`trial_skipped`). **Apply** puts the draft into the editor; it is saved with
+    **Create** or **Save**, and a run for everyone then needs approval of the new version (no. 49). A run for everyone
+    gets its effect derived, a personal run stays without effect and keeps its limit. **Undo** restores the editor from
+    before applying. If the person changes the run in the editor, the next question starts from that state. *Why:*
+    Building runs meant writing JSON so far; the data assistant only proposes one-off runs. In the editor the proven
+    path (check, version, approval) stays unchanged; the assistant is just another way to fill the editor. Data level 0
+    is enough for designing and keeps personal data away from the provider. *Consequence:* New classes
+    `ProcessFormAssistant`, `ProcessFormProfile`, `DraftParamsTool`, `FormDraftSelectTool`, trait
+    `AssistsProcessDefinition`; in design mode `RunProposal` checks like the form. Plugin API unchanged at 1.19.

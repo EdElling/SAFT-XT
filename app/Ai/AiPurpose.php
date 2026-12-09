@@ -17,6 +17,7 @@ enum AiPurpose: string
     case Templates = 'templates';
     case AppDesigner = 'app_designer';
     case Data = 'data';
+    case Processes = 'processes';
 
     public function label(): string
     {

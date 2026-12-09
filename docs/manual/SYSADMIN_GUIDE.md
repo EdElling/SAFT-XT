@@ -106,6 +106,9 @@ Notes:
   (origin in an assistant run) and the columns of the request “for everyone”: `request_status`, `request_version`,
   `request_note`, `requested_at`, `request_reply`, `request_decided_by`, `request_decided_at` and
   `request_result_id`. Foreign keys are set to empty on delete. There are no new `.env` variables.
+- **Assistant for runs (from 0.17):** Migration 137 creates the permission `processes.assistant` (**AI assistant:
+  Runs**, granted per app in the roles). Each question is a job “Assistant answers” as in the data assistant; model and
+  usage run under the purpose “Runs”. There are no new `.env` variables.
 - **Documents (PDF):** SAFT generates PDFs with the library tc-lib-pdf (pure PHP, no external programs). For logos
   as PNG or GIF, PHP needs the extension `gd`. Letterheads, logos and house fonts are stored under
   `storage/app/private/documents` and are included in the ZIP of `db:backup`. SAFT stores converted fonts and reduced logos under `storage/framework/cache/pdf-fonts` and `pdf-logos`; they

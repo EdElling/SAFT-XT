@@ -1202,6 +1202,9 @@ durch Nr. n“ markiert.
     in der Definition. Eine Auswahlliste für Parameter zu Auswahlfeldern ist B-236 (EdElling/SAFT-XT-planung#210).
     *Folge:* `PersonalProcesses::fromInstance(…, $params)`, `saved_from` nennt die Namen der Parameter. Keine
     Migration, kein neues Format, Plugin-API unverändert 1.19.
+    *Nachtrag B-233* (09.12.2026, EdElling/SAFT-XT-planung#204): Der Modus **Gestalten** hat seinen ersten Assistenten
+    mit Werkzeugen, den Assistenten für Läufe auf den Seiten eines Laufs (Nr. 69). Er gestaltet den Lauf im Editor;
+    persönlich bleibt ein persönlicher Lauf mit seiner Grenze, ein Lauf für alle braucht wie jeder andere die Freigabe.
 
 52. **Eine Auswahlsprache: die Formelbedingung, Vorfilter in der Datenbank, Nachfilter in PHP** (04.12.2026, B-142,
     PROCESSES.md Frage 22, FORMULA_SPEC §16; umgesetzt in P1a). Wo eine **Menge** von Datensätzen bestimmt wird
@@ -1487,6 +1490,9 @@ durch Nr. n“ markiert.
     Karten der Runde; die Person fragt im selben Gespräch weiter. *Warum:* In einer Live-Probe (08.12.2026) reichten
     8 Aufrufe für Entwurf, Prüfung und Vorschlag eines Laufs nicht, und eine an der Grenze beendete Runde liess die
     Person ohne Antwort, obwohl schon Karten entstanden waren.
+    *Nachtrag B-233* (09.12.2026, EdElling/SAFT-XT-planung#204): Die Schleife läuft für jedes Profil gleich; das Profil
+    nennt seinen Zweck (`AgentProfile::purpose()`, für Modell und Protokoll), der Assistent für Läufe hat
+    `AiPurpose::Processes`. `ToolRegistry` wählt nach Modus und `available()` des Werkzeugs.
 
 58. **Der Web-Cron ist ein weiterer Auslöser, kein eigener Mechanismus** (05.12.2026, B-117). Für Hosting ohne
     Cron-Dienst ruft ein externer Dienst `/web-cron` auf. Die Adresse tut dasselbe wie der Cron-Eintrag:
@@ -1735,6 +1741,9 @@ durch Nr. n“ markiert.
     unverändert; sie laufen weiter ohne Werkzeugschleife (Nr. 57) und werden erst mit ihrer Etappe Werkzeuge des
     Modus Gestalten. Sitzungen im Modus `design` erscheinen in keiner Sitzungsliste; das Aufräumen übernimmt die
     System-Aufgabe der Hilfe-Unterhaltungen. Plugin-API unverändert 1.19.
+    *Nachtrag B-233* (09.12.2026, EdElling/SAFT-XT-planung#204): Der Assistent für Läufe nutzt dasselbe Fenster
+    (Trait `AssistsProcessDefinition` über `ChatsWithAssistant`), aber mit Werkzeugschleife als Arbeit; das Fenster
+    fragt alle 2 Sekunden nach, solange eine Runde läuft. Kontext der Sitzung `{assistant, subject, personal}` (Nr. 69).
 
 68. **Nachfragen vor einer Wirkung stellt der Dialog von SAFT, nie das Fenster des Browsers** (09.12.2026, B-230,
     EdElling/SAFT-XT-planung#201). Ein Knopf, der vor dem Löschen, Abbrechen oder Verwerfen nachfragt, ist eine
@@ -1748,3 +1757,26 @@ durch Nr. n“ markiert.
     andere Dialog; zweimal in der Abnahme v0.16.0 bemängelt (Befund B4, Läufe 4d6f4e2, dann #201). *Folge:* Umgestellt
     sind Arbeit abbrechen (`WorkProgress`), Unterhaltung löschen in Hilfe und Assistent · Daten (gemeinsame Aktion
     `ConfirmsConversationDelete`) und Entwurf löschen im App-Designer. Plugin-API unverändert 1.19.
+
+69. **Der Assistent für Läufe arbeitet im Editor des Laufs: Modus Gestalten, Datenstufe 0, Übernehmen statt
+    Vorschlag** (09.12.2026, B-233, EdElling/SAFT-XT-planung#204; Nachtrag zu Nr. 51, 57 und 67). Auf „Lauf erstellen“,
+    „Neuer persönlicher Lauf“ und „Lauf bearbeiten“ steht der Knopf **Assistent** mit dem Fenster aus Nr. 67. Er
+    braucht das neue Recht `processes.assistant` je App (**KI-Assistent: Läufe**, Migration 137), das Recht der Seite
+    und den Hauptschalter; einen fremden persönlichen Lauf ändert niemand. Jede Runde ist die Arbeit `assistant_turn`
+    (Nr. 57) mit dem Profil `ProcessFormProfile` (Modus `design`, Zweck `AiPurpose::Processes`) und denselben
+    Entwurfswerkzeugen wie im Assistenten · Daten (`draft_select`, `draft_step`, `draft_check`, `schema`, `validate`,
+    `ask_user`), dazu `draft_params`. Der Entwurf beginnt mit dem Lauf, wie er im Editor steht, und lässt sich
+    **ganz** bearbeiten: Schritte werden über ihre Kennung gefunden, auch in Bedingungen und deren Zweig „sonst“
+    (`parent`, `branch`), Parameter über ihren Namen. Das Modell sieht nur **Datenstufe 0**: Namen von Tabellen und
+    Feldern, die die Person sehen darf, Auswahlwerte nach der Einstellung wie im Assistenten · Daten, keine
+    Datensätze und keine Anzahlen. Treffer und Probelauf zeigt SAFT der Person unter dem Entwurf; ohne Wert für einen
+    Parameter gibt es keinen Probelauf (`trial_skipped`). **Übernehmen** setzt den Entwurf in den Editor; gespeichert
+    wird mit **Erstellen** bzw. **Speichern**, ein Lauf für alle braucht danach die Freigabe der neuen Version (Nr. 49).
+    Ein Lauf für alle bekommt die Wirkung abgeleitet, ein persönlicher bleibt ohne Wirkung und behält seine Grenze.
+    **Rückgängig** stellt den Editor vor dem Übernehmen wieder her. Ändert die Person den Lauf im Editor, beginnt die
+    nächste Frage mit diesem Stand. *Warum:* Läufe zu bauen heisst bisher JSON schreiben; der Assistent · Daten schlägt
+    nur einmalige Läufe vor. Im Editor bleibt der bewährte Weg (Prüfung, Version, Freigabe) unverändert, der Assistent
+    ist nur ein weiterer Weg, den Inhalt des Editors zu füllen. Datenstufe 0 reicht zum Gestalten und hält Personendaten
+    vom Anbieter fern. *Folge:* Neue Klassen `ProcessFormAssistant`, `ProcessFormProfile`, `DraftParamsTool`,
+    `FormDraftSelectTool`, Trait `AssistsProcessDefinition`; `RunProposal` prüft im Modus Gestalten wie das Formular.
+    Plugin-API unverändert 1.19.

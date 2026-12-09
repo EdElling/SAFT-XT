@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Ai\Tools;
 
 use App\Ai\Agent\AgentContext;
+use App\Ai\Agent\AgentMode;
 use App\Ai\AiConfig;
 use App\Ai\Proposals\RunProposal;
 use App\Commands\ModelView;
@@ -34,6 +35,12 @@ final class ProposeProcessTool extends DraftTool
     public function name(): string
     {
         return self::NAME;
+    }
+
+    /** Nur Assistent · Daten: Im Formular-Assistenten (B-233) übernimmt die Person den Entwurf, es läuft nichts. */
+    public function modes(): array
+    {
+        return [AgentMode::Data];
     }
 
     public function description(): string

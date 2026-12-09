@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Ai\Tools;
 
 use App\Ai\Agent\AgentContext;
+use App\Ai\Agent\AgentMode;
 use App\Ai\AiConfig;
 use App\Ai\Proposals\RunProposal;
 use App\Commands\CommandContext;
@@ -34,6 +35,12 @@ final class DraftSelectTool extends DraftTool
     public function name(): string
     {
         return 'draft_select';
+    }
+
+    /** Im Formular-Assistenten gilt FormDraftSelectTool (ohne Auswahlkarte und Zahlen). */
+    public function modes(): array
+    {
+        return [AgentMode::Data];
     }
 
     public function description(): string

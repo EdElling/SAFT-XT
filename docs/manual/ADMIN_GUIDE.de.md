@@ -1474,7 +1474,7 @@ sehen*) zeigt Fehler, Ort und Ablauf. Das Dashboard-Widget **Geplante Aufgaben**
 SAFT hat Assistenten, die Beschreibungen in eigenen Worten umsetzen. Sie schlagen nur vor: Das Ergebnis
 landet im Editor bzw. Formular, wird dort geprüft und erst mit **Speichern** bzw. **Erstellen** wirksam.
 
-Die Assistenten für Auswertungen, Tabellen und Dokumentvorlagen arbeiten in einem **Fenster rechts neben dem Editor**,
+Die Assistenten für Auswertungen, Tabellen, Dokumentvorlagen und Läufe arbeiten in einem **Fenster rechts neben dem Editor**,
 das der Knopf **Assistent** in der Kopfzeile der Seite öffnet und schliesst; beim Anlegen ist es offen. Der Editor
 bleibt daneben bedienbar, auf schmalen Bildschirmen liegt das Fenster darüber. Es zeigt das Gespräch als Verlauf mit
 Anfragen, Rückfragen und übernommenen Vorschlägen. Eine Rückfrage bestätigt **Ja, so machen** oder **Antworten** bei
@@ -1487,6 +1487,7 @@ dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen
 | **Auswertungen** | Auswertungs-Editor, Knopf **Assistent** („Auswertung beschreiben“) | KI-Assistent: Auswertungen | Grundtabelle, Zeilen, Spalten, Werte, Filter, Sortierung, Anzahl Zeilen und Darstellung wählen; berechnete Werte und Spalten sowie Kennzahlen aus Werten mit Formeln bilden; in Listen eine berechnete Spalte filtern (z. B. Tage überfällig grösser als 0, Zahlungsziel bis heute); Rückfragen stellen; einen Vorschlag auf Zuruf ändern |
 | **Tabellen** | Table-Designer, Knopf **Assistent**: beim Anlegen „Tabelle beschreiben“, bei bestehenden Tabellen „Mit KI anpassen“ | KI-Assistent: Table-Designer | Neue Tabelle mit App (im Text genannt, sonst die gewählte; ist beides offen, fragt er nach), Menügruppe dieser App, Symbol, Feldern, Typen (auch Dateifelder mit Arten, Grösse und Anzahl), Auswahloptionen, Verknüpfungen zu bestehenden Tabellen, berechneten Feldern mit Formel (im selben Datensatz, z. B. `round(menge * preis, 2)`), Feldregeln (Minimum/Maximum, Länge, E-Mail, URL) und Bezeichnungen in allen vier Sprachen. Bei bestehenden Tabellen im Gespräch (Rückfragen und Hinweise erscheinen im Verlauf, ein weiterer Wunsch verfeinert den Vorschlag, **Übernehmen** am Vorschlag führt ihn aus; ein noch nicht übernommener Vorschlag bleibt auch nach dem Neuladen übernehmbar): neue Felder – auch berechnete mit Bedingungen und Summen über Kind-Tabellen, z. B. „Anzahl Positionen über 2 Stück“ = `sum(positionen.menge > 2)`, und mit Ergebnis *Datum* bzw. *Datum und Uhrzeit*, z. B. „Fällig am“ = `add_days(rechnungsdatum, 30)`, „Erste Lektion“ = `min(lektionen.datum)` oder „Kursdauer in Tagen“ = `days_between(beginn, ende) + 1` (in der Vorschau „Berechnet, Datum“; `today()` und `now()` schlägt er für berechnete Felder nicht vor, „überfällig“ gehört in eine Auswertung); jede Formel wird vor dem Vorschlag wie von Hand geprüft, auch ob sie zur Ergebnisart passt –, auf Wunsch ein anderes Symbol, Bezeichnungen, Pflicht/eindeutig/durchsuchbar/sortierbar, weitere Auswahloptionen, Anzeigefelder von Verknüpfungen, Feldregeln setzen oder entfernen und neue Tabellenregeln (z. B. „Lieferdatum nicht vor Bestelldatum“). Eine Regel auf dieselben zwei Felder ersetzt die vorhandene; widersprüchliche oder nie erfüllbare Regeln schlägt er nicht vor, sondern erklärt, warum. Typ ändern, umbenennen, löschen, vorhandene Regeln ändern oder entfernen und eigene Regelmeldungen bleiben Handarbeit. **Feldbeschreibungen** schlägt er bei neuen Feldern vor, wo die Bezeichnung nicht für sich spricht, und ergänzt oder ändert sie auf Wunsch bei bestehenden („Beschreibe die Felder“) – in der Sprache, in der Sie schreiben; die übrigen Sprachen zeigen diesen Text, bis Sie sie von Hand nachtragen |
 | **Dokumentvorlagen** | Dokumentvorlage anlegen oder bearbeiten, Knopf **Assistent** („Vorlage beschreiben“) | KI-Assistent: Dokumente (App-Recht) | Empfänger, Inhalt (HTML mit Platzhaltern) und Dateiname schreiben bzw. auf Zuruf ändern, beim Anlegen auch den Namen; nutzt nur Felder der Grundtabelle, ihrer Verknüpfungen und Kind-Tabellen und rechnet nie selbst (Summen kommen aus berechneten Feldern); Rückfragen stellen. Nie das Briefpapier (siehe [Kapitel 16](#16-dokumente)) |
+| **Läufe** | Lauf erstellen, neuer persönlicher Lauf und Lauf bearbeiten, Knopf **Assistent** | KI-Assistent: Läufe (App-Recht) | Baut oder ändert den ganzen Lauf im Editor Schritt für Schritt (Auswahl, Schritte je Treffer, Entscheidungen, Vorschau, Parameter), prüft ihn nach jedem Schritt und macht einen Probelauf ohne Wirkung; die Person übernimmt ihn ins Formular und speichert ihn dort. Sieht keine Anzahlen und keine Werte ([Kapitel 17](#assistent-für-läufe)) |
 | **Hilfe** | Knopf **?** in der Kopfzeile; **Dokumentation** › Reiter **KI-Assistent** | KI-Assistent: Hilfe | Beantwortet Fragen zur Bedienung aus den Handbüchern, die die Person sehen darf, mit Verweisen auf die Abschnitte; schlägt nichts vor und ändert nichts |
 | **Assistent · Daten** | Knopf **?** in der Kopfzeile, Reiter **Assistent · Daten** | KI-Assistent: Daten bearbeiten (App-Recht) | Beantwortet Fragen zu den Daten der aktuellen App aus Datenmodell und Menü, prüft Bedingungen und Formeln, zählt Datensätze und ermittelt Kennzahlen, zeigt Zahlen als Karten mit Link in die gefilterte Datenansicht, gibt Anleitungen mit Links auf die Seiten; schlägt Läufe vor, die erst nach der Freigabe durch die Person etwas ändern ([Kapitel 17](#läufe-des-assistenten)); Datensätze sieht nur die Person (Abschnitt *Assistent · Daten* unten) |
 
@@ -1499,7 +1500,7 @@ dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen
 
    | Einstellung | Bedeutung |
    |---|---|
-   | **KI-Assistent einschalten** | Hauptschalter für die Assistenten für Auswertungen, Tabellen und Dokumentvorlagen und den Assistenten · Daten |
+   | **KI-Assistent einschalten** | Hauptschalter für die Assistenten für Auswertungen, Tabellen, Dokumentvorlagen und Läufe und den Assistenten · Daten |
    | **Anbieter, Modell** | Anthropic, Amazon Bedrock oder Google Vertex AI; Modell-ID, z. B. `claude-opus-5-5` (bei Bedrock mit Präfix `anthropic.`). Ohne Eintrag gilt die `.env` |
    | **Denktiefe** | Niedrig, Mittel (Vorgabe), Hoch – höher ist gründlicher, aber langsamer und teurer |
    | **API-Schlüssel** | Wird verschlüsselt gespeichert und nie wieder angezeigt; leer lassen behält ihn, „Gespeicherten Schlüssel löschen“ entfernt ihn. Im Änderungsprotokoll erscheint er maskiert |
@@ -1510,13 +1511,15 @@ dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen
    | **Hilfe-Assistent kennt das Datenmodell** | Schickt zusätzlich die Tabellen und Felder mit, die die Person sehen darf (für Fragen wie „Wo erfasse ich Lieferanten?“); Vorgabe aus |
    | **Schwelle für kleine Anzahlen** (Bereich *Assistent · Daten*) | Bei personenbezogenen Tabellen sieht das KI-Modell Anzahlen von 1 bis unter diesem Wert nur als „weniger als …“ und keine kleinsten oder grössten Werte; Vorgabe 5, 0 = aus (siehe [Assistent · Daten](#assistent--daten)) |
    | **Token-Budget je Gespräch** | Höchstens so viele Tokens (Eingabe und Ausgabe) je Sitzung des Assistenten · Daten; danach beginnt die Person eine neue Sitzung. Vorgabe 200 000, 0 = ohne Grenze |
-   | **Modell je Assistent** | Eigenes Modell für Hilfe, Auswertungen, Tabellen, Dokumentvorlagen, App-Designer oder Assistent · Daten; leer = das Modell oben. Ein schlankes Modell genügt oft für Hilfe, Auswertungen und Vorlagen |
+   | **Modell je Assistent** | Eigenes Modell für Hilfe, Auswertungen, Tabellen, Dokumentvorlagen, App-Designer, Assistent · Daten oder Läufe; leer = das Modell oben. Ein schlankes Modell genügt oft für Hilfe, Auswertungen und Vorlagen |
 
 3. **Verbindung testen** prüft Schlüssel und Modell über die kostenlose Modell-Abfrage des Anbieters, ohne zu speichern.
 4. **Rechte vergeben:** *KI-Assistent: Auswertungen*, *KI-Assistent: Table-Designer* bzw. *KI-Assistent:
    Dokumente* (je App) an die gewünschten Rollen.
    Für den Hilfe-Assistenten: *KI-Assistent: Hilfe*. Für den Assistenten · Daten: *KI-Assistent: Daten bearbeiten*
    über eine Rolle der App (oder ein Profil für alle Apps).
+   Für den Assistenten der Läufe: *KI-Assistent: Läufe* (je App), zusätzlich zu *Prozesse: verwalten* bzw. *Prozesse:
+   eigene Automatisierungen*.
 5. **Limit je Person** (optional): unter **Benutzer** im Feld **KI-Anfragen pro Tag** – leer = Standard, 0 = gesperrt.
    Das Limit gilt gemeinsam für alle Assistenten.
 
@@ -1527,6 +1530,10 @@ dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen
   technische Namen, Typen, Verknüpfungen; Werte von Auswahlfeldern nur mit der Einstellung oben), beim
   Tabellen-Assistenten der Aufbau der Tabellen des Table-Designers (beim Anlegen aller Apps, je mit ihrer App, dazu die
   Apps, ihre Menügruppen und die Namen der verfügbaren Symbole; beim Anpassen nur die App der Tabelle).
+- **Assistent für Läufe:** die Anfrage, die letzten Gesprächsrunden, der Lauf im Editor (Definition ohne Datensätze),
+  die Tabellen und Felder, die die Person sehen darf (Werte von Auswahlfeldern nur mit der Einstellung oben), sowie
+  Prüfergebnisse und Fehlercodes des Probelaufs. Keine Datensätze und keine Anzahlen: Die Zahlen unter der Antwort
+  zeigt SAFT nur der Person.
 - **Hilfe-Assistent:** die Frage, die letzten sechs Nachrichten der Unterhaltung, Titel und Adresse der Seite, auf
   der die Person gerade ist, und die Handbücher, die sie in der Online-Hilfe sieht (Anwenderhandbuch, Häufige Fragen,
   mit einem Administrationsrecht das Administratorhandbuch), ihre **eigenen Rollen und Rechte** (damit der Assistent
@@ -2592,6 +2599,31 @@ Definition in der Liste der Läufe: Er ist eine einzelne Instanz, die ihre Defin
   übersprungen. Der persönliche Lauf nennt im Abschnitt **„Herkunft und Antrag“** den Lauf des Assistenten, das
   Änderungsprotokoll hält es als `saved_from` fest.
 
+### Assistent für Läufe
+
+Mit dem App-Recht **KI-Assistent: Läufe** öffnet der Knopf **Assistent** auf den Seiten eines Laufs (erstellen,
+persönlich erstellen, bearbeiten) ein Fenster neben dem Formular
+([Anwenderhandbuch 4.16](USER_GUIDE.de.md#416-läufe-mit-dem-assistenten-bauen-und-ändern)). Dazu braucht die Person das
+Recht der Seite – **Prozesse: verwalten** für Läufe für alle, **Prozesse: eigene Automatisierungen** für persönliche –
+sowie den Hauptschalter und einen eingerichteten Anbieter ([Kapitel 13](#13-ki-funktionen)). Einen persönlichen Lauf
+ändert nur seine Eigentümerin; andere sehen den Knopf dort nicht.
+
+- **Entwurf:** Der Assistent arbeitet am ganzen Lauf, wie er im Editor steht (auch nach Änderungen von Hand), und ändert
+  Blöcke über ihre Kennung an jeder Stelle: Auswahl, Schritte in „Je Treffer“, Zweige einer Entscheidung, Vorschau und
+  Parameter aller Arten. Nach jedem Schritt prüft SAFT wie auf der Seite: persönlich mit Grenze und Mitteilungen nur an
+  die Person, für alle mit der aus den Schritten abgeleiteten Wirkung.
+- **Probelauf:** wie bei den Läufen des Assistenten über höchstens 20 Treffer, zurückgerollt, mit den Vorgaben der
+  Parameter. Braucht ein Parameter einen Wert aus dem Startdialog (etwa „Datensatz“), entfällt er.
+- **Datenstufe 0:** Das Modell sieht Tabellen, Felder, Formeln, den Lauf und Fehlercodes, aber keine Anzahlen und keine
+  Werte. Die Zahlen (Treffer jetzt, Probelauf) zeigt SAFT nur der Person unter der Antwort.
+- **Übernehmen:** setzt die Definition in den Editor, bei Läufen für alle mit `effect` gleich der abgeleiteten Wirkung,
+  bei persönlichen ohne `effect` und mit der Grenze aus dem Editor. Gespeichert, gestartet oder freigegeben wird dabei
+  nichts; eine neue Version eines Laufs für alle braucht die Freigabe wie jede andere
+  ([Versionen und Freigabe](#versionen-und-freigabe)).
+- **Gespräch:** eine Sitzung im Modus Gestalten je Person und Lauf, in der App des Laufs; jede Runde läuft als Arbeit
+  „Assistent antwortet“. Sie erscheint in keiner Sitzungsliste und wird mit den Hilfe-Unterhaltungen aufgeräumt.
+- **Modell:** eigener Eintrag „Läufe“ unter **Modell je Assistent** ([Einrichten](#einrichten)).
+
 ### Anträge für alle
 
 Die Eigentümerin eines persönlichen Laufs kann beantragen, dass er für alle gilt
@@ -2677,6 +2709,7 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | Dokumente: erzeugen | Dokumente aus Vorlagen erstellen und herunterladen (App-Recht, dazu Leserecht auf die Tabelle; Ablegen im Dateifeld braucht zusätzlich das Bearbeiten-Recht, erstellte Dokumente entfernen das Lösch-Recht) |
 | Prozesse: verwalten | Läufe einer App anlegen, ändern, freigeben, löschen, starten und alle ihre Instanzen steuern (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung)) |
 | Prozesse: eigene Automatisierungen | persönliche Läufe in der App anlegen, starten, planen und zurücknehmen; sie laufen mit den eigenen Rechten (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung)) |
+| KI-Assistent: Läufe | Assistent auf den Seiten eines Laufs (App-Recht, zusätzlich zu *Prozesse: verwalten* bzw. *Prozesse: eigene Automatisierungen*; siehe [Assistent für Läufe](#assistent-für-läufe)) |
 | Lauf starten: <Name> | diesen Lauf starten und die eigenen Instanzen steuern (App-Recht, entsteht mit dem Lauf) |
 | Menüs: anzeigen / anlegen / bearbeiten / löschen | den Menübaum pflegen (Gruppen, Einträge, Reihenfolge, Rechte der Einträge) |
 | Apps: anzeigen | Seite „Apps“ und Datenmodell je App öffnen |

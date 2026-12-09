@@ -61,7 +61,8 @@ final readonly class ValidateTool implements AgentTool
 
     public function modes(): array
     {
-        return [AgentMode::Data];
+        // Auch im Formular-Assistenten der Läufe (B-233): Tabellen, Felder und Formeln sind Stufe 0.
+        return [AgentMode::Data, AgentMode::Design];
     }
 
     public function available(AgentContext $context): bool

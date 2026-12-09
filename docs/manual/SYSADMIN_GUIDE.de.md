@@ -107,6 +107,9 @@ Hinweise:
   aus einem Lauf des Assistenten) und die Spalten des Antrags „für alle“: `request_status`, `request_version`,
   `request_note`, `requested_at`, `request_reply`, `request_decided_by`, `request_decided_at` und
   `request_result_id`. Fremdschlüssel werden beim Löschen auf leer gesetzt. Neue `.env`-Variablen gibt es nicht.
+- **Assistent für Läufe (ab 0.17):** Migration 137 legt das Recht `processes.assistant` an (**KI-Assistent: Läufe**,
+  je App in den Rollen zu vergeben). Jede Frage ist eine Arbeit „Assistent antwortet“ wie im Assistenten · Daten;
+  Modell und Verbrauch laufen unter dem Zweck „Läufe“. Neue `.env`-Variablen gibt es nicht.
 - **Dokumente (PDF):** SAFT erzeugt PDFs mit der Bibliothek tc-lib-pdf (reines PHP, ohne externe Programme). Für
   Logos als PNG oder GIF braucht PHP die Erweiterung `gd`. Briefpapier, Logos und Hausschriften liegen unter
   `storage/app/private/documents` und sind im ZIP von `db:backup` enthalten. Umgewandelte Schriften und verkleinerte Logos legt SAFT unter `storage/framework/cache/pdf-fonts` bzw.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Ai\Agent;
 
+use App\Ai\AiPurpose;
 use App\Commands\DataLevel;
 
 /**
@@ -18,4 +19,7 @@ interface AgentProfile
     public function system(AgentContext $context): array;
 
     public function maxDataLevel(AgentContext $context): DataLevel;
+
+    /** Zweck für die Wahl des Modells (B-128): eigener Eintrag des Assistenten, sonst der des Modus. */
+    public function purpose(): AiPurpose;
 }

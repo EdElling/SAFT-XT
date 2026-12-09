@@ -23,6 +23,9 @@ use App\Processes\ProcessValidator;
  * (AI_AGENTS.md §13.5). Der Entwurf steht in `assistant_sessions.draft`: eine Auswahl (Block `select` „auswahl“) und ein
  * Block `foreach` („je_treffer“), dessen Schritte das Modell einzeln setzt. Vorgeschlagen wird über
  * ProcessService::propose(): eine Instanz im Zustand „vorgeschlagen“, die die Person freigibt.
+ *
+ * Im Formular-Assistenten der Läufe (B-233, Modus Gestalten) ist der Entwurf der ganze Lauf aus dem Editor in jeder Form;
+ * die Werkzeuge ändern Blöcke über ihre Kennung an jeder Stelle, „Übernehmen“ setzt ihn als formDocument() in den Editor.
  */
 final readonly class RunProposal implements ProposalType
 {
@@ -72,6 +75,11 @@ final readonly class RunProposal implements ProposalType
     /** Prüfergebnis mit Pfad und Code je Fehler (für die Werkzeuge des Entwurfs). */
     public function check(array $definition, AgentContext $context): ProcessValidation
     {
+        // Formular-Assistent (B-233): geprüft wie auf der Seite; Assistent · Daten: als Vorschlag (Nr. 65).
+        if ($context->mode === AgentMode::Design) {
+            return $this->formCheck($definition, (int) $context->appId, $context->personal());
+        }
+
         return $this->validator->validate($definition, (int) $context->appId, proposal: true);
     }
 
@@ -117,15 +125,27 @@ final readonly class RunProposal implements ProposalType
 
     /**
      * Entwurf speichern; $bindings (Parameter => Verweis „r1“ einer Auswahlkarte, Nr. 53) ersetzt die bisherigen, null
-     * behält sie. Die Definition selbst enthält nie einen Schlüssel.
+     * behält sie. Die Definition selbst enthält nie einen Schlüssel. Weitere Angaben des Entwurfs (Probelauf, Stand des
+     * Editors im Formular-Assistenten, B-233) bleiben; $extra ergänzt oder ersetzt sie.
      *
      * @param  array<string, mixed>  $definition
      * @param  array<string, string>|null  $bindings
+     * @param  array<string, mixed>  $extra
      */
-    public static function store(AssistantSession $session, array $definition, ?array $bindings = null): void
+    public static function store(AssistantSession $session, array $definition, ?array $bindings = null, array $extra = []): void
     {
         $bindings ??= self::bindings($session);
-        $session->forceFill(['draft' => ['type' => self::KEY, 'definition' => $definition, 'bindings' => $bindings]])->saveQuietly();
+        $draft = (array) ($session->draft ?? []);
+        $keep = ($draft['type'] ?? null) === self::KEY ? array_diff_key($draft, array_flip(['type', 'definition', 'bindings'])) : [];
+        $session->forceFill(['draft' => [...$keep, ...$extra, 'type' => self::KEY, 'definition' => $definition, 'bindings' => $bindings]])->saveQuietly();
+    }
+
+    /** Weitere Angabe des Entwurfs (z. B. `trial`, `editor`, `applied`); null, wenn es keinen Entwurf gibt. */
+    public static function meta(?AssistantSession $session, string $key): mixed
+    {
+        $draft = (array) ($session->draft ?? []);
+
+        return ($draft['type'] ?? null) === self::KEY ? ($draft[$key] ?? null) : null;
     }
 
     /** @return array<string, string> Parameter => Verweis des Entwurfs */
@@ -148,21 +168,41 @@ final readonly class RunProposal implements ProposalType
         return array_map(static fn (string $ref): int|string => RecordReference::resolve($context, $ref)['key'], self::bindings($context->session()));
     }
 
+    /** Fingerabdruck einer Definition, um Stände zu vergleichen (Editor, übernommen, Probelauf). */
+    public static function hash(array $definition): string
+    {
+        return md5((string) json_encode(self::sorted($definition), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
     /**
-     * Auswahl setzen: Name, Beschreibung, Tabelle, Bedingung, Sortierung und Verhalten bei Fehlern. Die Schritte je Treffer
-     * bleiben, solange die Tabelle dieselbe ist.
+     * Auswahl setzen: Name, Beschreibung, Tabelle, Bedingung, Sortierung und Verhalten bei Fehlern. Gibt es schon eine
+     * Auswahl, ändert sich nur sie und der Block „Je Treffer“ über ihren Treffern; alles andere des Laufs bleibt (B-233).
+     * Die Schritte je Treffer bleiben, solange die Tabelle dieselbe ist. Ohne Auswahl entsteht das Gerüst aus Auswahl und
+     * „Je Treffer“.
      *
      * @param  array<string, mixed>  $current  bisheriger Entwurf
      * @param  array<string, mixed>  $input  Eingabe von `draft_select`
-     * @param  list<array<string, mixed>>  $params  Parameter „Datensatz“ (Art, Tabelle, Pflicht) aus den Auswahlkarten
+     * @param  list<array<string, mixed>>|null  $params  Parameter „Datensatz“ aus den Auswahlkarten; null lässt die
+     *                                                   Parameter unverändert (Formular-Assistent, `draft_params`)
      * @return array<string, mixed>
      */
-    public static function withSelection(array $current, array $input, array $params = []): array
+    public static function withSelection(array $current, array $input, ?array $params = []): array
     {
         $locale = app()->getLocale();
-        $previous = (array) ($current['steps'][0] ?? []);
-        $do = ($previous['table'] ?? null) === $input['table'] ? (array) (($current['steps'][1] ?? [])['do'] ?? []) : [];
-        $select = ['id' => self::SELECT_ID, 'block' => ProcessFormat::SELECT, 'table' => (string) $input['table'], 'as' => self::HITS];
+        $steps = array_values(array_filter((array) ($current['steps'] ?? []), 'is_array'));
+        $at = null;
+
+        foreach ($steps as $i => $block) {
+            if (($block['block'] ?? null) === ProcessFormat::SELECT) {
+                $at = $i;
+                break;
+            }
+        }
+
+        $previous = $at === null ? [] : $steps[$at];
+        $sameTable = ($previous['table'] ?? null) === $input['table'];
+        $select = [...$previous, 'id' => (string) ($previous['id'] ?? self::SELECT_ID), 'block' => ProcessFormat::SELECT, 'table' => (string) $input['table'], 'as' => (string) ($previous['as'] ?? self::HITS)];
+        unset($select['where'], $select['order']);
 
         if (trim((string) ($input['where'] ?? '')) !== '') {
             $select['where'] = trim((string) $input['where']);
@@ -172,29 +212,56 @@ final readonly class RunProposal implements ProposalType
             $select['order'] = array_values((array) $input['order']);
         }
 
-        $definition = [
-            'format' => ProcessFormat::FORMAT,
-            'kind' => ProcessFormat::RUN,
-            'name' => [$locale => (string) $input['name']],
-            'steps' => [
-                $select,
-                ['id' => self::FOREACH_ID, 'block' => ProcessFormat::FOREACH, 'in' => '@'.self::HITS, 'on_error' => (string) ($input['on_error'] ?? 'continue'), 'do' => $do],
-            ],
-        ];
+        if ($at === null) {
+            $steps = [$select, ['id' => self::FOREACH_ID, 'block' => ProcessFormat::FOREACH, 'in' => '@'.$select['as'], 'on_error' => (string) ($input['on_error'] ?? 'continue'), 'do' => []]];
+        } else {
+            $steps[$at] = $select;
+            $loop = null;
 
-        if (trim((string) ($input['description'] ?? '')) !== '') {
-            $definition['description'] = [$locale => trim((string) $input['description'])];
+            foreach ($steps as $i => $block) {
+                if (($block['block'] ?? null) === ProcessFormat::FOREACH && ($block['in'] ?? null) === '@'.$select['as']) {
+                    $loop = $i;
+                    break;
+                }
+            }
+
+            if ($loop === null) {
+                $steps[] = ['id' => self::FOREACH_ID, 'block' => ProcessFormat::FOREACH, 'in' => '@'.$select['as'], 'on_error' => (string) ($input['on_error'] ?? 'continue'), 'do' => []];
+            } else {
+                $steps[$loop]['on_error'] = (string) ($input['on_error'] ?? $steps[$loop]['on_error'] ?? 'continue');
+
+                if (! $sameTable) {
+                    $steps[$loop]['do'] = [];
+                }
+            }
         }
 
-        if ($params !== []) {
-            $definition['params'] = $params;
+        $definition = [...$current, 'format' => ProcessFormat::FORMAT, 'kind' => ProcessFormat::RUN, 'steps' => array_values($steps)];
+
+        if (trim((string) ($input['name'] ?? '')) !== '') {
+            $definition['name'] = [...(is_array($current['name'] ?? null) ? $current['name'] : []), $locale => trim((string) $input['name'])];
+        }
+
+        if (trim((string) ($input['description'] ?? '')) !== '') {
+            $definition['description'] = [...(is_array($current['description'] ?? null) ? $current['description'] : []), $locale => trim((string) $input['description'])];
+        }
+
+        if ($params !== null) {
+            unset($definition['params']);
+
+            if ($params !== []) {
+                $definition['params'] = $params;
+            }
         }
 
         return $definition;
     }
 
     /**
-     * Einen Schritt je Treffer hinzufügen (am Ende oder vor `before`), ersetzen oder entfernen, jeweils über die Kennung.
+     * Einen Block hinzufügen (am Ende oder vor `before`), ersetzen oder entfernen, jeweils über die Kennung. Ersetzen und
+     * Entfernen finden den Block überall im Lauf; Hinzufügen geht in `parent`: einen Block „Je Treffer“ (`do`), eine
+     * Entscheidung (`then` bzw. mit `branch` `else`) oder `top` (oberste Ebene). Ohne `parent` in den ersten Block „Je
+     * Treffer“, wie im Entwurf des Assistenten · Daten.
      *
      * @param  array<string, mixed>  $definition
      * @param  array<string, mixed>  $input  Eingabe von `draft_step`
@@ -204,47 +271,184 @@ final readonly class RunProposal implements ProposalType
      */
     public static function withStep(array $definition, array $input): array
     {
-        if (! isset($definition['steps'][1]) || ($definition['steps'][1]['block'] ?? null) !== ProcessFormat::FOREACH) {
-            throw new BusinessRuleException('Set the selection with draft_select first.', 'assistant.draft_missing');
-        }
-
-        $do = array_values((array) ($definition['steps'][1]['do'] ?? []));
         $id = (string) $input['id'];
-        $index = array_search($id, array_map(static fn (mixed $block): ?string => is_array($block) ? ($block['id'] ?? null) : null, $do), true);
+        $all = self::blocksWithPaths((array) ($definition['steps'] ?? []), ['steps']);
+        $found = collect($all)->first(static fn (array $entry): bool => ($entry['block']['id'] ?? null) === $id);
         $block = isset($input['block']) ? [...(array) $input['block'], 'id' => $id] : null;
 
-        switch ($input['action']) {
-            case 'remove':
-            case 'replace':
-                if ($index === false) {
-                    throw new BusinessRuleException("There is no step \"{$id}\".", 'assistant.step_unknown');
-                }
+        if (in_array($input['action'], ['remove', 'replace'], true)) {
+            if ($found === null) {
+                throw new BusinessRuleException("There is no step \"{$id}\".", 'assistant.step_unknown');
+            }
 
-                if ($input['action'] === 'remove') {
-                    array_splice($do, $index, 1);
-                } else {
-                    $do[$index] = $block ?? throw new BusinessRuleException('"block" is missing.', 'assistant.block_missing');
-                }
+            $list = array_values((array) data_get($definition, array_slice($found['path'], 0, -1)));
+            $index = (int) end($found['path']);
 
-                break;
+            if ($input['action'] === 'remove') {
+                array_splice($list, $index, 1);
+            } else {
+                $list[$index] = $block ?? throw new BusinessRuleException('"block" is missing.', 'assistant.block_missing');
+            }
 
-            default:
-                if ($index !== false) {
-                    throw new BusinessRuleException("The step \"{$id}\" exists already; use replace.", 'assistant.step_exists');
-                }
+            data_set($definition, array_slice($found['path'], 0, -1), $list);
 
-                $block ?? throw new BusinessRuleException('"block" is missing.', 'assistant.block_missing');
-                $before = isset($input['before']) ? array_search((string) $input['before'], array_column($do, 'id'), true) : false;
-
-                if ($before === false) {
-                    $do[] = $block;
-                } else {
-                    array_splice($do, $before, 0, [$block]);
-                }
+            return $definition;
         }
 
-        $definition['steps'][1]['do'] = $do;
+        if ($found !== null) {
+            throw new BusinessRuleException("The step \"{$id}\" exists already; use replace.", 'assistant.step_exists');
+        }
+
+        $block ?? throw new BusinessRuleException('"block" is missing.', 'assistant.block_missing');
+        $container = self::container($all, $input);
+        $list = array_values((array) (data_get($definition, $container) ?? []));
+        $before = isset($input['before']) ? array_search((string) $input['before'], array_map(static fn (mixed $b): ?string => is_array($b) ? ($b['id'] ?? null) : null, $list), true) : false;
+
+        if ($before === false) {
+            $list[] = $block;
+        } else {
+            array_splice($list, $before, 0, [$block]);
+        }
+
+        data_set($definition, $container, $list);
 
         return $definition;
+    }
+
+    /**
+     * Gliederung des Laufs für das Modell: je Block Kennung, Art und wo er steht (`top`, `<id>` bzw. `<id>.else`).
+     *
+     * @param  array<string, mixed>  $definition
+     * @return list<array{id: string, block: string, in: string}>
+     */
+    public static function outline(array $definition): array
+    {
+        $outline = [];
+
+        foreach (self::blocksWithPaths((array) ($definition['steps'] ?? []), ['steps']) as $entry) {
+            $parent = array_slice($entry['path'], 0, -1);
+            $in = 'top';
+
+            if (count($parent) > 1) {
+                $owner = (array) data_get($definition, array_slice($parent, 0, -1));
+                $in = (string) ($owner['id'] ?? '?').(end($parent) === 'else' ? '.else' : '');
+            }
+
+            $outline[] = ['id' => (string) ($entry['block']['id'] ?? ''), 'block' => (string) ($entry['block']['block'] ?? ''), 'in' => $in];
+        }
+
+        return $outline;
+    }
+
+    /**
+     * Der Entwurf, wie er in den Editor des Formulars kommt (B-233): ohne Name und Beschreibung (die stehen in den Feldern
+     * des Formulars); ein persönlicher Lauf ohne Wirkung, ein Lauf für alle mit der abgeleiteten Wirkung (Nr. 49), die
+     * die Freigabe bestätigt.
+     *
+     * @param  array<string, mixed>  $definition
+     * @return array<string, mixed>
+     */
+    public function formDocument(array $definition, int $appId, bool $personal): array
+    {
+        unset($definition['name'], $definition['description']);
+
+        if ($personal) {
+            unset($definition['effect']);
+
+            return $definition;
+        }
+
+        $derived = $this->validator->validate([...$definition, 'effect' => []], $appId)->derivedEffect()->toArray();
+        $definition['effect'] = array_map(static fn (array $entry): array => array_filter($entry, static fn (mixed $v): bool => $v !== null), $derived);
+
+        return $definition;
+    }
+
+    /** Prüfung im Formular-Assistenten: wie die Seite den Lauf prüft (persönlich bzw. für alle mit abgeleiteter Wirkung). */
+    public function formCheck(array $definition, int $appId, bool $personal): ProcessValidation
+    {
+        return $this->validator->validate($this->formDocument($definition, $appId, $personal), $appId, $personal);
+    }
+
+    /**
+     * Stelle, an der `draft_step` einen neuen Block einfügt.
+     *
+     * @param  list<array{path: list<int|string>, block: array<string, mixed>}>  $all
+     * @param  array<string, mixed>  $input
+     * @return list<int|string>
+     *
+     * @throws BusinessRuleException
+     */
+    private static function container(array $all, array $input): array
+    {
+        $parent = isset($input['parent']) ? (string) $input['parent'] : null;
+
+        if ($parent === 'top') {
+            return ['steps'];
+        }
+
+        $owner = $parent === null
+            ? collect($all)->first(static fn (array $entry): bool => ($entry['block']['block'] ?? null) === ProcessFormat::FOREACH)
+            : collect($all)->first(static fn (array $entry): bool => ($entry['block']['id'] ?? null) === $parent);
+
+        if ($owner === null) {
+            throw $parent === null
+                ? new BusinessRuleException('Set the selection with draft_select first.', 'assistant.draft_missing')
+                : new BusinessRuleException('There is no block "'.$parent.'" to add to.', 'assistant.parent_unknown');
+        }
+
+        return match ($owner['block']['block'] ?? null) {
+            ProcessFormat::FOREACH => [...$owner['path'], 'do'],
+            ProcessFormat::IF => [...$owner['path'], ($input['branch'] ?? 'then') === 'else' ? 'else' : 'then'],
+            default => throw new BusinessRuleException('Blocks can only be added to a foreach block, an if block or "top".', 'assistant.parent_invalid'),
+        };
+    }
+
+    /**
+     * Alle Blöcke mit ihrem Pfad im Lauf, auch in „Je Treffer“ und in den Zweigen einer Entscheidung.
+     *
+     * @param  array<mixed>  $blocks
+     * @param  list<int|string>  $prefix
+     * @return list<array{path: list<int|string>, block: array<string, mixed>}>
+     */
+    private static function blocksWithPaths(array $blocks, array $prefix): array
+    {
+        $all = [];
+
+        foreach (array_values($blocks) as $i => $block) {
+            if (! is_array($block)) {
+                continue;
+            }
+
+            $path = [...$prefix, $i];
+            $all[] = ['path' => $path, 'block' => $block];
+            $children = match ($block['block'] ?? null) {
+                ProcessFormat::FOREACH => ['do'],
+                ProcessFormat::IF => ['then', 'else'],
+                default => [],
+            };
+
+            foreach ($children as $key) {
+                if (is_array($block[$key] ?? null)) {
+                    $all = [...$all, ...self::blocksWithPaths($block[$key], [...$path, $key])];
+                }
+            }
+        }
+
+        return $all;
+    }
+
+    /** Schlüssel von Objekten sortiert, Listen in ihrer Reihenfolge (für den Fingerabdruck). */
+    private static function sorted(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        if (! array_is_list($value)) {
+            ksort($value);
+        }
+
+        return array_map(self::sorted(...), $value);
     }
 }

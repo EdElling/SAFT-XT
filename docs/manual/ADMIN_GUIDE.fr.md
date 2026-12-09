@@ -1537,7 +1537,7 @@ SAFT a des assistants qui transforment des descriptions formulées avec vos prop
 proposer : le résultat arrive dans l’éditeur ou le formulaire, y est contrôlé et ne prend effet qu’avec
 **Sauvegarder** ou **Créer**.
 
-Les assistants pour les rapports, les tables et les modèles de documents travaillent dans un **panneau à droite de
+Les assistants pour les rapports, les tables, les modèles de documents et les traitements travaillent dans un **panneau à droite de
 l’éditeur**, que le bouton **Assistant** dans l’en-tête de la page ouvre et ferme ; à la création, il est ouvert.
 L’éditeur reste utilisable à côté ; sur les écrans étroits, le panneau le recouvre. Il affiche la conversation sous
 forme d’historique avec les demandes, les questions et les propositions appliquées. **Oui, faites-le** ou **Répondre**
@@ -1551,6 +1551,7 @@ l’assistant » supprime les anciennes conversations.
 | **Rapports** | éditeur de rapports, bouton **Assistant** (« Décrire le rapport ») | Assistant IA : Rapports | choisir la table de base, les lignes, colonnes, valeurs, filtres, le tri, le nombre de lignes et l’affichage ; créer des valeurs et colonnes calculées ainsi que des indicateurs à partir des valeurs avec des formules ; filtrer une colonne calculée dans les listes (p. ex. jours de retard supérieurs à 0, échéance de paiement jusqu’à aujourd’hui) ; poser des questions ; modifier une proposition sur demande |
 | **Tables** | Concepteur de tables, bouton **Assistant** : « Décrire la table » à la création, « Adapter avec l’IA » pour les tables existantes | Assistant IA : Concepteur de tables | nouvelle table avec app (nommée dans le texte, sinon celle choisie ; si les deux manquent, il demande), groupe de menu de cette app, icône, champs, types (y compris champs de fichiers avec types, taille et nombre), options de sélection, liaisons vers des tables existantes, champs calculés avec formule (dans le même enregistrement, p. ex. `round(quantite * prix, 2)`), règles de champ (minimum/maximum, longueur, e-mail, URL) et libellés dans les quatre langues. Pour les tables existantes sous forme de conversation (questions et remarques apparaissent dans l’historique, un autre souhait affine la proposition, **Appliquer** sur la proposition l’exécute ; une proposition pas encore appliquée reste applicable après le rechargement) : nouveaux champs – aussi calculés avec conditions et sommes sur les tables enfants, p. ex. « nombre de lignes au-delà de 2 pièces » = `sum(lignes.quantite > 2)`, et avec le résultat *Date* ou *Date et heure*, p. ex. « Échéance » = `add_days(date_facture, 30)`, « Première leçon » = `min(lecons.date)` ou « Durée du cours en jours » = `days_between(debut, fin) + 1` (dans l’aperçu « Calculé, Date » ; il ne propose pas `today()` ni `now()` pour les champs calculés, « en retard » relève d’une analyse) ; chaque formule est vérifiée comme à la main avant d’être proposée, y compris sa concordance avec le type de résultat –, une autre icône sur demande, libellés, obligatoire/unique/recherchable/triable, options de sélection supplémentaires, champs affichés des liaisons, définir ou supprimer des règles de champ et nouvelles règles de table (p. ex. « date de livraison pas avant la date de commande »). Une règle sur les deux mêmes champs remplace l’existante ; les règles contradictoires ou jamais remplissables ne sont pas proposées – l’assistant explique pourquoi. Changer de type, renommer, supprimer, modifier ou supprimer des règles existantes et les messages de règles propres restent manuels. L’assistant propose des **descriptions de champs** pour les nouveaux champs dont le libellé ne parle pas de lui-même, et les ajoute ou les modifie sur demande pour les champs existants (« Décris les champs ») – dans la langue dans laquelle vous écrivez ; les autres langues affichent ce texte jusqu’à ce que vous les complétiez à la main |
 | **Modèles de documents** | Créer ou modifier un modèle de document, bouton **Assistant** (« Décrire le modèle ») | Assistant IA : Documents (droit d’app) | écrit ou, sur demande, modifie destinataire, contenu (HTML avec espaces réservés) et nom de fichier, à la création aussi le nom ; n’utilise que les champs de la table de base, de ses liaisons et tables enfants et ne calcule jamais lui-même (les totaux viennent de champs calculés) ; pose des questions. Jamais le papier à lettres (voir [chapitre 16](#16-documents)) |
+| **Traitements** | créer un traitement, nouveau traitement personnel et modifier un traitement, bouton **Assistant** | Assistant IA : Traitements (droit d’app) | construit ou modifie tout le traitement dans l’éditeur étape par étape (sélection, étapes par résultat, décisions, aperçu, paramètres), le vérifie après chaque étape et fait un essai sans effet ; la personne l’applique au formulaire et l’y enregistre. Ne voit ni nombres ni valeurs ([chapitre 17](#assistant-pour-les-traitements)) |
 | **Aide** | bouton **?** dans l’en-tête ; **Documentation** › onglet **Assistant IA** | Assistant IA : Aide | répond aux questions sur l’utilisation à partir des manuels que la personne peut voir, avec renvois aux sections ; ne propose rien et ne modifie rien |
 | **Assistant · Données** | bouton **?** dans l’en-tête, onglet **Assistant · Données** | Assistant IA : travailler avec les données (droit d’app) | répond aux questions sur les données de l’app actuelle à partir du modèle de données et du menu, vérifie des conditions et des formules, compte des enregistrements et détermine des indicateurs, affiche les nombres sous forme de cartes avec un lien vers la vue de données filtrée, donne des guides avec liens vers les pages ; propose des traitements qui ne modifient quelque chose qu’après l’approbation de la personne ([chapitre 17](#traitements-de-lassistant)) ; seule la personne voit les enregistrements (section *Assistant · Données* ci-dessous) |
 
@@ -1563,7 +1564,7 @@ l’assistant » supprime les anciennes conversations.
 
    | Réglage | Signification |
    |---|---|
-   | **Activer l’assistant IA** | interrupteur principal pour les assistants de rapports, de tables et de modèles de documents et l’assistant de données |
+   | **Activer l’assistant IA** | interrupteur principal pour les assistants de rapports, de tables, de modèles de documents et de traitements et l’assistant de données |
    | **Fournisseur, modèle** | Anthropic, Amazon Bedrock ou Google Vertex AI ; ID du modèle, p. ex. `claude-opus-5-5` (pour Bedrock avec le préfixe `anthropic.`). Sans saisie, le fichier `.env` s’applique |
    | **Profondeur de réflexion** | faible, moyenne (par défaut), élevée – plus élevée est plus approfondie, mais plus lente et plus chère |
    | **Clé API** | enregistrée chiffrée et plus jamais affichée ; la laisser vide la conserve, « Supprimer la clé enregistrée » la retire. Elle apparaît masquée dans le journal des modifications |
@@ -1574,7 +1575,7 @@ l’assistant » supprime les anciennes conversations.
    | **L’assistant d’aide connaît le modèle de données** | transmet en plus les tables et champs que la personne peut voir (pour des questions comme « Où saisir les fournisseurs ? ») ; désactivé par défaut |
    | **Seuil pour les petits nombres** (zone *Assistant · Données*) | pour les tables de données personnelles, le modèle IA ne voit les nombres de 1 jusqu’à cette valeur exclue que comme « moins de … » et aucune valeur minimale ou maximale ; par défaut 5, 0 = désactivé (voir [Assistant · Données](#assistant--données)) |
    | **Budget de jetons par conversation** | au plus autant de tokens (entrée et sortie) par session de l’assistant de données ; ensuite, la personne commence une nouvelle session. Par défaut 200 000, 0 = sans limite |
-   | **Modèle par assistant** | modèle propre pour l’aide, les rapports, les tables, les modèles de documents, le concepteur d’apps ou l’Assistant · Données ; vide = le modèle ci-dessus. Un modèle léger suffit souvent pour l’aide, les rapports et les modèles |
+   | **Modèle par assistant** | modèle propre pour l’aide, les rapports, les tables, les modèles de documents, le concepteur d’apps, l’Assistant · Données ou les traitements ; vide = le modèle ci-dessus. Un modèle léger suffit souvent pour l’aide, les rapports et les modèles |
 
 3. **Tester la connexion** vérifie la clé et le modèle via la requête gratuite des modèles du fournisseur, sans
    enregistrer.
@@ -1582,6 +1583,8 @@ l’assistant » supprime les anciennes conversations.
    *Assistant IA : Documents* (par app) aux rôles souhaités.
    Pour l’assistant d’aide : *Assistant IA : Aide*. Pour l’assistant de données : *Assistant : travailler avec
    les données* via un rôle de l’app (ou un profil pour toutes les apps).
+   Pour l’assistant des traitements : *Assistant IA : Traitements* (par app), en plus de *Processus: gérer* ou
+   *Processus: automatisations personnelles*.
 5. **Limite par personne** (facultatif) : sous **Utilisateurs**, dans le champ **Demandes IA par jour** – vide =
    valeur standard, 0 = bloqué. La limite vaut pour tous les assistants ensemble.
 
@@ -1593,6 +1596,10 @@ l’assistant » supprime les anciennes conversations.
   réglage ci-dessus), pour l’assistant des tables, la structure des tables du Concepteur de tables (à la création, de toutes les
   apps, chacune avec son app, plus les apps, leurs groupes de menu et les noms des icônes disponibles ; à l’adaptation,
   seulement l’app de la table).
+- **Assistant pour les traitements :** la demande, les derniers tours de la conversation, le traitement dans l’éditeur
+  (définition sans enregistrements), les tables et champs que la personne peut voir (valeurs des champs de sélection
+  seulement avec le réglage ci-dessus), ainsi que les résultats de vérification et les codes d’erreur de l’essai. Ni
+  enregistrements ni nombres : SAFT n’affiche les chiffres sous la réponse qu’à la personne.
 - **Assistant d’aide :** la question, les six derniers messages de la conversation, le titre et l’adresse de la page
   où se trouve la personne et les manuels qu’elle voit dans l’aide en ligne (guide utilisateur, questions fréquentes,
   avec un droit d’administration le guide d’administration), ses **propres rôles et droits** (pour que l’assistant puisse
@@ -2699,6 +2706,35 @@ définition, et elle figure sous **Automatisation › Traitements** dans l’ong
   l’assistant dans la section **« Origine et demande »**, et le journal des modifications le consigne comme
   `saved_from`.
 
+### Assistant pour les traitements
+
+Avec le droit d’app **Assistant IA : Traitements**, le bouton **Assistant** sur les pages d’un traitement (créer, créer
+un traitement personnel, modifier) ouvre un panneau à côté du formulaire
+([manuel d’utilisation 4.16](USER_GUIDE.fr.md#416-construire-et-modifier-des-traitements-avec-lassistant)). La personne
+a aussi besoin du droit de la page – **Processus: gérer** pour les traitements pour tous, **Processus: automatisations
+personnelles** pour les traitements personnels – ainsi que de l’interrupteur principal et d’un fournisseur configuré
+([chapitre 13](#13-fonctions-ia)). Seule sa propriétaire modifie un traitement personnel ; les autres n’y voient pas le
+bouton.
+
+- **Brouillon :** L’assistant travaille sur tout le traitement tel qu’il est dans l’éditeur (aussi après des
+  modifications manuelles) et modifie les blocs par leur identifiant à n’importe quel endroit : sélection, étapes dans
+  « pour chaque résultat », branches d’une décision, aperçu et paramètres de tous types. Après chaque étape, SAFT vérifie
+  comme la page : personnel avec limite et notifications seulement à la personne, pour tous avec l’effet déduit des
+  étapes.
+- **Essai :** comme pour les traitements de l’assistant sur au plus 20 résultats, annulé ensuite, avec les valeurs par
+  défaut des paramètres. Si un paramètre a besoin d’une valeur de la boîte de lancement (p. ex. « enregistrement »), il
+  n’y a pas d’essai.
+- **Niveau de données 0 :** Le modèle voit les tables, les champs, les formules, le traitement et les codes d’erreur,
+  mais ni nombres ni valeurs. SAFT n’affiche les chiffres (résultats actuels, essai) qu’à la personne sous la réponse.
+- **Appliquer :** place la définition dans l’éditeur, pour les traitements pour tous avec `effect` égal à l’effet
+  déduit, pour les traitements personnels sans `effect` et avec la limite de l’éditeur. Rien n’est enregistré, lancé ni
+  approuvé ; une nouvelle version d’un traitement pour tous a besoin d’une approbation comme toute autre
+  ([Versions et approbation](#versions-et-approbation)).
+- **Conversation :** une session en mode conception par personne et par traitement, dans l’app du traitement ; chaque
+  tour s’exécute comme le travail « L’assistant répond ». Elle n’apparaît dans aucune liste de sessions et est nettoyée
+  avec les conversations d’aide.
+- **Modèle :** entrée propre « Traitements » sous **Modèle par assistant** ([Configuration](#configuration)).
+
 ### Demandes pour tous
 
 La propriétaire d’un traitement personnel peut demander qu’il s’applique à tous
@@ -2789,6 +2825,7 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Documents: générer | créer et télécharger des documents à partir de modèles (droit d’app, plus le droit de lecture sur la table ; le dépôt dans un champ de fichiers requiert en plus le droit de modification, le retrait de documents créés le droit de suppression) |
 | Processus: gérer | créer, modifier, approuver, supprimer et lancer les traitements d’une app et piloter toutes leurs instances (droit d’app, voir [chapitre 17](#17-traitements-automatisation)) |
 | Processus: automatisations personnelles | créer, lancer, planifier et révoquer des traitements personnels dans l’app ; ils s’exécutent avec ses propres droits (droit d’app, voir [chapitre 17](#17-traitements-automatisation)) |
+| Assistant IA : Traitements | assistant sur les pages d’un traitement (droit d’app, en plus de *Processus: gérer* ou *Processus: automatisations personnelles* ; voir [Assistant pour les traitements](#assistant-pour-les-traitements)) |
 | Lancer le traitement : <nom> | lancer ce traitement et piloter ses propres instances (droit d’app, créé avec le traitement) |
 | Menus: afficher / créer / modifier / supprimer | gérer l’arborescence des menus (groupes, entrées, ordre, droits des entrées) |
 | Apps: afficher | ouvrir la page « Apps » et le modèle de données par app |

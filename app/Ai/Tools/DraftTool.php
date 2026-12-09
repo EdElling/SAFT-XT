@@ -14,7 +14,8 @@ use App\Models\AssistantSession;
 /**
  * Werkzeug des Entwurfs in Schritten (B-051 P6a.1a, AI_AGENTS.md §13.5, ARCHITECTURE Nr. 51): SAFT hält den Entwurf
  * eines Laufs in der Sitzung, das Modell setzt ihn Baustein für Baustein und bekommt nach jedem Schritt das Prüfergebnis
- * mit Pfad und Code (Stufe 0). Nur im Modus Daten und nur in einer Sitzung.
+ * mit Pfad und Code (Stufe 0). Nur in einer Sitzung: im Modus Daten, im Modus Gestalten nur im Formular-Assistenten
+ * der Läufe (B-233).
  */
 abstract class DraftTool implements AgentTool
 {
@@ -27,12 +28,12 @@ abstract class DraftTool implements AgentTool
 
     public function modes(): array
     {
-        return [AgentMode::Data];
+        return [AgentMode::Data, AgentMode::Design];
     }
 
     public function available(AgentContext $context): bool
     {
-        return $context->sessionId !== null;
+        return $context->sessionId !== null && ($context->mode === AgentMode::Data || $context->isProcessForm());
     }
 
     /** @throws BusinessRuleException */

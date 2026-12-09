@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Ai\Agent;
 
+use App\Ai\AiPurpose;
 use App\Commands\DataLevel;
 use App\DynamicData\Formula\FormulaContextKind;
 use App\Help\ManualSource;
@@ -25,6 +26,11 @@ final class DataProfile implements AgentProfile
     public function mode(): AgentMode
     {
         return AgentMode::Data;
+    }
+
+    public function purpose(): AiPurpose
+    {
+        return AgentMode::Data->purpose();
     }
 
     public function maxDataLevel(AgentContext $context): DataLevel

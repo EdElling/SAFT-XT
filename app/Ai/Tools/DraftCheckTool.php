@@ -10,12 +10,18 @@ use App\Ai\Proposals\RunProposal;
 use App\Commands\DataLevel;
 use App\Commands\ModelView;
 use App\Exceptions\BusinessRuleException;
+use App\Processes\ProcessFormat;
+use App\Processes\ProcessService;
 use App\Processes\ProcessTrial;
+use Carbon\CarbonImmutable;
+use Throwable;
 
 /**
  * `draft_check`: der ganze Entwurf mit Prüfergebnis und, wenn er gültig ist, einem Probelauf über die ersten Treffer
  * (ProcessTrial, alles zurückgerollt). Das Modell sieht Anzahlen (mit Schwelle) und Fehler als Code, Feld und Anzahl, nie
- * Werte (Nr. 53, PROCESSES.md Frage 24).
+ * Werte (Nr. 53, PROCESSES.md Frage 24). Im Formular-Assistenten der Läufe (B-233) gelten die Vorgaben der Parameter;
+ * braucht ein Parameter einen Wert, den erst der Startdialog fragt (etwa „Datensatz“), entfällt der Probelauf
+ * (`trial_skipped`). Das Ergebnis mit den genauen Zahlen hält SAFT im Entwurf für die Person, das Modell sieht Stufe 0.
  */
 final class DraftCheckTool extends DraftTool
 {
@@ -24,6 +30,7 @@ final class DraftCheckTool extends DraftTool
         private readonly ProcessTrial $trial,
         private readonly ModelView $view,
         private readonly AiConfig $config,
+        private readonly ProcessService $service,
     ) {
         parent::__construct($proposal);
     }
@@ -59,7 +66,22 @@ final class DraftCheckTool extends DraftTool
             return new ToolOutcome($content);
         }
 
-        $result = $this->trial->draft($context->user, (int) $context->appId, $definition, RunProposal::boundParams($context));
+        if ($context->isProcessForm()) {
+            try {
+                $params = $this->service->params(array_values(array_filter((array) ($definition['params'] ?? []), 'is_array')), [], CarbonImmutable::now());
+            } catch (Throwable) {
+                return new ToolOutcome([...$content, 'trial_skipped' => 'A parameter has no default value; the start dialog asks for it. The check above is complete; there is no trial run.']);
+            }
+
+            // Eine Vorschau hielte den Probelauf an; sie wirkt nicht auf die Treffer.
+            $tried = $definition;
+            $tried['steps'] = array_values(array_filter((array) ($definition['steps'] ?? []), static fn (mixed $b): bool => ! is_array($b) || ($b['block'] ?? null) !== ProcessFormat::PREVIEW));
+            $result = $this->trial->draft($context->user, (int) $context->appId, $tried, $params);
+            RunProposal::store($this->session($context), $definition, extra: ['trial' => ['hash' => RunProposal::hash($definition), ...$result]]);
+        } else {
+            $result = $this->trial->draft($context->user, (int) $context->appId, $definition, RunProposal::boundParams($context));
+        }
+
         $table = (string) ($definition['steps'][0]['table'] ?? '');
         // Personenbezogen auch über die Tabellen, aus denen die Bedingungen lesen (Nr. 62).
         $reads = $this->proposal->check($definition, $context)->derivedEffect()->tables();

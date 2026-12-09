@@ -72,6 +72,7 @@ return [
             'templates' => 'Document templates',
             'app_designer' => 'App designer',
             'data' => 'Assistant · Data',
+            'processes' => 'Runs',
         ],
         'daily_limit' => 'Requests per person and day',
         'daily_limit_help' => 'Default for everyone; individual users can have their own limit under Users.',

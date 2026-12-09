@@ -74,6 +74,8 @@
    - [Un traitement de l’assistant n’a pas « Enregistrer pour moi ».](#un-traitement-de-lassistant-na-pas--enregistrer-pour-moi-)
    - [Qu’advient-il de ma demande « pour tous » ?](#quadvient-il-de-ma-demande--pour-tous--)
    - [Comment démarrer un traitement de l’assistant enregistré avec d’autres valeurs ?](#comment-démarrer-un-traitement-de-lassistant-enregistré-avec-dautres-valeurs-)
+   - [Le bouton « Assistant » manque sur la page d’un traitement.](#le-bouton--assistant--manque-sur-la-page-dun-traitement)
+   - [L’assistant a modifié le traitement, mais rien n’est enregistré.](#lassistant-a-modifié-le-traitement-mais-rien-nest-enregistré)
 - [Sauvegarde et restauration](#sauvegarde-et-restauration)
    - [Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.](#lors-de-lenregistrement-saft-indique-que-lapp-est-en-cours-de-sauvegarde)
    - [Comment retrouver un état antérieur des données après une erreur ?](#comment-retrouver-un-état-antérieur-des-données-après-une-erreur-)
@@ -579,6 +581,21 @@ démarrage, préremplies avec la **Valeur par défaut** ; une planification util
 date fixe relative : la date d’alors devient p. ex. `add_days(today(), -30)`. Si vous avez déjà enregistré le
 traitement sans paramètres, enregistrez à nouveau le traitement de l’assistant ou adaptez le JSON du traitement
 personnel. Voir [manuel d’utilisation 4.15](USER_GUIDE.fr.md#415-enregistrer-des-traitements-et-les-demander-pour-tous).
+
+### Le bouton « Assistant » manque sur la page d’un traitement.
+
+SAFT affiche le bouton sur « Créer un traitement », « Nouveau traitement personnel » et « Modifier le traitement »
+lorsque l’IA est configurée et activée et que vous avez dans l’app le droit **« Assistant IA : Traitements »**, plus le
+droit de la page (« Processus: gérer » ou « Processus: automatisations personnelles »). À la création, c’est l’app
+choisie qui compte. Vous ne pouvez pas modifier le traitement personnel d’une autre personne ; le bouton y manque donc
+aussi (voir [manuel d’utilisation 4.16](USER_GUIDE.fr.md#416-construire-et-modifier-des-traitements-avec-lassistant)).
+
+### L’assistant a modifié le traitement, mais rien n’est enregistré.
+
+C’est voulu : l’assistant n’écrit qu’un brouillon. **« Appliquer »** le place dans l’éditeur ; il n’est enregistré
+qu’avec **« Créer »** ou **« Enregistrer »**. Un traitement pour tous a ensuite besoin de l’approbation de la nouvelle
+version ; jusque-là, c’est la version approuvée auparavant qui se lance. **« Annuler »** rétablit l’état d’avant
+l’application.
 
 ## Sauvegarde et restauration
 

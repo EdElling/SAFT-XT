@@ -74,6 +74,8 @@
    - [Bei einem Lauf des Assistenten fehlt „Für mich speichern“.](#bei-einem-lauf-des-assistenten-fehlt-für-mich-speichern)
    - [Was geschieht mit meinem Antrag „für alle“?](#was-geschieht-mit-meinem-antrag-für-alle)
    - [Wie starte ich einen gespeicherten Lauf des Assistenten mit anderen Werten?](#wie-starte-ich-einen-gespeicherten-lauf-des-assistenten-mit-anderen-werten)
+   - [Auf der Seite eines Laufs fehlt der Knopf „Assistent“.](#auf-der-seite-eines-laufs-fehlt-der-knopf-assistent)
+   - [Der Assistent hat den Lauf geändert, aber gespeichert ist nichts.](#der-assistent-hat-den-lauf-geändert-aber-gespeichert-ist-nichts)
 - [Sicherung und Wiederherstellung](#sicherung-und-wiederherstellung)
    - [Beim Speichern meldet SAFT, die App werde gerade gesichert.](#beim-speichern-meldet-saft-die-app-werde-gerade-gesichert)
    - [Wie komme ich nach einem Fehler an einen früheren Stand der Daten?](#wie-komme-ich-nach-einem-fehler-an-einen-früheren-stand-der-daten)
@@ -565,6 +567,20 @@ vorausgefüllt mit der **Vorgabe**; nach Zeitplan gilt die Vorgabe. Ein festes D
 Datum von damals wird etwa `add_days(today(), -30)`. Haben Sie den Lauf schon ohne Parameter gespeichert, speichern
 Sie den Lauf des Assistenten noch einmal oder passen Sie das JSON des persönlichen Laufs an. Siehe
 [Anwenderhandbuch 4.15](USER_GUIDE.de.md#415-läufe-speichern-und-für-alle-beantragen).
+
+### Auf der Seite eines Laufs fehlt der Knopf „Assistent“.
+
+Den Knopf zeigt SAFT auf „Lauf erstellen“, „Neuer persönlicher Lauf“ und „Lauf bearbeiten“, wenn die KI eingerichtet
+und eingeschaltet ist und Sie in der App das Recht **„KI-Assistent: Läufe“** haben, dazu das Recht der Seite
+(„Prozesse: verwalten“ bzw. „Prozesse: eigene Automatisierungen“). Beim Anlegen zählt die gewählte App. Einen
+persönlichen Lauf einer anderen Person können Sie nicht ändern, darum fehlt dort auch der Knopf (siehe
+[Anwenderhandbuch 4.16](USER_GUIDE.de.md#416-läufe-mit-dem-assistenten-bauen-und-ändern)).
+
+### Der Assistent hat den Lauf geändert, aber gespeichert ist nichts.
+
+So ist es gedacht: Der Assistent schreibt nur einen Entwurf. **„Übernehmen“** setzt ihn in den Editor, gespeichert
+wird erst mit **„Erstellen“** bzw. **„Speichern“**. Ein Lauf für alle braucht danach die Freigabe der neuen Version;
+bis dahin startet die bisher freigegebene. Mit **„Rückgängig“** holen Sie den Stand vor dem Übernehmen zurück.
 
 ## Sicherung und Wiederherstellung
 

@@ -2,7 +2,8 @@
     Formular-Assistent als Chat im Andockfenster rechts (B-211, ARCHITECTURE Nr. 67; App\Filament\Concerns\ChatsWithAssistant).
     Ab 1280 px steht das Fenster neben dem Editor und der Inhalt rückt zusammen, darunter überlagert es ihn und schliesst
     sich nach einem übernommenen Vorschlag. Der Knopf „Assistent“ der Seite öffnet und schliesst es (Ereignis
-    saft-assistant-toggle); offen/zu merkt sich der Browser je Assistent und Anlegen/Bearbeiten.
+    saft-assistant-toggle); offen/zu merkt sich der Browser je Assistent und Anlegen/Bearbeiten. Läuft die Runde als
+    Arbeit (Lauf-Assistent, B-233), fragt das Fenster alle 2 s nach (pollAssistant); Antworten kommen dann als HTML.
     $assistant: ChatsWithAssistant::assistantView()
 --}}
 @php /** @var array<string, mixed> $assistant */ @endphp
@@ -10,6 +11,7 @@
     @php($texts = $assistant['texts'])
     @php($entries = $assistant['entries'])
     @php($last = array_key_last($entries))
+    @php($working = $assistant['working'] ?? false)
     <div x-data="{
             open: $persist(@js($assistant['open'])).as(@js('saft-assistant-dock-'.$assistant['name'].($assistant['open'] ? '-new' : ''))),
             init() { this.mark(); this.$watch('open', () => this.mark()) },
@@ -31,6 +33,9 @@
             .saft-dock-body { flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: .8rem; font-size: .875rem; }
             .saft-dock-body .text { white-space: pre-line; }
             .saft-dock-body .saft-help-msg ul { list-style: disc; padding-inline-start: 1.25rem; margin-top: .3rem; white-space: normal; }
+            .saft-dock-body .saft-help-answer > * + * { margin-top: .4rem; }
+            .saft-dock-body .saft-help-answer ul, .saft-dock-body .saft-help-answer ol { padding-inline-start: 1.25rem; list-style: revert; }
+            .saft-dock-body li.saft-dock-depth { list-style: circle; }
             .saft-dock-body .applied .text::before { content: '✓ '; color: var(--success-600); font-weight: 600; }
             .saft-dock-foot { border-top: 1px solid var(--gray-200); padding: .75rem 1rem; display: flex; flex-direction: column; gap: .5rem; }
             .dark .saft-dock-foot { border-color: var(--gray-700); }
@@ -47,8 +52,9 @@
             </div>
 
             {{-- Neuer Schlüssel je Nachricht: Alpine startet neu und scrollt zur neuesten. --}}
-            <div class="saft-dock-body" wire:key="assistant-dock-{{ $assistant['name'] }}-{{ count($entries) }}"
-                 x-data x-init="$nextTick(() => { $el.scrollTop = $el.scrollHeight })" data-assistant-dock-messages>
+            <div class="saft-dock-body" wire:key="assistant-dock-{{ $assistant['name'] }}-{{ count($entries) }}-{{ $working ? 'w' : 'i' }}"
+                 x-data x-init="$nextTick(() => { $el.scrollTop = $el.scrollHeight })" data-assistant-dock-messages
+                 @if ($working) wire:poll.2s="pollAssistant" @endif>
                 @if ($entries === [])
                     <p class="saft-help-note" data-assistant-dock-intro>{{ $texts['intro'] }}</p>
                 @endif
@@ -61,6 +67,13 @@
                     @elseif ($entry['kind'] === 'question')
                         <div class="saft-help-msg assistant" data-assistant-dock-entry="question">
                             <strong>{{ __('assistant.question') }}</strong> <span class="text">{{ $entry['text'] }}</span>
+                            @if (($entry['meta']['lines'] ?? []) !== [])
+                                <ul data-assistant-dock-options>
+                                    @foreach ($entry['meta']['lines'] as $line)
+                                        <li>{{ $line }}</li>
+                                    @endforeach
+                                </ul>
+                            @endif
                             @if ($i === $last && $assistant['awaits'])
                                 <div class="saft-help-options">
                                     <x-filament::button size="sm" icon="heroicon-m-check" wire:click="confirmAssistant" wire:loading.attr="disabled" wire:target="askAssistant,confirmAssistant" data-assistant-confirm>
@@ -71,11 +84,20 @@
                         </div>
                     @else
                         <div @class(['saft-help-msg assistant', 'applied' => $entry['meta']['applied'] ?? false]) data-assistant-dock-entry="{{ ($entry['meta']['applied'] ?? false) ? 'applied' : 'answer' }}">
-                            <span class="text">{{ $entry['text'] }}</span>
+                            @if (isset($entry['html']))
+                                <div class="saft-help-answer">{!! $entry['html'] !!}</div>
+                            @else
+                                <span class="text">{{ $entry['text'] }}</span>
+                            @endif
                             @if (($entry['meta']['lines'] ?? []) !== [])
                                 <ul data-assistant-dock-lines>
                                     @foreach ($entry['meta']['lines'] as $line)
-                                        <li>{{ $line }}</li>
+                                        {{-- Zeile mit Tiefe (Zusammenfassung eines Laufs): eingerückt, ohne Punkt. --}}
+                                        @if (is_array($line))
+                                            <li @class(['saft-dock-depth' => $line['depth'] > 0]) style="margin-inline-start: {{ $line['depth'] * 1 }}rem">{{ $line['text'] }}</li>
+                                        @else
+                                            <li>{{ $line }}</li>
+                                        @endif
                                     @endforeach
                                 </ul>
                             @endif
@@ -90,10 +112,17 @@
                     @endif
                 @endforeach
 
-                <div wire:loading.flex wire:target="askAssistant,confirmAssistant" class="saft-help-note" style="align-items: center; gap: .5rem" data-assistant-dock-working>
-                    <x-filament::loading-indicator class="h-4 w-4" style="width: 1rem; height: 1rem" />
-                    {{ __('assistant.working') }}
-                </div>
+                @if ($working)
+                    <div class="saft-help-note" style="display: flex; align-items: center; gap: .5rem" data-assistant-dock-working>
+                        <x-filament::loading-indicator class="h-4 w-4" style="width: 1rem; height: 1rem" />
+                        {{ $assistant['working_text'] ?? __('assistant.working') }}
+                    </div>
+                @else
+                    <div wire:loading.flex wire:target="askAssistant,confirmAssistant" class="saft-help-note" style="align-items: center; gap: .5rem" data-assistant-dock-working>
+                        <x-filament::loading-indicator class="h-4 w-4" style="width: 1rem; height: 1rem" />
+                        {{ __('assistant.working') }}
+                    </div>
+                @endif
             </div>
 
             {{-- Kein <form>: Bei Tabellen und Vorlagen steht das Fenster im Formular der Seite, Enter darf es nicht absenden. --}}
@@ -108,12 +137,12 @@
                           x-on:keydown.enter="if (! $event.shiftKey) { $event.preventDefault(); $wire.askAssistant() }"
                           data-assistant-dock-input></textarea>
                 <div class="row">
-                    <x-filament::button size="sm" icon="heroicon-m-paper-airplane" wire:click="askAssistant" wire:loading.attr="disabled" wire:target="askAssistant,confirmAssistant" data-assistant-dock-submit>{{ $assistant['submit'] }}</x-filament::button>
+                    <x-filament::button size="sm" icon="heroicon-m-paper-airplane" wire:click="askAssistant" wire:loading.attr="disabled" wire:target="askAssistant,confirmAssistant" :disabled="$working" data-assistant-dock-submit>{{ $assistant['submit'] }}</x-filament::button>
                     @if ($assistant['undo'])
                         <x-filament::button size="sm" color="gray" icon="heroicon-m-arrow-uturn-left" wire:click="undoAssistant" data-assistant-dock-undo>{{ __('assistant.chat.undo') }}</x-filament::button>
                     @endif
                     <span class="spacer"></span>
-                    @if ($entries !== [])
+                    @if ($entries !== [] && ! $working)
                         <x-filament::button size="sm" color="gray" icon="heroicon-m-plus" wire:click="resetAssistant" data-assistant-dock-reset>{{ __('assistant.new_conversation') }}</x-filament::button>
                     @endif
                 </div>

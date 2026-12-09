@@ -32,6 +32,7 @@
    - [4.13 Persönliche Läufe](#413-persönliche-läufe)
    - [4.14 Läufe des Assistenten](#414-läufe-des-assistenten)
    - [4.15 Läufe speichern und für alle beantragen](#415-läufe-speichern-und-für-alle-beantragen)
+   - [4.16 Läufe mit dem Assistenten bauen und ändern](#416-läufe-mit-dem-assistenten-bauen-und-ändern)
 - [Anhang A – Feldtypen](#anhang-a--feldtypen)
 - [Anhang B – Glossar](#anhang-b--glossar)
 
@@ -1066,6 +1067,37 @@ Automatisierungen“**. Einen persönlichen Lauf, der allen nützt, beantragen S
   dort die Wirkung und gibt ihn frei; der Abschnitt verlinkt ihn bei **„Lauf für alle“**. Wird er **abgelehnt**,
   steht die **Begründung** im Abschnitt. In beiden Fällen bekommen Sie eine Mitteilung in der Glocke. Ihr persönlicher
   Lauf bleibt so oder so, wie er ist.
+
+### 4.16 Läufe mit dem Assistenten bauen und ändern
+
+Auf den Seiten eines Laufs – **Erstellen**, **Neuer persönlicher Lauf** und **Bearbeiten** – öffnet der Knopf
+**„Assistent“** rechts neben dem Formular ein Fenster. Dort beschreiben Sie in eigenen Worten, was der Lauf tun oder was
+sich an ihm ändern soll, z. B. „Bei allen offenen Rechnungen, die älter als 30 Tage sind, die Mahnstufe um eins
+erhöhen“ oder „Melde mir auch die erste Mahnung“. Sie brauchen dafür in der App das Recht **„KI-Assistent: Läufe“** und
+das Recht für die Seite („Prozesse: verwalten“ für Läufe für alle, „Prozesse: eigene Automatisierungen“ für
+persönliche). Anders als beim Assistenten · Daten ([4.14](#414-läufe-des-assistenten)) läuft hier nichts: Der Assistent
+schreibt die Definition, Sie übernehmen sie ins Formular und speichern sie dort.
+
+- **Bauen und ändern:** Der Assistent arbeitet am Lauf, wie er gerade im Editor steht, auch mit Ihren Änderungen von
+  Hand. An einem bestehenden Lauf ändert er nur, was Sie verlangen; Vorschau, Parameter und Entscheidungen bleiben.
+  Solange er arbeitet, steht „Der Assistent arbeitet am Lauf …“ im Fenster.
+- **Unter der Antwort:** **„Prüfung“** (ohne Fehler oder mit wie vielen), **„Trifft jetzt … Datensätze“** (mit Ihren
+  Rechten gezählt; fehlt, wenn der Lauf Parameter hat), das Ergebnis eines **Probelaufs** über die ersten Treffer
+  (gespeichert wird nichts) und die **Zusammenfassung** in Sätzen. Diese Zahlen sehen nur Sie; der Assistent bekommt
+  keine Anzahlen und keine Werte.
+- **Übernehmen:** **„Übernehmen“** setzt den Lauf in den Editor. Beim Anlegen füllt der Assistent die leeren Felder Name
+  und Beschreibung. Bei einem Lauf für alle trägt SAFT die Wirkung aus den Schritten ein, bei einem persönlichen bleibt
+  die Grenze. **„Rückgängig“** stellt den Editor wieder her, wie er vor dem Übernehmen war. Gespeichert wird erst mit
+  **„Erstellen“** bzw. **„Speichern“**; ein Lauf für alle braucht danach wie immer die Freigabe.
+- **Bestimmte Datensätze und wechselnde Werte:** Statt eines festen Datensatzes oder Datums setzt der Assistent einen
+  **Parameter**, nach dem der Startdialog fragt, z. B. das Semester oder einen Stichtag mit der Vorgabe „vor 30 Tagen“.
+  Eine Auswahlkarte wie beim Assistenten · Daten gibt es hier nicht. Hat ein Parameter keine Vorgabe, entfällt der
+  Probelauf; er kommt mit dem Start.
+- **Gespräch:** Beim Bearbeiten bleibt das Gespräch zum Lauf erhalten, auch nach dem Neuladen; ein Gespräch beim Anlegen
+  geht mit „Erstellen“ auf den neuen Lauf über. **„Neu beginnen“** beginnt ein neues Gespräch. Wechseln Sie beim
+  Anlegen die App, beginnen Sie ebenfalls neu.
+
+Vorschläge eines KI-Modells können Fehler enthalten: Prüfen Sie den übernommenen Lauf, bevor Sie ihn speichern.
 
 ---
 

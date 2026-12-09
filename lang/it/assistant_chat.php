@@ -23,6 +23,7 @@ return [
         'record_statistics' => 'Indicatori determinati',
         'draft_select' => 'Selezione impostata',
         'draft_step' => 'Passo impostato',
+        'draft_params' => 'Parametro impostato',
         'draft_check' => 'Bozza verificata',
         'propose_process' => 'Elaborazione proposta',
         'process_status' => 'Stato dell’elaborazione letto',

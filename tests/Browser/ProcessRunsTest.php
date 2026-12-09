@@ -9,6 +9,8 @@ use App\Ai\Agent\AgentMode;
 use App\Ai\Agent\Blocks\TextBlock;
 use App\Ai\Agent\Blocks\ToolResultBlock;
 use App\Ai\Agent\Blocks\ToolUseBlock;
+use App\Ai\Agent\ProcessFormProfile;
+use App\Ai\Proposals\RunProposal;
 use App\Ai\Tools\ChooseRecordTool;
 use App\Commands\Card;
 use App\DynamicData\CustomTableLookup;
@@ -52,7 +54,8 @@ use Tests\DuskTestCase;
  * Schritte, Verwerfen, Anhalten und Fortsetzen, Rücknahme einer Folge, Reiter „Läufe des Assistenten“; Auswahl und eigene
  * Routinen (B-051 P6a.1b, Nr. 66): Parameter „Datensatz“ im Vorschlag, für mich speichern, Antrag stellen, zurückziehen,
  * übernehmen und ablehnen, Auswahlkarte im Chat; feste Werte als Parameter beim Speichern (B-228). Die Vorschläge
- * entstehen ohne KI über ProcessService::propose(), die Auswahlkarte aus gespeicherten Nachrichten.
+ * entstehen ohne KI über ProcessService::propose(), die Auswahlkarte aus gespeicherten Nachrichten; Assistent auf der Seite
+ * eines Laufs mit Übernehmen und Rückgängig (B-233), das Gespräch aus gespeicherten Nachrichten.
  */
 class ProcessRunsTest extends DuskTestCase
 {
@@ -914,6 +917,48 @@ class ProcessRunsTest extends DuskTestCase
             // Die Wahl steht nur an der Karte, nicht zusätzlich als Chatzeile (B-235).
             $this->assertSame(1, $browser->script("return document.querySelector('[data-assistant-chat]').innerText.split('Gewählt: Müller AG').length - 1")[0]);
         });
+    }
+
+    /** LAU-31: Assistent auf der Seite eines Laufs; der Entwurf kommt mit „Übernehmen“ in den Editor, gespeichert ist nichts. */
+    public function test_the_run_assistant_puts_its_draft_into_the_editor_and_undo_restores_it(): void
+    {
+        $definition = $this->define();
+        $settings = app(AppSettings::class);
+        $settings->ai_provider = 'anthropic';
+        $settings->ai_assistant_enabled = true;
+        $settings->save();
+        // Gespräch wie nach einer Runde gespeichert (ProcessFormAssistant): die Mahnstufe um zwei statt um eins.
+        $session = AssistantSession::query()->create(['user_id' => $this->admin->id, 'app_id' => $this->table()->app_id, 'mode' => AgentMode::Design->value,
+            'context' => ['assistant' => ProcessFormProfile::ASSISTANT, 'subject' => (string) $definition->id, 'personal' => false],
+            'title' => 'Mahnstufe um zwei erhöhen', 'language' => 'de']);
+        $session->assistant_messages()->create(['role' => AgentMessage::USER, 'kind' => null, 'blocks' => [['type' => 'text', 'text' => 'Mahnstufe um zwei erhöhen']]]);
+        $session->assistant_messages()->create(['role' => AgentMessage::ASSISTANT, 'kind' => AssistantMessage::ANSWER, 'blocks' => [['type' => 'text', 'text' => 'Der Schritt „mahnen“ erhöht die Mahnstufe jetzt um zwei.']]]);
+        $draft = $this->dunningDocument();
+        unset($draft['effect']);
+        $draft['steps'][2]['do'][0]['values']['mahnstufe'] = 'mahnstufe + 2';
+        RunProposal::store($session, [...$draft, 'name' => ['de' => 'Mahnlauf']]);
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ADMIN)->script('localStorage.clear()');
+            $browser->visit('/admin/process-definitions/'.$definition->uuid.'/edit')
+                ->waitForText('Definition (JSON)', 15)
+                ->assertSeeIn('[data-process-summary]', '„Mahnstufe“ auf das Ergebnis von mahnstufe + 1')
+                ->press('Assistent')
+                ->waitFor('[data-assistant-dock-panel]', 5)
+                ->assertSeeIn('[data-assistant-dock-panel]', 'Der Schritt „mahnen“ erhöht die Mahnstufe jetzt um zwei.')
+                ->assertSeeIn('[data-assistant-dock-lines]', 'Prüfung: ohne Fehler')
+                ->assertSeeIn('[data-assistant-dock-lines]', '„Mahnstufe“ auf das Ergebnis von mahnstufe + 2')
+                ->click('[data-assistant-apply]')
+                ->waitForTextIn('[data-assistant-dock-panel]', 'Übernommen: Der Lauf steht im Editor.', 15)
+                ->waitForTextIn('[data-process-summary]', '„Mahnstufe“ auf das Ergebnis von mahnstufe + 2', 15)
+                ->assertMissing('[data-assistant-apply]')
+                ->click('[data-assistant-dock-undo]')
+                ->waitForTextIn('[data-assistant-dock-panel]', 'Rückgängig gemacht', 15)
+                ->waitForTextIn('[data-process-summary]', '„Mahnstufe“ auf das Ergebnis von mahnstufe + 1', 15);
+        });
+
+        // Übernehmen schreibt nur in den Editor; gespeichert wird erst mit „Speichern“.
+        $this->assertSame(1, $definition->refresh()->versions()->count());
     }
 
     /** @return list<string> */

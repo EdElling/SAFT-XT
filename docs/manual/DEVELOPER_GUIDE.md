@@ -1631,6 +1631,33 @@ Plugins do not start runs yet; a command `process.start` comes with a later stag
   `tests/Feature/Documents/TemplateAssistantTest.php`, `tests/Feature/Ai/DataAssistantTest.php`, in the browser KIA-24
   to KIA-26 in `tests/Browser/AssistantTest.php`.
 
+**Assistant for runs (B-233, no. 69).** The first assistant in the design mode with a tool loop:
+
+- **Profile:** `App\Ai\Agent\ProcessFormProfile` (`ASSISTANT` = `processes`, mode `design`, highest level
+  `DataLevel::Metadata`). Instructions and app description are cached; the run in the draft is the last block without
+  cache. `AgentProfile::purpose()` names the purpose (`AiPurpose::Processes`); `AgentContext::isProcessForm()` and
+  `personal()` read the session context `{assistant, subject, personal}`, by which `AssistantTurnWork` picks the
+  profile.
+- **Tools:** `draft_step` with `parent` (`top`, ID of a `foreach` or `if`) and `branch` (`then`, `else`); replace and
+  remove find the block anywhere, the answer lists the outline (`RunProposal::outline()`). `FormDraftSelectTool` is
+  `draft_select` in the design mode (changes the existing selection, name optional, no selection card),
+  `DraftParamsTool` (`draft_params`) sets and removes parameters. In the form `draft_check` tries with the parameters'
+  defaults and otherwise reports `trial_skipped`; `propose_process` and the data assistant's `draft_select` exist only
+  in mode `data`.
+- **Draft:** `RunProposal::store(…, $extra)` keeps `trial`, `editor`, `seeded` and `applied` next to the definition
+  (hash via `RunProposal::hash()`). `formDocument()` turns it into the editor's document (personal without effect, for
+  everyone with derived effect), `formCheck()` checks like the form.
+- **Service:** `App\Ai\FormAssistant\ProcessFormAssistant` (`PERMISSION` = `processes.assistant`) with
+  `availableFor()`, `ask()` (checks length, budget, app; creates the session, reseeds the draft when the editor has
+  changed, and starts the job), `entries()`, `pending()`, `lines()` (check, hits, trial, summary with indentation) and
+  `apply()`.
+- **Pages:** trait `App\Filament\Resources\ProcessDefinitions\Concerns\AssistsProcessDefinition` over
+  `ChatsWithAssistant` on `CreateProcessDefinition` and `EditProcessDefinition`; `pollAssistant()` drives the job, the
+  view `filament.assistant.dock` polls with `wire:poll.2s` while it runs. Migration 137 creates the permission.
+- **Plugin API:** unchanged 1.19.
+- **Tests:** `tests/Feature/Processes/ProcessFormAssistantTest.php`, in the browser LAU-31 in
+  `tests/Browser/ProcessRunsTest.php`.
+
 ## Appendix A – Step-by-step guides
 
 Chapters 1–18 describe each building block on its own. This appendix takes the nine most common tasks from an empty

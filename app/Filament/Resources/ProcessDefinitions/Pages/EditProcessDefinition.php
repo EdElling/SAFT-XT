@@ -10,6 +10,7 @@ use App\Filament\Resources\ProcessDefinitions\Actions\CopyProcessAction;
 use App\Filament\Resources\ProcessDefinitions\Actions\ProcessRequestActions;
 use App\Filament\Resources\ProcessDefinitions\Actions\ScheduleProcessAction;
 use App\Filament\Resources\ProcessDefinitions\Actions\StartProcessAction;
+use App\Filament\Resources\ProcessDefinitions\Concerns\AssistsProcessDefinition;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Models\ProcessDefinition;
@@ -23,17 +24,36 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Lauf bearbeiten: App und Schlüssel stehen fest; ein geändertes JSON wird eine neue Version (PROCESSES.md §7.5), die
- * freigegebene bleibt, bis die neue freigegeben ist. Kopfaktionen: Freigeben, Starten, Löschen.
+ * freigegebene bleibt, bis die neue freigegeben ist. Kopfaktionen: Assistent (B-233), Freigeben, Starten, Löschen.
  */
 class EditProcessDefinition extends EditRecord
 {
+    use AssistsProcessDefinition;
     use LimitsFormWidth;
 
     protected static string $resource = ProcessDefinitionResource::class;
 
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+        $this->loadAssistant();
+    }
+
+    protected function processRecord(): ?ProcessDefinition
+    {
+        $record = $this->getRecord();
+
+        return $record instanceof ProcessDefinition ? $record : null;
+    }
+
+    protected function processPersonal(): bool
+    {
+        return $this->processRecord()?->isPersonal() ?? false;
+    }
+
     protected function getHeaderActions(): array
     {
-        return [ApproveVersionAction::make(), StartProcessAction::make(), ScheduleProcessAction::make(), ...ProcessRequestActions::all(), CopyProcessAction::make(), DeleteAction::make()];
+        return [$this->assistantToggleAction(), ApproveVersionAction::make(), StartProcessAction::make(), ScheduleProcessAction::make(), ...ProcessRequestActions::all(), CopyProcessAction::make(), DeleteAction::make()];
     }
 
     /** @param  array<string, mixed>  $data */

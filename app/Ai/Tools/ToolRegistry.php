@@ -22,6 +22,8 @@ final class ToolRegistry
         RecordStatisticsTool::class,
         ChooseRecordTool::class,
         DraftSelectTool::class,
+        FormDraftSelectTool::class,
+        DraftParamsTool::class,
         DraftStepTool::class,
         DraftCheckTool::class,
         ProposeProcessTool::class,

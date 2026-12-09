@@ -74,6 +74,8 @@
    - [In un’elaborazione dell’assistente manca «Salva per me».](#in-unelaborazione-dellassistente-manca-salva-per-me)
    - [Che cosa succede alla mia richiesta «per tutti»?](#che-cosa-succede-alla-mia-richiesta-per-tutti)
    - [Come avvio un’elaborazione dell’assistente salvata con altri valori?](#come-avvio-unelaborazione-dellassistente-salvata-con-altri-valori)
+   - [Sulla pagina di un’elaborazione manca il pulsante «Assistente».](#sulla-pagina-di-unelaborazione-manca-il-pulsante-assistente)
+   - [L’assistente ha modificato l’elaborazione, ma non è salvato nulla.](#lassistente-ha-modificato-lelaborazione-ma-non-è-salvato-nulla)
 - [Backup e ripristino](#backup-e-ripristino)
    - [Al salvataggio SAFT segnala che è in corso il backup dell’app.](#al-salvataggio-saft-segnala-che-è-in-corso-il-backup-dellapp)
    - [Come recupero uno stato precedente dei dati dopo un errore?](#come-recupero-uno-stato-precedente-dei-dati-dopo-un-errore)
@@ -563,6 +565,20 @@ stato, l’importo o la data di scadenza. La finestra di avvio li chiede allora 
 allora diventa ad es. `add_days(today(), -30)`. Se avete già salvato l’elaborazione senza parametri, salvate di nuovo
 l’elaborazione dell’assistente o adattate il JSON dell’elaborazione personale. Vedi
 [manuale utente 4.15](USER_GUIDE.it.md#415-salvare-elaborazioni-e-richiederle-per-tutti).
+
+### Sulla pagina di un’elaborazione manca il pulsante «Assistente».
+
+SAFT mostra il pulsante su «Crea elaborazione», «Nuova elaborazione personale» e «Modifica elaborazione» quando l’IA è
+configurata e attivata e lei ha nell’app il diritto **«Assistente IA: Elaborazioni»**, oltre al diritto della pagina
+(«Processi: gestire» o «Processi: automazioni personali»). Durante la creazione conta l’app scelta. Non può modificare
+l’elaborazione personale di un’altra persona, perciò lì manca anche il pulsante (vedi
+[manuale utente 4.16](USER_GUIDE.it.md#416-costruire-e-modificare-elaborazioni-con-lassistente)).
+
+### L’assistente ha modificato l’elaborazione, ma non è salvato nulla.
+
+È voluto: l’assistente scrive solo una bozza. **«Applica»** la inserisce nell’editor; viene salvata solo con **«Crea»**
+o **«Salva»**. Un’elaborazione per tutti ha poi bisogno dell’approvazione della nuova versione; fino ad allora si avvia
+la versione approvata prima. **«Annulla»** ripristina lo stato prima dell’applicazione.
 
 ## Backup e ripristino
 

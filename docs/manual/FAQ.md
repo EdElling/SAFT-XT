@@ -74,6 +74,8 @@
    - [“Save for me” is missing on an assistant run.](#save-for-me-is-missing-on-an-assistant-run)
    - [What happens to my request “for everyone”?](#what-happens-to-my-request-for-everyone)
    - [How do I start a saved assistant run with other values?](#how-do-i-start-a-saved-assistant-run-with-other-values)
+   - [The “Assistant” button is missing on the page of a run.](#the-assistant-button-is-missing-on-the-page-of-a-run)
+   - [The assistant changed the run, but nothing is saved.](#the-assistant-changed-the-run-but-nothing-is-saved)
 - [Backup and restore](#backup-and-restore)
    - [When saving, SAFT says the app is being backed up.](#when-saving-saft-says-the-app-is-being-backed-up)
    - [How do I get back an earlier state of the data after a mistake?](#how-do-i-get-back-an-earlier-state-of-the-data-after-a-mistake)
@@ -545,6 +547,20 @@ the status, the amount or the due date. The start dialog then asks for them at e
 **Default**; a schedule uses the default. SAFT makes a fixed date relative, so the date of back then becomes e.g.
 `add_days(today(), -30)`. If you already saved the run without parameters, save the assistant run again or adjust the
 JSON of the personal run. See [User guide 4.15](USER_GUIDE.md#415-saving-runs-and-requesting-them-for-everyone).
+
+### The “Assistant” button is missing on the page of a run.
+
+SAFT shows the button on “Create run”, “New personal run” and “Edit run” when AI is configured and switched on and you
+have the permission **“AI assistant: Runs”** in the app, plus the permission of the page (“Processes: manage” or
+“Processes: own automations”). When creating, the chosen app counts. You cannot change a personal run of another
+person, so the button is missing there as well (see
+[user guide 4.16](USER_GUIDE.md#416-building-and-changing-runs-with-the-assistant)).
+
+### The assistant changed the run, but nothing is saved.
+
+That is intended: the assistant only writes a draft. **“Apply”** puts it into the editor; it is saved only with
+**“Create”** or **“Save”**. A run for everyone then needs approval of the new version; until then the version approved
+before starts. **“Undo”** brings back the state before applying.
 
 ## Backup and restore
 

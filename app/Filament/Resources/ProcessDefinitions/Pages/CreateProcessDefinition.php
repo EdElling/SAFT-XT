@@ -6,6 +6,7 @@ namespace App\Filament\Resources\ProcessDefinitions\Pages;
 
 use App\Apps\AppPermissions;
 use App\Filament\Concerns\LimitsFormWidth;
+use App\Filament\Resources\ProcessDefinitions\Concerns\AssistsProcessDefinition;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Models\ProcessDefinition;
@@ -22,10 +23,12 @@ use Livewire\Attributes\Locked;
 /**
  * Lauf anlegen: Definition und Version 1 in einer Transaktion. Die App prüft der Server gegen *Prozesse: verwalten*
  * (Nr. 60), nicht nur die Auswahl im Formular. Mit ?personal=1 ein persönlicher Lauf (B-142 P1b.1, Nr. 51): App gegen
- * *Eigene Automatisierungen*, Schlüssel aus dem Namen, gültige Version gilt sofort.
+ * *Eigene Automatisierungen*, Schlüssel aus dem Namen, gültige Version gilt sofort. Knopf „Assistent“ mit Andockfenster
+ * (B-233); das Gespräch geht beim Anlegen auf den neuen Lauf über.
  */
 class CreateProcessDefinition extends CreateRecord
 {
+    use AssistsProcessDefinition;
     use LimitsFormWidth;
 
     protected static string $resource = ProcessDefinitionResource::class;
@@ -38,6 +41,27 @@ class CreateProcessDefinition extends CreateRecord
     {
         $this->personal = request()->boolean('personal');
         parent::mount();
+        $this->loadAssistant();
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [$this->assistantToggleAction()];
+    }
+
+    protected function processRecord(): ?ProcessDefinition
+    {
+        return null;
+    }
+
+    protected function processPersonal(): bool
+    {
+        return $this->personal;
+    }
+
+    protected function afterCreate(): void
+    {
+        $this->attachAssistantSession((int) $this->getRecord()->getKey());
     }
 
     /** Neuer Lauf für alle braucht *verwalten*, ein persönlicher *Eigene Automatisierungen* (statt Filaments „create“). */

@@ -37,6 +37,18 @@ final readonly class AgentContext
         return $this->sessionId === null ? null : AssistantSession::query()->whereKey($this->sessionId)->where('user_id', $this->user->id)->first();
     }
 
+    /** Formular-Assistent der Läufe (B-233): Sitzung im Modus Gestalten auf der Seite eines Laufs. */
+    public function isProcessForm(): bool
+    {
+        return $this->mode === AgentMode::Design && ($this->subject['assistant'] ?? null) === ProcessFormProfile::ASSISTANT;
+    }
+
+    /** Persönlicher Lauf im Formular-Assistenten der Läufe. */
+    public function personal(): bool
+    {
+        return (bool) ($this->subject['personal'] ?? false);
+    }
+
     public static function of(AssistantSession $session, User $user): self
     {
         return new self($user, $session->app_id, $session->agentMode(), (array) ($session->context ?? []), sessionId: $session->id);

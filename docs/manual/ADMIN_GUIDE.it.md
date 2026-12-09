@@ -1495,7 +1495,7 @@ fine, annullamento ed errore figurano nel registro modifiche.
 SAFT ha assistenti che trasformano descrizioni formulate con parole proprie. Si limitano a proporre: il
 risultato arriva nell’editor o nel modulo, vi viene controllato e diventa effettivo solo con **Salva** o **Crea**.
 
-Gli assistenti per report, tabelle e modelli di documenti lavorano in un **pannello a destra dell’editor**, che il
+Gli assistenti per report, tabelle, modelli di documenti ed elaborazioni lavorano in un **pannello a destra dell’editor**, che il
 pulsante **Assistente** nell’intestazione della pagina apre e chiude; durante la creazione è aperto. L’editor resta
 utilizzabile accanto; sugli schermi stretti il pannello lo copre. Mostra la conversazione come cronologia con richieste,
 domande e proposte applicate. **Sì, procedi** oppure **Rispondi** con il campo vuoto conferma una domanda; **Annulla**
@@ -1508,6 +1508,7 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
 | **Report** | editor dei report, pulsante **Assistente** («Descrivere il report») | Assistente IA: Report | scegliere tabella di base, righe, colonne, valori, filtri, ordinamento, numero di righe e visualizzazione; creare valori e colonne calcolati e indicatori dai valori con formule; filtrare una colonna calcolata negli elenchi (p. es. giorni di ritardo maggiori di 0, termine di pagamento fino a oggi); porre domande; modificare una proposta su richiesta |
 | **Tabelle** | Designer di tabelle, pulsante **Assistente**: «Descrivere la tabella» alla creazione, «Adattare con l’IA» per le tabelle esistenti | Assistente IA: Designer di tabelle | nuova tabella con app (indicata nel testo, altrimenti quella scelta; se mancano entrambe, chiede), gruppo di menu di quell’app, icona, campi, tipi (anche campi file con tipi, dimensione e numero), opzioni di selezione, collegamenti a tabelle esistenti, campi calcolati con formula (nello stesso record, ad es. `round(quantita * prezzo, 2)`), regole di campo (minimo/massimo, lunghezza, e-mail, URL) ed etichette in tutte e quattro le lingue. Per le tabelle esistenti come conversazione (domande e indicazioni compaiono nella cronologia, un’altra richiesta affina la proposta, **Applica** sulla proposta la esegue; una proposta non ancora applicata resta applicabile anche dopo aver ricaricato): nuovi campi – anche calcolati con condizioni e somme sulle tabelle figlie, ad es. «numero di righe oltre 2 pezzi» = `sum(righe.quantita > 2)`, e con risultato *Data* o *Data e ora*, ad es. «Scadenza» = `add_days(data_fattura, 30)`, «Prima lezione» = `min(lezioni.data)` o «Durata del corso in giorni» = `days_between(inizio, fine) + 1` (nell’anteprima «Calcolato, Data»; non propone `today()` né `now()` per i campi calcolati, «scaduto» va in un’analisi); ogni formula viene verificata prima della proposta come a mano, anche se corrisponde al tipo di risultato –, su richiesta un’altra icona, etichette, obbligatorio/univoco/ricercabile/ordinabile, altre opzioni di selezione, campi visualizzati dei collegamenti, impostare o rimuovere regole di campo e nuove regole di tabella (ad es. «data di consegna non prima della data dell’ordine»). Una regola sugli stessi due campi sostituisce quella esistente; regole contraddittorie o mai soddisfacibili non vengono proposte – l’assistente spiega perché. Cambiare tipo, rinominare, eliminare, modificare o rimuovere regole esistenti e i messaggi propri delle regole restano lavoro manuale. L’assistente propone **descrizioni dei campi** per i nuovi campi la cui etichetta non parla da sé e le aggiunge o le modifica su richiesta per i campi esistenti («Descrivi i campi») – nella lingua in cui scrivete; le altre lingue mostrano questo testo finché non le completate a mano |
 | **Modelli di documenti** | Creare o modificare un modello di documento, pulsante **Assistente** («Descrivere il modello») | Assistente IA: Documenti (diritto dell’app) | scrive o, su richiesta, modifica destinatario, contenuto (HTML con segnaposto) e nome del file, alla creazione anche il nome; usa solo campi della tabella di base, dei suoi collegamenti e delle tabelle figlie e non calcola mai da sé (i totali vengono da campi calcolati); pone domande. Mai la carta intestata (vedi [capitolo 16](#16-documenti)) |
+| **Elaborazioni** | crea elaborazione, nuova elaborazione personale e modifica elaborazione, pulsante **Assistente** | Assistente IA: Elaborazioni (diritto dell’app) | costruisce o modifica l’intera elaborazione nell’editor passo dopo passo (selezione, passi per risultato, decisioni, anteprima, parametri), la verifica dopo ogni passo e fa una prova senza effetto; la persona la applica al modulo e la salva lì. Non vede né conteggi né valori ([capitolo 17](#assistente-per-le-elaborazioni)) |
 | **Aiuto** | pulsante **?** nell’intestazione; **Documentazione** › scheda **Assistente IA** | Assistente IA: Aiuto | risponde alle domande sull’uso in base ai manuali che la persona può vedere, con rimandi alle sezioni; non propone nulla e non modifica nulla |
 | **Assistente · Dati** | pulsante **?** nell’intestazione, scheda **Assistente · Dati** | Assistente IA: lavorare con i dati (diritto dell’app) | risponde alle domande sui dati dell’app attuale a partire dal modello dei dati e dal menu, verifica condizioni e formule, conta record e determina indicatori, mostra i numeri come schede con un link alla vista dati filtrata, fornisce guide con link alle pagine; propone elaborazioni che modificano qualcosa solo dopo l’approvazione della persona ([capitolo 17](#elaborazioni-dellassistente)); solo la persona vede i record (sezione *Assistente · Dati* sotto) |
 
@@ -1520,7 +1521,7 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
 
    | Impostazione | Significato |
    |---|---|
-   | **Attivare l’assistente IA** | interruttore principale per gli assistenti dei report, delle tabelle e dei modelli di documenti e l’assistente dati |
+   | **Attivare l’assistente IA** | interruttore principale per gli assistenti dei report, delle tabelle, dei modelli di documenti e delle elaborazioni e l’assistente dati |
    | **Provider, modello** | Anthropic, Amazon Bedrock o Google Vertex AI; ID del modello, ad es. `claude-opus-5-5` (con Bedrock con il prefisso `anthropic.`). Senza inserimento vale il file `.env` |
    | **Profondità di ragionamento** | bassa, media (predefinita), alta – più alta è più accurata, ma più lenta e più cara |
    | **Chiave API** | viene salvata cifrata e non viene mai più mostrata; lasciarla vuota la conserva, «Eliminare la chiave salvata» la rimuove. Nel registro modifiche compare mascherata |
@@ -1531,7 +1532,7 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
    | **L’assistente di aiuto conosce il modello dei dati** | trasmette inoltre le tabelle e i campi che la persona può vedere (per domande come «Dove inserisco i fornitori?»); disattivato per impostazione predefinita |
    | **Soglia per piccoli conteggi** (area *Assistente · Dati*) | per le tabelle con dati personali il modello IA vede i conteggi da 1 fino a sotto questo valore solo come «meno di …» e nessun valore minimo o massimo; predefinito 5, 0 = disattivato (vedi [Assistente · Dati](#assistente--dati)) |
    | **Budget di token per conversazione** | al massimo tanti token (input e output) per sessione dell’assistente dati; poi la persona inizia una nuova sessione. Predefinito 200 000, 0 = senza limite |
-   | **Modello per assistente** | modello proprio per aiuto, report, tabelle, modelli di documento, designer di app o Assistente · Dati; vuoto = il modello sopra. Un modello leggero basta spesso per aiuto, report e modelli |
+   | **Modello per assistente** | modello proprio per aiuto, report, tabelle, modelli di documento, designer di app, Assistente · Dati o elaborazioni; vuoto = il modello sopra. Un modello leggero basta spesso per aiuto, report e modelli |
 
 3. **Testare la connessione** verifica chiave e modello tramite l’interrogazione gratuita dei modelli del provider,
    senza salvare.
@@ -1539,6 +1540,8 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
    Documenti* (per app) ai ruoli desiderati.
    Per l’assistente di aiuto: *Assistente IA: Aiuto*. Per l’assistente dati: *Assistente IA: lavorare con i dati*
    tramite un ruolo dell’app (o un profilo per tutte le app).
+   Per l’assistente delle elaborazioni: *Assistente IA: Elaborazioni* (per app), oltre a *Processi: gestire* o
+   *Processi: automazioni personali*.
 5. **Limite per persona** (facoltativo): sotto **Utenti** nel campo **Richieste IA al giorno** – vuoto = valore
    standard, 0 = bloccato. Il limite vale insieme per tutti gli assistenti.
 
@@ -1549,6 +1552,10 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
   nomi tecnici, tipi, collegamenti; valori dei campi di selezione solo con l’impostazione sopra), per l’assistente
   delle tabelle la struttura delle tabelle del Designer di tabelle (alla creazione di tutte le app, ognuna con la sua
   app, più le app, i loro gruppi di menu e i nomi delle icone disponibili; nell’adattamento solo l’app della tabella).
+- **Assistente per le elaborazioni:** la richiesta, gli ultimi turni della conversazione, l’elaborazione nell’editor
+  (definizione senza record), le tabelle e i campi che la persona può vedere (valori dei campi di selezione solo con
+  l’impostazione sopra), nonché i risultati della verifica e i codici di errore della prova. Né record né conteggi: SAFT
+  mostra le cifre sotto la risposta solo alla persona.
 - **Assistente di aiuto:** la domanda, gli ultimi sei messaggi della conversazione, titolo e indirizzo della pagina in
   cui si trova la persona e i manuali che vede nell’aiuto in linea (guida utente, domande frequenti, con un diritto di
   amministrazione la guida per amministratori), i suoi **ruoli e diritti** (così l’assistente può dire quale diritto
@@ -2622,6 +2629,33 @@ definizione e compare in **Automazione › Elaborazioni** nella scheda **«Elabo
   la pianificazione un’elaborazione del genere viene saltata. L’elaborazione personale nomina l’elaborazione
   dell’assistente nella sezione **«Origine e richiesta»**, e il registro delle modifiche lo annota come `saved_from`.
 
+### Assistente per le elaborazioni
+
+Con il diritto dell’app **Assistente IA: Elaborazioni**, il pulsante **Assistente** sulle pagine di un’elaborazione
+(creare, creare personale, modificare) apre un pannello accanto al modulo
+([manuale utente 4.16](USER_GUIDE.it.md#416-costruire-e-modificare-elaborazioni-con-lassistente)). La persona ha
+bisogno anche del diritto della pagina – **Processi: gestire** per le elaborazioni per tutti, **Processi: automazioni
+personali** per quelle personali – nonché dell’interruttore principale e di un fornitore configurato
+([capitolo 13](#13-funzioni-ia)). Solo la proprietaria modifica un’elaborazione personale; gli altri lì non vedono il
+pulsante.
+
+- **Bozza:** L’assistente lavora sull’intera elaborazione così com’è nell’editor (anche dopo modifiche manuali) e
+  modifica i blocchi tramite il loro identificativo in qualsiasi punto: selezione, passi in «per ogni risultato», rami
+  di una decisione, anteprima e parametri di ogni tipo. Dopo ogni passo SAFT verifica come la pagina: personale con
+  limite e notifiche solo alla persona, per tutti con l’effetto dedotto dai passi.
+- **Prova:** come per le elaborazioni dell’assistente su al massimo 20 risultati, annullata, con i valori predefiniti
+  dei parametri. Se un parametro richiede un valore dalla finestra di avvio (ad es. «record»), non c’è prova.
+- **Livello di dati 0:** Il modello vede tabelle, campi, formule, l’elaborazione e codici di errore, ma né conteggi né
+  valori. SAFT mostra le cifre (risultati ora, prova) solo alla persona sotto la risposta.
+- **Applicare:** inserisce la definizione nell’editor, per le elaborazioni per tutti con `effect` uguale all’effetto
+  dedotto, per quelle personali senza `effect` e con il limite dell’editor. Nulla viene salvato, avviato o approvato;
+  una nuova versione di un’elaborazione per tutti richiede l’approvazione come ogni altra
+  ([Versioni e approvazione](#versioni-e-approvazione)).
+- **Conversazione:** una sessione in modalità progettazione per persona ed elaborazione, nell’app dell’elaborazione;
+  ogni turno si svolge come il lavoro «L’assistente risponde». Non compare in nessun elenco di sessioni e viene pulita
+  insieme alle conversazioni di aiuto.
+- **Modello:** voce propria «Elaborazioni» sotto **Modello per assistente** ([Configurazione](#configurazione)).
+
 ### Richieste per tutti
 
 La proprietaria di un’elaborazione personale può richiedere che valga per tutti
@@ -2709,6 +2743,7 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Documenti: generare | creare e scaricare documenti da modelli (diritto dell’app, più il diritto di lettura sulla tabella; il deposito in un campo file richiede in più il diritto di modifica, la rimozione di documenti creati il diritto di cancellazione) |
 | Processi: gestire | creare, modificare, approvare, eliminare e avviare le elaborazioni di un’app e gestirne tutte le istanze (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione)) |
 | Processi: automazioni personali | creare, avviare, pianificare e revocare elaborazioni personali nell’app; si svolgono con i propri diritti (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione)) |
+| Assistente IA: Elaborazioni | assistente sulle pagine di un’elaborazione (diritto dell’app, oltre a *Processi: gestire* o *Processi: automazioni personali*; vedi [Assistente per le elaborazioni](#assistente-per-le-elaborazioni)) |
 | Avviare l’elaborazione: <nome> | avviare questa elaborazione e gestire le proprie istanze (diritto dell’app, creato con l’elaborazione) |
 | Menu: visualizzare / creare / modificare / eliminare | curare l’albero dei menu (gruppi, voci, ordine, diritti delle voci) |
 | App: visualizzare | aprire la pagina «App» e il modello di dati per app |

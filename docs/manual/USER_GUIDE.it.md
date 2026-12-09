@@ -32,6 +32,7 @@
    - [4.13 Elaborazioni personali](#413-elaborazioni-personali)
    - [4.14 Elaborazioni dell’assistente](#414-elaborazioni-dellassistente)
    - [4.15 Salvare elaborazioni e richiederle per tutti](#415-salvare-elaborazioni-e-richiederle-per-tutti)
+   - [4.16 Costruire e modificare elaborazioni con l’assistente](#416-costruire-e-modificare-elaborazioni-con-lassistente)
 - [Allegato A – Tipi di campo](#allegato-a--tipi-di-campo)
 - [Allegato B – Glossario](#allegato-b--glossario)
 
@@ -1069,6 +1070,36 @@ nell’app. Un’elaborazione personale utile a tutti si può richiedere per tut
   completa l’effetto e la approva; la sezione la collega sotto **«Elaborazione per tutti»**. Se viene **respinta**, il
   **motivo** figura nella sezione. In entrambi i casi ricevete un messaggio nella campanella. La vostra elaborazione
   personale resta com’è in ogni caso.
+
+### 4.16 Costruire e modificare elaborazioni con l’assistente
+
+Sulle pagine di un’elaborazione – **Crea**, **Nuova elaborazione personale** e **Modifica** – il pulsante
+**«Assistente»** apre un pannello a destra del modulo. Lì descrive con parole sue cosa deve fare l’elaborazione o cosa
+deve cambiare, ad es. «Aumentare di uno il livello di sollecito di tutte le fatture aperte più vecchie di 30 giorni» o
+«Segnalami anche il primo sollecito». Le servono nell’app il diritto **«Assistente IA: Elaborazioni»** e il diritto
+della pagina («Processi: gestire» per le elaborazioni per tutti, «Processi: automazioni personali» per quelle
+personali). A differenza dell’Assistente · Dati ([4.14](#414-elaborazioni-dellassistente)), qui non si esegue nulla:
+l’assistente scrive la definizione, lei la applica al modulo e la salva lì.
+
+- **Costruire e modificare:** L’assistente lavora sull’elaborazione così com’è ora nell’editor, comprese le sue
+  modifiche manuali. In un’elaborazione esistente cambia solo ciò che lei chiede; anteprima, parametri e decisioni
+  restano. Mentre lavora, il pannello mostra «L’assistente sta lavorando all’elaborazione …».
+- **Sotto la risposta:** **«Verifica»** (senza errori o con quanti), **«Riguarda ora … record»** (contati con i suoi
+  diritti; manca se l’elaborazione ha parametri), il risultato di una **prova** sui primi risultati (nulla viene salvato)
+  e il **riepilogo** in frasi. Solo lei vede queste cifre; l’assistente non riceve né conteggi né valori.
+- **Applicare:** **«Applica»** inserisce l’elaborazione nell’editor. Durante la creazione l’assistente compila i campi
+  nome e descrizione se sono vuoti. Per un’elaborazione per tutti SAFT inserisce l’effetto dedotto dai passi; per una
+  personale il limite resta. **«Annulla»** ripristina l’editor com’era prima dell’applicazione. Nulla viene salvato
+  prima di **«Crea»** o **«Salva»**; un’elaborazione per tutti ha poi bisogno dell’approvazione, come sempre.
+- **Record precisi e valori variabili:** Invece di un record o di una data fissi, l’assistente imposta un
+  **parametro** che la finestra di avvio chiede, ad es. il semestre o una data di riferimento con il valore predefinito
+  «30 giorni fa». Qui non c’è una scheda di selezione come con l’Assistente · Dati. Se un parametro non ha valore
+  predefinito, non c’è prova; arriva con l’avvio.
+- **Conversazione:** In modifica la conversazione resta legata all’elaborazione, anche dopo il ricaricamento; una
+  conversazione iniziata durante la creazione passa alla nuova elaborazione con «Crea». **«Ricominciare»** inizia una
+  nuova conversazione. Se durante la creazione cambia app, ricominci anche lei.
+
+Le proposte di un modello di IA possono contenere errori: verifichi l’elaborazione applicata prima di salvarla.
 
 ---
 

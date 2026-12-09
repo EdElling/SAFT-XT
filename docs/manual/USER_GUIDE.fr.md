@@ -32,6 +32,7 @@
    - [4.13 Traitements personnels](#413-traitements-personnels)
    - [4.14 Traitements de l’assistant](#414-traitements-de-lassistant)
    - [4.15 Enregistrer des traitements et les demander pour tous](#415-enregistrer-des-traitements-et-les-demander-pour-tous)
+   - [4.16 Construire et modifier des traitements avec l’assistant](#416-construire-et-modifier-des-traitements-avec-lassistant)
 - [Annexe A – Types de champs](#annexe-a--types-de-champs)
 - [Annexe B – Glossaire](#annexe-b--glossaire)
 
@@ -1125,6 +1126,38 @@ personnelles »** dans l’app. Un traitement personnel utile à tous peut être
   complètent l’effet et l’approuvent ; la section la relie sous **« Traitement pour tous »**. Si elle est **refusée**,
   le **motif** figure dans la section. Dans les deux cas, vous recevez un message dans la cloche. Votre traitement
   personnel reste tel quel dans tous les cas.
+
+### 4.16 Construire et modifier des traitements avec l’assistant
+
+Sur les pages d’un traitement – **Créer**, **Nouveau traitement personnel** et **Modifier** – le bouton **« Assistant »**
+ouvre un panneau à droite du formulaire. Vous y décrivez avec vos propres mots ce que le traitement doit faire ou ce qui
+doit changer, p. ex. « Augmenter d’un le niveau de relance de toutes les factures ouvertes de plus de 30 jours » ou
+« Signale-moi aussi la première relance ». Il vous faut dans l’app le droit **« Assistant IA : Traitements »** et le
+droit de la page (« Processus: gérer » pour les traitements pour tous, « Processus: automatisations personnelles » pour
+les traitements personnels). Contrairement à l’Assistant · Données ([4.14](#414-traitements-de-lassistant)), rien ne
+s’exécute ici : l’assistant écrit la définition, vous l’appliquez au formulaire et l’y enregistrez.
+
+- **Construire et modifier :** L’assistant travaille sur le traitement tel qu’il est dans l’éditeur, y compris vos
+  modifications manuelles. Sur un traitement existant, il ne change que ce que vous demandez ; aperçu, paramètres et
+  décisions restent. Pendant qu’il travaille, le panneau affiche « L’assistant travaille sur le traitement … ».
+- **Sous la réponse :** **« Vérification »** (sans erreur ou avec combien), **« Concerne actuellement …
+  enregistrements »** (compté avec vos droits ; absent si le traitement a des paramètres), le résultat d’un **essai** sur
+  les premiers résultats (rien n’est conservé) et le **résumé** en phrases. Vous seul voyez ces chiffres ; l’assistant ne
+  reçoit ni nombres ni valeurs.
+- **Appliquer :** **« Appliquer »** place le traitement dans l’éditeur. À la création, l’assistant remplit les champs
+  nom et description s’ils sont vides. Pour un traitement pour tous, SAFT inscrit l’effet déduit des étapes ; pour un
+  traitement personnel, la limite reste. **« Annuler »** rétablit l’éditeur tel qu’il était avant l’application. Rien
+  n’est enregistré avant **« Créer »** ou **« Enregistrer »** ; un traitement pour tous a ensuite besoin d’une
+  approbation, comme toujours.
+- **Enregistrements précis et valeurs changeantes :** Au lieu d’un enregistrement ou d’une date fixe, l’assistant
+  définit un **paramètre** que la boîte de lancement demande, p. ex. le semestre ou une date de référence avec la valeur
+  par défaut « il y a 30 jours ». Il n’y a pas ici de carte de sélection comme avec l’Assistant · Données. Si un
+  paramètre n’a pas de valeur par défaut, il n’y a pas d’essai ; il vient avec le lancement.
+- **Conversation :** En modification, la conversation reste liée au traitement, même après un rechargement ; une
+  conversation commencée à la création passe au nouveau traitement avec « Créer ». **« Recommencer »** commence une
+  nouvelle conversation. Si vous changez d’app pendant la création, recommencez aussi.
+
+Les propositions d’un modèle d’IA peuvent contenir des erreurs : vérifiez le traitement appliqué avant de l’enregistrer.
 
 ---
 

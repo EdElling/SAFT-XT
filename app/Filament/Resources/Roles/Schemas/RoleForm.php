@@ -40,7 +40,7 @@ class RoleForm
     /** Bereiche der Funktionsrechte; der Schlüssel der Sprachdatei ersetzt Punkte durch Unterstriche. */
     /** Bereiche der allgemeinen Rechte von SAFT selbst (ohne data.* und ohne Plugins). */
     /** Rechte der KI-Assistenten: einheitlich „KI-Assistent: …“, damit sie in der Liste beieinander stehen. */
-    private const array AI_PERMISSIONS = ['assistant.data', 'documents.assistant', 'custom_tables.assistant', 'reports.assistant', 'help.assistant', 'apps.design'];
+    private const array AI_PERMISSIONS = ['assistant.data', 'processes.assistant', 'documents.assistant', 'custom_tables.assistant', 'reports.assistant', 'help.assistant', 'apps.design'];
 
     public const array RESOURCES = ['users', 'roles', 'menus', 'activity_log', 'identity_providers', 'settings.auth', 'settings.app', 'widgets', 'custom_tables', 'database_connections', 'table_connector', 'reports', 'report_links', 'documents', 'tasks', 'work', 'plugins', 'apps', 'help', 'system_log', 'processes', 'assistant'];
 

@@ -1417,7 +1417,7 @@ are recorded in the activity log.
 SAFT has assistants that turn descriptions in your own words into a proposal. They only propose: the result lands
 in the editor or form, is checked there and only takes effect with **Save** or **Create**.
 
-The assistants for reports, tables and document templates work in a **panel to the right of the editor**, which the
+The assistants for reports, tables, document templates and runs work in a **panel to the right of the editor**, which the
 **Assistant** button in the page header opens and closes; when creating, it is open. The editor stays usable next to
 it; on narrow screens the panel lies over it. It shows the conversation as a history with requests, questions and
 applied proposals. **Yes, do it** or **Reply** with an empty field confirms a question; **Undo** restores the state
@@ -1430,6 +1430,7 @@ conversations and assistant sessions”.
 | **Reports** | Report editor, **Assistant** button ("Describe the report") | AI assistant: Reports | Choose base table, rows, columns, values, filters, sorting, number of rows and display; build calculated values and columns as well as figures from values with formulas; filter a calculated column in lists (e.g. days overdue greater than 0, payment due until today); ask back; change a proposal on request |
 | **Tables** | Table designer, **Assistant** button: "Describe the table" when creating, "Adjust with AI" for existing tables | AI assistant: Table designer | New table with app (named in the text, otherwise the chosen one; if both are open, it asks), menu group of that app, icon, fields, types (including file fields with kinds, size and number), choices, relations to existing tables, computed fields with a formula (within the same record, e.g. `round(quantity * price, 2)`), field rules (minimum/maximum, length, e-mail, URL) and labels in all four languages. For existing tables as a conversation (questions and notes appear in the history, a further request refines the proposal, **Apply** on the proposal carries it out; a proposal not yet applied can still be applied after reloading): new fields – also computed ones with conditions and totals across child tables, e.g. "number of lines above 2 pieces" = `sum(lines.quantity > 2)`, and with result *Date* or *Date and time*, e.g. "Due on" = `add_days(invoice_date, 30)`, "First lesson" = `min(lessons.date)` or "Course length in days" = `days_between(start, end) + 1` (shown as "Computed, Date" in the preview; it does not propose `today()` and `now()` for computed fields, "overdue" belongs in a report); every formula is checked like by hand before it is proposed, including whether it fits the result type –, a different icon on request, labels, required/unique/searchable/sortable, further choices, display fields of relations, setting or removing field rules and new table rules (e.g. “delivery date not before order date”). A rule on the same two fields replaces the existing one; contradictory or unfulfillable rules are not proposed – the assistant explains why. Changing types, renaming, deleting, changing or removing existing rules and own rule messages stay manual. The assistant proposes **field descriptions** for new fields where the label does not speak for itself, and adds or changes them for existing fields on request ("Describe the fields") – in the language you write in; the other languages show this text until you add them by hand |
 | **Document templates** | Create or edit a document template, **Assistant** button (“Describe the template”) | AI assistant: Documents (app permission) | Write or, on request, change recipient, content (HTML with placeholders) and file name, when creating also the name; uses only fields of the base table, its relations and child tables and never calculates itself (totals come from computed fields); asks questions. Never the letterhead (see [chapter 16](#16-documents)) |
+| **Runs** | Create run, new personal run and edit run, **Assistant** button | AI assistant: Runs (app permission) | Builds or changes the whole run in the editor step by step (selection, steps per hit, decisions, preview, parameters), checks it after each step and makes a trial run without effect; the person applies it to the form and saves it there. Sees no counts and no values ([chapter 17](#assistant-for-runs)) |
 | **Help** | **?** button in the header; **Documentation** › tab **AI assistant** | AI assistant: Help | Answers questions about using SAFT from the manuals the person may see, with references to the sections; proposes nothing and changes nothing |
 | **Assistant · Data** | **?** button in the header, tab **Assistant · Data** | AI assistant: work with data (app permission) | Answers questions about the data of the current app from the data model and the menu, checks conditions and formulas, counts records and determines figures, shows numbers as cards with a link into the filtered data view, gives guides with links to pages; proposes runs that change something only after the person approves them ([chapter 17](#assistant-runs)); only the person sees records (section *Assistant · Data* below) |
 
@@ -1442,7 +1443,7 @@ conversations and assistant sessions”.
 
    | Setting | Meaning |
    |---|---|
-   | **Switch on the AI assistant** | Main switch for the report, table and document template assistants and the data assistant |
+   | **Switch on the AI assistant** | Main switch for the report, table, document template and run assistants and the data assistant |
    | **Provider, model** | Anthropic, Amazon Bedrock or Google Vertex AI; model ID, e.g. `claude-opus-5-5` (with Bedrock prefixed `anthropic.`). Empty = value from `.env` |
    | **Thinking depth** | Low, medium (default), high – higher is more thorough but slower and more expensive |
    | **API key** | Stored encrypted and never shown again; leave empty to keep it, "Delete the stored key" removes it. The activity log shows it masked |
@@ -1453,13 +1454,15 @@ conversations and assistant sessions”.
    | **Help assistant knows the data model** | Also sends the tables and fields the person may see (for questions like “Where do I enter suppliers?”); default off |
    | **Threshold for small counts** (area *Assistant · Data*) | For personal-data tables the AI model sees counts from 1 to below this value only as “fewer than …” and no smallest or largest values; default 5, 0 = off (see [Assistant · Data](#assistant--data)) |
    | **Token budget per conversation** | At most this many tokens (input and output) per session of the data assistant; after that the person starts a new session. Default 200,000, 0 = no limit |
-   | **Model per assistant** | Own model for help, reports, tables, document templates, app designer or Assistant · Data; empty = the model above. A lean model is often enough for help, reports and templates |
+   | **Model per assistant** | Own model for help, reports, tables, document templates, app designer, Assistant · Data or runs; empty = the model above. A lean model is often enough for help, reports and templates |
 
 3. **Test connection** checks key and model via the provider's free model query, without saving.
 4. **Grant permissions:** *AI assistant: Reports*, *AI assistant: Table designer* or *AI assistant: Documents*
    (per app) to the desired roles.
    For the help assistant: *AI assistant: Help*. For the data assistant: *AI assistant: work with data* through a role of
    the app (or a profile for all apps).
+   For the assistant for runs: *AI assistant: Runs* (per app), in addition to *Processes: manage* or *Processes: own
+   automations*.
 5. **Limit per person** (optional): under **Users** in the field **AI requests per day** – empty = default, 0 = blocked.
    The limit is shared by all assistants.
 
@@ -1470,6 +1473,10 @@ conversations and assistant sessions”.
   types, relations; values of selection fields only with the setting above), for the table assistant the structure of
   the table designer's tables (when creating, of all apps, each with its app, plus the apps, their menu groups and the
   names of the available icons; when adjusting, only the app of the table).
+- **Assistant for runs:** the request, the last rounds of the conversation, the run in the editor (definition without
+  records), the tables and fields the person may see (values of select fields only with the setting above), and check
+  results and error codes of the trial run. No records and no counts: SAFT shows the figures below the answer only to
+  the person.
 - **Help assistant:** the question, the last six messages of the conversation, title and address of the page the
   person is on, and the manuals they see in the online help (user guide, frequently asked questions, with an
   administration permission the administrator guide), their **own roles and permissions** (so the assistant can say
@@ -2503,6 +2510,30 @@ tab **“Assistant runs”**.
   The personal run names the assistant run in the section **“Origin and request”**, and the change log records it as
   `saved_from`.
 
+### Assistant for runs
+
+With the app permission **AI assistant: Runs** the **Assistant** button on the pages of a run (create, create personal,
+edit) opens a panel next to the form
+([user guide 4.16](USER_GUIDE.md#416-building-and-changing-runs-with-the-assistant)). The person also needs the
+permission of the page – **Processes: manage** for runs for everyone, **Processes: own automations** for personal runs –
+as well as the main switch and a configured provider ([chapter 13](#13-ai-functions)). Only its owner changes a personal
+run; others do not see the button there.
+
+- **Draft:** The assistant works on the whole run as it is in the editor (also after manual changes) and changes blocks
+  by their id anywhere: selection, steps in “for each hit”, branches of a decision, preview and parameters of all types.
+  After each step SAFT checks as the page does: personal with a limit and notifications only to the person, for
+  everyone with the effect derived from the steps.
+- **Trial run:** as with assistant runs on at most 20 hits, rolled back, with the defaults of the parameters. If a
+  parameter needs a value from the start dialog (such as “record”), there is none.
+- **Data level 0:** The model sees tables, fields, formulas, the run and error codes, but no counts and no values. SAFT
+  shows the figures (hits now, trial run) only to the person below the answer.
+- **Apply:** puts the definition into the editor, for runs for everyone with `effect` equal to the derived effect, for
+  personal runs without `effect` and with the limit from the editor. Nothing is saved, started or approved; a new
+  version of a run for everyone needs approval like any other ([Versions and approval](#versions-and-approval)).
+- **Conversation:** one session in the design mode per person and run, in the app of the run; each round runs as the
+  work “Assistant answers”. It appears in no session list and is cleaned up with the help conversations.
+- **Model:** own entry “Runs” under **Model per assistant** ([Setup](#setup)).
+
 ### Requests for everyone
 
 The owner of a personal run can request that it applies to everyone
@@ -2587,6 +2618,7 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Documents: generate | create and download documents from templates (app permission, plus read permission on the table; storing in a file field also needs the edit permission, removing created documents the delete permission) |
 | Processes: manage | create, change, approve, delete and start an app's runs and control all their instances (app permission, see [chapter 17](#17-runs-automation)) |
 | Processes: own automations | create, start, schedule and undo personal runs in the app; they run with one's own permissions (app permission, see [chapter 17](#17-runs-automation)) |
+| AI assistant: Runs | assistant on the pages of a run (app permission, in addition to *Processes: manage* or *Processes: own automations*; see [Assistant for runs](#assistant-for-runs)) |
 | Start run: <name> | start this run and control one's own instances (app permission, created with the run) |
 | Menus: view / create / edit / delete | maintain the menu tree (groups, entries, order, permissions of entries) |
 | Apps: view | open the “Apps” page and the data model per app |

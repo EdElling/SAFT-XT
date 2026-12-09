@@ -72,6 +72,7 @@ return [
     'ai_assistant' => 'AI assistant',
     'ai_permissions' => [
         'assistant_data' => 'work with data',
+        'processes_assistant' => 'Runs',
         'documents_assistant' => 'Documents',
         'custom_tables_assistant' => 'Table designer',
         'reports_assistant' => 'Reports',

@@ -42,7 +42,7 @@ final class AgentLoop
     /** Modell des Modus (B-128): eigener Eintrag in den KI-Einstellungen, sonst das allgemeine. */
     public function model(AgentProfile $profile): string
     {
-        return $this->client->withPurpose($profile->mode()->purpose())->model();
+        return $this->client->withPurpose($profile->purpose())->model();
     }
 
     /** Hat die Sitzung ihr Token-Budget (V11) aufgebraucht? Eingabe und Ausgabe zusammen; 0 = ohne Grenze. */
@@ -66,7 +66,7 @@ final class AgentLoop
             return $this->fail($session, $state, __('assistant_chat.errors.budget'));
         }
 
-        $client = $this->client->withPurpose($profile->mode()->purpose());
+        $client = $this->client->withPurpose($profile->purpose());
         $context = $context->withMaxLevel($profile->maxDataLevel($context));
         $tools = $this->registry->for($context, $context->maxLevel);
         $system = $profile->system($context);
