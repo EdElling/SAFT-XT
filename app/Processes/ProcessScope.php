@@ -31,7 +31,10 @@ final class ProcessScope
         ProcessFormat::KEY => '1',
     ];
 
-    /** @var array<string, array{type: string, value: mixed}> */
+    /** Markierung eines eingesetzten Parameters „Datensatz“ mit seiner Tabelle (B-229): nur so darf `id` verglichen werden. */
+    public const string RECORD_MARK = 'record_param';
+
+    /** @var array<string, array{type: string, value: mixed, table: ?string}> */
     private array $params = [];
 
     /** @var array<string, array{kind: string, table: CustomTable, id?: int|string|null, count?: int|null, record?: DynamicRecord|null}> */
@@ -40,10 +43,13 @@ final class ProcessScope
     /** @param  bool  $placeholders  für den Prüfer: Werte sind Platzhalter ihres Typs */
     public function __construct(public readonly bool $placeholders = false) {}
 
-    /** @param  string  $type  Art des Parameters (ProcessFormat::PARAM_TYPES) */
-    public function withParam(string $name, string $type, mixed $value): self
+    /**
+     * @param  string  $type  Art des Parameters (ProcessFormat::PARAM_TYPES)
+     * @param  string|null  $table  Tabelle eines Parameters „Datensatz“ (`table` der Definition)
+     */
+    public function withParam(string $name, string $type, mixed $value, ?string $table = null): self
     {
-        $this->params[$name] = ['type' => $type, 'value' => $value];
+        $this->params[$name] = ['type' => $type, 'value' => $value, 'table' => $type === ProcessFormat::RECORD_PARAM ? $table : null];
 
         return $this;
     }
@@ -85,7 +91,8 @@ final class ProcessScope
     }
 
     /**
-     * Feste Teile einsetzen: param(name) und @name[.feld] werden zu Zahl, Datum oder Text.
+     * Feste Teile einsetzen: param(name) und @name[.feld] werden zu Zahl, Datum oder Text. Ein Parameter „Datensatz“
+     * trägt seine Tabelle als Markierung (RECORD_MARK): `id = param(x)` in einer Auswahl (B-229, Nachtrag zu Nr. 63).
      *
      * @param  array<string, mixed>  $node
      * @return array<string, mixed>
@@ -98,7 +105,10 @@ final class ProcessScope
             $pos = (int) ($node['pos'] ?? 1);
 
             if (($node['call'] ?? null) === 'param') {
-                return $this->literal(...[...$this->param($node, $pos), $pos]);
+                $literal = $this->literal(...[...$this->param($node, $pos), $pos]);
+                $table = $this->params[self::paramName($node)]['table'] ?? null;
+
+                return $table === null ? $literal : [...$literal, self::RECORD_MARK => $table];
             }
 
             if (isset($node['var'])) {
@@ -151,8 +161,7 @@ final class ProcessScope
      */
     private function param(array $node, int $pos): array
     {
-        $args = (array) ($node['args'] ?? []);
-        $name = count($args) === 1 ? (string) ($args[0]['field'] ?? $args[0]['str'] ?? '') : '';
+        $name = self::paramName($node);
 
         if ($name === '' || ! isset($this->params[$name])) {
             throw FormulaException::at($pos, __('processes.errors.unknown_param', ['name' => $name === '' ? '?' : $name]));
@@ -161,6 +170,14 @@ final class ProcessScope
         $type = ProcessFormat::formulaType($this->params[$name]['type']);
 
         return [$type, $this->placeholders ? self::PLACEHOLDERS[$type] : $this->params[$name]['value']];
+    }
+
+    /** @param  array<string, mixed>  $node */
+    private static function paramName(array $node): string
+    {
+        $args = (array) ($node['args'] ?? []);
+
+        return count($args) === 1 ? (string) ($args[0]['field'] ?? $args[0]['str'] ?? '') : '';
     }
 
     /** @return array{0: string, 1: mixed} */

@@ -944,7 +944,7 @@ together a **run** and presents it to you as a **proposal**. Nothing is changed 
   one; the card then shows “Chosen: …”. If there are more hits, the card asks you to describe more precisely which one
   you mean. The assistant does not learn which record you chose, only that you chose one. In the proposal the record
   is listed under **“Parameters”** with its label, and the selection narrows down to it via a link field (the invoices
-  of *this* customer). On approval SAFT checks whether you may still see it. You can only choose on the card the last
+  of *this* customer) or, if the run is about exactly that record (“cancel this invoice”), hits only it. On approval SAFT checks whether you may still see it. You can only choose on the card the last
   answer ended with; an older one shows “Not chosen”.
 
 **During and after the run:** The page shows progress, counters and log like for any run ([4.12](#412-starting-runs)).

@@ -1,6 +1,6 @@
 # Spezifikation der Formelsprache
 
-Stand: 07.12.2026 (Verknüpfung gegen festen Schlüssel in der Auswahl, ARCHITECTURE Nr. 63, Abschnitte 13 und 16; Parameter `record`, `as` am `foreach`, `where` von `record.create_each` und `record.update_where`, B-142 P1b.2, Abschnitt 17); 06.12.2026 (`notexists()` und `isblank()` auf Dateifeldern in der Auswahl, B-226, Abschnitt 16; Kontext Prozess für Läufe, B-142 P1a.2, Abschnitt 17; Auswahl mit `param()` und `@name.feld`, Abschnitt 16); 05.12.2026 (Kontext Auswahl gebaut, B-142 P1a.1, Abschnitt 16); 04.12.2026 (Assistent der Auswertungen filtert berechnete Spalten B-205; KI-Assistenten mit Ergebnis Datum B-206; Kontext Auswahl geplant, ARCHITECTURE Nr. 52, Abschnitt 16; Formeleditor B-209 E1 und E2; Felder des Haupt-Datensatzes B-166 E1 und E2; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs-, Zeilenrecht- und Auswahlkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
+Stand: 09.12.2026 (der Datensatz selbst in der Auswahl, `id = param(x)` nur mit einem Parameter „Datensatz“ derselben Tabelle, B-229, Nachtrag zu ARCHITECTURE Nr. 63, Abschnitte 16 und 17); 07.12.2026 (Verknüpfung gegen festen Schlüssel in der Auswahl, ARCHITECTURE Nr. 63, Abschnitte 13 und 16; Parameter `record`, `as` am `foreach`, `where` von `record.create_each` und `record.update_where`, B-142 P1b.2, Abschnitt 17); 06.12.2026 (`notexists()` und `isblank()` auf Dateifeldern in der Auswahl, B-226, Abschnitt 16; Kontext Prozess für Läufe, B-142 P1a.2, Abschnitt 17; Auswahl mit `param()` und `@name.feld`, Abschnitt 16); 05.12.2026 (Kontext Auswahl gebaut, B-142 P1a.1, Abschnitt 16); 04.12.2026 (Assistent der Auswertungen filtert berechnete Spalten B-205; KI-Assistenten mit Ergebnis Datum B-206; Kontext Auswahl geplant, ARCHITECTURE Nr. 52, Abschnitt 16; Formeleditor B-209 E1 und E2; Felder des Haupt-Datensatzes B-166 E1 und E2; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs-, Zeilenrecht- und Auswahlkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
 
 ## 1. Zweck und Geltung
 
@@ -347,6 +347,14 @@ Verknüpfung mit `=` oder `<>` gegen einen festen Schlüssel stehen – eine Zah
 festen Teil eines Laufs, der zu einem solchen wird (`semester = param(semester)`, `kunde = @kunde`). Der Vergleich geht
 in den Vorfilter wie einer auf die Spalte der Verknüpfung, auch innerhalb von `exists()`.
 
+**Der Datensatz selbst** (09.12.2026, B-229, Nachtrag zu ARCHITECTURE Nr. 63): `id = param(x)` und `id <> param(x)`
+wählen genau den Datensatz bzw. alle anderen, aber nur, wenn `x` ein Parameter der Art `record` **derselben Tabelle**
+ist (innerhalb von `exists()` der Kind-Tabelle). `ProcessScope::bind()` markiert dessen Wert mit der Tabelle; ohne
+Markierung ist `id` ein Fehler, der das Glied ungültig macht (kein Nachfilter). Einen frei geschriebenen Schlüssel
+(`id = 5`) gibt es nicht, auch nicht in der Datenansicht, in Befehlen und im Zeilenrecht; andere Vergleichszeichen auch
+nicht. Hat eine angebundene Tabelle ein eigenes Feld `id`, ist `id` dieses Feld wie bisher. Ein leerer Parameter
+erfüllt keinen Vergleich. Fehlermeldungen nennen das Glied wie geschrieben (`param(x)`), nie den eingesetzten Wert.
+
 **Auswertung:** Die Bedingung wird an ihren obersten `and`-Gliedern geteilt (`SelectionAnalyzer`).
 
 | Glied | Weg |
@@ -407,7 +415,9 @@ und setzt vorher seine **festen Teile** ein. Die Klasse ist `ProcessExpressions`
 Typs (Datum, Zahl, Text, Ja/Nein). Damit gehen sie in der Auswahl in den Vorfilter wie ein fester Wert:
 `faellig_am < add_days(param(stichtag), -30)` ist ganz übersetzbar. Beim Prüfen der Definition stehen Platzhalter
 ihres Typs (`ProcessScope(placeholders: true)`); ein unbekannter Parameter oder eine unbekannte Variable ist ein
-Fehler mit Pfad. `today()` und `now()` sind der **Zeitpunkt der Instanz** (Start), für alle Schritte und Treffer
+Fehler mit Pfad. Der Wert eines Parameters `record` trägt seine Tabelle als Markierung, damit `id = param(x)` in
+`select.where` und `record.create_each` gilt (Abschnitt 16); in der Bedingung von `record.update_where`, die als Text an
+den Befehl geht, meldet der Prüfer `id` als Fehler. `today()` und `now()` sind der **Zeitpunkt der Instanz** (Start), für alle Schritte und Treffer
 gleich, auch wenn die Verarbeitung über Mitternacht läuft.
 
 | Stelle | Formel | Felder | Auswertung |

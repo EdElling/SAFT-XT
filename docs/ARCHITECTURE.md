@@ -1525,6 +1525,17 @@ no. n".
     another table is not a stable property of a role; there comparisons stay on fields. *Consequence:*
     `RowFilterAnalyzer` and `RowFilterCompiler` know the kind link only in selection mode; via `Saft::command()` this
     applies from API 1.18. No migration.
+    *Addendum B-229* (9 December 2026, EdElling/SAFT-XT-planung#200): **The record itself** can be fixed in a
+    selection too: `id = param(x)` or `id <> param(x)`, but **only with a parameter of the type “Record” from the same
+    table**; there is no key typed by hand (`id = 5`), neither in the data view, in commands nor in row access.
+    `ProcessScope::bind()` marks the bound value of such a parameter with its table (`ProcessScope::RECORD_MARK`);
+    `RowFilterAnalyzer` accepts `id` only with this mark, any other use is a final error (no post-filter).
+    `RowFilterCompiler` compares the key column of the table (`keyColumn()`), inside `exists()` the one of the child
+    table. It is not possible in the condition of `record.update_where`, because that goes to the command as text
+    (`processes.record_key_update_where`). Messages name a term as written, never with a bound key. *Why:* A routine
+    for exactly one record (“cancel this invoice”) could neither be proposed nor saved. The key stays opaque (no. 53):
+    it only comes from a choice of the person in the start dialog or on a selection card, whose visibility SAFT checks
+    on start or approval. *Consequence:* No migration, plugin API unchanged at 1.19.
 
 64. **Only `Bell` writes to the bell, own links as a path** (7 December 2026, B-221, EdElling/SAFT-XT-planung#174).
     Notifications in the bell are stored only by `App\Support\Bell::send()`: immediately, without a queue worker, and
@@ -1569,6 +1580,9 @@ no. n".
     its page shows with today's label. **Approval checks every bound record again** with the person's permissions; if
     the person no longer sees it, SAFT refuses with `processes.param_invalid`. A successful run can be saved as a
     personal run (addendum to no. 51); the instance page then names “Saved as”. Plugin API stays 1.19.
+    *Addendum B-229* (9 December 2026, EdElling/SAFT-XT-planung#200): If the run is about exactly the chosen record,
+    the assistant chooses it on the table of the run and writes `id = param(x)` (addendum to no. 63); for records that
+    link to it, the link stays. The prompt and the description of `draft_select` say so.
 
 66. **A request turns a personal run into a copy for everyone; no table of its own** (8 December 2026, B-051
     P6a.1b, EdElling/SAFT-XT-planung#197, PROCESSES.md §11; adds to nos. 49 and 51). The owner of a personal run
@@ -1591,6 +1605,9 @@ no. n".
     `ProcessRequests` (request, withdraw, accept, decline), section “Origin and request” on the run's page, filter
     “Open requests” in the list, notifications via `ProcessNotices` and `Bell` (no. 64). Until the design mode (P6b.2)
     the administration reviews by hand in the form. Plugin API unchanged at 1.19.
+    *Addendum B-229* (9 December 2026, EdElling/SAFT-XT-planung#200): A saved run with `id = param(x)` keeps the
+    parameter without a key and asks for the record at every start; a request takes it over as it is, and the run for
+    everyone asks in the start dialog.
 
 67. **The form assistants talk in a docked panel next to the editor; their conversation is a session in the design
     mode** (8 December 2026, B-211, EdElling/SAFT-XT-planung#161; addendum to no. 51). The assistants for reports,

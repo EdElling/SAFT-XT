@@ -174,6 +174,7 @@ return [
         'children_relation' => '« :children » doit avoir exactement un lien vers « :table » ; s’il y en a plusieurs, « via » indique lequel utiliser.',
         'variable_duplicate' => 'Le nom « :name » existe déjà.',
         'where_required' => 'La condition (« where ») manque.',
+        'record_key_update_where' => 'id = param(nom) n’est possible que dans la sélection de « select », pas dans la condition de record.update_where.',
         'unknown_template' => 'Le modèle de document « :template » n’existe pas dans cette app ou est inactif.',
         'document_record' => 'Pour quel enregistrement ? « record » le désigne ; sans indication, c’est le résultat, et le modèle doit appartenir à « :table ».',
         'document_store' => '« store » vaut oui ou non (true/false).',

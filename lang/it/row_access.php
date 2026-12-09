@@ -19,6 +19,8 @@ return [
         'boolean' => '«:field» (sì/no) si confronta con 1 o 0.',
         'person' => '«:field» è una persona: confrontabile solo con user(); isblank(:field) verifica il vuoto.',
         'relation' => '«:field» è un collegamento: usi un campo del master tramite un percorso (:field.campo), master(:field) o isblank(:field).',
+        'record_key' => 'id si confronta solo con un parametro di tipo record della tabella «:table», con = o <>, p. es. id = param(fattura). Non esiste una chiave scritta a mano.',
+        'record_key_table' => 'Il parametro è un record di «:other», ma la selezione riguarda «:table». Per i record collegati a esso confronti il collegamento, p. es. cliente = param(cliente).',
         'empty_text' => 'isblank(:field) verifica il vuoto, non «= \'\'».',
         'text' => '«:field» è un testo: scrivere il valore tra apici, ad es. \'Individuale 45\'. Maiuscole e minuscole non contano.',
         'not_relation' => '«:field» in «:path» non è un collegamento.',

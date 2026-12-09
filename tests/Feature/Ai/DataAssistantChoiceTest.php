@@ -126,6 +126,28 @@ class DataAssistantChoiceTest extends DynamicDataTestCase
         $this->assertSame(1, substr_count($html, e(__('assistant_chat.choice.chosen', ['label' => 'Müller AG']))), 'Die Wahl steht nur an der Karte, nicht zusätzlich als Chatzeile (B-235).');
     }
 
+    public function test_a_run_on_exactly_the_chosen_record_selects_it_by_id(): void
+    {
+        $user = $this->person();
+        $this->fake
+            ->tool('choose_record', ['table' => 'kunden', 'where' => "firma <> 'Weber AG'", 'question' => 'Welchen Kunden?'])
+            ->tool('draft_select', ['name' => 'Kunde sperren', 'table' => 'kunden', 'where' => 'id = param(kunde)',
+                'params' => [['name' => 'kunde', 'label' => 'Kunde', 'ref' => 'r1']]])
+            ->tool('draft_step', ['action' => 'add', 'id' => 'sperren', 'block' => ['block' => 'command', 'command' => 'record.update', 'values' => ['firma' => "'gesperrt'"]]])
+            ->tool('draft_check')
+            ->tool('propose_process')
+            ->text("Vorschlag:\n\n[[card:c2]]");
+
+        $session = $this->ask($user, 'Diesen Kunden sperren');
+        Livewire::test(AssistantChat::class)->call('open', $session->id)->call('choose', 'c1', (string) $this->customers['Muster GmbH'])->assertSet('error', null);
+        $session = $this->drive($session);
+
+        $this->assertSame(1, json_decode($this->fake->results(4)[0]['content'], true)['hits'], 'Der Probelauf trifft genau den gewählten Kunden.');
+        $instance = ProcessInstance::query()->where('assistant_session_id', $session->id)->sole();
+        $this->assertSame([(string) $this->customers['Muster GmbH']], array_map('strval', array_keys($instance->hitVersions())));
+        $this->assertSame('id = param(kunde)', $instance->document()['steps'][0]['where'], 'Die Definition enthält keinen Schlüssel.');
+    }
+
     public function test_only_a_shown_record_of_the_open_card_can_be_chosen(): void
     {
         $user = $this->person();
@@ -168,7 +190,7 @@ class DataAssistantChoiceTest extends DynamicDataTestCase
     private function person(): User
     {
         $role = Role::query()->create(['name' => 'sekretariat', 'guard_name' => 'web', 'app_id' => $this->testApp->id]);
-        $role->givePermissionTo(['assistant.data', 'data.kunden.view', 'data.lieferungen.view', 'data.lieferungen.update']);
+        $role->givePermissionTo(['assistant.data', 'data.kunden.view', 'data.kunden.update', 'data.lieferungen.view', 'data.lieferungen.update']);
         $user = User::factory()->create(['current_app_id' => $this->testApp->id]);
         $user->assignRole($role);
         $this->actingAs($user);

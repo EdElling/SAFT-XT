@@ -594,7 +594,7 @@ final class ProcessService
                 }
 
                 $values[$name] = null;
-                $scope->withParam($name, $type, null);
+                $scope->withParam($name, $type, null, isset($spec['table']) ? (string) $spec['table'] : null);
 
                 continue;
             }
@@ -606,7 +606,7 @@ final class ProcessService
                 ProcessFormat::RECORD_PARAM => $this->recordParam($spec, $value),
                 default => (string) $value,
             };
-            $scope->withParam($name, $type, $values[$name]);
+            $scope->withParam($name, $type, $values[$name], isset($spec['table']) ? (string) $spec['table'] : null);
         }
 
         return $values;

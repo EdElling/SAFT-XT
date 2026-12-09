@@ -70,6 +70,7 @@
    - [Bei einem Lauf des Assistenten fehlt „Zurücknehmen“.](#bei-einem-lauf-des-assistenten-fehlt-zurücknehmen)
    - [Der Assistent meldet, er habe die Grenze für diese Frage erreicht.](#der-assistent-meldet-er-habe-die-grenze-für-diese-frage-erreicht)
    - [Auf der Auswahlkarte des Assistenten fehlt der gesuchte Datensatz.](#auf-der-auswahlkarte-des-assistenten-fehlt-der-gesuchte-datensatz)
+   - [Kann der Assistent einen Lauf für genau einen Datensatz vorschlagen?](#kann-der-assistent-einen-lauf-für-genau-einen-datensatz-vorschlagen)
    - [Bei einem Lauf des Assistenten fehlt „Für mich speichern“.](#bei-einem-lauf-des-assistenten-fehlt-für-mich-speichern)
    - [Was geschieht mit meinem Antrag „für alle“?](#was-geschieht-mit-meinem-antrag-für-alle)
 - [Sicherung und Wiederherstellung](#sicherung-und-wiederherstellung)
@@ -522,6 +523,16 @@ weiter“ oder mit einer engeren Frage; der Assistent kennt den bisherigen Verla
   Treffer“, beschreiben Sie dem Assistenten genauer, welchen Sie meinen, z. B. mit dem Namen.
 - **„Nicht gewählt“** steht auf einer Karte, auf der Sie nicht mehr wählen können, weil das Gespräch weitergegangen
   ist. Bitten Sie den Assistenten, die Auswahl noch einmal zu zeigen.
+
+Siehe [Anwenderhandbuch 4.14](USER_GUIDE.de.md#414-läufe-des-assistenten).
+
+### Kann der Assistent einen Lauf für genau einen Datensatz vorschlagen?
+
+- Ja. Sagen Sie z. B. „Diese Rechnung stornieren“. Der Assistent zeigt eine **Auswahlkarte**; der Lauf trifft danach
+  genau den Datensatz, den Sie dort wählen, und keinen anderen.
+- Einen Schlüssel oder eine Nummer schreibt dabei niemand in die Bedingung: Dort steht `id = param(rechnung)`, und SAFT
+  setzt Ihre Wahl ein. Bei der Freigabe prüft SAFT, ob Sie den Datensatz noch sehen dürfen.
+- Speichern Sie den Lauf für sich, fragt er bei jedem Start, welchen Datensatz er bearbeiten soll.
 
 Siehe [Anwenderhandbuch 4.14](USER_GUIDE.de.md#414-läufe-des-assistenten).
 

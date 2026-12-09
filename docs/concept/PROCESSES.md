@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 08.12.2026 (B-211 umgesetzt: Formular-Assistenten als Chat im Andockfenster, ARCHITECTURE Nr. 67; §15; P6a.1b umgesetzt: Auswahlkarte mit Parameter „Datensatz“, für mich speichern, Antrag für alle, ARCHITECTURE Nr. 66 und Nachträge zu Nr. 51, 53, 65; §11, §15; P6a.1a umgesetzt: Läufe des Assistenten, Vorschlag als Instanz ohne Definition, ARCHITECTURE Nr. 65; §7.1, §11, §15, Fragen 24, 35–37), 07.12.2026 (B-223 umgesetzt: wartende und angehaltene Instanzen verfallen; §8.4, §8.5, §15, Fragen 8 und 44; P1b.2 umgesetzt: Mengen und Belege, Rechnungslauf der Musikschule; §5.2, §8.3, §15, Fragen 9 und 25; P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
+Stand: 09.12.2026 (B-229 umgesetzt: der Datensatz selbst in der Auswahl mit `id = param(x)`, Nachträge zu ARCHITECTURE Nr. 63, 65, 66; §8.3, §11), 08.12.2026 (B-211 umgesetzt: Formular-Assistenten als Chat im Andockfenster, ARCHITECTURE Nr. 67; §15; P6a.1b umgesetzt: Auswahlkarte mit Parameter „Datensatz“, für mich speichern, Antrag für alle, ARCHITECTURE Nr. 66 und Nachträge zu Nr. 51, 53, 65; §11, §15; P6a.1a umgesetzt: Läufe des Assistenten, Vorschlag als Instanz ohne Definition, ARCHITECTURE Nr. 65; §7.1, §11, §15, Fragen 24, 35–37), 07.12.2026 (B-223 umgesetzt: wartende und angehaltene Instanzen verfallen; §8.4, §8.5, §15, Fragen 8 und 44; P1b.2 umgesetzt: Mengen und Belege, Rechnungslauf der Musikschule; §5.2, §8.3, §15, Fragen 9 und 25; P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -528,7 +528,9 @@ nennt bei mehreren Verknüpfungen die gemeinte. (2) Die Wirkung deklariert Befeh
 steht mit der Tabelle der Vorlage, nicht mit dem Vorlagennamen. (3) `store` ist ein Schalter (`true`), das Format ist
 immer PDF; `collect` (`pdf` oder `zip`) fasst die Dokumente eines Blocks zu einer Sammeldatei an der Instanz zusammen.
 (4) `as` am `foreach` nennt den Treffer (`@schueler`). (5) Eine Verknüpfung darf in der Auswahl mit einem festen
-Schlüssel verglichen werden (Nr. 63), etwa `semester = param(semester)` mit einem Parameter vom Typ `record`.
+Schlüssel verglichen werden (Nr. 63), etwa `semester = param(semester)` mit einem Parameter vom Typ `record`; den
+Datensatz selbst wählt `id = param(rechnung)` mit einem Parameter derselben Tabelle (B-229, 09.12.2026, Nachtrag zu
+Nr. 63), nicht in `record.update_where`.
 (6) `record.create_each` und `record.update_where` schreiben höchstens `PROCESS_SET_MAX` (200) Datensätze je Schritt.
 Prüfstein ist der **Rechnungslauf der Musikschule** (`MusikschuleDemoSeeder::invoiceRun()`, App 1.12): je Schülerin
 oder Schüler mit aktiven, nicht verrechneten Anmeldungen eines Semesters eine Rechnung an die Person in „Rechnung an“,
@@ -702,8 +704,9 @@ die persönliche Benachrichtigung (RULES.md §4.1). Der Agent kann vorhandene De
   beendet die Runde. Die Wahl erreicht das Modell als Verweis `r1`, `r2`, …; `draft_select` setzt ihn als Parameter der
   Art `record`, die Bedingung vergleicht ein Verknüpfungsfeld mit `param(name)`. Beim Vorschlagen bindet SAFT den
   Schlüssel an die Instanz, die Freigabe prüft die Sichtbarkeit erneut. Ein Vorschlag hat damit Parameter, aber nur
-  diese Art. Nicht möglich ist „genau dieser eine Datensatz“: Die Auswahlsprache vergleicht nur Verknüpfungen mit einem
-  Schlüssel (Nr. 63), nicht `id`.
+  diese Art. „Genau dieser eine Datensatz“ („diese Rechnung stornieren“) geht seit B-229 (09.12.2026,
+  EdElling/SAFT-XT-planung#200) mit `id = param(name)`, wenn der Parameter aus der Tabelle des Laufs ist (Nachtrag zu
+  Nr. 63); einen frei geschriebenen Schlüssel gibt es nicht.
 - **Für mich speichern:** Abweichend von der Tabelle oben gibt es das nicht bei der Freigabe und nicht auf der Karte im
   Chat (Nutzerentscheid 08.12.2026), sondern als Knopf auf der Seite eines eigenen Laufs des Assistenten, vor oder nach
   der Ausführung. Der persönliche Lauf übernimmt die Grenze, bekommt auf Wunsch eine Vorschau nach der Auswahl, macht

@@ -2551,7 +2551,9 @@ avec une position par inscription, puis la facture semestrielle (abrégée) :
   L’envoi par e-mail n’existe pas encore dans les traitements.
 
 Les conditions de `where` suivent la sélection : elles peuvent aussi comparer une liaison avec une clé fixe
-(`semester = param(semester)`, `kunde = @kunde`). Une étape avec `record.create_each` ou `record.update_where` prend au
+(`semester = param(semester)`, `kunde = @kunde`). `id = param(facture)` choisit exactement un enregistrement si le
+paramètre `record` est de la même table ; une clé saisie à la main (`id = 5`) n’existe pas, et `id` n’est pas possible
+dans `record.update_where`. Une étape avec `record.create_each` ou `record.update_where` prend au
 plus 200 enregistrements à la fois (`PROCESS_SET_MAX`, manuel d’administration système) ; davantage fait échouer le
 résultat sans rien écrire – les ensembles plus grands vont dans un traitement à part avec sélection et « Pour chaque
 résultat ». Chaque enregistrement écrit compte pour `max_records`. L’effet déclaré requiert pour `record.create_each`

@@ -1001,7 +1001,8 @@ modificato.
   giusto; la scheda mostra poi «Scelto: …». Se i risultati sono di più, la scheda chiede di descrivere più
   precisamente quale intendete. L’assistente non viene a sapere quale record avete scelto, solo che avete scelto. Nella
   proposta il record figura sotto **«Parametri»** con la sua denominazione, e la selezione vi si restringe tramite un
-  campo di collegamento (le fatture di *questo* cliente). All’approvazione SAFT verifica che possiate ancora vederlo.
+  campo di collegamento (le fatture di *questo* cliente) o, se l’elaborazione riguarda proprio quel record
+  («annulla questa fattura»), colpisce solo lui. All’approvazione SAFT verifica che possiate ancora vederlo.
   Potete scegliere solo sulla scheda con cui è terminata l’ultima risposta; una più vecchia mostra «Non scelto».
 
 **Durante e dopo l’elaborazione:** La pagina mostra avanzamento, contatori e protocollo come per ogni elaborazione

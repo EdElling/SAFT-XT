@@ -999,7 +999,8 @@ freigeben, ist nichts geändert.
   den richtigen; die Karte zeigt danach „Gewählt: …“. Gibt es mehr Treffer, bittet die Karte, genauer zu beschreiben,
   welchen Sie meinen. Der Assistent erfährt nicht, welchen Datensatz Sie gewählt haben, nur dass Sie gewählt haben. Im
   Vorschlag steht der Datensatz bei **„Parameter“** mit seiner Bezeichnung, und die Auswahl grenzt über ein
-  Verknüpfungsfeld darauf ein (die Rechnungen *dieses* Kunden). Bei der Freigabe prüft SAFT, ob Sie ihn noch sehen
+  Verknüpfungsfeld darauf ein (die Rechnungen *dieses* Kunden) oder, wenn der Lauf genau diesem Datensatz gilt („diese
+  Rechnung stornieren“), trifft sie nur ihn. Bei der Freigabe prüft SAFT, ob Sie ihn noch sehen
   dürfen. Wählen können Sie nur auf der Karte, mit der die letzte Antwort endete; eine ältere zeigt „Nicht gewählt“.
 
 **Während und nach dem Lauf:** Die Seite zeigt Fortschritt, Zähler und Protokoll wie bei jedem Lauf

@@ -2479,7 +2479,9 @@ fattura semestrale (abbreviato):
   esiste ancora nelle elaborazioni.
 
 Le condizioni in `where` seguono la selezione: possono anche confrontare un collegamento con una chiave fissa
-(`semester = param(semester)`, `kunde = @kunde`). Un passo con `record.create_each` o `record.update_where` prende al
+(`semester = param(semester)`, `kunde = @kunde`). `id = param(fattura)` sceglie esattamente un record se il parametro
+`record` è della stessa tabella; una chiave scritta a mano (`id = 5`) non esiste, e in `record.update_where` `id` non è
+possibile. Un passo con `record.create_each` o `record.update_where` prende al
 massimo 200 record alla volta (`PROCESS_SET_MAX`, manuale di amministrazione di sistema); di più fa fallire il risultato
 senza scrivere nulla – insiemi più grandi vanno in un’elaborazione a sé con selezione e «Per ogni risultato». Ogni
 record scritto conta per `max_records`. L’effetto dichiarato richiede per `record.create_each` la lettura della tabella

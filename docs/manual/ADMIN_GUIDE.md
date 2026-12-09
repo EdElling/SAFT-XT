@@ -2371,7 +2371,9 @@ for each pupil with open enrolments in a semester, an invoice with one item per 
   yet available in runs.
 
 Conditions in `where` follow the selection: they may also compare a link with a fixed key
-(`semester = param(semester)`, `kunde = @kunde`). A step with `record.create_each` or `record.update_where` takes at
+(`semester = param(semester)`, `kunde = @kunde`). `id = param(invoice)` selects exactly one record when the parameter
+`record` is from the same table; there is no key typed by hand (`id = 5`), and `id` is not possible in
+`record.update_where`. A step with `record.create_each` or `record.update_where` takes at
 most 200 records at once (`PROCESS_SET_MAX`, system administration guide); more makes the hit fail without writing
 anything – larger sets belong in a run of their own with a selection and “For each hit”. Every record written counts
 towards `max_records`. The declared effect needs, for `record.create_each`, reading the child table, creating in the

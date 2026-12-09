@@ -43,7 +43,8 @@ final class DraftSelectTool extends DraftTool
             .'(continue, pause, fail). The steps per hit are kept while the table stays the same. Returns the check '
             .'result and how many records the selection meets now. "params" binds records the person chose on a selection '
             .'card (choose_record): each {"name", "ref"} becomes a parameter of the type record; compare a link field with '
-            .'param(name) in "where". Without "params" the draft has none.';
+            .'param(name) in "where", or select exactly that record with id = param(name) when it is from the table of the '
+            .'run. Without "params" the draft has none.';
     }
 
     public function inputSchema(): array

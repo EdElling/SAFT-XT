@@ -19,6 +19,8 @@ return [
         'boolean' => '“:field” (yes/no) is compared with 1 or 0.',
         'person' => '“:field” is a person: it can only be compared with user(); isblank(:field) checks for empty.',
         'relation' => '“:field” is a relation: use a field of the master via a path (:field.field), master(:field) or isblank(:field).',
+        'record_key' => 'id only compares with a parameter of the type record from the table “:table”, with = or <>, e.g. id = param(invoice). There is no key typed by hand.',
+        'record_key_table' => 'The parameter is a record from “:other”, but the selection applies to “:table”. For records that link to it, compare the relation, e.g. customer = param(customer).',
         'empty_text' => 'isblank(:field) checks for empty, not “= \'\'”.',
         'text' => '“:field” is text: write the value in single quotes, e.g. \'Single 45\'. Upper and lower case do not matter.',
         'not_relation' => '“:field” in “:path” is not a relation.',

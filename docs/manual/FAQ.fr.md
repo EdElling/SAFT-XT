@@ -70,6 +70,7 @@
    - [Un traitement de l’assistant n’a pas « Révoquer le traitement ».](#un-traitement-de-lassistant-na-pas--révoquer-le-traitement-)
    - [L’assistant indique avoir atteint la limite pour cette question.](#lassistant-indique-avoir-atteint-la-limite-pour-cette-question)
    - [L’enregistrement cherché manque sur la carte de choix de l’assistant.](#lenregistrement-cherché-manque-sur-la-carte-de-choix-de-lassistant)
+   - [L’assistant peut-il proposer un traitement pour un seul enregistrement ?](#lassistant-peut-il-proposer-un-traitement-pour-un-seul-enregistrement-)
    - [Un traitement de l’assistant n’a pas « Enregistrer pour moi ».](#un-traitement-de-lassistant-na-pas--enregistrer-pour-moi-)
    - [Qu’advient-il de ma demande « pour tous » ?](#quadvient-il-de-ma-demande--pour-tous--)
 - [Sauvegarde et restauration](#sauvegarde-et-restauration)
@@ -537,6 +538,16 @@ jusque-là, p. ex. une carte avec une proposition, figure sous le message. Conti
   continué. Demandez à l’assistant de montrer le choix encore une fois.
 
 Voir le [manuel d’utilisation 4.14](USER_GUIDE.fr.md#414-traitements-de-lassistant).
+
+### L’assistant peut-il proposer un traitement pour un seul enregistrement ?
+
+- Oui. Dites par exemple « Annuler cette facture ». L’assistant affiche une **carte de choix** ; le traitement touche
+  ensuite exactement l’enregistrement que vous y choisissez, et aucun autre.
+- Personne n’écrit de clé ni de numéro dans la condition : elle s’écrit `id = param(facture)`, et SAFT y place votre
+  choix. Lors de l’approbation, SAFT vérifie que vous pouvez encore voir l’enregistrement.
+- Si vous enregistrez le traitement pour vous, il demande à chaque démarrage quel enregistrement traiter.
+
+Voir [manuel d’utilisation 4.14](USER_GUIDE.fr.md#414-traitements-de-lassistant).
 
 ### Un traitement de l’assistant n’a pas « Enregistrer pour moi ».
 

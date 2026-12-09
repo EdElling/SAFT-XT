@@ -19,6 +19,8 @@ return [
         'boolean' => '„:field“ (Ja/Nein) wird mit 1 oder 0 verglichen.',
         'person' => '„:field“ ist eine Person: vergleichbar nur mit user(), leer prüft isblank(:field).',
         'relation' => '„:field“ ist eine Verknüpfung: ein Feld des Masters über einen Pfad (:field.feld), master(:field) oder isblank(:field).',
+        'record_key' => 'id vergleicht nur mit einem Parameter „Datensatz“ der Tabelle „:table“, mit = oder <>, z. B. id = param(rechnung). Einen Schlüssel von Hand gibt es nicht.',
+        'record_key_table' => 'Der Parameter ist ein Datensatz aus „:other“, die Auswahl gilt aber „:table“. Für Datensätze, die auf ihn zeigen, vergleichen Sie die Verknüpfung, z. B. kunde = param(kunde).',
         'empty_text' => 'Leer prüft isblank(:field), nicht „= \'\'“.',
         'text' => '„:field“ ist Text: den Wert in einfachen Anführungszeichen schreiben, z. B. \'Einzel 45\'. Gross-/Kleinschreibung spielt keine Rolle.',
         'not_relation' => '„:field“ in „:path“ ist keine Verknüpfung.',

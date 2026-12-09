@@ -1053,7 +1053,8 @@ factures ouvertes échues depuis 30 jours ». Il prépare alors un **traitement*
   droits. Cliquez sur le bon ; la carte indique ensuite « Choisi : … ». S’il y a plus de résultats, la carte vous
   demande de décrire plus précisément celui que vous voulez. L’assistant n’apprend pas quel enregistrement vous avez
   choisi, seulement que vous avez choisi. Dans la proposition, l’enregistrement figure sous **« Paramètres »** avec sa
-  désignation, et la sélection s’y restreint par un champ de liaison (les factures de *ce* client). Lors de
+  désignation, et la sélection s’y restreint par un champ de liaison (les factures de *ce* client) ou, si le traitement
+  porte sur cet enregistrement précis (« annuler cette facture »), ne touche que lui. Lors de
   l’approbation, SAFT vérifie que vous pouvez encore le voir. Vous ne pouvez choisir que sur la carte qui termine la
   dernière réponse ; une carte plus ancienne indique « Non choisi ».
 

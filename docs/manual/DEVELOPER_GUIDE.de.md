@@ -1427,6 +1427,10 @@ sortierten Schlüsseln); der Schlüssel ist nach dem Anlegen fest, weil daraus d
   `SelectionAnalyzer` (Kontext Auswahl), Werte und Bedingungen `ProcessExpressions` (Kontext Prozess, FORMULA_SPEC
   §17): `param(name)` und `@name.feld` sind feste Teile, Felder des Treffers Feldwerte; `verknüpfung.feld`, `user()`
   und `has_role()` sind abgelehnt. Die Wirkung leitet der Prüfer aus den Blöcken ab und vergleicht sie mit `effect`.
+  `ProcessScope::bind()` markiert den Wert eines Parameters `record` mit seiner Tabelle (`ProcessScope::RECORD_MARK`);
+  nur so nimmt `RowFilterAnalyzer` im Kontext Auswahl `id = param(x)` an (B-229, Nachtrag zu ARCHITECTURE Nr. 63), und
+  `RowFilterCompiler` vergleicht dann die Schlüsselspalte (`keyColumn()`). Wer `withParam()` für einen solchen
+  Parameter aufruft, gibt die Tabelle mit.
 - **`ProcessApproval`**: `approve($version, $person)` verlangt *Prozesse: verwalten* und jedes Recht der Wirkung
   (`missingRights()`); `problem($version)` prüft bei **jedem Start** neu (Person aktiv, Rechte, Wirkung, Datenmodell),
   `invalidate()` schaltet den Lauf aus und benachrichtigt die Verwalter.

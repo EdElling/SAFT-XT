@@ -174,6 +174,7 @@ return [
         'children_relation' => '“:children” needs exactly one link to “:table”; if there are several, “via” names the one to use.',
         'variable_duplicate' => 'The name “:name” already exists.',
         'where_required' => 'The condition (“where”) is missing.',
+        'record_key_update_where' => 'id = param(name) is only possible in the selection of “select”, not in the condition of record.update_where.',
         'unknown_template' => 'The document template “:template” does not exist in this app or is inactive.',
         'document_record' => 'For which record? “record” names it; without it the hit is used, and the template must belong to “:table”.',
         'document_store' => '“store” is yes or no (true/false).',

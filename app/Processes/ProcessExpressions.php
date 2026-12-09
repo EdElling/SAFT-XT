@@ -59,6 +59,27 @@ final class ProcessExpressions
     }
 
     /**
+     * Vergleicht die Bedingung den Datensatz selbst (`id = param(x)`, B-229)? Das geht nur in einer Auswahl, die SAFT mit
+     * eingesetzten Parametern prüft, nicht in der Bedingung von record.update_where, die als Text an den Befehl geht.
+     */
+    public function comparesRecordKey(CustomTable $table, string $formula): bool
+    {
+        if ($table->fields->contains(static fn (CustomField $f): bool => $f->name === 'id' && $f->is_active)) {
+            return false;
+        }
+
+        $found = false;
+
+        Printer::map($this->parser->parse($formula), static function (array $node) use (&$found): array {
+            $found = $found || (($node['field'] ?? null) === 'id' && ! isset($node['path']));
+
+            return $node;
+        });
+
+        return $found;
+    }
+
+    /**
      * Formel mit eingesetzten festen Teilen (param(), @name.feld) als Text, z. B. für die Bedingung von
      * record.update_where, die der Befehl selbst als Auswahl prüft.
      *

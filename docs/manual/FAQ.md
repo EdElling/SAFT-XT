@@ -70,6 +70,7 @@
    - [An assistant run has no “Undo”.](#an-assistant-run-has-no-undo)
    - [The assistant says it has reached the limit for this question.](#the-assistant-says-it-has-reached-the-limit-for-this-question)
    - [The record I am looking for is missing on the assistant's selection card.](#the-record-i-am-looking-for-is-missing-on-the-assistants-selection-card)
+   - [Can the assistant propose a run for exactly one record?](#can-the-assistant-propose-a-run-for-exactly-one-record)
    - [“Save for me” is missing on an assistant run.](#save-for-me-is-missing-on-an-assistant-run)
    - [What happens to my request “for everyone”?](#what-happens-to-my-request-for-everyone)
 - [Backup and restore](#backup-and-restore)
@@ -503,6 +504,16 @@ narrower question; the assistant knows the conversation so far.
   below, describe more precisely to the assistant which one you mean, e.g. by its name.
 - **“Not chosen”** is shown on a card on which you can no longer choose because the conversation has moved on. Ask
   the assistant to show the selection again.
+
+See [User guide 4.14](USER_GUIDE.md#414-assistant-runs).
+
+### Can the assistant propose a run for exactly one record?
+
+- Yes. Say for example “Cancel this invoice”. The assistant shows a **selection card**; the run then hits exactly the
+  record you choose there and no other.
+- Nobody types a key or a number into the condition: it reads `id = param(invoice)`, and SAFT fills in your choice. On
+  approval SAFT checks whether you may still see the record.
+- If you save the run for yourself, it asks at every start which record it should work on.
 
 See [User guide 4.14](USER_GUIDE.md#414-assistant-runs).
 

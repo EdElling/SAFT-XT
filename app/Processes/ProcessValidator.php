@@ -223,7 +223,7 @@ final class ProcessValidator
                     }
                 }
 
-                $scope->withParam($name, $type, null);
+                $scope->withParam($name, $type, null, $table?->name);
 
                 continue;
             }
@@ -599,6 +599,8 @@ final class ProcessValidator
 
         if (trim((string) ($block['where'] ?? '')) === '') {
             $this->error($at.'.where', 'where_required', []);
+        } elseif ($this->recordKeyIn($table, (string) $block['where'])) {
+            $this->error($at.'.where', 'record_key_update_where', []);
         } else {
             $this->readSelection($table, $block['where'], $at.'.where', $scope);
         }
@@ -670,6 +672,16 @@ final class ProcessValidator
 
         if ($store === true) {
             $this->result->derive('record.update', $table->name);
+        }
+    }
+
+    /** `id = param(x)` gibt es nur in Auswahlen, die SAFT selbst prüft (B-229), nicht in record.update_where. */
+    private function recordKeyIn(CustomTable $table, string $where): bool
+    {
+        try {
+            return $this->expressions->comparesRecordKey($table->loadMissing('fields'), $where);
+        } catch (FormulaException) {
+            return false;
         }
     }
 

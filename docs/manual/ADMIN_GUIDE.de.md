@@ -2449,7 +2449,9 @@ Anmeldung, dann die Semesterrechnung (gekürzt):
   Versand per E-Mail gibt es in Läufen noch nicht.
 
 Bedingungen in `where` folgen der Auswahl: Sie dürfen auch eine Verknüpfung mit einem festen Schlüssel vergleichen
-(`semester = param(semester)`, `kunde = @kunde`). Ein Schritt mit `record.create_each` oder `record.update_where` nimmt
+(`semester = param(semester)`, `kunde = @kunde`). Genau einen Datensatz wählt `id = param(rechnung)`, wenn der
+Parameter `record` aus derselben Tabelle ist; einen Schlüssel von Hand (`id = 5`) gibt es nicht, und in
+`record.update_where` ist `id` nicht möglich. Ein Schritt mit `record.create_each` oder `record.update_where` nimmt
 höchstens 200 Datensätze auf einmal (`PROCESS_SET_MAX`, Systemhandbuch); mehr lässt den Treffer scheitern, ohne etwas zu
 schreiben – grössere Mengen gehören in einen eigenen Lauf mit Auswahl und „Je Treffer“. Jeder geschriebene Datensatz
 zählt für `max_records`. Die deklarierte Wirkung braucht für `record.create_each` das Lesen der Kind-Tabelle, das

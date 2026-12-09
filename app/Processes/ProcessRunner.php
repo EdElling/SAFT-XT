@@ -693,7 +693,7 @@ final class ProcessRunner
         $params = (array) ($instance->params ?? []);
 
         foreach ((array) ($document['params'] ?? []) as $spec) {
-            $scope->withParam((string) $spec['name'], (string) $spec['type'], $params[$spec['name']] ?? null);
+            $scope->withParam((string) $spec['name'], (string) $spec['type'], $params[$spec['name']] ?? null, isset($spec['table']) ? (string) $spec['table'] : null);
         }
 
         foreach ((array) ($instance->variables ?? []) as $name => $variable) {

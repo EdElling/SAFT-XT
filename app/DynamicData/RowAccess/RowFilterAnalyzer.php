@@ -12,6 +12,7 @@ use App\DynamicData\Schema\FieldDefinitionNormalizer;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\RowRestriction;
+use App\Processes\ProcessScope;
 
 /**
  * Prüft eine Einschränkung im Kontext Zeilenrecht (B-020 Z2a, ARCHITECTURE Nr. 38, FORMULA_SPEC) und liefert den Baum
@@ -182,6 +183,10 @@ final class RowFilterAnalyzer
             throw FormulaException::at($pos, __('row_access.errors.value_expected'));
         }
 
+        if ($this->selection && self::isRecordKey($left, $table)) {
+            return $this->recordKey($op, $right, $table, $pos);
+        }
+
         if ($this->selection && self::isReference($right)) {
             return $this->columns($op, $left, $right, $table, $depth, $pos);
         }
@@ -210,6 +215,45 @@ final class RowFilterAnalyzer
         }
 
         return ['op' => $op, 'left' => $ref, 'right' => $this->value($right, $kind, $label, $ref, $pos)];
+    }
+
+    /**
+     * `id` ohne Pfad in einer Tabelle ohne eigenes Feld `id`: der Datensatz selbst (B-229).
+     *
+     * @param  array<string, mixed>  $node
+     */
+    private static function isRecordKey(array $node, CustomTable $table): bool
+    {
+        return ($node['field'] ?? null) === 'id' && ! isset($node['path'])
+            && $table->fields->first(static fn (CustomField $f): bool => $f->name === 'id' && $f->is_active) === null;
+    }
+
+    /**
+     * Der Datensatz selbst (nur Auswahl, B-229, Nachtrag zu Nr. 63): `id = param(x)` bzw. `id <> param(x)`, nur mit einem
+     * Parameter „Datensatz“ derselben Tabelle (ProcessScope::RECORD_MARK). Einen frei geschriebenen Schlüssel gibt es nicht
+     * (Nr. 53); der Fehler ist endgültig, damit das Glied nicht in den Nachfilter geht.
+     *
+     * @param  array<string, mixed>  $right
+     * @return array<string, mixed>
+     */
+    private function recordKey(string $op, array $right, CustomTable $table, int $pos): array
+    {
+        $mark = $right[ProcessScope::RECORD_MARK] ?? null;
+
+        if ($mark === null || ! in_array($op, ['=', '<>'], true)) {
+            throw FormulaException::at($pos, __('row_access.errors.record_key', ['table' => $table->label]), FormulaException::FINAL);
+        }
+
+        if ((string) $mark !== $table->name) {
+            throw FormulaException::at($pos, __('row_access.errors.record_key_table', [
+                'other' => $this->lookup->byName((string) $mark)->label ?? (string) $mark,
+                'table' => $table->label,
+            ]), FormulaException::FINAL);
+        }
+
+        $key = isset($right['num']) ? ['num' => (string) $right['num']] : ['str' => (string) ($right['str'] ?? '')];
+
+        return ['op' => $op, 'left' => ['key' => true], 'right' => $key];
     }
 
     /**

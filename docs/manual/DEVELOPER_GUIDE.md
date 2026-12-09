@@ -1400,6 +1400,10 @@ per language), `effect`, `limits` (`max_records`, `max_notifications`,
   checks the selection (selection context), `ProcessExpressions` values and conditions (process context, FORMULA_SPEC
   §17): `param(name)` and `@name.field` are fixed parts, fields of the hit are field values; `link.field`, `user()` and
   `has_role()` are rejected. The validator derives the effect from the blocks and compares it with `effect`.
+  `ProcessScope::bind()` marks the value of a `record` parameter with its table (`ProcessScope::RECORD_MARK`); only
+  then does `RowFilterAnalyzer` accept `id = param(x)` in the selection context (B-229, addendum to ARCHITECTURE
+  no. 63), and `RowFilterCompiler` then compares the key column (`keyColumn()`). Whoever calls `withParam()` for such a
+  parameter passes the table along.
 - **`ProcessApproval`**: `approve($version, $person)` requires *Processes: manage* and every permission of the effect
   (`missingRights()`); `problem($version)` re-checks at **every start** (person active, permissions, effect, data
   model), `invalidate()` switches the run off and notifies the managers.

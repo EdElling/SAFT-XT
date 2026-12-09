@@ -174,6 +174,7 @@ return [
         'children_relation' => '„:children“ braucht genau eine Verknüpfung auf „:table“; bei mehreren nennt „via“ die gewünschte.',
         'variable_duplicate' => 'Den Namen „:name“ gibt es schon.',
         'where_required' => 'Hier fehlt die Bedingung („where“).',
+        'record_key_update_where' => 'id = param(name) gibt es nur in der Auswahl von „select“, nicht in der Bedingung von record.update_where.',
         'unknown_template' => 'Die Dokumentvorlage „:template“ gibt es in dieser App nicht oder sie ist inaktiv.',
         'document_record' => 'Für welchen Datensatz? „record“ nennt ihn; ohne Angabe gilt der Treffer, dann muss die Vorlage zu „:table“ gehören.',
         'document_store' => '„store“ ist ja oder nein (true/false).',

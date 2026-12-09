@@ -126,6 +126,10 @@ final class RowFilterCompiler
         $op = (string) $node['op'];
         $right = (array) $node['right'];
 
+        if (isset($node['left']['key'])) {
+            return $this->recordKey($op, $right, $table, $context);
+        }
+
         if (isset($right['field_id']) || isset($right['system'])) {
             return $this->columns($op, (array) $node['left'], $right, $table, $context);
         }
@@ -185,6 +189,27 @@ final class RowFilterCompiler
                     default => isset($right['str']),
                 };
         });
+    }
+
+    /**
+     * Der Datensatz selbst (nur Kontext Auswahl, B-229): Schlüsselspalte gleich bzw. ungleich dem Schlüssel eines Parameters
+     * „Datensatz“. Ein leerer Parameter erfüllt keinen Vergleich (Leer-Regel).
+     *
+     * @param  array<string, mixed>  $right
+     * @return Closure(EloquentBuilder<*>|QueryBuilder, string): void
+     */
+    private function recordKey(string $op, array $right, CustomTable $table, RowFilterContext $context): Closure
+    {
+        if (! $context->selection || ! in_array($op, ['=', '<>'], true) || (! isset($right['num']) && ! isset($right['str']))) {
+            throw self::invalid();
+        }
+
+        $key = isset($right['num']) ? (int) $right['num'] : (string) $right['str'];
+        $column = $table->keyColumn() ?? throw self::invalid();
+
+        return static function (EloquentBuilder|QueryBuilder $q, string $a) use ($op, $key, $column): void {
+            $key === '' ? $q->whereIn($a.'.'.$column, []) : $q->where($a.'.'.$column, $op, $key);
+        };
     }
 
     /**

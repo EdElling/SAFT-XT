@@ -1585,6 +1585,18 @@ durch Nr. n“ markiert.
     Merkmal einer Rolle; dort bleibt es beim Vergleich über Felder. *Folge:* `RowFilterAnalyzer` und
     `RowFilterCompiler` kennen die Art Verknüpfung nur im Auswahlmodus; über `Saft::command()` gilt das ab API 1.18.
     Keine Migration.
+    *Nachtrag B-229* (09.12.2026, EdElling/SAFT-XT-planung#200): Auch **der Datensatz selbst** lässt sich in einer
+    Auswahl festlegen: `id = param(x)` bzw. `id <> param(x)`, aber **nur mit einem Parameter „Datensatz“ derselben
+    Tabelle**; einen frei geschriebenen Schlüssel (`id = 5`) gibt es nicht, auch nicht in der Datenansicht, in Befehlen
+    oder im Zeilenrecht. `ProcessScope::bind()` markiert den eingesetzten Wert eines solchen Parameters mit seiner
+    Tabelle (`ProcessScope::RECORD_MARK`); `RowFilterAnalyzer` nimmt `id` nur mit dieser Markierung an, jeder andere
+    Gebrauch ist ein endgültiger Fehler (kein Nachfilter). `RowFilterCompiler` vergleicht die Schlüsselspalte der
+    Tabelle (`keyColumn()`), innerhalb von `exists()` die der Kind-Tabelle. In der Bedingung von `record.update_where`
+    geht es nicht, weil sie als Text an den Befehl geht (`processes.record_key_update_where`). Meldungen nennen ein Glied
+    wie geschrieben, nie mit eingesetztem Schlüssel. *Warum:* Eine Routine für genau einen Datensatz („diese Rechnung
+    stornieren“) liess sich weder vorschlagen noch speichern. Der Schlüssel bleibt undurchsichtig (Nr. 53): Er kommt
+    nur aus einer Wahl der Person im Startdialog oder auf einer Auswahlkarte, deren Sichtbarkeit SAFT bei Start bzw.
+    Freigabe prüft. *Folge:* Keine Migration, Plugin-API unverändert 1.19.
 
 64. **In die Glocke schreibt nur `Bell`, eigene Links als Pfad** (07.12.2026, B-221, EdElling/SAFT-XT-planung#174).
     Meldungen in der Glocke speichert allein `App\Support\Bell::send()`: sofort, ohne Queue-Worker, und jeder Link
@@ -1629,6 +1641,9 @@ durch Nr. n“ markiert.
     Bezeichnung zeigt. Die **Freigabe prüft jeden gebundenen Datensatz erneut** mit den Rechten der Person; sieht sie
     ihn nicht mehr, lehnt SAFT mit `processes.param_invalid` ab. Ein gelungener Lauf lässt sich als persönlicher Lauf
     speichern (Nachtrag zu Nr. 51); die Seite der Instanz nennt dann „Gespeichert als“. Plugin-API bleibt 1.19.
+    *Nachtrag B-229* (09.12.2026, EdElling/SAFT-XT-planung#200): Gilt der Lauf genau dem gewählten Datensatz, wählt der
+    Assistent ihn auf der Tabelle des Laufs und schreibt `id = param(x)` (Nachtrag zu Nr. 63); für Datensätze, die auf
+    ihn zeigen, bleibt es bei der Verknüpfung. Prompt und Beschreibung von `draft_select` sagen das.
 
 66. **Ein Antrag macht aus einem persönlichen Lauf eine Kopie für alle; keine eigene Tabelle** (08.12.2026, B-051
     P6a.1b, EdElling/SAFT-XT-planung#197, PROCESSES.md §11; ergänzt Nr. 49 und 51). Die Eigentümerin eines
@@ -1652,6 +1667,9 @@ durch Nr. n“ markiert.
     Abschnitt „Herkunft und Antrag“ auf der Seite des Laufs, Filter „Offene Anträge“ in der Liste, Mitteilungen über
     `ProcessNotices` und `Bell` (Nr. 64). Bis zum Modus Gestalten (P6b.2) prüft die Verwaltung von Hand im Formular.
     Plugin-API unverändert 1.19.
+    *Nachtrag B-229* (09.12.2026, EdElling/SAFT-XT-planung#200): Ein gespeicherter Lauf mit `id = param(x)` behält den
+    Parameter ohne Schlüssel und fragt bei jedem Start nach dem Datensatz; ein Antrag übernimmt ihn so, der Lauf für alle
+    fragt im Startdialog.
 
 67. **Die Formular-Assistenten sprechen in einem Andockfenster neben dem Editor; ihr Gespräch ist eine Sitzung im
     Modus Gestalten** (08.12.2026, B-211, EdElling/SAFT-XT-planung#161; Nachtrag zu Nr. 51). Die Assistenten für

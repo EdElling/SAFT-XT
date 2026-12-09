@@ -70,6 +70,7 @@
    - [In un’elaborazione dell’assistente manca «Revoca elaborazione».](#in-unelaborazione-dellassistente-manca-revoca-elaborazione)
    - [L’assistente dice di aver raggiunto il limite per questa domanda.](#lassistente-dice-di-aver-raggiunto-il-limite-per-questa-domanda)
    - [Sulla scheda di scelta dell’assistente manca il record cercato.](#sulla-scheda-di-scelta-dellassistente-manca-il-record-cercato)
+   - [L’assistente può proporre un’elaborazione per un solo record?](#lassistente-può-proporre-unelaborazione-per-un-solo-record)
    - [In un’elaborazione dell’assistente manca «Salva per me».](#in-unelaborazione-dellassistente-manca-salva-per-me)
    - [Che cosa succede alla mia richiesta «per tutti»?](#che-cosa-succede-alla-mia-richiesta-per-tutti)
 - [Backup e ripristino](#backup-e-ripristino)
@@ -520,6 +521,16 @@ una domanda più precisa; l’assistente conosce la conversazione finora.
   record», descrivete all’assistente più precisamente quale intendete, ad es. con il nome.
 - **«Non scelto»** figura su una scheda su cui non potete più scegliere, perché la conversazione è andata avanti.
   Chiedete all’assistente di mostrare di nuovo la scelta.
+
+Vedere il [manuale utente 4.14](USER_GUIDE.it.md#414-elaborazioni-dellassistente).
+
+### L’assistente può proporre un’elaborazione per un solo record?
+
+- Sì. Dite per esempio «Annulla questa fattura». L’assistente mostra una **scheda di scelta**; l’elaborazione colpisce
+  poi esattamente il record che scegliete lì, e nessun altro.
+- Nessuno scrive una chiave o un numero nella condizione: vi si legge `id = param(fattura)`, e SAFT inserisce la vostra
+  scelta. All’approvazione SAFT verifica che possiate ancora vedere il record.
+- Se salvate l’elaborazione per voi, a ogni avvio chiede quale record elaborare.
 
 Vedere il [manuale utente 4.14](USER_GUIDE.it.md#414-elaborazioni-dellassistente).
 

@@ -19,6 +19,8 @@ return [
         'boolean' => '« :field » (oui/non) est comparé à 1 ou 0.',
         'person' => '« :field » est une personne : comparable seulement avec user() ; isblank(:field) teste le vide.',
         'relation' => '« :field » est une liaison : utilisez un champ du maître par un chemin (:field.champ), master(:field) ou isblank(:field).',
+        'record_key' => 'id se compare uniquement à un paramètre de type enregistrement de la table « :table », avec = ou <>, p. ex. id = param(facture). Il n’existe pas de clé saisie à la main.',
+        'record_key_table' => 'Le paramètre est un enregistrement de « :other », mais la sélection porte sur « :table ». Pour les enregistrements qui y sont liés, comparez la liaison, p. ex. client = param(client).',
         'empty_text' => 'isblank(:field) teste le vide, pas « = \'\' ».',
         'text' => '« :field » est un texte : écrire la valeur entre apostrophes, p. ex. \'Individuel 45\'. Majuscules et minuscules ne comptent pas.',
         'not_relation' => '« :field » dans « :path » n’est pas une liaison.',

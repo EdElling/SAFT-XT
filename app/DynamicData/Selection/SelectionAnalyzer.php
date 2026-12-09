@@ -67,6 +67,8 @@ final class SelectionAnalyzer
         $notes = [];
 
         foreach (self::terms($this->parser->parse($formula)) as $term) {
+            // Meldungen nennen das Glied wie geschrieben, mit param() statt eingesetztem Wert (B-229, Nr. 53).
+            $written = Printer::print($term);
             $term = self::fold($bind === null ? $term : $bind($term), $moment->toDateString(), $moment->format('Y-m-d H:i:s'));
 
             try {
@@ -75,11 +77,11 @@ final class SelectionAnalyzer
                 $text = Printer::print($term);
 
                 if ($notTranslatable->errorCode === FormulaException::FINAL) {
-                    throw FormulaException::general(__('data.selection.errors.term', ['term' => $text, 'message' => $notTranslatable->getMessage()]));
+                    throw FormulaException::general(__('data.selection.errors.term', ['term' => $written, 'message' => $notTranslatable->getMessage()]));
                 }
 
                 if (self::prefilterOnly($term)) {
-                    throw FormulaException::general(__('data.selection.errors.prefilter_only', ['term' => $text, 'message' => $notTranslatable->getMessage()]));
+                    throw FormulaException::general(__('data.selection.errors.prefilter_only', ['term' => $written, 'message' => $notTranslatable->getMessage()]));
                 }
 
                 $post[] = $this->postFilter($table, $text, $asPerson);
