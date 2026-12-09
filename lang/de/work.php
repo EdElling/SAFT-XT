@@ -82,6 +82,7 @@ return [
         'download' => 'Ergebnis herunterladen',
         'cancel' => 'Abbrechen',
         'cancel_heading' => 'Arbeit abbrechen?',
+        'cancel_confirm' => 'Bereits erledigte Schritte bleiben erledigt.',
         'cancel_requested' => 'Die Arbeit wird abgebrochen.',
         'cancelling' => 'Wird abgebrochen …',
     ],

@@ -35,7 +35,7 @@
                             {{ $item->title }}
                             @if ($item->status === \App\Models\AppDraft::CREATED)<small>· {{ __('app_designer.status_created') }}</small>@endif
                         </button>
-                        <x-filament::icon-button icon="heroicon-m-trash" size="xs" color="gray" :label="__('app_designer.delete')" wire:click="deleteDraft({{ $item->id }})" wire:confirm="{{ __('app_designer.delete_confirm') }}" />
+                        {{ ($this->deleteDraftAction)(['id' => $item->id]) }}
                     </div>
                 @empty
                     <p class="note" style="padding: .2rem .45rem">{{ __('app_designer.no_drafts') }}</p>

@@ -82,6 +82,7 @@ return [
         'download' => 'Download result',
         'cancel' => 'Cancel',
         'cancel_heading' => 'Cancel job?',
+        'cancel_confirm' => 'Steps already completed stay completed.',
         'cancel_requested' => 'The job is being cancelled.',
         'cancelling' => 'Cancelling …',
     ],

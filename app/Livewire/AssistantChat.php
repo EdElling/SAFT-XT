@@ -15,6 +15,7 @@ use App\Ai\Tools\ChooseRecordTool;
 use App\Ai\Tools\ProposeProcessTool;
 use App\Ai\Tools\RecordReference;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Concerns\ConfirmsConversationDelete;
 use App\Filament\Concerns\PinsPageApp;
 use App\Models\AssistantMessage;
 use App\Models\AssistantSession;
@@ -23,6 +24,10 @@ use App\Models\WorkItem;
 use App\Tasks\Types\HelpConversationsPruneTask;
 use App\Work\WorkRunner;
 use App\Work\WorkService;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
+use Filament\Schemas\Concerns\InteractsWithSchemas;
+use Filament\Schemas\Contracts\HasSchemas;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Lang;
@@ -35,8 +40,11 @@ use Livewire\Component;
  *
  * Die App ist die der Seite (PinsPageApp, Befund B8).
  */
-final class AssistantChat extends Component
+final class AssistantChat extends Component implements HasActions, HasSchemas
 {
+    use ConfirmsConversationDelete;
+    use InteractsWithActions;
+    use InteractsWithSchemas;
     use PinsPageApp;
 
     public ?int $sessionId = null;
@@ -188,7 +196,7 @@ final class AssistantChat extends Component
         $this->error = null;
     }
 
-    public function delete(int $id): void
+    private function deleteConversation(int $id): void
     {
         $session = $this->sessions()->whereKey($id)->first();
 

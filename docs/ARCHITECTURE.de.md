@@ -270,7 +270,7 @@ Nachberechnung berechneter Felder, Nachnummerieren, Sammeländerung, App-Sicheru
   (`StaticAnalysisBaselineTest`); eigener CI-Job vor den Tests. Ziel Level 7 bis 1.0.
 - **Architekturtests** (`tests/Unit/ArchitectureTest.php`): Raw-SQL, Super-Admin-Erkennung, Schreibweg,
   Lesestellen, rohes Schreiben in `app_data`, keine Suche über eine Bezeichnung in fester Sprache (`label->de`,
-  Nr. 6), App-Rechte nie mit `can()` allein (Nr. 60). Dazu `AppScopedModelsTest` (Inventur der Models mit App und
+  Nr. 6), App-Rechte nie mit `can()` allein (Nr. 60), kein `wire:confirm` in Views (Nr. 68). Dazu `AppScopedModelsTest` (Inventur der Models mit App und
   ihrer Sicherheitsfälle), `MigrationNamingTest` (eine lückenlose Nummernfolge über `database/migrations` und
   `database/settings`), `PluginApiContractTest` (API-Vertrag), `FormulaSpecTest` und `FormulaConformanceTest`
   (Formelsprache), `ManualStructureTest` (Handbücher und dieses Dokument: Sprungmarken, gleiche Gliederung je Sprache).
@@ -1664,3 +1664,16 @@ durch Nr. n“ markiert.
     unverändert; sie laufen weiter ohne Werkzeugschleife (Nr. 57) und werden erst mit ihrer Etappe Werkzeuge des
     Modus Gestalten. Sitzungen im Modus `design` erscheinen in keiner Sitzungsliste; das Aufräumen übernimmt die
     System-Aufgabe der Hilfe-Unterhaltungen. Plugin-API unverändert 1.19.
+
+68. **Nachfragen vor einer Wirkung stellt der Dialog von SAFT, nie das Fenster des Browsers** (09.12.2026, B-230,
+    EdElling/SAFT-XT-planung#201). Ein Knopf, der vor dem Löschen, Abbrechen oder Verwerfen nachfragt, ist eine
+    Filament-Aktion mit `requiresConfirmation()`: Überschrift als Frage (`modalHeading`), die Folge in einem Satz
+    (`modalDescription`), Texte in allen Sprachen. Livewire-Komponenten ausserhalb einer Filament-Seite binden dafür
+    `HasActions`/`HasSchemas` ein und setzen `<x-filament-actions::modals />` in ihre View; eine Aktion je Zeile einer
+    Liste bekommt die Zeile als Argument (`($this->deleteDraftAction)(['id' => …])`). Die Methode, die wirkt, ist
+    privat, damit kein Aufruf an der Nachfrage vorbei geht. `wire:confirm` ist in `resources/views` und in den Views
+    der Plugins verboten (Architekturtest). *Warum:* Das Fenster des Browsers zeigt die Adresse des Servers als Titel
+    (z. B. „localhost:8000“), Knöpfe in der Sprache des Browsers statt der Person und sieht anders aus als jeder
+    andere Dialog; zweimal in der Abnahme v0.16.0 bemängelt (Befund B4, Läufe 4d6f4e2, dann #201). *Folge:* Umgestellt
+    sind Arbeit abbrechen (`WorkProgress`), Unterhaltung löschen in Hilfe und Assistent · Daten (gemeinsame Aktion
+    `ConfirmsConversationDelete`) und Entwurf löschen im App-Designer. Plugin-API unverändert 1.19.

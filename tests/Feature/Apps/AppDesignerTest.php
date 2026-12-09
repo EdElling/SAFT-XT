@@ -33,6 +33,8 @@ use App\Work\Types\AppDesignerCreateWork;
 use App\Work\Types\AppDesignerReportsWork;
 use App\Work\WorkRunner;
 use App\Work\WorkService;
+use Filament\Actions\Action;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
@@ -340,10 +342,16 @@ class AppDesignerTest extends DynamicDataTestCase
 
         // Entwurf nach dem Erzeugen: Hinweis statt Eingabe; löschen entfernt nur den Entwurf.
         $draft = AppDraft::query()->sole();
-        Livewire::test(AppDesignerPage::class, ['draft' => $draft->id])
+        // Nachfrage im Dialog von SAFT, nicht im Fenster des Browsers (B-230): erst die Bestätigung löscht.
+        $designer = Livewire::test(AppDesignerPage::class, ['draft' => $draft->id])
             ->assertSee('Aus diesem Entwurf wurde die App „Kurse“ erzeugt.')
             ->assertActionHidden('createApp')
-            ->call('deleteDraft', $draft->id);
+            ->assertActionExists(TestAction::make('deleteDraft')->arguments(['id' => $draft->id]),
+                static fn (Action $action): bool => $action->isConfirmationRequired() && $action->getModalHeading() === 'Entwurf löschen?')
+            ->assertDontSeeHtml('wire:confirm')
+            ->mountAction(TestAction::make('deleteDraft')->arguments(['id' => $draft->id]));
+        $this->assertSame(1, AppDraft::query()->count());
+        $designer->callMountedAction();
         $this->assertSame(0, AppDraft::query()->count());
         $this->assertTrue(CustomTable::query()->where('name', 'kurse_kurse')->exists());
     }

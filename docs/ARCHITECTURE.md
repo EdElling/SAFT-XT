@@ -269,7 +269,7 @@ number backfill, bulk edit, app backup and the AI app designer run as work items
 - **Static analysis:** Larastan level 5 (`composer analyse`), baseline for the existing code that may only shrink
   (`StaticAnalysisBaselineTest`); own CI job before the tests. Target level 7 by 1.0.
 - **Architecture tests** (`tests/Unit/ArchitectureTest.php`): raw SQL, super admin detection, write path, raw writes into `app_data`, no lookup by a label in a fixed language (`label->de`, no. 6), read
-  sites, app permissions never through `can()` alone (no. 60). Also `AppScopedModelsTest` (inventory of models with
+  sites, app permissions never through `can()` alone (no. 60), no `wire:confirm` in views (no. 68). Also `AppScopedModelsTest` (inventory of models with
   an app and their security cases), `MigrationNamingTest` (one gapless number sequence across `database/migrations` and
   `database/settings`), `PluginApiContractTest` (API contract), `FormulaSpecTest` and `FormulaConformanceTest`
   (formula language), `ManualStructureTest` (manuals and this document: anchors, same outline per language).
@@ -1602,3 +1602,16 @@ no. n".
     permissions stay unchanged; they keep running without a tool loop (no. 57) and only become tools of the design
     mode with their stage. Sessions in mode `design` appear in no session list; cleanup is done by the system task for
     help conversations. Plugin API unchanged at 1.19.
+
+68. **Confirmations before an effect are asked in the SAFT dialog, never in the browser's window** (9 December 2026,
+    B-230, EdElling/SAFT-XT-planung#201). A button that asks before deleting, cancelling or discarding is a Filament
+    action with `requiresConfirmation()`: heading as a question (`modalHeading`), the consequence in one sentence
+    (`modalDescription`), texts in all languages. Livewire components outside a Filament page include
+    `HasActions`/`HasSchemas` for this and put `<x-filament-actions::modals />` into their view; an action per row of a
+    list gets the row as an argument (`($this->deleteDraftAction)(['id' => …])`). The method that has the effect is
+    private, so that no call bypasses the confirmation. `wire:confirm` is forbidden in `resources/views` and in the
+    plugins' views (architecture test). *Why:* The browser's window shows the server's address as its title (e.g.
+    “localhost:8000”), buttons in the browser's language instead of the person's, and looks unlike any other dialog;
+    criticised twice in the acceptance of v0.16.0 (finding B4, runs 4d6f4e2, then #201). *Consequence:* Converted are
+    cancelling a job (`WorkProgress`), deleting a conversation in help and the data assistant (shared action
+    `ConfirmsConversationDelete`) and deleting a draft in the app designer. Plugin API unchanged at 1.19.

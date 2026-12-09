@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace App\Livewire;
 
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Concerns\ConfirmsConversationDelete;
 use App\Filament\Concerns\PinsPageApp;
 use App\Help\HelpAssistant;
 use App\Models\AiHelpConversation;
 use App\Models\AiHelpMessage;
 use App\Models\User;
 use App\Tasks\Types\HelpConversationsPruneTask;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
+use Filament\Schemas\Concerns\InteractsWithSchemas;
+use Filament\Schemas\Contracts\HasSchemas;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -20,8 +25,11 @@ use Livewire\Component;
  * „Dokumentation“ (Reiter) und im seitlichen Fenster hinter dem Knopf „?“ in der Kopfzeile. Fragt nur in der App der
  * Seite (PinsPageApp, Befund B8).
  */
-final class HelpAssistantChat extends Component
+final class HelpAssistantChat extends Component implements HasActions, HasSchemas
 {
+    use ConfirmsConversationDelete;
+    use InteractsWithActions;
+    use InteractsWithSchemas;
     use PinsPageApp;
 
     /** Im seitlichen Fenster: Liste der Unterhaltungen eingeklappt. */
@@ -101,7 +109,7 @@ final class HelpAssistantChat extends Component
         $this->error = null;
     }
 
-    public function delete(int $id): void
+    private function deleteConversation(int $id): void
     {
         AiHelpConversation::query()->ownedBy($this->user())->whereKey($id)->first()?->delete();
 

@@ -9,6 +9,11 @@ use App\Models\WorkItem;
 use App\Work\TimeLimit;
 use App\Work\WorkRunner;
 use App\Work\WorkService;
+use Filament\Actions\Action;
+use Filament\Actions\Concerns\InteractsWithActions;
+use Filament\Actions\Contracts\HasActions;
+use Filament\Schemas\Concerns\InteractsWithSchemas;
+use Filament\Schemas\Contracts\HasSchemas;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
@@ -19,9 +24,14 @@ use Livewire\Component;
  * alle 2 s nach. Ist es die startende Person, treibt jede Abfrage die Arbeit ein Zeitbudget lang voran
  * (work.browser_budget, unter max_execution_time); alle anderen sehen nur den Stand. Verlässt die Person die Seite,
  * übernimmt der Scheduler (work:run). Mit WORK_DRIVER=queue (F3b) treibt der Queue-Worker, hier wird nur angezeigt.
+ *
+ * Abbrechen fragt im Dialog von SAFT nach, nicht im Fenster des Browsers (B-230, Nr. 68).
  */
-class WorkProgress extends Component
+class WorkProgress extends Component implements HasActions, HasSchemas
 {
+    use InteractsWithActions;
+    use InteractsWithSchemas;
+
     #[Locked]
     public int $workId;
 
@@ -46,7 +56,20 @@ class WorkProgress extends Component
         return $item->isOpen() && $item->user_id !== null && $item->user_id === Auth::id() && ! WorkService::queueDriver();
     }
 
-    public function cancel(WorkService $work): void
+    public function cancelAction(): Action
+    {
+        return Action::make('cancel')
+            ->label(fn (): string => $this->item()->cancel_requested_at === null ? __('work.actions.cancel') : __('work.actions.cancelling'))
+            ->color('danger')
+            ->size('sm')
+            ->requiresConfirmation()
+            ->modalHeading(__('work.actions.cancel_heading'))
+            ->modalDescription(__('work.actions.cancel_confirm'))
+            ->extraAttributes(['data-work-cancel' => true])
+            ->action(fn (WorkService $work) => $this->cancel($work));
+    }
+
+    private function cancel(WorkService $work): void
     {
         $item = $this->item();
         $this->authorize('cancel', $item);

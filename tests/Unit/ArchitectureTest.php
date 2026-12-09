@@ -221,6 +221,12 @@ class ArchitectureTest extends TestCase
         $this->assertSame([], $this->bladeHits($pattern), 'App-Recht mit @can in einer Ansicht (Nr. 60): Policy mit Datensatz nutzen');
     }
 
+    public function test_views_confirm_in_the_saft_dialog(): void
+    {
+        $this->assertSame([], $this->bladeHits('/wire:confirm/', withPlugins: true),
+            'Nachfrage im Fenster des Browsers (Nr. 68): Filament-Aktion mit requiresConfirmation() nutzen');
+    }
+
     public function test_every_read_site_is_listed_with_a_reason(): void
     {
         $exceptions = [];
@@ -395,18 +401,22 @@ class ArchitectureTest extends TestCase
         return array_any($homes, static fn (string $home): bool => str_starts_with($file, $home));
     }
 
-    /** @return list<string> Fundstellen in Blade-Ansichten */
-    private function bladeHits(string $pattern): array
+    /** @return list<string> Fundstellen in Blade-Ansichten, mit $withPlugins auch unter plugins/*\/resources/views */
+    private function bladeHits(string $pattern, bool $withPlugins = false): array
     {
         $hits = [];
-        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::ROOT.'resources/views', \FilesystemIterator::SKIP_DOTS));
+        $dirs = [self::ROOT.'resources/views', ...($withPlugins ? glob(self::ROOT.'plugins/*/resources/views') ?: [] : [])];
 
-        foreach ($iterator as $info) {
-            if (str_ends_with($info->getFilename(), '.blade.php')) {
-                $file = substr($info->getPathname(), strlen(self::ROOT));
+        foreach ($dirs as $dir) {
+            $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
 
-                foreach ($this->hits($file, $pattern) as $hit) {
-                    $hits[] = "{$file}: {$hit}";
+            foreach ($iterator as $info) {
+                if (str_ends_with($info->getFilename(), '.blade.php')) {
+                    $file = substr($info->getPathname(), strlen(self::ROOT));
+
+                    foreach ($this->hits($file, $pattern) as $hit) {
+                        $hits[] = "{$file}: {$hit}";
+                    }
                 }
             }
         }

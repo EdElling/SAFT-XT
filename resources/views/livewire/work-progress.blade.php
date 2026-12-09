@@ -8,9 +8,7 @@
 
         @if ($canCancel)
             <x-slot name="afterHeader">
-                    <x-filament::button color="danger" size="sm" wire:click="cancel" wire:confirm="{{ __('work.actions.cancel_heading') }}" data-work-cancel>
-                        {{ $item->cancel_requested_at === null ? __('work.actions.cancel') : __('work.actions.cancelling') }}
-                    </x-filament::button>
+                    {{ $this->cancelAction }}
             </x-slot>
         @endif
 
@@ -38,4 +36,5 @@
             @endif
         </div>
     </x-filament::section>
+    <x-filament-actions::modals />
 </div>

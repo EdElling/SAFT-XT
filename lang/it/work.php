@@ -82,6 +82,7 @@ return [
         'download' => 'Scarica il risultato',
         'cancel' => 'Annulla',
         'cancel_heading' => 'Annullare il lavoro?',
+        'cancel_confirm' => 'I passi già completati restano completati.',
         'cancel_requested' => 'Il lavoro viene annullato.',
         'cancelling' => 'Annullamento …',
     ],

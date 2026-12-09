@@ -25,6 +25,8 @@ use App\Models\User;
 use App\Models\WorkItem;
 use App\Settings\AppSettings;
 use App\Work\WorkRunner;
+use Filament\Actions\Action;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Lang;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
@@ -383,8 +385,19 @@ class DataAssistantTest extends DynamicDataTestCase
 
         // Fremde Sitzungen lassen sich weder öffnen noch löschen.
         $this->actingAs($this->person());
-        Livewire::test(AssistantChat::class)->call('open', $session->id)->assertSet('sessionId', null)->call('delete', $session->id);
+        Livewire::test(AssistantChat::class)->call('open', $session->id)->assertSet('sessionId', null)
+            ->callAction(TestAction::make('deleteConversation')->arguments(['id' => $session->id]));
         $this->assertModelExists($session);
+
+        // Eigene: Nachfrage im Dialog von SAFT (B-230), erst die Bestätigung löscht.
+        $this->actingAs($user);
+        $own = Livewire::test(AssistantChat::class)
+            ->assertActionExists(TestAction::make('deleteConversation')->arguments(['id' => $session->id]),
+                static fn (Action $action): bool => $action->isConfirmationRequired() && $action->getModalHeading() === 'Unterhaltung löschen?')
+            ->mountAction(TestAction::make('deleteConversation')->arguments(['id' => $session->id]));
+        $this->assertModelExists($session);
+        $own->callMountedAction();
+        $this->assertModelMissing($session);
     }
 
     /** B-211: „Antworten“ bei offener Rückfrage; ohne vorgegebene Antworten stimmen Knopf und leeres Feld zu. */

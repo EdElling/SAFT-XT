@@ -18,7 +18,8 @@ return [
     'retention' => 'Conversations without changes are deleted after :days days.',
     'none' => 'No conversations yet.',
     'delete' => 'Delete conversation',
-    'delete_confirm' => 'Delete this conversation permanently?',
+    'delete_heading' => 'Delete conversation?',
+    'delete_confirm' => 'It will be deleted permanently.',
     'disclaimer' => 'AI answers may contain mistakes – the manuals are authoritative.',
     'unavailable' => 'The help assistant is not available to you.',
 ];

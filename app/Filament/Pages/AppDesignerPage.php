@@ -37,6 +37,8 @@ use Livewire\Attributes\Url;
  * Auswertungen und blockiert nicht mehr – der eingebettete Fortschritt (App\Livewire\WorkProgress) treibt die Arbeit im
  * Browser, solange sich das Zeitlimit anheben lässt, sonst der Scheduler; die Seite fragt alle 2 s nach und übernimmt
  * das Ergebnis (Gespräch, Meldung, Wechsel in die App).
+ *
+ * Entwurf löschen fragt im Dialog von SAFT nach, nicht im Fenster des Browsers (B-230, Nr. 68).
  */
 class AppDesignerPage extends Page
 {
@@ -95,7 +97,23 @@ class AppDesignerPage extends Page
         $this->attachWork();
     }
 
-    public function deleteDraft(int $id): void
+    public function deleteDraftAction(): Action
+    {
+        return Action::make('deleteDraft')
+            ->label(__('app_designer.delete'))
+            ->tooltip(__('app_designer.delete'))
+            ->iconButton()
+            ->icon('heroicon-m-trash')
+            ->color('gray')
+            ->size('xs')
+            ->requiresConfirmation()
+            ->modalHeading(__('app_designer.delete_heading'))
+            ->modalDescription(__('app_designer.delete_confirm'))
+            ->extraAttributes(fn (array $arguments): array => ['data-designer-delete' => $arguments['id'] ?? null])
+            ->action(fn (array $arguments) => $this->deleteDraft((int) ($arguments['id'] ?? 0)));
+    }
+
+    private function deleteDraft(int $id): void
     {
         $this->ownDraft($id)?->delete();
 

@@ -424,6 +424,12 @@ wählt. Danach sind es gewöhnliche Menüeinträge, die sich verschieben und umb
   verlangt (`MenuSuggestion`, `Manual`), in allen übersetzten Sprachen angeben; weitere Sprachen sind zulässig und
   bleiben gespeichert, auch wenn die Installation sie nicht anbietet.
 - **Views** unter `resources/views/` heissen `view('<id>::<name>')`.
+- **Nachfragen** vor dem Löschen, Abbrechen oder Verwerfen stellen Sie als Filament-Aktion mit
+  `requiresConfirmation()` (Überschrift als Frage, Folge in `modalDescription`), nie mit `wire:confirm`: Das Fenster
+  des Browsers zeigt die Adresse des Servers und Knöpfe in der Sprache des Browsers. Eine Livewire-Komponente
+  ausserhalb einer Filament-Seite braucht dafür `HasActions`/`HasSchemas` und `<x-filament-actions::modals />` in der
+  View. Der Architekturtest prüft auch die Views der Plugins
+  ([Architekturentscheidung Nr. 68](../ARCHITECTURE.de.md#10-entscheidungen)).
 - **Eigene Tabellen** legen Sie mit Migrationen unter `database/migrations/` an; sie laufen mit `php artisan migrate`.
   Es gelten die Regeln von SAFT:
   - Kein dialektspezifisches SQL – nur Schema-Builder, Eloquent und Query Builder (SAFT läuft auf PostgreSQL, MySQL

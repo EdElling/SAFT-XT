@@ -21,6 +21,8 @@ use App\Models\ScheduledTask;
 use App\Models\User;
 use App\Settings\AppSettings;
 use App\Tasks\Types\HelpConversationsPruneTask;
+use Filament\Actions\Action;
+use Filament\Actions\Testing\TestAction;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 use Tests\Fakes\FakeChatClient;
@@ -254,10 +256,16 @@ class HelpAssistantTest extends DynamicDataTestCase
 
         $foreign = $this->assistant()->ask($this->user(), null, 'Fremd');
         $chat->call('open', $foreign->id)->assertSet('conversationId', null)
-            ->call('delete', $foreign->id);
+            ->callAction(TestAction::make('deleteConversation')->arguments(['id' => $foreign->id]));
         $this->assertNotNull($foreign->fresh(), 'Fremde Unterhaltung bleibt.');
 
-        $chat->call('delete', $id)->assertSet('conversationId', null);
+        // Nachfrage im Dialog von SAFT, nicht im Fenster des Browsers (B-230): erst die Bestätigung löscht.
+        $chat->assertActionExists(TestAction::make('deleteConversation')->arguments(['id' => $id]),
+            static fn (Action $action): bool => $action->isConfirmationRequired() && $action->getModalHeading() === 'Unterhaltung löschen?')
+            ->assertDontSeeHtml('wire:confirm')
+            ->mountAction(TestAction::make('deleteConversation')->arguments(['id' => $id]));
+        $this->assertNotNull(AiHelpConversation::query()->find($id));
+        $chat->callMountedAction()->assertSet('conversationId', null);
         $this->assertNull(AiHelpConversation::query()->find($id));
     }
 

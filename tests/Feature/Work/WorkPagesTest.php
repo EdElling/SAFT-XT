@@ -13,6 +13,7 @@ use App\Models\WorkItem;
 use App\Plugins\Api\Saft;
 use App\Work\WorkRunner;
 use App\Work\WorkService;
+use Filament\Actions\Action;
 use Filament\Actions\Testing\TestAction;
 use Filament\Support\Facades\FilamentView;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -93,7 +94,7 @@ class WorkPagesTest extends TestCase
         $this->actingAs($bruno);
         Livewire::test(ListWorkItems::class)->assertActionHidden(TestAction::make('cancel')->table($item));
         // Verweigert (Filament zeigt die 403 als Meldung): die Arbeit bleibt offen.
-        Livewire::test(WorkProgress::class, ['workId' => $item->id])->call('cancel');
+        Livewire::test(WorkProgress::class, ['workId' => $item->id])->callAction('cancel');
         $this->assertSame(WorkItem::QUEUED, $item->fresh()->status);
 
         $bruno->givePermissionTo('work.cancel_any');
@@ -102,7 +103,14 @@ class WorkPagesTest extends TestCase
 
         $this->actingAs($anna);
         $own = $this->workOf($anna);
-        Livewire::test(WorkProgress::class, ['workId' => $own->id])->call('cancel');
+        // Nachfrage im Dialog von SAFT, nicht im Fenster des Browsers (B-230): erst die Bestätigung bricht ab.
+        $progress = Livewire::test(WorkProgress::class, ['workId' => $own->id])
+            ->assertActionExists('cancel', static fn (Action $action): bool => $action->isConfirmationRequired()
+                && $action->getModalHeading() === 'Arbeit abbrechen?')
+            ->assertDontSeeHtml('wire:confirm')
+            ->mountAction('cancel');
+        $this->assertSame(WorkItem::QUEUED, $own->fresh()->status);
+        $progress->callMountedAction();
         $this->assertSame(WorkItem::CANCELLED, $own->fresh()->status);
     }
 
