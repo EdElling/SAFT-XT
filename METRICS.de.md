@@ -2,7 +2,7 @@
 
 [English](METRICS.md) · **Deutsch**
 
-Stand: 08.12.2026, Version 0.16.0 (Commit `6d2f153`). Gezählt werden nur Dateien unter Versionskontrolle
+Stand: 09.12.2026, Version 0.16.1 (Commit `294ccab`). Gezählt werden nur Dateien unter Versionskontrolle
 (`git ls-files`), ohne `vendor/` und `node_modules/`. Die Zahlen veralten mit jedem Commit; wie sie entstehen, steht
 am Ende.
 
@@ -10,13 +10,13 @@ am Ende.
 
 | Kennzahl | Wert |
 |---|---:|
-| PHP-Zeilen gesamt | 232'086 in 1'769 Dateien |
-| davon Anwendung (`app/`) | 113'716 in 871 Dateien (ca. 77'000 ohne Leer- und Kommentarzeilen) |
-| davon Tests (`tests/`) | 70'849 in 345 Dateien |
+| PHP-Zeilen gesamt | 232'089 in 1'769 Dateien |
+| davon Anwendung (`app/`) | 113'715 in 871 Dateien (ca. 77'000 ohne Leer- und Kommentarzeilen) |
+| davon Tests (`tests/`) | 70'853 in 345 Dateien |
 | Testfälle Unit, Feature, Plugins | 2'203 |
 | Testfälle Browser (Dusk) | 374 |
 | Handbuchzeilen (fünf Handbücher, alle Sprachen) | 24'621 |
-| Commits / Releases | 444 / 20 (v0.1.0 bis v0.16.0) |
+| Commits / Releases | 446 / 21 (v0.1.0 bis v0.16.1) |
 
 ## Codezeilen
 
@@ -24,9 +24,9 @@ Zeilen einschliesslich Leer- und Kommentarzeilen.
 
 | Bereich | Dateien | Zeilen |
 |---|---:|---:|
-| `app/` (PHP) | 871 | 113'716 |
+| `app/` (PHP) | 871 | 113'715 |
 | `plugins/` (PHP, vier Beispiel-Plugins) | 59 | 6'379 |
-| `tests/` (PHP) | 345 | 70'849 |
+| `tests/` (PHP) | 345 | 70'853 |
 | `database/` (Migrationen, Settings, Seeder, Factories) | 154 | 11'097 |
 | `config/` | 24 | 2'889 |
 | `lang/` (PHP-Sprachdateien) | 238 | 23'366 |
@@ -57,8 +57,8 @@ Nicht mitgezählt: `resources/js/vendor/mermaid.min.js` (mitgeliefert, 4'329 Zei
 | `Ai` (KI-Assistenten) | 53 | 3'692 |
 | `Commands` (Befehle) | 31 | 2'978 |
 | `Processes` (Läufe) | 22 | 5'312 |
-| übrige 16 Verzeichnisse | 55 | 8'203 |
-| **Summe** | **871** | **113'716** |
+| übrige 16 Verzeichnisse | 55 | 8'202 |
+| **Summe** | **871** | **113'715** |
 
 Bausteine im Einzelnen:
 
@@ -79,10 +79,10 @@ Testfälle laut `phpunit --list-tests` (Datenprovider zählen je Datensatz).
 
 | Suite | Dateien | Testmethoden | Testfälle | Zeilen |
 |---|---:|---:|---:|---:|
-| Feature | 245 | 1'847 | 1'968 | 52'422 |
+| Feature | 245 | 1'847 | 1'968 | 52'424 |
 | Unit (u. a. Architektur-, Migrations-, Handbuchregeln) | 27 | 100 | 188 | 2'285 |
 | Plugins (`plugins/*/tests`) | 4 | 47 | 47 | – |
-| Browser (Laravel Dusk) | 46 | 374 | 374 | 13'545 |
+| Browser (Laravel Dusk) | 46 | 374 | 374 | 13'547 |
 | Handbuch-Screenshots (`tests/Manual`) | 1 | – | 68 | – |
 
 Unit-, Feature- und Plugin-Tests laufen auf GitHub gegen PostgreSQL, MySQL und MariaDB, die Browser-Suite vor jedem
@@ -113,7 +113,7 @@ Englisch, Französisch, Italienisch).
 | Composer-Pakete direkt (require / require-dev) | 21 / 16 |
 | Composer-Pakete installiert (inkl. transitiv) | 166 / 71 |
 | npm-Pakete (dependencies / devDependencies) | 1 / 6 |
-| Planungs-Issues (privates Repository, seit 29.11.2026; Archiv [BACKLOG.md](BACKLOG.md) B-001 bis B-192) | 204, davon 116 geschlossen |
+| Planungs-Issues (privates Repository, seit 29.11.2026; Archiv [BACKLOG.md](BACKLOG.md) B-001 bis B-192) | 207, davon 117 geschlossen |
 | GitHub-Workflows | 2 (`tests.yml`, `security-audit.yml`) |
 
 ## Projektverlauf
@@ -121,9 +121,9 @@ Englisch, Französisch, Italienisch).
 | Kennzahl | Wert |
 |---|---:|
 | Erster Commit in diesem Repository | 16.11.2026 |
-| Commits | 444 |
-| Releases | 20 (v0.1.0 bis v0.16.0) |
-| Aktuelle Version (`config/saft.php`) | 0.16.0 |
+| Commits | 446 |
+| Releases | 21 (v0.1.0 bis v0.16.1) |
+| Aktuelle Version (`config/saft.php`) | 0.16.1 |
 
 ## So entstehen die Zahlen
 
