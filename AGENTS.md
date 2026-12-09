@@ -125,6 +125,10 @@ parallel starten: sie teilen die Testdatenbank.
   anlegen (`git switch -c release/X.Y vX.Y.0`), dort nur die Korrektur committen (bzw. per `git cherry-pick` von
   `main` holen), Feature-Lauf und die betroffenen Browser-Batches auf dem Ast, Version, Tag `vX.Y.1` und
   GitHub-Release auf dem Ast; danach wie oben mit `git merge` in `main` zusammenführen und den Ast löschen.
+  Ein sauberer Merge heisst nicht, dass der Patch zum neuen Code auf `main` passt (semantischer Konflikt): vor dem
+  Push nach `main` die betroffenen Tests (Feature und Browser-Batches) noch einmal auf dem zusammengeführten Stand
+  laufen lassen. Hat `main` seit dem Tag Code im Bereich des Patches geändert (`git diff vX.Y.0 origin/main --stat`),
+  läuft der Feature-Lauf auf `main` gleich nach dem Push statt erst am Ende des Blocks.
 - Release-Notes entstehen aus der Liste des Milestones:
   `gh issue list -R EdElling/SAFT-XT-planung --milestone vX.Y.Z --state all`.
 - Nach dem Release: noch offene, erledigte Issues des Milestones schliessen (auf das automatische Schliessen über
