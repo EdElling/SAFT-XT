@@ -838,6 +838,8 @@ class ProcessRunsTest extends DuskTestCase
                 ->waitFor('[data-assistant-selection-chosen]', 15)
                 ->assertSeeIn('[data-assistant-selection-chosen]', 'Gewählt: Müller AG')
                 ->assertMissing('[data-assistant-choice]');
+            // Die Wahl steht nur an der Karte, nicht zusätzlich als Chatzeile (B-235).
+            $this->assertSame(1, $browser->script("return document.querySelector('[data-assistant-chat]').innerText.split('Gewählt: Müller AG').length - 1")[0]);
         });
     }
 
