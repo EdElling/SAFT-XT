@@ -169,11 +169,24 @@ class RecordCommandsTest extends DynamicDataTestCase
 
         $this->assertSame(4, $output['count']);
         $this->assertSame(['filled' => 4, 'distinct' => 2, 'distribution' => ['offen' => 2, 'bezahlt' => 2, 'storniert' => 0]], $output['fields']['status']);
-        $this->assertSame(['filled' => 4, 'distinct' => 4, 'min' => 5.0, 'max' => 100.0], $output['fields']['betrag']);
+        $this->assertSame(['filled' => 4, 'distinct' => 4, 'min' => 5.0, 'max' => 100.0, 'sum' => 175.0, 'avg' => 43.75], $output['fields']['betrag']);
         $this->assertSame(['filled' => 3, 'distinct' => 3, 'min' => '2026-01-10', 'max' => '2026-03-01'], $output['fields']['datum']);
 
         $this->person("status = 'offen'");
         $this->assertSame(['offen' => 2, 'bezahlt' => 0, 'storniert' => 0], $this->execute('record.statistics', ['fields' => ['status']])->output['fields']['status']['distribution']);
+    }
+
+    public function test_statistics_sum_and_average_follow_the_selection_and_the_row_access_of_the_person(): void
+    {
+        $result = $this->execute('record.statistics', ['fields' => ['betrag'], 'where' => "status = 'offen'"]);
+
+        $this->assertSame(['filled' => 2, 'distinct' => 2, 'min' => 50.0, 'max' => 100.0, 'sum' => 150.0, 'avg' => 75.0], $result->output['fields']['betrag']);
+        $this->assertSame(['selection' => ['table' => 'bestellungen', 'where' => "status = 'offen'"]], $result->card?->reference, 'Karte mit Sprunglink');
+
+        $this->person("status = 'bezahlt'");
+
+        $this->assertSame(['sum' => 25.0, 'avg' => 12.5], array_intersect_key($this->execute('record.statistics', ['fields' => ['betrag']])->output['fields']['betrag'], ['sum' => 1, 'avg' => 1]));
+        $this->assertSame(['sum' => 0.0, 'avg' => null], array_intersect_key($this->execute('record.statistics', ['fields' => ['betrag'], 'where' => "status = 'offen'"])->output['fields']['betrag'], ['sum' => 1, 'avg' => 1]), 'nichts sichtbar');
     }
 
     public function test_statistics_need_a_translatable_selection(): void

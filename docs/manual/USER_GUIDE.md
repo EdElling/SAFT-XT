@@ -164,8 +164,10 @@ other people's or shared devices.
   counts records and determines figures, e.g. “How many open invoices are older than 30 days?”, and shows the result as
   a **card** with the number and the button **Open in the data view**, which opens the list already filtered. It does
   not see the records themselves. It changes data only through a **run** that it proposes and you approve
-  ([4.14](#414-assistant-runs)). For tables with personal data it gives small counts only
-  roughly (“fewer than 5”); the exact number is on the card. You reopen earlier sessions under **Sessions**; they
+  ([4.14](#414-assistant-runs)). It also determines the total and the average of a number
+  field, e.g. “How much did we spend on goods in 2026 in total?”; the card shows the exact values. For tables with
+  personal data it gives small counts only roughly (“fewer than 5”) and totals, averages, smallest and largest values
+  not at all; the exact figures are on the card. You reopen earlier sessions under **Sessions**; they
   belong to the app in which you started them. When a session has become very long, the assistant asks you to start a
   new conversation. For each question the assistant has a limit of working steps; if it reaches it, the chat shows a
   message and below it what was produced up to then (e.g. cards). Then continue asking in the same conversation.

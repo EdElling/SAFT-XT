@@ -580,7 +580,7 @@ commands:
 | `record.count` | `table`, `where` | `table`, `reads`, `count` (exact or `null`), `at_most`, `exact`, `class`, `notes` |
 | `record.search` | `table`, `where`, `sort` (`[['field' => …, 'direction' => 'asc'\|'desc']]`), `limit` (default 50, at most 200), `fields` | `table`, `reads`, `rows` (key `id` and field values), `count`, `total`, `at_most`, `class`, `notes` |
 | `record.get` | `table`, `id`, `fields` | `found`, `record` |
-| `record.statistics` | `table`, `where`, `fields` (1–20) | `table`, `reads`, `count`; per field `filled`, `distinct`, `min`/`max` for numbers and dates, `distribution` for choice fields |
+| `record.statistics` | `table`, `where`, `fields` (1–20) | `table`, `reads`, `count`; per field `filled`, `distinct`, `min`/`max` for numbers and dates, `sum`/`avg` for numbers, `distribution` for choice fields |
 
 ```php
 $open = Saft::command('record.count', ['table' => 'rechnungen', 'where' => "status = 'offen' and faellig_am < today()"]);

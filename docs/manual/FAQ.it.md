@@ -161,6 +161,13 @@ Chiedi all’amministrazione.
 vede i piccoli conteggi solo in modo approssimativo, per sapere il meno possibile su singole persone. SAFT determina il
 numero esatto per te e lo mostra sulla scheda; con **Apri nella vista dati** vedi i record stessi.
 
+### L’assistente non indica la somma, ma la scheda la mostra.
+
+Anche questo è voluto. Per le tabelle con dati personali – o se la condizione legge una tale tabella – il modello IA
+non conosce valori di campi: né somma e media né valore minimo o massimo, perché con pochi record rivelano il valore di
+una singola persona. SAFT ti mostra i valori esatti sulla scheda. Per le altre tabelle l’assistente indica lui stesso
+somma e media, p. es. «A quanto sono ammontati gli acquisti di merce nel 2026 in totale?».
+
 ### L’assistente ha posto una domanda. Come confermo?
 
 Sotto la domanda clicca su **Sì, procedi** oppure lascia vuoto il campo e clicca su **Rispondi**: entrambi valgono

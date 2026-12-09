@@ -159,6 +159,13 @@ That is intended. For tables with personal data (marked as *Personal data* in th
 counts only roughly, so that it learns as little as possible about individual people. SAFT determines the exact number
 for you and shows it on the card; with **Open in the data view** you see the records themselves.
 
+### The assistant gives no total, but the card shows it.
+
+That is intended, too. For tables with personal data – or when the condition reads such a table – the AI model learns
+no values of fields: neither total and average nor smallest or largest value, because with few records they reveal the
+value of a single person. SAFT shows you the exact values on the card. For other tables the assistant states the total
+and the average itself, e.g. “How much did we spend on goods in 2026 in total?”.
+
 ### The assistant asked a question. How do I agree?
 
 Click **Yes, do it** below the question, or leave the input field empty and click **Reply** – both count as

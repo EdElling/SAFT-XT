@@ -593,7 +593,7 @@ Lesende Befehle:
 | `record.count` | `table`, `where` | `table`, `reads`, `count` (genau oder `null`), `at_most`, `exact`, `class`, `notes` |
 | `record.search` | `table`, `where`, `sort` (`[['field' => …, 'direction' => 'asc'\|'desc']]`), `limit` (Vorgabe 50, höchstens 200), `fields` | `table`, `reads`, `rows` (Schlüssel `id` und Feldwerte), `count`, `total`, `at_most`, `class`, `notes` |
 | `record.get` | `table`, `id`, `fields` | `found`, `record` |
-| `record.statistics` | `table`, `where`, `fields` (1–20) | `table`, `reads`, `count`; je Feld `filled`, `distinct`, bei Zahl und Datum `min`/`max`, bei Auswahlfeldern `distribution` |
+| `record.statistics` | `table`, `where`, `fields` (1–20) | `table`, `reads`, `count`; je Feld `filled`, `distinct`, bei Zahl und Datum `min`/`max`, bei Zahlen `sum`/`avg`, bei Auswahlfeldern `distribution` |
 
 ```php
 $offen = Saft::command('record.count', ['table' => 'rechnungen', 'where' => "status = 'offen' and faellig_am < today()"]);

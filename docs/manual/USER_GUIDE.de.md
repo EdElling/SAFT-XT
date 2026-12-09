@@ -171,8 +171,10 @@ Administration es abgeschaltet hat. Auf fremden oder gemeinsam genutzten Geräte
   Rechnungen sind älter als 30 Tage?“, und zeigt das Ergebnis als **Karte** mit der Zahl und dem Knopf **In der
   Datenansicht öffnen**, der die Liste gleich gefiltert öffnet. Datensätze selbst sieht er nicht. Ändern lässt er Daten
   nur über einen **Lauf**, den er Ihnen vorschlägt und den Sie freigeben ([4.14](#414-läufe-des-assistenten)).
-  Bei Tabellen mit Personendaten nennt er kleine Anzahlen nur ungefähr („weniger als 5“); die genaue Zahl steht auf
-  der Karte. Frühere Sitzungen öffnen Sie unter **Sitzungen** wieder; sie gehören zur App, in der Sie sie begonnen
+  Auch Summe und Durchschnitt eines Zahlenfelds ermittelt er, z. B. „Wie hoch waren die Ausgaben für Wareneinkäufe
+  2026 insgesamt?“; die Karte zeigt dazu die genauen Werte. Bei Tabellen mit Personendaten nennt er kleine Anzahlen
+  nur ungefähr („weniger als 5“) und Summen, Durchschnitte sowie kleinste und grösste Werte gar nicht; die genauen
+  Zahlen stehen auf der Karte. Frühere Sitzungen öffnen Sie unter **Sitzungen** wieder; sie gehören zur App, in der Sie sie begonnen
   haben. Ist eine Sitzung sehr lang geworden, bittet Sie der Assistent, ein neues Gespräch zu beginnen. Je Frage hat
   der Assistent eine Grenze an Arbeitsschritten; erreicht er sie, steht eine Meldung im Chat und darunter, was bis
   dahin entstanden ist (z. B. Karten). Fragen Sie dann im selben Gespräch weiter.

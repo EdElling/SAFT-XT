@@ -93,4 +93,18 @@ class ModelViewTest extends DynamicDataTestCase
         $this->assertArrayNotHasKey('distribution', $this->project('record.statistics', $choices)['fields']['plaetze'], 'Verteilung ist Stufe 2');
         $this->assertSame(['a' => 1], $this->project('record.statistics', $choices, DataLevel::ChoiceValues)['fields']['plaetze']['distribution']);
     }
+
+    public function test_sum_and_average_are_hidden_for_personal_data_whatever_the_count(): void
+    {
+        $sums = ['filled' => 12, 'distinct' => 6, 'min' => 2, 'max' => 30, 'sum' => 180, 'avg' => 15.0];
+        $rooms = ['table' => 'raeume', 'reads' => [], 'count' => 12, 'fields' => ['plaetze' => $sums]];
+
+        $this->assertSame(['sum' => 180, 'avg' => 15.0], array_intersect_key($this->project('record.statistics', $rooms)['fields']['plaetze'], ['sum' => 1, 'avg' => 1]), 'nicht personenbezogen: Stufe 1');
+        $this->assertSame(['filled', 'distinct'], array_keys($this->project('record.statistics', [...$rooms, 'reads' => ['schueler']])['fields']['plaetze']), 'Bedingung liest Schüler');
+
+        foreach ([1, 4, 12] as $count) {
+            $view = $this->project('record.statistics', ['table' => 'schueler', 'reads' => [], 'count' => $count, 'fields' => ['beitrag' => [...$sums, 'filled' => $count]]]);
+            $this->assertSame(['filled', 'distinct'], array_keys($view['fields']['beitrag']), "personenbezogen bei {$count} Datensätzen: Stufe 3");
+        }
+    }
 }

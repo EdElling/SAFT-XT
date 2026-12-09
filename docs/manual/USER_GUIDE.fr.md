@@ -176,8 +176,11 @@ l’administration l’a désactivée. Ne la cochez pas sur des appareils d’au
   détermine des indicateurs, p. ex. « Combien de factures ouvertes ont plus de 30 jours ? », et affiche le résultat sous
   forme de **carte** avec le nombre et le bouton **Ouvrir dans la vue des données**, qui ouvre la liste déjà filtrée.
   Il ne voit pas les enregistrements eux-mêmes. Il ne modifie des données que par un **traitement** qu’il vous propose
-  et que vous approuvez ([4.14](#414-traitements-de-lassistant)). Pour les tables contenant des données personnelles,
-  il n’indique les petits nombres qu’approximativement (« moins de 5 ») ; le nombre exact figure sur la carte. Vous
+  et que vous approuvez ([4.14](#414-traitements-de-lassistant)). Il détermine aussi la somme et la moyenne d’un
+  champ numérique, p. ex. « À combien se sont élevés les achats de marchandises en 2026 au total ? » ; la carte en
+  indique les valeurs exactes. Pour les tables contenant des données personnelles, il n’indique les petits nombres
+  qu’approximativement (« moins de 5 ») et ne donne ni sommes, ni moyennes, ni plus petites ou plus grandes valeurs ;
+  les chiffres exacts figurent sur la carte. Vous
   rouvrez les sessions précédentes sous **Sessions** ; elles appartiennent à l’app dans laquelle vous les avez
   commencées. Lorsqu’une session est devenue très longue, l’assistant vous demande de commencer une nouvelle
   conversation. Pour chaque question, l’assistant dispose d’un nombre limité d’étapes de travail ; s’il l’atteint, le

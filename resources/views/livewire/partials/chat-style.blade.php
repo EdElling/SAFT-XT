@@ -26,6 +26,8 @@
     .dark .saft-help-card { border-color: var(--gray-700); }
     .saft-help-card-title { font-size: .8rem; color: var(--gray-500); }
     .saft-help-card-number { font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .saft-help-card-figures { font-size: .85rem; font-variant-numeric: tabular-nums; border-collapse: collapse; }
+    .saft-help-card-figures td:last-child { text-align: end; padding-inline-start: 1rem; font-weight: 600; }
     .saft-help-steps { font-size: .8rem; color: var(--gray-500); display: flex; flex-wrap: wrap; gap: .25rem .75rem; margin-bottom: .35rem; }
     .saft-help-steps span::before { content: '✓ '; }
     .saft-help-msg.error { color: var(--danger-600); }

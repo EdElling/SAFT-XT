@@ -196,7 +196,7 @@ final class AgentLoop
 
             if ($outcome->card !== null && is_array($outcome->content)) {
                 $id = 'c'.(++$cards);
-                $meta['card'] = [...$outcome->card->toArray(), 'id' => $id, 'number' => $outcome->number, 'exact' => $outcome->exact];
+                $meta['card'] = [...$outcome->card->toArray(), 'id' => $id, 'number' => $outcome->number, 'exact' => $outcome->exact, 'figures' => $outcome->figures];
 
                 return new ToolResultBlock($use->id, (string) json_encode(['card' => $id, ...$outcome->content], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), false, $use->name, $meta);
             }

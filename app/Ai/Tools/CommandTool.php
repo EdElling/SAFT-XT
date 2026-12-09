@@ -43,6 +43,17 @@ abstract class CommandTool implements AgentTool
         return [null, true];
     }
 
+    /**
+     * Genaue Kennzahlen für die Karte der Person (B-227); leer ohne.
+     *
+     * @param  array<string, mixed>  $output  vollständige Ausgabe
+     * @return list<array{label: string, value: int|float, precision: int|null}>
+     */
+    protected function figures(array $output): array
+    {
+        return [];
+    }
+
     public function name(): string
     {
         return str_replace('.', '_', $this->command());
@@ -75,6 +86,6 @@ abstract class CommandTool implements AgentTool
         $view = $this->view->project($command, $result->output, $context->maxLevel, $this->config->personalThreshold());
         [$number, $exact] = $this->number($result->output);
 
-        return new ToolOutcome($view, card: $result->card, number: $number, exact: $exact);
+        return new ToolOutcome($view, card: $result->card, number: $number, exact: $exact, figures: $this->figures($result->output));
     }
 }

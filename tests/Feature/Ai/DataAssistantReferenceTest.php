@@ -22,6 +22,7 @@ use App\Settings\AppSettings;
 use App\Work\WorkRunner;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Number;
 use Livewire\Livewire;
 use Tests\Fakes\FakeAgentClient;
 use Tests\Feature\DynamicData\DynamicDataTestCase;
@@ -179,6 +180,82 @@ class DataAssistantReferenceTest extends DynamicDataTestCase
         $this->assertSame(['schueler'], $count['reads']);
         $this->assertSame('php', $count['class']);
         $this->assertSame('fewer than 5', $count['count']);
+    }
+
+    public function test_how_much_was_spent_on_goods_in_2026_in_total(): void
+    {
+        $this->service()->createTable(['app_id' => $this->testApp->id, 'name' => 'buchungen', 'label' => 'Buchungen'], [
+            ['name' => 'kategorie', 'label' => 'Kategorie', 'type' => 'select', 'options' => ['options' => [['value' => 'wareneinkauf'], ['value' => 'miete']]]],
+            ['name' => 'betrag', 'label' => 'Betrag', 'type' => 'decimal', 'options' => ['precision' => 12, 'scale' => 2]],
+            ['name' => 'datum', 'label' => 'Datum', 'type' => 'date'],
+        ]);
+
+        foreach ([['wareneinkauf', '45.00', '2026-01-15'], ['wareneinkauf', '260.00', '2026-02-03'], ['wareneinkauf', '150.00', '2026-04-20'], ['wareneinkauf', '180.00', '2026-07-01'], ['wareneinkauf', '180.00', '2026-11-30'], ['wareneinkauf', '99.00', '2025-12-31'], ['miete', '1200.00', '2026-03-01']] as [$kategorie, $betrag, $datum]) {
+            app(RecordWriter::class)->create($this->table('buchungen'), ['kategorie' => $kategorie, 'betrag' => $betrag, 'datum' => $datum]);
+        }
+
+        $user = $this->person();
+        $user->roles()->firstOrFail()->givePermissionTo('data.buchungen.view');
+        $where = "kategorie = 'wareneinkauf' and datum >= '2026-01-01' and datum <= '2026-12-31'";
+
+        $this->fake->reset();
+        $this->fake->tool('validate', ['kind' => 'selection', 'table' => 'buchungen', 'text' => $where])
+            ->tool('record_statistics', ['table' => 'buchungen', 'fields' => ['betrag'], 'where' => $where])
+            ->text("Die Ausgaben für Wareneinkäufe 2026 betragen insgesamt 815.00 CHF.\n\n[[card:c1]]");
+
+        $session = app(DataAssistant::class)->ask($user, null, 'Wie hoch waren die Ausgaben für Wareneinkäufe in 2026 insgesamt?');
+        $item = WorkItem::query()->findOrFail($session->work_item_id);
+
+        while ($item->isOpen()) {
+            $item = app(WorkRunner::class)->advance($item, 60);
+        }
+
+        $result = $this->fake->results(2)[0];
+        $this->assertFalse($result['error'], $result['content']);
+        $statistics = json_decode($result['content'], true);
+
+        // Keine personenbezogene Tabelle: Summe und Durchschnitt gehen als Stufe 1 an das Modell.
+        $this->assertSame('c1', $statistics['card']);
+        $this->assertSame(5, $statistics['count']);
+        $this->assertEquals(['filled' => 5, 'distinct' => 4, 'min' => 45, 'max' => 260, 'sum' => 815, 'avg' => 163], $statistics['fields']['betrag']);
+
+        Livewire::test(AssistantChat::class)->call('open', $session->refresh()->id)
+            ->assertSeeHtml('data-assistant-card-number>5<')
+            ->assertSee(__('assistant_chat.cards.sum', ['field' => 'Betrag']))
+            ->assertSee(Number::format(815, precision: 2, locale: 'de'))
+            ->assertSee(Number::format(163, precision: 2, locale: 'de'))
+            ->assertSeeHtml(e(DynamicDataPage::urlFor('buchungen', where: $where)));
+    }
+
+    public function test_sum_and_average_of_a_personal_table_are_only_on_the_card(): void
+    {
+        $this->service()->createTable(['app_id' => $this->testApp->id, 'name' => 'beitraege', 'label' => 'Beiträge', 'personal' => true], [
+            ['name' => 'betrag', 'label' => 'Betrag', 'type' => 'integer'],
+        ]);
+
+        foreach (range(1, 6) as $betrag) {
+            app(RecordWriter::class)->create($this->table('beitraege'), ['betrag' => $betrag * 100]);
+        }
+
+        $user = $this->person();
+        $user->roles()->firstOrFail()->givePermissionTo('data.beitraege.view');
+
+        $this->fake->reset();
+        $this->fake->tool('record_statistics', ['table' => 'beitraege', 'fields' => ['betrag'], 'where' => ''])->text('[[card:c1]]');
+        $session = app(DataAssistant::class)->ask($user, null, 'Wie hoch sind die Beiträge insgesamt?');
+        $item = WorkItem::query()->findOrFail($session->work_item_id);
+
+        while ($item->isOpen()) {
+            $item = app(WorkRunner::class)->advance($item, 60);
+        }
+
+        // Über der Schwelle: Anzahlen genau, Feldwerte (auch Summe und Durchschnitt) Stufe 3 (Nr. 62).
+        $statistics = json_decode($this->fake->results(1)[0]['content'], true);
+        $this->assertSame(['filled' => 6, 'distinct' => 6], $statistics['fields']['betrag']);
+
+        Livewire::test(AssistantChat::class)->call('open', $session->refresh()->id)
+            ->assertSee(Number::format(2100, precision: 0, locale: 'de'))
+            ->assertSee(Number::format(350, precision: 2, locale: 'de'));
     }
 
     public function test_how_many_open_invoices_are_older_than_30_days(): void

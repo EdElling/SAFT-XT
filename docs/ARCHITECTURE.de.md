@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -1348,6 +1348,11 @@ durch Nr. n“ markiert.
     `param(name)`. Die Definition enthält keinen Schlüssel; die Bindung Parameter → Verweis liegt im Entwurf, gebunden
     wird beim Vorschlagen (Nachtrag zu Nr. 65). Abweichung: Der Parameter vergleicht nur Verknüpfungen (Nr. 63);
     „genau diesen einen Datensatz“ (Vergleich mit `id`) kennt die Auswahlsprache nicht.
+    *Nachtrag B-227* (09.12.2026, EdElling/SAFT-XT-planung#198): `record.statistics` gibt jetzt eine Karte
+    **Trefferliste** aus (Titel „Kennzahlen in …“, Sprunglink wie bei `record.count`). Eine Karte kann neben der Zahl
+    **genaue Kennzahlen** tragen (`ToolOutcome::$figures`, Bezeichnung, Wert, Nachkommastellen; im Verlauf der Sitzung
+    gespeichert wie die Zahl); `record_statistics` zeigt die Anzahl und je Zahlenfeld Summe und Durchschnitt. Wie die
+    Zahl gehen die Kennzahlen nie an das Modell.
 
 54. **Das Modell übersetzt, SAFT führt aus; freigegeben wird ein eingefrorenes Objekt** (04.12.2026, B-051,
     AI_AGENTS.md §5.1 und §9 Vorschläge 1 und 5; gilt für die bestehenden Assistenten schon heute, für den Agenten ab
@@ -1562,6 +1567,12 @@ durch Nr. n“ markiert.
     Plugin-API 1.17 hat `DataTable::isPersonal()`, keine Liste je Feld. Migration 127 legt `custom_tables.is_personal`
     an; Nr. 61 war nicht veröffentlicht, eine Übernahme von Feldern gibt es nicht. Die Schwelle mindert weiterhin nur
     das Risiko (Nr. 61, *Folge*).
+    *Nachtrag B-227* (09.12.2026, EdElling/SAFT-XT-planung#198): `record.statistics` liefert für Ganzzahl- und
+    Dezimalfelder Summe (`sum`) und Durchschnitt (`avg`) der gefüllten Werte, Stufe 1 und `x-field-value` wie
+    `min`/`max`. Bei personenbezogener Ausgabe (Tabelle oder `reads`) sieht das Modell sie darum **nie**, auch nicht ab
+    der Schwelle: Eine Summe über wenige Datensätze verrät Einzelwerte, und eine Regel „ab der Schwelle sichtbar“
+    bräuchte ein neues Schlüsselwort im Befehlsvertrag (neue Plugin-API). Die Person sieht die Werte auf der Karte.
+    Gerechnet wird wie Min/Max mit dem Query Builder auf der Auswahl der Person, nicht über den `ReportRunner`.
 
 63. **Eine Verknüpfung darf in einer Auswahl mit einem festen Schlüssel verglichen werden** (07.12.2026, B-142 P1b.2,
     EdElling/SAFT-XT-planung#194, FORMULA_SPEC §16). Im Kontext „Auswahl“ (Nr. 52) ist `verknüpfung = wert` und

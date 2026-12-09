@@ -55,5 +55,7 @@ return [
         'no_link' => 'This condition cannot be opened as a filter.',
         'review' => 'Review and approve',
         'open_run' => 'Open run',
+        'sum' => ':field · total',
+        'avg' => ':field · average',
     ],
 ];

@@ -266,6 +266,7 @@ final class DataAssistant
             'title' => (string) ($card['title'] ?? ''),
             'number' => is_int($card['number'] ?? null) ? $card['number'] : null,
             'exact' => (bool) ($card['exact'] ?? true),
+            'figures' => array_values(array_filter((array) ($card['figures'] ?? []), fn (mixed $figure): bool => is_array($figure) && is_numeric($figure['value'] ?? null))),
             'url' => $url,
             'status' => $status,
             'statusColor' => $status === null ? null : ProcessDefinitionsTable::color($status),

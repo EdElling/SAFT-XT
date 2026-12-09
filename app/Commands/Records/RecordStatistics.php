@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Commands\Records;
 
+use App\Commands\Card;
 use App\Commands\CommandContext;
 use App\Commands\CommandResult;
 use App\Commands\DataLevel;
@@ -16,13 +17,16 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * `record.statistics`: Kennzahlen je Feld über die Datensätze einer Auswahl, die die Person sieht (AI_AGENTS.md V2):
- * Füllgrad und Anzahl verschiedener Werte (Stufe 1), kleinster und grösster Wert bei Zahl und Datum (Stufe 1),
- * Verteilung über die Auswahlwerte eines Auswahlfelds (Stufe 2). Alles in der Datenbank über den Query Builder; darum
+ * Füllgrad und Anzahl verschiedener Werte (Stufe 1), kleinster und grösster Wert bei Zahl und Datum (Stufe 1), Summe
+ * und Durchschnitt bei Zahlen (Stufe 1, B-227), Verteilung über die Auswahlwerte eines Auswahlfelds (Stufe 2). Werte
+ * eines Felds (`x-field-value`) sieht das Modell bei personenbezogenen Daten nie (Nr. 62); die Karte zeigt sie der Person. Alles in der Datenbank über den Query Builder; darum
  * nur für ganz übersetzbare Auswahlen – über einen Nachfilter rechnet erst eine Arbeit (P1a.2).
  */
 final class RecordStatistics extends RecordCommand
 {
     private const array RANGE_TYPES = [FieldType::Integer, FieldType::Decimal, FieldType::Date, FieldType::DateTime];
+
+    private const array NUMBER_TYPES = [FieldType::Integer, FieldType::Decimal];
 
     private const array TEXT_TYPES = [FieldType::String, FieldType::Text, FieldType::Select];
 
@@ -79,6 +83,8 @@ final class RecordStatistics extends RecordCommand
                             'distinct' => ['type' => 'integer', 'x-data-level' => 1, 'x-count' => true, 'description' => 'Anzahl verschiedener Werte'],
                             'min' => $value,
                             'max' => $value,
+                            'sum' => ['type' => ['number', 'null'], 'x-data-level' => 1, 'x-field-value' => true, 'description' => 'Summe, nur bei Zahlen'],
+                            'avg' => ['type' => ['number', 'null'], 'x-data-level' => 1, 'x-field-value' => true, 'description' => 'Durchschnitt der gefüllten Werte, nur bei Zahlen'],
                             'distribution' => [
                                 'type' => 'object', 'x-data-level' => 2, 'description' => 'Anzahl je Auswahlwert, nur bei Auswahlfeldern',
                                 'additionalProperties' => ['type' => 'integer', 'x-data-level' => 2, 'x-count' => true],
@@ -112,7 +118,10 @@ final class RecordStatistics extends RecordCommand
             $result[$name] = $this->statistics((clone $query), $name, $field);
         }
 
-        return new CommandResult(['table' => $table->name, 'reads' => $this->reads($selection), 'count' => (clone $query)->count(), 'fields' => $result]);
+        return new CommandResult(
+            ['table' => $table->name, 'reads' => $this->reads($selection), 'count' => (clone $query)->count(), 'fields' => $result],
+            Card::hits(__('commands.cards.statistics', ['table' => $table->label]), $table->name, (string) $input['where']),
+        );
     }
 
     /**
@@ -136,6 +145,14 @@ final class RecordStatistics extends RecordCommand
         if (in_array($type, self::RANGE_TYPES, true)) {
             $statistics['min'] = self::value((clone $filled)->min($name), $type);
             $statistics['max'] = self::value((clone $filled)->max($name), $type);
+        }
+
+        if (in_array($type, self::NUMBER_TYPES, true)) {
+            $scale = $type === FieldType::Integer ? 0 : (int) ($field->optionsArray()['scale'] ?? 2);
+            $sum = (clone $filled)->sum($name);
+            $avg = (clone $filled)->avg($name);
+            $statistics['sum'] = $type === FieldType::Integer ? (int) $sum : round((float) $sum, $scale);
+            $statistics['avg'] = $avg === null ? null : round((float) $avg, $scale + 2);
         }
 
         if ($type === FieldType::Select) {

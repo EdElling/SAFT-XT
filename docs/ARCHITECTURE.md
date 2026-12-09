@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -1298,6 +1298,11 @@ no. n".
     `param(name)`. The definition contains no key; the binding parameter → reference is kept in the draft and bound
     when proposing (addendum to no. 65). Deviation: the parameter only compares links (no. 63); the selection language
     has no “exactly this one record” (comparison with `id`).
+    *Addendum B-227* (9 December 2026, EdElling/SAFT-XT-planung#198): `record.statistics` now returns a **hits** card
+    (title “Figures in …”, jump link as for `record.count`). Besides the number, a card can carry **exact figures**
+    (`ToolOutcome::$figures`: label, value, decimals; stored in the session history like the number);
+    `record_statistics` shows the count and, per number field, total and average. Like the number, the figures never
+    go to the model.
 
 54. **The model translates, SAFT executes; what is approved is a frozen object** (4 December 2026, B-051,
     AI_AGENTS.md §5.1 and §9 proposals 1 and 5; already true for the existing assistants, for the agent from A1).
@@ -1503,6 +1508,12 @@ no. n".
     `reads`; an output without `table` counts as personal. Plugin API 1.17 has `DataTable::isPersonal()`, no list per
     field. Migration 127 creates `custom_tables.is_personal`; no. 61 was not released, so there is no carry-over from
     fields. The threshold still only reduces the risk (no. 61, *consequence*).
+    *Addendum B-227* (9 December 2026, EdElling/SAFT-XT-planung#198): `record.statistics` returns the total (`sum`) and
+    the average (`avg`) of the filled values for integer and decimal fields, level 1 and `x-field-value` like
+    `min`/`max`. For personal output (table or `reads`) the model therefore **never** sees them, not even from the
+    threshold on: a total over few records reveals single values, and a rule “visible from the threshold on” would need
+    a new keyword in the command contract (new plugin API). The person sees the values on the card. They are computed
+    like min/max with the query builder on the person's selection, not through the `ReportRunner`.
 
 63. **A link may be compared with a fixed key in a selection** (7 December 2026, B-142 P1b.2,
     EdElling/SAFT-XT-planung#194, FORMULA_SPEC §16). In the context “selection” (no. 52), `link = value` and

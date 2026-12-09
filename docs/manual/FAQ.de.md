@@ -161,6 +161,14 @@ Das ist so gewollt. Bei Tabellen mit Personendaten (in der Einrichtung als *Pers
 KI-Modell kleine Anzahlen nur ungefähr, damit es möglichst nichts über einzelne Personen erfährt. Die genaue Zahl
 ermittelt SAFT für Sie und zeigt sie auf der Karte; mit **In der Datenansicht öffnen** sehen Sie die Datensätze selbst.
 
+### Der Assistent nennt keine Summe, auf der Karte steht sie.
+
+Auch das ist gewollt. Bei Tabellen mit Personendaten – oder wenn die Bedingung eine solche Tabelle liest – erfährt das
+KI-Modell keine Werte von Feldern: weder Summe und Durchschnitt noch kleinsten oder grössten Wert, denn bei wenigen
+Datensätzen verraten sie den Wert einer einzelnen Person. Die genauen Werte zeigt SAFT Ihnen auf der Karte. Bei
+anderen Tabellen nennt der Assistent Summe und Durchschnitt selbst, z. B. „Wie hoch waren die Ausgaben für
+Wareneinkäufe 2026 insgesamt?“.
+
 ### Der Assistent hat eine Rückfrage gestellt. Wie stimme ich zu?
 
 Klicken Sie unter der Rückfrage auf **Ja, so machen** oder lassen Sie das Eingabefeld leer und klicken Sie auf

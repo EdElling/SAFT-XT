@@ -27,6 +27,7 @@ return [
     ],
     'cards' => [
         'hits' => 'Résultats dans « :table »',
+        'statistics' => 'Chiffres clés dans « :table »',
         'record' => 'Enregistrement dans « :table »',
     ],
     'errors' => [

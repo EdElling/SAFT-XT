@@ -168,8 +168,10 @@ dispositivi altrui o condivisi.
   Conta anche i record e determina indicatori, p. es. «Quante fatture aperte hanno più di 30 giorni?», e mostra il
   risultato come **scheda** con il numero e il pulsante **Apri nella vista dati**, che apre l’elenco già filtrato. Non
   vede i record stessi. Modifica dati solo tramite un’**elaborazione** che ti propone e che approvi
-  ([4.14](#414-elaborazioni-dellassistente)). Per le tabelle con dati personali indica i piccoli conteggi solo in modo
-  approssimativo («meno di 5»); il numero esatto è sulla scheda. Le sessioni precedenti si riaprono sotto **Sessioni**;
+  ([4.14](#414-elaborazioni-dellassistente)). Determina anche la somma e la media di un campo
+  numerico, p. es. «A quanto sono ammontati gli acquisti di merce nel 2026 in totale?»; la scheda ne mostra i valori
+  esatti. Per le tabelle con dati personali indica i piccoli conteggi solo in modo approssimativo («meno di 5») e non
+  indica somme, medie, valori minimi o massimi; i numeri esatti sono sulla scheda. Le sessioni precedenti si riaprono sotto **Sessioni**;
   appartengono all’app in cui le hai iniziate. Se una sessione è diventata molto lunga, l’assistente ti chiede di
   iniziare una nuova conversazione. Per ogni domanda l’assistente ha un limite di passi di lavoro; se lo raggiunge, la
   chat mostra un messaggio e sotto ciò che è stato prodotto fin lì (p. es. schede). Continua allora nella stessa

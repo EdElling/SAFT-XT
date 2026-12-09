@@ -163,6 +163,14 @@ le modèle IA ne voit les petits nombres qu’approximativement, afin d’appren
 individuelles. SAFT détermine le nombre exact pour vous et l’affiche sur la carte ; avec **Ouvrir dans la vue des
 données**, vous voyez les enregistrements eux-mêmes.
 
+### L’assistant n’indique pas de somme, mais la carte l’affiche.
+
+C’est également voulu. Pour les tables contenant des données personnelles – ou si la condition lit une telle table –
+le modèle IA n’apprend aucune valeur de champ : ni somme et moyenne, ni plus petite ou plus grande valeur, car avec peu
+d’enregistrements elles révèlent la valeur d’une seule personne. SAFT vous montre les valeurs exactes sur la carte. Pour
+les autres tables, l’assistant indique lui-même la somme et la moyenne, p. ex. « À combien se sont élevés les achats
+de marchandises en 2026 au total ? ».
+
 ### L’assistant a posé une question. Comment l’accepter ?
 
 Cliquez sous la question sur **Oui, faites-le** ou laissez le champ de saisie vide et cliquez sur **Répondre** –
