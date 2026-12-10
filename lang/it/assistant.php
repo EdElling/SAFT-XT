@@ -27,6 +27,7 @@ return [
     'applied' => 'Proposta applicata – verificare campi, filtri e anteprima. Viene salvata solo con «Salva».',
     'remaining' => 'Ancora :count richieste oggi.',
     'privacy' => 'La descrizione e i nomi delle tabelle e dei campi che può analizzare vengono trasmessi a :provider – nessun record.',
+    'privacy_concept' => 'La descrizione, il concetto funzionale dell’app e i nomi delle tabelle e dei campi che può analizzare vengono trasmessi a :provider – nessun record.',
     'providers' => [
         'anthropic' => 'Anthropic (Claude)',
         'bedrock' => 'Amazon Bedrock (Claude)',

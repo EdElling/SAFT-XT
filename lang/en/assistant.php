@@ -27,6 +27,7 @@ return [
     'applied' => 'Suggestion applied – please check fields, filters and preview. It is only stored with "Save".',
     'remaining' => ':count requests left today.',
     'privacy' => 'Your description and the names of the tables and fields you may evaluate are sent to :provider – no records.',
+    'privacy_concept' => 'Your description, the business concept of the app and the names of the tables and fields you may evaluate are sent to :provider – no records.',
     'providers' => [
         'anthropic' => 'Anthropic (Claude)',
         'bedrock' => 'Amazon Bedrock (Claude)',

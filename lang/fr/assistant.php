@@ -27,6 +27,7 @@ return [
     'applied' => 'Proposition reprise – veuillez vérifier les champs, les filtres et l’aperçu. Elle n’est enregistrée qu’avec « Enregistrer ».',
     'remaining' => 'Encore :count demandes aujourd’hui.',
     'privacy' => 'Votre description et les noms des tables et champs que vous pouvez analyser sont transmis à :provider – aucun enregistrement.',
+    'privacy_concept' => 'Votre description, le concept métier de l’app et les noms des tables et champs que vous pouvez analyser sont transmis à :provider – aucun enregistrement.',
     'providers' => [
         'anthropic' => 'Anthropic (Claude)',
         'bedrock' => 'Amazon Bedrock (Claude)',

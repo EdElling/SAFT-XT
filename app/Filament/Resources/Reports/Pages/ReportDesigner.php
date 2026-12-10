@@ -1135,7 +1135,7 @@ class ReportDesigner extends Page
             'intro' => __('assistant.chat.intro'),
             'placeholder' => __('assistant.placeholder'),
             'placeholder_followup' => __('assistant.placeholder_followup'),
-            'privacy' => __('assistant.privacy', ['provider' => app(AiConfig::class)->providerLabel()]),
+            'privacy' => __($user !== null && ReportAssistant::concept($user) !== null ? 'assistant.privacy_concept' : 'assistant.privacy', ['provider' => app(AiConfig::class)->providerLabel()]),
             'remaining' => $user === null ? 0 : ReportAssistant::remainingToday($user),
         ];
     }

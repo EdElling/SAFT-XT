@@ -27,6 +27,7 @@ return [
     'applied' => 'Vorschlag übernommen – bitte Felder, Filter und Vorschau prüfen. Gespeichert wird erst mit „Speichern“.',
     'remaining' => 'Heute noch :count Anfragen.',
     'privacy' => 'Ihre Beschreibung und die Namen der Tabellen und Felder, die Sie auswerten dürfen, werden an :provider übermittelt – keine Datensätze.',
+    'privacy_concept' => 'Ihre Beschreibung, das Fachkonzept der App und die Namen der Tabellen und Felder, die Sie auswerten dürfen, werden an :provider übermittelt – keine Datensätze.',
     'providers' => [
         'anthropic' => 'Anthropic (Claude)',
         'bedrock' => 'Amazon Bedrock (Claude)',

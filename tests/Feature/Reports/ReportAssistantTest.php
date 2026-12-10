@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Reports;
 
+use App\Apps\Concept\AppConcepts;
 use App\Filament\Resources\Reports\Pages\ReportDesigner;
+use App\Models\App;
 use App\Models\AssistantSession;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
@@ -176,6 +178,30 @@ class ReportAssistantTest extends DynamicDataTestCase
         $this->fake->push($this->proposal());
         app(ReportAssistant::class)->propose($this->admin, 'x', []);
         $this->assertStringNotContainsString('Berlin', $this->fake->requests[2]['system'][1]['text']);
+    }
+
+    public function test_the_business_concept_of_the_app_goes_along_only_for_who_may_read_it(): void
+    {
+        $app = App::query()->findOrFail((int) CustomTable::query()->where('name', 'bestellungen')->value('app_id'));
+        $this->admin->forceFill(['current_app_id' => $app->id])->save();
+        app(AppConcepts::class)->store($this->admin, 'A-01: Umsatz je Monat als Balken.', $app);
+
+        $this->fake->push($this->proposal());
+        app(ReportAssistant::class)->propose($this->admin, 'Erstelle A-01', []);
+        $concept = $this->fake->requests[0]['system'][2];
+        $this->assertTrue($concept['cache'], 'Zwischengespeichert wie das Datenmodell.');
+        $this->assertStringContainsString('A-01: Umsatz je Monat als Balken.', $concept['text']);
+        $this->assertStringContainsString('build the first one only', $concept['text']);
+        Livewire::test(ReportDesigner::class)->assertSee('das Fachkonzept der App');
+
+        // Ohne „App gestalten“ in der App bleibt das Konzept zu Hause.
+        $user = $this->userWithPermissions(['reports.view', 'reports.create', 'reports.assistant', 'data.bestellungen.view']);
+        $user->forceFill(['current_app_id' => $app->id])->save();
+        $this->actingAs($user);
+        $this->fake->push($this->proposal());
+        app(ReportAssistant::class)->propose($user, 'Erstelle A-01', []);
+        $this->assertCount(2, $this->fake->requests[1]['system']);
+        $this->assertStringNotContainsString('A-01: Umsatz', json_encode($this->fake->requests[1], JSON_UNESCAPED_UNICODE));
     }
 
     public function test_invalid_proposal_gets_one_correction_round(): void
