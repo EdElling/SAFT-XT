@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -1787,3 +1787,72 @@ no. n".
     `App\Ai\Tools\Model` and `AppDesignPage`; `app_concepts` is listed in `app-scoped-models.json`. Migrations 138 to
     140, plugin API unchanged at 1.19. Open: PDF as business concept (B-237, EdElling/SAFT-XT-planung#211) and the business concept in the
     app package (B-238, #212), both later; steps 2 to 5 (P6b.1b, #209).
+    *Addendum P6b.1b* (10 December 2026, EdElling/SAFT-XT-planung#209): steps 2 to 5 are implemented (no. 71); item 4
+    now applies only to the data model step, `DraftReports` and `AppDesignerReportsWork` are removed (migration 141).
+    The `ChangePlanner` compares the hidden menus of roles by the menus' keys: a renamed or moved group changes no
+    role, not even on an update from a package.
+
+71. **Steps after the data model in design mode: reports, menus, roles and document templates as entries in the app
+    definition, only permitted plan steps** (10 December 2026, B-051 P6b.1b, EdElling/SAFT-XT-planung#209, APPS.md
+    §7.1.3; adds to nos. 54, 60 and 70). After the data model, the page **Design app** (no. 70) has the steps
+    *Reports*, *Menus*, *Roles* and *Document templates*. Decided on 10 December 2026:
+    1. **Order:** data model first; the other steps can be chosen freely once the app exists, also for installed or
+       hand-built apps (before a new app is created: “after creating”). Step 6 *Actions* (runs) follows with P6b.2 and
+       is shown as “follows” on the page (`DesignSteps::LATER`).
+    2. **A profile per step** (`DesignSteps::PROFILES`) with its own small tool list: `report_draft`/`report_remove`,
+       `menu_set`/`menu_remove`, `role_set`/`role_remove`, `template_set`/`template_remove`, plus `design_check` and
+       `propose_design` in each. Common base `DesignStepProfile`: design mode, **data level 0**, purpose
+       `AiPurpose::AppDesigner`, one cached knowledge block of app, description, tables, business concept and the
+       step's knowledge (`stepKnowledge` with the `AgentContext`, e.g. the permissions the person may grant); the draft
+       goes along uncached.
+    3. **One session** per person, app and step, context `{assistant: app_design, step, subject}`; the page opens the
+       latest. Every turn is the job `assistant_turn` (no. 57). No new permission: `assistant.design` plus the
+       permission the step needs by hand (`DesignStep::permission()`: `reports.create`, `menus.update`, `roles.create`,
+       `documents.manage`).
+    4. **Applying** is the job `app_model_apply` with the parameter `step` (`AppPartAssistant`): check again, compare
+       the plan with the frozen one, translate new and renamed menu entries, then `DesignStep::authorize()` and run the
+       plan with a backup as a **local adjustment** (`package: false`, as no. 70, item 7).
+    5. **One proposal type** `AppPartProposal` for all steps: the draft is a list of entries; the step (`DesignStep`)
+       inserts them with `merge()` into the definition `saft-app/1` built from the database (`AppDefinition::build`)
+       and reports problems; the `ChangePlanner` computes the way there, and every plan step must pass the step's
+       `allows()`. `summary()` names what is created (“2 reports”). Entries, hash and plan signature are frozen
+       (no. 54); if the plan no longer fits after the app changed, nothing is applied.
+    6. **Menus:** new groups (only with `menus.create`), move entries of the app (marked as sensitive in the plan),
+       reorder, rename and change the icon. Not: delete, deactivate, change target or permission, menus of other apps.
+       System menus such as “Reports” can only be moved and reordered. Entries are placed into a **gap** between their
+       neighbours; only without a gap are the siblings renumbered. At most three levels, no empty new group. Hidden
+       menus of roles get the new paths.
+    7. **Roles:** only **new** roles and **never members**, with rights per table, business rights from the allow list
+       `RolesStep::FUNCTIONAL` (plus the permissions of the app's runs and plugins), hidden menus and row access for
+       viewing and changing (checked as in the role form). Every permission goes through `GrantablePermissions`
+       (no. 60), when proposing and again when applying (`RolesStep::authorize`). A name already used in the
+       installation is a problem, not a silent prefix. Read access to a shared table of another app is written by
+       `merge()` under `requires`. Permissions to design and administer and changes to existing roles stay with the role
+       form, people with the member management.
+    8. **Nothing unasked:** the assistant builds nothing from the business concept that the person does not ask for;
+       for a general question (“Which roles does the app need?”) it suggests first and lets the person choose.
+    9. **Reports:** `report_draft` has the report assistant build each report and checks it as in the editor; the
+       model only gets a summary. At most five per proposal, created as shared, with an entry in the app's “Reports”
+       submenu (created if missing). Only adding; existing reports stay unchanged.
+    10. Migration 141 removes `app_drafts`; `DraftReports` and `AppDesignerReportsWork` are gone, open jobs “Create the
+        app's reports” are ended with a note.
+    11. **Reach of reports:** a report follows relations only to the one record (n:1). Child tables are listed as
+        `children` in the `FieldCatalog`; the hint `DesignStepProfile::REPORT_DIRECTION` also applies to the data
+        model, so that no assistant promises reports across detail tables.
+    12. **Document templates** only as an **inactive shell**: name, base table, skeleton from `TemplateSkeletons`
+        (empty, letter, invoice, data sheet as in the form), file name and storage field; recipient from the skeleton,
+        e-mail empty. An empty skeleton gets `<p></p>` because the definition requires content. The person writes the
+        text and activates the template in the template editor, with its assistant if they wish.
+    13. **Last applied:** on applying, the proposal stays in the session with its time (`last`); without a draft the
+        preview shows it for reference, without plan and button (templates with a link into the editor). The Menus
+        step shows today's menu tree instead.
+    *Why:* One proposal type with the definition as the common language reuses the proven path of update and extension
+    (plan, backup, local adjustment) instead of a write path per step; `allows()` limits what the AI may change in one
+    place that can be tested. Roles without members and templates inactive, because the person should grant access
+    and sending deliberately. Templates only as a shell, because content is better written in the editor with preview
+    and its own assistant. Permissions checked twice, because they can be lost between proposal and applying.
+    *Consequence:* New classes `DesignStep`, `DesignSteps`, `ReportsStep`, `MenusStep`, `RolesStep`, `TemplatesStep`,
+    `DesignStepProfile` with `AppReportsProfile`, `AppMenusProfile`, `AppRolesProfile`, `AppTemplatesProfile`,
+    `AppPartProposal`, `AppPartAssistant` and the tools under `App\Ai\Tools\Design`. Migration 141, plugin API
+    unchanged at 1.19. Open: a list of child values in one cell (B-239, EdElling/SAFT-XT-planung#213), a test data step
+    (B-241, #215) and template content from the template assistant (B-245, #219).

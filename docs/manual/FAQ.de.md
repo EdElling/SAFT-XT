@@ -27,6 +27,7 @@
    - [Beim Aktualisieren einer App gibt es ein Feld schon.](#beim-aktualisieren-einer-app-gibt-es-ein-feld-schon)
    - [Wo ist „Mit KI entwerfen“ geblieben?](#wo-ist-mit-ki-entwerfen-geblieben)
    - [Der Assistent in „App gestalten“ ändert ein bestehendes Feld nicht.](#der-assistent-in-app-gestalten-ändert-ein-bestehendes-feld-nicht)
+   - [Die neue Rolle hat keine Mitglieder, die neue Vorlage keinen Text.](#die-neue-rolle-hat-keine-mitglieder-die-neue-vorlage-keinen-text)
    - [Der Assistent der Auswertungen kennt das Fachkonzept nicht.](#der-assistent-der-auswertungen-kennt-das-fachkonzept-nicht)
 - [Datensätze und Listen](#datensätze-und-listen)
    - [Unter einer Bestellung erscheinen keine Positionen.](#unter-einer-bestellung-erscheinen-keine-positionen)
@@ -202,10 +203,16 @@ an. Fehlt der Knopf, fehlt Ihnen das Recht *KI-Assistent: App-Designer* bzw. in 
 
 ### Der Assistent in „App gestalten“ ändert ein bestehendes Feld nicht.
 
-Beim Ergänzen einer bestehenden App fügt der Assistent nur hinzu: neue Tabellen und neue Felder. Ein Feld
-umbenennen, im Typ ändern oder löschen Sie im Table-Designer, auf Wunsch je Tabelle mit **„Mit KI anpassen“**.
-Auswertungen, Rollen und Menüs legt er dort noch nicht an; für Auswertungen gibt es den Assistenten im
-Auswertungs-Editor.
+Beim Ergänzen einer bestehenden App fügt der Assistent nur hinzu: neue Tabellen und neue Felder. Ein Feld umbenennen,
+im Typ ändern oder löschen Sie im Table-Designer, auf Wunsch je Tabelle mit **„Mit KI anpassen“**. Auswertungen,
+Rollen, Menüs und Dokumentvorlagen haben auf der Seite eigene Schritte.
+
+### Die neue Rolle hat keine Mitglieder, die neue Vorlage keinen Text.
+
+So ist es gewollt. Im Schritt **Rollen** legt der Assistent nur neue Rollen an und weist nie Personen zu – das tun Sie
+in der Mitgliederliste der App. Im Schritt **Dokumentvorlagen** entsteht eine inaktive Hülle mit Grundgerüst; ein
+Datenblatt bringt alle Felder mit, ein Brief nur den Rahmen. Den Text schreiben Sie im Vorlagen-Editor, auf Wunsch mit
+dessen Assistenten, und aktivieren die Vorlage dort (Administratorhandbuch, Apps).
 
 ### Der Assistent der Auswertungen kennt das Fachkonzept nicht.
 

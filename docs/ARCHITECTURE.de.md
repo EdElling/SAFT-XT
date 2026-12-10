@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -1855,3 +1855,74 @@ durch Nr. n“ markiert.
     `AppDesignPage`; `app_concepts` steht in `app-scoped-models.json`. Migrationen 138 bis 140, Plugin-API unverändert
     1.19. Offen: PDF als Fachkonzept (B-237, EdElling/SAFT-XT-planung#211) und das Fachkonzept im App-Paket (B-238, #212),
     beide später; die Schritte 2 bis 5 (P6b.1b, #209).
+    *Nachtrag P6b.1b* (10.12.2026, EdElling/SAFT-XT-planung#209): Die Schritte 2 bis 5 sind umgesetzt (Nr. 71);
+    Punkt 4 gilt nur noch für den Schritt Datenmodell, `DraftReports` und `AppDesignerReportsWork` sind entfernt
+    (Migration 141). Der `ChangePlanner` vergleicht die ausgeblendeten Menüs der Rollen über die Schlüssel der Menüs:
+    eine umbenannte oder verschobene Gruppe ändert keine Rolle, auch nicht beim Update aus einem Paket.
+
+71. **Schritte nach dem Datenmodell im Modus Gestalten: Auswertungen, Menüs, Rollen und Dokumentvorlagen als Einträge
+    in die Definition der App, nur zugelassene Planschritte** (10.12.2026, B-051 P6b.1b, EdElling/SAFT-XT-planung#209,
+    APPS.md §7.1.3; Nachtrag zu Nr. 54, 60 und 70). Die Seite **App gestalten** (Nr. 70) hat nach dem Datenmodell die
+    Schritte *Auswertungen*, *Menüs*, *Rollen* und *Dokumentvorlagen*. Entschieden am 10.12.2026:
+    1. **Reihenfolge:** Datenmodell zuerst; die übrigen Schritte sind frei wählbar, sobald die App besteht, auch bei
+       installierten oder von Hand gebauten Apps (vor dem Erzeugen einer neuen App „nach dem Erzeugen“). Schritt 6
+       *Aktionen* (Läufe) folgt mit P6b.2 und steht als „folgt“ auf der Seite (`DesignSteps::LATER`).
+    2. **Profil je Schritt** (`DesignSteps::PROFILES`) mit eigener, kleiner Werkzeugliste: `report_draft`/
+       `report_remove`, `menu_set`/`menu_remove`, `role_set`/`role_remove`, `template_set`/`template_remove`, dazu je
+       `design_check` und `propose_design`. Gemeinsame Grundlage `DesignStepProfile`: Modus Gestalten, **Datenstufe 0**,
+       Zweck `AiPurpose::AppDesigner`, ein gecachter Wissensblock aus App, Beschreibung, Tabellen, Fachkonzept und dem
+       Wissen des Schritts (`stepKnowledge` mit dem `AgentContext`, z. B. den vergebbaren Rechten der Person); der
+       Entwurf geht ungecacht mit.
+    3. **Sitzung** je Person, App und Schritt, Kontext `{assistant: app_design, step, subject}`; die Seite öffnet die
+       letzte. Jede Runde ist die Arbeit `assistant_turn` (Nr. 57). Kein neues Recht: `assistant.design` und dazu das
+       Recht, das der Schritt von Hand verlangt (`DesignStep::permission()`: `reports.create`, `menus.update`,
+       `roles.create`, `documents.manage`).
+    4. **Anwenden** ist die Arbeit `app_model_apply` mit dem Parameter `step` (`AppPartAssistant`): neu prüfen, den Plan
+       mit dem eingefrorenen vergleichen, neue und umbenannte Menüeinträge übersetzen, dann `DesignStep::authorize()`
+       und den Plan mit Sicherung als **lokale Anpassung** ausführen (`package: false`, wie Nr. 70, Punkt 7).
+    5. **Ein Vorschlagstyp** `AppPartProposal` für alle Schritte: Der Entwurf ist eine Liste von Einträgen; der Schritt
+       (`DesignStep`) fügt sie mit `merge()` in die aus der Datenbank erzeugte Definition `saft-app/1`
+       (`AppDefinition::build`) ein und meldet Probleme; der `ChangePlanner` rechnet den Weg dorthin, und jeder
+       Planschritt muss `allows()` des Schritts bestehen. `summary()` nennt, was entsteht („2 Auswertungen“).
+       Eingefroren werden Einträge, Hash und Signatur des Plans (Nr. 54); passt der Plan nach einer Änderung der App
+       nicht mehr, wird nicht angewendet.
+    6. **Menüs:** neue Gruppen (nur mit `menus.create`), Einträge der App verschieben (im Plan als heikel markiert),
+       umsortieren, umbenennen und Symbol ändern. Nicht: löschen, deaktivieren, Ziel oder Recht ändern, Menüs anderer
+       Apps. Systemmenüs wie „Auswertungen“ nur verschieben und umsortieren. Einsortiert wird in eine **Lücke** zwischen
+       den Nachbarn; nur ohne Lücke werden die Geschwister neu nummeriert. Höchstens drei Ebenen, keine leere neue
+       Gruppe. Ausgeblendete Menüs der Rollen bekommen die neuen Pfade.
+    7. **Rollen:** nur **neue** Rollen und **nie Mitglieder**, mit Rechten je Tabelle, Fachrechten aus der Positivliste
+       `RolesStep::FUNCTIONAL` (dazu die Rechte der Läufe und Plugins der App), ausgeblendeten Menüs und Zeilenrechten
+       zum Sehen und Ändern (geprüft wie im Rollenformular). Jedes Recht geht durch `GrantablePermissions` (Nr. 60),
+       beim Vorschlag und noch einmal beim Anwenden (`RolesStep::authorize`). Ein in der Installation vergebener Name
+       ist ein Problem, kein stilles Präfix. Ein Leserecht auf eine freigegebene Tabelle einer anderen App schreibt
+       `merge()` unter `requires`. Rechte zum Gestalten und Verwalten und Änderungen an vorhandenen Rollen bleiben dem
+       Rollenformular, Personen der Mitgliederverwaltung.
+    8. **Nichts ungefragt:** Aus dem Fachkonzept baut der Assistent nichts, worum die Person nicht bittet; bei einer
+       allgemeinen Frage („Welche Rollen braucht die App?“) schlägt er zuerst vor und lässt wählen.
+    9. **Auswertungen:** `report_draft` lässt jede Auswertung vom Auswertungs-Assistenten bauen und prüfen wie im
+       Editor; das Modell bekommt nur eine Zusammenfassung. Höchstens fünf je Vorschlag, geteilt angelegt, mit Eintrag
+       im Untermenü „Auswertungen“ der App (angelegt, wenn es fehlt). Nur Hinzufügen; vorhandene bleiben unverändert.
+    10. Migration 141 entfernt `app_drafts`; `DraftReports` und `AppDesignerReportsWork` entfallen, offene Arbeiten
+        „Auswertungen der App anlegen“ werden mit Hinweis beendet.
+    11. **Reichweite der Auswertungen:** Eine Auswertung folgt Verknüpfungen nur zum einen Datensatz (n:1). Kind-Tabellen
+        stehen als `children` im `FieldCatalog`; der Hinweis `DesignStepProfile::REPORT_DIRECTION` gilt auch für das
+        Datenmodell, damit kein Assistent Auswertungen über Detailtabellen verspricht.
+    12. **Dokumentvorlagen** nur als **inaktive Hülle**: Name, Grundtabelle, Grundgerüst aus `TemplateSkeletons` (leer,
+        Brief, Rechnung, Datenblatt wie im Formular), Dateiname und Ablagefeld; Empfänger aus dem Grundgerüst, E-Mail
+        leer. Ein leeres Grundgerüst bekommt `<p></p>`, weil die Definition Inhalt verlangt. Text und Aktivieren macht
+        die Person im Vorlagen-Editor, auf Wunsch mit dessen Assistenten.
+    13. **Zuletzt angewendet:** Beim Anwenden bleibt der Vorschlag mit Zeitpunkt in der Sitzung (`last`); ohne Entwurf
+        zeigt die Vorschau ihn zur Ansicht, ohne Plan und Knopf (Vorlagen mit Link in den Editor). Der Schritt Menüs
+        zeigt stattdessen den Menübaum von heute.
+    *Warum:* Ein Vorschlagstyp mit der Definition als gemeinsamer Sprache nutzt den bewährten Weg aus Update und
+    Ergänzen (Plan, Sicherung, lokale Anpassung) statt eines eigenen Schreibwegs je Schritt; `allows()` begrenzt, was
+    die KI verändern darf, an einer Stelle, die sich testen lässt. Rollen ohne Mitglieder und Vorlagen inaktiv, weil
+    Zugriff und Versand die Person bewusst freigeben soll. Vorlagen nur als Hülle, weil der Inhalt im Editor mit
+    Vorschau und eigenem Assistenten besser entsteht. Die Rechte doppelt geprüft, weil zwischen Vorschlag und Anwenden
+    Rechte wegfallen können. *Folge:* Neue Klassen `DesignStep`, `DesignSteps`, `ReportsStep`, `MenusStep`,
+    `RolesStep`, `TemplatesStep`, `DesignStepProfile` mit `AppReportsProfile`, `AppMenusProfile`, `AppRolesProfile`,
+    `AppTemplatesProfile`, `AppPartProposal`, `AppPartAssistant` und die Werkzeuge unter `App\Ai\Tools\Design`.
+    Migration 141, Plugin-API unverändert 1.19. Offen: eine Liste der Kind-Werte in einer Zelle (B-239,
+    EdElling/SAFT-XT-planung#213), ein Schritt Testdaten (B-241, #215) und der Inhalt der Vorlage vom
+    Vorlagen-Assistenten (B-245, #219).

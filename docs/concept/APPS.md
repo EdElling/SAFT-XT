@@ -1,6 +1,6 @@
 # Konzept: Apps (Fachanwendungen) in SAFT XT
 
-Stand: 18.11.2026 · Status: abgestimmt, Etappe 1a in Planung · Backlog: B-107 · 27.11.2026 ergänzt um 7.1 (Ausbau des KI-App-Designers: Fachkonzept und Schritte, Vorschlag zur Diskussion, B-178) · 04.12.2026 Einordnung von 7.1 in den Modus Gestalten (Nr. 51), Nutzenfrage 7.1.6 entschieden, Etappe P6b.1 · 05.12.2026 Rollen ohne App als Profile (B-186, Nr. 35) · 05.12.2026 Verweis auf die delegierte Verwaltung je App ([APP_ADMIN.md](APP_ADMIN.md), B-187) · 07.12.2026 Gleichnamiges beim Aktualisieren übernehmen (B-217, Abschnitt 6) · 10.12.2026 Schritt Datenmodell mit Fachkonzept umgesetzt, Seite „App gestalten“ ersetzt „Mit KI entwerfen“ (B-051 P6b.1a, ARCHITECTURE Nr. 70; 7.1 und Abschnitt 10)
+Stand: 18.11.2026 · Status: abgestimmt, Etappe 1a in Planung · Backlog: B-107 · 27.11.2026 ergänzt um 7.1 (Ausbau des KI-App-Designers: Fachkonzept und Schritte, Vorschlag zur Diskussion, B-178) · 04.12.2026 Einordnung von 7.1 in den Modus Gestalten (Nr. 51), Nutzenfrage 7.1.6 entschieden, Etappe P6b.1 · 05.12.2026 Rollen ohne App als Profile (B-186, Nr. 35) · 05.12.2026 Verweis auf die delegierte Verwaltung je App ([APP_ADMIN.md](APP_ADMIN.md), B-187) · 07.12.2026 Gleichnamiges beim Aktualisieren übernehmen (B-217, Abschnitt 6) · 10.12.2026 Schritt Datenmodell mit Fachkonzept umgesetzt, Seite „App gestalten“ ersetzt „Mit KI entwerfen“ (B-051 P6b.1a, ARCHITECTURE Nr. 70; 7.1 und Abschnitt 10) · 10.12.2026 Schritte Auswertungen, Menüs, Rollen und Dokumentvorlagen umgesetzt, 7c abgelöst (B-051 P6b.1b, ARCHITECTURE Nr. 71; 7, 7.1, 7.1.3, 7.1.5)
 
 ## 1. Ziel
 
@@ -215,6 +215,9 @@ echten Tabellen an (`DraftReports`, je Aufruf eine, Status je Wunsch in `app_dra
 langer Anfrage oder Warteschlange). Geteilt, im Untermenü „Auswertungen“ der App; Rückfragen oder Fehler als „nicht
 möglich“ mit Grund und erneutem Versuch.
 
+*Abgelöst 10.12.2026 (P6b.1b, ARCHITECTURE Nr. 71):* Auswertungen entstehen im Schritt *Auswertungen* der Seite „App
+gestalten“ (7.1.3); `DraftReports`, `AppDesignerReportsWork` und `app_drafts` sind entfernt (Migration 141).
+
 Vor dem Erzeugen lassen sich die vorgeschlagenen Auswertungen einzeln abwählen.
 
 **Sprachen:** Im Gespräch entstehen alle Bezeichnungen nur in der Sprache der Person (etwa 40 % kürzere Antworten);
@@ -242,6 +245,10 @@ einer Antwort; der Vorschlag ist eingefroren, angewendet wird er als Arbeit (üb
 Schritt 1 enthält keine Auswertungswünsche mehr (7c ruht bis P6b.1b); neue Tabellen kommen in die Menügruppe der App.
 Beim Ergänzen nur Hinzufügen (7.1.4), als lokale Anpassung ohne neuen Ausgangsstand. Die Schritte 2 bis 5 folgen mit
 P6b.1b; die Schrittübersicht zeigt sie als „folgt“. Entschieden sind die Fragen 2 bis 5 und 7 in Abschnitt 10.
+
+**Umgesetzt 10.12.2026 (P6b.1b, EdElling/SAFT-XT-planung#209, ARCHITECTURE Nr. 71):** Die Schritte 2 bis 5
+(Auswertungen, Menüs, Rollen, Dokumentvorlagen) auf derselben Seite, für jede bestehende App; Einzelheiten und
+Abweichungen vom Vorschlag in 7.1.3. Offen ist nur noch Schritt 6 „Aktionen“ (P6b.2).
 
 **Nachgeführt 04.12.2026 (ARCHITECTURE Nr. 51):** Der Assistent hat zwei Modi, Daten und Gestalten (AI_AGENTS.md
 §13). Der App-Designer in Schritten ist die **oberste Ebene des Modus Gestalten**: Er bearbeitet die Bereiche einer
@@ -312,6 +319,24 @@ erzeugte Definition) und das Gespräch dieses Schritts. Er liefert einen Vorschl
 den SAFT vollständig prüft und erst nach Bestätigung anwendet (AI_AGENTS.md, Entscheidung 1: das Modell übersetzt,
 SAFT führt aus).
 
+*Umgesetzt 10.12.2026 (P6b.1b, ARCHITECTURE Nr. 71):* Schritte 2 bis 5 wie in der Tabelle, mit diesen Abweichungen:
+
+- **Reihenfolge auf der Seite** Datenmodell, Auswertungen, Menüs, Rollen, Dokumentvorlagen: Rollen nach Menüs, weil
+  sie Menüeinträge ausblenden. Frei wählbar, sobald die App besteht.
+- **Ein Vertrag für alle Schritte** statt eines Schemas je Schritt: Der Entwurf ist eine Liste von Einträgen, die der
+  Schritt in die aus der Datenbank erzeugte Definition einfügt; der Änderungsplan rechnet den Weg, und je Schritt sind
+  nur bestimmte Planschritte erlaubt. Angewendet wird wie beim Ergänzen (Sicherung, lokale Anpassung).
+- **Auswertungen** ohne Wunschliste: Der Assistent lässt jede gewünschte Auswertung sofort vom Auswertungs-Assistenten
+  bauen (höchstens fünf je Vorschlag); nur Hinzufügen.
+- **Menüs** ohne Löschen, Deaktivieren, Ziel oder Recht; Systemmenüs nur verschieben und umsortieren.
+- **Rollen** nur neu, nie Mitglieder, mit Zeilenrechten; jedes Recht muss die Person vergeben dürfen (beim Vorschlag
+  und beim Anwenden). Vorhandene Rollen ändert weiter das Rollenformular.
+- **Dokumentvorlagen** nur als inaktive Hülle (Name, Grundtabelle, Grundgerüst, Dateiname, Ablagefeld); den Inhalt
+  schreibt die Person im Vorlagen-Editor (B-139 #41 ist darin aufgegangen; Inhalt vom Vorlagen-Assistenten als
+  Werkzeug: B-245, EdElling/SAFT-XT-planung#219).
+- **Weitere:** Beispieldaten als eigener Schritt bleiben offen (B-241, #215); eine Liste von Kind-Werten in einer Zelle
+  einer Auswertung ebenso (B-239, #213).
+
 #### 7.1.4 Datenmodell erweitern
 
 Für spätere Änderungen bleiben Table-Designer und „Mit KI anpassen“ je Tabelle. Zusätzlich soll Schritt 1 an einer
@@ -337,6 +362,10 @@ neue Felder an vorhandenen Tabellen (z. B. eine Summe über die neue Kind-Tabell
 - **Übersetzung je Schritt:** `DraftTranslator` läuft heute einmal beim Erzeugen (Lücke schon in B-130).
 - **App-Definition:** Fachkonzept als optionaler Teil von `saft-app/1` (Frage 4).
 - Handbücher in vier Sprachen, Browser-Tests.
+
+*Umgesetzt (P6b.1a/b):* Sitzung je Person, App und Schritt in `assistant_sessions` (`app_drafts` entfernt), Vertrag
+je Schritt `DesignStep` mit einem Vorschlagstyp, Fachkonzept in `app_concepts`, Schrittübersicht auf der Seite, Übersetzung
+beim Anwenden jedes Schritts. Das Fachkonzept bleibt ausserhalb von `saft-app/1` (Abschnitt 10, B-238 #212).
 
 #### 7.1.6 Nutzenfrage: App-Designer oder Entwicklung mit einem Coding-Agenten?
 
@@ -377,7 +406,7 @@ erst bauen, wenn feststeht, dass Administratoren ohne Entwickler die Zielgruppe 
 | 4 App-Definition | Format `saft-app/1`: aus dem aktuellen Stand erzeugen, exportieren, als neue App installieren, Ausgangsstand speichern; Diagramm aus einer Definition; Seite „Apps“ ersetzt „Konfiguration übertragen“. Beim Export **zuerst die App wählen**, dann ihre Objekte; System-Menüs (Dashboard, Dokumentation, Auswertungen, Administration) und Systemrollen werden nie angeboten. In zwei Teilen: **4a** Format, Export, Version, Datenmodell je App; **4b** Installieren (auch **als Kopie** mit neuen Schlüsseln und anderem Präfix; dieselbe App ein zweites Mal sonst abgelehnt), Ausgangsstand, eigene Rechte *Apps: exportieren* und *Apps: installieren*, „Konfiguration übertragen“ wird abgelöst (alte Pakete weiter einspielbar) | mittel |
 | 5 Schnittstellen | Freigabe von Tabellen/Feldern, Verweise aus anderen Apps nur darauf, Vertragsschutz, „Verwendet in“ über Apps | mittel |
 | 6 Änderungsplan | Vergleich, Einstufung, Konflikte, Vorschau, Ausführen; Aktualisieren einer installierten App aus einem Paket (löst B-001 ab) | gross |
-| 7 KI-App-Designer | siehe Abschnitt 7: **7a** Entwurf im Gespräch, Vorschau, Erzeugen (umgesetzt); **7c** Auswertungen (umgesetzt); **7b** Editor (zurückgestellt); **7.1** Fachkonzept und Schritte (Vorschlag, B-178, nicht Prio 1) | gross |
+| 7 KI-App-Designer | siehe Abschnitt 7: **7a** Entwurf im Gespräch, Vorschau, Erzeugen (umgesetzt); **7c** Auswertungen (umgesetzt); **7b** Editor (zurückgestellt); **7.1** Fachkonzept und Schritte (Schritte 1 bis 5 umgesetzt mit P6b.1a/b, Schritt 6 „Aktionen“ mit P6b.2) | gross |
 | 8 Plugins je App | Plugin-Zuordnung von Hand und Aktivierung je App, Plugin-API 1.9 (Plugin schlägt seine App vor). Bereits umgesetzt (in 0.4.0): App eines Plugins aus seinen Tabellen, Menüs, Rechte, Handbücher, Kacheln, Prüfregeln, Formelfunktionen und Aufgabenarten je App, KI-Kontext je App (Hilfe-, Tabellen- und Auswertungsassistent) | mittel |
 
 Jede Etappe ist für sich auslieferbar; ab Etappe 2 ist der Nutzen sichtbar. Etappe 1 legt mit den stabilen

@@ -702,7 +702,7 @@ class AppDesignPage extends Page
 
     /**
      * Schrittübersicht (APPS.md §7.1.3, Nr. 71, Punkt 1): Datenmodell zuerst, danach frei wählbar an einer erzeugten
-     * App; was noch folgt, als „folgt“ (Dokumentvorlagen, Aktionen mit P6b.2).
+     * App; was noch folgt, als „folgt“ (Aktionen mit P6b.2).
      *
      * @return list<array{key: string, label: string, state: string, current: bool}>
      */

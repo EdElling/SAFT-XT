@@ -1721,6 +1721,41 @@ Anbieter-SDK:
   `tests/Feature/Reports/ReportAssistantTest.php`, im Browser FAP-19 ff. und FAP-30 ff. in
   `tests/Browser/AppDesignTest.php`.
 
+**App gestalten: Schritte nach dem Datenmodell (B-051 P6b.1b, Nr. 71).** Auswertungen, Menüs, Rollen und
+Dokumentvorlagen auf derselben Seite, je Schritt eine Sitzung `{assistant: app_design, step, subject}`:
+
+- **Schritt:** `App\Ai\Design\DesignStep` mit `key()`, `permission()` (App-Recht zusätzlich zu
+  `assistant.design`), `merge()` (Einträge des Entwurfs in die Definition aus `AppDefinition::build()` einfügen,
+  Probleme melden), `allows()` (welche Schritte des `ChangePlanner` entstehen dürfen), `authorize()` (unmittelbar vor
+  dem Ausführen, z. B. `GrantablePermissions` bei Rollen) und `summary()` („2 Auswertungen“). Umsetzungen
+  `ReportsStep`, `MenusStep`, `RolesStep` (Positivliste `FUNCTIONAL`), `TemplatesStep` (`TemplateSkeletons`,
+  `EMPTY_BODY`); Reihenfolge und Profile in `DesignSteps::STEPS`/`PROFILES`, noch Folgendes in `LATER`.
+- **Profil:** `App\Ai\Agent\DesignStepProfile` (Modus `design`, `DataLevel::Metadata`, Zweck
+  `AiPurpose::AppDesigner`) mit `instructions()`, `stepKnowledge(App, AgentContext)` und `draftText()`; gecacht sind
+  Anweisungen und Wissensblock (`appKnowledge()` mit Fachkonzept), der Entwurf nicht. Umsetzungen
+  `AppReportsProfile`, `AppMenusProfile`, `AppRolesProfile`, `AppTemplatesProfile`.
+- **Werkzeuge:** `App\Ai\Tools\Design\*` auf der Basis `DesignTool` (`step()` bindet ein Werkzeug an seinen Schritt,
+  ohne gilt es für alle): `report_draft` (Auswertungs-Assistent als Werkzeug), `report_remove`, `menu_set`,
+  `menu_remove`, `role_set`, `role_remove`, `template_set`, `template_remove`, `design_check`, `propose_design`.
+- **Vorschlag und Dienst:** `App\Ai\Proposals\AppPartProposal` (`compile()`, `items()`, `meta()`, `pending()`;
+  eingefroren werden Einträge, Hash und Plan-Signatur, nach dem Anwenden bleibt `last`). `App\Ai\FormAssistant\AppPartAssistant`
+  (`availableFor()`, `ask()`, `latest()`, `lastApplied()`, `apply()`, `prepare()` übersetzt neue und umbenannte
+  Menüeinträge, `execute()` prüft `allows()` und `authorize()` und ruft den `ChangeExecutor` mit `package: false`).
+  Angewendet wird mit `app_model_apply` und dem Parameter `step`.
+- **Seite:** `AppDesignPage` (`?app=&step=`); Vorschau je Schritt, Menübaum vorher/nachher
+  (`filament.partials.menu-tree-compare`), Rollen (`filament.partials.role-preview`). Migration 141 entfernt
+  `app_drafts`, `DraftReports` und `AppDesignerReportsWork`.
+- **Einen Schritt hinzufügen:** Klasse für `DesignStep` und Profil von `DesignStepProfile` anlegen, in
+  `DesignSteps::STEPS` und `PROFILES` eintragen (aus `LATER` streichen); Werkzeuge von `DesignTool` mit `step()` in
+  `ToolRegistry` eintragen; Beschriftungen der Werkzeuge in `lang/*/assistant_chat.php` (`tools`), Texte des Schritts
+  in `lang/*/app_design.php` (`steps`, `apply`, `lines` und ein eigener Abschnitt), je in allen vier Sprachen; die
+  Vorschau in `AppDesignPage` und der Ansicht ergänzen, falls die Zeile je Eintrag nicht reicht. `allows()` so eng wie
+  möglich halten – es ist die Grenze dessen, was die KI ändern kann.
+- **Plugin-API:** unverändert 1.19.
+- **Tests:** `tests/Feature/Ai/AppPartAssistantTest.php` (Rahmen und Auswertungen), `AppMenusStepTest.php`,
+  `AppRolesStepTest.php`, `AppTemplatesStepTest.php`, dazu `tests/Feature/Apps/AppDesignPageTest.php` und
+  `AppUpdateTest.php` (ausgeblendete Menüs über Schlüssel); im Browser FAP-33 ff. in `tests/Browser/AppDesignTest.php`.
+
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 
 Die Kapitel 1–18 beschreiben jeden Baustein für sich. Dieser Anhang führt für die neun häufigsten Aufgaben von der

@@ -113,10 +113,12 @@ Notes:
   139 the permission `assistant.design` (**AI assistant: design the app**, per app; every app role with *AI
   assistant: Table designer* receives it). Migration 140 turns open drafts of “Design with AI” (`app_drafts`) into
   assistant sessions, deletes empty drafts and ends open jobs of the removed types “Design app” and “Create app”;
-  created drafts stay in `app_drafts`. Original files of business concepts are stored under
-  `storage/app/private/documents/concepts` and are included in the ZIP of `db:backup`. Applying is a job “Apply data
-  model”; its translation step allows for `AI_DESIGNER_TIMEOUT` per request. There are no new `.env` variables;
-  `AI_DESIGNER_MAX_TOKENS` has no effect.
+  migration 141 then removes the table `app_drafts` including created drafts and ends open jobs “Create the app's
+  reports” (reports are now created in the step *Reports*). Original files of business concepts are stored under
+  `storage/app/private/documents/concepts` and are included in the ZIP of `db:backup`. Applying – the data model as
+  well as reports, menus, roles and document templates – is a job “Apply data model” with a backup first; its
+  translation step allows for `AI_DESIGNER_TIMEOUT` per request. There are no new `.env` variables;
+  `AI_DESIGNER_MAX_TOKENS` is dropped (remove it from `.env`).
 - **Documents (PDF):** SAFT generates PDFs with the library tc-lib-pdf (pure PHP, no external programs). For logos
   as PNG or GIF, PHP needs the extension `gd`. Letterheads, logos and house fonts are stored under
   `storage/app/private/documents` and are included in the ZIP of `db:backup`. SAFT stores converted fonts and reduced logos under `storage/framework/cache/pdf-fonts` and `pdf-logos`; they
@@ -387,7 +389,7 @@ comes from the `.env`:
 | `AI_EFFORT` | Thinking depth `low`, `medium` (default), `high` |
 | `AI_DAILY_LIMIT` | Requests per person and day (default 50) |
 | `AI_MAX_TOKENS`, `AI_TIMEOUT` | Maximum answer size (default 16000) and seconds per request (default 120) |
-| `AI_DESIGNER_MAX_TOKENS`, `AI_DESIGNER_TIMEOUT` | `AI_DESIGNER_TIMEOUT`: seconds per AI request when applying in “Design app” (translating the labels of a new app or of the additions; default 900). PHP and proxy time limits must be correspondingly higher, otherwise the scheduler takes over the step. `AI_DESIGNER_MAX_TOKENS` applied to the former app designer and has had no effect since 0.17 (the assistant builds the data model table by table) |
+| `AI_DESIGNER_TIMEOUT` | Seconds per AI request when applying in “Design app” (translating the labels of a new app, of the additions or of new and renamed menu entries; default 900). PHP and proxy time limits must be correspondingly higher, otherwise the scheduler takes over the step. `AI_DESIGNER_MAX_TOKENS` applied to the former app designer and is dropped with 0.17 (the assistant builds the data model table by table) |
 | `ANTHROPIC_API_KEY` | Key for `anthropic`; better in the global settings (stored encrypted there) |
 | `AI_INFERENCE_GEO` | Optional: processing region with Anthropic, e.g. `us` |
 | `AI_BASE_URL` | Only for proxies/gateways; empty = `api.anthropic.com` |

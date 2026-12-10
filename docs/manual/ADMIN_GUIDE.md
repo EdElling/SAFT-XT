@@ -1430,7 +1430,7 @@ conversations and assistant sessions”.
 | **Reports** | Report editor, **Assistant** button ("Describe the report") | AI assistant: Reports | Choose base table, rows, columns, values, filters, sorting, number of rows and display; build calculated values and columns as well as figures from values with formulas; filter a calculated column in lists (e.g. days overdue greater than 0, payment due until today); ask back; change a proposal on request |
 | **Tables** | Table designer, **Assistant** button: "Describe the table" when creating, "Adjust with AI" for existing tables | AI assistant: Table designer | New table with app (named in the text, otherwise the chosen one; if both are open, it asks), menu group of that app, icon, fields, types (including file fields with kinds, size and number), choices, relations to existing tables, computed fields with a formula (within the same record, e.g. `round(quantity * price, 2)`), field rules (minimum/maximum, length, e-mail, URL) and labels in all four languages. For existing tables as a conversation (questions and notes appear in the history, a further request refines the proposal, **Apply** on the proposal carries it out; a proposal not yet applied can still be applied after reloading): new fields – also computed ones with conditions and totals across child tables, e.g. "number of lines above 2 pieces" = `sum(lines.quantity > 2)`, and with result *Date* or *Date and time*, e.g. "Due on" = `add_days(invoice_date, 30)`, "First lesson" = `min(lessons.date)` or "Course length in days" = `days_between(start, end) + 1` (shown as "Computed, Date" in the preview; it does not propose `today()` and `now()` for computed fields, "overdue" belongs in a report); every formula is checked like by hand before it is proposed, including whether it fits the result type –, a different icon on request, labels, required/unique/searchable/sortable, further choices, display fields of relations, setting or removing field rules and new table rules (e.g. “delivery date not before order date”). A rule on the same two fields replaces the existing one; contradictory or unfulfillable rules are not proposed – the assistant explains why. Changing types, renaming, deleting, changing or removing existing rules and own rule messages stay manual. The assistant proposes **field descriptions** for new fields where the label does not speak for itself, and adds or changes them for existing fields on request ("Describe the fields") – in the language you write in; the other languages show this text until you add them by hand |
 | **Document templates** | Create or edit a document template, **Assistant** button (“Describe the template”) | AI assistant: Documents (app permission) | Write or, on request, change recipient, content (HTML with placeholders) and file name, when creating also the name; uses only fields of the base table, its relations and child tables and never calculates itself (totals come from computed fields); asks questions. Never the letterhead (see [chapter 16](#16-documents)) |
-| **Design app** | Page **Design app** (Apps › "Design a new app" or row action "Design") | AI assistant: App designer (new app) or AI assistant: design the app (app permission) | Drafts the data model of a new app table by table or extends an existing one with tables and fields, using the app's business concept; checks after each step; the person creates the app or applies the additions. Sees no records ([chapter 15](#15-apps-business-applications)) |
+| **Design app** | Page **Design app** (Apps › "Design a new app" or row action "Design") | AI assistant: App designer (new app) or AI assistant: design the app (app permission) | Drafts the data model of a new app table by table or extends an existing one with tables and fields, using the app's business concept; checks after each step; the person creates the app or applies the additions. In the further steps reports, menus, new roles (without members) and document templates as an inactive shell. Sees no records ([chapter 15](#15-apps-business-applications)) |
 | **Runs** | Create run, new personal run and edit run, **Assistant** button | AI assistant: Runs (app permission) | Builds or changes the whole run in the editor step by step (selection, steps per hit, decisions, preview, parameters), checks it after each step and makes a trial run without effect; the person applies it to the form and saves it there. Sees no counts and no values ([chapter 17](#assistant-for-runs)) |
 | **Help** | **?** button in the header; **Documentation** › tab **AI assistant** | AI assistant: Help | Answers questions about using SAFT from the manuals the person may see, with references to the sections; proposes nothing and changes nothing |
 | **Assistant · Data** | **?** button in the header, tab **Assistant · Data** | AI assistant: work with data (app permission) | Answers questions about the data of the current app from the data model and the menu, checks conditions and formulas, counts records and determines figures, shows numbers as cards with a link into the filtered data view, gives guides with links to pages; proposes runs that change something only after the person approves them ([chapter 17](#assistant-runs)); only the person sees records (section *Assistant · Data* below) |
@@ -1478,7 +1478,7 @@ conversations and assistant sessions”.
   names of the available icons; when adjusting, only the app of the table).
 - **Design app:** the description, the last rounds of the conversation, the app's **business concept**, the draft, name,
   description and tables of the app with fields (names, types, relations, formulas), the shared tables of other apps
-  and the check results. No records. When creating or extending, the new labels go to the provider for translation.
+  and the check results. No records. When creating or extending, the new labels go to the provider for translation. In the further steps also the existing reports, the app's menu tree, the app's roles with their rights and number of members (no names) or the app's templates with base table.
 - **Business concept in the report assistant:** if the person has *AI assistant: design the app* in the current app,
   the app's business concept is sent along; the note above the input field mentions it.
 - **Assistant for runs:** the request, the last rounds of the conversation, the run in the editor (definition without
@@ -1816,10 +1816,10 @@ a note appears above the preview.
   profile) or the row action **"Design"** of an app (app permission *AI assistant: design the app*, plus creating
   tables in that app). After the update every role of an app that has *AI assistant: Table designer* has the app
   permission.
-- **Layout:** On the left are the **steps** – today *Data model* (open, draft, proposal ready, created); *Reports*,
-  *Roles*, *Menus* and *Document templates* follow later –, the **business concept** and, for a new app, the
-  **drafts**. On the right is the preview, next to it the conversation in a panel that the **Assistant** button opens
-  and closes.
+- **Layout:** On the left are the **steps** *Data model*, *Reports*, *Menus*, *Roles* and *Document templates* with
+  their state (open, draft, proposal ready, created; before a new app is created "after creating"; *Actions* follows
+  later), the **business concept** and, for a new app, the **drafts**. On the right is the preview of the chosen step,
+  next to it the conversation in a panel that the **Assistant** button opens and closes.
 - **Business concept:** **"Add business concept"** or **"Replace business concept"** takes Markdown text or a file
   (Markdown `.md`, text `.txt` or Word `.docx`); the file fills the text field, and you can adjust the text before
   saving. At most 60,000 characters (about 20 pages); above that SAFT refuses. Every save is a new **version**; the
@@ -1836,9 +1836,41 @@ a note appears above the preview.
   **proposal**; below its answer it says what will be created (e.g. "2 tables, 5 fields"). Further wishes change the
   draft; the proposal applies only to the state it checked. Each question runs as the [job](#jobs) **Assistant
   answers**; you may reload or leave the page.
-- **Only the data model:** Reports, roles, menus and document templates are later steps. If you ask for them, the
-  assistant points to the report assistant in the app's menu and only offers missing fields; it changes the draft for
-  them only when you ask it to. New tables go into the app's menu group automatically.
+- **Data model step:** It works on the data model only. If you ask here for reports, roles, menus or templates, the
+  assistant points to the matching step and does not change the draft for it. New tables go into the app's menu group
+  automatically.
+- **Steps after the data model:** *Reports*, *Menus*, *Roles* and *Document templates* are available as soon as the
+  app exists – also for installed or hand-built apps. Each step has its own conversation (the page opens your last one
+  for the app and step), knows the business concept and the state of the app from the database and does only what you
+  ask for; if you ask in general ("Which roles does the app need?"), it suggests first and lets you choose. Once the
+  draft is checked, it makes a **proposal**; the preview shows it with the **planned steps**, and the step's button
+  applies it as a work item – with a backup first and as a local customisation, as when extending. New and renamed
+  menu entries are translated on the way. If the proposal no longer fits after a change to the app, SAFT does not
+  apply it.
+- **Reports** (plus *Reports: create* in the app): the assistant has each report built by the report assistant; the
+  preview names base table, rows, values and visualisation. **"Create reports"** creates them shared, with an entry in
+  the app's "Reports" submenu. At most five per proposal; existing reports stay unchanged.
+- **Menus** (plus *Menus: edit*, for new groups also *Menus: create*): new groups, move, reorder and rename the app's
+  entries and change their icon. The preview shows the menu tree today and after applying, with marks (new, moved,
+  renamed, reordered, icon); moving is marked as risky because people then find the entry elsewhere. System menus such
+  as "Reports" can only be moved and reordered. Deleting, deactivating, changing target or permission and menus of
+  other apps are done in the menu editor. Roles keep hiding the same entries afterwards. **"Apply menus"**.
+- **Roles** (plus *Roles: create* in the app): only **new** roles, with rights per table, further business rights
+  (view reports, generate and send documents, own automations, runs and plugin rights of the app, My reports, help and
+  data assistant), hidden menu entries and **row access** for seeing and for changing (e.g. "only projects the
+  signed-in person is responsible for" = `responsible.user = user()`). You must be allowed to grant every right, as in
+  the role form; SAFT checks this for the proposal and again when applying. Rights to design and administer, and
+  changes to existing roles, are done in the role form. The name of a new role must not yet be taken anywhere in the
+  installation. The preview shows per role tables and actions, further rights, hidden entries and the row access as a
+  sentence. **"Create roles"** creates them **without members**; you assign people in the app's member list.
+- **Document templates** (plus *Documents: manage* in the app): new templates as a **shell** – name, base table,
+  skeleton (empty, letter, invoice or data sheet with all fields, as when choosing the table in the form), file name
+  and file field (a file field of the base table that takes a PDF). **"Create templates"** creates them **inactive**.
+  You then write text, recipient and e-mail in the template editor, if you like with its assistant, and activate the
+  template there.
+- **Last applied:** if a step's draft is empty, the preview shows the last applied proposal with "Last applied on …" –
+  for the data model the created tables and fields (for a new app with diagram), for templates with a link into the
+  template editor. The Menus step shows today's menu tree instead.
 - **New app:** The preview shows name and prefix, the data model as a diagram and per table the fields with type,
   relation (`→ table`), formula (`= …`) or select values. **Nothing is created in the database.** **"Create app"**
   asks for name and prefix (a different prefix renames the tables), translates the labels into the other languages and

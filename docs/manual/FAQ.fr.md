@@ -27,6 +27,7 @@
    - [La mise à jour d’une app signale qu’un champ existe déjà.](#la-mise-à-jour-dune-app-signale-quun-champ-existe-déjà)
    - [Où est passé « Concevoir avec l’IA » ?](#où-est-passé--concevoir-avec-lia--)
    - [L’assistant de « Concevoir l’app » ne modifie pas un champ existant.](#lassistant-de--concevoir-lapp--ne-modifie-pas-un-champ-existant)
+   - [Le nouveau rôle n’a pas de membres, le nouveau modèle pas de texte.](#le-nouveau-rôle-na-pas-de-membres-le-nouveau-modèle-pas-de-texte)
    - [L’assistant des rapports ne connaît pas le concept métier.](#lassistant-des-rapports-ne-connaît-pas-le-concept-métier)
 - [Enregistrements et listes](#enregistrements-et-listes)
    - [Aucune ligne n’apparaît sous une commande.](#aucune-ligne-napparaît-sous-une-commande)
@@ -205,9 +206,15 @@ l’éditeur de rapports. Si le bouton manque, il vous manque le droit *Assistan
 ### L’assistant de « Concevoir l’app » ne modifie pas un champ existant.
 
 Lorsqu’il complète une app existante, l’assistant ne fait qu’ajouter : nouvelles tables et nouveaux champs. Vous
-renommez un champ, changez son type ou le supprimez dans le concepteur de tables, au besoin par table avec
-**« Adapter avec l’IA »**. Les rapports, rôles et menus n’y sont pas encore créés ; pour les rapports, il y a
-l’assistant de l’éditeur de rapports.
+renommez un champ, changez son type ou le supprimez dans le concepteur de tables, au besoin par table avec **« Adapter
+avec l’IA »**. Rapports, rôles, menus et modèles de documents ont leurs propres étapes sur la page.
+
+### Le nouveau rôle n’a pas de membres, le nouveau modèle pas de texte.
+
+C’est voulu. À l’étape **Rôles**, l’assistant crée uniquement de nouveaux rôles et n’attribue jamais de personnes –
+vous le faites dans la liste des membres de l’app. À l’étape **Modèles de documents**, une enveloppe inactive avec un
+canevas est créée ; une fiche apporte tous les champs, une lettre seulement le cadre. Vous écrivez le texte dans
+l’éditeur de modèles, au besoin avec son assistant, et y activez le modèle (Guide d’administration, Apps).
 
 ### L’assistant des rapports ne connaît pas le concept métier.
 

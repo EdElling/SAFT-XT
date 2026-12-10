@@ -1551,7 +1551,7 @@ l’assistant » supprime les anciennes conversations.
 | **Rapports** | éditeur de rapports, bouton **Assistant** (« Décrire le rapport ») | Assistant IA : Rapports | choisir la table de base, les lignes, colonnes, valeurs, filtres, le tri, le nombre de lignes et l’affichage ; créer des valeurs et colonnes calculées ainsi que des indicateurs à partir des valeurs avec des formules ; filtrer une colonne calculée dans les listes (p. ex. jours de retard supérieurs à 0, échéance de paiement jusqu’à aujourd’hui) ; poser des questions ; modifier une proposition sur demande |
 | **Tables** | Concepteur de tables, bouton **Assistant** : « Décrire la table » à la création, « Adapter avec l’IA » pour les tables existantes | Assistant IA : Concepteur de tables | nouvelle table avec app (nommée dans le texte, sinon celle choisie ; si les deux manquent, il demande), groupe de menu de cette app, icône, champs, types (y compris champs de fichiers avec types, taille et nombre), options de sélection, liaisons vers des tables existantes, champs calculés avec formule (dans le même enregistrement, p. ex. `round(quantite * prix, 2)`), règles de champ (minimum/maximum, longueur, e-mail, URL) et libellés dans les quatre langues. Pour les tables existantes sous forme de conversation (questions et remarques apparaissent dans l’historique, un autre souhait affine la proposition, **Appliquer** sur la proposition l’exécute ; une proposition pas encore appliquée reste applicable après le rechargement) : nouveaux champs – aussi calculés avec conditions et sommes sur les tables enfants, p. ex. « nombre de lignes au-delà de 2 pièces » = `sum(lignes.quantite > 2)`, et avec le résultat *Date* ou *Date et heure*, p. ex. « Échéance » = `add_days(date_facture, 30)`, « Première leçon » = `min(lecons.date)` ou « Durée du cours en jours » = `days_between(debut, fin) + 1` (dans l’aperçu « Calculé, Date » ; il ne propose pas `today()` ni `now()` pour les champs calculés, « en retard » relève d’une analyse) ; chaque formule est vérifiée comme à la main avant d’être proposée, y compris sa concordance avec le type de résultat –, une autre icône sur demande, libellés, obligatoire/unique/recherchable/triable, options de sélection supplémentaires, champs affichés des liaisons, définir ou supprimer des règles de champ et nouvelles règles de table (p. ex. « date de livraison pas avant la date de commande »). Une règle sur les deux mêmes champs remplace l’existante ; les règles contradictoires ou jamais remplissables ne sont pas proposées – l’assistant explique pourquoi. Changer de type, renommer, supprimer, modifier ou supprimer des règles existantes et les messages de règles propres restent manuels. L’assistant propose des **descriptions de champs** pour les nouveaux champs dont le libellé ne parle pas de lui-même, et les ajoute ou les modifie sur demande pour les champs existants (« Décris les champs ») – dans la langue dans laquelle vous écrivez ; les autres langues affichent ce texte jusqu’à ce que vous les complétiez à la main |
 | **Modèles de documents** | Créer ou modifier un modèle de document, bouton **Assistant** (« Décrire le modèle ») | Assistant IA : Documents (droit d’app) | écrit ou, sur demande, modifie destinataire, contenu (HTML avec espaces réservés) et nom de fichier, à la création aussi le nom ; n’utilise que les champs de la table de base, de ses liaisons et tables enfants et ne calcule jamais lui-même (les totaux viennent de champs calculés) ; pose des questions. Jamais le papier à lettres (voir [chapitre 16](#16-documents)) |
-| **Concevoir l’app** | page **Concevoir l’app** (Apps › « Concevoir une nouvelle app » ou action de ligne « Concevoir ») | Assistant IA : Concepteur d’apps (nouvelle app) ou Assistant IA : concevoir l’app (droit d’app) | élabore le modèle de données d’une nouvelle app table par table ou complète une app existante par des tables et des champs, avec le concept métier de l’app ; vérifie après chaque étape ; la personne crée l’app ou applique les ajouts. Ne voit aucun enregistrement ([chapitre 15](#15-apps-applications-métier)) |
+| **Concevoir l’app** | page **Concevoir l’app** (Apps › « Concevoir une nouvelle app » ou action de ligne « Concevoir ») | Assistant IA : Concepteur d’apps (nouvelle app) ou Assistant IA : concevoir l’app (droit d’app) | élabore le modèle de données d’une nouvelle app table par table ou complète une app existante par des tables et des champs, avec le concept métier de l’app ; vérifie après chaque étape ; la personne crée l’app ou applique les ajouts. Dans les étapes suivantes, rapports, menus, nouveaux rôles (sans membres) et modèles de documents comme enveloppe inactive. Ne voit aucun enregistrement ([chapitre 15](#15-apps-applications-métier)) |
 | **Traitements** | créer un traitement, nouveau traitement personnel et modifier un traitement, bouton **Assistant** | Assistant IA : Traitements (droit d’app) | construit ou modifie tout le traitement dans l’éditeur étape par étape (sélection, étapes par résultat, décisions, aperçu, paramètres), le vérifie après chaque étape et fait un essai sans effet ; la personne l’applique au formulaire et l’y enregistre. Ne voit ni nombres ni valeurs ([chapitre 17](#assistant-pour-les-traitements)) |
 | **Aide** | bouton **?** dans l’en-tête ; **Documentation** › onglet **Assistant IA** | Assistant IA : Aide | répond aux questions sur l’utilisation à partir des manuels que la personne peut voir, avec renvois aux sections ; ne propose rien et ne modifie rien |
 | **Assistant · Données** | bouton **?** dans l’en-tête, onglet **Assistant · Données** | Assistant IA : travailler avec les données (droit d’app) | répond aux questions sur les données de l’app actuelle à partir du modèle de données et du menu, vérifie des conditions et des formules, compte des enregistrements et détermine des indicateurs, affiche les nombres sous forme de cartes avec un lien vers la vue de données filtrée, donne des guides avec liens vers les pages ; propose des traitements qui ne modifient quelque chose qu’après l’approbation de la personne ([chapitre 17](#traitements-de-lassistant)) ; seule la personne voit les enregistrements (section *Assistant · Données* ci-dessous) |
@@ -1602,7 +1602,7 @@ l’assistant » supprime les anciennes conversations.
 - **Concevoir l’app :** la description, les derniers tours de la conversation, le **concept métier** de l’app, le
   brouillon, le nom, la description et les tables de l’app avec leurs champs (noms, types, liaisons, formules), les
   tables partagées d’autres apps et les résultats de vérification. Aucun enregistrement. Lors de la création ou du
-  complément, les nouveaux libellés partent chez le fournisseur pour être traduits.
+  complément, les nouveaux libellés partent chez le fournisseur pour être traduits. Dans les étapes suivantes en plus les rapports existants, l’arborescence des menus de l’app, les rôles de l’app avec leurs droits et le nombre de membres (sans noms) ou les modèles de l’app avec leur table de base.
 - **Concept métier dans l’assistant des rapports :** si la personne a *Assistant IA : concevoir l’app* dans l’app
   actuelle, le concept métier de l’app est transmis ; la remarque au-dessus du champ de saisie le mentionne.
 - **Assistant pour les traitements :** la demande, les derniers tours de la conversation, le traitement dans l’éditeur
@@ -1967,10 +1967,11 @@ métier et le brouillon restent visibles et une remarque figure au-dessus de l�
   via un profil) ou l’action de ligne **« Concevoir »** d’une app (droit d’app *Assistant IA : concevoir l’app*, plus
   la création de tables dans cette app). Après la mise à jour, tous les rôles d’une app qui ont *Assistant IA :
   Concepteur de tables* ont ce droit d’app.
-- **Disposition :** à gauche figurent les **étapes** – aujourd’hui *Modèle de données* (ouvert, brouillon, proposition
-  prête, créé) ; *Rapports*, *Rôles*, *Menus* et *Modèles de documents* suivront –, le **concept métier** et, pour une
-  nouvelle app, les **brouillons**. À droite se trouve l’aperçu, à côté la conversation dans un panneau que le bouton
-  **Assistant** ouvre et ferme.
+- **Disposition :** à gauche figurent les **étapes** *Modèle de données*, *Rapports*, *Menus*, *Rôles* et *Modèles de
+  documents* avec leur état (ouvert, brouillon, proposition prête, créé ; avant la création d’une nouvelle app « après
+  la création » ; *Actions* suivra), le **concept métier** et, pour une nouvelle app, les **brouillons**. À droite se
+  trouve l’aperçu de l’étape choisie, à côté la conversation dans un panneau que le bouton **Assistant** ouvre et
+  ferme.
 - **Concept métier :** **« Ajouter un concept métier »** ou **« Remplacer le concept métier »** accepte du texte en
   Markdown ou un fichier (Markdown `.md`, texte `.txt` ou Word `.docx`) ; le fichier remplit le champ de texte, que vous
   pouvez adapter avant d’enregistrer. 60 000 caractères au plus (environ 20 pages) ; au-delà, SAFT refuse. Chaque
@@ -1989,10 +1990,48 @@ métier et le brouillon restent visibles et une remarque figure au-dessus de l�
   créé (p. ex. « 2 tables, 5 champs »). D’autres souhaits modifient le brouillon ; la proposition ne vaut que pour
   l’état qu’elle a vérifié. Chaque question s’exécute comme [travail](#travaux) **L’assistant répond** ; vous pouvez
   recharger ou quitter la page.
-- **Seulement le modèle de données :** rapports, rôles, menus et modèles de documents sont des étapes ultérieures. Si
-  vous les demandez, l’assistant renvoie à l’assistant des rapports dans le menu de l’app et ne propose que les champs
-  manquants ; il ne modifie le brouillon pour cela que si vous le souhaitez. Les nouvelles tables vont
-  automatiquement dans le groupe de menu de l’app.
+- **Étape Modèle de données :** elle ne travaille que sur le modèle de données. Si vous demandez ici des rapports,
+  rôles, menus ou modèles, l’assistant renvoie à l’étape correspondante et ne modifie pas le brouillon pour cela. Les
+  nouvelles tables vont automatiquement dans le groupe de menu de l’app.
+- **Étapes après le modèle de données :** *Rapports*, *Menus*, *Rôles* et *Modèles de documents* sont disponibles dès
+  que l’app existe – aussi pour des apps installées ou construites à la main. Chaque étape a sa propre conversation
+  (la page ouvre votre dernière pour l’app et l’étape), connaît le concept métier et l’état de l’app tiré de la base
+  de données et ne réalise que ce que vous demandez ; si vous demandez en général (« De quels rôles l’app a-t-elle
+  besoin ? »), elle propose d’abord et vous laisse choisir. Une fois le brouillon vérifié, l’assistant fait une
+  **proposition** ; l’aperçu la montre avec les **étapes prévues**, et le bouton de l’étape l’applique comme travail –
+  avec sauvegarde préalable et comme adaptation locale, comme pour un complément. Les entrées de menu nouvelles et
+  renommées sont traduites au passage. Si la proposition ne convient plus après une modification de l’app, SAFT ne
+  l’applique pas.
+- **Rapports** (en plus *Rapports : créer* dans l’app) : l’assistant fait construire chaque rapport par l’assistant
+  des rapports ; l’aperçu indique table de base, lignes, valeurs et représentation. **« Créer les rapports »** les
+  crée partagés, avec une entrée dans le sous-menu « Rapports » de l’app. Au plus cinq par proposition ; les rapports
+  existants restent inchangés.
+- **Menus** (en plus *Menus : modifier*, pour de nouveaux groupes aussi *Menus : créer*) : nouveaux groupes, déplacer,
+  réordonner et renommer les entrées de l’app et changer leur icône. L’aperçu montre l’arborescence aujourd’hui et
+  après application, avec des marques (nouveau, déplacé, renommé, réordonné, icône) ; un déplacement est marqué comme
+  délicat, car les personnes trouvent alors l’entrée ailleurs. Les menus système comme « Rapports » peuvent seulement
+  être déplacés et réordonnés. Supprimer, désactiver, changer la cible ou le droit et les menus d’autres apps se font
+  dans l’éditeur de menus. Les rôles masquent ensuite toujours les mêmes entrées. **« Appliquer les menus »**.
+- **Rôles** (en plus *Rôles : créer* dans l’app) : uniquement de **nouveaux** rôles, avec des droits par table,
+  d’autres droits métier (voir les rapports, générer et envoyer des documents, automatisations personnelles,
+  traitements et droits de plugins de l’app, Mes rapports, assistants d’aide et de données), des entrées de menu
+  masquées et des **droits sur les lignes** pour voir et pour modifier (p. ex. « seulement les projets dont la
+  personne connectée est responsable » = `responsable.utilisateur = user()`). Vous devez avoir le droit d’accorder
+  chaque droit, comme dans le formulaire des rôles ; SAFT le vérifie pour la proposition et une nouvelle fois à
+  l’application. Les droits de conception et d’administration ainsi que les modifications de rôles existants se font
+  dans le formulaire des rôles. Le nom d’un nouveau rôle ne doit être pris nulle part dans l’installation. L’aperçu
+  montre par rôle les tables et actions, les autres droits, les entrées masquées et le droit sur les lignes sous forme
+  de phrase. **« Créer les rôles »** les crée **sans membres** ; vous attribuez les personnes dans la liste des
+  membres de l’app.
+- **Modèles de documents** (en plus *Documents : gérer* dans l’app) : de nouveaux modèles comme **enveloppe** – nom,
+  table de base, canevas (vide, lettre, facture ou fiche avec tous les champs, comme lors du choix de la table dans le
+  formulaire), nom de fichier et champ de classement (un champ fichier de la table de base qui accepte un PDF). **«
+  Créer les modèles »** les crée **inactifs**. Vous écrivez ensuite le texte, le destinataire et l’e-mail dans
+  l’éditeur de modèles, au besoin avec son assistant, et y activez le modèle.
+- **Dernière application :** si le brouillon d’une étape est vide, l’aperçu montre la dernière proposition appliquée
+  avec « Dernière application le … » – pour le modèle de données les tables et champs créés (pour une nouvelle app
+  avec diagramme), pour les modèles avec un lien vers l’éditeur de modèles. L’étape Menus montre à la place
+  l’arborescence actuelle.
 - **Nouvelle app :** l’aperçu montre le nom et le préfixe, le modèle de données sous forme de diagramme et, par table,
   les champs avec type, liaison (`→ table`), formule (`= …`) ou valeurs de sélection. **Rien n’est créé dans la base de
   données.** **« Créer l’app »** demande le nom et le préfixe (un autre préfixe renomme les tables), traduit les

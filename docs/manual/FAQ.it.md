@@ -27,6 +27,7 @@
    - [L’aggiornamento di un’app segnala che un campo esiste già.](#laggiornamento-di-unapp-segnala-che-un-campo-esiste-già)
    - [Dov’è finito «Progettare con l’IA»?](#dovè-finito-progettare-con-lia)
    - [L’assistente di «Progettare l’app» non modifica un campo esistente.](#lassistente-di-progettare-lapp-non-modifica-un-campo-esistente)
+   - [Il nuovo ruolo non ha membri, il nuovo modello non ha testo.](#il-nuovo-ruolo-non-ha-membri-il-nuovo-modello-non-ha-testo)
    - [L’assistente dei report non conosce il concetto funzionale.](#lassistente-dei-report-non-conosce-il-concetto-funzionale)
 - [Record ed elenchi](#record-ed-elenchi)
    - [Sotto un ordine non compaiono righe.](#sotto-un-ordine-non-compaiono-righe)
@@ -203,7 +204,14 @@ manca, Le manca il diritto *Assistente IA: Progettista di app* o, nell’app, *A
 
 Quando completa un’app esistente, l’assistente aggiunge soltanto: nuove tabelle e nuovi campi. Rinominare un campo,
 cambiarne il tipo o eliminarlo si fa nel designer di tabelle, se vuole per tabella con **«Adatta con l’IA»**. Report,
-ruoli e menu lì non vengono ancora creati; per i report c’è l’assistente nell’editor dei report.
+ruoli, menu e modelli di documento hanno propri passi sulla pagina.
+
+### Il nuovo ruolo non ha membri, il nuovo modello non ha testo.
+
+È voluto. Nel passo **Ruoli** l’assistente crea solo nuovi ruoli e non assegna mai persone – lo fa lei nell’elenco dei
+membri dell’app. Nel passo **Modelli di documento** nasce un involucro inattivo con una struttura di base; una scheda
+porta tutti i campi, una lettera solo la cornice. Il testo si scrive nell’editor dei modelli, se vuole con il suo
+assistente, dove si attiva anche il modello (Guida per l’amministrazione, App).
 
 ### L’assistente dei report non conosce il concetto funzionale.
 

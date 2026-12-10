@@ -6,8 +6,10 @@ namespace Tests\Browser;
 
 use App\Ai\Agent\AgentContext;
 use App\Ai\Agent\AgentMessage;
+use App\Ai\Agent\DesignStepProfile;
 use App\Ai\FormAssistant\AppModelAssistant;
 use App\Ai\Proposals\AppModelProposal;
+use App\Ai\Proposals\AppPartProposal;
 use App\Apps\Concept\AppConcepts;
 use App\Models\App;
 use App\Models\AppConcept;
@@ -15,6 +17,8 @@ use App\Models\AssistantMessage;
 use App\Models\AssistantSession;
 use App\Models\CustomField;
 use App\Models\CustomTable;
+use App\Models\DocumentTemplate;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\DynamicSchemaService;
 use App\Settings\AppSettings;
@@ -24,7 +28,7 @@ use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
 /**
- * App gestalten (Bereich FAP, B-051 P6b.1a). Die KI-Antwort lässt sich im Dusk-Server nicht fälschen: Gespräch und
+ * App gestalten (Bereich FAP, B-051 P6b.1a und P6b.1b). Die KI-Antwort lässt sich im Dusk-Server nicht fälschen: Gespräch und
  * Vorschlag entstehen als KI-Attrappe aus gespeicherten Nachrichten und einem eingefrorenen Entwurf, wie ihn
  * `propose_model` hinterlässt. Alle Bezeichnungen sind in den vier Sprachen gesetzt, damit das Anwenden nichts zu
  * übersetzen hat und keine Anfrage an den Anbieter geht. Das Gespräch mit dem Modell prüfen die Feature-Tests.
@@ -72,7 +76,9 @@ class AppDesignTest extends DuskTestCase
                 ->waitFor('[data-app-design="new"]', 15)
                 ->assertSee('Neue App gestalten')
                 ->assertAttribute('[data-design-step="datamodel"]', 'data-state', 'proposed')
-                ->assertAttribute('[data-design-step="reports"]', 'data-state', 'later')
+                // Die Schritte nach dem Datenmodell gibt es erst an der erzeugten App, „Aktionen“ folgt (P6b.1b).
+                ->assertAttribute('[data-design-step="reports"]', 'data-state', 'after_create')
+                ->assertAttribute('[data-design-step="actions"]', 'data-state', 'later')
                 ->assertSeeIn('[data-design-drafts]', 'Kursverwaltung mit Anmeldungen')
                 ->assertSeeIn('[data-design-app-name]', 'Kurse')
                 ->assertSeeIn('[data-design-app-name]', 'kurse')
@@ -225,6 +231,60 @@ class AppDesignTest extends DuskTestCase
         $this->assertSame(0, AppConcept::query()->count());
     }
 
+    /**
+     * FAP-37: Schritte Rollen und Dokumentvorlagen mit vorbereiteten Vorschlägen: Vorschau, „Rollen anlegen“ bzw.
+     * „Vorlagen anlegen“, danach „Zuletzt angewendet“ – bei Vorlagen mit Link in den Vorlagen-Editor (B-051 P6b.1b).
+     */
+    public function test_roles_and_template_shells_are_applied_and_stay_visible_as_last_applied(): void
+    {
+        $app = App::query()->orderBy('id')->firstOrFail();
+        app(DynamicSchemaService::class)->createTable(['app_id' => $app->id, 'name' => 'vereine', 'label' => 'Vereine'], [
+            ['name' => 'name', 'label' => 'Name', 'type' => 'string'],
+            ['name' => 'aktiv', 'label' => 'Aktiv', 'type' => 'boolean'],
+        ]);
+        $this->partSession($app, 'roles', [['name' => 'Vereinsvorstand', 'tables' => ['vereine' => ['view', 'update']], 'permissions' => ['reports.view'], 'row_access' => [['table' => 'vereine', 'view' => 'aktiv']]]]);
+        $this->partSession($app, 'templates', [['name' => 'Vereinsblatt', 'table' => 'vereine', 'kind' => 'sheet']]);
+
+        $this->browse(function (Browser $browser) use ($app): void {
+            $this->login($browser, self::ADMIN)->script('localStorage.clear()');
+            $browser->visit('/admin/app-design?app='.$app->id.'&step=roles')
+                ->waitFor('[data-design-step="roles"][data-state="proposed"]', 15)
+                ->assertPresent('[data-design-item="Vereinsvorstand"]')
+                ->assertPresent('[data-design-role-part="row_access"]')
+                ->assertPresent('[data-design-roles-members]')
+                ->assertPresent('[data-design-plan-step="role:create"]');
+
+            $this->clickVisibleButton($browser, 'Rollen anlegen');
+            $browser->waitForText('ohne Mitglieder', 15);
+            $browser->within('.fi-modal-window', fn (Browser $modal) => $modal->press('Rollen anlegen'));
+            $browser->waitForText('Angewendet: 1 Rolle.', 60)
+                ->waitFor('[data-design-last-applied]', 15)
+                ->assertSeeIn('[data-design-last-applied]', 'Zuletzt angewendet am')
+                ->assertPresent('[data-design-item="Vereinsvorstand"]')
+                ->assertMissing('[data-design-plan-step="role:create"]');
+
+            $browser->visit('/admin/app-design?app='.$app->id.'&step=templates')
+                ->waitFor('[data-design-step="templates"][data-state="proposed"]', 15)
+                ->assertPresent('[data-design-item="Vereinsblatt"]')
+                ->assertSee('Wird inaktiv angelegt')
+                ->assertPresent('[data-design-plan-step="document:create"]');
+
+            $this->clickVisibleButton($browser, 'Vorlagen anlegen');
+            $browser->waitForText('inaktiv angelegt (vorher wird gesichert)', 15);
+            $browser->within('.fi-modal-window', fn (Browser $modal) => $modal->press('Vorlagen anlegen'));
+            $browser->waitForText('Angewendet: 1 Vorlage.', 60)
+                ->waitFor('[data-design-item-link]', 15)
+                ->assertSeeIn('[data-design-last-applied]', 'Zuletzt angewendet am')
+                ->click('[data-design-item-link]')
+                ->waitForLocation('/admin/document-templates/'.DocumentTemplate::query()->where('name', 'Vereinsblatt')->value('id').'/edit', 15);
+        });
+
+        $role = Role::query()->where('name', 'Vereinsvorstand')->firstOrFail();
+        $this->assertSame($app->id, $role->app_id);
+        $this->assertSame(0, $role->users()->count());
+        $this->assertFalse((bool) DocumentTemplate::query()->where('name', 'Vereinsblatt')->value('is_active'));
+    }
+
     /** „Speichern“ im Dialog des Fachkonzepts (der Knopf trägt zusätzlich den versteckten Text der Upload-Anzeige). */
     private function saveConcept(Browser $browser): void
     {
@@ -244,6 +304,24 @@ class AppDesignTest extends DuskTestCase
         AppModelProposal::store($session, $model);
         app(AppModelProposal::class)->propose(AppModelProposal::draft($session->refresh()), AgentContext::of($session, $this->admin));
         $this->assertTrue(AppModelProposal::pending($session->refresh()));
+
+        return $session;
+    }
+
+    /**
+     * Sitzung eines Schritts nach dem Datenmodell wie nach `propose_design`: Einträge, eingefroren mit Plan.
+     *
+     * @param  list<array<string, mixed>>  $items
+     */
+    private function partSession(App $app, string $step, array $items): AssistantSession
+    {
+        $session = AssistantSession::query()->create([
+            'user_id' => $this->admin->id, 'app_id' => $app->id, 'mode' => 'design', 'title' => $step, 'language' => 'de',
+            'context' => ['assistant' => DesignStepProfile::ASSISTANT, 'step' => $step, 'subject' => (string) $app->id],
+        ]);
+        AppPartProposal::store($session, $items);
+        app(AppPartProposal::class)->propose(['items' => AppPartProposal::items($session->refresh())], AgentContext::of($session, $this->admin));
+        $this->assertTrue(AppPartProposal::pending($session->refresh()));
 
         return $session;
     }

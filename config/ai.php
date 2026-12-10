@@ -22,9 +22,7 @@ return [
     // Sekunden je Anfrage an das Modell
     'timeout' => (int) env('AI_TIMEOUT', 120),
 
-    // KI-App-Designer: Eine ganze App ist eine lange Antwort – höhere Grenzen nur dort (Token je Antwort, Sekunden je
-    // Anfrage). Mehr Token erlauben grössere Apps, dauern aber länger und kosten mehr.
-    'designer_max_tokens' => (int) env('AI_DESIGNER_MAX_TOKENS', 32000),
+    // App gestalten (Nr. 70, 71): Sekunden je Anfrage beim Anwenden (Übersetzen der neuen Bezeichnungen).
     'designer_timeout' => (int) env('AI_DESIGNER_TIMEOUT', 900),
 
     // Assistent (B-051, AI_AGENTS.md V11): Grenzen je Runde – Anfragen an das Modell und Werkzeugaufrufe – und wie viele
