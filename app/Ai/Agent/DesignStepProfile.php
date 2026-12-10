@@ -38,7 +38,7 @@ abstract class DesignStepProfile implements AgentProfile
     abstract protected function instructions(AgentContext $context, App $app, string $language): string;
 
     /** Was der Schritt zusätzlich über die App wissen muss (z. B. vorhandene Auswertungen). */
-    abstract protected function stepKnowledge(App $app): string;
+    abstract protected function stepKnowledge(App $app, AgentContext $context): string;
 
     /**
      * Entwurf des Schritts für das Modell.
@@ -71,7 +71,7 @@ abstract class DesignStepProfile implements AgentProfile
 
         return [
             ['text' => $this->instructions($context, $app, $language), 'cache' => true],
-            ['text' => self::appKnowledge($app)."\n\n".$this->stepKnowledge($app), 'cache' => true],
+            ['text' => self::appKnowledge($app)."\n\n".$this->stepKnowledge($app, $context), 'cache' => true],
             ['text' => $this->draftText(AppPartProposal::items($context->session()))],
         ];
     }

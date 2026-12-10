@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Ai\Design;
 
 use App\Apps\AppPermissions;
+use App\Apps\Update\ChangePlan;
 use App\Apps\Update\ChangeStep;
 use App\Models\App;
 use App\Models\User;
@@ -292,6 +293,8 @@ final class MenusStep implements DesignStep
         return $step->action === ChangeStep::UPDATE
             && collect($step->changes)->every(static fn (array $change): bool => in_array($change['attr'], self::CHANGEABLE, true));
     }
+
+    public function authorize(ChangePlan $plan, App $app, User $user): void {}
 
     public function summary(array $items): string
     {

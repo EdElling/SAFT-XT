@@ -66,6 +66,31 @@ return [
             'icon' => 'icône',
         ],
     ],
+    'roles' => [
+        'errors' => [
+            'empty' => 'Pas encore de rôle dans le brouillon.',
+            'too_many' => 'Au plus :max rôles par proposition.',
+            'name' => 'Nom de rôle invalide : :role',
+            'name_taken' => 'Un rôle « :role » existe déjà (les noms de rôle valent pour toute l’installation).',
+            'table' => '« :role » : la table « :table » n’existe pas dans l’app.',
+            'action' => '« :role » : action inconnue « :action ».',
+            'shared' => '« :role » : sur la table « :table » d’une autre app, seul l’affichage est possible.',
+            'permission' => '« :role » : cette étape n’accorde pas le droit « :permission » ; le formulaire des rôles le fait.',
+            'no_rights' => '« :role » n’a aucun droit.',
+            'not_grantable' => '« :role » : vous ne pouvez pas accorder au moins un des droits dans cette app.',
+            'menu' => '« :role » : l’entrée de menu « :menu » n’est pas une entrée de l’app avec sa propre cible.',
+            'row_table' => '« :role » : un droit sur les lignes de « :table » demande une table de l’app sur laquelle le rôle a un droit.',
+            'change_without_right' => '« :role » : la condition de modification sur « :table » demande le droit créer, modifier ou supprimer.',
+            'formula' => '« :role », droit sur les lignes de « :table » : :message',
+        ],
+        'preview' => [
+            'tables' => 'Tables',
+            'permissions' => 'Autres droits',
+            'hidden' => 'Entrées de menu masquées',
+            'row_access' => 'Droits sur les lignes',
+            'no_members' => 'Les nouveaux rôles n’ont pas de membres ; vous attribuez ensuite les personnes dans la liste des membres de l’app.',
+        ],
+    ],
     'assistant' => [
         'title' => 'Assistant · Concevoir',
         'intro_new' => 'Décrivez l’app : à quoi elle sert, quelles choses elle gère et comment elles sont liées. L’assistant construit le modèle de données pas à pas ; « Créer l’app » la crée.',
@@ -81,6 +106,9 @@ return [
         'intro_menus' => 'Décrivez l’aspect souhaité des menus de l’app : nouveaux groupes, entrées déplacées, réordonnées ou renommées. L’assistant ne supprime ni ne désactive rien ; les cibles et les droits des entrées restent.',
         'placeholder_menus' => 'p. ex. Un groupe « Données de base » pour les clients et les lieux …',
         'working_menus' => 'L’assistant organise les menus …',
+        'intro_roles' => 'Décrivez les rôles dont l’app a besoin : qui peut voir et modifier quelles tables, quelles entrées de menu sont masquées et quels enregistrements un rôle voit. L’assistant crée uniquement de nouveaux rôles, ne modifie aucun rôle existant et n’attribue personne.',
+        'placeholder_roles' => 'p. ex. Un rôle pour les chefs de projet qui ne modifient que leurs propres projets …',
+        'working_roles' => 'L’assistant prépare les rôles …',
     ],
     'drafts' => [
         'title' => 'Brouillons',
@@ -95,6 +123,7 @@ return [
         'fields' => '{1} :count champ|[2,*] :count champs',
         'reports' => '{1} :count rapport|[2,*] :count rapports',
         'menus' => '{1} :count modification de menu|[2,*] :count modifications de menu',
+        'roles' => '{1} :count rôle|[2,*] :count rôles',
     ],
     'concept' => [
         'title' => 'Concept métier',
@@ -126,6 +155,8 @@ return [
         'reports_help' => 'Les rapports sont créés comme rapports partagés, avec des entrées dans le sous-menu « Rapports » de l’app (une sauvegarde est faite avant). Les rapports existants restent inchangés.',
         'menus' => 'Appliquer les menus',
         'menus_help' => 'Les menus de l’app sont modifiés (une sauvegarde est faite avant) : nouveaux groupes, entrées déplacées, réordonnées et renommées. Les rôles masquent toujours les mêmes entrées.',
+        'roles' => 'Créer les rôles',
+        'roles_help' => 'Les nouveaux rôles sont créés (une sauvegarde est faite avant), sans membres. Les rôles existants restent inchangés.',
         'applying' => 'La proposition est appliquée …',
     ],
     'steps' => [
@@ -156,5 +187,7 @@ return [
         'pending_reports' => 'La proposition est vérifiée et prête : « Créer les rapports ».',
         'empty_menus' => 'Aucune modification de menu dans le brouillon pour l’instant. Décrivez dans l’assistant l’aspect souhaité des menus.',
         'pending_menus' => 'La proposition est vérifiée et prête : « Appliquer les menus ».',
+        'empty_roles' => 'Pas encore de rôles dans le brouillon. Décrivez dans l’assistant qui doit faire quoi dans l’app.',
+        'pending_roles' => 'La proposition est vérifiée et prête : « Créer les rôles ».',
     ],
 ];

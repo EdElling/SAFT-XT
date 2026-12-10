@@ -37,6 +37,8 @@ return [
         'report_remove' => 'Auswertung entfernt',
         'menu_set' => 'Menü gesetzt',
         'menu_remove' => 'Menüänderung entfernt',
+        'role_set' => 'Rolle gesetzt',
+        'role_remove' => 'Rolle aus dem Entwurf entfernt',
         'design_check' => 'Entwurf geprüft',
         'propose_design' => 'Vorschlag gemacht',
     ],

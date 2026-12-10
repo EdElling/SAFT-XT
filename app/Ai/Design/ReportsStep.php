@@ -6,6 +6,7 @@ namespace App\Ai\Design;
 
 use App\Apps\Definition\DefinitionParts;
 use App\Apps\Definition\References;
+use App\Apps\Update\ChangePlan;
 use App\Apps\Update\ChangeStep;
 use App\Models\App;
 use App\Models\CustomTable;
@@ -148,6 +149,8 @@ final readonly class ReportsStep implements DesignStep
     {
         return $step->action === ChangeStep::CREATE && in_array($step->kind, ['report', 'menu'], true);
     }
+
+    public function authorize(ChangePlan $plan, App $app, User $user): void {}
 
     public function summary(array $items): string
     {

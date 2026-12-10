@@ -66,6 +66,31 @@ return [
             'icon' => 'Symbol',
         ],
     ],
+    'roles' => [
+        'errors' => [
+            'empty' => 'Noch keine Rolle im Entwurf.',
+            'too_many' => 'Höchstens :max Rollen je Vorschlag.',
+            'name' => 'Ungültiger Rollenname: :role',
+            'name_taken' => 'Eine Rolle „:role“ gibt es schon (Rollennamen gelten in der ganzen Installation).',
+            'table' => '„:role“: Die Tabelle „:table“ gibt es in der App nicht.',
+            'action' => '„:role“: unbekannte Aktion „:action“.',
+            'shared' => '„:role“: Auf der Tabelle „:table“ einer anderen App ist nur Anzeigen möglich.',
+            'permission' => '„:role“: Das Recht „:permission“ vergibt dieser Schritt nicht; das geht im Rollenformular.',
+            'no_rights' => '„:role“ hat kein Recht.',
+            'not_grantable' => '„:role“: Mindestens ein Recht dürfen Sie in dieser App nicht vergeben.',
+            'menu' => '„:role“: Der Menüeintrag „:menu“ ist kein Eintrag der App mit eigenem Ziel.',
+            'row_table' => '„:role“: Ein Zeilenrecht auf „:table“ braucht eine Tabelle der App, auf der die Rolle ein Recht hat.',
+            'change_without_right' => '„:role“: Die Bedingung zum Ändern auf „:table“ braucht das Recht Anlegen, Bearbeiten oder Löschen.',
+            'formula' => '„:role“, Zeilenrecht auf „:table“: :message',
+        ],
+        'preview' => [
+            'tables' => 'Tabellen',
+            'permissions' => 'Weitere Rechte',
+            'hidden' => 'Ausgeblendete Menüeinträge',
+            'row_access' => 'Zeilenrechte',
+            'no_members' => 'Neue Rollen haben keine Mitglieder; Personen weisen Sie danach in der Mitgliederliste der App zu.',
+        ],
+    ],
     'assistant' => [
         'title' => 'Assistent · Gestalten',
         'intro_new' => 'Beschreiben Sie die App: wofür sie da ist, welche Dinge sie verwaltet und wie diese zusammenhängen. Der Assistent baut das Datenmodell Schritt für Schritt; mit „App erzeugen“ entsteht die App.',
@@ -81,6 +106,9 @@ return [
         'intro_menus' => 'Beschreiben Sie, wie die Menüs der App aussehen sollen: neue Gruppen, Einträge verschieben, umsortieren oder umbenennen. Der Assistent löscht und deaktiviert nichts; Ziele und Rechte der Einträge bleiben.',
         'placeholder_menus' => 'z. B. Eine Gruppe „Stammdaten“ für Kunden und Orte …',
         'working_menus' => 'Der Assistent ordnet die Menüs …',
+        'intro_roles' => 'Beschreiben Sie, welche Rollen die App braucht: wer welche Tabellen sehen und bearbeiten darf, welche Menüeinträge verborgen sind und welche Datensätze eine Rolle sieht. Der Assistent legt nur neue Rollen an, ändert keine vorhandenen und weist keine Personen zu.',
+        'placeholder_roles' => 'z. B. Eine Rolle für Projektleitende, die nur eigene Projekte bearbeiten …',
+        'working_roles' => 'Der Assistent entwirft die Rollen …',
     ],
     'drafts' => [
         'title' => 'Entwürfe',
@@ -95,6 +123,7 @@ return [
         'fields' => '{1} :count Feld|[2,*] :count Felder',
         'reports' => '{1} :count Auswertung|[2,*] :count Auswertungen',
         'menus' => '{1} :count Menüänderung|[2,*] :count Menüänderungen',
+        'roles' => '{1} :count Rolle|[2,*] :count Rollen',
     ],
     'concept' => [
         'title' => 'Fachkonzept',
@@ -126,6 +155,8 @@ return [
         'reports_help' => 'Die Auswertungen werden geteilt angelegt, mit Einträgen im Untermenü „Auswertungen“ der App (vorher wird gesichert). Vorhandene Auswertungen bleiben unverändert.',
         'menus' => 'Menüs anwenden',
         'menus_help' => 'Die Menüs der App werden geändert (vorher wird gesichert): neue Gruppen, verschobene, umsortierte und umbenannte Einträge. Rollen blenden weiterhin dieselben Einträge aus.',
+        'roles' => 'Rollen anlegen',
+        'roles_help' => 'Die neuen Rollen werden angelegt (vorher wird gesichert), ohne Mitglieder. Vorhandene Rollen bleiben unverändert.',
         'applying' => 'Der Vorschlag wird angewendet …',
     ],
     'steps' => [
@@ -156,5 +187,7 @@ return [
         'pending_reports' => 'Der Vorschlag ist geprüft und bereit: „Auswertungen anlegen“.',
         'empty_menus' => 'Noch keine Menüänderungen im Entwurf. Beschreiben Sie im Assistenten, wie die Menüs aussehen sollen.',
         'pending_menus' => 'Der Vorschlag ist geprüft und bereit: „Menüs anwenden“.',
+        'empty_roles' => 'Noch keine Rollen im Entwurf. Beschreiben Sie im Assistenten, wer was in der App tun soll.',
+        'pending_roles' => 'Der Vorschlag ist geprüft und bereit: „Rollen anlegen“.',
     ],
 ];

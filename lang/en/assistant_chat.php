@@ -37,6 +37,8 @@ return [
         'report_remove' => 'Report removed',
         'menu_set' => 'Menu set',
         'menu_remove' => 'Menu change removed',
+        'role_set' => 'Role set',
+        'role_remove' => 'Role removed from the draft',
         'design_check' => 'Draft checked',
         'propose_design' => 'Proposal made',
     ],

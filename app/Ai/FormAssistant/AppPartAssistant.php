@@ -234,6 +234,7 @@ final class AppPartAssistant
             }
         }
 
+        $step->authorize($plan, $app, $user);
         $items = AppPartProposal::items($session);
         $result = app(ChangeExecutor::class)->apply($app, $plan, array_map(static fn (ChangeStep $s): string => $s->id, $plan->selectable()), false, $user, package: false);
         AppPartProposal::store($session, [], ['applied' => AppPartProposal::meta($session, 'proposed')['hash'] ?? null, 'proposed' => null, 'done' => [...(array) (AppPartProposal::meta($session, 'done') ?? []), now()->toIso8601String()]]);

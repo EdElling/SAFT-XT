@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Ai\Design;
 
+use App\Apps\Update\ChangePlan;
 use App\Apps\Update\ChangeStep;
+use App\Exceptions\BusinessRuleException;
 use App\Models\App;
 use App\Models\User;
 
@@ -33,6 +35,14 @@ interface DesignStep
 
     /** Darf dieser Schritt des Änderungsplans aus diesem Entwurf entstehen? */
     public function allows(ChangeStep $step): bool;
+
+    /**
+     * Unmittelbar vor dem Ausführen: was der Schritt zusätzlich zu allows() von der Person verlangt (Rollen: jedes Recht
+     * vergebbar, Nr. 60).
+     *
+     * @throws BusinessRuleException
+     */
+    public function authorize(ChangePlan $plan, App $app, User $user): void;
 
     /**
      * Was entsteht, für die Zeile unter dem Vorschlag und die Meldung nach dem Anwenden („2 Auswertungen“).

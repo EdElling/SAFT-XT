@@ -12,6 +12,7 @@ use App\Ai\AiConfig;
 use App\Ai\AiUsage;
 use App\Ai\Design\DesignSteps;
 use App\Ai\Design\MenusStep;
+use App\Ai\Design\RolesStep;
 use App\Ai\FormAssistant\AppModelAssistant;
 use App\Ai\FormAssistant\AppPartAssistant;
 use App\Ai\FormAssistant\FormAssistantTurn;
@@ -584,6 +585,7 @@ class AppDesignPage extends Page
                 'summary' => (string) ($item['summary'] ?? ''),
             ], $items),
             'menuTree' => $this->step === MenusStep::KEY ? $this->menuTree($compiled['definition'] ?? null) : null,
+            'rolePreview' => $this->step === RolesStep::KEY && $items !== [] ? RolesStep::preview($items, $this->record()) : null,
             'available' => $this->assistantAvailable(),
             'assistant' => $this->assistantView(),
             'steps' => $this->steps(),
@@ -641,7 +643,7 @@ class AppDesignPage extends Page
 
     /**
      * Schrittübersicht (APPS.md §7.1.3, Nr. 71, Punkt 1): Datenmodell zuerst, danach frei wählbar an einer erzeugten
-     * App; was noch folgt, als „folgt“ (Menüs, Rollen, Dokumentvorlagen, Aktionen mit P6b.2).
+     * App; was noch folgt, als „folgt“ (Dokumentvorlagen, Aktionen mit P6b.2).
      *
      * @return list<array{key: string, label: string, state: string, current: bool}>
      */

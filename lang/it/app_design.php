@@ -66,6 +66,31 @@ return [
             'icon' => 'icona',
         ],
     ],
+    'roles' => [
+        'errors' => [
+            'empty' => 'Ancora nessun ruolo nella bozza.',
+            'too_many' => 'Al massimo :max ruoli per proposta.',
+            'name' => 'Nome di ruolo non valido: :role',
+            'name_taken' => 'Esiste già un ruolo «:role» (i nomi dei ruoli valgono per tutta l’installazione).',
+            'table' => '«:role»: la tabella «:table» non esiste nell’app.',
+            'action' => '«:role»: azione sconosciuta «:action».',
+            'shared' => '«:role»: sulla tabella «:table» di un’altra app è possibile solo visualizzare.',
+            'permission' => '«:role»: questo passo non assegna il diritto «:permission»; lo fa il modulo dei ruoli.',
+            'no_rights' => '«:role» non ha alcun diritto.',
+            'not_grantable' => '«:role»: almeno uno dei diritti non può essere assegnato da lei in questa app.',
+            'menu' => '«:role»: la voce di menu «:menu» non è una voce dell’app con una propria destinazione.',
+            'row_table' => '«:role»: un diritto sulle righe di «:table» richiede una tabella dell’app su cui il ruolo ha un diritto.',
+            'change_without_right' => '«:role»: la condizione di modifica su «:table» richiede il diritto creare, modificare o eliminare.',
+            'formula' => '«:role», diritto sulle righe di «:table»: :message',
+        ],
+        'preview' => [
+            'tables' => 'Tabelle',
+            'permissions' => 'Altri diritti',
+            'hidden' => 'Voci di menu nascoste',
+            'row_access' => 'Diritti sulle righe',
+            'no_members' => 'I nuovi ruoli non hanno membri; le persone si assegnano poi nell’elenco dei membri dell’app.',
+        ],
+    ],
     'assistant' => [
         'title' => 'Assistente · Progettare',
         'intro_new' => 'Descriva l’app: a cosa serve, quali cose gestisce e come sono collegate. L’assistente costruisce il modello dati passo dopo passo; «Creare l’app» la crea.',
@@ -81,6 +106,9 @@ return [
         'intro_menus' => 'Descrivete come devono essere i menu dell’app: nuovi gruppi, voci spostate, riordinate o rinominate. L’assistente non elimina né disattiva nulla; destinazioni e permessi delle voci restano.',
         'placeholder_menus' => 'p. es. Un gruppo «Dati di base» per clienti e luoghi …',
         'working_menus' => 'L’assistente sta ordinando i menu …',
+        'intro_roles' => 'Descriva di quali ruoli ha bisogno l’app: chi può vedere e modificare quali tabelle, quali voci di menu sono nascoste e quali record vede un ruolo. L’assistente crea solo nuovi ruoli, non modifica quelli esistenti e non assegna persone.',
+        'placeholder_roles' => 'p. es. Un ruolo per i capiprogetto che modificano solo i propri progetti …',
+        'working_roles' => 'L’assistente prepara i ruoli …',
     ],
     'drafts' => [
         'title' => 'Bozze',
@@ -95,6 +123,7 @@ return [
         'fields' => '{1} :count campo|[2,*] :count campi',
         'reports' => '{1} :count report|[2,*] :count report',
         'menus' => '{1} :count modifica dei menu|[2,*] :count modifiche dei menu',
+        'roles' => '{1} :count ruolo|[2,*] :count ruoli',
     ],
     'concept' => [
         'title' => 'Concetto funzionale',
@@ -126,6 +155,8 @@ return [
         'reports_help' => 'I report vengono creati come condivisi, con voci nel sottomenu «Report» dell’app (prima viene fatto un backup). I report esistenti restano invariati.',
         'menus' => 'Applicare i menu',
         'menus_help' => 'I menu dell’app vengono modificati (prima viene fatto un backup): nuovi gruppi, voci spostate, riordinate e rinominate. I ruoli continuano a nascondere le stesse voci.',
+        'roles' => 'Creare i ruoli',
+        'roles_help' => 'I nuovi ruoli vengono creati (prima viene fatto un backup), senza membri. I ruoli esistenti restano invariati.',
         'applying' => 'La proposta viene applicata …',
     ],
     'steps' => [
@@ -156,5 +187,7 @@ return [
         'pending_reports' => 'La proposta è verificata e pronta: «Creare i report».',
         'empty_menus' => 'Ancora nessuna modifica dei menu nella bozza. Descrivete nell’assistente come devono essere i menu.',
         'pending_menus' => 'La proposta è verificata e pronta: «Applicare i menu».',
+        'empty_roles' => 'Ancora nessun ruolo nella bozza. Descriva nell’assistente chi deve fare cosa nell’app.',
+        'pending_roles' => 'La proposta è verificata e pronta: «Creare i ruoli».',
     ],
 ];

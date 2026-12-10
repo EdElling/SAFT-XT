@@ -71,7 +71,8 @@ class AppDesignPageTest extends DynamicDataTestCase
             ->assertSee('Neue App gestalten')
             ->assertSeeHtml('data-design-no-preview')
             ->assertSeeHtml('data-design-step="reports" data-state="after_create"')
-            ->assertSeeHtml('data-design-step="roles" data-state="later"')
+            ->assertSeeHtml('data-design-step="roles" data-state="after_create"')
+            ->assertSeeHtml('data-design-step="templates" data-state="later"')
             ->assertActionHidden('applyModel')
             ->set('assistantPrompt', 'Eine App für unseren Verein')
             ->call('askAssistant')
@@ -218,6 +219,30 @@ class AppDesignPageTest extends DynamicDataTestCase
             ->assertSee('Der Vorschlag ist geprüft und bereit: „Menüs anwenden“.')
             ->assertActionVisible('applyModel')
             ->assertActionHasLabel('applyModel', 'Menüs anwenden');
+    }
+
+    public function test_the_roles_step_shows_each_new_role_with_its_rights_b051_p6b1b(): void
+    {
+        $app = App::query()->findOrFail($this->projects()->app_id);
+        $session = AssistantSession::query()->create([
+            'user_id' => $this->admin->id, 'app_id' => $app->id, 'mode' => 'design', 'title' => 'Rollen', 'language' => 'de',
+            'context' => ['assistant' => DesignStepProfile::ASSISTANT, 'step' => 'roles', 'subject' => (string) $app->id],
+        ]);
+        AppPartProposal::store($session, [['name' => 'Mitarbeitende', 'tables' => ['projekte' => ['view', 'update']], 'permissions' => ['reports.view'], 'row_access' => [['table' => 'projekte', 'view' => 'aktiv']]]]);
+        app(AppPartProposal::class)->propose(['items' => AppPartProposal::items($session->refresh())], AgentContext::of($session, $this->admin));
+
+        Livewire::withQueryParams(['step' => 'roles'])->test(AppDesignPage::class, ['app' => $app->id])
+            ->assertSeeHtml('data-design-step="roles" data-state="proposed"')
+            ->assertSeeHtml('data-design-item="Mitarbeitende"')
+            ->assertSeeHtml('data-design-role-action="update"')
+            ->assertDontSeeHtml('data-design-role-action="delete"')
+            ->assertSeeHtml('data-design-role-part="permissions"')
+            ->assertSeeHtml('data-design-role-part="row_access"')
+            ->assertSeeHtml('data-design-roles-members')
+            ->assertSeeHtml('data-design-plan-step="role:create"')
+            ->assertSee('Der Vorschlag ist geprüft und bereit: „Rollen anlegen“.')
+            ->assertActionVisible('applyModel')
+            ->assertActionHasLabel('applyModel', 'Rollen anlegen');
     }
 
     public function test_the_old_report_work_ends_and_app_drafts_are_gone_b051_p6b1b(): void

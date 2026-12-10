@@ -48,7 +48,7 @@ final class AppReportsProfile extends DesignStepProfile
         ]);
     }
 
-    protected function stepKnowledge(App $app): string
+    protected function stepKnowledge(App $app, AgentContext $context): string
     {
         $reports = Report::query()->where('app_id', $app->id)->where('is_shared', true)->orderBy('name')->pluck('name')->all();
 

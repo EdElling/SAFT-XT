@@ -66,6 +66,31 @@ return [
             'icon' => 'icon',
         ],
     ],
+    'roles' => [
+        'errors' => [
+            'empty' => 'No role in the draft yet.',
+            'too_many' => 'At most :max roles per proposal.',
+            'name' => 'Invalid role name: :role',
+            'name_taken' => 'A role “:role” already exists (role names apply to the whole installation).',
+            'table' => '“:role”: the table “:table” does not exist in the app.',
+            'action' => '“:role”: unknown action “:action”.',
+            'shared' => '“:role”: on the table “:table” of another app only view is possible.',
+            'permission' => '“:role”: this step does not grant the right “:permission”; the role form does.',
+            'no_rights' => '“:role” has no right.',
+            'not_grantable' => '“:role”: you may not grant at least one of the rights in this app.',
+            'menu' => '“:role”: the menu entry “:menu” is not an entry of the app with its own target.',
+            'row_table' => '“:role”: row access on “:table” needs a table of the app on which the role has a right.',
+            'change_without_right' => '“:role”: the condition for changing on “:table” needs the right create, edit or delete.',
+            'formula' => '“:role”, row access on “:table”: :message',
+        ],
+        'preview' => [
+            'tables' => 'Tables',
+            'permissions' => 'Further rights',
+            'hidden' => 'Hidden menu entries',
+            'row_access' => 'Row access',
+            'no_members' => 'New roles have no members; you assign people afterwards in the member list of the app.',
+        ],
+    ],
     'assistant' => [
         'title' => 'Assistant · Design',
         'intro_new' => 'Describe the app: what it is for, which things it manages and how they relate. The assistant builds the data model step by step; “Create app” creates it.',
@@ -81,6 +106,9 @@ return [
         'intro_menus' => 'Describe how the menus of the app should look: new groups, entries moved, reordered or renamed. The assistant deletes and deactivates nothing; targets and permissions of the entries stay.',
         'placeholder_menus' => 'e.g. A group “Master data” for customers and places …',
         'working_menus' => 'The assistant is arranging the menus …',
+        'intro_roles' => 'Describe which roles the app needs: who may see and edit which tables, which menu entries are hidden and which records a role sees. The assistant only creates new roles, changes no existing ones and assigns no people.',
+        'placeholder_roles' => 'e.g. A role for project leads who edit only their own projects …',
+        'working_roles' => 'The assistant is drafting the roles …',
     ],
     'drafts' => [
         'title' => 'Drafts',
@@ -95,6 +123,7 @@ return [
         'fields' => '{1} :count field|[2,*] :count fields',
         'reports' => '{1} :count report|[2,*] :count reports',
         'menus' => '{1} :count menu change|[2,*] :count menu changes',
+        'roles' => '{1} :count role|[2,*] :count roles',
     ],
     'concept' => [
         'title' => 'Business concept',
@@ -126,6 +155,8 @@ return [
         'reports_help' => 'The reports are created as shared reports, with entries in the submenu “Reports” of the app (a backup is made first). Existing reports stay unchanged.',
         'menus' => 'Apply menus',
         'menus_help' => 'The menus of the app are changed (a backup is made first): new groups, moved, reordered and renamed entries. Roles keep hiding the same entries.',
+        'roles' => 'Create roles',
+        'roles_help' => 'The new roles are created (a backup is made first), without members. Existing roles stay unchanged.',
         'applying' => 'The proposal is being applied …',
     ],
     'steps' => [
@@ -156,5 +187,7 @@ return [
         'pending_reports' => 'The proposal is checked and ready: “Create reports”.',
         'empty_menus' => 'No menu changes in the draft yet. Describe in the assistant how the menus should look.',
         'pending_menus' => 'The proposal is checked and ready: “Apply menus”.',
+        'empty_roles' => 'No roles in the draft yet. Describe in the assistant who should do what in the app.',
+        'pending_roles' => 'The proposal is checked and ready: “Create roles”.',
     ],
 ];

@@ -51,7 +51,7 @@ final class AppMenusProfile extends DesignStepProfile
         ]);
     }
 
-    protected function stepKnowledge(App $app): string
+    protected function stepKnowledge(App $app, AgentContext $context): string
     {
         return 'Menu tree of the app now (JSON; path = labels from the top, joined with " › "):'."\n"
             .json_encode(self::menuTree($app), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)

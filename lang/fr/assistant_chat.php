@@ -37,6 +37,8 @@ return [
         'report_remove' => 'Rapport retiré',
         'menu_set' => 'Menu défini',
         'menu_remove' => 'Modification de menu retirée',
+        'role_set' => 'Rôle défini',
+        'role_remove' => 'Rôle retiré du brouillon',
         'design_check' => 'Brouillon vérifié',
         'propose_design' => 'Proposition faite',
     ],

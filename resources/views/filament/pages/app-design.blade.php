@@ -135,15 +135,19 @@
                         </div>
                     @endif
 
-                    <div class="items" data-design-items>
-                        @foreach ($items as $item)
-                            <div class="item" data-design-item="{{ $item['title'] }}">
-                                <strong>{{ $item['title'] }}</strong>
-                                @if (filled($item['description']))<p class="note">{{ $item['description'] }}</p>@endif
-                                @if (filled($item['summary']))<p class="note">{{ $item['summary'] }}</p>@endif
-                            </div>
-                        @endforeach
-                    </div>
+                    @if (($rolePreview ?? null) !== null)
+                        @include('filament.partials.role-preview', ['roles' => $rolePreview])
+                    @else
+                        <div class="items" data-design-items>
+                            @foreach ($items as $item)
+                                <div class="item" data-design-item="{{ $item['title'] }}">
+                                    <strong>{{ $item['title'] }}</strong>
+                                    @if (filled($item['description']))<p class="note">{{ $item['description'] }}</p>@endif
+                                    @if (filled($item['summary']))<p class="note">{{ $item['summary'] }}</p>@endif
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
 
                     @if (($menuTree ?? null) !== null)
                         @include('filament.partials.menu-tree-compare', ['menuTree' => $menuTree])
