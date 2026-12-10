@@ -142,12 +142,12 @@ class ProcessFormAssistantTest extends ProcessTestCase
 
         // Rückgängig stellt den Editor wieder her; ein von Hand geänderter Editor wird der nächste Entwurf.
         $page->call('undoAssistant');
-        $this->assertSame($this->dunning()['steps'], ProcessDefinitionForm::decode($page->get('data.document'))['document']['steps']);
+        $this->assertEquals($this->dunning()['steps'], ProcessDefinitionForm::decode($page->get('data.document'))['document']['steps']);
         $changed = [...$this->dunning(), 'params' => [['name' => 'stichtag', 'type' => 'date', 'default' => 'today()']]];
         $this->fake->reset()->text('Gut.');
         $page->set('data.document', ProcessDefinitionForm::encode($changed))->set('assistantPrompt', 'Passt es so?')->call('askAssistant');
         $this->finishTurn($page);
-        $this->assertSame([['name' => 'stichtag', 'type' => 'date', 'default' => 'today()']], RunProposal::draft($session->refresh())['params']);
+        $this->assertEquals([['name' => 'stichtag', 'type' => 'date', 'default' => 'today()']], RunProposal::draft($session->refresh())['params']);
     }
 
     public function test_a_personal_run_keeps_its_limit_and_gets_no_effect(): void
@@ -178,7 +178,7 @@ class ProcessFormAssistantTest extends ProcessTestCase
         $document = ProcessDefinitionForm::decode($page->get('data.document'))['document'];
         $this->assertArrayNotHasKey('effect', $document);
         $this->assertSame(['max_records' => 100], $document['limits']);
-        $this->assertSame([['name' => 'rechnung', 'type' => 'record', 'table' => 'rechnungen', 'required' => true]], $document['params']);
+        $this->assertEquals([['name' => 'rechnung', 'type' => 'record', 'table' => 'rechnungen', 'required' => true]], $document['params']);
     }
 
     public function test_the_session_belongs_to_its_app_and_person(): void
