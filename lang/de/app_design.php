@@ -189,5 +189,6 @@ return [
         'pending_menus' => 'Der Vorschlag ist geprüft und bereit: „Menüs anwenden“.',
         'empty_roles' => 'Noch keine Rollen im Entwurf. Beschreiben Sie im Assistenten, wer was in der App tun soll.',
         'pending_roles' => 'Der Vorschlag ist geprüft und bereit: „Rollen anlegen“.',
+        'last_applied' => 'Zuletzt angewendet am :date',
     ],
 ];

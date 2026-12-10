@@ -48,6 +48,7 @@ use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Url;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -539,9 +540,20 @@ class AppDesignPage extends Page
 
         $graph = $definition === null || $this->app !== null ? null : DefinitionGraph::build($definition);
 
+        // Ohne Entwurf an einer App: das zuletzt angewendete Datenmodell zur Ansicht (neue App mit Diagramm).
+        $last = $model === [] && $this->app !== null ? $this->modelAssistant()->lastApplied($user, $this->app) : null;
+
+        if ($last !== null) {
+            $lastNew = (bool) ($last['new_app'] ?? false);
+            $preview = array_map(static fn (array $table): array => [...$table, 'new' => $lastNew || in_array($table['name'], (array) ($last['new'] ?? []), true)], self::tableSummary(['tables' => (array) ($last['tables'] ?? [])]));
+            $graph = $lastNew ? DefinitionGraph::build(['tables' => (array) ($last['tables'] ?? []), 'external_tables' => (array) ($last['external_tables'] ?? [])]) : null;
+        }
+
         return [
             'record' => $this->record(),
             'step' => $this->step,
+            'lastApplied' => $last === null ? null : self::appliedAt((string) $last['at']),
+            'lastItems' => [],
             'items' => [],
             'available' => $this->assistantAvailable(),
             'assistant' => $this->assistantView(),
@@ -575,17 +587,18 @@ class AppDesignPage extends Page
             ? new AgentContext($user, $this->app, AgentMode::Design, ['assistant' => DesignStepProfile::ASSISTANT, 'step' => $this->step])
             : AgentContext::of($session, $user));
         $concept = $this->concept();
+        // Ohne Entwurf der zuletzt angewendete Vorschlag zur Ansicht (Menüs zeigen den Menübaum von heute).
+        $last = $items === [] && $this->step !== MenusStep::KEY ? $this->partAssistant()->lastApplied($user, (int) $this->app, $this->step) : null;
+        $shown = $items !== [] ? $items : ($last['items'] ?? []);
 
         return [
             'record' => $this->record(),
             'step' => $this->step,
-            'items' => array_map(fn (array $item): array => [
-                'title' => (string) ($item['title'] ?? $item['entry'] ?? $item['label'] ?? ''),
-                'description' => $this->step === MenusStep::KEY ? self::menuItemText($item) : (string) ($item['description'] ?? ''),
-                'summary' => (string) ($item['summary'] ?? ''),
-            ], $items),
+            'lastApplied' => $last === null ? null : self::appliedAt($last['at']),
+            'lastItems' => $last === null ? [] : $this->itemRows($last['items']),
+            'items' => $this->itemRows($items),
+            'rolePreview' => $this->step === RolesStep::KEY && $shown !== [] ? RolesStep::preview($shown, $this->record()) : null,
             'menuTree' => $this->step === MenusStep::KEY ? $this->menuTree($compiled['definition'] ?? null) : null,
-            'rolePreview' => $this->step === RolesStep::KEY && $items !== [] ? RolesStep::preview($items, $this->record()) : null,
             'available' => $this->assistantAvailable(),
             'assistant' => $this->assistantView(),
             'steps' => $this->steps(),
@@ -602,6 +615,27 @@ class AppDesignPage extends Page
             'pending' => AppPartProposal::pending($session),
             'applyWorkId' => $this->applyWorkId,
         ];
+    }
+
+    /**
+     * Einträge eines Schritts für die Liste der Seite.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return list<array{title: string, description: string, summary: string}>
+     */
+    private function itemRows(array $items): array
+    {
+        return array_map(fn (array $item): array => [
+            'title' => (string) ($item['title'] ?? $item['name'] ?? $item['entry'] ?? $item['label'] ?? ''),
+            'description' => $this->step === MenusStep::KEY ? self::menuItemText($item) : (string) ($item['description'] ?? ''),
+            'summary' => (string) ($item['summary'] ?? ''),
+        ], $items);
+    }
+
+    /** Zeitpunkt des Anwendens für die Zeile „Zuletzt angewendet am …“. */
+    private static function appliedAt(string $at): string
+    {
+        return __('app_design.preview.last_applied', ['date' => Carbon::parse($at)->timezone(config('app.timezone'))->format('d.m.Y H:i')]);
     }
 
     /**

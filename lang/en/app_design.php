@@ -189,5 +189,6 @@ return [
         'pending_menus' => 'The proposal is checked and ready: “Apply menus”.',
         'empty_roles' => 'No roles in the draft yet. Describe in the assistant who should do what in the app.',
         'pending_roles' => 'The proposal is checked and ready: “Create roles”.',
+        'last_applied' => 'Last applied on :date',
     ],
 ];

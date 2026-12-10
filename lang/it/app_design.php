@@ -189,5 +189,6 @@ return [
         'pending_menus' => 'La proposta è verificata e pronta: «Applicare i menu».',
         'empty_roles' => 'Ancora nessun ruolo nella bozza. Descriva nell’assistente chi deve fare cosa nell’app.',
         'pending_roles' => 'La proposta è verificata e pronta: «Creare i ruoli».',
+        'last_applied' => 'Ultima applicazione il :date',
     ],
 ];

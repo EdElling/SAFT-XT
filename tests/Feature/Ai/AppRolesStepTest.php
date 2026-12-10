@@ -122,6 +122,7 @@ class AppRolesStepTest extends DynamicDataTestCase
         $this->assertSame(['data.projekte.view'], $existing->permissions()->pluck('name')->all());
         $this->assertSame($baselines, AppBaseline::query()->where('app_id', $this->target->id)->count(), 'Lokale Anpassung.');
         $this->assertFalse(AppPartProposal::pending($session->refresh()));
+        $this->assertSame(['Mitarbeitende'], array_column(app(AppPartAssistant::class)->lastApplied($designer, $this->target->id, 'roles')['items'] ?? [], 'name'), 'Bleibt zur Ansicht.');
     }
 
     public function test_only_new_roles_with_business_rights_pass(): void

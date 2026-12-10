@@ -116,6 +116,18 @@ final class AppPartAssistant
         return $this->query($user)->where('app_id', $appId)->where('context->step', $step)->latest('updated_at')->latest('id')->first();
     }
 
+    /**
+     * Zuletzt angewendeter Vorschlag der Person zu App und Schritt, zur Ansicht: `{at, items}`.
+     *
+     * @return array{at: string, items: list<array<string, mixed>>}|null
+     */
+    public function lastApplied(User $user, int $appId, string $step): ?array
+    {
+        $last = AppPartProposal::meta($this->query($user)->where('app_id', $appId)->where('context->step', $step)->whereNotNull('draft->last')->latest('updated_at')->latest('id')->first(), 'last');
+
+        return is_array($last) && is_array($last['items'] ?? null) ? ['at' => (string) $last['at'], 'items' => array_values($last['items'])] : null;
+    }
+
     public function find(User $user, ?int $id): ?AssistantSession
     {
         return $id === null ? null : $this->query($user)->find($id);
@@ -237,7 +249,7 @@ final class AppPartAssistant
         $step->authorize($plan, $app, $user);
         $items = AppPartProposal::items($session);
         $result = app(ChangeExecutor::class)->apply($app, $plan, array_map(static fn (ChangeStep $s): string => $s->id, $plan->selectable()), false, $user, package: false);
-        AppPartProposal::store($session, [], ['applied' => AppPartProposal::meta($session, 'proposed')['hash'] ?? null, 'proposed' => null, 'done' => [...(array) (AppPartProposal::meta($session, 'done') ?? []), now()->toIso8601String()]]);
+        AppPartProposal::store($session, [], ['applied' => AppPartProposal::meta($session, 'proposed')['hash'] ?? null, 'proposed' => null, 'done' => [...(array) (AppPartProposal::meta($session, 'done') ?? []), now()->toIso8601String()], 'last' => ['at' => now()->toIso8601String(), 'items' => $items]]);
 
         return ['steps' => $result['steps'], 'summary' => $step->summary($items)];
     }

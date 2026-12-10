@@ -98,6 +98,13 @@ class AppDesignPageTest extends DynamicDataTestCase
             ->assertSet('applyWorkId', null)
             ->assertRedirect(AppDesignPage::getUrl(['app' => $app->id]));
         $this->assertTrue($app->is_active);
+
+        // Das angewendete Datenmodell bleibt zur Ansicht, mit Diagramm.
+        Livewire::test(AppDesignPage::class, ['app' => $app->id])
+            ->assertSeeHtml('data-design-last-applied')
+            ->assertSee('Zuletzt angewendet am')
+            ->assertSeeHtml('data-design-table="verein_mitglieder"')
+            ->assertSeeHtml('data-design-diagram');
     }
 
     public function test_the_concept_is_stored_in_versions_and_a_draft_is_deleted_with_it(): void
@@ -138,6 +145,20 @@ class AppDesignPageTest extends DynamicDataTestCase
             ->assertDontSeeHtml('data-design-drafts')
             ->assertActionVisible('applyModel')
             ->assertActionVisible('concept');
+
+        // Nach dem Anwenden: nur das Neue bleibt zur Ansicht, ohne Plan und Knopf.
+        $this->translator->push(['translations' => []]);
+        $this->assertSame(WorkItem::DONE, $this->drive(app(AppModelAssistant::class)->apply($this->admin, $session->refresh()))->status);
+
+        Livewire::test(AppDesignPage::class, ['app' => $app->id])
+            ->assertSeeHtml('data-design-last-applied')
+            ->assertSeeHtml('data-design-table="aufgaben"')
+            ->assertSeeHtml('data-design-table="projekte"')
+            ->assertSee('Stunden Soll')
+            ->assertDontSee('(titel)')
+            ->assertDontSeeHtml('data-design-plan')
+            ->assertDontSeeHtml('data-design-diagram')
+            ->assertActionHidden('applyModel');
     }
 
     public function test_who_may_open_the_page(): void
@@ -243,6 +264,17 @@ class AppDesignPageTest extends DynamicDataTestCase
             ->assertSee('Der Vorschlag ist geprüft und bereit: „Rollen anlegen“.')
             ->assertActionVisible('applyModel')
             ->assertActionHasLabel('applyModel', 'Rollen anlegen');
+
+        // Angewendet: Der Entwurf ist leer, die Rolle bleibt zur Ansicht.
+        AppPartProposal::store($session->refresh(), [], ['proposed' => null, 'last' => ['at' => '2026-12-10T10:00:00+00:00', 'items' => AppPartProposal::items($session)]]);
+
+        Livewire::withQueryParams(['step' => 'roles'])->test(AppDesignPage::class, ['app' => $app->id])
+            ->assertSee('Noch keine Rollen im Entwurf.')
+            ->assertSeeHtml('data-design-last-applied')
+            ->assertSeeHtml('data-design-item="Mitarbeitende"')
+            ->assertSeeHtml('data-design-role-action="update"')
+            ->assertDontSeeHtml('data-design-plan')
+            ->assertActionHidden('applyModel');
     }
 
     public function test_the_old_report_work_ends_and_app_drafts_are_gone_b051_p6b1b(): void

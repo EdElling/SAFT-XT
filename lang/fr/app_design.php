@@ -189,5 +189,6 @@ return [
         'pending_menus' => 'La proposition est vérifiée et prête : « Appliquer les menus ».',
         'empty_roles' => 'Pas encore de rôles dans le brouillon. Décrivez dans l’assistant qui doit faire quoi dans l’app.',
         'pending_roles' => 'La proposition est vérifiée et prête : « Créer les rôles ».',
+        'last_applied' => 'Dernière application le :date',
     ],
 ];

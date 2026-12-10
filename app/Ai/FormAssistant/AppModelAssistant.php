@@ -18,6 +18,7 @@ use App\Apps\CurrentApp;
 use App\Apps\Definition\AppInstaller;
 use App\Apps\Designer\DraftTranslator;
 use App\Apps\Update\ChangeExecutor;
+use App\Apps\Update\ChangePlan;
 use App\Apps\Update\ChangePlanner;
 use App\Apps\Update\ChangeStep;
 use App\Exceptions\BusinessRuleException;
@@ -244,7 +245,11 @@ final class AppModelAssistant
         }
 
         app(AppConcepts::class)->transfer($session, $app);
-        AppModelProposal::store($session, AppModelProposal::draft($session), ['applied' => AppModelProposal::meta($session, 'proposed')['hash'] ?? null, 'created_app_id' => $app->id]);
+        AppModelProposal::store($session, AppModelProposal::draft($session), [
+            'applied' => AppModelProposal::meta($session, 'proposed')['hash'] ?? null,
+            'created_app_id' => $app->id,
+            'last' => ['at' => now()->toIso8601String(), 'new_app' => true, 'tables' => (array) ($definition['tables'] ?? []), 'external_tables' => (array) ($definition['external_tables'] ?? [])],
+        ]);
         app(CurrentApp::class)->switch($user->refresh(), $app);
 
         return $app;
@@ -272,8 +277,8 @@ final class AppModelAssistant
         }
 
         $result = app(ChangeExecutor::class)->apply($app, $plan, array_map(static fn (ChangeStep $s): string => $s->id, $plan->selectable()), false, $user, package: false);
-        AppModelProposal::store($session, [], ['applied' => AppModelProposal::meta($session, 'proposed')['hash'] ?? null, 'proposed' => null]);
         $created = static fn (string $kind): int => count(array_filter($plan->steps, static fn (ChangeStep $s): bool => $s->kind === $kind && $s->action === ChangeStep::CREATE));
+        AppModelProposal::store($session, [], ['applied' => AppModelProposal::meta($session, 'proposed')['hash'] ?? null, 'proposed' => null, 'last' => self::lastExtension($definition, $plan)]);
 
         return ['steps' => $result['steps'], 'tables' => $created('table'), 'fields' => $created('field')];
     }
@@ -327,6 +332,56 @@ final class AppModelAssistant
         }
 
         return ['definition' => $definition, 'warning' => $translated['warning']];
+    }
+
+    /**
+     * Zuletzt angewendetes Datenmodell der App zur Ansicht (neue App oder Ergänzung): `{at, new_app, tables, new}`.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function lastApplied(User $user, int $appId): ?array
+    {
+        $session = $this->query($user)
+            ->where(static fn (Builder $q) => $q->where('draft->created_app_id', $appId)->orWhere(static fn (Builder $q) => $q->where('app_id', $appId)->whereNotNull('draft->last')))
+            ->latest('updated_at')->latest('id')->first();
+        $last = AppModelProposal::meta($session, 'last');
+
+        return is_array($last) ? $last : null;
+    }
+
+    /**
+     * Was eine Ergänzung angelegt hat: neue Tabellen ganz, vorhandene nur mit ihren neuen Feldern.
+     *
+     * @param  array<string, mixed>  $definition
+     * @return array<string, mixed>
+     */
+    private static function lastExtension(array $definition, ChangePlan $plan): array
+    {
+        $created = static fn (string $kind): array => array_map(static fn (ChangeStep $s): string => $s->key, array_values(array_filter($plan->steps, static fn (ChangeStep $s): bool => $s->kind === $kind && $s->action === ChangeStep::CREATE)));
+        $newTables = $created('table');
+        $newFields = $created('field');
+        $tables = [];
+
+        foreach ((array) ($definition['tables'] ?? []) as $table) {
+            if (in_array((string) ($table['key'] ?? ''), $newTables, true)) {
+                $tables[] = $table;
+
+                continue;
+            }
+
+            $fields = array_values(array_filter((array) ($table['fields'] ?? []), static fn (array $f): bool => in_array((string) ($f['key'] ?? ''), $newFields, true)));
+
+            if ($fields !== []) {
+                $tables[] = [...$table, 'fields' => $fields];
+            }
+        }
+
+        return [
+            'at' => now()->toIso8601String(),
+            'new_app' => false,
+            'tables' => $tables,
+            'new' => array_values(array_map(static fn (array $t): string => (string) $t['name'], array_filter($tables, static fn (array $t): bool => in_array((string) ($t['key'] ?? ''), $newTables, true)))),
+        ];
     }
 
     /** @return Builder<AssistantSession> */

@@ -120,6 +120,22 @@
                 <p class="text-base font-semibold" data-design-step-heading>{{ __('app_design.steps.'.$step) }}</p>
                 @if ($items === [])
                     <p class="note" data-design-no-preview>{{ __('app_design.preview.empty_'.$step) }}</p>
+                    @if ($lastApplied !== null)
+                        <p class="font-semibold" data-design-last-applied>{{ $lastApplied }}</p>
+                        @if (($rolePreview ?? null) !== null)
+                            @include('filament.partials.role-preview', ['roles' => $rolePreview])
+                        @else
+                            <div class="items" data-design-items>
+                                @foreach ($lastItems as $item)
+                                    <div class="item" data-design-item="{{ $item['title'] }}">
+                                        <strong>{{ $item['title'] }}</strong>
+                                        @if (filled($item['description']))<p class="note">{{ $item['description'] }}</p>@endif
+                                        @if (filled($item['summary']))<p class="note">{{ $item['summary'] }}</p>@endif
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+                    @endif
                     @if (($menuTree ?? null) !== null)
                         @include('filament.partials.menu-tree-compare', ['menuTree' => $menuTree])
                     @endif
@@ -167,9 +183,13 @@
                         </div>
                     @endif
                 @endif
-            @elseif ($model === [])
+            @elseif ($model === [] && $lastApplied === null)
                 <p class="note" data-design-no-preview>{{ __($record === null ? 'app_design.preview.empty_new' : 'app_design.preview.empty_extend') }}</p>
             @else
+                @if ($model === [])
+                    <p class="note" data-design-no-preview>{{ __('app_design.preview.empty_extend') }}</p>
+                    <p class="font-semibold" data-design-last-applied>{{ $lastApplied }}</p>
+                @endif
                 @if ($record === null && filled($model['app']['prefix'] ?? null))
                     <p class="text-base font-semibold" data-design-app-name>
                         {{ ($model['app']['name'] ?? [])[app()->getLocale()] ?? collect($model['app']['name'] ?? [])->first() ?? '' }}
