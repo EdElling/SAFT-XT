@@ -39,10 +39,10 @@ class ReportCardWidget extends Widget
         return ['widgets.reports', 'reports.view'];
     }
 
-    /** Standard: Diagramme und Kennzahlen halb breit, Tabellen und Kreuztabellen in voller Breite. */
+    /** Standard: Diagramme und Kennzahlen halb breit, Tabellen, Kreuztabellen und Zeitstrahlen in voller Breite. */
     public static function prefersFullWidth(Report $report): bool
     {
-        return in_array((string) ($report->definition['visual']['type'] ?? 'table'), ['table', 'crosstab'], true);
+        return in_array((string) ($report->definition['visual']['type'] ?? 'table'), ['table', 'crosstab', 'gantt'], true);
     }
 
     /** @return array<string, mixed> */
@@ -60,6 +60,8 @@ class ReportCardWidget extends Widget
             'report' => $report,
             'url' => ReportResource::getUrl('view', ['record' => $report]),
             ...app(ReportPresenter::class)->present($report, $user, self::ROWS),
+            // Zeitstrahl kompakt (B-244): erste Spalte und Balken, ohne Schalter.
+            'compact' => true,
         ]];
     }
 }

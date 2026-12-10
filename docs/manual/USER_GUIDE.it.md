@@ -192,7 +192,7 @@ dispositivi altrui o condivisi.
 | I miei accessi | I vostri ultimi accessi e uscite | tutti |
 | Le mie ultime modifiche | Ciò che avete modificato di recente | tutti |
 | Modifiche al mio account | Ciò che altri hanno modificato nel vostro account, ad es. i vostri ruoli | tutti |
-| Report | un riquadro per ogni report fissato (vedere [4.9](#49-report)); grafici e indicatori inizialmente a mezza larghezza, tabelle a tutta larghezza | tutti con il diritto «Report: visualizzare» |
+| Report | un riquadro per ogni report fissato (vedere [4.9](#49-report)); grafici e indicatori inizialmente a mezza larghezza, tabelle e cronologie a tutta larghezza | tutti con il diritto «Report: visualizzare» |
 | Attività di accesso | Accessi degli ultimi 7 giorni, tentativi falliti, utenti connessi | admin |
 | Panoramica utenti | utenti attivi, inattivi, senza ruolo, con SSO | admin |
 | Stato dei provider di identità | stato delle connessioni single sign-on, certificati in scadenza | admin |
@@ -548,7 +548,7 @@ compilarlo al di fuori di SAFT e reimportarlo. Il pulsante compare se l’import
 
 **Report** nel menu principale riassume i dati delle tabelle del Designer di tabelle e delle tabelle collegate
 (tramite la loro [istantanea](ADMIN_GUIDE.it.md#stati-dei-dati-per-i-report)) – come elenco, tabella, tabella
-incrociata, grafico a barre, a linee o a torta, oppure come singolo indicatore. Servono i diritti **Report:
+incrociata, grafico a barre, a linee o a torta, come singolo indicatore oppure come cronologia (Gantt). Servono i diritti **Report:
 visualizzare** (consultare) o **creare** (crearne di propri).
 
 **L’editor** (creazione o modifica) funziona come una tabella pivot:
@@ -561,7 +561,7 @@ visualizzare** (consultare) o **creare** (crearne di propri).
 | A destra: Valori | Calcoli: somma, media, minimo, massimo (numeri), numero, numero distinti; «Numero di record» senza campo; **＋ Valore calcolato** con una formula propria e **＋ Indicatore dai valori** (vedere sotto). |
 | A destra: Filtri | Condizione e valore in una finestra di dialogo, secondo il tipo di campo; per le date anche periodi a partire dal giorno dell’esecuzione: «oggi», «fino a oggi», «da oggi», «questa settimana / settimana scorsa / settimana prossima» (da lunedì a domenica), «questo mese / mese scorso / mese prossimo», «quest’anno / anno scorso / anno prossimo», «ultimi N giorni», «prossimi N giorni». Un report salvato «fino a oggi» domani mostra anche le date di domani. |
 | A destra: Ordinamento | uno o più **livelli di ordinamento**, ad es. «stato, poi priorità decrescente, poi inizio»: **＋ Aggiungi livello di ordinamento** sceglie una colonna del report, accanto la direzione (crescente o decrescente); l’ordine dei livelli si modifica con la maniglia, ✕ rimuove un livello. Senza livelli vale l’ordine predefinito (raggruppato secondo le righe, un elenco nell’ordine di inserimento). Se un campo viene rimosso o spostato nelle righe o nei valori, l’ordinamento decade. |
-| Al centro: Anteprima | ricalcola dopo ogni modifica (al massimo 100 righe). Sopra, la visualizzazione (tabella, tabella incrociata, barre, linee, torta, indicatore); quelle non adatte sono bloccate, il tooltip ne indica il motivo. Un clic sull’intestazione di una colonna ordina per quella colonna (crescente, decrescente, nessuno); Maiusc+clic la aggiunge come ulteriore livello di ordinamento. Con più livelli, il loro numero compare accanto alla freccia. |
+| Al centro: Anteprima | ricalcola dopo ogni modifica (al massimo 100 righe). Sopra, la visualizzazione (tabella, tabella incrociata, barre, linee, torta, indicatore, cronologia); quelle non adatte sono bloccate, il tooltip ne indica il motivo. Un clic sull’intestazione di una colonna ordina per quella colonna (crescente, decrescente, nessuno); Maiusc+clic la aggiunge come ulteriore livello di ordinamento. Con più livelli, il loro numero compare accanto alla freccia. |
 
 **Creato e modificato:** alla fine dell’elenco dei campi di ogni tabella si trovano **Creato il**, **Modificato
 il**, **Creato da** e **Modificato da** (non per le tabelle collegate né per le tabelle di altre app). Le due date si
@@ -659,19 +659,44 @@ i report altrui; **Duplica** crea una vostra copia.
 **Nel menu:** i report condivisi si possono inserire in un gruppo di menu come voce di tipo **Report** (vedere
 [Guida all’amministrazione, capitolo 3](ADMIN_GUIDE.it.md#3-menu)).
 
+**Cronologia (Gantt):** un **elenco** (senza valori né colonne della tabella incrociata) può essere mostrato come
+cronologia, ad es. progetti, corsi o prestiti: una barra orizzontale per record, a sinistra le colonne dell’elenco nel
+loro ordinamento, a destra l’asse del tempo. Scegliete **Cronologia (Gantt)** sopra l’anteprima; la barra **Cronologia**
+sotto accoglie i campi, che non devono essere per forza colonne dell’elenco:
+
+| Impostazione | Significato |
+|---|---|
+| Inizio, Fine | due campi data (data o data/ora, mostrati per giorno); obbligatori. Al cambio sono preselezionati i primi due campi data dell’elenco. |
+| Marcatore | facoltativo, un terzo campo data mostrato come rombo, ad es. una scadenza. Se la barra finisce dopo, è **in ritardo** e bordata di rosso. |
+| Colore secondo | facoltativo, un campo di selezione, numero, sì/no o testo. Per ogni valore scegliete un colore della tavolozza; i valori senza scelta ricevono il prossimo colore libero. La legenda è sotto il diagramma. Senza campo colore tutte le barre hanno un colore. |
+| Scala (predefinita) | settimana, mese o trimestre. |
+| Colonne nella dashboard | quali colonne dell’elenco il riquadro della dashboard mostra accanto alle barre; senza scelta la prima. |
+
+Il periodo va automaticamente dalla data più vecchia alla più recente; una linea rossa segna **oggi**, nella scala
+settimanale il fine settimana è ombreggiato. Nella pagina dei risultati cambiate la **Scala** e scegliete un altro
+inizio con **Dal** (**Intero periodo** lo ripristina); entrambi restano nell’indirizzo della pagina. Lacune nei dati: se
+un record ha solo un inizio, la sua barra resta aperta fino a oggi; se ha solo una fine, lì compare un marcatore. I
+record senza inizio né fine sono elencati sotto il diagramma in **Senza date**, quelli con la fine prima dell’inizio con
+l’avviso **verificare le date**. Un clic su una barra apre il record. Si stampa tramite il browser; Excel e CSV
+contengono le colonne dell’elenco.
+
+**Al record:** in un elenco, un clic su una riga (o sul link nella prima colonna) apre il record della tabella di base –
+nella pagina dei risultati e nel riquadro, non nell’anteprima dell’editor. Le tabelle raggruppate e i report su tabelle
+collegate non hanno questo link.
+
 **Esportare:** nella pagina dei risultati, sotto **Esporta**, come Excel o CSV – così come la pagina mostra il report
 (elenco, tabella raggruppata o tabella incrociata), senza il limite dell’anteprima. In Excel numeri e date restano
 numeri e date; il CSV usa i separatori e il segno decimale della lingua. Ogni esportazione figura nel registro
 modifiche.
 
 **Sulla mia dashboard:** fissa il report come **riquadro proprio** sulla vostra dashboard personale (grafici e
-indicatori completi, tabelle con le prime dieci righe). Grafici e indicatori compaiono inizialmente in una delle due
-colonne, le tabelle a tutta larghezza; con «Personalizza dashboard» trascinate un riquadro nell’area larga o indietro
+indicatori completi, tabelle e cronologie con le prime dieci righe). Grafici e indicatori compaiono inizialmente in una delle due
+colonne, le tabelle e le cronologie a tutta larghezza; con «Personalizza dashboard» trascinate un riquadro nell’area larga o indietro
 (vedere [capitolo 3](#3-interfaccia-e-dashboard)). Lo stesso pulsante lo rimuove. Anche lì valgono i vostri diritti
 sui dati.
 
-**Elenco dei report:** la colonna **Visualizzazione** mostra tabella, tabella incrociata, barre, linee, torta o
-indicatore con un’icona. La ricerca trova nomi e descrizioni; i filtri restringono per **Visualizzazione**, **Tabella
+**Elenco dei report:** la colonna **Visualizzazione** mostra tabella, tabella incrociata, barre, linee, torta,
+indicatore o cronologia con un’icona. La ricerca trova nomi e descrizioni; i filtri restringono per **Visualizzazione**, **Tabella
 di base**, **Creato da**, **Condiviso** e **Modificato** (dal–al), **Solo i miei** mostra i propri.
 
 > **Buono a sapersi:** se il modello di dati cambia (campo disattivato o eliminato), invece di un risultato il report

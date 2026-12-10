@@ -70,6 +70,14 @@ final class ProposalSchema
             ])],
             'limit' => $nullable(['type' => 'integer']),
             'visual' => ['type' => 'string', 'enum' => ReportDefinition::VISUALS],
+            // Zeitstrahl (B-244): Feldreferenzen für Beginn, Ende, Marke und Farbe, Raster; sonst null.
+            'gantt' => $nullable($object([
+                'start' => ['type' => 'string'],
+                'end' => ['type' => 'string'],
+                'marker' => $nullable(['type' => 'string']),
+                'color' => $nullable(['type' => 'string']),
+                'scale' => ['type' => 'string', 'enum' => ReportDefinition::GANTT_SCALES],
+            ])),
         ]);
     }
 
@@ -133,6 +141,13 @@ final class ProposalSchema
             ], $sort)),
             'limit' => is_numeric($proposal['limit'] ?? null) && (int) $proposal['limit'] > 0 ? (int) $proposal['limit'] : null,
             'visual' => in_array($proposal['visual'] ?? null, ReportDefinition::VISUALS, true) ? $proposal['visual'] : 'table',
+            'gantt' => is_array($proposal['gantt'] ?? null) ? DesignerState::ganttState([
+                'start' => $text($proposal['gantt']['start'] ?? null),
+                'end' => $text($proposal['gantt']['end'] ?? null),
+                'marker' => $text($proposal['gantt']['marker'] ?? null),
+                'color' => $text($proposal['gantt']['color'] ?? null),
+                'scale' => $proposal['gantt']['scale'] ?? null,
+            ]) : [],
         ];
     }
 

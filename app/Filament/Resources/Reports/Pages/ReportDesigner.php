@@ -26,6 +26,7 @@ use App\Models\User;
 use App\Models\WorkItem;
 use App\Reports\Assistant\AssistantResult;
 use App\Reports\Assistant\ReportAssistant;
+use App\Reports\ChartData;
 use App\Reports\DefinitionResolver;
 use App\Reports\Editor\DesignerState;
 use App\Reports\Editor\FieldCatalog;
@@ -469,7 +470,101 @@ class ReportDesigner extends Page
     public function setVisual(string $visual): void
     {
         $this->state['visual'] = $visual;
+
+        if ($visual === 'gantt') {
+            $this->prefillGantt();
+        }
+
         $this->afterChange();
+    }
+
+    /** Zeitstrahl (B-244): Feld für Beginn, Ende, Marke oder Farbe (leer = keines). */
+    public function setGanttField(string $role, ?string $ref): void
+    {
+        if (! in_array($role, ReportDefinition::GANTT_ROLES, true)) {
+            return;
+        }
+
+        $gantt = DesignerState::ganttState($this->state['gantt'] ?? []);
+        $gantt[$role] = filled($ref) ? $ref : null;
+
+        if ($role === 'color') {
+            $gantt['colors'] = [];
+        }
+
+        $this->state['gantt'] = $gantt;
+    }
+
+    /** Zeitstrahl: Farbe aus der Palette für einen Wert des Farbfelds. */
+    public function setGanttColor(string $value, string $color): void
+    {
+        if (in_array($color, ChartData::PALETTE, true)) {
+            $gantt = DesignerState::ganttState($this->state['gantt'] ?? []);
+            $gantt['colors'][$value] = $color;
+            $this->state['gantt'] = $gantt;
+        }
+    }
+
+    /** Zeitstrahl: Spalte der Liste für die Dashboard-Karte ein- oder ausschliessen (in der Reihenfolge der Liste). */
+    public function toggleGanttCompact(string $ref): void
+    {
+        $gantt = DesignerState::ganttState($this->state['gantt'] ?? []);
+        $refs = array_values(array_filter(array_map(static fn (array $row): ?string => is_string($row['ref'] ?? null) ? $row['ref'] : null, (array) ($this->state['rows'] ?? []))));
+
+        if (! in_array($ref, $refs, true)) {
+            return;
+        }
+
+        $chosen = in_array($ref, $gantt['compact'], true) ? array_diff($gantt['compact'], [$ref]) : [...$gantt['compact'], $ref];
+        $gantt['compact'] = array_values(array_intersect($refs, $chosen));
+        $this->state['gantt'] = $gantt;
+    }
+
+    /** Zeitstrahl: Vorgabe des Rasters; die Vorschau folgt ihr. */
+    public function setGanttScale(string $scale): void
+    {
+        if (in_array($scale, ReportDefinition::GANTT_SCALES, true)) {
+            $gantt = DesignerState::ganttState($this->state['gantt'] ?? []);
+            $gantt['scale'] = $scale;
+            $this->state['gantt'] = $gantt;
+        }
+    }
+
+    /** Beginn und Ende mit den ersten zwei Datumsfeldern der Liste vorbelegen, wenn sie noch fehlen. */
+    private function prefillGantt(): void
+    {
+        $gantt = DesignerState::ganttState($this->state['gantt'] ?? []);
+        $kinds = $this->ganttFieldOptions();
+        $dates = array_values(array_filter(
+            array_map(static fn (array $row): ?string => is_string($row['ref'] ?? null) && blank($row['bucket'] ?? null) ? $row['ref'] : null, (array) ($this->state['rows'] ?? [])),
+            static fn (?string $ref): bool => $ref !== null && isset($kinds['date'][$ref]),
+        ));
+
+        $gantt['start'] ??= $dates[0] ?? null;
+        $gantt['end'] ??= array_values(array_diff($dates, [$gantt['start']]))[0] ?? null;
+        $this->state['gantt'] = $gantt;
+    }
+
+    /**
+     * Felder, die zum Zeitstrahl passen: Datumsfelder (Beginn, Ende, Marke) und Farbfelder (Auswahl, Zahl, ja/nein, Text).
+     *
+     * @return array{date: array<string, string>, color: array<string, string>}
+     */
+    public function ganttFieldOptions(): array
+    {
+        $options = ['date' => [], 'color' => []];
+
+        foreach ($this->catalog()->entries($this->state['base'] ?? null, $this->user()) as $entry) {
+            $kind = DefinitionResolver::kindOfField($entry['field']);
+
+            if ($kind === 'date') {
+                $options['date'][$entry['ref']] = $entry['label'];
+            } elseif (in_array($kind, ['text', 'number', 'boolean'], true)) {
+                $options['color'][$entry['ref']] = $entry['label'];
+            }
+        }
+
+        return $options;
     }
 
     /**
@@ -1158,7 +1253,7 @@ class ReportDesigner extends Page
         $hasContent = $state->base !== null && ($state->rows !== [] || $state->values !== []);
         $view = $hasContent
             ? app(ReportPresenter::class)->present($definition, $user, (int) config('reports.preview_rows', 100))
-            : ['result' => null, 'problems' => [], 'visual' => $state->visual, 'formatter' => null, 'chart' => null];
+            : ['result' => null, 'problems' => [], 'visual' => $state->visual, 'formatter' => null, 'chart' => null, 'gantt' => null, 'links' => []];
 
         // Personenspalten einer Liste sind nicht sortierbar (die Datenbank kennt nur die Benutzer-ID, B-183).
         $sortTokens = $state->isGrouped() ? $tokens : array_filter(
@@ -1187,6 +1282,11 @@ class ReportDesigner extends Page
             'hasContent' => $hasContent,
             'grouped' => $state->isGrouped(),
             'assistant' => $this->assistantView(),
+            // Zeitstrahl (B-244): Leiste über der Vorschau (Raster als Vorgabe); Zeilen und Balken der Vorschau ohne Links,
+            // der Editor bliebe sonst ungespeichert zurück.
+            'ganttState' => DesignerState::ganttState($this->state['gantt'] ?? []),
+            'ganttFields' => $state->visual === 'gantt' ? $this->ganttFieldOptions() : ['date' => [], 'color' => []],
+            'linkRows' => false,
         ];
     }
 

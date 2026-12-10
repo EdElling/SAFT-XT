@@ -36,6 +36,7 @@
    - [Dans une liste, les cases à cocher pour sélectionner manquent.](#dans-une-liste-les-cases-à-cocher-pour-sélectionner-manquent)
    - [Quand et par qui un enregistrement a-t-il été créé ?](#quand-et-par-qui-un-enregistrement-a-t-il-été-créé-)
    - [Comment annuler une seule modification ?](#comment-annuler-une-seule-modification-)
+   - [Des enregistrements manquent dans la frise chronologique d’un rapport.](#des-enregistrements-manquent-dans-la-frise-chronologique-dun-rapport)
 - [Champs et fichiers](#champs-et-fichiers)
    - [Je ne peux pas changer le type d’une colonne.](#je-ne-peux-pas-changer-le-type-dune-colonne)
    - [Un fichier ne se téléverse pas.](#un-fichier-ne-se-téléverse-pas)
@@ -263,6 +264,16 @@ sont pas cochés – cochez-les si vous voulez quand même les annuler. Si la fl
 modification (p. ex. « créé »), tous les champs ont déjà l’ancienne valeur ou vous n’avez pas le droit de modifier.
 Les modifications groupées entières s’annulent via « Dernières modifications groupées ». Voir
 [Manuel d’utilisation 4.1](USER_GUIDE.fr.md#41-la-vue-tableau).
+
+### Des enregistrements manquent dans la frise chronologique d’un rapport.
+
+La frise chronologique montre tous les enregistrements de la liste, y compris ceux avec des lacunes : sans début ni fin,
+ils figurent sous le diagramme dans la liste **Sans dates**, avec une fin avant le début avec la mention **vérifier les
+dates** ; avec seulement un début, une barre ouverte va jusqu’à aujourd’hui. Si un enregistrement manque complètement,
+vérifiez dans l’éditeur les **filtres** du rapport (p. ex. « Début n’est pas vide ») et vos droits sur les lignes. Si une
+barre est hors de la période parce que vous avez choisi un début plus tardif avec **À partir du**, **Toute la période**
+le réinitialise. La tuile du tableau de bord ne montre que les dix premières lignes et le nombre sans dates ; **Tout
+afficher** montre le reste. Voir [Manuel d’utilisation 4.9](USER_GUIDE.fr.md#49-rapports).
 
 ## Champs et fichiers
 

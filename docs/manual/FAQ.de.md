@@ -36,6 +36,7 @@
    - [In einer Liste fehlen die Häkchen zum Auswählen.](#in-einer-liste-fehlen-die-häkchen-zum-auswählen)
    - [Wann und von wem wurde ein Datensatz angelegt?](#wann-und-von-wem-wurde-ein-datensatz-angelegt)
    - [Wie mache ich eine einzelne Änderung rückgängig?](#wie-mache-ich-eine-einzelne-änderung-rückgängig)
+   - [Im Zeitstrahl einer Auswertung fehlen Datensätze.](#im-zeitstrahl-einer-auswertung-fehlen-datensätze)
 - [Felder und Dateien](#felder-und-dateien)
    - [Ich kann eine Spalte nicht auf einen anderen Typ umstellen.](#ich-kann-eine-spalte-nicht-auf-einen-anderen-typ-umstellen)
    - [Eine Datei lässt sich nicht hochladen.](#eine-datei-lässt-sich-nicht-hochladen)
@@ -260,6 +261,16 @@ wurden, sind nicht angehakt – setzen Sie das Häkchen, wenn Sie sie trotzdem z
 der Eintrag kein Ändern (z. B. „angelegt“), alle Felder stehen schon auf dem alten Wert oder Ihnen fehlt das Recht
 zum Bearbeiten. Ganze Sammeländerungen nehmen Sie über „Letzte Sammeländerungen“ zurück. Siehe
 [Anwenderhandbuch 4.1](USER_GUIDE.de.md#41-die-tabellenansicht).
+
+### Im Zeitstrahl einer Auswertung fehlen Datensätze.
+
+Der Zeitstrahl zeigt alle Datensätze der Liste, auch solche mit Lücken: Ohne Beginn und Ende stehen sie unter dem
+Diagramm in der Liste **Ohne Termine**, mit einem Ende vor dem Beginn dort mit dem Hinweis **Termine prüfen**; nur mit
+einem Beginn erscheint ein offener Balken bis heute. Fehlt ein Datensatz ganz, prüfen Sie im Editor die **Filter** der
+Auswertung (z. B. „Start ist nicht leer“) und Ihre Zeilenrechte. Liegt ein Balken ausserhalb des Ausschnitts, weil Sie
+mit **Ab** einen späteren Beginn gewählt haben, setzt **Ganzer Zeitraum** ihn zurück. Die Kachel auf dem Dashboard zeigt
+nur die ersten zehn Zeilen und die Anzahl ohne Termine; den Rest zeigt **Alle anzeigen**. Siehe [Anwenderhandbuch
+4.9](USER_GUIDE.de.md#49-auswertungen).
 
 ## Felder und Dateien
 

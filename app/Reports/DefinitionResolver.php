@@ -133,6 +133,7 @@ final class DefinitionResolver
         $this->checkFilters($definition, $fields);
         $this->checkSort($definition, $fields);
         $this->checkVisual($definition);
+        $this->checkGantt($definition, $fields);
 
         if ($this->errors !== []) {
             throw new InvalidReportException(array_values(array_unique($this->errors)));
@@ -737,10 +738,68 @@ final class DefinitionResolver
             in_array($type, ['bar', 'line'], true) && ($definition->groups === [] || $definition->measures === []) => 'chart',
             $type === 'pie' && ($definition->measures === [] || $definition->columns !== [] || count($definition->groups) !== 1) => 'pie',
             $type === 'kpi' && ($definition->groups !== [] || $definition->columns !== [] || count($definition->measures) !== 1) => 'kpi',
+            $type === 'gantt' && ($definition->isGrouped() || $definition->columns !== []) => 'gantt',
             default => null,
         };
 
         return $reason === null ? null : __('reports.visual_reasons.'.$reason);
+    }
+
+    /**
+     * Zeitstrahl (B-244): Beginn und Ende sind Pflicht; Beginn, Ende und Marke sind Datumsfelder ohne Stufe, die Farbe
+     * kommt aus einem Auswahl-, Zahl-, Ja/Nein- oder Textfeld und je Wert aus der Palette.
+     *
+     * @param  array<string, ResolvedField>  $fields
+     */
+    private function checkGantt(ReportDefinition $definition, array $fields): void
+    {
+        $gantt = $definition->gantt();
+
+        if ($gantt === null || $definition->isGrouped()) {
+            return;
+        }
+
+        foreach (['start', 'end'] as $role) {
+            if ($gantt[$role] === null) {
+                $this->error('gantt_missing', ['role' => __('reports.gantt.roles.'.$role)]);
+            }
+        }
+
+        foreach (ReportDefinition::GANTT_ROLES as $role) {
+            $key = $gantt[$role];
+
+            if ($key === null) {
+                continue;
+            }
+
+            $field = $fields[$key] ?? null;
+
+            if ($field === null) {
+                $this->error('gantt_field', ['role' => __('reports.gantt.roles.'.$role), 'key' => $key]);
+
+                continue;
+            }
+
+            $fits = $role === 'color'
+                ? in_array(self::kind($field), ['text', 'number', 'boolean'], true)
+                : $field->bucket === null && $field->isTemporal();
+
+            if (! $fits) {
+                $this->error($role === 'color' ? 'gantt_color_field' : 'gantt_date_field', ['label' => $field->label, 'role' => __('reports.gantt.roles.'.$role)]);
+            }
+        }
+
+        foreach ($gantt['compact'] as $key) {
+            if (! in_array($key, $definition->shownKeys(), true)) {
+                $this->error('gantt_compact', ['key' => $key]);
+            }
+        }
+
+        foreach ($gantt['colors'] as $color) {
+            if (! in_array($color, ChartData::PALETTE, true)) {
+                $this->error('gantt_palette', ['color' => $color]);
+            }
+        }
     }
 
     /** Art des Feldes für Filter: text, number, date, boolean, relation, person. */

@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -1926,3 +1926,35 @@ durch Nr. n“ markiert.
     Migration 141, Plugin-API unverändert 1.19. Offen: eine Liste der Kind-Werte in einer Zelle (B-239,
     EdElling/SAFT-XT-planung#213), ein Schritt Testdaten (B-241, #215) und der Inhalt der Vorlage vom
     Vorlagen-Assistenten (B-245, #219).
+
+72. **Zeitstrahl (Gantt) als eigene Darstellung in HTML/CSS, nur für Listen; Zeilen einer Liste verlinken auf ihren
+    Datensatz** (10.12.2026, B-244, EdElling/SAFT-XT-planung#218).
+    1. **Darstellung:** `gantt` in `ReportDefinition::VISUALS`. Die Lage der Balken (Anfang und Breite in % des
+       Ausschnitts, Teilstriche, Wochenenden, heute) rechnet `GanttData` in PHP, das Blade zeichnet nur; hell, dunkel und
+       Drucken über CSS. Keine neue npm- oder Composer-Abhängigkeit, kein Chart.js.
+    2. **Definition:** in `visual` die Feldschlüssel `start`, `end` (Pflicht), `marker`, `color`, dazu `colors`
+       (Wert → Farbe aus `ChartData::PALETTE`, die dafür Dunkelrot `#991b1b` als elfte Farbe bekommt), `scale`
+       (`week`, `month`, `quarter`) und `compact` (Spalten der Dashboard-Karte, leer = die erste). Die Felder müssen keine
+       angezeigten Spalten sein; sie stehen in `fields`, nicht in `show`. `ReportQuery` liest sie zusätzlich, `ReportResult`
+       legt sie in die Zeilen, aber nicht in die Spalten: Tabelle und Export bleiben die Liste.
+    3. **Prüfung:** `visualReason()` lässt `gantt` nur für Listen zu (ohne Gruppen, Werte und Kreuztabelle);
+       `checkGantt()` verlangt Beginn und Ende, Datumsfelder ohne Stufe für Beginn, Ende und Marke, für die Farbe ein
+       Auswahl-, Zahl-, Ja/Nein- oder Textfeld, Farben aus der Palette und `compact` aus den angezeigten Spalten.
+    4. **Lücken:** ohne Beginn und Ende sowie Ende vor Beginn in die Liste unter dem Diagramm („Termine prüfen“); nur
+       Beginn ergibt einen offenen Balken bis heute (liegt der Beginn nach heute, bis zum Ende des Ausschnitts), nur Ende
+       eine Marke. Endet ein Balken nach der Marke, ist er überfällig. Datum/Zeit wird tageweise gezeigt.
+    5. **Ansicht:** Raster und Beginn umschaltbar (`ViewReport::$ganttScale`/`$ganttFrom`, in der Adresse als `scale`
+       und `from`); die Dashboard-Karte ist kompakt (gewählte Spalten, Balken, keine Schalter, voll breit). Grenze bleibt
+       `reports.max_rows`.
+    6. **Link auf den Datensatz:** Die Abfrage einer Liste liest `t0.id`; `ReportResult::$recordIds` hält die ID je Zeile
+       getrennt von den Zeilen, damit Export und Assistenten sie nicht bekommen. `ReportPresenter` baut daraus den Link
+       über `DynamicDataPage::urlFor()` für Balken und Tabellenzeilen. Nicht bei gruppierten Tabellen, nicht bei
+       Grundtabellen aus einem Datenstand und nicht in der Vorschau des Editors.
+    7. Editor (`DesignerState::$gantt` mit Feldreferenzen, Leiste „Zeitstrahl“), Auswertungs-Assistent (`ProposalSchema`
+       `gantt`) und damit auch App gestalten; im App-Paket `saft-app/1` reist der Zeitstrahl unverändert, weil er auf
+       Feldschlüssel der Auswertung und nicht auf IDs verweist.
+    *Warum:* Chart.js aus Filament reicht nur JSON-Optionen durch; eine Zeitachse bräuchte einen Datums-Adapter (neue
+    Abhängigkeit) und JS-Callbacks, Farbe je Wert und Links wären umständlich, Mermaid ist zu wenig steuerbar. Eine
+    Rechnung in PHP lässt sich ohne Browser testen. Die ID getrennt von den Zeilen, weil Zeilen an Export und KI gehen.
+    *Folge:* Neue Klasse `GanttData`, keine Migration, Plugin-API unverändert 1.19. Später bei Bedarf: Bahnen, Feiertage
+    aus einer Tabelle, Beginn plus Dauer, Export als PDF oder Bild.

@@ -22,6 +22,7 @@ use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Url;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Ergebnis einer gespeicherten Auswertung, ausgeführt mit den Datenrechten der Person. */
@@ -32,6 +33,14 @@ class ViewReport extends Page
     protected static string $resource = ReportResource::class;
 
     protected string $view = 'filament.reports.view';
+
+    /** Zeitstrahl (B-244): Raster der Ansicht (week, month, quarter), sonst die Vorgabe der Auswertung. */
+    #[Url(as: 'scale')]
+    public ?string $ganttScale = null;
+
+    /** Zeitstrahl: anderer Beginn des Ausschnitts (Y-m-d). */
+    #[Url(as: 'from')]
+    public ?string $ganttFrom = null;
 
     public function mount(int|string $record): void
     {
@@ -111,9 +120,9 @@ class ViewReport extends Page
         $report = $this->getRecord();
         $user = auth()->user();
 
-        $view = app(ReportPresenter::class)->present($report, $user instanceof User ? $user : null);
+        $view = app(ReportPresenter::class)->present($report, $user instanceof User ? $user : null, ganttScale: $this->ganttScale, ganttFrom: $this->ganttFrom);
 
-        return [...$view, 'sentence' => $view['result'] !== null ? app(ReportDescriber::class)->describe($view['result']->report) : null];
+        return [...$view, 'ganttControls' => true, 'sentence' => $view['result'] !== null ? app(ReportDescriber::class)->describe($view['result']->report) : null];
     }
 
     protected function getHeaderActions(): array

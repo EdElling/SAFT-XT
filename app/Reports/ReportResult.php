@@ -16,15 +16,20 @@ use App\ExternalData\TableConnectorService;
  */
 final readonly class ReportResult
 {
+    /** Spalte der Datensatz-ID der Grundtabelle in der Abfrage einer Liste (Link, B-244); landet in recordIds, nicht in den Zeilen. */
+    public const string RECORD_KEY = '__record';
+
     /**
      * @param  list<ReportColumn>  $columns
      * @param  list<array<string, mixed>>  $rows
+     * @param  array<int, int|string>  $recordIds  Zeile => ID des Datensatzes der Grundtabelle (nur Listen ohne Datenstand)
      */
     public function __construct(
         public ResolvedReport $report,
         public array $columns,
         public array $rows,
         public bool $truncated,
+        public array $recordIds = [],
     ) {}
 
     /** @param  iterable<object|array<string, mixed>>  $records */
@@ -32,7 +37,13 @@ final readonly class ReportResult
     {
         $columns = self::columnsOf($report);
         $rows = [];
+        $recordIds = [];
         $displays = [];
+        // Felder nur für den Zeitstrahl (B-244): in den Zeilen, aber keine Spalten (Tabelle und Export bleiben gleich).
+        $extras = $report->definition->isGrouped() ? [] : array_map(
+            static fn (string $key): ReportColumn => new ReportColumn($key, $report->field($key)->label, ReportColumn::FIELD, $report->field($key)),
+            array_values(array_filter(array_diff($report->definition->ganttKeys(), $report->definition->shownKeys()), static fn (string $key): bool => isset($report->fields[$key]))),
+        );
 
         foreach ($records as $record) {
             $record = (array) $record;
@@ -56,6 +67,14 @@ final readonly class ReportResult
                 }
             }
 
+            foreach ($extras as $column) {
+                $row[$column->key] = self::normalize($record[$column->key] ?? null, $column);
+            }
+
+            if (isset($record[self::RECORD_KEY])) {
+                $recordIds[count($rows)] = $record[self::RECORD_KEY];
+            }
+
             $rows[] = $row;
         }
 
@@ -66,7 +85,8 @@ final readonly class ReportResult
             $columns,
         );
 
-        return new self($report, $columns, $truncated ? $rows : self::sortByPersonNames($report, $rows, $displays), $truncated);
+        // Listen werden nicht umsortiert (sortByPersonNames nur bei Gruppen), die Zuordnung Zeile => Datensatz bleibt gültig.
+        return new self($report, $columns, $truncated ? $rows : self::sortByPersonNames($report, $rows, $displays), $truncated, $recordIds);
     }
 
     /**
@@ -118,6 +138,16 @@ final readonly class ReportResult
         }
 
         return $rows;
+    }
+
+    /**
+     * Spalte zu einem Feld der Auswertung, auch wenn sie nicht angezeigt wird (Zeitstrahl, B-244).
+     */
+    public function fieldColumn(string $key): ?ReportColumn
+    {
+        return $this->column($key) ?? (isset($this->report->fields[$key])
+            ? new ReportColumn($key, $this->report->field($key)->label, ReportColumn::FIELD, $this->report->field($key))
+            : null);
     }
 
     public function column(string $key): ?ReportColumn

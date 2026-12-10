@@ -35,6 +35,18 @@
         .saft-designer .icon-btn:hover, .saft-designer .icon-btn:focus-visible { color: var(--primary-600); }
         .saft-designer .chip.problem { border-color: var(--danger-400, #f87171); }
         .saft-designer .visuals { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .75rem; }
+        .saft-designer .gantt-setup { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .5rem .75rem; margin-bottom: .75rem; padding: .6rem .75rem; border: 1px solid var(--gray-200); border-radius: .5rem; font-size: .85rem; }
+        .dark .saft-designer .gantt-setup { border-color: var(--gray-700); }
+        .saft-designer .gantt-setup label { display: flex; flex-direction: column; gap: .2rem; color: var(--gray-600); }
+        .dark .saft-designer .gantt-setup label { color: var(--gray-400); }
+        .saft-designer .gantt-setup select { border: 1px solid var(--gray-300); border-radius: .4rem; padding: .25rem 1.6rem .25rem .4rem; font-size: .85rem; background-color: transparent; color: inherit; }
+        .dark .saft-designer .gantt-setup select { border-color: var(--gray-600); }
+        .saft-designer .gantt-colors { grid-column: 1 / -1; display: flex; flex-direction: column; gap: .3rem; }
+        .saft-designer .gantt-colors .value { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+        .saft-designer .gantt-colors .value > span { min-width: 8rem; }
+        .saft-designer .swatch { width: 1.1rem; height: 1.1rem; border-radius: .25rem; border: 2px solid transparent; cursor: pointer; padding: 0; }
+        .saft-designer .swatch[aria-pressed="true"] { border-color: var(--gray-950); box-shadow: 0 0 0 1px var(--color-white, #fff) inset; }
+        .dark .saft-designer .swatch[aria-pressed="true"] { border-color: var(--gray-50); box-shadow: 0 0 0 1px var(--gray-900) inset; }
         .saft-designer .sentence { font-style: italic; color: var(--gray-600); margin: .25rem 0 .75rem; }
         .dark .saft-designer .sentence { color: var(--gray-400); }
         .saft-designer .hint { color: var(--gray-500); font-size: .875rem; padding: 2rem 0; text-align: center; }
@@ -266,6 +278,59 @@
                     </x-filament::button>
                 @endforeach
             </div>
+
+            @if ($state['visual'] === 'gantt')
+                {{-- Zeitstrahl (B-244): Felder für Beginn, Ende, Marke und Farbe; Farbe je Wert aus der Palette; Raster als Vorgabe. --}}
+                <div class="gantt-setup" role="group" aria-label="{{ __('reports.visuals.gantt') }}" data-gantt-setup>
+                    @foreach (['start' => 'date', 'end' => 'date', 'marker' => 'date', 'color' => 'color'] as $role => $fieldKind)
+                        <label>
+                            {{ __('reports.gantt.roles.' . $role) }}@if (in_array($role, ['start', 'end'], true)) *@endif
+                            <select wire:change="setGanttField('{{ $role }}', $event.target.value)" data-gantt-field="{{ $role }}">
+                                <option value="">{{ in_array($role, ['start', 'end'], true) ? __('reports.gantt.choose') : __('reports.gantt.none') }}</option>
+                                @foreach ($ganttFields[$fieldKind] as $ref => $fieldLabel)
+                                    <option value="{{ $ref }}" @selected($ganttState[$role] === $ref)>{{ $fieldLabel }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                    @endforeach
+                    <label>
+                        {{ __('reports.gantt.default_scale') }}
+                        <select wire:change="setGanttScale($event.target.value)" data-gantt-default-scale>
+                            @foreach (\App\Reports\ReportDefinition::GANTT_SCALES as $scaleOption)
+                                <option value="{{ $scaleOption }}" @selected($ganttState['scale'] === $scaleOption)>{{ __('reports.gantt.scales.' . $scaleOption) }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    @php($listRefs = array_values(array_filter(array_map(fn (array $row): ?string => is_string($row['ref'] ?? null) ? $row['ref'] : null, $state['rows']))))
+                    @if ($listRefs !== [])
+                        <fieldset class="gantt-colors" data-gantt-compact>
+                            <legend style="color: var(--gray-600)">{{ __('reports.gantt.compact_columns') }} <span style="opacity: .75">({{ __('reports.gantt.compact_hint') }})</span></legend>
+                            <div class="value">
+                                @foreach ($listRefs as $listRef)
+                                    <label style="flex-direction: row; align-items: center; gap: .3rem; color: inherit">
+                                        <input type="checkbox" @checked(in_array($listRef, $ganttState['compact'], true)) wire:click="toggleGanttCompact(@js($listRef))" data-gantt-compact-ref="{{ $listRef }}">
+                                        {{ $labels[$listRef] ?? $listRef }}
+                                    </label>
+                                @endforeach
+                            </div>
+                        </fieldset>
+                    @endif
+                    @if ($ganttState['color'] !== null && ($gantt ?? null) !== null && $gantt['legend'] !== [])
+                        <div class="gantt-colors" data-gantt-colors>
+                            @foreach ($gantt['legend'] as $entry)
+                                <div class="value" data-gantt-color-value="{{ $entry['value'] }}">
+                                    <span>{{ $entry['label'] }}</span>
+                                    @foreach (\App\Reports\ChartData::PALETTE as $paletteColor)
+                                        <button type="button" class="swatch" style="background: {{ $paletteColor }}" aria-pressed="{{ $entry['color'] === $paletteColor ? 'true' : 'false' }}"
+                                            aria-label="{{ $entry['label'] }}: {{ $paletteColor }}" title="{{ $paletteColor }}"
+                                            wire:click="setGanttColor(@js($entry['value']), '{{ $paletteColor }}')" data-swatch="{{ $paletteColor }}"></button>
+                                    @endforeach
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            @endif
 
             @if ($sentence)
                 <p class="sentence" data-report-sentence>{{ $sentence }}</p>

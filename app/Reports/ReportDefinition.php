@@ -14,6 +14,9 @@ namespace App\Reports;
  * - groups / columns: Schlüssel der Gruppenfelder bzw. der Spalten einer Kreuztabelle
  * - measures: Werte (Aggregat über ein Feld oder Anzahl)
  * - filters, sort, limit, visual
+ * - visual: {type} – beim Zeitstrahl (gantt, nur Listen, B-244) dazu die Schlüssel der Felder start, end, marker und color
+ *   (sie müssen keine angezeigten Spalten sein), colors (Wert → Farbe aus ChartData::PALETTE), scale (Vorgabe des Rasters) und
+ *   compact (angezeigte Spalten der Dashboard-Karte; leer = die erste)
  *
  * Ohne Gruppen und Werte ist es eine Liste (ein Datensatz je Zeile); show nennt deren Spalten
  * (fehlt es, alle Felder – Felder nur für Filter lassen sich so ausblenden).
@@ -31,7 +34,13 @@ final readonly class ReportDefinition
     /** Kennzahl aus Werten: Formel über die anderen Werte derselben Zeile (nach dem Zusammenfassen). */
     public const string CALC = 'calc';
 
-    public const array VISUALS = ['table', 'crosstab', 'bar', 'line', 'pie', 'kpi'];
+    public const array VISUALS = ['table', 'crosstab', 'bar', 'line', 'pie', 'kpi', 'gantt'];
+
+    /** Raster der Zeitachse eines Zeitstrahls (B-244). */
+    public const array GANTT_SCALES = ['week', 'month', 'quarter'];
+
+    /** Rollen der Felder eines Zeitstrahls in visual: Beginn, Ende, Marke (Raute), Farbe. */
+    public const array GANTT_ROLES = ['start', 'end', 'marker', 'color'];
 
     /**
      * @param  list<array{key: string, path: list<int>, field: int, bucket: string|null, label: string|null, system?: string}>  $fields
@@ -158,6 +167,49 @@ final readonly class ReportDefinition
     public function isGrouped(): bool
     {
         return $this->groups !== [] || $this->measures !== [];
+    }
+
+    /**
+     * Einstellungen eines Zeitstrahls (B-244) in fester Form, sonst null.
+     *
+     * @return array{start: string|null, end: string|null, marker: string|null, color: string|null, colors: array<string, string>, scale: string, compact: list<string>}|null
+     */
+    public function gantt(): ?array
+    {
+        if (($this->visual['type'] ?? null) !== 'gantt') {
+            return null;
+        }
+
+        $key = fn (string $role): ?string => is_string($this->visual[$role] ?? null) && $this->visual[$role] !== '' ? $this->visual[$role] : null;
+        $colors = [];
+
+        foreach (is_array($this->visual['colors'] ?? null) ? $this->visual['colors'] : [] as $value => $color) {
+            if (is_string($color)) {
+                $colors[(string) $value] = $color;
+            }
+        }
+
+        return [
+            'start' => $key('start'),
+            'end' => $key('end'),
+            'marker' => $key('marker'),
+            'color' => $key('color'),
+            'colors' => $colors,
+            'scale' => in_array($this->visual['scale'] ?? null, self::GANTT_SCALES, true) ? $this->visual['scale'] : 'month',
+            'compact' => array_values(array_unique(array_map('strval', array_filter(is_array($this->visual['compact'] ?? null) ? $this->visual['compact'] : [], 'is_string')))),
+        ];
+    }
+
+    /**
+     * Felder, die der Zeitstrahl zusätzlich zu den angezeigten Spalten braucht.
+     *
+     * @return list<string>
+     */
+    public function ganttKeys(): array
+    {
+        $gantt = $this->gantt();
+
+        return $gantt === null ? [] : array_values(array_unique(array_filter([$gantt['start'], $gantt['end'], $gantt['marker'], $gantt['color']])));
     }
 
     /** @return array{key: string, path: list<int>, field: int, bucket: string|null, label: string|null, system?: string}|null */

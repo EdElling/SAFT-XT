@@ -203,7 +203,7 @@ l’administration l’a désactivée. Ne la cochez pas sur des appareils d’au
 | Mes connexions | Vos dernières connexions et déconnexions | tous |
 | Mes dernières modifications | Ce que vous avez modifié récemment | tous |
 | Modifications de mon compte | Ce que d’autres ont modifié dans votre compte, p. ex. vos rôles | tous |
-| Rapports | une tuile par rapport épinglé (voir [4.9](#49-rapports)) ; graphiques et indicateurs d’abord en demi-largeur, tableaux en pleine largeur | tous ceux qui ont le droit « Rapports : afficher » |
+| Rapports | une tuile par rapport épinglé (voir [4.9](#49-rapports)) ; graphiques et indicateurs d’abord en demi-largeur, tableaux et frises chronologiques en pleine largeur | tous ceux qui ont le droit « Rapports : afficher » |
 | Activité de connexion | Connexions des 7 derniers jours, échecs, utilisateurs connectés | admins |
 | Aperçu des utilisateurs | utilisateurs actifs, inactifs, sans rôle, avec SSO | admins |
 | État des fournisseurs d’identité | état des connexions d’authentification unique, certificats arrivant à échéance | admins |
@@ -575,7 +575,7 @@ un modèle vide, le remplir en dehors de SAFT et le réimporter. Le bouton appar
 
 **Rapports** dans le menu principal résume les données des tables du Concepteur de tables et des tables liées (via
 leur [instantané](ADMIN_GUIDE.fr.md#états-des-données-pour-les-rapports)) – sous forme de liste, de tableau, de tableau croisé, de
-diagramme à barres, linéaire ou circulaire, ou d’indicateur unique. Les droits nécessaires sont **Rapports : afficher**
+diagramme à barres, linéaire ou circulaire, d’indicateur unique ou de frise chronologique (Gantt). Les droits nécessaires sont **Rapports : afficher**
 (consulter) ou **créer** (créer ses propres rapports).
 
 **L’éditeur** (création ou modification) fonctionne comme un tableau croisé dynamique :
@@ -588,7 +588,7 @@ diagramme à barres, linéaire ou circulaire, ou d’indicateur unique. Les droi
 | À droite : Valeurs | Calculs : somme, moyenne, minimum, maximum (nombres), nombre, nombre distinct ; « Nombre d’enregistrements » sans champ ; **＋ Valeur calculée** avec sa propre formule et **＋ Indicateur à partir des valeurs** (voir ci-dessous). |
 | À droite : Filtres | Condition et valeur dans une boîte de dialogue, selon le type de champ ; pour les dates aussi des périodes à partir du jour de l’exécution : « aujourd’hui », « jusqu’à aujourd’hui », « à partir d’aujourd’hui », « cette semaine / la semaine dernière / la semaine prochaine » (lundi à dimanche), « ce mois-ci / le mois dernier / le mois prochain », « cette année / l’année dernière / l’année prochaine », « les N derniers jours », « N prochains jours ». Un rapport enregistré « jusqu’à aujourd’hui » montre demain aussi les dates de demain. |
 | À droite : Tri | un ou plusieurs **niveaux de tri**, p. ex. « statut, puis priorité décroissante, puis début » : **＋ Ajouter un niveau de tri** choisit une colonne du rapport, à côté le sens (croissant ou décroissant) ; l’ordre des niveaux se modifie avec la poignée, ✕ retire un niveau. Sans niveau, l’ordre par défaut s’applique (regroupé selon les lignes, une liste dans l’ordre de saisie). Si un champ est retiré ou déplacé dans les lignes ou les valeurs, le tri est supprimé. |
-| Au centre : Aperçu | recalcule après chaque modification (au plus 100 lignes). Au-dessus, l’affichage (tableau, tableau croisé, barres, lignes, secteurs, indicateur) ; ceux qui ne conviennent pas sont bloqués, l’info-bulle en donne la raison. Un clic sur un en-tête de colonne trie selon cette colonne (croissant, décroissant, aucun) ; Maj+clic l’ajoute comme niveau de tri supplémentaire. Avec plusieurs niveaux, leur numéro figure à côté de la flèche. |
+| Au centre : Aperçu | recalcule après chaque modification (au plus 100 lignes). Au-dessus, l’affichage (tableau, tableau croisé, barres, lignes, secteurs, indicateur, frise chronologique) ; ceux qui ne conviennent pas sont bloqués, l’info-bulle en donne la raison. Un clic sur un en-tête de colonne trie selon cette colonne (croissant, décroissant, aucun) ; Maj+clic l’ajoute comme niveau de tri supplémentaire. Avec plusieurs niveaux, leur numéro figure à côté de la flèche. |
 
 **Créé et modifié :** à la fin de la liste des champs de chaque table se trouvent **Créé le**, **Modifié le**,
 **Créé par** et **Modifié par** (pas pour les tables connectées ni pour les tables d’autres apps). Les deux dates se
@@ -692,19 +692,44 @@ n’apparaissent pas dans votre liste ; un appel direct indique la table manquan
 **Dans le menu :** les rapports partagés peuvent être placés dans un groupe de menu comme entrée de type **Rapport**
 (voir [Guide d’administration, chapitre 3](ADMIN_GUIDE.fr.md#3-menus)).
 
+**Frise chronologique (Gantt) :** une **liste** (sans valeurs ni colonnes de tableau croisé) peut s’afficher comme frise
+chronologique, p. ex. projets, cours ou prêts : une barre horizontale par enregistrement, à gauche les colonnes de la
+liste dans leur ordre de tri, à droite l’axe du temps. Choisissez **Frise chronologique (Gantt)** au-dessus de l’aperçu ;
+la barre **Frise chronologique** en dessous reçoit les champs, qui ne doivent pas forcément être des colonnes de la liste :
+
+| Réglage | Signification |
+|---|---|
+| Début, Fin | deux champs de date (date ou date/heure, affichés par jour) ; obligatoires. Au changement, les deux premiers champs de date de la liste sont présélectionnés. |
+| Repère | facultatif, un troisième champ de date affiché en losange, p. ex. une échéance. Si la barre se termine après lui, elle est **en retard** et entourée de rouge. |
+| Couleur selon | facultatif, un champ de sélection, de nombre, oui/non ou de texte. Vous choisissez une couleur de la palette par valeur ; les valeurs sans choix reçoivent la prochaine couleur libre. La légende figure sous le diagramme. Sans champ de couleur, toutes les barres ont une couleur. |
+| Échelle (par défaut) | semaine, mois ou trimestre. |
+| Colonnes sur le tableau de bord | les colonnes de la liste que la tuile du tableau de bord montre à côté des barres ; sans choix : la première. |
+
+La période va automatiquement de la date la plus ancienne à la plus récente ; une ligne rouge marque **aujourd’hui** et
+l’échelle hebdomadaire grise les week-ends. Sur la page de résultat, vous changez l’**Échelle** et choisissez un autre
+début avec **À partir du** (**Toute la période** le réinitialise) ; les deux restent dans l’adresse de la page. Lacunes
+dans les données : un enregistrement avec seulement un début a une barre ouverte jusqu’à aujourd’hui ; avec seulement
+une fin, un repère s’y trouve. Les enregistrements sans début ni fin figurent sous le diagramme dans la liste **Sans
+dates**, ceux dont la fin précède le début avec la mention **vérifier les dates**. Un clic sur une barre ouvre
+l’enregistrement. L’impression passe par le navigateur ; Excel et CSV contiennent les colonnes de la liste.
+
+**Vers l’enregistrement :** dans une liste, un clic sur une ligne (ou sur le lien de la première colonne) ouvre
+l’enregistrement de la table de base – sur la page de résultat et dans la tuile, pas dans l’aperçu de l’éditeur. Les
+tableaux groupés et les rapports sur des tables liées n’ont pas ce lien.
+
 **Exporter :** sur la page de résultat, sous **Exporter**, en Excel ou CSV – tel que la page affiche le rapport
 (liste, tableau groupé ou tableau croisé), sans la limite de l’aperçu. Dans Excel, les nombres et les dates restent des
 nombres et des dates ; le CSV utilise les séparateurs et le signe décimal de la langue. Chaque export figure dans le
 journal des modifications.
 
 **Sur mon tableau de bord :** épingle le rapport comme **tuile propre** sur votre tableau de bord personnel (graphiques
-et indicateurs en entier, tableaux avec les dix premières lignes). Les graphiques et indicateurs se placent d’abord
-dans l’une des deux colonnes, les tableaux sur toute la largeur ; avec « Personnaliser le tableau de bord », vous
+et indicateurs en entier, tableaux et frises chronologiques avec les dix premières lignes). Les graphiques et indicateurs se placent d’abord
+dans l’une des deux colonnes, les tableaux et frises chronologiques sur toute la largeur ; avec « Personnaliser le tableau de bord », vous
 déplacez une tuile dans la zone large ou en sens inverse (voir [chapitre 3](#3-interface-et-tableau-de-bord)). Le même
 bouton la retire. Vos droits sur les données s’appliquent là aussi.
 
-**Liste des rapports :** la colonne **Affichage** montre tableau, tableau croisé, barres, lignes, secteurs ou
-indicateur avec une icône. La recherche trouve les noms et les descriptions ; des filtres restreignent par
+**Liste des rapports :** la colonne **Affichage** montre tableau, tableau croisé, barres, lignes, secteurs,
+indicateur ou frise chronologique avec une icône. La recherche trouve les noms et les descriptions ; des filtres restreignent par
 **Affichage**, **Table de base**, **Créé par**, **Partagé** et **Modifié** (du–au), **Seulement les miens** montre vos
 propres rapports.
 

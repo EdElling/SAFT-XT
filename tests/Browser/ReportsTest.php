@@ -385,6 +385,106 @@ class ReportsTest extends DuskTestCase
         });
     }
 
+    /** Tabelle mit Terminen für den Zeitstrahl (B-244). */
+    private function projects(): int
+    {
+        app(DynamicSchemaService::class)->createTable(['name' => 'projekte', 'label' => 'Projekte'], [
+            ['name' => 'titel', 'label' => 'Titel', 'type' => 'string'],
+            ['name' => 'start', 'label' => 'Start', 'type' => 'date'],
+            ['name' => 'ende', 'label' => 'Ende', 'type' => 'date'],
+            ['name' => 'stufe', 'label' => 'Stufe', 'type' => 'select', 'options' => ['options' => [['value' => 'hoch', 'label' => 'Hoch'], ['value' => 'tief', 'label' => 'Tief']]]],
+        ]);
+
+        foreach ([['Alpha', '2026-01-05', '2026-03-20', 'hoch'], ['Beta', '2026-02-01', '2026-06-30', 'tief'], ['Gamma', null, null, null]] as [$titel, $start, $ende, $stufe]) {
+            DynamicRecord::forTableName('projekte')->create(['titel' => $titel, 'start' => $start, 'ende' => $ende, 'stufe' => $stufe]);
+        }
+
+        return (int) CustomTable::query()->where('name', 'projekte')->value('id');
+    }
+
+    /** RPT-27: Zeitstrahl (Gantt) im Editor einrichten, ansehen, Raster umschalten, Balken öffnet den Datensatz (B-244). */
+    public function test_timeline_is_set_up_in_the_editor_and_bars_open_their_record(): void
+    {
+        $table = $this->projects();
+        $ref = fn (string $field): string => ':'.$this->fieldIdOf('projekte', $field);
+
+        $this->browse(function (Browser $browser) use ($table, $ref): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/reports/create')
+                ->waitFor('[data-report-designer]', 15)
+                ->click('[data-base-picker] > button')
+                ->waitFor('[data-base-option="'.$table.'"]', 5)
+                ->click('[data-base-option="'.$table.'"]')
+                ->waitFor('[data-zone="catalog"]', 15);
+
+            foreach (['titel', 'start', 'ende'] as $field) {
+                $browser->click("[data-zone=\"catalog\"] [data-ref=\"{$ref($field)}\"] button")->pause(400);
+                $this->clickVisibleButton($browser, 'Spalten der Liste')->pause(600);
+            }
+
+            // Beginn und Ende sind vorbelegt; Farbe nach Stufe, Hoch rot.
+            $browser->waitFor('[data-report-table]', 15)
+                ->click('[data-visual="gantt"]')
+                ->waitFor('[data-gantt-setup]', 15)
+                ->waitFor('[data-report-gantt] [data-gantt-bar]', 15)
+                ->assertSelected('[data-gantt-field="start"]', $ref('start'))
+                ->assertSelected('[data-gantt-field="end"]', $ref('ende'))
+                ->select('[data-gantt-field="color"]', $ref('stufe'))
+                ->waitFor('[data-gantt-color-value="hoch"]', 15)
+                ->click('[data-gantt-color-value="hoch"] [data-swatch="#dc2626"]')
+                ->waitFor('[data-gantt-color-value="hoch"] [data-swatch="#dc2626"][aria-pressed="true"]', 15)
+                ->assertSeeIn('[data-gantt-undated]', 'Gamma')
+                // In der Vorschau keine Links.
+                ->assertMissing('[data-report-gantt] a[data-gantt-bar]');
+
+            $browser->type('input[id="form.name"]', 'Projekte im Zeitstrahl');
+            $browser->script('window.scrollTo(0, 0);');
+            $this->clickVisibleButton($browser->pause(300), 'Speichern')
+                ->waitFor('[data-report-gantt][data-gantt-scale="month"]', 15)
+                ->assertPathBeginsWith('/admin/reports/')
+                ->assertSeeIn('[data-gantt-legend]', 'Hoch')
+                ->assertPresent('[data-gantt-today], [data-gantt-axis]');
+
+            // Raster Woche: Wochenenden schattiert, Raster in der Adresse.
+            $browser->click('[data-gantt-scale-option="week"]')
+                ->waitFor('[data-report-gantt][data-gantt-scale="week"]', 15)
+                ->assertPresent('[data-report-gantt] .weekend')
+                ->assertQueryStringHas('scale', 'week');
+
+            // Klick auf den Balken öffnet den Datensatz in der Datenansicht.
+            $browser->click('[data-gantt-row] a[data-gantt-bar]')
+                ->waitUsing(15, 200, fn (): bool => str_contains((string) $browser->driver->getCurrentURL(), '/admin/data/projekte'))
+                ->assertQueryStringHas('sel');
+        });
+
+        $visual = Report::query()->where('name', 'Projekte im Zeitstrahl')->sole()->definition['visual'];
+        $this->assertSame(['gantt', ['hoch' => '#dc2626']], [$visual['type'], $visual['colors']]);
+    }
+
+    /** RPT-28: Zeilen einer Liste öffnen ihren Datensatz (B-244). */
+    public function test_list_rows_open_their_record(): void
+    {
+        $table = $this->projects();
+        $report = Report::create([
+            'name' => 'Projektliste',
+            'owner_id' => 1,
+            'definition' => [
+                'base' => $table,
+                'fields' => [['key' => 't', 'path' => [], 'field' => $this->fieldIdOf('projekte', 'titel')], ['key' => 's', 'path' => [], 'field' => $this->fieldIdOf('projekte', 'start')]],
+                'show' => ['t', 's'],
+                'visual' => ['type' => 'table'],
+            ],
+        ]);
+
+        $this->browse(function (Browser $browser) use ($report): void {
+            $this->login($browser, self::ADMIN)->visit("/admin/reports/{$report->id}")
+                ->waitFor('[data-report-table] tr[data-record-link]', 15)
+                // Klick in die zweite Zelle der Zeile „Beta“.
+                ->click('[data-report-table] tbody tr:nth-child(2) td:nth-child(2)')
+                ->waitUsing(15, 200, fn (): bool => str_contains((string) $browser->driver->getCurrentURL(), '/admin/data/projekte'))
+                ->assertQueryStringHas('sel');
+        });
+    }
+
     private function fieldIdOf(string $table, string $field): int
     {
         return (int) CustomTable::query()->where('name', $table)->sole()->fields()->where('name', $field)->value('id');

@@ -27,6 +27,7 @@ use App\Models\RowRestriction;
 use App\Models\ScheduledTask;
 use App\Models\User;
 use App\Navigation\SystemMenus;
+use App\Reports\DefinitionResolver;
 use Illuminate\Support\Str;
 use Tests\Feature\DynamicData\DynamicDataTestCase;
 
@@ -259,6 +260,33 @@ class AppInstallerTest extends DynamicDataTestCase
         $this->assertSame("status <> 'entwurf'", $installed->fields->firstWhere('name', 'beleg')->optionsArray()[NumberCondition::OPTION]);
         $this->assertNull(DynamicRecord::forTable($installed)->create(['nummer' => 'x', 'status' => 'entwurf'])->beleg);
         $this->assertSame('B-001', DynamicRecord::forTable($installed)->create(['nummer' => 'y', 'status' => 'definitiv'])->beleg);
+    }
+
+    public function test_timeline_report_travels_with_its_settings_b244(): void
+    {
+        $orders = CustomTable::query()->where('name', 'vk_bestellungen')->sole();
+        $this->service()->addField($orders, ['name' => 'beginn', 'label' => 'Beginn', 'type' => 'date']);
+        $this->service()->addField($orders->refresh(), ['name' => 'ende', 'label' => 'Ende', 'type' => 'date']);
+        $visual = ['type' => 'gantt', 'start' => 'f2', 'end' => 'f3', 'color' => 'f4', 'colors' => ['2' => '#991b1b'], 'scale' => 'week'];
+        Report::query()->create(['name' => 'Zeitstrahl', 'owner_id' => $this->admin->id, 'is_shared' => true, 'definition' => [
+            'base' => $orders->id,
+            'fields' => [
+                ['key' => 'f1', 'path' => [], 'field' => $this->fieldId('vk_bestellungen', 'nummer')],
+                ['key' => 'f2', 'path' => [], 'field' => $this->fieldId('vk_bestellungen', 'beginn')],
+                ['key' => 'f3', 'path' => [], 'field' => $this->fieldId('vk_bestellungen', 'ende')],
+                ['key' => 'f4', 'path' => [], 'field' => $this->fieldId('vk_bestellungen', 'menge')],
+            ],
+            'show' => ['f1'],
+            'visual' => $visual,
+        ]]);
+
+        $copy = $this->installer()->install($this->definition(), ['name' => 'Verkauf 2', 'prefix' => 'vk2'], $this->admin);
+
+        // Der Zeitstrahl verweist auf Feldschlüssel der Auswertung, nicht auf IDs: er reist unverändert.
+        $report = Report::query()->where('app_id', $copy->id)->where('name', 'Zeitstrahl')->sole();
+        $this->assertSame($visual, $report->definition['visual']);
+        $this->assertSame($this->fieldId('vk2_bestellungen', 'beginn'), (int) $report->definition['fields'][1]['field']);
+        $this->assertSame('vk2_bestellungen', app(DefinitionResolver::class)->resolve($report->definitionObject())->field('f2')->table->name);
     }
 
     public function test_installs_a_copy_with_renamed_tables_and_new_keys(): void

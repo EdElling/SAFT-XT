@@ -69,6 +69,18 @@ final class ReportQuery
                 $query->addSelect($this->select($query, $this->expression($query, $report->field($key), $dialect), $key));
                 $this->selectDisplay($query, $report->field($key), false);
             }
+
+            // Zeitstrahl (B-244): Beginn, Ende, Marke und Farbe auch, wenn sie keine angezeigten Spalten sind.
+            foreach (array_diff($definition->ganttKeys(), $definition->shownKeys()) as $key) {
+                if (isset($report->fields[$key])) {
+                    $query->addSelect($this->select($query, $this->expression($query, $report->field($key), $dialect), $key));
+                }
+            }
+
+            // Datensatz der Grundtabelle für den Link einer Zeile bzw. eines Balkens (B-244); angebundene Tabellen ohne Link.
+            if ($report->snapshot($report->base) === null) {
+                $query->addSelect('t0.id as '.ReportResult::RECORD_KEY);
+            }
         }
 
         foreach ($definition->filters as $filter) {

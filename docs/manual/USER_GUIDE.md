@@ -186,7 +186,7 @@ other people's or shared devices.
 | My sign-ins | Your recent sign-ins and sign-outs | everyone |
 | My recent changes | What you changed recently | everyone |
 | Changes to my account | What others changed in your account, e.g. your roles | everyone |
-| Reports | one tile per pinned report (see [4.9](#49-reports)); charts and key figures half width at first, tables full width | everyone with the permission "Reports: view" |
+| Reports | one tile per pinned report (see [4.9](#49-reports)); charts and key figures half width at first, tables and timelines full width | everyone with the permission "Reports: view" |
 | Sign-in activity | Sign-ins of the last 7 days, failed attempts, signed-in users | admins |
 | User overview | Active and inactive users, users without role, with SSO | admins |
 | Identity provider status | State of the single sign-on connections, expiring certificates | admins |
@@ -525,7 +525,7 @@ in outside SAFT and read it back in. The button appears if import is allowed for
 
 **Reports** in the main menu summarises data of the table designer tables and of connected tables (via their
 [data snapshot](ADMIN_GUIDE.md#data-snapshots-for-reports)) – as a list, table, cross table, bar, line
-or pie chart, or as a single key figure. The permissions **Reports: view** (look at) and **create** (create your own)
+or pie chart, as a single key figure or as a timeline (Gantt). The permissions **Reports: view** (look at) and **create** (create your own)
 are required.
 
 **The editor** (create or edit) works like a pivot table:
@@ -538,7 +538,7 @@ are required.
 | Right: values | Calculations: sum, average, minimum, maximum (numbers), count, count distinct; "number of records" without a field; **＋ Calculated value** with your own formula and **＋ Figure from values** (see below). |
 | Right: filters | Condition and value in a dialog matching the field type; for date fields also periods from the day the report runs: "today", "until today", "from today", "this/last/next week" (Monday to Sunday), "this/last/next month", "this/last/next year", "last N days", "next N days". A saved report "until today" shows tomorrow's dates tomorrow. |
 | Right: sorting | One or more **sort levels**, e.g. "status, then priority descending, then start": **＋ Add sort level** picks a column of the report, next to it the direction (ascending or descending); change the order of the levels with the handle, ✕ removes a level. Without a level the default applies (grouped by the rows, a list in the order of entry). If a field is removed from or moved within rows or values, the sorting is dropped. |
-| Centre: preview | Recalculates after every change (at most 100 rows). Above it the display (table, cross table, bar, line, pie, key figure); unsuitable ones are locked, the tooltip names the reason. Clicking a column header sorts by that column (ascending, descending, none); Shift+click adds it as a further sort level. With several levels their number is shown next to the arrow. |
+| Centre: preview | Recalculates after every change (at most 100 rows). Above it the display (table, cross table, bar, line, pie, key figure, timeline); unsuitable ones are locked, the tooltip names the reason. Clicking a column header sorts by that column (ascending, descending, none); Shift+click adds it as a further sort level. With several levels their number is shown next to the arrow. |
 
 **Created and changed:** At the end of the field list of every table you find **Created at**, **Changed at**,
 **Created by** and **Changed by** (not for connected tables and not for tables of other apps). The two dates behave
@@ -628,16 +628,40 @@ missing table. Only people with **Reports: edit** edit other people's reports; *
 **In the menu:** Shared reports can be placed in a menu group as a menu entry of type **Report** (see
 [Administrator guide, chapter 3](ADMIN_GUIDE.md#3-menus)).
 
+**Timeline (Gantt):** A **list** (without values and cross-table columns) can be shown as a timeline, e.g. projects,
+courses or loans: one horizontal bar per record, the list columns in their sort order on the left, the time axis on
+the right. Choose **Timeline (Gantt)** above the preview; the **Timeline** bar below it takes the fields, which need not
+be list columns:
+
+| Setting | Meaning |
+|---|---|
+| Start, End | two date fields (date or date/time, shown by day); required. When switching, the first two date fields of the list are preselected. |
+| Marker | optionally a third date field shown as a diamond, e.g. a target date. If the bar ends after it, it is **overdue** and outlined in red. |
+| Colour by | optionally a choice, number, yes/no or text field. You pick a colour from the palette for each value; values without a choice get the next free colour. The legend is shown below the chart. Without a colour field all bars have one colour. |
+| Scale (default) | week, month or quarter. |
+| Columns on the dashboard | which list columns the dashboard tile shows next to the bars; none chosen: the first. |
+
+The window automatically runs from the earliest to the latest date; a red line marks **today**, and in the week scale
+weekends are shaded. On the result page you switch the **Scale** and pick a different start with **From** (**Whole
+period** resets it); both stay in the page address. Gaps in the data: if a record only has a start, its bar runs open
+until today; if it only has an end, a marker stands there. Records without start and end are listed below the chart
+under **Without dates**, those with an end before the start there with the note **check dates**. Clicking a bar opens
+the record. Print via the browser; Excel and CSV contain the list columns.
+
+**To the record:** In a list, clicking a row (or the link in the first column) opens the record of the base table – on
+the result page and in the tile, not in the editor preview. Grouped tables and reports on connected tables have no
+such link.
+
 **Export:** On the result page under **Export** as Excel or CSV – as the page shows the report (list, grouped table or
 cross table), without the preview limit. In Excel numbers and dates stay numbers and dates; CSV uses the separators of
 the language. Every export is recorded in the activity log.
 
 **Add to my dashboard:** pins the report as its **own tile** to your personal dashboard (charts and key figures in
-full, tables with the first ten rows). Charts and key figures start in one of the two columns, tables in full width;
+full, tables and timelines with the first ten rows). Charts and key figures start in one of the two columns, tables and timelines in full width;
 with "Customize dashboard" you drag a tile into the wide area or back (see [chapter 3](#3-interface-and-dashboard)).
 The same button removes it again. Your data permissions apply there too.
 
-**List of reports:** the **Display** column shows table, cross table, bar, line, pie or key figure with an icon. The
+**List of reports:** the **Display** column shows table, cross table, bar, line, pie, key figure or timeline with an icon. The
 search finds names and descriptions; filters narrow by **Display**, **Base table**, **Created by**, **Shared** and
 **Changed** (from–until), **Only mine** shows your own.
 

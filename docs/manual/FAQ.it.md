@@ -36,6 +36,7 @@
    - [In un elenco mancano le caselle di spunta per selezionare.](#in-un-elenco-mancano-le-caselle-di-spunta-per-selezionare)
    - [Quando e da chi è stato creato un record?](#quando-e-da-chi-è-stato-creato-un-record)
    - [Come annullo una singola modifica?](#come-annullo-una-singola-modifica)
+   - [Nella cronologia di un report mancano dei record.](#nella-cronologia-di-un-report-mancano-dei-record)
 - [Campi e file](#campi-e-file)
    - [Non riesco a cambiare il tipo di una colonna.](#non-riesco-a-cambiare-il-tipo-di-una-colonna)
    - [Un file non si riesce a caricare.](#un-file-non-si-riesce-a-caricare)
@@ -258,6 +259,15 @@ ai campi che devono restare e scegliete **Annulla la modifica**. I campi modific
 spuntateli se volete annullarli comunque. Se la freccia manca, la voce non è una modifica (ad es. «creato»), tutti i
 campi hanno già il valore precedente oppure vi manca il diritto di modifica. Le modifiche multiple intere si annullano
 tramite «Ultime modifiche multiple». Vedi [Manuale utente 4.1](USER_GUIDE.it.md#41-la-vista-tabella).
+
+### Nella cronologia di un report mancano dei record.
+
+La cronologia mostra tutti i record dell’elenco, anche quelli con lacune: senza inizio né fine compaiono sotto il
+diagramma nell’elenco **Senza date**, con la fine prima dell’inizio con l’avviso **verificare le date**; con solo un
+inizio, una barra aperta arriva fino a oggi. Se un record manca del tutto, controllate nell’editor i **filtri** del report
+(ad es. «Inizio non è vuoto») e i vostri diritti sulle righe. Se una barra è fuori dal periodo perché avete scelto un
+inizio successivo con **Dal**, **Intero periodo** lo ripristina. Il riquadro della dashboard mostra solo le prime dieci
+righe e il numero senza date; **Mostra tutto** mostra il resto. Vedere [Manuale utente 4.9](USER_GUIDE.it.md#49-report).
 
 ## Campi e file
 

@@ -127,7 +127,10 @@ final class ReportAssistant
           A field of a parent table (e.g. the project budget when the base table is publications) repeats in every row
           of its children: group by it (put it in rows) or summarise it with avg or max, never with sum.
         - visual: table; crosstab (needs columns); bar or line (needs rows and values); pie (exactly one row field,
-          at least one value, no columns); kpi (exactly one value, no rows, no columns).
+          at least one value, no columns); kpi (exactly one value, no rows, no columns); gantt (timeline: a list without
+          values and columns, one bar per record). For gantt set `gantt` with the refs of the start and end date fields,
+          optionally a marker date field (e.g. a deadline, shown as a diamond) and a colour field (choice, number, yes/no
+          or text) and the scale week, month or quarter; these fields need not be rows. Otherwise set gantt to null.
         - title: a short name for the report in the user's language.
 
         Use only tables and fields from the data model; never invent ids. When the request is ambiguous or nothing in
@@ -368,6 +371,7 @@ final class ReportAssistant
             }, DesignerState::sortLevels($state['sort'] ?? null, $state['sortDir'] ?? null)),
             'limit' => $state['limit'] ?? null,
             'visual' => $state['visual'] ?? 'table',
+            'gantt' => ($state['visual'] ?? null) === 'gantt' ? array_intersect_key(DesignerState::ganttState($state['gantt'] ?? []), array_flip(['start', 'end', 'marker', 'color', 'scale'])) : null,
         ];
     }
 }

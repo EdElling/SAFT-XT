@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -1856,3 +1856,35 @@ no. n".
     `AppPartProposal`, `AppPartAssistant` and the tools under `App\Ai\Tools\Design`. Migration 141, plugin API
     unchanged at 1.19. Open: a list of child values in one cell (B-239, EdElling/SAFT-XT-planung#213), a test data step
     (B-241, #215) and template content from the template assistant (B-245, #219).
+
+72. **Timeline (Gantt) as a display of its own in HTML/CSS, for lists only; rows of a list link to their record**
+    (10.12.2026, B-244, EdElling/SAFT-XT-planung#218).
+    1. **Display:** `gantt` in `ReportDefinition::VISUALS`. `GanttData` computes the position of the bars (start and
+       width in % of the window, ticks, weekends, today) in PHP; the Blade view only draws; light, dark and print via
+       CSS. No new npm or Composer dependency, no Chart.js.
+    2. **Definition:** in `visual` the field keys `start`, `end` (required), `marker`, `color`, plus `colors`
+       (value → colour from `ChartData::PALETTE`, which gets dark red `#991b1b` as its eleventh colour for this),
+       `scale` (`week`, `month`, `quarter`) and `compact` (columns of the dashboard card, empty = the first). The fields
+       need not be shown columns; they are in `fields`, not in `show`. `ReportQuery` reads them in addition,
+       `ReportResult` puts them into the rows but not into the columns: table and export stay the list.
+    3. **Check:** `visualReason()` allows `gantt` only for lists (no groups, values or cross table); `checkGantt()`
+       requires start and end, date fields without a period for start, end and marker, a choice, number, yes/no or text
+       field for the colour, colours from the palette and `compact` from the shown columns.
+    4. **Gaps:** without start and end, and with the end before the start, into the list below the chart (“check
+       dates”); only a start gives an open bar until today (if the start is after today, until the end of the window),
+       only an end a marker. A bar ending after the marker is overdue. Date/time is shown by day.
+    5. **View:** scale and start can be switched (`ViewReport::$ganttScale`/`$ganttFrom`, in the address as `scale` and
+       `from`); the dashboard card is compact (chosen columns, bars, no switches, full width). The limit stays
+       `reports.max_rows`.
+    6. **Link to the record:** the query of a list reads `t0.id`; `ReportResult::$recordIds` keeps the id per row apart
+       from the rows so that export and assistants do not get it. `ReportPresenter` builds the link with
+       `DynamicDataPage::urlFor()` for bars and table rows. Not for grouped tables, not for base tables from a data
+       snapshot and not in the editor preview.
+    7. Editor (`DesignerState::$gantt` with field references, “Timeline” bar), report assistant (`ProposalSchema`
+       `gantt`) and thereby also Design app; in the app package `saft-app/1` the timeline travels unchanged because it
+       refers to field keys of the report, not to ids.
+    *Why:* Chart.js from Filament only passes JSON options through; a time axis would need a date adapter (new
+    dependency) and JS callbacks, colour per value and links would be awkward, Mermaid offers too little control. A
+    calculation in PHP can be tested without a browser. The id apart from the rows because rows go to export and AI.
+    *Consequence:* New class `GanttData`, no migration, plugin API unchanged at 1.19. Later if needed: lanes, holidays
+    from a table, start plus duration, export as PDF or image.

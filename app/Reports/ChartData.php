@@ -13,8 +13,8 @@ namespace App\Reports;
  */
 final class ChartData
 {
-    /** Kategorische Palette, in hell und dunkel gut unterscheidbar. */
-    public const array PALETTE = ['#4f46e5', '#0891b2', '#d97706', '#16a34a', '#db2777', '#7c3aed', '#dc2626', '#0d9488', '#ca8a04', '#64748b'];
+    /** Kategorische Palette, in hell und dunkel gut unterscheidbar; Dunkelrot zuletzt für den Zeitstrahl (B-244). */
+    public const array PALETTE = ['#4f46e5', '#0891b2', '#d97706', '#16a34a', '#db2777', '#7c3aed', '#dc2626', '#0d9488', '#ca8a04', '#64748b', '#991b1b'];
 
     public function __construct(private readonly ValueFormatter $formatter) {}
 

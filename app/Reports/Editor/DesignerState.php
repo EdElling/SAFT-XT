@@ -6,6 +6,7 @@ namespace App\Reports\Editor;
 
 use App\Reports\ReportDefinition;
 use App\Reports\ReportExpression;
+use Closure;
 
 /**
  * Zustand des Editors wie bei einer Pivot-Tabelle und seine Übersetzung in die Definition.
@@ -16,6 +17,9 @@ use App\Reports\ReportExpression;
  * - values:  [agg, ref|null, label] Werte; ohne Werte und Spalten ist es eine Liste
  * - filters: [ref, op, value, value_to, values]
  * - sort:    Sortierstufen [token, dir] in ihrer Reihenfolge, Token „row:N“ bzw. „value:N“ (B-185); limit, visual
+ * - gantt:   Zeitstrahl (B-244) [start, end, marker, color als Feldreferenz, colors: Wert => Farbe, scale, compact: Feldreferenzen
+ *            der Spalten für die Dashboard-Karte]; bleibt beim
+ *            Wechsel der Darstellung erhalten, in die Definition kommt er nur beim Zeitstrahl
  *
  * Feld-Referenzen siehe FieldCatalog ("57/63:31").
  */
@@ -27,6 +31,7 @@ final class DesignerState
      * @param  list<array<string, mixed>>  $values
      * @param  list<array<string, mixed>>  $filters
      * @param  list<array{token: string, dir: string}>  $sort
+     * @param  array<string, mixed>  $gantt
      */
     public function __construct(
         public ?int $base = null,
@@ -37,7 +42,29 @@ final class DesignerState
         public array $sort = [],
         public ?int $limit = null,
         public string $visual = 'table',
+        public array $gantt = [],
     ) {}
+
+    /**
+     * Zeitstrahl in fester Form.
+     *
+     * @return array{start: string|null, end: string|null, marker: string|null, color: string|null, colors: array<string, string>, scale: string, compact: list<string>}
+     */
+    public static function ganttState(mixed $gantt): array
+    {
+        $gantt = is_array($gantt) ? $gantt : [];
+        $ref = static fn (mixed $v): ?string => is_string($v) && $v !== '' ? $v : null;
+
+        return [
+            'start' => $ref($gantt['start'] ?? null),
+            'end' => $ref($gantt['end'] ?? null),
+            'marker' => $ref($gantt['marker'] ?? null),
+            'color' => $ref($gantt['color'] ?? null),
+            'colors' => array_filter(array_map(static fn (mixed $c): ?string => is_string($c) && $c !== '' ? $c : null, is_array($gantt['colors'] ?? null) ? $gantt['colors'] : [])),
+            'scale' => in_array($gantt['scale'] ?? null, ReportDefinition::GANTT_SCALES, true) ? $gantt['scale'] : 'month',
+            'compact' => array_values(array_unique(array_filter(is_array($gantt['compact'] ?? null) ? $gantt['compact'] : [], static fn (mixed $v): bool => is_string($v) && $v !== ''))),
+        ];
+    }
 
     public function isGrouped(): bool
     {
@@ -165,6 +192,9 @@ final class DesignerState
             }
         }
 
+        // Vor fields: Der Zeitstrahl kann Felder brauchen, die keine Spalten sind.
+        $visual = $this->visualDefinition($key, $rowKeys);
+
         $definition = ReportDefinition::fromArray([
             'base' => (int) $this->base,
             'fields' => array_values($fields),
@@ -174,12 +204,40 @@ final class DesignerState
             'filters' => [...$filters, ...$expressionFilters],
             'sort' => $sort,
             'limit' => $this->limit,
-            'visual' => ['type' => $this->visual],
+            'visual' => $visual,
             'show' => $grouped ? null : $rows,
             'expressions' => $expressions,
         ]);
 
         return [$definition, $tokens];
+    }
+
+    /**
+     * Darstellung für die Definition; beim Zeitstrahl mit den Schlüsseln seiner Felder (B-244).
+     *
+     * @param  Closure(?string, ?string=, ?string=): ?string  $key
+     * @param  array<string, string>  $rowKeys  Feldreferenz => Schlüssel der Listenspalte
+     * @return array<string, mixed>
+     */
+    private function visualDefinition(Closure $key, array $rowKeys): array
+    {
+        if ($this->visual !== 'gantt') {
+            return ['type' => $this->visual];
+        }
+
+        $gantt = self::ganttState($this->gantt);
+
+        return array_filter([
+            'type' => 'gantt',
+            'start' => $key($gantt['start']),
+            'end' => $key($gantt['end']),
+            'marker' => $key($gantt['marker']),
+            'color' => $key($gantt['color']),
+            'colors' => $gantt['color'] === null ? [] : $gantt['colors'],
+            'scale' => $gantt['scale'],
+            // Spalten der Dashboard-Karte: nur angezeigte Spalten der Liste.
+            'compact' => array_values(array_filter(array_map(static fn (string $ref): ?string => $rowKeys[$ref] ?? null, $gantt['compact']))),
+        ], static fn (mixed $v): bool => $v !== null && $v !== []);
     }
 
     /**
@@ -297,6 +355,15 @@ final class DesignerState
             sort: self::sortLevels($sort),
             limit: $definition->limit,
             visual: (string) ($definition->visual['type'] ?? 'table'),
+            gantt: ($gantt = $definition->gantt()) === null ? [] : [
+                'start' => $ref($gantt['start']),
+                'end' => $ref($gantt['end']),
+                'marker' => $ref($gantt['marker']),
+                'color' => $ref($gantt['color']),
+                'colors' => $gantt['colors'],
+                'scale' => $gantt['scale'],
+                'compact' => array_values(array_filter(array_map($ref, $gantt['compact']))),
+            ],
         );
     }
 
@@ -318,6 +385,7 @@ final class DesignerState
             sort: self::sortLevels($data['sort'] ?? null, $data['sortDir'] ?? null),
             limit: filled($data['limit'] ?? null) ? (int) $data['limit'] : null,
             visual: (string) ($data['visual'] ?? 'table'),
+            gantt: is_array($data['gantt'] ?? null) ? $data['gantt'] : [],
         );
     }
 

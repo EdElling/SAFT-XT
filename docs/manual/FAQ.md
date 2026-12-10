@@ -36,6 +36,7 @@
    - [Checkboxes for selecting are missing in a list.](#checkboxes-for-selecting-are-missing-in-a-list)
    - [When and by whom was a record created?](#when-and-by-whom-was-a-record-created)
    - [How do I undo a single change?](#how-do-i-undo-a-single-change)
+   - [Records are missing from the timeline of a report.](#records-are-missing-from-the-timeline-of-a-report)
 - [Fields and files](#fields-and-files)
    - [I cannot change a column to another type.](#i-cannot-change-a-column-to-another-type)
    - [A file cannot be uploaded.](#a-file-cannot-be-uploaded)
@@ -253,6 +254,15 @@ choose **Undo**. Fields changed again since then are not ticked – tick them if
 arrow is missing, the entry is not an update (e.g. “created”), all fields already have the old value, or you lack the
 right to edit. Whole bulk edits are undone via “Recent bulk edits”. See
 [User guide 4.1](USER_GUIDE.md#41-the-table-view).
+
+### Records are missing from the timeline of a report.
+
+The timeline shows all records of the list, including those with gaps: without start and end they are listed below
+the chart under **Without dates**, with an end before the start there with the note **check dates**; with only a start
+an open bar runs until today. If a record is missing altogether, check the **filters** of the report in the editor
+(e.g. "Start is not empty") and your row permissions. If a bar lies outside the window because you picked a later start
+with **From**, **Whole period** resets it. The dashboard tile shows only the first ten rows and the number without
+dates; **Show all** shows the rest. See [User guide 4.9](USER_GUIDE.md#49-reports).
 
 ## Fields and files
 

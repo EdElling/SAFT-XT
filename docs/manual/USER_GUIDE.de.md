@@ -194,7 +194,7 @@ Administration es abgeschaltet hat. Auf fremden oder gemeinsam genutzten Geräte
 | Meine Anmeldungen | Ihre letzten An- und Abmeldungen | alle |
 | Meine letzten Änderungen | Was Sie zuletzt geändert haben | alle |
 | Änderungen an meinem Konto | Was andere an Ihrem Konto geändert haben, z. B. Ihre Rollen | alle |
-| Auswertungen | je angeheftete Auswertung eine eigene Kachel (siehe [4.9](#49-auswertungen)); Diagramme und Kennzahlen zunächst halb breit, Tabellen voll | alle mit Recht „Auswertungen: anzeigen“ |
+| Auswertungen | je angeheftete Auswertung eine eigene Kachel (siehe [4.9](#49-auswertungen)); Diagramme und Kennzahlen zunächst halb breit, Tabellen und Zeitstrahlen voll | alle mit Recht „Auswertungen: anzeigen“ |
 | Anmeldeaktivität | Anmeldungen der letzten 7 Tage, Fehlversuche, angemeldete Benutzer | Admins |
 | Benutzerübersicht | aktive, inaktive Benutzer, Benutzer ohne Rolle, mit SSO | Admins |
 | Identity-Provider-Status | Zustand der Single-Sign-On-Anbindungen, ablaufende Zertifikate | Admins |
@@ -555,7 +555,7 @@ Rolle die Rechte **Anlegen** und **Importieren** hat.
 
 **Auswertungen** im Hauptmenü fasst Daten der Tabellen des Table-Designers und angebundener Tabellen (über ihren
 [Datenstand](ADMIN_GUIDE.de.md#datenstände-für-auswertungen)) zusammen – als Liste, Tabelle,
-Kreuztabelle, Balken-, Linien- oder Kreisdiagramm oder als einzelne Kennzahl. Nötig sind die Rechte
+Kreuztabelle, Balken-, Linien- oder Kreisdiagramm, als einzelne Kennzahl oder als Zeitstrahl (Gantt). Nötig sind die Rechte
 **Auswertungen: anzeigen** (ansehen) bzw. **anlegen** (eigene erstellen).
 
 **Der Editor** (Anlegen bzw. Bearbeiten) funktioniert wie eine Pivot-Tabelle:
@@ -568,7 +568,7 @@ Kreuztabelle, Balken-, Linien- oder Kreisdiagramm oder als einzelne Kennzahl. N�
 | Rechts: Werte | Berechnungen: Summe, Durchschnitt, Minimum, Maximum (Zahlen), Anzahl, Anzahl verschiedener; „Anzahl Datensätze“ ohne Feld; **＋ Berechneter Wert** mit eigener Formel und **＋ Kennzahl aus Werten** (siehe unten). |
 | Rechts: Filter | Bedingung und Wert im Dialog, passend zum Feldtyp; bei Datumsfeldern auch Zeiträume ab dem Tag der Ausführung: „heute“, „bis heute“, „ab heute“, „diese/letzte/nächste Woche“ (Montag bis Sonntag), „dieser/letzter/nächster Monat“, „dieses/letztes/nächstes Jahr“, „letzte N Tage“, „nächste N Tage“. Eine gespeicherte Auswertung „bis heute“ zeigt morgen auch die Daten von morgen. |
 | Rechts: Sortierung | eine oder mehrere **Sortierstufen**, z. B. „Status, dann Priorität absteigend, dann Start“: **＋ Sortierstufe hinzufügen** wählt eine Spalte der Auswertung, daneben die Richtung (auf- oder absteigend); die Reihenfolge der Stufen ändern Sie am Griff, ✕ entfernt eine Stufe. Ohne Stufe gilt die Vorgabe (gruppiert nach den Zeilen, eine Liste in der Reihenfolge der Erfassung). Wird ein Feld aus Zeilen oder Werten entfernt oder verschoben, fällt die Sortierung weg. |
-| Mitte: Vorschau | rechnet nach jeder Änderung neu (höchstens 100 Zeilen). Darüber die Darstellung (Tabelle, Kreuztabelle, Balken, Linie, Kreis, Kennzahl); nicht passende sind gesperrt, der Tooltip nennt den Grund. Ein Klick auf eine Spaltenüberschrift sortiert nach dieser Spalte (aufsteigend, absteigend, keine); Umschalt+Klick fügt sie als weitere Sortierstufe hinzu. Bei mehreren Stufen steht ihre Nummer am Pfeil. |
+| Mitte: Vorschau | rechnet nach jeder Änderung neu (höchstens 100 Zeilen). Darüber die Darstellung (Tabelle, Kreuztabelle, Balken, Linie, Kreis, Kennzahl, Zeitstrahl); nicht passende sind gesperrt, der Tooltip nennt den Grund. Ein Klick auf eine Spaltenüberschrift sortiert nach dieser Spalte (aufsteigend, absteigend, keine); Umschalt+Klick fügt sie als weitere Sortierstufe hinzu. Bei mehreren Stufen steht ihre Nummer am Pfeil. |
 
 **Angelegt und geändert:** Am Ende der Feldliste jeder Tabelle stehen **Angelegt am**, **Geändert am**, **Angelegt
 von** und **Geändert von** (nicht bei angebundenen Tabellen und nicht bei Tabellen anderer Apps). Die beiden Daten
@@ -664,18 +664,43 @@ mit **Auswertungen: bearbeiten**; **Duplizieren** legt eine eigene Kopie an.
 **Im Menü:** Geteilte Auswertungen lassen sich als Menüeintrag vom Typ **Auswertung** in eine Menügruppe hängen
 (siehe [Administratorhandbuch, Kapitel 3](ADMIN_GUIDE.de.md#3-menüs)).
 
+**Zeitstrahl (Gantt):** Eine **Liste** (ohne Werte und Spalten der Kreuztabelle) lässt sich als Zeitstrahl zeigen, z. B.
+Projekte, Kurse oder Ausleihen: je Datensatz ein waagrechter Balken, links die Spalten der Liste in ihrer Sortierung,
+rechts die Zeitachse. Wählen Sie über der Vorschau **Zeitstrahl (Gantt)**; die Leiste **Zeitstrahl** darunter nimmt die
+Felder auf, die keine Spalten der Liste sein müssen:
+
+| Einstellung | Bedeutung |
+|---|---|
+| Beginn, Ende | zwei Datumsfelder (Datum oder Datum/Zeit, angezeigt tageweise); Pflicht. Beim Umschalten sind die ersten zwei Datumsfelder der Liste vorbelegt. |
+| Marke | optional ein drittes Datumsfeld als Raute, z. B. ein Soll-Termin. Endet der Balken danach, ist er **überfällig** und rot umrandet. |
+| Farbe nach | optional ein Auswahl-, Zahl-, Ja/Nein- oder Textfeld. Je Wert wählen Sie eine Farbe aus der Palette; Werte ohne Wahl bekommen die nächste freie Farbe. Unter dem Diagramm steht die Legende. Ohne Farbfeld haben alle Balken eine Farbe. |
+| Raster (Vorgabe) | Woche, Monat oder Quartal. |
+| Spalten auf dem Dashboard | welche Spalten der Liste die Kachel auf dem Dashboard neben den Balken zeigt; ohne Auswahl die erste. |
+
+Der Ausschnitt reicht von selbst vom frühesten bis zum spätesten Datum; eine rote Linie markiert **heute**, im
+Wochenraster ist das Wochenende schattiert. Auf der Ergebnisseite schalten Sie das **Raster** um und wählen mit **Ab**
+einen anderen Beginn (**Ganzer Zeitraum** setzt ihn zurück); beides bleibt in der Adresse der Seite. Lücken in den Daten:
+Hat ein Datensatz nur einen Beginn, läuft sein Balken offen bis heute; hat er nur ein Ende, steht dort eine Marke.
+Datensätze ohne Beginn und Ende stehen unter dem Diagramm in der Liste **Ohne Termine**, solche mit einem Ende vor dem
+Beginn dort mit dem Hinweis **Termine prüfen**. Ein Klick auf einen Balken öffnet den Datensatz. Gedruckt wird über den
+Browser; Excel und CSV enthalten die Spalten der Liste.
+
+**Zum Datensatz:** In einer Liste öffnet ein Klick auf eine Zeile (oder auf den Link in der ersten Spalte) den
+Datensatz der Grundtabelle – auf der Ergebnisseite und in der Kachel, nicht in der Vorschau des Editors. Gruppierte
+Tabellen und Auswertungen über angebundene Tabellen haben keinen solchen Link.
+
 **Exportieren:** Auf der Ergebnisseite unter **Exportieren** als Excel oder CSV – so, wie die Seite die Auswertung
 zeigt (Liste, gruppierte Tabelle oder Kreuztabelle), ohne die Grenze der Vorschau. In Excel bleiben Zahlen und Datum
 Zahlen und Datum; CSV verwendet Trenn- und Dezimalzeichen der Sprache. Jeder Export steht im Änderungsprotokoll.
 
 **Auf mein Dashboard:** heftet die Auswertung als **eigene Kachel** an Ihr persönliches Dashboard (Diagramme und
-Kennzahlen vollständig, Tabellen mit den ersten zehn Zeilen). Diagramme und Kennzahlen stehen zunächst in einer der
-beiden Spalten, Tabellen in voller Breite; mit „Dashboard anpassen“ ziehen Sie eine Kachel in den breiten Bereich
+Kennzahlen vollständig, Tabellen und Zeitstrahlen mit den ersten zehn Zeilen). Diagramme und Kennzahlen stehen zunächst in einer der
+beiden Spalten, Tabellen und Zeitstrahlen in voller Breite; mit „Dashboard anpassen“ ziehen Sie eine Kachel in den breiten Bereich
 oder zurück (siehe [Kapitel 3](#3-oberfläche-und-dashboard)). Derselbe Knopf entfernt sie wieder. Auch dort gelten
 Ihre Datenrechte.
 
-**Liste der Auswertungen:** Die Spalte **Darstellung** zeigt Tabelle, Kreuztabelle, Balken, Linie, Kreis oder
-Kennzahl mit Symbol. Die Suche findet Namen und Beschreibungen; Filter grenzen nach **Darstellung**, **Grundtabelle**,
+**Liste der Auswertungen:** Die Spalte **Darstellung** zeigt Tabelle, Kreuztabelle, Balken, Linie, Kreis,
+Kennzahl oder Zeitstrahl mit Symbol. Die Suche findet Namen und Beschreibungen; Filter grenzen nach **Darstellung**, **Grundtabelle**,
 **Erstellt von**, **Geteilt** und **Geändert** (von–bis) ein, **Nur meine** zeigt die eigenen.
 
 > **Gut zu wissen:** Ändert sich das Datenmodell (Feld deaktiviert oder gelöscht), zeigt die Auswertung statt
