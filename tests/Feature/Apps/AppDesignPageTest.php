@@ -28,6 +28,7 @@ use App\Work\WorkRunner;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
+use Tests\Concerns\FakesDatabaseBackup;
 use Tests\Fakes\FakeAgentClient;
 use Tests\Fakes\FakeAssistantClient;
 use Tests\Feature\DynamicData\DynamicDataTestCase;
@@ -35,6 +36,8 @@ use Tests\Feature\DynamicData\DynamicDataTestCase;
 /** Seite „App gestalten“ (B-051 P6b.1a): neue App und bestehende App, Fachkonzept, Vorschlag anwenden, Rechte. */
 class AppDesignPageTest extends DynamicDataTestCase
 {
+    use FakesDatabaseBackup;
+
     private FakeAgentClient $fake;
 
     private FakeAssistantClient $translator;
@@ -44,6 +47,7 @@ class AppDesignPageTest extends DynamicDataTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->fakeDatabaseBackup();
         app()->setLocale('de');
         config(['ai.provider' => 'anthropic', 'ai.daily_limit' => 50, 'ai.agent.max_model_calls' => 12]);
         $settings = app(AppSettings::class);

@@ -31,17 +31,18 @@ use App\Models\RowRestriction;
 use App\Models\ScheduledTask;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
+use Tests\Concerns\FakesDatabaseBackup;
 use Tests\Feature\DynamicData\DynamicDataTestCase;
 
 /** Aktualisieren einer App aus einem Paket (B-107, Etappe 6a): Änderungsplan mit drei Ständen, Ausführen. */
 class AppUpdateTest extends DynamicDataTestCase
 {
+    use FakesDatabaseBackup;
+
     private User $admin;
 
     private App $sales;
@@ -69,31 +70,7 @@ class AppUpdateTest extends DynamicDataTestCase
 
         // Ausgangsstand wie nach dem Installieren von Version 1.0.
         AppBaseline::query()->create(['app_id' => $this->sales->id, 'kind' => AppBaseline::INSTALLED, 'version' => '1.0', 'definition' => $this->definition(), 'installed_by' => $this->admin->id]);
-        $this->storage = $this->fakeBackup();
-    }
-
-    protected function tearDown(): void
-    {
-        File::deleteDirectory($this->storage);
-        parent::tearDown();
-    }
-
-    private function fakeBackup(): string
-    {
-        Storage::fake('local');
-        Process::fake(static function (PendingProcess $process) {
-            foreach ((array) $process->command as $argument) {
-                if (str_starts_with($argument, '--file=')) {
-                    File::put(substr($argument, 7), 'dump');
-                }
-            }
-
-            return Process::result(output: "-- dump\n");
-        });
-        $storage = sys_get_temp_dir().'/saft-app-update-'.uniqid();
-        $this->app->useStoragePath($storage);
-
-        return $storage;
+        $this->storage = $this->fakeDatabaseBackup();
     }
 
     /** @return array<string, mixed> */

@@ -28,6 +28,7 @@ use App\Reports\Assistant\ReportAssistant;
 use App\Reports\Editor\FieldCatalog;
 use App\Settings\AppSettings;
 use App\Work\WorkRunner;
+use Tests\Concerns\FakesDatabaseBackup;
 use Tests\Fakes\FakeAgentClient;
 use Tests\Fakes\FakeAssistantClient;
 use Tests\Feature\DynamicData\DynamicDataTestCase;
@@ -38,6 +39,8 @@ use Tests\Feature\DynamicData\DynamicDataTestCase;
  */
 class AppPartAssistantTest extends DynamicDataTestCase
 {
+    use FakesDatabaseBackup;
+
     private FakeAgentClient $fake;
 
     /** Antworten des Auswertungs-Assistenten und der Übersetzung. */
@@ -52,6 +55,7 @@ class AppPartAssistantTest extends DynamicDataTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->fakeDatabaseBackup();
         app()->setLocale('de');
         config(['ai.provider' => 'anthropic', 'ai.daily_limit' => 50, 'ai.agent.max_model_calls' => 12]);
         $settings = app(AppSettings::class);

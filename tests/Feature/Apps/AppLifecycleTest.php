@@ -29,17 +29,17 @@ use App\Models\User;
 use App\Plugins\PluginRegistry;
 use App\Plugins\SaftPlugin;
 use App\Tasks\TaskRunner;
-use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Process;
-use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
+use Tests\Concerns\FakesDatabaseBackup;
 use Tests\Feature\DynamicData\DynamicDataTestCase;
 
 /** Lebenszyklus einer App (B-107, Etappe 3): Rollenformular je App, deaktivieren, entfernen. */
 class AppLifecycleTest extends DynamicDataTestCase
 {
+    use FakesDatabaseBackup;
+
     private App $sales;
 
     private App $hr;
@@ -114,25 +114,6 @@ class AppLifecycleTest extends DynamicDataTestCase
         Permission::findOrCreate('hr-urlaub.plan', 'web');
 
         return $plugin;
-    }
-
-    /** Sicherung ohne echtes mysqldump/pg_dump. */
-    private function fakeBackup(): string
-    {
-        Storage::fake('local');
-        Process::fake(static function (PendingProcess $process) {
-            foreach ((array) $process->command as $argument) {
-                if (str_starts_with($argument, '--file=')) {
-                    File::put(substr($argument, 7), 'dump');
-                }
-            }
-
-            return Process::result(output: "-- dump\n");
-        });
-        $storage = sys_get_temp_dir().'/saft-app-removal-'.uniqid();
-        $this->app->useStoragePath($storage);
-
-        return $storage;
     }
 
     public function test_role_form_follows_the_chosen_app_and_keeps_other_permissions_removable(): void
@@ -288,7 +269,7 @@ class AppLifecycleTest extends DynamicDataTestCase
 
     public function test_removal_runs_after_the_waiting_time_and_removes_everything_of_the_app(): void
     {
-        $storage = $this->fakeBackup();
+        $storage = $this->fakeDatabaseBackup();
         $admin = $this->superAdmin();
         $this->sales->update(['is_active' => false]);
         Report::query()->create(['name' => 'Kundenliste', 'owner_id' => $admin->id, 'is_shared' => true, 'definition' => ['base' => $this->customers->id]]);
