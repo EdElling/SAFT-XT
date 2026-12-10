@@ -132,8 +132,8 @@ Administration es abgeschaltet hat. Auf fremden oder gemeinsam genutzten Geräte
   für Ihr Konto vorgeschrieben, führt SAFT Sie nach der Anmeldung direkt zur Einrichtung. Bei der Anmeldung per Single
   Sign-On entfällt sie – dort ist Ihre Firma zuständig. Handy und Codes verloren: Die Administration setzt den zweiten
   Faktor zurück.
-- **Meine Arbeiten:** Lange Arbeiten – Export, Import, Dokumente für viele Datensätze, Datenstände, der
-  KI-App-Designer – erledigt SAFT in Schritten. Kleine Mengen sind fertig, bevor Sie es merken: Die Datei kommt wie
+- **Meine Arbeiten:** Lange Arbeiten – Export, Import, Dokumente für viele Datensätze, Datenstände, das
+  Gestalten von Apps – erledigt SAFT in Schritten. Kleine Mengen sind fertig, bevor Sie es merken: Die Datei kommt wie
   gewohnt als Download. Dauert es länger, führt SAFT Sie auf die Seite der Arbeit. Im Benutzermenü zeigt **Meine
   Arbeiten**, was Sie gestartet haben, mit Status und Fortschritt. Öffnen Sie eine Arbeit, sehen Sie einen
   Fortschrittsbalken; bei Arbeiten mit zwei Phasen (Import und Sammeländerung: erst prüfen, dann einspielen bzw.

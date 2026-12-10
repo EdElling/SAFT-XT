@@ -1448,8 +1448,8 @@ tempo del server web. Tipi: **Esportare** (elenco come Excel o CSV), **Importare
 caso di errore o annullamento tutto viene rimosso), **Creare documenti** (azione di gruppo, e-mail dopo ogni passo
 salvato), **Acquisire stato dei dati** (Connettore di tabelle), **Ricalcolare i campi calcolati** (dopo una modifica di
 formula nel progettista di tabelle o `php artisan computed:recompute`, vedi
-[Amministrazione di sistema](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)) nonché **Progettare app**, **Creare app** e
-**Creare i report dell’app** (progettista di app IA). Inoltre **Backup dell’app** (vedi [App](#15-app-applicazioni-specialistiche)). I plugin possono portare tipi propri.
+[Amministrazione di sistema](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)) nonché **Applicare il modello di dati**
+(pagina [Progettare l’app](#15-app-applicazioni-specialistiche)). Inoltre **Backup dell’app** (vedi [App](#15-app-applicazioni-specialistiche)). I plugin possono portare tipi propri.
 
 **Avviare e collaborare brevemente:** un’azione come «Esporta» avvia il lavoro e vi collabora per qualche secondo
 nella richiesta. Se a quel punto è terminato – il caso normale per quantità piccole –, la persona ottiene il risultato
@@ -1508,6 +1508,7 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
 | **Report** | editor dei report, pulsante **Assistente** («Descrivere il report») | Assistente IA: Report | scegliere tabella di base, righe, colonne, valori, filtri, ordinamento, numero di righe e visualizzazione; creare valori e colonne calcolati e indicatori dai valori con formule; filtrare una colonna calcolata negli elenchi (p. es. giorni di ritardo maggiori di 0, termine di pagamento fino a oggi); porre domande; modificare una proposta su richiesta |
 | **Tabelle** | Designer di tabelle, pulsante **Assistente**: «Descrivere la tabella» alla creazione, «Adattare con l’IA» per le tabelle esistenti | Assistente IA: Designer di tabelle | nuova tabella con app (indicata nel testo, altrimenti quella scelta; se mancano entrambe, chiede), gruppo di menu di quell’app, icona, campi, tipi (anche campi file con tipi, dimensione e numero), opzioni di selezione, collegamenti a tabelle esistenti, campi calcolati con formula (nello stesso record, ad es. `round(quantita * prezzo, 2)`), regole di campo (minimo/massimo, lunghezza, e-mail, URL) ed etichette in tutte e quattro le lingue. Per le tabelle esistenti come conversazione (domande e indicazioni compaiono nella cronologia, un’altra richiesta affina la proposta, **Applica** sulla proposta la esegue; una proposta non ancora applicata resta applicabile anche dopo aver ricaricato): nuovi campi – anche calcolati con condizioni e somme sulle tabelle figlie, ad es. «numero di righe oltre 2 pezzi» = `sum(righe.quantita > 2)`, e con risultato *Data* o *Data e ora*, ad es. «Scadenza» = `add_days(data_fattura, 30)`, «Prima lezione» = `min(lezioni.data)` o «Durata del corso in giorni» = `days_between(inizio, fine) + 1` (nell’anteprima «Calcolato, Data»; non propone `today()` né `now()` per i campi calcolati, «scaduto» va in un’analisi); ogni formula viene verificata prima della proposta come a mano, anche se corrisponde al tipo di risultato –, su richiesta un’altra icona, etichette, obbligatorio/univoco/ricercabile/ordinabile, altre opzioni di selezione, campi visualizzati dei collegamenti, impostare o rimuovere regole di campo e nuove regole di tabella (ad es. «data di consegna non prima della data dell’ordine»). Una regola sugli stessi due campi sostituisce quella esistente; regole contraddittorie o mai soddisfacibili non vengono proposte – l’assistente spiega perché. Cambiare tipo, rinominare, eliminare, modificare o rimuovere regole esistenti e i messaggi propri delle regole restano lavoro manuale. L’assistente propone **descrizioni dei campi** per i nuovi campi la cui etichetta non parla da sé e le aggiunge o le modifica su richiesta per i campi esistenti («Descrivi i campi») – nella lingua in cui scrivete; le altre lingue mostrano questo testo finché non le completate a mano |
 | **Modelli di documenti** | Creare o modificare un modello di documento, pulsante **Assistente** («Descrivere il modello») | Assistente IA: Documenti (diritto dell’app) | scrive o, su richiesta, modifica destinatario, contenuto (HTML con segnaposto) e nome del file, alla creazione anche il nome; usa solo campi della tabella di base, dei suoi collegamenti e delle tabelle figlie e non calcola mai da sé (i totali vengono da campi calcolati); pone domande. Mai la carta intestata (vedi [capitolo 16](#16-documenti)) |
+| **Progettare l’app** | pagina **Progettare l’app** (App › «Progettare una nuova app» o azione di riga «Progettare») | Assistente IA: Progettista di app (nuova app) o Assistente IA: progettare l’app (diritto dell’app) | elabora il modello dati di una nuova app tabella per tabella o completa un’app esistente con tabelle e campi, con il concetto funzionale dell’app; verifica dopo ogni passo; la persona crea l’app o applica le aggiunte. Non vede record ([capitolo 15](#15-app-applicazioni-specialistiche)) |
 | **Elaborazioni** | crea elaborazione, nuova elaborazione personale e modifica elaborazione, pulsante **Assistente** | Assistente IA: Elaborazioni (diritto dell’app) | costruisce o modifica l’intera elaborazione nell’editor passo dopo passo (selezione, passi per risultato, decisioni, anteprima, parametri), la verifica dopo ogni passo e fa una prova senza effetto; la persona la applica al modulo e la salva lì. Non vede né conteggi né valori ([capitolo 17](#assistente-per-le-elaborazioni)) |
 | **Aiuto** | pulsante **?** nell’intestazione; **Documentazione** › scheda **Assistente IA** | Assistente IA: Aiuto | risponde alle domande sull’uso in base ai manuali che la persona può vedere, con rimandi alle sezioni; non propone nulla e non modifica nulla |
 | **Assistente · Dati** | pulsante **?** nell’intestazione, scheda **Assistente · Dati** | Assistente IA: lavorare con i dati (diritto dell’app) | risponde alle domande sui dati dell’app attuale a partire dal modello dei dati e dal menu, verifica condizioni e formule, conta record e determina indicatori, mostra i numeri come schede con un link alla vista dati filtrata, fornisce guide con link alle pagine; propone elaborazioni che modificano qualcosa solo dopo l’approvazione della persona ([capitolo 17](#elaborazioni-dellassistente)); solo la persona vede i record (sezione *Assistente · Dati* sotto) |
@@ -1521,7 +1522,7 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
 
    | Impostazione | Significato |
    |---|---|
-   | **Attivare l’assistente IA** | interruttore principale per gli assistenti dei report, delle tabelle, dei modelli di documenti e delle elaborazioni e l’assistente dati |
+   | **Attivare l’assistente IA** | interruttore principale per gli assistenti dei report, delle tabelle, dei modelli di documenti e delle elaborazioni, «Progettare l’app» e l’assistente dati |
    | **Provider, modello** | Anthropic, Amazon Bedrock o Google Vertex AI; ID del modello, ad es. `claude-opus-5-5` (con Bedrock con il prefisso `anthropic.`). Senza inserimento vale il file `.env` |
    | **Profondità di ragionamento** | bassa, media (predefinita), alta – più alta è più accurata, ma più lenta e più cara |
    | **Chiave API** | viene salvata cifrata e non viene mai più mostrata; lasciarla vuota la conserva, «Eliminare la chiave salvata» la rimuove. Nel registro modifiche compare mascherata |
@@ -1542,6 +1543,8 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
    tramite un ruolo dell’app (o un profilo per tutte le app).
    Per l’assistente delle elaborazioni: *Assistente IA: Elaborazioni* (per app), oltre a *Processi: gestire* o
    *Processi: automazioni personali*.
+   Per «Progettare l’app»: *Assistente IA: progettare l’app* (per app, oltre alla creazione di tabelle); per una
+   nuova app *Assistente IA: Progettista di app* tramite un profilo.
 5. **Limite per persona** (facoltativo): sotto **Utenti** nel campo **Richieste IA al giorno** – vuoto = valore
    standard, 0 = bloccato. Il limite vale insieme per tutti gli assistenti.
 
@@ -1552,8 +1555,14 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
   nomi tecnici, tipi, collegamenti; valori dei campi di selezione solo con l’impostazione sopra), per l’assistente
   delle tabelle la struttura delle tabelle del Designer di tabelle (alla creazione di tutte le app, ognuna con la sua
   app, più le app, i loro gruppi di menu e i nomi delle icone disponibili; nell’adattamento solo l’app della tabella).
+- **Progettare l’app:** la descrizione, gli ultimi turni della conversazione, il **concetto funzionale** dell’app, la
+  bozza, nome, descrizione e tabelle dell’app con i campi (nomi, tipi, collegamenti, formule), le tabelle condivise di
+  altre app e i risultati delle verifiche. Nessun record. Alla creazione o al completamento le nuove etichette vanno al
+  provider per la traduzione.
+- **Concetto funzionale nell’assistente dei report:** se la persona ha *Assistente IA: progettare l’app* nell’app
+  attuale, il concetto funzionale dell’app viene trasmesso; l’avviso sopra il campo di inserimento lo menziona.
 - **Assistente per le elaborazioni:** la richiesta, gli ultimi turni della conversazione, l’elaborazione nell’editor
-  (definizione senza record), le tabelle e i campi che la persona può vedere (valori dei campi di selezione solo con
+  (definizione senza record), il concetto funzionale dell’app (se presente), le tabelle e i campi che la persona può vedere (valori dei campi di selezione solo con
   l’impostazione sopra), nonché i risultati della verifica e i codici di errore della prova. Né record né conteggi: SAFT
   mostra le cifre sotto la risposta solo alla persona.
 - **Assistente di aiuto:** la domanda, gli ultimi sei messaggi della conversazione, titolo e indirizzo della pagina in
@@ -1893,49 +1902,66 @@ perde l’accesso – oppure rimozione dei diritti. Lo spostamento compare nel r
 **Modello di dati:** mostra il diagramma di tutte le tabelle dell’app con i loro collegamenti (come la pagina «Modello
 di dati» di un gruppo di menu, con «Mostra campi»); compaiono solo le tabelle che potete leggere.
 
-**Progettare con l’IA (progettista di app):** **«Progettare con l’IA»** in alto nella pagina (diritto *App: progettare
-con l’IA*; con l’aggiornamento lo ricevono i ruoli che possono installare app) apre il progettista di app. Richiede un
-fornitore IA configurato e l’assistente IA attivato (vedi [capitolo 7](#7-impostazioni-globali)).
+**Progettare l’app:** nella pagina **Progettare l’app** l’assistente in modalità *Progettare* elabora il modello dati di
+un’app in una conversazione – per una nuova app o come aggiunta a un’app esistente. Richiede un provider IA
+configurato e l’assistente IA attivato (vedi [capitolo 13](#13-funzioni-ia)); senza di essi concetto funzionale e
+bozza restano visibili e sopra l’anteprima compare un avviso.
 
-- **Descrivere:** descriva l’app con parole sue – quali dati, come sono collegati, cosa va calcolato –, ad es. «una
-  semplice contabilità di entrate e uscite con IVA, giustificativi in PDF e articoli con fino a 10 immagini». Con
-  **Progetta** l’IA propone un’app: nome, prefisso e icona, tabelle con campi, tipi, valori di selezione, collegamenti,
-  campi file, campi calcolati (anche condizioni, somme sulle tabelle figlie e risultato *Data*, ad es. scadenza), regole di tabella e gruppi di menu.
-  Nella conversazione tutte le etichette sono scritte solo nella sua lingua (risposte più brevi e veloci); la
-  traduzione avviene una sola volta alla creazione, comprese le voci di menu dei report scelti. Un gruppo di menu e una
-  tabella con lo stesso nome possono essere tradotti in modo diverso (ad es. *Unterricht* come gruppo *Insegnamento*,
-  come tabella *Lezioni*).
-- **Anteprima:** a destra compaiono nome e prefisso, un riepilogo, avvisi (ad es. sui campi file), il modello dei dati
-  come diagramma e, per tabella, i campi con tipo, collegamento (`→ tabella`), formula (`= …`) o valori. **Nella banca
-  dati non viene creato nulla.**
-- **Adattare:** scriva altri desideri nella conversazione, ad es. «fornitori in una tabella propria», e clicchi
-  **Adatta** – quante volte vuole. Se l’IA fa una domanda, compare nella conversazione. Ogni turno viene eseguito come
-  [lavoro](#lavori): al posto dell’inserimento la pagina mostra l’avanzamento con **Annulla**, ma resta utilizzabile;
-  può ricaricarla o lasciarla, il turno continua e compare nella conversazione alla prossima apertura della bozza.
-- **Verificato:** ogni proposta viene verificata completamente prima di essere mostrata, come all’installazione – nomi
-  (anche rispetto alle tabelle esistenti), collegamenti (nella bozza o verso tabelle condivise di altre app), formule e
-  regole. SAFT rimanda gli errori all’IA per la correzione; se non riesce, il messaggio compare sotto l’inserimento.
-- **Bozze:** a sinistra ci sono le sue bozze (solo le sue); ogni proposta viene salvata, può continuare più tardi o
-  eliminare una bozza. **Nuova bozza** ricomincia da capo.
-- **Crea app:** **«Crea app»** in alto a destra chiede nome e prefisso (un altro prefisso rinomina le tabelle) traduce le
-  etichette nelle altre lingue (da mezzo minuto a un minuto circa; se non riesce, l’app viene creata comunque e un avviso
-  ne indica il motivo) e crea l’app: tabelle, tabelle di dettaglio (sotto ogni tabella quelle che la referenziano), menu con modello dei dati e un
-  **ruolo** con tutti i diritti sulle nuove tabelle e la visualizzazione dei report. A differenza dell’installazione,
-  l’app è poi **attiva** e vi si passa. La bozza resta, contrassegnata «creata». Anche la creazione viene eseguita come
-  lavoro (tradurre, poi creare) con avanzamento sulla pagina.
-- **Report:** l’IA propone 2–6 report per l’app – prima quelli citati dalla sua descrizione, poi quelli ovvi;
-  l’anteprima li mostra sotto «Report (creati dopo l’app)» e si modificano nella conversazione. Nella finestra
-  «Crea app» ogni report proposto ha una spunta preselezionata; quelli deselezionati non vengono creati. Se almeno uno
-  è selezionato, la pagina resta aperta dopo la creazione e mostra l’avanzamento: un lavoro crea i report uno dopo
-  l’altro sulle nuove tabelle (circa 20–40 secondi ciascuno) – *in creazione*, *in attesa*, creato (con link) o *non
-  possibile* con il motivo e **Riprova**, che avvia un nuovo lavoro. I report sono condivisi e
-  compaiono nell’app nel sottomenu «Report»; poi **«Alla nuova app»** vi conduce. Senza report selezionati si
-  passa subito nell’app.
+- **Aprire:** **«Progettare una nuova app»** in alto nella pagina App (diritto *Assistente IA: Progettista di app*,
+  tramite un profilo) oppure l’azione di riga **«Progettare»** di un’app (diritto dell’app *Assistente IA: progettare
+  l’app*, oltre alla creazione di tabelle in quell’app). Dopo l’aggiornamento hanno questo diritto dell’app tutti i
+  ruoli di un’app che hanno *Assistente IA: Designer di tabelle*.
+- **Struttura:** a sinistra ci sono i **passi** – oggi *Modello dati* (aperto, bozza, proposta pronta, creato);
+  *Report*, *Ruoli*, *Menu* e *Modelli di documento* seguiranno –, il **concetto funzionale** e, per una nuova app, le
+  **bozze**. A destra c’è l’anteprima, accanto la conversazione in un pannello che il pulsante **Assistente** apre e
+  chiude.
+- **Concetto funzionale:** **«Aggiungere il concetto funzionale»** o **«Sostituire il concetto funzionale»** accetta
+  testo in Markdown o un file (Markdown `.md`, testo `.txt` o Word `.docx`); il file riempie il campo di testo, che può
+  adattare prima di salvare. Al massimo 60’000 caratteri (circa 20 pagine); oltre, SAFT rifiuta. Ogni salvataggio è
+  una nuova **versione**; la pagina mostra quella valida con data e persona, quelle precedenti sotto «… versioni». Il
+  concetto appartiene all’app: tutti coloro che hanno *Assistente IA: progettare l’app* in quell’app lo vedono e lo
+  sostituiscono. Per una nuova app appartiene prima alla bozza e passa all’app quando questa viene creata. Il file
+  originale fa parte del backup. Il concetto funzionale va al provider IA con ogni domanda (vedi
+  [protezione dei dati](#cosa-viene-trasmesso--protezione-dei-dati)) – non vi inserisca dati personali.
+- **Conversazione:** descrive l’app o ciò che manca, p. es. «gestione corsi con corsi, partecipanti e iscrizioni»
+  oppure «ai progetti manca un budget». L’assistente costruisce il modello dati **tabella per tabella**: nome, prefisso
+  e icona dell’app, tabelle con campi, tipi, valori di selezione, collegamenti (nella bozza, verso tabelle dell’app o
+  verso tabelle condivise di altre app), campi file, campi calcolati e regole di tabella. Dopo ogni elemento SAFT
+  verifica la bozza come durante un’installazione e restituisce gli errori all’assistente. Quando tutto è valido,
+  presenta una **proposta**; sotto la sua risposta compare ciò che verrà creato (p. es. «2 tabelle, 5 campi»). Altri
+  desideri modificano la bozza; la proposta vale solo per lo stato che ha verificato. Ogni domanda viene eseguita come
+  [lavoro](#lavori) **L’assistente risponde**; può ricaricare o lasciare la pagina.
+- **Solo il modello dati:** report, ruoli, menu e modelli di documento sono passi successivi. Se li chiede,
+  l’assistente rimanda all’assistente dei report nel menu dell’app e propone solo i campi mancanti; modifica la bozza
+  a tale scopo solo se lo desidera. Le nuove tabelle vanno automaticamente nel gruppo di menu dell’app.
+- **Nuova app:** l’anteprima mostra nome e prefisso, il modello dati come diagramma e per ogni tabella i campi con
+  tipo, collegamento (`→ tabella`), formula (`= …`) o valori di selezione. **Nel database non viene creato nulla.**
+  **«Creare l’app»** chiede nome e prefisso (un altro prefisso rinomina le tabelle), traduce le etichette nelle altre
+  lingue e crea l’app: tabelle, tabelle di dettaglio, menu con modello dati e un **ruolo funzionale** con tutti i
+  diritti sulle nuove tabelle. L’app è poi **attiva**, Lei vi passa e arriva sulla sua pagina «Progettare l’app». Chi
+  non è super-admin riceve il ruolo funzionale. Se la traduzione non riesce, l’app viene creata comunque e un avviso ne
+  indica il motivo.
+- **Completare un’app esistente:** l’assistente **aggiunge soltanto** – nuove tabelle e nuovi campi in tabelle
+  esistenti (p. es. una somma sulla nuova tabella figlia). Modificare, rinominare ed eliminare si fanno nel designer di
+  tabelle. L’anteprima mostra solo le novità e i **passi previsti**. **«Applicare le aggiunte»** esegue il backup
+  dell’app, traduce solo le nuove etichette e crea tabelle e campi; il messaggio indica cosa è nuovo, p. es. «App
+  completata: 2 tabelle, 1 campo.» Le aggiunte valgono come adattamento locale: un aggiornamento successivo dell’app le
+  mantiene. Se l’app è cambiata dopo la proposta, SAFT non la applica; chieda allora all’assistente di verificarla di
+  nuovo.
+- **Applicare** viene eseguito come lavoro **Applicare il modello di dati** (tradurre, poi creare) con avanzamento
+  nella pagina. Il pulsante con lo stesso nome sotto la proposta nella conversazione apre la stessa finestra.
+- **Bozze:** una sessione è visibile solo alla persona che l’ha iniziata. Per una nuova app le Sue bozze sono a
+  sinistra; **Nuova bozza** ricomincia da capo, il cestino elimina conversazione, bozza e concetto funzionale della
+  bozza. Per un’app esistente la pagina apre la Sua ultima conversazione su quest’app. Le bozze aperte del precedente
+  «Progettare con l’IA» compaiono qui come bozze dopo l’aggiornamento, con un avviso; i loro desideri di report
+  decadono.
 - **In seguito** modifica l’app come qualsiasi altra – a mano nel designer di tabelle o per tabella con **«Adatta con
-  l’IA»**, i report nel designer dei report. Chi non è super-admin riceve il ruolo dell’app alla creazione.
-- **Protezione dei dati e costi:** all’IA vanno solo la sua descrizione, la bozza e la struttura delle tabelle
-  condivise di altre app – mai record. Un passaggio dura spesso da uno a tre minuti (ogni report conta come richiesta a sé). Una risposta contiene circa 25–30 tabelle; se la bozza è più grande, SAFT lo segnala – inizi allora con le tabelle più importanti e aggiunga le altre dopo la creazione (limite: `AI_DESIGNER_MAX_TOKENS`, vedi amministrazione di sistema) e conta, come gli altri
-  assistenti, nel limite giornaliero; figura nel registro delle modifiche.
+  l’IA»**, i report con l’assistente nell’editor dei report. Questo conosce il concetto funzionale dell’app se Lei vi ha
+  *Assistente IA: progettare l’app*, e crea un report descritto nel concetto quando lo chiede – uno per richiesta.
+- **Protezione dei dati e costi:** l’IA riceve la Sua descrizione, il concetto funzionale, la bozza, i nomi delle
+  tabelle e dei campi dell’app e la struttura delle tabelle condivise di altre app – mai record. Concetto funzionale e
+  stato dell’app vengono memorizzati in cache, il che rende più economiche le domande successive. Ogni domanda conta
+  per il limite giornaliero e figura nel registro delle modifiche.
 
 **Esportare:** scarica l’app come **definizione dell’app** (file `<prefisso>-<versione>.saft-app.json`, formato
 `saft-app/1`; diritto *App: esportare*). Sempre inclusi: le tabelle con campi, regole e dettagli, i collegamenti di
@@ -2752,7 +2778,8 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | App: eseguire backup | vedere i backup di un’app ed «Esegui backup ora» (scaricare, eliminare: solo super-admin) |
 | App: installare | installare un’app da un tale file, anche come copia |
 | App: aggiornare | aggiornare un’app installata da un file più recente della stessa app (piano delle modifiche) |
-| Assistente IA: Progettista di app | progettare e creare una nuova app con il progettista di app IA |
+| Assistente IA: Progettista di app | progettare e creare una nuova app nella pagina «Progettare l’app» (diritto di sistema, tramite un profilo) |
+| Assistente IA: progettare l’app | completare un’app con tabelle e campi nella pagina «Progettare l’app» e curarne il concetto funzionale; trasmette il concetto funzionale anche all’assistente dei report (diritto dell’app, oltre alla creazione di tabelle; vedi [App](#15-app-applicazioni-specialistiche)) |
 | Plugin: visualizzare | pagina «Plugin» con versione, stato e dipendenze |
 | Plugin: gestire | attivare e disattivare plugin, creare le loro voci di menu, ripulire i resti di plugin disinstallati, scaricare il contesto per lo sviluppo |
 | Attività pianificate: visualizzare | elenco delle attività e delle loro esecuzioni |

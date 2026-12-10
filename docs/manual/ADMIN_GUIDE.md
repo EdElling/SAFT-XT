@@ -1372,8 +1372,8 @@ SAFT does long jobs in short steps with a saved intermediate state, so that they
 web server. Types: **Export** (list as Excel or CSV), **Import data** (check, then import; on error or cancel everything
 is rolled back), **Create documents** (bulk action, emails after each saved step), **Take snapshot** (table connector),
 **Recompute computed fields** (after a formula change in the table designer or `php artisan computed:recompute`, see
-[System administration](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)) as well as **Design app**, **Create app** and
-**Create the app's reports** (AI app designer). In addition **Back up app** (see [Apps](#15-apps-business-applications)). Plugins can bring their own types.
+[System administration](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)) as well as **Apply data model**
+(page [Design app](#15-apps-business-applications)). In addition **Back up app** (see [Apps](#15-apps-business-applications)). Plugins can bring their own types.
 
 **Start and help briefly:** An action such as "Export" starts the job and works along for a few seconds within the
 request. If the job is done by then – the normal case for small amounts –, the person gets the result as usual
@@ -1430,6 +1430,7 @@ conversations and assistant sessions”.
 | **Reports** | Report editor, **Assistant** button ("Describe the report") | AI assistant: Reports | Choose base table, rows, columns, values, filters, sorting, number of rows and display; build calculated values and columns as well as figures from values with formulas; filter a calculated column in lists (e.g. days overdue greater than 0, payment due until today); ask back; change a proposal on request |
 | **Tables** | Table designer, **Assistant** button: "Describe the table" when creating, "Adjust with AI" for existing tables | AI assistant: Table designer | New table with app (named in the text, otherwise the chosen one; if both are open, it asks), menu group of that app, icon, fields, types (including file fields with kinds, size and number), choices, relations to existing tables, computed fields with a formula (within the same record, e.g. `round(quantity * price, 2)`), field rules (minimum/maximum, length, e-mail, URL) and labels in all four languages. For existing tables as a conversation (questions and notes appear in the history, a further request refines the proposal, **Apply** on the proposal carries it out; a proposal not yet applied can still be applied after reloading): new fields – also computed ones with conditions and totals across child tables, e.g. "number of lines above 2 pieces" = `sum(lines.quantity > 2)`, and with result *Date* or *Date and time*, e.g. "Due on" = `add_days(invoice_date, 30)`, "First lesson" = `min(lessons.date)` or "Course length in days" = `days_between(start, end) + 1` (shown as "Computed, Date" in the preview; it does not propose `today()` and `now()` for computed fields, "overdue" belongs in a report); every formula is checked like by hand before it is proposed, including whether it fits the result type –, a different icon on request, labels, required/unique/searchable/sortable, further choices, display fields of relations, setting or removing field rules and new table rules (e.g. “delivery date not before order date”). A rule on the same two fields replaces the existing one; contradictory or unfulfillable rules are not proposed – the assistant explains why. Changing types, renaming, deleting, changing or removing existing rules and own rule messages stay manual. The assistant proposes **field descriptions** for new fields where the label does not speak for itself, and adds or changes them for existing fields on request ("Describe the fields") – in the language you write in; the other languages show this text until you add them by hand |
 | **Document templates** | Create or edit a document template, **Assistant** button (“Describe the template”) | AI assistant: Documents (app permission) | Write or, on request, change recipient, content (HTML with placeholders) and file name, when creating also the name; uses only fields of the base table, its relations and child tables and never calculates itself (totals come from computed fields); asks questions. Never the letterhead (see [chapter 16](#16-documents)) |
+| **Design app** | Page **Design app** (Apps › "Design a new app" or row action "Design") | AI assistant: App designer (new app) or AI assistant: design the app (app permission) | Drafts the data model of a new app table by table or extends an existing one with tables and fields, using the app's business concept; checks after each step; the person creates the app or applies the additions. Sees no records ([chapter 15](#15-apps-business-applications)) |
 | **Runs** | Create run, new personal run and edit run, **Assistant** button | AI assistant: Runs (app permission) | Builds or changes the whole run in the editor step by step (selection, steps per hit, decisions, preview, parameters), checks it after each step and makes a trial run without effect; the person applies it to the form and saves it there. Sees no counts and no values ([chapter 17](#assistant-for-runs)) |
 | **Help** | **?** button in the header; **Documentation** › tab **AI assistant** | AI assistant: Help | Answers questions about using SAFT from the manuals the person may see, with references to the sections; proposes nothing and changes nothing |
 | **Assistant · Data** | **?** button in the header, tab **Assistant · Data** | AI assistant: work with data (app permission) | Answers questions about the data of the current app from the data model and the menu, checks conditions and formulas, counts records and determines figures, shows numbers as cards with a link into the filtered data view, gives guides with links to pages; proposes runs that change something only after the person approves them ([chapter 17](#assistant-runs)); only the person sees records (section *Assistant · Data* below) |
@@ -1443,7 +1444,7 @@ conversations and assistant sessions”.
 
    | Setting | Meaning |
    |---|---|
-   | **Switch on the AI assistant** | Main switch for the report, table, document template and run assistants and the data assistant |
+   | **Switch on the AI assistant** | Main switch for the report, table, document template and run assistants, "Design app" and the data assistant |
    | **Provider, model** | Anthropic, Amazon Bedrock or Google Vertex AI; model ID, e.g. `claude-opus-5-5` (with Bedrock prefixed `anthropic.`). Empty = value from `.env` |
    | **Thinking depth** | Low, medium (default), high – higher is more thorough but slower and more expensive |
    | **API key** | Stored encrypted and never shown again; leave empty to keep it, "Delete the stored key" removes it. The activity log shows it masked |
@@ -1463,6 +1464,8 @@ conversations and assistant sessions”.
    the app (or a profile for all apps).
    For the assistant for runs: *AI assistant: Runs* (per app), in addition to *Processes: manage* or *Processes: own
    automations*.
+   For "Design app": *AI assistant: design the app* (per app, plus creating tables); for a new app *AI assistant: App
+   designer* through a profile.
 5. **Limit per person** (optional): under **Users** in the field **AI requests per day** – empty = default, 0 = blocked.
    The limit is shared by all assistants.
 
@@ -1473,8 +1476,13 @@ conversations and assistant sessions”.
   types, relations; values of selection fields only with the setting above), for the table assistant the structure of
   the table designer's tables (when creating, of all apps, each with its app, plus the apps, their menu groups and the
   names of the available icons; when adjusting, only the app of the table).
+- **Design app:** the description, the last rounds of the conversation, the app's **business concept**, the draft, name,
+  description and tables of the app with fields (names, types, relations, formulas), the shared tables of other apps
+  and the check results. No records. When creating or extending, the new labels go to the provider for translation.
+- **Business concept in the report assistant:** if the person has *AI assistant: design the app* in the current app,
+  the app's business concept is sent along; the note above the input field mentions it.
 - **Assistant for runs:** the request, the last rounds of the conversation, the run in the editor (definition without
-  records), the tables and fields the person may see (values of select fields only with the setting above), and check
+  records), the app's business concept (if there is one), the tables and fields the person may see (values of select fields only with the setting above), and check
   results and error codes of the trial run. No records and no counts: SAFT shows the figures below the answer only to
   the person.
 - **Help assistant:** the question, the last six messages of the conversation, title and address of the page the
@@ -1799,48 +1807,63 @@ access – or remove the permissions. Moving is recorded in the activity log. Mo
 **Data model:** shows the diagram of all tables of the app with their relations (like the “Data model” page of a menu
 group, with “Show fields”); only tables you may read appear.
 
-**Design with AI (app designer):** **"Design with AI"** at the top of the page (permission *AI assistant: App designer*; on
-update, roles that may install apps receive it) opens the app designer. It needs a configured AI provider and the AI
-assistant switched on (see [chapter 7](#7-global-settings)).
+**Design app:** On the page **Design app** the assistant in *Design* mode drafts the data model of an app in a
+conversation – for a new app or as an addition to an existing one. It needs a configured AI provider and the AI
+assistant switched on (see [chapter 13](#13-ai-functions)); without both, business concept and draft stay visible and
+a note appears above the preview.
 
-- **Describe:** Describe the app in your own words – which data, how it is related, what should be calculated – e.g. "a
-  simple income and expense accounting with VAT, receipts as PDF and items with up to 10 images". With **Design** the
-  AI proposes an app: name, prefix and icon, tables with fields, types, choices, relations, file fields, computed fields
-  (also conditions, totals across child tables and result *Date*, e.g. due on), table rules and menu groups. In the conversation all labels are
-  written only in your language (shorter, faster answers); they are translated once when creating the app, including the
-  menu entries of the selected reports. A menu group and a table with the same name can be translated differently
-  (e.g. *Unterricht* as the group *Teaching*, as the table *Lessons*).
-- **Preview:** On the right you see name and prefix, a summary, notes (e.g. about file fields), the data model as a
-  diagram and per table the fields with type, relation (`→ table`), formula (`= …`) or choices. **Nothing is created in
-  the database.**
-- **Adjust:** Write further wishes into the conversation, e.g. "suppliers as a table of their own", and click **Adjust**
-  – as often as you like. If the AI asks back, the question appears in the conversation. Each round runs as a
-  [job](#jobs): instead of the input, the page shows the progress with **Cancel** but stays usable; you may reload or
-  leave it, the round continues and appears in the conversation the next time you open the draft.
-- **Checked:** Every proposal is checked completely before it is shown, as when installing – names (also against
-  existing tables), relations (within the draft or to shared tables of other apps), formulas and rules. SAFT returns
-  errors to the AI for correction; if that fails, the message appears below the input.
-- **Drafts:** On the left are your drafts (only yours); every proposal is saved, you can continue later or delete a
-  draft. **New draft** starts over.
-- **Create app:** **"Create app"** at the top right asks for name and prefix (a different prefix renames the tables)
-  translates the labels into the other languages (about half a minute to a minute; if that fails, the app is created
-  anyway and a note gives the reason) and creates the app: tables, detail tables (below each table the tables that point to it), menu with data model and
-  a **role** with all permissions on the new tables and viewing reports. Unlike installing, the app is **active**
-  afterwards and you switch into it. The draft remains, marked "created". Creating also runs as a job (translate, then
-  create) with progress on the page.
-- **Reports:** The AI proposes 2–6 reports for the app – first those your description names, then obvious ones; the
-  preview lists them under "Reports (created after the app)", and you change them in the conversation. In the dialog
-  "Create app" each proposed report has a preselected tick; deselected ones are not created. If at least one is
-  selected, the page stays after creating and shows the progress: a job creates the reports one after another against
-  the new tables (about 20–40 seconds each) – *being created*, *waiting*, created (with link) or *not possible* with the
-  reason and **Try again**, which starts a new job. The reports are shared and
-  appear in the app in the submenu "Reports"; then **"To the new app"** leads into it. Without a selected report you go
-  straight into the app.
+- **Opening:** **"Design a new app"** at the top of the Apps page (permission *AI assistant: App designer*, through a
+  profile) or the row action **"Design"** of an app (app permission *AI assistant: design the app*, plus creating
+  tables in that app). After the update every role of an app that has *AI assistant: Table designer* has the app
+  permission.
+- **Layout:** On the left are the **steps** – today *Data model* (open, draft, proposal ready, created); *Reports*,
+  *Roles*, *Menus* and *Document templates* follow later –, the **business concept** and, for a new app, the
+  **drafts**. On the right is the preview, next to it the conversation in a panel that the **Assistant** button opens
+  and closes.
+- **Business concept:** **"Add business concept"** or **"Replace business concept"** takes Markdown text or a file
+  (Markdown `.md`, text `.txt` or Word `.docx`); the file fills the text field, and you can adjust the text before
+  saving. At most 60,000 characters (about 20 pages); above that SAFT refuses. Every save is a new **version**; the
+  page shows the current one with date and person, older ones under "… versions". The concept belongs to the app:
+  everyone with *AI assistant: design the app* in that app sees and replaces it. For a new app it first belongs to
+  the draft and passes to the app when it is created. The original file is part of the backup. The business concept
+  goes to the AI provider with every question (see [privacy](#what-is-transmitted--privacy)) – do not put personal
+  data into it.
+- **Conversation:** You describe the app or what is missing, e.g. "course management with courses, participants and
+  registrations" or "projects need a budget". The assistant builds the data model **table by table**: name, prefix
+  and icon of the app, tables with fields, types, select values, relations (within the draft, to tables of the app or
+  to shared tables of other apps), file fields, computed fields and table rules. After each building block SAFT checks
+  the draft as when installing and returns errors to the assistant. Once everything is valid, it presents a
+  **proposal**; below its answer it says what will be created (e.g. "2 tables, 5 fields"). Further wishes change the
+  draft; the proposal applies only to the state it checked. Each question runs as the [job](#jobs) **Assistant
+  answers**; you may reload or leave the page.
+- **Only the data model:** Reports, roles, menus and document templates are later steps. If you ask for them, the
+  assistant points to the report assistant in the app's menu and only offers missing fields; it changes the draft for
+  them only when you ask it to. New tables go into the app's menu group automatically.
+- **New app:** The preview shows name and prefix, the data model as a diagram and per table the fields with type,
+  relation (`→ table`), formula (`= …`) or select values. **Nothing is created in the database.** **"Create app"**
+  asks for name and prefix (a different prefix renames the tables), translates the labels into the other languages and
+  creates the app: tables, detail tables, menu with data model and a **business role** with all permissions on the
+  new tables. The app is then **active**, you switch into it and land on its page "Design app". Whoever is not super
+  admin receives the business role. If translation fails, the app is created anyway and a note gives the reason.
+- **Extending an existing app:** The assistant **only adds** – new tables and new fields on existing tables (e.g. a
+  sum over the new child table). Changing, renaming and removing are done in the table designer. The preview shows
+  only what is new and the **planned steps**. **"Apply additions"** backs up the app, translates only the new labels
+  and creates tables and fields; the message says what is new, e.g. "App extended: 2 tables, 1 field." The additions
+  count as a local adjustment: a later update of the app keeps them. If the app has changed since the proposal, SAFT
+  does not apply it; then ask the assistant to check it again.
+- **Applying** runs as the job **Apply data model** (translate, then create) with progress on the page. The button of
+  the same name below the proposal in the conversation opens the same dialog.
+- **Drafts:** A session is seen only by the person who started it. For a new app your drafts are on the left; **New
+  draft** starts over, the bin deletes the conversation, draft and business concept of the draft. For an existing app
+  the page opens your last conversation about this app. Open drafts from the former "Design with AI" appear here as
+  drafts after the update, with a note; their report wishes are dropped.
 - **Afterwards** you change the app like any other – by hand in the table designer or per table with **"Adjust with
-  AI"**, reports in the report designer. Whoever is not a super admin receives the role of the app when creating it.
-- **Privacy and cost:** Only your description, the draft and the structure of shared tables of other apps go to the AI
-  – never records. A round often takes one to three minutes (each report counts as a request of its own). One answer holds about 25–30 tables; if the draft is larger, SAFT says so – then start with the most important tables and add more after creating the app (limit: `AI_DESIGNER_MAX_TOKENS`, see system administration) and counts towards the daily limit like the other
-  assistants; it is recorded in the activity log.
+  AI"**, reports with the assistant in the report editor. It knows the app's business concept if you have *AI
+  assistant: design the app* there, and creates a report described in it when you ask for it – one per request.
+- **Privacy and cost:** The AI receives your description, the business concept, the draft, the names of the tables
+  and fields of the app and the structure of shared tables of other apps – never records. Business concept and state
+  of the app are cached, which makes follow-up questions cheaper. Each question counts towards the daily limit and is
+  recorded in the activity log.
 
 **Export:** downloads the app as an **app definition** (file `<prefix>-<version>.saft-app.json`, format `saft-app/1`;
 permission *Apps: export*). Always included are the tables with fields, rules and details, the table links and the
@@ -2627,7 +2650,8 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Apps: back up | view the backups of an app and “Back up now” (download, delete: super admin only) |
 | Apps: install | install an app from such a file, also as a copy |
 | Apps: update | update an installed app from a newer file of the same app (change plan) |
-| AI assistant: App designer | design and create a new app with the AI app designer |
+| AI assistant: App designer | design and create a new app on the page "Design app" (system permission, through a profile) |
+| AI assistant: design the app | extend an app with tables and fields on the page "Design app" and maintain its business concept; also sends the business concept to the report assistant (app permission, plus creating tables; see [Apps](#15-apps-business-applications)) |
 | Plugins: view | “Plugins” page with version, status and dependencies |
 | Plugins: manage | switch plugins on and off, create their menu entries, clean up leftovers of uninstalled plugins, download the development context |
 | Scheduled tasks: view | list of tasks and their runs |

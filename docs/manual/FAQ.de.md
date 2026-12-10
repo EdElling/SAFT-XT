@@ -25,6 +25,9 @@
    - [Ich sehe den Assistenten für Daten nicht.](#ich-sehe-den-assistenten-für-daten-nicht)
    - [Der Assistent hat eine Rückfrage gestellt. Wie stimme ich zu?](#der-assistent-hat-eine-rückfrage-gestellt-wie-stimme-ich-zu)
    - [Beim Aktualisieren einer App gibt es ein Feld schon.](#beim-aktualisieren-einer-app-gibt-es-ein-feld-schon)
+   - [Wo ist „Mit KI entwerfen“ geblieben?](#wo-ist-mit-ki-entwerfen-geblieben)
+   - [Der Assistent in „App gestalten“ ändert ein bestehendes Feld nicht.](#der-assistent-in-app-gestalten-ändert-ein-bestehendes-feld-nicht)
+   - [Der Assistent der Auswertungen kennt das Fachkonzept nicht.](#der-assistent-der-auswertungen-kennt-das-fachkonzept-nicht)
 - [Datensätze und Listen](#datensätze-und-listen)
    - [Unter einer Bestellung erscheinen keine Positionen.](#unter-einer-bestellung-erscheinen-keine-positionen)
    - [Ich kann einen Datensatz nicht löschen.](#ich-kann-einen-datensatz-nicht-löschen)
@@ -188,6 +191,28 @@ Das Feld wurde in SAFT von Hand angelegt, und das Paket bringt eines mit demselb
 übernimmt der Änderungsplan das Feld samt Daten und Zeilenrechten – Schritt „in SAFT schon vorhanden – übernehmen“.
 Steht es unter „Nicht ausführbar“ (z. B. anderer Typ), benennen Sie das Feld im Table-Designer um und starten
 „Aktualisieren …“ erneut; bis dahin wird nichts geändert (Administratorhandbuch, Apps).
+
+### Wo ist „Mit KI entwerfen“ geblieben?
+
+Die Seite heisst jetzt **App gestalten**: auf der Seite **Apps** der Knopf **„Neue App gestalten“**, bei einer
+bestehenden App die Zeilenaktion **„Gestalten“**. Offene Entwürfe sind übernommen und stehen links unter
+**Entwürfe**; Auswertungswünsche daraus entfallen – legen Sie Auswertungen mit dem Assistenten im Auswertungs-Editor
+an. Fehlt der Knopf, fehlt Ihnen das Recht *KI-Assistent: App-Designer* bzw. in der App *KI-Assistent: App gestalten*
+(Administratorhandbuch, Apps).
+
+### Der Assistent in „App gestalten“ ändert ein bestehendes Feld nicht.
+
+Beim Ergänzen einer bestehenden App fügt der Assistent nur hinzu: neue Tabellen und neue Felder. Ein Feld
+umbenennen, im Typ ändern oder löschen Sie im Table-Designer, auf Wunsch je Tabelle mit **„Mit KI anpassen“**.
+Auswertungen, Rollen und Menüs legt er dort noch nicht an; für Auswertungen gibt es den Assistenten im
+Auswertungs-Editor.
+
+### Der Assistent der Auswertungen kennt das Fachkonzept nicht.
+
+Er bekommt das Fachkonzept der aktuellen App nur, wenn Sie dort das Recht *KI-Assistent: App gestalten* haben; der
+Hinweis über dem Eingabefeld nennt es dann. Prüfen Sie, ob die richtige App gewählt ist und auf ihrer Seite **App
+gestalten** ein Fachkonzept hinterlegt ist. Eine Auswertung aus dem Konzept legt er nur an, wenn Sie danach fragen –
+je Auftrag eine.
 
 ## Datensätze und Listen
 

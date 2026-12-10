@@ -1,6 +1,6 @@
 # Konzept: Apps (Fachanwendungen) in SAFT XT
 
-Stand: 18.11.2026 · Status: abgestimmt, Etappe 1a in Planung · Backlog: B-107 · 27.11.2026 ergänzt um 7.1 (Ausbau des KI-App-Designers: Fachkonzept und Schritte, Vorschlag zur Diskussion, B-178) · 04.12.2026 Einordnung von 7.1 in den Modus Gestalten (Nr. 51), Nutzenfrage 7.1.6 entschieden, Etappe P6b.1 · 05.12.2026 Rollen ohne App als Profile (B-186, Nr. 35) · 05.12.2026 Verweis auf die delegierte Verwaltung je App ([APP_ADMIN.md](APP_ADMIN.md), B-187) · 07.12.2026 Gleichnamiges beim Aktualisieren übernehmen (B-217, Abschnitt 6)
+Stand: 18.11.2026 · Status: abgestimmt, Etappe 1a in Planung · Backlog: B-107 · 27.11.2026 ergänzt um 7.1 (Ausbau des KI-App-Designers: Fachkonzept und Schritte, Vorschlag zur Diskussion, B-178) · 04.12.2026 Einordnung von 7.1 in den Modus Gestalten (Nr. 51), Nutzenfrage 7.1.6 entschieden, Etappe P6b.1 · 05.12.2026 Rollen ohne App als Profile (B-186, Nr. 35) · 05.12.2026 Verweis auf die delegierte Verwaltung je App ([APP_ADMIN.md](APP_ADMIN.md), B-187) · 07.12.2026 Gleichnamiges beim Aktualisieren übernehmen (B-217, Abschnitt 6) · 10.12.2026 Schritt Datenmodell mit Fachkonzept umgesetzt, Seite „App gestalten“ ersetzt „Mit KI entwerfen“ (B-051 P6b.1a, ARCHITECTURE Nr. 70; 7.1 und Abschnitt 10)
 
 ## 1. Ziel
 
@@ -233,6 +233,16 @@ Stand: **Richtung entschieden 04.12.2026, Umsetzung als Etappe P6b.1** nach P6a.
 Nutzenfrage (7.1.6) ist entschieden: Administratoren ohne Entwickler sind Zielgruppe. Die Fragen in Abschnitt 10
 bleiben offen und werden in der Sitzung der Etappe entschieden.
 
+**Umgesetzt 10.12.2026 (P6b.1a, EdElling/SAFT-XT-planung#208, ARCHITECTURE Nr. 70):** Schritt 1 „Datenmodell“ mit
+Fachkonzept auf der neuen Seite **App gestalten** (`app-design`), für eine neue App (Knopf „Neue App gestalten“, Recht
+`apps.design`) und je bestehende App (Zeilenaktion „Gestalten“, App-Recht `assistant.design`). Sie ersetzt „Mit KI
+entwerfen“ (7a); Migration 140 macht offene Entwürfe zu Sitzungen. Das Modell baut den Entwurf mit den Werkzeugen
+`model_app`, `model_table`, `model_field`, `model_check` und `propose_model` Tabelle für Tabelle (Datenstufe 0) statt in
+einer Antwort; der Vorschlag ist eingefroren, angewendet wird er als Arbeit (übersetzen, dann erzeugen bzw. ergänzen).
+Schritt 1 enthält keine Auswertungswünsche mehr (7c ruht bis P6b.1b); neue Tabellen kommen in die Menügruppe der App.
+Beim Ergänzen nur Hinzufügen (7.1.4), als lokale Anpassung ohne neuen Ausgangsstand. Die Schritte 2 bis 5 folgen mit
+P6b.1b; die Schrittübersicht zeigt sie als „folgt“. Entschieden sind die Fragen 2 bis 5 und 7 in Abschnitt 10.
+
 **Nachgeführt 04.12.2026 (ARCHITECTURE Nr. 51):** Der Assistent hat zwei Modi, Daten und Gestalten (AI_AGENTS.md
 §13). Der App-Designer in Schritten ist die **oberste Ebene des Modus Gestalten**: Er bearbeitet die Bereiche einer
 App nacheinander, zuerst das Datenmodell, und ruft je Schritt den passenden Assistenten als Werkzeug auf
@@ -255,6 +265,10 @@ Zwei Änderungen:
 2. Der Entwurf läuft in **Schritten**, die einzeln aufrufbar sind und je eine eigene Sitzung haben.
 
 #### 7.1.2 Das Fachkonzept
+
+*Umgesetzt 10.12.2026:* Markdown, Text und Word, höchstens 60 000 Zeichen, Fassungen in `app_concepts`, Originaldatei
+unter `documents/concepts` (Teil der Sicherung); gecachter Block in jedem Schritt des Modus Gestalten und im Assistenten
+der Auswertungen (nur mit `assistant.design`). PDF und `saft-app/1` später (Abschnitt 10, Fragen 3 und 4).
 
 - **Eingabe:** Text eingeben oder einfügen, oder eine Datei hochladen (Markdown, Text, Word, PDF).
 - **Gespeichert wird Markdown.** SAFT wandelt die Datei einmal um, zeigt das Ergebnis zum Prüfen und Bearbeiten und
@@ -391,12 +405,19 @@ Zum Ausbau des KI-App-Designers (7.1, B-178, 27.11.2026):
    Zielgruppe; der Ausbau kommt als Etappe P6b.1 im Modus Gestalten (7.1, ARCHITECTURE Nr. 51). Der Entwicklerweg (b)
    bleibt daneben sinnvoll.
 2. **Rückkehr zum Datenmodell:** Reichen Ergänzungen (7.1.4), oder soll der Designer Vorhandenes auch ändern und
-   entfernen können (Änderungsplan mit Konflikten und Datenprüfung)?
+   entfernen können (Änderungsplan mit Konflikten und Datenprüfung)? **Entschieden 10.12.2026:** nur Hinzufügen;
+   Ändern und Entfernen bleiben im Table-Designer. Ergänzungen sind lokale Anpassungen (Nr. 70).
 3. **PDF als Fachkonzept:** Textextraktion in SAFT (neue Abhängigkeit) oder einmaliges Lesen durch das Modell? Oder
-   zuerst nur Markdown, Text und Word?
+   zuerst nur Markdown, Text und Word? **Entschieden 10.12.2026:** zuerst nur Markdown, Text und Word; PDF ist ein
+   eigenes Issue (später, mit Bezug zu B-052).
 4. **Fachkonzept in der App-Definition:** optionaler Teil von `saft-app/1`, der mit dem Paket wandert, oder nur in der
-   Installation, in der die App entworfen wurde?
+   Installation, in der die App entworfen wurde? **Entschieden 10.12.2026:** vorerst nur in der Installation; das
+   Paket ist ein eigenes Issue (später).
 5. **Grösse des Fachkonzepts:** feste Obergrenze, oder ab einer Grösse eine von der KI erzeugte Kurzfassung je Schritt?
+   **Entschieden 10.12.2026:** feste Obergrenze von 60 000 Zeichen, darüber Ablehnung.
 6. **Rollen-Schritt:** vor oder nach B-020 (Zeilenrechte)?
 7. **Sitzungen:** `app_drafts` erweitern oder eigene Tabelle je App und Schritt? Sitzungen nur für die Person, die sie
    begonnen hat (wie heute), oder für alle mit dem Recht *Apps: mit KI entwerfen* an dieser App?
+   **Entschieden 10.12.2026:** keine eigene Tabelle, die Sitzungen des Assistenten (`assistant_sessions`, Modus
+   Gestalten, Schritt im Kontext); `app_drafts` geht darin auf (Migration 140). Eine Sitzung sieht nur ihre Person,
+   das Fachkonzept gehört zur App und ist für alle mit *KI-Assistent: App gestalten* lesbar.

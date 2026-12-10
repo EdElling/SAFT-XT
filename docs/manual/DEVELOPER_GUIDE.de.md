@@ -1691,6 +1691,36 @@ Anbieter-SDK:
 - **Tests:** `tests/Feature/Processes/ProcessFormAssistantTest.php`, im Browser LAU-31 in
   `tests/Browser/ProcessRunsTest.php`.
 
+**App gestalten (B-051 P6b.1a, Nr. 70).** Der Schritt Datenmodell des Modus Gestalten auf einer eigenen Seite:
+
+- **Fachkonzept:** `App\Apps\Concept\AppConcepts` (`store()` als neue Fassung, `current()`, `versions()`,
+  `knowledge()` als gecachter Block, `transfer()` beim Erzeugen; `MAX_CHARS` = 60 000, Dateien unter
+  `documents/concepts`) und `ConceptImporter` (`.md`, `.txt`, `.docx` → Markdown). Model `AppConcept`, Tabelle
+  `app_concepts` (Migration 138), in `tests/Fixtures/app-scoped-models.json`.
+- **Profil:** `App\Ai\Agent\AppModelProfile` (`ASSISTANT` = `app_model`, `STEP` = `datamodel`, Modus `design`,
+  `DataLevel::Metadata`, Zweck `AiPurpose::AppDesigner`): zwei gecachte Blöcke (Anweisungen; Kontext mit Präfixen,
+  Schnittstellen, Symbolen, Stand der App und Fachkonzept), der Entwurf ohne Cache. `ProcessFormProfile` und der
+  `ReportAssistant` (nur mit `assistant.design`, `ReportAssistant::concept()`) hängen das Fachkonzept ebenfalls an.
+- **Werkzeuge:** `App\Ai\Tools\Model\*` – `model_app` (nur neue App), `model_table`, `model_field` (auch neue
+  Felder vorhandener Tabellen), `model_check`, `propose_model`; gemeinsame Basis `ModelTool` mit der Prüfung nach
+  jedem Schritt.
+- **Vorschlag:** `App\Ai\Proposals\AppModelProposal` hält den Entwurf `{app, tables, fields}` in
+  `assistant_sessions.draft`, `compile()` prüft über `DraftCompiler::compile()` bzw. `compileExtension()` und
+  `ChangePlanner`, `propose()` friert Hash und `signature()` des Plans ein, `pending()` sagt, ob er noch gilt;
+  `isAddition()` lässt beim Ergänzen nur Hinzufügen zu.
+- **Dienst und Arbeit:** `App\Ai\FormAssistant\AppModelAssistant` (`availableFor()`, `ask()`, `start()`,
+  `latest()`, `drafts()`, `apply()`, `prepare()`, `install()`, `extend()`); `App\Work\Types\AppModelApplyWork`
+  (`app_model_apply`, `LongSteps`: übersetzen mit `DraftTranslator`, dann `AppInstaller` bzw. `ChangeExecutor` mit
+  `package: false`).
+- **Seite:** `App\Filament\Pages\AppDesignPage` (`app-design`, `?app=`), Ansicht `filament.pages.app-design`, das
+  Gespräch über `ChatsWithAssistant` im Andockfenster. Auf der Seite Apps die Kopfaktion `designApp` und die
+  Zeilenaktion „Gestalten“. Migration 139 legt `assistant.design` an, Migration 140 übernimmt `app_drafts`.
+- **Plugin-API:** unverändert 1.19.
+- **Tests:** `tests/Feature/Apps/AppConceptTest.php`, `tests/Feature/Ai/AppModelAssistantTest.php`,
+  `tests/Feature/Apps/AppDesignPageTest.php`, `tests/Feature/Apps/AppDesignerTest.php` (Compiler und Übersetzer),
+  `tests/Feature/Reports/ReportAssistantTest.php`, im Browser FAP-19 ff. und FAP-30 ff. in
+  `tests/Browser/AppDesignTest.php`.
+
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 
 Die Kapitel 1–18 beschreiben jeden Baustein für sich. Dieser Anhang führt für die neun häufigsten Aufgaben von der

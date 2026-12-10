@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -1158,6 +1158,12 @@ no. n".
     *Addendum B-233* (9 December 2026, EdElling/SAFT-XT-planung#204): The **design** mode has its first assistant with
     tools, the assistant for runs on the pages of a run (no. 69). It designs the run in the editor; a personal run
     stays personal with its limit, a run for everyone needs approval like any other.
+    *Addendum P6b.1a* (10 December 2026, EdElling/SAFT-XT-planung#208): The top level of design mode is built, the
+    page **Design app** with the step data model (no. 70); it replaces the app designer “Design with AI”. The
+    permission `assistant.design` (*AI assistant: design the app*) applies per app (migration 139); a new app still
+    needs `apps.design`. The app's business concept is a knowledge source of every step of design mode and of the
+    report assistant. Deviation: the app designer does not work on the areas of an app through the forms of the other
+    assistants as tools, but has its own tools per step (`model_*`).
 
 52. **One selection language: the formula condition, pre-filter in the database, post-filter in PHP** (4 December
     2026, B-142, PROCESSES.md question 22, FORMULA_SPEC §16; implemented in P1a). Wherever a **set** of records is
@@ -1325,6 +1331,9 @@ no. n".
     (`ToolOutcome::$figures`: label, value, decimals; stored in the session history like the number);
     `record_statistics` shows the count and, per number field, total and average. Like the number, the figures never
     go to the model.
+    *Addendum P6b.1a* (10 December 2026, EdElling/SAFT-XT-planung#208): The **change plan** card
+    (`CardKind::ChangePlan`) comes from `propose_model` (no. 70). Below the proposal SAFT shows what will be created
+    (“2 tables, 5 fields”); for an existing app the page shows the planned steps, which may only add.
 
 54. **The model translates, SAFT executes; what is approved is a frozen object** (4 December 2026, B-051,
     AI_AGENTS.md §5.1 and §9 proposals 1 and 5; already true for the existing assistants, for the agent from A1).
@@ -1350,6 +1359,11 @@ no. n".
     It only creates the frozen object and returns the card; applying happens only with the person's approval
     (`ProcessService::approve()`). *Why:* `apply()` suggested that the proposal type executes something – exactly what
     this decision rules out.
+    *Addendum P6b.1a* (10 December 2026, EdElling/SAFT-XT-planung#208): The frozen object of the data model step is
+    the **proposal in the session** (`AppModelProposal`): draft, hash and the signature of the change plan (kind,
+    action, label per step). It is applied only while the hash matches the draft; when extending, the plan is
+    computed again before applying and compared with the signature, and a difference (“stale”) aborts. The person
+    applies it with **Create app** or **Apply additions** as a job (no. 70).
 
 55. **Data levels: what a model may see** (4 December 2026, B-051, AI_AGENTS.md §5.2 and §9 proposal 2; implemented
     from P1a.1 in the output schema, from A1 in the projector). Four levels: **0** metadata (schema, rules,
@@ -1438,6 +1452,11 @@ no. n".
     *Addendum B-233* (9 December 2026, EdElling/SAFT-XT-planung#204): The loop works the same for every profile; the
     profile names its purpose (`AgentProfile::purpose()`, for model and log), the assistant for runs has
     `AiPurpose::Processes`. `ToolRegistry` selects by mode and the tool's `available()`.
+    *Addendum P6b.1a* (10 December 2026, EdElling/SAFT-XT-planung#208): The profile `AppModelProfile` (purpose
+    `AiPurpose::AppDesigner`) sends at most two cached system blocks (instructions; context with the state of the app
+    and the business concept) and the draft uncached, so that together with the tools the provider's limit on cache
+    markers holds. Applying is a job of its own (`app_model_apply`, `LongSteps`), not part of the turn; its long step
+    allows for `AI_DESIGNER_TIMEOUT` per translation request.
 
 58. **The web cron is one more trigger, not a mechanism of its own** (5 December 2026, B-117). For hosting without
     a cron service, an external service calls `/web-cron`. The address does the same as the cron entry:
@@ -1714,3 +1733,57 @@ no. n".
     is enough for designing and keeps personal data away from the provider. *Consequence:* New classes
     `ProcessFormAssistant`, `ProcessFormProfile`, `DraftParamsTool`, `FormDraftSelectTool`, trait
     `AssistsProcessDefinition`; in design mode `RunProposal` checks like the form. Plugin API unchanged at 1.19.
+
+70. **Business concept and data model in design mode: page “Design app”, frozen proposal, extending only adds**
+    (10 December 2026, B-051 P6b.1a, EdElling/SAFT-XT-planung#208, APPS.md §7.1; adds to nos. 51, 53, 54 and 57). The
+    page **Design app** (`app-design`) replaces “Design with AI”. It is the top level of design mode (no. 51) for a
+    **new app** (button “Design a new app” on the Apps page, permission `apps.design`) and for an **existing app** (row
+    action “Design”, new app permission `assistant.design`, *AI assistant: design the app*, plus creating tables in the
+    app). It shows the steps (today only “Data model”; reports, roles, menus and document templates follow with
+    P6b.1b), the business concept, for a new app the drafts, the preview or the planned steps, and the conversation in
+    the docked panel (no. 67). Decided on 10 December 2026:
+    1. The **business concept** is Markdown text, typed or converted from a `.md`, `.txt` or `.docx` file, at most
+       60,000 characters (rejected above that, never cut silently). Every save is a new **version** (`app_concepts`,
+       migration 138); the original file is stored under `documents/concepts` and so is part of the backup. For a new
+       app it belongs to the session and passes to the app when it is created. PDF follows later.
+    2. The business concept is **not** part of `saft-app/1`; it stays in the installation where the app is designed.
+    3. The business concept goes as a **cached block** into every step of design mode (today the data model and the
+       assistant for runs, with P6b.1b reports, roles, menus and templates) and into the **report assistant**, there
+       only when the person has `assistant.design` in the current app. It is acted on only when asked, one report per
+       request; where both differ, the state of the database wins.
+    4. Step 1 has **no report wishes** any more; new tables go into the app's menu group automatically. If the person
+       asks for reports, roles or menus, the assistant points to the later step and to the report assistant and does
+       not change the draft unasked. `DraftReports` and `AppDesignerReportsWork` stay without a trigger until P6b.1b.
+    5. Migration 140 turns open drafts in `app_drafts` into sessions; empty drafts are dropped, created ones stay for
+       their reports, open jobs of the removed types are ended with a note.
+    6. A **session** is seen only by its person; the **business concept belongs to the app** and can be read and
+       replaced by everyone with `assistant.design` in that app.
+    7. **Extending only adds**: new tables (relations also to existing tables of the app) and new fields on existing
+       tables. Changing and removing stay in the table designer. The additions are local adjustments
+       (`ChangeExecutor`, `package: false`, no new baseline); a later update of the app keeps them. The message names
+       what is new (“App extended: 2 tables, 1 field.”), not the technical steps.
+    8. Migration 139 gives `assistant.design` to every app role that has `custom_tables.assistant`. A new app still
+       needs `apps.design`.
+    The model works at **data level 0** with the tools `model_app`, `model_table`, `model_field`, `model_check` and
+    `propose_model` (profile `AppModelProfile`, purpose `AiPurpose::AppDesigner`), table by table instead of in one
+    large answer; after each tool the checker (`DraftCompiler`, when extending `compileExtension` and `ChangePlanner`)
+    answers with the problems. `propose_model` freezes the checked draft (`AppModelProposal`: draft, hash and signature
+    of the change plan in `assistant_sessions.draft`); if the draft or the app changes afterwards, the proposal is no
+    longer open or is “stale” and is not applied. **Create app** or **Apply additions** starts the job
+    `app_model_apply` (`AppModelApplyWork`): first check again and translate (only new labels, `AI_DESIGNER_TIMEOUT`
+    applies per request), then install or run the plan (with a backup first). The new app is active, has a business
+    role with all permissions, and the person switches into it; if translation fails, it is created untranslated with
+    a note. In the conversation the assistant names the button as on the page. *Why:* The app designer rewrote the
+    whole app in one answer (up to 32,000 tokens, minutes per turn, schema too large for a grammar); steps with
+    checkable building blocks are faster and give the model feedback per block. The business concept describes the
+    intent once for all steps instead of explaining it again in each conversation; as a cached block it costs little
+    in later turns. Only adding needs neither conflicts nor data checks; changing and removing already have a path
+    with confirmations in the table designer. Local adjustments instead of a new baseline, because the additions do
+    not come from a package. The concept in the report assistant only with `assistant.design`, because otherwise it
+    would reach, through the AI, people who may not read it on the page. *Consequence:* Removed are
+    `AppDesignerPage`, `AppDesigner`, `AppDesignerTurnWork`, `AppDesignerCreateWork`, `DesignerSchema` and
+    `DesignerResult`; `DraftCompiler`, `DraftTranslator` and `DraftReports` stay. New classes `AppConcepts`,
+    `ConceptImporter`, `AppModelProfile`, `AppModelAssistant`, `AppModelProposal`, `AppModelApplyWork`, the tools under
+    `App\Ai\Tools\Model` and `AppDesignPage`; `app_concepts` is listed in `app-scoped-models.json`. Migrations 138 to
+    140, plugin API unchanged at 1.19. Open: PDF as business concept and the business concept in the app package
+    (issues, later), steps 2 to 5 (P6b.1b).

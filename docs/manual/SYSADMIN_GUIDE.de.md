@@ -110,6 +110,14 @@ Hinweise:
 - **Assistent für Läufe (ab 0.17):** Migration 137 legt das Recht `processes.assistant` an (**KI-Assistent: Läufe**,
   je App in den Rollen zu vergeben). Jede Frage ist eine Arbeit „Assistent antwortet“ wie im Assistenten · Daten;
   Modell und Verbrauch laufen unter dem Zweck „Läufe“. Neue `.env`-Variablen gibt es nicht.
+- **App gestalten (ab 0.17):** Migration 138 legt `app_concepts` an (Fachkonzept je App in Fassungen), Migration 139
+  das Recht `assistant.design` (**KI-Assistent: App gestalten**, je App; es erhalten alle App-Rollen mit
+  *KI-Assistent: Table-Designer*). Migration 140 macht aus offenen Entwürfen von „Mit KI entwerfen“ (`app_drafts`)
+  Sitzungen des Assistenten, löscht leere Entwürfe und beendet offene Arbeiten der entfernten Arten „App entwerfen“
+  und „App erzeugen“; erzeugte Entwürfe bleiben in `app_drafts`. Originaldateien der Fachkonzepte liegen unter
+  `storage/app/private/documents/concepts` und sind im ZIP von `db:backup` enthalten. Das Anwenden ist eine Arbeit
+  „Datenmodell anwenden“; ihr Übersetzungsschritt rechnet mit `AI_DESIGNER_TIMEOUT` je Anfrage. Neue
+  `.env`-Variablen gibt es nicht; `AI_DESIGNER_MAX_TOKENS` ist ohne Wirkung.
 - **Dokumente (PDF):** SAFT erzeugt PDFs mit der Bibliothek tc-lib-pdf (reines PHP, ohne externe Programme). Für
   Logos als PNG oder GIF braucht PHP die Erweiterung `gd`. Briefpapier, Logos und Hausschriften liegen unter
   `storage/app/private/documents` und sind im ZIP von `db:backup` enthalten. Umgewandelte Schriften und verkleinerte Logos legt SAFT unter `storage/framework/cache/pdf-fonts` bzw.
@@ -307,7 +315,7 @@ Export, Import, Dokumente, Datenstand oder ein bestätigter Lauf starten eine Ar
 `.env`: `WORK_INLINE_BUDGET` (10), `WORK_BROWSER_BUDGET` (15), `WORK_SCHEDULER_BUDGET` (50), `WORK_TAKEOVER_SECONDS`
 (30), `WORK_MAX_STALLS` (Abbrüche desselben Schritts bis zum Fehlschlag, 3), `WORK_RESULT_HOURS` (24),
 `WORK_STUCK_MINUTES` (ab wann das Dashboard warnt, 10). Alle Budgets bleiben unter `max_execution_time` von PHP. Lange,
-unteilbare Schritte (KI-Anfragen des App-Designers, `AI_DESIGNER_TIMEOUT`) heben das Zeitlimit für sich an; geht das
+unteilbare Schritte (Übersetzen beim Anwenden in „App gestalten“, `AI_DESIGNER_TIMEOUT`) heben das Zeitlimit für sich an; geht das
 im Browser nicht, führt sie der Scheduler aus. Ein Queue-Worker ist nicht nötig.
 
 **Mit Queue-Worker:** Auf einem eigenen Server kann ein Worker die Arbeiten übernehmen – sie starten dann ohne
@@ -385,7 +393,7 @@ dort leer bleibt, kommt aus der `.env`:
 | `AI_EFFORT` | Denktiefe `low`, `medium` (Vorgabe), `high` |
 | `AI_DAILY_LIMIT` | Anfragen je Person und Tag (Vorgabe 50) |
 | `AI_MAX_TOKENS`, `AI_TIMEOUT` | Obergrenze der Antwort (Vorgabe 16000) und Sekunden je Anfrage (Vorgabe 120) |
-| `AI_DESIGNER_MAX_TOKENS`, `AI_DESIGNER_TIMEOUT` | Nur für den KI-App-Designer (eine ganze App ist eine lange Antwort): Obergrenze der Antwort (Vorgabe 32000, etwa 25–30 Tabellen) und Sekunden je Anfrage (Vorgabe 900). Mehr Token erlauben grössere Apps, dauern aber länger und kosten mehr; PHP- und Proxy-Zeitlimits müssen für den Designer entsprechend höher sein |
+| `AI_DESIGNER_MAX_TOKENS`, `AI_DESIGNER_TIMEOUT` | `AI_DESIGNER_TIMEOUT`: Sekunden je KI-Anfrage beim Anwenden in „App gestalten“ (Übersetzen der Bezeichnungen einer neuen App bzw. der Ergänzungen; Vorgabe 900). PHP- und Proxy-Zeitlimits müssen dafür entsprechend höher sein, sonst übernimmt der Scheduler den Schritt. `AI_DESIGNER_MAX_TOKENS` galt für den früheren App-Designer und ist seit 0.17 ohne Wirkung (der Assistent baut das Datenmodell Tabelle für Tabelle) |
 | `ANTHROPIC_API_KEY` | Schlüssel für `anthropic`; besser in den globalen Einstellungen (dort verschlüsselt gespeichert) |
 | `AI_INFERENCE_GEO` | Optional: Region der Verarbeitung bei Anthropic, z. B. `us` |
 | `AI_BASE_URL` | Nur für Proxys/Gateways; leer = `api.anthropic.com` |

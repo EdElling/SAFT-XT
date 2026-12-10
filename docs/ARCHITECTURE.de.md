@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -1205,6 +1205,12 @@ durch Nr. n“ markiert.
     *Nachtrag B-233* (09.12.2026, EdElling/SAFT-XT-planung#204): Der Modus **Gestalten** hat seinen ersten Assistenten
     mit Werkzeugen, den Assistenten für Läufe auf den Seiten eines Laufs (Nr. 69). Er gestaltet den Lauf im Editor;
     persönlich bleibt ein persönlicher Lauf mit seiner Grenze, ein Lauf für alle braucht wie jeder andere die Freigabe.
+    *Nachtrag P6b.1a* (10.12.2026, EdElling/SAFT-XT-planung#208): Gebaut ist die oberste Ebene des Modus Gestalten,
+    die Seite **App gestalten** mit dem Schritt Datenmodell (Nr. 70); sie ersetzt den App-Designer „Mit KI entwerfen“.
+    Das Recht `assistant.design` (*KI-Assistent: App gestalten*) gilt je App (Migration 139); eine neue App braucht
+    weiter `apps.design`. Das Fachkonzept der App ist Wissensquelle jedes Schritts des Modus Gestalten und des
+    Assistenten der Auswertungen. Abweichung: Der App-Designer bearbeitet die Bereiche einer App nicht über die
+    Formulare der anderen Assistenten als Werkzeuge, sondern hat eigene Werkzeuge je Schritt (`model_*`).
 
 52. **Eine Auswahlsprache: die Formelbedingung, Vorfilter in der Datenbank, Nachfilter in PHP** (04.12.2026, B-142,
     PROCESSES.md Frage 22, FORMULA_SPEC §16; umgesetzt in P1a). Wo eine **Menge** von Datensätzen bestimmt wird
@@ -1375,6 +1381,9 @@ durch Nr. n“ markiert.
     **genaue Kennzahlen** tragen (`ToolOutcome::$figures`, Bezeichnung, Wert, Nachkommastellen; im Verlauf der Sitzung
     gespeichert wie die Zahl); `record_statistics` zeigt die Anzahl und je Zahlenfeld Summe und Durchschnitt. Wie die
     Zahl gehen die Kennzahlen nie an das Modell.
+    *Nachtrag P6b.1a* (10.12.2026, EdElling/SAFT-XT-planung#208): Die Karte **Änderungsplan** (`CardKind::ChangePlan`)
+    entsteht mit `propose_model` (Nr. 70). Unter dem Vorschlag zeigt SAFT, was entsteht („2 Tabellen, 5 Felder“); die
+    Seite zeigt bei einer bestehenden App die geplanten Schritte, die nur Hinzufügen sein dürfen.
 
 54. **Das Modell übersetzt, SAFT führt aus; freigegeben wird ein eingefrorenes Objekt** (04.12.2026, B-051,
     AI_AGENTS.md §5.1 und §9 Vorschläge 1 und 5; gilt für die bestehenden Assistenten schon heute, für den Agenten ab
@@ -1400,6 +1409,11 @@ durch Nr. n“ markiert.
     nur das eingefrorene Objekt an und gibt die Karte zurück; angewendet wird erst mit der Freigabe durch die Person
     (`ProcessService::approve()`). *Warum:* `apply()` legte nahe, dass der Vorschlagstyp etwas ausführt – genau das
     schliesst diese Entscheidung aus.
+    *Nachtrag P6b.1a* (10.12.2026, EdElling/SAFT-XT-planung#208): Das eingefrorene Objekt des Schritts Datenmodell ist
+    der **Vorschlag in der Sitzung** (`AppModelProposal`): Entwurf, Hash und die Signatur des Änderungsplans (Art,
+    Aktion, Bezeichnung je Schritt). Angewendet wird nur, solange der Hash zum Entwurf passt; beim Ergänzen wird der
+    Plan vor dem Anwenden neu berechnet und mit der Signatur verglichen, eine Abweichung („veraltet“) bricht ab. Die
+    Person wendet ihn mit **App erzeugen** bzw. **Ergänzungen anwenden** als Arbeit an (Nr. 70).
 
 55. **Datenstufen: was ein Modell sehen darf** (04.12.2026, B-051, AI_AGENTS.md §5.2 und §9 Vorschlag 2; umgesetzt
     ab P1a.1 im Ausgabeschema, ab A1 im Projektor). Vier Stufen: **0** Metadaten (Schema, Regeln, Rechte, Menü,
@@ -1493,6 +1507,11 @@ durch Nr. n“ markiert.
     *Nachtrag B-233* (09.12.2026, EdElling/SAFT-XT-planung#204): Die Schleife läuft für jedes Profil gleich; das Profil
     nennt seinen Zweck (`AgentProfile::purpose()`, für Modell und Protokoll), der Assistent für Läufe hat
     `AiPurpose::Processes`. `ToolRegistry` wählt nach Modus und `available()` des Werkzeugs.
+    *Nachtrag P6b.1a* (10.12.2026, EdElling/SAFT-XT-planung#208): Das Profil `AppModelProfile` (Zweck
+    `AiPurpose::AppDesigner`) schickt höchstens zwei gecachte Systemblöcke (Anweisungen; Kontext mit Stand der App und
+    Fachkonzept) und den Entwurf ungecacht, damit mit den Werkzeugen die Grenze des Anbieters für Cache-Marken hält.
+    Das Anwenden ist eine eigene Arbeit (`app_model_apply`, `LongSteps`), nicht Teil der Runde; ihr langer Schritt
+    rechnet mit `AI_DESIGNER_TIMEOUT` je Übersetzungsanfrage.
 
 58. **Der Web-Cron ist ein weiterer Auslöser, kein eigener Mechanismus** (05.12.2026, B-117). Für Hosting ohne
     Cron-Dienst ruft ein externer Dienst `/web-cron` auf. Die Adresse tut dasselbe wie der Cron-Eintrag:
@@ -1780,3 +1799,58 @@ durch Nr. n“ markiert.
     vom Anbieter fern. *Folge:* Neue Klassen `ProcessFormAssistant`, `ProcessFormProfile`, `DraftParamsTool`,
     `FormDraftSelectTool`, Trait `AssistsProcessDefinition`; `RunProposal` prüft im Modus Gestalten wie das Formular.
     Plugin-API unverändert 1.19.
+
+70. **Fachkonzept und Datenmodell im Modus Gestalten: Seite „App gestalten“, Vorschlag eingefroren, beim Ergänzen nur
+    Hinzufügen** (10.12.2026, B-051 P6b.1a, EdElling/SAFT-XT-planung#208, APPS.md §7.1; Nachtrag zu Nr. 51, 53, 54 und
+    57). Die Seite **App gestalten** (`app-design`) ersetzt „Mit KI entwerfen“. Sie ist die oberste Ebene des Modus
+    Gestalten (Nr. 51) für eine **neue App** (Knopf „Neue App gestalten“ auf der Seite Apps, Recht `apps.design`) und
+    für eine **bestehende App** (Zeilenaktion „Gestalten“, neues App-Recht `assistant.design`, *KI-Assistent: App
+    gestalten*, dazu Tabellen anlegen in der App). Sie zeigt die Schritte (heute nur „Datenmodell“; Auswertungen,
+    Rollen, Menüs und Dokumentvorlagen folgen mit P6b.1b), das Fachkonzept, bei einer neuen App die Entwürfe, die
+    Vorschau bzw. die geplanten Schritte und das Gespräch im Andockfenster (Nr. 67). Entschieden am 10.12.2026:
+    1. Das **Fachkonzept** ist Text in Markdown, eingegeben oder aus einer Datei `.md`, `.txt` oder `.docx` umgewandelt,
+       höchstens 60 000 Zeichen (darüber Ablehnung, kein stilles Kürzen). Jedes Speichern ist eine neue **Fassung**
+       (`app_concepts`, Migration 138); die Originaldatei liegt unter `documents/concepts` und ist damit Teil der
+       Sicherung. Bei einer neuen App gehört es der Sitzung und geht beim Erzeugen an die App. PDF folgt später.
+    2. Das Fachkonzept gehört **nicht** in `saft-app/1`; es bleibt in der Installation, in der die App gestaltet wird.
+    3. Das Fachkonzept geht als **gecachter Block** in jeden Schritt des Modus Gestalten (heute Datenmodell und
+       Assistent für Läufe, mit P6b.1b Auswertungen, Rollen, Menüs und Vorlagen) und in den **Assistenten der
+       Auswertungen**, dort nur, wenn die Person in der aktuellen App `assistant.design` hat. Umgesetzt wird es nur auf
+       Wunsch, eine Auswertung je Auftrag; der Stand der Datenbank gilt, wo beide abweichen.
+    4. Schritt 1 kennt **keine Auswertungswünsche** mehr; neue Tabellen kommen automatisch in die Menügruppe der App.
+       Fragt die Person nach Auswertungen, Rollen oder Menüs, verweist der Assistent auf den späteren Schritt und den
+       Assistenten der Auswertungen und ändert den Entwurf nicht ungefragt. `DraftReports` und `AppDesignerReportsWork`
+       bleiben ohne Auslöser bis P6b.1b.
+    5. Migration 140 macht aus offenen Entwürfen in `app_drafts` Sitzungen; leere Entwürfe entfallen, erzeugte bleiben
+       für ihre Auswertungen, offene Arbeiten der entfernten Arten werden mit Hinweis beendet.
+    6. Eine **Sitzung** sieht nur ihre Person; das **Fachkonzept gehört zur App** und ist für alle mit
+       `assistant.design` in dieser App lesbar und ersetzbar.
+    7. Beim **Ergänzen nur Hinzufügen**: neue Tabellen (Verknüpfungen auch auf vorhandene Tabellen der App) und neue
+       Felder an vorhandenen Tabellen. Ändern und Entfernen bleiben im Table-Designer. Die Ergänzungen sind lokale
+       Anpassungen (`ChangeExecutor`, `package: false`, kein neuer Ausgangsstand); ein späteres Update der App behält
+       sie. Die Meldung nennt, was neu ist („App ergänzt: 2 Tabellen, 1 Feld.“), nicht die technischen Schritte.
+    8. Migration 139 gibt `assistant.design` allen App-Rollen, die `custom_tables.assistant` haben. Für eine neue App
+       braucht es weiter `apps.design`.
+    Das Modell arbeitet auf **Datenstufe 0** mit den Werkzeugen `model_app`, `model_table`, `model_field`,
+    `model_check` und `propose_model` (Profil `AppModelProfile`, Zweck `AiPurpose::AppDesigner`), Tabelle für Tabelle
+    statt in einer grossen Antwort; nach jedem Werkzeug antwortet der Prüfer (`DraftCompiler`, beim Ergänzen
+    `compileExtension` und `ChangePlanner`) mit den Problemen. `propose_model` friert den geprüften Entwurf ein
+    (`AppModelProposal`: Entwurf, Hash und Signatur des Änderungsplans in `assistant_sessions.draft`); ändert sich der
+    Entwurf oder die App danach, ist der Vorschlag nicht mehr offen bzw. „veraltet“ und wird nicht angewendet.
+    **App erzeugen** bzw. **Ergänzungen anwenden** startet die Arbeit `app_model_apply` (`AppModelApplyWork`): zuerst
+    neu prüfen und übersetzen (nur neue Bezeichnungen, `AI_DESIGNER_TIMEOUT` gilt je Anfrage), dann installieren bzw.
+    den Plan ausführen (mit Sicherung vorher). Die neue App ist aktiv, hat eine Fachrolle mit allen Rechten, und die
+    Person wechselt hinein; scheitert die Übersetzung, entsteht sie unübersetzt mit Hinweis. Der Assistent nennt den
+    Knopf im Gespräch so wie auf der Seite. *Warum:* Der App-Designer schrieb die ganze App in einer Antwort neu
+    (bis 32 000 Tokens, Minuten je Runde, Schema zu gross für eine Grammatik); Schritte mit prüfbaren Bausteinen sind
+    schneller und geben dem Modell je Baustein eine Rückmeldung. Das Fachkonzept beschreibt die Absicht einmal für alle
+    Schritte, statt sie in jedem Gespräch neu zu erklären; als gecachter Block kostet es in Folgerunden wenig. Nur
+    Hinzufügen braucht weder Konflikte noch Datenprüfung; Ändern und Entfernen hat mit dem Table-Designer schon einen
+    Weg mit Rückfragen. Lokale Anpassungen statt neuem Ausgangsstand, weil die Ergänzungen nicht aus einem Paket
+    kommen. Das Konzept im Assistenten der Auswertungen nur mit `assistant.design`, weil es sonst über die KI an
+    Personen ginge, die es auf der Seite nicht lesen dürften. *Folge:* Entfernt sind `AppDesignerPage`, `AppDesigner`,
+    `AppDesignerTurnWork`, `AppDesignerCreateWork`, `DesignerSchema` und `DesignerResult`; `DraftCompiler`,
+    `DraftTranslator` und `DraftReports` bleiben. Neue Klassen `AppConcepts`, `ConceptImporter`, `AppModelProfile`,
+    `AppModelAssistant`, `AppModelProposal`, `AppModelApplyWork`, die Werkzeuge unter `App\Ai\Tools\Model` und
+    `AppDesignPage`; `app_concepts` steht in `app-scoped-models.json`. Migrationen 138 bis 140, Plugin-API unverändert
+    1.19. Offen: PDF als Fachkonzept und das Fachkonzept im App-Paket (Issues, später), die Schritte 2 bis 5 (P6b.1b).

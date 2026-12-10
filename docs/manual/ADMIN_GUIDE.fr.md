@@ -1490,8 +1490,8 @@ une limite de temps du serveur web. Types : **Exporter** (liste en Excel ou CSV)
 puis importer ; en cas d’erreur ou d’annulation, tout est retiré), **Créer des documents** (action groupée, e-mails après
 chaque étape enregistrée), **Prendre un état des données** (Connecteur de tables), **Recalculer les champs calculés**
 (après une modification de formule dans le concepteur de tables ou `php artisan computed:recompute`, voir
-[Administration système](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)) ainsi que **Concevoir une app**, **Créer une
-app** et **Créer les rapports de l’app** (concepteur d’app IA). En plus **Sauvegarder l’app** (voir [Apps](#15-apps-applications-métier)). Les plugins peuvent apporter leurs propres types.
+[Administration système](SYSADMIN_GUIDE.md#4-scheduled-tasks-and-cron)) ainsi que **Appliquer le modèle de
+données** (page [Concevoir l’app](#15-apps-applications-métier)). En plus **Sauvegarder l’app** (voir [Apps](#15-apps-applications-métier)). Les plugins peuvent apporter leurs propres types.
 
 **Démarrer et aider brièvement :** une action comme « Exporter » démarre le travail et y participe quelques secondes
 dans la requête. S’il est alors terminé – le cas normal pour de petites quantités –, la personne obtient le résultat
@@ -1551,6 +1551,7 @@ l’assistant » supprime les anciennes conversations.
 | **Rapports** | éditeur de rapports, bouton **Assistant** (« Décrire le rapport ») | Assistant IA : Rapports | choisir la table de base, les lignes, colonnes, valeurs, filtres, le tri, le nombre de lignes et l’affichage ; créer des valeurs et colonnes calculées ainsi que des indicateurs à partir des valeurs avec des formules ; filtrer une colonne calculée dans les listes (p. ex. jours de retard supérieurs à 0, échéance de paiement jusqu’à aujourd’hui) ; poser des questions ; modifier une proposition sur demande |
 | **Tables** | Concepteur de tables, bouton **Assistant** : « Décrire la table » à la création, « Adapter avec l’IA » pour les tables existantes | Assistant IA : Concepteur de tables | nouvelle table avec app (nommée dans le texte, sinon celle choisie ; si les deux manquent, il demande), groupe de menu de cette app, icône, champs, types (y compris champs de fichiers avec types, taille et nombre), options de sélection, liaisons vers des tables existantes, champs calculés avec formule (dans le même enregistrement, p. ex. `round(quantite * prix, 2)`), règles de champ (minimum/maximum, longueur, e-mail, URL) et libellés dans les quatre langues. Pour les tables existantes sous forme de conversation (questions et remarques apparaissent dans l’historique, un autre souhait affine la proposition, **Appliquer** sur la proposition l’exécute ; une proposition pas encore appliquée reste applicable après le rechargement) : nouveaux champs – aussi calculés avec conditions et sommes sur les tables enfants, p. ex. « nombre de lignes au-delà de 2 pièces » = `sum(lignes.quantite > 2)`, et avec le résultat *Date* ou *Date et heure*, p. ex. « Échéance » = `add_days(date_facture, 30)`, « Première leçon » = `min(lecons.date)` ou « Durée du cours en jours » = `days_between(debut, fin) + 1` (dans l’aperçu « Calculé, Date » ; il ne propose pas `today()` ni `now()` pour les champs calculés, « en retard » relève d’une analyse) ; chaque formule est vérifiée comme à la main avant d’être proposée, y compris sa concordance avec le type de résultat –, une autre icône sur demande, libellés, obligatoire/unique/recherchable/triable, options de sélection supplémentaires, champs affichés des liaisons, définir ou supprimer des règles de champ et nouvelles règles de table (p. ex. « date de livraison pas avant la date de commande »). Une règle sur les deux mêmes champs remplace l’existante ; les règles contradictoires ou jamais remplissables ne sont pas proposées – l’assistant explique pourquoi. Changer de type, renommer, supprimer, modifier ou supprimer des règles existantes et les messages de règles propres restent manuels. L’assistant propose des **descriptions de champs** pour les nouveaux champs dont le libellé ne parle pas de lui-même, et les ajoute ou les modifie sur demande pour les champs existants (« Décris les champs ») – dans la langue dans laquelle vous écrivez ; les autres langues affichent ce texte jusqu’à ce que vous les complétiez à la main |
 | **Modèles de documents** | Créer ou modifier un modèle de document, bouton **Assistant** (« Décrire le modèle ») | Assistant IA : Documents (droit d’app) | écrit ou, sur demande, modifie destinataire, contenu (HTML avec espaces réservés) et nom de fichier, à la création aussi le nom ; n’utilise que les champs de la table de base, de ses liaisons et tables enfants et ne calcule jamais lui-même (les totaux viennent de champs calculés) ; pose des questions. Jamais le papier à lettres (voir [chapitre 16](#16-documents)) |
+| **Concevoir l’app** | page **Concevoir l’app** (Apps › « Concevoir une nouvelle app » ou action de ligne « Concevoir ») | Assistant IA : Concepteur d’apps (nouvelle app) ou Assistant IA : concevoir l’app (droit d’app) | élabore le modèle de données d’une nouvelle app table par table ou complète une app existante par des tables et des champs, avec le concept métier de l’app ; vérifie après chaque étape ; la personne crée l’app ou applique les ajouts. Ne voit aucun enregistrement ([chapitre 15](#15-apps-applications-métier)) |
 | **Traitements** | créer un traitement, nouveau traitement personnel et modifier un traitement, bouton **Assistant** | Assistant IA : Traitements (droit d’app) | construit ou modifie tout le traitement dans l’éditeur étape par étape (sélection, étapes par résultat, décisions, aperçu, paramètres), le vérifie après chaque étape et fait un essai sans effet ; la personne l’applique au formulaire et l’y enregistre. Ne voit ni nombres ni valeurs ([chapitre 17](#assistant-pour-les-traitements)) |
 | **Aide** | bouton **?** dans l’en-tête ; **Documentation** › onglet **Assistant IA** | Assistant IA : Aide | répond aux questions sur l’utilisation à partir des manuels que la personne peut voir, avec renvois aux sections ; ne propose rien et ne modifie rien |
 | **Assistant · Données** | bouton **?** dans l’en-tête, onglet **Assistant · Données** | Assistant IA : travailler avec les données (droit d’app) | répond aux questions sur les données de l’app actuelle à partir du modèle de données et du menu, vérifie des conditions et des formules, compte des enregistrements et détermine des indicateurs, affiche les nombres sous forme de cartes avec un lien vers la vue de données filtrée, donne des guides avec liens vers les pages ; propose des traitements qui ne modifient quelque chose qu’après l’approbation de la personne ([chapitre 17](#traitements-de-lassistant)) ; seule la personne voit les enregistrements (section *Assistant · Données* ci-dessous) |
@@ -1564,7 +1565,7 @@ l’assistant » supprime les anciennes conversations.
 
    | Réglage | Signification |
    |---|---|
-   | **Activer l’assistant IA** | interrupteur principal pour les assistants de rapports, de tables, de modèles de documents et de traitements et l’assistant de données |
+   | **Activer l’assistant IA** | interrupteur principal pour les assistants de rapports, de tables, de modèles de documents et de traitements, « Concevoir l’app » et l’assistant de données |
    | **Fournisseur, modèle** | Anthropic, Amazon Bedrock ou Google Vertex AI ; ID du modèle, p. ex. `claude-opus-5-5` (pour Bedrock avec le préfixe `anthropic.`). Sans saisie, le fichier `.env` s’applique |
    | **Profondeur de réflexion** | faible, moyenne (par défaut), élevée – plus élevée est plus approfondie, mais plus lente et plus chère |
    | **Clé API** | enregistrée chiffrée et plus jamais affichée ; la laisser vide la conserve, « Supprimer la clé enregistrée » la retire. Elle apparaît masquée dans le journal des modifications |
@@ -1585,6 +1586,8 @@ l’assistant » supprime les anciennes conversations.
    les données* via un rôle de l’app (ou un profil pour toutes les apps).
    Pour l’assistant des traitements : *Assistant IA : Traitements* (par app), en plus de *Processus: gérer* ou
    *Processus: automatisations personnelles*.
+   Pour « Concevoir l’app » : *Assistant IA : concevoir l’app* (par app, plus la création de tables) ; pour une
+   nouvelle app *Assistant IA : Concepteur d’apps* via un profil.
 5. **Limite par personne** (facultatif) : sous **Utilisateurs**, dans le champ **Demandes IA par jour** – vide =
    valeur standard, 0 = bloqué. La limite vaut pour tous les assistants ensemble.
 
@@ -1596,8 +1599,14 @@ l’assistant » supprime les anciennes conversations.
   réglage ci-dessus), pour l’assistant des tables, la structure des tables du Concepteur de tables (à la création, de toutes les
   apps, chacune avec son app, plus les apps, leurs groupes de menu et les noms des icônes disponibles ; à l’adaptation,
   seulement l’app de la table).
+- **Concevoir l’app :** la description, les derniers tours de la conversation, le **concept métier** de l’app, le
+  brouillon, le nom, la description et les tables de l’app avec leurs champs (noms, types, liaisons, formules), les
+  tables partagées d’autres apps et les résultats de vérification. Aucun enregistrement. Lors de la création ou du
+  complément, les nouveaux libellés partent chez le fournisseur pour être traduits.
+- **Concept métier dans l’assistant des rapports :** si la personne a *Assistant IA : concevoir l’app* dans l’app
+  actuelle, le concept métier de l’app est transmis ; la remarque au-dessus du champ de saisie le mentionne.
 - **Assistant pour les traitements :** la demande, les derniers tours de la conversation, le traitement dans l’éditeur
-  (définition sans enregistrements), les tables et champs que la personne peut voir (valeurs des champs de sélection
+  (définition sans enregistrements), le concept métier de l’app (s’il existe), les tables et champs que la personne peut voir (valeurs des champs de sélection
   seulement avec le réglage ci-dessus), ainsi que les résultats de vérification et les codes d’erreur de l’essai. Ni
   enregistrements ni nombres : SAFT n’affiche les chiffres sous la réponse qu’à la personne.
 - **Assistant d’aide :** la question, les six derniers messages de la conversation, le titre et l’adresse de la page
@@ -1949,50 +1958,70 @@ droits. Le déplacement figure dans le journal des modifications. Le déplacemen
 **Modèle de données :** affiche le diagramme de toutes les tables de l’app avec leurs liaisons (comme la page « Modèle
 de données » d’un groupe de menu, avec « Afficher les champs ») ; seules les tables que vous pouvez lire apparaissent.
 
-**Concevoir avec l’IA (concepteur d’apps) :** **« Concevoir avec l’IA »** en haut de la page (droit *Apps : concevoir
-avec l’IA* ; lors de la mise à jour, les rôles autorisés à installer des apps le reçoivent) ouvre le concepteur d’apps.
-Il nécessite un fournisseur d’IA configuré et l’assistant IA activé (voir [chapitre 7](#7-paramètres-globaux)).
+**Concevoir l’app :** sur la page **Concevoir l’app**, l’assistant en mode *Concevoir* élabore le modèle de données
+d’une app au fil d’une conversation – pour une nouvelle app ou en complément d’une app existante. Il nécessite un
+fournisseur d’IA configuré et l’assistant IA activé (voir [chapitre 13](#13-fonctions-ia)) ; sans cela, le concept
+métier et le brouillon restent visibles et une remarque figure au-dessus de l’aperçu.
 
-- **Décrire :** décrivez l’app avec vos mots – quelles données, comment elles sont liées, ce qui doit être calculé –,
-  p. ex. « une comptabilité simple des recettes et dépenses avec TVA, justificatifs en PDF et articles avec jusqu’à 10
-  images ». Avec **Concevoir**, l’IA propose une app : nom, préfixe et icône, tables avec champs, types, valeurs de
-  sélection, liaisons, champs fichier, champs calculés (aussi conditions, sommes sur les tables enfants et résultat *Date*, p. ex. échéance), règles de
-  table et groupes de menu. Dans la conversation, tous les libellés sont rédigés uniquement dans votre langue
-  (réponses plus courtes et plus rapides) ; la traduction se fait une fois à la création, y compris les entrées de menu
-  des rapports choisis. Un groupe de menu et une table portant le même nom peuvent être traduits différemment (p. ex.
-  *Unterricht* comme groupe *Enseignement*, comme table *Cours*).
-- **Aperçu :** à droite figurent nom et préfixe, un résumé, des remarques (p. ex. sur les champs fichier), le modèle de
-  données en diagramme et, par table, les champs avec type, liaison (`→ table`), formule (`= …`) ou valeurs. **Rien
-  n’est créé dans la base de données.**
-- **Adapter :** écrivez d’autres souhaits dans la conversation, p. ex. « les fournisseurs dans une table à part », puis
-  **Adapter** – aussi souvent que nécessaire. Si l’IA pose une question, elle apparaît dans la conversation. Chaque
-  tour s’exécute comme [travail](#travaux) : à la place de la saisie, la page montre la progression avec **Annuler**,
-  mais reste utilisable ; vous pouvez la recharger ou la quitter, le tour continue et figure dans la conversation à la
-  prochaine ouverture du brouillon.
-- **Vérifié :** chaque proposition est entièrement vérifiée avant l’affichage, comme à l’installation – noms (aussi par
-  rapport aux tables existantes), liaisons (dans le brouillon ou vers des tables partagées d’autres apps), formules et
-  règles. SAFT renvoie les erreurs à l’IA pour correction ; si elle échoue, le message apparaît sous la saisie.
-- **Brouillons :** à gauche figurent vos brouillons (seulement les vôtres) ; chaque proposition est enregistrée, vous
-  pouvez reprendre plus tard ou supprimer un brouillon. **Nouveau brouillon** recommence.
-- **Créer l’app :** **« Créer l’app »** en haut à droite demande nom et préfixe (un autre préfixe renomme les tables) et
-  traduit les libellés dans les autres langues (environ une demi-minute à une minute ; en cas d’échec, l’app est tout
-  de même créée et une remarque en donne la raison), puis crée l’app : tables, tables de détail (sous chaque table les tables qui la référencent), menu avec modèle de données
-  et un **rôle** avec tous les droits sur les nouvelles tables et la consultation des rapports. Contrairement à
-  l’installation, l’app est ensuite **active** et vous y passez. Le brouillon reste, marqué « créée ». La création
-  s’exécute aussi comme travail (traduire, puis créer) avec progression sur la page.
-- **Rapports :** l’IA propose 2 à 6 rapports pour l’app – d’abord ceux que cite votre description, puis des rapports
-  évidents ; l’aperçu les montre sous « Rapports (créés après l’app) », et vous les modifiez dans la conversation. Dans le
-  dialogue « Créer l’app », chaque rapport proposé a une case cochée d’avance ; les rapports décochés ne sont pas
-  créés. Si au moins un est coché, la page reste affichée après la création et montre la progression : un travail crée
-  les rapports l’un après l’autre sur les nouvelles tables (environ 20 à 40 secondes chacun) – *en cours de création*,
-  *en attente*, créé (avec lien) ou *impossible* avec la raison et **Réessayer**, qui démarre un nouveau travail. Les rapports sont partagés et figurent dans l’app sous le sous-menu « Rapports » ; ensuite **« Vers la
-  nouvelle app »** y mène. Sans rapport coché, vous passez directement dans l’app.
+- **Ouvrir :** **« Concevoir une nouvelle app »** en haut de la page Apps (droit *Assistant IA : Concepteur d’apps*,
+  via un profil) ou l’action de ligne **« Concevoir »** d’une app (droit d’app *Assistant IA : concevoir l’app*, plus
+  la création de tables dans cette app). Après la mise à jour, tous les rôles d’une app qui ont *Assistant IA :
+  Concepteur de tables* ont ce droit d’app.
+- **Disposition :** à gauche figurent les **étapes** – aujourd’hui *Modèle de données* (ouvert, brouillon, proposition
+  prête, créé) ; *Rapports*, *Rôles*, *Menus* et *Modèles de documents* suivront –, le **concept métier** et, pour une
+  nouvelle app, les **brouillons**. À droite se trouve l’aperçu, à côté la conversation dans un panneau que le bouton
+  **Assistant** ouvre et ferme.
+- **Concept métier :** **« Ajouter un concept métier »** ou **« Remplacer le concept métier »** accepte du texte en
+  Markdown ou un fichier (Markdown `.md`, texte `.txt` ou Word `.docx`) ; le fichier remplit le champ de texte, que vous
+  pouvez adapter avant d’enregistrer. 60 000 caractères au plus (environ 20 pages) ; au-delà, SAFT refuse. Chaque
+  enregistrement est une nouvelle **version** ; la page montre la version en vigueur avec date et personne, les
+  anciennes sous « … versions ». Le concept appartient à l’app : toutes les personnes ayant *Assistant IA : concevoir
+  l’app* dans cette app le voient et le remplacent. Pour une nouvelle app, il appartient d’abord au brouillon et passe
+  à l’app lors de sa création. Le fichier d’origine fait partie de la sauvegarde. Le concept métier part chez le
+  fournisseur d’IA avec chaque question (voir [protection des données](#ce-qui-est-transmis--protection-des-données)) –
+  n’y mettez pas de données personnelles.
+- **Conversation :** vous décrivez l’app ou ce qui manque, p. ex. « gestion de cours avec cours, participants et
+  inscriptions » ou « il manque un budget aux projets ». L’assistant construit le modèle de données **table par
+  table** : nom, préfixe et icône de l’app, tables avec champs, types, valeurs de sélection, liaisons (dans le
+  brouillon, vers des tables de l’app ou vers des tables partagées d’autres apps), champs de fichier, champs calculés
+  et règles de table. Après chaque élément, SAFT vérifie le brouillon comme lors d’une installation et renvoie les
+  erreurs à l’assistant. Quand tout est valable, il présente une **proposition** ; sous sa réponse figure ce qui sera
+  créé (p. ex. « 2 tables, 5 champs »). D’autres souhaits modifient le brouillon ; la proposition ne vaut que pour
+  l’état qu’elle a vérifié. Chaque question s’exécute comme [travail](#travaux) **L’assistant répond** ; vous pouvez
+  recharger ou quitter la page.
+- **Seulement le modèle de données :** rapports, rôles, menus et modèles de documents sont des étapes ultérieures. Si
+  vous les demandez, l’assistant renvoie à l’assistant des rapports dans le menu de l’app et ne propose que les champs
+  manquants ; il ne modifie le brouillon pour cela que si vous le souhaitez. Les nouvelles tables vont
+  automatiquement dans le groupe de menu de l’app.
+- **Nouvelle app :** l’aperçu montre le nom et le préfixe, le modèle de données sous forme de diagramme et, par table,
+  les champs avec type, liaison (`→ table`), formule (`= …`) ou valeurs de sélection. **Rien n’est créé dans la base de
+  données.** **« Créer l’app »** demande le nom et le préfixe (un autre préfixe renomme les tables), traduit les
+  libellés dans les autres langues et crée l’app : tables, tables de détail, menu avec modèle de données et un **rôle
+  métier** avec tous les droits sur les nouvelles tables. L’app est ensuite **active**, vous y basculez et arrivez sur
+  sa page « Concevoir l’app ». Qui n’est pas super-admin reçoit le rôle métier. Si la traduction échoue, l’app est
+  créée quand même et une remarque en indique la raison.
+- **Compléter une app existante :** l’assistant **ne fait qu’ajouter** – nouvelles tables et nouveaux champs dans des
+  tables existantes (p. ex. une somme sur la nouvelle table enfant). Modifier, renommer et supprimer se font dans le
+  concepteur de tables. L’aperçu ne montre que les nouveautés et les **étapes prévues**. **« Appliquer les ajouts »**
+  sauvegarde l’app, traduit uniquement les nouveaux libellés et crée tables et champs ; le message indique ce qui est
+  nouveau, p. ex. « App complétée : 2 tables, 1 champ. » Les ajouts comptent comme adaptation locale : une mise à jour
+  ultérieure de l’app les conserve. Si l’app a changé depuis la proposition, SAFT ne l’applique pas ; demandez alors à
+  l’assistant de la vérifier à nouveau.
+- **Appliquer** s’exécute comme travail **Appliquer le modèle de données** (traduire, puis créer) avec progression sur
+  la page. Le bouton du même nom sous la proposition dans la conversation ouvre le même dialogue.
+- **Brouillons :** une session n’est visible que pour la personne qui l’a commencée. Pour une nouvelle app, vos
+  brouillons figurent à gauche ; **Nouveau brouillon** recommence, la corbeille supprime la conversation, le brouillon
+  et le concept métier du brouillon. Pour une app existante, la page ouvre votre dernière conversation sur cette app.
+  Les brouillons ouverts de l’ancien « Concevoir avec l’IA » figurent ici comme brouillons après la mise à jour, avec
+  une remarque ; leurs souhaits de rapports sont abandonnés.
 - **Ensuite**, vous modifiez l’app comme toute autre – à la main dans le concepteur de tables ou par table avec
-  **« Adapter avec l’IA »**, les rapports dans le concepteur de rapports. Qui n’est pas super-admin reçoit le rôle de
-  l’app lors de la création.
-- **Protection des données et coûts :** seuls votre description, le brouillon et la structure des tables partagées
-  d’autres apps vont à l’IA – jamais des enregistrements. Une étape dure souvent une à trois minutes (chaque rapport compte comme une demande à part). Une réponse contient environ 25 à 30 tables ; si le brouillon est plus grand, SAFT le signale – commencez alors par les tables les plus importantes et ajoutez les autres après la création (limite : `AI_DESIGNER_MAX_TOKENS`, voir administration système) et compte, comme
-  les autres assistants, dans la limite journalière ; elle figure dans le journal des modifications.
+  **« Adapter avec l’IA »**, les rapports avec l’assistant de l’éditeur de rapports. Celui-ci connaît le concept métier
+  de l’app si vous y avez *Assistant IA : concevoir l’app*, et crée un rapport qui y est décrit quand vous le
+  demandez – un par demande.
+- **Protection des données et coûts :** l’IA reçoit votre description, le concept métier, le brouillon, les noms des
+  tables et champs de l’app et la structure des tables partagées d’autres apps – jamais d’enregistrements. Le concept
+  métier et l’état de l’app sont mis en cache, ce qui rend les questions suivantes moins chères. Chaque question
+  compte dans la limite journalière et figure dans le journal des modifications.
 
 **Exporter :** télécharge l’app sous forme de **définition d’app** (fichier `<préfixe>-<version>.saft-app.json`, format
 `saft-app/1` ; droit *Apps : exporter*). Toujours inclus : les tables avec champs, règles et détails, les liaisons de
@@ -2834,7 +2863,8 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Apps : sauvegarder | voir les sauvegardes d’une app et « Sauvegarder maintenant » (télécharger, supprimer : super-admin uniquement) |
 | Apps: installer | installer une app à partir d’un tel fichier, aussi comme copie |
 | Apps: mettre à jour | mettre à jour une app installée à partir d’un fichier plus récent de la même app (plan de modifications) |
-| Assistant IA : Concepteur d’apps | concevoir et créer une nouvelle app avec le concepteur d’apps IA |
+| Assistant IA : Concepteur d’apps | concevoir et créer une nouvelle app sur la page « Concevoir l’app » (droit système, via un profil) |
+| Assistant IA : concevoir l’app | compléter une app par des tables et des champs sur la page « Concevoir l’app » et tenir à jour son concept métier ; transmet aussi le concept métier à l’assistant des rapports (droit d’app, plus la création de tables ; voir [Apps](#15-apps-applications-métier)) |
 | Plugins: afficher | page « Plugins » avec version, état et dépendances |
 | Plugins: gérer | activer et désactiver des plugins, créer leurs entrées de menu, nettoyer les restes de plugins désinstallés, télécharger le contexte de développement |
 | Tâches planifiées: afficher | liste des tâches et de leurs exécutions |

@@ -25,6 +25,9 @@
    - [Non vedo l’assistente dati.](#non-vedo-lassistente-dati)
    - [L’assistente ha posto una domanda. Come confermo?](#lassistente-ha-posto-una-domanda-come-confermo)
    - [L’aggiornamento di un’app segnala che un campo esiste già.](#laggiornamento-di-unapp-segnala-che-un-campo-esiste-già)
+   - [Dov’è finito «Progettare con l’IA»?](#dovè-finito-progettare-con-lia)
+   - [L’assistente di «Progettare l’app» non modifica un campo esistente.](#lassistente-di-progettare-lapp-non-modifica-un-campo-esistente)
+   - [L’assistente dei report non conosce il concetto funzionale.](#lassistente-dei-report-non-conosce-il-concetto-funzionale)
 - [Record ed elenchi](#record-ed-elenchi)
    - [Sotto un ordine non compaiono righe.](#sotto-un-ordine-non-compaiono-righe)
    - [Non riesco a eliminare un record.](#non-riesco-a-eliminare-un-record)
@@ -187,6 +190,27 @@ Il campo è stato creato a mano in SAFT e il pacchetto ne porta uno con lo stess
 il piano delle modifiche riprende il campo con i suoi dati e diritti sulle righe – passo «esiste già in SAFT –
 riprendere». Se figura sotto «Non possibile» (ad es. altro tipo), rinominate il campo nel designer di tabelle e
 riavviate «Aggiorna …»; fino ad allora non viene modificato nulla (manuale dell’amministratore, App).
+
+### Dov’è finito «Progettare con l’IA»?
+
+La pagina ora si chiama **Progettare l’app**: nella pagina **App** il pulsante **«Progettare una nuova app»**, per
+un’app esistente l’azione di riga **«Progettare»**. Le bozze aperte sono state riprese e figurano a sinistra sotto
+**Bozze**; i loro desideri di report decadono – crei i report con l’assistente nell’editor dei report. Se il pulsante
+manca, Le manca il diritto *Assistente IA: Progettista di app* o, nell’app, *Assistente IA: progettare l’app*
+(manuale di amministrazione, App).
+
+### L’assistente di «Progettare l’app» non modifica un campo esistente.
+
+Quando completa un’app esistente, l’assistente aggiunge soltanto: nuove tabelle e nuovi campi. Rinominare un campo,
+cambiarne il tipo o eliminarlo si fa nel designer di tabelle, se vuole per tabella con **«Adatta con l’IA»**. Report,
+ruoli e menu lì non vengono ancora creati; per i report c’è l’assistente nell’editor dei report.
+
+### L’assistente dei report non conosce il concetto funzionale.
+
+Riceve il concetto funzionale dell’app attuale solo se Lei vi ha il diritto *Assistente IA: progettare l’app*;
+l’avviso sopra il campo di inserimento allora lo menziona. Verifichi che sia selezionata l’app giusta e che nella sua
+pagina **Progettare l’app** sia salvato un concetto funzionale. Crea un report tratto dal concetto solo se lo
+chiede – uno per richiesta.
 
 ## Record ed elenchi
 

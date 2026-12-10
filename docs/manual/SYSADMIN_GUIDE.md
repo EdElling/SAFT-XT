@@ -109,6 +109,14 @@ Notes:
 - **Assistant for runs (from 0.17):** Migration 137 creates the permission `processes.assistant` (**AI assistant:
   Runs**, granted per app in the roles). Each question is a job “Assistant answers” as in the data assistant; model and
   usage run under the purpose “Runs”. There are no new `.env` variables.
+- **Design app (from 0.17):** Migration 138 creates `app_concepts` (business concept per app in versions), migration
+  139 the permission `assistant.design` (**AI assistant: design the app**, per app; every app role with *AI
+  assistant: Table designer* receives it). Migration 140 turns open drafts of “Design with AI” (`app_drafts`) into
+  assistant sessions, deletes empty drafts and ends open jobs of the removed types “Design app” and “Create app”;
+  created drafts stay in `app_drafts`. Original files of business concepts are stored under
+  `storage/app/private/documents/concepts` and are included in the ZIP of `db:backup`. Applying is a job “Apply data
+  model”; its translation step allows for `AI_DESIGNER_TIMEOUT` per request. There are no new `.env` variables;
+  `AI_DESIGNER_MAX_TOKENS` has no effect.
 - **Documents (PDF):** SAFT generates PDFs with the library tc-lib-pdf (pure PHP, no external programs). For logos
   as PNG or GIF, PHP needs the extension `gd`. Letterheads, logos and house fonts are stored under
   `storage/app/private/documents` and are included in the ZIP of `db:backup`. SAFT stores converted fonts and reduced logos under `storage/framework/cache/pdf-fonts` and `pdf-logos`; they
@@ -301,7 +309,7 @@ documents, snapshot or a confirmed run start a job and work along for up to `WOR
 request; small amounts are done at once this way. Optional settings in `.env`: `WORK_INLINE_BUDGET` (10),
 `WORK_BROWSER_BUDGET` (15), `WORK_SCHEDULER_BUDGET` (50), `WORK_TAKEOVER_SECONDS` (30), `WORK_MAX_STALLS` (aborts of the
 same step until failure, 3), `WORK_RESULT_HOURS` (24), `WORK_STUCK_MINUTES` (when the dashboard warns, 10). All budgets
-stay below PHP's `max_execution_time`. Long, indivisible steps (AI requests of the app designer, `AI_DESIGNER_TIMEOUT`)
+stay below PHP's `max_execution_time`. Long, indivisible steps (translating when applying in “Design app”, `AI_DESIGNER_TIMEOUT`)
 raise the time limit for themselves; if that is not possible in the browser, the scheduler runs them. A queue worker is
 not needed.
 
@@ -379,7 +387,7 @@ comes from the `.env`:
 | `AI_EFFORT` | Thinking depth `low`, `medium` (default), `high` |
 | `AI_DAILY_LIMIT` | Requests per person and day (default 50) |
 | `AI_MAX_TOKENS`, `AI_TIMEOUT` | Maximum answer size (default 16000) and seconds per request (default 120) |
-| `AI_DESIGNER_MAX_TOKENS`, `AI_DESIGNER_TIMEOUT` | Only for the AI app designer (a whole app is a long answer): maximum answer size (default 32000, about 25–30 tables) and seconds per request (default 900). More tokens allow larger apps but take longer and cost more; PHP and proxy time limits must be correspondingly higher for the designer |
+| `AI_DESIGNER_MAX_TOKENS`, `AI_DESIGNER_TIMEOUT` | `AI_DESIGNER_TIMEOUT`: seconds per AI request when applying in “Design app” (translating the labels of a new app or of the additions; default 900). PHP and proxy time limits must be correspondingly higher, otherwise the scheduler takes over the step. `AI_DESIGNER_MAX_TOKENS` applied to the former app designer and has had no effect since 0.17 (the assistant builds the data model table by table) |
 | `ANTHROPIC_API_KEY` | Key for `anthropic`; better in the global settings (stored encrypted there) |
 | `AI_INFERENCE_GEO` | Optional: processing region with Anthropic, e.g. `us` |
 | `AI_BASE_URL` | Only for proxies/gateways; empty = `api.anthropic.com` |

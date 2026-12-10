@@ -136,7 +136,7 @@ l’administration l’a désactivée. Ne la cochez pas sur des appareils d’au
   s’applique pas à la connexion par authentification unique – votre entreprise en est responsable. Téléphone et codes
   perdus : l’administration réinitialise le second facteur.
 - **Mes travaux :** SAFT effectue les travaux longs – export, import, documents pour de nombreux enregistrements, états
-  des données, concepteur d’app IA – par étapes. Les petites quantités sont terminées avant que vous ne le remarquiez :
+  des données, conception d’app – par étapes. Les petites quantités sont terminées avant que vous ne le remarquiez :
   le fichier arrive comme d’habitude en téléchargement. Si cela dure plus longtemps, SAFT vous conduit à la page du
   travail. Dans le menu utilisateur, **Mes travaux** affiche ce que vous avez démarré, avec le statut et la progression.
   En ouvrant un travail, vous voyez une barre de progression ; pour les travaux à deux phases (import et modification

@@ -132,7 +132,7 @@ dispositivi altrui o condivisi.
   direttamente alla configurazione dopo l’accesso. Non vale per l’accesso tramite single sign-on – lì è responsabile la
   vostra azienda. Telefono e codici persi: l’amministrazione reimposta il secondo fattore.
 - **I miei lavori:** SAFT esegue i lavori lunghi – esportazione, importazione, documenti per molti record, stati dei
-  dati, progettista di app IA – a passi. Le piccole quantità sono pronte prima che ve ne accorgiate: il file arriva come
+  dati, progettazione di app – a passi. Le piccole quantità sono pronte prima che ve ne accorgiate: il file arriva come
   sempre in download. Se dura di più, SAFT vi porta alla pagina del lavoro. Nel menu utente, **I miei lavori** mostra
   ciò che avete avviato, con stato e avanzamento. Aprendo un lavoro vedete una barra di avanzamento; per i lavori con due fasi (importazione e modifica
   multipla: prima verificare, poi importare o scrivere) va da 0 a 100 % per ogni fase. Finché la pagina è

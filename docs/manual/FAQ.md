@@ -25,6 +25,9 @@
    - [I do not see the data assistant.](#i-do-not-see-the-data-assistant)
    - [The assistant asked a question. How do I agree?](#the-assistant-asked-a-question-how-do-i-agree)
    - [Updating an app says a field already exists.](#updating-an-app-says-a-field-already-exists)
+   - [Where has “Design with AI” gone?](#where-has-design-with-ai-gone)
+   - [The assistant in “Design app” does not change an existing field.](#the-assistant-in-design-app-does-not-change-an-existing-field)
+   - [The report assistant does not know the business concept.](#the-report-assistant-does-not-know-the-business-concept)
 - [Records and lists](#records-and-lists)
    - [No lines appear below an order.](#no-lines-appear-below-an-order)
    - [I cannot delete a record.](#i-cannot-delete-a-record)
@@ -184,6 +187,26 @@ The field was created by hand in SAFT, and the package brings one with the same 
 change plan takes the field over with its data and row access – step “already exists in SAFT – take over”. If it is
 listed under “Not possible” (e.g. different type), rename the field in the table designer and start “Update …” again;
 until then nothing is changed (administrator guide, Apps).
+
+### Where has “Design with AI” gone?
+
+The page is now called **Design app**: on the **Apps** page the button **"Design a new app"**, for an existing app
+the row action **"Design"**. Open drafts were taken over and are listed on the left under **Drafts**; their report
+wishes are dropped – create reports with the assistant in the report editor. If the button is missing, you lack the
+permission *AI assistant: App designer* or, in the app, *AI assistant: design the app* (administrator guide, Apps).
+
+### The assistant in “Design app” does not change an existing field.
+
+When extending an existing app the assistant only adds: new tables and new fields. You rename a field, change its
+type or delete it in the table designer, if you like per table with **"Adjust with AI"**. Reports, roles and menus
+are not created there yet; for reports there is the assistant in the report editor.
+
+### The report assistant does not know the business concept.
+
+It receives the business concept of the current app only if you have the permission *AI assistant: design the app*
+there; the note above the input field then mentions it. Check that the right app is selected and that a business
+concept is stored on its page **Design app**. It creates a report from the concept only when you ask for it – one
+per request.
 
 ## Records and lists
 

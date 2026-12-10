@@ -1429,8 +1429,8 @@ Webservers scheitern. Arten: **Exportieren** (Liste als Excel oder CSV), **Daten
 einspielen; bei Fehler oder Abbruch alles zurück), **Dokumente erstellen** (Sammelaktion, E-Mails nach jedem
 gespeicherten Schritt), **Datenstand ziehen** (Table-Connector), **Berechnete Felder neu berechnen** (nach einer
 Formeländerung im Table-Designer oder `php artisan computed:recompute`, siehe
-[Systemadministration](SYSADMIN_GUIDE.de.md#4-geplante-aufgaben-und-cron)) sowie **App entwerfen**, **App erzeugen**
-und **Auswertungen der App anlegen** (KI-App-Designer). Dazu **App sichern** (siehe [Apps](#15-apps-fachanwendungen)). Plugins können eigene Arten mitbringen.
+[Systemadministration](SYSADMIN_GUIDE.de.md#4-geplante-aufgaben-und-cron)) sowie **Datenmodell anwenden**
+(Seite [App gestalten](#15-apps-fachanwendungen)). Dazu **App sichern** (siehe [Apps](#15-apps-fachanwendungen)). Plugins können eigene Arten mitbringen.
 
 **Starten und kurz mitarbeiten:** Eine Aktion wie „Exportieren“ startet die Arbeit und arbeitet einige Sekunden im
 Hintergrund der Anfrage mit. Ist sie dann fertig – der Normalfall bei kleinen Mengen –, bekommt die Person das Ergebnis
@@ -1487,6 +1487,7 @@ dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen
 | **Auswertungen** | Auswertungs-Editor, Knopf **Assistent** („Auswertung beschreiben“) | KI-Assistent: Auswertungen | Grundtabelle, Zeilen, Spalten, Werte, Filter, Sortierung, Anzahl Zeilen und Darstellung wählen; berechnete Werte und Spalten sowie Kennzahlen aus Werten mit Formeln bilden; in Listen eine berechnete Spalte filtern (z. B. Tage überfällig grösser als 0, Zahlungsziel bis heute); Rückfragen stellen; einen Vorschlag auf Zuruf ändern |
 | **Tabellen** | Table-Designer, Knopf **Assistent**: beim Anlegen „Tabelle beschreiben“, bei bestehenden Tabellen „Mit KI anpassen“ | KI-Assistent: Table-Designer | Neue Tabelle mit App (im Text genannt, sonst die gewählte; ist beides offen, fragt er nach), Menügruppe dieser App, Symbol, Feldern, Typen (auch Dateifelder mit Arten, Grösse und Anzahl), Auswahloptionen, Verknüpfungen zu bestehenden Tabellen, berechneten Feldern mit Formel (im selben Datensatz, z. B. `round(menge * preis, 2)`), Feldregeln (Minimum/Maximum, Länge, E-Mail, URL) und Bezeichnungen in allen vier Sprachen. Bei bestehenden Tabellen im Gespräch (Rückfragen und Hinweise erscheinen im Verlauf, ein weiterer Wunsch verfeinert den Vorschlag, **Übernehmen** am Vorschlag führt ihn aus; ein noch nicht übernommener Vorschlag bleibt auch nach dem Neuladen übernehmbar): neue Felder – auch berechnete mit Bedingungen und Summen über Kind-Tabellen, z. B. „Anzahl Positionen über 2 Stück“ = `sum(positionen.menge > 2)`, und mit Ergebnis *Datum* bzw. *Datum und Uhrzeit*, z. B. „Fällig am“ = `add_days(rechnungsdatum, 30)`, „Erste Lektion“ = `min(lektionen.datum)` oder „Kursdauer in Tagen“ = `days_between(beginn, ende) + 1` (in der Vorschau „Berechnet, Datum“; `today()` und `now()` schlägt er für berechnete Felder nicht vor, „überfällig“ gehört in eine Auswertung); jede Formel wird vor dem Vorschlag wie von Hand geprüft, auch ob sie zur Ergebnisart passt –, auf Wunsch ein anderes Symbol, Bezeichnungen, Pflicht/eindeutig/durchsuchbar/sortierbar, weitere Auswahloptionen, Anzeigefelder von Verknüpfungen, Feldregeln setzen oder entfernen und neue Tabellenregeln (z. B. „Lieferdatum nicht vor Bestelldatum“). Eine Regel auf dieselben zwei Felder ersetzt die vorhandene; widersprüchliche oder nie erfüllbare Regeln schlägt er nicht vor, sondern erklärt, warum. Typ ändern, umbenennen, löschen, vorhandene Regeln ändern oder entfernen und eigene Regelmeldungen bleiben Handarbeit. **Feldbeschreibungen** schlägt er bei neuen Feldern vor, wo die Bezeichnung nicht für sich spricht, und ergänzt oder ändert sie auf Wunsch bei bestehenden („Beschreibe die Felder“) – in der Sprache, in der Sie schreiben; die übrigen Sprachen zeigen diesen Text, bis Sie sie von Hand nachtragen |
 | **Dokumentvorlagen** | Dokumentvorlage anlegen oder bearbeiten, Knopf **Assistent** („Vorlage beschreiben“) | KI-Assistent: Dokumente (App-Recht) | Empfänger, Inhalt (HTML mit Platzhaltern) und Dateiname schreiben bzw. auf Zuruf ändern, beim Anlegen auch den Namen; nutzt nur Felder der Grundtabelle, ihrer Verknüpfungen und Kind-Tabellen und rechnet nie selbst (Summen kommen aus berechneten Feldern); Rückfragen stellen. Nie das Briefpapier (siehe [Kapitel 16](#16-dokumente)) |
+| **App gestalten** | Seite **App gestalten** (Apps › „Neue App gestalten“ bzw. Zeilenaktion „Gestalten“) | KI-Assistent: App-Designer (neue App) bzw. KI-Assistent: App gestalten (App-Recht) | Entwirft das Datenmodell einer neuen App Tabelle für Tabelle oder ergänzt eine bestehende um Tabellen und Felder, mit Fachkonzept der App; prüft nach jedem Schritt; die Person erzeugt die App bzw. wendet die Ergänzungen an. Sieht keine Datensätze ([Kapitel 15](#15-apps-fachanwendungen)) |
 | **Läufe** | Lauf erstellen, neuer persönlicher Lauf und Lauf bearbeiten, Knopf **Assistent** | KI-Assistent: Läufe (App-Recht) | Baut oder ändert den ganzen Lauf im Editor Schritt für Schritt (Auswahl, Schritte je Treffer, Entscheidungen, Vorschau, Parameter), prüft ihn nach jedem Schritt und macht einen Probelauf ohne Wirkung; die Person übernimmt ihn ins Formular und speichert ihn dort. Sieht keine Anzahlen und keine Werte ([Kapitel 17](#assistent-für-läufe)) |
 | **Hilfe** | Knopf **?** in der Kopfzeile; **Dokumentation** › Reiter **KI-Assistent** | KI-Assistent: Hilfe | Beantwortet Fragen zur Bedienung aus den Handbüchern, die die Person sehen darf, mit Verweisen auf die Abschnitte; schlägt nichts vor und ändert nichts |
 | **Assistent · Daten** | Knopf **?** in der Kopfzeile, Reiter **Assistent · Daten** | KI-Assistent: Daten bearbeiten (App-Recht) | Beantwortet Fragen zu den Daten der aktuellen App aus Datenmodell und Menü, prüft Bedingungen und Formeln, zählt Datensätze und ermittelt Kennzahlen, zeigt Zahlen als Karten mit Link in die gefilterte Datenansicht, gibt Anleitungen mit Links auf die Seiten; schlägt Läufe vor, die erst nach der Freigabe durch die Person etwas ändern ([Kapitel 17](#läufe-des-assistenten)); Datensätze sieht nur die Person (Abschnitt *Assistent · Daten* unten) |
@@ -1500,7 +1501,7 @@ dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen
 
    | Einstellung | Bedeutung |
    |---|---|
-   | **KI-Assistent einschalten** | Hauptschalter für die Assistenten für Auswertungen, Tabellen, Dokumentvorlagen und Läufe und den Assistenten · Daten |
+   | **KI-Assistent einschalten** | Hauptschalter für die Assistenten für Auswertungen, Tabellen, Dokumentvorlagen und Läufe, „App gestalten“ und den Assistenten · Daten |
    | **Anbieter, Modell** | Anthropic, Amazon Bedrock oder Google Vertex AI; Modell-ID, z. B. `claude-opus-5-5` (bei Bedrock mit Präfix `anthropic.`). Ohne Eintrag gilt die `.env` |
    | **Denktiefe** | Niedrig, Mittel (Vorgabe), Hoch – höher ist gründlicher, aber langsamer und teurer |
    | **API-Schlüssel** | Wird verschlüsselt gespeichert und nie wieder angezeigt; leer lassen behält ihn, „Gespeicherten Schlüssel löschen“ entfernt ihn. Im Änderungsprotokoll erscheint er maskiert |
@@ -1520,6 +1521,8 @@ dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen
    über eine Rolle der App (oder ein Profil für alle Apps).
    Für den Assistenten der Läufe: *KI-Assistent: Läufe* (je App), zusätzlich zu *Prozesse: verwalten* bzw. *Prozesse:
    eigene Automatisierungen*.
+   Für „App gestalten“: *KI-Assistent: App gestalten* (je App, dazu Tabellen anlegen); für eine neue App
+   *KI-Assistent: App-Designer* über ein Profil.
 5. **Limit je Person** (optional): unter **Benutzer** im Feld **KI-Anfragen pro Tag** – leer = Standard, 0 = gesperrt.
    Das Limit gilt gemeinsam für alle Assistenten.
 
@@ -1530,7 +1533,14 @@ dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen
   technische Namen, Typen, Verknüpfungen; Werte von Auswahlfeldern nur mit der Einstellung oben), beim
   Tabellen-Assistenten der Aufbau der Tabellen des Table-Designers (beim Anlegen aller Apps, je mit ihrer App, dazu die
   Apps, ihre Menügruppen und die Namen der verfügbaren Symbole; beim Anpassen nur die App der Tabelle).
-- **Assistent für Läufe:** die Anfrage, die letzten Gesprächsrunden, der Lauf im Editor (Definition ohne Datensätze),
+- **App gestalten:** die Beschreibung, die letzten Gesprächsrunden, das **Fachkonzept** der App, der Entwurf, Name,
+  Beschreibung und Tabellen der App mit Feldern (Namen, Typen, Verknüpfungen, Formeln), die freigegebenen Tabellen
+  anderer Apps und die Prüfergebnisse. Keine Datensätze. Beim Erzeugen bzw. Ergänzen gehen die neuen Bezeichnungen zum
+  Übersetzen an den Anbieter.
+- **Fachkonzept beim Auswertungs-Assistenten:** Hat die Person in der aktuellen App *KI-Assistent: App gestalten*,
+  geht das Fachkonzept der App mit; der Hinweis über dem Eingabefeld nennt es.
+- **Assistent für Läufe:** die Anfrage, die letzten Gesprächsrunden, der Lauf im Editor (Definition ohne Datensätze), das
+  Fachkonzept der App (falls hinterlegt),
   die Tabellen und Felder, die die Person sehen darf (Werte von Auswahlfeldern nur mit der Einstellung oben), sowie
   Prüfergebnisse und Fehlercodes des Probelaufs. Keine Datensätze und keine Anzahlen: Die Zahlen unter der Antwort
   zeigt SAFT nur der Person.
@@ -1867,49 +1877,65 @@ Mitgliedern, damit niemand den Zugriff verliert – oder Rechte entfernen. Das V
 **Datenmodell:** zeigt das Diagramm aller Tabellen der App mit ihren Verknüpfungen (wie die Seite „Datenmodell“ einer
 Menügruppe, mit „Felder anzeigen“); es erscheinen nur Tabellen, die Sie lesen dürfen.
 
-**Mit KI entwerfen (App-Designer):** **„Mit KI entwerfen“** oben auf der Seite (Recht *KI-Assistent: App-Designer*; beim
-Update erhalten es die Rollen, die Apps installieren dürfen) öffnet den App-Designer. Er braucht einen eingerichteten
-KI-Anbieter und den eingeschalteten KI-Assistenten (siehe [Kapitel 7](#7-globale-einstellungen)).
+**App gestalten:** Auf der Seite **App gestalten** entwirft der Assistent im Modus *Gestalten* das Datenmodell einer
+App im Gespräch – für eine neue App oder als Ergänzung einer bestehenden. Er braucht einen eingerichteten KI-Anbieter
+und den eingeschalteten KI-Assistenten (siehe [Kapitel 13](#13-ki-funktionen)); ohne beides bleiben Fachkonzept und
+Entwurf sichtbar, und ein Hinweis steht über der Vorschau.
 
-- **Beschreiben:** Sie beschreiben die App in eigenen Worten – welche Daten, wie sie zusammenhängen, was berechnet
-  werden soll –, z. B. „eine einfache Ein- und Ausgabenrechnung mit MWST, Belegen als PDF und Artikeln mit bis zu 10
-  Bildern“. Mit **Entwerfen** schlägt die KI eine App vor: Name, Präfix und Symbol, Tabellen mit Feldern, Typen,
-  Auswahlwerten, Verknüpfungen, Dateifeldern, berechneten Feldern (auch Bedingungen, Summen über Kind-Tabellen und Ergebnis *Datum*, z. B. Fällig am),
-  Tabellenregeln und Menügruppen. Im Gespräch entstehen alle Bezeichnungen nur in Ihrer Sprache (kürzere, schnellere
-  Antworten); übersetzt wird einmal beim Erzeugen, auch die Menüeinträge der gewählten Auswertungen. Eine Menügruppe
-  und eine Tabelle mit gleichem Namen können dabei verschieden übersetzt werden (z. B. *Unterricht* als Gruppe
-  *Teaching*, als Tabelle *Lessons*).
-- **Vorschau:** Rechts stehen Name und Präfix, eine Zusammenfassung, Hinweise (z. B. zu Dateifeldern), das Datenmodell
-  als Diagramm und je Tabelle die Felder mit Typ, Verknüpfung (`→ tabelle`), Formel (`= …`) oder Auswahlwerten.
-  **In der Datenbank entsteht dabei nichts.**
-- **Anpassen:** Weitere Wünsche schreiben Sie ins Gespräch, z. B. „Lieferanten als eigene Tabelle“, und klicken
-  **Anpassen** – beliebig oft. Fragt die KI zurück, steht die Frage im Gespräch. Jede Runde läuft als
-  [Arbeit](#arbeiten): Statt der Eingabe zeigt die Seite den Fortschritt mit **Abbrechen**, bleibt aber bedienbar; Sie
-  dürfen sie neu laden oder verlassen, die Runde läuft weiter und steht beim nächsten Öffnen des Entwurfs im Gespräch.
-- **Geprüft:** Jeder Vorschlag wird vor der Anzeige vollständig geprüft wie beim Installieren – Namen (auch gegen
-  vorhandene Tabellen), Verknüpfungen (innerhalb des Entwurfs oder auf freigegebene Tabellen anderer Apps), Formeln und
-  Regeln. Fehler gibt SAFT der KI zur Korrektur zurück; gelingt sie nicht, erscheint die Meldung unter der Eingabe.
-- **Entwürfe:** Links stehen Ihre Entwürfe (nur Ihre); jeder Vorschlag wird gespeichert, Sie können später
-  weitermachen oder einen Entwurf löschen. **Neuer Entwurf** beginnt von vorn.
-- **App erzeugen:** **„App erzeugen“** oben rechts fragt Name und Präfix (ein anderes Präfix benennt die Tabellen um)
-  übersetzt die Bezeichnungen in die übrigen Sprachen (etwa eine halbe bis eine Minute; scheitert das, entsteht die App
-  trotzdem, und ein Hinweis nennt den Grund) und legt die App an: Tabellen, Detailtabellen (unter jeder Tabelle die Tabellen, die auf sie verweisen), Menü mit
-  Datenmodell und eine **Fachrolle** mit allen Rechten auf die neuen Tabellen und dem Ansehen von Auswertungen. Anders
-  als beim Installieren ist die App danach **aktiv**, und Sie wechseln hinein. Der Entwurf bleibt mit dem Vermerk
-  „erzeugt“ stehen. Auch das Erzeugen läuft als Arbeit (übersetzen, dann anlegen) mit Fortschritt auf der Seite.
-- **Auswertungen:** Zur App schlägt die KI 2–6 Auswertungen vor – zuerst die, die Ihre Beschreibung nennt, dann
-  naheliegende –; die Vorschau zeigt sie unter „Auswertungen (werden nach dem Erzeugen angelegt)“, ändern lassen sie sich
-  im Gespräch. Im Dialog „App erzeugen“ steht jede vorgeschlagene Auswertung mit einem vorgewählten Häkchen;
-  abgewählte werden nicht angelegt. Ist mindestens eine gewählt, bleibt die Seite nach dem Erzeugen stehen und zeigt
-  den Fortschritt: Eine Arbeit legt die Auswertungen nacheinander gegen die neuen Tabellen an (je etwa 20–40
-  Sekunden) – *wird erstellt*, *wartet*, erstellt (mit Link) oder *nicht möglich* mit Grund und **Erneut versuchen**,
-  das eine neue Arbeit startet. Die Auswertungen sind geteilt und stehen in der App im Untermenü „Auswertungen“; danach führt
-  **„Zur neuen App“** hinein. Ohne gewählte Auswertung geht es gleich in die App.
-- **Danach** ändern Sie die App wie jede andere – im Table-Designer von Hand oder je Tabelle mit **„Mit KI anpassen“**,
-  Auswertungen im Auswertungs-Designer. Wer kein Super-Admin ist, erhält beim Erzeugen die Fachrolle der App.
-- **Datenschutz und Kosten:** An die KI gehen nur Ihre Beschreibung, der Entwurf und die Struktur freigegebener Tabellen
-  anderer Apps – nie Datensätze. Eine Runde dauert oft ein bis drei Minuten (jede Auswertung zählt als eigene Anfrage). Eine Antwort fasst etwa 25–30 Tabellen; ist der Entwurf grösser, meldet SAFT das – beginnen Sie dann mit den wichtigsten Tabellen und ergänzen Sie weitere nach dem Erzeugen (Grenze: `AI_DESIGNER_MAX_TOKENS`, siehe Systemadministration) und zählt wie die anderen Assistenten zum
-  Tageslimit; sie steht im Änderungsprotokoll.
+- **Öffnen:** **„Neue App gestalten“** oben auf der Seite Apps (Recht *KI-Assistent: App-Designer*, über ein Profil)
+  bzw. bei einer App die Zeilenaktion **„Gestalten“** (App-Recht *KI-Assistent: App gestalten*, dazu Tabellen anlegen
+  in dieser App). Das App-Recht haben nach dem Update alle Rollen einer App, die *KI-Assistent: Table-Designer*
+  haben.
+- **Aufbau:** Links stehen die **Schritte** – heute *Datenmodell* (offen, Entwurf, Vorschlag bereit, angelegt);
+  *Auswertungen*, *Rollen*, *Menüs* und *Dokumentvorlagen* folgen später –, das **Fachkonzept** und bei einer neuen App
+  die **Entwürfe**. Rechts steht die Vorschau, daneben das Gespräch in einem Fenster, das der Knopf **Assistent**
+  öffnet und schliesst.
+- **Fachkonzept:** **„Fachkonzept hinterlegen“** bzw. **„Fachkonzept ersetzen“** nimmt Text als Markdown oder eine
+  Datei (Markdown `.md`, Text `.txt` oder Word `.docx`) an; die Datei füllt das Textfeld, und Sie können den Text vor
+  dem Speichern anpassen. Höchstens 60 000 Zeichen (etwa 20 Seiten), darüber lehnt SAFT ab. Jedes Speichern ist eine
+  neue **Fassung**; die Seite zeigt die geltende mit Datum und Person, ältere unter „… Fassungen“. Das Konzept gehört
+  zur App: Alle mit *KI-Assistent: App gestalten* in dieser App sehen und ersetzen es. Bei einer neuen App gehört es
+  zuerst zum Entwurf und geht beim Erzeugen an die App. Die Originaldatei ist Teil der Sicherung. Das Fachkonzept geht
+  mit jeder Frage an den KI-Anbieter (siehe [Datenschutz](#was-übertragen-wird--datenschutz)) – schreiben Sie keine
+  Personendaten hinein.
+- **Gespräch:** Sie beschreiben die App bzw. was fehlt, z. B. „Kursverwaltung mit Kursen, Teilnehmenden und
+  Anmeldungen“ oder „Bei den Projekten fehlt ein Budget“. Der Assistent baut das Datenmodell **Tabelle für Tabelle**:
+  Name, Präfix und Symbol der App, Tabellen mit Feldern, Typen, Auswahlwerten, Verknüpfungen (im Entwurf, auf Tabellen
+  der App oder auf freigegebene Tabellen anderer Apps), Dateifeldern, berechneten Feldern und Tabellenregeln. Nach
+  jedem Baustein prüft SAFT den Entwurf wie beim Installieren und gibt Fehler an den Assistenten zurück. Ist alles
+  gültig, legt er einen **Vorschlag** vor; unter seiner Antwort steht, was entsteht (z. B. „2 Tabellen, 5 Felder“).
+  Weitere Wünsche ändern den Entwurf; der Vorschlag gilt nur für den Stand, den er geprüft hat. Jede Frage läuft als
+  [Arbeit](#arbeiten) **Assistent antwortet**; Sie dürfen die Seite neu laden oder verlassen.
+- **Nur das Datenmodell:** Auswertungen, Rollen, Menüs und Dokumentvorlagen sind spätere Schritte. Fragen Sie danach,
+  verweist der Assistent auf den Assistenten der Auswertungen im Menü der App und bietet nur fehlende Felder an; den
+  Entwurf ändert er dafür erst, wenn Sie es wünschen. Neue Tabellen kommen automatisch in die Menügruppe der App.
+- **Neue App:** Die Vorschau zeigt Name und Präfix, das Datenmodell als Diagramm und je Tabelle die Felder mit Typ,
+  Verknüpfung (`→ tabelle`), Formel (`= …`) oder Auswahlwerten. **In der Datenbank entsteht dabei nichts.**
+  **„App erzeugen“** fragt Name und Präfix (ein anderes Präfix benennt die Tabellen um), übersetzt die Bezeichnungen in
+  die übrigen Sprachen und legt die App an: Tabellen, Detailtabellen, Menü mit Datenmodell und eine **Fachrolle** mit
+  allen Rechten auf die neuen Tabellen. Die App ist danach **aktiv**, Sie wechseln hinein und landen auf ihrer Seite
+  „App gestalten“. Wer kein Super-Admin ist, erhält die Fachrolle. Scheitert die Übersetzung, entsteht die App
+  trotzdem, und ein Hinweis nennt den Grund.
+- **Bestehende App ergänzen:** Der Assistent **fügt nur hinzu** – neue Tabellen und neue Felder an vorhandenen
+  Tabellen (z. B. eine Summe über die neue Kind-Tabelle). Ändern, umbenennen und entfernen gehen im Table-Designer. Die
+  Vorschau zeigt nur das Neue und die **geplanten Schritte**. **„Ergänzungen anwenden“** sichert die App, übersetzt
+  nur die neuen Bezeichnungen und legt Tabellen und Felder an; die Meldung nennt, was neu ist, z. B. „App ergänzt:
+  2 Tabellen, 1 Feld.“ Die Ergänzungen gelten als lokale Anpassung: Ein späteres Update der App behält sie. Hat sich
+  die App seit dem Vorschlag geändert, wendet SAFT ihn nicht an; bitten Sie den Assistenten dann, ihn neu zu prüfen.
+- **Anwenden** läuft als Arbeit **Datenmodell anwenden** (übersetzen, dann anlegen) mit Fortschritt auf der Seite.
+  Der gleichnamige Knopf unter dem Vorschlag im Gespräch öffnet denselben Dialog.
+- **Entwürfe:** Eine Sitzung sieht nur die Person, die sie begonnen hat. Bei einer neuen App stehen links Ihre
+  Entwürfe; **Neuer Entwurf** beginnt von vorn, der Papierkorb löscht Gespräch, Entwurf und Fachkonzept des Entwurfs.
+  Bei einer bestehenden App öffnet die Seite Ihr letztes Gespräch zu dieser App. Offene Entwürfe aus dem früheren „Mit
+  KI entwerfen“ stehen nach dem Update als Entwürfe hier, mit einem Hinweis; Auswertungswünsche daraus entfallen.
+- **Danach** ändern Sie die App wie jede andere – im Table-Designer von Hand oder je Tabelle mit **„Mit KI
+  anpassen“**, Auswertungen mit dem Assistenten im Auswertungs-Editor. Dieser kennt das Fachkonzept der App, wenn Sie
+  dort *KI-Assistent: App gestalten* haben, und legt eine darin beschriebene Auswertung an, wenn Sie danach fragen – je
+  Auftrag eine.
+- **Datenschutz und Kosten:** An die KI gehen Ihre Beschreibung, das Fachkonzept, der Entwurf, die Namen der Tabellen
+  und Felder der App und die Struktur freigegebener Tabellen anderer Apps – nie Datensätze. Fachkonzept und Stand der
+  App werden zwischengespeichert, Folgefragen sind dadurch günstiger. Jede Frage zählt zum Tageslimit und steht im
+  Änderungsprotokoll.
 
 **Exportieren:** lädt die App als **App-Definition** herunter (Datei `<präfix>-<version>.saft-app.json`, Format
 `saft-app/1`; Recht *Apps: exportieren*). Immer dabei sind die Tabellen mit Feldern, Regeln und Details, die
@@ -2718,7 +2744,8 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | Apps: sichern | Sicherungen einer App ansehen und „Jetzt sichern“ (Herunterladen, Löschen: nur Super-Admin) |
 | Apps: installieren | eine App aus einer solchen Datei installieren, auch als Kopie |
 | Apps: aktualisieren | eine installierte App aus einer neueren Datei derselben App aktualisieren (Änderungsplan) |
-| KI-Assistent: App-Designer | eine neue App mit dem KI-App-Designer entwerfen und erzeugen |
+| KI-Assistent: App-Designer | eine neue App auf der Seite „App gestalten“ entwerfen und erzeugen (Systemrecht, über ein Profil) |
+| KI-Assistent: App gestalten | eine App auf der Seite „App gestalten“ um Tabellen und Felder ergänzen und ihr Fachkonzept pflegen; schickt das Fachkonzept auch an den Assistenten der Auswertungen (App-Recht, dazu Tabellen anlegen; siehe [Apps](#15-apps-fachanwendungen)) |
 | Plugins: anzeigen | Seite „Plugins“ mit Version, Status und Abhängigkeiten |
 | Plugins: verwalten | Plugins ein- und ausschalten, ihre Menüeinträge anlegen, Reste deinstallierter Plugins aufräumen, Kontext für Entwicklung herunterladen |
 | Geplante Aufgaben: anzeigen | Liste der Aufgaben und ihrer Läufe |

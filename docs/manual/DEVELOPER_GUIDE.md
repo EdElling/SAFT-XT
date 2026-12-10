@@ -1658,6 +1658,35 @@ Plugins do not start runs yet; a command `process.start` comes with a later stag
 - **Tests:** `tests/Feature/Processes/ProcessFormAssistantTest.php`, in the browser LAU-31 in
   `tests/Browser/ProcessRunsTest.php`.
 
+**Design app (B-051 P6b.1a, no. 70).** The data model step of design mode on a page of its own:
+
+- **Business concept:** `App\Apps\Concept\AppConcepts` (`store()` as a new version, `current()`, `versions()`,
+  `knowledge()` as a cached block, `transfer()` when creating; `MAX_CHARS` = 60,000, files under
+  `documents/concepts`) and `ConceptImporter` (`.md`, `.txt`, `.docx` → Markdown). Model `AppConcept`, table
+  `app_concepts` (migration 138), listed in `tests/Fixtures/app-scoped-models.json`.
+- **Profile:** `App\Ai\Agent\AppModelProfile` (`ASSISTANT` = `app_model`, `STEP` = `datamodel`, mode `design`,
+  `DataLevel::Metadata`, purpose `AiPurpose::AppDesigner`): two cached blocks (instructions; context with prefixes,
+  shared tables, icons, state of the app and business concept), the draft without cache. `ProcessFormProfile` and the
+  `ReportAssistant` (only with `assistant.design`, `ReportAssistant::concept()`) also append the business concept.
+- **Tools:** `App\Ai\Tools\Model\*` – `model_app` (new app only), `model_table`, `model_field` (also new fields of
+  existing tables), `model_check`, `propose_model`; common base `ModelTool` with the check after each step.
+- **Proposal:** `App\Ai\Proposals\AppModelProposal` keeps the draft `{app, tables, fields}` in
+  `assistant_sessions.draft`, `compile()` checks via `DraftCompiler::compile()` or `compileExtension()` and
+  `ChangePlanner`, `propose()` freezes the hash and the plan's `signature()`, `pending()` says whether it still holds;
+  `isAddition()` allows only additions when extending.
+- **Service and job:** `App\Ai\FormAssistant\AppModelAssistant` (`availableFor()`, `ask()`, `start()`,
+  `latest()`, `drafts()`, `apply()`, `prepare()`, `install()`, `extend()`); `App\Work\Types\AppModelApplyWork`
+  (`app_model_apply`, `LongSteps`: translate with `DraftTranslator`, then `AppInstaller` or `ChangeExecutor` with
+  `package: false`).
+- **Page:** `App\Filament\Pages\AppDesignPage` (`app-design`, `?app=`), view `filament.pages.app-design`, the
+  conversation via `ChatsWithAssistant` in the docked panel. On the Apps page the header action `designApp` and the
+  row action “Design”. Migration 139 creates `assistant.design`, migration 140 takes over `app_drafts`.
+- **Plugin API:** unchanged at 1.19.
+- **Tests:** `tests/Feature/Apps/AppConceptTest.php`, `tests/Feature/Ai/AppModelAssistantTest.php`,
+  `tests/Feature/Apps/AppDesignPageTest.php`, `tests/Feature/Apps/AppDesignerTest.php` (compiler and translator),
+  `tests/Feature/Reports/ReportAssistantTest.php`, in the browser FAP-19 ff. and FAP-30 ff. in
+  `tests/Browser/AppDesignTest.php`.
+
 ## Appendix A – Step-by-step guides
 
 Chapters 1–18 describe each building block on its own. This appendix takes the nine most common tasks from an empty

@@ -127,7 +127,7 @@ other people's or shared devices.
   is required for your account, SAFT takes you straight to the setup after signing in. It does not apply to sign-in via
   single sign-on – your organisation is responsible there. Lost phone and codes: the administration resets the second
   factor.
-- **My jobs:** SAFT does long jobs – export, import, documents for many records, snapshots, the AI app designer – in
+- **My jobs:** SAFT does long jobs – export, import, documents for many records, snapshots, designing apps – in
   steps. Small amounts are done before you notice: the file comes as a download as usual. If it takes longer, SAFT
   takes you to the job's page. In the user menu, **My jobs** shows what you have started, with status and progress. If
   you open a job, you see a progress bar; for jobs with two phases (import and bulk edit: first check, then import or

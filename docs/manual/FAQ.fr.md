@@ -25,6 +25,9 @@
    - [Je ne vois pas l’assistant de données.](#je-ne-vois-pas-lassistant-de-données)
    - [L’assistant a posé une question. Comment l’accepter ?](#lassistant-a-posé-une-question-comment-laccepter-)
    - [La mise à jour d’une app signale qu’un champ existe déjà.](#la-mise-à-jour-dune-app-signale-quun-champ-existe-déjà)
+   - [Où est passé « Concevoir avec l’IA » ?](#où-est-passé--concevoir-avec-lia--)
+   - [L’assistant de « Concevoir l’app » ne modifie pas un champ existant.](#lassistant-de--concevoir-lapp--ne-modifie-pas-un-champ-existant)
+   - [L’assistant des rapports ne connaît pas le concept métier.](#lassistant-des-rapports-ne-connaît-pas-le-concept-métier)
 - [Enregistrements et listes](#enregistrements-et-listes)
    - [Aucune ligne n’apparaît sous une commande.](#aucune-ligne-napparaît-sous-une-commande)
    - [Je ne peux pas supprimer un enregistrement.](#je-ne-peux-pas-supprimer-un-enregistrement)
@@ -190,6 +193,28 @@ Le champ a été créé à la main dans SAFT, et le paquet en apporte un du mêm
 modifications reprend le champ avec ses données et ses droits sur les lignes – étape « existe déjà dans SAFT –
 reprendre ». S’il figure sous « Impossible » (p. ex. autre type), renommez le champ dans le concepteur de tables et
 relancez « Mettre à jour … » ; d’ici là, rien n’est modifié (guide de l’administrateur, Apps).
+
+### Où est passé « Concevoir avec l’IA » ?
+
+La page s’appelle désormais **Concevoir l’app** : sur la page **Apps**, le bouton **« Concevoir une nouvelle
+app »**, pour une app existante l’action de ligne **« Concevoir »**. Les brouillons ouverts ont été repris et figurent
+à gauche sous **Brouillons** ; leurs souhaits de rapports sont abandonnés – créez les rapports avec l’assistant de
+l’éditeur de rapports. Si le bouton manque, il vous manque le droit *Assistant IA : Concepteur d’apps* ou, dans l’app,
+*Assistant IA : concevoir l’app* (manuel d’administration, Apps).
+
+### L’assistant de « Concevoir l’app » ne modifie pas un champ existant.
+
+Lorsqu’il complète une app existante, l’assistant ne fait qu’ajouter : nouvelles tables et nouveaux champs. Vous
+renommez un champ, changez son type ou le supprimez dans le concepteur de tables, au besoin par table avec
+**« Adapter avec l’IA »**. Les rapports, rôles et menus n’y sont pas encore créés ; pour les rapports, il y a
+l’assistant de l’éditeur de rapports.
+
+### L’assistant des rapports ne connaît pas le concept métier.
+
+Il reçoit le concept métier de l’app actuelle seulement si vous y avez le droit *Assistant IA : concevoir l’app* ;
+la remarque au-dessus du champ de saisie le mentionne alors. Vérifiez que la bonne app est sélectionnée et qu’un
+concept métier est enregistré sur sa page **Concevoir l’app**. Il ne crée un rapport tiré du concept que si vous le
+demandez – un par demande.
 
 ## Enregistrements et listes
 
