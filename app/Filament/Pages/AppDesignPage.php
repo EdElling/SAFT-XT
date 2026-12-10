@@ -389,7 +389,7 @@ class AppDesignPage extends Page
             ->modalDescription(function (): string {
                 $concept = $this->concept();
 
-                return $concept === null ? '' : __('app_design.concept.version', ['version' => $concept->version, 'date' => $concept->created_at?->format('d.m.Y H:i'), 'person' => $concept->user?->name ?? '–']);
+                return $concept === null ? '' : __('app_design.concept.version', ['version' => $concept->version, 'date' => $concept->created_at?->format('d.m.Y H:i'), 'person' => $concept->user->name ?? '–']);
             })
             ->modalWidth('screen')
             ->modalContent(fn () => view('filament.partials.concept-view', ['html' => Documentation::markdown((string) $this->concept()?->content)]))
