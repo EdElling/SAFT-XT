@@ -162,6 +162,8 @@ return [
         'saved' => 'Fachkonzept gespeichert.',
         'version' => 'Fassung :version vom :date, :person',
         'versions' => '{1} :count Fassung|[2,*] :count Fassungen',
+        'enlarge' => 'Vergrössern',
+        'close' => 'Schliessen',
     ],
     'apply' => [
         'create' => 'App erzeugen',

@@ -1823,7 +1823,8 @@ a note appears above the preview.
 - **Business concept:** **"Add business concept"** or **"Replace business concept"** takes Markdown text or a file
   (Markdown `.md`, text `.txt` or Word `.docx`); the file fills the text field, and you can adjust the text before
   saving. At most 60,000 characters (about 20 pages); above that SAFT refuses. Every save is a new **version**; the
-  page shows the current one with date and person, older ones under "… versions". The concept belongs to the app:
+  page shows the current one with date and person, older ones under "… versions"; **"Enlarge"** on the
+  card shows the concept full screen. The concept belongs to the app:
   everyone with *AI assistant: design the app* in that app sees and replaces it. For a new app it first belongs to
   the draft and passes to the app when it is created. The original file is part of the backup. The business concept
   goes to the AI provider with every question (see [privacy](#what-is-transmitted--privacy)) – do not put personal

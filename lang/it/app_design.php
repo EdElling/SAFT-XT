@@ -162,6 +162,8 @@ return [
         'saved' => 'Concetto funzionale salvato.',
         'version' => 'Versione :version del :date, :person',
         'versions' => '{1} :count versione|[2,*] :count versioni',
+        'enlarge' => 'Ingrandisci',
+        'close' => 'Chiudi',
     ],
     'apply' => [
         'create' => 'Creare l’app',

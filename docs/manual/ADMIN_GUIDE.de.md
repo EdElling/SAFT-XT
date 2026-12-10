@@ -1893,7 +1893,8 @@ Entwurf sichtbar, und ein Hinweis steht über der Vorschau.
 - **Fachkonzept:** **„Fachkonzept hinterlegen“** bzw. **„Fachkonzept ersetzen“** nimmt Text als Markdown oder eine
   Datei (Markdown `.md`, Text `.txt` oder Word `.docx`) an; die Datei füllt das Textfeld, und Sie können den Text vor
   dem Speichern anpassen. Höchstens 60 000 Zeichen (etwa 20 Seiten), darüber lehnt SAFT ab. Jedes Speichern ist eine
-  neue **Fassung**; die Seite zeigt die geltende mit Datum und Person, ältere unter „… Fassungen“. Das Konzept gehört
+  neue **Fassung**; die Seite zeigt die geltende mit Datum und Person, ältere unter „… Fassungen“; **„Vergrössern“** auf der Karte
+  zeigt das Konzept bildschirmfüllend. Das Konzept gehört
   zur App: Alle mit *KI-Assistent: App gestalten* in dieser App sehen und ersetzen es. Bei einer neuen App gehört es
   zuerst zum Entwurf und geht beim Erzeugen an die App. Die Originaldatei ist Teil der Sicherung. Das Fachkonzept geht
   mit jeder Frage an den KI-Anbieter (siehe [Datenschutz](#was-übertragen-wird--datenschutz)) – schreiben Sie keine

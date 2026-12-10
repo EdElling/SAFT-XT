@@ -64,7 +64,10 @@
             </section>
 
             <section class="card" data-design-concept>
-                <strong>{{ __('app_design.concept.title') }}</strong>
+                <div class="flex items-center justify-between gap-2">
+                    <strong>{{ __('app_design.concept.title') }}</strong>
+                    {{ $this->conceptViewAction }}
+                </div>
                 @if ($concept === null)
                     <p class="note" data-design-concept-empty>{{ __('app_design.concept.empty') }}</p>
                 @else

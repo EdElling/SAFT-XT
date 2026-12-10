@@ -1918,7 +1918,8 @@ bozza restano visibili e sopra l’anteprima compare un avviso.
 - **Concetto funzionale:** **«Aggiungere il concetto funzionale»** o **«Sostituire il concetto funzionale»** accetta
   testo in Markdown o un file (Markdown `.md`, testo `.txt` o Word `.docx`); il file riempie il campo di testo, che può
   adattare prima di salvare. Al massimo 60’000 caratteri (circa 20 pagine); oltre, SAFT rifiuta. Ogni salvataggio è
-  una nuova **versione**; la pagina mostra quella valida con data e persona, quelle precedenti sotto «… versioni». Il
+  una nuova **versione**; la pagina mostra quella valida con data e persona, quelle precedenti sotto «… versioni»; **«Ingrandisci»** sulla scheda
+  mostra il concetto a schermo intero. Il
   concetto appartiene all’app: tutti coloro che hanno *Assistente IA: progettare l’app* in quell’app lo vedono e lo
   sostituiscono. Per una nuova app appartiene prima alla bozza e passa all’app quando questa viene creata. Il file
   originale fa parte del backup. Il concetto funzionale va al provider IA con ogni domanda (vedi

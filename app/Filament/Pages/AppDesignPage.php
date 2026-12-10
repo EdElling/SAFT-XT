@@ -376,6 +376,28 @@ class AppDesignPage extends Page
         ];
     }
 
+    /** Fachkonzept bildschirmfüllend lesen (Knopf „Vergrössern“ auf der Karte). */
+    public function conceptViewAction(): Action
+    {
+        return Action::make('conceptView')
+            ->label(__('app_design.concept.enlarge'))
+            ->icon(Heroicon::OutlinedArrowsPointingOut)
+            ->link()
+            ->size('sm')
+            ->visible(fn (): bool => $this->concept() !== null)
+            ->modalHeading(__('app_design.concept.title'))
+            ->modalDescription(function (): string {
+                $concept = $this->concept();
+
+                return $concept === null ? '' : __('app_design.concept.version', ['version' => $concept->version, 'date' => $concept->created_at?->format('d.m.Y H:i'), 'person' => $concept->user?->name ?? '–']);
+            })
+            ->modalWidth('screen')
+            ->modalContent(fn () => view('filament.partials.concept-view', ['html' => Documentation::markdown((string) $this->concept()?->content)]))
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('app_design.concept.close'))
+            ->extraAttributes(['data-design-concept-enlarge' => true]);
+    }
+
     public function conceptAction(): Action
     {
         return Action::make('concept')
@@ -385,7 +407,7 @@ class AppDesignPage extends Page
             ->visible(fn (): bool => app(AppConcepts::class)->canEdit($this->user(), $this->record(), $this->modelSession()) || ($this->app === null && $this->user()->can('apps.design')))
             ->modalHeading(__('app_design.concept.heading'))
             ->modalDescription(__('app_design.concept.help', ['max' => number_format(AppConcepts::MAX_CHARS, 0, '.', "'")]))
-            ->modalWidth('4xl')
+            ->modalWidth('7xl')
             ->fillForm(fn (): array => ['content' => (string) $this->concept()?->content])
             ->schema([
                 FileUpload::make('file')
@@ -412,7 +434,7 @@ class AppDesignPage extends Page
                 Textarea::make('content')
                     ->label(__('app_design.concept.content'))
                     ->helperText(__('app_design.concept.privacy'))
-                    ->rows(18)
+                    ->rows(30)
                     ->required()
                     ->maxLength(AppConcepts::MAX_CHARS)
                     ->extraAttributes(['data-design-concept-content' => true]),

@@ -162,6 +162,8 @@ return [
         'saved' => 'Concept métier enregistré.',
         'version' => 'Version :version du :date, :person',
         'versions' => '{1} :count version|[2,*] :count versions',
+        'enlarge' => 'Agrandir',
+        'close' => 'Fermer',
     ],
     'apply' => [
         'create' => 'Créer l’app',

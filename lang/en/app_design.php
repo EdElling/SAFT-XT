@@ -162,6 +162,8 @@ return [
         'saved' => 'Business concept saved.',
         'version' => 'Version :version of :date, :person',
         'versions' => '{1} :count version|[2,*] :count versions',
+        'enlarge' => 'Enlarge',
+        'close' => 'Close',
     ],
     'apply' => [
         'create' => 'Create app',

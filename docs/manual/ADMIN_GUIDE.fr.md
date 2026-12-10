@@ -1976,7 +1976,7 @@ métier et le brouillon restent visibles et une remarque figure au-dessus de l�
   Markdown ou un fichier (Markdown `.md`, texte `.txt` ou Word `.docx`) ; le fichier remplit le champ de texte, que vous
   pouvez adapter avant d’enregistrer. 60 000 caractères au plus (environ 20 pages) ; au-delà, SAFT refuse. Chaque
   enregistrement est une nouvelle **version** ; la page montre la version en vigueur avec date et personne, les
-  anciennes sous « … versions ». Le concept appartient à l’app : toutes les personnes ayant *Assistant IA : concevoir
+  anciennes sous « … versions » ; **« Agrandir »** sur la carte affiche le concept en plein écran. Le concept appartient à l’app : toutes les personnes ayant *Assistant IA : concevoir
   l’app* dans cette app le voient et le remplacent. Pour une nouvelle app, il appartient d’abord au brouillon et passe
   à l’app lors de sa création. Le fichier d’origine fait partie de la sauvegarde. Le concept métier part chez le
   fournisseur d’IA avec chaque question (voir [protection des données](#ce-qui-est-transmis--protection-des-données)) –

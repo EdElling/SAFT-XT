@@ -107,7 +107,7 @@ class AppDesignTest extends DuskTestCase
         $this->assertSame($app->id, AppModelProposal::meta($session->refresh(), 'created_app_id'));
     }
 
-    /** FAP-30: Fachkonzept einer neuen App aus einer Datei, danach als Text ersetzt: zwei Fassungen. */
+    /** FAP-30: Fachkonzept einer neuen App aus einer Datei, danach als Text ersetzt: zwei Fassungen; „Vergrössern“. */
     public function test_a_business_concept_is_uploaded_and_replaced(): void
     {
         $path = storage_path('framework/testing/verein-konzept.md');
@@ -143,7 +143,14 @@ class AppDesignTest extends DuskTestCase
             $this->saveConcept($browser);
             $browser->waitFor('[data-design-concept-version="2"]', 15)
                 ->assertSeeIn('[data-design-concept]', 'Anlässe')
-                ->assertSeeIn('[data-design-concept-versions]', '2 Fassungen');
+                ->assertSeeIn('[data-design-concept-versions]', '2 Fassungen')
+                // „Vergrössern“: bildschirmfüllend, mit eigenem Scrollbereich.
+                ->click('[data-design-concept-enlarge]')
+                ->waitFor('[data-design-concept-full]', 15)
+                ->assertSeeIn('[data-design-concept-full]', 'Anlässe')
+                ->assertScript("getComputedStyle(document.querySelector('[data-design-concept-full]')).overflowY", 'auto')
+                ->within('.fi-modal-window', fn (Browser $modal) => $modal->press('Schliessen'))
+                ->waitUntilMissing('[data-design-concept-full]', 15);
         });
 
         $concepts = AppConcept::query()->orderBy('version')->get();
