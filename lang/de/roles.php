@@ -72,6 +72,7 @@ return [
     'ai_assistant' => 'KI-Assistent',
     'ai_permissions' => [
         'assistant_data' => 'Daten bearbeiten',
+        'assistant_design' => 'App gestalten',
         'processes_assistant' => 'Läufe',
         'documents_assistant' => 'Dokumente',
         'custom_tables_assistant' => 'Table-Designer',

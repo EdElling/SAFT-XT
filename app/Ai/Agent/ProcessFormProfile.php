@@ -6,6 +6,7 @@ namespace App\Ai\Agent;
 
 use App\Ai\AiPurpose;
 use App\Ai\Proposals\RunProposal;
+use App\Apps\Concept\AppConcepts;
 use App\Commands\DataLevel;
 use App\DynamicData\Formula\FormulaContextKind;
 use App\Models\App;
@@ -103,6 +104,10 @@ final class ProcessFormProfile implements AgentProfile
 
             if (filled($description = $app->getTranslation('description', $locale))) {
                 $knowledge .= "\n\nDescription: ".$description;
+            }
+
+            if (($concept = app(AppConcepts::class)->knowledge($app)) !== null) {
+                $knowledge .= "\n\n".$concept['text'];
             }
 
             $system[] = ['text' => $knowledge, 'cache' => true];
