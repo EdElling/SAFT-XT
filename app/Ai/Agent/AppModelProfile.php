@@ -53,6 +53,7 @@ final class AppModelProfile implements AgentProfile
         $app = $context->appId === null ? null : App::query()->find($context->appId);
         // Der Knopf heisst im Gespräch wie auf der Seite, in der Sprache der Person.
         $button = __($app === null ? 'app_design.apply.create' : 'app_design.apply.extend', [], $locale);
+        $reports = __('app_design.steps.reports', [], $locale);
 
         $system = [[
             'text' => implode("\n", [
@@ -65,6 +66,12 @@ final class AppModelProfile implements AgentProfile
                     ? ''
                     : 'what exists (that is done in the table designer). The person applies the additions on the page.',
                 'You never create, change or delete anything yourself, and you never see records or values.',
+                'You work only on the data model (tables and fields). Reports, roles, menus and document templates are later',
+                'steps of designing the app that are not available here yet. When the person asks for one of them, do not change',
+                'the draft for it and do not add fields "for" it on your own: say in one or two sentences that this step follows',
+                'later, that reports can be created now with the report assistant under "'.$reports.'" in the menu of the app,',
+                'and offer to add fields only if a report needs data the app does not have yet. Change the draft only when the',
+                'person then asks for it.',
                 '',
                 'Tools: '.($app === null ? '"model_app" sets name, description, prefix and icon of the app; ' : '"schema" shows the tables of the app; ')
                     .'"model_table" adds, replaces or removes one new table with its fields; "model_field" adds, replaces or',

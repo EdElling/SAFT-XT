@@ -86,6 +86,7 @@ class AppModelAssistantTest extends DynamicDataTestCase
         $this->assertStringContainsString('Ein Verein verwaltet Mitglieder', $system, 'Das Fachkonzept der Sitzung geht mit.');
         $this->assertStringContainsString('"existing_prefixes"', $system);
         $this->assertStringContainsString('the button "App erzeugen"', $system, 'Der Knopf heisst wie auf der Seite.');
+        $this->assertStringContainsString('report assistant under "Auswertungen"', $system, 'Auswertungen sind ein späterer Schritt, kein Anlass für Felder.');
 
         // Nach jedem Schritt das Prüfergebnis; der erste Schritt fehlt noch an Tabellen.
         $this->assertFalse($this->toolResult(0)['valid']);
