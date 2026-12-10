@@ -35,6 +35,8 @@ return [
         'propose_model' => 'Modèle de données proposé',
         'report_draft' => 'Rapport construit',
         'report_remove' => 'Rapport retiré',
+        'menu_set' => 'Menu défini',
+        'menu_remove' => 'Modification de menu retirée',
         'design_check' => 'Brouillon vérifié',
         'propose_design' => 'Proposition faite',
     ],

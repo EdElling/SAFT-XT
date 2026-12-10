@@ -35,6 +35,8 @@ return [
         'propose_model' => 'Data model proposed',
         'report_draft' => 'Report built',
         'report_remove' => 'Report removed',
+        'menu_set' => 'Menu set',
+        'menu_remove' => 'Menu change removed',
         'design_check' => 'Draft checked',
         'propose_design' => 'Proposal made',
     ],

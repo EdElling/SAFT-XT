@@ -29,6 +29,43 @@ return [
             'other_app' => '„:title“ wertet eine Tabelle einer anderen App aus.',
         ],
     ],
+    'menus' => [
+        'errors' => [
+            'empty' => 'Noch keine Menüänderung im Entwurf.',
+            'too_many' => 'Höchstens :max Menüänderungen je Vorschlag.',
+            'group_incomplete' => 'Eine neue Gruppe braucht Bezeichnung und Elternmenü: :menu',
+            'no_create' => 'Neue Gruppe „:menu“: Dafür fehlt das Recht, Menüeinträge anzulegen.',
+            'duplicate_group' => 'Die neue Gruppe „:menu“ steht zweimal im Entwurf.',
+            'duplicate' => 'Unter demselben Elternmenü gibt es schon „:menu“.',
+            'unknown' => 'Den Menüeintrag „:menu“ gibt es in der App nicht (mehr).',
+            'system_rename' => '„:menu“ ist ein Systemmenü: Bezeichnung und Symbol bleiben.',
+            'label' => 'Bezeichnung zu lang: :menu',
+            'icon' => '„:menu“: unbekanntes Symbol „:icon“.',
+            'parent' => '„:menu“: Elternmenü „:parent“ ist weder ein Eintrag der App noch eine neue Gruppe des Entwurfs.',
+            'root' => '„:menu“ ist das oberste Menü der App und bleibt, wo es ist.',
+            'cycle' => '„:menu“ kann nicht unter einen eigenen Untereintrag.',
+            'depth' => '„:menu“: Menüs haben höchstens :max Ebenen.',
+            'empty_group' => 'Die neue Gruppe „:menu“ bleibt leer: Verschieben Sie mindestens einen Eintrag hinein.',
+        ],
+        'item' => [
+            'new' => 'neue Gruppe unter „:parent“',
+            'label' => 'umbenennen in „:label“',
+            'parent' => 'verschieben nach „:parent“',
+            'position' => 'an Position :position',
+            'icon' => 'Symbol :icon',
+        ],
+        'tree' => [
+            'before' => 'Menü heute',
+            'after' => 'Menü nach dem Anwenden',
+        ],
+        'marks' => [
+            'new' => 'neu',
+            'moved' => 'verschoben',
+            'renamed' => 'umbenannt',
+            'sorted' => 'neu einsortiert',
+            'icon' => 'Symbol',
+        ],
+    ],
     'assistant' => [
         'title' => 'Assistent · Gestalten',
         'intro_new' => 'Beschreiben Sie die App: wofür sie da ist, welche Dinge sie verwaltet und wie diese zusammenhängen. Der Assistent baut das Datenmodell Schritt für Schritt; mit „App erzeugen“ entsteht die App.',
@@ -41,6 +78,9 @@ return [
         'intro_reports' => 'Beschreiben Sie, welche Auswertungen die App braucht, oder fragen Sie, was das Fachkonzept vorsieht. Der Assistent lässt jede Auswertung vom Auswertungs-Assistenten bauen; neue Auswertungen sind geteilt und stehen im Untermenü „Auswertungen“.',
         'placeholder_reports' => 'z. B. Anmeldungen je Kurs und Monat als Balken …',
         'working_reports' => 'Der Assistent baut die Auswertungen …',
+        'intro_menus' => 'Beschreiben Sie, wie die Menüs der App aussehen sollen: neue Gruppen, Einträge verschieben, umsortieren oder umbenennen. Der Assistent löscht und deaktiviert nichts; Ziele und Rechte der Einträge bleiben.',
+        'placeholder_menus' => 'z. B. Eine Gruppe „Stammdaten“ für Kunden und Orte …',
+        'working_menus' => 'Der Assistent ordnet die Menüs …',
     ],
     'drafts' => [
         'title' => 'Entwürfe',
@@ -54,6 +94,7 @@ return [
         'tables' => '{1} :count Tabelle|[2,*] :count Tabellen',
         'fields' => '{1} :count Feld|[2,*] :count Felder',
         'reports' => '{1} :count Auswertung|[2,*] :count Auswertungen',
+        'menus' => '{1} :count Menüänderung|[2,*] :count Menüänderungen',
     ],
     'concept' => [
         'title' => 'Fachkonzept',
@@ -83,6 +124,8 @@ return [
         'extending' => 'Die Ergänzungen werden angewendet …',
         'reports' => 'Auswertungen anlegen',
         'reports_help' => 'Die Auswertungen werden geteilt angelegt, mit Einträgen im Untermenü „Auswertungen“ der App (vorher wird gesichert). Vorhandene Auswertungen bleiben unverändert.',
+        'menus' => 'Menüs anwenden',
+        'menus_help' => 'Die Menüs der App werden geändert (vorher wird gesichert): neue Gruppen, verschobene, umsortierte und umbenannte Einträge. Rollen blenden weiterhin dieselben Einträge aus.',
         'applying' => 'Der Vorschlag wird angewendet …',
     ],
     'steps' => [
@@ -111,5 +154,7 @@ return [
         'new_fields' => 'neue Felder',
         'empty_reports' => 'Noch keine Auswertungen im Entwurf. Beschreiben Sie im Assistenten, was Sie auswerten möchten.',
         'pending_reports' => 'Der Vorschlag ist geprüft und bereit: „Auswertungen anlegen“.',
+        'empty_menus' => 'Noch keine Menüänderungen im Entwurf. Beschreiben Sie im Assistenten, wie die Menüs aussehen sollen.',
+        'pending_menus' => 'Der Vorschlag ist geprüft und bereit: „Menüs anwenden“.',
     ],
 ];

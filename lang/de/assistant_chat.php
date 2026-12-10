@@ -35,6 +35,8 @@ return [
         'propose_model' => 'Datenmodell vorgeschlagen',
         'report_draft' => 'Auswertung gebaut',
         'report_remove' => 'Auswertung entfernt',
+        'menu_set' => 'Menü gesetzt',
+        'menu_remove' => 'Menüänderung entfernt',
         'design_check' => 'Entwurf geprüft',
         'propose_design' => 'Vorschlag gemacht',
     ],

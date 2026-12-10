@@ -11,6 +11,7 @@ use App\Ai\Agent\DesignStepProfile;
 use App\Ai\AiConfig;
 use App\Ai\AiUsage;
 use App\Ai\Design\DesignSteps;
+use App\Ai\Design\MenusStep;
 use App\Ai\FormAssistant\AppModelAssistant;
 use App\Ai\FormAssistant\AppPartAssistant;
 use App\Ai\FormAssistant\FormAssistantTurn;
@@ -19,6 +20,7 @@ use App\Ai\Proposals\AppPartProposal;
 use App\Apps\AppPermissions;
 use App\Apps\Concept\AppConcepts;
 use App\Apps\Concept\ConceptImporter;
+use App\Apps\Definition\AppDefinition;
 use App\Apps\Definition\DefinitionGraph;
 use App\Apps\Update\ChangeStep;
 use App\Documentation\Documentation;
@@ -576,11 +578,12 @@ class AppDesignPage extends Page
         return [
             'record' => $this->record(),
             'step' => $this->step,
-            'items' => array_map(static fn (array $item): array => [
-                'title' => (string) ($item['title'] ?? ''),
-                'description' => (string) ($item['description'] ?? ''),
+            'items' => array_map(fn (array $item): array => [
+                'title' => (string) ($item['title'] ?? $item['entry'] ?? $item['label'] ?? ''),
+                'description' => $this->step === MenusStep::KEY ? self::menuItemText($item) : (string) ($item['description'] ?? ''),
                 'summary' => (string) ($item['summary'] ?? ''),
             ], $items),
+            'menuTree' => $this->step === MenusStep::KEY ? $this->menuTree($compiled['definition'] ?? null) : null,
             'available' => $this->assistantAvailable(),
             'assistant' => $this->assistantView(),
             'steps' => $this->steps(),
@@ -592,11 +595,48 @@ class AppDesignPage extends Page
             'model' => [],
             'problems' => $compiled['problems'] ?? [],
             'preview' => [],
-            'planSteps' => array_map(static fn (ChangeStep $s): array => ['label' => $s->label, 'kind' => $s->kind, 'action' => $s->action, 'level' => $s->level], $compiled['plan']->steps ?? []),
+            'planSteps' => array_map(static fn (ChangeStep $s): array => ['label' => $s->label, 'kind' => $s->kind, 'action' => $s->action, 'level' => $s->level, 'notes' => $s->notes], $compiled['plan']->steps ?? []),
             'diagram' => null,
             'pending' => AppPartProposal::pending($session),
             'applyWorkId' => $this->applyWorkId,
         ];
+    }
+
+    /**
+     * Menübaum der App vorher und – mit gültigem Entwurf – nachher, mit Markierungen (Schritt Menüs).
+     *
+     * @param  array<string, mixed>|null  $definition  Definition mit dem eingefügten Entwurf
+     * @return array{before: list<array<string, mixed>>, after: list<array<string, mixed>>|null}
+     */
+    private function menuTree(?array $definition): array
+    {
+        $current = (array) (app(AppDefinition::class)->build($this->record(), AppDefinition::PARTS, $this->user())['menus'] ?? []);
+
+        return [
+            'before' => MenusStep::rows($current),
+            'after' => $definition === null ? null : MenusStep::rows((array) ($definition['menus'] ?? []), $current),
+        ];
+    }
+
+    /** @param  array<string, mixed>  $item  Eintrag des Entwurfs im Schritt Menüs, als Satz */
+    private static function menuItemText(array $item): string
+    {
+        $parts = blank($item['entry'] ?? null)
+            ? [__('app_design.menus.item.new', ['parent' => (string) ($item['parent'] ?? '')])]
+            : array_filter([
+                filled($item['label'] ?? null) ? __('app_design.menus.item.label', ['label' => (string) $item['label']]) : null,
+                filled($item['parent'] ?? null) ? __('app_design.menus.item.parent', ['parent' => (string) $item['parent']]) : null,
+            ]);
+
+        if (filled($item['position'] ?? null)) {
+            $parts[] = __('app_design.menus.item.position', ['position' => (int) $item['position']]);
+        }
+
+        if (filled($item['icon'] ?? null)) {
+            $parts[] = __('app_design.menus.item.icon', ['icon' => (string) $item['icon']]);
+        }
+
+        return implode(' · ', $parts);
     }
 
     /**

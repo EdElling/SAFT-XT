@@ -10,11 +10,13 @@ use App\Ai\Agent\DesignStepProfile;
 use App\Ai\FormAssistant\AppModelAssistant;
 use App\Ai\Proposals\AppModelProposal;
 use App\Ai\Proposals\AppPartProposal;
+use App\DynamicData\DataMenu;
 use App\Filament\Pages\AppDesignPage;
 use App\Filament\Resources\Apps\Pages\ListApps;
 use App\Models\App;
 use App\Models\AppConcept;
 use App\Models\AssistantSession;
+use App\Models\Menu;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\WorkItem;
@@ -182,6 +184,40 @@ class AppDesignPageTest extends DynamicDataTestCase
 
         // Ohne App gibt es nur das Datenmodell.
         Livewire::withQueryParams(['step' => 'reports'])->test(AppDesignPage::class)->assertSet('step', 'datamodel');
+    }
+
+    public function test_the_menus_step_shows_the_menu_tree_before_and_after_b051_p6b1b(): void
+    {
+        $app = App::query()->findOrFail($this->projects()->app_id);
+        Menu::query()->where('app_id', $app->id)->delete();
+        $root = Menu::query()->create(['app_id' => $app->id, 'label' => ['de' => 'Projektarbeit'], 'sort_order' => 10, 'is_active' => true]);
+        Menu::query()->create(['app_id' => $app->id, 'label' => ['de' => 'Projekte'], 'parent_id' => $root->id, 'sort_order' => 10, 'is_active' => true, 'route' => DataMenu::ROUTE, 'route_parameters' => ['table' => 'projekte']]);
+        $session = AssistantSession::query()->create([
+            'user_id' => $this->admin->id, 'app_id' => $app->id, 'mode' => 'design', 'title' => 'Menüs', 'language' => 'de',
+            'context' => ['assistant' => DesignStepProfile::ASSISTANT, 'step' => 'menus', 'subject' => (string) $app->id],
+        ]);
+
+        // Ohne Entwurf: der Menübaum von heute.
+        Livewire::test(AppDesignPage::class, ['app' => $app->id])
+            ->assertSeeHtml('data-design-step="menus" data-state="open"')
+            ->call('openStep', 'menus')
+            ->assertSeeHtml('data-design-menu-tree-side="before"')
+            ->assertDontSeeHtml('data-design-menu-tree-side="after"')
+            ->assertSee('Noch keine Menüänderungen im Entwurf.');
+
+        AppPartProposal::store($session, [['label' => 'Stammdaten', 'parent' => 'Projektarbeit'], ['entry' => 'Projektarbeit › Projekte', 'parent' => 'Stammdaten']]);
+        app(AppPartProposal::class)->propose(['items' => AppPartProposal::items($session->refresh())], AgentContext::of($session, $this->admin));
+
+        Livewire::withQueryParams(['step' => 'menus'])->test(AppDesignPage::class, ['app' => $app->id])
+            ->assertSet('step', 'menus')
+            ->assertSeeHtml('data-design-menu-tree-side="after"')
+            ->assertSeeHtml('data-menu-mark="new"')
+            ->assertSeeHtml('data-menu-mark="moved"')
+            ->assertSee('verschieben nach „Stammdaten“')
+            ->assertSeeHtml('data-design-plan-level="risky"')
+            ->assertSee('Der Vorschlag ist geprüft und bereit: „Menüs anwenden“.')
+            ->assertActionVisible('applyModel')
+            ->assertActionHasLabel('applyModel', 'Menüs anwenden');
     }
 
     public function test_the_old_report_work_ends_and_app_drafts_are_gone_b051_p6b1b(): void

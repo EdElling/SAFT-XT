@@ -29,6 +29,43 @@ return [
             'other_app' => '“:title” evaluates a table of another app.',
         ],
     ],
+    'menus' => [
+        'errors' => [
+            'empty' => 'No menu change in the draft yet.',
+            'too_many' => 'At most :max menu changes per proposal.',
+            'group_incomplete' => 'A new group needs a label and a parent menu: :menu',
+            'no_create' => 'New group “:menu”: the permission to create menu entries is missing.',
+            'duplicate_group' => 'The new group “:menu” is in the draft twice.',
+            'duplicate' => 'There already is “:menu” under the same parent menu.',
+            'unknown' => 'The menu entry “:menu” does not exist (any more) in the app.',
+            'system_rename' => '“:menu” is a system menu: label and icon stay.',
+            'label' => 'Label too long: :menu',
+            'icon' => '“:menu”: unknown icon “:icon”.',
+            'parent' => '“:menu”: parent menu “:parent” is neither an entry of the app nor a new group of the draft.',
+            'root' => '“:menu” is the top menu of the app and stays where it is.',
+            'cycle' => '“:menu” cannot go below one of its own sub-entries.',
+            'depth' => '“:menu”: menus have at most :max levels.',
+            'empty_group' => 'The new group “:menu” stays empty: move at least one entry into it.',
+        ],
+        'item' => [
+            'new' => 'new group under “:parent”',
+            'label' => 'rename to “:label”',
+            'parent' => 'move to “:parent”',
+            'position' => 'at position :position',
+            'icon' => 'icon :icon',
+        ],
+        'tree' => [
+            'before' => 'Menu today',
+            'after' => 'Menu after applying',
+        ],
+        'marks' => [
+            'new' => 'new',
+            'moved' => 'moved',
+            'renamed' => 'renamed',
+            'sorted' => 'reordered',
+            'icon' => 'icon',
+        ],
+    ],
     'assistant' => [
         'title' => 'Assistant · Design',
         'intro_new' => 'Describe the app: what it is for, which things it manages and how they relate. The assistant builds the data model step by step; “Create app” creates it.',
@@ -41,6 +78,9 @@ return [
         'intro_reports' => 'Describe which reports the app needs, or ask what the business concept provides for. The assistant has each report built by the report assistant; new reports are shared and appear in the submenu “Reports”.',
         'placeholder_reports' => 'e.g. registrations per course and month as a bar chart …',
         'working_reports' => 'The assistant is building the reports …',
+        'intro_menus' => 'Describe how the menus of the app should look: new groups, entries moved, reordered or renamed. The assistant deletes and deactivates nothing; targets and permissions of the entries stay.',
+        'placeholder_menus' => 'e.g. A group “Master data” for customers and places …',
+        'working_menus' => 'The assistant is arranging the menus …',
     ],
     'drafts' => [
         'title' => 'Drafts',
@@ -54,6 +94,7 @@ return [
         'tables' => '{1} :count table|[2,*] :count tables',
         'fields' => '{1} :count field|[2,*] :count fields',
         'reports' => '{1} :count report|[2,*] :count reports',
+        'menus' => '{1} :count menu change|[2,*] :count menu changes',
     ],
     'concept' => [
         'title' => 'Business concept',
@@ -83,6 +124,8 @@ return [
         'extending' => 'Applying the additions …',
         'reports' => 'Create reports',
         'reports_help' => 'The reports are created as shared reports, with entries in the submenu “Reports” of the app (a backup is made first). Existing reports stay unchanged.',
+        'menus' => 'Apply menus',
+        'menus_help' => 'The menus of the app are changed (a backup is made first): new groups, moved, reordered and renamed entries. Roles keep hiding the same entries.',
         'applying' => 'The proposal is being applied …',
     ],
     'steps' => [
@@ -111,5 +154,7 @@ return [
         'new_fields' => 'new fields',
         'empty_reports' => 'No reports in the draft yet. Describe in the assistant what you want to evaluate.',
         'pending_reports' => 'The proposal is checked and ready: “Create reports”.',
+        'empty_menus' => 'No menu changes in the draft yet. Describe in the assistant how the menus should look.',
+        'pending_menus' => 'The proposal is checked and ready: “Apply menus”.',
     ],
 ];

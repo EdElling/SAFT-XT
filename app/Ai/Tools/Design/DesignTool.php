@@ -74,7 +74,7 @@ abstract class DesignTool implements AgentTool
         return [
             'valid' => $items !== [] && $problems === [],
             'problems' => array_slice($problems, 0, 30),
-            'items' => array_values(array_map(static fn (array $item): string => (string) ($item['title'] ?? $item['name'] ?? ''), $items)),
+            'items' => array_values(array_map(static fn (array $item): string => (string) ($item['title'] ?? $item['name'] ?? $item['entry'] ?? $item['label'] ?? ''), $items)),
         ];
     }
 }

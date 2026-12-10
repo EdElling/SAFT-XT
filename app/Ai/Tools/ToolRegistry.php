@@ -36,6 +36,8 @@ final class ToolRegistry
         Model\ProposeModelTool::class,
         Design\ReportDraftTool::class,
         Design\ReportRemoveTool::class,
+        Design\MenuSetTool::class,
+        Design\MenuRemoveTool::class,
         Design\DesignCheckTool::class,
         Design\ProposeDesignTool::class,
         AskUserTool::class,

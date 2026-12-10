@@ -29,6 +29,43 @@ return [
             'other_app' => '«:title» analizza una tabella di un’altra app.',
         ],
     ],
+    'menus' => [
+        'errors' => [
+            'empty' => 'Ancora nessuna modifica dei menu nella bozza.',
+            'too_many' => 'Al massimo :max modifiche dei menu per proposta.',
+            'group_incomplete' => 'Un nuovo gruppo richiede un’etichetta e un menu padre: :menu',
+            'no_create' => 'Nuovo gruppo «:menu»: manca il permesso di creare voci di menu.',
+            'duplicate_group' => 'Il nuovo gruppo «:menu» compare due volte nella bozza.',
+            'duplicate' => 'Sotto lo stesso menu padre esiste già «:menu».',
+            'unknown' => 'La voce di menu «:menu» non esiste (più) nell’app.',
+            'system_rename' => '«:menu» è un menu di sistema: etichetta e icona restano.',
+            'label' => 'Etichetta troppo lunga: :menu',
+            'icon' => '«:menu»: icona sconosciuta «:icon».',
+            'parent' => '«:menu»: il menu padre «:parent» non è né una voce dell’app né un nuovo gruppo della bozza.',
+            'root' => '«:menu» è il menu principale dell’app e resta dov’è.',
+            'cycle' => '«:menu» non può andare sotto una propria sottovoce.',
+            'depth' => '«:menu»: i menu hanno al massimo :max livelli.',
+            'empty_group' => 'Il nuovo gruppo «:menu» resta vuoto: spostatevi almeno una voce.',
+        ],
+        'item' => [
+            'new' => 'nuovo gruppo sotto «:parent»',
+            'label' => 'rinominare in «:label»',
+            'parent' => 'spostare in «:parent»',
+            'position' => 'in posizione :position',
+            'icon' => 'icona :icon',
+        ],
+        'tree' => [
+            'before' => 'Menu oggi',
+            'after' => 'Menu dopo l’applicazione',
+        ],
+        'marks' => [
+            'new' => 'nuovo',
+            'moved' => 'spostato',
+            'renamed' => 'rinominato',
+            'sorted' => 'riordinato',
+            'icon' => 'icona',
+        ],
+    ],
     'assistant' => [
         'title' => 'Assistente · Progettare',
         'intro_new' => 'Descriva l’app: a cosa serve, quali cose gestisce e come sono collegate. L’assistente costruisce il modello dati passo dopo passo; «Creare l’app» la crea.',
@@ -41,6 +78,9 @@ return [
         'intro_reports' => 'Descriva di quali report ha bisogno l’app, o chieda che cosa prevede il concetto funzionale. L’assistente fa costruire ogni report dall’assistente dei report; i nuovi report sono condivisi e compaiono nel sottomenu «Report».',
         'placeholder_reports' => 'p. es. iscrizioni per corso e mese come barre …',
         'working_reports' => 'L’assistente sta costruendo i report …',
+        'intro_menus' => 'Descrivete come devono essere i menu dell’app: nuovi gruppi, voci spostate, riordinate o rinominate. L’assistente non elimina né disattiva nulla; destinazioni e permessi delle voci restano.',
+        'placeholder_menus' => 'p. es. Un gruppo «Dati di base» per clienti e luoghi …',
+        'working_menus' => 'L’assistente sta ordinando i menu …',
     ],
     'drafts' => [
         'title' => 'Bozze',
@@ -54,6 +94,7 @@ return [
         'tables' => '{1} :count tabella|[2,*] :count tabelle',
         'fields' => '{1} :count campo|[2,*] :count campi',
         'reports' => '{1} :count report|[2,*] :count report',
+        'menus' => '{1} :count modifica dei menu|[2,*] :count modifiche dei menu',
     ],
     'concept' => [
         'title' => 'Concetto funzionale',
@@ -83,6 +124,8 @@ return [
         'extending' => 'Applicazione delle aggiunte …',
         'reports' => 'Creare i report',
         'reports_help' => 'I report vengono creati come condivisi, con voci nel sottomenu «Report» dell’app (prima viene fatto un backup). I report esistenti restano invariati.',
+        'menus' => 'Applicare i menu',
+        'menus_help' => 'I menu dell’app vengono modificati (prima viene fatto un backup): nuovi gruppi, voci spostate, riordinate e rinominate. I ruoli continuano a nascondere le stesse voci.',
         'applying' => 'La proposta viene applicata …',
     ],
     'steps' => [
@@ -111,5 +154,7 @@ return [
         'new_fields' => 'nuovi campi',
         'empty_reports' => 'Ancora nessun report nella bozza. Descriva nell’assistente che cosa vuole analizzare.',
         'pending_reports' => 'La proposta è verificata e pronta: «Creare i report».',
+        'empty_menus' => 'Ancora nessuna modifica dei menu nella bozza. Descrivete nell’assistente come devono essere i menu.',
+        'pending_menus' => 'La proposta è verificata e pronta: «Applicare i menu».',
     ],
 ];

@@ -162,8 +162,8 @@ final class AppPartAssistant
     }
 
     /**
-     * Anwenden, Teil 1: neu prüfen, Plan mit dem eingefrorenen vergleichen, die neuen Bezeichnungen (Menüeinträge)
-     * in die übrigen Sprachen übersetzen.
+     * Anwenden, Teil 1: neu prüfen, Plan mit dem eingefrorenen vergleichen, die neuen Bezeichnungen (neue und
+     * umbenannte Menüeinträge) in die übrigen Sprachen übersetzen.
      *
      * @return array{definition: array<string, mixed>, warning: string|null}
      *
@@ -183,7 +183,9 @@ final class AppPartAssistant
         }
 
         $definition = $compiled['definition'];
-        $created = array_map(static fn (ChangeStep $s): string => (string) ($s->target['path'] ?? ''), array_filter($compiled['plan']->steps, static fn (ChangeStep $s): bool => $s->kind === 'menu' && $s->action === ChangeStep::CREATE));
+        $labelled = static fn (ChangeStep $s): bool => $s->kind === 'menu' && ($s->action === ChangeStep::CREATE
+            || ($s->action === ChangeStep::UPDATE && in_array('label', array_column($s->changes, 'attr'), true)));
+        $created = array_map(static fn (ChangeStep $s): string => (string) ($s->target['path'] ?? ''), array_filter($compiled['plan']->steps, $labelled));
         $places = [];
         $mini = ['app' => [], 'tables' => [], 'menus' => []];
 

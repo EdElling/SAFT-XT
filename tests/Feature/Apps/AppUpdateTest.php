@@ -202,6 +202,33 @@ class AppUpdateTest extends DynamicDataTestCase
         $this->assertSame([], array_map(static fn (ChangeStep $s): string => $s->id, $this->plan($package)->steps));
     }
 
+    /** Ausgeblendete Menüs einer Rolle über Schlüssel verglichen (B-051 P6b.1b, Nr. 71): eine umbenannte Gruppe ändert die Rolle nicht. */
+    public function test_a_renamed_menu_group_does_not_change_the_roles_that_hide_its_entries(): void
+    {
+        $group = Menu::query()->create(['app_id' => $this->sales->id, 'label' => ['de' => 'Verkauf'], 'sort_order' => 10, 'is_active' => true]);
+        $entry = Menu::query()->create(['app_id' => $this->sales->id, 'label' => ['de' => 'Kunden'], 'parent_id' => $group->id, 'sort_order' => 10, 'is_active' => true, 'url' => 'https://example.org']);
+        $role = Role::query()->create(['name' => 'vk_leser', 'guard_name' => 'web', 'app_id' => $this->sales->id]);
+        $role->hiddenMenus()->attach($entry->id);
+        AppBaseline::query()->where('app_id', $this->sales->id)->update(['definition' => $this->definition()]);
+
+        $package = $this->package(static function (array $d): array {
+            $rename = static fn (mixed $path): mixed => is_string($path) && str_starts_with($path, 'Verkauf') ? 'Vertrieb'.substr($path, strlen('Verkauf')) : $path;
+            $d['menus'] = array_map(static fn (array $m): array => [...$m, 'path' => $rename($m['path']), 'parent' => $rename($m['parent']),
+                'label' => $m['path'] === 'Verkauf' ? ['de' => 'Vertrieb'] : $m['label']], $d['menus']);
+            $d['roles'] = array_map(static fn (array $r): array => [...$r, 'hidden_menus' => array_map($rename, $r['hidden_menus'])], $d['roles']);
+
+            return $d;
+        });
+
+        $plan = $this->plan($package);
+        $this->assertSame([], $plan->blockers);
+        $this->assertSame(['menu:update:Vertrieb'], array_map(static fn (ChangeStep $s): string => $s->kind.':'.$s->action.':'.$s->label, $plan->steps));
+
+        app(ChangeExecutor::class)->apply($this->sales, $plan, $plan->preselected(), false, $this->admin);
+        $this->assertSame('Vertrieb', $group->refresh()->getTranslation('label', 'de'));
+        $this->assertSame([$entry->id], $role->hiddenMenus()->pluck('menus.id')->map(static fn (mixed $id): int => (int) $id)->all());
+    }
+
     /** Feldbeschreibung (B-172): Teil der Definition, eine Änderung ist ein gefahrloser Schritt. */
     public function test_a_changed_field_description_is_a_safe_step(): void
     {

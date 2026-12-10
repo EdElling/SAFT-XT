@@ -29,6 +29,43 @@ return [
             'other_app' => '« :title » évalue une table d’une autre app.',
         ],
     ],
+    'menus' => [
+        'errors' => [
+            'empty' => 'Aucune modification de menu dans le brouillon pour l’instant.',
+            'too_many' => 'Au plus :max modifications de menu par proposition.',
+            'group_incomplete' => 'Un nouveau groupe a besoin d’un libellé et d’un menu parent : :menu',
+            'no_create' => 'Nouveau groupe « :menu » : le droit de créer des entrées de menu manque.',
+            'duplicate_group' => 'Le nouveau groupe « :menu » figure deux fois dans le brouillon.',
+            'duplicate' => 'Il existe déjà « :menu » sous le même menu parent.',
+            'unknown' => 'L’entrée de menu « :menu » n’existe pas (plus) dans l’app.',
+            'system_rename' => '« :menu » est un menu système : libellé et icône restent.',
+            'label' => 'Libellé trop long : :menu',
+            'icon' => '« :menu » : icône inconnue « :icon ».',
+            'parent' => '« :menu » : le menu parent « :parent » n’est ni une entrée de l’app ni un nouveau groupe du brouillon.',
+            'root' => '« :menu » est le menu principal de l’app et reste à sa place.',
+            'cycle' => '« :menu » ne peut pas aller sous l’une de ses propres sous-entrées.',
+            'depth' => '« :menu » : les menus ont au plus :max niveaux.',
+            'empty_group' => 'Le nouveau groupe « :menu » reste vide : déplacez-y au moins une entrée.',
+        ],
+        'item' => [
+            'new' => 'nouveau groupe sous « :parent »',
+            'label' => 'renommer en « :label »',
+            'parent' => 'déplacer vers « :parent »',
+            'position' => 'en position :position',
+            'icon' => 'icône :icon',
+        ],
+        'tree' => [
+            'before' => 'Menu aujourd’hui',
+            'after' => 'Menu après application',
+        ],
+        'marks' => [
+            'new' => 'nouveau',
+            'moved' => 'déplacé',
+            'renamed' => 'renommé',
+            'sorted' => 'réordonné',
+            'icon' => 'icône',
+        ],
+    ],
     'assistant' => [
         'title' => 'Assistant · Concevoir',
         'intro_new' => 'Décrivez l’app : à quoi elle sert, quelles choses elle gère et comment elles sont liées. L’assistant construit le modèle de données pas à pas ; « Créer l’app » la crée.',
@@ -41,6 +78,9 @@ return [
         'intro_reports' => 'Décrivez les rapports dont l’app a besoin, ou demandez ce que prévoit le concept métier. L’assistant fait construire chaque rapport par l’assistant des rapports ; les nouveaux rapports sont partagés et figurent dans le sous-menu « Rapports ».',
         'placeholder_reports' => 'p. ex. inscriptions par cours et par mois en barres …',
         'working_reports' => 'L’assistant construit les rapports …',
+        'intro_menus' => 'Décrivez l’aspect souhaité des menus de l’app : nouveaux groupes, entrées déplacées, réordonnées ou renommées. L’assistant ne supprime ni ne désactive rien ; les cibles et les droits des entrées restent.',
+        'placeholder_menus' => 'p. ex. Un groupe « Données de base » pour les clients et les lieux …',
+        'working_menus' => 'L’assistant organise les menus …',
     ],
     'drafts' => [
         'title' => 'Brouillons',
@@ -54,6 +94,7 @@ return [
         'tables' => '{1} :count table|[2,*] :count tables',
         'fields' => '{1} :count champ|[2,*] :count champs',
         'reports' => '{1} :count rapport|[2,*] :count rapports',
+        'menus' => '{1} :count modification de menu|[2,*] :count modifications de menu',
     ],
     'concept' => [
         'title' => 'Concept métier',
@@ -83,6 +124,8 @@ return [
         'extending' => 'Application des ajouts …',
         'reports' => 'Créer les rapports',
         'reports_help' => 'Les rapports sont créés comme rapports partagés, avec des entrées dans le sous-menu « Rapports » de l’app (une sauvegarde est faite avant). Les rapports existants restent inchangés.',
+        'menus' => 'Appliquer les menus',
+        'menus_help' => 'Les menus de l’app sont modifiés (une sauvegarde est faite avant) : nouveaux groupes, entrées déplacées, réordonnées et renommées. Les rôles masquent toujours les mêmes entrées.',
         'applying' => 'La proposition est appliquée …',
     ],
     'steps' => [
@@ -111,5 +154,7 @@ return [
         'new_fields' => 'nouveaux champs',
         'empty_reports' => 'Aucun rapport dans le brouillon. Décrivez dans l’assistant ce que vous voulez évaluer.',
         'pending_reports' => 'La proposition est vérifiée et prête : « Créer les rapports ».',
+        'empty_menus' => 'Aucune modification de menu dans le brouillon pour l’instant. Décrivez dans l’assistant l’aspect souhaité des menus.',
+        'pending_menus' => 'La proposition est vérifiée et prête : « Appliquer les menus ».',
     ],
 ];

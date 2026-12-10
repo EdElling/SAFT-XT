@@ -35,6 +35,14 @@
         .dark .saft-design .preview td { border-color: var(--gray-700); }
         .saft-design .preview td.detail { color: var(--gray-500); font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
         .saft-design .plan li { display: flex; gap: .5rem; }
+        .saft-design .plan li.risky > span:first-child { color: var(--warning-600); }
+        .saft-design .menu-trees { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+        .saft-design .menu-trees .tree li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; padding-block: .1rem; }
+        .saft-design .menu-trees .tree li.group > span:first-child { font-weight: 600; }
+        .saft-design .menu-trees .tree li.changed > span:first-child { color: var(--primary-600); }
+        .dark .saft-design .menu-trees .tree li.changed > span:first-child { color: var(--primary-400); }
+        .saft-design .menu-trees .mark { font-size: .7rem; padding: .05rem .4rem; border-radius: 999px; background: var(--primary-50); color: var(--primary-700); }
+        .dark .saft-design .menu-trees .mark { background: var(--gray-800); color: var(--primary-300); }
     </style>
 
     <div class="saft-design" data-app-design="{{ $record?->id ?? 'new' }}" @if ($applyWorkId !== null) wire:poll.2s="pollApply" @endif>
@@ -112,6 +120,9 @@
                 <p class="text-base font-semibold" data-design-step-heading>{{ __('app_design.steps.'.$step) }}</p>
                 @if ($items === [])
                     <p class="note" data-design-no-preview>{{ __('app_design.preview.empty_'.$step) }}</p>
+                    @if (($menuTree ?? null) !== null)
+                        @include('filament.partials.menu-tree-compare', ['menuTree' => $menuTree])
+                    @endif
                 @else
                     @if ($pending)
                         <p class="text-sm text-success-700 dark:text-success-400" data-design-pending>{{ __('app_design.preview.pending_'.$step) }}</p>
@@ -134,12 +145,19 @@
                         @endforeach
                     </div>
 
+                    @if (($menuTree ?? null) !== null)
+                        @include('filament.partials.menu-tree-compare', ['menuTree' => $menuTree])
+                    @endif
+
                     @if ($planSteps !== [])
                         <div data-design-plan>
                             <p class="font-semibold">{{ __('app_design.preview.plan') }}</p>
                             <ul class="plan">
                                 @foreach ($planSteps as $planStep)
-                                    <li data-design-plan-step="{{ $planStep['kind'] }}:{{ $planStep['action'] }}"><span>{{ $planStep['action'] === 'create' ? '+' : '~' }}</span> {{ $planStep['label'] }}</li>
+                                    <li @class(['risky' => $planStep['level'] === 'risky']) data-design-plan-step="{{ $planStep['kind'] }}:{{ $planStep['action'] }}" data-design-plan-level="{{ $planStep['level'] }}">
+                                        <span>{{ $planStep['level'] === 'risky' ? '⚠' : ($planStep['action'] === 'create' ? '+' : '~') }}</span>
+                                        <span>{{ $planStep['label'] }}@if (($planStep['notes'] ?? []) !== [])<span class="note"> – {{ implode(' ', $planStep['notes']) }}</span>@endif</span>
+                                    </li>
                                 @endforeach
                             </ul>
                         </div>

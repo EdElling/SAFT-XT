@@ -4,27 +4,30 @@ declare(strict_types=1);
 
 namespace App\Ai\Design;
 
+use App\Ai\Agent\AppMenusProfile;
 use App\Ai\Agent\AppReportsProfile;
 use App\Ai\Agent\DesignStepProfile;
 
 /**
  * Die Schritte des Assistenten · Gestalten nach dem Datenmodell, in der Reihenfolge der Seite „App gestalten“
- * (B-051 P6b.1b, Nr. 71, Punkt 1). Weitere Schritte (Menüs, Rollen, Dokumentvorlagen) kommen hier dazu.
+ * (B-051 P6b.1b, Nr. 71, Punkt 1). Weitere Schritte (Rollen, Dokumentvorlagen) kommen hier dazu.
  */
 final class DesignSteps
 {
     /** @var array<string, class-string<DesignStep>> */
     public const array STEPS = [
         ReportsStep::KEY => ReportsStep::class,
+        MenusStep::KEY => MenusStep::class,
     ];
 
     /** @var array<string, class-string<DesignStepProfile>> Profil je Schritt (Nr. 71, Punkt 2) */
     public const array PROFILES = [
         ReportsStep::KEY => AppReportsProfile::class,
+        MenusStep::KEY => AppMenusProfile::class,
     ];
 
     /** Schritte der Seite, die noch folgen (APPS.md §7.1.3; Aktionen mit P6b.2). */
-    public const array LATER = ['menus', 'roles', 'templates', 'actions'];
+    public const array LATER = ['roles', 'templates', 'actions'];
 
     public static function has(?string $key): bool
     {

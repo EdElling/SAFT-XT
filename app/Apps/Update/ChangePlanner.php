@@ -740,9 +740,11 @@ final class ChangePlanner
             }
 
             // Menüs: Elterngruppe über ihren Schlüssel vergleichen – eine umbenannte Gruppe verschiebt ihre Einträge nicht.
+            // Rollen: ausgeblendete Menüs ebenso über Schlüssel – ein umbenanntes Menü ändert die Rolle nicht (Nr. 71).
             // Dokumentvorlagen: ältere Definitionen ohne „formats“ (vor D4b) gelten als PDF.
             $objects = static fn (?array $definition): array => match ($list) {
                 'menus' => self::withParentKeys((array) ($definition[$list] ?? [])),
+                'roles' => self::withHiddenMenuKeys((array) ($definition[$list] ?? []), (array) ($definition['menus'] ?? [])),
                 'documents' => array_map(static fn (mixed $d): mixed => is_array($d) ? ['formats' => 'pdf', ...$d] : $d, (array) ($definition[$list] ?? [])),
                 default => (array) ($definition[$list] ?? []),
             };
@@ -767,6 +769,29 @@ final class ChangePlanner
         }
 
         return $steps;
+    }
+
+    /**
+     * Rollen mit den Schlüsseln ihrer ausgeblendeten Menüs („hidden_menu_keys“, sortiert; ausserhalb der App: der Pfad).
+     *
+     * @param  list<array<string, mixed>>  $roles
+     * @param  list<array<string, mixed>>  $menus
+     * @return list<array<string, mixed>>
+     */
+    private static function withHiddenMenuKeys(array $roles, array $menus): array
+    {
+        $keys = array_column($menus, 'key', 'path');
+
+        return array_map(static function (mixed $role) use ($keys): mixed {
+            if (! is_array($role)) {
+                return $role;
+            }
+
+            $hidden = array_map(static fn (mixed $path): string => (string) ($keys[(string) $path] ?? $path), (array) ($role['hidden_menus'] ?? []));
+            sort($hidden);
+
+            return [...$role, 'hidden_menu_keys' => $hidden];
+        }, $roles);
     }
 
     /**
@@ -795,7 +820,12 @@ final class ChangePlanner
     {
         $steps = [];
         // Elterngruppe über den Schlüssel vergleichen, anzeigen und ausführen über den Pfad.
-        $value = static fn (array $o, string $a): mixed => $a === 'parent' && array_key_exists('parent_key', $o) ? $o['parent_key'] : ($o[$a] ?? null);
+        // Ausgeblendete Menüs einer Rolle ebenso über die Schlüssel der Menüs.
+        $value = static fn (array $o, string $a): mixed => match (true) {
+            $a === 'parent' && array_key_exists('parent_key', $o) => $o['parent_key'],
+            $a === 'hidden_menus' && array_key_exists('hidden_menu_keys', $o) => $o['hidden_menu_keys'],
+            default => $o[$a] ?? null,
+        };
 
         // Rollen über den Namen, Menüs über den Pfad (B-217).
         $named = match ($kind) {
@@ -831,8 +861,8 @@ final class ChangePlanner
             }
 
             [$package, $conflicts] = $this->attrDiff($bas[$key] ?? null, $cur[$key], $object, $attrs, $value);
-            $paths = static fn (array $changes): array => array_map(static fn (array $c): array => $c['attr'] === 'parent'
-                ? [...$c, 'from' => $cur[$key]['parent'] ?? null, 'to' => $object['parent'] ?? null] : $c, $changes);
+            $paths = static fn (array $changes): array => array_map(static fn (array $c): array => in_array($c['attr'], ['parent', 'hidden_menus'], true)
+                ? [...$c, 'from' => $cur[$key][$c['attr']] ?? null, 'to' => $object[$c['attr']] ?? null] : $c, $changes);
 
             foreach ([[$paths($package), false], [$paths($conflicts), true]] as [$changes, $conflict]) {
                 if ($changes !== []) {
