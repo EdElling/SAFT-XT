@@ -2454,7 +2454,8 @@ cannot see.
 
 ### Check result and summary
 
-While editing, SAFT checks the JSON continuously against the app's data model. **Errors** (unknown field, table of
+When editing, the section **Definition (JSON)** is collapsed; the summary and the check result show the run, a click
+on the heading opens the JSON. While editing, SAFT checks the JSON continuously against the app's data model. **Errors** (unknown field, table of
 another app, command not declared, invalid formula) prevent approval. **Warnings** do not, e.g. “The run changes no
 field of its selection. A second run would hit the same records again.” So mark processed records with a field that
 the selection excludes (for the dunning run `mahnstufe` and `gemahnt_am`).

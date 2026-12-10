@@ -74,19 +74,24 @@ class ProcessDefinitionForm
                     ->default(false),
             ]),
             ProcessRequestSection::make(),
-            Section::make(__('processes.ui.sections.json'))->schema([
-                Text::make(static fn (?ProcessDefinition $record): string => self::versionsText($record))->color('gray'),
-                CodeEditor::make('document')
-                    ->hiddenLabel()
-                    ->language(Language::Json)
-                    ->required()
-                    ->live(debounce: self::DEBOUNCE_MS)
-                    ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
-                        if (self::decode($value)['error'] !== null) {
-                            $fail(__('processes.ui.check.json_invalid', ['message' => (string) self::decode($value)['error']]));
-                        }
-                    }),
-            ]),
+            // Beim Bearbeiten eingeklappt: Zusammenfassung, Prüfergebnis und Assistent zeigen den Lauf, das JSON nur auf Wunsch.
+            Section::make(__('processes.ui.sections.json'))
+                ->collapsible()
+                ->collapsed(static fn (?ProcessDefinition $record): bool => $record !== null)
+                ->extraAttributes(['data-process-json-section' => true])
+                ->schema([
+                    Text::make(static fn (?ProcessDefinition $record): string => self::versionsText($record))->color('gray'),
+                    CodeEditor::make('document')
+                        ->hiddenLabel()
+                        ->language(Language::Json)
+                        ->required()
+                        ->live(debounce: self::DEBOUNCE_MS)
+                        ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
+                            if (self::decode($value)['error'] !== null) {
+                                $fail(__('processes.ui.check.json_invalid', ['message' => (string) self::decode($value)['error']]));
+                            }
+                        }),
+                ]),
             Section::make(__('processes.ui.sections.check'))->schema([
                 View::make('filament.processes.check')->viewData(static fn (Get $get, mixed $livewire, ?ProcessDefinition $record): array => self::check($get('document'), $record === null ? $get('app_id') : $record->app_id, self::isPersonal($livewire, $record))),
             ]),

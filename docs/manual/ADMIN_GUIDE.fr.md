@@ -2648,7 +2648,8 @@ traitement et peuvent contenir des données qu’elle ne voit pas.
 
 ### Résultat de la vérification et résumé
 
-Pendant l’édition, SAFT vérifie en continu le JSON par rapport au modèle de données de l’app. Les **erreurs** (champ
+À l’édition, la section **Définition (JSON)** est repliée ; le résumé et le résultat de la vérification montrent le
+traitement, un clic sur le titre ouvre le JSON. Pendant l’édition, SAFT vérifie en continu le JSON par rapport au modèle de données de l’app. Les **erreurs** (champ
 inconnu, table d’une autre app, commande non déclarée, formule invalide) empêchent l’approbation. Les
 **avertissements** ne l’empêchent pas, p. ex. « Le traitement ne modifie aucun champ de sa sélection. Un deuxième
 traitement toucherait à nouveau les mêmes enregistrements. » Marquez donc les enregistrements traités avec un champ que

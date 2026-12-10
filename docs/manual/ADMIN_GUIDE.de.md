@@ -2543,7 +2543,8 @@ möglich. Vergleiche mit einem leeren Feld sind nicht erfüllt; für neue Felder
 
 ### Prüfergebnis und Zusammenfassung
 
-Beim Bearbeiten prüft SAFT das JSON laufend gegen das Datenmodell der App. **Fehler** (unbekanntes Feld, Tabelle einer
+Beim Bearbeiten ist der Abschnitt **Definition (JSON)** eingeklappt; Zusammenfassung und Prüfergebnis zeigen den Lauf,
+ein Klick auf die Überschrift öffnet das JSON. Beim Bearbeiten prüft SAFT das JSON laufend gegen das Datenmodell der App. **Fehler** (unbekanntes Feld, Tabelle einer
 anderen App, Befehl nicht deklariert, ungültige Formel) verhindern die Freigabe. **Warnungen** verhindern sie nicht,
 z. B. „Der Lauf ändert kein Feld seiner Auswahl. Ein zweiter Lauf träfe dieselben Datensätze noch einmal.“ Markieren Sie
 verarbeitete Datensätze darum mit einem Feld, das die Auswahl ausschliesst (beim Mahnlauf `mahnstufe` und `gemahnt_am`).

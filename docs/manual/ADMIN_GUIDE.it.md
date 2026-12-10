@@ -2568,7 +2568,8 @@ possono contenere dati che lei non vede.
 
 ### Risultato della verifica e riepilogo
 
-Durante la modifica SAFT verifica continuamente il JSON rispetto al modello di dati dell’app. Gli **errori** (campo
+In modifica la sezione **Definizione (JSON)** è chiusa; il riepilogo e l’esito della verifica mostrano l’elaborazione,
+un clic sul titolo apre il JSON. Durante la modifica SAFT verifica continuamente il JSON rispetto al modello di dati dell’app. Gli **errori** (campo
 sconosciuto, tabella di un’altra app, comando non dichiarato, formula non valida) impediscono l’approvazione. Gli
 **avvisi** no, ad es. «L’elaborazione non modifica alcun campo della sua selezione. Una seconda elaborazione
 troverebbe di nuovo gli stessi record.» Contrassegnate quindi i record elaborati con un campo che la selezione esclude
