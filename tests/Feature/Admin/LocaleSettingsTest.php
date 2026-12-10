@@ -168,8 +168,9 @@ class LocaleSettingsTest extends TestCase
         $this->assertSame('en-GB', AppLocale::bcp47('en'), 'Englisch hat in der Schweiz keine eigene Variante.');
         $this->assertSame('de_CH', FieldValue::numberLocale('de'));
         $this->assertSame('German', AppLocale::english('de'));
-        $this->assertSame('Swiss spelling: ss instead of ß', AppLocale::aiHint('de'));
-        $this->assertNull(AppLocale::aiHint('fr'));
+        $this->assertSame('Swiss spelling: ss instead of ß; address the reader formally with "Sie"', AppLocale::aiHint('de'));
+        $this->assertSame('address the reader formally with "vous"', AppLocale::aiHint('fr'));
+        $this->assertNull(AppLocale::aiHint('en'));
 
         app()->setLocale('fr');
         $this->assertSame('de', AppLocale::importNumberFormat(), 'Französisch: 1 234,50 wie Deutsch.');

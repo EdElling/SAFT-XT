@@ -1238,7 +1238,9 @@ Umschalter und Formulare), `default()` (Vorgabesprache, in ihr sind Bezeichnunge
 irgendeiner – die eine Regel hinter `Translations::pick`, `HasTranslatedAttributes` und `AppLock`), `forUser($user)`
 (gespeicherte Sprache, wenn aktiv, sonst Vorgabe – für Mails, Benachrichtigungen und die Schritte von Arbeiten),
 `documentRegion()`/`documentNumberLocale()` (Zahlenformat in Dokumenten) sowie `bcp47()`, `english()`, `aiHint()` und
-`importNumberFormat()` statt Abbildungen im Code. Die Einstellungen werden einmal je Request gelesen
+`importNumberFormat()` statt Abbildungen im Code. Assistenten nennen der KI die Sprache über `aiLanguage($locale)`
+(englischer Name, dahinter `ai_hint` mit Schreibweise und Anrede, z. B. „Sie“, „vous“, „Lei“); eine neue Sprache bringt
+ihre Anrede in `ai_hint` mit, ein neuer Assistent nutzt `aiLanguage()` statt `getLocale()`. Die Einstellungen werden einmal je Request gelesen
 (`LocaleSettings`, scoped); `Translations::clean()` speichert immer `{sprache: text}`, nie einen einfachen Text.
 
 **Systemmenüs (E2).** Menüeinträge, die SAFT mitbringt, tragen eine Kennung in `menus.system_key` und keinen

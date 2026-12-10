@@ -20,6 +20,7 @@ use App\Models\CustomTable;
 use App\Models\User;
 use App\Reports\Assistant\AssistantClient;
 use App\Settings\AppSettings;
+use App\Support\AppLocale;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -127,7 +128,7 @@ final class TemplateAssistant
         ];
         $request = [
             'role' => 'user',
-            'content' => 'Language of the user: '.app()->getLocale().".\n"
+            'content' => 'Language of the user: '.AppLocale::aiLanguage(app()->getLocale()).".\n"
                 .'Current template: '.json_encode($this->current($current), JSON_UNESCAPED_UNICODE)."\n\n"
                 .'Request: '.$text,
         ];

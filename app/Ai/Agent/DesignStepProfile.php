@@ -65,8 +65,7 @@ abstract class DesignStepProfile implements AgentProfile
     public function system(AgentContext $context): array
     {
         $locale = app()->getLocale();
-        $hint = AppLocale::aiHint($locale);
-        $language = AppLocale::english($locale).($hint === null ? '' : " ({$hint})");
+        $language = AppLocale::aiLanguage($locale);
         $app = App::query()->findOrFail((int) $context->appId);
 
         return [

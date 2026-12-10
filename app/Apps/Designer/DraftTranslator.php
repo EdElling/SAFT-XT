@@ -140,7 +140,10 @@ final class DraftTranslator
             'id' => ['type' => 'string'],
             ...array_fill_keys($locales, ['type' => 'string']),
         ])]]);
-        $request = ['role' => 'user', 'content' => 'Target languages: '.implode(', ', $locales).". Fill the language a text is already written in with the text itself.\nTexts: ".json_encode($sent, JSON_UNESCAPED_UNICODE)];
+        $notes = array_filter(array_map(static fn (string $l): ?string => ($hint = AppLocale::aiHint($l)) === null ? null : "{$l}: {$hint}", $locales));
+        $request = ['role' => 'user', 'content' => 'Target languages: '.implode(', ', $locales).". Fill the language a text is already written in with the text itself.\n"
+            .($notes === [] ? '' : 'Language notes: '.implode('; ', $notes).".\n")
+            .'Texts: '.json_encode($sent, JSON_UNESCAPED_UNICODE)];
         $conversation = new AiConversation($this->client->withPurpose(AiPurpose::AppDesigner));
         $answer = $conversation->ask([['type' => 'text', 'text' => self::INSTRUCTIONS]], [$request], $schema, static function (array $proposal) use ($ids, $locales): array {
             $given = collect((array) ($proposal['translations'] ?? []))->filter(static fn (mixed $row): bool => is_array($row))->keyBy('id');

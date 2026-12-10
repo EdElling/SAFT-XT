@@ -47,8 +47,7 @@ final class AppModelProfile implements AgentProfile
     public function system(AgentContext $context): array
     {
         $locale = app()->getLocale();
-        $hint = AppLocale::aiHint($locale);
-        $language = AppLocale::english($locale).($hint === null ? '' : " ({$hint})");
+        $language = AppLocale::aiLanguage($locale);
         $app = $context->appId === null ? null : App::query()->find($context->appId);
         // Der Knopf heisst im Gespräch wie auf der Seite, in der Sprache der Person.
         $button = __($app === null ? 'app_design.apply.create' : 'app_design.apply.extend', [], $locale);

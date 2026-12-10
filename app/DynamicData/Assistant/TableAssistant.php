@@ -27,6 +27,7 @@ use App\Models\User;
 use App\Reports\Assistant\AssistantClient;
 use App\Services\DynamicSchemaService;
 use App\Settings\AppSettings;
+use App\Support\AppLocale;
 use App\Support\IconCatalog;
 use App\Support\Translations;
 use Illuminate\Support\Facades\Log;
@@ -318,7 +319,7 @@ final class TableAssistant
     {
         return [
             'role' => 'user',
-            'content' => 'Language of the user: '.app()->getLocale().".\n"
+            'content' => 'Language of the user: '.AppLocale::aiLanguage(app()->getLocale()).".\n"
                 .'Current state: '.json_encode($state, JSON_UNESCAPED_UNICODE)."\n\n"
                 .'Request: '.trim($text),
         ];

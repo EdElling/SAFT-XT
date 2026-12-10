@@ -22,6 +22,7 @@ use App\Reports\InvalidReportException;
 use App\Reports\ReportDefinition;
 use App\Reports\ReportExpression;
 use App\Settings\AppSettings;
+use App\Support\AppLocale;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -219,7 +220,7 @@ final class ReportAssistant
         }
         $request = [
             'role' => 'user',
-            'content' => 'Today: '.now()->toDateString().'. Language of the user: '.app()->getLocale().".\n"
+            'content' => 'Today: '.now()->toDateString().'. Language of the user: '.AppLocale::aiLanguage(app()->getLocale()).".\n"
                 .'Current definition: '.json_encode($this->current($state), JSON_UNESCAPED_UNICODE)."\n\n"
                 .'Request: '.$text,
         ];

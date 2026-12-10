@@ -41,8 +41,7 @@ final class DataProfile implements AgentProfile
     public function system(AgentContext $context): array
     {
         $locale = app()->getLocale();
-        $hint = AppLocale::aiHint($locale);
-        $language = AppLocale::english($locale).($hint === null ? '' : " ({$hint})");
+        $language = AppLocale::aiLanguage($locale);
         $functions = implode(', ', FormulaContextKind::Selection->functions());
 
         $system = [[

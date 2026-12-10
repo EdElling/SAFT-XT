@@ -120,12 +120,20 @@ final class AppLocale
         return (string) config("locales.available.{$locale}.english", 'English');
     }
 
-    /** Hinweis für die KI zur Schreibweise (z. B. Schweizer Rechtschreibung) oder null. */
+    /** Hinweis für die KI zu Schreibweise und Anrede (z. B. Schweizer Rechtschreibung, „Sie“) oder null. */
     public static function aiHint(string $locale): ?string
     {
         $hint = config("locales.available.{$locale}.ai_hint");
 
         return is_string($hint) && $hint !== '' ? $hint : null;
+    }
+
+    /** Sprache für die Anweisungen an die KI: englischer Name, dahinter der Hinweis in Klammern (z. B. „German (…)“). */
+    public static function aiLanguage(string $locale): string
+    {
+        $hint = self::aiHint($locale);
+
+        return self::english($locale).($hint === null ? '' : " ({$hint})");
     }
 
     /** Sprache für DOCX (BCP 47), mit der Region der Dokumente, wenn diese eine eigene Variante hat (de-CH). */

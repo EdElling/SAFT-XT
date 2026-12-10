@@ -164,8 +164,7 @@ final class HelpAssistant
      */
     private function system(User $user, array $sources): array
     {
-        $hint = AppLocale::aiHint(app()->getLocale());
-        $language = AppLocale::english(app()->getLocale()).($hint === null ? '' : " ({$hint})");
+        $language = AppLocale::aiLanguage(app()->getLocale());
         $knowledge = array_map(static fn (KnowledgeSource $s): string => "<document id=\"{$s->id()}\" title=\"{$s->label()}\">\n{$s->markdown()}\n</document>", $sources);
 
         $system = [[

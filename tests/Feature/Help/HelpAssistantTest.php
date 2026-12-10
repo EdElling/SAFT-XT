@@ -86,11 +86,11 @@ class HelpAssistantTest extends DynamicDataTestCase
         $this->fake->push('A')->push('B');
         app()->setLocale('de');
         $this->assistant()->ask($this->user(), null, 'Wie exportiere ich?');
-        $this->assertStringContainsString('Answer in German (Swiss spelling: ss instead of ß), briefly', $this->systemText());
+        $this->assertStringContainsString('Answer in German (Swiss spelling: ss instead of ß; address the reader formally with "Sie"), briefly', $this->systemText());
 
         app()->setLocale('fr');
         $this->assistant()->ask($this->user(), null, 'Comment exporter ?');
-        $this->assertStringContainsString('Answer in French, briefly', $this->systemText(1));
+        $this->assertStringContainsString('Answer in French (address the reader formally with "vous"), briefly', $this->systemText(1));
     }
 
     public function test_manuals_follow_the_role_and_anchors_match_the_online_help(): void

@@ -1216,7 +1216,9 @@ language, `fallback` from the configuration, default) and `pick($texts)` (text a
 the single rule behind `Translations::pick`, `HasTranslatedAttributes` and `AppLock`), `forUser($user)` (stored
 language if active, otherwise the default – for mails, notifications and the steps of work),
 `documentRegion()`/`documentNumberLocale()` (number format in documents) as well as `bcp47()`, `english()`, `aiHint()`
-and `importNumberFormat()` instead of mappings in code. The settings are read once per request (`LocaleSettings`,
+and `importNumberFormat()` instead of mappings in code. Assistants name the language to the AI with
+`aiLanguage($locale)` (English name followed by `ai_hint` with spelling and form of address, e.g. "Sie", "vous", "Lei");
+a new language brings its form of address in `ai_hint`, a new assistant uses `aiLanguage()` instead of `getLocale()`. The settings are read once per request (`LocaleSettings`,
 scoped); `Translations::clean()` always stores `{language: text}`, never a plain text.
 
 **System menus (E2).** Menu entries supplied by SAFT carry a key in `menus.system_key` and no stored text; the texts
