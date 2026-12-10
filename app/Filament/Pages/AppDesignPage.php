@@ -13,6 +13,7 @@ use App\Ai\AiUsage;
 use App\Ai\Design\DesignSteps;
 use App\Ai\Design\MenusStep;
 use App\Ai\Design\RolesStep;
+use App\Ai\Design\TemplatesStep;
 use App\Ai\FormAssistant\AppModelAssistant;
 use App\Ai\FormAssistant\AppPartAssistant;
 use App\Ai\FormAssistant\FormAssistantTurn;
@@ -29,11 +30,13 @@ use App\DynamicData\Schema\FieldType;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Concerns\ChatsWithAssistant;
 use App\Filament\Resources\Apps\AppResource;
+use App\Filament\Resources\DocumentTemplates\DocumentTemplateResource;
 use App\Livewire\WorkProgress;
 use App\Models\App;
 use App\Models\AppConcept;
 use App\Models\AssistantMessage;
 use App\Models\AssistantSession;
+use App\Models\DocumentTemplate;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Support\AppLocale;
@@ -595,7 +598,7 @@ class AppDesignPage extends Page
             'record' => $this->record(),
             'step' => $this->step,
             'lastApplied' => $last === null ? null : self::appliedAt($last['at']),
-            'lastItems' => $last === null ? [] : $this->itemRows($last['items']),
+            'lastItems' => $last === null ? [] : $this->templateLinks($this->itemRows($last['items'])),
             'items' => $this->itemRows($items),
             'rolePreview' => $this->step === RolesStep::KEY && $shown !== [] ? RolesStep::preview($shown, $this->record()) : null,
             'menuTree' => $this->step === MenusStep::KEY ? $this->menuTree($compiled['definition'] ?? null) : null,
@@ -621,15 +624,37 @@ class AppDesignPage extends Page
      * Einträge eines Schritts für die Liste der Seite.
      *
      * @param  list<array<string, mixed>>  $items
-     * @return list<array{title: string, description: string, summary: string}>
+     * @return list<array{title: string, description: string, summary: string, url: string|null}>
      */
     private function itemRows(array $items): array
     {
         return array_map(fn (array $item): array => [
             'title' => (string) ($item['title'] ?? $item['name'] ?? $item['entry'] ?? $item['label'] ?? ''),
-            'description' => $this->step === MenusStep::KEY ? self::menuItemText($item) : (string) ($item['description'] ?? ''),
-            'summary' => (string) ($item['summary'] ?? ''),
+            'description' => match ($this->step) {
+                MenusStep::KEY => self::menuItemText($item),
+                TemplatesStep::KEY => TemplatesStep::itemText($item),
+                default => (string) ($item['description'] ?? ''),
+            },
+            'summary' => $this->step === TemplatesStep::KEY ? __('app_design.templates.item.inactive') : (string) ($item['summary'] ?? ''),
+            'url' => null,
         ], $items);
+    }
+
+    /**
+     * Angelegte Vorlagen: Link zum Vorlagen-Editor, solange es sie gibt (der Inhalt entsteht dort).
+     *
+     * @param  list<array{title: string, description: string, summary: string, url: string|null}>  $rows
+     * @return list<array{title: string, description: string, summary: string, url: string|null}>
+     */
+    private function templateLinks(array $rows): array
+    {
+        if ($this->step !== TemplatesStep::KEY) {
+            return $rows;
+        }
+
+        $ids = DocumentTemplate::query()->where('app_id', $this->app)->whereIn('name', array_column($rows, 'title'))->pluck('id', 'name');
+
+        return array_map(static fn (array $row): array => [...$row, 'url' => isset($ids[$row['title']]) ? DocumentTemplateResource::getUrl('edit', ['record' => $ids[$row['title']]]) : null], $rows);
     }
 
     /** Zeitpunkt des Anwendens für die Zeile „Zuletzt angewendet am …“. */

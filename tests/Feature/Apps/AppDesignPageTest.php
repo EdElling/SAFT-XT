@@ -13,9 +13,11 @@ use App\Ai\Proposals\AppPartProposal;
 use App\DynamicData\DataMenu;
 use App\Filament\Pages\AppDesignPage;
 use App\Filament\Resources\Apps\Pages\ListApps;
+use App\Filament\Resources\DocumentTemplates\DocumentTemplateResource;
 use App\Models\App;
 use App\Models\AppConcept;
 use App\Models\AssistantSession;
+use App\Models\DocumentTemplate;
 use App\Models\Menu;
 use App\Models\Role;
 use App\Models\User;
@@ -72,7 +74,8 @@ class AppDesignPageTest extends DynamicDataTestCase
             ->assertSeeHtml('data-design-no-preview')
             ->assertSeeHtml('data-design-step="reports" data-state="after_create"')
             ->assertSeeHtml('data-design-step="roles" data-state="after_create"')
-            ->assertSeeHtml('data-design-step="templates" data-state="later"')
+            ->assertSeeHtml('data-design-step="templates" data-state="after_create"')
+            ->assertSeeHtml('data-design-step="actions" data-state="later"')
             ->assertActionHidden('applyModel')
             ->set('assistantPrompt', 'Eine App für unseren Verein')
             ->call('askAssistant')
@@ -275,6 +278,35 @@ class AppDesignPageTest extends DynamicDataTestCase
             ->assertSeeHtml('data-design-role-action="update"')
             ->assertDontSeeHtml('data-design-plan')
             ->assertActionHidden('applyModel');
+    }
+
+    public function test_the_templates_step_shows_shells_and_links_to_the_editor_after_applying_b051_p6b1b(): void
+    {
+        $projects = $this->projects();
+        $app = App::query()->findOrFail($projects->app_id);
+        $session = AssistantSession::query()->create([
+            'user_id' => $this->admin->id, 'app_id' => $app->id, 'mode' => 'design', 'title' => 'Vorlagen', 'language' => 'de',
+            'context' => ['assistant' => DesignStepProfile::ASSISTANT, 'step' => 'templates', 'subject' => (string) $app->id],
+        ]);
+        AppPartProposal::store($session, [['name' => 'Projektblatt', 'table' => 'projekte', 'kind' => 'sheet']]);
+        app(AppPartProposal::class)->propose(['items' => AppPartProposal::items($session->refresh())], AgentContext::of($session, $this->admin));
+
+        Livewire::withQueryParams(['step' => 'templates'])->test(AppDesignPage::class, ['app' => $app->id])
+            ->assertSeeHtml('data-design-step="templates" data-state="proposed"')
+            ->assertSeeHtml('data-design-item="Projektblatt"')
+            ->assertSee('Grundtabelle „Projekte“ · Datenblatt (alle Felder)')
+            ->assertSee('Wird inaktiv angelegt')
+            ->assertSeeHtml('data-design-plan-step="document:create"')
+            ->assertActionHasLabel('applyModel', 'Vorlagen anlegen');
+
+        // Angewendet: Die Hülle bleibt zur Ansicht, mit Link in den Vorlagen-Editor.
+        $template = DocumentTemplate::query()->create(['app_id' => $app->id, 'custom_table_id' => $projects->id, 'name' => 'Projektblatt', 'body' => '<p>{{titel}}</p>', 'is_active' => false]);
+        AppPartProposal::store($session->refresh(), [], ['proposed' => null, 'last' => ['at' => '2026-12-10T10:00:00+00:00', 'items' => AppPartProposal::items($session)]]);
+
+        Livewire::withQueryParams(['step' => 'templates'])->test(AppDesignPage::class, ['app' => $app->id])
+            ->assertSeeHtml('data-design-last-applied')
+            ->assertSeeHtml('data-design-item-link')
+            ->assertSeeHtml(DocumentTemplateResource::getUrl('edit', ['record' => $template->id]));
     }
 
     public function test_the_old_report_work_ends_and_app_drafts_are_gone_b051_p6b1b(): void

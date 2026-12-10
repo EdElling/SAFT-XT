@@ -91,6 +91,24 @@ return [
             'no_members' => 'New roles have no members; you assign people afterwards in the member list of the app.',
         ],
     ],
+    'templates' => [
+        'errors' => [
+            'empty' => 'No template in the draft yet.',
+            'too_many' => 'At most :max templates per proposal.',
+            'name' => 'Invalid template name: :template',
+            'name_taken' => 'A template “:template” already exists in the app.',
+            'table' => '“:template”: the base table “:table” is not an active table of the app.',
+            'kind' => '“:template”: unknown skeleton “:kind”.',
+            'file_field' => '“:template”: “:field” is not a file field of the base table that takes a PDF.',
+            'check' => '“:template”: :errors',
+        ],
+        'item' => [
+            'table' => 'Base table “:table”',
+            'file_name' => 'File “:name”',
+            'file_field' => 'Stored in “:field”',
+            'inactive' => 'Created inactive; you edit the content in the template editor.',
+        ],
+    ],
     'assistant' => [
         'title' => 'Assistant · Design',
         'intro_new' => 'Describe the app: what it is for, which things it manages and how they relate. The assistant builds the data model step by step; “Create app” creates it.',
@@ -109,6 +127,9 @@ return [
         'intro_roles' => 'Describe which roles the app needs: who may see and edit which tables, which menu entries are hidden and which records a role sees. The assistant only creates new roles, changes no existing ones and assigns no people.',
         'placeholder_roles' => 'e.g. A role for project leads who edit only their own projects …',
         'working_roles' => 'The assistant is drafting the roles …',
+        'intro_templates' => 'Describe which documents the app should produce, e.g. confirmations, invoices or data sheets. The assistant creates the templates as shells: name, base table, skeleton, file name and file field, inactive. You edit the content afterwards in the template editor.',
+        'placeholder_templates' => 'e.g. A registration confirmation per registration as a letter …',
+        'working_templates' => 'The assistant is drafting the templates …',
     ],
     'drafts' => [
         'title' => 'Drafts',
@@ -124,6 +145,7 @@ return [
         'reports' => '{1} :count report|[2,*] :count reports',
         'menus' => '{1} :count menu change|[2,*] :count menu changes',
         'roles' => '{1} :count role|[2,*] :count roles',
+        'templates' => '{1} :count template|[2,*] :count templates',
     ],
     'concept' => [
         'title' => 'Business concept',
@@ -157,6 +179,8 @@ return [
         'menus_help' => 'The menus of the app are changed (a backup is made first): new groups, moved, reordered and renamed entries. Roles keep hiding the same entries.',
         'roles' => 'Create roles',
         'roles_help' => 'The new roles are created (a backup is made first), without members. Existing roles stay unchanged.',
+        'templates' => 'Create templates',
+        'templates_help' => 'The templates are created inactive (a backup is made first), with the chosen skeleton. You edit the content and activate the template in the template editor.',
         'applying' => 'The proposal is being applied …',
     ],
     'steps' => [
@@ -189,6 +213,8 @@ return [
         'pending_menus' => 'The proposal is checked and ready: “Apply menus”.',
         'empty_roles' => 'No roles in the draft yet. Describe in the assistant who should do what in the app.',
         'pending_roles' => 'The proposal is checked and ready: “Create roles”.',
+        'empty_templates' => 'No templates in the draft yet. Describe in the assistant which documents the app needs.',
+        'pending_templates' => 'The proposal is checked and ready: “Create templates”.',
         'last_applied' => 'Last applied on :date',
     ],
 ];

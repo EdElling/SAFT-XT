@@ -40,6 +40,8 @@ final class ToolRegistry
         Design\MenuRemoveTool::class,
         Design\RoleSetTool::class,
         Design\RoleRemoveTool::class,
+        Design\TemplateSetTool::class,
+        Design\TemplateRemoveTool::class,
         Design\DesignCheckTool::class,
         Design\ProposeDesignTool::class,
         AskUserTool::class,

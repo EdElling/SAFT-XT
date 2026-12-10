@@ -39,6 +39,8 @@ return [
         'menu_remove' => 'Modification de menu retirée',
         'role_set' => 'Rôle défini',
         'role_remove' => 'Rôle retiré du brouillon',
+        'template_set' => 'Modèle défini',
+        'template_remove' => 'Modèle retiré du brouillon',
         'design_check' => 'Brouillon vérifié',
         'propose_design' => 'Proposition faite',
     ],

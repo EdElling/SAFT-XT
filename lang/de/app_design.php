@@ -91,6 +91,24 @@ return [
             'no_members' => 'Neue Rollen haben keine Mitglieder; Personen weisen Sie danach in der Mitgliederliste der App zu.',
         ],
     ],
+    'templates' => [
+        'errors' => [
+            'empty' => 'Noch keine Vorlage im Entwurf.',
+            'too_many' => 'Höchstens :max Vorlagen je Vorschlag.',
+            'name' => 'Ungültiger Name der Vorlage: :template',
+            'name_taken' => 'Eine Vorlage „:template“ gibt es in der App schon.',
+            'table' => '„:template“: Die Grundtabelle „:table“ ist keine aktive Tabelle der App.',
+            'kind' => '„:template“: unbekanntes Grundgerüst „:kind“.',
+            'file_field' => '„:template“: „:field“ ist kein Dateifeld der Grundtabelle, das PDF aufnimmt.',
+            'check' => '„:template“: :errors',
+        ],
+        'item' => [
+            'table' => 'Grundtabelle „:table“',
+            'file_name' => 'Datei „:name“',
+            'file_field' => 'Ablage in „:field“',
+            'inactive' => 'Wird inaktiv angelegt; den Inhalt bearbeiten Sie im Vorlagen-Editor.',
+        ],
+    ],
     'assistant' => [
         'title' => 'Assistent · Gestalten',
         'intro_new' => 'Beschreiben Sie die App: wofür sie da ist, welche Dinge sie verwaltet und wie diese zusammenhängen. Der Assistent baut das Datenmodell Schritt für Schritt; mit „App erzeugen“ entsteht die App.',
@@ -109,6 +127,9 @@ return [
         'intro_roles' => 'Beschreiben Sie, welche Rollen die App braucht: wer welche Tabellen sehen und bearbeiten darf, welche Menüeinträge verborgen sind und welche Datensätze eine Rolle sieht. Der Assistent legt nur neue Rollen an, ändert keine vorhandenen und weist keine Personen zu.',
         'placeholder_roles' => 'z. B. Eine Rolle für Projektleitende, die nur eigene Projekte bearbeiten …',
         'working_roles' => 'Der Assistent entwirft die Rollen …',
+        'intro_templates' => 'Beschreiben Sie, welche Dokumente die App erzeugen soll, z. B. Bestätigungen, Rechnungen oder Datenblätter. Der Assistent legt die Vorlagen als Hülle an: Name, Grundtabelle, Grundgerüst, Dateiname und Ablagefeld, inaktiv. Den Inhalt bearbeiten Sie danach im Vorlagen-Editor.',
+        'placeholder_templates' => 'z. B. Eine Anmeldebestätigung je Anmeldung als Brief …',
+        'working_templates' => 'Der Assistent entwirft die Vorlagen …',
     ],
     'drafts' => [
         'title' => 'Entwürfe',
@@ -124,6 +145,7 @@ return [
         'reports' => '{1} :count Auswertung|[2,*] :count Auswertungen',
         'menus' => '{1} :count Menüänderung|[2,*] :count Menüänderungen',
         'roles' => '{1} :count Rolle|[2,*] :count Rollen',
+        'templates' => '{1} :count Vorlage|[2,*] :count Vorlagen',
     ],
     'concept' => [
         'title' => 'Fachkonzept',
@@ -157,6 +179,8 @@ return [
         'menus_help' => 'Die Menüs der App werden geändert (vorher wird gesichert): neue Gruppen, verschobene, umsortierte und umbenannte Einträge. Rollen blenden weiterhin dieselben Einträge aus.',
         'roles' => 'Rollen anlegen',
         'roles_help' => 'Die neuen Rollen werden angelegt (vorher wird gesichert), ohne Mitglieder. Vorhandene Rollen bleiben unverändert.',
+        'templates' => 'Vorlagen anlegen',
+        'templates_help' => 'Die Vorlagen werden inaktiv angelegt (vorher wird gesichert), mit dem gewählten Grundgerüst. Den Inhalt bearbeiten und die Vorlage aktivieren Sie im Vorlagen-Editor.',
         'applying' => 'Der Vorschlag wird angewendet …',
     ],
     'steps' => [
@@ -189,6 +213,8 @@ return [
         'pending_menus' => 'Der Vorschlag ist geprüft und bereit: „Menüs anwenden“.',
         'empty_roles' => 'Noch keine Rollen im Entwurf. Beschreiben Sie im Assistenten, wer was in der App tun soll.',
         'pending_roles' => 'Der Vorschlag ist geprüft und bereit: „Rollen anlegen“.',
+        'empty_templates' => 'Noch keine Vorlagen im Entwurf. Beschreiben Sie im Assistenten, welche Dokumente die App braucht.',
+        'pending_templates' => 'Der Vorschlag ist geprüft und bereit: „Vorlagen anlegen“.',
         'last_applied' => 'Zuletzt angewendet am :date',
     ],
 ];

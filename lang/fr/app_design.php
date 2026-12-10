@@ -91,6 +91,24 @@ return [
             'no_members' => 'Les nouveaux rôles n’ont pas de membres ; vous attribuez ensuite les personnes dans la liste des membres de l’app.',
         ],
     ],
+    'templates' => [
+        'errors' => [
+            'empty' => 'Pas encore de modèle dans le brouillon.',
+            'too_many' => 'Au plus :max modèles par proposition.',
+            'name' => 'Nom de modèle invalide : :template',
+            'name_taken' => 'Un modèle « :template » existe déjà dans l’app.',
+            'table' => '« :template » : la table de base « :table » n’est pas une table active de l’app.',
+            'kind' => '« :template » : canevas inconnu « :kind ».',
+            'file_field' => '« :template » : « :field » n’est pas un champ fichier de la table de base qui accepte un PDF.',
+            'check' => '« :template » : :errors',
+        ],
+        'item' => [
+            'table' => 'Table de base « :table »',
+            'file_name' => 'Fichier « :name »',
+            'file_field' => 'Classé dans « :field »',
+            'inactive' => 'Créé inactif ; vous modifiez le contenu dans l’éditeur de modèles.',
+        ],
+    ],
     'assistant' => [
         'title' => 'Assistant · Concevoir',
         'intro_new' => 'Décrivez l’app : à quoi elle sert, quelles choses elle gère et comment elles sont liées. L’assistant construit le modèle de données pas à pas ; « Créer l’app » la crée.',
@@ -109,6 +127,9 @@ return [
         'intro_roles' => 'Décrivez les rôles dont l’app a besoin : qui peut voir et modifier quelles tables, quelles entrées de menu sont masquées et quels enregistrements un rôle voit. L’assistant crée uniquement de nouveaux rôles, ne modifie aucun rôle existant et n’attribue personne.',
         'placeholder_roles' => 'p. ex. Un rôle pour les chefs de projet qui ne modifient que leurs propres projets …',
         'working_roles' => 'L’assistant prépare les rôles …',
+        'intro_templates' => 'Décrivez les documents que l’app doit produire, p. ex. confirmations, factures ou fiches. L’assistant crée les modèles comme enveloppes : nom, table de base, canevas, nom de fichier et champ de classement, inactifs. Vous modifiez ensuite le contenu dans l’éditeur de modèles.',
+        'placeholder_templates' => 'p. ex. Une confirmation d’inscription par inscription sous forme de lettre …',
+        'working_templates' => 'L’assistant prépare les modèles …',
     ],
     'drafts' => [
         'title' => 'Brouillons',
@@ -124,6 +145,7 @@ return [
         'reports' => '{1} :count rapport|[2,*] :count rapports',
         'menus' => '{1} :count modification de menu|[2,*] :count modifications de menu',
         'roles' => '{1} :count rôle|[2,*] :count rôles',
+        'templates' => '{1} :count modèle|[2,*] :count modèles',
     ],
     'concept' => [
         'title' => 'Concept métier',
@@ -157,6 +179,8 @@ return [
         'menus_help' => 'Les menus de l’app sont modifiés (une sauvegarde est faite avant) : nouveaux groupes, entrées déplacées, réordonnées et renommées. Les rôles masquent toujours les mêmes entrées.',
         'roles' => 'Créer les rôles',
         'roles_help' => 'Les nouveaux rôles sont créés (une sauvegarde est faite avant), sans membres. Les rôles existants restent inchangés.',
+        'templates' => 'Créer les modèles',
+        'templates_help' => 'Les modèles sont créés inactifs (une sauvegarde est faite avant), avec le canevas choisi. Vous modifiez le contenu et activez le modèle dans l’éditeur de modèles.',
         'applying' => 'La proposition est appliquée …',
     ],
     'steps' => [
@@ -189,6 +213,8 @@ return [
         'pending_menus' => 'La proposition est vérifiée et prête : « Appliquer les menus ».',
         'empty_roles' => 'Pas encore de rôles dans le brouillon. Décrivez dans l’assistant qui doit faire quoi dans l’app.',
         'pending_roles' => 'La proposition est vérifiée et prête : « Créer les rôles ».',
+        'empty_templates' => 'Pas encore de modèles dans le brouillon. Décrivez dans l’assistant les documents dont l’app a besoin.',
+        'pending_templates' => 'La proposition est vérifiée et prête : « Créer les modèles ».',
         'last_applied' => 'Dernière application le :date',
     ],
 ];

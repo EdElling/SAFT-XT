@@ -91,6 +91,24 @@ return [
             'no_members' => 'I nuovi ruoli non hanno membri; le persone si assegnano poi nell’elenco dei membri dell’app.',
         ],
     ],
+    'templates' => [
+        'errors' => [
+            'empty' => 'Ancora nessun modello nella bozza.',
+            'too_many' => 'Al massimo :max modelli per proposta.',
+            'name' => 'Nome del modello non valido: :template',
+            'name_taken' => 'Esiste già un modello «:template» nell’app.',
+            'table' => '«:template»: la tabella di base «:table» non è una tabella attiva dell’app.',
+            'kind' => '«:template»: struttura di base sconosciuta «:kind».',
+            'file_field' => '«:template»: «:field» non è un campo file della tabella di base che accetta un PDF.',
+            'check' => '«:template»: :errors',
+        ],
+        'item' => [
+            'table' => 'Tabella di base «:table»',
+            'file_name' => 'File «:name»',
+            'file_field' => 'Archiviato in «:field»',
+            'inactive' => 'Creato inattivo; il contenuto si modifica nell’editor dei modelli.',
+        ],
+    ],
     'assistant' => [
         'title' => 'Assistente · Progettare',
         'intro_new' => 'Descriva l’app: a cosa serve, quali cose gestisce e come sono collegate. L’assistente costruisce il modello dati passo dopo passo; «Creare l’app» la crea.',
@@ -109,6 +127,9 @@ return [
         'intro_roles' => 'Descriva di quali ruoli ha bisogno l’app: chi può vedere e modificare quali tabelle, quali voci di menu sono nascoste e quali record vede un ruolo. L’assistente crea solo nuovi ruoli, non modifica quelli esistenti e non assegna persone.',
         'placeholder_roles' => 'p. es. Un ruolo per i capiprogetto che modificano solo i propri progetti …',
         'working_roles' => 'L’assistente prepara i ruoli …',
+        'intro_templates' => 'Descriva quali documenti deve produrre l’app, p. es. conferme, fatture o schede. L’assistente crea i modelli come involucri: nome, tabella di base, struttura di base, nome del file e campo di archiviazione, inattivi. Il contenuto si modifica poi nell’editor dei modelli.',
+        'placeholder_templates' => 'p. es. Una conferma d’iscrizione per ogni iscrizione come lettera …',
+        'working_templates' => 'L’assistente prepara i modelli …',
     ],
     'drafts' => [
         'title' => 'Bozze',
@@ -124,6 +145,7 @@ return [
         'reports' => '{1} :count report|[2,*] :count report',
         'menus' => '{1} :count modifica dei menu|[2,*] :count modifiche dei menu',
         'roles' => '{1} :count ruolo|[2,*] :count ruoli',
+        'templates' => '{1} :count modello|[2,*] :count modelli',
     ],
     'concept' => [
         'title' => 'Concetto funzionale',
@@ -157,6 +179,8 @@ return [
         'menus_help' => 'I menu dell’app vengono modificati (prima viene fatto un backup): nuovi gruppi, voci spostate, riordinate e rinominate. I ruoli continuano a nascondere le stesse voci.',
         'roles' => 'Creare i ruoli',
         'roles_help' => 'I nuovi ruoli vengono creati (prima viene fatto un backup), senza membri. I ruoli esistenti restano invariati.',
+        'templates' => 'Creare i modelli',
+        'templates_help' => 'I modelli vengono creati inattivi (prima viene fatto un backup), con la struttura di base scelta. Il contenuto si modifica e il modello si attiva nell’editor dei modelli.',
         'applying' => 'La proposta viene applicata …',
     ],
     'steps' => [
@@ -189,6 +213,8 @@ return [
         'pending_menus' => 'La proposta è verificata e pronta: «Applicare i menu».',
         'empty_roles' => 'Ancora nessun ruolo nella bozza. Descriva nell’assistente chi deve fare cosa nell’app.',
         'pending_roles' => 'La proposta è verificata e pronta: «Creare i ruoli».',
+        'empty_templates' => 'Ancora nessun modello nella bozza. Descriva nell’assistente di quali documenti ha bisogno l’app.',
+        'pending_templates' => 'La proposta è verificata e pronta: «Creare i modelli».',
         'last_applied' => 'Ultima applicazione il :date',
     ],
 ];

@@ -128,7 +128,11 @@
                             <div class="items" data-design-items>
                                 @foreach ($lastItems as $item)
                                     <div class="item" data-design-item="{{ $item['title'] }}">
-                                        <strong>{{ $item['title'] }}</strong>
+                                        @if (filled($item['url'] ?? null))
+                                            <a href="{{ $item['url'] }}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400" data-design-item-link>{{ $item['title'] }}</a>
+                                        @else
+                                            <strong>{{ $item['title'] }}</strong>
+                                        @endif
                                         @if (filled($item['description']))<p class="note">{{ $item['description'] }}</p>@endif
                                         @if (filled($item['summary']))<p class="note">{{ $item['summary'] }}</p>@endif
                                     </div>

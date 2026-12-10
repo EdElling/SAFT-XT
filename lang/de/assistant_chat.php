@@ -39,6 +39,8 @@ return [
         'menu_remove' => 'Menüänderung entfernt',
         'role_set' => 'Rolle gesetzt',
         'role_remove' => 'Rolle aus dem Entwurf entfernt',
+        'template_set' => 'Vorlage gesetzt',
+        'template_remove' => 'Vorlage aus dem Entwurf entfernt',
         'design_check' => 'Entwurf geprüft',
         'propose_design' => 'Vorschlag gemacht',
     ],
