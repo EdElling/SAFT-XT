@@ -13,6 +13,7 @@ use App\Ai\Agent\DataProfile;
 use App\Ai\Agent\LoopStep;
 use App\Ai\Agent\ProcessFormProfile;
 use App\Ai\AiUsage;
+use App\Ai\Design\DesignSteps;
 use App\Exceptions\BusinessRuleException;
 use App\Models\AssistantSession;
 use App\Models\User;
@@ -96,6 +97,7 @@ final readonly class AssistantTurnWork implements LongSteps, WorkType
         return match (true) {
             $context->isProcessForm() => $this->processForm,
             $context->isAppModel() => $this->appModel,
+            $context->designStep() !== null => app(DesignSteps::PROFILES[$context->designStep()] ?? throw new BusinessRuleException(__('assistant.errors.not_available'))),
             default => $this->profile,
         };
     }

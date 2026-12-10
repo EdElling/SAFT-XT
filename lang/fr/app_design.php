@@ -11,6 +11,24 @@ return [
     'unavailable' => 'L’assistant n’est pas disponible (IA non configurée ou désactivée). Le concept métier et le brouillon restent visibles.',
     'migrated' => 'Ce brouillon provient de « Concevoir avec l’IA ». Les tables et les champs ont été repris ; les groupes de menu et les rapports suivent dans des étapes ultérieures. Écrivez ce qui manque encore ou faites vérifier la proposition.',
     'migrated_work' => 'Annulé : « Concevoir avec l’IA » est remplacé par « Concevoir l’app ».',
+    'applied' => 'Appliqué : :what.',
+    'card' => 'Proposition pour l’app',
+    'errors' => [
+        'empty' => 'Le brouillon est vide.',
+        'not_allowed' => 'Cette étape ne peut pas faire cela : :step',
+    ],
+    'reports' => [
+        'summary' => 'Table de base :table · :rows lignes, :values valeurs, :filters filtres · :visual',
+        'migrated_work' => 'Interrompu : les rapports sont désormais créés à l’étape « Rapports » de « Concevoir l’app ».',
+        'errors' => [
+            'empty' => 'Aucun rapport dans le brouillon.',
+            'too_many' => 'Au maximum :max rapports par proposition.',
+            'no_menu' => 'L’app n’a pas de groupe de menu pour ses rapports.',
+            'title' => 'Titre non valable : :title',
+            'name_taken' => 'Un rapport « :title » existe déjà.',
+            'other_app' => '« :title » évalue une table d’une autre app.',
+        ],
+    ],
     'assistant' => [
         'title' => 'Assistant · Concevoir',
         'intro_new' => 'Décrivez l’app : à quoi elle sert, quelles choses elle gère et comment elles sont liées. L’assistant construit le modèle de données pas à pas ; « Créer l’app » la crée.',
@@ -20,6 +38,9 @@ return [
         'placeholder_followup' => 'Question ou modification …',
         'privacy' => 'Votre description, le concept métier, le brouillon et les noms des tables et des champs de l’app sont transmis à :provider – aucun enregistrement.',
         'working' => 'L’assistant travaille sur le modèle de données …',
+        'intro_reports' => 'Décrivez les rapports dont l’app a besoin, ou demandez ce que prévoit le concept métier. L’assistant fait construire chaque rapport par l’assistant des rapports ; les nouveaux rapports sont partagés et figurent dans le sous-menu « Rapports ».',
+        'placeholder_reports' => 'p. ex. inscriptions par cours et par mois en barres …',
+        'working_reports' => 'L’assistant construit les rapports …',
     ],
     'drafts' => [
         'title' => 'Brouillons',
@@ -32,6 +53,7 @@ return [
     'lines' => [
         'tables' => '{1} :count table|[2,*] :count tables',
         'fields' => '{1} :count champ|[2,*] :count champs',
+        'reports' => '{1} :count rapport|[2,*] :count rapports',
     ],
     'concept' => [
         'title' => 'Concept métier',
@@ -59,6 +81,9 @@ return [
         'failed' => 'Impossible d’appliquer',
         'creating' => 'Création de l’app …',
         'extending' => 'Application des ajouts …',
+        'reports' => 'Créer les rapports',
+        'reports_help' => 'Les rapports sont créés comme rapports partagés, avec des entrées dans le sous-menu « Rapports » de l’app (une sauvegarde est faite avant). Les rapports existants restent inchangés.',
+        'applying' => 'La proposition est appliquée …',
     ],
     'steps' => [
         'heading' => 'Étapes',
@@ -72,6 +97,8 @@ return [
         'state_proposed' => 'proposition prête',
         'state_done' => 'créé',
         'state_later' => 'à venir',
+        'actions' => 'Actions',
+        'state_after_create' => 'après la création',
     ],
     'preview' => [
         'empty_new' => 'Pas encore de brouillon. Décrivez l’app dans l’assistant.',
@@ -82,5 +109,7 @@ return [
         'plan' => 'Étapes prévues',
         'new_table' => 'nouvelle table',
         'new_fields' => 'nouveaux champs',
+        'empty_reports' => 'Aucun rapport dans le brouillon. Décrivez dans l’assistant ce que vous voulez évaluer.',
+        'pending_reports' => 'La proposition est vérifiée et prête : « Créer les rapports ».',
     ],
 ];

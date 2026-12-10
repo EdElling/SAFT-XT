@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Work\Types\AppBackupWork;
-use App\Work\Types\AppDesignerReportsWork;
 use App\Work\Types\AppModelApplyWork;
 use App\Work\Types\AppRestoreWork;
 use App\Work\Types\AssistantTurnWork;
@@ -33,7 +32,6 @@ return [
         NumberBackfillWork::class,
         BulkRecordsWork::class,
         AssistantTurnWork::class,
-        AppDesignerReportsWork::class,
         AppModelApplyWork::class,
         AppBackupWork::class,
         AppRestoreWork::class,

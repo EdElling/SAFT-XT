@@ -6,11 +6,16 @@ namespace App\Filament\Pages;
 
 use App\Ai\Agent\AgentContext;
 use App\Ai\Agent\AgentMode;
+use App\Ai\Agent\AppModelProfile;
+use App\Ai\Agent\DesignStepProfile;
 use App\Ai\AiConfig;
 use App\Ai\AiUsage;
+use App\Ai\Design\DesignSteps;
 use App\Ai\FormAssistant\AppModelAssistant;
+use App\Ai\FormAssistant\AppPartAssistant;
 use App\Ai\FormAssistant\FormAssistantTurn;
 use App\Ai\Proposals\AppModelProposal;
+use App\Ai\Proposals\AppPartProposal;
 use App\Apps\AppPermissions;
 use App\Apps\Concept\AppConcepts;
 use App\Apps\Concept\ConceptImporter;
@@ -66,6 +71,10 @@ class AppDesignPage extends Page
     #[Url]
     public ?int $app = null;
 
+    /** Gewählter Schritt (B-051 P6b.1b, Nr. 71, Punkt 1): `datamodel` oder ein Schritt aus DesignSteps. */
+    #[Url]
+    public string $step = AppModelProfile::STEP;
+
     /** Offene Arbeit „Datenmodell anwenden“, die die Seite abfragt. */
     public ?int $applyWorkId = null;
 
@@ -91,8 +100,14 @@ class AppDesignPage extends Page
         $user = $this->user();
         abort_unless($this->app === null ? $user->can('apps.design') : AppPermissions::can($user, AgentMode::Design->permission(), $this->app), 403);
         abort_if($this->app !== null && $this->record() === null, 404);
+
+        // Die Schritte nach dem Datenmodell gehen nur an einer erzeugten App.
+        if (! $this->isPart() && $this->step !== AppModelProfile::STEP) {
+            $this->step = AppModelProfile::STEP;
+        }
+
         $this->loadAssistant();
-        $session = $this->modelSession();
+        $session = $this->currentSession();
         $this->applyWorkId = $session === null ? null : WorkItem::query()->where('type', AppModelApplyWork::KEY)->whereIn('status', WorkItem::OPEN)
             ->where('user_id', $user->id)->where('parameters->session_id', $session->id)->value('id');
     }
@@ -101,7 +116,7 @@ class AppDesignPage extends Page
 
     protected function assistantName(): string
     {
-        return 'app_model';
+        return $this->isPart() ? 'app_design_'.$this->step : 'app_model';
     }
 
     protected function assistantSubject(): ?int
@@ -111,7 +126,9 @@ class AppDesignPage extends Page
 
     protected function assistantAvailable(): bool
     {
-        return $this->modelAssistant()->availableFor(auth()->user(), $this->app);
+        return $this->isPart()
+            ? $this->partAssistant()->availableFor(auth()->user(), $this->app, $this->step)
+            : $this->modelAssistant()->availableFor(auth()->user(), $this->app);
     }
 
     protected function assistantTurn(User $user, string $prompt, array $history): FormAssistantTurn
@@ -125,8 +142,16 @@ class AppDesignPage extends Page
 
         return [
             'title' => __('app_design.assistant.title'),
-            'intro' => __($this->app === null ? 'app_design.assistant.intro_new' : 'app_design.assistant.intro_extend'),
-            'placeholder' => __($this->app === null ? 'app_design.assistant.placeholder_new' : 'app_design.assistant.placeholder_extend'),
+            'intro' => __(match (true) {
+                $this->isPart() => 'app_design.assistant.intro_'.$this->step,
+                $this->app === null => 'app_design.assistant.intro_new',
+                default => 'app_design.assistant.intro_extend',
+            }),
+            'placeholder' => __(match (true) {
+                $this->isPart() => 'app_design.assistant.placeholder_'.$this->step,
+                $this->app === null => 'app_design.assistant.placeholder_new',
+                default => 'app_design.assistant.placeholder_extend',
+            }),
             'placeholder_followup' => __('app_design.assistant.placeholder_followup'),
             'privacy' => __('app_design.assistant.privacy', ['provider' => app(AiConfig::class)->providerLabel()]),
             'remaining' => $user instanceof User ? AiUsage::remainingToday($user) : 0,
@@ -141,7 +166,9 @@ class AppDesignPage extends Page
             return;
         }
 
-        $this->assistantSessionId = $this->modelAssistant()->latest($user, $this->app)?->id;
+        $this->assistantSessionId = $this->isPart()
+            ? $this->partAssistant()->latest($user, (int) $this->app, $this->step)?->id
+            : $this->modelAssistant()->latest($user, $this->app)?->id;
         $this->assistantAwaitsAnswer = $this->lastKind() === AssistantMessage::QUESTION;
     }
 
@@ -160,14 +187,29 @@ class AppDesignPage extends Page
     /** Alle 2 s, solange die Runde läuft: die Arbeit ein Zeitbudget lang treiben. */
     public function pollAssistant(WorkRunner $runner): void
     {
-        $session = $this->modelSession();
-        $item = $session === null ? null : $this->modelAssistant()->openWork($session);
+        $session = $this->currentSession();
+        $item = $session === null ? null : $this->openTurn($session);
 
         if ($item !== null && $item->user_id === auth()->id() && ! WorkService::queueDriver()) {
             $runner->advance($item, WorkProgress::budget(), interactive: true);
         }
 
         $this->assistantAwaitsAnswer = $this->lastKind() === AssistantMessage::QUESTION;
+    }
+
+    /** Einen anderen Schritt zeigen (Schrittliste); sein letztes Gespräch lädt mit. */
+    public function openStep(string $step): void
+    {
+        if ($step !== AppModelProfile::STEP && ($this->app === null || ! DesignSteps::has($step))) {
+            return;
+        }
+
+        $this->step = $step;
+        $this->resetAssistant();
+        $this->loadAssistant();
+        $session = $this->currentSession();
+        $this->applyWorkId = $session === null ? null : WorkItem::query()->where('type', AppModelApplyWork::KEY)->whereIn('status', WorkItem::OPEN)
+            ->where('user_id', $this->user()->id)->where('parameters->session_id', $session->id)->value('id');
     }
 
     /** „Übernehmen“ im Fenster öffnet den Dialog „App erzeugen“ bzw. „Ergänzungen anwenden“. */
@@ -241,13 +283,12 @@ class AppDesignPage extends Page
     {
         $user = auth()->user();
         $available = $user instanceof User && $this->assistantAvailable();
-        $session = $available ? $this->modelSession() : null;
-        $assistant = $this->modelAssistant();
-        $entries = $assistant->entries($session);
-        $working = $session !== null && $assistant->openWork($session) !== null;
+        $session = $available ? $this->currentSession() : null;
+        $entries = $this->modelAssistant()->entries($session);
+        $working = $session !== null && $this->openTurn($session) !== null;
         $pending = null;
 
-        if (! $working && AppModelProposal::pending($session)) {
+        if (! $working && $this->pendingProposal($session)) {
             $pending = array_key_last(array_filter($entries, static fn (array $entry): bool => $entry['role'] === 'assistant' && $entry['kind'] === AssistantMessage::ANSWER));
 
             if ($pending !== null) {
@@ -262,11 +303,11 @@ class AppDesignPage extends Page
             'awaits' => $this->assistantAwaitsAnswer && ! $working,
             'undo' => false,
             'pending' => $pending,
-            'apply' => __($this->app === null ? 'app_design.apply.create' : 'app_design.apply.extend'),
+            'apply' => $this->applyLabel(),
             'error' => $this->assistantError,
             'texts' => $available ? $this->assistantTexts() : [],
             'working' => $working,
-            'working_text' => __('app_design.assistant.working'),
+            'working_text' => __($this->isPart() ? 'app_design.assistant.working_'.$this->step : 'app_design.assistant.working'),
             'submit' => match (true) {
                 $this->assistantAwaitsAnswer => __('assistant.chat.answer'),
                 $entries === [] => __('assistant.submit'),
@@ -288,7 +329,9 @@ class AppDesignPage extends Page
         }
 
         try {
-            $session = $this->modelAssistant()->ask($user, $this->modelSession(), $this->app, $prompt);
+            $session = $this->isPart()
+                ? $this->partAssistant()->ask($user, $this->currentSession(), (int) $this->app, $this->step, $prompt)
+                : $this->modelAssistant()->ask($user, $this->modelSession(), $this->app, $prompt);
         } catch (BusinessRuleException $e) {
             $this->assistantError = $e->getMessage();
 
@@ -303,6 +346,10 @@ class AppDesignPage extends Page
     /** @return list<string> Zeilen von SAFT unter dem Vorschlag: was entsteht bzw. was der Plan tut */
     private function proposalLines(?AssistantSession $session): array
     {
+        if ($this->isPart()) {
+            return [DesignSteps::get($this->step)->summary(AppPartProposal::items($session))];
+        }
+
         $model = AppModelProposal::draft($session);
         $tables = count(array_filter((array) ($model['tables'] ?? []), 'is_array'));
         $fields = array_sum(array_map(static fn (mixed $t): int => count((array) ($t['fields'] ?? [])), (array) ($model['tables'] ?? [])))
@@ -388,30 +435,36 @@ class AppDesignPage extends Page
     public function applyModelAction(): Action
     {
         return Action::make('applyModel')
-            ->label(fn (): string => __($this->app === null ? 'app_design.apply.create' : 'app_design.apply.extend'))
+            ->label(fn (): string => $this->applyLabel())
             ->icon(Heroicon::OutlinedCheckCircle)
-            ->visible(fn (): bool => $this->applyWorkId === null && AppModelProposal::pending($this->modelSession()) && $this->modelAssistant()->openWork($this->modelSession()) === null)
-            ->modalHeading(fn (): string => __($this->app === null ? 'app_design.apply.create_heading' : 'app_design.apply.extend_heading'))
-            ->modalDescription(fn (): string => __($this->app === null ? 'app_design.apply.create_help' : 'app_design.apply.extend_help'))
-            ->modalSubmitActionLabel(fn (): string => __($this->app === null ? 'app_design.apply.create' : 'app_design.apply.extend'))
+            ->visible(fn (): bool => $this->applyWorkId === null && ($session = $this->currentSession()) !== null && $this->pendingProposal($session) && $this->openTurn($session) === null)
+            ->modalHeading(fn (): string => $this->isPart() ? $this->applyLabel() : __($this->app === null ? 'app_design.apply.create_heading' : 'app_design.apply.extend_heading'))
+            ->modalDescription(fn (): string => __(match (true) {
+                $this->isPart() => 'app_design.apply.'.$this->step.'_help',
+                $this->app === null => 'app_design.apply.create_help',
+                default => 'app_design.apply.extend_help',
+            }))
+            ->modalSubmitActionLabel(fn (): string => $this->applyLabel())
             ->fillForm(function (): array {
                 $app = (array) (AppModelProposal::draft($this->modelSession())['app'] ?? []);
 
                 return ['name' => (string) (($app['name'] ?? [])[app()->getLocale()] ?? reset($app['name']) ?: ''), 'prefix' => (string) ($app['prefix'] ?? '')];
             })
-            ->schema(fn (): array => $this->app !== null ? [] : [
+            ->schema(fn (): array => $this->app !== null || $this->isPart() ? [] : [
                 TextInput::make('name')->label(__('app_designer.app_name'))->required()->maxLength(100),
                 TextInput::make('prefix')->label(__('apps.prefix'))->helperText(__('app_designer.prefix_help'))->required()->regex('/^[a-z][a-z0-9]{0,19}$/'),
             ])
             ->action(function (array $data): void {
-                $session = $this->modelSession();
+                $session = $this->currentSession();
 
                 if ($session === null) {
                     return;
                 }
 
                 try {
-                    $this->applyWorkId = $this->modelAssistant()->apply($this->user(), $session, $data['name'] ?? null, $data['prefix'] ?? null)->id;
+                    $this->applyWorkId = $this->isPart()
+                        ? $this->partAssistant()->apply($this->user(), $session)->id
+                        : $this->modelAssistant()->apply($this->user(), $session, $data['name'] ?? null, $data['prefix'] ?? null)->id;
                 } catch (BusinessRuleException $e) {
                     Notification::make()->danger()->title($e->getMessage())->send();
                 }
@@ -453,6 +506,10 @@ class AppDesignPage extends Page
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {
+        if ($this->isPart()) {
+            return $this->partViewData();
+        }
+
         $user = $this->user();
         $session = $this->modelSession();
         $model = AppModelProposal::draft($session);
@@ -481,9 +538,11 @@ class AppDesignPage extends Page
 
         return [
             'record' => $this->record(),
+            'step' => $this->step,
+            'items' => [],
             'available' => $this->assistantAvailable(),
             'assistant' => $this->assistantView(),
-            'steps' => $this->steps($session),
+            'steps' => $this->steps(),
             'concept' => $concept,
             'conceptHtml' => $concept === null ? null : Documentation::markdown($concept->content),
             'versions' => $concept === null ? collect() : app(AppConcepts::class)->versions($this->record(), $this->record() === null ? $session : null),
@@ -500,23 +559,79 @@ class AppDesignPage extends Page
     }
 
     /**
-     * Schrittübersicht (APPS.md §7.1.3): Datenmodell zuerst; die übrigen folgen mit P6b.1b.
+     * Daten der Seite in einem Schritt nach dem Datenmodell: Einträge des Entwurfs, Probleme, geplante Schritte.
      *
-     * @return list<array{key: string, label: string, state: string}>
+     * @return array<string, mixed>
      */
-    private function steps(?AssistantSession $session): array
+    private function partViewData(): array
     {
-        $model = match (true) {
-            AppModelProposal::pending($session) => 'proposed',
-            AppModelProposal::draft($session) !== [] => 'draft',
-            $this->app !== null => 'done',
-            default => 'open',
-        };
+        $user = $this->user();
+        $session = $this->currentSession();
+        $items = AppPartProposal::items($session);
+        $compiled = $items === [] ? null : app(AppPartProposal::class)->compile($items, $session === null
+            ? new AgentContext($user, $this->app, AgentMode::Design, ['assistant' => DesignStepProfile::ASSISTANT, 'step' => $this->step])
+            : AgentContext::of($session, $user));
+        $concept = $this->concept();
 
         return [
-            ['key' => 'datamodel', 'label' => __('app_design.steps.datamodel'), 'state' => $model],
-            ...array_map(static fn (string $key): array => ['key' => $key, 'label' => __('app_design.steps.'.$key), 'state' => 'later'], ['reports', 'roles', 'menus', 'templates']),
+            'record' => $this->record(),
+            'step' => $this->step,
+            'items' => array_map(static fn (array $item): array => [
+                'title' => (string) ($item['title'] ?? ''),
+                'description' => (string) ($item['description'] ?? ''),
+                'summary' => (string) ($item['summary'] ?? ''),
+            ], $items),
+            'available' => $this->assistantAvailable(),
+            'assistant' => $this->assistantView(),
+            'steps' => $this->steps(),
+            'concept' => $concept,
+            'conceptHtml' => $concept === null ? null : Documentation::markdown($concept->content),
+            'versions' => $concept === null ? collect() : app(AppConcepts::class)->versions($this->record(), null),
+            'drafts' => [],
+            'session' => $session,
+            'model' => [],
+            'problems' => $compiled['problems'] ?? [],
+            'preview' => [],
+            'planSteps' => array_map(static fn (ChangeStep $s): array => ['label' => $s->label, 'kind' => $s->kind, 'action' => $s->action, 'level' => $s->level], $compiled['plan']->steps ?? []),
+            'diagram' => null,
+            'pending' => AppPartProposal::pending($session),
+            'applyWorkId' => $this->applyWorkId,
         ];
+    }
+
+    /**
+     * Schrittübersicht (APPS.md §7.1.3, Nr. 71, Punkt 1): Datenmodell zuerst, danach frei wählbar an einer erzeugten
+     * App; was noch folgt, als „folgt“ (Menüs, Rollen, Dokumentvorlagen, Aktionen mit P6b.2).
+     *
+     * @return list<array{key: string, label: string, state: string, current: bool}>
+     */
+    private function steps(): array
+    {
+        $user = $this->user();
+        $model = $this->isPart() ? $this->modelAssistant()->latest($user, $this->app) : $this->modelSession();
+        $steps = [['key' => AppModelProfile::STEP, 'label' => __('app_design.steps.datamodel'), 'current' => $this->step === AppModelProfile::STEP, 'state' => match (true) {
+            AppModelProposal::pending($model) => 'proposed',
+            AppModelProposal::draft($model) !== [] => 'draft',
+            $this->app !== null => 'done',
+            default => 'open',
+        }]];
+
+        foreach (array_keys(DesignSteps::STEPS) as $key) {
+            $session = $this->app === null ? null : $this->partAssistant()->latest($user, $this->app, $key);
+            $steps[] = ['key' => $key, 'label' => __('app_design.steps.'.$key), 'current' => $this->step === $key, 'state' => match (true) {
+                $this->app === null => 'after_create',
+                AppPartProposal::pending($session) => 'proposed',
+                AppPartProposal::items($session) !== [] => 'draft',
+                AppPartProposal::meta($session, 'done') !== null => 'done',
+                default => 'open',
+            }];
+        }
+
+        foreach (DesignSteps::LATER as $key) {
+            $steps[] = ['key' => $key, 'label' => __('app_design.steps.'.$key), 'current' => false, 'state' => 'later'];
+        }
+
+        return $steps;
     }
 
     /**
@@ -574,12 +689,54 @@ class AppDesignPage extends Page
 
     private function lastKind(): ?string
     {
-        return $this->modelSession()?->messages()->reorder()->where('role', 'assistant')->latest('id')->value('kind');
+        return $this->currentSession()?->messages()->reorder()->where('role', 'assistant')->latest('id')->value('kind');
     }
 
     private function modelAssistant(): AppModelAssistant
     {
         return app(AppModelAssistant::class);
+    }
+
+    /** Ein Schritt nach dem Datenmodell (an einer erzeugten App)? */
+    private function isPart(): bool
+    {
+        return $this->app !== null && $this->step !== AppModelProfile::STEP && DesignSteps::has($this->step);
+    }
+
+    /** Sitzung des gezeigten Schritts. */
+    private function currentSession(): ?AssistantSession
+    {
+        $user = auth()->user();
+
+        if (! $user instanceof User) {
+            return null;
+        }
+
+        return $this->isPart() ? $this->partAssistant()->find($user, $this->assistantSessionId) : $this->modelSession();
+    }
+
+    private function openTurn(AssistantSession $session): ?WorkItem
+    {
+        return $this->isPart() ? $this->partAssistant()->openWork($session) : $this->modelAssistant()->openWork($session);
+    }
+
+    private function pendingProposal(?AssistantSession $session): bool
+    {
+        return $this->isPart() ? AppPartProposal::pending($session) : AppModelProposal::pending($session);
+    }
+
+    private function applyLabel(): string
+    {
+        return __(match (true) {
+            $this->isPart() => 'app_design.apply.'.$this->step,
+            $this->app === null => 'app_design.apply.create',
+            default => 'app_design.apply.extend',
+        });
+    }
+
+    private function partAssistant(): AppPartAssistant
+    {
+        return app(AppPartAssistant::class);
     }
 
     private function user(): User

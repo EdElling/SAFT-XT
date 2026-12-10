@@ -28,6 +28,7 @@ use App\Models\ReportLink;
 use App\Models\Role;
 use App\Models\ScheduledTask;
 use App\Models\User;
+use App\Navigation\SystemMenus;
 use App\Plugins\Context\SchemaExporter;
 use App\Plugins\Context\SchemaImporter;
 use App\Services\DynamicSchemaService;
@@ -315,7 +316,9 @@ final class ChangeExecutor
                 'uuid' => $step->key,
                 'app_id' => $app->id,
                 'parent_id' => $this->menuParent($menu['parent'] ?? null, $menus),
-                'label' => $menu['label'],
+                // Systemmenü (z. B. Untermenü „Auswertungen“, Nr. 36): Kennung statt Text, wie beim Installieren.
+                'system_key' => filled($menu['system_key'] ?? null) ? (string) $menu['system_key'] : null,
+                'label' => filled($menu['system_key'] ?? null) ? array_diff_assoc((array) ($menu['label'] ?? []), SystemMenus::texts((string) $menu['system_key'])) : $menu['label'],
                 'icon' => $menu['icon'] ?? null,
                 'permission_name' => $menu['permission_name'] ?? null,
                 'sort_order' => (int) ($menu['sort_order'] ?? 0),

@@ -14,7 +14,6 @@
         {"model": "App\\Models\\Role", "permission": "roles", "app_from": "column (ohne App: Profil)", "stage": "A1", "test": "Tests\\Feature\\Security\\AppBoundary\\RoleBoundaryTest"},
         {"model": "App\\Models\\AppManual", "permission": "apps", "app_from": "column", "stage": "A4"},
         {"model": "App\\Models\\AppBaseline", "permission": "apps", "app_from": "column", "stage": "A4"},
-        {"model": "App\\Models\\AppDraft", "permission": "apps", "app_from": "column", "stage": "A4"},
         {"model": "App\\Models\\AppConcept", "permission": "assistant", "app_from": "column (bei einer neuen App erst die Sitzung, beim Erzeugen die App)", "stage": "B-107", "test": "Tests\\Feature\\Apps\\AppConceptTest::test_only_the_design_right_of_the_app_reads_and_replaces_the_concept"},
         {"model": "App\\Models\\ProcessDefinition", "permission": "processes", "app_from": "column", "stage": "A1", "test": "Tests\\Feature\\Security\\AppBoundary\\ProcessDefinitionBoundaryTest"},
         {"model": "App\\Models\\ProcessInstance", "app_from": "column (aus der Definition)", "stage": "person", "reason": "Ausführung eines Laufs: sehen und steuern die startende Person und wer die Läufe der App verwaltet (ProcessInstancePolicy, ProcessPermissionsTest), kein Verwaltungsobjekt"},

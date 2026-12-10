@@ -49,6 +49,21 @@ final readonly class AgentContext
         return $this->mode === AgentMode::Design && ($this->subject['assistant'] ?? null) === AppModelProfile::ASSISTANT;
     }
 
+    /**
+     * Assistent · Gestalten, ein Schritt nach dem Datenmodell (B-051 P6b.1b, APPS.md §7.1.3): `reports`, `menus`,
+     * `roles` oder `templates`; null in jeder anderen Sitzung.
+     */
+    public function designStep(): ?string
+    {
+        if ($this->mode !== AgentMode::Design || ($this->subject['assistant'] ?? null) !== DesignStepProfile::ASSISTANT) {
+            return null;
+        }
+
+        $step = $this->subject['step'] ?? null;
+
+        return is_string($step) && $step !== '' ? $step : null;
+    }
+
     /** Persönlicher Lauf im Formular-Assistenten der Läufe. */
     public function personal(): bool
     {

@@ -6,6 +6,7 @@ namespace Tests\Feature\Ai;
 
 use App\Ai\Agent\AgentClient;
 use App\Ai\Agent\AgentContext;
+use App\Ai\Agent\DesignStepProfile;
 use App\Ai\AiPurpose;
 use App\Ai\FormAssistant\AppModelAssistant;
 use App\Ai\Proposals\AppModelProposal;
@@ -86,7 +87,8 @@ class AppModelAssistantTest extends DynamicDataTestCase
         $this->assertStringContainsString('Ein Verein verwaltet Mitglieder', $system, 'Das Fachkonzept der Sitzung geht mit.');
         $this->assertStringContainsString('"existing_prefixes"', $system);
         $this->assertStringContainsString('the button "App erzeugen"', $system, 'Der Knopf heisst wie auf der Seite.');
-        $this->assertStringContainsString('report assistant under "Auswertungen"', $system, 'Auswertungen sind ein späterer Schritt, kein Anlass für Felder.');
+        $this->assertStringContainsString('Reports, menus, roles and document templates are further', $system, 'Weitere Schritte auf der Seite, kein Anlass für Felder.');
+        $this->assertStringContainsString(DesignStepProfile::REPORT_DIRECTION, $system, 'Keine Auswertung über Detailtabellen versprechen.');
 
         // Nach jedem Schritt das Prüfergebnis; der erste Schritt fehlt noch an Tabellen.
         $this->assertFalse($this->toolResult(0)['valid']);

@@ -6,32 +6,23 @@ namespace Tests\Feature\Apps;
 
 use App\Apps\Definition\AppInstaller;
 use App\Apps\Designer\DraftCompiler;
-use App\Apps\Designer\DraftReports;
 use App\Apps\Designer\DraftTranslator;
-use App\Filament\Resources\Reports\ReportResource;
 use App\Models\App;
-use App\Models\AppDraft;
-use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\Menu;
-use App\Models\Report;
 use App\Models\Role;
 use App\Models\User;
-use App\Models\WorkItem;
-use App\Navigation\SystemMenus;
 use App\Reports\Assistant\AssistantClient;
 use App\Settings\AppSettings;
-use App\Work\Types\AppDesignerReportsWork;
-use App\Work\WorkRunner;
-use App\Work\WorkService;
 use Illuminate\Support\Str;
 use Tests\Fakes\FakeAssistantClient;
 use Tests\Feature\DynamicData\DynamicDataTestCase;
 
 /**
  * Bausteine des App-Designers (B-107, Etappe 7a), die „App gestalten“ (B-051 P6b.1a) weiter nutzt: Prüfung des Entwurfs
- * (DraftCompiler), Übersetzung der Bezeichnungen (DraftTranslator) und Auswertungen nach dem Erzeugen (DraftReports).
+ * (DraftCompiler) und Übersetzung der Bezeichnungen (DraftTranslator). Auswertungen entstehen im Schritt „Auswertungen“
+ * (B-051 P6b.1b, AppPartAssistantTest).
  */
 class AppDesignerTest extends DynamicDataTestCase
 {
@@ -62,23 +53,18 @@ class AppDesignerTest extends DynamicDataTestCase
     }
 
     /**
-     * Entwurf prüfen und als aktive App installieren (wie AppModelApplyWork); die Auswertungswünsche warten danach in
-     * einem erzeugten Entwurf auf DraftReports (Etappe 7c).
+     * Entwurf prüfen und als aktive App installieren (wie AppModelApplyWork).
      *
      * @param  array<string, mixed>  $proposal
-     * @param  array<string, array<string, string>>  $reportLabels
      */
-    private function installDraft(array $proposal, ?array $definition = null, array $reportLabels = []): AppDraft
+    private function installDraft(array $proposal, ?array $definition = null): App
     {
         $compiled = app(DraftCompiler::class)->compile($proposal);
         $this->assertSame([], $compiled['problems']);
         $app = app(AppInstaller::class)->install($definition ?? $compiled['definition'], null, $this->admin);
         $app->forceFill(['is_active' => true])->save();
 
-        return AppDraft::query()->create([
-            'user_id' => $this->admin->id, 'title' => 'Kursverwaltung', 'proposal' => $proposal, 'definition' => $compiled['definition'],
-            'status' => AppDraft::CREATED, 'app_id' => $app->id, 'reports' => DraftReports::fromProposal($proposal, true, $reportLabels),
-        ]);
+        return $app;
     }
 
     /** @return array<string, string> */
@@ -198,7 +184,7 @@ class AppDesignerTest extends DynamicDataTestCase
 
     public function test_a_compiled_draft_installs_with_menus_role_and_working_formulas(): void
     {
-        $app = App::query()->findOrFail($this->installDraft($this->courses())->app_id);
+        $app = $this->installDraft($this->courses());
 
         $courses = CustomTable::query()->where('name', 'kurse_kurse')->sole();
         $this->assertSame($app->id, $courses->app_id);
@@ -217,55 +203,6 @@ class AppDesignerTest extends DynamicDataTestCase
         DynamicRecord::forTableName('kurse_anmeldungen')->create(['kurs_id' => $course->id, 'person_id' => $person->id, 'betrag' => '120.00', 'bezahlt' => false]);
         $course = DynamicRecord::forTableName('kurse_kurse')->newQuery()->findOrFail($course->id);
         $this->assertSame([2, '120.00'], [(int) $course->anmeldungen, (string) $course->einnahmen]);
-    }
-
-    /** Antwort des Auswertungsassistenten für die erzeugte App (echte IDs). */
-    private function report(string $title, string $base, array $rows, array $values, string $visual = 'bar'): array
-    {
-        $ref = static fn (string $qualified): string => ':'.(int) CustomField::query()->whereHas('custom_table', fn ($q) => $q->where('name', explode('.', $qualified)[0]))->where('name', explode('.', $qualified)[1])->value('id');
-
-        return [
-            'kind' => 'report', 'question' => null, 'title' => $title,
-            'base' => (int) CustomTable::query()->where('name', $base)->value('id'),
-            'rows' => array_map(static fn (string $f): array => ['ref' => $ref($f), 'bucket' => null], $rows),
-            'columns' => [],
-            'values' => array_map(static fn (array $v): array => ['agg' => $v[0], 'ref' => $v[1] === null ? null : $ref($v[1])], $values),
-            'filters' => [], 'sort' => null, 'limit' => null, 'visual' => $visual,
-        ];
-    }
-
-    public function test_reports_are_created_one_by_one_after_the_app(): void
-    {
-        $draft = $this->installDraft($this->courses());
-        $this->assertSame([DraftReports::PENDING, DraftReports::PENDING], array_column($draft->reports, 'status'));
-        $work = app(WorkService::class)->start(AppDesignerReportsWork::KEY, ['draft_id' => $draft->id], $this->admin, $draft->app_id);
-
-        // Je Schritt (langer Schritt: genau einer je Aufruf) eine Auswertung: die erste gelingt, die zweite kommt als Rückfrage zurück.
-        $runner = app(WorkRunner::class);
-        $this->fake->push($this->report('Einnahmen je Kurs', 'kurse_anmeldungen', ['kurse_anmeldungen.kurs_id'], [['sum', 'kurse_anmeldungen.betrag']]));
-        $work = $runner->advance($work, 30);
-        $this->assertSame([WorkItem::RUNNING, 1, 2], [$work->status, $work->done, $work->total]);
-        $this->fake->push(['kind' => 'question', 'question' => 'Welcher Zeitraum?', 'title' => '', 'base' => null, 'rows' => [], 'columns' => [], 'values' => [], 'filters' => [], 'sort' => null, 'limit' => null, 'visual' => 'table']);
-        $work = $runner->advance($work, 30);
-        $this->assertSame([WorkItem::DONE, '1 Auswertung angelegt. 1 nicht möglich.'], [$work->status, $work->message]);
-
-        $draft->refresh();
-        $this->assertSame([DraftReports::CREATED, DraftReports::FAILED], array_column($draft->reports, 'status'));
-        $this->assertSame('Welcher Zeitraum?', $draft->reports[1]['message']);
-        $report = Report::query()->findOrFail($draft->reports[0]['report_id']);
-        $this->assertTrue($report->is_shared);
-        $this->assertSame($draft->app_id, $report->app_id, 'Gehört zur neuen App.');
-        $group = Menu::query()->where('app_id', $draft->app_id)->where('system_key', SystemMenus::REPORTS)->sole();
-        $this->assertSame('Auswertungen', $group->getTranslation('label', 'de'), 'Text der Kennung aus lang/.');
-        $this->assertSame(['Einnahmen je Kurs'], Menu::query()->where('parent_id', $group->id)->get()->map(fn (Menu $m): string => $m->getTranslation('label', 'de'))->all());
-
-        // Nicht möglich: erneut versuchen startet eine neue Arbeit, danach gelingt sie.
-        app(DraftReports::class)->retry($this->admin, $draft, 1);
-        $retry = app(WorkService::class)->start(AppDesignerReportsWork::KEY, ['draft_id' => $draft->id], $this->admin, $draft->app_id);
-        $this->fake->push($this->report('Anmeldungen je Kurs', 'kurse_anmeldungen', ['kurse_anmeldungen.kurs_id'], [['count', null]], 'table'));
-        $this->assertSame(WorkItem::DONE, $runner->advance($retry, 30)->status);
-        $this->assertSame([DraftReports::CREATED, DraftReports::CREATED], array_column($draft->refresh()->reports, 'status'));
-        $this->assertSame(2, Report::query()->where('app_id', $draft->app_id)->count());
     }
 
     /** Vorschlag nur in der Sprache der Person (wie im Gespräch): alle anderen Sprachen leer. */
@@ -303,7 +240,7 @@ class AppDesignerTest extends DynamicDataTestCase
         $this->assertGreaterThan(1, count($this->fake->requests), 'Mehrere Teile.');
         $this->assertNull($translated['warning']);
 
-        $app = App::query()->findOrFail($this->installDraft($this->german($this->courses()), $translated['definition'])->app_id);
+        $app = $this->installDraft($this->german($this->courses()), $translated['definition']);
         $courses = CustomTable::query()->where('name', 'kurse_kurse')->sole();
         $this->assertSame(['Kurse', 'EN Kurse', 'IT Kurse'], [$courses->getTranslation('label', 'de'), $courses->getTranslation('label', 'en'), $courses->getTranslation('label', 'it')]);
         $this->assertSame('FR Titel', $courses->fields()->where('name', 'titel')->sole()->getTranslation('label', 'fr'));
@@ -340,9 +277,9 @@ class AppDesignerTest extends DynamicDataTestCase
                 return ['id' => $id, 'de' => $entry['text'], 'en' => $en, 'fr' => 'FR '.$entry['text'], 'it' => 'IT '.$entry['text']];
             }, array_keys($texts), $texts)];
         });
-        $translated = app(DraftTranslator::class)->translate($this->admin, app(DraftCompiler::class)->compile($proposal)['definition'], array_column(DraftReports::fromProposal($proposal), 'title'));
+        $translated = app(DraftTranslator::class)->translate($this->admin, app(DraftCompiler::class)->compile($proposal)['definition'], ['Einnahmen je Kurs']);
         $this->assertNull($translated['warning']);
-        $draft = $this->installDraft($proposal, $translated['definition'], $translated['report_labels']);
+        $app = $this->installDraft($proposal, $translated['definition']);
 
         $sent = (string) end($this->fake->requests[0]['messages'])['content'];
         $this->assertStringContainsString('{"kind":"table","text":"Kurse"}', $sent);
@@ -350,15 +287,10 @@ class AppDesignerTest extends DynamicDataTestCase
         $this->assertStringContainsString('{"kind":"report","text":"Einnahmen je Kurs"}', $sent, 'Titel der Auswertungen in derselben Anfrage.');
         $this->assertCount(1, $this->fake->requests, 'Kein eigener Aufruf für die Auswertungen.');
 
-        $appId = (int) $draft->app_id;
+        $appId = (int) $app->id;
         $this->assertSame('EN Kurse', CustomTable::query()->where('name', 'kurse_kurse')->sole()->getTranslation('label', 'en'));
         $this->assertSame('EN Bereich Kurse', Menu::query()->where('app_id', $appId)->whereNull('parent_id')->where('label->de', 'Kurse')->sole()->getTranslation('label', 'en'));
-
-        // Die Auswertung entsteht nach dem Installieren; ihr Menüeintrag trägt die Übersetzungen.
-        $this->fake->push($this->report('Einnahmen je Kurs', 'kurse_anmeldungen', ['kurse_anmeldungen.kurs_id'], [['sum', 'kurse_anmeldungen.betrag']]));
-        app(DraftReports::class)->next($this->admin, $draft->refresh());
-        $entry = Menu::query()->where('app_id', $appId)->where('route', ReportResource::VIEW_ROUTE)->sole();
-        $this->assertSame(['Einnahmen je Kurs', 'EN Einnahmen je Kurs', 'FR Einnahmen je Kurs', 'IT Einnahmen je Kurs'], array_map(fn (string $l): string => $entry->getTranslation('label', $l), ['de', 'en', 'fr', 'it']));
+        $this->assertSame(['de' => 'Einnahmen je Kurs', 'en' => 'EN Einnahmen je Kurs', 'fr' => 'FR Einnahmen je Kurs', 'it' => 'IT Einnahmen je Kurs'], $translated['report_labels']['Einnahmen je Kurs']);
     }
 
     public function test_translation_failure_leaves_the_definition_untranslated_with_a_warning(): void
@@ -366,7 +298,7 @@ class AppDesignerTest extends DynamicDataTestCase
         // Zweimal unvollständig: kein weiterer Versuch, die Definition kommt unübersetzt zurück.
         $this->fake->push(['translations' => []])->push(['translations' => []]);
         $translated = app(DraftTranslator::class)->translate($this->admin, app(DraftCompiler::class)->compile($this->german($this->courses()))['definition']);
-        $app = App::query()->findOrFail($this->installDraft($this->german($this->courses()), $translated['definition'])->app_id);
+        $app = $this->installDraft($this->german($this->courses()), $translated['definition']);
 
         $this->assertStringStartsWith('Die Bezeichnungen konnten nicht übersetzt werden', (string) $translated['warning']);
         $this->assertTrue($app->is_active);

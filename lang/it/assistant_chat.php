@@ -33,6 +33,10 @@ return [
         'model_field' => 'Campo impostato',
         'model_check' => 'Modello di dati verificato',
         'propose_model' => 'Modello di dati proposto',
+        'report_draft' => 'Report costruito',
+        'report_remove' => 'Report rimosso',
+        'design_check' => 'Bozza verificata',
+        'propose_design' => 'Proposta fatta',
     ],
     'work' => [
         'answer' => 'Risposta scritta',

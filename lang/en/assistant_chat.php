@@ -33,6 +33,10 @@ return [
         'model_field' => 'Field set',
         'model_check' => 'Data model checked',
         'propose_model' => 'Data model proposed',
+        'report_draft' => 'Report built',
+        'report_remove' => 'Report removed',
+        'design_check' => 'Draft checked',
+        'propose_design' => 'Proposal made',
     ],
     'work' => [
         'answer' => 'Answer written',

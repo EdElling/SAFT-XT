@@ -11,6 +11,24 @@ return [
     'unavailable' => 'L’assistente non è disponibile (IA non configurata o disattivata). Il concetto funzionale e la bozza restano visibili.',
     'migrated' => 'Questa bozza proviene da «Progettare con l’IA». Tabelle e campi sono stati ripresi; gruppi di menu e report seguono nei passi successivi. Scriva cosa manca ancora o faccia verificare la proposta.',
     'migrated_work' => 'Interrotto: «Progettare con l’IA» è sostituito da «Progettare l’app».',
+    'applied' => 'Applicato: :what.',
+    'card' => 'Proposta per l’app',
+    'errors' => [
+        'empty' => 'La bozza è vuota.',
+        'not_allowed' => 'Questo passo non può farlo: :step',
+    ],
+    'reports' => [
+        'summary' => 'Tabella di base :table · :rows righe, :values valori, :filters filtri · :visual',
+        'migrated_work' => 'Interrotto: i report si creano ora nel passo «Report» di «Progettare l’app».',
+        'errors' => [
+            'empty' => 'Ancora nessun report nella bozza.',
+            'too_many' => 'Al massimo :max report per proposta.',
+            'no_menu' => 'L’app non ha un gruppo di menu per i suoi report.',
+            'title' => 'Titolo non valido: :title',
+            'name_taken' => 'Un report «:title» esiste già.',
+            'other_app' => '«:title» analizza una tabella di un’altra app.',
+        ],
+    ],
     'assistant' => [
         'title' => 'Assistente · Progettare',
         'intro_new' => 'Descriva l’app: a cosa serve, quali cose gestisce e come sono collegate. L’assistente costruisce il modello dati passo dopo passo; «Creare l’app» la crea.',
@@ -20,6 +38,9 @@ return [
         'placeholder_followup' => 'Domanda o modifica …',
         'privacy' => 'La sua descrizione, il concetto funzionale, la bozza e i nomi delle tabelle e dei campi dell’app vengono trasmessi a :provider – nessun record.',
         'working' => 'L’assistente lavora al modello dati …',
+        'intro_reports' => 'Descriva di quali report ha bisogno l’app, o chieda che cosa prevede il concetto funzionale. L’assistente fa costruire ogni report dall’assistente dei report; i nuovi report sono condivisi e compaiono nel sottomenu «Report».',
+        'placeholder_reports' => 'p. es. iscrizioni per corso e mese come barre …',
+        'working_reports' => 'L’assistente sta costruendo i report …',
     ],
     'drafts' => [
         'title' => 'Bozze',
@@ -32,6 +53,7 @@ return [
     'lines' => [
         'tables' => '{1} :count tabella|[2,*] :count tabelle',
         'fields' => '{1} :count campo|[2,*] :count campi',
+        'reports' => '{1} :count report|[2,*] :count report',
     ],
     'concept' => [
         'title' => 'Concetto funzionale',
@@ -59,6 +81,9 @@ return [
         'failed' => 'Impossibile applicare',
         'creating' => 'Creazione dell’app …',
         'extending' => 'Applicazione delle aggiunte …',
+        'reports' => 'Creare i report',
+        'reports_help' => 'I report vengono creati come condivisi, con voci nel sottomenu «Report» dell’app (prima viene fatto un backup). I report esistenti restano invariati.',
+        'applying' => 'La proposta viene applicata …',
     ],
     'steps' => [
         'heading' => 'Passi',
@@ -72,6 +97,8 @@ return [
         'state_proposed' => 'proposta pronta',
         'state_done' => 'creato',
         'state_later' => 'segue',
+        'actions' => 'Azioni',
+        'state_after_create' => 'dopo la creazione',
     ],
     'preview' => [
         'empty_new' => 'Ancora nessuna bozza. Descriva l’app nell’assistente.',
@@ -82,5 +109,7 @@ return [
         'plan' => 'Passi previsti',
         'new_table' => 'nuova tabella',
         'new_fields' => 'nuovi campi',
+        'empty_reports' => 'Ancora nessun report nella bozza. Descriva nell’assistente che cosa vuole analizzare.',
+        'pending_reports' => 'La proposta è verificata e pronta: «Creare i report».',
     ],
 ];

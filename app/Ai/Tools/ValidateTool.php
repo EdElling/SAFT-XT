@@ -68,7 +68,8 @@ final readonly class ValidateTool implements AgentTool
     public function available(AgentContext $context): bool
     {
         // Im Schritt Datenmodell prüft model_check Formeln gegen den Entwurf, nicht gegen gespeicherte Tabellen.
-        return ! $context->isAppModel();
+        // Die Schritte nach dem Datenmodell prüfen mit eigenen Werkzeugen (B-051 P6b.1b).
+        return ! $context->isAppModel() && $context->designStep() === null;
     }
 
     public function run(array $input, AgentContext $context): ToolOutcome

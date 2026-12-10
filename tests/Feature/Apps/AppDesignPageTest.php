@@ -6,8 +6,10 @@ namespace Tests\Feature\Apps;
 
 use App\Ai\Agent\AgentClient;
 use App\Ai\Agent\AgentContext;
+use App\Ai\Agent\DesignStepProfile;
 use App\Ai\FormAssistant\AppModelAssistant;
 use App\Ai\Proposals\AppModelProposal;
+use App\Ai\Proposals\AppPartProposal;
 use App\Filament\Pages\AppDesignPage;
 use App\Filament\Resources\Apps\Pages\ListApps;
 use App\Models\App;
@@ -20,7 +22,7 @@ use App\Reports\Assistant\AssistantClient;
 use App\Settings\AppSettings;
 use App\Work\WorkRunner;
 use Filament\Actions\Testing\TestAction;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\Fakes\FakeAgentClient;
 use Tests\Fakes\FakeAssistantClient;
@@ -66,7 +68,8 @@ class AppDesignPageTest extends DynamicDataTestCase
         $page = Livewire::test(AppDesignPage::class)
             ->assertSee('Neue App gestalten')
             ->assertSeeHtml('data-design-no-preview')
-            ->assertSeeHtml('data-design-step="reports" data-state="later"')
+            ->assertSeeHtml('data-design-step="reports" data-state="after_create"')
+            ->assertSeeHtml('data-design-step="roles" data-state="later"')
             ->assertActionHidden('applyModel')
             ->set('assistantPrompt', 'Eine App für unseren Verein')
             ->call('askAssistant')
@@ -154,26 +157,41 @@ class AppDesignPageTest extends DynamicDataTestCase
         $this->get(AppDesignPage::getUrl(['app' => $app->id]))->assertForbidden();
     }
 
-    public function test_open_drafts_of_the_old_designer_become_sessions(): void
+    public function test_the_reports_step_is_chosen_on_the_page_of_an_existing_app_b051_p6b1b(): void
     {
-        $proposal = ['app' => ['name' => ['de' => 'Kurse'], 'prefix' => 'kurse'], 'tables' => [['name' => 'kurse_kurse', 'fields' => [['name' => 'titel', 'type' => 'string']]]], 'menus' => [], 'reports' => []];
-        DB::table('app_drafts')->insert([
-            ['user_id' => $this->admin->id, 'title' => 'Kurse', 'proposal' => json_encode($proposal), 'status' => 'draft', 'created_at' => now(), 'updated_at' => now()],
-            ['user_id' => $this->admin->id, 'title' => 'Leer', 'proposal' => null, 'status' => 'draft', 'created_at' => now(), 'updated_at' => now()],
-            ['user_id' => $this->admin->id, 'title' => 'Erzeugt', 'proposal' => json_encode($proposal), 'status' => 'created', 'created_at' => now(), 'updated_at' => now()],
+        $app = App::query()->findOrFail($this->projects()->app_id);
+        $session = AssistantSession::query()->create([
+            'user_id' => $this->admin->id, 'app_id' => $app->id, 'mode' => 'design', 'title' => 'Auswertungen', 'language' => 'de',
+            'context' => ['assistant' => DesignStepProfile::ASSISTANT, 'step' => 'reports', 'subject' => (string) $app->id],
         ]);
-        $work = WorkItem::query()->create(['type' => 'app_designer_turn', 'status' => WorkItem::QUEUED, 'user_id' => $this->admin->id, 'parameters' => []]);
+        AppPartProposal::store($session, [['title' => 'Projekte je Status', 'description' => 'Anzahl je Status', 'summary' => 'Grundtabelle projekte']]);
 
-        (require database_path('migrations/0001_01_01_000140_convert_app_drafts_to_assistant_sessions.php'))->up();
+        Livewire::test(AppDesignPage::class, ['app' => $app->id])
+            ->assertSeeHtml('data-design-step="reports" data-state="draft"')
+            ->assertSeeHtml('data-design-step="actions" data-state="later"')
+            ->call('openStep', 'reports')
+            ->assertSet('step', 'reports')
+            ->assertSet('assistantSessionId', $session->id)
+            ->assertSeeHtml('data-design-step-heading')
+            ->assertSeeHtml('data-design-item="Projekte je Status"')
+            ->assertSee('Anzahl je Status')
+            ->assertActionHidden('applyModel')
+            ->call('openStep', 'datamodel')
+            ->assertSet('step', 'datamodel')
+            ->assertDontSeeHtml('data-design-step-heading');
 
-        $session = AssistantSession::query()->sole();
-        $this->assertSame(['design', 'app_model', 'Kurse'], [$session->mode, $session->context['assistant'], $session->title]);
-        $this->assertSame(['kurse_kurse'], array_column(AppModelProposal::draft($session)['tables'], 'name'));
-        $this->assertSame(1, $session->assistant_messages()->count());
-        $this->assertSame(['Erzeugt'], DB::table('app_drafts')->pluck('title')->all(), 'Erzeugte Entwürfe bleiben für ihre Auswertungen.');
-        $this->assertSame(WorkItem::FAILED, $work->refresh()->status);
+        // Ohne App gibt es nur das Datenmodell.
+        Livewire::withQueryParams(['step' => 'reports'])->test(AppDesignPage::class)->assertSet('step', 'datamodel');
+    }
 
-        Livewire::test(AppDesignPage::class)->assertSeeHtml('data-design-draft="'.$session->id.'"')->assertSee('kurse_kurse');
+    public function test_the_old_report_work_ends_and_app_drafts_are_gone_b051_p6b1b(): void
+    {
+        $work = WorkItem::query()->create(['type' => 'app_designer_reports', 'status' => WorkItem::QUEUED, 'user_id' => $this->admin->id, 'parameters' => []]);
+
+        (require database_path('migrations/0001_01_01_000141_drop_app_drafts_table.php'))->up();
+
+        $this->assertFalse(Schema::hasTable('app_drafts'));
+        $this->assertSame([WorkItem::FAILED, __('app_design.reports.migrated_work')], [$work->refresh()->status, $work->message]);
     }
 
     private function drive(WorkItem $item): WorkItem

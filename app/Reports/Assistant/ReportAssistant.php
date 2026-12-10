@@ -59,6 +59,14 @@ final class ReportAssistant
         user's name; it can be a row, a column or counted (count, count_distinct), never
         summed, never the sort of a plain list. You do not know the users: never filter a person field by eq, neq or in.
 
+        Direction: a path only goes from a record to the ONE record it points to (relation field or link), never from a
+        record to the many records pointing to it. `children` of a table lists the tables pointing to it (`table`) and
+        the relation field there (`via`). Fields of a child table cannot be a column of a report on the parent table
+        (e.g. the departments of a project when the base is projects): use the child table as the base instead – one row
+        per child, with the parent's fields through `via` – or count the children with the child as base and the parent
+        as row. Values of several children in one cell (a list) are not possible; say so in "question" and offer the
+        child table as base. Never call this a missing link.
+
         Field references (`ref`) have the form `<path>:<field id>`. The path lists the relation field ids and link ids,
         separated by `/`, that lead from the base table to the table holding the field; it is empty for fields of the
         base table. Examples: `:31` (field 31 of the base table), `12:40` (field 40 of the table reached through

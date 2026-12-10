@@ -1,5 +1,6 @@
-{{-- App gestalten (B-051 P6b.1a, APPS.md §7.1): Schritte | Fachkonzept und Entwürfe | Vorschau; das Gespräch im
-     Andockfenster (Nr. 67). Das Anwenden ist Arbeit; die Seite fragt alle 2 s nach, solange sie läuft. --}}
+{{-- App gestalten (B-051 P6b.1a/P6b.1b, APPS.md §7.1, Nr. 70/71): Schritte | Fachkonzept und Entwürfe | Vorschau
+     des gezeigten Schritts; das Gespräch im Andockfenster (Nr. 67). Das Anwenden ist Arbeit; die Seite fragt alle 2 s
+     nach, solange sie läuft. --}}
 <x-filament-panels::page>
     <style>
         .saft-design { display: grid; grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
@@ -9,7 +10,14 @@
         .dark .saft-design .card { border-color: var(--gray-700); }
         .saft-design .steps { list-style: none; display: flex; flex-direction: column; gap: .3rem; }
         .saft-design .steps li { display: flex; align-items: center; gap: .5rem; }
-        .saft-design .steps li.later { color: var(--gray-400); }
+        .saft-design .steps li.later, .saft-design .steps li.after_create { color: var(--gray-400); }
+        .saft-design .steps button { text-align: start; }
+        .saft-design .steps button:hover { text-decoration: underline; }
+        .saft-design .steps .current { font-weight: 600; color: var(--primary-600); }
+        .dark .saft-design .steps .current { color: var(--primary-400); }
+        .saft-design .items { display: flex; flex-direction: column; gap: .5rem; }
+        .saft-design .items .item { border: 1px solid var(--gray-200); border-radius: .5rem; padding: .5rem .75rem; }
+        .dark .saft-design .items .item { border-color: var(--gray-700); }
         .saft-design .steps .badge { font-size: .7rem; padding: .05rem .4rem; border-radius: 999px; background: var(--gray-100); color: var(--gray-600); }
         .dark .saft-design .steps .badge { background: var(--gray-800); color: var(--gray-300); }
         .saft-design .steps .active { font-weight: 600; }
@@ -34,10 +42,14 @@
             <section class="card" data-design-steps>
                 <strong>{{ __('app_design.steps.heading') }}</strong>
                 <ol class="steps">
-                    @foreach ($steps as $step)
-                        <li class="{{ $step['state'] === 'later' ? 'later' : '' }}" data-design-step="{{ $step['key'] }}" data-state="{{ $step['state'] }}">
-                            <span class="{{ $step['state'] !== 'later' ? 'active' : '' }}">{{ $loop->iteration }}. {{ $step['label'] }}</span>
-                            <span class="badge">{{ __('app_design.steps.state_'.$step['state']) }}</span>
+                    @foreach ($steps as $entry)
+                        <li class="{{ in_array($entry['state'], ['later', 'after_create'], true) ? $entry['state'] : '' }}" data-design-step="{{ $entry['key'] }}" data-state="{{ $entry['state'] }}" @if ($entry['current']) data-current @endif>
+                            @if (in_array($entry['state'], ['later', 'after_create'], true))
+                                <span>{{ $loop->iteration }}. {{ $entry['label'] }}</span>
+                            @else
+                                <button type="button" wire:click="openStep('{{ $entry['key'] }}')" class="{{ $entry['current'] ? 'current' : 'active' }}" data-design-step-open="{{ $entry['key'] }}">{{ $loop->iteration }}. {{ $entry['label'] }}</button>
+                            @endif
+                            <span class="badge">{{ __('app_design.steps.state_'.$entry['state']) }}</span>
                         </li>
                     @endforeach
                 </ol>
@@ -87,7 +99,7 @@
         <section class="preview" data-design-preview>
             @if ($applyWorkId !== null)
                 <div data-design-applying>
-                    <p class="note" style="margin-bottom: .5rem">{{ __($record === null ? 'app_design.apply.creating' : 'app_design.apply.extending') }}</p>
+                    <p class="note" style="margin-bottom: .5rem">{{ __(match (true) { $step !== 'datamodel' => 'app_design.apply.applying', $record === null => 'app_design.apply.creating', default => 'app_design.apply.extending' }) }}</p>
                     @livewire(\App\Livewire\WorkProgress::class, ['workId' => $applyWorkId], key('design-apply-'.$applyWorkId))
                 </div>
             @endif
@@ -96,7 +108,44 @@
                 <p class="text-sm text-warning-700 dark:text-warning-400" data-design-unavailable>{{ __('app_design.unavailable') }}</p>
             @endif
 
-            @if ($model === [])
+            @if ($step !== 'datamodel')
+                <p class="text-base font-semibold" data-design-step-heading>{{ __('app_design.steps.'.$step) }}</p>
+                @if ($items === [])
+                    <p class="note" data-design-no-preview>{{ __('app_design.preview.empty_'.$step) }}</p>
+                @else
+                    @if ($pending)
+                        <p class="text-sm text-success-700 dark:text-success-400" data-design-pending>{{ __('app_design.preview.pending_'.$step) }}</p>
+                    @endif
+
+                    @if ($problems !== [])
+                        <div class="rounded-lg bg-danger-50 p-3 text-danger-700 dark:bg-danger-500/10 dark:text-danger-400" data-design-problems>
+                            <p class="font-semibold">{{ __('app_design.preview.problems') }}</p>
+                            <ul style="list-style: disc; padding-inline-start: 1.5rem;">@foreach ($problems as $problem)<li>{{ $problem }}</li>@endforeach</ul>
+                        </div>
+                    @endif
+
+                    <div class="items" data-design-items>
+                        @foreach ($items as $item)
+                            <div class="item" data-design-item="{{ $item['title'] }}">
+                                <strong>{{ $item['title'] }}</strong>
+                                @if (filled($item['description']))<p class="note">{{ $item['description'] }}</p>@endif
+                                @if (filled($item['summary']))<p class="note">{{ $item['summary'] }}</p>@endif
+                            </div>
+                        @endforeach
+                    </div>
+
+                    @if ($planSteps !== [])
+                        <div data-design-plan>
+                            <p class="font-semibold">{{ __('app_design.preview.plan') }}</p>
+                            <ul class="plan">
+                                @foreach ($planSteps as $planStep)
+                                    <li data-design-plan-step="{{ $planStep['kind'] }}:{{ $planStep['action'] }}"><span>{{ $planStep['action'] === 'create' ? '+' : '~' }}</span> {{ $planStep['label'] }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+                @endif
+            @elseif ($model === [])
                 <p class="note" data-design-no-preview>{{ __($record === null ? 'app_design.preview.empty_new' : 'app_design.preview.empty_extend') }}</p>
             @else
                 @if ($record === null && filled($model['app']['prefix'] ?? null))
@@ -121,8 +170,8 @@
                     <div data-design-plan>
                         <p class="font-semibold">{{ __('app_design.preview.plan') }}</p>
                         <ul class="plan">
-                            @foreach ($planSteps as $step)
-                                <li data-design-plan-step="{{ $step['kind'] }}:{{ $step['action'] }}"><span>{{ $step['action'] === 'create' ? '+' : '~' }}</span> {{ $step['label'] }}</li>
+                            @foreach ($planSteps as $planStep)
+                                <li data-design-plan-step="{{ $planStep['kind'] }}:{{ $planStep['action'] }}"><span>{{ $planStep['action'] === 'create' ? '+' : '~' }}</span> {{ $planStep['label'] }}</li>
                             @endforeach
                         </ul>
                     </div>

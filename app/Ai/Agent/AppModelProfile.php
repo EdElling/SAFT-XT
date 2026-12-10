@@ -9,7 +9,6 @@ use App\Ai\Proposals\AppModelProposal;
 use App\Apps\Concept\AppConcepts;
 use App\Commands\DataLevel;
 use App\DynamicData\Assistant\TableAssistant;
-use App\DynamicData\Schema\FieldType;
 use App\Models\App;
 use App\Models\CustomField;
 use App\Models\CustomTable;
@@ -66,12 +65,12 @@ final class AppModelProfile implements AgentProfile
                     ? ''
                     : 'what exists (that is done in the table designer). The person applies the additions on the page.',
                 'You never create, change or delete anything yourself, and you never see records or values.',
-                'You work only on the data model (tables and fields). Reports, roles, menus and document templates are later',
-                'steps of designing the app that are not available here yet. When the person asks for one of them, do not change',
-                'the draft for it and do not add fields "for" it on your own: say in one or two sentences that this step follows',
-                'later, that reports can be created now with the report assistant under "'.$reports.'" in the menu of the app,',
-                'and offer to add fields only if a report needs data the app does not have yet. Change the draft only when the',
-                'person then asks for it.',
+                'You work only on the data model (tables and fields). Reports, menus, roles and document templates are further',
+                'steps on the page "Design app"'.($app === null ? ' once the app is created' : ' ("'.$reports.'" and the others in the list of steps')
+                    .'). When the person asks for one of them, do not change the draft for it and do not add fields "for" it on',
+                'your own: say in one or two sentences which step does it, and offer to add fields only if it needs data the',
+                'app does not have yet. Change the draft only when the person then asks for it.',
+                DesignStepProfile::REPORT_DIRECTION,
                 '',
                 'Tools: '.($app === null ? '"model_app" sets name, description, prefix and icon of the app; ' : '"schema" shows the tables of the app; ')
                     .'"model_table" adds, replaces or removes one new table with its fields; "model_field" adds, replaces or',
@@ -145,31 +144,12 @@ final class AppModelProfile implements AgentProfile
                 $text .= "\nDescription: ".$description;
             }
 
-            $text .= "\n\nTables of the app now (JSON; binding where the business concept differs):\n".json_encode($this->tables($app), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $text .= "\n\nTables of the app now (JSON; binding where the business concept differs):\n".json_encode(DesignStepProfile::appTables($app), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         }
 
         // Fachkonzept: der App, bei einer neuen App das der Sitzung.
         $concept = app(AppConcepts::class)->knowledge($app, $app === null ? $context->session() : null);
 
         return $concept === null ? $text : $text."\n\n".$concept['text'];
-    }
-
-    /** @return list<array<string, mixed>> Tabellen der App: Name, Bezeichnung, Felder mit Typ, Verknüpfungsziel und Formel */
-    private function tables(App $app): array
-    {
-        $locale = app()->getLocale();
-
-        return CustomTable::query()->designer()->where('app_id', $app->id)->where('is_active', true)->with('fields')->orderBy('name')->get()
-            ->map(static fn (CustomTable $t): array => [
-                'name' => $t->name,
-                'label' => $t->getTranslation('label', $locale),
-                'fields' => $t->fields->where('is_active', true)->map(static fn (CustomField $f): array => array_filter([
-                    'name' => $f->name,
-                    'type' => $f->type->value,
-                    'label' => $f->getTranslation('label', $locale),
-                    'relation_table' => $f->type === FieldType::Relation ? ($f->optionsArray()['table'] ?? null) : null,
-                    'formula' => $f->type === FieldType::Computed ? ($f->optionsArray()['formula'] ?? null) : null,
-                ], static fn (mixed $v): bool => $v !== null && $v !== ''))->values()->all(),
-            ])->values()->all();
     }
 }

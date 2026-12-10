@@ -34,6 +34,10 @@ final class ToolRegistry
         Model\ModelFieldTool::class,
         Model\ModelCheckTool::class,
         Model\ProposeModelTool::class,
+        Design\ReportDraftTool::class,
+        Design\ReportRemoveTool::class,
+        Design\DesignCheckTool::class,
+        Design\ProposeDesignTool::class,
         AskUserTool::class,
     ];
 

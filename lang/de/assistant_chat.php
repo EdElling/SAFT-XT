@@ -33,6 +33,10 @@ return [
         'model_field' => 'Feld gesetzt',
         'model_check' => 'Datenmodell geprüft',
         'propose_model' => 'Datenmodell vorgeschlagen',
+        'report_draft' => 'Auswertung gebaut',
+        'report_remove' => 'Auswertung entfernt',
+        'design_check' => 'Entwurf geprüft',
+        'propose_design' => 'Vorschlag gemacht',
     ],
     'work' => [
         'answer' => 'Antwort erstellt',

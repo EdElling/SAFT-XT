@@ -11,6 +11,24 @@ return [
     'unavailable' => 'Der Assistent ist nicht verfügbar (KI nicht eingerichtet oder ausgeschaltet). Fachkonzept und Entwurf bleiben sichtbar.',
     'migrated' => 'Dieser Entwurf stammt aus „Mit KI entwerfen“. Tabellen und Felder sind übernommen; Menügruppen und Auswertungen folgen in späteren Schritten. Schreiben Sie, was noch fehlt, oder lassen Sie den Vorschlag prüfen.',
     'migrated_work' => 'Abgebrochen: „Mit KI entwerfen“ ist durch „App gestalten“ ersetzt.',
+    'applied' => 'Angewendet: :what.',
+    'card' => 'Vorschlag für die App',
+    'errors' => [
+        'empty' => 'Der Entwurf ist leer.',
+        'not_allowed' => 'Dieser Schritt darf das nicht: :step',
+    ],
+    'reports' => [
+        'summary' => 'Grundtabelle :table · :rows Zeilen, :values Werte, :filters Filter · :visual',
+        'migrated_work' => 'Abgebrochen: Auswertungen entstehen jetzt im Schritt „Auswertungen“ von „App gestalten“.',
+        'errors' => [
+            'empty' => 'Noch keine Auswertung im Entwurf.',
+            'too_many' => 'Höchstens :max Auswertungen je Vorschlag.',
+            'no_menu' => 'Die App hat keine Menügruppe für ihre Auswertungen.',
+            'title' => 'Ungültiger Titel: :title',
+            'name_taken' => 'Eine Auswertung „:title“ gibt es schon.',
+            'other_app' => '„:title“ wertet eine Tabelle einer anderen App aus.',
+        ],
+    ],
     'assistant' => [
         'title' => 'Assistent · Gestalten',
         'intro_new' => 'Beschreiben Sie die App: wofür sie da ist, welche Dinge sie verwaltet und wie diese zusammenhängen. Der Assistent baut das Datenmodell Schritt für Schritt; mit „App erzeugen“ entsteht die App.',
@@ -20,6 +38,9 @@ return [
         'placeholder_followup' => 'Nachfrage oder Änderung …',
         'privacy' => 'Ihre Beschreibung, das Fachkonzept, der Entwurf und die Namen der Tabellen und Felder der App werden an :provider übermittelt – keine Datensätze.',
         'working' => 'Der Assistent arbeitet am Datenmodell …',
+        'intro_reports' => 'Beschreiben Sie, welche Auswertungen die App braucht, oder fragen Sie, was das Fachkonzept vorsieht. Der Assistent lässt jede Auswertung vom Auswertungs-Assistenten bauen; neue Auswertungen sind geteilt und stehen im Untermenü „Auswertungen“.',
+        'placeholder_reports' => 'z. B. Anmeldungen je Kurs und Monat als Balken …',
+        'working_reports' => 'Der Assistent baut die Auswertungen …',
     ],
     'drafts' => [
         'title' => 'Entwürfe',
@@ -32,6 +53,7 @@ return [
     'lines' => [
         'tables' => '{1} :count Tabelle|[2,*] :count Tabellen',
         'fields' => '{1} :count Feld|[2,*] :count Felder',
+        'reports' => '{1} :count Auswertung|[2,*] :count Auswertungen',
     ],
     'concept' => [
         'title' => 'Fachkonzept',
@@ -59,6 +81,9 @@ return [
         'failed' => 'Anwenden nicht möglich',
         'creating' => 'Die App wird erzeugt …',
         'extending' => 'Die Ergänzungen werden angewendet …',
+        'reports' => 'Auswertungen anlegen',
+        'reports_help' => 'Die Auswertungen werden geteilt angelegt, mit Einträgen im Untermenü „Auswertungen“ der App (vorher wird gesichert). Vorhandene Auswertungen bleiben unverändert.',
+        'applying' => 'Der Vorschlag wird angewendet …',
     ],
     'steps' => [
         'heading' => 'Schritte',
@@ -72,6 +97,8 @@ return [
         'state_proposed' => 'Vorschlag bereit',
         'state_done' => 'angelegt',
         'state_later' => 'folgt',
+        'actions' => 'Aktionen',
+        'state_after_create' => 'nach dem Erzeugen',
     ],
     'preview' => [
         'empty_new' => 'Noch kein Entwurf. Beschreiben Sie die App im Assistenten.',
@@ -82,5 +109,7 @@ return [
         'plan' => 'Geplante Schritte',
         'new_table' => 'neue Tabelle',
         'new_fields' => 'neue Felder',
+        'empty_reports' => 'Noch keine Auswertungen im Entwurf. Beschreiben Sie im Assistenten, was Sie auswerten möchten.',
+        'pending_reports' => 'Der Vorschlag ist geprüft und bereit: „Auswertungen anlegen“.',
     ],
 ];

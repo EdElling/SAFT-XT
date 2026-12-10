@@ -11,6 +11,24 @@ return [
     'unavailable' => 'The assistant is not available (AI not set up or switched off). Business concept and draft stay visible.',
     'migrated' => 'This draft comes from “Design with AI”. Tables and fields were taken over; menu groups and reports follow in later steps. Write what is still missing, or have the proposal checked.',
     'migrated_work' => 'Cancelled: “Design with AI” has been replaced by “Design app”.',
+    'applied' => 'Applied: :what.',
+    'card' => 'Proposal for the app',
+    'errors' => [
+        'empty' => 'The draft is empty.',
+        'not_allowed' => 'This step may not do that: :step',
+    ],
+    'reports' => [
+        'summary' => 'Base table :table · :rows rows, :values values, :filters filters · :visual',
+        'migrated_work' => 'Cancelled: reports are now created in the step “Reports” of “Design app”.',
+        'errors' => [
+            'empty' => 'No report in the draft yet.',
+            'too_many' => 'At most :max reports per proposal.',
+            'no_menu' => 'The app has no menu group for its reports.',
+            'title' => 'Invalid title: :title',
+            'name_taken' => 'A report “:title” already exists.',
+            'other_app' => '“:title” evaluates a table of another app.',
+        ],
+    ],
     'assistant' => [
         'title' => 'Assistant · Design',
         'intro_new' => 'Describe the app: what it is for, which things it manages and how they relate. The assistant builds the data model step by step; “Create app” creates it.',
@@ -20,6 +38,9 @@ return [
         'placeholder_followup' => 'Follow-up or change …',
         'privacy' => 'Your description, the business concept, the draft and the names of the tables and fields of the app are sent to :provider – no records.',
         'working' => 'The assistant is working on the data model …',
+        'intro_reports' => 'Describe which reports the app needs, or ask what the business concept provides for. The assistant has each report built by the report assistant; new reports are shared and appear in the submenu “Reports”.',
+        'placeholder_reports' => 'e.g. registrations per course and month as a bar chart …',
+        'working_reports' => 'The assistant is building the reports …',
     ],
     'drafts' => [
         'title' => 'Drafts',
@@ -32,6 +53,7 @@ return [
     'lines' => [
         'tables' => '{1} :count table|[2,*] :count tables',
         'fields' => '{1} :count field|[2,*] :count fields',
+        'reports' => '{1} :count report|[2,*] :count reports',
     ],
     'concept' => [
         'title' => 'Business concept',
@@ -59,6 +81,9 @@ return [
         'failed' => 'Could not apply',
         'creating' => 'Creating the app …',
         'extending' => 'Applying the additions …',
+        'reports' => 'Create reports',
+        'reports_help' => 'The reports are created as shared reports, with entries in the submenu “Reports” of the app (a backup is made first). Existing reports stay unchanged.',
+        'applying' => 'The proposal is being applied …',
     ],
     'steps' => [
         'heading' => 'Steps',
@@ -72,6 +97,8 @@ return [
         'state_proposed' => 'proposal ready',
         'state_done' => 'created',
         'state_later' => 'to follow',
+        'actions' => 'Actions',
+        'state_after_create' => 'after creating',
     ],
     'preview' => [
         'empty_new' => 'No draft yet. Describe the app in the assistant.',
@@ -82,5 +109,7 @@ return [
         'plan' => 'Planned steps',
         'new_table' => 'new table',
         'new_fields' => 'new fields',
+        'empty_reports' => 'No reports in the draft yet. Describe in the assistant what you want to evaluate.',
+        'pending_reports' => 'The proposal is checked and ready: “Create reports”.',
     ],
 ];

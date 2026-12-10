@@ -292,7 +292,8 @@ final class FieldCatalog
     /**
      * Datenmodell für den KI-Assistenten: alle Tabellen, die die Person auswerten kann (Leserecht; angebundene nur mit
      * Datenstand), mit ihren aktiven Feldern, Verknüpfungsfeldern und Tabellenverknüpfungen. Nur Struktur, keine
-     * Datensätze; Auswahlwerte nur mit $withChoices.
+     * Datensätze; Auswahlwerte nur mit $withChoices. Dazu je Tabelle ihre Kind-Tabellen (`children`, B-051 P6b.1b): Ein
+     * Pfad führt nur zum übergeordneten Datensatz; für Felder eines Kinds ist das Kind die Grundtabelle.
      *
      * @return list<array<string, mixed>>
      */
@@ -324,7 +325,20 @@ final class FieldCatalog
 
         $all = $tables->union($interfaces);
 
-        return $all->sortBy(fn (CustomTable $t): string => mb_strtolower((string) $t->label))->map(function (CustomTable $table) use ($tables, $all, $withChoices, $locale): array {
+        // Kind-Tabellen: Tabellen dieser App, deren Verknüpfungsfeld auf die Tabelle zeigt (Tabelle => [Kind, Feld]).
+        $children = [];
+
+        foreach ($tables as $child) {
+            foreach ($child->fields as $field) {
+                $parent = $field->is_active && $field->type === FieldType::Relation ? $this->tables()->firstWhere('name', (string) ($field->optionsArray()['table'] ?? '')) : null;
+
+                if ($parent !== null && $tables->has($parent->id) && $parent->id !== $child->id) {
+                    $children[$parent->id][] = ['table' => $child->id, 'via' => $field->id];
+                }
+            }
+        }
+
+        return $all->sortBy(fn (CustomTable $t): string => mb_strtolower((string) $t->label))->map(function (CustomTable $table) use ($tables, $all, $children, $withChoices, $locale): array {
             $fields = [];
             $interface = ! $tables->has($table->id);
 
@@ -390,6 +404,7 @@ final class FieldCatalog
                 'description' => filled($table->description) ? (string) $table->description : null,
                 'fields' => $fields,
                 'links' => $links === [] ? null : $links,
+                'children' => $children[$table->id] ?? null,
                 // Nur über eine Verknüpfung erreichbar, keine Grundtabelle; nur diese Felder, nicht weiter.
                 'interface' => $interface ? true : null,
             ], static fn (mixed $v): bool => $v !== null);
