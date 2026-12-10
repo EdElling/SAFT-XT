@@ -1,0 +1,256 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Browser;
+
+use App\Ai\Agent\AgentContext;
+use App\Ai\Agent\AgentMessage;
+use App\Ai\FormAssistant\AppModelAssistant;
+use App\Ai\Proposals\AppModelProposal;
+use App\Apps\Concept\AppConcepts;
+use App\Models\App;
+use App\Models\AppConcept;
+use App\Models\AssistantMessage;
+use App\Models\AssistantSession;
+use App\Models\CustomField;
+use App\Models\CustomTable;
+use App\Models\User;
+use App\Services\DynamicSchemaService;
+use App\Settings\AppSettings;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use Laravel\Dusk\Browser;
+use Tests\DuskTestCase;
+
+/**
+ * App gestalten (Bereich FAP, B-051 P6b.1a). Die KI-Antwort lässt sich im Dusk-Server nicht fälschen: Gespräch und
+ * Vorschlag entstehen als KI-Attrappe aus gespeicherten Nachrichten und einem eingefrorenen Entwurf, wie ihn
+ * `propose_model` hinterlässt. Alle Bezeichnungen sind in den vier Sprachen gesetzt, damit das Anwenden nichts zu
+ * übersetzen hat und keine Anfrage an den Anbieter geht. Das Gespräch mit dem Modell prüfen die Feature-Tests.
+ */
+class AppDesignTest extends DuskTestCase
+{
+    private const string ADMIN = 'admin@example.com';
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Eingerichtet heisst nur „Anbieter gewählt“; ohne Frage geht keine Anfrage hinaus.
+        $settings = app(AppSettings::class);
+        $settings->ai_provider = 'anthropic';
+        $settings->ai_assistant_enabled = true;
+        $settings->save();
+
+        $this->admin = $this->superAdmin(self::ADMIN);
+    }
+
+    /** FAP-19: Neue App: Vorschau des Vorschlags, „App erzeugen“, danach auf der Seite der neuen App. */
+    public function test_a_proposed_new_app_is_previewed_and_created(): void
+    {
+        $session = $this->proposedSession(null, 'Kursverwaltung mit Anmeldungen', [
+            'app' => ['name' => self::label('Kurse'), 'description' => self::label('Kurse und Anmeldungen'), 'prefix' => 'kurse', 'icon' => 'academic-cap'],
+            'tables' => [
+                ['name' => 'kurse_kurse', 'label' => self::label('Kurse'), 'icon' => 'academic-cap', 'fields' => [
+                    ['name' => 'titel', 'label' => self::label('Titel'), 'type' => 'string', 'required' => true],
+                    ['name' => 'summe', 'label' => self::label('Summe'), 'type' => 'computed', 'formula' => 'sum(kurse_anmeldungen.betrag)', 'precision' => 12, 'scale' => 2],
+                ]],
+                ['name' => 'kurse_anmeldungen', 'label' => self::label('Anmeldungen'), 'icon' => 'users', 'fields' => [
+                    ['name' => 'kurs_id', 'label' => self::label('Kurs'), 'type' => 'relation', 'relation_table' => 'kurse_kurse', 'relation_display' => ['titel'], 'required' => true],
+                    ['name' => 'betrag', 'label' => self::label('Betrag'), 'type' => 'decimal', 'precision' => 10, 'scale' => 2],
+                ]],
+            ],
+        ], 'Die App „Kurse“ hat zwei Tabellen. Mit „App erzeugen“ auf der Seite entsteht sie.');
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)->script('localStorage.clear()');
+            $browser->visit('/admin/apps')->waitForText('Neue App gestalten', 15)
+                ->clickLink('Neue App gestalten')
+                ->waitFor('[data-app-design="new"]', 15)
+                ->assertSee('Neue App gestalten')
+                ->assertAttribute('[data-design-step="datamodel"]', 'data-state', 'proposed')
+                ->assertAttribute('[data-design-step="reports"]', 'data-state', 'later')
+                ->assertSeeIn('[data-design-drafts]', 'Kursverwaltung mit Anmeldungen')
+                ->assertSeeIn('[data-design-app-name]', 'Kurse')
+                ->assertSeeIn('[data-design-app-name]', 'kurse')
+                ->assertPresent('[data-design-pending]')
+                ->assertSeeIn('[data-design-table="kurse_kurse"]', 'sum(kurse_anmeldungen.betrag)')
+                ->waitFor('[data-design-preview] .saft-data-model svg', 20)
+                // Das Gespräch im Andockfenster: Antwort mit den Zeilen von SAFT und dem Knopf wie auf der Seite.
+                ->waitFor('[data-assistant-dock-panel]', 10)
+                ->assertSeeIn('[data-assistant-dock-panel]', 'Mit „App erzeugen“ auf der Seite entsteht sie.')
+                ->assertSeeIn('[data-assistant-dock-lines]', '2 Tabellen, 4 Felder')
+                ->assertSeeIn('[data-assistant-apply]', 'App erzeugen');
+
+            $this->clickVisibleButton($browser, 'App erzeugen');
+            $browser->waitFor('.fi-modal-window input[id$="prefix"]', 15)
+                ->assertInputValue('.fi-modal-window input[id$="prefix"]', 'kurse');
+            $browser->within('.fi-modal-window', fn (Browser $modal) => $modal->press('App erzeugen'));
+            $browser->waitForText('App „Kurse“ erzeugt.', 60)
+                ->waitFor('[data-app-design]:not([data-app-design="new"])', 30)
+                ->assertSee('App gestalten: Kurse')
+                ->assertAttribute('[data-design-step="datamodel"]', 'data-state', 'done');
+        });
+
+        $app = App::query()->where('prefix', 'like', 'kurse%')->sole();
+        $this->assertTrue($app->is_active);
+        $this->assertSame(['kurse_anmeldungen', 'kurse_kurse'], CustomTable::query()->where('app_id', $app->id)->orderBy('name')->pluck('name')->all());
+        $this->assertSame($app->id, AppModelProposal::meta($session->refresh(), 'created_app_id'));
+    }
+
+    /** FAP-30: Fachkonzept einer neuen App aus einer Datei, danach als Text ersetzt: zwei Fassungen. */
+    public function test_a_business_concept_is_uploaded_and_replaced(): void
+    {
+        $path = storage_path('framework/testing/verein-konzept.md');
+        File::ensureDirectoryExists(dirname($path));
+        File::put($path, "# Vereinsverwaltung\n\nDer Verein verwaltet **Mitglieder** und ihre Beiträge.\n");
+
+        $this->browse(function (Browser $browser) use ($path): void {
+            $this->login($browser, self::ADMIN)->script('localStorage.clear()');
+            $browser->visit('/admin/app-design')
+                ->waitFor('[data-app-design="new"]', 15)
+                ->assertPresent('[data-design-concept-empty]')
+                ->assertSeeIn('[data-design-drafts]', 'Noch keine Entwürfe.');
+
+            $this->clickVisibleButton($browser, 'Fachkonzept hinterlegen');
+            $browser->waitFor('.fi-modal-window .filepond--root', 15)
+                ->attach('.fi-modal-window .filepond--root input[type="file"]', $path)
+                // Die Datei füllt das Textfeld; gespeichert wird der Text.
+                ->waitUntil("[...document.querySelectorAll('.fi-modal-window textarea')].some(t => t.value.includes('Mitglieder'))", 30)
+                ->waitUntil("document.querySelectorAll('.filepond--item[data-filepond-item-state=\"idle\"], .filepond--item[data-filepond-item-state=\"processing-complete\"]').length >= 1", 30);
+            $this->saveConcept($browser);
+            $browser->waitForText('Fachkonzept gespeichert.', 15)
+                ->waitFor('[data-design-concept-version="1"]', 15)
+                ->assertSeeIn('[data-design-concept-version="1"]', 'verein-konzept.md')
+                ->assertSeeIn('[data-design-concept]', 'Vereinsverwaltung')
+                // Das Konzept einer neuen App beginnt einen Entwurf.
+                ->assertPresent('[data-design-drafts] [data-design-draft]');
+
+            $this->clickVisibleButton($browser, 'Fachkonzept ersetzen');
+            // Das Textfeld ist mit der geltenden Fassung vorbelegt; ersetzt wird es durch einen anderen Text.
+            $visible = "[...document.querySelectorAll('.fi-modal-window textarea')].filter(t => t.offsetParent !== null).pop()";
+            $browser->waitUntil("({$visible})?.value.includes('Vereinsverwaltung')", 15)
+                ->script("const t = {$visible}; t.value = 'Mitglieder, Beiträge und Anlässe.'; t.dispatchEvent(new Event('input', {bubbles: true}));");
+            $this->saveConcept($browser);
+            $browser->waitFor('[data-design-concept-version="2"]', 15)
+                ->assertSeeIn('[data-design-concept]', 'Anlässe')
+                ->assertSeeIn('[data-design-concept-versions]', '2 Fassungen');
+        });
+
+        $concepts = AppConcept::query()->orderBy('version')->get();
+        $this->assertSame([1, 2], $concepts->pluck('version')->all());
+        $this->assertNull($concepts[0]->app_id, 'Bei einer neuen App gehört das Konzept zuerst dem Entwurf.');
+        $this->assertNotNull($concepts[0]->assistant_session_id);
+        $this->assertTrue(Storage::disk('local')->exists((string) $concepts[0]->source_path), 'Die Originaldatei liegt unter documents/concepts.');
+        $this->assertStringStartsWith(AppConcepts::DIRECTORY.'/', (string) $concepts[0]->source_path);
+    }
+
+    /** FAP-31: Zeilenaktion „Gestalten“; eine bestehende App wird um eine Tabelle und ein Feld ergänzt. */
+    public function test_an_existing_app_is_extended_from_the_row_action(): void
+    {
+        $app = App::query()->orderBy('id')->firstOrFail();
+        $name = $app->getTranslation('name', 'de');
+        $vereine = app(DynamicSchemaService::class)->createTable(['app_id' => $app->id, 'name' => 'vereine', 'label' => 'Vereine'], [
+            ['name' => 'name', 'label' => 'Name', 'type' => 'string'],
+        ]);
+        $this->proposedSession($app->id, 'Anlässe der Vereine', [
+            'tables' => [['name' => 'anlaesse', 'label' => self::label('Anlässe'), 'icon' => 'calendar', 'fields' => [
+                ['name' => 'verein_id', 'label' => self::label('Verein'), 'type' => 'relation', 'relation_table' => 'vereine', 'relation_display' => ['name'], 'required' => true],
+                ['name' => 'datum', 'label' => self::label('Datum'), 'type' => 'date'],
+            ]]],
+            'fields' => ['vereine' => [['name' => 'ort', 'label' => self::label('Ort'), 'type' => 'string']]],
+        ], 'Neu sind die Tabelle „Anlässe“ und das Feld „Ort“. Mit „Ergänzungen anwenden“ auf der Seite kommen sie dazu.');
+
+        $this->browse(function (Browser $browser) use ($app, $name): void {
+            $this->login($browser, self::ADMIN)->script('localStorage.clear()');
+            $browser->visit('/admin/apps')->waitForText($name, 15)
+                ->clickAtXPath("//tr[contains(@class, 'fi-ta-row')][contains(., '{$name}')]//*[contains(@class, 'fi-dropdown-trigger')]//button")
+                ->pause(400)
+                ->clickLink('Gestalten')
+                ->waitFor('[data-app-design="'.$app->id.'"]', 15)
+                ->assertSee('App gestalten: '.$name)
+                ->assertMissing('[data-design-drafts]')
+                ->assertAttribute('[data-design-step="datamodel"]', 'data-state', 'proposed')
+                // Nur das Neue: die neue Tabelle und das neue Feld der vorhandenen, dazu die geplanten Schritte.
+                ->assertSeeIn('[data-design-table="anlaesse"]', 'neue Tabelle')
+                ->assertSeeIn('[data-design-table="vereine"]', 'neue Felder')
+                ->assertSeeIn('[data-design-table="vereine"]', 'Ort')
+                ->assertDontSeeIn('[data-design-table="vereine"]', '(name)')
+                ->assertPresent('[data-design-plan-step="table:create"]')
+                ->assertPresent('[data-design-plan-step="field:create"]')
+                ->assertMissing('[data-design-diagram]');
+
+            $this->clickVisibleButton($browser, 'Ergänzungen anwenden');
+            $browser->waitForText('lokale Anpassung', 15);
+            $browser->within('.fi-modal-window', fn (Browser $modal) => $modal->press('Ergänzungen anwenden'));
+            $browser->waitForText('App ergänzt: 1 Tabelle, 1 Feld.', 60)
+                ->waitFor('[data-design-no-preview]', 15)
+                ->assertSee('Noch keine Ergänzungen.');
+        });
+
+        $this->assertSame($app->id, CustomTable::query()->where('name', 'anlaesse')->value('app_id'));
+        $this->assertTrue(CustomField::query()->where('custom_table_id', $vereine->id)->where('name', 'ort')->exists());
+    }
+
+    /** FAP-32: Ein Entwurf einer neuen App wird mit Gespräch und Fachkonzept gelöscht; die anderen bleiben. */
+    public function test_a_draft_is_deleted_with_its_concept(): void
+    {
+        $assistant = app(AppModelAssistant::class);
+        $keep = $assistant->start($this->admin, null, 'Fuhrpark');
+        $drop = $assistant->start($this->admin, null, 'Bibliothek');
+        $drop->touch();
+        app(AppConcepts::class)->store($this->admin, '# Bibliothek', null, $drop);
+
+        $this->browse(function (Browser $browser) use ($keep, $drop): void {
+            $this->login($browser, self::ADMIN)->script('localStorage.clear()');
+            $browser->visit('/admin/app-design')
+                ->waitFor('[data-app-design="new"]', 15)
+                ->assertSeeIn('[data-design-drafts]', 'Fuhrpark')
+                ->assertSeeIn('[data-design-drafts]', 'Bibliothek')
+                // Geöffnet ist der zuletzt geänderte Entwurf, mit seinem Fachkonzept.
+                ->assertSeeIn('[data-design-concept]', 'Bibliothek')
+                ->click('[data-design-draft-delete="'.$drop->id.'"]')
+                ->waitForText('Entwurf löschen?', 10);
+            $browser->within('.fi-modal-window', fn (Browser $modal) => $modal->press('Bestätigen'));
+            $browser->waitUntilMissing('[data-design-draft="'.$drop->id.'"]', 15)
+                ->assertPresent('[data-design-draft="'.$keep->id.'"]')
+                ->assertPresent('[data-design-concept-empty]');
+        });
+
+        $this->assertNull(AssistantSession::query()->find($drop->id));
+        $this->assertNotNull(AssistantSession::query()->find($keep->id));
+        $this->assertSame(0, AppConcept::query()->count());
+    }
+
+    /** „Speichern“ im Dialog des Fachkonzepts (der Knopf trägt zusätzlich den versteckten Text der Upload-Anzeige). */
+    private function saveConcept(Browser $browser): void
+    {
+        $browser->script("const b = [...document.querySelectorAll('.fi-modal-window button[type=submit]')].filter(b => b.offsetParent !== null && b.textContent.trim().startsWith('Speichern')).pop(); b.scrollIntoView({block: 'center'}); b.click();");
+    }
+
+    /**
+     * Sitzung wie nach einer Runde mit `propose_model`: Frage, Antwort und eingefrorener Entwurf.
+     *
+     * @param  array<string, mixed>  $model
+     */
+    private function proposedSession(?int $appId, string $prompt, array $model, string $answer): AssistantSession
+    {
+        $session = app(AppModelAssistant::class)->start($this->admin, $appId, $prompt);
+        $session->assistant_messages()->create(['role' => AgentMessage::USER, 'kind' => null, 'blocks' => [['type' => 'text', 'text' => $prompt]]]);
+        $session->assistant_messages()->create(['role' => AgentMessage::ASSISTANT, 'kind' => AssistantMessage::ANSWER, 'blocks' => [['type' => 'text', 'text' => $answer]]]);
+        AppModelProposal::store($session, $model);
+        app(AppModelProposal::class)->propose(AppModelProposal::draft($session->refresh()), AgentContext::of($session, $this->admin));
+        $this->assertTrue(AppModelProposal::pending($session->refresh()));
+
+        return $session;
+    }
+
+    /** @return array<string, string> Bezeichnung in allen vier Sprachen (nichts zu übersetzen) */
+    private static function label(string $text): array
+    {
+        return ['de' => $text, 'en' => $text, 'fr' => $text, 'it' => $text];
+    }
+}
