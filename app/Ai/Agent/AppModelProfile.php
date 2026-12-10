@@ -51,6 +51,8 @@ final class AppModelProfile implements AgentProfile
         $hint = AppLocale::aiHint($locale);
         $language = AppLocale::english($locale).($hint === null ? '' : " ({$hint})");
         $app = $context->appId === null ? null : App::query()->find($context->appId);
+        // Der Knopf heisst im Gespräch wie auf der Seite, in der Sprache der Person.
+        $button = __($app === null ? 'app_design.apply.create' : 'app_design.apply.extend', [], $locale);
 
         $system = [[
             'text' => implode("\n", [
@@ -77,7 +79,8 @@ final class AppModelProfile implements AgentProfile
                 '   items, categories) as tables of their own. Put a relation into the child table.',
                 '3. After each tool look at "problems" and fix them by the table and field they name.',
                 '4. When model_check reports no problems, call propose_model, then answer in two or three sentences: what the',
-                '   '.($app === null ? 'app contains and that "Create app" on the page creates it.' : 'additions are and that "Apply additions" on the page adds them.'),
+                '   '.($app === null ? 'app contains and that the button "'.$button.'" on the page creates it.' : 'additions are and that the button "'.$button.'" on the page adds them.'),
+                '   Name the button exactly so.',
                 '',
                 'Names: technical names in lower case letters, digits and underscores, at most 63 characters; every table name',
                 'starts with the prefix of the app and an underscore (e.g. "verein_mitglieder"). Labels and descriptions ONLY in',

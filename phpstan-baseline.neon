@@ -163,12 +163,6 @@ parameters:
 			path: app/Apps/Definition/DefinitionParts.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Apps/Designer/AppDesigner.php
-
-		-
 			message: '#^Cannot cast array to string\.$#'
 			identifier: cast.string
 			count: 2
@@ -473,18 +467,6 @@ parameters:
 			identifier: cast.string
 			count: 1
 			path: app/Filament/Pages/AppDataModelPage.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>history" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Filament/Pages/AppDesignerPage.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>reports" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Filament/Pages/AppDesignerPage.php
 
 		-
 			message: '#^Method Filament\\Notifications\\Notification\:\:persistent\(\) invoked with 1 parameter, 0 required\.$#'

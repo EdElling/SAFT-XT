@@ -77,7 +77,7 @@ return [
     ],
     'model' => [
         'card' => 'Data model proposal',
-        'extended' => '{1} App extended by :count step.|[2,*] App extended by :count steps.',
+        'extended' => 'App extended: :what.',
         'errors' => [
             'closed' => 'This conversation is closed; please start a new one.',
             'no_proposal' => 'There is no open proposal that can be applied.',

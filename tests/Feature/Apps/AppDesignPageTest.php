@@ -1,0 +1,187 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Apps;
+
+use App\Ai\Agent\AgentClient;
+use App\Ai\Agent\AgentContext;
+use App\Ai\FormAssistant\AppModelAssistant;
+use App\Ai\Proposals\AppModelProposal;
+use App\Filament\Pages\AppDesignPage;
+use App\Filament\Resources\Apps\Pages\ListApps;
+use App\Models\App;
+use App\Models\AppConcept;
+use App\Models\AssistantSession;
+use App\Models\Role;
+use App\Models\User;
+use App\Models\WorkItem;
+use App\Reports\Assistant\AssistantClient;
+use App\Settings\AppSettings;
+use App\Work\WorkRunner;
+use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
+use Tests\Fakes\FakeAgentClient;
+use Tests\Fakes\FakeAssistantClient;
+use Tests\Feature\DynamicData\DynamicDataTestCase;
+
+/** Seite „App gestalten“ (B-051 P6b.1a): neue App und bestehende App, Fachkonzept, Vorschlag anwenden, Rechte. */
+class AppDesignPageTest extends DynamicDataTestCase
+{
+    private FakeAgentClient $fake;
+
+    private FakeAssistantClient $translator;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        app()->setLocale('de');
+        config(['ai.provider' => 'anthropic', 'ai.daily_limit' => 50, 'ai.agent.max_model_calls' => 12]);
+        $settings = app(AppSettings::class);
+        $settings->ai_assistant_enabled = true;
+        $settings->save();
+        $this->fake = new FakeAgentClient;
+        $this->app->instance(AgentClient::class, $this->fake);
+        $this->translator = new FakeAssistantClient;
+        $this->app->instance(AssistantClient::class, $this->translator);
+        $this->admin = $this->superAdmin();
+        $this->actingAs($this->admin);
+    }
+
+    public function test_a_new_app_is_designed_on_the_page_and_created(): void
+    {
+        Livewire::test(ListApps::class)->assertActionVisible('designApp');
+
+        $this->fake
+            ->tool('model_app', ['name' => ['de' => 'Verein'], 'prefix' => 'verein', 'icon' => 'users'])
+            ->tool('model_table', ['action' => 'add', 'table' => ['name' => 'verein_mitglieder', 'label' => ['de' => 'Mitglieder'], 'fields' => [
+                ['name' => 'name', 'label' => ['de' => 'Name'], 'type' => 'string', 'required' => true],
+            ]]])
+            ->tool('propose_model')
+            ->text('Bereit.');
+
+        $page = Livewire::test(AppDesignPage::class)
+            ->assertSee('Neue App gestalten')
+            ->assertSeeHtml('data-design-no-preview')
+            ->assertSeeHtml('data-design-step="reports" data-state="later"')
+            ->assertActionHidden('applyModel')
+            ->set('assistantPrompt', 'Eine App für unseren Verein')
+            ->call('askAssistant')
+            ->assertSet('assistantPrompt', '');
+        $this->drive(WorkItem::query()->where('type', 'assistant_turn')->sole());
+
+        $page->call('pollAssistant')
+            ->assertSee('verein_mitglieder')
+            ->assertSee('1 Tabelle, 1 Feld')
+            ->assertSeeHtml('data-design-step="datamodel" data-state="proposed"')
+            ->assertActionVisible('applyModel');
+
+        $this->translator->push(['translations' => []]);
+        $page->mountAction('applyModel')
+            ->assertSchemaStateSet(['name' => 'Verein', 'prefix' => 'verein'])
+            ->callMountedAction()
+            ->assertHasNoActionErrors()
+            ->assertSeeHtml('data-design-applying');
+        $this->drive(WorkItem::query()->where('type', 'app_model_apply')->sole());
+
+        $app = App::query()->where('prefix', 'verein')->sole();
+        $page->call('pollApply')
+            ->assertSet('applyWorkId', null)
+            ->assertRedirect(AppDesignPage::getUrl(['app' => $app->id]));
+        $this->assertTrue($app->is_active);
+    }
+
+    public function test_the_concept_is_stored_in_versions_and_a_draft_is_deleted_with_it(): void
+    {
+        $page = Livewire::test(AppDesignPage::class)
+            ->assertSeeHtml('data-design-concept-empty')
+            ->callAction('concept', ['content' => "# Verein\n\nMitglieder und Beiträge."])
+            ->assertHasNoActionErrors()
+            ->assertSee('Fassung 1');
+        $session = AssistantSession::query()->sole();
+        $this->assertSame($session->id, $page->get('assistantSessionId'), 'Das Konzept einer neuen App startet den Entwurf.');
+
+        $page->callAction('concept', ['content' => 'Mitglieder, Beiträge und Anlässe.'])->assertSee('Fassung 2')->assertSee('Anlässe');
+        $this->assertSame(2, AppConcept::query()->where('assistant_session_id', $session->id)->count());
+
+        $page->mountAction(TestAction::make('deleteDraft')->arguments(['id' => $session->id]))->callMountedAction();
+        $this->assertSame(0, AssistantSession::query()->count());
+        $this->assertSame(0, AppConcept::query()->count());
+    }
+
+    public function test_an_existing_app_shows_only_the_additions_and_the_planned_steps(): void
+    {
+        $projects = $this->projects();
+        $app = App::query()->findOrFail($projects->app_id);
+        $session = app(AppModelAssistant::class)->start($this->admin, $app->id);
+        AppModelProposal::store($session, [
+            'tables' => [['name' => 'aufgaben', 'label' => ['de' => 'Aufgaben'], 'fields' => [['name' => 'stunden', 'label' => ['de' => 'Stunden'], 'type' => 'decimal', 'precision' => 8, 'scale' => 2]]]],
+            'fields' => ['projekte' => [['name' => 'stunden_soll', 'label' => ['de' => 'Stunden Soll'], 'type' => 'decimal', 'precision' => 10, 'scale' => 2]]],
+        ]);
+        app(AppModelProposal::class)->propose(AppModelProposal::draft($session->refresh()), AgentContext::of($session, $this->admin));
+
+        Livewire::test(AppDesignPage::class, ['app' => $app->id])
+            ->assertSeeHtml('data-design-table="aufgaben"')
+            ->assertSeeHtml('data-design-table="projekte"')
+            ->assertSee('Stunden Soll')
+            ->assertDontSee('(titel)')
+            ->assertSeeHtml('data-design-plan-step="table:create"')
+            ->assertDontSeeHtml('data-design-drafts')
+            ->assertActionVisible('applyModel')
+            ->assertActionVisible('concept');
+    }
+
+    public function test_who_may_open_the_page(): void
+    {
+        $app = App::query()->findOrFail($this->projects()->app_id);
+        $role = Role::query()->create(['name' => 'gestalten', 'guard_name' => 'web', 'app_id' => $app->id]);
+        $role->givePermissionTo(['assistant.design', 'custom_tables.create', 'custom_tables.view']);
+        $designer = User::factory()->create(['current_app_id' => $app->id]);
+        $designer->assignRole($role);
+
+        $this->actingAs($designer);
+        $this->get(AppDesignPage::getUrl(['app' => $app->id]))->assertOk();
+        $this->get(AppDesignPage::getUrl())->assertForbidden();
+
+        $this->actingAs($this->userWithPermissions(['apps.view']));
+        Livewire::test(ListApps::class)->assertActionHidden('designApp');
+        $this->get(AppDesignPage::getUrl())->assertForbidden();
+
+        $this->actingAs(User::factory()->create());
+        $this->get(AppDesignPage::getUrl(['app' => $app->id]))->assertForbidden();
+    }
+
+    public function test_open_drafts_of_the_old_designer_become_sessions(): void
+    {
+        $proposal = ['app' => ['name' => ['de' => 'Kurse'], 'prefix' => 'kurse'], 'tables' => [['name' => 'kurse_kurse', 'fields' => [['name' => 'titel', 'type' => 'string']]]], 'menus' => [], 'reports' => []];
+        DB::table('app_drafts')->insert([
+            ['user_id' => $this->admin->id, 'title' => 'Kurse', 'proposal' => json_encode($proposal), 'status' => 'draft', 'created_at' => now(), 'updated_at' => now()],
+            ['user_id' => $this->admin->id, 'title' => 'Leer', 'proposal' => null, 'status' => 'draft', 'created_at' => now(), 'updated_at' => now()],
+            ['user_id' => $this->admin->id, 'title' => 'Erzeugt', 'proposal' => json_encode($proposal), 'status' => 'created', 'created_at' => now(), 'updated_at' => now()],
+        ]);
+        $work = WorkItem::query()->create(['type' => 'app_designer_turn', 'status' => WorkItem::QUEUED, 'user_id' => $this->admin->id, 'parameters' => []]);
+
+        (require database_path('migrations/0001_01_01_000140_convert_app_drafts_to_assistant_sessions.php'))->up();
+
+        $session = AssistantSession::query()->sole();
+        $this->assertSame(['design', 'app_model', 'Kurse'], [$session->mode, $session->context['assistant'], $session->title]);
+        $this->assertSame(['kurse_kurse'], array_column(AppModelProposal::draft($session)['tables'], 'name'));
+        $this->assertSame(1, $session->assistant_messages()->count());
+        $this->assertSame(['Erzeugt'], DB::table('app_drafts')->pluck('title')->all(), 'Erzeugte Entwürfe bleiben für ihre Auswertungen.');
+        $this->assertSame(WorkItem::FAILED, $work->refresh()->status);
+
+        Livewire::test(AppDesignPage::class)->assertSeeHtml('data-design-draft="'.$session->id.'"')->assertSee('kurse_kurse');
+    }
+
+    private function drive(WorkItem $item): WorkItem
+    {
+        while ($item->isOpen()) {
+            $item = app(WorkRunner::class)->advance($item, 60);
+        }
+
+        return $item;
+    }
+}

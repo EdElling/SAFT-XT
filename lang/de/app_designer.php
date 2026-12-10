@@ -77,7 +77,7 @@ return [
     ],
     'model' => [
         'card' => 'Vorschlag Datenmodell',
-        'extended' => '{1} App um :count Schritt ergänzt.|[2,*] App um :count Schritte ergänzt.',
+        'extended' => 'App ergänzt: :what.',
         'errors' => [
             'closed' => 'Dieses Gespräch ist abgeschlossen; bitte ein neues beginnen.',
             'no_proposal' => 'Es gibt keinen offenen Vorschlag, der sich anwenden lässt.',

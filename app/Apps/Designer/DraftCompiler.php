@@ -47,7 +47,7 @@ final readonly class DraftCompiler
     ) {}
 
     /**
-     * @param  array<string, mixed>  $proposal  Antwort der KI (DesignerSchema)
+     * @param  array<string, mixed>  $proposal  Entwurf (Tabellen und Felder wie TableProposalSchema)
      * @return array{definition: array<string, mixed>|null, problems: list<string>, warnings: list<string>}
      */
     public function compile(array $proposal): array

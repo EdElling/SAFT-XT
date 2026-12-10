@@ -1,0 +1,592 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Pages;
+
+use App\Ai\Agent\AgentContext;
+use App\Ai\Agent\AgentMode;
+use App\Ai\AiConfig;
+use App\Ai\AiUsage;
+use App\Ai\FormAssistant\AppModelAssistant;
+use App\Ai\FormAssistant\FormAssistantTurn;
+use App\Ai\Proposals\AppModelProposal;
+use App\Apps\AppPermissions;
+use App\Apps\Concept\AppConcepts;
+use App\Apps\Concept\ConceptImporter;
+use App\Apps\Definition\DefinitionGraph;
+use App\Apps\Update\ChangeStep;
+use App\Documentation\Documentation;
+use App\DynamicData\Schema\FieldType;
+use App\Exceptions\BusinessRuleException;
+use App\Filament\Concerns\ChatsWithAssistant;
+use App\Filament\Resources\Apps\AppResource;
+use App\Livewire\WorkProgress;
+use App\Models\App;
+use App\Models\AppConcept;
+use App\Models\AssistantMessage;
+use App\Models\AssistantSession;
+use App\Models\User;
+use App\Models\WorkItem;
+use App\Support\AppLocale;
+use App\Work\Types\AppModelApplyWork;
+use App\Work\WorkRunner;
+use App\Work\WorkService;
+use Filament\Actions\Action;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Url;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use LogicException;
+
+/**
+ * App gestalten (B-051 P6b.1a, APPS.md §7.1, ARCHITECTURE Nr. 51): oberste Ebene des Assistenten · Gestalten. Für eine
+ * bestehende App (`?app=`) oder eine neue: Schrittübersicht, Fachkonzept in Fassungen, Vorschau des Entwurfs bzw. der
+ * Änderungsplan, das Gespräch im Andockfenster (Nr. 67). Jede Runde ist Arbeit mit der Werkzeugschleife (Nr. 57), das
+ * Fenster fragt nach. Den eingefrorenen Vorschlag wendet die Person an: „App erzeugen“ bzw. „Ergänzungen anwenden“, als
+ * Arbeit (übersetzen, dann installieren bzw. ergänzen). Ersetzt den KI-App-Designer in einer Antwort (Etappe 7a).
+ */
+class AppDesignPage extends Page
+{
+    use ChatsWithAssistant;
+
+    protected static ?string $slug = 'app-design';
+
+    protected static bool $shouldRegisterNavigation = false;
+
+    protected string $view = 'filament.pages.app-design';
+
+    /** Bestehende App, die ergänzt wird; null = neue App. */
+    #[Url]
+    public ?int $app = null;
+
+    /** Offene Arbeit „Datenmodell anwenden“, die die Seite abfragt. */
+    public ?int $applyWorkId = null;
+
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && ($user->can('apps.design') || AppPermissions::anywhere($user, AgentMode::Design->permission()));
+    }
+
+    public function getTitle(): string
+    {
+        return $this->record() === null ? __('app_design.title_new') : __('app_design.title', ['app' => $this->record()->getTranslation('name', app()->getLocale())]);
+    }
+
+    public function getBreadcrumbs(): array
+    {
+        return [AppResource::getUrl() => AppResource::getPluralModelLabel(), $this->getTitle()];
+    }
+
+    public function mount(): void
+    {
+        $user = $this->user();
+        abort_unless($this->app === null ? $user->can('apps.design') : AppPermissions::can($user, AgentMode::Design->permission(), $this->app), 403);
+        abort_if($this->app !== null && $this->record() === null, 404);
+        $this->loadAssistant();
+        $session = $this->modelSession();
+        $this->applyWorkId = $session === null ? null : WorkItem::query()->where('type', AppModelApplyWork::KEY)->whereIn('status', WorkItem::OPEN)
+            ->where('user_id', $user->id)->where('parameters->session_id', $session->id)->value('id');
+    }
+
+    // --- Andockfenster (ChatsWithAssistant mit Werkzeugschleife wie AssistsProcessDefinition) -------------------------
+
+    protected function assistantName(): string
+    {
+        return 'app_model';
+    }
+
+    protected function assistantSubject(): ?int
+    {
+        return $this->app;
+    }
+
+    protected function assistantAvailable(): bool
+    {
+        return $this->modelAssistant()->availableFor(auth()->user(), $this->app);
+    }
+
+    protected function assistantTurn(User $user, string $prompt, array $history): FormAssistantTurn
+    {
+        throw new LogicException('Die Runde des Assistenten · Gestalten ist Arbeit (askAssistant).');
+    }
+
+    protected function assistantTexts(): array
+    {
+        $user = auth()->user();
+
+        return [
+            'title' => __('app_design.assistant.title'),
+            'intro' => __($this->app === null ? 'app_design.assistant.intro_new' : 'app_design.assistant.intro_extend'),
+            'placeholder' => __($this->app === null ? 'app_design.assistant.placeholder_new' : 'app_design.assistant.placeholder_extend'),
+            'placeholder_followup' => __('app_design.assistant.placeholder_followup'),
+            'privacy' => __('app_design.assistant.privacy', ['provider' => app(AiConfig::class)->providerLabel()]),
+            'remaining' => $user instanceof User ? AiUsage::remainingToday($user) : 0,
+        ];
+    }
+
+    protected function loadAssistant(): void
+    {
+        $user = auth()->user();
+
+        if (! $user instanceof User || ! $this->assistantAvailable()) {
+            return;
+        }
+
+        $this->assistantSessionId = $this->modelAssistant()->latest($user, $this->app)?->id;
+        $this->assistantAwaitsAnswer = $this->lastKind() === AssistantMessage::QUESTION;
+    }
+
+    public function askAssistant(): void
+    {
+        $this->sendModelQuestion($this->assistantPrompt);
+    }
+
+    public function confirmAssistant(): void
+    {
+        if ($this->assistantAwaitsAnswer) {
+            $this->sendModelQuestion('');
+        }
+    }
+
+    /** Alle 2 s, solange die Runde läuft: die Arbeit ein Zeitbudget lang treiben. */
+    public function pollAssistant(WorkRunner $runner): void
+    {
+        $session = $this->modelSession();
+        $item = $session === null ? null : $this->modelAssistant()->openWork($session);
+
+        if ($item !== null && $item->user_id === auth()->id() && ! WorkService::queueDriver()) {
+            $runner->advance($item, WorkProgress::budget(), interactive: true);
+        }
+
+        $this->assistantAwaitsAnswer = $this->lastKind() === AssistantMessage::QUESTION;
+    }
+
+    /** „Übernehmen“ im Fenster öffnet den Dialog „App erzeugen“ bzw. „Ergänzungen anwenden“. */
+    public function applyAssistant(): void
+    {
+        $this->mountAction('applyModel');
+    }
+
+    /** „Neues Gespräch“: ein neuer Entwurf; der bisherige bleibt (neue App: in der Liste der Entwürfe). */
+    public function resetAssistant(): void
+    {
+        $this->assistantSessionId = null;
+        $this->assistantPrompt = '';
+        $this->assistantError = null;
+        $this->assistantAwaitsAnswer = false;
+    }
+
+    /** Einen anderen Entwurf einer neuen App öffnen. */
+    public function openDraft(int $id): void
+    {
+        $session = $this->modelAssistant()->find($this->user(), $id);
+
+        if ($session !== null && $session->app_id === null) {
+            $this->assistantSessionId = $session->id;
+            $this->assistantError = null;
+            $this->assistantAwaitsAnswer = $this->lastKind() === AssistantMessage::QUESTION;
+        }
+    }
+
+    public function deleteDraftAction(): Action
+    {
+        return Action::make('deleteDraft')
+            ->label(__('app_design.drafts.delete'))
+            ->tooltip(__('app_design.drafts.delete'))
+            ->iconButton()
+            ->icon('heroicon-m-trash')
+            ->color('gray')
+            ->size('xs')
+            ->requiresConfirmation()
+            ->modalHeading(__('app_design.drafts.delete_heading'))
+            ->modalDescription(__('app_design.drafts.delete_confirm'))
+            ->extraAttributes(fn (array $arguments): array => ['data-design-draft-delete' => $arguments['id'] ?? null])
+            ->action(fn (array $arguments) => $this->deleteDraft((int) ($arguments['id'] ?? 0)));
+    }
+
+    private function deleteDraft(int $id): void
+    {
+        $session = $this->modelAssistant()->find($this->user(), $id);
+
+        if ($session === null || $session->app_id !== null || $this->modelAssistant()->openWork($session) !== null) {
+            return;
+        }
+
+        foreach (AppConcept::query()->where('assistant_session_id', $session->id)->whereNull('app_id')->get() as $concept) {
+            if ($concept->source_path !== null) {
+                Storage::disk('local')->delete($concept->source_path);
+            }
+
+            $concept->delete();
+        }
+
+        $session->delete();
+
+        if ($this->assistantSessionId === $id) {
+            $this->resetAssistant();
+        }
+    }
+
+    /** @return array<string, mixed> Daten für resources/views/filament/assistant/dock.blade.php */
+    public function assistantView(): array
+    {
+        $user = auth()->user();
+        $available = $user instanceof User && $this->assistantAvailable();
+        $session = $available ? $this->modelSession() : null;
+        $assistant = $this->modelAssistant();
+        $entries = $assistant->entries($session);
+        $working = $session !== null && $assistant->openWork($session) !== null;
+        $pending = null;
+
+        if (! $working && AppModelProposal::pending($session)) {
+            $pending = array_key_last(array_filter($entries, static fn (array $entry): bool => $entry['role'] === 'assistant' && $entry['kind'] === AssistantMessage::ANSWER));
+
+            if ($pending !== null) {
+                $entries[$pending]['meta']['lines'] = $this->proposalLines($session);
+            }
+        }
+
+        return [
+            'available' => $available,
+            'name' => $this->assistantName(),
+            'entries' => $entries,
+            'awaits' => $this->assistantAwaitsAnswer && ! $working,
+            'undo' => false,
+            'pending' => $pending,
+            'apply' => __($this->app === null ? 'app_design.apply.create' : 'app_design.apply.extend'),
+            'error' => $this->assistantError,
+            'texts' => $available ? $this->assistantTexts() : [],
+            'working' => $working,
+            'working_text' => __('app_design.assistant.working'),
+            'submit' => match (true) {
+                $this->assistantAwaitsAnswer => __('assistant.chat.answer'),
+                $entries === [] => __('assistant.submit'),
+                default => __('assistant.submit_followup'),
+            },
+            'open' => true,
+        ];
+    }
+
+    private function sendModelQuestion(string $prompt): void
+    {
+        $user = $this->user();
+        abort_unless($this->assistantAvailable(), 403);
+        $this->assistantError = null;
+        $prompt = trim($prompt);
+
+        if ($prompt === '' && $this->assistantAwaitsAnswer) {
+            $prompt = __('assistant.chat.confirm_text');
+        }
+
+        try {
+            $session = $this->modelAssistant()->ask($user, $this->modelSession(), $this->app, $prompt);
+        } catch (BusinessRuleException $e) {
+            $this->assistantError = $e->getMessage();
+
+            return;
+        }
+
+        $this->assistantSessionId = $session->id;
+        $this->assistantPrompt = '';
+        $this->assistantAwaitsAnswer = false;
+    }
+
+    /** @return list<string> Zeilen von SAFT unter dem Vorschlag: was entsteht bzw. was der Plan tut */
+    private function proposalLines(?AssistantSession $session): array
+    {
+        $model = AppModelProposal::draft($session);
+        $tables = count(array_filter((array) ($model['tables'] ?? []), 'is_array'));
+        $fields = array_sum(array_map(static fn (mixed $t): int => count((array) ($t['fields'] ?? [])), (array) ($model['tables'] ?? [])))
+            + array_sum(array_map(static fn (mixed $f): int => count((array) $f), (array) ($model['fields'] ?? [])));
+
+        return [trans_choice('app_design.lines.tables', $tables, ['count' => $tables]).', '.trans_choice('app_design.lines.fields', $fields, ['count' => $fields])];
+    }
+
+    // --- Kopfzeile: Fachkonzept, Anwenden, neuer Entwurf -----------------------------------------------------------
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            $this->assistantToggleAction(),
+            $this->conceptAction(),
+            $this->applyModelAction(),
+        ];
+    }
+
+    public function conceptAction(): Action
+    {
+        return Action::make('concept')
+            ->label(fn (): string => $this->concept() === null ? __('app_design.concept.add') : __('app_design.concept.replace'))
+            ->icon(Heroicon::OutlinedDocumentText)
+            ->color('gray')
+            ->visible(fn (): bool => app(AppConcepts::class)->canEdit($this->user(), $this->record(), $this->modelSession()) || ($this->app === null && $this->user()->can('apps.design')))
+            ->modalHeading(__('app_design.concept.heading'))
+            ->modalDescription(__('app_design.concept.help', ['max' => number_format(AppConcepts::MAX_CHARS, 0, '.', "'")]))
+            ->modalWidth('4xl')
+            ->fillForm(fn (): array => ['content' => (string) $this->concept()?->content])
+            ->schema([
+                FileUpload::make('file')
+                    ->label(__('app_design.concept.file'))
+                    ->helperText(__('app_design.concept.file_help'))
+                    ->storeFiles(false)
+                    ->maxSize(10240)
+                    ->rules(['extensions:'.implode(',', ConceptImporter::EXTENSIONS)])
+                    ->live()
+                    ->afterStateUpdated(function (mixed $state, Set $set): void {
+                        $file = is_array($state) ? reset($state) : $state;
+
+                        if (! $file instanceof TemporaryUploadedFile) {
+                            return;
+                        }
+
+                        try {
+                            $set('content', app(ConceptImporter::class)->toMarkdown($file->getRealPath(), $file->getClientOriginalName()));
+                        } catch (BusinessRuleException $e) {
+                            Notification::make()->danger()->title($e->getMessage())->send();
+                        }
+                    })
+                    ->extraAttributes(['data-design-concept-file' => true]),
+                Textarea::make('content')
+                    ->label(__('app_design.concept.content'))
+                    ->helperText(__('app_design.concept.privacy'))
+                    ->rows(18)
+                    ->required()
+                    ->maxLength(AppConcepts::MAX_CHARS)
+                    ->extraAttributes(['data-design-concept-content' => true]),
+            ])
+            ->modalSubmitActionLabel(__('app_design.concept.save'))
+            ->action(function (array $data): void {
+                $user = $this->user();
+                $file = $data['file'] ?? null;
+                $file = is_array($file) ? reset($file) : $file;
+                $session = $this->app === null ? ($this->modelSession() ?? $this->modelAssistant()->start($user, null)) : null;
+                $this->assistantSessionId ??= $session?->id;
+
+                try {
+                    app(AppConcepts::class)->store($user, (string) $data['content'], $this->record(), $session,
+                        $file instanceof TemporaryUploadedFile ? $file->getRealPath() : null,
+                        $file instanceof TemporaryUploadedFile ? $file->getClientOriginalName() : null);
+                } catch (BusinessRuleException $e) {
+                    Notification::make()->danger()->title($e->getMessage())->send();
+
+                    return;
+                }
+
+                Notification::make()->success()->title(__('app_design.concept.saved'))->send();
+            });
+    }
+
+    public function applyModelAction(): Action
+    {
+        return Action::make('applyModel')
+            ->label(fn (): string => __($this->app === null ? 'app_design.apply.create' : 'app_design.apply.extend'))
+            ->icon(Heroicon::OutlinedCheckCircle)
+            ->visible(fn (): bool => $this->applyWorkId === null && AppModelProposal::pending($this->modelSession()) && $this->modelAssistant()->openWork($this->modelSession()) === null)
+            ->modalHeading(fn (): string => __($this->app === null ? 'app_design.apply.create_heading' : 'app_design.apply.extend_heading'))
+            ->modalDescription(fn (): string => __($this->app === null ? 'app_design.apply.create_help' : 'app_design.apply.extend_help'))
+            ->modalSubmitActionLabel(fn (): string => __($this->app === null ? 'app_design.apply.create' : 'app_design.apply.extend'))
+            ->fillForm(function (): array {
+                $app = (array) (AppModelProposal::draft($this->modelSession())['app'] ?? []);
+
+                return ['name' => (string) (($app['name'] ?? [])[app()->getLocale()] ?? reset($app['name']) ?: ''), 'prefix' => (string) ($app['prefix'] ?? '')];
+            })
+            ->schema(fn (): array => $this->app !== null ? [] : [
+                TextInput::make('name')->label(__('app_designer.app_name'))->required()->maxLength(100),
+                TextInput::make('prefix')->label(__('apps.prefix'))->helperText(__('app_designer.prefix_help'))->required()->regex('/^[a-z][a-z0-9]{0,19}$/'),
+            ])
+            ->action(function (array $data): void {
+                $session = $this->modelSession();
+
+                if ($session === null) {
+                    return;
+                }
+
+                try {
+                    $this->applyWorkId = $this->modelAssistant()->apply($this->user(), $session, $data['name'] ?? null, $data['prefix'] ?? null)->id;
+                } catch (BusinessRuleException $e) {
+                    Notification::make()->danger()->title($e->getMessage())->send();
+                }
+            });
+    }
+
+    /** Alle 2 s, solange das Anwenden läuft: das Ergebnis übernehmen. */
+    public function pollApply(): void
+    {
+        $item = $this->applyWorkId === null ? null : WorkItem::query()->find($this->applyWorkId);
+
+        if ($item === null || $item->isOpen()) {
+            return;
+        }
+
+        $this->applyWorkId = null;
+        $result = (array) ($item->result ?? []);
+
+        if ($item->status !== WorkItem::DONE) {
+            Notification::make()->danger()->title(__('app_design.apply.failed'))->body((string) $item->message)->persistent()->send();
+
+            return;
+        }
+
+        Notification::make()->success()->title((string) $item->message)->send();
+
+        if (filled($result['warning'] ?? null)) {
+            Notification::make()->warning()->title((string) $result['warning'])->persistent()->send();
+        }
+
+        // Neue App: weiter auf ihrer Seite „App gestalten“ (vollständig neu laden: Menü, Umschalter, Rechte).
+        if ($this->app === null && isset($result['app_id'])) {
+            $this->redirect(self::getUrl(['app' => (int) $result['app_id']]), navigate: false);
+        }
+    }
+
+    // --- Ansicht -------------------------------------------------------------------------------------------------
+
+    /** @return array<string, mixed> */
+    protected function getViewData(): array
+    {
+        $user = $this->user();
+        $session = $this->modelSession();
+        $model = AppModelProposal::draft($session);
+        $compiled = $model === [] ? null : app(AppModelProposal::class)->compile($model, $session === null ? new AgentContext($user, $this->app, AgentMode::Design) : AgentContext::of($session, $user));
+        $definition = $compiled['definition'] ?? null;
+        $concept = $this->concept();
+        $newTables = array_map(static fn (array $t): string => (string) ($t['name'] ?? ''), array_filter((array) ($model['tables'] ?? []), 'is_array'));
+
+        // Bei einer neuen App die ganze Definition, beim Ergänzen nur das Neue (neue Tabellen und neue Felder).
+        $preview = $definition === null ? [] : self::tableSummary($definition);
+
+        if ($this->app !== null) {
+            $added = array_map(static fn (mixed $f): int => count((array) $f), (array) ($model['fields'] ?? []));
+            $preview = array_values(array_filter(array_map(static function (array $table) use ($newTables, $added): ?array {
+                if (in_array($table['name'], $newTables, true)) {
+                    return [...$table, 'new' => true];
+                }
+
+                $count = $added[$table['name']] ?? 0;
+
+                return $count === 0 ? null : [...$table, 'fields' => array_slice($table['fields'], -$count), 'new' => false];
+            }, $preview)));
+        }
+
+        $graph = $definition === null || $this->app !== null ? null : DefinitionGraph::build($definition);
+
+        return [
+            'record' => $this->record(),
+            'available' => $this->assistantAvailable(),
+            'assistant' => $this->assistantView(),
+            'steps' => $this->steps($session),
+            'concept' => $concept,
+            'conceptHtml' => $concept === null ? null : Documentation::markdown($concept->content),
+            'versions' => $concept === null ? collect() : app(AppConcepts::class)->versions($this->record(), $this->record() === null ? $session : null),
+            'drafts' => $this->app === null ? $this->modelAssistant()->drafts($user) : [],
+            'session' => $session,
+            'model' => $model,
+            'problems' => $compiled['problems'] ?? [],
+            'preview' => $preview,
+            'planSteps' => array_map(static fn (ChangeStep $s): array => ['label' => $s->label, 'kind' => $s->kind, 'action' => $s->action, 'level' => $s->level], $compiled['plan']->steps ?? []),
+            'diagram' => $graph === null || $graph->isEmpty() ? null : [...DataModelPage::viewDataFor($graph), 'storageKey' => 'saft.app-design.fields'],
+            'pending' => AppModelProposal::pending($session),
+            'applyWorkId' => $this->applyWorkId,
+        ];
+    }
+
+    /**
+     * Schrittübersicht (APPS.md §7.1.3): Datenmodell zuerst; die übrigen folgen mit P6b.1b.
+     *
+     * @return list<array{key: string, label: string, state: string}>
+     */
+    private function steps(?AssistantSession $session): array
+    {
+        $model = match (true) {
+            AppModelProposal::pending($session) => 'proposed',
+            AppModelProposal::draft($session) !== [] => 'draft',
+            $this->app !== null => 'done',
+            default => 'open',
+        };
+
+        return [
+            ['key' => 'datamodel', 'label' => __('app_design.steps.datamodel'), 'state' => $model],
+            ...array_map(static fn (string $key): array => ['key' => $key, 'label' => __('app_design.steps.'.$key), 'state' => 'later'], ['reports', 'roles', 'menus', 'templates']),
+        ];
+    }
+
+    /**
+     * Tabellen der Vorschau: je Feld Name, Typ und – wo sinnvoll – Verknüpfung, Formel oder Auswahlwerte.
+     *
+     * @param  array<string, mixed>  $definition
+     * @return list<array{name: string, label: string, fields: list<array{name: string, label: string, type: string, detail: string}>}>
+     */
+    private static function tableSummary(array $definition): array
+    {
+        $locale = app()->getLocale();
+        $default = AppLocale::default();
+        $pick = static fn (mixed $label, string $fallback): string => is_array($label) ? (string) ($label[$locale] ?? $label[$default] ?? $fallback) : (filled($label) ? (string) $label : $fallback);
+
+        return array_map(static fn (array $table): array => [
+            'name' => (string) $table['name'],
+            'label' => $pick($table['label'] ?? null, (string) $table['name']),
+            'fields' => array_map(static function (array $field) use ($pick): array {
+                $type = FieldType::tryFrom((string) ($field['type'] ?? ''));
+                $options = (array) ($field['options'] ?? []);
+
+                return [
+                    'name' => (string) $field['name'],
+                    'label' => $pick($field['label'] ?? null, (string) $field['name']),
+                    'type' => ($type?->label() ?? (string) ($field['type'] ?? ''))
+                        .($type === FieldType::Computed && in_array($options['result'] ?? null, ['date', 'datetime'], true) ? ', '.$type->valueType($options)->label() : ''),
+                    'detail' => match ($type) {
+                        FieldType::Relation => '→ '.(string) ($options['table'] ?? ''),
+                        FieldType::Computed => '= '.(string) ($options['formula'] ?? ''),
+                        FieldType::Number => (string) ($options['pattern'] ?? ''),
+                        FieldType::Select => implode(', ', array_map(static fn (mixed $o): string => (string) (is_array($o) ? ($o['value'] ?? '') : $o), (array) ($options['options'] ?? []))),
+                        default => '',
+                    },
+                ];
+            }, (array) ($table['fields'] ?? [])),
+        ], (array) ($definition['tables'] ?? []));
+    }
+
+    private function concept(): ?AppConcept
+    {
+        return app(AppConcepts::class)->current($this->record(), $this->record() === null ? $this->modelSession() : null);
+    }
+
+    private function record(): ?App
+    {
+        return $this->app === null ? null : App::query()->find($this->app);
+    }
+
+    private function modelSession(): ?AssistantSession
+    {
+        $user = auth()->user();
+
+        return $user instanceof User ? $this->modelAssistant()->find($user, $this->assistantSessionId) : null;
+    }
+
+    private function lastKind(): ?string
+    {
+        return $this->modelSession()?->messages()->reorder()->where('role', 'assistant')->latest('id')->value('kind');
+    }
+
+    private function modelAssistant(): AppModelAssistant
+    {
+        return app(AppModelAssistant::class);
+    }
+
+    private function user(): User
+    {
+        $user = auth()->user();
+        abort_unless($user instanceof User, 403);
+
+        return $user;
+    }
+}

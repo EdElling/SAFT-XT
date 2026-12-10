@@ -104,7 +104,7 @@
                             @if ($i === $assistant['pending'])
                                 <div class="saft-help-options">
                                     <x-filament::button size="sm" color="success" icon="heroicon-m-check" wire:click="applyAssistant" wire:loading.attr="disabled" wire:target="applyAssistant" data-assistant-apply>
-                                        {{ __('assistant.chat.apply') }}
+                                        {{ $assistant['apply'] ?? __('assistant.chat.apply') }}
                                     </x-filament::button>
                                 </div>
                             @endif

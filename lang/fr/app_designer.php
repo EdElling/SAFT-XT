@@ -77,7 +77,7 @@ return [
     ],
     'model' => [
         'card' => 'Proposition de modèle de données',
-        'extended' => '{1} App complétée de :count étape.|[2,*] App complétée de :count étapes.',
+        'extended' => 'App complétée : :what.',
         'errors' => [
             'closed' => 'Cette conversation est terminée ; veuillez en commencer une nouvelle.',
             'no_proposal' => 'Il n’y a aucune proposition ouverte à appliquer.',

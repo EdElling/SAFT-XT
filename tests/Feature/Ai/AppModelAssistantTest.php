@@ -85,6 +85,7 @@ class AppModelAssistantTest extends DynamicDataTestCase
         $system = collect($this->fake->calls[0]['system'])->pluck('text')->implode("\n");
         $this->assertStringContainsString('Ein Verein verwaltet Mitglieder', $system, 'Das Fachkonzept der Sitzung geht mit.');
         $this->assertStringContainsString('"existing_prefixes"', $system);
+        $this->assertStringContainsString('the button "App erzeugen"', $system, 'Der Knopf heisst wie auf der Seite.');
 
         // Nach jedem Schritt das Prüfergebnis; der erste Schritt fehlt noch an Tabellen.
         $this->assertFalse($this->toolResult(0)['valid']);
@@ -147,6 +148,7 @@ class AppModelAssistantTest extends DynamicDataTestCase
         $this->translator->push(['translations' => []]);
         $item = $this->drive($assistant->apply($designer, $session), $designer);
         $this->assertSame(WorkItem::DONE, $item->status, (string) $item->message);
+        $this->assertSame('App ergänzt: 1 Tabelle, 1 Feld.', $item->message, 'Tabellen und Felder statt technischer Schritte.');
 
         $this->assertTrue(CustomTable::query()->where('app_id', $app->id)->where('name', 'aufgaben')->exists());
         $this->assertSame('computed', $projects->refresh()->fields()->where('name', 'stunden_total')->sole()->type->value);

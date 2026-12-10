@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Apps\Tables;
 
+use App\Ai\Agent\AgentMode;
 use App\Apps\AppInterfaces;
+use App\Apps\AppPermissions;
+use App\Filament\Pages\AppDesignPage;
 use App\Filament\Resources\Apps\Actions\AppLifecycleActions;
 use App\Filament\Resources\Apps\Actions\AppManualAction;
 use App\Filament\Resources\Apps\Actions\ExportAppAction;
@@ -15,6 +18,7 @@ use App\Filament\Support\MoveToAppAction;
 use App\Filament\Support\RowIcons;
 use App\Models\App;
 use App\Models\CustomTable;
+use App\Models\User;
 use App\Plugins\PluginRegistry;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -107,6 +111,12 @@ class AppsTable
                 MoveToAppAction::forApp(),
                 AppManualAction::make(),
                 ActionGroup::make([
+                    // App gestalten (B-051 P6b.1a): Fachkonzept und Ergänzungen des Datenmodells mit dem Assistenten.
+                    Action::make('design')
+                        ->label(__('app_design.action'))
+                        ->icon('heroicon-o-sparkles')
+                        ->visible(fn (App $record): bool => ($user = auth()->user()) instanceof User && AppPermissions::can($user, AgentMode::Design->permission(), $record->id))
+                        ->url(fn (App $record): string => AppDesignPage::getUrl(['app' => $record->id])),
                     ExportAppAction::dataModel(),
                     Action::make('interfaces')
                         ->label(__('apps.interfaces.action'))

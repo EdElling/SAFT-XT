@@ -255,7 +255,7 @@ final class AppModelAssistant
      * Ergänzungen gelten danach als lokale Anpassungen der App).
      *
      * @param  array<string, mixed>  $definition
-     * @return list<string> ausgeführte Schritte
+     * @return array{steps: list<string>, tables: int, fields: int} ausgeführte Schritte, neue Tabellen, neue Felder vorhandener Tabellen
      *
      * @throws BusinessRuleException
      */
@@ -273,8 +273,9 @@ final class AppModelAssistant
 
         $result = app(ChangeExecutor::class)->apply($app, $plan, array_map(static fn (ChangeStep $s): string => $s->id, $plan->selectable()), false, $user, package: false);
         AppModelProposal::store($session, [], ['applied' => AppModelProposal::meta($session, 'proposed')['hash'] ?? null, 'proposed' => null]);
+        $created = static fn (string $kind): int => count(array_filter($plan->steps, static fn (ChangeStep $s): bool => $s->kind === $kind && $s->action === ChangeStep::CREATE));
 
-        return $result['steps'];
+        return ['steps' => $result['steps'], 'tables' => $created('table'), 'fields' => $created('field')];
     }
 
     /**
