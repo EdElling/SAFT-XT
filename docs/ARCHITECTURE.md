@@ -1785,5 +1785,5 @@ no. n".
     `DesignerResult`; `DraftCompiler`, `DraftTranslator` and `DraftReports` stay. New classes `AppConcepts`,
     `ConceptImporter`, `AppModelProfile`, `AppModelAssistant`, `AppModelProposal`, `AppModelApplyWork`, the tools under
     `App\Ai\Tools\Model` and `AppDesignPage`; `app_concepts` is listed in `app-scoped-models.json`. Migrations 138 to
-    140, plugin API unchanged at 1.19. Open: PDF as business concept and the business concept in the app package
-    (issues, later), steps 2 to 5 (P6b.1b).
+    140, plugin API unchanged at 1.19. Open: PDF as business concept (B-237, EdElling/SAFT-XT-planung#211) and the business concept in the
+    app package (B-238, #212), both later; steps 2 to 5 (P6b.1b, #209).

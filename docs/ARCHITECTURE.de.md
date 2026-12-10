@@ -1853,4 +1853,5 @@ durch Nr. n“ markiert.
     `DraftTranslator` und `DraftReports` bleiben. Neue Klassen `AppConcepts`, `ConceptImporter`, `AppModelProfile`,
     `AppModelAssistant`, `AppModelProposal`, `AppModelApplyWork`, die Werkzeuge unter `App\Ai\Tools\Model` und
     `AppDesignPage`; `app_concepts` steht in `app-scoped-models.json`. Migrationen 138 bis 140, Plugin-API unverändert
-    1.19. Offen: PDF als Fachkonzept und das Fachkonzept im App-Paket (Issues, später), die Schritte 2 bis 5 (P6b.1b).
+    1.19. Offen: PDF als Fachkonzept (B-237, EdElling/SAFT-XT-planung#211) und das Fachkonzept im App-Paket (B-238, #212),
+    beide später; die Schritte 2 bis 5 (P6b.1b, #209).

@@ -409,10 +409,10 @@ Zum Ausbau des KI-App-Designers (7.1, B-178, 27.11.2026):
    Ändern und Entfernen bleiben im Table-Designer. Ergänzungen sind lokale Anpassungen (Nr. 70).
 3. **PDF als Fachkonzept:** Textextraktion in SAFT (neue Abhängigkeit) oder einmaliges Lesen durch das Modell? Oder
    zuerst nur Markdown, Text und Word? **Entschieden 10.12.2026:** zuerst nur Markdown, Text und Word; PDF ist ein
-   eigenes Issue (später, mit Bezug zu B-052).
+   eigenes Issue (B-237, EdElling/SAFT-XT-planung#211, später, mit Bezug zu B-052).
 4. **Fachkonzept in der App-Definition:** optionaler Teil von `saft-app/1`, der mit dem Paket wandert, oder nur in der
    Installation, in der die App entworfen wurde? **Entschieden 10.12.2026:** vorerst nur in der Installation; das
-   Paket ist ein eigenes Issue (später).
+   Paket ist ein eigenes Issue (B-238, EdElling/SAFT-XT-planung#212, später).
 5. **Grösse des Fachkonzepts:** feste Obergrenze, oder ab einer Grösse eine von der KI erzeugte Kurzfassung je Schritt?
    **Entschieden 10.12.2026:** feste Obergrenze von 60 000 Zeichen, darüber Ablehnung.
 6. **Rollen-Schritt:** vor oder nach B-020 (Zeilenrechte)?
