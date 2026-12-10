@@ -28,6 +28,11 @@ return [
         'propose_process' => 'Run proposed',
         'process_status' => 'Read the state of the run',
         'process_pause' => 'Run paused',
+        'model_app' => 'App details set',
+        'model_table' => 'Table set',
+        'model_field' => 'Field set',
+        'model_check' => 'Data model checked',
+        'propose_model' => 'Data model proposed',
     ],
     'work' => [
         'answer' => 'Answer written',

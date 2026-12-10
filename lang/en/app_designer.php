@@ -56,6 +56,11 @@ return [
     'fields' => '{1} 1 field|[2,*] :count fields',
     'untitled' => 'New draft',
     'errors' => [
+        'nothing_added' => 'The draft adds nothing: neither new tables nor new fields.',
+        'unknown_app_table' => 'The table :table does not belong to this app.',
+        'field_exists' => 'The field :field already exists.',
+        'only_additions' => 'The assistant only adds; this step changes something that exists: :step',
+        'stale' => 'The app has changed since the proposal. Please let the assistant check it again.',
         'app_name' => 'The app needs a name.',
         'prefix' => 'The prefix ":prefix" is invalid: 1–20 lower case letters and digits, starting with a letter.',
         'prefix_taken' => 'The prefix ":prefix" is already used by another app.',
@@ -69,5 +74,13 @@ return [
         'too_large' => 'The draft is too large for one answer of the AI (at most :tokens tokens). Start with the most important tables and add more after creating the app in the table designer – or the system administration raises AI_DESIGNER_MAX_TOKENS.',
         'nothing_to_create' => 'There is no draft yet from which an app can be created.',
         'already_created' => 'An app has already been created from this draft.',
+    ],
+    'model' => [
+        'card' => 'Data model proposal',
+        'extended' => '{1} App extended by :count step.|[2,*] App extended by :count steps.',
+        'errors' => [
+            'closed' => 'This conversation is closed; please start a new one.',
+            'no_proposal' => 'There is no open proposal that can be applied.',
+        ],
     ],
 ];

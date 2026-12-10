@@ -6,6 +6,7 @@ use App\Work\Types\AppBackupWork;
 use App\Work\Types\AppDesignerCreateWork;
 use App\Work\Types\AppDesignerReportsWork;
 use App\Work\Types\AppDesignerTurnWork;
+use App\Work\Types\AppModelApplyWork;
 use App\Work\Types\AppRestoreWork;
 use App\Work\Types\AssistantTurnWork;
 use App\Work\Types\BulkRecordsWork;
@@ -37,6 +38,7 @@ return [
         AssistantTurnWork::class,
         AppDesignerCreateWork::class,
         AppDesignerReportsWork::class,
+        AppModelApplyWork::class,
         AppBackupWork::class,
         AppRestoreWork::class,
         ProcessWork::class,

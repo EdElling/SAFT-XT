@@ -276,6 +276,7 @@ return [
         'done_body' => ':count passi eseguiti, salvataggio preventivo (:backup). Nuovo stato di riferimento: versione :version.',
         'log' => 'App «:name» aggiornata alla versione :version',
         'log_partial' => 'App «:name» aggiornata solo in parte',
+        'log_extended' => 'App «:name» completata con l’assistente',
         'level' => ['safe' => 'sicuro', 'risky' => 'delicato', 'destructive' => 'distruttivo'],
         'kind' => ['app' => 'App', 'table' => 'Tabella', 'field' => 'Campo', 'external_table' => 'Tabella collegata', 'report_link' => 'Collegamento tra tabelle', 'report' => 'Report', 'menu' => 'Menu', 'role' => 'Ruolo', 'task' => 'Attività', 'manual' => 'Manuale', 'document' => 'Modello di documento'],
         'text' => [

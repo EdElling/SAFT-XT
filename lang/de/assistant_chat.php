@@ -28,6 +28,11 @@ return [
         'propose_process' => 'Lauf vorgeschlagen',
         'process_status' => 'Zustand des Laufs gelesen',
         'process_pause' => 'Lauf angehalten',
+        'model_app' => 'App-Angaben gesetzt',
+        'model_table' => 'Tabelle gesetzt',
+        'model_field' => 'Feld gesetzt',
+        'model_check' => 'Datenmodell geprüft',
+        'propose_model' => 'Datenmodell vorgeschlagen',
     ],
     'work' => [
         'answer' => 'Antwort erstellt',

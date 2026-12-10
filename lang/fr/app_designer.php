@@ -56,6 +56,11 @@ return [
     'fields' => '{1} 1 champ|[2,*] :count champs',
     'untitled' => 'Nouveau brouillon',
     'errors' => [
+        'nothing_added' => 'Le projet n’ajoute rien : ni nouvelles tables ni nouveaux champs.',
+        'unknown_app_table' => 'La table :table n’appartient pas à cette app.',
+        'field_exists' => 'Le champ :field existe déjà.',
+        'only_additions' => 'L’assistant ne fait qu’ajouter ; cette étape modifie l’existant : :step',
+        'stale' => 'L’app a changé depuis la proposition. Veuillez la faire vérifier à nouveau par l’assistant.',
         'app_name' => 'L’app a besoin d’un nom.',
         'prefix' => 'Le préfixe « :prefix » n’est pas valable : 1 à 20 lettres minuscules et chiffres, commençant par une lettre.',
         'prefix_taken' => 'Le préfixe « :prefix » est déjà utilisé par une autre app.',
@@ -69,5 +74,13 @@ return [
         'too_large' => 'Le brouillon est trop volumineux pour une réponse de l’IA (au plus :tokens jetons). Commencez par les tables les plus importantes et ajoutez les autres après la création dans le concepteur de tables – ou l’administration système augmente AI_DESIGNER_MAX_TOKENS.',
         'nothing_to_create' => 'Il n’y a pas encore de brouillon à partir duquel créer une app.',
         'already_created' => 'Une app a déjà été créée à partir de ce brouillon.',
+    ],
+    'model' => [
+        'card' => 'Proposition de modèle de données',
+        'extended' => '{1} App complétée de :count étape.|[2,*] App complétée de :count étapes.',
+        'errors' => [
+            'closed' => 'Cette conversation est terminée ; veuillez en commencer une nouvelle.',
+            'no_proposal' => 'Il n’y a aucune proposition ouverte à appliquer.',
+        ],
     ],
 ];

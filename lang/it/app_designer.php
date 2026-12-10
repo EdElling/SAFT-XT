@@ -56,6 +56,11 @@ return [
     'fields' => '{1} 1 campo|[2,*] :count campi',
     'untitled' => 'Nuova bozza',
     'errors' => [
+        'nothing_added' => 'La bozza non aggiunge nulla: né nuove tabelle né nuovi campi.',
+        'unknown_app_table' => 'La tabella :table non appartiene a questa app.',
+        'field_exists' => 'Il campo :field esiste già.',
+        'only_additions' => 'L’assistente aggiunge soltanto; questo passo modifica l’esistente: :step',
+        'stale' => 'L’app è cambiata dopo la proposta. La faccia verificare di nuovo dall’assistente.',
         'app_name' => 'L’app ha bisogno di un nome.',
         'prefix' => 'Il prefisso «:prefix» non è valido: 1–20 lettere minuscole e cifre, iniziando con una lettera.',
         'prefix_taken' => 'Il prefisso «:prefix» è già usato da un’altra app.',
@@ -69,5 +74,13 @@ return [
         'too_large' => 'La bozza è troppo grande per una risposta dell’IA (al massimo :tokens token). Inizi con le tabelle più importanti e aggiunga le altre dopo la creazione nel designer di tabelle – oppure l’amministrazione di sistema aumenta AI_DESIGNER_MAX_TOKENS.',
         'nothing_to_create' => 'Non c’è ancora una bozza da cui creare un’app.',
         'already_created' => 'Da questa bozza è già stata creata un’app.',
+    ],
+    'model' => [
+        'card' => 'Proposta di modello di dati',
+        'extended' => '{1} App completata di :count passo.|[2,*] App completata di :count passi.',
+        'errors' => [
+            'closed' => 'Questa conversazione è conclusa; ne inizi una nuova.',
+            'no_proposal' => 'Non c’è nessuna proposta aperta da applicare.',
+        ],
     ],
 ];

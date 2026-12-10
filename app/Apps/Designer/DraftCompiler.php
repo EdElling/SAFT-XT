@@ -23,6 +23,7 @@ use App\Filament\Support\TableNameRule;
 use App\Models\App;
 use App\Models\CustomField;
 use App\Models\CustomTable;
+use App\Models\User;
 use App\Navigation\SystemMenus;
 use App\Plugins\Api\ApiManifest;
 use App\Support\AppLocale;
@@ -135,6 +136,199 @@ final readonly class DraftCompiler
     }
 
     /**
+     * Ergänzen einer bestehenden App (B-051 P6b.1a, APPS.md §7.1.4): neue Tabellen und neue Felder an vorhandenen
+     * Tabellen, nie Ändern oder Entfernen. Verknüpfungen dürfen auf vorhandene Tabellen der eigenen App zeigen, Formeln
+     * vorhandener Tabellen über neue Kind-Tabellen summieren. Ergebnis ist die Zieldefinition: der aktuelle Stand der App
+     * aus der Datenbank mit den Ergänzungen (neue Tabellen mit Menüeintrag in der Gruppe der App); den Weg dorthin
+     * rechnet der Änderungsplan.
+     *
+     * @param  array{tables?: list<array<string, mixed>>, fields?: array<string, list<array<string, mixed>>>}  $draft
+     * @return array{definition: array<string, mixed>|null, problems: list<string>, warnings: list<string>}
+     */
+    public function compileExtension(App $app, array $draft, ?User $user = null): array
+    {
+        $problems = [];
+        $prefix = rtrim((string) $app->prefix, '_');
+        $existing = CustomTable::query()->designer()->where('app_id', $app->id)->with('fields')->get()->keyBy('name');
+        $tables = array_values(array_filter((array) ($draft['tables'] ?? []), 'is_array'));
+        $added = array_filter(array_map(static fn (mixed $fields): array => array_values(array_filter((array) $fields, 'is_array')), (array) ($draft['fields'] ?? [])));
+
+        if ($tables === [] && $added === []) {
+            return ['definition' => null, 'problems' => [__('app_designer.errors.nothing_added')], 'warnings' => []];
+        }
+
+        $forms = [];
+
+        foreach ($tables as $table) {
+            $tableName = (string) ($table['name'] ?? '');
+            $problems = [...$problems, ...$this->tableNameProblems($tableName, $prefix, array_keys($forms))];
+            $forms[$tableName] = array_map(TableProposalSchema::toFormField(...), array_values(array_filter((array) ($table['fields'] ?? []), 'is_array')));
+
+            if (filled($table['icon'] ?? null) && IconCatalog::fromAssistant($table['icon']) === null) {
+                $problems[] = __('tables_assistant.errors.icon', ['icon' => (string) $table['icon']]);
+            }
+        }
+
+        $additions = [];
+
+        foreach ($added as $tableName => $fields) {
+            $tableName = (string) $tableName;
+
+            if (! $existing->has($tableName)) {
+                $problems[] = __('app_designer.errors.unknown_app_table', ['table' => $tableName]);
+
+                continue;
+            }
+
+            $additions[$tableName] = array_map(TableProposalSchema::toFormField(...), $fields);
+            $taken = $existing[$tableName]->fields->pluck('name')->all();
+
+            foreach ($additions[$tableName] as $form) {
+                if (in_array($form['name'], $taken, true)) {
+                    $problems[] = __('app_designer.errors.field_exists', ['field' => $tableName.'.'.$form['name']]);
+                }
+            }
+        }
+
+        // Nicht gespeicherte Tabellen: die neuen und die vorhandenen mit ihren neuen Feldern.
+        $virtual = $this->virtualTables($tables, $forms);
+
+        foreach ($additions as $tableName => $fields) {
+            $model = new CustomTable(['name' => $tableName, 'label' => $existing[$tableName]->getTranslations('label')]);
+            $model->setRelation('fields', $existing[$tableName]->fields->where('is_active', true)->values()->concat($this->virtualTables([['name' => $tableName]], [$tableName => $fields])[$tableName]->fields));
+            $virtual[$tableName] = $model;
+        }
+
+        foreach ($tables as $table) {
+            $tableName = (string) ($table['name'] ?? '');
+            $problems = [...$problems, ...$this->fieldProblems($tableName, (array) ($table['fields'] ?? []), $forms, $prefix, $app, $additions)];
+        }
+
+        foreach ($added as $tableName => $fields) {
+            if (isset($additions[$tableName])) {
+                $problems = [...$problems, ...$this->fieldProblems((string) $tableName, $fields, $forms, $prefix, $app, $additions, $additions[$tableName])];
+            }
+        }
+
+        // Kind-Tabellen: aus der Datenbank für vorhandene Tabellen, dazu die neuen Verknüpfungen.
+        $children = [];
+
+        foreach ($existing->keys() as $tableName) {
+            $children[$tableName] = FormulaAnalyzer::children((string) $tableName);
+        }
+
+        foreach ($this->children($virtual) as $target => $list) {
+            $children[$target] = [...($children[$target] ?? []), ...$list];
+        }
+
+        foreach ($forms as $tableName => $fields) {
+            $problems = [...$problems, ...FormulaAnalyzer::withChildren($children, fn (): array => $this->formulas->problems($fields, [], $tableName, $app->id), $virtual)];
+        }
+
+        foreach ($additions as $tableName => $fields) {
+            $problems = [...$problems, ...FormulaAnalyzer::withChildren($children, fn (): array => $this->formulas->problems($fields, $existing[$tableName]->fields->where('is_active', true), $tableName, $app->id), $virtual)];
+        }
+
+        $rules = [];
+
+        foreach ($tables as $table) {
+            $tableName = (string) ($table['name'] ?? '');
+
+            if (! isset($virtual[$tableName])) {
+                continue;
+            }
+
+            try {
+                $rules[$tableName] = $this->tableRules($virtual[$tableName], array_values(array_filter(array_map('strval', (array) ($table['rules'] ?? [])), 'filled')));
+            } catch (BusinessRuleException $e) {
+                $problems[] = __('tables_assistant.errors.table_rule', ['error' => $tableName.': '.$e->getMessage()]);
+            }
+        }
+
+        if ($problems !== []) {
+            return ['definition' => null, 'problems' => array_values(array_unique($problems)), 'warnings' => []];
+        }
+
+        return ['definition' => $this->extended($app, $user, $tables, $forms, $rules, $additions), 'problems' => [], 'warnings' => []];
+    }
+
+    /**
+     * Zieldefinition beim Ergänzen: aktueller Stand plus neue Tabellen (mit Detailverweisen und Menüeintrag) und neue
+     * Felder; Rollen bleiben (Rechte auf neue Tabellen vergibt der Schritt „Rollen“ bzw. die Verwaltung).
+     *
+     * @param  list<array<string, mixed>>  $tables
+     * @param  array<string, list<array<string, mixed>>>  $forms
+     * @param  array<string, list<array<string, mixed>>>  $rules
+     * @param  array<string, list<array<string, mixed>>>  $additions
+     * @return array<string, mixed>
+     */
+    private function extended(App $app, ?User $user, array $tables, array $forms, array $rules, array $additions): array
+    {
+        $definition = app(AppDefinition::class)->build($app, AppDefinition::PARTS, $user);
+        $key = static fn (): string => (string) Str::uuid();
+        $details = [];
+
+        foreach ([...$forms, ...$additions] as $tableName => $fields) {
+            foreach ($fields as $field) {
+                $target = (string) ($field['options']['table'] ?? '');
+
+                if ($field['type'] === FieldType::Relation->value && $target !== (string) $tableName) {
+                    $details[$target][] = $tableName.'.'.$field['name'];
+                }
+            }
+        }
+
+        foreach ((array) $definition['tables'] as $i => $table) {
+            $name = (string) ($table['name'] ?? '');
+
+            foreach ($additions[$name] ?? [] as $form) {
+                $definition['tables'][$i]['fields'][] = ['key' => $key(), ...FieldForm::toServiceData($form)];
+            }
+
+            if (isset($details[$name])) {
+                $definition['tables'][$i]['details'] = array_values(array_unique([...(array) ($table['details'] ?? []), ...$details[$name]]));
+            }
+        }
+
+        $default = AppLocale::default();
+        $pick = static fn (array|string|null $value, string $fallback): string => is_array($value) ? (string) ($value[$default] ?? reset($value) ?: $fallback) : (string) ($value ?? $fallback);
+        $root = collect((array) $definition['menus'])->first(static fn (array $m): bool => ($m['parent'] ?? null) === null && ($m['target']['type'] ?? null) === 'group');
+        $order = (int) collect((array) $definition['menus'])->where('parent', $root['path'] ?? null)->max('sort_order');
+
+        foreach ($tables as $table) {
+            $name = (string) $table['name'];
+            $label = TableProposalSchema::cleanTranslations($table['label'] ?? null) ?: $name;
+            $icon = IconCatalog::fromAssistant($table['icon'] ?? null);
+            $definition['tables'][] = [
+                'key' => $key(),
+                'name' => $name,
+                'label' => $label,
+                'description' => TableProposalSchema::cleanTranslations($table['description'] ?? null) ?: null,
+                'icon' => $icon,
+                'is_active' => true,
+                'personal' => (bool) ($table['personal'] ?? false) || in_array(FieldType::User->value, array_column($forms[$name], 'type'), true),
+                'export_enabled' => true,
+                'import_enabled' => true,
+                'bulk_enabled' => true,
+                'fields' => array_map(static fn (array $form): array => ['key' => $key(), ...FieldForm::toServiceData($form)], $forms[$name]),
+                'rules' => $rules[$name] ?? [],
+                'details' => $details[$name] ?? [],
+            ];
+
+            if ($root !== null) {
+                $order += 10;
+                $definition['menus'][] = [
+                    'key' => $key(), 'path' => $root['path'].' › '.$pick($label, $name), 'parent' => $root['path'], 'label' => $label, 'icon' => $icon,
+                    'permission_name' => DataPermissions::name($name, 'view'), 'sort_order' => $order, 'is_active' => true,
+                    'target' => ['type' => 'data', 'table' => $name, 'columns' => []],
+                ];
+            }
+        }
+
+        return $definition;
+    }
+
+    /**
      * @param  list<string>  $seen
      * @return list<string>
      */
@@ -163,16 +357,18 @@ final readonly class DraftCompiler
      * Felder einer Tabelle: Name, Typ, Optionen (wie beim Anlegen), Feldregeln, Verknüpfungen.
      *
      * @param  list<mixed>  $fields  Antwort der KI
-     * @param  array<string, list<array<string, mixed>>>  $forms
+     * @param  array<string, list<array<string, mixed>>>  $forms  Felder der neuen Tabellen
+     * @param  array<string, list<array<string, mixed>>>  $additions  beim Ergänzen: neue Felder vorhandener Tabellen
+     * @param  list<array<string, mixed>>|null  $tableForms  Felder dieser Tabelle, wenn sie nicht in $forms stehen
      * @return list<string>
      */
-    private function fieldProblems(string $table, array $fields, array $forms, string $prefix): array
+    private function fieldProblems(string $table, array $fields, array $forms, string $prefix, ?App $own = null, array $additions = [], ?array $tableForms = null): array
     {
         $problems = [];
         $names = [];
 
         foreach (array_values(array_filter($fields, 'is_array')) as $i => $field) {
-            $form = $forms[$table][$i];
+            $form = ($tableForms ?? $forms[$table])[$i];
             $label = $table.'.'.(string) $form['name'];
 
             if (in_array($form['name'], $names, true)) {
@@ -188,7 +384,7 @@ final readonly class DraftCompiler
             }
 
             if ($form['type'] === FieldType::Relation->value) {
-                $problems = [...$problems, ...$this->relationProblems($label, $form, $forms)];
+                $problems = [...$problems, ...$this->relationProblems($label, $form, $forms, $own, $additions)];
 
                 continue;
             }
@@ -213,9 +409,11 @@ final readonly class DraftCompiler
      *
      * @param  array<string, mixed>  $form
      * @param  array<string, list<array<string, mixed>>>  $forms
+     * @param  App|null  $own  beim Ergänzen: die App, deren vorhandene Tabellen Ziel sein dürfen (APPS.md §7.1.4)
+     * @param  array<string, list<array<string, mixed>>>  $additions  beim Ergänzen: neue Felder vorhandener Tabellen
      * @return list<string>
      */
-    private function relationProblems(string $label, array $form, array $forms): array
+    private function relationProblems(string $label, array $form, array $forms, ?App $own = null, array $additions = []): array
     {
         $target = (string) ($form['options']['table'] ?? '');
         $display = RelationDisplay::fields((array) $form['options']);
@@ -240,6 +438,15 @@ final readonly class DraftCompiler
 
         if ($existing === null) {
             return [__('tables_assistant.errors.field', ['name' => $label, 'error' => __('tables.errors.unknown_target', ['table' => $target])])];
+        }
+
+        // Ergänzen: Tabellen der eigenen App sind Ziel mit allen Feldern, auch den neuen (B-051 P6b.1a).
+        if ($own !== null && $existing->app_id === $own->id) {
+            $names = [...$existing->fields->where('is_active', true)->where('type', '!=', FieldType::Relation)->pluck('name')->all(),
+                ...array_column(array_filter($additions[$target] ?? [], static fn (array $f): bool => $f['type'] !== FieldType::Relation->value), 'name')];
+            $unknown = array_values(array_diff($display, $names));
+
+            return $unknown === [] ? [] : [__('tables_assistant.errors.field', ['name' => $label, 'error' => __('tables.errors.unknown_display_field', ['field' => $unknown[0], 'table' => $target])])];
         }
 
         // Eine neue App: Jede vorhandene Tabelle gehört zu einer anderen App – nur Schnittstellen.

@@ -276,6 +276,7 @@ return [
         'done_body' => ':count Schritte ausgeführt, vorher gesichert (:backup). Neuer Ausgangsstand: Version :version.',
         'log' => 'App „:name“ auf Version :version aktualisiert',
         'log_partial' => 'App „:name“ nur teilweise aktualisiert',
+        'log_extended' => 'App „:name“ mit dem Assistenten ergänzt',
         'level' => ['safe' => 'sicher', 'risky' => 'heikel', 'destructive' => 'zerstörend'],
         'kind' => ['app' => 'App', 'table' => 'Tabelle', 'field' => 'Feld', 'external_table' => 'Angebundene Tabelle', 'report_link' => 'Tabellenverknüpfung', 'report' => 'Auswertung', 'menu' => 'Menü', 'role' => 'Rolle', 'task' => 'Aufgabe', 'manual' => 'Handbuch', 'document' => 'Dokumentvorlage'],
         'text' => [

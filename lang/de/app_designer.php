@@ -56,6 +56,11 @@ return [
     'fields' => '{1} 1 Feld|[2,*] :count Felder',
     'untitled' => 'Neuer Entwurf',
     'errors' => [
+        'nothing_added' => 'Der Entwurf ergänzt nichts: weder neue Tabellen noch neue Felder.',
+        'unknown_app_table' => 'Die Tabelle :table gehört nicht zu dieser App.',
+        'field_exists' => 'Das Feld :field gibt es schon.',
+        'only_additions' => 'Der Assistent ergänzt nur; dieser Schritt ändert Vorhandenes: :step',
+        'stale' => 'Die App hat sich seit dem Vorschlag geändert. Bitte den Assistenten neu prüfen lassen.',
         'app_name' => 'Die App braucht einen Namen.',
         'prefix' => 'Das Präfix „:prefix“ ist ungültig: 1–20 Kleinbuchstaben und Ziffern, beginnend mit einem Buchstaben.',
         'prefix_taken' => 'Das Präfix „:prefix“ verwendet schon eine andere App.',
@@ -69,5 +74,13 @@ return [
         'too_large' => 'Der Entwurf ist zu umfangreich für eine Antwort der KI (höchstens :tokens Token). Beginnen Sie mit den wichtigsten Tabellen und ergänzen Sie weitere nach dem Erzeugen im Table-Designer – oder die Systemadministration erhöht AI_DESIGNER_MAX_TOKENS.',
         'nothing_to_create' => 'Es gibt noch keinen Entwurf, aus dem sich eine App erzeugen lässt.',
         'already_created' => 'Aus diesem Entwurf wurde schon eine App erzeugt.',
+    ],
+    'model' => [
+        'card' => 'Vorschlag Datenmodell',
+        'extended' => '{1} App um :count Schritt ergänzt.|[2,*] App um :count Schritte ergänzt.',
+        'errors' => [
+            'closed' => 'Dieses Gespräch ist abgeschlossen; bitte ein neues beginnen.',
+            'no_proposal' => 'Es gibt keinen offenen Vorschlag, der sich anwenden lässt.',
+        ],
     ],
 ];

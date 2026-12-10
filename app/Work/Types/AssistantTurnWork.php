@@ -8,6 +8,7 @@ use App\Ai\Agent\AgentContext;
 use App\Ai\Agent\AgentLoop;
 use App\Ai\Agent\AgentMessage;
 use App\Ai\Agent\AgentProfile;
+use App\Ai\Agent\AppModelProfile;
 use App\Ai\Agent\DataProfile;
 use App\Ai\Agent\LoopStep;
 use App\Ai\Agent\ProcessFormProfile;
@@ -35,7 +36,7 @@ final readonly class AssistantTurnWork implements LongSteps, WorkType
 {
     public const string KEY = 'assistant_turn';
 
-    public function __construct(private AgentLoop $loop, private DataProfile $profile, private ProcessFormProfile $processForm) {}
+    public function __construct(private AgentLoop $loop, private DataProfile $profile, private ProcessFormProfile $processForm, private AppModelProfile $appModel) {}
 
     public function key(): string
     {
@@ -92,6 +93,10 @@ final readonly class AssistantTurnWork implements LongSteps, WorkType
 
     private function profile(AgentContext $context): AgentProfile
     {
-        return $context->isProcessForm() ? $this->processForm : $this->profile;
+        return match (true) {
+            $context->isProcessForm() => $this->processForm,
+            $context->isAppModel() => $this->appModel,
+            default => $this->profile,
+        };
     }
 }

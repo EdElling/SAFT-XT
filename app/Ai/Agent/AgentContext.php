@@ -43,6 +43,12 @@ final readonly class AgentContext
         return $this->mode === AgentMode::Design && ($this->subject['assistant'] ?? null) === ProcessFormProfile::ASSISTANT;
     }
 
+    /** Assistent · Gestalten, Schritt Datenmodell (B-051 P6b.1a): neue App (ohne App) oder eine bestehende ergänzen. */
+    public function isAppModel(): bool
+    {
+        return $this->mode === AgentMode::Design && ($this->subject['assistant'] ?? null) === AppModelProfile::ASSISTANT;
+    }
+
     /** Persönlicher Lauf im Formular-Assistenten der Läufe. */
     public function personal(): bool
     {

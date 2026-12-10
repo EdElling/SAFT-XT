@@ -64,11 +64,13 @@ final class ChangeExecutor
 
     /**
      * @param  list<string>  $selected  IDs der gewählten Schritte
+     * @param  bool  $package  false beim Ergänzen durch den Assistenten · Gestalten (B-051 P6b.1a): Version und
+     *                         Ausgangsstand bleiben, die Ergänzungen gelten beim nächsten Paket als lokale Anpassungen
      * @return array{steps: list<string>, backup: string}
      *
      * @throws BusinessRuleException
      */
-    public function apply(App $app, ChangePlan $plan, array $selected, bool $confirmDestructive, User $user): array
+    public function apply(App $app, ChangePlan $plan, array $selected, bool $confirmDestructive, User $user, bool $package = true): array
     {
         if (! $plan->canApply()) {
             throw new BusinessRuleException(implode(' ', $plan->blockers));
@@ -104,6 +106,14 @@ final class ChangeExecutor
                 'count' => count($this->done),
                 'backup' => basename($dump),
             ]), previous: $e);
+        }
+
+        if (! $package) {
+            activity('apps')->causedBy($user)->performedOn($app)->event('extended')
+                ->withProperties(['steps' => $this->done, 'backup' => basename($dump)])
+                ->log(__('apps.update.log_extended', ['name' => $app->getTranslation('name', app()->getLocale())]));
+
+            return ['steps' => $this->done, 'backup' => basename($dump)];
         }
 
         $version = $plan->target['app']['version'] ?? null;

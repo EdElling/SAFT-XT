@@ -276,6 +276,7 @@ return [
         'done_body' => ':count steps run, backed up before (:backup). New baseline: version :version.',
         'log' => 'App “:name” updated to version :version',
         'log_partial' => 'App “:name” only partially updated',
+        'log_extended' => 'App “:name” extended with the assistant',
         'level' => ['safe' => 'safe', 'risky' => 'risky', 'destructive' => 'destructive'],
         'kind' => ['app' => 'App', 'table' => 'Table', 'field' => 'Field', 'external_table' => 'Connected table', 'report_link' => 'Table link', 'report' => 'Report', 'menu' => 'Menu', 'role' => 'Role', 'task' => 'Task', 'manual' => 'Manual', 'document' => 'Document template'],
         'text' => [

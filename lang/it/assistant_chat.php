@@ -28,6 +28,11 @@ return [
         'propose_process' => 'Elaborazione proposta',
         'process_status' => 'Stato dell’elaborazione letto',
         'process_pause' => 'Elaborazione sospesa',
+        'model_app' => 'Dati dell’app impostati',
+        'model_table' => 'Tabella impostata',
+        'model_field' => 'Campo impostato',
+        'model_check' => 'Modello di dati verificato',
+        'propose_model' => 'Modello di dati proposto',
     ],
     'work' => [
         'answer' => 'Risposta scritta',

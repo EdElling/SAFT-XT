@@ -22,6 +22,7 @@ return [
         'assistant_turn' => 'Assistant answers',
         'app_designer_create' => 'Create app',
         'app_designer_reports' => 'Create the app’s reports',
+        'app_model_apply' => 'Apply data model',
         'number_backfill' => 'Assign empty numbers',
         'bulk_records' => 'Bulk edit',
         'app_backup' => 'Back up app',

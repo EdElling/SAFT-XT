@@ -22,6 +22,7 @@ return [
         'assistant_turn' => 'L’assistente risponde',
         'app_designer_create' => 'Creare app',
         'app_designer_reports' => 'Creare i report dell’app',
+        'app_model_apply' => 'Applicare il modello di dati',
         'number_backfill' => 'Assegnare i numeri vuoti',
         'bulk_records' => 'Modifica multipla',
         'app_backup' => 'Backup dell’app',

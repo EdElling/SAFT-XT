@@ -28,6 +28,11 @@ return [
         'propose_process' => 'Traitement proposé',
         'process_status' => 'État du traitement lu',
         'process_pause' => 'Traitement suspendu',
+        'model_app' => 'Données de l’app définies',
+        'model_table' => 'Table définie',
+        'model_field' => 'Champ défini',
+        'model_check' => 'Modèle de données vérifié',
+        'propose_model' => 'Modèle de données proposé',
     ],
     'work' => [
         'answer' => 'Réponse rédigée',

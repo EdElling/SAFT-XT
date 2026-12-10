@@ -22,6 +22,7 @@ return [
         'assistant_turn' => 'Assistent antwortet',
         'app_designer_create' => 'App erzeugen',
         'app_designer_reports' => 'Auswertungen der App anlegen',
+        'app_model_apply' => 'Datenmodell anwenden',
         'number_backfill' => 'Leere Nummern vergeben',
         'bulk_records' => 'Sammeländerung',
         'app_backup' => 'App sichern',

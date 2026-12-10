@@ -53,7 +53,8 @@ final readonly class SchemaTool implements AgentTool
 
     public function available(AgentContext $context): bool
     {
-        return true;
+        // Eine neue App (Assistent · Gestalten) hat noch keine Tabellen; ihr Kontext steht im Profil.
+        return ! ($context->isAppModel() && $context->appId === null);
     }
 
     public function run(array $input, AgentContext $context): ToolOutcome

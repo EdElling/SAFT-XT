@@ -29,6 +29,11 @@ final class ToolRegistry
         ProposeProcessTool::class,
         ProcessStatusTool::class,
         ProcessPauseTool::class,
+        Model\ModelAppTool::class,
+        Model\ModelTableTool::class,
+        Model\ModelFieldTool::class,
+        Model\ModelCheckTool::class,
+        Model\ProposeModelTool::class,
         AskUserTool::class,
     ];
 
