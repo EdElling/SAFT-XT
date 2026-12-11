@@ -25,7 +25,7 @@ final class PostgresQueryDialect implements QueryDialect
         });
     }
 
-    public function orderByEmptyLast(Builder $query, string $column, string $dir): void
+    public function orderByEmptyLast(Builder $query, string $column, string $dir, ?string $expression = null): void
     {
         $query->orderByRaw($query->getGrammar()->wrap($column).($dir === 'desc' ? ' desc' : ' asc').' nulls last');
     }

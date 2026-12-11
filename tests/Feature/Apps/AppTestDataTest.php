@@ -130,7 +130,7 @@ class AppTestDataTest extends DynamicDataTestCase
         $this->assertSame('12 Testdatensätze erzeugt.', $item->message);
         $head = AppTestData::query()->sole();
         $this->assertStringStartsWith(AppTestData::RUN_PREFIX, $head->run);
-        $this->assertSame(['Kunden' => 3, 'Projekte' => 5, 'Notizen' => 4], $head->summary['created']);
+        $this->assertEquals(['Kunden' => 3, 'Projekte' => 5, 'Notizen' => 4], $head->summary['created']);
 
         $kunden = DynamicRecord::forTableName('td_kunden')->newQuery()->pluck('id')->all();
         $projekte = DynamicRecord::forTableName('td_projekte')->newQuery()->orderBy('id')->get();
@@ -282,7 +282,7 @@ class AppTestDataTest extends DynamicDataTestCase
             ->call('createTestData')
             ->assertNotSet('testDataWorkId', null);
 
-        $this->assertSame([['table' => 'td_kunden', 'count' => 2]], WorkItem::query()->sole()->parameters['tables']);
+        $this->assertEquals([['table' => 'td_kunden', 'count' => 2]], WorkItem::query()->sole()->parameters['tables']);
     }
 
     /** Antworten der KI: je Anfrage so viele Zeilen wie verlangt, mit gültigen Werten. */

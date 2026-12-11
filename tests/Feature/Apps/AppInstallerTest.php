@@ -284,7 +284,7 @@ class AppInstallerTest extends DynamicDataTestCase
 
         // Der Zeitstrahl verweist auf Feldschlüssel der Auswertung, nicht auf IDs: er reist unverändert.
         $report = Report::query()->where('app_id', $copy->id)->where('name', 'Zeitstrahl')->sole();
-        $this->assertSame($visual, $report->definition['visual']);
+        $this->assertEquals($visual, $report->definition['visual']); // MySQL ordnet JSON-Schlüssel um
         $this->assertSame($this->fieldId('vk2_bestellungen', 'beginn'), (int) $report->definition['fields'][1]['field']);
         $this->assertSame('vk2_bestellungen', app(DefinitionResolver::class)->resolve($report->definitionObject())->field('f2')->table->name);
     }

@@ -29,11 +29,11 @@ final class MySqlFamilyQueryDialect implements QueryDialect
         });
     }
 
-    public function orderByEmptyLast(Builder $query, string $column, string $dir): void
+    public function orderByEmptyLast(Builder $query, string $column, string $dir, ?string $expression = null): void
     {
         // Kein NULLS LAST: MySQL und MariaDB stellen NULL aufsteigend zuerst; „ist leer“ (0/1) davor sortiert sie ans Ende.
-        $wrapped = $query->getGrammar()->wrap($column);
-        $query->orderByRaw($wrapped.' is null')->orderBy($column, $dir === 'desc' ? 'desc' : 'asc');
+        // Im Ausdruck der SQL-Ausdruck statt des Alias (mehrdeutig bzw. Zusammenfassung), sortiert wird nach dem Alias.
+        $query->orderByRaw('('.($expression ?? $query->getGrammar()->wrap($column)).') is null')->orderBy($column, $dir === 'desc' ? 'desc' : 'asc');
     }
 
     public function listAggregate(string $value, string $order): Expression

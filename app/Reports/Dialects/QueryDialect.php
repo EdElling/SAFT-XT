@@ -71,10 +71,15 @@ interface QueryDialect
      * Sortierung mit leeren Werten (NULL) immer am Ende, auf- wie absteigend, auf allen Datenbanken gleich (B-242, Nr. 73).
      * $column darf ein Alias der Ausgabe sein (PostgreSQL erlaubt ihn in ORDER BY nur allein, nicht in einem Ausdruck).
      *
+     * MySQL und MariaDB brauchen für „ist leer“ einen Ausdruck: dort steht $expression (der SQL-Ausdruck hinter dem Alias),
+     * weil ein Alias in einem Ausdruck mehrdeutig sein kann (Spalte gleichen Namens in einem Join) bzw. auf eine
+     * Zusammenfassung nicht verweisen darf (MariaDB).
+     *
      * @param  string  $column  Spalte oder Alias, noch nicht maskiert
      * @param  'asc'|'desc'  $dir
+     * @param  string|null  $expression  SQL-Ausdruck hinter dem Alias, schon maskiert; null: $column selbst
      */
-    public function orderByEmptyLast(Builder $query, string $column, string $dir): void;
+    public function orderByEmptyLast(Builder $query, string $column, string $dir, ?string $expression = null): void;
 
     /**
      * Werte der Kind-Datensätze als ein Text (B-239, Nr. 74): $value als Text, getrennt durch LIST_SEPARATOR, sortiert nach

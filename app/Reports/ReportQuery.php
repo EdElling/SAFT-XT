@@ -40,11 +40,19 @@ use Illuminate\Support\Facades\DB;
  */
 final class ReportQuery
 {
+    /**
+     * SQL-Ausdruck hinter jedem Alias der Ausgabe, für „ist leer“ beim Sortieren auf MySQL und MariaDB (B-242).
+     *
+     * @var array<string, string>
+     */
+    private array $selected = [];
+
     public function __construct(private readonly DynamicDataNamespace $namespace) {}
 
     /** @param  int|null  $userId  die Person, die die Auswertung ausführt (Filter „bin ich“) */
     public function build(ResolvedReport $report, QueryDialect $dialect, ?int $userId = null): Builder
     {
+        $this->selected = [];
         $connection = $this->namespace->connection();
         $sources = new SnapshotSources($report->snapshots);
         $query = $connection->table($this->source($report, $report->base).' as t0');
@@ -65,7 +73,7 @@ final class ReportQuery
             foreach ($definition->shownKeys() as $key) {
                 // Berechnete Listenspalte: Formel je Datensatz.
                 if (($expression = $definition->expression($key)) !== null) {
-                    $query->addSelect(DB::raw($this->formula($query, $report, $expression['expr'], $dialect).' as '.$this->wrap($query, $key)));
+                    $query->addSelect(DB::raw(($this->selected[$key] = $this->formula($query, $report, $expression['expr'], $dialect)).' as '.$this->wrap($query, $key)));
 
                     continue;
                 }
@@ -199,7 +207,7 @@ final class ReportQuery
             $expression = $measure['agg'] === ReportDefinition::CALC
                 ? ReportExpression::sql((array) $measure['calc'], fn (string $key): string => isset($sql[$key]) ? '('.$sql[$key].')' : $this->wrap($query, $report->field($key)->column()), $dialect)
                 : $sql[$measure['key']];
-            $query->addSelect(DB::raw($expression.' as '.$this->wrap($query, $measure['key'])));
+            $query->addSelect(DB::raw(($this->selected[$measure['key']] = $expression).' as '.$this->wrap($query, $measure['key'])));
         }
     }
 
@@ -245,6 +253,7 @@ final class ReportQuery
         foreach ($field->displayKeys() as $i => $alias) {
             $column = $field->display['alias'].'.'.$field->display['columns'][$i];
             $query->addSelect($column.' as '.$alias);
+            $this->selected[$alias] = $this->wrap($query, $column);
 
             if ($grouped) {
                 $query->groupBy($column);
@@ -263,10 +272,10 @@ final class ReportQuery
 
         // Werte der Kind-Datensätze (B-239): nach dem zusammengefassten Text, die Anzeige steckt schon darin.
         foreach ($field?->isChildList() ? [] : ($field?->displayKeys() ?? []) as $alias) {
-            $dialect->orderByEmptyLast($query, $alias, $dir);
+            $dialect->orderByEmptyLast($query, $alias, $dir, $this->selected[$alias] ?? null);
         }
 
-        $dialect->orderByEmptyLast($query, $key, $dir);
+        $dialect->orderByEmptyLast($query, $key, $dir, $this->selected[$key] ?? null);
     }
 
     private function expression(Builder $query, ResolvedField $field, QueryDialect $dialect): Expression|string
@@ -278,6 +287,8 @@ final class ReportQuery
 
     private function select(Builder $query, Expression|string $expression, string $key): Expression|string
     {
+        $this->selected[$key] = is_string($expression) ? $this->wrap($query, $expression) : (string) $expression->getValue($query->getGrammar());
+
         return is_string($expression)
             ? $expression.' as '.$key
             : DB::raw($expression->getValue($query->getGrammar()).' as '.$this->wrap($query, $key));
