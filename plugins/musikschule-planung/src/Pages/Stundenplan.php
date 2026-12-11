@@ -220,15 +220,15 @@ final class Stundenplan extends Page
         $block = static function (array $c) use ($view, $teachers, $rooms, $subjects, $colors, $enrolled, $waiting, $table): array {
             $names = array_values($enrolled[$c['id']] ?? []);
             $detail = match ($view) {
-                self::ROOM => $teachers[$c['teacher']] ?? '',
-                self::TEACHER => $rooms[$c['room']] ?? '',
-                default => trim(($teachers[$c['teacher']] ?? '').' · '.($rooms[$c['room']] ?? ''), ' ·'),
+                self::ROOM => $teachers[$c['teacher'] ?? ''] ?? '',
+                self::TEACHER => $rooms[$c['room'] ?? ''] ?? '',
+                default => trim(($teachers[$c['teacher'] ?? ''] ?? '').' · '.($rooms[$c['room'] ?? ''] ?? ''), ' ·'),
             };
 
             return [
                 'id' => $c['id'], 'name' => $c['name'], 'detail' => $detail, 'start' => $c['start'], 'end' => $c['end'],
                 'time' => $c['start'] === null ? '' : School::clock($c['start']).'–'.School::clock($c['end']),
-                'subject' => $subjects[$c['subject']] ?? '', 'color' => $colors[$c['subject']] ?? '#6b7280',
+                'subject' => $subjects[$c['subject'] ?? ''] ?? '', 'color' => $colors[$c['subject'] ?? ''] ?? '#6b7280',
                 'tooltip' => __(self::T.'tooltip', ['count' => count($names), 'max' => $c['max']])
                     .(($waiting[$c['id']] ?? 0) > 0 ? ', '.__(self::T.'waiting', ['count' => $waiting[$c['id']]]) : '')
                     .($names === [] ? '' : "\n".implode("\n", $names)),

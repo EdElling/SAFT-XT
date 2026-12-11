@@ -6,6 +6,7 @@ namespace App\Database;
 
 use Illuminate\Database\Connection;
 use PDO;
+use Pdo\Mysql;
 
 /**
  * Sicherung einer MySQL- bzw. MariaDB-Datenbank ohne mysqldump – für Webspaces, deren mysqldump fehlt oder zu alt ist
@@ -84,8 +85,8 @@ final class SqlDumper
 
         $insert = 'INSERT INTO '.$quoteName($table).' ('.implode(', ', array_map($quoteName, $columns)).') VALUES ';
         $rows = [];
-        $buffered = $pdo->getAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY);
-        $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+        $buffered = $pdo->getAttribute(Mysql::ATTR_USE_BUFFERED_QUERY);
+        $pdo->setAttribute(Mysql::ATTR_USE_BUFFERED_QUERY, false);
 
         try {
             $statement = $pdo->query('SELECT '.implode(', ', array_map($quoteName, $columns)).' FROM '.$qualified);
@@ -101,7 +102,7 @@ final class SqlDumper
 
             $statement->closeCursor();
         } finally {
-            $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, $buffered);
+            $pdo->setAttribute(Mysql::ATTR_USE_BUFFERED_QUERY, $buffered);
         }
 
         if ($rows !== []) {

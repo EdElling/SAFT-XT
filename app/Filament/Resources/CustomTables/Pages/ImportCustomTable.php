@@ -337,16 +337,16 @@ class ImportCustomTable extends Page
                         ->label(__('import.wizard.field_name'))
                         ->required(fn (Get $get): bool => (bool) $get('include'))
                         ->maxLength(63)
-                        ->rule(fn (Get $get): ?Closure => $get('include') ? $this->identifierRule(table: false) : null)
+                        ->rule(fn (): Closure => $this->identifierRule(table: false), fn (Get $get): bool => (bool) $get('include'))
                         // Wie distinct(), aber nur unter den übernommenen Spalten.
-                        ->rule(fn (Get $get): ?Closure => $get('include') ? static function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                        ->rule(fn (Get $get): Closure => static function (string $attribute, mixed $value, Closure $fail) use ($get): void {
                             $same = collect((array) $get('../../columns'))
                                 ->filter(fn (array $row): bool => ($row['include'] ?? false) && mb_strtolower((string) ($row['name'] ?? '')) === mb_strtolower((string) $value));
 
                             if ($same->count() > 1) {
                                 $fail(__('import.wizard.duplicate_name', ['name' => $value]));
                             }
-                        } : null),
+                        }, fn (Get $get): bool => (bool) $get('include')),
                     TextInput::make('label')
                         ->label(__('import.wizard.field_label'))
                         ->required(fn (Get $get): bool => (bool) $get('include'))

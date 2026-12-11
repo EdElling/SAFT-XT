@@ -39,7 +39,7 @@ final class LessonGenerator
             /** @var DynamicRecord $course */
             $day = $course->getAttribute('wochentag');
 
-            if (! isset(self::ISO[$day])) {
+            if (! is_string($day) || ! isset(self::ISO[$day])) {
                 $result['unscheduled'][] = (string) $course->getAttribute('bezeichnung');
 
                 continue;

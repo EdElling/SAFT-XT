@@ -87,13 +87,13 @@ final class WriteContext
     /** Schreibt der Writer diesen Datensatz gerade selbst? */
     public static function performing(DynamicRecord $record): bool
     {
-        return self::$performing?->contains($record) ?? false;
+        return self::$performing?->offsetExists($record) ?? false;
     }
 
     /** Wird der Datensatz, den der Writer gerade schreibt, neu angelegt? */
     public static function creating(DynamicRecord $record): bool
     {
-        return (self::$performing?->contains($record) ?? false) && self::$performing[$record] === true;
+        return (self::$performing?->offsetExists($record) ?? false) && self::$performing[$record] === true;
     }
 
     /**
@@ -105,12 +105,12 @@ final class WriteContext
     public static function perform(DynamicRecord $record, Closure $write, bool $creating = false): mixed
     {
         self::$performing ??= new SplObjectStorage;
-        self::$performing->attach($record, $creating);
+        self::$performing->offsetSet($record, $creating);
 
         try {
             return $write();
         } finally {
-            self::$performing->detach($record);
+            self::$performing->offsetUnset($record);
         }
     }
 
