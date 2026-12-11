@@ -2431,7 +2431,7 @@ les modèles de l’app choisie dans la liste **App** au-dessus ; **Dupliquer** 
 | **Objet**, **texte de l’e-mail** | texte simple avec espaces réservés ; le PDF est joint. L’aperçu montre l’e-mail pour l’enregistrement d’exemple |
 | **Actif**, **Ordre** | pour le choix lors de la création |
 | **Destinataire (champ d’adresse)** | une ligne par ligne d’adresse avec espaces réservés ; les lignes vides sont omises. SAFT la place dans le champ d’adresse du papier à lettres, le contenu commence en dessous. Vide : pas de champ d’adresse |
-| **Contenu (HTML)** | le texte du document en HTML avec espaces réservés, dans l’éditeur de code avec coloration |
+| **Contenu (HTML)** | le texte du document en HTML avec espaces réservés, dans l’éditeur de code avec coloration ; les longues lignes sont renvoyées à la ligne. **« Indenter le HTML »** dispose le contenu comme les points de départ (tableaux et listes sur plusieurs lignes, une ligne par rangée, paragraphe ou titre, sections `{{#…}}` indentées) ; le document reste identique, il est enregistré avec « Enregistrer ». Les propositions des assistants arrivent déjà indentées ainsi |
 
 **Droits :** Les modèles peuvent être modifiés par qui a, dans l’app, le droit *Documents: gérer* ; la liste n’affiche
 que ces apps. Les espaces réservés n’affichent que ce que la personne peut lire (voir plus bas).

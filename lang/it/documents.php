@@ -122,6 +122,7 @@ return [
             'recipient_help' => 'Una riga per ogni riga dell’indirizzo, con segnaposto; le righe vuote vengono omesse. Vuoto: nessun campo indirizzo.',
             'body' => 'Contenuto (HTML)',
             'body_help' => 'HTML con segnaposto {{campo}}. Impaginazioni con tabelle; classi: primaer, sekundaer, klein, rechts, fett, tabella «positionen» con riga «summe».',
+            'body_format' => 'Indentare l’HTML',
             'sample' => 'Record di esempio',
             'sample_first' => 'Record più recente con destinatario',
         ],

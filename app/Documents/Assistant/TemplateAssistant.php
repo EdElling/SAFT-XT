@@ -12,6 +12,7 @@ use App\Apps\AppPermissions;
 use App\Documents\LetterheadResolver;
 use App\Documents\Templates\TemplateChecker;
 use App\Documents\Templates\TemplateFields;
+use App\Documents\Templates\TemplateHtml;
 use App\Documents\Templates\TemplateSkeletons;
 use App\DynamicData\Schema\FieldType;
 use App\Exceptions\BusinessRuleException;
@@ -155,7 +156,7 @@ final class TemplateAssistant
             AiConversation::OK => new TemplateAssistantResult(TemplateAssistantResult::TEMPLATE, template: [
                 'name' => trim((string) ($answer['proposal']['name'] ?? '')),
                 'recipient' => trim((string) ($answer['proposal']['recipient'] ?? '')),
-                'body' => trim((string) $answer['proposal']['body'])."\n",
+                'body' => rtrim(TemplateHtml::format(trim((string) $answer['proposal']['body'])))."\n",
                 'file_name' => trim((string) ($answer['proposal']['file_name'] ?? '')),
                 'email_to' => trim((string) ($answer['proposal']['email_to'] ?? '')),
                 'email_subject' => trim((string) ($answer['proposal']['email_subject'] ?? '')),

@@ -68,7 +68,8 @@ class TemplateAssistantTest extends DynamicDataTestCase
             ->assertSee(__('documents.assistant.title'))
             ->set('assistantPrompt', 'Mahnung statt Rechnung')
             ->call('askAssistant')
-            ->assertSet('data.body', "<h1>Mahnung {{belegnummer}}</h1>\n{{#gitarren_buchungen}}<p>{{artikel_id}}</p>{{/gitarren_buchungen}}\n")
+            // Eingerückt übernommen wie die Grundgerüste (B-260).
+            ->assertSet('data.body', "<h1>Mahnung {{belegnummer}}</h1>\n{{#gitarren_buchungen}}\n    <p>{{artikel_id}}</p>\n{{/gitarren_buchungen}}\n")
             ->assertSet('data.recipient', "{{kunde_id}}\n{{kunde_id.ort}}")
             ->assertSet('data.file_name', 'Mahnung-{{belegnummer}}')
             ->assertSet('data.name', 'Rechnung')

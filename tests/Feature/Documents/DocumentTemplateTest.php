@@ -86,6 +86,19 @@ class DocumentTemplateTest extends DynamicDataTestCase
             ->assertHasFormErrors(['body']);
     }
 
+    public function test_indenting_the_html_in_the_editor_keeps_the_document(): void
+    {
+        $this->actingAs($this->superAdmin());
+        $template = DocumentTemplate::query()->create(['app_id' => $this->receipts->app_id, 'custom_table_id' => $this->receipts->id, 'name' => 'Einzeilig',
+            'body' => '<h1>{{belegnummer}}</h1><table><tr><td>{{belegnummer}}</td></tr></table>', 'file_name' => 'x', 'formats' => DocumentTemplate::FORMAT_PDF]);
+
+        Livewire::test(EditDocumentTemplate::class, ['record' => $template->getKey()])
+            ->callFormComponentAction('body', 'formatBody')
+            ->assertSet('data.body', "<h1>{{belegnummer}}</h1>\n<table>\n    <tr><td>{{belegnummer}}</td></tr>\n</table>\n");
+
+        $this->assertStringNotContainsString("\n", $template->fresh()->body, 'Gespeichert wird erst mit Speichern.');
+    }
+
     public function test_skeletons_pass_the_check(): void
     {
         foreach (TemplateSkeletons::KINDS as $kind) {

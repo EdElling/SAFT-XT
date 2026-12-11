@@ -122,6 +122,7 @@ return [
             'recipient_help' => 'Eine Zeile je Adresszeile, mit Platzhaltern; leere Zeilen fallen weg. Leer: kein Adressfeld.',
             'body' => 'Inhalt (HTML)',
             'body_help' => 'HTML mit Platzhaltern {{feld}}. Layouts mit Tabellen; Klassen: primaer, sekundaer, klein, rechts, fett, Tabelle „positionen“ mit Zeile „summe“.',
+            'body_format' => 'HTML einrücken',
             'sample' => 'Beispieldatensatz',
             'sample_first' => 'Neuester Datensatz mit Empfänger',
         ],

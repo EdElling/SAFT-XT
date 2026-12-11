@@ -2330,7 +2330,7 @@ Gitarrenshop und **Semesterrechnung** in der Musikschule. Wird eine App oder die
 | **Betreff**, **Text der E-Mail** | reiner Text mit Platzhaltern; das PDF geht als Anhang mit. Die Vorschau zeigt die E-Mail für den Beispieldatensatz |
 | **Aktiv**, **Reihenfolge** | für die Auswahl beim Erstellen |
 | **Empfänger (Adressfeld)** | eine Zeile je Adresszeile mit Platzhaltern; leere Zeilen fallen weg. SAFT setzt sie ins Adressfeld des Briefpapiers, der Inhalt beginnt darunter. Leer: kein Adressfeld |
-| **Inhalt (HTML)** | der Text des Dokuments als HTML mit Platzhaltern, im Code-Editor mit Hervorhebung |
+| **Inhalt (HTML)** | der Text des Dokuments als HTML mit Platzhaltern, im Code-Editor mit Hervorhebung; lange Zeilen brechen um. **„HTML einrücken“** ordnet den Inhalt wie die Grundgerüste (Tabellen und Listen über mehrere Zeilen, je Zeile, Absatz oder Überschrift eine Zeile, Abschnitte `{{#…}}` eingerückt), das Dokument bleibt gleich; gespeichert wird mit „Speichern“. Vorschläge der Assistenten kommen schon so eingerückt |
 
 **Rechte:** Vorlagen bearbeiten darf, wer in der App das Recht *Dokumente: verwalten* hat; die Liste zeigt nur diese
 Apps. Platzhalter zeigen nur, was die Person lesen darf (siehe unten).

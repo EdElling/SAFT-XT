@@ -2353,7 +2353,7 @@ i modelli dell’app scelta nella selezione **App** sopra di esso; **Duplica** c
 | **Oggetto**, **testo dell’e-mail** | testo semplice con segnaposto; il PDF viene allegato. L’anteprima mostra l’e-mail per il record di esempio |
 | **Attivo**, **Ordine** | per la scelta al momento della creazione |
 | **Destinatario (campo indirizzo)** | una riga per ogni riga dell’indirizzo con segnaposto; le righe vuote vengono omesse. SAFT lo pone nel campo indirizzo della carta intestata, il contenuto inizia sotto. Vuoto: nessun campo indirizzo |
-| **Contenuto (HTML)** | il testo del documento in HTML con segnaposto, nell’editor di codice con evidenziazione |
+| **Contenuto (HTML)** | il testo del documento in HTML con segnaposto, nell’editor di codice con evidenziazione; le righe lunghe vanno a capo. **«Indentare l’HTML»** dispone il contenuto come i punti di partenza (tabelle ed elenchi su più righe, una riga per riga di tabella, paragrafo o titolo, sezioni `{{#…}}` indentate); il documento resta uguale e si salva con «Salva». Le proposte degli assistenti arrivano già indentate così |
 
 **Diritti:** I modelli li modifica chi ha nell’app il diritto *Documenti: gestire*; l’elenco mostra solo queste app. I
 segnaposto mostrano solo ciò che la persona può leggere (vedi sotto).

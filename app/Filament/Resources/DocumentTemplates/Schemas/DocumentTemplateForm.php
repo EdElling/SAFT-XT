@@ -8,6 +8,7 @@ use App\Documents\LetterheadResolver;
 use App\Documents\QrBill\QrBillFactory;
 use App\Documents\Templates\TemplateChecker;
 use App\Documents\Templates\TemplateFields;
+use App\Documents\Templates\TemplateHtml;
 use App\Documents\Templates\TemplateSkeletons;
 use App\DynamicData\Files\FileKinds;
 use App\DynamicData\Schema\FieldType;
@@ -19,6 +20,7 @@ use App\Models\DocumentTemplate;
 use App\Models\DynamicRecord;
 use App\Models\User;
 use Closure;
+use Filament\Actions\Action;
 use Filament\Forms\Components\CodeEditor;
 use Filament\Forms\Components\CodeEditor\Enums\Language;
 use Filament\Forms\Components\Radio;
@@ -126,7 +128,12 @@ class DocumentTemplateForm
                                 ->live(debounce: self::PREVIEW_DEBOUNCE_MS),
                             CodeEditor::make('body')->label(__('documents.templates.fields.body'))
                                 ->helperText(__('documents.templates.fields.body_help'))
-                                ->language(Language::Html)
+                                ->language(Language::Html)->wrap()
+                                // Einrücken wie die Grundgerüste (B-260), z. B. für Inhalte in einer Zeile; das Dokument bleibt gleich.
+                                ->hintAction(Action::make('formatBody')
+                                    ->label(__('documents.templates.fields.body_format'))
+                                    ->icon('heroicon-m-bars-3-bottom-left')
+                                    ->action(static fn (Get $get, Set $set) => $set('body', TemplateHtml::format((string) $get('body')))))
                                 ->required()->columnSpanFull()
                                 ->live(debounce: self::PREVIEW_DEBOUNCE_MS)
                                 ->rule(static fn (Get $get): Closure => static function (string $attribute, mixed $value, Closure $fail) use ($get): void {

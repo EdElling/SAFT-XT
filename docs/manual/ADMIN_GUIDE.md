@@ -2241,7 +2241,7 @@ shop and **Semesterrechnung** (semester invoice) in the music school. When an ap
 | **Subject**, **email text** | plain text with placeholders; the PDF is attached. The preview shows the email for the sample record |
 | **Active**, **Order** | for the choice when creating |
 | **Recipient (address field)** | one line per address line with placeholders; empty lines are dropped. SAFT places it in the letterhead's address field; the content starts below it. Empty: no address field |
-| **Content (HTML)** | the document's text as HTML with placeholders, in the code editor with highlighting |
+| **Content (HTML)** | the document's text as HTML with placeholders, in the code editor with highlighting; long lines wrap. **"Indent HTML"** lays out the content like the starting points (tables and lists over several lines, one line per row, paragraph or heading, sections `{{#…}}` indented); the document stays the same, and it is stored with "Save". Assistant proposals already arrive indented this way |
 
 **Permissions:** Templates can be edited by anyone with the permission *Documents: manage* in the app; the list only
 shows these apps. Placeholders only show what the person may read (see below).

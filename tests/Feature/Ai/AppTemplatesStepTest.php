@@ -115,7 +115,8 @@ class AppTemplatesStepTest extends DynamicDataTestCase
 
         $template = DocumentTemplate::query()->where('name', 'Anmeldebestätigung')->sole();
         $this->assertSame([$this->target->id, $this->registrations->id, false, 'bestaetigung', DocumentTemplate::FORMAT_PDF], [$template->app_id, $template->custom_table_id, $template->is_active, $template->file_field, $template->formats]);
-        $this->assertSame([$body."\n", 'Anmeldung-{{nummer}}', null], [$template->body, $template->file_name, $template->recipient]);
+        // Eingerückt übernommen wie die Grundgerüste (B-260): je Block eine Zeile.
+        $this->assertSame([str_replace('</h1>', "</h1>\n", $body)."\n", 'Anmeldung-{{nummer}}', null], [$template->body, $template->file_name, $template->recipient]);
         $this->assertSame(['{{email}}', 'Anmeldung {{nummer}}', "Guten Tag {{name}}\nIm Anhang die Bestätigung."], [$template->email_to, $template->email_subject, $template->email_body]);
         $this->assertTrue(DocumentTemplate::query()->where('name', 'Datenblatt')->sole()->is_active, 'Vorhandene Vorlage bleibt.');
         $this->assertSame($baselines, AppBaseline::query()->where('app_id', $this->target->id)->count(), 'Lokale Anpassung.');
@@ -148,7 +149,7 @@ class AppTemplatesStepTest extends DynamicDataTestCase
 
         $items = AppPartProposal::items($session->refresh());
         $this->assertCount(1, $items);
-        $this->assertSame(['bestätigung', "<h1>{{nummer}}</h1><p>{{name}}</p>\n"], [$items[0]['name'], $items[0]['body']]);
+        $this->assertSame(['bestätigung', "<h1>{{nummer}}</h1>\n<p>{{name}}</p>\n"], [$items[0]['name'], $items[0]['body']]);
         $draft = collect($this->fake->calls[4]['system'])->pluck('text')->implode("\n").json_encode($this->fake->calls[4]['messages'], JSON_UNESCAPED_UNICODE);
         $this->assertStringNotContainsString('<h1>', $draft, 'Der Entwurf geht ohne Inhalt an das Modell.');
     }

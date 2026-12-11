@@ -122,6 +122,7 @@ return [
             'recipient_help' => 'Une ligne par ligne d’adresse, avec espaces réservés ; les lignes vides sont omises. Vide : pas de champ d’adresse.',
             'body' => 'Contenu (HTML)',
             'body_help' => 'HTML avec espaces réservés {{champ}}. Mises en page avec des tableaux ; classes : primaer, sekundaer, klein, rechts, fett, tableau « positionen » avec ligne « summe ».',
+            'body_format' => 'Indenter le HTML',
             'sample' => 'Enregistrement d’exemple',
             'sample_first' => 'Enregistrement le plus récent avec destinataire',
         ],

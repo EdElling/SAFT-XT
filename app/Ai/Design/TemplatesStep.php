@@ -8,6 +8,7 @@ use App\Apps\Update\ChangePlan;
 use App\Apps\Update\ChangeStep;
 use App\Documents\Templates\TemplateChecker;
 use App\Documents\Templates\TemplateFields;
+use App\Documents\Templates\TemplateHtml;
 use App\Documents\Templates\TemplateSkeletons;
 use App\DynamicData\Files\FileKinds;
 use App\DynamicData\Schema\FieldType;
@@ -177,7 +178,7 @@ final readonly class TemplatesStep implements DesignStep
                 $mail[$part] = trim((string) ($item[$part] ?? ''));
             }
 
-            $body = trim((string) $item['body']);
+            $body = rtrim(TemplateHtml::format(trim((string) $item['body'])));
 
             return [
                 'recipient' => trim((string) ($item['recipient'] ?? '')),

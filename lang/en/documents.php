@@ -122,6 +122,7 @@ return [
             'recipient_help' => 'One line per address line, with placeholders; empty lines are dropped. Empty: no address field.',
             'body' => 'Content (HTML)',
             'body_help' => 'HTML with placeholders {{field}}. Layouts with tables; classes: primaer, sekundaer, klein, rechts, fett, table “positionen” with row “summe”.',
+            'body_format' => 'Indent HTML',
             'sample' => 'Sample record',
             'sample_first' => 'Newest record with recipient',
         ],
