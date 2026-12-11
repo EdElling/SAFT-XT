@@ -130,6 +130,12 @@ Schritt von V2 liefert denselben sichtbaren Nutzen (gegliedertes Formular) und k
    Filament, im Portal später Blade und Livewire. Was das Portal nicht zeigen darf, regelt dessen Freigabe, nicht
    die Maske.
 6. **Verweise über stabile Schlüssel** (UUID der Felder und Tabellen), wie in `saft-app/1`. Umbenennen bricht nichts.
+7. **Arten und Bausteine sind erweiterbar, aber nur durch SAFT (oder ein Plugin), nicht durch Konfiguration.** Eine
+   Maskenart ist ein registrierter Typ mit festem Vertrag (Schema ihrer Definition, Prüfer, Renderer, Schreibweg,
+   Rechte), wie `WorkType`, `TaskType` und die Befehle. Eine neue Art oder ein neuer Baustein kommt mit einem
+   Release dazu, ohne bestehende Masken zu berühren. Jede Maske nennt ihre Art; ein Paket mit einer Art, die die
+   Ziel-Installation nicht kennt, lehnt der Import mit Hinweis auf die nötige Version ab. Ob Plugins eigene Arten
+   registrieren dürfen, entscheidet sich mit der Plugin-API (6.2, Plugin-Baustein).
 
 ### 6.2 Bausteine
 
