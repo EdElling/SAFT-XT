@@ -124,8 +124,9 @@ Hinweise:
   144 legt die Tabelle `rule_runs` an (Ablehnungen und Fehler von Regeln), Migration 145 das Systemmenü
   „Automatisierung › Regeln“. Neue `.env`-Variablen gibt es nicht. Regeln laufen in der Transaktion des Speicherns,
   ohne Arbeit und ohne Cron. Regeln nach dem Speichern (ebenfalls 0.18) brauchen keine Migration; eine Kette von
-  Regeln endet fest nach 5 Ebenen (`config/commands.php`, `rule_chain_max_depth`, ohne `.env`-Variable). Siehe
-  [Administratorhandbuch, Kapitel 18](ADMIN_GUIDE.de.md#18-regeln-automatisierung).
+  Regeln endet fest nach 5 Ebenen (`config/commands.php`, `rule_chain_max_depth`, ohne `.env`-Variable). Migration 146
+  ergänzt `process_definitions` um `log_verbose` („Protokoll ausführlich“), Migration 147 die System-Aufgabe
+  *Regelprotokoll kürzen* (siehe unten). Siehe [Administratorhandbuch, Kapitel 18](ADMIN_GUIDE.de.md#18-regeln-automatisierung).
 - **Dokumente (PDF):** SAFT erzeugt PDFs mit der Bibliothek tc-lib-pdf (reines PHP, ohne externe Programme). Für
   Logos als PNG oder GIF braucht PHP die Erweiterung `gd`. Briefpapier, Logos und Hausschriften liegen unter
   `storage/app/private/documents` und sind im ZIP von `db:backup` enthalten. Umgewandelte Schriften und verkleinerte Logos legt SAFT unter `storage/framework/cache/pdf-fonts` bzw.
@@ -372,6 +373,11 @@ Sitzungen selbst ab, die Aufgabe meldet „übersprungen“.
 stündlich (Minute 10) ab, sobald ihre Wartezeit vorbei ist (App-Einstellungen, Vorgabe 24 Stunden; Spalte
 `process_instances.expires_at`). Ohne Cron sperrt eine abgelaufene Instanz den Lauf trotzdem nicht mehr; abgebrochen und
 gemeldet wird sie dann beim nächsten Start des Laufs oder beim Öffnen der Instanz. Keine `.env`-Variable.
+
+**Regelprotokoll:** Die Tabelle `rule_runs` hält Ablehnungen und Fehler von Regeln, bei „Protokoll ausführlich“ auch
+jede Ausführung und jede nicht zutreffende Bedingung; sie wächst damit mit jedem Speichern der Tabelle. Die
+System-Aufgabe *Regelprotokoll kürzen* löscht täglich um 03:35 Einträge älter als 30 Tage (Parameter `days`). Ohne Cron
+bleibt die Tabelle stehen und wächst weiter. Keine `.env`-Variable.
 
 **Abmelden nach Inaktivität:** Unabhängig von `SESSION_LIFETIME` meldet SAFT ab, wenn die letzte Bedienung länger als
 die Grenze in **Authentifizierung → Sitzung** zurückliegt (Vorgabe 4 Stunden, [Administratorhandbuch, Kapitel 5](ADMIN_GUIDE.de.md#5-authentifizierung)).

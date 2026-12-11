@@ -1418,6 +1418,7 @@ devant le libellé.
 | Actualiser les états d’une connexion | connexion à une base de données ; « Uniquement les tables qui ont déjà un état » (activé par défaut) | nouveaux états de toutes les tables liées de la connexion (ou de celles déjà utilisées), l’une après l’autre. Si une table échoue, les autres continuent ; l’exécution est alors considérée comme échouée et nomme les tables |
 | Nettoyer les états des données (système) | – | applique la conservation de tous les états des données, même sans nouvelle actualisation, et nettoie les états « en cours » dont le travail n’existe plus ; par défaut tous les jours à 03:15 |
 | Nettoyer le journal des exécutions (système) | conserver les exécutions (jours, 90 par défaut) | supprime les entrées plus anciennes du journal des exécutions ; par défaut tous les jours à 03:30 |
+| Réduire le journal des règles (système) | conserver le journal des règles (jours, 30 par défaut) | supprime les entrées plus anciennes des « Dernières exécutions » des règles ; par défaut tous les jours à 03:35 |
 | Raccourcir le journal des modifications (système) | conserver le journal des modifications (jours, 365 par défaut) ; conserver les connexions (jours, 90 par défaut) | supprime définitivement les entrées plus anciennes du journal des modifications (chapitre 8) ; désactivée à la livraison, le tableau de bord signale les entrées plus anciennes ; par défaut tous les jours à 03:45 |
 | Nettoyer les travaux (système) | conserver les travaux (jours, 30 par défaut) | supprime les fichiers de résultat des [travaux](#travaux) après 24 heures et les travaux terminés après le nombre de jours réglé ; par défaut toutes les heures à la minute 20 |
 | Nettoyer les sessions (système) | – | supprime les sessions de connexion expirées (plus anciennes que la durée de session, 120 minutes par défaut) de la base de données ou sous forme de fichiers ; remplace le nettoyage que Laravel fait sinon au passage dans les requêtes. Avec des sessions dans Redis ou Memcached « ignorée », elles y expirent d’elles-mêmes ; par défaut toutes les heures à la minute 40 |
@@ -2911,8 +2912,8 @@ elle n’a ni instance ni droit de lancement.
 Il existe des règles **avant l’enregistrement** : elles refusent l’enregistrement ou la suppression avec un message
 (`reject`) ou renseignent des champs de l’enregistrement lui-même (`set`). Les règles **après l’enregistrement** créent
 des enregistrements dans d’autres tables, modifient l’enregistrement principal ou des enregistrements enfants et
-notifient ([Règles après l’enregistrement](#règles-après-lenregistrement)). Un formulaire « Si … alors » viendra avec
-une version ultérieure.
+notifient ([Règles après l’enregistrement](#règles-après-lenregistrement)). Les règles se créent et se modifient dans le
+[formulaire « Si … et … alors »](#formulaire--si--et--alors-) ou directement dans le JSON.
 
 **Menu :** **Automatisation › Règles**, visible pour toute personne disposant de *Processus: gérer* dans une app. La
 liste montre par app le nom et la clé, la table, l’ordre, l’état actif et les versions. Les règles ne figurent pas
@@ -2962,6 +2963,31 @@ Sous l’éditeur figurent, comme pour les traitements, le **résultat de la vé
 (« Si un enregistrement de « Inscriptions » est créé ou modifié … empêcher l’enregistrement avec le message … ») et
 l’effet.
 
+### Formulaire « Si … et … alors »
+
+Au-dessus du JSON se trouve le formulaire **« Si … et … alors »**. Il compose la même règle comme une phrase ; chaque
+modification dans le formulaire réécrit le JSON, et une modification du JSON remplit à nouveau le formulaire. C’est
+toujours le JSON qui est enregistré.
+
+- **Si :** **Table**, **Moment** (avant ou après l’enregistrement), **Événement** (créé, modifié, supprimé) et, avec
+  « modifié », **Seulement si ces champs changent**.
+- **Et :** la **condition** dans l’éditeur de formules, avec les champs de la table, `lien.champ`, les tables enfants
+  et les fonctions des règles (`changed`, `old`, `isblank`, `user`, `has_role`). Le bouton **« Modèle : le champ passe
+  à une valeur »** demande un champ de sélection ou oui/non et une valeur de sa liste et en tire
+  `changed(statut) and statut = 'confirmé'`, les événements « créé » et « modifié » et le champ ; une condition
+  existante est remplacée.
+- **Alors :** les **actions**, chaque type avec son propre formulaire. Avant l’enregistrement : *Remplir des champs de
+  cet enregistrement* et *Empêcher l’enregistrement* (message par langue). Après l’enregistrement : *Créer un
+  enregistrement* (table, « Seulement si aucun n’est encore lié »), *Modifier l’enregistrement lié* (lien), *Modifier
+  les enregistrements enfants* (table enfant, lien, « Seulement les enfants où ») et *Notifier* (personne qui a
+  enregistré, rôle ou personne d’un champ ; titre et texte). Pour créer et modifier, chaque champ de la table cible
+  reçoit une formule.
+
+Les actions disponibles dépendent du moment ; les indications sous « Moment » et sous l’action nomment les autres. Si
+vous changez de moment alors que des actions existent, SAFT demande confirmation et les supprime. Le formulaire
+renseigne lui-même l’**effet**. Si le JSON contient quelque chose que le formulaire ne peut pas afficher (p. ex. une
+clé inconnue), le formulaire est verrouillé et la règle ne se modifie que dans le JSON.
+
 ### Conditions et valeurs
 
 Les conditions et les valeurs sont des formules comme dans les champs calculés et la modification groupée, pour
@@ -3002,17 +3028,23 @@ règles suivantes voient une valeur renseignée par une règle. Les règles s’
 Si une règle refuse, la personne voit le message avec le nom de la règle, p. ex. « Le cours Guitare est complet.
 Veuillez utiliser la liste d’attente. (règle « Cours complet ») », et **rien** de la modification n’est enregistré. Si
 une formule ne peut pas être calculée lors de l’enregistrement, SAFT refuse également (« La règle … n’a pas pu être
-appliquée »). SAFT consigne les refus et les erreurs dans la table système `rule_runs` (règle, version,
-enregistrement, événement, personne) ; une vue suivra.
+appliquée »). SAFT consigne les refus et les erreurs ; la règle les montre sous
+[Dernières exécutions](#dernières-exécutions).
 
 Les règles ne s’exécutent pas lors du chargement des données de démonstration, du recalcul des champs calculés ni de
 l’attribution des numéros. L’import et la modification groupée les exécutent ; la phase de vérification d’une
-modification groupée montre les refus par enregistrement. Les règles ne sont pas encore transmises avec la définition
+modification groupée montre les refus par enregistrement. Pour la reprise d’anciennes données, la boîte de dialogue
+d’import propose le réglage **« Ne pas exécuter les règles »**, seulement pour les personnes disposant de *Processus:
+gérer* dans l’app et seulement si la table a des règles. Les règles ne sont pas encore transmises avec la définition
 de l’app.
 
-**Champs obligatoires :** le formulaire exige un champ obligatoire avant l’enregistrement ; une règle censée le remplir
-avec `set` n’intervient pas à ce moment-là. Le résultat de la vérification le signale. Pour une valeur de départ dans le
-formulaire, utilisez « Préremplir » dans le Table-Designer ; la règle s’applique alors à l’import et via l’interface.
+**Champs obligatoires :** si une règle avant l’enregistrement remplit un champ obligatoire à la **création** (`set`
+avec l’événement « créé »), le formulaire, l’import, les traitements et l’interface ne l’exigent pas d’avance ; dans le
+formulaire, le champ porte, au lieu de l’astérisque, l’indication « Rempli par la règle « … » à l’enregistrement ».
+SAFT vérifie l’obligation après les règles : si le champ reste vide, p. ex. parce que la condition n’était pas
+remplie, SAFT refuse (« « Date » est obligatoire ; la règle « … » n’a pas fixé de valeur »). Lors d’une modification et
+avec « Ne pas exécuter les règles », l’obligation s’applique comme d’habitude. Le résultat de la vérification avertit
+si une règle avec condition ou seulement à la modification remplit un champ obligatoire.
 
 ### Règles après l’enregistrement
 
@@ -3128,6 +3160,19 @@ suites en font partie : **« Annuler »** le traitement ou la modification group
 n’exécute aucune règle. « Annuler » dans l’historique d’un seul enregistrement est en revanche un enregistrement
 ordinaire pendant lequel les règles s’exécutent. Les notifications ne peuvent pas être annulées ; le résumé l’indique
 pour chaque notification.
+
+### Dernières exécutions
+
+En bas de la page d’une règle, **« Dernières exécutions »** indique quand la règle a agi : **Heure**, **Résultat**
+(refusée, erreur et, avec « Journal détaillé », exécutée et condition fausse), **Déclencheur**, **Enregistrement** (lien
+vers la vue des données si vous voyez la table), **Personne**, **Chaîne** (identifiant court et niveau, utilisable
+comme filtre : toutes les exécutions du même enregistrement), **Version**, **Durée** et **Message**. Les valeurs des
+enregistrements n’y figurent jamais. La liste est visible pour toute personne qui peut modifier la règle.
+
+Par défaut, SAFT ne consigne que les refus et les erreurs. Le réglage **« Journal détaillé »** (près du nom et de
+l’ordre) ajoute chaque exécution et chaque condition non remplie – pratique pendant la mise en place, mais nombreuses
+entrées lors d’un gros import. La tâche système **« Réduire le journal des règles »** supprime chaque jour à 03:35 les
+entrées de plus de 30 jours ([Tâches planifiées](#12-tâches-planifiées)).
 
 
 ## Annexe A – Aperçu des droits

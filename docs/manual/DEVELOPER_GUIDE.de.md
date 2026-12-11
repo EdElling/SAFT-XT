@@ -663,6 +663,10 @@ Schnittstelle oder eine geplante Aufgabe – löst SAFT Ereignisse aus (`App\Plu
 Ihr Listener sieht Werte, die eine Regel gesetzt hat, und kann trotzdem ablehnen. Lehnt eine Regel ab, erreicht die
 Änderung Ihren Listener nicht. Schreibt Ihr Plugin über `RecordWriter`, laufen die Regeln ebenfalls; mit
 `WriteOptions::withoutRules()` schalten Sie sie für einen Schreibvorgang ab, etwa beim Übernehmen von Altdaten.
+Setzt eine Regel vor dem Speichern ein Pflichtfeld beim Anlegen, prüft SAFT das Pflichtfeld erst nach den Regeln
+(Nr. 80): `RecordChecker::hasDefault()` und `check()` sehen das Feld dann als vorbelegt an, und bleibt es leer, lehnt der
+Writer mit `BusinessRuleException` und Code `rules.required` ab. Ohne Regeln (`withoutRules()`, beim Import das Argument
+`rules: false` der Arbeit `record_import`) gilt das Pflichtfeld wie gewohnt.
 **Regeln nach dem Speichern** (Nr. 79) laufen nach den Summen und vor `RecordSaved` bzw. `RecordDeleted`, in derselben
 Transaktion: Ihr Listener sieht Datensätze, die eine Regel angelegt oder geändert hat, und deren Schreibvorgänge lösen
 ihrerseits Ihre Ereignisse aus. Solche Schreibvorgänge tragen `WriteOptions::$source` (Definition, Schlüssel, Version der

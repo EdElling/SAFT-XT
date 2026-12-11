@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Rules\Pages;
 use App\Apps\AppPermissions;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
+use App\Filament\Resources\Rules\Concerns\SyncsRuleDocument;
 use App\Filament\Resources\Rules\RuleResource;
 use App\Filament\Resources\Rules\Schemas\RuleForm;
 use App\Models\ProcessDefinition;
@@ -25,6 +26,7 @@ use Illuminate\Support\Facades\DB;
 class CreateRule extends CreateRecord
 {
     use LimitsFormWidth;
+    use SyncsRuleDocument;
 
     protected static string $resource = RuleResource::class;
 
@@ -35,7 +37,7 @@ class CreateRule extends CreateRecord
 
     protected function afterFill(): void
     {
-        $this->form->fill([...$this->form->getRawState(), 'document' => RuleForm::template()]);
+        $this->form->fill([...$this->form->getRawState(), 'document' => RuleForm::template(), ...RuleForm::formState(RuleForm::template())]);
     }
 
     /** @param  array<string, mixed>  $data */
@@ -54,6 +56,7 @@ class CreateRule extends CreateRecord
                 'key' => (string) $data['key'],
                 'kind' => ProcessFormat::RULE,
                 'sort_order' => (int) ($data['sort_order'] ?? 0),
+                'log_verbose' => (bool) ($data['log_verbose'] ?? false),
                 'name' => Translations::clean($data['name'] ?? null, 120),
                 'description' => Translations::clean($data['description'] ?? null, 2000) ?: null,
                 'is_active' => false,

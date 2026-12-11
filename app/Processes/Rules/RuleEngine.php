@@ -30,7 +30,8 @@ use Illuminate\Auth\Access\AuthorizationException;
  * - Je Regel: Ereignis und `fields` passen, Freigabe gilt (sonst wird die Regel inaktiv und die Verwaltung erfährt es),
  *   Bedingung trifft zu; dann die Blöcke der Reihe nach: `set` setzt Felder (spätere Blöcke und Regeln sehen sie),
  *   `reject` bricht mit Meldung ab. Eine Ablehnung oder ein Fehler rollt die ganze Änderung zurück.
- * - Die Meldung von `reject` trägt den Namen der Regel. Protokoll: `rule_runs` (abgelehnt, Fehler) über RuleLog.
+ * - Die Meldung von `reject` trägt den Namen der Regel. Protokoll: `rule_runs` (abgelehnt, Fehler) über RuleLog, mit
+ *   „Protokoll ausführlich“ der Regel auch ausgeführt und Bedingung falsch (B-142 P2.3).
  *
  * Phase nachher (B-142 P2.2, Nr. 79): after() läuft beim Speichern nach Zeilenrecht, Summen, Folgefeldern und Dateien,
  * vor RecordSaved, beim Löschen nach den Summen und vor RecordDeleted, in derselben Transaktion. Je Regel die Befehle
@@ -70,6 +71,31 @@ final class RuleEngine
         foreach ($rules as $rule) {
             if ($this->applies($rule, $record, $event)) {
                 $this->apply($record, $table, $rule['definition'], $rule['version'], $rule['document'], $this->scope($table, $record, $event), $moment);
+            }
+        }
+
+        if ($event === RuleFormat::CREATED) {
+            $this->assertRequiredSet($record, $table);
+        }
+    }
+
+    /**
+     * Pflichtfelder, die eine Regel beim Anlegen setzt, verlangt vorab niemand (RecordChecker::hasDefault()); geprüft
+     * wird hier nach den Regeln (B-142 P2.3, Nr. 80), auch wenn die Bedingung nicht zutraf oder die Regel inaktiv wurde.
+     *
+     * @throws BusinessRuleException rules.required
+     */
+    private function assertRequiredSet(DynamicRecord $record, CustomTable $table): void
+    {
+        foreach ($this->registry()->setsOnCreate((int) $table->id) as $name => $rule) {
+            $field = $table->fields->firstWhere('name', $name);
+            $value = $record->getAttribute($name);
+
+            if ($field instanceof CustomField && $field->is_required && $field->is_active && ($value === null || $value === '')) {
+                $message = __('rules.messages.required', ['field' => $field->label, 'rule' => $rule]);
+                $this->trace($message, 'danger');
+
+                throw new BusinessRuleException($message, 'rules.required');
             }
         }
     }
@@ -129,6 +155,7 @@ final class RuleEngine
         try {
             if ($when !== '' && ! $this->expressions->condition($when, $scope, $moment)) {
                 $this->trace(__('rules.trace.condition_false', ['rule' => $definition->displayName()]));
+                $this->verbose($record, $table, $definition, $version, $scope, RuleRun::SKIPPED, $started);
 
                 return;
             }
@@ -147,6 +174,8 @@ final class RuleEngine
                     }
                 }
             });
+
+            $this->verbose($record, $table, $definition, $version, $scope, RuleRun::EXECUTED, $started);
         } catch (BusinessRuleException $e) {
             // auch FormulaException. Ablehnung oder Fehler einer Folgeregel trägt schon deren Namen; nur einmal protokollieren.
             if (str_starts_with($e->errorCode, 'rules.')) {
@@ -229,6 +258,7 @@ final class RuleEngine
         try {
             if ($when !== '' && ! $this->expressions->condition($when, $scope, $moment)) {
                 $this->trace(__('rules.trace.condition_false', ['rule' => $definition->displayName()]));
+                $this->verbose($record, $table, $definition, $version, $scope, RuleRun::SKIPPED, $started);
 
                 return;
             }
@@ -259,12 +289,22 @@ final class RuleEngine
                     throw new BusinessRuleException($message, 'rules.rejected');
                 }
             }
+
+            $this->verbose($record, $table, $definition, $version, $scope, RuleRun::EXECUTED, $started);
         } catch (FormulaException $e) {
             $this->fail($record, $table, $definition, $version, $scope, $started, $e->getMessage(), 'rules.failed');
         }
     }
 
-    private function protocol(DynamicRecord $record, CustomTable $table, ProcessDefinition $definition, ProcessVersion $version, RuleScope $scope, string $outcome, string $code, int $started): void
+    /** „Protokoll ausführlich“ (B-142 P2.3): auch ausgeführt und Bedingung falsch, nur wenn die Regel es verlangt. */
+    private function verbose(DynamicRecord $record, CustomTable $table, ProcessDefinition $definition, ProcessVersion $version, RuleScope $scope, string $outcome, int $started): void
+    {
+        if ($definition->log_verbose) {
+            $this->protocol($record, $table, $definition, $version, $scope, $outcome, null, $started);
+        }
+    }
+
+    private function protocol(DynamicRecord $record, CustomTable $table, ProcessDefinition $definition, ProcessVersion $version, RuleScope $scope, string $outcome, ?string $code, int $started): void
     {
         $key = $record->getKey();
         $chain = $this->chain();
@@ -282,7 +322,7 @@ final class RuleEngine
             'depth' => $chain->depth(),
             'duration_ms' => (int) ((hrtime(true) - $started) / 1_000_000),
             'user_id' => $scope->user?->getKey(),
-        ]);
+        ], $record);
     }
 
     /** @param  'info'|'success'|'warning'|'danger'  $tone */

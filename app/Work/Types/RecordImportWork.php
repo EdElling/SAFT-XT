@@ -80,7 +80,25 @@ final readonly class RecordImportWork implements CleansUp, DescribesProgress, Re
     {
         $table = CustomTable::query()->find((int) ($parameters['table_id'] ?? 0));
 
-        return trim(($table === null ? '' : (string) $table->label).' · '.(string) ($parameters['file'] ?? ''), ' ·');
+        return trim(($table === null ? '' : (string) $table->label).' · '.(string) ($parameters['file'] ?? '')
+            .(self::runsRules($parameters) ? '' : ' · '.__('data.import.without_rules_short')), ' ·');
+    }
+
+    /**
+     * Schalter „Regeln nicht ausführen“ (B-142 P2.3, RULES.md §7.6): Den Parameter `rules: false` setzt nur der
+     * Import-Dialog, nachdem er das Recht *Prozesse: verwalten* der App geprüft hat.
+     *
+     * @param  array<string, mixed>  $parameters
+     */
+    public static function runsRules(array $parameters): bool
+    {
+        return ($parameters['rules'] ?? true) !== false;
+    }
+
+    /** @param  array<string, mixed>  $parameters */
+    private static function options(array $parameters): WriteOptions
+    {
+        return self::runsRules($parameters) ? WriteOptions::import() : WriteOptions::import()->withoutRules();
     }
 
     public function prepare(array $parameters): WorkPlan
@@ -126,7 +144,7 @@ final readonly class RecordImportWork implements CleansUp, DescribesProgress, Re
             throw new BusinessRuleException(__('work.import.file_missing'));
         }
 
-        [$columns, , $missing] = $this->importer->columns($table, $source, $fileName);
+        [$columns, , $missing] = $this->importer->columns($table, $source, $fileName, self::runsRules($step->parameters));
 
         return ($step->state['phase'] ?? self::CHECK) === self::IMPORT
             ? $this->import($step, $table, $columns, $source, $fileName)
@@ -199,7 +217,7 @@ final readonly class RecordImportWork implements CleansUp, DescribesProgress, Re
             $count++;
             $line = $number;
 
-            foreach ($this->importer->convert($table, $columns, $number, $cells, $lookups, $unique)['problems'] as $message) {
+            foreach ($this->importer->convert($table, $columns, $number, $cells, $lookups, $unique, self::runsRules($step->parameters))['problems'] as $message) {
                 $errors++;
 
                 if (count($messages) < RecordImporter::MAX_MESSAGES) {
@@ -253,14 +271,14 @@ final readonly class RecordImportWork implements CleansUp, DescribesProgress, Re
 
         try {
             foreach ($this->importer->read($source, $fileName, $line) as $number => $cells) {
-                $converted = $this->importer->convert($table, $columns, $number, $cells, $lookups, $unique);
+                $converted = $this->importer->convert($table, $columns, $number, $cells, $lookups, $unique, self::runsRules($step->parameters));
 
                 if ($converted['problems'] !== []) {
                     throw new BusinessRuleException(__('import.records.invalid')."\n".implode("\n", $converted['problems']), 'import.invalid');
                 }
 
                 try {
-                    $ids[] = (string) $this->writer->create($table, $converted['values'], WriteOptions::import())->getKey();
+                    $ids[] = (string) $this->writer->create($table, $converted['values'], self::options($step->parameters))->getKey();
                 } catch (RecordRejected $e) {
                     // Abgelehnt von einem Plugin (Ereignis beim Speichern): als Fehler der Zeile melden.
                     throw new BusinessRuleException(__('import.records.row_error', ['row' => $number, 'message' => $e->getMessage()]), previous: $e);

@@ -1377,6 +1377,7 @@ ha un **tipo**, i relativi **parametri** e una **pianificazione**:
 | Aggiornare gli stati di una connessione | connessione al database; «Solo tabelle che hanno già uno stato» (predefinito: attivo) | nuovi stati di tutte le tabelle collegate della connessione (o di quelle già usate), una dopo l’altra. Se una tabella fallisce, le altre continuano; l’esecuzione vale allora come fallita e nomina le tabelle |
 | Pulire gli stati dei dati (sistema) | – | applica la conservazione di tutti gli stati dei dati, anche senza nuovo aggiornamento, e ripulisce gli stati «in corso» il cui lavoro non esiste più; predefinito ogni giorno alle 03:15 |
 | Pulire il registro delle esecuzioni (sistema) | conservare le esecuzioni (giorni, predefinito 90) | elimina le voci più vecchie del registro delle esecuzioni; predefinito ogni giorno alle 03:30 |
+| Ridurre il registro delle regole (sistema) | conservare il registro delle regole (giorni, predefinito 30) | elimina le voci più vecchie delle «Ultime esecuzioni» delle regole; predefinito ogni giorno alle 03:35 |
 | Accorciare il registro modifiche (sistema) | conservare il registro modifiche (giorni, predefinito 365); conservare gli accessi (giorni, predefinito 90) | elimina definitivamente le voci più vecchie del registro modifiche (capitolo 8); disattivata alla consegna, la dashboard segnala le voci più vecchie; predefinito ogni giorno alle 03:45 |
 | Pulire i lavori (sistema) | conservare i lavori (giorni, predefinito 30) | elimina i file di risultato dei [lavori](#lavori) dopo 24 ore e i lavori terminati dopo il numero di giorni impostato; predefinito ogni ora al minuto 20 |
 | Pulire le sessioni (sistema) | – | elimina le sessioni di accesso scadute (più vecchie della durata della sessione, predefinito 120 minuti) dal database o come file; sostituisce la pulizia che Laravel altrimenti fa di passaggio nelle richieste. Con sessioni in Redis o Memcached «saltata», lì scadono da sole; predefinito ogni ora al minuto 40 |
@@ -2819,8 +2820,8 @@ nessuno avvia una regola; non ha istanza né diritto di avvio.
 
 Esistono regole **prima del salvataggio**: rifiutano il salvataggio o l’eliminazione con un messaggio (`reject`) o
 impostano campi del record stesso (`set`). Le regole **dopo il salvataggio** creano record in altre tabelle, modificano
-il record principale o record figli e notificano ([Regole dopo il salvataggio](#regole-dopo-il-salvataggio)). Un modulo
-«Se … allora» arriverà con una versione successiva.
+il record principale o record figli e notificano ([Regole dopo il salvataggio](#regole-dopo-il-salvataggio)). Le regole si creano e si
+modificano nel [modulo «Se … e … allora»](#modulo-se--e--allora) o direttamente nel JSON.
 
 **Menu:** **Automazione › Regole**, visibile a chi ha *Processi: gestire* in un’app. L’elenco mostra per app nome e
 chiave, tabella, ordine, stato attivo e le versioni. Le regole non compaiono nell’elenco delle elaborazioni.
@@ -2867,6 +2868,29 @@ chiave, tabella, ordine, stato attivo e le versioni. Le regole non compaiono nel
 Sotto l’editor compaiono, come per le elaborazioni, il **risultato della verifica**, il **riepilogo** in frasi («Se in
 «Iscrizioni» un record viene creato o modificato … impedisci il salvataggio con il messaggio …») e l’effetto.
 
+### Modulo «Se … e … allora»
+
+Sopra il JSON c’è il modulo **«Se … e … allora»**. Compone la stessa regola come una frase; ogni modifica nel modulo
+riscrive il JSON, e una modifica nel JSON compila di nuovo il modulo. Viene sempre salvato il JSON.
+
+- **Se:** **Tabella**, **Momento** (prima o dopo il salvataggio), **Evento** (creato, modificato, eliminato) e, con
+  «modificato», **Solo se cambiano questi campi**.
+- **E:** la **condizione** nell’editor delle formule, con i campi della tabella, `collegamento.campo`, le tabelle figlie
+  e le funzioni delle regole (`changed`, `old`, `isblank`, `user`, `has_role`). Il pulsante **«Modello: il campo passa
+  a un valore»** chiede un campo di selezione o sì/no e un valore dalla sua lista e ne ricava
+  `changed(stato) and stato = 'confermato'`, gli eventi «creato» e «modificato» e il campo; una condizione esistente
+  viene sostituita.
+- **Allora:** le **azioni**, ogni tipo con il proprio modulo. Prima del salvataggio: *Impostare campi di questo record*
+  e *Impedire il salvataggio* (messaggio per lingua). Dopo il salvataggio: *Creare un record* (tabella, «Solo se non ne
+  è ancora collegato nessuno»), *Modificare il record collegato* (collegamento), *Modificare i record figli* (tabella
+  figlia, collegamento, «Solo figli dove») e *Notificare* (persona che ha salvato, ruolo o persona da un campo; titolo
+  e testo). Per creare e modificare, ogni campo della tabella di destinazione riceve una formula.
+
+Le azioni disponibili dipendono dal momento; le indicazioni sotto «Momento» e sotto l’azione nominano le altre. Se si
+cambia il momento quando ci sono già azioni, SAFT chiede conferma e le rimuove. Il modulo inserisce da sé
+l’**effetto**. Se il JSON contiene qualcosa che il modulo non può mostrare (p. es. una chiave sconosciuta), il modulo è
+bloccato e la regola si modifica solo nel JSON.
+
 ### Condizioni e valori
 
 Condizioni e valori sono formule come nei campi calcolati e nella modifica multipla, per il record che si sta
@@ -2904,15 +2928,20 @@ Un valore impostato da una regola è visibile alle regole successive. Le regole 
 Se una regola rifiuta, la persona vede il messaggio con il nome della regola, p. es. «Il corso Chitarra è pieno. Usare
 la lista d’attesa. (regola «Corso pieno»)», e **nulla** della modifica viene salvato. Se una formula non si può
 calcolare al salvataggio, SAFT rifiuta ugualmente («Non è stato possibile applicare la regola …»). SAFT registra
-rifiuti ed errori nella tabella di sistema `rule_runs` (regola, versione, record, evento, persona); una vista seguirà.
+rifiuti ed errori; la regola li mostra sotto [Ultime esecuzioni](#ultime-esecuzioni).
 
 Le regole non si eseguono al caricamento dei dati demo, al ricalcolo dei campi calcolati e all’assegnazione dei
 numeri. Importazione e modifica multipla le eseguono; la fase di verifica di una modifica multipla mostra i rifiuti
-per record. Le regole non viaggiano ancora con la definizione dell’app.
+per record. Per riprendere dati esistenti, la finestra d’importazione offre l’opzione **«Non eseguire le regole»**,
+solo per chi ha *Processi: gestire* nell’app e solo se la tabella ha regole. Le regole non viaggiano ancora con la definizione dell’app.
 
-**Campi obbligatori:** il modulo richiede un campo obbligatorio prima del salvataggio; una regola che dovrebbe
-compilarlo con `set` lì non interviene. Il risultato della verifica lo segnala. Per un valore iniziale nel modulo usare
-«Precompilare» nel Table-Designer; la regola si applica allora all’importazione e tramite l’interfaccia.
+**Campi obbligatori:** se una regola prima del salvataggio imposta un campo obbligatorio alla **creazione** (`set` con
+l’evento «creato»), modulo, importazione, elaborazioni e interfaccia non lo richiedono prima; nel modulo il campo
+mostra, al posto dell’asterisco, l’indicazione «Impostato dalla regola «…» al salvataggio». SAFT controlla l’obbligo
+dopo le regole: se il campo resta vuoto, p. es. perché la condizione non era soddisfatta, SAFT rifiuta («“Data” è
+obbligatorio; la regola «…» non ha impostato alcun valore»). In modifica e con «Non eseguire le regole» l’obbligo vale
+come sempre. Il risultato della verifica avvisa se una regola con condizione o solo in modifica imposta un campo
+obbligatorio.
 
 ### Regole dopo il salvataggio
 
@@ -3026,6 +3055,19 @@ come persona figura chi ha salvato. Se un’elaborazione o una modifica colletti
 ne fanno parte: **«Annulla»** dell’elaborazione o della modifica collettiva le include, e l’annullamento stesso non
 esegue regole. «Annulla» nella cronologia di un singolo record è invece un normale salvataggio durante il quale le
 regole si eseguono. Le notifiche non si possono annullare; il riepilogo lo indica per ogni notifica.
+
+### Ultime esecuzioni
+
+In fondo alla pagina di una regola, **«Ultime esecuzioni»** elenca quando la regola ha agito: **Ora**, **Esito**
+(rifiutata, errore e, con «Registro dettagliato», eseguita e condizione falsa), **Evento**, **Record** (come link alla
+vista dati se si vede la tabella), **Persona**, **Catena** (identificativo breve e livello, usabile come filtro: tutte
+le esecuzioni dello stesso salvataggio), **Versione**, **Durata** e **Messaggio**. I valori dei record non vi compaiono
+mai. L’elenco è visibile a chi può modificare la regola.
+
+Di norma SAFT registra solo rifiuti ed errori. L’opzione **«Registro dettagliato»** (accanto a nome e ordine) aggiunge
+ogni esecuzione e ogni condizione non soddisfatta – utile durante la configurazione, ma molte voci in una grande
+importazione. L’attività di sistema **«Ridurre il registro delle regole»** elimina ogni giorno alle 03:35 le voci più
+vecchie di 30 giorni ([Attività pianificate](#12-attività-pianificate)).
 
 
 ## Allegato A – Panoramica dei diritti

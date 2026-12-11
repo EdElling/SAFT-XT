@@ -49,6 +49,33 @@ final class RuleRegistry
         return $this->all($tableId) !== [];
     }
 
+    /**
+     * Felder, die eine Regel vorher beim Anlegen mit `set` setzt (B-142 P2.3): Name => Name der ersten Regel. Ein solches
+     * Pflichtfeld verlangen Formular und Prüfungen nicht vorab; RuleEngine::before() prüft es nach den Regeln.
+     *
+     * @return array<string, string>
+     */
+    public function setsOnCreate(int $tableId): array
+    {
+        $fields = [];
+
+        foreach ($this->forTable($tableId, RuleFormat::BEFORE) as $rule) {
+            if (! in_array(RuleFormat::CREATED, (array) ($rule['document']['trigger']['events'] ?? []), true)) {
+                continue;
+            }
+
+            foreach ((array) ($rule['document']['steps'] ?? []) as $block) {
+                if (is_array($block) && ($block['block'] ?? null) === RuleFormat::SET) {
+                    foreach (array_keys((array) ($block['values'] ?? [])) as $name) {
+                        $fields[(string) $name] ??= $rule['definition']->displayName();
+                    }
+                }
+            }
+        }
+
+        return $fields;
+    }
+
     /** Grund, warum die Freigabe einer Version nicht mehr gilt (Code), sonst null; einmal je Version geprüft. */
     public function problem(ProcessVersion $version): ?string
     {

@@ -1359,6 +1359,7 @@ deren **Parameter** und einen **Zeitplan**:
 | Datenstände einer Verbindung aktualisieren | Datenbankverbindung; „Nur Tabellen, die schon einen Datenstand haben“ (Vorgabe an) | neue Stände aller (bzw. der schon genutzten) angebundenen Tabellen der Verbindung, nacheinander. Scheitert eine Tabelle, laufen die übrigen weiter; der Lauf gilt dann als fehlgeschlagen und nennt die Tabellen |
 | Datenstände bereinigen (System) | – | setzt die Aufbewahrung aller Datenstände durch, auch ohne neue Aktualisierung, und räumt Stände „läuft“ auf, deren Arbeit es nicht mehr gibt; Vorgabe täglich 03:15 |
 | Laufprotokoll bereinigen (System) | Läufe aufbewahren (Tage, Vorgabe 90) | löscht ältere Einträge im Laufprotokoll; Vorgabe täglich 03:30 |
+| Regelprotokoll kürzen (System) | Regelprotokoll aufbewahren (Tage, Vorgabe 30) | löscht ältere Einträge unter „Letzte Ausführungen“ der Regeln; Vorgabe täglich 03:35 |
 | Änderungsprotokoll kürzen (System) | Protokoll aufbewahren (Tage, Vorgabe 365); Anmeldungen aufbewahren (Tage, Vorgabe 90) | löscht ältere Einträge im Änderungsprotokoll endgültig (Kapitel 8); ausgeliefert ausgeschaltet, das Dashboard weist auf ältere Einträge hin; Vorgabe täglich 03:45 |
 | Arbeiten aufräumen (System) | Arbeiten aufbewahren (Tage, Vorgabe 30) | löscht Ergebnisdateien der [Arbeiten](#arbeiten) nach 24 Stunden und beendete Arbeiten nach der eingestellten Zahl von Tagen; Vorgabe stündlich zur Minute 20 |
 | Sitzungen aufräumen (System) | – | löscht abgelaufene Anmeldesitzungen (älter als die Sitzungsdauer, Vorgabe 120 Minuten) aus der Datenbank bzw. als Dateien; ersetzt das Aufräumen, das Laravel sonst nebenbei in Anfragen erledigt. Bei Sitzungen in Redis oder Memcached „übersprungen“, dort laufen sie selbst ab; Vorgabe stündlich zur Minute 40 |
@@ -2786,7 +2787,7 @@ ein Datensatz gespeichert wird – Formular, Datenansicht, Import, Sammeländeru
 Es gibt Regeln **vor dem Speichern**: Sie lehnen das Speichern bzw. Löschen mit einer Meldung ab (`reject`) oder
 setzen Felder des Datensatzes selbst (`set`). Regeln **nach dem Speichern** legen Datensätze in anderen Tabellen an,
 ändern den Haupt-Datensatz oder Kind-Datensätze und benachrichtigen ([Regeln nach dem Speichern](#regeln-nach-dem-speichern)).
-Ein Formular „Wenn … dann“ kommt mit einer späteren Version.
+Anlegen und ändern lassen sich Regeln im [Formular „Wenn … und … dann“](#formular-wenn--und--dann) oder direkt im JSON.
 
 **Menü:** **Automatisierung › Regeln**, sichtbar für alle mit *Prozesse: verwalten* in einer App. Die Liste zeigt je
 App Name und Schlüssel, Tabelle, Reihenfolge, aktiv und die Versionen. Regeln stehen nicht in der Liste der Läufe.
@@ -2833,6 +2834,29 @@ und nach der **Definition (JSON)** im Format `saft-process/1` mit `"kind": "rule
 Unter dem Editor stehen wie bei Läufen das **Prüfergebnis**, die **Zusammenfassung** in Sätzen („Wenn in
 „Anmeldungen“ ein Datensatz angelegt oder geändert wird … verhindere das Speichern mit der Meldung …“) und die Wirkung.
 
+### Formular „Wenn … und … dann“
+
+Über dem JSON steht das Formular **„Wenn … und … dann“**. Es stellt dieselbe Regel als Satz zusammen; jede Änderung im
+Formular schreibt das JSON neu, und eine Änderung im JSON füllt das Formular neu. Gespeichert wird immer das JSON.
+
+- **Wenn:** **Tabelle**, **Zeitpunkt** (vor oder nach dem Speichern), **Ereignis** (angelegt, geändert, gelöscht) und,
+  bei „geändert“, **Nur wenn sich diese Felder ändern**.
+- **Und:** die **Bedingung** im Formeleditor, mit den Feldern der Tabelle, `verknüpfung.feld`, Kind-Tabellen und den
+  Funktionen der Regeln (`changed`, `old`, `isblank`, `user`, `has_role`). Der Knopf **„Vorlage: Feld wechselt auf
+  Wert“** fragt nach einem Auswahl- oder Ja/Nein-Feld und einem Wert aus dessen Liste und setzt daraus
+  `changed(status) and status = 'bestätigt'`, die Ereignisse „angelegt“ und „geändert“ und das Feld; eine bisherige
+  Bedingung wird ersetzt.
+- **Dann:** die **Aktionen**, je Art mit eigenem Formular. Vor dem Speichern: *Felder dieses Datensatzes setzen* und
+  *Speichern verhindern* (Meldung je Sprache). Nach dem Speichern: *Datensatz anlegen* (Tabelle, „Nur wenn noch keiner
+  verknüpft ist“), *Verknüpften Datensatz ändern* (Verknüpfung), *Kind-Datensätze ändern* (Kind-Tabelle, Verknüpfung,
+  „Nur Kinder, wo“) und *Benachrichtigen* (Person, die gespeichert hat, Rolle oder Person aus einem Feld; Titel und
+  Text). Beim Anlegen und Ändern bekommt jedes Feld der Zieltabelle eine Formel.
+
+Welche Aktionen es gibt, hängt vom Zeitpunkt ab; die Hinweise unter „Zeitpunkt“ und unter der Aktion nennen die
+anderen. Wechseln Sie den Zeitpunkt, wenn schon Aktionen da sind, fragt SAFT nach und entfernt sie. Die **Wirkung**
+trägt das Formular selbst ein. Enthält das JSON etwas, das das Formular nicht darstellen kann (etwa einen unbekannten
+Schlüssel), ist das Formular gesperrt, und die Regel lässt sich nur im JSON bearbeiten.
+
 ### Bedingungen und Werte
 
 Bedingungen und Werte sind Formeln wie in berechneten Feldern und der Sammeländerung, für den Datensatz, der gerade
@@ -2872,16 +2896,20 @@ vor den Plugins und den berechneten Feldern.
 Lehnt eine Regel ab, sieht die Person die Meldung mit dem Namen der Regel, z. B. „Der Kurs Gitarre ist voll. Bitte auf
 die Warteliste setzen. (Regel „Kurs voll“)“, und **nichts** von der Änderung wird gespeichert. Lässt sich eine Formel
 beim Speichern nicht rechnen, lehnt SAFT ebenso ab („Die Regel … liess sich nicht ausführen“). Ablehnungen und Fehler
-hält SAFT in der Systemtabelle `rule_runs` fest (Regel, Version, Datensatz, Ereignis, Person); eine Ansicht dafür
-folgt.
+hält SAFT fest; die Regel zeigt sie unter [Letzte Ausführungen](#letzte-ausführungen).
 
 Regeln laufen nicht beim Einspielen von Demo-Daten, beim Neuberechnen berechneter Felder und beim Vergeben von
-Nummern. Import und Sammeländerung führen sie aus; die Prüfphase der Sammeländerung zeigt Ablehnungen je Datensatz.
+Nummern. Import und Sammeländerung führen sie aus; die Prüfphase der Sammeländerung zeigt Ablehnungen je Datensatz. Für
+eine Übernahme von Altdaten gibt es im Import-Dialog den Schalter **„Regeln nicht ausführen“**, nur für Personen mit
+*Prozesse: verwalten* in der App und nur, wenn die Tabelle Regeln hat.
 Regeln gehen noch nicht mit der App-Definition mit.
 
-**Pflichtfelder:** Das Formular verlangt ein Pflichtfeld, bevor gespeichert wird; eine Regel, die es mit `set` füllen
-soll, kommt dort nicht zum Zug. Das Prüfergebnis warnt davor. Für einen Startwert im Formular nutzen Sie „Vorbelegen“
-im Table-Designer; die Regel greift dann beim Import und über die Schnittstelle.
+**Pflichtfelder:** Setzt eine Regel vor dem Speichern beim **Anlegen** ein Pflichtfeld (`set` mit dem Ereignis
+„angelegt“), verlangen Formular, Import, Läufe und Schnittstelle es nicht vorab; im Formular trägt das Feld statt des
+Sternchens den Hinweis „Setzt die Regel „…“ beim Speichern“. SAFT prüft die Pflicht nach den Regeln: Bleibt das Feld
+leer, etwa weil die Bedingung nicht zutraf, lehnt SAFT ab („„Datum“ ist eine Pflichtangabe; die Regel „…“ hat keinen
+Wert gesetzt“). Beim Ändern und mit „Regeln nicht ausführen“ gilt die Pflicht wie gewohnt. Das Prüfergebnis warnt, wenn
+eine Regel mit Bedingung oder nur beim Ändern ein Pflichtfeld setzt.
 
 ### Regeln nach dem Speichern
 
@@ -2996,6 +3024,19 @@ steht dort, wer gespeichert hat. Löst ein Lauf oder eine Sammeländerung eine R
 **„Rückgängig machen“** des Laufs bzw. der Sammeländerung nimmt sie mit, und die Rücknahme selbst führt keine Regeln
 aus. „Rückgängig“ im Verlauf eines einzelnen Datensatzes ist dagegen ein gewöhnliches Speichern, bei dem Regeln laufen.
 Mitteilungen lassen sich nicht zurücknehmen; die Zusammenfassung sagt das bei jeder Benachrichtigung.
+
+### Letzte Ausführungen
+
+Unten auf der Seite einer Regel listet **„Letzte Ausführungen“** auf, wann die Regel gewirkt hat: **Zeit**,
+**Ergebnis** (abgelehnt, Fehler und, mit „Protokoll ausführlich“, ausgeführt und Bedingung falsch), **Auslöser**,
+**Datensatz** (als Link in die Datenansicht, wenn Sie die Tabelle sehen), **Person**, **Kette** (Kurzkennung und Ebene,
+als Filter: alle Ausführungen desselben Speicherns), **Version**, **Dauer** und **Meldung**. Werte aus Datensätzen
+stehen dort nie. Sichtbar ist die Liste für alle, die die Regel bearbeiten dürfen.
+
+Ohne weiteres hält SAFT nur Ablehnungen und Fehler fest. Mit dem Schalter **„Protokoll ausführlich“** (bei Name und
+Reihenfolge) kommen jede Ausführung und jede nicht zutreffende Bedingung dazu – praktisch beim Einrichten, bei einem
+grossen Import aber viele Einträge. Die System-Aufgabe **„Regelprotokoll kürzen“** löscht täglich um 03:35 Einträge,
+die älter als 30 Tage sind ([Geplante Aufgaben](#12-geplante-aufgaben)).
 
 
 ## Anhang A – Rechte im Überblick

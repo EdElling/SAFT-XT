@@ -8,13 +8,16 @@ use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataMenu;
 use App\DynamicData\Write\RecordWriter;
 use App\DynamicData\Write\WriteOptions;
+use App\Exceptions\BusinessRuleException;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessVersion;
+use App\Models\RuleRun;
 use App\Models\User;
 use App\Processes\ProcessApproval;
 use App\Services\DynamicSchemaService;
+use Illuminate\Support\Facades\File;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
@@ -22,6 +25,7 @@ use Tests\DuskTestCase;
  * Regeln (Bereich REG, B-142 P2.1, ARCHITECTURE Nr. 78): Menü und Liste getrennt von den Läufen, Prüfergebnis,
  * Zusammenfassung und Freigabe, Ablehnung beim Speichern in der Datenansicht mit dem Namen der Regel, Wert gesetzt.
  * P2.2 (Nr. 79): Regel nachher legt einen Datensatz an, „(durch Regel …)“ im Verlauf, Probelauf im Editor.
+ * P2.3 (Nr. 80): Formular „Wenn … und … dann“ mit Vorlage, letzte Ausführungen, Import-Schalter, Pflichtfeld durch Regel.
  */
 class RulesTest extends DuskTestCase
 {
@@ -41,6 +45,7 @@ class RulesTest extends DuskTestCase
             ['name' => 'betrag', 'label' => 'Betrag', 'type' => 'decimal', 'options' => ['precision' => 10, 'scale' => 2]],
             ['name' => 'bemerkung', 'label' => 'Bemerkung', 'type' => 'string'],
             ['name' => 'erfasst_am', 'label' => 'Erfasst am', 'type' => 'date'],
+            ['name' => 'bezahlt', 'label' => 'Bezahlt', 'type' => 'boolean'],
         ]);
         app(DataMenu::class)->ensure($table);
 
@@ -236,5 +241,114 @@ class RulesTest extends DuskTestCase
 
         $this->assertSame(0, DynamicRecord::forTable(app(CustomTableLookup::class)->byName('pruefungen'))->newQuery()->withoutRowAccess()->count());
         $this->assertSame('40.00', (string) DynamicRecord::forTable($this->table())->newQuery()->withoutRowAccess()->sole()->getAttribute('betrag'));
+    }
+
+    /** REG-10 */
+    public function test_the_form_template_writes_condition_and_events_into_the_json(): void
+    {
+        $definition = $this->dateRule(approve: false);
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/rules/'.$definition->uuid.'/edit')
+                ->waitForText('Wenn … und … dann', 15)
+                ->assertSee('Felder dieses Datensatzes setzen')
+                ->assertSee('Erfasst am');
+            $this->clickVisibleButton($browser, 'Vorlage: Feld wechselt auf Wert')->waitForText('Die bisherige Bedingung wird ersetzt.', 15)->pause(400);
+            // Native Auswahlen (nicht durchsuchbar).
+            $browser->select('select[id="'.self::MODAL.'field"]', 'bezahlt')
+                ->waitFor('select[id="'.self::MODAL.'value"] option[value="1"]', 15)->pause(600)
+                ->select('select[id="'.self::MODAL.'value"]', '1')->pause(600);
+            $this->clickVisibleButton($browser, 'Übernehmen')->pause(1000)
+                ->assertSee('changed(bezahlt) and bezahlt = 1');
+            $this->clickVisibleButton($browser, 'Speichern')->waitForText('Gespeichert', 15);
+        });
+
+        $trigger = $definition->refresh()->latestVersion()?->document()['trigger'];
+        $this->assertSame('changed(bezahlt) and bezahlt = 1', $trigger['when']);
+        $this->assertSame(['created', 'updated'], $trigger['events']);
+        $this->assertSame(['bezahlt'], $trigger['fields']);
+    }
+
+    /** REG-11 */
+    public function test_last_runs_show_outcome_and_record_but_no_values(): void
+    {
+        $definition = $this->receiptRule();
+        $definition->forceFill(['log_verbose' => true])->save();
+        app(RecordWriter::class)->create($this->table(), ['zweck' => 'Taxi', 'betrag' => 40], WriteOptions::ui());
+
+        try {
+            app(RecordWriter::class)->create($this->table(), ['zweck' => 'Hotel', 'betrag' => 1500], WriteOptions::ui());
+            $this->fail('Die Regel lehnt ab.');
+        } catch (BusinessRuleException) {
+        }
+
+        $this->assertSame(2, RuleRun::query()->count());
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/rules/'.$definition->uuid.'/edit')
+                ->waitForText('Letzte Ausführungen', 15)
+                // Die Liste unter dem Formular lädt erst, wenn sie im Bild ist.
+                ->script('window.scrollTo(0, document.body.scrollHeight);');
+            $browser->waitForText('Bedingung falsch', 15)
+                ->assertSee('Abgelehnt')
+                ->assertSee('Spesen #')
+                ->assertDontSee('1500')
+                ->assertDontSee('Taxi');
+        });
+    }
+
+    /** REG-12 */
+    public function test_import_without_rules_takes_over_what_a_rule_would_reject(): void
+    {
+        $this->receiptRule();
+        app(DynamicSchemaService::class)->updateTable($this->table(), ['import_enabled' => true]);
+        $directory = sys_get_temp_dir().'/saft-rules-import-'.bin2hex(random_bytes(4));
+        File::ensureDirectoryExists($directory);
+        file_put_contents($directory.'/spesen.csv', "Zweck;Betrag\nAltlast;2500\n");
+
+        try {
+            $this->browse(function (Browser $browser) use ($directory): void {
+                $this->login($browser, self::ADMIN)->visit('/admin/data/spesen')->waitForText('Neuer Datensatz', 15);
+                $browser->clickAtXPath("//button[contains(., 'Importieren')]")->pause(300);
+                $this->clickVisibleButton($browser, 'Datei importieren …');
+                $browser->waitForText('Daten importieren: Spesen', 15)
+                    ->waitUntil('document.querySelector(\'.filepond--root input[type="file"]\') !== null', 15)->pause(300)
+                    ->attach('.filepond--root input[type="file"]', $directory.'/spesen.csv')
+                    ->waitFor('.filepond--item[data-filepond-item-state="processing-complete"]', 30);
+                $this->clickVisibleButton($browser, 'Weiter')
+                    ->waitForText('Die Datei ist in Ordnung: 1 neuer Datensatz wird angelegt.', 30)
+                    ->assertSee('Regeln nicht ausführen')
+                    ->click('button[id="'.self::MODAL.'without_rules"]')->pause(400);
+                $this->clickVisibleButton($browser, 'Importieren')
+                    ->waitForText('1 Datensatz importiert.', 30)
+                    ->waitForText('Altlast', 15);
+            });
+        } finally {
+            File::deleteDirectory($directory);
+        }
+
+        $this->assertSame(0, RuleRun::query()->count(), 'Ohne Regeln kein Eintrag im Regelprotokoll.');
+    }
+
+    /** REG-13 */
+    public function test_a_required_field_set_by_a_rule_has_no_asterisk_and_is_filled_on_saving(): void
+    {
+        $field = $this->table()->fields->firstWhere('name', 'erfasst_am');
+        app(DynamicSchemaService::class)->updateField($field, ['is_required' => true]);
+        $this->rule('heute', 'Erfassungsdatum', '', [
+            ['id' => 'setzen', 'block' => 'set', 'values' => ['erfasst_am' => 'today()']],
+        ], [['command' => 'record.update', 'table' => 'spesen']], events: ['created']);
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/data/spesen')->waitForText('Neuer Datensatz', 15);
+            $this->clickVisibleButton($browser, 'Neuer Datensatz')
+                ->waitForText('Setzt die Regel „Erfassungsdatum“ beim Speichern', 15)
+                ->type('input[id="'.self::MODAL.'zweck"]', 'Bus')
+                ->type('input[id="'.self::MODAL.'betrag"]', '12');
+            $this->clickVisibleButton($browser, 'Erstellen')
+                ->waitForText(now()->format('d.m.Y'), 15);
+        });
+
+        $this->assertSame(now()->toDateString(), substr((string) DynamicRecord::forTable($this->table())->newQuery()->withoutRowAccess()->sole()->getAttribute('erfasst_am'), 0, 10));
     }
 }

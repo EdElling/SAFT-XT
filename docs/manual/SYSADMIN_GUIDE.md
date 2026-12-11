@@ -123,7 +123,9 @@ Notes:
   creates the table `rule_runs` (rejections and errors of rules), migration 145 the system menu "Automation › Rules".
   There are no new `.env` variables. Rules run in the transaction of the save, without work and without cron. Rules
   after saving (also 0.18) need no migration; a chain of rules ends after a fixed 5 levels (`config/commands.php`,
-  `rule_chain_max_depth`, no `.env` variable). See [Administrator guide, chapter 18](ADMIN_GUIDE.md#18-rules-automation).
+  `rule_chain_max_depth`, no `.env` variable). Migration 146 adds `log_verbose` ("Detailed log") to
+  `process_definitions`, migration 147 the system task *Prune rule log* (see below). See
+  [Administrator guide, chapter 18](ADMIN_GUIDE.md#18-rules-automation).
 - **Documents (PDF):** SAFT generates PDFs with the library tc-lib-pdf (pure PHP, no external programs). For logos
   as PNG or GIF, PHP needs the extension `gd`. Letterheads, logos and house fonts are stored under
   `storage/app/private/documents` and are included in the ZIP of `db:backup`. SAFT stores converted fonts and reduced logos under `storage/framework/cache/pdf-fonts` and `pdf-logos`; they
@@ -367,6 +369,11 @@ own and the task reports “skipped”.
 their waiting time is over (app settings, default 24 hours; column `process_instances.expires_at`). Without cron an
 expired instance no longer blocks the run anyway; it is then cancelled and reported at the next start of the run or
 when the instance is opened. No `.env` variable.
+
+**Rule log:** The table `rule_runs` holds rejections and errors of rules, with "Detailed log" also every run and every
+condition that was not met; it then grows with every save of the table. The system task *Prune rule log* deletes
+entries older than 30 days daily at 03:35 (parameter `days`). Without cron the table stays and keeps growing. No `.env`
+variable.
 
 **Signing out after inactivity:** Independently of `SESSION_LIFETIME`, SAFT signs out when the last use lies further
 back than the limit in **Authentication → Session** (default 4 hours, [Administrator guide, chapter 5](ADMIN_GUIDE.md#5-authentication)).

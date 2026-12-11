@@ -25,6 +25,7 @@ use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\RecordFile;
+use App\Processes\Rules\RuleRegistry;
 use App\Support\Translations;
 use Closure;
 use Filament\Forms\Components\DatePicker;
@@ -213,6 +214,17 @@ final class DynamicFormBuilder
         }
 
         $component->label($field->label)->required($table->isExternal() ? ($options['db_required'] ?? false) : $field->is_required);
+
+        // Pflichtfeld, das eine Regel beim Anlegen setzt (B-142 P2.3, Nr. 80): nicht vorab verlangen, der Schreibweg
+        // prüft es nach den Regeln.
+        $setByRule = $table->isExternal() || ! $field->is_required ? null : (app(RuleRegistry::class)->setsOnCreate((int) $table->id)[$field->name] ?? null);
+
+        if ($setByRule !== null) {
+            $component
+                ->required(static fn (?Model $record): bool => $record?->exists === true)
+                ->hint(static fn (?Model $record): ?string => $record?->exists === true ? null : __('rules.ui.set_on_create', ['rule' => $setByRule]))
+                ->hintIcon(static fn (?Model $record): ?string => $record?->exists === true ? null : 'heroicon-m-bolt');
+        }
 
         // Natürlicher Schlüssel einer angebundenen Tabelle: beim Anlegen einzugeben, danach fest.
         if ($table->isExternal() && in_array($field->name, $table->keyColumns(), true)) {

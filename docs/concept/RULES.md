@@ -1,6 +1,6 @@
 # Konzept: Regeln (Ereignisregeln über mehrere Tabellen) in SAFT XT
 
-Stand: 11.12.2026 (B-142 P2.2 umgesetzt: Regeln nachher mit Befehlen, Ketten, Regelgraph, Probelauf, ARCHITECTURE Nr. 79, EdElling/SAFT-XT-planung#237; Hinweise in §4.2, §6, §7, §10.1) · 11.12.2026 (B-142 P2.1 umgesetzt: Regeln vorher mit `reject` und `set`, ARCHITECTURE Nr. 78, EdElling/SAFT-XT-planung#235; Hinweise in §4, §5, §7) · 04.12.2026 (Teil von [PROCESSES.md](PROCESSES.md), #146; nach dem Review vom selben Tag Beispiel in §9 im Format von PROCESSES.md §6, persönliche Benachrichtigung, Nr. 51) · erster Vorschlag 27.11.2026, §5 nachgeführt 01.12.2026 (B-184) und 03.12.2026 (B-166 E1) · Status: **Teil des Konzepts Prozesse und Befehle**; Läufe (§8), Etappen (§12) und offene Fragen (§13) sind nach PROCESSES.md umgezogen · Backlog: B-142 (EdElling/SAFT-XT-planung#27, ersetzt B-025)
+Stand: 11.12.2026 (B-142 P2.3 umgesetzt: Formular „Wenn … und … dann“, letzte Ausführungen, Protokoll ausführlich, Import-Schalter, Pflichtfelder nach den Regeln, ARCHITECTURE Nr. 80, EdElling/SAFT-XT-planung#239; Hinweise in §4.1, §5, §7.5, §7.6, §10.1) · 11.12.2026 (B-142 P2.2 umgesetzt: Regeln nachher mit Befehlen, Ketten, Regelgraph, Probelauf, ARCHITECTURE Nr. 79, EdElling/SAFT-XT-planung#237; Hinweise in §4.2, §6, §7, §10.1) · 11.12.2026 (B-142 P2.1 umgesetzt: Regeln vorher mit `reject` und `set`, ARCHITECTURE Nr. 78, EdElling/SAFT-XT-planung#235; Hinweise in §4, §5, §7) · 04.12.2026 (Teil von [PROCESSES.md](PROCESSES.md), #146; nach dem Review vom selben Tag Beispiel in §9 im Format von PROCESSES.md §6, persönliche Benachrichtigung, Nr. 51) · erster Vorschlag 27.11.2026, §5 nachgeführt 01.12.2026 (B-184) und 03.12.2026 (B-166 E1) · Status: **Teil des Konzepts Prozesse und Befehle**; Läufe (§8), Etappen (§12) und offene Fragen (§13) sind nach PROCESSES.md umgezogen · Backlog: B-142 (EdElling/SAFT-XT-planung#27, ersetzt B-025)
 
 > **Nachgeführt 04.12.2026 (#146):** Aus der Regel-Engine ist eine Prozess-Engine mit Befehlskatalog geworden
 > ([PROCESSES.md](PROCESSES.md)). Eine Regel ist darin eine Definition der Art `rule`: sofort beim Speichern, ohne
@@ -22,6 +22,12 @@ Stand: 11.12.2026 (B-142 P2.2 umgesetzt: Regeln nachher mit Befehlen, Ketten, Re
 > Haupt-Datensatz oder auf Kinder (mit `where`) und `notify`; Ketten mit Höchsttiefe 5 und Kreiserkennung, `chain_id`
 > und `depth` in `rule_runs`, der Regelgraph als Warnung im Prüfer, der Probelauf im Editor, „(durch Regel …)“ im
 > Verlauf und die Rücknahme der Folgen mit dem auslösenden Lauf bzw. der Sammeländerung. Es folgen P2.3 und P2.4.
+
+> **Stand P2.3 (11.12.2026, EdElling/SAFT-XT-planung#239, ARCHITECTURE Nr. 80):** Umgesetzt sind das Formular „Wenn …
+> und … dann“ als zweiter Weg neben dem JSON (beide ergeben dasselbe Dokument; was das Formular nicht abbilden kann,
+> sperrt es), die Vorlage „Feld wechselt auf Wert“, „Letzte Ausführungen“ aus `rule_runs` ohne Werte, „Protokoll
+> ausführlich“ mit `executed` und `skipped`, die System-Aufgabe „Regelprotokoll kürzen“, der Import-Schalter „Regeln
+> nicht ausführen“ und Pflichtfelder, die eine Regel beim Anlegen setzt, geprüft nach den Regeln. Es folgt P2.4.
 
 ## 1. Ziel
 
@@ -109,7 +115,8 @@ sich eines der genannten Felder ändert; beim Anlegen und Löschen gilt `fields`
 
 Der häufigste Fall heisst „**Feld wechselt auf Wert**“. Dafür gibt es keinen eigenen Auslöser: Er wird mit `updated`
 (bzw. `created`) und der Bedingung `changed(status) and status = 'bestätigt'` umgesetzt. Die Oberfläche bietet ihn als
-Vorlage an.
+Vorlage an. **Umgesetzt mit P2.3:** Aktion „Feld wechselt auf Wert“ an der Bedingung im Formular; sie setzt die
+Bedingung, ergänzt die Ereignisse `created` und `updated` und das Feld unter `fields`.
 
 **Persönliche Benachrichtigung** (entschieden 04.12.2026, ARCHITECTURE Nr. 51, frühestens P2): Regeln legt die
 Verwaltung der App an, weil eine Regel bei jedem Speichern jeder Person wirkt; aus dem Modus Daten des Assistenten
@@ -155,8 +162,11 @@ Bedingungen und Werte in Aktionen sind **Formeln der Tabellenformeln**, ausgewer
 | `user()`, `has_role('Einkauf')` | Wer die Änderung auslöst, für Regeln wie „nur Einkauf darf auf *bestellt* setzen“. **Entschieden 04.12.2026:** eine Umsetzung für Zeilenrechte und Regeln, gemeinsam mit B-020 Z4 (#142): `user()` gibt es im Zeilenrecht schon (Z2), `has_role()` und `me('tabelle')` kommen mit Z4 in den `FormulaAnalyzer` und gelten in den Kontextarten `RowAccess`, `Rule` und `Process`. Ohne Person (Zeitplan, Fortsetzung eines Prozesses ohne menschlichen Schritt) ist `user()` leer und `has_role()` falsch, wie in B-198 (#140). Kommt Z4 nach P2, bringt P2 `has_role()` mit und Z4 übernimmt es. |
 
 **Pflichtfelder (11.12.2026):** Ein Pflichtfeld verlangt das Formular vor dem Speichern, `set` kommt dort nicht zum
-Zug; der Prüfer warnt (`rules.required_set`). Mit P2.3 verlangt das Formular solche Felder nicht mehr vorab, und der
-Schreibweg prüft die Pflicht nach den Regeln.
+Zug; der Prüfer warnt (`rules.required_set`). **Umgesetzt mit P2.3 (Nr. 80):** Setzt eine aktive Regel ein Pflichtfeld
+beim Anlegen, verlangt das Formular es nicht vorab (Hinweis „Setzt die Regel … beim Speichern“), Import, Befehle und
+Plugin-API behandeln es wie vorbelegt, und der Schreibweg lehnt nach den Regeln mit `rules.required` ab, wenn es leer
+bleibt. Der Prüfer warnt nur noch, wenn die Regel beim Anlegen nicht läuft (`rules.required_set`) oder eine Bedingung
+das Setzen auslassen kann (`rules.required_set_condition`).
 
 **Umgesetzt mit P2.1 (11.12.2026, Nr. 78):** `changed(feld)` und `old(feld)` wie oben, beim Löschen ist `changed()`
 falsch; dazu `isblank(feld)` für ein Feld dieses Datensatzes. `user()` ist die schreibende Person, Benutzer-Felder
@@ -270,8 +280,10 @@ den Listenern der Plugins**: Ein Plugin sieht damit die Werte, die eine Regel ge
   falsch, abgelehnt, Fehler), Kette und Dauer. Es lässt sich nach Wochen kürzen, wie die Läufe der Aufgaben
   (geplante System-Aufgabe). Erfolgreiche Läufe werden nur bei eingeschaltetem „Protokoll ausführlich“ festgehalten,
   damit Massenimporte die Tabelle nicht füllen. **Umgesetzt mit P2.1:** nur „abgelehnt“ und „Fehler“; die Zeilen
-  stehen auch dann, wenn die Änderung zurückgerollt wurde, nicht aber nach einem Probelauf. Ansicht und Kürzen kommen
-  mit P2.3. Seit P2.2 mit `chain_id` und `depth`.
+  stehen auch dann, wenn die Änderung zurückgerollt wurde, nicht aber nach einem Probelauf. Seit P2.2 mit `chain_id` und `depth`.
+  **Umgesetzt mit P2.3:** Schalter „Protokoll ausführlich“ je Regel (`log_verbose`) schreibt auch „ausgeführt“ und
+  „Bedingung falsch“; „Letzte Ausführungen“ auf der Seite der Regel zeigt Ergebnis, Datensatz, Person, Zeit und Kette,
+  nie Werte; die System-Aufgabe „Regelprotokoll kürzen“ löscht täglich Einträge älter als 30 Tage.
 
 ### 7.6 Import, Sammeländerung, Demo-Daten
 
@@ -279,7 +291,9 @@ den Listenern der Plugins**: Ein Plugin sieht damit die Werte, die eine Regel ge
   Administratoren einen Schalter „Regeln nicht ausführen“, z. B. für eine Übernahme von Altdaten.
 - **Demo-Daten** setzen Regeln still, so wie heute die Plugin-Ereignisse (`withoutPluginEvents`). **Umgesetzt mit
   P2.1:** `WriteOptions::withoutRules()`; Demo-Daten, Neuberechnung und Nummernkreise führen nie Regeln aus. Import
-  und Sammeländerung führen Regeln aus; der Schalter im Import kommt mit P2.3.
+  und Sammeländerung führen Regeln aus; der Schalter im Import kam mit P2.3: sichtbar, wenn
+  die Tabelle aktive Regeln hat und die Person *Prozesse: verwalten* der App hat; Pflichtfelder gelten dann wie ohne
+  Regel.
 
 ## 8. Läufe (Verarbeitungsläufe)
 
@@ -376,6 +390,13 @@ geschah, in Worten und ohne Werte von Datensätzen. Nur mit *Prozesse: verwalten
 
 **Datensatz:** Im Änderungsprotokoll eines Datensatzes stehen Änderungen durch Regeln mit dem Namen der Regel. In der
 Regel selbst gibt es einen Reiter „Letzte Ausführungen“ aus `rule_runs`.
+
+**Umgesetzt mit P2.3 (Nr. 80):** Das Formular steht über dem JSON-Editor; jede Eingabe schreibt das JSON neu, eine
+Eingabe im JSON füllt das Formular. Eine Umschaltung Vorher/Nachher bestimmt die Aktionen (vorher ablehnen und
+setzen, nachher anlegen, ändern und benachrichtigen); wechselt sie mit Schritten, fragt SAFT nach. Die Bedingung und
+alle Werte haben den Formeleditor mit Feldern der Tabelle und ihrer Haupt-Datensätze. Die Zusammenfassung blieb
+unverändert. „Letzte Ausführungen“ ist eine Liste unter der Regel, sichtbar für alle, die die Regel bearbeiten
+dürfen.
 
 ### 10.2 KI-Assistent
 

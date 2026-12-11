@@ -1220,6 +1220,10 @@ celle du jour si elle reste vide ». Vous ne remarquez une règle que lorsqu’e
   Une règle peut aussi empêcher une suppression.
 - **Complément :** une règle peut renseigner elle-même des champs. Après l’enregistrement, vous voyez la valeur
   renseignée, par exemple la date du jour.
+- **Champ obligatoire sans astérisque :** si une règle remplit elle-même un champ obligatoire à la création, le
+  formulaire n’affiche pas d’astérisque ; à côté du champ figure « Rempli par la règle « … » à l’enregistrement ». Vous
+  pouvez le laisser vide. S’il reste vide après la règle, SAFT refuse l’enregistrement avec un message, et vous le
+  remplissez vous-même.
 
 Les règles s’appliquent à toutes les voies d’enregistrement, y compris l’import et la modification groupée. Si un
 message vous semble incompréhensible, adressez-vous à l’administration de l’app ; elle retrouve la règle par son nom.

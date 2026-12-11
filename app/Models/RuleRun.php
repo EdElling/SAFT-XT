@@ -15,12 +15,18 @@ class RuleRun extends BaseRuleRun
 {
     use BelongsToApp;
 
-    /** Die Bedingung traf zu, die Regel hat Werte gesetzt (nur mit „Protokoll ausführlich“, P2.3). */
+    /** Die Bedingung traf zu, die Regel hat Werte gesetzt bzw. Befehle ausgeführt (nur mit „Protokoll ausführlich“, P2.3). */
     public const string EXECUTED = 'executed';
+
+    /** Die Bedingung traf nicht zu (nur mit „Protokoll ausführlich“, P2.3). */
+    public const string SKIPPED = 'skipped';
 
     /** Die Regel hat das Speichern bzw. Löschen abgelehnt. */
     public const string REJECTED = 'rejected';
 
     /** Die Regel liess sich nicht ausführen (z. B. ein Wert passt nicht); die Änderung wurde zurückgerollt. */
     public const string ERROR = 'error';
+
+    /** Ergebnisse in der Reihenfolge der Anzeige. */
+    public const array OUTCOMES = [self::EXECUTED, self::SKIPPED, self::REJECTED, self::ERROR];
 }

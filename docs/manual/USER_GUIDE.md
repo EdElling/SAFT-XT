@@ -1087,6 +1087,9 @@ rule when it applies:
   full. Please use the waiting list. (rule "Course full")". **Nothing** is saved then; your entries stay in the form.
   Change what the message names and save again. A rule can also prevent deleting.
 - **Completion:** A rule can set fields itself. After saving you see the value it set, such as today's date.
+- **Required field without asterisk:** If a rule sets a required field itself on creation, the form shows no
+  asterisk; next to the field it says “Set by the rule “…” on saving” instead. You may leave it empty. If it is still
+  empty after the rule, SAFT refuses to save with a message, and you fill it in yourself.
 
 Rules apply to every way records are saved, including import and bulk change. If a message appears that you cannot
 understand, contact the administration of the app; they find the rule by its name.

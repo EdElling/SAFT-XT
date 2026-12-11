@@ -227,6 +227,11 @@ class FormulaSpecTest extends TestCase
             [FormulaContextKind::ReportCalc, array_values(array_diff($column('auswertung'), array_keys(FormulaAnalyzer::DATE_FUNCTIONS)))],
             [FormulaContextKind::RowAccess, $column('zeilenrecht')],
             [FormulaContextKind::Selection, $column('auswahl')],
+            // Regel (P2.3): Spalte Regel samt Aggregaten (min und max einmal).
+            [FormulaContextKind::Rule, array_values(array_unique([...$column('regel'), ...array_map(
+                static fn (string $key): string => explode('#', $key)[0],
+                array_keys(array_filter($matrix, static fn (array $row): bool => $row['aggregat'] && $row['regel'] === '✔')),
+            )]))],
         ] as [$kind, $wanted]) {
             $offered = $kind->functions();
             sort($offered);

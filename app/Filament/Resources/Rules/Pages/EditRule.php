@@ -8,6 +8,7 @@ use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\ProcessDefinitions\Actions\ApproveVersionAction;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Filament\Resources\Rules\Actions\RuleTrialAction;
+use App\Filament\Resources\Rules\Concerns\SyncsRuleDocument;
 use App\Filament\Resources\Rules\RuleResource;
 use App\Filament\Resources\Rules\Schemas\RuleForm;
 use App\Models\ProcessDefinition;
@@ -25,6 +26,7 @@ use Illuminate\Support\Facades\DB;
 class EditRule extends EditRecord
 {
     use LimitsFormWidth;
+    use SyncsRuleDocument;
 
     protected static string $resource = RuleResource::class;
 
@@ -39,7 +41,9 @@ class EditRule extends EditRecord
         $record = $this->getRecord();
         $latest = $record instanceof ProcessDefinition ? $record->latestVersion() : null;
 
-        return [...$data, 'document' => $latest === null ? RuleForm::template() : ProcessDefinitionForm::encode($latest->document())];
+        $document = $latest === null ? RuleForm::template() : ProcessDefinitionForm::encode($latest->document());
+
+        return [...$data, 'document' => $document, ...RuleForm::formState($document)];
     }
 
     /** @param  array<string, mixed>  $data */
@@ -48,10 +52,11 @@ class EditRule extends EditRecord
         $user = auth()->user();
         abort_unless($user instanceof User && $record instanceof ProcessDefinition && $record->isRule() && $user->can('update', $record), 403);
         $document = (array) ProcessDefinitionForm::decode($data['document'] ?? null)['document'];
-        unset($data['document'], $data['app_id'], $data['key']);
+        unset($data['document'], $data['app_id'], $data['key'], $data['rule'], $data['rule_locked']);
         $data['name'] = Translations::clean($data['name'] ?? null, 120);
         $data['description'] = Translations::clean($data['description'] ?? null, 2000) ?: null;
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
+        $data['log_verbose'] = (bool) ($data['log_verbose'] ?? false);
 
         DB::transaction(static function () use ($record, $data, $document, $user): void {
             $record->fill($data);

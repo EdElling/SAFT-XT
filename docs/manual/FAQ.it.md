@@ -680,6 +680,19 @@ Le regole ne attivano altre tramite le loro modifiche successive. Dopo 5 livelli
 affinché le regole non si attivino a vicenda senza fine. Ciò indica regole che si riattivano in cerchio;
 l’amministrazione dell’app le verifica con la **prova** nell’editor della regola.
 
+### Un campo obbligatorio non ha l’asterisco ma l’indicazione «Impostato dalla regola … al salvataggio».
+
+Una regola compila da sé il campo alla creazione; per questo il modulo non lo richiede. Se la condizione della regola
+non è soddisfatta, resta vuoto e SAFT segnala che «…» è obbligatorio e che la regola «…» non ha impostato alcun valore.
+Compilatelo allora voi e salvate di nuovo.
+
+### Dove vedo quando una regola ha agito?
+
+Nella pagina della regola sotto **«Ultime esecuzioni»**, visibile a chi può modificare la regola. Di norma vi compaiono
+solo rifiuti ed errori; con **«Registro dettagliato»** anche ogni esecuzione e ogni condizione non soddisfatta.
+L’attività di sistema «Ridurre il registro delle regole» elimina le voci più vecchie di 30 giorni (vedi
+[Manuale di amministrazione, capitolo 18](ADMIN_GUIDE.it.md#ultime-esecuzioni)).
+
 ## Backup e ripristino
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.

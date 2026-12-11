@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Rules\Schemas;
 
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
+use App\Filament\Resources\Rules\Concerns\SyncsRuleDocument;
 use App\Filament\Support\AppSelect;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\ProcessDefinition;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessPermissions;
+use App\Processes\Rules\RuleDocumentForm;
 use App\Processes\Rules\RuleFormat;
 use App\Processes\Rules\RuleSummary;
 use App\Support\Translations;
@@ -26,9 +28,9 @@ use Filament\Schemas\Schema;
 use Illuminate\Validation\Rule;
 
 /**
- * Formular einer Regel (B-142 P2.1): Angaben der Definition, Reihenfolge und das JSON `saft-process/1` mit
- * `kind: rule`; darunter live Prüfergebnis, Zusammenfassung in Sätzen und deklarierte Wirkung, wie bei den Läufen
- * (ProcessDefinitionForm). Das Formular „Wenn … und … dann“ ersetzt das JSON mit P2.3.
+ * Formular einer Regel (B-142 P2.1): Angaben der Definition, Reihenfolge, „Protokoll ausführlich“ (P2.3), das Formular
+ * „Wenn … und … dann“ (P2.3, RuleWhenThenForm) und das JSON `saft-process/1` mit `kind: rule` im Gleichschritt; darunter
+ * live Prüfergebnis, Zusammenfassung in Sätzen und deklarierte Wirkung, wie bei den Läufen (ProcessDefinitionForm).
  */
 class RuleForm
 {
@@ -63,7 +65,12 @@ class RuleForm
                     // Aktiv geht nur mit freigegebener Version; die Freigabe schaltet selbst ein.
                     ->disabled(static fn (?ProcessDefinition $record): bool => $record?->current_version === null)
                     ->default(false),
+                Toggle::make('log_verbose')
+                    ->label(__('rules.ui.fields.log_verbose'))
+                    ->helperText(__('rules.ui.fields.log_verbose_help'))
+                    ->default(false),
             ]),
+            RuleWhenThenForm::section(),
             Section::make(__('processes.ui.sections.json'))
                 ->extraAttributes(['data-rule-json-section' => true])
                 ->schema([
@@ -73,6 +80,12 @@ class RuleForm
                         ->language(Language::Json)
                         ->required()
                         ->live(debounce: self::DEBOUNCE_MS)
+                        // Formular „Wenn … dann“ nachführen (P2.3): gültiges JSON füllt es neu.
+                        ->afterStateUpdated(static function (mixed $livewire): void {
+                            if (in_array(SyncsRuleDocument::class, class_uses_recursive($livewire), true)) {
+                                $livewire->ruleJsonChanged();
+                            }
+                        })
                         ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
                             if (ProcessDefinitionForm::decode($value)['error'] !== null) {
                                 $fail(__('processes.ui.check.json_invalid', ['message' => (string) ProcessDefinitionForm::decode($value)['error']]));
@@ -103,6 +116,19 @@ class RuleForm
             'effect' => [],
             'steps' => [],
         ]);
+    }
+
+    /**
+     * Zustand des Formulars „Wenn … dann“ zu einem JSON (P2.3): gesperrt, wenn es das Dokument nicht darstellen kann.
+     *
+     * @return array{rule: array<string, mixed>, rule_locked: bool}
+     */
+    public static function formState(string $json): array
+    {
+        $document = ProcessDefinitionForm::decode($json)['document'];
+        $state = $document === null ? null : RuleDocumentForm::state($document);
+
+        return ['rule' => $state ?? [], 'rule_locked' => $state === null];
     }
 
     /** @return list<array{depth: int, text: string, detail?: string}> */

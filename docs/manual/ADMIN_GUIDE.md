@@ -1307,6 +1307,7 @@ foreign key). For large connected tables the source field should have an index i
 | Refresh snapshots of a connection | database connection; "Only tables that already have a snapshot" (on by default) | new snapshots of all (or the already used) connected tables of the connection, one after another. If a table fails, the others continue; the run then counts as failed and names the tables |
 | Clean up snapshots (system) | – | enforces the retention of all snapshots, also without a new refresh, and cleans up "running" snapshots whose job no longer exists; default daily 03:15 |
 | Clean up run log (system) | keep runs (days, default 90) | deletes older entries in the run log; default daily 03:30 |
+| Prune rule log (system) | keep rule log (days, default 30) | deletes older entries under the rules' "Recent runs"; default daily 03:35 |
 | Trim activity log (system) | keep activity log (days, default 365); keep sign-ins (days, default 90) | permanently deletes older entries in the activity log (chapter 8); shipped switched off, the dashboard points out older entries; default daily 03:45 |
 | Clean up jobs (system) | keep jobs (days, default 30) | deletes result files of [jobs](#jobs) after 24 hours and finished jobs after the set number of days; default hourly at minute 20 |
 | Clean up sessions (system) | – | deletes expired login sessions (older than the session lifetime, default 120 minutes) from the database or as files; replaces the cleanup Laravel otherwise does on the side in requests. With sessions in Redis or Memcached “skipped”, they expire there on their own; default hourly at minute 40 |
@@ -2686,7 +2687,7 @@ rule; it has no instance and no start permission.
 
 There are rules **before saving**: they refuse saving or deleting with a message (`reject`) or set fields of the
 record itself (`set`). Rules **after saving** create records in other tables, change the master record or child
-records and notify ([Rules after saving](#rules-after-saving)). An "If … then" form comes with a later version.
+records and notify ([Rules after saving](#rules-after-saving)). Rules are created and changed in the ["When … and … then" form](#when--and--then-form) or directly in the JSON.
 
 **Menu:** **Automation › Rules**, visible to everyone with *Processes: manage* in an app. The list shows per app name
 and key, table, order, active and the versions. Rules are not listed among the runs.
@@ -2732,6 +2733,28 @@ and key, table, order, active and the versions. Rules are not listed among the r
 Below the editor, as for runs, you see the **validation result**, the **summary** in sentences ("If a record in
 "Enrolments" is created or changed … prevent saving with the message …") and the effect.
 
+### "When … and … then" form
+
+Above the JSON is the **"When … and … then"** form. It puts the same rule together as a sentence; every change in the
+form rewrites the JSON, and a change in the JSON refills the form. What is saved is always the JSON.
+
+- **When:** **Table**, **Timing** (before or after saving), **Event** (created, changed, deleted) and, with "changed",
+  **Only when these fields change**.
+- **And:** the **condition** in the formula editor, with the fields of the table, `link.field`, child tables and the
+  rule functions (`changed`, `old`, `isblank`, `user`, `has_role`). The button **"Template: field changes to value"**
+  asks for a select or yes/no field and a value from its list and sets `changed(status) and status = 'confirmed'`, the
+  events "created" and "changed" and the field; an existing condition is replaced.
+- **Then:** the **actions**, each kind with its own form. Before saving: *Set fields of this record* and *Prevent
+  saving* (message per language). After saving: *Create record* (table, "Only if none is linked yet"), *Change linked
+  record* (link), *Change child records* (child table, link, "Only children where") and *Notify* (person who saved,
+  role or person from a field; title and text). When creating and changing, each field of the target table gets a
+  formula.
+
+Which actions exist depends on the timing; the hints below "Timing" and below the action name the others. If you
+change the timing while actions exist, SAFT asks first and removes them. The form fills in the **effect** itself. If
+the JSON contains something the form cannot show (such as an unknown key), the form is locked and the rule can only
+be edited in the JSON.
+
 ### Conditions and values
 
 Conditions and values are formulas as in computed fields and bulk change, for the record being saved: fields,
@@ -2768,16 +2791,21 @@ following rules. Rules run after defaults, "Copy from" and numbers and before th
 
 If a rule refuses, the person sees the message with the name of the rule, e.g. "Course Guitar is full. Please use the
 waiting list. (rule "Course full")", and **nothing** of the change is saved. If a formula cannot be computed while
-saving, SAFT refuses as well ("The rule … could not be applied"). SAFT records rejections and errors in the system
-table `rule_runs` (rule, version, record, event, person); a view of it follows.
+saving, SAFT refuses as well ("The rule … could not be applied"). SAFT records rejections and errors; the rule shows
+them under [Recent runs](#recent-runs).
 
 Rules do not run when demo data is loaded, when computed fields are recomputed or when numbers are assigned. Import and
-bulk change run them; the check phase of a bulk change shows rejections per record. Rules do not yet travel with the
+bulk change run them; the check phase of a bulk change shows rejections per record. For taking over legacy data the
+import dialog has the switch **"Do not run rules"**, only for people with *Processes: manage* in the app and only if
+the table has rules. Rules do not yet travel with the
 app definition.
 
-**Required fields:** The form asks for a required field before saving; a rule meant to fill it with `set` does not
-get its turn there. The validation result warns about this. For a starting value in the form use "Prefill" in the
-Table Designer; the rule then applies on import and through the API.
+**Required fields:** If a rule before saving sets a required field on **creation** (`set` with the event
+"created"), form, import, runs and API do not ask for it beforehand; in the form the field shows the hint "Set by the
+rule "…" on saving" instead of the asterisk. SAFT checks the requirement after the rules: if the field stays empty,
+for instance because the condition was not met, SAFT refuses (""Date" is required; the rule "…" did not set a
+value"). When changing a record and with "Do not run rules" the field is required as usual. The validation result
+warns if a rule with a condition or only on change sets a required field.
 
 ### Rules after saving
 
@@ -2888,6 +2916,18 @@ Changes by a rule appear in the history of the changed record with **"(by rule "
 saved. If a run or a bulk change triggers a rule, its follow-ups belong to it: **"Undo"** of the run or bulk change
 takes them along, and the undo itself runs no rules. "Undo" in the history of a single record, however, is an ordinary
 save during which rules run. Notifications cannot be undone; the summary says so for every notification.
+
+### Recent runs
+
+At the bottom of a rule's page, **"Recent runs"** lists when the rule took effect: **Time**, **Result** (rejected,
+error and, with "Detailed log", executed and condition false), **Trigger**, **Record** (as a link into the data view
+if you can see the table), **Person**, **Chain** (short id and level, as a filter: all runs of the same save),
+**Version**, **Duration** and **Message**. Values from records never appear there. The list is visible to everyone
+who may edit the rule.
+
+By default SAFT records only rejections and errors. The switch **"Detailed log"** (next to name and order) adds every
+run and every condition that was not met – handy while setting up, but many entries during a large import. The system
+task **"Prune rule log"** deletes entries older than 30 days every day at 03:35 ([Scheduled tasks](#12-scheduled-tasks)).
 
 
 ## Appendix A – Permissions at a glance

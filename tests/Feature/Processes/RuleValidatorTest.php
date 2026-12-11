@@ -69,7 +69,7 @@ final class RuleValidatorTest extends RuleTestCase
         $this->assertContains($expected, $this->codes($document));
     }
 
-    public function test_setting_a_required_field_warns_that_the_form_asks_first(): void
+    public function test_setting_a_required_field_under_a_condition_warns_that_it_may_stay_empty(): void
     {
         $this->service()->addField($this->rulesTable(), ['name' => 'erfasst_am', 'label' => 'Erfasst am', 'type' => 'date', 'is_required' => true]);
         $document = $this->rule('erfassen', ['events' => ['created'], 'when' => 'isblank(erfasst_am)'], [
@@ -78,7 +78,7 @@ final class RuleValidatorTest extends RuleTestCase
         $result = app(ProcessValidator::class)->validate($document, (int) $this->rulesTable()->app_id);
 
         $this->assertSame([], $result->errors);
-        $this->assertSame([['steps[0].values.erfasst_am', 'rules.required_set']], array_map(static fn (array $w): array => [$w['path'], $w['code']], $result->warnings));
+        $this->assertSame([['steps[0].values.erfasst_am', 'rules.required_set_condition']], array_map(static fn (array $w): array => [$w['path'], $w['code']], $result->warnings));
         $this->assertStringContainsString('„Erfasst am“ ist ein Pflichtfeld', $result->warnings[0]['message']);
     }
 

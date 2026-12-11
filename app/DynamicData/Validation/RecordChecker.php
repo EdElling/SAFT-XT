@@ -15,6 +15,7 @@ use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\User;
+use App\Processes\Rules\RuleRegistry;
 
 /**
  * Prüfungen eines Datensatzes einer Designer-Tabelle wie beim Erfassen – ausserhalb eines Formulars (Datenimport,
@@ -48,10 +49,19 @@ final class RecordChecker
             ->all();
     }
 
-    /** Pflichtfelder, die SAFT selbst füllen kann (fortlaufend, Übernehmen aus, „ich“ bei angemeldeter Person). */
-    public function hasDefault(CustomTable $table, CustomField $field): bool
+    /**
+     * Pflichtfelder, die SAFT selbst füllen kann (fortlaufend, Übernehmen aus, „ich“ bei angemeldeter Person) und, mit
+     * $rules, beim Anlegen eine Regel vorher (B-142 P2.3, Nr. 80): Dann prüft RuleEngine::before() die Pflicht nach den
+     * Regeln. Ohne Regeln (Import-Schalter, Demo-Daten) zählt das nicht.
+     */
+    public function hasDefault(CustomTable $table, CustomField $field, bool $rules = true): bool
     {
         if (MeDefault::applies($field) && auth()->id() !== null) {
+            return true;
+        }
+
+        // Erst hier aufgelöst: die RuleEngine braucht diesen Prüfer.
+        if ($rules && $table->exists && array_key_exists($field->name, app(RuleRegistry::class)->setsOnCreate((int) $table->id))) {
             return true;
         }
 
@@ -66,9 +76,10 @@ final class RecordChecker
      * @param  bool  $complete  fehlende Pflichtfelder melden (Anlegen über die Schnittstelle); sonst nur leer übergebene
      * @param  bool  $references  Auswahlwerte und Verknüpfungen prüfen (der Import wandelt sie vorher selbst um)
      * @param  array<string, array<string, true>>  $unique  bereits vergebene Werte derselben Reihe (Import einer Datei)
+     * @param  bool  $withRules  Regeln laufen beim Speichern (Pflichtfelder, die eine Regel beim Anlegen setzt, hasDefault())
      * @return list<array{0: CustomField|null, 1: string}> Feld (oder null für die ganze Zeile) und Meldung
      */
-    public function check(CustomTable $table, array $values, ?DynamicRecord $existing = null, bool $complete = false, bool $references = false, array &$unique = []): array
+    public function check(CustomTable $table, array $values, ?DynamicRecord $existing = null, bool $complete = false, bool $references = false, array &$unique = [], bool $withRules = true): array
     {
         $problems = [];
 
@@ -79,7 +90,7 @@ final class RecordChecker
             if ($value === null || $value === '') {
                 $mustCheck = $given || ($complete && $existing === null);
 
-                if ($field->is_required && $mustCheck && ! $this->hasDefault($table, $field)) {
+                if ($field->is_required && $mustCheck && ! $this->hasDefault($table, $field, $withRules && $existing === null)) {
                     $problems[] = [$field, __('import.records.required')];
                 }
 

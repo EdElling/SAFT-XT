@@ -658,6 +658,18 @@ Rules trigger further rules through their follow-up changes. After 5 levels SAFT
 do not trigger each other endlessly. This points to rules that set each other off in a circle; the administration of
 the app checks them with the **trial run** in the rule's editor.
 
+### A required field has no asterisk but the hint “Set by the rule … on saving”.
+
+A rule fills the field itself on creation, so the form does not ask for it. If the rule's condition is not met, the
+field stays empty and SAFT reports ““…” is required; the rule “…” did not set a value”. Then fill it in yourself and
+save again.
+
+### Where can I see when a rule took effect?
+
+On the rule's page under **"Recent runs"**, visible to everyone who may edit the rule. By default only rejections and
+errors are listed; with **"Detailed log"** also every run and every condition that was not met. The system task
+"Prune rule log" deletes entries older than 30 days (see [Administrator guide, chapter 18](ADMIN_GUIDE.md#recent-runs)).
+
 ## Backup and restore
 
 ### When saving, SAFT says the app is being backed up.

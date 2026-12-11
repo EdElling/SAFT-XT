@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $kind
  * @property int|null $custom_table_id
  * @property int $sort_order
+ * @property bool $log_verbose
  * @property array $name
  * @property array|null $description
  * @property bool $is_active
@@ -65,6 +66,7 @@ class ProcessDefinition extends Model
         'app_id' => 'int',
         'custom_table_id' => 'int',
         'sort_order' => 'int',
+        'log_verbose' => 'bool',
         'name' => 'json',
         'description' => 'json',
         'is_active' => 'bool',
@@ -86,6 +88,7 @@ class ProcessDefinition extends Model
         'kind',
         'custom_table_id',
         'sort_order',
+        'log_verbose',
         'name',
         'description',
         'is_active',

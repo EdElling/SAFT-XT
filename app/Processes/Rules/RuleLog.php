@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Processes\Rules;
 
+use App\Models\DynamicRecord;
 use App\Models\RuleRun;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -21,9 +22,17 @@ final class RuleLog
     /** Laufende Probeläufe (B-142 P2.2): solange schreibt flush() nichts, auch nicht nach einer Ablehnung darin. */
     private int $trials = 0;
 
+    /** @var array<int, DynamicRecord> Index der wartenden Zeile => Datensatz ohne Schlüssel (Phase vorher beim Anlegen) */
+    private array $records = [];
+
     /** @param  array<string, mixed>  $row */
-    public function add(array $row): void
+    public function add(array $row, ?DynamicRecord $record = null): void
     {
+        if ($record !== null && ($row['record_key'] ?? null) === null) {
+            // Den Schlüssel bekommt der Datensatz erst beim Einfügen; flush() liest ihn nach (B-142 P2.3).
+            $this->records[count($this->pending)] = $record;
+        }
+
         $this->pending[] = [...$row, 'created_at' => now()];
     }
 
@@ -36,6 +45,7 @@ final class RuleLog
     public function discardSince(int $mark): void
     {
         $this->pending = array_slice($this->pending, 0, $mark);
+        $this->records = array_filter($this->records, static fn (int $index): bool => $index < $mark, ARRAY_FILTER_USE_KEY);
     }
 
     public function holdForTrial(): void
@@ -55,7 +65,13 @@ final class RuleLog
             return;
         }
 
-        [$rows, $this->pending] = [$this->pending, []];
+        [$rows, $this->pending, $records] = [$this->pending, [], $this->records];
+        $this->records = [];
+
+        foreach ($records as $index => $record) {
+            $key = $record->exists ? $record->getKey() : null;
+            $rows[$index]['record_key'] = $key === null ? null : (string) $key;
+        }
 
         try {
             RuleRun::query()->insert($rows);

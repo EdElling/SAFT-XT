@@ -2220,3 +2220,40 @@ durch Nr. n“ markiert.
     Editor; `WriteOptions::$source`, `CommandContext::ORIGIN_RULE`, `UndoLog::ruleFollowUps()`; Lesestellen in
     `RuleActions` (system), `RuleTrial` und der Aktion (person). Keine Migration; Plugin-API unverändert. Das Formular
     „Wenn … dann“ und die letzten Ausführungen folgen mit P2.3, der Auslöser `manual` mit P2.4.
+
+80. **Das Formular „Wenn … und … dann“ ist eine Ansicht des JSON-Dokuments; Pflichtfelder, die eine Regel setzt,
+    prüft der Schreibweg nach den Regeln; „Letzte Ausführungen“ zeigen `rule_runs` ohne Werte** (11.12.2026, B-142
+    P2.3, EdElling/SAFT-XT-planung#239, RULES.md §4.1, §7.5, §7.6, §10.1; Nachtrag zu Nr. 78 und Nr. 79).
+    Entschieden am 11.12.2026:
+    1. **Formular als Ansicht:** `RuleDocumentForm` bildet ein Dokument `kind: rule` auf den Zustand des Formulars ab
+       (`state()`) und zurück (`document()`); beide Wege ergeben dasselbe Dokument. Wenn: Tabelle, Phase, Ereignisse,
+       Felder; Und: Bedingung im Formeleditor (Kontext `FormulaContextKind::Rule` mit `changed`, `old`, `isblank`,
+       `user`, `has_role` und den Aggregaten); Dann: vorher `reject` und `set`, nachher `record.create` (mit
+       `unless_linked`), `record.update` auf Haupt-Datensatz oder Kinder (`via`, `where`) und `notify`. Vorlage „Feld
+       wechselt auf Wert“ (`switchesTo()`: `changed(f) and f = 'v'`). Jede Eingabe schreibt über `SyncsRuleDocument`
+       das JSON neu, die Wirkung leitet der `ProcessValidator` ab; eine Eingabe im JSON füllt das Formular. Was das
+       Formular nicht abbilden kann (unbekannte Schlüssel oder Blöcke, Blöcke der anderen Phase, Werte falschen Typs),
+       sperrt es; dann gilt nur das JSON. Der Wechsel der Phase mit Schritten fragt nach, weil die Schritte entfallen. Die
+       Zusammenfassung bleibt unverändert.
+    2. **Pflichtfelder nach den Regeln:** `RuleRegistry::setsOnCreate()` nennt die Felder, die eine aktive Regel
+       vorher beim Anlegen mit `set` setzt. Das Formular verlangt sie beim Anlegen nicht (Hinweis „Setzt die Regel …
+       beim Speichern“), `RecordChecker::hasDefault()` und `check()` behandeln sie wie vorbelegt (Import, Befehle,
+       Plugin-API). Nach den Regeln vorher prüft `RuleEngine` die Pflichtfelder und lehnt leere mit `rules.required`
+       ab. Ohne Regeln (`WriteOptions::withoutRules()`) gelten die Pflichtfelder wie bisher. Der Prüfer warnt mit
+       `rules.required_set`, wenn die Regel beim Anlegen nicht läuft, und mit `rules.required_set_condition`, wenn
+       eine Bedingung das Setzen auslassen kann.
+    3. **Protokoll ausführlich:** `process_definitions.log_verbose` (Migration 146) schreibt zusätzlich `executed` und
+       `skipped` (Bedingung falsch) nach `rule_runs`. Beim Anlegen trägt `RuleLog` den Schlüssel nach dem Einfügen
+       nach. „Letzte Ausführungen“ (`RuleRunsRelationManager`, für alle mit Recht zum Bearbeiten der Regel) zeigt
+       Ergebnis, Auslöser, Datensatz (verlinkt nur mit Leserecht auf die Tabelle), Person, Zeit, Kette, Fassung, Dauer
+       und Meldung, nie Werte von Datensätzen. Die System-Aufgabe `rule_runs_prune` (Migration 147, täglich 03:35, 30
+       Tage) kürzt das Protokoll.
+    4. **Import ohne Regeln:** Der Import-Dialog bietet „Regeln nicht ausführen“, wenn die Tabelle aktive Regeln hat
+       und die Person *Prozesse: verwalten* der App hat; die Arbeit `record_import` liest dann `rules: false` und
+       schreibt mit `WriteOptions::import()->withoutRules()`. Die Prüfung der Pflichtfelder folgt dem Schalter.
+    *Warum:* Ein Dokument als einzige Wahrheit hält Prüfer, Freigabe, Fassungen und Assistent unverändert; das
+    Formular macht nur das Häufige einfach. Erst nach den Regeln weiss der Schreibweg, ob ein Pflichtfeld wirklich leer
+    bleibt. Das Protokoll ohne Werte zeigt, dass und warum eine Regel lief, ohne Personendaten zu streuen.
+    *Folge:* Neue Klassen `RuleDocumentForm`, `RuleWhenThenForm`, `RuleFormulaContexts`, `SyncsRuleDocument`,
+    `RuleRunsRelationManager`, `RuleRunsPruneTask`; `FormulaContextKind::Rule`, `RuleRun::SKIPPED`. Migrationen 146
+    und 147. Keine neue Lesestelle; Plugin-API unverändert. Der Auslöser `manual` folgt mit P2.4.

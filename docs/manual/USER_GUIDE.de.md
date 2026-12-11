@@ -1156,6 +1156,9 @@ wenn sie greift:
   verhindern.
 - **Ergänzung:** Eine Regel kann Felder selbst setzen. Nach dem Speichern sehen Sie den gesetzten Wert, etwa das Datum
   von heute.
+- **Pflichtfeld ohne Sternchen:** Setzt eine Regel ein Pflichtfeld beim Anlegen selbst, fehlt im Formular das
+  Sternchen; neben dem Feld steht stattdessen „Setzt die Regel „…“ beim Speichern“. Sie können es leer lassen. Bleibt
+  es auch nach der Regel leer, lehnt SAFT das Speichern mit einer Meldung ab, und Sie füllen es selbst aus.
 
 Regeln gelten für alle Wege, auf denen gespeichert wird, auch für Import und Sammeländerung. Erscheint eine Meldung,
 die Sie nicht nachvollziehen können, wenden Sie sich an die Verwaltung der App; sie findet die Regel unter ihrem Namen.

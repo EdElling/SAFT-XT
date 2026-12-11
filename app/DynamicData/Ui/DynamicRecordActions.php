@@ -37,6 +37,8 @@ use App\Models\DocumentTemplate;
 use App\Models\DynamicRecord;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\Processes\ProcessPermissions;
+use App\Processes\Rules\RuleRegistry;
 use App\Support\AppLocale;
 use App\Work\Types\AppRestoreWork;
 use App\Work\Types\DocumentsWork;
@@ -263,6 +265,12 @@ final class DynamicRecordActions
                             Text::make(fn (Get $get): string => __('data.import.ignored', ['columns' => implode(', ', (array) ($get('summary')['ignored'] ?? []))]))
                                 ->visible(fn (Get $get): bool => ($get('summary')['ignored'] ?? []) !== []),
                             Text::make(__('data.import.only_new')),
+                            // Übernahme von Altdaten (B-142 P2.3, RULES.md §7.6): nur wer die Regeln der App verwaltet.
+                            Toggle::make('without_rules')
+                                ->label(__('data.import.without_rules'))
+                                ->helperText(__('data.import.without_rules_help'))
+                                ->default(false)
+                                ->visible(fn (): bool => self::canSkipRules($table)),
                         ]),
                 ])
                 // Als Arbeit (Fundament 2, F3b): die Datei wandert in den Ordner der Arbeit, die Aktion arbeitet kurz mit.
@@ -277,6 +285,7 @@ final class DynamicRecordActions
                             'file' => $name,
                             'source' => $source,
                             'rows' => (int) ($data['summary']['rows'] ?? 0),
+                            ...(($data['without_rules'] ?? false) && self::canSkipRules($table) ? ['rules' => false] : []),
                         ], auth()->user(), app(CurrentApp::class)->id(auth()->user()), files: [$source => $file->getRealPath()]);
                     } catch (BusinessRuleException $e) {
                         Notification::make()->danger()->title($e->getMessage())->persistent()->send();
@@ -343,6 +352,15 @@ final class DynamicRecordActions
      *
      * @param  RecordImportAnalysis|list<string>  $problems
      */
+    /** Schalter „Regeln nicht ausführen“: Die Tabelle hat Regeln, und die Person verwaltet die Prozesse der App. */
+    private static function canSkipRules(CustomTable $table): bool
+    {
+        $user = auth()->user();
+
+        return $user instanceof User && app(RuleRegistry::class)->has((int) $table->id)
+            && ProcessPermissions::canManage($user, $table->app_id);
+    }
+
     private static function problemList(RecordImportAnalysis|array $problems): string
     {
         if ($problems instanceof RecordImportAnalysis) {

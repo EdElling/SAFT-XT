@@ -682,6 +682,19 @@ Regeln lösen über ihre Folgeänderungen weitere Regeln aus. Nach 5 Ebenen bric
 sich Regeln nicht endlos gegenseitig auslösen. Das deutet auf Regeln hin, die einander im Kreis anstossen; die
 Verwaltung der App prüft sie mit dem **Probelauf** im Editor der Regel.
 
+### Ein Pflichtfeld hat kein Sternchen, sondern den Hinweis „Setzt die Regel … beim Speichern“.
+
+Eine Regel füllt das Feld beim Anlegen selbst; darum verlangt das Formular es nicht. Trifft die Bedingung der Regel
+nicht zu, bleibt es leer, und SAFT meldet „„…“ ist eine Pflichtangabe; die Regel „…“ hat keinen Wert gesetzt“. Füllen
+Sie es dann selbst aus und speichern Sie erneut.
+
+### Wo sehe ich, wann eine Regel gewirkt hat?
+
+Auf der Seite der Regel unter **„Letzte Ausführungen“**, sichtbar für alle, die die Regel bearbeiten dürfen. Ohne
+weiteres stehen dort nur Ablehnungen und Fehler; mit **„Protokoll ausführlich“** auch jede Ausführung und jede nicht
+zutreffende Bedingung. Einträge älter als 30 Tage löscht die System-Aufgabe „Regelprotokoll kürzen“ (siehe
+[Administratorhandbuch, Kapitel 18](ADMIN_GUIDE.de.md#letzte-ausführungen)).
+
 ## Sicherung und Wiederherstellung
 
 ### Beim Speichern meldet SAFT, die App werde gerade gesichert.

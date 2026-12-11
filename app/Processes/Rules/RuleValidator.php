@@ -41,6 +41,9 @@ final class RuleValidator
     /** @var array<string, true> */
     private array $ids = [];
 
+    /** Wie ein Pflichtfeld wirkt, das `set` setzt (B-142 P2.3): Warnung `form`, `condition` oder keine (null). */
+    private ?string $requiredSet = null;
+
     public function __construct(
         private readonly CustomTableLookup $lookup,
         private readonly RuleExpressions $expressions,
@@ -79,6 +82,12 @@ final class RuleValidator
         }
 
         $events = $trigger === null ? [] : array_values(array_filter((array) ($trigger['events'] ?? []), 'is_string'));
+
+        $this->requiredSet = match (true) {
+            ! in_array(RuleFormat::CREATED, $events, true) => 'form',
+            trim(is_string($trigger['when'] ?? null) ? $trigger['when'] : '') !== '' => 'condition',
+            default => null,
+        };
 
         if ($table !== null) {
             $scope = RuleScope::placeholders($table, in_array(RuleFormat::UPDATED, $events, true) ? RuleFormat::UPDATED : ($events[0] ?? RuleFormat::UPDATED));
@@ -275,9 +284,11 @@ final class RuleValidator
                 continue;
             }
 
-            // Pflichtfeld: Das Formular verlangt es vor dem Speichern, die Regel kommt dort nicht zum Zug (P2.3).
-            if ($field->is_required) {
-                $this->result->warning("{$at}.values.{$name}", 'rules.required_set', __('rules.validation.required_set', ['field' => $field->label]));
+            // Pflichtfeld (P2.3, Nr. 80): Beim Anlegen verlangt es niemand vorab, SAFT prüft es nach den Regeln. Beim
+            // Ändern verlangt es das Formular weiter; mit Bedingung kann es leer bleiben, dann wird abgelehnt.
+            if ($field->is_required && $this->requiredSet !== null) {
+                $code = $this->requiredSet === 'form' ? 'required_set' : 'required_set_condition';
+                $this->result->warning("{$at}.values.{$name}", 'rules.'.$code, __('rules.validation.'.$code, ['field' => $field->label]));
             }
 
             try {

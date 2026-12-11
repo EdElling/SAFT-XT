@@ -702,6 +702,19 @@ Les règles en déclenchent d’autres par leurs modifications de suite. Après 
 rien, afin que les règles ne se déclenchent pas sans fin. Cela indique des règles qui se relancent en cercle ;
 l’administration de l’app les vérifie avec l’**essai** dans l’éditeur de la règle.
 
+### Un champ obligatoire n’a pas d’astérisque, mais l’indication « Rempli par la règle … à l’enregistrement ».
+
+Une règle remplit elle-même le champ à la création ; c’est pourquoi le formulaire ne l’exige pas. Si la condition de la
+règle n’est pas remplie, il reste vide et SAFT signale « « … » est obligatoire ; la règle « … » n’a pas fixé de
+valeur ». Remplissez-le alors vous-même et enregistrez à nouveau.
+
+### Où voir quand une règle a agi ?
+
+Sur la page de la règle, sous **« Dernières exécutions »**, visible pour toute personne qui peut modifier la règle. Par
+défaut, seuls les refus et les erreurs y figurent ; avec **« Journal détaillé »**, aussi chaque exécution et chaque
+condition non remplie. La tâche système « Réduire le journal des règles » supprime les entrées de plus de 30 jours
+(voir [Manuel d’administration, chapitre 18](ADMIN_GUIDE.fr.md#dernières-exécutions)).
+
 ## Sauvegarde et restauration
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.

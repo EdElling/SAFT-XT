@@ -6,6 +6,7 @@ namespace App\DynamicData\Formula;
 
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\DynamicData\Selection\SelectionAnalyzer;
+use App\Processes\Rules\RuleFormat;
 
 /**
  * Stelle, an der eine Formel eingegeben wird (FORMULA_SPEC.md Abschnitt 1). Welche Funktionen der Formeleditor dort
@@ -37,6 +38,12 @@ enum FormulaContextKind: string
      * und user() aus dem Zeilenrecht; ohne Zusammenfassungen, weil eine Person auswählt (B-210).
      */
     case Selection = 'selection';
+
+    /**
+     * Bedingung und Werte einer Regel (B-142 P2.1, Abschnitt 18; Editor seit P2.3): wie Feld mit today() und now(),
+     * dazu changed(), old(), isblank(), user() und has_role(), die RuleScope vor dem Übersetzen ersetzt.
+     */
+    case Rule = 'rule';
 
     /** Rechenzeichen und Vergleiche der Kontexte, die in PHP rechnen. */
     public const array OPERATORS = ['+', '-', '*', '/', '(', ')', ',', '=', '<>', '<', '<=', '>', '>=', 'and', 'or'];
@@ -91,25 +98,29 @@ enum FormulaContextKind: string
             self::ReportCalc => array_keys(FormulaAnalyzer::FUNCTIONS),
             self::RowAccess => array_keys(RowFilterAnalyzer::FUNCTIONS),
             self::Selection => [...$base, ...FormulaAnalyzer::CLOCK_FUNCTIONS, ...SelectionAnalyzer::PREFILTER_ONLY],
+            self::Rule => [...$base, ...FormulaAnalyzer::CLOCK_FUNCTIONS, ...$aggregates, ...array_keys(RuleFormat::FUNCTIONS)],
         };
     }
 
     /** Funktionen ohne Angaben, die mit Klammern eingefügt werden. */
     public function takesNoArguments(string $function): bool
     {
-        return in_array($function, FormulaAnalyzer::CLOCK_FUNCTIONS, true) || (in_array($this, [self::RowAccess, self::Selection], true) && $function === 'user');
+        return in_array($function, FormulaAnalyzer::CLOCK_FUNCTIONS, true) || (in_array($this, [self::RowAccess, self::Selection, self::Rule], true) && $function === 'user');
     }
 
     /** Felder des Haupt-Datensatzes (verknüpfung.feld, Abschnitt 15); gilt für tableGroups(). */
     public function offersMasters(): bool
     {
-        return in_array($this, [self::Field, self::BulkChange, self::Selection], true);
+        return in_array($this, [self::Field, self::BulkChange, self::Selection, self::Rule], true);
     }
 
-    /** Zusammenfassungen über Kind-Tabellen und berechnete Felder (eine Bedingung läuft vor den Formeln). */
+    /**
+     * Zusammenfassungen über Kind-Tabellen und berechnete Felder (eine Bedingung läuft vor den Formeln; Regeln sehen
+     * berechnete Felder, weil SAFT sie vorab rechnet, Nr. 78).
+     */
     public function offersComputed(): bool
     {
-        return in_array($this, [self::Field, self::BulkChange], true);
+        return in_array($this, [self::Field, self::BulkChange, self::Rule], true);
     }
 
     /** Funktionen aus Plugins (B-107) gibt es nur, wo PHP rechnet (Abschnitt 2, Spalte Feld). */

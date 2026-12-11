@@ -126,9 +126,12 @@ final class RecordImporter
      *
      * @return array{0: array<int, CustomField>, 1: list<string>, 2: list<string>}
      *
+     * $rules: Der Import führt Regeln aus (Schalter „Regeln nicht ausführen“, B-142 P2.3); ein Pflichtfeld, das eine
+     * Regel beim Anlegen setzt, braucht dann keine Spalte.
+     *
      * @throws BusinessRuleException Format nicht unterstützt, Datei zu gross oder leer
      */
-    public function columns(CustomTable $table, string $path, string $fileName): array
+    public function columns(CustomTable $table, string $path, string $fileName, bool $rules = true): array
     {
         $format = self::format($fileName);
         $maxBytes = (int) config('dynamic_data.import.max_file_mb') * 1024 * 1024;
@@ -143,7 +146,7 @@ final class RecordImporter
             [$columns, $ignored] = $this->mapHeaders($cells, $fields);
             $missing = array_values(array_map(
                 fn (CustomField $field): string => $field->label,
-                array_filter($fields, fn (CustomField $field): bool => $field->is_required && ! in_array($field, $columns, true) && ! $this->checker->hasDefault($table, $field)),
+                array_filter($fields, fn (CustomField $field): bool => $field->is_required && ! in_array($field, $columns, true) && ! $this->checker->hasDefault($table, $field, $rules)),
             ));
 
             return [$columns, $ignored, $missing];
@@ -183,9 +186,10 @@ final class RecordImporter
      * @param  list<mixed>  $cells
      * @param  array<string, array<string, list<int|string>>>  $lookups  Anzeigenamen verknüpfter Datensätze (Cache je Lauf)
      * @param  array<string, array<string, true>>  $unique  bereits gesehene Werte eindeutiger Felder derselben Datei
+     * @param  bool  $rules  der Import führt Regeln aus (siehe columns())
      * @return array{values: array<string, mixed>, problems: list<string>}
      */
-    public function convert(CustomTable $table, array $columns, int $line, array $cells, array &$lookups, array &$unique): array
+    public function convert(CustomTable $table, array $columns, int $line, array $cells, array &$lookups, array &$unique, bool $rules = true): array
     {
         $values = [];
         $problems = [];
@@ -211,7 +215,7 @@ final class RecordImporter
             }
         }
 
-        foreach ($this->checker->check($table, $values, unique: $unique) as [$field, $message]) {
+        foreach ($this->checker->check($table, $values, unique: $unique, withRules: $rules) as [$field, $message]) {
             $fail($field, $message);
         }
 

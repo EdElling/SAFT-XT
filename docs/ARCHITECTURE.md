@@ -2139,3 +2139,38 @@ no. n".
     editor; `WriteOptions::$source`, `CommandContext::ORIGIN_RULE`, `UndoLog::ruleFollowUps()`; read sites in
     `RuleActions` (system), `RuleTrial` and the action (person). No migration; plugin API unchanged. The "If … then"
     form and the latest executions follow with P2.3, the trigger `manual` with P2.4.
+
+80. **The "When … and … then" form is a view of the JSON document; required fields set by a rule are checked by the
+    write path after the rules; "Recent runs" show `rule_runs` without values** (11.12.2026, B-142 P2.3,
+    EdElling/SAFT-XT-planung#239, RULES.md §4.1, §7.5, §7.6, §10.1; addendum to no. 78 and no. 79).
+    Decided on 11.12.2026:
+    1. **Form as a view:** `RuleDocumentForm` maps a `kind: rule` document to the form state (`state()`) and back
+       (`document()`); both ways yield the same document. When: table, phase, events, fields; And: condition in the
+       formula editor (context `FormulaContextKind::Rule` with `changed`, `old`, `isblank`, `user`, `has_role` and the
+       aggregates); Then: before `reject` and `set`, after `record.create` (with `unless_linked`), `record.update` on
+       the master record or children (`via`, `where`) and `notify`. Template "Field switches to value"
+       (`switchesTo()`: `changed(f) and f = 'v'`). Every input rewrites the JSON through `SyncsRuleDocument`, the
+       `ProcessValidator` derives the effect; an input in the JSON fills the form. What the form cannot represent
+       (unknown keys or blocks, blocks of the other phase, values of the wrong type) locks it; then only the JSON
+       applies. Changing the phase with steps asks first, because the steps are dropped. The summary is unchanged.
+    2. **Required fields after the rules:** `RuleRegistry::setsOnCreate()` names the fields an active before rule sets
+       with `set` on creation. The form does not require them on creation (hint "Set by the rule … on saving"),
+       `RecordChecker::hasDefault()` and `check()` treat them as preset (import, commands, plugin API). After the
+       before rules `RuleEngine` checks the required fields and rejects empty ones with `rules.required`. Without rules
+       (`WriteOptions::withoutRules()`) required fields apply as before. The validator warns with
+       `rules.required_set` if the rule does not run on creation, and with `rules.required_set_condition` if a
+       condition can skip the setting.
+    3. **Detailed log:** `process_definitions.log_verbose` (migration 146) additionally writes `executed` and `skipped`
+       (condition false) to `rule_runs`. On creation `RuleLog` fills in the key after the insert. "Recent runs"
+       (`RuleRunsRelationManager`, for everyone allowed to edit the rule) shows outcome, trigger, record (linked only
+       with read access to the table), person, time, chain, version, duration and message, never record values. The
+       system task `rule_runs_prune` (migration 147, daily 03:35, 30 days) prunes the log.
+    4. **Import without rules:** The import dialog offers "Do not run rules" if the table has active rules and the
+       person has *Processes: manage* for the app; the work `record_import` then reads `rules: false` and writes with
+       `WriteOptions::import()->withoutRules()`. The required-field check follows the switch.
+    *Why:* One document as the single truth keeps validator, approval, versions and assistant unchanged; the form only
+    makes the common case easy. Only after the rules does the write path know whether a required field really stays
+    empty. The log without values shows that and why a rule ran, without spreading personal data.
+    *Consequence:* New classes `RuleDocumentForm`, `RuleWhenThenForm`, `RuleFormulaContexts`, `SyncsRuleDocument`,
+    `RuleRunsRelationManager`, `RuleRunsPruneTask`; `FormulaContextKind::Rule`, `RuleRun::SKIPPED`. Migrations 146 and
+    147. No new read site; plugin API unchanged. The trigger `manual` follows with P2.4.

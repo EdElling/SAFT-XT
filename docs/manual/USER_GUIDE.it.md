@@ -1158,6 +1158,9 @@ si nota solo quando interviene:
   impedire un’eliminazione.
 - **Completamento:** una regola può impostare campi da sé. Dopo il salvataggio vedete il valore impostato, per esempio
   la data di oggi.
+- **Campo obbligatorio senza asterisco:** se una regola imposta da sé un campo obbligatorio alla creazione, il modulo
+  non mostra l’asterisco; accanto al campo compare invece «Impostato dalla regola «…» al salvataggio». Potete lasciarlo
+  vuoto. Se resta vuoto anche dopo la regola, SAFT rifiuta il salvataggio con un messaggio, e lo compilate voi.
 
 Le regole valgono per tutte le vie di salvataggio, anche per importazione e modifica multipla. Se compare un messaggio
 che non riuscite a capire, rivolgetevi all’amministrazione dell’app; ritrova la regola dal suo nome.

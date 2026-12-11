@@ -649,7 +649,11 @@ scheduled task – SAFT fires events (`App\Plugins\Api\Events`):
 **Rules of the app** (Automation › Rules, ARCHITECTURE no. 78) run before `RecordSaving` or `RecordDeleting`: your
 listener sees values a rule has set and can still reject. If a rule rejects, the change does not reach your listener.
 If your plugin writes through `RecordWriter`, rules run as well; `WriteOptions::withoutRules()` switches them off for
-one write, for example when taking over legacy data. **Rules after saving** (no. 79) run after the sums and before
+one write, for example when taking over legacy data. If a rule before saving sets a required field on creation, SAFT
+checks the required field only after the rules (no. 80): `RecordChecker::hasDefault()` and `check()` then treat the
+field as preset, and if it stays empty, the writer rejects with `BusinessRuleException` and code `rules.required`.
+Without rules (`withoutRules()`, on import the argument `rules: false` of the work `record_import`) the required field
+applies as usual. **Rules after saving** (no. 79) run after the sums and before
 `RecordSaved` or `RecordDeleted`, in the same transaction: your listener sees records a rule has created or changed, and
 their writes in turn trigger your events. Such writes carry `WriteOptions::$source` (definition, key, version of the
 rule) and the origin `process`; the log holds the rule under `properties.rule`.
