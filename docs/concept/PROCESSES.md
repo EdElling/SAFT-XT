@@ -231,6 +231,10 @@ Prozesse, gemeinsam mit B-020 Z4 (#142); siehe RULES.md §5.
 | Plugin | `Saft::command($key, $input)` als Person, mit Probelauf (Plugin-API Minor, ab P1a); eigene Befehle über `SaftPlugin::commands()` ab P7 (Frage 15) | – |
 | REST-API (B-023), MCP (B-033) | Endpunkt bzw. Werkzeug je Befehl, Token je Person | REST ist das Programm der Person: volle Ausgabe mit ihren Rechten. MCP ist ein Modell-Kanal: Projektor mit Datenstufe (Nr. 53) |
 
+**Perspektive Masken (11.12.2026, [MASKS.md](MASKS.md) Abschnitt 11, B-248):** Ein weiterer Aufrufer wird später die
+Aktionsmaske bzw. ein Knopf an einem Datensatz. Befehle, Läufe und Prozesse beschreiben ihre Eingaben deshalb als
+Daten, und Startdialoge entstehen aus dieser Beschreibung.
+
 Die Werkzeugschicht aus AI_AGENTS V2 geht damit im Befehlskatalog auf: Ein Werkzeug ist ein Befehl mit Beschreibung
 für das Modell. Werkzeuge, die keine Befehle sind (`schema`, `pages`, `validate`, `propose_process`, die Werkzeuge des
 Entwurfs), bleiben in `app/Ai/Tools`. Die zwei Modi des Agenten beschreibt AI_AGENTS.md §13.

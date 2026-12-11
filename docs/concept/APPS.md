@@ -236,6 +236,9 @@ Stand: **Richtung entschieden 04.12.2026, Umsetzung als Etappe P6b.1** nach P6a.
 Nutzenfrage (7.1.6) ist entschieden: Administratoren ohne Entwickler sind Zielgruppe. Die Fragen in Abschnitt 10
 bleiben offen und werden in der Sitzung der Etappe entschieden.
 
+**Perspektive Masken (11.12.2026):** Ein späterer Schritt „Masken“ ist in [MASKS.md](MASKS.md) beschrieben (B-248,
+zurückgestellt). Neue Schritte folgen deshalb weiter einem Muster (`DesignStep`), siehe dort Abschnitt 11.
+
 **Umgesetzt 10.12.2026 (P6b.1a, EdElling/SAFT-XT-planung#208, ARCHITECTURE Nr. 70):** Schritt 1 „Datenmodell“ mit
 Fachkonzept auf der neuen Seite **App gestalten** (`app-design`), für eine neue App (Knopf „Neue App gestalten“, Recht
 `apps.design`) und je bestehende App (Zeilenaktion „Gestalten“, App-Recht `assistant.design`). Sie ersetzt „Mit KI

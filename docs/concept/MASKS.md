@@ -1,6 +1,6 @@
 # Konzept: Masken per Konfiguration in SAFT XT
 
-Stand: 11.12.2026 · Status: **erster Vorschlag als Entscheidungsgrundlage**, bewusst grob · Backlog: B-248 (EdElling/SAFT-XT-planung#225) ·
+Stand: 11.12.2026 · Status: **Perspektive, zurückgestellt** (Entscheid 11.12.2026: keine Konkretisierung oder Umsetzung vorerst, die nächsten Releases konsolidieren das Vorhandene; die Leitplanken in Abschnitt 11 gelten ab sofort für laufende Entwicklungen und die übrigen Konzepte), bewusst grob · Backlog: B-248 (EdElling/SAFT-XT-planung#225) ·
 Bezug: B-107 (Apps, `saft-app/1`), B-051 (KI-Assistenz, Modus Gestalten), B-142 (Prozesse, Läufe, Befehle),
 B-125 (Kompakte Formulare), B-022 (Gespeicherte Ansichten), [PORTAL.md](PORTAL.md) (Seiten als Daten)
 
@@ -256,3 +256,31 @@ anbieten, so wie heute `DataTable::formFields()`). Ob M6 lohnt, zeigt sich an de
     Änderungsplan mit Durchsicht), abweichend von Nr. 70 für das Datenmodell?
 11. **Standard-App:** Gilt die Abgrenzung aus Abschnitt 1 (Arten A bis C, Prüfstein Lager-Umbuchung), oder gehört
     das Erfassungsraster (Art D) zum Ziel?
+
+## 11. Leitplanken bis zur Umsetzung
+
+Masken werden vorerst nicht konkretisiert (Entscheid 11.12.2026). Damit die Perspektive offen bleibt, gilt für
+laufende Entwicklungen und für die übrigen Konzepte:
+
+1. **Keine Darstellung am Feld oder an der Tabelle vorwegnehmen.** Neue Eigenschaften für Gliederung, Breite,
+   Reiter oder bedingte Sichtbarkeit kommen nicht in `custom_fields` oder `custom_tables`, solange die Entscheidung
+   zwischen V1 und V2 offen ist. Verbesserungen am abgeleiteten Formular für alle Tabellen bleiben möglich.
+2. **Ein Formularbau.** Formulare von Datensätzen entstehen weiter nur im `DynamicFormBuilder` (für Plugins über
+   `DataTable::formFields()`); keine zweite Stelle, die Felder aus Metadaten rendert.
+3. **Fachregeln in den Schreibweg, nicht in die Oberfläche.** Was gültig ist, steht in Feld- und Tabellenregeln
+   und später in Regeln (RULES.md), nie nur in einem Dialog.
+4. **Abläufe mit beschriebenen Parametern.** Läufe, Prozesse und Befehle beschreiben ihre Eingaben als Daten (Typ,
+   Bezeichnung je Sprache, Auswahl, Vorgabe), sodass eine Oberfläche sie ohne Kenntnis des Ablaufs rendern kann.
+   Startdialoge werden aus dieser Beschreibung gebaut, nicht je Ablauf von Hand. Das ist die Grundlage der
+   Aktionsmaske (Art C) und gilt schon bei der Konsolidierung der Läufe in „App gestalten“.
+5. **Plugin-Funktionen als Befehle** (B-214), wo es sich anbietet: Was ein Befehl ist, kann später ein Knopf oder
+   eine Aktionsmaske auslösen.
+6. **Schritte in „App gestalten“ nach einem Muster** (`DesignStep`, Vorschlag mit Durchsicht), sodass ein Schritt
+   „Masken“ später ohne Umbau dazukommt. Wo ein Schritt Vorhandenes ändert, als Änderungsplan.
+7. **`saft-app/1` bleibt um Teile erweiterbar:** neue Objektarten mit stabilem Schlüssel und als eigener Teil
+   (`DefinitionParts`), Import lehnt Unbekanntes mit Hinweis ab. Einstellungen einer Ansicht am Menüeintrag bleiben
+   in `menus.view_config`.
+8. **Portal:** Die Seitenarten Formular und Detail in PORTAL.md werden nicht als eigenes Formularmodell
+   ausgearbeitet, sondern verwenden die Maskendefinition.
+9. **Kalender, Tafel und ähnliche Ansichten** sind Darstellungen von Auswertungen (wie der Zeitstrahl, Nr. 72),
+   keine Masken.

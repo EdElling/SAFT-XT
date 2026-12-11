@@ -1,7 +1,9 @@
 # Konzept: Öffentliches Frontend (Portal je App) in SAFT XT
 
 Stand: 28.11.2026 · Status: **erster Vorschlag zur Diskussion** · Backlog: noch ohne Nummer (Vorschlag B-189; B-188 ist das Release v0.10.0) · Bezug:
-B-107 (Apps), B-020 (Zeilenrechte), B-023 (REST-API), B-134 (Personen als Benutzer)
+B-107 (Apps), B-020 (Zeilenrechte), B-023 (REST-API), B-134 (Personen als Benutzer) · 11.12.2026: Die Seitenarten
+Formular und Detail (Abschnitt 5) sollen die Maskendefinition aus [MASKS.md](MASKS.md) (B-248) verwenden, kein eigenes
+Formularmodell (dort Abschnitt 11)
 
 ## 1. Ziel
 
