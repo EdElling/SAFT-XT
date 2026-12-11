@@ -1,6 +1,6 @@
 # Konzept: Masken per Konfiguration in SAFT XT
 
-Stand: 11.12.2026 · Status: **Perspektive, zurückgestellt** (Entscheid 11.12.2026: keine Konkretisierung oder Umsetzung vorerst, die nächsten Releases konsolidieren das Vorhandene; die Leitplanken in Abschnitt 11 gelten ab sofort für laufende Entwicklungen und die übrigen Konzepte), bewusst grob · Backlog: B-248 (EdElling/SAFT-XT-planung#225) ·
+Stand: 11.12.2026 (ergänzt um Abschnitt 12: Umbauten am bestehenden System) · Status: **Perspektive, zurückgestellt** (Entscheid 11.12.2026: keine Konkretisierung oder Umsetzung vorerst, die nächsten Releases konsolidieren das Vorhandene; die Leitplanken in Abschnitt 11 gelten ab sofort für laufende Entwicklungen und die übrigen Konzepte), bewusst grob · Backlog: B-248 (EdElling/SAFT-XT-planung#225) ·
 Bezug: B-107 (Apps, `saft-app/1`), B-051 (KI-Assistenz, Modus Gestalten), B-142 (Prozesse, Läufe, Befehle),
 B-125 (Kompakte Formulare), B-022 (Gespeicherte Ansichten), [PORTAL.md](PORTAL.md) (Seiten als Daten)
 
@@ -284,3 +284,61 @@ laufende Entwicklungen und für die übrigen Konzepte:
    ausgearbeitet, sondern verwenden die Maskendefinition.
 9. **Kalender, Tafel und ähnliche Ansichten** sind Darstellungen von Auswertungen (wie der Zeitstrahl, Nr. 72),
    keine Masken.
+
+## 12. Umbauten am bestehenden System
+
+Ergänzt 11.12.2026 nach Durchsicht der betroffenen Stellen im Code. Der grösste Teil des Konzepts ist **Anbau**;
+umgebaut wird an vier Stellen, und nur eine davon ist riskant. Grössen wie in Abschnitt 7 (klein = Teil einer
+Sitzung, mittel = eine Sitzung, gross = zwei bis drei).
+
+### 12.1 Echte Umbauten
+
+| Stelle | Was sich ändert | Etappe | Aufwand | Risiko |
+|---|---|---|---|---|
+| **Formularbau** (`DynamicFormBuilder::components()`, `DynamicRecordActions::form()`) | Der Builder liefert heute eine flache Feldliste, das Raster ist fest zweispaltig. Künftig bleibt die Feldliste (mit Regeln, Vorschlägen, Übernahmen), und eine neue Schicht ordnet sie nach der Maske an. | M1 | klein bis mittel | mittel: jedes Formular jeder Tabelle läuft hier durch. Ohne gespeicherte Maske bleibt alles wie heute. `DataTable::formFields()` gibt die flache Liste als Vertrag der Plugin-API heraus und behält sie |
+| **Startdialog der Läufe** (`StartProcessAction`) | Die Parameterfelder entstehen heute in dieser Aktion. Sie kommen in einen eigenen Baustein, den Startdialog, Aktionsmaske und Knopf gemeinsam nutzen. | M5, als Vorarbeit schon bei der Konsolidierung der Läufe sinnvoll (Leitplanke 4) | klein | gering |
+| **Schritte in „App gestalten“** (`DesignStep`) | Die Schritte fügen heute nur hinzu (Nr. 70, 71). Für den Änderungsweg bietet ein Schritt auch Ändern und Entfernen als Änderungsplan an. | M3 | mittel | gering |
+| **Datensatz als Seite statt Dialog** | Formulare sind heute Dialoge, die Detailanzeige ein Slide-in. Kopf mit Positionen braucht eine eigene Datensatzseite, samt Sprungzielen aus Listen, Master-Detail-Kaskade und Links (`RecordLink`, `DataTable::url()`). | M4 | gross | mittel bis hoch: einziger struktureller Umbau der Oberfläche |
+
+### 12.2 Anbau an bestehenden Klassen
+
+Nichts wird umgebaut, aber die neue Objektart „Maske“ muss durch vorhandene Klassen gefädelt werden. Das treibt den
+Aufwand von M1.
+
+| Bereich | Betroffen | Aufwand | Risiko |
+|---|---|---|---|
+| App-Definition und Paket | `AppDefinition`, `DefinitionParts`, `References`, `AppDefinitionValidator`, `AppInstaller` (auch Kopie mit neuen Schlüsseln) | mittel | gering: die Auswertungen sind ein fast gleiches Vorbild (Definition als JSON mit Verweisen auf Felder) |
+| Änderungsplan beim Aktualisieren | `ChangePlanner`, `ChangeExecutor` | mittel | mittel: anspruchsvollster Bestandsteil; Masken sind dort einfacher als Tabellen, weil keine Daten daran hängen |
+| Sicherung, Verschieben, Entfernen, „Verwendet in“ | `Apps/Backup`, `AppMover`, `AppRemover`, `TableUsages` | je klein, zusammen mittel | gering |
+| Wahl der Maske | `DataView`, `menus.view_config` | klein | gering |
+| Detailanzeige | `RecordEntries`, `FieldBlocks` | klein | gering |
+| Bedingungen | Formeln gegen den Stand des Formulars auswerten (die Tabellenregeln tun das beim Prüfen schon) | mittel | gering bis mittel: Antwortzeit bei vielen abhängigen Feldern |
+| Rechte, Plugin-API, Sprachen | neues Recht je App (auch im Seeder), neue API-Minor-Version mit Schnappschuss, Bezeichnungen `{sprache: text}` | klein | gering |
+
+### 12.3 Was unverändert bleibt
+
+Schreibweg (`RecordWriter`), Rechte und Zeilenrechte, Feld- und Tabellenregeln, Nummernkreise, Strukturänderungen
+(`DynamicSchemaService`), Auswertungen und die Tabellen der Anwender. Es braucht eine neue Systemtabelle (`forms`)
+und keine Datenmigration, weil die Standardmaske abgeleitet wird.
+
+### 12.4 Wo das Risiko liegt
+
+Das Risiko konzentriert sich auf die zusammengesetzte Maske (M4):
+
+- die **Datensatzseite** (12.1);
+- **mehrere Datensätze in einem Speichern:** Die Transaktion gibt es (`RecordWriter::batch()`). Die Meldung
+  „inzwischen geändert“ ist heute auf genau einen Datensatz gebaut (Version als verstecktes Feld des Formulars)
+  und müsste je Zeile funktionieren;
+- **Verlauf und Rücknahme als eine Änderung:** noch zu prüfen, ob `batch()` die Schreibvorgänge unter einer Kennung
+  zusammenfasst wie die Sammeländerung.
+
+Ebenfalls noch zu prüfen (Detailplanung M1): wie Filament Validierungsfehler in nicht sichtbaren Reitern anzeigt.
+
+### 12.5 Folgerung
+
+- **M1 bis M3** sind risikoarm: ein überschaubarer Umbau am Formularbau, sonst Anbau nach dem Muster der
+  Auswertungen. Die Schätzung aus Abschnitt 7 (Kern 6 bis 8 Sitzungen) bleibt.
+- **M4** ist ein eigenes Vorhaben mit eigenem Risiko und lässt sich abtrennen: M1 bis M3 und M5 liefern die Arten A
+  und C ohne die Datensatzseite.
+- **Vorarbeit ohne Masken:** Der Umbau am Startdialog der Läufe lohnt sich auch für sich und passt zur
+  Konsolidierung der Läufe in „App gestalten“.
