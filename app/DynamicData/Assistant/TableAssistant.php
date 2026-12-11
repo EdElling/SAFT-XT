@@ -336,7 +336,7 @@ final class TableAssistant
     private function run(User $user, string $text, array $instructions, array $history, array $request, array $schema, callable $check, callable $build): TableAssistantResult
     {
         $system = [
-            ['type' => 'text', 'text' => implode("\n\n", $instructions)],
+            ['type' => 'text', 'text' => implode("\n\n", [...$instructions, AiConversation::OPTIONS_INSTRUCTION])],
             ['type' => 'text', 'text' => "Data model:\n".json_encode($this->dataModel(), JSON_UNESCAPED_UNICODE), 'cache' => true],
         ];
         $conversation = new AiConversation($this->client->withPurpose(AiPurpose::Tables));
@@ -352,7 +352,7 @@ final class TableAssistant
 
         $result = match ($answer['status']) {
             AiConversation::OK => new TableAssistantResult(TableAssistantResult::PROPOSAL, ...array_combine(['proposal', 'summary'], $build($answer['proposal'])), history: $answer['history']),
-            AiConversation::QUESTION => new TableAssistantResult(TableAssistantResult::QUESTION, message: $answer['question'], history: $answer['history']),
+            AiConversation::QUESTION => new TableAssistantResult(TableAssistantResult::QUESTION, message: $answer['question'], history: $answer['history'], options: $answer['options']),
             AiConversation::REFUSED => new TableAssistantResult(TableAssistantResult::ERROR, message: __('assistant.errors.refused')),
             default => new TableAssistantResult(TableAssistantResult::ERROR, message: __('tables_assistant.errors.invalid', ['errors' => implode('; ', $answer['errors'])])),
         };

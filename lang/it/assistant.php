@@ -18,6 +18,7 @@ return [
         'confirm_text' => 'Sì, procedi così.',
         'answer' => 'Rispondi',
         'placeholder_answer' => 'Scrivi una risposta – lasciare vuoto significa «Sì, procedi»',
+        'placeholder_option' => 'Scegli o scrivi una risposta – lasciare vuoto significa la prima risposta',
         'apply' => 'Applica',
         'applied_pending' => 'Applicato.',
         'undo' => 'Annulla',

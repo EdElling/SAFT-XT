@@ -68,7 +68,7 @@ trait AssistsDocumentTemplate
         }
 
         if ($result->status === TemplateAssistantResult::QUESTION || $result->template === null) {
-            return new FormAssistantTurn(FormAssistantTurn::QUESTION, (string) $result->message, $result->history);
+            return new FormAssistantTurn(FormAssistantTurn::QUESTION, (string) $result->message, $result->history, options: $result->options);
         }
 
         $proposal = $result->template;

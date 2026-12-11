@@ -12,6 +12,7 @@
     @php($entries = $assistant['entries'])
     @php($last = array_key_last($entries))
     @php($working = $assistant['working'] ?? false)
+    @php($openOptions = $assistant['awaits'] && $last !== null && (($entries[$last]['meta']['options'] ?? []) !== []))
     <div x-data="{
             open: $persist(@js($assistant['open'])).as(@js('saft-assistant-dock-'.$assistant['name'].($assistant['open'] ? '-new' : ''))),
             init() { this.mark(); this.$watch('open', () => this.mark()) },
@@ -67,19 +68,26 @@
                     @elseif ($entry['kind'] === 'question')
                         <div class="saft-help-msg assistant" data-assistant-dock-entry="question">
                             <strong>{{ __('assistant.question') }}</strong> <span class="text">{{ $entry['text'] }}</span>
-                            @if (($entry['meta']['lines'] ?? []) !== [])
-                                <ul data-assistant-dock-options>
-                                    @foreach ($entry['meta']['lines'] as $line)
-                                        <li>{{ $line }}</li>
-                                    @endforeach
-                                </ul>
-                            @endif
+                            @php($options = array_values((array) ($entry['meta']['options'] ?? [])))
+                            {{-- Antworten der offenen Rückfrage als Knöpfe wie im Chat (B-252); „Ja, so machen“ nur ohne Auswahl. --}}
                             @if ($i === $last && $assistant['awaits'])
                                 <div class="saft-help-options">
-                                    <x-filament::button size="sm" icon="heroicon-m-check" wire:click="confirmAssistant" wire:loading.attr="disabled" wire:target="askAssistant,confirmAssistant" data-assistant-confirm>
-                                        {{ __('assistant.chat.confirm') }}
-                                    </x-filament::button>
+                                    @forelse ($options as $option)
+                                        <x-filament::button size="sm" color="gray" wire:click="answerAssistant({{ \Illuminate\Support\Js::from($option) }})" wire:loading.attr="disabled" wire:target="askAssistant,confirmAssistant,answerAssistant" data-assistant-dock-answer>
+                                            {{ $option }}
+                                        </x-filament::button>
+                                    @empty
+                                        <x-filament::button size="sm" icon="heroicon-m-check" wire:click="confirmAssistant" wire:loading.attr="disabled" wire:target="askAssistant,confirmAssistant" data-assistant-confirm>
+                                            {{ __('assistant.chat.confirm') }}
+                                        </x-filament::button>
+                                    @endforelse
                                 </div>
+                            @elseif ($options !== [])
+                                <ul data-assistant-dock-options>
+                                    @foreach ($options as $option)
+                                        <li>{{ $option }}</li>
+                                    @endforeach
+                                </ul>
                             @endif
                         </div>
                     @else
@@ -118,7 +126,7 @@
                         {{ $assistant['working_text'] ?? __('assistant.working') }}
                     </div>
                 @else
-                    <div wire:loading.flex wire:target="askAssistant,confirmAssistant" class="saft-help-note" style="align-items: center; gap: .5rem" data-assistant-dock-working>
+                    <div wire:loading.flex wire:target="askAssistant,confirmAssistant,answerAssistant" class="saft-help-note" style="align-items: center; gap: .5rem" data-assistant-dock-working>
                         <x-filament::loading-indicator class="h-4 w-4" style="width: 1rem; height: 1rem" />
                         {{ __('assistant.working') }}
                     </div>
@@ -132,12 +140,12 @@
                 @endif
                 <textarea wire:model="assistantPrompt" rows="3"
                           maxlength="2000"
-                          placeholder="{{ $assistant['awaits'] ? __('assistant.chat.placeholder_answer') : ($entries === [] ? $texts['placeholder'] : $texts['placeholder_followup']) }}"
+                          placeholder="{{ $assistant['awaits'] ? __($openOptions ? 'assistant.chat.placeholder_option' : 'assistant.chat.placeholder_answer') : ($entries === [] ? $texts['placeholder'] : $texts['placeholder_followup']) }}"
                           aria-label="{{ $texts['title'] }}"
                           x-on:keydown.enter="if (! $event.shiftKey) { $event.preventDefault(); $wire.askAssistant() }"
                           data-assistant-dock-input></textarea>
                 <div class="row">
-                    <x-filament::button size="sm" icon="heroicon-m-paper-airplane" wire:click="askAssistant" wire:loading.attr="disabled" wire:target="askAssistant,confirmAssistant" :disabled="$working" data-assistant-dock-submit>{{ $assistant['submit'] }}</x-filament::button>
+                    <x-filament::button size="sm" icon="heroicon-m-paper-airplane" wire:click="askAssistant" wire:loading.attr="disabled" wire:target="askAssistant,confirmAssistant,answerAssistant" :disabled="$working" data-assistant-dock-submit>{{ $assistant['submit'] }}</x-filament::button>
                     @if ($assistant['undo'])
                         <x-filament::button size="sm" color="gray" icon="heroicon-m-arrow-uturn-left" wire:click="undoAssistant" data-assistant-dock-undo>{{ __('assistant.chat.undo') }}</x-filament::button>
                     @endif

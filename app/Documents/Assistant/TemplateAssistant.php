@@ -129,7 +129,7 @@ final class TemplateAssistant
 
         $choices = app(AppSettings::class)->ai_send_choices;
         $system = [
-            ['type' => 'text', 'text' => self::INSTRUCTIONS],
+            ['type' => 'text', 'text' => self::INSTRUCTIONS."\n\n".AiConversation::OPTIONS_INSTRUCTION],
             ['type' => 'text', 'text' => "Data model:\n".json_encode($this->model($table, $choices), JSON_UNESCAPED_UNICODE)
                 ."\n\nExample (a starting point SAFT generates for this table):\n".json_encode($this->example($table), JSON_UNESCAPED_UNICODE), 'cache' => true],
         ];
@@ -161,7 +161,7 @@ final class TemplateAssistant
                 'email_subject' => trim((string) ($answer['proposal']['email_subject'] ?? '')),
                 'email_body' => trim((string) ($answer['proposal']['email_body'] ?? '')),
             ], message: filled($answer['proposal']['note'] ?? null) ? (string) $answer['proposal']['note'] : null, history: $answer['history']),
-            AiConversation::QUESTION => new TemplateAssistantResult(TemplateAssistantResult::QUESTION, message: $answer['question'], history: $answer['history']),
+            AiConversation::QUESTION => new TemplateAssistantResult(TemplateAssistantResult::QUESTION, message: $answer['question'], history: $answer['history'], options: $answer['options']),
             AiConversation::REFUSED => new TemplateAssistantResult(TemplateAssistantResult::ERROR, message: __('assistant.errors.refused')),
             default => new TemplateAssistantResult(TemplateAssistantResult::ERROR, message: __('assistant.errors.invalid', ['errors' => implode('; ', $answer['errors'])])),
         };
@@ -172,7 +172,7 @@ final class TemplateAssistant
     }
 
     /**
-     * Antwortschema: nur Strings, keine Eigenschaft mit mehreren Typen (Grenze ProposalSchema::MAX_UNIONS); "" = leer.
+     * Antwortschema: nur Strings (und die Liste der Antworten einer Rückfrage), keine Eigenschaft mit mehreren Typen (Grenze ProposalSchema::MAX_UNIONS); "" = leer.
      *
      * @return array<string, mixed>
      */
@@ -185,6 +185,8 @@ final class TemplateAssistant
             'properties' => [
                 'kind' => ['type' => 'string', 'enum' => ['template', 'question']],
                 'question' => $string,
+                // Antworten der Rückfrage als Knöpfe (B-252); leer = keine Auswahl.
+                'options' => ['type' => 'array', 'items' => $string],
                 'name' => $string,
                 'recipient' => $string,
                 'body' => $string,
@@ -194,7 +196,7 @@ final class TemplateAssistant
                 'email_body' => $string,
                 'note' => $string,
             ],
-            'required' => ['kind', 'question', 'name', 'recipient', 'body', 'file_name', 'email_to', 'email_subject', 'email_body', 'note'],
+            'required' => ['kind', 'question', 'options', 'name', 'recipient', 'body', 'file_name', 'email_to', 'email_subject', 'email_body', 'note'],
             'additionalProperties' => false,
         ];
     }

@@ -36,7 +36,7 @@ final class ReportDraftTool extends DesignTool
         return 'Have the report assistant of SAFT build one report for the app from a title and a precise description, '
             .'and put it into the draft. With the title of a report already in the draft it rebuilds that one from its '
             .'current state (e.g. "also group by month"). Returns built, a summary, a question of the report assistant or '
-            .'a problem, and the check of the whole draft.';
+            .'a problem, and the check of the whole draft. Pass a question on with ask_user and its options, if any.';
     }
 
     public function inputSchema(): array
@@ -78,7 +78,8 @@ final class ReportDraftTool extends DesignTool
         }
 
         if ($result->status === AssistantResult::QUESTION) {
-            return new ToolOutcome(['built' => false, 'question' => (string) $result->message]);
+            // Antworten der Rückfrage gibt der Gestalten-Assistent an ask_user weiter (B-252).
+            return new ToolOutcome(['built' => false, 'question' => (string) $result->message, ...($result->options === [] ? [] : ['options' => $result->options])]);
         }
 
         if ($result->status !== AssistantResult::REPORT || $result->state === null) {

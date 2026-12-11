@@ -11,6 +11,7 @@ use App\Ai\Agent\Blocks\TextBlock;
 use App\Ai\Agent\Blocks\ToolUseBlock;
 use App\Ai\Agent\ProcessFormProfile;
 use App\Ai\AiConfig;
+use App\Ai\AiConversation;
 use App\Ai\AiUsage;
 use App\Ai\Proposals\RunProposal;
 use App\Ai\Tools\AskUserTool;
@@ -174,12 +175,12 @@ final class ProcessFormAssistant
             }
 
             $text = trim(preg_replace('/\[\[card:[A-Za-z0-9_-]+\]\]/u', '', $agent->text()) ?? '');
-            $lines = [];
+            $options = [];
 
             if ($message->kind === AssistantMessage::QUESTION) {
                 $ask = collect($agent->toolUses())->first(static fn (ToolUseBlock $use): bool => $use->name === AskUserTool::NAME);
                 $text = trim($text."\n".(string) ($ask->input['question'] ?? ''));
-                $lines = array_values(array_map('strval', (array) ($ask->input['options'] ?? [])));
+                $options = AiConversation::options($ask->input['options'] ?? []);
             }
 
             $entries[] = [
@@ -187,7 +188,8 @@ final class ProcessFormAssistant
                 'kind' => $message->kind,
                 'text' => $text,
                 ...($message->kind === AssistantMessage::ANSWER ? ['html' => Documentation::markdown($text)] : []),
-                'meta' => $lines === [] ? [] : ['lines' => $lines],
+                // Antworten von ask_user werden Knöpfe im Andockfenster (B-252).
+                'meta' => $options === [] ? [] : ['options' => $options],
             ];
         }
 

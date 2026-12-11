@@ -1657,10 +1657,15 @@ Anbieter-SDK:
   `assistantSnapshot()`/`restoreAssistantSnapshot()` für **Rückgängig**, `applyAssistantPending()` und
   `afterAssistantApplied()` für einen Vorschlag mit **Übernehmen** (Tabelle anpassen), `afterAssistantReset()`.
 - **Bestätigen:** Nach einer Rückfrage (`assistantAwaitsAnswer`) wird ein leeres Feld zu `assistant.chat.confirm_text`;
-  `confirmAssistant()` ist der Knopf „Ja, so machen“. Ein `BusinessRuleException` des Assistenten wird
+  `confirmAssistant()` ist der Knopf „Ja, so machen“. Hat die Rückfrage Antworten (`FormAssistantTurn::$options`, aus
+  `options` des Antwortschemas über `AiConversation::options()`, höchstens 4; B-252), stehen sie als `meta.options` an
+  der Nachricht und als Knöpfe im Fenster; `answerAssistant($option)` schickt eine davon über `askAssistant()`, ein
+  leeres Feld wird zur ersten (`assistantEmptyAnswer()`). Ein neues Antwortschema mit `kind: question` bekommt
+  `options` als Pflicht-Array (kein `null`, Grenze `ProposalSchema::MAX_UNIONS`) und `AiConversation::OPTIONS_INSTRUCTION`
+  im Systemprompt. Ein `BusinessRuleException` des Assistenten wird
   `assistantError` unter dem Eingabefeld, ein fehlerhafter Vorschlag eine Fehlernachricht im Verlauf.
 - **Gespräch:** `App\Ai\FormAssistant\FormAssistantSessions` speichert es als `AssistantSession` im Modus `design` mit
-  `context = {assistant, subject}`; Nachrichten sind Textblöcke mit `$meta` (`lines`, `applied`, `pending`, `undone`),
+  `context = {assistant, subject}`; Nachrichten sind Textblöcke mit `$meta` (`lines`, `applied`, `pending`, `undone`, `options`),
   der Verlauf für das Modell und ein wartender Vorschlag stehen im Entwurf (`draft.history`, `draft.pending`).
   `loadAssistant()` im `mount()` lädt das letzte Gespräch zum Gegenstand; `attachAssistantSession($id)` nach dem ersten
   Speichern hängt ein Gespräch vom Anlegen an den neuen Gegenstand. Keine Migration; Aufräumen über die vorhandene

@@ -23,5 +23,6 @@ final readonly class AssistantResult
         public ?string $title = null,
         public ?string $message = null,
         public array $history = [],
+        public array $options = [],
     ) {}
 }

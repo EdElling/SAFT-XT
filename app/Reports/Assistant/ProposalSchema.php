@@ -48,6 +48,8 @@ final class ProposalSchema
         return $object([
             'kind' => ['type' => 'string', 'enum' => ['report', 'question']],
             'question' => $nullable(['type' => 'string']),
+            // Antworten der Rückfrage als Knöpfe (B-252); Pflicht-Array statt null wegen MAX_UNIONS.
+            'options' => ['type' => 'array', 'items' => ['type' => 'string']],
             'title' => $nullable(['type' => 'string']),
             'base' => $nullable(['type' => 'integer']),
             'rows' => ['type' => 'array', 'items' => $object([

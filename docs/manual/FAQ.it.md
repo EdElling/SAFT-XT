@@ -184,7 +184,9 @@ somma e media, p. es. «A quanto sono ammontati gli acquisti di merce nel 2026 i
 Sotto la domanda clicca su **Sì, procedi** oppure lascia vuoto il campo e clicca su **Rispondi**: entrambi valgono
 come conferma. Finché una domanda è aperta, il pulsante si chiama **Rispondi** invece di **Adattare**. Se vuoi altro,
 scrivi la tua risposta. Se l’assistente dati offre pulsanti di risposta, scegline uno; lì un campo vuoto non vale come
-conferma, perché non sarebbe chiaro quale risposta si intende. Gli assistenti per report, tabelle e modelli di
+conferma, perché non sarebbe chiaro quale risposta si intende. Anche gli assistenti per report, tabelle, modelli di documenti
+ed elaborazioni offrono pulsanti di risposta quando ci sono più vie sensate; lì un campo vuoto vale come la prima
+risposta, la proposta dell’assistente. **Sì, procedi** compare solo per una domanda senza pulsanti di risposta. Gli assistenti per report, tabelle e modelli di
 documenti si aprono con il pulsante **Assistente** in alto a destra della pagina; il pannello si trova accanto
 all’editor.
 

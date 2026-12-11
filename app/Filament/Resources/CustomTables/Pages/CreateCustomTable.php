@@ -64,7 +64,7 @@ class CreateCustomTable extends CreateRecord
         }
 
         if ($result->status === TableAssistantResult::QUESTION) {
-            return new FormAssistantTurn(FormAssistantTurn::QUESTION, (string) $result->message, $result->history);
+            return new FormAssistantTurn(FormAssistantTurn::QUESTION, (string) $result->message, $result->history, options: $result->options);
         }
 
         // App aus dem Vorschlag (im Text genannt), sonst die gewählte (B-107); der Name bekommt ihr Präfix.

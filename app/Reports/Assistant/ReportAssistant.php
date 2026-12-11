@@ -216,7 +216,7 @@ final class ReportAssistant
         }
 
         $system = [
-            ['type' => 'text', 'text' => self::INSTRUCTIONS],
+            ['type' => 'text', 'text' => self::INSTRUCTIONS."\n\n".AiConversation::OPTIONS_INSTRUCTION],
             ['type' => 'text', 'text' => "Data model:\n".json_encode(['tables' => $structure], JSON_UNESCAPED_UNICODE), 'cache' => true],
         ];
 
@@ -244,7 +244,7 @@ final class ReportAssistant
 
         $result = match ($answer['status']) {
             AiConversation::OK => new AssistantResult(AssistantResult::REPORT, state: ProposalSchema::toState($answer['proposal']), title: filled($answer['proposal']['title'] ?? null) ? (string) $answer['proposal']['title'] : null, history: $answer['history']),
-            AiConversation::QUESTION => new AssistantResult(AssistantResult::QUESTION, message: $answer['question'], history: $answer['history']),
+            AiConversation::QUESTION => new AssistantResult(AssistantResult::QUESTION, message: $answer['question'], history: $answer['history'], options: $answer['options']),
             AiConversation::REFUSED => new AssistantResult(AssistantResult::ERROR, message: __('assistant.errors.refused')),
             default => new AssistantResult(AssistantResult::ERROR, message: __('assistant.errors.invalid', ['errors' => implode('; ', $answer['errors'])])),
         };

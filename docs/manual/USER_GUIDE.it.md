@@ -661,7 +661,8 @@ come di consueto. Si salva solo con **Salva**. Il pannello mostra la conversazio
 richieste, le domande e le proposte applicate. Con un ulteriore inserimento adattate la proposta («solo entrate», «a
 linee»); **Annulla** ripristina lo stato prima dell’ultima proposta, **Ricominciare** avvia una nuova conversazione. Se
 l’assistente pone una **domanda**, confermate con **Sì, procedi** oppure con **Rispondi** e il campo vuoto; ogni altra
-risposta la digitate. Per un report salvato la conversazione rimane, anche dopo aver ricaricato la pagina. Sugli
+risposta la digitate. Se ci sono più vie sensate, le offre come **pulsanti di risposta** sotto la domanda; un clic è
+la vostra risposta, e un campo vuoto vale allora come la prima risposta (la sua proposta). Per un report salvato la conversazione rimane, anche dopo aver ricaricato la pagina. Sugli
 schermi stretti il pannello copre l’editor e si chiude dopo una proposta applicata; il pulsante **Assistente** lo
 riapre. L’assistente imposta il nome del report finché non lo inserite o modificate voi; **Ricominciare** cancella
 un nome impostato così. L’assistente crea anche formule, indicatori dai valori e filtri di data come «fino a oggi» o «settimana prossima»; negli elenchi anche un filtro su una colonna calcolata: «fatture in ritardo» dà la colonna `days_between([Scadenza]; today())` con il filtro «maggiore di 0», «termine di pagamento di 30 giorni superato» la colonna `add_days([Data fattura]; 30)` con «fino a oggi». Se basta un filtro sul campo stesso (p. es. «scadenza prima di oggi»), imposta quello e nessuna colonna calcolata. Vengono trasmessi la vostra descrizione e i nomi delle tabelle e dei campi dell’app attuale che potete analizzare, più i campi condivisi di altre app – **mai

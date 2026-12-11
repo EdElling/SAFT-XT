@@ -18,6 +18,7 @@ return [
         'confirm_text' => 'Oui, faites-le ainsi.',
         'answer' => 'Répondre',
         'placeholder_answer' => 'Saisir une réponse – laisser vide signifie « Oui, faites-le »',
+        'placeholder_option' => 'Choisir ou saisir une réponse – laisser vide signifie la première réponse',
         'apply' => 'Appliquer',
         'applied_pending' => 'Appliqué.',
         'undo' => 'Annuler',

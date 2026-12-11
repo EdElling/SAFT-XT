@@ -38,7 +38,7 @@ final class TemplateDraftTool extends DesignTool
             .'table and a precise description (purpose, recipient, text, which child records are listed as positions, '
             .'e-mail if wanted), and put it into the draft. With the name of a template already in the draft it rebuilds '
             .'that one from its current state. Returns built, a summary, a note or question of the template assistant or '
-            .'a problem, and the check of the whole draft.';
+            .'a problem, and the check of the whole draft. Pass a question on with ask_user and its options, if any.';
     }
 
     public function inputSchema(): array
@@ -92,7 +92,8 @@ final class TemplateDraftTool extends DesignTool
         }
 
         if ($result->status === TemplateAssistantResult::QUESTION) {
-            return new ToolOutcome(['built' => false, 'question' => (string) $result->message]);
+            // Antworten der Rückfrage gibt der Gestalten-Assistent an ask_user weiter (B-252).
+            return new ToolOutcome(['built' => false, 'question' => (string) $result->message, ...($result->options === [] ? [] : ['options' => $result->options])]);
         }
 
         if ($result->status !== TemplateAssistantResult::TEMPLATE || $result->template === null) {

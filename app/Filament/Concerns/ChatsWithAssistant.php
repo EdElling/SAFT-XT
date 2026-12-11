@@ -13,7 +13,7 @@ use Filament\Actions\Action;
 
 /**
  * Formular-Assistent als Chat im Andockfenster neben dem Editor (B-211, ARCHITECTURE Nr. 67): Verlauf, Eingabe,
- * Rückfrage bestätigen („Ja, so machen“ oder leeres Feld), Rückgängig, „Neues Gespräch“. Das Gespräch ist eine
+ * Rückfrage bestätigen („Ja, so machen“ oder leeres Feld) bzw. eine ihrer Antworten wählen (B-252), Rückgängig, „Neues Gespräch“. Das Gespräch ist eine
  * Sitzung im Modus Gestalten und übersteht das Neuladen, sobald der Gegenstand gespeichert ist. Die Seite liefert die
  * Runde (Anfrage an ihren Assistenten, Vorschlag in den Editor) und den Stand für „Rückgängig“.
  */
@@ -117,6 +117,38 @@ trait ChatsWithAssistant
         }
     }
 
+    /** Knopf einer Antwort unter der Rückfrage (B-252): der Text geht als Antwort an das Modell. */
+    public function answerAssistant(string $option): void
+    {
+        if ($this->assistantAwaitsAnswer) {
+            $this->assistantPrompt = mb_substr($option, 0, 2000);
+            $this->askAssistant();
+        }
+    }
+
+    /**
+     * Antworten der offenen Rückfrage (B-252); leer, wenn keine Rückfrage offen ist oder sie keine Auswahl hat.
+     *
+     * @return list<string>
+     */
+    protected function assistantOpenOptions(): array
+    {
+        if (! $this->assistantAwaitsAnswer) {
+            return [];
+        }
+
+        $entries = (array) ($this->assistantView()['entries'] ?? []);
+        $last = (array) ($entries[array_key_last($entries) ?? -1] ?? []);
+
+        return ($last['kind'] ?? null) === FormAssistantTurn::QUESTION ? array_values(array_map('strval', (array) ($last['meta']['options'] ?? []))) : [];
+    }
+
+    /** Leeres Feld nach einer Rückfrage: der Vorschlag (erste Antwort) oder „Ja, so machen.“. */
+    protected function assistantEmptyAnswer(): string
+    {
+        return $this->assistantOpenOptions()[0] ?? __('assistant.chat.confirm_text');
+    }
+
     private function sendToAssistant(string $prompt): void
     {
         $user = auth()->user();
@@ -124,9 +156,10 @@ trait ChatsWithAssistant
         $this->assistantError = null;
         $prompt = trim($prompt);
 
-        // Nach einer Rückfrage ist ein leeres Feld Zustimmung, nicht „Bitte zuerst beschreiben“ (B-211 Punkt 3).
+        // Nach einer Rückfrage ist ein leeres Feld Zustimmung bzw. der Vorschlag, nicht „Bitte zuerst beschreiben“
+        // (B-211 Punkt 3, B-252).
         if ($prompt === '' && $this->assistantAwaitsAnswer) {
-            $prompt = __('assistant.chat.confirm_text');
+            $prompt = $this->assistantEmptyAnswer();
         }
 
         $snapshot = $this->assistantSnapshot();
@@ -150,6 +183,7 @@ trait ChatsWithAssistant
             'lines' => $turn->lines,
             'applied' => $turn->applied,
             'pending' => $turn->pending !== null,
+            'options' => $turn->options,
         ]));
 
         // Eine Rückfrage oder ein Fehler ersetzt einen früheren Vorschlag nicht: Er bleibt übernehmbar.

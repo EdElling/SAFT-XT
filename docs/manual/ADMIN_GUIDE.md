@@ -1420,7 +1420,8 @@ in the editor or form, is checked there and only takes effect with **Save** or *
 The assistants for reports, tables, document templates and runs work in a **panel to the right of the editor**, which the
 **Assistant** button in the page header opens and closes; when creating, it is open. The editor stays usable next to
 it; on narrow screens the panel lies over it. It shows the conversation as a history with requests, questions and
-applied proposals. **Yes, do it** or **Reply** with an empty field confirms a question; **Undo** restores the state
+applied proposals. **Yes, do it** or **Reply** with an empty field confirms a question; if it offers answer buttons,
+a click is the answer and an empty field the first answer; **Undo** restores the state
 before the last proposal, **Start over** begins a new conversation. For a saved report, table or template the
 person's conversation is kept, also after reloading; old conversations are deleted by the system task “Clean up help
 conversations and assistant sessions”.

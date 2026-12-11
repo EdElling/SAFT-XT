@@ -1198,7 +1198,7 @@ class ReportDesigner extends Page
         }
 
         if ($result->status === AssistantResult::QUESTION) {
-            return new FormAssistantTurn(FormAssistantTurn::QUESTION, (string) $result->message, $result->history);
+            return new FormAssistantTurn(FormAssistantTurn::QUESTION, (string) $result->message, $result->history, options: $result->options);
         }
 
         $this->state = DesignerState::fromArray($result->state ?? [])->toArray();

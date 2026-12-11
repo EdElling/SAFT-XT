@@ -630,7 +630,9 @@ e.g. "purchase volume per supplier for 2026 as bars"; the proposal fills the edi
 changed as usual. Nothing is saved until you click **Save**. The panel shows the conversation as a history: your
 requests, questions and applied proposals. A further entry adjusts the proposal ("only receipts", "as a line"); **Undo**
 restores the state before the last proposal, **Start over** begins a new conversation. If the assistant asks a
-**question**, agree with **Yes, do it** or with **Reply** and an empty field; type any other answer. For a saved report
+**question**, agree with **Yes, do it** or with **Reply** and an empty field; type any other answer. If there are
+several sensible ways, it offers them as **answer buttons** below the question; a click is your answer, and an empty
+field then counts as the first answer (its suggestion). For a saved report
 the conversation is kept, also after reloading the page. On narrow screens the panel lies over the editor and closes
 after an applied proposal; the **Assistant** button opens it again. The assistant sets the
 name of the report as long as you do not enter or change it yourself; **Start over** clears a name set this way. The

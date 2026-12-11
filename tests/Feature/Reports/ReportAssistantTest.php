@@ -453,6 +453,52 @@ class ReportAssistantTest extends DynamicDataTestCase
         $this->assertCount(4, $this->fake->requests);
     }
 
+    public function test_question_with_options_offers_buttons_that_answer_and_survive_a_reload(): void
+    {
+        $question = [...$this->proposal(), 'kind' => 'question', 'question' => 'Wie gruppieren?', 'options' => ['Je Monat', ' Je Kunde ', 'Je Monat', '', 'Je Jahr', 'Je Quartal', 'Je Woche'], 'base' => null, 'rows' => [], 'values' => [], 'filters' => [], 'visual' => 'table'];
+        $this->fake->push($this->proposal(['title' => 'Umsatz je Monat']))->push($question)->push($this->proposal(['visual' => 'line']))->push($question)->push($this->proposal(['visual' => 'bar']));
+
+        Livewire::test(ReportDesigner::class)->set('assistantPrompt', 'Umsatz je Monat')->call('askAssistant')->call('save');
+        $report = Report::query()->where('name', 'Umsatz je Monat')->sole();
+
+        // Leere und doppelte Antworten fallen weg, höchstens vier; „Ja, so machen“ nur ohne Auswahl.
+        $designer = Livewire::test(ReportDesigner::class, ['record' => $report->id])
+            ->set('assistantPrompt', 'anders gruppieren')->call('askAssistant')
+            ->assertSet('assistantAwaitsAnswer', true)
+            ->assertSeeHtml('data-assistant-dock-answer')
+            ->assertSeeInOrder(['Je Monat', 'Je Kunde', 'Je Jahr', 'Je Quartal'])
+            ->assertDontSee('Je Woche')
+            ->assertDontSeeHtml('data-assistant-confirm')
+            ->assertSee(__('assistant.chat.placeholder_option'));
+        $this->assertSame(['Je Monat', 'Je Kunde', 'Je Jahr', 'Je Quartal'], AssistantSession::query()->sole()->messages()->get()->last()->blocks[0]['meta']['options']);
+
+        // Nach dem Neuladen steht die Rückfrage mit ihren Knöpfen wieder da; ein Klick ist die Antwort an das Modell.
+        Livewire::test(ReportDesigner::class, ['record' => $report->id])
+            ->assertSet('assistantAwaitsAnswer', true)
+            ->assertSeeHtml('data-assistant-dock-answer')
+            ->call('answerAssistant', 'Je Kunde')
+            ->assertSet('assistantAwaitsAnswer', false)
+            ->assertSet('state.visual', 'line')
+            ->assertDontSeeHtml('data-assistant-dock-answer');
+        $this->assertStringContainsString('Je Kunde', $this->lastUserText(2));
+
+        // Leeres Feld bei einer Rückfrage mit Auswahl: die erste Antwort (der Vorschlag).
+        $designer->set('assistantPrompt', 'nochmals')->call('askAssistant')
+            ->set('assistantPrompt', '')->call('askAssistant')
+            ->assertSet('state.visual', 'bar');
+        $this->assertStringContainsString('Je Monat', $this->lastUserText(4));
+        $this->assertStringNotContainsString('Ja, so machen', $this->lastUserText(4));
+
+        // Ohne offene Rückfrage tut ein Knopf nichts.
+        $designer->call('answerAssistant', 'Je Kunde');
+        $this->assertCount(5, $this->fake->requests);
+    }
+
+    private function lastUserText(int $request): string
+    {
+        return (string) end($this->fake->requests[$request]['messages'])['content'];
+    }
+
     public function test_conversation_survives_a_reload_once_the_report_is_saved(): void
     {
         $this->fake->push($this->proposal(['title' => 'Umsatz je Monat']))->push($this->proposal(['visual' => 'line']));
@@ -570,6 +616,8 @@ class ReportAssistantTest extends DynamicDataTestCase
             }
         };
         $check(ProposalSchema::schema());
+        // Antworten einer Rückfrage (B-252): Pflicht-Array aus Texten, kein null.
+        $this->assertSame(['type' => 'array', 'items' => ['type' => 'string']], ProposalSchema::schema()['properties']['options']);
 
         // Grenze des Anbieters: höchstens 16 Eigenschaften mit anyOf bzw. Typ-Liste, sonst 400 Bad Request.
         $unions = 0;

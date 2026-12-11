@@ -694,7 +694,9 @@ vérifiée et modifiée comme d’habitude. Rien n’est enregistré avant **Sau
 sous forme d’historique : vos demandes, les questions et les propositions appliquées. Une saisie supplémentaire adapte
 la proposition (« seulement les entrées », « en lignes ») ; **Annuler** rétablit l’état avant la dernière proposition,
 **Recommencer** démarre une nouvelle conversation. Si l’assistant pose une **question**, acceptez avec **Oui,
-faites-le** ou avec **Répondre** et un champ vide ; saisissez toute autre réponse. Pour un rapport enregistré, la
+faites-le** ou avec **Répondre** et un champ vide ; saisissez toute autre réponse. S’il existe plusieurs voies
+sensées, il les propose comme **boutons de réponse** sous la question ; un clic est votre réponse, et un champ vide
+vaut alors la première réponse (sa proposition). Pour un rapport enregistré, la
 conversation est conservée, même après le rechargement de la page. Sur les écrans étroits, le panneau recouvre
 l’éditeur et se ferme après une proposition appliquée ; le bouton **Assistant** le rouvre. L’assistant définit le nom du rapport tant que vous
 ne le saisissez ou ne le modifiez pas vous-même ; **Recommencer** efface un nom ainsi défini. L’assistant crée aussi des

@@ -1498,7 +1498,8 @@ risultato arriva nell’editor o nel modulo, vi viene controllato e diventa effe
 Gli assistenti per report, tabelle, modelli di documenti ed elaborazioni lavorano in un **pannello a destra dell’editor**, che il
 pulsante **Assistente** nell’intestazione della pagina apre e chiude; durante la creazione è aperto. L’editor resta
 utilizzabile accanto; sugli schermi stretti il pannello lo copre. Mostra la conversazione come cronologia con richieste,
-domande e proposte applicate. **Sì, procedi** oppure **Rispondi** con il campo vuoto conferma una domanda; **Annulla**
+domande e proposte applicate. **Sì, procedi** oppure **Rispondi** con il campo vuoto conferma una domanda; se offre pulsanti di
+risposta, un clic è la risposta e un campo vuoto la prima risposta; **Annulla**
 ripristina lo stato prima dell’ultima proposta, **Ricominciare** avvia una nuova conversazione. Per un report, una
 tabella o un modello salvato la conversazione della persona rimane, anche dopo aver ricaricato; l’attività di sistema
 «Pulire le conversazioni di aiuto e le sessioni dell’assistente» elimina le conversazioni vecchie.

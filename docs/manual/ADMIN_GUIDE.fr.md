@@ -1541,7 +1541,8 @@ Les assistants pour les rapports, les tables, les modèles de documents et les t
 l’éditeur**, que le bouton **Assistant** dans l’en-tête de la page ouvre et ferme ; à la création, il est ouvert.
 L’éditeur reste utilisable à côté ; sur les écrans étroits, le panneau le recouvre. Il affiche la conversation sous
 forme d’historique avec les demandes, les questions et les propositions appliquées. **Oui, faites-le** ou **Répondre**
-avec un champ vide confirme une question ; **Annuler** rétablit l’état avant la dernière proposition, **Recommencer**
+avec un champ vide confirme une question ; si elle propose des boutons de réponse, un clic est la réponse et un champ
+vide la première réponse ; **Annuler** rétablit l’état avant la dernière proposition, **Recommencer**
 démarre une nouvelle conversation. Pour un rapport, une table ou un modèle enregistré, la conversation de la personne
 est conservée, même après le rechargement ; la tâche système « Nettoyer les conversations d’aide et les sessions de
 l’assistant » supprime les anciennes conversations.

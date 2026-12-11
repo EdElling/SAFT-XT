@@ -18,6 +18,7 @@ return [
         'confirm_text' => 'Ja, so machen.',
         'answer' => 'Antworten',
         'placeholder_answer' => 'Antwort eingeben – leer lassen heisst „Ja, so machen“',
+        'placeholder_option' => 'Antwort wählen oder eingeben – leer lassen heisst die erste Antwort',
         'apply' => 'Übernehmen',
         'applied_pending' => 'Übernommen.',
         'undo' => 'Rückgängig',

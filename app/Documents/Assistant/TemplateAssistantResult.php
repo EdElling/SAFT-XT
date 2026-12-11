@@ -22,5 +22,6 @@ final readonly class TemplateAssistantResult
         public ?array $template = null,
         public ?string $message = null,
         public array $history = [],
+        public array $options = [],
     ) {}
 }

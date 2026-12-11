@@ -6,6 +6,7 @@ namespace Tests\Feature\DynamicData;
 
 use App\Ai\AiUsage;
 use App\DynamicData\Assistant\TableAssistant;
+use App\DynamicData\Assistant\TableProposalSchema;
 use App\DynamicData\Rules\TableRuleNormalizer;
 use App\DynamicData\Schema\FieldType;
 use App\Filament\Resources\CustomTables\Pages\CreateCustomTable;
@@ -678,6 +679,43 @@ class TableAssistantTest extends DynamicDataTestCase
             ->assertSet('assistantSessionId', null)
             ->assertSet('assistantHistory', [])
             ->assertDontSeeHtml('data-assistant-apply');
+    }
+
+    public function test_questions_offer_their_answers_as_buttons_b252(): void
+    {
+        // Beide Schemas: Antworten als Pflicht-Array aus Texten, kein null.
+        foreach ([TableProposalSchema::table(), TableProposalSchema::changes()] as $schema) {
+            $this->assertSame(['type' => 'array', 'items' => ['type' => 'string']], $schema['properties']['options']);
+            $this->assertContains('options', $schema['required']);
+        }
+
+        // Neue Tabelle: Rückfrage nach der App mit Antworten; ein Klick geht als Antwort an das Modell.
+        self::ensureTestApp();
+        $lager = App::query()->create(['name' => ['de' => 'Lagerverwaltung'], 'prefix' => 'lager', 'sort_order' => 2]);
+        $this->fake->push(['kind' => 'question', 'question' => 'In welcher App?', 'options' => ['Verwaltung', 'Lagerverwaltung'], 'app' => null, 'name' => '', 'label' => $this->t(''), 'description' => null, 'menu_group' => null, 'fields' => []])
+            ->push($this->members(['name' => 'kunden', 'label' => $this->t('Kunden'), 'app' => $lager->id, 'fields' => [$this->field('firma', 'string')]]));
+        Livewire::test(CreateCustomTable::class)
+            ->fillForm(['app_id' => null])
+            ->set('assistantPrompt', 'Eine Tabelle Kunden')->call('askAssistant')
+            ->assertSet('assistantAwaitsAnswer', true)
+            ->assertSeeHtml('data-assistant-dock-answer')
+            ->assertDontSeeHtml('data-assistant-confirm')
+            ->call('answerAssistant', 'Lagerverwaltung')
+            ->assertSeeHtml('data-assistant-dock-entry="applied"')
+            ->assertFormSet(['app_id' => $lager->id]);
+        $this->assertStringContainsString('Lagerverwaltung', (string) end($this->fake->requests[1]['messages'])['content']);
+
+        // Tabelle anpassen: dasselbe im Andockfenster der Bearbeitung.
+        $table = CustomTable::query()->where('name', 'vereine')->sole();
+        $this->fake->push(['kind' => 'question', 'question' => 'Welches Symbol?', 'options' => ['Fahne', 'Pokal'], 'icon' => '', 'add' => [], 'change' => [], 'add_rules' => []])
+            ->push(['kind' => 'changes', 'question' => '', 'options' => [], 'icon' => 'trophy', 'add' => [], 'change' => [], 'add_rules' => []]);
+        Livewire::test(EditCustomTable::class, ['record' => $table->id])
+            ->set('assistantPrompt', 'Ein Symbol')->call('askAssistant')
+            ->assertSeeHtml('data-assistant-dock-answer')
+            ->call('answerAssistant', 'Pokal')
+            ->assertSet('assistantAwaitsAnswer', false)
+            ->assertSeeHtml('data-assistant-apply');
+        $this->assertStringContainsString('Pokal', (string) end($this->fake->requests[3]['messages'])['content']);
     }
 
     public function test_a_rule_written_the_other_way_round_replaces_the_existing_one(): void

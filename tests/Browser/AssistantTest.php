@@ -162,6 +162,37 @@ class AssistantTest extends DuskTestCase
         });
     }
 
+    /** KIA-34: Eine Rückfrage mit Antworten zeigt sie als Knöpfe statt „Ja, so machen“ (B-252). */
+    public function test_a_stored_question_with_answers_offers_buttons(): void
+    {
+        $admin = $this->superAdmin();
+        app(DynamicSchemaService::class)->createTable(['name' => 'kurse', 'label' => 'Kurse'], [['name' => 'titel', 'label' => 'Titel', 'type' => 'string']]);
+        $report = Report::create(['name' => 'Kurse', 'owner_id' => $admin->id, 'definition' => [
+            'base' => (int) CustomTable::query()->where('name', 'kurse')->value('id'),
+            'fields' => [['key' => 't', 'path' => [], 'field' => (int) CustomTable::query()->where('name', 'kurse')->sole()->fields()->value('id')]],
+            'groups' => [], 'measures' => [], 'columns' => ['t'], 'visual' => ['type' => 'table'],
+        ]]);
+        $this->storedConversation($admin, 'reports', $report->id, [
+            ['user', 'Kurse übersichtlicher', null, []],
+            ['assistant', 'Wie sollen die Kurse gruppiert werden?', 'question', ['options' => ['Je Titel', 'Je Monat']]],
+        ]);
+
+        // Ein Klick ginge an den Anbieter; dass er als Antwort ankommt, prüfen die Feature-Tests (ReportAssistantTest).
+        $this->browse(function (Browser $browser) use ($report): void {
+            $this->login($browser, 'admin@example.com')->script('localStorage.clear()');
+            $browser->visit("/admin/reports/{$report->id}/edit")
+                ->waitForText('Kurse', 15)
+                ->press('Assistent')
+                ->waitFor('[data-assistant-dock-panel]', 5)
+                ->assertSeeIn('[data-assistant-dock-entry="question"]', 'Wie sollen die Kurse gruppiert werden?')
+                ->assertSeeIn('[data-assistant-dock-entry="question"] .saft-help-options', 'Je Titel')
+                ->assertSeeIn('[data-assistant-dock-entry="question"] .saft-help-options', 'Je Monat')
+                ->assertMissing('[data-assistant-confirm]')
+                ->assertSeeIn('[data-assistant-dock-submit]', 'Antworten')
+                ->assertAttribute('[data-assistant-dock-input]', 'placeholder', 'Antwort wählen oder eingeben – leer lassen heisst die erste Antwort');
+        });
+    }
+
     /** KIA-26: Tabelle anpassen: Ein wartender Vorschlag übersteht das Neuladen und wird mit „Übernehmen“ ausgeführt. */
     public function test_a_waiting_table_proposal_is_applied(): void
     {

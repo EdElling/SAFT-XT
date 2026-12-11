@@ -18,6 +18,7 @@ return [
         'confirm_text' => 'Yes, do it that way.',
         'answer' => 'Reply',
         'placeholder_answer' => 'Type your reply – leaving it empty means “Yes, do it”',
+        'placeholder_option' => 'Choose or type a reply – leaving it empty means the first answer',
         'apply' => 'Apply',
         'applied_pending' => 'Applied.',
         'undo' => 'Undo',

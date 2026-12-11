@@ -1699,6 +1699,17 @@ no. n".
     *Addendum B-233* (9 December 2026, EdElling/SAFT-XT-planung#204): The assistant for runs uses the same panel
     (trait `AssistsProcessDefinition` over `ChatsWithAssistant`), but with the tool loop as a job; the panel polls every
     2 seconds while a turn is running. Session context `{assistant, subject, personal}` (no. 69).
+    *Addendum B-252* (11 December 2026, EdElling/SAFT-XT-planung#229): Questions offer **answer buttons** in the form
+    assistants too, as in the chat. The answer schemas of `ReportAssistant`, `TableAssistant` (both) and
+    `TemplateAssistant` have `options` as a required array of strings (no `null`, so that `ProposalSchema::MAX_UNIONS`
+    holds); `AiConversation::options()` cleans them (at most 4, the first is the suggestion), and the instruction
+    `AiConversation::OPTIONS_INSTRUCTION` asks for them instead of "(a) … or (b) …" in the text. The answers travel via
+    `FormAssistantTurn::$options` into `meta.options` of the message and are therefore back after a reload; the answers
+    of `ask_user` (runs, design an app) are stored there too. Below the open question the panel shows them as buttons
+    (`answerAssistant()`), **Yes, do it** only without answers; an empty field then counts as the first answer.
+    `report_draft` and `template_draft` pass the answers on to the design assistant, which asks them with `ask_user`.
+    *Why:* With equivalent ways "Yes, do it" could not choose, and the model asked the same again (acceptance of #213).
+    Plugin API unchanged.
 
 68. **Confirmations before an effect are asked in the SAFT dialog, never in the browser's window** (9 December 2026,
     B-230, EdElling/SAFT-XT-planung#201). A button that asks before deleting, cancelling or discarding is a Filament

@@ -665,7 +665,8 @@ prüfen und ändern. Gespeichert wird erst mit **Speichern**. Das Fenster zeigt 
 Rückfragen und übernommene Vorschläge. Mit einer weiteren Eingabe passen Sie den Vorschlag an („nur Eingänge“, „als
 Linie“); **Rückgängig** stellt den Stand vor dem letzten Vorschlag her, **Neu beginnen** startet ein neues Gespräch.
 Stellt der Assistent eine **Rückfrage**, stimmen Sie mit **Ja, so machen** zu oder mit **Antworten** bei leerem Feld;
-eine andere Antwort tippen Sie ein. Bei einer gespeicherten Auswertung bleibt das Gespräch erhalten, auch nach dem
+eine andere Antwort tippen Sie ein. Gibt es mehrere sinnvolle Wege, bietet er sie als **Antwortknöpfe** unter der
+Rückfrage an; ein Klick ist Ihre Antwort, ein leeres Feld gilt dann als die erste Antwort (sein Vorschlag). Bei einer gespeicherten Auswertung bleibt das Gespräch erhalten, auch nach dem
 Neuladen der Seite. Auf schmalen Bildschirmen liegt das Fenster über dem Editor und schliesst sich nach einem
 übernommenen Vorschlag; der Knopf **Assistent** öffnet es wieder. Den Namen der Auswertung setzt der Assistent, solange Sie ihn nicht selbst eintragen oder
 ändern; **Neu beginnen** leert einen so gesetzten Namen. Der Assistent bildet auch Formeln, Kennzahlen aus Werten und Datumsfilter wie „bis heute“ oder „nächste Woche“, in Listen auch einen Filter auf eine berechnete Spalte: „überfällige Rechnungen“ ergibt die Spalte `days_between([Fällig]; today())` mit dem Filter „grösser als 0“, „Zahlungsziel 30 Tage überschritten“ die Spalte `add_days([Rechnungsdatum]; 30)` mit „bis heute“. Reicht ein Filter auf das Feld selbst (z. B. „fällig vor heute“), setzt er diesen und keine berechnete Spalte. Übermittelt werden Ihre Beschreibung und die Namen der

@@ -1625,10 +1625,15 @@ Plugins do not start runs yet; a command `process.start` comes with a later stag
   `assistantSnapshot()`/`restoreAssistantSnapshot()` for **Undo**, `applyAssistantPending()` and
   `afterAssistantApplied()` for a proposal with **Apply** (adjust table), `afterAssistantReset()`.
 - **Confirming:** After a question (`assistantAwaitsAnswer`) an empty field becomes `assistant.chat.confirm_text`;
-  `confirmAssistant()` is the “Yes, do it” button. A `BusinessRuleException` of the assistant becomes `assistantError`
+  `confirmAssistant()` is the “Yes, do it” button. If the question has answers (`FormAssistantTurn::$options`, from
+  `options` of the answer schema via `AiConversation::options()`, at most 4; B-252), they are stored as `meta.options`
+  on the message and shown as buttons in the panel; `answerAssistant($option)` sends one via `askAssistant()`, an empty
+  field becomes the first one (`assistantEmptyAnswer()`). A new answer schema with `kind: question` gets `options` as a
+  required array (no `null`, limit `ProposalSchema::MAX_UNIONS`) and `AiConversation::OPTIONS_INSTRUCTION` in the
+  system prompt. A `BusinessRuleException` of the assistant becomes `assistantError`
   below the input field, an invalid proposal an error message in the history.
 - **Conversation:** `App\Ai\FormAssistant\FormAssistantSessions` stores it as an `AssistantSession` in mode `design`
-  with `context = {assistant, subject}`; messages are text blocks with `$meta` (`lines`, `applied`, `pending`,
+  with `context = {assistant, subject}`; messages are text blocks with `$meta` (`lines`, `applied`, `pending`, `options`,
   `undone`), the history for the model and a waiting proposal are in the draft (`draft.history`, `draft.pending`).
   `loadAssistant()` in `mount()` loads the last conversation about the subject; `attachAssistantSession($id)` after
   the first save attaches a conversation from creating to the new subject. No migration; cleanup via the existing

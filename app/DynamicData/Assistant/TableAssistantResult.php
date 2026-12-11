@@ -24,5 +24,6 @@ final readonly class TableAssistantResult
         public ?string $message = null,
         public array $summary = [],
         public array $history = [],
+        public array $options = [],
     ) {}
 }

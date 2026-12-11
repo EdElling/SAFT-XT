@@ -181,6 +181,30 @@ class ProcessFormAssistantTest extends ProcessTestCase
         $this->assertEquals([['name' => 'rechnung', 'type' => 'record', 'table' => 'rechnungen', 'required' => true]], $document['params']);
     }
 
+    public function test_answers_of_ask_user_are_buttons_in_the_dock_b252(): void
+    {
+        $this->fake
+            ->tool('ask_user', ['question' => 'Welche Rechnungen?', 'options' => ['Alle offenen', 'Nur überfällige']])
+            ->text('Gut, nur die überfälligen.');
+
+        $page = Livewire::test(CreateProcessDefinition::class)
+            ->fillForm(['app_id' => $this->table()->app_id, 'key' => 'mahnen'])
+            ->set('assistantPrompt', 'Mahne Rechnungen')
+            ->call('askAssistant');
+        $this->finishTurn($page);
+
+        // Die Antworten stehen als Knöpfe unter der Rückfrage; „Ja, so machen“ gibt es nur ohne Auswahl.
+        $page->assertSet('assistantAwaitsAnswer', true)
+            ->assertSeeHtml('data-assistant-dock-answer')
+            ->assertSee('Nur überfällige')
+            ->assertDontSeeHtml('data-assistant-confirm')
+            ->call('answerAssistant', 'Nur überfällige');
+        $this->finishTurn($page);
+
+        $this->assertStringContainsString('Nur überfällige', $this->fake->calls[1]['messages'][array_key_last($this->fake->calls[1]['messages'])]->text());
+        $page->assertSet('assistantAwaitsAnswer', false)->assertDontSeeHtml('data-assistant-dock-answer');
+    }
+
     public function test_the_session_belongs_to_its_app_and_person(): void
     {
         $this->fake->text('Hallo.');

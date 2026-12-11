@@ -187,7 +187,10 @@ de marchandises en 2026 au total ? ».
 Cliquez sous la question sur **Oui, faites-le** ou laissez le champ de saisie vide et cliquez sur **Répondre** –
 les deux valent acceptation. Tant qu’une question est ouverte, le bouton s’appelle **Répondre** au lieu d’**Adapter**.
 Si vous souhaitez autre chose, saisissez votre réponse. Si l’assistant de données propose des boutons de réponse,
-choisissez-en un ; un champ vide n’y vaut pas acceptation, car on ne saurait pas quelle réponse est visée. Vous ouvrez
+choisissez-en un ; un champ vide n’y vaut pas acceptation, car on ne saurait pas quelle réponse est visée. Les
+assistants pour les rapports, les tables, les modèles de documents et les traitements proposent eux aussi des boutons
+de réponse lorsqu’il existe plusieurs voies sensées ; un champ vide y vaut la première réponse, la proposition de
+l’assistant. **Oui, faites-le** n’apparaît que pour une question sans boutons de réponse. Vous ouvrez
 les assistants pour les rapports, les tables et les modèles de documents avec le bouton **Assistant** en haut à droite
 de la page ; le panneau se trouve à côté de l’éditeur.
 

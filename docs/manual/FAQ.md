@@ -182,7 +182,9 @@ and the average itself, e.g. “How much did we spend on goods in 2026 in total?
 Click **Yes, do it** below the question, or leave the input field empty and click **Reply** – both count as
 agreement. While a question is open, the button is called **Reply** instead of **Adjust**. If you want something else,
 type your answer. If the data assistant offers answer buttons, choose one of them; an empty field does not count as
-agreement there, because it would not be clear which answer is meant. You open the assistants for reports, tables and
+agreement there, because it would not be clear which answer is meant. The assistants for reports, tables, document
+templates and runs also offer answer buttons when there are several sensible ways; there an empty field counts as the
+first answer, the assistant's suggestion. **Yes, do it** only appears for a question without answer buttons. You open the assistants for reports, tables and
 document templates with the **Assistant** button at the top right of the page; the panel sits next to the editor.
 
 ### Updating an app says a field already exists.

@@ -186,7 +186,9 @@ Klicken Sie unter der Rückfrage auf **Ja, so machen** oder lassen Sie das Einga
 **Antworten** – beides gilt als Zustimmung. Solange eine Rückfrage offen ist, heisst der Knopf **Antworten** statt
 **Anpassen**. Möchten Sie etwas anderes, tippen Sie Ihre Antwort ein. Bietet der Assistent · Daten Antwortknöpfe an,
 wählen Sie einen davon; ein leeres Feld gilt dort nicht als Zustimmung, weil nicht klar wäre, welche Antwort gemeint
-ist. Die Assistenten für Auswertungen, Tabellen und Dokumentvorlagen öffnen Sie mit dem Knopf **Assistent** oben
+ist. Auch die Assistenten für Auswertungen, Tabellen, Dokumentvorlagen und Läufe bieten bei mehreren sinnvollen
+Wegen Antwortknöpfe an; dort gilt ein leeres Feld als die erste Antwort, den Vorschlag des Assistenten. **Ja, so
+machen** erscheint nur bei einer Rückfrage ohne Antwortknöpfe. Die Assistenten für Auswertungen, Tabellen und Dokumentvorlagen öffnen Sie mit dem Knopf **Assistent** oben
 rechts auf der Seite; das Fenster steht neben dem Editor.
 
 ### Beim Aktualisieren einer App gibt es ein Feld schon.

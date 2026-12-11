@@ -1478,7 +1478,7 @@ Die Assistenten für Auswertungen, Tabellen, Dokumentvorlagen und Läufe arbeite
 das der Knopf **Assistent** in der Kopfzeile der Seite öffnet und schliesst; beim Anlegen ist es offen. Der Editor
 bleibt daneben bedienbar, auf schmalen Bildschirmen liegt das Fenster darüber. Es zeigt das Gespräch als Verlauf mit
 Anfragen, Rückfragen und übernommenen Vorschlägen. Eine Rückfrage bestätigt **Ja, so machen** oder **Antworten** bei
-leerem Feld; **Rückgängig** stellt den Stand vor dem letzten Vorschlag her, **Neu beginnen** beginnt ein neues
+leerem Feld; bietet sie Antwortknöpfe an, ist ein Klick die Antwort und ein leeres Feld die erste Antwort; **Rückgängig** stellt den Stand vor dem letzten Vorschlag her, **Neu beginnen** beginnt ein neues
 Gespräch. Zu einer gespeicherten Auswertung, Tabelle oder Vorlage bleibt das Gespräch der Person erhalten, auch nach
 dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen und Assistent-Sitzungen aufräumen“.
 

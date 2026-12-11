@@ -1763,6 +1763,17 @@ durch Nr. n“ markiert.
     *Nachtrag B-233* (09.12.2026, EdElling/SAFT-XT-planung#204): Der Assistent für Läufe nutzt dasselbe Fenster
     (Trait `AssistsProcessDefinition` über `ChatsWithAssistant`), aber mit Werkzeugschleife als Arbeit; das Fenster
     fragt alle 2 Sekunden nach, solange eine Runde läuft. Kontext der Sitzung `{assistant, subject, personal}` (Nr. 69).
+    *Nachtrag B-252* (11.12.2026, EdElling/SAFT-XT-planung#229): Rückfragen bieten auch in den Formular-Assistenten
+    **Antwortknöpfe** wie im Chat. Die Antwortschemas von `ReportAssistant`, `TableAssistant` (beide) und
+    `TemplateAssistant` haben `options` als Pflicht-Array aus Texten (kein `null`, damit `ProposalSchema::MAX_UNIONS`
+    hält); `AiConversation::options()` bereinigt sie (höchstens 4, die erste ist der Vorschlag), die Anweisung
+    `AiConversation::OPTIONS_INSTRUCTION` verlangt sie statt „(a) … oder (b) …“ im Text. Die Antworten gehen über
+    `FormAssistantTurn::$options` in `meta.options` der Nachricht und stehen damit nach dem Neuladen wieder da; die
+    Antworten von `ask_user` (Läufe, App gestalten) liegen ebenso dort. Unter der offenen Rückfrage zeigt das Fenster sie
+    als Knöpfe (`answerAssistant()`), **Ja, so machen** nur ohne Antworten; ein leeres Feld gilt dann als die erste
+    Antwort. `report_draft` und `template_draft` geben die Antworten an den Gestalten-Assistenten weiter, der sie mit
+    `ask_user` stellt. *Warum:* Bei gleichwertigen Wegen konnte „Ja, so machen“ nicht wählen, und das Modell fragte
+    dasselbe noch einmal (Abnahme von #213). Plugin-API unverändert.
 
 68. **Nachfragen vor einer Wirkung stellt der Dialog von SAFT, nie das Fenster des Browsers** (09.12.2026, B-230,
     EdElling/SAFT-XT-planung#201). Ein Knopf, der vor dem Löschen, Abbrechen oder Verwerfen nachfragt, ist eine

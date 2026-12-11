@@ -38,6 +38,8 @@ final class TableProposalSchema
         return self::object([
             'kind' => ['type' => 'string', 'enum' => ['table', 'question']],
             'question' => self::nullable(['type' => 'string']),
+            // Antworten der Rückfrage als Knöpfe (B-252); Pflicht-Array statt null.
+            'options' => ['type' => 'array', 'items' => ['type' => 'string']],
             'app' => self::nullable(['type' => 'integer']),
             'name' => ['type' => 'string'],
             'label' => self::translations(),
@@ -59,6 +61,8 @@ final class TableProposalSchema
             // Einfache Texte statt „Text oder null“: Das Schema der Änderungen liegt an der Grenze der Anthropic-
             // Grammatik („compiled grammar is too large“). Leer = keine Rückfrage bzw. Symbol unverändert.
             'question' => ['type' => 'string'],
+            // Antworten der Rückfrage als Knöpfe (B-252); leer = keine Auswahl.
+            'options' => ['type' => 'array', 'items' => ['type' => 'string']],
             'icon' => ['type' => 'string'],
             'add' => ['type' => 'array', 'items' => self::field()],
             'change' => ['type' => 'array', 'items' => self::object([

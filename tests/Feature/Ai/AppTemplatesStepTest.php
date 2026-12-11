@@ -131,7 +131,7 @@ class AppTemplatesStepTest extends DynamicDataTestCase
             ->tool('template_draft', ['name' => 'bestätigung', 'table' => 'anmeldungen', 'description' => 'Auch die Nummer im Titel'])
             ->text('Fertig.');
         $this->writer
-            ->push(['kind' => 'question', 'question' => 'Als Brief oder als Datenblatt?', 'name' => '', 'recipient' => '', 'body' => '', 'file_name' => '', 'email_to' => '', 'email_subject' => '', 'email_body' => '', 'note' => ''])
+            ->push(['kind' => 'question', 'question' => 'Als Brief oder als Datenblatt?', 'options' => ['Als Brief', 'Als Datenblatt'], 'name' => '', 'recipient' => '', 'body' => '', 'file_name' => '', 'email_to' => '', 'email_subject' => '', 'email_body' => '', 'note' => ''])
             ->push($this->written('<p>{{name}}</p>'))
             ->push($this->written('<h1>{{nummer}}</h1><p>{{name}}</p>'));
 
@@ -140,6 +140,8 @@ class AppTemplatesStepTest extends DynamicDataTestCase
 
         $this->assertStringContainsString('keine aktive Tabelle der App', $this->toolResult(0)['problem']);
         $this->assertSame('Als Brief oder als Datenblatt?', $this->toolResult(1)['question']);
+        // Antworten gibt der Gestalten-Assistent an ask_user weiter (B-252).
+        $this->assertSame(['Als Brief', 'Als Datenblatt'], $this->toolResult(1)['options']);
         $this->assertTrue($this->toolResult(2)['built']);
         $this->assertTrue($this->toolResult(3)['built']);
         $this->assertStringContainsString('<p>{{name}}<\/p>', (string) end($this->writer->requests[2]['messages'])['content'], 'Neu bauen geht vom bisherigen Stand aus.');

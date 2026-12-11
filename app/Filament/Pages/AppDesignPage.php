@@ -365,7 +365,7 @@ class AppDesignPage extends Page
         $prompt = trim($prompt);
 
         if ($prompt === '' && $this->assistantAwaitsAnswer) {
-            $prompt = __('assistant.chat.confirm_text');
+            $prompt = $this->assistantEmptyAnswer();
         }
 
         try {

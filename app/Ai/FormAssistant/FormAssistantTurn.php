@@ -22,6 +22,7 @@ final readonly class FormAssistantTurn
      * @param  list<string>  $lines  Zeilen der Vorschau unter der Antwort
      * @param  bool  $applied  Vorschlag steht im Editor; „Rückgängig“ stellt den Stand davor her
      * @param  array<string, mixed>|null  $pending  Vorschlag, der auf „Übernehmen“ wartet (Tabelle anpassen)
+     * @param  list<string>  $options  Antworten einer Rückfrage als Knöpfe (B-252); die erste ist der Vorschlag
      */
     public function __construct(
         public string $status,
@@ -30,6 +31,7 @@ final readonly class FormAssistantTurn
         public array $lines = [],
         public bool $applied = false,
         public ?array $pending = null,
+        public array $options = [],
     ) {}
 
     public static function error(string $text): self

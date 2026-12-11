@@ -75,7 +75,7 @@ class EditCustomTable extends EditRecord
 
         return match ($result->status) {
             TableAssistantResult::ERROR => FormAssistantTurn::error((string) $result->message),
-            TableAssistantResult::QUESTION => new FormAssistantTurn(FormAssistantTurn::QUESTION, (string) $result->message, $result->history),
+            TableAssistantResult::QUESTION => new FormAssistantTurn(FormAssistantTurn::QUESTION, (string) $result->message, $result->history, options: $result->options),
             default => new FormAssistantTurn(FormAssistantTurn::PROPOSAL, __('tables_assistant.conversation.proposal'), $result->history, $result->summary, pending: $result->proposal ?? ['add' => [], 'change' => []]),
         };
     }

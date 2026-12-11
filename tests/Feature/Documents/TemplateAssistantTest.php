@@ -114,7 +114,7 @@ class TemplateAssistantTest extends DynamicDataTestCase
     {
         $this->actingAs($this->superAdmin());
         $this->fake
-            ->push(['kind' => 'question', 'question' => 'Mit oder ohne Positionen?', 'name' => '', 'recipient' => '', 'body' => '', 'file_name' => '', 'email_to' => '', 'email_subject' => '', 'email_body' => '', 'note' => ''])
+            ->push(['kind' => 'question', 'question' => 'Mit oder ohne Positionen?', 'options' => ['Ohne Positionen', 'Mit Positionen'], 'name' => '', 'recipient' => '', 'body' => '', 'file_name' => '', 'email_to' => '', 'email_subject' => '', 'email_body' => '', 'note' => ''])
             ->push($this->proposal('<p>{{belegnummer}}</p>'));
 
         // Ohne Grundtabelle: Hinweis statt Anfrage.
@@ -131,12 +131,15 @@ class TemplateAssistantTest extends DynamicDataTestCase
             ->call('askAssistant')
             ->assertSet('assistantAwaitsAnswer', true)
             ->assertSee('Mit oder ohne Positionen?')
-            ->set('assistantPrompt', 'ohne')
-            ->call('askAssistant')
+            // Antworten als Knöpfe (B-252): ein Klick ist die Antwort an das Modell.
+            ->assertSeeHtml('data-assistant-dock-answer')
+            ->assertDontSeeHtml('data-assistant-confirm')
+            ->call('answerAssistant', 'Ohne Positionen')
             ->assertSet('data.name', 'Mahnung')
             ->assertSet('data.body', "<p>{{belegnummer}}</p>\n");
 
         $this->assertCount(3, $this->fake->requests[1]['messages'], 'Anfrage, Rückfrage und Antwort im Verlauf.');
+        $this->assertStringContainsString('Ohne Positionen', (string) end($this->fake->requests[1]['messages'])['content']);
 
         // Beim ersten Speichern gehört das Gespräch zur neuen Vorlage.
         $page->call('create')->assertHasNoFormErrors();
@@ -175,6 +178,7 @@ class TemplateAssistantTest extends DynamicDataTestCase
         $unions = array_filter(TemplateAssistant::schema()['properties'], static fn (array $p): bool => is_array($p['type'] ?? null) || isset($p['anyOf']));
 
         $this->assertSame([], $unions, 'Grenze des Anbieters: ProposalSchema::MAX_UNIONS.');
+        $this->assertSame(['type' => 'array', 'items' => ['type' => 'string']], TemplateAssistant::schema()['properties']['options']);
         $this->assertSame(array_keys(TemplateAssistant::schema()['properties']), TemplateAssistant::schema()['required']);
     }
 
