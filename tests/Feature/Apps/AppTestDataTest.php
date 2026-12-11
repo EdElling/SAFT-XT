@@ -17,6 +17,7 @@ use App\Filament\Pages\DynamicDataPage;
 use App\Models\App;
 use App\Models\AppTestData;
 use App\Models\AppTestDataRecord;
+use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\Role;
@@ -28,16 +29,21 @@ use App\Settings\AppSettings;
 use App\Work\WorkRunner;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
+use Tests\Concerns\RestrictsRows;
 use Tests\Fakes\FakeAssistantClient;
 use Tests\Feature\DynamicData\DynamicDataTestCase;
+use Tests\Support\CoversReadSite;
 
 /**
  * Schritt „Testdaten“ der Seite „App gestalten“ (B-241, ARCHITECTURE Nr. 75): Reihenfolge und Gründe rechnet SAFT, die
  * KI erfindet nur Werte (Stufe 0, Schema ohne Unions), Korrekturrunde, Schreiben über den RecordWriter mit Kennung,
  * Bezüge, Personen und Nummernkreis von SAFT, Kennzeichnung und Entfernen.
  */
+#[CoversReadSite('app/Apps/TestData/TestDataPlanner.php')]
 class AppTestDataTest extends DynamicDataTestCase
 {
+    use RestrictsRows;
+
     private FakeAssistantClient $assistant;
 
     private App $target;
@@ -185,6 +191,14 @@ class AppTestDataTest extends DynamicDataTestCase
 
         $outsider = User::factory()->create();
         $this->expectProblem(fn () => $service->start($outsider, $this->target, ['td_kunden' => 1], ''), 'nicht zur Verfügung');
+
+        // App-Grenze (Nr. 60): Das Recht „App gestalten“ einer anderen App reicht nicht.
+        $elsewhere = App::query()->create(['name' => ['de' => 'Andere'], 'prefix' => 'an', 'sort_order' => 10]);
+        $role = Role::query()->create(['name' => 'gestalten-andere', 'guard_name' => 'web', 'app_id' => $elsewhere->id]);
+        $role->givePermissionTo('assistant.design');
+        $foreign = User::factory()->create(['current_app_id' => $elsewhere->id]);
+        $foreign->assignRole($role);
+        $this->expectProblem(fn () => $service->start($foreign, $this->target, ['td_kunden' => 1], ''), 'nicht zur Verfügung');
         $this->assertSame(0, WorkItem::query()->count());
         $this->assertSame([], $this->assistant->requests);
     }
@@ -237,6 +251,22 @@ class AppTestDataTest extends DynamicDataTestCase
         $this->drive(app(TestDataService::class)->remove($user, $this->target));
         $this->assertSame(0, DynamicRecord::forTableName('td_aufgaben')->newQuery()->withTrashed()->count());
         $this->assertSame(2, DynamicRecord::forTableName('td_status')->newQuery()->count(), 'Stammdaten bleiben.');
+    }
+
+    public function test_link_targets_are_only_records_the_person_sees(): void
+    {
+        $this->service()->createTable(['name' => 'td_status', 'label' => 'Status', 'app_id' => $this->target->id], [['name' => 'name', 'label' => 'Name', 'type' => 'string']]);
+        $writer = app(RecordWriter::class);
+        $offen = $writer->create('td_status', ['name' => 'Offen'], WriteOptions::seed());
+        $writer->create('td_status', ['name' => 'Geheim'], WriteOptions::seed());
+        $this->service()->createTable(['name' => 'td_aufgaben', 'label' => 'Aufgaben', 'app_id' => $this->target->id], [
+            ['name' => 'status_id', 'label' => 'Status', 'type' => 'relation', 'options' => ['table' => 'td_status', 'display_field' => 'name']],
+        ]);
+        $field = CustomField::query()->where('name', 'status_id')->sole();
+
+        // Zeilenrecht (Nr. 37): Die Person sieht nur „Offen“; nur dieser Schlüssel wird Ziel einer Verknüpfung.
+        $this->actingAsRestricted($this->restrictedRole('Nur offen', ['td_status' => "name = 'Offen'"], ['td_status' => ['view'], 'td_aufgaben' => ['view', 'create']]));
+        $this->assertSame([$offen->id], array_map('intval', app(TestDataPlanner::class)->targets(['field' => $field, 'target' => 'td_status', 'in_app' => true])));
     }
 
     public function test_the_page_shows_the_step_and_starts_the_work(): void

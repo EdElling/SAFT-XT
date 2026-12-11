@@ -18,6 +18,27 @@ use Illuminate\Support\Str;
  */
 trait RemembersTableColumns
 {
+    /**
+     * Reihenfolge der Vorgabe, je Anfrage beim ersten Speichern festgehalten (nicht im Livewire-Zustand). Seit Filament
+     * 5.12.5 berechnet renderingHasColumnManager() die Vorgabe vor dem Rendern neu, dann aus der schon umsortierten
+     * Tabelle; ohne diesen Stand sähe eine gewählte Reihenfolge wie die Vorgabe aus und ginge verloren.
+     *
+     * @var list<string>|null
+     */
+    protected ?array $originalTableColumnOrder = null;
+
+    /**
+     * Vor Filaments renderingHasColumnManager() (Livewire ruft die Hooks dieses Traits zuerst auf): Spalten der Tabelle
+     * in die Reihenfolge des Zustands bringen. Sonst bliebe nach „Vorgabe wiederherstellen“ die umsortierte Tabelle
+     * stehen, und Filament läse sie beim Rendern als Vorgabe (Filament 5.12.5).
+     */
+    public function renderingRemembersTableColumns(): void
+    {
+        if ($this->tableColumns !== [] && ! $this->getTable()->hasColumnsLayout() && $this->hasReorderableTableColumns()) {
+            $this->updateTableColumns();
+        }
+    }
+
     /** Schlüssel der gespeicherten Auswahl: Seite bzw. Komponente und Tabellenbezeichner. */
     public function tableColumnsPreferenceKey(): string
     {
@@ -81,7 +102,8 @@ trait RemembersTableColumns
         );
         $key = $this->tableColumnsPreferenceKey();
         $names = static fn (array $items): array => array_values(array_map(static fn (array $item): string => (string) ($item['name'] ?? ''), $items));
-        $order = $names($this->tableColumns) === $names($this->getDefaultTableColumnState()) ? null : $names($this->tableColumns);
+        $this->originalTableColumnOrder ??= $names($this->getDefaultTableColumnState());
+        $order = $names($this->tableColumns) === $this->originalTableColumnOrder ? null : $names($this->tableColumns);
 
         // Nur schreiben, wenn sich etwas geändert hat (die Methode läuft bei jedem Seitenaufruf).
         if ($deviations !== (UserTableColumn::columnsFor((int) $userId, $key) ?? []) || $order !== UserTableColumn::orderFor((int) $userId, $key)) {
