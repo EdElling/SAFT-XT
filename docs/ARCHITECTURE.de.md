@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -2257,3 +2257,41 @@ durch Nr. n“ markiert.
     *Folge:* Neue Klassen `RuleDocumentForm`, `RuleWhenThenForm`, `RuleFormulaContexts`, `SyncsRuleDocument`,
     `RuleRunsRelationManager`, `RuleRunsPruneTask`; `FormulaContextKind::Rule`, `RuleRun::SKIPPED`. Migrationen 146
     und 147. Keine neue Lesestelle; Plugin-API unverändert. Der Auslöser `manual` folgt mit P2.4.
+
+81. **Der Assistent für Regeln arbeitet im Editor der Regel wie der für Läufe: Modus Gestalten, Datenstufe 0, eine
+    Regel je Seite, Übernehmen ins JSON** (11.12.2026, B-258, EdElling/SAFT-XT-planung#236, RULES.md §10.2; Nachtrag zu
+    Nr. 69, 78 und 80). Entschieden am 11.12.2026:
+    1. **Knopf und Recht:** Auf „Regel erstellen“ und „Regel bearbeiten“ steht der Knopf **Assistent** mit dem Fenster
+       aus Nr. 67 und den Antwortknöpfen (B-252). Er braucht dasselbe Recht wie bei den Läufen, `processes.assistant`,
+       jetzt **KI-Assistent: Automatisierung** (für Läufe und Regeln; keine Migration), dazu das Recht der Seite und den
+       Hauptschalter. Das Modell in den KI-Einstellungen heisst ebenso „Automatisierung“ (`AiPurpose::Processes`).
+    2. **Runde und Werkzeuge:** Jede Runde ist die Arbeit `assistant_turn` (Nr. 57) mit dem Profil `RuleFormProfile`
+       (Kontext `{assistant: rules, subject}`). Werkzeuge: `rule_trigger` (Tabelle, Ereignisse, Felder, Bedingung,
+       Phase, Name, Beschreibung; ein Wechsel der Phase entfernt die Blöcke der anderen Phase), `rule_step` (Block über
+       seine Kennung hinzufügen, ersetzen, entfernen) und `rule_check`, dazu `schema`, `validate` und `ask_user`. Jedes
+       Werkzeug gibt das Prüfergebnis des `RuleValidator` mit Pfad und Code zurück; einen Fehler korrigiert das Modell
+       einmal, bleibt er, nennt es ihn der Person. Das Modell sieht nur **Datenstufe 0**, keinen Datensatz und keinen
+       Probelauf (der braucht einen Datensatz; ihn macht die Person auf der Seite).
+    3. **Eine Regel je Seite:** Der Entwurf (`assistant_sessions.draft`, Typ `process.rule`, `RuleDraft`) beginnt mit der
+       Regel im Editor; Änderungen von Hand und im Formular „Wenn … dann“ zählen. Braucht ein Block eine andere
+       Bedingung als die Regel, beschreibt der Assistent die zweite Regel und verweist auf „Erstellen“ in der Liste,
+       statt sie hier zu bauen (sie ersetzte die erste).
+    4. **Übernehmen:** setzt die Regel ins JSON, ohne Name und Beschreibung und mit der abgeleiteten Wirkung; das
+       Formular „Wenn … dann“ folgt daraus (Nr. 80). Beim Anlegen setzt es leere Felder Name, Beschreibung und Schlüssel
+       (aus dem Namen). **Rückgängig** stellt JSON, Formular, Name, Beschreibung und Schlüssel wieder her. Unter dem
+       Entwurf zeigt SAFT Prüfung, Warnungen und die Zusammenfassung ohne KI. Gespeichert wird mit **Erstellen** bzw.
+       **Speichern**, wirksam wird die Regel erst nach der Freigabe; die KI speichert und gibt nie frei.
+    5. **Erklären:** Auf Wunsch erklärt der Assistent die Regel ausführlicher und ändert nichts; die Zusammenfassung
+       bleibt ohne KI (RULES.md §10.1).
+    6. **Eingeklappt:** „Wenn … und … dann“ und „JSON“ sind auf den Seiten einer Regel eingeklappt, auch beim Anlegen.
+    7. **Prüfer strenger (Nachtrag zu Nr. 78):** Blöcke `reject` und `set` kennen nur `id`, `block` und `message` bzw.
+       `values` (`RuleFormat::REJECT_KEYS`, `SET_KEYS`); eine weitere Angabe, etwa eine Bedingung je Block, ist der
+       Fehler `processes.unknown_key`. Vorher ging sie still durch und wirkte nicht (gefunden mit der KI-Probe).
+    *Warum:* Regeln aus Worten sind der häufigste Wunsch an die Automatisierung; im Editor bleiben Prüfung, Fassung und
+    Freigabe unverändert, der Assistent füllt nur das Dokument. Ein Recht für Läufe und Regeln, weil beide
+    Prozessdefinitionen sind und dieselbe Seite *Prozesse: verwalten* verlangt. Der strengere Prüfer verhindert, dass
+    eine Regel anders wirkt, als sie aussieht.
+    *Folge:* Neue Klassen `RuleFormAssistant`, `RuleFormProfile`, `RuleDraft`, `RuleTriggerTool`, `RuleStepTool`,
+    `RuleCheckTool`, Trait `AssistsRule`; das Gemeinsame mit den Läufen steht in `LoopFormAssistant` und
+    `AssistsWithAgentLoop` (`ProcessFormAssistant` und `AssistsProcessDefinition` bauen darauf). Beide Profile nennen
+    den Knopf „Übernehmen“ in der Sprache der Person. Keine Migration, keine neue Lesestelle; Plugin-API unverändert.

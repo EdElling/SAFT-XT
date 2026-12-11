@@ -637,7 +637,7 @@ Sie den Lauf des Assistenten noch einmal oder passen Sie das JSON des persönlic
 ### Auf der Seite eines Laufs fehlt der Knopf „Assistent“.
 
 Den Knopf zeigt SAFT auf „Lauf erstellen“, „Neuer persönlicher Lauf“ und „Lauf bearbeiten“, wenn die KI eingerichtet
-und eingeschaltet ist und Sie in der App das Recht **„KI-Assistent: Läufe“** haben, dazu das Recht der Seite
+und eingeschaltet ist und Sie in der App das Recht **„KI-Assistent: Automatisierung“** haben, dazu das Recht der Seite
 („Prozesse: verwalten“ bzw. „Prozesse: eigene Automatisierungen“). Beim Anlegen zählt die gewählte App. Einen
 persönlichen Lauf einer anderen Person können Sie nicht ändern, darum fehlt dort auch der Knopf (siehe
 [Anwenderhandbuch 4.16](USER_GUIDE.de.md#416-läufe-mit-dem-assistenten-bauen-und-ändern)).
@@ -694,6 +694,15 @@ Auf der Seite der Regel unter **„Letzte Ausführungen“**, sichtbar für alle
 weiteres stehen dort nur Ablehnungen und Fehler; mit **„Protokoll ausführlich“** auch jede Ausführung und jede nicht
 zutreffende Bedingung. Einträge älter als 30 Tage löscht die System-Aufgabe „Regelprotokoll kürzen“ (siehe
 [Administratorhandbuch, Kapitel 18](ADMIN_GUIDE.de.md#letzte-ausführungen)).
+
+### Kann mir der Assistent eine Regel bauen?
+
+Ja. Auf **„Erstellen“** und **„Bearbeiten“** einer Regel öffnet der Knopf **„Assistent“** ein Fenster, wenn die KI
+eingerichtet und eingeschaltet ist und Sie in der App **„KI-Assistent: Automatisierung“** und **„Prozesse: verwalten“**
+haben. Beschreiben Sie die Regel in eigenen Worten; **„Übernehmen“** setzt sie ins Formular, gespeichert wird mit
+„Erstellen“ bzw. „Speichern“, wirksam wird sie erst nach der Freigabe. Auf Wunsch erklärt der Assistent eine Regel,
+ohne sie zu ändern. Braucht ein Teil Ihres Wunsches eine andere Bedingung, baut er nur eine Regel und beschreibt die
+zweite, die Sie mit „Erstellen“ anlegen (siehe [Administratorhandbuch, Kapitel 18](ADMIN_GUIDE.de.md#assistent-für-regeln)).
 
 ## Sicherung und Wiederherstellung
 

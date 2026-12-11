@@ -43,13 +43,15 @@ final class ProcessFormProfile implements AgentProfile
     {
         $locale = app()->getLocale();
         $language = AppLocale::aiLanguage($locale);
+        // Knopf so benannt, wie die Person ihn auf der Seite sieht.
+        $apply = __('assistant.chat.apply');
         $functions = implode(', ', FormulaContextKind::Selection->functions());
 
         $system = [[
             'text' => implode("\n", [
                 'You are the assistant of SAFT XT on the page of a run: you build or change the run in the editor next to',
                 'you. A run selects records of one table and executes steps for each hit. The draft is the whole run that',
-                'is in the editor now; the person takes your draft over with "Apply", checks it in the form and saves it.',
+                'is in the editor now; the person takes your draft over with "'.$apply.'", checks it in the form and saves it.',
                 'You never save, start or approve anything, and you never see records, values or numbers of records.',
                 '',
                 'Tools: "schema" gives the tables and fields; "validate" checks a condition or a formula against a table;',
@@ -81,7 +83,7 @@ final class ProcessFormProfile implements AgentProfile
                 '   are defaults like add_days(today(), -30).',
                 '5. Fix every error of the check by its path and code, then call "draft_check" again. When the trial run is',
                 '   skipped because a parameter has no default, say that the trial runs when the person starts the run.',
-                '6. Answer in two or three sentences: what the run does or what you changed, and that "Apply" puts it into',
+                '6. Answer in two or three sentences: what the run does or what you changed, and that "'.$apply.'" puts it into',
                 '   the editor, where the person saves it.',
                 $context->personal()
                     ? 'This is a personal run: it runs with the rights of the person, needs the limit "max_records" (set in the form) and notifies only the person.'

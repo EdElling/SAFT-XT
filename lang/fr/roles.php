@@ -73,7 +73,7 @@ return [
     'ai_permissions' => [
         'assistant_data' => 'travailler avec les données',
         'assistant_design' => 'concevoir l’app',
-        'processes_assistant' => 'Traitements',
+        'processes_assistant' => 'Automatisation',
         'documents_assistant' => 'Documents',
         'custom_tables_assistant' => 'Concepteur de tables',
         'reports_assistant' => 'Rapports',

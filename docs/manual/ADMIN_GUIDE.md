@@ -1449,7 +1449,8 @@ conversations and assistant sessions”.
 | **Tables** | Table designer, **Assistant** button: "Describe the table" when creating, "Adjust with AI" for existing tables | AI assistant: Table designer | New table with app (named in the text, otherwise the chosen one; if both are open, it asks), menu group of that app, icon, fields, types (including file fields with kinds, size and number), choices, relations to existing tables, computed fields with a formula (within the same record, e.g. `round(quantity * price, 2)`), field rules (minimum/maximum, length, e-mail, URL) and labels in all four languages. For existing tables as a conversation (questions and notes appear in the history, a further request refines the proposal, **Apply** on the proposal carries it out; a proposal not yet applied can still be applied after reloading): new fields – also computed ones with conditions and totals across child tables, e.g. "number of lines above 2 pieces" = `sum(lines.quantity > 2)`, and with result *Date* or *Date and time*, e.g. "Due on" = `add_days(invoice_date, 30)`, "First lesson" = `min(lessons.date)` or "Course length in days" = `days_between(start, end) + 1` (shown as "Computed, Date" in the preview; it does not propose `today()` and `now()` for computed fields, "overdue" belongs in a report); every formula is checked like by hand before it is proposed, including whether it fits the result type –, a different icon on request, labels, required/unique/searchable/sortable, further choices, display fields of relations, setting or removing field rules and new table rules (e.g. “delivery date not before order date”). A rule on the same two fields replaces the existing one; contradictory or unfulfillable rules are not proposed – the assistant explains why. Changing types, renaming, deleting, changing or removing existing rules and own rule messages stay manual. The assistant proposes **field descriptions** for new fields where the label does not speak for itself, and adds or changes them for existing fields on request ("Describe the fields") – in the language you write in; the other languages show this text until you add them by hand |
 | **Document templates** | Create or edit a document template, **Assistant** button (“Describe the template”) | AI assistant: Documents (app permission) | Write or, on request, change recipient, content (HTML with placeholders), file name and, if wanted, the e-mail, when creating also the name; uses only fields of the base table, its relations and child tables and never calculates itself (totals come from computed fields); asks questions. Never the letterhead (see [chapter 16](#16-documents)) |
 | **Design app** | Page **Design app** (Apps › "Design a new app" or row action "Design") | AI assistant: App designer (new app) or AI assistant: design the app (app permission) | Drafts the data model of a new app table by table or extends an existing one with tables and fields, using the app's business concept; checks after each step; the person creates the app or applies the additions. In the further steps reports, menus, new roles (without members) and inactive document templates with content from the template assistant; in the step Test data invented records for empty tables. Sees no records ([chapter 15](#15-apps-business-applications)) |
-| **Runs** | Create run, new personal run and edit run, **Assistant** button | AI assistant: Runs (app permission) | Builds or changes the whole run in the editor step by step (selection, steps per hit, decisions, preview, parameters), checks it after each step and makes a trial run without effect; the person applies it to the form and saves it there. Sees no counts and no values ([chapter 17](#assistant-for-runs)) |
+| **Runs** | Create run, new personal run and edit run, **Assistant** button | AI assistant: Automation (app permission) | Builds or changes the whole run in the editor step by step (selection, steps per hit, decisions, preview, parameters), checks it after each step and makes a trial run without effect; the person applies it to the form and saves it there. Sees no counts and no values ([chapter 17](#assistant-for-runs)) |
+| **Rules** | Create rule and edit rule, **Assistant** button | AI assistant: Automation (app permission) | Builds or changes a rule from words (trigger, condition, timing, actions), checks it after each step and explains it on request; the person applies it to the form, saves and approves it. Sees no records ([chapter 18](#assistant-for-rules)) |
 | **Help** | **?** button in the header; **Documentation** › tab **AI assistant** | AI assistant: Help | Answers questions about using SAFT from the manuals the person may see, with references to the sections; proposes nothing and changes nothing |
 | **Assistant · Data** | **?** button in the header, tab **Assistant · Data** | AI assistant: work with data (app permission) | Answers questions about the data of the current app from the data model and the menu, checks conditions and formulas, counts records and determines figures, shows numbers as cards with a link into the filtered data view, gives guides with links to pages; proposes runs that change something only after the person approves them ([chapter 17](#assistant-runs)); only the person sees records (section *Assistant · Data* below) |
 
@@ -1462,7 +1463,7 @@ conversations and assistant sessions”.
 
    | Setting | Meaning |
    |---|---|
-   | **Switch on the AI assistant** | Main switch for the report, table, document template and run assistants, "Design app" and the data assistant |
+   | **Switch on the AI assistant** | Main switch for the report, table, document template, run and rule assistants, "Design app" and the data assistant |
    | **Provider, model** | Anthropic, Amazon Bedrock or Google Vertex AI; model ID, e.g. `claude-opus-5-5` (with Bedrock prefixed `anthropic.`). Empty = value from `.env` |
    | **Thinking depth** | Low, medium (default), high – higher is more thorough but slower and more expensive |
    | **API key** | Stored encrypted and never shown again; leave empty to keep it, "Delete the stored key" removes it. The activity log shows it masked |
@@ -1480,8 +1481,8 @@ conversations and assistant sessions”.
    (per app) to the desired roles.
    For the help assistant: *AI assistant: Help*. For the data assistant: *AI assistant: work with data* through a role of
    the app (or a profile for all apps).
-   For the assistant for runs: *AI assistant: Runs* (per app), in addition to *Processes: manage* or *Processes: own
-   automations*.
+   For the assistants for runs and rules: *AI assistant: Automation* (per app), in addition to *Processes: manage* or
+   *Processes: own automations*.
    For "Design app": *AI assistant: design the app* (per app, plus creating tables); for a new app *AI assistant: App
    designer* through a profile.
 5. **Limit per person** (optional): under **Users** in the field **AI requests per day** – empty = default, 0 = blocked.
@@ -1503,6 +1504,9 @@ conversations and assistant sessions”.
   records), the app's business concept (if there is one), the tables and fields the person may see (values of select fields only with the setting above), and check
   results and error codes of the trial run. No records and no counts: SAFT shows the figures below the answer only to
   the person.
+- **Assistant for rules:** the request, the last rounds of the conversation, the rule in the editor (definition without
+  records), the app's business concept (if there is one), the tables and fields the person may see, and the check
+  results. No records and no counts.
 - **Help assistant:** the question, the last six messages of the conversation, title and address of the page the
   person is on, and the manuals they see in the online help (user guide, frequently asked questions, with an
   administration permission the administrator guide), their **own roles and permissions** (so the assistant can say
@@ -2609,7 +2613,7 @@ tab **“Assistant runs”**.
 
 ### Assistant for runs
 
-With the app permission **AI assistant: Runs** the **Assistant** button on the pages of a run (create, create personal,
+With the app permission **AI assistant: Automation** the **Assistant** button on the pages of a run (create, create personal,
 edit) opens a panel next to the form
 ([user guide 4.16](USER_GUIDE.md#416-building-and-changing-runs-with-the-assistant)). The person also needs the
 permission of the page – **Processes: manage** for runs for everyone, **Processes: own automations** for personal runs –
@@ -2629,7 +2633,8 @@ run; others do not see the button there.
   version of a run for everyone needs approval like any other ([Versions and approval](#versions-and-approval)).
 - **Conversation:** one session in the design mode per person and run, in the app of the run; each round runs as the
   work “Assistant answers”. It appears in no session list and is cleaned up with the help conversations.
-- **Model:** own entry “Runs” under **Model per assistant** ([Setup](#setup)).
+- **Model:** entry “Automation” under **Model per assistant** ([Setup](#setup)), shared with the
+  [assistant for rules](#assistant-for-rules).
 
 ### Requests for everyone
 
@@ -2687,7 +2692,9 @@ rule; it has no instance and no start permission.
 
 There are rules **before saving**: they refuse saving or deleting with a message (`reject`) or set fields of the
 record itself (`set`). Rules **after saving** create records in other tables, change the master record or child
-records and notify ([Rules after saving](#rules-after-saving)). Rules are created and changed in the ["When … and … then" form](#when--and--then-form) or directly in the JSON.
+records and notify ([Rules after saving](#rules-after-saving)). Rules are created and changed in the ["When … and … then" form](#when--and--then-form), directly in the JSON or with
+the [assistant](#assistant-for-rules). Form and JSON are collapsed on the page of a rule; a click on the heading opens
+them.
 
 **Menu:** **Automation › Rules**, visible to everyone with *Processes: manage* in an app. The list shows per app name
 and key, table, order, active and the versions. Rules are not listed among the runs.
@@ -2753,7 +2760,8 @@ form rewrites the JSON, and a change in the JSON refills the form. What is saved
 Which actions exist depends on the timing; the hints below "Timing" and below the action name the others. If you
 change the timing while actions exist, SAFT asks first and removes them. The form fills in the **effect** itself. If
 the JSON contains something the form cannot show (such as an unknown key), the form is locked and the rule can only
-be edited in the JSON.
+be edited in the JSON. There is no condition of its own per action: all actions run when trigger and condition apply;
+a different condition needs a second rule. The check rejects a key such as `when` on an action.
 
 ### Conditions and values
 
@@ -2929,6 +2937,32 @@ By default SAFT records only rejections and errors. The switch **"Detailed log"*
 run and every condition that was not met – handy while setting up, but many entries during a large import. The system
 task **"Prune rule log"** deletes entries older than 30 days every day at 03:35 ([Scheduled tasks](#12-scheduled-tasks)).
 
+### Assistant for rules
+
+With the app permission **AI assistant: Automation** the **Assistant** button on **"Create"** and **"Edit"** of a rule
+opens a window next to the form, as for [runs](#assistant-for-runs). The person also needs *Processes: manage* in the
+app, the main switch and a configured provider ([chapter 13](#13-ai-functions)). Describe the rule in your own words,
+e.g. "A project may only be set to a completed status when an end date is entered", or what should change in it.
+
+- **Draft:** The assistant works on the rule as it is in the editor (also after changes in the form or the JSON). It
+  sets table, events, fields, condition and timing and changes actions by their id; the others stay. After each step
+  SAFT checks as on the page; it fixes an error once, and if one remains it names it.
+- **One rule per page:** If part of the request needs a different condition (such as "priority high for must do" next
+  to "completed only with end date"), the assistant builds only the one rule and describes the second; you create it
+  with **"Create"** in the list, where the assistant can build it as well.
+- **Below the answer:** **"Check"** (no errors or how many), warnings and the **summary** in sentences, without AI. The
+  assistant makes no trial run; you start it after saving with **"Trial run"** on a record of your choice
+  ([Trial run](#trial-run)).
+- **Apply:** **"Apply"** puts the rule into the JSON, with the effect SAFT derives; the "When … and … then" form
+  follows from it. When creating, the assistant fills the empty fields name, description and key. **"Undo"** restores
+  the state before applying. Saving is done with **"Create"** or **"Save"**; the new version takes effect only with the
+  [approval](#approval-and-order). The AI never saves or approves.
+- **Explain:** On request ("Explain the rule to me") the assistant explains the rule in more detail and changes
+  nothing. The summary below the editor stays without AI.
+- **Data level 0:** The model sees tables, fields, formulas, the rule and check errors, no records and no counts. The
+  conversation is a session per person and rule; when creating, it passes to the new rule with "Create".
+- **Model:** entry "Automation" under **Model per assistant** ([Setup](#setup)), shared with runs.
+
 
 ## Appendix A – Permissions at a glance
 
@@ -2967,7 +3001,7 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Documents: generate | create and download documents from templates (app permission, plus read permission on the table; storing in a file field also needs the edit permission, removing created documents the delete permission) |
 | Processes: manage | create, change, approve and delete an app's runs and rules, start runs and control all their instances (app permission, see [chapter 17](#17-runs-automation) and [chapter 18](#18-rules-automation)) |
 | Processes: own automations | create, start, schedule and undo personal runs in the app; they run with one's own permissions (app permission, see [chapter 17](#17-runs-automation)) |
-| AI assistant: Runs | assistant on the pages of a run (app permission, in addition to *Processes: manage* or *Processes: own automations*; see [Assistant for runs](#assistant-for-runs)) |
+| AI assistant: Automation | assistant on the pages of a run and of a rule (app permission, in addition to *Processes: manage* or *Processes: own automations*; see [Assistant for runs](#assistant-for-runs) and [Assistant for rules](#assistant-for-rules)) |
 | Start run: <name> | start this run and control one's own instances (app permission, created with the run) |
 | Menus: view / create / edit / delete | maintain the menu tree (groups, entries, order, permissions of entries) |
 | Apps: view | open the “Apps” page and the data model per app |

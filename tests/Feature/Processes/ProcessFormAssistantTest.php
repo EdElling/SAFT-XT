@@ -71,7 +71,7 @@ class ProcessFormAssistantTest extends ProcessTestCase
             ->assertSet('assistantPrompt', '');
         $session = $this->finishTurn($page);
 
-        // Modus Gestalten mit dem Kontext der Seite, Modell „Läufe“, Werkzeuge ohne Zahlen und ohne Vorschlag.
+        // Modus Gestalten mit dem Kontext der Seite, Modell „Automatisierung“, Werkzeuge ohne Zahlen und ohne Vorschlag.
         $this->assertSame(['design', 'processes', false], [$session->mode, $session->context['assistant'], $session->context['personal']]);
         $this->assertSame(AiPurpose::Processes, $this->fake->purposes[0]);
         $tools = $this->fake->toolNames(0);

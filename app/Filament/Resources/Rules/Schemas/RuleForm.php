@@ -39,6 +39,10 @@ class RuleForm
     public static function configure(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
+            // Assistent als Andockfenster (B-258; Zustand in der Seite, AssistsRule). Fest positioniert.
+            View::make('filament.assistant.dock')
+                ->visible(static fn (mixed $livewire): bool => is_object($livewire) && method_exists($livewire, 'assistantView'))
+                ->viewData(static fn (mixed $livewire): array => ['assistant' => $livewire->assistantView()]),
             Section::make(__('processes.ui.sections.definition'))->columns(2)->schema([
                 AppSelect::make(permission: ProcessPermissions::MANAGE)
                     ->disabledOn('edit')->dehydrated(fn (string $operation): bool => $operation === 'create'),
@@ -71,7 +75,10 @@ class RuleForm
                     ->default(false),
             ]),
             RuleWhenThenForm::section(),
+            // Eingeklappt, auch beim Anlegen (B-258): Formular, Assistent, Prüfung und Zusammenfassung stehen vorn.
             Section::make(__('processes.ui.sections.json'))
+                ->collapsible()
+                ->collapsed()
                 ->extraAttributes(['data-rule-json-section' => true])
                 ->schema([
                     Text::make(static fn (?ProcessDefinition $record): string => ProcessDefinitionForm::versionsText($record))->color('gray'),

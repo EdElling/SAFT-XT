@@ -157,9 +157,9 @@ final class RuleDocumentForm
         }
 
         $step = match (true) {
-            $phase === RuleFormat::BEFORE && $kind === RuleFormat::SET => self::only($block, ['id', 'block', 'values']) && self::values($block['values'] ?? [])
+            $phase === RuleFormat::BEFORE && $kind === RuleFormat::SET => self::only($block, RuleFormat::SET_KEYS) && self::values($block['values'] ?? [])
                 ? ['type' => self::SET, 'values' => self::valueRows($block['values'] ?? [])] : null,
-            $phase === RuleFormat::BEFORE && $kind === RuleFormat::REJECT => self::only($block, ['id', 'block', 'message']) && self::translatable($block['message'] ?? '')
+            $phase === RuleFormat::BEFORE && $kind === RuleFormat::REJECT => self::only($block, RuleFormat::REJECT_KEYS) && self::translatable($block['message'] ?? '')
                 ? ['type' => self::REJECT, 'message' => self::localized($block['message'] ?? '')] : null,
             $phase === RuleFormat::AFTER && $kind === RuleFormat::COMMAND => self::command($block),
             default => null,

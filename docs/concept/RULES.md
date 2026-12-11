@@ -1,6 +1,6 @@
 # Konzept: Regeln (Ereignisregeln über mehrere Tabellen) in SAFT XT
 
-Stand: 11.12.2026 (B-142 P2.3 umgesetzt: Formular „Wenn … und … dann“, letzte Ausführungen, Protokoll ausführlich, Import-Schalter, Pflichtfelder nach den Regeln, ARCHITECTURE Nr. 80, EdElling/SAFT-XT-planung#239; Hinweise in §4.1, §5, §7.5, §7.6, §10.1) · 11.12.2026 (B-142 P2.2 umgesetzt: Regeln nachher mit Befehlen, Ketten, Regelgraph, Probelauf, ARCHITECTURE Nr. 79, EdElling/SAFT-XT-planung#237; Hinweise in §4.2, §6, §7, §10.1) · 11.12.2026 (B-142 P2.1 umgesetzt: Regeln vorher mit `reject` und `set`, ARCHITECTURE Nr. 78, EdElling/SAFT-XT-planung#235; Hinweise in §4, §5, §7) · 04.12.2026 (Teil von [PROCESSES.md](PROCESSES.md), #146; nach dem Review vom selben Tag Beispiel in §9 im Format von PROCESSES.md §6, persönliche Benachrichtigung, Nr. 51) · erster Vorschlag 27.11.2026, §5 nachgeführt 01.12.2026 (B-184) und 03.12.2026 (B-166 E1) · Status: **Teil des Konzepts Prozesse und Befehle**; Läufe (§8), Etappen (§12) und offene Fragen (§13) sind nach PROCESSES.md umgezogen · Backlog: B-142 (EdElling/SAFT-XT-planung#27, ersetzt B-025)
+Stand: 11.12.2026 (#236 B-258 umgesetzt: Assistent auf der Seite einer Regel, ARCHITECTURE Nr. 81, EdElling/SAFT-XT-planung#236; §10.2) · 11.12.2026 (B-142 P2.3 umgesetzt: Formular „Wenn … und … dann“, letzte Ausführungen, Protokoll ausführlich, Import-Schalter, Pflichtfelder nach den Regeln, ARCHITECTURE Nr. 80, EdElling/SAFT-XT-planung#239; Hinweise in §4.1, §5, §7.5, §7.6, §10.1) · 11.12.2026 (B-142 P2.2 umgesetzt: Regeln nachher mit Befehlen, Ketten, Regelgraph, Probelauf, ARCHITECTURE Nr. 79, EdElling/SAFT-XT-planung#237; Hinweise in §4.2, §6, §7, §10.1) · 11.12.2026 (B-142 P2.1 umgesetzt: Regeln vorher mit `reject` und `set`, ARCHITECTURE Nr. 78, EdElling/SAFT-XT-planung#235; Hinweise in §4, §5, §7) · 04.12.2026 (Teil von [PROCESSES.md](PROCESSES.md), #146; nach dem Review vom selben Tag Beispiel in §9 im Format von PROCESSES.md §6, persönliche Benachrichtigung, Nr. 51) · erster Vorschlag 27.11.2026, §5 nachgeführt 01.12.2026 (B-184) und 03.12.2026 (B-166 E1) · Status: **Teil des Konzepts Prozesse und Befehle**; Läufe (§8), Etappen (§12) und offene Fragen (§13) sind nach PROCESSES.md umgezogen · Backlog: B-142 (EdElling/SAFT-XT-planung#27, ersetzt B-025)
 
 > **Nachgeführt 04.12.2026 (#146):** Aus der Regel-Engine ist eine Prozess-Engine mit Befehlskatalog geworden
 > ([PROCESSES.md](PROCESSES.md)). Eine Regel ist darin eine Definition der Art `rule`: sofort beim Speichern, ohne
@@ -415,6 +415,15 @@ als Antrag, dazu die persönliche Benachrichtigung (§4.1).
   Ad-hoc-Prozessen beschreibt PROCESSES.md §11.
 - **Regel erklären:** Die Zusammenfassung in Worten ergibt sich ohne KI aus der Definition. Die KI kann auf Wunsch
   ausführlicher erklären.
+- **Umgesetzt mit #236 B-258 (11.12.2026, ARCHITECTURE Nr. 81):** Knopf **Assistent** auf „Regel erstellen“ und
+  „Regel bearbeiten“ im Andockfenster, wie bei den Läufen. Der Assistent setzt Auslöser und Phase (`rule_trigger`) und
+  Blöcke über ihre Kennung (`rule_step`), jedes Werkzeug gibt das Prüfergebnis des `RuleValidator` zurück, ein Fehler
+  geht einmal zur Korrektur zurück. Stufe 0, kein Probelauf (der braucht einen Datensatz). **Übernehmen** schreibt die
+  Regel ins JSON mit abgeleiteter Wirkung, das Formular „Wenn … dann“ folgt; beim Anlegen setzt es leere Felder Name,
+  Beschreibung und Schlüssel. Die Person speichert, wirksam wird die Regel erst nach der Freigabe. Eine Seite hält eine
+  Regel: Braucht ein Teil eine andere Bedingung, beschreibt der Assistent die zweite Regel und verweist auf
+  „Erstellen“. Auf Wunsch erklärt er die Regel, ohne sie zu ändern. Recht *KI-Assistent: Automatisierung*
+  (`processes.assistant`, für Läufe und Regeln). Eine Bedingung je Block gibt es nicht; der Prüfer lehnt sie ab.
 - **Später:** Der App-Designer schlägt beim Entwurf einer App Regeln vor (wie Auswertungen und Dokumentvorlagen, B-139).
   Der Tabellen-Assistent erkennt, wenn ein Wunsch eine Regel statt einer Feldregel braucht (B-110). Stufe 4 von B-051
   („Automatisieren“) erzeugt Regeln.

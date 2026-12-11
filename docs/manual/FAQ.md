@@ -614,7 +614,7 @@ JSON of the personal run. See [User guide 4.15](USER_GUIDE.md#415-saving-runs-an
 ### The “Assistant” button is missing on the page of a run.
 
 SAFT shows the button on “Create run”, “New personal run” and “Edit run” when AI is configured and switched on and you
-have the permission **“AI assistant: Runs”** in the app, plus the permission of the page (“Processes: manage” or
+have the permission **“AI assistant: Automation”** in the app, plus the permission of the page (“Processes: manage” or
 “Processes: own automations”). When creating, the chosen app counts. You cannot change a personal run of another
 person, so the button is missing there as well (see
 [user guide 4.16](USER_GUIDE.md#416-building-and-changing-runs-with-the-assistant)).
@@ -669,6 +669,15 @@ save again.
 On the rule's page under **"Recent runs"**, visible to everyone who may edit the rule. By default only rejections and
 errors are listed; with **"Detailed log"** also every run and every condition that was not met. The system task
 "Prune rule log" deletes entries older than 30 days (see [Administrator guide, chapter 18](ADMIN_GUIDE.md#recent-runs)).
+
+### Can the assistant build a rule for me?
+
+Yes. On **"Create"** and **"Edit"** of a rule the **"Assistant"** button opens a window when AI is set up and switched
+on and you have **"AI assistant: Automation"** and **"Processes: manage"** in the app. Describe the rule in your own
+words; **"Apply"** puts it into the form, saving is done with "Create" or "Save", and it takes effect only after
+approval. On request the assistant explains a rule without changing it. If part of your request needs a different
+condition, it builds only one rule and describes the second, which you create with "Create" (see [Administrator
+guide, chapter 18](ADMIN_GUIDE.md#assistant-for-rules)).
 
 ## Backup and restore
 

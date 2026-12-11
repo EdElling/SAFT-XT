@@ -84,6 +84,22 @@ return [
         'circle' => 'La règle « :rule » a déjà été exécutée pour cet enregistrement et est ignorée',
     ],
     'ui' => [
+        'form_assistant' => [
+            'title' => 'Assistant pour les règles',
+            'intro_create' => 'Décrivez ce que la règle doit faire : sur quelle table, quand et ce qui doit se passer ensuite. L’assistant construit la règle ; « Appliquer » la place dans le formulaire, « Créer » l’enregistre. Il peut aussi expliquer la règle.',
+            'intro_edit' => 'Décrivez ce qui doit changer dans la règle, ou demandez une explication. L’assistant travaille sur la règle telle qu’elle figure dans le formulaire ; « Appliquer » place la modification dans le formulaire, « Enregistrer » l’enregistre.',
+            'placeholder' => 'p. ex. Lorsqu’un cours est complet, aucune autre inscription ne doit être possible',
+            'placeholder_followup' => 'Que faut-il encore changer ?',
+            'privacy' => 'Votre description, la règle du formulaire et les noms des tables et champs que vous pouvez voir sont transmis à :provider – aucun enregistrement ni aucun nombre.',
+            'working' => 'L’assistant travaille sur la règle …',
+            'app_missing' => 'Choisissez d’abord l’application de la règle.',
+            'applied' => 'Appliqué : la règle figure dans le formulaire. Vérifiez-la et enregistrez ; elle prend effet après l’approbation.',
+            'lines' => [
+                'valid' => 'Vérification : aucune erreur',
+                'errors' => '{1} Vérification : 1 erreur, visible sous « Vérification » après l’application|[2,*] Vérification : :count erreurs, visibles sous « Vérification » après l’application',
+                'warnings' => '{1} 1 avertissement|[2,*] :count avertissements',
+            ],
+        ],
         'model' => 'Règle',
         'plural' => 'Règles',
         'description' => 'Les règles vérifient et complètent les enregistrements lors de l’enregistrement, puis créent des enregistrements de suivi, modifient des enregistrements liés ou envoient des notifications, pour chaque personne et chaque voie (formulaire, import, traitements, plugins). Une règle ne s’applique qu’après approbation.',

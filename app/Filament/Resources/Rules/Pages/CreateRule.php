@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Rules\Pages;
 use App\Apps\AppPermissions;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
+use App\Filament\Resources\Rules\Concerns\AssistsRule;
 use App\Filament\Resources\Rules\Concerns\SyncsRuleDocument;
 use App\Filament\Resources\Rules\RuleResource;
 use App\Filament\Resources\Rules\Schemas\RuleForm;
@@ -21,14 +22,37 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Regel anlegen: Definition und Version 1 in einer Transaktion, inaktiv bis zur Freigabe. Die App prüft der Server
- * gegen *Prozesse: verwalten* (Nr. 60), nicht nur die Auswahl im Formular.
+ * gegen *Prozesse: verwalten* (Nr. 60), nicht nur die Auswahl im Formular. Knopf „Assistent“ mit Andockfenster (B-258);
+ * das Gespräch geht beim Anlegen auf die neue Regel über.
  */
 class CreateRule extends CreateRecord
 {
+    use AssistsRule;
     use LimitsFormWidth;
     use SyncsRuleDocument;
 
     protected static string $resource = RuleResource::class;
+
+    public function mount(): void
+    {
+        parent::mount();
+        $this->loadAssistant();
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [$this->assistantToggleAction()];
+    }
+
+    protected function ruleRecord(): ?ProcessDefinition
+    {
+        return null;
+    }
+
+    protected function afterCreate(): void
+    {
+        $this->attachAssistantSession((int) $this->getRecord()->getKey());
+    }
 
     protected function authorizeAccess(): void
     {

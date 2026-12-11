@@ -52,6 +52,8 @@ final class RuleValidatorTest extends RuleTestCase
             'Rolle unbekannt' => [['trigger' => ['on' => 'record', 'table' => 'anmeldungen', 'events' => ['created'], 'when' => "has_role('Niemand') = 1"]], 'trigger.when processes.invalid_condition'],
             'Block unbekannt' => [['steps' => [['id' => 'x', 'block' => 'notify']]], 'steps[0].block rules.block'],
             'ohne Meldung' => [['steps' => [['id' => 'x', 'block' => 'reject']]], 'steps[0].message rules.message'],
+            'Bedingung je Block' => [['steps' => [['id' => 'x', 'block' => 'reject', 'message' => 'nein', 'when' => 'betrag > 0']]], 'steps[0].when processes.unknown_key'],
+            'Angabe beim Setzen' => [['steps' => [['id' => 'x', 'block' => 'set', 'values' => ['bemerkung' => "'x'"], 'where' => 'betrag > 0']]], 'steps[0].where processes.unknown_key'],
             'berechnetes Feld setzen' => [['trigger' => ['on' => 'record', 'table' => 'kurse', 'events' => ['created']], 'steps' => [['id' => 'x', 'block' => 'set', 'values' => ['belegt' => '1']]]], 'steps[0].values.belegt processes.field_not_writable'],
             'Setzen beim Löschen' => [['trigger' => ['on' => 'record', 'table' => 'anmeldungen', 'events' => ['deleted']], 'steps' => [['id' => 'x', 'block' => 'set', 'values' => ['bemerkung' => "'x'"]]]], 'steps[0] rules.set_deleted'],
             'doppelte id' => [['steps' => [...$reject, ...$reject]], 'steps[1].id processes.block_id_duplicate'],

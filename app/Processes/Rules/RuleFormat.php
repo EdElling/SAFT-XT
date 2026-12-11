@@ -59,6 +59,11 @@ final class RuleFormat
     /** Befehle der Phase nachher (P2.2); `record.delete`, Mengen über Abfragen und Dokumente bewusst nicht (RULES.md §6). */
     public const array COMMANDS = [self::CREATE, self::UPDATE, self::NOTIFY];
 
+    /** Schlüssel der Blöcke vorher; eine eigene Bedingung je Block gibt es nicht (B-258: sonst wirkte sie unbemerkt nicht). */
+    public const array REJECT_KEYS = ['id', 'block', 'message'];
+
+    public const array SET_KEYS = ['id', 'block', 'values'];
+
     public const array CREATE_KEYS = ['id', 'block', 'command', 'table', 'values', 'unless_linked'];
 
     public const array UPDATE_KEYS = ['id', 'block', 'command', 'table', 'record', 'children', 'via', 'where', 'values'];

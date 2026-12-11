@@ -654,7 +654,7 @@ personnel. Voir [manuel d’utilisation 4.15](USER_GUIDE.fr.md#415-enregistrer-d
 ### Le bouton « Assistant » manque sur la page d’un traitement.
 
 SAFT affiche le bouton sur « Créer un traitement », « Nouveau traitement personnel » et « Modifier le traitement »
-lorsque l’IA est configurée et activée et que vous avez dans l’app le droit **« Assistant IA : Traitements »**, plus le
+lorsque l’IA est configurée et activée et que vous avez dans l’app le droit **« Assistant IA : Automatisation »**, plus le
 droit de la page (« Processus: gérer » ou « Processus: automatisations personnelles »). À la création, c’est l’app
 choisie qui compte. Vous ne pouvez pas modifier le traitement personnel d’une autre personne ; le bouton y manque donc
 aussi (voir [manuel d’utilisation 4.16](USER_GUIDE.fr.md#416-construire-et-modifier-des-traitements-avec-lassistant)).
@@ -714,6 +714,15 @@ Sur la page de la règle, sous **« Dernières exécutions »**, visible pour to
 défaut, seuls les refus et les erreurs y figurent ; avec **« Journal détaillé »**, aussi chaque exécution et chaque
 condition non remplie. La tâche système « Réduire le journal des règles » supprime les entrées de plus de 30 jours
 (voir [Manuel d’administration, chapitre 18](ADMIN_GUIDE.fr.md#dernières-exécutions)).
+
+### L’assistant peut-il me construire une règle ?
+
+Oui. Sur **« Créer »** et **« Modifier »** d’une règle, le bouton **« Assistant »** ouvre un panneau lorsque l’IA est
+configurée et activée et que vous avez dans l’app **« Assistant IA : Automatisation »** et **« Processus: gérer »**.
+Décrivez la règle avec vos mots ; **« Appliquer »** la place dans le formulaire, l’enregistrement se fait avec « Créer »
+ou « Enregistrer », et elle ne prend effet qu’après l’approbation. Sur demande, l’assistant explique une règle sans la
+modifier. Si une partie de votre demande exige une autre condition, il ne construit qu’une règle et décrit la
+deuxième, que vous créez avec « Créer » (voir [Manuel d’administration, chapitre 18](ADMIN_GUIDE.fr.md#assistant-pour-les-règles)).
 
 ## Sauvegarde et restauration
 

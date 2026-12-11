@@ -107,7 +107,7 @@ Notes:
   `request_note`, `requested_at`, `request_reply`, `request_decided_by`, `request_decided_at` and
   `request_result_id`. Foreign keys are set to empty on delete. There are no new `.env` variables.
 - **Assistant for runs (from 0.17):** Migration 137 creates the permission `processes.assistant` (**AI assistant:
-  Runs**, granted per app in the roles). Each question is a job “Assistant answers” as in the data assistant; model and
+  Runs**, since 0.18 **AI assistant: Automation**, granted per app in the roles). Each question is a job “Assistant answers” as in the data assistant; model and
   usage run under the purpose “Runs”. There are no new `.env` variables.
 - **Design app (from 0.17):** Migration 138 creates `app_concepts` (business concept per app in versions), migration
   139 the permission `assistant.design` (**AI assistant: design the app**, per app; every app role with *AI
@@ -126,6 +126,9 @@ Notes:
   `rule_chain_max_depth`, no `.env` variable). Migration 146 adds `log_verbose` ("Detailed log") to
   `process_definitions`, migration 147 the system task *Prune rule log* (see below). See
   [Administrator guide, chapter 18](ADMIN_GUIDE.md#18-rules-automation).
+- **Assistant for rules (from 0.18):** no migration. It uses the permission `processes.assistant`, now called **AI
+  assistant: Automation** (runs and rules), and the purpose “Automation” (previously “Runs”) for model and usage; each
+  question is a job “Assistant answers”. There are no new `.env` variables.
 - **Documents (PDF):** SAFT generates PDFs with the library tc-lib-pdf (pure PHP, no external programs). For logos
   as PNG or GIF, PHP needs the extension `gd`. Letterheads, logos and house fonts are stored under
   `storage/app/private/documents` and are included in the ZIP of `db:backup`. SAFT stores converted fonts and reduced logos under `storage/framework/cache/pdf-fonts` and `pdf-logos`; they

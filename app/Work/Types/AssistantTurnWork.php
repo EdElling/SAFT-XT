@@ -12,6 +12,7 @@ use App\Ai\Agent\AppModelProfile;
 use App\Ai\Agent\DataProfile;
 use App\Ai\Agent\LoopStep;
 use App\Ai\Agent\ProcessFormProfile;
+use App\Ai\Agent\RuleFormProfile;
 use App\Ai\AiUsage;
 use App\Ai\Design\DesignSteps;
 use App\Exceptions\BusinessRuleException;
@@ -37,7 +38,7 @@ final readonly class AssistantTurnWork implements LongSteps, WorkType
 {
     public const string KEY = 'assistant_turn';
 
-    public function __construct(private AgentLoop $loop, private DataProfile $profile, private ProcessFormProfile $processForm, private AppModelProfile $appModel) {}
+    public function __construct(private AgentLoop $loop, private DataProfile $profile, private ProcessFormProfile $processForm, private RuleFormProfile $ruleForm, private AppModelProfile $appModel) {}
 
     public function key(): string
     {
@@ -96,6 +97,7 @@ final readonly class AssistantTurnWork implements LongSteps, WorkType
     {
         return match (true) {
             $context->isProcessForm() => $this->processForm,
+            $context->isRuleForm() => $this->ruleForm,
             $context->isAppModel() => $this->appModel,
             $context->designStep() !== null => app(DesignSteps::PROFILES[$context->designStep()] ?? throw new BusinessRuleException(__('assistant.errors.not_available'))),
             default => $this->profile,

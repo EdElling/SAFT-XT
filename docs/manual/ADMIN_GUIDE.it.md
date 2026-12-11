@@ -1528,7 +1528,8 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
 | **Tabelle** | Designer di tabelle, pulsante **Assistente**: «Descrivere la tabella» alla creazione, «Adattare con l’IA» per le tabelle esistenti | Assistente IA: Designer di tabelle | nuova tabella con app (indicata nel testo, altrimenti quella scelta; se mancano entrambe, chiede), gruppo di menu di quell’app, icona, campi, tipi (anche campi file con tipi, dimensione e numero), opzioni di selezione, collegamenti a tabelle esistenti, campi calcolati con formula (nello stesso record, ad es. `round(quantita * prezzo, 2)`), regole di campo (minimo/massimo, lunghezza, e-mail, URL) ed etichette in tutte e quattro le lingue. Per le tabelle esistenti come conversazione (domande e indicazioni compaiono nella cronologia, un’altra richiesta affina la proposta, **Applica** sulla proposta la esegue; una proposta non ancora applicata resta applicabile anche dopo aver ricaricato): nuovi campi – anche calcolati con condizioni e somme sulle tabelle figlie, ad es. «numero di righe oltre 2 pezzi» = `sum(righe.quantita > 2)`, e con risultato *Data* o *Data e ora*, ad es. «Scadenza» = `add_days(data_fattura, 30)`, «Prima lezione» = `min(lezioni.data)` o «Durata del corso in giorni» = `days_between(inizio, fine) + 1` (nell’anteprima «Calcolato, Data»; non propone `today()` né `now()` per i campi calcolati, «scaduto» va in un’analisi); ogni formula viene verificata prima della proposta come a mano, anche se corrisponde al tipo di risultato –, su richiesta un’altra icona, etichette, obbligatorio/univoco/ricercabile/ordinabile, altre opzioni di selezione, campi visualizzati dei collegamenti, impostare o rimuovere regole di campo e nuove regole di tabella (ad es. «data di consegna non prima della data dell’ordine»). Una regola sugli stessi due campi sostituisce quella esistente; regole contraddittorie o mai soddisfacibili non vengono proposte – l’assistente spiega perché. Cambiare tipo, rinominare, eliminare, modificare o rimuovere regole esistenti e i messaggi propri delle regole restano lavoro manuale. L’assistente propone **descrizioni dei campi** per i nuovi campi la cui etichetta non parla da sé e le aggiunge o le modifica su richiesta per i campi esistenti («Descrivi i campi») – nella lingua in cui scrivete; le altre lingue mostrano questo testo finché non le completate a mano |
 | **Modelli di documenti** | Creare o modificare un modello di documento, pulsante **Assistente** («Descrivere il modello») | Assistente IA: Documenti (diritto dell’app) | scrive o, su richiesta, modifica destinatario, contenuto (HTML con segnaposto), nome del file e, se desiderato, l’e-mail, alla creazione anche il nome; usa solo campi della tabella di base, dei suoi collegamenti e delle tabelle figlie e non calcola mai da sé (i totali vengono da campi calcolati); pone domande. Mai la carta intestata (vedi [capitolo 16](#16-documenti)) |
 | **Progettare l’app** | pagina **Progettare l’app** (App › «Progettare una nuova app» o azione di riga «Progettare») | Assistente IA: Progettista di app (nuova app) o Assistente IA: progettare l’app (diritto dell’app) | elabora il modello dati di una nuova app tabella per tabella o completa un’app esistente con tabelle e campi, con il concetto funzionale dell’app; verifica dopo ogni passo; la persona crea l’app o applica le aggiunte. Nei passi successivi report, menu, nuovi ruoli (senza membri) e modelli di documento inattivi con contenuto scritto dall’assistente dei modelli; nel passo Dati di test record inventati per tabelle vuote. Non vede record ([capitolo 15](#15-app-applicazioni-specialistiche)) |
-| **Elaborazioni** | crea elaborazione, nuova elaborazione personale e modifica elaborazione, pulsante **Assistente** | Assistente IA: Elaborazioni (diritto dell’app) | costruisce o modifica l’intera elaborazione nell’editor passo dopo passo (selezione, passi per risultato, decisioni, anteprima, parametri), la verifica dopo ogni passo e fa una prova senza effetto; la persona la applica al modulo e la salva lì. Non vede né conteggi né valori ([capitolo 17](#assistente-per-le-elaborazioni)) |
+| **Elaborazioni** | crea elaborazione, nuova elaborazione personale e modifica elaborazione, pulsante **Assistente** | Assistente IA: Automazione (diritto dell’app) | costruisce o modifica l’intera elaborazione nell’editor passo dopo passo (selezione, passi per risultato, decisioni, anteprima, parametri), la verifica dopo ogni passo e fa una prova senza effetto; la persona la applica al modulo e la salva lì. Non vede né conteggi né valori ([capitolo 17](#assistente-per-le-elaborazioni)) |
+| **Regole** | crea regola e modifica regola, pulsante **Assistente** | Assistente IA: Automazione (diritto dell’app) | costruisce o modifica una regola a partire da parole (attivazione, condizione, momento, azioni), la verifica dopo ogni passo e la spiega su richiesta; la persona la applica al modulo, la salva e la approva. Non vede alcun record ([capitolo 18](#assistente-per-le-regole)) |
 | **Aiuto** | pulsante **?** nell’intestazione; **Documentazione** › scheda **Assistente IA** | Assistente IA: Aiuto | risponde alle domande sull’uso in base ai manuali che la persona può vedere, con rimandi alle sezioni; non propone nulla e non modifica nulla |
 | **Assistente · Dati** | pulsante **?** nell’intestazione, scheda **Assistente · Dati** | Assistente IA: lavorare con i dati (diritto dell’app) | risponde alle domande sui dati dell’app attuale a partire dal modello dei dati e dal menu, verifica condizioni e formule, conta record e determina indicatori, mostra i numeri come schede con un link alla vista dati filtrata, fornisce guide con link alle pagine; propone elaborazioni che modificano qualcosa solo dopo l’approvazione della persona ([capitolo 17](#elaborazioni-dellassistente)); solo la persona vede i record (sezione *Assistente · Dati* sotto) |
 
@@ -1541,7 +1542,7 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
 
    | Impostazione | Significato |
    |---|---|
-   | **Attivare l’assistente IA** | interruttore principale per gli assistenti dei report, delle tabelle, dei modelli di documenti e delle elaborazioni, «Progettare l’app» e l’assistente dati |
+   | **Attivare l’assistente IA** | interruttore principale per gli assistenti dei report, delle tabelle, dei modelli di documenti, delle elaborazioni e delle regole, «Progettare l’app» e l’assistente dati |
    | **Provider, modello** | Anthropic, Amazon Bedrock o Google Vertex AI; ID del modello, ad es. `claude-opus-5-5` (con Bedrock con il prefisso `anthropic.`). Senza inserimento vale il file `.env` |
    | **Profondità di ragionamento** | bassa, media (predefinita), alta – più alta è più accurata, ma più lenta e più cara |
    | **Chiave API** | viene salvata cifrata e non viene mai più mostrata; lasciarla vuota la conserva, «Eliminare la chiave salvata» la rimuove. Nel registro modifiche compare mascherata |
@@ -1560,8 +1561,8 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
    Documenti* (per app) ai ruoli desiderati.
    Per l’assistente di aiuto: *Assistente IA: Aiuto*. Per l’assistente dati: *Assistente IA: lavorare con i dati*
    tramite un ruolo dell’app (o un profilo per tutte le app).
-   Per l’assistente delle elaborazioni: *Assistente IA: Elaborazioni* (per app), oltre a *Processi: gestire* o
-   *Processi: automazioni personali*.
+   Per gli assistenti delle elaborazioni e delle regole: *Assistente IA: Automazione* (per app), oltre a *Processi:
+   gestire* o *Processi: automazioni personali*.
    Per «Progettare l’app»: *Assistente IA: progettare l’app* (per app, oltre alla creazione di tabelle); per una
    nuova app *Assistente IA: Progettista di app* tramite un profilo.
 5. **Limite per persona** (facoltativo): sotto **Utenti** nel campo **Richieste IA al giorno** – vuoto = valore
@@ -1584,6 +1585,9 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
   (definizione senza record), il concetto funzionale dell’app (se presente), le tabelle e i campi che la persona può vedere (valori dei campi di selezione solo con
   l’impostazione sopra), nonché i risultati della verifica e i codici di errore della prova. Né record né conteggi: SAFT
   mostra le cifre sotto la risposta solo alla persona.
+- **Assistente per le regole:** la richiesta, gli ultimi turni della conversazione, la regola nell’editor (definizione
+  senza record), il concetto funzionale dell’app (se presente), le tabelle e i campi che la persona può vedere e i
+  risultati della verifica. Né record né conteggi.
 - **Assistente di aiuto:** la domanda, gli ultimi sei messaggi della conversazione, titolo e indirizzo della pagina in
   cui si trova la persona e i manuali che vede nell’aiuto in linea (guida utente, domande frequenti, con un diritto di
   amministrazione la guida per amministratori), i suoi **ruoli e diritti** (così l’assistente può dire quale diritto
@@ -2736,7 +2740,7 @@ definizione e compare in **Automazione › Elaborazioni** nella scheda **«Elabo
 
 ### Assistente per le elaborazioni
 
-Con il diritto dell’app **Assistente IA: Elaborazioni**, il pulsante **Assistente** sulle pagine di un’elaborazione
+Con il diritto dell’app **Assistente IA: Automazione**, il pulsante **Assistente** sulle pagine di un’elaborazione
 (creare, creare personale, modificare) apre un pannello accanto al modulo
 ([manuale utente 4.16](USER_GUIDE.it.md#416-costruire-e-modificare-elaborazioni-con-lassistente)). La persona ha
 bisogno anche del diritto della pagina – **Processi: gestire** per le elaborazioni per tutti, **Processi: automazioni
@@ -2759,7 +2763,8 @@ pulsante.
 - **Conversazione:** una sessione in modalità progettazione per persona ed elaborazione, nell’app dell’elaborazione;
   ogni turno si svolge come il lavoro «L’assistente risponde». Non compare in nessun elenco di sessioni e viene pulita
   insieme alle conversazioni di aiuto.
-- **Modello:** voce propria «Elaborazioni» sotto **Modello per assistente** ([Configurazione](#configurazione)).
+- **Modello:** voce «Automazione» sotto **Modello per assistente** ([Configurazione](#configurazione)), in comune con
+  l’[assistente per le regole](#assistente-per-le-regole).
 
 ### Richieste per tutti
 
@@ -2821,7 +2826,9 @@ nessuno avvia una regola; non ha istanza né diritto di avvio.
 Esistono regole **prima del salvataggio**: rifiutano il salvataggio o l’eliminazione con un messaggio (`reject`) o
 impostano campi del record stesso (`set`). Le regole **dopo il salvataggio** creano record in altre tabelle, modificano
 il record principale o record figli e notificano ([Regole dopo il salvataggio](#regole-dopo-il-salvataggio)). Le regole si creano e si
-modificano nel [modulo «Se … e … allora»](#modulo-se--e--allora) o direttamente nel JSON.
+modificano nel [modulo «Se … e … allora»](#modulo-se--e--allora), direttamente nel JSON o con
+l’[assistente](#assistente-per-le-regole). Modulo e JSON sono chiusi sulla pagina di una regola; un clic sul titolo li
+apre.
 
 **Menu:** **Automazione › Regole**, visibile a chi ha *Processi: gestire* in un’app. L’elenco mostra per app nome e
 chiave, tabella, ordine, stato attivo e le versioni. Le regole non compaiono nell’elenco delle elaborazioni.
@@ -2889,7 +2896,9 @@ riscrive il JSON, e una modifica nel JSON compila di nuovo il modulo. Viene semp
 Le azioni disponibili dipendono dal momento; le indicazioni sotto «Momento» e sotto l’azione nominano le altre. Se si
 cambia il momento quando ci sono già azioni, SAFT chiede conferma e le rimuove. Il modulo inserisce da sé
 l’**effetto**. Se il JSON contiene qualcosa che il modulo non può mostrare (p. es. una chiave sconosciuta), il modulo è
-bloccato e la regola si modifica solo nel JSON.
+bloccato e la regola si modifica solo nel JSON. Non esiste una condizione propria per azione: tutte le azioni vengono
+eseguite quando attivazione e condizione sono soddisfatte; un’altra condizione richiede una seconda regola. La verifica
+rifiuta una chiave come `when` su un’azione.
 
 ### Condizioni e valori
 
@@ -3069,6 +3078,33 @@ ogni esecuzione e ogni condizione non soddisfatta – utile durante la configura
 importazione. L’attività di sistema **«Ridurre il registro delle regole»** elimina ogni giorno alle 03:35 le voci più
 vecchie di 30 giorni ([Attività pianificate](#12-attività-pianificate)).
 
+### Assistente per le regole
+
+Con il diritto dell’app **Assistente IA: Automazione**, il pulsante **Assistente** su **«Crea»** e **«Modifica»** di una
+regola apre un pannello accanto al modulo, come per le [elaborazioni](#assistente-per-le-elaborazioni). La persona ha
+bisogno anche di *Processi: gestire* nell’app, dell’interruttore principale e di un fornitore configurato
+([capitolo 13](#13-funzioni-ia)). Descriva la regola con parole sue, p. es. «Un progetto può passare a uno stato
+concluso solo se è inserita una data di fine», oppure che cosa deve cambiare.
+
+- **Bozza:** L’assistente lavora sulla regola così come è nell’editor (anche dopo modifiche nel modulo o nel JSON).
+  Imposta tabella, eventi, campi, condizione e momento e modifica le azioni tramite il loro identificativo; le altre
+  restano. Dopo ogni passo SAFT verifica come sulla pagina; corregge un errore una volta e, se ne resta uno, lo nomina.
+- **Una regola per pagina:** Se una parte della richiesta richiede un’altra condizione (p. es. «priorità alta per must
+  do» accanto a «concluso solo con data di fine»), l’assistente costruisce solo questa regola e descrive la seconda;
+  la crea con **«Crea»** nell’elenco, dove l’assistente può costruirla allo stesso modo.
+- **Sotto la risposta:** **«Verifica»** (senza errori o quanti), gli avvisi e il **riepilogo** in frasi, senza IA.
+  L’assistente non fa prove; la avvia dopo il salvataggio con **«Prova»** su un record a scelta ([Prova](#prova)).
+- **Applica:** **«Applica»** inserisce la regola nel JSON, con l’effetto che SAFT deduce; il modulo «Se … e … allora»
+  ne segue. Alla creazione l’assistente compila i campi vuoti nome, descrizione e chiave. **«Annulla»** ripristina lo
+  stato precedente. Si salva con **«Crea»** o **«Salva»**; la nuova versione è efficace solo con
+  l’[approvazione](#approvazione-e-ordine). L’IA non salva e non approva mai.
+- **Spiegare:** Su richiesta («Spiegami la regola») l’assistente spiega la regola più in dettaglio e non cambia nulla.
+  Il riepilogo sotto l’editor resta senza IA.
+- **Livello di dati 0:** Il modello vede tabelle, campi, formule, la regola e gli errori di verifica, né record né
+  conteggi. La conversazione è una sessione per persona e regola; alla creazione passa alla nuova regola con «Crea».
+- **Modello:** voce «Automazione» sotto **Modello per assistente** ([Configurazione](#configurazione)), in comune con le
+  elaborazioni.
+
 
 ## Allegato A – Panoramica dei diritti
 
@@ -3107,7 +3143,7 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Documenti: generare | creare e scaricare documenti da modelli (diritto dell’app, più il diritto di lettura sulla tabella; il deposito in un campo file richiede in più il diritto di modifica, la rimozione di documenti creati il diritto di cancellazione) |
 | Processi: gestire | creare, modificare, approvare ed eliminare le elaborazioni e le regole di un’app, avviare le elaborazioni e gestirne tutte le istanze (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione) e [capitolo 18](#18-regole-automazione)) |
 | Processi: automazioni personali | creare, avviare, pianificare e revocare elaborazioni personali nell’app; si svolgono con i propri diritti (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione)) |
-| Assistente IA: Elaborazioni | assistente sulle pagine di un’elaborazione (diritto dell’app, oltre a *Processi: gestire* o *Processi: automazioni personali*; vedi [Assistente per le elaborazioni](#assistente-per-le-elaborazioni)) |
+| Assistente IA: Automazione | assistente sulle pagine di un’elaborazione e di una regola (diritto dell’app, oltre a *Processi: gestire* o *Processi: automazioni personali*; vedi [Assistente per le elaborazioni](#assistente-per-le-elaborazioni) e [Assistente per le regole](#assistente-per-le-regole)) |
 | Avviare l’elaborazione: <nome> | avviare questa elaborazione e gestire le proprie istanze (diritto dell’app, creato con l’elaborazione) |
 | Menu: visualizzare / creare / modificare / eliminare | curare l’albero dei menu (gruppi, voci, ordine, diritti delle voci) |
 | App: visualizzare | aprire la pagina «App» e il modello di dati per app |

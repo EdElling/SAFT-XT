@@ -1054,7 +1054,7 @@ can be requested for everyone.
 On the pages of a run – **Create**, **New personal run** and **Edit** – the **“Assistant”** button opens a panel to the
 right of the form. There you describe in your own words what the run should do or what should change, e.g. “Raise the
 dunning level by one for all open invoices older than 30 days” or “Notify me of the first reminder too”. You need the
-permission **“AI assistant: Runs”** in the app and the permission for the page (“Processes: manage” for runs for
+permission **“AI assistant: Automation”** in the app and the permission for the page (“Processes: manage” for runs for
 everyone, “Processes: own automations” for personal runs). Unlike the Assistant · Data ([4.14](#414-assistant-runs)),
 nothing runs here: the assistant writes the definition, you apply it to the form and save it there.
 

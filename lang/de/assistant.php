@@ -74,7 +74,7 @@ return [
             'templates' => 'Dokumentvorlagen',
             'app_designer' => 'App-Designer',
             'data' => 'Assistent · Daten',
-            'processes' => 'Läufe',
+            'processes' => 'Automatisierung',
         ],
         'daily_limit' => 'Anfragen pro Person und Tag',
         'daily_limit_help' => 'Standard für alle; einzelne Benutzer können unter Benutzer ein eigenes Limit haben.',

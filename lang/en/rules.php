@@ -84,6 +84,22 @@ return [
         'circle' => 'Rule “:rule” already ran for this record and is skipped',
     ],
     'ui' => [
+        'form_assistant' => [
+            'title' => 'Assistant for rules',
+            'intro_create' => 'Describe what the rule should do: on which table, when, and what should happen then. The assistant builds the rule; “Apply” puts it into the form, and “Create” saves it. It can also explain the rule.',
+            'intro_edit' => 'Describe what should change in the rule, or ask for an explanation. The assistant works on the rule as it is in the form; “Apply” puts the change into the form, and “Save” saves it.',
+            'placeholder' => 'e.g. When a course is full, no further registration should be possible',
+            'placeholder_followup' => 'What else should change?',
+            'privacy' => 'Your description, the rule in the form and the names of the tables and fields you may see are sent to :provider – no records and no counts.',
+            'working' => 'The assistant is working on the rule …',
+            'app_missing' => 'First choose the app of the rule.',
+            'applied' => 'Applied: the rule is in the form. Check it and save; it takes effect once it is approved.',
+            'lines' => [
+                'valid' => 'Check: no errors',
+                'errors' => '{1} Check: 1 error, shown under “Check” after applying|[2,*] Check: :count errors, shown under “Check” after applying',
+                'warnings' => '{1} 1 warning|[2,*] :count warnings',
+            ],
+        ],
         'model' => 'Rule',
         'plural' => 'Rules',
         'description' => 'Rules check and complete records on save and afterwards create follow-up records, change linked records or send notifications, for every person and every path (form, import, runs, plugins). A rule only takes effect after approval.',

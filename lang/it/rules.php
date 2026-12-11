@@ -84,6 +84,22 @@ return [
         'circle' => 'La regola «:rule» è già stata eseguita per questo record e viene saltata',
     ],
     'ui' => [
+        'form_assistant' => [
+            'title' => 'Assistente per le regole',
+            'intro_create' => 'Descriva che cosa deve fare la regola: su quale tabella, quando e che cosa deve succedere. L’assistente costruisce la regola; con «Applica» entra nel modulo, con «Crea» viene salvata. Può anche spiegare la regola.',
+            'intro_edit' => 'Descriva che cosa deve cambiare nella regola, oppure chieda una spiegazione. L’assistente lavora sulla regola così come è nel modulo; con «Applica» la modifica entra nel modulo, con «Salva» viene salvata.',
+            'placeholder' => 'p. es. Quando un corso è pieno, non deve essere possibile un’ulteriore iscrizione',
+            'placeholder_followup' => 'Che cos’altro deve cambiare?',
+            'privacy' => 'La sua descrizione, la regola nel modulo e i nomi delle tabelle e dei campi che può vedere vengono trasmessi a :provider – nessun record e nessun conteggio.',
+            'working' => 'L’assistente sta lavorando alla regola …',
+            'app_missing' => 'Scelga prima l’app della regola.',
+            'applied' => 'Applicato: la regola è nel modulo. La verifichi e la salvi; diventa efficace dopo l’approvazione.',
+            'lines' => [
+                'valid' => 'Verifica: nessun errore',
+                'errors' => '{1} Verifica: 1 errore, visibile sotto «Verifica» dopo l’applicazione|[2,*] Verifica: :count errori, visibili sotto «Verifica» dopo l’applicazione',
+                'warnings' => '{1} 1 avviso|[2,*] :count avvisi',
+            ],
+        ],
         'model' => 'Regola',
         'plural' => 'Regole',
         'description' => 'Le regole verificano e completano i record al salvataggio e poi creano record successivi, modificano record collegati o inviano notifiche, per ogni persona e ogni via (modulo, importazione, elaborazioni, plugin). Una regola agisce solo dopo l’approvazione.',

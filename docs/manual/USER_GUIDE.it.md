@@ -1121,7 +1121,7 @@ nell’app. Un’elaborazione personale utile a tutti si può richiedere per tut
 Sulle pagine di un’elaborazione – **Crea**, **Nuova elaborazione personale** e **Modifica** – il pulsante
 **«Assistente»** apre un pannello a destra del modulo. Lì descrive con parole sue cosa deve fare l’elaborazione o cosa
 deve cambiare, ad es. «Aumentare di uno il livello di sollecito di tutte le fatture aperte più vecchie di 30 giorni» o
-«Segnalami anche il primo sollecito». Le servono nell’app il diritto **«Assistente IA: Elaborazioni»** e il diritto
+«Segnalami anche il primo sollecito». Le servono nell’app il diritto **«Assistente IA: Automazione»** e il diritto
 della pagina («Processi: gestire» per le elaborazioni per tutti, «Processi: automazioni personali» per quelle
 personali). A differenza dell’Assistente · Dati ([4.14](#414-elaborazioni-dellassistente)), qui non si esegue nulla:
 l’assistente scrive la definizione, lei la applica al modulo e la salva lì.

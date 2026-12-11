@@ -74,7 +74,7 @@ return [
             'templates' => 'Modelli di documento',
             'app_designer' => 'Designer di app',
             'data' => 'Assistente · Dati',
-            'processes' => 'Elaborazioni',
+            'processes' => 'Automazione',
         ],
         'daily_limit' => 'Richieste per persona al giorno',
         'daily_limit_help' => 'Valore predefinito per tutti; singoli utenti possono avere un proprio limite in Utenti.',

@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Browser;
 
+use App\Ai\Agent\AgentMessage;
+use App\Ai\Agent\AgentMode;
+use App\Ai\Agent\RuleFormProfile;
+use App\Ai\Proposals\RuleDraft;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataMenu;
 use App\DynamicData\Write\RecordWriter;
 use App\DynamicData\Write\WriteOptions;
 use App\Exceptions\BusinessRuleException;
+use App\Models\AssistantMessage;
+use App\Models\AssistantSession;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessDefinition;
@@ -17,6 +23,7 @@ use App\Models\RuleRun;
 use App\Models\User;
 use App\Processes\ProcessApproval;
 use App\Services\DynamicSchemaService;
+use App\Settings\AppSettings;
 use Illuminate\Support\Facades\File;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
@@ -26,6 +33,7 @@ use Tests\DuskTestCase;
  * Zusammenfassung und Freigabe, Ablehnung beim Speichern in der Datenansicht mit dem Namen der Regel, Wert gesetzt.
  * P2.2 (Nr. 79): Regel nachher legt einen Datensatz an, „(durch Regel …)“ im Verlauf, Probelauf im Editor.
  * P2.3 (Nr. 80): Formular „Wenn … und … dann“ mit Vorlage, letzte Ausführungen, Import-Schalter, Pflichtfeld durch Regel.
+ * B-258 (Nr. 81): Assistent auf der Seite einer Regel, „Wenn … dann“ und JSON eingeklappt.
  */
 class RulesTest extends DuskTestCase
 {
@@ -250,16 +258,20 @@ class RulesTest extends DuskTestCase
 
         $this->browse(function (Browser $browser) use ($definition): void {
             $this->login($browser, self::ADMIN)->visit('/admin/rules/'.$definition->uuid.'/edit')
-                ->waitForText('Wenn … und … dann', 15)
-                ->assertSee('Felder dieses Datensatzes setzen')
+                ->waitForText('Wenn … und … dann', 15);
+            // Eingeklappt seit B-258: erst aufklappen.
+            $this->expandSection($browser, 'data-rule-form-section')
+                ->waitForText('Felder dieses Datensatzes setzen', 15)
                 ->assertSee('Erfasst am');
             $this->clickVisibleButton($browser, 'Vorlage: Feld wechselt auf Wert')->waitForText('Die bisherige Bedingung wird ersetzt.', 15)->pause(400);
             // Native Auswahlen (nicht durchsuchbar).
             $browser->select('select[id="'.self::MODAL.'field"]', 'bezahlt')
                 ->waitFor('select[id="'.self::MODAL.'value"] option[value="1"]', 15)->pause(600)
                 ->select('select[id="'.self::MODAL.'value"]', '1')->pause(600);
-            $this->clickVisibleButton($browser, 'Übernehmen')->pause(1000)
-                ->assertSee('changed(bezahlt) and bezahlt = 1');
+            $this->clickVisibleButton($browser, 'Übernehmen')->pause(1000);
+            // Das JSON ist eingeklappt (B-258): aufklappen, dann steht die Bedingung darin.
+            $this->expandSection($browser, 'data-rule-json-section')
+                ->waitForText('changed(bezahlt) and bezahlt = 1', 15);
             $this->clickVisibleButton($browser, 'Speichern')->waitForText('Gespeichert', 15);
         });
 
@@ -350,5 +362,58 @@ class RulesTest extends DuskTestCase
         });
 
         $this->assertSame(now()->toDateString(), substr((string) DynamicRecord::forTable($this->table())->newQuery()->withoutRowAccess()->sole()->getAttribute('erfasst_am'), 0, 10));
+    }
+
+    /** REG-14: Assistent auf der Seite einer Regel; der Entwurf kommt mit „Übernehmen“ ins JSON, gespeichert ist nichts. */
+    public function test_the_rule_assistant_puts_its_draft_into_json_and_form_and_undo_restores_it(): void
+    {
+        $definition = $this->receiptRule(approve: false);
+        $settings = app(AppSettings::class);
+        $settings->ai_provider = 'anthropic';
+        $settings->ai_assistant_enabled = true;
+        $settings->save();
+        // Gespräch wie nach einer Runde gespeichert (RuleFormAssistant): Grenze 2000 statt 1000, Meldung angepasst.
+        $session = AssistantSession::query()->create(['user_id' => $this->admin->id, 'app_id' => $this->table()->app_id, 'mode' => AgentMode::Design->value,
+            'context' => ['assistant' => RuleFormProfile::ASSISTANT, 'subject' => (string) $definition->id],
+            'title' => 'Grenze auf 2000', 'language' => 'de']);
+        $session->assistant_messages()->create(['role' => AgentMessage::USER, 'kind' => null, 'blocks' => [['type' => 'text', 'text' => 'Grenze auf 2000']]]);
+        $session->assistant_messages()->create(['role' => AgentMessage::ASSISTANT, 'kind' => AssistantMessage::ANSWER, 'blocks' => [['type' => 'text', 'text' => 'Die Regel verlangt die Bemerkung jetzt erst ab 2000.']]]);
+        $draft = (array) $definition->latestVersion()?->document();
+        $draft['trigger']['when'] = 'betrag > 2000 and isblank(bemerkung)';
+        $draft['steps'][0]['message'] = ['de' => 'Spesen über 2000 brauchen eine Bemerkung.'];
+        RuleDraft::store($session, [...$draft, 'name' => ['de' => 'Beleg ab 2000']]);
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ADMIN)->script('localStorage.clear()');
+            $browser->visit('/admin/rules/'.$definition->uuid.'/edit')
+                ->waitForText('Wenn … und … dann', 15)
+                // Formular und JSON eingeklappt, Zusammenfassung offen.
+                ->assertPresent('[data-rule-form-section] section.fi-collapsed')
+                ->assertPresent('[data-rule-json-section] section.fi-collapsed')
+                ->assertSeeIn('[data-process-summary]', 'Spesen über 1000')
+                ->press('Assistent')
+                ->waitFor('[data-assistant-dock-panel]', 5)
+                ->assertSeeIn('[data-assistant-dock-panel]', 'Die Regel verlangt die Bemerkung jetzt erst ab 2000.')
+                ->assertSeeIn('[data-assistant-dock-lines]', 'Prüfung: ohne Fehler')
+                ->assertSeeIn('[data-assistant-dock-lines]', 'Spesen über 2000 brauchen eine Bemerkung.')
+                ->click('[data-assistant-apply]')
+                ->waitForTextIn('[data-assistant-dock-panel]', 'Übernommen: Die Regel steht im Formular.', 15)
+                ->waitForTextIn('[data-process-summary]', 'Spesen über 2000 brauchen eine Bemerkung.', 15)
+                ->assertMissing('[data-assistant-apply]')
+                ->click('[data-assistant-dock-undo]')
+                ->waitForTextIn('[data-assistant-dock-panel]', 'Rückgängig gemacht', 15)
+                ->waitForTextIn('[data-process-summary]', 'Spesen über 1000', 15);
+        });
+
+        // Übernehmen schreibt nur ins Formular; gespeichert wird erst mit „Speichern“.
+        $this->assertSame(1, $definition->refresh()->versions()->count());
+    }
+
+    /** Eingeklappten Abschnitt (Attribut $marker) aufklappen, wie ein Klick auf seine Überschrift. */
+    private function expandSection(Browser $browser, string $marker): Browser
+    {
+        $browser->script("const el = document.querySelector('[{$marker}]'); window.dispatchEvent(new CustomEvent('expand-section', {detail: {id: el.id}}));");
+
+        return $browser->pause(400);
     }
 }

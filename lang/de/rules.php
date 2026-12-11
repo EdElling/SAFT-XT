@@ -84,6 +84,22 @@ return [
         'circle' => 'Regel „:rule“ lief für diesen Datensatz schon und wird übersprungen',
     ],
     'ui' => [
+        'form_assistant' => [
+            'title' => 'Assistent für Regeln',
+            'intro_create' => 'Beschreiben Sie, was die Regel tun soll: bei welcher Tabelle, wann und was dann geschehen soll. Der Assistent baut die Regel; mit „Übernehmen“ kommt sie ins Formular, gespeichert wird mit „Erstellen“. Er kann die Regel auch erklären.',
+            'intro_edit' => 'Beschreiben Sie, was sich an der Regel ändern soll, oder lassen Sie sie sich erklären. Der Assistent arbeitet an der Regel, wie sie im Formular steht; mit „Übernehmen“ kommt die Änderung ins Formular, gespeichert wird mit „Speichern“.',
+            'placeholder' => 'z. B. Wenn ein Kurs voll ist, soll keine weitere Anmeldung möglich sein',
+            'placeholder_followup' => 'Was soll sich noch ändern?',
+            'privacy' => 'Ihre Beschreibung, die Regel im Formular und die Namen der Tabellen und Felder, die Sie sehen dürfen, werden an :provider übermittelt – keine Datensätze und keine Anzahlen.',
+            'working' => 'Der Assistent arbeitet an der Regel …',
+            'app_missing' => 'Wählen Sie zuerst die App der Regel.',
+            'applied' => 'Übernommen: Die Regel steht im Formular. Prüfen Sie sie und speichern Sie; wirksam wird sie nach der Freigabe.',
+            'lines' => [
+                'valid' => 'Prüfung: ohne Fehler',
+                'errors' => '{1} Prüfung: 1 Fehler, nach dem Übernehmen unter „Prüfung“ zu sehen|[2,*] Prüfung: :count Fehler, nach dem Übernehmen unter „Prüfung“ zu sehen',
+                'warnings' => '{1} 1 Warnung|[2,*] :count Warnungen',
+            ],
+        ],
         'model' => 'Regel',
         'plural' => 'Regeln',
         'description' => 'Regeln prüfen und ergänzen Datensätze beim Speichern und legen danach Folgedatensätze an, ändern verknüpfte Datensätze oder benachrichtigen, für jede Person und jeden Weg (Formular, Import, Läufe, Plugins). Eine Regel wirkt erst nach der Freigabe.',

@@ -1181,7 +1181,7 @@ personnelles »** dans l’app. Un traitement personnel utile à tous peut être
 Sur les pages d’un traitement – **Créer**, **Nouveau traitement personnel** et **Modifier** – le bouton **« Assistant »**
 ouvre un panneau à droite du formulaire. Vous y décrivez avec vos propres mots ce que le traitement doit faire ou ce qui
 doit changer, p. ex. « Augmenter d’un le niveau de relance de toutes les factures ouvertes de plus de 30 jours » ou
-« Signale-moi aussi la première relance ». Il vous faut dans l’app le droit **« Assistant IA : Traitements »** et le
+« Signale-moi aussi la première relance ». Il vous faut dans l’app le droit **« Assistant IA : Automatisation »** et le
 droit de la page (« Processus: gérer » pour les traitements pour tous, « Processus: automatisations personnelles » pour
 les traitements personnels). Contrairement à l’Assistant · Données ([4.14](#414-traitements-de-lassistant)), rien ne
 s’exécute ici : l’assistant écrit la définition, vous l’appliquez au formulaire et l’y enregistrez.

@@ -1731,6 +1731,29 @@ Anbieter-SDK:
 - **Tests:** `tests/Feature/Processes/ProcessFormAssistantTest.php`, im Browser LAU-31 in
   `tests/Browser/ProcessRunsTest.php`.
 
+**Assistent für Regeln (B-258, Nr. 81).** Dasselbe Muster für die Seiten einer Regel; das Gemeinsame mit den Läufen
+steht in zwei Bausteinen:
+
+- **Gemeinsam:** `App\Ai\FormAssistant\LoopFormAssistant` (`PERMISSION` = `processes.assistant`, `availableFor()`,
+  `latest()`, `find()`, `openWork()`, `attach()`, `entries()`, geschützt `begin()` und `startTurn()`; abstrakt
+  `assistant()`, `pending()`, `lines()`, `apply()`) und der Trait `App\Filament\Concerns\AssistsWithAgentLoop`
+  (Fenster, Nachfragen, Übernehmen, Rückgängig; die Seite liefert `loopAssistant()`, `loopRecord()`, `loopLang()`,
+  `askLoop()` und `fillApplied()`). `ProcessFormAssistant` und `AssistsProcessDefinition` bauen darauf.
+- **Profil:** `App\Ai\Agent\RuleFormProfile` (`ASSISTANT` = `rules`, Zweck `AiPurpose::Processes`, Stufe 0),
+  `AgentContext::isRuleForm()`; `AssistantTurnWork` wählt es. Der Systemtext nennt die Knöpfe mit ihrer Beschriftung
+  in der Sprache der Person.
+- **Entwurf und Werkzeuge:** `App\Ai\Proposals\RuleDraft` (Typ `process.rule`; `withTrigger()`, `withStep()`,
+  `outline()`, `formDocument()` mit abgeleiteter Wirkung, `formCheck()`), Werkzeuge `rule_trigger`, `rule_step`,
+  `rule_check` unter `App\Ai\Tools\Rules` (nur in `isRuleForm()`), dazu `schema`, `validate`, `ask_user`.
+- **Seiten:** Trait `App\Filament\Resources\Rules\Concerns\AssistsRule` auf `CreateRule` und `EditRule`;
+  `fillApplied()` ruft danach `ruleJsonChanged()`, damit das Formular „Wenn … dann“ folgt, und setzt beim Anlegen
+  einen freien Schlüssel aus dem Namen. „Wenn … dann“ und JSON sind eingeklappt.
+- **Prüfer:** `RuleFormat::REJECT_KEYS` und `SET_KEYS`; `RuleValidator` meldet weitere Schlüssel an `reject` und
+  `set` als `processes.unknown_key`, `RuleDocumentForm` nutzt dieselben Listen.
+- **Plugin-API:** unverändert. Keine Migration.
+- **Tests:** `tests/Feature/Processes/RuleFormAssistantTest.php`, Fälle in `RuleValidatorTest`, im Browser REG-14 in
+  `tests/Browser/RulesTest.php`.
+
 **App gestalten (B-051 P6b.1a, Nr. 70).** Der Schritt Datenmodell des Modus Gestalten auf einer eigenen Seite:
 
 - **Fachkonzept:** `App\Apps\Concept\AppConcepts` (`store()` als neue Fassung, `current()`, `versions()`,

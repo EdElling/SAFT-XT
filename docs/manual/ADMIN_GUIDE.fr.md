@@ -1572,7 +1572,8 @@ l’assistant » supprime les anciennes conversations.
 | **Tables** | Concepteur de tables, bouton **Assistant** : « Décrire la table » à la création, « Adapter avec l’IA » pour les tables existantes | Assistant IA : Concepteur de tables | nouvelle table avec app (nommée dans le texte, sinon celle choisie ; si les deux manquent, il demande), groupe de menu de cette app, icône, champs, types (y compris champs de fichiers avec types, taille et nombre), options de sélection, liaisons vers des tables existantes, champs calculés avec formule (dans le même enregistrement, p. ex. `round(quantite * prix, 2)`), règles de champ (minimum/maximum, longueur, e-mail, URL) et libellés dans les quatre langues. Pour les tables existantes sous forme de conversation (questions et remarques apparaissent dans l’historique, un autre souhait affine la proposition, **Appliquer** sur la proposition l’exécute ; une proposition pas encore appliquée reste applicable après le rechargement) : nouveaux champs – aussi calculés avec conditions et sommes sur les tables enfants, p. ex. « nombre de lignes au-delà de 2 pièces » = `sum(lignes.quantite > 2)`, et avec le résultat *Date* ou *Date et heure*, p. ex. « Échéance » = `add_days(date_facture, 30)`, « Première leçon » = `min(lecons.date)` ou « Durée du cours en jours » = `days_between(debut, fin) + 1` (dans l’aperçu « Calculé, Date » ; il ne propose pas `today()` ni `now()` pour les champs calculés, « en retard » relève d’une analyse) ; chaque formule est vérifiée comme à la main avant d’être proposée, y compris sa concordance avec le type de résultat –, une autre icône sur demande, libellés, obligatoire/unique/recherchable/triable, options de sélection supplémentaires, champs affichés des liaisons, définir ou supprimer des règles de champ et nouvelles règles de table (p. ex. « date de livraison pas avant la date de commande »). Une règle sur les deux mêmes champs remplace l’existante ; les règles contradictoires ou jamais remplissables ne sont pas proposées – l’assistant explique pourquoi. Changer de type, renommer, supprimer, modifier ou supprimer des règles existantes et les messages de règles propres restent manuels. L’assistant propose des **descriptions de champs** pour les nouveaux champs dont le libellé ne parle pas de lui-même, et les ajoute ou les modifie sur demande pour les champs existants (« Décris les champs ») – dans la langue dans laquelle vous écrivez ; les autres langues affichent ce texte jusqu’à ce que vous les complétiez à la main |
 | **Modèles de documents** | Créer ou modifier un modèle de document, bouton **Assistant** (« Décrire le modèle ») | Assistant IA : Documents (droit d’app) | écrit ou, sur demande, modifie destinataire, contenu (HTML avec espaces réservés), nom de fichier et, si souhaité, l’e-mail, à la création aussi le nom ; n’utilise que les champs de la table de base, de ses liaisons et tables enfants et ne calcule jamais lui-même (les totaux viennent de champs calculés) ; pose des questions. Jamais le papier à lettres (voir [chapitre 16](#16-documents)) |
 | **Concevoir l’app** | page **Concevoir l’app** (Apps › « Concevoir une nouvelle app » ou action de ligne « Concevoir ») | Assistant IA : Concepteur d’apps (nouvelle app) ou Assistant IA : concevoir l’app (droit d’app) | élabore le modèle de données d’une nouvelle app table par table ou complète une app existante par des tables et des champs, avec le concept métier de l’app ; vérifie après chaque étape ; la personne crée l’app ou applique les ajouts. Dans les étapes suivantes, rapports, menus, nouveaux rôles (sans membres) et modèles de documents inactifs avec un contenu rédigé par l’assistant de modèles ; à l’étape Données de test, des enregistrements inventés pour des tables vides. Ne voit aucun enregistrement ([chapitre 15](#15-apps-applications-métier)) |
-| **Traitements** | créer un traitement, nouveau traitement personnel et modifier un traitement, bouton **Assistant** | Assistant IA : Traitements (droit d’app) | construit ou modifie tout le traitement dans l’éditeur étape par étape (sélection, étapes par résultat, décisions, aperçu, paramètres), le vérifie après chaque étape et fait un essai sans effet ; la personne l’applique au formulaire et l’y enregistre. Ne voit ni nombres ni valeurs ([chapitre 17](#assistant-pour-les-traitements)) |
+| **Traitements** | créer un traitement, nouveau traitement personnel et modifier un traitement, bouton **Assistant** | Assistant IA : Automatisation (droit d’app) | construit ou modifie tout le traitement dans l’éditeur étape par étape (sélection, étapes par résultat, décisions, aperçu, paramètres), le vérifie après chaque étape et fait un essai sans effet ; la personne l’applique au formulaire et l’y enregistre. Ne voit ni nombres ni valeurs ([chapitre 17](#assistant-pour-les-traitements)) |
+| **Règles** | créer une règle et modifier une règle, bouton **Assistant** | Assistant IA : Automatisation (droit d’app) | construit ou modifie une règle à partir de mots (déclencheur, condition, moment, actions), la vérifie après chaque étape et l’explique sur demande ; la personne l’applique au formulaire, l’enregistre et l’approuve. Ne voit aucun enregistrement ([chapitre 18](#assistant-pour-les-règles)) |
 | **Aide** | bouton **?** dans l’en-tête ; **Documentation** › onglet **Assistant IA** | Assistant IA : Aide | répond aux questions sur l’utilisation à partir des manuels que la personne peut voir, avec renvois aux sections ; ne propose rien et ne modifie rien |
 | **Assistant · Données** | bouton **?** dans l’en-tête, onglet **Assistant · Données** | Assistant IA : travailler avec les données (droit d’app) | répond aux questions sur les données de l’app actuelle à partir du modèle de données et du menu, vérifie des conditions et des formules, compte des enregistrements et détermine des indicateurs, affiche les nombres sous forme de cartes avec un lien vers la vue de données filtrée, donne des guides avec liens vers les pages ; propose des traitements qui ne modifient quelque chose qu’après l’approbation de la personne ([chapitre 17](#traitements-de-lassistant)) ; seule la personne voit les enregistrements (section *Assistant · Données* ci-dessous) |
 
@@ -1585,7 +1586,7 @@ l’assistant » supprime les anciennes conversations.
 
    | Réglage | Signification |
    |---|---|
-   | **Activer l’assistant IA** | interrupteur principal pour les assistants de rapports, de tables, de modèles de documents et de traitements, « Concevoir l’app » et l’assistant de données |
+   | **Activer l’assistant IA** | interrupteur principal pour les assistants de rapports, de tables, de modèles de documents, de traitements et de règles, « Concevoir l’app » et l’assistant de données |
    | **Fournisseur, modèle** | Anthropic, Amazon Bedrock ou Google Vertex AI ; ID du modèle, p. ex. `claude-opus-5-5` (pour Bedrock avec le préfixe `anthropic.`). Sans saisie, le fichier `.env` s’applique |
    | **Profondeur de réflexion** | faible, moyenne (par défaut), élevée – plus élevée est plus approfondie, mais plus lente et plus chère |
    | **Clé API** | enregistrée chiffrée et plus jamais affichée ; la laisser vide la conserve, « Supprimer la clé enregistrée » la retire. Elle apparaît masquée dans le journal des modifications |
@@ -1604,8 +1605,8 @@ l’assistant » supprime les anciennes conversations.
    *Assistant IA : Documents* (par app) aux rôles souhaités.
    Pour l’assistant d’aide : *Assistant IA : Aide*. Pour l’assistant de données : *Assistant : travailler avec
    les données* via un rôle de l’app (ou un profil pour toutes les apps).
-   Pour l’assistant des traitements : *Assistant IA : Traitements* (par app), en plus de *Processus: gérer* ou
-   *Processus: automatisations personnelles*.
+   Pour les assistants des traitements et des règles : *Assistant IA : Automatisation* (par app), en plus de
+   *Processus: gérer* ou *Processus: automatisations personnelles*.
    Pour « Concevoir l’app » : *Assistant IA : concevoir l’app* (par app, plus la création de tables) ; pour une
    nouvelle app *Assistant IA : Concepteur d’apps* via un profil.
 5. **Limite par personne** (facultatif) : sous **Utilisateurs**, dans le champ **Demandes IA par jour** – vide =
@@ -1629,6 +1630,9 @@ l’assistant » supprime les anciennes conversations.
   (définition sans enregistrements), le concept métier de l’app (s’il existe), les tables et champs que la personne peut voir (valeurs des champs de sélection
   seulement avec le réglage ci-dessus), ainsi que les résultats de vérification et les codes d’erreur de l’essai. Ni
   enregistrements ni nombres : SAFT n’affiche les chiffres sous la réponse qu’à la personne.
+- **Assistant pour les règles :** la demande, les derniers tours de la conversation, la règle dans l’éditeur
+  (définition sans enregistrements), le concept métier de l’app (s’il existe), les tables et champs que la personne
+  peut voir, et les résultats de vérification. Ni enregistrements ni nombres.
 - **Assistant d’aide :** la question, les six derniers messages de la conversation, le titre et l’adresse de la page
   où se trouve la personne et les manuels qu’elle voit dans l’aide en ligne (guide utilisateur, questions fréquentes,
   avec un droit d’administration le guide d’administration), ses **propres rôles et droits** (pour que l’assistant puisse
@@ -2822,7 +2826,7 @@ définition, et elle figure sous **Automatisation › Traitements** dans l’ong
 
 ### Assistant pour les traitements
 
-Avec le droit d’app **Assistant IA : Traitements**, le bouton **Assistant** sur les pages d’un traitement (créer, créer
+Avec le droit d’app **Assistant IA : Automatisation**, le bouton **Assistant** sur les pages d’un traitement (créer, créer
 un traitement personnel, modifier) ouvre un panneau à côté du formulaire
 ([manuel d’utilisation 4.16](USER_GUIDE.fr.md#416-construire-et-modifier-des-traitements-avec-lassistant)). La personne
 a aussi besoin du droit de la page – **Processus: gérer** pour les traitements pour tous, **Processus: automatisations
@@ -2847,7 +2851,8 @@ bouton.
 - **Conversation :** une session en mode conception par personne et par traitement, dans l’app du traitement ; chaque
   tour s’exécute comme le travail « L’assistant répond ». Elle n’apparaît dans aucune liste de sessions et est nettoyée
   avec les conversations d’aide.
-- **Modèle :** entrée propre « Traitements » sous **Modèle par assistant** ([Configuration](#configuration)).
+- **Modèle :** entrée « Automatisation » sous **Modèle par assistant** ([Configuration](#configuration)), commune avec
+  l’[assistant pour les règles](#assistant-pour-les-règles).
 
 ### Demandes pour tous
 
@@ -2913,7 +2918,9 @@ Il existe des règles **avant l’enregistrement** : elles refusent l’enregist
 (`reject`) ou renseignent des champs de l’enregistrement lui-même (`set`). Les règles **après l’enregistrement** créent
 des enregistrements dans d’autres tables, modifient l’enregistrement principal ou des enregistrements enfants et
 notifient ([Règles après l’enregistrement](#règles-après-lenregistrement)). Les règles se créent et se modifient dans le
-[formulaire « Si … et … alors »](#formulaire--si--et--alors-) ou directement dans le JSON.
+[formulaire « Si … et … alors »](#formulaire--si--et--alors-), directement dans le JSON ou avec
+l’[assistant](#assistant-pour-les-règles). Le formulaire et le JSON sont repliés sur la page d’une règle ; un clic sur le
+titre les ouvre.
 
 **Menu :** **Automatisation › Règles**, visible pour toute personne disposant de *Processus: gérer* dans une app. La
 liste montre par app le nom et la clé, la table, l’ordre, l’état actif et les versions. Les règles ne figurent pas
@@ -2986,7 +2993,9 @@ toujours le JSON qui est enregistré.
 Les actions disponibles dépendent du moment ; les indications sous « Moment » et sous l’action nomment les autres. Si
 vous changez de moment alors que des actions existent, SAFT demande confirmation et les supprime. Le formulaire
 renseigne lui-même l’**effet**. Si le JSON contient quelque chose que le formulaire ne peut pas afficher (p. ex. une
-clé inconnue), le formulaire est verrouillé et la règle ne se modifie que dans le JSON.
+clé inconnue), le formulaire est verrouillé et la règle ne se modifie que dans le JSON. Il n’y a pas de condition propre
+à une action : toutes les actions s’exécutent quand le déclencheur et la condition s’appliquent ; une autre condition
+demande une deuxième règle. La vérification refuse une clé comme `when` sur une action.
 
 ### Conditions et valeurs
 
@@ -3174,6 +3183,36 @@ l’ordre) ajoute chaque exécution et chaque condition non remplie – pratique
 entrées lors d’un gros import. La tâche système **« Réduire le journal des règles »** supprime chaque jour à 03:35 les
 entrées de plus de 30 jours ([Tâches planifiées](#12-tâches-planifiées)).
 
+### Assistant pour les règles
+
+Avec le droit d’app **Assistant IA : Automatisation**, le bouton **Assistant** sur **« Créer »** et **« Modifier »**
+d’une règle ouvre un panneau à côté du formulaire, comme pour les [traitements](#assistant-pour-les-traitements). La
+personne a aussi besoin de *Processus: gérer* dans l’app, de l’interrupteur principal et d’un fournisseur configuré
+([chapitre 13](#13-fonctions-ia)). Décrivez la règle avec vos mots, p. ex. « Un projet ne peut passer à un statut
+terminé que si une date de fin est saisie », ou ce qui doit y changer.
+
+- **Brouillon :** L’assistant travaille sur la règle telle qu’elle figure dans l’éditeur (aussi après des modifications
+  dans le formulaire ou le JSON). Il définit table, événements, champs, condition et moment et modifie les actions par
+  leur identifiant ; les autres restent. Après chaque étape, SAFT vérifie comme sur la page ; il corrige une erreur une
+  fois, et s’il en reste une, il la nomme.
+- **Une règle par page :** Si une partie de la demande exige une autre condition (p. ex. « priorité haute pour must
+  do » à côté de « terminé seulement avec date de fin »), l’assistant ne construit que cette règle et décrit la
+  deuxième ; vous la créez avec **« Créer »** dans la liste, où l’assistant peut aussi la construire.
+- **Sous la réponse :** **« Vérification »** (sans erreur ou combien), les avertissements et le **résumé** en phrases,
+  sans IA. L’assistant ne fait pas d’essai ; vous le lancez après l’enregistrement avec **« Essai »** sur un
+  enregistrement de votre choix ([Essai](#essai)).
+- **Appliquer :** **« Appliquer »** place la règle dans le JSON, avec l’effet que SAFT déduit ; le formulaire « Si … et
+  … alors » en découle. À la création, l’assistant remplit les champs vides nom, description et clé. **« Annuler »**
+  rétablit l’état d’avant. L’enregistrement se fait avec **« Créer »** ou **« Enregistrer »** ; la nouvelle version ne
+  prend effet qu’avec l’[approbation](#approbation-et-ordre). L’IA n’enregistre ni n’approuve jamais.
+- **Expliquer :** Sur demande (« Explique-moi la règle »), l’assistant explique la règle plus en détail et ne change
+  rien. Le résumé sous l’éditeur reste sans IA.
+- **Niveau de données 0 :** Le modèle voit tables, champs, formules, la règle et les erreurs de vérification, ni
+  enregistrements ni nombres. La conversation est une session par personne et par règle ; à la création, elle passe à
+  la nouvelle règle avec « Créer ».
+- **Modèle :** entrée « Automatisation » sous **Modèle par assistant** ([Configuration](#configuration)), commune avec
+  les traitements.
+
 
 ## Annexe A – Aperçu des droits
 
@@ -3213,7 +3252,7 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Documents: générer | créer et télécharger des documents à partir de modèles (droit d’app, plus le droit de lecture sur la table ; le dépôt dans un champ de fichiers requiert en plus le droit de modification, le retrait de documents créés le droit de suppression) |
 | Processus: gérer | créer, modifier, approuver et supprimer les traitements et les règles d’une app, lancer les traitements et piloter toutes leurs instances (droit d’app, voir [chapitre 17](#17-traitements-automatisation) et [chapitre 18](#18-règles-automatisation)) |
 | Processus: automatisations personnelles | créer, lancer, planifier et révoquer des traitements personnels dans l’app ; ils s’exécutent avec ses propres droits (droit d’app, voir [chapitre 17](#17-traitements-automatisation)) |
-| Assistant IA : Traitements | assistant sur les pages d’un traitement (droit d’app, en plus de *Processus: gérer* ou *Processus: automatisations personnelles* ; voir [Assistant pour les traitements](#assistant-pour-les-traitements)) |
+| Assistant IA : Automatisation | assistant sur les pages d’un traitement et d’une règle (droit d’app, en plus de *Processus: gérer* ou *Processus: automatisations personnelles* ; voir [Assistant pour les traitements](#assistant-pour-les-traitements) et [Assistant pour les règles](#assistant-pour-les-règles)) |
 | Lancer le traitement : <nom> | lancer ce traitement et piloter ses propres instances (droit d’app, créé avec le traitement) |
 | Menus: afficher / créer / modifier / supprimer | gérer l’arborescence des menus (groupes, entrées, ordre, droits des entrées) |
 | Apps: afficher | ouvrir la page « Apps » et le modèle de données par app |

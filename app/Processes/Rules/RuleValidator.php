@@ -219,17 +219,32 @@ final class RuleValidator
                 $block['block'] === RuleFormat::COMMAND
                     ? $this->command($block, $at, $table, $scope, $moment, $appId)
                     : $this->error($at.'.block', 'block_after', ['block' => $block['block']]);
-            } elseif ($block['block'] === RuleFormat::REJECT) {
-                $this->reject($block, $at, $scope, $moment, $appId);
-            } elseif ($block['block'] === RuleFormat::SET) {
-                if ($deleting) {
-                    $this->error($at, 'set_deleted', []);
-                }
 
-                $this->set($block, $at, $table, $writable->all(), $scope, $moment, $appId);
-            } else {
-                $this->error($at.'.block', 'block', ['block' => $block['block'], 'blocks' => implode(', ', RuleFormat::BLOCKS)]);
+                continue;
             }
+
+            if (! in_array($block['block'], RuleFormat::BLOCKS, true)) {
+                $this->error($at.'.block', 'block', ['block' => $block['block'], 'blocks' => implode(', ', RuleFormat::BLOCKS)]);
+
+                continue;
+            }
+
+            // Unbekannte Angaben wie eine Bedingung je Block wirkten nicht: ablehnen statt still übergehen (B-258).
+            foreach (array_diff(array_keys($block), $block['block'] === RuleFormat::REJECT ? RuleFormat::REJECT_KEYS : RuleFormat::SET_KEYS) as $unknown) {
+                $this->error("{$at}.{$unknown}", 'unknown_key', ['key' => $unknown], 'processes');
+            }
+
+            if ($block['block'] === RuleFormat::REJECT) {
+                $this->reject($block, $at, $scope, $moment, $appId);
+
+                continue;
+            }
+
+            if ($deleting) {
+                $this->error($at, 'set_deleted', []);
+            }
+
+            $this->set($block, $at, $table, $writable->all(), $scope, $moment, $appId);
         }
     }
 

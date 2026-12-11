@@ -48,6 +48,9 @@ final class RuleWhenThenForm
     {
         return Section::make(__('rules.ui.form.title'))
             ->description(__('rules.ui.form.description'))
+            // Eingeklappt wie das JSON (B-258, Nutzerentscheid 11.12.2026): Assistent, Prüfung und Zusammenfassung vorn.
+            ->collapsible()
+            ->collapsed()
             ->extraAttributes(['data-rule-form-section' => true])
             ->schema([
                 Callout::make(__('rules.ui.form.locked'))

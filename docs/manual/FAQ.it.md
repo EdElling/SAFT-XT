@@ -634,7 +634,7 @@ l’elaborazione dell’assistente o adattate il JSON dell’elaborazione person
 ### Sulla pagina di un’elaborazione manca il pulsante «Assistente».
 
 SAFT mostra il pulsante su «Crea elaborazione», «Nuova elaborazione personale» e «Modifica elaborazione» quando l’IA è
-configurata e attivata e lei ha nell’app il diritto **«Assistente IA: Elaborazioni»**, oltre al diritto della pagina
+configurata e attivata e lei ha nell’app il diritto **«Assistente IA: Automazione»**, oltre al diritto della pagina
 («Processi: gestire» o «Processi: automazioni personali»). Durante la creazione conta l’app scelta. Non può modificare
 l’elaborazione personale di un’altra persona, perciò lì manca anche il pulsante (vedi
 [manuale utente 4.16](USER_GUIDE.it.md#416-costruire-e-modificare-elaborazioni-con-lassistente)).
@@ -692,6 +692,15 @@ Nella pagina della regola sotto **«Ultime esecuzioni»**, visibile a chi può m
 solo rifiuti ed errori; con **«Registro dettagliato»** anche ogni esecuzione e ogni condizione non soddisfatta.
 L’attività di sistema «Ridurre il registro delle regole» elimina le voci più vecchie di 30 giorni (vedi
 [Manuale di amministrazione, capitolo 18](ADMIN_GUIDE.it.md#ultime-esecuzioni)).
+
+### L’assistente può costruirmi una regola?
+
+Sì. Su **«Crea»** e **«Modifica»** di una regola il pulsante **«Assistente»** apre un pannello quando l’IA è configurata
+e attivata e lei ha nell’app **«Assistente IA: Automazione»** e **«Processi: gestire»**. Descriva la regola con parole
+sue; **«Applica»** la inserisce nel modulo, si salva con «Crea» o «Salva» ed è efficace solo dopo l’approvazione. Su
+richiesta l’assistente spiega una regola senza modificarla. Se una parte della richiesta richiede un’altra condizione,
+costruisce una sola regola e descrive la seconda, che lei crea con «Crea» (vedi [Manuale di amministrazione,
+capitolo 18](ADMIN_GUIDE.it.md#assistente-per-le-regole)).
 
 ## Backup e ripristino
 

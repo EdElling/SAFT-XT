@@ -1118,7 +1118,7 @@ Automatisierungen“**. Einen persönlichen Lauf, der allen nützt, beantragen S
 Auf den Seiten eines Laufs – **Erstellen**, **Neuer persönlicher Lauf** und **Bearbeiten** – öffnet der Knopf
 **„Assistent“** rechts neben dem Formular ein Fenster. Dort beschreiben Sie in eigenen Worten, was der Lauf tun oder was
 sich an ihm ändern soll, z. B. „Bei allen offenen Rechnungen, die älter als 30 Tage sind, die Mahnstufe um eins
-erhöhen“ oder „Melde mir auch die erste Mahnung“. Sie brauchen dafür in der App das Recht **„KI-Assistent: Läufe“** und
+erhöhen“ oder „Melde mir auch die erste Mahnung“. Sie brauchen dafür in der App das Recht **„KI-Assistent: Automatisierung“** und
 das Recht für die Seite („Prozesse: verwalten“ für Läufe für alle, „Prozesse: eigene Automatisierungen“ für
 persönliche). Anders als beim Assistenten · Daten ([4.14](#414-läufe-des-assistenten)) läuft hier nichts: Der Assistent
 schreibt die Definition, Sie übernehmen sie ins Formular und speichern sie dort.

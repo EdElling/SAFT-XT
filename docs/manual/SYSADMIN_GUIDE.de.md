@@ -107,8 +107,8 @@ Hinweise:
   aus einem Lauf des Assistenten) und die Spalten des Antrags „für alle“: `request_status`, `request_version`,
   `request_note`, `requested_at`, `request_reply`, `request_decided_by`, `request_decided_at` und
   `request_result_id`. Fremdschlüssel werden beim Löschen auf leer gesetzt. Neue `.env`-Variablen gibt es nicht.
-- **Assistent für Läufe (ab 0.17):** Migration 137 legt das Recht `processes.assistant` an (**KI-Assistent: Läufe**,
-  je App in den Rollen zu vergeben). Jede Frage ist eine Arbeit „Assistent antwortet“ wie im Assistenten · Daten;
+- **Assistent für Läufe (ab 0.17):** Migration 137 legt das Recht `processes.assistant` an (**KI-Assistent: Läufe**, seit 0.18
+  **KI-Assistent: Automatisierung**, je App in den Rollen zu vergeben). Jede Frage ist eine Arbeit „Assistent antwortet“ wie im Assistenten · Daten;
   Modell und Verbrauch laufen unter dem Zweck „Läufe“. Neue `.env`-Variablen gibt es nicht.
 - **App gestalten (ab 0.17):** Migration 138 legt `app_concepts` an (Fachkonzept je App in Fassungen), Migration 139
   das Recht `assistant.design` (**KI-Assistent: App gestalten**, je App; es erhalten alle App-Rollen mit
@@ -127,6 +127,9 @@ Hinweise:
   Regeln endet fest nach 5 Ebenen (`config/commands.php`, `rule_chain_max_depth`, ohne `.env`-Variable). Migration 146
   ergänzt `process_definitions` um `log_verbose` („Protokoll ausführlich“), Migration 147 die System-Aufgabe
   *Regelprotokoll kürzen* (siehe unten). Siehe [Administratorhandbuch, Kapitel 18](ADMIN_GUIDE.de.md#18-regeln-automatisierung).
+- **Assistent für Regeln (ab 0.18):** keine Migration. Er nutzt das Recht `processes.assistant`, das jetzt
+  **KI-Assistent: Automatisierung** heisst (Läufe und Regeln), und den Zweck „Automatisierung“ (bisher „Läufe“) für
+  Modell und Verbrauch; jede Frage ist eine Arbeit „Assistent antwortet“. Neue `.env`-Variablen gibt es nicht.
 - **Dokumente (PDF):** SAFT erzeugt PDFs mit der Bibliothek tc-lib-pdf (reines PHP, ohne externe Programme). Für
   Logos als PNG oder GIF braucht PHP die Erweiterung `gd`. Briefpapier, Logos und Hausschriften liegen unter
   `storage/app/private/documents` und sind im ZIP von `db:backup` enthalten. Umgewandelte Schriften und verkleinerte Logos legt SAFT unter `storage/framework/cache/pdf-fonts` bzw.

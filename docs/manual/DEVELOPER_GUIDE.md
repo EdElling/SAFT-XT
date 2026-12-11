@@ -1698,6 +1698,29 @@ Plugins do not start runs yet; a command `process.start` comes with a later stag
 - **Tests:** `tests/Feature/Processes/ProcessFormAssistantTest.php`, in the browser LAU-31 in
   `tests/Browser/ProcessRunsTest.php`.
 
+**Assistant for rules (B-258, no. 81).** The same pattern for the pages of a rule; what is shared with runs lives in
+two building blocks:
+
+- **Shared:** `App\Ai\FormAssistant\LoopFormAssistant` (`PERMISSION` = `processes.assistant`, `availableFor()`,
+  `latest()`, `find()`, `openWork()`, `attach()`, `entries()`, protected `begin()` and `startTurn()`; abstract
+  `assistant()`, `pending()`, `lines()`, `apply()`) and the trait `App\Filament\Concerns\AssistsWithAgentLoop`
+  (dock, polling, apply, undo; the page provides `loopAssistant()`, `loopRecord()`, `loopLang()`, `askLoop()` and
+  `fillApplied()`). `ProcessFormAssistant` and `AssistsProcessDefinition` build on them.
+- **Profile:** `App\Ai\Agent\RuleFormProfile` (`ASSISTANT` = `rules`, purpose `AiPurpose::Processes`, level 0),
+  `AgentContext::isRuleForm()`; `AssistantTurnWork` picks it. The system text names the buttons with their label in the
+  language of the person.
+- **Draft and tools:** `App\Ai\Proposals\RuleDraft` (type `process.rule`; `withTrigger()`, `withStep()`,
+  `outline()`, `formDocument()` with the derived effect, `formCheck()`), tools `rule_trigger`, `rule_step`,
+  `rule_check` under `App\Ai\Tools\Rules` (only in `isRuleForm()`), plus `schema`, `validate`, `ask_user`.
+- **Pages:** trait `App\Filament\Resources\Rules\Concerns\AssistsRule` on `CreateRule` and `EditRule`;
+  `fillApplied()` then calls `ruleJsonChanged()` so that the "When … then" form follows, and when creating sets a free
+  key from the name. "When … then" and JSON are collapsed.
+- **Checker:** `RuleFormat::REJECT_KEYS` and `SET_KEYS`; `RuleValidator` reports further keys on `reject` and `set` as
+  `processes.unknown_key`, `RuleDocumentForm` uses the same lists.
+- **Plugin API:** unchanged. No migration.
+- **Tests:** `tests/Feature/Processes/RuleFormAssistantTest.php`, cases in `RuleValidatorTest`, in the browser REG-14 in
+  `tests/Browser/RulesTest.php`.
+
 **Design app (B-051 P6b.1a, no. 70).** The data model step of design mode on a page of its own:
 
 - **Business concept:** `App\Apps\Concept\AppConcepts` (`store()` as a new version, `current()`, `versions()`,

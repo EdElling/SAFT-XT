@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -2174,3 +2174,41 @@ no. n".
     *Consequence:* New classes `RuleDocumentForm`, `RuleWhenThenForm`, `RuleFormulaContexts`, `SyncsRuleDocument`,
     `RuleRunsRelationManager`, `RuleRunsPruneTask`; `FormulaContextKind::Rule`, `RuleRun::SKIPPED`. Migrations 146 and
     147. No new read site; plugin API unchanged. The trigger `manual` follows with P2.4.
+
+81. **The assistant for rules works in the rule's editor like the one for runs: design mode, data level 0, one rule
+    per page, apply into the JSON** (11 December 2026, B-258, EdElling/SAFT-XT-planung#236, RULES.md §10.2; addendum
+    to no. 69, 78 and 80). Decided on 11 December 2026:
+    1. **Button and permission:** "Create rule" and "Edit rule" have the **Assistant** button with the dock from no. 67
+       and the answer buttons (B-252). It needs the same permission as for runs, `processes.assistant`, now **AI
+       assistant: Automation** (for runs and rules; no migration), plus the permission of the page and the main switch.
+       The model in the AI settings is likewise called "Automation" (`AiPurpose::Processes`).
+    2. **Turn and tools:** Each turn is the work `assistant_turn` (no. 57) with the profile `RuleFormProfile` (context
+       `{assistant: rules, subject}`). Tools: `rule_trigger` (table, events, fields, condition, phase, name,
+       description; changing the phase removes the blocks of the other phase), `rule_step` (add, replace, remove a
+       block by its id) and `rule_check`, plus `schema`, `validate` and `ask_user`. Every tool returns the check result
+       of the `RuleValidator` with path and code; the model fixes an error once, if it remains it tells the person. The
+       model sees **data level 0** only, no record and no trial run (that needs a record; the person runs it on the
+       page).
+    3. **One rule per page:** The draft (`assistant_sessions.draft`, type `process.rule`, `RuleDraft`) starts with the
+       rule in the editor; changes by hand and in the "When … then" form count. If one block needs a different
+       condition than the rule, the assistant describes the second rule and points to "Create" in the list instead of
+       building it here (it would replace the first).
+    4. **Apply:** puts the rule into the JSON, without name and description and with the derived effect; the "When …
+       then" form follows from it (no. 80). When creating, it fills empty name, description and key (from the name).
+       **Undo** restores JSON, form, name, description and key. Below the draft SAFT shows the check, warnings and the
+       summary without AI. Saving is done with **Create** or **Save**; the rule takes effect only after approval. The AI
+       never saves or approves.
+    5. **Explain:** On request the assistant explains the rule in more detail and changes nothing; the summary stays
+       without AI (RULES.md §10.1).
+    6. **Collapsed:** "When … and … then" and "JSON" are collapsed on the pages of a rule, also when creating.
+    7. **Stricter checker (addendum to no. 78):** Blocks `reject` and `set` only know `id`, `block` and `message` or
+       `values` (`RuleFormat::REJECT_KEYS`, `SET_KEYS`); any other key, such as a condition per block, is the error
+       `processes.unknown_key`. Before, it passed silently and had no effect (found with the AI probe).
+    *Why:* Rules from words are the most frequent wish for automation; in the editor, check, version and approval stay
+    unchanged, the assistant only fills the document. One permission for runs and rules because both are process
+    definitions and the page requires *Processes: manage*. The stricter checker prevents a rule from acting differently
+    than it looks.
+    *Consequence:* New classes `RuleFormAssistant`, `RuleFormProfile`, `RuleDraft`, `RuleTriggerTool`, `RuleStepTool`,
+    `RuleCheckTool`, trait `AssistsRule`; what is shared with runs lives in `LoopFormAssistant` and
+    `AssistsWithAgentLoop` (`ProcessFormAssistant` and `AssistsProcessDefinition` build on them). Both profiles name the
+    button "Apply" in the language of the person. No migration, no new read site; plugin API unchanged.
