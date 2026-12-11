@@ -284,7 +284,7 @@ class AppDesignPageTest extends DynamicDataTestCase
             ->assertActionHidden('applyModel');
     }
 
-    public function test_the_templates_step_shows_shells_and_links_to_the_editor_after_applying_b051_p6b1b(): void
+    public function test_the_templates_step_shows_the_written_content_and_links_to_the_editor_after_applying_b245(): void
     {
         $projects = $this->projects();
         $app = App::query()->findOrFail($projects->app_id);
@@ -292,14 +292,22 @@ class AppDesignPageTest extends DynamicDataTestCase
             'user_id' => $this->admin->id, 'app_id' => $app->id, 'mode' => 'design', 'title' => 'Vorlagen', 'language' => 'de',
             'context' => ['assistant' => DesignStepProfile::ASSISTANT, 'step' => 'templates', 'subject' => (string) $app->id],
         ]);
-        AppPartProposal::store($session, [['name' => 'Projektblatt', 'table' => 'projekte', 'kind' => 'sheet']]);
+        AppPartProposal::store($session, [[
+            'name' => 'Projektblatt', 'table' => 'projekte', 'description' => 'Ein Blatt je Projekt', 'body' => "<h1>{{titel}}</h1>\n<script>alert(1)</script>\n",
+            'file_name' => 'Projekt-{{titel}}', 'email_subject' => 'Projekt {{titel}}', 'note' => 'Blatt mit dem Titel.',
+        ]]);
         app(AppPartProposal::class)->propose(['items' => AppPartProposal::items($session->refresh())], AgentContext::of($session, $this->admin));
 
         Livewire::withQueryParams(['step' => 'templates'])->test(AppDesignPage::class, ['app' => $app->id])
             ->assertSeeHtml('data-design-step="templates" data-state="proposed"')
             ->assertSeeHtml('data-design-item="Projektblatt"')
-            ->assertSee('Grundtabelle „Projekte“ · Datenblatt (alle Felder)')
-            ->assertSee('Wird inaktiv angelegt')
+            ->assertSee('Grundtabelle „Projekte“ · Datei „Projekt-{{titel}}“')
+            ->assertSee('Ohne Empfänger · 1 Platzhalter')
+            ->assertSee('Blatt mit dem Titel.')
+            ->assertSeeHtml('data-design-item-source')
+            ->assertSee('— Betreff —')
+            ->assertSeeHtml('&lt;script&gt;alert(1)&lt;/script&gt;')
+            ->assertDontSeeHtml('<script>alert(1)')
             ->assertSeeHtml('data-design-plan-step="document:create"')
             ->assertActionHasLabel('applyModel', 'Vorlagen anlegen');
 

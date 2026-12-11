@@ -246,8 +246,9 @@ class AppDesignTest extends DuskTestCase
     /**
      * FAP-37: Schritte Rollen und Dokumentvorlagen mit vorbereiteten Vorschlägen: Vorschau, „Rollen anlegen“ bzw.
      * „Vorlagen anlegen“, danach „Zuletzt angewendet“ – bei Vorlagen mit Link in den Vorlagen-Editor (B-051 P6b.1b).
+     * Die Vorlage hat Inhalt vom Vorlagen-Assistenten: Zusammenfassung, Notiz, „Inhalt ansehen“ (B-245).
      */
-    public function test_roles_and_template_shells_are_applied_and_stay_visible_as_last_applied(): void
+    public function test_roles_and_templates_with_content_are_applied_and_stay_visible_as_last_applied(): void
     {
         $app = App::query()->orderBy('id')->firstOrFail();
         app(DynamicSchemaService::class)->createTable(['app_id' => $app->id, 'name' => 'vereine', 'label' => 'Vereine'], [
@@ -255,7 +256,11 @@ class AppDesignTest extends DuskTestCase
             ['name' => 'aktiv', 'label' => 'Aktiv', 'type' => 'boolean'],
         ]);
         $this->partSession($app, 'roles', [['name' => 'Vereinsvorstand', 'tables' => ['vereine' => ['view', 'update']], 'permissions' => ['reports.view'], 'row_access' => [['table' => 'vereine', 'view' => 'aktiv']]]]);
-        $this->partSession($app, 'templates', [['name' => 'Vereinsblatt', 'table' => 'vereine', 'kind' => 'sheet']]);
+        $this->partSession($app, 'templates', [[
+            'name' => 'Vereinsblatt', 'table' => 'vereine', 'description' => 'Ein Blatt je Verein, per E-Mail.',
+            'body' => "<h1>{{name}}</h1>\n{{#aktiv}}<p>Aktiver Verein</p>{{/aktiv}}\n", 'file_name' => 'Verein-{{name}}',
+            'email_to' => 'vorstand@example.test', 'email_subject' => 'Vereinsblatt {{name}}', 'note' => 'Blatt mit Name und Status.',
+        ]]);
 
         $this->browse(function (Browser $browser) use ($app): void {
             $this->login($browser, self::ADMIN)->script('localStorage.clear()');
@@ -278,7 +283,12 @@ class AppDesignTest extends DuskTestCase
             $browser->visit('/admin/app-design?app='.$app->id.'&step=templates')
                 ->waitFor('[data-design-step="templates"][data-state="proposed"]', 15)
                 ->assertPresent('[data-design-item="Vereinsblatt"]')
-                ->assertSee('Wird inaktiv angelegt')
+                ->assertSeeIn('[data-design-item-summary]', 'Ohne Empfänger · 1 Platzhalter · E-Mail an vorstand@example.test')
+                ->assertSeeIn('[data-design-item-note]', 'Blatt mit Name und Status.')
+                ->assertDontSee('Aktiver Verein')
+                ->click('[data-design-item-source] summary')
+                ->waitForText('Aktiver Verein', 5)
+                ->assertSeeIn('[data-design-item-source]', 'Vereinsblatt {{name}}')
                 ->assertPresent('[data-design-plan-step="document:create"]');
 
             $this->clickVisibleButton($browser, 'Vorlagen anlegen');
@@ -294,7 +304,9 @@ class AppDesignTest extends DuskTestCase
         $role = Role::query()->where('name', 'Vereinsvorstand')->firstOrFail();
         $this->assertSame($app->id, $role->app_id);
         $this->assertSame(0, $role->users()->count());
-        $this->assertFalse((bool) DocumentTemplate::query()->where('name', 'Vereinsblatt')->value('is_active'));
+        $template = DocumentTemplate::query()->where('name', 'Vereinsblatt')->firstOrFail();
+        $this->assertFalse($template->is_active);
+        $this->assertSame(['Verein-{{name}}', 'vorstand@example.test'], [$template->file_name, $template->email_to]);
     }
 
     /**

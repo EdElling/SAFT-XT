@@ -14,7 +14,7 @@ final readonly class TemplateAssistantResult
     public const string ERROR = 'error';
 
     /**
-     * @param  array{name: string, recipient: string, body: string, file_name: string}|null  $template
+     * @param  array{name: string, recipient: string, body: string, file_name: string, email_to: string, email_subject: string, email_body: string}|null  $template
      * @param  list<array{role: string, content: string}>  $history  Gesprächsverlauf für Nachfragen
      */
     public function __construct(

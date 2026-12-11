@@ -53,7 +53,8 @@ class TemplateAssistantTest extends DynamicDataTestCase
     {
         return [...[
             'kind' => 'template', 'question' => '', 'name' => 'Mahnung', 'recipient' => "{{kunde_id}}\n{{kunde_id.ort}}",
-            'body' => $body, 'file_name' => 'Mahnung-{{belegnummer}}', 'note' => 'Mahnung mit offenen Positionen.',
+            'body' => $body, 'file_name' => 'Mahnung-{{belegnummer}}', 'email_to' => '', 'email_subject' => '', 'email_body' => '',
+            'note' => 'Mahnung mit offenen Positionen.',
         ], ...$overrides];
     }
 
@@ -113,7 +114,7 @@ class TemplateAssistantTest extends DynamicDataTestCase
     {
         $this->actingAs($this->superAdmin());
         $this->fake
-            ->push(['kind' => 'question', 'question' => 'Mit oder ohne Positionen?', 'name' => '', 'recipient' => '', 'body' => '', 'file_name' => '', 'note' => ''])
+            ->push(['kind' => 'question', 'question' => 'Mit oder ohne Positionen?', 'name' => '', 'recipient' => '', 'body' => '', 'file_name' => '', 'email_to' => '', 'email_subject' => '', 'email_body' => '', 'note' => ''])
             ->push($this->proposal('<p>{{belegnummer}}</p>'));
 
         // Ohne Grundtabelle: Hinweis statt Anfrage.
@@ -141,6 +142,40 @@ class TemplateAssistantTest extends DynamicDataTestCase
         $page->call('create')->assertHasNoFormErrors();
         $created = DocumentTemplate::query()->where('name', 'Mahnung')->sole();
         $this->assertEquals(['assistant' => 'templates', 'subject' => (string) $created->id], AssistantSession::query()->sole()->context, 'Schlüssel in beliebiger Reihenfolge (JSON in MySQL).');
+    }
+
+    public function test_email_parts_are_taken_over_only_when_proposed_and_checked_like_the_body(): void
+    {
+        $this->actingAs($this->superAdmin());
+        $this->fake
+            ->push($this->proposal('<p>{{belegnummer}}</p>'))
+            ->push($this->proposal('<p>{{belegnummer}}</p>', ['email_subject' => 'Mahnung {{gibtsnicht}}']))
+            ->push($this->proposal('<p>{{belegnummer}}</p>', ['email_subject' => 'Mahnung {{belegnummer}}', 'email_body' => 'Bitte zahlen Sie {{offen | CHF}}.']));
+        $to = $this->template->email_to;
+
+        $page = Livewire::test(EditDocumentTemplate::class, ['record' => $this->template->getKey()])
+            ->set('assistantPrompt', 'Mahnung ohne E-Mail-Wunsch')
+            ->call('askAssistant')
+            ->assertSet('data.email_subject', $this->template->email_subject)
+            ->set('assistantPrompt', 'Mahnung per E-Mail')
+            ->call('askAssistant')
+            ->assertSet('data.email_to', $to)
+            ->assertSet('data.email_subject', 'Mahnung {{belegnummer}}')
+            ->assertSet('data.email_body', 'Bitte zahlen Sie {{offen | CHF}}.');
+
+        // Fehler im Betreff gehen zur Korrektur zurück; die E-Mail des Formulars geht als Stand mit.
+        $this->assertStringContainsString('gibtsnicht', (string) end($this->fake->requests[2]['messages'])['content']);
+        $this->assertStringContainsString('Rechnung {{belegnummer}}', (string) end($this->fake->requests[1]['messages'])['content']);
+
+        $page->call('undoAssistant')->assertSet('data.email_subject', $this->template->email_subject)->assertSet('data.email_body', $this->template->email_body);
+    }
+
+    public function test_the_answer_schema_has_no_unions(): void
+    {
+        $unions = array_filter(TemplateAssistant::schema()['properties'], static fn (array $p): bool => is_array($p['type'] ?? null) || isset($p['anyOf']));
+
+        $this->assertSame([], $unions, 'Grenze des Anbieters: ProposalSchema::MAX_UNIONS.');
+        $this->assertSame(array_keys(TemplateAssistant::schema()['properties']), TemplateAssistant::schema()['required']);
     }
 
     public function test_needs_its_own_app_permission_and_the_switched_on_assistant(): void

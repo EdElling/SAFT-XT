@@ -17,7 +17,8 @@ use Filament\Resources\Pages\EditRecord;
 
 /**
  * KI-Assistent auf den Seiten einer Dokumentvorlage (B-124, D2a; als Chat im Andockfenster seit B-211): Ein gültiger
- * Vorschlag ersetzt Empfänger, Inhalt und Dateiname im Formular (gespeichert wird erst mit „Speichern“); „Rückgängig“
+ * Vorschlag ersetzt Empfänger, Inhalt und Dateiname im Formular, die E-Mail-Teile nur, wenn er sie vorschlägt (B-245;
+ * gespeichert wird erst mit „Speichern“); „Rückgängig“
  * stellt den Stand davor wieder her. Den Namen setzt der Assistent nur, solange er leer ist oder noch vom Assistenten
  * stammt.
  */
@@ -28,7 +29,7 @@ trait AssistsDocumentTemplate
     /** Zuletzt vom Assistenten gesetzter Name. */
     public ?string $assistantSetName = null;
 
-    private const array ASSISTANT_FIELDS = ['name', 'recipient', 'body', 'file_name'];
+    private const array ASSISTANT_FIELDS = ['name', 'recipient', 'body', 'file_name', 'email_to', 'email_subject', 'email_body'];
 
     protected function assistantName(): string
     {
@@ -83,6 +84,13 @@ trait AssistsDocumentTemplate
 
         if (filled($proposal['file_name'])) {
             $this->data['file_name'] = $proposal['file_name'];
+        }
+
+        // E-Mail-Teile nur, wenn der Assistent sie vorschlägt (B-245); sonst bleiben die eigenen.
+        foreach (['email_to', 'email_subject', 'email_body'] as $part) {
+            if (filled($proposal[$part])) {
+                $this->data[$part] = $proposal[$part];
+            }
         }
 
         $this->refreshPreview();

@@ -39,7 +39,7 @@ return [
         'menu_remove' => 'Modifica dei menu rimossa',
         'role_set' => 'Ruolo impostato',
         'role_remove' => 'Ruolo rimosso dalla bozza',
-        'template_set' => 'Modello impostato',
+        'template_draft' => 'Modello redatto',
         'template_remove' => 'Modello rimosso dalla bozza',
         'design_check' => 'Bozza verificata',
         'propose_design' => 'Proposta fatta',

@@ -19,11 +19,13 @@ use App\Models\User;
 use Illuminate\Support\Str;
 
 /**
- * Schritt „Dokumentvorlagen“ (B-051 P6b.1b, APPS.md §7.1.3 Schritt 5, Nr. 71): neue Vorlagen der App als Hülle – Name,
- * Grundtabelle, Grundgerüst (wie bei der Wahl der Tabelle im Formular), Dateiname und Ablagefeld, inaktiv. Den Inhalt
- * macht die Person im Vorlagen-Editor (dort auch mit dessen Assistenten). Vorhandene Vorlagen ändert der Schritt nicht.
+ * Schritt „Dokumentvorlagen“ (B-051 P6b.1b, APPS.md §7.1.3 Schritt 5, Nr. 71 und 76): neue Vorlagen der App, inaktiv.
+ * Den Inhalt schreibt der Vorlagen-Assistent (Werkzeug `template_draft`, B-245): Empfänger, Inhalt, Dateiname und, wenn
+ * gewünscht, die E-Mail-Teile. Die Person prüft und aktiviert die Vorlage im Vorlagen-Editor mit einem
+ * Beispieldatensatz. Vorhandene Vorlagen ändert der Schritt nicht.
  *
- * Ein Eintrag des Entwurfs ist `{name, table, kind, file_name, file_field}`.
+ * Ein Eintrag des Entwurfs ist `{name, table, description, file_field, recipient, body, file_name, email_to,
+ * email_subject, email_body, note}`. Einträge ohne `body` (Entwürfe vor B-245) bekommen wie bisher das Grundgerüst `kind`.
  */
 final readonly class TemplatesStep implements DesignStep
 {
@@ -31,6 +33,12 @@ final readonly class TemplatesStep implements DesignStep
 
     /** Höchstens so viele Vorlagen je Vorschlag. */
     public const int MAX_ITEMS = 5;
+
+    /** Höchstens so viele Zeichen Inhalt je Vorlage im Entwurf. */
+    public const int MAX_BODY = 20000;
+
+    /** Teile der E-Mail, die der Vorlagen-Assistent schreibt. */
+    public const array MAIL_PARTS = ['email_to', 'email_subject', 'email_body'];
 
     /** Inhalt der Hülle mit dem Grundgerüst „leer“. */
     public const string EMPTY_BODY = '<p></p>';
@@ -88,14 +96,6 @@ final readonly class TemplatesStep implements DesignStep
                 continue;
             }
 
-            $kind = (string) ($item['kind'] ?? TemplateSkeletons::EMPTY);
-
-            if (! in_array($kind, TemplateSkeletons::KINDS, true)) {
-                $problems[] = __('app_design.templates.errors.kind', ['template' => $name, 'kind' => $kind]);
-
-                continue;
-            }
-
             $fileField = filled($item['file_field'] ?? null) ? (string) $item['file_field'] : null;
 
             if ($fileField !== null && ! in_array($fileField, self::fileFields($table), true)) {
@@ -104,11 +104,21 @@ final readonly class TemplatesStep implements DesignStep
                 continue;
             }
 
-            $skeleton = TemplateSkeletons::make($kind, $table);
-            // Die Definition verlangt einen Inhalt: Das leere Grundgerüst bekommt einen leeren Absatz.
-            $skeleton['body'] = $skeleton['body'] === '' ? self::EMPTY_BODY : $skeleton['body'];
-            $fileName = filled($item['file_name'] ?? null) ? trim((string) $item['file_name']) : $skeleton['file_name'];
-            $errors = $this->checker->check($table, $skeleton['body'], $skeleton['recipient'], $fileName)['errors'];
+            $content = self::content($item, $table);
+
+            if ($content === null) {
+                $problems[] = __('app_design.templates.errors.kind', ['template' => $name, 'kind' => (string) ($item['kind'] ?? '')]);
+
+                continue;
+            }
+
+            if (mb_strlen($content['body']) > self::MAX_BODY) {
+                $problems[] = __('app_design.templates.errors.body_size', ['template' => $name, 'max' => self::MAX_BODY]);
+
+                continue;
+            }
+
+            $errors = $this->checker->check($table, $content['body'], $content['recipient'], $content['file_name'], $content['mail'])['errors'];
 
             if ($errors !== []) {
                 $problems[] = __('app_design.templates.errors.check', ['template' => $name, 'errors' => implode(' · ', array_slice($errors, 0, 3))]);
@@ -120,14 +130,14 @@ final readonly class TemplatesStep implements DesignStep
                 'key' => (string) Str::uuid(),
                 'name' => $name,
                 'table' => $table->name,
-                'recipient' => $skeleton['recipient'] === '' ? null : $skeleton['recipient'],
-                'body' => $skeleton['body'],
-                'file_name' => $fileName,
+                'recipient' => $content['recipient'] === '' ? null : $content['recipient'],
+                'body' => $content['body'],
+                'file_name' => $content['file_name'],
                 'language_field' => null,
                 'file_field' => $fileField,
-                'email_to' => null,
-                'email_subject' => null,
-                'email_body' => null,
+                'email_to' => $content['mail']['email_to'] === '' ? null : $content['mail']['email_to'],
+                'email_subject' => $content['mail']['email_subject'] === '' ? null : $content['mail']['email_subject'],
+                'email_body' => $content['mail']['email_body'] === '' ? null : $content['mail']['email_body'],
                 'email_reply_to' => null,
                 'qr_bill' => null,
                 'formats' => DocumentTemplate::FORMAT_PDF,
@@ -152,6 +162,81 @@ final readonly class TemplatesStep implements DesignStep
     }
 
     /**
+     * Inhalt eines Eintrags: vom Vorlagen-Assistenten oder, bei Einträgen ohne `body`, aus dem Grundgerüst; null bei
+     * unbekanntem Grundgerüst.
+     *
+     * @param  array<string, mixed>  $item
+     * @return array{recipient: string, body: string, file_name: string, mail: array{email_to: string, email_subject: string, email_body: string}}|null
+     */
+    public static function content(array $item, CustomTable $table): ?array
+    {
+        $mail = ['email_to' => '', 'email_subject' => '', 'email_body' => ''];
+
+        if (array_key_exists('body', $item)) {
+            foreach (self::MAIL_PARTS as $part) {
+                $mail[$part] = trim((string) ($item[$part] ?? ''));
+            }
+
+            $body = trim((string) $item['body']);
+
+            return [
+                'recipient' => trim((string) ($item['recipient'] ?? '')),
+                // Die Definition verlangt einen Inhalt.
+                'body' => $body === '' ? self::EMPTY_BODY : $body."\n",
+                'file_name' => filled($item['file_name'] ?? null) ? trim((string) $item['file_name']) : TemplateSkeletons::make(TemplateSkeletons::EMPTY, $table)['file_name'],
+                'mail' => $mail,
+            ];
+        }
+
+        $kind = (string) ($item['kind'] ?? TemplateSkeletons::EMPTY);
+
+        if (! in_array($kind, TemplateSkeletons::KINDS, true)) {
+            return null;
+        }
+
+        $skeleton = TemplateSkeletons::make($kind, $table);
+
+        return [
+            'recipient' => $skeleton['recipient'],
+            // Die Definition verlangt einen Inhalt: Das leere Grundgerüst bekommt einen leeren Absatz.
+            'body' => $skeleton['body'] === '' ? self::EMPTY_BODY : $skeleton['body'],
+            'file_name' => filled($item['file_name'] ?? null) ? trim((string) $item['file_name']) : $skeleton['file_name'],
+            'mail' => $mail,
+        ];
+    }
+
+    /**
+     * Kurzbeschreibung des Inhalts für Modell und Seite: Empfänger, Anzahl Platzhalter, Positionen (Abschnitte der
+     * Kind-Tabellen; ein Abschnitt eines Felds ist eine Bedingung), E-Mail.
+     *
+     * @param  array<string, mixed>  $item
+     */
+    public static function contentSummary(array $item): string
+    {
+        $body = (string) ($item['body'] ?? '');
+        $table = CustomTable::query()->where('name', (string) ($item['table'] ?? ''))->first();
+        $children = $table === null ? [] : TemplateFields::children($table);
+        preg_match_all('/\{\{\s*([#^\/]?)\s*([\w.]+)/u', $body, $matches, PREG_SET_ORDER);
+        $placeholders = [];
+        $sections = [];
+
+        foreach ($matches as $match) {
+            if ($match[1] === '') {
+                $placeholders[$match[2]] = true;
+            } elseif ($match[1] === '#' && isset($children[$match[2]])) {
+                $sections[$match[2]] = true;
+            }
+        }
+
+        return implode(' · ', array_filter([
+            filled($item['recipient'] ?? null) ? __('app_design.templates.item.recipient', ['recipient' => str_replace("\n", ', ', trim((string) $item['recipient']))]) : __('app_design.templates.item.no_recipient'),
+            trans_choice('app_design.templates.item.placeholders', count($placeholders), ['count' => count($placeholders)]),
+            $sections === [] ? null : __('app_design.templates.item.sections', ['sections' => implode(', ', array_keys($sections))]),
+            filled($item['email_to'] ?? null) ? __('app_design.templates.item.email', ['to' => trim((string) $item['email_to'])]) : null,
+        ]));
+    }
+
+    /**
      * Dateifelder der Tabelle, in die ein PDF abgelegt werden kann (wie im Formular der Vorlage).
      *
      * @return list<string>
@@ -165,7 +250,8 @@ final readonly class TemplatesStep implements DesignStep
     }
 
     /**
-     * Ein Eintrag als Zeile der Seite: „Grundtabelle … · Brief · Datei … · Ablage in …“.
+     * Ein Eintrag als Zeile der Seite: „Grundtabelle … · Datei … · Ablage in …“, bei Einträgen ohne Inhalt mit dem
+     * Grundgerüst.
      *
      * @param  array<string, mixed>  $item
      */
@@ -175,7 +261,7 @@ final readonly class TemplatesStep implements DesignStep
 
         return implode(' · ', array_filter([
             __('app_design.templates.item.table', ['table' => $table === null ? (string) ($item['table'] ?? '') : (string) $table->label]),
-            __('documents.templates.kinds.'.(in_array($item['kind'] ?? null, TemplateSkeletons::KINDS, true) ? $item['kind'] : TemplateSkeletons::EMPTY)),
+            array_key_exists('body', $item) ? null : __('documents.templates.kinds.'.(in_array($item['kind'] ?? null, TemplateSkeletons::KINDS, true) ? $item['kind'] : TemplateSkeletons::EMPTY)),
             filled($item['file_name'] ?? null) ? __('app_design.templates.item.file_name', ['name' => (string) $item['file_name']]) : null,
             filled($item['file_field'] ?? null) ? __('app_design.templates.item.file_field', ['field' => (string) $item['file_field']]) : null,
         ]));

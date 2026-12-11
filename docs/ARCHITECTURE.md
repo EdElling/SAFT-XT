@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -1855,7 +1855,8 @@ no. n".
     `DesignStepProfile` with `AppReportsProfile`, `AppMenusProfile`, `AppRolesProfile`, `AppTemplatesProfile`,
     `AppPartProposal`, `AppPartAssistant` and the tools under `App\Ai\Tools\Design`. Migration 141, plugin API
     unchanged at 1.19. Open: a list of child values in one cell (B-239, EdElling/SAFT-XT-planung#213), a test data step
-    (B-241, #215, implemented in no. 75) and template content from the template assistant (B-245, #219).
+    (B-241, #215, implemented in no. 75) and template content from the template assistant (B-245, #219, implemented in no. 76, replaces point 12 and
+    `template_set` in point 2).
 
 72. **Timeline (Gantt) as a display of its own in HTML/CSS, for lists only; rows of a list link to their record**
     (10.12.2026, B-244, EdElling/SAFT-XT-planung#218).
@@ -1974,3 +1975,33 @@ no. n".
     `TestDataRemoveWork`, models `AppTestData`, `AppTestDataRecord`; two read sites in `tests/Fixtures/read-sites.json`.
     Plugin API unchanged at 1.19 (`WriteOptions` is not in the manifest). A "test data" icon per list row is a separate
     topic.
+
+76. **Document templates in the step "Document templates" of "Design app" with content from the template assistant,
+    still inactive; the design model only sees a summary** (11 December 2026, B-245, EdElling/SAFT-XT-planung#219,
+    APPS.md §7.1.3; addendum to no. 71, replaces point 12 and `template_set` in point 2). Decided on 11 December 2026:
+    1. **Tool `template_draft`** instead of `template_set`: name, base table, description (up to 1500 characters) and
+       optionally the file field. It calls `TemplateAssistant::propose()` with `checkPermission: false` (the permission
+       of the step, `documents.manage` and `assistant.design`, is checked); the same name in the draft rebuilds from the
+       current state. Question and problem go back to the model as with `report_draft` (no. 71, point 9). The design
+       model puts the business concept into the description; the template assistant only sees the description and the
+       placeholder catalogue (data level 0).
+    2. **E-mail parts:** the answer schema of the template assistant has `email_to`, `email_subject`, `email_body` as
+       text (`""` = no e-mail; no unions, `ProposalSchema::MAX_UNIONS`), filled only when sending is wanted and checked
+       with the `TemplateChecker`. In the template editor, too, the form takes over non-empty e-mail parts; "Undo"
+       restores them. `email_reply_to` and the QR bill stay with the editor.
+    3. **Draft entry** `{name, table, description, file_field, recipient, body, file_name, email_*, note}`, content at
+       most `TemplatesStep::MAX_BODY` (20,000) characters. `merge()` checks content and e-mail again with the
+       `TemplateChecker`; entries without `body` (older drafts) get the skeleton as before.
+    4. **Never the content to the design model:** the tool and `draftText()` only pass on `contentSummary()` (recipient,
+       number of placeholders, sections, e-mail) and the note of the template assistant.
+    5. **Templates stay inactive** (`allows()` unchanged); they are checked and activated in the editor with a sample
+       record. The page shows a summary, the note and the collapsible source per template, no PDF preview, because a new
+       app often has no records yet.
+    6. **Cost:** one request of the template assistant per `template_draft` (at most one correction inside), logged
+       under "documents" and counted in the shared daily limit.
+    *Why:* the proven template assistant with its check and correction round writes the content better than a second
+    path in the design model; the content stays out of its context so each round stays small and cheap. Inactive,
+    because sending and effect should only be released after checking with a real record. Mask guardrails (MASKS.md
+    §11) kept: step following the `DesignStep` pattern, definition `saft-app/1` unchanged, additions only.
+    *Consequence:* new class `TemplateDraftTool`, `TemplateSetTool` is removed; view `filament.partials.app-design-item`.
+    Plugin API unchanged at 1.19.

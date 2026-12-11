@@ -27,7 +27,7 @@
    - [Updating an app says a field already exists.](#updating-an-app-says-a-field-already-exists)
    - [Where has “Design with AI” gone?](#where-has-design-with-ai-gone)
    - [The assistant in “Design app” does not change an existing field.](#the-assistant-in-design-app-does-not-change-an-existing-field)
-   - [The new role has no members, the new template no text.](#the-new-role-has-no-members-the-new-template-no-text)
+   - [The new role has no members, the new template is inactive.](#the-new-role-has-no-members-the-new-template-is-inactive)
    - [The report assistant does not know the business concept.](#the-report-assistant-does-not-know-the-business-concept)
    - [No table can be ticked in the step Test data.](#no-table-can-be-ticked-in-the-step-test-data)
 - [Records and lists](#records-and-lists)
@@ -205,12 +205,12 @@ When extending an existing app the assistant only adds: new tables and new field
 or delete it in the table designer, if you like per table with **"Adjust with AI"**. Reports, roles, menus and
 document templates have their own steps on the page.
 
-### The new role has no members, the new template no text.
+### The new role has no members, the new template is inactive.
 
 That is intended. In the **Roles** step the assistant only creates new roles and never assigns people – you do that in
-the app's member list. In the **Document templates** step an inactive shell with a skeleton is created; a data sheet
-brings all fields, a letter only the frame. You write the text in the template editor, if you like with its assistant,
-and activate the template there (Administrator guide, Apps).
+the app's member list. In the **Document templates** step the template assistant writes text, recipient, positions and,
+if wanted, the e-mail, but the template is created **inactive**: check it in the template editor with a sample record,
+adjust it there (if you like with its assistant) and activate it (Administrator guide, Apps).
 
 ### The report assistant does not know the business concept.
 

@@ -1707,7 +1707,8 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   `assistant.design`), `merge()` (insert the draft's entries into the definition from `AppDefinition::build()`, report
   problems), `allows()` (which steps of the `ChangePlanner` may result), `authorize()` (right before running, e.g.
   `GrantablePermissions` for roles) and `summary()` (“2 reports”). Implementations `ReportsStep`, `MenusStep`,
-  `RolesStep` (allow list `FUNCTIONAL`), `TemplatesStep` (`TemplateSkeletons`, `EMPTY_BODY`); order and profiles in
+  `RolesStep` (allow list `FUNCTIONAL`), `TemplatesStep` (content from the template assistant, `content()`,
+  `contentSummary()`, `MAX_BODY`; entries without `body` from older drafts via `TemplateSkeletons` and `EMPTY_BODY`); order and profiles in
   `DesignSteps::STEPS`/`PROFILES`, what still follows in `LATER`.
 - **Profile:** `App\Ai\Agent\DesignStepProfile` (mode `design`, `DataLevel::Metadata`, purpose
   `AiPurpose::AppDesigner`) with `instructions()`, `stepKnowledge(App, AgentContext)` and `draftText()`; instructions
@@ -1715,14 +1716,17 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   `AppReportsProfile`, `AppMenusProfile`, `AppRolesProfile`, `AppTemplatesProfile`.
 - **Tools:** `App\Ai\Tools\Design\*` on the base `DesignTool` (`step()` binds a tool to its step, without it the
   tool applies to all): `report_draft` (report assistant as a tool), `report_remove`, `menu_set`, `menu_remove`,
-  `role_set`, `role_remove`, `template_set`, `template_remove`, `design_check`, `propose_design`.
+  `role_set`, `role_remove`, `template_draft` (template assistant as a tool: `TemplateAssistant::propose()` with
+  `checkPermission: false`; the model only gets `contentSummary()`, never the content), `template_remove`,
+  `design_check`, `propose_design`.
 - **Proposal and service:** `App\Ai\Proposals\AppPartProposal` (`compile()`, `items()`, `meta()`, `pending()`; entries,
   hash and plan signature are frozen, after applying `last` remains). `App\Ai\FormAssistant\AppPartAssistant`
   (`availableFor()`, `ask()`, `latest()`, `lastApplied()`, `apply()`, `prepare()` translates new and renamed menu
   entries, `execute()` checks `allows()` and `authorize()` and calls the `ChangeExecutor` with `package: false`).
   Applying uses `app_model_apply` with the parameter `step`.
 - **Page:** `AppDesignPage` (`?app=&step=`); preview per step, menu tree before/after
-  (`filament.partials.menu-tree-compare`), roles (`filament.partials.role-preview`). Migration 141 removes
+  (`filament.partials.menu-tree-compare`), roles (`filament.partials.role-preview`), per entry `filament.partials.app-design-item` (for templates with
+  note and collapsible source). Migration 141 removes
   `app_drafts`, `DraftReports` and `AppDesignerReportsWork`.
 - **Adding a step:** create a class for `DesignStep` and a profile from `DesignStepProfile`, add them to
   `DesignSteps::STEPS` and `PROFILES` (remove from `LATER`); add tools based on `DesignTool` with `step()` to

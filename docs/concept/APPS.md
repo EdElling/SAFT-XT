@@ -1,6 +1,6 @@
 # Konzept: Apps (Fachanwendungen) in SAFT XT
 
-Stand: 18.11.2026 · Status: abgestimmt, Etappe 1a in Planung · Backlog: B-107 · 27.11.2026 ergänzt um 7.1 (Ausbau des KI-App-Designers: Fachkonzept und Schritte, Vorschlag zur Diskussion, B-178) · 04.12.2026 Einordnung von 7.1 in den Modus Gestalten (Nr. 51), Nutzenfrage 7.1.6 entschieden, Etappe P6b.1 · 05.12.2026 Rollen ohne App als Profile (B-186, Nr. 35) · 05.12.2026 Verweis auf die delegierte Verwaltung je App ([APP_ADMIN.md](APP_ADMIN.md), B-187) · 07.12.2026 Gleichnamiges beim Aktualisieren übernehmen (B-217, Abschnitt 6) · 10.12.2026 Schritt Datenmodell mit Fachkonzept umgesetzt, Seite „App gestalten“ ersetzt „Mit KI entwerfen“ (B-051 P6b.1a, ARCHITECTURE Nr. 70; 7.1 und Abschnitt 10) · 10.12.2026 Schritte Auswertungen, Menüs, Rollen und Dokumentvorlagen umgesetzt, 7c abgelöst (B-051 P6b.1b, ARCHITECTURE Nr. 71; 7, 7.1, 7.1.3, 7.1.5) · 11.12.2026 Schritt Testdaten umgesetzt (B-241, ARCHITECTURE Nr. 75; 7.1, 7.1.3)
+Stand: 18.11.2026 · Status: abgestimmt, Etappe 1a in Planung · Backlog: B-107 · 27.11.2026 ergänzt um 7.1 (Ausbau des KI-App-Designers: Fachkonzept und Schritte, Vorschlag zur Diskussion, B-178) · 04.12.2026 Einordnung von 7.1 in den Modus Gestalten (Nr. 51), Nutzenfrage 7.1.6 entschieden, Etappe P6b.1 · 05.12.2026 Rollen ohne App als Profile (B-186, Nr. 35) · 05.12.2026 Verweis auf die delegierte Verwaltung je App ([APP_ADMIN.md](APP_ADMIN.md), B-187) · 07.12.2026 Gleichnamiges beim Aktualisieren übernehmen (B-217, Abschnitt 6) · 10.12.2026 Schritt Datenmodell mit Fachkonzept umgesetzt, Seite „App gestalten“ ersetzt „Mit KI entwerfen“ (B-051 P6b.1a, ARCHITECTURE Nr. 70; 7.1 und Abschnitt 10) · 10.12.2026 Schritte Auswertungen, Menüs, Rollen und Dokumentvorlagen umgesetzt, 7c abgelöst (B-051 P6b.1b, ARCHITECTURE Nr. 71; 7, 7.1, 7.1.3, 7.1.5) · 11.12.2026 Schritt Testdaten umgesetzt (B-241, ARCHITECTURE Nr. 75; 7.1, 7.1.3) · 11.12.2026 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten (B-245, ARCHITECTURE Nr. 76; 7.1.3)
 
 ## 1. Ziel
 
@@ -337,9 +337,9 @@ SAFT führt aus).
 - **Menüs** ohne Löschen, Deaktivieren, Ziel oder Recht; Systemmenüs nur verschieben und umsortieren.
 - **Rollen** nur neu, nie Mitglieder, mit Zeilenrechten; jedes Recht muss die Person vergeben dürfen (beim Vorschlag
   und beim Anwenden). Vorhandene Rollen ändert weiter das Rollenformular.
-- **Dokumentvorlagen** nur als inaktive Hülle (Name, Grundtabelle, Grundgerüst, Dateiname, Ablagefeld); den Inhalt
-  schreibt die Person im Vorlagen-Editor (B-139 #41 ist darin aufgegangen; Inhalt vom Vorlagen-Assistenten als
-  Werkzeug: B-245, EdElling/SAFT-XT-planung#219).
+- **Dokumentvorlagen** inaktiv, den Inhalt (Empfänger, Text, Positionen, Dateiname, auf Wunsch E-Mail) schreibt seit
+  B-245 (EdElling/SAFT-XT-planung#219, ARCHITECTURE Nr. 76) der Vorlagen-Assistent als Werkzeug `template_draft`; die
+  Person prüft und aktiviert im Vorlagen-Editor mit einem Beispieldatensatz (B-139 #41 ist darin aufgegangen).
 - **Weitere:** Eine Liste von Kind-Werten in einer Zelle einer Auswertung ist mit B-239 (#213, Nr. 74) umgesetzt.
 
 *Umgesetzt 11.12.2026 (B-241, ARCHITECTURE Nr. 75):* **Schritt Testdaten** für die Beispieldaten der Tabelle:

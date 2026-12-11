@@ -26,7 +26,8 @@ use Throwable;
 
 /**
  * KI-Assistent für Dokumentvorlagen (B-124, D2a): Beschreibung in eigenen Worten → Empfänger, Inhalt (HTML mit
- * Platzhaltern) und Dateiname. Erzeugt nur Inhaltsvorlagen, nie das Briefpapier.
+ * Platzhaltern), Dateiname und, wenn gewünscht, die E-Mail-Teile (B-245). Erzeugt nur Inhaltsvorlagen, nie das
+ * Briefpapier. Auch Werkzeug `template_draft` im Assistenten · Gestalten (Nr. 76).
  *
  * Übertragen werden nur die Beschreibung, der aktuelle Stand der Vorlage und der Platzhalter-Katalog der Grundtabelle
  * (Felder, Verknüpfungen, Kind-Tabellen; Auswahlwerte nur mit der Einstellung „Werte von Auswahlfeldern übertragen“) –
@@ -58,6 +59,11 @@ final class TemplateAssistant
           Inline style is allowed for simple things (text-align, width, padding, font-size).
         - file_name: the PDF file name without ".pdf", with placeholders, e.g. "Rechnung-{{belegnummer}}".
         Also give the template a short name in the user's language (name).
+
+        E-mail (only when the request asks to send the document by e-mail, otherwise leave all three ""): email_to is the
+        address with placeholders, e.g. {{kunde_id.email}} or {{field.email}} of a user field (several separated by
+        comma); email_subject is one line; email_body is plain text without HTML (the PDF is attached). Use the same
+        placeholders and formats as above. Keep the e-mail parts of the current template unless the request changes them.
 
         Placeholders are Mustache: {{field}} shows the value as in SAFT (formatted number, date, label of a choice,
         display of a relation). Fields of the base table by technical name; fields of a related record with a dot,
@@ -101,14 +107,15 @@ final class TemplateAssistant
     }
 
     /**
-     * @param  array{name?: ?string, recipient?: ?string, body?: ?string, file_name?: ?string}  $current
+     * @param  array{name?: ?string, recipient?: ?string, body?: ?string, file_name?: ?string, email_to?: ?string, email_subject?: ?string, email_body?: ?string}  $current
      * @param  list<array{role: string, content: string}>  $history
+     * @param  bool  $checkPermission  false im Assistenten · Gestalten (B-245): dort gelten assistant.design und documents.manage
      */
-    public function propose(User $user, CustomTable $table, string $text, array $current, array $history = []): TemplateAssistantResult
+    public function propose(User $user, CustomTable $table, string $text, array $current, array $history = [], bool $checkPermission = true): TemplateAssistantResult
     {
         $text = trim($text);
 
-        if (! self::availableFor($user, $table->app_id)) {
+        if ($checkPermission ? ! self::availableFor($user, $table->app_id) : ! (app(AiConfig::class)->configured() && app(AppSettings::class)->ai_assistant_enabled)) {
             throw new BusinessRuleException(__('assistant.errors.not_available'));
         }
 
@@ -150,6 +157,9 @@ final class TemplateAssistant
                 'recipient' => trim((string) ($answer['proposal']['recipient'] ?? '')),
                 'body' => trim((string) $answer['proposal']['body'])."\n",
                 'file_name' => trim((string) ($answer['proposal']['file_name'] ?? '')),
+                'email_to' => trim((string) ($answer['proposal']['email_to'] ?? '')),
+                'email_subject' => trim((string) ($answer['proposal']['email_subject'] ?? '')),
+                'email_body' => trim((string) ($answer['proposal']['email_body'] ?? '')),
             ], message: filled($answer['proposal']['note'] ?? null) ? (string) $answer['proposal']['note'] : null, history: $answer['history']),
             AiConversation::QUESTION => new TemplateAssistantResult(TemplateAssistantResult::QUESTION, message: $answer['question'], history: $answer['history']),
             AiConversation::REFUSED => new TemplateAssistantResult(TemplateAssistantResult::ERROR, message: __('assistant.errors.refused')),
@@ -161,7 +171,11 @@ final class TemplateAssistant
         return $result;
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * Antwortschema: nur Strings, keine Eigenschaft mit mehreren Typen (Grenze ProposalSchema::MAX_UNIONS); "" = leer.
+     *
+     * @return array<string, mixed>
+     */
     public static function schema(): array
     {
         $string = ['type' => 'string'];
@@ -175,9 +189,12 @@ final class TemplateAssistant
                 'recipient' => $string,
                 'body' => $string,
                 'file_name' => $string,
+                'email_to' => $string,
+                'email_subject' => $string,
+                'email_body' => $string,
                 'note' => $string,
             ],
-            'required' => ['kind', 'question', 'name', 'recipient', 'body', 'file_name', 'note'],
+            'required' => ['kind', 'question', 'name', 'recipient', 'body', 'file_name', 'email_to', 'email_subject', 'email_body', 'note'],
             'additionalProperties' => false,
         ];
     }
@@ -194,7 +211,11 @@ final class TemplateAssistant
             return [__('documents.assistant.empty_body')];
         }
 
-        $check = $this->checker->check($table, (string) $proposal['body'], (string) ($proposal['recipient'] ?? ''), (string) ($proposal['file_name'] ?? ''));
+        $check = $this->checker->check($table, (string) $proposal['body'], (string) ($proposal['recipient'] ?? ''), (string) ($proposal['file_name'] ?? ''), [
+            'email_to' => (string) ($proposal['email_to'] ?? ''),
+            'email_subject' => (string) ($proposal['email_subject'] ?? ''),
+            'email_body' => (string) ($proposal['email_body'] ?? ''),
+        ]);
 
         return [...$check['errors'], ...$check['warnings']];
     }
@@ -262,7 +283,7 @@ final class TemplateAssistant
 
     /**
      * @param  array<string, mixed>  $current
-     * @return array{name: string, recipient: string, body: string, file_name: string}
+     * @return array{name: string, recipient: string, body: string, file_name: string, email_to: string, email_subject: string, email_body: string}
      */
     private function current(array $current): array
     {
@@ -271,6 +292,9 @@ final class TemplateAssistant
             'recipient' => (string) ($current['recipient'] ?? ''),
             'body' => (string) ($current['body'] ?? ''),
             'file_name' => (string) ($current['file_name'] ?? ''),
+            'email_to' => (string) ($current['email_to'] ?? ''),
+            'email_subject' => (string) ($current['email_subject'] ?? ''),
+            'email_body' => (string) ($current['email_body'] ?? ''),
         ];
     }
 }

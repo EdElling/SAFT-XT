@@ -680,13 +680,16 @@ class AppDesignPage extends Page
     }
 
     /**
-     * Einträge eines Schritts für die Liste der Seite.
+     * Einträge eines Schritts für die Liste der Seite. Vorlagen mit Inhalt (B-245) zeigen dazu die Zusammenfassung, die
+     * Notiz des Vorlagen-Assistenten und den Inhalt als Quelltext zum Aufklappen.
      *
      * @param  list<array<string, mixed>>  $items
-     * @return list<array{title: string, description: string, summary: string, url: string|null}>
+     * @return list<array{title: string, description: string, summary: string, note: string, source: string, url: string|null}>
      */
     private function itemRows(array $items): array
     {
+        $templates = $this->step === TemplatesStep::KEY;
+
         return array_map(fn (array $item): array => [
             'title' => (string) ($item['title'] ?? $item['name'] ?? $item['entry'] ?? $item['label'] ?? ''),
             'description' => match ($this->step) {
@@ -694,16 +697,44 @@ class AppDesignPage extends Page
                 TemplatesStep::KEY => TemplatesStep::itemText($item),
                 default => (string) ($item['description'] ?? ''),
             },
-            'summary' => $this->step === TemplatesStep::KEY ? __('app_design.templates.item.inactive') : (string) ($item['summary'] ?? ''),
+            'summary' => match (true) {
+                $templates && array_key_exists('body', $item) => TemplatesStep::contentSummary($item),
+                $templates => __('app_design.templates.item.inactive'),
+                default => (string) ($item['summary'] ?? ''),
+            },
+            'note' => $templates ? (string) ($item['note'] ?? '') : '',
+            'source' => $templates ? self::templateSource($item) : '',
             'url' => null,
         ], $items);
     }
 
     /**
+     * Inhalt einer Vorlage als Quelltext: Empfänger, Inhalt, Dateiname und E-Mail-Teile, soweit gesetzt.
+     *
+     * @param  array<string, mixed>  $item
+     */
+    private static function templateSource(array $item): string
+    {
+        if (! array_key_exists('body', $item)) {
+            return '';
+        }
+
+        $parts = [];
+
+        foreach (['recipient', 'body', 'file_name', ...TemplatesStep::MAIL_PARTS] as $part) {
+            if (filled($item[$part] ?? null)) {
+                $parts[] = '— '.__('documents.templates.fields.'.$part).' —'."\n".trim((string) $item[$part]);
+            }
+        }
+
+        return implode("\n\n", $parts);
+    }
+
+    /**
      * Angelegte Vorlagen: Link zum Vorlagen-Editor, solange es sie gibt (der Inhalt entsteht dort).
      *
-     * @param  list<array{title: string, description: string, summary: string, url: string|null}>  $rows
-     * @return list<array{title: string, description: string, summary: string, url: string|null}>
+     * @param  list<array{title: string, description: string, summary: string, note: string, source: string, url: string|null}>  $rows
+     * @return list<array{title: string, description: string, summary: string, note: string, source: string, url: string|null}>
      */
     private function templateLinks(array $rows): array
     {

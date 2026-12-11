@@ -26,6 +26,8 @@
         .saft-design .drafts .item:hover, .saft-design .drafts .item.active { background: var(--gray-100); }
         .dark .saft-design .drafts .item:hover, .dark .saft-design .drafts .item.active { background: var(--gray-800); }
         .saft-design .note { font-size: .8rem; color: var(--gray-500); }
+        .saft-design .source { margin-top: .25rem; padding: .5rem; border-radius: .4rem; background: var(--gray-50); font-size: .75rem; white-space: pre-wrap; overflow-x: auto; max-height: 24rem; }
+        .dark .saft-design .source { background: var(--gray-800); }
         .saft-design .concept { max-height: 16rem; overflow: auto; font-size: .8rem; }
         .saft-design .concept h1, .saft-design .concept h2, .saft-design .concept h3 { font-weight: 600; margin-top: .4rem; }
         .saft-design .concept ul { list-style: disc; padding-inline-start: 1.2rem; }
@@ -132,15 +134,7 @@
                         @else
                             <div class="items" data-design-items>
                                 @foreach ($lastItems as $item)
-                                    <div class="item" data-design-item="{{ $item['title'] }}">
-                                        @if (filled($item['url'] ?? null))
-                                            <a href="{{ $item['url'] }}" class="font-semibold text-primary-600 hover:underline dark:text-primary-400" data-design-item-link>{{ $item['title'] }}</a>
-                                        @else
-                                            <strong>{{ $item['title'] }}</strong>
-                                        @endif
-                                        @if (filled($item['description']))<p class="note">{{ $item['description'] }}</p>@endif
-                                        @if (filled($item['summary']))<p class="note">{{ $item['summary'] }}</p>@endif
-                                    </div>
+                                    @include('filament.partials.app-design-item', ['item' => $item])
                                 @endforeach
                             </div>
                         @endif
@@ -165,11 +159,7 @@
                     @else
                         <div class="items" data-design-items>
                             @foreach ($items as $item)
-                                <div class="item" data-design-item="{{ $item['title'] }}">
-                                    <strong>{{ $item['title'] }}</strong>
-                                    @if (filled($item['description']))<p class="note">{{ $item['description'] }}</p>@endif
-                                    @if (filled($item['summary']))<p class="note">{{ $item['summary'] }}</p>@endif
-                                </div>
+                                @include('filament.partials.app-design-item', ['item' => $item])
                             @endforeach
                         </div>
                     @endif

@@ -1741,22 +1741,26 @@ Dokumentvorlagen auf derselben Seite, je Schritt eine Sitzung `{assistant: app_d
   `assistant.design`), `merge()` (Einträge des Entwurfs in die Definition aus `AppDefinition::build()` einfügen,
   Probleme melden), `allows()` (welche Schritte des `ChangePlanner` entstehen dürfen), `authorize()` (unmittelbar vor
   dem Ausführen, z. B. `GrantablePermissions` bei Rollen) und `summary()` („2 Auswertungen“). Umsetzungen
-  `ReportsStep`, `MenusStep`, `RolesStep` (Positivliste `FUNCTIONAL`), `TemplatesStep` (`TemplateSkeletons`,
-  `EMPTY_BODY`); Reihenfolge und Profile in `DesignSteps::STEPS`/`PROFILES`, noch Folgendes in `LATER`.
+  `ReportsStep`, `MenusStep`, `RolesStep` (Positivliste `FUNCTIONAL`), `TemplatesStep` (Inhalt vom
+  Vorlagen-Assistenten, `content()`, `contentSummary()`, `MAX_BODY`; Einträge ohne `body` aus älteren Entwürfen über
+  `TemplateSkeletons` und `EMPTY_BODY`); Reihenfolge und Profile in `DesignSteps::STEPS`/`PROFILES`, noch Folgendes in `LATER`.
 - **Profil:** `App\Ai\Agent\DesignStepProfile` (Modus `design`, `DataLevel::Metadata`, Zweck
   `AiPurpose::AppDesigner`) mit `instructions()`, `stepKnowledge(App, AgentContext)` und `draftText()`; gecacht sind
   Anweisungen und Wissensblock (`appKnowledge()` mit Fachkonzept), der Entwurf nicht. Umsetzungen
   `AppReportsProfile`, `AppMenusProfile`, `AppRolesProfile`, `AppTemplatesProfile`.
 - **Werkzeuge:** `App\Ai\Tools\Design\*` auf der Basis `DesignTool` (`step()` bindet ein Werkzeug an seinen Schritt,
   ohne gilt es für alle): `report_draft` (Auswertungs-Assistent als Werkzeug), `report_remove`, `menu_set`,
-  `menu_remove`, `role_set`, `role_remove`, `template_set`, `template_remove`, `design_check`, `propose_design`.
+  `menu_remove`, `role_set`, `role_remove`, `template_draft` (Vorlagen-Assistent als Werkzeug: `TemplateAssistant::propose()` mit
+  `checkPermission: false`, das Modell bekommt nur `contentSummary()`, nie den Inhalt), `template_remove`,
+  `design_check`, `propose_design`.
 - **Vorschlag und Dienst:** `App\Ai\Proposals\AppPartProposal` (`compile()`, `items()`, `meta()`, `pending()`;
   eingefroren werden Einträge, Hash und Plan-Signatur, nach dem Anwenden bleibt `last`). `App\Ai\FormAssistant\AppPartAssistant`
   (`availableFor()`, `ask()`, `latest()`, `lastApplied()`, `apply()`, `prepare()` übersetzt neue und umbenannte
   Menüeinträge, `execute()` prüft `allows()` und `authorize()` und ruft den `ChangeExecutor` mit `package: false`).
   Angewendet wird mit `app_model_apply` und dem Parameter `step`.
 - **Seite:** `AppDesignPage` (`?app=&step=`); Vorschau je Schritt, Menübaum vorher/nachher
-  (`filament.partials.menu-tree-compare`), Rollen (`filament.partials.role-preview`). Migration 141 entfernt
+  (`filament.partials.menu-tree-compare`), Rollen (`filament.partials.role-preview`), je Eintrag `filament.partials.app-design-item` (bei Vorlagen mit
+  Notiz und aufklappbarem Quelltext). Migration 141 entfernt
   `app_drafts`, `DraftReports` und `AppDesignerReportsWork`.
 - **Einen Schritt hinzufügen:** Klasse für `DesignStep` und Profil von `DesignStepProfile` anlegen, in
   `DesignSteps::STEPS` und `PROFILES` eintragen (aus `LATER` streichen); Werkzeuge von `DesignTool` mit `step()` in

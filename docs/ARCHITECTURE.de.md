@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -1925,7 +1925,7 @@ durch Nr. n“ markiert.
     `AppTemplatesProfile`, `AppPartProposal`, `AppPartAssistant` und die Werkzeuge unter `App\Ai\Tools\Design`.
     Migration 141, Plugin-API unverändert 1.19. Offen: eine Liste der Kind-Werte in einer Zelle (B-239,
     EdElling/SAFT-XT-planung#213), ein Schritt Testdaten (B-241, #215, umgesetzt in Nr. 75) und der Inhalt der Vorlage vom
-    Vorlagen-Assistenten (B-245, #219).
+    Vorlagen-Assistenten (B-245, #219, umgesetzt in Nr. 76, ersetzt Punkt 12 und `template_set` in Punkt 2).
 
 72. **Zeitstrahl (Gantt) als eigene Darstellung in HTML/CSS, nur für Listen; Zeilen einer Liste verlinken auf ihren
     Datensatz** (10.12.2026, B-244, EdElling/SAFT-XT-planung#218).
@@ -2048,3 +2048,34 @@ durch Nr. n“ markiert.
     Modelle `AppTestData`, `AppTestDataRecord`; zwei Lesestellen in `tests/Fixtures/read-sites.json`. Plugin-API
     unverändert 1.19 (`WriteOptions` ist nicht im Manifest). Ein Symbol „Testdaten“ je Zeile der Liste ist ein eigenes
     Thema.
+
+76. **Dokumentvorlagen im Schritt „Dokumentvorlagen“ von „App gestalten“ mit Inhalt vom Vorlagen-Assistenten, weiter
+    inaktiv; das Gestalten-Modell sieht nur eine Zusammenfassung** (11.12.2026, B-245, EdElling/SAFT-XT-planung#219,
+    APPS.md §7.1.3; Nachtrag zu Nr. 71, ersetzt dort Punkt 12 und `template_set` in Punkt 2). Entschieden am 11.12.2026:
+    1. **Werkzeug `template_draft`** statt `template_set`: Name, Grundtabelle, Beschreibung (bis 1500 Zeichen) und
+       optional das Ablagefeld. Es ruft `TemplateAssistant::propose()` mit `checkPermission: false` (das Recht des
+       Schritts, `documents.manage` und `assistant.design`, ist geprüft); gleicher Name im Entwurf baut ausgehend vom
+       bisherigen Stand neu. Rückfrage und Problem gehen an das Modell zurück wie bei `report_draft` (Nr. 71, Punkt 9).
+       Das Fachkonzept fasst das Gestalten-Modell in die Beschreibung; der Vorlagen-Assistent sieht nur Beschreibung und
+       Platzhalter-Katalog (Datenstufe 0).
+    2. **E-Mail-Teile:** Das Antwortschema des Vorlagen-Assistenten hat `email_to`, `email_subject`, `email_body` als
+       Text (`""` = keine E-Mail; keine Unions, `ProposalSchema::MAX_UNIONS`), gefüllt nur auf Wunsch eines Versands
+       und mit dem `TemplateChecker` geprüft. Auch im Vorlagen-Editor übernimmt das Formular nicht-leere E-Mail-Teile;
+       „Rückgängig“ stellt sie wieder her. `email_reply_to` und die QR-Rechnung bleiben dem Editor.
+    3. **Eintrag des Entwurfs** `{name, table, description, file_field, recipient, body, file_name, email_*, note}`,
+       Inhalt höchstens `TemplatesStep::MAX_BODY` (20 000) Zeichen. `merge()` prüft Inhalt und E-Mail noch einmal mit dem
+       `TemplateChecker`; Einträge ohne `body` (ältere Entwürfe) bekommen wie bisher das Grundgerüst.
+    4. **Nie der Inhalt an das Gestalten-Modell:** Werkzeug und `draftText()` geben nur `contentSummary()` (Empfänger,
+       Anzahl Platzhalter, Abschnitte, E-Mail) und die Notiz des Vorlagen-Assistenten weiter.
+    5. **Vorlagen bleiben inaktiv** (`allows()` unverändert); geprüft und aktiviert wird im Editor mit einem
+       Beispieldatensatz. Die Seite zeigt je Vorlage Zusammenfassung, Notiz und den Quelltext zum Aufklappen, keine
+       PDF-Vorschau, weil eine neue App oft noch keine Datensätze hat.
+    6. **Kosten:** eine Anfrage des Vorlagen-Assistenten je `template_draft` (intern höchstens eine Korrektur), im
+       Protokoll unter „documents“ und im gemeinsamen Tageslimit.
+    *Warum:* Der bewährte Vorlagen-Assistent mit Prüfung und Korrekturrunde schreibt den Inhalt besser als ein zweiter
+    Weg im Gestalten-Modell; der Inhalt bleibt aus dessen Kontext, damit jede Runde klein und günstig bleibt. Inaktiv,
+    weil Versand und Wirkung erst nach der Prüfung mit echtem Datensatz freigegeben werden sollen. Leitplanken der
+    Masken (MASKS.md §11) eingehalten: Schritt nach dem Muster `DesignStep`, Definition `saft-app/1` unverändert, nur
+    Hinzufügen.
+    *Folge:* Neue Klasse `TemplateDraftTool`, `TemplateSetTool` entfällt; Ansicht `filament.partials.app-design-item`.
+    Plugin-API unverändert 1.19.
