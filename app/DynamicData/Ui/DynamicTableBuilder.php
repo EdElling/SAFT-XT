@@ -14,6 +14,7 @@ use App\ExternalData\TableConnectorService;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Reports\Dialects\QueryDialectResolver;
 use App\Support\Translations;
 use Closure;
 use Filament\Forms\Components\DatePicker;
@@ -420,9 +421,18 @@ final class DynamicTableBuilder
         }
 
         // Alle Spalten sortierbar (ausser Dateien und Benutzern, deren Namen in einer anderen Datenbank liegen, Nr. 31);
-        // "Index anlegen" im Designer beschleunigt große Tabellen.
+        // "Index anlegen" im Designer beschleunigt große Tabellen. Leere Werte auf- wie absteigend am Ende, wie in den
+        // Auswertungen (B-242, Nr. 73); Verknüpfungen nach dem Alias der Anzeige-Unterabfrage.
         if (! in_array($field->type, [FieldType::File, FieldType::User], true)) {
-            $column->sortable($field->type === FieldType::Relation ? [$field->name.self::RELATION_SUFFIX] : true);
+            $column->sortable(query: static function (Builder $query, string $direction) use ($field): Builder {
+                $column = $field->type === FieldType::Relation ? $field->name.self::RELATION_SUFFIX : $query->qualifyColumn($field->name);
+                $direction = $direction === 'desc' ? 'desc' : 'asc';
+                // Ohne Dialekt (angebundene Tabelle auf SQL Server) bleibt die Reihenfolge der Datenbank.
+                $dialect = app(QueryDialectResolver::class)->tryFor($query->getModel()->getConnection());
+                $dialect === null ? $query->orderBy($column, $direction) : $dialect->orderByEmptyLast($query->getQuery(), $column, $direction);
+
+                return $query;
+            });
         }
 
         return $column;

@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -1888,3 +1888,20 @@ no. n".
     calculation in PHP can be tested without a browser. The id apart from the rows because rows go to export and AI.
     *Consequence:* New class `GanttData`, no migration, plugin API unchanged at 1.19. Later if needed: lanes, holidays
     from a table, start plus duration, export as PDF or image.
+
+73. **Empty values always sort last, ascending and descending, in reports and lists** (11.12.2026, B-242,
+    EdElling/SAFT-XT-planung#216).
+    1. **Rule:** NULL comes last in every sort, regardless of direction and database. There is no per-column choice
+       ("empty first/last").
+    2. **Dialect:** `QueryDialect::orderByEmptyLast()`; PostgreSQL `column ASC|DESC NULLS LAST`, MySQL/MariaDB
+       `column IS NULL` before `column ASC|DESC`. The column may be an output alias: PostgreSQL allows aliases in
+       ORDER BY only on their own, hence no portable expression `CASE WHEN … IS NULL` before the value.
+    3. **Places:** `ReportQuery::orderBy()` (sort levels, default for groups, display columns of relations),
+       `ReportResult::sortByPersonNames()` (group without a person last), the sortable columns of `DynamicTableBuilder`
+       (also the default sort and relations via `field__label`); the crosstab already put empty values last. Connected
+       tables without a query dialect (SQL Server) keep the database's order (`QueryDialectResolver::tryFor()`).
+    *Why:* MySQL/MariaDB put NULL first when ascending, PostgreSQL last; the same report looked different per database
+    (acceptance of #209, "without start" on top). Empty values at the end read best in both directions; a per-column
+    choice would need definition, editor, assistant and list without a recognised need.
+    *Consequence:* Visibly changed: PostgreSQL descending and MySQL/MariaDB ascending. No migration, plugin API
+    unchanged (`QueryDialect` is not in the manifest). New places that sort use `orderByEmptyLast()`.

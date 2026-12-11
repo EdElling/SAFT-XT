@@ -140,7 +140,22 @@ class ReportSystemFieldsTest extends DynamicDataTestCase
         ]);
 
         $this->assertSame(['2026-03', '2026-06', '2026-06'], array_column($result->rows, 'jahr'));
-        $this->assertSame([(string) $this->anna->id, null, (string) $this->zoe->id], array_column($result->rows, 'von'), 'Im Juni: ohne Person vor Zoe.');
+        $this->assertSame([(string) $this->anna->id, (string) $this->zoe->id, null], array_column($result->rows, 'von'), 'Im Juni: ohne Person nach Zoe (B-242).');
+    }
+
+    /** B-242: Ohne Person steht die Gruppe auf- wie absteigend am Ende, wie leere Werte in der Datenbank (Nr. 73). */
+    public function test_group_without_person_sorts_last_in_both_directions(): void
+    {
+        $definition = [
+            'base' => $this->auftraege->id,
+            'fields' => [$this->system('von', 'created_by')],
+            'groups' => ['von'],
+            'measures' => [['key' => 'n', 'field' => null, 'agg' => 'count']],
+        ];
+        $ids = fn (array $sort): array => array_column($this->report([...$definition, 'sort' => $sort])->rows, 'von');
+
+        $this->assertSame([(string) $this->anna->id, (string) $this->zoe->id, null], $ids([]));
+        $this->assertSame([(string) $this->zoe->id, (string) $this->anna->id, null], $ids([['key' => 'von', 'dir' => 'desc']]));
     }
 
     public function test_dates_group_by_bucket_and_take_date_filters_and_minimum(): void

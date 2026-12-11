@@ -21,4 +21,12 @@ final class QueryDialectResolver
 
         return app($class);
     }
+
+    /** Dialekt oder null, wenn der Treiber keinen hat (z. B. eine angebundene Tabelle auf SQL Server). */
+    public function tryFor(Connection $connection): ?QueryDialect
+    {
+        $class = config('reports.dialects.'.$connection->getDriverName());
+
+        return is_string($class) && is_a($class, QueryDialect::class, true) ? app($class) : null;
+    }
 }

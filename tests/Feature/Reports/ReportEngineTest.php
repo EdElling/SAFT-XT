@@ -111,6 +111,43 @@ class ReportEngineTest extends DynamicDataTestCase
         $this->assertStringEndsWith('sortiert nach Bestellung › Nummer absteigend, dann Menge aufsteigend', app(ReportDescriber::class)->describe($result->report));
     }
 
+    /** B-242: Leere Werte stehen auf- wie absteigend am Ende, auf PostgreSQL, MySQL und MariaDB gleich (Nr. 73). */
+    public function test_empty_values_sort_last_in_both_directions(): void
+    {
+        DynamicRecord::forTableName('bestellungen')->create(['nummer' => 'B-6', 'kunde_id' => null, 'datum' => '2026-03-01', 'betrag' => '5.00']);
+        $list = fn (string $key, string $dir, array $path = []): array => array_column($this->report([
+            'base' => $this->table('bestellungen'),
+            'fields' => [
+                $this->ref('nr', 'bestellungen.nummer'),
+                $this->ref('kunde', 'bestellungen.kunde_id'),
+                $this->ref('ort', 'kunden.ort', ['bestellungen.kunde_id']),
+                $this->ref('erfasst', 'bestellungen.erfasst'),
+            ],
+            'sort' => [['key' => $key, 'dir' => $dir], ['key' => 'nr', 'dir' => 'asc']],
+        ])->rows, 'nr');
+
+        // Feld der Tabelle: nur B-1 hat „Erfasst“.
+        $this->assertSame(['B-1', 'B-2', 'B-3', 'B-4', 'B-6'], $list('erfasst', 'asc'));
+        $this->assertSame(['B-1', 'B-2', 'B-3', 'B-4', 'B-6'], $list('erfasst', 'desc'));
+        // Feld einer verknüpften Tabelle (LEFT JOIN): B-4 ohne Ort, B-6 ohne Kunde.
+        $this->assertSame(['B-1', 'B-2', 'B-3', 'B-4', 'B-6'], $list('ort', 'asc'));
+        $this->assertSame(['B-3', 'B-1', 'B-2', 'B-4', 'B-6'], $list('ort', 'desc'));
+        // Verknüpfung nach dem angezeigten Namen.
+        $this->assertSame(['B-1', 'B-2', 'B-3', 'B-4', 'B-6'], $list('kunde', 'asc'));
+        $this->assertSame(['B-4', 'B-3', 'B-1', 'B-2', 'B-6'], $list('kunde', 'desc'));
+
+        // Gruppiert, mit und ohne Sortierstufe.
+        $grouped = fn (array $sort): array => array_column($this->report([
+            'base' => $this->table('bestellungen'),
+            'fields' => [$this->ref('ort', 'kunden.ort', ['bestellungen.kunde_id'])],
+            'groups' => ['ort'],
+            'measures' => [['key' => 'n', 'agg' => 'count']],
+            'sort' => $sort,
+        ])->rows, 'ort');
+        $this->assertSame(['ber', 'ham', null], $grouped([]));
+        $this->assertSame(['ham', 'ber', null], $grouped([['key' => 'ort', 'dir' => 'desc']]));
+    }
+
     public function test_grouped_by_month_with_sum_count_and_relative_filter(): void
     {
         $result = $this->report([

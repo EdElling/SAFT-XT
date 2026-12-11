@@ -103,12 +103,12 @@ final class ReportQuery
         }
 
         foreach ($definition->sort as $sort) {
-            $this->orderBy($query, $report, $sort['key'], $sort['dir']);
+            $this->orderBy($query, $report, $sort['key'], $sort['dir'], $dialect);
         }
 
         if ($definition->sort === []) {
             $definition->isGrouped()
-                ? array_map(fn (string $key) => $this->orderBy($query, $report, $key, 'asc'), [...$definition->groups, ...$definition->columns])
+                ? array_map(fn (string $key) => $this->orderBy($query, $report, $key, 'asc', $dialect), [...$definition->groups, ...$definition->columns])
                 : $query->orderBy($report->snapshot($report->base) === null ? 't0.id' : 't0.'.SnapshotService::ROW_COLUMN);
         }
 
@@ -216,16 +216,20 @@ final class ReportQuery
         }
     }
 
-    /** Sortierung; Verknüpfungsfelder nach dem angezeigten Namen, bei Gleichstand nach dem Schlüssel. */
-    private function orderBy(Builder $query, ResolvedReport $report, string $key, string $dir): void
+    /**
+     * Sortierung; Verknüpfungsfelder nach dem angezeigten Namen, bei Gleichstand nach dem Schlüssel. Leere Werte stehen
+     * auf- wie absteigend am Ende (B-242, Nr. 73).
+     */
+    private function orderBy(Builder $query, ResolvedReport $report, string $key, string $dir, QueryDialect $dialect): void
     {
         $field = $report->fields[$key] ?? null;
+        $dir = $dir === 'desc' ? 'desc' : 'asc';
 
         foreach ($field?->displayKeys() ?? [] as $alias) {
-            $query->orderBy($alias, $dir);
+            $dialect->orderByEmptyLast($query, $alias, $dir);
         }
 
-        $query->orderBy($key, $dir);
+        $dialect->orderByEmptyLast($query, $key, $dir);
     }
 
     private function expression(Builder $query, ResolvedField $field, QueryDialect $dialect): Expression|string

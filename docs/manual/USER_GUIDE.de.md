@@ -242,7 +242,8 @@ einer anderen App, wechselt SAFT von selbst dorthin. Mit Zugang zu nur einer App
    (z. B. „Nummer: leer“) und lässt sich dort einzeln entfernen.
 
 3. **Sortieren** – Klick auf einen Spaltenkopf sortiert auf- bzw. absteigend. Jede Spalte ist sortierbar.
-   Auswahllisten sortieren nach dem gespeicherten Wert, nicht nach der angezeigten Bezeichnung.
+   Auswahllisten sortieren nach dem gespeicherten Wert, nicht nach der angezeigten Bezeichnung. Leere Werte stehen
+   auf- wie absteigend am Ende, wie in den Auswertungen.
 4. **Bearbeiten, Löschen, …** – am Ende der Zeile (siehe [4.2](#42-datensätze-ansehen-anlegen-bearbeiten-löschen)); auf
    dem Smartphone **Details**.
 
@@ -567,7 +568,7 @@ Kreuztabelle, Balken-, Linien- oder Kreisdiagramm, als einzelne Kennzahl oder al
 | Rechts: Spalten der Kreuztabelle | optional ein Feld, dessen Werte zu Spalten werden (**Kreuztabelle**). |
 | Rechts: Werte | Berechnungen: Summe, Durchschnitt, Minimum, Maximum (Zahlen), Anzahl, Anzahl verschiedener; „Anzahl Datensätze“ ohne Feld; **＋ Berechneter Wert** mit eigener Formel und **＋ Kennzahl aus Werten** (siehe unten). |
 | Rechts: Filter | Bedingung und Wert im Dialog, passend zum Feldtyp; bei Datumsfeldern auch Zeiträume ab dem Tag der Ausführung: „heute“, „bis heute“, „ab heute“, „diese/letzte/nächste Woche“ (Montag bis Sonntag), „dieser/letzter/nächster Monat“, „dieses/letztes/nächstes Jahr“, „letzte N Tage“, „nächste N Tage“. Eine gespeicherte Auswertung „bis heute“ zeigt morgen auch die Daten von morgen. |
-| Rechts: Sortierung | eine oder mehrere **Sortierstufen**, z. B. „Status, dann Priorität absteigend, dann Start“: **＋ Sortierstufe hinzufügen** wählt eine Spalte der Auswertung, daneben die Richtung (auf- oder absteigend); die Reihenfolge der Stufen ändern Sie am Griff, ✕ entfernt eine Stufe. Ohne Stufe gilt die Vorgabe (gruppiert nach den Zeilen, eine Liste in der Reihenfolge der Erfassung). Wird ein Feld aus Zeilen oder Werten entfernt oder verschoben, fällt die Sortierung weg. |
+| Rechts: Sortierung | eine oder mehrere **Sortierstufen**, z. B. „Status, dann Priorität absteigend, dann Start“: **＋ Sortierstufe hinzufügen** wählt eine Spalte der Auswertung, daneben die Richtung (auf- oder absteigend); die Reihenfolge der Stufen ändern Sie am Griff, ✕ entfernt eine Stufe. Ohne Stufe gilt die Vorgabe (gruppiert nach den Zeilen, eine Liste in der Reihenfolge der Erfassung). Wird ein Feld aus Zeilen oder Werten entfernt oder verschoben, fällt die Sortierung weg. Leere Werte stehen auf- wie absteigend am Ende, auf jeder Datenbank gleich. |
 | Mitte: Vorschau | rechnet nach jeder Änderung neu (höchstens 100 Zeilen). Darüber die Darstellung (Tabelle, Kreuztabelle, Balken, Linie, Kreis, Kennzahl, Zeitstrahl); nicht passende sind gesperrt, der Tooltip nennt den Grund. Ein Klick auf eine Spaltenüberschrift sortiert nach dieser Spalte (aufsteigend, absteigend, keine); Umschalt+Klick fügt sie als weitere Sortierstufe hinzu. Bei mehreren Stufen steht ihre Nummer am Pfeil. |
 
 **Angelegt und geändert:** Am Ende der Feldliste jeder Tabelle stehen **Angelegt am**, **Geändert am**, **Angelegt

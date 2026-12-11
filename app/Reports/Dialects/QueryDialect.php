@@ -61,6 +61,15 @@ interface QueryDialect
      */
     public function addDays(string $date, string $days, bool $withTime): string;
 
+    /**
+     * Sortierung mit leeren Werten (NULL) immer am Ende, auf- wie absteigend, auf allen Datenbanken gleich (B-242, Nr. 73).
+     * $column darf ein Alias der Ausgabe sein (PostgreSQL erlaubt ihn in ORDER BY nur allein, nicht in einem Ausdruck).
+     *
+     * @param  string  $column  Spalte oder Alias, noch nicht maskiert
+     * @param  'asc'|'desc'  $dir
+     */
+    public function orderByEmptyLast(Builder $query, string $column, string $dir): void;
+
     /** Enthält bzw. beginnt mit, ohne Unterscheidung von Groß- und Kleinschreibung. */
     public function whereLike(Builder $query, string $column, string $pattern): void;
 

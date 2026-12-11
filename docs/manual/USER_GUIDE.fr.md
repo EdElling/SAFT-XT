@@ -252,7 +252,8 @@ Dans le menu, ouvrez une table sous **Données**, p. ex. **Clients**.
    au-dessus du tableau (p. ex. « Numéro : vide ») et peut y être retiré séparément.
 
 3. **Trier** : un clic sur un en-tête de colonne trie par ordre croissant ou décroissant. Toutes les colonnes peuvent
-   être triées. Les listes de sélection sont triées selon la valeur enregistrée, non selon le libellé affiché.
+   être triées. Les listes de sélection sont triées selon la valeur enregistrée, non selon le libellé affiché. Les
+   valeurs vides figurent à la fin, en ordre croissant comme décroissant, comme dans les rapports.
 4. **Modifier, Supprimer, …** : en fin de ligne (voir [4.2](#42-consulter-créer-modifier-et-supprimer-des-enregistrements)) ;
    sur smartphone **Détails**.
 
@@ -587,7 +588,7 @@ diagramme à barres, linéaire ou circulaire, d’indicateur unique ou de frise 
 | À droite : Colonnes du tableau croisé | facultatif : un champ dont les valeurs deviennent des colonnes (**tableau croisé**). |
 | À droite : Valeurs | Calculs : somme, moyenne, minimum, maximum (nombres), nombre, nombre distinct ; « Nombre d’enregistrements » sans champ ; **＋ Valeur calculée** avec sa propre formule et **＋ Indicateur à partir des valeurs** (voir ci-dessous). |
 | À droite : Filtres | Condition et valeur dans une boîte de dialogue, selon le type de champ ; pour les dates aussi des périodes à partir du jour de l’exécution : « aujourd’hui », « jusqu’à aujourd’hui », « à partir d’aujourd’hui », « cette semaine / la semaine dernière / la semaine prochaine » (lundi à dimanche), « ce mois-ci / le mois dernier / le mois prochain », « cette année / l’année dernière / l’année prochaine », « les N derniers jours », « N prochains jours ». Un rapport enregistré « jusqu’à aujourd’hui » montre demain aussi les dates de demain. |
-| À droite : Tri | un ou plusieurs **niveaux de tri**, p. ex. « statut, puis priorité décroissante, puis début » : **＋ Ajouter un niveau de tri** choisit une colonne du rapport, à côté le sens (croissant ou décroissant) ; l’ordre des niveaux se modifie avec la poignée, ✕ retire un niveau. Sans niveau, l’ordre par défaut s’applique (regroupé selon les lignes, une liste dans l’ordre de saisie). Si un champ est retiré ou déplacé dans les lignes ou les valeurs, le tri est supprimé. |
+| À droite : Tri | un ou plusieurs **niveaux de tri**, p. ex. « statut, puis priorité décroissante, puis début » : **＋ Ajouter un niveau de tri** choisit une colonne du rapport, à côté le sens (croissant ou décroissant) ; l’ordre des niveaux se modifie avec la poignée, ✕ retire un niveau. Sans niveau, l’ordre par défaut s’applique (regroupé selon les lignes, une liste dans l’ordre de saisie). Si un champ est retiré ou déplacé dans les lignes ou les valeurs, le tri est supprimé. Les valeurs vides figurent à la fin, en ordre croissant comme décroissant, sur toutes les bases de données. |
 | Au centre : Aperçu | recalcule après chaque modification (au plus 100 lignes). Au-dessus, l’affichage (tableau, tableau croisé, barres, lignes, secteurs, indicateur, frise chronologique) ; ceux qui ne conviennent pas sont bloqués, l’info-bulle en donne la raison. Un clic sur un en-tête de colonne trie selon cette colonne (croissant, décroissant, aucun) ; Maj+clic l’ajoute comme niveau de tri supplémentaire. Avec plusieurs niveaux, leur numéro figure à côté de la flèche. |
 
 **Créé et modifié :** à la fin de la liste des champs de chaque table se trouvent **Créé le**, **Modifié le**,

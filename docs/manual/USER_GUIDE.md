@@ -234,7 +234,8 @@ In the menu under **Data**, open a table, e.g. **Customers**.
    "Number: empty") and can be removed there individually.
 
 3. **Sort**: clicking a column header sorts in ascending or descending order. Every column can be sorted.
-   Selection lists are sorted by the stored value, not by the displayed label.
+   Selection lists are sorted by the stored value, not by the displayed label. Empty values come last, both ascending
+   and descending, as in reports.
 4. **Edit, Delete, …** at the end of the row (see [4.2](#42-viewing-creating-editing-and-deleting-records)); on the
    smartphone **Details**.
 
@@ -537,7 +538,7 @@ are required.
 | Right: crosstab columns | Optionally one field whose values become columns (**cross table**). |
 | Right: values | Calculations: sum, average, minimum, maximum (numbers), count, count distinct; "number of records" without a field; **＋ Calculated value** with your own formula and **＋ Figure from values** (see below). |
 | Right: filters | Condition and value in a dialog matching the field type; for date fields also periods from the day the report runs: "today", "until today", "from today", "this/last/next week" (Monday to Sunday), "this/last/next month", "this/last/next year", "last N days", "next N days". A saved report "until today" shows tomorrow's dates tomorrow. |
-| Right: sorting | One or more **sort levels**, e.g. "status, then priority descending, then start": **＋ Add sort level** picks a column of the report, next to it the direction (ascending or descending); change the order of the levels with the handle, ✕ removes a level. Without a level the default applies (grouped by the rows, a list in the order of entry). If a field is removed from or moved within rows or values, the sorting is dropped. |
+| Right: sorting | One or more **sort levels**, e.g. "status, then priority descending, then start": **＋ Add sort level** picks a column of the report, next to it the direction (ascending or descending); change the order of the levels with the handle, ✕ removes a level. Without a level the default applies (grouped by the rows, a list in the order of entry). If a field is removed from or moved within rows or values, the sorting is dropped. Empty values come last, both ascending and descending, on every database. |
 | Centre: preview | Recalculates after every change (at most 100 rows). Above it the display (table, cross table, bar, line, pie, key figure, timeline); unsuitable ones are locked, the tooltip names the reason. Clicking a column header sorts by that column (ascending, descending, none); Shift+click adds it as a further sort level. With several levels their number is shown next to the arrow. |
 
 **Created and changed:** At the end of the field list of every table you find **Created at**, **Changed at**,

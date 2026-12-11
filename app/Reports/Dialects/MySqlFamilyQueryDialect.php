@@ -26,6 +26,13 @@ final class MySqlFamilyQueryDialect implements QueryDialect
         });
     }
 
+    public function orderByEmptyLast(Builder $query, string $column, string $dir): void
+    {
+        // Kein NULLS LAST: MySQL und MariaDB stellen NULL aufsteigend zuerst; „ist leer“ (0/1) davor sortiert sie ans Ende.
+        $wrapped = $query->getGrammar()->wrap($column);
+        $query->orderByRaw($wrapped.' is null')->orderBy($column, $dir === 'desc' ? 'desc' : 'asc');
+    }
+
     public function whereLike(Builder $query, string $column, string $pattern): void
     {
         // Die Standard-Kollation (utf8mb4_*_ci) unterscheidet Groß- und Kleinschreibung nicht.

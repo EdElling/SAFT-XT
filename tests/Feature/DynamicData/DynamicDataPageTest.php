@@ -179,6 +179,27 @@ class DynamicDataPageTest extends DynamicDataTestCase
             ->assertCanNotSeeTableRecords([$alpha]);
     }
 
+    /** B-242: Leere Werte stehen auf- wie absteigend am Ende, wie in den Auswertungen (Nr. 73); auch bei Verknüpfungen. */
+    public function test_empty_values_sort_last_in_both_directions(): void
+    {
+        $kunde = fn (string $name) => DynamicRecord::forTable($this->kunden)->create(['name' => $name]);
+        $model = DynamicRecord::forTable($this->projekte);
+        $klein = $model->create(['titel' => 'Klein', 'budget' => '10.00', 'kunde_id' => $kunde('Zeta')->id]);
+        $leer = $model->create(['titel' => 'Leer']);
+        $gross = $model->create(['titel' => 'Gross', 'budget' => '500.00', 'kunde_id' => $kunde('Alpha')->id]);
+        $this->actingAs($this->superAdmin());
+
+        Livewire::test(DynamicDataPage::class, ['table' => 'projekte'])
+            ->sortTable('budget', 'asc')
+            ->assertCanSeeTableRecords([$klein, $gross, $leer], inOrder: true)
+            ->sortTable('budget', 'desc')
+            ->assertCanSeeTableRecords([$gross, $klein, $leer], inOrder: true)
+            ->sortTable('kunde_id__label', 'asc')
+            ->assertCanSeeTableRecords([$gross, $klein, $leer], inOrder: true)
+            ->sortTable('kunde_id__label', 'desc')
+            ->assertCanSeeTableRecords([$klein, $gross, $leer], inOrder: true);
+    }
+
     // --- Bearbeiten und Validierung ----------------------------------------------------
 
     public function test_create_record_with_validation_and_audit(): void

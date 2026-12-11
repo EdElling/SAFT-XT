@@ -116,7 +116,9 @@ final readonly class ReportResult
 
             if (($report->fields[$key] ?? null)?->isPerson() && ! in_array($key, $before, true)) {
                 $name = static fn (array $row): string => mb_strtolower($names[$key][(string) ($row[$key] ?? '')] ?? '');
-                $compare = static fn (array $a, array $b): int => $level['dir'] === 'desc' ? $name($b) <=> $name($a) : $name($a) <=> $name($b);
+                // Ohne Person (leerer Name) auf- wie absteigend am Ende, wie in der Datenbank (B-242, Nr. 73).
+                $compare = static fn (array $a, array $b): int => ($name($a) === '') <=> ($name($b) === '')
+                    ?: ($level['dir'] === 'desc' ? $name($b) <=> $name($a) : $name($a) <=> $name($b));
                 $sorted = [];
                 $run = [];
 

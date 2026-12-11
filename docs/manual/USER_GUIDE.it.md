@@ -241,6 +241,7 @@ Nel menu aprite una tabella sotto **Dati**, ad es. **Clienti**.
 
 3. **Ordinare**: un clic sull’intestazione di una colonna ordina in modo crescente o decrescente. Ogni colonna è
    ordinabile. Gli elenchi di selezione vengono ordinati secondo il valore salvato, non secondo l’etichetta mostrata.
+   I valori vuoti stanno alla fine, sia in ordine crescente sia decrescente, come nei report.
 4. **Modifica, Elimina, …**: alla fine della riga (vedere [4.2](#42-visualizzare-creare-modificare-ed-eliminare-record));
    sullo smartphone **Dettagli**.
 
@@ -560,7 +561,7 @@ visualizzare** (consultare) o **creare** (crearne di propri).
 | A destra: Colonne della tabella pivot | facoltativo: un campo i cui valori diventano colonne (**tabella incrociata**). |
 | A destra: Valori | Calcoli: somma, media, minimo, massimo (numeri), numero, numero distinti; «Numero di record» senza campo; **＋ Valore calcolato** con una formula propria e **＋ Indicatore dai valori** (vedere sotto). |
 | A destra: Filtri | Condizione e valore in una finestra di dialogo, secondo il tipo di campo; per le date anche periodi a partire dal giorno dell’esecuzione: «oggi», «fino a oggi», «da oggi», «questa settimana / settimana scorsa / settimana prossima» (da lunedì a domenica), «questo mese / mese scorso / mese prossimo», «quest’anno / anno scorso / anno prossimo», «ultimi N giorni», «prossimi N giorni». Un report salvato «fino a oggi» domani mostra anche le date di domani. |
-| A destra: Ordinamento | uno o più **livelli di ordinamento**, ad es. «stato, poi priorità decrescente, poi inizio»: **＋ Aggiungi livello di ordinamento** sceglie una colonna del report, accanto la direzione (crescente o decrescente); l’ordine dei livelli si modifica con la maniglia, ✕ rimuove un livello. Senza livelli vale l’ordine predefinito (raggruppato secondo le righe, un elenco nell’ordine di inserimento). Se un campo viene rimosso o spostato nelle righe o nei valori, l’ordinamento decade. |
+| A destra: Ordinamento | uno o più **livelli di ordinamento**, ad es. «stato, poi priorità decrescente, poi inizio»: **＋ Aggiungi livello di ordinamento** sceglie una colonna del report, accanto la direzione (crescente o decrescente); l’ordine dei livelli si modifica con la maniglia, ✕ rimuove un livello. Senza livelli vale l’ordine predefinito (raggruppato secondo le righe, un elenco nell’ordine di inserimento). Se un campo viene rimosso o spostato nelle righe o nei valori, l’ordinamento decade. I valori vuoti stanno alla fine, sia in ordine crescente sia decrescente, su ogni database. |
 | Al centro: Anteprima | ricalcola dopo ogni modifica (al massimo 100 righe). Sopra, la visualizzazione (tabella, tabella incrociata, barre, linee, torta, indicatore, cronologia); quelle non adatte sono bloccate, il tooltip ne indica il motivo. Un clic sull’intestazione di una colonna ordina per quella colonna (crescente, decrescente, nessuno); Maiusc+clic la aggiunge come ulteriore livello di ordinamento. Con più livelli, il loro numero compare accanto alla freccia. |
 
 **Creato e modificato:** alla fine dell’elenco dei campi di ogni tabella si trovano **Creato il**, **Modificato

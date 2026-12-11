@@ -804,6 +804,9 @@ public function formulaFunctions(): array
   and `now()` always come from PHP in the application's time zone, never from the database (ARCHITECTURE no. 42): a new
   query dialect provides `QueryDialect::dateLiteral()`, `dateTimeLiteral()`, `daysBetween()` and `addDays()` and must
   pass the date cases in `formula-conformance.json`, including those with a date result (`type`).
+- **Sorting (B-242, ARCHITECTURE no. 73):** empty values come last, both ascending and descending. Reports and lists
+  sort via `QueryDialect::orderByEmptyLast($query, $column, $direction)` (PostgreSQL `NULLS LAST`, MySQL/MariaDB
+  `column IS NULL` first); the column may be an output alias. New places that sort use the same method.
 - **Rounding up and down (B-168):** `roundup`/`rounddown` calculate in PHP with `bcround` (`AwayFromZero`/
   `TowardsZero`). `ReportExpression` translates them without division via `QueryDialect::truncate()` (PostgreSQL
   `TRUNC`, MySQL/MariaDB `TRUNCATE`): first truncate to `Evaluator::SCALE` (12) places like PHP, then to the digits;

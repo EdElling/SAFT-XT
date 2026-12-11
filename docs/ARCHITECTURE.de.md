@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -1958,3 +1958,21 @@ durch Nr. n“ markiert.
     Rechnung in PHP lässt sich ohne Browser testen. Die ID getrennt von den Zeilen, weil Zeilen an Export und KI gehen.
     *Folge:* Neue Klasse `GanttData`, keine Migration, Plugin-API unverändert 1.19. Später bei Bedarf: Bahnen, Feiertage
     aus einer Tabelle, Beginn plus Dauer, Export als PDF oder Bild.
+
+73. **Leere Werte sortieren immer zuletzt, auf- wie absteigend, in Auswertungen und Listen** (11.12.2026, B-242,
+    EdElling/SAFT-XT-planung#216).
+    1. **Regel:** NULL steht in jeder Sortierung am Ende, unabhängig von der Richtung und der Datenbank. Eine Wahl je
+       Spalte („leere zuerst/zuletzt“) gibt es nicht.
+    2. **Dialekt:** `QueryDialect::orderByEmptyLast()`; PostgreSQL `spalte ASC|DESC NULLS LAST`, MySQL/MariaDB
+       `spalte IS NULL` vor `spalte ASC|DESC`. Die Spalte darf ein Alias der Ausgabe sein: PostgreSQL erlaubt Aliase in
+       ORDER BY nur allein, deshalb kein portabler Ausdruck `CASE WHEN … IS NULL` vor dem Wert.
+    3. **Stellen:** `ReportQuery::orderBy()` (Sortierstufen, Vorgabe bei Gruppen, Anzeigespalten von Verknüpfungen),
+       `ReportResult::sortByPersonNames()` (Gruppe ohne Person zuletzt), die sortierbaren Spalten des
+       `DynamicTableBuilder` (auch die Vorgabe-Sortierung und Verknüpfungen über `feld__label`); die Kreuztabelle stellte
+       leere Werte schon zuletzt. Angebundene Tabellen ohne Abfrage-Dialekt (SQL Server) behalten die Reihenfolge der
+       Datenbank (`QueryDialectResolver::tryFor()`).
+    *Warum:* MySQL/MariaDB stellen NULL aufsteigend zuerst, PostgreSQL zuletzt; dieselbe Auswertung sah je Datenbank
+    anders aus (Abnahme #209, „ohne Start“ oben). Leere Werte am Ende lesen sich in beiden Richtungen am besten; eine
+    Wahl je Spalte bräuchte Definition, Editor, Assistent und Liste ohne erkannten Bedarf.
+    *Folge:* Sichtbar geändert: PostgreSQL absteigend und MySQL/MariaDB aufsteigend. Keine Migration, Plugin-API
+    unverändert (`QueryDialect` ist nicht im Manifest). Neue Sortierstellen nutzen `orderByEmptyLast()`.
