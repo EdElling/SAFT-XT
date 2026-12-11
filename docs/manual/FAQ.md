@@ -625,6 +625,27 @@ That is intended: the assistant only writes a draft. **“Apply”** puts it int
 **“Create”** or **“Save”**. A run for everyone then needs approval of the new version; until then the version approved
 before starts. **“Undo”** brings back the state before applying.
 
+## Rules
+
+### When saving, a message with "(rule …)" appears. What happened?
+
+A **rule** of the app refused saving; the name in brackets says which one. Nothing was saved, your entries are still
+in the form. Change what the message names and save again (see
+[User guide 4.17](USER_GUIDE.md#417-rules-when-saving)). If you think the rule is wrong, contact the administration of
+the app.
+
+### After saving, a field has a value I did not enter.
+
+Probably a rule set it, such as an empty date to today. The administration of the app sees which rules a table has
+under **Automation › Rules**. Defaults and "Copy from" also set values when saving.
+
+### I changed a rule, but it works as before.
+
+The **approved** version always applies. After saving a change, approve the new version with **"Approve version N"**
+(see [Administrator guide, chapter 18](ADMIN_GUIDE.md#18-rules-automation)). If a rule no longer works at all, it may
+have been switched off: if the approval becomes invalid – for example because the approving person was deactivated –
+SAFT switches the rule off and notifies the administration.
+
 ## Backup and restore
 
 ### When saving, SAFT says the app is being backed up.

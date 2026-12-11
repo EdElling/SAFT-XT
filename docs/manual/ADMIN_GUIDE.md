@@ -30,6 +30,7 @@
 - [15. Apps (business applications)](#15-apps-business-applications)
 - [16. Documents](#16-documents)
 - [17. Runs (automation)](#17-runs-automation)
+- [18. Rules (automation)](#18-rules-automation)
 - [Appendix A – Permissions at a glance](#appendix-a--permissions-at-a-glance)
 
 ---
@@ -2673,6 +2674,104 @@ for a personal run, the owner's account is deactivated or the owner lacks *Proce
 the schedule, deleting the run deletes its tasks. The scheduler or web cron drives the work of a scheduled run at its
 next call.
 
+## 18. Rules (automation)
+
+A **rule** checks or completes a record **when it is saved**, without a plugin: "A full course accepts no more active
+enrolments", "The enrolment date is today if it is left empty". It applies to every person and every way a record is
+saved – form, data view, import, bulk change, runs and plugins. Unlike a [run](#17-runs-automation) nobody starts a
+rule; it has no instance and no start permission.
+
+So far there are rules **before saving**: they refuse saving or deleting with a message (`reject`) or set fields of the
+record itself (`set`). Follow-up actions after saving (creating records in other tables, notifying) and an "If … then"
+form come with later versions.
+
+**Menu:** **Automation › Rules**, visible to everyone with *Processes: manage* in an app. The list shows per app name
+and key, table, order, active and the versions. Rules are not listed among the runs.
+
+### Creating a rule
+
+**"Create"** asks for the **app**, the **key** (fixed after creation), **name** and **description**, **order** and the
+**definition (JSON)** in the format `saft-process/1` with `"kind": "rule"`. An example from the music school:
+
+```json
+{
+  "format": "saft-process/1",
+  "kind": "rule",
+  "key": "kurs_voll",
+  "trigger": {
+    "on": "record",
+    "table": "musikschule_anmeldungen",
+    "events": ["created", "updated"],
+    "fields": ["status", "kurs"],
+    "when": "status = 'aktiv' and kurs.freie_plaetze <= 0"
+  },
+  "phase": "before",
+  "effect": [{ "command": "record.search", "table": "musikschule_kurse" }],
+  "steps": [
+    { "id": "ablehnen", "block": "reject",
+      "message": { "de": "Der Kurs {{kurs.bezeichnung}} ist voll. Bitte auf die Warteliste setzen.",
+                   "en": "Course {{kurs.bezeichnung}} is full. Please use the waiting list." } }
+  ]
+}
+```
+
+- **`trigger`:** `table` is a table of the app's Table Designer (connected tables have no rules); `events` one or more
+  of `created`, `updated` and `deleted` (also into the recycle bin). With **`fields`** the rule only runs on a change
+  if one of these fields changes. **`when`** is the condition; without it the rule always runs.
+- **`phase`:** `before` (before saving).
+- **`steps`:** blocks with a unique `id`, one after the other. **`reject`** prevents saving or deleting; the `message`
+  is a text or a text per language, `{{field}}` and `{{relation.field}}` insert values. **`set`** sets fields of this
+  record with `values` (`"datum": "today()"`); there is no `set` on delete.
+- **`effect`:** the declared effect as for runs: `record.update` on the own table if the rule sets fields, and
+  `record.search` on every table it reads (such as `kurse` for `kurs.freie_plaetze`). The validation result names
+  what is missing.
+
+Below the editor, as for runs, you see the **validation result**, the **summary** in sentences ("If a record in
+"Enrolments" is created or changed … prevent saving with the message …") and the effect.
+
+### Conditions and values
+
+Conditions and values are formulas as in computed fields and bulk change, for the record being saved: fields,
+`relation.field`, aggregates such as `count(anmeldungen)`, `if`, comparisons, `today()`. If the table has rules, SAFT
+recomputes the computed fields first so that the condition sees current values. Rules also have:
+
+| Function | Meaning |
+|---|---|
+| `changed(field)` | The field changes with this save; on creation: it is filled; on delete: never |
+| `old(field)` | value before the change; empty on creation |
+| `isblank(field)` | The field is empty |
+| `user()` | the person saving; a field of type "User" can be compared with it (`owner = user()`) |
+| `has_role('Management')` | The person saving has this role of the app; the validation result reports an unknown role |
+
+Typical patterns: "field changes to value" as `changed(status) and status = 'confirmed'`, "no way back" as
+`old(status) = 'confirmed' and status <> 'confirmed'`, "management only" as `has_role('Management') = 0`. A rule does
+not read tables of other apps.
+
+### Approval and order
+
+Saving creates a new **version** if the JSON has changed. Only the **approved** version takes effect: **"Approve
+version N"** validates the rule, shows the effect as permissions and switches the rule on – approval requires
+*Processes: manage* in the app and the permissions of the effect yourself. "Active" switches a rule off without
+deleting it.
+
+SAFT checks whether the approval still holds when the rule runs. If the approving person is deactivated, lacks
+permissions of the effect or the rule no longer fits the data model, the rule becomes inactive and the managers get
+the message "Rule … is no longer approved and has been switched off"; saving goes on without it.
+
+Several rules of a table run by **order** (lower number first, then by key). A value set by a rule is seen by the
+following rules. Rules run after defaults, "Copy from" and numbers and before the plugins and the computed fields.
+
+### Rejections and limits
+
+If a rule refuses, the person sees the message with the name of the rule, e.g. "Course Guitar is full. Please use the
+waiting list. (rule "Course full")", and **nothing** of the change is saved. If a formula cannot be computed while
+saving, SAFT refuses as well ("The rule … could not be applied"). SAFT records rejections and errors in the system
+table `rule_runs` (rule, version, record, event, person); a view of it follows.
+
+Rules do not run when demo data is loaded, when computed fields are recomputed or when numbers are assigned. Import and
+bulk change run them; the check phase of a bulk change shows rejections per record. Rules do not yet travel with the
+app definition.
+
 ## Appendix A – Permissions at a glance
 
 All permissions, grouped by topic, with the label shown when editing a [role](#2-roles-and-permissions). Users receive
@@ -2708,7 +2807,7 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | AI assistant: work with data | Assistant · Data behind the **?** button in an app (app permission, see [Assistant · Data](#assistant--data)) |
 | Documents: send | send created documents by email (app permission, in addition to *Documents: generate*; granted to nobody after installation) |
 | Documents: generate | create and download documents from templates (app permission, plus read permission on the table; storing in a file field also needs the edit permission, removing created documents the delete permission) |
-| Processes: manage | create, change, approve, delete and start an app's runs and control all their instances (app permission, see [chapter 17](#17-runs-automation)) |
+| Processes: manage | create, change, approve and delete an app's runs and rules, start runs and control all their instances (app permission, see [chapter 17](#17-runs-automation) and [chapter 18](#18-rules-automation)) |
 | Processes: own automations | create, start, schedule and undo personal runs in the app; they run with one's own permissions (app permission, see [chapter 17](#17-runs-automation)) |
 | AI assistant: Runs | assistant on the pages of a run (app permission, in addition to *Processes: manage* or *Processes: own automations*; see [Assistant for runs](#assistant-for-runs)) |
 | Start run: <name> | start this run and control one's own instances (app permission, created with the run) |

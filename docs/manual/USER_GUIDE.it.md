@@ -33,6 +33,7 @@
    - [4.14 Elaborazioni dell’assistente](#414-elaborazioni-dellassistente)
    - [4.15 Salvare elaborazioni e richiederle per tutti](#415-salvare-elaborazioni-e-richiederle-per-tutti)
    - [4.16 Costruire e modificare elaborazioni con l’assistente](#416-costruire-e-modificare-elaborazioni-con-lassistente)
+   - [4.17 Regole al salvataggio](#417-regole-al-salvataggio)
 - [Allegato A – Tipi di campo](#allegato-a--tipi-di-campo)
 - [Allegato B – Glossario](#allegato-b--glossario)
 
@@ -1144,6 +1145,22 @@ l’assistente scrive la definizione, lei la applica al modulo e la salva lì.
   nuova conversazione. Se durante la creazione cambia app, ricominci anche lei.
 
 Le proposte di un modello di IA possono contenere errori: verifichi l’elaborazione applicata prima di salvarla.
+
+### 4.17 Regole al salvataggio
+
+L’amministrazione della vostra app può definire **regole** che controllano o completano i record al salvataggio – per
+esempio «Un corso pieno non accetta più iscrizioni attive» o «La data d’iscrizione è oggi se resta vuota». Una regola
+si nota solo quando interviene:
+
+- **Rifiuto:** invece di salvare, SAFT mostra un messaggio con il nome della regola tra parentesi, p. es. «Il corso
+  Chitarra è pieno. Usare la lista d’attesa. (regola «Corso pieno»)». In tal caso **nulla** viene salvato; i dati
+  inseriti restano nel modulo. Modificate quanto indicato dal messaggio e salvate di nuovo. Una regola può anche
+  impedire un’eliminazione.
+- **Completamento:** una regola può impostare campi da sé. Dopo il salvataggio vedete il valore impostato, per esempio
+  la data di oggi.
+
+Le regole valgono per tutte le vie di salvataggio, anche per importazione e modifica multipla. Se compare un messaggio
+che non riuscite a capire, rivolgetevi all’amministrazione dell’app; ritrova la regola dal suo nome.
 
 ---
 

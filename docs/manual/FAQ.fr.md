@@ -666,6 +666,29 @@ qu’avec **« Créer »** ou **« Enregistrer »**. Un traitement pour tous a e
 version ; jusque-là, c’est la version approuvée auparavant qui se lance. **« Annuler »** rétablit l’état d’avant
 l’application.
 
+## Règles
+
+### Lors de l’enregistrement, un message avec « (règle …) » apparaît. Que s’est-il passé ?
+
+Une **règle** de l’app a refusé l’enregistrement ; le nom entre parenthèses indique laquelle. Rien n’a été enregistré,
+vos saisies sont toujours dans le formulaire. Modifiez ce que le message indique et enregistrez à nouveau (voir
+[Manuel utilisateur 4.17](USER_GUIDE.fr.md#417-règles-lors-de-lenregistrement)). Si la règle vous semble erronée,
+adressez-vous à l’administration de l’app.
+
+### Après l’enregistrement, un champ a une valeur que je n’ai pas saisie.
+
+Une règle l’a probablement renseignée, par exemple une date vide avec la date du jour. L’administration de l’app voit
+quelles règles a une table sous **Automatisation › Règles**. Les valeurs par défaut et « Reprendre de » renseignent
+aussi des valeurs lors de l’enregistrement.
+
+### J’ai modifié une règle, mais elle agit comme avant.
+
+C’est toujours la version **approuvée** qui agit. Après avoir enregistré une modification, approuvez la nouvelle
+version avec **« Approuver la version N »** (voir
+[Manuel de l’administrateur, chapitre 18](ADMIN_GUIDE.fr.md#18-règles-automatisation)). Si une règle n’agit plus du
+tout, elle a peut-être été désactivée : si l’approbation devient invalide – par exemple parce que la personne qui a
+approuvé a été désactivée –, SAFT désactive la règle et en informe l’administration.
+
 ## Sauvegarde et restauration
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.

@@ -18,6 +18,8 @@ use App\Plugins\Api\Events\RecordDeleting;
 use App\Plugins\Api\Events\RecordEvent;
 use App\Plugins\Api\Events\RecordSaved;
 use App\Plugins\Api\Events\RecordSaving;
+use App\Processes\Rules\RuleEngine;
+use App\Processes\Rules\RuleFormat;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use LogicException;
@@ -27,14 +29,14 @@ use LogicException;
  * Vertrags mit Plugins und Formeln und bleibt deshalb genau so:
  *
  * Vorher (Speichern): nur lesbar? → Zeilenrecht am gespeicherten Stand (Ändern, B-020 Z3a) → geschützte Dokumente → Vorgaben der Datenbank bzw. „Übernehmen aus“, „Mit der
- * anlegenden Person vorbelegen“ (Benutzer-Felder) und fortlaufende Nummern → Nummernkreise (vergeben bzw. schützen) → RecordSaving (Plugins setzen Werte) → Nummernkreise
+ * anlegenden Person vorbelegen“ (Benutzer-Felder) und fortlaufende Nummern → Nummernkreise (vergeben bzw. schützen) → Regeln vorher (B-142 P2.1, Nr. 78: setzen oder ablehnen) → RecordSaving (Plugins setzen Werte) → Nummernkreise
  * mit „Vergeben, wenn“ (N3; Plugins sehen diese Nummer erst in RecordSaved) → berechnete Felder → created_by/updated_by.
  * Nachher (Speichern): Zeilenrecht am neuen Stand und Ziele geänderter Verknüpfungen (Z3a) → Summen in
  * Master-Datensätzen → Datensätze, die Felder dieses Datensatzes als Haupt-Datensatz lesen (B-166) → Dateien abgleichen →
  * RecordSaved.
- * Vorher (Löschen): nur lesbar? → Zeilenrecht am gespeicherten Stand (Z3a) → Löschsperre → RecordDeleting. Nachher:
- * Summen → RecordDeleted → Dateien (endgültig).
- * Später kommen hier Regeln (B-142) hinzu.
+ * Vorher (Löschen): nur lesbar? → Zeilenrecht am gespeicherten Stand (Z3a) → Löschsperre → Regeln vorher (ablehnen) →
+ * RecordDeleting. Nachher: Summen → RecordDeleted → Dateien (endgültig).
+ * Regeln nachher (Befehle in der Transaktion) kommen mit P2.2.
  */
 final class WritePhases
 {
@@ -45,6 +47,7 @@ final class WritePhases
         private readonly NumberAssigner $numbers,
         private readonly AppLock $lock,
         private readonly RowWriteGuard $rowAccess,
+        private readonly RuleEngine $rules,
     ) {}
 
     public function beforeSave(DynamicRecord $record, bool $creating, WriteOptions $options): void
@@ -116,6 +119,9 @@ final class WritePhases
         // Nummernkreise (B-135): Plugins und Formeln sehen die Nummer schon; eine vergebene bleibt fest.
         $numbers = ($definition->numbers ?? []) === [] ? [] : $this->numbers->apply($record, $definition->numbers, $creating, $options);
 
+        // Regeln vor den Plugins (RULES.md §7.3): Ein Plugin sieht die gesetzten Werte und kann noch ablehnen.
+        $this->rules->before($record, $creating ? RuleFormat::CREATED : RuleFormat::UPDATED, $options);
+
         // Plugins vor den Formeln: Werte, die ein Listener setzt, fliessen in berechnete Felder ein.
         $this->event(RecordSaving::class, $record, $creating, $options);
         $this->numbers->assertKept($record, $numbers);
@@ -160,6 +166,7 @@ final class WritePhases
         $this->rowAccess->assertStored($record, 'delete', $options);
         // Löschsperre, solange aktive Detail-Datensätze per Verknüpfung auf diesen zeigen.
         $this->deleteGuard->assertDeletable($record);
+        $this->rules->before($record, RuleFormat::DELETED, $options);
         $this->event(RecordDeleting::class, $record, false, $options);
     }
 

@@ -326,7 +326,7 @@ final readonly class RolesStep implements DesignStep
     public static function functional(App $app, User $user): array
     {
         $step = app(self::class);
-        $runs = ProcessDefinition::query()->where('app_id', $app->id)->pluck('key')
+        $runs = ProcessDefinition::query()->runs()->where('app_id', $app->id)->pluck('key')
             ->map(static fn (mixed $key): string => ProcessDefinition::RUN_PERMISSION_PREFIX.$key)->all();
         $plugins = array_values(array_filter($step->plugins->permissionNames(), static function (string $permission) use ($step, $app): bool {
             $plugin = $step->plugins->forPermission($permission);

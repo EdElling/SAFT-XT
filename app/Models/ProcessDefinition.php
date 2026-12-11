@@ -9,8 +9,11 @@ use App\Models\Concerns\BelongsToApp;
 use App\Models\Concerns\HasAuditLog;
 use App\Models\Concerns\HasStableKey;
 use App\Models\Concerns\HasTranslatedAttributes;
+use App\Processes\ProcessFormat;
 use App\Processes\ProcessPermissions;
 use App\Processes\ProcessSchedule;
+use App\Processes\Rules\RuleRegistry;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -46,24 +49,68 @@ class ProcessDefinition extends BaseProcessDefinition
 
     protected static function booted(): void
     {
-        static::saved(static fn (self $definition) => ProcessPermissions::sync($definition));
+        static::saved(static function (self $definition): void {
+            ProcessPermissions::sync($definition);
+            app(RuleRegistry::class)->flush();
+        });
         static::deleted(static function (self $definition): void {
             ProcessPermissions::remove($definition);
+            app(RuleRegistry::class)->flush();
             // Zeitplan (Aufgaben „Prozess starten“) geht mit dem Lauf (B-142 P1b.1).
             app(ProcessSchedule::class)->delete($definition);
         });
     }
 
-    /** Name in der Sprache der Anwendung (Rückfallkette), wie App::displayName(). */
     /** Adressen der Oberfläche über die UUID (Resource mit recordRouteKeyName uuid), nicht über die fortlaufende ID. */
     public function getRouteKeyName(): string
     {
         return 'uuid';
     }
 
+    /** Name in der Sprache der Anwendung (Rückfallkette), wie App::displayName(). */
     public function displayName(): string
     {
         return (string) $this->getTranslation('name', app()->getLocale());
+    }
+
+    /** Regel (B-142 P2.1): läuft beim Speichern, hat weder Recht je Definition noch Instanzen. */
+    public function isRule(): bool
+    {
+        return $this->kind === ProcessFormat::RULE;
+    }
+
+    /**
+     * Nur Läufe (Liste „Läufe“, Zeitplan, Rechte je Definition); Regeln haben ihre eigene Liste.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeRuns(Builder $query): Builder
+    {
+        return $query->where($query->qualifyColumn('kind'), ProcessFormat::RUN);
+    }
+
+    /**
+     * Nur Regeln.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeRules(Builder $query): Builder
+    {
+        return $query->where($query->qualifyColumn('kind'), ProcessFormat::RULE);
+    }
+
+    /** Grundtabelle einer Regel (aus der freigegebenen Version). @return BelongsTo<CustomTable, $this> */
+    public function customTable(): BelongsTo
+    {
+        return $this->belongsTo(CustomTable::class);
+    }
+
+    /** @return HasMany<RuleRun, $this> */
+    public function ruleRuns(): HasMany
+    {
+        return $this->hasMany(RuleRun::class);
     }
 
     /** Persönlicher Lauf: gehört einer Person und läuft als sie (Nr. 51). */

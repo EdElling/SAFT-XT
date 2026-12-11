@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 10.12.2026 (B-051 P6b.1b umgesetzt: Schritte Auswertungen, Menüs, Rollen und Dokumentvorlagen auf der Seite „App gestalten“, ARCHITECTURE Nr. 71; §15, P6b.1 abgeschlossen, Schritt „Aktionen“ mit P6b.2), 10.12.2026 (B-051 P6b.1a umgesetzt: Seite „App gestalten“, Schritt Datenmodell mit Fachkonzept, ARCHITECTURE Nr. 70; §15, als Nächstes P6b.1b), 09.12.2026 (B-233 umgesetzt: Assistent auf den Seiten eines Laufs, Läufe im Editor bauen und ganz ändern, ARCHITECTURE Nr. 69; §11), 09.12.2026 (B-228 umgesetzt: beim Speichern feste Werte als Parameter vorschlagen, festes Datum relativ zum Start, Nachtrag zu ARCHITECTURE Nr. 51; §11), 09.12.2026 (B-234 umgesetzt: Feld eines Parameter-Datensatzes `param(x).feld`, auch über Verknüpfungen, Nachtrag zu ARCHITECTURE Nr. 63; §8.3, §11), 09.12.2026 (B-229 umgesetzt: der Datensatz selbst in der Auswahl mit `id = param(x)`, Nachträge zu ARCHITECTURE Nr. 63, 65, 66; §8.3, §11), 08.12.2026 (B-211 umgesetzt: Formular-Assistenten als Chat im Andockfenster, ARCHITECTURE Nr. 67; §15; P6a.1b umgesetzt: Auswahlkarte mit Parameter „Datensatz“, für mich speichern, Antrag für alle, ARCHITECTURE Nr. 66 und Nachträge zu Nr. 51, 53, 65; §11, §15; P6a.1a umgesetzt: Läufe des Assistenten, Vorschlag als Instanz ohne Definition, ARCHITECTURE Nr. 65; §7.1, §11, §15, Fragen 24, 35–37), 07.12.2026 (B-223 umgesetzt: wartende und angehaltene Instanzen verfallen; §8.4, §8.5, §15, Fragen 8 und 44; P1b.2 umgesetzt: Mengen und Belege, Rechnungslauf der Musikschule; §5.2, §8.3, §15, Fragen 9 und 25; P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
+Stand: 11.12.2026 (B-142 P2.1 umgesetzt: Regeln vorher mit `reject` und `set`, ARCHITECTURE Nr. 78; §15 mit P2 in vier Etappen, Fragen 17, 27, 28, 40), 10.12.2026 (B-051 P6b.1b umgesetzt: Schritte Auswertungen, Menüs, Rollen und Dokumentvorlagen auf der Seite „App gestalten“, ARCHITECTURE Nr. 71; §15, P6b.1 abgeschlossen, Schritt „Aktionen“ mit P6b.2), 10.12.2026 (B-051 P6b.1a umgesetzt: Seite „App gestalten“, Schritt Datenmodell mit Fachkonzept, ARCHITECTURE Nr. 70; §15, als Nächstes P6b.1b), 09.12.2026 (B-233 umgesetzt: Assistent auf den Seiten eines Laufs, Läufe im Editor bauen und ganz ändern, ARCHITECTURE Nr. 69; §11), 09.12.2026 (B-228 umgesetzt: beim Speichern feste Werte als Parameter vorschlagen, festes Datum relativ zum Start, Nachtrag zu ARCHITECTURE Nr. 51; §11), 09.12.2026 (B-234 umgesetzt: Feld eines Parameter-Datensatzes `param(x).feld`, auch über Verknüpfungen, Nachtrag zu ARCHITECTURE Nr. 63; §8.3, §11), 09.12.2026 (B-229 umgesetzt: der Datensatz selbst in der Auswahl mit `id = param(x)`, Nachträge zu ARCHITECTURE Nr. 63, 65, 66; §8.3, §11), 08.12.2026 (B-211 umgesetzt: Formular-Assistenten als Chat im Andockfenster, ARCHITECTURE Nr. 67; §15; P6a.1b umgesetzt: Auswahlkarte mit Parameter „Datensatz“, für mich speichern, Antrag für alle, ARCHITECTURE Nr. 66 und Nachträge zu Nr. 51, 53, 65; §11, §15; P6a.1a umgesetzt: Läufe des Assistenten, Vorschlag als Instanz ohne Definition, ARCHITECTURE Nr. 65; §7.1, §11, §15, Fragen 24, 35–37), 07.12.2026 (B-223 umgesetzt: wartende und angehaltene Instanzen verfallen; §8.4, §8.5, §15, Fragen 8 und 44; P1b.2 umgesetzt: Mengen und Belege, Rechnungslauf der Musikschule; §5.2, §8.3, §15, Fragen 9 und 25; P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -918,6 +918,21 @@ Handbücher, Nr. 71, Browser-Test FAP-37, manuelle Fälle FAP-33 bis FAP-36. Plu
 B-239 (#213), B-241 (#215), B-245 (#219). Der Schritt „Aktionen“ folgt mit **P6b.2**; die nächste Etappe nach der
 Reihenfolge oben ist P2.
 
+**P2 in vier Etappen** (entschieden 11.12.2026, EdElling/SAFT-XT-planung#222): **P2.1** Regeln vorher (`reject`,
+`set`, Funktionen des Regelkontexts, `rule_runs`, Liste „Automatisierung › Regeln“), **P2.2** Regeln nachher (Befehle
+in der Transaktion, Lesen über Verknüpfungen mit deklarierter Wirkung, Ketten und Kreise, Regelgraph, Frage 27,
+Probelauf, „durch Regel …“ im Protokoll), **P2.3** Formular „Wenn … und … dann“, Vorlage „Feld wechselt auf Wert“,
+letzte Ausführungen, Protokoll ausführlich und Kürzen, Import-Schalter, **P2.4** Auslöser `manual` (Frage 40) und
+persönliche Benachrichtigung.
+
+**Stand P2.1** (11.12.2026, EdElling/SAFT-XT-planung#235, ARCHITECTURE Nr. 78): `kind: rule` mit `RuleValidator`,
+`RuleEngine` im Writer nach den Nummern und vor `RecordSaving` und den Formeln (beim Löschen nach der Löschsperre),
+berechnete Felder vorab gerechnet, Funktionen `changed()`, `old()`, `isblank()`, `user()`, `has_role()` als feste
+Werte (`RuleScope`), Reihenfolge `sort_order`, Ablehnung mit dem Namen der Regel, Freigabe bei der Ausführung geprüft,
+`rule_runs` für Ablehnungen und Fehler (Migrationen 143–145), `WriteOptions::withoutRules()`, Liste „Automatisierung ›
+Regeln“ mit Editor, Prüfergebnis, Zusammenfassung und Freigabe. Plugin-API unverändert. **Als Nächstes P2.2**, dann
+P2.3, P2.4 und #180 B-225 (Frage 17), alle in Block 2 von v0.18.0.
+
 | # | Etappe | Inhalt | Setzt voraus | Umfang | Ergebnis für Anwender |
 |---|---|---|---|---|---|
 | 1 | **P1a.1 Befehle und Auswahl** | Befehlsvertrag, Register, Ausführer; lesende Befehle `record.search/get/count/statistics`; Kontext „Auswahl“ mit Übersetzer, Klassen und Konformitätstest (Nr. 52), Filter „Auswahl“ der Datenansicht; Ausgabeschema mit Datenstufe je Eigenschaft samt Test, Karte Trefferliste (Nr. 53); `Saft::command()` (Plugin-API Minor, Frage 15) | – | gross | Sprunglink in die gefilterte Datenansicht; Grundlage für alles Weitere (auch B-213) |
@@ -1026,7 +1041,8 @@ der Sitzung der genannten Etappe entschieden.
     Obergrenzen je App später (11).
 17. **Freigabe und Rechteverlust:** **Entschieden 04.12.2026:** sofortige Prüfung bei Änderungen an Rollen, Rechten
     und Konten sowie bei jedem Start; eine ungültige Freigabe macht die Definition inaktiv, hält laufende Instanzen an
-    und meldet es der Verwaltung der App; danach braucht es eine neue Freigabe (5.4).
+    und meldet es der Verwaltung der App; danach braucht es eine neue Freigabe (5.4). *Stand 11.12.2026 (P2.1):* Regeln
+    prüfen die Freigabe bei der Ausführung; die sofortige Prüfung bei Änderungen ist B-225 (#180).
 18. **Angebundene Tabellen:** **Entschieden 04.12.2026:** In P3 sind Wartepunkte auf angebundenen Tabellen
     ausgeschlossen (der Prüfer lehnt sie ab); eine regelmässige Abfrage kommt nur bei Bedarf dazu (7.3).
 19. **Ein Agent oder zwei?** **Entschieden 04.12.2026 (Nr. 51):** eine Laufzeit, ein „Assistent“ mit zwei sichtbaren
@@ -1068,12 +1084,15 @@ der Sitzung der genannten Etappe entschieden.
 27. **Rücknahme und Regeln (P1b, P2):** Erben Änderungen durch Regeln, die ein Prozess auslöst, dessen Kennung `run`
     (sonst bleiben sie bei der Rücknahme stehen)? Lösen Rücknahmen selbst wieder Regeln aus? Die Freigabe muss zeigen,
     ob eine Rücknahme möglich ist (Änderungsprotokoll eingeschaltet, Frist von `activity_prune`, Sperre nach einer
-    Wiederherstellung, Nr. 34).
+    Wiederherstellung, Nr. 34). *Stand 11.12.2026:* mit P2.2; Regeln vorher (P2.1) ändern nur den
+    gespeicherten Datensatz selbst und erben damit seine Kennung.
 28. **Phasen im Writer (P2):** Vorher-Regeln laufen vor den Formeln; `changed()` auf einem berechneten Feld wäre dort
     immer falsch (ablehnen im Prüfer?). Nr. 39 prüft Zeilenrechte für jede Herkunft mit angemeldeter Person; die
     Herkunft `process` mit deklarierter Wirkung braucht eine ausdrückliche Ausnahme. Ruft eine Ad-hoc- oder
     persönliche Definition über `call` eine für alle gespeicherte auf, wechselt der Akteur; zählen die Grenzen
     darüber hinweg?
+    **Teil 1 entschieden 11.12.2026 (P2.1, Nr. 78):** Hat eine Tabelle Regeln, rechnet SAFT die berechneten Felder vor
+    den Regeln; `changed()` gilt damit auch für sie. Die übrigen Teile mit P2.2.
 29. **Wartepunkte, Sperre und Wiederherstellen (P3):** `wait when` mit Feldern des Haupt-Datensatzes oder Aggregaten
     wird nicht geweckt, wenn sich nur der andere Datensatz ändert. Was geschieht mit laufenden Instanzen bei
     App-Sperre (Nr. 33), Wiederherstellen (Nr. 34), App-Sicherung und Aktualisieren einer App?
@@ -1118,7 +1137,7 @@ der Sitzung der genannten Etappe entschieden.
     (Rücknahme) voraus und präzisiert Nr. 47 (jeder Schritt bleibt eine geprüfte Definition, angehängt an die Instanz).
 40. **Regel mit Auslöser `manual` (P2):** RULES.md §4.1 nennt den Knopf in der Datenzeile und die Sammelaktion; eine
     Regel läuft aber sofort beim Speichern und hat keine Instanz. Ist das ein Lauf ohne Vorschau oder ein Prozess mit
-    `@record`, und wie grenzt es sich von Sammeländerung und `DataAction::BULK` ab?
+    `@record`, und wie grenzt es sich von Sammeländerung und `DataAction::BULK` ab? *Stand 11.12.2026:* mit P2.4.
 41. **Eigene Befehle aus Plugins früher (P1b statt P7)?** Frage 15 legt `SaftPlugin::commands()` in die letzte
     Etappe. Bis dahin sieht der Assistent keine Funktion eines Plugins, etwa „Lektionen erzeugen“ der
     Musikschule-Planung (`LessonGenerator`); P6a.1 könnte sie weder aufrufen noch mit anderen Befehlen verbinden. Der

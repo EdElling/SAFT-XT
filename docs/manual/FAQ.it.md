@@ -645,6 +645,28 @@ l’elaborazione personale di un’altra persona, perciò lì manca anche il pul
 o **«Salva»**. Un’elaborazione per tutti ha poi bisogno dell’approvazione della nuova versione; fino ad allora si avvia
 la versione approvata prima. **«Annulla»** ripristina lo stato prima dell’applicazione.
 
+## Regole
+
+### Al salvataggio compare un messaggio con «(regola …)». Che cosa è successo?
+
+Una **regola** dell’app ha rifiutato il salvataggio; il nome tra parentesi dice quale. Non è stato salvato nulla, i
+dati inseriti sono ancora nel modulo. Modificate quanto indicato dal messaggio e salvate di nuovo (vedi
+[Manuale utente 4.17](USER_GUIDE.it.md#417-regole-al-salvataggio)). Se ritenete la regola sbagliata, rivolgetevi
+all’amministrazione dell’app.
+
+### Dopo il salvataggio un campo ha un valore che non ho inserito.
+
+Probabilmente l’ha impostato una regola, per esempio una data vuota con quella di oggi. L’amministrazione dell’app vede
+quali regole ha una tabella in **Automazione › Regole**. Anche i valori predefiniti e «Riprendi da» impostano valori al
+salvataggio.
+
+### Ho modificato una regola, ma agisce come prima.
+
+Agisce sempre la versione **approvata**. Dopo aver salvato una modifica, approvate la nuova versione con **«Approva la
+versione N»** (vedi [Manuale dell’amministratore, capitolo 18](ADMIN_GUIDE.it.md#18-regole-automazione)). Se una regola
+non agisce più del tutto, forse è stata disattivata: se l’approvazione non è più valida – per esempio perché la persona
+che ha approvato è stata disattivata – SAFT disattiva la regola e lo comunica all’amministrazione.
+
 ## Backup e ripristino
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.

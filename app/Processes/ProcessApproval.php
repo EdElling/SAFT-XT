@@ -67,7 +67,9 @@ final class ProcessApproval
         }
 
         $version->update(['validation' => $validation->toArray(), 'effect' => $effect->toArray(), 'approved_by' => $approver->id, 'approved_at' => now()]);
-        $definition->update(['current_version' => $version->version, 'is_active' => true]);
+        // Regel (B-142 P2.1): Grundtabelle der freigegebenen Version, damit der Writer ihre Regeln je Tabelle findet.
+        $table = $definition->isRule() ? $this->lookup->byName((string) ($version->document()['trigger']['table'] ?? '')) : null;
+        $definition->update(['current_version' => $version->version, 'is_active' => true, ...($definition->isRule() ? ['custom_table_id' => $table?->id] : [])]);
     }
 
     /** Grund, warum die Freigabe der Version nicht (mehr) gilt, als Code; null = gültig. */
@@ -112,7 +114,7 @@ final class ProcessApproval
             try {
                 App::setLocale(AppLocale::forUser($user));
                 Bell::send($user, Notification::make()
-                    ->title(__('processes.notifications.invalidated', ['name' => $definition->displayName()]))
+                    ->title(__($definition->isRule() ? 'rules.notifications.invalidated' : 'processes.notifications.invalidated', ['name' => $definition->displayName()]))
                     ->body(__('processes.approval.'.$problem))
                     ->warning());
             } finally {

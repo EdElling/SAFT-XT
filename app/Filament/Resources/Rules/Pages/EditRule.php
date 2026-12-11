@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\Rules\Pages;
+
+use App\Filament\Concerns\LimitsFormWidth;
+use App\Filament\Resources\ProcessDefinitions\Actions\ApproveVersionAction;
+use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
+use App\Filament\Resources\Rules\RuleResource;
+use App\Filament\Resources\Rules\Schemas\RuleForm;
+use App\Models\ProcessDefinition;
+use App\Models\User;
+use App\Support\Translations;
+use Filament\Actions\DeleteAction;
+use Filament\Resources\Pages\EditRecord;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Regel bearbeiten: App und Schlüssel stehen fest; ein geändertes JSON wird eine neue Version (PROCESSES.md §7.5), die
+ * freigegebene wirkt weiter, bis die neue freigegeben ist. Kopfaktionen: Freigeben, Löschen.
+ */
+class EditRule extends EditRecord
+{
+    use LimitsFormWidth;
+
+    protected static string $resource = RuleResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [ApproveVersionAction::make(), DeleteAction::make()];
+    }
+
+    /** @param  array<string, mixed>  $data */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $record = $this->getRecord();
+        $latest = $record instanceof ProcessDefinition ? $record->latestVersion() : null;
+
+        return [...$data, 'document' => $latest === null ? RuleForm::template() : ProcessDefinitionForm::encode($latest->document())];
+    }
+
+    /** @param  array<string, mixed>  $data */
+    protected function handleRecordUpdate(Model $record, array $data): Model
+    {
+        $user = auth()->user();
+        abort_unless($user instanceof User && $record instanceof ProcessDefinition && $record->isRule() && $user->can('update', $record), 403);
+        $document = (array) ProcessDefinitionForm::decode($data['document'] ?? null)['document'];
+        unset($data['document'], $data['app_id'], $data['key']);
+        $data['name'] = Translations::clean($data['name'] ?? null, 120);
+        $data['description'] = Translations::clean($data['description'] ?? null, 2000) ?: null;
+        $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
+
+        DB::transaction(static function () use ($record, $data, $document, $user): void {
+            $record->fill($data);
+            // Aktiv nur mit freigegebener Version (das Feld ist sonst gesperrt; ein manipulierter Zustand endet hier).
+            $record->is_active = $record->is_active && $record->current_version !== null;
+            $record->save();
+            $record->revise($document, (int) $user->id);
+        });
+
+        return $record;
+    }
+
+    protected function afterSave(): void
+    {
+        // Versionstext und Kopfaktionen (Freigeben) zeigen die neue Version.
+        $this->redirect(RuleResource::getUrl('edit', ['record' => $this->getRecord()]));
+    }
+}

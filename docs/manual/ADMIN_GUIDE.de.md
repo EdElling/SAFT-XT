@@ -30,6 +30,7 @@
 - [15. Apps (Fachanwendungen)](#15-apps-fachanwendungen)
 - [16. Dokumente](#16-dokumente)
 - [17. Läufe (Automatisierung)](#17-läufe-automatisierung)
+- [18. Regeln (Automatisierung)](#18-regeln-automatisierung)
 - [Anhang A – Rechte im Überblick](#anhang-a--rechte-im-überblick)
 
 ---
@@ -2773,6 +2774,108 @@ Instanz offen ist oder bei einem persönlichen Lauf das Konto der Eigentümerin 
 Automatisierungen* fehlt. Abschalten lässt den Zeitplan ruhen, Löschen des Laufs löscht seine Aufgaben. Die Arbeit
 eines Laufs nach Zeitplan treibt der Scheduler bzw. Web-Cron beim nächsten Aufruf.
 
+## 18. Regeln (Automatisierung)
+
+Eine **Regel** prüft oder ergänzt einen Datensatz **beim Speichern**, ohne Plugin: „Ein voller Kurs nimmt keine aktive
+Anmeldung mehr an“, „Das Anmeldedatum ist heute, wenn es leer bleibt“. Sie gilt für jede Person und jeden Weg, auf dem
+ein Datensatz gespeichert wird – Formular, Datenansicht, Import, Sammeländerung, Läufe und Plugins. Anders als ein
+[Lauf](#17-läufe-automatisierung) startet niemand eine Regel; sie hat keine Instanz und kein Startrecht.
+
+Bisher gibt es Regeln **vor dem Speichern**: Sie lehnen das Speichern bzw. Löschen mit einer Meldung ab (`reject`) oder
+setzen Felder des Datensatzes selbst (`set`). Folgeaktionen nach dem Speichern (Datensätze in anderen Tabellen anlegen,
+benachrichtigen) und ein Formular „Wenn … dann“ kommen mit späteren Versionen.
+
+**Menü:** **Automatisierung › Regeln**, sichtbar für alle mit *Prozesse: verwalten* in einer App. Die Liste zeigt je
+App Name und Schlüssel, Tabelle, Reihenfolge, aktiv und die Versionen. Regeln stehen nicht in der Liste der Läufe.
+
+### Regel anlegen
+
+**„Erstellen“** fragt nach **App**, **Schlüssel** (nach dem Anlegen fest), **Name** und **Beschreibung**, **Reihenfolge**
+und nach der **Definition (JSON)** im Format `saft-process/1` mit `"kind": "rule"`. Beispiel aus der Musikschule:
+
+```json
+{
+  "format": "saft-process/1",
+  "kind": "rule",
+  "key": "kurs_voll",
+  "trigger": {
+    "on": "record",
+    "table": "musikschule_anmeldungen",
+    "events": ["created", "updated"],
+    "fields": ["status", "kurs"],
+    "when": "status = 'aktiv' and kurs.freie_plaetze <= 0"
+  },
+  "phase": "before",
+  "effect": [{ "command": "record.search", "table": "musikschule_kurse" }],
+  "steps": [
+    { "id": "ablehnen", "block": "reject",
+      "message": { "de": "Der Kurs {{kurs.bezeichnung}} ist voll. Bitte auf die Warteliste setzen.",
+                   "en": "Course {{kurs.bezeichnung}} is full. Please use the waiting list." } }
+  ]
+}
+```
+
+- **`trigger`:** `table` ist eine Tabelle des Table-Designers der App (angebundene Tabellen haben keine Regeln);
+  `events` eines oder mehrere von `created` (angelegt), `updated` (geändert) und `deleted` (gelöscht, auch in den
+  Papierkorb). Mit **`fields`** läuft die Regel beim Ändern nur, wenn sich eines dieser Felder ändert. **`when`** ist
+  die Bedingung; ohne sie läuft die Regel immer.
+- **`phase`:** `before` (vor dem Speichern).
+- **`steps`:** Blöcke mit eindeutiger `id`, nacheinander. **`reject`** verhindert das Speichern bzw. Löschen; die
+  `message` ist ein Text oder ein Text je Sprache, `{{feld}}` und `{{verknüpfung.feld}}` setzen Werte ein. **`set`**
+  setzt mit `values` Felder dieses Datensatzes (`"datum": "today()"`); beim Löschen gibt es kein `set`.
+- **`effect`:** die deklarierte Wirkung wie bei Läufen: `record.update` auf der eigenen Tabelle, wenn die Regel Felder
+  setzt, und `record.search` auf jeder Tabelle, die sie liest (etwa `kurse` für `kurs.freie_plaetze`). Das
+  Prüfergebnis nennt, was fehlt.
+
+Unter dem Editor stehen wie bei Läufen das **Prüfergebnis**, die **Zusammenfassung** in Sätzen („Wenn in
+„Anmeldungen“ ein Datensatz angelegt oder geändert wird … verhindere das Speichern mit der Meldung …“) und die Wirkung.
+
+### Bedingungen und Werte
+
+Bedingungen und Werte sind Formeln wie in berechneten Feldern und der Sammeländerung, für den Datensatz, der gerade
+gespeichert wird: Felder, `verknüpfung.feld`, Aggregate wie `count(anmeldungen)`, `if`, Vergleiche, `today()`. Hat
+die Tabelle Regeln, rechnet SAFT die berechneten Felder vorher neu, damit die Bedingung aktuelle Werte sieht. Dazu
+gibt es in Regeln:
+
+| Funktion | Bedeutung |
+|---|---|
+| `changed(feld)` | Das Feld ändert sich bei diesem Speichern; beim Anlegen: es ist gefüllt; beim Löschen: nie |
+| `old(feld)` | Wert vor der Änderung; beim Anlegen leer |
+| `isblank(feld)` | Das Feld ist leer |
+| `user()` | die Person, die speichert; ein Feld vom Typ „Benutzer“ lässt sich damit vergleichen (`verantwortlich = user()`) |
+| `has_role('Leitung')` | Die Person, die speichert, hat diese Rolle der App; eine unbekannte Rolle meldet das Prüfergebnis |
+
+Typische Muster: „Feld wechselt auf Wert“ als `changed(status) and status = 'bestätigt'`, „nicht zurück“ als
+`old(status) = 'bestätigt' and status <> 'bestätigt'`, „nur die Leitung“ als `has_role('Leitung') = 0`. Eine Regel
+liest keine Tabellen anderer Apps.
+
+### Freigabe und Reihenfolge
+
+Speichern legt eine neue **Version** an, wenn sich das JSON geändert hat. Es wirkt nur die **freigegebene** Version:
+**„Version N freigeben“** prüft die Regel, zeigt die Wirkung als Rechte und schaltet die Regel ein – freigeben darf, wer
+*Prozesse: verwalten* in der App hat und die Rechte der Wirkung selbst besitzt. Mit „Aktiv“ schalten Sie eine Regel
+ab, ohne sie zu löschen.
+
+Ob die Freigabe noch gilt, prüft SAFT bei der Ausführung. Ist die freigebende Person deaktiviert, fehlen ihr Rechte der
+Wirkung oder passt die Regel nicht mehr zum Datenmodell, wird die Regel inaktiv, und die Verwalter erhalten die
+Mitteilung „Regel … ist nicht mehr freigegeben und wurde abgeschaltet“; das Speichern läuft ohne sie weiter.
+
+Mehrere Regeln einer Tabelle laufen nach **Reihenfolge** (kleinere Zahl zuerst, bei gleicher Zahl nach Schlüssel). Ein
+Wert, den eine Regel setzt, sehen die folgenden Regeln. Regeln laufen nach Vorgaben, „Übernehmen aus“ und Nummern und
+vor den Plugins und den berechneten Feldern.
+
+### Ablehnungen und Grenzen
+
+Lehnt eine Regel ab, sieht die Person die Meldung mit dem Namen der Regel, z. B. „Der Kurs Gitarre ist voll. Bitte auf
+die Warteliste setzen. (Regel „Kurs voll“)“, und **nichts** von der Änderung wird gespeichert. Lässt sich eine Formel
+beim Speichern nicht rechnen, lehnt SAFT ebenso ab („Die Regel … liess sich nicht ausführen“). Ablehnungen und Fehler
+hält SAFT in der Systemtabelle `rule_runs` fest (Regel, Version, Datensatz, Ereignis, Person); eine Ansicht dafür
+folgt.
+
+Regeln laufen nicht beim Einspielen von Demo-Daten, beim Neuberechnen berechneter Felder und beim Vergeben von
+Nummern. Import und Sammeländerung führen sie aus; die Prüfphase der Sammeländerung zeigt Ablehnungen je Datensatz.
+Regeln gehen noch nicht mit der App-Definition mit.
+
 ## Anhang A – Rechte im Überblick
 
 Alle Rechte, nach Themen gruppiert, mit der Bezeichnung, wie sie beim Bearbeiten einer [Rolle](#2-rollen-und-rechte)
@@ -2808,7 +2911,7 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | KI-Assistent: Daten bearbeiten | Assistent · Daten hinter dem Knopf **?** in einer App (App-Recht, siehe [Assistent · Daten](#assistent--daten)) |
 | Dokumente: versenden | erstellte Dokumente per E-Mail senden (App-Recht, zusätzlich zu *Dokumente: erzeugen*; nach der Installation niemandem vergeben) |
 | Dokumente: erzeugen | Dokumente aus Vorlagen erstellen und herunterladen (App-Recht, dazu Leserecht auf die Tabelle; Ablegen im Dateifeld braucht zusätzlich das Bearbeiten-Recht, erstellte Dokumente entfernen das Lösch-Recht) |
-| Prozesse: verwalten | Läufe einer App anlegen, ändern, freigeben, löschen, starten und alle ihre Instanzen steuern (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung)) |
+| Prozesse: verwalten | Läufe und Regeln einer App anlegen, ändern, freigeben, löschen, Läufe starten und alle ihre Instanzen steuern (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung) und [Kapitel 18](#18-regeln-automatisierung)) |
 | Prozesse: eigene Automatisierungen | persönliche Läufe in der App anlegen, starten, planen und zurücknehmen; sie laufen mit den eigenen Rechten (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung)) |
 | KI-Assistent: Läufe | Assistent auf den Seiten eines Laufs (App-Recht, zusätzlich zu *Prozesse: verwalten* bzw. *Prozesse: eigene Automatisierungen*; siehe [Assistent für Läufe](#assistent-für-läufe)) |
 | Lauf starten: <Name> | diesen Lauf starten und die eigenen Instanzen steuern (App-Recht, entsteht mit dem Lauf) |

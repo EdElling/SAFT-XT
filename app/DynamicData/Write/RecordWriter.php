@@ -8,6 +8,7 @@ use App\DynamicData\DynamicDataNamespace;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Processes\Rules\RuleLog;
 use Closure;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
@@ -119,6 +120,8 @@ final class RecordWriter
     public function trial(Closure $callback, ?WriteOptions $options = null, ?Connection $connection = null): mixed
     {
         $result = null;
+        // Regelprotokoll (B-142 P2.1): was der Probelauf ablehnte, ist nicht geschehen.
+        $mark = self::ruleLog()->mark();
 
         try {
             $this->savepoint(static function () use ($callback, &$result): never {
@@ -128,6 +131,7 @@ final class RecordWriter
             }, $options, $connection);
         } catch (TrialRollback) {
             // gewollt: alles zurückgerollt
+            self::ruleLog()->discardSince($mark);
         }
 
         return $result;
@@ -227,14 +231,24 @@ final class RecordWriter
             ));
         } catch (Throwable $e) {
             WriteContext::discardAfterCommit();
+            // Ablehnungen der Regeln bleiben im Protokoll, auch wenn die Änderung zurückgerollt ist (B-142 P2.1); eine
+            // Transaktion des Aufrufers um den Schreibweg herum rollt auch das Protokoll zurück.
+            $e instanceof TrialRollback ? self::ruleLog()->discardSince(0) : self::ruleLog()->flush();
 
             throw $e;
         }
 
+        self::ruleLog()->flush();
         // Beide Verbindungen sind committet: jetzt die Wirkungen nach aussen (WriteContext::afterCommit()).
         WriteContext::flushAfterCommit();
 
         return $result;
+    }
+
+    /** Wartendes Regelprotokoll der Anfrage bzw. Arbeit (scoped; ein lange gehaltener Writer hielte sonst ein altes). */
+    private static function ruleLog(): RuleLog
+    {
+        return app(RuleLog::class);
     }
 
     /** Der eigentliche Eloquent-Schreibvorgang; bei log: false ohne Eintrag im Änderungsprotokoll. */

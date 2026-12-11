@@ -33,6 +33,7 @@
    - [4.14 Traitements de l’assistant](#414-traitements-de-lassistant)
    - [4.15 Enregistrer des traitements et les demander pour tous](#415-enregistrer-des-traitements-et-les-demander-pour-tous)
    - [4.16 Construire et modifier des traitements avec l’assistant](#416-construire-et-modifier-des-traitements-avec-lassistant)
+   - [4.17 Règles lors de l’enregistrement](#417-règles-lors-de-lenregistrement)
 - [Annexe A – Types de champs](#annexe-a--types-de-champs)
 - [Annexe B – Glossaire](#annexe-b--glossaire)
 
@@ -1206,6 +1207,22 @@ s’exécute ici : l’assistant écrit la définition, vous l’appliquez au fo
   nouvelle conversation. Si vous changez d’app pendant la création, recommencez aussi.
 
 Les propositions d’un modèle d’IA peuvent contenir des erreurs : vérifiez le traitement appliqué avant de l’enregistrer.
+
+### 4.17 Règles lors de l’enregistrement
+
+L’administration de votre app peut définir des **règles** qui vérifient ou complètent les enregistrements lors de
+l’enregistrement – par exemple « Un cours complet n’accepte plus d’inscription active » ou « La date d’inscription est
+celle du jour si elle reste vide ». Vous ne remarquez une règle que lorsqu’elle s’applique :
+
+- **Refus :** au lieu d’enregistrer, SAFT affiche un message avec le nom de la règle entre parenthèses, p. ex. « Le
+  cours Guitare est complet. Veuillez utiliser la liste d’attente. (règle « Cours complet ») ». **Rien** n’est alors
+  enregistré ; vos saisies restent dans le formulaire. Modifiez ce que le message indique et enregistrez à nouveau.
+  Une règle peut aussi empêcher une suppression.
+- **Complément :** une règle peut renseigner elle-même des champs. Après l’enregistrement, vous voyez la valeur
+  renseignée, par exemple la date du jour.
+
+Les règles s’appliquent à toutes les voies d’enregistrement, y compris l’import et la modification groupée. Si un
+message vous semble incompréhensible, adressez-vous à l’administration de l’app ; elle retrouve la règle par son nom.
 
 ---
 

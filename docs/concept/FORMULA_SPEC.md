@@ -1,6 +1,6 @@
 # Spezifikation der Formelsprache
 
-Stand: 11.12.2026 (`me('tabelle')[.feld]` und `has_role('Name')` im Kontext Zeilenrecht gebaut, B-020 Z4, ARCHITECTURE Nr. 77, Abschnitte 2, 11 und 13; Konformitätsfälle mit eigenem Datensatz `me.…` und Rollen `roles`); 09.12.2026 (Feld eines Parameters „Datensatz“ `param(x).feld`, auch über Verknüpfungen, leerer Text `''` im Vergleich ist leer, B-234, Nachtrag zu ARCHITECTURE Nr. 63, Abschnitte 5, 16 und 17); 09.12.2026 (der Datensatz selbst in der Auswahl, `id = param(x)` nur mit einem Parameter „Datensatz“ derselben Tabelle, B-229, Nachtrag zu ARCHITECTURE Nr. 63, Abschnitte 16 und 17); 07.12.2026 (Verknüpfung gegen festen Schlüssel in der Auswahl, ARCHITECTURE Nr. 63, Abschnitte 13 und 16; Parameter `record`, `as` am `foreach`, `where` von `record.create_each` und `record.update_where`, B-142 P1b.2, Abschnitt 17); 06.12.2026 (`notexists()` und `isblank()` auf Dateifeldern in der Auswahl, B-226, Abschnitt 16; Kontext Prozess für Läufe, B-142 P1a.2, Abschnitt 17; Auswahl mit `param()` und `@name.feld`, Abschnitt 16); 05.12.2026 (Kontext Auswahl gebaut, B-142 P1a.1, Abschnitt 16); 04.12.2026 (Assistent der Auswertungen filtert berechnete Spalten B-205; KI-Assistenten mit Ergebnis Datum B-206; Kontext Auswahl geplant, ARCHITECTURE Nr. 52, Abschnitt 16; Formeleditor B-209 E1 und E2; Felder des Haupt-Datensatzes B-166 E1 und E2; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs-, Zeilenrecht- und Auswahlkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
+Stand: 11.12.2026 (Kontext Regel gebaut: `changed`, `old`, `isblank`, `user`, `has_role` als feste Werte, B-142 P2.1, ARCHITECTURE Nr. 78, Abschnitte 2, 11 und 18); 11.12.2026 (`me('tabelle')[.feld]` und `has_role('Name')` im Kontext Zeilenrecht gebaut, B-020 Z4, ARCHITECTURE Nr. 77, Abschnitte 2, 11 und 13; Konformitätsfälle mit eigenem Datensatz `me.…` und Rollen `roles`); 09.12.2026 (Feld eines Parameters „Datensatz“ `param(x).feld`, auch über Verknüpfungen, leerer Text `''` im Vergleich ist leer, B-234, Nachtrag zu ARCHITECTURE Nr. 63, Abschnitte 5, 16 und 17); 09.12.2026 (der Datensatz selbst in der Auswahl, `id = param(x)` nur mit einem Parameter „Datensatz“ derselben Tabelle, B-229, Nachtrag zu ARCHITECTURE Nr. 63, Abschnitte 16 und 17); 07.12.2026 (Verknüpfung gegen festen Schlüssel in der Auswahl, ARCHITECTURE Nr. 63, Abschnitte 13 und 16; Parameter `record`, `as` am `foreach`, `where` von `record.create_each` und `record.update_where`, B-142 P1b.2, Abschnitt 17); 06.12.2026 (`notexists()` und `isblank()` auf Dateifeldern in der Auswahl, B-226, Abschnitt 16; Kontext Prozess für Läufe, B-142 P1a.2, Abschnitt 17; Auswahl mit `param()` und `@name.feld`, Abschnitt 16); 05.12.2026 (Kontext Auswahl gebaut, B-142 P1a.1, Abschnitt 16); 04.12.2026 (Assistent der Auswertungen filtert berechnete Spalten B-205; KI-Assistenten mit Ergebnis Datum B-206; Kontext Auswahl geplant, ARCHITECTURE Nr. 52, Abschnitt 16; Formeleditor B-209 E1 und E2; Felder des Haupt-Datensatzes B-166 E1 und E2; Auf- und Abrunden B-168; Ergebnis Datum B-167; Datumsfunktionen B-184; Kontext Zeilenrecht, B-020 Z2a; Text Z3c) · Status: **verbindlich für Feld-, Auswertungs-, Sammeländerungs-, Zeilenrecht- und Auswahlkontext** (Fundament 2, F4; Backlog B-143) · Prüfung: `tests/Fixtures/formula-conformance.json` mit `FormulaConformanceTest` auf PostgreSQL, MySQL und MariaDB; `tests/Unit/FormulaSpecTest.php` vergleicht die Funktionsmatrix (Abschnitt 2) mit dem Code.
 
 ## 1. Zweck und Geltung
 
@@ -27,42 +27,46 @@ Nicht Teil dieser Sprache: die *Tabellenregeln* (`Rules\TableRule`, Vergleich zw
 
 Die Tabelle ist der Vertrag; `tests/Unit/FormulaSpecTest.php` liest sie und vergleicht sie mit `FormulaAnalyzer::FUNCTIONS`, `FormulaAnalyzer::TEXT_FUNCTIONS`, `FormulaAnalyzer::AGGREGATES`, den Schlüsselwörtern und den in `ReportExpression` erlaubten Knoten. Spalten: Argumente (mindestens–höchstens), Kontexte (✔ erlaubt, – nicht erlaubt, ◇ geplant).
 
-| Name | Argumente | Feld | Auswertung | Zeilenrecht | Auswahl | Ergebnis | Leer-Regel |
-|---|---|---|---|---|---|---|---|
-| `+` `-` `*` `/` | 2 | ✔ | ✔ | – | ✔ | Zahl | leer, sobald eine Seite leer; `/ 0` leer |
-| `-x` (Vorzeichen) | 1 | ✔ | ✔ | – | ✔ | Zahl | leer, wenn x leer (im Zeilenrecht nur vor einer Zahl als Wert) |
-| `=` `<>` `<` `<=` `>` `>=` | 2 | ✔ | – | ✔ | ✔ | 1 oder 0 | **0**, sobald eine Seite leer – auch bei `<>` |
-| `and` `or` | 2 | ✔ | – | ✔ | ✔ | 1 oder 0 | leer gilt als 0; kurzgeschlossen |
-| `round` | 1–2 | ✔ | ✔ | – | ✔ | Zahl | leer, wenn x leer |
-| `roundup` | 1–2 | ✔ | ✔ | – | ✔ | Zahl | leer, wenn x leer |
-| `rounddown` | 1–2 | ✔ | ✔ | – | ✔ | Zahl | leer, wenn x leer |
-| `abs` | 1 | ✔ | ✔ | – | ✔ | Zahl | leer, wenn x leer |
-| `min` | 2–∞ | ✔ | ✔ | – | ✔ | Zahl oder Datum (alle Werte gleich) | leer, sobald ein Wert leer |
-| `max` | 2–∞ | ✔ | ✔ | – | ✔ | Zahl oder Datum (alle Werte gleich) | leer, sobald ein Wert leer |
-| `coalesce` | 2–∞ | ✔ | ✔ | – | ✔ | Zahl oder Datum (alle Werte gleich) | erster nicht leerer Wert; leer, wenn alle leer |
-| `if` | 2–3 | ✔ | – | – | ✔ | wie der gewählte Zweig | leere Bedingung gilt als 0; ohne „sonst“ leer |
-| `contains` `startswith` `endswith` | 2 | ✔ | – | – | ✔ | 1 oder 0 | 0, sobald eine Seite leer |
-| `sum` `avg` `min` `max` (Aggregat) | 1–2 | ✔ | – | – | ✔ ohne Person | Zahl; `min` `max` auch Datum | `sum` ohne Kinder 0, übrige leer; leere Kindwerte zählen nicht |
-| `count` (Aggregat) | 1–2 | ✔ | – | – | ✔ ohne Person | Zahl | ohne Kinder 0 |
-| Plugin-Funktionen | je Plugin | ✔ | – | – | ✔ | Zahl | leer, sobald ein Argument leer (Funktion wird nicht aufgerufen) |
-| `verknüpfung.feld` (Haupt-Datensatz) | – | ✔ berechnete Felder und Sammeländerung | ✔ als Feld mit Pfad | ✔ als Pfad | ✔ | wie das Feld | leer bei leerer Verknüpfung oder fehlendem Datensatz (Abschnitt 15) |
-| `user` | 0 | – | – | ✔ | ✔ | Benutzer-ID | leer ohne Person (Ansicht als Rolle ohne Person, Konsole, Aufgaben): jeder Vergleich 0 |
-| `isblank` | 1 | – | – | ✔ | ✔ | 1 oder 0 | 1, wenn leer (Auswahl auch bei Leertext); über einen Pfad auch bei leerer Verknüpfung; in der Auswahl auch ein Dateifeld ohne Datei |
-| `exists` | 2–3 | – | – | ✔ | ✔ | 1 oder 0 | 0 ohne passenden Kind-Datensatz; gelöschte zählen nicht |
-| `notexists` | 2–3 | – | – | – | ✔ | 1 oder 0 | 1 ohne passenden Kind-Datensatz; gelöschte zählen nicht |
-| `master` | 1 | – | – | ✔ | – | 1 oder 0 | 0 bei leerer Verknüpfung |
-| `days_between` | 2 | ✔ | ✔ | – | ✔ | ganze Zahl (Tage) | leer, sobald a oder b leer oder kein Datum ist (Abschnitt 14) |
-| `add_days` | 2 | ✔ | ✔ | – | ✔ | Datum bzw. Datum und Uhrzeit wie a | leer, sobald a oder n leer ist oder das Ergebnis ausserhalb von 1000–9999 liegt (Abschnitt 14) |
-| `today` | 0 | ✔ nur Sammeländerung | ✔ | ◇ | ✔ | Datum | nie leer (Abschnitt 14) |
-| `now` | 0 | ✔ nur Sammeländerung | ✔ | ◇ | ✔ | Datum und Uhrzeit | nie leer (Abschnitt 14) |
-| `changed` `old` | 1 | ◇ | – | – | – | 1/0 bzw. Wert | – (B-142, nur Regelkontext) |
-| `has_role` | 1 | ◇ | – | ✔ | – | 1 oder 0 | 0 ohne Person bzw. wenn die Person die Rolle nicht hat; unter „Ansicht als Rolle“ zählen die simulierten Rollen (B-020 Z4; Regel B-142) |
-| `me` | 1–2 | – | – | ✔ | – | Datensatz bzw. mit `.feld` dessen Wert | leer ohne Person, ohne eigenen Datensatz (Papierkorb zählt nicht) oder bei leerem Wert: jeder Vergleich 0; mehrere eigene Datensätze mit Oder (B-020 Z4) |
-| `within` | 1 | – | – | ◇ | – | 1 oder 0 | – (B-020 Z6) |
+| Name | Argumente | Feld | Auswertung | Zeilenrecht | Auswahl | Regel | Ergebnis | Leer-Regel |
+|---|---|---|---|---|---|---|---|---|
+| `+` `-` `*` `/` | 2 | ✔ | ✔ | – | ✔ | ✔ | Zahl | leer, sobald eine Seite leer; `/ 0` leer |
+| `-x` (Vorzeichen) | 1 | ✔ | ✔ | – | ✔ | ✔ | Zahl | leer, wenn x leer (im Zeilenrecht nur vor einer Zahl als Wert) |
+| `=` `<>` `<` `<=` `>` `>=` | 2 | ✔ | – | ✔ | ✔ | ✔ | 1 oder 0 | **0**, sobald eine Seite leer – auch bei `<>` |
+| `and` `or` | 2 | ✔ | – | ✔ | ✔ | ✔ | 1 oder 0 | leer gilt als 0; kurzgeschlossen |
+| `round` | 1–2 | ✔ | ✔ | – | ✔ | ✔ | Zahl | leer, wenn x leer |
+| `roundup` | 1–2 | ✔ | ✔ | – | ✔ | ✔ | Zahl | leer, wenn x leer |
+| `rounddown` | 1–2 | ✔ | ✔ | – | ✔ | ✔ | Zahl | leer, wenn x leer |
+| `abs` | 1 | ✔ | ✔ | – | ✔ | ✔ | Zahl | leer, wenn x leer |
+| `min` | 2–∞ | ✔ | ✔ | – | ✔ | ✔ | Zahl oder Datum (alle Werte gleich) | leer, sobald ein Wert leer |
+| `max` | 2–∞ | ✔ | ✔ | – | ✔ | ✔ | Zahl oder Datum (alle Werte gleich) | leer, sobald ein Wert leer |
+| `coalesce` | 2–∞ | ✔ | ✔ | – | ✔ | ✔ | Zahl oder Datum (alle Werte gleich) | erster nicht leerer Wert; leer, wenn alle leer |
+| `if` | 2–3 | ✔ | – | – | ✔ | ✔ | wie der gewählte Zweig | leere Bedingung gilt als 0; ohne „sonst“ leer |
+| `contains` `startswith` `endswith` | 2 | ✔ | – | – | ✔ | ✔ | 1 oder 0 | 0, sobald eine Seite leer |
+| `sum` `avg` `min` `max` (Aggregat) | 1–2 | ✔ | – | – | ✔ ohne Person | ✔ | Zahl; `min` `max` auch Datum | `sum` ohne Kinder 0, übrige leer; leere Kindwerte zählen nicht |
+| `count` (Aggregat) | 1–2 | ✔ | – | – | ✔ ohne Person | ✔ | Zahl | ohne Kinder 0 |
+| Plugin-Funktionen | je Plugin | ✔ | – | – | ✔ | ✔ | Zahl | leer, sobald ein Argument leer (Funktion wird nicht aufgerufen) |
+| `verknüpfung.feld` (Haupt-Datensatz) | – | ✔ berechnete Felder und Sammeländerung | ✔ als Feld mit Pfad | ✔ als Pfad | ✔ | ✔ | wie das Feld | leer bei leerer Verknüpfung oder fehlendem Datensatz (Abschnitt 15) |
+| `user` | 0 | – | – | ✔ | ✔ | ✔ | Benutzer-ID | leer ohne Person (Ansicht als Rolle ohne Person, Konsole, Aufgaben): jeder Vergleich 0 |
+| `isblank` | 1 | – | – | ✔ | ✔ | ✔ | 1 oder 0 | 1, wenn leer (Auswahl auch bei Leertext); über einen Pfad auch bei leerer Verknüpfung; in der Auswahl auch ein Dateifeld ohne Datei |
+| `exists` | 2–3 | – | – | ✔ | ✔ | – | 1 oder 0 | 0 ohne passenden Kind-Datensatz; gelöschte zählen nicht |
+| `notexists` | 2–3 | – | – | – | ✔ | – | 1 oder 0 | 1 ohne passenden Kind-Datensatz; gelöschte zählen nicht |
+| `master` | 1 | – | – | ✔ | – | – | 1 oder 0 | 0 bei leerer Verknüpfung |
+| `days_between` | 2 | ✔ | ✔ | – | ✔ | ✔ | ganze Zahl (Tage) | leer, sobald a oder b leer oder kein Datum ist (Abschnitt 14) |
+| `add_days` | 2 | ✔ | ✔ | – | ✔ | ✔ | Datum bzw. Datum und Uhrzeit wie a | leer, sobald a oder n leer ist oder das Ergebnis ausserhalb von 1000–9999 liegt (Abschnitt 14) |
+| `today` | 0 | ✔ nur Sammeländerung | ✔ | ◇ | ✔ | ✔ | Datum | nie leer (Abschnitt 14) |
+| `now` | 0 | ✔ nur Sammeländerung | ✔ | ◇ | ✔ | ✔ | Datum und Uhrzeit | nie leer (Abschnitt 14) |
+| `changed` `old` | 1 | – | – | – | – | ✔ | 1/0 bzw. Wert | beim Anlegen: `changed` 1, wenn gefüllt, `old` leer; beim Löschen `changed` 0 (Abschnitt 18) |
+| `has_role` | 1 | – | – | ✔ | – | ✔ | 1 oder 0 | 0 ohne Person bzw. wenn die Person die Rolle nicht hat; unter „Ansicht als Rolle“ zählen die simulierten Rollen (B-020 Z4); in Regeln die Rollen der schreibenden Person, eine unbekannte Rolle ist ein Prüffehler (Abschnitt 18) |
+| `me` | 1–2 | – | – | ✔ | – | – | Datensatz bzw. mit `.feld` dessen Wert | leer ohne Person, ohne eigenen Datensatz (Papierkorb zählt nicht) oder bei leerem Wert: jeder Vergleich 0; mehrere eigene Datensätze mit Oder (B-020 Z4) |
+| `within` | 1 | – | – | ◇ | – | – | 1 oder 0 | – (B-020 Z6) |
 
 Spalte *Feld* meint die Kontexte, die in PHP rechnen (berechnete Felder, Sammeländerung, Bedingung eines Nummernkreises). `today()` und `now()` sind davon nur in der Sammeländerung erlaubt, weil ein gespeicherter Wert sonst ab dem nächsten Tag nicht mehr stimmt (Abschnitt 14).
 
 Spalte *Auswahl* (Abschnitt 16): `user`, `isblank`, `exists`, `notexists` und Pfade über mehr als eine Verknüpfung gibt es nur in einem Glied, das sich als Vorfilter übersetzen lässt; alles übrige rechnet, wo nötig, der Nachfilter in PHP. „✔ ohne Person“: nur, wo keine Person auswählt (SAFTs eigene Regeln, Tests); im Namen einer Person gesperrt, bis Zusammenfassungen mit Zeilenrecht lesen (B-210). `param()` und `@name.feld` kommen mit den Läufen (P1a.2).
+
+Spalte *Regel* (B-142 P2.1, Abschnitt 18): Bedingungen, Werte und Platzhalter einer Regel rechnen wie der Feldkontext
+mit `today()` und `now()`; dazu `changed`, `old`, `isblank`, `user` und `has_role`, die vor dem Übersetzen zu festen
+Werten werden. `changed`, `old` und `isblank` nehmen nur ein Feld des Datensatzes selbst.
 
 Die Funktionsnamen sind in allen Sprachen gleich und werden klein geschrieben; Gross-/Kleinschreibung im Quelltext spielt keine Rolle (`Round` = `round`).
 
@@ -190,10 +194,9 @@ In Auswertungen gibt es Vergleiche, Logik, `if` und Textfunktionen heute nicht (
 
 | Name | Für | Kontext | Bedeutung |
 |---|---|---|---|
-| `changed(feld)`, `old(feld)` | B-142 | Regel | hat sich das Feld in dieser Änderung geändert; Wert vor der Änderung |
-| `user()` | B-142 | Regel | Schlüssel der angemeldeten Person (im Zeilenrecht gebaut, Abschnitt 13) |
-| `has_role('name')` | B-142 | Regel | 1, wenn die auslösende Person die Rolle hat (im Zeilenrecht gebaut, B-020 Z4, Abschnitt 13) |
 | `within(knotenfeld)` | B-020 Z6 | Zeilenrecht | 1, wenn der Knoten zu den Knoten der Person gehört bzw. darunter liegt |
+
+`changed`, `old`, `user` und `has_role` im Kontext Regel sind seit 11.12.2026 gebaut (Abschnitt 18).
 
 Der `RowFilterAnalyzer` meldet die reservierten Namen des Zeilenrechts als „noch nicht verfügbar“ (`RowFilterAnalyzer::RESERVED`). Wer eine davon baut, ergänzt zuerst die Matrix (Abschnitt 2), die Leer-Regel und Fälle in der Konformitätstabelle; `FormulaSpecTest` und `FormulaConformanceTest` sichern das ab.
 
@@ -472,3 +475,33 @@ Formeln ganz in Worten sind B-222 (EdElling/SAFT-XT-planung#177).
 Stellen: Vorgaben `today()` und `10`, Auswahl mit `param(stichtag)`, `isblank()` und einem berechneten Feld (`offen`),
 `if` mit `coalesce(mahnstufe, 0) = 2`, Werte `coalesce(mahngebuehr, 0) + param(gebuehr)` und `param(stichtag)`,
 Platzhalter `{{rechnungsnummer}}` in der Mitteilung.
+
+## 18. Kontext Regel (B-142 P2.1)
+
+Gebaut am 11.12.2026 (B-142 P2.1, EdElling/SAFT-XT-planung#235; ARCHITECTURE Nr. 78; RULES.md §5). Eine Regel rechnet
+in der Sprache des Feldkontexts mit `today()` und `now()` (Zeitpunkt des Speicherns) für den Datensatz, der gerade
+gespeichert wird. Die Klasse ist `RuleExpressions`; die Funktionen der Regel ersetzt `RuleScope` vor dem Übersetzen
+durch Literale, wie `ProcessScope` die festen Teile eines Laufs (Abschnitt 17).
+
+| Funktion | Wert |
+|---|---|
+| `changed(feld)` | 1, wenn das Feld bei diesem Speichern geändert wurde (auch ein berechnetes Feld, weil SAFT vorab rechnet); beim Anlegen 1, wenn es gefüllt ist; beim Löschen 0 |
+| `old(feld)` | Wert vor der Änderung; beim Anlegen leer |
+| `isblank(feld)` | 1, wenn das Feld leer ist |
+| `user()` | Schlüssel der schreibenden Person; leer ohne Person |
+| `has_role('Name')` | 1, wenn die schreibende Person die Rolle der App hat (Name ohne Gross-/Kleinschreibung); eine Rolle, die es in der App nicht gibt, ist ein Fehler |
+| Benutzer-Feld | sein Schlüssel als Zahl, damit `verantwortlich = user()` geht |
+
+`changed`, `old` und `isblank` nehmen nur ein Feld des Datensatzes selbst, kein Dateifeld und keinen Pfad. Beim Prüfen
+stehen Platzhalter (`changed` 1, `user()` 1).
+
+| Stelle | Formel | Auswertung |
+|---|---|---|
+| `trigger.when` | Bedingung wie Feldkontext, mit `verknüpfung.feld` und Aggregaten | `Evaluator::evaluateCondition()`; Text ohne Gross-/Kleinschreibung |
+| `set.values` bei Zahl, Ja/Nein, Datum, Datum und Uhrzeit | Formel wie Sammeländerung, **streng** | `Evaluator::evaluateStrict()`; ein Fehler lehnt das Speichern ab (`rules.failed`) |
+| `set.values` bei Text, Auswahl, Verknüpfung, Benutzer | **einfacher Wert**: `'Text'`, Zahl, Feld, `verknüpfung.feld`, `old(feld)`, `user()` | ohne Rechnen |
+| `reject.message` | Platzhalter `{{feld}}`, `{{verknüpfung.feld}}` oder eine Formel im Text je Sprache | eingesetzt als Text |
+
+`verknüpfung.feld` und Aggregate liest der `Recalculator` wie bei berechneten Feldern ohne Zeilenrecht (Abschnitt 15);
+der Prüfer leitet für jede gelesene Tabelle `record.search` in der deklarierten Wirkung ab. Tabellen anderer Apps
+liest eine Regel in P2.1 nicht.

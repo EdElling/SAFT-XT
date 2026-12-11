@@ -277,6 +277,11 @@ final class ProcessService
      */
     private function open(ProcessDefinition $definition, array $input, ?User $user, string $origin): ProcessInstance
     {
+        // Eine Regel (B-142 P2.1) läuft beim Speichern, nicht als Instanz.
+        if ($definition->isRule()) {
+            throw new BusinessRuleException(__('rules.errors.not_startable'), 'rules.not_startable');
+        }
+
         $version = $definition->currentVersion();
 
         if (! $definition->is_active || $version === null) {

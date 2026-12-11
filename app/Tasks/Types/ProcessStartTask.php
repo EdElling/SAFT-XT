@@ -60,7 +60,7 @@ final readonly class ProcessStartTask implements TaskType
                     $user = auth()->user();
                     $apps = $user instanceof User ? [...AppPermissions::appIds($user, 'tasks.create'), ...AppPermissions::appIds($user, 'tasks.update')] : null;
 
-                    return ProcessDefinition::query()->with('app')
+                    return ProcessDefinition::query()->runs()->with('app')
                         ->where(static fn ($query) => $query->whereNull('owner_id')->when($state !== null, static fn ($query) => $query->orWhere('uuid', $state)))
                         ->when($apps !== null, static fn ($query) => $query->whereIn('app_id', $apps))
                         ->get()
@@ -126,7 +126,7 @@ final readonly class ProcessStartTask implements TaskType
     {
         $uuid = $parameters[self::PARAMETER] ?? null;
 
-        return is_string($uuid) && $uuid !== '' ? ProcessDefinition::query()->where('uuid', $uuid)->first() : null;
+        return is_string($uuid) && $uuid !== '' ? ProcessDefinition::query()->runs()->where('uuid', $uuid)->first() : null;
     }
 
     private static function definitionLabel(ProcessDefinition $definition): string

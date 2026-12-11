@@ -654,10 +654,15 @@ Schnittstelle oder eine geplante Aufgabe – löst SAFT Ereignisse aus (`App\Plu
 
 | Ereignis | Wann | Typische Verwendung |
 |---|---|---|
-| `RecordSaving` | vor dem Speichern, nach den Vorgaben (fortlaufend, Übernehmen aus, anlegende Person, Nummernkreise ohne Bedingung) und **vor** den berechneten Feldern und Nummernkreisen mit „Vergeben, wenn“ | Werte ergänzen oder korrigieren, Änderung ablehnen |
+| `RecordSaving` | vor dem Speichern, nach den Vorgaben (fortlaufend, Übernehmen aus, anlegende Person, Nummernkreise ohne Bedingung) und den Regeln der App, **vor** den berechneten Feldern und Nummernkreisen mit „Vergeben, wenn“ | Werte ergänzen oder korrigieren, Änderung ablehnen |
 | `RecordSaved` | nach dem Speichern, nach den Summen in Master-Datensätzen und dem Nachführen der Datensätze, die Felder dieses Datensatzes in Formeln lesen (`verknüpfung.feld`, B-166; bis 500 sofort, je Datensatz ebenfalls mit `RecordSaved`, darüber als Arbeit ohne Ereignisse) | Folgebuchungen in anderen Tabellen, Benachrichtigungen |
 | `RecordDeleting` | vor dem Löschen (auch in den Papierkorb) | Löschen ablehnen |
 | `RecordDeleted` | nach dem Löschen | Folgebuchungen zurücknehmen |
+
+**Regeln der App** (Automatisierung › Regeln, ARCHITECTURE Nr. 78) laufen vor `RecordSaving` bzw. `RecordDeleting`:
+Ihr Listener sieht Werte, die eine Regel gesetzt hat, und kann trotzdem ablehnen. Lehnt eine Regel ab, erreicht die
+Änderung Ihren Listener nicht. Schreibt Ihr Plugin über `RecordWriter`, laufen die Regeln ebenfalls; mit
+`WriteOptions::withoutRules()` schalten Sie sie für einen Schreibvorgang ab, etwa beim Übernehmen von Altdaten.
 
 **App wiederhergestellt** (seit API 1.12): Stellt der Super-Admin die Daten einer App aus einer App-Sicherung wieder her,
 schreibt SAFT am Schreibweg vorbei, ohne Phasen (ARCHITECTURE Nr. 34): keines der vier Ereignisse, keine Vorgaben, keine

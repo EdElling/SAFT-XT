@@ -12,6 +12,7 @@ use App\Processes\DeclaredEffect;
 use App\Processes\ProcessApproval;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
+use Filament\Resources\Pages\Page;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\View;
 
@@ -35,10 +36,11 @@ final class ApproveVersionAction
             })
             ->requiresConfirmation()
             ->modalHeading(static fn (ProcessDefinition $record): string => __('processes.ui.approve.heading', ['name' => $record->displayName(), 'version' => $record->latestVersion()->version ?? '–']))
-            ->modalDescription(__('processes.ui.approve.description'))
+            // Regeln (B-142 P2.1) wirken beim Speichern, Läufe beim Start.
+            ->modalDescription(static fn (ProcessDefinition $record): string => __($record->isRule() ? 'rules.ui.approve.description' : 'processes.ui.approve.description'))
             ->modalContent(static fn (ProcessDefinition $record): View => view('filament.processes.approve', self::details($record)))
             ->modalSubmitActionLabel(__('processes.ui.actions.approve_confirm'))
-            ->action(static function (ProcessDefinition $record, Action $action): void {
+            ->action(static function (ProcessDefinition $record, Action $action, mixed $livewire): void {
                 $user = auth()->user();
                 $version = $record->latestVersion();
                 abort_unless($user instanceof User && $version !== null, 403);
@@ -52,8 +54,9 @@ final class ApproveVersionAction
                     return;
                 }
 
-                Notification::make()->success()->title(__('processes.ui.approve.done', ['version' => $version->version]))->send();
-                $action->redirect(ProcessDefinitionResource::getUrl('edit', ['record' => $record]));
+                Notification::make()->success()->title(__($record->isRule() ? 'rules.ui.approve.done' : 'processes.ui.approve.done', ['version' => $version->version]))->send();
+                $resource = $livewire instanceof Page ? $livewire::getResource() : ProcessDefinitionResource::class;
+                $action->redirect($resource::getUrl('edit', ['record' => $record]));
             });
     }
 

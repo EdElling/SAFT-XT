@@ -52,6 +52,8 @@ use App\Policies\ScheduledTaskPolicy;
 use App\Policies\SocialAccountPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\WorkItemPolicy;
+use App\Processes\Rules\RuleLog;
+use App\Processes\Rules\RuleRegistry;
 use App\Reports\Assistant\AnthropicAssistantClient;
 use App\Reports\Assistant\AssistantClient;
 use App\Support\AppLocale;
@@ -119,6 +121,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(LoggedChanges::class);
         // Je Request einmal ermittelt (B-150): Navigation, Menüs und Tabellen fragen die aktuelle App vielfach ab.
         $this->app->scoped(CurrentApp::class);
+        // Regeln (B-142 P2.1): je Anfrage bzw. Arbeit einmal gelesen; ihr Protokoll wartet bis nach der Transaktion.
+        $this->app->scoped(RuleRegistry::class);
+        $this->app->scoped(RuleLog::class);
         // Plugins melden sich in ihren ServiceProvidern an (die vor diesem laufen, daher singletonIf).
         $this->app->singletonIf(PluginRegistry::class);
         $this->app->singleton(PluginDependencies::class);

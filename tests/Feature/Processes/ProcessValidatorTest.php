@@ -51,7 +51,7 @@ class ProcessValidatorTest extends ProcessTestCase
 
     public function test_structure_errors_name_path_and_code(): void
     {
-        $document = $this->dunning(['kind' => 'rule']);
+        $document = $this->dunning(['kind' => 'process']);
         $this->assertSame(['kind processes.kind_later'], self::errors($this->validate($document)));
 
         $document = $this->dunning();

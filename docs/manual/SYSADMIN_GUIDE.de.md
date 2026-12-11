@@ -120,6 +120,10 @@ Hinweise:
   `db:backup` enthalten. Das Anwenden – Datenmodell wie Auswertungen, Menüs, Rollen und Dokumentvorlagen – ist eine
   Arbeit „Datenmodell anwenden“ mit Sicherung vorher; ihr Übersetzungsschritt rechnet mit `AI_DESIGNER_TIMEOUT` je
   Anfrage. Neue `.env`-Variablen gibt es nicht; `AI_DESIGNER_MAX_TOKENS` entfällt (aus der `.env` entfernen).
+- **Regeln (ab 0.18):** Migration 143 ergänzt `process_definitions` um `custom_table_id` und `sort_order`, Migration
+  144 legt die Tabelle `rule_runs` an (Ablehnungen und Fehler von Regeln), Migration 145 das Systemmenü
+  „Automatisierung › Regeln“. Neue `.env`-Variablen gibt es nicht. Regeln laufen in der Transaktion des Speicherns,
+  ohne Arbeit und ohne Cron. Siehe [Administratorhandbuch, Kapitel 18](ADMIN_GUIDE.de.md#18-regeln-automatisierung).
 - **Dokumente (PDF):** SAFT erzeugt PDFs mit der Bibliothek tc-lib-pdf (reines PHP, ohne externe Programme). Für
   Logos als PNG oder GIF braucht PHP die Erweiterung `gd`. Briefpapier, Logos und Hausschriften liegen unter
   `storage/app/private/documents` und sind im ZIP von `db:backup` enthalten. Umgewandelte Schriften und verkleinerte Logos legt SAFT unter `storage/framework/cache/pdf-fonts` bzw.

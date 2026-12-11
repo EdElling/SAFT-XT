@@ -66,7 +66,7 @@ class ProcessDefinitionResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         $user = auth()->user();
-        $query = parent::getEloquentQuery()->with(['app', 'owner']);
+        $query = ProcessDefinition::query()->runs()->with(['app', 'owner']);
 
         return $user instanceof User ? ProcessPermissions::scope($query, $user) : $query->whereKey([]);
     }

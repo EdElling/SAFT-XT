@@ -122,8 +122,9 @@ Records are written exclusively through `App\DynamicData\Write\RecordWriter` (`c
    original values read for connected tables without timestamps) with `lockForUpdate()` and throws
    `StaleRecordException` if someone saved in the meantime;
 3. runs the **before phase** (`WritePhases`): read-only? → protected documents → database defaults or "copy from",
-   creating user in user fields (no. 40) and sequential numbers → assign or protect number sequences → plugin event `RecordSaving` (numbers must not differ
-   afterwards) → computed fields → `created_by`/`updated_by`;
+   creating user in user fields (no. 40) and sequential numbers → assign or protect number sequences → **rules before**
+   (`RuleEngine`, no. 78) → plugin event `RecordSaving` (numbers must not differ afterwards) → computed fields →
+   `created_by`/`updated_by`; on delete the delete guard → rules before → `RecordDeleting`;
 4. writes the record;
 5. runs the **after phase**: sums in master records → reconcile files → `RecordSaved`; on delete the delete guard
    before, sums and `RecordDeleted` after;
@@ -940,6 +941,9 @@ no. n".
     edited in a form; as code (Durable Workflow) this is impossible, as BPMN it would be too big. A waiting state in
     `WorkItem` would keep idle work open and need a second mechanism. *Consequence:* no queue worker needed (no. 23);
     schedules and wake-up times without an open page need cron or the web cron (B-117).
+    *Addendum P2.1* (11 December 2026, EdElling/SAFT-XT-planung#235): The kind `rule` is implemented, for now only the
+    before phase with `reject` and `set` (no. 78); rules live in the same system tables but have neither an instance
+    nor a start permission.
     *Addendum P1a.2* (06.12.2026, EdElling/SAFT-XT-planung#176): Implemented is the kind `run` with the blocks
     `select`, `preview`, `foreach`, `command` and `if`, system tables `process_definitions`, `process_versions`,
     `process_instances` and `process_steps` (migrations 118–121), `ProcessValidator`, `ProcessService`,
@@ -2035,7 +2039,9 @@ no. n".
        restriction invalid (closed, no. 37). Translated as `whereNotIn(x, [])` or `whereIn(x, [])` (1 = 1 or 0 = 1), so
        that `or` holds, without raw SQL.
     4. **Not in the selection** (no. 52) and not in field and report contexts; `has_role()` in rules follows with P2
-       (RULES.md) on the same basis.
+       (RULES.md) on the same basis. *Addendum 11 December 2026 (P2.1, no. 78):* In rules, `has_role('Name')` is a fixed
+       value per execution from the roles of the writing person in the app of the table; the rule names the role
+       (case-insensitive), an unknown role is a validation error.
     5. **App definition:** `me.table_key`, `user_field_key`, `field_key` and `role_key`; the validator requires roles of
        the same definition; installing and updating create all roles first and then the restrictions; `app.saft_min` is
        `0.18.0` (`AppDefinition::SAFT_MIN_PERSON_TABLES`) as soon as a restriction names one of them.
@@ -2047,3 +2053,43 @@ no. n".
     *Consequence:* new class `PersonRecords`, building blocks “Own record” and “Roles of the app” in the role form,
     `RowFilterAnalyzer::ROW_ONLY`; `me` and `has_role` no longer reserved; conformance cases with own record and roles.
     No migration; plugin API unchanged.
+78. **Rules before run in the write path after the numbers and before the plugins; their functions become fixed values
+    before the formula is compiled** (11 December 2026, B-142 P2.1, EdElling/SAFT-XT-planung#235, RULES.md §4, §5, §7;
+    addendum to no. 48, no. 49 and no. 77). Decided on 11 December 2026:
+    1. **Definition:** A rule is a `saft-process/1` definition with `kind: rule` in `process_definitions` (new
+       `custom_table_id` and `sort_order`, migration 143). For rules the `ProcessValidator` hands over to the
+       `RuleValidator`: trigger `on: record` with `table` (designer table of the own app), `events` from `created`,
+       `updated`, `deleted`, `fields` only with `updated`, condition `when`; `phase` is `before` (`after` follows with
+       P2.2); blocks `reject` (message, also per language, with `{{…}}`) and `set` (writable fields, not on delete). The
+       effect is `record.update` on the base table (for `set`) and `record.search` on every table read; in P2.1 a rule
+       does not read tables of other apps. Approval sets `custom_table_id`. Rules have no start permission and no
+       instance; `ProcessService` refuses a start, lists, schedules and roles only see runs (`ProcessDefinition::runs()`).
+    2. **Place in the writer:** `WritePhases` calls the `RuleEngine` after defaults, "copy from", sequential numbers
+       and number sequences and before `RecordSaving` and the formulas; on delete after the delete guard and before
+       `RecordDeleting`. If the table has rules, SAFT computes the computed fields first (answer to PROCESSES.md
+       question 28, first part): conditions see current values, `changed()` also works for computed fields. Rules run
+       before the plugins, so a plugin sees the values set and can still reject.
+    3. **Rule formula context:** `RuleScope` replaces `changed(field)`, `old(field)`, `isblank(field)`, `user()` and
+       `has_role('Name')` with fixed values before compiling; user fields of the record become their key as a number,
+       so that `owner = user()` works. Afterwards the usual path of computed fields or bulk change computes (`today()`
+       and `now()` allowed, because a value set is a one-off). `relation.field` and aggregates are read by the
+       `Recalculator` without row access as for computed fields (no. 45); no new read site is created, the tables read
+       are part of the declared effect.
+    4. **Execution:** per table in the order `sort_order`, then key; blocks one after the other, later blocks and rules
+       see values set. `reject` throws `BusinessRuleException` with code `rules.rejected` and the name of the rule, a
+       formula error at run time `rules.failed`; both roll back the whole change. `RuleRegistry` (scoped, flushed when
+       a definition is saved) holds the rules per table.
+    5. **Approval:** Whether the approval still holds (`ProcessApproval::problem()`) is checked by the engine on the
+       first execution per request; if it does not, the rule becomes inactive and the app's managers get a message,
+       the change goes on without the rule. The immediate check on changes to roles and accounts is B-225 (question 17).
+    6. **Log `rule_runs`** (migration 144, `app_id`): in P2.1 only "rejected" and "error". `RuleLog` (scoped) collects
+       the rows and writes them after the writer's outermost transaction, also after a rollback; a trial (`trial`)
+       discards them. A transaction of the caller around the writer rolls them back as well.
+    7. **Without rules:** `WriteOptions::$rules` or `withoutRules()`; the origins `seed`, `recompute` and `numbering`
+       never run rules. Connected tables have no rules.
+    *Why:* Before the plugins and formulas a rule sits where a default sits too: its value counts for everything after,
+    and a rejection costs nothing. Fixed values instead of new nodes keep the formula analyzer, evaluator and translator
+    unchanged. Logging outside the transaction shows exactly the rejections that would otherwise vanish without trace.
+    *Consequence:* New classes under `App\Processes\Rules`, model `RuleRun`, resource "Automation › Rules" (menu,
+    migration 145) with editor, validation result, summary and approval as for runs. No new read site; plugin API
+    unchanged. After phase, chains, trial and rule graph follow with P2.2, the "If … then" form with P2.3.

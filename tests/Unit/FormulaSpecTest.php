@@ -8,6 +8,7 @@ use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaContextKind;
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\DynamicData\Selection\SelectionAnalyzer;
+use App\Processes\Rules\RuleFormat;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -20,9 +21,9 @@ class FormulaSpecTest extends TestCase
     private const string SPEC = __DIR__.'/../../docs/concept/FORMULA_SPEC.md';
 
     /**
-     * Zeilen der Matrix: Name => [feld: Zeichen, auswertung: Zeichen, zeilenrecht: Zeichen, auswahl: Zeichen, aggregat: bool].
+     * Zeilen der Matrix: Name => [feld, auswertung, zeilenrecht, auswahl, regel: Zeichen, aggregat: bool].
      *
-     * @return array<string, array{feld: string, auswertung: string, zeilenrecht: string, auswahl: string, aggregat: bool}>
+     * @return array<string, array{feld: string, auswertung: string, zeilenrecht: string, auswahl: string, regel: string, aggregat: bool}>
      */
     private function matrix(): array
     {
@@ -46,6 +47,7 @@ class FormulaSpecTest extends TestCase
                     'auswertung' => $cells[3],
                     'zeilenrecht' => $cells[4],
                     'auswahl' => $cells[5],
+                    'regel' => $cells[6],
                     'aggregat' => str_contains($cells[0], '(Aggregat)'),
                 ];
             }
@@ -124,6 +126,29 @@ class FormulaSpecTest extends TestCase
             };
 
             $this->assertSame($expected, $row['auswahl'], "{$name}: Spalte Auswahl stimmt nicht mit SelectionAnalyzer überein.");
+        }
+    }
+
+    /**
+     * Kontext Regel (B-142 P2.1, Abschnitt 18): der Feldkontext mit today() und now(), dazu die Funktionen, die
+     * RuleScope vor dem Übersetzen durch feste Werte ersetzt; nicht exists, notexists, master, me und within.
+     */
+    public function test_the_rule_context_matches_the_rule_scope(): void
+    {
+        foreach ($this->matrix() as $key => $row) {
+            $name = explode('#', $key)[0];
+            $expected = match (true) {
+                isset(RuleFormat::FUNCTIONS[$name]) => '✔',
+                $row['aggregat'] => '✔',
+                str_starts_with($row['feld'], '✔') => '✔',
+                default => '–',
+            };
+
+            $this->assertSame($expected, $row['regel'], "{$name}: Spalte Regel stimmt nicht mit RuleScope überein.");
+        }
+
+        foreach (array_keys(RuleFormat::FUNCTIONS) as $name) {
+            $this->assertArrayHasKey($name, $this->matrix(), "Regelfunktion {$name} fehlt in der Matrix.");
         }
     }
 

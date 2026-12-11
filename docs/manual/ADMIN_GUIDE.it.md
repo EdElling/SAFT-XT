@@ -30,6 +30,7 @@
 - [15. App (applicazioni specialistiche)](#15-app-applicazioni-specialistiche)
 - [16. Documenti](#16-documenti)
 - [17. Elaborazioni (automazione)](#17-elaborazioni-automazione)
+- [18. Regole (automazione)](#18-regole-automazione)
 - [Allegato A – Panoramica dei diritti](#allegato-a--panoramica-dei-diritti)
 
 ---
@@ -2807,6 +2808,105 @@ un’istanza è già aperta o, per un’elaborazione personale, se l’account d
 elimina le attività. Lo scheduler o il web-cron fa avanzare il lavoro di un’elaborazione pianificata alla chiamata
 successiva.
 
+## 18. Regole (automazione)
+
+Una **regola** controlla o completa un record **al salvataggio**, senza plugin: «Un corso pieno non accetta più
+iscrizioni attive», «La data d’iscrizione è oggi se resta vuota». Vale per ogni persona e per ogni via di salvataggio –
+modulo, vista dati, importazione, modifica multipla, elaborazioni e plugin. A differenza di un’[elaborazione](#17-elaborazioni-automazione)
+nessuno avvia una regola; non ha istanza né diritto di avvio.
+
+Per ora esistono regole **prima del salvataggio**: rifiutano il salvataggio o l’eliminazione con un messaggio
+(`reject`) o impostano campi del record stesso (`set`). Le azioni dopo il salvataggio (creare record in altre tabelle,
+notificare) e un modulo «Se … allora» arriveranno con versioni successive.
+
+**Menu:** **Automazione › Regole**, visibile a chi ha *Processi: gestire* in un’app. L’elenco mostra per app nome e
+chiave, tabella, ordine, stato attivo e le versioni. Le regole non compaiono nell’elenco delle elaborazioni.
+
+### Creare una regola
+
+**«Crea»** chiede l’**app**, la **chiave** (fissa dopo la creazione), **nome** e **descrizione**, **ordine** e la
+**definizione (JSON)** nel formato `saft-process/1` con `"kind": "rule"`. Esempio della scuola di musica:
+
+```json
+{
+  "format": "saft-process/1",
+  "kind": "rule",
+  "key": "kurs_voll",
+  "trigger": {
+    "on": "record",
+    "table": "musikschule_anmeldungen",
+    "events": ["created", "updated"],
+    "fields": ["status", "kurs"],
+    "when": "status = 'aktiv' and kurs.freie_plaetze <= 0"
+  },
+  "phase": "before",
+  "effect": [{ "command": "record.search", "table": "musikschule_kurse" }],
+  "steps": [
+    { "id": "ablehnen", "block": "reject",
+      "message": { "de": "Der Kurs {{kurs.bezeichnung}} ist voll. Bitte auf die Warteliste setzen.",
+                   "en": "Course {{kurs.bezeichnung}} is full. Please use the waiting list." } }
+  ]
+}
+```
+
+- **`trigger`:** `table` è una tabella del Table-Designer dell’app (le tabelle collegate non hanno regole); `events`
+  uno o più tra `created` (creato), `updated` (modificato) e `deleted` (eliminato, anche nel cestino). Con
+  **`fields`** la regola si esegue alla modifica solo se cambia uno di questi campi. **`when`** è la condizione; senza,
+  la regola si esegue sempre.
+- **`phase`:** `before` (prima del salvataggio).
+- **`steps`:** blocchi con un `id` univoco, uno dopo l’altro. **`reject`** impedisce il salvataggio o l’eliminazione;
+  il `message` è un testo o un testo per lingua, `{{campo}}` e `{{collegamento.campo}}` inseriscono valori. **`set`**
+  imposta con `values` campi di questo record (`"datum": "today()"`); all’eliminazione non c’è `set`.
+- **`effect`:** l’effetto dichiarato come per le elaborazioni: `record.update` sulla propria tabella se la regola
+  imposta campi, e `record.search` su ogni tabella che legge (per esempio `kurse` per `kurs.freie_plaetze`). Il
+  risultato della verifica indica cosa manca.
+
+Sotto l’editor compaiono, come per le elaborazioni, il **risultato della verifica**, il **riepilogo** in frasi («Se in
+«Iscrizioni» un record viene creato o modificato … impedisci il salvataggio con il messaggio …») e l’effetto.
+
+### Condizioni e valori
+
+Condizioni e valori sono formule come nei campi calcolati e nella modifica multipla, per il record che si sta
+salvando: campi, `collegamento.campo`, aggregati come `count(anmeldungen)`, `if`, confronti, `today()`. Se la tabella
+ha regole, SAFT ricalcola prima i campi calcolati, così la condizione vede valori attuali. Le regole hanno inoltre:
+
+| Funzione | Significato |
+|---|---|
+| `changed(campo)` | Il campo cambia con questo salvataggio; alla creazione: è compilato; all’eliminazione: mai |
+| `old(campo)` | valore prima della modifica; vuoto alla creazione |
+| `isblank(campo)` | Il campo è vuoto |
+| `user()` | la persona che salva; un campo di tipo «Utente» si può confrontare con essa (`responsabile = user()`) |
+| `has_role('Direzione')` | La persona che salva ha questo ruolo dell’app; il risultato della verifica segnala un ruolo sconosciuto |
+
+Schemi tipici: «il campo passa a un valore» con `changed(status) and status = 'confermato'`, «niente ritorno» con
+`old(status) = 'confermato' and status <> 'confermato'`, «solo la direzione» con `has_role('Direzione') = 0`. Una
+regola non legge tabelle di altre app.
+
+### Approvazione e ordine
+
+Il salvataggio crea una nuova **versione** se il JSON è cambiato. Agisce solo la versione **approvata**: **«Approva la
+versione N»** verifica la regola, mostra l’effetto come diritti e attiva la regola – può approvare chi ha *Processi:
+gestire* nell’app e possiede personalmente i diritti dell’effetto. «Attivo» disattiva una regola senza eliminarla.
+
+SAFT verifica all’esecuzione se l’approvazione è ancora valida. Se la persona che ha approvato è disattivata, le
+mancano diritti dell’effetto o la regola non corrisponde più al modello dei dati, la regola diventa inattiva e chi
+gestisce riceve il messaggio «La regola … non è più approvata ed è stata disattivata»; il salvataggio prosegue senza.
+
+Più regole di una tabella si eseguono secondo l’**ordine** (prima il numero più piccolo, a parità secondo la chiave).
+Un valore impostato da una regola è visibile alle regole successive. Le regole si eseguono dopo i valori predefiniti,
+«Riprendi da» e i numeri, e prima dei plugin e dei campi calcolati.
+
+### Rifiuti e limiti
+
+Se una regola rifiuta, la persona vede il messaggio con il nome della regola, p. es. «Il corso Chitarra è pieno. Usare
+la lista d’attesa. (regola «Corso pieno»)», e **nulla** della modifica viene salvato. Se una formula non si può
+calcolare al salvataggio, SAFT rifiuta ugualmente («Non è stato possibile applicare la regola …»). SAFT registra
+rifiuti ed errori nella tabella di sistema `rule_runs` (regola, versione, record, evento, persona); una vista seguirà.
+
+Le regole non si eseguono al caricamento dei dati demo, al ricalcolo dei campi calcolati e all’assegnazione dei
+numeri. Importazione e modifica multipla le eseguono; la fase di verifica di una modifica multipla mostra i rifiuti
+per record. Le regole non viaggiano ancora con la definizione dell’app.
+
 ## Allegato A – Panoramica dei diritti
 
 Tutti i diritti, raggruppati per tema, con l’etichetta mostrata modificando un [ruolo](#2-ruoli-e-diritti). Gli utenti
@@ -2842,7 +2942,7 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Assistente IA: lavorare con i dati | Assistente · Dati dietro il pulsante «?» in un’app (diritto dell’app, vedi [Assistente · Dati](#assistente--dati)) |
 | Documenti: inviare | inviare per e-mail i documenti creati (diritto dell’app, in più a *Documenti: generare*; assegnato a nessuno dopo l’installazione) |
 | Documenti: generare | creare e scaricare documenti da modelli (diritto dell’app, più il diritto di lettura sulla tabella; il deposito in un campo file richiede in più il diritto di modifica, la rimozione di documenti creati il diritto di cancellazione) |
-| Processi: gestire | creare, modificare, approvare, eliminare e avviare le elaborazioni di un’app e gestirne tutte le istanze (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione)) |
+| Processi: gestire | creare, modificare, approvare ed eliminare le elaborazioni e le regole di un’app, avviare le elaborazioni e gestirne tutte le istanze (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione) e [capitolo 18](#18-regole-automazione)) |
 | Processi: automazioni personali | creare, avviare, pianificare e revocare elaborazioni personali nell’app; si svolgono con i propri diritti (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione)) |
 | Assistente IA: Elaborazioni | assistente sulle pagine di un’elaborazione (diritto dell’app, oltre a *Processi: gestire* o *Processi: automazioni personali*; vedi [Assistente per le elaborazioni](#assistente-per-le-elaborazioni)) |
 | Avviare l’elaborazione: <nome> | avviare questa elaborazione e gestire le proprie istanze (diritto dell’app, creato con l’elaborazione) |

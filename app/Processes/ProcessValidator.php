@@ -15,12 +15,14 @@ use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DocumentTemplate;
 use App\Models\Role;
+use App\Processes\Rules\RuleValidator;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
 
 /**
  * Prüft eine Definition `saft-process/1` vollständig gegen das Datenmodell (ARCHITECTURE Nr. 48, PROCESSES.md §6.5),
- * bevor sie gespeichert, freigegeben oder gestartet wird. P1a.2 prüft die Art `run`:
+ * bevor sie gespeichert, freigegeben oder gestartet wird. P1a.2 prüft die Art `run`; Regeln (`rule`, P2.1) gehen an den
+ * RuleValidator:
  *
  * - Aufbau, Arten, Blöcke mit eindeutigem Schlüssel `id`; genau ein `select` und ein `foreach` oben, `preview` dazwischen
  * - Tabellen der eigenen App, keine angebundene als Schreibziel; Felder vorhanden und beschreibbar; Pflichtfelder bei
@@ -68,6 +70,7 @@ final class ProcessValidator
         private readonly Parser $parser,
         private readonly SelectionAnalyzer $selections,
         private readonly DocumentGenerator $documents,
+        private readonly RuleValidator $rules,
     ) {}
 
     private bool $personal = false;
@@ -109,6 +112,11 @@ final class ProcessValidator
         }
 
         $kind = $document['kind'] ?? null;
+
+        // Regeln (B-142 P2.1) prüft ein eigener Prüfer; persönlich bzw. als Vorschlag gibt es sie noch nicht (P2.4).
+        if ($kind === ProcessFormat::RULE && ! $personal) {
+            return $this->rules->validate($document, $appId);
+        }
 
         if ($kind !== ProcessFormat::RUN) {
             $this->error('kind', in_array($kind, ProcessFormat::KINDS, true) ? 'kind_later' : 'kind', ['kind' => is_scalar($kind) ? (string) $kind : '?']);

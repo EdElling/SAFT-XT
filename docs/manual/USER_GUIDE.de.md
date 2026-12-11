@@ -33,6 +33,7 @@
    - [4.14 Läufe des Assistenten](#414-läufe-des-assistenten)
    - [4.15 Läufe speichern und für alle beantragen](#415-läufe-speichern-und-für-alle-beantragen)
    - [4.16 Läufe mit dem Assistenten bauen und ändern](#416-läufe-mit-dem-assistenten-bauen-und-ändern)
+   - [4.17 Regeln beim Speichern](#417-regeln-beim-speichern)
 - [Anhang A – Feldtypen](#anhang-a--feldtypen)
 - [Anhang B – Glossar](#anhang-b--glossar)
 
@@ -1142,6 +1143,22 @@ schreibt die Definition, Sie übernehmen sie ins Formular und speichern sie dort
   Anlegen die App, beginnen Sie ebenfalls neu.
 
 Vorschläge eines KI-Modells können Fehler enthalten: Prüfen Sie den übernommenen Lauf, bevor Sie ihn speichern.
+
+### 4.17 Regeln beim Speichern
+
+Die Verwaltung Ihrer App kann **Regeln** hinterlegen, die beim Speichern prüfen oder ergänzen – etwa „Ein voller Kurs
+nimmt keine aktive Anmeldung mehr an“ oder „Das Anmeldedatum ist heute, wenn es leer bleibt“. Sie merken eine Regel nur,
+wenn sie greift:
+
+- **Ablehnung:** Statt zu speichern zeigt SAFT eine Meldung mit dem Namen der Regel in Klammern, z. B. „Der Kurs Gitarre
+  ist voll. Bitte auf die Warteliste setzen. (Regel „Kurs voll“)“. Gespeichert ist dann **nichts**; Ihre Eingaben
+  bleiben im Formular. Ändern Sie, was die Meldung nennt, und speichern Sie erneut. Auch Löschen kann eine Regel
+  verhindern.
+- **Ergänzung:** Eine Regel kann Felder selbst setzen. Nach dem Speichern sehen Sie den gesetzten Wert, etwa das Datum
+  von heute.
+
+Regeln gelten für alle Wege, auf denen gespeichert wird, auch für Import und Sammeländerung. Erscheint eine Meldung,
+die Sie nicht nachvollziehen können, wenden Sie sich an die Verwaltung der App; sie findet die Regel unter ihrem Namen.
 
 ---
 

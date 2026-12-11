@@ -641,10 +641,15 @@ scheduled task – SAFT fires events (`App\Plugins\Api\Events`):
 
 | Event | When | Typical use |
 |---|---|---|
-| `RecordSaving` | before saving, after the defaults (sequence, copy from, creating user, number sequences without condition) and **before** computed fields and number sequences with "Assign when" | complete or correct values, reject the change |
+| `RecordSaving` | before saving, after the defaults (sequence, copy from, creating user, number sequences without condition) and the app's rules, **before** computed fields and number sequences with "Assign when" | complete or correct values, reject the change |
 | `RecordSaved` | after saving, after the sums in master records and after updating the records that read fields of this record in formulas (`relation.field`, B-166; up to 500 immediately, each also with `RecordSaved`, above that as work without events) | follow-up bookings in other tables, notifications |
 | `RecordDeleting` | before deleting (also to the recycle bin) | reject deletion |
 | `RecordDeleted` | after deleting | reverse follow-up bookings |
+
+**Rules of the app** (Automation › Rules, ARCHITECTURE no. 78) run before `RecordSaving` or `RecordDeleting`: your
+listener sees values a rule has set and can still reject. If a rule rejects, the change does not reach your listener.
+If your plugin writes through `RecordWriter`, rules run as well; `WriteOptions::withoutRules()` switches them off for
+one write, for example when taking over legacy data.
 
 **App restored** (since API 1.12): When the super admin restores the data of an app from an app backup, SAFT writes
 past the write path, without phases (ARCHITECTURE no. 34): none of the four events, no defaults, no validation rules.

@@ -20,8 +20,11 @@ final class ProcessFormat
 
     public const string RUN = 'run';
 
-    /** Arten nach PROCESSES.md §6.1; gebaut ist bisher nur „run“. */
-    public const array KINDS = ['rule', self::RUN, 'process'];
+    /** Regel (B-142 P2.1, RULES.md, ARCHITECTURE Nr. 78): sofort beim Speichern, ohne Instanz; Format in Rules\RuleFormat. */
+    public const string RULE = 'rule';
+
+    /** Arten nach PROCESSES.md §6.1; gebaut sind „run“ und (ab P2.1) „rule“. */
+    public const array KINDS = [self::RULE, self::RUN, 'process'];
 
     public const string SELECT = 'select';
 

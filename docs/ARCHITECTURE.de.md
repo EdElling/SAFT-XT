@@ -123,8 +123,9 @@ Datensätze werden ausschliesslich über `App\DynamicData\Write\RecordWriter` ge
    gelesenen Originalwerten bei angebundenen Tabellen ohne Zeitstempel) mit `lockForUpdate()` und wirft
    `StaleRecordException`, wenn jemand inzwischen gespeichert hat;
 3. durchläuft die **Vorher-Phase** (`WritePhases`): nur lesbar? → geschützte Dokumente → Vorgaben der Datenbank bzw.
-   „Übernehmen aus“, anlegende Person in Benutzer-Feldern (Nr. 40) und fortlaufende Nummern → Nummernkreise vergeben bzw. schützen → Plugin-Ereignis `RecordSaving`
-   (danach dürfen Nummern nicht anders sein) → berechnete Felder → `created_by`/`updated_by`;
+   „Übernehmen aus“, anlegende Person in Benutzer-Feldern (Nr. 40) und fortlaufende Nummern → Nummernkreise vergeben bzw. schützen → **Regeln vorher**
+   (`RuleEngine`, Nr. 78) → Plugin-Ereignis `RecordSaving` (danach dürfen Nummern nicht anders sein) → berechnete
+   Felder → `created_by`/`updated_by`; beim Löschen Löschsperre → Regeln vorher → `RecordDeleting`;
 4. schreibt den Datensatz;
 5. durchläuft die **Nachher-Phase**: Summen in Master-Datensätzen → Dateien abgleichen → `RecordSaved`; beim Löschen
    Löschsperre vorher, Summen und `RecordDeleted` nachher;
@@ -975,6 +976,9 @@ durch Nr. n“ markiert.
     Workflow) ginge das nicht, als BPMN wäre es zu gross. Ein Wartezustand in `WorkItem` hielte Arbeiten offen, die
     nichts tun, und brauchte einen zweiten Mechanismus. *Folge:* Kein Queue-Worker nötig (Nr. 23); Zeitpläne und
     Weckzeiten ohne offene Seite brauchen Cron oder den Web-Cron (B-117).
+    *Nachtrag P2.1* (11.12.2026, EdElling/SAFT-XT-planung#235): Die Art `rule` ist umgesetzt, zunächst nur die Phase
+    vorher mit `reject` und `set` (Nr. 78); Regeln liegen in denselben Systemtabellen, haben aber weder Instanz noch
+    Startrecht.
     *Nachtrag P1a.2* (06.12.2026, EdElling/SAFT-XT-planung#176): Umgesetzt ist die Art `run` mit den Blöcken `select`,
     `preview`, `foreach`, `command` und `if`, Systemtabellen `process_definitions`, `process_versions`,
     `process_instances` und `process_steps` (Migrationen 118–121), `ProcessValidator`, `ProcessService`,
@@ -2109,7 +2113,9 @@ durch Nr. n“ markiert.
        gelöschte Rolle macht die Einschränkung ungültig (zu, Nr. 37). Übersetzt als `whereNotIn(x, [])` bzw.
        `whereIn(x, [])` (1 = 1 bzw. 0 = 1), damit `or` stimmt, ohne Raw-SQL.
     4. **Nicht in der Auswahl** (Nr. 52) und nicht in Feld- und Auswertungskontexten; `has_role()` in Regeln folgt mit
-       P2 (RULES.md) auf derselben Grundlage.
+       P2 (RULES.md) auf derselben Grundlage. *Nachtrag 11.12.2026 (P2.1, Nr. 78):* In Regeln ist `has_role('Name')`
+       ein fester Wert je Ausführung aus den Rollen der schreibenden Person in der App der Tabelle; die Regel nennt die
+       Rolle beim Namen (ohne Gross-/Kleinschreibung), eine unbekannte Rolle ist ein Prüffehler.
     5. **App-Definition:** `me.table_key`, `user_field_key`, `field_key` und `role_key`; der Validator verlangt Rollen
        derselben Definition; Installer und Aktualisieren legen zuerst alle Rollen an und dann die Einschränkungen;
        `app.saft_min` ist `0.18.0` (`AppDefinition::SAFT_MIN_PERSON_TABLES`), sobald eine Einschränkung eines davon nennt.
@@ -2121,3 +2127,47 @@ durch Nr. n“ markiert.
     *Folge:* Neue Klasse `PersonRecords`, Bausteine „Eigener Datensatz“ und „Rollen der App“ im Rollenformular,
     `RowFilterAnalyzer::ROW_ONLY`; `me` und `has_role` nicht mehr reserviert; Konformitätsfälle mit eigenem Datensatz
     und Rollen. Keine Migration; Plugin-API unverändert.
+78. **Regeln vorher laufen im Schreibweg nach den Nummern und vor den Plugins; ihre Funktionen werden vor dem Übersetzen
+    der Formel zu festen Werten** (11.12.2026, B-142 P2.1, EdElling/SAFT-XT-planung#235, RULES.md §4, §5, §7;
+    Nachtrag zu Nr. 48, Nr. 49 und Nr. 77). Entschieden am 11.12.2026:
+    1. **Definition:** Eine Regel ist eine Definition `saft-process/1` mit `kind: rule` in `process_definitions` (neu
+       `custom_table_id` und `sort_order`, Migration 143). Den `ProcessValidator` übernimmt für sie der
+       `RuleValidator`: Auslöser `on: record` mit `table` (Designer-Tabelle der eigenen App), `events` aus `created`,
+       `updated`, `deleted`, `fields` nur mit `updated`, Bedingung `when`; `phase` ist `before` (`after` folgt mit
+       P2.2); Blöcke `reject` (Meldung, auch je Sprache, mit `{{…}}`) und `set` (schreibbare Felder, nicht beim
+       Löschen). Die Wirkung ist `record.update` auf der Grundtabelle (für `set`) und `record.search` auf jeder gelesenen
+       Tabelle; Tabellen anderer Apps liest eine Regel in P2.1 nicht. Die Freigabe setzt `custom_table_id`. Regeln
+       haben kein Startrecht und keine Instanz; `ProcessService` lehnt einen Start ab, Listen, Zeitpläne und Rollen
+       sehen nur Läufe (`ProcessDefinition::runs()`).
+    2. **Ort im Writer:** `WritePhases` ruft die `RuleEngine` nach Vorgaben, „Übernehmen aus“, fortlaufenden Nummern
+       und Nummernkreisen und vor `RecordSaving` und den Formeln; beim Löschen nach der Löschsperre und vor
+       `RecordDeleting`. Hat die Tabelle Regeln, rechnet SAFT die berechneten Felder vorab (Antwort auf PROCESSES.md
+       Frage 28, erster Teil): Bedingungen sehen aktuelle Werte, `changed()` gilt auch für berechnete Felder. Regeln
+       laufen vor den Plugins, ein Plugin sieht also gesetzte Werte und kann noch ablehnen.
+    3. **Formelkontext Regel:** `changed(feld)`, `old(feld)`, `isblank(feld)`, `user()` und `has_role('Name')` ersetzt
+       `RuleScope` vor dem Übersetzen durch feste Werte; Benutzer-Felder des Datensatzes werden zu ihrem Schlüssel als
+       Zahl, damit `verantwortlich = user()` geht. Danach rechnet der gewöhnliche Weg der berechneten Felder bzw. der
+       Sammeländerung (`today()` und `now()` erlaubt, weil ein gesetzter Wert einmalig ist). `verknüpfung.feld` und
+       Aggregate liest der `Recalculator` ohne Zeilenrecht wie bei berechneten Feldern (Nr. 45); eine neue Lesestelle
+       entsteht nicht, die gelesenen Tabellen stehen in der deklarierten Wirkung.
+    4. **Ausführung:** je Tabelle in der Reihenfolge `sort_order`, dann Schlüssel; Blöcke nacheinander, gesetzte Werte
+       sehen spätere Blöcke und Regeln. `reject` wirft `BusinessRuleException` mit Code `rules.rejected` und dem Namen
+       der Regel, ein Formelfehler zur Laufzeit `rules.failed`; beides rollt die ganze Änderung zurück. Die Regeln je
+       Tabelle hält `RuleRegistry` (scoped, geleert beim Speichern einer Definition).
+    5. **Freigabe:** Ob die Freigabe noch gilt (`ProcessApproval::problem()`), prüft die Engine bei der ersten
+       Ausführung je Anfrage; gilt sie nicht, wird die Regel inaktiv und die Verwaltung der App bekommt eine Meldung,
+       die Änderung läuft ohne die Regel weiter. Die sofortige Prüfung bei Änderungen an Rollen und Konten ist B-225
+       (Frage 17).
+    6. **Protokoll `rule_runs`** (Migration 144, `app_id`): in P2.1 nur „abgelehnt“ und „Fehler“. `RuleLog` (scoped)
+       sammelt die Zeilen und schreibt sie nach der äussersten Transaktion des Writers, auch nach einem Zurückrollen;
+       ein Probelauf (`trial`) verwirft sie. Eine eigene Transaktion des Aufrufers um den Writer rollt auch sie zurück.
+    7. **Ohne Regeln:** `WriteOptions::$rules` bzw. `withoutRules()`; die Herkünfte `seed`, `recompute` und
+       `numbering` führen nie Regeln aus. Angebundene Tabellen haben keine Regeln.
+    *Warum:* Vor den Plugins und Formeln steht eine Regel dort, wo eine Vorgabe auch steht: Ihr Wert zählt für alles
+    Weitere, und eine Ablehnung kostet nichts. Feste Werte statt neuer Knoten halten Analyzer, Evaluator und Übersetzer
+    der Formeln unverändert. Das Protokoll ausserhalb der Transaktion zeigt gerade die Ablehnungen, die sonst spurlos
+    verschwänden.
+    *Folge:* Neue Klassen unter `App\Processes\Rules`, Model `RuleRun`, Resource „Automatisierung › Regeln“ (Menü,
+    Migration 145) mit Editor, Prüfergebnis, Zusammenfassung und Freigabe wie bei den Läufen. Keine neue Lesestelle;
+    Plugin-API unverändert. Phase nachher, Ketten, Probelauf und Regelgraph folgen mit P2.2, das Formular „Wenn … dann“
+    mit P2.3.

@@ -135,7 +135,7 @@ return [
         'unknown_key' => 'Unknown entry “:key”.',
         'format' => 'The format must be “:format”.',
         'kind' => 'Unknown kind “:kind”.',
-        'kind_later' => 'The kind “:kind” will come with a later version; “run” is possible.',
+        'kind_later' => 'The kind “:kind” will come with a later version; “run” and “rule” are possible.',
         'trigger' => 'Runs can so far only be started manually (“on”: “manual”).',
         'params' => 'Parameters are a list.',
         'name' => 'Names start with a lowercase letter and contain only lowercase letters, digits and “_”.',

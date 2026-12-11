@@ -9,8 +9,10 @@ declare(strict_types=1);
 namespace App\Models\Base;
 
 use App\Models\App;
+use App\Models\CustomTable;
 use App\Models\ProcessInstance;
 use App\Models\ProcessVersion;
+use App\Models\RuleRun;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
@@ -26,6 +28,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $app_id
  * @property string $key
  * @property string $kind
+ * @property int|null $custom_table_id
+ * @property int $sort_order
  * @property array $name
  * @property array|null $description
  * @property bool $is_active
@@ -44,12 +48,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property App $app
+ * @property CustomTable|null $custom_table
  * @property User|null $user
  * @property \App\Models\ProcessDefinition|null $process_definition
  * @property ProcessInstance|null $process_instance
  * @property Collection|\App\Models\ProcessDefinition[] $process_definitions
  * @property Collection|ProcessInstance[] $process_instances
  * @property Collection|ProcessVersion[] $process_versions
+ * @property Collection|RuleRun[] $rule_runs
  */
 class ProcessDefinition extends Model
 {
@@ -57,6 +63,8 @@ class ProcessDefinition extends Model
 
     protected $casts = [
         'app_id' => 'int',
+        'custom_table_id' => 'int',
+        'sort_order' => 'int',
         'name' => 'json',
         'description' => 'json',
         'is_active' => 'bool',
@@ -76,6 +84,8 @@ class ProcessDefinition extends Model
         'app_id',
         'key',
         'kind',
+        'custom_table_id',
+        'sort_order',
         'name',
         'description',
         'is_active',
@@ -96,6 +106,11 @@ class ProcessDefinition extends Model
     public function app(): BelongsTo
     {
         return $this->belongsTo(App::class);
+    }
+
+    public function custom_table(): BelongsTo
+    {
+        return $this->belongsTo(CustomTable::class);
     }
 
     public function user(): BelongsTo
@@ -126,5 +141,10 @@ class ProcessDefinition extends Model
     public function process_versions(): HasMany
     {
         return $this->hasMany(ProcessVersion::class);
+    }
+
+    public function rule_runs(): HasMany
+    {
+        return $this->hasMany(RuleRun::class);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Navigation;
 
+use App\Apps\AppPermissions;
 use App\Apps\CurrentApp;
 use App\Auth\RoleSimulation;
 use App\DynamicData\DataMenu;
@@ -11,6 +12,7 @@ use App\DynamicData\Diagram\DataModelGraphBuilder;
 use App\Filament\Pages\DataModelPage;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\Reports\ReportResource;
+use App\Filament\Resources\Rules\RuleResource;
 use App\Models\Menu;
 use App\Models\Report;
 use App\Models\User;
@@ -151,6 +153,11 @@ final class MenuNavigationBuilder
 
         // Läufe (B-142 P1a.2): ohne Recht am Eintrag, sichtbar mit *verwalten* oder einem Lauf zum Starten.
         if ($menu->route === ProcessDefinitionResource::INDEX_ROUTE && ! ProcessPermissions::seesList($user)) {
+            return null;
+        }
+
+        // Regeln (B-142 P2.1): nur, wer Läufe und Regeln einer App verwaltet.
+        if ($menu->route === RuleResource::INDEX_ROUTE && ! AppPermissions::anywhere($user, ProcessPermissions::MANAGE)) {
             return null;
         }
 

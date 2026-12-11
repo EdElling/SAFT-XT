@@ -135,7 +135,7 @@ return [
         'unknown_key' => 'Indicazione sconosciuta «:key».',
         'format' => 'Il formato deve essere «:format».',
         'kind' => 'Tipo sconosciuto «:kind».',
-        'kind_later' => 'Il tipo «:kind» arriverà con una versione successiva; è possibile «run».',
+        'kind_later' => 'Il tipo «:kind» arriverà con una versione successiva; sono possibili «run» e «rule».',
         'trigger' => 'Per ora le elaborazioni si avviano solo a mano («on»: «manual»).',
         'params' => 'I parametri sono una lista.',
         'name' => 'I nomi iniziano con una lettera minuscola e contengono solo lettere minuscole, cifre e «_».',

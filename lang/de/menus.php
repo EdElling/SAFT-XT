@@ -79,6 +79,7 @@ return [
         'admin.operations.system_log' => 'Systemprotokoll',
         'data' => 'Daten',
         'automation' => 'Automatisierung',
+        'automation.rules' => 'Regeln',
         'automation.runs' => 'Läufe',
         'data.model' => 'Datenmodell',
     ],

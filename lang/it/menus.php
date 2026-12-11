@@ -78,6 +78,7 @@ return [
         'admin.operations.system_log' => 'Registro di sistema',
         'data' => 'Dati',
         'automation' => 'Automazione',
+        'automation.rules' => 'Regole',
         'automation.runs' => 'Elaborazioni',
         'data.model' => 'Modello dati',
     ],

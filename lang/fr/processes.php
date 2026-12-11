@@ -135,7 +135,7 @@ return [
         'unknown_key' => 'Indication inconnue « :key ».',
         'format' => 'Le format doit être « :format ».',
         'kind' => 'Type inconnu « :kind ».',
-        'kind_later' => 'Le type « :kind » viendra avec une version ultérieure ; « run » est possible.',
+        'kind_later' => 'Le type « :kind » viendra avec une version ultérieure ; « run » et « rule » sont possibles.',
         'trigger' => 'Pour l’instant, les traitements ne se lancent qu’à la main (« on » : « manual »).',
         'params' => 'Les paramètres sont une liste.',
         'name' => 'Les noms commencent par une minuscule et ne contiennent que des minuscules, des chiffres et « _ ».',

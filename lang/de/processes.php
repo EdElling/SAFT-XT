@@ -135,7 +135,7 @@ return [
         'unknown_key' => 'Unbekannte Angabe „:key“.',
         'format' => 'Das Format muss „:format“ sein.',
         'kind' => 'Unbekannte Art „:kind“.',
-        'kind_later' => 'Die Art „:kind“ kommt mit einer späteren Version; möglich ist „run“.',
+        'kind_later' => 'Die Art „:kind“ kommt mit einer späteren Version; möglich sind „run“ und „rule“.',
         'trigger' => 'Läufe starten bisher nur von Hand („on“: „manual“).',
         'params' => 'Parameter sind eine Liste.',
         'name' => 'Namen beginnen mit einem Kleinbuchstaben und enthalten nur Kleinbuchstaben, Ziffern und „_“.',

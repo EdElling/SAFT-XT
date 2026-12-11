@@ -33,6 +33,7 @@
    - [4.14 Assistant runs](#414-assistant-runs)
    - [4.15 Saving runs and requesting them for everyone](#415-saving-runs-and-requesting-them-for-everyone)
    - [4.16 Building and changing runs with the assistant](#416-building-and-changing-runs-with-the-assistant)
+   - [4.17 Rules when saving](#417-rules-when-saving)
 - [Appendix A – Field types](#appendix-a--field-types)
 - [Appendix B – Glossary](#appendix-b--glossary)
 
@@ -1075,6 +1076,20 @@ nothing runs here: the assistant writes the definition, you apply it to the form
   while creating, start over as well.
 
 Proposals of an AI model can contain mistakes: check the applied run before you save it.
+
+### 4.17 Rules when saving
+
+The administration of your app can set up **rules** that check or complete records when they are saved – such as "A
+full course accepts no more active enrolments" or "The enrolment date is today if it is left empty". You only notice a
+rule when it applies:
+
+- **Rejection:** Instead of saving, SAFT shows a message with the name of the rule in brackets, e.g. "Course Guitar is
+  full. Please use the waiting list. (rule "Course full")". **Nothing** is saved then; your entries stay in the form.
+  Change what the message names and save again. A rule can also prevent deleting.
+- **Completion:** A rule can set fields itself. After saving you see the value it set, such as today's date.
+
+Rules apply to every way records are saved, including import and bulk change. If a message appears that you cannot
+understand, contact the administration of the app; they find the rule by its name.
 
 ---
 

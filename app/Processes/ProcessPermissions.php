@@ -79,7 +79,7 @@ final class ProcessPermissions
      */
     public static function startableIds(User $user): array
     {
-        return ProcessDefinition::query()->where('is_active', true)->whereNull('owner_id')->get(['id', 'app_id', 'key'])
+        return ProcessDefinition::query()->runs()->where('is_active', true)->whereNull('owner_id')->get(['id', 'app_id', 'key'])
             ->filter(static fn (ProcessDefinition $definition): bool => self::canStart($user, $definition))
             ->map(static fn (ProcessDefinition $definition): int => (int) $definition->id)
             ->values()->all();
@@ -135,10 +135,11 @@ final class ProcessPermissions
             ->unique()->values()->all();
     }
 
-    /** Persönliche Läufe haben kein Recht je Definition: Starten darf nur die Eigentümerin. */
+    /** Persönliche Läufe und Regeln haben kein Recht je Definition: Starten darf nur die Eigentümerin bzw. niemand. */
     public static function sync(ProcessDefinition $definition): void
     {
-        if ($definition->isPersonal()) {
+        // Regeln (P2.1) startet niemand von Hand: kein Recht je Definition.
+        if ($definition->isPersonal() || $definition->isRule()) {
             self::remove($definition);
 
             return;

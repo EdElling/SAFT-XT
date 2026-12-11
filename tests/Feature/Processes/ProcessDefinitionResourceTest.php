@@ -195,7 +195,7 @@ class ProcessDefinitionResourceTest extends ProcessTestCase
             ->values()->all();
 
         $this->assertSame(['Läufe'], $labels($this->person([$definition->runPermission()], 'Starten')));
-        $this->assertSame(['Läufe'], $labels($this->person([self::manage()], 'Verwalten')));
+        $this->assertSame(['Regeln', 'Läufe'], $labels($this->person([self::manage()], 'Verwalten')));
         $this->assertSame([], $labels($this->person(self::dataRights('view'), 'Lesen')));
     }
 

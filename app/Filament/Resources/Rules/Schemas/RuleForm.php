@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\Rules\Schemas;
+
+use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
+use App\Filament\Support\AppSelect;
+use App\Filament\Support\TranslatableInputs;
+use App\Models\ProcessDefinition;
+use App\Processes\ProcessFormat;
+use App\Processes\ProcessPermissions;
+use App\Processes\Rules\RuleFormat;
+use App\Processes\Rules\RuleSummary;
+use App\Support\Translations;
+use Closure;
+use Filament\Forms\Components\CodeEditor;
+use Filament\Forms\Components\CodeEditor\Enums\Language;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
+use Illuminate\Validation\Rule;
+
+/**
+ * Formular einer Regel (B-142 P2.1): Angaben der Definition, Reihenfolge und das JSON `saft-process/1` mit
+ * `kind: rule`; darunter live Prüfergebnis, Zusammenfassung in Sätzen und deklarierte Wirkung, wie bei den Läufen
+ * (ProcessDefinitionForm). Das Formular „Wenn … und … dann“ ersetzt das JSON mit P2.3.
+ */
+class RuleForm
+{
+    private const int DEBOUNCE_MS = 800;
+
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema->columns(1)->components([
+            Section::make(__('processes.ui.sections.definition'))->columns(2)->schema([
+                AppSelect::make(permission: ProcessPermissions::MANAGE)
+                    ->disabledOn('edit')->dehydrated(fn (string $operation): bool => $operation === 'create'),
+                TextInput::make('key')
+                    ->label(__('processes.ui.fields.key'))
+                    ->helperText(__('rules.ui.fields.key_help'))
+                    ->required()
+                    ->maxLength(64)
+                    ->regex(ProcessFormat::NAME_PATTERN)
+                    ->rule(static fn (?ProcessDefinition $record) => Rule::unique('process_definitions', 'key')->ignore($record?->id))
+                    ->disabledOn('edit')
+                    ->dehydrated(fn (string $operation): bool => $operation === 'create'),
+                TranslatableInputs::tabs([
+                    ['name' => 'name', 'label' => __('processes.ui.fields.name'), 'required' => true, 'maxLength' => 120],
+                    ['name' => 'description', 'label' => __('processes.ui.fields.description'), 'multiline' => true, 'maxLength' => 2000],
+                ])->columnSpanFull(),
+                TextInput::make('sort_order')
+                    ->label(__('rules.ui.fields.sort_order'))
+                    ->helperText(__('rules.ui.fields.sort_order_help'))
+                    ->integer()->minValue(0)->maxValue(9999)->default(0)->required(),
+                Toggle::make('is_active')
+                    ->label(__('processes.ui.fields.is_active'))
+                    ->helperText(__('rules.ui.fields.is_active_help'))
+                    // Aktiv geht nur mit freigegebener Version; die Freigabe schaltet selbst ein.
+                    ->disabled(static fn (?ProcessDefinition $record): bool => $record?->current_version === null)
+                    ->default(false),
+            ]),
+            Section::make(__('processes.ui.sections.json'))
+                ->extraAttributes(['data-rule-json-section' => true])
+                ->schema([
+                    Text::make(static fn (?ProcessDefinition $record): string => ProcessDefinitionForm::versionsText($record))->color('gray'),
+                    CodeEditor::make('document')
+                        ->hiddenLabel()
+                        ->language(Language::Json)
+                        ->required()
+                        ->live(debounce: self::DEBOUNCE_MS)
+                        ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
+                            if (ProcessDefinitionForm::decode($value)['error'] !== null) {
+                                $fail(__('processes.ui.check.json_invalid', ['message' => (string) ProcessDefinitionForm::decode($value)['error']]));
+                            }
+                        }),
+                ]),
+            Section::make(__('processes.ui.sections.check'))->schema([
+                View::make('filament.processes.check')->viewData(static fn (Get $get, ?ProcessDefinition $record): array => ProcessDefinitionForm::check($get('document'), $record === null ? $get('app_id') : $record->app_id)),
+            ]),
+            Section::make(__('processes.ui.sections.summary'))->schema([
+                View::make('filament.processes.summary')->viewData(static fn (Get $get): array => ['lines' => self::summary($get('document'), $get('description'))]),
+            ]),
+            Section::make(__('processes.ui.sections.effect'))->schema([
+                Text::make(__('rules.ui.effect_help'))->color('gray'),
+                View::make('filament.processes.effect')->viewData(static fn (Get $get): array => ['entries' => ProcessDefinitionForm::effect($get('document'))]),
+            ]),
+        ]);
+    }
+
+    /** Leeres Gerüst beim Anlegen. */
+    public static function template(): string
+    {
+        return ProcessDefinitionForm::encode([
+            'format' => ProcessFormat::FORMAT,
+            'kind' => ProcessFormat::RULE,
+            'trigger' => ['on' => 'record', 'table' => '', 'events' => [RuleFormat::CREATED, RuleFormat::UPDATED], 'when' => ''],
+            'phase' => RuleFormat::BEFORE,
+            'effect' => [],
+            'steps' => [],
+        ]);
+    }
+
+    /** @return list<array{depth: int, text: string, detail?: string}> */
+    public static function summary(mixed $json, mixed $description = null): array
+    {
+        $document = ProcessDefinitionForm::decode($json)['document'];
+        $description = is_array($description) || is_string($description) ? Translations::pick($description) : null;
+
+        return $document === null ? [] : app(RuleSummary::class)->lines($document, $description);
+    }
+}

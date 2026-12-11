@@ -30,6 +30,7 @@
 - [15. Apps (applications métier)](#15-apps-applications-métier)
 - [16. Documents](#16-documents)
 - [17. Traitements (automatisation)](#17-traitements-automatisation)
+- [18. Règles (automatisation)](#18-règles-automatisation)
 - [Annexe A – Aperçu des droits](#annexe-a--aperçu-des-droits)
 
 ---
@@ -2897,6 +2898,115 @@ manque *Processus: automatisations personnelles*. La désactivation suspend le p
 supprime ses tâches. Le planificateur ou le web-cron fait avancer le travail d’un traitement planifié à son prochain
 appel.
 
+## 18. Règles (automatisation)
+
+Une **règle** vérifie ou complète un enregistrement **lors de l’enregistrement**, sans plugin : « Un cours complet
+n’accepte plus d’inscription active », « La date d’inscription est celle du jour si elle reste vide ». Elle s’applique
+à chaque personne et à chaque voie d’enregistrement – formulaire, vue des données, import, modification groupée,
+traitements et plugins. Contrairement à un [traitement](#17-traitements-automatisation), personne ne lance une règle ;
+elle n’a ni instance ni droit de lancement.
+
+Pour l’instant, il existe des règles **avant l’enregistrement** : elles refusent l’enregistrement ou la suppression
+avec un message (`reject`) ou renseignent des champs de l’enregistrement lui-même (`set`). Les actions qui suivent
+l’enregistrement (créer des enregistrements dans d’autres tables, notifier) et un formulaire « Si … alors » viendront
+avec des versions ultérieures.
+
+**Menu :** **Automatisation › Règles**, visible pour toute personne disposant de *Processus: gérer* dans une app. La
+liste montre par app le nom et la clé, la table, l’ordre, l’état actif et les versions. Les règles ne figurent pas
+dans la liste des traitements.
+
+### Créer une règle
+
+**« Créer »** demande l’**app**, la **clé** (fixe après la création), le **nom** et la **description**, l’**ordre** et
+la **définition (JSON)** au format `saft-process/1` avec `"kind": "rule"`. Exemple de l’école de musique :
+
+```json
+{
+  "format": "saft-process/1",
+  "kind": "rule",
+  "key": "kurs_voll",
+  "trigger": {
+    "on": "record",
+    "table": "musikschule_anmeldungen",
+    "events": ["created", "updated"],
+    "fields": ["status", "kurs"],
+    "when": "status = 'aktiv' and kurs.freie_plaetze <= 0"
+  },
+  "phase": "before",
+  "effect": [{ "command": "record.search", "table": "musikschule_kurse" }],
+  "steps": [
+    { "id": "ablehnen", "block": "reject",
+      "message": { "de": "Der Kurs {{kurs.bezeichnung}} ist voll. Bitte auf die Warteliste setzen.",
+                   "en": "Course {{kurs.bezeichnung}} is full. Please use the waiting list." } }
+  ]
+}
+```
+
+- **`trigger` :** `table` est une table du Table-Designer de l’app (les tables connectées n’ont pas de règles) ;
+  `events` un ou plusieurs parmi `created` (créé), `updated` (modifié) et `deleted` (supprimé, aussi vers la
+  corbeille). Avec **`fields`**, la règle ne s’exécute lors d’une modification que si l’un de ces champs change.
+  **`when`** est la condition ; sans elle, la règle s’exécute toujours.
+- **`phase` :** `before` (avant l’enregistrement).
+- **`steps` :** blocs avec un `id` unique, l’un après l’autre. **`reject`** empêche l’enregistrement ou la
+  suppression ; le `message` est un texte ou un texte par langue, `{{champ}}` et `{{liaison.champ}}` insèrent des
+  valeurs. **`set`** renseigne avec `values` des champs de cet enregistrement (`"datum": "today()"`) ; il n’y a pas de
+  `set` lors d’une suppression.
+- **`effect` :** l’effet déclaré comme pour les traitements : `record.update` sur la propre table si la règle
+  renseigne des champs, et `record.search` sur chaque table qu’elle lit (par exemple `kurse` pour
+  `kurs.freie_plaetze`). Le résultat de la vérification indique ce qui manque.
+
+Sous l’éditeur figurent, comme pour les traitements, le **résultat de la vérification**, le **résumé** en phrases
+(« Si un enregistrement de « Inscriptions » est créé ou modifié … empêcher l’enregistrement avec le message … ») et
+l’effet.
+
+### Conditions et valeurs
+
+Les conditions et les valeurs sont des formules comme dans les champs calculés et la modification groupée, pour
+l’enregistrement en cours : champs, `liaison.champ`, agrégats comme `count(anmeldungen)`, `if`, comparaisons,
+`today()`. Si la table a des règles, SAFT recalcule d’abord les champs calculés afin que la condition voie des valeurs
+actuelles. Les règles disposent en plus de :
+
+| Fonction | Signification |
+|---|---|
+| `changed(champ)` | Le champ change avec cet enregistrement ; à la création : il est rempli ; à la suppression : jamais |
+| `old(champ)` | valeur avant la modification ; vide à la création |
+| `isblank(champ)` | Le champ est vide |
+| `user()` | la personne qui enregistre ; un champ de type « Utilisateur » peut lui être comparé (`responsable = user()`) |
+| `has_role('Direction')` | La personne qui enregistre a ce rôle de l’app ; le résultat de la vérification signale un rôle inconnu |
+
+Modèles typiques : « le champ passe à une valeur » avec `changed(status) and status = 'confirmé'`, « pas de retour en
+arrière » avec `old(status) = 'confirmé' and status <> 'confirmé'`, « seulement la direction » avec
+`has_role('Direction') = 0`. Une règle ne lit pas de tables d’autres apps.
+
+### Approbation et ordre
+
+L’enregistrement crée une nouvelle **version** si le JSON a changé. Seule la version **approuvée** agit :
+**« Approuver la version N »** vérifie la règle, montre l’effet sous forme de droits et active la règle – peut
+approuver qui a *Processus: gérer* dans l’app et possède soi-même les droits de l’effet. « Actif » désactive une règle
+sans la supprimer.
+
+SAFT vérifie lors de l’exécution si l’approbation est toujours valable. Si la personne qui a approuvé est désactivée,
+s’il lui manque des droits de l’effet ou si la règle ne correspond plus au modèle de données, la règle devient inactive
+et les gestionnaires reçoivent le message « La règle … n’est plus approuvée et a été désactivée » ; l’enregistrement se
+poursuit sans elle.
+
+Plusieurs règles d’une table s’exécutent selon l’**ordre** (le plus petit nombre d’abord, à égalité selon la clé). Les
+règles suivantes voient une valeur renseignée par une règle. Les règles s’exécutent après les valeurs par défaut,
+« Reprendre de » et les numéros, et avant les plugins et les champs calculés.
+
+### Refus et limites
+
+Si une règle refuse, la personne voit le message avec le nom de la règle, p. ex. « Le cours Guitare est complet.
+Veuillez utiliser la liste d’attente. (règle « Cours complet ») », et **rien** de la modification n’est enregistré. Si
+une formule ne peut pas être calculée lors de l’enregistrement, SAFT refuse également (« La règle … n’a pas pu être
+appliquée »). SAFT consigne les refus et les erreurs dans la table système `rule_runs` (règle, version,
+enregistrement, événement, personne) ; une vue suivra.
+
+Les règles ne s’exécutent pas lors du chargement des données de démonstration, du recalcul des champs calculés ni de
+l’attribution des numéros. L’import et la modification groupée les exécutent ; la phase de vérification d’une
+modification groupée montre les refus par enregistrement. Les règles ne sont pas encore transmises avec la définition
+de l’app.
+
 ## Annexe A – Aperçu des droits
 
 Tous les droits, regroupés par thème, avec le libellé affiché lors de la modification d’un [rôle](#2-rôles-et-droits).
@@ -2933,7 +3043,7 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Assistant IA : travailler avec les données | Assistant · Données derrière le bouton « ? » dans une app (droit d’app, voir [Assistant · Données](#assistant--données)) |
 | Documents: envoyer | envoyer par e-mail les documents créés (droit d’app, en plus de *Documents : générer* ; attribué à personne après l’installation) |
 | Documents: générer | créer et télécharger des documents à partir de modèles (droit d’app, plus le droit de lecture sur la table ; le dépôt dans un champ de fichiers requiert en plus le droit de modification, le retrait de documents créés le droit de suppression) |
-| Processus: gérer | créer, modifier, approuver, supprimer et lancer les traitements d’une app et piloter toutes leurs instances (droit d’app, voir [chapitre 17](#17-traitements-automatisation)) |
+| Processus: gérer | créer, modifier, approuver et supprimer les traitements et les règles d’une app, lancer les traitements et piloter toutes leurs instances (droit d’app, voir [chapitre 17](#17-traitements-automatisation) et [chapitre 18](#18-règles-automatisation)) |
 | Processus: automatisations personnelles | créer, lancer, planifier et révoquer des traitements personnels dans l’app ; ils s’exécutent avec ses propres droits (droit d’app, voir [chapitre 17](#17-traitements-automatisation)) |
 | Assistant IA : Traitements | assistant sur les pages d’un traitement (droit d’app, en plus de *Processus: gérer* ou *Processus: automatisations personnelles* ; voir [Assistant pour les traitements](#assistant-pour-les-traitements)) |
 | Lancer le traitement : <nom> | lancer ce traitement et piloter ses propres instances (droit d’app, créé avec le traitement) |

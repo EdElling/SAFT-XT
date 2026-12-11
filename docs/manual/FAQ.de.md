@@ -648,6 +648,27 @@ So ist es gedacht: Der Assistent schreibt nur einen Entwurf. **„Übernehmen“
 wird erst mit **„Erstellen“** bzw. **„Speichern“**. Ein Lauf für alle braucht danach die Freigabe der neuen Version;
 bis dahin startet die bisher freigegebene. Mit **„Rückgängig“** holen Sie den Stand vor dem Übernehmen zurück.
 
+## Regeln
+
+### Beim Speichern erscheint eine Meldung mit „(Regel …)“. Was ist passiert?
+
+Eine **Regel** der App hat das Speichern abgelehnt; der Name in Klammern sagt, welche. Gespeichert ist nichts, Ihre
+Eingaben stehen noch im Formular. Ändern Sie, was die Meldung nennt, und speichern Sie erneut (siehe
+[Anwenderhandbuch 4.17](USER_GUIDE.de.md#417-regeln-beim-speichern)). Halten Sie die Regel für falsch, wenden Sie sich
+an die Verwaltung der App.
+
+### Ein Feld hat nach dem Speichern einen Wert, den ich nicht eingegeben habe.
+
+Wahrscheinlich hat eine Regel ihn gesetzt, etwa ein leeres Datum auf heute. Welche Regeln eine Tabelle hat, sieht die
+Verwaltung der App unter **Automatisierung › Regeln**. Auch Vorgaben und „Übernehmen aus“ setzen Werte beim Speichern.
+
+### Ich habe eine Regel geändert, aber sie wirkt wie vorher.
+
+Es wirkt immer die **freigegebene** Version. Nach dem Speichern einer Änderung geben Sie die neue Version mit
+**„Version N freigeben“** frei (siehe [Administratorhandbuch, Kapitel 18](ADMIN_GUIDE.de.md#18-regeln-automatisierung)).
+Wirkt eine Regel gar nicht mehr, ist sie vielleicht abgeschaltet: Wird die Freigabe ungültig – etwa weil die
+freigebende Person deaktiviert ist –, schaltet SAFT die Regel ab und meldet es der Verwaltung.
+
 ## Sicherung und Wiederherstellung
 
 ### Beim Speichern meldet SAFT, die App werde gerade gesichert.

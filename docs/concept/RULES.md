@@ -1,6 +1,6 @@
 # Konzept: Regeln (Ereignisregeln über mehrere Tabellen) in SAFT XT
 
-Stand: 04.12.2026 (Teil von [PROCESSES.md](PROCESSES.md), #146; nach dem Review vom selben Tag Beispiel in §9 im Format von PROCESSES.md §6, persönliche Benachrichtigung, Nr. 51) · erster Vorschlag 27.11.2026, §5 nachgeführt 01.12.2026 (B-184) und 03.12.2026 (B-166 E1) · Status: **Teil des Konzepts Prozesse und Befehle**; Läufe (§8), Etappen (§12) und offene Fragen (§13) sind nach PROCESSES.md umgezogen · Backlog: B-142 (EdElling/SAFT-XT-planung#27, ersetzt B-025)
+Stand: 11.12.2026 (B-142 P2.1 umgesetzt: Regeln vorher mit `reject` und `set`, ARCHITECTURE Nr. 78, EdElling/SAFT-XT-planung#235; Hinweise in §4, §5, §7) · 04.12.2026 (Teil von [PROCESSES.md](PROCESSES.md), #146; nach dem Review vom selben Tag Beispiel in §9 im Format von PROCESSES.md §6, persönliche Benachrichtigung, Nr. 51) · erster Vorschlag 27.11.2026, §5 nachgeführt 01.12.2026 (B-184) und 03.12.2026 (B-166 E1) · Status: **Teil des Konzepts Prozesse und Befehle**; Läufe (§8), Etappen (§12) und offene Fragen (§13) sind nach PROCESSES.md umgezogen · Backlog: B-142 (EdElling/SAFT-XT-planung#27, ersetzt B-025)
 
 > **Nachgeführt 04.12.2026 (#146):** Aus der Regel-Engine ist eine Prozess-Engine mit Befehlskatalog geworden
 > ([PROCESSES.md](PROCESSES.md)). Eine Regel ist darin eine Definition der Art `rule`: sofort beim Speichern, ohne
@@ -8,6 +8,14 @@ Stand: 04.12.2026 (Teil von [PROCESSES.md](PROCESSES.md), #146; nach dem Review 
 > Bedingungsfunktionen, Transaktion, Ketten, Reihenfolge, Protokoll und das Formular „Wenn … dann“. Aktionen der
 > Phase nachher sind Befehle des Katalogs (PROCESSES.md §5), Rechte folgen der deklarierten Wirkung (PROCESSES.md
 > §5.4, Nr. 49), das Format ist `saft-process/1` (PROCESSES.md §6).
+
+> **Stand P2.1 (11.12.2026, EdElling/SAFT-XT-planung#235, ARCHITECTURE Nr. 78):** Umgesetzt sind Regeln der Phase
+> vorher: Auslöser `created`, `updated` (mit `fields`) und `deleted`, Bedingung `when`, Blöcke `reject` und `set`, die
+> Funktionen `changed()`, `old()`, `isblank()`, `user()` und `has_role()`, Reihenfolge, Freigabe mit deklarierter
+> Wirkung, Protokoll `rule_runs` für Ablehnungen und Fehler und die Liste „Automatisierung › Regeln“ mit JSON-Editor,
+> Prüfergebnis und Zusammenfassung. Es folgen P2.2 (Phase nachher mit Befehlen, Ketten, Probelauf, Regelgraph), P2.3
+> (Formular „Wenn … dann“, letzte Ausführungen, Import-Schalter) und P2.4 (Auslöser `manual`, persönliche
+> Benachrichtigung).
 
 ## 1. Ziel
 
@@ -90,6 +98,9 @@ Eine Regel ist eine Prozessdefinition der Art `rule` (PROCESSES.md §6). Sie geh
 | `scheduled` | entfällt als Auslöser einer Regel (04.12.2026): Zeitgesteuertes über viele Datensätze ist ein Lauf mit Zeitplan (PROCESSES.md §8.5) |
 | `manual` | Knopf in der Datenzeile bzw. Sammelaktion für die ausgewählten Datensätze, z. B. „Lieferung erzeugen“ (P2). Für die Verarbeitung einer selbst gesuchten Menge mit Parametern und Vorschau gibt es den **Lauf** (PROCESSES.md §8). **Offen:** Eine Regel läuft sofort beim Speichern; ob der Knopf ein Lauf ohne Vorschau oder ein Prozess mit `@record` ist, klärt PROCESSES.md Frage 40. |
 
+**Umgesetzt mit P2.1:** `created`, `updated` und `deleted`. Mit `fields` läuft eine Regel bei `updated` nur, wenn
+sich eines der genannten Felder ändert; beim Anlegen und Löschen gilt `fields` nicht.
+
 Der häufigste Fall heisst „**Feld wechselt auf Wert**“. Dafür gibt es keinen eigenen Auslöser: Er wird mit `updated`
 (bzw. `created`) und der Bedingung `changed(status) and status = 'bestätigt'` umgesetzt. Die Oberfläche bietet ihn als
 Vorlage an.
@@ -133,6 +144,13 @@ Bedingungen und Werte in Aktionen sind **Formeln der Tabellenformeln**, ausgewer
 | `today()`, `now()` | Datum bzw. Zeitpunkt. Seit B-184 (01.12.2026) gibt es `today()` und `days_between(a, b)` in Auswertungen und Sammeländerungen, `days_between` auch in berechneten Feldern (FORMULA_SPEC Abschnitt 14); im Regelkontext gilt `today()` beim Auslösen. `now()` und `add_days(datum, n)` (auch für Fälligkeiten in Läufen) kommen mit B-167. |
 | `param(name)` | Parameter eines Laufs bzw. Prozesses, z. B. `param(stichtag)` (nicht in Regeln, PROCESSES.md §6.3) |
 | `user()`, `has_role('Einkauf')` | Wer die Änderung auslöst, für Regeln wie „nur Einkauf darf auf *bestellt* setzen“. **Entschieden 04.12.2026:** eine Umsetzung für Zeilenrechte und Regeln, gemeinsam mit B-020 Z4 (#142): `user()` gibt es im Zeilenrecht schon (Z2), `has_role()` und `me('tabelle')` kommen mit Z4 in den `FormulaAnalyzer` und gelten in den Kontextarten `RowAccess`, `Rule` und `Process`. Ohne Person (Zeitplan, Fortsetzung eines Prozesses ohne menschlichen Schritt) ist `user()` leer und `has_role()` falsch, wie in B-198 (#140). Kommt Z4 nach P2, bringt P2 `has_role()` mit und Z4 übernimmt es. |
+
+**Umgesetzt mit P2.1 (11.12.2026, Nr. 78):** `changed(feld)` und `old(feld)` wie oben, beim Löschen ist `changed()`
+falsch; dazu `isblank(feld)` für ein Feld dieses Datensatzes. `user()` ist die schreibende Person, Benutzer-Felder
+vergleichen sich mit ihr (`verantwortlich = user()`). `has_role('Name')` nennt eine Rolle der App beim Namen, ohne
+Gross-/Kleinschreibung; eine unbekannte Rolle lehnt der Prüfer ab. `today()` und `now()` gelten beim Speichern. Hat
+die Tabelle Regeln, rechnet SAFT die berechneten Felder vorab, damit Bedingungen aktuelle Werte sehen und `changed()`
+auch für berechnete Felder gilt (PROCESSES.md Frage 28). In P2.1 liest eine Regel keine Tabellen anderer Apps.
 
 Felder des Haupt-Datensatzes (`kunde.land`) gibt es seit B-166 E1 in berechneten Feldern (FORMULA_SPEC §15); Regeln
 übernehmen dieselbe Schreibweise. Mehrere Ebenen (`auftrag.kunde.land`) gibt es bewusst nicht (Frage 4, entschieden
@@ -191,7 +209,9 @@ Benachrichtigung). Damit daraus keine Endlosschleife wird, gilt:
 
 ### 7.3 Reihenfolge
 
-Je Tabelle und Phase laufen Regeln in einer festen **Reihenfolge** (Sortierfeld, dann Schlüssel). Regeln laufen **vor
+Je Tabelle und Phase laufen Regeln in einer festen **Reihenfolge** (Sortierfeld, dann Schlüssel). **Umgesetzt mit
+P2.1:** Ein Wert, den `set` setzt, sehen spätere Blöcke und Regeln; vorher-Regeln laufen nach Vorgaben, „Übernehmen
+aus“ und Nummern. Regeln laufen **vor
 den Listenern der Plugins**: Ein Plugin sieht damit die Werte, die eine Regel gesetzt hat, und kann sie noch ablehnen.
 
 ### 7.4 Rechte
@@ -221,13 +241,17 @@ den Listenern der Plugins**: Ein Plugin sieht damit die Werte, die eine Regel ge
 - Ein **Regelprotokoll** (`rule_runs`, eine Regel hat keine Instanzzeile, PROCESSES.md §7.2) hält je Ausführung fest: Regel, Datensatz, Ergebnis (ausgeführt, Bedingung
   falsch, abgelehnt, Fehler), Kette und Dauer. Es lässt sich nach Wochen kürzen, wie die Läufe der Aufgaben
   (geplante System-Aufgabe). Erfolgreiche Läufe werden nur bei eingeschaltetem „Protokoll ausführlich“ festgehalten,
-  damit Massenimporte die Tabelle nicht füllen.
+  damit Massenimporte die Tabelle nicht füllen. **Umgesetzt mit P2.1:** nur „abgelehnt“ und „Fehler“; die Zeilen
+  stehen auch dann, wenn die Änderung zurückgerollt wurde, nicht aber nach einem Probelauf. Ansicht und Kürzen kommen
+  mit P2.3.
 
 ### 7.6 Import, Sammeländerung, Demo-Daten
 
 - **Import** und **Sammeländerung** (B-133): Regeln laufen wie bei jeder Änderung. Im Import-Dialog gibt es für
   Administratoren einen Schalter „Regeln nicht ausführen“, z. B. für eine Übernahme von Altdaten.
-- **Demo-Daten** setzen Regeln still, so wie heute die Plugin-Ereignisse (`withoutPluginEvents`).
+- **Demo-Daten** setzen Regeln still, so wie heute die Plugin-Ereignisse (`withoutPluginEvents`). **Umgesetzt mit
+  P2.1:** `WriteOptions::withoutRules()`; Demo-Daten, Neuberechnung und Nummernkreise führen nie Regeln aus. Import
+  und Sammeländerung führen Regeln aus; der Schalter im Import kommt mit P2.3.
 
 ## 8. Läufe (Verarbeitungsläufe)
 
