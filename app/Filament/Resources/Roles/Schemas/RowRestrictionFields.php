@@ -447,6 +447,56 @@ final class RowRestrictionFields
             ))];
         }
 
+        return [...$groups, ...self::personBlocks($table, $item, $usable, $title)];
+    }
+
+    /**
+     * Bausteine der Personen-Tabellen (B-020 Z4): je Tabelle der App mit Benutzer-Feld `me('tabelle')` – der eigene
+     * Datensatz, nur wenn diese Tabelle eine Verknüpfung darauf hat – und `me('tabelle').feld`; dazu `has_role()` je
+     * Rolle der App.
+     *
+     * @param  Closure(string, string, ?string=): array{label: string, insert: string, title?: string}  $item
+     * @param  Closure(CustomField): bool  $usable
+     * @param  Closure(CustomField, string): string  $title
+     * @return list<array{label: string, items: list<array{label: string, insert: string, title?: string}>}>
+     */
+    private static function personBlocks(CustomTable $table, Closure $item, Closure $usable, Closure $title): array
+    {
+        if ($table->app_id === null) {
+            return [];
+        }
+
+        $targets = $table->fields->filter(static fn (CustomField $f): bool => $f->is_active && RowFilterTypes::kind($f) === RowFilterTypes::RELATION)
+            ->map(static fn (CustomField $f): string => (string) ($f->optionsArray()['table'] ?? ''))->all();
+        $items = [];
+
+        foreach (CustomTable::query()->where('app_id', $table->app_id)->where('source', CustomTable::SOURCE_DESIGNER)->with('fields')->orderBy('name')->get() as $own) {
+            $users = $own->fields->filter(static fn (CustomField $f): bool => $f->is_active && RowFilterTypes::kind($f) === RowFilterTypes::PERSON)->values();
+
+            if ($users->isEmpty()) {
+                continue;
+            }
+
+            foreach ($users as $user) {
+                $call = $users->count() === 1 ? "me('".$own->name."')" : "me('".$own->name."', '".$user->name."')";
+
+                if (in_array($own->name, $targets, true)) {
+                    $items[] = ['label' => __('row_access.form.picker_me_record', ['table' => (string) $own->label]).' ('.$call.')', 'insert' => $call, 'title' => __('row_access.form.picker_me_title', ['table' => (string) $own->label, 'field' => (string) $user->label])];
+                }
+
+                foreach ($own->fields->filter(static fn (CustomField $f): bool => (int) $f->id !== (int) $user->id && ($usable($f) || RowFilterTypes::kind($f) === RowFilterTypes::RELATION)) as $field) {
+                    $items[] = $item($call.'.'.$field->name, (string) $own->label.' › '.(string) $field->label, $title($field, $call.'.'.$field->name));
+                }
+            }
+        }
+
+        $groups = $items === [] ? [] : [['label' => __('row_access.form.picker_me'), 'items' => $items]];
+        $roles = Role::query()->where('app_id', $table->app_id)->orderBy('name')->pluck('name')->all();
+
+        if ($roles !== []) {
+            $groups[] = ['label' => __('row_access.form.picker_roles'), 'items' => array_map(static fn (mixed $name): array => ['label' => (string) $name, 'insert' => "has_role('".str_replace("'", "''", (string) $name)."')"], $roles)];
+        }
+
         return $groups;
     }
 

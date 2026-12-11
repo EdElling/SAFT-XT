@@ -10,13 +10,18 @@ use App\DynamicData\Formula\Evaluator;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\Formula\Recalculator;
+use App\DynamicData\RowAccess\PersonRecords;
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\DynamicData\RowAccess\RowFilterCompiler;
 use App\DynamicData\RowAccess\RowFilterContext;
+use App\DynamicData\RowAccess\RowRule;
 use App\DynamicData\Selection\SelectionAnalyzer;
 use App\DynamicData\Selection\SelectionQuery;
+use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Models\Role;
+use App\Models\User;
 use App\Reports\Dialects\QueryDialectResolver;
 use App\Reports\ReportExpression;
 use Carbon\CarbonImmutable;
@@ -48,7 +53,15 @@ class FormulaConformanceTest extends DynamicDataTestCase
     /** Felder des Haupt-Datensatzes (Verknüpfung m, FORMULA_SPEC Abschnitt 15). */
     private const array MASTER = ['m.a', 'm.d', 'm.s', 'm.t'];
 
+    /** Felder des eigenen Datensatzes der Person für me() (B-020 Z4) und „m.me“: der Haupt-Datensatz ist es selbst. */
+    private const array OWN = ['me.a', 'me.s', 'me.t', 'm.me'];
+
+    /** Rolle für has_role() (B-020 Z4); Fälle nennen in „roles“ die Rollen der Person. */
+    private const string ROLE = 'Konform';
+
     private CustomTable $table;
+
+    private User $person;
 
     protected function setUp(): void
     {
@@ -58,7 +71,11 @@ class FormulaConformanceTest extends DynamicDataTestCase
             ['name' => 'd', 'label' => 'D', 'type' => 'date'],
             ['name' => 's', 'label' => 'S', 'type' => 'select', 'options' => ['options' => [['value' => 'offen'], ['value' => 'erledigt']]]],
             ['name' => 't', 'label' => 'T', 'type' => 'string'],
+            // Personen-Tabelle für me() (B-020 Z4).
+            ['name' => 'u', 'label' => 'U', 'type' => 'user'],
         ]);
+        $this->person = User::factory()->create();
+        Role::query()->create(['name' => self::ROLE, 'guard_name' => 'web']);
         $this->table = $this->service()->createTable(['name' => 'formel_konformitaet', 'label' => 'Formel-Konformität'], [
             ['name' => 'a', 'label' => 'A', 'type' => 'decimal', 'options' => ['precision' => 18, 'scale' => 6]],
             ['name' => 'b', 'label' => 'B', 'type' => 'decimal', 'options' => ['precision' => 18, 'scale' => 6]],
@@ -95,12 +112,28 @@ class FormulaConformanceTest extends DynamicDataTestCase
 
         // Felder „m.…“: Haupt-Datensatz anlegen und verknüpfen; ohne sie bleibt die Verknüpfung leer.
         $master = [];
+        $own = [];
 
         foreach ($values as $key => $value) {
             if (str_starts_with($key, 'm.')) {
                 $master[substr($key, 2)] = $value;
                 unset($values[$key]);
+            } elseif (str_starts_with($key, 'me.')) {
+                $own[substr($key, 3)] = $value;
+                unset($values[$key]);
             }
+        }
+
+        // Eigener Datensatz der Person (me(), B-020 Z4): je Fall höchstens einer, frühere gehören ihr nicht mehr.
+        DynamicRecord::forTableName('formel_konformitaet_haupt')->newQuery()->withoutRowAccess()->whereNotNull('u')->update(['u' => null]);
+
+        if ($own !== []) {
+            DynamicRecord::forTableName('formel_konformitaet_haupt')->create([...$own, 'u' => $this->person->id]);
+        }
+
+        if (isset($master['me'])) {
+            unset($master['me']);
+            $master['u'] = $this->person->id;
         }
 
         if ($master !== []) {
@@ -255,7 +288,14 @@ class FormulaConformanceTest extends DynamicDataTestCase
 
             $record = $this->record($case);
             $tree = app(RowFilterAnalyzer::class)->compile($case['formula'], $table);
-            $filter = app(RowFilterCompiler::class)->prepare($table, $tree, RowFilterContext::forUser(null));
+            // Person mit ihren Rollen (has_role) und ihrem eigenen Datensatz (me), B-020 Z4.
+            $context = new RowFilterContext(
+                (int) $this->person->id,
+                static fn (): RowRule => RowRule::all(),
+                roleIds: Role::query()->whereIn('name', (array) ($case['roles'] ?? []))->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all(),
+                meValues: static fn (int $userId, CustomTable $own, CustomField $user, ?CustomField $field): array => app(PersonRecords::class)->values($userId, $own, $user, $field),
+            );
+            $filter = app(RowFilterCompiler::class)->prepare($table, $tree, $context);
             $query = $model->newQuery()->whereKey($record->getKey());
             $query->where(static fn ($q) => $filter($q, $model->getTable()));
             $actual = $query->exists() ? '1' : '0';
@@ -327,7 +367,8 @@ class FormulaConformanceTest extends DynamicDataTestCase
             $this->assertContains($case['class'] ?? 'mixed', ['translatable', 'mixed', 'php'], 'class ist translatable, mixed oder php: '.$case['formula']);
             $this->assertTrue(! isset($case['class']) || in_array('select', $case['contexts'], true), 'class gibt es nur im Kontext Auswahl: '.$case['formula']);
 
-            $this->assertSame([], array_diff(array_keys($case['fields']), ['a', 'b', 'c', 'i', 't', 's', 'd', 'e', 'z', 'j', ...self::MASTER]), $case['formula']);
+            $this->assertSame([], array_diff(array_keys($case['fields']), ['a', 'b', 'c', 'i', 't', 's', 'd', 'e', 'z', 'j', ...self::MASTER, ...self::OWN]), $case['formula']);
+            $this->assertTrue(array_intersect(array_keys($case['fields']), self::OWN) === [] && ! isset($case['roles']) || $case['contexts'] === ['row'], 'Eigener Datensatz und Rollen gibt es nur im Zeilenrecht: '.$case['formula']);
             $this->assertTrue(! str_contains($case['formula'], 'm.') || ! in_array('row', $case['contexts'], true), 'Im Zeilenrecht sind Felder des Haupt-Datensatzes Pfade (Abschnitt 13), keine Fälle hier: '.$case['formula']);
             $this->assertTrue(! isset($case['today']) || FormulaAnalyzer::isDate($case['today']), 'today ist ein Datum JJJJ-MM-TT: '.$case['formula']);
             $this->assertTrue(! isset($case['error']) || $case['contexts'] === ['bulk'], 'Fehler gibt es nur im Kontext Sammeländerung: '.$case['formula']);

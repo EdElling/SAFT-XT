@@ -92,6 +92,7 @@
    - [Non vedo tutti i record.](#non-vedo-tutti-i-record)
    - [Al salvataggio compare «Dopo questa modifica non potresti più modificare il record».](#al-salvataggio-compare-dopo-questa-modifica-non-potresti-più-modificare-il-record)
    - [Perché in alcuni record mancano «Modifica» o «Elimina»?](#perché-in-alcuni-record-mancano-modifica-o-elimina)
+   - [Come vede ogni persona solo i clienti della propria regione?](#come-vede-ogni-persona-solo-i-clienti-della-propria-regione)
 - [Ruoli e amministrazione di un’app](#ruoli-e-amministrazione-di-unapp)
    - [Che cosa sono i nuovi profili come admin-system?](#che-cosa-sono-i-nuovi-profili-come-admin-system)
    - [Nell’amministrazione vedo solo le voci di un’app.](#nellamministrazione-vedo-solo-le-voci-di-unapp)
@@ -707,6 +708,15 @@ tutti i corsi, ma modificare solo i corsi individuali. **Modifica**, **Elimina**
 sui record che potete modificare, nell’elenco, nei dettagli e nelle tabelle di dettaglio; potete visualizzare tutti i
 record visibili. La condizione la stabilisce l’amministrazione nel ruolo («Modificare ed eliminare solo se …»). Vedere
 [Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).
+
+### Come vede ogni persona solo i clienti della propria regione?
+
+Gestire la regione come normale campo dell’app presso la persona, p. es. in una tabella *Collaboratori* con un campo
+di tipo **Utente**. Nel ruolo, sotto i diritti sulle righe di *Clienti*, scrivere
+`regione = me('collaboratori').regione`: `me()` è il record di *Collaboratori* il cui campo utente indica la persona
+connessa. Chi non ha un tale record non vede clienti tramite questa condizione. Le eccezioni per la direzione si
+scrivono con `has_role('Direzione') or …`. Nell’editor entrambi compaiono sotto «Proprio record» e «Ruoli dell’app».
+Vedere [Guida amministratore, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).
 
 ## Ruoli e amministrazione di un’app
 

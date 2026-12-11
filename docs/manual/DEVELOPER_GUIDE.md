@@ -1032,7 +1032,7 @@ tools; the database remains authoritative, the definition is generated anew with
 | Key | Content |
 |---|---|
 | `format`, `saft`, `api`, `exported_at` | `saft-app/1`, SAFT and API version, time |
-| `app` | `key`, name and description per language (languages the installation does not offer are kept as well), `source_locale` (the language the app was written in; a hint only), icon, prefix, version, manual per language (Markdown); `saft_min` (minimum SAFT version) only when the app contains something that needs it – user fields and row-level restrictions: `0.12.0`. The validator rejects a definition with a higher `saft_min` |
+| `app` | `key`, name and description per language (languages the installation does not offer are kept as well), `source_locale` (the language the app was written in; a hint only), icon, prefix, version, manual per language (Markdown); `saft_min` (minimum SAFT version) only when the app contains something that needs it – user fields and row-level restrictions: `0.12.0`, restrictions with `me()` or `has_role()`: `0.18.0`. The validator rejects a definition with a higher `saft_min` |
 | `plugins` | required plugins with installed version |
 | `tables` | tables in the input format of the table designer like `saft-schema/1` (fields with options and field rules, table rules, details), plus `key` per table and field |
 | `external_tables` | connected tables only as a reference (name, label, name of the connection – without credentials) |
@@ -1257,6 +1257,16 @@ through `forWrite()` (Z3a). A field named by a restriction cannot be removed, de
 changed in type (`RowRestrictionUsages`); renaming is free. New formula functions for this context go into the
 specification's matrix first (`FormulaSpecTest` compares the column “Zeilenrecht” with `RowFilterAnalyzer::FUNCTIONS`
 and `RESERVED`), together with cases in context `row` in the conformance table.
+
+**Person tables (B-020 Z4, no. 77).** The right side of a comparison may also be `me('table'[, 'user_field'])[.field]`
+(tree node `['me' => ['table_id', 'user_field_id', 'explicit', 'field_id'?]]`), and `has_role('Name')` is a condition
+(`['role_id' => …]`, roles of the table's app). The compiler inserts both as fixed values when preparing: the values of
+the own record come from `RowFilterContext::$meValues` (in `RowAccess` via `PersonRecords`, once per person and
+reference, `scope: system`, without the recycle bin) as `whereIn`/`whereNotIn`, the roles from
+`RowFilterContext::$roleIds` as `whereNotIn(…, [])` or `whereIn(…, [])` (1 = 1 or 0 = 1, so that `or` holds). Neither
+exists in the selection context (`RowFilterAnalyzer::ROW_ONLY`). In `saft-app/1` they appear as `me.table_key`,
+`user_field_key`, `field_key` and `role_key`; the installer creates all roles first, then the restrictions, and sets
+`saft_min` to `0.18.0`.
 
 **Row access at the read sites (B-020 Z2b, no. 37).** The global scope `RowAccessScope` on `DynamicRecord` filters
 **every** Eloquent query on records with `RowAccess::forScope()`: unfiltered without a signed-in person, for the super

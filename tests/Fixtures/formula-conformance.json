@@ -3294,5 +3294,211 @@
       "select"
     ],
     "class": "translatable"
+  },
+  {
+    "formula": "t = me('formel_konformitaet_haupt').t",
+    "contexts": [
+      "row"
+    ],
+    "fields": {
+      "t": "abc",
+      "me.t": "ABC"
+    },
+    "expected": "1",
+    "note": "me(): Feld des eigenen Datensatzes, Text ohne Gross-/Kleinschreibung (B-020 Z4)"
+  },
+  {
+    "formula": "t = me('formel_konformitaet_haupt').t",
+    "contexts": [
+      "row"
+    ],
+    "fields": {
+      "t": "abc"
+    },
+    "expected": "0",
+    "note": "me(): ohne eigenen Datensatz nicht erfüllt"
+  },
+  {
+    "formula": "t = me('formel_konformitaet_haupt').t",
+    "contexts": [
+      "row"
+    ],
+    "fields": {
+      "t": "abc",
+      "me.a": "1"
+    },
+    "expected": "0",
+    "note": "me(): leerer Wert im eigenen Datensatz ist leer (Leer-Regel)"
+  },
+  {
+    "formula": "t <> me('formel_konformitaet_haupt').t",
+    "contexts": [
+      "row"
+    ],
+    "fields": {
+      "t": "abc",
+      "me.t": "xyz"
+    },
+    "expected": "1",
+    "note": "me(): ungleich"
+  },
+  {
+    "formula": "t <> me('formel_konformitaet_haupt').t",
+    "contexts": [
+      "row"
+    ],
+    "fields": {
+      "me.t": "xyz"
+    },
+    "expected": "0",
+    "note": "me(): leere Seite ist auch nicht ungleich"
+  },
+  {
+    "formula": "t <> me('formel_konformitaet_haupt').t",
+    "contexts": [
+      "row"
+    ],
+    "fields": {
+      "t": "abc"
+    },
+    "expected": "0",
+    "note": "me(): ohne eigenen Datensatz auch nicht ungleich"
+  },
+  {
+    "formula": "a = me('formel_konformitaet_haupt').a",
+    "contexts": [
+      "row"
+    ],
+    "fields": {
+      "a": "2.5",
+      "me.a": "2.5"
+    },
+    "expected": "1",
+    "note": "me(): Zahl"
+  },
+  {
+    "formula": "s = me('formel_konformitaet_haupt').s",
+    "contexts": [
+      "row"
+    ],
+    "fields": {
+      "s": "offen",
+      "me.s": "offen"
+    },
+    "expected": "1",
+    "note": "me(): Auswahl"
+  },
+  {
+    "formula": "s = me('formel_konformitaet_haupt').s",
+    "contexts": [
+      "row"
+    ],
+    "fields": {
+      "s": "offen",
+      "me.s": "erledigt"
+    },
+    "expected": "0",
+    "note": "me(): Auswahl, anderer Wert"
+  },
+  {
+    "formula": "m = me('formel_konformitaet_haupt')",
+    "contexts": [
+      "row"
+    ],
+    "fields": {
+      "m.t": "x",
+      "m.me": "1"
+    },
+    "expected": "1",
+    "note": "me() ohne Feld: die Verknüpfung zeigt auf den eigenen Datensatz"
+  },
+  {
+    "formula": "m = me('formel_konformitaet_haupt')",
+    "contexts": [
+      "row"
+    ],
+    "fields": {
+      "m.t": "x",
+      "me.t": "y"
+    },
+    "expected": "0",
+    "note": "me() ohne Feld: ein anderer Datensatz"
+  },
+  {
+    "formula": "m <> me('formel_konformitaet_haupt')",
+    "contexts": [
+      "row"
+    ],
+    "fields": {
+      "m.t": "x",
+      "me.t": "y"
+    },
+    "expected": "1",
+    "note": "me() ohne Feld: ungleich"
+  },
+  {
+    "formula": "m <> me('formel_konformitaet_haupt')",
+    "contexts": [
+      "row"
+    ],
+    "fields": {
+      "me.t": "y"
+    },
+    "expected": "0",
+    "note": "me() ohne Feld: leere Verknüpfung ist auch nicht ungleich"
+  },
+  {
+    "formula": "has_role('Konform') or i = 1",
+    "contexts": [
+      "row"
+    ],
+    "fields": {
+      "i": "2"
+    },
+    "expected": "1",
+    "note": "has_role(): die Person hat die Rolle (B-020 Z4)",
+    "roles": [
+      "Konform"
+    ]
+  },
+  {
+    "formula": "has_role('Konform') or i = 1",
+    "contexts": [
+      "row"
+    ],
+    "fields": {
+      "i": "2"
+    },
+    "expected": "0",
+    "note": "has_role(): ohne die Rolle",
+    "roles": []
+  },
+  {
+    "formula": "has_role('Konform') and i = 1",
+    "contexts": [
+      "row"
+    ],
+    "fields": {
+      "i": "2"
+    },
+    "expected": "0",
+    "note": "has_role(): und",
+    "roles": [
+      "Konform"
+    ]
+  },
+  {
+    "formula": "has_role('Konform') and i = 1",
+    "contexts": [
+      "row"
+    ],
+    "fields": {
+      "i": "1"
+    },
+    "expected": "1",
+    "note": "has_role(): und, beide erfüllt",
+    "roles": [
+      "Konform"
+    ]
   }
 ]

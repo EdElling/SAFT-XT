@@ -402,12 +402,19 @@ final class ChangeExecutor
     {
         $permissions = static fn (array $names) => Permission::query()->where('guard_name', 'web')->whereIn('name', $names)->get();
 
+        $created = [];
+
         foreach ($creates as $step) {
             $role = Role::query()->create(['uuid' => $step->key, 'name' => $this->installer->roleName((string) $step->target['name'], (string) ($app->prefix ?? '')), 'guard_name' => 'web', 'app_id' => $app->id]);
             $role->syncPermissions($permissions((array) ($step->target['permissions'] ?? [])));
             $role->hiddenMenus()->sync($this->menuIds((array) ($step->target['hidden_menus'] ?? [])));
-            $this->installer->rowRestrictions($role, (array) ($step->target['row_access'] ?? []));
+            $created[] = [$role, (array) ($step->target['row_access'] ?? [])];
             $this->done[] = $step->label;
+        }
+
+        // Einschränkungen erst, wenn alle neuen Rollen stehen: has_role() darf auf jede zeigen (B-020 Z4).
+        foreach ($created as [$role, $rowAccess]) {
+            $this->installer->rowRestrictions($role, $rowAccess);
         }
 
         foreach ($updates as $step) {

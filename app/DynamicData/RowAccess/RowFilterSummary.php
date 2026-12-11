@@ -6,6 +6,7 @@ namespace App\DynamicData\RowAccess;
 
 use App\Models\CustomField;
 use App\Models\CustomTable;
+use App\Models\Role;
 use App\Support\Translations;
 
 /**
@@ -20,6 +21,9 @@ final class RowFilterSummary
 
     /** @var array<int, CustomTable> */
     private array $tables = [];
+
+    /** @var array<int, string> */
+    private array $roles = [];
 
     /**
      * Ganzer Satz für die Tabelle: „Nur :Tabelle, bei denen :Bedingung.“
@@ -40,6 +44,7 @@ final class RowFilterSummary
     {
         $this->fields = CustomField::query()->whereKey(RowFilterTree::fieldIds($tree))->get()->keyBy('id')->all();
         $this->tables = CustomTable::query()->whereKey(RowFilterTree::tableIds($tree))->get()->keyBy('id')->all();
+        $this->roles = Role::query()->whereKey(RowFilterTree::roleIds($tree))->pluck('name', 'id')->map(static fn (mixed $n): string => (string) $n)->all();
 
         return $this->node($tree);
     }
@@ -55,6 +60,10 @@ final class RowFilterSummary
                 'table' => $table === null ? '#'.(int) ($exists['table_id'] ?? 0) : (string) $table->label,
                 'condition' => $this->node((array) ($exists['cond'] ?? [])),
             ]);
+        }
+
+        if (isset($node['role_id'])) {
+            return __('row_access.summary.has_role', ['role' => $this->quoted($this->roles[(int) $node['role_id']] ?? '#'.(int) $node['role_id'])]);
         }
 
         if (isset($node['master_id'])) {
@@ -94,6 +103,16 @@ final class RowFilterSummary
 
         if (($right['call'] ?? null) === 'user') {
             return __('row_access.summary.'.($op === '=' ? 'is_user' : 'is_not_user'), ['field' => $field]);
+        }
+
+        if (isset($right['me'])) {
+            $me = (array) $right['me'];
+            $table = $this->tables[(int) ($me['table_id'] ?? 0)] ?? null;
+            $replace = ['field' => $field, 'table' => $this->quoted($table === null ? '#'.(int) ($me['table_id'] ?? 0) : (string) $table->label)];
+
+            return isset($me['field_id'])
+                ? __('row_access.summary.'.($op === '=' ? 'me_field' : 'not_me_field'), [...$replace, 'other' => $this->quoted($this->fieldLabel((int) $me['field_id']))])
+                : __('row_access.summary.'.($op === '=' ? 'me_record' : 'not_me_record'), $replace);
         }
 
         $key = match ($op) {

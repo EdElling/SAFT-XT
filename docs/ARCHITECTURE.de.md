@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -2090,3 +2090,34 @@ durch Nr. n“ markiert.
     Hinzufügen.
     *Folge:* Neue Klasse `TemplateDraftTool`, `TemplateSetTool` entfällt; Ansicht `filament.partials.app-design-item`.
     Plugin-API unverändert 1.19.
+
+77. **Personen-Tabellen in Einschränkungen: `me('tabelle')` und `has_role('Name')` als feste Werte je Person, nur im
+    Kontext Zeilenrecht** (11.12.2026, B-020 Z4, EdElling/SAFT-XT-planung#142, ROW_ACCESS.md §4.2, §4.3; Nachtrag zu
+    Nr. 38 und Nr. 40). Entschieden am 11.12.2026:
+    1. **`me('tabelle'[, 'benutzerfeld'])[.feld]`** steht nur rechts in einem Vergleich, mit `=` oder `<>`. Die Tabelle
+       ist eine Designer-Tabelle derselben App wie die eingeschränkte Tabelle; hat sie mehrere Benutzer-Felder, ist das
+       zweite Argument Pflicht. Mit Feld vergleicht es ein Feld gleicher Art (Verknüpfungen auf dieselbe Tabelle,
+       Personen gegen Personen), ohne Feld den Datensatz selbst mit einer Verknüpfung auf die Personen-Tabelle. Nach
+       `me()` steht höchstens ein Feld (vorerst keine Pfade).
+    2. **Auflösung als feste Liste:** Je Person und Bezug eine Abfrage (`PersonRecords`, Lesestelle `scope: system`,
+       ohne Papierkorb), gehalten in `RowAccess` wie die Regeln und mit ihnen geleert. `=` wird `whereIn`, `<>`
+       `whereNotIn` mit gesetztem Wert; Text ohne Gross-/Kleinschreibung über den Dialekt (Nr. 41). Mehrere eigene
+       Datensätze gelten mit Oder; kein Datensatz, leerer Wert oder keine Person (Ansicht als Rolle ohne Person,
+       Konsole) → nicht erfüllt. Der Hinweis „ohne Person leer“ (B-198) gilt auch für `me()`.
+    3. **`has_role('Name')`** ist eine Bedingung über die Rollen der Person bzw. unter „Ansicht als Rolle“ die
+       simulierten. Erlaubt sind Rollen der App der Tabelle; der Baum nennt die **Rollen-ID** (Umbenennen frei), eine
+       gelöschte Rolle macht die Einschränkung ungültig (zu, Nr. 37). Übersetzt als `whereNotIn(x, [])` bzw.
+       `whereIn(x, [])` (1 = 1 bzw. 0 = 1), damit `or` stimmt, ohne Raw-SQL.
+    4. **Nicht in der Auswahl** (Nr. 52) und nicht in Feld- und Auswertungskontexten; `has_role()` in Regeln folgt mit
+       P2 (RULES.md) auf derselben Grundlage.
+    5. **App-Definition:** `me.table_key`, `user_field_key`, `field_key` und `role_key`; der Validator verlangt Rollen
+       derselben Definition; Installer und Aktualisieren legen zuerst alle Rollen an und dann die Einschränkungen;
+       `app.saft_min` ist `0.18.0` (`AppDefinition::SAFT_MIN_PERSON_TABLES`), sobald eine Einschränkung eines davon nennt.
+    6. **Personenmerkmale aus dem SSO** (ROW_ACCESS.md §13 Frage 5): nicht jetzt; `me()` deckt sie mit App-Daten ab.
+    *Warum:* Region, Abteilung oder Filiale sind Fachdaten der App und gehören in deren Tabellen, nicht in die
+    Benutzerverwaltung. Als feste Werte bleibt die Abfrage der Liste eine einzige und der Index des Felds nutzbar; die
+    Personen-Tabelle muss die Rolle dafür nicht sehen dürfen. Rollen über ihre ID wie Felder (Nr. 38). Leitplanken der
+    Masken (MASKS.md §11): nichts an Feld oder Tabelle, `saft-app/1` nur ergänzt.
+    *Folge:* Neue Klasse `PersonRecords`, Bausteine „Eigener Datensatz“ und „Rollen der App“ im Rollenformular,
+    `RowFilterAnalyzer::ROW_ONLY`; `me` und `has_role` nicht mehr reserviert; Konformitätsfälle mit eigenem Datensatz
+    und Rollen. Keine Migration; Plugin-API unverändert.

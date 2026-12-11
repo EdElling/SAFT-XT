@@ -375,9 +375,11 @@ final class AppInstaller
 
                 $fieldIds = CustomField::query()->whereIn('uuid', RowFilterKeys::fieldKeys($keys))->pluck('id', 'uuid')->map(static fn (mixed $id): int => (int) $id)->all();
                 $tableIds = CustomTable::query()->whereIn('uuid', RowFilterKeys::tableKeys($keys))->pluck('id', 'uuid')->map(static fn (mixed $id): int => (int) $id)->all();
+                // has_role() (Z4): Rollen über ihren Schlüssel; der Installer legt dafür zuerst alle Rollen an.
+                $roleIds = Role::query()->whereIn('uuid', RowFilterKeys::roleKeys($keys))->pluck('id', 'uuid')->map(static fn (mixed $id): int => (int) $id)->all();
 
                 try {
-                    $trees[$column] = $this->analyzer->compile(RowFilterTree::print(RowFilterKeys::toIds($keys, $fieldIds, $tableIds)), $table);
+                    $trees[$column] = $this->analyzer->compile(RowFilterTree::print(RowFilterKeys::toIds($keys, $fieldIds, $tableIds, $roleIds)), $table);
                 } catch (InvalidArgumentException|BusinessRuleException $e) {
                     throw new BusinessRuleException(__('apps.install.errors.row_access_invalid', ['role' => $role->name, 'table' => $table->name, 'error' => $e->getMessage()]), 'apps.row_access', previous: $e);
                 }
@@ -453,11 +455,18 @@ final class AppInstaller
             ])->id;
         }
 
+        $roles = [];
+
         foreach ($definition['roles'] as $role) {
             $model = Role::query()->create(['uuid' => $role['key'], 'name' => $this->roleName((string) $role['name'], (string) ($app->prefix ?? '')), 'guard_name' => 'web', 'app_id' => $app->id]);
             $model->syncPermissions(Permission::query()->where('guard_name', 'web')->whereIn('name', PermissionScopes::splitSystem((array) $role['permissions'])[0])->get());
             $model->hiddenMenus()->sync(array_values(array_filter(array_map(static fn (string $path): ?int => $menus[$path] ?? null, (array) $role['hidden_menus']))));
-            $this->rowRestrictions($model, (array) ($role['row_access'] ?? []));
+            $roles[] = [$model, (array) ($role['row_access'] ?? [])];
+        }
+
+        // Einschränkungen erst, wenn alle Rollen stehen: has_role() darf auf jede Rolle der App zeigen (Z4).
+        foreach ($roles as [$model, $rowAccess]) {
+            $this->rowRestrictions($model, $rowAccess);
         }
 
         foreach ($definition['tasks'] as $task) {

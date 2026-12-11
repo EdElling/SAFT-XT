@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DynamicData\RowAccess;
 
+use App\Models\CustomField;
 use App\Models\CustomTable;
 use Closure;
 
@@ -14,11 +15,16 @@ use Closure;
  *
  * Kontext Auswahl (B-142 P1a.1, ARCHITECTURE Nr. 52): $selection lässt berechnete Felder als Spalten und Feld gegen
  * Feld zu; $personScoped filtert Pfade und `exists` nach den Zeilenrechten der handelnden Person (RowFilter::apply()).
+ *
+ * Personen-Tabellen (B-020 Z4, Nr. 77): $roleIds sind die Rollen der Person für `has_role()` (unter „Ansicht als Rolle“
+ * die simulierten), $meValues liefert die Werte ihres eigenen Datensatzes für `me()`; ohne ist `me()` nicht erfüllt.
  */
 final readonly class RowFilterContext
 {
     /**
      * @param  Closure(CustomTable, list<int>): RowRule  $masterRule  Regel *sehen* der Tabelle; zweiter Wert: Kette der Tabellen-IDs bis hier
+     * @param  list<int>  $roleIds
+     * @param  (Closure(int, CustomTable, CustomField, ?CustomField): list<bool|int|string>)|null  $meValues  Person, Personen-Tabelle, Benutzer-Feld, Feld (null: Schlüssel)
      */
     public function __construct(
         public ?int $userId,
@@ -26,6 +32,8 @@ final readonly class RowFilterContext
         public ?SnapshotSources $sources = null,
         public bool $selection = false,
         public bool $personScoped = false,
+        public array $roleIds = [],
+        public ?Closure $meValues = null,
     ) {}
 
     /** Ohne Rollen: Master sind sichtbar, wenn das Feld gesetzt ist (für Konformität und Tests). */

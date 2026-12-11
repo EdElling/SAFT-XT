@@ -117,7 +117,7 @@ app selection and only “Permissions”.
   person in the user field *Responsible*), `status = 'open'`, `course.teacher.user = user()` (path via relations),
   `exists(registrations, participant = user())` (there is a child record). Allowed are choice, text, number
   sequence, number, date, yes/no, relation and user fields and the system columns, the comparisons `=`, `<>`, `<`,
-  `<=`, `>`, `>=`, `and`, `or`, brackets, `isblank(field)`, `user()`, `exists()` and `master()`; no multi-line text.
+  `<=`, `>`, `>=`, `and`, `or`, brackets, `isblank(field)`, `user()`, `me()`, `has_role()`, `exists()` and `master()`; no multi-line text.
   **Text** (single-line text and number sequence) only compares with `=` and `<>`, ignoring upper and lower case,
   otherwise exactly: `course_type.label = 'single 45'` matches “Single 45” but not “Single45” or “Single 45 ”; accents
   count (é is not e). Below a condition with text, a hint says that text comparisons use no index, and “No record in
@@ -156,6 +156,21 @@ app selection and only “Permissions”.
   **Delete** and **Restore** only appear on records the person may change or delete (one query per page); with
   several roles, first and second condition apply together per role, and one role with the permission is enough.
 
+  **Person tables and roles** (B-020 Z4) – You maintain characteristics of a person such as region, department or
+  branch as ordinary fields of the app, e.g. in a table *Employees* with a user field *User*. The condition reads them
+  with **`me('table')`**, the own record of the signed-in person: `region = me('employees').region` shows the customers
+  of the own region, `account_manager = me('employees')` the customers whose relation *Account manager* points to the
+  own record. At most one field of the same kind follows `me()` (relations to the same table), compared only with `=`
+  and `<>`. The table belongs to the same app; if it has several user fields, give the field as the second value:
+  `me('employees', 'user')`. If the person has no own record (or it is in the recycle bin) or the value is empty, this
+  condition shows nothing; if there are several, one of them is enough. SAFT reads the own record once per request,
+  even if the role may not see the table *Employees* itself. **`has_role('Name')`** is true if the person has that
+  role of the app, e.g. `has_role('Management') or responsible = user()`; renaming the role is free, a deleted role
+  makes the condition invalid (the role then sees nothing). In the editor, the group **“Own record”** offers the
+  fields of every table with a user field (the record itself only if the table has a relation to it), the group
+  **“Roles of the app”** the roles. Summary and test count compute both for the chosen person. Fields used by `me()`
+  cannot be removed, like the others.
+
 **Save** below the tabs saves all tabs together; each tab only changes its own permissions. The chosen tab stays
 open after saving and is part of the address (e.g. `…/edit?tab=data-rights`), so a link or reloading the page opens
 it again. If an entry is invalid, the tab with the error opens; name and app are above the tabs.
@@ -183,7 +198,7 @@ role*, and such records are missing. Therefore a **person** can be chosen on the
 signed-in person in the conditions, the permissions remain those of the chosen roles. The bar names both (“Viewing as
 role “Teacher”, as Anna Muster”), the log as well. Jobs started during the view (export, documents, bulk edit) run in
 the background with the same roles and the same person. If no person is chosen and a table's restriction depends on
-`user()` – directly, in `exists()` or via `master()` –, the hint “Restricted view” adds a yellow sentence: “Without a
+`user()` or `me()` – directly, in `exists()` or via `master()` –, the hint “Restricted view” adds a yellow sentence: “Without a
 chosen person, “signed-in person” is empty”. The empty list is then not an error; **End** in the bar and start the
 view again with a person.
 

@@ -119,7 +119,7 @@ App-Auswahl und nur „Berechtigungen“.
   angemeldete Person im Benutzer-Feld *Verantwortlich*), `status = 'offen'`, `kurs.lehrperson.benutzer = user()`
   (Pfad über Verknüpfungen), `exists(anmeldungen, teilnehmer = user())` (es gibt einen Kind-Datensatz). Erlaubt sind
   Auswahl-, Text-, Nummernkreis-, Zahl-, Datum-, Ja/Nein-, Verknüpfungs- und Benutzer-Felder sowie die Systemspalten,
-  Vergleiche `=`, `<>`, `<`, `<=`, `>`, `>=`, `and`, `or`, Klammern, `isblank(feld)`, `user()`, `exists()` und
+  Vergleiche `=`, `<>`, `<`, `<=`, `>`, `>=`, `and`, `or`, Klammern, `isblank(feld)`, `user()`, `me()`, `has_role()`, `exists()` und
   `master()`; kein mehrzeiliger Text. **Text** (einzeiliger Text und Nummernkreis) vergleicht nur mit `=` und `<>`,
   ohne Beachtung der Gross-/Kleinschreibung, sonst genau: `kursart.bezeichnung = 'einzel 45'` trifft „Einzel 45“,
   aber nicht „Einzel45“ oder „Einzel 45 “; Akzente zählen (é ist nicht e). Unter einer Bedingung mit Text erscheint
@@ -162,6 +162,22 @@ App-Auswahl und nur „Berechtigungen“.
   Datensätzen, die die Person ändern bzw. löschen darf (eine Abfrage je Seite); bei mehreren Rollen gilt je Rolle
   erste und zweite Bedingung zusammen, und es genügt eine Rolle mit dem Recht.
 
+  **Personen-Tabellen und Rollen** (B-020 Z4) – Merkmale einer Person wie Region, Abteilung oder Filiale pflegen Sie als
+  gewöhnliche Felder der App, z. B. in einer Tabelle *Mitarbeitende* mit einem Benutzer-Feld *Benutzer*. Die Bedingung
+  liest sie mit **`me('tabelle')`**, dem eigenen Datensatz der angemeldeten Person: `region = me('mitarbeitende').region`
+  zeigt die Kunden der eigenen Region, `betreuung = me('mitarbeitende')` die Kunden, deren Verknüpfung *Betreuung* auf
+  den eigenen Datensatz zeigt. Nach `me()` steht höchstens ein Feld derselben Art (Verknüpfungen auf dieselbe Tabelle),
+  verglichen wird nur mit `=` und `<>`. Die Tabelle gehört zur selben App; hat sie mehrere Benutzer-Felder, nennen Sie
+  das Feld als zweiten Wert: `me('mitarbeitende', 'benutzer')`. Hat die Person keinen eigenen Datensatz (oder liegt er
+  im Papierkorb) oder ist der Wert leer, sieht sie über diese Bedingung nichts; hat sie mehrere, genügt einer davon.
+  SAFT liest den eigenen Datensatz einmal je Anfrage, auch wenn die Rolle die Tabelle *Mitarbeitende* selbst nicht
+  sehen darf. **`has_role('Name')`** ist wahr, wenn die Person die Rolle der App hat, z. B. `has_role('Leitung') or
+  verantwortlich = user()`; Umbenennen der Rolle ist frei, eine gelöschte Rolle macht die Bedingung ungültig (die Rolle
+  sieht dann nichts). Im Editor bietet die Gruppe **„Eigener Datensatz“** die Felder jeder Tabelle mit Benutzer-Feld an
+  (den Datensatz selbst nur, wenn die Tabelle eine Verknüpfung darauf hat), die Gruppe **„Rollen der App“** die Rollen.
+  Zusammenfassung und Zähler zur Probe rechnen beides für die gewählte Person. Felder, die `me()` verwendet, lassen sich
+  wie die übrigen nicht entfernen.
+
 **Speichern** unter den Reitern speichert alle Reiter zusammen; jeder Reiter ändert dabei nur seine eigenen Rechte.
 Der gewählte Reiter bleibt nach dem Speichern offen und steht in der Adresse (z. B. `…/edit?tab=data-rights`), so
 dass ein Link oder das Neuladen der Seite ihn wieder öffnet. Ist ein Eintrag fehlerhaft, öffnet sich der Reiter mit
@@ -191,7 +207,7 @@ als Verursacher.
 wählen: Sie gilt in den Bedingungen als angemeldete Person, die Rechte bleiben die der gewählten Rollen. Das Band
 nennt beide („Ansicht als Rolle „Lehrperson“, als Anna Muster“), das Protokoll ebenso. Arbeiten, die während der
 Ansicht starten (Export, Dokumente, Sammeländerung), laufen im Hintergrund mit denselben Rollen und derselben Person.
-Fehlt die Person und hängt die Einschränkung einer Tabelle an `user()` – direkt, in `exists()` oder über `master()` –,
+Fehlt die Person und hängt die Einschränkung einer Tabelle an `user()` oder `me()` – direkt, in `exists()` oder über `master()` –,
 ergänzt der Hinweis „Eingeschränkte Ansicht“ einen gelben Satz: „Ohne gewählte Person ist „angemeldete Person“ leer“.
 Die leere Liste ist dann kein Fehler; **Beenden** im Band und die Ansicht mit einer Person neu starten.
 

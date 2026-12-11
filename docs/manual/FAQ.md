@@ -92,6 +92,7 @@
    - [I do not see all records.](#i-do-not-see-all-records)
    - [When saving, it says “After this change you would no longer be allowed to edit the record”.](#when-saving-it-says-after-this-change-you-would-no-longer-be-allowed-to-edit-the-record)
    - [Why is “Edit” or “Delete” missing on some records?](#why-is-edit-or-delete-missing-on-some-records)
+   - [How does each person see only the customers of their region?](#how-does-each-person-see-only-the-customers-of-their-region)
 - [Roles and administration of an app](#roles-and-administration-of-an-app)
    - [What are the new profiles like admin-system?](#what-are-the-new-profiles-like-admin-system)
    - [In administration I only see the entries of one app.](#in-administration-i-only-see-the-entries-of-one-app)
@@ -682,6 +683,14 @@ Your role may only change or delete certain records, even if it may see more –
 individual lessons. **Edit**, **Delete** and **Restore** then only appear on the records you may change, in the list,
 in the details and in detail tables; you can view all visible ones. The condition is set by the administration in the
 role (“Change and delete only if …”). See [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).
+
+### How does each person see only the customers of their region?
+
+Maintain the region as an ordinary field of the app with the person, e.g. in a table *Employees* with a field of type
+**User**. In the role, under row access for *Customers*, write `region = me('employees').region`: `me()` is the
+record in *Employees* whose user field points to the signed-in person. Whoever has no such record sees no customers
+through this condition. Write exceptions for management with `has_role('Management') or …`. In the editor, both
+appear under “Own record” and “Roles of the app”. See [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).
 
 ## Roles and administration of an app
 

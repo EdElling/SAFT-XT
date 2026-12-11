@@ -172,6 +172,7 @@ return [
             'unknown_menu' => 'L’entrée de menu « :menu » ne fait pas partie de l’app.',
             'row_access_table' => 'Restriction du rôle : la table « :table » ne fait pas partie de l’app.',
             'row_access_field' => 'Restriction du rôle pour « :table » : le champ « :field » ne fait pas partie de l’app.',
+            'row_access_role' => 'Restriction du rôle pour « :table » : le rôle « :role » ne fait pas partie de l’app.',
             'row_access_tree' => 'Restriction du rôle pour « :table » : arbre non valide.',
         ],
     ],

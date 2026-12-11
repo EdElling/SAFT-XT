@@ -47,6 +47,9 @@ final class RowAccess
     /** @var array<string, RowRule> Schlüssel|Tabelle|Aktion => Regel */
     private array $rules = [];
 
+    /** @var array<string, list<bool|int|string>> Person|Tabelle|Benutzer-Feld|Feld => Werte für me() (Z4) */
+    private array $own = [];
+
     /** Zählt flush(): Eine Signatur von vor dem Leeren gilt nicht mehr (writeSignature()). */
     private int $generation = 0;
 
@@ -54,6 +57,7 @@ final class RowAccess
         private readonly RowFilterCompiler $compiler,
         private readonly RoleSimulation $simulation,
         private readonly CustomTableLookup $lookup,
+        private readonly PersonRecords $personRecords,
     ) {}
 
     /**
@@ -234,6 +238,8 @@ final class RowAccess
         $context = new RowFilterContext(
             (int) $person->getKey(),
             fn (CustomTable $master, array $chain): RowRule => $this->ruleFor($person, $key, $master, 'view', $chain, null),
+            roleIds: self::roleIds($person),
+            meValues: $this->meValues(),
         );
         $prepared = array_map(fn (array $one): Closure => $this->compiler->prepare($table, $one, $context), $change === null ? [$tree] : [$tree, $change]);
 
@@ -324,11 +330,33 @@ final class RowAccess
             || $user->roles->contains(static fn (mixed $role): bool => $role instanceof Role && $role->permissions->contains('name', $permission));
     }
 
+    /**
+     * Rollen der Person für has_role() (Z4); unter „Ansicht als Rolle“ sind das die simulierten (RoleSimulation).
+     *
+     * @return list<int>
+     */
+    private static function roleIds(User $user): array
+    {
+        return array_values(array_map('intval', $user->roles->modelKeys()));
+    }
+
+    /**
+     * Werte des eigenen Datensatzes für me() (Z4, Nr. 77), je Person und Bezug einmal gelesen.
+     *
+     * @return Closure(int, CustomTable, CustomField, ?CustomField): list<bool|int|string>
+     */
+    private function meValues(): Closure
+    {
+        return fn (int $userId, CustomTable $table, CustomField $userField, ?CustomField $field): array => $this->own[implode('|', [$userId, $table->id, $userField->id, $field->id ?? '-'])]
+            ??= $this->personRecords->values($userId, $table, $userField, $field);
+    }
+
     /** Alles vergessen (Rolle, Einschränkung oder Struktur gespeichert). */
     public function flush(): void
     {
         $this->restrictions = [];
         $this->rules = [];
+        $this->own = [];
         $this->generation++;
     }
 
@@ -393,6 +421,8 @@ final class RowAccess
             $this->simulation->isActive() ? $this->simulation->person()?->getKey() : (int) $user->getKey(),
             fn (CustomTable $master, array $masterChain): RowRule => $this->ruleFor($user, $key, $master, 'view', $masterChain, $sources),
             $sources,
+            roleIds: self::roleIds($user),
+            meValues: $this->meValues(),
         );
 
         try {

@@ -92,6 +92,7 @@
    - [Ich sehe nicht alle Datensätze.](#ich-sehe-nicht-alle-datensätze)
    - [Beim Speichern steht „Nach dieser Änderung dürften Sie den Datensatz nicht mehr bearbeiten“.](#beim-speichern-steht-nach-dieser-änderung-dürften-sie-den-datensatz-nicht-mehr-bearbeiten)
    - [Warum fehlt bei manchen Datensätzen „Bearbeiten“ oder „Löschen“?](#warum-fehlt-bei-manchen-datensätzen-bearbeiten-oder-löschen)
+   - [Wie sieht jede Person nur die Kunden ihrer Region?](#wie-sieht-jede-person-nur-die-kunden-ihrer-region)
 - [Rollen und Verwaltung einer App](#rollen-und-verwaltung-einer-app)
    - [Was sind die neuen Profile wie admin-system?](#was-sind-die-neuen-profile-wie-admin-system)
    - [In der Verwaltung sehe ich nur die Einträge einer App.](#in-der-verwaltung-sehe-ich-nur-die-einträge-einer-app)
@@ -712,6 +713,15 @@ aber nur Einzelkurse ändern. **Bearbeiten**, **Löschen** und **Wiederherstelle
 die Sie ändern dürfen, in der Liste, in den Details und in Detailtabellen; ansehen können Sie alle sichtbaren. Die
 Bedingung legt die Administration in der Rolle fest („Ändern und Löschen nur, wenn …“). Siehe
 [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).
+
+### Wie sieht jede Person nur die Kunden ihrer Region?
+
+Pflegen Sie die Region als gewöhnliches Feld der App bei der Person, z. B. in einer Tabelle *Mitarbeitende* mit einem
+Feld vom Typ **Benutzer**. In der Rolle schreiben Sie dann unter Zeilenrechte bei *Kunden*
+`region = me('mitarbeitende').region`: `me()` ist der Datensatz in *Mitarbeitende*, dessen Benutzer-Feld auf die
+angemeldete Person zeigt. Wer keinen solchen Datensatz hat, sieht über diese Bedingung keine Kunden. Ausnahmen für
+eine Leitung schreiben Sie mit `has_role('Leitung') or …`. Im Editor stehen beide unter „Eigener Datensatz“ bzw.
+„Rollen der App“. Siehe [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).
 
 ## Rollen und Verwaltung einer App
 

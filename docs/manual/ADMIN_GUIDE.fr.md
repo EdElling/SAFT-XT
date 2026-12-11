@@ -123,7 +123,7 @@ omis ; les profils n’ont pas de choix d’app et seulement « Autorisations »
   `statut = 'ouvert'`, `cours.enseignant.utilisateur = user()` (chemin via des liaisons),
   `exists(inscriptions, participant = user())` (il existe un enregistrement enfant). Sont permis les champs de choix,
   texte, numérotation, nombre, date, oui/non, liaison et utilisateur ainsi que les colonnes système, les comparaisons
-  `=`, `<>`, `<`, `<=`, `>`, `>=`, `and`, `or`, les parenthèses, `isblank(champ)`, `user()`, `exists()` et
+  `=`, `<>`, `<`, `<=`, `>`, `>=`, `and`, `or`, les parenthèses, `isblank(champ)`, `user()`, `me()`, `has_role()`, `exists()` et
   `master()` ; pas de texte multiligne. Le **texte** (texte d’une ligne et numérotation) ne se compare qu’avec `=` et
   `<>`, sans tenir compte des majuscules et minuscules, sinon exactement : `type_cours.libelle = 'individuel 45'`
   trouve « Individuel 45 », mais pas « Individuel45 » ni « Individuel 45 » suivi d’une espace ; les accents comptent
@@ -169,6 +169,23 @@ omis ; les profils n’ont pas de choix d’app et seulement « Autorisations »
   supprimer (une requête par page) ; avec plusieurs rôles, la première et la deuxième condition s’appliquent ensemble
   par rôle, et un rôle avec le droit suffit.
 
+  **Tables de personnes et rôles** (B-020 Z4) – Vous gérez les caractéristiques d’une personne, comme la région, le
+  service ou la succursale, comme des champs ordinaires de l’app, p. ex. dans une table *Collaborateurs* avec un champ
+  utilisateur *Utilisateur*. La condition les lit avec **`me('table')`**, l’enregistrement propre de la personne
+  connectée : `region = me('collaborateurs').region` affiche les clients de sa propre région,
+  `suivi = me('collaborateurs')` les clients dont la relation *Suivi* désigne l’enregistrement propre. Au plus un champ
+  du même type suit `me()` (relations vers la même table), comparé uniquement avec `=` et `<>`. La table appartient à
+  la même app ; si elle a plusieurs champs utilisateur, indiquez le champ comme deuxième valeur :
+  `me('collaborateurs', 'utilisateur')`. Si la personne n’a pas d’enregistrement propre (ou s’il est dans la
+  corbeille) ou si la valeur est vide, cette condition n’affiche rien ; s’il y en a plusieurs, un seul suffit. SAFT lit
+  l’enregistrement propre une fois par requête, même si le rôle ne peut pas voir la table *Collaborateurs* elle-même.
+  **`has_role('Nom')`** est vrai si la personne a ce rôle de l’app, p. ex. `has_role('Direction') or
+  responsable = user()` ; renommer le rôle est libre, un rôle supprimé rend la condition invalide (le rôle ne voit
+  alors rien). Dans l’éditeur, le groupe **« Enregistrement propre »** propose les champs de chaque table avec un champ
+  utilisateur (l’enregistrement lui-même seulement si la table a une relation vers elle), le groupe **« Rôles de
+  l’app »** les rôles. Le résumé et le compteur d’essai calculent les deux pour la personne choisie. Les champs utilisés
+  par `me()` ne peuvent pas être supprimés, comme les autres.
+
 **Sauvegarder les modifications** sous les onglets enregistre tous les onglets ensemble ; chaque onglet ne modifie que ses propres
 droits. L’onglet choisi reste ouvert après l’enregistrement et figure dans l’adresse (p. ex. `…/edit?tab=data-rights`),
 de sorte qu’un lien ou le rechargement de la page le rouvre. Si une saisie est erronée, l’onglet contenant l’erreur
@@ -200,7 +217,7 @@ choisir en plus une **personne** sur la page : elle compte comme personne connec
 restent ceux des rôles choisis. La bande nomme les deux (« Affichage en tant que rôle « Enseignant », en tant que Anna
 Muster »), le journal aussi. Les travaux démarrés pendant l’affichage (export, documents, modification groupée)
 s’exécutent en arrière-plan avec les mêmes rôles et la même personne. Si aucune personne n’est choisie et que la
-restriction d’une table dépend de `user()` – directement, dans `exists()` ou via `master()` –, l’indication « Vue
+restriction d’une table dépend de `user()` ou `me()` – directement, dans `exists()` ou via `master()` –, l’indication « Vue
 restreinte » ajoute une phrase jaune : « Sans personne choisie, « personne connectée » est vide ». La liste vide n’est
 alors pas une erreur ; **Terminer** dans la bande et relancer l’affichage avec une personne.
 

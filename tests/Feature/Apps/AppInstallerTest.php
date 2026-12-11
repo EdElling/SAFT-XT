@@ -206,6 +206,45 @@ class AppInstallerTest extends DynamicDataTestCase
         $this->installer()->install($broken, ['name' => 'Verkauf 3', 'prefix' => 'v3'], $this->admin);
     }
 
+    public function test_person_tables_and_roles_in_restrictions_travel_as_keys(): void
+    {
+        $vertrieb = Role::findByName('vertrieb');
+        $personal = $this->service()->createTable(['app_id' => $vertrieb->app_id, 'name' => 'vk_personal', 'label' => 'Personal'], [
+            ['name' => 'benutzer', 'label' => 'Benutzer', 'type' => 'user'],
+            ['name' => 'nummer', 'label' => 'Nummer', 'type' => 'string'],
+        ]);
+        // has_role() auf eine Rolle, die in der Definition nach „vertrieb“ steht (B-020 Z4).
+        Role::query()->create(['name' => 'zentrale', 'guard_name' => 'web', 'app_id' => $vertrieb->app_id]);
+        $orders = app(CustomTableLookup::class)->byName('vk_bestellungen');
+        $formula = "nummer = me('vk_personal').nummer or has_role('zentrale')";
+        RowRestriction::query()->create(['role_id' => $vertrieb->id, 'custom_table_id' => $orders->id, 'view_filter' => app(RowFilterAnalyzer::class)->compile($formula, $orders)]);
+        $definition = $this->definition();
+        $this->assertSame(AppDefinition::SAFT_MIN_PERSON_TABLES, $definition['app']['saft_min']);
+        $view = collect($definition['roles'])->firstWhere('name', 'vertrieb')['row_access'][0]['view'];
+        $this->assertSame($personal->uuid, $view['left']['right']['me']['table_key']);
+        $this->assertSame(Role::findByName('zentrale')->uuid, $view['right']['role_key']);
+        $this->assertSame([], app(AppDefinitionValidator::class)->errors($definition));
+
+        $foreign = $definition;
+        $i = array_search('vertrieb', array_column($foreign['roles'], 'name'), true);
+        $foreign['roles'][$i]['row_access'][0]['view']['right']['role_key'] = 'fremd';
+        $this->assertContains("roles[{$i}].row_access[0].view: ".__('apps.definition.errors.row_access_role', ['table' => $orders->uuid, 'role' => 'fremd']), app(AppDefinitionValidator::class)->errors($foreign));
+        $this->wipe();
+
+        $this->installer()->install($definition, null, $this->admin);
+        $installed = Role::findByName('vertrieb')->rowRestrictions()->sole();
+        $this->assertSame($formula, RowFilterTree::print((array) $installed->view_filter));
+        $this->assertSame((int) Role::findByName('zentrale')->id, $installed->view_filter['right']['role_id']);
+
+        // Als Kopie: neue Tabelle, neue Rolle (mit Zusatz zum Namen, weil „zentrale“ vergeben ist).
+        $copy = $this->installer()->install($definition, ['name' => 'Verkauf 2', 'prefix' => 'v2'], $this->admin);
+        $roles = Role::query()->where('app_id', $copy->id)->get()->keyBy(static fn (Role $r): string => str_starts_with($r->name, 'vertrieb') ? 'vertrieb' : 'zentrale');
+        $this->assertSame(
+            "nummer = me('v2_personal').nummer or has_role('".$roles['zentrale']->name."')",
+            RowFilterTree::print((array) $roles['vertrieb']->rowRestrictions()->sole()->view_filter),
+        );
+    }
+
     public function test_number_sequence_settings_travel_without_counters(): void
     {
         $orders = CustomTable::query()->where('name', 'vk_bestellungen')->sole();

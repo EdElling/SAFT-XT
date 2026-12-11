@@ -10,6 +10,7 @@ use App\DynamicData\Formula\FormulaException;
 use App\ExternalData\Snapshots\SnapshotService;
 use App\Models\CustomField;
 use App\Models\CustomTable;
+use App\Models\Role;
 use App\Reports\Dialects\QueryDialectResolver;
 use Closure;
 use Illuminate\Database\Connection;
@@ -28,6 +29,9 @@ use Illuminate\Support\Facades\Log;
  * - `exists()` → `whereExists`, **ohne** Papierkorb
  * - `master(x)` → `whereIn(x, gefilterter Master)` mit Papierkorb; Master ohne Einschränkung: Feld gesetzt (Z2a-d)
  * - `user()` als fester Wert; ohne Person nicht erfüllt (Z2a-g)
+ * - `me()` als Liste fester Werte aus dem eigenen Datensatz der Person (RowFilterContext::$meValues), `=` → `whereIn`,
+ *   `<>` → `whereNotIn`; ohne Datensatz nicht erfüllt. `has_role()` als festes Wahr bzw. Falsch (`whereNotIn(…, [])`
+ *   ist 1 = 1, `whereIn(…, [])` 0 = 1), damit `or` stimmt (Z4, Nr. 77)
  * - mit Datenständen (RowFilterContext::$sources, Auswertungen): angebundene Tabellen aus ihrer Kopie `ds_…`, Pfade und
  *   `master()` auf den Stand des Masters; ohne Stand nicht erfüllt, eine fehlende Spalte macht die Einschränkung
  *   ungültig (Z2c-c, Z2c-d)
@@ -104,6 +108,10 @@ final class RowFilterCompiler
             return $this->master((int) $node['master_id'], $table, $context, $chain);
         }
 
+        if (isset($node['role_id'])) {
+            return $this->roleCondition((int) $node['role_id'], $context);
+        }
+
         if (isset($node['exists'])) {
             return $this->exists((array) $node['exists'], $table, $context, $chain, $depth);
         }
@@ -132,6 +140,10 @@ final class RowFilterCompiler
 
         if (isset($right['field_id']) || isset($right['system'])) {
             return $this->columns($op, (array) $node['left'], $right, $table, $context);
+        }
+
+        if (isset($right['me'])) {
+            return $this->me($op, (array) $node['left'], (array) $right['me'], $table, $context, $depth);
         }
 
         $user = ($right['call'] ?? null) === 'user';
@@ -189,6 +201,103 @@ final class RowFilterCompiler
                     default => isset($right['str']),
                 };
         });
+    }
+
+    /**
+     * `has_role()` (Z4): festes Wahr bzw. Falsch; eine gelöschte Rolle macht die Einschränkung ungültig (zu).
+     *
+     * @return Closure(EloquentBuilder<*>|QueryBuilder, string): void
+     */
+    private function roleCondition(int $roleId, RowFilterContext $context): Closure
+    {
+        if ($context->selection || ! Role::query()->whereKey($roleId)->exists()) {
+            throw self::invalid();
+        }
+
+        $has = in_array($roleId, $context->roleIds, true);
+
+        return static function (EloquentBuilder|QueryBuilder $q, string $a) use ($has): void {
+            $has ? $q->whereNotIn($a.'.id', []) : $q->whereIn($a.'.id', []);
+        };
+    }
+
+    /**
+     * Vergleich mit `me()` (Z4, Nr. 77): die Werte des eigenen Datensatzes der Person als feste Liste, einmal beim
+     * Vorbereiten aufgelöst. Leere Werte zählen nicht (Leer-Regel); ohne Wert ist auch `<>` nicht erfüllt.
+     *
+     * @param  array<string, mixed>  $left
+     * @param  array<string, mixed>  $me
+     * @return Closure(EloquentBuilder<*>|QueryBuilder, string): void
+     */
+    private function me(string $op, array $left, array $me, CustomTable $table, RowFilterContext $context, int $depth): Closure
+    {
+        $own = $this->lookup->byId((int) ($me['table_id'] ?? 0));
+
+        if ($context->selection || ! in_array($op, ['=', '<>'], true) || $own === null || $own->isExternal() || (int) $own->app_id !== (int) $table->app_id) {
+            throw self::invalid();
+        }
+
+        $userField = $this->field($own, (int) ($me['user_field_id'] ?? 0));
+        $field = isset($me['field_id']) ? $this->field($own, (int) $me['field_id']) : null;
+        $fieldKind = $field === null ? RowFilterTypes::RELATION : RowFilterTypes::kind($field);
+
+        if (RowFilterTypes::kind($userField) !== RowFilterTypes::PERSON || $fieldKind === null || $fieldKind === RowFilterTypes::FILE) {
+            throw self::invalid();
+        }
+
+        // Verknüpfungen: links auf die Personen-Tabelle (ohne Feld) bzw. auf dieselbe Tabelle wie das Feld.
+        $target = $field === null ? $own->name : ($fieldKind === RowFilterTypes::RELATION ? (string) ($field->optionsArray()['table'] ?? '') : null);
+        $leftField = isset($left['field_id']) ? CustomField::query()->find((int) $left['field_id']) : null;
+
+        if ($target !== null && (! $leftField instanceof CustomField || (string) ($leftField->optionsArray()['table'] ?? '') !== $target)) {
+            throw self::invalid();
+        }
+
+        $values = $context->userId === null || $context->meValues === null ? [] : ($context->meValues)($context->userId, $own, $userField, $field);
+        $values = array_values(array_filter($values, static fn (mixed $v): bool => $v !== null && $v !== ''));
+        $dialects = $this->dialects;
+
+        return $this->reference($left, $table, $context, $depth, $fieldKind, static function (EloquentBuilder|QueryBuilder $q, string $column, string $kind) use ($op, $values, $dialects): void {
+            if ($values === []) {
+                $q->whereIn($column, []);
+
+                return;
+            }
+
+            if ($kind === RowFilterTypes::TEXT) {
+                $base = $q instanceof EloquentBuilder ? $q->getQuery() : $q;
+                $connection = $base->getConnection();
+                $dialect = $connection instanceof Connection ? $dialects->for($connection) : throw self::invalid();
+
+                if ($op === '=') {
+                    $base->where(static function (QueryBuilder $any) use ($dialect, $column, $values): void {
+                        foreach ($values as $value) {
+                            $any->orWhere(static fn (QueryBuilder $one) => $dialect->whereTextEquals($one, $column, '=', (string) $value));
+                        }
+                    });
+                } else {
+                    foreach ($values as $value) {
+                        $dialect->whereTextEquals($base, $column, '<>', (string) $value);
+                    }
+
+                    $q->where($column, '<>', '');
+                }
+
+                return;
+            }
+
+            if ($op === '=') {
+                $q->whereIn($column, $values);
+
+                return;
+            }
+
+            $q->whereNotNull($column)->whereNotIn($column, $values);
+
+            if ($kind === RowFilterTypes::SELECT) {
+                $q->where($column, '<>', '');
+            }
+        }, relationKey: true);
     }
 
     /**

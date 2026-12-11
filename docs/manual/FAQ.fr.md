@@ -92,6 +92,7 @@
    - [Je ne vois pas tous les enregistrements.](#je-ne-vois-pas-tous-les-enregistrements)
    - [À l’enregistrement, il est écrit « Après cette modification, vous ne pourriez plus modifier l’enregistrement ».](#à-lenregistrement-il-est-écrit--après-cette-modification-vous-ne-pourriez-plus-modifier-lenregistrement-)
    - [Pourquoi « Modifier » ou « Supprimer » manque-t-il sur certains enregistrements ?](#pourquoi--modifier--ou--supprimer--manque-t-il-sur-certains-enregistrements-)
+   - [Comment chaque personne ne voit-elle que les clients de sa région ?](#comment-chaque-personne-ne-voit-elle-que-les-clients-de-sa-région-)
 - [Rôles et administration d’une app](#rôles-et-administration-dune-app)
    - [Que sont les nouveaux profils comme admin-system ?](#que-sont-les-nouveaux-profils-comme-admin-system-)
    - [Dans l’administration, je ne vois que les entrées d’une app.](#dans-ladministration-je-ne-vois-que-les-entrées-dune-app)
@@ -730,6 +731,15 @@ alors que sur les enregistrements que vous pouvez modifier, dans la liste, dans 
 détail ; vous pouvez consulter tous les enregistrements visibles. La condition est définie par l’administration dans le
 rôle (« Modifier et supprimer seulement si … »). Voir
 [Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).
+
+### Comment chaque personne ne voit-elle que les clients de sa région ?
+
+Gérez la région comme un champ ordinaire de l’app chez la personne, p. ex. dans une table *Collaborateurs* avec un
+champ de type **Utilisateur**. Dans le rôle, sous les droits sur les lignes de *Clients*, écrivez
+`region = me('collaborateurs').region` : `me()` est l’enregistrement de *Collaborateurs* dont le champ utilisateur
+désigne la personne connectée. Qui n’a pas un tel enregistrement ne voit aucun client par cette condition. Les
+exceptions pour la direction s’écrivent `has_role('Direction') or …`. Dans l’éditeur, les deux figurent sous
+« Enregistrement propre » et « Rôles de l’app ». Voir [Guide administrateur, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).
 
 ## Rôles et administration d’une app
 

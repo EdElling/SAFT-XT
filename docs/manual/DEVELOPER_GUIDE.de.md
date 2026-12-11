@@ -1052,7 +1052,7 @@ erzeugt (`App\Apps\Definition\AppDefinition`).
 | Schlüssel | Inhalt |
 |---|---|
 | `format`, `saft`, `api`, `exported_at` | `saft-app/1`, SAFT- und API-Version, Zeitpunkt |
-| `app` | `key`, Name und Beschreibung je Sprache (auch Sprachen, die die Installation nicht anbietet, bleiben erhalten), `source_locale` (Sprache, in der die App geschrieben wurde; nur ein Hinweis), Symbol, Präfix, Version, Handbuch je Sprache (Markdown); `saft_min` (kleinste SAFT-Version) nur, wenn die App etwas enthält, das sie braucht – Benutzer-Felder und Einschränkungen der Zeilenrechte: `0.12.0`. Der Validator lehnt eine Definition mit höherem `saft_min` ab |
+| `app` | `key`, Name und Beschreibung je Sprache (auch Sprachen, die die Installation nicht anbietet, bleiben erhalten), `source_locale` (Sprache, in der die App geschrieben wurde; nur ein Hinweis), Symbol, Präfix, Version, Handbuch je Sprache (Markdown); `saft_min` (kleinste SAFT-Version) nur, wenn die App etwas enthält, das sie braucht – Benutzer-Felder und Einschränkungen der Zeilenrechte: `0.12.0`, Einschränkungen mit `me()` oder `has_role()`: `0.18.0`. Der Validator lehnt eine Definition mit höherem `saft_min` ab |
 | `plugins` | benötigte Plugins mit installierter Version |
 | `tables` | Tabellen im Eingabeformat des Table-Designers wie `saft-schema/1` (Felder mit Optionen und Feldregeln, Tabellenregeln, Details), zusätzlich `key` je Tabelle und Feld |
 | `external_tables` | angebundene Tabellen nur als Verweis (Name, Bezeichnung, Name der Verbindung – ohne Zugangsdaten) |
@@ -1278,6 +1278,15 @@ und App; `RowRule::apply($query, $alias, $schlüssel)` hängt sie an eine Abfrag
 deaktivieren oder im Typ ändern (`RowRestrictionUsages`); Umbenennen ist frei. Neue Formelfunktionen für diesen Kontext
 trägt man zuerst in die Matrix der Spezifikation ein (`FormulaSpecTest` vergleicht die Spalte „Zeilenrecht“ mit
 `RowFilterAnalyzer::FUNCTIONS` und `RESERVED`) und ergänzt Fälle mit Kontext `row` in der Konformitätstabelle.
+
+**Personen-Tabellen (B-020 Z4, Nr. 77).** Rechts in einem Vergleich steht auch `me('tabelle'[, 'benutzerfeld'])[.feld]`
+(Baumknoten `['me' => ['table_id', 'user_field_id', 'explicit', 'field_id'?]]`), als Bedingung `has_role('Name')`
+(`['role_id' => …]`, Rollen der App der Tabelle). Der Compiler setzt beide beim Vorbereiten als feste Werte ein: die
+Werte des eigenen Datensatzes liefert `RowFilterContext::$meValues` (in `RowAccess` über `PersonRecords`, je Person und
+Bezug einmal, `scope: system`, ohne Papierkorb) als `whereIn`/`whereNotIn`, die Rollen `RowFilterContext::$roleIds` als
+`whereNotIn(…, [])` bzw. `whereIn(…, [])` (1 = 1 bzw. 0 = 1, damit `or` stimmt). Im Kontext Auswahl gibt es beide nicht
+(`RowFilterAnalyzer::ROW_ONLY`). In `saft-app/1` stehen `me.table_key`, `user_field_key`, `field_key` und `role_key`;
+der Installer legt zuerst alle Rollen an, dann die Einschränkungen, und setzt `saft_min` auf `0.18.0`.
 
 **Zeilenrechte an den Lesestellen (B-020 Z2b, Nr. 37).** Der globale Scope `RowAccessScope` an `DynamicRecord` filtert
 **jede** Eloquent-Abfrage auf Datensätze nach `RowAccess::forScope()`: ungefiltert ohne angemeldete Person, für den

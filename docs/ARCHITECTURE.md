@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -2016,3 +2016,34 @@ no. n".
     §11) kept: step following the `DesignStep` pattern, definition `saft-app/1` unchanged, additions only.
     *Consequence:* new class `TemplateDraftTool`, `TemplateSetTool` is removed; view `filament.partials.app-design-item`.
     Plugin API unchanged at 1.19.
+
+77. **Person tables in restrictions: `me('table')` and `has_role('Name')` as fixed values per person, only in the
+    row access context** (11.12.2026, B-020 Z4, EdElling/SAFT-XT-planung#142, ROW_ACCESS.md §4.2, §4.3; addendum to
+    no. 38 and no. 40). Decided on 11.12.2026:
+    1. **`me('table'[, 'user_field'])[.field]`** appears only on the right of a comparison, with `=` or `<>`. The table
+       is a designer table of the same app as the restricted table; if it has several user fields, the second argument
+       is required. With a field it compares a field of the same kind (relations to the same table, persons with
+       persons), without a field the record itself with a relation to the person table. At most one field follows
+       `me()` (no paths for now).
+    2. **Resolved as a fixed list:** one query per person and reference (`PersonRecords`, read site `scope: system`,
+       without the recycle bin), held in `RowAccess` like the rules and flushed with them. `=` becomes `whereIn`, `<>`
+       `whereNotIn` with a set value; text without case through the dialect (no. 41). Several own records combine with
+       OR; no record, an empty value or no person (view as role without person, console) → not met. The hint “empty
+       without person” (B-198) also applies to `me()`.
+    3. **`has_role('Name')`** is a condition on the person's roles or, under “View as role”, the simulated ones. Roles
+       of the table's app are allowed; the tree names the **role ID** (renaming is free), a deleted role makes the
+       restriction invalid (closed, no. 37). Translated as `whereNotIn(x, [])` or `whereIn(x, [])` (1 = 1 or 0 = 1), so
+       that `or` holds, without raw SQL.
+    4. **Not in the selection** (no. 52) and not in field and report contexts; `has_role()` in rules follows with P2
+       (RULES.md) on the same basis.
+    5. **App definition:** `me.table_key`, `user_field_key`, `field_key` and `role_key`; the validator requires roles of
+       the same definition; installing and updating create all roles first and then the restrictions; `app.saft_min` is
+       `0.18.0` (`AppDefinition::SAFT_MIN_PERSON_TABLES`) as soon as a restriction names one of them.
+    6. **Person attributes from SSO** (ROW_ACCESS.md §13 question 5): not now; `me()` covers them with app data.
+    *Why:* Region, department or branch are business data of the app and belong in its tables, not in user management.
+    As fixed values the list stays a single query and the field's index stays usable; the role does not need to see the
+    person table for this. Roles by ID like fields (no. 38). Mask guardrails (MASKS.md §11): nothing on field or table,
+    `saft-app/1` only extended.
+    *Consequence:* new class `PersonRecords`, building blocks “Own record” and “Roles of the app” in the role form,
+    `RowFilterAnalyzer::ROW_ONLY`; `me` and `has_role` no longer reserved; conformance cases with own record and roles.
+    No migration; plugin API unchanged.

@@ -20,7 +20,7 @@ use Spatie\Permission\PermissionRegistrar;
 use Tests\DuskTestCase;
 
 /**
- * Zeilenrechte in der Oberfläche (B-020 Z2d–Z3c, Bereich ROL): Rollenformular, Hinweis, Ansicht als Rolle und Person,
+ * Zeilenrechte in der Oberfläche (B-020 Z2d–Z4, Bereich ROL): Rollenformular, Hinweis, Ansicht als Rolle und Person,
  * Schreiben, Ändern und Löschen nur bei bestimmten Datensätzen, Textvergleich.
  */
 class RowAccessTest extends DuskTestCase
@@ -172,6 +172,54 @@ class RowAccessTest extends DuskTestCase
                 ->waitForText('Nur Bestellungen, bei denen der verknüpfte Datensatz in „Kunde“ sichtbar ist.', 15)
                 ->press('Speichern')->waitForText('Gespeichert', 15);
             $this->assertSame(2, RowRestriction::query()->where('role_id', $this->role->id)->count());
+        });
+    }
+
+    /** ROL-45 */
+    public function test_person_table_and_role_are_used_in_a_restriction(): void
+    {
+        $schema = app(DynamicSchemaService::class);
+        $mitarbeitende = $schema->createTable(['name' => 'mitarbeitende', 'label' => 'Mitarbeitende'], [
+            ['name' => 'name', 'label' => 'Name', 'type' => 'string'],
+            ['name' => 'benutzer', 'label' => 'Benutzer', 'type' => 'user'],
+            ['name' => 'region', 'label' => 'Region', 'type' => 'select', 'options' => ['options' => [['value' => 'ost'], ['value' => 'west']]]],
+        ]);
+        app(RecordWriter::class)->create($mitarbeitende, ['name' => 'Anna', 'benutzer' => $this->anna->id, 'region' => 'ost']);
+        Role::create(['name' => 'leitung', 'guard_name' => 'web']);
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)->visit("/admin/roles/{$this->role->id}/edit?tab=row-rights")
+                ->waitFor('[data-row-access-table="kunden"]', 15);
+            $browser->script("document.querySelector('[data-row-access-table=\"kunden\"] button').click()");
+            $browser->pause(400);
+
+            // Formeleditor: Gruppen „Eigener Datensatz“ und „Rollen der App“ (B-020 Z4).
+            $this->openEditor($browser, 'kunden');
+            $browser->clear('textarea[data-formula-editor-input]')
+                ->assertSee('Eigener Datensatz')
+                ->keys('textarea[data-formula-editor-input]', "region = me('mitarbeitende').region or ");
+            $this->insertFormulaBlock($browser, 'Rollen der App', 'leitung');
+            $browser->assertInputValue('textarea[data-formula-editor-input]', "region = me('mitarbeitende').region or has_role('leitung')")
+                ->waitForTextIn('[data-formula-check]', 'Nur Kunden, bei denen „Region“ gleich „Region“ des eigenen Datensatzes in „Mitarbeitende“ ist oder die Person die Rolle „leitung“ hat.', 15)
+                ->screenshot('rol-45-formula-editor');
+            $this->clickVisibleButton($browser, 'Übernehmen');
+            $browser->waitUntilMissing('textarea[data-formula-editor-input]', 15);
+
+            // Zähler zur Probe: Anna hat einen eigenen Datensatz in der Region „ost“, die Rolle „leitung“ nicht.
+            $browser->click('[data-row-access-probe="kunden"] button')->pause(700);
+            $browser->script("Array.from(document.querySelectorAll('.fi-select-input-option')).find((o) => o.offsetParent !== null && o.textContent.includes('Anna Muster'))?.click()");
+            $browser->waitForText('Für Anna Muster wären 2 von 3 Datensätzen in „Kunden“ sichtbar.', 15);
+
+            $browser->press('Speichern')->waitForText('Gespeichert', 15);
+            $this->assertSame('or', RowRestriction::query()->where('role_id', $this->role->id)->sole()->view_filter['op']);
+
+            // Anna sieht die Kunden ihrer Region (neue Seite: die Meldung „Gespeichert“ verdeckt sonst das Benutzermenü).
+            $browser->visit('/admin')->waitFor('.fi-user-menu-trigger', 15);
+            $this->logout($browser);
+            $this->login($browser, self::ANNA)->visit('/admin/data/kunden')
+                ->waitForText('Ost GmbH', 15)
+                ->assertSee('Ost AG')
+                ->assertDontSee('West AG');
         });
     }
 

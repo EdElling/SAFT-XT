@@ -122,7 +122,7 @@ non hanno la scelta dell’app e hanno solo «Autorizzazioni».
   `corso.docente.utente = user()` (percorso tramite relazioni), `exists(iscrizioni, partecipante = user())` (esiste un
   record figlio). Sono ammessi campi di selezione, testo, numerazione, numero, data, sì/no, relazione e
   utente nonché le colonne di sistema, i confronti `=`, `<>`, `<`, `<=`, `>`, `>=`, `and`, `or`, parentesi,
-  `isblank(campo)`, `user()`, `exists()` e `master()`; nessun testo su più righe. Il **testo** (testo su una riga e
+  `isblank(campo)`, `user()`, `me()`, `has_role()`, `exists()` e `master()`; nessun testo su più righe. Il **testo** (testo su una riga e
   numerazione) si confronta solo con `=` e `<>`, senza distinguere maiuscole e minuscole, altrimenti esattamente:
   `tipo_corso.denominazione = 'individuale 45'` trova «Individuale 45», ma non «Individuale45» né «Individuale 45»
   seguito da uno spazio; gli accenti contano (é non è e). Sotto una condizione con testo compare l’avviso che i
@@ -165,6 +165,22 @@ non hanno la scelta dell’app e hanno solo «Autorizzazioni».
   persona può modificare o eliminare (una query per pagina); con più ruoli valgono per ruolo la prima e la seconda
   condizione insieme, e basta un ruolo con il diritto.
 
+  **Tabelle di persone e ruoli** (B-020 Z4) – Le caratteristiche di una persona, come regione, reparto o filiale, si
+  gestiscono come normali campi dell’app, p. es. in una tabella *Collaboratori* con un campo utente *Utente*. La
+  condizione le legge con **`me('tabella')`**, il proprio record della persona connessa:
+  `regione = me('collaboratori').regione` mostra i clienti della propria regione, `assistenza = me('collaboratori')` i
+  clienti la cui relazione *Assistenza* indica il proprio record. Dopo `me()` segue al massimo un campo dello stesso
+  tipo (relazioni verso la stessa tabella), confrontato solo con `=` e `<>`. La tabella appartiene alla stessa app; se
+  ha più campi utente, indicare il campo come secondo valore: `me('collaboratori', 'utente')`. Se la persona non ha un
+  proprio record (o se è nel cestino) o il valore è vuoto, questa condizione non mostra nulla; se ne ha più di uno, ne
+  basta uno. SAFT legge il proprio record una volta per richiesta, anche se il ruolo non può vedere la tabella
+  *Collaboratori* stessa. **`has_role('Nome')`** è vero se la persona ha quel ruolo dell’app, p. es.
+  `has_role('Direzione') or responsabile = user()`; rinominare il ruolo è libero, un ruolo eliminato rende la
+  condizione non valida (il ruolo allora non vede nulla). Nell’editor il gruppo **«Proprio record»** offre i campi di
+  ogni tabella con un campo utente (il record stesso solo se la tabella ha una relazione verso di essa), il gruppo
+  **«Ruoli dell’app»** i ruoli. Riepilogo e contatore di prova calcolano entrambi per la persona scelta. I campi usati
+  da `me()` non si possono rimuovere, come gli altri.
+
 **Salva** sotto le schede salva tutte le schede insieme; ogni scheda modifica solo i propri diritti. La scheda scelta
 resta aperta dopo il salvataggio e figura nell’indirizzo (ad es. `…/edit?tab=data-rights`), così un link o il
 ricaricamento della pagina la riapre. Se un dato è errato, si apre la scheda con l’errore; nome e app stanno sopra le
@@ -194,7 +210,7 @@ nessuno è «la persona connessa» e quei record mancano. Perciò nella pagina s
 nelle condizioni vale come persona connessa, i diritti restano quelli dei ruoli scelti. La banda nomina entrambi
 («Visualizzazione come ruolo «Docente», come Anna Muster»), così anche il registro. I lavori avviati durante la vista
 (esportazione, documenti, modifica multipla) vengono eseguiti in background con gli stessi ruoli e la stessa persona.
-Se non è scelta alcuna persona e la restrizione di una tabella dipende da `user()` – direttamente, in `exists()` o
+Se non è scelta alcuna persona e la restrizione di una tabella dipende da `user()` o `me()` – direttamente, in `exists()` o
 tramite `master()` –, l’indicazione «Vista limitata» aggiunge una frase gialla: «Senza una persona scelta, «persona
 connessa» è vuota». La lista vuota non è quindi un errore; **Termina** nella banda e riavviare la vista con una persona.
 

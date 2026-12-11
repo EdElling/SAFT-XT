@@ -294,6 +294,8 @@ final class AppDefinitionValidator
             }
         }
 
+        $roleKeys = array_map('strval', array_filter(array_column($roles, 'key'), 'is_string'));
+
         foreach ($roles as $i => $role) {
             $this->key("roles[{$i}].key", $role['key'] ?? null);
 
@@ -332,6 +334,11 @@ final class AppDefinitionValidator
 
                     foreach (array_diff(RowFilterKeys::tableKeys($tree), $tableKeys) as $missing) {
                         $this->fail("{$path}.{$kind}", __('apps.definition.errors.row_access_table', ['table' => $missing]));
+                    }
+
+                    // has_role() (B-020 Z4): nur Rollen derselben Definition.
+                    foreach (array_diff(RowFilterKeys::roleKeys($tree), $roleKeys) as $missing) {
+                        $this->fail("{$path}.{$kind}", __('apps.definition.errors.row_access_role', ['table' => $tableKey, 'role' => $missing]));
                     }
                 }
             }

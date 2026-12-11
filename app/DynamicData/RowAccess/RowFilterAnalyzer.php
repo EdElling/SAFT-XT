@@ -11,6 +11,7 @@ use App\DynamicData\Formula\Parser;
 use App\DynamicData\Schema\FieldDefinitionNormalizer;
 use App\Models\CustomField;
 use App\Models\CustomTable;
+use App\Models\Role;
 use App\Models\RowRestriction;
 use App\Processes\ProcessScope;
 
@@ -24,19 +25,25 @@ use App\Processes\ProcessScope;
  *   ein fester Wert oder `user()` (Z2a-j); Werte passend zur Art des Felds (Z2a-l), Personen nur mit `user()` (Z2a-k)
  * - höchstens 5 Ebenen für Pfade, exists() und Ketten aus master(); Pfade nur innerhalb einer Verbindung; Kreise über
  *   master() abgelehnt (Z2a-e)
+ * - Personen-Tabellen (Z4, ARCHITECTURE Nr. 77): rechts `me('tabelle'[, 'benutzerfeld'])[.feld]` mit `=`/`<>` – ein Feld
+ *   gleicher Art bzw. ohne Feld der Datensatz selbst gegen eine Verknüpfung auf diese Tabelle; `has_role('Name')` als
+ *   Bedingung, Rollen der App der Tabelle. Beide nicht im Kontext Auswahl.
  */
 final class RowFilterAnalyzer
 {
     public const int MAX_DEPTH = 5;
 
-    /** Funktionen des Kontexts; `user`, `isblank`, `exists`, `master` sind gebaut. */
-    public const array FUNCTIONS = ['user' => [0, 0], 'isblank' => [1, 1], 'exists' => [2, 3], 'master' => [1, 1]];
+    /** Funktionen des Kontexts. */
+    public const array FUNCTIONS = ['user' => [0, 0], 'isblank' => [1, 1], 'exists' => [2, 3], 'master' => [1, 1], 'me' => [1, 2], 'has_role' => [1, 1]];
+
+    /** Nur im Zeilenrecht, nicht in der Auswahl (Nr. 52, Nr. 77). */
+    public const array ROW_ONLY = ['master', 'me', 'has_role'];
 
     /** Nur im Kontext Auswahl (B-226): keine Kind-Datensätze, die die Bedingung erfüllen. */
     public const array SELECTION_FUNCTIONS = ['notexists' => [2, 3]];
 
-    /** Reserviert für spätere Etappen (FORMULA_SPEC §11): me/has_role (Z4), within (Z6), today/now (B-142). */
-    public const array RESERVED = ['me', 'has_role', 'within', 'today', 'now'];
+    /** Reserviert für spätere Etappen (FORMULA_SPEC §11): within (Z6), today/now (B-142). */
+    public const array RESERVED = ['within', 'today', 'now'];
 
     private const array MIRRORED = ['=' => '=', '<>' => '<>', '<' => '>', '<=' => '>=', '>' => '<', '>=' => '<='];
 
@@ -132,7 +139,7 @@ final class RowFilterAnalyzer
         $name = (string) $node['call'];
         $args = array_values((array) $node['args']);
 
-        if ($this->selection && $name === 'master') {
+        if ($this->selection && in_array($name, self::ROW_ONLY, true)) {
             throw FormulaException::at($pos, __('row_access.errors.unknown_function', ['function' => $name]));
         }
 
@@ -152,6 +159,8 @@ final class RowFilterAnalyzer
             'exists' => $this->exists($args, $pos, $table, $depth),
             'notexists' => $this->exists($args, $pos, $table, $depth, negated: true),
             'master' => $this->master($args[0], $table, $depth),
+            'has_role' => $this->roleCondition($args[0], $table, $pos),
+            'me' => throw FormulaException::at($pos, __('row_access.errors.me_position')),
             default => throw FormulaException::at($pos, __('row_access.errors.user_position')),
         };
     }
@@ -192,6 +201,12 @@ final class RowFilterAnalyzer
         }
 
         [$ref, $kind, $label] = $this->reference($left, $table, $depth);
+
+        if (($right['call'] ?? null) === 'me') {
+            return $this->selection
+                ? throw FormulaException::at((int) ($right['pos'] ?? $pos), __('row_access.errors.unknown_function', ['function' => 'me']))
+                : ['op' => $op, 'left' => $ref, 'right' => $this->me($right, $op, $kind, $label, $ref, $table, $pos)];
+        }
 
         if ($kind === RowFilterTypes::RELATION) {
             // Auswahl (B-142 P1b.2, ARCHITECTURE Nr. 63): eine Verknüpfung gleich bzw. ungleich einem festen Schlüssel,
@@ -281,6 +296,102 @@ final class RowFilterAnalyzer
         }
 
         return ['op' => $op, 'left' => $leftRef, 'right' => $rightRef];
+    }
+
+    /**
+     * Rechte Seite `me('tabelle'[, 'benutzerfeld'])[.feld]` (Z4, Nr. 77): der eigene Datensatz bzw. sein Feld, nur mit
+     * `=`/`<>`. Die Tabelle gehört zur App der eingeschränkten Tabelle und liegt in app_data; ein Feld hat dieselbe Art
+     * wie links (Verknüpfungen auf dieselbe Tabelle), ohne Feld steht links eine Verknüpfung auf die Personen-Tabelle.
+     *
+     * @param  array<string, mixed>  $node
+     * @param  array<string, mixed>  $ref
+     * @return array<string, mixed>
+     */
+    private function me(array $node, string $op, string $kind, string $label, array $ref, CustomTable $table, int $pos): array
+    {
+        $pos = (int) ($node['pos'] ?? $pos);
+        $args = array_values((array) ($node['args'] ?? []));
+        $path = array_map('strval', (array) ($node['me_path'] ?? []));
+
+        if (count($args) < 1 || count($args) > 2) {
+            throw FormulaException::at($pos, __('row_access.errors.arguments', ['function' => 'me']));
+        }
+
+        if (! in_array($op, ['=', '<>'], true)) {
+            throw FormulaException::at($pos, __('row_access.errors.me_operator', ['operator' => $op]));
+        }
+
+        $name = isset($args[0]['str']) ? (string) $args[0]['str'] : (string) ($args[0]['field'] ?? '');
+        $own = $this->lookup->byName($name);
+
+        if ($own === null || $own->isExternal() || $own->app_id === null || (int) $own->app_id !== (int) $table->app_id) {
+            throw FormulaException::at((int) ($args[0]['pos'] ?? $pos), __('row_access.errors.me_table', ['table' => $name]));
+        }
+
+        $users = $own->fields->filter(static fn (CustomField $f): bool => $f->is_active && RowFilterTypes::kind($f) === RowFilterTypes::PERSON)->values();
+
+        if (isset($args[1])) {
+            $userName = isset($args[1]['str']) ? (string) $args[1]['str'] : (string) ($args[1]['field'] ?? '');
+            $user = $users->first(static fn (CustomField $f): bool => $f->name === $userName)
+                ?? throw FormulaException::at((int) ($args[1]['pos'] ?? $pos), __('row_access.errors.me_user_field', ['field' => $userName, 'table' => $own->name, 'fields' => $users->pluck('name')->implode(', ')]));
+        } elseif ($users->count() === 1) {
+            $user = $users->first();
+        } else {
+            throw FormulaException::at($pos, $users->isEmpty()
+                ? __('row_access.errors.me_no_user_field', ['table' => $own->name])
+                : __('row_access.errors.me_user_field_needed', ['table' => $own->name, 'fields' => $users->pluck('name')->implode(', ')]));
+        }
+
+        $me = ['table_id' => (int) $own->id, 'user_field_id' => (int) $user->id, 'explicit' => isset($args[1])];
+        $relationTarget = fn (CustomField $relation): ?string => $this->lookup->byName((string) ($relation->optionsArray()['table'] ?? ''))?->name;
+
+        if ($path === []) {
+            $left = isset($ref['field_id']) ? CustomField::query()->find((int) $ref['field_id']) : null;
+
+            if ($kind !== RowFilterTypes::RELATION || ! $left instanceof CustomField || $relationTarget($left) !== $own->name) {
+                throw FormulaException::at($pos, __('row_access.errors.me_record', ['field' => $label, 'table' => $own->name]));
+            }
+
+            return ['me' => $me];
+        }
+
+        if (count($path) > 1) {
+            throw FormulaException::at($pos, __('row_access.errors.me_depth'));
+        }
+
+        $field = $own->fields->first(static fn (CustomField $f): bool => $f->name === $path[0] && $f->is_active)
+            ?? throw FormulaException::at($pos, __('row_access.errors.unknown_field', ['field' => $path[0], 'table' => $own->name]));
+        $fieldKind = RowFilterTypes::kind($field);
+        $same = $fieldKind === $kind;
+
+        if ($same && $kind === RowFilterTypes::RELATION) {
+            $left = isset($ref['field_id']) ? CustomField::query()->find((int) $ref['field_id']) : null;
+            $same = $left instanceof CustomField && $relationTarget($left) !== null && $relationTarget($left) === $relationTarget($field);
+        }
+
+        if (! $same || $kind === RowFilterTypes::FILE) {
+            throw FormulaException::at($pos, __('row_access.errors.me_kind', ['field' => $label, 'other' => $own->name.'.'.$field->name]));
+        }
+
+        return ['me' => [...$me, 'field_id' => (int) $field->id]];
+    }
+
+    /**
+     * `has_role('Name')` (Z4, Nr. 77): eine Rolle der App der Tabelle, gespeichert über ihre ID.
+     *
+     * @param  array<string, mixed>  $arg
+     * @return array<string, mixed>
+     */
+    private function roleCondition(array $arg, CustomTable $table, int $pos): array
+    {
+        $pos = (int) ($arg['pos'] ?? $pos);
+        $name = isset($arg['str']) ? trim((string) $arg['str']) : throw FormulaException::at($pos, __('row_access.errors.role_name'));
+        $roles = $table->app_id === null ? collect() : Role::query()->where('app_id', $table->app_id)->orderBy('name')->get(['id', 'name']);
+        $role = $roles->first(static fn (Role $r): bool => $r->name === $name)
+            ?? $roles->first(static fn (Role $r): bool => mb_strtolower((string) $r->name, 'UTF-8') === mb_strtolower($name, 'UTF-8'))
+            ?? throw FormulaException::at($pos, __('row_access.errors.unknown_role', ['role' => $name, 'roles' => $roles->pluck('name')->implode(', ')]));
+
+        return ['role_id' => (int) $role->getKey()];
     }
 
     /**
@@ -377,9 +488,11 @@ final class RowFilterAnalyzer
         $pos = (int) ($node['pos'] ?? 1);
 
         if (! self::isReference($node)) {
-            throw FormulaException::at($pos, ($node['call'] ?? null) === 'user'
-                ? __('row_access.errors.user_position')
-                : __('row_access.errors.value_expected'));
+            throw FormulaException::at($pos, match ($node['call'] ?? null) {
+                'user' => __('row_access.errors.user_position'),
+                'me' => __('row_access.errors.me_position'),
+                default => __('row_access.errors.value_expected'),
+            });
         }
 
         $names = isset($node['path']) ? array_map('strval', (array) $node['path']) : [(string) $node['field']];

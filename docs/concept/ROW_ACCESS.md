@@ -1,9 +1,9 @@
 # Konzept: Rechte auf Zeilenebene in SAFT XT
 
-Stand: 05.12.2026 (Nachträge B-209 E2, B-198; B-134: Musikschule-Demo mit Benutzer-Feld und Rolle „Lehrperson“, App 1.7; B-197: Seiten von `musikschule-planung` mit Zeilenrechten, App 1.8) · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 für
+Stand: 11.12.2026 (Z4 umgesetzt: `me('tabelle')` und `has_role()`, ARCHITECTURE Nr. 77, Frage 5 entschieden; #142) · vorher 05.12.2026 (Nachträge B-209 E2, B-198; B-134: Musikschule-Demo mit Benutzer-Feld und Rolle „Lehrperson“, App 1.7; B-197: Seiten von `musikschule-planung` mit Zeilenrechten, App 1.8) · Status: **nachgeführt auf Fundament 2 und die Entscheidungen Nr. 19–36; Z1–Z3 für
 v0.12.0, Z1a umgesetzt am 29.11.2026, Z1b, Z2a, Z2b, Z2c, Z2d und Z3a am 30.11.2026, Z3b und Z3c am 01.12.2026 (Entscheide und Ergebnis in Abschnitt 13, Nr. 14, 16, 17, 18, 19, 20, 21, 22 und 23), Review-Entscheide (Nr. 15)** (Etappen Z1a–Z3c als Sub-Issues von EdElling/SAFT-XT-planung#23), Z4–Z6 später · Vorher: erster Vorschlag
 27.11.2026, ergänzt um Hierarchien (Abschnitt 5) und Datenstufen des KI-Agenten (Abschnitt 10) · Backlog: B-020
-(Grundlage für B-134, umgesetzt 05.12.2026 mit den Beispielen aus 4.1 ohne `me()`) · Architekturentscheidungen Nr. 37–41
+(Grundlage für B-134, umgesetzt 05.12.2026 mit den Beispielen aus 4.1 ohne `me()`) · Architekturentscheidungen Nr. 37–41, 77
 
 ## 1. Ziel
 
@@ -109,7 +109,11 @@ Teilmenge:
   sichtbar; ohne Einschränkung auf dem Master sind alle mit gesetztem Feld sichtbar (Z2a-d).
 - Höchstens **5 Ebenen** für Pfade und Ketten aus `master()`; Zyklen (Selbstverweis, A ↔ B) lehnt der Analyzer ab
   (Z2a-e).
-- `user()` (Z2); `me('tabelle')`, `has_role('Name')` (Z4), `today()` (mit B-142), `within(knotenfeld)` (Z6)
+- `user()` (Z2); `me('tabelle')`, `has_role('Name')` (Z4, umgesetzt 11.12.2026, Nr. 77), `today()` (mit B-142),
+  `within(knotenfeld)` (Z6). `me('tabelle'[, 'benutzerfeld'])[.feld]` steht rechts in einem Vergleich mit `=`/`<>`:
+  mit Feld gegen ein Feld gleicher Art, ohne Feld als Datensatz gegen eine Verknüpfung auf die Personen-Tabelle; die
+  Tabelle gehört zur selben App, nach `me()` höchstens ein Feld. `has_role('Name')` ist eine Bedingung (Rollen der App
+  der Tabelle, im Baum mit Rollen-ID). Beide gibt es nicht im Kontext Auswahl.
 
 **Papierkorb in Pfaden:** Unterabfragen über Pfade und `master()` lesen **mit** Papierkorb (`exists` ohne, siehe
 oben), denn die Zuordnung besteht
@@ -156,6 +160,9 @@ z. B. `me('mitarbeitende')`. Damit lassen sich Abteilung, Region, Filiale usw. a
 ohne die Benutzerverwaltung zu erweitern: `region = me('mitarbeitende').region`. Hat die Tabelle mehrere
 Benutzer-Felder, gibt man das Feld an: `me('mitarbeitende', 'benutzer')`. Gibt es keinen solchen Datensatz, ist die
 Bedingung falsch, und die Person sieht nichts. Aufgelöst wird einmal je Request, als fester Wert.
+**Umgesetzt (Z4, 11.12.2026, Nr. 77):** als feste Liste je Person und Bezug (`PersonRecords`, ohne Zeilenrechte und
+ohne Papierkorb); mehrere eigene Datensätze gelten mit Oder; ohne Person (Ansicht als Rolle ohne Person) ist `me()`
+leer wie `user()`. Die Rolle muss die Personen-Tabelle dafür nicht sehen dürfen.
 
 ## 5. Hierarchien (Bäume, Etappe Z6)
 
@@ -473,7 +480,7 @@ eine Einschränkung anlegen; Commits davor ändern für Anwender nichts.
 | **Z3a Schreibphase** (umgesetzt 30.11.2026) | Phase „Zeilenrecht“ (Abschnitt 6.1) mit Klammerung je Rolle und Test, `WriteOptions::withoutRowAccessCheck()`, Verknüpfungsziel sichtbar, Import, Sammeländerung, Rückgängig, Papierkorb, Plugin-API (Verhalten, ohne neue Signatur), Meldungen | M |
 | **Z3b Ändern im Rollenformular** (umgesetzt 01.12.2026) | zweite Einschränkung „Ändern und Löschen nur, wenn …“, Knöpfe je Zeile, App-Definition, Handbücher | M |
 | **Z3c Text in Einschränkungen** (umgesetzt 01.12.2026, nachträglich in v0.12.0) | Text und Nummernkreis mit `=`/`<>` ohne Gross-/Kleinschreibung über den Dialekt (Nr. 41), Hinweise im Rollenformular, Konformitätsfälle | M |
-| **Z4 Personen-Tabellen** | `me('tabelle')`, `has_role()`; Musikschule: *Lehrpersonen* mit Benutzer-Feld, Rolle „Lehrperson“ (B-134) als Prüfstein | später |
+| **Z4 Personen-Tabellen** (umgesetzt 11.12.2026, v0.18.0, #142) | `me('tabelle')`, `has_role()`, Bausteine „Eigener Datensatz“ und „Rollen der App“, Zusammenfassung, Zähler, App-Definition (`saft_min` 0.18.0), Konformitätsfälle; Prüfstein Musikschule: `lehrperson = me('musikschule_lehrpersonen')` sieht dieselben Kurse wie `lehrperson.benutzer = user()` (Test, Demo unverändert) | M |
 | **Z5 Über App-Grenzen** | Einschränkung für Leser anderer Apps auf freigegebenen Tabellen; KI-Assistent im Rollenformular | später |
 | **Z6 Hierarchien** | Bäume und Knoten (`hierarchy_nodes`), Closure-Tabelle, Zuordnung Person → Knoten mit „inklusive untergeordnete“, Hauptknoten und gültig ab/bis, Feldtyp „Knoten“ (Spalte je Baum) mit Vorbelegung, `within()`, Kurzwahl im Rollenformular, Werkzeug „Knoten auflösen“, App-Definition | später |
 
@@ -505,7 +512,8 @@ Entschieden am 29.11.2026 mit der Planung von v0.12.0 (die Fragen bleiben zur Na
    Einschränkungen zeigen? **Entschieden:** `activity_log.view` bleibt das Recht auf das ganze Protokoll, mit Hinweis
    im Rollenformular; der Verlauf am Datensatz folgt dessen Sichtbarkeit.
 5. **Personenmerkmale aus dem SSO** (z. B. Abteilung aus einem OIDC-Claim) zusätzlich zu `me('tabelle')`? Vorschlag:
-   erst bei Bedarf, denn `me()` deckt das mit App-Daten ab. *Offen bis Z4.*
+   erst bei Bedarf, denn `me()` deckt das mit App-Daten ab. **Entschieden (Z4, 11.12.2026, Nr. 77 Punkt 6):** nicht
+   jetzt, erst bei Bedarf.
 6. **Und statt Oder** zwischen Rollen? **Entschieden:** nein; stattdessen eigene Rollen.
 7. **Knoten als Systemtabelle oder als Tabelle der App?** Vorschlag: Systemtabelle `hierarchy_nodes` mit festen
    Feldern. *Offen bis Z6.*

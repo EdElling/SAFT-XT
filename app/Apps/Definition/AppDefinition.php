@@ -8,6 +8,7 @@ use App\Apps\AppInterfaces;
 use App\Apps\PermissionScopes;
 use App\Apps\PluginApps;
 use App\DynamicData\DataPermissions;
+use App\DynamicData\RowAccess\RowFilterTree;
 use App\DynamicData\Rules\CopySource;
 use App\DynamicData\Schema\FieldType;
 use App\Models\App;
@@ -26,6 +27,7 @@ use App\Plugins\Api\ApiManifest;
 use App\Plugins\Context\SchemaExporter;
 use App\Plugins\PluginRegistry;
 use App\Support\AppLocale;
+use Illuminate\Support\Arr;
 
 /**
  * App-Definition „saft-app/1“ (B-107, Etappe 4): beschreibt eine App vollständig – Tabellen mit Feldern und Regeln,
@@ -51,6 +53,9 @@ final readonly class AppDefinition
      * `saft.version` beim Release nachgeführt ist.
      */
     public const string SAFT_MIN_USER_FIELDS = '0.12.0';
+
+    /** Kleinste SAFT-Version für Einschränkungen mit `me()` oder `has_role()` (B-020 Z4, Nr. 77). */
+    public const string SAFT_MIN_PERSON_TABLES = '0.18.0';
 
     /** Was neben Tabellen und Menüs (immer dabei) mitkommen kann. */
     public const array PARTS = ['reports', 'roles', 'tasks', 'documents', 'manual'];
@@ -144,6 +149,12 @@ final readonly class AppDefinition
         if ($designer->contains(static fn (CustomTable $t): bool => $t->fields->contains(static fn (CustomField $f): bool => $f->type === FieldType::User))
             || collect($definition['roles'])->contains(static fn (array $role): bool => ($role['row_access'] ?? []) !== [])) {
             $definition['app']['saft_min'] = self::SAFT_MIN_USER_FIELDS;
+        }
+
+        if (collect($definition['roles'])->contains(static fn (array $role): bool => collect($role['row_access'] ?? [])->contains(
+            static fn (mixed $a): bool => is_array($a) && collect(Arr::only($a, ['view', 'change']))->contains(static fn (mixed $tree): bool => is_array($tree) && self::usesPersonTables($tree)),
+        ))) {
+            $definition['app']['saft_min'] = self::SAFT_MIN_PERSON_TABLES;
         }
 
         $definition['requires'] = $this->requires($definition);
@@ -240,7 +251,22 @@ final readonly class AppDefinition
     {
         $version = (string) config('saft.version');
 
-        return version_compare($version, self::SAFT_MIN_USER_FIELDS, '>=') ? $version : self::SAFT_MIN_USER_FIELDS;
+        return version_compare($version, self::SAFT_MIN_PERSON_TABLES, '>=') ? $version : self::SAFT_MIN_PERSON_TABLES;
+    }
+
+    /**
+     * Nennt ein Baum mit Schlüsseln `me()` oder `has_role()` (Z4)?
+     *
+     * @param  array<string, mixed>  $tree
+     */
+    private static function usesPersonTables(array $tree): bool
+    {
+        $found = false;
+        RowFilterTree::walk($tree, static function (array $node) use (&$found): void {
+            $found = $found || isset($node['me']) || isset($node['role_key']);
+        });
+
+        return $found;
     }
 
     /** Dateiname für den Download, z. B. „lager-1.2.saft-app.json“. */

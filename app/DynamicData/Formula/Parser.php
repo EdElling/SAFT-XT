@@ -17,7 +17,8 @@ namespace App\DynamicData\Formula;
  *           '@' Name ['.' Name]
  * Variablen eines Prozesses (`@rechnung`, `@rechnung.betrag`, B-142 P1a.2) werden zu ['var' => …, 'var_field' => …];
  * ein Feld eines Parameters „Datensatz“ (`param(schueler).rechnung_an`, B-234) zu ['call' => 'param', 'args' => …,
- * 'param_path' => ['rechnung_an']]; einen Punkt nach einer anderen Funktion gibt es nicht.
+ * 'param_path' => ['rechnung_an']], ein Feld des eigenen Datensatzes (`me('mitarbeitende').region`, B-020 Z4) zu
+ * ['call' => 'me', 'args' => …, 'me_path' => ['region']]; einen Punkt nach einer anderen Funktion gibt es nicht.
  * erlaubt sind sie nur dort, wo ein Prozess sie vorher durch feste Werte ersetzt (App\Processes\ProcessScope).
  * Werte in Funktionen trennt ein Komma; ein Semikolon gilt ebenso (wie in den Formeln der Auswertungen).
  */
@@ -250,11 +251,12 @@ final class Parser
             }
 
             // Feld eines Parameters „Datensatz“ (B-234); einlösen kann es nur ein Lauf (App\Processes\ProcessScope).
-            if ($token['value'] !== 'param') {
-                throw FormulaException::at($this->peek()['pos'], __('tables.formula.errors.call_field', ['function' => $token['value']]));
-            }
-
-            return [...$call, 'param_path' => $this->fields()];
+            // Feld des eigenen Datensatzes me('tabelle').feld (B-020 Z4); erlaubt nur im Zeilenrecht (RowFilterAnalyzer).
+            return match ($token['value']) {
+                'param' => [...$call, 'param_path' => $this->fields()],
+                'me' => [...$call, 'me_path' => $this->fields()],
+                default => throw FormulaException::at($this->peek()['pos'], __('tables.formula.errors.call_field', ['function' => $token['value']])),
+            };
         }
 
         // Pfade über mehrere Ebenen (kurs.lehrperson.benutzer, B-020 Z2a); wo sie erlaubt sind, entscheidet der Kontext.

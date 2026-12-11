@@ -172,6 +172,7 @@ return [
             'unknown_menu' => 'Menu entry “:menu” is not part of the app.',
             'row_access_table' => 'Role restriction: table “:table” is not part of the app.',
             'row_access_field' => 'Role restriction for “:table”: field “:field” is not part of the app.',
+            'row_access_role' => 'Role restriction for “:table”: role “:role” is not part of the app.',
             'row_access_tree' => 'Role restriction for “:table”: not a valid tree.',
         ],
     ],

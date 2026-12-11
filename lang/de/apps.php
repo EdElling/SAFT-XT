@@ -172,6 +172,7 @@ return [
             'unknown_menu' => 'Menüeintrag „:menu“ ist nicht Teil der App.',
             'row_access_table' => 'Einschränkung der Rolle: Tabelle „:table“ ist nicht Teil der App.',
             'row_access_field' => 'Einschränkung der Rolle für „:table“: Feld „:field“ ist nicht Teil der App.',
+            'row_access_role' => 'Einschränkung der Rolle für „:table“: Rolle „:role“ ist nicht Teil der App.',
             'row_access_tree' => 'Einschränkung der Rolle für „:table“: kein gültiger Baum.',
         ],
     ],

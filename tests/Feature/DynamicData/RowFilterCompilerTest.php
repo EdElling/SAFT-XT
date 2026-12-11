@@ -262,7 +262,7 @@ class RowFilterCompilerTest extends DynamicDataTestCase
             'Zahl als Bedingung' => ['stufe', 'condition_expected', []],
             'Summe' => ['sum(lektionen.kurs) > 1', 'value_expected', []],
             'Textfunktion' => ["contains(titel, 'a')", 'unknown_function', ['function' => 'contains']],
-            'reserviert' => ["me('lehrpersonen')", 'reserved', ['function' => 'me']],
+            'reserviert' => ['within(lehrperson)', 'reserved', ['function' => 'within']],
             'user() allein' => ['user()', 'user_position', []],
             'exists ohne Verknüpfung bei mehreren' => ['exists(anmeldungen, teilnehmer = user())', 'via_needed', ['table' => 'anmeldungen', 'parent' => 'kurse', 'relations' => 'kurs, warteliste']],
             'exists auf keine Kind-Tabelle' => ['exists(lehrpersonen, isblank(name))', 'unknown_child', ['table' => 'lehrpersonen', 'parent' => 'kurse']],

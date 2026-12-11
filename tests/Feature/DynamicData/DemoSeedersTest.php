@@ -11,6 +11,8 @@ use App\DynamicData\DataMenu;
 use App\DynamicData\Numbering\NumberCondition;
 use App\DynamicData\Numbering\NumberSequences;
 use App\DynamicData\RowAccess\RowAccess;
+use App\DynamicData\RowAccess\RowFilterAnalyzer;
+use App\DynamicData\RowAccess\RowFilterTree;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Write\RecordWriter;
 use App\DynamicData\Write\WriteOptions;
@@ -27,6 +29,7 @@ use App\Models\ProcessInstance;
 use App\Models\RecordFile;
 use App\Models\Report;
 use App\Models\Role;
+use App\Models\RowRestriction;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Processes\ProcessService;
@@ -538,6 +541,18 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->assertSame([(int) $teacher->id], $visible('musikschule_lehrpersonen'));
         $this->assertCount(8, $visible('musikschule_faecher'), 'Stammdaten ohne Einschränkung.');
         $this->assertFalse($moretti->can('data.musikschule_rechnungen.view'));
+
+        // Prüfstein Personen-Tabellen (B-020 Z4): der eigene Datensatz in „Lehrpersonen“ statt des Pfads zum Benutzer –
+        // dieselben Kurse, und über master(kurs) dieselben Lektionen.
+        $kurse = CustomTable::query()->where('name', 'musikschule_kurse')->sole();
+        $restriction = RowRestriction::query()->where('custom_table_id', $kurse->id)->whereHas('role', static fn ($q) => $q->where('name', MusikschuleDemoSeeder::TEACHER_ROLE))->sole();
+        $this->assertSame('lehrperson.benutzer = user()', RowFilterTree::print((array) $restriction->view_filter));
+        $restriction->update(['view_filter' => app(RowFilterAnalyzer::class)->compile("lehrperson = me('musikschule_lehrpersonen')", $kurse->load('fields'))]);
+        app(RowAccess::class)->flush();
+        $this->assertSame($courses, $visible('musikschule_kurse'));
+        $this->assertSame($lessons, $visible('musikschule_lektionen'));
+        $restriction->update(['view_filter' => app(RowFilterAnalyzer::class)->compile('lehrperson.benutzer = user()', $kurse)]);
+        app(RowAccess::class)->flush();
 
         // Präsenz nur in eigenen Lektionen erfassen.
         $praesenzen = CustomTable::query()->where('name', 'musikschule_praesenzen')->sole();

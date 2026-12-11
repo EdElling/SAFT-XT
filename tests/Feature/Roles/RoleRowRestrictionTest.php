@@ -8,6 +8,7 @@ use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataPermissions;
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\DynamicData\RowAccess\RowFilterSummary;
+use App\DynamicData\RowAccess\RowFilterTree;
 use App\DynamicData\RowAccess\RowRestrictionProbe;
 use App\DynamicData\Write\RecordWriter;
 use App\Filament\Resources\Roles\Pages\CreateRole;
@@ -294,6 +295,48 @@ class RoleRowRestrictionTest extends DynamicDataTestCase
             ->assertSchemaStateSet(['row_access.bestellungen' => 'master(kunde_id)'])
             ->mountAction($editor('kunden'))
             ->assertMountedActionModalSeeHtml('data-formula-block="exists(bestellungen, "');
+    }
+
+    public function test_person_tables_and_roles_are_offered_counted_and_summarised(): void
+    {
+        $this->service()->createTable(['app_id' => $this->saftApp->id, 'name' => 'mitarbeitende', 'label' => 'Mitarbeitende'], [
+            ['name' => 'name', 'label' => 'Name', 'type' => 'string'],
+            ['name' => 'benutzer', 'label' => 'Benutzer', 'type' => 'user'],
+            ['name' => 'region', 'label' => 'Region', 'type' => 'select', 'options' => ['options' => [['value' => 'ost'], ['value' => 'west']]]],
+        ]);
+        $this->service()->addField($this->kunden, ['name' => 'betreuung', 'label' => 'Betreuung', 'type' => 'relation', 'options' => ['table' => 'mitarbeitende', 'display_field' => 'name']]);
+        $anna = User::factory()->create(['name' => 'Anna Muster'])->assignRole($this->role);
+        $writer = app(RecordWriter::class);
+        $writer->create(app(CustomTableLookup::class)->byName('mitarbeitende'), ['name' => 'Anna', 'benutzer' => $anna->id, 'region' => 'west']);
+        $writer->create($this->kunden, ['firma' => 'Ost AG', 'region' => 'ost']);
+        $writer->create($this->kunden, ['firma' => 'West AG', 'region' => 'west']);
+        $editor = static fn (string $table): TestAction => TestAction::make('formulaEditor')
+            ->schemaComponent("row-rights.row-access.row-access-{$table}.row_access.{$table}", schema: 'form');
+
+        Livewire::test(EditRole::class, ['record' => $this->role->getRouteKey()])
+            ->mountAction($editor('kunden'))
+            ->assertMountedActionModalSee('Eigener Datensatz')
+            ->assertMountedActionModalSeeHtml('data-formula-block="me(&#039;mitarbeitende&#039;).region"')
+            ->assertMountedActionModalSeeHtml('data-formula-block="me(&#039;mitarbeitende&#039;)"')
+            ->assertMountedActionModalSeeHtml('data-formula-block="has_role(&#039;vertrieb&#039;)"')
+            ->assertMountedActionModalDontSeeHtml('data-formula-block="me(&#039;mitarbeitende&#039;).benutzer"')
+            ->fillForm(['formula' => "region = me('mitarbeitende').region or has_role('vertrieb')"])
+            ->assertMountedActionModalSeeHtml('data-formula-check="ok"');
+
+        // Bestellungen haben keine Verknüpfung auf Mitarbeitende: kein Baustein für den Datensatz selbst.
+        Livewire::test(EditRole::class, ['record' => $this->role->getRouteKey()])
+            ->mountAction($editor('bestellungen'))
+            ->assertMountedActionModalSeeHtml('data-formula-block="me(&#039;mitarbeitende&#039;).region"')
+            ->assertMountedActionModalDontSeeHtml('data-formula-block="me(&#039;mitarbeitende&#039;)"');
+
+        Livewire::test(EditRole::class, ['record' => $this->role->getRouteKey()])
+            ->fillForm(['row_access.kunden' => "region = me('mitarbeitende').region", 'row_access_probe.kunden' => $anna->id])
+            ->assertSee('Nur Kunden, bei denen „Region“ gleich „Region“ des eigenen Datensatzes in „Mitarbeitende“ ist.')
+            ->assertSee('Für Anna Muster wären 1 von 2 Datensätzen in „Kunden“ sichtbar.')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame("region = me('mitarbeitende').region", RowFilterTree::print((array) $this->restriction('kunden')?->view_filter));
     }
 
     public function test_copying_a_role_takes_the_restrictions_of_the_target_app_along(): void
