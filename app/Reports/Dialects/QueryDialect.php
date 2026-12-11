@@ -16,6 +16,12 @@ use Illuminate\Database\QueryException;
  */
 interface QueryDialect
 {
+    /** Trennt die Werte einer Liste aus Kind-Datensätzen (B-239) im Ergebnis der Datenbank: Steuerzeichen, nie in Daten getippt. */
+    public const string LIST_SEPARATOR = "\x1F";
+
+    /** Trennt die Anzeigefelder eines Verknüpfungsfelds innerhalb eines Listenwerts (B-239). */
+    public const string PART_SEPARATOR = "\x1E";
+
     /**
      * Datum als sortierbarer Text der Stufe: day JJJJ-MM-TT, week JJJJ-MM-TT (Montag),
      * month JJJJ-MM, quarter JJJJ-Qn, year JJJJ.
@@ -69,6 +75,24 @@ interface QueryDialect
      * @param  'asc'|'desc'  $dir
      */
     public function orderByEmptyLast(Builder $query, string $column, string $dir): void;
+
+    /**
+     * Werte der Kind-Datensätze als ein Text (B-239, Nr. 74): $value als Text, getrennt durch LIST_SEPARATOR, sortiert nach
+     * $order; leere Werte (NULL, '') fallen weg, ohne Werte NULL. Wiederholungen entfernt erst PHP (DISTINCT verlangte in
+     * PostgreSQL dieselbe Sortierung wie den Wert, Zahlen sortierten dann als Text).
+     *
+     * @param  string  $value  bereits maskierter Ausdruck
+     * @param  string  $order  bereits maskierter Ausdruck
+     */
+    public function listAggregate(string $value, string $order): Expression;
+
+    /**
+     * Anzeigefelder eines Verknüpfungsfelds als ein Text, getrennt durch PART_SEPARATOR, leere Felder als '' (die Stelle
+     * bleibt erhalten); zusammengesetzt wird in PHP (RelationDisplay::compose).
+     *
+     * @param  list<string>  $columns  bereits maskierte Spalten
+     */
+    public function listParts(array $columns): string;
 
     /** Enthält bzw. beginnt mit, ohne Unterscheidung von Groß- und Kleinschreibung. */
     public function whereLike(Builder $query, string $column, string $pattern): void;

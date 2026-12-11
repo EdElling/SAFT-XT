@@ -807,6 +807,13 @@ public function formulaFunctions(): array
 - **Sorting (B-242, ARCHITECTURE no. 73):** empty values come last, both ascending and descending. Reports and lists
   sort via `QueryDialect::orderByEmptyLast($query, $column, $direction)` (PostgreSQL `NULLS LAST`, MySQL/MariaDB
   `column IS NULL` first); the column may be an output alias. New places that sort use the same method.
+- **Values of child records (B-239, ARCHITECTURE no. 74):** a field with `child` (the child table's relation field
+  pointing to the base table, `path` then starts at the child table) becomes one correlated subquery per column in
+  `ReportQuery`, with the recycle bin and `RowFilter::apply()` of the child table. A new query dialect provides
+  `QueryDialect::listAggregate($value, $order)` (values as text, separated by `LIST_SEPARATOR` U+001F, empty ones
+  dropped; PostgreSQL `string_agg`, MySQL/MariaDB `GROUP_CONCAT` with a raised `group_concat_max_len`) and `listParts()`
+  for the display fields of a relation field (`PART_SEPARATOR` U+001E). `ReportResult` splits, formats, removes
+  repetitions and caps at `reports.list_values`. In the editor the reference reads `~<child>/<path>:<field>`.
 - **Rounding up and down (B-168):** `roundup`/`rounddown` calculate in PHP with `bcround` (`AwayFromZero`/
   `TowardsZero`). `ReportExpression` translates them without division via `QueryDialect::truncate()` (PostgreSQL
   `TRUNC`, MySQL/MariaDB `TRUNCATE`): first truncate to `Evaluator::SCALE` (12) places like PHP, then to the digits;
@@ -1038,7 +1045,8 @@ tools; the database remains authoritative, the definition is generated anew with
 `created_at`, `updated_at`, `created_by` or `updated_by`; the table follows from `path`. In the stored definition
 (`reports.definition`) `field` is then `0`. Filters on a person know `eq`, `neq`, `in` (user ids), `is_me` (the
 person running the report), `is_empty` and `not_empty`; the export omits `eq`, `neq` and `in` because user ids are
-valid in one installation only.
+valid in one installation only. A field from child records (B-239) also carries `child` = `table.field` of the child
+table's relation field; `path` then starts at the child table.
 
 Every object carries its **stable key** (`key`, UUID), which does not change on renaming. References are given as names
 (“bestellungen.kunde_id”, menu path) so that the file stays readable. Not included are records, credentials, the letterhead,

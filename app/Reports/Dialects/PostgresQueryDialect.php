@@ -30,6 +30,16 @@ final class PostgresQueryDialect implements QueryDialect
         $query->orderByRaw($query->getGrammar()->wrap($column).($dir === 'desc' ? ' desc' : ' asc').' nulls last');
     }
 
+    public function listAggregate(string $value, string $order): Expression
+    {
+        return DB::raw("string_agg(NULLIF(CAST({$value} AS text), ''), '".self::LIST_SEPARATOR."' ORDER BY {$order})");
+    }
+
+    public function listParts(array $columns): string
+    {
+        return '('.implode(" || '".self::PART_SEPARATOR."' || ", array_map(static fn (string $c): string => "COALESCE(CAST({$c} AS text), '')", $columns)).')';
+    }
+
     public function whereLike(Builder $query, string $column, string $pattern): void
     {
         $query->where($column, 'ilike', $pattern);

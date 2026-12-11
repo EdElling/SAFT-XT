@@ -9,6 +9,7 @@ use App\DynamicData\RelationDisplay;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\UserNames;
 use App\ExternalData\TableConnectorService;
+use App\Reports\Dialects\QueryDialect;
 
 /**
  * Ergebnis einer Auswertung: Spalten und Zeilen mit einheitlichen PHP-Werten (Zahlen als
@@ -50,6 +51,13 @@ final readonly class ReportResult
             $row = [];
 
             foreach ($columns as $column) {
+                // Werte der Kind-Datensätze (B-239): ein Text, schon formatiert.
+                if ($column->aggregate === null && $column->field?->isChildList()) {
+                    $row[$column->key] = self::listText($record[$column->key] ?? null, $column->field);
+
+                    continue;
+                }
+
                 $row[$column->key] = self::normalize($record[$column->key] ?? null, $column);
 
                 // Verknüpfungsfeld: Name aus den Anzeigefeldern; der Wert bleibt der Schlüssel (Gruppen, Kreuztabelle).
@@ -263,6 +271,49 @@ final readonly class ReportResult
     public static function expressionLabel(ResolvedReport $report, ?string $label, array $expr): string
     {
         return $label ?? ReportExpression::text($expr, fn (string $key): string => $report->field($key)->label);
+    }
+
+    /**
+     * Werte der Kind-Datensätze (B-239, Nr. 74) als Text einer Zelle: jeder Wert wie in einer Spalte formatiert, ohne
+     * Wiederholung, in der Reihenfolge der Datenbank (aufsteigend), höchstens reports.list_values Werte, dann „… (+n)“.
+     */
+    private static function listText(mixed $raw, ResolvedField $field): ?string
+    {
+        if (! is_scalar($raw) || (string) $raw === '') {
+            return null;
+        }
+
+        $single = new ReportColumn($field->key, $field->label, ReportColumn::FIELD, $field->withoutChild());
+        $formatter = app(ValueFormatter::class);
+        $values = [];
+
+        foreach (explode(QueryDialect::LIST_SEPARATOR, (string) $raw) as $value) {
+            $text = match (true) {
+                $value === '' => null,
+                $field->display !== null => RelationDisplay::compose(
+                    array_map(static fn (string $part): ?string => $part === '' ? null : $part, explode(QueryDialect::PART_SEPARATOR, $value)),
+                    $field->display['separator'],
+                ),
+                $field->isPerson() => is_numeric($value) ? (string) app(UserNames::class)->name((int) $value) : $value,
+                // CAST eines Ja/Nein-Werts: PostgreSQL „true“/„false“, MySQL „1“/„0“.
+                $field->type() === FieldType::Boolean => $formatter->format(in_array(strtolower($value), ['1', 't', 'true'], true), $single),
+                default => $formatter->format(self::normalize($value, $single), $single),
+            };
+
+            if ($text !== null && $text !== '') {
+                $values[$text] = true;
+            }
+        }
+
+        if ($values === []) {
+            return null;
+        }
+
+        $max = max(1, (int) config('reports.list_values', 20));
+        $shown = array_slice(array_keys($values), 0, $max);
+        $more = count($values) - count($shown);
+
+        return implode(', ', array_map('strval', $shown)).($more > 0 ? ' '.__('reports.list_more', ['count' => $more]) : '');
     }
 
     private static function normalize(mixed $value, ReportColumn $column): mixed

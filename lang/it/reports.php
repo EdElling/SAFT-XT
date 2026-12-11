@@ -5,6 +5,7 @@ declare(strict_types=1);
 return [
     'measure_label' => ':agg di :field',
     'week' => 'S:week/:year',
+    'list_more' => '… (+:count)',
     'aggregates' => [
         'count' => 'Numero',
         'count_distinct' => 'Numero distinti',
@@ -73,6 +74,11 @@ return [
         'no_snapshot' => '«:label» è una tabella collegata senza istantanea dei dati. Crearne una nel connettore tabelle sotto «Istantanee».',
         'composite_key' => 'Il collegamento «:label» punta a «:table», che ha una chiave composta; non può essere usato nei report.',
         'not_in_snapshot' => 'Il campo «:label» non è ancora incluso nell\'istantanea attuale di «:table». Aggiornare l\'istantanea.',
+        'missing_child' => 'I record figli di «:label» non esistono più: il collegamento a «:table» manca o è disattivato.',
+        'child_table' => 'I valori di «:table» non possono essere mostrati come elenco: solo da tabelle attive della stessa app, non da tabelle collegate.',
+        'child_not_list' => '«:label» proviene da record figli e funziona solo in un elenco, non in gruppi, colonne o valori.',
+        'child_filter' => 'Non è possibile filtrare per «:label» (valori di record figli).',
+        'too_many_child_lists' => 'Al massimo :max colonne con valori di record figli.',
         'missing_relation' => 'Il collegamento «:label» in «:table» non esiste più o è disattivato.',
         'missing_link' => 'Il collegamento tra tabelle «:label» da «:table» non esiste più, oppure il campo o la tabella sono disattivati.',
         'missing_field' => 'Il campo «:label» in «:table» non esiste più o è disattivato.',
@@ -163,6 +169,10 @@ return [
         'refresh_snapshots' => 'Crea nuova istantanea',
         'use_existing' => 'Usa quella esistente',
         'search_field' => 'Cerca campo …',
+        'child_group' => 'Elenco da :table (tramite «:via»)',
+        'child_help' => 'Valori dei record figli, come elenco in una cella – solo come colonna di un elenco.',
+        'child_lists' => 'Elenchi da record figli',
+        'child_only_list' => 'I valori dei record figli funzionano solo come colonna di un elenco (senza valori e colonne).',
         'add_to' => 'Aggiungi «:field» a …',
         'zones' => [
             'rows' => 'Colonne dell’elenco',
@@ -249,6 +259,7 @@ return [
         'truncated' => 'Vengono mostrate solo le prime :count righe. Imposta dei filtri o aumenta il limite.',
     ],
     'describe' => [
+        'child_list' => ':label (elenco)',
         'list' => 'Elenco: :fields',
         'records' => 'Numero di record',
         'per' => ':measures per :groups',

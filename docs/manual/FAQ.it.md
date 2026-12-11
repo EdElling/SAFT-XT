@@ -37,6 +37,7 @@
    - [Quando e da chi è stato creato un record?](#quando-e-da-chi-è-stato-creato-un-record)
    - [Come annullo una singola modifica?](#come-annullo-una-singola-modifica)
    - [Nella cronologia di un report mancano dei record.](#nella-cronologia-di-un-report-mancano-dei-record)
+   - [Come mostro i valori di una tabella figlia in una colonna per record?](#come-mostro-i-valori-di-una-tabella-figlia-in-una-colonna-per-record)
 - [Campi e file](#campi-e-file)
    - [Non riesco a cambiare il tipo di una colonna.](#non-riesco-a-cambiare-il-tipo-di-una-colonna)
    - [Un file non si riesce a caricare.](#un-file-non-si-riesce-a-caricare)
@@ -268,6 +269,16 @@ inizio, una barra aperta arriva fino a oggi. Se un record manca del tutto, contr
 (ad es. «Inizio non è vuoto») e i vostri diritti sulle righe. Se una barra è fuori dal periodo perché avete scelto un
 inizio successivo con **Dal**, **Intero periodo** lo ripristina. Il riquadro della dashboard mostra solo le prime dieci
 righe e il numero senza date; **Mostra tutto** mostra il resto. Vedere [Manuale utente 4.9](USER_GUIDE.it.md#49-report).
+
+### Come mostro i valori di una tabella figlia in una colonna per record?
+
+Scelga la tabella superiore come tabella di base (p. es. Iniziative) e lasci vuoti valori e colonne, così che sia un
+elenco. Sotto l’elenco dei campi apra la tabella figlia in **Elenchi da record figli** (p. es. «Elenco da UO delle
+iniziative (tramite «Iniziativa»)») e trascini il campo desiderato nelle colonne dell’elenco, p. es. «UO delle iniziative
+› Unità organizzativa › Sigla». La cella mostra allora «FIN, BAU». Se la sezione manca, nessuna tabella della stessa app
+ha un campo di collegamento verso la tabella di base, oppure non ha il diritto di leggerla. Filtrare o raggruppare per
+questi valori non è possibile; per farlo scelga la tabella figlia come tabella di base. Vedere [Manuale utente
+4.9](USER_GUIDE.it.md#49-report).
 
 ## Campi e file
 

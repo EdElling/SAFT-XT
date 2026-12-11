@@ -16,11 +16,17 @@ use App\Reports\ReportExpression;
  *
  * Berechnete Werte und Listenspalten kommen als Formeltext mit Referenzen in eckigen Klammern, z. B. "[:31] * [12:40]";
  * SAFT setzt ihn in den Formelbaum um und prüft ihn wie eine Eingabe im Editor.
+ *
+ * Höchstens MAX_UNIONS Eigenschaften dürfen null bzw. mehrere Typen erlauben (Grenze des Anbieters für strukturierte
+ * Ausgabe); wo es geht, steht ein leerer Text für „nicht gesetzt“.
  */
 final class ProposalSchema
 {
     /** Filter-Referenz auf eine berechnete Listenspalte: "#n" = n-te Zeile (ab 1). */
     public const string CALCULATED_REF = '/^#([1-9]\d{0,2})$/';
+
+    /** Grenze des Anbieters: Eigenschaften mit anyOf bzw. mehreren Typen in einem Schema. */
+    public const int MAX_UNIONS = 16;
 
     /** @return array<string, mixed> */
     public static function schema(): array
@@ -70,14 +76,15 @@ final class ProposalSchema
             ])],
             'limit' => $nullable(['type' => 'integer']),
             'visual' => ['type' => 'string', 'enum' => ReportDefinition::VISUALS],
-            // Zeitstrahl (B-244): Feldreferenzen für Beginn, Ende, Marke und Farbe, Raster; sonst null.
-            'gantt' => $nullable($object([
+            // Zeitstrahl (B-244): Feldreferenzen für Beginn, Ende, Marke und Farbe, Raster; leere Texte, wenn nicht gesetzt
+            // (kein null: sonst mehr als MAX_UNIONS Eigenschaften mit Unions, der Anbieter lehnt das Schema ab).
+            'gantt' => $object([
                 'start' => ['type' => 'string'],
                 'end' => ['type' => 'string'],
-                'marker' => $nullable(['type' => 'string']),
-                'color' => $nullable(['type' => 'string']),
+                'marker' => ['type' => 'string'],
+                'color' => ['type' => 'string'],
                 'scale' => ['type' => 'string', 'enum' => ReportDefinition::GANTT_SCALES],
-            ])),
+            ]),
         ]);
     }
 
@@ -141,7 +148,7 @@ final class ProposalSchema
             ], $sort)),
             'limit' => is_numeric($proposal['limit'] ?? null) && (int) $proposal['limit'] > 0 ? (int) $proposal['limit'] : null,
             'visual' => in_array($proposal['visual'] ?? null, ReportDefinition::VISUALS, true) ? $proposal['visual'] : 'table',
-            'gantt' => is_array($proposal['gantt'] ?? null) ? DesignerState::ganttState([
+            'gantt' => is_array($proposal['gantt'] ?? null) && array_filter([$text($proposal['gantt']['start'] ?? null), $text($proposal['gantt']['end'] ?? null)]) !== [] ? DesignerState::ganttState([
                 'start' => $text($proposal['gantt']['start'] ?? null),
                 'end' => $text($proposal['gantt']['end'] ?? null),
                 'marker' => $text($proposal['gantt']['marker'] ?? null),

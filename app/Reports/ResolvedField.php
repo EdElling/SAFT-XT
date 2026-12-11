@@ -15,6 +15,8 @@ final readonly class ResolvedField
     /**
      * @param  list<CustomField>  $path  Verknüpfungsfelder ab der Grundtabelle
      * @param  array{alias: string, columns: list<string>, separator: string}|null  $display
+     * @param  ResolvedChild|null  $child  Werte der Kind-Datensätze als Liste (B-239); $path, $alias und $display gelten dann in
+     *                                     der Unterabfrage ab der Kind-Tabelle
      */
     public function __construct(
         public string $key,
@@ -25,6 +27,7 @@ final readonly class ResolvedField
         public ?string $bucket,
         public string $label,
         public ?array $display = null,
+        public ?ResolvedChild $child = null,
     ) {}
 
     /**
@@ -35,7 +38,25 @@ final readonly class ResolvedField
      */
     public function withDisplay(array $display): self
     {
-        return new self($this->key, $this->field, $this->table, $this->path, $this->alias, $this->bucket, $this->label, $display);
+        return new self($this->key, $this->field, $this->table, $this->path, $this->alias, $this->bucket, $this->label, $display, $this->child);
+    }
+
+    /** Dasselbe Feld aus den Kind-Datensätzen (B-239). */
+    public function withChild(ResolvedChild $child): self
+    {
+        return new self($this->key, $this->field, $this->table, $this->path, $this->alias, $this->bucket, $this->label, $this->display, $child);
+    }
+
+    /** Ein einzelner Wert aus der Liste (zum Formatieren, B-239). */
+    public function withoutChild(): self
+    {
+        return new self($this->key, $this->field, $this->table, $this->path, $this->alias, $this->bucket, $this->label, $this->display);
+    }
+
+    /** Werte der Kind-Datensätze als Liste in einer Zelle (B-239). */
+    public function isChildList(): bool
+    {
+        return $this->child !== null;
     }
 
     /** @return list<string> Aliase der Anzeigespalten in der Abfrage */

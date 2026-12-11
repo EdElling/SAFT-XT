@@ -823,6 +823,13 @@ public function formulaFunctions(): array
 - **Sortieren (B-242, ARCHITECTURE Nr. 73):** Leere Werte stehen auf- wie absteigend am Ende. Auswertungen und Listen
   sortieren über `QueryDialect::orderByEmptyLast($query, $spalte, $richtung)` (PostgreSQL `NULLS LAST`, MySQL/MariaDB
   `spalte IS NULL` davor); die Spalte darf ein Alias der Ausgabe sein. Neue Sortierstellen nutzen dieselbe Methode.
+- **Werte der Kind-Datensätze (B-239, ARCHITECTURE Nr. 74):** Ein Feld mit `child` (Verknüpfungsfeld der Kind-Tabelle
+  auf die Grundtabelle, `path` dann ab der Kind-Tabelle) wird je Spalte eine korrelierte Unterabfrage in `ReportQuery`
+  mit Papierkorb und `RowFilter::apply()` der Kind-Tabelle. Ein neuer Abfrage-Dialekt liefert
+  `QueryDialect::listAggregate($wert, $ordnung)` (Werte als Text, getrennt durch `LIST_SEPARATOR` U+001F, leere weg,
+  PostgreSQL `string_agg`, MySQL/MariaDB `GROUP_CONCAT` mit erhöhtem `group_concat_max_len`) und `listParts()` für die
+  Anzeigefelder eines Verknüpfungsfelds (`PART_SEPARATOR` U+001E). Getrennt, formatiert, ohne Wiederholung und auf
+  `reports.list_values` gekappt wird in `ReportResult`. Im Editor heisst die Referenz `~<child>/<pfad>:<feld>`.
 - **Auf- und Abrunden (B-168):** `roundup`/`rounddown` rechnen in PHP mit `bcround` (`AwayFromZero`/`TowardsZero`).
   `ReportExpression` übersetzt sie ohne Division über `QueryDialect::truncate()` (PostgreSQL `TRUNC`, MySQL/MariaDB
   `TRUNCATE`): erst auf `Evaluator::SCALE` (12) Stellen abschneiden wie PHP, dann auf die Stellen, beim Aufrunden eine
@@ -1058,7 +1065,8 @@ erzeugt (`App\Apps\Definition\AppDefinition`).
 `system` nennt `created_at`, `updated_at`, `created_by` oder `updated_by`; die Tabelle ergibt sich aus `path`. In der
 gespeicherten Definition (`reports.definition`) ist `field` dann `0`. Filter auf eine Person kennen `eq`, `neq`, `in`
 (Benutzer-IDs), `is_me` (die ausführende Person), `is_empty` und `not_empty`; `eq`, `neq` und `in` lässt der Export
-weg, weil Benutzer-IDs nur in einer Installation gelten.
+weg, weil Benutzer-IDs nur in einer Installation gelten. Ein Feld aus Kind-Datensätzen (B-239) trägt zusätzlich
+`child` = `tabelle.feld` des Verknüpfungsfelds der Kind-Tabelle, `path` beginnt dann bei der Kind-Tabelle.
 
 Jedes Objekt trägt seinen **stabilen Schlüssel** (`key`, UUID), der sich beim Umbenennen nicht ändert. Verweise stehen
 als Namen („bestellungen.kunde_id“, Menüpfad), damit die Datei lesbar bleibt. Nicht enthalten sind Datensätze,

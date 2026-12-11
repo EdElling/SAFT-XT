@@ -29,6 +29,10 @@ use Illuminate\Support\Collection;
  * Ein Feld wird als Text referenziert: "57/63:31" = Pfad über die Verknüpfungsfelder 57 und 63
  * zum Feld 31; ":31" = Feld der Grundtabelle. Systemspalten (angelegt/geändert am und von, B-183) stehen mit ihrem
  * Namen statt einer Nummer: ":created_at", "57:updated_by" – nur an Designer-Tabellen der eigenen App.
+ *
+ * Werte der Kind-Datensätze (B-239, Nr. 74): "~57/63:31" = rückwärts über das Verknüpfungsfeld 57 einer Kind-Tabelle, die
+ * auf die Grundtabelle zeigt, dann vorwärts über 63 zum Feld 31 – nur Designer-Tabellen der eigenen App mit Leserecht,
+ * nur als Spalte einer Liste.
  */
 final class FieldCatalog
 {
@@ -211,7 +215,7 @@ final class FieldCatalog
     }
 
     /**
-     * @return list<array{ref: string, path: list<int>, field: CustomField, group: string, label: string}>
+     * @return list<array{ref: string, path: list<int>, field: CustomField, group: string, label: string, child: int|null}>
      */
     public function entries(?int $base, ?User $user): array
     {
@@ -223,8 +227,12 @@ final class FieldCatalog
 
         $entries = [];
         $appId = $table->app_id;
-        $walk = function (CustomTable $table, array $path, array $labels) use (&$walk, &$entries, $user, $appId): void {
-            $group = $labels === [] ? (string) $table->label : implode(' › ', $labels);
+        // $child: Verknüpfungsfeld der Kind-Tabelle (B-239), $heading: Überschrift ihrer Gruppe; Pfade dann ab der Kind-Tabelle.
+        $walk = function (CustomTable $table, array $path, array $labels, ?int $child = null, ?string $heading = null) use (&$walk, &$entries, $user, $appId): void {
+            $group = $child === null
+                ? ($labels === [] ? (string) $table->label : implode(' › ', $labels))
+                : implode(' › ', [$heading, ...array_slice($labels, 1)]);
+            $depth = $child === null ? DefinitionResolver::MAX_DEPTH : DefinitionResolver::MAX_DEPTH - 1;
             $interface = AppInterfaces::foreign($table, $appId);
 
             foreach ($table->fields as $field) {
@@ -234,18 +242,19 @@ final class FieldCatalog
                 }
 
                 $entries[] = [
-                    'ref' => self::ref($path, $field->id),
+                    'ref' => self::ref($path, $field->id, $child),
                     'path' => $path,
                     'field' => $field,
                     'group' => $group,
-                    'label' => $labels === [] ? (string) $field->label : $group.' › '.$field->label,
+                    'label' => $labels === [] ? (string) $field->label : implode(' › ', [...$labels, (string) $field->label]),
+                    'child' => $child,
                 ];
 
-                if (! $interface && $field->type === FieldType::Relation && count($path) < DefinitionResolver::MAX_DEPTH) {
+                if (! $interface && $field->type === FieldType::Relation && count($path) < $depth) {
                     $target = $this->tables()->firstWhere('name', (string) ($field->optionsArray()['table'] ?? ''));
 
                     if ($target !== null && $this->reachable($target, $user, $appId)) {
-                        $walk($target, [...$path, $field->id], [...$labels, (string) $field->label]);
+                        $walk($target, [...$path, $field->id], [...$labels, (string) $field->label], $child, $heading);
                     }
                 }
             }
@@ -253,28 +262,61 @@ final class FieldCatalog
             // Systemspalten am Ende der Felder; nicht hinter einer Schnittstelle (dort nur freigegebene Felder).
             foreach ($interface ? [] : SystemFields::for($table) as $field) {
                 $entries[] = [
-                    'ref' => self::ref($path, $field->name),
+                    'ref' => self::ref($path, $field->name, $child),
                     'path' => $path,
                     'field' => $field,
                     'group' => $group,
-                    'label' => $labels === [] ? (string) $field->label : $group.' › '.$field->label,
+                    'label' => $labels === [] ? (string) $field->label : implode(' › ', [...$labels, (string) $field->label]),
+                    'child' => $child,
                 ];
             }
 
             // Verknüpfungen für Auswertungen ab dieser Tabelle (im Pfad als negative Nummer).
-            if (! $interface && count($path) < DefinitionResolver::MAX_DEPTH) {
+            if (! $interface && count($path) < $depth) {
                 foreach ($this->linksFrom($table) as $link) {
                     $target = $this->tables()->get($link->target_table_id);
 
                     if ($target !== null && $this->reachable($target, $user, $appId)) {
-                        $walk($target, [...$path, -$link->id], [...$labels, (string) $link->label]);
+                        $walk($target, [...$path, -$link->id], [...$labels, (string) $link->label], $child, $heading);
                     }
                 }
             }
         };
         $walk($table, [], []);
 
+        // Kind-Tabellen (B-239): Designer-Tabellen derselben App mit Leserecht, deren Verknüpfungsfeld auf die Grundtabelle zeigt.
+        foreach ($this->children($table, $user) as [$childTable, $via]) {
+            $walk($childTable, [], [(string) $childTable->label], $via->id, __('reports.ui.child_group', ['table' => $childTable->label, 'via' => $via->label]));
+        }
+
         return $entries;
+    }
+
+    /**
+     * Kind-Tabellen einer Grundtabelle, aus denen eine Liste Werte zeigen kann (B-239): aktive Designer-Tabellen derselben
+     * App mit Leserecht und ihr aktives Verknüpfungsfeld auf die Grundtabelle (je Feld ein Eintrag).
+     *
+     * @return list<array{0: CustomTable, 1: CustomField}>
+     */
+    public function children(CustomTable $base, ?User $user): array
+    {
+        $children = [];
+
+        foreach ($this->tables() as $table) {
+            if (! $table->is_active || $table->isExternal() || AppInterfaces::foreign($table, $base->app_id) || ! DataAccess::allows($user, $table, 'view')) {
+                continue;
+            }
+
+            foreach ($table->fields as $field) {
+                if ($field->is_active && $field->type === FieldType::Relation && (string) ($field->optionsArray()['table'] ?? '') === $base->name) {
+                    $children[] = [$table, $field];
+                }
+            }
+        }
+
+        usort($children, static fn (array $a, array $b): int => [mb_strtolower((string) $a[0]->label), $a[1]->sort_order] <=> [mb_strtolower((string) $b[0]->label), $b[1]->sort_order]);
+
+        return $children;
     }
 
     /** Feld zu einer Referenz (oder null, wenn sie nicht mehr wählbar ist). */
@@ -414,19 +456,31 @@ final class FieldCatalog
     /**
      * @param  list<int>  $path
      * @param  int|string  $field  Feld-ID oder Name einer Systemspalte
+     * @param  int|null  $child  Verknüpfungsfeld einer Kind-Tabelle (B-239): "~<child>/<pfad>:<feld>"
      */
-    public static function ref(array $path, int|string $field): string
+    public static function ref(array $path, int|string $field, ?int $child = null): string
     {
-        return implode('/', $path).':'.$field;
+        return ($child === null ? implode('/', $path) : '~'.implode('/', [$child, ...$path])).':'.$field;
     }
 
-    /** @return array{path: list<int>, field: int, system: string|null} system = Name einer Systemspalte (dann field 0) */
+    /**
+     * @return array{path: list<int>, field: int, system: string|null, child: int|null} system = Name einer Systemspalte (dann
+     *                                                                                  field 0); child = Verknüpfungsfeld einer Kind-Tabelle
+     */
     public static function parse(string $ref): array
     {
         [$path, $field] = array_pad(explode(':', $ref, 2), 2, '0');
         $system = in_array($field, [...SystemFields::DATES, ...SystemFields::PERSONS], true) ? $field : null;
+        $steps = $path === '' || $path === '~' ? [] : array_map('intval', explode('/', ltrim($path, '~')));
+        $child = str_starts_with($path, '~') && $steps !== [] ? array_shift($steps) : null;
 
-        return ['path' => $path === '' ? [] : array_map('intval', explode('/', $path)), 'field' => $system === null ? (int) $field : 0, 'system' => $system];
+        return ['path' => $steps, 'field' => $system === null ? (int) $field : 0, 'system' => $system, 'child' => $child];
+    }
+
+    /** Referenz auf ein Feld aus Kind-Datensätzen (B-239)? */
+    public static function isChild(?string $ref): bool
+    {
+        return is_string($ref) && str_starts_with($ref, '~');
     }
 
     /** In der Auswahl: aktiv und lesbar. */

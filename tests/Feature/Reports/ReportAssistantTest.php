@@ -151,6 +151,29 @@ class ReportAssistantTest extends DynamicDataTestCase
         $this->assertEquals(['anfrage' => 'Umsatz pro Monat für 2026 als Balken', 'ergebnis' => 'report', 'modell' => 'fake-model', 'tokens_ein' => 2000, 'tokens_aus' => 150, 'tokens_cache' => 800], $log->attribute_changes['attributes']);
     }
 
+    public function test_values_of_child_records_are_proposed_as_a_list_column(): void
+    {
+        // Kunden mit den Nummern ihrer Bestellungen in einer Zelle (B-239): Referenz „~<via>:<feld>“.
+        $child = '~'.$this->fieldIdOf('bestellungen.kunde_id').':'.$this->fieldIdOf('bestellungen.nummer');
+        $this->fake->push($this->proposal([
+            'base' => $this->table('kunden'),
+            'rows' => [['ref' => $this->ref('kunden.name'), 'bucket' => null], ['ref' => $child, 'bucket' => null]],
+            'values' => [],
+            'filters' => [],
+            'visual' => 'table',
+        ]));
+
+        Livewire::test(ReportDesigner::class)
+            ->set('assistantPrompt', 'Kunden mit ihren Bestellnummern')
+            ->call('askAssistant')
+            ->assertSet('state.rows.1.ref', $child)
+            ->assertSee('Liste: Name und Bestellungen › Nummer (Liste)')
+            ->assertSee('B-4711');
+
+        $this->assertStringContainsString('~<via>/<path>:<field id>', $this->fake->requests[0]['system'][0]['text']);
+        $this->assertCount(1, $this->fake->requests, 'ohne Korrekturrunde');
+    }
+
     public function test_only_the_data_model_of_the_person_is_sent_never_records(): void
     {
         $user = $this->userWithPermissions(['reports.view', 'reports.create', 'reports.assistant', 'data.bestellungen.view']);
@@ -547,6 +570,26 @@ class ReportAssistantTest extends DynamicDataTestCase
             }
         };
         $check(ProposalSchema::schema());
+
+        // Grenze des Anbieters: höchstens 16 Eigenschaften mit anyOf bzw. Typ-Liste, sonst 400 Bad Request.
+        $unions = 0;
+        $count = function (array $node) use (&$count, &$unions): void {
+            foreach ((array) ($node['properties'] ?? []) as $property) {
+                $unions += isset($property['anyOf']) || is_array($property['type'] ?? null) ? 1 : 0;
+                $count($property);
+            }
+
+            if (is_array($node['items'] ?? null)) {
+                $count($node['items']);
+            }
+
+            foreach ((array) ($node['anyOf'] ?? []) as $option) {
+                $count($option);
+            }
+        };
+        $count(ProposalSchema::schema());
+        $this->assertLessThanOrEqual(ProposalSchema::MAX_UNIONS, $unions);
+
         $this->assertContains('last_days', ProposalSchema::operators());
         $this->assertContains('is_true', ProposalSchema::operators());
 

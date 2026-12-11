@@ -33,6 +33,17 @@
         .saft-designer .kind { display: inline-block; min-width: 1.4rem; text-align: center; color: var(--gray-500); font-size: .75rem; }
         .saft-designer .icon-btn { border: 0; background: none; color: var(--gray-500); cursor: pointer; padding: 0 .15rem; font-size: .9rem; }
         .saft-designer .icon-btn:hover, .saft-designer .icon-btn:focus-visible { color: var(--primary-600); }
+        .saft-designer .child-divider { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--gray-500); border-top: 1px solid var(--gray-200); margin: .75rem 0 .25rem; padding-top: .5rem; }
+        .dark .saft-designer .child-divider { border-color: var(--gray-700); }
+        .saft-designer h3.child-group { text-transform: none; letter-spacing: 0; margin: .2rem 0; }
+        .saft-designer .child-toggle { width: 100%; display: flex; align-items: center; gap: .3rem; border: 0; background: none; padding: .15rem 0; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+        .saft-designer .child-toggle:hover, .saft-designer .child-toggle:focus-visible { color: var(--primary-600); }
+        .saft-designer .child-toggle .grow { flex: 1; min-width: 0; }
+        .saft-designer .child-toggle .chevron { display: inline-block; transition: transform .15s; }
+        .saft-designer .child-toggle .chevron.open { transform: rotate(90deg); }
+        .saft-designer .child-toggle .count { font-size: .7rem; color: var(--gray-400); }
+        .saft-designer .child-hint { font-size: .75rem; color: var(--gray-500); margin: 0 0 .3rem; }
+        .saft-designer ul.locked .chip { opacity: .5; }
         .saft-designer .chip.problem { border-color: var(--danger-400, #f87171); }
         .saft-designer .visuals { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .75rem; }
         .saft-designer .gantt-setup { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .5rem .75rem; margin-bottom: .75rem; padding: .6rem .75rem; border: 1px solid var(--gray-200); border-radius: .5rem; font-size: .85rem; }
@@ -234,28 +245,58 @@
                 <h3>{{ __('reports.ui.fields') }}</h3>
                 <input class="search" type="search" wire:model.live.debounce.300ms="search" placeholder="{{ __('reports.ui.search_field') }}" aria-label="{{ __('reports.ui.search_field') }}">
                 <div class="catalog">
+                    @php $childDivider = false; @endphp
                     @foreach ($catalog as $group => $entries)
-                        <h3>{{ $group }}</h3>
-                        <ul data-zone="catalog" x-data x-init="saftReportList($el, $wire)" wire:key="catalog-{{ md5($group.$this->search) }}">
+                        @php $childGroup = $entries[0]['child'] ?? false; @endphp
+                        @if ($childGroup)
+                            {{-- Werte der Kind-Datensätze (B-239): eingeklappt (bei einer Suche offen), nur als Spalte einer Liste,
+                                 in gruppierten Auswertungen gesperrt. --}}
+                            @unless ($childDivider)
+                                @php $childDivider = true; @endphp
+                                <p class="child-divider" title="{{ __('reports.ui.child_help') }}">{{ __('reports.ui.child_lists') }}</p>
+                            @endunless
+                            <div class="child-section" x-data="{ open: {{ filled(trim($this->search)) ? 'true' : 'false' }} }" wire:key="child-section-{{ md5($group.$this->search) }}">
+                                <h3 class="child-group" data-child-group>
+                                    <button type="button" class="child-toggle" x-on:click="open = ! open" x-bind:aria-expanded="open" title="{{ __('reports.ui.child_help') }}">
+                                        <span class="chevron" x-bind:class="{ 'open': open }" aria-hidden="true">▸</span>
+                                        <span class="kind" aria-hidden="true">≡</span>
+                                        <span class="grow">{{ $group }}</span>
+                                        <span class="count">{{ count($entries) }}</span>
+                                    </button>
+                                </h3>
+                                <div x-show="open" x-cloak>
+                        @else
+                            <h3>{{ $group }}</h3>
+                        @endif
+                        @if ($childGroup && $grouped)
+                            <p class="child-hint">{{ __('reports.ui.child_only_list') }}</p>
+                        @endif
+                        <ul data-zone="{{ $childGroup && $grouped ? 'catalog-locked' : 'catalog' }}" x-data x-init="{{ $childGroup && $grouped ? '' : 'saftReportList($el, $wire)' }}" wire:key="catalog-{{ md5($group.$this->search.($grouped ? 'g' : 'l')) }}" @class(['locked' => $childGroup && $grouped])>
                             @foreach ($entries as $entry)
-                                <li class="chip" data-item data-ref="{{ $entry['ref'] }}" data-field="{{ $entry['label'] }}" wire:key="field-{{ $entry['ref'] }}" style="cursor: grab">
+                                <li class="chip" data-item data-ref="{{ $entry['ref'] }}" data-field="{{ $entry['label'] }}" wire:key="field-{{ $entry['ref'] }}" style="cursor: {{ $childGroup && $grouped ? 'not-allowed' : 'grab' }}">
                                     <span class="kind" aria-hidden="true">{{ $kindIcon[$entry['kind']] ?? '' }}</span>
                                     <span class="grow" title="{{ $entry['label'] }}">{{ $entry['name'] }}</span>
+                                    @unless ($childGroup && $grouped)
                                     <x-filament::dropdown placement="bottom-end">
                                         <x-slot name="trigger">
                                             <button type="button" class="icon-btn" aria-label="{{ __('reports.ui.add_to', ['field' => $entry['label']]) }}" title="{{ __('reports.ui.add_to', ['field' => $entry['label']]) }}">＋</button>
                                         </x-slot>
                                         <x-filament::dropdown.list>
-                                            @foreach ($zones as $zone => $zoneLabel)
+                                            @foreach ($entry['child'] ? ['rows' => $zones['rows']] : $zones as $zone => $zoneLabel)
                                                 <x-filament::dropdown.list.item wire:click="add('{{ $zone }}', '{{ $entry['ref'] }}')" x-on:click="close()">
                                                     {{ $zoneLabel }}
                                                 </x-filament::dropdown.list.item>
                                             @endforeach
                                         </x-filament::dropdown.list>
                                     </x-filament::dropdown>
+                                    @endunless
                                 </li>
                             @endforeach
                         </ul>
+                        @if ($childGroup)
+                                </div>
+                            </div>
+                        @endif
                     @endforeach
                 </div>
             @endif
@@ -347,7 +388,7 @@
         <section class="pane" aria-label="{{ __('reports.ui.structure') }}">
             @foreach ($zones as $zone => $zoneLabel)
                 <h3 id="zone-{{ $zone }}">{{ $zoneLabel }}</h3>
-                <ul class="zone" data-zone="{{ $zone }}" aria-labelledby="zone-{{ $zone }}" data-empty="{{ __('reports.ui.drop_here') }}" x-data x-init="saftReportList($el, $wire)" wire:key="zone-{{ $zone }}">@foreach ($state[$zone] as $i => $item)@php($isFormula = is_array($item['expr'] ?? null))@php($isCalc = $zone === 'values' && ($item['agg'] ?? null) === \App\Reports\ReportDefinition::CALC)<li class="chip @if ((filled($item['ref'] ?? null) && ! isset($labels[$item['ref']])) || ($isFormula && $zone === 'rows' && $grouped)) problem @endif" data-item data-ref="{{ $item['ref'] ?? '' }}" wire:key="{{ $zone }}-{{ $i }}-{{ $item['ref'] ?? ($isCalc ? 'calc' : ($isFormula ? 'formula' : 'count')) }}" @if ($isFormula && $zone === 'rows' && $grouped) title="{{ __('reports.ui.formula.list_only') }}" @endif>
+                <ul class="zone" data-zone="{{ $zone }}" aria-labelledby="zone-{{ $zone }}" data-empty="{{ __('reports.ui.drop_here') }}" x-data x-init="saftReportList($el, $wire)" wire:key="zone-{{ $zone }}">@foreach ($state[$zone] as $i => $item)@php($isFormula = is_array($item['expr'] ?? null))@php($isCalc = $zone === 'values' && ($item['agg'] ?? null) === \App\Reports\ReportDefinition::CALC)@php($isChild = \App\Reports\Editor\FieldCatalog::isChild($item['ref'] ?? null))<li class="chip @if ((filled($item['ref'] ?? null) && ! isset($labels[$item['ref']])) || (($isFormula || $isChild) && $zone === 'rows' && $grouped)) problem @endif" data-item data-ref="{{ $item['ref'] ?? '' }}" wire:key="{{ $zone }}-{{ $i }}-{{ $item['ref'] ?? ($isCalc ? 'calc' : ($isFormula ? 'formula' : 'count')) }}" @if ($isFormula && $zone === 'rows' && $grouped) title="{{ __('reports.ui.formula.list_only') }}" @endif>
                         <span class="handle" data-handle aria-hidden="true">⠿</span>
                         <span class="grow" title="{{ $isCalc ? ($this->valueLabels()[$item['id'] ?? ''] ?? '') : ($isFormula ? $this->formulaText($item['expr']) : ($labels[$item['ref'] ?? ''] ?? '')) }}">
                             @if ($isCalc)
@@ -362,6 +403,7 @@
                             @elseif ($zone === 'filters')
                                 {{ ($labels[$item['ref']] ?? __('reports.ui.unknown_field')) . ' ' . __('reports.operators.' . ($item['op'] ?? 'eq')) . (in_array($item['op'] ?? '', ['between', 'in'], true) ? ' …' : (filled($item['value'] ?? null) ? ' ' . $item['value'] : '')) }}
                             @else
+                                @if ($isChild)<span aria-hidden="true" title="{{ __('reports.ui.child_help') }}">≡</span>@endif
                                 {{ $item['label'] ?? ($labels[$item['ref']] ?? __('reports.ui.unknown_field')) }}
                             @endif
                         </span>

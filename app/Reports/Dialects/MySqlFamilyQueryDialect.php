@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\DB;
 /** MySQL und MariaDB: gleiche Datumsfunktionen, unterschiedliches Zeitlimit. */
 final class MySqlFamilyQueryDialect implements QueryDialect
 {
+    /** Höchstlänge einer Liste aus Kind-Datensätzen in Byte während einer Auswertung (B-239). */
+    private const int LIST_MAX_BYTES = 1048576;
+
     public function dateBucket(string $column, string $bucket): Expression
     {
         return DB::raw(match ($bucket) {
@@ -31,6 +34,16 @@ final class MySqlFamilyQueryDialect implements QueryDialect
         // Kein NULLS LAST: MySQL und MariaDB stellen NULL aufsteigend zuerst; „ist leer“ (0/1) davor sortiert sie ans Ende.
         $wrapped = $query->getGrammar()->wrap($column);
         $query->orderByRaw($wrapped.' is null')->orderBy($column, $dir === 'desc' ? 'desc' : 'asc');
+    }
+
+    public function listAggregate(string $value, string $order): Expression
+    {
+        return DB::raw("GROUP_CONCAT(NULLIF(CAST({$value} AS CHAR), '') ORDER BY {$order} SEPARATOR '".self::LIST_SEPARATOR."')");
+    }
+
+    public function listParts(array $columns): string
+    {
+        return 'CONCAT('.implode(", '".self::PART_SEPARATOR."', ", array_map(static fn (string $c): string => "COALESCE(CAST({$c} AS CHAR), '')", $columns)).')';
     }
 
     public function whereLike(Builder $query, string $column, string $pattern): void
@@ -51,13 +64,16 @@ final class MySqlFamilyQueryDialect implements QueryDialect
     {
         $mariaDb = $connection->getDriverName() === 'mariadb';
         $variable = $mariaDb ? 'max_statement_time' : 'max_execution_time';
-        $previous = $connection->selectOne("SELECT @@SESSION.{$variable} AS v")->v ?? 0;
+        $previous = $connection->selectOne("SELECT @@SESSION.{$variable} AS v, @@SESSION.group_concat_max_len AS l");
         $connection->statement("SET SESSION {$variable} = ".($mariaDb ? max(1, $seconds) : max(1, $seconds) * 1000));
+        // Listen aus Kind-Datensätzen (B-239): GROUP_CONCAT kürzt sonst stillschweigend nach 1024 Byte.
+        $connection->statement('SET SESSION group_concat_max_len = '.self::LIST_MAX_BYTES);
 
         try {
             return $work();
         } finally {
-            $connection->statement("SET SESSION {$variable} = ".(is_numeric($previous) ? $previous : 0));
+            $connection->statement("SET SESSION {$variable} = ".(is_numeric($previous->v ?? null) ? $previous->v : 0));
+            $connection->statement('SET SESSION group_concat_max_len = '.(is_numeric($previous->l ?? null) ? (int) $previous->l : 1024));
         }
     }
 

@@ -62,16 +62,18 @@ final class ReportAssistant
 
         Direction: a path only goes from a record to the ONE record it points to (relation field or link), never from a
         record to the many records pointing to it. `children` of a table lists the tables pointing to it (`table`) and
-        the relation field there (`via`). Fields of a child table cannot be a column of a report on the parent table
-        (e.g. the departments of a project when the base is projects): use the child table as the base instead – one row
-        per child, with the parent's fields through `via` – or count the children with the child as base and the parent
-        as row. Values of several children in one cell (a list) are not possible; say so in "question" and offer the
-        child table as base. Never call this a missing link.
+        the relation field there (`via`). A plain list (no values, no columns) on the parent table can show the values of
+        its children as a list in one cell, e.g. the departments of each project: a row with the ref
+        `~<via>/<path>:<field id>` – `~` and the relation field id `via` of the child table, then the path from the child
+        table onwards (e.g. `~57:31` for field 31 of the child, `~57/63:8` for field 8 of the table the child points to
+        through relation field 63). Such rows only work in a plain list: never in rows of a grouped report, in columns,
+        values, filters, formulas or the gantt fields. To group, sum or filter by child fields, use the child table as
+        the base instead – one row per child, with the parent's fields through `via`. Never call this a missing link.
 
         Field references (`ref`) have the form `<path>:<field id>`. The path lists the relation field ids and link ids,
         separated by `/`, that lead from the base table to the table holding the field; it is empty for fields of the
         base table. Examples: `:31` (field 31 of the base table), `12:40` (field 40 of the table reached through
-        relation field 12), `12/-3:7`. At most 3 steps.
+        relation field 12), `12/-3:7`. At most 3 steps (with a child reference `~` the child step counts as one).
 
         A report consists of:
         - base: the table whose records are listed or counted, e.g. orders for "revenue per month".
@@ -130,7 +132,8 @@ final class ReportAssistant
           at least one value, no columns); kpi (exactly one value, no rows, no columns); gantt (timeline: a list without
           values and columns, one bar per record). For gantt set `gantt` with the refs of the start and end date fields,
           optionally a marker date field (e.g. a deadline, shown as a diamond) and a colour field (choice, number, yes/no
-          or text) and the scale week, month or quarter; these fields need not be rows. Otherwise set gantt to null.
+          or text) and the scale week, month or quarter; these fields need not be rows; an unused marker or colour is
+          an empty string. Otherwise set start, end, marker and color of gantt to empty strings.
         - title: a short name for the report in the user's language.
 
         Use only tables and fields from the data model; never invent ids. When the request is ambiguous or nothing in

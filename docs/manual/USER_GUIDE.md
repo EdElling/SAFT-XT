@@ -548,6 +548,17 @@ a grouped report is sorted by name. A list cannot be sorted by a person. As filt
 empty*, *is not empty* and **"is me"**: the person who is running the report. A shared report "My orders" thus shows
 everyone their own. **User fields** (e.g. *Responsible*) behave the same way.
 
+**Values from child records:** A list can also show, for each record, the values of the records pointing to it – e.g.
+all organisational units involved in an initiative in one cell (“FIN, BAU”). Below the field list there are collapsed
+sections **Lists from child records**, one per child table, e.g. “List from Initiative OUs (via “Initiative”)”; a click
+expands it, and a search opens the matching sections. They hold the fields of the child table and of its parent tables
+(e.g. “Initiative OUs › Organisational unit › Code”). Such a field (sign ≡) only works as a **column of a list** – not
+in values, crosstab columns, filters, formulas or the timeline; in a grouped report the sections are locked. The cell
+names each value once, in ascending order and without empty values, at most 20, then “… (+n)”. Deleted child records
+and those you may not see are left out; records without children have an empty cell and come last when sorting by this
+column. Child tables are tables of the same app, not connected tables. To filter or group by child values, choose the
+child table as the base table (one row per child record).
+
 You **drag** fields from the list into an area or assign them with **＋** (also by keyboard); they can be moved within
 and between areas, ✎ changes the label or filter, ✕ removes. Above the preview a **sentence describes the report**,
 e.g. "Sum of Amount per Month (Order date), split by Category; only Status does not equal “cancelled”" – it also

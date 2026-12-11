@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -1905,3 +1905,31 @@ no. n".
     choice would need definition, editor, assistant and list without a recognised need.
     *Consequence:* Visibly changed: PostgreSQL descending and MySQL/MariaDB ascending. No migration, plugin API
     unchanged (`QueryDialect` is not in the manifest). New places that sort use `orderByEmptyLast()`.
+
+74. **Values of child records as a list in one column: one subquery per column, lists only** (11.12.2026, B-239,
+    EdElling/SAFT-XT-planung#213).
+    1. **Definition:** a report field with `child` (an active relation field of a child table pointing to the base
+       table); `path` then leads onwards from the child table like any path, child step and path together at most three
+       levels. In the editor `~<child>/<path>:<field>`, in the app package `child` as `table.field`.
+    2. **Limits:** the child table is an active designer table of the same app (no connected table, no interface), the
+       way back only via relation fields (not `report_links`). Only as a column of a list – not in groups, values,
+       crosstabs, filters, formulas or the timeline; at most five such columns. Filters “has a child with …” (#226
+       B-249), grouped reports (#227 B-250) and the other sources (#228 B-251) are separate topics.
+    3. **Query:** one correlated subquery per column (`selectSub`) on the child table with its own aliases, no join in the
+       main query – rows and sums never multiply, not even with several child tables. Child table and the tables of its
+       path without deleted records and with the person's `RowFilter::apply()`; labels of a relation field without row
+       access as in no. 37.
+    4. **Dialect:** `QueryDialect::listAggregate()` (PostgreSQL `string_agg`, MySQL/MariaDB `GROUP_CONCAT` with
+       `group_concat_max_len` 1 MiB while the report runs) sorts by the stored value, drops empty values and separates
+       with the control character U+001F; `listParts()` joins display fields with U+001E.
+    5. **Display:** `ReportResult` splits, formats each value as in a column (number, date, choice, yes/no, person,
+       display fields), removes repetitions and caps at `reports.list_values` (20) with “… (+n)”; the cell is text joined
+       by “, ”. Without children it is empty and sorts last as in no. 73.
+    *Why:* a list per parent record with the values of its children (“OU: Finance, Building”) was only possible with the
+    child table as base (one row per child). A join would have multiplied rows and sums; one subquery per column stays
+    portable and keeps the effect within the cell. PHP removes repetitions because `DISTINCT` in `string_agg` ties the
+    ordering to the text (numbers would then sort as text).
+    *Consequence:* no migration, plugin API unchanged (`QueryDialect` is not in the manifest). A new query dialect
+    provides `listAggregate()` and `listParts()`. Second read site of `ReportQuery` in `tests/Fixtures/read-sites.json`.
+    The report assistant knows the `~` reference; its response schema keeps within the provider's limit of 16
+    properties with unions (`ProposalSchema::MAX_UNIONS`; the timeline uses empty strings instead of null for that).

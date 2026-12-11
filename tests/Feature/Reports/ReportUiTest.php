@@ -120,6 +120,41 @@ class ReportUiTest extends DynamicDataTestCase
             ->assertSet('state.rows', []);
     }
 
+    public function test_values_of_child_records_go_only_into_a_list(): void
+    {
+        // Kunden ← Bestellungen (über „Kunde“): je Kunde die Nummern seiner Bestellungen in einer Zelle (B-239).
+        $child = FieldCatalog::ref([], $this->fieldIdOf('bestellungen.nummer'), $this->fieldIdOf('bestellungen.kunde_id'));
+        $this->assertSame('~'.$this->fieldIdOf('bestellungen.kunde_id').':'.$this->fieldIdOf('bestellungen.nummer'), $child);
+
+        $designer = Livewire::test(ReportDesigner::class)
+            ->call('setBase', $this->table('kunden'))
+            ->assertSee('Liste aus Bestellungen (über „Kunde“)')
+            ->assertSee('data-child-group', false)
+            // Eingeklappt unter „Listen aus Kind-Datensätzen“, bei einer Suche offen.
+            ->assertSee('Listen aus Kind-Datensätzen')
+            ->assertSee('{ open: false }', false)
+            ->set('search', 'Nummer')
+            ->assertSee('{ open: true }', false)
+            ->set('search', '')
+            ->call('add', 'rows', $this->ref('kunden.name'))
+            ->call('add', 'values', $child)
+            ->call('add', 'filters', $child)
+            ->assertNotified(__('reports.ui.child_only_list'))
+            ->assertCount('state.values', 0)
+            ->assertCount('state.filters', 0)
+            ->call('add', 'rows', $child)
+            ->assertSee('Liste: Name und Bestellungen › Nummer (Liste)')
+            ->assertSeeInOrder(['ACME', 'B-1, B-2', 'Beta', 'B-3'])
+            // Aus der Liste nicht in einen anderen Bereich.
+            ->call('moveBetween', 'rows', 1, 'values', 0)
+            ->assertCount('state.rows', 2);
+
+        $designer->fillForm(['name' => 'Kunden mit Bestellungen'])->call('save')->assertHasNoFormErrors();
+
+        $field = Report::query()->sole()->definition['fields'][1];
+        $this->assertSame([$this->fieldIdOf('bestellungen.kunde_id'), [], $this->fieldIdOf('bestellungen.nummer')], [$field['child'], $field['path'], $field['field']]);
+    }
+
     public function test_sorting_in_several_levels_is_set_in_the_editor_and_saved(): void
     {
         $designer = Livewire::test(ReportDesigner::class)

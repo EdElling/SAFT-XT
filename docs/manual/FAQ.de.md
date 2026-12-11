@@ -37,6 +37,7 @@
    - [Wann und von wem wurde ein Datensatz angelegt?](#wann-und-von-wem-wurde-ein-datensatz-angelegt)
    - [Wie mache ich eine einzelne Änderung rückgängig?](#wie-mache-ich-eine-einzelne-änderung-rückgängig)
    - [Im Zeitstrahl einer Auswertung fehlen Datensätze.](#im-zeitstrahl-einer-auswertung-fehlen-datensätze)
+   - [Wie zeige ich je Datensatz die Werte einer Kind-Tabelle in einer Spalte?](#wie-zeige-ich-je-datensatz-die-werte-einer-kind-tabelle-in-einer-spalte)
 - [Felder und Dateien](#felder-und-dateien)
    - [Ich kann eine Spalte nicht auf einen anderen Typ umstellen.](#ich-kann-eine-spalte-nicht-auf-einen-anderen-typ-umstellen)
    - [Eine Datei lässt sich nicht hochladen.](#eine-datei-lässt-sich-nicht-hochladen)
@@ -271,6 +272,15 @@ Auswertung (z. B. „Start ist nicht leer“) und Ihre Zeilenrechte. Liegt ein B
 mit **Ab** einen späteren Beginn gewählt haben, setzt **Ganzer Zeitraum** ihn zurück. Die Kachel auf dem Dashboard zeigt
 nur die ersten zehn Zeilen und die Anzahl ohne Termine; den Rest zeigt **Alle anzeigen**. Siehe [Anwenderhandbuch
 4.9](USER_GUIDE.de.md#49-auswertungen).
+
+### Wie zeige ich je Datensatz die Werte einer Kind-Tabelle in einer Spalte?
+
+Wählen Sie die übergeordnete Tabelle als Grundtabelle (z. B. Vorhaben) und lassen Sie Werte und Spalten leer, damit es
+eine Liste ist. Unter der Feldliste klappen Sie bei **Listen aus Kind-Datensätzen** die Kind-Tabelle auf (z. B. „Liste
+aus Vorhaben-OE (über „Vorhaben“)“) und ziehen das gewünschte Feld in die Spalten der Liste, z. B. „Vorhaben-OE ›
+Organisationseinheit › Kürzel“. Die Zelle zeigt dann „FIN, BAU“. Fehlt der Abschnitt, zeigt keine Tabelle derselben App
+mit einem Verknüpfungsfeld auf die Grundtabelle, oder Sie haben kein Leserecht auf sie. Nach diesen Werten filtern oder
+gruppieren geht nicht; dafür die Kind-Tabelle als Grundtabelle wählen. Siehe [Anwenderhandbuch 4.9](USER_GUIDE.de.md#49-auswertungen).
 
 ## Felder und Dateien
 

@@ -14,6 +14,8 @@ return [
     'max_rows' => (int) env('REPORTS_MAX_ROWS', 5000),
     'timeout' => (int) env('REPORTS_TIMEOUT', 30),
     'max_crosstab_columns' => (int) env('REPORTS_MAX_CROSSTAB_COLUMNS', 50),
+    // Werte der Kind-Datensätze in einer Zelle (B-239); darüber hinaus „… (+n)“.
+    'list_values' => 20,
 
     /*
     | Datenstände angebundener Tabellen: höchstens so viele Zeilen je Stand (Schutz vor Versehen, 0 = ohne Grenze);

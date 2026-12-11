@@ -5,6 +5,7 @@ declare(strict_types=1);
 return [
     'measure_label' => ':agg de :field',
     'week' => 'S:week/:year',
+    'list_more' => '… (+:count)',
     'aggregates' => [
         'count' => 'Nombre',
         'count_distinct' => 'Nombre distinct',
@@ -73,6 +74,11 @@ return [
         'no_snapshot' => '« :label » est une table connectée sans instantané de données. Créez-en un dans le connecteur de tables sous « Instantanés ».',
         'composite_key' => 'La liaison « :label » pointe vers « :table », qui a une clé composée ; elle ne peut pas être utilisée dans les rapports.',
         'not_in_snapshot' => 'Le champ « :label » n’est pas encore inclus dans l’instantané actuel de « :table ». Veuillez actualiser l’instantané.',
+        'missing_child' => 'Les enregistrements enfants de « :label » n’existent plus : la liaison vers « :table » manque ou est désactivée.',
+        'child_table' => 'Les valeurs de « :table » ne peuvent pas être affichées en liste : seulement depuis des tables actives de la même app, pas depuis des tables connectées.',
+        'child_not_list' => '« :label » provient d’enregistrements enfants et ne fonctionne que dans une liste, pas dans des groupes, des colonnes ou des valeurs.',
+        'child_filter' => 'Impossible de filtrer sur « :label » (valeurs d’enregistrements enfants).',
+        'too_many_child_lists' => 'Au maximum :max colonnes avec des valeurs d’enregistrements enfants.',
         'missing_relation' => 'La liaison « :label » dans « :table » n’existe plus ou est désactivée.',
         'missing_link' => 'La liaison de tables « :label » depuis « :table » n’existe plus, ou son champ ou sa table est désactivé.',
         'missing_field' => 'Le champ « :label » dans « :table » n’existe plus ou est désactivé.',
@@ -163,6 +169,10 @@ return [
         'refresh_snapshots' => 'Créer un nouvel instantané',
         'use_existing' => 'Utiliser l’existant',
         'search_field' => 'Rechercher un champ …',
+        'child_group' => 'Liste depuis :table (via « :via »)',
+        'child_help' => 'Valeurs des enregistrements enfants, en liste dans une cellule – uniquement comme colonne d’une liste.',
+        'child_lists' => 'Listes d’enregistrements enfants',
+        'child_only_list' => 'Les valeurs d’enregistrements enfants ne fonctionnent que comme colonne d’une liste (sans valeurs ni colonnes).',
         'add_to' => 'Ajouter « :field » à …',
         'zones' => [
             'rows' => 'Colonnes de la liste',
@@ -249,6 +259,7 @@ return [
         'truncated' => 'Seules les :count premières lignes sont affichées. Veuillez définir des filtres ou augmenter la limite.',
     ],
     'describe' => [
+        'child_list' => ':label (liste)',
         'list' => 'Liste : :fields',
         'records' => 'Nombre d’enregistrements',
         'per' => ':measures par :groups',

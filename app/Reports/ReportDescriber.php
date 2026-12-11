@@ -24,7 +24,7 @@ final class ReportDescriber
         $parts = [$definition->isGrouped() ? $this->grouped($report) : __('reports.describe.list', [
             'fields' => $this->join(array_map(fn (string $key): string => ($expression = $definition->expression($key)) !== null
                 ? ReportResult::expressionLabel($report, $expression['label'], $expression['expr'])
-                : $report->field($key)->label, $definition->shownKeys())),
+                : ($report->field($key)->isChildList() ? __('reports.describe.child_list', ['label' => $report->field($key)->label]) : $report->field($key)->label), $definition->shownKeys())),
         ])];
 
         if ($definition->filters !== []) {

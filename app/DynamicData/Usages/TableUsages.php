@@ -109,10 +109,12 @@ final readonly class TableUsages
         foreach (Report::query()->orderBy('name')->get() as $report) {
             $definition = (array) ($report->definition ?? []);
             $base = (int) ($definition['base'] ?? 0) === (int) $table->id;
-            $joined = ! $base && array_intersect($fieldIds, array_map(
-                static fn (mixed $f): int => is_array($f) ? (int) ($f['field'] ?? 0) : 0,
-                (array) ($definition['fields'] ?? []),
-            )) !== [];
+            // Auch als Kind-Tabelle (B-239): ihr Verknüpfungsfeld steht in child.
+            $used = collect((array) ($definition['fields'] ?? []))
+                ->filter(static fn (mixed $f): bool => is_array($f))
+                ->flatMap(static fn (array $f): array => [(int) ($f['field'] ?? 0), (int) ($f['child'] ?? 0)])
+                ->all();
+            $joined = ! $base && array_intersect($fieldIds, $used) !== [];
 
             if ($base || $joined) {
                 $usages[] = new TableUsage(

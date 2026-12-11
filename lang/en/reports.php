@@ -5,6 +5,7 @@ declare(strict_types=1);
 return [
     'measure_label' => ':agg of :field',
     'week' => 'W:week/:year',
+    'list_more' => '… (+:count)',
     'aggregates' => [
         'count' => 'Count',
         'count_distinct' => 'Count distinct',
@@ -73,6 +74,11 @@ return [
         'no_snapshot' => '“:label” is a connected table without a data snapshot. Take one in the table connector under “Data snapshots”.',
         'composite_key' => 'The relation “:label” points to “:table”, which has a composite key; it cannot be used in reports.',
         'not_in_snapshot' => 'The field “:label” is not yet included in the current data snapshot of “:table”. Please refresh the snapshot.',
+        'missing_child' => 'The child records for “:label” no longer exist: the relation to “:table” is missing or deactivated.',
+        'child_table' => 'Values from “:table” cannot be shown as a list: only from active tables of the same app, not from connected tables.',
+        'child_not_list' => '“:label” comes from child records and only works in a list, not in groups, columns or values.',
+        'child_filter' => 'You cannot filter by “:label” (values from child records).',
+        'too_many_child_lists' => 'At most :max columns with values from child records.',
         'missing_relation' => 'The relation “:label” in “:table” no longer exists or is deactivated.',
         'missing_link' => 'The table link “:label” from “:table” no longer exists, or its field or table is deactivated.',
         'missing_field' => 'The field “:label” in “:table” no longer exists or is deactivated.',
@@ -163,6 +169,10 @@ return [
         'refresh_snapshots' => 'Create new snapshot',
         'use_existing' => 'Use existing',
         'search_field' => 'Search field …',
+        'child_group' => 'List from :table (via “:via”)',
+        'child_help' => 'Values of the child records, as a list in one cell – only as a column of a list.',
+        'child_lists' => 'Lists from child records',
+        'child_only_list' => 'Values from child records only work as a column of a list (without values and columns).',
         'add_to' => 'Add “:field” to …',
         'zones' => [
             'rows' => 'List columns',
@@ -249,6 +259,7 @@ return [
         'truncated' => 'Only the first :count rows are shown. Please set filters or raise the limit.',
     ],
     'describe' => [
+        'child_list' => ':label (list)',
         'list' => 'List: :fields',
         'records' => 'Number of records',
         'per' => ':measures per :groups',

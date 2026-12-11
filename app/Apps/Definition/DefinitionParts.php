@@ -61,6 +61,8 @@ final class DefinitionParts
             ...$f,
             'path' => array_map(fn (mixed $step): ?string => (int) $step < 0 ? 'link:'.$this->refs->link(-(int) $step) : $this->refs->field((int) $step), (array) ($f['path'] ?? [])),
             'field' => $this->refs->field((int) ($f['field'] ?? 0)),
+            // Kind-Tabelle (B-239): Verknüpfungsfeld als Referenz „tabelle.feld“.
+            ...(isset($f['child']) ? ['child' => $this->refs->field((int) $f['child'])] : []),
         ] : $f, (array) ($definition['fields'] ?? []));
 
         // Filter auf bestimmte Personen (B-183, Benutzer-Felder B-020 Z1b-d) gelten nur in dieser Installation:
@@ -156,7 +158,7 @@ final class DefinitionParts
         $links = [];
 
         foreach ((array) ($definition['fields'] ?? []) as $field) {
-            foreach ([...(array) ($field['path'] ?? []), $field['field'] ?? 0] as $step) {
+            foreach ([...(isset($field['child']) ? [$field['child']] : []), ...(array) ($field['path'] ?? []), $field['field'] ?? 0] as $step) {
                 if ((int) $step < 0) {
                     $links[] = -(int) $step;
                 } elseif (($reference = $this->refs->field((int) $step)) !== null) {

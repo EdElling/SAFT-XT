@@ -46,6 +46,8 @@ final readonly class DefinitionObjects
                 ? -(int) $this->refs->linkId(substr((string) $step, 5))
                 : (int) $this->refs->fieldId((string) $step), (array) ($f['path'] ?? [])),
             'field' => (int) $this->refs->fieldId((string) ($f['field'] ?? '')),
+            // Kind-Tabelle (B-239): Verknüpfungsfeld, das auf die Grundtabelle zeigt.
+            ...(isset($f['child']) ? ['child' => (int) $this->refs->fieldId((string) $f['child'])] : []),
         ] : $f, (array) ($definition['fields'] ?? []));
 
         return $definition;

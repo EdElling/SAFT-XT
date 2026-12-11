@@ -49,6 +49,8 @@ final readonly class ReportColumn
         return match (true) {
             // Formel: Dezimalzahl mit den gewählten Nachkommastellen, mit Ergebnis Datum ein Datum (B-167).
             $this->computed => $this->computedType ?? FieldType::Decimal,
+            // Werte der Kind-Datensätze (B-239): fertig formatierter Text.
+            $this->aggregate === null && $this->field?->isChildList() === true => FieldType::String,
             $this->display !== null && $this->aggregate === null => FieldType::String,
             in_array($this->aggregate, ['count', 'count_distinct'], true) => FieldType::Integer,
             $this->aggregate === 'avg' => FieldType::Decimal,

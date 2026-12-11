@@ -289,6 +289,28 @@ class AppInstallerTest extends DynamicDataTestCase
         $this->assertSame('vk2_bestellungen', app(DefinitionResolver::class)->resolve($report->definitionObject())->field('f2')->table->name);
     }
 
+    public function test_child_list_report_travels_with_its_child_table_b239(): void
+    {
+        $customers = CustomTable::query()->where('name', 'vk_kunden')->sole();
+        Report::query()->create(['name' => 'Kunden mit Bestellungen', 'owner_id' => $this->admin->id, 'is_shared' => true, 'definition' => [
+            'base' => $customers->id,
+            'fields' => [
+                ['key' => 'f1', 'path' => [], 'field' => $this->fieldId('vk_kunden', 'firma')],
+                ['key' => 'f2', 'child' => $this->fieldId('vk_bestellungen', 'kunde_id'), 'path' => [], 'field' => $this->fieldId('vk_bestellungen', 'nummer')],
+            ],
+        ]]);
+
+        $definition = $this->definition();
+        $exported = collect($definition['reports'])->firstWhere('name', 'Kunden mit Bestellungen')['definition']['fields'][1];
+        $this->assertSame(['vk_bestellungen.kunde_id', 'vk_bestellungen.nummer'], [$exported['child'], $exported['field']]);
+
+        $copy = $this->installer()->install($definition, ['name' => 'Verkauf 2', 'prefix' => 'vk2'], $this->admin);
+
+        $report = Report::query()->where('app_id', $copy->id)->where('name', 'Kunden mit Bestellungen')->sole();
+        $this->assertSame($this->fieldId('vk2_bestellungen', 'kunde_id'), (int) $report->definition['fields'][1]['child']);
+        $this->assertSame('vk2_bestellungen', app(DefinitionResolver::class)->resolve($report->definitionObject())->field('f2')->child->table->name);
+    }
+
     public function test_installs_a_copy_with_renamed_tables_and_new_keys(): void
     {
         $definition = $this->definition();

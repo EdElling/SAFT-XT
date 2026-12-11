@@ -37,6 +37,7 @@
    - [When and by whom was a record created?](#when-and-by-whom-was-a-record-created)
    - [How do I undo a single change?](#how-do-i-undo-a-single-change)
    - [Records are missing from the timeline of a report.](#records-are-missing-from-the-timeline-of-a-report)
+   - [How do I show the values of a child table in one column per record?](#how-do-i-show-the-values-of-a-child-table-in-one-column-per-record)
 - [Fields and files](#fields-and-files)
    - [I cannot change a column to another type.](#i-cannot-change-a-column-to-another-type)
    - [A file cannot be uploaded.](#a-file-cannot-be-uploaded)
@@ -263,6 +264,15 @@ an open bar runs until today. If a record is missing altogether, check the **fil
 (e.g. "Start is not empty") and your row permissions. If a bar lies outside the window because you picked a later start
 with **From**, **Whole period** resets it. The dashboard tile shows only the first ten rows and the number without
 dates; **Show all** shows the rest. See [User guide 4.9](USER_GUIDE.md#49-reports).
+
+### How do I show the values of a child table in one column per record?
+
+Choose the parent table as the base table (e.g. Initiatives) and leave values and columns empty so that it is a list.
+Below the field list, expand the child table under **Lists from child records** (e.g. “List from Initiative OUs (via
+“Initiative”)”) and drag the field you want into the columns of the list, e.g. “Initiative OUs › Organisational unit ›
+Code”. The cell then shows “FIN, BAU”. If the section is missing, no table of the same app has a relation field pointing
+to the base table, or you may not read it. Filtering or grouping by these values is not possible; choose the child
+table as the base table for that. See [User guide 4.9](USER_GUIDE.md#49-reports).
 
 ## Fields and files
 

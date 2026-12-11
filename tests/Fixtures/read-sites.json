@@ -84,7 +84,7 @@
         "app/DynamicData/Numbering/NumberSequences.php": {"count": 1, "scope": "system", "reason": "Zählertabelle der Nummernkreise (Nr. 26), keine Datensätze einer Tabelle."},
         "app/ExternalData/Snapshots/SnapshotService.php": {"count": 2, "scope": "none", "reason": "Schreibt und entfernt Datenstände ds_* (gefiltert wird beim Lesen in der Auswertung, ROW_ACCESS.md §7)."},
         "app/Reports/Links/ReportLinks.php": {"count": 1, "scope": "person", "reason": "Abdeckung einer Verknüpfung für Auswertungen im Formular: gezählt wird, was die Person sieht (Quelle im WHERE, Ziel in der ON-Bedingung, Z2c-e)."},
-        "app/Reports/ReportQuery.php": {"count": 1, "scope": "person", "reason": "Auswertungen lesen am Model vorbei (Nr. 31): RowFilter::apply() je Alias, Basis im WHERE, Joins in der ON-Bedingung; Datenstände über SnapshotSources (Z2c-c)."},
+        "app/Reports/ReportQuery.php": {"count": 2, "scope": "person", "reason": "Auswertungen lesen am Model vorbei (Nr. 31): RowFilter::apply() je Alias, Basis im WHERE, Joins in der ON-Bedingung; Datenstände über SnapshotSources (Z2c-c). Zweite Stelle: Unterabfrage je Spalte mit Werten der Kind-Datensätze (B-239, Nr. 74), Kind-Tabelle im WHERE, ihre Joins in der ON-Bedingung."},
         "app/Services/DynamicSchemaService.php": {"count": 3, "scope": "system", "reason": "Strukturänderungen (Typwechsel, Eindeutigkeit, Prüfung vorhandener Werte) über den ganzen Bestand."}
     }
 }

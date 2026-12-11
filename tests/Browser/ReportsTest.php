@@ -485,6 +485,44 @@ class ReportsTest extends DuskTestCase
         });
     }
 
+    /** RPT-29: Werte der Kind-Datensätze als Liste in einer Spalte (B-239) – eingeklappter Abschnitt, nur „Spalten der Liste“. */
+    public function test_values_of_child_records_as_a_list_column(): void
+    {
+        $customers = (int) CustomTable::query()->where('name', 'kunden')->value('id');
+        $child = '~'.$this->fieldIdOf('bestellungen', 'kunde_id').':'.$this->fieldIdOf('bestellungen', 'nummer');
+
+        $this->browse(function (Browser $browser) use ($customers, $child): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/reports/create')
+                ->waitFor('[data-report-designer]', 15)
+                ->click('[data-base-picker] > button')
+                ->waitFor('[data-base-option="'.$customers.'"]', 5)
+                ->click('[data-base-option="'.$customers.'"]')
+                ->waitFor('[data-zone="catalog"]', 15)
+                ->assertPresent('.child-divider')
+                // Eingeklappt: das Feld der Kind-Tabelle ist erst nach dem Aufklappen zu sehen.
+                ->assertMissing("[data-ref=\"{$child}\"]")
+                ->click('[data-child-group] button')
+                ->waitFor("[data-zone=\"catalog\"] [data-ref=\"{$child}\"]", 5);
+
+            $kunde = ':'.$this->fieldIdOf('kunden', 'name');
+            $browser->click("[data-zone=\"catalog\"] [data-ref=\"{$kunde}\"] button")->pause(400);
+            $this->clickVisibleButton($browser, 'Spalten der Liste')->waitForText('Liste: Name', 15);
+
+            // Das ＋-Menü eines Kind-Felds bietet nur „Spalten der Liste“.
+            $browser->click("[data-zone=\"catalog\"] [data-ref=\"{$child}\"] button")->pause(400);
+            $this->assertSame(0, (int) $browser->script('return [...document.querySelectorAll(".fi-dropdown-list-item")].filter((el) => el.offsetParent !== null && el.textContent.trim() === "Werte").length;')[0]);
+            $this->clickVisibleButton($browser, 'Spalten der Liste')
+                ->waitForText('Liste: Name und Bestellungen › Nummer (Liste)', 15)
+                ->assertSeeIn('[data-report-table]', 'B-1, B-2')
+                ->assertSeeIn('[data-report-table]', 'B-3');
+
+            // Ziehen in „Werte“ wird abgewiesen.
+            $browser->drag("[data-zone=\"catalog\"] [data-ref=\"{$child}\"]", '[data-zone="values"]')
+                ->waitForText('Werte aus Kind-Datensätzen gehen nur als Spalte einer Liste', 15)
+                ->assertMissing('[data-zone="values"] [data-item]');
+        });
+    }
+
     private function fieldIdOf(string $table, string $field): int
     {
         return (int) CustomTable::query()->where('name', $table)->sole()->fields()->where('name', $field)->value('id');

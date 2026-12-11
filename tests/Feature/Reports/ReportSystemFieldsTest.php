@@ -270,7 +270,7 @@ class ReportSystemFieldsTest extends DynamicDataTestCase
 
         $this->assertSame('Angelegt von', $entries[':created_by']['label']);
         $this->assertSame('Kunde › Geändert am', $entries[$relation.':updated_at']['label']);
-        $this->assertSame(['path' => [$relation], 'field' => 0, 'system' => 'updated_by'], FieldCatalog::parse($relation.':updated_by'));
+        $this->assertSame(['path' => [$relation], 'field' => 0, 'system' => 'updated_by', 'child' => null], FieldCatalog::parse($relation.':updated_by'));
 
         $state = new DesignerState(
             base: $this->auftraege->id,

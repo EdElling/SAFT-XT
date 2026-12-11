@@ -5,6 +5,7 @@ declare(strict_types=1);
 return [
     'measure_label' => ':agg :field',
     'week' => 'KW :week/:year',
+    'list_more' => '… (+:count)',
     'aggregates' => [
         'count' => 'Anzahl',
         'count_distinct' => 'Anzahl verschiedener',
@@ -73,6 +74,11 @@ return [
         'no_snapshot' => '„:label“ ist eine angebundene Tabelle ohne Datenstand. Im Table-Connector unter „Datenstände“ einen Stand ziehen.',
         'composite_key' => 'Die Verknüpfung „:label“ zeigt auf „:table“ mit zusammengesetztem Schlüssel; darüber kann nicht ausgewertet werden.',
         'not_in_snapshot' => 'Das Feld „:label“ ist im aktuellen Datenstand von „:table“ noch nicht enthalten. Bitte den Datenstand aktualisieren.',
+        'missing_child' => 'Die Kind-Datensätze für „:label“ gibt es nicht mehr: Die Verknüpfung zu „:table“ fehlt oder ist deaktiviert.',
+        'child_table' => 'Werte aus „:table“ lassen sich nicht als Liste zeigen: nur aus aktiven Tabellen derselben App, nicht aus angebundenen Tabellen.',
+        'child_not_list' => '„:label“ kommt aus Kind-Datensätzen und geht nur in einer Liste, nicht in Gruppen, Spalten oder Werten.',
+        'child_filter' => 'Nach „:label“ (Werte aus Kind-Datensätzen) lässt sich nicht filtern.',
+        'too_many_child_lists' => 'Höchstens :max Spalten mit Werten aus Kind-Datensätzen.',
         'missing_relation' => 'Die Verknüpfung „:label“ in „:table“ gibt es nicht mehr oder sie ist deaktiviert.',
         'missing_link' => 'Die Tabellenverknüpfung „:label“ ab „:table“ gibt es nicht mehr, oder Feld bzw. Tabelle sind deaktiviert.',
         'missing_field' => 'Das Feld „:label“ in „:table“ gibt es nicht mehr oder es ist deaktiviert.',
@@ -163,6 +169,10 @@ return [
         'refresh_snapshots' => 'Neuen Stand erzeugen',
         'use_existing' => 'Vorhandenen verwenden',
         'search_field' => 'Feld suchen …',
+        'child_group' => 'Liste aus :table (über „:via“)',
+        'child_help' => 'Werte der Kind-Datensätze, in einer Zelle als Liste – nur als Spalte einer Liste.',
+        'child_lists' => 'Listen aus Kind-Datensätzen',
+        'child_only_list' => 'Werte aus Kind-Datensätzen gehen nur als Spalte einer Liste (ohne Werte und Spalten).',
         'add_to' => '„:field“ hinzufügen zu …',
         'zones' => [
             'rows' => 'Spalten der Liste',
@@ -249,6 +259,7 @@ return [
         'truncated' => 'Es werden nur die ersten :count Zeilen gezeigt. Bitte Filter setzen oder die Grenze erhöhen.',
     ],
     'describe' => [
+        'child_list' => ':label (Liste)',
         'list' => 'Liste: :fields',
         'records' => 'Anzahl Datensätze',
         'per' => ':measures je :groups',

@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -1976,3 +1976,32 @@ durch Nr. n“ markiert.
     Wahl je Spalte bräuchte Definition, Editor, Assistent und Liste ohne erkannten Bedarf.
     *Folge:* Sichtbar geändert: PostgreSQL absteigend und MySQL/MariaDB aufsteigend. Keine Migration, Plugin-API
     unverändert (`QueryDialect` ist nicht im Manifest). Neue Sortierstellen nutzen `orderByEmptyLast()`.
+
+74. **Werte der Kind-Datensätze als Liste in einer Spalte: je Spalte eine Unterabfrage, nur in Listen** (11.12.2026,
+    B-239, EdElling/SAFT-XT-planung#213).
+    1. **Definition:** Ein Feld der Auswertung mit `child` (aktives Verknüpfungsfeld einer Kind-Tabelle, das auf die
+       Grundtabelle zeigt); `path` führt dann ab der Kind-Tabelle vorwärts wie jeder Pfad, Kindschritt und Pfad zusammen
+       höchstens drei Stufen. Im Editor `~<child>/<pfad>:<feld>`, im App-Paket `child` als `tabelle.feld`.
+    2. **Grenzen:** Kind-Tabelle ist eine aktive Designer-Tabelle derselben App (keine angebundene Tabelle, keine
+       Schnittstelle), der Rückweg nur über Verknüpfungsfelder (nicht `report_links`). Nur als Spalte einer Liste – nicht
+       in Gruppen, Werten, Kreuztabellen, Filtern, Formeln oder dem Zeitstrahl; höchstens fünf solche Spalten. Filter
+       „hat ein Kind mit …“ (#226 B-249), gruppierte Auswertungen (#227 B-250) und die übrigen Quellen (#228 B-251) sind
+       eigene Themen.
+    3. **Abfrage:** je Spalte eine korrelierte Unterabfrage (`selectSub`) auf die Kind-Tabelle mit eigenen Aliasen, kein
+       Join der Hauptabfrage – so vervielfachen sich weder Zeilen noch Summen, auch nicht bei mehreren Kind-Tabellen.
+       Kind-Tabelle und Tabellen ihres Pfads ohne Gelöschte und mit `RowFilter::apply()` der Person; Bezeichnungen eines
+       Verknüpfungsfelds wie in Nr. 37 ohne Zeilenrechte.
+    4. **Dialekt:** `QueryDialect::listAggregate()` (PostgreSQL `string_agg`, MySQL/MariaDB `GROUP_CONCAT` mit
+       `group_concat_max_len` 1 MiB während der Auswertung) sortiert nach dem gespeicherten Wert, lässt leere Werte weg und
+       trennt mit dem Steuerzeichen U+001F; `listParts()` setzt Anzeigefelder mit U+001E zusammen.
+    5. **Anzeige:** `ReportResult` trennt, formatiert jeden Wert wie in einer Spalte (Zahl, Datum, Auswahl, Ja/Nein,
+       Person, Anzeigefelder), entfernt Wiederholungen und kappt auf `reports.list_values` (20) mit „… (+n)“; die Zelle
+       ist Text mit „, “. Ohne Kinder ist sie leer und sortiert nach Nr. 73 zuletzt.
+    *Warum:* Eine Liste je übergeordnetem Datensatz mit den Werten seiner Kinder („OE: Finanzen, Bau“) ging bisher nur
+    über die Kind-Tabelle als Grundtabelle (eine Zeile je Kind). Ein Join hätte Zeilen und Summen vervielfacht; eine
+    Unterabfrage je Spalte bleibt portabel und begrenzt die Wirkung auf die Zelle. Wiederholungen entfernt PHP, weil
+    `DISTINCT` in `string_agg` die Sortierung an den Text bindet (Zahlen sortierten dann als Text).
+    *Folge:* Keine Migration, Plugin-API unverändert (`QueryDialect` ist nicht im Manifest). Ein neuer Abfrage-Dialekt
+    liefert `listAggregate()` und `listParts()`. Zweite Lesestelle von `ReportQuery` in `tests/Fixtures/read-sites.json`.
+    Der Auswertungs-Assistent kennt die Referenz `~`; sein Antwortschema hält die Grenze des Anbieters von 16
+    Eigenschaften mit Unions (`ProposalSchema::MAX_UNIONS`, der Zeitstrahl nutzt dafür leere Texte statt null).

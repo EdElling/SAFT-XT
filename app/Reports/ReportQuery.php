@@ -33,6 +33,10 @@ use Illuminate\Support\Facades\DB;
  * Spalten, die Zeile bleibt; Summen, Gruppen und Kreuztabellen rechnen damit nur über Sichtbares. Ausgenommen sind
  * Tabellen anderer Apps hinter einer Schnittstelle (bis Z5 ungefiltert, ROW_ACCESS.md Frage 3) und Joins, die nur die
  * Bezeichnung eines Verknüpfungsfelds holen (wie in der Liste angezeigt, Frage 1). Datenstände: Z2c-c.
+ *
+ * Werte der Kind-Datensätze (B-239, Nr. 74): je Spalte eine korrelierte Unterabfrage auf die Kind-Tabelle (nicht gelöscht,
+ * Zeilenrechte der Person) mit ihren eigenen Verknüpfungen, zu einem Text zusammengefasst im Dialekt – kein Join der
+ * Hauptabfrage, darum keine Vervielfachung, auch nicht bei mehreren Kind-Tabellen.
  */
 final class ReportQuery
 {
@@ -62,6 +66,12 @@ final class ReportQuery
                 // Berechnete Listenspalte: Formel je Datensatz.
                 if (($expression = $definition->expression($key)) !== null) {
                     $query->addSelect(DB::raw($this->formula($query, $report, $expression['expr'], $dialect).' as '.$this->wrap($query, $key)));
+
+                    continue;
+                }
+
+                if ($report->field($key)->isChildList()) {
+                    $query->selectSub($this->childList($report, $report->field($key), $dialect, $sources), $key);
 
                     continue;
                 }
@@ -137,6 +147,32 @@ final class ReportQuery
         if ($sources !== null && ! in_array((int) $table->id, $report->interfaces, true)) {
             RowFilter::apply($query, $table, $alias, $sources);
         }
+    }
+
+    /**
+     * Unterabfrage der Werte aus Kind-Datensätzen eines Datensatzes der Grundtabelle (B-239): Kind-Tabelle über ihr
+     * Verknüpfungsfeld auf t0, Verknüpfungen ab dort wie in der Hauptabfrage (LEFT JOIN, Papierkorb, Zeilenrechte; reine
+     * Bezeichnungen ohne Zeilenrechte), ein Verknüpfungsfeld als Wert mit seinen Anzeigefeldern.
+     */
+    private function childList(ResolvedReport $report, ResolvedField $field, QueryDialect $dialect, SnapshotSources $sources): Builder
+    {
+        $child = $field->child;
+        $sub = $this->namespace->connection()->table($this->source($report, $child->table).' as '.$child->alias);
+        $this->current($sub, $report, $child->table, $child->alias, $sources);
+        $sub->whereColumn($child->alias.'.'.$child->via->name, '=', 't0.'.($report->base->keyColumn() ?? 'id'));
+
+        foreach ($child->joins as $join) {
+            $sub->leftJoin($this->source($report, $join['table']).' as '.$join['alias'], function (JoinClause $on) use ($join, $report, $sources): void {
+                $on->on($join['alias'].'.'.$join['key'], '=', $join['parent'].'.'.$join['relation']->name);
+                $this->current($on, $report, $join['table'], $join['alias'], ($join['display'] ?? false) ? null : $sources);
+            });
+        }
+
+        $value = $field->display === null
+            ? $this->wrap($sub, $field->column())
+            : $dialect->listParts(array_map(fn (string $column): string => $this->wrap($sub, $field->display['alias'].'.'.$column), $field->display['columns']));
+
+        return $sub->select($dialect->listAggregate($value, $value));
     }
 
     private function grouped(Builder $query, ResolvedReport $report, QueryDialect $dialect): void
@@ -225,7 +261,8 @@ final class ReportQuery
         $field = $report->fields[$key] ?? null;
         $dir = $dir === 'desc' ? 'desc' : 'asc';
 
-        foreach ($field?->displayKeys() ?? [] as $alias) {
+        // Werte der Kind-Datensätze (B-239): nach dem zusammengefassten Text, die Anzeige steckt schon darin.
+        foreach ($field?->isChildList() ? [] : ($field?->displayKeys() ?? []) as $alias) {
             $dialect->orderByEmptyLast($query, $alias, $dir);
         }
 

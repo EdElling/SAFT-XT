@@ -572,6 +572,18 @@ persone specifiche, *è vuoto*, *non è vuoto* e **«sono io»**: la persona che
 «I miei ordini» mostra così a ciascuno i propri. **I campi utente** (ad es. *Responsabile*) si comportano allo stesso
 modo.
 
+**Valori dei record figli:** un elenco può mostrare per ogni record anche i valori dei record che puntano a esso – p. es.
+tutte le unità organizzative di un’iniziativa in una cella («FIN, BAU»). Sotto l’elenco dei campi ci sono a tale scopo
+le sezioni chiuse **Elenchi da record figli**, una per tabella figlia, p. es. «Elenco da UO delle iniziative (tramite
+«Iniziativa»)»; un clic la apre, una ricerca apre le sezioni corrispondenti. Contengono i campi della tabella figlia e
+delle sue tabelle superiori (p. es. «UO delle iniziative › Unità organizzativa › Sigla»). Un tale campo (segno ≡)
+funziona solo come **colonna di un elenco** – non nei valori, nelle colonne di una tabella pivot, nei filtri, nelle
+formule o nella cronologia; in un report raggruppato le sezioni sono bloccate. La cella nomina ogni valore una sola
+volta, in ordine crescente e senza valori vuoti, al massimo 20, poi «… (+n)». I record figli eliminati e quelli che non
+può vedere mancano; i record senza figli hanno una cella vuota e finiscono in fondo nell’ordinamento per questa colonna.
+Le tabelle figlie sono tabelle della stessa app, non tabelle collegate. Per filtrare o raggruppare per valori figli,
+scelga la tabella figlia come tabella di base (una riga per record figlio).
+
 I campi si **trascinano** dall’elenco in un’area o si assegnano con **＋** (anche da tastiera); si possono spostare
 all’interno di un’area e tra le aree, ✎ modifica l’etichetta o il filtro, ✕ rimuove. Sopra l’anteprima compare una
 **frase che descrive il report**, ad es. «Somma Importo per mese (data d’ordine), suddivisa per categoria; solo stato

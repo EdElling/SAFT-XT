@@ -37,6 +37,7 @@
    - [Quand et par qui un enregistrement a-t-il été créé ?](#quand-et-par-qui-un-enregistrement-a-t-il-été-créé-)
    - [Comment annuler une seule modification ?](#comment-annuler-une-seule-modification-)
    - [Des enregistrements manquent dans la frise chronologique d’un rapport.](#des-enregistrements-manquent-dans-la-frise-chronologique-dun-rapport)
+   - [Comment afficher les valeurs d’une table enfant dans une colonne par enregistrement ?](#comment-afficher-les-valeurs-dune-table-enfant-dans-une-colonne-par-enregistrement-)
 - [Champs et fichiers](#champs-et-fichiers)
    - [Je ne peux pas changer le type d’une colonne.](#je-ne-peux-pas-changer-le-type-dune-colonne)
    - [Un fichier ne se téléverse pas.](#un-fichier-ne-se-téléverse-pas)
@@ -274,6 +275,16 @@ vérifiez dans l’éditeur les **filtres** du rapport (p. ex. « Début n’est
 barre est hors de la période parce que vous avez choisi un début plus tardif avec **À partir du**, **Toute la période**
 le réinitialise. La tuile du tableau de bord ne montre que les dix premières lignes et le nombre sans dates ; **Tout
 afficher** montre le reste. Voir [Manuel d’utilisation 4.9](USER_GUIDE.fr.md#49-rapports).
+
+### Comment afficher les valeurs d’une table enfant dans une colonne par enregistrement ?
+
+Choisissez la table parente comme table de base (p. ex. Initiatives) et laissez valeurs et colonnes vides pour obtenir
+une liste. Sous la liste des champs, dépliez la table enfant dans **Listes d’enregistrements enfants** (p. ex. « Liste
+depuis UO des initiatives (via « Initiative ») ») et glissez le champ voulu dans les colonnes de la liste, p. ex. « UO
+des initiatives › Unité organisationnelle › Code ». La cellule affiche alors « FIN, BAU ». Si la section manque, aucune
+table de la même app n’a de champ de liaison vers la table de base, ou vous n’avez pas le droit de la lire. Filtrer ou
+grouper selon ces valeurs n’est pas possible ; choisissez pour cela la table enfant comme table de base. Voir [Manuel
+d’utilisation 4.9](USER_GUIDE.fr.md#49-rapports).
 
 ## Champs et fichiers
 

@@ -579,6 +579,18 @@ Person nicht sortieren. Als Filter gibt es bestimmte Personen, *ist leer*, *ist 
 Person, die die Auswertung gerade ausführt. So zeigt eine freigegebene Auswertung „Meine Aufträge“ jeder Person ihre
 eigenen. **Benutzer-Felder** (z. B. *Verantwortlich*) verhalten sich genauso.
 
+**Werte aus Kind-Datensätzen:** Eine Liste zeigt je Datensatz auch die Werte der Datensätze, die auf ihn zeigen – z. B.
+je Vorhaben alle beteiligten Organisationseinheiten in einer Zelle („FIN, BAU“). Unter der Feldliste stehen dafür die
+eingeklappten Abschnitte **Listen aus Kind-Datensätzen**, je Kind-Tabelle einer, z. B. „Liste aus Vorhaben-OE (über
+„Vorhaben“)“; ein Klick klappt ihn auf, bei einer Suche sind passende Abschnitte offen. Darin stehen die Felder der
+Kind-Tabelle und ihrer übergeordneten Tabellen (z. B. „Vorhaben-OE › Organisationseinheit › Kürzel“). Ein solches Feld
+(Zeichen ≡) geht nur als **Spalte einer Liste** – nicht in Werte, Spalten der Kreuztabelle, Filter, Formeln oder den
+Zeitstrahl; in einer gruppierten Auswertung sind die Abschnitte gesperrt. Die Zelle nennt jeden Wert einmal, aufsteigend
+und ohne leere Werte, höchstens 20, danach „… (+n)“. Gelöschte Kind-Datensätze und solche, die Sie nicht sehen dürfen,
+fehlen; Datensätze ohne Kinder haben eine leere Zelle und stehen beim Sortieren nach dieser Spalte am Ende. Kind-Tabellen
+sind Tabellen derselben App, keine angebundenen Tabellen. Nach Kind-Werten filtern oder gruppieren Sie, indem Sie die
+Kind-Tabelle als Grundtabelle wählen (eine Zeile je Kind-Datensatz).
+
 Felder **zieht** man aus der Liste in einen Bereich oder ordnet sie mit **＋** zu (auch per Tastatur); innerhalb und
 zwischen den Bereichen lassen sie sich verschieben, ✎ ändert Bezeichnung bzw. Filter, ✕ entfernt. Über der Vorschau
 steht ein **Satz, der die Auswertung beschreibt**, z. B. „Summe Betrag je Monat (Bestelldatum), aufgeteilt nach

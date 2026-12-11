@@ -715,7 +715,8 @@ final class AppInstaller
             $r['definition']['base'] = $table($r['definition']['base'] ?? null);
             $r['definition']['fields'] = array_map(static fn (mixed $f): mixed => is_array($f) ? [...$f,
                 'path' => array_map(static fn (mixed $s): ?string => str_starts_with((string) $s, 'link:') ? 'link:'.$ref(substr((string) $s, 5)) : $ref((string) $s), (array) ($f['path'] ?? [])),
-                'field' => $ref($f['field'] ?? null)] : $f, (array) ($r['definition']['fields'] ?? []));
+                'field' => $ref($f['field'] ?? null),
+                ...(isset($f['child']) ? ['child' => $ref((string) $f['child'])] : [])] : $f, (array) ($r['definition']['fields'] ?? []));
 
             return $r;
         }, $definition['reports']);

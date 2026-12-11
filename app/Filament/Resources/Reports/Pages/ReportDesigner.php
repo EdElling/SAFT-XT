@@ -373,6 +373,13 @@ class ReportDesigner extends Page
             return;
         }
 
+        // Werte der Kind-Datensätze (B-239) nur als Spalte einer Liste.
+        if (FieldCatalog::isChild($ref) && ($zone !== 'rows' || DesignerState::fromArray($this->state)->isGrouped())) {
+            Notification::make()->title(__('reports.ui.child_only_list'))->warning()->send();
+
+            return;
+        }
+
         $item = match ($zone) {
             'values' => ['id' => DesignerState::newValueId(), 'agg' => $this->defaultAggregate($field), 'ref' => $ref, 'label' => null],
             'filters' => ['ref' => $ref, 'op' => $this->defaultOperator($field), 'value' => null, 'value_to' => null, 'values' => []],
@@ -425,6 +432,14 @@ class ReportDesigner extends Page
         }
 
         $item = $this->state[$fromZone][$from];
+
+        // Werte der Kind-Datensätze (B-239) bleiben in der Liste.
+        if ($fromZone !== $toZone && FieldCatalog::isChild($item['ref'] ?? null)) {
+            Notification::make()->title(__('reports.ui.child_only_list'))->warning()->send();
+
+            return;
+        }
+
         array_splice($this->state[$fromZone], $from, 1);
         $this->state[$fromZone] = array_values($this->state[$fromZone]);
 
@@ -554,7 +569,7 @@ class ReportDesigner extends Page
     {
         $options = ['date' => [], 'color' => []];
 
-        foreach ($this->catalog()->entries($this->state['base'] ?? null, $this->user()) as $entry) {
+        foreach ($this->plainEntries() as $entry) {
             $kind = DefinitionResolver::kindOfField($entry['field']);
 
             if ($kind === 'date') {
@@ -1044,7 +1059,7 @@ class ReportDesigner extends Page
     {
         $keys = [];
 
-        foreach ($this->catalog()->entries($this->state['base'] ?? null, $this->user()) as $entry) {
+        foreach ($this->plainEntries() as $entry) {
             $keys[$entry['label']] ??= $entry['ref'];
         }
 
@@ -1064,7 +1079,7 @@ class ReportDesigner extends Page
             return $e->errors;
         }
 
-        $kinds = collect($this->catalog()->entries($this->state['base'] ?? null, $this->user()))
+        $kinds = collect($this->plainEntries())
             ->mapWithKeys(fn (array $e): array => [$e['ref'] => DefinitionResolver::kindOfField($e['field'])]);
 
         return ReportExpression::problems(
@@ -1112,7 +1127,7 @@ class ReportDesigner extends Page
     /** @return list<string> Bezeichnungen der erreichbaren Zahlen- bzw. Datumsfelder (für die Feldliste im Formeldialog) */
     private function numericFieldLabels(string $kind = 'number'): array
     {
-        return collect($this->catalog()->entries($this->state['base'] ?? null, $this->user()))
+        return collect($this->plainEntries())
             ->filter(fn (array $e): bool => $e['field']->type !== FieldType::Relation && DefinitionResolver::kindOfField($e['field']) === $kind)
             ->map(fn (array $e): string => $e['label'])
             ->unique()
@@ -1293,7 +1308,7 @@ class ReportDesigner extends Page
     /**
      * Felder gruppiert nach Pfad, gefiltert nach Suchtext.
      *
-     * @return array<string, list<array{ref: string, label: string, name: string, kind: string, depth: int}>>
+     * @return array<string, list<array{ref: string, label: string, name: string, kind: string, depth: int, child: bool}>>
      */
     private function catalogGroups(): array
     {
@@ -1313,6 +1328,7 @@ class ReportDesigner extends Page
                 'name' => $name,
                 'kind' => DefinitionResolver::kindOfField($entry['field']),
                 'depth' => count($entry['path']),
+                'child' => $entry['child'] !== null,
             ];
         }
 
@@ -1394,6 +1410,19 @@ class ReportDesigner extends Page
         }
 
         return __('reports.ui.unknown_field');
+    }
+
+    /**
+     * Felder ohne die aus Kind-Datensätzen (B-239): nur diese gehen in Formeln und den Zeitstrahl.
+     *
+     * @return list<array{ref: string, path: list<int>, field: CustomField, group: string, label: string, child: int|null}>
+     */
+    private function plainEntries(): array
+    {
+        return array_values(array_filter(
+            $this->catalog()->entries($this->state['base'] ?? null, $this->user()),
+            static fn (array $entry): bool => $entry['child'] === null,
+        ));
     }
 
     private function catalog(): FieldCatalog

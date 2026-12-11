@@ -599,6 +599,20 @@ personne. Comme filtres, il y a des personnes précises, *est vide*, *n’est pa
 personne qui exécute l’évaluation. Une évaluation partagée « Mes commandes » montre ainsi à chacun les siennes.
 **Les champs utilisateur** (p. ex. *Responsable*) se comportent de la même manière.
 
+**Valeurs d’enregistrements enfants :** une liste peut aussi afficher, pour chaque enregistrement, les valeurs des
+enregistrements qui pointent vers lui – p. ex. toutes les unités organisationnelles d’une initiative dans une cellule
+(« FIN, BAU »). Sous la liste des champs se trouvent pour cela les sections repliées **Listes d’enregistrements
+enfants**, une par table enfant, p. ex. « Liste depuis UO des initiatives (via « Initiative ») » ; un clic la déplie, une
+recherche ouvre les sections correspondantes. Elles contiennent les champs de la table enfant et de ses tables
+parentes (p. ex. « UO des initiatives › Unité organisationnelle › Code »). Un tel champ (signe ≡) ne fonctionne que comme
+**colonne d’une liste** – pas dans les valeurs, les colonnes d’un tableau croisé, les filtres, les formules ou la
+frise chronologique ; dans un rapport groupé, les sections sont verrouillées. La cellule nomme chaque valeur une seule fois, par
+ordre croissant et sans valeurs vides, au maximum 20, puis « … (+n) ». Les enregistrements enfants supprimés et ceux que
+vous ne pouvez pas voir sont omis ; les enregistrements sans enfants ont une cellule vide et viennent en dernier lors
+d’un tri sur cette colonne. Les tables enfants sont des tables de la même app, pas des tables connectées. Pour filtrer
+ou grouper selon des valeurs enfants, choisissez la table enfant comme table de base (une ligne par enregistrement
+enfant).
+
 On **fait glisser** les champs de la liste vers une zone ou on les attribue avec **＋** (aussi au clavier) ; ils peuvent
 être déplacés à l’intérieur d’une zone et entre les zones, ✎ modifie le libellé ou le filtre, ✕ supprime. Au-dessus de
 l’aperçu figure une **phrase qui décrit le rapport**, p. ex. « Somme Montant par mois (date de commande), réparti par

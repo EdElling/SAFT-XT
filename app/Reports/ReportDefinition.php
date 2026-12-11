@@ -10,7 +10,9 @@ namespace App\Reports;
  * - base: ID der Grundtabelle
  * - fields: verwendete Felder mit Schlüssel, Verknüpfungspfad (IDs der Verknüpfungsfelder
  *   ab der Grundtabelle) und Feld-ID; Datumsfelder optional mit Stufe (bucket). Systemspalten (angelegt/geändert am
- *   und von, B-183) haben keine Feld-ID: field ist 0 und system nennt die Spalte, z. B. "created_at"
+ *   und von, B-183) haben keine Feld-ID: field ist 0 und system nennt die Spalte, z. B. "created_at". Werte der
+ *   Kind-Datensätze als Liste (B-239, Nr. 74): child ist das Verknüpfungsfeld der Kind-Tabelle, das auf die Grundtabelle
+ *   zeigt; path führt dann ab der Kind-Tabelle (nur in Listen)
  * - groups / columns: Schlüssel der Gruppenfelder bzw. der Spalten einer Kreuztabelle
  * - measures: Werte (Aggregat über ein Feld oder Anzahl)
  * - filters, sort, limit, visual
@@ -43,7 +45,7 @@ final readonly class ReportDefinition
     public const array GANTT_ROLES = ['start', 'end', 'marker', 'color'];
 
     /**
-     * @param  list<array{key: string, path: list<int>, field: int, bucket: string|null, label: string|null, system?: string}>  $fields
+     * @param  list<array{key: string, path: list<int>, field: int, bucket: string|null, label: string|null, system?: string, child?: int}>  $fields
      * @param  list<string>  $groups
      * @param  list<string>  $columns
      * @param  list<array{key: string, field: string|null, agg: string, label: string|null, expr?: array<string, mixed>|null, calc?: array<string, mixed>|null, scale?: int|null}>  $measures  expr = Formel je Datensatz (statt field); agg calc mit calc = Formel über andere Werte
@@ -83,6 +85,7 @@ final readonly class ReportDefinition
                 'label' => $text($f['label'] ?? null),
                 // Nur bei Systemspalten, damit bestehende Auswertungen unverändert gespeichert bleiben.
                 ...($text($f['system'] ?? null) === null ? [] : ['system' => $text($f['system'])]),
+                ...(is_numeric($f['child'] ?? null) && (int) $f['child'] > 0 ? ['child' => (int) $f['child']] : []),
             ], array_filter((array) ($data['fields'] ?? []), 'is_array'))),
             groups: $strings($data['groups'] ?? []),
             columns: $strings($data['columns'] ?? []),
@@ -212,7 +215,7 @@ final readonly class ReportDefinition
         return $gantt === null ? [] : array_values(array_unique(array_filter([$gantt['start'], $gantt['end'], $gantt['marker'], $gantt['color']])));
     }
 
-    /** @return array{key: string, path: list<int>, field: int, bucket: string|null, label: string|null, system?: string}|null */
+    /** @return array{key: string, path: list<int>, field: int, bucket: string|null, label: string|null, system?: string, child?: int}|null */
     public function field(string $key): ?array
     {
         foreach ($this->fields as $field) {

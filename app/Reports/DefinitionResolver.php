@@ -32,6 +32,10 @@ use Illuminate\Support\Collection;
  *
  * Über die App-Grenze (B-107, Etappe 5b) führt ein Pfad nur in eine freigegebene Tabelle einer anderen App (Schnittstelle),
  * dort nur zu freigegebenen Feldern und nicht weiter.
+ *
+ * Werte der Kind-Datensätze (B-239, Nr. 74): Ein Feld mit child führt rückwärts über ein Verknüpfungsfeld einer
+ * Designer-Tabelle derselben App, die auf die Grundtabelle zeigt, und ab dort vorwärts wie jeder Pfad; nur in Listen,
+ * nicht in Filtern, Formeln oder dem Zeitstrahl. Es bekommt eigene Aliase (<schlüssel>_c0 …) für seine Unterabfrage.
  */
 final class DefinitionResolver
 {
@@ -42,6 +46,9 @@ final class DefinitionResolver
     public const int MAX_FILTERS = 20;
 
     public const int MAX_COLUMNS = 1;
+
+    /** Spalten mit Werten der Kind-Datensätze je Auswertung (je eine Unterabfrage, B-239). */
+    public const int MAX_CHILD_LISTS = 5;
 
     /** Schlüssel werden Spaltenaliase der Abfrage: nur einfache Bezeichner. */
     public const string KEY_PATTERN = '/^[a-z][a-z0-9_]{0,30}$/';
@@ -114,7 +121,9 @@ final class DefinitionResolver
                 continue;
             }
 
-            $resolved = $this->resolveField($spec, $base, $joins, $involved);
+            $resolved = isset($spec['child'])
+                ? $this->resolveChildField($spec, $base, $involved)
+                : $this->resolveField($spec, $base, $joins, $involved);
 
             if ($resolved !== null) {
                 $fields[$spec['key']] = $resolved;
@@ -126,6 +135,7 @@ final class DefinitionResolver
         }
 
         $this->attachDisplays($definition, $fields, $joins);
+        $this->checkChildLists($definition, $fields);
         $this->checkStructure($definition, $fields);
         $this->checkMeasures($definition, $fields);
         $this->checkCalculatedMeasures($definition, $fields);
@@ -146,8 +156,10 @@ final class DefinitionResolver
      * @param  array{key: string, path: list<int>, field: int, bucket: string|null, label: string|null, system?: string}  $spec
      * @param  array<string, array{alias: string, parent: string, relation: CustomField, table: CustomTable, key: string, display?: bool}>  $joins
      * @param  array<int, CustomTable>  $involved
+     * @param  string  $root  Alias der Tabelle, an der der Pfad beginnt
+     * @param  string  $prefix  Vorsatz der Aliase der Verknüpfungen
      */
-    private function resolveField(array $spec, CustomTable $base, array &$joins, array &$involved): ?ResolvedField
+    private function resolveField(array $spec, CustomTable $base, array &$joins, array &$involved, string $root = 't0', string $prefix = 't'): ?ResolvedField
     {
         if (count($spec['path']) > self::MAX_DEPTH) {
             $this->error('path_too_deep', ['max' => self::MAX_DEPTH]);
@@ -156,7 +168,7 @@ final class DefinitionResolver
         }
 
         $table = $base;
-        $alias = 't0';
+        $alias = $root;
         $labels = [];
         $path = [];
         $pathKey = '';
@@ -193,7 +205,7 @@ final class DefinitionResolver
             $pathKey .= '/'.$relationId;
 
             if (! isset($joins[$pathKey])) {
-                $joins[$pathKey] = ['alias' => 't'.(count($joins) + 1), 'parent' => $alias, 'relation' => $relation, 'table' => $target, 'key' => $key];
+                $joins[$pathKey] = ['alias' => $prefix.(count($joins) + 1), 'parent' => $alias, 'relation' => $relation, 'table' => $target, 'key' => $key];
             }
 
             $alias = $joins[$pathKey]['alias'];
@@ -238,6 +250,64 @@ final class DefinitionResolver
     }
 
     /**
+     * Feld aus den Kind-Datensätzen (B-239): child ist ein aktives Verknüpfungsfeld einer aktiven Designer-Tabelle
+     * derselben App, das auf die Grundtabelle zeigt; ab der Kind-Tabelle gilt der Pfad wie sonst (zusammen höchstens
+     * MAX_DEPTH Stufen). Ein Verknüpfungsfeld als Wert zeigt seine Anzeigefelder.
+     *
+     * @param  array{key: string, path: list<int>, field: int, bucket: string|null, label: string|null, system?: string, child?: int}  $spec
+     * @param  array<int, CustomTable>  $involved
+     */
+    private function resolveChildField(array $spec, CustomTable $base, array &$involved): ?ResolvedField
+    {
+        $label = $spec['label'] ?? '#'.$spec['field'];
+        $child = $this->tables->first(fn (CustomTable $t): bool => $t->fields->contains('id', $spec['child']));
+        $via = $child?->fields->firstWhere('id', $spec['child']);
+
+        if ($child === null || ! $via instanceof CustomField || ! $via->is_active || $via->type !== FieldType::Relation
+            || (string) ($via->optionsArray()['table'] ?? '') !== $base->name) {
+            $this->error('missing_child', ['label' => $label, 'table' => $base->label]);
+
+            return null;
+        }
+
+        if (! $child->is_active || $child->isExternal() || AppInterfaces::foreign($child, $this->baseApp)) {
+            $this->error('child_table', ['table' => $child->label]);
+
+            return null;
+        }
+
+        if (count($spec['path']) + 1 > self::MAX_DEPTH) {
+            $this->error('path_too_deep', ['max' => self::MAX_DEPTH]);
+
+            return null;
+        }
+
+        if ($spec['bucket'] !== null) {
+            $this->error('invalid_bucket', ['label' => $label]);
+
+            return null;
+        }
+
+        $joins = [];
+        $root = $spec['key'].'_c0';
+        $resolved = $this->resolveField([...$spec, 'label' => null], $child, $joins, $involved, $root, $spec['key'].'_c');
+
+        if ($resolved === null) {
+            return null;
+        }
+
+        $involved[$child->id] = $child;
+        $resolved = new ResolvedField($resolved->key, $resolved->field, $resolved->table, $resolved->path, $resolved->alias, null,
+            $spec['label'] ?? $child->label.' › '.$resolved->label);
+
+        if ($resolved->field->type === FieldType::Relation && ! AppInterfaces::foreign($resolved->table, $this->baseApp)) {
+            $resolved = $this->withRelationDisplay($resolved, 'child', $joins, $spec['key'].'_c');
+        }
+
+        return $resolved->withChild(new ResolvedChild($child, $via, $root, array_values($joins)));
+    }
+
+    /**
      * Systemspalte (angelegt/geändert am und von, B-183): nur an Designer-Tabellen der eigenen App – angebundene
      * Tabellen haben die Spalten nicht, hinter einer Schnittstelle gelten nur freigegebene Felder.
      *
@@ -279,48 +349,60 @@ final class DefinitionResolver
         foreach (array_unique($keys) as $key) {
             $resolved = $fields[$key] ?? null;
 
-            // Verknüpfungsfelder hinter einer Schnittstelle bleiben beim Schlüssel (nicht weiter in die fremde App).
+            // Verknüpfungsfelder hinter einer Schnittstelle bleiben beim Schlüssel (nicht weiter in die fremde App); Felder
+            // aus Kind-Datensätzen haben ihre Anzeige schon (in ihrer Unterabfrage).
             if ($resolved === null || $resolved->bucket !== null || $resolved->field->type !== FieldType::Relation
-                || AppInterfaces::foreign($resolved->table, $this->baseApp)) {
-                continue;
-            }
-
-            $options = $resolved->field->optionsArray();
-            $target = $this->tables->firstWhere('name', (string) ($options['table'] ?? ''));
-            $targetKey = $target?->keyColumn();
-
-            if ($target === null || ! $target->is_active || $targetKey === null) {
-                continue;
-            }
-
-            if ($target->isExternal()) {
-                $snapshot = $this->snapshots[$target->id] ?? $target->latestSnapshot();
-
-                if ($snapshot === null) {
-                    continue;
-                }
-
-                $this->snapshots[$target->id] = $snapshot;
-            }
-
-            $columns = array_values(array_filter(
-                RelationDisplay::fields($options),
-                fn (string $name): bool => $target->fields->first(fn (CustomField $f): bool => $f->name === $name && $f->is_active) !== null
-                    && (! $target->isExternal() || in_array($name, $this->snapshotColumns($target), true)),
-            ));
-
-            if ($columns === []) {
+                || $resolved->isChildList() || AppInterfaces::foreign($resolved->table, $this->baseApp)) {
                 continue;
             }
 
             $pathKey = implode('', array_map(fn (int $id): string => '/'.$id, $definition->field($key)['path'] ?? [])).'/'.$resolved->field->id;
-            // Nur für die Bezeichnung, darum ein eigener Join ohne Zeilenrechte: Die Bezeichnung eines nicht sichtbaren
-            // Datensatzes bleibt wie in der Liste (ROW_ACCESS.md Frage 1), auch wenn ein Pfadfeld über dieselbe
-            // Verknüpfung liest und dort leer ist (B-020 Z2c).
-            $pathKey .= '#label';
-            $joins[$pathKey] ??= ['alias' => 't'.(count($joins) + 1), 'parent' => $resolved->alias, 'relation' => $resolved->field, 'table' => $target, 'key' => $targetKey, 'display' => true];
-            $fields[$key] = $resolved->withDisplay(['alias' => $joins[$pathKey]['alias'], 'columns' => $columns, 'separator' => RelationDisplay::separator($options)]);
+            $fields[$key] = $this->withRelationDisplay($resolved, $pathKey, $joins, 't');
         }
+    }
+
+    /**
+     * Anzeigefelder des verknüpften Datensatzes an ein Verknüpfungsfeld hängen (eigener Join, siehe attachDisplays).
+     *
+     * @param  array<string, array{alias: string, parent: string, relation: CustomField, table: CustomTable, key: string, display?: bool}>  $joins
+     */
+    private function withRelationDisplay(ResolvedField $resolved, string $pathKey, array &$joins, string $prefix): ResolvedField
+    {
+        $options = $resolved->field->optionsArray();
+        $target = $this->tables->firstWhere('name', (string) ($options['table'] ?? ''));
+        $targetKey = $target?->keyColumn();
+
+        if ($target === null || ! $target->is_active || $targetKey === null) {
+            return $resolved;
+        }
+
+        if ($target->isExternal()) {
+            $snapshot = $this->snapshots[$target->id] ?? $target->latestSnapshot();
+
+            if ($snapshot === null) {
+                return $resolved;
+            }
+
+            $this->snapshots[$target->id] = $snapshot;
+        }
+
+        $columns = array_values(array_filter(
+            RelationDisplay::fields($options),
+            fn (string $name): bool => $target->fields->first(fn (CustomField $f): bool => $f->name === $name && $f->is_active) !== null
+                && (! $target->isExternal() || in_array($name, $this->snapshotColumns($target), true)),
+        ));
+
+        if ($columns === []) {
+            return $resolved;
+        }
+
+        // Nur für die Bezeichnung, darum ein eigener Join ohne Zeilenrechte: Die Bezeichnung eines nicht sichtbaren
+        // Datensatzes bleibt wie in der Liste (ROW_ACCESS.md Frage 1), auch wenn ein Pfadfeld über dieselbe
+        // Verknüpfung liest und dort leer ist (B-020 Z2c).
+        $pathKey .= '#label';
+        $joins[$pathKey] ??= ['alias' => $prefix.(count($joins) + 1), 'parent' => $resolved->alias, 'relation' => $resolved->field, 'table' => $target, 'key' => $targetKey, 'display' => true];
+
+        return $resolved->withDisplay(['alias' => $joins[$pathKey]['alias'], 'columns' => $columns, 'separator' => RelationDisplay::separator($options)]);
     }
 
     /**
@@ -424,6 +506,34 @@ final class DefinitionResolver
     {
         return $this->snapshotColumns[$table->id] ??= app(DynamicDataNamespace::class)->connection()->getSchemaBuilder()
             ->getColumnListing(app(SnapshotService::class)->qualified($table));
+    }
+
+    /**
+     * Werte der Kind-Datensätze (B-239): nur als Spalte einer Liste, nicht in Filtern, höchstens MAX_CHILD_LISTS.
+     *
+     * @param  array<string, ResolvedField>  $fields
+     */
+    private function checkChildLists(ReportDefinition $definition, array $fields): void
+    {
+        $children = array_filter($fields, static fn (ResolvedField $field): bool => $field->isChildList());
+
+        if ($children === []) {
+            return;
+        }
+
+        if ($definition->isGrouped()) {
+            $this->error('child_not_list', ['label' => reset($children)->label]);
+        }
+
+        if (count($children) > self::MAX_CHILD_LISTS) {
+            $this->error('too_many_child_lists', ['max' => self::MAX_CHILD_LISTS]);
+        }
+
+        foreach ($definition->filters as $filter) {
+            if (isset($children[$filter['field']])) {
+                $this->error('child_filter', ['label' => $children[$filter['field']]->label]);
+            }
+        }
     }
 
     /** @param  array<string, ResolvedField>  $fields */
@@ -608,6 +718,9 @@ final class DefinitionResolver
      */
     private function checkExpression(array $expr, array $fields, string $as = ReportExpression::AS_VALUE): void
     {
+        // Werte der Kind-Datensätze (B-239) sind eine Liste, kein Wert für eine Formel.
+        $fields = array_filter($fields, static fn (ResolvedField $field): bool => ! $field->isChildList());
+
         foreach (ReportExpression::problems(
             $expr,
             static fn (string $key): ?bool => isset($fields[$key]) ? $fields[$key]->isNumeric() : null,
@@ -640,6 +753,10 @@ final class DefinitionResolver
             if ($field === null) {
                 $this->error('unknown_key', ['key' => $filter['field']]);
 
+                continue;
+            }
+
+            if ($field->isChildList()) {
                 continue;
             }
 
@@ -774,7 +891,8 @@ final class DefinitionResolver
 
             $field = $fields[$key] ?? null;
 
-            if ($field === null) {
+            // Werte der Kind-Datensätze (B-239) sind eine Liste: weder Datum noch Farbe eines Balkens.
+            if ($field === null || $field->isChildList()) {
                 $this->error('gantt_field', ['role' => __('reports.gantt.roles.'.$role), 'key' => $key]);
 
                 continue;
