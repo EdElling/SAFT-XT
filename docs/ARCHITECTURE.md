@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -1855,7 +1855,7 @@ no. n".
     `DesignStepProfile` with `AppReportsProfile`, `AppMenusProfile`, `AppRolesProfile`, `AppTemplatesProfile`,
     `AppPartProposal`, `AppPartAssistant` and the tools under `App\Ai\Tools\Design`. Migration 141, plugin API
     unchanged at 1.19. Open: a list of child values in one cell (B-239, EdElling/SAFT-XT-planung#213), a test data step
-    (B-241, #215) and template content from the template assistant (B-245, #219).
+    (B-241, #215, implemented in no. 75) and template content from the template assistant (B-245, #219).
 
 72. **Timeline (Gantt) as a display of its own in HTML/CSS, for lists only; rows of a list link to their record**
     (10.12.2026, B-244, EdElling/SAFT-XT-planung#218).
@@ -1933,3 +1933,44 @@ no. n".
     provides `listAggregate()` and `listParts()`. Second read site of `ReportQuery` in `tests/Fixtures/read-sites.json`.
     The report assistant knows the `~` reference; its response schema keeps within the provider's limit of 16
     properties with unions (`ProposalSchema::MAX_UNIONS`; the timeline uses empty strings instead of null for that).
+
+75. **Test data in the step "Test data" of "Design app": an own path next to the change plan, SAFT computes order and
+    links, the AI only invents values, marked and removable permanently** (11.12.2026, B-241,
+    EdElling/SAFT-XT-planung#215, APPS.md §7.1.3; addendum to no. 71). Decided on 11.12.2026:
+    1. **Own path:** records are not part of the definition `saft-app/1`; the step is not a `DesignStep` and does not go
+       through `ChangePlanner`/`ChangeExecutor`. On the page it follows *Document templates* (`TestDataService::STEP`), as
+       a **form** without conversation: tables with checkbox and number, a hint for the AI.
+    2. **SAFT computes order and reasons** (`App\Apps\TestData\TestDataPlanner`): targets of links first; if a circle
+       remains, only required links count, a circle of them blocks (`CYCLE`). A table is blocked without the permission
+       *create* (`NO_RIGHT`), with records other than test data, also in the recycle bin (`HAS_RECORDS`), or with a
+       required link without target (`NO_TARGET`). There is no "draft app" flag.
+    3. **SAFT sets the links:** links point to test data of the target, otherwise to existing records the person can see
+       (master data of a lookup table, tables of other apps), spread evenly; person fields get the starting person,
+       number sequences come from the `RecordWriter`, computed fields and files stay empty.
+    4. **Data level 0:** the AI (`App\Ai\Design\TestDataAssistant`, purpose `AppDesigner`) sees app, tables, fields with
+       required, limits and choices, table rules, business concept and the hint – never records, not even the targets of
+       the links. Response schema without unions: `{rows: [{values: [{field, value}]}]}`, `field` as `enum`, `value`
+       always text; SAFT converts and checks as for the import (`RecordImporter::convert`, `RecordChecker`). One
+       correction round; then the valid rows stay, the others are skipped and reported.
+    5. **One write path:** work `test_data` (`TestDataWork`), per block of at most 25 rows two steps (AI, then writing),
+       every record in a savepoint via `RecordWriter::create()` with `WriteOptions::testData($run)`: origin `test_data`,
+       run `testdata:<uuid>`, plugins, change log and row access as by hand. Limits: default 10, at most 50 per table and
+       300 per pass.
+    6. **Marking:** `app_test_data` (run with hint and summary) and `app_test_data_records` (table, key), migration 142.
+       The list of a table and the record show the hint "test data".
+    7. **Removing:** work `test_data_remove` (`TestDataRemoveWork`) deletes the remembered test records of the app
+       **permanently** (`forceDelete`, also from the recycle bin and also edited ones), dependent tables first; if a real
+       record points to a test record, the `DeleteGuard` keeps it and it is reported. Master data that were linked to
+       stay untouched. No `UndoWork`: it returns to the state before the change (recycle bin, changed ones stay) and
+       needs the change log.
+    8. **Permissions:** `assistant.design` in the app and *create* per table (checked at the start and in every step);
+       removing with *delete* per table, also without AI. No new permission.
+    *Why:* test data make reports, templates and runs of a new app testable without exposing or mixing real data.
+    Order, links and amounts are rules SAFT computes safely; a conversation would only have added cost. Master data as
+    targets because lookup tables almost always hold real values. Deleted permanently because test data need no recycle
+    bin and edited ones would otherwise remain.
+    *Consequence:* new classes `TestDataPlanner`, `TestDataService` (under `app/Apps`, because the planner counts all
+    records and `withoutRowAccess()` is forbidden under `app/Ai`), `TestDataAssistant`, `TestDataWork`,
+    `TestDataRemoveWork`, models `AppTestData`, `AppTestDataRecord`; two read sites in `tests/Fixtures/read-sites.json`.
+    Plugin API unchanged at 1.19 (`WriteOptions` is not in the manifest). A "test data" icon per list row is a separate
+    topic.

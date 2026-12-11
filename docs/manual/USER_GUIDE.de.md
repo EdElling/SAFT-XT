@@ -252,6 +252,11 @@ Seitenzahlen und Pfeilen zwischen den Seiten (auf schmalen Bildschirmen mit „V
 `1.234,50`, auf Englisch `01/02/2026 14:30` und `1,234.50`, auf Französisch und Italienisch `01/02/2026 14:30`. Mit
 dem Zahlenformat **Schweiz** (siehe [Kapitel 3](#3-oberfläche-und-dashboard)) erscheinen Zahlen als `1'234.50`.
 
+**Testdaten:** Steht über der Tabelle „Enthält N Testdatensätze aus „App gestalten““, hat jemand die Tabelle mit
+erfundenen Datensätzen gefüllt, um Auswertungen, Vorlagen und Läufe auszuprobieren. Ein solcher Datensatz trägt den
+Hinweis „Testdatensatz aus „App gestalten““. Testdaten sind keine echten Daten; wer die App gestaltet, entfernt sie
+wieder. Verweisen Sie mit echten Datensätzen nicht auf sie.
+
 **Eingeschränkte Ansicht:** Steht über der Tabelle „Eingeschränkte Ansicht (Rolle …)“, sehen Sie nur die Datensätze,
 die Ihre Rolle sehen darf – zum Beispiel nur Ihre eigenen Kurse oder nur Kunden Ihrer Region. Das ist kein Fehler:
 Anzahl, Seiten, Detailtabellen, Export, Auswertungen und Dokumente zeigen dieselbe Auswahl. Der Hinweis nennt die

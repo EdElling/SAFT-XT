@@ -29,6 +29,7 @@
    - [L’assistant de « Concevoir l’app » ne modifie pas un champ existant.](#lassistant-de--concevoir-lapp--ne-modifie-pas-un-champ-existant)
    - [Le nouveau rôle n’a pas de membres, le nouveau modèle pas de texte.](#le-nouveau-rôle-na-pas-de-membres-le-nouveau-modèle-pas-de-texte)
    - [L’assistant des rapports ne connaît pas le concept métier.](#lassistant-des-rapports-ne-connaît-pas-le-concept-métier)
+   - [Je ne peux cocher aucune table dans les données de test.](#je-ne-peux-cocher-aucune-table-dans-les-données-de-test)
 - [Enregistrements et listes](#enregistrements-et-listes)
    - [Aucune ligne n’apparaît sous une commande.](#aucune-ligne-napparaît-sous-une-commande)
    - [Je ne peux pas supprimer un enregistrement.](#je-ne-peux-pas-supprimer-un-enregistrement)
@@ -224,6 +225,15 @@ Il reçoit le concept métier de l’app actuelle seulement si vous y avez le dr
 la remarque au-dessus du champ de saisie le mentionne alors. Vérifiez que la bonne app est sélectionnée et qu’un
 concept métier est enregistré sur sa page **Concevoir l’app**. Il ne crée un rapport tiré du concept que si vous le
 demandez – un par demande.
+
+### Je ne peux cocher aucune table dans les données de test.
+
+Les données de test ne vont que dans des tables **sans enregistrements** (pas même dans la corbeille), afin de ne pas
+se mélanger avec des données réelles ; la raison apparaît en orange dans la ligne. Videz les tables à remplir ou prenez
+une app sans données. Les tables avec des données, comme des données de base telles que *Statut*, restent bloquées mais
+servent de cible aux liaisons. Une table enfant a besoin de données de test dans sa table principale : choisissez les
+deux. Sans le droit *créer* dans la table ou sans IA configurée, cela ne fonctionne pas non plus (Guide
+d’administration, Apps).
 
 ## Enregistrements et listes
 

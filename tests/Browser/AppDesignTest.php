@@ -11,13 +11,18 @@ use App\Ai\FormAssistant\AppModelAssistant;
 use App\Ai\Proposals\AppModelProposal;
 use App\Ai\Proposals\AppPartProposal;
 use App\Apps\Concept\AppConcepts;
+use App\DynamicData\Write\RecordWriter;
+use App\DynamicData\Write\WriteOptions;
 use App\Models\App;
 use App\Models\AppConcept;
+use App\Models\AppTestData;
+use App\Models\AppTestDataRecord;
 use App\Models\AssistantMessage;
 use App\Models\AssistantSession;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DocumentTemplate;
+use App\Models\DynamicRecord;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\DynamicSchemaService;
@@ -28,7 +33,7 @@ use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
 /**
- * App gestalten (Bereich FAP, B-051 P6b.1a und P6b.1b). Die KI-Antwort lässt sich im Dusk-Server nicht fälschen: Gespräch und
+ * App gestalten (Bereich FAP, B-051 P6b.1a und P6b.1b, B-241). Die KI-Antwort lässt sich im Dusk-Server nicht fälschen: Gespräch und
  * Vorschlag entstehen als KI-Attrappe aus gespeicherten Nachrichten und einem eingefrorenen Entwurf, wie ihn
  * `propose_model` hinterlässt. Alle Bezeichnungen sind in den vier Sprachen gesetzt, damit das Anwenden nichts zu
  * übersetzen hat und keine Anfrage an den Anbieter geht. Das Gespräch mit dem Modell prüfen die Feature-Tests.
@@ -290,6 +295,64 @@ class AppDesignTest extends DuskTestCase
         $this->assertSame($app->id, $role->app_id);
         $this->assertSame(0, $role->users()->count());
         $this->assertFalse((bool) DocumentTemplate::query()->where('name', 'Vereinsblatt')->value('is_active'));
+    }
+
+    /**
+     * FAP-38: Schritt Testdaten (B-241): Tabellen in der Reihenfolge der Verknüpfungen, eine Tabelle mit Daten gesperrt,
+     * Prüfung der Auswahl, Hinweis über der Liste und am Datensatz, „Testdaten entfernen“ mit Rückfrage. Erzeugen fragt
+     * die KI und lässt sich im Dusk-Server nicht fälschen: Die Testdaten entstehen hier wie aus der Arbeit, über den
+     * RecordWriter mit Kennung; das Erzeugen prüfen die Feature-Tests.
+     */
+    public function test_test_data_step_marks_and_removes_test_data(): void
+    {
+        $app = App::query()->orderBy('id')->firstOrFail();
+        $schema = app(DynamicSchemaService::class);
+        $schema->createTable(['app_id' => $app->id, 'name' => 'td_status', 'label' => 'Status'], [['name' => 'name', 'label' => 'Name', 'type' => 'string']]);
+        $schema->createTable(['app_id' => $app->id, 'name' => 'td_vereine', 'label' => 'Vereine'], [
+            ['name' => 'name', 'label' => 'Name', 'type' => 'string', 'is_required' => true],
+            ['name' => 'status_id', 'label' => 'Status', 'type' => 'relation', 'options' => ['table' => 'td_status', 'display_field' => 'name']],
+        ]);
+        $writer = app(RecordWriter::class);
+        $writer->create('td_status', ['name' => 'Aktiv'], WriteOptions::seed());
+        $head = AppTestData::query()->create(['app_id' => $app->id, 'run' => AppTestData::RUN_PREFIX.'fap-38', 'created_by' => $this->admin->id, 'summary' => ['created' => ['Vereine' => 1], 'skipped' => [], 'skipped_count' => 0]]);
+        $verein = $writer->create('td_vereine', ['name' => 'Testverein'], WriteOptions::testData($head->run));
+        AppTestDataRecord::query()->create(['app_test_data_id' => $head->id, 'custom_table_id' => CustomTable::query()->where('name', 'td_vereine')->value('id'), 'record_id' => $verein->id]);
+
+        $this->browse(function (Browser $browser) use ($app, $verein): void {
+            $this->login($browser, self::ADMIN)->script('localStorage.clear()');
+            $browser->visit('/admin/app-design?app='.$app->id.'&step=testdata')
+                ->waitFor('[data-testdata-tables]', 15)
+                ->assertAttribute('[data-design-step="testdata"]', 'data-state', 'done')
+                ->assertMissing('[data-assistant-dock]')
+                ->assertSeeIn('[data-testdata-reason="td_status"]', 'Enthält Datensätze')
+                ->assertSeeIn('[data-testdata-table="td_vereine"]', 'SAFT verknüpft über: Status')
+                ->assertSeeIn('[data-testdata-existing]', '1 Testdatensatz')
+                ->assertSeeIn('[data-testdata-latest]', 'Zuletzt erzeugt am');
+            // Ziele zuerst: Status vor Vereine.
+            $this->assertTrue((bool) $browser->script("const r = [...document.querySelectorAll('[data-testdata-table]')].map(e => e.dataset.testdataTable); return r.indexOf('td_status') < r.indexOf('td_vereine');")[0]);
+
+            // Ohne Auswahl prüft SAFT, bevor eine Anfrage an die KI geht.
+            $browser->click('[data-testdata-create]')->waitForText('Wählen Sie mindestens eine Tabelle.', 15);
+
+            $browser->visit('/admin/data/td_vereine')
+                ->waitFor('[data-testdata-hint]', 15)
+                ->assertSeeIn('[data-testdata-hint]', 'Enthält 1 Testdatensatz aus „App gestalten“.');
+            $browser->visit('/admin/data/td_vereine?sel='.$verein->id)
+                ->waitFor('[data-testdata-record]', 15)
+                ->assertSeeIn('[data-testdata-record]', 'Testdatensatz aus „App gestalten“');
+
+            $browser->visit('/admin/app-design?app='.$app->id.'&step=testdata')->waitFor('[data-testdata-remove]', 15)
+                ->click('[data-testdata-remove]')
+                ->waitForText('endgültig gelöscht', 15);
+            $browser->within('.fi-modal-window', fn (Browser $modal) => $modal->press('Testdaten entfernen'));
+            $browser->waitForText('1 Testdatensatz entfernt.', 60)
+                ->waitFor('[data-testdata-none]', 15)
+                ->assertAttribute('[data-design-step="testdata"]', 'data-state', 'open');
+        });
+
+        $this->assertSame(0, DynamicRecord::forTableName('td_vereine')->newQuery()->withoutRowAccess()->withTrashed()->count());
+        $this->assertSame(1, DynamicRecord::forTableName('td_status')->newQuery()->withoutRowAccess()->count(), 'Stammdaten bleiben.');
+        $this->assertSame(0, AppTestData::query()->count());
     }
 
     /** „Speichern“ im Dialog des Fachkonzepts (der Knopf trägt zusätzlich den versteckten Text der Upload-Anzeige). */

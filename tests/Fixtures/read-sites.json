@@ -74,6 +74,11 @@
         {"scope": "person", "count": 1, "reason": "Model für das Laden der Subjekte von Protokolleinträgen (with('subject')): nur sichtbare Datensätze, wie Activity."},
         {"scope": "none", "count": 1, "reason": "Prüft nur, ob die Tabelle noch existiert (kein Model → leere Ergebnisse)."}
     ]},
+    "app/Apps/TestData/TestDataPlanner.php": {"sites": [
+        {"scope": "system", "count": 1, "reason": "Schritt Testdaten (Nr. 75): Tabelle nur ohne echte Datensätze wählbar, gezählt über alle Datensätze mit Papierkorb, unabhängig von Zeilenrechten."},
+        {"scope": "person", "count": 1, "reason": "Schritt Testdaten (Nr. 75): Ziele einer Verknüpfung ohne Testdaten (z. B. Stammdaten einer Nachschlagetabelle), nur Schlüssel, die die Person sieht; die KI sieht keinen davon."}
+    ]},
+    "app/Work/Types/TestDataRemoveWork.php": {"count": 1, "scope": "system", "reason": "Testdaten entfernen (Nr. 75): genau die von SAFT gemerkten Testdatensätze laden, mit Papierkorb; das Recht „löschen“ der Tabelle ist geprüft."},
     "query_builder": {
         "app/Apps/AppRemover.php": {"count": 1, "scope": "system", "reason": "App entfernen: Anzahl Datensätze je Tabelle für die Rückfrage, alle Datensätze."},
         "app/Apps/Backup/AppBackupWriter.php": {"count": 1, "scope": "system", "reason": "App-Sicherung (Nr. 33): alle Datensätze aller Tabellen der App."},

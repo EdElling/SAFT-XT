@@ -264,6 +264,12 @@ nombres suivent la langue choisie : en français p. ex. `01/02/2026 14:30`, en a
 [chapitre 3](#3-interface-et-tableau-de-bord)), les nombres s’affichent sous la forme `1'234.50` (en français
 `1 234,50`).
 
+**Données de test :** si « Contient N enregistrements de test de « Concevoir l’app » » apparaît au-dessus du tableau,
+quelqu’un a rempli la table d’enregistrements inventés pour essayer rapports, modèles et exécutions. Un tel
+enregistrement porte l’indication « Enregistrement de test de « Concevoir l’app » ». Les données de test ne sont pas
+des données réelles ; la personne qui conçoit l’app les supprime. Ne faites pas référence à elles depuis des
+enregistrements réels.
+
 **Vue restreinte :** si « Vue restreinte (rôle …) » apparaît au-dessus du tableau, vous ne voyez que les
 enregistrements que votre rôle peut voir – par exemple seulement vos propres cours ou seulement les clients de votre
 région. Ce n’est pas une erreur : nombre, pages, tables de détail, export, rapports et documents montrent la même

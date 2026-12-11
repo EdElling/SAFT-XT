@@ -27,6 +27,8 @@ return [
         'app_restore' => 'Ripristinare l’app',
         'process' => 'Elaborazione',
         'undo' => 'Annullamento',
+        'test_data' => 'Creare dati di test',
+        'test_data_remove' => 'Rimuovere i dati di test',
     ],
     'export' => [
         'done' => '1 riga esportata.|:count righe esportate.',

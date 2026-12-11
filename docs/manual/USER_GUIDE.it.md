@@ -251,6 +251,11 @@ scelta: in italiano ad es. `01/02/2026 14:30`, in tedesco `01.02.2026 14:30` e `
 `01/02/2026 14:30` e `1,234.50`. Con il formato dei numeri **Svizzera** (vedere [capitolo 3](#3-interfaccia-e-dashboard))
 i numeri compaiono come `1'234.50`.
 
+**Dati di test:** se sopra la tabella compare «Contiene N record di test da «Progettare app»», qualcuno ha riempito la
+tabella con record inventati per provare report, modelli ed esecuzioni. Un record di questo tipo porta l’avviso
+«Record di test da «Progettare app»». I dati di test non sono dati reali; chi progetta l’app li rimuove. Non
+rimandate a loro da record reali.
+
 **Vista limitata:** se sopra la tabella compare «Vista limitata (ruolo …)», vedete solo i record che il vostro ruolo
 può vedere – per esempio solo i vostri corsi o solo i clienti della vostra regione. Non è un errore: conteggio, pagine,
 tabelle di dettaglio, esportazione, report e documenti mostrano la stessa selezione. L’avviso nomina il ruolo la cui

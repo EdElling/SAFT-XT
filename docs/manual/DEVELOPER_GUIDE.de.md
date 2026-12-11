@@ -1769,6 +1769,32 @@ Dokumentvorlagen auf derselben Seite, je Schritt eine Sitzung `{assistant: app_d
   `AppRolesStepTest.php`, `AppTemplatesStepTest.php`, dazu `tests/Feature/Apps/AppDesignPageTest.php` und
   `AppUpdateTest.php` (ausgeblendete Menüs über Schlüssel); im Browser FAP-33 ff. in `tests/Browser/AppDesignTest.php`.
 
+**App gestalten: Schritt Testdaten (B-241, Nr. 75).** Ein Formular, kein `DesignStep`: Datensätze gehören nicht zur
+Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeExecutor`.
+
+- **Planer:** `App\Apps\TestData\TestDataPlanner` – `tables(App, User)` in der Reihenfolge der Verknüpfungen (Ziele
+  zuerst, Kreis aus Pflicht-Verknüpfungen → `CYCLE`), je Tabelle Grund (`NO_RIGHT`, `HAS_RECORDS`, `NO_TARGET`,
+  `CYCLE`), Felder für die KI (`aiFields()`: wie beim Import ohne Verknüpfung, Person, Nummernkreis, übernommene
+  Werte), Verknüpfungen und Personenfelder; `validate()` prüft eine Auswahl; `targets()` liefert die Ziele einer
+  Verknüpfung (Testdaten des Ziels, sonst vorhandene Datensätze, die die Person sieht). Grenzen `DEFAULT_COUNT`,
+  `MAX_TABLE`, `MAX_RUN`, `CHUNK`. Liegt unter `app/Apps`, weil er alle Datensätze zählt (`withoutRowAccess()` ist
+  unter `app/Ai` verboten).
+- **KI:** `App\Ai\Design\TestDataAssistant` über `AssistantClient`/`AiConversation`, Zweck `AppDesigner`,
+  Datenstufe 0 (App, Tabellen, Fachkonzept, nie Datensätze). Schema ohne Unions: `{rows: [{values: [{field, value}]}]}`,
+  `field` als `enum`, `value` immer Text. Prüfung mit `RecordImporter::convert()` und `RecordChecker`; eine
+  Korrekturrunde, danach werden gültige Zeilen behalten und die übrigen gemeldet.
+- **Arbeit:** `test_data` (`TestDataWork`, `LongSteps`, `WritesRecords`): je Block zwei Schritte – erst KI, dann
+  Schreiben mit `RecordWriter::create()` in einem Sicherungspunkt je Datensatz, `WriteOptions::testData($run)`
+  (Herkunft `test_data`, Kennung `testdata:<uuid>`). `test_data_remove` (`TestDataRemoveWork`): `forceDelete()`
+  abhängige Tabellen zuerst, `DeleteGuard` hält verwendete Testdatensätze; keine `UndoWork`.
+- **Kennung:** Migration 142 `app_test_data` (Lauf) und `app_test_data_records` (Tabelle, Schlüssel); Modelle
+  `AppTestData` (`countFor()`, `holds()`) und `AppTestDataRecord`. `TestDataService` (Start, Rechte, Stand);
+  `DynamicDataPage::testDataHint()` und der Hinweis am Datensatz.
+- **Seite:** `AppDesignPage` mit `TestDataService::STEP` (kein Andockfenster), Ansicht
+  `filament.partials.app-design-testdata`.
+- **Plugin-API:** unverändert 1.19. **Tests:** `tests/Feature/Apps/AppTestDataTest.php` (KI über `FakeAssistantClient`),
+  im Browser FAP-38 in `tests/Browser/AppDesignTest.php`.
+
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 
 Die Kapitel 1–18 beschreiben jeden Baustein für sich. Dieser Anhang führt für die neun häufigsten Aufgaben von der

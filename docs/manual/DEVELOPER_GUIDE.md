@@ -1735,6 +1735,30 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   `AppRolesStepTest.php`, `AppTemplatesStepTest.php`, plus `tests/Feature/Apps/AppDesignPageTest.php` and
   `AppUpdateTest.php` (hidden menus by key); in the browser FAP-33 ff. in `tests/Browser/AppDesignTest.php`.
 
+**Design app: step Test data (B-241, no. 75).** A form, not a `DesignStep`: records are not part of the definition
+`saft-app/1`, hence an own path next to the change plan and the `ChangeExecutor`.
+
+- **Planner:** `App\Apps\TestData\TestDataPlanner` – `tables(App, User)` in the order of the links (targets first, a
+  circle of required links → `CYCLE`), per table a reason (`NO_RIGHT`, `HAS_RECORDS`, `NO_TARGET`, `CYCLE`), fields for
+  the AI (`aiFields()`: as for the import without link, person, number sequence, copied values), links and person
+  fields; `validate()` checks a selection; `targets()` returns the targets of a link (test data of the target,
+  otherwise existing records the person can see). Limits `DEFAULT_COUNT`, `MAX_TABLE`, `MAX_RUN`, `CHUNK`. Lives in
+  `app/Apps` because it counts all records (`withoutRowAccess()` is forbidden under `app/Ai`).
+- **AI:** `App\Ai\Design\TestDataAssistant` via `AssistantClient`/`AiConversation`, purpose `AppDesigner`, data level 0
+  (app, tables, business concept, never records). Schema without unions: `{rows: [{values: [{field, value}]}]}`,
+  `field` as `enum`, `value` always text. Checked with `RecordImporter::convert()` and `RecordChecker`; one
+  correction round, then valid rows are kept and the others reported.
+- **Work:** `test_data` (`TestDataWork`, `LongSteps`, `WritesRecords`): per block two steps – AI first, then writing
+  with `RecordWriter::create()` in a savepoint per record, `WriteOptions::testData($run)` (origin `test_data`, run
+  `testdata:<uuid>`). `test_data_remove` (`TestDataRemoveWork`): `forceDelete()` dependent tables first, `DeleteGuard`
+  keeps test records in use; no `UndoWork`.
+- **Marking:** migration 142 `app_test_data` (run) and `app_test_data_records` (table, key); models `AppTestData`
+  (`countFor()`, `holds()`) and `AppTestDataRecord`. `TestDataService` (start, permissions, state);
+  `DynamicDataPage::testDataHint()` and the hint on the record.
+- **Page:** `AppDesignPage` with `TestDataService::STEP` (no dock), view `filament.partials.app-design-testdata`.
+- **Plugin API:** unchanged 1.19. **Tests:** `tests/Feature/Apps/AppTestDataTest.php` (AI via `FakeAssistantClient`),
+  in the browser FAP-38 in `tests/Browser/AppDesignTest.php`.
+
 ## Appendix A – Step-by-step guides
 
 Chapters 1–18 describe each building block on its own. This appendix takes the nine most common tasks from an empty

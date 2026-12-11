@@ -24,6 +24,8 @@ use App\Apps\Concept\AppConcepts;
 use App\Apps\Concept\ConceptImporter;
 use App\Apps\Definition\AppDefinition;
 use App\Apps\Definition\DefinitionGraph;
+use App\Apps\TestData\TestDataPlanner;
+use App\Apps\TestData\TestDataService;
 use App\Apps\Update\ChangeStep;
 use App\Documentation\Documentation;
 use App\DynamicData\Schema\FieldType;
@@ -85,6 +87,19 @@ class AppDesignPage extends Page
     /** Offene Arbeit „Datenmodell anwenden“, die die Seite abfragt. */
     public ?int $applyWorkId = null;
 
+    /**
+     * Schritt „Testdaten“ (B-241, Nr. 75): je Tabelle gewählt und Anzahl.
+     *
+     * @var array<string, array{on: bool, count: int}>
+     */
+    public array $testData = [];
+
+    /** Hinweis an die KI im Schritt „Testdaten“. */
+    public string $testDataHint = '';
+
+    /** Offene Arbeit „Testdaten erzeugen“ bzw. „entfernen“, die die Seite abfragt. */
+    public ?int $testDataWorkId = null;
+
     public static function canAccess(): bool
     {
         $user = auth()->user();
@@ -109,8 +124,12 @@ class AppDesignPage extends Page
         abort_if($this->app !== null && $this->record() === null, 404);
 
         // Die Schritte nach dem Datenmodell gehen nur an einer erzeugten App.
-        if (! $this->isPart() && $this->step !== AppModelProfile::STEP) {
+        if (! $this->isPart() && ! $this->isTestData() && $this->step !== AppModelProfile::STEP) {
             $this->step = AppModelProfile::STEP;
+        }
+
+        if ($this->isTestData()) {
+            $this->loadTestData();
         }
 
         $this->loadAssistant();
@@ -133,6 +152,11 @@ class AppDesignPage extends Page
 
     protected function assistantAvailable(): bool
     {
+        // Testdaten: ein Formular, kein Gespräch (Nr. 75).
+        if ($this->isTestData()) {
+            return false;
+        }
+
         return $this->isPart()
             ? $this->partAssistant()->availableFor(auth()->user(), $this->app, $this->step)
             : $this->modelAssistant()->availableFor(auth()->user(), $this->app);
@@ -207,11 +231,20 @@ class AppDesignPage extends Page
     /** Einen anderen Schritt zeigen (Schrittliste); sein letztes Gespräch lädt mit. */
     public function openStep(string $step): void
     {
-        if ($step !== AppModelProfile::STEP && ($this->app === null || ! DesignSteps::has($step))) {
+        if ($step !== AppModelProfile::STEP && ($this->app === null || ! (DesignSteps::has($step) || $step === TestDataService::STEP))) {
             return;
         }
 
         $this->step = $step;
+
+        if ($this->isTestData()) {
+            $this->resetAssistant();
+            $this->applyWorkId = null;
+            $this->loadTestData();
+
+            return;
+        }
+
         $this->resetAssistant();
         $this->loadAssistant();
         $session = $this->currentSession();
@@ -466,7 +499,7 @@ class AppDesignPage extends Page
         return Action::make('applyModel')
             ->label(fn (): string => $this->applyLabel())
             ->icon(Heroicon::OutlinedCheckCircle)
-            ->visible(fn (): bool => $this->applyWorkId === null && ($session = $this->currentSession()) !== null && $this->pendingProposal($session) && $this->openTurn($session) === null)
+            ->visible(fn (): bool => ! $this->isTestData() && $this->applyWorkId === null && ($session = $this->currentSession()) !== null && $this->pendingProposal($session) && $this->openTurn($session) === null)
             ->modalHeading(fn (): string => $this->isPart() ? $this->applyLabel() : __($this->app === null ? 'app_design.apply.create_heading' : 'app_design.apply.extend_heading'))
             ->modalDescription(fn (): string => __(match (true) {
                 $this->isPart() => 'app_design.apply.'.$this->step.'_help',
@@ -535,6 +568,10 @@ class AppDesignPage extends Page
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {
+        if ($this->isTestData()) {
+            return $this->testDataViewData();
+        }
+
         if ($this->isPart()) {
             return $this->partViewData();
         }
@@ -750,6 +787,13 @@ class AppDesignPage extends Page
             }];
         }
 
+        $counts = $this->app === null ? [] : $this->testDataService()->counts($this->record());
+        $steps[] = ['key' => TestDataService::STEP, 'label' => __('app_design.steps.testdata'), 'current' => $this->isTestData(), 'state' => match (true) {
+            $this->app === null => 'after_create',
+            $counts !== [] => 'done',
+            default => 'open',
+        }];
+
         foreach (DesignSteps::LATER as $key) {
             $steps[] = ['key' => $key, 'label' => __('app_design.steps.'.$key), 'current' => false, 'state' => 'later'];
         }
@@ -818,6 +862,148 @@ class AppDesignPage extends Page
     private function modelAssistant(): AppModelAssistant
     {
         return app(AppModelAssistant::class);
+    }
+
+    // --- Schritt „Testdaten“ (B-241, Nr. 75) ----------------------------------------------------------------------
+
+    /** Schritt „Testdaten“ an einer erzeugten App? */
+    private function isTestData(): bool
+    {
+        return $this->app !== null && $this->step === TestDataService::STEP;
+    }
+
+    /** Auswahl je Tabelle vorbelegen (nicht gewählt, Vorgabe-Anzahl) und eine offene Arbeit übernehmen. */
+    private function loadTestData(): void
+    {
+        $app = $this->record();
+
+        if ($app === null) {
+            return;
+        }
+
+        $this->testData = [];
+
+        foreach ($this->testDataService()->planner()->tables($app, $this->user()) as $entry) {
+            $this->testData[$entry['table']->name] = ['on' => false, 'count' => min(TestDataPlanner::DEFAULT_COUNT, max(1, TestDataPlanner::MAX_TABLE - $entry['test']))];
+        }
+
+        $this->testDataWorkId = $this->testDataService()->openWork($app)?->id;
+    }
+
+    /** Knopf „Testdaten erzeugen“. */
+    public function createTestData(): void
+    {
+        $app = $this->record();
+
+        if ($app === null || $this->testDataWorkId !== null) {
+            return;
+        }
+
+        $selection = [];
+
+        foreach ($this->testData as $table => $choice) {
+            if ((bool) ($choice['on'] ?? false)) {
+                $selection[(string) $table] = (int) ($choice['count'] ?? 0);
+            }
+        }
+
+        try {
+            $this->testDataWorkId = $this->testDataService()->start($this->user(), $app, $selection, $this->testDataHint)->id;
+        } catch (BusinessRuleException $e) {
+            Notification::make()->danger()->title($e->getMessage())->send();
+        }
+    }
+
+    /** Knopf „Testdaten entfernen“, mit Rückfrage. */
+    public function removeTestDataAction(): Action
+    {
+        return Action::make('removeTestData')
+            ->label(__('app_design.testdata.remove'))
+            ->icon(Heroicon::OutlinedTrash)
+            ->color('danger')
+            ->outlined()
+            ->requiresConfirmation()
+            ->modalHeading(__('app_design.testdata.remove_heading'))
+            ->modalDescription(__('app_design.testdata.remove_confirm'))
+            ->modalSubmitActionLabel(__('app_design.testdata.remove'))
+            ->visible(fn (): bool => $this->testDataWorkId === null && $this->testDataService()->canRemove(auth()->user(), $this->record()))
+            ->extraAttributes(['data-testdata-remove' => true])
+            ->action(function (): void {
+                try {
+                    $this->testDataWorkId = $this->testDataService()->remove($this->user(), $this->record() ?? throw new BusinessRuleException(__('assistant.errors.not_available')))->id;
+                } catch (BusinessRuleException $e) {
+                    Notification::make()->danger()->title($e->getMessage())->send();
+                }
+            });
+    }
+
+    /** Alle 2 s, solange Testdaten erzeugt oder entfernt werden: das Ergebnis übernehmen. */
+    public function pollTestData(): void
+    {
+        $item = $this->testDataWorkId === null ? null : WorkItem::query()->find($this->testDataWorkId);
+
+        if ($item === null || $item->isOpen()) {
+            return;
+        }
+
+        $this->testDataWorkId = null;
+
+        if ($item->status !== WorkItem::DONE) {
+            Notification::make()->danger()->title(__('app_design.testdata.failed'))->body((string) $item->message)->persistent()->send();
+        } else {
+            Notification::make()->success()->title((string) $item->message)->send();
+        }
+
+        $this->loadTestData();
+    }
+
+    /** @return array<string, mixed> */
+    private function testDataViewData(): array
+    {
+        $app = $this->record();
+        $user = $this->user();
+        $service = $this->testDataService();
+        $latest = $service->latest($app);
+        $concept = $this->concept();
+        $tables = array_map(fn (array $entry): array => [
+            'name' => $entry['table']->name,
+            'label' => (string) $entry['table']->label,
+            'test' => $entry['test'],
+            'reason' => $entry['reason'] === null ? null : __('app_design.testdata.reasons.'.$entry['reason']),
+            'fields' => count($entry['fields']),
+            'links' => array_values(array_unique(array_map(static fn (array $r): string => (string) ($r['field']->label), $entry['relations']))),
+            'max' => max(0, TestDataPlanner::MAX_TABLE - $entry['test']),
+        ], $service->planner()->tables($app, $user));
+
+        return [
+            'record' => $app,
+            'step' => $this->step,
+            'steps' => $this->steps(),
+            'concept' => $concept,
+            'conceptHtml' => $concept === null ? null : Documentation::markdown($concept->content),
+            'versions' => $concept === null ? collect() : app(AppConcepts::class)->versions($app, null),
+            'drafts' => [],
+            'session' => null,
+            'available' => $service->canCreate($user, $app),
+            'assistant' => $this->assistantView(),
+            'applyWorkId' => null,
+            'testDataTables' => $tables,
+            'testDataTotal' => array_sum(array_column($tables, 'test')),
+            'testDataLatest' => $latest === null ? null : [
+                'at' => (string) $latest->created_at?->timezone(config('app.timezone'))->format('d.m.Y H:i'),
+                'person' => $latest->user->name ?? '–',
+                'hint' => (string) $latest->hint,
+                'skipped' => array_map('strval', (array) ($latest->summary['skipped'] ?? [])),
+                'skipped_count' => (int) ($latest->summary['skipped_count'] ?? 0),
+            ],
+            'testDataWorkId' => $this->testDataWorkId,
+            'testDataLimits' => ['table' => TestDataPlanner::MAX_TABLE, 'run' => TestDataPlanner::MAX_RUN],
+        ];
+    }
+
+    private function testDataService(): TestDataService
+    {
+        return app(TestDataService::class);
     }
 
     /** Ein Schritt nach dem Datenmodell (an einer erzeugten App)? */

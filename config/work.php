@@ -14,6 +14,8 @@ use App\Work\Types\ProcessWork;
 use App\Work\Types\RecomputeWork;
 use App\Work\Types\RecordImportWork;
 use App\Work\Types\SnapshotRefreshWork;
+use App\Work\Types\TestDataRemoveWork;
+use App\Work\Types\TestDataWork;
 use App\Work\Types\UndoWork;
 
 /*
@@ -37,6 +39,8 @@ return [
         AppRestoreWork::class,
         ProcessWork::class,
         UndoWork::class,
+        TestDataWork::class,
+        TestDataRemoveWork::class,
     ],
 
     // Treiber: auto = Browser der startenden Person und Scheduler; queue = ein Queue-Worker (php artisan queue:work)

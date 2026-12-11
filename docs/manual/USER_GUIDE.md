@@ -244,6 +244,11 @@ numbers follow the chosen language: in English e.g. `01/02/2026 14:30` and `1,23
 and `1.234,50`, in French and Italian `01/02/2026 14:30`. With the number format **Switzerland** (see
 [chapter 3](#3-interface-and-dashboard)) numbers appear as `1'234.50`.
 
+**Test data:** If “Contains N test records from “Design app”” appears above the table, someone has filled the table
+with invented records to try out reports, templates and runs. Such a record shows the hint “Test record from “Design
+app””. Test data are not real data; whoever designs the app removes them again. Do not point to them from real
+records.
+
 **Restricted view:** If “Restricted view (role …)” appears above the table, you only see the records your role may
 see – for example only your own courses or only customers of your region. This is not an error: count, pages, detail
 tables, export, reports and documents show the same selection. The hint names the role whose condition applies; which

@@ -27,6 +27,8 @@ return [
         'app_restore' => 'App wiederherstellen',
         'process' => 'Lauf',
         'undo' => 'Rücknahme',
+        'test_data' => 'Testdaten erzeugen',
+        'test_data_remove' => 'Testdaten entfernen',
     ],
     'export' => [
         'done' => '1 Zeile exportiert.|:count Zeilen exportiert.',

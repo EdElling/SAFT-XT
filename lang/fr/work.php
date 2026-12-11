@@ -27,6 +27,8 @@ return [
         'app_restore' => 'Restaurer l’app',
         'process' => 'Traitement',
         'undo' => 'Annulation',
+        'test_data' => 'Créer des données de test',
+        'test_data_remove' => 'Supprimer les données de test',
     ],
     'export' => [
         'done' => '1 ligne exportée.|:count lignes exportées.',

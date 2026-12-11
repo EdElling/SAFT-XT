@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -1924,7 +1924,7 @@ durch Nr. n“ markiert.
     `RolesStep`, `TemplatesStep`, `DesignStepProfile` mit `AppReportsProfile`, `AppMenusProfile`, `AppRolesProfile`,
     `AppTemplatesProfile`, `AppPartProposal`, `AppPartAssistant` und die Werkzeuge unter `App\Ai\Tools\Design`.
     Migration 141, Plugin-API unverändert 1.19. Offen: eine Liste der Kind-Werte in einer Zelle (B-239,
-    EdElling/SAFT-XT-planung#213), ein Schritt Testdaten (B-241, #215) und der Inhalt der Vorlage vom
+    EdElling/SAFT-XT-planung#213), ein Schritt Testdaten (B-241, #215, umgesetzt in Nr. 75) und der Inhalt der Vorlage vom
     Vorlagen-Assistenten (B-245, #219).
 
 72. **Zeitstrahl (Gantt) als eigene Darstellung in HTML/CSS, nur für Listen; Zeilen einer Liste verlinken auf ihren
@@ -2005,3 +2005,46 @@ durch Nr. n“ markiert.
     liefert `listAggregate()` und `listParts()`. Zweite Lesestelle von `ReportQuery` in `tests/Fixtures/read-sites.json`.
     Der Auswertungs-Assistent kennt die Referenz `~`; sein Antwortschema hält die Grenze des Anbieters von 16
     Eigenschaften mit Unions (`ProposalSchema::MAX_UNIONS`, der Zeitstrahl nutzt dafür leere Texte statt null).
+
+75. **Testdaten im Schritt „Testdaten“ von „App gestalten“: eigener Weg neben dem Änderungsplan, SAFT rechnet
+    Reihenfolge und Bezüge, die KI erfindet nur Werte, gekennzeichnet und endgültig entfernbar** (11.12.2026, B-241,
+    EdElling/SAFT-XT-planung#215, APPS.md §7.1.3; Nachtrag zu Nr. 71). Entschieden am 11.12.2026:
+    1. **Eigener Weg:** Datensätze gehören nicht zur Definition `saft-app/1`; der Schritt ist kein `DesignStep` und geht
+       nicht über `ChangePlanner`/`ChangeExecutor`. Auf der Seite steht er nach *Dokumentvorlagen*
+       (`TestDataService::STEP`), als **Formular** ohne Gespräch: Tabellen mit Häkchen und Anzahl, ein Hinweis an die KI.
+    2. **Reihenfolge und Gründe rechnet SAFT** (`App\Apps\TestData\TestDataPlanner`): Ziele von Verknüpfungen zuerst;
+       bleibt ein Kreis, zählen nur Pflicht-Verknüpfungen, ein Kreis aus ihnen sperrt (`CYCLE`). Gesperrt ist eine
+       Tabelle ohne Recht *anlegen* (`NO_RIGHT`), mit anderen Datensätzen als Testdaten, auch im Papierkorb
+       (`HAS_RECORDS`), oder mit einer Pflicht-Verknüpfung ohne Ziel (`NO_TARGET`). Ein Kennzeichen „Entwurfs-App“ gibt
+       es nicht.
+    3. **Bezüge setzt SAFT:** Verknüpfungen zeigen auf Testdaten des Ziels, sonst auf vorhandene Datensätze, die die
+       Person sieht (Stammdaten einer Nachschlagetabelle, Tabellen anderer Apps), gleichmässig verteilt; Personenfelder
+       bekommen die startende Person, Nummernkreise vergibt der `RecordWriter`, berechnete Felder und Dateien bleiben
+       leer.
+    4. **Datenstufe 0:** Die KI (`App\Ai\Design\TestDataAssistant`, Zweck `AppDesigner`) sieht App, Tabellen, Felder mit
+       Pflicht, Grenzen und Auswahlwerten, Tabellenregeln, Fachkonzept und den Hinweis – nie Datensätze, auch nicht die
+       Ziele der Verknüpfungen. Antwortschema ohne Unions: `{rows: [{values: [{field, value}]}]}`, `field` als `enum`,
+       `value` immer Text; SAFT wandelt um und prüft wie beim Import (`RecordImporter::convert`, `RecordChecker`). Eine
+       Korrekturrunde; danach bleiben die gültigen Zeilen, die übrigen werden übersprungen und gemeldet.
+    5. **Ein Schreibweg:** Arbeit `test_data` (`TestDataWork`), je Block von höchstens 25 Zeilen zwei Schritte (KI, dann
+       Schreiben), jeder Datensatz in einem Sicherungspunkt über `RecordWriter::create()` mit
+       `WriteOptions::testData($run)`: Herkunft `test_data`, Kennung `testdata:<uuid>`, Plugins, Änderungsprotokoll und
+       Zeilenrecht wie von Hand. Grenzen: Vorgabe 10, höchstens 50 je Tabelle und 300 je Durchgang.
+    6. **Kennung:** `app_test_data` (Lauf mit Hinweis und Zusammenfassung) und `app_test_data_records` (Tabelle,
+       Schlüssel), Migration 142. Die Liste einer Tabelle und der Datensatz zeigen den Hinweis „Testdaten“.
+    7. **Entfernen:** Arbeit `test_data_remove` (`TestDataRemoveWork`) löscht die gemerkten Testdatensätze der App
+       **endgültig** (`forceDelete`, auch aus dem Papierkorb und auch bearbeitete), abhängige Tabellen zuerst; zeigt ein
+       echter Datensatz auf einen Testdatensatz, hält ihn der `DeleteGuard`, und er wird gemeldet. Stammdaten, auf die
+       verknüpft wurde, bleiben unberührt. Keine `UndoWork`: Sie setzt auf den Stand vor der Änderung zurück (Papierkorb,
+       geänderte bleiben) und braucht das Änderungsprotokoll.
+    8. **Rechte:** `assistant.design` in der App und *anlegen* je Tabelle (beim Start und in jedem Schritt geprüft);
+       Entfernen mit *löschen* je Tabelle, auch ohne KI. Kein neues Recht.
+    *Warum:* Testdaten machen Auswertungen, Vorlagen und Läufe einer neuen App prüfbar, ohne echte Daten preiszugeben
+    oder zu vermischen. Reihenfolge, Bezüge und Mengen sind Regeln, die SAFT sicher rechnet; ein Gespräch hätte nur
+    Kosten gebracht. Stammdaten als Ziele, weil Nachschlagetabellen fast immer echte Werte haben. Endgültig löschen,
+    weil Testdaten keinen Papierkorb brauchen und bearbeitete sonst stehen blieben.
+    *Folge:* Neue Klassen `TestDataPlanner`, `TestDataService` (unter `app/Apps`, weil der Planer alle Datensätze zählt
+    und `withoutRowAccess()` unter `app/Ai` verboten ist), `TestDataAssistant`, `TestDataWork`, `TestDataRemoveWork`,
+    Modelle `AppTestData`, `AppTestDataRecord`; zwei Lesestellen in `tests/Fixtures/read-sites.json`. Plugin-API
+    unverändert 1.19 (`WriteOptions` ist nicht im Manifest). Ein Symbol „Testdaten“ je Zeile der Liste ist ein eigenes
+    Thema.

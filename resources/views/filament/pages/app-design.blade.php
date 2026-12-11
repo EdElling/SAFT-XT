@@ -1,4 +1,4 @@
-{{-- App gestalten (B-051 P6b.1a/P6b.1b, APPS.md §7.1, Nr. 70/71): Schritte | Fachkonzept und Entwürfe | Vorschau
+{{-- App gestalten (B-051 P6b.1a/P6b.1b, B-241, APPS.md §7.1, Nr. 70/71/75): Schritte | Fachkonzept und Entwürfe | Vorschau
      des gezeigten Schritts; das Gespräch im Andockfenster (Nr. 67). Das Anwenden ist Arbeit; die Seite fragt alle 2 s
      nach, solange sie läuft. --}}
 <x-filament-panels::page>
@@ -115,11 +115,13 @@
                 </div>
             @endif
 
-            @if (! $available)
+            @if (! $available && $step !== 'testdata')
                 <p class="text-sm text-warning-700 dark:text-warning-400" data-design-unavailable>{{ __('app_design.unavailable') }}</p>
             @endif
 
-            @if ($step !== 'datamodel')
+            @if ($step === 'testdata')
+                @include('filament.partials.app-design-testdata')
+            @elseif ($step !== 'datamodel')
                 <p class="text-base font-semibold" data-design-step-heading>{{ __('app_design.steps.'.$step) }}</p>
                 @if ($items === [])
                     <p class="note" data-design-no-preview>{{ __('app_design.preview.empty_'.$step) }}</p>

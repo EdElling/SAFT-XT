@@ -45,6 +45,9 @@ final readonly class WriteOptions
     /** Schritt eines Laufs aus dem Assistenten (B-051 P6a.1a): als die freigebende Person, Kennung „assistant:<uuid>“. */
     public const string ASSISTANT = 'assistant';
 
+    /** Testdaten aus „App gestalten“ (B-241, Nr. 75): im Namen der Person, Kennung „testdata:<uuid>“ als run. */
+    public const string TEST_DATA = 'test_data';
+
     /** Schritt einer Arbeit (WritesRecords), sofern die Art keine eigenen Optionen mitgibt. */
     public const string WORK = 'work';
 
@@ -108,6 +111,12 @@ final readonly class WriteOptions
     public static function assistant(string $run): self
     {
         return new self(origin: self::ASSISTANT, run: $run);
+    }
+
+    /** Testdaten (Nr. 75): Plugins, Protokoll und Zeilenrecht wie beim Anlegen von Hand. */
+    public static function testData(string $run): self
+    {
+        return new self(origin: self::TEST_DATA, run: $run);
     }
 
     /** Feste Datensätze (Demo-Daten): keine Geschäftsregeln von Plugins, kein Protokoll. */

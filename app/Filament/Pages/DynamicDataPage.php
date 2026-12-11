@@ -32,6 +32,7 @@ use App\Filament\Concerns\RemembersTableColumns;
 use App\Filament\Concerns\RemembersTableState;
 use App\Livewire\DynamicDetailTable;
 use App\Models\App;
+use App\Models\AppTestData;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
@@ -388,6 +389,24 @@ class DynamicDataPage extends Page implements HasTable
         return $hint;
     }
 
+    /**
+     * Hinweis „Enthält N Testdatensätze aus App gestalten“ über der Liste (B-241, Nr. 75).
+     *
+     * @return list<Component>
+     */
+    public static function testDataHint(CustomTable $table): array
+    {
+        $count = AppTestData::countFor($table);
+
+        return $count === 0 ? [] : [
+            Text::make(trans_choice('app_design.testdata.list_hint', $count, ['count' => $count]))
+                ->icon('heroicon-o-beaker')
+                ->color('warning')
+                ->size(TextSize::Small)
+                ->extraAttributes(['data-testdata-hint' => $count]),
+        ];
+    }
+
     /** @param  list<string>  $roles */
     public static function restrictedText(array $roles): string
     {
@@ -416,6 +435,7 @@ class DynamicDataPage extends Page implements HasTable
         // Kurzanzeige der ersten Ebene gemeinsam mit der Tabelle darüber: gleiche Breite.
         return $schema->components([
             ...self::restrictedHint($this->customTable()),
+            ...self::testDataHint($this->customTable()),
             self::withRecord(EmbeddedTable::make(), array_shift($cascade)),
             ...$cascade,
         ]);
@@ -559,9 +579,13 @@ class DynamicDataPage extends Page implements HasTable
             return [];
         }
 
+        // Testdatensatz aus „App gestalten“ (B-241, Nr. 75): am Datensatz erkennbar.
+        $test = AppTestData::holds($current['table'], $current['record']->getKey());
         $components = [
             Section::make(RecordEntries::title($current['table'], $current['record']))
                 ->compact()
+                ->description($test ? __('app_design.testdata.record_hint') : null)
+                ->extraAttributes($test ? ['data-testdata-record' => true] : [])
                 // Oberste Ebene: dieselben Felder wie die sichtbaren Spalten der Liste (auch selbst eingeblendete).
                 ->schema([RecordEntries::blocks($current['table'], $current['record'], compact: true, visible: $level === 0 ? $this->visibleColumnNames($current['table']) : null)]),
         ];

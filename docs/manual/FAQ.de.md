@@ -29,6 +29,7 @@
    - [Der Assistent in „App gestalten“ ändert ein bestehendes Feld nicht.](#der-assistent-in-app-gestalten-ändert-ein-bestehendes-feld-nicht)
    - [Die neue Rolle hat keine Mitglieder, die neue Vorlage keinen Text.](#die-neue-rolle-hat-keine-mitglieder-die-neue-vorlage-keinen-text)
    - [Der Assistent der Auswertungen kennt das Fachkonzept nicht.](#der-assistent-der-auswertungen-kennt-das-fachkonzept-nicht)
+   - [Im Schritt Testdaten lässt sich keine Tabelle ankreuzen.](#im-schritt-testdaten-lässt-sich-keine-tabelle-ankreuzen)
 - [Datensätze und Listen](#datensätze-und-listen)
    - [Unter einer Bestellung erscheinen keine Positionen.](#unter-einer-bestellung-erscheinen-keine-positionen)
    - [Ich kann einen Datensatz nicht löschen.](#ich-kann-einen-datensatz-nicht-löschen)
@@ -222,6 +223,14 @@ Er bekommt das Fachkonzept der aktuellen App nur, wenn Sie dort das Recht *KI-As
 Hinweis über dem Eingabefeld nennt es dann. Prüfen Sie, ob die richtige App gewählt ist und auf ihrer Seite **App
 gestalten** ein Fachkonzept hinterlegt ist. Eine Auswertung aus dem Konzept legt er nur an, wenn Sie danach fragen –
 je Auftrag eine.
+
+### Im Schritt Testdaten lässt sich keine Tabelle ankreuzen.
+
+Testdaten kommen nur in Tabellen **ohne Datensätze** (auch nicht im Papierkorb), damit sie sich nicht mit echten Daten
+mischen; der Grund steht orange in der Zeile. Leeren Sie die Tabellen, die gefüllt werden sollen, oder nehmen Sie eine
+App ohne Daten. Tabellen mit Daten, etwa Stammdaten wie *Status*, bleiben gesperrt, dienen aber als Ziel der
+Verknüpfungen. Eine Kind-Tabelle braucht Testdaten in ihrer Haupttabelle: Wählen Sie beide. Ohne das Recht *anlegen*
+in der Tabelle oder ohne eingerichtete KI geht es ebenfalls nicht (Administratorhandbuch, Apps).
 
 ## Datensätze und Listen
 

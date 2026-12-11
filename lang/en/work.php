@@ -27,6 +27,8 @@ return [
         'app_restore' => 'Restore app',
         'process' => 'Run',
         'undo' => 'Undo',
+        'test_data' => 'Create test data',
+        'test_data_remove' => 'Remove test data',
     ],
     'export' => [
         'done' => '1 row exported.|:count rows exported.',

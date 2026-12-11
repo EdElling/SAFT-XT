@@ -29,6 +29,7 @@
    - [The assistant in “Design app” does not change an existing field.](#the-assistant-in-design-app-does-not-change-an-existing-field)
    - [The new role has no members, the new template no text.](#the-new-role-has-no-members-the-new-template-no-text)
    - [The report assistant does not know the business concept.](#the-report-assistant-does-not-know-the-business-concept)
+   - [No table can be ticked in the step Test data.](#no-table-can-be-ticked-in-the-step-test-data)
 - [Records and lists](#records-and-lists)
    - [No lines appear below an order.](#no-lines-appear-below-an-order)
    - [I cannot delete a record.](#i-cannot-delete-a-record)
@@ -217,6 +218,14 @@ It receives the business concept of the current app only if you have the permiss
 there; the note above the input field then mentions it. Check that the right app is selected and that a business
 concept is stored on its page **Design app**. It creates a report from the concept only when you ask for it – one
 per request.
+
+### No table can be ticked in the step Test data.
+
+Test data only go into tables **without records** (not even in the recycle bin), so that they do not mix with real
+data; the reason is shown in orange in the row. Empty the tables to be filled, or use an app without data. Tables with
+data, such as master data like *Status*, stay blocked but serve as targets of the links. A child table needs test data
+in its main table: choose both. Without the permission *create* in the table or without a set-up AI it does not work
+either (Administrator guide, Apps).
 
 ## Records and lists
 

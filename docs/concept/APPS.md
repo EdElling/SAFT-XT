@@ -1,6 +1,6 @@
 # Konzept: Apps (Fachanwendungen) in SAFT XT
 
-Stand: 18.11.2026 · Status: abgestimmt, Etappe 1a in Planung · Backlog: B-107 · 27.11.2026 ergänzt um 7.1 (Ausbau des KI-App-Designers: Fachkonzept und Schritte, Vorschlag zur Diskussion, B-178) · 04.12.2026 Einordnung von 7.1 in den Modus Gestalten (Nr. 51), Nutzenfrage 7.1.6 entschieden, Etappe P6b.1 · 05.12.2026 Rollen ohne App als Profile (B-186, Nr. 35) · 05.12.2026 Verweis auf die delegierte Verwaltung je App ([APP_ADMIN.md](APP_ADMIN.md), B-187) · 07.12.2026 Gleichnamiges beim Aktualisieren übernehmen (B-217, Abschnitt 6) · 10.12.2026 Schritt Datenmodell mit Fachkonzept umgesetzt, Seite „App gestalten“ ersetzt „Mit KI entwerfen“ (B-051 P6b.1a, ARCHITECTURE Nr. 70; 7.1 und Abschnitt 10) · 10.12.2026 Schritte Auswertungen, Menüs, Rollen und Dokumentvorlagen umgesetzt, 7c abgelöst (B-051 P6b.1b, ARCHITECTURE Nr. 71; 7, 7.1, 7.1.3, 7.1.5)
+Stand: 18.11.2026 · Status: abgestimmt, Etappe 1a in Planung · Backlog: B-107 · 27.11.2026 ergänzt um 7.1 (Ausbau des KI-App-Designers: Fachkonzept und Schritte, Vorschlag zur Diskussion, B-178) · 04.12.2026 Einordnung von 7.1 in den Modus Gestalten (Nr. 51), Nutzenfrage 7.1.6 entschieden, Etappe P6b.1 · 05.12.2026 Rollen ohne App als Profile (B-186, Nr. 35) · 05.12.2026 Verweis auf die delegierte Verwaltung je App ([APP_ADMIN.md](APP_ADMIN.md), B-187) · 07.12.2026 Gleichnamiges beim Aktualisieren übernehmen (B-217, Abschnitt 6) · 10.12.2026 Schritt Datenmodell mit Fachkonzept umgesetzt, Seite „App gestalten“ ersetzt „Mit KI entwerfen“ (B-051 P6b.1a, ARCHITECTURE Nr. 70; 7.1 und Abschnitt 10) · 10.12.2026 Schritte Auswertungen, Menüs, Rollen und Dokumentvorlagen umgesetzt, 7c abgelöst (B-051 P6b.1b, ARCHITECTURE Nr. 71; 7, 7.1, 7.1.3, 7.1.5) · 11.12.2026 Schritt Testdaten umgesetzt (B-241, ARCHITECTURE Nr. 75; 7.1, 7.1.3)
 
 ## 1. Ziel
 
@@ -253,6 +253,9 @@ P6b.1b; die Schrittübersicht zeigt sie als „folgt“. Entschieden sind die Fr
 (Auswertungen, Menüs, Rollen, Dokumentvorlagen) auf derselben Seite, für jede bestehende App; Einzelheiten und
 Abweichungen vom Vorschlag in 7.1.3. Offen ist nur noch Schritt 6 „Aktionen“ (P6b.2).
 
+**Umgesetzt 11.12.2026 (B-241, EdElling/SAFT-XT-planung#215, ARCHITECTURE Nr. 75):** Schritt **Testdaten** nach
+den Dokumentvorlagen; Einzelheiten in 7.1.3.
+
 **Nachgeführt 04.12.2026 (ARCHITECTURE Nr. 51):** Der Assistent hat zwei Modi, Daten und Gestalten (AI_AGENTS.md
 §13). Der App-Designer in Schritten ist die **oberste Ebene des Modus Gestalten**: Er bearbeitet die Bereiche einer
 App nacheinander, zuerst das Datenmodell, und ruft je Schritt den passenden Assistenten als Werkzeug auf
@@ -312,7 +315,7 @@ getrennte Sitzungen die natürliche Form, und die Schritte gehen auch für insta
 | 4 Menüs | Gruppen und Reihenfolge, auch der Auswertungen | Menügruppen im Entwurf, Untermenü „Auswertungen“ | Assistent auf den bestehenden Menüs der App |
 | 5 Dokumentvorlagen | Vorlagen vorschlagen, erzeugen, Grundtabelle und Ablagefeld zuordnen | `TemplateAssistant` (B-124 D2a) | Vorschlagsliste und Zuordnung (B-139 geht hier auf) |
 | 6 Aktionen | Ereignisregeln und Läufe vorschlagen | – | nach B-142; dasselbe wie `propose_process` im Modus Gestalten (AI_AGENTS.md V2 und §13, PROCESSES.md P6b.2) |
-| weitere | Beispieldaten zum Prüfen von Auswertungen und Vorlagen; Handbuch der App | Handbuch je App und Sprache | je ein eigener Schritt, später |
+| weitere | Beispieldaten zum Prüfen von Auswertungen und Vorlagen; Handbuch der App | Handbuch je App und Sprache | Beispieldaten: Schritt Testdaten (B-241, Nr. 75); Handbuch: eigener Schritt, später |
 
 Reihenfolge: Datenmodell zuerst, danach frei wählbar und wiederholbar. Menüs sinnvoll nach Auswertungen, weil diese
 selbst Menüeinträge sind. Die Schrittübersicht je App zeigt, was gemacht ist und wo Vorschläge offen sind.
@@ -337,8 +340,18 @@ SAFT führt aus).
 - **Dokumentvorlagen** nur als inaktive Hülle (Name, Grundtabelle, Grundgerüst, Dateiname, Ablagefeld); den Inhalt
   schreibt die Person im Vorlagen-Editor (B-139 #41 ist darin aufgegangen; Inhalt vom Vorlagen-Assistenten als
   Werkzeug: B-245, EdElling/SAFT-XT-planung#219).
-- **Weitere:** Beispieldaten als eigener Schritt bleiben offen (B-241, #215); eine Liste von Kind-Werten in einer Zelle
-  einer Auswertung ebenso (B-239, #213).
+- **Weitere:** Eine Liste von Kind-Werten in einer Zelle einer Auswertung ist mit B-239 (#213, Nr. 74) umgesetzt.
+
+*Umgesetzt 11.12.2026 (B-241, ARCHITECTURE Nr. 75):* **Schritt Testdaten** für die Beispieldaten der Tabelle:
+
+- **Formular statt Gespräch:** Tabellen in der Reihenfolge, die SAFT rechnet, mit Häkchen und Anzahl (Vorgabe 10,
+  höchstens 50 je Tabelle und 300 je Durchgang), dazu ein Hinweis an die KI. Kein `DesignStep`, weil Datensätze nicht
+  zur Definition gehören; geschrieben wird als Arbeit über den `RecordWriter` mit der Kennung `testdata:<uuid>`.
+- **Nur leere Tabellen** (ausser Testdaten, auch Papierkorb); ein Kennzeichen „Entwurfs-App“ gibt es nicht.
+  Verknüpfungen setzt SAFT – auf Testdaten, sonst auf vorhandene Datensätze wie Stammdaten; die KI erfindet nur Werte
+  (Datenstufe 0) und bekommt Fehler einmal zur Korrektur.
+- **Gekennzeichnet** in Liste und Datensatz; **„Testdaten entfernen“** löscht genau sie endgültig, ausser ein echter
+  Datensatz zeigt darauf. Abgrenzung: echte Stammdaten im Paket (B-002) und anonymisierte echte Zeilen (B-034).
 
 #### 7.1.4 Datenmodell erweitern
 

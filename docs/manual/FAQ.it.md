@@ -29,6 +29,7 @@
    - [L’assistente di «Progettare l’app» non modifica un campo esistente.](#lassistente-di-progettare-lapp-non-modifica-un-campo-esistente)
    - [Il nuovo ruolo non ha membri, il nuovo modello non ha testo.](#il-nuovo-ruolo-non-ha-membri-il-nuovo-modello-non-ha-testo)
    - [L’assistente dei report non conosce il concetto funzionale.](#lassistente-dei-report-non-conosce-il-concetto-funzionale)
+   - [Non riesco a spuntare nessuna tabella nei dati di test.](#non-riesco-a-spuntare-nessuna-tabella-nei-dati-di-test)
 - [Record ed elenchi](#record-ed-elenchi)
    - [Sotto un ordine non compaiono righe.](#sotto-un-ordine-non-compaiono-righe)
    - [Non riesco a eliminare un record.](#non-riesco-a-eliminare-un-record)
@@ -221,6 +222,14 @@ Riceve il concetto funzionale dell’app attuale solo se Lei vi ha il diritto *A
 l’avviso sopra il campo di inserimento allora lo menziona. Verifichi che sia selezionata l’app giusta e che nella sua
 pagina **Progettare l’app** sia salvato un concetto funzionale. Crea un report tratto dal concetto solo se lo
 chiede – uno per richiesta.
+
+### Non riesco a spuntare nessuna tabella nei dati di test.
+
+I dati di test vanno solo in tabelle **senza record** (nemmeno nel cestino), per non mescolarsi con dati reali; il
+motivo compare in arancione nella riga. Svuoti le tabelle da riempire o usi un’app senza dati. Le tabelle con dati,
+come dati di base quali *Stato*, restano bloccate ma servono da destinazione dei collegamenti. Una tabella figlia ha
+bisogno di dati di test nella sua tabella principale: scelga entrambe. Senza il diritto *creare* nella tabella o senza
+IA configurata non funziona nemmeno (Guida dell’amministratore, App).
 
 ## Record ed elenchi
 
