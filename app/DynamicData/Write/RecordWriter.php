@@ -8,6 +8,7 @@ use App\DynamicData\DynamicDataNamespace;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Processes\Rules\RuleChain;
 use App\Processes\Rules\RuleLog;
 use Closure;
 use Illuminate\Database\Connection;
@@ -120,8 +121,11 @@ final class RecordWriter
     public function trial(Closure $callback, ?WriteOptions $options = null, ?Connection $connection = null): mixed
     {
         $result = null;
-        // Regelprotokoll (B-142 P2.1): was der Probelauf ablehnte, ist nicht geschehen.
-        $mark = self::ruleLog()->mark();
+        // Regelprotokoll (B-142 P2.1, P2.2): was der Probelauf ablehnte, ist nicht geschehen – auch wenn eine Ablehnung
+        // ihn beendet und der Schreibweg beim Zurückrollen sonst das Protokoll schriebe.
+        $log = self::ruleLog();
+        $mark = $log->mark();
+        $log->holdForTrial();
 
         try {
             $this->savepoint(static function () use ($callback, &$result): never {
@@ -131,7 +135,9 @@ final class RecordWriter
             }, $options, $connection);
         } catch (TrialRollback) {
             // gewollt: alles zurückgerollt
-            self::ruleLog()->discardSince($mark);
+        } finally {
+            $log->releaseTrial();
+            $log->discardSince($mark);
         }
 
         return $result;
@@ -234,11 +240,14 @@ final class RecordWriter
             // Ablehnungen der Regeln bleiben im Protokoll, auch wenn die Änderung zurückgerollt ist (B-142 P2.1); eine
             // Transaktion des Aufrufers um den Schreibweg herum rollt auch das Protokoll zurück.
             $e instanceof TrialRollback ? self::ruleLog()->discardSince(0) : self::ruleLog()->flush();
+            app(RuleChain::class)->reset();
 
             throw $e;
         }
 
         self::ruleLog()->flush();
+        // Die Kette der Regeln endet mit dem äussersten Schreibvorgang (B-142 P2.2).
+        app(RuleChain::class)->reset();
         // Beide Verbindungen sind committet: jetzt die Wirkungen nach aussen (WriteContext::afterCommit()).
         WriteContext::flushAfterCommit();
 

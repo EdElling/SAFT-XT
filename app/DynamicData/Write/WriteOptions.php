@@ -17,7 +17,9 @@ namespace App\DynamicData\Write;
  * - rowAccess: Phase „Zeilenrecht“ prüfen (B-020 Z3a); aus für Summen im Master, die Rücknahme eines Imports und die
  *   Plugin-API nach withoutAuthorization() (withoutRowAccessCheck()). System-Herkünfte prüfen nie (checksRowAccess()).
  * - rules: Regeln der App ausführen (B-142 P2.1, Nr. 78); aus für Demo-Daten und System-Herkünfte (runsRules()), im
- *   Import auf Wunsch (P2.3).
+ *   Import auf Wunsch (P2.3) und in der Rücknahme (P2.2, PROCESSES.md Frage 27).
+ * - source: Definition, deren Befehl schreibt (B-142 P2.2: Art `rule`, ID, Schlüssel, Version), kommt als „rule“ ins
+ *   Protokoll („durch Regel …“).
  */
 final readonly class WriteOptions
 {
@@ -69,6 +71,8 @@ final readonly class WriteOptions
         public ?int $reverts = null,
         public bool $rowAccess = true,
         public bool $rules = true,
+        /** @var array{id: int, key: string, version: int}|null */
+        public ?array $source = null,
     ) {}
 
     public static function defaults(): self
@@ -130,23 +134,23 @@ final readonly class WriteOptions
 
     public function withOrigin(string $origin): self
     {
-        return new self($origin, $this->pluginEvents, $this->log, $this->expectedVersion, $this->overwriting, $this->run, $this->reverts, $this->rowAccess, $this->rules);
+        return $this->copy(origin: $origin);
     }
 
     public function withoutLog(): self
     {
-        return new self($this->origin, $this->pluginEvents, false, $this->expectedVersion, $this->overwriting, $this->run, $this->reverts, $this->rowAccess, $this->rules);
+        return $this->copy(log: false);
     }
 
     public function withoutPluginEvents(): self
     {
-        return new self($this->origin, false, $this->log, $this->expectedVersion, $this->overwriting, $this->run, $this->reverts, $this->rowAccess, $this->rules);
+        return $this->copy(pluginEvents: false);
     }
 
     /** @param  bool  $overwriting  die Version ist die nach einer Meldung „inzwischen geändert“ neu gelesene */
     public function expecting(?string $version, bool $overwriting = false): self
     {
-        return new self($this->origin, $this->pluginEvents, $this->log, $version, $overwriting, $this->run, $this->reverts, $this->rowAccess, $this->rules);
+        return $this->copy(expectedVersion: $version, overwriting: $overwriting);
     }
 
     /**
@@ -156,19 +160,19 @@ final readonly class WriteOptions
      */
     public function nested(): self
     {
-        return new self($this->origin, $this->pluginEvents, $this->log, null, false, $this->run, null, $this->rowAccess, $this->rules);
+        return $this->copy(expectedVersion: null, overwriting: false, reverts: null);
     }
 
     /** Kennung zusammengehöriger Änderungen im Protokoll, z. B. „work:42“ (Sammeländerung „bulk:<uuid>“). */
     public function withRun(string $run): self
     {
-        return new self($this->origin, $this->pluginEvents, $this->log, $this->expectedVersion, $this->overwriting, $run, $this->reverts, $this->rowAccess, $this->rules);
+        return $this->copy(run: $run);
     }
 
     /** Rücknahme eines Eintrags im Verlauf (B-173): kommt als „reverts“ (Kennung des Eintrags) ins Protokoll. */
     public function reverting(int $entry): self
     {
-        return new self($this->origin, $this->pluginEvents, $this->log, $this->expectedVersion, $this->overwriting, $this->run, $entry, $this->rowAccess, $this->rules);
+        return $this->copy(reverts: $entry);
     }
 
     /**
@@ -177,13 +181,50 @@ final readonly class WriteOptions
      */
     public function withoutRowAccessCheck(): self
     {
-        return new self($this->origin, $this->pluginEvents, $this->log, $this->expectedVersion, $this->overwriting, $this->run, $this->reverts, false, $this->rules);
+        return $this->copy(rowAccess: false);
     }
 
     /** Ohne Regeln (B-142 P2.1): z. B. die Übernahme von Altdaten im Import (P2.3). */
     public function withoutRules(): self
     {
-        return new self($this->origin, $this->pluginEvents, $this->log, $this->expectedVersion, $this->overwriting, $this->run, $this->reverts, $this->rowAccess, false);
+        return $this->copy(rules: false);
+    }
+
+    /**
+     * Befehl einer Regel nachher (B-142 P2.2, Nr. 79): Herkunft `process` mit deklarierter Wirkung (ohne Phase
+     * „Zeilenrecht“), Kennung des auslösenden Schreibvorgangs (erbt run, PROCESSES.md Frage 27) und die Regel als Quelle.
+     *
+     * @param  array{id: int, key: string, version: int}  $source
+     */
+    public static function rule(?string $run, array $source): self
+    {
+        return new self(origin: self::PROCESS, run: $run, rowAccess: false, source: $source);
+    }
+
+    /** Kopie mit geänderten Feldern; `false` bei expectedVersion und reverts heisst „unverändert“ (null ist ein Wert). */
+    private function copy(
+        ?string $origin = null,
+        ?bool $pluginEvents = null,
+        ?bool $log = null,
+        string|false|null $expectedVersion = false,
+        ?bool $overwriting = null,
+        ?string $run = null,
+        int|false|null $reverts = false,
+        ?bool $rowAccess = null,
+        ?bool $rules = null,
+    ): self {
+        return new self(
+            $origin ?? $this->origin,
+            $pluginEvents ?? $this->pluginEvents,
+            $log ?? $this->log,
+            $expectedVersion === false ? $this->expectedVersion : $expectedVersion,
+            $overwriting ?? $this->overwriting,
+            $run ?? $this->run,
+            $reverts === false ? $this->reverts : $reverts,
+            $rowAccess ?? $this->rowAccess,
+            $rules ?? $this->rules,
+            $this->source,
+        );
     }
 
     /** Laufen Regeln? Nicht für Demo-Daten und System-Herkünfte (Summen, Neuberechnung, Nummern). */

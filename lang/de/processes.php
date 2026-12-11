@@ -98,7 +98,7 @@ return [
         'unknown_variable_field' => 'Das Feld „:field“ gibt es in „:table“ (Variable „:name“) nicht.',
         'no_hit' => 'Das Feld „:field“ gibt es nur in den Schritten je Treffer.',
         'simple_value' => 'Hier ist nur ein einfacher Wert möglich: \'Text\', Zahl, Feld, id, param(name), param(name).feld oder @name.feld.',
-        'master_fields' => 'Felder des Haupt-Datensatzes („:path“) sind in Prozessen noch nicht möglich.',
+        'master_fields' => 'Felder des Haupt-Datensatzes („:path“) gibt es nur in Läufen für alle, noch nicht in persönlichen Läufen, Vorschlägen des Assistenten und im Nachfilter einer Auswahl.',
         'limit_reached' => [
             'records' => 'Grenze erreicht: höchstens :limit geschriebene Datensätze.',
             'notifications' => 'Grenze erreicht: höchstens :limit Mitteilungen.',

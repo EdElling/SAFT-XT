@@ -98,7 +98,7 @@ return [
         'unknown_variable_field' => 'Il campo «:field» non esiste in «:table» (variabile «:name»).',
         'no_hit' => 'Il campo «:field» è disponibile solo nei passi per risultato.',
         'simple_value' => 'Qui è possibile solo un valore semplice: \'testo\', numero, campo, id, param(nome), param(nome).campo o @nome.campo.',
-        'master_fields' => 'I campi del record principale («:path») non sono ancora possibili nei processi.',
+        'master_fields' => 'I campi del record principale («:path») sono possibili solo nelle elaborazioni per tutti, non ancora in quelle personali, nelle proposte dell’assistente né nel filtro successivo di una selezione.',
         'limit_reached' => [
             'records' => 'Limite raggiunto: al massimo :limit record scritti.',
             'notifications' => 'Limite raggiunto: al massimo :limit notifiche.',

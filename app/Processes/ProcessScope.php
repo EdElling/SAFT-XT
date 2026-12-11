@@ -122,6 +122,12 @@ final class ProcessScope
         return array_keys($this->reads->getArrayCopy());
     }
 
+    /** Tabelle, die eine Formel liest (Haupt-Datensatz `verknüpfung.feld`, B-142 P2.2), für das abgeleitete Lesen. */
+    public function noteRead(string $table): void
+    {
+        $this->reads[$table] = true;
+    }
+
     /** Tabelle einer Variablen (Datensatz oder Menge), sonst null. */
     public function tableOf(string $name): ?CustomTable
     {

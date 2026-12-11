@@ -18,6 +18,9 @@ final class RuleLog
     /** @var list<array<string, mixed>> */
     private array $pending = [];
 
+    /** Laufende Probeläufe (B-142 P2.2): solange schreibt flush() nichts, auch nicht nach einer Ablehnung darin. */
+    private int $trials = 0;
+
     /** @param  array<string, mixed>  $row */
     public function add(array $row): void
     {
@@ -35,10 +38,20 @@ final class RuleLog
         $this->pending = array_slice($this->pending, 0, $mark);
     }
 
+    public function holdForTrial(): void
+    {
+        $this->trials++;
+    }
+
+    public function releaseTrial(): void
+    {
+        $this->trials = max(0, $this->trials - 1);
+    }
+
     /** Wartende Zeilen schreiben; ein Fehler dabei darf die Meldung an die Person nicht verdecken. */
     public function flush(): void
     {
-        if ($this->pending === []) {
+        if ($this->pending === [] || $this->trials > 0) {
             return;
         }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Processes;
 
 use App\DynamicData\Bulk\BulkChange;
+use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Formula\Evaluator;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaException;
@@ -30,8 +31,11 @@ use DateTimeInterface;
  * Felder eines Parameters „Datensatz“ (param(x).feld, auch über Verknüpfungen, B-234) sind feste Teile wie param(x);
  * nur in Vorgaben von Parametern gibt es sie nicht.
  *
- * Felder des Haupt-Datensatzes (verknüpfung.feld) sind in Prozessen noch nicht erlaubt: Sie läsen im Namen der Person,
- * eine Definition mit deklarierter Wirkung aber ohne sie (Nr. 49).
+ * Felder des Haupt-Datensatzes des Treffers (verknüpfung.feld, B-142 P2.2, Nr. 79) gibt es in Läufen für alle: Sie lesen
+ * mit der deklarierten Wirkung ohne Zeilenrechte über den Recalculator (wie Regeln und berechnete Felder); der Prüfer
+ * leitet ihre Tabellen als Lesen ab. In persönlichen Läufen und Vorschlägen des Assistenten ($scope->asPerson) bleiben
+ * sie abgelehnt, bis sie mit den Zeilenrechten der Person lesen (wie Nr. 45). In Auswahlen gelten die Pfade der
+ * Auswahlsprache (Nr. 52).
  */
 final class ProcessExpressions
 {
@@ -43,6 +47,8 @@ final class ProcessExpressions
         private readonly FormulaAnalyzer $analyzer,
         private readonly Evaluator $evaluator,
         private readonly SelectionAnalyzer $selections,
+        private readonly Recalculator $recalculator,
+        private readonly CustomTableLookup $lookup,
     ) {}
 
     /**
@@ -54,8 +60,11 @@ final class ProcessExpressions
     {
         $selection = $this->selections->analyze($table, $where, $asPerson, $moment, $scope->bind(...));
 
+        // Im Nachfilter einer Auswahl bleiben Felder des Haupt-Datensatzes abgelehnt; Pfade übersetzt die Auswahlsprache.
         foreach ($selection->post as $ast) {
-            self::assertNoMasters($ast);
+            foreach (FormulaAnalyzer::masters($ast) as $master) {
+                throw FormulaException::general(__('processes.errors.master_fields', ['path' => $master['relation'].'.'.$master['field']]));
+            }
         }
 
         return $selection;
@@ -106,7 +115,7 @@ final class ProcessExpressions
             return true;
         }
 
-        return $this->evaluator->evaluateCondition($ast, self::fields($hit), static fn (array $node): mixed => Recalculator::aggregate($node, $hit?->getKey()));
+        return $this->evaluator->evaluateCondition($ast, $this->fields($hit, $ast), static fn (array $node): mixed => Recalculator::aggregate($node, $hit?->getKey()));
     }
 
     /**
@@ -123,7 +132,7 @@ final class ProcessExpressions
             ['ast' => $ast, 'type' => $result] = $this->compile($expression, $hitTable, $scope, $moment);
             FormulaAnalyzer::assertResult($result, $type);
 
-            return $scope->placeholders ? null : BulkChange::formulaValue($target, $this->evaluator->evaluateStrict($ast, self::fields($hit), static fn (array $node): mixed => Recalculator::aggregate($node, $hit?->getKey())));
+            return $scope->placeholders ? null : BulkChange::formulaValue($target, $this->evaluator->evaluateStrict($ast, $this->fields($hit, $ast), static fn (array $node): mixed => Recalculator::aggregate($node, $hit?->getKey())));
         }
 
         return $this->simple($expression, $hitTable, $scope, $hit);
@@ -150,7 +159,7 @@ final class ProcessExpressions
         ['ast' => $ast, 'type' => $result] = $this->compile($formula, null, $scope, $moment);
         FormulaAnalyzer::assertResult($result, $type);
 
-        return $scope->placeholders ? null : $this->evaluator->evaluateStrict($ast, self::fields(null));
+        return $scope->placeholders ? null : $this->evaluator->evaluateStrict($ast, $this->fields(null, $ast));
     }
 
     /**
@@ -171,6 +180,20 @@ final class ProcessExpressions
             $scope->typeOf($node);
 
             return $scope->placeholders ? null : $scope->value($node);
+        }
+
+        // Feld des Haupt-Datensatzes (B-142 P2.2): Text, Auswahl, Verknüpfung oder Benutzer, nur in Läufen für alle.
+        if (isset($node['path']) && count((array) $node['path']) === 2 && $hitTable !== null) {
+            [$relation, $field] = array_map('strval', (array) $node['path']);
+            $master = $this->master($hitTable, $relation, $field, $scope, $pos);
+
+            if ($hit === null) {
+                return null;
+            }
+
+            $value = $this->recalculator->reader($hit, ['p' => ['ast' => ['master' => $relation, 'master_field' => $field, 'master_table' => $master->name]]])($relation.'.'.$field);
+
+            return $value instanceof DateTimeInterface ? $value->format('Y-m-d H:i:s') : $value;
         }
 
         if (isset($node['field'])) {
@@ -226,7 +249,7 @@ final class ProcessExpressions
 
         $fields = $hitTable === null ? [] : $hitTable->fields->keyBy('name')->all();
         $compiled = $this->analyzer->compile($bound, $fields, '', $hitTable?->name, allowToday: true);
-        self::assertNoMasters($compiled['ast']);
+        $this->masters($compiled['ast'], $scope);
         $today = $moment->toDateString();
         $now = $moment->format('Y-m-d H:i:s');
 
@@ -242,18 +265,52 @@ final class ProcessExpressions
      *
      * @throws FormulaException
      */
-    private static function assertNoMasters(array $ast): void
+    private function masters(array $ast, ProcessScope $scope): void
     {
-        $masters = FormulaAnalyzer::masters($ast);
+        foreach (FormulaAnalyzer::masters($ast) as $master) {
+            if ($scope->asPerson) {
+                throw FormulaException::general(__('processes.errors.master_fields', ['path' => $master['relation'].'.'.$master['field']]));
+            }
 
-        if ($masters !== []) {
-            throw FormulaException::general(__('processes.errors.master_fields', ['path' => $masters[0]['relation'].'.'.$masters[0]['field']]));
+            $scope->noteRead((string) $master['table']);
         }
     }
 
-    /** @return Closure(string): mixed */
-    private static function fields(?DynamicRecord $hit): Closure
+    /**
+     * Tabelle hinter einer Verknüpfung des Treffers, die das Feld hat; nur in Läufen für alle.
+     *
+     * @throws FormulaException
+     */
+    private function master(CustomTable $table, string $relation, string $field, ProcessScope $scope, int $pos): CustomTable
     {
+        if ($scope->asPerson) {
+            throw FormulaException::at($pos, __('processes.errors.master_fields', ['path' => $relation.'.'.$field]));
+        }
+
+        $link = $table->fields->first(static fn (CustomField $f): bool => $f->name === $relation && $f->is_active && $f->valueType() === FieldType::Relation);
+        $target = $link === null ? null : $this->lookup->byName((string) ($link->optionsArray()['table'] ?? ''));
+
+        if ($target === null || ! $target->loadMissing('fields')->fields->contains(static fn (CustomField $f): bool => $f->name === $field && $f->is_active)) {
+            throw FormulaException::at($pos, __('rules.errors.unknown_path', ['path' => $relation.'.'.$field]));
+        }
+
+        $scope->noteRead($target->name);
+
+        return $target;
+    }
+
+    /**
+     * Felder des Treffers; mit Haupt-Datensätzen im Baum liest der Recalculator diese ohne Zeilenrechte (Lauf für alle).
+     *
+     * @param  array<string, mixed>  $ast
+     * @return Closure(string): mixed
+     */
+    private function fields(?DynamicRecord $hit, array $ast): Closure
+    {
+        if ($hit !== null && FormulaAnalyzer::masters($ast) !== []) {
+            return $this->recalculator->reader($hit, ['p' => ['ast' => $ast]]);
+        }
+
         return static fn (string $name): mixed => $hit?->getAttribute($name);
     }
 }

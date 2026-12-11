@@ -127,8 +127,8 @@ Datensätze werden ausschliesslich über `App\DynamicData\Write\RecordWriter` ge
    (`RuleEngine`, Nr. 78) → Plugin-Ereignis `RecordSaving` (danach dürfen Nummern nicht anders sein) → berechnete
    Felder → `created_by`/`updated_by`; beim Löschen Löschsperre → Regeln vorher → `RecordDeleting`;
 4. schreibt den Datensatz;
-5. durchläuft die **Nachher-Phase**: Summen in Master-Datensätzen → Dateien abgleichen → `RecordSaved`; beim Löschen
-   Löschsperre vorher, Summen und `RecordDeleted` nachher;
+5. durchläuft die **Nachher-Phase**: Summen in Master-Datensätzen → Dateien abgleichen → **Regeln nachher** (Befehle,
+   Nr. 79) → `RecordSaved`; beim Löschen Löschsperre vorher, Summen, Regeln nachher und `RecordDeleted` nachher;
 6. protokolliert auf der Hauptverbindung (`activity_log`, mit `causer` und Herkunft `via` aus `WriteOptions::origin`);
 7. committet die Daten, dann die Hauptverbindung. Scheitert eine Phase, rollen beide zurück, auch Protokoll,
    Benachrichtigungen und Systemtabellen der Plugins.
@@ -979,6 +979,8 @@ durch Nr. n“ markiert.
     *Nachtrag P2.1* (11.12.2026, EdElling/SAFT-XT-planung#235): Die Art `rule` ist umgesetzt, zunächst nur die Phase
     vorher mit `reject` und `set` (Nr. 78); Regeln liegen in denselben Systemtabellen, haben aber weder Instanz noch
     Startrecht.
+    *Nachtrag P2.2* (11.12.2026, EdElling/SAFT-XT-planung#237): Phase nachher mit Befehlen, Ketten und Probelauf
+    (Nr. 79).
     *Nachtrag P1a.2* (06.12.2026, EdElling/SAFT-XT-planung#176): Umgesetzt ist die Art `run` mit den Blöcken `select`,
     `preview`, `foreach`, `command` und `if`, Systemtabellen `process_definitions`, `process_versions`,
     `process_instances` und `process_steps` (Migrationen 118–121), `ProcessValidator`, `ProcessService`,
@@ -2171,3 +2173,50 @@ durch Nr. n“ markiert.
     Migration 145) mit Editor, Prüfergebnis, Zusammenfassung und Freigabe wie bei den Läufen. Keine neue Lesestelle;
     Plugin-API unverändert. Phase nachher, Ketten, Probelauf und Regelgraph folgen mit P2.2, das Formular „Wenn … dann“
     mit P2.3.
+
+79. **Regeln nachher führen Befehle des Katalogs in der Transaktion des Speicherns aus; Folgen erben die Kennung des
+    auslösenden Schreibvorgangs, Ketten enden nach fünf Ebenen** (11.12.2026, B-142 P2.2, EdElling/SAFT-XT-planung#237,
+    RULES.md §6, §7, §10.1; Nachtrag zu Nr. 47, Nr. 49, Nr. 63 und Nr. 78, PROCESSES.md Fragen 27 und 28).
+    Entschieden am 11.12.2026:
+    1. **Phase nachher:** `phase: after` mit Blöcken `command`: `record.create` (Zieltabelle der eigenen App, Werte
+       als Formeln, optional `unless_linked: <verknüpfung>` – angelegt wird nur, wenn noch kein Datensatz der
+       Zieltabelle auf diesen zeigt; die Verknüpfung wird gesetzt), `record.update` auf den **Haupt-Datensatz** über
+       ein Verknüpfungsfeld (`record`) oder auf **Kinder** über eine Verknüpfung (`children`, `via`, optional
+       `where`; intern `record.update_where`, Grenze `commands.set_max`) und `notify` (an `starter`, eine Rolle oder
+       ein Benutzer-Feld, Platzhalter `{{…}}`). `reject` und `set` gibt es nachher nicht, Befehle nicht vorher;
+       `record.delete` und Mengen über Abfragen bleiben in Regeln ausgeschlossen. Die Wirkung nennt `record.create`,
+       `record.update`, `notify` und `record.search` der gelesenen Tabellen.
+    2. **Ort im Writer:** `WritePhases` ruft `RuleEngine::after()` nach den Summen und dem Abgleich der Dateien und vor
+       `RecordSaved` bzw. nach dem Nachführen beim Löschen und vor `RecordDeleted` (nicht beim endgültigen Löschen).
+       Die Befehle laufen über den `CommandExecutor` mit dem Kontext `CommandContext::forRule()` (Akteur „deklarierte
+       Wirkung“, Nr. 49; im Architekturtest nur in `RuleActions`): Rechte aus der freigegebenen Wirkung, keine
+       Zeilenrechte der Person (`WriteOptions::rule()`, Antwort auf Frage 28, zweiter Teil), Prüfregeln der Zieltabelle
+       immer. Scheitert ein Befehl, rollt die ganze Änderung zurück (`rules.failed` mit dem Namen der Regel);
+       Mitteilungen gehen nach dem Commit hinaus.
+    3. **Ketten:** `RuleChain` (scoped) zählt die Tiefe je äusserstem Schreibvorgang; die Höchsttiefe steht fest in
+       `config/commands.php` (`rule_chain_max_depth`, 5, keine Umgebungsvariable). Darüber bricht die Engine mit
+       `rules.chain_depth` ab und rollt zurück. Dieselbe Regel läuft für denselben Datensatz in einer Kette nur einmal
+       (Kreis). `rule_runs` bekommt `chain_id` und `depth`. Der **Regelgraph** (`RuleGraph`) warnt beim Prüfen, wenn
+       andere aktive Regeln nachher über ihre Schreibziele zur Grundtabelle zurückführen; verboten ist das nicht.
+    4. **Lesen über Verknüpfungen in Läufen** (Rest von Frage 28): `verknüpfung.feld` in Werten, Bedingungen und
+       Platzhaltern von Läufen für alle liest der `Recalculator` ohne Zeilenrecht; die Tabelle steht als
+       `record.search` in der deklarierten Wirkung. Persönliche Läufe, Vorschläge des Assistenten und der Nachfilter
+       einer Auswahl lehnen das ab (`processes.errors.master_fields`), bis ein eigenes Issue es für sie entscheidet.
+    5. **Rücknahme** (Frage 27): Änderungen durch Regeln erben `run` des auslösenden Schreibvorgangs und tragen im
+       Protokoll `rule` (Definition, Schlüssel, Version). `ProcessUndo` und `BulkUndo` nehmen diese Folgen mit
+       (`UndoLog::ruleFollowUps()`), vor den eigenen Einträgen; die Rücknahme selbst läuft ohne Regeln. „Rückgängig“
+       im Verlauf eines Datensatzes (B-173) ist ein gewöhnliches Speichern und führt Regeln aus. Mitteilungen lassen
+       sich nicht zurücknehmen; die Zusammenfassung sagt das.
+    6. **Protokoll:** Der Verlauf zeigt bei solchen Einträgen „(durch Regel „Name“)“; Läufe bleiben ohne Markierung.
+    7. **Probelauf:** `RuleTrial` führt die Fassung im Editor (auch unfreigegeben, `RuleRegistry::trying()`) mit einem
+       Datensatz, den die Person sieht, in `RecordWriter::trial()` aus – „angelegt“ als Kopie, „geändert“ mit Feld und
+       Wert, „gelöscht“; alle Regeln der Kette laufen mit, am Ende wird alles zurückgerollt. Nur mit *Prozesse:
+       verwalten* und den deklarierten Rechten (wie beim Freigeben). Das Ergebnis ist eine Spur in Worten
+       (`RuleTrace`) ohne Werte von Datensätzen; `rule_runs` bekommt nichts, Mitteilungen gehen nicht hinaus.
+    *Warum:* Eine Folgeänderung in derselben Transaktion kann nie halb stehen bleiben; der Katalog bringt Prüfung,
+    Rechte und Protokoll schon mit. Eine feste Tiefe und die Kreiserkennung halten Ketten endlich, ohne fachlich
+    sinnvolle Kreise zu verbieten. Erbt die Folge `run`, ist eine Rücknahme vollständig.
+    *Folge:* Neue Klassen `RuleActions`, `RuleChain`, `RuleGraph`, `RuleTrace`, `RuleTrial`, Aktion „Probelauf“ im
+    Editor; `WriteOptions::$source`, `CommandContext::ORIGIN_RULE`, `UndoLog::ruleFollowUps()`; Lesestellen in
+    `RuleActions` (system), `RuleTrial` und der Aktion (person). Keine Migration; Plugin-API unverändert. Das Formular
+    „Wenn … dann“ und die letzten Ausführungen folgen mit P2.3, der Auslöser `manual` mit P2.4.

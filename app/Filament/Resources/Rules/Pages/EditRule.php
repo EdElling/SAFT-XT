@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Rules\Pages;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\ProcessDefinitions\Actions\ApproveVersionAction;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
+use App\Filament\Resources\Rules\Actions\RuleTrialAction;
 use App\Filament\Resources\Rules\RuleResource;
 use App\Filament\Resources\Rules\Schemas\RuleForm;
 use App\Models\ProcessDefinition;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Regel bearbeiten: App und Schlüssel stehen fest; ein geändertes JSON wird eine neue Version (PROCESSES.md §7.5), die
- * freigegebene wirkt weiter, bis die neue freigegeben ist. Kopfaktionen: Freigeben, Löschen.
+ * freigegebene wirkt weiter, bis die neue freigegeben ist. Kopfaktionen: Probelauf (P2.2), Freigeben, Löschen.
  */
 class EditRule extends EditRecord
 {
@@ -29,7 +30,7 @@ class EditRule extends EditRecord
 
     protected function getHeaderActions(): array
     {
-        return [ApproveVersionAction::make(), DeleteAction::make()];
+        return [RuleTrialAction::make(), ApproveVersionAction::make(), DeleteAction::make()];
     }
 
     /** @param  array<string, mixed>  $data */

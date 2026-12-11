@@ -72,6 +72,7 @@ return [
         'restored' => 'Wiederhergestellt aus Sicherung vom :when (:backup)',
         'restore_rolled_back' => 'Wiederherstellung zurückgenommen (:backup eingespielt)',
         'assistant' => 'Assistent',
+        'rule' => 'durch Regel „:rule“',
         'when' => 'Zeitpunkt',
         'who' => 'Durch',
         'what' => 'Änderung',

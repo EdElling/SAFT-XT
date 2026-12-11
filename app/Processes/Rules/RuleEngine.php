@@ -15,8 +15,10 @@ use App\Models\ProcessDefinition;
 use App\Models\ProcessVersion;
 use App\Models\RuleRun;
 use App\Models\User;
+use App\Processes\DeclaredEffect;
 use App\Processes\ProcessApproval;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 
 /**
  * Führt die Regeln der Phase vorher aus (B-142 P2.1, RULES.md §4.2, §7, ARCHITECTURE Nr. 78), aufgerufen von
@@ -29,59 +31,189 @@ use Carbon\CarbonImmutable;
  *   Bedingung trifft zu; dann die Blöcke der Reihe nach: `set` setzt Felder (spätere Blöcke und Regeln sehen sie),
  *   `reject` bricht mit Meldung ab. Eine Ablehnung oder ein Fehler rollt die ganze Änderung zurück.
  * - Die Meldung von `reject` trägt den Namen der Regel. Protokoll: `rule_runs` (abgelehnt, Fehler) über RuleLog.
+ *
+ * Phase nachher (B-142 P2.2, Nr. 79): after() läuft beim Speichern nach Zeilenrecht, Summen, Folgefeldern und Dateien,
+ * vor RecordSaved, beim Löschen nach den Summen und vor RecordDeleted, in derselben Transaktion. Je Regel die Befehle
+ * (RuleActions) eine Ebene tiefer in der Kette (RuleChain: Höchsttiefe, dieselbe Regel je Datensatz einmal); ein Fehler
+ * rollt die ganze Änderung zurück und nennt die Regel. Folgeänderungen erben die Kennung `run` des Auslösers.
  */
 final class RuleEngine
 {
     public function __construct(
         private readonly RuleExpressions $expressions,
         private readonly RecordChecker $checker,
+        private readonly RuleActions $actions,
     ) {}
 
     /** @param  string  $event  RuleFormat::CREATED, UPDATED oder DELETED */
     public function before(DynamicRecord $record, string $event, WriteOptions $options): void
     {
-        if (! $options->runsRules() || ! $record->hasSoftDeleteColumn()) {
+        $table = $this->table($record, $options);
+
+        if ($table === null) {
             return;
         }
 
-        $table = $record->customTable();
-        $rules = $table === null ? [] : app(RuleRegistry::class)->forTable((int) $table->id);
+        $rules = $this->registry()->forTable((int) $table->id, RuleFormat::BEFORE);
 
-        if ($table === null || $rules === []) {
+        if ($rules === []) {
             return;
         }
-
-        $table->loadMissing('fields');
 
         if ($event !== RuleFormat::DELETED) {
             $record->recalculate();
         }
 
-        $user = auth()->user();
+        $this->chain()->begin($record);
         $moment = CarbonImmutable::now();
 
-        foreach ($rules as ['definition' => $definition, 'version' => $version, 'document' => $document]) {
-            $trigger = (array) ($document['trigger'] ?? []);
-
-            if (! in_array($event, (array) ($trigger['events'] ?? []), true)) {
-                continue;
+        foreach ($rules as $rule) {
+            if ($this->applies($rule, $record, $event)) {
+                $this->apply($record, $table, $rule['definition'], $rule['version'], $rule['document'], $this->scope($table, $record, $event), $moment);
             }
-
-            $fields = array_values(array_filter((array) ($trigger['fields'] ?? []), 'is_string'));
-
-            if ($event === RuleFormat::UPDATED && $fields !== [] && ! $record->isDirty($fields)) {
-                continue;
-            }
-
-            if (($problem = app(RuleRegistry::class)->problem($version)) !== null) {
-                app(ProcessApproval::class)->invalidate($definition, $problem);
-                app(RuleRegistry::class)->flush();
-
-                continue;
-            }
-
-            $this->apply($record, $table, $definition, $version, $document, new RuleScope($table, $record, $event, $user instanceof User ? $user : null), $moment);
         }
+    }
+
+    /**
+     * Phase nachher: Befehle der Regeln in der Transaktion des Speicherns bzw. Löschens.
+     *
+     * @param  string  $event  RuleFormat::CREATED, UPDATED oder DELETED
+     *
+     * @throws BusinessRuleException nicht ausführbar (rules.failed) bzw. Kette zu tief (rules.chain_depth)
+     */
+    public function after(DynamicRecord $record, string $event, WriteOptions $options): void
+    {
+        $table = $this->table($record, $options);
+        $rules = $table === null ? [] : $this->registry()->forTable((int) $table->id, RuleFormat::AFTER);
+
+        if ($table === null || $rules === []) {
+            return;
+        }
+
+        $chain = $this->chain();
+        $chain->begin($record);
+        $moment = CarbonImmutable::now();
+        $key = (string) $record->getKey();
+
+        foreach ($rules as $rule) {
+            if (! $this->applies($rule, $record, $event)) {
+                continue;
+            }
+
+            $definition = $rule['definition'];
+
+            if ($chain->seen((int) $definition->id, $table->name, $key)) {
+                $this->trace(__('rules.trace.circle', ['rule' => $definition->displayName()]), 'warning');
+
+                continue;
+            }
+
+            $this->commands($record, $table, $rule, $this->scope($table, $record, $event), $moment, $options->run);
+        }
+    }
+
+    /**
+     * Befehle einer Regel nachher, eine Ebene tiefer in der Kette.
+     *
+     * @param  array{definition: ProcessDefinition, version: ProcessVersion, document: array<string, mixed>, effect: DeclaredEffect, trial: bool}  $rule
+     *
+     * @throws BusinessRuleException
+     */
+    private function commands(DynamicRecord $record, CustomTable $table, array $rule, RuleScope $scope, CarbonImmutable $moment, ?string $run): void
+    {
+        ['definition' => $definition, 'version' => $version, 'document' => $document] = $rule;
+        $started = hrtime(true);
+        $chain = $this->chain();
+        $when = trim((string) ($document['trigger']['when'] ?? ''));
+
+        try {
+            if ($when !== '' && ! $this->expressions->condition($when, $scope, $moment)) {
+                $this->trace(__('rules.trace.condition_false', ['rule' => $definition->displayName()]));
+
+                return;
+            }
+
+            $this->trace(__('rules.trace.runs', ['rule' => $definition->displayName()]));
+
+            if ($chain->depth() >= RuleChain::maxDepth()) {
+                $this->protocol($record, $table, $definition, $version, $scope, RuleRun::ERROR, 'rules.chain_depth', $started);
+                $this->trace(__('rules.messages.chain_depth', ['rule' => $definition->displayName(), 'max' => RuleChain::maxDepth()]), 'danger');
+            }
+
+            $chain->descend($definition->displayName(), function () use ($document, $scope, $definition, $version, $rule, $run, $moment, $chain): void {
+                foreach ((array) ($document['steps'] ?? []) as $block) {
+                    if (is_array($block) && ($block['block'] ?? null) === RuleFormat::COMMAND) {
+                        $this->actions->run($block, $scope, $definition, $version, $rule['effect'], $run, $moment, $chain->depth());
+                    }
+                }
+            });
+        } catch (BusinessRuleException $e) {
+            // auch FormulaException. Ablehnung oder Fehler einer Folgeregel trägt schon deren Namen; nur einmal protokollieren.
+            if (str_starts_with($e->errorCode, 'rules.')) {
+                throw $e;
+            }
+
+            $this->fail($record, $table, $definition, $version, $scope, $started, $e->getMessage(), $e->errorCode);
+        } catch (AuthorizationException $e) {
+            $this->fail($record, $table, $definition, $version, $scope, $started, $e->getMessage(), 'rules.failed');
+        }
+    }
+
+    /**
+     * @throws BusinessRuleException immer, mit Code rules.failed
+     */
+    private function fail(DynamicRecord $record, CustomTable $table, ProcessDefinition $definition, ProcessVersion $version, RuleScope $scope, int $started, string $message, string $code): never
+    {
+        $this->protocol($record, $table, $definition, $version, $scope, RuleRun::ERROR, $code, $started);
+        $this->trace(__('rules.messages.failed', ['rule' => $definition->displayName(), 'message' => $message]), 'danger');
+
+        throw new BusinessRuleException(__('rules.messages.failed', ['rule' => $definition->displayName(), 'message' => $message]), 'rules.failed');
+    }
+
+    /** Grundtabelle, wenn Regeln laufen dürfen (Designer-Tabelle, Optionen), sonst null. */
+    private function table(DynamicRecord $record, WriteOptions $options): ?CustomTable
+    {
+        if (! $options->runsRules() || ! $record->hasSoftDeleteColumn()) {
+            return null;
+        }
+
+        return $record->customTable()?->loadMissing('fields');
+    }
+
+    /**
+     * Passen Ereignis und `fields`, und gilt die Freigabe noch (sonst wird die Regel inaktiv)?
+     *
+     * @param  array{definition: ProcessDefinition, version: ProcessVersion, document: array<string, mixed>, effect: DeclaredEffect, trial: bool}  $rule
+     */
+    private function applies(array $rule, DynamicRecord $record, string $event): bool
+    {
+        $trigger = (array) ($rule['document']['trigger'] ?? []);
+
+        if (! in_array($event, (array) ($trigger['events'] ?? []), true)) {
+            return false;
+        }
+
+        $fields = array_values(array_filter((array) ($trigger['fields'] ?? []), 'is_string'));
+
+        if ($event === RuleFormat::UPDATED && $fields !== [] && ! $record->isDirty($fields)) {
+            return false;
+        }
+
+        if (($problem = $this->registry()->problem($rule['version'])) !== null) {
+            app(ProcessApproval::class)->invalidate($rule['definition'], $problem);
+            $this->registry()->flush();
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private function scope(CustomTable $table, DynamicRecord $record, string $event): RuleScope
+    {
+        $user = auth()->user();
+
+        return new RuleScope($table, $record, $event, $user instanceof User ? $user : null);
     }
 
     /**
@@ -96,9 +228,12 @@ final class RuleEngine
 
         try {
             if ($when !== '' && ! $this->expressions->condition($when, $scope, $moment)) {
+                $this->trace(__('rules.trace.condition_false', ['rule' => $definition->displayName()]));
+
                 return;
             }
 
+            $this->trace(__('rules.trace.runs', ['rule' => $definition->displayName()]));
             $writable = collect($this->checker->fields($table))->keyBy('name');
 
             foreach ((array) ($document['steps'] ?? []) as $block) {
@@ -108,6 +243,7 @@ final class RuleEngine
 
                         if ($field instanceof CustomField) {
                             $record->setAttribute($field->name, $this->expressions->value((string) $expression, $field, $scope, $moment));
+                            $this->trace(__('rules.trace.set', ['field' => $field->label]));
                         }
                     }
 
@@ -117,20 +253,21 @@ final class RuleEngine
                 if (($block['block'] ?? null) === RuleFormat::REJECT) {
                     $text = $this->expressions->interpolate($block['message'] ?? null, $scope, $moment);
                     $this->protocol($record, $table, $definition, $version, $scope, RuleRun::REJECTED, 'rules.rejected', $started);
+                    $message = __('rules.messages.rejected', ['message' => $text, 'rule' => $definition->displayName()]);
+                    $this->trace($message, 'danger');
 
-                    throw new BusinessRuleException(__('rules.messages.rejected', ['message' => $text, 'rule' => $definition->displayName()]), 'rules.rejected');
+                    throw new BusinessRuleException($message, 'rules.rejected');
                 }
             }
         } catch (FormulaException $e) {
-            $this->protocol($record, $table, $definition, $version, $scope, RuleRun::ERROR, 'rules.failed', $started);
-
-            throw new BusinessRuleException(__('rules.messages.failed', ['rule' => $definition->displayName(), 'message' => $e->getMessage()]), 'rules.failed');
+            $this->fail($record, $table, $definition, $version, $scope, $started, $e->getMessage(), 'rules.failed');
         }
     }
 
     private function protocol(DynamicRecord $record, CustomTable $table, ProcessDefinition $definition, ProcessVersion $version, RuleScope $scope, string $outcome, string $code, int $started): void
     {
         $key = $record->getKey();
+        $chain = $this->chain();
 
         app(RuleLog::class)->add([
             'app_id' => $definition->app_id,
@@ -141,9 +278,30 @@ final class RuleEngine
             'trigger' => $scope->event,
             'outcome' => $outcome,
             'message' => $code,
-            'depth' => 0,
+            'chain_id' => $chain->id(),
+            'depth' => $chain->depth(),
             'duration_ms' => (int) ((hrtime(true) - $started) / 1_000_000),
             'user_id' => $scope->user?->getKey(),
         ]);
+    }
+
+    /** @param  'info'|'success'|'warning'|'danger'  $tone */
+    private function trace(string $text, string $tone = 'info'): void
+    {
+        $trace = app(RuleTrace::class);
+
+        if ($trace->active()) {
+            $trace->add($this->chain()->depth(), $text, $tone);
+        }
+    }
+
+    private function registry(): RuleRegistry
+    {
+        return app(RuleRegistry::class);
+    }
+
+    private function chain(): RuleChain
+    {
+        return app(RuleChain::class);
     }
 }

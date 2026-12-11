@@ -42,7 +42,9 @@ final class RuleValidatorTest extends RuleTestCase
         $reject = [['id' => 'nein', 'block' => 'reject', 'message' => 'nein']];
 
         return [
-            'Phase nachher' => [['phase' => 'after'], 'phase rules.phase_later'],
+            'Phase unbekannt' => [['phase' => 'during'], 'phase rules.phase'],
+            'reject nachher' => [['phase' => 'after'], 'steps[0].block rules.block_after'],
+            'Befehl vorher' => [['steps' => [['id' => 'x', 'block' => 'command', 'command' => 'notify', 'to' => ['starter' => true], 'title' => 'x']]], 'steps[0].block rules.block'],
             'Ereignis unbekannt' => [['trigger' => ['on' => 'record', 'table' => 'anmeldungen', 'events' => ['saved']]], 'trigger.events rules.events'],
             'fields ohne updated' => [['trigger' => ['on' => 'record', 'table' => 'anmeldungen', 'events' => ['created'], 'fields' => ['status']]], 'trigger.fields rules.fields_updated'],
             'Tabelle unbekannt' => [['trigger' => ['on' => 'record', 'table' => 'gibtsnicht', 'events' => ['created']]], 'trigger.table processes.unknown_table'],
@@ -53,7 +55,7 @@ final class RuleValidatorTest extends RuleTestCase
             'berechnetes Feld setzen' => [['trigger' => ['on' => 'record', 'table' => 'kurse', 'events' => ['created']], 'steps' => [['id' => 'x', 'block' => 'set', 'values' => ['belegt' => '1']]]], 'steps[0].values.belegt processes.field_not_writable'],
             'Setzen beim Löschen' => [['trigger' => ['on' => 'record', 'table' => 'anmeldungen', 'events' => ['deleted']], 'steps' => [['id' => 'x', 'block' => 'set', 'values' => ['bemerkung' => "'x'"]]]], 'steps[0] rules.set_deleted'],
             'doppelte id' => [['steps' => [...$reject, ...$reject]], 'steps[1].id processes.block_id_duplicate'],
-            'Wirkung fremd' => [['effect' => [['command' => 'notify']]], 'effect[0].command rules.effect_command'],
+            'Wirkung fremd' => [['effect' => [['command' => 'record.delete', 'table' => 'anmeldungen']]], 'effect[0].command rules.effect_command'],
             'Wirkung fehlt' => [['effect' => [['command' => 'record.search', 'table' => 'anmeldungen']], 'steps' => [['id' => 'x', 'block' => 'set', 'values' => ['bemerkung' => "'x'"]]]], 'effect processes.effect_missing'],
         ];
     }

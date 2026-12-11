@@ -121,8 +121,9 @@ Notes:
   `AI_DESIGNER_MAX_TOKENS` is dropped (remove it from `.env`).
 - **Rules (from 0.18):** Migration 143 adds `custom_table_id` and `sort_order` to `process_definitions`, migration 144
   creates the table `rule_runs` (rejections and errors of rules), migration 145 the system menu "Automation › Rules".
-  There are no new `.env` variables. Rules run in the transaction of the save, without work and without cron. See
-  [Administrator guide, chapter 18](ADMIN_GUIDE.md#18-rules-automation).
+  There are no new `.env` variables. Rules run in the transaction of the save, without work and without cron. Rules
+  after saving (also 0.18) need no migration; a chain of rules ends after a fixed 5 levels (`config/commands.php`,
+  `rule_chain_max_depth`, no `.env` variable). See [Administrator guide, chapter 18](ADMIN_GUIDE.md#18-rules-automation).
 - **Documents (PDF):** SAFT generates PDFs with the library tc-lib-pdf (pure PHP, no external programs). For logos
   as PNG or GIF, PHP needs the extension `gd`. Letterheads, logos and house fonts are stored under
   `storage/app/private/documents` and are included in the ZIP of `db:backup`. SAFT stores converted fonts and reduced logos under `storage/framework/cache/pdf-fonts` and `pdf-logos`; they

@@ -72,6 +72,7 @@ return [
         'restored' => 'Restored from backup of :when (:backup)',
         'restore_rolled_back' => 'Restore rolled back (:backup restored)',
         'assistant' => 'assistant',
+        'rule' => 'by rule “:rule”',
         'when' => 'Time',
         'who' => 'By',
         'what' => 'Change',

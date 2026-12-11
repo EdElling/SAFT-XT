@@ -72,6 +72,7 @@ return [
         'restored' => 'Restauré depuis la sauvegarde du :when (:backup)',
         'restore_rolled_back' => 'Restauration annulée (:backup réimporté)',
         'assistant' => 'assistant',
+        'rule' => 'par la règle « :rule »',
         'when' => 'Date',
         'who' => 'Par',
         'what' => 'Modification',

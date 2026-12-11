@@ -167,7 +167,10 @@ final readonly class BulkUndo implements UndoSource
 
     public function items(): array
     {
-        return array_map(fn (int|string $id): array => ['table' => $this->table->name, 'id' => $id], BulkRecordsWork::ids(['record_ids' => $this->head->recordIds()]));
+        // Folgeänderungen der Regeln unter der Kennung (B-142 P2.2, PROCESSES.md Frage 27) zuerst, dann die Sammeländerung.
+        $followUps = array_map(static fn (array $pair): array => ['table' => $pair[0], 'id' => $pair[1]], array_values(UndoLog::ruleFollowUps($this->run())));
+
+        return [...$followUps, ...array_map(fn (int|string $id): array => ['table' => $this->table->name, 'id' => $id], BulkRecordsWork::ids(['record_ids' => $this->head->recordIds()]))];
     }
 
     /** Im Namen der Person (nur Datensätze, die sie sieht, ROW_ACCESS.md §7), mit Papierkorb. */
@@ -178,6 +181,11 @@ final readonly class BulkUndo implements UndoSource
 
     public function assess(CustomTable $table, ?DynamicRecord $record, ?array $logged): array
     {
+        // Folgeänderung einer Regel in einer anderen Tabelle: wie ein Lauf nach erstem und letztem Ereignis.
+        if ($table->name !== $this->table->name) {
+            return UndoLog::classify($table, $record, $logged);
+        }
+
         [$status, $values] = $this->classify($record, $logged);
 
         return [$status, $status === self::REVERT ? match ($this->head->operation) {
@@ -192,14 +200,15 @@ final readonly class BulkUndo implements UndoSource
         return BulkChangeAccess::canUndo($user, $this->head);
     }
 
+    /** Ohne Regeln (B-142 P2.2, Frage 27): Die Rücknahme stellt einen früheren Stand her, auch den, den Regeln schrieben. */
     public function writeOptions(string $run): WriteOptions
     {
-        return WriteOptions::bulk($run);
+        return WriteOptions::bulk($run)->withoutRules();
     }
 
     public function undoFields(CustomTable $table): array
     {
-        return $this->fields();
+        return $table->name === $this->table->name ? $this->fields() : UndoLog::activeFields($table);
     }
 
     public function complete(string $run, array $result, array $reverted): void

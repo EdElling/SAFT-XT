@@ -24,6 +24,9 @@ use Illuminate\Support\Collection;
  * Dokumente (B-142 P1b.2) bleiben ebenso, wo sie sind (Sammeldatei, Download); ein im Datensatz abgelegtes wird gelöst
  * (die Änderung des Dateifelds geht zurück, RecordFiles::sync() entfernt die Datei).
  *
+ * Änderungen, die Regeln nachher unter der Kennung des Laufs schrieben (B-142 P2.2, PROCESSES.md Frage 27), gehen mit
+ * zurück; die Rücknahme selbst führt keine Regeln aus.
+ *
  * Akteur wie beim Lauf (Entscheid 1 zu P1b.1): ein Lauf für alle mit der deklarierten Wirkung (ohne Zeilenrechte, nur
  * die Datensätze, die dieser Lauf geschrieben hat), ein persönlicher Lauf als seine Eigentümerin mit ihren Rechten.
  */
@@ -86,6 +89,10 @@ final readonly class ProcessUndo implements UndoSource
                 $ordered[$table."\0".$id] = [$table, $id];
             }
         }
+
+        // Folgeänderungen der Regeln unter dieser Kennung (B-142 P2.2, Frage 27) zuerst: Sie kamen nach ihrem Auslöser,
+        // und ein angelegter Folgedatensatz verweist oft auf ihn (Löschsperre).
+        $ordered = [...UndoLog::ruleFollowUps($this->run()), ...$ordered];
 
         foreach ($ordered as [$table, $id]) {
             $byTable[$table][(string) $id] = $id;
@@ -171,9 +178,10 @@ final readonly class ProcessUndo implements UndoSource
         };
     }
 
+    /** Ohne Regeln (B-142 P2.2, PROCESSES.md Frage 27): Die Rücknahme stellt einen früheren Stand her, auch den, den Regeln schrieben. */
     public function writeOptions(string $run): WriteOptions
     {
-        return $this->instance->isAdHoc() ? WriteOptions::assistant($run) : WriteOptions::process($run, $this->declared());
+        return ($this->instance->isAdHoc() ? WriteOptions::assistant($run) : WriteOptions::process($run, $this->declared()))->withoutRules();
     }
 
     public function undoFields(CustomTable $table): array

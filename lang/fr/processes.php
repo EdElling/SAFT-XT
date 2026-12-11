@@ -98,7 +98,7 @@ return [
         'unknown_variable_field' => 'Le champ « :field » n’existe pas dans « :table » (variable « :name »).',
         'no_hit' => 'Le champ « :field » n’est disponible que dans les étapes par résultat.',
         'simple_value' => 'Seule une valeur simple est possible ici : \'texte\', nombre, champ, id, param(nom), param(nom).champ ou @nom.champ.',
-        'master_fields' => 'Les champs de l’enregistrement principal (« :path ») ne sont pas encore possibles dans les processus.',
+        'master_fields' => 'Les champs de l’enregistrement principal (« :path ») ne sont possibles que dans les traitements pour tous, pas encore dans les traitements personnels, les propositions de l’assistant ni le filtre ultérieur d’une sélection.',
         'limit_reached' => [
             'records' => 'Limite atteinte : au plus :limit enregistrements écrits.',
             'notifications' => 'Limite atteinte : au plus :limit notifications.',

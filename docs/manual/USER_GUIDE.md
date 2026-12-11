@@ -1091,6 +1091,11 @@ rule when it applies:
 Rules apply to every way records are saved, including import and bulk change. If a message appears that you cannot
 understand, contact the administration of the app; they find the rule by its name.
 
+A rule can also change or create other records **after saving** and send notifications, such as the items of a
+cancelled invoice. This happens together with your save: if it fails, your change is not saved either. The **history**
+of the changed record then shows your name with the addition **"(by rule "Name")"**. If you undo a bulk change, SAFT
+takes the changes by rules along; a notification already sent remains.
+
 ---
 
 ## Appendix A – Field types

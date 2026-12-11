@@ -1160,6 +1160,12 @@ wenn sie greift:
 Regeln gelten für alle Wege, auf denen gespeichert wird, auch für Import und Sammeländerung. Erscheint eine Meldung,
 die Sie nicht nachvollziehen können, wenden Sie sich an die Verwaltung der App; sie findet die Regel unter ihrem Namen.
 
+Eine Regel kann **nach dem Speichern** auch andere Datensätze ändern oder anlegen und Mitteilungen schicken, etwa die
+Positionen einer stornierten Rechnung. Das geschieht zusammen mit Ihrem Speichern: Scheitert es, ist auch Ihre Änderung
+nicht gespeichert. Im **Verlauf** des geänderten Datensatzes steht dann Ihr Name mit dem Zusatz **„(durch Regel
+„Name“)“**. Machen Sie eine Sammeländerung rückgängig, nimmt SAFT die Änderungen durch Regeln mit; eine verschickte
+Mitteilung bleibt.
+
 ---
 
 ## Anhang A – Feldtypen

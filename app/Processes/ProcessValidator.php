@@ -153,7 +153,7 @@ final class ProcessValidator
 
         $this->schedule($document['schedule'] ?? []);
 
-        $scope = new ProcessScope(placeholders: true);
+        $scope = new ProcessScope(placeholders: true, asPerson: $personal);
         $this->params($document['params'] ?? [], $scope);
         $this->limits($document['limits'] ?? []);
 

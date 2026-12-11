@@ -10,6 +10,7 @@ use App\DynamicData\Ui\KeylessRow;
 use App\DynamicData\Write\WriteOptions;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Models\ProcessDefinition;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Lang;
@@ -109,12 +110,24 @@ final class ActivityChanges
     {
         $origin = match (true) {
             ($activity->properties['reverts'] ?? null) !== null => ' ('.__('data.history.undo.marker').')',
+            is_array($activity->properties['rule'] ?? null) => ' ('.__('data.history.rule', ['rule' => self::ruleName((array) $activity->properties['rule'])]).')',
             ($activity->properties['via'] ?? null) === WriteOptions::BULK => ' ('.__('data.bulk.history').')',
             ($activity->properties['via'] ?? null) === WriteOptions::ASSISTANT => ' ('.__('data.history.assistant').')',
             default => '',
         };
 
         return self::eventLabel($activity->event).$origin;
+    }
+
+    /**
+     * Name der Regel, deren Befehl die Änderung schrieb (B-142 P2.2), aktuell aus der Definition; gelöscht → Schlüssel.
+     *
+     * @param  array<string, mixed>  $rule  {id, key, version}
+     */
+    public static function ruleName(array $rule): string
+    {
+        // once(): je Anfrage und Regel einmal nachgeschlagen (Schlüssel sind die Argumente).
+        return once(static fn (): string => ProcessDefinition::query()->find((int) ($rule['id'] ?? 0))?->displayName() ?? (string) ($rule['key'] ?? '?'));
     }
 
     /** Lesbarer Name eines Ereignisses; unbekannte erscheinen unverändert. */

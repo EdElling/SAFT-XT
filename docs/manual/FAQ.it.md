@@ -667,6 +667,19 @@ versione N»** (vedi [Manuale dell’amministratore, capitolo 18](ADMIN_GUIDE.it
 non agisce più del tutto, forse è stata disattivata: se l’approvazione non è più valida – per esempio perché la persona
 che ha approvato è stata disattivata – SAFT disattiva la regola e lo comunica all’amministrazione.
 
+### La cronologia indica «(dalla regola …)». Chi l’ha modificato?
+
+Una **regola dopo il salvataggio** ha modificato il record quando qualcuno ha salvato un altro record; come persona
+figura chi ha salvato. Il nome della regola indica quale. Se il salvataggio faceva parte di un’elaborazione o di una
+modifica collettiva, «Annulla» lì annulla anche questa modifica (vedi
+[Guida per l’amministrazione, capitolo 18](ADMIN_GUIDE.it.md#annullamento-e-cronologia)).
+
+### Al salvataggio un messaggio dice che la catena di regole supera 5 livelli.
+
+Le regole ne attivano altre tramite le loro modifiche successive. Dopo 5 livelli SAFT si ferma e non salva nulla,
+affinché le regole non si attivino a vicenda senza fine. Ciò indica regole che si riattivano in cerchio;
+l’amministrazione dell’app le verifica con la **prova** nell’editor della regola.
+
 ## Backup e ripristino
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.

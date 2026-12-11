@@ -669,6 +669,19 @@ Es wirkt immer die **freigegebene** Version. Nach dem Speichern einer Änderung 
 Wirkt eine Regel gar nicht mehr, ist sie vielleicht abgeschaltet: Wird die Freigabe ungültig – etwa weil die
 freigebende Person deaktiviert ist –, schaltet SAFT die Regel ab und meldet es der Verwaltung.
 
+### Im Verlauf steht „(durch Regel …)“. Wer hat das geändert?
+
+Eine **Regel nach dem Speichern** hat den Datensatz geändert, als jemand einen anderen Datensatz gespeichert hat; als
+Person steht dort, wer gespeichert hat. Der Name der Regel sagt, welche. Gehörte das Speichern zu einem Lauf oder einer
+Sammeländerung, nimmt „Rückgängig machen“ dort auch diese Änderung zurück (siehe
+[Administratorhandbuch, Kapitel 18](ADMIN_GUIDE.de.md#rücknahme-und-verlauf)).
+
+### Beim Speichern heisst es, die Kette der Regeln sei tiefer als 5 Ebenen.
+
+Regeln lösen über ihre Folgeänderungen weitere Regeln aus. Nach 5 Ebenen bricht SAFT ab und speichert nichts, damit
+sich Regeln nicht endlos gegenseitig auslösen. Das deutet auf Regeln hin, die einander im Kreis anstossen; die
+Verwaltung der App prüft sie mit dem **Probelauf** im Editor der Regel.
+
 ## Sicherung und Wiederherstellung
 
 ### Beim Speichern meldet SAFT, die App werde gerade gesichert.

@@ -209,6 +209,11 @@ class DynamicRecord extends Model
                 $properties->put('run', WriteContext::options()->run);
             }
 
+            // Befehl einer Regel nachher (B-142 P2.2): „durch Regel …“ im Verlauf.
+            if (WriteContext::options()->source !== null) {
+                $properties->put('rule', WriteContext::options()->source);
+            }
+
             // Rücknahme eines einzelnen Eintrags im Verlauf (B-173): Verweis auf den zurückgenommenen Eintrag.
             if (WriteContext::options()->reverts !== null) {
                 $properties->put('reverts', WriteContext::options()->reverts);

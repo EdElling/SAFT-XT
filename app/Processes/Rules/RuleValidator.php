@@ -6,12 +6,16 @@ namespace App\Processes\Rules;
 
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Formula\FormulaException;
+use App\DynamicData\Schema\FieldType;
+use App\DynamicData\Selection\SelectionAnalyzer;
 use App\DynamicData\Validation\RecordChecker;
 use App\Models\CustomField;
 use App\Models\CustomTable;
+use App\Models\Role;
 use App\Processes\DeclaredEffect;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessValidation;
+use App\Support\Translations;
 use Carbon\CarbonImmutable;
 
 /**
@@ -20,11 +24,15 @@ use Carbon\CarbonImmutable;
  *
  * - Auslöser `record` auf einer Tabelle des Table-Designers der eigenen App (keine angebundene: dort löst nur SAFT aus,
  *   und Regeln vorher schreiben in den Datensatz), Ereignisse `created`, `updated`, `deleted`, `fields` nur mit `updated`
- * - Phase `before` (die Phase nachher kommt mit P2.2) mit den Blöcken `reject` (Meldung je Sprache) und `set`
- *   (beschreibbare Felder, nicht beim Löschen)
+ * - Phase `before` mit den Blöcken `reject` (Meldung je Sprache) und `set` (beschreibbare Felder, nicht beim Löschen)
+ * - Phase `after` (B-142 P2.2, Nr. 79) mit Blöcken `command`: `record.create` (Tabelle der eigenen App, Pflichtfelder,
+ *   `unless_linked` als Verknüpfung auf die Grundtabelle), `record.update` auf den Haupt-Datensatz (`record` ist eine
+ *   Verknüpfung der Grundtabelle auf `table`) bzw. die Kinder (`children`, `via`, `where` im Kontext „Auswahl“) und
+ *   `notify`; dazu der Regelgraph als Warnung (RuleGraph)
  * - Formeln im Kontext Regel (RuleScope, RuleExpressions); Ergebnistyp passt zum Zielfeld
- * - deklarierte Wirkung: `record.update` auf der Grundtabelle bei `set`, `record.search` auf jeder Tabelle, die eine
- *   Formel liest (Haupt-Datensätze, Kind-Tabellen); nur Tabellen der eigenen App
+ * - deklarierte Wirkung: `record.update` auf der Grundtabelle bei `set`, je Befehl nachher Befehl und Tabelle (Kinder
+ *   zusätzlich `record.search`), `record.search` auf jeder Tabelle, die eine Formel liest (Haupt-Datensätze,
+ *   Kind-Tabellen); nur Tabellen der eigenen App
  */
 final class RuleValidator
 {
@@ -37,6 +45,8 @@ final class RuleValidator
         private readonly CustomTableLookup $lookup,
         private readonly RuleExpressions $expressions,
         private readonly RecordChecker $checker,
+        private readonly SelectionAnalyzer $selections,
+        private readonly RuleGraph $graph,
     ) {}
 
     /** @param  array<string, mixed>  $document */
@@ -56,8 +66,9 @@ final class RuleValidator
 
         $phase = $document['phase'] ?? null;
 
-        if ($phase !== RuleFormat::BEFORE) {
-            $this->error('phase', $phase === RuleFormat::AFTER ? 'phase_later' : 'phase', []);
+        if (! in_array($phase, [RuleFormat::BEFORE, RuleFormat::AFTER], true)) {
+            $this->error('phase', 'phase', []);
+            $phase = RuleFormat::BEFORE;
         }
 
         $trigger = is_array($document['trigger'] ?? null) ? $document['trigger'] : null;
@@ -84,10 +95,18 @@ final class RuleValidator
                 }
             }
 
-            $this->steps($document['steps'] ?? null, $table, $scope, $moment, $appId, in_array(RuleFormat::DELETED, $events, true));
+            $this->steps($document['steps'] ?? null, $table, $scope, $moment, $appId, in_array(RuleFormat::DELETED, $events, true), $phase);
         }
 
         $this->effect($document['effect'] ?? []);
+
+        if ($table !== null && $phase === RuleFormat::AFTER && $this->result->ok()) {
+            $cycle = $this->graph->cycle($document, $appId, Translations::pick((array) ($document['name'] ?? [])) ?: (string) ($document['key'] ?? '?'));
+
+            if ($cycle !== []) {
+                $this->result->warning('steps', 'rules.cycle', __('rules.validation.cycle', ['rules' => implode(' → ', [...$cycle, $cycle[0]]), 'max' => RuleChain::maxDepth()]));
+            }
+        }
 
         return $this->result;
     }
@@ -158,7 +177,7 @@ final class RuleValidator
         return $table;
     }
 
-    private function steps(mixed $steps, CustomTable $table, RuleScope $scope, CarbonImmutable $moment, int $appId, bool $deleting): void
+    private function steps(mixed $steps, CustomTable $table, RuleScope $scope, CarbonImmutable $moment, int $appId, bool $deleting, string $phase): void
     {
         if (! is_array($steps) || ! array_is_list($steps) || $steps === []) {
             $this->error('steps', 'steps', [], 'processes');
@@ -187,7 +206,11 @@ final class RuleValidator
                 $this->ids[$id] = true;
             }
 
-            if ($block['block'] === RuleFormat::REJECT) {
+            if ($phase === RuleFormat::AFTER) {
+                $block['block'] === RuleFormat::COMMAND
+                    ? $this->command($block, $at, $table, $scope, $moment, $appId)
+                    : $this->error($at.'.block', 'block_after', ['block' => $block['block']]);
+            } elseif ($block['block'] === RuleFormat::REJECT) {
                 $this->reject($block, $at, $scope, $moment, $appId);
             } elseif ($block['block'] === RuleFormat::SET) {
                 if ($deleting) {
@@ -266,6 +289,255 @@ final class RuleValidator
         }
     }
 
+    /**
+     * Block `command` der Phase nachher (P2.2).
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function command(array $block, string $at, CustomTable $table, RuleScope $scope, CarbonImmutable $moment, int $appId): void
+    {
+        $command = $block['command'] ?? null;
+
+        if (! in_array($command, RuleFormat::COMMANDS, true)) {
+            $this->error($at.'.command', 'command', ['command' => is_scalar($command) ? (string) $command : '?', 'commands' => implode(', ', RuleFormat::COMMANDS)]);
+
+            return;
+        }
+
+        $keys = match ($command) {
+            RuleFormat::CREATE => RuleFormat::CREATE_KEYS,
+            RuleFormat::UPDATE => RuleFormat::UPDATE_KEYS,
+            default => RuleFormat::NOTIFY_KEYS,
+        };
+
+        foreach (array_diff(array_keys($block), $keys) as $unknown) {
+            $this->error("{$at}.{$unknown}", 'unknown_key', ['key' => $unknown], 'processes');
+        }
+
+        match ($command) {
+            RuleFormat::CREATE => $this->create($block, $at, $table, $scope, $moment, $appId),
+            RuleFormat::UPDATE => isset($block['children']) ? $this->children($block, $at, $table, $scope, $moment, $appId) : $this->master($block, $at, $table, $scope, $moment, $appId),
+            default => $this->notify($block, $at, $table, $scope, $moment, $appId),
+        };
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function create(array $block, string $at, CustomTable $base, RuleScope $scope, CarbonImmutable $moment, int $appId): void
+    {
+        $target = $this->target($block['table'] ?? null, $at.'.table', $appId);
+
+        if ($target === null) {
+            return;
+        }
+
+        $this->result->derive(RuleFormat::CREATE, $target->name);
+        $link = $block['unless_linked'] ?? null;
+
+        if ($link !== null && ! (is_string($link) && ProcessFormat::childRelation($target, $base, $link) === $link)) {
+            $this->error($at.'.unless_linked', 'unless_linked', ['table' => $target->name, 'base' => $base->name]);
+            $link = null;
+        }
+
+        $this->values($block, $at, $target, $scope, $moment, $appId, creating: true, link: is_string($link) ? $link : null);
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function master(array $block, string $at, CustomTable $base, RuleScope $scope, CarbonImmutable $moment, int $appId): void
+    {
+        $target = $this->target($block['table'] ?? null, $at.'.table', $appId);
+        $relation = $block['record'] ?? null;
+
+        if ($target === null) {
+            return;
+        }
+
+        $field = is_string($relation) ? $scope->field($relation) : null;
+
+        if ($field === null || $field->valueType() !== FieldType::Relation || ($field->optionsArray()['table'] ?? null) !== $target->name) {
+            $this->error($at.'.record', 'record_relation', ['table' => $target->name, 'base' => $base->name]);
+        }
+
+        $this->result->derive(RuleFormat::UPDATE, $target->name);
+        $this->values($block, $at, $target, $scope, $moment, $appId, creating: false);
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function children(array $block, string $at, CustomTable $base, RuleScope $scope, CarbonImmutable $moment, int $appId): void
+    {
+        if (isset($block['table']) || isset($block['record'])) {
+            $this->error($at.'.children', 'children_record', []);
+        }
+
+        $children = $this->target($block['children'], $at.'.children', $appId);
+
+        if ($children === null) {
+            return;
+        }
+
+        $via = ProcessFormat::childRelation($children, $base, $block['via'] ?? null);
+
+        if ($via === null) {
+            $this->error($at.(isset($block['via']) ? '.via' : '.children'), 'children_relation', ['children' => $children->name, 'table' => $base->name], 'processes');
+        }
+
+        $this->result->derive(RuleFormat::UPDATE, $children->name);
+        $this->result->derive(ProcessFormat::READ, $children->name);
+        $where = $block['where'] ?? null;
+
+        if ($where !== null) {
+            if (! is_string($where) || trim($where) === '') {
+                $this->error($at.'.where', 'where', []);
+            } else {
+                try {
+                    $selection = $this->selections->analyze($children, $where, false, $moment);
+
+                    foreach ($this->selections->readTables($selection) as $other) {
+                        if ($other->app_id !== $appId) {
+                            $this->error($at.'.where', 'foreign_table', ['table' => $other->name], 'processes');
+                        }
+
+                        $this->result->derive(ProcessFormat::READ, $other->name);
+                    }
+                } catch (FormulaException $e) {
+                    $this->error($at.'.where', 'invalid_condition', ['message' => $e->getMessage()], 'processes');
+                }
+            }
+        }
+
+        $this->values($block, $at, $children, $scope, $moment, $appId, creating: false);
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function notify(array $block, string $at, CustomTable $base, RuleScope $scope, CarbonImmutable $moment, int $appId): void
+    {
+        $this->result->derive(RuleFormat::NOTIFY, null);
+        $to = $block['to'] ?? null;
+
+        if (! is_array($to) || $to === [] || array_diff(array_keys($to), ['starter', 'role', 'user']) !== []) {
+            $this->error($at.'.to', 'notify_to', [], 'processes');
+        } else {
+            if (isset($to['role']) && ! Role::query()->where('name', $to['role'])->where(static fn ($q) => $q->where('app_id', $appId)->orWhereNull('app_id'))->exists()) {
+                $this->error($at.'.to.role', 'unknown_role', ['role' => is_scalar($to['role']) ? (string) $to['role'] : '?'], 'processes');
+            }
+
+            if (isset($to['user'])) {
+                $field = is_string($to['user']) ? $scope->field($to['user']) : null;
+
+                if ($field === null || $field->valueType() !== FieldType::User) {
+                    $this->error($at.'.to.user', 'to_user', ['table' => $base->name]);
+                }
+            }
+        }
+
+        foreach (['title' => true, 'text' => false] as $key => $required) {
+            $text = $block[$key] ?? null;
+
+            if ($text === null && ! $required) {
+                continue;
+            }
+
+            $texts = is_string($text) && trim($text) !== '' ? [$text] : (is_array($text) && $text !== [] && ! array_is_list($text) ? $text : null);
+
+            if ($texts === null) {
+                $this->error("{$at}.{$key}", 'text', [], 'processes');
+
+                continue;
+            }
+
+            foreach ($texts as $locale => $one) {
+                $path = "{$at}.{$key}".(is_string($locale) ? ".{$locale}" : '');
+
+                try {
+                    $this->expressions->interpolate((string) $one, $scope, $moment);
+                    preg_match_all('/\{\{\s*(.+?)\s*\}\}/u', (string) $one, $matches);
+
+                    foreach ($matches[1] as $placeholder) {
+                        $this->reads($placeholder, $scope, $moment, $appId, $path);
+                    }
+                } catch (FormulaException $e) {
+                    $this->error($path, 'invalid_value', ['message' => $e->getMessage()], 'processes');
+                }
+            }
+        }
+    }
+
+    /**
+     * Werte eines Befehls: beschreibbare Felder der Zieltabelle, Formeln im Kontext des auslösenden Datensatzes; beim
+     * Anlegen alle Pflichtfelder (ausser mit Vorgabe und der Verknüpfung aus `unless_linked`).
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function values(array $block, string $at, CustomTable $target, RuleScope $scope, CarbonImmutable $moment, int $appId, bool $creating, ?string $link = null): void
+    {
+        $values = $block['values'] ?? ($creating ? [] : null);
+        $at .= '.values';
+
+        if (! is_array($values) || ($values === [] && ! $creating) || (array_is_list($values) && $values !== [])) {
+            $this->error($at, 'values', [], 'processes');
+
+            return;
+        }
+
+        $writable = collect($this->checker->fields($target))->keyBy('name');
+
+        foreach ($values as $name => $expression) {
+            $field = $writable->get($name);
+
+            if (! $field instanceof CustomField) {
+                $this->error("{$at}.{$name}", 'field_not_writable', ['field' => (string) $name, 'table' => $target->name], 'processes');
+
+                continue;
+            }
+
+            if ($name === $link) {
+                $this->error("{$at}.{$name}", 'unless_linked_value', ['field' => (string) $name]);
+
+                continue;
+            }
+
+            try {
+                $this->expressions->value((string) $expression, $field, $scope, $moment);
+                $this->reads((string) $expression, $scope, $moment, $appId, "{$at}.{$name}");
+            } catch (FormulaException $e) {
+                $this->error("{$at}.{$name}", 'invalid_value', ['message' => $e->getMessage()], 'processes');
+            }
+        }
+
+        if ($creating) {
+            foreach ($writable as $field) {
+                if ($field->is_required && $field->name !== $link && ! array_key_exists($field->name, $values) && ! $this->checker->hasDefault($target, $field)) {
+                    $this->error($at, 'required_field', ['field' => $field->name], 'processes');
+                }
+            }
+        }
+    }
+
+    /** Zieltabelle eines Befehls: Designer-Tabelle der eigenen App, aktiv. */
+    private function target(mixed $name, string $at, int $appId): ?CustomTable
+    {
+        $table = is_string($name) ? $this->lookup->byName($name) : null;
+
+        if ($table === null) {
+            $this->error($at, 'unknown_table', ['table' => is_scalar($name) ? (string) $name : '?'], 'processes');
+
+            return null;
+        }
+
+        if ($table->app_id !== $appId || ! $table->is_active) {
+            $this->error($at, 'foreign_table', ['table' => $table->name], 'processes');
+
+            return null;
+        }
+
+        if ($table->isExternal()) {
+            $this->error($at, 'external_target', ['table' => $table->name]);
+
+            return null;
+        }
+
+        return $table->loadMissing('fields');
+    }
+
     /** Lesen ableiten; Tabellen anderer Apps liest eine Regel nicht (P2.1). */
     private function reads(string $formula, RuleScope $scope, CarbonImmutable $moment, int $appId, string $path): void
     {
@@ -297,7 +569,7 @@ final class RuleValidator
         foreach ($declared as $i => $entry) {
             $command = is_array($entry) ? ($entry['command'] ?? null) : null;
 
-            if (! in_array($command, ['record.update', ProcessFormat::READ], true)) {
+            if (! in_array($command, [RuleFormat::CREATE, RuleFormat::UPDATE, RuleFormat::NOTIFY, ProcessFormat::READ], true)) {
                 $this->error("effect[{$i}].command", 'effect_command', ['command' => is_string($command) ? $command : '?']);
             }
         }

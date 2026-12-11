@@ -2633,8 +2633,10 @@ traitement sur le plan métier. Un exemple, la relance de l’école de musique 
   défaut 5 000, `APP_DATA_BULK_MAX`). `expire_hours` (1 à 720) remplace, pour ce traitement, le délai d’attente des
   réglages de l’app (24 heures par défaut) après lequel une instance en attente ou suspendue expire.
 
-Les champs d’un enregistrement lié (`liaison.champ`), `user()` et `has_role()` ne sont pas encore possibles dans les
-traitements. Les comparaisons avec un champ vide ne sont pas remplies ; pour de nouveaux champs sans valeur, écrivez
+Les traitements pour tous lisent les champs d’un enregistrement lié (`liaison.champ`, p. ex. `kunde.gebuehr` ou
+`{{kunde.name}}`) sans les droits sur les lignes de la personne ; la table liée figure dans l’effet avec
+`record.search`. Dans les traitements personnels, les propositions de l’assistant et le post-filtre d’une sélection,
+ils ne sont pas encore possibles, pas plus que `user()` et `has_role()` dans les traitements. Les comparaisons avec un champ vide ne sont pas remplies ; pour de nouveaux champs sans valeur, écrivez
 `isblank(champ) or …` dans la sélection et `coalesce(champ, 0)` dans les valeurs.
 
 ### Ensembles et documents
@@ -2906,10 +2908,11 @@ n’accepte plus d’inscription active », « La date d’inscription est celle
 traitements et plugins. Contrairement à un [traitement](#17-traitements-automatisation), personne ne lance une règle ;
 elle n’a ni instance ni droit de lancement.
 
-Pour l’instant, il existe des règles **avant l’enregistrement** : elles refusent l’enregistrement ou la suppression
-avec un message (`reject`) ou renseignent des champs de l’enregistrement lui-même (`set`). Les actions qui suivent
-l’enregistrement (créer des enregistrements dans d’autres tables, notifier) et un formulaire « Si … alors » viendront
-avec des versions ultérieures.
+Il existe des règles **avant l’enregistrement** : elles refusent l’enregistrement ou la suppression avec un message
+(`reject`) ou renseignent des champs de l’enregistrement lui-même (`set`). Les règles **après l’enregistrement** créent
+des enregistrements dans d’autres tables, modifient l’enregistrement principal ou des enregistrements enfants et
+notifient ([Règles après l’enregistrement](#règles-après-lenregistrement)). Un formulaire « Si … alors » viendra avec
+une version ultérieure.
 
 **Menu :** **Automatisation › Règles**, visible pour toute personne disposant de *Processus: gérer* dans une app. La
 liste montre par app le nom et la clé, la table, l’ordre, l’état actif et les versions. Les règles ne figurent pas
@@ -2946,7 +2949,7 @@ la **définition (JSON)** au format `saft-process/1` avec `"kind": "rule"`. Exem
   `events` un ou plusieurs parmi `created` (créé), `updated` (modifié) et `deleted` (supprimé, aussi vers la
   corbeille). Avec **`fields`**, la règle ne s’exécute lors d’une modification que si l’un de ces champs change.
   **`when`** est la condition ; sans elle, la règle s’exécute toujours.
-- **`phase` :** `before` (avant l’enregistrement).
+- **`phase` :** `before` (avant l’enregistrement) ou `after` (après l’enregistrement, voir plus bas).
 - **`steps` :** blocs avec un `id` unique, l’un après l’autre. **`reject`** empêche l’enregistrement ou la
   suppression ; le `message` est un texte ou un texte par langue, `{{champ}}` et `{{liaison.champ}}` insèrent des
   valeurs. **`set`** renseigne avec `values` des champs de cet enregistrement (`"datum": "today()"`) ; il n’y a pas de
@@ -3010,6 +3013,122 @@ de l’app.
 **Champs obligatoires :** le formulaire exige un champ obligatoire avant l’enregistrement ; une règle censée le remplir
 avec `set` n’intervient pas à ce moment-là. Le résultat de la vérification le signale. Pour une valeur de départ dans le
 formulaire, utilisez « Préremplir » dans le Table-Designer ; la règle s’applique alors à l’import et via l’interface.
+
+### Règles après l’enregistrement
+
+Avec `"phase": "after"`, une règle s’exécute une fois l’enregistrement sauvegardé, mais toujours dans la même
+transaction : si une action de suite échoue, **toute la modification** n’est pas enregistrée. Ses blocs sont des
+commandes (`"block": "command"`) :
+
+| Commande | Effet | Paramètres |
+|---|---|---|
+| `record.create` | crée un enregistrement dans une table de l’app | `table`, `values` ; avec `unless_linked: "<liaison>"` seulement si aucun enregistrement ne pointe encore vers celui enregistré par cette liaison – SAFT renseigne lui-même la liaison |
+| `record.update` avec `record` | modifie l’enregistrement principal via un champ de liaison | `table`, `record` (le champ de liaison), `values` |
+| `record.update` avec `children` | modifie des enregistrements enfants | `children` (table enfant), `via` (sa liaison vers cette table), `where` facultatif, `values` |
+| `notify` | notification dans la cloche | `to` avec `"starter": true` (la personne qui a enregistré), `role` ou `user` (un champ utilisateur), `title`, `text` avec `{{champ}}` |
+
+Les valeurs sont des formules pour l’enregistrement sauvegardé, p. ex. `"bemerkungen": "'Rechnung storniert'"` ou
+`"plaetze": "kurs.plaetze + 1"`. Exemple de l’école de musique : quand une facture est annulée, ses positions reçoivent
+un rabais de 100 %, l’élève une remarque et la personne qui a enregistré une notification.
+
+```json
+{
+  "format": "saft-process/1",
+  "kind": "rule",
+  "key": "rechnung-storniert",
+  "trigger": {
+    "on": "record",
+    "table": "musikschule_rechnungen",
+    "events": [
+      "updated"
+    ],
+    "when": "changed(status) and status = 'storniert'"
+  },
+  "phase": "after",
+  "effect": [
+    {
+      "command": "notify"
+    },
+    {
+      "command": "record.search",
+      "table": "musikschule_rechnungspositionen"
+    },
+    {
+      "command": "record.update",
+      "table": "musikschule_rechnungspositionen"
+    },
+    {
+      "command": "record.update",
+      "table": "musikschule_schueler"
+    }
+  ],
+  "steps": [
+    {
+      "id": "positionen",
+      "block": "command",
+      "command": "record.update",
+      "children": "musikschule_rechnungspositionen",
+      "via": "rechnung",
+      "values": {
+        "rabatt_prozent": "100"
+      }
+    },
+    {
+      "id": "schueler",
+      "block": "command",
+      "command": "record.update",
+      "table": "musikschule_schueler",
+      "record": "schueler",
+      "values": {
+        "bemerkungen": "'Rechnung storniert'"
+      }
+    },
+    {
+      "id": "info",
+      "block": "command",
+      "command": "notify",
+      "to": {
+        "starter": true
+      },
+      "title": "Facture {{rechnungsnummer}} annulée",
+      "text": "Positions mises à 100 % de rabais."
+    }
+  ]
+}
+```
+
+L’effet nomme `record.create` ou `record.update` par table cible, `notify` et `record.search` sur chaque table que la
+règle lit. Les commandes s’exécutent avec les droits de l’effet, sans les droits sur les lignes de la personne ; les
+champs obligatoires et les règles de champ et de table de la table cible s’appliquent toujours. Les notifications ne
+partent qu’une fois tout enregistré. Une règle ne peut pas supprimer d’enregistrements ; les traitements le font.
+
+### Chaînes
+
+Ce qu’une règle écrit après l’enregistrement déclenche à nouveau des règles – une **chaîne**, p. ex. commande →
+livraison → notification. Une chaîne compte au plus **5 niveaux** ; au-delà, SAFT s’arrête avec « La chaîne de règles
+dépasse 5 niveaux à « … » » et n’enregistre rien. La même règle ne s’exécute qu’une fois par enregistrement dans une
+chaîne. Si des règles peuvent se déclencher mutuellement, le résultat de la vérification avertit (« Cette règle peut se
+redéclencher par d’autres règles ») ; ce n’est pas interdit.
+
+### Essai
+
+**« Essai »** en haut de l’éditeur exécute la version qui se trouve dans l’éditeur, même si elle n’est pas encore
+approuvée. Vous choisissez l’**événement** et un **enregistrement** que vous pouvez voir : pour « créé », SAFT en crée
+une copie, pour « modifié » vous indiquez le champ et la nouvelle valeur, pour « supprimé » il est supprimé. Toutes les
+règles de la table et de la chaîne s’exécutent aussi. Le résultat indique en mots quelle règle s’est exécutée, si la
+condition était remplie et ce qu’elle a fait ou refusé – sans valeurs d’enregistrements. Ensuite tout est annulé :
+rien ne reste enregistré, aucune notification ne part et `rule_runs` ne reçoit aucune entrée. Peut lancer un essai
+quiconque pourrait approuver la règle.
+
+### Annulation et historique
+
+Les modifications par une règle figurent dans l’historique de l’enregistrement modifié avec **« (par la règle « Nom ») »** ;
+la personne indiquée est celle qui a enregistré. Si un traitement ou une modification groupée déclenche une règle, ses
+suites en font partie : **« Annuler »** le traitement ou la modification groupée les reprend, et l’annulation elle-même
+n’exécute aucune règle. « Annuler » dans l’historique d’un seul enregistrement est en revanche un enregistrement
+ordinaire pendant lequel les règles s’exécutent. Les notifications ne peuvent pas être annulées ; le résumé l’indique
+pour chaque notification.
+
 
 ## Annexe A – Aperçu des droits
 

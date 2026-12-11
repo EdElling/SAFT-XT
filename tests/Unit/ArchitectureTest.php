@@ -45,8 +45,9 @@ use PHPUnit\Framework\TestCase;
  *    späterer Etappen (Seite „Apps“: A4; Rollen seit A2 ohne Ausnahme) und schrumpfen nur.
  *
  * 10. Den Akteur „deklarierte Wirkung“ (CommandContext::forDeclaredEffect(), Nr. 49) erzeugt nur der ProcessRunner aus
- *     einer freigegebenen Version. Jede andere Stelle könnte Befehle mit Rechten handeln lassen, die niemand freigegeben
- *     hat; der Assistent im Modus Daten erreicht ihn so nie (Nr. 51).
+ *     einer freigegebenen Version, den einer Regel nachher (CommandContext::forRule(), Nr. 79) nur RuleActions. Jede
+ *     andere Stelle könnte Befehle mit Rechten handeln lassen, die niemand freigegeben hat; der Assistent im Modus
+ *     Daten erreicht ihn so nie (Nr. 51).
  *
  * 11. In die Glocke schreibt nur App\Support\Bell (Nr. 64): sofort, ohne Queue-Worker, und mit Links auf die eigene
  *     Adresse als Pfad. Ein direktes notifyNow()/toDatabase()/sendToDatabase() speicherte die Adresse aus APP_URL,
@@ -81,11 +82,12 @@ class ArchitectureTest extends TestCase
     /** Speichern einer Meldung in der Glocke an Bell vorbei (Nr. 64); Kommentare ohne Pfeil zählen nicht. */
     private const string BELL_PATTERN = '/->(?:notifyNow|toDatabase|sendToDatabase)\(/';
 
-    private const string DECLARED_EFFECT_PATTERN = '/CommandContext::forDeclaredEffect\(/';
+    private const string DECLARED_EFFECT_PATTERN = '/CommandContext::(?:forDeclaredEffect|forRule)\(/';
 
     /** @var array<string, array{0: int, 1: string}> */
     private const array DECLARED_EFFECT_EXCEPTIONS = [
         'app/Processes/ProcessRunner.php' => [1, 'Schritt einer Instanz mit der Wirkung ihrer freigegebenen Version (Nr. 49)'],
+        'app/Processes/Rules/RuleActions.php' => [1, 'Befehl einer Regel nachher mit der Wirkung ihrer freigegebenen Version bzw. im Probelauf der geprüften Fassung (Nr. 79)'],
     ];
 
     /** @var array<string, array{0: int, 1: string}> */

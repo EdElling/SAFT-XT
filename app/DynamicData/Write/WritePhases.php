@@ -33,10 +33,9 @@ use LogicException;
  * mit „Vergeben, wenn“ (N3; Plugins sehen diese Nummer erst in RecordSaved) → berechnete Felder → created_by/updated_by.
  * Nachher (Speichern): Zeilenrecht am neuen Stand und Ziele geänderter Verknüpfungen (Z3a) → Summen in
  * Master-Datensätzen → Datensätze, die Felder dieses Datensatzes als Haupt-Datensatz lesen (B-166) → Dateien abgleichen →
- * RecordSaved.
+ * Regeln nachher (B-142 P2.2, Nr. 79: Befehle in dieser Transaktion) → RecordSaved.
  * Vorher (Löschen): nur lesbar? → Zeilenrecht am gespeicherten Stand (Z3a) → Löschsperre → Regeln vorher (ablehnen) →
- * RecordDeleting. Nachher: Summen → RecordDeleted → Dateien (endgültig).
- * Regeln nachher (Befehle in der Transaktion) kommen mit P2.2.
+ * RecordDeleting. Nachher: Summen → Regeln nachher → RecordDeleted → Dateien (endgültig).
  */
 final class WritePhases
 {
@@ -157,6 +156,9 @@ final class WritePhases
             $this->files->sync($record, $table);
         }
 
+        // Regeln nachher (RULES.md §4.2): Folgeaktionen sehen den gespeicherten Datensatz; Plugins sehen die Folgen.
+        $this->rules->after($record, $creating ? RuleFormat::CREATED : RuleFormat::UPDATED, $options);
+
         $this->event(RecordSaved::class, $record, $creating, $options);
     }
 
@@ -174,6 +176,12 @@ final class WritePhases
     public function afterDelete(DynamicRecord $record, bool $forced, WriteOptions $options): void
     {
         $this->propagate($record);
+
+        // „gelöscht“ heisst in den Papierkorb (RULES.md §4.1); endgültiges Löschen aus dem Papierkorb löst nichts aus.
+        if (! $forced) {
+            $this->rules->after($record, RuleFormat::DELETED, $options);
+        }
+
         $this->event(RecordDeleted::class, $record, false, $options);
 
         // Im Papierkorb bleiben die Dateien, damit Wiederherstellen sie zurückbringt; endgültig gelöscht → Dateien weg.

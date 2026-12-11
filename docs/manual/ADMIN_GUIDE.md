@@ -2435,7 +2435,10 @@ does in business terms. An example, the dunning run of the music school (shorten
   `expire_hours` (1 to 720) replaces, for this run, the waiting time from the app settings (default 24 hours) after
   which a waiting or paused instance expires.
 
-Fields of a linked record (`link.field`), `user()` and `has_role()` are not yet possible in runs. Comparisons with an
+Fields of a linked record (`link.field`, such as `kunde.gebuehr` or `{{kunde.name}}`) are read by runs for everyone
+without the person's row access; the linked table belongs in the effect with `record.search`. In personal runs,
+assistant proposals and the post-filter of a selection they are not yet possible, nor are `user()` and `has_role()` in
+runs. Comparisons with an
 empty field are not met; for new fields without a value write `isblank(field) or …` in the selection and
 `coalesce(field, 0)` in values.
 
@@ -2681,9 +2684,9 @@ enrolments", "The enrolment date is today if it is left empty". It applies to ev
 saved – form, data view, import, bulk change, runs and plugins. Unlike a [run](#17-runs-automation) nobody starts a
 rule; it has no instance and no start permission.
 
-So far there are rules **before saving**: they refuse saving or deleting with a message (`reject`) or set fields of the
-record itself (`set`). Follow-up actions after saving (creating records in other tables, notifying) and an "If … then"
-form come with later versions.
+There are rules **before saving**: they refuse saving or deleting with a message (`reject`) or set fields of the
+record itself (`set`). Rules **after saving** create records in other tables, change the master record or child
+records and notify ([Rules after saving](#rules-after-saving)). An "If … then" form comes with a later version.
 
 **Menu:** **Automation › Rules**, visible to everyone with *Processes: manage* in an app. The list shows per app name
 and key, table, order, active and the versions. Rules are not listed among the runs.
@@ -2718,7 +2721,7 @@ and key, table, order, active and the versions. Rules are not listed among the r
 - **`trigger`:** `table` is a table of the app's Table Designer (connected tables have no rules); `events` one or more
   of `created`, `updated` and `deleted` (also into the recycle bin). With **`fields`** the rule only runs on a change
   if one of these fields changes. **`when`** is the condition; without it the rule always runs.
-- **`phase`:** `before` (before saving).
+- **`phase`:** `before` (before saving) or `after` (after saving, see below).
 - **`steps`:** blocks with a unique `id`, one after the other. **`reject`** prevents saving or deleting; the `message`
   is a text or a text per language, `{{field}}` and `{{relation.field}}` insert values. **`set`** sets fields of this
   record with `values` (`"datum": "today()"`); there is no `set` on delete.
@@ -2775,6 +2778,117 @@ app definition.
 **Required fields:** The form asks for a required field before saving; a rule meant to fill it with `set` does not
 get its turn there. The validation result warns about this. For a starting value in the form use "Prefill" in the
 Table Designer; the rule then applies on import and through the API.
+
+### Rules after saving
+
+With `"phase": "after"` a rule runs once the record is saved, but still in the same transaction: if a follow-up
+action fails, **the whole change** is not saved. Its blocks are commands (`"block": "command"`):
+
+| Command | Effect | Settings |
+|---|---|---|
+| `record.create` | creates a record in a table of the app | `table`, `values`; with `unless_linked: "<relation>"` only if no record points to the saved one through this relation yet – SAFT sets the relation itself |
+| `record.update` with `record` | changes the master record via a relation field | `table`, `record` (the relation field), `values` |
+| `record.update` with `children` | changes child records | `children` (child table), `via` (its relation to this table), optionally `where`, `values` |
+| `notify` | notification in the bell | `to` with `"starter": true` (whoever saved), `role` or `user` (a user field), `title`, `text` with `{{field}}` |
+
+Values are formulas for the saved record, such as `"bemerkungen": "'Rechnung storniert'"` or
+`"plaetze": "kurs.plaetze + 1"`. Example from the music school: when an invoice is cancelled, its items get a 100 %
+discount, the student a remark, and whoever saved a notification.
+
+```json
+{
+  "format": "saft-process/1",
+  "kind": "rule",
+  "key": "rechnung-storniert",
+  "trigger": {
+    "on": "record",
+    "table": "musikschule_rechnungen",
+    "events": [
+      "updated"
+    ],
+    "when": "changed(status) and status = 'storniert'"
+  },
+  "phase": "after",
+  "effect": [
+    {
+      "command": "notify"
+    },
+    {
+      "command": "record.search",
+      "table": "musikschule_rechnungspositionen"
+    },
+    {
+      "command": "record.update",
+      "table": "musikschule_rechnungspositionen"
+    },
+    {
+      "command": "record.update",
+      "table": "musikschule_schueler"
+    }
+  ],
+  "steps": [
+    {
+      "id": "positionen",
+      "block": "command",
+      "command": "record.update",
+      "children": "musikschule_rechnungspositionen",
+      "via": "rechnung",
+      "values": {
+        "rabatt_prozent": "100"
+      }
+    },
+    {
+      "id": "schueler",
+      "block": "command",
+      "command": "record.update",
+      "table": "musikschule_schueler",
+      "record": "schueler",
+      "values": {
+        "bemerkungen": "'Rechnung storniert'"
+      }
+    },
+    {
+      "id": "info",
+      "block": "command",
+      "command": "notify",
+      "to": {
+        "starter": true
+      },
+      "title": "Invoice {{rechnungsnummer}} cancelled",
+      "text": "Items set to a 100 % discount."
+    }
+  ]
+}
+```
+
+The effect names `record.create` or `record.update` per target table, `notify` and `record.search` on every table the
+rule reads. The commands run with the rights of the effect, without the person's row access; required fields, field
+and table rules of the target table always apply. Notifications go out only once everything is saved. A rule cannot
+delete records; runs do that.
+
+### Chains
+
+What a rule writes after saving triggers rules again – a **chain**, such as order → delivery → notification. A chain
+has at most **5 levels**; beyond that SAFT stops with "The chain of rules is deeper than 5 levels at “…”" and saves
+nothing. The same rule runs only once per record in a chain. If rules can trigger each other, the validation result
+warns ("This rule can trigger itself again through other rules"); this is not forbidden.
+
+### Trial run
+
+**"Trial run"** at the top of the editor runs the version currently in the editor, even if it is not approved yet. You
+choose the **event** and a **record** you may see: for "created" SAFT creates a copy of it, for "updated" you enter
+field and new value, for "deleted" it is deleted. All rules of the table and of the chain run along. The result shows
+in words which rule ran, whether the condition was met and what it did or refused – without record values. Afterwards
+everything is rolled back: nothing stays saved, no notification goes out, and `rule_runs` gets no entry. Anyone who
+could approve the rule may start a trial run.
+
+### Undo and history
+
+Changes by a rule appear in the history of the changed record with **"(by rule "Name")"**; the person shown is whoever
+saved. If a run or a bulk change triggers a rule, its follow-ups belong to it: **"Undo"** of the run or bulk change
+takes them along, and the undo itself runs no rules. "Undo" in the history of a single record, however, is an ordinary
+save during which rules run. Notifications cannot be undone; the summary says so for every notification.
+
 
 ## Appendix A – Permissions at a glance
 

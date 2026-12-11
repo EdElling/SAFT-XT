@@ -72,6 +72,7 @@ return [
         'restored' => 'Ripristinato dal backup del :when (:backup)',
         'restore_rolled_back' => 'Ripristino annullato (:backup reinserito)',
         'assistant' => 'assistente',
+        'rule' => 'dalla regola «:rule»',
         'when' => 'Data',
         'who' => 'Da',
         'what' => 'Modifica',

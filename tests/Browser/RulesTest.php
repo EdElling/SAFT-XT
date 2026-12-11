@@ -6,6 +6,8 @@ namespace Tests\Browser;
 
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataMenu;
+use App\DynamicData\Write\RecordWriter;
+use App\DynamicData\Write\WriteOptions;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessDefinition;
@@ -19,6 +21,7 @@ use Tests\DuskTestCase;
 /**
  * Regeln (Bereich REG, B-142 P2.1, ARCHITECTURE Nr. 78): Menü und Liste getrennt von den Läufen, Prüfergebnis,
  * Zusammenfassung und Freigabe, Ablehnung beim Speichern in der Datenansicht mit dem Namen der Regel, Wert gesetzt.
+ * P2.2 (Nr. 79): Regel nachher legt einen Datensatz an, „(durch Regel …)“ im Verlauf, Probelauf im Editor.
  */
 class RulesTest extends DuskTestCase
 {
@@ -40,6 +43,12 @@ class RulesTest extends DuskTestCase
             ['name' => 'erfasst_am', 'label' => 'Erfasst am', 'type' => 'date'],
         ]);
         app(DataMenu::class)->ensure($table);
+
+        $checks = app(DynamicSchemaService::class)->createTable(['name' => 'pruefungen', 'label' => 'Prüfungen'], [
+            ['name' => 'text', 'label' => 'Text', 'type' => 'string'],
+            ['name' => 'spese', 'label' => 'Spese', 'type' => 'relation', 'options' => ['table' => 'spesen', 'display_field' => 'zweck']],
+        ]);
+        app(DataMenu::class)->ensure($checks);
     }
 
     private function table(): CustomTable
@@ -53,7 +62,7 @@ class RulesTest extends DuskTestCase
      * @param  list<array<string, mixed>>  $steps
      * @param  list<array<string, string>>  $effect
      */
-    private function rule(string $key, string $name, string $when, array $steps, array $effect, bool $approve = true): ProcessDefinition
+    private function rule(string $key, string $name, string $when, array $steps, array $effect, bool $approve = true, string $phase = 'before', array $events = ['created', 'updated']): ProcessDefinition
     {
         $definition = ProcessDefinition::query()->create([
             'app_id' => $this->table()->app_id, 'key' => $key, 'kind' => 'rule', 'name' => ['de' => $name],
@@ -61,8 +70,8 @@ class RulesTest extends DuskTestCase
         ]);
         $version = ProcessVersion::query()->create(['process_definition_id' => $definition->id, 'version' => 1, 'definition' => [
             'format' => 'saft-process/1', 'kind' => 'rule', 'key' => $key,
-            'trigger' => ['on' => 'record', 'table' => 'spesen', 'events' => ['created', 'updated'], 'when' => $when],
-            'phase' => 'before', 'effect' => $effect, 'steps' => $steps,
+            'trigger' => ['on' => 'record', 'table' => 'spesen', 'events' => $events, 'when' => $when],
+            'phase' => $phase, 'effect' => $effect, 'steps' => $steps,
         ]]);
 
         if ($approve) {
@@ -84,6 +93,14 @@ class RulesTest extends DuskTestCase
         return $this->rule('heute', 'Erfassungsdatum', 'isblank(erfasst_am)', [
             ['id' => 'setzen', 'block' => 'set', 'values' => ['erfasst_am' => 'today()']],
         ], [['command' => 'record.update', 'table' => 'spesen']], $approve);
+    }
+
+    /** Regel nachher: ab 500 eine Prüfung anlegen, höchstens eine je Spese. */
+    private function checkRule(bool $approve = true, array $events = ['created', 'updated']): ProcessDefinition
+    {
+        return $this->rule('pruefung', 'Prüfung anlegen', 'betrag > 500', [
+            ['id' => 'anlegen', 'block' => 'command', 'command' => 'record.create', 'table' => 'pruefungen', 'unless_linked' => 'spese', 'values' => ['text' => "'Beleg prüfen'"]],
+        ], [['command' => 'record.create', 'table' => 'pruefungen'], ['command' => 'record.search', 'table' => 'pruefungen']], $approve, 'after', $events);
     }
 
     private function newExpense(Browser $browser, string $purpose, string $amount, ?string $remark = null): Browser
@@ -173,5 +190,51 @@ class RulesTest extends DuskTestCase
         });
 
         $this->assertSame(now()->toDateString(), substr((string) DynamicRecord::forTable($this->table())->newQuery()->withoutRowAccess()->sole()->getAttribute('erfasst_am'), 0, 10));
+    }
+
+    /** REG-07 */
+    public function test_a_rule_after_saving_creates_a_record_and_the_history_names_it(): void
+    {
+        $this->checkRule();
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/data/spesen')->waitForText('Neuer Datensatz', 15);
+            $this->newExpense($browser, 'Flug', '800')->waitForText('Flug', 15);
+
+            $browser->visit('/admin/data/pruefungen')->waitForText('Beleg prüfen', 15)
+                ->assertSee('Flug')
+                ->clickAtXPath("//tr[contains(@class, 'fi-ta-row')][contains(., 'Beleg prüfen')]//button[@aria-label='Verlauf']")
+                ->waitFor('.saft-history', 15)
+                ->assertSeeIn('.saft-history', 'durch Regel „Prüfung anlegen“');
+        });
+
+        $this->assertSame(1, DynamicRecord::forTable(app(CustomTableLookup::class)->byName('pruefungen'))->newQuery()->withoutRowAccess()->count());
+    }
+
+    /** REG-08 */
+    public function test_trial_runs_the_editor_version_and_keeps_nothing(): void
+    {
+        $this->checkRule(approve: false, events: ['updated']);
+        app(RecordWriter::class)->create($this->table(), ['zweck' => 'Taxi', 'betrag' => 40], WriteOptions::ui());
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/rules')->waitForText('Prüfung anlegen', 15);
+            $this->clickRow($browser, 'Prüfung anlegen')->waitFor('[data-process-summary]', 15)
+                ->assertSeeIn('[data-process-summary]', 'dann nach dem Speichern:');
+            $browser->script('window.scrollTo(0, 0);');
+            $this->clickVisibleButton($browser, 'Probelauf')->waitForText('Probelauf der Regel', 15)->pause(400);
+            $this->pickOption($browser, self::MODAL.'record', 'Taxi');
+            // Feld ist eine native Auswahl (nicht durchsuchbar), Schlüssel des Wiederholungseintrags unbekannt.
+            $field = (string) $browser->driver->executeScript("return [...document.querySelectorAll('select[id^=\"".self::MODAL."changes.\"][id$=\".field\"]')].find(s => s.offsetParent !== null)?.id ?? '';");
+            $browser->select('select[id="'.$field.'"]', 'betrag')
+                ->type('input[id="'.substr($field, 0, -strlen('field')).'value"]', '900');
+            $this->clickVisibleButton($browser, 'Probelauf starten')
+                ->waitForText('Probelauf: nichts gespeichert', 15)
+                ->assertSee('Regel „Prüfung anlegen“: Bedingung erfüllt')
+                ->assertSee('würde in „Prüfungen“ einen Datensatz anlegen');
+        });
+
+        $this->assertSame(0, DynamicRecord::forTable(app(CustomTableLookup::class)->byName('pruefungen'))->newQuery()->withoutRowAccess()->count());
+        $this->assertSame('40.00', (string) DynamicRecord::forTable($this->table())->newQuery()->withoutRowAccess()->sole()->getAttribute('betrag'));
     }
 }

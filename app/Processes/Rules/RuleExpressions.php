@@ -144,7 +144,21 @@ final class RuleExpressions
     }
 
     /**
-     * Einfacher Wert ohne Rechnen: 'Text', Zahl, Feld, verknüpfung.feld und die festen Teile aus RuleScope.
+     * Einfacher Wert ohne Rechnen (B-142 P2.2): Schlüssel eines Haupt-Datensatzes (`record: "auftrag"`), Empfängerin aus
+     * einem Benutzer-Feld (`to.user`). Leer als null.
+     *
+     * @throws FormulaException
+     */
+    public function simple(string $expression, RuleScope $scope): mixed
+    {
+        $value = $this->plain($expression, $scope);
+
+        return $value === '' ? null : $value;
+    }
+
+    /**
+     * Einfacher Wert ohne Rechnen: 'Text', Zahl, Feld, `id` (Schlüssel dieses Datensatzes, P2.2), verknüpfung.feld und
+     * die festen Teile aus RuleScope.
      *
      * @throws FormulaException
      */
@@ -155,6 +169,11 @@ final class RuleExpressions
 
         if (isset($node['str']) || isset($node['num'])) {
             return $node['str'] ?? $node['num'];
+        }
+
+        // Schlüssel des Datensatzes, z. B. für die Verknüpfung eines Folgedatensatzes (`auftrag ← id`).
+        if (($node['field'] ?? null) === 'id' && ! isset($node['path']) && $scope->field('id') === null) {
+            return $scope->checking() ? 1 : $scope->record?->getKey();
         }
 
         if (isset($node['field']) && ! isset($node['path'])) {

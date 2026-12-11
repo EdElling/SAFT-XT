@@ -42,4 +42,8 @@ return [
     // (record.update_where, record.create_each im Lauf; B-142 P1b.2, PROCESSES.md Frage 25); 0 = ohne Grenze.
     // Grössere Mengen gehören in einen Lauf mit select und foreach (eine Transaktion je Treffer).
     'set_max' => (int) env('PROCESS_SET_MAX', 200),
+
+    // Höchsttiefe einer Kette von Regeln (B-142 P2.2, RULES.md §7.2): Eine Regel nachher schreibt einen Datensatz, der
+    // wieder Regeln auslöst. Darüber bricht SAFT ab und rollt die ganze Änderung zurück. Bewusst ohne .env-Variable.
+    'rule_chain_max_depth' => 5,
 ];

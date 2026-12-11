@@ -689,6 +689,19 @@ version avec **« Approuver la version N »** (voir
 tout, elle a peut-être été désactivée : si l’approbation devient invalide – par exemple parce que la personne qui a
 approuvé a été désactivée –, SAFT désactive la règle et en informe l’administration.
 
+### L’historique indique « (par la règle …) ». Qui a modifié cela ?
+
+Une **règle après l’enregistrement** a modifié l’enregistrement lorsque quelqu’un a enregistré un autre
+enregistrement ; la personne indiquée est celle qui a enregistré. Le nom de la règle indique laquelle. Si
+l’enregistrement faisait partie d’un traitement ou d’une modification groupée, « Annuler » y annule aussi cette
+modification (voir [Guide d’administration, chapitre 18](ADMIN_GUIDE.fr.md#annulation-et-historique)).
+
+### Lors de l’enregistrement, un message indique que la chaîne de règles dépasse 5 niveaux.
+
+Les règles en déclenchent d’autres par leurs modifications de suite. Après 5 niveaux, SAFT s’arrête et n’enregistre
+rien, afin que les règles ne se déclenchent pas sans fin. Cela indique des règles qui se relancent en cercle ;
+l’administration de l’app les vérifie avec l’**essai** dans l’éditeur de la règle.
+
 ## Sauvegarde et restauration
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.

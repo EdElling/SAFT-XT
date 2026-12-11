@@ -46,6 +46,32 @@ final class UndoLog
     }
 
     /**
+     * Datensätze, die Regeln nachher unter der Kennung $run schrieben (B-142 P2.2, PROCESSES.md Frage 27), als Paare aus
+     * Tabelle und Schlüssel, die zuletzt geschriebenen zuerst. Nur Tabellen des Table-Designers (Präfix der Morph-Art).
+     *
+     * @return array<string, array{0: string, 1: int|string}>
+     */
+    public static function ruleFollowUps(string $run): array
+    {
+        $found = [];
+        $entries = Activity::query()
+            ->select(['id', 'subject_type', 'subject_id'])
+            ->where('properties->run', $run)
+            ->whereNotNull('properties->rule')
+            ->where('subject_type', 'like', DynamicRecord::MORPH_PREFIX.'%')
+            ->orderByDesc('id')
+            ->get();
+
+        foreach ($entries as $entry) {
+            $table = substr((string) $entry->subject_type, strlen(DynamicRecord::MORPH_PREFIX));
+            $id = is_numeric($entry->subject_id) ? (int) $entry->subject_id : (string) $entry->subject_id;
+            $found[$table."\0".$id] ??= [$table, $id];
+        }
+
+        return $found;
+    }
+
+    /**
      * Aktive Felder der Tabelle ohne berechnete (B-142 P1b.2): Diese leiten sich ab, z. B. die Summe einer Rechnung aus
      * Positionen, die derselbe Lauf danach angelegt hat; sie zählen nicht als Änderung und werden nicht zurückgesetzt.
      *

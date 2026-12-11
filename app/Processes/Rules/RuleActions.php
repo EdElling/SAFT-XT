@@ -1,0 +1,192 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Processes\Rules;
+
+use App\Commands\CommandContext;
+use App\Commands\CommandExecutor;
+use App\Commands\FieldRuleException;
+use App\DynamicData\CustomTableLookup;
+use App\DynamicData\Formula\FormulaException;
+use App\Exceptions\BusinessRuleException;
+use App\Models\CustomField;
+use App\Models\CustomTable;
+use App\Models\DynamicRecord;
+use App\Models\ProcessDefinition;
+use App\Models\ProcessVersion;
+use App\Processes\DeclaredEffect;
+use App\Processes\ProcessFormat;
+use Carbon\CarbonImmutable;
+
+/**
+ * Befehle einer Regel nachher (B-142 P2.2, RULES.md §6, ARCHITECTURE Nr. 79): je Block `command` ein Befehl des
+ * Katalogs über den CommandExecutor, mit dem Akteur „deklarierte Wirkung“ der Regel (forRule() des Kontexts) in der
+ * Transaktion des auslösenden Schreibvorgangs. Werte, Schlüssel und Platzhalter rechnet RuleExpressions im Kontext des
+ * auslösenden Datensatzes.
+ *
+ * - `record.create`: mit `unless_linked` nur, wenn in der Zieltabelle noch kein Datensatz (ausserhalb des Papierkorbs)
+ *   über diese Verknüpfung auf den auslösenden zeigt; die Verknüpfung setzt SAFT selbst.
+ * - `record.update` mit `record`: der Haupt-Datensatz über eine Verknüpfung; leer → nichts zu tun.
+ * - `record.update` mit `children`: die Kind-Datensätze über die Verknüpfung (`via`, bei nur einer entbehrlich),
+ *   optional mit `where` im Kontext „Auswahl“; ausgeführt als `record.update_where` (Grenze `commands.set_max`).
+ * - `notify`: an die auslösende Person (`starter`), eine Rolle der App oder eine Person aus einem Benutzer-Feld
+ *   (`user`); versandt nach dem Commit.
+ */
+final class RuleActions
+{
+    public function __construct(
+        private readonly RuleExpressions $expressions,
+        private readonly CustomTableLookup $lookup,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $block
+     *
+     * @throws FormulaException|BusinessRuleException
+     */
+    public function run(array $block, RuleScope $scope, ProcessDefinition $definition, ProcessVersion $version, DeclaredEffect $effect, ?string $run, CarbonImmutable $moment, int $depth): void
+    {
+        $source = ['id' => (int) $definition->id, 'key' => (string) $definition->key, 'version' => (int) $version->version];
+        $context = CommandContext::forRule($scope->user, (int) $definition->app_id, $effect, $run, $moment, $source);
+
+        match ((string) ($block['command'] ?? '')) {
+            RuleFormat::CREATE => $this->create($block, $scope, $context, $moment, $depth),
+            RuleFormat::UPDATE => isset($block['children']) ? $this->children($block, $scope, $context, $moment, $depth) : $this->master($block, $scope, $context, $moment, $depth),
+            RuleFormat::NOTIFY => $this->notify($block, $scope, $context, $moment, $depth),
+            default => throw new BusinessRuleException(__('rules.validation.command', ['command' => (string) ($block['command'] ?? '?'), 'commands' => implode(', ', RuleFormat::COMMANDS)]), 'rules.command'),
+        };
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function create(array $block, RuleScope $scope, CommandContext $context, CarbonImmutable $moment, int $depth): void
+    {
+        $target = $this->table((string) ($block['table'] ?? ''));
+        $values = $this->values((array) ($block['values'] ?? []), $target, $scope, $moment);
+        $link = $block['unless_linked'] ?? null;
+
+        if (is_string($link) && $link !== '') {
+            $key = $scope->record?->getKey();
+            // Lesestelle scope system (read-sites.json): die Regel sieht mit ihrer Wirkung, nicht mit der Person.
+            $linked = DynamicRecord::forTable($target)->newQuery()->withoutRowAccess()->where($link, $key)->exists();
+
+            if ($linked) {
+                self::trace($depth, __('rules.trace.create_linked', ['table' => $target->label]));
+
+                return;
+            }
+
+            $values[$link] = $key;
+        }
+
+        $this->executor()->run('record.create', ['table' => $target->name, 'values' => $values], $context);
+        self::trace($depth, __('rules.trace.created', ['table' => $target->label]), 'success');
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function master(array $block, RuleScope $scope, CommandContext $context, CarbonImmutable $moment, int $depth): void
+    {
+        $target = $this->table((string) ($block['table'] ?? ''));
+        $key = $this->expressions->simple((string) ($block['record'] ?? ''), $scope);
+
+        if ($key === null) {
+            self::trace($depth, __('rules.trace.no_master', ['table' => $target->label]));
+
+            return;
+        }
+
+        $values = $this->values((array) ($block['values'] ?? []), $target, $scope, $moment);
+        $result = $this->executor()->run('record.update', ['table' => $target->name, 'id' => is_int($key) ? $key : (string) $key, 'values' => $values], $context);
+        self::trace($depth, __(($result->output['changed'] ?? false) ? 'rules.trace.updated' : 'rules.trace.unchanged', ['table' => $target->label]), 'success');
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function children(array $block, RuleScope $scope, CommandContext $context, CarbonImmutable $moment, int $depth): void
+    {
+        $children = $this->table((string) $block['children']);
+        $via = ProcessFormat::childRelation($children, $scope->table, $block['via'] ?? null)
+            ?? throw new BusinessRuleException(__('processes.validation.children_relation', ['children' => $children->name, 'table' => $scope->table->name]), 'processes.children_relation');
+        $key = $scope->record?->getKey();
+        $where = $via.' = '.(is_int($key) || (is_string($key) && ctype_digit($key)) ? (string) $key : "'".str_replace("'", "''", (string) $key)."'");
+        $extra = trim((string) ($block['where'] ?? ''));
+
+        if ($extra !== '') {
+            $where .= ' and ('.$extra.')';
+        }
+
+        $values = $this->values((array) ($block['values'] ?? []), $children, $scope, $moment);
+        $result = $this->executor()->run('record.update_where', ['table' => $children->name, 'where' => $where, 'values' => $values], $context);
+        self::trace($depth, __('rules.trace.children', ['table' => $children->label, 'count' => (int) ($result->output['count'] ?? 0), 'changed' => (int) ($result->output['changed'] ?? 0)]), 'success');
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function notify(array $block, RuleScope $scope, CommandContext $context, CarbonImmutable $moment, int $depth): void
+    {
+        $to = (array) ($block['to'] ?? []);
+        $target = [];
+
+        if ($to['starter'] ?? false) {
+            $target['starter'] = true;
+        }
+
+        if (isset($to['role'])) {
+            $target['role'] = (string) $to['role'];
+        }
+
+        if (isset($to['user'])) {
+            $user = $this->expressions->simple((string) $to['user'], $scope);
+            $target['users'] = is_numeric($user) ? [(int) $user] : [];
+        }
+
+        $render = fn (mixed $text): mixed => is_array($text)
+            ? array_map(fn (mixed $one): string => $this->expressions->interpolate((string) $one, $scope, $moment), $text)
+            : $this->expressions->interpolate((string) $text, $scope, $moment);
+        $input = ['to' => $target, 'title' => $render($block['title'] ?? ''), ...(isset($block['text']) ? ['text' => $render($block['text'])] : [])];
+        $result = $this->executor()->run('notify', $input, $context);
+        self::trace($depth, __('rules.trace.notified', ['count' => (int) ($result->output['recipients'] ?? 0)]), 'success');
+    }
+
+    /**
+     * Werte für Felder der Zieltabelle, gerechnet im Kontext des auslösenden Datensatzes.
+     *
+     * @param  array<mixed>  $expressions  Feld => Formel
+     * @return array<string, mixed>
+     *
+     * @throws FormulaException|FieldRuleException
+     */
+    private function values(array $expressions, CustomTable $table, RuleScope $scope, CarbonImmutable $moment): array
+    {
+        $fields = $table->fields->where('is_active', true)->keyBy('name');
+        $values = [];
+
+        foreach ($expressions as $name => $expression) {
+            $field = $fields->get($name);
+
+            if (! $field instanceof CustomField) {
+                throw new FieldRuleException(__('commands.errors.unknown_field', ['field' => $name, 'table' => $table->label]), 'commands.unknown_field', (string) $name);
+            }
+
+            $values[(string) $name] = $this->expressions->value((string) $expression, $field, $scope, $moment);
+        }
+
+        return $values;
+    }
+
+    /** Erst hier aufgelöst: Der Ausführer kennt den RecordWriter, dessen Phasen die RuleEngine rufen (Zirkelbezug). */
+    private function executor(): CommandExecutor
+    {
+        return app(CommandExecutor::class);
+    }
+
+    private function table(string $name): CustomTable
+    {
+        $table = $this->lookup->byName($name) ?? throw new BusinessRuleException(__('commands.errors.unknown_table', ['table' => $name]), 'commands.unknown_table');
+
+        return $table->loadMissing('fields');
+    }
+
+    private static function trace(int $depth, string $text, string $tone = 'info'): void
+    {
+        app(RuleTrace::class)->add($depth, $text, $tone);
+    }
+}

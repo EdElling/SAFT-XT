@@ -1224,6 +1224,12 @@ celle du jour si elle reste vide ». Vous ne remarquez une règle que lorsqu’e
 Les règles s’appliquent à toutes les voies d’enregistrement, y compris l’import et la modification groupée. Si un
 message vous semble incompréhensible, adressez-vous à l’administration de l’app ; elle retrouve la règle par son nom.
 
+Une règle peut aussi, **après l’enregistrement**, modifier ou créer d’autres enregistrements et envoyer des
+notifications, p. ex. les positions d’une facture annulée. Cela se fait avec votre enregistrement : s’il échoue, votre
+modification n’est pas enregistrée non plus. L’**historique** de l’enregistrement modifié indique alors votre nom avec
+la mention **« (par la règle « Nom ») »**. Si vous annulez une modification groupée, SAFT reprend aussi les
+modifications faites par des règles ; une notification déjà envoyée reste.
+
 ---
 
 ## Annexe A – Types de champs

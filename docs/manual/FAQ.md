@@ -646,6 +646,18 @@ The **approved** version always applies. After saving a change, approve the new 
 have been switched off: if the approval becomes invalid – for example because the approving person was deactivated –
 SAFT switches the rule off and notifies the administration.
 
+### The history says "(by rule …)". Who changed this?
+
+A **rule after saving** changed the record when someone saved another record; the person shown is whoever saved. The
+rule's name says which one. If the save belonged to a run or a bulk change, "Undo" there also reverts this change (see
+[Administrator guide, chapter 18](ADMIN_GUIDE.md#undo-and-history)).
+
+### When saving, it says the chain of rules is deeper than 5 levels.
+
+Rules trigger further rules through their follow-up changes. After 5 levels SAFT stops and saves nothing, so that rules
+do not trigger each other endlessly. This points to rules that set each other off in a circle; the administration of
+the app checks them with the **trial run** in the rule's editor.
+
 ## Backup and restore
 
 ### When saving, SAFT says the app is being backed up.

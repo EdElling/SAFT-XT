@@ -37,6 +37,9 @@ final readonly class CommandContext
     /** Herkunft: Schritt eines Laufs aus dem Assistenten (B-051 P6a.1a), als die freigebende Person. */
     public const string ORIGIN_ASSISTANT = 'assistant';
 
+    /** Herkunft: Befehl einer Regel nachher (B-142 P2.2), mit deklarierter Wirkung im Schreibvorgang des Auslösers. */
+    public const string ORIGIN_RULE = 'rule';
+
     public function __construct(
         public ?User $user,
         public ?int $appId,
@@ -48,12 +51,14 @@ final readonly class CommandContext
         public ?ProcessBudget $budget = null,
         public ?Closure $collect = null,
         public bool $rolledBack = false,
+        /** @var array{id: int, key: string, version: int}|null Regel, deren Befehl läuft (ORIGIN_RULE) */
+        public ?array $source = null,
     ) {}
 
     /** @param  Closure(string, string): void  $collect  Dateiname und Inhalt eines erzeugten Dokuments */
     public function withCollector(?Closure $collect): self
     {
-        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $collect, $this->rolledBack);
+        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $collect, $this->rolledBack, $this->source);
     }
 
     /** Im Namen der angemeldeten Person in ihrer aktuellen App. */
@@ -72,6 +77,18 @@ final readonly class CommandContext
     public static function forDeclaredEffect(?User $user, int $appId, DeclaredEffect $effect, string $run, CarbonImmutable $moment, ProcessBudget $budget, bool $trial = false): self
     {
         return new self($user, $appId, self::ORIGIN_PROCESS, $moment, $effect, $run, $trial, $budget);
+    }
+
+    /**
+     * Akteur „deklarierte Wirkung“ einer Regel nachher (B-142 P2.2, Nr. 79). Nur für die Regeln (Architekturtest);
+     * $user ist die Person, die gespeichert hat (`user()`, „an die auslösende Person“), $run die Kennung des auslösenden
+     * Schreibvorgangs (geerbt, PROCESSES.md Frage 27). Ohne Grenzen: Die Kette begrenzt die Tiefe (RuleChain).
+     *
+     * @param  array{id: int, key: string, version: int}  $source
+     */
+    public static function forRule(?User $user, int $appId, DeclaredEffect $effect, ?string $run, CarbonImmutable $moment, array $source): self
+    {
+        return new self($user, $appId, self::ORIGIN_RULE, $moment, $effect, $run, source: $source);
     }
 
     /**
@@ -105,6 +122,10 @@ final readonly class CommandContext
     {
         if ($this->origin === self::ORIGIN_PROCESS) {
             return WriteOptions::process((string) $this->run, $this->declared());
+        }
+
+        if ($this->origin === self::ORIGIN_RULE) {
+            return WriteOptions::rule($this->run, (array) $this->source);
         }
 
         if ($this->origin === self::ORIGIN_ASSISTANT) {

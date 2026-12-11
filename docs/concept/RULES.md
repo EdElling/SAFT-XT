@@ -1,6 +1,6 @@
 # Konzept: Regeln (Ereignisregeln über mehrere Tabellen) in SAFT XT
 
-Stand: 11.12.2026 (B-142 P2.1 umgesetzt: Regeln vorher mit `reject` und `set`, ARCHITECTURE Nr. 78, EdElling/SAFT-XT-planung#235; Hinweise in §4, §5, §7) · 04.12.2026 (Teil von [PROCESSES.md](PROCESSES.md), #146; nach dem Review vom selben Tag Beispiel in §9 im Format von PROCESSES.md §6, persönliche Benachrichtigung, Nr. 51) · erster Vorschlag 27.11.2026, §5 nachgeführt 01.12.2026 (B-184) und 03.12.2026 (B-166 E1) · Status: **Teil des Konzepts Prozesse und Befehle**; Läufe (§8), Etappen (§12) und offene Fragen (§13) sind nach PROCESSES.md umgezogen · Backlog: B-142 (EdElling/SAFT-XT-planung#27, ersetzt B-025)
+Stand: 11.12.2026 (B-142 P2.2 umgesetzt: Regeln nachher mit Befehlen, Ketten, Regelgraph, Probelauf, ARCHITECTURE Nr. 79, EdElling/SAFT-XT-planung#237; Hinweise in §4.2, §6, §7, §10.1) · 11.12.2026 (B-142 P2.1 umgesetzt: Regeln vorher mit `reject` und `set`, ARCHITECTURE Nr. 78, EdElling/SAFT-XT-planung#235; Hinweise in §4, §5, §7) · 04.12.2026 (Teil von [PROCESSES.md](PROCESSES.md), #146; nach dem Review vom selben Tag Beispiel in §9 im Format von PROCESSES.md §6, persönliche Benachrichtigung, Nr. 51) · erster Vorschlag 27.11.2026, §5 nachgeführt 01.12.2026 (B-184) und 03.12.2026 (B-166 E1) · Status: **Teil des Konzepts Prozesse und Befehle**; Läufe (§8), Etappen (§12) und offene Fragen (§13) sind nach PROCESSES.md umgezogen · Backlog: B-142 (EdElling/SAFT-XT-planung#27, ersetzt B-025)
 
 > **Nachgeführt 04.12.2026 (#146):** Aus der Regel-Engine ist eine Prozess-Engine mit Befehlskatalog geworden
 > ([PROCESSES.md](PROCESSES.md)). Eine Regel ist darin eine Definition der Art `rule`: sofort beim Speichern, ohne
@@ -16,6 +16,12 @@ Stand: 11.12.2026 (B-142 P2.1 umgesetzt: Regeln vorher mit `reject` und `set`, A
 > Prüfergebnis und Zusammenfassung. Es folgen P2.2 (Phase nachher mit Befehlen, Ketten, Probelauf, Regelgraph), P2.3
 > (Formular „Wenn … dann“, letzte Ausführungen, Import-Schalter) und P2.4 (Auslöser `manual`, persönliche
 > Benachrichtigung).
+
+> **Stand P2.2 (11.12.2026, EdElling/SAFT-XT-planung#237, ARCHITECTURE Nr. 79):** Umgesetzt sind Regeln der Phase
+> nachher mit Blöcken `command`: `record.create` (auch „nur wenn noch keiner verknüpft ist“), `record.update` auf den
+> Haupt-Datensatz oder auf Kinder (mit `where`) und `notify`; Ketten mit Höchsttiefe 5 und Kreiserkennung, `chain_id`
+> und `depth` in `rule_runs`, der Regelgraph als Warnung im Prüfer, der Probelauf im Editor, „(durch Regel …)“ im
+> Verlauf und die Rücknahme der Folgen mit dem auslösenden Lauf bzw. der Sammeländerung. Es folgen P2.3 und P2.4.
 
 ## 1. Ziel
 
@@ -121,6 +127,9 @@ Automatisierungen* der App.
 | **vor dem Speichern** (`before`) | in `RecordSaving` bzw. `RecordDeleting`, nach Vorgaben, „Wert übernehmen“ und fortlaufenden Nummern, vor den Formeln | Felder **dieses** Datensatzes setzen, Speichern bzw. Löschen **verhindern** |
 | **nach dem Speichern** (`after`) | in `RecordSaved` bzw. `RecordDeleted`, nach SAFTs eigenen Nacharbeiten (Summen nachführen, Dateien) | Datensätze in anderen Tabellen anlegen oder ändern, benachrichtigen, später Dokument und Webhook |
 
+**Umgesetzt mit P2.2:** Regeln nachher laufen im Writer nach den Summen und dem Abgleich der Dateien und vor
+`RecordSaved` (beim Löschen vor `RecordDeleted`, nicht beim endgültigen Löschen); sie haben nur Blöcke `command`.
+
 Durch diese Trennung kann eine Prüfung nie eine halbe Änderung zurücklassen. Folgeaktionen sehen zudem den fertig
 gespeicherten Datensatz mit Schlüssel und berechneten Werten.
 
@@ -185,6 +194,13 @@ Absichtlich **nicht** in Regeln: Datensätze löschen (in P2; in Läufen und Pro
 und Rücknahme möglich) und Schleifen über beliebige Abfragen. Schleifen gibt es in Regeln nur über „Kinder über eine
 Verknüpfung“; eine Menge verarbeitet ein Lauf.
 
+**Umgesetzt mit P2.2** (Format in §9 bzw. `RuleFormat`): `record.create` mit `unless_linked: <verknüpfung>` (setzt
+die Verknüpfung auf diesen Datensatz und legt nur an, wenn noch keiner auf ihn zeigt), `record.update` mit `record`
+(Haupt-Datensatz über ein Verknüpfungsfeld) oder `children`, `via` und optional `where` (Kinder, intern
+`record.update_where`, höchstens `commands.set_max` Datensätze) und `notify` an `starter`, eine Rolle oder ein
+Benutzer-Feld. Werte rechnen im Kontext des auslösenden Datensatzes. `document`, `webhook`, `plugin` und
+`process.start` folgen später.
+
 Die Platzhalter in Texten nutzen dieselbe Mustache-Schreibweise wie die Dokumentvorlagen (`{{feld}}`, `{{kunde.name}}`).
 
 ## 7. Ausführung
@@ -210,6 +226,11 @@ Benachrichtigung). Damit daraus keine Endlosschleife wird, gilt:
 - Beim Speichern einer Regel prüft der **Regelgraph**, ob Regeln sich gegenseitig auslösen können (A schreibt in
   Tabelle T, B hört auf T, B schreibt in die Grundtabelle von A), und zeigt einen Hinweis. Verboten wird das nicht,
   weil es fachlich sinnvoll sein kann.
+
+**Umgesetzt mit P2.2:** Höchsttiefe fest 5 (`config/commands.php`, `rule_chain_max_depth`); darüber bricht die Engine
+mit „Die Kette der Regeln ist … tiefer als 5 Ebenen“ ab und rollt zurück. Die Kreiserkennung zählt Regel und
+Datensatz je äusserstem Schreibvorgang. Der Regelgraph ist eine Warnung im Prüfergebnis über die aktiven,
+freigegebenen Regeln nachher der App.
 
 ### 7.3 Reihenfolge
 
@@ -241,13 +262,16 @@ den Listenern der Plugins**: Ein Plugin sieht damit die Werte, die eine Regel ge
 
 - Im **Änderungsprotokoll** bleibt `causer` die auslösende Person. Zusätzlich steht in den Eigenschaften
   `via: process` (die eine Herkunft für Regeln, Läufe und Prozesse, Nr. 47), dazu Art `rule`, Schlüssel und Version
-  der Regel. Die Oberfläche zeigt dann „durch Regel *Lieferung anlegen*“.
+  der Regel. Die Oberfläche zeigt dann „durch Regel *Lieferung anlegen*“. **Umgesetzt mit P2.2:** „(durch Regel
+  „Name“)“ im Verlauf; die Folgen erben `run` des auslösenden Schreibvorgangs, die Rücknahme eines Laufs oder einer
+  Sammeländerung nimmt sie mit und führt selbst keine Regeln aus (PROCESSES.md Frage 27). Mitteilungen lassen sich
+  nicht zurücknehmen.
 - Ein **Regelprotokoll** (`rule_runs`, eine Regel hat keine Instanzzeile, PROCESSES.md §7.2) hält je Ausführung fest: Regel, Datensatz, Ergebnis (ausgeführt, Bedingung
   falsch, abgelehnt, Fehler), Kette und Dauer. Es lässt sich nach Wochen kürzen, wie die Läufe der Aufgaben
   (geplante System-Aufgabe). Erfolgreiche Läufe werden nur bei eingeschaltetem „Protokoll ausführlich“ festgehalten,
   damit Massenimporte die Tabelle nicht füllen. **Umgesetzt mit P2.1:** nur „abgelehnt“ und „Fehler“; die Zeilen
   stehen auch dann, wenn die Änderung zurückgerollt wurde, nicht aber nach einem Probelauf. Ansicht und Kürzen kommen
-  mit P2.3.
+  mit P2.3. Seit P2.2 mit `chain_id` und `depth`.
 
 ### 7.6 Import, Sammeländerung, Demo-Daten
 
@@ -345,7 +369,10 @@ lege in *Lieferungen* einen Datensatz an (Auftrag, Kunde, Adresse, Status = offe
 
 **Probelauf:** Einen vorhandenen Datensatz wählen und die Regel so ausführen, als würde er gespeichert. SAFT zeigt, ob
 die Bedingung zutrifft und was jede Aktion täte (welche Datensätze mit welchen Werten, an wen eine Nachricht ginge).
-Danach wird alles zurückgerollt, und es geht keine Nachricht hinaus.
+Danach wird alles zurückgerollt, und es geht keine Nachricht hinaus. **Umgesetzt mit P2.2:** Knopf „Probelauf“ im
+Editor; er nimmt die Fassung im Editor, auch unfreigegeben, und nur Datensätze, die die Person sieht. „Angelegt“ legt
+eine Kopie an, „geändert“ nimmt Feld und Wert, „gelöscht“ löscht. Das Ergebnis nennt je Regel der Kette, was
+geschah, in Worten und ohne Werte von Datensätzen. Nur mit *Prozesse: verwalten* und den deklarierten Rechten.
 
 **Datensatz:** Im Änderungsprotokoll eines Datensatzes stehen Änderungen durch Regeln mit dem Namen der Regel. In der
 Regel selbst gibt es einen Reiter „Letzte Ausführungen“ aus `rule_runs`.

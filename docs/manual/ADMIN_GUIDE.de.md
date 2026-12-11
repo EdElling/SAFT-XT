@@ -2576,8 +2576,10 @@ aufräumen*, nach derselben Zahl von Tagen). Herunterladen darf sie, wer die Lä
 Person, wenn ihr kein Treffer verborgen war: Die Dokumente sind mit den Rechten des Laufs erzeugt und können Daten
 enthalten, die sie nicht sieht.
 
-Felder eines verknüpften Datensatzes (`verknüpfung.feld`), `user()` und `has_role()` sind in Läufen noch nicht
-möglich. Vergleiche mit einem leeren Feld sind nicht erfüllt; für neue Felder ohne Wert schreiben Sie darum
+Felder eines verknüpften Datensatzes (`verknüpfung.feld`, etwa `kunde.gebuehr` oder `{{kunde.name}}`) lesen Läufe
+für alle ohne die Zeilenrechte der Person; die verknüpfte Tabelle gehört mit `record.search` in die Wirkung. In
+persönlichen Läufen, Vorschlägen des Assistenten und im Nachfilter einer Auswahl sind sie noch nicht möglich, ebenso
+`user()` und `has_role()` in Läufen. Vergleiche mit einem leeren Feld sind nicht erfüllt; für neue Felder ohne Wert schreiben Sie darum
 `isblank(feld) or …` in der Auswahl und `coalesce(feld, 0)` in Werten.
 
 ### Prüfergebnis und Zusammenfassung
@@ -2781,9 +2783,10 @@ Anmeldung mehr an“, „Das Anmeldedatum ist heute, wenn es leer bleibt“. Sie
 ein Datensatz gespeichert wird – Formular, Datenansicht, Import, Sammeländerung, Läufe und Plugins. Anders als ein
 [Lauf](#17-läufe-automatisierung) startet niemand eine Regel; sie hat keine Instanz und kein Startrecht.
 
-Bisher gibt es Regeln **vor dem Speichern**: Sie lehnen das Speichern bzw. Löschen mit einer Meldung ab (`reject`) oder
-setzen Felder des Datensatzes selbst (`set`). Folgeaktionen nach dem Speichern (Datensätze in anderen Tabellen anlegen,
-benachrichtigen) und ein Formular „Wenn … dann“ kommen mit späteren Versionen.
+Es gibt Regeln **vor dem Speichern**: Sie lehnen das Speichern bzw. Löschen mit einer Meldung ab (`reject`) oder
+setzen Felder des Datensatzes selbst (`set`). Regeln **nach dem Speichern** legen Datensätze in anderen Tabellen an,
+ändern den Haupt-Datensatz oder Kind-Datensätze und benachrichtigen ([Regeln nach dem Speichern](#regeln-nach-dem-speichern)).
+Ein Formular „Wenn … dann“ kommt mit einer späteren Version.
 
 **Menü:** **Automatisierung › Regeln**, sichtbar für alle mit *Prozesse: verwalten* in einer App. Die Liste zeigt je
 App Name und Schlüssel, Tabelle, Reihenfolge, aktiv und die Versionen. Regeln stehen nicht in der Liste der Läufe.
@@ -2819,7 +2822,7 @@ und nach der **Definition (JSON)** im Format `saft-process/1` mit `"kind": "rule
   `events` eines oder mehrere von `created` (angelegt), `updated` (geändert) und `deleted` (gelöscht, auch in den
   Papierkorb). Mit **`fields`** läuft die Regel beim Ändern nur, wenn sich eines dieser Felder ändert. **`when`** ist
   die Bedingung; ohne sie läuft die Regel immer.
-- **`phase`:** `before` (vor dem Speichern).
+- **`phase`:** `before` (vor dem Speichern) oder `after` (nach dem Speichern, siehe unten).
 - **`steps`:** Blöcke mit eindeutiger `id`, nacheinander. **`reject`** verhindert das Speichern bzw. Löschen; die
   `message` ist ein Text oder ein Text je Sprache, `{{feld}}` und `{{verknüpfung.feld}}` setzen Werte ein. **`set`**
   setzt mit `values` Felder dieses Datensatzes (`"datum": "today()"`); beim Löschen gibt es kein `set`.
@@ -2879,6 +2882,121 @@ Regeln gehen noch nicht mit der App-Definition mit.
 **Pflichtfelder:** Das Formular verlangt ein Pflichtfeld, bevor gespeichert wird; eine Regel, die es mit `set` füllen
 soll, kommt dort nicht zum Zug. Das Prüfergebnis warnt davor. Für einen Startwert im Formular nutzen Sie „Vorbelegen“
 im Table-Designer; die Regel greift dann beim Import und über die Schnittstelle.
+
+### Regeln nach dem Speichern
+
+Mit `"phase": "after"` läuft eine Regel, nachdem der Datensatz gespeichert ist, aber noch in derselben Transaktion:
+Scheitert eine Folgeaktion, wird **die ganze Änderung** nicht gespeichert. Ihre Blöcke sind Befehle
+(`"block": "command"`):
+
+| Befehl | Wirkung | Angaben |
+|---|---|---|
+| `record.create` | legt in einer Tabelle der App einen Datensatz an | `table`, `values`; mit `unless_linked: "<verknüpfung>"` nur, wenn noch kein Datensatz über diese Verknüpfung auf den gespeicherten zeigt – die Verknüpfung setzt SAFT selbst |
+| `record.update` mit `record` | ändert den Haupt-Datensatz über ein Verknüpfungsfeld | `table`, `record` (das Verknüpfungsfeld), `values` |
+| `record.update` mit `children` | ändert Kind-Datensätze | `children` (Kind-Tabelle), `via` (deren Verknüpfung auf diese Tabelle), optional `where`, `values` |
+| `notify` | Mitteilung in die Glocke | `to` mit `"starter": true` (wer gespeichert hat), `role` oder `user` (ein Benutzer-Feld), `title`, `text` mit `{{feld}}` |
+
+Werte sind Formeln für den gespeicherten Datensatz, etwa `"bemerkungen": "'Rechnung storniert'"` oder
+`"plaetze": "kurs.plaetze + 1"`. Beispiel aus der Musikschule: Wird eine Rechnung storniert, bekommen ihre Positionen
+100 % Rabatt, der Schüler eine Bemerkung, und wer gespeichert hat, eine Mitteilung.
+
+```json
+{
+  "format": "saft-process/1",
+  "kind": "rule",
+  "key": "rechnung-storniert",
+  "trigger": {
+    "on": "record",
+    "table": "musikschule_rechnungen",
+    "events": [
+      "updated"
+    ],
+    "when": "changed(status) and status = 'storniert'"
+  },
+  "phase": "after",
+  "effect": [
+    {
+      "command": "notify"
+    },
+    {
+      "command": "record.search",
+      "table": "musikschule_rechnungspositionen"
+    },
+    {
+      "command": "record.update",
+      "table": "musikschule_rechnungspositionen"
+    },
+    {
+      "command": "record.update",
+      "table": "musikschule_schueler"
+    }
+  ],
+  "steps": [
+    {
+      "id": "positionen",
+      "block": "command",
+      "command": "record.update",
+      "children": "musikschule_rechnungspositionen",
+      "via": "rechnung",
+      "values": {
+        "rabatt_prozent": "100"
+      }
+    },
+    {
+      "id": "schueler",
+      "block": "command",
+      "command": "record.update",
+      "table": "musikschule_schueler",
+      "record": "schueler",
+      "values": {
+        "bemerkungen": "'Rechnung storniert'"
+      }
+    },
+    {
+      "id": "info",
+      "block": "command",
+      "command": "notify",
+      "to": {
+        "starter": true
+      },
+      "title": "Rechnung {{rechnungsnummer}} storniert",
+      "text": "Positionen auf 100 % Rabatt gesetzt."
+    }
+  ]
+}
+```
+
+Die Wirkung nennt `record.create` bzw. `record.update` je Zieltabelle, `notify` und `record.search` auf jeder Tabelle,
+die die Regel liest. Die Befehle laufen mit den Rechten der Wirkung, ohne die Zeilenrechte der Person; Pflichtfelder,
+Feld- und Tabellenregeln der Zieltabelle gelten immer. Mitteilungen gehen erst hinaus, wenn alles gespeichert ist.
+Datensätze löschen kann eine Regel nicht; dafür gibt es Läufe.
+
+### Ketten
+
+Was eine Regel nach dem Speichern schreibt, löst wieder Regeln aus – eine **Kette**, etwa Auftrag → Lieferung →
+Mitteilung. Eine Kette hat höchstens **5 Ebenen**; darüber bricht SAFT mit „Die Kette der Regeln ist bei „…“ tiefer
+als 5 Ebenen“ ab und speichert nichts. Dieselbe Regel läuft für denselben Datensatz in einer Kette nur einmal. Können
+sich Regeln gegenseitig auslösen, warnt das Prüfergebnis („Diese Regel kann sich über andere Regeln selbst wieder
+auslösen“); verboten ist das nicht.
+
+### Probelauf
+
+**„Probelauf“** oben im Editor führt die Fassung aus, die gerade im Editor steht, auch wenn sie noch nicht freigegeben
+ist. Sie wählen das **Ereignis** und einen **Datensatz**, den Sie sehen dürfen: Bei „angelegt“ legt SAFT eine Kopie
+davon an, bei „geändert“ geben Sie Feld und neuen Wert an, bei „gelöscht“ wird er gelöscht. Alle Regeln der Tabelle
+und der Kette laufen mit. Das Ergebnis zeigt in Worten, welche Regel lief, ob die Bedingung zutraf und was sie tat
+oder ablehnte – ohne Werte aus Datensätzen. Danach wird alles zurückgerollt: Nichts bleibt gespeichert, keine
+Mitteilung geht hinaus, und `rule_runs` bekommt keinen Eintrag. Einen Probelauf darf starten, wer die Regel freigeben
+dürfte.
+
+### Rücknahme und Verlauf
+
+Änderungen durch eine Regel stehen im Verlauf des geänderten Datensatzes mit **„(durch Regel „Name“)“**; als Person
+steht dort, wer gespeichert hat. Löst ein Lauf oder eine Sammeländerung eine Regel aus, gehören deren Folgen dazu:
+**„Rückgängig machen“** des Laufs bzw. der Sammeländerung nimmt sie mit, und die Rücknahme selbst führt keine Regeln
+aus. „Rückgängig“ im Verlauf eines einzelnen Datensatzes ist dagegen ein gewöhnliches Speichern, bei dem Regeln laufen.
+Mitteilungen lassen sich nicht zurücknehmen; die Zusammenfassung sagt das bei jeder Benachrichtigung.
+
 
 ## Anhang A – Rechte im Überblick
 

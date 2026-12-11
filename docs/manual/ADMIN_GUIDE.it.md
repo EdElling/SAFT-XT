@@ -2552,8 +2552,10 @@ dal punto di vista professionale. Un esempio, i solleciti della scuola di musica
   `APP_DATA_BULK_MAX`). `expire_hours` (da 1 a 720) sostituisce, per questa elaborazione, il tempo di attesa delle
   impostazioni dell’app (predefinito 24 ore) dopo il quale un’istanza in attesa o sospesa scade.
 
-I campi di un record collegato (`collegamento.campo`), `user()` e `has_role()` non sono ancora possibili nelle
-elaborazioni. I confronti con un campo vuoto non sono soddisfatti; per nuovi campi senza valore scrivete
+Le elaborazioni per tutti leggono i campi di un record collegato (`collegamento.campo`, p. es. `kunde.gebuehr` o
+`{{kunde.name}}`) senza i diritti sulle righe della persona; la tabella collegata va nell’effetto con `record.search`.
+Nelle elaborazioni personali, nelle proposte dell’assistente e nel post-filtro di una selezione non sono ancora
+possibili, così come `user()` e `has_role()` nelle elaborazioni. I confronti con un campo vuoto non sono soddisfatti; per nuovi campi senza valore scrivete
 `isblank(campo) or …` nella selezione e `coalesce(campo, 0)` nei valori.
 
 ### Insiemi e documenti
@@ -2815,9 +2817,10 @@ iscrizioni attive», «La data d’iscrizione è oggi se resta vuota». Vale per
 modulo, vista dati, importazione, modifica multipla, elaborazioni e plugin. A differenza di un’[elaborazione](#17-elaborazioni-automazione)
 nessuno avvia una regola; non ha istanza né diritto di avvio.
 
-Per ora esistono regole **prima del salvataggio**: rifiutano il salvataggio o l’eliminazione con un messaggio
-(`reject`) o impostano campi del record stesso (`set`). Le azioni dopo il salvataggio (creare record in altre tabelle,
-notificare) e un modulo «Se … allora» arriveranno con versioni successive.
+Esistono regole **prima del salvataggio**: rifiutano il salvataggio o l’eliminazione con un messaggio (`reject`) o
+impostano campi del record stesso (`set`). Le regole **dopo il salvataggio** creano record in altre tabelle, modificano
+il record principale o record figli e notificano ([Regole dopo il salvataggio](#regole-dopo-il-salvataggio)). Un modulo
+«Se … allora» arriverà con una versione successiva.
 
 **Menu:** **Automazione › Regole**, visibile a chi ha *Processi: gestire* in un’app. L’elenco mostra per app nome e
 chiave, tabella, ordine, stato attivo e le versioni. Le regole non compaiono nell’elenco delle elaborazioni.
@@ -2853,7 +2856,7 @@ chiave, tabella, ordine, stato attivo e le versioni. Le regole non compaiono nel
   uno o più tra `created` (creato), `updated` (modificato) e `deleted` (eliminato, anche nel cestino). Con
   **`fields`** la regola si esegue alla modifica solo se cambia uno di questi campi. **`when`** è la condizione; senza,
   la regola si esegue sempre.
-- **`phase`:** `before` (prima del salvataggio).
+- **`phase`:** `before` (prima del salvataggio) o `after` (dopo il salvataggio, vedi sotto).
 - **`steps`:** blocchi con un `id` univoco, uno dopo l’altro. **`reject`** impedisce il salvataggio o l’eliminazione;
   il `message` è un testo o un testo per lingua, `{{campo}}` e `{{collegamento.campo}}` inseriscono valori. **`set`**
   imposta con `values` campi di questo record (`"datum": "today()"`); all’eliminazione non c’è `set`.
@@ -2910,6 +2913,120 @@ per record. Le regole non viaggiano ancora con la definizione dell’app.
 **Campi obbligatori:** il modulo richiede un campo obbligatorio prima del salvataggio; una regola che dovrebbe
 compilarlo con `set` lì non interviene. Il risultato della verifica lo segnala. Per un valore iniziale nel modulo usare
 «Precompilare» nel Table-Designer; la regola si applica allora all’importazione e tramite l’interfaccia.
+
+### Regole dopo il salvataggio
+
+Con `"phase": "after"` una regola si esegue dopo che il record è salvato, ma ancora nella stessa transazione: se
+un’azione successiva fallisce, **l’intera modifica** non viene salvata. I suoi blocchi sono comandi
+(`"block": "command"`):
+
+| Comando | Effetto | Parametri |
+|---|---|---|
+| `record.create` | crea un record in una tabella dell’app | `table`, `values`; con `unless_linked: "<collegamento>"` solo se nessun record punta ancora a quello salvato tramite questo collegamento – SAFT imposta da sé il collegamento |
+| `record.update` con `record` | modifica il record principale tramite un campo di collegamento | `table`, `record` (il campo di collegamento), `values` |
+| `record.update` con `children` | modifica record figli | `children` (tabella figlia), `via` (il suo collegamento a questa tabella), `where` facoltativo, `values` |
+| `notify` | notifica nella campanella | `to` con `"starter": true` (chi ha salvato), `role` o `user` (un campo utente), `title`, `text` con `{{campo}}` |
+
+I valori sono formule per il record salvato, p. es. `"bemerkungen": "'Rechnung storniert'"` o
+`"plaetze": "kurs.plaetze + 1"`. Esempio della scuola di musica: quando una fattura viene annullata, le sue posizioni
+ricevono uno sconto del 100 %, l’allievo un’osservazione e chi ha salvato una notifica.
+
+```json
+{
+  "format": "saft-process/1",
+  "kind": "rule",
+  "key": "rechnung-storniert",
+  "trigger": {
+    "on": "record",
+    "table": "musikschule_rechnungen",
+    "events": [
+      "updated"
+    ],
+    "when": "changed(status) and status = 'storniert'"
+  },
+  "phase": "after",
+  "effect": [
+    {
+      "command": "notify"
+    },
+    {
+      "command": "record.search",
+      "table": "musikschule_rechnungspositionen"
+    },
+    {
+      "command": "record.update",
+      "table": "musikschule_rechnungspositionen"
+    },
+    {
+      "command": "record.update",
+      "table": "musikschule_schueler"
+    }
+  ],
+  "steps": [
+    {
+      "id": "positionen",
+      "block": "command",
+      "command": "record.update",
+      "children": "musikschule_rechnungspositionen",
+      "via": "rechnung",
+      "values": {
+        "rabatt_prozent": "100"
+      }
+    },
+    {
+      "id": "schueler",
+      "block": "command",
+      "command": "record.update",
+      "table": "musikschule_schueler",
+      "record": "schueler",
+      "values": {
+        "bemerkungen": "'Rechnung storniert'"
+      }
+    },
+    {
+      "id": "info",
+      "block": "command",
+      "command": "notify",
+      "to": {
+        "starter": true
+      },
+      "title": "Fattura {{rechnungsnummer}} annullata",
+      "text": "Posizioni impostate al 100 % di sconto."
+    }
+  ]
+}
+```
+
+L’effetto nomina `record.create` o `record.update` per tabella di destinazione, `notify` e `record.search` su ogni
+tabella che la regola legge. I comandi si eseguono con i diritti dell’effetto, senza i diritti sulle righe della
+persona; campi obbligatori e regole di campo e di tabella della tabella di destinazione valgono sempre. Le notifiche
+partono solo quando tutto è salvato. Una regola non può eliminare record; lo fanno le elaborazioni.
+
+### Catene
+
+Ciò che una regola scrive dopo il salvataggio attiva di nuovo regole – una **catena**, p. es. ordine → consegna →
+notifica. Una catena ha al massimo **5 livelli**; oltre, SAFT si ferma con «La catena di regole supera 5 livelli in
+«…»» e non salva nulla. La stessa regola si esegue una sola volta per record in una catena. Se delle regole possono
+attivarsi a vicenda, il risultato della verifica avvisa («Questa regola può riattivarsi tramite altre
+regole»); non è vietato.
+
+### Prova
+
+**«Prova»** in alto nell’editor esegue la versione che si trova nell’editor, anche se non è ancora approvata. Scegliete
+l’**evento** e un **record** che potete vedere: per «creato» SAFT ne crea una copia, per «modificato» indicate campo e
+nuovo valore, per «eliminato» viene eliminato. Tutte le regole della tabella e della catena si eseguono insieme. Il
+risultato indica a parole quale regola si è eseguita, se la condizione era soddisfatta e cosa ha fatto o rifiutato –
+senza valori dei record. Poi tutto viene annullato: nulla resta salvato, nessuna notifica parte e `rule_runs` non
+riceve alcuna voce. Può avviare una prova chi potrebbe approvare la regola.
+
+### Annullamento e cronologia
+
+Le modifiche da parte di una regola compaiono nella cronologia del record modificato con **«(dalla regola «Nome»)»**;
+come persona figura chi ha salvato. Se un’elaborazione o una modifica collettiva attiva una regola, le sue conseguenze
+ne fanno parte: **«Annulla»** dell’elaborazione o della modifica collettiva le include, e l’annullamento stesso non
+esegue regole. «Annulla» nella cronologia di un singolo record è invece un normale salvataggio durante il quale le
+regole si eseguono. Le notifiche non si possono annullare; il riepilogo lo indica per ogni notifica.
+
 
 ## Allegato A – Panoramica dei diritti
 

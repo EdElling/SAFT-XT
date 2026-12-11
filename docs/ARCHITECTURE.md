@@ -126,8 +126,8 @@ Records are written exclusively through `App\DynamicData\Write\RecordWriter` (`c
    (`RuleEngine`, no. 78) → plugin event `RecordSaving` (numbers must not differ afterwards) → computed fields →
    `created_by`/`updated_by`; on delete the delete guard → rules before → `RecordDeleting`;
 4. writes the record;
-5. runs the **after phase**: sums in master records → reconcile files → `RecordSaved`; on delete the delete guard
-   before, sums and `RecordDeleted` after;
+5. runs the **after phase**: sums in master records → reconcile files → **rules after** (commands, no. 79) →
+   `RecordSaved`; on delete the delete guard before, sums, rules after and `RecordDeleted` after;
 6. logs on the main connection (`activity_log`, with `causer` and origin `via` from `WriteOptions::origin`);
 7. commits the data, then the main connection. If a phase fails, both roll back, including the log, notifications
    and plugin system tables.
@@ -944,6 +944,8 @@ no. n".
     *Addendum P2.1* (11 December 2026, EdElling/SAFT-XT-planung#235): The kind `rule` is implemented, for now only the
     before phase with `reject` and `set` (no. 78); rules live in the same system tables but have neither an instance
     nor a start permission.
+    *Addendum P2.2* (11 December 2026, EdElling/SAFT-XT-planung#237): after phase with commands, chains and trial
+    (no. 79).
     *Addendum P1a.2* (06.12.2026, EdElling/SAFT-XT-planung#176): Implemented is the kind `run` with the blocks
     `select`, `preview`, `foreach`, `command` and `if`, system tables `process_definitions`, `process_versions`,
     `process_instances` and `process_steps` (migrations 118–121), `ProcessValidator`, `ProcessService`,
@@ -2093,3 +2095,47 @@ no. n".
     *Consequence:* New classes under `App\Processes\Rules`, model `RuleRun`, resource "Automation › Rules" (menu,
     migration 145) with editor, validation result, summary and approval as for runs. No new read site; plugin API
     unchanged. After phase, chains, trial and rule graph follow with P2.2, the "If … then" form with P2.3.
+
+79. **Rules after run catalogue commands in the save transaction; follow-ups inherit the identifier of the triggering
+    write, chains end after five levels** (11 December 2026, B-142 P2.2, EdElling/SAFT-XT-planung#237, RULES.md §6, §7,
+    §10.1; addendum to no. 47, no. 49, no. 63 and no. 78, PROCESSES.md questions 27 and 28). Decided on 11 December 2026:
+    1. **After phase:** `phase: after` with `command` blocks: `record.create` (target table of the own app, values as
+       formulas, optionally `unless_linked: <relation>` – created only if no record of the target table points to this
+       one yet; the relation is set), `record.update` on the **master record** via a relation field (`record`) or on
+       **children** via a relation (`children`, `via`, optionally `where`; internally `record.update_where`, limit
+       `commands.set_max`) and `notify` (to `starter`, a role or a user field, placeholders `{{…}}`). `reject` and
+       `set` do not exist after, commands not before; `record.delete` and sets from queries stay excluded in rules.
+       The effect names `record.create`, `record.update`, `notify` and `record.search` of the tables read.
+    2. **Place in the writer:** `WritePhases` calls `RuleEngine::after()` after the sums and the file sync and before
+       `RecordSaved`, or on delete after the propagation and before `RecordDeleted` (not on permanent delete). The
+       commands run through the `CommandExecutor` with the context `CommandContext::forRule()` (actor "declared
+       effect", no. 49; in the architecture test only in `RuleActions`): rights from the approved effect, no row access
+       of the person (`WriteOptions::rule()`, answer to question 28, second part), validation rules of the target
+       table always. If a command fails, the whole change rolls back (`rules.failed` with the rule's name);
+       notifications go out after the commit.
+    3. **Chains:** `RuleChain` (scoped) counts the depth per outermost write; the maximum depth is fixed in
+       `config/commands.php` (`rule_chain_max_depth`, 5, no environment variable). Beyond it the engine stops with
+       `rules.chain_depth` and rolls back. The same rule runs only once per record in a chain (cycle). `rule_runs`
+       gets `chain_id` and `depth`. The **rule graph** (`RuleGraph`) warns on validation if other active after rules
+       lead back to the base table through their write targets; this is not forbidden.
+    4. **Reading via relations in runs** (rest of question 28): `relation.field` in values, conditions and
+       placeholders of runs for everyone is read by the `Recalculator` without row access; the table is part of the
+       declared effect as `record.search`. Personal runs, assistant proposals and the post-filter of a selection
+       reject it (`processes.errors.master_fields`) until a separate issue decides it for them.
+    5. **Undo** (question 27): Changes by rules inherit `run` of the triggering write and carry `rule` (definition, key,
+       version) in the log. `ProcessUndo` and `BulkUndo` take these follow-ups along (`UndoLog::ruleFollowUps()`),
+       before their own entries; the undo itself runs without rules. "Undo" in a record's history (B-173) is an
+       ordinary save and runs rules. Notifications cannot be undone; the summary says so.
+    6. **Log:** The history shows "(by rule "Name")" for such entries; runs stay unmarked.
+    7. **Trial:** `RuleTrial` runs the version in the editor (also unapproved, `RuleRegistry::trying()`) with a record
+       the person can see, in `RecordWriter::trial()` – "created" as a copy, "updated" with field and value, "deleted";
+       all rules of the chain run along, and at the end everything is rolled back. Only with *Processes: manage* and
+       the declared rights (as for approval). The result is a trace in words (`RuleTrace`) without record values;
+       `rule_runs` gets nothing, notifications do not go out.
+    *Why:* A follow-up change in the same transaction can never be left half done; the catalogue already brings
+    validation, rights and logging. A fixed depth and cycle detection keep chains finite without forbidding cycles that
+    make business sense. If the follow-up inherits `run`, an undo is complete.
+    *Consequence:* New classes `RuleActions`, `RuleChain`, `RuleGraph`, `RuleTrace`, `RuleTrial`, action "Trial" in the
+    editor; `WriteOptions::$source`, `CommandContext::ORIGIN_RULE`, `UndoLog::ruleFollowUps()`; read sites in
+    `RuleActions` (system), `RuleTrial` and the action (person). No migration; plugin API unchanged. The "If … then"
+    form and the latest executions follow with P2.3, the trigger `manual` with P2.4.

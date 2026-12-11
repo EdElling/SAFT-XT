@@ -13,7 +13,16 @@ namespace App\Processes\Rules;
  *       "effect": [ { "command": "record.search", "table": "kurse" } ],
  *       "steps": [ { "id": "voll", "block": "reject", "message": { "de": "Der Kurs ist voll." } } ] }
  *
- * P2.1 baut die Phase vorher mit den Blöcken `reject` und `set`; die Phase nachher mit Befehlen kommt mit P2.2.
+ * P2.1 baut die Phase vorher mit den Blöcken `reject` und `set`. P2.2 die Phase nachher mit Blöcken `command`
+ * (RULES.md §6, ARCHITECTURE Nr. 79):
+ *
+ *     { "id": "lieferung", "block": "command", "command": "record.create", "table": "lieferungen",
+ *       "unless_linked": "auftrag", "values": { "status": "'offen'" } }
+ *     { "id": "auftrag", "block": "command", "command": "record.update", "table": "auftraege", "record": "auftrag",
+ *       "values": { "status": "'geliefert'" } }                                     – Haupt-Datensatz über die Verknüpfung
+ *     { "id": "pos", "block": "command", "command": "record.update", "children": "positionen", "via": "auftrag",
+ *       "where": "status = 'offen'", "values": { "status": "'storniert'" } }        – Kind-Datensätze
+ *     { "id": "info", "block": "command", "command": "notify", "to": { "role": "Versand" }, "title": "…", "text": "…" }
  */
 final class RuleFormat
 {
@@ -37,6 +46,24 @@ final class RuleFormat
     public const string SET = 'set';
 
     public const array BLOCKS = [self::REJECT, self::SET];
+
+    /** Befehl des Katalogs, nur in der Phase nachher. */
+    public const string COMMAND = 'command';
+
+    public const string CREATE = 'record.create';
+
+    public const string UPDATE = 'record.update';
+
+    public const string NOTIFY = 'notify';
+
+    /** Befehle der Phase nachher (P2.2); `record.delete`, Mengen über Abfragen und Dokumente bewusst nicht (RULES.md §6). */
+    public const array COMMANDS = [self::CREATE, self::UPDATE, self::NOTIFY];
+
+    public const array CREATE_KEYS = ['id', 'block', 'command', 'table', 'values', 'unless_linked'];
+
+    public const array UPDATE_KEYS = ['id', 'block', 'command', 'table', 'record', 'children', 'via', 'where', 'values'];
+
+    public const array NOTIFY_KEYS = ['id', 'block', 'command', 'to', 'title', 'text'];
 
     public const array ROOT_KEYS = ['format', 'kind', 'key', 'name', 'description', 'trigger', 'phase', 'effect', 'steps'];
 

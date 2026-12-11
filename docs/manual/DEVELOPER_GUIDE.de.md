@@ -663,6 +663,10 @@ Schnittstelle oder eine geplante Aufgabe – löst SAFT Ereignisse aus (`App\Plu
 Ihr Listener sieht Werte, die eine Regel gesetzt hat, und kann trotzdem ablehnen. Lehnt eine Regel ab, erreicht die
 Änderung Ihren Listener nicht. Schreibt Ihr Plugin über `RecordWriter`, laufen die Regeln ebenfalls; mit
 `WriteOptions::withoutRules()` schalten Sie sie für einen Schreibvorgang ab, etwa beim Übernehmen von Altdaten.
+**Regeln nach dem Speichern** (Nr. 79) laufen nach den Summen und vor `RecordSaved` bzw. `RecordDeleted`, in derselben
+Transaktion: Ihr Listener sieht Datensätze, die eine Regel angelegt oder geändert hat, und deren Schreibvorgänge lösen
+ihrerseits Ihre Ereignisse aus. Solche Schreibvorgänge tragen `WriteOptions::$source` (Definition, Schlüssel, Version der
+Regel) und die Herkunft `process`; im Protokoll steht die Regel unter `properties.rule`.
 
 **App wiederhergestellt** (seit API 1.12): Stellt der Super-Admin die Daten einer App aus einer App-Sicherung wieder her,
 schreibt SAFT am Schreibweg vorbei, ohne Phasen (ARCHITECTURE Nr. 34): keines der vier Ereignisse, keine Vorgaben, keine

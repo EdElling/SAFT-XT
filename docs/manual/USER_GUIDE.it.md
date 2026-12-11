@@ -1162,6 +1162,12 @@ si nota solo quando interviene:
 Le regole valgono per tutte le vie di salvataggio, anche per importazione e modifica multipla. Se compare un messaggio
 che non riuscite a capire, rivolgetevi all’amministrazione dell’app; ritrova la regola dal suo nome.
 
+Una regola può anche, **dopo il salvataggio**, modificare o creare altri record e inviare notifiche, p. es. le
+posizioni di una fattura annullata. Ciò avviene insieme al vostro salvataggio: se fallisce, nemmeno la vostra modifica
+viene salvata. La **cronologia** del record modificato mostra allora il vostro nome con l’aggiunta **«(dalla regola
+«Nome»)»**. Se annullate una modifica collettiva, SAFT include anche le modifiche fatte da regole; una notifica già
+inviata resta.
+
 ---
 
 ## Allegato A – Tipi di campo

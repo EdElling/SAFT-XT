@@ -98,7 +98,7 @@ return [
         'unknown_variable_field' => 'There is no field “:field” in “:table” (variable “:name”).',
         'no_hit' => 'The field “:field” is only available in the steps per hit.',
         'simple_value' => 'Only a simple value is possible here: \'text\', number, field, id, param(name), param(name).field or @name.field.',
-        'master_fields' => 'Fields of the parent record (“:path”) are not yet possible in processes.',
+        'master_fields' => 'Fields of the parent record (“:path”) are only available in runs for everyone, not yet in personal runs, assistant proposals or the post-filter of a selection.',
         'limit_reached' => [
             'records' => 'Limit reached: at most :limit written records.',
             'notifications' => 'Limit reached: at most :limit notifications.',
