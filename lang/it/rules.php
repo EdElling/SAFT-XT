@@ -32,6 +32,7 @@ return [
         'block' => 'Il blocco «:block» non esiste nelle regole prima del salvataggio; possibili: :blocks.',
         'message' => 'Un rifiuto richiede un messaggio: testo o {"de": "…", "it": "…"}.',
         'effect_command' => 'L’effetto di una regola contiene solo «record.update» e «record.search», non «:command».',
+        'required_set' => '«:field» è un campo obbligatorio: nel modulo deve essere compilato prima che la regola si esegua. Per un valore iniziale usare «Precompilare» nel Table-Designer.',
     ],
     'summary' => [
         'trigger' => 'Quando un record di «:table» viene :events',

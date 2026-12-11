@@ -67,6 +67,19 @@ final class RuleValidatorTest extends RuleTestCase
         $this->assertContains($expected, $this->codes($document));
     }
 
+    public function test_setting_a_required_field_warns_that_the_form_asks_first(): void
+    {
+        $this->service()->addField($this->rulesTable(), ['name' => 'erfasst_am', 'label' => 'Erfasst am', 'type' => 'date', 'is_required' => true]);
+        $document = $this->rule('erfassen', ['events' => ['created'], 'when' => 'isblank(erfasst_am)'], [
+            ['id' => 'heute', 'block' => 'set', 'values' => ['erfasst_am' => 'today()', 'bemerkung' => "'neu'"]],
+        ], [['command' => 'record.update', 'table' => 'anmeldungen']]);
+        $result = app(ProcessValidator::class)->validate($document, (int) $this->rulesTable()->app_id);
+
+        $this->assertSame([], $result->errors);
+        $this->assertSame([['steps[0].values.erfasst_am', 'rules.required_set']], array_map(static fn (array $w): array => [$w['path'], $w['code']], $result->warnings));
+        $this->assertStringContainsString('„Erfasst am“ ist ein Pflichtfeld', $result->warnings[0]['message']);
+    }
+
     public function test_summary_reads_like_a_sentence(): void
     {
         $lines = app(RuleSummary::class)->lines($this->rule('kurs_voll', ['events' => ['created', 'updated'], 'when' => 'kurs.belegt >= kurs.plaetze'], [

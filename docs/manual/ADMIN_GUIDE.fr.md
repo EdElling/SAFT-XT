@@ -3007,6 +3007,10 @@ l’attribution des numéros. L’import et la modification groupée les exécut
 modification groupée montre les refus par enregistrement. Les règles ne sont pas encore transmises avec la définition
 de l’app.
 
+**Champs obligatoires :** le formulaire exige un champ obligatoire avant l’enregistrement ; une règle censée le remplir
+avec `set` n’intervient pas à ce moment-là. Le résultat de la vérification le signale. Pour une valeur de départ dans le
+formulaire, utilisez « Préremplir » dans le Table-Designer ; la règle s’applique alors à l’import et via l’interface.
+
 ## Annexe A – Aperçu des droits
 
 Tous les droits, regroupés par thème, avec le libellé affiché lors de la modification d’un [rôle](#2-rôles-et-droits).

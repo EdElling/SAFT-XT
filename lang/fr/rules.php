@@ -32,6 +32,7 @@ return [
         'block' => 'Le bloc « :block » n’existe pas dans les règles avant l’enregistrement ; possibles : :blocks.',
         'message' => 'Un refus nécessite un message : texte ou {"de": "…", "fr": "…"}.',
         'effect_command' => 'L’effet d’une règle ne contient que « record.update » et « record.search », pas « :command ».',
+        'required_set' => '« :field » est un champ obligatoire : dans le formulaire, il doit être rempli avant que la règle s’exécute. Pour une valeur de départ, utilisez « Préremplir » dans le Table-Designer.',
     ],
     'summary' => [
         'trigger' => 'Quand un enregistrement de « :table » est :events',

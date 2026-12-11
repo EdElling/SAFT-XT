@@ -2907,6 +2907,10 @@ Le regole non si eseguono al caricamento dei dati demo, al ricalcolo dei campi c
 numeri. Importazione e modifica multipla le eseguono; la fase di verifica di una modifica multipla mostra i rifiuti
 per record. Le regole non viaggiano ancora con la definizione dell’app.
 
+**Campi obbligatori:** il modulo richiede un campo obbligatorio prima del salvataggio; una regola che dovrebbe
+compilarlo con `set` lì non interviene. Il risultato della verifica lo segnala. Per un valore iniziale nel modulo usare
+«Precompilare» nel Table-Designer; la regola si applica allora all’importazione e tramite l’interfaccia.
+
 ## Allegato A – Panoramica dei diritti
 
 Tutti i diritti, raggruppati per tema, con l’etichetta mostrata modificando un [ruolo](#2-ruoli-e-diritti). Gli utenti

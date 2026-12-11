@@ -922,7 +922,9 @@ Reihenfolge oben ist P2.
 `set`, Funktionen des Regelkontexts, `rule_runs`, Liste „Automatisierung › Regeln“), **P2.2** Regeln nachher (Befehle
 in der Transaktion, Lesen über Verknüpfungen mit deklarierter Wirkung, Ketten und Kreise, Regelgraph, Frage 27,
 Probelauf, „durch Regel …“ im Protokoll), **P2.3** Formular „Wenn … und … dann“, Vorlage „Feld wechselt auf Wert“,
-letzte Ausführungen, Protokoll ausführlich und Kürzen, Import-Schalter, **P2.4** Auslöser `manual` (Frage 40) und
+letzte Ausführungen, Protokoll ausführlich und Kürzen, Import-Schalter, Pflichtfelder, die eine Regel beim Anlegen
+setzt, im Formular nicht vorab verlangen und die Pflicht im Schreibweg nach den Regeln prüfen (Nutzerentscheid
+11.12.2026; bis dahin warnt der Prüfer), danach #236 B-258 Assistent auf der Seite einer Regel, **P2.4** Auslöser `manual` (Frage 40) und
 persönliche Benachrichtigung.
 
 **Stand P2.1** (11.12.2026, EdElling/SAFT-XT-planung#235, ARCHITECTURE Nr. 78): `kind: rule` mit `RuleValidator`,

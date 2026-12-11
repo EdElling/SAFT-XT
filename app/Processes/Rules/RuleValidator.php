@@ -252,6 +252,11 @@ final class RuleValidator
                 continue;
             }
 
+            // Pflichtfeld: Das Formular verlangt es vor dem Speichern, die Regel kommt dort nicht zum Zug (P2.3).
+            if ($field->is_required) {
+                $this->result->warning("{$at}.values.{$name}", 'rules.required_set', __('rules.validation.required_set', ['field' => $field->label]));
+            }
+
             try {
                 $this->expressions->value((string) $expression, $field, $scope, $moment);
                 $this->reads((string) $expression, $scope, $moment, $appId, "{$at}.values.{$name}");

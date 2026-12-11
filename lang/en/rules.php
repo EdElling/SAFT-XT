@@ -32,6 +32,7 @@ return [
         'block' => 'The block “:block” does not exist in rules before saving; possible are :blocks.',
         'message' => 'A rejection needs a message: text or {"de": "…", "en": "…"}.',
         'effect_command' => 'The effect of a rule only contains “record.update” and “record.search”, not “:command”.',
+        'required_set' => '“:field” is a required field: in the form it must be filled in before the rule runs. For a starting value use “Prefill” in the Table Designer.',
     ],
     'summary' => [
         'trigger' => 'When a record in “:table” is :events',

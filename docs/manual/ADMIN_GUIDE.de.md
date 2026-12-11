@@ -2876,6 +2876,10 @@ Regeln laufen nicht beim Einspielen von Demo-Daten, beim Neuberechnen berechnete
 Nummern. Import und Sammeländerung führen sie aus; die Prüfphase der Sammeländerung zeigt Ablehnungen je Datensatz.
 Regeln gehen noch nicht mit der App-Definition mit.
 
+**Pflichtfelder:** Das Formular verlangt ein Pflichtfeld, bevor gespeichert wird; eine Regel, die es mit `set` füllen
+soll, kommt dort nicht zum Zug. Das Prüfergebnis warnt davor. Für einen Startwert im Formular nutzen Sie „Vorbelegen“
+im Table-Designer; die Regel greift dann beim Import und über die Schnittstelle.
+
 ## Anhang A – Rechte im Überblick
 
 Alle Rechte, nach Themen gruppiert, mit der Bezeichnung, wie sie beim Bearbeiten einer [Rolle](#2-rollen-und-rechte)

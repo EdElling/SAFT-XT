@@ -145,6 +145,10 @@ Bedingungen und Werte in Aktionen sind **Formeln der Tabellenformeln**, ausgewer
 | `param(name)` | Parameter eines Laufs bzw. Prozesses, z. B. `param(stichtag)` (nicht in Regeln, PROCESSES.md §6.3) |
 | `user()`, `has_role('Einkauf')` | Wer die Änderung auslöst, für Regeln wie „nur Einkauf darf auf *bestellt* setzen“. **Entschieden 04.12.2026:** eine Umsetzung für Zeilenrechte und Regeln, gemeinsam mit B-020 Z4 (#142): `user()` gibt es im Zeilenrecht schon (Z2), `has_role()` und `me('tabelle')` kommen mit Z4 in den `FormulaAnalyzer` und gelten in den Kontextarten `RowAccess`, `Rule` und `Process`. Ohne Person (Zeitplan, Fortsetzung eines Prozesses ohne menschlichen Schritt) ist `user()` leer und `has_role()` falsch, wie in B-198 (#140). Kommt Z4 nach P2, bringt P2 `has_role()` mit und Z4 übernimmt es. |
 
+**Pflichtfelder (11.12.2026):** Ein Pflichtfeld verlangt das Formular vor dem Speichern, `set` kommt dort nicht zum
+Zug; der Prüfer warnt (`rules.required_set`). Mit P2.3 verlangt das Formular solche Felder nicht mehr vorab, und der
+Schreibweg prüft die Pflicht nach den Regeln.
+
 **Umgesetzt mit P2.1 (11.12.2026, Nr. 78):** `changed(feld)` und `old(feld)` wie oben, beim Löschen ist `changed()`
 falsch; dazu `isblank(feld)` für ein Feld dieses Datensatzes. `user()` ist die schreibende Person, Benutzer-Felder
 vergleichen sich mit ihr (`verantwortlich = user()`). `has_role('Name')` nennt eine Rolle der App beim Namen, ohne

@@ -32,6 +32,7 @@ return [
         'block' => 'Den Block „:block“ gibt es in Regeln vor dem Speichern nicht; möglich sind :blocks.',
         'message' => 'Eine Ablehnung braucht eine Meldung: Text oder {"de": "…", "en": "…"}.',
         'effect_command' => 'In der Wirkung einer Regel stehen nur „record.update“ und „record.search“, nicht „:command“.',
+        'required_set' => '„:field“ ist ein Pflichtfeld: Im Formular muss es ausgefüllt sein, bevor die Regel läuft. Für einen Startwert „Vorbelegen“ im Table-Designer nutzen.',
     ],
     'summary' => [
         'trigger' => 'Wenn in „:table“ ein Datensatz :events wird',

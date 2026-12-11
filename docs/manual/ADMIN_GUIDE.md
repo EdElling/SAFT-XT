@@ -2772,6 +2772,10 @@ Rules do not run when demo data is loaded, when computed fields are recomputed o
 bulk change run them; the check phase of a bulk change shows rejections per record. Rules do not yet travel with the
 app definition.
 
+**Required fields:** The form asks for a required field before saving; a rule meant to fill it with `set` does not
+get its turn there. The validation result warns about this. For a starting value in the form use "Prefill" in the
+Table Designer; the rule then applies on import and through the API.
+
 ## Appendix A – Permissions at a glance
 
 All permissions, grouped by topic, with the label shown when editing a [role](#2-roles-and-permissions). Users receive
