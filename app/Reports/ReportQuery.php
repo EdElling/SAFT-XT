@@ -190,6 +190,8 @@ final class ReportQuery
         foreach ([...$definition->groups, ...$definition->columns] as $key) {
             $expression = $this->expression($query, $report->field($key), $dialect);
             $query->addSelect($this->select($query, $expression, $key))->groupBy($expression);
+            // MySQL (only_full_group_by) erkennt einen Gruppierungsausdruck in „(…) is null“ nicht wieder; max() ist je Gruppe derselbe Wert.
+            $this->selected[$key] = 'max('.$this->selected[$key].')';
             $this->selectDisplay($query, $report->field($key), true);
         }
 
