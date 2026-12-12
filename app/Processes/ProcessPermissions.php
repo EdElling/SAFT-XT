@@ -80,7 +80,7 @@ final class ProcessPermissions
      */
     public static function startableIds(User $user, string $kind = ProcessFormat::RUN): array
     {
-        return ProcessDefinition::query()->where('kind', $kind)->where('is_active', true)->whereNull('owner_id')->get(['id', 'app_id', 'key'])
+        return app(StartableDefinitions::class)->ofKind($kind)
             ->filter(static fn (ProcessDefinition $definition): bool => self::canStart($user, $definition))
             ->map(static fn (ProcessDefinition $definition): int => (int) $definition->id)
             ->values()->all();

@@ -15,6 +15,7 @@ use App\Processes\ProcessSchedule;
 use App\Processes\ProcessTriggers;
 use App\Processes\Rules\RuleFormat;
 use App\Processes\Rules\RuleRegistry;
+use App\Processes\StartableDefinitions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -55,11 +56,13 @@ class ProcessDefinition extends BaseProcessDefinition
             ProcessPermissions::sync($definition);
             app(RuleRegistry::class)->flush();
             app(ProcessTriggers::class)->flush();
+            app(StartableDefinitions::class)->flush();
         });
         static::deleted(static function (self $definition): void {
             ProcessPermissions::remove($definition);
             app(RuleRegistry::class)->flush();
             app(ProcessTriggers::class)->flush();
+            app(StartableDefinitions::class)->flush();
             // Zeitplan (Aufgaben „Prozess starten“) geht mit dem Lauf (B-142 P1b.1).
             app(ProcessSchedule::class)->delete($definition);
         });

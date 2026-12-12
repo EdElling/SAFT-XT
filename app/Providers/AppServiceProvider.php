@@ -61,6 +61,7 @@ use App\Processes\Rules\RuleChain;
 use App\Processes\Rules\RuleLog;
 use App\Processes\Rules\RuleRegistry;
 use App\Processes\Rules\RuleTrace;
+use App\Processes\StartableDefinitions;
 use App\Reports\Assistant\AnthropicAssistantClient;
 use App\Reports\Assistant\AssistantClient;
 use App\Support\AppLocale;
@@ -140,6 +141,7 @@ class AppServiceProvider extends ServiceProvider
         // Prozesse mit Datensatz (B-142 P3.2): Auslöser je Tabelle, Starttiefe und Abonnements je Anfrage bzw. Arbeit.
         $this->app->scoped(ProcessTriggers::class);
         $this->app->scoped(ProcessWaits::class);
+        $this->app->scoped(StartableDefinitions::class);
         // Plugins melden sich in ihren ServiceProvidern an (die vor diesem laufen, daher singletonIf).
         $this->app->singletonIf(PluginRegistry::class);
         $this->app->singleton(PluginDependencies::class);
