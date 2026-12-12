@@ -175,12 +175,12 @@ final class RunFormulaContexts
 
     /**
      * @param  array<string, mixed>  $run
-     * @return array{label: string, items: list<array<string, string>>}
+     * @return array{label: string, items: list<array<string, mixed>>}
      */
     private static function paramGroup(array $run): array
     {
         return [
-            'label' => __('processes.ui.run_form.group_params'),
+            'label' => (string) __('processes.ui.run_form.group_params'),
             'items' => array_map(static fn (array $param): array => FormulaContext::item('param('.$param['name'].')', $param['label'], __('processes.ui.run_form.param_types.'.$param['type'])), self::params($run)),
         ];
     }
