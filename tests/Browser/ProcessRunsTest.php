@@ -29,6 +29,7 @@ use App\Models\RowRestriction;
 use App\Models\ScheduledTask;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\Processes\ApprovalWatch;
 use App\Processes\PersonalProcesses;
 use App\Processes\ProcessApproval;
 use App\Processes\ProcessPermissions;
@@ -55,7 +56,8 @@ use Tests\DuskTestCase;
  * Routinen (B-051 P6a.1b, Nr. 66): Parameter „Datensatz“ im Vorschlag, für mich speichern, Antrag stellen, zurückziehen,
  * übernehmen und ablehnen, Auswahlkarte im Chat; feste Werte als Parameter beim Speichern (B-228). Die Vorschläge
  * entstehen ohne KI über ProcessService::propose(), die Auswahlkarte aus gespeicherten Nachrichten; Assistent auf der Seite
- * eines Laufs mit Übernehmen und Rückgängig (B-233), das Gespräch aus gespeicherten Nachrichten.
+ * eines Laufs mit Übernehmen und Rückgängig (B-233), das Gespräch aus gespeicherten Nachrichten; Freigabe ungültig hält die
+ * wartende Instanz an, „Version 1 neu freigeben“ löst sie (B-225, Nr. 83).
  */
 class ProcessRunsTest extends DuskTestCase
 {
@@ -962,6 +964,54 @@ class ProcessRunsTest extends DuskTestCase
     }
 
     /** @return list<string> */
+    /** LAU-32: Die Freigabe wird ungültig, die wartende Instanz ist angehalten; neu freigegeben geht sie weiter. */
+    public function test_an_invalid_approval_holds_the_waiting_instance_until_the_version_is_approved_again(): void
+    {
+        $role = Role::query()->create(['name' => 'Buchhaltung', 'guard_name' => 'web', 'app_id' => $this->table()->app_id]);
+        $role->givePermissionTo([ProcessPermissions::MANAGE, DataPermissions::name('rechnungen', 'view'), DataPermissions::name('rechnungen', 'update')]);
+        $approver = $this->activeUser('paula@example.com')->assignRole($role);
+        $definition = $this->define(approve: false);
+        app(ProcessApproval::class)->approve($definition->latestVersion(), $approver);
+        $instance = $this->start($definition->refresh(), $this->admin);
+        $this->assertSame(ProcessInstance::WAITING, $instance->status);
+
+        // Konto deaktiviert; im Test läuft die Prüfung nach der Antwort (defer) nicht von selbst.
+        $approver->update(['is_active' => false]);
+        app(ApprovalWatch::class)->flush();
+        $this->assertSame('approver_inactive', $instance->refresh()->approval_hold);
+
+        $this->browse(function (Browser $browser) use ($definition, $instance): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/process-definitions')
+                ->waitForText('Mahnlauf', 15)
+                ->assertSee('Wartet (Freigabe ungültig)')
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-held]', 20)
+                ->assertSeeIn('[data-process-status]', 'Wartet (Freigabe ungültig)')
+                ->assertSeeIn('[data-process-held]', 'Abbrechen geht jederzeit.')
+                ->assertMissing('[data-preview-confirm]')
+                ->visit('/admin/process-definitions/'.$definition->uuid.'/edit')
+                ->waitForText('Freigabe ungültig', 15)
+                ->assertSee('Die Person, die freigegeben hat, gibt es nicht mehr oder ihr Konto ist deaktiviert.')
+                ->assertSee('Eine offene Instanz ist angehalten, bis neu freigegeben ist.');
+
+            $browser->script('window.scrollTo(0, 0);');
+            $this->clickVisibleButton($browser, 'Version 1 neu freigeben')
+                ->waitForText('Datensätze ändern: Rechnungen (record.update)', 10)
+                ->pause(600);
+            $this->clickVisibleButton($browser, 'Freigeben')
+                ->waitForText(__('processes.ui.approve.done', ['version' => 1]), 15);
+
+            $this->assertTrue($definition->refresh()->is_active);
+            $this->assertNull($instance->refresh()->approval_hold);
+
+            $browser->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-preview-confirm]', 20)
+                ->assertMissing('[data-process-held]')
+                ->assertSeeIn('[data-process-status]', 'Wartet');
+        });
+    }
+
     private function titles(User $user): array
     {
         return $user->notifications()->get()->map(static fn ($notification): string => (string) ($notification->data['title'] ?? ''))->all();

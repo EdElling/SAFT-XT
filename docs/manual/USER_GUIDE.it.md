@@ -940,6 +940,12 @@ con il successivo. Se è configurata per fermarsi in caso di errore, **«Riprend
 successivo. Se ha raggiunto un limite (ad es. al massimo tanti record modificati), interrompetela; l’amministrazione
 può aumentare il limite.
 
+**Sospeso: approvazione non valida:** Se l’approvazione di un’elaborazione non è più valida, ad es. perché alla persona
+che l’ha approvata è stato revocato un diritto, SAFT sospende la sua istanza aperta. Questa mostra allora *Sospeso:
+approvazione non valida* o *In attesa (approvazione non valida)*; «Conferma» e «Riprendi» mancano, «Annulla» funziona.
+Quando l’amministrazione ha approvato di nuovo l’elaborazione, confermatela o riprendetela; se è stata approvata una
+versione modificata, SAFT annulla l’istanza e ricevete una notifica.
+
 **Documenti di un’elaborazione:** Se un’elaborazione crea documenti, ad es. la fatturazione le fatture semestrali,
 questi si trovano secondo la configurazione nel record (per la fatturazione sotto «Documenti» della fattura) e alla fine
 riuniti in un file: **«Scaricare … (N documenti)»** sulla pagina dell’elaborazione scarica un PDF con tutti i documenti

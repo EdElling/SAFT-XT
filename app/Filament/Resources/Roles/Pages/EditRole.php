@@ -14,6 +14,7 @@ use App\Filament\Resources\Roles\Pages\Concerns\OpensProfilesAsProfiles;
 use App\Filament\Resources\Roles\RoleResource;
 use App\Models\Role;
 use App\Models\User;
+use App\Processes\ApprovalWatch;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
@@ -72,10 +73,15 @@ class EditRole extends EditRecord
         }
     }
 
-    // Filament synchronisiert Permissions direkt per Relation -> Spatie-Cache manuell leeren.
+    // Filament synchronisiert Permissions direkt per Relation -> Spatie-Cache manuell leeren und, weil spatie dabei
+    // keine Ereignisse auslöst, die Freigaben der Mitglieder prüfen lassen (B-225).
     protected function afterRelationsAudited(): void
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        if (($record = $this->getRecord()) instanceof Role) {
+            app(ApprovalWatch::class)->role($record);
+        }
     }
 
     protected function getHeaderActions(): array

@@ -133,6 +133,11 @@ Notes:
   of a rule runs in the request, in one transaction, and is limited by `APP_DATA_BULK_MAX`. Personal rules notify the
   bell after the commit, without a job and without cron; at most 20 per person and app (`config/commands.php`,
   `personal_rules_max`, without an `.env` variable).
+- **Immediate approval check (from 0.18):** migration 148 adds `approval_problem` to `process_definitions` and
+  `approval_hold` to `process_instances`. No new `.env` variables. After changes to roles, permissions, accounts, apps
+  and the data model SAFT checks the approvals of runs and rules after the response in the same PHP process, without
+  a job and without cron. For this `config/permission.php` enables the events of spatie/laravel-permission
+  (`events_enabled`); do not switch them off, or SAFT checks approvals only at the next start or piece.
 - **Documents (PDF):** SAFT generates PDFs with the library tc-lib-pdf (pure PHP, no external programs). For logos
   as PNG or GIF, PHP needs the extension `gd`. Letterheads, logos and house fonts are stored under
   `storage/app/private/documents` and are included in the ZIP of `db:backup`. SAFT stores converted fonts and reduced logos under `storage/framework/cache/pdf-fonts` and `pdf-logos`; they

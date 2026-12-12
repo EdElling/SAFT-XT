@@ -34,6 +34,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property array $name
  * @property array|null $description
  * @property bool $is_active
+ * @property string|null $approval_problem
  * @property int|null $current_version
  * @property int|null $owner_id
  * @property bool $is_shared
@@ -92,6 +93,7 @@ class ProcessDefinition extends Model
         'name',
         'description',
         'is_active',
+        'approval_problem',
         'current_version',
         'owner_id',
         'is_shared',

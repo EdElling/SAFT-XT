@@ -2521,9 +2521,19 @@ Approval switches the run active. From then on the run works with the declared e
 dunning run can set the reminder level even if accounting may not otherwise edit invoices. The preview still shows the
 person starting it only what they may see; further hits appear as a number.
 
-Approval is checked **at every start**. If the approver has been deactivated or has since lost permissions of the
-effect, or the definition no longer fits the data model (e.g. a field was deleted), the run does not start, becomes
-inactive, and the managers receive the notification “Run … is no longer approved”. Check it and approve it again.
+SAFT checks the approval **right after every change** that can make it invalid: a permission or role removed, a role
+deleted, an account deactivated or deleted, the app deactivated, a table or field deactivated, renamed, changed in
+type or deleted. In addition SAFT checks at every start and before every piece of a running instance. If the approval
+is invalid, the run becomes inactive and the managers receive the notification “Run … is no longer approved” with the
+reason and a link to the run. The list of runs shows a warning sign in the column **“Active”** (reason in the
+tooltip), the page of the run shows the section **“Approval invalid”** at the top.
+
+**Open instances** are paused until the run is approved again: a running one shows **“Paused: approval invalid”**, a
+waiting one **“Waiting (approval invalid)”**; confirming and resuming are not possible, cancelling always is. The log
+of the instance names the hold. Check permissions or data model and approve the version again with **“Approve version N again”**; a newer draft stays a draft. If you approve the
+**same** version, resume the instance by hand or confirm the preview afterwards; if you approve **another** version,
+SAFT cancels the paused instances and tells the person who started them. The waiting time of the instance keeps
+running. Personal runs have no approval and are not affected.
 
 ### Permissions and instances
 
@@ -2794,9 +2804,12 @@ version N"** validates the rule, shows the effect as permissions and switches th
 *Processes: manage* in the app and the permissions of the effect yourself. "Active" switches a rule off without
 deleting it.
 
-SAFT checks whether the approval still holds when the rule runs. If the approving person is deactivated, lacks
-permissions of the effect or the rule no longer fits the data model, the rule becomes inactive and the managers get
-the message "Rule … is no longer approved and has been switched off"; saving goes on without it.
+SAFT checks whether the approval still holds right after changes to roles, permissions, accounts, the app and the data
+model, and in addition when the rule runs. If the approving person is deactivated, lacks permissions of the effect or
+the rule no longer fits the data model, the rule becomes inactive and the managers get the message "Rule … is no
+longer approved and has been switched off" with a link; saving goes on without it. **“Recent runs”** shows a
+row **“Switched off”** with the reason, the top of the page the section **“Approval invalid”**. The rule takes effect
+again only after a new approval (**“Approve version N again”**).
 
 Several rules of a table run by **order** (lower number first, then by key). A value set by a rule is seen by the
 following rules. Rules run after defaults, "Copy from" and numbers and before the plugins and the computed fields.

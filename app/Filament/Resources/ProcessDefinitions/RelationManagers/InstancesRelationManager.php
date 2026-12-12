@@ -53,7 +53,7 @@ class InstancesRelationManager extends RelationManager
                 TextColumn::make('status')
                     ->label(__('processes.ui.fields.status'))
                     // Abgelaufen, aber noch nicht abgebrochen: „Verfallen“ wie in der Übersicht (B-223).
-                    ->state(static fn (ProcessInstance $record): string => $record->displayStatus())
+                    ->state(static fn (ProcessInstance $record): string => $record->displayStatus(true))
                     ->badge()
                     ->formatStateUsing(static fn (string $state): string => __('processes.status.'.$state))
                     ->color(static fn (string $state): string => ProcessDefinitionsTable::color($state)),

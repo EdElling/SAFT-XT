@@ -512,6 +512,13 @@ does” in the start dialog, the exact condition in the run's summary. Hits are 
 afterwards is included only at the next start; if a hit was changed between preview and processing, the run does not
 process it and the protocol says “The record was changed since the preview.”
 
+### My run shows “Paused: approval invalid”.
+
+The approval of the run no longer holds: the person who approved it lacks a permission, their account is deactivated,
+or the run no longer fits the data model. SAFT has therefore switched the run off and paused the open instance; you
+can cancel it at any time. The managers of the app have been notified. Once they approve the run again, resume the
+instance or confirm the preview. See [Administrator guide, Versions and approval](ADMIN_GUIDE.md#versions-and-approval).
+
 ### How do I undo a run?
 
 On the page of the finished run, **“Undo”** reverses what it wrote: created records go to the recycle bin, changed ones

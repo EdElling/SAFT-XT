@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -1069,6 +1069,9 @@ durch Nr. n“ markiert.
     erfahren dieselben Personen. Der nächste Termin bricht eine verfallene Instanz selbst ab und startet neu; ist die
     Wartezeit länger als der Abstand der Termine, überspringt er den Start, solange sie noch wartet. *Warum:* Ohne Frist
     blockierte ein nicht bestätigter Lauf nach Zeitplan alle folgenden Termine.
+    *Nachtrag B-225* (12.12.2026, EdElling/SAFT-XT-planung#180): Die Abweichung aus P1a.2 ist behoben. Freigaben
+    werden gleich nach Änderungen an Rollen, Rechten, Konten, Apps und am Datenmodell geprüft, offene Instanzen werden
+    angehalten, bis neu freigegeben ist, und der ProcessRunner prüft vor jedem Stück (Nr. 83).
 
 50. **Die Instanz ist der Kopf je Kennung; eine Rücknahme-Arbeit für alle** (04.12.2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §7.6; umgesetzt in P1b). Jede Instanz trägt die Kennung `run`
@@ -2347,3 +2350,41 @@ durch Nr. n“ markiert.
     `OWNER`; `RuleValidator` mit Modus `personal`; zwei neue Lesestellen mit `scope: person`. Keine Migration;
     Plugin-API unverändert. Folge-Issues: Rücknahme je Klick, Vorschlag im Modus Daten und Probelauf für persönliche
     Regeln, Nachricht an bestimmte Personen (B-262, EdElling/SAFT-XT-planung#243).
+
+83. **Freigaben werden gleich nach einer Änderung geprüft; offene Instanzen warten auf die neue Freigabe**
+    (12.12.2026, B-225, EdElling/SAFT-XT-planung#180, PROCESSES.md Frage 17, RULES.md §7.4; Nachtrag zu Nr. 49).
+    1. **Auslöser (`ApprovalTriggers`):** Recht einer Rolle bzw. Person entzogen, Rolle entzogen (spatie-Ereignisse,
+       `permission.events_enabled`), Rolle bzw. Recht gelöscht (Mitglieder vor dem Löschen), Konto deaktiviert oder
+       gelöscht, App deaktiviert, Tabelle bzw. Feld deaktiviert, umbenannt, im Typ geändert oder gelöscht. Zugewiesene
+       Rechte und Rollen lösen nichts aus. Rechte und Rollen ändern nur die Methoden von spatie; die Formulare für
+       Rollen und Personen, die per `sync()` an spatie vorbei speichern, melden nach dem Speichern selbst
+       (Architekturtest, Regel 12).
+    2. **Prüfung (`ApprovalWatch`, scoped):** Die Auslöser melden Personen und Apps; nach der Antwort (`defer()`, auch
+       bei einem Fehler) prüft der Sammler die betroffenen Läufe und Regeln für alle (aktiv, freigegebene Version, ohne
+       `owner_id`) je Definition einmal mit `ProcessApproval::problem()`. Betroffen sind bei Personen die Definitionen,
+       deren aktuelle Version sie freigegeben haben, in allen Apps; bei Apps und dem Datenmodell alle der App.
+    3. **Wirkung (`ProcessApproval::invalidate()`):** nur beim Wechsel von aktiv auf inaktiv, unter Sperre der Zeile:
+       Grund in `process_definitions.approval_problem`, offene Instanzen festhalten, bei Regeln eine Zeile in `rule_runs`
+       (Ergebnis `invalidated`, Auslöser `approval`, Grund als Meldung), Mitteilung an die Verwaltung der App über
+       `Bell::send` mit Pfad-Link (Nr. 64) und Zahl der angehaltenen Instanzen. Spätere Prüfungen (Start, RuleEngine,
+       Runner) melden dieselbe Freigabe nicht noch einmal.
+    4. **Halt (`ApprovalHold`, `process_instances.approval_hold`, Migration 148):** Eine laufende Instanz geht auf
+       „angehalten“, eine wartende bleibt vor der Vorschau, eine angehaltene bleibt angehalten; Protokollzeile
+       `~approval` mit Code `processes.approval_invalid`. Bestätigen und Fortsetzen lehnt `ProcessService` ab
+       (`processes.approval_hold`); Abbrechen geht. Die Wartefrist (B-223) läuft weiter. Der `ProcessRunner` prüft vor
+       jedem Stück und hält fest, auch ohne Auslöser (z. B. Rechte über ein Plugin).
+    5. **Neue Freigabe:** Wird dieselbe Version neu freigegeben, entfällt der Halt; fortgesetzt bzw. bestätigt wird
+       von Hand. Wird eine andere Version freigegeben, werden festgehaltene Instanzen der alten Version abgebrochen
+       (`processes.approval_replaced`, Mitteilung an die startende Person).
+    6. **Abgrenzung:** Persönliche Läufe und Regeln (Nr. 51) haben keine Freigabe und ruhen wie bisher; Läufe des
+       Assistenten (Nr. 65) handeln als die freigebende Person und werden nicht berührt.
+    7. **Oberfläche:** Spalte „Aktiv“ mit Warnzeichen und Grund, Abschnitt „Freigabe ungültig“ auf der Seite des Laufs
+       bzw. der Regel, Zustände „Angehalten: Freigabe ungültig“ und „Wartet (Freigabe ungültig)“ an der Instanz.
+    *Warum:* Ein Lauf, dessen Freigabe niemand mehr verantwortet, soll nicht bis zum nächsten Start weiterlaufen. Die
+    Prüfung nach der Antwort hält die Person nicht auf: Eine App hat einige bis einige Dutzend Definitionen, eine
+    Änderung betrifft meist wenige freigebende Personen; eine Arbeit (`WorkType`) wäre zu viel, weil Start, RuleEngine
+    und Runner den Fall ohnehin fangen, wenn die Prüfung ausfällt. Von Hand fortsetzen, weil zwischen Halt und Freigabe
+    Zeit vergeht und sich Daten ändern.
+    *Folge:* Neue Klassen `ApprovalWatch`, `ApprovalTriggers`, `ApprovalHold`; Migration 148; `RuleRun::INVALIDATED`,
+    `RuleRun::APPROVAL`; `ProcessInstance::HELD`/`HELD_WAITING` nur zur Anzeige; Architekturtest Regel 12. Keine neuen
+    Rechte; Plugin-API unverändert.

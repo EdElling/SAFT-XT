@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -1028,6 +1028,9 @@ no. n".
     same people are told when it expires. The next date cancels an expired instance itself and starts again; if the
     waiting time is longer than the interval between dates, it skips the start while the instance is still waiting.
     *Why:* Without a deadline an unconfirmed scheduled run blocked all following dates.
+    *Addendum B-225* (12.12.2026, EdElling/SAFT-XT-planung#180): The deviation from P1a.2 is fixed. Approvals are
+    checked right after changes to roles, permissions, accounts, apps and the data model, open instances are paused
+    until approved again, and the ProcessRunner checks before every piece (no. 83).
 
 50. **The instance is the header per run ID; one undo work for all** (4 December 2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §7.6; implemented in P1b). Every instance carries the run ID `run`
@@ -2261,3 +2264,40 @@ no. n".
     `RuleFormat::MANUAL`, `OWNER`; `RuleValidator` with mode `personal`; two new read sites with `scope: person`. No
     migration; plugin API unchanged. Follow-up issues: undo per click, proposal in data mode and trial run for personal
     rules, message to specific persons (B-262, EdElling/SAFT-XT-planung#243).
+
+83. **Approvals are checked right after a change; open instances wait for the new approval** (12 December 2026,
+    B-225, EdElling/SAFT-XT-planung#180, PROCESSES.md question 17, RULES.md §7.4; addendum to no. 49).
+    1. **Triggers (`ApprovalTriggers`):** a permission removed from a role or person, a role removed (spatie events,
+       `permission.events_enabled`), a role or permission deleted (members before deleting), an account deactivated or
+       deleted, an app deactivated, a table or field deactivated, renamed, changed in type or deleted. Granted
+       permissions and roles trigger nothing. Permissions and roles change only through spatie's methods; the forms
+       for roles and persons, which save via `sync()` past spatie, report themselves after saving (architecture test,
+       rule 12).
+    2. **Check (`ApprovalWatch`, scoped):** The triggers report persons and apps; after the response (`defer()`, also
+       on an error) the collector checks the affected runs and rules for everyone (active, approved version, without
+       `owner_id`) once per definition with `ProcessApproval::problem()`. For persons these are the definitions whose
+       current version they approved, in all apps; for apps and the data model all definitions of the app.
+    3. **Effect (`ProcessApproval::invalidate()`):** only on the change from active to inactive, under a row lock:
+       reason in `process_definitions.approval_problem`, open instances held, for rules a row in `rule_runs` (outcome
+       `invalidated`, trigger `approval`, reason as message), notification to the app's managers via `Bell::send` with
+       a path link (no. 64) and the number of paused instances. Later checks (start, RuleEngine, runner) do not report
+       the same approval again.
+    4. **Hold (`ApprovalHold`, `process_instances.approval_hold`, migration 148):** A running instance becomes
+       "paused", a waiting one stays before the preview, a paused one stays paused; log row `~approval` with code
+       `processes.approval_invalid`. `ProcessService` refuses confirming and resuming (`processes.approval_hold`);
+       cancelling works. The waiting time (B-223) keeps running. The `ProcessRunner` checks before every piece and
+       holds, even without a trigger (e.g. permissions via a plugin).
+    5. **New approval:** If the same version is approved again, the hold ends; resuming or confirming is done by hand.
+       If another version is approved, held instances of the old version are cancelled (`processes.approval_replaced`,
+       notification to the person who started it).
+    6. **Scope:** Personal runs and rules (no. 51) have no approval and stay dormant as before; assistant runs (no. 65)
+       act as the approving person and are not affected.
+    7. **Interface:** column "Active" with a warning sign and the reason, section "Approval invalid" on the page of the
+       run or rule, states "Paused: approval invalid" and "Waiting (approval invalid)" on the instance.
+    *Why:* A run whose approval nobody stands behind any more should not go on until the next start. Checking after
+    the response does not hold the person up: an app has a few to a few dozen definitions, and a change usually
+    affects few approving persons; a work (`WorkType`) would be too much because start, RuleEngine and runner catch the
+    case anyway if the check fails. Resuming by hand because time passes and data changes between hold and approval.
+    *Consequence:* New classes `ApprovalWatch`, `ApprovalTriggers`, `ApprovalHold`; migration 148;
+    `RuleRun::INVALIDATED`, `RuleRun::APPROVAL`; `ProcessInstance::HELD`/`HELD_WAITING` for display only; architecture
+    test rule 12. No new permissions; plugin API unchanged.

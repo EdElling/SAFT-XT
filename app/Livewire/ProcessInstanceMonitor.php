@@ -201,10 +201,13 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
 
         return view('livewire.process-instance-monitor', [
             'instance' => $instance,
-            'color' => ProcessDefinitionsTable::color($instance->status),
+            // Festgehalten (B-225): eigener Zustand, Bestätigen und Fortsetzen erst nach neuer Freigabe.
+            'statusKey' => $instance->isHeld() ? $instance->displayStatus(true) : $instance->status,
+            'color' => ProcessDefinitionsTable::color($instance->isHeld() ? ProcessInstance::HELD : $instance->status),
+            'held' => $instance->isHeld(),
             'canControl' => $canControl,
             'canCancel' => $user instanceof User && $user->can('cancel', $instance),
-            'canResume' => $canControl && $instance->status === ProcessInstance::PAUSED && ! $instance->stoppedByLimit(),
+            'canResume' => $canControl && $instance->status === ProcessInstance::PAUSED && ! $instance->stoppedByLimit() && ! $instance->isHeld(),
             'canPause' => $user instanceof User && $user->can('cancel', $instance) && $instance->status === ProcessInstance::RUNNING,
             'proposal' => $proposed ? $this->proposal($instance, $table) : null,
             'limitPaused' => $instance->stoppedByLimit(),

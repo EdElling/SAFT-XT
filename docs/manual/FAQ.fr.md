@@ -547,6 +547,14 @@ résultats sont figés au lancement : un enregistrement modifié ensuite n’est
 résultat a été modifié entre l’aperçu et le traitement, celui-ci ne le traite pas et le protocole indique
 « L’enregistrement a été modifié depuis l’aperçu. »
 
+### Mon traitement affiche « Suspendu : approbation invalide ».
+
+L’approbation du traitement n’est plus valable : il manque un droit à la personne qui l’a approuvé, son compte est
+désactivé, ou le traitement ne correspond plus au modèle de données. SAFT a donc désactivé le traitement et suspendu
+l’instance ouverte ; vous pouvez l’annuler à tout moment. Les gestionnaires de l’app ont été informés. Dès qu’ils
+l’approuvent à nouveau, reprenez l’instance ou confirmez l’aperçu. Voir [Guide d’administration, Versions et
+approbation](ADMIN_GUIDE.fr.md#versions-et-approbation).
+
 ### Comment défaire un traitement ?
 
 Sur la page du traitement terminé, **« Révoquer le traitement »** défait ce qu’il a écrit : les enregistrements créés

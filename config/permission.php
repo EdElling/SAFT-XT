@@ -137,8 +137,11 @@ return [
      * \Spatie\Permission\Events\PermissionDetachedEvent
      *
      * To enable, set to true, and then create listeners to watch these events.
+     *
+     * SAFT (B-225, ARCHITECTURE Nr. 83): eingeschaltet; ein entzogenes Recht bzw. eine entzogene Rolle löst die
+     * sofortige Prüfung der Freigaben von Läufen und Regeln aus (App\Processes\ApprovalTriggers).
      */
-    'events_enabled' => false,
+    'events_enabled' => true,
 
     /*
      * Teams Feature.

@@ -892,6 +892,11 @@ own: if one fails, the others stay processed and the run continues with the next
 an error, **“Resume”** continues with the next hit. If it reached a limit (e.g. at most so many changed records),
 cancel it; the administration can raise the limit.
 
+**Paused: approval invalid:** If the approval of a run no longer holds, e.g. because the person who approved it lost
+a permission, SAFT pauses its open instance. It then shows *Paused: approval invalid* or *Waiting (approval invalid)*;
+“Confirm” and “Resume” are missing, “Cancel” works. Once the administration has approved the run again, confirm or
+resume it; if a changed version was approved, SAFT cancels the instance and you get a notification.
+
 **Documents of a run:** If a run creates documents, e.g. the invoice run the semester invoices, they lie, depending on
 the setup, in the record (for the invoice run under “Documents” of the invoice) and at the end together in one file:
 **“Download … (N documents)”** on the run's page downloads a PDF with all documents or a ZIP file. You see the link if

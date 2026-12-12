@@ -347,6 +347,7 @@ final class ProcessService
         $this->authorizeControl($instance, $user);
         $instance->refresh();
         $this->refuseExpired($instance);
+        $this->refuseWithoutApproval($instance);
 
         if ($instance->status !== ProcessInstance::WAITING) {
             throw new BusinessRuleException(__('processes.errors.not_waiting'), 'processes.not_waiting');
@@ -379,6 +380,7 @@ final class ProcessService
         $this->authorizeControl($instance, $user);
         $instance->refresh();
         $this->refuseExpired($instance);
+        $this->refuseWithoutApproval($instance);
 
         if ($instance->status !== ProcessInstance::PAUSED) {
             throw new BusinessRuleException(__('processes.errors.not_paused'), 'processes.not_paused');
@@ -466,6 +468,28 @@ final class ProcessService
             $hours = ProcessExpiry::hours($instance);
 
             throw new BusinessRuleException(trans_choice('processes.errors.expired', $hours, ['hours' => $hours]), 'processes.expired');
+        }
+    }
+
+    /**
+     * Festgehaltene Instanz (B-225, Nr. 83) bzw. Freigabe inzwischen ungültig: ablehnen, bis neu freigegeben ist. Gilt
+     * die Freigabe nicht mehr, wird der Lauf hier inaktiv und die Instanz festgehalten.
+     *
+     * @throws BusinessRuleException
+     */
+    private function refuseWithoutApproval(ProcessInstance $instance): void
+    {
+        $definition = $instance->process_definition;
+        $version = $instance->process_version;
+
+        if ($instance->approval_hold === null && $definition !== null && $version !== null && ! $instance->isAdHoc() && ! $instance->isPersonal()
+            && ($problem = $this->approval->problem($version)) !== null) {
+            $this->approval->invalidate($definition, $problem);
+            app(ApprovalHold::class)->hold($instance, $problem);
+        }
+
+        if ($instance->approval_hold !== null) {
+            throw new BusinessRuleException(__('processes.errors.approval_hold', ['reason' => __('processes.approval.'.$instance->approval_hold)]), 'processes.approval_hold');
         }
     }
 

@@ -61,6 +61,7 @@ return [
             'created' => 'angelegt',
             'updated' => 'geändert',
             'deleted' => 'gelöscht',
+            'approval' => 'Freigabe geprüft',
             'manual' => 'Knopf',
         ],
         'or' => 'oder',
@@ -152,6 +153,7 @@ return [
             ],
         ],
         'permission' => 'Regel ausführen: :name',
+        'approval_invalid' => 'Die Regel ist darum inaktiv und läuft beim Speichern nicht. Prüfen Sie die Rechte der Person, die freigegeben hat, bzw. das Datenmodell und geben Sie die Version neu frei.',
         'model' => 'Regel',
         'plural' => 'Regeln',
         'description' => 'Regeln prüfen und ergänzen Datensätze beim Speichern und legen danach Folgedatensätze an, ändern verknüpfte Datensätze oder benachrichtigen, für jede Person und jeden Weg (Formular, Import, Läufe, Plugins). Eine Regel wirkt erst nach der Freigabe.',
@@ -270,6 +272,7 @@ return [
                 'skipped' => 'Bedingung falsch',
                 'rejected' => 'Abgelehnt',
                 'error' => 'Fehler',
+                'invalidated' => 'Abgeschaltet',
             ],
             'codes' => [
                 'rules_rejected' => 'Die Regel hat das Speichern abgelehnt.',

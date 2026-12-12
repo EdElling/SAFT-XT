@@ -2612,10 +2612,20 @@ Kind-Tabellen). Die Freigabe schaltet den Lauf aktiv. Ab dann arbeitet der Lauf 
 kann ein Mahnlauf die Mahnstufe setzen, auch wenn die Buchhaltung Rechnungen sonst nicht bearbeiten darf. Die Vorschau
 zeigt der startenden Person trotzdem nur, was sie sehen darf; weitere Treffer erscheinen als Anzahl.
 
-Die Freigabe wird **bei jedem Start** geprüft. Ist die Person, die freigegeben hat, deaktiviert oder fehlen ihr
-inzwischen Rechte der Wirkung, oder passt die Definition nicht mehr zum Datenmodell (z. B. ein Feld gelöscht), startet
-der Lauf nicht, wird inaktiv, und die Verwalter erhalten die Mitteilung „Lauf … ist nicht mehr freigegeben“. Prüfen
-und geben Sie ihn dann erneut frei.
+Die Freigabe prüft SAFT **gleich nach jeder Änderung**, die sie ungültig machen kann: ein Recht oder eine Rolle
+entzogen, eine Rolle gelöscht, ein Konto deaktiviert oder gelöscht, die App deaktiviert, eine Tabelle oder ein Feld
+deaktiviert, umbenannt, im Typ geändert oder gelöscht. Zusätzlich prüft SAFT bei jedem Start und vor jedem Stück einer
+laufenden Instanz. Ist die Freigabe ungültig, wird der Lauf inaktiv, und die Verwalter erhalten die Mitteilung „Lauf …
+ist nicht mehr freigegeben“ mit dem Grund und einem Link auf den Lauf. Die Liste der Läufe zeigt in der Spalte
+**„Aktiv“** ein Warnzeichen (Grund im Tooltip), die Seite des Laufs oben den Abschnitt **„Freigabe ungültig“**.
+
+**Offene Instanzen** werden angehalten, bis der Lauf neu freigegeben ist: Eine laufende steht auf **„Angehalten:
+Freigabe ungültig“**, eine wartende auf **„Wartet (Freigabe ungültig)“**; bestätigen und fortsetzen geht nicht,
+abbrechen jederzeit. Das Protokoll der Instanz nennt den Halt. Prüfen Sie Rechte bzw. Datenmodell und geben Sie die
+Version mit **„Version N neu freigeben“** erneut frei; ein neuerer Entwurf bleibt dabei Entwurf. Geben Sie **dieselbe** Version frei, setzen Sie die Instanz danach von Hand fort bzw. bestätigen
+die Vorschau; geben Sie eine **andere** Version frei, bricht SAFT die angehaltenen Instanzen ab und meldet es der
+startenden Person. Die Wartezeit der Instanz läuft weiter. Persönliche Läufe haben keine Freigabe und sind davon nicht
+betroffen.
 
 ### Rechte und Instanzen
 
@@ -2898,9 +2908,12 @@ Speichern legt eine neue **Version** an, wenn sich das JSON geändert hat. Es wi
 *Prozesse: verwalten* in der App hat und die Rechte der Wirkung selbst besitzt. Mit „Aktiv“ schalten Sie eine Regel
 ab, ohne sie zu löschen.
 
-Ob die Freigabe noch gilt, prüft SAFT bei der Ausführung. Ist die freigebende Person deaktiviert, fehlen ihr Rechte der
-Wirkung oder passt die Regel nicht mehr zum Datenmodell, wird die Regel inaktiv, und die Verwalter erhalten die
-Mitteilung „Regel … ist nicht mehr freigegeben und wurde abgeschaltet“; das Speichern läuft ohne sie weiter.
+Ob die Freigabe noch gilt, prüft SAFT gleich nach Änderungen an Rollen, Rechten, Konten, der App und dem Datenmodell
+und zusätzlich bei der Ausführung. Ist die freigebende Person deaktiviert, fehlen ihr Rechte der Wirkung oder passt die
+Regel nicht mehr zum Datenmodell, wird die Regel inaktiv, und die Verwalter erhalten die Mitteilung „Regel … ist nicht
+mehr freigegeben und wurde abgeschaltet“ mit Link; das Speichern läuft ohne sie weiter. Unter **„Letzte Ausführungen“**
+steht eine Zeile **„Abgeschaltet“** mit dem Grund, oben auf der Seite der Abschnitt **„Freigabe ungültig“**. Wirksam
+wird die Regel erst wieder nach neuer Freigabe (**„Version N neu freigeben“**).
 
 Mehrere Regeln einer Tabelle laufen nach **Reihenfolge** (kleinere Zahl zuerst, bei gleicher Zahl nach Schlüssel). Ein
 Wert, den eine Regel setzt, sehen die folgenden Regeln. Regeln laufen nach Vorgaben, „Übernehmen aus“ und Nummern und

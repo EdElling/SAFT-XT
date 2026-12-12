@@ -61,6 +61,7 @@ return [
             'created' => 'created',
             'updated' => 'changed',
             'deleted' => 'deleted',
+            'approval' => 'approval checked',
             'manual' => 'button',
         ],
         'or' => 'or',
@@ -152,6 +153,7 @@ return [
             ],
         ],
         'permission' => 'Run rule: :name',
+        'approval_invalid' => 'The rule is therefore inactive and does not run on saving. Check the rights of the person who approved it or the data model, and approve the version again.',
         'model' => 'Rule',
         'plural' => 'Rules',
         'description' => 'Rules check and complete records on save and afterwards create follow-up records, change linked records or send notifications, for every person and every path (form, import, runs, plugins). A rule only takes effect after approval.',
@@ -270,6 +272,7 @@ return [
                 'skipped' => 'Condition false',
                 'rejected' => 'Rejected',
                 'error' => 'Error',
+                'invalidated' => 'Switched off',
             ],
             'codes' => [
                 'rules_rejected' => 'The rule refused to save.',

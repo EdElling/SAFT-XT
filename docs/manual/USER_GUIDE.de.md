@@ -942,6 +942,12 @@ macht mit dem nächsten weiter. Ist er so eingerichtet, dass er bei einem Fehler
 dem nächsten Treffer fort. Hat er eine Grenze erreicht (z. B.
 höchstens so viele geänderte Datensätze), brechen Sie ihn ab; die Administration kann die Grenze erhöhen.
 
+**Angehalten: Freigabe ungültig:** Gilt die Freigabe eines Laufs nicht mehr, z. B. weil der Person, die ihn
+freigegeben hat, ein Recht entzogen wurde, hält SAFT seine offene Instanz an. Sie steht dann auf *Angehalten: Freigabe
+ungültig* bzw. *Wartet (Freigabe ungültig)*; „Bestätigen“ und „Fortsetzen“ fehlen, „Abbrechen“ geht. Hat die
+Administration den Lauf neu freigegeben, bestätigen bzw. setzen Sie ihn fort; bei einer geänderten Fassung bricht SAFT
+die Instanz ab und Sie bekommen eine Mitteilung.
+
 **Dokumente eines Laufs:** Erzeugt ein Lauf Dokumente, z. B. der Rechnungslauf die Semesterrechnungen, liegen sie je
 nach Einrichtung im Datensatz (beim Rechnungslauf unter „Dokumente“ der Rechnung) und am Ende gesammelt in einer Datei:
 **„… herunterladen (N Dokumente)“** auf der Seite des Laufs lädt ein PDF mit allen Dokumenten bzw. eine ZIP-Datei. Den

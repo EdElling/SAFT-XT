@@ -2639,10 +2639,21 @@ figlie). L’approvazione attiva l’elaborazione. Da quel momento essa lavora c
 solleciti possono impostare il livello di sollecito anche se la contabilità non può altrimenti modificare le fatture.
 L’anteprima mostra comunque a chi avvia solo ciò che può vedere; gli altri risultati compaiono come numero.
 
-L’approvazione è verificata **a ogni avvio**. Se la persona che ha approvato è disattivata o ha perso nel frattempo
-diritti dell’effetto, oppure la definizione non corrisponde più al modello di dati (ad es. un campo eliminato),
-l’elaborazione non parte, diventa inattiva e chi gestisce riceve la notifica «L’elaborazione … non è più approvata».
-Verificatela e approvatela di nuovo.
+SAFT verifica l’approvazione **subito dopo ogni modifica** che può renderla non valida: un diritto o un ruolo
+revocato, un ruolo eliminato, un account disattivato o eliminato, l’app disattivata, una tabella o un campo
+disattivato, rinominato, cambiato di tipo o eliminato. Inoltre SAFT verifica a ogni avvio e prima di ogni parte di
+un’istanza in corso. Se l’approvazione non è valida, l’elaborazione diventa inattiva e chi gestisce riceve la notifica
+«L’elaborazione … non è più approvata» con il motivo e un link all’elaborazione. L’elenco delle elaborazioni mostra un
+segnale di avvertimento nella colonna **«Attiva»** (motivo nel suggerimento), la pagina dell’elaborazione la sezione
+**«Approvazione non valida»** in alto.
+
+Le **istanze aperte** vengono sospese fino a una nuova approvazione: un’istanza in corso mostra **«Sospeso:
+approvazione non valida»**, una in attesa **«In attesa (approvazione non valida)»**; confermare e riprendere non è
+possibile, interrompere sempre. Il protocollo dell’istanza indica la sospensione. Verificate i diritti o il modello di
+dati e approvate di nuovo la versione con **«Approva di nuovo la versione N»**; una bozza più recente resta una bozza. Se approvate la **stessa** versione, riprendete poi l’istanza a mano o
+confermate l’anteprima; se approvate un’**altra** versione, SAFT annulla le istanze sospese e lo comunica a chi le ha
+avviate. Il tempo di attesa dell’istanza continua a scorrere. Le elaborazioni personali non hanno approvazione e non
+sono interessate.
 
 ### Diritti e istanze
 
@@ -2930,9 +2941,12 @@ Il salvataggio crea una nuova **versione** se il JSON è cambiato. Agisce solo l
 versione N»** verifica la regola, mostra l’effetto come diritti e attiva la regola – può approvare chi ha *Processi:
 gestire* nell’app e possiede personalmente i diritti dell’effetto. «Attivo» disattiva una regola senza eliminarla.
 
-SAFT verifica all’esecuzione se l’approvazione è ancora valida. Se la persona che ha approvato è disattivata, le
-mancano diritti dell’effetto o la regola non corrisponde più al modello dei dati, la regola diventa inattiva e chi
-gestisce riceve il messaggio «La regola … non è più approvata ed è stata disattivata»; il salvataggio prosegue senza.
+SAFT verifica se l’approvazione è ancora valida subito dopo modifiche a ruoli, diritti, account, app e modello dei
+dati, e inoltre all’esecuzione. Se la persona che ha approvato è disattivata, le mancano diritti dell’effetto o la
+regola non corrisponde più al modello dei dati, la regola diventa inattiva e chi gestisce riceve il messaggio «La
+regola … non è più approvata ed è stata disattivata» con un link; il salvataggio prosegue senza. **«Ultime
+esecuzioni»** mostra una riga **«Disattivata»** con il motivo, la parte superiore della pagina la sezione
+**«Approvazione non valida»**. La regola torna efficace solo dopo una nuova approvazione (**«Approva di nuovo la versione N»**).
 
 Più regole di una tabella si eseguono secondo l’**ordine** (prima il numero più piccolo, a parità secondo la chiave).
 Un valore impostato da una regola è visibile alle regole successive. Le regole si eseguono dopo i valori predefiniti,

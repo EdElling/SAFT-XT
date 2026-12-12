@@ -41,6 +41,12 @@ class ProcessInstance extends BaseProcessInstance
     /** Nur zur Anzeige (displayStatus()): abgelaufen, aber noch nicht abgebrochen; gespeichert wird es nie. */
     public const string EXPIRED = 'expired';
 
+    /** Nur zur Anzeige (displayStatus(true)): angehalten, bis der Lauf neu freigegeben ist (B-225, Nr. 83). */
+    public const string HELD = 'held';
+
+    /** Nur zur Anzeige: wartet auf die Vorschau, bestätigt werden kann erst nach neuer Freigabe (B-225). */
+    public const string HELD_WAITING = 'held_waiting';
+
     /** Vorschlag des Assistenten, wartet auf die Freigabe der Person (B-051 P6a.1a, PROCESSES.md §11). */
     public const string PROPOSED = 'proposed';
 
@@ -174,11 +180,23 @@ class ProcessInstance extends BaseProcessInstance
 
     /**
      * Zustand für die Anzeige: Eine abgelaufene, noch nicht abgebrochene Instanz sperrt nicht mehr (B-223) und heisst
-     * „Verfallen“ statt „Wartet“ bzw. „Angehalten“ (Übersicht der Läufe, Instanzen eines Laufs).
+     * „Verfallen“ statt „Wartet“ bzw. „Angehalten“ (Übersicht der Läufe, Instanzen eines Laufs). Mit $hold zeigt die
+     * Oberfläche eine festgehaltene Instanz (B-225) als „Angehalten: Freigabe ungültig“ bzw. „Wartet (Freigabe
+     * ungültig)“; Befehle und Assistent sehen den gespeicherten Zustand.
      */
-    public function displayStatus(): string
+    public function displayStatus(bool $hold = false): string
     {
-        return $this->expired() ? self::EXPIRED : $this->status;
+        return match (true) {
+            $this->expired() => self::EXPIRED,
+            $hold && $this->isHeld() => $this->status === self::WAITING ? self::HELD_WAITING : self::HELD,
+            default => $this->status,
+        };
+    }
+
+    /** Festgehalten, bis der Lauf neu freigegeben ist (B-225, ApprovalHold). */
+    public function isHeld(): bool
+    {
+        return $this->approval_hold !== null && $this->isOpen();
     }
 
     /** @return array<string, string> Schlüssel => Version aus der Vorschau */

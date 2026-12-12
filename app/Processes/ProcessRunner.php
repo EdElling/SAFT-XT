@@ -19,6 +19,7 @@ use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessInstance;
 use App\Models\ProcessStep;
+use App\Models\ProcessVersion;
 use App\Models\User;
 use App\Work\StepOutcome;
 use App\Work\Types\BulkRecordsWork;
@@ -79,6 +80,12 @@ final class ProcessRunner
 
         if ($version === null && ! $instance->isAdHoc()) {
             throw new BusinessRuleException(__('processes.errors.version_missing'), 'processes.version_missing');
+        }
+
+        // Vor jedem Stück (B-225, Nr. 83): Gilt die Freigabe eines Laufs für alle nicht mehr, wird er inaktiv und die
+        // Instanz festgehalten – auch wenn kein Auslöser die Änderung gemeldet hat.
+        if (($held = $this->holdWithoutApproval($instance, $version)) !== null) {
+            return $held;
         }
 
         $document = $instance->document();
@@ -771,6 +778,31 @@ final class ProcessRunner
             'duration_ms' => $started === null ? 0 : (int) round((microtime(true) - $started) * 1000),
             'created_at' => now(),
         ]);
+    }
+
+    /** Halt, wenn die Freigabe nicht mehr gilt; null = weiter. Nicht im Probelauf, nicht persönlich, nicht ad hoc. */
+    private function holdWithoutApproval(ProcessInstance $instance, ?ProcessVersion $version): ?StepOutcome
+    {
+        $definition = $instance->process_definition;
+
+        if ($this->trial || $version === null || $definition === null || $instance->isAdHoc() || $instance->isPersonal()) {
+            return null;
+        }
+
+        // Erst hier aufgelöst: ProcessApproval braucht den ProcessValidator, der über Belege den Runner kennt.
+        $approval = app(ProcessApproval::class);
+        $problem = $instance->approval_hold ?? $approval->problem($version);
+
+        if ($problem === null) {
+            return null;
+        }
+
+        $approval->invalidate($definition, $problem);
+        // War die Definition schon inaktiv (oder die Instanz neu), hält invalidate() sie nicht fest: hier nachholen.
+        app(ApprovalHold::class)->hold($instance, $problem);
+        $instance->refresh();
+
+        return StepOutcome::finished((string) $instance->message);
     }
 
     private function stop(ProcessInstance $instance, string $status, string $message): StepOutcome

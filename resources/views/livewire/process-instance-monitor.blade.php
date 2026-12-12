@@ -3,7 +3,7 @@
     data-process-monitor data-status="{{ $instance->status }}" style="display: flex; flex-direction: column; gap: 1.5rem;">
     <x-filament::section>
         <x-slot name="heading">
-            <x-filament::badge :color="$color" style="display: inline-flex;" data-process-status>{{ __('processes.status.'.$instance->status) }}</x-filament::badge>
+            <x-filament::badge :color="$color" style="display: inline-flex;" data-process-status>{{ __('processes.status.'.$statusKey) }}</x-filament::badge>
         </x-slot>
 
         @if ($canCancel && $instance->isOpen())
@@ -37,6 +37,10 @@
                         default => 'processes.ui.expires_preview',
                     }, ['date' => $expires]) }}
                 </p>
+            @endif
+
+            @if ($held)
+                <p style="color: var(--danger-600);" data-process-held>{{ __('processes.ui.held_hint') }}</p>
             @endif
 
             @if ($limitPaused)
@@ -153,7 +157,7 @@
                 @endif
             @endif
 
-            @if ($canControl && $proposal === null)
+            @if ($canControl && $proposal === null && ! $held)
                 <div style="margin-top: 1rem; display: flex; gap: .5rem;">
                     <x-filament::button icon="heroicon-o-check" wire:click="confirm" data-preview-confirm>
                         {{ __('processes.ui.actions.confirm', ['count' => $preview['visible'] - count($deselected) + $preview['hidden']]) }}

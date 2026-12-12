@@ -6,6 +6,7 @@ namespace App\Processes;
 
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
+use App\Filament\Resources\Rules\RuleResource;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
 use App\Models\User;
@@ -115,6 +116,49 @@ final class ProcessNotices
                         ->url(ProcessInstanceResource::getUrl('view', ['record' => $instance], panel: 'admin')),
                 ]));
         }
+    }
+
+    /**
+     * Freigabe ungültig (Nr. 49, B-225 Nr. 83): an alle, die die Läufe der App verwalten, mit dem Grund, der Zahl
+     * festgehaltener Instanzen und dem Link auf die Seite des Laufs bzw. der Regel (als Pfad, Nr. 64).
+     */
+    public static function invalidated(ProcessDefinition $definition, string $problem, int $held): void
+    {
+        $url = $definition->isRule()
+            ? RuleResource::getUrl('edit', ['record' => $definition], panel: 'admin')
+            : ProcessDefinitionResource::getUrl('view', ['record' => $definition], panel: 'admin');
+
+        foreach (self::managers($definition) as $user) {
+            self::send($user, static fn (): Notification => Notification::make()
+                ->title(__($definition->isRule() ? 'rules.notifications.invalidated' : 'processes.notifications.invalidated', ['name' => $definition->displayName()]))
+                ->body(__('processes.approval.'.$problem)
+                    .($held > 0 ? ' '.trans_choice('processes.notifications.invalidated_held', $held, ['count' => $held]) : '')
+                    .' '.__('processes.notifications.invalidated_approve'))
+                ->warning()
+                ->actions([
+                    Action::make('open')->label(__('processes.notifications.open'))->url($url),
+                ]));
+        }
+    }
+
+    /** Festgehaltene Instanz abgebrochen, weil eine andere Version freigegeben wurde: Die startende Person erfährt es. */
+    public static function approvalReplaced(ProcessInstance $instance): void
+    {
+        $definition = $instance->process_definition;
+        $user = $instance->user ?? ($definition?->isPersonal() ? $definition->owner : null);
+
+        if ($definition === null || $user === null || ! $user->is_active) {
+            return;
+        }
+
+        self::send($user, static fn (): Notification => Notification::make()
+            ->title(__('processes.notifications.approval_replaced', ['name' => $definition->displayName()]))
+            ->body(__('processes.messages.approval_replaced'))
+            ->warning()
+            ->actions([
+                Action::make('open')->label(__('processes.notifications.open'))
+                    ->url(ProcessInstanceResource::getUrl('view', ['record' => $instance], panel: 'admin')),
+            ]));
     }
 
     /** Antrag „für alle“ gestellt (Nr. 66): an alle, die die Läufe der App verwalten, ausser der Eigentümerin selbst. */

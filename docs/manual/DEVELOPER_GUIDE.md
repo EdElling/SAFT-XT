@@ -1443,8 +1443,18 @@ per language), `effect`, `limits` (`max_records`, `max_notifications`,
   access for `ProcessScope(asPerson: true)`, as the runner sets it for proposals and personal runs, otherwise without),
   and `readTables()` names the tables read, from which `ProcessValidator` derives reading for the effect.
 - **`ProcessApproval`**: `approve($version, $person)` requires *Processes: manage* and every permission of the effect
-  (`missingRights()`); `problem($version)` re-checks at **every start** (person active, permissions, effect, data
-  model), `invalidate()` switches the run off and notifies the managers.
+  (`missingRights()`); `problem($version)` re-checks (person active, permissions, effect, data model), `invalidate()`
+  switches the definition off only on the change from active to inactive (reason in `approval_problem`), holds its
+  open instances (`ApprovalHold`, `approval_hold`), writes an `invalidated` row to `rule_runs` for rules and notifies
+  the managers with a link (B-225, ARCHITECTURE no. 83).
+- **Immediate approval check (B-225):** `ApprovalTriggers` listens to removed permissions and roles (spatie events,
+  `permission.events_enabled`), deleted roles and permissions, deactivated or deleted accounts, deactivated apps and
+  changes to tables and fields, and reports persons or apps to `ApprovalWatch` (scoped). The collector checks after the
+  response (`defer()`) once per definition; in tests call `flush()` yourself. Code changes permissions and roles only
+  with spatie's methods (`revokePermissionTo()`, `removeRole()` …), not via `roles()`/`permissions()` with
+  `attach`/`detach`/`sync` (**architecture test 12**); whoever has to save past spatie (Filament forms) reports
+  `ApprovalWatch::role()` or `user()` afterwards. The `ProcessRunner` checks before every piece,
+  `ProcessService::confirm()`/`resume()` refuse a held instance with `processes.approval_hold`.
 - **`ProcessService`**: `start($definition, $input, $person)` (permission, active, approval, one open instance per run,
   parameters via `params()`), `confirm($instance, $deselected, $person)`, `resume()`, `cancel()`; each action starts or
   drives the job `ProcessWork`. Only hits the person can see may be deselected.

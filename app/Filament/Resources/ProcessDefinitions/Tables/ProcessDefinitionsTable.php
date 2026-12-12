@@ -41,7 +41,7 @@ class ProcessDefinitionsTable
                         : (string) $record->key)
                     ->searchable(['key'])
                     ->wrap(),
-                IconColumn::make('is_active')->label(__('processes.ui.fields.is_active'))->boolean(),
+                self::activeColumn(),
                 TextColumn::make('current_version')
                     ->label(__('processes.ui.fields.approved_version'))
                     ->placeholder('–'),
@@ -53,7 +53,7 @@ class ProcessDefinitionsTable
                     ->label(__('processes.ui.fields.last_instance'))
                     ->badge()
                     // Eine abgelaufene, noch nicht abgebrochene Instanz sperrt nicht mehr (B-223): „Verfallen“ statt „Wartet“.
-                    ->state(static fn (ProcessDefinition $record): ?string => self::lastInstance($record)?->displayStatus())
+                    ->state(static fn (ProcessDefinition $record): ?string => self::lastInstance($record)?->displayStatus(true))
                     ->formatStateUsing(static fn (string $state): string => __('processes.status.'.$state))
                     ->color(static fn (string $state): string => self::color($state))
                     ->description(static function (ProcessDefinition $record): string {
@@ -96,6 +96,25 @@ class ProcessDefinitionsTable
             ]));
     }
 
+    /**
+     * Spalte „Aktiv“ für Läufe und Regeln: Ist die Freigabe ungültig (B-225), ein Warnzeichen mit dem Grund im Tooltip
+     * statt des einfachen Kreuzes.
+     */
+    public static function activeColumn(): IconColumn
+    {
+        return IconColumn::make('is_active')
+            ->label(__('processes.ui.fields.is_active'))
+            ->icon(static fn (ProcessDefinition $record): string => match (true) {
+                $record->is_active => 'heroicon-o-check-circle',
+                $record->approvalInvalid() => 'heroicon-o-exclamation-triangle',
+                default => 'heroicon-o-x-circle',
+            })
+            ->color(static fn (ProcessDefinition $record): string => $record->is_active ? 'success' : 'danger')
+            ->tooltip(static fn (ProcessDefinition $record): ?string => $record->approvalInvalid()
+                ? __('processes.ui.approval_invalid.badge').': '.__('processes.approval.'.$record->approval_problem)
+                : null);
+    }
+
     /** Farbe eines Zustands der Instanz (Liste, Instanzseite). */
     public static function color(string $status): string
     {
@@ -104,6 +123,8 @@ class ProcessDefinitionsTable
             ProcessInstance::FAILED => 'danger',
             ProcessInstance::RUNNING => 'info',
             ProcessInstance::WAITING, ProcessInstance::PAUSED => 'warning',
+            // Festgehalten, bis neu freigegeben ist (B-225).
+            ProcessInstance::HELD, ProcessInstance::HELD_WAITING => 'danger',
             // Vorschlag des Assistenten (B-051 P6a.1a): wartet auf die Freigabe, in der Akzentfarbe.
             ProcessInstance::PROPOSED => 'primary',
             default => 'gray',

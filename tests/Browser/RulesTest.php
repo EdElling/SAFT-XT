@@ -40,6 +40,7 @@ use Tests\DuskTestCase;
  * P2.3 (Nr. 80): Formular „Wenn … und … dann“ mit Vorlage, letzte Ausführungen, Import-Schalter, Pflichtfeld durch Regel.
  * B-258 (Nr. 81): Assistent auf der Seite einer Regel, „Wenn … dann“ und JSON eingeklappt.
  * P2.4 (Nr. 82): Knopf einer Regel als Sammelaktion, persönliche Regel „Nachricht an mich“, Verwaltung schaltet ab.
+ * B-225 (Nr. 83): Konto der freigebenden Person deaktiviert, Regel sofort abgeschaltet, Hinweis und Protokoll.
  */
 class RulesTest extends DuskTestCase
 {
@@ -211,6 +212,45 @@ class RulesTest extends DuskTestCase
         });
 
         $this->assertSame(now()->toDateString(), substr((string) DynamicRecord::forTable($this->table())->newQuery()->withoutRowAccess()->sole()->getAttribute('erfasst_am'), 0, 10));
+    }
+
+    /** REG-06: Konto der Person, die freigegeben hat, in der Benutzerverwaltung deaktiviert; die Regel ist sofort aus. */
+    public function test_deactivating_the_approver_switches_the_rule_off_at_once(): void
+    {
+        $role = Role::query()->create(['name' => 'Kasse', 'guard_name' => 'web', 'app_id' => $this->table()->app_id]);
+        $role->givePermissionTo([ProcessPermissions::MANAGE, DataPermissions::name('spesen', 'view'), DataPermissions::name('spesen', 'update')]);
+        $approver = $this->activeUser('paula@example.com')->assignRole($role);
+        $definition = $this->receiptRule(approve: false);
+        app(ProcessApproval::class)->approve($definition->latestVersion(), $approver);
+        $this->assertTrue($definition->refresh()->is_active);
+
+        $this->browse(function (Browser $browser) use ($approver, $definition): void {
+            $this->login($browser, self::ADMIN)
+                ->visit("/admin/users/{$approver->id}/edit")
+                ->waitFor('[id="form.is_active"]', 15)
+                ->click('[id="form.is_active"]')
+                ->press('Speichern')
+                ->waitForText('Gespeichert', 15)
+                // Die Prüfung läuft nach der Antwort (defer).
+                ->waitUsing(15, 300, static fn (): bool => ! $definition->refresh()->is_active);
+
+            $browser->visit('/admin/rules/'.$definition->uuid.'/edit')
+                ->waitForText('Freigabe ungültig', 15)
+                ->assertSee('Die Person, die freigegeben hat, gibt es nicht mehr oder ihr Konto ist deaktiviert.')
+                ->assertSee('Die Regel ist darum inaktiv und läuft beim Speichern nicht.')
+                ->assertSee('Version 1 neu freigeben')
+                // Die Liste unter dem Formular lädt erst, wenn sie im Bild ist.
+                ->script('window.scrollTo(0, document.body.scrollHeight);');
+            $browser->waitForText('Abgeschaltet', 15);
+
+            $browser->visit('/admin/data/spesen')->waitForText('Neuer Datensatz', 15);
+            $this->newExpense($browser, 'Hotel', '1200')->waitForText('Hotel', 15);
+        });
+
+        $this->assertSame('approver_inactive', $definition->refresh()->approval_problem);
+        $this->assertSame(1, RuleRun::query()->where('outcome', RuleRun::INVALIDATED)->count());
+        $this->assertContains(__('rules.notifications.invalidated', ['name' => 'Beleg ab 1000']), $this->titles($this->admin));
+        $this->assertSame(1, DynamicRecord::forTable($this->table())->newQuery()->withoutRowAccess()->count(), 'Ohne die Regel gespeichert.');
     }
 
     /** REG-07 */

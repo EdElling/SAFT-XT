@@ -12,20 +12,19 @@ use App\DynamicData\DataAccess;
 use App\Exceptions\BusinessRuleException;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessVersion;
+use App\Models\RuleRun;
 use App\Models\User;
-use App\Support\AppLocale;
-use App\Support\Bell;
-use Filament\Notifications\Notification;
 use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Freigabe einer Version mit deklarierter Wirkung (ARCHITECTURE Nr. 49, PROCESSES.md §5.4, Frage 17): Wer freigibt,
  * verwaltet die Läufe der App und hat jedes Recht der Deklaration selbst (Lesen, Anlegen, Ändern, Löschen je Tabelle;
  * für document.generate *Dokumente: erzeugen* und Leserecht auf jeder Tabelle, die eine Vorlage erreichen kann).
- * Die Freigabe wird bei **jedem Start** geprüft; ist sie ungültig (Person fehlt, inaktiv, Recht verloren, Definition
- * nicht mehr gültig), wird die Definition inaktiv und wer die Läufe der App verwaltet, bekommt eine Mitteilung. Die
- * sofortige Prüfung bei Änderungen an Rollen und Konten kommt mit P2.
+ * Die Freigabe wird gleich nach einer Änderung an Rollen, Rechten, Konten, Apps oder am Datenmodell geprüft
+ * (ApprovalWatch, B-225 Nr. 83), dazu bei jedem Start, beim Ausführen einer Regel und vor jedem Stück einer Instanz. Ist
+ * sie ungültig (Person fehlt, inaktiv, Recht verloren, Definition nicht mehr gültig), wird die Definition inaktiv, ihre
+ * offenen Instanzen werden festgehalten (ApprovalHold), und wer die Läufe der App verwaltet, bekommt eine Mitteilung.
  */
 final class ProcessApproval
 {
@@ -38,7 +37,11 @@ final class ProcessApproval
         'record.restore' => 'delete',
     ];
 
-    public function __construct(private readonly ProcessValidator $validator, private readonly CustomTableLookup $lookup) {}
+    public function __construct(
+        private readonly ProcessValidator $validator,
+        private readonly CustomTableLookup $lookup,
+        private readonly ApprovalHold $hold,
+    ) {}
 
     /**
      * @throws AuthorizationException ohne *Prozesse: verwalten*
@@ -69,7 +72,9 @@ final class ProcessApproval
         $version->update(['validation' => $validation->toArray(), 'effect' => $effect->toArray(), 'approved_by' => $approver->id, 'approved_at' => now()]);
         // Regel (B-142 P2.1): Grundtabelle der freigegebenen Version, damit der Writer ihre Regeln je Tabelle findet.
         $table = $definition->isRule() ? $this->lookup->byName((string) ($version->document()['trigger']['table'] ?? '')) : null;
-        $definition->update(['current_version' => $version->version, 'is_active' => true, ...($definition->isRule() ? ['custom_table_id' => $table?->id] : [])]);
+        $definition->update(['current_version' => $version->version, 'is_active' => true, 'approval_problem' => null, ...($definition->isRule() ? ['custom_table_id' => $table?->id] : [])]);
+        // Festgehaltene Instanzen (B-225): dieselbe Version wieder frei, eine andere abgebrochen.
+        $this->hold->release($definition, $version);
     }
 
     /** Grund, warum die Freigabe der Version nicht (mehr) gilt, als Code; null = gültig. */
@@ -99,28 +104,64 @@ final class ProcessApproval
         return $this->validator->validate($version->document(), $definition->app_id)->ok() ? null : 'invalid_definition';
     }
 
-    /** Definition inaktiv setzen und wer die Läufe der App verwaltet, benachrichtigen. */
-    public function invalidate(ProcessDefinition $definition, string $problem): void
+    /**
+     * Definition inaktiv setzen, den Grund vermerken, offene Instanzen festhalten (B-225, Nr. 83), ins Protokoll schreiben
+     * und wer die Läufe der App verwaltet, benachrichtigen. Nur beim Wechsel von aktiv auf inaktiv: Eine spätere Prüfung
+     * (Start, RuleEngine, ProcessRunner, ApprovalWatch) meldet dieselbe ungültige Freigabe nicht noch einmal.
+     *
+     * @return bool ob die Definition eben abgeschaltet wurde
+     */
+    public function invalidate(ProcessDefinition $definition, string $problem): bool
     {
-        $definition->update(['is_active' => false]);
+        $changed = DB::transaction(static function () use ($definition, $problem): bool {
+            $locked = ProcessDefinition::query()->whereKey($definition->id)->lockForUpdate()->first();
 
-        foreach (User::query()->where('is_active', true)->get() as $user) {
-            if (! ProcessPermissions::canManage($user, $definition->app_id)) {
-                continue;
+            if ($locked === null || ! $locked->is_active) {
+                return false;
             }
 
-            $previous = App::getLocale();
+            $locked->update(['is_active' => false, 'approval_problem' => $problem]);
 
-            try {
-                App::setLocale(AppLocale::forUser($user));
-                Bell::send($user, Notification::make()
-                    ->title(__($definition->isRule() ? 'rules.notifications.invalidated' : 'processes.notifications.invalidated', ['name' => $definition->displayName()]))
-                    ->body(__('processes.approval.'.$problem))
-                    ->warning());
-            } finally {
-                App::setLocale($previous);
-            }
+            return true;
+        });
+
+        $definition->refresh();
+
+        if (! $changed) {
+            return false;
         }
+
+        $held = $definition->isRule() ? 0 : $this->hold->holdOpen($definition, $problem);
+
+        if ($definition->isRule()) {
+            $this->logRule($definition, $problem);
+        }
+
+        ProcessNotices::invalidated($definition, $problem, $held);
+
+        return true;
+    }
+
+    /** Zeile im Regelprotokoll (`rule_runs`), sichtbar unter „Letzte Ausführungen“. */
+    private function logRule(ProcessDefinition $definition, string $problem): void
+    {
+        $user = auth()->user();
+
+        RuleRun::query()->insert([
+            'app_id' => $definition->app_id,
+            'process_definition_id' => $definition->id,
+            'version' => (int) $definition->current_version,
+            'table' => (string) ($definition->customTable->name ?? ''),
+            'record_key' => null,
+            'trigger' => RuleRun::APPROVAL,
+            'outcome' => RuleRun::INVALIDATED,
+            'message' => 'processes.approval.'.$problem,
+            'chain_id' => null,
+            'depth' => 0,
+            'duration_ms' => 0,
+            'user_id' => $user instanceof User ? $user->id : null,
+            'created_at' => now(),
+        ]);
     }
 
     /**

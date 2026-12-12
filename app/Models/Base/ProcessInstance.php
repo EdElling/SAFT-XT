@@ -36,6 +36,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $user_id
  * @property string $origin
  * @property string $status
+ * @property string|null $approval_hold
  * @property array|null $position
  * @property array|null $params
  * @property array|null $variables
@@ -110,6 +111,7 @@ class ProcessInstance extends Model
         'user_id',
         'origin',
         'status',
+        'approval_hold',
         'position',
         'params',
         'variables',

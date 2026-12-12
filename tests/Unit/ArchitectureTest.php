@@ -53,6 +53,11 @@ use PHPUnit\Framework\TestCase;
  *     Adresse als Pfad. Ein direktes notifyNow()/toDatabase()/sendToDatabase() speicherte die Adresse aus APP_URL,
  *     die in Hintergrundarbeit falsch sein oder später nicht mehr stimmen kann (B-221). Plugins nutzen Saft::notify().
  *
+ * 12. Rechte und Rollen ändern nur die Methoden von spatie (givePermissionTo, revokePermissionTo, syncPermissions,
+ *     assignRole, removeRole, syncRoles), nie die Relationen roles()/permissions() direkt (B-225, Nr. 83): Nur so
+ *     melden sich entzogene Rechte und Rollen, und die Freigaben von Läufen und Regeln werden sofort geprüft. Die
+ *     Ausnahmen speichern im Rollenformular; EditRole meldet die Rolle danach selbst (ApprovalWatch).
+ *
  * Eine neue Ausnahme braucht einen Grund in der Liste unten; der Zähler je Datei verhindert, dass
  * eine erlaubte Datei unbemerkt weitere Stellen bekommt.
  */
@@ -119,6 +124,15 @@ class ArchitectureTest extends TestCase
         'app/ExternalData/Snapshots/SnapshotService.php' => [11, 'Datenstände ds_* angebundener Tabellen, keine Designer-Tabellen'],
         'app/Models/DynamicRecord.php' => [2, 'Model selbst: leitet an den RecordWriter'],
         'app/Services/DynamicSchemaService.php' => [5, 'Strukturänderungen (Werte beim Typwechsel umsetzen) im Lock des DynamicSchemaService'],
+    ];
+
+    /** Pivot-Schreiben an spatie vorbei (Regel 12). */
+    private const string PIVOT_PATTERN = '/(?:roles|permissions)\(\)\s*->\s*(?:attach|detach|sync|syncWithoutDetaching|toggle|updateExistingPivot)\(/';
+
+    /** @var array<string, array{0: int, 1: string}> */
+    private const array PIVOT_EXCEPTIONS = [
+        'app/Filament/Forms/Components/DataPermissionMatrix.php' => [2, 'Datenrechte im Rollenformular; EditRole meldet die Rolle nach dem Speichern (ApprovalWatch)'],
+        'app/Filament/Resources/Roles/Schemas/RoleForm.php' => [1, 'Rechte anderer Apps im Rollenformular entfernen; EditRole meldet die Rolle nach dem Speichern'],
     ];
 
     /** Bezeichnung in einer festen Sprache als Suchpfad, z. B. 'label->de'. */
@@ -221,6 +235,12 @@ class ArchitectureTest extends TestCase
         $this->assertRule($pattern, self::APP_PERMISSION_HOMES, self::APP_PERMISSION_EXCEPTIONS,
             'App-Recht mit can() allein geprüft (Nr. 60): AppPermissions::can()/anywhere()/scope() bzw. die Policy mit Datensatz nutzen');
         $this->assertSame([], $this->bladeHits($pattern), 'App-Recht mit @can in einer Ansicht (Nr. 60): Policy mit Datensatz nutzen');
+    }
+
+    public function test_roles_and_permissions_change_only_through_spatie(): void
+    {
+        $this->assertRule(self::PIVOT_PATTERN, [], self::PIVOT_EXCEPTIONS,
+            'Rechte bzw. Rollen an spatie vorbei geschrieben (Nr. 83): revokePermissionTo()/removeRole() usw. nutzen, sonst prüft niemand die Freigaben');
     }
 
     public function test_views_confirm_in_the_saft_dialog(): void

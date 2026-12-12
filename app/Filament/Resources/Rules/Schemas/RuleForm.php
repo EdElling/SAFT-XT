@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Rules\Schemas;
 
+use App\Filament\Resources\ProcessDefinitions\Schemas\ApprovalProblemSection;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Filament\Resources\Rules\Concerns\SyncsRuleDocument;
 use App\Filament\Support\AppSelect;
@@ -43,6 +44,7 @@ class RuleForm
             View::make('filament.assistant.dock')
                 ->visible(static fn (mixed $livewire): bool => is_object($livewire) && method_exists($livewire, 'assistantView') && ! self::personal($livewire))
                 ->viewData(static fn (mixed $livewire): array => ['assistant' => $livewire->assistantView()]),
+            ApprovalProblemSection::make(),
             Section::make(__('rules.ui.model'))->columns(2)->schema([
                 // Persönliche Regel (B-142 P2.4): Apps mit *Eigene Automatisierungen*. Nur eine Auswahl einbauen: eine
                 // ausgeblendete zweite auf `app_id` überschriebe die Vorbelegung.

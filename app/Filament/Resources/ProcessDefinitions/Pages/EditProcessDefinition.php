@@ -53,7 +53,7 @@ class EditProcessDefinition extends EditRecord
 
     protected function getHeaderActions(): array
     {
-        return [$this->assistantToggleAction(), ApproveVersionAction::make(), StartProcessAction::make(), ScheduleProcessAction::make(), ...ProcessRequestActions::all(), CopyProcessAction::make(), DeleteAction::make()];
+        return [$this->assistantToggleAction(), ApproveVersionAction::again(), ApproveVersionAction::make(), StartProcessAction::make(), ScheduleProcessAction::make(), ...ProcessRequestActions::all(), CopyProcessAction::make(), DeleteAction::make()];
     }
 
     /** @param  array<string, mixed>  $data */

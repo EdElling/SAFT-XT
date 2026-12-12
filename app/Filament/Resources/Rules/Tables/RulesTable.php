@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Rules\Tables;
 
 use App\Filament\Resources\ProcessDefinitions\Actions\DeactivateProcessAction;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
+use App\Filament\Resources\ProcessDefinitions\Tables\ProcessDefinitionsTable;
 use App\Filament\Resources\Rules\RuleResource;
 use App\Filament\Resources\Rules\Schemas\RuleForm;
 use App\Filament\Support\AppFilter;
@@ -15,7 +16,6 @@ use App\Processes\Rules\PersonalRules;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -48,7 +48,7 @@ class RulesTable
                     ->state(static fn (ProcessDefinition $record): ?string => $record->customTable->label ?? self::draftTable($record))
                     ->placeholder('–'),
                 TextColumn::make('sort_order')->label(__('rules.ui.fields.sort_order'))->sortable()->toggleable(),
-                IconColumn::make('is_active')->label(__('processes.ui.fields.is_active'))->boolean(),
+                ProcessDefinitionsTable::activeColumn(),
                 TextColumn::make('current_version')
                     ->label(__('processes.ui.fields.approved_version'))
                     ->placeholder('–'),

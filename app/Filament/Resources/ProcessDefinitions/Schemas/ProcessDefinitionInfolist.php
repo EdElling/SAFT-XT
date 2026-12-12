@@ -26,6 +26,7 @@ class ProcessDefinitionInfolist
     public static function configure(Schema $schema): Schema
     {
         return $schema->columns(1)->components([
+            ApprovalProblemSection::make(),
             Section::make(__('processes.ui.sections.definition'))->columns(2)->schema([
                 TextEntry::make('name')->label(__('processes.ui.fields.name'))
                     ->state(static fn (ProcessDefinition $record): string => $record->displayName()),

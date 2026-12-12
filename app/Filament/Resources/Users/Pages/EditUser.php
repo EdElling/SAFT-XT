@@ -11,6 +11,7 @@ use App\Filament\Concerns\DetectsConcurrentEdits;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
+use App\Processes\ApprovalWatch;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ForceDeleteAction;
@@ -45,6 +46,17 @@ class EditUser extends EditRecord
         AssignableRoles::authorizeSelection($editor, $record->roles()->pluck('roles.id')->all(), (array) ($this->data['roles'] ?? []));
 
         return parent::handleRecordUpdate($record, $data);
+    }
+
+    /**
+     * Filament speichert die Rollen per sync() an spatie vorbei, ohne RoleDetachedEvent: Freigaben der Person prüfen
+     * lassen (B-225); ohne entzogene Rolle findet die Prüfung nichts.
+     */
+    protected function afterRelationsAudited(): void
+    {
+        if (($record = $this->getRecord()) instanceof User) {
+            app(ApprovalWatch::class)->user($record);
+        }
     }
 
     protected function getHeaderActions(): array

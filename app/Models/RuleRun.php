@@ -27,6 +27,15 @@ class RuleRun extends BaseRuleRun
     /** Die Regel liess sich nicht ausführen (z. B. ein Wert passt nicht); die Änderung wurde zurückgerollt. */
     public const string ERROR = 'error';
 
+    /**
+     * Die Freigabe gilt nicht mehr, die Regel wurde abgeschaltet (B-225, Nr. 83); Meldung ist der Grund
+     * (processes.approval.…), Auslöser APPROVAL, ohne Datensatz.
+     */
+    public const string INVALIDATED = 'invalidated';
+
+    /** Auslöser einer Zeile ohne Speichern: die Prüfung der Freigabe (B-225). */
+    public const string APPROVAL = 'approval';
+
     /** Ergebnisse in der Reihenfolge der Anzeige. */
-    public const array OUTCOMES = [self::EXECUTED, self::SKIPPED, self::REJECTED, self::ERROR];
+    public const array OUTCOMES = [self::EXECUTED, self::SKIPPED, self::REJECTED, self::ERROR, self::INVALIDATED];
 }

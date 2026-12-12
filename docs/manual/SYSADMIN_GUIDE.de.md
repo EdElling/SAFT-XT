@@ -134,6 +134,11 @@ Hinweise:
   auf den Knopf einer Regel läuft im Request, in einer Transaktion, und ist durch `APP_DATA_BULK_MAX` begrenzt.
   Persönliche Regeln melden nach dem Commit in die Glocke, ohne Arbeit und ohne Cron; höchstens 20 je Person und App
   (`config/commands.php`, `personal_rules_max`, ohne `.env`-Variable).
+- **Sofortige Prüfung der Freigabe (ab 0.18):** Migration 148 ergänzt `process_definitions` um `approval_problem` und
+  `process_instances` um `approval_hold`. Keine neuen `.env`-Variablen. Nach Änderungen an Rollen, Rechten, Konten,
+  Apps und Datenmodell prüft SAFT die Freigaben von Läufen und Regeln nach der Antwort im selben PHP-Prozess, ohne
+  Arbeit und ohne Cron. `config/permission.php` schaltet dafür die Ereignisse von spatie/laravel-permission ein
+  (`events_enabled`); nicht ausschalten, sonst prüft SAFT Freigaben erst beim nächsten Start bzw. Stück.
 - **Dokumente (PDF):** SAFT erzeugt PDFs mit der Bibliothek tc-lib-pdf (reines PHP, ohne externe Programme). Für
   Logos als PNG oder GIF braucht PHP die Erweiterung `gd`. Briefpapier, Logos und Hausschriften liegen unter
   `storage/app/private/documents` und sind im ZIP von `db:backup` enthalten. Umgewandelte Schriften und verkleinerte Logos legt SAFT unter `storage/framework/cache/pdf-fonts` bzw.

@@ -530,6 +530,14 @@ sono congelati all’avvio: un record modificato in seguito entra solo al prossi
 modificato tra anteprima ed elaborazione, questa non lo elabora e il protocollo indica «Il record è stato modificato
 dopo l’anteprima.»
 
+### La mia elaborazione mostra «Sospeso: approvazione non valida».
+
+L’approvazione dell’elaborazione non è più valida: alla persona che l’ha approvata manca un diritto, il suo account è
+disattivato, oppure l’elaborazione non corrisponde più al modello di dati. SAFT ha quindi disattivato l’elaborazione e
+sospeso l’istanza aperta; potete interromperla in qualsiasi momento. Chi gestisce l’app è stato informato. Quando
+l’approva di nuovo, riprendete l’istanza o confermate l’anteprima. Vedi [Manuale di amministrazione, Versioni e
+approvazione](ADMIN_GUIDE.it.md#versioni-e-approvazione).
+
 ### Come annullo gli effetti di un’elaborazione?
 
 Sulla pagina dell’elaborazione terminata, **«Revoca elaborazione»** annulla ciò che ha scritto: i record creati vanno nel

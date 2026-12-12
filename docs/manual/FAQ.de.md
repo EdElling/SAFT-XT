@@ -532,6 +532,14 @@ Ein Datensatz, der danach geändert wird, kommt erst beim nächsten Start dazu; 
 Verarbeitung geändert, verarbeitet der Lauf ihn nicht und nennt im Protokoll „Der Datensatz wurde seit der Vorschau
 geändert.“
 
+### Mein Lauf steht auf „Angehalten: Freigabe ungültig“.
+
+Die Freigabe des Laufs gilt nicht mehr: Der Person, die ihn freigegeben hat, fehlt ein Recht, ihr Konto ist
+deaktiviert, oder der Lauf passt nicht mehr zum Datenmodell. SAFT hat den Lauf darum abgeschaltet und die offene
+Instanz angehalten; abbrechen können Sie sie jederzeit. Die Verwaltung der App hat eine Mitteilung bekommen. Gibt sie
+den Lauf neu frei, setzen Sie die Instanz fort bzw. bestätigen die Vorschau. Siehe [Administratorhandbuch, Versionen
+und Freigabe](ADMIN_GUIDE.de.md#versionen-und-freigabe).
+
 ### Wie mache ich einen Lauf rückgängig?
 
 Auf der Seite des beendeten Laufs nimmt **„Zurücknehmen“** zurück, was er geschrieben hat: Angelegte Datensätze gehen in

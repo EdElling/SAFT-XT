@@ -45,6 +45,7 @@ class ProcessDefinitionForm
             View::make('filament.assistant.dock')
                 ->visible(static fn (mixed $livewire): bool => is_object($livewire) && method_exists($livewire, 'assistantView'))
                 ->viewData(static fn (mixed $livewire): array => ['assistant' => $livewire->assistantView()]),
+            ApprovalProblemSection::make(),
             Section::make(__('processes.ui.sections.definition'))->columns(2)->schema([
                 AppSelect::make(permission: ProcessPermissions::MANAGE)
                     // Persönlicher Lauf: die Apps mit *Eigene Automatisierungen* (Nr. 51).

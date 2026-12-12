@@ -2723,10 +2723,21 @@ la personne qui le lance – une relance peut fixer le niveau de rappel même si
 factures autrement. L’aperçu ne montre toutefois à la personne qui lance que ce qu’elle peut voir ; les autres
 résultats apparaissent comme un nombre.
 
-L’approbation est vérifiée **à chaque lancement**. Si la personne qui a approuvé est désactivée ou a perdu entre-temps
-des droits de l’effet, ou si la définition ne correspond plus au modèle de données (p. ex. un champ supprimé), le
-traitement ne démarre pas, devient inactif, et les gestionnaires reçoivent la notification « Le traitement … n’est plus
-approuvé ». Vérifiez-le et approuvez-le à nouveau.
+SAFT vérifie l’approbation **juste après chaque modification** qui peut la rendre invalide : un droit ou un rôle
+retiré, un rôle supprimé, un compte désactivé ou supprimé, l’app désactivée, une table ou un champ désactivé, renommé,
+changé de type ou supprimé. En outre, SAFT vérifie à chaque lancement et avant chaque étape d’une instance en cours.
+Si l’approbation est invalide, le traitement devient inactif et les gestionnaires reçoivent la notification « Le
+traitement … n’est plus approuvé » avec le motif et un lien vers le traitement. La liste des traitements affiche un
+signe d’avertissement dans la colonne **« Actif »** (motif dans l’infobulle), la page du traitement la section
+**« Approbation invalide »** en haut.
+
+Les **instances ouvertes** sont suspendues jusqu’à une nouvelle approbation : une instance en cours affiche
+**« Suspendu : approbation invalide »**, une instance en attente **« En attente (approbation invalide) »** ; confirmer
+et reprendre ne sont pas possibles, annuler l’est toujours. Le journal de l’instance mentionne la suspension. Vérifiez
+les droits ou le modèle de données et approuvez à nouveau la version avec **« Approuver à nouveau la version N »** ; un brouillon plus récent reste un brouillon. Si vous approuvez la **même** version, reprenez
+ensuite l’instance à la main ou confirmez l’aperçu ; si vous approuvez une **autre** version, SAFT annule les instances
+suspendues et en informe la personne qui les a lancées. Le délai d’attente de l’instance continue de courir. Les
+traitements personnels n’ont pas d’approbation et ne sont pas concernés.
 
 ### Droits et instances
 
@@ -3030,10 +3041,13 @@ L’enregistrement crée une nouvelle **version** si le JSON a changé. Seule la
 approuver qui a *Processus: gérer* dans l’app et possède soi-même les droits de l’effet. « Actif » désactive une règle
 sans la supprimer.
 
-SAFT vérifie lors de l’exécution si l’approbation est toujours valable. Si la personne qui a approuvé est désactivée,
-s’il lui manque des droits de l’effet ou si la règle ne correspond plus au modèle de données, la règle devient inactive
-et les gestionnaires reçoivent le message « La règle … n’est plus approuvée et a été désactivée » ; l’enregistrement se
-poursuit sans elle.
+SAFT vérifie si l’approbation est toujours valable juste après des modifications des rôles, des droits, des comptes,
+de l’app et du modèle de données, et en outre lors de l’exécution. Si la personne qui a approuvé est désactivée, s’il
+lui manque des droits de l’effet ou si la règle ne correspond plus au modèle de données, la règle devient inactive et
+les gestionnaires reçoivent le message « La règle … n’est plus approuvée et a été désactivée » avec un lien ;
+l’enregistrement se poursuit sans elle. **« Dernières exécutions »** affiche une ligne **« Désactivée »** avec le
+motif, le haut de la page la section **« Approbation invalide »**. La règle ne reprend effet qu’après une nouvelle
+approbation (**« Approuver à nouveau la version N »**).
 
 Plusieurs règles d’une table s’exécutent selon l’**ordre** (le plus petit nombre d’abord, à égalité selon la clé). Les
 règles suivantes voient une valeur renseignée par une règle. Les règles s’exécutent après les valeurs par défaut,

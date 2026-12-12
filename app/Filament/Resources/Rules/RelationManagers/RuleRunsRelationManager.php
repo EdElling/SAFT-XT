@@ -59,7 +59,7 @@ class RuleRunsRelationManager extends RelationManager
                     ->color(static fn (string $state): string => match ($state) {
                         RuleRun::EXECUTED => 'success',
                         RuleRun::REJECTED => 'warning',
-                        RuleRun::ERROR => 'danger',
+                        RuleRun::ERROR, RuleRun::INVALIDATED => 'danger',
                         default => 'gray',
                     }),
                 TextColumn::make('trigger')->label(__('rules.ui.runs.trigger'))
@@ -119,7 +119,8 @@ class RuleRunsRelationManager extends RelationManager
 
         $key = 'rules.ui.runs.codes.'.str_replace('.', '_', $code);
 
-        return Lang::has($key) ? __($key) : $code;
+        // Grund einer ungültigen Freigabe (B-225): der Code ist der Schlüssel des Texts (processes.approval.…).
+        return Lang::has($key) ? __($key) : (str_starts_with($code, 'processes.approval.') && Lang::has($code) ? __($code) : $code);
     }
 
     /** Persönliche Regeln protokollieren nur Fehler und haben keinen Schalter (B-142 P2.4); sonst sagen, wo er steht. */

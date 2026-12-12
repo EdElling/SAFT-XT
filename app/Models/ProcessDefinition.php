@@ -245,6 +245,12 @@ class ProcessDefinition extends BaseProcessDefinition
         return $value;
     }
 
+    /** Inaktiv, weil die Freigabe nicht mehr gilt (B-225, Nr. 83); der Grund steht in `approval_problem`. */
+    public function approvalInvalid(): bool
+    {
+        return ! $this->is_active && $this->approval_problem !== null;
+    }
+
     /** Läuft eine Instanz (auch wartend oder angehalten)? Eine Definition läuft höchstens einmal gleichzeitig (§8.4). */
     public function hasOpenInstance(): bool
     {

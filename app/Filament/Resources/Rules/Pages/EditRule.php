@@ -56,7 +56,7 @@ class EditRule extends EditRecord
     {
         return $this->rulePersonal()
             ? [DeleteAction::make()]
-            : [$this->assistantToggleAction(), RuleTrialAction::make(), ApproveVersionAction::make(), DeleteAction::make()];
+            : [$this->assistantToggleAction(), RuleTrialAction::make(), ApproveVersionAction::again(), ApproveVersionAction::make(), DeleteAction::make()];
     }
 
     /** @param  array<string, mixed>  $data */

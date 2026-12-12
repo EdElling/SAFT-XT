@@ -1471,8 +1471,18 @@ sortierten Schlüsseln); der Schlüssel ist nach dem Anlegen fest, weil daraus d
   Vorschläge und persönliche Läufe setzt, sonst ohne), und `readTables()` nennt die gelesenen Tabellen, aus denen
   `ProcessValidator` das Lesen für die Wirkung ableitet.
 - **`ProcessApproval`**: `approve($version, $person)` verlangt *Prozesse: verwalten* und jedes Recht der Wirkung
-  (`missingRights()`); `problem($version)` prüft bei **jedem Start** neu (Person aktiv, Rechte, Wirkung, Datenmodell),
-  `invalidate()` schaltet den Lauf aus und benachrichtigt die Verwalter.
+  (`missingRights()`); `problem($version)` prüft neu (Person aktiv, Rechte, Wirkung, Datenmodell), `invalidate()`
+  schaltet die Definition nur beim Wechsel von aktiv auf inaktiv aus (Grund in `approval_problem`), hält ihre offenen
+  Instanzen fest (`ApprovalHold`, `approval_hold`), schreibt bei Regeln eine Zeile `invalidated` in `rule_runs` und
+  benachrichtigt die Verwalter mit Link (B-225, ARCHITECTURE Nr. 83).
+- **Sofortige Prüfung der Freigabe (B-225):** `ApprovalTriggers` hört auf entzogene Rechte und Rollen
+  (spatie-Ereignisse, `permission.events_enabled`), gelöschte Rollen und Rechte, deaktivierte oder gelöschte Konten,
+  deaktivierte Apps und Änderungen an Tabellen und Feldern und meldet Personen bzw. Apps an `ApprovalWatch` (scoped).
+  Der Sammler prüft nach der Antwort (`defer()`) je Definition einmal; in Tests ruft man `flush()` selbst. Rechte und
+  Rollen ändert Code nur mit den Methoden von spatie (`revokePermissionTo()`, `removeRole()` …), nicht über
+  `roles()`/`permissions()` mit `attach`/`detach`/`sync` (**Architekturtest 12**); wer an spatie vorbei speichern muss
+  (Filament-Formulare), meldet danach `ApprovalWatch::role()` bzw. `user()`. Der `ProcessRunner` prüft vor jedem Stück,
+  `ProcessService::confirm()`/`resume()` lehnen eine festgehaltene Instanz mit `processes.approval_hold` ab.
 - **`ProcessService`**: `start($definition, $eingabe, $person)` (Recht, aktiv, Freigabe, eine offene Instanz je Lauf,
   Parameter über `params()`), `confirm($instanz, $abgewählt, $person)`, `resume()`, `cancel()`; jede Aktion startet
   bzw. treibt die Arbeit `ProcessWork`. Abwählen lassen sich nur Treffer, die die Person sieht.

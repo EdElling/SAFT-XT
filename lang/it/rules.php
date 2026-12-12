@@ -61,6 +61,7 @@ return [
             'created' => 'creato',
             'updated' => 'modificato',
             'deleted' => 'eliminato',
+            'approval' => 'approvazione verificata',
             'manual' => 'pulsante',
         ],
         'or' => 'o',
@@ -152,6 +153,7 @@ return [
             ],
         ],
         'permission' => 'Esegui regola: :name',
+        'approval_invalid' => 'La regola è quindi inattiva e non viene eseguita al salvataggio. Verificare i diritti della persona che l’ha approvata o il modello di dati e approvare di nuovo la versione.',
         'model' => 'Regola',
         'plural' => 'Regole',
         'description' => 'Le regole verificano e completano i record al salvataggio e poi creano record successivi, modificano record collegati o inviano notifiche, per ogni persona e ogni via (modulo, importazione, elaborazioni, plugin). Una regola agisce solo dopo l’approvazione.',
@@ -270,6 +272,7 @@ return [
                 'skipped' => 'Condizione falsa',
                 'rejected' => 'Rifiutata',
                 'error' => 'Errore',
+                'invalidated' => 'Disattivata',
             ],
             'codes' => [
                 'rules_rejected' => 'La regola ha rifiutato il salvataggio.',

@@ -993,6 +993,12 @@ traités et le traitement continue avec le suivant. S’il est configuré pour s
 le poursuit avec le résultat suivant. S’il a atteint une limite (p. ex. au plus tant d’enregistrements modifiés),
 annulez-le ; l’administration peut relever la limite.
 
+**Suspendu : approbation invalide :** Si l’approbation d’un traitement n’est plus valable, p. ex. parce que la
+personne qui l’a approuvé a perdu un droit, SAFT suspend son instance ouverte. Elle affiche alors *Suspendu :
+approbation invalide* ou *En attente (approbation invalide)* ; « Confirmer » et « Reprendre » manquent, « Annuler »
+fonctionne. Une fois le traitement approuvé à nouveau par l’administration, confirmez-le ou reprenez-le ; si une
+version modifiée a été approuvée, SAFT annule l’instance et vous recevez une notification.
+
 **Documents d’un traitement :** Si un traitement crée des documents, p. ex. la facturation les factures semestrielles,
 ils se trouvent selon la configuration dans l’enregistrement (pour la facturation sous « Documents » de la facture) et
 à la fin réunis dans un fichier : **« Télécharger … (N documents) »** sur la page du traitement télécharge un PDF avec

@@ -52,6 +52,8 @@ use App\Policies\ScheduledTaskPolicy;
 use App\Policies\SocialAccountPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\WorkItemPolicy;
+use App\Processes\ApprovalTriggers;
+use App\Processes\ApprovalWatch;
 use App\Processes\Rules\PersonalRuleNotifier;
 use App\Processes\Rules\RuleChain;
 use App\Processes\Rules\RuleLog;
@@ -131,6 +133,8 @@ class AppServiceProvider extends ServiceProvider
         // Persönliche Regeln (B-142 P2.4): Zähler der Meldungen je Regel und Anfrage bzw. Arbeit.
         $this->app->scoped(PersonalRuleNotifier::class);
         $this->app->scoped(RuleTrace::class);
+        // Sofortige Prüfung der Freigabe (B-225): betroffene Personen und Apps je Anfrage bzw. Arbeit, geprüft danach.
+        $this->app->scoped(ApprovalWatch::class);
         // Plugins melden sich in ihren ServiceProvidern an (die vor diesem laufen, daher singletonIf).
         $this->app->singletonIf(PluginRegistry::class);
         $this->app->singleton(PluginDependencies::class);
@@ -166,6 +170,9 @@ class AppServiceProvider extends ServiceProvider
                 Event::listen("eloquent.{$event}: {$model}", static fn () => app(PluginDependencies::class)->flush());
             }
         }
+
+        // Änderungen an Rollen, Rechten, Konten, Apps und am Datenmodell prüfen die Freigaben von Läufen und Regeln (B-225).
+        ApprovalTriggers::register();
 
         // Gespeicherte Sprach-Einstellungen gelten sofort, auch im selben Request (Tests, Einstellungsseite).
         Event::listen(SettingsSaved::class, static fn () => AppLocale::refresh());
