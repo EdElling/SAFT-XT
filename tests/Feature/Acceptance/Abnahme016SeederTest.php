@@ -19,6 +19,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Processes\PersonalProcesses;
+use App\Processes\ProcessFormat;
 use App\Processes\ProcessService;
 use App\Work\WorkService;
 use Database\Seeders\Acceptance\Abnahme016Seeder;
@@ -117,7 +118,7 @@ class Abnahme016SeederTest extends DynamicDataTestCase
         $this->assertNull(ProcessDefinition::query()->find($copy->id));
         $this->assertNull(ProcessInstance::query()->find($instance->id));
         $this->assertSame(ProcessInstance::CANCELLED, $waiting->refresh()->status, 'Die offene Instanz sperrt den Mahnlauf nicht mehr.');
-        $this->assertSame(2, ProcessDefinition::query()->where('app_id', $app->id)->whereNull('owner_id')->count());
+        $this->assertSame(2, ProcessDefinition::query()->where('app_id', $app->id)->where('kind', ProcessFormat::RUN)->whereNull('owner_id')->count());
         $this->assertSame(0, $rows('praesenzen')->where('bemerkung', Abnahme016Seeder::MARKER)->count());
         $this->assertSame(1, User::query()->where('email', Abnahme016Seeder::OFFICE_EMAIL)->count());
     }
