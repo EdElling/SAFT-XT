@@ -1006,7 +1006,8 @@ sempre **con i vostri diritti e i vostri diritti sulle righe**, anche secondo la
 ciò che potete vedere e modificare voi stessi. Per questo non richiede approvazione.
 
 - **Creare:** **«Nuova elaborazione personale»** in **Automazione › Elaborazioni** chiede app, nome, descrizione e la
-  definizione (JSON) come nel manuale di amministrazione, capitolo 17, ma senza effetto dichiarato. Ogni elaborazione
+  definizione come nel manuale di amministrazione, capitolo 17, ma senza effetto dichiarato: nel modulo
+  **«Svolgimento»** (parametri, selezione, anteprima, passaggi per risultato) o nel JSON sottostante. Ogni elaborazione
   personale richiede un **limite** `limits.max_records` (al massimo tanti record modificati) e invia messaggi solo alla
   persona che l’ha avviata (`"to": { "starter": true }`). Una versione valida vale subito; una non valida viene salvata,
   ma resta in vigore la precedente.

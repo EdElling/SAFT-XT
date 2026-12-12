@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Support\ProcessBlocks;
+
+use App\DynamicData\Formula\FormulaContext;
+use App\Filament\Forms\Components\FormulaEditor;
+use App\Processes\Forms\CreatePart;
+use App\Processes\Forms\DeletePart;
+use App\Processes\Forms\IfPart;
+use App\Processes\Forms\NotifyPart;
+use App\Processes\Forms\UpdatePart;
+use Closure;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+use Illuminate\Support\Str;
+
+/**
+ * Liste von Schritten aus Bausteinen (B-261, Nr. 84): je Schritt die Art und darunter die Felder ihres Bausteins
+ * (ändern, anlegen, löschen, Nachricht, Bedingung mit „dann“ und „sonst“). Eine Bedingung enthält wieder eine solche
+ * Liste; welche Arten darin gelten, sagt der Aufruf ($nested). Das Formular der Läufe erlaubt in einer Bedingung nur
+ * Befehle, der Blockeditor (P5) gibt dieselbe Liste noch einmal hinein.
+ */
+final class StepFields
+{
+    /**
+     * @param  list<string>  $types  Arten dieser Liste (BlockPart::type())
+     * @param  list<string>  $nested  Arten in den Zweigen einer Bedingung
+     */
+    public static function repeater(string $name, BlockHost $host, array $types, array $nested = [], ?string $label = null): Repeater
+    {
+        return Repeater::make($name)
+            ->label($label)
+            ->hiddenLabel($label === null)
+            ->addActionLabel($host->text('add_step'))
+            ->itemLabel(static fn (array $state): string => self::label($host, $state))
+            // Anfangs eingeklappt (Nutzerentscheid 12.12.2026); ein eben hinzugefügter, noch leerer Eintrag bleibt offen.
+            ->collapsed(static fn (?Schema $item): bool => filled($item?->getRawState()['type'] ?? null))
+            ->reorderable()
+            ->defaultItems(0)
+            ->live()
+            ->afterStateUpdated($host->sync())
+            ->schema(self::item($host, $types, $nested));
+    }
+
+    /**
+     * @param  list<string>  $types
+     * @param  list<string>  $nested
+     * @return list<Component>
+     */
+    public static function item(BlockHost $host, array $types, array $nested = []): array
+    {
+        $has = static fn (string ...$any): bool => array_intersect($any, $types) !== [];
+
+        return array_values(array_filter([
+            Hidden::make('id'),
+            Select::make('type')
+                ->label($host->text('type'))
+                ->options(collect($types)->mapWithKeys(static fn (string $type): array => [$type => $host->text('types.'.$type)])->all())
+                ->required()
+                ->live()
+                ->afterStateUpdated($host->sync()),
+            $has(CreatePart::TYPE) ? CreateFields::make($host, self::is(CreatePart::TYPE), [
+                TextInput::make('as')
+                    ->label($host->text('create_as'))
+                    ->helperText($host->text('create_as_help'))
+                    ->maxLength(64)
+                    ->live(onBlur: true)
+                    ->afterStateUpdated($host->sync()),
+            ]) : null,
+            ...($has(UpdatePart::TYPE, DeletePart::TYPE) ? TargetFields::make($host, self::is(UpdatePart::TYPE, DeletePart::TYPE)) : []),
+            $has(NotifyPart::TYPE) ? NotifyFields::make($host, self::is(NotifyPart::TYPE)) : null,
+            $has(UpdatePart::TYPE, CreatePart::TYPE) ? ValuesFields::make($host, self::is(UpdatePart::TYPE, CreatePart::TYPE)) : null,
+            $has(IfPart::TYPE) ? Group::make([
+                FormulaEditor::make('condition')
+                    ->label($host->text('condition'))
+                    ->rows(2)
+                    ->context(static fn (mixed $livewire): ?FormulaContext => $host->conditionContext($livewire))
+                    ->live(debounce: ValuesFields::DEBOUNCE_MS)
+                    ->afterStateUpdated($host->sync()),
+                self::repeater('then', $host, $nested, [], $host->text('then')),
+                self::repeater('else', $host, $nested, [], $host->text('else')),
+            ])->visible(self::is(IfPart::TYPE)) : null,
+        ]));
+    }
+
+    /** @return Closure(Get): bool */
+    public static function is(string ...$types): Closure
+    {
+        return static fn (Get $get): bool => in_array($get('type'), $types, true);
+    }
+
+    /**
+     * Beschriftung eines Schritts, auch eingeklappt lesbar: die Art und das Wesentliche (Tabelle und Felder, Bedingung,
+     * Titel der Nachricht).
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private static function label(BlockHost $host, array $state): string
+    {
+        if (! is_string($state['type'] ?? null)) {
+            return $host->text('new_step');
+        }
+
+        $fields = implode(', ', array_filter(array_map(static fn (mixed $row): string => is_array($row) ? (string) ($row['field'] ?? '') : '', (array) ($state['values'] ?? [])), 'filled'));
+        $title = array_filter((array) ($state['title'] ?? []), 'filled');
+        $detail = match ($state['type']) {
+            CreatePart::TYPE => trim((string) (BlockTables::table($state['table'] ?? null)->label ?? '').($fields === '' ? '' : ' ('.$fields.')')),
+            UpdatePart::TYPE => $fields,
+            IfPart::TYPE => trim((string) ($state['condition'] ?? '')),
+            NotifyPart::TYPE => (string) ($title[app()->getLocale()] ?? reset($title) ?: ''),
+            default => '',
+        };
+
+        return $host->text('types.'.$state['type']).($detail === '' ? '' : ': '.Str::limit($detail, 80));
+    }
+}

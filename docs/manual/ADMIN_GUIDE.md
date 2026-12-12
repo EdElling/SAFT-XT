@@ -2497,6 +2497,32 @@ after the same number of days). It may be downloaded by whoever manages the app'
 the run if no hit was hidden from them: the documents are created with the run's rights and may contain data they
 cannot see.
 
+### "Steps" form
+
+Above the JSON there is the **"Steps"** form. It puts the same run together from building blocks; every change in the
+form rewrites the JSON, and a change in the JSON refills the form. What is saved is always the JSON. The form and its
+four parts are collapsed; next to each title there is a short note (such as "Invoices · with filter" or "2 steps"), so
+the structure of the run stays visible at a glance.
+
+- **Parameters:** name, type (date, number, text, yes/no, record), label in the start dialog per language, default as
+  a formula and required; for "Record" the table and display fields instead.
+- **Selection:** table, **filter** in the formula editor (with the fields of the table and the parameters as
+  `param(name)`) and sort order.
+- **Preview:** on or off, and the columns.
+- **Per hit:** the steps, each type with its own form: *Change record*, *Create record* (with "As variable" it is
+  available to later steps as `@name`), *Delete record*, *Message to …* (person who started the run, role or person
+  from a field) and *Condition* with "Then" and "Otherwise", which again contain such steps. "Which record" for change
+  and delete is the hit, its parent record via a relation, or a record created by an earlier step. Below are "On an
+  error" and "Hit as variable". Steps and parameters are collapsed and name the essentials in their heading; a new
+  step is open.
+
+The form enters the **effect** itself; the behaviour on a schedule (`schedule`) and the limits (`limits`) stay as they
+are in the JSON. If the run contains something the form cannot show, the form is locked, and the run can only be
+edited in the JSON or with the assistant. This applies to the commands `record.create_each`, `record.update_where`,
+`document.generate` and `record.restore`, to a condition inside a condition and to unknown keys. The dunning run of the
+music school fits the form, the invoice run does not. Personal runs have the same form, without an effect; their
+messages only go to the person who started the run.
+
 ### Check result and summary
 
 When editing, the section **Definition (JSON)** is collapsed; the summary and the check result show the run, a click

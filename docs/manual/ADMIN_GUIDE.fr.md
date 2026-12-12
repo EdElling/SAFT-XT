@@ -2695,6 +2695,36 @@ Le fichier groupé se trouve sur le serveur dans le dossier de l’instance et e
 personne qui a lancé le traitement si aucun résultat ne lui était caché : les documents sont créés avec les droits du
 traitement et peuvent contenir des données qu’elle ne voit pas.
 
+### Formulaire « Déroulement »
+
+Au-dessus du JSON se trouve le formulaire **« Déroulement »**. Il compose le même traitement à partir de blocs ; chaque
+modification dans le formulaire réécrit le JSON, et une modification du JSON remplit à nouveau le formulaire. C’est
+toujours le JSON qui est enregistré. Le formulaire et ses quatre parties sont repliés ; à côté de chaque titre figure
+une indication brève (p. ex. « Factures · avec filtre » ou « 2 étapes »), de sorte que la structure du traitement reste
+visible d’un coup d’œil.
+
+- **Paramètres :** nom, type (date, nombre, texte, oui/non, enregistrement), libellé dans le dialogue de démarrage par
+  langue, valeur par défaut sous forme de formule et obligatoire ; pour « Enregistrement », la table et les champs
+  affichés à la place.
+- **Sélection :** table, **filtre** dans l’éditeur de formules (avec les champs de la table et les paramètres sous la
+  forme `param(nom)`) et tri.
+- **Aperçu :** activé ou non, et les colonnes.
+- **Par résultat :** les étapes, chacune avec son propre formulaire : *Modifier l’enregistrement*, *Créer un
+  enregistrement* (avec « Comme variable », il est disponible pour les étapes suivantes sous `@nom`), *Supprimer
+  l’enregistrement*, *Message à …* (personne qui a démarré le traitement, rôle ou personne d’un champ) et *Condition*
+  avec « Alors » et « Sinon », qui contiennent à leur tour de telles étapes. « Quel enregistrement » pour modifier et
+  supprimer est le résultat, son enregistrement principal via une relation ou un enregistrement créé par une étape
+  précédente. En dessous figurent « En cas d’erreur » et « Résultat comme variable ». Les étapes et les paramètres sont
+  repliés et indiquent l’essentiel dans leur titre ; une nouvelle étape est ouverte.
+
+Le formulaire inscrit lui-même l’**effet** ; le comportement selon la planification (`schedule`) et les limites
+(`limits`) restent tels qu’ils figurent dans le JSON. Si le traitement contient quelque chose que le formulaire ne peut
+pas afficher, celui-ci est verrouillé, et le traitement ne peut être modifié que dans le JSON ou avec l’assistant. Cela
+vaut pour les commandes `record.create_each`, `record.update_where`, `document.generate` et `record.restore`, pour une
+condition dans une condition et pour les clés inconnues. Le traitement de rappel de l’école de musique tient dans le
+formulaire, le traitement de facturation non. Les traitements personnels ont le même formulaire, sans effet ; leurs
+messages ne vont qu’à la personne qui a démarré le traitement.
+
 ### Résultat de la vérification et résumé
 
 À l’édition, la section **Définition (JSON)** est repliée ; le résumé et le résultat de la vérification montrent le

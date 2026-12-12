@@ -35,7 +35,7 @@ use InvalidArgumentException;
  */
 final class ProcessValidator
 {
-    private const array ROOT_KEYS = ['format', 'kind', 'key', 'name', 'description', 'trigger', 'schedule', 'params', 'effect', 'limits', 'steps'];
+    public const array ROOT_KEYS = ['format', 'kind', 'key', 'name', 'description', 'trigger', 'schedule', 'params', 'effect', 'limits', 'steps'];
 
     private ProcessValidation $result;
 

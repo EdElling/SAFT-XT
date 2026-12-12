@@ -659,6 +659,14 @@ date fixe relative : la date d’alors devient p. ex. `add_days(today(), -30)`. 
 traitement sans paramètres, enregistrez à nouveau le traitement de l’assistant ou adaptez le JSON du traitement
 personnel. Voir [manuel d’utilisation 4.15](USER_GUIDE.fr.md#415-enregistrer-des-traitements-et-les-demander-pour-tous).
 
+### Rien ne peut être modifié dans le formulaire « Déroulement » d’un traitement.
+
+Le traitement contient alors quelque chose que le formulaire ne peut pas afficher ; une indication en haut du
+formulaire le signale. C’est le cas, par exemple, des traitements qui génèrent des documents ou créent quelque chose par
+enregistrement enfant, et d’une condition dans une condition. Le traitement n’est pas erroné pour autant : il se
+modifie dans la section « Définition (JSON) » ou avec l’assistant, et le résumé et le résultat de la vérification
+l’affichent comme d’habitude (voir [manuel d’administration, chapitre 17](ADMIN_GUIDE.fr.md#formulaire--déroulement-)).
+
 ### Le bouton « Assistant » manque sur la page d’un traitement.
 
 SAFT affiche le bouton sur « Créer un traitement », « Nouveau traitement personnel » et « Modifier le traitement »

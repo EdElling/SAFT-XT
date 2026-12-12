@@ -639,6 +639,14 @@ allora diventa ad es. `add_days(today(), -30)`. Se avete già salvato l’elabor
 l’elaborazione dell’assistente o adattate il JSON dell’elaborazione personale. Vedi
 [manuale utente 4.15](USER_GUIDE.it.md#415-salvare-elaborazioni-e-richiederle-per-tutti).
 
+### Nel modulo «Svolgimento» di un’elaborazione non si può modificare nulla.
+
+Allora l’elaborazione contiene qualcosa che il modulo non può mostrare; un avviso in alto nel modulo lo segnala. Vale,
+ad esempio, per le elaborazioni che generano documenti o creano qualcosa per ogni record figlio, e per una condizione in
+una condizione. L’elaborazione non è per questo errata: si modifica nella sezione «Definizione (JSON)» o con
+l’assistente, e riepilogo e risultato della verifica la mostrano come di consueto (vedi
+[manuale di amministrazione, capitolo 17](ADMIN_GUIDE.it.md#modulo-svolgimento)).
+
 ### Sulla pagina di un’elaborazione manca il pulsante «Assistente».
 
 SAFT mostra il pulsante su «Crea elaborazione», «Nuova elaborazione personale» e «Modifica elaborazione» quando l’IA è

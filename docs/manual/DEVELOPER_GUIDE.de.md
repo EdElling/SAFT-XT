@@ -1764,6 +1764,31 @@ steht in zwei Bausteinen:
 - **Tests:** `tests/Feature/Processes/RuleFormAssistantTest.php`, Fälle in `RuleValidatorTest`, im Browser REG-14 in
   `tests/Browser/RulesTest.php`.
 
+**Formulare aus Bausteinen je Blockart (B-261, Nr. 84).**
+
+- **Dokument:** `App\Processes\Forms` – Interface `BlockPart` (`matches()`, `state()`, `block()`), je Blockart eine
+  Klasse (`SelectPart`, `PreviewPart`, `ForeachPart`, `IfPart`, `CreatePart`, `UpdatePart`, `ChildrenPart`,
+  `DeletePart`, `NotifyPart`, `SetPart`, `RejectPart`), das Register `BlockParts` (Liste von Blöcken ↔ Schritte, in
+  jeder Tiefe) und `BlockIds` (stabile Kennungen). `RunDocumentForm` und `RuleDocumentForm` setzen daraus `state()` und
+  `document()` zusammen; ein Baustein, der einen Block nicht vollständig darstellt, liefert null, und das Formular ist
+  gesperrt. Unterschiede zwischen Regel und Lauf sind Optionen des Bausteins (`CreatePart(unlessLinked:, as:)`,
+  `UpdatePart(targetOptional:)`, Empfänger von `NotifyPart`).
+- **Oberfläche:** `App\Filament\Support\ProcessBlocks` – `ValuesFields`, `CreateFields`, `TargetFields`,
+  `NotifyFields`, `StepFields` (Liste von Schritten, Bedingung mit Zweigen), `ParamFields`, `SelectFields`,
+  `PreviewFields`. Sie kennen nur `BlockHost` bzw. `RunHost` (Texte, Tabellen, Formelkontexte, JSON nachführen);
+  Stellen sind `RuleBlockHost` und `RunBlockHost`. Der Blockeditor (P5) baut eine weitere Stelle und gibt `StepFields`
+  dieselben Arten auch in die Zweige.
+- **Gleichschritt:** Trait `SyncsDocumentForm` (`writeDocumentFromForm()`, `fillFormFromDocument()`), darauf
+  `SyncsRuleDocument` (`rule`, `rule_locked`) und `SyncsRunDocument` (`run`, `run_locked`). Der Zustand des Formulars
+  wird nie gespeichert.
+- **Formeln:** `RunFormulaContexts` prüft mit `ProcessExpressions` und einem `ProcessScope` aus dem Formular
+  (Platzhalter), wie der `ProcessValidator`. Kein neuer `FormulaContextKind`.
+- **Neuer Baustein:** Klasse mit `BlockPart`, ins Register der Stelle, Felder in `StepFields::item()`, Texte
+  `types.<art>` in `rules.ui.form` bzw. `processes.ui.run_form`.
+- **Plugin-API:** unverändert. Keine Migration.
+- **Tests:** `tests/Feature/Processes/RunDocumentFormTest.php`, `RunStepsFormTest.php`, unverändert
+  `RuleWhenThenFormTest.php`; im Browser LAU-33 bis LAU-35 in `tests/Browser/ProcessRunsTest.php`.
+
 **Knopf einer Regel und persönliche Regel (B-142 P2.4, Nr. 82).**
 
 - **Format:** `RuleFormat::MANUAL` (allein, Phase nachher, ohne `fields`), `RECORD_EVENTS`, `PERSONAL_EVENTS`,

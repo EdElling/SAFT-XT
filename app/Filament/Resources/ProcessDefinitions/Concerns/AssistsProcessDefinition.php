@@ -26,6 +26,9 @@ trait AssistsProcessDefinition
 
     abstract protected function processPersonal(): bool;
 
+    /** Formular „Ablauf“ aus dem JSON füllen (SyncsRunDocument, B-261). */
+    abstract public function runJsonChanged(): void;
+
     protected function assistantName(): string
     {
         return 'processes';
@@ -83,5 +86,8 @@ trait AssistsProcessDefinition
         }
 
         $this->form->fill([...$state, ...$fill]);
+
+        // Formular „Ablauf“ aus dem JSON (B-261; gesperrt, wenn es den Lauf nicht darstellen kann).
+        $this->runJsonChanged();
     }
 }

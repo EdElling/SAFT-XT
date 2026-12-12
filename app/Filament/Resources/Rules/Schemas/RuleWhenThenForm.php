@@ -4,18 +4,19 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\Rules\Schemas;
 
-use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataAccess;
 use App\DynamicData\Formula\FormulaContext;
 use App\DynamicData\Schema\FieldType;
-use App\DynamicData\Validation\RecordChecker;
 use App\Filament\Forms\Components\FormulaEditor;
 use App\Filament\Resources\Rules\Concerns\SyncsRuleDocument;
+use App\Filament\Support\ProcessBlocks\BlockTables;
+use App\Filament\Support\ProcessBlocks\CreateFields;
+use App\Filament\Support\ProcessBlocks\NotifyFields;
+use App\Filament\Support\ProcessBlocks\TargetFields;
+use App\Filament\Support\ProcessBlocks\ValuesFields;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\CustomField;
 use App\Models\CustomTable;
-use App\Models\ProcessDefinition;
-use App\Models\Role;
 use App\Models\User;
 use App\Processes\Rules\RuleDocumentForm;
 use App\Processes\Rules\RuleFormat;
@@ -26,7 +27,6 @@ use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Callout;
 use Filament\Schemas\Components\Grid;
@@ -35,7 +35,6 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
-use Illuminate\Support\Collection;
 
 /**
  * Formular „Wenn … und … dann“ einer Regel (B-142 P2.3, RULES.md §10.1, ARCHITECTURE Nr. 80) als zweiter Weg neben dem
@@ -49,6 +48,8 @@ final class RuleWhenThenForm
 
     public static function section(): Section
     {
+        $host = new RuleBlockHost;
+
         return Section::make(__('rules.ui.form.title'))
             ->description(__('rules.ui.form.description'))
             // Eingeklappt wie das JSON (B-258, Nutzerentscheid 11.12.2026): Assistent, Prüfung und Zusammenfassung vorn.
@@ -142,11 +143,12 @@ final class RuleWhenThenForm
                                     ->live()
                                     ->afterStateUpdated(self::sync()),
                                 ...self::reject(),
-                                ...self::create(),
-                                ...self::update(),
+                                // Anlegen, ändern und benachrichtigen sind die Bausteine, die auch die Läufe nutzen (B-261, Nr. 84).
+                                CreateFields::make($host, self::is(RuleDocumentForm::CREATE), [self::unlessLinked()]),
+                                ...TargetFields::make($host, self::is(RuleDocumentForm::UPDATE)),
                                 ...self::children(),
-                                ...self::notify(),
-                                self::values(),
+                                NotifyFields::make($host, self::is(RuleDocumentForm::NOTIFY)),
+                                ValuesFields::make($host, self::is(RuleDocumentForm::SET, RuleDocumentForm::CREATE, RuleDocumentForm::UPDATE, RuleDocumentForm::CHILDREN)),
                             ]),
                     ]),
             ]);
@@ -256,10 +258,10 @@ final class RuleWhenThenForm
     /** @return array<string, string> Tabellen der App, die die Person sehen darf (persönliche Regel) */
     private static function visibleTables(mixed $livewire): array
     {
-        $appId = is_object($livewire) && method_exists($livewire, 'ruleAppId') ? $livewire->ruleAppId() : null;
+        $appId = (new RuleBlockHost)->appId($livewire);
         $user = auth()->user();
 
-        return $appId === null || ! $user instanceof User ? [] : self::designerTables($appId)
+        return $appId === null || ! $user instanceof User ? [] : BlockTables::designerTables($appId)
             ->filter(static fn (CustomTable $t): bool => DataAccess::allows($user, $t, 'view'))
             ->mapWithKeys(static fn (CustomTable $t): array => [$t->name => (string) $t->label])->all();
     }
@@ -267,48 +269,29 @@ final class RuleWhenThenForm
     /** @return Closure(mixed): void */
     private static function sync(): Closure
     {
-        return static function (mixed $livewire): void {
-            if (in_array(SyncsRuleDocument::class, class_uses_recursive($livewire), true)) {
-                $livewire->ruleFormChanged();
-            }
-        };
+        return (new RuleBlockHost)->sync();
     }
 
     private static function base(mixed $livewire): ?CustomTable
     {
-        return is_object($livewire) && method_exists($livewire, 'ruleBaseTable') ? $livewire->ruleBaseTable() : null;
+        return (new RuleBlockHost)->base($livewire);
     }
 
     /** @return list<string> */
     private static function events(mixed $livewire): array
     {
-        return is_object($livewire) && method_exists($livewire, 'ruleEvents') ? $livewire->ruleEvents() : [];
+        return (new RuleBlockHost)->events($livewire);
     }
 
     /** @return array<string, string> Tabellen des Table-Designers der App */
     private static function appTables(mixed $livewire): array
     {
-        $appId = is_object($livewire) && method_exists($livewire, 'ruleAppId') ? $livewire->ruleAppId() : null;
-
-        return $appId === null ? [] : self::designerTables($appId)->mapWithKeys(static fn (CustomTable $t): array => [$t->name => (string) $t->label])->all();
-    }
-
-    /**
-     * Tabellen des Table-Designers einer App, nach Bezeichnung (übersetzbar, darum in PHP sortiert).
-     *
-     * @return Collection<int, CustomTable>
-     */
-    private static function designerTables(int $appId): Collection
-    {
-        return CustomTable::query()->with('fields')->where('app_id', $appId)->get()
-            ->reject(static fn (CustomTable $t): bool => $t->isExternal())
-            ->sortBy(static fn (CustomTable $t): string => mb_strtolower((string) $t->label))
-            ->values();
+        return (new RuleBlockHost)->tables($livewire);
     }
 
     private static function table(?string $name): ?CustomTable
     {
-        return $name === null || $name === '' ? null : app(CustomTableLookup::class)->byName($name)?->loadMissing('fields');
+        return BlockTables::table($name);
     }
 
     /**
@@ -317,17 +300,13 @@ final class RuleWhenThenForm
      */
     private static function fieldOptions(?CustomTable $table, ?Closure $filter = null): array
     {
-        return $table === null ? [] : $table->fields
-            ->filter(static fn (CustomField $f): bool => $f->is_active && ($filter === null || $filter($f)))
-            ->sortBy('sort_order')
-            ->mapWithKeys(static fn (CustomField $f): array => [$f->name => $f->label.' ('.$f->name.')'])
-            ->all();
+        return BlockTables::fieldOptions($table, $filter);
     }
 
-    /** Verknüpfungen von $from auf $to. */
+    /** @return array<string, string> Verknüpfungen von $from auf $to */
     private static function relations(?CustomTable $from, ?CustomTable $to): array
     {
-        return $to === null ? [] : self::fieldOptions($from, static fn (CustomField $f): bool => $f->valueType() === FieldType::Relation && ($f->optionsArray()['table'] ?? null) === $to->name);
+        return BlockTables::relations($from, $to);
     }
 
     /** Vorlage „Feld wechselt auf Wert“ (RULES.md §4.1): Feld und Wert aus der Werteliste wählen. */
@@ -405,45 +384,16 @@ final class RuleWhenThenForm
         ];
     }
 
-    /** @return list<mixed> */
-    private static function create(): array
+    /** Angabe der Regel beim Anlegen: nur wenn noch kein Datensatz auf diesen verknüpft ist. */
+    private static function unlessLinked(): Select
     {
-        return [
-            Grid::make(2)->visible(self::is(RuleDocumentForm::CREATE))->schema([
-                Select::make('table')
-                    ->label(__('rules.ui.form.target_table'))
-                    ->options(static fn (mixed $livewire): array => self::appTables($livewire))
-                    ->searchable()
-                    ->live()
-                    ->afterStateUpdated(self::sync()),
-                Select::make('unless_linked')
-                    ->label(__('rules.ui.form.unless_linked'))
-                    ->helperText(__('rules.ui.form.unless_linked_help'))
-                    ->options(static fn (Get $get, mixed $livewire): array => self::relations(self::table($get('table')), self::base($livewire)))
-                    ->placeholder(__('rules.ui.form.always'))
-                    ->live()
-                    ->afterStateUpdated(self::sync()),
-            ]),
-        ];
-    }
-
-    /** @return list<mixed> */
-    private static function update(): array
-    {
-        return [
-            Hidden::make('table')->visible(self::is(RuleDocumentForm::UPDATE)),
-            Select::make('record')
-                ->label(__('rules.ui.form.record'))
-                ->helperText(__('rules.ui.form.record_help'))
-                ->visible(self::is(RuleDocumentForm::UPDATE))
-                ->options(static fn (mixed $livewire): array => self::fieldOptions(self::base($livewire), static fn (CustomField $f): bool => $f->valueType() === FieldType::Relation))
-                ->live()
-                ->afterStateUpdated(static function (?string $state, Set $set, mixed $livewire): void {
-                    // Die Zieltabelle ist die Tabelle der Verknüpfung.
-                    $set('table', (string) (self::base($livewire)?->fields->firstWhere('name', $state)?->optionsArray()['table'] ?? ''));
-                    self::sync()($livewire);
-                }),
-        ];
+        return Select::make('unless_linked')
+            ->label(__('rules.ui.form.unless_linked'))
+            ->helperText(__('rules.ui.form.unless_linked_help'))
+            ->options(static fn (Get $get, mixed $livewire): array => self::relations(self::table($get('table')), self::base($livewire)))
+            ->placeholder(__('rules.ui.form.always'))
+            ->live()
+            ->afterStateUpdated(self::sync());
     }
 
     /** @return list<mixed> */
@@ -480,94 +430,9 @@ final class RuleWhenThenForm
             return [];
         }
 
-        return self::designerTables((int) $base->app_id)
+        return BlockTables::designerTables((int) $base->app_id)
             ->filter(static fn (CustomTable $t): bool => self::relations($t, $base) !== [])
             ->mapWithKeys(static fn (CustomTable $t): array => [$t->name => (string) $t->label])
-            ->all();
-    }
-
-    /** @return list<mixed> */
-    private static function notify(): array
-    {
-        return [
-            Group::make([
-                Grid::make(3)->schema([
-                    Toggle::make('starter')->label(__('rules.ui.form.to_starter'))->helperText(static fn (): ?string => auth()->user()?->can('createPersonal', ProcessDefinition::class) ? __('rules.ui.form.to_starter_help') : null)->inline(false)->live()->afterStateUpdated(self::sync()),
-                    Select::make('role')
-                        ->label(__('rules.ui.form.to_role'))
-                        ->options(static fn (mixed $livewire): array => self::roles($livewire))
-                        ->live()
-                        ->afterStateUpdated(self::sync()),
-                    Select::make('user')
-                        ->label(__('rules.ui.form.to_user'))
-                        ->options(static fn (mixed $livewire): array => self::fieldOptions(self::base($livewire), static fn (CustomField $f): bool => $f->valueType() === FieldType::User))
-                        ->live()
-                        ->afterStateUpdated(self::sync()),
-                ]),
-                TranslatableInputs::tabs([
-                    ['name' => 'title', 'label' => __('rules.ui.form.notify_title'), 'maxLength' => 200, 'configure' => static fn ($input) => $input->live(onBlur: true)->afterStateUpdated(self::sync())],
-                    ['name' => 'text', 'label' => __('rules.ui.form.notify_text'), 'multiline' => true, 'maxLength' => 1000, 'configure' => static fn ($input) => $input->live(onBlur: true)->afterStateUpdated(self::sync())],
-                ]),
-                Text::make(__('rules.ui.form.placeholders_help'))->color('gray'),
-            ])->visible(self::is(RuleDocumentForm::NOTIFY)),
-        ];
-    }
-
-    /** @return array<string, string> */
-    private static function roles(mixed $livewire): array
-    {
-        $appId = is_object($livewire) && method_exists($livewire, 'ruleAppId') ? $livewire->ruleAppId() : null;
-
-        return $appId === null ? [] : Role::query()->where('app_id', $appId)->orderBy('name')->pluck('name', 'name')->all();
-    }
-
-    /** Felder mit je einer Formel: setzen (Grundtabelle), anlegen und ändern (Zieltabelle bzw. Kinder). */
-    private static function values(): Repeater
-    {
-        return Repeater::make('values')
-            ->label(__('rules.ui.form.values'))
-            ->addActionLabel(__('rules.ui.form.add_value'))
-            ->visible(self::is(RuleDocumentForm::SET, RuleDocumentForm::CREATE, RuleDocumentForm::UPDATE, RuleDocumentForm::CHILDREN))
-            ->defaultItems(0)
-            ->columns(2)
-            ->live()
-            ->afterStateUpdated(self::sync())
-            ->schema([
-                Select::make('field')
-                    ->label(__('rules.ui.form.field'))
-                    ->options(static fn (Get $get, mixed $livewire): array => self::writable(self::target($get, $livewire)))
-                    ->searchable()
-                    ->live()
-                    ->afterStateUpdated(self::sync()),
-                FormulaEditor::make('formula')
-                    ->label(__('rules.ui.form.formula'))
-                    ->rows(1)
-                    ->context(static function (Get $get, mixed $livewire): ?FormulaContext {
-                        $base = self::base($livewire);
-                        $target = self::target($get, $livewire)?->fields->firstWhere('name', $get('field'));
-
-                        return $base === null ? null : RuleFormulaContexts::value($base, self::events($livewire), $target instanceof CustomField ? $target : null);
-                    })
-                    ->live(debounce: self::DEBOUNCE_MS)
-                    ->afterStateUpdated(self::sync()),
-            ]);
-    }
-
-    /** Tabelle, deren Felder ein Wert setzt: die Grundtabelle bei `set`, sonst die Ziel- bzw. Kind-Tabelle des Schritts. */
-    private static function target(Get $get, mixed $livewire): ?CustomTable
-    {
-        return match ($get('../../type')) {
-            RuleDocumentForm::SET => self::base($livewire),
-            RuleDocumentForm::CHILDREN => self::table($get('../../children')),
-            default => self::table($get('../../table')),
-        };
-    }
-
-    /** @return array<string, string> */
-    private static function writable(?CustomTable $table): array
-    {
-        return $table === null ? [] : collect(app(RecordChecker::class)->fields($table))
-            ->mapWithKeys(static fn (CustomField $f): array => [$f->name => $f->label.' ('.$f->name.')'])
             ->all();
     }
 }

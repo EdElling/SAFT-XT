@@ -642,6 +642,14 @@ Datum von damals wird etwa `add_days(today(), -30)`. Haben Sie den Lauf schon oh
 Sie den Lauf des Assistenten noch einmal oder passen Sie das JSON des persönlichen Laufs an. Siehe
 [Anwenderhandbuch 4.15](USER_GUIDE.de.md#415-läufe-speichern-und-für-alle-beantragen).
 
+### Im Formular „Ablauf“ eines Laufs lässt sich nichts ändern.
+
+Dann enthält der Lauf etwas, das das Formular nicht darstellen kann; ein Hinweis oben im Formular sagt es. Das gilt
+etwa für Läufe, die Belege erzeugen oder je Kind-Datensatz etwas anlegen, und für eine Bedingung in einer Bedingung.
+Der Lauf ist deswegen nicht fehlerhaft: Er lässt sich im Abschnitt „Definition (JSON)“ oder mit dem Assistenten
+bearbeiten, und Zusammenfassung und Prüfergebnis zeigen ihn wie gewohnt (siehe
+[Administratorhandbuch, Kapitel 17](ADMIN_GUIDE.de.md#formular-ablauf)).
+
 ### Auf der Seite eines Laufs fehlt der Knopf „Assistent“.
 
 Den Knopf zeigt SAFT auf „Lauf erstellen“, „Neuer persönlicher Lauf“ und „Lauf bearbeiten“, wenn die KI eingerichtet

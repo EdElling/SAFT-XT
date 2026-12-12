@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Support\ProcessBlocks;
+
+use App\DynamicData\Schema\FieldType;
+use App\Filament\Support\TranslatableInputs;
+use App\Models\CustomField;
+use Closure;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
+
+/**
+ * Baustein „Nachricht an …“ (`notify`), geteilt von Regeln und Läufen (B-261, Nr. 84): Empfänger (auslösende Person,
+ * Rolle der App, Person aus einem Benutzerfeld), Titel und Text je Sprache mit Platzhaltern.
+ */
+final class NotifyFields
+{
+    /** @param  Closure(Get): bool  $visible */
+    public static function make(BlockHost $host, Closure $visible): Group
+    {
+        $others = static fn (mixed $livewire): bool => ! $host->starterOnly($livewire);
+
+        return Group::make([
+            Grid::make(3)->schema([
+                Toggle::make('starter')->label($host->text('to_starter'))->helperText(static fn (): ?string => $host->starterHelp())->inline(false)->live()->afterStateUpdated($host->sync()),
+                Select::make('role')
+                    ->label($host->text('to_role'))
+                    ->options(static fn (mixed $livewire): array => BlockTables::roles($host->appId($livewire)))
+                    ->visible($others)
+                    ->live()
+                    ->afterStateUpdated($host->sync()),
+                Select::make('user')
+                    ->label($host->text('to_user'))
+                    ->options(static function (?string $state, mixed $livewire) use ($host): array {
+                        $options = BlockTables::fieldOptions($host->base($livewire), static fn (CustomField $f): bool => $f->valueType() === FieldType::User);
+
+                        return filled($state) && ! isset($options[$state]) ? [...$options, $state => $state] : $options;
+                    })
+                    ->visible($others)
+                    ->live()
+                    ->afterStateUpdated($host->sync()),
+            ]),
+            TranslatableInputs::tabs([
+                ['name' => 'title', 'label' => $host->text('notify_title'), 'maxLength' => 200, 'configure' => static fn ($input) => $input->live(onBlur: true)->afterStateUpdated($host->sync())],
+                ['name' => 'text', 'label' => $host->text('notify_text'), 'multiline' => true, 'maxLength' => 1000, 'configure' => static fn ($input) => $input->live(onBlur: true)->afterStateUpdated($host->sync())],
+            ]),
+            Text::make($host->text('placeholders_help'))->color('gray'),
+        ])->visible($visible);
+    }
+}

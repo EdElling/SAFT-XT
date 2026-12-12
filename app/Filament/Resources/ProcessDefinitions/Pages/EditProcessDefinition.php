@@ -11,6 +11,7 @@ use App\Filament\Resources\ProcessDefinitions\Actions\ProcessRequestActions;
 use App\Filament\Resources\ProcessDefinitions\Actions\ScheduleProcessAction;
 use App\Filament\Resources\ProcessDefinitions\Actions\StartProcessAction;
 use App\Filament\Resources\ProcessDefinitions\Concerns\AssistsProcessDefinition;
+use App\Filament\Resources\ProcessDefinitions\Concerns\SyncsRunDocument;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Models\ProcessDefinition;
@@ -30,6 +31,7 @@ class EditProcessDefinition extends EditRecord
 {
     use AssistsProcessDefinition;
     use LimitsFormWidth;
+    use SyncsRunDocument;
 
     protected static string $resource = ProcessDefinitionResource::class;
 
@@ -62,7 +64,9 @@ class EditProcessDefinition extends EditRecord
         $record = $this->getRecord();
         $latest = $record instanceof ProcessDefinition ? $record->latestVersion() : null;
 
-        return [...$data, 'document' => $latest === null ? ProcessDefinitionForm::template() : ProcessDefinitionForm::encode($latest->document())];
+        $document = $latest === null ? ProcessDefinitionForm::template() : ProcessDefinitionForm::encode($latest->document());
+
+        return [...$data, 'document' => $document, ...ProcessDefinitionForm::formState($document)];
     }
 
     /** @param  array<string, mixed>  $data */
@@ -71,7 +75,7 @@ class EditProcessDefinition extends EditRecord
         $user = auth()->user();
         abort_unless($user instanceof User && $record instanceof ProcessDefinition && $user->can('update', $record), 403);
         $document = (array) ProcessDefinitionForm::decode($data['document'] ?? null)['document'];
-        unset($data['document'], $data['app_id'], $data['key']);
+        unset($data['document'], $data['app_id'], $data['key'], $data['run'], $data['run_locked']);
         $data['name'] = Translations::clean($data['name'] ?? null, 120);
         $data['description'] = Translations::clean($data['description'] ?? null, 2000) ?: null;
 

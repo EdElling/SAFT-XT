@@ -1012,6 +1012,88 @@ class ProcessRunsTest extends DuskTestCase
         });
     }
 
+    /** LAU-33: Formular „Ablauf“ über dem JSON; Teile eingeklappt mit Kurzangabe, eine Änderung schreibt das JSON neu. */
+    public function test_the_steps_form_shows_the_run_in_collapsed_parts_and_writes_the_json(): void
+    {
+        $definition = $this->define(approve: false);
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/process-definitions/'.$definition->uuid.'/edit')
+                ->waitForText('Ablauf', 15)
+                ->assertPresent('[data-run-form-section] section.fi-collapsed');
+            $this->expandSection($browser, 'data-run-form-section')
+                ->waitForTextIn('[data-run-form-part="selection"]', 'Rechnungen · mit Filter', 15)
+                ->assertSeeIn('[data-run-form-part="params"]', 'stichtag')
+                ->assertSeeIn('[data-run-form-part="preview"]', 'Ein, 2 Spalten')
+                ->assertSeeIn('[data-run-form-part="each"]', '1 Schritt')
+                ->assertPresent('[data-run-form-part="each"] section.fi-collapsed');
+            $this->expandSection($browser, 'data-run-form-part="each"')
+                ->waitForTextIn('[data-run-form-part="each"]', 'Datensatz ändern: mahnstufe, status', 15);
+            $this->expandSection($browser, 'data-run-form-part="preview"')
+                ->waitFor('[data-run-form-part="preview"] button[role="switch"]', 15)
+                ->click('[data-run-form-part="preview"] button[role="switch"]')
+                ->waitForTextIn('[data-run-form-part="preview"]', 'Aus', 15);
+            $this->clickVisibleButton($browser, 'Speichern')->waitForText('Gespeichert', 15);
+        });
+
+        $document = (array) $definition->refresh()->latestVersion()?->document();
+        $this->assertSame(['select', 'foreach'], array_column($document['steps'], 'block'));
+        $this->assertSame(['mahnstufe' => 'mahnstufe + 1', 'status' => "'offen'"], $document['steps'][1]['do'][0]['values']);
+        $this->assertSame(2, $definition->versions()->count());
+    }
+
+    /** LAU-34: Ein neuer Schritt im Formular steht im JSON, die Wirkung leitet SAFT ab. */
+    public function test_a_step_added_in_the_form_gets_its_effect_derived(): void
+    {
+        $definition = $this->define(approve: false);
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/process-definitions/'.$definition->uuid.'/edit')
+                ->waitForText('Ablauf', 15);
+            $this->expandSection($browser, 'data-run-form-section');
+            $this->expandSection($browser, 'data-run-form-part="each"')
+                ->waitForTextIn('[data-run-form-part="each"]', 'Schritt hinzufügen', 15);
+            $this->clickVisibleButton($browser, 'Schritt hinzufügen')
+                ->waitForTextIn('[data-run-form-part="each"]', 'Neuer Schritt', 15)->pause(600);
+            // Native Auswahl im neuen, offenen Eintrag; sein Schlüssel ist unbekannt.
+            $type = (string) $browser->driver->executeScript("return [...document.querySelectorAll('[data-run-form-part=\"each\"] select[id$=\".type\"]')].find(s => s.value === '' && s.offsetParent !== null)?.id ?? '';");
+            $this->assertNotSame('', $type);
+            $browser->select('select[id="'.$type.'"]', 'delete')
+                ->waitForTextIn('[data-run-form-part="each"]', '2 Schritte', 15)
+                ->waitForText('Datensätze löschen: Rechnungen (record.delete)', 15);
+            $this->clickVisibleButton($browser, 'Speichern')->waitForText('Gespeichert', 15);
+        });
+
+        $document = (array) $definition->refresh()->latestVersion()?->document();
+        $this->assertSame(['mahnen', 'delete'], array_column($document['steps'][2]['do'], 'id'));
+        $this->assertContains(['command' => 'record.delete', 'table' => 'rechnungen'], $document['effect']);
+    }
+
+    /** LAU-35: Was das Formular nicht darstellen kann, sperrt es; das JSON gilt. */
+    public function test_a_run_beyond_the_form_locks_it_with_a_hint(): void
+    {
+        $definition = $this->define(approve: false);
+        $document = $this->dunningDocument();
+        $document['steps'][2]['do'][] = ['id' => 'deckel', 'block' => 'command', 'command' => 'record.update_where', 'table' => 'rechnungen', 'where' => 'mahnstufe > 5', 'values' => ['mahnstufe' => '5']];
+        $definition->latestVersion()?->update(['definition' => $document]);
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/process-definitions/'.$definition->uuid.'/edit')
+                ->waitForText('Ablauf', 15);
+            $this->expandSection($browser, 'data-run-form-section')
+                ->waitForText('Dieser Lauf enthält Angaben, die das Formular nicht darstellen kann.', 15)
+                ->assertSeeIn('[data-process-summary]', 'Rechnungen');
+        });
+    }
+
+    /** Eingeklappten Abschnitt öffnen (Filament: Ereignis expand-section mit der id des Abschnitts). */
+    private function expandSection(Browser $browser, string $marker): Browser
+    {
+        $browser->script("const el = document.querySelector('[{$marker}]'); window.dispatchEvent(new CustomEvent('expand-section', {detail: {id: el.id}}));");
+
+        return $browser->pause(400);
+    }
+
     private function titles(User $user): array
     {
         return $user->notifications()->get()->map(static fn ($notification): string => (string) ($notification->data['title'] ?? ''))->all();

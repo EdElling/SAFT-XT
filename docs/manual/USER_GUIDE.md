@@ -951,7 +951,8 @@ permissions**, also by schedule: it sees and changes only what you may see and c
 approval.
 
 - **Create:** **“New personal run”** under **Automation › Runs** asks for app, name, description and the definition
-  (JSON) as in the Administrator guide, chapter 17, but without a declared effect. Every personal run needs a **limit**
+  as in the Administrator guide, chapter 17, but without a declared effect: in the **“Steps”** form (parameters,
+  selection, preview, steps per hit) or in the JSON below it. Every personal run needs a **limit**
   `limits.max_records` (at most so many changed records) and sends notifications only to the person who started it
   (`"to": { "starter": true }`). A valid version applies at once; an invalid one is saved, but the previous one stays in
   force.

@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -2301,3 +2301,37 @@ no. n".
     *Consequence:* New classes `ApprovalWatch`, `ApprovalTriggers`, `ApprovalHold`; migration 148;
     `RuleRun::INVALIDATED`, `RuleRun::APPROVAL`; `ProcessInstance::HELD`/`HELD_WAITING` for display only; architecture
     test rule 12. No new permissions; plugin API unchanged.
+
+84. **Forms for rules and runs consist of building blocks per block type; the "Steps" form of a run is a view of the
+    JSON** (12 December 2026, B-261, EdElling/SAFT-XT-planung#241, PROCESSES.md §12, RULES.md §10.1; addendum to no. 69
+    and no. 80). Decided on 12 December 2026:
+    1. **One building block per block type, in two layers.** `App\Processes\Forms` maps blocks of `saft-process/1` to
+       the state of a form and back (`BlockPart`: `SelectPart`, `PreviewPart`, `ForeachPart`, `IfPart`, `CreatePart`,
+       `UpdatePart`, `ChildrenPart`, `DeletePart`, `NotifyPart`, `SetPart`, `RejectPart`); the registry `BlockParts`
+       maps lists of blocks at any depth, `BlockIds` keeps ids stable and unique.
+       `App\Filament\Support\ProcessBlocks` holds the fields per block; they only know the host (`BlockHost`,
+       `RunHost`), not rule or run.
+    2. **Rules and runs share create, change, notify and the values.** What differs is an option of the block:
+       `unless_linked` versus `as`, table and record always or optional, the recipients. `RuleDocumentForm` and
+       `RuleWhenThenForm` have been moved onto them, with unchanged state, document and behaviour.
+    3. **"Steps" form** (`RunDocumentForm`, `RunStepsForm`, `SyncsRunDocument`) for runs for everyone and personal
+       runs: parameters → selection (table, filter, sort order) → preview → per hit change, create, delete, notify,
+       plus `if` with commands in "then" and "otherwise". Every input rewrites the JSON, the `ProcessValidator` derives
+       the effect (personal: none); an input in the JSON and "Apply" of the assistant fill the form. `key`, `name`,
+       `description`, `trigger`, `schedule`, `limits` pass through unchanged.
+    4. **The whole form is locked** by unknown keys at root, parameter or block, a shape other than `select` →
+       [`preview`] → `foreach`, commands without a block (`record.create_each`, `record.update_where`,
+       `document.generate`, `record.restore`), `if` inside `if`, a preview or loop over another set. Then the JSON
+       applies. The mapping itself carries any depth; only the form sets the limit.
+    5. **Formula editor:** filter in the selection context, conditions and values with the functions of bulk change,
+       plus the groups "Parameters" (`param(x)`) and "Variables" (`@name`); checked with `ProcessExpressions` and a
+       `ProcessScope` built from the form as in the checker. No new `FormulaContextKind`, no new set of functions.
+    6. **Display:** the section and its four parts are collapsed and carry a short note; steps and parameters are
+       collapsed and name the essentials, a new entry is open.
+    *Why:* The block editor of P5 needs exactly these building blocks; built per block type instead of as a fixed
+    sentence, the form causes no extra work later, P5 adds nesting, free order and the blocks of P3. The document as
+    the single truth keeps format, versions, checker, approval (no. 49, 83), summary and assistant (no. 69) unchanged.
+    Locking the whole form is unambiguous; locking step by step belongs to P5.
+    *Consequence:* New classes under `App\Processes\Forms` and `App\Filament\Support\ProcessBlocks`, `RunBlockHost`,
+    `RuleBlockHost`, `RunFormulaContexts`, `RunStepsForm`, traits `SyncsDocumentForm` and `SyncsRunDocument`;
+    `ProcessValidator::ROOT_KEYS` is public. No migration, no new permission, no new read site; plugin API unchanged.

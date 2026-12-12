@@ -1731,6 +1731,31 @@ two building blocks:
 - **Tests:** `tests/Feature/Processes/RuleFormAssistantTest.php`, cases in `RuleValidatorTest`, in the browser REG-14 in
   `tests/Browser/RulesTest.php`.
 
+**Forms from building blocks per block type (B-261, no. 84).**
+
+- **Document:** `App\Processes\Forms` – interface `BlockPart` (`matches()`, `state()`, `block()`), one class per block
+  type (`SelectPart`, `PreviewPart`, `ForeachPart`, `IfPart`, `CreatePart`, `UpdatePart`, `ChildrenPart`,
+  `DeletePart`, `NotifyPart`, `SetPart`, `RejectPart`), the registry `BlockParts` (list of blocks ↔ steps, at any
+  depth) and `BlockIds` (stable ids). `RunDocumentForm` and `RuleDocumentForm` build `state()` and `document()` from
+  them; a part that cannot show a block completely returns null, and the form is locked. Differences between rule and
+  run are options of the part (`CreatePart(unlessLinked:, as:)`, `UpdatePart(targetOptional:)`, recipients of
+  `NotifyPart`).
+- **Interface:** `App\Filament\Support\ProcessBlocks` – `ValuesFields`, `CreateFields`, `TargetFields`,
+  `NotifyFields`, `StepFields` (list of steps, condition with branches), `ParamFields`, `SelectFields`,
+  `PreviewFields`. They only know `BlockHost` or `RunHost` (texts, tables, formula contexts, updating the JSON); the
+  hosts are `RuleBlockHost` and `RunBlockHost`. The block editor (P5) builds another host and passes `StepFields` the
+  same types for the branches as well.
+- **In step:** trait `SyncsDocumentForm` (`writeDocumentFromForm()`, `fillFormFromDocument()`), on top of it
+  `SyncsRuleDocument` (`rule`, `rule_locked`) and `SyncsRunDocument` (`run`, `run_locked`). The state of the form is
+  never saved.
+- **Formulas:** `RunFormulaContexts` checks with `ProcessExpressions` and a `ProcessScope` built from the form
+  (placeholders), like the `ProcessValidator`. No new `FormulaContextKind`.
+- **New part:** a class with `BlockPart`, into the registry of the host, fields in `StepFields::item()`, texts
+  `types.<type>` in `rules.ui.form` or `processes.ui.run_form`.
+- **Plugin API:** unchanged. No migration.
+- **Tests:** `tests/Feature/Processes/RunDocumentFormTest.php`, `RunStepsFormTest.php`, unchanged
+  `RuleWhenThenFormTest.php`; in the browser LAU-33 to LAU-35 in `tests/Browser/ProcessRunsTest.php`.
+
 **Button of a rule and personal rule (B-142 P2.4, no. 82).**
 
 - **Format:** `RuleFormat::MANUAL` (alone, phase after, without `fields`), `RECORD_EVENTS`, `PERSONAL_EVENTS`, `OWNER`

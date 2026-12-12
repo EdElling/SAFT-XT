@@ -2614,6 +2614,34 @@ lavori*, dopo lo stesso numero di giorni). Può scaricarlo chi gestisce le elabo
 avviato l’elaborazione se nessun risultato le era nascosto: i documenti sono creati con i diritti dell’elaborazione e
 possono contenere dati che lei non vede.
 
+### Modulo «Svolgimento»
+
+Sopra il JSON si trova il modulo **«Svolgimento»**. Compone la stessa elaborazione a partire da blocchi; ogni modifica
+nel modulo riscrive il JSON, e una modifica nel JSON riempie di nuovo il modulo. Viene sempre salvato il JSON. Il
+modulo e le sue quattro parti sono compressi; accanto a ogni titolo c’è un’indicazione breve (ad es. «Fatture · con
+filtro» o «2 passaggi»), così la struttura dell’elaborazione resta visibile a colpo d’occhio.
+
+- **Parametri:** nome, tipo (data, numero, testo, sì/no, record), etichetta nella finestra di avvio per lingua, valore
+  predefinito come formula e obbligatorio; per «Record» invece la tabella e i campi visualizzati.
+- **Selezione:** tabella, **filtro** nell’editor di formule (con i campi della tabella e i parametri come
+  `param(nome)`) e ordinamento.
+- **Anteprima:** attiva o no, e le colonne.
+- **Per risultato:** i passaggi, ciascuno con il proprio modulo: *Modifica record*, *Crea record* (con «Come
+  variabile» è disponibile per i passaggi successivi come `@nome`), *Elimina record*, *Messaggio a …* (persona che ha
+  avviato l’elaborazione, ruolo o persona da un campo) e *Condizione* con «Allora» e «Altrimenti», che contengono a
+  loro volta tali passaggi. «Quale record» per modifica ed eliminazione è il risultato, il suo record principale
+  tramite una relazione o un record creato da un passaggio precedente. Sotto si trovano «In caso di errore» e
+  «Risultato come variabile». Passaggi e parametri sono compressi e indicano l’essenziale nel titolo; un nuovo
+  passaggio è aperto.
+
+Il modulo inserisce da sé l’**effetto**; il comportamento secondo la pianificazione (`schedule`) e i limiti (`limits`)
+restano come sono nel JSON. Se l’elaborazione contiene qualcosa che il modulo non può mostrare, il modulo è bloccato e
+l’elaborazione si può modificare solo nel JSON o con l’assistente. Vale per i comandi `record.create_each`,
+`record.update_where`, `document.generate` e `record.restore`, per una condizione in una condizione e per le chiavi
+sconosciute. L’elaborazione dei solleciti della scuola di musica rientra nel modulo, quella delle fatture no. Le
+elaborazioni personali hanno lo stesso modulo, senza effetto; i loro messaggi vanno solo alla persona che ha avviato
+l’elaborazione.
+
 ### Risultato della verifica e riepilogo
 
 In modifica la sezione **Definizione (JSON)** è chiusa; il riepilogo e l’esito della verifica mostrano l’elaborazione,

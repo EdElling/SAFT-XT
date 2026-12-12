@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Filament\Resources\ProcessDefinitions\Schemas;
 
 use App\DynamicData\CustomTableLookup;
+use App\Filament\Resources\ProcessDefinitions\Concerns\SyncsRunDocument;
 use App\Filament\Resources\ProcessDefinitions\Pages\CreateProcessDefinition;
 use App\Filament\Support\AppSelect;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\ProcessDefinition;
 use App\Processes\DeclaredEffect;
+use App\Processes\Forms\RunDocumentForm;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessPermissions;
 use App\Processes\ProcessSummary;
@@ -30,8 +32,8 @@ use Illuminate\Support\Facades\Lang;
 use Illuminate\Validation\Rule;
 
 /**
- * Formular eines Laufs (PROCESSES.md §12): Angaben der Definition und das JSON `saft-process/1` (kein Blockeditor bis
- * P5), darunter live das Prüfergebnis mit Pfaden, die Zusammenfassung in Sätzen und die deklarierte Wirkung. Ein
+ * Formular eines Laufs (PROCESSES.md §12): Angaben der Definition, das Formular „Ablauf“ (B-261, RunStepsForm) und das
+ * JSON `saft-process/1` im Gleichschritt (der Blockeditor folgt mit P5), darunter live das Prüfergebnis mit Pfaden, die Zusammenfassung in Sätzen und die deklarierte Wirkung. Ein
  * ungültiger Entwurf lässt sich speichern; freigeben lässt sich nur ein gültiger.
  */
 class ProcessDefinitionForm
@@ -75,6 +77,8 @@ class ProcessDefinitionForm
                     ->default(false),
             ]),
             ProcessRequestSection::make(),
+            // Formular „Ablauf“ als Ansicht des JSON (B-261, Nr. 84).
+            RunStepsForm::section(),
             // Beim Bearbeiten eingeklappt: Zusammenfassung, Prüfergebnis und Assistent zeigen den Lauf, das JSON nur auf Wunsch.
             Section::make(__('processes.ui.sections.json'))
                 ->collapsible()
@@ -87,6 +91,12 @@ class ProcessDefinitionForm
                         ->language(Language::Json)
                         ->required()
                         ->live(debounce: self::DEBOUNCE_MS)
+                        // Formular „Ablauf“ nachführen (B-261): gültiges JSON füllt es neu.
+                        ->afterStateUpdated(static function (mixed $livewire): void {
+                            if (is_object($livewire) && in_array(SyncsRunDocument::class, class_uses_recursive($livewire), true)) {
+                                $livewire->runJsonChanged();
+                            }
+                        })
                         ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
                             if (self::decode($value)['error'] !== null) {
                                 $fail(__('processes.ui.check.json_invalid', ['message' => (string) self::decode($value)['error']]));
@@ -120,6 +130,19 @@ class ProcessDefinitionForm
             ...($personal ? ['limits' => ['max_records' => 100]] : ['effect' => []]),
             'steps' => [],
         ]);
+    }
+
+    /**
+     * Zustand des Formulars „Ablauf“ zu einem JSON (B-261): gesperrt, wenn es das Dokument nicht darstellen kann.
+     *
+     * @return array{run: array<string, mixed>, run_locked: bool}
+     */
+    public static function formState(string $json): array
+    {
+        $document = self::decode($json)['document'];
+        $state = $document === null ? null : RunDocumentForm::state($document);
+
+        return ['run' => $state ?? [], 'run_locked' => $state === null];
     }
 
     /** Persönlicher Lauf: bestehender mit Eigentümerin, oder Anlegen mit ?personal=1. */

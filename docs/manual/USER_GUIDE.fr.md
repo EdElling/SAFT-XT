@@ -1061,7 +1061,8 @@ traitement personnel travaille toujours **avec vos droits et vos droits sur les 
 voit et ne modifie que ce que vous pouvez voir et modifier vous-même. C’est pourquoi il n’a pas besoin d’approbation.
 
 - **Créer :** **« Nouveau traitement personnel »** sous **Automatisation › Traitements** demande l’app, le nom, la
-  description et la définition (JSON) comme dans le manuel d’administration, chapitre 17, mais sans effet déclaré. Tout
+  description et la définition comme dans le manuel d’administration, chapitre 17, mais sans effet déclaré : dans le
+  formulaire **« Déroulement »** (paramètres, sélection, aperçu, étapes par résultat) ou dans le JSON en dessous. Tout
   traitement personnel a besoin d’une **limite** `limits.max_records` (au plus tant d’enregistrements modifiés) et
   n’envoie des messages qu’à la personne qui l’a lancé (`"to": { "starter": true }`). Une version valide s’applique
   aussitôt ; une version invalide est enregistrée, mais la précédente reste en vigueur.

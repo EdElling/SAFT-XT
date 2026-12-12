@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -2388,3 +2388,39 @@ durch Nr. n“ markiert.
     *Folge:* Neue Klassen `ApprovalWatch`, `ApprovalTriggers`, `ApprovalHold`; Migration 148; `RuleRun::INVALIDATED`,
     `RuleRun::APPROVAL`; `ProcessInstance::HELD`/`HELD_WAITING` nur zur Anzeige; Architekturtest Regel 12. Keine neuen
     Rechte; Plugin-API unverändert.
+
+84. **Formulare für Regeln und Läufe bestehen aus Bausteinen je Blockart; das Formular „Ablauf“ eines Laufs ist eine
+    Ansicht des JSON** (12.12.2026, B-261, EdElling/SAFT-XT-planung#241, PROCESSES.md §12, RULES.md §10.1; Nachtrag zu
+    Nr. 69 und Nr. 80). Entschieden am 12.12.2026:
+    1. **Ein Baustein je Blockart, in zwei Schichten.** `App\Processes\Forms` bildet Blöcke von `saft-process/1` auf
+       den Zustand eines Formulars ab und zurück (`BlockPart`: `SelectPart`, `PreviewPart`, `ForeachPart`, `IfPart`,
+       `CreatePart`, `UpdatePart`, `ChildrenPart`, `DeletePart`, `NotifyPart`, `SetPart`, `RejectPart`); das Register
+       `BlockParts` bildet Listen von Blöcken in jeder Tiefe ab, `BlockIds` hält Kennungen stabil und eindeutig.
+       `App\Filament\Support\ProcessBlocks` enthält je Baustein die Felder; sie kennen nur die Stelle (`BlockHost`,
+       `RunHost`), nicht Regel oder Lauf.
+    2. **Regeln und Läufe teilen Anlegen, Ändern, Benachrichtigen und die Werte.** Was sich unterscheidet, ist eine
+       Option des Bausteins: `unless_linked` gegenüber `as`, Tabelle und Datensatz immer oder wahlweise, die Empfänger.
+       `RuleDocumentForm` und `RuleWhenThenForm` sind darauf umgestellt, mit unverändertem Zustand, Dokument und
+       Verhalten.
+    3. **Formular „Ablauf“** (`RunDocumentForm`, `RunStepsForm`, `SyncsRunDocument`) für Läufe für alle und persönliche:
+       Parameter → Auswahl (Tabelle, Filter, Sortierung) → Vorschau → je Treffer ändern, anlegen, löschen,
+       benachrichtigen, dazu `if` mit Befehlen in „dann“ und „sonst“. Jede Eingabe schreibt das JSON neu, die Wirkung
+       leitet der `ProcessValidator` ab (persönlich: keine); eine Eingabe im JSON und „Übernehmen“ des Assistenten
+       füllen das Formular. `key`, `name`, `description`, `trigger`, `schedule`, `limits` reicht es unverändert durch.
+    4. **Sperre fürs ganze Formular:** unbekannte Schlüssel an Wurzel, Parameter oder Block, eine andere Form als
+       `select` → [`preview`] → `foreach`, Befehle ohne Baustein (`record.create_each`, `record.update_where`,
+       `document.generate`, `record.restore`), `if` in `if`, Vorschau oder Schleife über eine andere Menge. Dann gilt
+       das JSON. Die Abbildung selbst trägt jede Tiefe; die Grenze setzt nur das Formular.
+    5. **Formeleditor:** Filter im Kontext Auswahl, Bedingungen und Werte mit den Funktionen der Sammeländerung, dazu
+       die Gruppen „Parameter“ (`param(x)`) und „Variablen“ (`@name`); geprüft mit `ProcessExpressions` und einem
+       `ProcessScope` aus dem Formular wie im Prüfer. Kein neuer `FormulaContextKind`, kein neuer Funktionsumfang.
+    6. **Anzeige:** Der Abschnitt und seine vier Teile sind eingeklappt und tragen eine Kurzangabe; Schritte und
+       Parameter sind eingeklappt und nennen das Wesentliche, ein neuer Eintrag ist offen.
+    *Warum:* Der Blockeditor von P5 braucht genau diese Bausteine; gebaut je Blockart statt als fester Satz, entsteht
+    mit dem Formular kein Mehraufwand, P5 ergänzt Verschachtelung, freie Reihenfolge und die Blöcke von P3. Das
+    Dokument als einzige Wahrheit hält Format, Versionen, Prüfer, Freigabe (Nr. 49, 83), Zusammenfassung und Assistent
+    (Nr. 69) unverändert. Eine Sperre fürs ganze Formular ist eindeutig; Schritt für Schritt zu sperren gehört zu P5.
+    *Folge:* Neue Klassen unter `App\Processes\Forms` und `App\Filament\Support\ProcessBlocks`, `RunBlockHost`,
+    `RuleBlockHost`, `RunFormulaContexts`, `RunStepsForm`, Traits `SyncsDocumentForm` und `SyncsRunDocument`;
+    `ProcessValidator::ROOT_KEYS` ist öffentlich. Keine Migration, kein neues Recht, keine neue Lesestelle; Plugin-API
+    unverändert.

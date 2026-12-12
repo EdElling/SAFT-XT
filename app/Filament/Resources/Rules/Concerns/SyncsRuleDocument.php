@@ -5,65 +5,39 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Rules\Concerns;
 
 use App\DynamicData\CustomTableLookup;
-use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Filament\Resources\Rules\Schemas\RuleForm;
+use App\Filament\Support\ProcessBlocks\SyncsDocumentForm;
 use App\Models\CustomTable;
 use App\Models\ProcessDefinition;
-use App\Processes\ProcessValidator;
 use App\Processes\Rules\RuleDocumentForm;
 use App\Processes\Rules\RuleFormat;
 use Filament\Actions\Action;
 
 /**
- * Formular „Wenn … und … dann“ und JSON einer Regel im Gleichschritt (B-142 P2.3, Nr. 80): Eine Änderung im Formular
- * schreibt das JSON neu, mit der Wirkung, die der Prüfer daraus ableitet; ein gültiges JSON füllt das Formular neu.
- * Kann das Formular ein Dokument nicht darstellen, ist es gesperrt (`rule_locked`), und es gilt nur das JSON.
- *
- * Gespeichert wird nur das JSON (`document`); der Zustand des Formulars (`rule`) geht nie in die Definition.
+ * Formular „Wenn … und … dann“ und JSON einer Regel im Gleichschritt (B-142 P2.3, Nr. 80; der gemeinsame Weg steht
+ * seit B-261 in SyncsDocumentForm): Zustand `rule`, Sperre `rule_locked`.
  *
  * @property array<string, mixed>|null $data
  */
 trait SyncsRuleDocument
 {
+    use SyncsDocumentForm;
+
     /** Das Formular hat sich geändert: JSON neu schreiben. */
     public function ruleFormChanged(): void
     {
-        if (($this->data['rule_locked'] ?? false) === true || ! is_array($this->data['rule'] ?? null)) {
-            return;
-        }
+        $personal = $this->rulePersonal();
 
-        $base = ProcessDefinitionForm::decode($this->data['document'] ?? null)['document']
-            ?? (array) ProcessDefinitionForm::decode(RuleForm::template())['document'];
-        $document = RuleDocumentForm::document($this->data['rule'], $base);
-        $appId = $this->ruleAppId();
-
-        if ($this->rulePersonal()) {
-            // Persönlich (P2.4): keine Wirkung, sie läuft als ihre Eigentümerin.
-            $document['effect'] = [];
-        } elseif ($appId !== null) {
-            // Die Wirkung leitet der Prüfer ab; mit Fehlern im Rest bleibt sie, was sich schon ableiten lässt.
-            $document['effect'] = app(ProcessValidator::class)->validate($document, $appId)->derivedEffect()->toArray();
-        }
-
-        $this->data['document'] = ProcessDefinitionForm::encode($document);
+        // Persönlich (P2.4): keine Wirkung, sie läuft als ihre Eigentümerin.
+        $this->writeDocumentFromForm('rule', 'rule_locked', static fn (array $state, array $base): array => $personal
+            ? [...RuleDocumentForm::document($state, $base), 'effect' => []]
+            : RuleDocumentForm::document($state, $base), RuleForm::template(), $this->ruleAppId(), ! $personal);
     }
 
     /** Das JSON hat sich geändert: Formular neu füllen, wenn es das Dokument darstellen kann. */
     public function ruleJsonChanged(): void
     {
-        $document = ProcessDefinitionForm::decode($this->data['document'] ?? null)['document'];
-
-        if ($document === null) {
-            // Ungültiges JSON: Das Formular bleibt, wie es ist, bis das JSON wieder gilt.
-            return;
-        }
-
-        $state = RuleDocumentForm::state($document);
-        $this->data['rule_locked'] = $state === null;
-
-        if ($state !== null) {
-            $this->data['rule'] = $state;
-        }
+        $this->fillFormFromDocument('rule', 'rule_locked', RuleDocumentForm::state(...));
     }
 
     /**

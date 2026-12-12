@@ -2587,6 +2587,33 @@ persönlichen Läufen, Vorschlägen des Assistenten und im Nachfilter einer Ausw
 `user()` und `has_role()` in Läufen. Vergleiche mit einem leeren Feld sind nicht erfüllt; für neue Felder ohne Wert schreiben Sie darum
 `isblank(feld) or …` in der Auswahl und `coalesce(feld, 0)` in Werten.
 
+### Formular „Ablauf“
+
+Über dem JSON steht das Formular **„Ablauf“**. Es stellt denselben Lauf aus Bausteinen zusammen; jede Änderung im
+Formular schreibt das JSON neu, und eine Änderung im JSON füllt das Formular neu. Gespeichert wird immer das JSON. Das
+Formular und seine vier Teile sind eingeklappt; neben jedem Titel steht eine Kurzangabe (etwa „Rechnungen · mit
+Filter“ oder „2 Schritte“), so bleibt der Aufbau des Laufs auf einen Blick sichtbar.
+
+- **Parameter:** Name, Art (Datum, Zahl, Text, Ja/Nein, Datensatz), Bezeichnung im Startdialog je Sprache, Vorgabe als
+  Formel und Pflicht; bei „Datensatz“ stattdessen Tabelle und Anzeigefelder.
+- **Auswahl:** Tabelle, **Filter** im Formeleditor (mit den Feldern der Tabelle und den Parametern als `param(name)`)
+  und Sortierung.
+- **Vorschau:** ein oder aus, dazu die Spalten.
+- **Je Treffer:** die Schritte, je Art mit eigenem Formular: *Datensatz ändern*, *Datensatz anlegen* (mit „Als
+  Variable“ steht er späteren Schritten als `@name` bereit), *Datensatz löschen*, *Nachricht an …* (Person, die den Lauf
+  gestartet hat, Rolle oder Person aus einem Feld) und *Bedingung* mit „Dann“ und „Sonst“, die wieder solche Schritte
+  enthalten. „Welcher Datensatz“ bei Ändern und Löschen ist der Treffer, sein Haupt-Datensatz über eine Verknüpfung
+  oder ein Datensatz, den ein früherer Schritt angelegt hat. Darunter stehen „Bei einem Fehler“ und „Treffer als
+  Variable“. Schritte und Parameter sind eingeklappt und nennen in der Überschrift das Wesentliche; ein neuer Schritt
+  ist offen.
+
+Die **Wirkung** trägt das Formular selbst ein; das Verhalten nach Zeitplan (`schedule`) und die Grenzen (`limits`)
+bleiben, wie sie im JSON stehen. Enthält der Lauf etwas, das das Formular nicht darstellen kann, ist es gesperrt, und
+der Lauf lässt sich nur im JSON oder mit dem Assistenten bearbeiten. Das gilt für die Befehle `record.create_each`,
+`record.update_where`, `document.generate` und `record.restore`, für eine Bedingung in einer Bedingung und für
+unbekannte Schlüssel. Der Mahnlauf der Musikschule passt ins Formular, der Rechnungslauf nicht. Persönliche Läufe haben
+dasselbe Formular, ohne Wirkung; ihre Nachrichten gehen nur an die startende Person.
+
 ### Prüfergebnis und Zusammenfassung
 
 Beim Bearbeiten ist der Abschnitt **Definition (JSON)** eingeklappt; Zusammenfassung und Prüfergebnis zeigen den Lauf,

@@ -1006,7 +1006,8 @@ immer **mit Ihren Rechten und Zeilenrechten**, auch nach Zeitplan: Er sieht und 
 ändern dürfen. Darum braucht er keine Freigabe.
 
 - **Anlegen:** **„Neuer persönlicher Lauf“** unter **Automatisierung › Läufe** fragt nach App, Name, Beschreibung und
-  der Definition (JSON) wie im Administratorhandbuch, Kapitel 17, aber ohne deklarierte Wirkung. Jeder persönliche Lauf
+  der Definition wie im Administratorhandbuch, Kapitel 17, aber ohne deklarierte Wirkung: im Formular **„Ablauf“**
+  (Parameter, Auswahl, Vorschau, Schritte je Treffer) oder im JSON darunter. Jeder persönliche Lauf
   braucht eine **Grenze** `limits.max_records` (höchstens so viele geänderte Datensätze) und sendet Mitteilungen nur an
   die startende Person (`"to": { "starter": true }`). Eine gültige Fassung gilt sofort; eine ungültige wird gespeichert,
   es gilt aber weiter die vorige.
