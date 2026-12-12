@@ -721,6 +721,33 @@ A click applies to all selected records completely or not at all. If the rule fa
 because a value is already taken), SAFT undoes everything. The message names the rule; deselect the record or contact
 the administration of the app (see [Administrator guide, chapter 18](ADMIN_GUIDE.md#button-in-the-data-row)).
 
+## Processes
+
+### What is the difference between a run and a process?
+
+A **run** processes many records at once, with a preview and a confirmation. A **process** concerns one case, usually
+one record, and can **wait**: it rests until a point in time and then continues by itself, for example "Rechnung
+nachfassen" (follow up an invoice). A process may run several times at once and has no preview (see
+[User guide 4.20](USER_GUIDE.md#420-starting-processes)).
+
+### My process says "Waiting". Do I have to do anything?
+
+No. The page of the instance names the time ("Waiting until …"); after that the process continues by itself within a
+few minutes. You can close the page. Only the administration of the app can shorten the waiting time, with **"Continue
+now"**.
+
+### The waiting time is over, but the process does not continue.
+
+Processes are continued every 5 minutes by the task "Continue processes"; without cron set up, only when someone opens
+the list of processes or the instance. If the instance says **"Waiting (approval invalid)"**, the administration has
+to approve the process again; after that it continues by itself (see
+[Administrator guide, chapter 19](ADMIN_GUIDE.md#19-processes-automation)).
+
+### The history of a record shows a change without a person. Who was that?
+
+A process after a wait point. It then no longer acts in the name of the person who started it, but with the rights
+approved for it. The administration of the app finds the instance under **Automation › Processes**.
+
 ## Backup and restore
 
 ### When saving, SAFT says the app is being backed up.

@@ -31,6 +31,7 @@
 - [16. Dokumente](#16-dokumente)
 - [17. Läufe (Automatisierung)](#17-läufe-automatisierung)
 - [18. Regeln (Automatisierung)](#18-regeln-automatisierung)
+- [19. Prozesse (Automatisierung)](#19-prozesse-automatisierung)
 - [Anhang A – Rechte im Überblick](#anhang-a--rechte-im-überblick)
 
 ---
@@ -1368,6 +1369,7 @@ deren **Parameter** und einen **Zeitplan**:
 | Arbeiten aufräumen (System) | Arbeiten aufbewahren (Tage, Vorgabe 30) | löscht Ergebnisdateien der [Arbeiten](#arbeiten) nach 24 Stunden und beendete Arbeiten nach der eingestellten Zahl von Tagen; Vorgabe stündlich zur Minute 20 |
 | Sitzungen aufräumen (System) | – | löscht abgelaufene Anmeldesitzungen (älter als die Sitzungsdauer, Vorgabe 120 Minuten) aus der Datenbank bzw. als Dateien; ersetzt das Aufräumen, das Laravel sonst nebenbei in Anfragen erledigt. Bei Sitzungen in Redis oder Memcached „übersprungen“, dort laufen sie selbst ab; Vorgabe stündlich zur Minute 40 |
 | Abgelaufene Läufe abbrechen (System) | – | bricht Instanzen von [Läufen](#17-läufe-automatisierung) ab, die länger als ihre Wartezeit auf die Bestätigung der Vorschau warten oder angehalten sind; Protokollzeile „Lauf verfallen“, Mitteilung an die startende Person. Das Ergebnis nennt die abgebrochenen Läufe mit Person und Startzeit. Ohne Cron bricht der nächste Start des Laufs bzw. das Öffnen der Instanz sie ab; Vorgabe stündlich zur Minute 10 |
+| Prozesse fortsetzen (System) | – | setzt [Prozesse](#19-prozesse-automatisierung) fort, deren Wartezeit um ist; das Ergebnis nennt die Zahl der fortgesetzten Prozesse. Läuft alle 5 Minuten; dieses Intervall gibt es nur für diese Aufgabe. Ohne Cron setzt das Öffnen der Liste der Prozesse, eines Prozesses oder einer Instanz die fälligen fort |
 | Hilfe-Unterhaltungen und Assistent-Sitzungen aufräumen (System) | Unterhaltungen aufbewahren (Tage, Vorgabe 180) | löscht Unterhaltungen mit dem [Hilfe-Assistenten](#hilfe-assistent) und Sitzungen des Assistenten · Daten, die so lange nicht mehr fortgesetzt oder umbenannt wurden, samt ihren Nachrichten; solange die Aufgabe aktiv ist, nennt der Hilfe-Dialog unter der Liste die Frist; Vorgabe täglich 03:50 |
 | Datenbank sichern (System) | Dateien aus Dateifeldern mitsichern (Vorgabe an) | Sicherung wie `php artisan db:backup` nach `storage/backups`, die Dateien aus Dateifeldern als ZIP daneben (nur wenn sie auf dem Server liegen); scheitert sie, nennt der Lauf den Grund und die Glocke meldet es den Super-Admins; Vorgabe täglich 02:30 |
 | Sicherungen aufräumen (System) | Sicherungen aufbewahren (Tage, Vorgabe 14); mindestens behalten (Vorgabe 3) | löscht ältere Sicherungen in `storage/backups` (eine Sicherung und ihr ZIP zählen als eine), die neuesten bleiben immer; Vorgabe täglich 02:45 |
@@ -3181,6 +3183,99 @@ erledigten Status gesetzt werden, wenn ein Enddatum eingetragen ist“, oder was
   Sie eine Nachricht nur an sich selbst, verweist er auf „Persönliche Regel …“; auf den Seiten persönlicher Regeln gibt
   es den Assistenten nicht.
 
+## 19. Prozesse (Automatisierung)
+
+Ein **Prozess** ist ein Ablauf aus Befehlen und Bedingungen, der an **Wartepunkten** ruht und später von selbst
+weiterläuft – für Wiedervorlagen und Fristen, etwa „Rechnung 10 Tage nach Fälligkeit nachfassen“. Anders als ein
+[Lauf](#17-läufe-automatisierung) wählt ein Prozess keine Menge aus und hat keine Vorschau: Er gilt einem Vorgang,
+meist einem Datensatz, den die startende Person als Parameter angibt, und darf mehrmals nebeneinander laufen. Wie
+Anwenderinnen und Anwender einen Prozess starten, steht im
+[Anwenderhandbuch 4.20](USER_GUIDE.de.md#420-prozesse-starten). In dieser Fassung wartet ein Prozess auf **Zeit**; das
+Warten auf die Änderung eines Datensatzes, der Start aus einer Regel und Schritte für Menschen (Freigaben) folgen.
+Prozesse gehören zu einer App, gehen aber nicht mit der App-Definition mit; die Musikschule-Demo legt „Rechnung
+nachfassen“ über den Demo-Seeder an.
+
+**Menü:** **Automatisierung › Prozesse**, sichtbar für alle mit *Prozesse: verwalten* und für alle, die einen Prozess
+starten dürfen. Die Liste zeigt je Prozess Name, aktiv, Version, **Offene Instanzen** (wartend, laufend, angehalten)
+und die App.
+
+### Prozess anlegen
+
+**„Prozess erstellen“** fragt App, Schlüssel, Name, Beschreibung und die Definition als JSON im Format
+`saft-process/1` mit `"kind": "process"`. Ein Formular „Ablauf“ wie bei den Läufen gibt es für Prozesse noch nicht; es
+folgt mit dem Blockeditor. Unter dem JSON stehen wie beim Lauf das **Prüfergebnis**, die **Zusammenfassung** in Sätzen
+(„Wartet bis …“, „Wenn …, dann …“) und die **Wirkung**.
+
+```json
+{
+  "format": "saft-process/1", "kind": "process", "key": "rechnung_nachfassen",
+  "trigger": { "on": "manual" },
+  "params": [
+    { "name": "rechnung", "type": "record", "table": "musikschule_rechnungen", "required": true },
+    { "name": "tage", "type": "number", "default": 10 }
+  ],
+  "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
+  "steps": [
+    { "id": "warten", "block": "wait", "until": "add_days(param(rechnung).faellig_am, param(tage))" },
+    { "id": "pruefen", "block": "if", "condition": "param(rechnung).offen > 0",
+      "then": [ { "id": "melden", "block": "command", "command": "notify", "to": { "role": "Musikschule" },
+                  "title": { "de": "Rechnung {{param(rechnung).rechnungsnummer}} ist noch offen" } } ] }
+  ]
+}
+```
+
+| Block | Bedeutung |
+|---|---|
+| `command` | ein Befehl wie im Lauf: `record.create`, `record.update`, `record.update_where`, `record.delete`, `record.restore`, `notify`, `document.generate` für einen Datensatz; `as` merkt sich einen angelegten Datensatz als `@name`, auch über Wartepunkte hinweg |
+| `if` | Bedingung als Formel mit den Zweigen `then` und `else`, in beliebiger Tiefe |
+| `wait` | Wartepunkt: `until` mit einer Formel, die ein Datum oder einen Zeitpunkt ergibt, oder `for` mit `{ "minutes": n }`, `{ "hours": n }` bzw. `{ "days": n }` |
+| `fail` | bricht mit der Meldung unter `message` (je Sprache) ab; die Instanz ist fehlgeschlagen |
+| `end` | beendet den Prozess vorzeitig als erledigt |
+
+- **Datensatz des Prozesses:** ein Parameter der Art `record`; seine Felder lesen Sie mit `param(name).feld`, auch über
+  Verknüpfungen. Gelesen wird der Stand beim jeweiligen Schritt, nicht der beim Start.
+- **`wait`:** Ein Datum bei `until` weckt um 00:00 Uhr. Liegt die Zeit beim Erreichen des Wartepunkts schon in der
+  Vergangenheit, läuft der Prozess ohne Halt weiter; das Protokoll vermerkt es. `today()` und `now()` meinen den
+  Zeitpunkt des jeweiligen Stücks, nicht den Start.
+- **Ein Stück, alles oder nichts:** Die Schritte von einem Wartepunkt bis zum nächsten laufen in einer Transaktion.
+  Scheitert einer, ist das ganze Stück zurückgenommen und die Instanz fehlgeschlagen.
+- **Noch nicht möglich:** `select`, `foreach`, `preview`, `human`, `repeat`, `call`, ein Zeitplan, `wait` mit `when`
+  und persönliche Prozesse; der Prüfer lehnt sie mit einem Hinweis ab. Die Assistenten bauen keine Prozesse.
+
+### Freigeben und starten
+
+Freigabe, Versionen und die deklarierte Wirkung gelten wie bei den Läufen
+([Kapitel 17](#17-läufe-automatisierung)): Ein Prozess arbeitet mit den Rechten seiner Wirkung, unabhängig von der
+startenden Person, und freigeben darf nur, wer *Prozesse: verwalten* in der App hat und diese Rechte selbst besitzt.
+
+- **Rechte:** *Prozesse: verwalten* für Anlegen, Ändern, Freigeben, Löschen und Starten; je Prozess das App-Recht
+  **Prozess starten: <Name>**, das mit dem Prozess entsteht und im Rollenformular vergeben wird. Wer startet, sieht
+  und steuert die eigenen Instanzen.
+- **Mehrere Instanzen:** „Starten“ ist nie gesperrt; ein Prozess läuft je Vorgang einmal. Wer denselben Datensatz
+  zweimal angibt, startet zwei Instanzen.
+- **Nach dem Wartepunkt ohne Person:** Bis zum ersten Wartepunkt steht die startende Person im Änderungsprotokoll,
+  danach niemand. Das gilt gleich, ob die Aufgabe, eine Seite oder „Jetzt fortsetzen“
+  geweckt hat.
+- **Neue Version:** Wartende Instanzen laufen mit ihrer Version zu Ende; die neue Version gilt für neue Instanzen.
+
+### Warten und fortsetzen
+
+- **Wecken:** Die System-Aufgabe **Prozesse fortsetzen** ([Geplante Aufgaben](#12-geplante-aufgaben)) läuft alle
+  5 Minuten und setzt fort, was fällig ist. Ohne Cron und Web-Cron geschieht das beim Öffnen der Liste der Prozesse,
+  der Seite eines Prozesses oder einer Instanz.
+- **Instanzseite:** Zustand „Wartet“ mit **„Wartet bis …“**, darunter das Protokoll je Schritt. **Jetzt fortsetzen**
+  (nur mit *Prozesse: verwalten*) überspringt nach einer Nachfrage die restliche Wartezeit. „Abbrechen“ beendet die
+  Instanz; was sie getan hat, bleibt. „Zurücknehmen“ gibt es für Prozesse noch nicht.
+- **Kein Verfall:** Wartende und angehaltene Instanzen eines Prozesses verfallen nicht; die Wartezeit der Läufe
+  (24 Stunden) gilt für sie nicht.
+- **Mitteilung:** Scheitert ein Stück nach einem Wartepunkt oder hält es an einer Grenze an, bekommen die startende
+  Person und alle mit *Prozesse: verwalten* in der App eine Mitteilung in der Glocke mit Link auf die Instanz.
+- **Freigabe ungültig:** Verliert ein Prozess seine Freigabe (Kapitel 17), werden wartende Instanzen nicht geweckt.
+  Geben Sie dieselbe Version neu frei, laufen sie von selbst weiter, sobald ihre Zeit um ist; geben Sie eine andere
+  Version frei, werden sie abgebrochen.
+- **Gesperrte App:** Während einer Sicherung oder Wiederherstellung wird nicht geweckt; die Instanzen kommen beim
+  nächsten Durchgang an die Reihe.
+
 
 ## Anhang A – Rechte im Überblick
 
@@ -3222,6 +3317,7 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | KI-Assistent: Automatisierung | Assistent auf den Seiten eines Laufs und einer Regel (App-Recht, zusätzlich zu *Prozesse: verwalten* bzw. *Prozesse: eigene Automatisierungen*; siehe [Assistent für Läufe](#assistent-für-läufe) und [Assistent für Regeln](#assistent-für-regeln)) |
 | KI-Assistent: Formeln | KI-Hilfe im Formeleditor: „Vorschlagen“ aus einer Beschreibung und „Formel erklären“ (App-Recht; gilt in der App der Tabelle, bei Auswertungen und Zeilenrechten in der aktuellen App) |
 | Lauf starten: <Name> | diesen Lauf starten und die eigenen Instanzen steuern (App-Recht, entsteht mit dem Lauf) |
+| Prozess starten: <Name> | diesen [Prozess](#19-prozesse-automatisierung) starten und die eigenen Instanzen steuern (App-Recht, entsteht mit dem Prozess) |
 | Regel ausführen: <Name> | den Knopf dieser Regel in der Datenansicht auslösen (App-Recht, entsteht mit der Freigabe einer Regel mit Ereignis Knopf, siehe [Knopf in der Datenzeile](#knopf-in-der-datenzeile)) |
 | Menüs: anzeigen / anlegen / bearbeiten / löschen | den Menübaum pflegen (Gruppen, Einträge, Reihenfolge, Rechte der Einträge) |
 | Apps: anzeigen | Seite „Apps“ und Datenmodell je App öffnen |

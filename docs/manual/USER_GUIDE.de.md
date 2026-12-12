@@ -36,6 +36,7 @@
    - [4.17 Regeln beim Speichern](#417-regeln-beim-speichern)
    - [4.18 Knöpfe von Regeln](#418-knöpfe-von-regeln)
    - [4.19 Persönliche Regeln](#419-persönliche-regeln)
+   - [4.20 Prozesse starten](#420-prozesse-starten)
 - [Anhang A – Feldtypen](#anhang-a--feldtypen)
 - [Anhang B – Glossar](#anhang-b--glossar)
 
@@ -1220,6 +1221,28 @@ erhalten Sie fünf einzelne Nachrichten und dann eine Sammelnachricht. Eine pers
 dem Schalter **Aktiv** schalten Sie sie ab; die Verwaltung der App kann sie ebenfalls abschalten. Für Erinnerungen
 nach Datum („eine Woche vor dem Termin“) eignet sich ein persönlicher Lauf mit Zeitplan, nicht eine Regel, weil eine
 Regel nur beim Speichern wirkt.
+
+### 4.20 Prozesse starten
+
+Ein **Prozess** ist ein Ablauf, der warten kann: Er tut etwas, wartet auf einen Zeitpunkt und macht danach von selbst
+weiter. Ein Beispiel ist **„Rechnung nachfassen“** der Musikschule: Der Prozess wartet bis einige Tage nach der
+Fälligkeit einer Rechnung und meldet der Verwaltung, wenn dann noch ein Betrag offen ist. Prozesse richtet die
+Administration ein (Administratorhandbuch, Kapitel 19); Sie starten sie unter **Automatisierung › Prozesse**. Dort
+sehen Sie die Prozesse, die Sie starten dürfen.
+
+1. **Starten:** **„Starten“** in der Zeile des Prozesses öffnet den Dialog. Oben steht **„Was dieser Prozess tut“** in
+   Sätzen, darunter füllen Sie die **Parameter** aus, z. B. die Rechnung und die Zahl der Tage. Derselbe Prozess darf
+   mehrmals gleichzeitig laufen, etwa einmal je Rechnung; „Starten“ ist deshalb nie gesperrt.
+2. **Warten:** Die Seite der Instanz zeigt den Zustand **„Wartet“** und die Zeile **„Wartet bis … Danach läuft die
+   Instanz von selbst weiter.“** Sie dürfen die Seite verlassen. Ist die Zeit um, läuft der Prozess innert weniger
+   Minuten weiter.
+3. **Ergebnis:** Das Protokoll auf der Seite der Instanz zeigt jeden Schritt, auch den Wartepunkt und welchen Zweig
+   eine Bedingung genommen hat. Scheitert ein Schritt nach einer Wartezeit, erhalten Sie eine Mitteilung in der Glocke
+   mit einem Link auf die Instanz.
+
+**„Abbrechen“** beendet die Instanz; was sie bisher getan hat, bleibt bestehen. Eine Vorschau und „Zurücknehmen“ wie
+beim Lauf gibt es bei Prozessen nicht. Nach einer Wartezeit handelt der Prozess nicht mehr in Ihrem Namen, sondern mit
+den Rechten, die die Administration für ihn freigegeben hat; im Verlauf der Datensätze steht dann keine Person.
 
 ---
 

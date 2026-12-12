@@ -51,11 +51,12 @@ final class StartProcessAction
             // Eine offene Instanz sperrt den Start (§8.4): Knopf gesperrt, der Tooltip nennt sie, die Spalte „Letzte Instanz“
             // führt zu ihr (Abnahme v0.16.0, Befund B5). Gesperrt ist nur der Knopf: Startet jemand, während der Dialog offen
             // ist, meldet ProcessService::start() beim Absenden „läuft schon“ mit Link, statt dass Filament still schliesst.
-            ->disabled(static fn (ProcessDefinition $record, Action $action): bool => $action->getNestingIndex() === null && $record->openInstance() !== null)
-            ->tooltip(static fn (ProcessDefinition $record): string => ($open = $record->openInstance()) === null
+            // Ein Prozess (B-142 P3.1) läuft mehrmals gleichzeitig: nie gesperrt.
+            ->disabled(static fn (ProcessDefinition $record, Action $action): bool => ! $record->isProcess() && $action->getNestingIndex() === null && $record->openInstance() !== null)
+            ->tooltip(static fn (ProcessDefinition $record): string => $record->isProcess() || ($open = $record->openInstance()) === null
                 ? __('processes.ui.actions.start')
                 : __('processes.ui.start.blocked', ['open' => $open->startedBy()]))
-            ->modalHeading(static fn (ProcessDefinition $record): string => __('processes.ui.start.heading', ['name' => $record->displayName()]))
+            ->modalHeading(static fn (ProcessDefinition $record): string => __($record->isProcess() ? 'processes.flow.start_heading' : 'processes.ui.start.heading', ['name' => $record->displayName()]))
             ->modalSubmitActionLabel(__('processes.ui.actions.start'))
             ->schema(static fn (ProcessDefinition $record): array => self::fields($record))
             ->fillForm(static fn (ProcessDefinition $record): array => app(ProcessService::class)->defaults(self::specs($record)))
@@ -96,7 +97,7 @@ final class StartProcessAction
     /** @return list<Component|Field|Text> */
     private static function fields(ProcessDefinition $definition): array
     {
-        $what = Section::make(__('processes.ui.start.what'))->compact()->schema([
+        $what = Section::make(__($definition->isProcess() ? 'processes.flow.start_what' : 'processes.ui.start.what'))->compact()->schema([
             View::make('filament.processes.summary')->viewData([
                 'lines' => app(ProcessSummary::class)->lines(
                     $definition->currentVersion()?->document() ?? [],
@@ -107,7 +108,7 @@ final class StartProcessAction
         $specs = self::specs($definition);
 
         if ($specs === []) {
-            return [$what, Text::make(__('processes.ui.start.no_params'))->color('gray')];
+            return [$what, Text::make(__($definition->isProcess() ? 'processes.flow.start_no_params' : 'processes.ui.start.no_params'))->color('gray')];
         }
 
         return [$what, ...array_map(static function (array $spec): Field {

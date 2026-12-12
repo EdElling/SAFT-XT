@@ -386,6 +386,12 @@ their waiting time is over (app settings, default 24 hours; column `process_inst
 expired instance no longer blocks the run anyway; it is then cancelled and reported at the next start of the run or
 when the instance is opened. No `.env` variable.
 
+**Processes:** The system task *Continue processes* continues instances of processes whose waiting time is over
+(`process_instances.wake_at`) every 5 minutes; it therefore needs the scheduler (cron every minute or the web cron). No
+queue worker is needed: the next piece runs right in the task. Without cron and web cron, due instances are only
+continued when someone opens the list of processes, a process or an instance (for at most 5 seconds per request).
+Waiting processes do not expire. No `.env` variable.
+
 **Rule log:** The table `rule_runs` holds rejections and errors of rules, with "Detailed log" also every run and every
 condition that was not met; it then grows with every save of the table. The system task *Prune rule log* deletes
 entries older than 30 days daily at 03:35 (parameter `days`). Without cron the table stays and keeps growing. No `.env`

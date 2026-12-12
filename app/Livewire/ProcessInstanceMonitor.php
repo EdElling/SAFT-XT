@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Processes\ProcessExpiry;
 use App\Processes\ProcessFiles;
 use App\Processes\ProcessFormat;
+use App\Processes\ProcessPermissions;
 use App\Processes\ProcessService;
 use App\Processes\ProcessStepMessage;
 use App\Processes\ProcessSummary;
@@ -82,6 +83,11 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
         if ($instance->expired()) {
             app(ProcessExpiry::class)->expire($instance);
         }
+
+        // Ohne Cron (B-142 P3.1): einen fälligen Wartepunkt beim Öffnen wecken.
+        if ($instance->wakeDue()) {
+            app(ProcessService::class)->wake($instance);
+        }
     }
 
     public function toggle(string $id): void
@@ -130,10 +136,35 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
             ->color('danger')
             ->size('sm')
             ->requiresConfirmation()
-            ->modalHeading(__('processes.ui.actions.cancel_heading'))
-            ->modalDescription(__('processes.ui.actions.cancel_confirm'))
+            ->modalHeading(fn (): string => __($this->instance()->isProcess() ? 'processes.flow.cancel_heading' : 'processes.ui.actions.cancel_heading'))
+            ->modalDescription(fn (): string => __($this->instance()->isProcess() ? 'processes.flow.cancel_confirm' : 'processes.ui.actions.cancel_confirm'))
             ->extraAttributes(['data-process-cancel' => true])
             ->action(fn (ProcessService $service) => $this->cancel($service));
+    }
+
+    /**
+     * „Jetzt fortsetzen“ an einem Wartepunkt auf Zeit (B-142 P3.1): nur wer die Prozesse der App verwaltet; die Instanz
+     * läuft weiter, als wäre die Zeit um, das Protokoll nennt das Wecken von Hand.
+     */
+    public function wakeAction(): Action
+    {
+        return Action::make('wake')
+            ->label(__('processes.flow.wake'))
+            ->icon('heroicon-o-forward')
+            ->color('gray')
+            ->size('sm')
+            ->requiresConfirmation()
+            ->modalHeading(__('processes.flow.wake_heading'))
+            ->modalDescription(fn (): string => __('processes.flow.wake_confirm', ['date' => AppLocale::dateTime($this->instance()->wake_at) ?? '–']))
+            ->extraAttributes(['data-process-wake' => true])
+            ->action(function (ProcessService $service): void {
+                $this->control(function (User $user) use ($service): ProcessInstance {
+                    $instance = $this->instance();
+                    $service->wake($instance, $user);
+
+                    return $instance;
+                });
+            });
     }
 
     public function rejectAction(): Action
@@ -202,8 +233,12 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
         return view('livewire.process-instance-monitor', [
             'instance' => $instance,
             // Festgehalten (B-225): eigener Zustand, Bestätigen und Fortsetzen erst nach neuer Freigabe.
-            'statusKey' => $instance->isHeld() ? $instance->displayStatus(true) : $instance->status,
-            'color' => ProcessDefinitionsTable::color($instance->isHeld() ? ProcessInstance::HELD : $instance->status),
+            'statusKey' => $instance->isHeld() || $instance->waitsForTime() ? $instance->displayStatus(true) : $instance->status,
+            'color' => ProcessDefinitionsTable::color($instance->isHeld() ? ProcessInstance::HELD : ($instance->waitsForTime() ? ProcessInstance::WAITING_TIME : $instance->status)),
+            // Prozess (B-142 P3.1): Wartepunkt auf Zeit mit Weckzeit, „Jetzt fortsetzen“ für die Verwaltung, keine Zähler.
+            'isProcess' => $instance->isProcess(),
+            'wakeAt' => $instance->waitsForTime() ? AppLocale::dateTime($instance->wake_at) : null,
+            'canWake' => $instance->waitsForTime() && ! $instance->isHeld() && $user instanceof User && ProcessPermissions::canManage($user, $instance->app_id),
             'held' => $instance->isHeld(),
             'canControl' => $canControl,
             'canCancel' => $user instanceof User && $user->can('cancel', $instance),

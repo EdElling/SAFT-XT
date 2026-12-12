@@ -7,6 +7,7 @@ namespace App\Filament\Resources\ProcessInstances\Pages;
 use App\Ai\RecordChoices;
 use App\Filament\Concerns\LimitsFormWidth;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
+use App\Filament\Resources\Processes\ProcessResource;
 use App\Filament\Resources\ProcessInstances\Actions\SaveForMeAction;
 use App\Filament\Resources\ProcessInstances\Actions\UndoProcessAction;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
@@ -35,7 +36,19 @@ class ViewProcessInstance extends ViewRecord
     {
         $record = $this->getRecord();
 
-        return $record instanceof ProcessInstance ? __('processes.ui.instance_title', ['name' => $record->displayName()]) : parent::getTitle();
+        return $record instanceof ProcessInstance ? __($record->isProcess() ? 'processes.flow.instance_title' : 'processes.ui.instance_title', ['name' => $record->displayName()]) : parent::getTitle();
+    }
+
+    /** Brotkrumen: eine Instanz eines Prozesses führt zur Liste „Prozesse“, nicht zu den Läufen (B-142 P3.1). */
+    public function getBreadcrumbs(): array
+    {
+        $record = $this->getRecord();
+
+        if (! $record instanceof ProcessInstance || ! $record->isProcess()) {
+            return parent::getBreadcrumbs();
+        }
+
+        return [ProcessResource::getUrl('index') => ProcessResource::getBreadcrumb(), $this->getBreadcrumb()];
     }
 
     /**
@@ -75,11 +88,11 @@ class ViewProcessInstance extends ViewRecord
         return [
             UndoProcessAction::make($instance),
             Action::make('definition')
-                ->label(__('processes.ui.actions.open_definition'))
+                ->label(__($definition->isProcess() ? 'processes.flow.open_definition' : 'processes.ui.actions.open_definition'))
                 ->icon('heroicon-o-arrow-left')
                 ->color('gray')
                 ->visible(auth()->user()?->can('view', $definition) ?? false)
-                ->url(ProcessDefinitionResource::getUrl(auth()->user()?->can('update', $definition) ? 'edit' : 'view', ['record' => $definition])),
+                ->url(ProcessInstanceResource::definitionResource($definition)::getUrl(auth()->user()?->can('update', $definition) ? 'edit' : 'view', ['record' => $definition])),
         ];
     }
 

@@ -75,6 +75,9 @@ final class ProcessValidator
 
     private bool $personal = false;
 
+    /** Art „process“ (B-142 P3.1): eigene Blöcke und Befehle. */
+    private bool $process = false;
+
     private bool $proposal = false;
 
     /**
@@ -117,6 +120,11 @@ final class ProcessValidator
         // Vorschlag des Assistenten gar nicht.
         if ($kind === ProcessFormat::RULE && ! $proposal) {
             return $this->rules->validate($document, $appId, $personal);
+        }
+
+        // Prozess (B-142 P3.1, Nr. 86): nur für alle; persönlich und als Vorschlag des Assistenten später (P6a.2).
+        if ($kind === ProcessFormat::PROCESS && ! $personal) {
+            return $this->process($document);
         }
 
         if ($kind !== ProcessFormat::RUN) {
@@ -197,6 +205,128 @@ final class ProcessValidator
         }
 
         return $this->result;
+    }
+
+    /**
+     * Art „process“ (B-142 P3.1, PROCESSES.md §6, ARCHITECTURE Nr. 86): Start von Hand mit Parametern; Blöcke `command`,
+     * `if`, `wait` (`until` oder `for`), `fail` und `end` in jeder Tiefe; kein Zeitplan, keine Auswahl. Die Wirkung wird
+     * wie beim Lauf abgeleitet und mit der deklarierten verglichen.
+     *
+     * @param  array<string, mixed>  $document
+     */
+    private function process(array $document): ProcessValidation
+    {
+        $this->process = true;
+
+        try {
+            $trigger = $document['trigger'] ?? ['on' => 'manual'];
+
+            if (! is_array($trigger) || ($trigger['on'] ?? null) !== 'manual') {
+                $this->error('trigger', 'process_trigger', []);
+            }
+
+            if (array_key_exists('schedule', $document)) {
+                $this->error('schedule', 'process_schedule', []);
+            }
+
+            $scope = new ProcessScope(placeholders: true);
+            $this->params($document['params'] ?? [], $scope);
+            $limits = $document['limits'] ?? [];
+            $this->limits($limits);
+
+            // Ein Prozess verfällt nicht (Frage 44): Fristen sind Weckzeiten.
+            if (is_array($limits) && array_key_exists('expire_hours', $limits)) {
+                $this->error('limits.expire_hours', 'process_expire', []);
+            }
+
+            if (! is_array($document['steps'] ?? null) || ! array_is_list($document['steps']) || $document['steps'] === []) {
+                $this->error('steps', 'steps', []);
+            } else {
+                $this->blocks($document['steps'], 'steps', $scope, null, true);
+
+                foreach ($scope->readTables() as $name) {
+                    $other = $this->lookup->byName($name);
+
+                    if ($other !== null && $other->app_id !== $this->appId) {
+                        $this->error('steps', 'foreign_table', ['table' => $name]);
+                    }
+
+                    $this->result->derive(ProcessFormat::READ, $name);
+                }
+            }
+
+            $this->effect($document['effect'] ?? []);
+        } finally {
+            $this->process = false;
+        }
+
+        return $this->result;
+    }
+
+    /**
+     * `wait` (P3.1): genau eine Angabe, `until` (Formel mit Ergebnis Datum oder Datum mit Zeit) oder `for`
+     * (`minutes`, `hours` oder `days` als ganze Zahl). Warten auf einen Datensatz (`when`) folgt mit P3.2.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function wait(array $block, string $at, ProcessScope $scope): void
+    {
+        foreach (array_intersect(ProcessFormat::WAIT_LATER, array_keys($block)) as $later) {
+            $this->error("{$at}.{$later}", 'wait_later', ['key' => $later]);
+        }
+
+        foreach (array_diff(array_keys($block), ['id', 'block', 'until', 'for', ...ProcessFormat::WAIT_LATER]) as $unknown) {
+            $this->error("{$at}.{$unknown}", 'unknown_key', ['key' => $unknown]);
+        }
+
+        if (isset($block['until']) === isset($block['for'])) {
+            $this->error($at, 'wait_one', []);
+
+            return;
+        }
+
+        if (isset($block['until'])) {
+            try {
+                $this->expressions->moment(is_string($block['until']) ? $block['until'] : '', $scope, $this->moment);
+            } catch (FormulaException $e) {
+                $this->error($at.'.until', 'invalid_value', ['message' => $e->getMessage()]);
+            }
+
+            return;
+        }
+
+        $for = $block['for'];
+        $unit = is_array($for) && count($for) === 1 ? array_key_first($for) : null;
+        $maximum = is_string($unit) ? (ProcessFormat::WAIT_UNITS[$unit] ?? null) : null;
+
+        if ($maximum === null || ! is_int($for[$unit]) || $for[$unit] < 1 || $for[$unit] > $maximum) {
+            $this->error($at.'.for', 'wait_for', []);
+        }
+    }
+
+    /**
+     * `fail` (P3.1): Meldung als Text oder {Sprache: Text}, mit Platzhaltern wie in Mitteilungen.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function fail(array $block, string $at, ProcessScope $scope): void
+    {
+        $text = $block['message'] ?? null;
+        $texts = is_string($text) && $text !== '' ? [$text] : (is_array($text) && $text !== [] && ! array_is_list($text) ? $text : null);
+
+        if ($texts === null) {
+            $this->error($at.'.message', 'text', []);
+
+            return;
+        }
+
+        foreach ($texts as $locale => $one) {
+            try {
+                $this->expressions->interpolate((string) $one, null, $scope);
+            } catch (FormulaException $e) {
+                $this->error($at.'.message'.(is_string($locale) ? ".{$locale}" : ''), 'invalid_value', ['message' => $e->getMessage()]);
+            }
+        }
     }
 
     private function params(mixed $params, ProcessScope $scope): void
@@ -314,6 +444,26 @@ final class ProcessValidator
                 $this->error($at.'.id', 'block_id_duplicate', ['id' => $id]);
             } else {
                 $this->ids[$id] = true;
+            }
+
+            // Prozess (P3.1): eigene Blöcke; Auswahl, Vorschau und Schleife folgen mit P3.4.
+            if ($this->process) {
+                match (true) {
+                    $block['block'] === ProcessFormat::COMMAND => $this->command($block, $at, $scope, $hit),
+                    $block['block'] === ProcessFormat::IF => $this->condition($block, $at, $scope, $hit),
+                    $block['block'] === ProcessFormat::WAIT => $this->wait($block, $at, $scope),
+                    $block['block'] === ProcessFormat::FAIL => $this->fail($block, $at, $scope),
+                    $block['block'] === ProcessFormat::END => null,
+                    default => $this->error($at.'.block', in_array($block['block'], [...ProcessFormat::BLOCKS, ...ProcessFormat::LATER_BLOCKS], true) ? 'block_later' : 'block_unknown', ['block' => $block['block']]),
+                };
+
+                continue;
+            }
+
+            if (in_array($block['block'], ProcessFormat::PROCESS_ONLY, true)) {
+                $this->error($at.'.block', 'block_process_only', ['block' => $block['block']]);
+
+                continue;
             }
 
             match ($block['block']) {
@@ -478,7 +628,7 @@ final class ProcessValidator
     {
         $key = $block['command'] ?? null;
 
-        if (! is_string($key) || ! in_array($key, ProcessFormat::COMMANDS, true)) {
+        if (! is_string($key) || ! in_array($key, $this->process ? ProcessFormat::PROCESS_COMMANDS : ProcessFormat::COMMANDS, true)) {
             $this->error($at.'.command', $this->known(is_string($key) ? $key : '') ? 'command_not_allowed' : 'command_unknown', ['command' => is_string($key) ? $key : '?']);
 
             return;
@@ -684,7 +834,9 @@ final class ProcessValidator
             $this->error($at.'.store', 'external_table', ['table' => $table->name]);
         }
 
-        if (isset($block['collect']) && ! in_array($block['collect'], ProcessFormat::COLLECT, true)) {
+        if (isset($block['collect']) && $this->process) {
+            $this->error($at.'.collect', 'process_collect', []);
+        } elseif (isset($block['collect']) && ! in_array($block['collect'], ProcessFormat::COLLECT, true)) {
             $this->error($at.'.collect', 'document_collect', ['formats' => implode(', ', ProcessFormat::COLLECT)]);
         }
 

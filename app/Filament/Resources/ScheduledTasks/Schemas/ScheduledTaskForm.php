@@ -93,7 +93,8 @@ class ScheduledTaskForm
         return [
             Select::make('frequency')
                 ->label(__('tasks.fields.frequency'))
-                ->options(Frequency::options())
+                // „Alle N Minuten“ gibt es nur an einer System-Aufgabe, die es schon hat (B-142 P3.1).
+                ->options(static fn (?string $state): array => Frequency::options($state === Frequency::EveryMinutes->value))
                 ->default(Frequency::Daily->value)
                 ->required()
                 ->live(),

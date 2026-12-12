@@ -163,6 +163,31 @@ final class ProcessExpressions
     }
 
     /**
+     * Zeitpunkt eines Wartepunkts (`wait until`, B-142 P3.1): Formel mit Ergebnis Datum oder Datum mit Zeit, ohne
+     * Felder eines Treffers. Ein Datum gilt ab 00:00 in der Zeitzone der Anwendung. Leer (z. B. ein leeres Feld eines
+     * Parameter-Datensatzes) ergibt null: Es wird nicht gewartet.
+     *
+     * @throws FormulaException
+     */
+    public function moment(string $formula, ProcessScope $scope, CarbonImmutable $moment): ?CarbonImmutable
+    {
+        ['ast' => $ast, 'type' => $type] = $this->compile($formula, null, $scope, $moment);
+
+        if (! in_array($type, [FormulaAnalyzer::DATE, FormulaAnalyzer::DATETIME], true)) {
+            throw FormulaException::at((int) ($ast['pos'] ?? 1), __('processes.errors.wait_until_type'));
+        }
+
+        if ($scope->placeholders) {
+            return null;
+        }
+
+        // Der Auswerter liefert Datum und Datum mit Zeit als Text.
+        $value = $this->evaluator->evaluateStrict($ast, $this->fields(null, $ast));
+
+        return $value !== null && $value !== '' ? CarbonImmutable::parse($value, (string) config('app.timezone')) : null;
+    }
+
+    /**
      * Einfacher Wert ohne Rechnen: 'Text', Zahl, Feld des Treffers, id, param(x), param(x).feld, @name, @name.feld.
      *
      * @throws FormulaException

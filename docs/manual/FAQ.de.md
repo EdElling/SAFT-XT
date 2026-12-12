@@ -748,6 +748,34 @@ Ein Klick gilt für alle ausgewählten Datensätze ganz oder gar nicht. Scheiter
 ein Wert schon vergeben ist), nimmt SAFT alles zurück. Die Meldung nennt die Regel; wählen Sie den Datensatz ab oder
 wenden Sie sich an die Verwaltung der App (siehe [Administratorhandbuch, Kapitel 18](ADMIN_GUIDE.de.md#knopf-in-der-datenzeile)).
 
+## Prozesse
+
+### Was ist der Unterschied zwischen einem Lauf und einem Prozess?
+
+Ein **Lauf** verarbeitet viele Datensätze auf einmal, mit Vorschau und Bestätigung. Ein **Prozess** gilt einem Vorgang,
+meist einem Datensatz, und kann **warten**: Er ruht bis zu einem Zeitpunkt und macht dann von selbst weiter, etwa
+„Rechnung nachfassen“. Ein Prozess darf mehrmals gleichzeitig laufen und hat keine Vorschau (siehe
+[Anwenderhandbuch 4.20](USER_GUIDE.de.md#420-prozesse-starten)).
+
+### Mein Prozess steht auf „Wartet“. Muss ich etwas tun?
+
+Nein. Die Seite der Instanz nennt den Zeitpunkt („Wartet bis …“); danach läuft der Prozess innert weniger Minuten von
+selbst weiter. Sie können die Seite schliessen. Die Wartezeit abkürzen kann nur die Verwaltung der App mit **„Jetzt
+fortsetzen“**.
+
+### Die Wartezeit ist um, aber der Prozess läuft nicht weiter.
+
+Fortgesetzt wird alle 5 Minuten durch die Aufgabe „Prozesse fortsetzen“; ohne eingerichteten Cron erst, wenn jemand
+die Liste der Prozesse oder die Instanz öffnet. Steht bei der Instanz **„Wartet (Freigabe ungültig)“**, muss die
+Verwaltung den Prozess neu freigeben; danach läuft er von selbst weiter (siehe
+[Administratorhandbuch, Kapitel 19](ADMIN_GUIDE.de.md#19-prozesse-automatisierung)).
+
+### Im Verlauf eines Datensatzes steht bei einer Änderung keine Person. Wer war das?
+
+Ein Prozess nach einem Wartepunkt. Er handelt dann nicht mehr im Namen der Person, die ihn gestartet hat, sondern mit
+den Rechten, die für ihn freigegeben sind. Die Verwaltung der App findet die Instanz unter **Automatisierung ›
+Prozesse**.
+
 ## Sicherung und Wiederherstellung
 
 ### Beim Speichern meldet SAFT, die App werde gerade gesichert.

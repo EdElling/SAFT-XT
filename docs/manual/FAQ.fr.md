@@ -771,6 +771,33 @@ enregistrement (p. ex. parce qu’une valeur est déjà attribuée), SAFT annule
 désélectionnez l’enregistrement ou adressez-vous à l’administration de l’app (voir [Manuel d’administration, chapitre
 18](ADMIN_GUIDE.fr.md#bouton-dans-la-ligne-de-données)).
 
+## Processus
+
+### Quelle est la différence entre un traitement et un processus ?
+
+Un **traitement** traite de nombreux enregistrements à la fois, avec aperçu et confirmation. Un **processus** concerne
+un cas, le plus souvent un enregistrement, et peut **attendre** : il se repose jusqu’à un moment précis puis continue
+de lui-même, par exemple « Rechnung nachfassen » (relancer une facture). Un processus peut tourner plusieurs fois en
+même temps et n’a pas d’aperçu (voir [Guide de l’utilisateur 4.20](USER_GUIDE.fr.md#420-lancer-des-processus)).
+
+### Mon processus indique « En attente ». Dois-je faire quelque chose ?
+
+Non. La page de l’instance indique le moment (« En attente jusqu’au … ») ; ensuite, le processus continue de lui-même
+en quelques minutes. Vous pouvez fermer la page. Seule l’administration de l’app peut raccourcir le délai, avec
+**« Poursuivre maintenant »**.
+
+### Le délai est écoulé, mais le processus ne continue pas.
+
+Les processus sont poursuivis toutes les 5 minutes par la tâche « Poursuivre les processus » ; sans cron configuré,
+seulement lorsque quelqu’un ouvre la liste des processus ou l’instance. Si l’instance indique une approbation
+invalide, l’administration doit approuver à nouveau le processus ; il continue ensuite de lui-même (voir
+[Guide de l’administrateur, chapitre 19](ADMIN_GUIDE.fr.md#19-processus-automatisation)).
+
+### L’historique d’un enregistrement montre une modification sans personne. Qui était-ce ?
+
+Un processus après un point d’attente. Il n’agit alors plus au nom de la personne qui l’a lancé, mais avec les droits
+approuvés pour lui. L’administration de l’app trouve l’instance sous **Automatisation › Processus**.
+
 ## Sauvegarde et restauration
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.

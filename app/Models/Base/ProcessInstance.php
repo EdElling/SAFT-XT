@@ -51,6 +51,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Carbon|null $approved_at
  * @property Carbon|null $finished_at
  * @property Carbon|null $expires_at
+ * @property Carbon|null $wake_at
  * @property Carbon|null $undone_at
  * @property int|null $undone_by
  * @property array|null $undo_result
@@ -93,6 +94,7 @@ class ProcessInstance extends Model
         'approved_at' => 'datetime',
         'finished_at' => 'datetime',
         'expires_at' => 'datetime',
+        'wake_at' => 'datetime',
         'undone_at' => 'datetime',
         'undone_by' => 'int',
         'undo_result' => 'json',
@@ -126,6 +128,7 @@ class ProcessInstance extends Model
         'approved_at',
         'finished_at',
         'expires_at',
+        'wake_at',
         'undone_at',
         'undone_by',
         'undo_result',

@@ -390,6 +390,12 @@ stündlich (Minute 10) ab, sobald ihre Wartezeit vorbei ist (App-Einstellungen, 
 `process_instances.expires_at`). Ohne Cron sperrt eine abgelaufene Instanz den Lauf trotzdem nicht mehr; abgebrochen und
 gemeldet wird sie dann beim nächsten Start des Laufs oder beim Öffnen der Instanz. Keine `.env`-Variable.
 
+**Prozesse:** Instanzen von Prozessen, deren Wartezeit um ist (`process_instances.wake_at`), setzt die System-Aufgabe
+*Prozesse fortsetzen* alle 5 Minuten fort; sie braucht also den Scheduler (Cron jede Minute oder den Web-Cron). Ein
+Queue-Worker ist nicht nötig: Das nächste Stück läuft gleich in der Aufgabe. Ohne Cron und Web-Cron werden fällige
+Instanzen erst fortgesetzt, wenn jemand die Liste der Prozesse, einen Prozess oder eine Instanz öffnet (je Aufruf
+höchstens 5 Sekunden lang). Wartende Prozesse verfallen nicht. Keine `.env`-Variable.
+
 **Regelprotokoll:** Die Tabelle `rule_runs` hält Ablehnungen und Fehler von Regeln, bei „Protokoll ausführlich“ auch
 jede Ausführung und jede nicht zutreffende Bedingung; sie wächst damit mit jedem Speichern der Tabelle. Die
 System-Aufgabe *Regelprotokoll kürzen* löscht täglich um 03:35 Einträge älter als 30 Tage (Parameter `days`). Ohne Cron

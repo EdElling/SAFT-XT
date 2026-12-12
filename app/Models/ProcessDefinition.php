@@ -91,6 +91,23 @@ class ProcessDefinition extends BaseProcessDefinition
         return $query->where($query->qualifyColumn('kind'), ProcessFormat::RUN);
     }
 
+    /** Prozess (B-142 P3.1): Ablauf mit Wartepunkten; mehrere offene Instanzen, kein Verfall. */
+    public function isProcess(): bool
+    {
+        return $this->kind === ProcessFormat::PROCESS;
+    }
+
+    /**
+     * Nur Prozesse (Liste „Prozesse“).
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeProcesses(Builder $query): Builder
+    {
+        return $query->where($query->qualifyColumn('kind'), ProcessFormat::PROCESS);
+    }
+
     /**
      * Nur Regeln.
      *

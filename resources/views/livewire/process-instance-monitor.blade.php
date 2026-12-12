@@ -19,13 +19,18 @@
                             {{ __('processes.ui.actions.resume') }}
                         </x-filament::button>
                     @endif
+                    @if ($canWake)
+                        {{ $this->wakeAction }}
+                    @endif
                     {{ $this->cancelAction }}
                 </div>
             </x-slot>
         @endif
 
         <div style="font-size: .875rem; display: flex; flex-direction: column; gap: .5rem;">
-            @if (filled($instance->message))
+            @if ($wakeAt !== null)
+                <p data-process-wake-at>{{ __('processes.flow.waiting_until', ['date' => $wakeAt]) }}</p>
+            @elseif (filled($instance->message))
                 <p data-process-message>{{ $instance->message }}</p>
             @endif
 
@@ -47,6 +52,7 @@
                 <p style="color: var(--warning-600);" data-process-limit>{{ __('processes.ui.limit_paused') }}</p>
             @endif
 
+            @if (! $isProcess)
             <p style="color: var(--gray-500);" data-process-counters>
                 {{ __('processes.ui.counters', [
                     'hits' => $counters['hits'] ?? 0,
@@ -55,6 +61,7 @@
                     'skipped' => $counters['skipped'] ?? 0,
                 ]) }}
             </p>
+            @endif
 
             @foreach ($files as $file)
                 <div data-process-file>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Processes;
 
 use App\Ai\Agent\AgentMode;
+use App\Apps\AppLock;
 use App\Apps\AppPermissions;
 use App\Commands\FieldRuleException;
 use App\DynamicData\Formula\FormulaAnalyzer;
@@ -38,6 +39,9 @@ final class ProcessService
     ) {}
 
     /** Befehle, die die Person bei der Freigabe eines Vorschlags einzeln bestätigt (heikle Schritte, PROCESSES.md §11). */
+    /** So lange weckt eine Seite fällige Wartepunkte, wenn kein Cron läuft (B-142 P3.1); der Rest beim nächsten Öffnen. */
+    public const float WAKE_ON_PAGE_SECONDS = 5.0;
+
     public const array RISKY = ['record.delete', ProcessFormat::UPDATE_WHERE];
 
     /**
@@ -301,17 +305,25 @@ final class ProcessService
             throw new BusinessRuleException(__('processes.errors.approval_invalid', ['reason' => __('processes.approval.'.$problem)]), 'processes.approval_invalid');
         }
 
+        // Ein Prozess (B-142 P3.1, Nr. 86) hat mehrere offene Instanzen und verfällt nicht.
+        $single = ! $definition->isProcess();
+
         // Ohne Cron (B-223): eine abgelaufene wartende bzw. angehaltene Instanz jetzt abbrechen, mit Protokoll und Mitteilung.
-        $this->expiry->expireFor($definition);
+        if ($single) {
+            $this->expiry->expireFor($definition);
+        }
 
         $moment = CarbonImmutable::now();
         $params = $this->params((array) ($version->document()['params'] ?? []), $input, $moment);
 
-        $instance = DB::transaction(function () use ($definition, $version, $params, $user, $moment, $origin): ProcessInstance {
+        $instance = DB::transaction(function () use ($definition, $version, $params, $user, $moment, $origin, $single): ProcessInstance {
             // Höchstens eine offene Instanz je Definition (§8.4): die Definition sperren, dann prüfen.
-            ProcessDefinition::query()->whereKey($definition->id)->lockForUpdate()->first();
+            $open = null;
 
-            $open = $definition->openInstance();
+            if ($single) {
+                ProcessDefinition::query()->whereKey($definition->id)->lockForUpdate()->first();
+                $open = $definition->openInstance();
+            }
 
             if ($open !== null) {
                 throw new BusinessRuleException(__('processes.errors.already_running', ['name' => $definition->displayName(), 'open' => $open->startedBy()]), 'processes.already_running');
@@ -324,7 +336,7 @@ final class ProcessService
                 'user_id' => $user?->id,
                 'origin' => $origin,
                 'status' => ProcessInstance::RUNNING,
-                'position' => ['index' => 0, 'hit' => 0],
+                'position' => $single ? ['index' => 0, 'hit' => 0] : ['path' => [0]],
                 'params' => $params,
                 'limits' => (array) ($version->document()['limits'] ?? []),
                 'counters' => [],
@@ -396,6 +408,81 @@ final class ProcessService
     }
 
     /**
+     * Instanz an einem Wartepunkt auf Zeit wecken (B-142 P3.1, ARCHITECTURE Nr. 86, PROCESSES.md §7.3). Ohne $by weckt
+     * die Aufgabenart „Prozesse fortsetzen“ (bzw. eine Seite ohne Cron), sobald die Weckzeit erreicht ist; mit $by
+     * überspringt, wer die Prozesse der App verwaltet, die restliche Wartezeit („Jetzt fortsetzen“). In beiden Fällen
+     * läuft das nächste Stück **ohne Person** mit der deklarierten Wirkung (Frage 34): Das Ergebnis hängt nicht davon
+     * ab, wer weckt. Nicht geweckt wird, solange die App gesperrt ist (Nr. 33) oder die Freigabe nicht gilt (Nr. 83).
+     *
+     * @return bool ob die Instanz geweckt wurde
+     *
+     * @throws AuthorizationException|BusinessRuleException nur mit $by
+     */
+    public function wake(ProcessInstance $instance, ?User $by = null): bool
+    {
+        $instance->refresh();
+        $manual = $by !== null;
+
+        if ($manual && ! ProcessPermissions::canManage($by, $instance->app_id)) {
+            throw new AuthorizationException(__('processes.errors.control'));
+        }
+
+        if (! $instance->waitsForTime() || (! $manual && ! $instance->wakeDue())) {
+            return $manual ? throw new BusinessRuleException(__('processes.errors.not_waiting_time'), 'processes.not_waiting_time') : false;
+        }
+
+        try {
+            app(AppLock::class)->assertUnlocked($instance->app_id);
+            $this->refuseWithoutApproval($instance);
+        } catch (BusinessRuleException $e) {
+            return $manual ? throw $e : false;
+        }
+
+        $position = [...(array) $instance->position, 'woken' => $manual ? 'manual' : 'time'];
+        $changed = ProcessInstance::query()->whereKey($instance->id)->where('status', ProcessInstance::WAITING)
+            ->whereNotNull('wake_at')->whereNull('approval_hold')
+            ->update(['status' => ProcessInstance::RUNNING, 'wake_at' => null, 'message' => null, 'position' => json_encode($position)]);
+        $instance->refresh();
+
+        if ($changed === 0) {
+            return $manual ? throw new BusinessRuleException(__('processes.errors.not_waiting_time'), 'processes.not_waiting_time') : false;
+        }
+
+        // Ein Stück ist kurz (eine Transaktion): gleich hier ausführen, statt auf den nächsten Treiber zu warten.
+        $item = $this->work->startAndAdvance(ProcessWork::KEY, ['instance' => $instance->id], null, $instance->app_id);
+        $instance->update(['work_item_id' => $item->id]);
+
+        return true;
+    }
+
+    /**
+     * Alle fälligen Instanzen wecken (Aufgabenart „Prozesse fortsetzen“), oder nur die einer Definition (ohne Cron: beim
+     * Öffnen der Seite des Prozesses bzw. der Instanz).
+     *
+     * @return list<ProcessInstance> die geweckten
+     */
+    public function wakeDue(?ProcessDefinition $definition = null, ?float $deadline = null): array
+    {
+        $woken = [];
+        $due = ProcessInstance::query()->where('status', ProcessInstance::WAITING)->whereNotNull('wake_at')->where('wake_at', '<=', now())
+            ->whereNull('approval_hold')
+            ->when($definition !== null, static fn ($query) => $query->where('process_definition_id', $definition->id))
+            ->orderBy('wake_at')->orderBy('id')->get();
+
+        foreach ($due as $instance) {
+            if ($deadline !== null && microtime(true) >= $deadline) {
+                break;
+            }
+
+            if ($this->wake($instance)) {
+                $woken[] = $instance;
+            }
+        }
+
+        return $woken;
+    }
+
+    /**
      * Abbrechen: wer steuern darf und, auch bei persönlichen Läufen, wer die Läufe der App verwaltet; die Eigentümerin
      * erfährt, wer ihren Lauf abgebrochen hat.
      *
@@ -413,7 +500,7 @@ final class ProcessService
             return $instance;
         }
 
-        $instance->update(['status' => ProcessInstance::CANCELLED, 'finished_at' => now(), 'message' => __('processes.messages.cancelled')]);
+        $instance->update(['status' => ProcessInstance::CANCELLED, 'finished_at' => now(), 'wake_at' => null, 'message' => __('processes.messages.cancelled')]);
         $item = $instance->work_item_id === null ? null : WorkItem::query()->find($instance->work_item_id);
 
         if ($item !== null && $item->isOpen()) {

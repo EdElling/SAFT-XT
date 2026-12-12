@@ -81,6 +81,7 @@ return [
         'automation' => 'Automatisierung',
         'automation.rules' => 'Regeln',
         'automation.runs' => 'Läufe',
+        'automation.processes' => 'Prozesse',
         'data.model' => 'Datenmodell',
     ],
     'delete_children' => 'Untergeordnete Einträge werden ebenfalls gelöscht.',

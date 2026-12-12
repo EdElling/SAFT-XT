@@ -36,6 +36,7 @@
    - [4.17 Rules when saving](#417-rules-when-saving)
    - [4.18 Buttons of rules](#418-buttons-of-rules)
    - [4.19 Personal rules](#419-personal-rules)
+   - [4.20 Starting processes](#420-starting-processes)
 - [Appendix A – Field types](#appendix-a--field-types)
 - [Appendix B – Glossary](#appendix-b--glossary)
 
@@ -1147,6 +1148,28 @@ not see. If many records change at once, such as during an import, you receive f
 summary message. A personal rule never changes data. With the switch **Active** you switch it off; the administration
 of the app can switch it off as well. For reminders by date ("one week before the appointment") a personal run with a
 schedule is suitable, not a rule, because a rule only takes effect when saving.
+
+### 4.20 Starting processes
+
+A **process** is a sequence that can wait: it does something, waits for a point in time and then continues by itself.
+An example is **"Rechnung nachfassen"** (follow up an invoice) of the music school: the process waits until a few days
+after the due date of an invoice and notifies the administration if an amount is still open then. Processes are set
+up by the administration (Administrator guide, chapter 19); you start them under **Automation › Processes**. There you
+see the processes you may start.
+
+1. **Start:** **"Start"** in the row of the process opens the dialog. At the top **"What this process does"** is given
+   in sentences; below you fill in the **parameters**, e.g. the invoice and the number of days. The same process may
+   run several times at once, for instance once per invoice; "Start" is therefore never locked.
+2. **Waiting:** The page of the instance shows the state **"Waiting"** and the line **"Waiting until … After that the
+   instance continues by itself."** You may leave the page. Once the time is over, the process continues within a few
+   minutes.
+3. **Result:** The log on the page of the instance shows every step, including the wait point and which branch a
+   condition took. If a step fails after a waiting time, you get a notification in the bell with a link to the
+   instance.
+
+**"Cancel"** ends the instance; what it has done so far remains. Processes have no preview and no "Undo" as runs do.
+After a waiting time the process no longer acts in your name but with the rights the administration approved for it;
+the history of the records then shows no person.
 
 ---
 

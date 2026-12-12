@@ -181,7 +181,8 @@ class ScheduledTasksTest extends DuskTestCase
                 ->waitUsing(15, 300, static fn (): bool => str_starts_with(trim((string) $browser->driver->executeScript(
                     'return document.querySelector(".fi-ta-table tbody tr.fi-ta-row")?.innerText ?? "";',
                 )), 'Sitzungen aufräumen'));
-            $this->assertNamesInOrder($browser, ['Sitzungen aufräumen', 'Datenbank sichern', 'Ärzte informieren', 'Arbeiten aufräumen', 'App-Daten zurücksetzen']);
+            // Auch absteigend nur die erste Seite: mit „Prozesse fortsetzen“ (B-142 P3.1) steht der Anfang des Alphabets auf Seite 2.
+            $this->assertNamesInOrder($browser, ['Sitzungen aufräumen', 'Prozesse fortsetzen', 'Laufprotokoll bereinigen', 'Hilfe-Unterhaltungen und Assistent-Sitzungen aufräumen', 'Datenstände bereinigen']);
 
             $browser->type('.fi-ta-search-field input', 'ärzte')
                 ->waitUntilMissingText('Datenbank sichern', 15)

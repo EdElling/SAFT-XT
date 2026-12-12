@@ -119,6 +119,34 @@ final class ProcessNotices
     }
 
     /**
+     * Ein Prozess ist nach einem Wartepunkt stehen geblieben (B-142 P3.1, Nr. 86, Frage 44): fehlgeschlagen oder an
+     * einer Grenze angehalten, ohne dass jemand zusieht. Die startende Person (falls aktiv) und die Verwaltung der App
+     * erfahren es, mit Pfad-Link auf die Instanz (Nr. 64).
+     */
+    public static function stoppedUnattended(ProcessInstance $instance): void
+    {
+        $definition = $instance->process_definition;
+
+        if ($definition === null) {
+            return;
+        }
+
+        $recipients = collect(array_filter([$instance->user]))->merge(self::managers($definition));
+        $failed = $instance->status === ProcessInstance::FAILED;
+
+        foreach ($recipients->filter(static fn (User $user): bool => $user->is_active)->unique('id') as $user) {
+            self::send($user, static fn (): Notification => Notification::make()
+                ->title(__('processes.notifications.'.($failed ? 'process_failed' : 'process_paused'), ['name' => $definition->displayName()]))
+                ->body((string) $instance->message)
+                ->{$failed ? 'danger' : 'warning'}()
+                ->actions([
+                    Action::make('open')->label(__('processes.notifications.open'))
+                        ->url(ProcessInstanceResource::getUrl('view', ['record' => $instance], panel: 'admin')),
+                ]));
+        }
+    }
+
+    /**
      * Freigabe ungültig (Nr. 49, B-225 Nr. 83): an alle, die die Läufe der App verwalten, mit dem Grund, der Zahl
      * festgehaltener Instanzen und dem Link auf die Seite des Laufs bzw. der Regel (als Pfad, Nr. 64).
      */

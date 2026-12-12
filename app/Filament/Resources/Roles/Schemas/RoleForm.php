@@ -407,10 +407,15 @@ class RoleForm
         if (str_starts_with($permission, ProcessDefinition::RUN_PERMISSION_PREFIX)) {
             $key = Str::after($permission, ProcessDefinition::RUN_PERMISSION_PREFIX);
             $names = once(static fn (): array => ProcessDefinition::query()->get(['key', 'name', 'kind'])
-                ->mapWithKeys(static fn (ProcessDefinition $definition): array => [$definition->key => [$definition->displayName(), $definition->isRule()]])->all());
+                ->mapWithKeys(static fn (ProcessDefinition $definition): array => [$definition->key => [$definition->displayName(), $definition->isRule(), $definition->isProcess()]])->all());
 
             // Knopf einer Regel (B-142 P2.4): „Regel ausführen: Lieferung erzeugen“.
-            return __(($names[$key][1] ?? false) ? 'rules.ui.permission' : 'processes.ui.permissions.run', ['name' => $names[$key][0] ?? $key]);
+            // Prozess (B-142 P3.1): „Prozess starten: Rechnung nachfassen“.
+            return __(match (true) {
+                $names[$key][1] ?? false => 'rules.ui.permission',
+                $names[$key][2] ?? false => 'processes.ui.permissions.process',
+                default => 'processes.ui.permissions.run',
+            }, ['name' => $names[$key][0] ?? $key]);
         }
 
         if (in_array($permission, self::AI_PERMISSIONS, true)) {

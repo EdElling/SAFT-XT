@@ -31,6 +31,7 @@
 - [16. Documenti](#16-documenti)
 - [17. Elaborazioni (automazione)](#17-elaborazioni-automazione)
 - [18. Regole (automazione)](#18-regole-automazione)
+- [19. Processi (automazione)](#19-processi-automazione)
 - [Allegato A – Panoramica dei diritti](#allegato-a--panoramica-dei-diritti)
 
 ---
@@ -1386,6 +1387,7 @@ ha un **tipo**, i relativi **parametri** e una **pianificazione**:
 | Pulire i lavori (sistema) | conservare i lavori (giorni, predefinito 30) | elimina i file di risultato dei [lavori](#lavori) dopo 24 ore e i lavori terminati dopo il numero di giorni impostato; predefinito ogni ora al minuto 20 |
 | Pulire le sessioni (sistema) | – | elimina le sessioni di accesso scadute (più vecchie della durata della sessione, predefinito 120 minuti) dal database o come file; sostituisce la pulizia che Laravel altrimenti fa di passaggio nelle richieste. Con sessioni in Redis o Memcached «saltata», lì scadono da sole; predefinito ogni ora al minuto 40 |
 | Annullare le elaborazioni scadute (sistema) | – | annulla le istanze di [elaborazioni](#17-elaborazioni-automazione) che attendono la conferma della loro anteprima, o sono sospese, da più tempo del loro tempo di attesa; riga di protocollo «Elaborazione scaduta», notifica alla persona che l’ha avviata. Il risultato indica le elaborazioni annullate con persona e ora di avvio. Senza cron le annulla il prossimo avvio dell’elaborazione o l’apertura dell’istanza; predefinito ogni ora al minuto 10 |
+| Proseguire i processi (sistema) | – | prosegue i [processi](#19-processi-automazione) il cui tempo di attesa è trascorso; il risultato indica il numero di processi proseguiti. Viene eseguita ogni 5 minuti; questo intervallo esiste solo per questa attività. Senza cron, l’apertura dell’elenco dei processi, di un processo o di un’istanza prosegue quelli in scadenza |
 | Pulire le conversazioni di aiuto e le sessioni dell’assistente (sistema) | Conservare le conversazioni (giorni, predefinito 180) | elimina le conversazioni con l’[assistente di aiuto](#assistente-di-aiuto) e le sessioni dell’assistente dati non più proseguite né rinominate da così tanto tempo, insieme ai loro messaggi; finché l’attività è attiva, la finestra di aiuto indica il termine sotto l’elenco; predefinito ogni giorno alle 03:50 |
 | Eseguire il backup del database (sistema) | salvare anche i file dei campi file (predefinito attivo) | backup come `php artisan db:backup` in `storage/backups`, i file dei campi file come ZIP accanto (solo se si trovano sul server); se non riesce, l’esecuzione ne indica il motivo e la campanella avvisa i super-admin; predefinito ogni giorno alle 02:30 |
 | Ripulire i backup (sistema) | conservare i backup (giorni, predefinito 14); conservare almeno (predefinito 3) | elimina i backup più vecchi in `storage/backups` (un backup e il suo ZIP contano come uno), i più recenti restano sempre; predefinito ogni giorno alle 02:45 |
@@ -3210,6 +3212,102 @@ concluso solo se è inserita una data di fine», oppure che cosa deve cambiare.
 - **Ruoli e regole personali:** L’assistente conosce i nomi dei ruoli dell’app e propone solo questi. Se desidera un
   messaggio solo a sé stesso, rimanda a «Regola personale …»; sulle pagine delle regole personali l’assistente non c’è.
 
+## 19. Processi (automazione)
+
+Un **processo** è una sequenza di comandi e condizioni che si ferma ai **punti di attesa** e più tardi prosegue da
+sola – per solleciti e scadenze, ad esempio «sollecitare una fattura 10 giorni dopo la scadenza». A differenza di
+un’[elaborazione](#17-elaborazioni-automazione), un processo non seleziona un insieme e non ha anteprima: riguarda un
+caso, di solito un record che la persona che lo avvia indica come parametro, e può essere in corso più volte in
+parallelo. Come le utenti e gli utenti avviano un processo è descritto nella
+[Guida dell’utente 4.20](USER_GUIDE.it.md#420-avviare-processi). In questa versione un processo attende il **tempo**;
+l’attesa di una modifica di un record, l’avvio da una regola e i passaggi per le persone (approvazioni) seguiranno. I
+processi appartengono a un’app, ma non viaggiano con la definizione dell’app; la demo della scuola di musica crea
+«Rechnung nachfassen» tramite il seeder della demo.
+
+**Menu:** **Automazione › Processi**, visibile a chi ha *Processi: gestire* e a chi può avviare un processo. L’elenco
+mostra per ogni processo nome, attivo, versione, **Istanze aperte** (in attesa, in corso, sospese) e l’app.
+
+### Creare un processo
+
+**«Crea processo»** chiede app, chiave, nome, descrizione e la definizione come JSON nel formato `saft-process/1` con
+`"kind": "process"`. Per i processi non esiste ancora un modulo «Sequenza» come per le elaborazioni; seguirà con
+l’editor a blocchi. Sotto il JSON si trovano, come per un’elaborazione, il **risultato del controllo**, il
+**riepilogo** in frasi e l’**effetto**.
+
+```json
+{
+  "format": "saft-process/1", "kind": "process", "key": "rechnung_nachfassen",
+  "trigger": { "on": "manual" },
+  "params": [
+    { "name": "rechnung", "type": "record", "table": "musikschule_rechnungen", "required": true },
+    { "name": "tage", "type": "number", "default": 10 }
+  ],
+  "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
+  "steps": [
+    { "id": "warten", "block": "wait", "until": "add_days(param(rechnung).faellig_am, param(tage))" },
+    { "id": "pruefen", "block": "if", "condition": "param(rechnung).offen > 0",
+      "then": [ { "id": "melden", "block": "command", "command": "notify", "to": { "role": "Musikschule" },
+                  "title": { "de": "Rechnung {{param(rechnung).rechnungsnummer}} ist noch offen" } } ] }
+  ]
+}
+```
+
+| Blocco | Significato |
+|---|---|
+| `command` | un comando come in un’elaborazione: `record.create`, `record.update`, `record.update_where`, `record.delete`, `record.restore`, `notify`, `document.generate` per un record; `as` ricorda un record creato come `@name`, anche oltre i punti di attesa |
+| `if` | condizione come formula con i rami `then` ed `else`, a qualsiasi profondità |
+| `wait` | punto di attesa: `until` con una formula che dà una data o un momento, oppure `for` con `{ "minutes": n }`, `{ "hours": n }` o `{ "days": n }` |
+| `fail` | interrompe con il messaggio sotto `message` (per lingua); l’istanza non è riuscita |
+| `end` | termina il processo in anticipo come concluso |
+
+- **Record del processo:** un parametro di tipo `record`; ne leggete i campi con `param(nome).campo`, anche attraverso
+  le relazioni. Viene letto lo stato al momento del passaggio, non quello dell’avvio.
+- **`wait`:** Una data sotto `until` risveglia alle 00:00. Se il momento è già passato quando si raggiunge il punto di
+  attesa, il processo prosegue senza fermarsi; il protocollo lo annota. `today()` e `now()` indicano il momento del
+  tratto in corso, non l’avvio.
+- **Un tratto, tutto o niente:** I passaggi da un punto di attesa al successivo vengono eseguiti in un’unica
+  transazione. Se uno non riesce, l’intero tratto è annullato e l’istanza non è riuscita.
+- **Non ancora possibile:** `select`, `foreach`, `preview`, `human`, `repeat`, `call`, una pianificazione, `wait` con
+  `when` e i processi personali; il controllo li rifiuta con un’indicazione. Gli assistenti non costruiscono
+  processi.
+
+### Approvare e avviare
+
+Approvazione, versioni ed effetto dichiarato funzionano come per le elaborazioni
+([capitolo 17](#17-elaborazioni-automazione)): un processo lavora con i diritti del suo effetto, indipendentemente
+dalla persona che lo avvia, e può approvare solo chi ha *Processi: gestire* nell’app e possiede personalmente questi
+diritti.
+
+- **Diritti:** *Processi: gestire* per creare, modificare, approvare, eliminare e avviare; per ogni processo il
+  diritto dell’app **Avviare il processo: <nome>**, creato con il processo e assegnato nel modulo dei ruoli. Chi avvia
+  vede e gestisce le proprie istanze.
+- **Più istanze:** «Avvia» non è mai bloccato; un processo è in corso una volta per caso. Indicare due volte lo stesso
+  record avvia due istanze.
+- **Senza persona dopo il punto di attesa:** Fino al primo punto di attesa nel registro delle modifiche figura la
+  persona che ha avviato, poi nessuno. Vale sia che abbia risvegliato l’attività, una
+  pagina o «Proseguire ora».
+- **Nuova versione:** Le istanze in attesa terminano con la loro versione; la nuova versione vale per le nuove
+  istanze.
+
+### Attendere e proseguire
+
+- **Risveglio:** L’attività di sistema **Proseguire i processi** ([Attività pianificate](#12-attività-pianificate))
+  viene eseguita ogni 5 minuti e prosegue ciò che è in scadenza. Senza cron né web cron ciò avviene all’apertura
+  dell’elenco dei processi, della pagina di un processo o di un’istanza.
+- **Pagina dell’istanza:** stato «In attesa» con **«In attesa fino al …»**, sotto il protocollo per passaggio.
+  **Proseguire ora** (solo con *Processi: gestire*) salta, dopo una conferma, il resto del tempo di attesa.
+  «Interrompi» termina l’istanza; ciò che ha fatto rimane. «Revoca elaborazione» non esiste ancora per i
+  processi.
+- **Nessuna scadenza:** Le istanze in attesa e sospese di un processo non scadono; il tempo di attesa delle
+  elaborazioni (24 ore) non vale per loro.
+- **Notifica:** Se un tratto non riesce dopo un punto di attesa o si ferma a un limite, la persona che ha avviato e
+  tutti coloro che hanno *Processi: gestire* nell’app ricevono una notifica nella campanella con un link all’istanza.
+- **Approvazione non valida:** Se un processo perde la sua approvazione (capitolo 17), le istanze in attesa non
+  vengono risvegliate. Se approvate di nuovo la stessa versione, proseguono da sole non appena il loro tempo è
+  trascorso; se approvate un’altra versione, vengono interrotte.
+- **App bloccata:** Durante un backup o un ripristino non viene risvegliato nulla; le istanze vengono trattate al
+  passaggio successivo.
+
 
 ## Allegato A – Panoramica dei diritti
 
@@ -3251,6 +3349,7 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Assistente IA: Automazione | assistente sulle pagine di un’elaborazione e di una regola (diritto dell’app, oltre a *Processi: gestire* o *Processi: automazioni personali*; vedi [Assistente per le elaborazioni](#assistente-per-le-elaborazioni) e [Assistente per le regole](#assistente-per-le-regole)) |
 | Assistente IA: Formule | aiuto IA nell’editor di formule: «Proponi» da una descrizione e «Spiega la formula» (diritto dell’app; vale nell’app della tabella, per report e diritti sulle righe nell’app attuale) |
 | Avviare l’elaborazione: <nome> | avviare questa elaborazione e gestire le proprie istanze (diritto dell’app, creato con l’elaborazione) |
+| Avviare il processo: <nome> | avviare questo [processo](#19-processi-automazione) e gestire le proprie istanze (diritto dell’app, creato con il processo) |
 | Esegui regola: <nome> | attivare il pulsante di questa regola nella vista dati (diritto dell’app, creato con l’approvazione di una regola con l’evento pulsante, vedi [Pulsante nella riga dei dati](#pulsante-nella-riga-dei-dati)) |
 | Menu: visualizzare / creare / modificare / eliminare | curare l’albero dei menu (gruppi, voci, ordine, diritti delle voci) |
 | App: visualizzare | aprire la pagina «App» e il modello di dati per app |

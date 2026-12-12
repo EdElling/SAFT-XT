@@ -80,6 +80,7 @@ return [
         'automation' => 'Automazione',
         'automation.rules' => 'Regole',
         'automation.runs' => 'Elaborazioni',
+        'automation.processes' => 'Processi',
         'data.model' => 'Modello dati',
     ],
     'delete_children' => 'Anche le voci subordinate verranno eliminate.',

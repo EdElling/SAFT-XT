@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tasks\Types;
+
+use App\Models\ProcessInstance;
+use App\Processes\ProcessService;
+use App\Tasks\TaskResult;
+use App\Tasks\TaskType;
+
+/**
+ * System-Aufgabe „Prozesse fortsetzen“ (B-142 P3.1, ARCHITECTURE Nr. 86, PROCESSES.md §7.3), alle fünf Minuten: weckt
+ * die Instanzen, deren Weckzeit erreicht ist (`wait until`/`for`), und führt ihr nächstes Stück aus – ohne Person, mit
+ * der deklarierten Wirkung. Instanzen gesperrter Apps und solche ohne gültige Freigabe bleiben stehen und kommen beim
+ * nächsten Durchgang dran. Ohne Cron übernimmt der Web-Cron; ohne beides weckt die Seite des Prozesses bzw. der Instanz.
+ */
+final readonly class ProcessResumeTask implements TaskType
+{
+    public const string KEY = 'process_resume';
+
+    public function __construct(private ProcessService $processes) {}
+
+    public function key(): string
+    {
+        return self::KEY;
+    }
+
+    public function label(): string
+    {
+        return __('tasks.types.process_resume');
+    }
+
+    public function creatable(): bool
+    {
+        return false;
+    }
+
+    public function parameterFields(): array
+    {
+        return [];
+    }
+
+    public function describe(array $parameters): string
+    {
+        return __('tasks.describe_type.process_resume');
+    }
+
+    public function run(array $parameters): TaskResult
+    {
+        $woken = $this->processes->wakeDue();
+
+        return new TaskResult(
+            trans_choice('tasks.results.process_resume', count($woken), ['count' => count($woken)]),
+            ['woken' => count($woken), 'instances' => array_map(static fn (ProcessInstance $instance): string => $instance->uuid, $woken)],
+        );
+    }
+}

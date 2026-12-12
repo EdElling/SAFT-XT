@@ -123,6 +123,8 @@ class ProcessDefinitionsTable
             ProcessInstance::FAILED => 'danger',
             ProcessInstance::RUNNING => 'info',
             ProcessInstance::WAITING, ProcessInstance::PAUSED => 'warning',
+            // Wartepunkt auf Zeit (B-142 P3.1): nichts zu tun, läuft von selbst weiter.
+            ProcessInstance::WAITING_TIME => 'gray',
             // Festgehalten, bis neu freigegeben ist (B-225).
             ProcessInstance::HELD, ProcessInstance::HELD_WAITING => 'danger',
             // Vorschlag des Assistenten (B-051 P6a.1a): wartet auf die Freigabe, in der Akzentfarbe.

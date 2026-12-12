@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
+use App\Filament\Resources\Processes\ProcessResource;
 use App\Filament\Resources\Rules\RuleResource;
 use App\Models\Menu;
 use App\Navigation\SystemMenus;
@@ -87,6 +88,7 @@ class MenuSeeder extends Seeder
     public const array AUTOMATION_ENTRIES = [
         ['system_key' => 'automation.rules', 'route' => RuleResource::INDEX_ROUTE, 'icon' => 'heroicon-o-bolt', 'permission_name' => null, 'sort_order' => 5],
         ['system_key' => 'automation.runs', 'route' => ProcessDefinitionResource::INDEX_ROUTE, 'icon' => 'heroicon-o-play-circle', 'permission_name' => null, 'sort_order' => 10],
+        ['system_key' => 'automation.processes', 'route' => ProcessResource::INDEX_ROUTE, 'icon' => 'heroicon-o-arrow-path-rounded-square', 'permission_name' => null, 'sort_order' => 15],
     ];
 
     /**

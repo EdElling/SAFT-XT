@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -1025,6 +1025,11 @@ durch Nr. n“ markiert.
     Lauf für alle unbegrenzt; nur abbrechen konnten die startende Person und die Verwaltung. Eine wartende Vorschau hat
     noch nichts verarbeitet, ein Neustart verliert nichts; eine angehaltene Instanz nach Tagen fortzusetzen, arbeitete
     mit veralteten Versionen aus der Vorschau. Die Sperre je Definition (oben) bleibt; nur „offen“ hat eine Frist.
+    *Nachtrag P3.1* (12.12.2026, EdElling/SAFT-XT-planung#250): Die Art `process` ist umgesetzt, zunächst mit den
+    Blöcken `command`, `if`, `wait` (`until`, `for`), `fail` und `end` in beliebiger Tiefe und dem Start von Hand
+    (Nr. 86). Die Instanz wartet mit `wake_at`, geweckt von der Aufgabenart „Prozesse fortsetzen“; die Sperre je
+    Definition und der Verfall (B-223) gelten für Prozesse nicht. `process_waits` und `human_tasks` folgen mit P3.2
+    und P3.3.
 
 49. **Gespeicherte Definitionen handeln mit deklarierter Wirkung und Freigabe, ad hoc handelt die Person**
     (04.12.2026, B-142, EdElling/SAFT-XT-planung#146, PROCESSES.md §5.4; umgesetzt ab P1a, Lesestellen ab P2).
@@ -1075,6 +1080,10 @@ durch Nr. n“ markiert.
     *Nachtrag B-225* (12.12.2026, EdElling/SAFT-XT-planung#180): Die Abweichung aus P1a.2 ist behoben. Freigaben
     werden gleich nach Änderungen an Rollen, Rechten, Konten, Apps und am Datenmodell geprüft, offene Instanzen werden
     angehalten, bis neu freigegeben ist, und der ProcessRunner prüft vor jedem Stück (Nr. 83).
+    *Nachtrag P3.1* (12.12.2026, EdElling/SAFT-XT-planung#250): Ein Prozess für alle handelt wie ein Lauf mit der
+    deklarierten Wirkung. Nach einem Wartepunkt läuft das Stück **ohne Person**, gleich wer geweckt hat (Aufgabe,
+    Seite ohne Cron, „Jetzt fortsetzen“); im Änderungsprotokoll steht dann kein `causer` (Nr. 86 Punkt 5). Für
+    Ad-hoc-Instanzen bleibt Frage 34 bis P6a.2 offen.
 
 50. **Die Instanz ist der Kopf je Kennung; eine Rücknahme-Arbeit für alle** (04.12.2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §7.6; umgesetzt in P1b). Jede Instanz trägt die Kennung `run`
@@ -2394,6 +2403,11 @@ durch Nr. n“ markiert.
     *Folge:* Neue Klassen `ApprovalWatch`, `ApprovalTriggers`, `ApprovalHold`; Migration 148; `RuleRun::INVALIDATED`,
     `RuleRun::APPROVAL`; `ProcessInstance::HELD`/`HELD_WAITING` nur zur Anzeige; Architekturtest Regel 12. Keine neuen
     Rechte; Plugin-API unverändert.
+    *Nachtrag P3.1* (12.12.2026, EdElling/SAFT-XT-planung#250): Eine Instanz, die an einem Wartepunkt auf Zeit
+    festgehalten ist, wird nicht geweckt; `wake_at` bleibt stehen. Wird dieselbe Version neu freigegeben, läuft sie
+    beim nächsten Durchgang der Aufgabe **von selbst** weiter, sobald die Zeit um ist (Abweichung von Punkt 5: An
+    einem Wartepunkt auf Zeit gibt es niemanden, der fortsetzt). Angehaltene Instanzen setzt weiter eine Person fort
+    (Nr. 86 Punkt 7).
 
 84. **Formulare für Regeln und Läufe bestehen aus Bausteinen je Blockart; das Formular „Ablauf“ eines Laufs ist eine
     Ansicht des JSON** (12.12.2026, B-261, EdElling/SAFT-XT-planung#241, PROCESSES.md §12, RULES.md §10.1; Nachtrag zu
@@ -2479,3 +2493,64 @@ durch Nr. n“ markiert.
     `formula-editor-ai`; `FormulaContext`-Bausteine mit `type`, `description`, `values`. Keine neue `.env`-Variable,
     keine neue Lesestelle; Plugin-API unverändert. Offen: Sammeländerung aus einem Satz im Assistenten · Daten und die
     Umstellung der vorhandenen Assistenten auf `FormulaGuide`.
+
+86. **Prozesse sind die dritte Art von Definitionen; ein Wartepunkt auf Zeit ist eine Weckzeit an der Instanz,
+    geweckt wird ohne Person** (12.12.2026, B-142 P3.1, EdElling/SAFT-XT-planung#250, PROCESSES.md §6.2, §7.3, §7.4,
+    §15, Fragen 34 und 44; Nachtrag zu Nr. 48, 49 und 83). P3 ist in vier Etappen geschnitten (P3.1 Zeit, P3.2
+    Ereignisse, P3.3 Menschen, P3.4 Wiederholen, Unterprozess, Kontrolle); entschieden für P3.1 am 12.12.2026:
+    1. **Art `process`:** Blöcke `command`, `if`, `wait`, `fail`, `end` in beliebiger Tiefe, Start von Hand mit
+       Parametern (`trigger.on: manual`). Der Datensatz des Prozesses ist ein Parameter der Art `record`
+       (`param(x).feld`, B-234). `select`, `foreach`, `preview`, `human`, `repeat`, `call`, Zeitplan und
+       `limits.expire_hours` lehnt der Prüfer mit Hinweis auf ihre Etappe ab; `wait` in Regeln und Läufen bleibt
+       abgelehnt, ebenso `record.create_each` und `document.generate` mit `collect` in Prozessen. Persönliche Prozesse
+       und Prozesse des Assistenten gibt es nicht (P6a.2, P6b.2).
+    2. **`wait`:** genau eine Angabe. `until` ist eine Formel mit Ergebnis Datum oder Zeitpunkt (ein Datum weckt um
+       00:00 Uhr), `for` ist `{ "minutes" | "hours" | "days": n }` ab dem Erreichen des Wartepunkts. Liegt die Zeit
+       nicht in der Zukunft, hält der Wartepunkt nicht an (Protokollzeile `processes.wait_elapsed`). `when`, `on`,
+       `timeout` kommen mit P3.2.
+    3. **Ein Stück, eine Transaktion:** `App\Processes\ProcessFlow` führt von der Position bis zum nächsten
+       Wartepunkt oder zum Ende, über `RecordWriter::batch()` auf beiden Verbindungen; Befehle, Schrittprotokoll und
+       der neue Zustand der Instanz entstehen zusammen. Scheitert ein Befehl, ist das Stück zurückgerollt und die
+       Instanz „fehlgeschlagen“. Die **Position ist ein Pfad** im Baum (`[2, "else", 0]`), damit ein Wartepunkt in
+       einem Zweig stehen kann. `today()` und `now()` gelten je Stück, nicht ab dem Start. Variablen (`as`) bleiben
+       über Wartepunkte erhalten. Die Befehle führt weiter der `ProcessRunner` aus (`runBlock()`), der allein den
+       Akteur erzeugt (Architekturtest Regel 10); Träger bleibt `ProcessWork`, kein neuer `WorkType`.
+    4. **Wecken:** `process_instances.wake_at` (Migration 150), keine eigene Tabelle. Die System-Aufgabe **Prozesse
+       fortsetzen** (`process_resume`, Migration 152) läuft alle 5 Minuten (`Frequency::EveryMinutes`, nur für
+       System-Aufgaben, nicht wählbar) und führt je fälliger Instanz das nächste Stück sofort aus
+       (`ProcessService::wakeDue()`). Ohne Cron übernimmt der Web-Cron (#54); ohne beides wecken die Liste der
+       Prozesse, die Seite eines Prozesses und die Instanzseite beim Öffnen, höchstens
+       `ProcessService::WAKE_ON_PAGE_SECONDS` lang. Nicht geweckt wird, solange die App gesperrt ist (Nr. 33) oder die
+       Freigabe nicht gilt (Nr. 83). **Jetzt fortsetzen** überspringt die restliche Wartezeit, nur mit *Prozesse:
+       verwalten*, mit Nachfrage im SAFT-Dialog (Nr. 68).
+    5. **Wer handelt (Frage 34, Teil gespeicherte Definitionen):** die deklarierte Wirkung; nach einem Wartepunkt
+       ohne Person, gleich wer weckt. Das Ergebnis hängt nicht davon ab, ob die Aufgabe, eine Seite oder die
+       Verwaltung geweckt hat. `user()` und `has_role()` gibt es im Formelkontext der Läufe und Prozesse nicht; die
+       Wirkung zeigt sich allein am fehlenden `causer` im Änderungsprotokoll.
+    6. **Mehrere Instanzen, kein Verfall (Frage 44):** Ein Prozess läuft mehrfach nebeneinander; die Sperre „läuft
+       schon“ (Nr. 48) gilt nur für Läufe. Ein Wartepunkt setzt kein `expires_at`, und auch eine angehaltene Instanz
+       eines Prozesses verfällt nicht. Bleibt ein Stück stehen, ohne dass jemand zusieht (fehlgeschlagen oder an
+       einer Grenze angehalten), bekommen die startende Person, falls aktiv, und die Verwaltung der App eine
+       Mitteilung mit Pfad-Link (`ProcessNotices::stoppedUnattended()`, Nr. 64).
+    7. **Freigabe (Nr. 83):** Eine wartende Instanz wird festgehalten und nicht geweckt. Dieselbe Version neu
+       freigegeben: Sie läuft von selbst weiter, sobald die Zeit um ist. Eine andere Version: abgebrochen wie bisher.
+       Ohne Halt läuft eine Instanz mit ihrer Version zu Ende (PROCESSES.md §7.5).
+    8. **Oberfläche:** eigener Eintrag **Automatisierung › Prozesse** (`ProcessResource`, Systemmenü
+       `automation.processes`, Migration 151) mit Liste (Spalte „Offene Instanzen“), Formular (JSON mit Prüfergebnis,
+       Zusammenfassung in Sätzen und Wirkung), Freigabe und Start. Kein Formular „Ablauf“ (Nr. 84 bleibt den Läufen
+       vorbehalten; die Bausteine für `wait` baut der Blockeditor von P5). Die Instanzseite ist die der Läufe: „Wartet
+       bis …“, keine Zähler, keine Rücknahme (`ProcessInstancePolicy::undo` ist für Prozesse falsch, bis P3.4).
+       Kein neues Recht: *Prozesse: verwalten* und je Definition `processes.run.<key>`, im Rollenformular „Prozess
+       starten: Name“.
+    *Warum:* Warten auf Zeit braucht kein Abonnement, nur eine Weckzeit; `process_waits` jetzt anzulegen, legte P3.2
+    fest, bevor dessen Fragen (18, 29) entschieden sind. Eine Aufgabenart statt eines eigenen Aufrufs hält die
+    Hintergrundarbeit bei einem Mechanismus; fünf Minuten, weil „stündlich“ für `for: 2 hours` zu grob wäre. Ohne
+    Person nach dem Wartepunkt, weil sonst der Zufall bestimmt, mit wessen Rechten ein Stück läuft. Kein Verfall,
+    weil der Verfall Läufe vor der Sperre je Definition schützt, die es hier nicht gibt, und ein Prozess nach Wochen
+    seinen Stand verlöre. Nur JSON, weil ein Prozess Verschachtelung und freie Reihenfolge braucht, also den
+    Blockeditor von P5.
+    *Folge:* Neue Klassen `ProcessFlow`, `App\Tasks\Types\ProcessResumeTask`, `App\Filament\Resources\Processes\*`;
+    `ProcessService::wake()`/`wakeDue()`, `ProcessInstance::WAITING_TIME` (nur Anzeige), `ProcessFormat::PROCESS`;
+    Migrationen 150 bis 152. Beispiel „Rechnung nachfassen“ im Seeder der Musikschule. `RecordChoices::labelOf()`
+    zeigt ohne Leserecht den Schlüssel statt eines 403 auf der Instanzseite (galt auch für Läufe). Keine neue
+    `.env`-Variable, kein neues Recht, keine neue Lesestelle; Plugin-API unverändert. Offen: P3.2 bis P3.4.

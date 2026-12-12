@@ -1880,6 +1880,37 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
 - **Plugin API:** unchanged 1.19. **Tests:** `tests/Feature/Apps/AppTestDataTest.php` (AI via `FakeAssistantClient`),
   in the browser FAP-38 in `tests/Browser/AppDesignTest.php`.
 
+**Processes: kind `process` and waiting for time (B-142 P3.1, no. 86).**
+
+- **Format:** `kind: process` (`ProcessFormat::PROCESS`) with the blocks `command`, `if`, `wait` (`until` or `for`),
+  `fail`, `end` at any depth, `trigger.on: manual`. The `ProcessValidator` has a branch of its own for it; what later
+  stages bring (`select`, `foreach`, `preview`, `human`, `repeat`, `call`, `schedule`, `wait when`) it rejects with
+  `block_later`, `wait` outside processes with `block_process_only`.
+- **`ProcessFlow::advance()`** executes one piece: from `position.path` (path in the tree, e.g. `[2, "else", 0]`) to
+  the next `wait` or to the end, in **one** transaction through `RecordWriter::batch()`. Command blocks go to
+  `ProcessRunner::runBlock()` (`@internal`); the actor is still created by the runner only. An error rolls the piece
+  back, the instance becomes `failed` (`paused` at a limit). `ProcessExpressions::moment()` evaluates `until`;
+  `CommandContext::$moment` is the beginning of the piece.
+- **Waiting and waking:** At the wait point the flow sets `status = waiting` and `wake_at` (migration 150);
+  `ProcessInstance::waitsForTime()`/`wakeDue()`, display `WAITING_TIME`. `ProcessService::wake($instance, $by = null)`
+  switches to `running`, notes `position.woken` (`time` or `manual`) and executes the next piece right away as
+  `ProcessWork` (`WorkService::startAndAdvance()`), **without a person**; with `$by` ("Continue now") only the
+  permission *Processes: manage* is checked. `wakeDue()` wakes all due instances, optionally only those of one
+  definition and up to a time limit (`WAKE_ON_PAGE_SECONDS` on the pages). Locked apps and instances with
+  `approval_hold` are skipped.
+- **Task:** `App\Tasks\Types\ProcessResumeTask` (`process_resume`, system task, migration 152) with
+  `Frequency::EveryMinutes` (every `Frequency::MINUTES` minutes; selectable only through
+  `Frequency::options(system: true)`).
+- **Differences from a run:** no lock per definition (`ProcessService::start()` without `openInstance()`), no expiry
+  (`ProcessExpiry::deadline()` returns `null`), no undo (`ProcessInstancePolicy::undo`),
+  `ProcessNotices::stoppedUnattended()` reports a stopped piece through `Bell`.
+- **Interface:** `App\Filament\Resources\Processes\ProcessResource` (slug `processes`, system menu
+  `automation.processes`, migration 151) uses the building blocks of `ProcessDefinitionForm` and the instance page of
+  the runs (`ProcessInstanceResource::definitionResource()` picks the resource of the definition).
+  `ProcessPermissions::scope()`/`startableIds()` take the kind as a parameter, `seesProcesses()` controls the menu.
+- **Tests:** `ProcessFlowTest`, `ProcessResourceTest`, `DemoSeedersTest` (process "Rechnung nachfassen"),
+  `ProcessValidatorTest`, `ScheduledTasksTest`.
+
 ## Appendix A – Step-by-step guides
 
 Chapters 1–18 describe each building block on its own. This appendix takes the nine most common tasks from an empty

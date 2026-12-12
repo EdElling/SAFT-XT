@@ -66,6 +66,7 @@ final readonly class TaskSchedule
         $time = sprintf('%02d:%02d', $this->hour, $this->minute);
 
         return match ($this->frequency) {
+            Frequency::EveryMinutes => __('tasks.describe.every_minutes', ['minutes' => Frequency::MINUTES]),
             Frequency::Hourly => __('tasks.describe.hourly', ['minute' => sprintf('%02d', $this->minute)]),
             Frequency::EveryHours => __('tasks.describe.every_hours', ['hours' => $this->intervalHours, 'time' => $time]),
             Frequency::Daily => __('tasks.describe.daily', ['time' => $time]),
@@ -78,7 +79,7 @@ final readonly class TaskSchedule
     public function intervalHours(): int
     {
         return match ($this->frequency) {
-            Frequency::Hourly => 1,
+            Frequency::EveryMinutes, Frequency::Hourly => 1,
             Frequency::EveryHours => (int) $this->intervalHours,
             Frequency::Daily => 24,
             Frequency::Weekdays => 72,
@@ -109,6 +110,10 @@ final readonly class TaskSchedule
         $at = fn (int $hour): CarbonImmutable => $day->setTime($hour, $this->minute);
 
         $slots = match ($this->frequency) {
+            Frequency::EveryMinutes => array_merge(...array_map(
+                static fn (int $hour): array => array_map(static fn (int $minute): CarbonImmutable => $day->setTime($hour, $minute), range(0, 59, Frequency::MINUTES)),
+                range(0, 23),
+            )),
             Frequency::Hourly => array_map($at, range(0, 23)),
             Frequency::EveryHours => array_map($at, array_values(array_filter(
                 range(0, 23),

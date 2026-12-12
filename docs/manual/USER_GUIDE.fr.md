@@ -36,6 +36,7 @@
    - [4.17 Règles lors de l’enregistrement](#417-règles-lors-de-lenregistrement)
    - [4.18 Boutons des règles](#418-boutons-des-règles)
    - [4.19 Règles personnelles](#419-règles-personnelles)
+   - [4.20 Lancer des processus](#420-lancer-des-processus)
 - [Annexe A – Types de champs](#annexe-a--types-de-champs)
 - [Annexe B – Glossaire](#annexe-b--glossaire)
 
@@ -1286,6 +1287,30 @@ temps, p. ex. lors d’un import, vous recevez cinq messages individuels, puis u
 personnelle ne modifie jamais de données. Avec l’interrupteur **Actif**, vous la désactivez ; l’administration de l’app
 peut également la désactiver. Pour des rappels selon une date (« une semaine avant le rendez-vous »), un traitement
 personnel planifié convient, pas une règle, car une règle n’agit qu’à l’enregistrement.
+
+### 4.20 Lancer des processus
+
+Un **processus** est un déroulement qui peut attendre : il fait quelque chose, attend un moment précis, puis continue
+de lui-même. Un exemple est **« Rechnung nachfassen »** (relancer une facture) de l’école de musique : le processus
+attend jusqu’à quelques jours après l’échéance d’une facture et avertit l’administration si un montant est encore
+ouvert à ce moment-là. Les processus sont mis en place par l’administration (Guide de l’administrateur, chapitre 19) ;
+vous les lancez sous **Automatisation › Processus**. Vous y voyez les processus que vous pouvez lancer.
+
+1. **Lancer :** **« Lancer »** dans la ligne du processus ouvre la boîte de dialogue. En haut figure **« Ce que fait
+   ce processus »** en phrases ; en dessous, vous remplissez les **paramètres**, p. ex. la facture et le nombre de
+   jours. Le même processus peut tourner plusieurs fois en même temps, par exemple une fois par facture ; « Lancer »
+   n’est donc jamais verrouillé.
+2. **Attendre :** La page de l’instance affiche l’état **« En attente »** et la ligne **« En attente jusqu’au …
+   Ensuite, l’instance continue d’elle-même. »** Vous pouvez quitter la page. Une fois le délai écoulé, le processus
+   continue en quelques minutes.
+3. **Résultat :** Le protocole sur la page de l’instance montre chaque étape, y compris le point d’attente et la
+   branche prise par une condition. Si une étape échoue après un délai d’attente, vous recevez une notification dans
+   la cloche avec un lien vers l’instance.
+
+**« Annuler »** met fin à l’instance ; ce qu’elle a fait jusque-là est conservé. Les processus n’ont ni aperçu ni
+« Révoquer le traitement » comme les traitements. Après un délai d’attente, le processus n’agit plus en votre nom,
+mais avec les droits que l’administration a approuvés pour lui ; l’historique des enregistrements n’indique alors
+aucune personne.
 
 ---
 

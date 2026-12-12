@@ -36,6 +36,7 @@
    - [4.17 Regole al salvataggio](#417-regole-al-salvataggio)
    - [4.18 Pulsanti delle regole](#418-pulsanti-delle-regole)
    - [4.19 Regole personali](#419-regole-personali)
+   - [4.20 Avviare processi](#420-avviare-processi)
 - [Allegato A – Tipi di campo](#allegato-a--tipi-di-campo)
 - [Allegato B – Glossario](#allegato-b--glossario)
 
@@ -1222,6 +1223,29 @@ singoli e poi un messaggio riassuntivo. Una regola personale non modifica mai da
 disattivate; anche l’amministrazione dell’app può disattivarla. Per promemoria in base a una data («una settimana prima
 dell’appuntamento») è adatta un’elaborazione personale con pianificazione, non una regola, perché una regola agisce
 solo al salvataggio.
+
+### 4.20 Avviare processi
+
+Un **processo** è una sequenza che può attendere: fa qualcosa, attende un momento preciso e poi prosegue da sola. Un
+esempio è **«Rechnung nachfassen»** (sollecitare una fattura) della scuola di musica: il processo attende fino ad
+alcuni giorni dopo la scadenza di una fattura e avvisa l’amministrazione se a quel punto un importo è ancora aperto. I
+processi sono predisposti dall’amministrazione (Guida dell’amministratore, capitolo 19); li avviate sotto
+**Automazione › Processi**. Lì vedete i processi che potete avviare.
+
+1. **Avviare:** **«Avvia»** nella riga del processo apre la finestra di dialogo. In alto c’è **«Cosa fa questo
+   processo»** in frasi; sotto compilate i **parametri**, p. es. la fattura e il numero di giorni. Lo stesso processo
+   può essere in corso più volte contemporaneamente, ad esempio una volta per fattura; «Avvia» non è quindi mai
+   bloccato.
+2. **Attendere:** La pagina dell’istanza mostra lo stato **«In attesa»** e la riga **«In attesa fino al … Poi
+   l’istanza prosegue da sola.»** Potete lasciare la pagina. Trascorso il tempo, il processo prosegue entro pochi
+   minuti.
+3. **Risultato:** Il protocollo nella pagina dell’istanza mostra ogni passaggio, compreso il punto di attesa e il ramo
+   preso da una condizione. Se un passaggio non riesce dopo un tempo di attesa, ricevete una notifica nella campanella
+   con un link all’istanza.
+
+**«Interrompi»** termina l’istanza; ciò che ha fatto finora rimane. I processi non hanno né anteprima né «Revoca
+elaborazione» come le elaborazioni. Dopo un tempo di attesa il processo non agisce più a vostro nome, ma con i diritti
+che l’amministrazione ha approvato per esso; la cronologia dei record non indica allora alcuna persona.
 
 ---
 

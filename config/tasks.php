@@ -10,6 +10,7 @@ use App\Tasks\Types\DemoResetTask;
 use App\Tasks\Types\FilesPruneTask;
 use App\Tasks\Types\HelpConversationsPruneTask;
 use App\Tasks\Types\ProcessExpireTask;
+use App\Tasks\Types\ProcessResumeTask;
 use App\Tasks\Types\ProcessStartTask;
 use App\Tasks\Types\RuleRunsPruneTask;
 use App\Tasks\Types\SessionsPruneTask;
@@ -41,6 +42,7 @@ return [
         HelpConversationsPruneTask::class,
         ProcessStartTask::class,
         ProcessExpireTask::class,
+        ProcessResumeTask::class,
         RuleRunsPruneTask::class,
     ],
 

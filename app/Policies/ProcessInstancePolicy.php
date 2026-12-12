@@ -67,6 +67,11 @@ class ProcessInstancePolicy
 
         $definition = $instance->process_definition;
 
+        // Prozesse (B-142 P3.1) lassen sich nicht zurücknehmen: zwischen den Stücken liegen Wartepunkte.
+        if ($instance->isProcess()) {
+            return false;
+        }
+
         return $definition !== null && $definition->isPersonal() ? ProcessPermissions::owns($user, $definition) : $this->update($user, $instance);
     }
 }

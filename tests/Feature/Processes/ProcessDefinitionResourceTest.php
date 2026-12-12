@@ -195,7 +195,10 @@ class ProcessDefinitionResourceTest extends ProcessTestCase
             ->values()->all();
 
         $this->assertSame(['Läufe'], $labels($this->person([$definition->runPermission()], 'Starten')));
-        $this->assertSame(['Regeln', 'Läufe'], $labels($this->person([self::manage()], 'Verwalten')));
+        $this->assertSame(['Regeln', 'Läufe', 'Prozesse'], $labels($this->person([self::manage()], 'Verwalten')));
+        // Prozesse (B-142 P3.1): eigener Eintrag, sichtbar mit einem Prozess zum Starten.
+        $process = ProcessDefinition::query()->create(['app_id' => $this->table()->app_id, 'key' => 'nachfassen', 'kind' => 'process', 'name' => ['de' => 'Nachfassen'], 'is_active' => true]);
+        $this->assertSame(['Prozesse'], $labels($this->person([$process->runPermission()], 'Prozess')));
         $this->assertSame([], $labels($this->person(self::dataRights('view'), 'Lesen')));
     }
 

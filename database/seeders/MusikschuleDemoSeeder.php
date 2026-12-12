@@ -58,6 +58,10 @@ use RuntimeException;
  * „Rechnungslauf“ legt je Schülerin bzw. Schüler mit unverrechneten Anmeldungen eines Semesters eine Rechnung mit einer
  * Position je Anmeldung an, markiert die Anmeldungen, erzeugt die Semesterrechnung und fasst alle zu einem PDF zusammen.
  * Die Rechnungen des HS 2026 sind schon verrechnet, im FS 2027 warten drei Anmeldungen im Workshop Songwriting.
+ *
+ * Prozess „Rechnung nachfassen“ (B-142 P3.1): Beispiel für einen Wartepunkt auf Zeit, aus diesem Seeder wie die Läufe.
+ * Er wartet bis einige Tage nach der Fälligkeit einer Rechnung und meldet sie der Rolle „Musikschule“, wenn dann noch
+ * ein Betrag offen ist. Einmal angelegt und freigegeben; eine vorhandene Definition bleibt unverändert.
  */
 class MusikschuleDemoSeeder extends Seeder
 {
@@ -73,6 +77,9 @@ class MusikschuleDemoSeeder extends Seeder
 
     /** Schlüssel des Rechnungslaufs (1.12, B-142 P1b.2). */
     public const string INVOICE_RUN = 'rechnungslauf';
+
+    /** Schlüssel des Demo-Prozesses „Rechnung nachfassen“ (B-142 P3.1). */
+    public const string FOLLOW_UP_PROCESS = 'rechnung_nachfassen';
 
     /** Rolle der Musikschul-Verwaltung aus der App-Definition, startet den Mahnlauf. */
     public const string OFFICE_ROLE = 'Musikschule';
@@ -139,6 +146,7 @@ class MusikschuleDemoSeeder extends Seeder
         $this->seedInvoiceLinks();
         $this->seedDunningRun();
         $this->seedInvoiceRun();
+        $this->seedFollowUpProcess();
         $this->seedDemoManual();
         // Zahlungsempfänger der QR-Rechnung (1.4), nur wo im Briefpapier noch nichts steht; Beispiel-IBAN von SIX.
         $this->demoQrCreditor('musikschule_rechnungen', [
@@ -448,6 +456,82 @@ class MusikschuleDemoSeeder extends Seeder
         }
 
         Role::query()->where('app_id', $app->id)->where('name', self::OFFICE_ROLE)->first()?->givePermissionTo($definition->runPermission());
+    }
+
+    /**
+     * Prozess „Rechnung nachfassen“ der Demo (B-142 P3.1): einmal anlegen, freigeben und der Rolle „Musikschule“ zum
+     * Starten geben. Anders als die Läufe hängt er an keiner App-Version: Er kommt bei jedem Lauf des Seeders nach.
+     */
+    private function seedFollowUpProcess(): void
+    {
+        $app = self::installedApp();
+        $lookup = app(CustomTableLookup::class);
+        $lookup->forget();
+
+        if ($app === null || $lookup->byName('musikschule_rechnungen')?->fields->firstWhere('name', 'offen') === null
+            || ProcessDefinition::query()->where('key', self::FOLLOW_UP_PROCESS)->exists()) {
+            return;
+        }
+
+        $admin = $this->superAdmin();
+        $definition = ProcessDefinition::query()->create([
+            'app_id' => $app->id,
+            'key' => self::FOLLOW_UP_PROCESS,
+            'kind' => ProcessFormat::PROCESS,
+            'name' => ['de' => 'Rechnung nachfassen', 'en' => 'Follow up invoice', 'fr' => 'Suivi de facture', 'it' => 'Seguito della fattura'],
+            'description' => [
+                'de' => 'Legt eine Rechnung auf Wiedervorlage: Der Prozess wartet bis zur gewählten Zahl Tage nach ihrer Fälligkeit. Ist dann noch ein Betrag offen, erhält die Musikschul-Verwaltung eine Mitteilung; ist sie bezahlt, endet er ohne Meldung.',
+                'en' => 'Puts an invoice on follow-up: the process waits until the chosen number of days after its due date. If an amount is still open then, the music school office receives a notification; if it is paid, the process ends without a message.',
+                'fr' => 'Met une facture en suivi : le processus attend jusqu’au nombre de jours choisi après son échéance. S’il reste alors un montant ouvert, l’administration de l’école de musique reçoit une notification ; si elle est payée, il se termine sans message.',
+                'it' => 'Mette una fattura in seguito: il processo attende fino al numero di giorni scelto dopo la scadenza. Se allora resta un importo aperto, l’amministrazione della scuola di musica riceve una notifica; se è pagata, termina senza messaggio.',
+            ],
+            'is_active' => false,
+        ]);
+        $version = $definition->revise(self::followUpProcess(), (int) $admin->id);
+
+        if ($version !== null) {
+            app(ProcessApproval::class)->approve($version, $admin);
+        }
+
+        Role::query()->where('app_id', $app->id)->where('name', self::OFFICE_ROLE)->first()?->givePermissionTo($definition->runPermission());
+    }
+
+    /**
+     * Die Definition des Prozesses „Rechnung nachfassen“ (saft-process/1, Art process): ein Wartepunkt auf Zeit, danach
+     * eine Bedingung auf den dann gelesenen Datensatz.
+     *
+     * @return array<string, mixed>
+     */
+    public static function followUpProcess(): array
+    {
+        return [
+            'format' => ProcessFormat::FORMAT,
+            'kind' => ProcessFormat::PROCESS,
+            'key' => self::FOLLOW_UP_PROCESS,
+            'trigger' => ['on' => 'manual'],
+            'params' => [
+                ['name' => 'rechnung', 'type' => ProcessFormat::RECORD_PARAM, 'table' => 'musikschule_rechnungen', 'display' => ['rechnungsnummer'],
+                    'label' => ['de' => 'Rechnung', 'en' => 'Invoice', 'fr' => 'Facture', 'it' => 'Fattura']],
+                ['name' => 'tage', 'type' => 'number', 'default' => '10', 'required' => true,
+                    'label' => ['de' => 'Tage nach Fälligkeit', 'en' => 'Days after due date', 'fr' => 'Jours après l’échéance', 'it' => 'Giorni dopo la scadenza']],
+            ],
+            'effect' => [
+                ['command' => 'record.search', 'table' => 'musikschule_rechnungen'],
+                ['command' => 'notify'],
+            ],
+            'steps' => [
+                ['id' => 'warten', 'block' => ProcessFormat::WAIT, 'until' => 'add_days(param(rechnung).faellig_am, param(tage))'],
+                ['id' => 'noch_offen', 'block' => 'if', 'condition' => 'param(rechnung).offen > 0', 'then' => [
+                    ['id' => 'melden', 'block' => 'command', 'command' => 'notify', 'to' => ['role' => self::OFFICE_ROLE],
+                        'title' => [
+                            'de' => 'Rechnung {{param(rechnung).rechnungsnummer}} ist noch offen',
+                            'en' => 'Invoice {{param(rechnung).rechnungsnummer}} is still open',
+                            'fr' => 'La facture {{param(rechnung).rechnungsnummer}} est encore ouverte',
+                            'it' => 'La fattura {{param(rechnung).rechnungsnummer}} è ancora aperta',
+                        ]],
+                ]],
+            ],
+        ];
     }
 
     /**

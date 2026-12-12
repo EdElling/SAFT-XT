@@ -31,6 +31,7 @@
 - [16. Documents](#16-documents)
 - [17. Traitements (automatisation)](#17-traitements-automatisation)
 - [18. Règles (automatisation)](#18-règles-automatisation)
+- [19. Processus (automatisation)](#19-processus-automatisation)
 - [Annexe A – Aperçu des droits](#annexe-a--aperçu-des-droits)
 
 ---
@@ -1427,6 +1428,7 @@ devant le libellé.
 | Nettoyer les travaux (système) | conserver les travaux (jours, 30 par défaut) | supprime les fichiers de résultat des [travaux](#travaux) après 24 heures et les travaux terminés après le nombre de jours réglé ; par défaut toutes les heures à la minute 20 |
 | Nettoyer les sessions (système) | – | supprime les sessions de connexion expirées (plus anciennes que la durée de session, 120 minutes par défaut) de la base de données ou sous forme de fichiers ; remplace le nettoyage que Laravel fait sinon au passage dans les requêtes. Avec des sessions dans Redis ou Memcached « ignorée », elles y expirent d’elles-mêmes ; par défaut toutes les heures à la minute 40 |
 | Annuler les traitements expirés (système) | – | annule les instances de [traitements](#17-traitements-automatisation) qui attendent la confirmation de leur aperçu, ou sont suspendues, depuis plus longtemps que leur délai d’attente ; ligne de protocole « Traitement expiré », notification à la personne qui a lancé le traitement. Le résultat nomme les traitements annulés avec la personne et l’heure de lancement. Sans cron, le prochain lancement du traitement ou l’ouverture de l’instance l’annule ; par défaut toutes les heures à la minute 10 |
+| Poursuivre les processus (système) | – | poursuit les [processus](#19-processus-automatisation) dont le délai d’attente est écoulé ; le résultat indique le nombre de processus poursuivis. S’exécute toutes les 5 minutes ; cet intervalle n’existe que pour cette tâche. Sans cron, l’ouverture de la liste des processus, d’un processus ou d’une instance poursuit ceux qui sont échus |
 | Nettoyer les conversations d’aide et les sessions de l’assistant (système) | Conserver les conversations (jours, 180 par défaut) | supprime les conversations avec l’[assistant d’aide](#assistant-daide) et les sessions de l’assistant de données qui n’ont plus été poursuivies ni renommées depuis aussi longtemps, avec leurs messages ; tant que la tâche est active, la fenêtre d’aide indique le délai sous la liste ; par défaut chaque jour à 03:50 |
 | Sauvegarder la base de données (système) | sauvegarder aussi les fichiers des champs de fichiers (activé par défaut) | sauvegarde comme `php artisan db:backup` vers `storage/backups`, les fichiers des champs de fichiers en ZIP à côté (seulement s’ils se trouvent sur le serveur) ; en cas d’échec, l’exécution en indique la raison et la cloche avertit les super-admins ; par défaut tous les jours à 02:30 |
 | Nettoyer les sauvegardes (système) | conserver les sauvegardes (jours, 14 par défaut) ; conserver au moins (3 par défaut) | supprime les sauvegardes plus anciennes dans `storage/backups` (une sauvegarde et son ZIP comptent pour une), les plus récentes restent toujours ; par défaut tous les jours à 02:45 |
@@ -3327,6 +3329,105 @@ terminé que si une date de fin est saisie », ou ce qui doit y changer.
   souhaitez un message uniquement à vous-même, il renvoie à « Règle personnelle … » ; les pages des règles personnelles
   n’ont pas d’assistant.
 
+## 19. Processus (automatisation)
+
+Un **processus** est un déroulement de commandes et de conditions qui s’arrête à des **points d’attente** et continue
+plus tard de lui-même – pour les relances et les délais, par exemple « relancer une facture 10 jours après
+l’échéance ». Contrairement à un [traitement](#17-traitements-automatisation), un processus ne sélectionne pas
+d’ensemble et n’a pas d’aperçu : il concerne un cas, le plus souvent un enregistrement que la personne qui le lance
+indique comme paramètre, et peut tourner plusieurs fois en parallèle. La façon dont les utilisatrices et utilisateurs
+lancent un processus est décrite dans le [Guide de l’utilisateur 4.20](USER_GUIDE.fr.md#420-lancer-des-processus).
+Dans cette version, un processus attend le **temps** ; l’attente d’une modification d’un enregistrement, le lancement
+depuis une règle et les étapes pour des personnes (approbations) suivront. Les processus appartiennent à une app, mais
+ne voyagent pas avec la définition de l’app ; la démo de l’école de musique crée « Rechnung nachfassen » par le seeder
+de démo.
+
+**Menu :** **Automatisation › Processus**, visible pour toutes les personnes ayant *Processus: gérer* et pour celles
+qui peuvent lancer un processus. La liste montre par processus le nom, actif, la version, les **Instances ouvertes**
+(en attente, en cours, suspendues) et l’app.
+
+### Créer un processus
+
+**« Créer processus »** demande l’app, la clé, le nom, la description et la définition en JSON au format
+`saft-process/1` avec `"kind": "process"`. Il n’existe pas encore de formulaire « Déroulement » pour les processus
+comme pour les traitements ; il suivra avec l’éditeur de blocs. Sous le JSON figurent, comme pour un traitement, le
+**résultat du contrôle**, le **résumé** en phrases et l’**effet**.
+
+```json
+{
+  "format": "saft-process/1", "kind": "process", "key": "rechnung_nachfassen",
+  "trigger": { "on": "manual" },
+  "params": [
+    { "name": "rechnung", "type": "record", "table": "musikschule_rechnungen", "required": true },
+    { "name": "tage", "type": "number", "default": 10 }
+  ],
+  "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
+  "steps": [
+    { "id": "warten", "block": "wait", "until": "add_days(param(rechnung).faellig_am, param(tage))" },
+    { "id": "pruefen", "block": "if", "condition": "param(rechnung).offen > 0",
+      "then": [ { "id": "melden", "block": "command", "command": "notify", "to": { "role": "Musikschule" },
+                  "title": { "de": "Rechnung {{param(rechnung).rechnungsnummer}} ist noch offen" } } ] }
+  ]
+}
+```
+
+| Bloc | Signification |
+|---|---|
+| `command` | une commande comme dans un traitement : `record.create`, `record.update`, `record.update_where`, `record.delete`, `record.restore`, `notify`, `document.generate` pour un enregistrement ; `as` retient un enregistrement créé sous `@name`, également au-delà des points d’attente |
+| `if` | condition sous forme de formule avec les branches `then` et `else`, à n’importe quelle profondeur |
+| `wait` | point d’attente : `until` avec une formule donnant une date ou un instant, ou `for` avec `{ "minutes": n }`, `{ "hours": n }` ou `{ "days": n }` |
+| `fail` | arrête avec le message sous `message` (par langue) ; l’instance a échoué |
+| `end` | termine le processus prématurément comme terminé |
+
+- **Enregistrement du processus :** un paramètre de type `record` ; vous lisez ses champs avec `param(nom).champ`, y
+  compris à travers les relations. C’est l’état au moment de l’étape qui est lu, pas celui du lancement.
+- **`wait` :** Une date sous `until` réveille à 00:00. Si le moment est déjà passé lorsque le point d’attente est
+  atteint, le processus continue sans s’arrêter ; le protocole le note. `today()` et `now()` désignent le moment du
+  tronçon concerné, pas le lancement.
+- **Un tronçon, tout ou rien :** Les étapes d’un point d’attente au suivant s’exécutent dans une seule transaction. Si
+  l’une échoue, tout le tronçon est annulé et l’instance a échoué.
+- **Pas encore possible :** `select`, `foreach`, `preview`, `human`, `repeat`, `call`, une planification, `wait` avec
+  `when` et les processus personnels ; le contrôle les refuse avec une indication. Les assistants ne construisent pas
+  de processus.
+
+### Approuver et lancer
+
+L’approbation, les versions et l’effet déclaré fonctionnent comme pour les traitements
+([chapitre 17](#17-traitements-automatisation)) : un processus travaille avec les droits de son effet, indépendamment
+de la personne qui le lance, et seule une personne ayant *Processus: gérer* dans l’app et possédant elle-même ces
+droits peut approuver.
+
+- **Droits :** *Processus: gérer* pour créer, modifier, approuver, supprimer et lancer ; par processus le droit d’app
+  **Lancer le processus : <nom>**, créé avec le processus et attribué dans le formulaire des rôles. La personne qui
+  lance voit et pilote ses propres instances.
+- **Plusieurs instances :** « Lancer » n’est jamais verrouillé ; un processus tourne une fois par cas. Indiquer deux
+  fois le même enregistrement lance deux instances.
+- **Sans personne après le point d’attente :** Jusqu’au premier point d’attente, la personne qui a lancé figure dans
+  le journal des modifications, ensuite personne. Cela vaut que la tâche, une page ou
+  « Poursuivre maintenant » ait réveillé l’instance.
+- **Nouvelle version :** Les instances en attente se terminent avec leur version ; la nouvelle version s’applique aux
+  nouvelles instances.
+
+### Attendre et poursuivre
+
+- **Réveil :** La tâche système **Poursuivre les processus** ([Tâches planifiées](#12-tâches-planifiées)) s’exécute
+  toutes les 5 minutes et poursuit ce qui est échu. Sans cron ni cron web, cela se produit à l’ouverture de la liste
+  des processus, de la page d’un processus ou d’une instance.
+- **Page de l’instance :** état « En attente » avec **« En attente jusqu’au … »**, en dessous le protocole par étape.
+  **Poursuivre maintenant** (uniquement avec *Processus: gérer*) ignore, après confirmation, le reste du délai.
+  « Annuler » met fin à l’instance ; ce qu’elle a fait est conservé. « Révoquer le traitement » n’existe pas encore
+  pour les processus.
+- **Pas d’expiration :** Les instances en attente et suspendues d’un processus n’expirent pas ; le délai d’attente des
+  traitements (24 heures) ne s’applique pas à elles.
+- **Notification :** Si un tronçon échoue après un point d’attente ou s’arrête à une limite, la personne qui a lancé
+  et toutes celles ayant *Processus: gérer* dans l’app reçoivent une notification dans la cloche avec un lien vers
+  l’instance.
+- **Approbation invalide :** Si un processus perd son approbation (chapitre 17), les instances en attente ne sont pas
+  réveillées. Si vous approuvez à nouveau la même version, elles continuent d’elles-mêmes dès que leur délai est
+  écoulé ; si vous approuvez une autre version, elles sont annulées.
+- **App verrouillée :** Pendant une sauvegarde ou une restauration, rien n’est réveillé ; les instances passent au
+  prochain passage.
+
 
 ## Annexe A – Aperçu des droits
 
@@ -3369,6 +3470,7 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Assistant IA : Automatisation | assistant sur les pages d’un traitement et d’une règle (droit d’app, en plus de *Processus: gérer* ou *Processus: automatisations personnelles* ; voir [Assistant pour les traitements](#assistant-pour-les-traitements) et [Assistant pour les règles](#assistant-pour-les-règles)) |
 | Assistant IA : Formules | aide IA dans l’éditeur de formules : « Proposer » à partir d’une description et « Expliquer la formule » (droit d’app ; vaut dans l’app de la table, pour les rapports et les droits sur les lignes dans l’app actuelle) |
 | Lancer le traitement : <nom> | lancer ce traitement et piloter ses propres instances (droit d’app, créé avec le traitement) |
+| Lancer le processus : <nom> | lancer ce [processus](#19-processus-automatisation) et piloter ses propres instances (droit d’app, créé avec le processus) |
 | Exécuter la règle : <nom> | déclencher le bouton de cette règle dans la vue des données (droit d’app, créé avec l’approbation d’une règle avec l’événement bouton, voir [Bouton dans la ligne de données](#bouton-dans-la-ligne-de-données)) |
 | Menus: afficher / créer / modifier / supprimer | gérer l’arborescence des menus (groupes, entrées, ordre, droits des entrées) |
 | Apps: afficher | ouvrir la page « Apps » et le modèle de données par app |

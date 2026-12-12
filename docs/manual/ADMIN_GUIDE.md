@@ -31,6 +31,7 @@
 - [16. Documents](#16-documents)
 - [17. Runs (automation)](#17-runs-automation)
 - [18. Rules (automation)](#18-rules-automation)
+- [19. Processes (automation)](#19-processes-automation)
 - [Appendix A – Permissions at a glance](#appendix-a--permissions-at-a-glance)
 
 ---
@@ -1316,6 +1317,7 @@ foreign key). For large connected tables the source field should have an index i
 | Clean up jobs (system) | keep jobs (days, default 30) | deletes result files of [jobs](#jobs) after 24 hours and finished jobs after the set number of days; default hourly at minute 20 |
 | Clean up sessions (system) | – | deletes expired login sessions (older than the session lifetime, default 120 minutes) from the database or as files; replaces the cleanup Laravel otherwise does on the side in requests. With sessions in Redis or Memcached “skipped”, they expire there on their own; default hourly at minute 40 |
 | Cancel expired runs (system) | – | cancels instances of [runs](#17-runs-automation) that have been waiting for their preview to be confirmed, or paused, for longer than their waiting time; log line “Run expired”, notification to the person who started the run. The result names the cancelled runs with person and start time. Without cron the next start of the run or opening the instance cancels it; default hourly at minute 10 |
+| Continue processes (system) | – | continues [processes](#19-processes-automation) whose waiting time is over; the result gives the number of processes continued. Runs every 5 minutes; this interval exists for this task only. Without cron, opening the list of processes, a process or an instance continues those that are due |
 | Clean up help conversations and assistant sessions (system) | Keep conversations (days, default 180) | deletes conversations with the [help assistant](#help-assistant) and sessions of the data assistant that have not been continued or renamed for that long, together with their messages; while the task is active, the help dialog shows the period below the list; default daily at 03:50 |
 | Back up database (system) | include files from file fields (default on) | backup like `php artisan db:backup` to `storage/backups`, the files from file fields as a ZIP alongside (only if they are stored on the server); if it fails, the run names the reason and the bell notifies the super admins; default daily 02:30 |
 | Clean up backups (system) | keep backups (days, default 14); always keep at least (default 3) | deletes older backups in `storage/backups` (a backup and its ZIP count as one), the newest always stay; default daily 02:45 |
@@ -3062,6 +3064,96 @@ e.g. "A project may only be set to a completed status when an end date is entere
 - **Roles and personal rules:** The assistant knows the names of the app's roles and offers only these. If you want a
   message only to yourself, it refers you to "Personal rule …"; there is no assistant on the pages of personal rules.
 
+## 19. Processes (automation)
+
+A **process** is a sequence of commands and conditions that rests at **wait points** and continues by itself later –
+for follow-ups and deadlines such as "follow up an invoice 10 days after its due date". Unlike a
+[run](#17-runs-automation), a process selects no set and has no preview: it concerns one case, usually a record the
+starting person passes as a parameter, and may run several times side by side. How users start a process is described
+in the [User guide 4.20](USER_GUIDE.md#420-starting-processes). In this version a process waits for **time**; waiting
+for a change of a record, starting from a rule and steps for people (approvals) will follow. Processes belong to an
+app but do not travel with the app definition; the music school demo creates "Rechnung nachfassen" through the demo
+seeder.
+
+**Menu:** **Automation › Processes**, visible to everyone with *Processes: manage* and to everyone who may start a
+process. The list shows per process name, active, version, **Open instances** (waiting, running, paused) and the app.
+
+### Creating a process
+
+**"Create process"** asks for app, key, name, description and the definition as JSON in the format `saft-process/1`
+with `"kind": "process"`. There is no "Steps" form for processes yet as there is for runs; it will follow with the
+block editor. Below the JSON you find, as for a run, the **check result**, the **summary** in sentences ("Waits until
+…", "If …, then …") and the **effect**.
+
+```json
+{
+  "format": "saft-process/1", "kind": "process", "key": "rechnung_nachfassen",
+  "trigger": { "on": "manual" },
+  "params": [
+    { "name": "rechnung", "type": "record", "table": "musikschule_rechnungen", "required": true },
+    { "name": "tage", "type": "number", "default": 10 }
+  ],
+  "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
+  "steps": [
+    { "id": "warten", "block": "wait", "until": "add_days(param(rechnung).faellig_am, param(tage))" },
+    { "id": "pruefen", "block": "if", "condition": "param(rechnung).offen > 0",
+      "then": [ { "id": "melden", "block": "command", "command": "notify", "to": { "role": "Musikschule" },
+                  "title": { "de": "Rechnung {{param(rechnung).rechnungsnummer}} ist noch offen" } } ] }
+  ]
+}
+```
+
+| Block | Meaning |
+|---|---|
+| `command` | a command as in a run: `record.create`, `record.update`, `record.update_where`, `record.delete`, `record.restore`, `notify`, `document.generate` for one record; `as` remembers a created record as `@name`, across wait points too |
+| `if` | condition as a formula with the branches `then` and `else`, at any depth |
+| `wait` | wait point: `until` with a formula resulting in a date or a point in time, or `for` with `{ "minutes": n }`, `{ "hours": n }` or `{ "days": n }` |
+| `fail` | stops with the message under `message` (per language); the instance has failed |
+| `end` | ends the process early as done |
+
+- **Record of the process:** a parameter of type `record`; you read its fields with `param(name).field`, across
+  relations too. What is read is the state at the respective step, not the one at the start.
+- **`wait`:** A date under `until` wakes at 00:00. If the time is already in the past when the wait point is reached,
+  the process continues without stopping; the log notes it. `today()` and `now()` mean the time of the respective
+  piece, not the start.
+- **One piece, all or nothing:** The steps from one wait point to the next run in one transaction. If one fails, the
+  whole piece is rolled back and the instance has failed.
+- **Not possible yet:** `select`, `foreach`, `preview`, `human`, `repeat`, `call`, a schedule, `wait` with `when` and
+  personal processes; the check rejects them with a hint. The assistants do not build processes.
+
+### Approving and starting
+
+Approval, versions and the declared effect work as for runs ([chapter 17](#17-runs-automation)): a process works with
+the rights of its effect, independent of the starting person, and only someone who has *Processes: manage* in the app
+and holds these rights personally may approve.
+
+- **Permissions:** *Processes: manage* for creating, changing, approving, deleting and starting; per process the app
+  permission **Start process: <name>**, which is created with the process and granted in the role form. Whoever
+  starts sees and controls their own instances.
+- **Several instances:** "Start" is never locked; a process runs once per case. Passing the same record twice starts
+  two instances.
+- **Without a person after the wait point:** Up to the first wait point the starting person is in the activity log,
+  afterwards nobody. This holds whether the task, a page or "Continue now" woke the
+  instance.
+- **New version:** Waiting instances finish with their version; the new version applies to new instances.
+
+### Waiting and continuing
+
+- **Waking:** The system task **Continue processes** ([Scheduled tasks](#12-scheduled-tasks)) runs every 5 minutes
+  and continues what is due. Without cron and web cron this happens when the list of processes, the page of a process
+  or an instance is opened.
+- **Instance page:** state "Waiting" with **"Waiting until …"**, below it the log per step. **Continue now** (only
+  with *Processes: manage*) skips the remaining waiting time after a confirmation. "Cancel" ends the instance; what it
+  has done remains. There is no "Undo" for processes yet.
+- **No expiry:** Waiting and paused instances of a process do not expire; the waiting time of runs (24 hours) does not
+  apply to them.
+- **Notification:** If a piece fails after a wait point or pauses at a limit, the starting person and everyone with
+  *Processes: manage* in the app get a notification in the bell with a link to the instance.
+- **Approval invalid:** If a process loses its approval (chapter 17), waiting instances are not woken. If you approve
+  the same version again, they continue by themselves once their time is over; if you approve another version, they
+  are cancelled.
+- **Locked app:** During a backup or restore nothing is woken; the instances get their turn on the next pass.
+
 
 ## Appendix A – Permissions at a glance
 
@@ -3103,6 +3195,7 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | AI assistant: Automation | assistant on the pages of a run and of a rule (app permission, in addition to *Processes: manage* or *Processes: own automations*; see [Assistant for runs](#assistant-for-runs) and [Assistant for rules](#assistant-for-rules)) |
 | AI assistant: Formulas | AI help in the formula editor: “Suggest” from a description and “Explain formula” (app permission; applies in the app of the table, for reports and row restrictions in the current app) |
 | Start run: <name> | start this run and control one's own instances (app permission, created with the run) |
+| Start process: <name> | start this [process](#19-processes-automation) and control one's own instances (app permission, created with the process) |
 | Run rule: <name> | trigger the button of this rule in the data view (app permission, created with the approval of a rule with the event button, see [Button in the data row](#button-in-the-data-row)) |
 | Menus: view / create / edit / delete | maintain the menu tree (groups, entries, order, permissions of entries) |
 | Apps: view | open the “Apps” page and the data model per app |

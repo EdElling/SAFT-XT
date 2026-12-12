@@ -177,8 +177,29 @@ final class ProcessSummary
             ProcessFormat::FOREACH => (string) __('processes.summary.foreach'),
             ProcessFormat::IF => (string) __('processes.summary.if', ['condition' => (string) ($block['condition'] ?? '')]),
             ProcessFormat::COMMAND => $this->command($block, $hitTable),
+            // Prozesse (B-142 P3.1).
+            ProcessFormat::WAIT => $this->wait($block),
+            ProcessFormat::FAIL => (string) __('processes.summary.fail', ['message' => is_string($block['message'] ?? null) ? $block['message'] : '']),
+            ProcessFormat::END => (string) __('processes.summary.end'),
             default => null,
         };
+    }
+
+    /**
+     * „Wartet 10 Tage.“ bzw. „Wartet bis add_days(param(rechnung).faellig_am, 10).“ (die Formel im Wortlaut).
+     *
+     * @param  array<mixed>  $block
+     */
+    private function wait(array $block): string
+    {
+        $for = is_array($block['for'] ?? null) ? $block['for'] : [];
+        $unit = array_key_first($for);
+
+        if (is_string($unit) && isset(ProcessFormat::WAIT_UNITS[$unit]) && is_int($for[$unit])) {
+            return trans_choice('processes.summary.wait_'.$unit, $for[$unit], ['count' => $for[$unit]]);
+        }
+
+        return (string) __('processes.summary.wait_until', ['until' => is_string($block['until'] ?? null) ? $block['until'] : '…']);
     }
 
     /** @param  array<string, mixed>  $block */

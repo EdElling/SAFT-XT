@@ -6,9 +6,11 @@ namespace App\Filament\Resources\ProcessInstances;
 
 use App\Apps\AppPermissions;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
+use App\Filament\Resources\Processes\ProcessResource;
 use App\Filament\Resources\ProcessInstances\Pages\ListAssistantRuns;
 use App\Filament\Resources\ProcessInstances\Pages\ViewProcessInstance;
 use App\Filament\Support\LocalizedTitleCase;
+use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
 use App\Models\User;
 use App\Processes\ProcessPermissions;
@@ -72,6 +74,16 @@ class ProcessInstanceResource extends Resource
     public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
     {
         return ProcessDefinitionResource::getUrl('index', isAbsolute: $isAbsolute, panel: $panel);
+    }
+
+    /**
+     * Resource der Definition einer Instanz: „Prozesse“ für die Art process (B-142 P3.1), sonst „Läufe“.
+     *
+     * @return class-string<ProcessDefinitionResource|ProcessResource>
+     */
+    public static function definitionResource(?ProcessDefinition $definition): string
+    {
+        return $definition !== null && $definition->isProcess() ? ProcessResource::class : ProcessDefinitionResource::class;
     }
 
     public static function getPages(): array

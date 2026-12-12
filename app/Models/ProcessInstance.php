@@ -47,6 +47,9 @@ class ProcessInstance extends BaseProcessInstance
     /** Nur zur Anzeige: wartet auf die Vorschau, bestätigt werden kann erst nach neuer Freigabe (B-225). */
     public const string HELD_WAITING = 'held_waiting';
 
+    /** Nur zur Anzeige: wartet an einem Wartepunkt auf Zeit (B-142 P3.1), nicht auf die Vorschau. */
+    public const string WAITING_TIME = 'waiting_time';
+
     /** Vorschlag des Assistenten, wartet auf die Freigabe der Person (B-051 P6a.1a, PROCESSES.md §11). */
     public const string PROPOSED = 'proposed';
 
@@ -90,6 +93,24 @@ class ProcessInstance extends BaseProcessInstance
     public function isAdHoc(): bool
     {
         return $this->origin === self::ASSISTANT;
+    }
+
+    /** Instanz eines Prozesses (B-142 P3.1): läuft in Stücken von Wartepunkt zu Wartepunkt und verfällt nicht. */
+    public function isProcess(): bool
+    {
+        return ($this->document()['kind'] ?? null) === ProcessFormat::PROCESS;
+    }
+
+    /** Steht an einem Wartepunkt auf Zeit (`wait until`/`for`): Zur Weckzeit läuft sie weiter. */
+    public function waitsForTime(): bool
+    {
+        return $this->status === self::WAITING && $this->wake_at !== null;
+    }
+
+    /** Weckzeit erreicht. */
+    public function wakeDue(): bool
+    {
+        return $this->waitsForTime() && ! $this->wake_at->isFuture();
     }
 
     /** Handelt als eine Person mit ihren Rechten (persönlicher Lauf, Lauf aus dem Assistenten), nicht mit einer Deklaration. */
@@ -189,6 +210,7 @@ class ProcessInstance extends BaseProcessInstance
         return match (true) {
             $this->expired() => self::EXPIRED,
             $hold && $this->isHeld() => $this->status === self::WAITING ? self::HELD_WAITING : self::HELD,
+            $this->waitsForTime() => self::WAITING_TIME,
             default => $this->status,
         };
     }

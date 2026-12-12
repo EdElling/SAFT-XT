@@ -10,6 +10,7 @@ use App\DynamicData\CustomTableLookup;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CustomField;
 use App\Models\CustomTable;
+use Illuminate\Auth\Access\AuthorizationException;
 
 /**
  * Datensätze einer Auswahlkarte (B-051 P6a.1b, ARCHITECTURE Nr. 53): höchstens LIMIT Treffer einer Auswahl mit ihrer
@@ -56,7 +57,8 @@ final readonly class RecordChoices
             $found = $this->table($table);
             $display = self::displayFields($found);
             $result = $this->executor->run('record.get', ['table' => $found->name, 'id' => $key, 'fields' => $display], CommandContext::person());
-        } catch (BusinessRuleException) {
+        } catch (BusinessRuleException|AuthorizationException) {
+            // Ohne Leserecht auf die Tabelle (z. B. wer die Prozesse verwaltet, aber die Daten nicht sieht): nur der Schlüssel.
             return null;
         }
 

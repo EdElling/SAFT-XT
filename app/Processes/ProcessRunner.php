@@ -66,6 +66,7 @@ final class ProcessRunner
         private readonly CustomTableLookup $lookup,
         private readonly SelectionQuery $selections,
         private readonly ProcessFiles $files,
+        private readonly ProcessFlow $flow,
     ) {}
 
     public function advance(ProcessInstance $instance, WorkStep $step): StepOutcome
@@ -89,7 +90,10 @@ final class ProcessRunner
         }
 
         $document = $instance->document();
-        $moment = CarbonImmutable::parse($instance->started_at ?? now());
+        // Ein Prozess (B-142 P3.1, Nr. 86) rechnet je Stück mit dem heutigen Datum: Er kann Wochen gewartet haben. Ein
+        // Lauf rechnet durchgehend mit seinem Start.
+        $process = ($document['kind'] ?? null) === ProcessFormat::PROCESS;
+        $moment = $process ? CarbonImmutable::now() : CarbonImmutable::parse($instance->started_at ?? now());
         $budget = ProcessBudget::fromLimits((array) $instance->limits, self::usage($instance));
         $user = auth()->user();
         $user = $user instanceof User ? $user : null;
@@ -101,6 +105,11 @@ final class ProcessRunner
             default => CommandContext::forDeclaredEffect($user, (int) $instance->app_id, $version?->approvedEffect() ?? DeclaredEffect::fromArray([]), $instance->run(), $moment, $budget),
         };
         $scope = $this->scope($instance, $document);
+
+        if ($process) {
+            return $this->flow->advance($this, $instance, $document, $scope, $context, $budget);
+        }
+
         $steps = array_values((array) ($document['steps'] ?? []));
         $position = (array) $instance->position;
         $index = (int) ($position['index'] ?? 0);
@@ -452,16 +461,34 @@ final class ProcessRunner
         }
     }
 
-    /** @param  array<string, mixed>  $block */
-    private function command(array $block, ProcessInstance $instance, ProcessScope $scope, CommandContext $context, ?CustomTable $hitTable, ?DynamicRecord $hit, string $key): void
+    /**
+     * Befehlsblock eines Prozesses ausführen (ProcessFlow, B-142 P3.1): ohne Treffer, in der Transaktion des Stücks; mit
+     * Protokollzeile. Liefert die Ausgabe des Befehls.
+     *
+     * @internal nur für ProcessFlow
+     *
+     * @param  array<string, mixed>  $block
+     * @return array<string, mixed>
+     */
+    public function runBlock(array $block, ProcessInstance $instance, ProcessScope $scope, CommandContext $context): array
+    {
+        return $this->command($block, $instance, $scope, $context, null, null, '');
+    }
+
+    /**
+     * @param  array<string, mixed>  $block
+     * @return array<string, mixed> Ausgabe des Befehls
+     */
+    private function command(array $block, ProcessInstance $instance, ProcessScope $scope, CommandContext $context, ?CustomTable $hitTable, ?DynamicRecord $hit, string $key): array
     {
         $command = (string) $block['command'];
         $started = microtime(true);
 
         if ($command === ProcessFormat::CREATE_EACH) {
-            $this->journal($instance, (string) $block['id'], $key, $command, ProcessStep::DONE, $this->createEach($block, $instance, $scope, $context, $hitTable, $hit), $started);
+            $output = $this->createEach($block, $instance, $scope, $context, $hitTable, $hit);
+            $this->journal($instance, (string) $block['id'], $key, $command, ProcessStep::DONE, $output, $started);
 
-            return;
+            return $output;
         }
 
         $input = match ($command) {
@@ -484,6 +511,8 @@ final class ProcessRunner
         }
 
         $this->journal($instance, (string) $block['id'], $key, $command, ProcessStep::DONE, $result->output, $started);
+
+        return $result->output;
     }
 
     /**
@@ -705,15 +734,18 @@ final class ProcessRunner
         }
 
         foreach ((array) ($instance->variables ?? []) as $name => $variable) {
-            if (! is_array($variable) || ($variable['kind'] ?? null) !== 'hits') {
+            $table = is_array($variable) && is_string($variable['table'] ?? null) ? $this->lookup->byName($variable['table']) : null;
+
+            if ($table === null) {
                 continue;
             }
 
-            $table = $this->lookup->byName((string) $variable['table']);
-
-            if ($table !== null) {
-                $scope->withHits((string) $name, $table->loadMissing('fields'), (int) $variable['count']);
-            }
+            // Menge einer Auswahl (Lauf) bzw. angelegter Datensatz eines Prozesses, der über einen Wartepunkt bleibt (P3.1).
+            match ($variable['kind'] ?? null) {
+                'hits' => $scope->withHits((string) $name, $table->loadMissing('fields'), (int) $variable['count']),
+                'record' => $scope->withRecord((string) $name, $table->loadMissing('fields'), $variable['id'] ?? null),
+                default => null,
+            };
         }
 
         return $scope;

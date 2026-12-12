@@ -10,6 +10,7 @@ use App\DynamicData\DataMenu;
 use App\DynamicData\Diagram\DataModelGraphBuilder;
 use App\Filament\Pages\DataModelPage;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
+use App\Filament\Resources\Processes\ProcessResource;
 use App\Filament\Resources\Reports\ReportResource;
 use App\Filament\Resources\Rules\RuleResource;
 use App\Models\Menu;
@@ -152,6 +153,11 @@ final class MenuNavigationBuilder
 
         // Läufe (B-142 P1a.2): ohne Recht am Eintrag, sichtbar mit *verwalten* oder einem Lauf zum Starten.
         if ($menu->route === ProcessDefinitionResource::INDEX_ROUTE && ! ProcessPermissions::seesList($user)) {
+            return null;
+        }
+
+        // Prozesse (B-142 P3.1): mit *verwalten* oder einem Prozess zum Starten.
+        if ($menu->route === ProcessResource::INDEX_ROUTE && ! ProcessPermissions::seesProcesses($user)) {
             return null;
         }
 

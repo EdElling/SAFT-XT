@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -987,6 +987,10 @@ no. n".
     forgotten preview blocked the run for everyone indefinitely; only the starter and the managers could cancel it. A
     waiting preview has processed nothing yet, so a restart loses nothing; resuming a paused instance after days would
     work with stale versions from the preview. The lock per definition (above) stays; only “open” gets a deadline.
+    *Addendum P3.1* (12.12.2026, EdElling/SAFT-XT-planung#250): The kind `process` is implemented, at first with the
+    blocks `command`, `if`, `wait` (`until`, `for`), `fail` and `end` at any depth and a manual start (no. 86). The
+    instance waits with `wake_at`, woken by the task type “Continue processes”; the lock per definition and the
+    expiry (B-223) do not apply to processes. `process_waits` and `human_tasks` follow with P3.2 and P3.3.
 
 49. **Stored definitions act with a declared effect and an approval, ad hoc the person acts** (4 December 2026,
     B-142, EdElling/SAFT-XT-planung#146, PROCESSES.md §5.4; implemented from P1a, read sites from P2). Ad hoc (by
@@ -1034,6 +1038,10 @@ no. n".
     *Addendum B-225* (12.12.2026, EdElling/SAFT-XT-planung#180): The deviation from P1a.2 is fixed. Approvals are
     checked right after changes to roles, permissions, accounts, apps and the data model, open instances are paused
     until approved again, and the ProcessRunner checks before every piece (no. 83).
+    *Addendum P3.1* (12.12.2026, EdElling/SAFT-XT-planung#250): A process for everyone acts like a run with the
+    declared effect. After a wait point the piece runs **without a person**, whoever woke it (task, page without
+    cron, “Continue now”); the activity log then has no `causer` (no. 86 item 5). For ad hoc instances question 34
+    stays open until P6a.2.
 
 50. **The instance is the header per run ID; one undo work for all** (4 December 2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §7.6; implemented in P1b). Every instance carries the run ID `run`
@@ -2307,6 +2315,10 @@ no. n".
     *Consequence:* New classes `ApprovalWatch`, `ApprovalTriggers`, `ApprovalHold`; migration 148;
     `RuleRun::INVALIDATED`, `RuleRun::APPROVAL`; `ProcessInstance::HELD`/`HELD_WAITING` for display only; architecture
     test rule 12. No new permissions; plugin API unchanged.
+    *Addendum P3.1* (12.12.2026, EdElling/SAFT-XT-planung#250): An instance held at a wait point for time is not
+    woken; `wake_at` stays. If the same version is approved again, it continues **by itself** on the next pass of the
+    task once the time is over (deviation from item 5: at a wait point for time there is nobody to resume). Paused
+    instances are still resumed by a person (no. 86 item 7).
 
 84. **Forms for rules and runs consist of building blocks per block type; the "Steps" form of a run is a view of the
     JSON** (12 December 2026, B-261, EdElling/SAFT-XT-planung#241, PROCESSES.md §12, RULES.md §10.1; addendum to no. 69
@@ -2390,3 +2402,64 @@ no. n".
     view `formula-editor-ai`; `FormulaContext` building blocks with `type`, `description`, `values`. No new `.env`
     variable, no new read site; plugin API unchanged. Open: bulk change from one sentence in Assistant · Data and
     switching the existing assistants to `FormulaGuide`.
+
+86. **Processes are the third kind of definition; a wait point for time is a wake time on the instance, and waking
+    happens without a person** (12 December 2026, B-142 P3.1, EdElling/SAFT-XT-planung#250, PROCESSES.md §6.2, §7.3,
+    §7.4, §15, questions 34 and 44; addendum to no. 48, 49 and 83). P3 is cut into four stages (P3.1 time, P3.2
+    events, P3.3 people, P3.4 repeat, subprocess, control); decided for P3.1 on 12 December 2026:
+    1. **Kind `process`:** blocks `command`, `if`, `wait`, `fail`, `end` at any depth, manual start with parameters
+       (`trigger.on: manual`). The record of the process is a parameter of type `record` (`param(x).field`, B-234).
+       The validator rejects `select`, `foreach`, `preview`, `human`, `repeat`, `call`, a schedule and
+       `limits.expire_hours` with a pointer to their stage; `wait` in rules and runs stays rejected, as do
+       `record.create_each` and `document.generate` with `collect` in processes. There are no personal processes and
+       no processes from the assistant (P6a.2, P6b.2).
+    2. **`wait`:** exactly one of two. `until` is a formula resulting in a date or a point in time (a date wakes at
+       00:00), `for` is `{ "minutes" | "hours" | "days": n }` from reaching the wait point. If the time is not in the
+       future, the wait point does not stop (journal line `processes.wait_elapsed`). `when`, `on`, `timeout` come
+       with P3.2.
+    3. **One piece, one transaction:** `App\Processes\ProcessFlow` runs from the position to the next wait point or
+       to the end, through `RecordWriter::batch()` on both connections; commands, step journal and the new state of
+       the instance are written together. If a command fails, the piece is rolled back and the instance is “failed”.
+       The **position is a path** in the tree (`[2, "else", 0]`), so that a wait point can sit in a branch. `today()`
+       and `now()` apply per piece, not from the start. Variables (`as`) survive wait points. Commands are still
+       executed by the `ProcessRunner` (`runBlock()`), which alone creates the actor (architecture test rule 10); the
+       carrier stays `ProcessWork`, no new `WorkType`.
+    4. **Waking:** `process_instances.wake_at` (migration 150), no table of its own. The system task **Continue
+       processes** (`process_resume`, migration 152) runs every 5 minutes (`Frequency::EveryMinutes`, system tasks
+       only, not selectable) and executes the next piece of every due instance right away
+       (`ProcessService::wakeDue()`). Without cron the web cron takes over (#54); without either, the list of
+       processes, the page of a process and the instance page wake on opening, for at most
+       `ProcessService::WAKE_ON_PAGE_SECONDS`. Nothing is woken while the app is locked (no. 33) or the approval is
+       not valid (no. 83). **Continue now** skips the remaining waiting time, only with *Processes: manage*, with a
+       confirmation in the SAFT dialog (no. 68).
+    5. **Who acts (question 34, part stored definitions):** the declared effect; after a wait point without a person,
+       whoever wakes. The result does not depend on whether the task, a page or the administration woke the instance.
+       `user()` and `has_role()` do not exist in the formula context of runs and processes; the effect shows only in
+       the missing `causer` in the activity log.
+    6. **Several instances, no expiry (question 44):** a process runs several times side by side; the lock “already
+       running” (no. 48) applies to runs only. A wait point sets no `expires_at`, and a paused instance of a process
+       does not expire either. If a piece stops while nobody is watching (failed or paused at a limit), the starting
+       person, if active, and the administration of the app get a notification with a path link
+       (`ProcessNotices::stoppedUnattended()`, no. 64).
+    7. **Approval (no. 83):** a waiting instance is held and not woken. Same version approved again: it continues by
+       itself once the time is over. Another version: cancelled as before. Without a hold an instance finishes with
+       its version (PROCESSES.md §7.5).
+    8. **Interface:** an entry of its own **Automation › Processes** (`ProcessResource`, system menu
+       `automation.processes`, migration 151) with a list (column “Open instances”), a form (JSON with check result,
+       summary in sentences and effect), approval and start. No “Steps” form (no. 84 stays reserved for runs; the
+       building blocks for `wait` come with the block editor of P5). The instance page is that of the runs: “Waiting
+       until …”, no counters, no undo (`ProcessInstancePolicy::undo` is false for processes until P3.4). No new
+       permission: *Processes: manage* and per definition `processes.run.<key>`, in the role form “Start process:
+       name”.
+    *Why:* Waiting for time needs no subscription, only a wake time; creating `process_waits` now would fix P3.2
+    before its questions (18, 29) are decided. A task type instead of a call of its own keeps background work with
+    one mechanism; five minutes, because “hourly” would be too coarse for `for: 2 hours`. Without a person after the
+    wait point, because otherwise chance decides whose rights a piece runs with. No expiry, because expiry protects
+    runs from the lock per definition, which does not exist here, and a process would lose its state after weeks.
+    JSON only, because a process needs nesting and free order, that is, the block editor of P5.
+    *Consequence:* New classes `ProcessFlow`, `App\Tasks\Types\ProcessResumeTask`,
+    `App\Filament\Resources\Processes\*`; `ProcessService::wake()`/`wakeDue()`, `ProcessInstance::WAITING_TIME`
+    (display only), `ProcessFormat::PROCESS`; migrations 150 to 152. Example “Rechnung nachfassen” in the seeder of
+    the music school. `RecordChoices::labelOf()` shows the key instead of a 403 on the instance page without read
+    access (also applied to runs). No new `.env` variable, no new permission, no new read site; plugin API unchanged.
+    Open: P3.2 to P3.4.

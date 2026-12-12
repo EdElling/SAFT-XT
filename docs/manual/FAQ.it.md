@@ -748,6 +748,32 @@ un valore è già assegnato), SAFT annulla tutto. Il messaggio nomina la regola;
 all’amministrazione dell’app (vedi [Manuale di amministrazione,
 capitolo 18](ADMIN_GUIDE.it.md#pulsante-nella-riga-dei-dati)).
 
+## Processi
+
+### Qual è la differenza tra un’elaborazione e un processo?
+
+Un’**elaborazione** tratta molti record in una volta, con anteprima e conferma. Un **processo** riguarda un caso, di
+solito un record, e può **attendere**: resta fermo fino a un momento preciso e poi prosegue da solo, ad esempio
+«Rechnung nachfassen» (sollecitare una fattura). Un processo può essere in corso più volte contemporaneamente e non ha
+anteprima (vedi [Guida dell’utente 4.20](USER_GUIDE.it.md#420-avviare-processi)).
+
+### Il mio processo indica «In attesa». Devo fare qualcosa?
+
+No. La pagina dell’istanza indica il momento («In attesa fino al …»); poi il processo prosegue da solo entro pochi
+minuti. Potete chiudere la pagina. Solo l’amministrazione dell’app può abbreviare l’attesa, con **«Proseguire ora»**.
+
+### Il tempo di attesa è trascorso, ma il processo non prosegue.
+
+I processi vengono proseguiti ogni 5 minuti dall’attività «Proseguire i processi»; senza cron configurato, solo quando
+qualcuno apre l’elenco dei processi o l’istanza. Se l’istanza indica un’approvazione non valida, l’amministrazione
+deve approvare di nuovo il processo; poi prosegue da solo (vedi
+[Guida dell’amministratore, capitolo 19](ADMIN_GUIDE.it.md#19-processi-automazione)).
+
+### La cronologia di un record mostra una modifica senza persona. Chi è stato?
+
+Un processo dopo un punto di attesa. Allora non agisce più a nome della persona che lo ha avviato, ma con i diritti
+approvati per esso. L’amministrazione dell’app trova l’istanza sotto **Automazione › Processi**.
+
 ## Backup e ripristino
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.

@@ -48,6 +48,7 @@ use Database\Seeders\MusikschuleDemoSeeder;
 use Database\Seeders\VertriebDemoSeeder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
@@ -702,6 +703,49 @@ class DemoSeedersTest extends DynamicDataTestCase
         $enrolments = $rows('anmeldungen')->where('kurs', $workshop->id);
 
         $this->assertSame([$spring, $spring, $spring], $enrolments->map(static fn (DynamicRecord $a): int => (int) $a->semester)->values()->all());
+    }
+
+    /** B-142 P3.1: Prozess „Rechnung nachfassen“ aus dem Seeder wartet bis nach der Fälligkeit und meldet nur offene Rechnungen. */
+    public function test_musikschule_follow_up_process_waits_and_reports_only_open_invoices(): void
+    {
+        $this->superAdmin();
+        $this->seed(MusikschuleDemoSeeder::class);
+        $this->seed(MusikschuleDemoSeeder::class);
+
+        $app = MusikschuleDemoSeeder::installedApp();
+        $definition = ProcessDefinition::query()->where('app_id', $app->id)->where('key', MusikschuleDemoSeeder::FOLLOW_UP_PROCESS)->sole();
+        $this->assertSame([1, 1, true, 'process'], [$definition->versions()->count(), $definition->current_version, $definition->is_active, $definition->kind]);
+        $this->assertSame([], $definition->currentVersion()->validation['warnings'] ?? [], 'Der Prüfer hat keine Einwände.');
+        $role = Role::query()->where('app_id', $app->id)->where('name', MusikschuleDemoSeeder::OFFICE_ROLE)->sole();
+        $office = User::factory()->create()->assignRole($role);
+        $this->assertTrue($office->hasPermissionTo($definition->runPermission()));
+
+        $invoices = DynamicRecord::forTableName('musikschule_rechnungen')->newQuery()->withoutRowAccess()->orderBy('id')->get();
+        $open = $invoices->first(static fn (DynamicRecord $r): bool => $r->status === 'versendet' && (float) $r->offen > 0);
+        $paid = $invoices->first(static fn (DynamicRecord $r): bool => (float) $r->offen === 0.0 && $r->faellig_am !== null);
+        $this->assertNotNull($open);
+        $this->assertNotNull($paid);
+
+        $this->travelTo('2026-01-01 08:00:00');
+        $this->actingAs($office);
+        $start = static function (DynamicRecord $invoice) use ($definition, $office): ProcessInstance {
+            $instance = app(ProcessService::class)->start($definition, ['rechnung' => $invoice->id, 'tage' => '10'], $office);
+            app(WorkService::class)->drive(WorkItem::query()->findOrFail($instance->refresh()->work_item_id));
+
+            return $instance->refresh();
+        };
+        $first = $start($open);
+        $second = $start($paid);
+        $this->assertSame([ProcessInstance::WAITING, ProcessInstance::WAITING], [$first->status, $second->status], 'Zwei Instanzen desselben Prozesses warten nebeneinander.');
+        $this->assertSame(Carbon::parse((string) $open->faellig_am)->addDays(10)->toDateString(), $first->wake_at->toDateString());
+        $before = $office->notifications()->count();
+
+        $this->travelTo('2027-12-31 08:00:00');
+        auth()->logout();
+        $this->assertCount(2, app(ProcessService::class)->wakeDue());
+        $this->assertSame([ProcessInstance::DONE, ProcessInstance::DONE], [$first->refresh()->status, $second->refresh()->status], $first->message.' / '.$second->message);
+        $this->assertSame($before + 1, $office->notifications()->count(), 'Gemeldet wird nur die Rechnung mit offenem Betrag.');
+        $this->assertStringContainsString((string) $open->rechnungsnummer, (string) json_encode($office->notifications()->latest()->first()->data, JSON_UNESCAPED_UNICODE));
     }
 
     public function test_musikschule_invoice_run_bills_open_enrolments_of_a_semester_with_documents_and_is_undone(): void

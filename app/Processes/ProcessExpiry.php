@@ -50,10 +50,13 @@ final class ProcessExpiry
         return is_int($hours) && $hours > 0 ? $hours : max(1, app(AppSettings::class)->process_expire_hours);
     }
 
-    /** Ablaufzeit für eine Instanz, die jetzt wartet bzw. anhält. */
-    public static function deadline(ProcessInstance $instance): CarbonImmutable
+    /**
+     * Ablaufzeit für eine Instanz, die jetzt wartet bzw. anhält. Ein Prozess (B-142 P3.1, Nr. 86, Frage 44) verfällt
+     * nicht: Er sperrt seine Definition nicht, und sein Stand ginge verloren.
+     */
+    public static function deadline(ProcessInstance $instance): ?CarbonImmutable
     {
-        return CarbonImmutable::now()->addHours(self::hours($instance));
+        return $instance->isProcess() ? null : CarbonImmutable::now()->addHours(self::hours($instance));
     }
 
     /**

@@ -32,6 +32,8 @@ class SystemTasksSeeder extends Seeder
         // Hilfe-Unterhaltungen (B-054): nach 180 Tagen ohne Änderung; der Hilfe-Dialog nennt die Frist.
         // Läufe (B-223): wartende und angehaltene Instanzen nach ihrer Wartezeit abbrechen, stündlich.
         ['type' => 'process_expire', 'at_time' => '00:10', 'parameters' => null, 'frequency' => 'hourly'],
+        // Prozesse (B-142 P3.1): Instanzen wecken, deren Weckzeit erreicht ist, alle fünf Minuten.
+        ['type' => 'process_resume', 'at_time' => '00:00', 'parameters' => null, 'frequency' => 'every_minutes'],
         ['type' => 'help_conversations_prune', 'at_time' => '03:50', 'parameters' => ['days' => 180]],
         ['type' => 'demo_reset', 'at_time' => '04:00', 'parameters' => ['demos' => ['shop', 'lager', 'forschung'], 'backup' => true], 'is_active' => false],
     ];

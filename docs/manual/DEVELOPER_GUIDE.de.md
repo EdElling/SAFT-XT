@@ -1916,6 +1916,36 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
 - **Plugin-API:** unverändert 1.19. **Tests:** `tests/Feature/Apps/AppTestDataTest.php` (KI über `FakeAssistantClient`),
   im Browser FAP-38 in `tests/Browser/AppDesignTest.php`.
 
+**Prozesse: Art `process` und Warten auf Zeit (B-142 P3.1, Nr. 86).**
+
+- **Format:** `kind: process` (`ProcessFormat::PROCESS`) mit den Blöcken `command`, `if`, `wait` (`until` oder `for`),
+  `fail`, `end` in beliebiger Tiefe, `trigger.on: manual`. Der `ProcessValidator` hat dafür einen eigenen Zweig; was
+  spätere Etappen bringen (`select`, `foreach`, `preview`, `human`, `repeat`, `call`, `schedule`, `wait when`), lehnt
+  er mit `block_later` ab, `wait` ausserhalb von Prozessen mit `block_process_only`.
+- **`ProcessFlow::advance()`** führt ein Stück aus: von `position.path` (Pfad im Baum, z. B. `[2, "else", 0]`) bis zum
+  nächsten `wait` oder zum Ende, in **einer** Transaktion über `RecordWriter::batch()`. Befehlsblöcke gehen an
+  `ProcessRunner::runBlock()` (`@internal`); den Akteur erzeugt weiter nur der Runner. Ein Fehler rollt das Stück
+  zurück, die Instanz wird `failed` (an einer Grenze `paused`). `ProcessExpressions::moment()` wertet `until` aus;
+  `CommandContext::$moment` ist der Beginn des Stücks.
+- **Warten und Wecken:** Am Wartepunkt setzt der Gang `status = waiting` und `wake_at` (Migration 150);
+  `ProcessInstance::waitsForTime()`/`wakeDue()`, Anzeige `WAITING_TIME`. `ProcessService::wake($instance, $by = null)`
+  stellt auf `running`, vermerkt `position.woken` (`time` oder `manual`) und führt das nächste Stück sofort als
+  `ProcessWork` aus (`WorkService::startAndAdvance()`), **ohne Person**; mit `$by` („Jetzt fortsetzen“) wird nur das
+  Recht *Prozesse: verwalten* geprüft. `wakeDue()` weckt alle fälligen, auf Wunsch nur die einer Definition und bis
+  zu einer Zeitgrenze (`WAKE_ON_PAGE_SECONDS` auf den Seiten). Gesperrte Apps und Instanzen mit `approval_hold` werden
+  übergangen.
+- **Aufgabe:** `App\Tasks\Types\ProcessResumeTask` (`process_resume`, System-Aufgabe, Migration 152) mit
+  `Frequency::EveryMinutes` (alle `Frequency::MINUTES` Minuten; nur über `Frequency::options(system: true)` wählbar).
+- **Unterschiede zum Lauf:** keine Sperre je Definition (`ProcessService::start()` ohne `openInstance()`), kein
+  Verfall (`ProcessExpiry::deadline()` liefert `null`), keine Rücknahme (`ProcessInstancePolicy::undo`),
+  `ProcessNotices::stoppedUnattended()` meldet ein stehen gebliebenes Stück über `Bell`.
+- **Oberfläche:** `App\Filament\Resources\Processes\ProcessResource` (Slug `processes`, Systemmenü
+  `automation.processes`, Migration 151) nutzt die Bausteine von `ProcessDefinitionForm` und die Instanzseite der
+  Läufe (`ProcessInstanceResource::definitionResource()` wählt die Resource der Definition).
+  `ProcessPermissions::scope()`/`startableIds()` nehmen die Art als Parameter, `seesProcesses()` steuert das Menü.
+- **Tests:** `ProcessFlowTest`, `ProcessResourceTest`, `DemoSeedersTest` (Prozess „Rechnung nachfassen“),
+  `ProcessValidatorTest`, `ScheduledTasksTest`.
+
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 
 Die Kapitel 1–18 beschreiben jeden Baustein für sich. Dieser Anhang führt für die neun häufigsten Aufgaben von der

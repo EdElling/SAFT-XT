@@ -50,7 +50,12 @@ final class ApproveVersionAction
             ->requiresConfirmation()
             ->modalHeading(static fn (ProcessDefinition $record): string => __('processes.ui.approve.heading', ['name' => $record->displayName(), 'version' => $target($record)->version ?? '–']))
             // Regeln (B-142 P2.1) wirken beim Speichern, Läufe beim Start.
-            ->modalDescription(static fn (ProcessDefinition $record): string => __($record->isRule() ? 'rules.ui.approve.description' : 'processes.ui.approve.description'))
+            ->modalDescription(static fn (ProcessDefinition $record): string => __(match (true) {
+                $record->isRule() => 'rules.ui.approve.description',
+                // Prozesse (B-142 P3.1) handeln nach einem Wartepunkt ohne Person.
+                $record->isProcess() => 'processes.flow.approve_description',
+                default => 'processes.ui.approve.description',
+            }))
             ->modalContent(static fn (ProcessDefinition $record): View => view('filament.processes.approve', self::details($target($record), (int) $record->app_id)))
             ->modalSubmitActionLabel(__('processes.ui.actions.approve_confirm'))
             ->action(static function (ProcessDefinition $record, Action $action, mixed $livewire) use ($target): void {
@@ -67,7 +72,11 @@ final class ApproveVersionAction
                     return;
                 }
 
-                Notification::make()->success()->title(__($record->isRule() ? 'rules.ui.approve.done' : 'processes.ui.approve.done', ['version' => $version->version]))->send();
+                Notification::make()->success()->title(__(match (true) {
+                    $record->isRule() => 'rules.ui.approve.done',
+                    $record->isProcess() => 'processes.flow.approve_done',
+                    default => 'processes.ui.approve.done',
+                }, ['version' => $version->version]))->send();
                 $resource = $livewire instanceof Page ? $livewire::getResource() : ProcessDefinitionResource::class;
                 $action->redirect($resource::getUrl('edit', ['record' => $record]));
             });

@@ -75,11 +75,12 @@ final class ProcessPermissions
      * Aktive Definitionen für alle, die die Person über das Recht je Definition starten darf (Liste „Läufe“ für Personen
      * ohne *verwalten*).
      *
+     * @param  string  $kind  `run` (Liste „Läufe“) oder `process` (Liste „Prozesse“, B-142 P3.1)
      * @return list<int>
      */
-    public static function startableIds(User $user): array
+    public static function startableIds(User $user, string $kind = ProcessFormat::RUN): array
     {
-        return ProcessDefinition::query()->runs()->where('is_active', true)->whereNull('owner_id')->get(['id', 'app_id', 'key'])
+        return ProcessDefinition::query()->where('kind', $kind)->where('is_active', true)->whereNull('owner_id')->get(['id', 'app_id', 'key'])
             ->filter(static fn (ProcessDefinition $definition): bool => self::canStart($user, $definition))
             ->map(static fn (ProcessDefinition $definition): int => (int) $definition->id)
             ->values()->all();
@@ -97,17 +98,26 @@ final class ProcessPermissions
     }
 
     /**
-     * Liste „Läufe“: alle Definitionen der Apps, deren Läufe die Person verwaltet (auch persönliche, Entscheid 5 zu
+     * Sieht die Person die Liste „Prozesse“ (B-142 P3.1): verwalten in einer App oder mindestens ein Prozess zum Starten.
+     * Persönliche Prozesse gibt es nicht.
+     */
+    public static function seesProcesses(User $user): bool
+    {
+        return AppPermissions::anywhere($user, self::MANAGE) || self::startableIds($user, ProcessFormat::PROCESS) !== [];
+    }
+
+    /**
+     * Liste „Läufe“ bzw. „Prozesse“: alle Definitionen der Apps, deren Läufe die Person verwaltet (auch persönliche, Entscheid 5 zu
      * P1b.1), dazu die Läufe für alle, die sie starten darf, und ihre eigenen persönlichen.
      */
-    public static function scope(Builder $query, User $user): Builder
+    public static function scope(Builder $query, User $user, string $kind = ProcessFormat::RUN): Builder
     {
         if (AppPermissions::can($user, self::MANAGE, null)) {
             return $query;
         }
 
         $apps = AppPermissions::appIds($user, self::MANAGE);
-        $startable = self::startableIds($user);
+        $startable = self::startableIds($user, $kind);
 
         return $query->where(static fn (Builder $query): Builder => $query->whereIn($query->qualifyColumn('app_id'), $apps)
             ->orWhereIn($query->qualifyColumn('id'), $startable)
@@ -120,16 +130,17 @@ final class ProcessPermissions
      * die die Person in der Liste sieht.
      *
      * @param  Builder<covariant \Illuminate\Database\Eloquent\Model>  $visible  Liste, wie die Person sie sieht
+     * @param  bool  $own  auch *Eigene Automatisierungen* (Läufe); die Liste „Prozesse“ kennt nichts Persönliches
      * @return list<int>|null Null: alle Apps
      */
-    public static function listAppIds(User $user, Builder $visible): ?array
+    public static function listAppIds(User $user, Builder $visible, bool $own = true): ?array
     {
-        if (AppPermissions::can($user, self::MANAGE, null) || AppPermissions::can($user, self::OWN, null)) {
+        if (AppPermissions::can($user, self::MANAGE, null) || ($own && AppPermissions::can($user, self::OWN, null))) {
             return null;
         }
 
         return collect(AppPermissions::appIds($user, self::MANAGE))
-            ->merge(AppPermissions::appIds($user, self::OWN))
+            ->merge($own ? AppPermissions::appIds($user, self::OWN) : [])
             ->merge($visible->whereNotNull($visible->qualifyColumn('app_id'))->distinct()->pluck($visible->qualifyColumn('app_id')))
             ->map(static fn (mixed $id): int => (int) $id)
             ->unique()->values()->all();

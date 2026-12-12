@@ -23,8 +23,14 @@ final class ProcessFormat
     /** Regel (B-142 P2.1, RULES.md, ARCHITECTURE Nr. 78): sofort beim Speichern, ohne Instanz; Format in Rules\RuleFormat. */
     public const string RULE = 'rule';
 
-    /** Arten nach PROCESSES.md §6.1; gebaut sind „run“ und (ab P2.1) „rule“. */
-    public const array KINDS = [self::RULE, self::RUN, 'process'];
+    /**
+     * Prozess (B-142 P3.1, ARCHITECTURE Nr. 86): Ablauf mit Wartepunkten, in Stücken von Wartepunkt zu Wartepunkt
+     * (ProcessFlow); mehrere offene Instanzen je Definition.
+     */
+    public const string PROCESS = 'process';
+
+    /** Arten nach PROCESSES.md §6.1. */
+    public const array KINDS = [self::RULE, self::RUN, self::PROCESS];
 
     public const string SELECT = 'select';
 
@@ -39,8 +45,29 @@ final class ProcessFormat
     /** Blöcke, die P1a.2 ausführt. */
     public const array BLOCKS = [self::SELECT, self::PREVIEW, self::FOREACH, self::COMMAND, self::IF];
 
+    /** Wartepunkt auf Zeit (`until` oder `for`, B-142 P3.1); nur in der Art „process“. */
+    public const string WAIT = 'wait';
+
+    /** Abbruch mit Meldung (`message`): Die Instanz endet „fehlgeschlagen“; was das Stück bis dahin tat, bleibt. */
+    public const string FAIL = 'fail';
+
+    /** Vorzeitiges Ende: Die Instanz endet „erledigt“. */
+    public const string END = 'end';
+
+    /** Blöcke der Art „process“ (P3.1), in jeder Tiefe. */
+    public const array PROCESS_BLOCKS = [self::COMMAND, self::IF, self::WAIT, self::FAIL, self::END];
+
+    /** Blöcke, die es nur in der Art „process“ gibt. */
+    public const array PROCESS_ONLY = [self::WAIT, self::FAIL, self::END];
+
     /** Blöcke späterer Etappen (Meldung statt „unbekannt“). */
-    public const array LATER_BLOCKS = ['human', 'wait', 'repeat', 'call', 'fail', 'end'];
+    public const array LATER_BLOCKS = ['human', 'repeat', 'call'];
+
+    /** Einheiten von `wait for` mit ihrer Obergrenze (zusammen höchstens ein Jahr). */
+    public const array WAIT_UNITS = ['minutes' => 525_600, 'hours' => 8_760, 'days' => 365];
+
+    /** Angaben an `wait`, die mit P3.2 kommen (Warten auf einen Datensatz). */
+    public const array WAIT_LATER = ['when', 'on', 'timeout', 'on_timeout'];
 
     /**
      * Je Kind-Datensatz des Treffers ein record.create, danach ein record.update am Kind (`then`); zusammengesetzt im
@@ -54,6 +81,12 @@ final class ProcessFormat
 
     /** Befehle, die ein Lauf nutzen kann (P1a.2, dazu P1b.2: update_where, create_each und document.generate). */
     public const array COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::CREATE_EACH, self::DOCUMENT, 'notify'];
+
+    /**
+     * Befehle, die ein Prozess nutzen kann (P3.1): ohne `record.create_each` (nur je Treffer); `document.generate` ohne
+     * Sammeldatei.
+     */
+    public const array PROCESS_COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::DOCUMENT, 'notify'];
 
     /** Sammeldatei eines Blocks document.generate (`collect`): ein PDF mit allen Dokumenten oder ein ZIP. */
     public const array COLLECT = ['pdf', 'zip'];
