@@ -28,4 +28,24 @@ return [
         'sample_skipped' => 'Beispiel, Datensatz :key: Ergebnis leer, der Datensatz bleibt unverändert',
         'sample_error' => 'Beispiel, Datensatz :key: :error',
     ],
+    // KI-Hilfe im Formeleditor (B-267).
+    'ai' => [
+        'prompt' => 'Beschreiben Sie, was die Formel tun soll',
+        'placeholder' => 'z. B. Preis mal Menge, auf 5 Rappen gerundet',
+        'suggest' => 'Vorschlagen',
+        'explain' => 'Formel erklären',
+        'restore' => 'Vorherige Formel',
+        'kinds' => [
+            'formula' => 'In Worten (KI)',
+            'explanation' => 'Erklärung (KI)',
+            'question' => 'Rückfrage der KI',
+            'error' => 'KI-Hilfe',
+        ],
+        'errors' => [
+            'prompt_empty' => 'Bitte zuerst beschreiben, was die Formel tun soll.',
+            'formula_empty' => 'Es gibt noch keine Formel zum Erklären.',
+            'formula_length' => 'Die Formel ist zu lang zum Erklären (höchstens :max Zeichen).',
+            'invalid' => 'Die KI hat keine gültige Formel gefunden (:error). Bitte genauer beschreiben oder die Formel von Hand schreiben.',
+        ],
+    ],
 ];

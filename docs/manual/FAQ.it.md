@@ -361,6 +361,15 @@ segue il tipo di corso: se lì cambia la tariffa, SAFT ricalcola i corsi di ques
 Il campo si può filtrare e ordinare nella vista dati. Senza tipo di corso è vuoto. Vedi
 [Campi calcolati](ADMIN_GUIDE.it.md#campi-calcolati).
 
+### L’IA può scrivermi o spiegarmi una formula?
+
+Sì, nell’**editor di formule** (pulsante **Editor** a ogni formula), se l’IA è configurata e attivata e Lei ha
+nell’app il diritto **«Assistente IA: Formule»**. Scriva nella riga **«Descriva che cosa deve fare la formula»** ciò
+che Le serve e faccia clic su **Proponi**. La formula compare poi nell’editor, con sotto la verifica e una frase in
+parole. **Spiega la formula** descrive una formula esistente. L’IA vede solo i nomi e le descrizioni dei campi, nessun
+record; nulla viene salvato finché non fa clic su **Applica** e poi salva il modulo. Se la riga manca, manca il diritto
+oppure l’IA è disattivata.
+
 ## Modifica multipla
 
 ### Come modifico molti record in una volta?

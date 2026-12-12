@@ -129,6 +129,10 @@ Notes:
 - **Assistant for rules (from 0.18):** no migration. It uses the permission `processes.assistant`, now called **AI
   assistant: Automation** (runs and rules), and the purpose “Automation” (previously “Runs”) for model and usage; each
   question is a job “Assistant answers”. There are no new `.env` variables.
+- **AI help in the formula editor (from 0.18):** migration 149 creates the permission `assistant.formulas` (**AI
+  assistant: Formulas**, granted per app in the roles; not granted to any role in advance). A request runs within the
+  request, not as a job, with the time limit `AI_TIMEOUT`; model and usage run under the purpose “Formulas”, every
+  request counts towards the daily limit and is in the change log (area `formulas`). There are no new `.env` variables.
 - **Button of a rule and personal rules (from 0.18):** no migration and no new `.env` variables. A click on the button
   of a rule runs in the request, in one transaction, and is limited by `APP_DATA_BULK_MAX`. Personal rules notify the
   bell after the commit, without a job and without cron; at most 20 per person and app (`config/commands.php`,

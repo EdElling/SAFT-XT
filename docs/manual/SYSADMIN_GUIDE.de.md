@@ -130,6 +130,10 @@ Hinweise:
 - **Assistent für Regeln (ab 0.18):** keine Migration. Er nutzt das Recht `processes.assistant`, das jetzt
   **KI-Assistent: Automatisierung** heisst (Läufe und Regeln), und den Zweck „Automatisierung“ (bisher „Läufe“) für
   Modell und Verbrauch; jede Frage ist eine Arbeit „Assistent antwortet“. Neue `.env`-Variablen gibt es nicht.
+- **KI-Hilfe im Formeleditor (ab 0.18):** Migration 149 legt das Recht `assistant.formulas` an (**KI-Assistent:
+  Formeln**, je App in den Rollen zu vergeben; keiner Rolle vorab vergeben). Eine Anfrage läuft im Request, nicht als
+  Arbeit, mit der Zeitgrenze `AI_TIMEOUT`; Modell und Verbrauch laufen unter dem Zweck „Formeln“, jede Anfrage zählt für
+  das Tageslimit und steht im Änderungsprotokoll (Bereich `formulas`). Neue `.env`-Variablen gibt es nicht.
 - **Knopf einer Regel und persönliche Regeln (ab 0.18):** keine Migration und keine neuen `.env`-Variablen. Ein Klick
   auf den Knopf einer Regel läuft im Request, in einer Transaktion, und ist durch `APP_DATA_BULK_MAX` begrenzt.
   Persönliche Regeln melden nach dem Commit in die Glocke, ohne Arbeit und ohne Cron; höchstens 20 je Person und App

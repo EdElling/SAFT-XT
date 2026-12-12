@@ -353,6 +353,15 @@ course type: if you change the fee there, SAFT recalculates the courses of this 
 are very many. The field can be filtered and sorted in the data view. Without a course type it is empty. See
 [Computed fields](ADMIN_GUIDE.md#computed-fields).
 
+### Can the AI write or explain a formula for me?
+
+Yes, in the **formula editor** (button **Editor** at every formula), if the AI is set up and switched on and you have
+the permission **“AI assistant: Formulas”** in the app. Write what you need into the line **“Describe what the formula
+should do”** and click **Suggest**. The formula then stands in the editor, with the check and a sentence in words
+below. **Explain formula** describes an existing formula. The AI sees only names and descriptions of the fields, no
+records; nothing is saved until you click **Apply** and then save the form. If the line is missing, the permission is
+missing or the AI is switched off.
+
 ## Bulk edit
 
 ### How do I change many records at once?

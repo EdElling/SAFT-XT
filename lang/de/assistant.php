@@ -75,6 +75,7 @@ return [
             'app_designer' => 'App-Designer',
             'data' => 'Assistent · Daten',
             'processes' => 'Automatisierung',
+            'formulas' => 'Formeln',
         ],
         'daily_limit' => 'Anfragen pro Person und Tag',
         'daily_limit_help' => 'Standard für alle; einzelne Benutzer können unter Benutzer ein eigenes Limit haben.',

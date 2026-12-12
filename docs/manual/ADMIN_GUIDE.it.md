@@ -608,6 +608,10 @@ nelle regole.
   serve per «Assegna se», i diritti sulle righe e i report, ogni volta con gli elementi del punto.
   **Applica** inserisce la formula nel modulo; il tipo di risultato si adatta. Risultato, cifre e decimali sono in alto
   su una riga. Creando una nuova tabella compaiono solo i campi che si trovano più in alto nel modulo.
+- **Aiuto IA nell’editor di formule:** con il diritto *Assistente IA: Formule*, sopra la formula compare la riga
+  «Descriva che cosa deve fare la formula» con **Proponi**, sotto **Spiega la formula**; vale in ogni editor di
+  formule (campo calcolato, «assegna se», diritti sulle righe, report, modifica multipla, elaborazioni, regole).
+  Dettagli nel capitolo 13.
 - **Controllo:** già durante l’inserimento SAFT segnala gli errori con la posizione (ad es. «Carattere 9: campo
   sconosciuto «preis»») oppure conferma da cosa dipende il risultato. I riferimenti circolari vengono rifiutati; il
   messaggio indica le formule dei campi coinvolti, ad es. «Riferimento circolare: mwst → einkaufspreis → mwst. Le
@@ -1530,6 +1534,7 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
 | **Progettare l’app** | pagina **Progettare l’app** (App › «Progettare una nuova app» o azione di riga «Progettare») | Assistente IA: Progettista di app (nuova app) o Assistente IA: progettare l’app (diritto dell’app) | elabora il modello dati di una nuova app tabella per tabella o completa un’app esistente con tabelle e campi, con il concetto funzionale dell’app; verifica dopo ogni passo; la persona crea l’app o applica le aggiunte. Nei passi successivi report, menu, nuovi ruoli (senza membri) e modelli di documento inattivi con contenuto scritto dall’assistente dei modelli; nel passo Dati di test record inventati per tabelle vuote. Non vede record ([capitolo 15](#15-app-applicazioni-specialistiche)) |
 | **Elaborazioni** | crea elaborazione, nuova elaborazione personale e modifica elaborazione, pulsante **Assistente** | Assistente IA: Automazione (diritto dell’app) | costruisce o modifica l’intera elaborazione nell’editor passo dopo passo (selezione, passi per risultato, decisioni, anteprima, parametri), la verifica dopo ogni passo e fa una prova senza effetto; la persona la applica al modulo e la salva lì. Non vede né conteggi né valori ([capitolo 17](#assistente-per-le-elaborazioni)) |
 | **Regole** | crea regola e modifica regola, pulsante **Assistente** | Assistente IA: Automazione (diritto dell’app) | costruisce o modifica una regola a partire da parole (attivazione, condizione, momento, azioni), la verifica dopo ogni passo e la spiega su richiesta; la persona la applica al modulo, la salva e la approva. Non vede alcun record ([capitolo 18](#assistente-per-le-regole)) |
+| **Formule** | in ogni editor di formule: riga «Descriva che cosa deve fare la formula» con **Proponi**, oltre a **Spiega la formula** | Assistente IA: Formule (diritto dell’app) | scrive da una descrizione una formula per questo punto preciso (funzioni e notazione del punto, ad es. `[Etichetta]` nei report) e spiega in parole una formula esistente. Viene mostrata solo una formula che supera la verifica del punto (un giro di correzione); altrimenti compare il motivo o una domanda e la formula resta. Il modello vede nomi, etichette, tipi di dati e descrizioni dei campi, i valori di selezione solo con «Trasmettere i valori dei campi di selezione», mai record né l’esempio. L’IA non salva nulla; una richiesta conta per il limite giornaliero ed è nel registro delle modifiche |
 | **Aiuto** | pulsante **?** nell’intestazione; **Documentazione** › scheda **Assistente IA** | Assistente IA: Aiuto | risponde alle domande sull’uso in base ai manuali che la persona può vedere, con rimandi alle sezioni; non propone nulla e non modifica nulla |
 | **Assistente · Dati** | pulsante **?** nell’intestazione, scheda **Assistente · Dati** | Assistente IA: lavorare con i dati (diritto dell’app) | risponde alle domande sui dati dell’app attuale a partire dal modello dei dati e dal menu, verifica condizioni e formule, conta record e determina indicatori, mostra i numeri come schede con un link alla vista dati filtrata, fornisce guide con link alle pagine; propone elaborazioni che modificano qualcosa solo dopo l’approvazione della persona ([capitolo 17](#elaborazioni-dellassistente)); solo la persona vede i record (sezione *Assistente · Dati* sotto) |
 
@@ -1553,7 +1558,7 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
    | **L’assistente di aiuto conosce il modello dei dati** | trasmette inoltre le tabelle e i campi che la persona può vedere (per domande come «Dove inserisco i fornitori?»); disattivato per impostazione predefinita |
    | **Soglia per piccoli conteggi** (area *Assistente · Dati*) | per le tabelle con dati personali il modello IA vede i conteggi da 1 fino a sotto questo valore solo come «meno di …» e nessun valore minimo o massimo; predefinito 5, 0 = disattivato (vedi [Assistente · Dati](#assistente--dati)) |
    | **Budget di token per conversazione** | al massimo tanti token (input e output) per sessione dell’assistente dati; poi la persona inizia una nuova sessione. Predefinito 200 000, 0 = senza limite |
-   | **Modello per assistente** | modello proprio per aiuto, report, tabelle, modelli di documento, designer di app, Assistente · Dati o elaborazioni; vuoto = il modello sopra. Un modello leggero basta spesso per aiuto, report e modelli |
+   | **Modello per assistente** | modello proprio per aiuto, report, tabelle, modelli di documento, designer di app, Assistente · Dati, automazione o formule; vuoto = il modello sopra. Un modello leggero basta spesso per aiuto, report e modelli |
 
 3. **Testare la connessione** verifica chiave e modello tramite l’interrogazione gratuita dei modelli del provider,
    senza salvare.
@@ -1565,6 +1570,7 @@ tabella o un modello salvato la conversazione della persona rimane, anche dopo a
    gestire* o *Processi: automazioni personali*.
    Per «Progettare l’app»: *Assistente IA: progettare l’app* (per app, oltre alla creazione di tabelle); per una
    nuova app *Assistente IA: Progettista di app* tramite un profilo.
+   Per l’aiuto IA nell’editor di formule: *Assistente IA: Formule* (per app; il diritto del punto come finora).
 5. **Limite per persona** (facoltativo): sotto **Utenti** nel campo **Richieste IA al giorno** – vuoto = valore
    standard, 0 = bloccato. Il limite vale insieme per tutti gli assistenti.
 
@@ -3243,6 +3249,7 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Processi: gestire | creare, modificare, approvare ed eliminare le elaborazioni e le regole di un’app, avviare le elaborazioni e gestirne tutte le istanze (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione) e [capitolo 18](#18-regole-automazione)) |
 | Processi: automazioni personali | creare, avviare, pianificare e revocare elaborazioni personali nell’app; si svolgono con i propri diritti; regole personali con «Allora: messaggio a me» (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione) e [Regole personali](#regole-personali)) |
 | Assistente IA: Automazione | assistente sulle pagine di un’elaborazione e di una regola (diritto dell’app, oltre a *Processi: gestire* o *Processi: automazioni personali*; vedi [Assistente per le elaborazioni](#assistente-per-le-elaborazioni) e [Assistente per le regole](#assistente-per-le-regole)) |
+| Assistente IA: Formule | aiuto IA nell’editor di formule: «Proponi» da una descrizione e «Spiega la formula» (diritto dell’app; vale nell’app della tabella, per report e diritti sulle righe nell’app attuale) |
 | Avviare l’elaborazione: <nome> | avviare questa elaborazione e gestire le proprie istanze (diritto dell’app, creato con l’elaborazione) |
 | Esegui regola: <nome> | attivare il pulsante di questa regola nella vista dati (diritto dell’app, creato con l’approvazione di una regola con l’evento pulsante, vedi [Pulsante nella riga dei dati](#pulsante-nella-riga-dei-dati)) |
 | Menu: visualizzare / creare / modificare / eliminare | curare l’albero dei menu (gruppi, voci, ordine, diritti delle voci) |

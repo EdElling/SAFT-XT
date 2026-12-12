@@ -886,6 +886,9 @@ no. n".
     kind (`operators()`, `tipPrefix()`), plugin functions only where PHP computes. In row access each of the two
     conditions has its own editor, and the check shows the condition in words; the function explanations in reports are
     those of computed fields.
+    *Addendum B-267* (12 December 2026, EdElling/SAFT-XT-planung#248): the dialog has an AI help ("formula from
+    words", "explain formula") that takes its guide from the `FormulaContext` (no. 85).
+
 
 47. **One command catalogue for rules, processes, agent, plugins and API** (4 December 2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §5; implemented from P1a). Whatever rules, processes, the AI agent,
@@ -1719,6 +1722,9 @@ no. n".
     `report_draft` and `template_draft` pass the answers on to the design assistant, which asks them with `ask_user`.
     *Why:* With equivalent ways "Yes, do it" could not choose, and the model asked the same again (acceptance of #213).
     Plugin API unchanged.
+    *Addendum B-267* (12 December 2026, EdElling/SAFT-XT-planung#248): the AI help in the formula editor is
+    deliberately not a docked panel but an input line in the dialog of the editor, without a session (no. 85).
+
 
 68. **Confirmations before an effect are asked in the SAFT dialog, never in the browser's window** (9 December 2026,
     B-230, EdElling/SAFT-XT-planung#201). A button that asks before deleting, cancelling or discarding is a Filament
@@ -2335,3 +2341,52 @@ no. n".
     *Consequence:* New classes under `App\Processes\Forms` and `App\Filament\Support\ProcessBlocks`, `RunBlockHost`,
     `RuleBlockHost`, `RunFormulaContexts`, `RunStepsForm`, traits `SyncsDocumentForm` and `SyncsRunDocument`;
     `ProcessValidator::ROOT_KEYS` is public. No migration, no new permission, no new read site; plugin API unchanged.
+
+85. **The AI help for formulas sits in the formula editor: an input line in the dialog, a guide built from the
+    formula context, data level 0** (12 December 2026, B-267, EdElling/SAFT-XT-planung#248, FORMULA_SPEC.md §1,
+    AI_AGENTS.md §13.7; addendum to no. 46 and no. 67). Decided on 12 December 2026:
+    1. **Place:** "formula from words" and "explain formula" belong to the `FormulaEditor` (no. 46), not to another
+       assistant. They therefore apply at every place that uses the editor (computed field, "assign when", row
+       restriction, reports, bulk change, "When … and … then" of rules, "Flow" of runs), without changes at the
+       call sites.
+    2. **Form (deviation from no. 67):** a line "Describe what the formula should do" with the button **Suggest** in
+       the dialog of the editor, no docked panel. The editor is a dialog itself (in bulk change a dialog within a
+       dialog); the docked panel belongs to the page and would lie underneath. The help is one question with one
+       answer, not a conversation: no `AssistantSession`, no history; the current formula is sent along so that
+       "change it so that …" works.
+    3. **Flow:** within the request, not as work. There is no tool loop (no. 57 concerns that), but one call with a
+       fixed JSON answer through `AiConversation` and at most **one correction round**: the check is
+       `FormulaContext::check()` of the place, the error message goes back once. Only a formula that passes the check
+       is shown; otherwise the formula in the editor stays unchanged and the person sees the reason. A question from
+       the model (missing field, unclear detail) appears as text below the line. Time limit `AI_TIMEOUT`, description
+       at most 1000 characters, daily limit of the person; every request is in the change log (event `assistant`,
+       area `formulas`).
+    4. **The AI never saves:** the suggestion stands in the dialog, below it the check and the example as before and
+       a sentence in words as long as the formula is the same. **Previous formula** restores the state before the
+       suggestion. The formula reaches the form only with "Apply"; saving happens at the place as before.
+    5. **Guide from the context:** `App\DynamicData\Formula\FormulaGuide` builds the guide for the model from the
+       `FormulaContext`: notation per kind (`syntax()`), operators and functions from
+       `FormulaContextKind::operators()`/`functions()` with the explanations of the buttons in English
+       (`functions()`) and the building blocks of the place as they are to be inserted (`blocks()`). Reports thus get
+       `[Label]` and ";", the row restriction its subset, runs `param(x)` and `@name`; a place without fields says
+       so. The parts are cut so that the table, report and rule assistants can later use them instead of their own
+       texts; they have not been switched.
+    6. **Data level 0:** the model sees names, labels, data types and field descriptions (B-172), the current
+       formula and the person's description, plus the fixed hint text of the empty place. Never records, never the
+       example of the place. Stored values of choice fields only with the setting "Transfer values of choice
+       fields"; the building blocks carry them and the field description as separate entries
+       (`FormulaContext::facts()`).
+    7. **Permission and model:** app permission `assistant.formulas` (**AI assistant: Formulas**, migration 149),
+       checked in the app of the place (`FormulaContext::$appId`), without one in the current app; in addition the AI
+       must be set up and the main switch on. If one is missing, the line and "Explain formula" are missing and the
+       editor looks as before. Purpose `AiPurpose::Formulas` ("Formulas" under "Model per assistant"). Language and
+       form of address through `AppLocale::aiLanguage` (B-246).
+    *Why:* Formulas require technical understanding at every place; bulk change, row restriction and "assign when"
+    had no assistant a help could attach to. In the editor one implementation serves all places, and the check of the
+    place already exists. A permission of its own because these places share no assistant permission. A guide from
+    the function matrix instead of hand-written texts per assistant keeps model and checker together: a new function
+    appears in the guide with its entry.
+    *Consequence:* New classes `FormulaGuide`, `App\DynamicData\Assistant\FormulaAssistant`, `FormulaSuggestion`,
+    view `formula-editor-ai`; `FormulaContext` building blocks with `type`, `description`, `values`. No new `.env`
+    variable, no new read site; plugin API unchanged. Open: bulk change from one sentence in Assistant · Data and
+    switching the existing assistants to `FormulaGuide`.

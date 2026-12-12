@@ -393,19 +393,23 @@ final class RowRestrictionFields
      * Bausteine: erlaubte Felder, Kurzwahl „wie Master-Tabelle“, Systemspalten, Pfade über Verknüpfungen (eine Ebene)
      * und Kind-Tabellen für exists(); Funktionen und Vergleiche ergänzt der Kontext Zeilenrecht.
      *
-     * @return list<array{label: string, items: list<array{label: string, insert: string, title?: string}>}>
+     * @return list<array{label: string, items: list<array<string, mixed>>}>
      */
     private static function blocks(CustomTable $table): array
     {
         $lookup = app(CustomTableLookup::class);
-        $item = static fn (string $insert, string $label, ?string $title = null): array => array_filter(['label' => $label === $insert ? $insert : $label.' ('.$insert.')', 'insert' => $insert, 'title' => $title], static fn (?string $v): bool => $v !== null);
+        // Mit Feld trägt der Baustein dessen Angaben für die KI-Hilfe (B-267): Typ, Beschreibung, Auswahlwerte.
+        $item = static fn (string $insert, string $label, ?string $title = null, ?CustomField $field = null): array => [
+            ...array_filter(['label' => $label === $insert ? $insert : $label.' ('.$insert.')', 'insert' => $insert, 'title' => $title], static fn (?string $v): bool => $v !== null),
+            ...($field === null ? [] : FormulaContext::facts($field)),
+        ];
         $usable = static fn (CustomField $f): bool => $f->is_active && RowFilterTypes::kind($f) !== null && RowFilterTypes::kind($f) !== RowFilterTypes::RELATION;
         $title = static fn (CustomField $f, string $insert): string => $insert.' – '.$f->type->label().($f->type->value === 'select'
             ? ' – '.__('tables.formula.picker_values', ['values' => implode(', ', array_map(static fn (string $v): string => "'".$v."'", array_map(static fn (mixed $o): string => is_array($o) ? (string) ($o['value'] ?? '') : (string) $o, (array) ($f->optionsArray()['options'] ?? []))))])
             : '');
         /** @var Collection<int, CustomField> $fields */
         $fields = $table->fields->filter(static fn (CustomField $f): bool => $f->is_active);
-        $own = $fields->filter($usable)->map(fn (CustomField $f): array => $item($f->name, (string) $f->label, $title($f, $f->name)))->values()->all();
+        $own = $fields->filter($usable)->map(fn (CustomField $f): array => $item($f->name, (string) $f->label, $title($f, $f->name), $f))->values()->all();
         $groups = [['label' => __('row_access.form.picker_fields'), 'items' => $own]];
 
         if (! $table->isExternal()) {
@@ -422,7 +426,7 @@ final class RowRestrictionFields
             }
 
             $target->loadMissing('fields');
-            $items = $target->fields->filter($usable)->map(fn (CustomField $f): array => $item($relation->name.'.'.$f->name, (string) $f->label, $title($f, $relation->name.'.'.$f->name)))->values()->all();
+            $items = $target->fields->filter($usable)->map(fn (CustomField $f): array => $item($relation->name.'.'.$f->name, (string) $f->label, $title($f, $relation->name.'.'.$f->name), $f))->values()->all();
 
             if (! $target->isExternal()) {
                 $items = [...$items, ...array_map(static fn (string $name): array => $item($relation->name.'.'.$name, __('data.system.'.$name)), array_keys(RowFilterTypes::SYSTEM))];
@@ -455,10 +459,10 @@ final class RowRestrictionFields
      * Datensatz, nur wenn diese Tabelle eine Verknüpfung darauf hat – und `me('tabelle').feld`; dazu `has_role()` je
      * Rolle der App.
      *
-     * @param  Closure(string, string, ?string=): array{label: string, insert: string, title?: string}  $item
+     * @param  Closure(string, string, ?string=, ?CustomField=): array<string, mixed>  $item
      * @param  Closure(CustomField): bool  $usable
      * @param  Closure(CustomField, string): string  $title
-     * @return list<array{label: string, items: list<array{label: string, insert: string, title?: string}>}>
+     * @return list<array{label: string, items: list<array<string, mixed>>}>
      */
     private static function personBlocks(CustomTable $table, Closure $item, Closure $usable, Closure $title): array
     {
@@ -485,7 +489,7 @@ final class RowRestrictionFields
                 }
 
                 foreach ($own->fields->filter(static fn (CustomField $f): bool => (int) $f->id !== (int) $user->id && ($usable($f) || RowFilterTypes::kind($f) === RowFilterTypes::RELATION)) as $field) {
-                    $items[] = $item($call.'.'.$field->name, (string) $own->label.' › '.(string) $field->label, $title($field, $call.'.'.$field->name));
+                    $items[] = $item($call.'.'.$field->name, (string) $own->label.' › '.(string) $field->label, $title($field, $call.'.'.$field->name), $field);
                 }
             }
         }

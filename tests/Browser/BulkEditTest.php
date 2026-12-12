@@ -11,6 +11,7 @@ use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\User;
 use App\Services\DynamicSchemaService;
+use App\Settings\AppSettings;
 use Database\Seeders\MusikschuleDemoSeeder;
 use Facebook\WebDriver\WebDriverBy;
 use Laravel\Dusk\Browser;
@@ -460,6 +461,58 @@ class BulkEditTest extends DuskTestCase
         });
 
         $this->assertSame(['126.00', '126.00', null], $this->column('tarif'));
+    }
+
+    /**
+     * FRM-21 (B-267): KI-Hilfe im Formeleditor. Ohne eingerichtete KI sieht der Dialog aus wie bisher; mit ihr stehen
+     * die Zeile „Beschreiben Sie …“ und „Formel erklären“ da, die Eingabetaste in der Zeile fragt (hier ohne
+     * Beschreibung: Hinweis, keine Anfrage an den Anbieter) und übernimmt den Dialog nicht.
+     */
+    public function test_formula_editor_offers_the_ai_help_only_with_the_ai_set_up(): void
+    {
+        $this->enrolWith([['tarif' => '10']]);
+        $open = function (Browser $browser, bool $login): void {
+            if ($login) {
+                $this->selectAllAndOpen($browser, 'Person 1');
+            } else {
+                $browser->visit('/admin/data/anmeldungen')->waitForText('Person 1', 15)
+                    ->clickAtXPath("(//input[contains(@class, 'fi-ta-page-checkbox')])[1]")->pause(500);
+                $this->openDialog($browser);
+            }
+
+            $this->tick($browser, 'tarif');
+            $this->chooseOp($browser, 'tarif', 'formula');
+            $this->fill($browser, 'changes.tarif.formula', 'tarif * 2');
+            $this->clickVisibleButton($browser, 'Editor');
+            $browser->waitFor('textarea[data-formula-editor-input]', 15)->waitForTextIn('[data-formula-check]', 'Formel in Ordnung.', 15);
+        };
+
+        $this->browse(function (Browser $browser) use ($open): void {
+            $open($browser, true);
+            $browser->assertMissing('input[data-formula-ai-prompt]')->assertDontSee('Formel erklären');
+
+            // Eingerichtet heisst nur „Anbieter gewählt“; ohne Beschreibung geht keine Anfrage hinaus.
+            $settings = app(AppSettings::class);
+            $settings->ai_provider = 'anthropic';
+            $settings->ai_assistant_enabled = true;
+            $settings->save();
+
+            $open($browser, false);
+            $browser->assertVisible('input[data-formula-ai-prompt]')
+                ->assertSee('Beschreiben Sie, was die Formel tun soll')
+                ->assertSee('Formel erklären')
+                ->click('input[data-formula-ai-prompt]')
+                ->keys('input[data-formula-ai-prompt]', '{enter}')
+                ->waitFor('[data-formula-ai="error"]', 15)
+                ->assertSeeIn('[data-formula-ai="error"]', 'Bitte zuerst beschreiben, was die Formel tun soll.')
+                ->assertVisible('textarea[data-formula-editor-input]')
+                ->assertInputValue('textarea[data-formula-editor-input]', 'tarif * 2')
+                ->screenshot('frm-21-formula-ai');
+            $this->clickVisibleButton($browser, 'Übernehmen');
+            $browser->waitUntilMissing('textarea[data-formula-editor-input]', 15);
+        });
+
+        $this->assertSame(['10.00'], $this->column('tarif'));
     }
 
     /** Den Tarif aller Anmeldungen um 5 % erhöhen (Dialog „Ändern …“), Meldung abwarten. */

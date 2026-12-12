@@ -862,6 +862,16 @@ public function formulaFunctions(): array
   `row_access.form.tips.<name>`). Rechenzeichen je Stelle liefert `FormulaContextKind::operators()` (Auswertungen
   `+ − × ÷ ( ) ;`, Zeilenrecht nur Vergleiche, `and`/`or` und Klammern); Plugin-Funktionen nur, wo PHP rechnet
   (`offersPlugins()`).
+- **KI-Hilfe im Formeleditor (B-267, ARCHITECTURE Nr. 85):** Jede Stelle mit `FormulaEditor` hat sie ohne eigenes
+  Zutun, sobald ihr `FormulaContext` Gruppen und Prüfung liefert. `App\DynamicData\Formula\FormulaGuide` baut daraus die
+  Anleitung fürs Modell: `syntax(kind)` (Schreibweise der Art), `functions(kind, appId)` (Rechenzeichen und Funktionen
+  mit den englischen Erklärungen aus `tipPrefix()`), `blocks(groups, withChoices)` (Bausteine wie einzufügen) und
+  `for(context, withChoices)`. `App\DynamicData\Assistant\FormulaAssistant` (`suggest()`, `explain()`,
+  `availableFor()`; Recht `assistant.formulas`, Zweck `AiPurpose::Formulas`) fragt über `AiConversation` mit einer
+  Korrekturrunde gegen `FormulaContext::check()`. Datenstufe 0: Ein Baustein darf `type`, `description` und `values`
+  tragen (`FormulaContext::facts($field)` für ein Feld); `values` gehen nur mit „Werte von Auswahlfeldern übertragen“
+  ans Modell, `title` und das Beispiel nie. Eigene Bausteine einer Stelle (z. B. `param(x)`) brauchen nur `label` und
+  `insert`. Eine neue Art in `FormulaContextKind` braucht ihren Zweig in `FormulaGuide::syntax()`.
 - **Name:** Kleinbuchstaben, Ziffern und `_`; eingebaute Funktionen (`round`, `sum` …) lassen sich nicht ersetzen. Gibt
   es den Namen in zwei Plugins, gilt das erste nach Kennung – `saft:plugins --check` meldet den Konflikt.
 - Die Funktion erscheint im Formeleditor unter **Funktionen aus Plugins**. In den Ausdrücken des

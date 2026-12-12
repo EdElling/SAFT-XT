@@ -17,7 +17,10 @@ use Closure;
  * Funktionen aus Plugins), die Prüfung mit Ergebnistyp und – in der Sammeländerung – das Ergebnis für einen
  * Beispiel-Datensatz. Die Stelle baut ihren Kontext; Felder einer Tabelle liefert tableGroups().
  *
- * @phpstan-type Item array{label: string, insert: string, title?: string, detail?: string}
+ * Für die KI-Hilfe (B-267, FormulaGuide) trägt ein Feld-Baustein zusätzlich seinen Datentyp (`type`, wo `detail` fehlt), die
+ * Feldbeschreibung und die gespeicherten Werte eines Auswahlfelds als eigene Angaben; die Anzeige nutzt sie nicht.
+ *
+ * @phpstan-type Item array{label: string, insert: string, title?: string, detail?: string, type?: string, description?: string, values?: list<string>}
  * @phpstan-type Group array{label: string, items: list<Item>, chips?: bool, open?: bool}
  * @phpstan-type Check array{state: 'ok'|'error'|'info', message: string}
  */
@@ -207,7 +210,29 @@ final readonly class FormulaContext
             ? collect((array) ($field->optionsArray()['options'] ?? []))->map(static fn (mixed $o): string => is_array($o) ? (string) ($o['value'] ?? '') : (string) $o)->all()
             : [];
 
-        return self::item($insert, (string) $field->label, self::typeLabel($type, $type === FieldType::Computed ? $field->valueType() : null), $values);
+        return [
+            ...self::item($insert, (string) $field->label, self::typeLabel($type, $type === FieldType::Computed ? $field->valueType() : null), $values),
+            ...array_diff_key(self::facts($field), ['type' => true, 'values' => true]),
+        ];
+    }
+
+    /**
+     * Angaben eines Felds für die KI-Hilfe (B-267): Datentyp, Feldbeschreibung (B-172) und gespeicherte Werte eines
+     * Auswahlfelds; leere Angaben fehlen.
+     *
+     * @return array{type: string, description?: string, values?: list<string>}
+     */
+    public static function facts(CustomField $field): array
+    {
+        $values = $field->type === FieldType::Select
+            ? array_values(array_filter(array_map(static fn (mixed $o): string => is_array($o) ? (string) ($o['value'] ?? '') : (string) $o, (array) ($field->optionsArray()['options'] ?? [])), static fn (string $v): bool => $v !== ''))
+            : [];
+
+        return array_filter([
+            'type' => self::typeLabel($field->type, $field->type === FieldType::Computed ? $field->valueType() : null),
+            'description' => trim((string) $field->description),
+            'values' => $values,
+        ], static fn (mixed $v): bool => $v !== '' && $v !== []);
     }
 
     /**
@@ -223,6 +248,7 @@ final readonly class FormulaContext
             'insert' => $insert,
             'detail' => $typeLabel,
             'title' => $values === [] ? $title : $title.' – '.__('tables.formula.picker_values', ['values' => implode(', ', array_map(static fn (string $v): string => "'".$v."'", $values))]),
+            ...($values === [] ? [] : ['values' => array_values($values)]),
         ];
     }
 

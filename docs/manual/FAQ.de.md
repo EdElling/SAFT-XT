@@ -364,6 +364,15 @@ der Kursart: Ändern Sie dort den Tarif, rechnet SAFT die Kurse dieser Kursart n
 Feld lässt sich in der Datenansicht filtern und sortieren. Ohne Kursart ist es leer. Siehe
 [Berechnete Felder](ADMIN_GUIDE.de.md#berechnete-felder).
 
+### Kann mir die KI eine Formel schreiben oder erklären?
+
+Ja, im **Formeleditor** (Knopf **Editor** an jeder Formel), wenn die KI eingerichtet und eingeschaltet ist und Sie in
+der App das Recht **„KI-Assistent: Formeln“** haben. Schreiben Sie in die Zeile **„Beschreiben Sie, was die Formel tun
+soll“**, was Sie brauchen, und klicken Sie auf **Vorschlagen**. Die Formel steht danach im Editor, darunter die Prüfung
+und ein Satz in Worten. **Formel erklären** beschreibt eine vorhandene Formel. Die KI sieht nur Namen und
+Beschreibungen der Felder, keine Datensätze; gespeichert wird erst, wenn Sie **Übernehmen** und danach die Maske
+speichern. Fehlt die Zeile, fehlt das Recht oder die KI ist ausgeschaltet.
+
 ## Sammeländerung
 
 ### Wie ändere ich viele Datensätze auf einmal?

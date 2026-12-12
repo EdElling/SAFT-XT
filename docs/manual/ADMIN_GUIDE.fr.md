@@ -628,6 +628,10 @@ ou *Prix total* comme somme des montants de toutes les lignes d’une commande. 
   les lignes et les rapports, chaque fois avec les éléments de l’endroit. **Appliquer** reporte la formule dans le formulaire ; le type de
   résultat s’adapte. Résultat, chiffres et décimales figurent en haut sur une ligne. Lors de la création d’une nouvelle
   table, seuls les champs placés plus haut dans le formulaire apparaissent.
+- **Aide IA dans l’éditeur de formules :** avec le droit *Assistant IA : Formules*, la ligne « Décrivez ce que la
+  formule doit faire » avec **Proposer** figure au-dessus de la formule, et **Expliquer la formule** en dessous ; elle
+  vaut dans chaque éditeur de formules (champ calculé, « attribuer si », droits sur les lignes, rapports, modification
+  groupée, traitements, règles). Détails au chapitre 13.
 - **Contrôle :** dès la saisie, SAFT signale les erreurs avec leur position (p. ex. « Caractère 9 : champ inconnu
   « preis » ») ou confirme de quoi dépend le résultat. Les références circulaires sont refusées ; le message indique
   les formules des champs concernés, p. ex. « Référence circulaire : mwst → einkaufspreis → mwst. Les formules : mwst
@@ -1574,6 +1578,7 @@ l’assistant » supprime les anciennes conversations.
 | **Concevoir l’app** | page **Concevoir l’app** (Apps › « Concevoir une nouvelle app » ou action de ligne « Concevoir ») | Assistant IA : Concepteur d’apps (nouvelle app) ou Assistant IA : concevoir l’app (droit d’app) | élabore le modèle de données d’une nouvelle app table par table ou complète une app existante par des tables et des champs, avec le concept métier de l’app ; vérifie après chaque étape ; la personne crée l’app ou applique les ajouts. Dans les étapes suivantes, rapports, menus, nouveaux rôles (sans membres) et modèles de documents inactifs avec un contenu rédigé par l’assistant de modèles ; à l’étape Données de test, des enregistrements inventés pour des tables vides. Ne voit aucun enregistrement ([chapitre 15](#15-apps-applications-métier)) |
 | **Traitements** | créer un traitement, nouveau traitement personnel et modifier un traitement, bouton **Assistant** | Assistant IA : Automatisation (droit d’app) | construit ou modifie tout le traitement dans l’éditeur étape par étape (sélection, étapes par résultat, décisions, aperçu, paramètres), le vérifie après chaque étape et fait un essai sans effet ; la personne l’applique au formulaire et l’y enregistre. Ne voit ni nombres ni valeurs ([chapitre 17](#assistant-pour-les-traitements)) |
 | **Règles** | créer une règle et modifier une règle, bouton **Assistant** | Assistant IA : Automatisation (droit d’app) | construit ou modifie une règle à partir de mots (déclencheur, condition, moment, actions), la vérifie après chaque étape et l’explique sur demande ; la personne l’applique au formulaire, l’enregistre et l’approuve. Ne voit aucun enregistrement ([chapitre 18](#assistant-pour-les-règles)) |
+| **Formules** | dans chaque éditeur de formules : ligne « Décrivez ce que la formule doit faire » avec **Proposer**, ainsi que **Expliquer la formule** | Assistant IA : Formules (droit d’app) | écrit à partir d’une description une formule pour cet endroit précis (fonctions et notation de l’endroit, p. ex. `[Libellé]` dans les rapports) et explique en mots une formule existante. Seule une formule qui passe la vérification de l’endroit est affichée (un tour de correction) ; sinon la raison ou une question apparaît et la formule reste. Le modèle voit les noms, libellés, types de données et descriptions des champs, les valeurs de sélection uniquement avec « Transmettre les valeurs des champs de sélection », jamais d’enregistrements ni l’exemple. L’IA n’enregistre rien ; une demande compte dans la limite quotidienne et figure dans le journal des modifications |
 | **Aide** | bouton **?** dans l’en-tête ; **Documentation** › onglet **Assistant IA** | Assistant IA : Aide | répond aux questions sur l’utilisation à partir des manuels que la personne peut voir, avec renvois aux sections ; ne propose rien et ne modifie rien |
 | **Assistant · Données** | bouton **?** dans l’en-tête, onglet **Assistant · Données** | Assistant IA : travailler avec les données (droit d’app) | répond aux questions sur les données de l’app actuelle à partir du modèle de données et du menu, vérifie des conditions et des formules, compte des enregistrements et détermine des indicateurs, affiche les nombres sous forme de cartes avec un lien vers la vue de données filtrée, donne des guides avec liens vers les pages ; propose des traitements qui ne modifient quelque chose qu’après l’approbation de la personne ([chapitre 17](#traitements-de-lassistant)) ; seule la personne voit les enregistrements (section *Assistant · Données* ci-dessous) |
 
@@ -1597,7 +1602,7 @@ l’assistant » supprime les anciennes conversations.
    | **L’assistant d’aide connaît le modèle de données** | transmet en plus les tables et champs que la personne peut voir (pour des questions comme « Où saisir les fournisseurs ? ») ; désactivé par défaut |
    | **Seuil pour les petits nombres** (zone *Assistant · Données*) | pour les tables de données personnelles, le modèle IA ne voit les nombres de 1 jusqu’à cette valeur exclue que comme « moins de … » et aucune valeur minimale ou maximale ; par défaut 5, 0 = désactivé (voir [Assistant · Données](#assistant--données)) |
    | **Budget de jetons par conversation** | au plus autant de tokens (entrée et sortie) par session de l’assistant de données ; ensuite, la personne commence une nouvelle session. Par défaut 200 000, 0 = sans limite |
-   | **Modèle par assistant** | modèle propre pour l’aide, les rapports, les tables, les modèles de documents, le concepteur d’apps, l’Assistant · Données ou les traitements ; vide = le modèle ci-dessus. Un modèle léger suffit souvent pour l’aide, les rapports et les modèles |
+   | **Modèle par assistant** | modèle propre pour l’aide, les rapports, les tables, les modèles de documents, le concepteur d’apps, l’Assistant · Données, l’automatisation ou les formules ; vide = le modèle ci-dessus. Un modèle léger suffit souvent pour l’aide, les rapports et les modèles |
 
 3. **Tester la connexion** vérifie la clé et le modèle via la requête gratuite des modèles du fournisseur, sans
    enregistrer.
@@ -1609,6 +1614,8 @@ l’assistant » supprime les anciennes conversations.
    *Processus: gérer* ou *Processus: automatisations personnelles*.
    Pour « Concevoir l’app » : *Assistant IA : concevoir l’app* (par app, plus la création de tables) ; pour une
    nouvelle app *Assistant IA : Concepteur d’apps* via un profil.
+   Pour l’aide IA dans l’éditeur de formules : *Assistant IA : Formules* (par app ; le droit de l’endroit comme
+   jusqu’ici).
 5. **Limite par personne** (facultatif) : sous **Utilisateurs**, dans le champ **Demandes IA par jour** – vide =
    valeur standard, 0 = bloqué. La limite vaut pour tous les assistants ensemble.
 
@@ -3360,6 +3367,7 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Processus: gérer | créer, modifier, approuver et supprimer les traitements et les règles d’une app, lancer les traitements et piloter toutes leurs instances (droit d’app, voir [chapitre 17](#17-traitements-automatisation) et [chapitre 18](#18-règles-automatisation)) |
 | Processus: automatisations personnelles | créer, lancer, planifier et révoquer des traitements personnels dans l’app ; ils s’exécutent avec ses propres droits ; règles personnelles avec « Alors : message à moi » (droit d’app, voir [chapitre 17](#17-traitements-automatisation) et [Règles personnelles](#règles-personnelles)) |
 | Assistant IA : Automatisation | assistant sur les pages d’un traitement et d’une règle (droit d’app, en plus de *Processus: gérer* ou *Processus: automatisations personnelles* ; voir [Assistant pour les traitements](#assistant-pour-les-traitements) et [Assistant pour les règles](#assistant-pour-les-règles)) |
+| Assistant IA : Formules | aide IA dans l’éditeur de formules : « Proposer » à partir d’une description et « Expliquer la formule » (droit d’app ; vaut dans l’app de la table, pour les rapports et les droits sur les lignes dans l’app actuelle) |
 | Lancer le traitement : <nom> | lancer ce traitement et piloter ses propres instances (droit d’app, créé avec le traitement) |
 | Exécuter la règle : <nom> | déclencher le bouton de cette règle dans la vue des données (droit d’app, créé avec l’approbation d’une règle avec l’événement bouton, voir [Bouton dans la ligne de données](#bouton-dans-la-ligne-de-données)) |
 | Menus: afficher / créer / modifier / supprimer | gérer l’arborescence des menus (groupes, entrées, ordre, droits des entrées) |

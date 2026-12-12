@@ -641,6 +641,17 @@ Les enregistrements supprimés ne sont jamais comptés.
   Quand la souris pointe sur un élément, l’encadré à droite l’explique ; en dessous, le contrôle se fait pendant la
   saisie. **Appliquer** reporte la formule dans le champ. Les champs des tables parentes ne montrent que ce que vous
   pouvez voir : si l’enregistrement parent vous est masqué, la valeur est vide, et le résultat de la formule aussi.
+- **Aide IA dans l’éditeur de formules :** avec le droit **« Assistant IA : Formules »** (et une IA configurée et
+  activée), chaque éditeur de formules affiche au-dessus de la formule la ligne **« Décrivez ce que la formule doit
+  faire »**, également dans la modification groupée, les traitements et les règles. Écrivez avec vos mots, p. ex.
+  « prix fois quantité, arrondi à 5 centimes », puis cliquez sur **Proposer** (ou appuyez sur Entrée). L’IA écrit la
+  formule dans l’éditeur ; en dessous figurent comme toujours la vérification, dans la modification groupée l’exemple,
+  et désormais **« En mots (IA) »**, une phrase qui dit ce que fait la formule. Vous ne voyez que des formules qui
+  passent la vérification. Si l’IA ne trouve pas de champ adéquat, elle pose une question et votre formule reste en
+  place. **Formule précédente** rétablit la formule d’avant la proposition, **Expliquer la formule** décrit en mots
+  une formule existante. L’IA ne connaît que les noms et les descriptions des champs, aucun enregistrement, et elle
+  n’enregistre rien : seul **Appliquer** place la formule dans le champ. Lisez la phrase en mots avant d’appliquer.
+  Chaque demande compte dans votre limite quotidienne.
 - **Dates :** `days_between([Début]; [Fin])` compte les jours civils du début à la fin (négatif si la fin est
   antérieure) ; avec date et heure, seule la date compte. Au lieu d’un champ, on peut utiliser `today()` – la date du
   jour dans le fuseau horaire de l’application, recalculée à chaque ouverture du rapport – ou une date fixe

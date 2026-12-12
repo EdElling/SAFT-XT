@@ -584,6 +584,15 @@ appears on the result page and in the list. Deleted records never count.
   you may type `*` and `/`. When the mouse points at a block, the box on the right explains it; below it the check
   runs while you type. **Apply** puts the formula into the field. Fields of parent tables show only what you may see:
   if the parent record is hidden from you, the value is empty and so is the result of the formula.
+- **AI help in the formula editor:** With the permission **“AI assistant: Formulas”** (and the AI set up and switched
+  on), every formula editor shows the line **“Describe what the formula should do”** above the formula, also in bulk
+  edit, in runs and in rules. Write in your own words, e.g. “price times quantity, rounded to 5 cents”, and click
+  **Suggest** (or press Enter). The AI writes the formula into the editor; below it you find the check as always, in
+  bulk edit the example, and new **“In words (AI)”**, a sentence saying what the formula does. You only see formulas
+  that pass the check. If the AI finds no matching field, it asks back and your formula stays. **Previous formula**
+  brings back the formula from before the suggestion, **Explain formula** describes an existing formula in words. The
+  AI knows only the names and descriptions of the fields, no records, and it saves nothing: only **Apply** puts the
+  formula into the field. Read the sentence in words before you apply. Every request counts towards your daily limit.
 - **Dates:** `days_between([Start]; [End])` counts the calendar days from start to end (negative if end is earlier);
   with date and time only the date counts. Instead of a field you can use `today()` – today's date in the application's
   time zone, new each time the report is opened – or a fixed date `'2026-12-31'`. The date fields appear in the

@@ -617,6 +617,16 @@ Datensätze zählen nie mit.
   `÷` darf man `*` und `/` tippen. Zeigt die Maus auf einen Baustein, erklärt ihn der Kasten rechts; darunter steht laufend
   die Prüfung. **Übernehmen** setzt die Formel ins Feld. Felder übergeordneter Tabellen zeigen nur, was Sie sehen
   dürfen: Ist der übergeordnete Datensatz für Sie ausgeblendet, ist der Wert leer und damit auch das Ergebnis der Formel.
+- **KI-Hilfe im Formeleditor:** Mit dem Recht **„KI-Assistent: Formeln“** (und eingerichteter, eingeschalteter KI) steht
+  in jedem Formeleditor über der Formel die Zeile **„Beschreiben Sie, was die Formel tun soll“**, auch bei der
+  Sammeländerung, in Läufen und in Regeln. Schreiben Sie in eigenen Worten, z. B. „Preis mal Menge, auf 5 Rappen
+  gerundet“, und klicken Sie auf **Vorschlagen** (oder drücken Sie die Eingabetaste). Die KI schreibt die Formel in den
+  Editor; darunter stehen wie immer die Prüfung, bei der Sammeländerung das Beispiel und neu **„In Worten (KI)“**, ein
+  Satz, was die Formel tut. Sie sehen nur Formeln, die die Prüfung bestehen. Findet die KI kein passendes Feld, fragt
+  sie nach, und Ihre Formel bleibt stehen. **Vorherige Formel** holt die Formel vor dem Vorschlag zurück, **Formel
+  erklären** beschreibt eine vorhandene Formel in Worten. Die KI kennt nur die Namen und Beschreibungen der Felder,
+  keine Datensätze, und sie speichert nichts: Erst **Übernehmen** setzt die Formel ins Feld. Lesen Sie den Satz in
+  Worten, bevor Sie übernehmen. Jede Anfrage zählt für Ihr Tageslimit.
 - **Datum:** `days_between([Start]; [Ende])` zählt die Kalendertage von Start bis Ende (negativ, wenn Ende früher ist);
   bei Datum und Uhrzeit zählt nur das Datum. Statt eines Felds geht `today()` – das heutige Datum in der Zeitzone der
   Anwendung, bei jedem Öffnen der Auswertung neu – oder ein Stichtag `'2026-12-31'`. Die Datumsfelder stehen im

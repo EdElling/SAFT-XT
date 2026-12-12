@@ -845,6 +845,17 @@ public function formulaFunctions(): array
   `row_access.form.tips.<name>`). Operators per place come from `FormulaContextKind::operators()` (reports
   `+ − × ÷ ( ) ;`, row access only comparisons, `and`/`or` and brackets); plugin functions only where PHP computes
   (`offersPlugins()`).
+- **AI help in the formula editor (B-267, ARCHITECTURE no. 85):** every place with a `FormulaEditor` has it without
+  further work as soon as its `FormulaContext` provides groups and a check. `App\DynamicData\Formula\FormulaGuide`
+  builds the guide for the model from it: `syntax(kind)` (notation of the kind), `functions(kind, appId)` (operators and
+  functions with the English explanations from `tipPrefix()`), `blocks(groups, withChoices)` (building blocks as they
+  are inserted) and `for(context, withChoices)`. `App\DynamicData\Assistant\FormulaAssistant` (`suggest()`,
+  `explain()`, `availableFor()`; permission `assistant.formulas`, purpose `AiPurpose::Formulas`) asks through
+  `AiConversation` with one correction round against `FormulaContext::check()`. Data level 0: a building block may
+  carry `type`, `description` and `values` (`FormulaContext::facts($field)` for a field); `values` reach the model only
+  with “Send the values of selection fields”, `title` and the example never. A place's own building blocks (e.g.
+  `param(x)`) only need `label` and `insert`. A new kind in `FormulaContextKind` needs its branch in
+  `FormulaGuide::syntax()`.
 - **Name:** lowercase letters, digits and `_`; built-in functions (`round`, `sum` …) cannot be replaced. If two plugins
   use the same name, the first by ID applies – `saft:plugins --check` reports the conflict.
 - The function appears in the formula editor under **Functions from plugins**. It is not available in the

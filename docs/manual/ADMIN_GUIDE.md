@@ -576,6 +576,10 @@ rules.
   The same editor is used for "Assign when", row permissions and reports, each with the building blocks of that place.
   **Apply** puts the formula into the form; the result type adapts. Result, digits and decimal places are in one row at
   the top. When creating a new table only the fields further up in the form are listed.
+- **AI help in the formula editor:** With the permission *AI assistant: Formulas*, the line “Describe what the
+  formula should do” with **Suggest** appears above the formula, and **Explain formula** below it; it applies in every
+  formula editor (computed field, “assign when”, row restrictions, reports, bulk edit, runs, rules). Details in
+  [AI functions](#13-ai-functions).
 - **Check:** While you type, SAFT reports errors with their position (e.g. "Character 9: Unknown field “price”") or
   confirms what the result depends on. Circular references are rejected; the message names the formulas of the
   fields involved, e.g. "Circular reference: mwst → einkaufspreis → mwst. The formulas: mwst = …; einkaufspreis = …".
@@ -1451,6 +1455,7 @@ conversations and assistant sessions”.
 | **Design app** | Page **Design app** (Apps › "Design a new app" or row action "Design") | AI assistant: App designer (new app) or AI assistant: design the app (app permission) | Drafts the data model of a new app table by table or extends an existing one with tables and fields, using the app's business concept; checks after each step; the person creates the app or applies the additions. In the further steps reports, menus, new roles (without members) and inactive document templates with content from the template assistant; in the step Test data invented records for empty tables. Sees no records ([chapter 15](#15-apps-business-applications)) |
 | **Runs** | Create run, new personal run and edit run, **Assistant** button | AI assistant: Automation (app permission) | Builds or changes the whole run in the editor step by step (selection, steps per hit, decisions, preview, parameters), checks it after each step and makes a trial run without effect; the person applies it to the form and saves it there. Sees no counts and no values ([chapter 17](#assistant-for-runs)) |
 | **Rules** | Create rule and edit rule, **Assistant** button | AI assistant: Automation (app permission) | Builds or changes a rule from words (trigger, condition, timing, actions), checks it after each step and explains it on request; the person applies it to the form, saves and approves it. Sees no records ([chapter 18](#assistant-for-rules)) |
+| **Formulas** | In every formula editor: line “Describe what the formula should do” with **Suggest**, plus **Explain formula** | AI assistant: Formulas (app permission) | Writes a formula for exactly this place from a description (functions and notation of the place, e.g. `[Label]` in reports) and explains an existing formula in words. Only a formula that passes the check of the place is shown (one correction round); otherwise the reason or a question appears and the formula stays. The model sees names, labels, data types and descriptions of the fields, choice values only with “Send the values of selection fields”, never records and never the example. The AI saves nothing; a request counts towards the daily limit and is in the change log |
 | **Help** | **?** button in the header; **Documentation** › tab **AI assistant** | AI assistant: Help | Answers questions about using SAFT from the manuals the person may see, with references to the sections; proposes nothing and changes nothing |
 | **Assistant · Data** | **?** button in the header, tab **Assistant · Data** | AI assistant: work with data (app permission) | Answers questions about the data of the current app from the data model and the menu, checks conditions and formulas, counts records and determines figures, shows numbers as cards with a link into the filtered data view, gives guides with links to pages; proposes runs that change something only after the person approves them ([chapter 17](#assistant-runs)); only the person sees records (section *Assistant · Data* below) |
 
@@ -1474,7 +1479,7 @@ conversations and assistant sessions”.
    | **Help assistant knows the data model** | Also sends the tables and fields the person may see (for questions like “Where do I enter suppliers?”); default off |
    | **Threshold for small counts** (area *Assistant · Data*) | For personal-data tables the AI model sees counts from 1 to below this value only as “fewer than …” and no smallest or largest values; default 5, 0 = off (see [Assistant · Data](#assistant--data)) |
    | **Token budget per conversation** | At most this many tokens (input and output) per session of the data assistant; after that the person starts a new session. Default 200,000, 0 = no limit |
-   | **Model per assistant** | Own model for help, reports, tables, document templates, app designer, Assistant · Data or runs; empty = the model above. A lean model is often enough for help, reports and templates |
+   | **Model per assistant** | Own model for help, reports, tables, document templates, app designer, Assistant · Data, automation or formulas; empty = the model above. A lean model is often enough for help, reports and templates |
 
 3. **Test connection** checks key and model via the provider's free model query, without saving.
 4. **Grant permissions:** *AI assistant: Reports*, *AI assistant: Table designer* or *AI assistant: Documents*
@@ -1485,6 +1490,7 @@ conversations and assistant sessions”.
    *Processes: own automations*.
    For "Design app": *AI assistant: design the app* (per app, plus creating tables); for a new app *AI assistant: App
    designer* through a profile.
+   For the AI help in the formula editor: *AI assistant: Formulas* (per app; the permission of the place as before).
 5. **Limit per person** (optional): under **Users** in the field **AI requests per day** – empty = default, 0 = blocked.
    The limit is shared by all assistants.
 
@@ -3095,6 +3101,7 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Processes: manage | create, change, approve and delete an app's runs and rules, start runs and control all their instances (app permission, see [chapter 17](#17-runs-automation) and [chapter 18](#18-rules-automation)) |
 | Processes: own automations | create, start, schedule and undo personal runs in the app; they run with one's own permissions; personal rules with "Then: message to me" (app permission, see [chapter 17](#17-runs-automation) and [Personal rules](#personal-rules)) |
 | AI assistant: Automation | assistant on the pages of a run and of a rule (app permission, in addition to *Processes: manage* or *Processes: own automations*; see [Assistant for runs](#assistant-for-runs) and [Assistant for rules](#assistant-for-rules)) |
+| AI assistant: Formulas | AI help in the formula editor: “Suggest” from a description and “Explain formula” (app permission; applies in the app of the table, for reports and row restrictions in the current app) |
 | Start run: <name> | start this run and control one's own instances (app permission, created with the run) |
 | Run rule: <name> | trigger the button of this rule in the data view (app permission, created with the approval of a rule with the event button, see [Button in the data row](#button-in-the-data-row)) |
 | Menus: view / create / edit / delete | maintain the menu tree (groups, entries, order, permissions of entries) |

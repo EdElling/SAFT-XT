@@ -604,6 +604,10 @@ filtern, exportieren und in Regeln verwenden.
   bei „Vergeben, wenn“, bei den Zeilenrechten und in den Auswertungen, jeweils mit den Bausteinen der Stelle. **Übernehmen** setzt die
   Formel ins Formular, die Ergebnisart passt sich an. Ergebnis, Stellen und Nachkommastellen stehen oben in einer Zeile.
   Beim Anlegen einer neuen Tabelle erscheinen nur die Felder, die im Formular weiter oben stehen.
+- **KI-Hilfe im Formeleditor:** Mit dem Recht *KI-Assistent: Formeln* steht über der Formel die Zeile „Beschreiben
+  Sie, was die Formel tun soll“ mit **Vorschlagen**, darunter **Formel erklären**; sie gilt in jedem Formeleditor
+  (berechnetes Feld, „Vergeben, wenn“, Zeilenrechte, Auswertungen, Sammeländerung, Läufe, Regeln). Einzelheiten in
+  [KI-Funktionen](#13-ki-funktionen).
 - **Prüfung:** Schon während der Eingabe meldet SAFT Fehler mit der Stelle (z. B. „Zeichen 9: Unbekanntes Feld
   „preis““) oder bestätigt, wovon das Ergebnis abhängt. Kreisbezüge werden abgelehnt; die Meldung nennt die Formeln der
   beteiligten Felder, z. B. „Kreisbezug: mwst → einkaufspreis → mwst. Die Formeln: mwst = …; einkaufspreis = …“.
@@ -1508,6 +1512,7 @@ dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen
 | **App gestalten** | Seite **App gestalten** (Apps › „Neue App gestalten“ bzw. Zeilenaktion „Gestalten“) | KI-Assistent: App-Designer (neue App) bzw. KI-Assistent: App gestalten (App-Recht) | Entwirft das Datenmodell einer neuen App Tabelle für Tabelle oder ergänzt eine bestehende um Tabellen und Felder, mit Fachkonzept der App; prüft nach jedem Schritt; die Person erzeugt die App bzw. wendet die Ergänzungen an. In den weiteren Schritten Auswertungen, Menüs, neue Rollen (ohne Mitglieder) und inaktive Dokumentvorlagen mit Inhalt vom Vorlagen-Assistenten; im Schritt Testdaten erfundene Datensätze für leere Tabellen. Sieht keine Datensätze ([Kapitel 15](#15-apps-fachanwendungen)) |
 | **Läufe** | Lauf erstellen, neuer persönlicher Lauf und Lauf bearbeiten, Knopf **Assistent** | KI-Assistent: Automatisierung (App-Recht) | Baut oder ändert den ganzen Lauf im Editor Schritt für Schritt (Auswahl, Schritte je Treffer, Entscheidungen, Vorschau, Parameter), prüft ihn nach jedem Schritt und macht einen Probelauf ohne Wirkung; die Person übernimmt ihn ins Formular und speichert ihn dort. Sieht keine Anzahlen und keine Werte ([Kapitel 17](#assistent-für-läufe)) |
 | **Regeln** | Regel erstellen und Regel bearbeiten, Knopf **Assistent** | KI-Assistent: Automatisierung (App-Recht) | Baut oder ändert eine Regel aus Worten (Auslöser, Bedingung, Zeitpunkt, Aktionen), prüft sie nach jedem Schritt und erklärt sie auf Wunsch; die Person übernimmt sie ins Formular, speichert und gibt sie frei. Sieht keine Datensätze ([Kapitel 18](#assistent-für-regeln)) |
+| **Formeln** | In jedem Formeleditor: Zeile „Beschreiben Sie, was die Formel tun soll“ mit **Vorschlagen**, dazu **Formel erklären** | KI-Assistent: Formeln (App-Recht) | Schreibt aus einer Beschreibung eine Formel für genau diese Stelle (Funktionen und Schreibweise der Stelle, z. B. `[Bezeichnung]` in Auswertungen) und erklärt eine vorhandene Formel in Worten. Gezeigt wird nur eine Formel, die die Prüfung der Stelle besteht (eine Korrekturrunde); sonst erscheint der Grund oder eine Rückfrage, und die Formel bleibt. Das Modell sieht Namen, Beschriftungen, Datentypen und Beschreibungen der Felder, Auswahlwerte nur mit „Werte von Auswahlfeldern übertragen“, nie Datensätze und nie das Beispiel. Die KI speichert nichts; eine Anfrage zählt für das Tageslimit und steht im Änderungsprotokoll |
 | **Hilfe** | Knopf **?** in der Kopfzeile; **Dokumentation** › Reiter **KI-Assistent** | KI-Assistent: Hilfe | Beantwortet Fragen zur Bedienung aus den Handbüchern, die die Person sehen darf, mit Verweisen auf die Abschnitte; schlägt nichts vor und ändert nichts |
 | **Assistent · Daten** | Knopf **?** in der Kopfzeile, Reiter **Assistent · Daten** | KI-Assistent: Daten bearbeiten (App-Recht) | Beantwortet Fragen zu den Daten der aktuellen App aus Datenmodell und Menü, prüft Bedingungen und Formeln, zählt Datensätze und ermittelt Kennzahlen, zeigt Zahlen als Karten mit Link in die gefilterte Datenansicht, gibt Anleitungen mit Links auf die Seiten; schlägt Läufe vor, die erst nach der Freigabe durch die Person etwas ändern ([Kapitel 17](#läufe-des-assistenten)); Datensätze sieht nur die Person (Abschnitt *Assistent · Daten* unten) |
 
@@ -1531,7 +1536,7 @@ dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen
    | **Hilfe-Assistent kennt das Datenmodell** | Schickt zusätzlich die Tabellen und Felder mit, die die Person sehen darf (für Fragen wie „Wo erfasse ich Lieferanten?“); Vorgabe aus |
    | **Schwelle für kleine Anzahlen** (Bereich *Assistent · Daten*) | Bei personenbezogenen Tabellen sieht das KI-Modell Anzahlen von 1 bis unter diesem Wert nur als „weniger als …“ und keine kleinsten oder grössten Werte; Vorgabe 5, 0 = aus (siehe [Assistent · Daten](#assistent--daten)) |
    | **Token-Budget je Gespräch** | Höchstens so viele Tokens (Eingabe und Ausgabe) je Sitzung des Assistenten · Daten; danach beginnt die Person eine neue Sitzung. Vorgabe 200 000, 0 = ohne Grenze |
-   | **Modell je Assistent** | Eigenes Modell für Hilfe, Auswertungen, Tabellen, Dokumentvorlagen, App-Designer, Assistent · Daten oder Läufe; leer = das Modell oben. Ein schlankes Modell genügt oft für Hilfe, Auswertungen und Vorlagen |
+   | **Modell je Assistent** | Eigenes Modell für Hilfe, Auswertungen, Tabellen, Dokumentvorlagen, App-Designer, Assistent · Daten, Automatisierung oder Formeln; leer = das Modell oben. Ein schlankes Modell genügt oft für Hilfe, Auswertungen und Vorlagen |
 
 3. **Verbindung testen** prüft Schlüssel und Modell über die kostenlose Modell-Abfrage des Anbieters, ohne zu speichern.
 4. **Rechte vergeben:** *KI-Assistent: Auswertungen*, *KI-Assistent: Table-Designer* bzw. *KI-Assistent:
@@ -1542,6 +1547,7 @@ dem Neuladen; alte Gespräche löscht die System-Aufgabe „Hilfe-Unterhaltungen
    verwalten* bzw. *Prozesse: eigene Automatisierungen*.
    Für „App gestalten“: *KI-Assistent: App gestalten* (je App, dazu Tabellen anlegen); für eine neue App
    *KI-Assistent: App-Designer* über ein Profil.
+   Für die KI-Hilfe im Formeleditor: *KI-Assistent: Formeln* (je App; Recht der Stelle wie bisher).
 5. **Limit je Person** (optional): unter **Benutzer** im Feld **KI-Anfragen pro Tag** – leer = Standard, 0 = gesperrt.
    Das Limit gilt gemeinsam für alle Assistenten.
 
@@ -3214,6 +3220,7 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | Prozesse: verwalten | Läufe und Regeln einer App anlegen, ändern, freigeben, löschen, Läufe starten und alle ihre Instanzen steuern (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung) und [Kapitel 18](#18-regeln-automatisierung)) |
 | Prozesse: eigene Automatisierungen | persönliche Läufe in der App anlegen, starten, planen und zurücknehmen; sie laufen mit den eigenen Rechten; persönliche Regeln mit „Nachricht an mich“ (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung) und [Persönliche Regeln](#persönliche-regeln)) |
 | KI-Assistent: Automatisierung | Assistent auf den Seiten eines Laufs und einer Regel (App-Recht, zusätzlich zu *Prozesse: verwalten* bzw. *Prozesse: eigene Automatisierungen*; siehe [Assistent für Läufe](#assistent-für-läufe) und [Assistent für Regeln](#assistent-für-regeln)) |
+| KI-Assistent: Formeln | KI-Hilfe im Formeleditor: „Vorschlagen“ aus einer Beschreibung und „Formel erklären“ (App-Recht; gilt in der App der Tabelle, bei Auswertungen und Zeilenrechten in der aktuellen App) |
 | Lauf starten: <Name> | diesen Lauf starten und die eigenen Instanzen steuern (App-Recht, entsteht mit dem Lauf) |
 | Regel ausführen: <Name> | den Knopf dieser Regel in der Datenansicht auslösen (App-Recht, entsteht mit der Freigabe einer Regel mit Ereignis Knopf, siehe [Knopf in der Datenzeile](#knopf-in-der-datenzeile)) |
 | Menüs: anzeigen / anlegen / bearbeiten / löschen | den Menübaum pflegen (Gruppen, Einträge, Reihenfolge, Rechte der Einträge) |

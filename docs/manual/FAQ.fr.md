@@ -373,6 +373,15 @@ suit le type de cours : si vous y modifiez le tarif, SAFT recalcule les cours de
 nombreux. Le champ peut être filtré et trié dans la vue des données. Sans type de cours, il est vide. Voir
 [Champs calculés](ADMIN_GUIDE.fr.md#champs-calculés).
 
+### L’IA peut-elle m’écrire ou m’expliquer une formule ?
+
+Oui, dans l’**éditeur de formules** (bouton **Éditeur** à chaque formule), si l’IA est configurée et activée et que
+vous avez dans l’app le droit **« Assistant IA : Formules »**. Écrivez dans la ligne **« Décrivez ce que la formule
+doit faire »** ce dont vous avez besoin, puis cliquez sur **Proposer**. La formule figure ensuite dans l’éditeur, avec
+en dessous la vérification et une phrase en mots. **Expliquer la formule** décrit une formule existante. L’IA ne voit
+que les noms et les descriptions des champs, aucun enregistrement ; rien n’est enregistré tant que vous n’avez pas
+cliqué sur **Appliquer** puis enregistré le formulaire. Si la ligne manque, le droit manque ou l’IA est désactivée.
+
 ## Modification groupée
 
 ### Comment modifier de nombreux enregistrements en une fois ?

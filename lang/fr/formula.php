@@ -28,4 +28,24 @@ return [
         'sample_skipped' => 'Exemple, enregistrement :key : résultat vide, l’enregistrement reste inchangé',
         'sample_error' => 'Exemple, enregistrement :key : :error',
     ],
+    // KI-Hilfe im Formeleditor (B-267).
+    'ai' => [
+        'prompt' => 'Décrivez ce que la formule doit faire',
+        'placeholder' => 'p. ex. prix fois quantité, arrondi à 5 centimes',
+        'suggest' => 'Proposer',
+        'explain' => 'Expliquer la formule',
+        'restore' => 'Formule précédente',
+        'kinds' => [
+            'formula' => 'En mots (IA)',
+            'explanation' => 'Explication (IA)',
+            'question' => 'Question de l’IA',
+            'error' => 'Aide IA',
+        ],
+        'errors' => [
+            'prompt_empty' => 'Veuillez d’abord décrire ce que la formule doit faire.',
+            'formula_empty' => 'Il n’y a pas encore de formule à expliquer.',
+            'formula_length' => 'La formule est trop longue pour être expliquée (au plus :max caractères).',
+            'invalid' => 'L’IA n’a pas trouvé de formule valide (:error). Veuillez décrire plus précisément ou écrire la formule à la main.',
+        ],
+    ],
 ];

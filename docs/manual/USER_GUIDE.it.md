@@ -612,6 +612,16 @@ contati.
   Quando il mouse punta su un elemento, il riquadro a destra lo spiega; sotto, il controllo avviene durante la
   digitazione. **Applica** inserisce la formula nel campo. I campi delle tabelle superiori mostrano solo ciò che potete
   vedere: se il record superiore vi è nascosto, il valore è vuoto e quindi anche il risultato della formula.
+- **Aiuto IA nell’editor di formule:** con il diritto **«Assistente IA: Formule»** (e un’IA configurata e attivata),
+  ogni editor di formule mostra sopra la formula la riga **«Descriva che cosa deve fare la formula»**, anche nella
+  modifica multipla, nelle elaborazioni e nelle regole. Scriva con parole sue, ad es. «prezzo per quantità,
+  arrotondato a 5 centesimi», e faccia clic su **Proponi** (o prema Invio). L’IA scrive la formula nell’editor; sotto
+  compaiono come sempre la verifica, nella modifica multipla l’esempio, e ora **«In parole (IA)»**, una frase che dice
+  che cosa fa la formula. Vede soltanto formule che superano la verifica. Se l’IA non trova un campo adatto, pone una
+  domanda e la Sua formula resta. **Formula precedente** ripristina la formula prima della proposta, **Spiega la
+  formula** descrive in parole una formula esistente. L’IA conosce solo i nomi e le descrizioni dei campi, nessun
+  record, e non salva nulla: solo **Applica** inserisce la formula nel campo. Legga la frase in parole prima di
+  applicare. Ogni richiesta conta per il Suo limite giornaliero.
 - **Date:** `days_between([Inizio]; [Fine])` conta i giorni di calendario dall’inizio alla fine (negativo se la fine è
   precedente); con data e ora conta solo la data. Invece di un campo si può usare `today()` – la data di oggi nel fuso
   orario dell’applicazione, ricalcolata a ogni apertura del report – oppure una data fissa `'2026-12-31'`. I campi data

@@ -28,4 +28,24 @@ return [
         'sample_skipped' => 'Example, record :key: empty result, the record stays unchanged',
         'sample_error' => 'Example, record :key: :error',
     ],
+    // KI-Hilfe im Formeleditor (B-267).
+    'ai' => [
+        'prompt' => 'Describe what the formula should do',
+        'placeholder' => 'e.g. price times quantity, rounded to 5 cents',
+        'suggest' => 'Suggest',
+        'explain' => 'Explain formula',
+        'restore' => 'Previous formula',
+        'kinds' => [
+            'formula' => 'In words (AI)',
+            'explanation' => 'Explanation (AI)',
+            'question' => 'Question from the AI',
+            'error' => 'AI help',
+        ],
+        'errors' => [
+            'prompt_empty' => 'Please describe first what the formula should do.',
+            'formula_empty' => 'There is no formula to explain yet.',
+            'formula_length' => 'The formula is too long to explain (at most :max characters).',
+            'invalid' => 'The AI found no valid formula (:error). Please describe it more precisely or write the formula by hand.',
+        ],
+    ],
 ];

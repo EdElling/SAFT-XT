@@ -919,6 +919,9 @@ durch Nr. n“ markiert.
     je Art (`operators()`, `tipPrefix()`), Plugin-Funktionen nur, wo PHP rechnet. Im Zeilenrecht hat jede der beiden
     Bedingungen ihren eigenen Editor, die Prüfung zeigt die Bedingung in Worten; die Erklärungen der Funktionen in
     Auswertungen sind die der berechneten Felder.
+    *Nachtrag B-267* (12.12.2026, EdElling/SAFT-XT-planung#248): Der Dialog hat eine KI-Hilfe („Formel aus Worten“,
+    „Formel erklären“), die ihre Anleitung aus dem `FormulaContext` bezieht (Nr. 85).
+
 
 47. **Ein Befehlskatalog für Regeln, Prozesse, Agent, Plugins und API** (04.12.2026, B-142,
     EdElling/SAFT-XT-planung#146, PROCESSES.md §5; umgesetzt ab P1a). Was Regeln, Prozesse, der KI-Agent, Plugins und
@@ -1783,6 +1786,9 @@ durch Nr. n“ markiert.
     Antwort. `report_draft` und `template_draft` geben die Antworten an den Gestalten-Assistenten weiter, der sie mit
     `ask_user` stellt. *Warum:* Bei gleichwertigen Wegen konnte „Ja, so machen“ nicht wählen, und das Modell fragte
     dasselbe noch einmal (Abnahme von #213). Plugin-API unverändert.
+    *Nachtrag B-267* (12.12.2026, EdElling/SAFT-XT-planung#248): Die KI-Hilfe im Formeleditor ist bewusst kein
+    Andockfenster, sondern eine Eingabezeile im Dialog des Editors, ohne Sitzung (Nr. 85).
+
 
 68. **Nachfragen vor einer Wirkung stellt der Dialog von SAFT, nie das Fenster des Browsers** (09.12.2026, B-230,
     EdElling/SAFT-XT-planung#201). Ein Knopf, der vor dem Löschen, Abbrechen oder Verwerfen nachfragt, ist eine
@@ -2424,3 +2430,52 @@ durch Nr. n“ markiert.
     `RuleBlockHost`, `RunFormulaContexts`, `RunStepsForm`, Traits `SyncsDocumentForm` und `SyncsRunDocument`;
     `ProcessValidator::ROOT_KEYS` ist öffentlich. Keine Migration, kein neues Recht, keine neue Lesestelle; Plugin-API
     unverändert.
+
+85. **Die KI-Hilfe für Formeln sitzt im Formeleditor: eine Eingabezeile im Dialog, eine Anleitung aus dem
+    Formelkontext, Datenstufe 0** (12.12.2026, B-267, EdElling/SAFT-XT-planung#248, FORMULA_SPEC.md §1, AI_AGENTS.md
+    §13.7; Nachtrag zu Nr. 46 und Nr. 67). Entschieden am 12.12.2026:
+    1. **Ort:** „Formel aus Worten“ und „Formel erklären“ gehören zum `FormulaEditor` (Nr. 46), nicht zu einem weiteren
+       Assistenten. Sie gelten damit an jeder Stelle, die den Editor benutzt (berechnetes Feld, „Vergeben, wenn“,
+       Zeilenrecht, Auswertungen, Sammeländerung, „Wenn … und … dann“ der Regeln, „Ablauf“ der Läufe), ohne Änderung an
+       den Aufrufstellen.
+    2. **Form (Abweichung von Nr. 67):** eine Zeile „Beschreiben Sie, was die Formel tun soll“ mit Knopf
+       **Vorschlagen** im Dialog des Editors, kein Andockfenster. Der Editor ist selbst ein Dialog (in der
+       Sammeländerung ein Dialog im Dialog); das Andockfenster gehört zur Seite und läge darunter. Die Hilfe ist eine
+       Frage mit einer Antwort, kein Gespräch: keine `AssistantSession`, kein Verlauf; die bisherige Formel geht mit,
+       damit „ändere sie so, dass …“ geht.
+    3. **Ablauf:** im Request, nicht als Arbeit. Es gibt keine Werkzeugschleife (Nr. 57 betrifft sie), sondern einen
+       Aufruf mit fester JSON-Antwort über `AiConversation` und höchstens **einer Korrekturrunde**: Geprüft wird mit
+       `FormulaContext::check()` der Stelle, die Fehlermeldung geht einmal zurück. Gezeigt wird nur eine Formel, die
+       die Prüfung besteht; sonst bleibt die Formel im Editor unverändert und die Person sieht den Grund. Eine
+       Rückfrage des Modells (fehlendes Feld, unklare Angabe) erscheint als Text unter der Zeile. Zeitgrenze
+       `AI_TIMEOUT`, Beschreibung höchstens 1000 Zeichen, Tageslimit der Person; jede Anfrage steht im
+       Änderungsprotokoll (Ereignis `assistant`, Bereich `formulas`).
+    4. **Die KI speichert nie:** Der Vorschlag steht im Dialog, darunter wie bisher Prüfung und Beispiel und ein Satz
+       in Worten, solange die Formel dieselbe ist. **Vorherige Formel** stellt den Stand vor dem Vorschlag wieder her.
+       In die Maske kommt die Formel erst mit „Übernehmen“, gespeichert wird an der Stelle wie bisher.
+    5. **Anleitung aus dem Kontext:** `App\DynamicData\Formula\FormulaGuide` baut die Anleitung fürs Modell aus dem
+       `FormulaContext`: Schreibweise je Art (`syntax()`), Rechenzeichen und Funktionen aus
+       `FormulaContextKind::operators()`/`functions()` mit den Erklärungen der Knöpfe in Englisch (`functions()`) und
+       die Bausteine der Stelle, wie sie einzufügen sind (`blocks()`). Auswertungen bekommen damit `[Bezeichnung]` und
+       „;“, das Zeilenrecht seine Teilmenge, Läufe `param(x)` und `@name`; eine Stelle ohne Felder sagt das. Die Teile
+       sind so geschnitten, dass Tabellen-, Auswertungs- und Regel-Assistent sie später statt ihrer eigenen Texte
+       beziehen können; umgestellt sind sie nicht.
+    6. **Datenstufe 0:** Das Modell sieht Namen, Beschriftungen, Datentypen und Feldbeschreibungen (B-172), die
+       bisherige Formel und die Beschreibung der Person, dazu den festen Hinweistext der leeren Stelle. Nie
+       Datensätze, nie das Beispiel der Stelle. Gespeicherte Werte von Auswahlfeldern nur mit der Einstellung „Werte
+       von Auswahlfeldern übertragen“; die Bausteine tragen sie und die Feldbeschreibung dafür als eigene Angaben
+       (`FormulaContext::facts()`).
+    7. **Recht und Modell:** App-Recht `assistant.formulas` (**KI-Assistent: Formeln**, Migration 149), geprüft in
+       der App der Stelle (`FormulaContext::$appId`), ohne diese in der aktuellen App; dazu KI eingerichtet und
+       Hauptschalter. Fehlt eines, fehlen Zeile und „Formel erklären“, der Editor sieht aus wie bisher. Zweck
+       `AiPurpose::Formulas` („Formeln“ unter „Modell je Assistent“). Sprache und Anrede über
+       `AppLocale::aiLanguage` (B-246).
+    *Warum:* Formeln verlangen technisches Verständnis an jeder Stelle; Sammeländerung, Zeilenrecht und „Vergeben,
+    wenn“ hatten keinen Assistenten, an den sich eine Hilfe hängen liesse. Im Editor genügt eine Umsetzung für alle
+    Stellen, und die Prüfung der Stelle ist schon da. Ein eigenes Recht, weil diese Stellen kein gemeinsames
+    Assistenten-Recht haben. Eine Anleitung aus der Funktionsmatrix statt von Hand geschriebener Texte je Assistent
+    hält Modell und Prüfer beisammen: Eine neue Funktion erscheint mit ihrem Eintrag auch in der Anleitung.
+    *Folge:* Neue Klassen `FormulaGuide`, `App\DynamicData\Assistant\FormulaAssistant`, `FormulaSuggestion`, Ansicht
+    `formula-editor-ai`; `FormulaContext`-Bausteine mit `type`, `description`, `values`. Keine neue `.env`-Variable,
+    keine neue Lesestelle; Plugin-API unverändert. Offen: Sammeländerung aus einem Satz im Assistenten · Daten und die
+    Umstellung der vorhandenen Assistenten auf `FormulaGuide`.

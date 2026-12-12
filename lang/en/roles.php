@@ -74,6 +74,7 @@ return [
         'assistant_data' => 'work with data',
         'assistant_design' => 'design the app',
         'processes_assistant' => 'Automation',
+        'assistant_formulas' => 'Formulas',
         'documents_assistant' => 'Documents',
         'custom_tables_assistant' => 'Table designer',
         'reports_assistant' => 'Reports',

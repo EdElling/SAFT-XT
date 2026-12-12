@@ -19,6 +19,9 @@ enum AiPurpose: string
     case Data = 'data';
     case Processes = 'processes';
 
+    /** KI-Hilfe im Formeleditor (B-267). */
+    case Formulas = 'formulas';
+
     public function label(): string
     {
         return __('assistant.settings.purposes.'.$this->value);
