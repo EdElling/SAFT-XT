@@ -702,6 +702,27 @@ richiesta l’assistente spiega una regola senza modificarla. Se una parte della
 costruisce una sola regola e descrive la seconda, che lei crea con «Crea» (vedi [Manuale di amministrazione,
 capitolo 18](ADMIN_GUIDE.it.md#assistente-per-le-regole)).
 
+### La mia regola personale non segnala nulla. Perché?
+
+Una regola personale segnala solo le modifiche di **altre** persone; ciò che salva lei stessa non lo segnala. Non
+segnala neppure i record che lei non può vedere. Se nell’elenco delle regole compare «in pausa», le manca il diritto
+*Processi: automazioni personali* o l’accesso alla tabella. E agisce solo al salvataggio: una condizione come
+`soll_termin <= add_days(today(), 7)` non segnala nulla da sé quando la data si avvicina. Per questo usi
+un’elaborazione personale con pianificazione (vedi [Manuale utente, 4.19](USER_GUIDE.it.md#419-regole-personali)).
+
+### Dov’è l’opzione «Registro dettagliato»?
+
+Sulla pagina di una regola, per tutte in alto nella sezione **«Regola»**, accanto all’interruttore «Attivo». Le regole
+personali non ce l’hanno; per loro sotto «Ultime esecuzioni» compaiono solo gli errori, i messaggi stessi nella
+campanella.
+
+### Un pulsante di una regola segnala un errore e non è stato salvato nulla.
+
+Un clic vale per tutti i record selezionati per intero o per niente. Se la regola fallisce per un record (p. es. perché
+un valore è già assegnato), SAFT annulla tutto. Il messaggio nomina la regola; deselezioni il record o si rivolga
+all’amministrazione dell’app (vedi [Manuale di amministrazione,
+capitolo 18](ADMIN_GUIDE.it.md#pulsante-nella-riga-dei-dati)).
+
 ## Backup e ripristino
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.

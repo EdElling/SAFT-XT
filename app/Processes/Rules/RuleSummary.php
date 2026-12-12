@@ -42,10 +42,14 @@ final class RuleSummary
         $table->loadMissing('fields');
         $fields = array_map(fn (mixed $name): string => $this->label($table, (string) $name), array_values(array_filter((array) ($trigger['fields'] ?? []), 'is_string')));
         $when = trim(is_string($trigger['when'] ?? null) ? $trigger['when'] : '');
-        $line = ['depth' => 0, 'text' => __('rules.summary.trigger', [
-            'table' => (string) $table->label,
-            'events' => $this->join(array_map(static fn (string $event): string => __('rules.summary.events.'.$event), $events)),
-        ]).($fields === [] ? '' : ' '.__('rules.summary.fields', ['fields' => $this->join($fields)]))
+        $manual = in_array(RuleFormat::MANUAL, $events, true);
+        $line = $manual
+            // Knopf (P2.4): die Bedingung ist die Voraussetzung je gewähltem Datensatz.
+            ? ['depth' => 0, 'text' => __('rules.summary.manual', ['table' => (string) $table->label]).($when === '' ? '' : ' '.__('rules.summary.manual_when'))]
+            : ['depth' => 0, 'text' => __('rules.summary.trigger', [
+                'table' => (string) $table->label,
+                'events' => $this->join(array_map(static fn (string $event): string => __('rules.summary.events.'.$event), $events)),
+            ]).($fields === [] ? '' : ' '.__('rules.summary.fields', ['fields' => $this->join($fields)]))
             .($when === '' ? '' : ' '.__('rules.summary.when'))];
 
         if ($when !== '') {
@@ -54,7 +58,7 @@ final class RuleSummary
 
         $lines[] = $line;
         $after = ($document['phase'] ?? null) === RuleFormat::AFTER;
-        $lines[] = ['depth' => 0, 'text' => __($after ? 'rules.summary.phase_after' : 'rules.summary.phase_before')];
+        $lines[] = ['depth' => 0, 'text' => __($manual ? 'rules.summary.phase_manual' : ($after ? 'rules.summary.phase_after' : 'rules.summary.phase_before'))];
 
         foreach ((array) ($document['steps'] ?? []) as $block) {
             if (! is_array($block)) {
@@ -109,6 +113,7 @@ final class RuleSummary
                 $to = (array) ($block['to'] ?? []);
                 $who = array_filter([
                     ($to['starter'] ?? false) ? __('rules.summary.to_starter') : null,
+                    ($to[RuleFormat::OWNER] ?? false) ? __('rules.summary.to_owner') : null,
                     isset($to['role']) && is_scalar($to['role']) ? __('rules.summary.to_role', ['role' => (string) $to['role']]) : null,
                     isset($to['user']) && is_string($to['user']) ? __('rules.summary.to_user', ['field' => $this->label($base, $to['user'])]) : null,
                 ]);

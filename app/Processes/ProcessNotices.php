@@ -35,7 +35,8 @@ final class ProcessNotices
         }
 
         self::send($owner, static fn (): Notification => Notification::make()
-            ->title(__('processes.notifications.personal_'.$action, ['name' => $definition->displayName()]))
+            // Persönliche Regel (B-142 P2.4): eigener Text, sie ist kein Lauf.
+            ->title(__($definition->isRule() ? 'rules.personal.deactivated' : 'processes.notifications.personal_'.$action, ['name' => $definition->displayName()]))
             ->body(__('processes.notifications.by', ['user' => $actor->name]))
             ->warning());
     }

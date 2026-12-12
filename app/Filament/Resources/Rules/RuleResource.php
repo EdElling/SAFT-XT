@@ -59,31 +59,40 @@ class RuleResource extends Resource
         return $record instanceof ProcessDefinition ? $record->displayName() : '';
     }
 
-    /** Nur wer die Prozesse mindestens einer App verwaltet. */
+    /**
+     * Wer die Prozesse mindestens einer App verwaltet; seit P2.4 auch, wer *Eigene Automatisierungen* hat (persönliche
+     * Benachrichtigungen) bzw. eigene persönliche Regeln.
+     */
     public static function canAccess(): bool
     {
         $user = auth()->user();
 
-        return $user instanceof User && AppPermissions::anywhere($user, ProcessPermissions::MANAGE);
+        return $user instanceof User && ProcessPermissions::seesRules($user);
     }
 
     /**
-     * Regeln der Apps, deren Prozesse die Person verwaltet.
+     * Regeln der Apps, deren Prozesse die Person verwaltet (auch persönliche, Entscheid 5 zu P1b.1), dazu die eigenen
+     * persönlichen Benachrichtigungen (B-142 P2.4).
      *
      * @return Builder<ProcessDefinition>
      */
     public static function getEloquentQuery(): Builder
     {
         $user = auth()->user();
-        $query = ProcessDefinition::query()->rules()->with(['app', 'customTable']);
+        $query = ProcessDefinition::query()->rules()->with(['app', 'customTable', 'owner']);
 
         if (! $user instanceof User) {
             return $query->whereKey([]);
         }
 
-        return AppPermissions::can($user, ProcessPermissions::MANAGE, null)
-            ? $query
-            : $query->whereIn($query->qualifyColumn('app_id'), AppPermissions::appIds($user, ProcessPermissions::MANAGE));
+        if (AppPermissions::can($user, ProcessPermissions::MANAGE, null)) {
+            return $query;
+        }
+
+        $apps = AppPermissions::appIds($user, ProcessPermissions::MANAGE);
+
+        return $query->where(static fn (Builder $query): Builder => $query->whereIn($query->qualifyColumn('app_id'), $apps)
+            ->orWhere($query->qualifyColumn('owner_id'), $user->id));
     }
 
     public static function form(Schema $schema): Schema

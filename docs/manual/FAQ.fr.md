@@ -724,6 +724,28 @@ ou « Enregistrer », et elle ne prend effet qu’après l’approbation. Sur de
 modifier. Si une partie de votre demande exige une autre condition, il ne construit qu’une règle et décrit la
 deuxième, que vous créez avec « Créer » (voir [Manuel d’administration, chapitre 18](ADMIN_GUIDE.fr.md#assistant-pour-les-règles)).
 
+### Ma règle personnelle ne signale rien. Pourquoi ?
+
+Une règle personnelle ne signale que les modifications d’**autres** personnes ; ce que vous enregistrez vous-même, elle
+ne le signale pas. Elle ne signale pas non plus les enregistrements que vous ne pouvez pas voir. Si la liste des règles
+indique « en pause », il vous manque le droit *Processus: automatisations personnelles* ou l’accès à la table. Et elle
+n’agit qu’à l’enregistrement : une condition comme `soll_termin <= add_days(today(), 7)` ne signale rien d’elle-même
+quand la date approche. Pour cela, utilisez un traitement personnel planifié (voir [Manuel d’utilisation,
+4.19](USER_GUIDE.fr.md#419-règles-personnelles)).
+
+### Où se trouve le réglage « Journal détaillé » ?
+
+Sur la page d’une règle, pour toutes les règles en haut de la section **« Règle »**, près de l’interrupteur « Actif ».
+Les règles personnelles ne l’ont pas ; pour elles, seules les erreurs figurent sous « Dernières exécutions », les
+messages eux-mêmes dans la cloche.
+
+### Un bouton d’une règle signale une erreur, et rien n’est enregistré.
+
+Un clic vaut pour tous les enregistrements sélectionnés, entièrement ou pas du tout. Si la règle échoue pour un
+enregistrement (p. ex. parce qu’une valeur est déjà attribuée), SAFT annule tout. Le message nomme la règle ;
+désélectionnez l’enregistrement ou adressez-vous à l’administration de l’app (voir [Manuel d’administration, chapitre
+18](ADMIN_GUIDE.fr.md#bouton-dans-la-ligne-de-données)).
+
 ## Sauvegarde et restauration
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.

@@ -2690,13 +2690,17 @@ enrolments", "The enrolment date is today if it is left empty". It applies to ev
 saved – form, data view, import, bulk change, runs and plugins. Unlike a [run](#17-runs-automation) nobody starts a
 rule; it has no instance and no start permission.
 
-There are rules **before saving**: they refuse saving or deleting with a message (`reject`) or set fields of the
-record itself (`set`). Rules **after saving** create records in other tables, change the master record or child
-records and notify ([Rules after saving](#rules-after-saving)). Rules are created and changed in the ["When … and … then" form](#when--and--then-form), directly in the JSON or with
-the [assistant](#assistant-for-rules). Form and JSON are collapsed on the page of a rule; a click on the heading opens
-them.
+There are rules **before saving**: they refuse saving or deleting with a message (`reject`) or set fields of the record
+itself (`set`). Rules **after saving** create records in other tables, change the master record or child records and
+send messages ([Rules after saving](#rules-after-saving)). A rule with the event **button** does not run when saving but
+on a click for selected records ([Button in the data row](#button-in-the-data-row)). A **personal rule** is created by
+each person with *Processes: own automations* themselves; it only sends a message to that person ([Personal
+rules](#personal-rules)). Rules are created and changed in the ["When … and … then" form](#when--and--then-form),
+directly in the JSON or with the [assistant](#assistant-for-rules). Form and JSON are collapsed on the page of a rule; a
+click on the heading opens them.
 
-**Menu:** **Automation › Rules**, visible to everyone with *Processes: manage* in an app. The list shows per app name
+**Menu:** **Automation › Rules**, visible to everyone with *Processes: manage* or *Processes: own
+automations* in an app. The list shows per app name
 and key, table, order, active and the versions. Rules are not listed among the runs.
 
 ### Creating a rule
@@ -2745,17 +2749,19 @@ Below the editor, as for runs, you see the **validation result**, the **summary*
 Above the JSON is the **"When … and … then"** form. It puts the same rule together as a sentence; every change in the
 form rewrites the JSON, and a change in the JSON refills the form. What is saved is always the JSON.
 
-- **When:** **Table**, **Timing** (before or after saving), **Event** (created, changed, deleted) and, with "changed",
-  **Only when these fields change**.
+- **When:** **Table**, **Timing** (before or after saving), **Event** (created, changed, deleted or button) and, with
+  "changed", **Only when these fields change**. "button (by hand)" excludes the other events and sets the timing to
+  "after saving"; the condition is then called **Precondition**.
 - **And:** the **condition** in the formula editor, with the fields of the table, `link.field`, child tables and the
   rule functions (`changed`, `old`, `isblank`, `user`, `has_role`). The button **"Template: field changes to value"**
   asks for a select or yes/no field and a value from its list and sets `changed(status) and status = 'confirmed'`, the
   events "created" and "changed" and the field; an existing condition is replaced.
 - **Then:** the **actions**, each kind with its own form. Before saving: *Set fields of this record* and *Prevent
   saving* (message per language). After saving: *Create record* (table, "Only if none is linked yet"), *Change linked
-  record* (link), *Change child records* (child table, link, "Only children where") and *Notify* (person who saved,
-  role or person from a field; title and text). When creating and changing, each field of the target table gets a
-  formula.
+  record* (link), *Change child records* (child table, link, "Only children where") and *Message to …* (person who
+  saved, role or person from a field; title and text). A message only to yourself is a [personal
+  rule](#personal-rules); the hint at "Person who saved" points this out. When creating and changing, each field of the
+  target table gets a formula.
 
 Which actions exist depends on the timing; the hints below "Timing" and below the action name the others. If you
 change the timing while actions exist, SAFT asks first and removes them. The form fills in the **effect** itself. If
@@ -2933,9 +2939,55 @@ if you can see the table), **Person**, **Chain** (short id and level, as a filte
 **Version**, **Duration** and **Message**. Values from records never appear there. The list is visible to everyone
 who may edit the rule.
 
-By default SAFT records only rejections and errors. The switch **"Detailed log"** (next to name and order) adds every
-run and every condition that was not met – handy while setting up, but many entries during a large import. The system
-task **"Prune rule log"** deletes entries older than 30 days every day at 03:35 ([Scheduled tasks](#12-scheduled-tasks)).
+By default SAFT records only rejections and errors. The switch **"Detailed log"** (at the top of the section "Rule",
+next to "Active") adds every run and every condition that was not met – handy while setting up, but many entries during
+a large import. The system task **"Prune rule log"** deletes entries older than 30 days every day at 03:35 ([Scheduled
+tasks](#12-scheduled-tasks)). For a button, every click always appears in the list as "executed" or "skipped". Personal
+rules do not have the switch; for them only errors appear there, the messages themselves in the bell.
+
+### Button in the data row
+
+A rule with the event **button** (`"events": ["manual"]`) runs when someone triggers it in the data view, such as
+"Create confirmation" for selected enrolments. It has the timing "after saving" and the same actions (create record,
+change records, Message to …), but no fields under `fields`. The condition is the **Precondition** per record: if it
+does not apply, the record is skipped. `changed()` is false, `old(field)` is the saved value and `user()` the person who
+clicks.
+
+- **Where:** in the menu of a row and as a bulk action for the selected rows, in the data view and in detail tables,
+  not in the recycle bin. The label is the name of the rule.
+- **Confirmation:** A dialog names the summary of the rule and the number of records. Afterwards SAFT reports
+  "executed for n, skipped m".
+- **All or nothing:** A click is one transaction over all selected records. If an action fails for one record, nothing
+  is saved, and the message names the rule. At most as many records as for bulk actions (`APP_DATA_BULK_MAX`); records
+  the person cannot see under their row permissions are not included.
+- **Permission:** Approval creates the app permission **"Run rule: name"**, which you grant in the role form. The
+  button is shown to people with this permission or with *Processes: manage* if they may see the table.
+- **History and trial run:** Consequences appear in the history with "(by rule "name")". The [trial run](#trial-run)
+  knows the event "button" with a chosen record. A click cannot yet be undone as a whole; you undo individual records
+  in the history.
+
+### Personal rules
+
+A **personal rule** sends its owner a message in the bell when someone else creates or changes a record and the
+condition applies, such as "Tell me when an enrolment is confirmed". It is created with **"Personal rule …"** in the
+list of rules, with the app permission *Processes: own automations* and the permission to see the table.
+
+- **Form:** table, event "created" and/or "changed" (with fields), condition and as the only action **"Then: message to
+  me"** with title and text. Condition and placeholders know only fields of this record, no linked records and no
+  summaries. In the JSON this is a block `notify` to `{"owner": true}` without `effect`.
+- **Without approval:** Every valid version applies immediately after saving. At most 20 personal rules per person and
+  app.
+- **What is reported:** only records the owner may see under their row permissions, and only changes by other people
+  (also through import, runs and rules), not their own. If many records apply at once, 5 individual messages arrive and
+  then a summary message with a link to the table. The message links to the record. A personal rule changes nothing and
+  never prevents saving.
+- **Paused:** Without the permission, without access to the table or with a deactivated account the rule is paused; the
+  list names the reason. If the account is deleted, SAFT deletes its personal rules.
+- **List:** The owner sees their personal rules, the app's administration sees all of them with the badge "personal"
+  and the filter **"Personal rules"**. The administration can view and switch off other people's personal rules (the
+  owner is informed); only the owner can change them. Personal rules are not exported with the app.
+- **Reminder by date:** A rule only takes effect when saving. For "report one week before the due date" use a personal
+  [run](#17-runs-automation) with a schedule.
 
 ### Assistant for rules
 
@@ -2962,6 +3014,8 @@ e.g. "A project may only be set to a completed status when an end date is entere
 - **Data level 0:** The model sees tables, fields, formulas, the rule and check errors, no records and no counts. The
   conversation is a session per person and rule; when creating, it passes to the new rule with "Create".
 - **Model:** entry "Automation" under **Model per assistant** ([Setup](#setup)), shared with runs.
+- **Roles and personal rules:** The assistant knows the names of the app's roles and offers only these. If you want a
+  message only to yourself, it refers you to "Personal rule …"; there is no assistant on the pages of personal rules.
 
 
 ## Appendix A – Permissions at a glance
@@ -3000,9 +3054,10 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Documents: send | send created documents by email (app permission, in addition to *Documents: generate*; granted to nobody after installation) |
 | Documents: generate | create and download documents from templates (app permission, plus read permission on the table; storing in a file field also needs the edit permission, removing created documents the delete permission) |
 | Processes: manage | create, change, approve and delete an app's runs and rules, start runs and control all their instances (app permission, see [chapter 17](#17-runs-automation) and [chapter 18](#18-rules-automation)) |
-| Processes: own automations | create, start, schedule and undo personal runs in the app; they run with one's own permissions (app permission, see [chapter 17](#17-runs-automation)) |
+| Processes: own automations | create, start, schedule and undo personal runs in the app; they run with one's own permissions; personal rules with "Then: message to me" (app permission, see [chapter 17](#17-runs-automation) and [Personal rules](#personal-rules)) |
 | AI assistant: Automation | assistant on the pages of a run and of a rule (app permission, in addition to *Processes: manage* or *Processes: own automations*; see [Assistant for runs](#assistant-for-runs) and [Assistant for rules](#assistant-for-rules)) |
 | Start run: <name> | start this run and control one's own instances (app permission, created with the run) |
+| Run rule: <name> | trigger the button of this rule in the data view (app permission, created with the approval of a rule with the event button, see [Button in the data row](#button-in-the-data-row)) |
 | Menus: view / create / edit / delete | maintain the menu tree (groups, entries, order, permissions of entries) |
 | Apps: view | open the “Apps” page and the data model per app |
 | Apps: manage | create, edit, activate and deactivate apps, upload the manual, move tables, delete empty apps |

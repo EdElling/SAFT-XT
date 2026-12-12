@@ -10,6 +10,7 @@ use App\Ai\Agent\RuleFormProfile;
 use App\Ai\Proposals\RuleDraft;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataMenu;
+use App\DynamicData\DataPermissions;
 use App\DynamicData\Write\RecordWriter;
 use App\DynamicData\Write\WriteOptions;
 use App\Exceptions\BusinessRuleException;
@@ -19,11 +20,15 @@ use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessVersion;
+use App\Models\Role;
 use App\Models\RuleRun;
 use App\Models\User;
 use App\Processes\ProcessApproval;
+use App\Processes\ProcessPermissions;
+use App\Processes\Rules\PersonalRules;
 use App\Services\DynamicSchemaService;
 use App\Settings\AppSettings;
+use Facebook\WebDriver\WebDriverKeys;
 use Illuminate\Support\Facades\File;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
@@ -34,10 +39,13 @@ use Tests\DuskTestCase;
  * P2.2 (Nr. 79): Regel nachher legt einen Datensatz an, „(durch Regel …)“ im Verlauf, Probelauf im Editor.
  * P2.3 (Nr. 80): Formular „Wenn … und … dann“ mit Vorlage, letzte Ausführungen, Import-Schalter, Pflichtfeld durch Regel.
  * B-258 (Nr. 81): Assistent auf der Seite einer Regel, „Wenn … dann“ und JSON eingeklappt.
+ * P2.4 (Nr. 82): Knopf einer Regel als Sammelaktion, persönliche Regel „Nachricht an mich“, Verwaltung schaltet ab.
  */
 class RulesTest extends DuskTestCase
 {
     private const string ADMIN = 'admin@example.com';
+
+    private const string OWNER = 'eva@example.com';
 
     private const string MODAL = 'mountedActionSchema0.';
 
@@ -407,6 +415,107 @@ class RulesTest extends DuskTestCase
 
         // Übernehmen schreibt nur ins Formular; gespeichert wird erst mit „Speichern“.
         $this->assertSame(1, $definition->refresh()->versions()->count());
+    }
+
+    /** Person mit *Eigene Automatisierungen* und Sicht auf die Spesen (P2.4). */
+    private function owner(): User
+    {
+        $role = Role::query()->create(['name' => 'Buchhaltung', 'guard_name' => 'web', 'app_id' => $this->table()->app_id]);
+        $role->givePermissionTo([ProcessPermissions::OWN, DataPermissions::name('spesen', 'view')]);
+        $owner = $this->activeUser(self::OWNER)->assignRole($role);
+        $owner->update(['name' => 'Eva Eigen']);
+
+        return $owner;
+    }
+
+    /** @return list<string> */
+    private function titles(User $user): array
+    {
+        return $user->notifications()->get()->map(static fn ($notification): string => (string) ($notification->data['title'] ?? ''))->all();
+    }
+
+    /** REG-15: Knopf einer Regel als Sammelaktion; Voraussetzung je Datensatz, Nachfrage mit Anzahl, Ergebnis in Zahlen. */
+    public function test_the_button_of_a_rule_runs_for_the_selected_records(): void
+    {
+        $this->rule('pruefung_knopf', 'Prüfung erzeugen', 'betrag > 500', [
+            ['id' => 'anlegen', 'block' => 'command', 'command' => 'record.create', 'table' => 'pruefungen', 'unless_linked' => 'spese', 'values' => ['text' => "'Beleg prüfen'"]],
+        ], [['command' => 'record.create', 'table' => 'pruefungen'], ['command' => 'record.search', 'table' => 'pruefungen']], phase: 'after', events: ['manual']);
+        app(RecordWriter::class)->create($this->table(), ['zweck' => 'Flug', 'betrag' => 800], WriteOptions::ui());
+        app(RecordWriter::class)->create($this->table(), ['zweck' => 'Taxi', 'betrag' => 40], WriteOptions::ui());
+        $this->assertSame(0, DynamicRecord::forTable(app(CustomTableLookup::class)->byName('pruefungen'))->newQuery()->withoutRowAccess()->count(), 'Speichern löst den Knopf nicht aus.');
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/data/spesen')->waitForText('Taxi', 15);
+            $browser->clickAtXPath("(//input[contains(@class, 'fi-ta-page-checkbox')])[1]")->pause(500);
+            // Die Sammelaktion über der Tabelle, nicht der gleichnamige Knopf einer Zeile.
+            $browser->clickAtXPath("//button[contains(., 'Prüfung erzeugen')][not(ancestor::tr)][not(ancestor::*[contains(@class, 'fi-modal')])]")
+                ->waitForText('Für 2 Datensätze ausführen?', 15)
+                ->assertSee('Scheitert ein Datensatz, wird nichts geändert.')
+                ->assertSee('Spesen');
+            $this->clickVisibleButton($browser, 'Ausführen')
+                ->waitForText('Ausgeführt für 1, übersprungen 1', 15);
+        });
+
+        $this->assertSame(1, DynamicRecord::forTable(app(CustomTableLookup::class)->byName('pruefungen'))->newQuery()->withoutRowAccess()->count());
+        $this->assertSame(['executed', 'skipped'], RuleRun::query()->orderBy('id')->pluck('outcome')->all());
+    }
+
+    /** REG-16: Persönliche Regel über „Persönliche Regel …“ anlegen; sie gilt sofort und meldet Änderungen anderer. */
+    public function test_a_person_creates_a_personal_rule_that_notifies_her(): void
+    {
+        $owner = $this->owner();
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::OWNER)->visit('/admin/rules')->waitForText('Persönliche Regel …', 15)
+                ->assertDontSee('Erstellen')
+                ->clickLink('Persönliche Regel …')
+                ->waitForText('Persönliche Regel anlegen', 15)
+                ->assertSee('Dann: Nachricht an mich')
+                ->assertSee('Ihre eigenen Änderungen lösen keine Nachricht aus')
+                ->assertDontSee('Protokoll ausführlich')
+                ->assertMissing('[data-assistant-dock]');
+            // Name und Formular über Livewire setzen (Formeleditor); die App ist vorbelegt, das JSON folgt.
+            $browser->script("const page = Livewire.find(document.querySelector('.fi-page').getAttribute('wire:id')); page.set('data.name.de', 'Grosse Spesen'); page.set('data.rule.table', 'spesen');");
+            $browser->pause(800)->script("const page = Livewire.find(document.querySelector('.fi-page').getAttribute('wire:id')); page.set('data.rule.when', 'betrag > 500'); page.set('data.rule.steps.b0.title.de', 'Spese {{zweck}}');");
+            $browser->pause(800);
+            $this->clickVisibleButton($browser, 'Erstellen')
+                ->waitUsing(15, 300, static fn (): bool => ProcessDefinition::query()->whereNotNull('owner_id')->whereNotNull('current_version')->exists())
+                ->visit('/admin/rules')
+                ->waitForText('Grosse Spesen', 15)
+                ->assertSee('Persönlich · Eva Eigen');
+        });
+
+        // Gespeichert von jemand anderem (hier ohne angemeldete Person): die Eigentümerin erhält die Nachricht.
+        app(RecordWriter::class)->create($this->table(), ['zweck' => 'Flug', 'betrag' => 800], WriteOptions::ui());
+        app(RecordWriter::class)->create($this->table(), ['zweck' => 'Taxi', 'betrag' => 40], WriteOptions::ui());
+        $this->assertSame(['Spese Flug'], $this->titles($owner));
+    }
+
+    /** REG-17: Die Verwaltung sieht eine fremde persönliche Regel, ändert sie nicht, schaltet sie ab; die Eigentümerin erfährt es. */
+    public function test_the_administration_views_and_switches_off_a_personal_rule(): void
+    {
+        $owner = $this->owner();
+        app(PersonalRules::class)->create($owner, (int) $this->table()->app_id, ['de' => 'Grosse Spesen'], [
+            'format' => 'saft-process/1', 'kind' => 'rule',
+            'trigger' => ['on' => 'record', 'table' => 'spesen', 'events' => ['created'], 'when' => 'betrag > 500'],
+            'phase' => 'after', 'effect' => [],
+            'steps' => [['id' => 'mich', 'block' => 'command', 'command' => 'notify', 'to' => ['owner' => true], 'title' => ['de' => 'Spese {{zweck}}']]],
+        ]);
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/rules')->waitForText('Grosse Spesen', 15)
+                ->assertSee('Persönlich · Eva Eigen');
+            $this->rowAction($browser, 'Grosse Spesen', 'Ansehen')
+                ->waitForText('sende eine Nachricht an mich', 15);
+            $browser->driver->getKeyboard()->sendKeys(WebDriverKeys::ESCAPE);
+            $browser->pause(600);
+            $this->rowAction($browser, 'Grosse Spesen', 'Abschalten')->waitForText('wieder einschalten', 10)->pause(400);
+            $this->clickVisibleButton($browser, 'Bestätigen')->waitUsing(15, 300, static fn (): bool => ! ProcessDefinition::query()->whereNotNull('owner_id')->sole()->is_active);
+        });
+
+        $this->assertContains(__('rules.personal.deactivated', ['name' => 'Grosse Spesen']), $this->titles($owner));
+        app(RecordWriter::class)->create($this->table(), ['zweck' => 'Flug', 'betrag' => 800], WriteOptions::ui());
+        $this->assertNotContains('Spese Flug', $this->titles($owner), 'Abgeschaltet meldet sie nichts.');
     }
 
     /** Eingeklappten Abschnitt (Attribut $marker) aufklappen, wie ein Klick auf seine Überschrift. */

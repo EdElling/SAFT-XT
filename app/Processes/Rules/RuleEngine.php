@@ -37,6 +37,11 @@ use Illuminate\Auth\Access\AuthorizationException;
  * vor RecordSaved, beim Löschen nach den Summen und vor RecordDeleted, in derselben Transaktion. Je Regel die Befehle
  * (RuleActions) eine Ebene tiefer in der Kette (RuleChain: Höchsttiefe, dieselbe Regel je Datensatz einmal); ein Fehler
  * rollt die ganze Änderung zurück und nennt die Regel. Folgeänderungen erben die Kennung `run` des Auslösers.
+ *
+ * Knopf (B-142 P2.4, Nr. 82): button() führt eine Regel mit dem Ereignis `manual` für einen Datensatz aus, ohne
+ * Speichern; RuleButton hält die Transaktion. Persönliche Regel (Nr. 51, 82): Die Bedingung rechnet in der
+ * Transaktion mit der Eigentümerin als user(), gemeldet wird nach dem Commit (PersonalRuleNotifier); ein Fehler blockiert
+ * das Speichern nie, und Änderungen der Eigentümerin selbst melden nichts.
  */
 final class RuleEngine
 {
@@ -128,6 +133,12 @@ final class RuleEngine
 
             $definition = $rule['definition'];
 
+            if ($definition->isPersonal()) {
+                $this->personal($record, $table, $rule, $event, $moment);
+
+                continue;
+            }
+
             if ($chain->seen((int) $definition->id, $table->name, $key)) {
                 $this->trace(__('rules.trace.circle', ['rule' => $definition->displayName()]), 'warning');
 
@@ -139,13 +150,77 @@ final class RuleEngine
     }
 
     /**
+     * Knopf (B-142 P2.4): Befehle einer Regel mit `manual` für einen Datensatz, ohne Speichern, in der Transaktion des
+     * Aufrufers (RuleButton). Ausgeführt und übersprungen stehen immer im Protokoll.
+     *
+     * @param  array{definition: ProcessDefinition, version: ProcessVersion, document: array<string, mixed>, effect: DeclaredEffect, trial: bool}  $rule
+     * @return string RuleRun::EXECUTED oder RuleRun::SKIPPED (Voraussetzung trifft nicht zu)
+     *
+     * @throws BusinessRuleException rules.failed bzw. rules.chain_depth
+     */
+    public function button(DynamicRecord $record, CustomTable $table, array $rule, string $run): string
+    {
+        $chain = $this->chain();
+        $chain->begin($record);
+        $chain->seen((int) $rule['definition']->id, $table->name, (string) $record->getKey());
+
+        return $this->commands($record, $table, $rule, $this->scope($table, $record, RuleFormat::MANUAL), CarbonImmutable::now(), $run, always: true);
+    }
+
+    /**
+     * Persönliche Regel (Nr. 51): Bedingung mit der Eigentümerin als user(), Meldung nach dem Commit. Schreibt
+     * nichts, zählt nicht zur Kette; ein Fehler kommt ins Protokoll, das Speichern läuft weiter.
+     *
+     * @param  array{definition: ProcessDefinition, version: ProcessVersion, document: array<string, mixed>, effect: DeclaredEffect, trial: bool}  $rule
+     */
+    private function personal(DynamicRecord $record, CustomTable $table, array $rule, string $event, CarbonImmutable $moment): void
+    {
+        $definition = $rule['definition'];
+        $owner = $definition->owner;
+        $user = auth()->user();
+
+        // Eigene Änderungen melden nichts (Nutzerentscheid 11.12.2026); ohne Eigentümerin ruht sie.
+        if (! $owner instanceof User || ($user instanceof User && $user->id === $owner->id) || $record->getKey() === null) {
+            return;
+        }
+
+        $started = hrtime(true);
+        $scope = new RuleScope($table, $record, $event, $owner);
+        $when = trim((string) ($rule['document']['trigger']['when'] ?? ''));
+
+        $block = (array) (((array) ($rule['document']['steps'] ?? []))[0] ?? []);
+        $render = fn (mixed $text): array|string => is_array($text)
+            ? array_map(fn (mixed $one): string => $this->expressions->interpolate((string) $one, $scope, $moment), $text)
+            : $this->expressions->interpolate((string) $text, $scope, $moment);
+
+        try {
+            if ($when !== '' && ! $this->expressions->condition($when, $scope, $moment)) {
+                return;
+            }
+
+            // Platzhalter jetzt, solange changed() und old() gelten; gemeldet wird erst nach dem Commit.
+            $title = $render($block['title'] ?? '');
+            $text = isset($block['text']) ? $render($block['text']) : null;
+        } catch (BusinessRuleException) {
+            // auch FormulaException: protokollieren, das Speichern der anderen Person nie aufhalten
+            $this->protocol($record, $table, $definition, $rule['version'], $scope, RuleRun::ERROR, 'rules.failed', $started);
+
+            return;
+        }
+
+        app(PersonalRuleNotifier::class)->queue($definition, $table, (string) $record->getKey(), $title, $text);
+    }
+
+    /**
      * Befehle einer Regel nachher, eine Ebene tiefer in der Kette.
      *
      * @param  array{definition: ProcessDefinition, version: ProcessVersion, document: array<string, mixed>, effect: DeclaredEffect, trial: bool}  $rule
+     * @param  bool  $always  ausgeführt und übersprungen immer protokollieren (Knopf)
+     * @return string RuleRun::EXECUTED oder RuleRun::SKIPPED
      *
      * @throws BusinessRuleException
      */
-    private function commands(DynamicRecord $record, CustomTable $table, array $rule, RuleScope $scope, CarbonImmutable $moment, ?string $run): void
+    private function commands(DynamicRecord $record, CustomTable $table, array $rule, RuleScope $scope, CarbonImmutable $moment, ?string $run, bool $always = false): string
     {
         ['definition' => $definition, 'version' => $version, 'document' => $document] = $rule;
         $started = hrtime(true);
@@ -155,9 +230,9 @@ final class RuleEngine
         try {
             if ($when !== '' && ! $this->expressions->condition($when, $scope, $moment)) {
                 $this->trace(__('rules.trace.condition_false', ['rule' => $definition->displayName()]));
-                $this->verbose($record, $table, $definition, $version, $scope, RuleRun::SKIPPED, $started);
+                $this->verbose($record, $table, $definition, $version, $scope, RuleRun::SKIPPED, $started, $always);
 
-                return;
+                return RuleRun::SKIPPED;
             }
 
             $this->trace(__('rules.trace.runs', ['rule' => $definition->displayName()]));
@@ -175,7 +250,9 @@ final class RuleEngine
                 }
             });
 
-            $this->verbose($record, $table, $definition, $version, $scope, RuleRun::EXECUTED, $started);
+            $this->verbose($record, $table, $definition, $version, $scope, RuleRun::EXECUTED, $started, $always);
+
+            return RuleRun::EXECUTED;
         } catch (BusinessRuleException $e) {
             // auch FormulaException. Ablehnung oder Fehler einer Folgeregel trägt schon deren Namen; nur einmal protokollieren.
             if (str_starts_with($e->errorCode, 'rules.')) {
@@ -226,6 +303,11 @@ final class RuleEngine
 
         if ($event === RuleFormat::UPDATED && $fields !== [] && ! $record->isDirty($fields)) {
             return false;
+        }
+
+        // Persönlich (Nr. 51): ohne Freigabe; ob sie ruht, prüft PersonalRuleNotifier nach dem Commit.
+        if ($rule['definition']->isPersonal()) {
+            return true;
         }
 
         if (($problem = $this->registry()->problem($rule['version'])) !== null) {
@@ -296,10 +378,13 @@ final class RuleEngine
         }
     }
 
-    /** „Protokoll ausführlich“ (B-142 P2.3): auch ausgeführt und Bedingung falsch, nur wenn die Regel es verlangt. */
-    private function verbose(DynamicRecord $record, CustomTable $table, ProcessDefinition $definition, ProcessVersion $version, RuleScope $scope, string $outcome, int $started): void
+    /**
+     * „Protokoll ausführlich“ (B-142 P2.3): auch ausgeführt und Bedingung falsch, nur wenn die Regel es verlangt bzw.
+     * beim Knopf ($always, P2.4) immer.
+     */
+    private function verbose(DynamicRecord $record, CustomTable $table, ProcessDefinition $definition, ProcessVersion $version, RuleScope $scope, string $outcome, int $started, bool $always = false): void
     {
-        if ($definition->log_verbose) {
+        if ($always || $definition->log_verbose) {
             $this->protocol($record, $table, $definition, $version, $scope, $outcome, null, $started);
         }
     }

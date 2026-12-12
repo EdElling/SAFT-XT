@@ -38,6 +38,17 @@ class User extends BaseUser implements FilamentUser, HasAppAuthentication, HasAp
     /** Name der initialen Standardrolle (konfigurierbar in AuthSettings::$default_role). */
     public const string ROLE_DEFAULT = 'benutzer';
 
+    /**
+     * Persönliche Regeln gehen mit dem Konto (B-142 P2.4, Nr. 82): `owner_id` würde sonst leer, und die
+     * Regel sähe aus wie eine Regel für alle.
+     */
+    protected static function booted(): void
+    {
+        static::deleting(static function (self $user): void {
+            ProcessDefinition::query()->rules()->where('owner_id', $user->id)->get()->each->delete();
+        });
+    }
+
     /** Spiegelt die DB-Defaults, damit das Audit-Log keine Phantom-Änderungen erzeugt. */
     protected $attributes = [
         'is_active' => true,

@@ -37,7 +37,10 @@ trait SyncsRuleDocument
         $document = RuleDocumentForm::document($this->data['rule'], $base);
         $appId = $this->ruleAppId();
 
-        if ($appId !== null) {
+        if ($this->rulePersonal()) {
+            // Persönlich (P2.4): keine Wirkung, sie läuft als ihre Eigentümerin.
+            $document['effect'] = [];
+        } elseif ($appId !== null) {
             // Die Wirkung leitet der Prüfer ab; mit Fehlern im Rest bleibt sie, was sich schon ableiten lässt.
             $document['effect'] = app(ProcessValidator::class)->validate($document, $appId)->derivedEffect()->toArray();
         }
@@ -95,6 +98,18 @@ trait SyncsRuleDocument
     public function ruleEvents(): array
     {
         return array_values(array_filter((array) ($this->data['rule']['events'] ?? []), 'is_string'));
+    }
+
+    /** Persönliche Regel (B-142 P2.4): beim Anlegen über ?personal=1, sonst nach der Regel. */
+    public function rulePersonal(): bool
+    {
+        $record = $this->record ?? null;
+
+        if ($record instanceof ProcessDefinition) {
+            return $record->isPersonal();
+        }
+
+        return property_exists($this, 'personal') && $this->personal === true;
     }
 
     public function ruleAppId(): ?int

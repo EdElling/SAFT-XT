@@ -34,6 +34,8 @@
    - [4.15 Saving runs and requesting them for everyone](#415-saving-runs-and-requesting-them-for-everyone)
    - [4.16 Building and changing runs with the assistant](#416-building-and-changing-runs-with-the-assistant)
    - [4.17 Rules when saving](#417-rules-when-saving)
+   - [4.18 Buttons of rules](#418-buttons-of-rules)
+   - [4.19 Personal rules](#419-personal-rules)
 - [Appendix A – Field types](#appendix-a--field-types)
 - [Appendix B – Glossary](#appendix-b--glossary)
 
@@ -1098,6 +1100,38 @@ A rule can also change or create other records **after saving** and send notific
 cancelled invoice. This happens together with your save: if it fails, your change is not saved either. The **history**
 of the changed record then shows your name with the addition **"(by rule "Name")"**. If you undo a bulk change, SAFT
 takes the changes by rules along; a notification already sent remains.
+
+### 4.18 Buttons of rules
+
+Some rules do not run when saving but on a click: in the menu of a row or, after you have selected rows, above the
+table there is then a button with the name of the rule, such as **"Create confirmation"**. You see it if your role has
+the permission "Run rule: …".
+
+1. Click the button. A dialog says in words what the rule does, and for how many records.
+2. Confirm. SAFT then reports for how many records the rule was executed and how many were skipped because their
+   precondition did not apply (such as "only confirmed enrolments").
+
+A click applies completely or not at all: if the rule fails for one record, nothing is saved for any of them, and the
+message names the rule. What the rule changed appears in the history with "(by rule "Name")".
+
+### 4.19 Personal rules
+
+With a **personal rule** you get notified when someone else creates or changes a record, such as "Tell me when an
+enrolment is confirmed". For this you need the permission *Processes: own automations* in the app; you then see the
+menu **Automation › Rules**.
+
+1. Click **"Personal rule …"**.
+2. Under **When**, choose the table and the event (created, changed); with "changed", optionally the fields whose
+   change counts.
+3. Under **And**, enter the condition, e.g. `status = 'confirmed'`, or leave it empty.
+4. Under **Then: message to me** are the title and text of the message; `{{name}}` inserts the value of a field.
+5. Save. The rule applies immediately; no approval is needed.
+
+The message appears in the bell with a link to the record. **Not reported** are your own changes and records you may
+not see. If many records change at once, such as during an import, you receive five individual messages and then a
+summary message. A personal rule never changes data. With the switch **Active** you switch it off; the administration
+of the app can switch it off as well. For reminders by date ("one week before the appointment") a personal run with a
+schedule is suitable, not a rule, because a rule only takes effect when saving.
 
 ---
 

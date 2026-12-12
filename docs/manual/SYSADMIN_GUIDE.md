@@ -129,6 +129,10 @@ Notes:
 - **Assistant for rules (from 0.18):** no migration. It uses the permission `processes.assistant`, now called **AI
   assistant: Automation** (runs and rules), and the purpose “Automation” (previously “Runs”) for model and usage; each
   question is a job “Assistant answers”. There are no new `.env` variables.
+- **Button of a rule and personal rules (from 0.18):** no migration and no new `.env` variables. A click on the button
+  of a rule runs in the request, in one transaction, and is limited by `APP_DATA_BULK_MAX`. Personal rules notify the
+  bell after the commit, without a job and without cron; at most 20 per person and app (`config/commands.php`,
+  `personal_rules_max`, without an `.env` variable).
 - **Documents (PDF):** SAFT generates PDFs with the library tc-lib-pdf (pure PHP, no external programs). For logos
   as PNG or GIF, PHP needs the extension `gd`. Letterheads, logos and house fonts are stored under
   `storage/app/private/documents` and are included in the ZIP of `db:backup`. SAFT stores converted fonts and reduced logos under `storage/framework/cache/pdf-fonts` and `pdf-logos`; they

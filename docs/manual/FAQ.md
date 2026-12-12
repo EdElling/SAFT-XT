@@ -679,6 +679,25 @@ approval. On request the assistant explains a rule without changing it. If part 
 condition, it builds only one rule and describes the second, which you create with "Create" (see [Administrator
 guide, chapter 18](ADMIN_GUIDE.md#assistant-for-rules)).
 
+### My personal rule reports nothing. Why?
+
+A personal rule only reports changes by **other** people; what you save yourself it does not report. Nor does it
+report records you may not see. If the list of rules says "paused", you lack the permission *Processes: own
+automations* or access to the table. And it only takes effect when saving: a condition such as
+`soll_termin <= add_days(today(), 7)` does not report by itself when the date draws near. For that use a personal run
+with a schedule (see [User guide, 4.19](USER_GUIDE.md#419-personal-rules)).
+
+### Where is the switch "Detailed log"?
+
+On the page of a rule, for everyone at the top of the section **"Rule"**, next to the switch "Active". Personal rules do
+not have it; for them only errors appear under "Recent runs", the messages themselves in the bell.
+
+### A rule's button reports an error, and nothing is saved.
+
+A click applies to all selected records completely or not at all. If the rule fails for one record (for instance
+because a value is already taken), SAFT undoes everything. The message names the rule; deselect the record or contact
+the administration of the app (see [Administrator guide, chapter 18](ADMIN_GUIDE.md#button-in-the-data-row)).
+
 ## Backup and restore
 
 ### When saving, SAFT says the app is being backed up.

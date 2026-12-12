@@ -2917,12 +2917,17 @@ elle n’a ni instance ni droit de lancement.
 Il existe des règles **avant l’enregistrement** : elles refusent l’enregistrement ou la suppression avec un message
 (`reject`) ou renseignent des champs de l’enregistrement lui-même (`set`). Les règles **après l’enregistrement** créent
 des enregistrements dans d’autres tables, modifient l’enregistrement principal ou des enregistrements enfants et
-notifient ([Règles après l’enregistrement](#règles-après-lenregistrement)). Les règles se créent et se modifient dans le
+envoient des messages ([Règles après l’enregistrement](#règles-après-lenregistrement)). Une règle avec l’événement
+**bouton** ne s’exécute pas lors de l’enregistrement, mais sur un clic pour les enregistrements sélectionnés ([Bouton
+dans la ligne de données](#bouton-dans-la-ligne-de-données)). Une **règle personnelle** est créée par chaque personne
+disposant de *Processus: automatisations personnelles* elle-même ; elle n’envoie un message qu’à cette personne
+([Règles personnelles](#règles-personnelles)). Les règles se créent et se modifient dans le
 [formulaire « Si … et … alors »](#formulaire--si--et--alors-), directement dans le JSON ou avec
 l’[assistant](#assistant-pour-les-règles). Le formulaire et le JSON sont repliés sur la page d’une règle ; un clic sur le
 titre les ouvre.
 
-**Menu :** **Automatisation › Règles**, visible pour toute personne disposant de *Processus: gérer* dans une app. La
+**Menu :** **Automatisation › Règles**, visible pour toute personne disposant de *Processus: gérer* ou de *Processus:
+automatisations personnelles* dans une app. La
 liste montre par app le nom et la clé, la table, l’ordre, l’état actif et les versions. Les règles ne figurent pas
 dans la liste des traitements.
 
@@ -2976,8 +2981,9 @@ Au-dessus du JSON se trouve le formulaire **« Si … et … alors »**. Il comp
 modification dans le formulaire réécrit le JSON, et une modification du JSON remplit à nouveau le formulaire. C’est
 toujours le JSON qui est enregistré.
 
-- **Si :** **Table**, **Moment** (avant ou après l’enregistrement), **Événement** (créé, modifié, supprimé) et, avec
-  « modifié », **Seulement si ces champs changent**.
+- **Si :** **Table**, **Moment** (avant ou après l’enregistrement), **Événement** (créé, modifié, supprimé ou bouton)
+  et, avec « modifié », **Seulement si ces champs changent**. « bouton (manuel) » exclut les autres événements et règle
+  le moment sur « après l’enregistrement » ; la condition s’appelle alors **Condition préalable**.
 - **Et :** la **condition** dans l’éditeur de formules, avec les champs de la table, `lien.champ`, les tables enfants
   et les fonctions des règles (`changed`, `old`, `isblank`, `user`, `has_role`). Le bouton **« Modèle : le champ passe
   à une valeur »** demande un champ de sélection ou oui/non et une valeur de sa liste et en tire
@@ -2986,9 +2992,10 @@ toujours le JSON qui est enregistré.
 - **Alors :** les **actions**, chaque type avec son propre formulaire. Avant l’enregistrement : *Remplir des champs de
   cet enregistrement* et *Empêcher l’enregistrement* (message par langue). Après l’enregistrement : *Créer un
   enregistrement* (table, « Seulement si aucun n’est encore lié »), *Modifier l’enregistrement lié* (lien), *Modifier
-  les enregistrements enfants* (table enfant, lien, « Seulement les enfants où ») et *Notifier* (personne qui a
-  enregistré, rôle ou personne d’un champ ; titre et texte). Pour créer et modifier, chaque champ de la table cible
-  reçoit une formule.
+  les enregistrements enfants* (table enfant, lien, « Seulement les enfants où ») et *Message à …* (personne qui a
+  enregistré, rôle ou personne d’un champ ; titre et texte). Un message uniquement à soi-même est une [règle
+  personnelle](#règles-personnelles) ; l’indication sous « Personne qui a enregistré » le signale. Pour créer et
+  modifier, chaque champ de la table cible reçoit une formule.
 
 Les actions disponibles dépendent du moment ; les indications sous « Moment » et sous l’action nomment les autres. Si
 vous changez de moment alors que des actions existent, SAFT demande confirmation et les supprime. Le formulaire
@@ -3178,10 +3185,63 @@ vers la vue des données si vous voyez la table), **Personne**, **Chaîne** (ide
 comme filtre : toutes les exécutions du même enregistrement), **Version**, **Durée** et **Message**. Les valeurs des
 enregistrements n’y figurent jamais. La liste est visible pour toute personne qui peut modifier la règle.
 
-Par défaut, SAFT ne consigne que les refus et les erreurs. Le réglage **« Journal détaillé »** (près du nom et de
-l’ordre) ajoute chaque exécution et chaque condition non remplie – pratique pendant la mise en place, mais nombreuses
-entrées lors d’un gros import. La tâche système **« Réduire le journal des règles »** supprime chaque jour à 03:35 les
-entrées de plus de 30 jours ([Tâches planifiées](#12-tâches-planifiées)).
+Par défaut, SAFT ne consigne que les refus et les erreurs. Le réglage **« Journal détaillé »** (en haut de la section «
+Règle », près de « Actif ») ajoute chaque exécution et chaque condition non remplie – pratique pendant la mise en place,
+mais nombreuses entrées lors d’un gros import. La tâche système **« Réduire le journal des règles »** supprime chaque
+jour à 03:35 les entrées de plus de 30 jours ([Tâches planifiées](#12-tâches-planifiées)). Pour un bouton, chaque clic
+figure toujours dans la liste comme « exécutée » ou « ignorée ». Les règles personnelles n’ont pas ce réglage ; pour
+elles, seules les erreurs y figurent, les messages eux-mêmes dans la cloche.
+
+### Bouton dans la ligne de données
+
+Une règle avec l’événement **bouton** (`"events": ["manual"]`) s’exécute quand quelqu’un la déclenche dans la vue des
+données, p. ex. « Créer une confirmation » pour des inscriptions sélectionnées. Elle a le moment « après
+l’enregistrement » et les mêmes actions (créer un enregistrement, modifier des enregistrements, Message à …), mais pas
+de champs sous `fields`. La condition est la **Condition préalable** par enregistrement : si elle ne s’applique pas,
+l’enregistrement est ignoré. `changed()` y est faux, `old(champ)` la valeur enregistrée et `user()` la personne qui
+clique.
+
+- **Où :** dans le menu d’une ligne et comme action groupée pour les lignes sélectionnées, dans la vue des données et
+  dans les tables de détail, pas dans la corbeille. Le libellé est le nom de la règle.
+- **Confirmation :** Un dialogue indique le résumé de la règle et le nombre d’enregistrements. Ensuite SAFT annonce
+  « exécutée pour n, ignorée pour m ».
+- **Tout ou rien :** Un clic est une transaction sur tous les enregistrements sélectionnés. Si une action échoue pour
+  un enregistrement, rien n’est enregistré, et le message nomme la règle. Au plus autant d’enregistrements que pour les
+  actions groupées (`APP_DATA_BULK_MAX`) ; les enregistrements que la personne ne voit pas selon ses droits sur les
+  lignes ne sont pas traités.
+- **Droit :** L’approbation crée le droit d’app **« Exécuter la règle : nom »**, que vous attribuez dans le formulaire
+  des rôles. Le bouton est visible pour les personnes disposant de ce droit ou de *Processus: gérer*, si elles peuvent
+  voir la table.
+- **Historique et essai :** Les suites figurent dans l’historique avec « (par la règle « Nom ») ». L’[essai](#essai)
+  connaît l’événement « bouton » avec un enregistrement choisi. Un clic ne peut pas encore être annulé dans son
+  ensemble ; vous annulez les enregistrements un par un dans l’historique.
+
+### Règles personnelles
+
+Une **règle personnelle** envoie à sa propriétaire un message dans la cloche quand quelqu’un d’autre crée ou modifie un
+enregistrement et que la condition s’applique, p. ex. « Préviens-moi quand une inscription est confirmée ». Elle se
+crée avec **« Règle personnelle … »** dans la liste des règles, avec le droit d’app *Processus: automatisations
+personnelles* et le droit de voir la table.
+
+- **Forme :** table, événement « créé » et/ou « modifié » (avec des champs), condition et comme seule action **« Alors :
+  message à moi »** avec titre et texte. La condition et les espaces réservés ne connaissent que les champs de cet
+  enregistrement, ni enregistrements liés ni résumés. Dans le JSON, c’est un bloc `notify` à `{"owner": true}` sans
+  `effect`.
+- **Sans approbation :** Chaque version valide s’applique dès l’enregistrement. Au plus 20 règles personnelles par
+  personne et par app.
+- **Ce qui est signalé :** seulement les enregistrements que la propriétaire peut voir selon ses droits sur les lignes,
+  et seulement les modifications d’autres personnes (aussi par import, traitements et règles), pas les siennes. Si de
+  nombreux enregistrements s’appliquent en même temps, 5 messages individuels arrivent, puis un message récapitulatif
+  avec un lien vers la table. Le message renvoie à l’enregistrement. Une règle personnelle ne modifie rien et
+  n’empêche jamais l’enregistrement.
+- **En pause :** Sans le droit, sans accès à la table ou avec un compte inactif, la règle est en pause ; la liste en
+  indique la raison. Si le compte est supprimé, SAFT supprime ses règles personnelles.
+- **Liste :** La propriétaire voit ses règles personnelles, l’administration de l’app les voit toutes avec le badge
+  « personnelle » et le filtre **« Règles personnelles »**. L’administration peut consulter et désactiver les règles
+  personnelles d’autrui (la propriétaire en est informée) ; seule la propriétaire peut les modifier. Les règles
+  personnelles ne sont pas exportées avec l’app.
+- **Rappel selon une date :** Une règle n’agit qu’à l’enregistrement. Pour « signaler une semaine avant la date
+  prévue », utilisez un [traitement](#17-traitements-automatisation) personnel avec planification.
 
 ### Assistant pour les règles
 
@@ -3212,6 +3272,9 @@ terminé que si une date de fin est saisie », ou ce qui doit y changer.
   la nouvelle règle avec « Créer ».
 - **Modèle :** entrée « Automatisation » sous **Modèle par assistant** ([Configuration](#configuration)), commune avec
   les traitements.
+- **Rôles et règles personnelles :** L’assistant connaît les noms des rôles de l’app et ne propose que ceux-ci. Si vous
+  souhaitez un message uniquement à vous-même, il renvoie à « Règle personnelle … » ; les pages des règles personnelles
+  n’ont pas d’assistant.
 
 
 ## Annexe A – Aperçu des droits
@@ -3251,9 +3314,10 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Documents: envoyer | envoyer par e-mail les documents créés (droit d’app, en plus de *Documents : générer* ; attribué à personne après l’installation) |
 | Documents: générer | créer et télécharger des documents à partir de modèles (droit d’app, plus le droit de lecture sur la table ; le dépôt dans un champ de fichiers requiert en plus le droit de modification, le retrait de documents créés le droit de suppression) |
 | Processus: gérer | créer, modifier, approuver et supprimer les traitements et les règles d’une app, lancer les traitements et piloter toutes leurs instances (droit d’app, voir [chapitre 17](#17-traitements-automatisation) et [chapitre 18](#18-règles-automatisation)) |
-| Processus: automatisations personnelles | créer, lancer, planifier et révoquer des traitements personnels dans l’app ; ils s’exécutent avec ses propres droits (droit d’app, voir [chapitre 17](#17-traitements-automatisation)) |
+| Processus: automatisations personnelles | créer, lancer, planifier et révoquer des traitements personnels dans l’app ; ils s’exécutent avec ses propres droits ; règles personnelles avec « Alors : message à moi » (droit d’app, voir [chapitre 17](#17-traitements-automatisation) et [Règles personnelles](#règles-personnelles)) |
 | Assistant IA : Automatisation | assistant sur les pages d’un traitement et d’une règle (droit d’app, en plus de *Processus: gérer* ou *Processus: automatisations personnelles* ; voir [Assistant pour les traitements](#assistant-pour-les-traitements) et [Assistant pour les règles](#assistant-pour-les-règles)) |
 | Lancer le traitement : <nom> | lancer ce traitement et piloter ses propres instances (droit d’app, créé avec le traitement) |
+| Exécuter la règle : <nom> | déclencher le bouton de cette règle dans la vue des données (droit d’app, créé avec l’approbation d’une règle avec l’événement bouton, voir [Bouton dans la ligne de données](#bouton-dans-la-ligne-de-données)) |
 | Menus: afficher / créer / modifier / supprimer | gérer l’arborescence des menus (groupes, entrées, ordre, droits des entrées) |
 | Apps: afficher | ouvrir la page « Apps » et le modèle de données par app |
 | Apps: gérer | créer, modifier, activer et désactiver des apps, téléverser le manuel, déplacer des tables, supprimer les apps vides |

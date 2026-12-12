@@ -130,6 +130,10 @@ Hinweise:
 - **Assistent für Regeln (ab 0.18):** keine Migration. Er nutzt das Recht `processes.assistant`, das jetzt
   **KI-Assistent: Automatisierung** heisst (Läufe und Regeln), und den Zweck „Automatisierung“ (bisher „Läufe“) für
   Modell und Verbrauch; jede Frage ist eine Arbeit „Assistent antwortet“. Neue `.env`-Variablen gibt es nicht.
+- **Knopf einer Regel und persönliche Regeln (ab 0.18):** keine Migration und keine neuen `.env`-Variablen. Ein Klick
+  auf den Knopf einer Regel läuft im Request, in einer Transaktion, und ist durch `APP_DATA_BULK_MAX` begrenzt.
+  Persönliche Regeln melden nach dem Commit in die Glocke, ohne Arbeit und ohne Cron; höchstens 20 je Person und App
+  (`config/commands.php`, `personal_rules_max`, ohne `.env`-Variable).
 - **Dokumente (PDF):** SAFT erzeugt PDFs mit der Bibliothek tc-lib-pdf (reines PHP, ohne externe Programme). Für
   Logos als PNG oder GIF braucht PHP die Erweiterung `gd`. Briefpapier, Logos und Hausschriften liegen unter
   `storage/app/private/documents` und sind im ZIP von `db:backup` enthalten. Umgewandelte Schriften und verkleinerte Logos legt SAFT unter `storage/framework/cache/pdf-fonts` bzw.

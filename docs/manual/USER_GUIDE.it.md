@@ -34,6 +34,8 @@
    - [4.15 Salvare elaborazioni e richiederle per tutti](#415-salvare-elaborazioni-e-richiederle-per-tutti)
    - [4.16 Costruire e modificare elaborazioni con l’assistente](#416-costruire-e-modificare-elaborazioni-con-lassistente)
    - [4.17 Regole al salvataggio](#417-regole-al-salvataggio)
+   - [4.18 Pulsanti delle regole](#418-pulsanti-delle-regole)
+   - [4.19 Regole personali](#419-regole-personali)
 - [Allegato A – Tipi di campo](#allegato-a--tipi-di-campo)
 - [Allegato B – Glossario](#allegato-b--glossario)
 
@@ -1170,6 +1172,39 @@ posizioni di una fattura annullata. Ciò avviene insieme al vostro salvataggio: 
 viene salvata. La **cronologia** del record modificato mostra allora il vostro nome con l’aggiunta **«(dalla regola
 «Nome»)»**. Se annullate una modifica collettiva, SAFT include anche le modifiche fatte da regole; una notifica già
 inviata resta.
+
+### 4.18 Pulsanti delle regole
+
+Alcune regole non vengono eseguite al salvataggio, ma con un clic: nel menu di una riga o, dopo aver selezionato delle
+righe, sopra la tabella c’è allora un pulsante con il nome della regola, p. es. **«Crea conferma»**. Lo vedete se il
+vostro ruolo ha il diritto «Esegui regola: …».
+
+1. Cliccate sul pulsante. Una finestra dice a parole che cosa fa la regola e per quanti record.
+2. Confermate. SAFT comunica poi per quanti record la regola è stata eseguita e quanti sono stati saltati perché la
+   loro condizione preliminare non era soddisfatta (p. es. «solo iscrizioni confermate»).
+
+Un clic vale per intero o per niente: se la regola fallisce per un record, non viene salvato nulla per nessuno, e il
+messaggio nomina la regola. Ciò che la regola ha modificato compare nella cronologia con «(dalla regola «Nome»)».
+
+### 4.19 Regole personali
+
+Con una **regola personale** vi fate avvisare quando qualcun altro crea o modifica un record, p. es. «Avvisami quando
+un’iscrizione viene confermata». Vi serve a questo scopo nell’app il diritto *Processi: automazioni personali*; vedete
+allora il menu **Automazione › Regole**.
+
+1. Cliccate su **«Regola personale …»**.
+2. In **Se** scegliete la tabella e l’evento (creato, modificato); con «modificato», se volete, i campi la cui modifica
+   conta.
+3. In **E** inserite la condizione, p. es. `stato = 'confermato'`, oppure lasciatela vuota.
+4. In **Allora: messaggio a me** ci sono titolo e testo del messaggio; `{{nome}}` inserisce il valore di un campo.
+5. Salvate. La regola vale subito, non serve un’approvazione.
+
+Il messaggio compare nella campanella con un link al record. **Non vengono segnalati** le vostre modifiche e i record
+che non potete vedere. Se cambiano molti record in una volta, p. es. durante un’importazione, ricevete cinque messaggi
+singoli e poi un messaggio riassuntivo. Una regola personale non modifica mai dati. Con l’interruttore **Attivo** la
+disattivate; anche l’amministrazione dell’app può disattivarla. Per promemoria in base a una data («una settimana prima
+dell’appuntamento») è adatta un’elaborazione personale con pianificazione, non una regola, perché una regola agisce
+solo al salvataggio.
 
 ---
 

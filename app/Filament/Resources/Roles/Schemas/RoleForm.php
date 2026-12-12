@@ -406,10 +406,11 @@ class RoleForm
         // Recht je Lauf (B-142 P1a.2): „Lauf starten: Mahnlauf“.
         if (str_starts_with($permission, ProcessDefinition::RUN_PERMISSION_PREFIX)) {
             $key = Str::after($permission, ProcessDefinition::RUN_PERMISSION_PREFIX);
-            $names = once(static fn (): array => ProcessDefinition::query()->get(['key', 'name'])
-                ->mapWithKeys(static fn (ProcessDefinition $definition): array => [$definition->key => $definition->displayName()])->all());
+            $names = once(static fn (): array => ProcessDefinition::query()->get(['key', 'name', 'kind'])
+                ->mapWithKeys(static fn (ProcessDefinition $definition): array => [$definition->key => [$definition->displayName(), $definition->isRule()]])->all());
 
-            return __('processes.ui.permissions.run', ['name' => $names[$key] ?? $key]);
+            // Knopf einer Regel (B-142 P2.4): „Regel ausführen: Lieferung erzeugen“.
+            return __(($names[$key][1] ?? false) ? 'rules.ui.permission' : 'processes.ui.permissions.run', ['name' => $names[$key][0] ?? $key]);
         }
 
         if (in_array($permission, self::AI_PERMISSIONS, true)) {

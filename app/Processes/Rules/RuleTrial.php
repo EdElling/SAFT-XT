@@ -108,6 +108,17 @@ final class RuleTrial
     {
         $writer = app(RecordWriter::class);
 
+        // Knopf (B-142 P2.4): die Fassung im Editor für diesen Datensatz, ohne Speichern.
+        if ($event === RuleFormat::MANUAL) {
+            $rule = collect(app(RuleRegistry::class)->forTable((int) $table->id, RuleFormat::AFTER))->first(static fn (array $rule): bool => $rule['trial']);
+
+            if ($rule !== null) {
+                app(RuleEngine::class)->button($record, $table, $rule, 'rule:trial');
+            }
+
+            return;
+        }
+
         if ($event === RuleFormat::CREATED) {
             $values = [];
 

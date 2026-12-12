@@ -34,6 +34,8 @@
    - [4.15 Enregistrer des traitements et les demander pour tous](#415-enregistrer-des-traitements-et-les-demander-pour-tous)
    - [4.16 Construire et modifier des traitements avec l’assistant](#416-construire-et-modifier-des-traitements-avec-lassistant)
    - [4.17 Règles lors de l’enregistrement](#417-règles-lors-de-lenregistrement)
+   - [4.18 Boutons des règles](#418-boutons-des-règles)
+   - [4.19 Règles personnelles](#419-règles-personnelles)
 - [Annexe A – Types de champs](#annexe-a--types-de-champs)
 - [Annexe B – Glossaire](#annexe-b--glossaire)
 
@@ -1233,6 +1235,39 @@ notifications, p. ex. les positions d’une facture annulée. Cela se fait avec 
 modification n’est pas enregistrée non plus. L’**historique** de l’enregistrement modifié indique alors votre nom avec
 la mention **« (par la règle « Nom ») »**. Si vous annulez une modification groupée, SAFT reprend aussi les
 modifications faites par des règles ; une notification déjà envoyée reste.
+
+### 4.18 Boutons des règles
+
+Certaines règles ne s’exécutent pas lors de l’enregistrement, mais sur un clic : dans le menu d’une ligne ou, après
+avoir sélectionné des lignes, au-dessus du tableau figure alors un bouton portant le nom de la règle, p. ex. **« Créer
+une confirmation »**. Vous le voyez si votre rôle dispose du droit « Exécuter la règle : … ».
+
+1. Cliquez sur le bouton. Un dialogue indique en mots ce que fait la règle, et pour combien d’enregistrements.
+2. Confirmez. SAFT indique ensuite pour combien d’enregistrements la règle a été exécutée et combien ont été ignorés
+   parce que leur condition préalable n’était pas remplie (p. ex. « seulement les inscriptions confirmées »).
+
+Un clic vaut entièrement ou pas du tout : si la règle échoue pour un enregistrement, rien n’est enregistré pour aucun,
+et le message nomme la règle. Ce que la règle a modifié figure dans l’historique avec « (par la règle « Nom ») ».
+
+### 4.19 Règles personnelles
+
+Avec une **règle personnelle**, vous êtes averti quand quelqu’un d’autre crée ou modifie un enregistrement, p. ex.
+« Préviens-moi quand une inscription est confirmée ». Il vous faut pour cela dans l’app le droit *Processus:
+automatisations personnelles* ; vous voyez alors le menu **Automatisation › Règles**.
+
+1. Cliquez sur **« Règle personnelle … »**.
+2. Sous **Si**, choisissez la table et l’événement (créé, modifié) ; avec « modifié », si vous le souhaitez, les champs
+   dont la modification compte.
+3. Sous **Et**, saisissez la condition, p. ex. `statut = 'confirmé'`, ou laissez-la vide.
+4. Sous **Alors : message à moi** figurent le titre et le texte du message ; `{{nom}}` insère la valeur d’un champ.
+5. Enregistrez. La règle s’applique immédiatement, aucune approbation n’est nécessaire.
+
+Le message apparaît dans la cloche avec un lien vers l’enregistrement. **Ne sont pas signalés** vos propres
+modifications et les enregistrements que vous ne pouvez pas voir. Si de nombreux enregistrements changent en même
+temps, p. ex. lors d’un import, vous recevez cinq messages individuels, puis un message récapitulatif. Une règle
+personnelle ne modifie jamais de données. Avec l’interrupteur **Actif**, vous la désactivez ; l’administration de l’app
+peut également la désactiver. Pour des rappels selon une date (« une semaine avant le rendez-vous »), un traitement
+personnel planifié convient, pas une règle, car une règle n’agit qu’à l’enregistrement.
 
 ---
 

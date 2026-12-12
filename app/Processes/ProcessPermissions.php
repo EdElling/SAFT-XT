@@ -135,11 +135,14 @@ final class ProcessPermissions
             ->unique()->values()->all();
     }
 
-    /** Persönliche Läufe und Regeln haben kein Recht je Definition: Starten darf nur die Eigentümerin bzw. niemand. */
+    /**
+     * Persönliche Läufe und Regeln haben kein Recht je Definition: Starten darf nur die Eigentümerin bzw. niemand.
+     * Ausgenommen ist der Knopf (Regel mit `manual`, B-142 P2.4): „Regel ausführen: Name“.
+     */
     public static function sync(ProcessDefinition $definition): void
     {
-        // Regeln (P2.1) startet niemand von Hand: kein Recht je Definition.
-        if ($definition->isPersonal() || $definition->isRule()) {
+        // Regeln (P2.1) startet niemand von Hand: kein Recht je Definition, ausser für den Knopf (P2.4).
+        if ($definition->isPersonal() || ($definition->isRule() && ! $definition->isButton())) {
             self::remove($definition);
 
             return;
@@ -154,6 +157,26 @@ final class ProcessPermissions
 
         Permission::findOrCreate($name, 'web');
         app(PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+
+    /**
+     * Knopf einer Regel ausführen (B-142 P2.4): wer die Prozesse der App verwaltet oder das Recht je Regel hat; dazu
+     * prüft RuleButton das Recht *sehen* auf die Tabelle.
+     */
+    public static function canPress(User $user, ProcessDefinition $definition): bool
+    {
+        return $definition->isButton() && $user->is_active
+            && (self::canManage($user, $definition->app_id) || AppPermissions::can($user, $definition->runPermission(), $definition->app_id));
+    }
+
+    /**
+     * Sieht die Person die Liste „Regeln“: verwalten in einer App oder *Eigene Automatisierungen* (persönliche
+     * Benachrichtigungen, P2.4) bzw. eigene persönliche Regeln.
+     */
+    public static function seesRules(User $user): bool
+    {
+        return AppPermissions::anywhere($user, self::MANAGE) || AppPermissions::anywhere($user, self::OWN)
+            || ProcessDefinition::query()->rules()->where('owner_id', $user->id)->exists();
     }
 
     public static function remove(ProcessDefinition $definition): void

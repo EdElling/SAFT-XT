@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Navigation;
 
-use App\Apps\AppPermissions;
 use App\Apps\CurrentApp;
 use App\Auth\RoleSimulation;
 use App\DynamicData\DataMenu;
@@ -156,8 +155,8 @@ final class MenuNavigationBuilder
             return null;
         }
 
-        // Regeln (B-142 P2.1): nur, wer Läufe und Regeln einer App verwaltet.
-        if ($menu->route === RuleResource::INDEX_ROUTE && ! AppPermissions::anywhere($user, ProcessPermissions::MANAGE)) {
+        // Regeln (B-142 P2.1): wer Läufe und Regeln einer App verwaltet; seit P2.4 auch mit *Eigene Automatisierungen*.
+        if ($menu->route === RuleResource::INDEX_ROUTE && ! ProcessPermissions::seesRules($user)) {
             return null;
         }
 

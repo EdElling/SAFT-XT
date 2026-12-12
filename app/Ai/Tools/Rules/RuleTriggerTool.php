@@ -22,7 +22,8 @@ final class RuleTriggerTool extends RuleDraftTool
 
     public function description(): string
     {
-        return 'Set when the rule acts: the table, the events (created, updated, deleted), optionally the fields whose '
+        return 'Set when the rule acts: the table, the events (created, updated, deleted; or "manual" alone for a button '
+            .'that runs the commands of phase "after" without saving), optionally the fields whose '
             .'change triggers it (only with updated), the condition "when" (formula language with changed(), old(), '
             .'isblank(), user(), has_role(); empty for always) and the phase: "before" (blocks reject and set, before '
             .'saving) or "after" (blocks command, in the same transaction after saving). Optionally the name and a '

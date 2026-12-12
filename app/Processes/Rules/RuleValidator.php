@@ -33,6 +33,10 @@ use Carbon\CarbonImmutable;
  * - deklarierte Wirkung: `record.update` auf der Grundtabelle bei `set`, je Befehl nachher Befehl und Tabelle (Kinder
  *   zusätzlich `record.search`), `record.search` auf jeder Tabelle, die eine Formel liest (Haupt-Datensätze,
  *   Kind-Tabellen); nur Tabellen der eigenen App
+ * - Knopf (`manual`, B-142 P2.4, Nr. 82): allein, ohne `fields`, nur nachher; kein Regelgraph (der Knopf löst sich
+ *   nicht über Schreibvorgänge aus)
+ * - persönliche Regel ($personal, Nr. 51, 82): angelegt bzw. geändert, nachher, genau ein `notify` an
+ *   `{"owner": true}`, ohne Wirkung; Bedingung und Platzhalter lesen nur Felder des Datensatzes selbst
  */
 final class RuleValidator
 {
@@ -44,6 +48,9 @@ final class RuleValidator
     /** Wie ein Pflichtfeld wirkt, das `set` setzt (B-142 P2.3): Warnung `form`, `condition` oder keine (null). */
     private ?string $requiredSet = null;
 
+    /** persönliche Regel (P2.4). */
+    private bool $personal = false;
+
     public function __construct(
         private readonly CustomTableLookup $lookup,
         private readonly RuleExpressions $expressions,
@@ -52,11 +59,15 @@ final class RuleValidator
         private readonly RuleGraph $graph,
     ) {}
 
-    /** @param  array<string, mixed>  $document */
-    public function validate(array $document, int $appId): ProcessValidation
+    /**
+     * @param  array<string, mixed>  $document
+     * @param  bool  $personal  persönliche Regel (B-142 P2.4, Nr. 51)
+     */
+    public function validate(array $document, int $appId, bool $personal = false): ProcessValidation
     {
         $this->result = new ProcessValidation;
         $this->ids = [];
+        $this->personal = $personal;
         $moment = CarbonImmutable::now();
 
         foreach (array_diff(array_keys($document), RuleFormat::ROOT_KEYS) as $unknown) {
@@ -82,6 +93,15 @@ final class RuleValidator
         }
 
         $events = $trigger === null ? [] : array_values(array_filter((array) ($trigger['events'] ?? []), 'is_string'));
+        $manual = in_array(RuleFormat::MANUAL, $events, true);
+
+        if ($manual && $phase !== RuleFormat::AFTER) {
+            $this->error('phase', 'manual_phase', []);
+        }
+
+        if ($personal && $phase !== RuleFormat::AFTER) {
+            $this->error('phase', 'personal_phase', []);
+        }
 
         $this->requiredSet = match (true) {
             ! in_array(RuleFormat::CREATED, $events, true) => 'form',
@@ -90,7 +110,7 @@ final class RuleValidator
         };
 
         if ($table !== null) {
-            $scope = RuleScope::placeholders($table, in_array(RuleFormat::UPDATED, $events, true) ? RuleFormat::UPDATED : ($events[0] ?? RuleFormat::UPDATED));
+            $scope = RuleScope::placeholders($table, $manual ? RuleFormat::MANUAL : (in_array(RuleFormat::UPDATED, $events, true) ? RuleFormat::UPDATED : ($events[0] ?? RuleFormat::UPDATED)));
             $when = trim(is_string($trigger['when'] ?? null) ? $trigger['when'] : '');
 
             if (isset($trigger['when']) && ! is_string($trigger['when'])) {
@@ -107,9 +127,18 @@ final class RuleValidator
             $this->steps($document['steps'] ?? null, $table, $scope, $moment, $appId, in_array(RuleFormat::DELETED, $events, true), $phase);
         }
 
+        if ($personal) {
+            // Persönlich (Nr. 51): keine deklarierte Wirkung, sie läuft als ihre Eigentümerin und ändert nichts.
+            if (($document['effect'] ?? []) !== []) {
+                $this->error('effect', 'personal_effect', []);
+            }
+
+            return $this->result;
+        }
+
         $this->effect($document['effect'] ?? []);
 
-        if ($table !== null && $phase === RuleFormat::AFTER && $this->result->ok()) {
+        if ($table !== null && $phase === RuleFormat::AFTER && ! $manual && $this->result->ok()) {
             $cycle = $this->graph->cycle($document, $appId, Translations::pick((array) ($document['name'] ?? [])) ?: (string) ($document['key'] ?? '?'));
 
             if ($cycle !== []) {
@@ -137,9 +166,13 @@ final class RuleValidator
 
         $events = $trigger['events'] ?? null;
 
-        if (! is_array($events) || ! array_is_list($events) || $events === [] || array_diff($events, RuleFormat::EVENTS) !== [] || count(array_unique($events)) !== count($events)) {
-            $this->error('trigger.events', 'events', ['events' => implode(', ', RuleFormat::EVENTS)]);
+        $allowed = $this->personal ? RuleFormat::PERSONAL_EVENTS : RuleFormat::EVENTS;
+
+        if (! is_array($events) || ! array_is_list($events) || $events === [] || array_diff($events, $allowed) !== [] || count(array_unique($events)) !== count($events)) {
+            $this->error('trigger.events', $this->personal ? 'personal_events' : 'events', ['events' => implode(', ', $allowed)]);
             $events = [];
+        } elseif (in_array(RuleFormat::MANUAL, $events, true) && count($events) > 1) {
+            $this->error('trigger.events', 'manual_alone', []);
         }
 
         $name = $trigger['table'] ?? null;
@@ -195,6 +228,14 @@ final class RuleValidator
         }
 
         $writable = collect($this->checker->fields($table))->keyBy('name');
+
+        // Persönlich (Nr. 51): genau eine Aktion, „mich benachrichtigen“.
+        if ($this->personal && (count($steps) !== 1 || ! is_array($steps[0]) || ($steps[0]['block'] ?? null) !== RuleFormat::COMMAND
+            || ($steps[0]['command'] ?? null) !== RuleFormat::NOTIFY)) {
+            $this->error('steps', 'personal_steps', []);
+
+            return;
+        }
 
         foreach ($steps as $i => $block) {
             $at = "steps[{$i}]";
@@ -439,8 +480,12 @@ final class RuleValidator
         $this->result->derive(RuleFormat::NOTIFY, null);
         $to = $block['to'] ?? null;
 
-        if (! is_array($to) || $to === [] || array_diff(array_keys($to), ['starter', 'role', 'user']) !== []) {
-            $this->error($at.'.to', 'notify_to', [], 'processes');
+        if ($this->personal) {
+            if ($to !== [RuleFormat::OWNER => true]) {
+                $this->error($at.'.to', 'personal_to', []);
+            }
+        } elseif (! is_array($to) || $to === [] || array_diff(array_keys($to), ['starter', 'role', 'user']) !== []) {
+            $this->error($at.'.to', isset($to[RuleFormat::OWNER]) ? 'owner_personal' : 'notify_to', [], isset($to[RuleFormat::OWNER]) ? 'rules' : 'processes');
         } else {
             if (isset($to['role']) && ! Role::query()->where('name', $to['role'])->where(static fn ($q) => $q->where('app_id', $appId)->orWhereNull('app_id'))->exists()) {
                 $this->error($at.'.to.role', 'unknown_role', ['role' => is_scalar($to['role']) ? (string) $to['role'] : '?'], 'processes');
@@ -570,6 +615,13 @@ final class RuleValidator
         try {
             $tables = $this->expressions->readTables($formula, $scope, $moment);
         } catch (FormulaException) {
+            return;
+        }
+
+        // Persönlich (Nr. 51): nur Felder des Datensatzes selbst; was andere Tabellen liest, läse ohne Zeilenrecht.
+        if ($this->personal && $tables !== []) {
+            $this->error($path, 'personal_reads', []);
+
             return;
         }
 

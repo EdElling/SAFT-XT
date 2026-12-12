@@ -34,6 +34,8 @@
    - [4.15 Läufe speichern und für alle beantragen](#415-läufe-speichern-und-für-alle-beantragen)
    - [4.16 Läufe mit dem Assistenten bauen und ändern](#416-läufe-mit-dem-assistenten-bauen-und-ändern)
    - [4.17 Regeln beim Speichern](#417-regeln-beim-speichern)
+   - [4.18 Knöpfe von Regeln](#418-knöpfe-von-regeln)
+   - [4.19 Persönliche Regeln](#419-persönliche-regeln)
 - [Anhang A – Feldtypen](#anhang-a--feldtypen)
 - [Anhang B – Glossar](#anhang-b--glossar)
 
@@ -1168,6 +1170,39 @@ Positionen einer stornierten Rechnung. Das geschieht zusammen mit Ihrem Speicher
 nicht gespeichert. Im **Verlauf** des geänderten Datensatzes steht dann Ihr Name mit dem Zusatz **„(durch Regel
 „Name“)“**. Machen Sie eine Sammeländerung rückgängig, nimmt SAFT die Änderungen durch Regeln mit; eine verschickte
 Mitteilung bleibt.
+
+### 4.18 Knöpfe von Regeln
+
+Manche Regeln laufen nicht beim Speichern, sondern auf Klick: Im Menü einer Zeile oder, nachdem Sie Zeilen ausgewählt
+haben, über der Tabelle steht dann ein Knopf mit dem Namen der Regel, etwa **„Bestätigung erzeugen“**. Sie sehen ihn,
+wenn Ihre Rolle das Recht „Regel ausführen: …“ hat.
+
+1. Klicken Sie auf den Knopf. Ein Dialog sagt in Worten, was die Regel tut, und für wie viele Datensätze.
+2. Bestätigen Sie. SAFT meldet danach, für wie viele Datensätze die Regel ausgeführt wurde und wie viele übersprungen
+   wurden, weil ihre Voraussetzung nicht zutraf (etwa „nur bestätigte Anmeldungen“).
+
+Ein Klick gilt ganz oder gar nicht: Scheitert die Regel bei einem Datensatz, wird für keinen etwas gespeichert, und die
+Meldung nennt die Regel. Was die Regel geändert hat, steht im Verlauf mit „(durch Regel „Name“)“.
+
+### 4.19 Persönliche Regeln
+
+Mit einer **persönlichen Regel** lassen Sie sich benachrichtigen, wenn jemand anders einen Datensatz anlegt oder ändert,
+etwa „Melde mir, wenn eine Anmeldung bestätigt wird“. Sie brauchen dafür in der App das Recht *Prozesse: eigene
+Automatisierungen*; dann sehen Sie das Menü **Automatisierung › Regeln**.
+
+1. Klicken Sie auf **„Persönliche Regel …“**.
+2. Wählen Sie unter **Wenn** die Tabelle und das Ereignis (angelegt, geändert); bei „geändert“ auf Wunsch die Felder,
+   deren Änderung zählt.
+3. Geben Sie unter **Und** die Bedingung ein, z. B. `status = 'bestätigt'`, oder lassen Sie sie leer.
+4. Unter **Dann: Nachricht an mich** stehen Titel und Text der Nachricht; `{{name}}` setzt den Wert eines Felds ein.
+5. Speichern Sie. Die Regel gilt sofort, eine Freigabe braucht es nicht.
+
+Die Nachricht erscheint in der Glocke mit einem Link auf den Datensatz. **Nicht gemeldet** werden Ihre eigenen
+Änderungen und Datensätze, die Sie nicht sehen dürfen. Ändern sich viele Datensätze auf einmal, etwa bei einem Import,
+erhalten Sie fünf einzelne Nachrichten und dann eine Sammelnachricht. Eine persönliche Regel ändert nie Daten. Mit
+dem Schalter **Aktiv** schalten Sie sie ab; die Verwaltung der App kann sie ebenfalls abschalten. Für Erinnerungen
+nach Datum („eine Woche vor dem Termin“) eignet sich ein persönlicher Lauf mit Zeitplan, nicht eine Regel, weil eine
+Regel nur beim Speichern wirkt.
 
 ---
 

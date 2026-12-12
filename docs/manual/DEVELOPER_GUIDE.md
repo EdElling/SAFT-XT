@@ -1721,6 +1721,27 @@ two building blocks:
 - **Tests:** `tests/Feature/Processes/RuleFormAssistantTest.php`, cases in `RuleValidatorTest`, in the browser REG-14 in
   `tests/Browser/RulesTest.php`.
 
+**Button of a rule and personal rule (B-142 P2.4, no. 82).**
+
+- **Format:** `RuleFormat::MANUAL` (alone, phase after, without `fields`), `RECORD_EVENTS`, `PERSONAL_EVENTS`, `OWNER`
+  in `notify.to`. `RuleValidator::validate($document, $appId, personal: true)` checks the personal form (codes
+  `rules.personal_*`, `rules.owner_personal`, `rules.manual_alone`, `rules.manual_phase`); `ProcessValidator` passes
+  `personal` on.
+- **Button:** `App\Processes\Rules\RuleButton` (`available()`, `press()`; transaction via `RecordWriter::batch()` with
+  `WriteOptions::ui()->withRun('rule:'.uuid)`, read site `scope: person`), `RuleEngine::button()`,
+  `RuleRegistry::buttons()`. Interface `App\DynamicData\Ui\RuleButtonActions` (`record()`, `bulk()`) in
+  `DynamicDataPage` and `DynamicDetailTable`. Permission per rule via `ProcessPermissions::sync()` and `canPress()`,
+  `ProcessDefinition::isButton()`. Trial run: `RuleTrial` with event `manual`.
+- **Personal rule:** `App\Processes\Rules\PersonalRules` (`canCreate()`, `create()`, `save()`, `dormant()`; limit
+  `commands.personal_rules_max`), `RuleEngine::personal()` (condition with the owner as `user()`, errors only into the
+  log), `PersonalRuleNotifier` (scoped; `queue()` via `WriteContext::afterCommit()`, `deliver()` as the owner, read site
+  `scope: person`, `MAX_SINGLE` = 5, `Bell::send`). `User` deletes its personal rules when deleted. Pages: `CreateRule`
+  with `?personal=1`, `RuleWhenThenForm::personalSection()`, `ProcessPermissions::seesRules()` for menu and list;
+  `AssistsRule::assistantAvailable()` is false for personal rules.
+- **Plugin API:** unchanged. No migration.
+- **Tests:** `tests/Feature/Processes/RuleManualTest.php`, `PersonalRuleTest.php`, in the browser REG-15 to REG-17 in
+  `tests/Browser/RulesTest.php`.
+
 **Design app (B-051 P6b.1a, no. 70).** The data model step of design mode on a page of its own:
 
 - **Business concept:** `App\Apps\Concept\AppConcepts` (`store()` as a new version, `current()`, `versions()`,

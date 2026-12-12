@@ -704,6 +704,25 @@ haben. Beschreiben Sie die Regel in eigenen Worten; **„Übernehmen“** setzt 
 ohne sie zu ändern. Braucht ein Teil Ihres Wunsches eine andere Bedingung, baut er nur eine Regel und beschreibt die
 zweite, die Sie mit „Erstellen“ anlegen (siehe [Administratorhandbuch, Kapitel 18](ADMIN_GUIDE.de.md#assistent-für-regeln)).
 
+### Meine persönliche Regel meldet nichts. Warum?
+
+Eine persönliche Regel meldet nur Änderungen **anderer** Personen; was Sie selbst speichern, meldet sie nicht. Sie
+meldet auch keine Datensätze, die Sie nicht sehen dürfen. Steht in der Liste der Regeln „ruht“, fehlt Ihnen das Recht
+*Prozesse: eigene Automatisierungen* oder die Sicht auf die Tabelle. Und sie wirkt nur beim Speichern: Eine Bedingung
+wie `soll_termin <= add_days(today(), 7)` meldet nicht von selbst, wenn der Termin näher rückt. Dafür nehmen Sie einen
+persönlichen Lauf mit Zeitplan (siehe [Anwenderhandbuch, 4.19](USER_GUIDE.de.md#419-persönliche-regeln)).
+
+### Wo ist der Schalter „Protokoll ausführlich“?
+
+Auf der Seite einer Regel für alle oben im Abschnitt **„Regel“**, beim Schalter „Aktiv“. Persönliche Regeln haben ihn
+nicht; bei ihnen stehen unter „Letzte Ausführungen“ nur Fehler, die Nachrichten selbst in der Glocke.
+
+### Ein Knopf einer Regel meldet einen Fehler, und nichts ist gespeichert.
+
+Ein Klick gilt für alle ausgewählten Datensätze ganz oder gar nicht. Scheitert die Regel bei einem Datensatz (etwa weil
+ein Wert schon vergeben ist), nimmt SAFT alles zurück. Die Meldung nennt die Regel; wählen Sie den Datensatz ab oder
+wenden Sie sich an die Verwaltung der App (siehe [Administratorhandbuch, Kapitel 18](ADMIN_GUIDE.de.md#knopf-in-der-datenzeile)).
+
 ## Sicherung und Wiederherstellung
 
 ### Beim Speichern meldet SAFT, die App werde gerade gesichert.

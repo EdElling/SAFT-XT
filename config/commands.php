@@ -46,4 +46,8 @@ return [
     // Höchsttiefe einer Kette von Regeln (B-142 P2.2, RULES.md §7.2): Eine Regel nachher schreibt einen Datensatz, der
     // wieder Regeln auslöst. Darüber bricht SAFT ab und rollt die ganze Änderung zurück. Bewusst ohne .env-Variable.
     'rule_chain_max_depth' => 5,
+
+    // Höchstens so viele persönliche Benachrichtigungen je Person und App (B-142 P2.4, Nr. 82): Jede rechnet bei jedem
+    // Speichern ihrer Tabelle mit. Bewusst ohne .env-Variable.
+    'personal_rules_max' => 20,
 ];

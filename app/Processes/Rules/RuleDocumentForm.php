@@ -18,6 +18,9 @@ use App\Support\AppLocale;
  * `record` (mit `table`, der Tabelle der Verknüpfung), `children`, `via`, `where`, `starter`, `role`, `user`, `title`, `text`. Texte stehen je Sprache; ein Text
  * ohne Sprache gilt als Text der Vorgabesprache. Die Reihenfolge der Ereignisse folgt RuleFormat::EVENTS.
  *
+ * Seit P2.4: Das Ereignis `manual` (Knopf) steht allein, ohne `fields`; eine persönliche Regel hat einen
+ * Schritt `notify` mit `owner` (an mich).
+ *
  * @phpstan-type Value array{field: string, formula: string}
  * @phpstan-type Step array<string, mixed>
  * @phpstan-type State array{table: string, phase: string, events: list<string>, fields: list<string>, when: string, steps: array<string, Step>}
@@ -94,6 +97,8 @@ final class RuleDocumentForm
     {
         $phase = ($state['phase'] ?? null) === RuleFormat::AFTER ? RuleFormat::AFTER : RuleFormat::BEFORE;
         $events = array_values(array_intersect(RuleFormat::EVENTS, (array) ($state['events'] ?? [])));
+        // Der Knopf steht allein (P2.4).
+        $events = in_array(RuleFormat::MANUAL, $events, true) ? [RuleFormat::MANUAL] : $events;
         $fields = in_array(RuleFormat::UPDATED, $events, true) ? array_values(array_filter((array) ($state['fields'] ?? []), 'is_string')) : [];
         $when = trim((string) ($state['when'] ?? ''));
 
@@ -195,8 +200,8 @@ final class RuleDocumentForm
         if ($command === RuleFormat::NOTIFY) {
             $to = $block['to'] ?? [];
 
-            if (! self::only($block, RuleFormat::NOTIFY_KEYS) || ! is_array($to) || array_diff(array_keys($to), ['starter', 'role', 'user']) !== []
-                || ! is_bool($to['starter'] ?? false) || ! self::texts($to, ['role', 'user'])
+            if (! self::only($block, RuleFormat::NOTIFY_KEYS) || ! is_array($to) || array_diff(array_keys($to), RuleFormat::NOTIFY_TO) !== []
+                || ! is_bool($to['starter'] ?? false) || ! is_bool($to[RuleFormat::OWNER] ?? false) || ! self::texts($to, ['role', 'user'])
                 || ! self::translatable($block['title'] ?? '') || ! self::translatable($block['text'] ?? '')) {
                 return null;
             }
@@ -204,6 +209,7 @@ final class RuleDocumentForm
             return [
                 'type' => self::NOTIFY,
                 'starter' => (bool) ($to['starter'] ?? false),
+                'owner' => (bool) ($to[RuleFormat::OWNER] ?? false),
                 'role' => $to['role'] ?? null,
                 'user' => $to['user'] ?? null,
                 'title' => self::localized($block['title'] ?? ''),
@@ -246,6 +252,7 @@ final class RuleDocumentForm
                 'block' => RuleFormat::COMMAND, 'command' => RuleFormat::NOTIFY,
                 'to' => array_filter([
                     'starter' => ($step['starter'] ?? false) ? true : null,
+                    RuleFormat::OWNER => ($step['owner'] ?? false) ? true : null,
                     'role' => filled($step['role'] ?? null) ? (string) $step['role'] : null,
                     'user' => filled($step['user'] ?? null) ? (string) $step['user'] : null,
                 ], static fn (mixed $v): bool => $v !== null),

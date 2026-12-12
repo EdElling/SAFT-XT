@@ -2825,12 +2825,16 @@ nessuno avvia una regola; non ha istanza né diritto di avvio.
 
 Esistono regole **prima del salvataggio**: rifiutano il salvataggio o l’eliminazione con un messaggio (`reject`) o
 impostano campi del record stesso (`set`). Le regole **dopo il salvataggio** creano record in altre tabelle, modificano
-il record principale o record figli e notificano ([Regole dopo il salvataggio](#regole-dopo-il-salvataggio)). Le regole si creano e si
+il record principale o record figli e inviano messaggi ([Regole dopo il salvataggio](#regole-dopo-il-salvataggio)). Una
+regola con l’evento **pulsante** non viene eseguita al salvataggio, ma con un clic per i record selezionati ([Pulsante
+nella riga dei dati](#pulsante-nella-riga-dei-dati)). Una **regola personale** la crea da sé ogni persona con *Processi:
+automazioni personali*; invia un messaggio solo a lei ([Regole personali](#regole-personali)). Le regole si creano e si
 modificano nel [modulo «Se … e … allora»](#modulo-se--e--allora), direttamente nel JSON o con
 l’[assistente](#assistente-per-le-regole). Modulo e JSON sono chiusi sulla pagina di una regola; un clic sul titolo li
 apre.
 
-**Menu:** **Automazione › Regole**, visibile a chi ha *Processi: gestire* in un’app. L’elenco mostra per app nome e
+**Menu:** **Automazione › Regole**, visibile a chi ha *Processi: gestire* o *Processi: automazioni
+personali* in un’app. L’elenco mostra per app nome e
 chiave, tabella, ordine, stato attivo e le versioni. Le regole non compaiono nell’elenco delle elaborazioni.
 
 ### Creare una regola
@@ -2880,8 +2884,9 @@ Sotto l’editor compaiono, come per le elaborazioni, il **risultato della verif
 Sopra il JSON c’è il modulo **«Se … e … allora»**. Compone la stessa regola come una frase; ogni modifica nel modulo
 riscrive il JSON, e una modifica nel JSON compila di nuovo il modulo. Viene sempre salvato il JSON.
 
-- **Se:** **Tabella**, **Momento** (prima o dopo il salvataggio), **Evento** (creato, modificato, eliminato) e, con
-  «modificato», **Solo se cambiano questi campi**.
+- **Se:** **Tabella**, **Momento** (prima o dopo il salvataggio), **Evento** (creato, modificato, eliminato o pulsante)
+  e, con «modificato», **Solo se cambiano questi campi**. «pulsante (a mano)» esclude gli altri eventi e imposta il
+  momento su «dopo il salvataggio»; la condizione si chiama allora **Condizione preliminare**.
 - **E:** la **condizione** nell’editor delle formule, con i campi della tabella, `collegamento.campo`, le tabelle figlie
   e le funzioni delle regole (`changed`, `old`, `isblank`, `user`, `has_role`). Il pulsante **«Modello: il campo passa
   a un valore»** chiede un campo di selezione o sì/no e un valore dalla sua lista e ne ricava
@@ -2890,8 +2895,9 @@ riscrive il JSON, e una modifica nel JSON compila di nuovo il modulo. Viene semp
 - **Allora:** le **azioni**, ogni tipo con il proprio modulo. Prima del salvataggio: *Impostare campi di questo record*
   e *Impedire il salvataggio* (messaggio per lingua). Dopo il salvataggio: *Creare un record* (tabella, «Solo se non ne
   è ancora collegato nessuno»), *Modificare il record collegato* (collegamento), *Modificare i record figli* (tabella
-  figlia, collegamento, «Solo figli dove») e *Notificare* (persona che ha salvato, ruolo o persona da un campo; titolo
-  e testo). Per creare e modificare, ogni campo della tabella di destinazione riceve una formula.
+  figlia, collegamento, «Solo figli dove») e *Messaggio a …* (persona che ha salvato, ruolo o persona da un campo;
+  titolo e testo). Un messaggio solo a sé stessi è una [regola personale](#regole-personali); lo segnala l’indicazione
+  su «Persona che ha salvato». Per creare e modificare, ogni campo della tabella di destinazione riceve una formula.
 
 Le azioni disponibili dipendono dal momento; le indicazioni sotto «Momento» e sotto l’azione nominano le altre. Se si
 cambia il momento quando ci sono già azioni, SAFT chiede conferma e le rimuove. Il modulo inserisce da sé
@@ -3073,10 +3079,59 @@ vista dati se si vede la tabella), **Persona**, **Catena** (identificativo breve
 le esecuzioni dello stesso salvataggio), **Versione**, **Durata** e **Messaggio**. I valori dei record non vi compaiono
 mai. L’elenco è visibile a chi può modificare la regola.
 
-Di norma SAFT registra solo rifiuti ed errori. L’opzione **«Registro dettagliato»** (accanto a nome e ordine) aggiunge
+Di norma SAFT registra solo rifiuti ed errori. L’opzione **«Registro dettagliato»** (in alto nella sezione «Regola»,
+accanto ad «Attivo») aggiunge
 ogni esecuzione e ogni condizione non soddisfatta – utile durante la configurazione, ma molte voci in una grande
 importazione. L’attività di sistema **«Ridurre il registro delle regole»** elimina ogni giorno alle 03:35 le voci più
-vecchie di 30 giorni ([Attività pianificate](#12-attività-pianificate)).
+vecchie di 30 giorni ([Attività pianificate](#12-attività-pianificate)). Per un pulsante, ogni clic compare sempre
+nell’elenco come «eseguita» o «saltata». Le regole personali non hanno l’opzione; per loro compaiono solo gli errori, i
+messaggi stessi nella campanella.
+
+### Pulsante nella riga dei dati
+
+Una regola con l’evento **pulsante** (`"events": ["manual"]`) viene eseguita quando qualcuno la attiva nella vista
+dati, p. es. «Crea conferma» per le iscrizioni selezionate. Ha il momento «dopo il salvataggio» e le stesse azioni
+(creare un record, modificare record, Messaggio a …), ma nessun campo sotto `fields`. La condizione è la **Condizione
+preliminare** per record: se non è soddisfatta, il record viene saltato. `changed()` è falso, `old(campo)` è il valore
+salvato e `user()` la persona che clicca.
+
+- **Dove:** nel menu di una riga e come azione multipla per le righe selezionate, nella vista dati e nelle tabelle di
+  dettaglio, non nel cestino. L’etichetta è il nome della regola.
+- **Conferma:** Una finestra mostra il riepilogo della regola e il numero di record. Poi SAFT comunica «eseguita per n,
+  saltata per m».
+- **Tutto o niente:** Un clic è una transazione su tutti i record selezionati. Se un’azione fallisce per un record, non
+  viene salvato nulla e il messaggio nomina la regola. Al massimo tanti record quanti per le azioni multiple
+  (`APP_DATA_BULK_MAX`); i record che la persona non vede secondo i suoi diritti sulle righe non vengono inclusi.
+- **Diritto:** Con l’approvazione nasce il diritto dell’app **«Esegui regola: nome»**, che si assegna nel modulo dei
+  ruoli. Il pulsante lo vedono le persone con questo diritto o con *Processi: gestire*, se possono vedere la tabella.
+- **Cronologia e prova:** Le conseguenze compaiono nella cronologia con «(dalla regola «Nome»)». La [prova](#prova)
+  conosce l’evento «pulsante» con un record scelto. Un clic non si può ancora annullare nel suo insieme; i singoli
+  record si annullano nella cronologia.
+
+### Regole personali
+
+Una **regola personale** invia alla sua proprietaria un messaggio nella campanella quando qualcun altro crea o modifica
+un record e la condizione è soddisfatta, p. es. «Avvisami quando un’iscrizione viene confermata». Si crea con
+**«Regola personale …»** nell’elenco delle regole, con il diritto dell’app *Processi: automazioni personali* e il
+diritto di vedere la tabella.
+
+- **Forma:** tabella, evento «creato» e/o «modificato» (con campi), condizione e come unica azione **«Allora: messaggio
+  a me»** con titolo e testo. Condizione e segnaposto conoscono solo i campi di questo record, né record collegati né
+  riepiloghi. Nel JSON è un blocco `notify` a `{"owner": true}` senza `effect`.
+- **Senza approvazione:** Ogni versione valida vale subito dopo il salvataggio. Al massimo 20 regole personali per
+  persona e app.
+- **Cosa viene segnalato:** solo i record che la proprietaria può vedere secondo i suoi diritti sulle righe, e solo le
+  modifiche di altre persone (anche tramite importazione, elaborazioni e regole), non le proprie. Se molti record sono
+  interessati in una volta, arrivano 5 messaggi singoli e poi un messaggio riassuntivo con un link alla tabella. Il
+  messaggio rimanda al record. Una regola personale non modifica nulla e non impedisce mai il salvataggio.
+- **In pausa:** Senza il diritto, senza accesso alla tabella o con un account inattivo la regola è in pausa; l’elenco
+  ne indica il motivo. Se l’account viene eliminato, SAFT elimina le sue regole personali.
+- **Elenco:** La proprietaria vede le sue regole personali, l’amministrazione dell’app le vede tutte con il distintivo
+  «personale» e il filtro **«Regole personali»**. L’amministrazione può consultare e disattivare le regole personali
+  altrui (la proprietaria ne viene informata); modificarle può solo la proprietaria. Le regole personali non vengono
+  esportate con l’app.
+- **Promemoria per data:** Una regola agisce solo al salvataggio. Per «avvisare una settimana prima della data
+  prevista» usi un’[elaborazione](#17-elaborazioni-automazione) personale con pianificazione.
 
 ### Assistente per le regole
 
@@ -3104,6 +3159,8 @@ concluso solo se è inserita una data di fine», oppure che cosa deve cambiare.
   conteggi. La conversazione è una sessione per persona e regola; alla creazione passa alla nuova regola con «Crea».
 - **Modello:** voce «Automazione» sotto **Modello per assistente** ([Configurazione](#configurazione)), in comune con le
   elaborazioni.
+- **Ruoli e regole personali:** L’assistente conosce i nomi dei ruoli dell’app e propone solo questi. Se desidera un
+  messaggio solo a sé stesso, rimanda a «Regola personale …»; sulle pagine delle regole personali l’assistente non c’è.
 
 
 ## Allegato A – Panoramica dei diritti
@@ -3142,9 +3199,10 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Documenti: inviare | inviare per e-mail i documenti creati (diritto dell’app, in più a *Documenti: generare*; assegnato a nessuno dopo l’installazione) |
 | Documenti: generare | creare e scaricare documenti da modelli (diritto dell’app, più il diritto di lettura sulla tabella; il deposito in un campo file richiede in più il diritto di modifica, la rimozione di documenti creati il diritto di cancellazione) |
 | Processi: gestire | creare, modificare, approvare ed eliminare le elaborazioni e le regole di un’app, avviare le elaborazioni e gestirne tutte le istanze (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione) e [capitolo 18](#18-regole-automazione)) |
-| Processi: automazioni personali | creare, avviare, pianificare e revocare elaborazioni personali nell’app; si svolgono con i propri diritti (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione)) |
+| Processi: automazioni personali | creare, avviare, pianificare e revocare elaborazioni personali nell’app; si svolgono con i propri diritti; regole personali con «Allora: messaggio a me» (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione) e [Regole personali](#regole-personali)) |
 | Assistente IA: Automazione | assistente sulle pagine di un’elaborazione e di una regola (diritto dell’app, oltre a *Processi: gestire* o *Processi: automazioni personali*; vedi [Assistente per le elaborazioni](#assistente-per-le-elaborazioni) e [Assistente per le regole](#assistente-per-le-regole)) |
 | Avviare l’elaborazione: <nome> | avviare questa elaborazione e gestire le proprie istanze (diritto dell’app, creato con l’elaborazione) |
+| Esegui regola: <nome> | attivare il pulsante di questa regola nella vista dati (diritto dell’app, creato con l’approvazione di una regola con l’evento pulsante, vedi [Pulsante nella riga dei dati](#pulsante-nella-riga-dei-dati)) |
 | Menu: visualizzare / creare / modificare / eliminare | curare l’albero dei menu (gruppi, voci, ordine, diritti delle voci) |
 | App: visualizzare | aprire la pagina «App» e il modello di dati per app |
 | App: gestire | creare, modificare, attivare e disattivare app, caricare il manuale, spostare tabelle, eliminare app vuote |

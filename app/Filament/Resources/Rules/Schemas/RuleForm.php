@@ -41,12 +41,15 @@ class RuleForm
         return $schema->columns(1)->components([
             // Assistent als Andockfenster (B-258; Zustand in der Seite, AssistsRule). Fest positioniert.
             View::make('filament.assistant.dock')
-                ->visible(static fn (mixed $livewire): bool => is_object($livewire) && method_exists($livewire, 'assistantView'))
+                ->visible(static fn (mixed $livewire): bool => is_object($livewire) && method_exists($livewire, 'assistantView') && ! self::personal($livewire))
                 ->viewData(static fn (mixed $livewire): array => ['assistant' => $livewire->assistantView()]),
-            Section::make(__('processes.ui.sections.definition'))->columns(2)->schema([
-                AppSelect::make(permission: ProcessPermissions::MANAGE)
+            Section::make(__('rules.ui.model'))->columns(2)->schema([
+                // Persönliche Regel (B-142 P2.4): Apps mit *Eigene Automatisierungen*. Nur eine Auswahl einbauen: eine
+                // ausgeblendete zweite auf `app_id` überschriebe die Vorbelegung.
+                AppSelect::make(permission: self::personal($schema->getLivewire()) ? ProcessPermissions::OWN : ProcessPermissions::MANAGE)
                     ->disabledOn('edit')->dehydrated(fn (string $operation): bool => $operation === 'create'),
                 TextInput::make('key')
+                    ->hidden(self::personal(...))
                     ->label(__('processes.ui.fields.key'))
                     ->helperText(__('rules.ui.fields.key_help'))
                     ->required()
@@ -62,19 +65,22 @@ class RuleForm
                 TextInput::make('sort_order')
                     ->label(__('rules.ui.fields.sort_order'))
                     ->helperText(__('rules.ui.fields.sort_order_help'))
-                    ->integer()->minValue(0)->maxValue(9999)->default(0)->required(),
+                    ->integer()->minValue(0)->maxValue(9999)->default(0)->required()
+                    ->hidden(self::personal(...)),
                 Toggle::make('is_active')
                     ->label(__('processes.ui.fields.is_active'))
-                    ->helperText(__('rules.ui.fields.is_active_help'))
+                    ->helperText(static fn (mixed $livewire): string => __(self::personal($livewire) ? 'rules.personal.is_active_help' : 'rules.ui.fields.is_active_help'))
                     // Aktiv geht nur mit freigegebener Version; die Freigabe schaltet selbst ein.
                     ->disabled(static fn (?ProcessDefinition $record): bool => $record?->current_version === null)
                     ->default(false),
                 Toggle::make('log_verbose')
                     ->label(__('rules.ui.fields.log_verbose'))
                     ->helperText(__('rules.ui.fields.log_verbose_help'))
+                    ->hidden(self::personal(...))
                     ->default(false),
             ]),
-            RuleWhenThenForm::section(),
+            // Nur eine der beiden Ansichten: beide teilen den Pfad `rule`, die ausgeblendete würde ihn sonst mit leeren Blöcken füllen.
+            self::personal($schema->getLivewire()) ? RuleWhenThenForm::personalSection() : RuleWhenThenForm::section(),
             // Eingeklappt, auch beim Anlegen (B-258): Formular, Assistent, Prüfung und Zusammenfassung stehen vorn.
             Section::make(__('processes.ui.sections.json'))
                 ->collapsible()
@@ -100,15 +106,34 @@ class RuleForm
                         }),
                 ]),
             Section::make(__('processes.ui.sections.check'))->schema([
-                View::make('filament.processes.check')->viewData(static fn (Get $get, ?ProcessDefinition $record): array => ProcessDefinitionForm::check($get('document'), $record === null ? $get('app_id') : $record->app_id)),
+                View::make('filament.processes.check')->viewData(static fn (Get $get, ?ProcessDefinition $record, mixed $livewire): array => ProcessDefinitionForm::check($get('document'), $record === null ? $get('app_id') : $record->app_id, self::personal($livewire))),
             ]),
             Section::make(__('processes.ui.sections.summary'))->schema([
                 View::make('filament.processes.summary')->viewData(static fn (Get $get): array => ['lines' => self::summary($get('document'), $get('description'))]),
             ]),
-            Section::make(__('processes.ui.sections.effect'))->schema([
+            Section::make(__('processes.ui.sections.effect'))->hidden(self::personal(...))->schema([
                 Text::make(__('rules.ui.effect_help'))->color('gray'),
                 View::make('filament.processes.effect')->viewData(static fn (Get $get): array => ['entries' => ProcessDefinitionForm::effect($get('document'))]),
             ]),
+        ]);
+    }
+
+    /** Persönliche Regel (B-142 P2.4)? Die Seiten sagen es (SyncsRuleDocument::rulePersonal()). */
+    public static function personal(mixed $livewire): bool
+    {
+        return is_object($livewire) && method_exists($livewire, 'rulePersonal') && $livewire->rulePersonal();
+    }
+
+    /** Gerüst einer persönlichen Benachrichtigung: angelegt oder geändert, nachher, „mich benachrichtigen“. */
+    public static function personalTemplate(): string
+    {
+        return ProcessDefinitionForm::encode([
+            'format' => ProcessFormat::FORMAT,
+            'kind' => ProcessFormat::RULE,
+            'trigger' => ['on' => 'record', 'table' => '', 'events' => [RuleFormat::CREATED, RuleFormat::UPDATED], 'when' => ''],
+            'phase' => RuleFormat::AFTER,
+            'effect' => [],
+            'steps' => [['id' => 'mich', 'block' => RuleFormat::COMMAND, 'command' => RuleFormat::NOTIFY, 'to' => [RuleFormat::OWNER => true], 'title' => '']],
         ]);
     }
 

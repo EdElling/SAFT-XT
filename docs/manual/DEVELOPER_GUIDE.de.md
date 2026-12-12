@@ -1754,6 +1754,28 @@ steht in zwei Bausteinen:
 - **Tests:** `tests/Feature/Processes/RuleFormAssistantTest.php`, Fälle in `RuleValidatorTest`, im Browser REG-14 in
   `tests/Browser/RulesTest.php`.
 
+**Knopf einer Regel und persönliche Regel (B-142 P2.4, Nr. 82).**
+
+- **Format:** `RuleFormat::MANUAL` (allein, Phase nachher, ohne `fields`), `RECORD_EVENTS`, `PERSONAL_EVENTS`,
+  `OWNER` in `notify.to`. `RuleValidator::validate($document, $appId, personal: true)` prüft die persönliche Form
+  (Codes `rules.personal_*`, `rules.owner_personal`, `rules.manual_alone`, `rules.manual_phase`); `ProcessValidator`
+  reicht `personal` durch.
+- **Knopf:** `App\Processes\Rules\RuleButton` (`available()`, `press()`; Transaktion über `RecordWriter::batch()` mit
+  `WriteOptions::ui()->withRun('rule:'.uuid)`, Lesestelle `scope: person`), `RuleEngine::button()`,
+  `RuleRegistry::buttons()`. Oberfläche `App\DynamicData\Ui\RuleButtonActions` (`record()`, `bulk()`) in
+  `DynamicDataPage` und `DynamicDetailTable`. Recht je Regel über `ProcessPermissions::sync()` und `canPress()`,
+  `ProcessDefinition::isButton()`. Probelauf: `RuleTrial` mit Ereignis `manual`.
+- **Persönliche Regel:** `App\Processes\Rules\PersonalRules` (`canCreate()`, `create()`, `save()`, `dormant()`;
+  Grenze `commands.personal_rules_max`), `RuleEngine::personal()` (Bedingung mit der Eigentümerin als `user()`, Fehler
+  nur ins Protokoll), `PersonalRuleNotifier` (scoped; `queue()` über `WriteContext::afterCommit()`, `deliver()` als
+  Eigentümerin, Lesestelle `scope: person`, `MAX_SINGLE` = 5, `Bell::send`). `User` löscht beim Löschen seine
+  persönlichen Regeln. Seiten: `CreateRule` mit `?personal=1`, `RuleWhenThenForm::personalSection()`,
+  `ProcessPermissions::seesRules()` für Menü und Liste; `AssistsRule::assistantAvailable()` ist bei persönlichen Regeln
+  falsch.
+- **Plugin-API:** unverändert. Keine Migration.
+- **Tests:** `tests/Feature/Processes/RuleManualTest.php`, `PersonalRuleTest.php`, im Browser REG-15 bis REG-17 in
+  `tests/Browser/RulesTest.php`.
+
 **App gestalten (B-051 P6b.1a, Nr. 70).** Der Schritt Datenmodell des Modus Gestalten auf einer eigenen Seite:
 
 - **Fachkonzept:** `App\Apps\Concept\AppConcepts` (`store()` als neue Fassung, `current()`, `versions()`,

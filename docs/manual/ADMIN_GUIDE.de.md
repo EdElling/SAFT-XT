@@ -2791,12 +2791,16 @@ ein Datensatz gespeichert wird – Formular, Datenansicht, Import, Sammeländeru
 
 Es gibt Regeln **vor dem Speichern**: Sie lehnen das Speichern bzw. Löschen mit einer Meldung ab (`reject`) oder
 setzen Felder des Datensatzes selbst (`set`). Regeln **nach dem Speichern** legen Datensätze in anderen Tabellen an,
-ändern den Haupt-Datensatz oder Kind-Datensätze und benachrichtigen ([Regeln nach dem Speichern](#regeln-nach-dem-speichern)).
+ändern den Haupt-Datensatz oder Kind-Datensätze und senden Nachrichten ([Regeln nach dem Speichern](#regeln-nach-dem-speichern)).
+Eine Regel mit dem Ereignis **Knopf** läuft nicht beim Speichern, sondern auf Klick für ausgewählte Datensätze
+([Knopf in der Datenzeile](#knopf-in-der-datenzeile)). Eine **persönliche Regel** legt jede Person mit *Prozesse: eigene
+Automatisierungen* selbst an; sie sendet nur ihr eine Nachricht ([Persönliche Regeln](#persönliche-regeln)).
 Anlegen und ändern lassen sich Regeln im [Formular „Wenn … und … dann“](#formular-wenn--und--dann), direkt im JSON oder
 mit dem [Assistenten](#assistent-für-regeln). Formular und JSON sind auf der Seite einer Regel eingeklappt; ein Klick auf
 die Überschrift öffnet sie.
 
-**Menü:** **Automatisierung › Regeln**, sichtbar für alle mit *Prozesse: verwalten* in einer App. Die Liste zeigt je
+**Menü:** **Automatisierung › Regeln**, sichtbar für alle mit *Prozesse: verwalten* oder *Prozesse: eigene
+Automatisierungen* in einer App. Die Liste zeigt je
 App Name und Schlüssel, Tabelle, Reihenfolge, aktiv und die Versionen. Regeln stehen nicht in der Liste der Läufe.
 
 ### Regel anlegen
@@ -2846,8 +2850,9 @@ Unter dem Editor stehen wie bei Läufen das **Prüfergebnis**, die **Zusammenfas
 Über dem JSON steht das Formular **„Wenn … und … dann“**. Es stellt dieselbe Regel als Satz zusammen; jede Änderung im
 Formular schreibt das JSON neu, und eine Änderung im JSON füllt das Formular neu. Gespeichert wird immer das JSON.
 
-- **Wenn:** **Tabelle**, **Zeitpunkt** (vor oder nach dem Speichern), **Ereignis** (angelegt, geändert, gelöscht) und,
-  bei „geändert“, **Nur wenn sich diese Felder ändern**.
+- **Wenn:** **Tabelle**, **Zeitpunkt** (vor oder nach dem Speichern), **Ereignis** (angelegt, geändert, gelöscht oder
+  Knopf) und, bei „geändert“, **Nur wenn sich diese Felder ändern**. „Knopf (von Hand)“ schliesst die anderen
+  Ereignisse aus und setzt den Zeitpunkt auf „nach dem Speichern“; die Bedingung heisst dann **Voraussetzung**.
 - **Und:** die **Bedingung** im Formeleditor, mit den Feldern der Tabelle, `verknüpfung.feld`, Kind-Tabellen und den
   Funktionen der Regeln (`changed`, `old`, `isblank`, `user`, `has_role`). Der Knopf **„Vorlage: Feld wechselt auf
   Wert“** fragt nach einem Auswahl- oder Ja/Nein-Feld und einem Wert aus dessen Liste und setzt daraus
@@ -2856,8 +2861,9 @@ Formular schreibt das JSON neu, und eine Änderung im JSON füllt das Formular n
 - **Dann:** die **Aktionen**, je Art mit eigenem Formular. Vor dem Speichern: *Felder dieses Datensatzes setzen* und
   *Speichern verhindern* (Meldung je Sprache). Nach dem Speichern: *Datensatz anlegen* (Tabelle, „Nur wenn noch keiner
   verknüpft ist“), *Verknüpften Datensatz ändern* (Verknüpfung), *Kind-Datensätze ändern* (Kind-Tabelle, Verknüpfung,
-  „Nur Kinder, wo“) und *Benachrichtigen* (Person, die gespeichert hat, Rolle oder Person aus einem Feld; Titel und
-  Text). Beim Anlegen und Ändern bekommt jedes Feld der Zieltabelle eine Formel.
+  „Nur Kinder, wo“) und *Nachricht an …* (Person, die gespeichert hat, Rolle oder Person aus einem Feld; Titel und
+  Text). Eine Nachricht nur an sich selbst ist eine [persönliche Regel](#persönliche-regeln); darauf weist der Hinweis
+  bei „Person, die gespeichert hat“ hin. Beim Anlegen und Ändern bekommt jedes Feld der Zieltabelle eine Formel.
 
 Welche Aktionen es gibt, hängt vom Zeitpunkt ab; die Hinweise unter „Zeitpunkt“ und unter der Aktion nennen die
 anderen. Wechseln Sie den Zeitpunkt, wenn schon Aktionen da sind, fragt SAFT nach und entfernt sie. Die **Wirkung**
@@ -3042,10 +3048,58 @@ Unten auf der Seite einer Regel listet **„Letzte Ausführungen“** auf, wann 
 als Filter: alle Ausführungen desselben Speicherns), **Version**, **Dauer** und **Meldung**. Werte aus Datensätzen
 stehen dort nie. Sichtbar ist die Liste für alle, die die Regel bearbeiten dürfen.
 
-Ohne weiteres hält SAFT nur Ablehnungen und Fehler fest. Mit dem Schalter **„Protokoll ausführlich“** (bei Name und
-Reihenfolge) kommen jede Ausführung und jede nicht zutreffende Bedingung dazu – praktisch beim Einrichten, bei einem
+Ohne weiteres hält SAFT nur Ablehnungen und Fehler fest. Mit dem Schalter **„Protokoll ausführlich“** (oben im
+Abschnitt „Regel“, bei „Aktiv“) kommen jede Ausführung und jede nicht zutreffende Bedingung dazu – praktisch beim Einrichten, bei einem
 grossen Import aber viele Einträge. Die System-Aufgabe **„Regelprotokoll kürzen“** löscht täglich um 03:35 Einträge,
-die älter als 30 Tage sind ([Geplante Aufgaben](#12-geplante-aufgaben)).
+die älter als 30 Tage sind ([Geplante Aufgaben](#12-geplante-aufgaben)). Bei einem Knopf stehen jeder Klick als
+„ausgeführt“ bzw. „übersprungen“ immer in der Liste. Persönliche Regeln haben den Schalter nicht; bei ihnen stehen nur
+Fehler dort, die Nachrichten selbst in der Glocke.
+
+### Knopf in der Datenzeile
+
+Eine Regel mit dem Ereignis **Knopf** (`"events": ["manual"]`) läuft, wenn jemand sie in der Datenansicht auslöst, etwa
+„Bestätigung erzeugen“ für ausgewählte Anmeldungen. Sie hat den Zeitpunkt „nach dem Speichern“ und dieselben Aktionen
+(Datensatz anlegen, Datensätze ändern, Nachricht an …), aber keine Felder unter `fields`. Die Bedingung ist die
+**Voraussetzung** je Datensatz: Trifft sie nicht zu, wird der Datensatz übersprungen. `changed()` ist dabei falsch,
+`old(feld)` der gespeicherte Wert und `user()` die Person, die klickt.
+
+- **Wo:** im Menü einer Zeile und als Sammelaktion für die ausgewählten Zeilen, in der Datenansicht und in
+  Detailtabellen, nicht im Papierkorb. Beschriftung ist der Name der Regel.
+- **Nachfrage:** Ein Dialog nennt die Zusammenfassung der Regel und die Anzahl der Datensätze. Danach meldet SAFT
+  „ausgeführt für n, übersprungen m“.
+- **Alles oder nichts:** Ein Klick ist eine Transaktion über alle gewählten Datensätze. Scheitert eine Aktion bei einem
+  Datensatz, wird nichts gespeichert, und die Meldung nennt die Regel. Höchstens so viele Datensätze wie bei
+  Sammelaktionen (`APP_DATA_BULK_MAX`); Datensätze, die die Person nach ihren Zeilenrechten nicht sieht, laufen nicht mit.
+- **Recht:** Nach der Freigabe entsteht das App-Recht **„Regel ausführen: Name“**, das Sie im Rollenformular vergeben.
+  Den Knopf sehen Personen mit diesem Recht oder mit *Prozesse: verwalten*, wenn sie die Tabelle sehen dürfen.
+- **Verlauf und Probelauf:** Folgen stehen im Verlauf mit „(durch Regel „Name“)“. Der [Probelauf](#probelauf) kennt das
+  Ereignis „Knopf“ mit einem gewählten Datensatz. Rückgängig machen lässt sich ein Klick noch nicht als Ganzes;
+  einzelne Datensätze nehmen Sie im Verlauf zurück.
+
+### Persönliche Regeln
+
+Eine **persönliche Regel** sendet ihrer Eigentümerin eine Nachricht in die Glocke, wenn jemand anders einen Datensatz
+anlegt oder ändert und die Bedingung zutrifft, etwa „Melde mir, wenn eine Anmeldung bestätigt wird“. Angelegt wird sie
+mit **„Persönliche Regel …“** in der Liste der Regeln, mit dem App-Recht *Prozesse: eigene Automatisierungen* und dem
+Recht, die Tabelle zu sehen.
+
+- **Form:** Tabelle, Ereignis „angelegt“ und/oder „geändert“ (mit Feldern), Bedingung und als einzige Aktion **„Nachricht
+  an mich“** mit Titel und Text. Bedingung und Platzhalter kennen nur Felder dieses Datensatzes, keine verknüpften
+  Datensätze und keine Zusammenfassungen. Im JSON ist das ein Block `notify` an `{"owner": true}` ohne `effect`.
+- **Ohne Freigabe:** Jede gültige Fassung gilt sofort nach dem Speichern. Höchstens 20 persönliche Regeln je Person und
+  App.
+- **Was gemeldet wird:** nur Datensätze, die die Eigentümerin nach ihren Zeilenrechten sehen darf, und nur Änderungen
+  anderer Personen (auch durch Import, Läufe und Regeln), nicht die eigenen. Treffen viele Datensätze auf einmal zu,
+  kommen 5 einzelne Nachrichten und dann eine Sammelnachricht mit Link auf die Tabelle. Die Nachricht verlinkt auf den
+  Datensatz. Eine persönliche Regel ändert nichts und verhindert das Speichern nie.
+- **Ruht:** Ohne das Recht, ohne Sicht auf die Tabelle oder bei inaktivem Konto ruht die Regel; die Liste nennt den
+  Grund. Wird das Konto gelöscht, löscht SAFT seine persönlichen Regeln.
+- **Liste:** Die Eigentümerin sieht ihre persönlichen Regeln, die Verwaltung der App alle mit dem Abzeichen
+  „persönlich“ und dem Filter **„Persönliche Regeln“**. Fremde persönliche Regeln kann die Verwaltung ansehen und
+  abschalten (die Eigentümerin erfährt es), ändern kann sie nur ihre Eigentümerin. Persönliche Regeln werden mit der App
+  nicht exportiert.
+- **Erinnerung nach Datum:** Eine Regel wirkt nur beim Speichern. Für „eine Woche vor dem Soll-Termin melden“ nehmen Sie
+  einen persönlichen [Lauf](#17-läufe-automatisierung) mit Zeitplan.
 
 ### Assistent für Regeln
 
@@ -3077,6 +3131,9 @@ erledigten Status gesetzt werden, wenn ein Enddatum eingetragen ist“, oder was
   über.
 - **Modell:** Eintrag „Automatisierung“ unter **Modell je Assistent** ([Einrichten](#einrichten)), gemeinsam mit den
   Läufen.
+- **Rollen und persönliche Regeln:** Der Assistent kennt die Namen der Rollen der App und bietet nur diese an. Wünschen
+  Sie eine Nachricht nur an sich selbst, verweist er auf „Persönliche Regel …“; auf den Seiten persönlicher Regeln gibt
+  es den Assistenten nicht.
 
 
 ## Anhang A – Rechte im Überblick
@@ -3115,9 +3172,10 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | Dokumente: versenden | erstellte Dokumente per E-Mail senden (App-Recht, zusätzlich zu *Dokumente: erzeugen*; nach der Installation niemandem vergeben) |
 | Dokumente: erzeugen | Dokumente aus Vorlagen erstellen und herunterladen (App-Recht, dazu Leserecht auf die Tabelle; Ablegen im Dateifeld braucht zusätzlich das Bearbeiten-Recht, erstellte Dokumente entfernen das Lösch-Recht) |
 | Prozesse: verwalten | Läufe und Regeln einer App anlegen, ändern, freigeben, löschen, Läufe starten und alle ihre Instanzen steuern (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung) und [Kapitel 18](#18-regeln-automatisierung)) |
-| Prozesse: eigene Automatisierungen | persönliche Läufe in der App anlegen, starten, planen und zurücknehmen; sie laufen mit den eigenen Rechten (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung)) |
+| Prozesse: eigene Automatisierungen | persönliche Läufe in der App anlegen, starten, planen und zurücknehmen; sie laufen mit den eigenen Rechten; persönliche Regeln mit „Nachricht an mich“ (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung) und [Persönliche Regeln](#persönliche-regeln)) |
 | KI-Assistent: Automatisierung | Assistent auf den Seiten eines Laufs und einer Regel (App-Recht, zusätzlich zu *Prozesse: verwalten* bzw. *Prozesse: eigene Automatisierungen*; siehe [Assistent für Läufe](#assistent-für-läufe) und [Assistent für Regeln](#assistent-für-regeln)) |
 | Lauf starten: <Name> | diesen Lauf starten und die eigenen Instanzen steuern (App-Recht, entsteht mit dem Lauf) |
+| Regel ausführen: <Name> | den Knopf dieser Regel in der Datenansicht auslösen (App-Recht, entsteht mit der Freigabe einer Regel mit Ereignis Knopf, siehe [Knopf in der Datenzeile](#knopf-in-der-datenzeile)) |
 | Menüs: anzeigen / anlegen / bearbeiten / löschen | den Menübaum pflegen (Gruppen, Einträge, Reihenfolge, Rechte der Einträge) |
 | Apps: anzeigen | Seite „Apps“ und Datenmodell je App öffnen |
 | Apps: verwalten | Apps anlegen, bearbeiten, aktivieren und deaktivieren, Handbuch hochladen, Tabellen verschieben, leere Apps löschen |

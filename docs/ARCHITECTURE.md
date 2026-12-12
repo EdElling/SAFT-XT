@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -2212,3 +2212,52 @@ no. n".
     `RuleCheckTool`, trait `AssistsRule`; what is shared with runs lives in `LoopFormAssistant` and
     `AssistsWithAgentLoop` (`ProcessFormAssistant` and `AssistsProcessDefinition` build on them). Both profiles name the
     button "Apply" in the language of the person. No migration, no new read site; plugin API unchanged.
+
+82. **The button of a rule is a rule without saving; the personal rule only sends "Message to me"** (12 December 2026,
+    B-142 P2.4, EdElling/SAFT-XT-planung#242, RULES.md §4.1, §10, PROCESSES.md question 40; addendum to no. 51,
+    78–81). Decided on 11 December 2026, labels after the acceptance on 12 December 2026:
+    1. **Trigger `manual` (question 40):** A button is a rule with `trigger.events: ["manual"]`, not a run without
+       preview (background, instance, one transaction per hit) and not a process with `@record` (needs wait points).
+       `manual` stands alone, without `fields`, with `phase: after` and the same commands as after saving; `when` is the
+       precondition per record (`changed()` false, `old()` the stored value, `user()` the person clicking). Starting a
+       run with a "record" parameter from the row remains a separate topic.
+    2. **Execution (`RuleButton`):** one click is one writer transaction over all selected records, all or nothing
+       (`rules.failed` with the name of the rule), at most `APP_DATA_BULK_MAX` records, loaded with the row access of
+       the person (read site `scope: person`); hidden rows do not take part. Each click has an id `rule:<uuid>` as
+       `run`, inherited by the consequences; the button is level 1 of the chain. With `manual`, `rule_runs` always
+       records "executed" and "skipped". Undo per click does not exist yet (follow-up issue).
+    3. **Permission and place:** permission per rule `processes.run.<key>` as for runs ("Run rule: name" in the role
+       form), created by `ProcessPermissions::sync()` for approved button rules. The button is shown to whoever may
+       manage or has the permission and sees the table: as row action and bulk action in the data view and in detail
+       tables (`RuleButtonActions`), not in the trash, with a confirmation in the SAFT dialog (no. 68) including the
+       summary and the count. The trial run knows the mode "button"; form and assistant know the event.
+    4. **Personal rule (no. 51):** a rule with `owner_id`, events `created`/`updated` with `fields` and `when`, phase
+       after, exactly one block `notify` to `{"owner": true}`, without effect and without approval. The checker in mode
+       `personal` only admits this form; condition and placeholders read only fields of the record itself.
+       `PersonalRules` saves like `PersonalProcesses`: permission *Own automations* (`processes.own`) and *view* on the
+       table, every valid version applies at once, at most 20 per person and app (`commands.personal_rules_max`).
+    5. **Execution of the personal rule:** `RuleEngine::after()` evaluates the condition with the owner as `user()`,
+       writes nothing, does not count towards the chain and never blocks saving (an error goes to `rule_runs`). After
+       the commit `PersonalRuleNotifier` checks as the owner (switching the person like `WorkRunner::within`): account
+       active, permission, table and row visible (read site `scope: person`), then `Bell::send` with a path link
+       (no. 64). The owner's own changes notify nothing. Per rule at most 5 single messages, then one summary message
+       with a link to the table; counted per request or work, not per outermost write (each record of an import is a
+       write of its own). No trial run, no demo data, no `withoutRules()`.
+    6. **Resting and deleting:** Without the permission, without view on the table or with an inactive account the rule
+       rests; the list names the reason. When the account is deleted, SAFT deletes its personal rules (otherwise
+       `owner_id` would be null and the rule one for everyone).
+    7. **Interface:** "Automation › Rules" is also visible with *Own automations*; the owner sees her personal rules,
+       the management all of its apps with badge and filter and may view and switch off others' rules, only the owner
+       changes them. The button is called **"Personal rule …"**, the action **"Message to me"** with the hint that own
+       changes and records not visible notify nothing; in rules for everyone the action is called **"Message to …"**.
+       The rule assistant does not appear on personal rules; it knows the roles of the app and points to the personal
+       rule for "me". Personal rules are not exported.
+    *Why:* The button needs neither preview nor background, but approval, permission and chain like every rule; one
+    transaction per click is understandable for the person. The personal rule applies without approval and must
+    therefore be narrow: change nothing, only notify the owner, only what she may see. The acceptance showed that
+    "Notify me" as a name promises more than the rule keeps (own changes); hence the same terms as in rules for everyone
+    and the hint at the action. Reminders by date are runs with a schedule, not rules.
+    *Consequence:* New classes `RuleButton`, `RuleButtonActions`, `PersonalRules`, `PersonalRuleNotifier`;
+    `RuleFormat::MANUAL`, `OWNER`; `RuleValidator` with mode `personal`; two new read sites with `scope: person`. No
+    migration; plugin API unchanged. Follow-up issues: undo per click, proposal in data mode and trial run for personal
+    rules, message to specific persons (B-262, EdElling/SAFT-XT-planung#243).

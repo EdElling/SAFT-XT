@@ -1,6 +1,6 @@
 # Konzept: Regeln (Ereignisregeln über mehrere Tabellen) in SAFT XT
 
-Stand: 11.12.2026 (#236 B-258 umgesetzt: Assistent auf der Seite einer Regel, ARCHITECTURE Nr. 81, EdElling/SAFT-XT-planung#236; §10.2) · 11.12.2026 (B-142 P2.3 umgesetzt: Formular „Wenn … und … dann“, letzte Ausführungen, Protokoll ausführlich, Import-Schalter, Pflichtfelder nach den Regeln, ARCHITECTURE Nr. 80, EdElling/SAFT-XT-planung#239; Hinweise in §4.1, §5, §7.5, §7.6, §10.1) · 11.12.2026 (B-142 P2.2 umgesetzt: Regeln nachher mit Befehlen, Ketten, Regelgraph, Probelauf, ARCHITECTURE Nr. 79, EdElling/SAFT-XT-planung#237; Hinweise in §4.2, §6, §7, §10.1) · 11.12.2026 (B-142 P2.1 umgesetzt: Regeln vorher mit `reject` und `set`, ARCHITECTURE Nr. 78, EdElling/SAFT-XT-planung#235; Hinweise in §4, §5, §7) · 04.12.2026 (Teil von [PROCESSES.md](PROCESSES.md), #146; nach dem Review vom selben Tag Beispiel in §9 im Format von PROCESSES.md §6, persönliche Benachrichtigung, Nr. 51) · erster Vorschlag 27.11.2026, §5 nachgeführt 01.12.2026 (B-184) und 03.12.2026 (B-166 E1) · Status: **Teil des Konzepts Prozesse und Befehle**; Läufe (§8), Etappen (§12) und offene Fragen (§13) sind nach PROCESSES.md umgezogen · Backlog: B-142 (EdElling/SAFT-XT-planung#27, ersetzt B-025)
+Stand: 12.12.2026 (B-142 P2.4 umgesetzt: Knopf einer Regel mit Auslöser `manual` und persönliche Regel „Nachricht an mich“, ARCHITECTURE Nr. 82, EdElling/SAFT-XT-planung#242; §4.1, §10.1, §10.2) · 11.12.2026 (#236 B-258 umgesetzt: Assistent auf der Seite einer Regel, ARCHITECTURE Nr. 81, EdElling/SAFT-XT-planung#236; §10.2) · 11.12.2026 (B-142 P2.3 umgesetzt: Formular „Wenn … und … dann“, letzte Ausführungen, Protokoll ausführlich, Import-Schalter, Pflichtfelder nach den Regeln, ARCHITECTURE Nr. 80, EdElling/SAFT-XT-planung#239; Hinweise in §4.1, §5, §7.5, §7.6, §10.1) · 11.12.2026 (B-142 P2.2 umgesetzt: Regeln nachher mit Befehlen, Ketten, Regelgraph, Probelauf, ARCHITECTURE Nr. 79, EdElling/SAFT-XT-planung#237; Hinweise in §4.2, §6, §7, §10.1) · 11.12.2026 (B-142 P2.1 umgesetzt: Regeln vorher mit `reject` und `set`, ARCHITECTURE Nr. 78, EdElling/SAFT-XT-planung#235; Hinweise in §4, §5, §7) · 04.12.2026 (Teil von [PROCESSES.md](PROCESSES.md), #146; nach dem Review vom selben Tag Beispiel in §9 im Format von PROCESSES.md §6, persönliche Benachrichtigung, Nr. 51) · erster Vorschlag 27.11.2026, §5 nachgeführt 01.12.2026 (B-184) und 03.12.2026 (B-166 E1) · Status: **Teil des Konzepts Prozesse und Befehle**; Läufe (§8), Etappen (§12) und offene Fragen (§13) sind nach PROCESSES.md umgezogen · Backlog: B-142 (EdElling/SAFT-XT-planung#27, ersetzt B-025)
 
 > **Nachgeführt 04.12.2026 (#146):** Aus der Regel-Engine ist eine Prozess-Engine mit Befehlskatalog geworden
 > ([PROCESSES.md](PROCESSES.md)). Eine Regel ist darin eine Definition der Art `rule`: sofort beim Speichern, ohne
@@ -28,6 +28,13 @@ Stand: 11.12.2026 (#236 B-258 umgesetzt: Assistent auf der Seite einer Regel, AR
 > sperrt es), die Vorlage „Feld wechselt auf Wert“, „Letzte Ausführungen“ aus `rule_runs` ohne Werte, „Protokoll
 > ausführlich“ mit `executed` und `skipped`, die System-Aufgabe „Regelprotokoll kürzen“, der Import-Schalter „Regeln
 > nicht ausführen“ und Pflichtfelder, die eine Regel beim Anlegen setzt, geprüft nach den Regeln. Es folgt P2.4.
+
+> **Stand P2.4 (12.12.2026, EdElling/SAFT-XT-planung#242, ARCHITECTURE Nr. 82):** Umgesetzt sind der Auslöser
+> `manual` (Knopf in der Datenzeile und Sammelaktion, eine Transaktion je Klick, Recht je Regel) und die persönliche
+> Regel mit der einzigen Aktion „Nachricht an mich“ (ohne Freigabe, nur eigene Felder, nur sichtbare Datensätze, eigene
+> Änderungen melden nichts). In Regeln für alle heisst die Aktion `notify` jetzt „Nachricht an …“. Damit ist P2
+> abgeschlossen; offen bleiben Rücknahme je Klick, Vorschlag im Modus Daten, Probelauf persönlicher Regeln und
+> Nachricht an bestimmte Personen (B-262).
 
 ## 1. Ziel
 
@@ -108,7 +115,7 @@ Eine Regel ist eine Prozessdefinition der Art `rule` (PROCESSES.md §6). Sie geh
 | `updated` | Datensatz geändert, optional nur bei Änderung bestimmter Felder (`fields: ["status"]`) |
 | `deleted` | Datensatz gelöscht (in den Papierkorb) |
 | `scheduled` | entfällt als Auslöser einer Regel (04.12.2026): Zeitgesteuertes über viele Datensätze ist ein Lauf mit Zeitplan (PROCESSES.md §8.5) |
-| `manual` | Knopf in der Datenzeile bzw. Sammelaktion für die ausgewählten Datensätze, z. B. „Lieferung erzeugen“ (P2). Für die Verarbeitung einer selbst gesuchten Menge mit Parametern und Vorschau gibt es den **Lauf** (PROCESSES.md §8). **Offen:** Eine Regel läuft sofort beim Speichern; ob der Knopf ein Lauf ohne Vorschau oder ein Prozess mit `@record` ist, klärt PROCESSES.md Frage 40. |
+| `manual` | Knopf in der Datenzeile bzw. Sammelaktion für die ausgewählten Datensätze, z. B. „Lieferung erzeugen“. **Umgesetzt mit P2.4** (Frage 40 entschieden: eine Regel ohne Speichern): steht allein, ohne `fields`, Phase nachher, `when` ist die Voraussetzung je Datensatz; ein Klick ist eine Transaktion, alles oder nichts. Für eine selbst gesuchte Menge mit Parametern und Vorschau gibt es den **Lauf** (PROCESSES.md §8). |
 
 **Umgesetzt mit P2.1:** `created`, `updated` und `deleted`. Mit `fields` läuft eine Regel bei `updated` nur, wenn
 sich eines der genannten Felder ändert; beim Anlegen und Löschen gilt `fields` nicht.
@@ -126,6 +133,13 @@ wenn ein Bestand unter das Minimum fällt“). Sie hat eine Eigentümerin, ände
 nachher und meldet nur Datensätze, die die Eigentümerin nach ihren Zeilenrechten sehen darf; die Bedingung liest
 darum mit `scope: person` der Eigentümerin, nicht der auslösenden Person. Sie braucht das Recht *Eigene
 Automatisierungen* der App.
+
+**Umgesetzt mit P2.4 (12.12.2026, ARCHITECTURE Nr. 82)** als **persönliche Regel** mit der Aktion **„Nachricht an
+mich“** (Knopf „Persönliche Regel …“ in der Liste der Regeln): ohne Freigabe, gilt sofort; Bedingung und Platzhalter
+nur mit Feldern des Datensatzes selbst; eigene Änderungen der Eigentümerin melden nichts; höchstens 5 einzelne
+Meldungen je Regel, dann eine Sammelmeldung; höchstens 20 je Person und App. Ohne Recht, Sicht auf die Tabelle oder
+aktives Konto ruht sie; mit dem Konto wird sie gelöscht. Erinnerungen nach Datum („eine Woche vor dem Soll-Termin“)
+sind keine Regel, weil eine Regel nur beim Speichern wirkt, sondern ein persönlicher Lauf mit Zeitplan.
 
 ### 4.2 Zeitpunkt: vorher oder nachher
 
@@ -398,11 +412,22 @@ alle Werte haben den Formeleditor mit Feldern der Tabelle und ihrer Haupt-Datens
 unverändert. „Letzte Ausführungen“ ist eine Liste unter der Regel, sichtbar für alle, die die Regel bearbeiten
 dürfen.
 
+**Umgesetzt mit P2.4 (12.12.2026):** Im Formular schliesst das Ereignis „Knopf (von Hand)“ die anderen aus und setzt
+den Zeitpunkt auf nachher; die Bedingung heisst dann Voraussetzung. Der Knopf steht als Zeilen- und Sammelaktion in
+der Datenansicht und in Detailtabellen, mit Nachfrage (Zusammenfassung, Anzahl) und Ergebnis „ausgeführt für n,
+übersprungen m“. Die persönliche Regel hat ein eigenes, schmales Formular „Wenn … und … dann: Nachricht an mich“; die
+Liste zeigt sie mit Abzeichen, Filter und, falls sie ruht, dem Grund. Die Aktion `notify` heisst überall „Nachricht an
+…“, der erste Abschnitt der Seite „Regel“ (vorher „Lauf“).
+
 ### 10.2 KI-Assistent
 
 Mit dieser Struktur kann die KI mitarbeiten, ohne dass ihr Code vertraut werden muss. Regeln aus Worten sind Sache
 des Assistenten im **Modus Gestalten** (ARCHITECTURE Nr. 51, AI_AGENTS.md §13); im Modus Daten entsteht eine Regel nur
 als Antrag, dazu die persönliche Benachrichtigung (§4.1).
+
+**Stand P2.4 (12.12.2026):** Auf den Seiten persönlicher Regeln gibt es den Assistenten nicht; der Vorschlag einer
+persönlichen Regel im Modus Daten ist ein Folge-Issue. Der Assistent für Regeln für alle kennt die Rollen der App
+(nur Namen) und verweist bei „mich benachrichtigen“ auf die persönliche Regel.
 
 - **Regel aus Worten:** „Wenn ein Auftrag bestätigt wird, soll eine Lieferung entstehen und der Versand Bescheid
   bekommen.“ Der Assistent kennt das Datenmodell der App (wie der Tabellen-Assistent) und das Schema `saft-process/1` und

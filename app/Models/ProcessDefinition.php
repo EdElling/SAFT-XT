@@ -12,6 +12,7 @@ use App\Models\Concerns\HasTranslatedAttributes;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessPermissions;
 use App\Processes\ProcessSchedule;
+use App\Processes\Rules\RuleFormat;
 use App\Processes\Rules\RuleRegistry;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -111,6 +112,25 @@ class ProcessDefinition extends BaseProcessDefinition
     public function ruleRuns(): HasMany
     {
         return $this->hasMany(RuleRun::class);
+    }
+
+    /**
+     * Knopf (B-142 P2.4, Nr. 82): Regel für alle mit dem Ereignis `manual` in der geltenden oder neuesten Fassung; sie
+     * hat ein Recht je Definition wie ein Lauf („Regel ausführen: Name“).
+     */
+    public function isButton(): bool
+    {
+        if (! $this->isRule() || $this->isPersonal()) {
+            return false;
+        }
+
+        foreach ([$this->currentVersion(), $this->latestVersion()] as $version) {
+            if ($version !== null && in_array(RuleFormat::MANUAL, (array) ($version->document()['trigger']['events'] ?? []), true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Persönlicher Lauf: gehört einer Person und läuft als sie (Nr. 51). */

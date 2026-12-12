@@ -32,8 +32,25 @@ final class RuleFormat
 
     public const string DELETED = 'deleted';
 
-    /** Auslöser am Datensatz (RULES.md §4.1); `manual` kommt mit P2.4. */
-    public const array EVENTS = [self::CREATED, self::UPDATED, self::DELETED];
+    /**
+     * Knopf in der Datenzeile bzw. Sammelaktion (B-142 P2.4, Nr. 82): eine Regel ohne Speichern, nur nachher, allein.
+     */
+    public const string MANUAL = 'manual';
+
+    /** Auslöser (RULES.md §4.1); `manual` steht allein (P2.4). */
+    public const array EVENTS = [self::CREATED, self::UPDATED, self::DELETED, self::MANUAL];
+
+    /** Auslöser beim Speichern bzw. Löschen eines Datensatzes. */
+    public const array RECORD_EVENTS = [self::CREATED, self::UPDATED, self::DELETED];
+
+    /** Auslöser einer persönlichen Benachrichtigung (P2.4, Nr. 51). */
+    public const array PERSONAL_EVENTS = [self::CREATED, self::UPDATED];
+
+    /** Empfängerin einer persönlichen Benachrichtigung: `"to": {"owner": true}` (P2.4). */
+    public const string OWNER = 'owner';
+
+    /** Empfänger von `notify` in Regeln. */
+    public const array NOTIFY_TO = ['starter', 'role', 'user', self::OWNER];
 
     public const string BEFORE = 'before';
 

@@ -25,6 +25,7 @@ use App\DynamicData\Ui\DynamicRecordActions;
 use App\DynamicData\Ui\DynamicTableBuilder;
 use App\DynamicData\Ui\KeylessRow;
 use App\DynamicData\Ui\RecordEntries;
+use App\DynamicData\Ui\RuleButtonActions;
 use App\ExternalData\ExternalTableUnavailable;
 use App\ExternalData\SchemaComparison;
 use App\Filament\Concerns\HandlesStaleRecords;
@@ -493,7 +494,8 @@ class DynamicDataPage extends Page implements HasTable
             ])
             ->recordActions([
                 // Zusammengesetzter Schlüssel: Details und Bearbeiten ja, Auswahl (Master-Detail) nein.
-                ...DynamicRecordActions::rowActions($customTable, [], $customTable->hasKey() ? app(PluginRegistry::class)->dataActions($customTable, DataAction::RECORD) : []),
+                // Knöpfe der Regeln (B-142 P2.4) wie Plugin-Aktionen je Zeile.
+                ...DynamicRecordActions::rowActions($customTable, [], $customTable->hasKey() ? [...app(PluginRegistry::class)->dataActions($customTable, DataAction::RECORD), ...RuleButtonActions::record($customTable)] : []),
             ])
             // Auswahl mehrerer Datensätze (B-133): Häkchen erscheinen nur, wenn eine Sammelaktion sichtbar ist. Gelöschte
             // Datensätze sind nur mit dem Papierkorb-Filter zu sehen; jede Aktion nimmt nur die passenden (Wiederherstellen
@@ -506,6 +508,8 @@ class DynamicDataPage extends Page implements HasTable
                 BulkRecordActions::restore($customTable),
                 // Sammelaktionen aus Plugins (B-133 S4b, DataAction::BULK).
                 ...app(PluginRegistry::class)->dataActions($customTable, DataAction::BULK),
+                // Knöpfe der Regeln für die ausgewählten Datensätze (B-142 P2.4).
+                ...RuleButtonActions::bulk($customTable),
             ])
             ->emptyStateHeading(__('data.empty'));
     }

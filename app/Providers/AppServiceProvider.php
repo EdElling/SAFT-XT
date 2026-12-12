@@ -52,6 +52,7 @@ use App\Policies\ScheduledTaskPolicy;
 use App\Policies\SocialAccountPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\WorkItemPolicy;
+use App\Processes\Rules\PersonalRuleNotifier;
 use App\Processes\Rules\RuleChain;
 use App\Processes\Rules\RuleLog;
 use App\Processes\Rules\RuleRegistry;
@@ -127,6 +128,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(RuleRegistry::class);
         $this->app->scoped(RuleLog::class);
         $this->app->scoped(RuleChain::class);
+        // Persönliche Regeln (B-142 P2.4): Zähler der Meldungen je Regel und Anfrage bzw. Arbeit.
+        $this->app->scoped(PersonalRuleNotifier::class);
         $this->app->scoped(RuleTrace::class);
         // Plugins melden sich in ihren ServiceProvidern an (die vor diesem laufen, daher singletonIf).
         $this->app->singletonIf(PluginRegistry::class);

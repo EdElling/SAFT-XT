@@ -10,6 +10,7 @@ use App\Apps\Concept\AppConcepts;
 use App\Commands\DataLevel;
 use App\DynamicData\Formula\FormulaContextKind;
 use App\Models\App;
+use App\Models\Role;
 use App\Support\AppLocale;
 
 /**
@@ -48,6 +49,7 @@ final class RuleFormProfile implements AgentProfile
         $newRule = __('filament-actions::create.single.label', ['label' => __('rules.ui.model')]);
         $approve = __('processes.ui.actions.approve_confirm');
         $functions = implode(', ', FormulaContextKind::Rule->functions());
+        $personal = __('rules.personal.create');
 
         $system = [[
             'text' => implode("\n", [
@@ -65,6 +67,8 @@ final class RuleFormProfile implements AgentProfile
                 'The rule (saft-process/1, kind rule):',
                 '- trigger: {"on": "record", "table": "...", "events": ["created", "updated", "deleted"], "fields": [only',
                 '  with updated: the fields whose change counts], "when": "condition, empty for always"}.',
+                '- Event "manual" instead (alone, no "fields", phase "after"): a button in the row or for selected records,',
+                '  labelled with the rule name; it runs the commands without saving, "when" is the precondition per record.',
                 '- phase "before" (before saving, the record can still be changed or the saving refused) with blocks',
                 '  {"block": "reject", "message": {"de": "..."}} and {"block": "set", "values": {"field": "formula"}} (not with',
                 '  deleted). Blocks run in order; a reject stops the saving with its message. Blocks have NO condition of',
@@ -82,6 +86,11 @@ final class RuleFormProfile implements AgentProfile
                 '  "child table", "via": "link field of the child", optional "where": "condition", "values": {...}} for child',
                 '  records; {"block": "command", "command": "notify", "to": {"starter": true} or {"role": "name of a role"} or',
                 '  {"user": "user field"}, "title": {"de": "..."}, optional "text": {"de": "..."}}.',
+                '  "starter" is the person who saved the record, never the person you are talking to. Use only role names',
+                '  from the list of roles below; never offer or guess others.',
+                '- A rule here acts for everyone and is approved. When the person wants to be notified themselves ("me",',
+                '  "mich"), do not build that here: tell them to create a personal rule with "'.$personal.'" in the',
+                '  list of rules (only for themselves, acts at once without approval). Notifying a role is possible here.',
                 '- Values are formulas over the fields of this record: text in single quotes, numbers, link.field for a field',
                 '  of the master record, count(child_table) and sum(child_table.field). Texts of messages may use {{field}}.',
                 "- Functions in conditions and values: {$functions}. changed(field) is true when the field changes with this",
@@ -118,6 +127,10 @@ final class RuleFormProfile implements AgentProfile
             if (($concept = app(AppConcepts::class)->knowledge($app)) !== null) {
                 $knowledge .= "\n\n".$concept['text'];
             }
+
+            // Namen der Rollen für notify/has_role (Konfiguration, keine Personen): sonst rät das Modell (B-142 P2.4).
+            $roles = Role::query()->where(static fn ($q) => $q->where('app_id', $app->id)->orWhereNull('app_id'))->orderBy('name')->pluck('name')->all();
+            $knowledge .= "\n\nRoles of the app (names for notify and has_role): ".($roles === [] ? 'none' : implode(', ', $roles));
 
             $system[] = ['text' => $knowledge, 'cache' => true];
         }

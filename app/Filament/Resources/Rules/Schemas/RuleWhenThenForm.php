@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Rules\Schemas;
 
 use App\DynamicData\CustomTableLookup;
+use App\DynamicData\DataAccess;
 use App\DynamicData\Formula\FormulaContext;
 use App\DynamicData\Schema\FieldType;
 use App\DynamicData\Validation\RecordChecker;
@@ -13,7 +14,9 @@ use App\Filament\Resources\Rules\Concerns\SyncsRuleDocument;
 use App\Filament\Support\TranslatableInputs;
 use App\Models\CustomField;
 use App\Models\CustomTable;
+use App\Models\ProcessDefinition;
 use App\Models\Role;
+use App\Models\User;
 use App\Processes\Rules\RuleDocumentForm;
 use App\Processes\Rules\RuleFormat;
 use App\Support\Translations;
@@ -70,6 +73,8 @@ final class RuleWhenThenForm
                                 ->afterStateUpdated(self::sync()),
                             ToggleButtons::make('phase')
                                 ->label(__('rules.ui.form.phase'))
+                                // Der Knopf läuft ohne Speichern, immer mit Befehlen (P2.4).
+                                ->disabled(static fn (Get $get): bool => in_array(RuleFormat::MANUAL, (array) $get('events'), true))
                                 ->options([RuleFormat::BEFORE => __('rules.ui.form.phases.before'), RuleFormat::AFTER => __('rules.ui.form.phases.after')])
                                 ->helperText(__('rules.ui.form.phase_help'))
                                 ->inline()
@@ -90,9 +95,14 @@ final class RuleWhenThenForm
                             CheckboxList::make('events')
                                 ->label(__('rules.ui.form.events'))
                                 ->options(collect(RuleFormat::EVENTS)->mapWithKeys(static fn (string $e): array => [$e => __('rules.ui.form.event_options.'.$e)])->all())
-                                ->columns(3)
+                                ->helperText(__('rules.ui.form.manual_help'))
+                                ->columns(4)
                                 ->live()
-                                ->afterStateUpdated(self::sync()),
+                                ->afterStateUpdated(static function (?array $state, ?array $old, Get $get, Set $set, mixed $livewire): void {
+                                    if (self::manualEvents(array_values((array) $state), array_values((array) $old), $get, $set, $livewire)) {
+                                        self::sync()($livewire);
+                                    }
+                                }),
                             Select::make('fields')
                                 ->label(__('rules.ui.form.fields'))
                                 ->helperText(__('rules.ui.form.fields_help'))
@@ -104,7 +114,7 @@ final class RuleWhenThenForm
                         ]),
                         Text::make(__('rules.ui.form.and'))->weight('bold'),
                         FormulaEditor::make('when')
-                            ->label(__('rules.ui.form.condition'))
+                            ->label(static fn (Get $get): string => __(in_array(RuleFormat::MANUAL, (array) $get('events'), true) ? 'rules.ui.form.precondition' : 'rules.ui.form.condition'))
                             ->placeholder("changed(status) and status = 'bestätigt'")
                             ->rows(2)
                             ->context(static fn (mixed $livewire): ?\App\DynamicData\Formula\FormulaContext => ($base = self::base($livewire)) === null ? null : RuleFormulaContexts::condition($base, self::events($livewire)))
@@ -140,6 +150,118 @@ final class RuleWhenThenForm
                             ]),
                     ]),
             ]);
+    }
+
+    /**
+     * Persönliche Regel (B-142 P2.4, Nr. 51): Wenn (Tabelle, die die Person sehen darf; angelegt bzw. geändert;
+     * Felder), Und (Bedingung nur über Felder dieses Datensatzes), Dann fest „mich benachrichtigen“ mit Titel und Text.
+     * Derselbe Zustand `rule` wie im vollen Formular, der eine Schritt steht unter `steps.b0`.
+     */
+    public static function personalSection(): Section
+    {
+        return Section::make(__('rules.ui.form.title'))
+            ->description(__('rules.personal.form_description'))
+            ->extraAttributes(['data-rule-personal-section' => true])
+            ->schema([
+                Callout::make(__('rules.ui.form.locked'))
+                    ->warning()
+                    ->visible(static fn (Get $get): bool => (bool) $get('rule_locked')),
+                Group::make()
+                    ->statePath('rule')
+                    ->disabled(static fn (Get $get): bool => (bool) $get('../rule_locked'))
+                    ->schema([
+                        Text::make(__('rules.ui.form.when'))->weight('bold'),
+                        Grid::make(2)->schema([
+                            Select::make('table')
+                                ->label(__('rules.ui.fields.table'))
+                                ->options(static fn (mixed $livewire): array => self::visibleTables($livewire))
+                                ->searchable()
+                                ->live()
+                                ->afterStateUpdated(self::sync()),
+                            CheckboxList::make('events')
+                                ->label(__('rules.ui.form.events'))
+                                ->options(collect(RuleFormat::PERSONAL_EVENTS)->mapWithKeys(static fn (string $e): array => [$e => __('rules.ui.form.event_options.'.$e)])->all())
+                                ->columns(2)
+                                ->live()
+                                ->afterStateUpdated(self::sync()),
+                            Select::make('fields')
+                                ->label(__('rules.ui.form.fields'))
+                                ->helperText(__('rules.ui.form.fields_help'))
+                                ->multiple()
+                                ->options(static fn (mixed $livewire): array => self::fieldOptions(self::base($livewire)))
+                                ->visible(static fn (Get $get): bool => in_array(RuleFormat::UPDATED, (array) $get('events'), true))
+                                ->live()
+                                ->afterStateUpdated(self::sync()),
+                        ]),
+                        Text::make(__('rules.ui.form.and'))->weight('bold'),
+                        FormulaEditor::make('when')
+                            ->label(__('rules.ui.form.condition'))
+                            ->placeholder("status = 'bestätigt'")
+                            ->rows(2)
+                            ->context(static fn (mixed $livewire): ?FormulaContext => ($base = self::base($livewire)) === null ? null : RuleFormulaContexts::condition($base, self::events($livewire), ownFieldsOnly: true))
+                            ->hintAction(self::switchesToAction())
+                            ->live(debounce: self::DEBOUNCE_MS)
+                            ->afterStateUpdated(self::sync()),
+                        Text::make(__('rules.personal.then'))->weight('bold'),
+                        Callout::make(__('rules.personal.then_help'))->info(),
+                        Group::make()->statePath('steps.b0')->schema([
+                            Hidden::make('id'),
+                            Hidden::make('type'),
+                            Hidden::make('owner'),
+                            TranslatableInputs::tabs([
+                                ['name' => 'title', 'label' => __('rules.ui.form.notify_title'), 'maxLength' => 200, 'configure' => static fn ($input) => $input->live(onBlur: true)->afterStateUpdated(self::sync())],
+                                ['name' => 'text', 'label' => __('rules.ui.form.notify_text'), 'multiline' => true, 'maxLength' => 1000, 'configure' => static fn ($input) => $input->live(onBlur: true)->afterStateUpdated(self::sync())],
+                            ]),
+                            Text::make(__('rules.personal.placeholders_help'))->color('gray'),
+                        ]),
+                    ]),
+            ]);
+    }
+
+    /**
+     * Der Knopf (`manual`, P2.4) steht allein: Wird er gewählt, entfallen die anderen Ereignisse und die Felder, der
+     * Zeitpunkt wird „nach dem Speichern“ (mit Aktionen vorher fragt SAFT erst nach, dann den Knopf erneut wählen); wird
+     * ein anderes Ereignis gewählt, entfällt der Knopf.
+     *
+     * @param  list<string>  $state
+     * @param  list<string>  $old
+     * @return bool JSON nachführen?
+     */
+    private static function manualEvents(array $state, array $old, Get $get, Set $set, mixed $livewire): bool
+    {
+        $manual = in_array(RuleFormat::MANUAL, $state, true);
+
+        if ($manual && ! in_array(RuleFormat::MANUAL, $old, true)) {
+            if ($get('phase') !== RuleFormat::AFTER && array_filter((array) $get('steps')) !== [] && is_object($livewire) && method_exists($livewire, 'mountAction')) {
+                $set('events', $old);
+                $livewire->mountAction('changeRulePhase', ['phase' => RuleFormat::AFTER]);
+
+                return false;
+            }
+
+            $set('events', [RuleFormat::MANUAL]);
+            $set('fields', []);
+            $set('phase', RuleFormat::AFTER);
+
+            return true;
+        }
+
+        if ($manual && count($state) > 1) {
+            $set('events', array_values(array_diff($state, [RuleFormat::MANUAL])));
+        }
+
+        return true;
+    }
+
+    /** @return array<string, string> Tabellen der App, die die Person sehen darf (persönliche Regel) */
+    private static function visibleTables(mixed $livewire): array
+    {
+        $appId = is_object($livewire) && method_exists($livewire, 'ruleAppId') ? $livewire->ruleAppId() : null;
+        $user = auth()->user();
+
+        return $appId === null || ! $user instanceof User ? [] : self::designerTables($appId)
+            ->filter(static fn (CustomTable $t): bool => DataAccess::allows($user, $t, 'view'))
+            ->mapWithKeys(static fn (CustomTable $t): array => [$t->name => (string) $t->label])->all();
     }
 
     /** @return Closure(mixed): void */
@@ -370,7 +492,7 @@ final class RuleWhenThenForm
         return [
             Group::make([
                 Grid::make(3)->schema([
-                    Toggle::make('starter')->label(__('rules.ui.form.to_starter'))->inline(false)->live()->afterStateUpdated(self::sync()),
+                    Toggle::make('starter')->label(__('rules.ui.form.to_starter'))->helperText(static fn (): ?string => auth()->user()?->can('createPersonal', ProcessDefinition::class) ? __('rules.ui.form.to_starter_help') : null)->inline(false)->live()->afterStateUpdated(self::sync()),
                     Select::make('role')
                         ->label(__('rules.ui.form.to_role'))
                         ->options(static fn (mixed $livewire): array => self::roles($livewire))

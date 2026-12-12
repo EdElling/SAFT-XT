@@ -43,6 +43,17 @@ final class RuleRegistry
         return array_values(array_filter($this->all($tableId), static fn (array $rule): bool => ($rule['document']['phase'] ?? RuleFormat::BEFORE) === $phase));
     }
 
+    /**
+     * Knöpfe der Tabelle (B-142 P2.4, Nr. 82): aktive, freigegebene Regeln für alle mit dem Ereignis `manual`.
+     *
+     * @return list<Rule>
+     */
+    public function buttons(int $tableId): array
+    {
+        return array_values(array_filter($this->forTable($tableId, RuleFormat::AFTER), static fn (array $rule): bool => ! $rule['trial']
+            && ! $rule['definition']->isPersonal() && in_array(RuleFormat::MANUAL, (array) ($rule['document']['trigger']['events'] ?? []), true)));
+    }
+
     /** Hat die Tabelle Regeln (gleich welcher Phase)? */
     public function has(int $tableId): bool
     {
@@ -118,7 +129,7 @@ final class RuleRegistry
         }
 
         $rules = [];
-        $definitions = ProcessDefinition::query()->rules()
+        $definitions = ProcessDefinition::query()->rules()->with('owner')
             ->where('custom_table_id', $tableId)
             ->where('is_active', true)
             ->whereNotNull('current_version')

@@ -113,9 +113,10 @@ final class ProcessValidator
 
         $kind = $document['kind'] ?? null;
 
-        // Regeln (B-142 P2.1) prüft ein eigener Prüfer; persönlich bzw. als Vorschlag gibt es sie noch nicht (P2.4).
-        if ($kind === ProcessFormat::RULE && ! $personal) {
-            return $this->rules->validate($document, $appId);
+        // Regeln (B-142 P2.1) prüft ein eigener Prüfer; persönlich nur als Benachrichtigung (P2.4, Nr. 51), als
+        // Vorschlag des Assistenten gar nicht.
+        if ($kind === ProcessFormat::RULE && ! $proposal) {
+            return $this->rules->validate($document, $appId, $personal);
         }
 
         if ($kind !== ProcessFormat::RUN) {

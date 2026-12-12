@@ -41,6 +41,18 @@ class RuleFormAssistantTest extends RuleTestCase
         $this->app->instance(AgentClient::class, $this->fake);
     }
 
+    public function test_a_personal_notification_has_no_assistant(): void
+    {
+        // B-142 P2.4: kein Fenster und keine Runde, auch mit dem Recht und einer offenen Sitzung von früher.
+        $this->actingAs($this->assistantPerson(['processes.manage', 'processes.own', 'processes.assistant']));
+        Livewire::withQueryParams(['personal' => 1])->test(CreateRule::class)
+            ->assertDontSeeHtml('data-assistant-dock=')
+            ->set('assistantPrompt', 'Mich benachrichtigen, wenn der Status wechselt')
+            ->call('askAssistant')
+            ->assertForbidden();
+        $this->assertSame([], $this->fake->calls);
+    }
+
     public function test_the_button_needs_the_permission_and_the_ai_and_json_and_form_are_collapsed(): void
     {
         $this->actingAs($this->assistantPerson(['processes.manage', 'processes.assistant']));
@@ -79,6 +91,10 @@ class RuleFormAssistantTest extends RuleTestCase
         sort($tools);
         $this->assertSame(['ask_user', 'rule_check', 'rule_step', 'rule_trigger', 'schema', 'validate'], $tools);
         $this->assertStringContainsString('The rule now, including your changes', (string) end($this->fake->calls[0]['system'])['text']);
+        // Rollen der App als Namen und der Verweis auf „Persönliche Regel …“: sonst rät das Modell (B-142 P2.4).
+        $system = implode("\n", array_column($this->fake->calls[0]['system'], 'text'));
+        $this->assertStringContainsString('Roles of the app (names for notify and has_role):', $system);
+        $this->assertStringContainsString('"Persönliche Regel …"', $system);
         $checked = $this->toolResult(3);
         $this->assertTrue($checked['valid'], json_encode($checked['errors']));
         $this->assertSame([['id' => 'voll', 'block' => 'reject']], $checked['outline']);

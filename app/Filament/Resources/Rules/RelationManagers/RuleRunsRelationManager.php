@@ -8,6 +8,7 @@ use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataAccess;
 use App\DynamicData\DataMenu;
 use App\Filament\Pages\DynamicDataPage;
+use App\Models\ProcessDefinition;
 use App\Models\RuleRun;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
@@ -47,7 +48,7 @@ class RuleRunsRelationManager extends RelationManager
         return $table
             ->modifyQueryUsing(static fn (Builder $query): Builder => $query->with('user'))
             ->defaultSort('id', 'desc')
-            ->description(fn (): string => $this->getOwnerRecord()->getAttribute('log_verbose') ? __('rules.ui.runs.verbose_on') : __('rules.ui.runs.verbose_off'))
+            ->description(fn (): string => $this->runsDescription())
             ->emptyStateHeading(__('rules.ui.runs.empty'))
             ->columns([
                 TextColumn::make('created_at')->label(__('rules.ui.runs.time'))->dateTime('d.m.Y H:i:s'),
@@ -119,5 +120,17 @@ class RuleRunsRelationManager extends RelationManager
         $key = 'rules.ui.runs.codes.'.str_replace('.', '_', $code);
 
         return Lang::has($key) ? __($key) : $code;
+    }
+
+    /** Persönliche Regeln protokollieren nur Fehler und haben keinen Schalter (B-142 P2.4); sonst sagen, wo er steht. */
+    private function runsDescription(): string
+    {
+        $rule = $this->getOwnerRecord();
+
+        return match (true) {
+            $rule instanceof ProcessDefinition && $rule->isPersonal() => __('rules.ui.runs.personal'),
+            (bool) $rule->getAttribute('log_verbose') => __('rules.ui.runs.verbose_on'),
+            default => __('rules.ui.runs.verbose_off', ['section' => __('rules.ui.model')]),
+        };
     }
 }

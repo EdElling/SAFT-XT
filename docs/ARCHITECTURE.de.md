@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -2295,3 +2295,55 @@ durch Nr. n“ markiert.
     `RuleCheckTool`, Trait `AssistsRule`; das Gemeinsame mit den Läufen steht in `LoopFormAssistant` und
     `AssistsWithAgentLoop` (`ProcessFormAssistant` und `AssistsProcessDefinition` bauen darauf). Beide Profile nennen
     den Knopf „Übernehmen“ in der Sprache der Person. Keine Migration, keine neue Lesestelle; Plugin-API unverändert.
+
+82. **Der Knopf einer Regel ist eine Regel ohne Speichern; die persönliche Regel sendet nur „Nachricht an mich“**
+    (12.12.2026, B-142 P2.4, EdElling/SAFT-XT-planung#242, RULES.md §4.1, §10, PROCESSES.md Frage 40; Nachtrag zu
+    Nr. 51, 78–81). Entschieden am 11.12.2026, Bezeichnungen nach der Abnahme am 12.12.2026:
+    1. **Auslöser `manual` (Frage 40):** Ein Knopf ist eine Regel mit `trigger.events: ["manual"]`, nicht ein Lauf ohne
+       Vorschau (Hintergrund, Instanz, Transaktion je Treffer) und nicht ein Prozess mit `@record` (braucht Wartepunkte).
+       `manual` steht allein, ohne `fields`, mit `phase: after` und denselben Befehlen wie nachher; `when` ist die
+       Voraussetzung je Datensatz (`changed()` falsch, `old()` der gespeicherte Wert, `user()` wer klickt). Ein Lauf mit
+       Parameter „Datensatz“ aus der Zeile bleibt ein eigenes Thema.
+    2. **Ausführung (`RuleButton`):** ein Klick ist eine Transaktion des Writers über alle gewählten Datensätze, alles
+       oder nichts (`rules.failed` mit dem Namen der Regel), höchstens `APP_DATA_BULK_MAX` Datensätze, geladen mit den
+       Zeilenrechten der Person (Lesestelle `scope: person`); verborgene Zeilen laufen nicht mit. Je Klick eine Kennung
+       `rule:<uuid>` als `run`, die die Folgen erben; der Knopf ist Ebene 1 der Kette. `rule_runs` hält bei `manual`
+       immer „ausgeführt“ und „übersprungen“ fest. Eine Rücknahme je Klick gibt es noch nicht (Folge-Issue).
+    3. **Recht und Ort:** Recht je Regel `processes.run.<key>` wie bei Läufen („Regel ausführen: Name“ im
+       Rollenformular), angelegt von `ProcessPermissions::sync()` für freigegebene Knopf-Regeln. Den Knopf sieht, wer
+       verwalten darf oder das Recht hat und die Tabelle sieht: als Zeilenaktion und Sammelaktion in der Datenansicht
+       und in Detailtabellen (`RuleButtonActions`), nicht im Papierkorb, mit Nachfrage im SAFT-Dialog (Nr. 68) samt
+       Zusammenfassung und Anzahl. Der Probelauf kennt den Modus „Knopf“; Formular und Assistent kennen das Ereignis.
+    4. **Persönliche Regel (Nr. 51):** eine Regel mit `owner_id`, Ereignisse `created`/`updated` mit `fields` und
+       `when`, Phase nachher, genau ein Block `notify` an `{"owner": true}`, ohne Wirkung und ohne Freigabe. Der Prüfer im
+       Modus `personal` lässt nur diese Form zu; Bedingung und Platzhalter lesen nur Felder des Datensatzes selbst.
+       `PersonalRules` speichert wie `PersonalProcesses`: Recht *Eigene Automatisierungen* (`processes.own`) und *sehen*
+       auf die Tabelle, jede gültige Fassung gilt sofort, höchstens 20 je Person und App
+       (`commands.personal_rules_max`).
+    5. **Ausführung der persönlichen Regel:** `RuleEngine::after()` rechnet die Bedingung mit der Eigentümerin als
+       `user()`, schreibt nichts, zählt nicht zur Kette und blockiert das Speichern nie (ein Fehler kommt nach
+       `rule_runs`). Nach dem Commit prüft `PersonalRuleNotifier` als Eigentümerin (Wechsel der Person wie
+       `WorkRunner::within`): Konto aktiv, Recht, Tabelle und Zeile sichtbar (Lesestelle `scope: person`), dann
+       `Bell::send` mit Pfad-Link (Nr. 64). Eigene Änderungen der Eigentümerin melden nichts. Je Regel höchstens 5
+       einzelne Meldungen, dann eine Sammelmeldung mit Link auf die Tabelle; gezählt wird je Anfrage bzw. Arbeit, nicht
+       je äusserstem Schreibvorgang (jeder Datensatz eines Imports ist ein eigener). Kein Probelauf, keine Demo-Daten,
+       kein `withoutRules()`.
+    6. **Ruhen und Löschen:** Ohne Recht, ohne Sicht auf die Tabelle oder mit inaktivem Konto ruht die Regel; die Liste
+       nennt den Grund. Wird das Konto gelöscht, löscht SAFT seine persönlichen Regeln (sonst wäre `owner_id` null und
+       die Regel eine für alle).
+    7. **Oberfläche:** „Automatisierung › Regeln“ ist auch mit *Eigene Automatisierungen* sichtbar; die Eigentümerin
+       sieht ihre persönlichen Regeln, die Verwaltung alle ihrer Apps mit Abzeichen und Filter und darf fremde ansehen
+       und abschalten, ändern darf nur die Eigentümerin. Der Knopf heisst **„Persönliche Regel …“**, die Aktion
+       **„Nachricht an mich“** mit dem Hinweis, dass eigene Änderungen und nicht sichtbare Datensätze nichts melden; in
+       Regeln für alle heisst die Aktion **„Nachricht an …“**. Der Regel-Assistent erscheint auf persönlichen Regeln
+       nicht; er kennt die Rollen der App und verweist bei „mich“ auf die persönliche Regel. Persönliche Regeln werden
+       nicht exportiert.
+    *Warum:* Der Knopf braucht weder Vorschau noch Hintergrund, aber Freigabe, Recht und Kette wie jede Regel; eine
+    Transaktion je Klick ist für die Person verständlich. Die persönliche Regel gilt ohne Freigabe und muss deshalb
+    eng sein: nichts ändern, nur der Eigentümerin melden, nur, was sie sehen darf. Nach der Abnahme zeigte sich, dass
+    „Mich benachrichtigen“ als Name mehr verspricht, als die Regel hält (eigene Änderungen); darum dieselben Begriffe
+    wie in Regeln für alle und der Hinweis an der Aktion. Erinnerungen nach Datum sind Läufe mit Zeitplan, keine Regeln.
+    *Folge:* Neue Klassen `RuleButton`, `RuleButtonActions`, `PersonalRules`, `PersonalRuleNotifier`; `RuleFormat::MANUAL`,
+    `OWNER`; `RuleValidator` mit Modus `personal`; zwei neue Lesestellen mit `scope: person`. Keine Migration;
+    Plugin-API unverändert. Folge-Issues: Rücknahme je Klick, Vorschlag im Modus Daten und Probelauf für persönliche
+    Regeln, Nachricht an bestimmte Personen (B-262, EdElling/SAFT-XT-planung#243).

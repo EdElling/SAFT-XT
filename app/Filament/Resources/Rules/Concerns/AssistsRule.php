@@ -23,13 +23,21 @@ use Illuminate\Support\Str;
  */
 trait AssistsRule
 {
-    use AssistsWithAgentLoop;
+    use AssistsWithAgentLoop {
+        assistantAvailable as loopAssistantAvailable;
+    }
 
     abstract protected function ruleRecord(): ?ProcessDefinition;
 
     protected function assistantName(): string
     {
         return 'rules';
+    }
+
+    /** Persönliche Regeln ohne Assistent (B-142 P2.4): weder Fenster noch Runde noch Übernehmen. */
+    protected function assistantAvailable(): bool
+    {
+        return ! $this->rulePersonal() && $this->loopAssistantAvailable();
     }
 
     protected function loopAssistant(): LoopFormAssistant

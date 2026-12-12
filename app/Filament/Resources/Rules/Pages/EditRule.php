@@ -14,8 +14,10 @@ use App\Filament\Resources\Rules\RuleResource;
 use App\Filament\Resources\Rules\Schemas\RuleForm;
 use App\Models\ProcessDefinition;
 use App\Models\User;
+use App\Processes\Rules\PersonalRules;
 use App\Support\Translations;
 use Filament\Actions\DeleteAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +25,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Regel bearbeiten: App und Schlüssel stehen fest; ein geändertes JSON wird eine neue Version (PROCESSES.md §7.5), die
  * freigegebene wirkt weiter, bis die neue freigegeben ist. Kopfaktionen: Assistent (B-258), Probelauf (P2.2), Freigeben, Löschen.
+ * Persönliche Regel (B-142 P2.4): nur die Eigentümerin; eine gültige Fassung gilt sofort, ohne Freigabe,
+ * Assistent und Probelauf.
  */
 class EditRule extends EditRecord
 {
@@ -35,7 +39,10 @@ class EditRule extends EditRecord
     public function mount(int|string $record): void
     {
         parent::mount($record);
-        $this->loadAssistant();
+
+        if (! $this->rulePersonal()) {
+            $this->loadAssistant();
+        }
     }
 
     protected function ruleRecord(): ?ProcessDefinition
@@ -47,7 +54,9 @@ class EditRule extends EditRecord
 
     protected function getHeaderActions(): array
     {
-        return [$this->assistantToggleAction(), RuleTrialAction::make(), ApproveVersionAction::make(), DeleteAction::make()];
+        return $this->rulePersonal()
+            ? [DeleteAction::make()]
+            : [$this->assistantToggleAction(), RuleTrialAction::make(), ApproveVersionAction::make(), DeleteAction::make()];
     }
 
     /** @param  array<string, mixed>  $data */
@@ -72,6 +81,22 @@ class EditRule extends EditRecord
         $data['description'] = Translations::clean($data['description'] ?? null, 2000) ?: null;
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
         $data['log_verbose'] = (bool) ($data['log_verbose'] ?? false);
+
+        if ($record->isPersonal()) {
+            $document['effect'] = [];
+            $data = ['name' => $data['name'], 'description' => $data['description'], 'is_active' => (bool) ($data['is_active'] ?? false)];
+            $valid = DB::transaction(static function () use ($record, $data, $document, $user): bool {
+                $record->fill($data)->save();
+
+                return app(PersonalRules::class)->save($record, $document, $user);
+            });
+
+            if (! $valid) {
+                Notification::make()->warning()->title(__('rules.personal.saved_invalid', ['version' => $record->current_version ?? '–']))->send();
+            }
+
+            return $record;
+        }
 
         DB::transaction(static function () use ($record, $data, $document, $user): void {
             $record->fill($data);

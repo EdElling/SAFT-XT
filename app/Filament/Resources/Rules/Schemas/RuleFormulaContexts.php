@@ -23,20 +23,27 @@ use Carbon\CarbonImmutable;
  */
 final class RuleFormulaContexts
 {
-    /** @param  list<string>  $events */
-    public static function condition(CustomTable $base, array $events): FormulaContext
+    /**
+     * @param  list<string>  $events
+     * @param  bool  $ownFieldsOnly  persönliche Regel (P2.4): nur Felder dieses Datensatzes
+     */
+    public static function condition(CustomTable $base, array $events, bool $ownFieldsOnly = false): FormulaContext
     {
         return new FormulaContext(
             FormulaContextKind::Rule,
             __('rules.ui.form.subject_when'),
             FormulaContext::tableGroups($base, FormulaContextKind::Rule, ''),
-            static function (string $formula) use ($base, $events): array {
+            static function (string $formula) use ($base, $events, $ownFieldsOnly): array {
                 if (trim($formula) === '') {
                     return ['state' => 'info', 'message' => __('rules.ui.form.when_help')];
                 }
 
                 try {
                     app(RuleExpressions::class)->condition($formula, self::scope($base, $events), CarbonImmutable::now());
+
+                    if ($ownFieldsOnly && app(RuleExpressions::class)->readTables($formula, self::scope($base, $events), CarbonImmutable::now()) !== []) {
+                        return ['state' => 'error', 'message' => __('rules.validation.personal_reads')];
+                    }
 
                     return ['state' => 'ok', 'message' => __('rules.ui.form.formula_ok')];
                 } catch (FormulaException $e) {
