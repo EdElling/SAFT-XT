@@ -15,6 +15,9 @@ use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DocumentTemplate;
 use App\Models\Role;
+use App\Processes\Rules\RuleExpressions;
+use App\Processes\Rules\RuleFormat;
+use App\Processes\Rules\RuleScope;
 use App\Processes\Rules\RuleValidator;
 use Carbon\CarbonImmutable;
 use InvalidArgumentException;
@@ -71,6 +74,7 @@ final class ProcessValidator
         private readonly SelectionAnalyzer $selections,
         private readonly DocumentGenerator $documents,
         private readonly RuleValidator $rules,
+        private readonly RuleExpressions $ruleExpressions,
     ) {}
 
     private bool $personal = false;
@@ -210,7 +214,8 @@ final class ProcessValidator
     /**
      * Art „process“ (B-142 P3.1, PROCESSES.md §6, ARCHITECTURE Nr. 86): Start von Hand mit Parametern; Blöcke `command`,
      * `if`, `wait` (`until` oder `for`), `fail` und `end` in jeder Tiefe; kein Zeitplan, keine Auswahl. Die Wirkung wird
-     * wie beim Lauf abgeleitet und mit der deklarierten verglichen.
+     * wie beim Lauf abgeleitet und mit der deklarierten verglichen. Seit P3.2 (Nr. 87) auch `trigger.on: record` (der
+     * Prozess hängt an einem Datensatz: Felder ohne Vorsatz und `@record`) und `wait when`.
      *
      * @param  array<string, mixed>  $document
      */
@@ -220,8 +225,12 @@ final class ProcessValidator
 
         try {
             $trigger = $document['trigger'] ?? ['on' => 'manual'];
+            $record = null;
+            $starts = false;
 
-            if (! is_array($trigger) || ($trigger['on'] ?? null) !== 'manual') {
+            if (is_array($trigger) && ($trigger['on'] ?? null) === ProcessFormat::ON_RECORD) {
+                [$record, $starts] = $this->recordTrigger($trigger);
+            } elseif (! is_array($trigger) || ($trigger['on'] ?? null) !== 'manual') {
                 $this->error('trigger', 'process_trigger', []);
             }
 
@@ -231,6 +240,20 @@ final class ProcessValidator
 
             $scope = new ProcessScope(placeholders: true);
             $this->params($document['params'] ?? [], $scope);
+
+            // Startet der Prozess sich selbst, fragt niemand nach Parametern: Pflichtparameter brauchen eine Vorgabe.
+            foreach ($starts && is_array($document['params'] ?? null) ? $document['params'] : [] as $i => $param) {
+                if (is_array($param) && ($param['required'] ?? false) && ! isset($param['default'])) {
+                    $this->error("params[{$i}]", 'trigger_param_default', ['name' => is_string($param['name'] ?? null) ? $param['name'] : '?']);
+                }
+            }
+
+            if ($record !== null) {
+                // Der Datensatz des Prozesses: gelesen ohne Zeilenrechte, also als Lesen deklariert (Nr. 49).
+                $this->result->derive(ProcessFormat::READ, $record->name);
+
+                $scope->withRecord(ProcessFormat::RECORD_VARIABLE, $record, null);
+            }
             $limits = $document['limits'] ?? [];
             $this->limits($limits);
 
@@ -242,7 +265,7 @@ final class ProcessValidator
             if (! is_array($document['steps'] ?? null) || ! array_is_list($document['steps']) || $document['steps'] === []) {
                 $this->error('steps', 'steps', []);
             } else {
-                $this->blocks($document['steps'], 'steps', $scope, null, true);
+                $this->blocks($document['steps'], 'steps', $scope, $record, true);
 
                 foreach ($scope->readTables() as $name) {
                     $other = $this->lookup->byName($name);
@@ -256,6 +279,17 @@ final class ProcessValidator
             }
 
             $this->effect($document['effect'] ?? []);
+
+            // Schreibt der Prozess in die Tabelle, die ihn auslöst, kann er sich selbst erneut starten (Nr. 87): Hinweis.
+            if ($record !== null && $starts && $this->result->ok()) {
+                $events = (array) ($trigger['events'] ?? []);
+                $derived = $this->result->derivedEffect();
+
+                if ((in_array(RuleFormat::UPDATED, $events, true) && ($derived->covers('record.update', $record->name) || $derived->covers(ProcessFormat::UPDATE_WHERE, $record->name)))
+                    || (in_array(RuleFormat::CREATED, $events, true) && $derived->covers('record.create', $record->name))) {
+                    $this->result->warning('trigger', 'processes.trigger_self', __('processes.validation.trigger_self', ['table' => $record->label]));
+                }
+            }
         } finally {
             $this->process = false;
         }
@@ -264,30 +298,123 @@ final class ProcessValidator
     }
 
     /**
-     * `wait` (P3.1): genau eine Angabe, `until` (Formel mit Ergebnis Datum oder Datum mit Zeit) oder `for`
-     * (`minutes`, `hours` oder `days` als ganze Zahl). Warten auf einen Datensatz (`when`) folgt mit P3.2.
+     * Auslöser `record` eines Prozesses (B-142 P3.2, Nr. 87): Designer-Tabelle der eigenen App; mit `events`
+     * (`created`, `updated`, dazu `fields` und `when` wie bei Regeln) startet der Prozess sich selbst, ohne `events`
+     * startet ihn nur `process.start` einer Regel derselben Tabelle. Angebundene Tabellen sind abgelehnt (Frage 18):
+     * Änderungen in der fremden Datenbank lösen nichts aus.
+     *
+     * @param  array<string, mixed>  $trigger
+     * @return array{0: ?CustomTable, 1: bool} Tabelle und „startet sich selbst“
+     */
+    private function recordTrigger(array $trigger): array
+    {
+        foreach (array_diff(array_keys($trigger), ProcessFormat::TRIGGER_KEYS) as $unknown) {
+            $this->error('trigger.'.$unknown, 'unknown_key', ['key' => $unknown]);
+        }
+
+        $table = $this->ownTable($trigger['table'] ?? null, 'trigger.table', false);
+
+        if ($table !== null && $table->isExternal()) {
+            $this->error('trigger.table', 'trigger_external', ['table' => $table->name]);
+            $table = null;
+        }
+
+        $events = $trigger['events'] ?? [];
+
+        if (! is_array($events) || ! array_is_list($events) || array_diff($events, ProcessFormat::TRIGGER_EVENTS) !== [] || count(array_unique($events)) !== count($events)) {
+            $this->error('trigger.events', 'trigger_events', ['events' => implode(', ', ProcessFormat::TRIGGER_EVENTS)]);
+            $events = [];
+        }
+
+        if ($events === [] && (isset($trigger['fields']) || isset($trigger['when']))) {
+            $this->error('trigger.events', 'trigger_events_required', []);
+        }
+
+        if ($table === null) {
+            return [null, $events !== []];
+        }
+
+        if (isset($trigger['fields'])) {
+            $fields = $trigger['fields'];
+
+            if (! is_array($fields) || ! array_is_list($fields) || ($fields !== [] && ! in_array(RuleFormat::UPDATED, $events, true))) {
+                $this->error('trigger.fields', 'trigger_fields', []);
+            } else {
+                foreach ($fields as $i => $field) {
+                    if (! is_string($field) || $this->field($table, $field) === null) {
+                        $this->error("trigger.fields[{$i}]", 'unknown_field', ['field' => is_scalar($field) ? (string) $field : '?', 'table' => $table->name]);
+                    }
+                }
+            }
+        }
+
+        if (isset($trigger['when'])) {
+            $when = is_string($trigger['when']) ? trim($trigger['when']) : '';
+            $scope = RuleScope::placeholders($table, in_array(RuleFormat::UPDATED, $events, true) ? RuleFormat::UPDATED : RuleFormat::CREATED);
+
+            try {
+                if ($when === '') {
+                    throw FormulaException::general(__('processes.validation.trigger_when'));
+                }
+
+                $this->ruleExpressions->condition($when, $scope, $this->moment);
+
+                foreach ($this->ruleExpressions->readTables($when, $scope, $this->moment) as $name) {
+                    $other = $this->lookup->byName($name);
+
+                    if ($other !== null && $other->app_id !== $this->appId) {
+                        $this->error('trigger.when', 'foreign_table', ['table' => $name]);
+                    }
+
+                    $this->result->derive(ProcessFormat::READ, $name);
+                }
+            } catch (FormulaException $e) {
+                $this->error('trigger.when', 'invalid_condition', ['message' => $e->getMessage()]);
+            }
+        }
+
+        return [$table, $events !== []];
+    }
+
+    /**
+     * `wait`: genau eine Angabe. `until` (Formel mit Ergebnis Datum oder Datum mit Zeit) oder `for` (`minutes`, `hours`
+     * oder `days` als ganze Zahl) warten auf Zeit (P3.1). `when` (P3.2, Nr. 87) wartet auf eine Bedingung an einem
+     * Datensatz: dem des Prozesses oder, mit `record`, dem einer Variablen bzw. eines Parameters „Datensatz“; dazu
+     * `timeout` (Formel wie `until` oder Objekt wie `for`) und der Zweig `on_timeout`. Die Bedingung liest nur Felder
+     * dieses Datensatzes, auch berechnete: Nur seine Änderung weckt (Frage 29). Angebundene Tabellen sind abgelehnt
+     * (Frage 18).
      *
      * @param  array<string, mixed>  $block
      */
-    private function wait(array $block, string $at, ProcessScope $scope): void
+    private function wait(array $block, string $at, ProcessScope $scope, ?CustomTable $hit): void
     {
         foreach (array_intersect(ProcessFormat::WAIT_LATER, array_keys($block)) as $later) {
             $this->error("{$at}.{$later}", 'wait_later', ['key' => $later]);
         }
 
-        foreach (array_diff(array_keys($block), ['id', 'block', 'until', 'for', ...ProcessFormat::WAIT_LATER]) as $unknown) {
+        foreach (array_diff(array_keys($block), [...ProcessFormat::WAIT_KEYS, ...ProcessFormat::WAIT_LATER]) as $unknown) {
             $this->error("{$at}.{$unknown}", 'unknown_key', ['key' => $unknown]);
         }
 
-        if (isset($block['until']) === isset($block['for'])) {
+        if (count(array_intersect(['until', 'for', 'when'], array_keys($block))) !== 1) {
             $this->error($at, 'wait_one', []);
 
             return;
         }
 
+        if (isset($block['when'])) {
+            $this->waitWhen($block, $at, $scope, $hit);
+
+            return;
+        }
+
+        foreach (array_intersect(['record', 'timeout', 'on_timeout'], array_keys($block)) as $key) {
+            $this->error("{$at}.{$key}", 'wait_when_only', ['key' => $key]);
+        }
+
         if (isset($block['until'])) {
             try {
-                $this->expressions->moment(is_string($block['until']) ? $block['until'] : '', $scope, $this->moment);
+                $this->expressions->moment(is_string($block['until']) ? $block['until'] : '', $scope, $this->moment, $hit);
             } catch (FormulaException $e) {
                 $this->error($at.'.until', 'invalid_value', ['message' => $e->getMessage()]);
             }
@@ -295,12 +422,90 @@ final class ProcessValidator
             return;
         }
 
-        $for = $block['for'];
+        $this->duration($block['for'], $at.'.for');
+    }
+
+    /** Dauer `{ "minutes" | "hours" | "days": n }` von `wait for` bzw. `timeout`. */
+    private function duration(mixed $for, string $at): void
+    {
         $unit = is_array($for) && count($for) === 1 ? array_key_first($for) : null;
         $maximum = is_string($unit) ? (ProcessFormat::WAIT_UNITS[$unit] ?? null) : null;
 
         if ($maximum === null || ! is_int($for[$unit]) || $for[$unit] < 1 || $for[$unit] > $maximum) {
-            $this->error($at.'.for', 'wait_for', []);
+            $this->error($at, 'wait_for', []);
+        }
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function waitWhen(array $block, string $at, ProcessScope $scope, ?CustomTable $hit): void
+    {
+        $table = $hit;
+
+        if (isset($block['record'])) {
+            $table = null;
+
+            try {
+                [$name] = $this->expressions->recordOf(is_string($block['record']) ? $block['record'] : '', $scope);
+                $table = $name === null ? null : $this->lookup->byName($name)?->loadMissing('fields');
+            } catch (FormulaException $e) {
+                $this->error($at.'.record', 'invalid_value', ['message' => $e->getMessage()]);
+            }
+        } elseif ($table === null) {
+            $this->error($at.'.record', 'wait_record_required', []);
+        }
+
+        if ($table !== null && $table->isExternal()) {
+            $this->error($at.(isset($block['record']) ? '.record' : '.when'), 'wait_external', ['table' => $table->name]);
+            $table = null;
+        }
+
+        if ($table !== null) {
+            $when = is_string($block['when']) ? trim($block['when']) : '';
+            $this->result->derive(ProcessFormat::READ, $table->name);
+
+            try {
+                if ($when === '') {
+                    throw FormulaException::general(__('processes.validation.trigger_when'));
+                }
+
+                if (! $this->expressions->ownFieldsOnly($when)) {
+                    $this->error($at.'.when', 'wait_when_fields', []);
+                } else {
+                    $this->expressions->condition($when, $table, $scope, $this->moment);
+                }
+            } catch (FormulaException $e) {
+                $this->error($at.'.when', 'invalid_condition', ['message' => $e->getMessage()]);
+            }
+        }
+
+        if (! array_key_exists('timeout', $block)) {
+            $this->result->warning($at, 'processes.wait_no_timeout', __('processes.validation.wait_no_timeout'));
+
+            if (array_key_exists('on_timeout', $block)) {
+                $this->error($at.'.on_timeout', 'wait_on_timeout', []);
+            }
+
+            return;
+        }
+
+        if (is_string($block['timeout'])) {
+            try {
+                $this->expressions->moment($block['timeout'], $scope, $this->moment, $hit);
+            } catch (FormulaException $e) {
+                $this->error($at.'.timeout', 'invalid_value', ['message' => $e->getMessage()]);
+            }
+        } else {
+            $this->duration($block['timeout'], $at.'.timeout');
+        }
+
+        if (array_key_exists('on_timeout', $block)) {
+            $steps = $block['on_timeout'];
+
+            if (! is_array($steps) || ! array_is_list($steps) || $steps === []) {
+                $this->error($at.'.on_timeout', 'steps', []);
+            } else {
+                $this->blocks($steps, $at.'.on_timeout', $scope->fork(), $hit, false);
+            }
         }
     }
 
@@ -309,7 +514,7 @@ final class ProcessValidator
      *
      * @param  array<string, mixed>  $block
      */
-    private function fail(array $block, string $at, ProcessScope $scope): void
+    private function fail(array $block, string $at, ProcessScope $scope, ?CustomTable $hit = null): void
     {
         $text = $block['message'] ?? null;
         $texts = is_string($text) && $text !== '' ? [$text] : (is_array($text) && $text !== [] && ! array_is_list($text) ? $text : null);
@@ -322,7 +527,7 @@ final class ProcessValidator
 
         foreach ($texts as $locale => $one) {
             try {
-                $this->expressions->interpolate((string) $one, null, $scope);
+                $this->expressions->interpolate((string) $one, $hit, $scope);
             } catch (FormulaException $e) {
                 $this->error($at.'.message'.(is_string($locale) ? ".{$locale}" : ''), 'invalid_value', ['message' => $e->getMessage()]);
             }
@@ -451,8 +656,8 @@ final class ProcessValidator
                 match (true) {
                     $block['block'] === ProcessFormat::COMMAND => $this->command($block, $at, $scope, $hit),
                     $block['block'] === ProcessFormat::IF => $this->condition($block, $at, $scope, $hit),
-                    $block['block'] === ProcessFormat::WAIT => $this->wait($block, $at, $scope),
-                    $block['block'] === ProcessFormat::FAIL => $this->fail($block, $at, $scope),
+                    $block['block'] === ProcessFormat::WAIT => $this->wait($block, $at, $scope, $hit),
+                    $block['block'] === ProcessFormat::FAIL => $this->fail($block, $at, $scope, $hit),
                     $block['block'] === ProcessFormat::END => null,
                     default => $this->error($at.'.block', in_array($block['block'], [...ProcessFormat::BLOCKS, ...ProcessFormat::LATER_BLOCKS], true) ? 'block_later' : 'block_unknown', ['block' => $block['block']]),
                 };
@@ -701,6 +906,9 @@ final class ProcessValidator
         if (isset($block['as'])) {
             if (! is_string($block['as']) || preg_match(ProcessFormat::NAME_PATTERN, $block['as']) !== 1) {
                 $this->error($at.'.as', 'name', []);
+            } elseif ($this->process && $block['as'] === ProcessFormat::RECORD_VARIABLE && $hit !== null) {
+                // `@record` ist der Datensatz des Prozesses (P3.2).
+                $this->error($at.'.as', 'variable_duplicate', ['name' => '@'.$block['as']]);
             } else {
                 $scope->withRecord($block['as'], $table, null);
             }

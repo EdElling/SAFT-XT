@@ -798,6 +798,20 @@ invalide, l’administration doit approuver à nouveau le processus ; il continu
 Un processus après un point d’attente. Il n’agit alors plus au nom de la personne qui l’a lancé, mais avec les droits
 approuvés pour lui. L’administration de l’app trouve l’instance sous **Automatisation › Processus**.
 
+### Un processus a démarré alors que personne ne l’a lancé. Comment est-ce possible ?
+
+Certains processus s’exécutent **pour un enregistrement** et démarrent d’eux-mêmes : à l’enregistrement, lorsque leur
+condition s’applique (par exemple « Zahlung überwachen », dès qu’une facture est envoyée), ou depuis une règle. Sur la
+page de l’instance, « Détails » indique pour quel enregistrement elle s’exécute et si c’est l’enregistrement ou une
+règle qui l’a démarrée. Le même processus ne s’exécute qu’une fois par enregistrement.
+
+### Mon processus indique « Attend un enregistrement ». Quand continue-t-il ?
+
+Dès que l’enregistrement indiqué remplit la condition du processus, par exemple lorsqu’il ne reste plus rien d’ouvert
+sur une facture. Cela se produit dès l’enregistrement de la modification, même si seule une valeur calculée change. Si
+la page indique une échéance (« au plus tard jusqu’au … »), le processus continue au plus tard à ce moment et fait ce
+qui est prévu pour ce cas. Si l’enregistrement est supprimé, l’instance se termine comme annulée.
+
 ## Sauvegarde et restauration
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.

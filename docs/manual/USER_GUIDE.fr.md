@@ -1268,6 +1268,10 @@ une confirmation »**. Vous le voyez si votre rôle dispose du droit « Exécute
 Un clic vaut entièrement ou pas du tout : si la règle échoue pour un enregistrement, rien n’est enregistré pour aucun,
 et le message nomme la règle. Ce que la règle a modifié figure dans l’historique avec « (par la règle « Nom ») ».
 
+Si la règle n’a été exécutée pour **aucun** des enregistrements choisis, un avis jaune « Règle … non exécutée »
+apparaît à la place du message de réussite, avec la raison, par exemple « Uniquement pour les factures envoyées avec un
+montant ouvert. » Rien n’est alors enregistré.
+
 ### 4.19 Règles personnelles
 
 Avec une **règle personnelle**, vous êtes averti quand quelqu’un d’autre crée ou modifie un enregistrement, p. ex.
@@ -1311,6 +1315,14 @@ vous les lancez sous **Automatisation › Processus**. Vous y voyez les processu
 « Révoquer le traitement » comme les traitements. Après un délai d’attente, le processus n’agit plus en votre nom,
 mais avec les droits que l’administration a approuvés pour lui ; l’historique des enregistrements n’indique alors
 aucune personne.
+
+**Processus qui démarrent d’eux-mêmes :** certains processus s’exécutent **pour un enregistrement** et démarrent
+sans que vous fassiez quoi que ce soit : à l’enregistrement (à l’école de musique **« Zahlung überwachen »**, dès
+qu’une facture passe à « Envoyée ») ou par le bouton d’une règle (section 4.18). Ces processus n’ont pas de
+« Lancer ». Leur instance indique **« Attend un enregistrement »**, et la page précise lequel : **« Attend Factures :
+R-2026-014, au plus tard jusqu’au … »**. Dès que l’enregistrement remplit la condition (ici : plus rien d’ouvert) ou
+que l’échéance est atteinte, le processus continue de lui-même. Le même processus ne s’exécute qu’une fois par
+enregistrement ; si l’enregistrement est supprimé, l’instance se termine comme annulée.
 
 ---
 

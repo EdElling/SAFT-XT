@@ -250,7 +250,7 @@ class ProcessFlowTest extends ProcessTestCase
             'Dauer keine ganze Zahl' => [$steps(['id' => 'w', 'block' => 'wait', 'for' => ['days' => '3']]), 'wait_for', 'steps[0].for'],
             'Dauer mit zwei Einheiten' => [$steps(['id' => 'w', 'block' => 'wait', 'for' => ['days' => 1, 'hours' => 2]]), 'wait_for', 'steps[0].for'],
             'Zeitpunkt ist kein Datum' => [$steps(['id' => 'w', 'block' => 'wait', 'until' => 'param(rechnung).mahnstufe']), 'invalid_value', 'steps[0].until'],
-            'Warten auf einen Datensatz kommt später' => [$steps(['id' => 'w', 'block' => 'wait', 'when' => 'mahnstufe > 1']), 'wait_later', 'steps[0].when'],
+            'Unbekannte Angabe am Wartepunkt' => [$steps(['id' => 'w', 'block' => 'wait', 'on' => 'x']), 'wait_later', 'steps[0].on'],
             'Auswahl im Prozess kommt später' => [$steps(['id' => 's', 'block' => 'select', 'table' => 'rechnungen', 'as' => 't']), 'block_later', 'steps[0].block'],
             'Schritt für Menschen kommt später' => [$steps(['id' => 'h', 'block' => 'human']), 'block_later', 'steps[0].block'],
             'Abbruch ohne Meldung' => [$steps(['id' => 'f', 'block' => 'fail']), 'text', 'steps[0].message'],

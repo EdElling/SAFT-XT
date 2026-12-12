@@ -46,7 +46,9 @@ final class StartProcessAction
             ->label(__('processes.ui.actions.start'))
             ->icon('heroicon-o-play')
             ->color('primary')
+            // Ein Prozess für einen Datensatz (B-142 P3.2, Nr. 87) startet beim Speichern oder aus einer Regel, nie von Hand.
             ->visible(static fn (ProcessDefinition $record): bool => $record->is_active && $record->current_version !== null
+                && ! $record->startsForRecord()
                 && (auth()->user()?->can('start', $record) ?? false))
             // Eine offene Instanz sperrt den Start (§8.4): Knopf gesperrt, der Tooltip nennt sie, die Spalte „Letzte Instanz“
             // führt zu ihr (Abnahme v0.16.0, Befund B5). Gesperrt ist nur der Knopf: Startet jemand, während der Dialog offen

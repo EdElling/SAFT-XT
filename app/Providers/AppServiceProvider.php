@@ -54,6 +54,8 @@ use App\Policies\UserPolicy;
 use App\Policies\WorkItemPolicy;
 use App\Processes\ApprovalTriggers;
 use App\Processes\ApprovalWatch;
+use App\Processes\ProcessTriggers;
+use App\Processes\ProcessWaits;
 use App\Processes\Rules\PersonalRuleNotifier;
 use App\Processes\Rules\RuleChain;
 use App\Processes\Rules\RuleLog;
@@ -135,6 +137,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(RuleTrace::class);
         // Sofortige Prüfung der Freigabe (B-225): betroffene Personen und Apps je Anfrage bzw. Arbeit, geprüft danach.
         $this->app->scoped(ApprovalWatch::class);
+        // Prozesse mit Datensatz (B-142 P3.2): Auslöser je Tabelle, Starttiefe und Abonnements je Anfrage bzw. Arbeit.
+        $this->app->scoped(ProcessTriggers::class);
+        $this->app->scoped(ProcessWaits::class);
         // Plugins melden sich in ihren ServiceProvidern an (die vor diesem laufen, daher singletonIf).
         $this->app->singletonIf(PluginRegistry::class);
         $this->app->singleton(PluginDependencies::class);

@@ -135,6 +135,27 @@ final class ProcessScope
     }
 
     /**
+     * Tabelle (Name) des Datensatzes hinter `@name` bzw. `param(x)` (Parameter „Datensatz“), sonst null: für
+     * `wait when` mit `record` (B-142 P3.2).
+     *
+     * @param  array<string, mixed>  $node
+     */
+    public function recordTableOf(array $node): ?string
+    {
+        if (isset($node['var']) && ($node['var_field'] ?? null) === null) {
+            $variable = $this->variables[(string) $node['var']] ?? null;
+
+            return $variable !== null && $variable['kind'] === 'record' ? $variable['table']->name : null;
+        }
+
+        if (($node['call'] ?? null) === 'param' && ((array) ($node['param_path'] ?? [])) === []) {
+            return $this->params[self::paramName($node)]['table'] ?? null;
+        }
+
+        return null;
+    }
+
+    /**
      * Feste Teile einsetzen: param(name) und @name[.feld] werden zu Zahl, Datum oder Text. Ein Parameter „Datensatz“
      * trägt seine Tabelle als Markierung (RECORD_MARK): `id = param(x)` in einer Auswahl (B-229, Nachtrag zu Nr. 63).
      *

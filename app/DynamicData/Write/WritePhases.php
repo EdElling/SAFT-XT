@@ -18,6 +18,7 @@ use App\Plugins\Api\Events\RecordDeleting;
 use App\Plugins\Api\Events\RecordEvent;
 use App\Plugins\Api\Events\RecordSaved;
 use App\Plugins\Api\Events\RecordSaving;
+use App\Processes\ProcessWaits;
 use App\Processes\Rules\RuleEngine;
 use App\Processes\Rules\RuleFormat;
 use Illuminate\Support\Facades\Event;
@@ -156,6 +157,10 @@ final class WritePhases
             $this->files->sync($record, $table);
         }
 
+        // Prozesse, die auf diesen Datensatz warten (Nr. 87): markieren, nach dem Commit prüfen. Ohne Abonnement auf
+        // der Tabelle keine Abfrage.
+        app(ProcessWaits::class)->touched($record);
+
         // Regeln nachher (RULES.md §4.2): Folgeaktionen sehen den gespeicherten Datensatz; Plugins sehen die Folgen.
         $this->rules->after($record, $creating ? RuleFormat::CREATED : RuleFormat::UPDATED, $options);
 
@@ -176,6 +181,7 @@ final class WritePhases
     public function afterDelete(DynamicRecord $record, bool $forced, WriteOptions $options): void
     {
         $this->propagate($record);
+        app(ProcessWaits::class)->touched($record);
 
         // „gelöscht“ heisst in den Papierkorb (RULES.md §4.1); endgültiges Löschen aus dem Papierkorb löst nichts aus.
         if (! $forced) {

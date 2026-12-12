@@ -11,9 +11,11 @@ use App\DynamicData\Selection\SelectionAnalyzer;
 use App\DynamicData\Validation\RecordChecker;
 use App\Models\CustomField;
 use App\Models\CustomTable;
+use App\Models\ProcessDefinition;
 use App\Models\Role;
 use App\Processes\DeclaredEffect;
 use App\Processes\ProcessFormat;
+use App\Processes\ProcessTriggers;
 use App\Processes\ProcessValidation;
 use App\Support\Translations;
 use Carbon\CarbonImmutable;
@@ -50,6 +52,9 @@ final class RuleValidator
 
     /** persönliche Regel (P2.4). */
     private bool $personal = false;
+
+    /** Die Regel läuft (auch) beim Löschen: dann startet sie keinen Prozess (P3.2). */
+    private bool $deleting = false;
 
     public function __construct(
         private readonly CustomTableLookup $lookup,
@@ -124,7 +129,8 @@ final class RuleValidator
                 }
             }
 
-            $this->steps($document['steps'] ?? null, $table, $scope, $moment, $appId, in_array(RuleFormat::DELETED, $events, true), $phase);
+            $this->deleting = in_array(RuleFormat::DELETED, $events, true);
+            $this->steps($document['steps'] ?? null, $table, $scope, $moment, $appId, $this->deleting, $phase);
         }
 
         if ($personal) {
@@ -374,6 +380,7 @@ final class RuleValidator
         $keys = match ($command) {
             RuleFormat::CREATE => RuleFormat::CREATE_KEYS,
             RuleFormat::UPDATE => RuleFormat::UPDATE_KEYS,
+            RuleFormat::START => RuleFormat::START_KEYS,
             default => RuleFormat::NOTIFY_KEYS,
         };
 
@@ -384,8 +391,73 @@ final class RuleValidator
         match ($command) {
             RuleFormat::CREATE => $this->create($block, $at, $table, $scope, $moment, $appId),
             RuleFormat::UPDATE => isset($block['children']) ? $this->children($block, $at, $table, $scope, $moment, $appId) : $this->master($block, $at, $table, $scope, $moment, $appId),
+            RuleFormat::START => $this->start($block, $at, $table, $scope, $moment, $appId),
             default => $this->notify($block, $at, $table, $scope, $moment, $appId),
         };
+    }
+
+    /**
+     * `process.start` (B-142 P3.2, Nr. 87): ein freigegebener Prozess der App, der an derselben Tabelle hängt
+     * (`trigger.on: record`); Parameter als Formeln im Kontext des auslösenden Datensatzes. Gestartet wird nach dem
+     * Commit. Nicht beim Löschen (der Datensatz läge im Papierkorb) und nicht in persönlichen Regeln.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function start(array $block, string $at, CustomTable $base, RuleScope $scope, CarbonImmutable $moment, int $appId): void
+    {
+        if ($this->deleting) {
+            $this->error($at, 'start_deleted', []);
+        }
+
+        $key = $block['process'] ?? null;
+        $process = is_string($key) && $key !== '' ? ProcessDefinition::query()->processes()->where('app_id', $appId)->whereNull('owner_id')->where('key', $key)->first() : null;
+        $document = $process?->currentVersion()?->document();
+
+        if ($process === null || $document === null) {
+            $this->error($at.'.process', 'start_process', ['process' => is_scalar($key) ? (string) $key : '?']);
+
+            return;
+        }
+
+        if (ProcessTriggers::table($document) !== $base->name) {
+            $this->error($at.'.process', 'start_table', ['process' => $process->displayName(), 'table' => $base->label]);
+
+            return;
+        }
+
+        $this->result->derive(RuleFormat::START, $process->key);
+        $given = $block['params'] ?? [];
+
+        if (! is_array($given) || ($given !== [] && array_is_list($given))) {
+            $this->error($at.'.params', 'start_params', []);
+
+            return;
+        }
+
+        $specs = collect((array) ($document['params'] ?? []))->filter(static fn (mixed $spec): bool => is_array($spec) && is_string($spec['name'] ?? null))->keyBy('name');
+
+        foreach ($given as $name => $expression) {
+            $spec = $specs->get($name);
+
+            if ($spec === null) {
+                $this->error("{$at}.params.{$name}", 'start_param_unknown', ['name' => (string) $name, 'process' => $process->displayName()]);
+
+                continue;
+            }
+
+            try {
+                $this->expressions->param(is_string($expression) ? $expression : '', (string) ($spec['type'] ?? ''), $scope, $moment);
+                $this->reads(is_string($expression) ? $expression : '', $scope, $moment, $appId, "{$at}.params.{$name}");
+            } catch (FormulaException $e) {
+                $this->error("{$at}.params.{$name}", 'invalid_value', ['message' => $e->getMessage()], 'processes');
+            }
+        }
+
+        foreach ($specs as $name => $spec) {
+            if (($spec['required'] ?? false) && ! isset($spec['default']) && ! array_key_exists($name, $given)) {
+                $this->error($at.'.params', 'start_param_required', ['name' => (string) $name, 'process' => $process->displayName()]);
+            }
+        }
     }
 
     /** @param  array<string, mixed>  $block */
@@ -647,7 +719,7 @@ final class RuleValidator
         foreach ($declared as $i => $entry) {
             $command = is_array($entry) ? ($entry['command'] ?? null) : null;
 
-            if (! in_array($command, [RuleFormat::CREATE, RuleFormat::UPDATE, RuleFormat::NOTIFY, ProcessFormat::READ], true)) {
+            if (! in_array($command, [RuleFormat::CREATE, RuleFormat::UPDATE, RuleFormat::NOTIFY, RuleFormat::START, ProcessFormat::READ], true)) {
                 $this->error("effect[{$i}].command", 'effect_command', ['command' => is_string($command) ? $command : '?']);
             }
         }

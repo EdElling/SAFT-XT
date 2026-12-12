@@ -71,8 +71,11 @@ final class ProcessApproval
 
         $version->update(['validation' => $validation->toArray(), 'effect' => $effect->toArray(), 'approved_by' => $approver->id, 'approved_at' => now()]);
         // Regel (B-142 P2.1): Grundtabelle der freigegebenen Version, damit der Writer ihre Regeln je Tabelle findet.
-        $table = $definition->isRule() ? $this->lookup->byName((string) ($version->document()['trigger']['table'] ?? '')) : null;
-        $definition->update(['current_version' => $version->version, 'is_active' => true, 'approval_problem' => null, ...($definition->isRule() ? ['custom_table_id' => $table?->id] : [])]);
+        // Ebenso ein Prozess mit Datensatz (B-142 P3.2): Der Writer findet die Prozesse, die sich beim Speichern starten.
+        $onTable = $definition->isRule() || $definition->isProcess();
+        $name = $definition->isRule() ? (string) ($version->document()['trigger']['table'] ?? '') : (string) ProcessTriggers::table($version->document());
+        $table = $onTable && $name !== '' ? $this->lookup->byName($name) : null;
+        $definition->update(['current_version' => $version->version, 'is_active' => true, 'approval_problem' => null, ...($onTable ? ['custom_table_id' => $table?->id] : [])]);
         // Festgehaltene Instanzen (B-225): dieselbe Version wieder frei, eine andere abgebrochen.
         $this->hold->release($definition, $version);
     }

@@ -6,9 +6,12 @@ namespace App\Processes;
 
 use App\Commands\CommandContext;
 use App\Commands\FieldRuleException;
+use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Formula\FormulaException;
 use App\DynamicData\Write\RecordWriter;
 use App\Exceptions\BusinessRuleException;
+use App\Models\CustomTable;
+use App\Models\DynamicRecord;
 use App\Models\ProcessInstance;
 use App\Models\ProcessStep;
 use App\Support\AppLocale;
@@ -31,6 +34,13 @@ use Throwable;
  *   ein Wartepunkt auch in einem Zweig stehen kann.
  * - **`wait`** (`until`, `for`): Die Instanz geht auf „wartet“ mit `wake_at`; geweckt wird sie von der Aufgabenart
  *   „Prozesse fortsetzen“ (ProcessService::wake()). Eine Zeit in der Vergangenheit hält nicht an.
+ * - **`wait when`** (B-142 P3.2, Nr. 87): Bedingung an einem Datensatz, mit Frist (`timeout`) und Zweig `on_timeout`.
+ *   Das Stück sperrt den Datensatz, wertet aus und abonniert ihn in derselben Transaktion (ProcessWaits); jede Änderung
+ *   am Datensatz prüft die Bedingung neu. Erfüllt → weiter; Frist erreicht → `on_timeout` und danach hinter dem
+ *   Wartepunkt weiter, ohne `on_timeout` endet die Instanz „fehlgeschlagen“.
+ * - **Datensatz des Prozesses** (`trigger.on: record`): je Stück frisch gelesen, ohne Zeilenrechte (deklarierte
+ *   Wirkung); Felder ohne Vorsatz wie in `foreach`, dazu `@record`. Gibt es ihn nicht mehr (gelöscht, Papierkorb),
+ *   endet die Instanz „abgebrochen“.
  * - Den Akteur (deklarierte Wirkung) und den Bereich der Variablen liefert der ProcessRunner, der auch die Befehle
  *   ausführt; hier steht nur der Gang.
  */
@@ -42,28 +52,69 @@ final class ProcessFlow
     /** Code der Protokollzeile eines Blocks `fail`. */
     public const string FAILED_BY_BLOCK = 'processes.failed_by_block';
 
+    /** Code der Protokollzeile eines Wartepunkts auf einen Datensatz, dessen Bedingung beim Erreichen schon galt. */
+    public const string WAIT_MET = 'processes.wait_met';
+
+    /** Code der Protokollzeile eines Wartepunkts, dessen Frist ablief, bevor die Bedingung galt. */
+    public const string WAIT_TIMEOUT = 'processes.wait_timeout';
+
+    /** Code der Protokollzeile: Der Datensatz des Prozesses bzw. des Wartepunkts ist nicht mehr vorhanden. */
+    public const string RECORD_GONE = 'processes.record_gone';
+
+    /** Hat das letzte Stück einen Datensatz neu abonniert? Dann prüft der ProcessRunner gleich nach dem Commit nach. */
+    private bool $subscribed = false;
+
     public function __construct(
         private readonly ProcessExpressions $expressions,
         private readonly RecordWriter $writer,
+        private readonly ProcessWaits $waits,
+        private readonly ProcessTriggers $triggers,
+        private readonly CustomTableLookup $lookup,
     ) {}
+
+    public function subscribed(): bool
+    {
+        return $this->subscribed;
+    }
+
+    /**
+     * @param  array<string, mixed>  $document
+     * @param  CustomTable|null  $recordTable  Tabelle des Datensatzes des Prozesses (`trigger.on: record`)
+     */
+    public function advance(ProcessRunner $runner, ProcessInstance $instance, array $document, ProcessScope $scope, CommandContext $context, ProcessBudget $budget, ?CustomTable $recordTable = null): StepOutcome
+    {
+        $this->subscribed = false;
+
+        // Starts, die dieses Stück über Regeln auslöst, liegen eine Ebene tiefer (ProcessTriggers).
+        return $this->triggers->within((int) $instance->depth, fn (): StepOutcome => $this->piece($runner, $instance, $document, $scope, $context, $budget, $recordTable));
+    }
 
     /**
      * @param  array<string, mixed>  $document
      */
-    public function advance(ProcessRunner $runner, ProcessInstance $instance, array $document, ProcessScope $scope, CommandContext $context, ProcessBudget $budget): StepOutcome
+    private function piece(ProcessRunner $runner, ProcessInstance $instance, array $document, ProcessScope $scope, CommandContext $context, ProcessBudget $budget, ?CustomTable $recordTable): StepOutcome
     {
         $steps = array_values((array) ($document['steps'] ?? []));
         $position = (array) $instance->position;
         $start = array_values((array) ($position['path'] ?? [0]));
         $current = null;
 
+        $timedOut = false;
+
         try {
-            return $this->writer->batch(function () use ($runner, $instance, $steps, $position, $start, $scope, $context, $budget, &$current): StepOutcome {
+            $outcome = $this->writer->batch(function () use ($runner, $instance, $steps, $position, $start, $scope, $context, $budget, $recordTable, &$current, &$timedOut): StepOutcome {
                 $path = $start;
+                $hit = $this->record($instance, $recordTable, $scope);
+
+                if ($recordTable !== null && $hit === null) {
+                    return $this->gone($instance, $budget);
+                }
+
                 // Die Instanz wurde an diesem Wartepunkt geweckt: Er ist erledigt.
                 $woken = is_string($position['woken'] ?? null) ? $position['woken'] : null;
                 $variables = (array) ($instance->variables ?? []);
                 $end = null;
+                $extra = [];
 
                 while ($end === null) {
                     $list = self::listAt($steps, $path);
@@ -90,7 +141,7 @@ final class ProcessFlow
 
                     switch ($block['block']) {
                         case ProcessFormat::IF:
-                            $branch = $this->expressions->condition((string) $block['condition'], null, $scope, $context->moment) ? 'then' : 'else';
+                            $branch = $this->expressions->condition((string) $block['condition'], $recordTable, $scope, $context->moment, $hit) ? 'then' : 'else';
                             $this->journal($instance, $id, null, ProcessStep::DONE, ['branch' => $branch], $started);
 
                             if (((array) ($block[$branch] ?? [])) !== []) {
@@ -102,6 +153,39 @@ final class ProcessFlow
                             break;
 
                         case ProcessFormat::WAIT:
+                            if (isset($block['when'])) {
+                                [$result, $deadline] = $this->waitWhen($instance, $block, $woken, $position, $scope, $context->moment, $recordTable, $hit, $started);
+                                $woken = null;
+
+                                if ($result === 'gone') {
+                                    return $this->gone($instance, $budget);
+                                }
+
+                                if ($result === 'timeout') {
+                                    if (((array) ($block['on_timeout'] ?? [])) !== []) {
+                                        $path = [...$path, 'on_timeout', 0];
+
+                                        continue 2;
+                                    }
+
+                                    $end = [ProcessInstance::FAILED, __('processes.messages.wait_timeout'), null];
+                                    $timedOut = true;
+
+                                    break 2;
+                                }
+
+                                if ($result === 'wait') {
+                                    $end = [ProcessInstance::WAITING, $deadline === null
+                                        ? __('processes.messages.waiting_record')
+                                        : __('processes.messages.waiting_record_until', ['date' => AppLocale::dateTime($deadline) ?? '–']), $deadline];
+                                    $extra = ['wait' => 'record'];
+
+                                    break 2;
+                                }
+
+                                break;
+                            }
+
                             if ($woken !== null) {
                                 $this->journal($instance, $id, null, ProcessStep::DONE, ['woken' => $woken, 'at' => $position['wake'] ?? null]);
                                 $woken = null;
@@ -109,7 +193,7 @@ final class ProcessFlow
                                 break;
                             }
 
-                            $wake = $this->wakeAt($block, $scope, $context->moment);
+                            $wake = $this->wakeAt($block, $scope, $context->moment, $recordTable, $hit);
 
                             if ($wake === null || ! $wake->isFuture()) {
                                 $this->journal($instance, $id, null, ProcessStep::SKIPPED, null, $started, self::WAIT_ELAPSED);
@@ -122,7 +206,7 @@ final class ProcessFlow
                             break 2;
 
                         case ProcessFormat::FAIL:
-                            $message = $this->expressions->interpolate(Translations::pick(is_array($block['message']) || is_string($block['message']) ? $block['message'] : null), null, $scope);
+                            $message = $this->expressions->interpolate(Translations::pick(is_array($block['message']) || is_string($block['message']) ? $block['message'] : null), $recordTable, $scope, $hit);
                             $this->journal($instance, $id, null, ProcessStep::FAILED, null, $started, self::FAILED_BY_BLOCK);
                             $end = [ProcessInstance::FAILED, $message, null];
 
@@ -135,11 +219,16 @@ final class ProcessFlow
                             break 2;
 
                         default:
-                            $output = $runner->runBlock($block, $instance, $scope, $context);
+                            $output = $runner->runBlock($block, $instance, $scope, $context, $recordTable, $hit);
 
                             // Ein angelegter Datensatz (`as`) bleibt über Wartepunkte als Variable erhalten.
                             if (isset($block['as'], $output['id'])) {
                                 $variables[(string) $block['as']] = ['kind' => 'record', 'table' => (string) $block['table'], 'id' => $output['id']];
+                            }
+
+                            // Der Befehl kann den Datensatz des Prozesses geändert haben: spätere Blöcke sehen den neuen Stand.
+                            if ($recordTable !== null) {
+                                $hit = $this->record($instance, $recordTable, $scope) ?? $hit;
                             }
                     }
 
@@ -148,10 +237,15 @@ final class ProcessFlow
 
                 [$status, $message, $wake] = $end;
                 $waiting = $status === ProcessInstance::WAITING;
+
+                if ($extra === []) {
+                    $this->waits->release($instance);
+                }
+
                 $instance->update([
                     'status' => $status,
                     'message' => $message,
-                    'position' => $waiting ? ['path' => $path, 'wake' => $wake?->toIso8601String()] : ['path' => $path],
+                    'position' => $waiting ? ['path' => $path, 'wake' => $wake?->toIso8601String(), ...$extra] : ['path' => $path],
                     'wake_at' => $wake,
                     'variables' => $variables,
                     'counters' => [...$instance->counter(), ...$budget->used()],
@@ -161,6 +255,13 @@ final class ProcessFlow
 
                 return StepOutcome::finished((string) $message);
             }, $context->writeOptions());
+
+            // Frist ohne `on_timeout`: Die Instanz ist fehlgeschlagen, ohne dass ein Fehler flog. Niemand sieht zu.
+            if ($timedOut && (! auth()->check() || $instance->triggered())) {
+                ProcessNotices::stoppedUnattended($instance->refresh());
+            }
+
+            return $outcome;
         } catch (Throwable $e) {
             // Das Stück ist zurückgerollt, das Model im Speicher nicht.
             $instance->refresh();
@@ -179,8 +280,11 @@ final class ProcessFlow
                 'expires_at' => null,
             ]);
 
-            // Niemand sieht zu (geweckt von der Aufgabe, die Arbeit läuft ohne Person): Mitteilung in die Glocke.
-            if (! auth()->check()) {
+            $this->waits->release($instance);
+
+            // Niemand sieht zu (geweckt von der Aufgabe, die Arbeit läuft ohne Person) bzw. niemand hat die Instanz
+            // wissentlich gestartet (beim Speichern, aus einer Regel): Mitteilung in die Glocke.
+            if (! auth()->check() || $instance->triggered()) {
                 ProcessNotices::stoppedUnattended($instance);
             }
 
@@ -195,13 +299,13 @@ final class ProcessFlow
      *
      * @throws FormulaException
      */
-    private function wakeAt(array $block, ProcessScope $scope, CarbonImmutable $moment): ?CarbonImmutable
+    private function wakeAt(array $block, ProcessScope $scope, CarbonImmutable $moment, ?CustomTable $recordTable = null, ?DynamicRecord $hit = null, string $until = 'until', string $for = 'for'): ?CarbonImmutable
     {
-        if (isset($block['until'])) {
-            return $this->expressions->moment((string) $block['until'], $scope, $moment);
+        if (is_string($block[$until] ?? null)) {
+            return $this->expressions->moment($block[$until], $scope, $moment, $recordTable, $hit);
         }
 
-        $for = (array) ($block['for'] ?? []);
+        $for = (array) ($block[$for] ?? []);
         $unit = (string) array_key_first($for);
         $amount = (int) ($for[$unit] ?? 0);
 
@@ -211,6 +315,108 @@ final class ProcessFlow
             'days' => $moment->addDays($amount),
             default => throw new BusinessRuleException(__('processes.validation.wait_for'), 'processes.wait_for'),
         };
+    }
+
+    /**
+     * `wait when` auswerten: den Datensatz sperren, die Bedingung rechnen, sonst abonnieren. Die Sperre hält bis zum
+     * Commit des Stücks, damit keine Änderung zwischen Prüfen und Abonnieren verloren geht.
+     *
+     * @param  array<string, mixed>  $block
+     * @param  array<string, mixed>  $position
+     * @return array{0: 'continue'|'timeout'|'wait'|'gone', 1: CarbonImmutable|null} Ergebnis und Frist
+     *
+     * @throws FormulaException
+     */
+    private function waitWhen(ProcessInstance $instance, array $block, ?string $woken, array $position, ProcessScope $scope, CarbonImmutable $moment, ?CustomTable $recordTable, ?DynamicRecord $hit, float $started): array
+    {
+        $id = (string) $block['id'];
+
+        // „Jetzt fortsetzen“: als wäre die Bedingung erfüllt.
+        if ($woken === 'manual') {
+            $this->journal($instance, $id, null, ProcessStep::DONE, ['woken' => $woken]);
+
+            return ['continue', null];
+        }
+
+        [$table, $key] = [$recordTable, $hit?->getKey()];
+
+        if (isset($block['record'])) {
+            [$name, $key] = $this->expressions->recordOf((string) $block['record'], $scope);
+            $table = $name === null ? null : $this->lookup->byName($name)?->loadMissing('fields');
+        }
+
+        if ($table === null) {
+            throw new BusinessRuleException(__('processes.validation.wait_record_required'), 'processes.wait_record_required');
+        }
+
+        // Lesestelle scope system (read-sites.json): der Prozess liest mit seiner Wirkung, nicht mit einer Person.
+        $record = $key === null ? null : DynamicRecord::forTable($table)->newQuery()->withoutRowAccess()->lockForUpdate()->find($key);
+
+        if ($record === null) {
+            return ['gone', null];
+        }
+
+        if ($this->expressions->condition((string) $block['when'], $table, $scope, $moment, $record)) {
+            $woken === null
+                ? $this->journal($instance, $id, null, ProcessStep::SKIPPED, null, $started, self::WAIT_MET)
+                : $this->journal($instance, $id, null, ProcessStep::DONE, ['woken' => 'record']);
+
+            return ['continue', null];
+        }
+
+        // Beim Erreichen die Frist rechnen; danach gilt die gespeicherte (ein `for` zählt ab dem Erreichen).
+        $deadline = $woken === null
+            ? (isset($block['timeout']) ? $this->wakeAt($block, $scope, $moment, $recordTable, $hit, 'timeout', 'timeout') : null)
+            : (is_string($position['wake'] ?? null) ? CarbonImmutable::parse($position['wake']) : null);
+
+        if ($deadline !== null && ! $deadline->isFuture()) {
+            $this->journal($instance, $id, null, ProcessStep::SKIPPED, null, $started, self::WAIT_TIMEOUT);
+
+            return ['timeout', null];
+        }
+
+        $this->subscribed = $this->subscribed || $woken === null;
+        $this->waits->subscribe($instance, $id, $table, $record->getKey());
+
+        return ['wait', $deadline];
+    }
+
+    /**
+     * Datensatz des Prozesses frisch lesen und als `@record` in den Bereich stellen; null ohne Datensatz bzw. wenn es
+     * ihn nicht mehr gibt.
+     */
+    private function record(ProcessInstance $instance, ?CustomTable $table, ProcessScope $scope): ?DynamicRecord
+    {
+        if ($table === null || $instance->record_key === null) {
+            return null;
+        }
+
+        // Lesestelle scope system (read-sites.json): der Prozess liest mit seiner Wirkung, nicht mit einer Person.
+        $record = DynamicRecord::forTable($table)->newQuery()->withoutRowAccess()->find($instance->record_key);
+
+        if ($record !== null) {
+            $scope->withRecord(ProcessFormat::RECORD_VARIABLE, $table, $record->getKey(), $record);
+        }
+
+        return $record;
+    }
+
+    /** Der Datensatz ist nicht mehr vorhanden (gelöscht, Papierkorb): Die Instanz endet „abgebrochen“. */
+    private function gone(ProcessInstance $instance, ProcessBudget $budget): StepOutcome
+    {
+        $message = (string) __('processes.messages.record_gone');
+        $this->waits->release($instance);
+        $this->journal($instance, '~record', null, ProcessStep::SKIPPED, null, null, self::RECORD_GONE);
+        $instance->update([
+            'status' => ProcessInstance::CANCELLED,
+            'message' => $message,
+            'wake_at' => null,
+            'counters' => [...$instance->counter(), ...$budget->used()],
+            'finished_at' => now(),
+            'expires_at' => null,
+        ]);
+
+        return StepOutcome::finished($message);
     }
 
     /**

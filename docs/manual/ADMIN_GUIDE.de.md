@@ -3103,6 +3103,28 @@ die älter als 30 Tage sind ([Geplante Aufgaben](#12-geplante-aufgaben)). Bei ei
 „ausgeführt“ bzw. „übersprungen“ immer in der Liste. Persönliche Regeln haben den Schalter nicht; bei ihnen stehen nur
 Fehler dort, die Nachrichten selbst in der Glocke.
 
+### Prozess aus einer Regel starten
+
+Eine Regel **nach dem Speichern** kann einen [Prozess](#19-prozesse-automatisierung) starten, der für einen
+Datensatz ihrer Tabelle läuft. Im Formular ist es die Aktion **„Prozess starten“**: Sie wählen den Prozess (angeboten
+werden die freigegebenen Prozesse der App, die an dieser Tabelle hängen) und geben für seine Parameter je eine Formel
+über dem Datensatz an. Im JSON:
+
+```json
+{ "id": "ueberwachen", "block": "command", "command": "process.start", "process": "zahlung_ueberwachen",
+  "params": { "hinweis": "'Vom Knopf gestartet'" } }
+```
+
+- **Datensatz:** Der auslösende Datensatz geht ohne Angabe mit; der Prozess kennt ihn als `@record`.
+- **Nach dem Speichern:** Gestartet wird erst, wenn der Schreibvorgang abgeschlossen ist. Scheitert das Speichern,
+  startet nichts; der Probelauf nennt den Prozess, startet ihn aber nicht.
+- **Einmal je Datensatz:** Läuft für den Datensatz schon eine Instanz des Prozesses, startet keine zweite. Ein
+  abgeschalteter Prozess wird übersprungen, das Speichern gelingt.
+- **Wirkung und Freigabe:** Die Wirkung der Regel nennt `{ "command": "process.start", "process": "<schlüssel>" }`;
+  wer die Regel freigibt, braucht *Prozesse: verwalten*. Die Person, die speichert, braucht kein Recht zum Starten.
+- **Nicht möglich:** beim Ereignis „gelöscht“ und in persönlichen Regeln. Der Assistent für Regeln schlägt die Aktion
+  nicht vor.
+
 ### Knopf in der Datenzeile
 
 Eine Regel mit dem Ereignis **Knopf** (`"events": ["manual"]`) läuft, wenn jemand sie in der Datenansicht auslöst, etwa
@@ -3123,6 +3145,11 @@ Eine Regel mit dem Ereignis **Knopf** (`"events": ["manual"]`) läuft, wenn jema
 - **Verlauf und Probelauf:** Folgen stehen im Verlauf mit „(durch Regel „Name“)“. Der [Probelauf](#probelauf) kennt das
   Ereignis „Knopf“ mit einem gewählten Datensatz. Rückgängig machen lässt sich ein Klick noch nicht als Ganzes;
   einzelne Datensätze nehmen Sie im Verlauf zurück.
+
+Lief der Knopf für **keinen** Datensatz, zeigt SAFT statt der Erfolgsmeldung einen Hinweis mit dem Grund: die
+**Beschreibung** der Regel, und nur wenn sie keine hat, die Bedingung im Wortlaut. Schreiben Sie in die Beschreibung
+einer Regel mit Knopf deshalb einen Satz, der die Voraussetzung in Worten nennt, z. B. „Nur für versendete Rechnungen
+mit offenem Betrag.“ Lief der Knopf nur für einen Teil, ergänzt derselbe Satz die Erfolgsmeldung.
 
 ### Persönliche Regeln
 
@@ -3190,8 +3217,8 @@ weiterläuft – für Wiedervorlagen und Fristen, etwa „Rechnung 10 Tage nach 
 [Lauf](#17-läufe-automatisierung) wählt ein Prozess keine Menge aus und hat keine Vorschau: Er gilt einem Vorgang,
 meist einem Datensatz, den die startende Person als Parameter angibt, und darf mehrmals nebeneinander laufen. Wie
 Anwenderinnen und Anwender einen Prozess starten, steht im
-[Anwenderhandbuch 4.20](USER_GUIDE.de.md#420-prozesse-starten). In dieser Fassung wartet ein Prozess auf **Zeit**; das
-Warten auf die Änderung eines Datensatzes, der Start aus einer Regel und Schritte für Menschen (Freigaben) folgen.
+[Anwenderhandbuch 4.20](USER_GUIDE.de.md#420-prozesse-starten). Ein Prozess wartet auf **Zeit** oder auf einen
+**Datensatz** und startet von Hand, beim Speichern oder aus einer Regel; Schritte für Menschen (Freigaben) folgen.
 Prozesse gehören zu einer App, gehen aber nicht mit der App-Definition mit; die Musikschule-Demo legt „Rechnung
 nachfassen“ über den Demo-Seeder an.
 
@@ -3228,7 +3255,7 @@ folgt mit dem Blockeditor. Unter dem JSON stehen wie beim Lauf das **Prüfergebn
 |---|---|
 | `command` | ein Befehl wie im Lauf: `record.create`, `record.update`, `record.update_where`, `record.delete`, `record.restore`, `notify`, `document.generate` für einen Datensatz; `as` merkt sich einen angelegten Datensatz als `@name`, auch über Wartepunkte hinweg |
 | `if` | Bedingung als Formel mit den Zweigen `then` und `else`, in beliebiger Tiefe |
-| `wait` | Wartepunkt: `until` mit einer Formel, die ein Datum oder einen Zeitpunkt ergibt, oder `for` mit `{ "minutes": n }`, `{ "hours": n }` bzw. `{ "days": n }` |
+| `wait` | Wartepunkt: `until` mit einer Formel, die ein Datum oder einen Zeitpunkt ergibt, oder `for` mit `{ "minutes": n }`, `{ "hours": n }` bzw. `{ "days": n }`, oder `when` mit einer Bedingung an einen Datensatz, dazu `timeout` und `on_timeout` (siehe „Prozess für einen Datensatz“) |
 | `fail` | bricht mit der Meldung unter `message` (je Sprache) ab; die Instanz ist fehlgeschlagen |
 | `end` | beendet den Prozess vorzeitig als erledigt |
 
@@ -3239,8 +3266,62 @@ folgt mit dem Blockeditor. Unter dem JSON stehen wie beim Lauf das **Prüfergebn
   Zeitpunkt des jeweiligen Stücks, nicht den Start.
 - **Ein Stück, alles oder nichts:** Die Schritte von einem Wartepunkt bis zum nächsten laufen in einer Transaktion.
   Scheitert einer, ist das ganze Stück zurückgenommen und die Instanz fehlgeschlagen.
-- **Noch nicht möglich:** `select`, `foreach`, `preview`, `human`, `repeat`, `call`, ein Zeitplan, `wait` mit `when`
+- **Noch nicht möglich:** `select`, `foreach`, `preview`, `human`, `repeat`, `call`, ein Zeitplan
   und persönliche Prozesse; der Prüfer lehnt sie mit einem Hinweis ab. Die Assistenten bauen keine Prozesse.
+
+### Prozess für einen Datensatz
+
+Mit `"trigger": { "on": "record", "table": … }` läuft ein Prozess **für einen Datensatz** einer Tabelle des
+Table-Designers. Das Beispiel **„Zahlung überwachen“** der Musikschule startet, wenn eine Rechnung versendet wird, und
+wartet auf ihre Zahlung:
+
+```json
+{
+  "format": "saft-process/1", "kind": "process", "key": "zahlung_ueberwachen",
+  "trigger": { "on": "record", "table": "musikschule_rechnungen", "events": ["updated"], "fields": ["status"],
+               "when": "status = 'versendet' and offen > 0" },
+  "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
+  "steps": [
+    { "id": "zahlung", "block": "wait", "when": "offen <= 0", "timeout": "add_days(faellig_am, 10)",
+      "on_timeout": [
+        { "id": "erinnern", "block": "command", "command": "notify", "to": { "role": "Musikschule" },
+          "title": { "de": "Rechnung {{rechnungsnummer}} ist zehn Tage nach Fälligkeit noch offen" } },
+        { "id": "ende", "block": "end" } ] },
+    { "id": "bezahlt", "block": "command", "command": "notify", "to": { "role": "Musikschule" },
+      "title": { "de": "Rechnung {{rechnungsnummer}} ist bezahlt" } }
+  ]
+}
+```
+
+- **Start beim Speichern:** mit `events` (`created`, `updated`), dazu `fields` und `when` wie bei
+  [Regeln](#18-regeln-automatisierung) (`changed()`, `old()`). Gestartet wird nach dem Speichern; das erste Stück läuft
+  sofort. Pflichtparameter brauchen eine Vorgabe, weil niemand sie eingibt. Beim Löschen startet kein Prozess.
+- **Start aus einer Regel:** ohne `events` startet den Prozess nur die Aktion „Prozess starten“ einer Regel derselben
+  Tabelle (Kapitel 18), auch über einen Knopf. Beides lässt sich verbinden, wie im Beispiel.
+- **`@record`:** Der Datensatz steht in Formeln und Platzhaltern bereit (`offen`, `@record.status`,
+  `{{rechnungsnummer}}`) und ist das Ziel von `record.update` ohne `table`. Gelesen wird je Stück der aktuelle Stand.
+- **Einmal je Datensatz:** Je Prozess und Datensatz läuft höchstens eine offene Instanz. „Starten“ gibt es für
+  einen solchen Prozess nicht.
+- **`wait` mit `when`:** eine Bedingung an den Datensatz des Prozesses oder, mit `record`, an einen anderen
+  (`@name`, `param(x)`). Sie liest nur Felder dieses einen Datensatzes, auch berechnete wie eine Summe über
+  Kind-Datensätze; Felder verknüpfter Datensätze, `count()` und `exists()` lehnt die Prüfung ab. Gilt die Bedingung
+  schon, hält der Prozess nicht an.
+- **`timeout` und `on_timeout`:** Die Frist ist eine Formel (Datum oder Zeitpunkt) oder eine Dauer wie bei `for`. Ist
+  sie erreicht, laufen die Blöcke unter `on_timeout`; fehlt `on_timeout`, schlägt die Instanz fehl, und die Verwaltung
+  erhält eine Mitteilung. Ohne `timeout` warnt die Prüfung: Die Instanz wartet sonst unbegrenzt.
+- **Wecken:** Jede Änderung am Datensatz über SAFT prüft die Bedingung gleich nach dem Speichern, auch wenn sich nur
+  ein berechnetes Feld ändert (etwa durch eine neue Zahlung). Die Instanzseite zeigt „Wartet auf Rechnungen: …,
+  längstens bis …“; **Jetzt fortsetzen** läuft weiter, als wäre die Bedingung erfüllt.
+- **Datensatz gelöscht:** Die Instanz endet als abgebrochen.
+- **Angebundene Tabellen:** Für Tabellen des Table-Connectors gibt es weder den Auslöser noch `wait` mit `when`;
+  Änderungen in der fremden Datenbank bemerkt SAFT nicht. Warten Sie stattdessen auf Zeit und prüfen Sie danach mit
+  `if`.
+- **Mitteilungen:** Bleibt eine von selbst gestartete Instanz stehen, erfährt es die Verwaltung der App, nicht die
+  Person, die gespeichert hat.
+- **Wiederherstellen:** Nach dem Wiederherstellen der Daten einer App laufen offene Instanzen mit dem
+  wiederhergestellten Stand weiter; SAFT prüft alle Wartepunkte neu und meldet es der Verwaltung.
+- **Ketten:** Ändert ein Prozess die Tabelle, an der er hängt, warnt die Prüfung. Lösen Prozesse und Regeln einander
+  tiefer als 5 Stufen aus, scheitert das auslösende Speichern mit einer Meldung.
 
 ### Freigeben und starten
 

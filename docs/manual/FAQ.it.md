@@ -774,6 +774,20 @@ deve approvare di nuovo il processo; poi prosegue da solo (vedi
 Un processo dopo un punto di attesa. Allora non agisce più a nome della persona che lo ha avviato, ma con i diritti
 approvati per esso. L’amministrazione dell’app trova l’istanza sotto **Automazione › Processi**.
 
+### Un processo si è avviato anche se nessuno lo ha avviato. Come mai?
+
+Alcuni processi vengono eseguiti **per un record** e si avviano da soli: al salvataggio, quando la loro condizione è
+vera (ad esempio «Zahlung überwachen», non appena una fattura viene inviata), oppure da una regola. Nella pagina
+dell’istanza, «Dettagli» indica per quale record viene eseguita e se l’ha avviata il salvataggio o una regola. Lo
+stesso processo viene eseguito una sola volta per record.
+
+### Il mio processo indica «In attesa di un record». Quando prosegue?
+
+Non appena il record indicato soddisfa la condizione del processo, ad esempio quando su una fattura non resta più
+nulla di aperto. Accade subito al salvataggio della modifica, anche se cambia solo un valore calcolato. Se la pagina
+indica una scadenza («al più tardi fino al …»), il processo prosegue al più tardi allora e fa ciò che è previsto per
+quel caso. Se il record viene eliminato, l’istanza termina come annullata.
+
 ## Backup e ripristino
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.

@@ -73,8 +73,19 @@ final class RuleFormat
 
     public const string NOTIFY = 'notify';
 
-    /** Befehle der Phase nachher (P2.2); `record.delete`, Mengen über Abfragen und Dokumente bewusst nicht (RULES.md §6). */
-    public const array COMMANDS = [self::CREATE, self::UPDATE, self::NOTIFY];
+    /**
+     * Einen Prozess für den auslösenden Datensatz starten (B-142 P3.2, ARCHITECTURE Nr. 87): nach dem Commit, mit
+     * `process` (Schlüssel eines Prozesses derselben Tabelle) und optional `params` (Name => Formel).
+     */
+    public const string START = 'process.start';
+
+    /**
+     * Befehle der Phase nachher (P2.2, dazu P3.2 `process.start`); `record.delete`, Mengen über Abfragen und Dokumente
+     * bewusst nicht (RULES.md §6).
+     */
+    public const array COMMANDS = [self::CREATE, self::UPDATE, self::NOTIFY, self::START];
+
+    public const array START_KEYS = ['id', 'block', 'command', 'process', 'params'];
 
     /** Schlüssel der Blöcke vorher; eine eigene Bedingung je Block gibt es nicht (B-258: sonst wirkte sie unbemerkt nicht). */
     public const array REJECT_KEYS = ['id', 'block', 'message'];

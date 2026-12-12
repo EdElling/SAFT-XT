@@ -396,6 +396,13 @@ Queue-Worker ist nicht nötig: Das nächste Stück läuft gleich in der Aufgabe.
 Instanzen erst fortgesetzt, wenn jemand die Liste der Prozesse, einen Prozess oder eine Instanz öffnet (je Aufruf
 höchstens 5 Sekunden lang). Wartende Prozesse verfallen nicht. Keine `.env`-Variable.
 
+**Prozesse, die auf einen Datensatz warten:** Je wartender Instanz steht ein Abonnement in `process_waits`. Jeder
+Schreibvorgang über SAFT markiert die Abonnements des geschriebenen Datensatzes und prüft sie gleich danach; die Liste
+der Tabellen mit Abonnements liegt im Cache (Schlüssel `process_waits.tables`), damit das Schreiben ohne Abonnement
+keine Abfrage kostet. *Prozesse fortsetzen* gleicht diese Liste alle 5 Minuten mit der Datenbank ab, arbeitet
+liegen gebliebene Markierungen nach und weckt Instanzen, deren Frist erreicht ist. Nach `cache:clear` ist nichts zu
+tun. Änderungen an der Datenbank an SAFT vorbei wecken nichts. Keine `.env`-Variable.
+
 **Regelprotokoll:** Die Tabelle `rule_runs` hält Ablehnungen und Fehler von Regeln, bei „Protokoll ausführlich“ auch
 jede Ausführung und jede nicht zutreffende Bedingung; sie wächst damit mit jedem Speichern der Tabelle. Die
 System-Aufgabe *Regelprotokoll kürzen* löscht täglich um 03:35 Einträge älter als 30 Tage (Parameter `days`). Ohne Cron

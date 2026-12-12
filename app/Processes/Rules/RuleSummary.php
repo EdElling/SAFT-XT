@@ -7,6 +7,7 @@ namespace App\Processes\Rules;
 use App\DynamicData\CustomTableLookup;
 use App\Models\CustomField;
 use App\Models\CustomTable;
+use App\Models\ProcessDefinition;
 use App\Support\Translations;
 
 /**
@@ -120,6 +121,12 @@ final class RuleSummary
                 $title = $block['title'] ?? '';
 
                 return __('rules.summary.notify', ['to' => implode(', ', $who), 'title' => is_array($title) ? Translations::pick($title) : (string) $title]);
+
+            case RuleFormat::START:
+                $key = is_string($block['process'] ?? null) ? $block['process'] : '';
+                $process = $key === '' ? null : ProcessDefinition::query()->processes()->where('app_id', $base->app_id)->whereNull('owner_id')->where('key', $key)->first();
+
+                return __('rules.summary.start', ['process' => $process?->displayName() ?? $key]);
         }
 
         return null;

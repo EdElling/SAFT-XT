@@ -6,6 +6,7 @@ namespace Tests\Feature\Processes;
 
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Pages\DynamicDataPage;
 use App\Models\DynamicRecord;
 use App\Models\ProcessDefinition;
 use App\Models\Role;
@@ -14,7 +15,10 @@ use App\Models\RuleRun;
 use App\Models\User;
 use App\Processes\ProcessValidator;
 use App\Processes\Rules\RuleButton;
+use Filament\Actions\Testing\TestAction;
+use Filament\Notifications\Notification;
 use Illuminate\Auth\Access\AuthorizationException;
+use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
 use Tests\Support\CoversReadSite;
@@ -90,6 +94,20 @@ final class RuleManualTest extends RuleTestCase
         $created = Activity::query()->where('subject_type', $confirmation->getMorphClass())->where('event', 'created')->sole();
         $this->assertStringStartsWith('rule:', (string) $created?->properties['run']);
         $this->assertSame('bestaetigung_erzeugen', $created?->properties['rule']['key']);
+    }
+
+    public function test_the_page_names_the_precondition_when_the_button_ran_for_no_record(): void
+    {
+        $rule = $this->button();
+        $ben = $this->enrol('Ben', 'neu');
+
+        Livewire::test(DynamicDataPage::class, ['table' => 'anmeldungen'])
+            ->callAction(TestAction::make('ruleButton'.$rule->id)->table($ben))
+            ->assertNotified(Notification::make()->warning()->persistent()
+                ->title(__('rules.button.none', ['name' => $rule->displayName()]))
+                ->body(e('Die Voraussetzung trifft für diesen Datensatz nicht zu.').'<br>'.e("Voraussetzung: status = 'bestaetigt'")));
+
+        $this->assertSame(0, $this->confirmations());
     }
 
     public function test_one_failing_record_rolls_back_the_whole_click(): void

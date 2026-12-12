@@ -2554,3 +2554,78 @@ durch Nr. n“ markiert.
     Migrationen 150 bis 152. Beispiel „Rechnung nachfassen“ im Seeder der Musikschule. `RecordChoices::labelOf()`
     zeigt ohne Leserecht den Schlüssel statt eines 403 auf der Instanzseite (galt auch für Läufe). Keine neue
     `.env`-Variable, kein neues Recht, keine neue Lesestelle; Plugin-API unverändert. Offen: P3.2 bis P3.4.
+87. **Ein Prozess kann für einen Datensatz laufen: Start beim Speichern oder aus einer Regel nach dem Commit, Warten
+    auf einen Datensatz über ein Abonnement, das der Schreibweg markiert** (12.12.2026, B-142 P3.2,
+    EdElling/SAFT-XT-planung#251, PROCESSES.md §6.2, §7.3, §15, Fragen 18 und 29, RULES.md §5; Nachtrag zu Nr. 33, 34,
+    48, 79, 82, 83 und 86). Entschieden am 12.12.2026:
+    1. **Prozess für einen Datensatz:** `trigger: { "on": "record", "table": … }` auf einer Designer-Tabelle der
+       eigenen App. Der Datensatz steht in jedem Stück frisch gelesen als `@record` bereit und ist der Treffer der
+       Befehle ohne `table`/`record`; `as: record` ist abgelehnt. Die Instanz trägt ihn (`record_table_id`,
+       `record_key`, Migration 154). Gibt es ihn nicht mehr (gelöscht, Papierkorb), endet die Instanz „abgebrochen“
+       (`processes.record_gone`). Von Hand lässt sich ein solcher Prozess nicht starten.
+    2. **Start beim Speichern (Kurzform):** mit `events` (`created`, `updated`), dazu `fields` und `when` wie bei
+       Regeln (`changed()`, `old()`); `deleted` ist abgelehnt. `App\Processes\ProcessTriggers` wertet in der Phase
+       nachher aus, nach den Regeln; ein Fehler in der Bedingung rollt das Speichern zurück und nennt den Prozess
+       (`processes.trigger_failed`). Pflichtparameter brauchen eine Vorgabe, weil niemand sie eingibt.
+    3. **Start aus einer Regel:** Befehl `process.start` in der Phase nachher (`process`, `params` als Formeln über
+       dem auslösenden Datensatz), nur für einen freigegebenen Prozess derselben App, der an der Tabelle der Regel
+       hängt; nicht beim Löschen, nicht in persönlichen Regeln. Die Wirkung der Regel nennt ihn als
+       `{ "command": "process.start", "process": "<schlüssel>" }` (`DeclaredEffect::toDocument()`); wer freigibt,
+       braucht *Prozesse: verwalten*. Ein nicht aktiver Prozess wird übersprungen, das Speichern gelingt. Auch der
+       Knopf einer Regel (`manual`, Nr. 82) kann so starten. Der Regel-Assistent schlägt `process.start` nicht vor.
+    4. **Nach dem Commit:** Beide Wege merken den Start über `WriteContext::afterCommit()` vor
+       (`ProcessService::startForRecord()`); rollt der Schreibvorgang zurück oder ist es ein Probelauf, startet
+       nichts. Das erste Stück läuft sofort, auch innerhalb einer laufenden Arbeit (Import, Sammeländerung, Lauf),
+       mit der deklarierten Wirkung des Prozesses; `causer` ist die Person, die gespeichert hat, ein Startrecht
+       braucht sie nicht. Nach dem ersten Wartepunkt handelt niemand (Nr. 86 Punkt 5). Ein Fehler beim Start lässt
+       den schon committeten Schreibvorgang nicht scheitern.
+    5. **Höchstens eine offene Instanz je Prozess und Datensatz;** ein weiterer Start entfällt still. **Tiefe:** Ein
+       Start aus einem Stück einer Instanz liegt eine Stufe tiefer (`process_instances.depth`); über
+       `commands.rule_chain_max_depth` (5) scheitert der auslösende Schreibvorgang mit `processes.start_depth`, wie
+       eine zu tiefe Regelkette (Nr. 79). Der Prüfer warnt, wenn ein Prozess die Tabelle ändert, an der er hängt
+       (`processes.trigger_self`).
+    6. **`wait when`:** Bedingung an einen Datensatz – den des Prozesses oder `record` (`@name`, `param(x)`). Sie
+       liest nur Felder dieses Datensatzes, auch berechnete (Summen über Kind-Datensätze); Pfade, `count()` und
+       `exists()` sind abgelehnt, denn nur Änderungen an diesem einen Datensatz wecken. `timeout` (Formel oder Dauer)
+       ist freigestellt, ohne warnt der Prüfer; mit `on_timeout` läuft bei erreichter Frist dessen Zweig, ohne
+       schlägt die Instanz fehl, und die Verwaltung erhält eine Mitteilung. Gilt die Bedingung schon, hält der
+       Wartepunkt nicht an (`processes.wait_met`). **Jetzt fortsetzen** läuft weiter, als wäre sie erfüllt.
+    7. **Abonnement und Wecken:** Tabelle `process_waits` (Migration 153), eine Zeile je wartender Instanz mit
+       Tabelle und Schlüssel. `WritePhases::afterSave()`/`afterDelete()` und `RecordWriter::persist()` (neu
+       berechnete Werte) melden jeden geschriebenen Datensatz an `App\Processes\ProcessWaits`. Die Liste der Tabellen
+       mit Abonnements liegt im Cache: Ohne Abonnement auf der Tabelle kostet das Schreiben keine Abfrage, sonst ein
+       UPDATE (`touched_at`) je Datensatz in der Transaktion des Schreibvorgangs; nach dem Commit wird die Bedingung
+       sofort neu geprüft (`ProcessService::recheck()`). Das Stück, das abonniert, sperrt den Datensatz und legt die
+       Zeile in derselben Transaktion an; weil die zwei Verbindungen nacheinander committen, prüft der
+       `ProcessRunner` nach einem neuen Abonnement einmal nach. Die Aufgabe „Prozesse fortsetzen“ arbeitet markierte
+       Abonnements nach, gleicht die Liste ab und räumt Abonnements beendeter Instanzen weg (`heal()`): Bedingungen
+       sind Zustände, eine Prüfung zu viel schadet nie. Die Frist steht in `wake_at` und weckt wie ein Wartepunkt
+       auf Zeit.
+    8. **Angebundene Tabellen (Frage 18):** `trigger.on: record` und `wait when` auf Tabellen des Table-Connectors
+       lehnt der Prüfer ab; Änderungen in der fremden Datenbank bemerkt SAFT nicht. Stattdessen auf Zeit warten und
+       danach mit `if` prüfen.
+    9. **Sperre, Wiederherstellen, Update (Frage 29):** Solange eine App gesperrt ist, startet und weckt nichts
+       (Nr. 33); wird sie zwischen Commit und Start gesperrt, entfällt die Instanz. Nach dem Wiederherstellen
+       (Nr. 34) bleiben offene Instanzen bestehen und laufen mit dem wiederhergestellten Stand weiter: Alle
+       Abonnements der App werden markiert und neu geprüft, die Verwaltung erhält eine Mitteilung
+       (`ProcessNotices::restored()`). Änderungen am Datenmodell behandelt Nr. 83 unverändert.
+    10. **Mitteilungen:** Bleibt eine vom Speichern oder aus einer Regel gestartete Instanz stehen, erfährt es nur
+        die Verwaltung der App, nicht die Person, die gespeichert hat.
+    11. **Oberfläche:** Zusammenfassung mit Auslöser, Wartepunkt, Frist und Zweig der Frist; an einem Prozess für
+        einen Datensatz kein „Prozess starten“, Spalte „Datensatz“ in den Instanzen; Instanzseite mit „Wartet auf …,
+        längstens bis …“, „Datensatz“ und „Gestartet durch“; Zustand „Wartet auf Datensatz“ (nur Anzeige). Im
+        Formular der Regeln der Baustein „Prozess starten“ (`StartPart`, `StartFields`, Nr. 84).
+    12. **Knopf einer Regel (Nachtrag Nr. 82):** Lief die Regel für keinen Datensatz, zeigt SAFT statt der
+        Erfolgsmeldung eine Warnung mit dem Grund: die Beschreibung der Regel, nur ohne Beschreibung die Bedingung im
+        Wortlaut; bei teilweiser Ausführung ergänzt derselbe Grund die Erfolgsmeldung.
+    *Warum:* Ein Start in der Transaktion des Speicherns liesse einen Prozess für einen Datensatz laufen, den es nach
+    einem Rollback nicht gibt, und verlängerte jedes Speichern um ein Stück. Ein Abonnement je Datensatz statt einer
+    Prüfung aller Wartenden bei jedem Schreiben hält den Schreibweg billig; die Einschränkung auf Felder des einen
+    Datensatzes macht „wer weckt“ entscheidbar, und berechnete Felder decken Summen über Kinder ab. Eine Instanz je
+    Datensatz verhindert, dass wiederholtes Speichern Instanzen stapelt. Die Markierung in der Transaktion des
+    Schreibvorgangs überlebt einen Abbruch nach dem Commit.
+    *Folge:* Neue Klassen `ProcessTriggers`, `ProcessWaits`, `ProcessWait`, `App\Processes\Forms\StartPart`,
+    `App\Filament\Support\ProcessBlocks\StartFields`; `ProcessService::startForRecord()`/`recheck()`,
+    `ProcessInstance::WAITING_RECORD`, `RULE`, `RECORD`; Migrationen 153 und 154. Zwei Lesestellen in `ProcessFlow`
+    (scope system, `tests/Fixtures/read-sites.json`). Beispiel „Zahlung überwachen“ mit Regel samt Knopf im Seeder
+    der Musikschule. Keine neue `.env`-Variable, kein neues Recht; Plugin-API unverändert. Offen: P3.3 und P3.4.

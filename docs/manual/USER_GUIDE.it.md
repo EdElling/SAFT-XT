@@ -1204,6 +1204,10 @@ vostro ruolo ha il diritto «Esegui regola: …».
 Un clic vale per intero o per niente: se la regola fallisce per un record, non viene salvato nulla per nessuno, e il
 messaggio nomina la regola. Ciò che la regola ha modificato compare nella cronologia con «(dalla regola «Nome»)».
 
+Se la regola non è stata eseguita per **nessuno** dei record scelti, al posto del messaggio di riuscita compare un
+avviso giallo «Regola … non eseguita» con il motivo, ad esempio «Solo per le fatture inviate con un importo aperto.»
+In tal caso non viene salvato nulla.
+
 ### 4.19 Regole personali
 
 Con una **regola personale** vi fate avvisare quando qualcun altro crea o modifica un record, p. es. «Avvisami quando
@@ -1246,6 +1250,14 @@ processi sono predisposti dall’amministrazione (Guida dell’amministratore, c
 **«Interrompi»** termina l’istanza; ciò che ha fatto finora rimane. I processi non hanno né anteprima né «Revoca
 elaborazione» come le elaborazioni. Dopo un tempo di attesa il processo non agisce più a vostro nome, ma con i diritti
 che l’amministrazione ha approvato per esso; la cronologia dei record non indica allora alcuna persona.
+
+**Processi che si avviano da soli:** alcuni processi vengono eseguiti **per un record** e si avviano senza che
+facciate nulla: al salvataggio (nella scuola di musica **«Zahlung überwachen»**, non appena una fattura passa a
+«Inviata») oppure tramite il pulsante di una regola (sezione 4.18). Questi processi non hanno «Avvia». La loro istanza
+indica **«In attesa di un record»**, e la pagina dice di quale: **«In attesa di Fatture: R-2026-014, al più tardi fino
+al …»**. Non appena il record soddisfa la condizione (qui: più nulla di aperto) o la scadenza è raggiunta, il processo
+prosegue da solo. Lo stesso processo viene eseguito una sola volta per record; se il record viene eliminato,
+l’istanza termina come annullata.
 
 ---
 

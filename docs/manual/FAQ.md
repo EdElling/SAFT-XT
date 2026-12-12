@@ -748,6 +748,19 @@ to approve the process again; after that it continues by itself (see
 A process after a wait point. It then no longer acts in the name of the person who started it, but with the rights
 approved for it. The administration of the app finds the instance under **Automation › Processes**.
 
+### A process has started although nobody started it. How come?
+
+Some processes run **for a record** and start by themselves: on save, when their condition applies (for example
+"Zahlung überwachen" as soon as an invoice is sent), or from a rule. On the instance page, "Details" shows which record
+it runs for and whether saving or a rule started it. The same process runs only once per record.
+
+### My process shows "Waiting for record". When does it continue?
+
+As soon as the record named meets the condition of the process, for example when nothing is open any more on an
+invoice. This happens right when the change is saved, even if only a calculated value changes. If the page names a
+deadline ("until … at the latest"), the process continues then at the latest and does what is intended for that case.
+If the record is deleted, the instance ends as cancelled.
+
 ## Backup and restore
 
 ### When saving, SAFT says the app is being backed up.

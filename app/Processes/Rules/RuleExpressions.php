@@ -15,6 +15,7 @@ use App\DynamicData\Formula\Recalculator;
 use App\DynamicData\Schema\FieldType;
 use App\Models\CustomField;
 use App\Models\CustomTable;
+use App\Processes\ProcessFormat;
 use App\Support\Translations;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -77,6 +78,28 @@ final class RuleExpressions
         $value = $this->plain($expression, $scope);
 
         return $value === '' ? null : $value;
+    }
+
+    /**
+     * Wert für einen Parameter eines Prozesses, den die Regel startet (`process.start`, B-142 P3.2): Datum, Zahl und
+     * Ja/Nein als Formel im Kontext des auslösenden Datensatzes, Text und Datensatz als einfacher Wert.
+     *
+     * @param  string  $paramType  ProcessFormat::PARAM_TYPES
+     *
+     * @throws FormulaException
+     */
+    public function param(string $expression, string $paramType, RuleScope $scope, CarbonImmutable $moment): mixed
+    {
+        $type = ProcessFormat::formulaType($paramType);
+
+        if (in_array($type, [ProcessFormat::TEXT, ProcessFormat::KEY], true)) {
+            return $this->simple($expression, $scope);
+        }
+
+        ['ast' => $ast, 'type' => $result] = $this->compile($expression, $scope, $moment);
+        FormulaAnalyzer::assertResult($result, $type);
+
+        return $scope->checking() ? null : $this->evaluator->evaluateStrict($ast, $this->reader($scope, $ast), fn (array $node): mixed => Recalculator::aggregate($node, $scope->record?->getKey()));
     }
 
     /**

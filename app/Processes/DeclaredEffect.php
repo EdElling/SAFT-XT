@@ -24,7 +24,9 @@ final readonly class DeclaredEffect
                 continue;
             }
 
-            $table = isset($entry['table']) && is_string($entry['table']) && $entry['table'] !== '' ? $entry['table'] : null;
+            // `process.start` (B-142 P3.2) nennt statt einer Tabelle den Schlüssel des Prozesses (`process`).
+            $target = $entry['command'] === ProcessFormat::START ? ($entry['process'] ?? $entry['table'] ?? null) : ($entry['table'] ?? null);
+            $table = is_string($target) && $target !== '' ? $target : null;
             $normalized[$entry['command'].'|'.$table] = ['command' => $entry['command'], 'table' => $table];
         }
 
@@ -63,12 +65,42 @@ final readonly class DeclaredEffect
     /** @return list<string> Tabellen der Einträge */
     public function tables(): array
     {
-        return array_values(array_unique(array_filter(array_column($this->entries, 'table'))));
+        return array_values(array_unique(array_filter(array_map(
+            static fn (array $entry): ?string => $entry['command'] === ProcessFormat::START ? null : $entry['table'],
+            $this->entries,
+        ))));
+    }
+
+    /**
+     * Schlüssel der Prozesse, die die Definition starten darf (`process.start`).
+     *
+     * @return list<string>
+     */
+    public function processes(): array
+    {
+        return array_values(array_filter(array_map(
+            static fn (array $entry): ?string => $entry['command'] === ProcessFormat::START ? $entry['table'] : null,
+            $this->entries,
+        )));
     }
 
     /** @return list<array{command: string, table: string|null}> */
     public function toArray(): array
     {
         return $this->entries;
+    }
+
+    /**
+     * Schreibweise im Dokument: `process.start` nennt den Prozess unter `process` (B-142 P3.2), alles andere wie
+     * toArray(). fromArray() liest beides.
+     *
+     * @return list<array<string, string|null>>
+     */
+    public function toDocument(): array
+    {
+        return array_map(
+            static fn (array $entry): array => $entry['command'] === ProcessFormat::START ? ['command' => $entry['command'], 'process' => $entry['table']] : $entry,
+            $this->entries,
+        );
     }
 }

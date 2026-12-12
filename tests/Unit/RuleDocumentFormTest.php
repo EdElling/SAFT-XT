@@ -36,6 +36,11 @@ class RuleDocumentFormTest extends TestCase
                 ['id' => 'pos', 'block' => 'command', 'command' => 'record.update', 'children' => 'positionen', 'via' => 'auftrag', 'where' => "status = 'offen'", 'values' => ['status' => "'storniert'"]],
                 ['id' => 'info', 'block' => 'command', 'command' => 'notify', 'to' => ['starter' => true, 'role' => 'Versand'], 'title' => ['de' => 'Neu {{name}}'], 'text' => ['de' => 'Bitte liefern']],
             ])],
+            // Prozess starten (B-142 P3.2), mit und ohne Parameter.
+            'Prozess starten' => [$rule('after', ['events' => ['updated']], [
+                ['id' => 'start', 'block' => 'command', 'command' => 'process.start', 'process' => 'begruessen', 'params' => ['hinweis' => "'Willkommen'", 'kurs' => 'kurs']],
+                ['id' => 'noch', 'block' => 'command', 'command' => 'process.start', 'process' => 'nachfassen'],
+            ])],
             'leer' => [$rule('before', ['events' => ['created']], [])],
         ];
     }

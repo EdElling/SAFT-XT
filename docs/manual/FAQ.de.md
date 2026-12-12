@@ -776,6 +776,20 @@ Ein Prozess nach einem Wartepunkt. Er handelt dann nicht mehr im Namen der Perso
 den Rechten, die für ihn freigegeben sind. Die Verwaltung der App findet die Instanz unter **Automatisierung ›
 Prozesse**.
 
+### Ein Prozess ist gestartet, obwohl ihn niemand gestartet hat. Wie kommt das?
+
+Manche Prozesse laufen **für einen Datensatz** und starten von selbst: beim Speichern, wenn ihre Bedingung zutrifft
+(etwa „Zahlung überwachen“, sobald eine Rechnung versendet wird), oder aus einer Regel. Auf der Seite der Instanz steht
+unter „Details“, für welchen Datensatz sie läuft und ob das Speichern oder eine Regel sie gestartet hat. Je Datensatz
+läuft derselbe Prozess nur einmal.
+
+### Mein Prozess steht auf „Wartet auf Datensatz“. Wann geht es weiter?
+
+Sobald der genannte Datensatz die Bedingung des Prozesses erfüllt, zum Beispiel wenn bei einer Rechnung nichts mehr
+offen ist. Das geschieht gleich beim Speichern der Änderung, auch wenn sich nur ein berechneter Wert ändert. Nennt die
+Seite eine Frist („längstens bis …“), läuft der Prozess spätestens dann weiter und tut, was für diesen Fall vorgesehen
+ist. Wird der Datensatz gelöscht, endet die Instanz als abgebrochen.
+
 ## Sicherung und Wiederherstellung
 
 ### Beim Speichern meldet SAFT, die App werde gerade gesichert.

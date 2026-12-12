@@ -8,6 +8,7 @@ use App\DynamicData\DynamicDataNamespace;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Processes\ProcessWaits;
 use App\Processes\Rules\RuleChain;
 use App\Processes\Rules\RuleLog;
 use Closure;
@@ -188,6 +189,8 @@ final class RecordWriter
         $this->transactional($record->getConnection(), WriteContext::options()->nested()->withoutLog(), function () use ($record): void {
             $record->timestamps = false;
             WriteContext::perform($record, static fn (): bool => $record->saveQuietly());
+            // Auch ein neu berechneter Wert kann eine Wartebedingung erfüllen (Nr. 87).
+            app(ProcessWaits::class)->touched($record);
         });
     }
 

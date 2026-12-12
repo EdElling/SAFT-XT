@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Processes;
 
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
+use App\Filament\Resources\Processes\ProcessResource;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
 use App\Filament\Resources\Rules\RuleResource;
 use App\Models\ProcessDefinition;
@@ -131,7 +132,9 @@ final class ProcessNotices
             return;
         }
 
-        $recipients = collect(array_filter([$instance->user]))->merge(self::managers($definition));
+        // Von einer Regel oder vom Speichern gestartet (Nr. 87): Die auslösende Person hat nur gespeichert, sie erfährt
+        // nichts von einem Prozess, den sie nicht kennt – nur die Verwaltung.
+        $recipients = collect(array_filter([$instance->triggered() ? null : $instance->user]))->merge(self::managers($definition));
         $failed = $instance->status === ProcessInstance::FAILED;
 
         foreach ($recipients->filter(static fn (User $user): bool => $user->is_active)->unique('id') as $user) {
@@ -142,6 +145,35 @@ final class ProcessNotices
                 ->actions([
                     Action::make('open')->label(__('processes.notifications.open'))
                         ->url(ProcessInstanceResource::getUrl('view', ['record' => $instance], panel: 'admin')),
+                ]));
+        }
+    }
+
+    /**
+     * Daten einer App wiederhergestellt (Nr. 87, Frage 29), während Prozesse offen sind: Sie laufen mit dem
+     * wiederhergestellten Stand weiter. Die Verwaltung der App erfährt es und kann sie ansehen oder abbrechen.
+     */
+    public static function restored(int $appId): void
+    {
+        $count = ProcessInstance::query()->whereIn('status', ProcessInstance::OPEN)
+            ->whereIn('process_definition_id', ProcessDefinition::query()->processes()->where('app_id', $appId)->select('id'))->count();
+
+        // Der Abgleich schreibt am Writer vorbei (Nr. 34): alle Abonnements der App beim nächsten Durchgang prüfen.
+        app(ProcessWaits::class)->touchApp($appId);
+
+        if ($count === 0) {
+            return;
+        }
+
+        $url = ProcessResource::getUrl('index', panel: 'admin');
+
+        foreach (User::query()->where('is_active', true)->get()->filter(static fn (User $user): bool => ProcessPermissions::canManage($user, $appId)) as $user) {
+            self::send($user, static fn (): Notification => Notification::make()
+                ->title(trans_choice('processes.notifications.restored', $count, ['count' => $count]))
+                ->body(__('processes.notifications.restored_body'))
+                ->warning()
+                ->actions([
+                    Action::make('open')->label(__('processes.notifications.open'))->url($url),
                 ]));
         }
     }

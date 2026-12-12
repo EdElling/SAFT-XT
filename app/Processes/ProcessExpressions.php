@@ -169,9 +169,9 @@ final class ProcessExpressions
      *
      * @throws FormulaException
      */
-    public function moment(string $formula, ProcessScope $scope, CarbonImmutable $moment): ?CarbonImmutable
+    public function moment(string $formula, ProcessScope $scope, CarbonImmutable $moment, ?CustomTable $hitTable = null, ?DynamicRecord $hit = null): ?CarbonImmutable
     {
-        ['ast' => $ast, 'type' => $type] = $this->compile($formula, null, $scope, $moment);
+        ['ast' => $ast, 'type' => $type] = $this->compile($formula, $hitTable, $scope, $moment);
 
         if (! in_array($type, [FormulaAnalyzer::DATE, FormulaAnalyzer::DATETIME], true)) {
             throw FormulaException::at((int) ($ast['pos'] ?? 1), __('processes.errors.wait_until_type'));
@@ -182,9 +182,54 @@ final class ProcessExpressions
         }
 
         // Der Auswerter liefert Datum und Datum mit Zeit als Text.
-        $value = $this->evaluator->evaluateStrict($ast, $this->fields(null, $ast));
+        $value = $this->evaluator->evaluateStrict($ast, $this->fields($hit, $ast), static fn (array $node): mixed => Recalculator::aggregate($node, $hit?->getKey()));
 
         return $value !== null && $value !== '' ? CarbonImmutable::parse($value, (string) config('app.timezone')) : null;
+    }
+
+    /**
+     * Liest die Formel nur Felder des Datensatzes selbst (auch berechnete) und feste Teile? `wait when` (B-142 P3.2,
+     * Nr. 87) wird nur geweckt, wenn sich dieser Datensatz ändert: Pfade über Verknüpfungen und Aggregate über
+     * Kind-Datensätze gehören in ein berechnetes Feld.
+     */
+    public function ownFieldsOnly(string $formula): bool
+    {
+        $own = true;
+
+        try {
+            Printer::map($this->parser->parse($formula), static function (array $node) use (&$own): array {
+                if (isset($node['path']) || isset($node['agg']) || in_array($node['call'] ?? null, ['count', 'exists'], true)) {
+                    $own = false;
+                }
+
+                return $node;
+            });
+        } catch (FormulaException) {
+            return true;
+        }
+
+        return $own;
+    }
+
+    /**
+     * Tabelle (Name) und Schlüssel des Datensatzes eines Wartepunkts mit `record` (`@name` oder `param(x)`).
+     *
+     * @return array{0: ?string, 1: int|string|null}
+     *
+     * @throws FormulaException
+     */
+    public function recordOf(string $expression, ProcessScope $scope): array
+    {
+        $node = $this->parser->parse($expression);
+        $table = $scope->recordTableOf($node);
+
+        if ($table === null) {
+            throw FormulaException::at((int) ($node['pos'] ?? 1), __('processes.errors.wait_record'));
+        }
+
+        $key = $scope->placeholders ? null : $scope->value($node);
+
+        return [$table, is_int($key) || is_string($key) ? $key : null];
     }
 
     /**

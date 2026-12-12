@@ -213,7 +213,7 @@ final readonly class RuleDraft
     public function formDocument(array $definition, int $appId): array
     {
         unset($definition['name'], $definition['description']);
-        $definition['effect'] = $this->validator->validate([...$definition, 'effect' => []], $appId)->derivedEffect()->toArray();
+        $definition['effect'] = $this->validator->validate([...$definition, 'effect' => []], $appId)->derivedEffect()->toDocument();
 
         return $definition;
     }

@@ -10,9 +10,11 @@ namespace App\Models\Base;
 
 use App\Models\App;
 use App\Models\AssistantSession;
+use App\Models\CustomTable;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessStep;
 use App\Models\ProcessVersion;
+use App\Models\ProcessWait;
 use App\Models\User;
 use App\Models\WorkItem;
 use Carbon\Carbon;
@@ -20,6 +22,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Class ProcessInstance
@@ -33,6 +36,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $parent_id
  * @property array|null $proposal
  * @property int|null $app_id
+ * @property int|null $record_table_id
+ * @property string|null $record_key
+ * @property int $depth
  * @property int|null $user_id
  * @property string $origin
  * @property string $status
@@ -63,10 +69,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \App\Models\ProcessInstance|null $process_instance
  * @property ProcessDefinition|null $process_definition
  * @property ProcessVersion|null $process_version
+ * @property CustomTable|null $custom_table
  * @property User|null $user
  * @property WorkItem|null $work_item
+ * @property Collection|ProcessDefinition[] $process_definitions
  * @property Collection|\App\Models\ProcessInstance[] $process_instances
  * @property Collection|ProcessStep[] $process_steps
+ * @property ProcessWait|null $process_wait
  */
 class ProcessInstance extends Model
 {
@@ -80,6 +89,8 @@ class ProcessInstance extends Model
         'parent_id' => 'int',
         'proposal' => 'json',
         'app_id' => 'int',
+        'record_table_id' => 'int',
+        'depth' => 'int',
         'user_id' => 'int',
         'position' => 'json',
         'params' => 'json',
@@ -110,6 +121,9 @@ class ProcessInstance extends Model
         'parent_id',
         'proposal',
         'app_id',
+        'record_table_id',
+        'record_key',
+        'depth',
         'user_id',
         'origin',
         'status',
@@ -160,6 +174,11 @@ class ProcessInstance extends Model
         return $this->belongsTo(ProcessVersion::class);
     }
 
+    public function custom_table(): BelongsTo
+    {
+        return $this->belongsTo(CustomTable::class, 'record_table_id');
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -170,6 +189,11 @@ class ProcessInstance extends Model
         return $this->belongsTo(WorkItem::class);
     }
 
+    public function process_definitions(): HasMany
+    {
+        return $this->hasMany(ProcessDefinition::class, 'source_instance_id');
+    }
+
     public function process_instances(): HasMany
     {
         return $this->hasMany(\App\Models\ProcessInstance::class, 'parent_id');
@@ -178,5 +202,10 @@ class ProcessInstance extends Model
     public function process_steps(): HasMany
     {
         return $this->hasMany(ProcessStep::class);
+    }
+
+    public function process_wait(): HasOne
+    {
+        return $this->hasOne(ProcessWait::class);
     }
 }

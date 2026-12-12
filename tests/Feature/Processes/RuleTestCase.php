@@ -84,7 +84,7 @@ abstract class RuleTestCase extends ProcessTestCase
     protected function defineRule(array $document, int $order = 0, bool $approve = true, ?User $approver = null): ProcessDefinition
     {
         if ($document['effect'] === []) {
-            $document['effect'] = app(ProcessValidator::class)->validate($document, (int) $this->rulesTable()->app_id)->derivedEffect()->toArray();
+            $document['effect'] = app(ProcessValidator::class)->validate($document, (int) $this->rulesTable()->app_id)->derivedEffect()->toDocument();
         }
 
         $definition = ProcessDefinition::query()->create([

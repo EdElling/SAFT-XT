@@ -1920,7 +1920,7 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
 
 - **Format:** `kind: process` (`ProcessFormat::PROCESS`) mit den Blöcken `command`, `if`, `wait` (`until` oder `for`),
   `fail`, `end` in beliebiger Tiefe, `trigger.on: manual`. Der `ProcessValidator` hat dafür einen eigenen Zweig; was
-  spätere Etappen bringen (`select`, `foreach`, `preview`, `human`, `repeat`, `call`, `schedule`, `wait when`), lehnt
+  spätere Etappen bringen (`select`, `foreach`, `preview`, `human`, `repeat`, `call`, `schedule`), lehnt
   er mit `block_later` ab, `wait` ausserhalb von Prozessen mit `block_process_only`.
 - **`ProcessFlow::advance()`** führt ein Stück aus: von `position.path` (Pfad im Baum, z. B. `[2, "else", 0]`) bis zum
   nächsten `wait` oder zum Ende, in **einer** Transaktion über `RecordWriter::batch()`. Befehlsblöcke gehen an
@@ -1945,6 +1945,42 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
   `ProcessPermissions::scope()`/`startableIds()` nehmen die Art als Parameter, `seesProcesses()` steuert das Menü.
 - **Tests:** `ProcessFlowTest`, `ProcessResourceTest`, `DemoSeedersTest` (Prozess „Rechnung nachfassen“),
   `ProcessValidatorTest`, `ScheduledTasksTest`.
+
+**Prozesse für einen Datensatz (B-142 P3.2, Nr. 87).**
+
+- **Format:** `trigger.on: record` mit `table`, wahlweise `events` (`created`, `updated`), `fields`, `when`
+  (`ProcessFormat::ON_RECORD`, `TRIGGER_KEYS`); `wait` mit `when`, wahlweise `record`, `timeout`, `on_timeout`; in Regeln der
+  Befehl `process.start` mit `process` und `params` (`RuleFormat`, `RuleValidator::start()`). Die Wirkung nennt den
+  Prozess: `DeclaredEffect::processes()`, in Dokumentform über `DeclaredEffect::toDocument()`. Angebundene Tabellen
+  lehnt der Validator ab.
+- **Instanz:** `process_instances.record_table_id`, `record_key`, `depth` (Migration 154);
+  `ProcessInstance::recordTable()`, `triggered()`, `waitsForRecord()`, Anzeige `WAITING_RECORD`.
+  `ProcessDefinition::startsForRecord()` sperrt den Start von Hand.
+- **Start:** `ProcessTriggers::after()` läuft in `RuleEngine::after()` nach den Regeln, prüft `events`, `fields` und
+  `when` mit `RuleExpressions` und stellt den Start über `queue()` in `WriteContext::afterCommit()`. Dort ruft
+  `ProcessService::startForRecord()` den Prozess auf: höchstens eine offene Instanz je Definition und Datensatz,
+  erstes Stück sofort (`WorkService::startAndAdvance()`), Verursacher ist die speichernde Person. `RuleActions::start()`
+  nimmt denselben Weg. `ProcessTriggers::within()` zählt die Tiefe; über 5 scheitert der auslösende Schreibvorgang mit
+  `processes.start_depth`.
+- **`@record`:** `ProcessScope` und `ProcessExpressions` stellen den Datensatz je Stück frisch bereit
+  (`ProcessFlow`, Lesestelle mit `scope: system` in `read-sites.json`). Fehlt er, wird die Instanz `cancelled`.
+- **Warten:** `ProcessFlow` wertet `when` aus; gilt die Bedingung nicht, legt `ProcessWaits::subscribe()` ein
+  Abonnement in `process_waits` an (Migration 153; eines je Instanz), `wake_at` trägt die Frist. Der Runner prüft nach
+  dem Abonnieren einmal nach, damit eine Änderung zwischen Lesen und Abonnieren nicht verloren geht.
+- **Wecken:** `WritePhases::afterSave()`/`afterDelete()` und `RecordWriter::persist()` rufen
+  `ProcessWaits::touched($record)`: nur für Tabellen aus der Liste im Cache (`process_waits.tables`), setzt
+  `touched_at` in der Transaktion des Schreibens und prüft nach dem Commit über `ProcessService::recheck()`.
+  `ProcessService::wakeDue()` ruft `checkTouched()` für liegen Gebliebenes, `ProcessResumeTask` zusätzlich `heal()`
+  (Cache abgleichen, Abonnements beendeter Instanzen löschen). Ist die Frist erreicht, läuft der Gang beim Wecken auf Zeit
+  (`position.woken = time`) in `on_timeout`; ohne `on_timeout` wird die Instanz `failed`, und
+  `ProcessNotices::stoppedUnattended()` meldet es.
+- **Sperre und Wiederherstellen:** Gesperrte Apps starten und wecken nichts. `AppRestoreWork` ruft nach dem Lösen der
+  Sperre `ProcessNotices::restored($appId)`; `ProcessWaits::touchApp()` markiert dabei alle Abonnements der App.
+- **Oberfläche:** Baustein `App\Processes\Forms\StartPart` mit `StartFields` im Regelformular;
+  `ProcessInstanceResource::recordLabel()`/`waitLabel()`, Spalte „Datensatz“ im `InstancesRelationManager`.
+  `RuleButtonActions` meldet mit `rules.button.none`, wenn der Knopf für keinen Datensatz lief.
+- **Tests:** `ProcessRecordFlowTest`, `RuleManualTest`, `RuleDocumentFormTest`, `DemoSeedersTest` (Prozess „Zahlung
+  überwachen“).
 
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 

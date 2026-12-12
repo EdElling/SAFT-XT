@@ -1130,6 +1130,9 @@ the permission "Run rule: …".
 A click applies completely or not at all: if the rule fails for one record, nothing is saved for any of them, and the
 message names the rule. What the rule changed appears in the history with "(by rule "Name")".
 
+If the rule ran for **none** of the selected records, a yellow notice "Rule … not executed" appears instead of the
+success message, with the reason, for example "Only for sent invoices with an open amount." Nothing is saved then.
+
 ### 4.19 Personal rules
 
 With a **personal rule** you get notified when someone else creates or changes a record, such as "Tell me when an
@@ -1170,6 +1173,13 @@ see the processes you may start.
 **"Cancel"** ends the instance; what it has done so far remains. Processes have no preview and no "Undo" as runs do.
 After a waiting time the process no longer acts in your name but with the rights the administration approved for it;
 the history of the records then shows no person.
+
+**Processes that start by themselves:** some processes run **for a record** and start without you doing anything:
+on save (in the music school **"Zahlung überwachen"** as soon as an invoice changes to "Sent") or through the button of
+a rule (section 4.18). Such processes have no "Start". Their instance shows **"Waiting for record"**, and the page says
+what for: **"Waiting for Invoices: R-2026-014, until … at the latest"**. As soon as the record meets the condition
+(here: nothing open any more) or the deadline is reached, the process continues by itself. The same process runs only
+once per record; if the record is deleted, the instance ends as cancelled.
 
 ---
 

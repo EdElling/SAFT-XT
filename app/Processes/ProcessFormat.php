@@ -66,8 +66,28 @@ final class ProcessFormat
     /** Einheiten von `wait for` mit ihrer Obergrenze (zusammen höchstens ein Jahr). */
     public const array WAIT_UNITS = ['minutes' => 525_600, 'hours' => 8_760, 'days' => 365];
 
-    /** Angaben an `wait`, die mit P3.2 kommen (Warten auf einen Datensatz). */
-    public const array WAIT_LATER = ['when', 'on', 'timeout', 'on_timeout'];
+    /** Angaben an `wait`, die es noch nicht gibt: `on` (Ereignis ohne Bedingung); `when` deckt es. */
+    public const array WAIT_LATER = ['on'];
+
+    /** Schlüssel eines Blocks `wait` (P3.1: `until`, `for`; P3.2: `when` mit `record`, `timeout`, `on_timeout`). */
+    public const array WAIT_KEYS = ['id', 'block', 'until', 'for', 'when', 'record', 'timeout', 'on_timeout'];
+
+    /**
+     * Auslöser eines Prozesses mit Datensatz (B-142 P3.2, Nr. 87): Mit `events` startet er sich beim Speichern selbst
+     * (Kurzform einer Regel), ohne `events` startet ihn nur `process.start` einer Regel derselben Tabelle.
+     */
+    public const string ON_RECORD = 'record';
+
+    public const array TRIGGER_KEYS = ['on', 'table', 'events', 'fields', 'when'];
+
+    /** Ereignisse, die einen Prozess starten; „gelöscht“ nicht (der Datensatz läge im Papierkorb). */
+    public const array TRIGGER_EVENTS = ['created', 'updated'];
+
+    /** Name der Variablen für den Datensatz des Prozesses (`@record`, `@record.feld`). */
+    public const string RECORD_VARIABLE = 'record';
+
+    /** Block einer Regel nachher bzw. Eintrag der Wirkung: einen Prozess für den auslösenden Datensatz starten. */
+    public const string START = 'process.start';
 
     /**
      * Je Kind-Datensatz des Treffers ein record.create, danach ein record.update am Kind (`then`); zusammengesetzt im
@@ -154,6 +174,7 @@ final class ProcessFormat
             $nested = match ($block['block'] ?? null) {
                 self::FOREACH => [$block['do'] ?? []],
                 self::IF => [$block['then'] ?? [], $block['else'] ?? []],
+                self::WAIT => [$block['on_timeout'] ?? []],
                 default => [],
             };
 

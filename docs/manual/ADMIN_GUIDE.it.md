@@ -3137,6 +3137,28 @@ vecchie di 30 giorni ([Attività pianificate](#12-attività-pianificate)). Per u
 nell’elenco come «eseguita» o «saltata». Le regole personali non hanno l’opzione; per loro compaiono solo gli errori, i
 messaggi stessi nella campanella.
 
+### Avviare un processo da una regola
+
+Una regola **dopo il salvataggio** può avviare un [processo](#19-processi-automazione) eseguito per un record
+della sua tabella. Nel modulo è l’azione **«Avvia processo»**: scegliete il processo (vengono proposti i processi
+approvati dell’app collegati a questa tabella) e indicate per ciascuno dei suoi parametri una formula sul record. In
+JSON:
+
+```json
+{ "id": "ueberwachen", "block": "command", "command": "process.start", "process": "zahlung_ueberwachen",
+  "params": { "hinweis": "'Vom Knopf gestartet'" } }
+```
+
+- **Record:** il record che attiva la regola viene passato senza indicazione; il processo lo conosce come `@record`.
+- **Dopo il salvataggio:** l’avvio avviene solo a scrittura conclusa. Se il salvataggio fallisce, non parte nulla; la
+  prova nomina il processo, ma non lo avvia.
+- **Una volta per record:** se per il record è già in esecuzione un’istanza del processo, non ne parte una seconda.
+  Un processo disattivato viene saltato, il salvataggio riesce.
+- **Effetto e approvazione:** l’effetto della regola indica `{ "command": "process.start", "process": "<chiave>" }`;
+  chi approva la regola ha bisogno di *Processi: gestire*. Chi salva non ha bisogno di alcun diritto di avvio.
+- **Non possibile:** con l’evento «eliminato» e nelle regole personali. L’assistente per le regole non propone
+  questa azione.
+
 ### Pulsante nella riga dei dati
 
 Una regola con l’evento **pulsante** (`"events": ["manual"]`) viene eseguita quando qualcuno la attiva nella vista
@@ -3157,6 +3179,12 @@ salvato e `user()` la persona che clicca.
 - **Cronologia e prova:** Le conseguenze compaiono nella cronologia con «(dalla regola «Nome»)». La [prova](#prova)
   conosce l’evento «pulsante» con un record scelto. Un clic non si può ancora annullare nel suo insieme; i singoli
   record si annullano nella cronologia.
+
+Se il pulsante non è stato eseguito per **nessun** record, SAFT mostra, al posto del messaggio di riuscita, un
+avviso con il motivo: la **descrizione** della regola e, solo se non ne ha, la condizione alla lettera. Scrivete
+quindi nella descrizione di una regola con pulsante una frase che esprima il presupposto a parole, p. es. «Solo per le
+fatture inviate con un importo aperto.» Se il pulsante è stato eseguito solo per una parte, la stessa frase completa
+il messaggio di riuscita.
 
 ### Regole personali
 
@@ -3219,8 +3247,8 @@ sola – per solleciti e scadenze, ad esempio «sollecitare una fattura 10 giorn
 un’[elaborazione](#17-elaborazioni-automazione), un processo non seleziona un insieme e non ha anteprima: riguarda un
 caso, di solito un record che la persona che lo avvia indica come parametro, e può essere in corso più volte in
 parallelo. Come le utenti e gli utenti avviano un processo è descritto nella
-[Guida dell’utente 4.20](USER_GUIDE.it.md#420-avviare-processi). In questa versione un processo attende il **tempo**;
-l’attesa di una modifica di un record, l’avvio da una regola e i passaggi per le persone (approvazioni) seguiranno. I
+[Guida dell’utente 4.20](USER_GUIDE.it.md#420-avviare-processi). Un processo attende il **tempo** o un **record** e si avvia
+a mano, al salvataggio o da una regola; i passaggi per le persone (approvazioni) seguiranno. I
 processi appartengono a un’app, ma non viaggiano con la definizione dell’app; la demo della scuola di musica crea
 «Rechnung nachfassen» tramite il seeder della demo.
 
@@ -3256,7 +3284,7 @@ l’editor a blocchi. Sotto il JSON si trovano, come per un’elaborazione, il *
 |---|---|
 | `command` | un comando come in un’elaborazione: `record.create`, `record.update`, `record.update_where`, `record.delete`, `record.restore`, `notify`, `document.generate` per un record; `as` ricorda un record creato come `@name`, anche oltre i punti di attesa |
 | `if` | condizione come formula con i rami `then` ed `else`, a qualsiasi profondità |
-| `wait` | punto di attesa: `until` con una formula che dà una data o un momento, oppure `for` con `{ "minutes": n }`, `{ "hours": n }` o `{ "days": n }` |
+| `wait` | punto di attesa: `until` con una formula che dà una data o un momento, oppure `for` con `{ "minutes": n }`, `{ "hours": n }` o `{ "days": n }`, oppure `when` con una condizione su un record, più `timeout` e `on_timeout` (vedi «Processo per un record») |
 | `fail` | interrompe con il messaggio sotto `message` (per lingua); l’istanza non è riuscita |
 | `end` | termina il processo in anticipo come concluso |
 
@@ -3267,9 +3295,64 @@ l’editor a blocchi. Sotto il JSON si trovano, come per un’elaborazione, il *
   tratto in corso, non l’avvio.
 - **Un tratto, tutto o niente:** I passaggi da un punto di attesa al successivo vengono eseguiti in un’unica
   transazione. Se uno non riesce, l’intero tratto è annullato e l’istanza non è riuscita.
-- **Non ancora possibile:** `select`, `foreach`, `preview`, `human`, `repeat`, `call`, una pianificazione, `wait` con
-  `when` e i processi personali; il controllo li rifiuta con un’indicazione. Gli assistenti non costruiscono
+- **Non ancora possibile:** `select`, `foreach`, `preview`, `human`, `repeat`, `call`, una pianificazione
+  e i processi personali; il controllo li rifiuta con un’indicazione. Gli assistenti non costruiscono
   processi.
+
+### Processo per un record
+
+Con `"trigger": { "on": "record", "table": … }` un processo viene eseguito **per un record** di una tabella del
+designer di tabelle. L’esempio **«Zahlung überwachen»** della scuola di musica si avvia quando una fattura viene
+inviata e ne attende il pagamento:
+
+```json
+{
+  "format": "saft-process/1", "kind": "process", "key": "zahlung_ueberwachen",
+  "trigger": { "on": "record", "table": "musikschule_rechnungen", "events": ["updated"], "fields": ["status"],
+               "when": "status = 'versendet' and offen > 0" },
+  "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
+  "steps": [
+    { "id": "zahlung", "block": "wait", "when": "offen <= 0", "timeout": "add_days(faellig_am, 10)",
+      "on_timeout": [
+        { "id": "erinnern", "block": "command", "command": "notify", "to": { "role": "Musikschule" },
+          "title": { "de": "Rechnung {{rechnungsnummer}} ist zehn Tage nach Fälligkeit noch offen" } },
+        { "id": "ende", "block": "end" } ] },
+    { "id": "bezahlt", "block": "command", "command": "notify", "to": { "role": "Musikschule" },
+      "title": { "de": "Rechnung {{rechnungsnummer}} ist bezahlt" } }
+  ]
+}
+```
+
+- **Avvio al salvataggio:** con `events` (`created`, `updated`), più `fields` e `when` come per le
+  [regole](#18-regole-automazione) (`changed()`, `old()`). L’avvio avviene dopo il salvataggio; il primo tratto viene
+  eseguito subito. I parametri obbligatori richiedono un valore predefinito, perché nessuno li inserisce. Nessun
+  processo si avvia all’eliminazione.
+- **Avvio da una regola:** senza `events` il processo viene avviato solo dall’azione «Avvia processo» di una regola
+  della stessa tabella (capitolo 18), anche tramite un pulsante. Le due cose si combinano, come nell’esempio.
+- **`@record`:** il record è disponibile in formule e segnaposto (`offen`, `@record.status`,
+  `{{rechnungsnummer}}`) ed è il bersaglio di `record.update` senza `table`. Ogni tratto legge lo stato attuale.
+- **Una volta per record:** al massimo un’istanza aperta per processo e record. Per un processo di questo tipo non
+  esiste «Avvia».
+- **`wait` con `when`:** una condizione sul record del processo oppure, con `record`, su un altro (`@nome`,
+  `param(x)`). Legge solo i campi di quel record, anche quelli calcolati come una somma sui record figli; il controllo
+  rifiuta i campi di record collegati, `count()` ed `exists()`. Se la condizione è già soddisfatta, il processo non si
+  ferma.
+- **`timeout` e `on_timeout`:** la scadenza è una formula (data o momento) o una durata come per `for`. Quando è
+  raggiunta, vengono eseguiti i blocchi sotto `on_timeout`; senza `on_timeout` l’istanza non riesce e
+  l’amministrazione dell’app riceve una notifica. Senza `timeout` il controllo avverte: l’istanza attenderebbe
+  altrimenti a tempo indeterminato.
+- **Risveglio:** ogni modifica del record tramite SAFT verifica la condizione subito dopo il salvataggio, anche se
+  cambia solo un campo calcolato (p. es. per un nuovo pagamento). La pagina dell’istanza mostra «In attesa di
+  Fatture: …, al più tardi fino al …»; **Proseguire ora** continua come se la condizione fosse soddisfatta.
+- **Record eliminato:** l’istanza termina come annullata.
+- **Tabelle collegate:** per le tabelle del connettore di tabelle non esistono né l’attivatore né `wait` con `when`;
+  SAFT non si accorge delle modifiche nel database esterno. Attendete invece il tempo e verificate poi con `if`.
+- **Notifiche:** se un’istanza avviata da sola si ferma, lo viene a sapere l’amministrazione dell’app, non la persona
+  che ha salvato.
+- **Ripristino:** dopo il ripristino dei dati di un’app, le istanze aperte continuano con lo stato ripristinato; SAFT
+  verifica di nuovo tutti i punti di attesa e lo comunica all’amministrazione.
+- **Catene:** se un processo modifica la tabella a cui è collegato, il controllo avverte. Se processi e regole si
+  attivano a vicenda per più di 5 livelli, il salvataggio che li attiva fallisce con un messaggio.
 
 ### Approvare e avviare
 

@@ -21,6 +21,7 @@ use App\Models\App;
 use App\Models\CustomTable;
 use App\Models\User;
 use App\Plugins\Api\Events\AppDataRestored;
+use App\Processes\ProcessNotices;
 use App\Support\Bell;
 use App\Work\CleansUp;
 use App\Work\DescribesProgress;
@@ -443,6 +444,10 @@ final readonly class AppRestoreWork implements CleansUp, DescribesProgress, Work
         }
 
         $this->lock->release($app->id, (string) $state['token']);
+
+        // Offene Prozesse laufen mit dem wiederhergestellten Stand weiter (Nr. 87, Frage 29): Abonnements neu prüfen,
+        // Mitteilung an die Verwaltung.
+        ProcessNotices::restored((int) $app->id);
 
         if ($state['mode'] === 'rollback') {
             $state['phase'] = 'rolled_back';

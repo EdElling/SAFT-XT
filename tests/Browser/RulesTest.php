@@ -19,6 +19,7 @@ use App\Models\AssistantSession;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessDefinition;
+use App\Models\ProcessInstance;
 use App\Models\ProcessVersion;
 use App\Models\Role;
 use App\Models\RuleRun;
@@ -41,6 +42,8 @@ use Tests\DuskTestCase;
  * B-258 (Nr. 81): Assistent auf der Seite einer Regel, „Wenn … dann“ und JSON eingeklappt.
  * P2.4 (Nr. 82): Knopf einer Regel als Sammelaktion, persönliche Regel „Nachricht an mich“, Verwaltung schaltet ab.
  * B-225 (Nr. 83): Konto der freigebenden Person deaktiviert, Regel sofort abgeschaltet, Hinweis und Protokoll.
+ * P3.2 (Nr. 87): Aktion „Prozess starten“ in Zusammenfassung und Formular, Start beim Speichern in der Datenansicht;
+ * der Knopf einer Regel nennt den Grund, wenn er für keinen Datensatz lief.
  */
 class RulesTest extends DuskTestCase
 {
@@ -498,6 +501,72 @@ class RulesTest extends DuskTestCase
 
         $this->assertSame(1, DynamicRecord::forTable(app(CustomTableLookup::class)->byName('pruefungen'))->newQuery()->withoutRowAccess()->count());
         $this->assertSame(['executed', 'skipped'], RuleRun::query()->orderBy('id')->pluck('outcome')->all());
+    }
+
+    /** REG-18: Aktion „Prozess starten“: Zusammenfassung und Formular nennen den Prozess; das Speichern in der Datenansicht startet ihn für den Datensatz. */
+    public function test_a_rule_starts_a_process_for_the_saved_record(): void
+    {
+        $process = ProcessDefinition::query()->create([
+            'app_id' => $this->table()->app_id, 'key' => 'erstattung', 'kind' => 'process', 'name' => ['de' => 'Erstattung überwachen'],
+        ]);
+        app(ProcessApproval::class)->approve(ProcessVersion::query()->create(['process_definition_id' => $process->id, 'version' => 1, 'definition' => [
+            'format' => 'saft-process/1', 'kind' => 'process', 'key' => 'erstattung',
+            'trigger' => ['on' => 'record', 'table' => 'spesen'],
+            'effect' => [['command' => 'record.search', 'table' => 'spesen'], ['command' => 'record.update', 'table' => 'spesen']],
+            'steps' => [
+                ['id' => 'zahlung', 'block' => 'wait', 'when' => 'bezahlt = 1', 'timeout' => ['days' => 5]],
+                ['id' => 'vermerk', 'block' => 'command', 'command' => 'record.update', 'values' => ['bemerkung' => "'erstattet'"]],
+            ],
+        ]]), $this->admin);
+        $rule = $this->rule('erstattung_starten', 'Erstattung starten', 'betrag > 500', [
+            ['id' => 'start', 'block' => 'command', 'command' => 'process.start', 'process' => 'erstattung'],
+        ], [['command' => 'process.start', 'process' => 'erstattung']], phase: 'after', events: ['created']);
+
+        $this->browse(function (Browser $browser) use ($rule, $process): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/rules/'.$rule->uuid.'/edit')
+                ->waitFor('[data-process-summary]', 15)
+                ->assertSeeIn('[data-process-summary]', 'startet den Prozess „Erstattung überwachen“ für diesen Datensatz');
+            $this->expandSection($browser, 'data-rule-form-section')
+                ->waitForText('Freigegebene Prozesse dieser App, die für einen Datensatz dieser Tabelle laufen.', 15)
+                ->assertSee('Prozess starten');
+
+            $browser->visit('/admin/data/spesen')->waitForText('Neuer Datensatz', 15);
+            $this->newExpense($browser, 'Taxi', '40')->waitForText('Taxi', 15);
+            $this->assertSame(0, $process->instances()->count(), 'Die Bedingung der Regel trifft nicht zu.');
+            $this->newExpense($browser, 'Flug', '800')->waitForText('Flug', 15)->pause(1000);
+
+            $instance = $process->instances()->sole();
+            $this->assertSame(ProcessInstance::WAITING_RECORD, $instance->displayStatus());
+
+            $browser->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-wait-record]', 20)
+                ->assertSeeIn('[data-process-wait-record]', 'Wartet auf Spesen: Flug')
+                ->assertSee('Gestartet durch')
+                ->assertSee('eine Regel');
+        });
+    }
+
+    /** REG-19: Lief der Knopf für keinen Datensatz, nennt die Meldung den Grund aus der Beschreibung der Regel. */
+    public function test_the_button_names_the_reason_when_it_ran_for_no_record(): void
+    {
+        $this->rule('pruefung_knopf', 'Prüfung erzeugen', 'betrag > 500', [
+            ['id' => 'anlegen', 'block' => 'command', 'command' => 'record.create', 'table' => 'pruefungen', 'unless_linked' => 'spese', 'values' => ['text' => "'Beleg prüfen'"]],
+        ], [['command' => 'record.create', 'table' => 'pruefungen'], ['command' => 'record.search', 'table' => 'pruefungen']], phase: 'after', events: ['manual']);
+        app(RecordWriter::class)->create($this->table(), ['zweck' => 'Taxi', 'betrag' => 40], WriteOptions::ui());
+
+        $this->browse(function (Browser $browser): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/data/spesen')->waitForText('Taxi', 15);
+            $browser->clickAtXPath("(//input[contains(@class, 'fi-ta-page-checkbox')])[1]")->pause(500);
+            $browser->clickAtXPath("//button[contains(., 'Prüfung erzeugen')][not(ancestor::tr)][not(ancestor::*[contains(@class, 'fi-modal')])]")
+                ->waitForText('Scheitert ein Datensatz, wird nichts geändert.', 15)->pause(400);
+            $this->clickVisibleButton($browser, 'Ausführen')
+                ->waitForText('Regel „Prüfung erzeugen“ nicht ausgeführt', 15)
+                ->assertSee('Die Voraussetzung trifft für diesen Datensatz nicht zu.')
+                ->assertSee('Prüft Spesen beim Speichern.')
+                ->assertDontSee('Voraussetzung: betrag > 500');
+        });
+
+        $this->assertSame(0, DynamicRecord::forTable(app(CustomTableLookup::class)->byName('pruefungen'))->newQuery()->withoutRowAccess()->count());
     }
 
     /** REG-16: Persönliche Regel über „Persönliche Regel …“ anlegen; sie gilt sofort und meldet Änderungen anderer. */

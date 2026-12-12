@@ -2992,6 +2992,27 @@ a large import. The system task **"Prune rule log"** deletes entries older than 
 tasks](#12-scheduled-tasks)). For a button, every click always appears in the list as "executed" or "skipped". Personal
 rules do not have the switch; for them only errors appear there, the messages themselves in the bell.
 
+### Starting a process from a rule
+
+A rule **after saving** can start a [process](#19-processes-automation) that runs for a record of its table. In
+the form it is the action **"Start process"**: you choose the process (offered are the approved processes of the app
+attached to this table) and give one formula over the record for each of its parameters. In JSON:
+
+```json
+{ "id": "ueberwachen", "block": "command", "command": "process.start", "process": "zahlung_ueberwachen",
+  "params": { "hinweis": "'Vom Knopf gestartet'" } }
+```
+
+- **Record:** the triggering record is passed along without being named; the process knows it as `@record`.
+- **After saving:** the start happens only once the write is complete. If saving fails, nothing starts; the trial run
+  names the process but does not start it.
+- **Once per record:** if an instance of the process is already running for the record, no second one starts. A
+  process that is switched off is skipped, saving succeeds.
+- **Effect and approval:** the effect of the rule names `{ "command": "process.start", "process": "<key>" }`;
+  whoever approves the rule needs *Processes: manage*. The person who saves needs no permission to start.
+- **Not possible:** with the event "deleted" and in personal rules. The assistant for rules does not propose the
+  action.
+
 ### Button in the data row
 
 A rule with the event **button** (`"events": ["manual"]`) runs when someone triggers it in the data view, such as
@@ -3012,6 +3033,11 @@ clicks.
 - **History and trial run:** Consequences appear in the history with "(by rule "name")". The [trial run](#trial-run)
   knows the event "button" with a chosen record. A click cannot yet be undone as a whole; you undo individual records
   in the history.
+
+If the button ran for **no** record, SAFT shows a notice with the reason instead of the success message: the
+**description** of the rule, and only if it has none, the condition verbatim. So put a sentence into the description of
+a rule with a button that states the precondition in words, e.g. "Only for sent invoices with an open amount." If the
+button ran for only some records, the same sentence is added to the success message.
 
 ### Personal rules
 
@@ -3070,8 +3096,8 @@ A **process** is a sequence of commands and conditions that rests at **wait poin
 for follow-ups and deadlines such as "follow up an invoice 10 days after its due date". Unlike a
 [run](#17-runs-automation), a process selects no set and has no preview: it concerns one case, usually a record the
 starting person passes as a parameter, and may run several times side by side. How users start a process is described
-in the [User guide 4.20](USER_GUIDE.md#420-starting-processes). In this version a process waits for **time**; waiting
-for a change of a record, starting from a rule and steps for people (approvals) will follow. Processes belong to an
+in the [User guide 4.20](USER_GUIDE.md#420-starting-processes). A process waits for **time** or for a **record** and
+starts by hand, on save or from a rule; steps for people (approvals) will follow. Processes belong to an
 app but do not travel with the app definition; the music school demo creates "Rechnung nachfassen" through the demo
 seeder.
 
@@ -3107,7 +3133,7 @@ block editor. Below the JSON you find, as for a run, the **check result**, the *
 |---|---|
 | `command` | a command as in a run: `record.create`, `record.update`, `record.update_where`, `record.delete`, `record.restore`, `notify`, `document.generate` for one record; `as` remembers a created record as `@name`, across wait points too |
 | `if` | condition as a formula with the branches `then` and `else`, at any depth |
-| `wait` | wait point: `until` with a formula resulting in a date or a point in time, or `for` with `{ "minutes": n }`, `{ "hours": n }` or `{ "days": n }` |
+| `wait` | wait point: `until` with a formula resulting in a date or a point in time, or `for` with `{ "minutes": n }`, `{ "hours": n }` or `{ "days": n }`, or `when` with a condition on a record, plus `timeout` and `on_timeout` (see "Process for a record") |
 | `fail` | stops with the message under `message` (per language); the instance has failed |
 | `end` | ends the process early as done |
 
@@ -3118,8 +3144,60 @@ block editor. Below the JSON you find, as for a run, the **check result**, the *
   piece, not the start.
 - **One piece, all or nothing:** The steps from one wait point to the next run in one transaction. If one fails, the
   whole piece is rolled back and the instance has failed.
-- **Not possible yet:** `select`, `foreach`, `preview`, `human`, `repeat`, `call`, a schedule, `wait` with `when` and
+- **Not possible yet:** `select`, `foreach`, `preview`, `human`, `repeat`, `call`, a schedule and
   personal processes; the check rejects them with a hint. The assistants do not build processes.
+
+### Process for a record
+
+With `"trigger": { "on": "record", "table": … }` a process runs **for a record** of a table of the table designer.
+The example **"Zahlung überwachen"** of the music school starts when an invoice is sent and waits for its payment:
+
+```json
+{
+  "format": "saft-process/1", "kind": "process", "key": "zahlung_ueberwachen",
+  "trigger": { "on": "record", "table": "musikschule_rechnungen", "events": ["updated"], "fields": ["status"],
+               "when": "status = 'versendet' and offen > 0" },
+  "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
+  "steps": [
+    { "id": "zahlung", "block": "wait", "when": "offen <= 0", "timeout": "add_days(faellig_am, 10)",
+      "on_timeout": [
+        { "id": "erinnern", "block": "command", "command": "notify", "to": { "role": "Musikschule" },
+          "title": { "de": "Rechnung {{rechnungsnummer}} ist zehn Tage nach Fälligkeit noch offen" } },
+        { "id": "ende", "block": "end" } ] },
+    { "id": "bezahlt", "block": "command", "command": "notify", "to": { "role": "Musikschule" },
+      "title": { "de": "Rechnung {{rechnungsnummer}} ist bezahlt" } }
+  ]
+}
+```
+
+- **Start on save:** with `events` (`created`, `updated`), plus `fields` and `when` as for
+  [rules](#18-rules-automation) (`changed()`, `old()`). The start happens after saving; the first piece runs
+  immediately. Required parameters need a default, because nobody enters them. No process starts on deletion.
+- **Start from a rule:** without `events` only the action "Start process" of a rule on the same table starts the
+  process (chapter 18), also through a button. Both can be combined, as in the example.
+- **`@record`:** the record is available in formulas and placeholders (`offen`, `@record.status`,
+  `{{rechnungsnummer}}`) and is the target of `record.update` without `table`. Each piece reads the current state.
+- **Once per record:** at most one open instance runs per process and record. There is no "Start" for such a
+  process.
+- **`wait` with `when`:** a condition on the record of the process or, with `record`, on another one (`@name`,
+  `param(x)`). It reads only fields of this one record, including calculated ones such as a sum over child records;
+  the check rejects fields of linked records, `count()` and `exists()`. If the condition already holds, the process
+  does not stop.
+- **`timeout` and `on_timeout`:** the deadline is a formula (date or point in time) or a duration as with `for`. When
+  it is reached, the blocks under `on_timeout` run; without `on_timeout` the instance fails and the management is
+  notified. Without `timeout` the check warns: the instance would otherwise wait indefinitely.
+- **Waking:** every change to the record through SAFT checks the condition right after saving, even if only a
+  calculated field changes (for example through a new payment). The instance page shows "Waiting for Invoices: …,
+  until … at the latest"; **Continue now** goes on as if the condition were met.
+- **Record deleted:** the instance ends as cancelled.
+- **Connected tables:** for tables of the table connector there is neither the trigger nor `wait` with `when`; SAFT
+  does not notice changes in the external database. Wait for time instead and check with `if` afterwards.
+- **Notifications:** if an instance that started by itself stops, the management of the app is told, not the person
+  who saved.
+- **Restore:** after restoring the data of an app, open instances continue with the restored data; SAFT checks all
+  wait points again and tells the management.
+- **Chains:** if a process changes the table it is attached to, the check warns. If processes and rules trigger each
+  other more than 5 levels deep, the triggering save fails with a message.
 
 ### Approving and starting
 

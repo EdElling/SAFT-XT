@@ -12,6 +12,7 @@ use App\Filament\Resources\Rules\Concerns\SyncsRuleDocument;
 use App\Filament\Support\ProcessBlocks\BlockTables;
 use App\Filament\Support\ProcessBlocks\CreateFields;
 use App\Filament\Support\ProcessBlocks\NotifyFields;
+use App\Filament\Support\ProcessBlocks\StartFields;
 use App\Filament\Support\ProcessBlocks\TargetFields;
 use App\Filament\Support\ProcessBlocks\ValuesFields;
 use App\Filament\Support\TranslatableInputs;
@@ -148,6 +149,8 @@ final class RuleWhenThenForm
                                 ...TargetFields::make($host, self::is(RuleDocumentForm::UPDATE)),
                                 ...self::children(),
                                 NotifyFields::make($host, self::is(RuleDocumentForm::NOTIFY)),
+                                // Prozess starten (B-142 P3.2, Nr. 87): der Datensatz geht als @record mit.
+                                StartFields::make($host, self::is(RuleDocumentForm::START)),
                                 ValuesFields::make($host, self::is(RuleDocumentForm::SET, RuleDocumentForm::CREATE, RuleDocumentForm::UPDATE, RuleDocumentForm::CHILDREN)),
                             ]),
                     ]),

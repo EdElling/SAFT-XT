@@ -43,11 +43,19 @@ final class ProcessSummary
             $lines[] = ['depth' => 0, 'text' => trim((string) $description)];
         }
 
+        // Prozess, der für einen Datensatz läuft (B-142 P3.2, Nr. 87): zuerst, wodurch er startet.
+        $trigger = is_array($document['trigger'] ?? null) ? $document['trigger'] : [];
+        $recordTable = ($trigger['on'] ?? null) === ProcessFormat::ON_RECORD && is_string($trigger['table'] ?? null) ? $trigger['table'] : null;
+
+        if ($recordTable !== null) {
+            $lines[] = $this->trigger($trigger, $recordTable);
+        }
+
         if ($params !== []) {
             $lines[] = ['depth' => 0, 'text' => __('processes.summary.params', ['params' => implode(', ', array_map($this->param(...), $params))])];
         }
 
-        $this->blocks((array) ($document['steps'] ?? []), 0, null, $lines);
+        $this->blocks((array) ($document['steps'] ?? []), 0, $recordTable, $lines);
         $limits = (array) ($document['limits'] ?? []);
 
         foreach (['max_records' => 'records', 'max_notifications' => 'notifications', 'expire_hours' => 'expire'] as $key => $kind) {
@@ -82,7 +90,7 @@ final class ProcessSummary
                     $hitTable = $block['table'];
                 }
 
-                foreach (['do', 'then', 'else'] as $branch) {
+                foreach (['do', 'then', 'else', 'on_timeout'] as $branch) {
                     if (is_array($block[$branch] ?? null)) {
                         $walk($block[$branch], $hitTable);
                     }
@@ -145,6 +153,11 @@ final class ProcessSummary
             $where = trim((string) ($block['where'] ?? ''));
             $withDetail = ($block['block'] ?? null) === ProcessFormat::SELECT
                 || in_array($block['command'] ?? null, [ProcessFormat::UPDATE_WHERE, ProcessFormat::CREATE_EACH], true);
+            // Wartepunkt auf einen Datensatz: die Bedingung im Wortlaut als „Genaue Bedingung“.
+            if (($block['block'] ?? null) === ProcessFormat::WAIT && is_string($block['when'] ?? null)) {
+                [$withDetail, $where] = [true, trim($block['when'])];
+            }
+
             $lines[] = $withDetail && $where !== ''
                 ? ['depth' => $depth, 'text' => $text, 'detail' => $where]
                 : ['depth' => $depth, 'text' => $text];
@@ -155,6 +168,16 @@ final class ProcessSummary
 
             if (($block['block'] ?? null) === ProcessFormat::FOREACH) {
                 $this->blocks((array) ($block['do'] ?? []), $depth + 1, $hitTable, $lines);
+            }
+
+            // Frist eines Wartepunkts auf einen Datensatz (B-142 P3.2): was dann geschieht, eingerückt darunter.
+            if (($block['block'] ?? null) === ProcessFormat::WAIT && isset($block['when'])) {
+                if (is_array($block['on_timeout'] ?? null) && $block['on_timeout'] !== []) {
+                    $lines[] = ['depth' => $depth, 'text' => (string) __('processes.summary.on_timeout')];
+                    $this->blocks($block['on_timeout'], $depth + 1, $hitTable, $lines);
+                } elseif (isset($block['timeout'])) {
+                    $lines[] = ['depth' => $depth, 'text' => (string) __('processes.summary.timeout_fails')];
+                }
             }
 
             if (($block['block'] ?? null) === ProcessFormat::IF) {
@@ -178,7 +201,7 @@ final class ProcessSummary
             ProcessFormat::IF => (string) __('processes.summary.if', ['condition' => (string) ($block['condition'] ?? '')]),
             ProcessFormat::COMMAND => $this->command($block, $hitTable),
             // Prozesse (B-142 P3.1).
-            ProcessFormat::WAIT => $this->wait($block),
+            ProcessFormat::WAIT => $this->wait($block, $hitTable),
             ProcessFormat::FAIL => (string) __('processes.summary.fail', ['message' => is_string($block['message'] ?? null) ? $block['message'] : '']),
             ProcessFormat::END => (string) __('processes.summary.end'),
             default => null,
@@ -190,8 +213,27 @@ final class ProcessSummary
      *
      * @param  array<mixed>  $block
      */
-    private function wait(array $block): string
+    private function wait(array $block, ?string $hitTable = null): string
     {
+        // Wartepunkt auf einen Datensatz (B-142 P3.2): „Wartet, bis „Rechnungen“ die Bedingung erfüllt, längstens bis …“
+        if (isset($block['when'])) {
+            $table = is_string($block['table'] ?? null) ? $block['table'] : $hitTable;
+            $text = isset($block['record'])
+                ? __('processes.summary.wait_when_other', ['table' => $this->table($table), 'record' => $this->value((string) (is_scalar($block['record']) ? $block['record'] : ''), null)])
+                : __('processes.summary.wait_when', ['table' => $this->table($table)]);
+            $timeout = $block['timeout'] ?? null;
+
+            if (is_string($timeout)) {
+                return $text.' '.__('processes.summary.timeout_until', ['until' => $timeout]);
+            }
+
+            if (is_array($timeout) && is_string($unit = array_key_first($timeout)) && isset(ProcessFormat::WAIT_UNITS[$unit]) && is_int($timeout[$unit])) {
+                return $text.' '.trans_choice('processes.summary.timeout_'.$unit, $timeout[$unit], ['count' => $timeout[$unit]]);
+            }
+
+            return $text;
+        }
+
         $for = is_array($block['for'] ?? null) ? $block['for'] : [];
         $unit = array_key_first($for);
 
@@ -200,6 +242,32 @@ final class ProcessSummary
         }
 
         return (string) __('processes.summary.wait_until', ['until' => is_string($block['until'] ?? null) ? $block['until'] : '…']);
+    }
+
+    /**
+     * „Startet für einen Datensatz von „Rechnungen“, wenn er angelegt oder geändert wird (bei Änderung von „Status“)
+     * und die Bedingung gilt.“ Ohne Ereignisse: „… wenn eine Regel ihn startet.“
+     *
+     * @param  array<mixed>  $trigger
+     * @return array{depth: int, text: string, detail?: string}
+     */
+    private function trigger(array $trigger, string $table): array
+    {
+        $events = array_values(array_intersect(ProcessFormat::TRIGGER_EVENTS, (array) ($trigger['events'] ?? [])));
+        $when = trim(is_string($trigger['when'] ?? null) ? $trigger['when'] : '');
+
+        if ($events === []) {
+            return ['depth' => 0, 'text' => (string) __('processes.summary.trigger_rule', ['table' => $this->table($table)])];
+        }
+
+        $fields = array_values(array_filter((array) ($trigger['fields'] ?? []), 'is_string'));
+        $text = __('processes.summary.trigger', [
+            'table' => $this->table($table),
+            'events' => implode(' '.__('processes.summary.or').' ', array_map(static fn (string $event): string => (string) __('processes.summary.trigger_events.'.$event), $events)),
+        ]).($fields === [] ? '' : ' '.__('processes.summary.trigger_fields', ['fields' => $this->fields($fields, $table)]))
+            .($when === '' ? '' : ' '.__('processes.summary.trigger_when'));
+
+        return $when === '' ? ['depth' => 0, 'text' => $text] : ['depth' => 0, 'text' => $text, 'detail' => $when];
     }
 
     /** @param  array<string, mixed>  $block */

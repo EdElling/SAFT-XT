@@ -71,6 +71,15 @@ class ProcessInstance extends BaseProcessInstance
     /** Herkunft: Vorschlag des Assistenten, ohne Definition, handelt als die freigebende Person (Nr. 65). */
     public const string ASSISTANT = 'assistant';
 
+    /** Nur zur Anzeige: wartet an einem Wartepunkt auf einen Datensatz (`wait when`, B-142 P3.2). */
+    public const string WAITING_RECORD = 'waiting_record';
+
+    /** Herkunft: von einer Regel gestartet (`process.start`, B-142 P3.2, Nr. 87). */
+    public const string RULE = 'rule';
+
+    /** Herkunft: beim Speichern eines Datensatzes gestartet (`trigger.on: record` mit `events`). */
+    public const string RECORD = 'record';
+
     /** Adressen der Oberfläche über die UUID (Resource mit recordRouteKeyName uuid), nicht über die fortlaufende ID. */
     public function getRouteKeyName(): string
     {
@@ -105,6 +114,34 @@ class ProcessInstance extends BaseProcessInstance
     public function waitsForTime(): bool
     {
         return $this->status === self::WAITING && $this->wake_at !== null;
+    }
+
+    /** Steht an einem Wartepunkt auf einen Datensatz (`wait when`); `wake_at` ist dann die Frist, falls es eine gibt. */
+    public function waitsForRecord(): bool
+    {
+        return $this->status === self::WAITING && (((array) $this->position)['wait'] ?? null) === 'record';
+    }
+
+    /** Steht an einem Wartepunkt eines Prozesses (Zeit oder Datensatz), nicht vor der Vorschau eines Laufs. */
+    public function waitsAtWaitPoint(): bool
+    {
+        return $this->waitsForTime() || $this->waitsForRecord();
+    }
+
+    /** Beim Speichern bzw. aus einer Regel gestartet: Niemand hat sie wissentlich gestartet. */
+    public function triggered(): bool
+    {
+        return in_array($this->origin, [self::RULE, self::RECORD], true);
+    }
+
+    /**
+     * Tabelle des Datensatzes, an dem der Prozess hängt (`@record`).
+     *
+     * @return BelongsTo<CustomTable, $this>
+     */
+    public function recordTable(): BelongsTo
+    {
+        return $this->belongsTo(CustomTable::class, 'record_table_id');
     }
 
     /** Weckzeit erreicht. */
@@ -210,6 +247,7 @@ class ProcessInstance extends BaseProcessInstance
         return match (true) {
             $this->expired() => self::EXPIRED,
             $hold && $this->isHeld() => $this->status === self::WAITING ? self::HELD_WAITING : self::HELD,
+            $this->waitsForRecord() => self::WAITING_RECORD,
             $this->waitsForTime() => self::WAITING_TIME,
             default => $this->status,
         };

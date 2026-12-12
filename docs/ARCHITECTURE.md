@@ -2463,3 +2463,75 @@ no. n".
     the music school. `RecordChoices::labelOf()` shows the key instead of a 403 on the instance page without read
     access (also applied to runs). No new `.env` variable, no new permission, no new read site; plugin API unchanged.
     Open: P3.2 to P3.4.
+87. **A process can run for a record: start on save or from a rule after the commit, waiting for a record through a
+    subscription that the write path marks** (12.12.2026, B-142 P3.2, EdElling/SAFT-XT-planung#251, PROCESSES.md
+    §6.2, §7.3, §15, questions 18 and 29, RULES.md §5; addendum to nos. 33, 34, 48, 79, 82, 83 and 86). Decided on
+    12.12.2026:
+    1. **Process for a record:** `trigger: { "on": "record", "table": … }` on a designer table of its own app. The
+       record is read fresh in every piece as `@record` and is the hit of commands without `table`/`record`;
+       `as: record` is rejected. The instance carries it (`record_table_id`, `record_key`, migration 154). If it no
+       longer exists (deleted, recycle bin), the instance ends “cancelled” (`processes.record_gone`). Such a process
+       cannot be started by hand.
+    2. **Start on save (short form):** with `events` (`created`, `updated`), plus `fields` and `when` as for rules
+       (`changed()`, `old()`); `deleted` is rejected. `App\Processes\ProcessTriggers` evaluates in the after phase,
+       after the rules; an error in the condition rolls the save back and names the process
+       (`processes.trigger_failed`). Required parameters need a default, because nobody enters them.
+    3. **Start from a rule:** command `process.start` in the after phase (`process`, `params` as formulas over the
+       triggering record), only for an approved process of the same app that is attached to the rule's table; not on
+       deletion, not in personal rules. The rule's effect names it as
+       `{ "command": "process.start", "process": "<key>" }` (`DeclaredEffect::toDocument()`); whoever approves needs
+       *Processes: manage*. A process that is not active is skipped, the save succeeds. The button of a rule
+       (`manual`, no. 82) can start it too. The rule assistant does not propose `process.start`.
+    4. **After the commit:** both ways queue the start through `WriteContext::afterCommit()`
+       (`ProcessService::startForRecord()`); if the write rolls back or is a trial run, nothing starts. The first
+       piece runs immediately, also inside running work (import, bulk change, run), with the declared effect of the
+       process; `causer` is the person who saved, and they need no start permission. After the first wait point
+       nobody acts (no. 86 item 5). An error on start does not fail the write that is already committed.
+    5. **At most one open instance per process and record;** a further start is dropped silently. **Depth:** a start
+       from a piece of an instance is one level deeper (`process_instances.depth`); above
+       `commands.rule_chain_max_depth` (5) the triggering write fails with `processes.start_depth`, like a rule chain
+       that is too deep (no. 79). The validator warns when a process changes the table it is attached to
+       (`processes.trigger_self`).
+    6. **`wait when`:** condition on a record – that of the process or `record` (`@name`, `param(x)`). It reads only
+       fields of that record, including calculated ones (sums over child records); paths, `count()` and `exists()`
+       are rejected, because only changes to this one record wake. `timeout` (formula or duration) is optional, the
+       validator warns without it; with `on_timeout` its branch runs when the deadline is reached, without it the
+       instance fails and the management is notified. If the condition already holds, the wait point does not stop
+       (`processes.wait_met`). **Continue now** goes on as if it were met.
+    7. **Subscription and waking:** table `process_waits` (migration 153), one row per waiting instance with table and
+       key. `WritePhases::afterSave()`/`afterDelete()` and `RecordWriter::persist()` (recalculated values) report
+       every written record to `App\Processes\ProcessWaits`. The list of tables with subscriptions is cached: without
+       a subscription on the table a write costs no query, otherwise one UPDATE (`touched_at`) per record in the
+       transaction of the write; after the commit the condition is rechecked immediately
+       (`ProcessService::recheck()`). The piece that subscribes locks the record and creates the row in the same
+       transaction; because the two connections commit one after the other, the `ProcessRunner` rechecks once after a
+       new subscription. The task “Continue processes” catches up on marked subscriptions, reconciles the list and
+       removes subscriptions of finished instances (`heal()`): conditions are states, one check too many never
+       hurts. The deadline is stored in `wake_at` and wakes like a wait point for time.
+    8. **Connected tables (question 18):** the validator rejects `trigger.on: record` and `wait when` on tables of
+       the table connector; SAFT does not notice changes in the external database. Wait for time instead and check
+       with `if` afterwards.
+    9. **Lock, restore, update (question 29):** while an app is locked, nothing starts or wakes (no. 33); if it is
+       locked between commit and start, the instance is dropped. After a restore (no. 34) open instances stay and
+       continue with the restored data: all subscriptions of the app are marked and rechecked, the management is
+       notified (`ProcessNotices::restored()`). Changes to the data model are handled by no. 83 unchanged.
+    10. **Notifications:** if an instance started on save or from a rule stops, only the management of the app is
+        told, not the person who saved.
+    11. **Interface:** summary with trigger, wait point, deadline and the deadline's branch; no “Start process” on a
+        process for a record, column “Record” in the instances; instance page with “Waiting for …, until … at the
+        latest”, “Record” and “Started by”; state “Waiting for record” (display only). In the rule form the building
+        block “Start process” (`StartPart`, `StartFields`, no. 84).
+    12. **Button of a rule (addendum to no. 82):** if the rule ran for no record, SAFT shows a warning with the
+        reason instead of the success message: the description of the rule, and only without a description the
+        condition verbatim; on partial execution the same reason is added to the success message.
+    *Why:* a start inside the transaction of the save would let a process run for a record that does not exist after
+    a rollback, and would lengthen every save by a piece. A subscription per record instead of checking all waiting
+    instances on every write keeps the write path cheap; restricting the condition to fields of the one record makes
+    “who wakes” decidable, and calculated fields cover sums over children. One instance per record prevents repeated
+    saving from stacking instances. The mark in the transaction of the write survives an abort after the commit.
+    *Consequence:* new classes `ProcessTriggers`, `ProcessWaits`, `ProcessWait`, `App\Processes\Forms\StartPart`,
+    `App\Filament\Support\ProcessBlocks\StartFields`; `ProcessService::startForRecord()`/`recheck()`,
+    `ProcessInstance::WAITING_RECORD`, `RULE`, `RECORD`; migrations 153 and 154. Two read sites in `ProcessFlow`
+    (scope system, `tests/Fixtures/read-sites.json`). Example “Zahlung überwachen” with a rule and button in the
+    seeder of the music school. No new `.env` variable, no new permission; plugin API unchanged. Open: P3.3 and
+    P3.4.

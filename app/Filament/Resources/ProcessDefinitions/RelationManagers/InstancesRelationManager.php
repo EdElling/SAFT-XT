@@ -6,6 +6,7 @@ namespace App\Filament\Resources\ProcessDefinitions\RelationManagers;
 
 use App\Filament\Resources\ProcessDefinitions\Tables\ProcessDefinitionsTable;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
+use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
 use App\Models\User;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -57,6 +58,11 @@ class InstancesRelationManager extends RelationManager
                     ->badge()
                     ->formatStateUsing(static fn (string $state): string => __('processes.status.'.$state))
                     ->color(static fn (string $state): string => ProcessDefinitionsTable::color($state)),
+                // Prozess für einen Datensatz (B-142 P3.2): welcher, mit der heutigen Bezeichnung, wenn die Person ihn sieht.
+                TextColumn::make('record_key')->label(__('processes.flow.record'))
+                    ->visible(fn (): bool => ($owner = $this->getOwnerRecord()) instanceof ProcessDefinition && $owner->startsForRecord())
+                    ->state(static fn (ProcessInstance $record): ?string => ProcessInstanceResource::recordLabel($record))
+                    ->placeholder('–'),
                 TextColumn::make('user.name')->label(__('processes.ui.fields.user'))
                     ->placeholder(static fn (ProcessInstance $record): string => $record->scheduled() ? __('processes.ui.by_schedule') : '–'),
                 TextColumn::make('process_version.version')->label(__('processes.ui.fields.version')),

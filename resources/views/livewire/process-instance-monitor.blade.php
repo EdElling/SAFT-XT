@@ -30,6 +30,8 @@
         <div style="font-size: .875rem; display: flex; flex-direction: column; gap: .5rem;">
             @if ($wakeAt !== null)
                 <p data-process-wake-at>{{ __('processes.flow.waiting_until', ['date' => $wakeAt]) }}</p>
+            @elseif ($waitRecord !== null)
+                <p data-process-wait-record>{{ $waitRecord }}</p>
             @elseif (filled($instance->message))
                 <p data-process-message>{{ $instance->message }}</p>
             @endif

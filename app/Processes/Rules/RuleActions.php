@@ -14,9 +14,11 @@ use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessDefinition;
+use App\Models\ProcessInstance;
 use App\Models\ProcessVersion;
 use App\Processes\DeclaredEffect;
 use App\Processes\ProcessFormat;
+use App\Processes\ProcessTriggers;
 use Carbon\CarbonImmutable;
 
 /**
@@ -32,6 +34,8 @@ use Carbon\CarbonImmutable;
  *   optional mit `where` im Kontext „Auswahl“; ausgeführt als `record.update_where` (Grenze `commands.set_max`).
  * - `notify`: an die auslösende Person (`starter`), eine Rolle der App oder eine Person aus einem Benutzer-Feld
  *   (`user`); versandt nach dem Commit.
+ * - `process.start` (B-142 P3.2, Nr. 87): einen Prozess für den auslösenden Datensatz vormerken; gestartet wird nach
+ *   dem Commit (ProcessTriggers), mit der freigegebenen Wirkung des Prozesses. Ein inaktiver Prozess startet nicht.
  */
 final class RuleActions
 {
@@ -54,6 +58,7 @@ final class RuleActions
             RuleFormat::CREATE => $this->create($block, $scope, $context, $moment, $depth),
             RuleFormat::UPDATE => isset($block['children']) ? $this->children($block, $scope, $context, $moment, $depth) : $this->master($block, $scope, $context, $moment, $depth),
             RuleFormat::NOTIFY => $this->notify($block, $scope, $context, $moment, $depth),
+            RuleFormat::START => $this->start($block, $scope, $definition, $effect, $moment, $depth),
             default => throw new BusinessRuleException(__('rules.validation.command', ['command' => (string) ($block['command'] ?? '?'), 'commands' => implode(', ', RuleFormat::COMMANDS)]), 'rules.command'),
         };
     }
@@ -144,6 +149,40 @@ final class RuleActions
         $input = ['to' => $target, 'title' => $render($block['title'] ?? ''), ...(isset($block['text']) ? ['text' => $render($block['text'])] : [])];
         $result = $this->executor()->run('notify', $input, $context);
         self::trace($depth, __('rules.trace.notified', ['count' => (int) ($result->output['recipients'] ?? 0)]), 'success');
+    }
+
+    /**
+     * @param  array<string, mixed>  $block
+     *
+     * @throws FormulaException|BusinessRuleException
+     */
+    private function start(array $block, RuleScope $scope, ProcessDefinition $rule, DeclaredEffect $effect, CarbonImmutable $moment, int $depth): void
+    {
+        $key = (string) ($block['process'] ?? '');
+
+        // Die freigegebene Wirkung der Regel nennt die Prozesse, die sie starten darf (Nr. 49).
+        if (! $effect->covers(RuleFormat::START, $key)) {
+            throw new BusinessRuleException(__('commands.errors.not_declared', ['command' => RuleFormat::START, 'table' => $key]), 'commands.not_declared');
+        }
+
+        $process = ProcessDefinition::query()->processes()->where('app_id', $rule->app_id)->whereNull('owner_id')->where('key', $key)->first();
+        $document = $process?->currentVersion()?->document();
+
+        if ($process === null || $document === null || ! $process->is_active || ProcessTriggers::table($document) !== $scope->table->name) {
+            self::trace($depth, __('rules.trace.process_inactive', ['process' => $process?->displayName() ?? $key]), 'warning');
+
+            return;
+        }
+
+        $types = array_column((array) ($document['params'] ?? []), 'type', 'name');
+        $input = [];
+
+        foreach ((array) ($block['params'] ?? []) as $name => $expression) {
+            $value = $this->expressions->param((string) $expression, (string) ($types[$name] ?? ''), $scope, $moment);
+            $input[(string) $name] = $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : $value;
+        }
+
+        app(ProcessTriggers::class)->queue($process, $scope->table, $scope->record?->getKey(), $input, $scope->user, ProcessInstance::RULE);
     }
 
     /**

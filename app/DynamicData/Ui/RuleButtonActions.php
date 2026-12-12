@@ -104,10 +104,45 @@ final class RuleButtonActions
             return;
         }
 
+        // Für keinen Datensatz ausgeführt: keine Erfolgsmeldung, sondern der Grund (Abnahme B-142 P3.2).
+        if ($counts['executed'] === 0) {
+            Notification::make()->warning()
+                ->title(__('rules.button.none', ['name' => $rule->displayName()]))
+                ->body(implode('<br>', array_map('e', [
+                    trans_choice('rules.button.none_body', $counts['skipped'], ['count' => $counts['skipped']]),
+                    ...self::precondition($rule),
+                ])))
+                ->persistent()
+                ->send();
+
+            return;
+        }
+
         Notification::make()->success()
             ->title(__('rules.button.done', ['name' => $rule->displayName()]))
-            ->body(__('rules.button.result', $counts))
+            ->body(implode('<br>', array_map('e', [
+                __('rules.button.result', $counts),
+                ...($counts['skipped'] > 0 ? self::precondition($rule) : []),
+            ])))
             ->send();
+    }
+
+    /**
+     * Die Voraussetzung der Regel für die Meldung: ihre Beschreibung in Worten; nur ohne Beschreibung die Bedingung im
+     * Wortlaut (Abnahme B-142 P3.2: beides zusammen ist doppelt).
+     *
+     * @return list<string>
+     */
+    private static function precondition(ProcessDefinition $rule): array
+    {
+        $description = trim((string) $rule->getTranslation('description', app()->getLocale()));
+        $when = trim((string) ($rule->currentVersion()?->document()['trigger']['when'] ?? ''));
+
+        if ($description !== '') {
+            return [$description];
+        }
+
+        return $when === '' ? [] : [(string) __('rules.button.precondition', ['when' => $when])];
     }
 
     /** @return list<int|string> ausgewählte Datensätze ohne gelöschte */

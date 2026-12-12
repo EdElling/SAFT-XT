@@ -392,6 +392,13 @@ queue worker is needed: the next piece runs right in the task. Without cron and 
 continued when someone opens the list of processes, a process or an instance (for at most 5 seconds per request).
 Waiting processes do not expire. No `.env` variable.
 
+**Processes waiting for a record:** each waiting instance has a subscription in `process_waits`. Every write through
+SAFT marks the subscriptions of the record written and checks them right afterwards; the list of tables with
+subscriptions is cached (key `process_waits.tables`), so that writing without a subscription costs no query.
+*Continue processes* reconciles this list with the database every 5 minutes, works off marks that were left behind
+and wakes instances whose deadline has been reached. Nothing needs to be done after `cache:clear`. Changes to the
+database that bypass SAFT wake nothing. No `.env` variable.
+
 **Rule log:** The table `rule_runs` holds rejections and errors of rules, with "Detailed log" also every run and every
 condition that was not met; it then grows with every save of the table. The system task *Prune rule log* deletes
 entries older than 30 days daily at 03:35 (parameter `days`). Without cron the table stays and keeps growing. No `.env`

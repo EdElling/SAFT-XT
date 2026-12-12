@@ -23,6 +23,7 @@ use App\Work\WorkService;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Starten, Vorschau bestätigen und Abbrechen einer Instanz (PROCESSES.md §7, §8.5). Jedes Stück läuft als Arbeit
@@ -36,6 +37,7 @@ final class ProcessService
         private readonly ProcessExpressions $expressions,
         private readonly WorkService $work,
         private readonly ProcessExpiry $expiry,
+        private readonly ProcessWaits $waits,
     ) {}
 
     /** Befehle, die die Person bei der Freigabe eines Vorschlags einzeln bestätigt (heikle Schritte, PROCESSES.md §11). */
@@ -275,6 +277,89 @@ final class ProcessService
     }
 
     /**
+     * Prozess für einen Datensatz starten (B-142 P3.2, ARCHITECTURE Nr. 87, PROCESSES.md §9): beim Speichern (Kurzform
+     * `trigger.on: record`) bzw. aus einer Regel (`process.start`), aufgerufen **nach dem Commit** des auslösenden
+     * Schreibvorgangs (ProcessTriggers). Die auslösende Person braucht kein Startrecht: Der Prozess handelt mit seiner
+     * freigegebenen Wirkung; sie ist im ersten Stück der `causer`, nach dem ersten Wartepunkt handelt niemand (Nr. 86).
+     * Je Prozess und Datensatz gibt es höchstens eine offene Instanz. Das erste Stück läuft sofort.
+     *
+     * Wirft nie: Der Schreibvorgang ist committet, ein Fehler hier darf ihn nicht scheitern lassen.
+     *
+     * @param  array<string, mixed>  $input  Werte der Parameter (Name => Wert)
+     * @param  string  $origin  ProcessInstance::RULE oder RECORD
+     */
+    public function startForRecord(int $definitionId, int $tableId, int|string $key, array $input, ?int $userId, string $origin, int $depth): ?ProcessInstance
+    {
+        try {
+            $definition = ProcessDefinition::query()->processes()->find($definitionId);
+            $version = $definition?->currentVersion();
+
+            if ($definition === null || $version === null || ! $definition->is_active) {
+                return null;
+            }
+
+            if (($problem = $this->approval->problem($version)) !== null) {
+                $this->approval->invalidate($definition, $problem);
+
+                return null;
+            }
+
+            $user = $userId === null ? null : User::query()->find($userId);
+            $moment = CarbonImmutable::now();
+            $params = $this->params((array) ($version->document()['params'] ?? []), $input, $moment);
+
+            $instance = DB::transaction(function () use ($definition, $version, $params, $user, $moment, $origin, $tableId, $key, $depth): ?ProcessInstance {
+                // Höchstens eine offene Instanz je Prozess und Datensatz: die Definition sperren, dann prüfen.
+                ProcessDefinition::query()->whereKey($definition->id)->lockForUpdate()->first();
+
+                if ($definition->instances()->whereIn('status', ProcessInstance::OPEN)->where('record_table_id', $tableId)->where('record_key', (string) $key)->exists()) {
+                    return null;
+                }
+
+                return ProcessInstance::query()->create([
+                    'process_definition_id' => $definition->id,
+                    'process_version_id' => $version->id,
+                    'app_id' => $definition->app_id,
+                    'record_table_id' => $tableId,
+                    'record_key' => (string) $key,
+                    'depth' => $depth,
+                    'user_id' => $user?->id,
+                    'origin' => $origin,
+                    'status' => ProcessInstance::RUNNING,
+                    'position' => ['path' => [0]],
+                    'params' => $params,
+                    'limits' => (array) ($version->document()['limits'] ?? []),
+                    'counters' => [],
+                    'started_at' => $moment,
+                ]);
+            });
+
+            if ($instance === null) {
+                return null;
+            }
+
+            // Ein Stück ist kurz (eine Transaktion): gleich hier ausführen, auch innerhalb einer laufenden Arbeit.
+            try {
+                $item = $this->work->startAndAdvance(ProcessWork::KEY, ['instance' => $instance->id], $user, $instance->app_id);
+            } catch (BusinessRuleException $e) {
+                // Die App wurde zwischen Commit und Start gesperrt (Sicherung, Wiederherstellen, Nr. 33): Es ist noch
+                // nichts geschehen, die Instanz entfällt.
+                $instance->delete();
+
+                throw $e;
+            }
+
+            $instance->update(['work_item_id' => $item->id]);
+
+            return $instance;
+        } catch (Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
      * Instanz anlegen und das erste Stück starten.
      *
      * @param  array<string, mixed>  $input
@@ -290,6 +375,11 @@ final class ProcessService
 
         if (! $definition->is_active || $version === null) {
             throw new BusinessRuleException(__('processes.errors.inactive', ['name' => $definition->displayName()]), 'processes.inactive');
+        }
+
+        // Ein Prozess mit Datensatz (B-142 P3.2) beginnt beim Speichern bzw. aus einer Regel, nicht von Hand.
+        if (ProcessTriggers::table($version->document()) !== null) {
+            throw new BusinessRuleException(__('processes.errors.record_trigger', ['name' => $definition->displayName()]), 'processes.record_trigger');
         }
 
         // Persönlicher Lauf (Nr. 51): keine Freigabe, aber bei jedem Start gültig nach den Regeln für persönliche Läufe.
@@ -427,25 +517,67 @@ final class ProcessService
             throw new AuthorizationException(__('processes.errors.control'));
         }
 
-        if (! $instance->waitsForTime() || (! $manual && ! $instance->wakeDue())) {
+        if (! $instance->waitsAtWaitPoint() || (! $manual && ! $instance->wakeDue())) {
             return $manual ? throw new BusinessRuleException(__('processes.errors.not_waiting_time'), 'processes.not_waiting_time') : false;
         }
 
+        return $this->reopen($instance, $manual ? 'manual' : 'time', $manual);
+    }
+
+    /**
+     * Wartepunkt auf einen Datensatz neu prüfen (B-142 P3.2, Nr. 87): aufgerufen, wenn der Schreibweg das Abonnement
+     * markiert hat (ProcessWaits), nach dem Commit bzw. von der Aufgabenart „Prozesse fortsetzen“. Gilt die Bedingung
+     * (oder gibt es den Datensatz nicht mehr), läuft das nächste Stück – ohne Person, wie nach jedem Wartepunkt; sonst
+     * wartet die Instanz weiter und die Markierung ist gelöscht. Solange die App gesperrt ist oder die Freigabe nicht
+     * gilt, bleibt die Markierung stehen.
+     *
+     * @return bool ob die Instanz weiterlief
+     */
+    public function recheck(ProcessInstance $instance): bool
+    {
+        $instance->refresh();
+
+        if (! $instance->waitsForRecord()) {
+            // Nicht mehr an diesem Wartepunkt (beendet, abgebrochen): Das Abonnement ist hinfällig.
+            if (! $instance->isOpen() || $instance->status !== ProcessInstance::RUNNING) {
+                $this->waits->release($instance);
+            }
+
+            return false;
+        }
+
+        if (! $this->reopen($instance, 'record', false)) {
+            return false;
+        }
+
+        return ! $instance->refresh()->waitsForRecord();
+    }
+
+    /**
+     * Wartende Instanz eines Prozesses öffnen und ihr nächstes Stück ausführen.
+     *
+     * @param  'time'|'manual'|'record'  $woken
+     *
+     * @throws BusinessRuleException nur mit $throw
+     */
+    private function reopen(ProcessInstance $instance, string $woken, bool $throw): bool
+    {
         try {
             app(AppLock::class)->assertUnlocked($instance->app_id);
             $this->refuseWithoutApproval($instance);
         } catch (BusinessRuleException $e) {
-            return $manual ? throw $e : false;
+            return $throw ? throw $e : false;
         }
 
-        $position = [...(array) $instance->position, 'woken' => $manual ? 'manual' : 'time'];
+        $position = [...(array) $instance->position, 'woken' => $woken];
+        // Die Frist eines Wartepunkts auf einen Datensatz bleibt in der Position stehen (`wake`), bis er verlassen ist.
         $changed = ProcessInstance::query()->whereKey($instance->id)->where('status', ProcessInstance::WAITING)
-            ->whereNotNull('wake_at')->whereNull('approval_hold')
+            ->whereNull('approval_hold')
             ->update(['status' => ProcessInstance::RUNNING, 'wake_at' => null, 'message' => null, 'position' => json_encode($position)]);
         $instance->refresh();
 
         if ($changed === 0) {
-            return $manual ? throw new BusinessRuleException(__('processes.errors.not_waiting_time'), 'processes.not_waiting_time') : false;
+            return $throw ? throw new BusinessRuleException(__('processes.errors.not_waiting_time'), 'processes.not_waiting_time') : false;
         }
 
         // Ein Stück ist kurz (eine Transaktion): gleich hier ausführen, statt auf den nächsten Treiber zu warten.
@@ -463,7 +595,8 @@ final class ProcessService
      */
     public function wakeDue(?ProcessDefinition $definition = null, ?float $deadline = null): array
     {
-        $woken = [];
+        // Zuerst die Wartepunkte auf einen Datensatz, deren Abonnement der Schreibweg markiert hat (B-142 P3.2).
+        $woken = $this->waits->checkTouched($definition?->id, $deadline);
         $due = ProcessInstance::query()->where('status', ProcessInstance::WAITING)->whereNotNull('wake_at')->where('wake_at', '<=', now())
             ->whereNull('approval_hold')
             ->when($definition !== null, static fn ($query) => $query->where('process_definition_id', $definition->id))
@@ -501,6 +634,7 @@ final class ProcessService
         }
 
         $instance->update(['status' => ProcessInstance::CANCELLED, 'finished_at' => now(), 'wake_at' => null, 'message' => __('processes.messages.cancelled')]);
+        $this->waits->release($instance);
         $item = $instance->work_item_id === null ? null : WorkItem::query()->find($instance->work_item_id);
 
         if ($item !== null && $item->isOpen()) {

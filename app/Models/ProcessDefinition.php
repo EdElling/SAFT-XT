@@ -12,6 +12,7 @@ use App\Models\Concerns\HasTranslatedAttributes;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessPermissions;
 use App\Processes\ProcessSchedule;
+use App\Processes\ProcessTriggers;
 use App\Processes\Rules\RuleFormat;
 use App\Processes\Rules\RuleRegistry;
 use Illuminate\Database\Eloquent\Builder;
@@ -53,10 +54,12 @@ class ProcessDefinition extends BaseProcessDefinition
         static::saved(static function (self $definition): void {
             ProcessPermissions::sync($definition);
             app(RuleRegistry::class)->flush();
+            app(ProcessTriggers::class)->flush();
         });
         static::deleted(static function (self $definition): void {
             ProcessPermissions::remove($definition);
             app(RuleRegistry::class)->flush();
+            app(ProcessTriggers::class)->flush();
             // Zeitplan (Aufgaben „Prozess starten“) geht mit dem Lauf (B-142 P1b.1).
             app(ProcessSchedule::class)->delete($definition);
         });
@@ -100,6 +103,16 @@ class ProcessDefinition extends BaseProcessDefinition
     /**
      * Nur Prozesse (Liste „Prozesse“).
      *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    /** Prozess, der für einen Datensatz läuft (`trigger.on: record`, B-142 P3.2): Start beim Speichern oder aus einer Regel. */
+    public function startsForRecord(): bool
+    {
+        return $this->isProcess() && ProcessTriggers::table($this->currentVersion()?->document() ?? []) !== null;
+    }
+
+    /**
      * @param  Builder<self>  $query
      * @return Builder<self>
      */

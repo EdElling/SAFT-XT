@@ -107,7 +107,23 @@ final class ProcessRunner
         $scope = $this->scope($instance, $document);
 
         if ($process) {
-            return $this->flow->advance($this, $instance, $document, $scope, $context, $budget);
+            $recordTable = $instance->record_table_id === null ? null : $instance->recordTable?->loadMissing('fields');
+
+            // Der Datensatz des Prozesses hängt an einer Tabelle, die es nicht mehr gibt: wie ein fehlender Datensatz.
+            if ($instance->record_key !== null && $recordTable === null) {
+                return $this->stop($instance, ProcessInstance::CANCELLED, (string) __('processes.messages.record_gone'));
+            }
+
+            $outcome = $this->flow->advance($this, $instance, $document, $scope, $context, $budget, $recordTable);
+
+            // Neu abonniert (`wait when`, B-142 P3.2): Daten- und Hauptverbindung committen nacheinander. Ein
+            // Schreibvorgang, der dazwischen an der Sperre des Datensatzes vorbeikam, sah das Abonnement noch nicht –
+            // darum einmal nachprüfen; die Sperre des Stücks wartet auf seinen Commit.
+            if ($this->flow->subscribed() && $this->reopen($instance)) {
+                $outcome = $this->flow->advance($this, $instance, $document, $this->scope($instance, $document), $context, $budget, $recordTable);
+            }
+
+            return $outcome;
         }
 
         $steps = array_values((array) ($document['steps'] ?? []));
@@ -470,9 +486,29 @@ final class ProcessRunner
      * @param  array<string, mixed>  $block
      * @return array<string, mixed>
      */
-    public function runBlock(array $block, ProcessInstance $instance, ProcessScope $scope, CommandContext $context): array
+    public function runBlock(array $block, ProcessInstance $instance, ProcessScope $scope, CommandContext $context, ?CustomTable $recordTable = null, ?DynamicRecord $record = null): array
     {
-        return $this->command($block, $instance, $scope, $context, null, null, '');
+        return $this->command($block, $instance, $scope, $context, $recordTable, $record, '');
+    }
+
+    /**
+     * Wartende Instanz für eine Nachprüfung ihres Wartepunkts auf einen Datensatz öffnen (wie ProcessService::wake() mit
+     * „record“): Das nächste Stück wertet die Bedingung neu aus und wartet weiter, wenn sie nicht gilt.
+     */
+    private function reopen(ProcessInstance $instance): bool
+    {
+        $instance->refresh();
+
+        if (! $instance->waitsForRecord() || $instance->approval_hold !== null) {
+            return false;
+        }
+
+        $position = [...(array) $instance->position, 'woken' => 'record'];
+        $changed = ProcessInstance::query()->whereKey($instance->id)->where('status', ProcessInstance::WAITING)
+            ->update(['status' => ProcessInstance::RUNNING, 'position' => json_encode($position)]);
+        $instance->refresh();
+
+        return $changed === 1;
     }
 
     /**

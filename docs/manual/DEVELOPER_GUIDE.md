@@ -1884,7 +1884,7 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
 
 - **Format:** `kind: process` (`ProcessFormat::PROCESS`) with the blocks `command`, `if`, `wait` (`until` or `for`),
   `fail`, `end` at any depth, `trigger.on: manual`. The `ProcessValidator` has a branch of its own for it; what later
-  stages bring (`select`, `foreach`, `preview`, `human`, `repeat`, `call`, `schedule`, `wait when`) it rejects with
+  stages bring (`select`, `foreach`, `preview`, `human`, `repeat`, `call`, `schedule`) it rejects with
   `block_later`, `wait` outside processes with `block_process_only`.
 - **`ProcessFlow::advance()`** executes one piece: from `position.path` (path in the tree, e.g. `[2, "else", 0]`) to
   the next `wait` or to the end, in **one** transaction through `RecordWriter::batch()`. Command blocks go to
@@ -1910,6 +1910,43 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   `ProcessPermissions::scope()`/`startableIds()` take the kind as a parameter, `seesProcesses()` controls the menu.
 - **Tests:** `ProcessFlowTest`, `ProcessResourceTest`, `DemoSeedersTest` (process "Rechnung nachfassen"),
   `ProcessValidatorTest`, `ScheduledTasksTest`.
+
+**Processes for a record (B-142 P3.2, no. 87).**
+
+- **Format:** `trigger.on: record` with `table`, optionally `events` (`created`, `updated`), `fields`, `when`
+  (`ProcessFormat::ON_RECORD`, `TRIGGER_KEYS`); `wait` with `when`, optionally `record`, `timeout`, `on_timeout`; in rules the
+  command `process.start` with `process` and `params` (`RuleFormat`, `RuleValidator::start()`). The effect names the
+  process: `DeclaredEffect::processes()`, in document form through `DeclaredEffect::toDocument()`. The validator
+  rejects connected tables.
+- **Instance:** `process_instances.record_table_id`, `record_key`, `depth` (migration 154);
+  `ProcessInstance::recordTable()`, `triggered()`, `waitsForRecord()`, display `WAITING_RECORD`.
+  `ProcessDefinition::startsForRecord()` blocks the start by hand.
+- **Start:** `ProcessTriggers::after()` runs in `RuleEngine::after()` after the rules, checks `events`, `fields` and
+  `when` with `RuleExpressions` and puts the start into `WriteContext::afterCommit()` through `queue()`. There
+  `ProcessService::startForRecord()` starts the process: at most one open instance per definition and record, first
+  piece immediately (`WorkService::startAndAdvance()`), the causer is the person who saves. `RuleActions::start()`
+  takes the same path. `ProcessTriggers::within()` counts the depth; above 5 the triggering write fails with
+  `processes.start_depth`.
+- **`@record`:** `ProcessScope` and `ProcessExpressions` provide the record fresh for each piece (`ProcessFlow`, read
+  site with `scope: system` in `read-sites.json`). If it is missing, the instance becomes `cancelled`.
+- **Waiting:** `ProcessFlow` evaluates `when`; if the condition does not hold, `ProcessWaits::subscribe()` creates a
+  subscription in `process_waits` (migration 153; one per instance), `wake_at` carries the deadline. The runner checks
+  once more after subscribing, so that a change between reading and subscribing is not lost.
+- **Waking:** `WritePhases::afterSave()`/`afterDelete()` and `RecordWriter::persist()` call
+  `ProcessWaits::touched($record)`: only for tables from the cached list (`process_waits.tables`), it sets
+  `touched_at` in the transaction of the write and checks after the commit through `ProcessService::recheck()`.
+  `ProcessService::wakeDue()` calls `checkTouched()` for what was left behind, `ProcessResumeTask` additionally
+  `heal()` (reconcile the cache, delete subscriptions of finished instances). When the deadline is reached, the flow, woken
+  for time (`position.woken = time`), runs into `on_timeout`; without `on_timeout` the instance becomes `failed`,
+  and `ProcessNotices::stoppedUnattended()` reports it.
+- **Lock and restore:** locked apps start and wake nothing. `AppRestoreWork` calls
+  `ProcessNotices::restored($appId)` after releasing the lock; `ProcessWaits::touchApp()` marks all subscriptions of
+  the app in the process.
+- **Interface:** building block `App\Processes\Forms\StartPart` with `StartFields` in the rule form;
+  `ProcessInstanceResource::recordLabel()`/`waitLabel()`, column "Record" in the `InstancesRelationManager`.
+  `RuleButtonActions` reports with `rules.button.none` when the button ran for no record.
+- **Tests:** `ProcessRecordFlowTest`, `RuleManualTest`, `RuleDocumentFormTest`, `DemoSeedersTest` (process "Zahlung
+  überwachen").
 
 ## Appendix A – Step-by-step guides
 

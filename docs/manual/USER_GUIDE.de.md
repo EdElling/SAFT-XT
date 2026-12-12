@@ -1202,6 +1202,10 @@ wenn Ihre Rolle das Recht „Regel ausführen: …“ hat.
 Ein Klick gilt ganz oder gar nicht: Scheitert die Regel bei einem Datensatz, wird für keinen etwas gespeichert, und die
 Meldung nennt die Regel. Was die Regel geändert hat, steht im Verlauf mit „(durch Regel „Name“)“.
 
+Lief die Regel für **keinen** der gewählten Datensätze, erscheint statt der Erfolgsmeldung ein gelber Hinweis
+„Regel … nicht ausgeführt“ mit dem Grund, etwa „Nur für versendete Rechnungen mit offenem Betrag.“ Gespeichert ist dann
+nichts.
+
 ### 4.19 Persönliche Regeln
 
 Mit einer **persönlichen Regel** lassen Sie sich benachrichtigen, wenn jemand anders einen Datensatz anlegt oder ändert,
@@ -1243,6 +1247,14 @@ sehen Sie die Prozesse, die Sie starten dürfen.
 **„Abbrechen“** beendet die Instanz; was sie bisher getan hat, bleibt bestehen. Eine Vorschau und „Zurücknehmen“ wie
 beim Lauf gibt es bei Prozessen nicht. Nach einer Wartezeit handelt der Prozess nicht mehr in Ihrem Namen, sondern mit
 den Rechten, die die Administration für ihn freigegeben hat; im Verlauf der Datensätze steht dann keine Person.
+
+**Prozesse, die von selbst starten:** Manche Prozesse laufen **für einen Datensatz** und starten, ohne dass Sie etwas
+tun: beim Speichern (in der Musikschule **„Zahlung überwachen“**, sobald eine Rechnung auf „Versendet“ wechselt) oder
+über den Knopf einer Regel (Abschnitt 4.18). Solche Prozesse haben kein „Starten“. Ihre Instanz steht auf **„Wartet
+auf Datensatz“**, und die Seite nennt, worauf: **„Wartet auf Rechnungen: R-2026-014, längstens bis …“**. Sobald der
+Datensatz die Bedingung erfüllt (hier: nichts mehr offen) oder die Frist erreicht ist, läuft der Prozess von selbst
+weiter. Je Datensatz läuft derselbe Prozess nur einmal; wird der Datensatz gelöscht, endet die Instanz als
+abgebrochen.
 
 ---
 

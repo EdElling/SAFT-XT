@@ -37,7 +37,7 @@ trait SyncsDocumentForm
 
         if ($derive && $appId !== null) {
             // Die Wirkung leitet der Prüfer ab; mit Fehlern im Rest bleibt sie, was sich schon ableiten lässt.
-            $written['effect'] = app(ProcessValidator::class)->validate($written, $appId)->derivedEffect()->toArray();
+            $written['effect'] = app(ProcessValidator::class)->validate($written, $appId)->derivedEffect()->toDocument();
         }
 
         $this->data['document'] = ProcessDefinitionForm::encode($written);

@@ -11,6 +11,7 @@ use App\DynamicData\DataPermissions;
 use App\DynamicData\Ui\DynamicValueFormatter;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\ProcessDefinitions\Tables\ProcessDefinitionsTable;
+use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
@@ -155,7 +156,10 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
             ->size('sm')
             ->requiresConfirmation()
             ->modalHeading(__('processes.flow.wake_heading'))
-            ->modalDescription(fn (): string => __('processes.flow.wake_confirm', ['date' => AppLocale::dateTime($this->instance()->wake_at) ?? '–']))
+            ->modalDescription(fn (): string => ($instance = $this->instance())->waitsForRecord()
+                // Wartepunkt auf einen Datensatz (B-142 P3.2): weiter, als wäre die Bedingung erfüllt.
+                ? __('processes.flow.wake_confirm_record')
+                : __('processes.flow.wake_confirm', ['date' => AppLocale::dateTime($instance->wake_at) ?? '–']))
             ->extraAttributes(['data-process-wake' => true])
             ->action(function (ProcessService $service): void {
                 $this->control(function (User $user) use ($service): ProcessInstance {
@@ -233,12 +237,17 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
         return view('livewire.process-instance-monitor', [
             'instance' => $instance,
             // Festgehalten (B-225): eigener Zustand, Bestätigen und Fortsetzen erst nach neuer Freigabe.
-            'statusKey' => $instance->isHeld() || $instance->waitsForTime() ? $instance->displayStatus(true) : $instance->status,
-            'color' => ProcessDefinitionsTable::color($instance->isHeld() ? ProcessInstance::HELD : ($instance->waitsForTime() ? ProcessInstance::WAITING_TIME : $instance->status)),
+            'statusKey' => $instance->isHeld() || $instance->waitsAtWaitPoint() ? $instance->displayStatus(true) : $instance->status,
+            'color' => ProcessDefinitionsTable::color($instance->isHeld() ? ProcessInstance::HELD : ($instance->waitsAtWaitPoint() ? ProcessInstance::WAITING_TIME : $instance->status)),
             // Prozess (B-142 P3.1): Wartepunkt auf Zeit mit Weckzeit, „Jetzt fortsetzen“ für die Verwaltung, keine Zähler.
             'isProcess' => $instance->isProcess(),
-            'wakeAt' => $instance->waitsForTime() ? AppLocale::dateTime($instance->wake_at) : null,
-            'canWake' => $instance->waitsForTime() && ! $instance->isHeld() && $user instanceof User && ProcessPermissions::canManage($user, $instance->app_id),
+            'wakeAt' => $instance->waitsForTime() && ! $instance->waitsForRecord() ? AppLocale::dateTime($instance->wake_at) : null,
+            // Wartepunkt auf einen Datensatz (B-142 P3.2): worauf, und bis wann längstens.
+            'waitRecord' => $instance->waitsForRecord() ? __($instance->wake_at === null ? 'processes.flow.waiting_record' : 'processes.flow.waiting_record_until', [
+                'record' => ProcessInstanceResource::waitLabel($instance) ?? '–',
+                'date' => AppLocale::dateTime($instance->wake_at) ?? '–',
+            ]) : null,
+            'canWake' => $instance->waitsAtWaitPoint() && ! $instance->isHeld() && $user instanceof User && ProcessPermissions::canManage($user, $instance->app_id),
             'held' => $instance->isHeld(),
             'canControl' => $canControl,
             'canCancel' => $user instanceof User && $user->can('cancel', $instance),

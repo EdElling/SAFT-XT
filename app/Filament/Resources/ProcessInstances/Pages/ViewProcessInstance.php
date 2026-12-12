@@ -106,6 +106,13 @@ class ViewProcessInstance extends ViewRecord
             Section::make(__('processes.ui.sections.details'))->columns(2)->collapsible()->schema([
                 TextEntry::make('user.name')->label(__('processes.ui.fields.user'))
                     ->placeholder(static fn (ProcessInstance $record): string => $record->scheduled() ? __('processes.ui.by_schedule') : '–'),
+                // Prozess für einen Datensatz (B-142 P3.2, Nr. 87): der Datensatz und wodurch er startete.
+                TextEntry::make('record_key')->label(__('processes.flow.record'))
+                    ->visible(fn (ProcessInstance $record): bool => $record->record_key !== null)
+                    ->state(fn (ProcessInstance $record): ?string => ProcessInstanceResource::recordLabel($record)),
+                TextEntry::make('trigger')->label(__('processes.flow.started_by'))
+                    ->visible(fn (ProcessInstance $record): bool => $record->triggered())
+                    ->state(fn (ProcessInstance $record): string => __('processes.flow.started_by_'.$record->origin)),
                 TextEntry::make('process_version.version')->label(__('processes.ui.fields.version'))->placeholder('–')
                     ->visible(fn (ProcessInstance $record): bool => ! $record->isAdHoc()),
                 TextEntry::make('origin')->label(__('processes.ui.fields.origin'))

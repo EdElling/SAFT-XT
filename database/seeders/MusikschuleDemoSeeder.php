@@ -62,6 +62,11 @@ use RuntimeException;
  * Prozess „Rechnung nachfassen“ (B-142 P3.1): Beispiel für einen Wartepunkt auf Zeit, aus diesem Seeder wie die Läufe.
  * Er wartet bis einige Tage nach der Fälligkeit einer Rechnung und meldet sie der Rolle „Musikschule“, wenn dann noch
  * ein Betrag offen ist. Einmal angelegt und freigegeben; eine vorhandene Definition bleibt unverändert.
+ *
+ * Prozess „Zahlung überwachen“ (B-142 P3.2): Beispiel für einen Prozess, der für einen Datensatz läuft. Er startet, wenn
+ * eine Rechnung auf „Versendet“ wechselt, wartet auf den Datensatz, bis nichts mehr offen ist, längstens bis zehn Tage
+ * nach der Fälligkeit, und meldet der Rolle „Musikschule“ den Zahlungseingang bzw. die überschrittene Frist. Die Regel
+ * mit Knopf „Zahlung überwachen“ startet ihn für gewählte, schon versendete Rechnungen (`process.start`).
  */
 class MusikschuleDemoSeeder extends Seeder
 {
@@ -80,6 +85,12 @@ class MusikschuleDemoSeeder extends Seeder
 
     /** Schlüssel des Demo-Prozesses „Rechnung nachfassen“ (B-142 P3.1). */
     public const string FOLLOW_UP_PROCESS = 'rechnung_nachfassen';
+
+    /** Schlüssel des Demo-Prozesses „Zahlung überwachen“ (B-142 P3.2): startet beim Versenden einer Rechnung. */
+    public const string PAYMENT_PROCESS = 'zahlung_ueberwachen';
+
+    /** Schlüssel der Demo-Regel mit Knopf, die „Zahlung überwachen“ für gewählte Rechnungen startet (B-142 P3.2). */
+    public const string PAYMENT_RULE = 'zahlung_ueberwachen_starten';
 
     /** Rolle der Musikschul-Verwaltung aus der App-Definition, startet den Mahnlauf. */
     public const string OFFICE_ROLE = 'Musikschule';
@@ -147,6 +158,7 @@ class MusikschuleDemoSeeder extends Seeder
         $this->seedDunningRun();
         $this->seedInvoiceRun();
         $this->seedFollowUpProcess();
+        $this->seedPaymentWatch();
         $this->seedDemoManual();
         // Zahlungsempfänger der QR-Rechnung (1.4), nur wo im Briefpapier noch nichts steht; Beispiel-IBAN von SIX.
         $this->demoQrCreditor('musikschule_rechnungen', [
@@ -494,6 +506,122 @@ class MusikschuleDemoSeeder extends Seeder
         }
 
         Role::query()->where('app_id', $app->id)->where('name', self::OFFICE_ROLE)->first()?->givePermissionTo($definition->runPermission());
+    }
+
+    /**
+     * Prozess „Zahlung überwachen“ und die Regel mit Knopf dazu (B-142 P3.2): einmal anlegen und freigeben, erst der
+     * Prozess, dann die Regel, die ihn startet. Vorhandene Definitionen bleiben unverändert.
+     */
+    private function seedPaymentWatch(): void
+    {
+        $app = self::installedApp();
+        $lookup = app(CustomTableLookup::class);
+        $lookup->forget();
+
+        if ($app === null || $lookup->byName('musikschule_rechnungen')?->fields->firstWhere('name', 'offen') === null) {
+            return;
+        }
+
+        $admin = $this->superAdmin();
+
+        foreach ([
+            [self::PAYMENT_PROCESS, ProcessFormat::PROCESS, self::paymentProcess(),
+                ['de' => 'Zahlung überwachen', 'en' => 'Watch payment', 'fr' => 'Surveiller le paiement', 'it' => 'Sorvegliare il pagamento'],
+                [
+                    'de' => 'Startet von selbst, wenn eine Rechnung versendet wird, und wartet auf ihre Zahlung. Ist nichts mehr offen, erhält die Musikschul-Verwaltung eine Mitteilung; ist zehn Tage nach der Fälligkeit noch etwas offen, eine Erinnerung.',
+                    'en' => 'Starts by itself when an invoice is sent and waits for its payment. Once nothing is open, the music school office receives a notification; if something is still open ten days after the due date, a reminder.',
+                    'fr' => 'Démarre de lui-même lorsqu’une facture est envoyée et attend son paiement. Dès que plus rien n’est ouvert, l’administration de l’école de musique reçoit une notification ; s’il reste un montant ouvert dix jours après l’échéance, un rappel.',
+                    'it' => 'Si avvia da solo quando una fattura viene inviata e ne attende il pagamento. Quando non resta più nulla di aperto, l’amministrazione della scuola di musica riceve una notifica; se dieci giorni dopo la scadenza resta un importo aperto, un promemoria.',
+                ]],
+            [self::PAYMENT_RULE, ProcessFormat::RULE, self::paymentRule(),
+                ['de' => 'Zahlung überwachen', 'en' => 'Watch payment', 'fr' => 'Surveiller le paiement', 'it' => 'Sorvegliare il pagamento'],
+                [
+                    'de' => 'Nur für versendete Rechnungen mit offenem Betrag.',
+                    'en' => 'Only for sent invoices with an open amount.',
+                    'fr' => 'Uniquement pour les factures envoyées avec un montant ouvert.',
+                    'it' => 'Solo per le fatture inviate con un importo aperto.',
+                ]],
+        ] as [$key, $kind, $document, $name, $description]) {
+            if (ProcessDefinition::query()->where('key', $key)->exists()) {
+                continue;
+            }
+
+            $definition = ProcessDefinition::query()->create([
+                'app_id' => $app->id,
+                'key' => $key,
+                'kind' => $kind,
+                'name' => $name,
+                'description' => $description,
+                'is_active' => false,
+            ]);
+            $version = $definition->revise($document, (int) $admin->id);
+
+            if ($version !== null) {
+                app(ProcessApproval::class)->approve($version, $admin);
+            }
+        }
+    }
+
+    /**
+     * Die Definition des Prozesses „Zahlung überwachen“ (saft-process/1, Art process, für einen Datensatz): Wartepunkt
+     * auf den Datensatz mit Frist; `offen` ist ein berechnetes Feld (Summe der Positionen minus Zahlungen).
+     *
+     * @return array<string, mixed>
+     */
+    public static function paymentProcess(): array
+    {
+        return [
+            'format' => ProcessFormat::FORMAT,
+            'kind' => ProcessFormat::PROCESS,
+            'key' => self::PAYMENT_PROCESS,
+            'trigger' => ['on' => ProcessFormat::ON_RECORD, 'table' => 'musikschule_rechnungen', 'events' => ['updated'], 'fields' => ['status'],
+                'when' => "status = 'versendet' and offen > 0"],
+            'effect' => [
+                ['command' => 'record.search', 'table' => 'musikschule_rechnungen'],
+                ['command' => 'notify'],
+            ],
+            'steps' => [
+                ['id' => 'zahlung', 'block' => ProcessFormat::WAIT, 'when' => 'offen <= 0', 'timeout' => 'add_days(faellig_am, 10)', 'on_timeout' => [
+                    ['id' => 'erinnern', 'block' => 'command', 'command' => 'notify', 'to' => ['role' => self::OFFICE_ROLE],
+                        'title' => [
+                            'de' => 'Rechnung {{rechnungsnummer}} ist zehn Tage nach Fälligkeit noch offen',
+                            'en' => 'Invoice {{rechnungsnummer}} is still open ten days after its due date',
+                            'fr' => 'La facture {{rechnungsnummer}} est encore ouverte dix jours après l’échéance',
+                            'it' => 'La fattura {{rechnungsnummer}} è ancora aperta dieci giorni dopo la scadenza',
+                        ]],
+                    ['id' => 'ende', 'block' => ProcessFormat::END],
+                ]],
+                ['id' => 'bezahlt', 'block' => 'command', 'command' => 'notify', 'to' => ['role' => self::OFFICE_ROLE],
+                    'title' => [
+                        'de' => 'Rechnung {{rechnungsnummer}} ist bezahlt',
+                        'en' => 'Invoice {{rechnungsnummer}} is paid',
+                        'fr' => 'La facture {{rechnungsnummer}} est payée',
+                        'it' => 'La fattura {{rechnungsnummer}} è pagata',
+                    ]],
+            ],
+        ];
+    }
+
+    /**
+     * Die Regel mit Knopf, die „Zahlung überwachen“ für gewählte Rechnungen startet (saft-process/1, Art rule).
+     *
+     * @return array<string, mixed>
+     */
+    public static function paymentRule(): array
+    {
+        return [
+            'format' => ProcessFormat::FORMAT,
+            'kind' => ProcessFormat::RULE,
+            'key' => self::PAYMENT_RULE,
+            'trigger' => ['on' => 'record', 'table' => 'musikschule_rechnungen', 'events' => ['manual'], 'when' => "status = 'versendet' and offen > 0"],
+            'phase' => 'after',
+            'effect' => [
+                ['command' => ProcessFormat::START, 'process' => self::PAYMENT_PROCESS],
+            ],
+            'steps' => [
+                ['id' => 'starten', 'block' => 'command', 'command' => ProcessFormat::START, 'process' => self::PAYMENT_PROCESS],
+            ],
+        ];
     }
 
     /**

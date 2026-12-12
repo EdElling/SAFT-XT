@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Resources\ProcessInstances;
 
+use App\Ai\RecordChoices;
 use App\Apps\AppPermissions;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\Processes\ProcessResource;
@@ -12,6 +13,7 @@ use App\Filament\Resources\ProcessInstances\Pages\ViewProcessInstance;
 use App\Filament\Support\LocalizedTitleCase;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
+use App\Models\ProcessWait;
 use App\Models\User;
 use App\Processes\ProcessPermissions;
 use Filament\Resources\Resource;
@@ -81,6 +83,35 @@ class ProcessInstanceResource extends Resource
      *
      * @return class-string<ProcessDefinitionResource|ProcessResource>
      */
+    /**
+     * Datensatz, für den ein Prozess läuft (B-142 P3.2): „Rechnungen: R-2026-014“ mit der heutigen Bezeichnung, wenn
+     * die Person ihn sieht, sonst mit dem Schlüssel.
+     */
+    public static function recordLabel(ProcessInstance $instance): ?string
+    {
+        if ($instance->record_key === null) {
+            return null;
+        }
+
+        $table = $instance->recordTable;
+        $label = $table === null ? null : app(RecordChoices::class)->labelOf((string) $table->name, $instance->record_key);
+
+        return ($table === null ? '' : $table->label.': ').($label ?? '#'.$instance->record_key);
+    }
+
+    /** Datensatz, auf den die Instanz an einem Wartepunkt wartet (`wait when`): wie recordLabel(). */
+    public static function waitLabel(ProcessInstance $instance): ?string
+    {
+        $wait = ProcessWait::query()->with('custom_table')->where('process_instance_id', $instance->id)->first();
+        $table = $wait?->custom_table;
+
+        if ($wait === null || $table === null) {
+            return null;
+        }
+
+        return $table->label.': '.(app(RecordChoices::class)->labelOf((string) $table->name, $wait->record_key) ?? '#'.$wait->record_key);
+    }
+
     public static function definitionResource(?ProcessDefinition $definition): string
     {
         return $definition !== null && $definition->isProcess() ? ProcessResource::class : ProcessDefinitionResource::class;

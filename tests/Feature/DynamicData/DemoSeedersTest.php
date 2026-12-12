@@ -748,6 +748,48 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->assertStringContainsString((string) $open->rechnungsnummer, (string) json_encode($office->notifications()->latest()->first()->data, JSON_UNESCAPED_UNICODE));
     }
 
+    /** B-142 P3.2: „Zahlung überwachen“ startet beim Versenden, wartet auf den Datensatz und meldet den Zahlungseingang. */
+    public function test_musikschule_payment_process_starts_on_sending_and_continues_when_the_invoice_is_paid(): void
+    {
+        $this->superAdmin();
+        $this->seed(MusikschuleDemoSeeder::class);
+        $this->seed(MusikschuleDemoSeeder::class);
+
+        $app = MusikschuleDemoSeeder::installedApp();
+        $process = ProcessDefinition::query()->where('app_id', $app->id)->where('key', MusikschuleDemoSeeder::PAYMENT_PROCESS)->sole();
+        $rule = ProcessDefinition::query()->where('app_id', $app->id)->where('key', MusikschuleDemoSeeder::PAYMENT_RULE)->sole();
+
+        foreach ([$process, $rule] as $definition) {
+            $this->assertSame([1, 1, true], [$definition->versions()->count(), $definition->current_version, $definition->is_active]);
+            $this->assertSame([], $definition->currentVersion()->validation['warnings'] ?? [], 'Der Prüfer hat keine Einwände.');
+        }
+
+        $this->assertTrue($rule->isButton());
+        $office = User::factory()->create()->assignRole(Role::query()->where('app_id', $app->id)->where('name', MusikschuleDemoSeeder::OFFICE_ROLE)->sole());
+        $writer = app(RecordWriter::class);
+        $invoice = DynamicRecord::forTableName('musikschule_rechnungen')->newQuery()->withoutRowAccess()->orderBy('id')->get()
+            ->first(static fn (DynamicRecord $r): bool => $r->status === 'versendet' && (float) $r->offen > 0);
+        $this->assertNotNull($invoice);
+
+        // Vor der Fälligkeit der Demo-Rechnungen: Die Frist (zehn Tage danach) liegt noch vor uns.
+        $this->travelTo('2026-01-01 08:00:00');
+        $writer->update($invoice, ['status' => 'entwurf']);
+        $this->assertSame(0, $process->instances()->count());
+        $writer->update($invoice->refresh(), ['status' => 'versendet']);
+
+        $instance = $process->instances()->sole();
+        $this->assertSame([ProcessInstance::RECORD, ProcessInstance::WAITING_RECORD, (string) $invoice->id], [$instance->origin, $instance->displayStatus(), $instance->record_key]);
+        $this->assertSame(Carbon::parse((string) $invoice->faellig_am)->addDays(10)->toDateString(), $instance->wake_at?->setTimezone((string) config('app.timezone'))->toDateString());
+        $before = $office->notifications()->count();
+
+        // Die Zahlung ändert die Rechnung nur über das berechnete Feld „offen“.
+        $writer->create('musikschule_zahlungen', ['rechnung' => $invoice->id, 'betrag' => (string) $invoice->refresh()->offen, 'datum' => now()->toDateString()]);
+
+        $this->assertSame(ProcessInstance::DONE, $instance->refresh()->status, (string) $instance->message);
+        $this->assertSame($before + 1, $office->notifications()->count());
+        $this->assertStringContainsString('ist bezahlt', (string) json_encode($office->notifications()->latest()->first()->data, JSON_UNESCAPED_UNICODE));
+    }
+
     public function test_musikschule_invoice_run_bills_open_enrolments_of_a_semester_with_documents_and_is_undone(): void
     {
         Storage::fake('local');

@@ -12,6 +12,7 @@ use App\Processes\Forms\NotifyPart;
 use App\Processes\Forms\PartValues;
 use App\Processes\Forms\RejectPart;
 use App\Processes\Forms\SetPart;
+use App\Processes\Forms\StartPart;
 use App\Processes\Forms\UpdatePart;
 
 /**
@@ -22,7 +23,7 @@ use App\Processes\Forms\UpdatePart;
  * Text), ergibt null: Dann bleibt es beim JSON.
  *
  * Zustand: `table`, `phase`, `events`, `fields`, `when` und `steps`, je Block `type` (set, reject, create, update,
- * children, notify) und `id`, dazu je Art `values` (Liste von Feld und Formel), `message`, `table`, `unless_linked`,
+ * children, notify, start) und `id`, dazu je Art `values` (Liste von Feld und Formel), `message`, `table`, `unless_linked`,
  * `record` (mit `table`, der Tabelle der Verknüpfung), `children`, `via`, `where`, `starter`, `role`, `user`, `title`, `text`. Texte stehen je Sprache; ein Text
  * ohne Sprache gilt als Text der Vorgabesprache. Die Reihenfolge der Ereignisse folgt RuleFormat::EVENTS.
  *
@@ -47,10 +48,13 @@ final class RuleDocumentForm
 
     public const string NOTIFY = 'notify';
 
+    /** Prozess starten (B-142 P3.2). */
+    public const string START = 'start';
+
     /** Arten je Phase, in der Reihenfolge der Auswahl. */
     public const array TYPES = [
         RuleFormat::BEFORE => [self::SET, self::REJECT],
-        RuleFormat::AFTER => [self::CREATE, self::UPDATE, self::CHILDREN, self::NOTIFY],
+        RuleFormat::AFTER => [self::CREATE, self::UPDATE, self::CHILDREN, self::NOTIFY, self::START],
     ];
 
     /**
@@ -147,7 +151,7 @@ final class RuleDocumentForm
     public static function parts(string $phase): BlockParts
     {
         return $phase === RuleFormat::AFTER
-            ? new BlockParts(new CreatePart(unlessLinked: true), new ChildrenPart, new UpdatePart, new NotifyPart(['starter', RuleFormat::OWNER, 'role', 'user']))
+            ? new BlockParts(new CreatePart(unlessLinked: true), new ChildrenPart, new UpdatePart, new NotifyPart(['starter', RuleFormat::OWNER, 'role', 'user']), new StartPart)
             : new BlockParts(new SetPart, new RejectPart);
     }
 }

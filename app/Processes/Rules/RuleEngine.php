@@ -17,6 +17,7 @@ use App\Models\RuleRun;
 use App\Models\User;
 use App\Processes\DeclaredEffect;
 use App\Processes\ProcessApproval;
+use App\Processes\ProcessTriggers;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 
@@ -115,9 +116,24 @@ final class RuleEngine
     public function after(DynamicRecord $record, string $event, WriteOptions $options): void
     {
         $table = $this->table($record, $options);
-        $rules = $table === null ? [] : $this->registry()->forTable((int) $table->id, RuleFormat::AFTER);
 
-        if ($table === null || $rules === []) {
+        if ($table === null) {
+            return;
+        }
+
+        $this->afterRules($record, $table, $event, $options);
+
+        // Prozesse, die sich beim Speichern selbst starten (B-142 P3.2, Nr. 87): nach den Regeln, Start nach dem Commit.
+        $user = auth()->user();
+        app(ProcessTriggers::class)->after($record, $table, $event, $user instanceof User ? $user : null);
+    }
+
+    /** Regeln nachher der Tabelle für diesen Datensatz. */
+    private function afterRules(DynamicRecord $record, CustomTable $table, string $event, WriteOptions $options): void
+    {
+        $rules = $this->registry()->forTable((int) $table->id, RuleFormat::AFTER);
+
+        if ($rules === []) {
             return;
         }
 

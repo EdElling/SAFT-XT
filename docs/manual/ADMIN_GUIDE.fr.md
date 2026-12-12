@@ -3245,6 +3245,30 @@ jour à 03:35 les entrées de plus de 30 jours ([Tâches planifiées](#12-tâche
 figure toujours dans la liste comme « exécutée » ou « ignorée ». Les règles personnelles n’ont pas ce réglage ; pour
 elles, seules les erreurs y figurent, les messages eux-mêmes dans la cloche.
 
+### Démarrer un processus depuis une règle
+
+Une règle **après l’enregistrement** peut démarrer un [processus](#19-processus-automatisation) qui s’exécute pour
+un enregistrement de sa table. Dans le formulaire, c’est l’action **« Démarrer un processus »** : vous choisissez le
+processus (sont proposés les processus validés de l’app rattachés à cette table) et indiquez pour chacun de ses
+paramètres une formule sur l’enregistrement. En JSON :
+
+```json
+{ "id": "ueberwachen", "block": "command", "command": "process.start", "process": "zahlung_ueberwachen",
+  "params": { "hinweis": "'Vom Knopf gestartet'" } }
+```
+
+- **Enregistrement :** l’enregistrement déclencheur est transmis sans indication ; le processus le connaît sous
+  `@record`.
+- **Après l’enregistrement :** le démarrage n’a lieu qu’une fois l’écriture terminée. Si l’enregistrement échoue, rien
+  ne démarre ; l’essai nomme le processus, mais ne le démarre pas.
+- **Une fois par enregistrement :** si une instance du processus s’exécute déjà pour l’enregistrement, aucune seconde
+  ne démarre. Un processus désactivé est ignoré, l’enregistrement réussit.
+- **Effet et validation :** l’effet de la règle indique `{ "command": "process.start", "process": "<clé>" }` ; la
+  personne qui valide la règle a besoin de *Processus : gérer*. La personne qui enregistre n’a besoin d’aucun droit de
+  lancement.
+- **Impossible :** avec l’événement « supprimé » et dans les règles personnelles. L’assistant des règles ne propose
+  pas cette action.
+
 ### Bouton dans la ligne de données
 
 Une règle avec l’événement **bouton** (`"events": ["manual"]`) s’exécute quand quelqu’un la déclenche dans la vue des
@@ -3268,6 +3292,12 @@ clique.
 - **Historique et essai :** Les suites figurent dans l’historique avec « (par la règle « Nom ») ». L’[essai](#essai)
   connaît l’événement « bouton » avec un enregistrement choisi. Un clic ne peut pas encore être annulé dans son
   ensemble ; vous annulez les enregistrements un par un dans l’historique.
+
+Si le bouton n’a été exécuté pour **aucun** enregistrement, SAFT affiche, à la place du message de réussite, un
+avis avec la raison : la **description** de la règle et, seulement si elle n’en a pas, la condition telle quelle.
+Rédigez donc dans la description d’une règle à bouton une phrase qui énonce la condition préalable, p. ex.
+« Uniquement pour les factures envoyées avec un montant ouvert. » Si le bouton n’a été exécuté que pour une partie, la
+même phrase complète le message de réussite.
 
 ### Règles personnelles
 
@@ -3337,8 +3367,8 @@ l’échéance ». Contrairement à un [traitement](#17-traitements-automatisati
 d’ensemble et n’a pas d’aperçu : il concerne un cas, le plus souvent un enregistrement que la personne qui le lance
 indique comme paramètre, et peut tourner plusieurs fois en parallèle. La façon dont les utilisatrices et utilisateurs
 lancent un processus est décrite dans le [Guide de l’utilisateur 4.20](USER_GUIDE.fr.md#420-lancer-des-processus).
-Dans cette version, un processus attend le **temps** ; l’attente d’une modification d’un enregistrement, le lancement
-depuis une règle et les étapes pour des personnes (approbations) suivront. Les processus appartiennent à une app, mais
+Un processus attend le **temps** ou un **enregistrement** et démarre à la main, à l’enregistrement ou depuis une
+règle ; les étapes pour des personnes (approbations) suivront. Les processus appartiennent à une app, mais
 ne voyagent pas avec la définition de l’app ; la démo de l’école de musique crée « Rechnung nachfassen » par le seeder
 de démo.
 
@@ -3375,7 +3405,7 @@ comme pour les traitements ; il suivra avec l’éditeur de blocs. Sous le JSON 
 |---|---|
 | `command` | une commande comme dans un traitement : `record.create`, `record.update`, `record.update_where`, `record.delete`, `record.restore`, `notify`, `document.generate` pour un enregistrement ; `as` retient un enregistrement créé sous `@name`, également au-delà des points d’attente |
 | `if` | condition sous forme de formule avec les branches `then` et `else`, à n’importe quelle profondeur |
-| `wait` | point d’attente : `until` avec une formule donnant une date ou un instant, ou `for` avec `{ "minutes": n }`, `{ "hours": n }` ou `{ "days": n }` |
+| `wait` | point d’attente : `until` avec une formule donnant une date ou un instant, ou `for` avec `{ "minutes": n }`, `{ "hours": n }` ou `{ "days": n }`, ou `when` avec une condition sur un enregistrement, plus `timeout` et `on_timeout` (voir « Processus pour un enregistrement ») |
 | `fail` | arrête avec le message sous `message` (par langue) ; l’instance a échoué |
 | `end` | termine le processus prématurément comme terminé |
 
@@ -3386,9 +3416,65 @@ comme pour les traitements ; il suivra avec l’éditeur de blocs. Sous le JSON 
   tronçon concerné, pas le lancement.
 - **Un tronçon, tout ou rien :** Les étapes d’un point d’attente au suivant s’exécutent dans une seule transaction. Si
   l’une échoue, tout le tronçon est annulé et l’instance a échoué.
-- **Pas encore possible :** `select`, `foreach`, `preview`, `human`, `repeat`, `call`, une planification, `wait` avec
-  `when` et les processus personnels ; le contrôle les refuse avec une indication. Les assistants ne construisent pas
+- **Pas encore possible :** `select`, `foreach`, `preview`, `human`, `repeat`, `call`, une planification
+  et les processus personnels ; le contrôle les refuse avec une indication. Les assistants ne construisent pas
   de processus.
+
+### Processus pour un enregistrement
+
+Avec `"trigger": { "on": "record", "table": … }`, un processus s’exécute **pour un enregistrement** d’une table du
+concepteur de tables. L’exemple **« Zahlung überwachen »** de l’école de musique démarre lorsqu’une facture est envoyée
+et attend son paiement :
+
+```json
+{
+  "format": "saft-process/1", "kind": "process", "key": "zahlung_ueberwachen",
+  "trigger": { "on": "record", "table": "musikschule_rechnungen", "events": ["updated"], "fields": ["status"],
+               "when": "status = 'versendet' and offen > 0" },
+  "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
+  "steps": [
+    { "id": "zahlung", "block": "wait", "when": "offen <= 0", "timeout": "add_days(faellig_am, 10)",
+      "on_timeout": [
+        { "id": "erinnern", "block": "command", "command": "notify", "to": { "role": "Musikschule" },
+          "title": { "de": "Rechnung {{rechnungsnummer}} ist zehn Tage nach Fälligkeit noch offen" } },
+        { "id": "ende", "block": "end" } ] },
+    { "id": "bezahlt", "block": "command", "command": "notify", "to": { "role": "Musikschule" },
+      "title": { "de": "Rechnung {{rechnungsnummer}} ist bezahlt" } }
+  ]
+}
+```
+
+- **Démarrage à l’enregistrement :** avec `events` (`created`, `updated`), plus `fields` et `when` comme pour les
+  [règles](#18-règles-automatisation) (`changed()`, `old()`). Le démarrage a lieu après l’enregistrement ; le premier
+  tronçon s’exécute aussitôt. Les paramètres obligatoires ont besoin d’une valeur par défaut, car personne ne les
+  saisit. Aucun processus ne démarre à la suppression.
+- **Démarrage depuis une règle :** sans `events`, seule l’action « Démarrer un processus » d’une règle de la même
+  table démarre le processus (chapitre 18), y compris par un bouton. Les deux se combinent, comme dans l’exemple.
+- **`@record` :** l’enregistrement est disponible dans les formules et les espaces réservés (`offen`,
+  `@record.status`, `{{rechnungsnummer}}`) et il est la cible de `record.update` sans `table`. Chaque tronçon lit
+  l’état actuel.
+- **Une fois par enregistrement :** une instance ouverte au plus par processus et enregistrement. Un tel processus
+  n’a pas de « Lancer ».
+- **`wait` avec `when` :** une condition sur l’enregistrement du processus ou, avec `record`, sur un autre (`@nom`,
+  `param(x)`). Elle ne lit que les champs de cet enregistrement, y compris les champs calculés comme une somme sur des
+  enregistrements enfants ; le contrôle refuse les champs d’enregistrements liés, `count()` et `exists()`. Si la
+  condition est déjà remplie, le processus ne s’arrête pas.
+- **`timeout` et `on_timeout` :** l’échéance est une formule (date ou moment) ou une durée comme pour `for`. Lorsqu’elle
+  est atteinte, les blocs sous `on_timeout` s’exécutent ; sans `on_timeout`, l’instance échoue et l’administration de
+  l’app reçoit une notification. Sans `timeout`, le contrôle avertit : l’instance attendrait sinon indéfiniment.
+- **Réveil :** chaque modification de l’enregistrement par SAFT vérifie la condition juste après l’enregistrement,
+  même si seul un champ calculé change (p. ex. par un nouveau paiement). La page de l’instance indique « Attend
+  Factures : …, au plus tard jusqu’au … » ; **Poursuivre maintenant** continue comme si la condition était remplie.
+- **Enregistrement supprimé :** l’instance se termine comme annulée.
+- **Tables connectées :** pour les tables du connecteur de tables, ni le déclencheur ni `wait` avec `when` n’existent ;
+  SAFT ne remarque pas les modifications dans la base de données externe. Attendez plutôt le temps et vérifiez ensuite
+  avec `if`.
+- **Notifications :** si une instance démarrée d’elle-même s’arrête, c’est l’administration de l’app qui l’apprend,
+  pas la personne qui a enregistré.
+- **Restauration :** après la restauration des données d’une app, les instances ouvertes continuent avec l’état
+  restauré ; SAFT vérifie à nouveau tous les points d’attente et en informe l’administration.
+- **Chaînes :** si un processus modifie la table à laquelle il est rattaché, le contrôle avertit. Si processus et
+  règles se déclenchent sur plus de 5 niveaux, l’enregistrement déclencheur échoue avec un message.
 
 ### Approuver et lancer
 
