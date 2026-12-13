@@ -943,7 +943,8 @@ entries”** (on by default) hides the closing lines per hit; the filter “Stat
 **Undo:** Once a run has ended (done, failed or cancelled), **“Undo”** on its page reverses what it wrote: created
 records go to the recycle bin, changed ones get their old values from the change log, deleted ones come back. The
 confirmation shows per table how many records are affected. Records that someone has changed since, or that fail the
-checks, stay and are reported; sent notifications and assigned numbers stay. Created documents stay in the collection file; one filed in a record is
+checks, stay and are reported; sent notifications, emails and assigned numbers stay; the confirmation names the number of sent emails.
+Created documents stay in the collection file; one filed in a record is
 removed there. The undo runs in the background; afterwards
 the run shows *Undone*, with time and person. If records stayed, it can be repeated. Whoever started the run or manages
 the app's runs may undo it; a personal run only the person who owns it. Without a change log there is no undo.

@@ -8,6 +8,7 @@ use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Filament\Resources\Rules\Pages\CreateRule;
 use App\Filament\Resources\Rules\Pages\EditRule;
 use App\Models\ProcessDefinition;
+use App\Processes\Rules\RuleDocumentForm;
 use Livewire\Livewire;
 
 /**
@@ -76,6 +77,19 @@ final class RuleWhenThenFormTest extends RuleTestCase
         // Gesperrt schreibt das Formular nichts zurück.
         $page->set('data.rule.when', 'name = 1');
         $this->assertTrue($this->jsonDocument($page)['steps'][0]['extra']);
+    }
+
+    public function test_a_mail_after_saving_survives_the_way_to_the_form_and_back(): void
+    {
+        $document = $this->rule('mailen', ['events' => ['created']], [
+            ['id' => 'mail', 'block' => 'command', 'command' => 'mail', 'to' => ['user' => 'verantwortlich', 'address' => 'kurse@example.ch'],
+                'subject' => ['de' => 'Neue Anmeldung {{name}}'], 'text' => ['de' => 'Kurs {{kurs.titel}}']],
+        ], [['command' => 'mail', 'table' => null]], 'after');
+        $state = RuleDocumentForm::state($document);
+
+        $this->assertNotNull($state);
+        $this->assertSame([RuleDocumentForm::MAIL], array_column($state['steps'], 'type'));
+        $this->assertEquals($document, RuleDocumentForm::document($state, $document));
     }
 
     public function test_template_field_switches_to_value_sets_condition_events_and_fields(): void

@@ -12,10 +12,12 @@ use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionForm;
 use App\Filament\Resources\ProcessInstances\Pages\ListAssistantRuns;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
+use App\Filament\Resources\Roles\Pages\EditRole;
 use App\Filament\Resources\Roles\Schemas\RoleForm;
 use App\Models\App;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
+use App\Models\Role;
 use App\Models\User;
 use App\Navigation\MenuNavigationBuilder;
 use App\Processes\ProcessPermissions;
@@ -282,5 +284,24 @@ class ProcessDefinitionResourceTest extends ProcessTestCase
         $this->assertContains('Lauf starten: Mahnlauf', $options);
         $this->assertContains('Prozesse: verwalten', $options);
         $this->assertNotContains('Lauf starten: Inventur', $options, 'Läufe einer anderen App bietet die Rolle nicht an.');
+
+        // Zwei Gruppen (Abnahme P4.1): allgemeine Rechte und die Rechte dieser App.
+        $this->assertSame([false, true], [
+            in_array('Lauf starten: Mahnlauf', RoleForm::permissionOptions((int) $definition->app_id, false), true),
+            in_array('Lauf starten: Mahnlauf', RoleForm::permissionOptions((int) $definition->app_id, true), true),
+        ]);
+        $this->assertNotContains('Prozesse: verwalten', RoleForm::permissionOptions((int) $definition->app_id, true));
+
+        // Speichert die eine Gruppe, bleibt die andere unberührt.
+        $role = Role::query()->create(['name' => 'Buchhaltung', 'guard_name' => 'web', 'app_id' => $definition->app_id]);
+        $role->givePermissionTo([$definition->runPermission(), 'reports.view']);
+        Livewire::test(EditRole::class, ['record' => $role->getRouteKey()])
+            ->assertSchemaStateSet(['app_permissions' => [(string) Permission::findByName($definition->runPermission())->id]])
+            ->fillForm(['permissions' => [(string) Permission::findByName('processes.manage')->id]])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $names = $role->refresh()->permissions->pluck('name')->sort()->values()->all();
+        $this->assertSame(['processes.manage', $definition->runPermission()], $names);
     }
 }

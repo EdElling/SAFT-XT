@@ -58,6 +58,7 @@ final class RuleActions
             RuleFormat::CREATE => $this->create($block, $scope, $context, $moment, $depth),
             RuleFormat::UPDATE => isset($block['children']) ? $this->children($block, $scope, $context, $moment, $depth) : $this->master($block, $scope, $context, $moment, $depth),
             RuleFormat::NOTIFY => $this->notify($block, $scope, $context, $moment, $depth),
+            RuleFormat::MAIL => $this->mail($block, $scope, $context, $moment, $depth),
             RuleFormat::START => $this->start($block, $scope, $definition, $effect, $moment, $depth),
             RuleFormat::TASK => $this->task($block, $scope, $context, $moment, $depth),
             default => throw new BusinessRuleException(__('rules.validation.command', ['command' => (string) ($block['command'] ?? '?'), 'commands' => implode(', ', RuleFormat::COMMANDS)]), 'rules.command'),
@@ -163,6 +164,31 @@ final class RuleActions
         $input = $this->message($block, $scope, $moment);
         $result = $this->executor()->run('notify', $input, $context);
         self::trace($depth, __('rules.trace.notified', ['count' => (int) ($result->output['recipients'] ?? 0)]), 'success');
+    }
+
+    /**
+     * `mail` (B-142 P4.1, Nr. 91): Empfänger wie `notify` und die Adresse aus Platzhaltern; versandt nach dem Commit des
+     * Speicherns. Eine leere Adresse fällt weg; bleibt niemand, scheitert der Befehl (und mit ihm das Speichern).
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function mail(array $block, RuleScope $scope, CommandContext $context, CarbonImmutable $moment, int $depth): void
+    {
+        $input = $this->message([...$block, 'title' => $block['subject'] ?? ''], $scope, $moment);
+        $input['subject'] = $input['title'];
+        unset($input['title']);
+        $address = isset($block['to']['address']) ? trim($this->expressions->interpolate((string) $block['to']['address'], $scope, $moment)) : '';
+
+        if ($address !== '') {
+            $input['to']['addresses'] = [$address];
+        }
+
+        if (isset($block['reply_to']) && ($replyTo = trim($this->expressions->interpolate((string) $block['reply_to'], $scope, $moment))) !== '') {
+            $input['reply_to'] = $replyTo;
+        }
+
+        $result = $this->executor()->run(RuleFormat::MAIL, $input, $context);
+        self::trace($depth, __('rules.trace.mailed', ['count' => (int) ($result->output['recipients'] ?? 0)]), 'success');
     }
 
     /**

@@ -841,6 +841,22 @@ Ein Lauf oder Prozess, der noch läuft oder wartet, braucht das Feld in der Vers
 wenn die aktuelle Version es nicht mehr nutzt. Die Meldung nennt ihn. Warten Sie das Ende der Instanzen ab oder
 brechen Sie sie ab (**Automatisierung › Überwachung**), dann löschen Sie das Feld.
 
+### Wie schicke ich mit einem Lauf eine E-Mail an den Rechnungsempfänger?
+
+Fügen Sie im Formular „Ablauf“ unter „Je Treffer“ den Schritt **„E-Mail an …“** hinzu. Rechnungsempfänger haben meist
+keine Anmeldung in SAFT; „Person aus Feld“ bleibt darum leer, es bietet nur Felder vom Typ Person an. Tragen Sie die
+Adresse unter **„Adresse“** als Platzhalter ein, auch über eine Verknüpfung, z. B. `{{kontaktperson.email}}`;
+**„Adresse aus Feld“** schlägt die passenden Felder vor. Wer den Lauf freigibt, braucht das Recht „E-Mails: versenden“.
+Versandt wird nach dem Speichern jedes Treffers, im Probelauf nicht, und zurücknehmen lässt sich eine E-Mail nicht.
+Siehe [Administratorhandbuch, Kapitel 19](ADMIN_GUIDE.de.md#e-mails-und-heikle-schritte).
+
+### Die Prüfung warnt, vor einer E-Mail gebe niemand frei. Muss ich etwas ändern?
+
+Nein, es ist eine Warnung. Eine E-Mail geht nach aussen und lässt sich nicht zurücknehmen. In einem Prozess, der
+wartet oder von selbst startet, schaut sonst niemand darauf, bevor sie hinausgeht. Wollen Sie das, setzen Sie davor
+einen Schritt für Menschen „Freigeben“. Bei einem Lauf ist die Vorschau die Kontrolle; die Warnung erscheint, wenn
+ein Lauf ohne Vorschau oder nach Zeitplan ohne Bestätigung versendet.
+
 ## Sicherung und Wiederherstellung
 
 ### Beim Speichern meldet SAFT, die App werde gerade gesichert.
@@ -946,3 +962,9 @@ verwaltet, vergibt nur Rechte dieser App. Siehe [Administratorhandbuch, Kapitel 
 allen aktiven Personen nach Name oder E-Mail. Dafür brauchen Sie das Recht „Rollen: zuweisen“ in dieser App (dazu
 „Rollen: anzeigen“). Konten anlegen kann nur die zentrale Verwaltung. Wer welche Rolle hat, zeigt **Personen der App**
 über der Rollenliste. Siehe [Administratorhandbuch, Kapitel 2](ADMIN_GUIDE.de.md#2-rollen-und-rechte).
+
+### Wo finde ich in einer Rolle das Recht, einen Lauf zu starten?
+
+Im Reiter **Berechtigungen** stehen zwei Gruppen: **Allgemeine Rechte**, die es in jeder App gibt, und **Rechte
+dieser App** mit „Lauf starten“, „Regel ausführen“ und „Prozess starten“ je Definition sowie den Rechten der Plugins
+der App. Jede Gruppe hat ein eigenes Suchfeld.

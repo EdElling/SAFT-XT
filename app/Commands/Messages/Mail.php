@@ -1,0 +1,237 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Commands\Messages;
+
+use App\Apps\AppPermissions;
+use App\Commands\Command;
+use App\Commands\CommandContext;
+use App\Commands\CommandResult;
+use App\Commands\DataLevel;
+use App\Commands\Effect;
+use App\Commands\TrialMode;
+use App\Commands\UndoMode;
+use App\Documents\LetterheadResolver;
+use App\Documents\Templates\TemplateRenderer;
+use App\DynamicData\Write\WriteContext;
+use App\Exceptions\BusinessRuleException;
+use App\Mail\ProcessMail;
+use App\Models\Role;
+use App\Models\User;
+use App\Processes\ProcessBudget;
+use App\Support\AppLocale;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Mail as Mailer;
+
+/**
+ * `mail` (B-142 P4.1, PROCESSES.md §5.2, ARCHITECTURE Nr. 91): E-Mail nach aussen an die startende Person, eine Rolle der
+ * App, Personen per ID und bzw. oder Adressen. Je Empfängerin eine E-Mail in ihrer Sprache (Personen nach ihrer
+ * Einstellung, Adressen in der Vorgabesprache der Installation); reiner Text, Absender aus den Einstellungen, Name aus
+ * dem Briefpapier der App.
+ *
+ * Wirkung nach aussen: versandt erst nach dem Commit (WriteContext::afterCommit()), im Probelauf gar nicht (`describe`),
+ * nicht zurücknehmbar und darum heikel (CommandRisk). Zählt je Adresse gegen die Grenze „E-Mails“ einer Instanz.
+ * Scheitert der Versand nach dem Commit, stehen die Datensätze schon: MailFailures meldet es, nichts wird wiederholt.
+ *
+ * Akteur Person: App-Recht *E-Mails: versenden* (mail.send). Akteur deklarierte Wirkung: Eintrag `mail`; das Recht hat
+ * die freigebende Person (ProcessApproval).
+ */
+final readonly class Mail implements Command
+{
+    public const string KEY = 'mail';
+
+    public const string PERMISSION = 'mail.send';
+
+    public function __construct(private LetterheadResolver $letterheads) {}
+
+    public function key(): string
+    {
+        return self::KEY;
+    }
+
+    public function label(): string
+    {
+        return __('commands.mail.label');
+    }
+
+    public function describe(array $input): string
+    {
+        return __('commands.mail.describe', ['subject' => self::text($input['subject'], App::getLocale())]);
+    }
+
+    public function inputSchema(): array
+    {
+        $text = ['type' => ['string', 'object'], 'description' => 'Text oder Sprache => Text'];
+
+        return [
+            'type' => 'object', 'required' => ['to', 'subject'], 'additionalProperties' => false,
+            'properties' => [
+                'to' => [
+                    'type' => 'object', 'additionalProperties' => false,
+                    'properties' => [
+                        'starter' => ['type' => 'boolean', 'description' => 'die Person, die gestartet hat'],
+                        'role' => ['type' => 'string', 'description' => 'Name einer Rolle der App'],
+                        'users' => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => 'Personen per ID'],
+                        'addresses' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'E-Mail-Adressen'],
+                    ],
+                ],
+                'subject' => $text,
+                'text' => $text,
+                'reply_to' => ['type' => 'string', 'description' => 'Antwortadresse'],
+            ],
+        ];
+    }
+
+    public function outputSchema(): array
+    {
+        return [
+            'type' => 'object', 'required' => ['recipients', 'sent'], 'additionalProperties' => false,
+            'properties' => [
+                'recipients' => ['type' => 'integer', 'x-data-level' => 1, 'description' => 'Anzahl Adressen'],
+                'sent' => ['type' => 'boolean', 'x-data-level' => 0, 'description' => 'false im Probelauf'],
+            ],
+        ];
+    }
+
+    public function effect(): Effect
+    {
+        return Effect::External;
+    }
+
+    public function trial(): TrialMode
+    {
+        return TrialMode::Describe;
+    }
+
+    public function undo(): UndoMode
+    {
+        return UndoMode::None;
+    }
+
+    public function dataLevel(): DataLevel
+    {
+        return DataLevel::Metadata;
+    }
+
+    public function authorize(array $input, CommandContext $context): void
+    {
+        $allowed = $context->effect !== null
+            ? $context->effect->covers(self::KEY, null)
+            : $context->user !== null && AppPermissions::can($context->user, self::PERMISSION, $context->appId);
+
+        if (! $allowed) {
+            throw new AuthorizationException(__('commands.errors.not_declared', ['command' => self::KEY, 'table' => '–']));
+        }
+    }
+
+    public function run(array $input, CommandContext $context): CommandResult
+    {
+        $recipients = $this->recipients((array) $input['to'], $context);
+        $replyTo = $this->replyTo($input['reply_to'] ?? null);
+
+        if ($context->trial) {
+            return new CommandResult(['recipients' => count($recipients), 'sent' => false]);
+        }
+
+        $context->budget?->charge(ProcessBudget::MAILS, count($recipients));
+        $sender = (string) ($this->letterheads->for($context->appId)->sender['firma'] ?? '');
+        $subject = $input['subject'];
+        $text = $input['text'] ?? '';
+        $failures = MailFailures::for($context);
+
+        WriteContext::afterCommit(static function () use ($recipients, $subject, $text, $sender, $replyTo, $failures): void {
+            $failed = 0;
+
+            foreach ($recipients as $address => $locale) {
+                try {
+                    Mailer::to($address)->send(new ProcessMail(self::text($subject, $locale), self::text($text, $locale), $sender !== '' ? $sender : null, $replyTo));
+                } catch (\Throwable $exception) {
+                    report($exception);
+                    $failed++;
+                }
+            }
+
+            $failures->report($failed);
+        });
+
+        return new CommandResult(['recipients' => count($recipients), 'sent' => true]);
+    }
+
+    /**
+     * Adresse => Sprache. Personen nur aktive mit Adresse; Adressen müssen gültig sein, und es braucht mindestens eine.
+     *
+     * @param  array<string, mixed>  $to
+     * @return array<string, string>
+     *
+     * @throws BusinessRuleException mit Code commands.unknown_role bzw. commands.mail_no_address
+     */
+    private function recipients(array $to, CommandContext $context): array
+    {
+        $users = [];
+
+        if (($to['starter'] ?? false) && $context->user !== null) {
+            $users[$context->user->id] = $context->user;
+        }
+
+        if (isset($to['role'])) {
+            $role = Role::query()->where('name', $to['role'])->where(fn ($q) => $q->where('app_id', $context->appId)->orWhereNull('app_id'))->first()
+                ?? throw new BusinessRuleException(__('commands.errors.unknown_role', ['role' => $to['role']]), 'commands.unknown_role');
+
+            foreach (User::role($role)->get() as $user) {
+                $users[$user->id] = $user;
+            }
+        }
+
+        foreach (User::query()->whereIn('id', array_map('intval', (array) ($to['users'] ?? [])))->get() as $user) {
+            $users[$user->id] = $user;
+        }
+
+        $found = [];
+
+        foreach ($users as $user) {
+            if ($user->is_active && filled($user->email)) {
+                $found[(string) $user->email] = AppLocale::forUser($user);
+            }
+        }
+
+        [$valid, $invalid] = TemplateRenderer::addresses(implode(',', array_map('strval', (array) ($to['addresses'] ?? []))));
+
+        if ($invalid !== []) {
+            throw new BusinessRuleException(__('commands.errors.mail_invalid_address', ['value' => implode(', ', $invalid)]), 'commands.mail_no_address');
+        }
+
+        foreach ($valid as $address) {
+            $found[$address] ??= AppLocale::default();
+        }
+
+        return $found !== [] ? $found : throw new BusinessRuleException(__('commands.errors.mail_no_address'), 'commands.mail_no_address');
+    }
+
+    /** @throws BusinessRuleException ungültige Antwortadresse */
+    private function replyTo(mixed $value): ?string
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return null;
+        }
+
+        [$valid, $invalid] = TemplateRenderer::addresses($value);
+
+        if ($invalid !== [] || count($valid) !== 1) {
+            throw new BusinessRuleException(__('commands.errors.mail_invalid_address', ['value' => trim($value)]), 'commands.mail_no_address');
+        }
+
+        return $valid[0];
+    }
+
+    /** Text in der Sprache der Empfängerin nach der einen Regel für Inhalte (AppLocale::pick). */
+    private static function text(mixed $text, string $locale): string
+    {
+        if (! is_array($text)) {
+            return (string) $text;
+        }
+
+        return AppLocale::pick($text, $locale) ?? '';
+    }
+}

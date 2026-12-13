@@ -18,6 +18,7 @@ return [
         'generate' => ['label' => 'Generate document', 'describe' => 'Generate a document from the template “:template”'],
     ],
     'notify' => ['label' => 'Send notification', 'describe' => 'Send notification “:title”'],
+    'mail' => ['label' => 'Send email', 'describe' => 'Send email “:subject”'],
     'task_create' => ['label' => 'Create task', 'describe' => 'Create task “:title”'],
     'process' => [
         'status' => ['label' => 'State of a run', 'describe' => 'Read the state and counts of a run'],
@@ -47,6 +48,8 @@ return [
         'selection_not_translatable' => 'Figures are only available for a selection the database can filter completely. Not translatable: :terms',
         'set_too_many' => 'More than :max records in “:table” at once; larger sets belong in a run with a selection and “For each hit”.',
         'unknown_template' => 'The document template “:template” does not exist in this app or is inactive.',
+        'mail_no_address' => 'The email has no valid address.',
+        'mail_invalid_address' => 'Invalid email address: :value',
     ],
     'schema' => [
         'type' => 'expected :type',

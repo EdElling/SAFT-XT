@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 13.12.2026 (B-142 P4.1 E-Mails als Befehl `mail`, Dokumente versenden, heikle Befehle an einer Stelle, Haltepunkte: Nr. 91, Nachtrag zu Nr. 50, 51, 53 und 84), 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -2823,3 +2823,57 @@ durch Nr. n“ markiert.
     Ausnahmen für flüchtige Instanzen hängen an `isAdHoc()` (Leitplanke 10). Keine neue Lesestelle, kein neues
     Modell, keine neue `.env`-Variable; Plugin-API unverändert. Offen: die allgemeinen Nutzungen im Table-Designer
     (Umbenennen führt nach, Reiter „Verwendet in“) mit P5; die Steuerung durch den Agenten über Befehle mit P6a.2.
+
+91. **E-Mails als Befehl `mail`, Dokumente versenden, heikle Befehle an einer Stelle, Haltepunkte** (13.12.2026,
+    B-142 P4.1, EdElling/SAFT-XT-planung#268, PROCESSES.md §5.1, §5.2, §6.5, §15, Fragen 5, 9, 25; Nachtrag zu Nr. 50,
+    51, 53 und 84). Entschieden und umgesetzt am 13.12.2026:
+    1. **Befehl `mail`** (`App\Commands\Messages\Mail`, Wirkung `external`, Probelauf `describe`, Rücknahme `none`):
+       an die startende bzw. speichernde Person, eine Rolle der App, Personen aus einem Feld vom Typ Person und an
+       Adressen (`to.address`, Text mit Platzhaltern, mehrere mit Komma, z. B. `{{kontaktperson.email}}`). Betreff
+       und Text als ein Text oder je Sprache; Personen bekommen ihre Sprache, Adressen die Vorgabesprache der
+       Installation (`AppLocale::pick()`). Reiner Text (`App\Mail\ProcessMail`), Absender aus den Einstellungen, Name
+       aus dem Briefpapier der App, optional Antwortadresse. Versandt wird nach dem Commit
+       (`WriteContext::afterCommit()`), im Probelauf nicht. Keine gültige Adresse ist ein Fehler des Treffers
+       (`commands.mail_no_address`). Ausgabe `recipients` (Stufe 1) und `sent` (Stufe 0), keine Adressen.
+    2. **`document.generate` mit `send: true`:** das Dokument als Anhang an die Adresse der Vorlage, mit Betreff und
+       Text der Vorlage, über `DocumentMailer` (kein zweiter Versandweg; mit deklarierter Wirkung ohne die Prüfung der
+       Person). Fehlt der Vorlage die Adresse, lehnt der Prüfer ab (`document_no_mail`). Ausgabe `sent`.
+    3. **Rechte:** neues App-Recht *E-Mails: versenden* (`mail.send`, Migration 163, Seeder, Rollenvorschläge von „App
+       gestalten“); für Dokumente das vorhandene *Dokumente: versenden*. Deklarierte Wirkung `mail` (ohne Tabelle)
+       bzw. `document.send` (Grundtabelle der Vorlage); die freigebende Person braucht das Recht
+       (`ProcessApproval::missingRights()`), sonst wird die Freigabe ungültig (Nr. 83).
+    4. **Grenzen:** `limits.max_mails` je Instanz zählt Adressen (`ProcessBudget::MAILS`); erreicht, hält die Instanz
+       an. Persönliche Läufe und Prozesse schicken `mail` nur an die Eigentümerin und versenden keine Dokumente
+       (Nr. 51); persönliche Regeln kennen weiter nur ein `notify`. Vorschläge des Assistenten enthalten weder `mail`
+       noch `send` (`proposal_mail`), bis P6a.2 die Pflichtgrenze bringt.
+    5. **Heikel an einer Stelle:** `App\Commands\CommandRisk::sensitive()`: Wirkung `external` oder `structure` ohne
+       Rücknahme, ausser `notify` (bleibt in SAFT); `document.generate` nur mit `send`. Daraus folgen die Häkchen in
+       Vorschlägen (`ProcessService::risky()`), der Zusatz „Geht nach aussen, lässt sich nicht zurücknehmen“ in der
+       Zusammenfassung und die Haltepunkte.
+    6. **Haltepunkte im Prüfer** (Warnungen, SAFT fügt nichts ein): in einem Prozess an einem heiklen Befehl, dem auf
+       seinem Weg kein `human` der Art `approve` vorausgeht (`processes.hold_point`), ausser vor dem ersten
+       Wartepunkt eines von Hand gestarteten Prozesses; in einem Lauf, wenn er ohne Vorschau oder nach Zeitplan ohne
+       Bestätigung heikel versendet (`processes.hold_point_run`). Regeln bekommen keine Warnung.
+    7. **Fehlschlag nach dem Commit:** Die Datensätze stehen; nichts wird nochmals versandt. Im Lauf oder Prozess
+       bekommt die Protokollzeile den Code `commands.mail_failed` (Zustand bleibt erledigt, damit ein Fortsetzen nicht
+       nochmals sendet), und die Glocke meldet es einmal je Instanz der startenden Person und der Überwachung
+       (`ProcessNotices::mailsFailed()`). Bei einer Regel geht die Meldung an die Person, die gespeichert hat
+       (`MailFailures`, `ProcessNotices::mailsFailedForPerson()`).
+    8. **Rücknahme** (Rest von Frage 9, Nachtrag zu Nr. 50): Versandte E-Mails und Dokumente sperren nicht; sie
+       bleiben und werden in Nachfrage und Ergebnis gezählt (`ProcessUndo::mails()`).
+    9. **Oberfläche** (Nachtrag zu Nr. 84): Baustein „E-Mail an …“ (`MailPart`, `MailFields`) in „Ablauf“ und „Wenn …
+       und … dann“ mit „Adresse aus Feld“ (Felder mit E-Mail-Adresse, auch über eine Verknüpfung,
+       `BlockTables::mailFields()`) und einer Hilfe zum Aufklappen. „Wenn … und … dann“ ist wie „Ablauf“ in
+       eingeklappte Teile mit Kurzangabe gegliedert (`FormPart`). Im Rollen-Dialog stehen die Funktionsrechte in zwei
+       Gruppen: allgemeine Rechte und Rechte dieser App (Läufe, Regeln, Prozesse, Plugins einer App,
+       `RoleForm::appSpecific()`). `document.generate` mit `send` bleibt im JSON.
+    *Warum:* Was hinausgeht, lässt sich nicht zurückholen; darum entscheidet eine Stelle, was heikel ist, und alle
+    Oberflächen und Prüfungen fragen dort. Der Versand nach dem Commit verhindert E-Mails über Änderungen, die nie
+    gespeichert wurden. Ein Fehlschlag danach wird gemeldet und nicht wiederholt, weil ein erneuter Versand an die
+    übrigen Empfänger doppelt wäre.
+    *Folge:* `Mail`, `ProcessMail`, `MailFailures`, `CommandRisk`, `CommandContext::withMailFailure()`,
+    `ProcessFormat::MAIL`/`DOCUMENT_SEND`, `RuleFormat::MAIL`, `MailPart`, `MailFields`, `FormPart`; Migration 163;
+    das Recht im `RolesAndPermissionsSeeder`. Plugin-API 1.20 (`mail` und `document.generate` mit `send` über
+    `Saft::command()`). Keine neue Lesestelle, kein neues Modell, keine neue `.env`-Variable. Abweichungen vom Plan:
+    keine Warnung des Prüfers ohne Mailserver (der Fehlschlag wird zur Laufzeit gemeldet), bei Regeln keine Zeile in
+    `rule_runs`. Offen: Dateien und Auswertungen (P4.2), Arbeiten starten (P4.3, Frage 25), Strukturbefehle (P4.4).

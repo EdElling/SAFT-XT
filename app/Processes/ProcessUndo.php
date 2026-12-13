@@ -21,7 +21,8 @@ use Illuminate\Support\Collection;
  * Rücknahme einer Instanz über den Kopf je Kennung (ARCHITECTURE Nr. 50, PROCESSES.md §7.6): Die Datensätze stehen im
  * Schrittprotokoll (process_steps mit Tabelle und Schlüssel in output), die alten Werte im Änderungsprotokoll unter der
  * Kennung `process:<uuid>`. Angelegte Datensätze gehen in den Papierkorb, geänderte bekommen ihre alten Werte, gelöschte
- * kommen zurück. Mitteilungen (`undo: none`) und vergebene Nummern (Nr. 26) bleiben und werden gemeldet. Erzeugte
+ * kommen zurück. Mitteilungen und versandte E-Mails (`undo: none`, Nr. 91) und vergebene Nummern (Nr. 26) bleiben und
+ * werden gemeldet. Erzeugte
  * Dokumente (B-142 P1b.2) bleiben ebenso, wo sie sind (Sammeldatei, Download); ein im Datensatz abgelegtes wird gelöst
  * (die Änderung des Dateifelds geht zurück, RecordFiles::sync() entfernt die Datei).
  *
@@ -220,7 +221,7 @@ final readonly class ProcessUndo implements UndoSource
             'status' => ProcessInstance::UNDONE,
             'undone_at' => now(),
             'undone_by' => $user instanceof User ? $user->id : null,
-            'undo_result' => [...$result, 'notifications' => $this->notifications(), 'documents' => $this->documents(), 'tasks' => $this->tasks(), 'started' => $this->started(), 'subprocesses' => $this->subprocesses()],
+            'undo_result' => [...$result, 'notifications' => $this->notifications(), 'mails' => $this->mails(), 'documents' => $this->documents(), 'tasks' => $this->tasks(), 'started' => $this->started(), 'subprocesses' => $this->subprocesses()],
         ])->save();
 
         // Glieder einer Folge gehen mit dem ersten Lauf zurück.
@@ -239,7 +240,10 @@ final readonly class ProcessUndo implements UndoSource
         $tasks = $this->tasks();
         $started = $this->started();
 
+        $mails = $this->mails();
+
         return ($notifications === 0 ? '' : ' '.trans_choice('processes.undo.notifications_remain', $notifications, ['count' => $notifications]))
+            .($mails === 0 ? '' : ' '.trans_choice('processes.undo.mails_remain', $mails, ['count' => $mails]))
             .($documents === 0 ? '' : ' '.trans_choice('processes.undo.documents_remain', $documents, ['count' => $documents]))
             .($tasks === 0 ? '' : ' '.trans_choice('processes.undo.tasks_remain', $tasks, ['count' => $tasks]))
             .($started === 0 ? '' : ' '.trans_choice('processes.undo.started_remain', $started, ['count' => $started]));
@@ -259,6 +263,19 @@ final readonly class ProcessUndo implements UndoSource
     public function notifications(): int
     {
         return ProcessStep::query()->whereIn('process_instance_id', $this->instances())->where('status', ProcessStep::DONE)->where('command', 'notify')->count();
+    }
+
+    /**
+     * Versandte E-Mails (B-142 P4.1, Rest von Frage 9, Nr. 91): Schritte `mail` und versandte Dokumente. Sie sperren die
+     * Rücknahme nicht, sie bleiben und werden gemeldet.
+     */
+    public function mails(): int
+    {
+        $steps = ProcessStep::query()->whereIn('process_instance_id', $this->instances())->where('status', ProcessStep::DONE);
+        $sentDocuments = (clone $steps)->where('command', ProcessFormat::DOCUMENT)->get(['output'])
+            ->filter(static fn (ProcessStep $step): bool => (int) (((array) $step->output)['sent'] ?? 0) > 0)->count();
+
+        return (clone $steps)->where('command', ProcessFormat::MAIL)->count() + $sentDocuments;
     }
 
     /** Dokumente dieses Laufs: bleiben, wo sie sind; abgelegte werden vom Datensatz gelöst. */
@@ -284,7 +301,7 @@ final readonly class ProcessUndo implements UndoSource
      * Vorschau für die Bestätigung: die ersten SCAN Datensätze einordnen, ohne zu schreiben; Zählungen je Einordnung
      * und je Tabelle.
      *
-     * @return array{counts: array<string, int>, tables: array<string, array{label: string, count: int}>, total: int, partial: bool, notifications: int, documents: int, tasks: int, started: int, subprocesses: int}
+     * @return array{counts: array<string, int>, tables: array<string, array{label: string, count: int}>, total: int, partial: bool, notifications: int, mails: int, documents: int, tasks: int, started: int, subprocesses: int}
      */
     public function preview(): array
     {
@@ -320,7 +337,7 @@ final readonly class ProcessUndo implements UndoSource
             }
         }
 
-        return ['counts' => $counts, 'tables' => $tables, 'total' => count($items), 'partial' => count($items) > self::SCAN, 'notifications' => $this->notifications(), 'documents' => $this->documents(), 'tasks' => $this->tasks(), 'started' => $this->started(), 'subprocesses' => $this->subprocesses()];
+        return ['counts' => $counts, 'tables' => $tables, 'total' => count($items), 'partial' => count($items) > self::SCAN, 'notifications' => $this->notifications(), 'mails' => $this->mails(), 'documents' => $this->documents(), 'tasks' => $this->tasks(), 'started' => $this->started(), 'subprocesses' => $this->subprocesses()];
     }
 
     /** Wurde eine der Tabellen dieses Laufs nach seinem Ende wiederhergestellt (B-141 W2)? Dann gibt es den Stand nicht mehr. */

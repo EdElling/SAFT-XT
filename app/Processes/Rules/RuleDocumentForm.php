@@ -8,6 +8,7 @@ use App\Processes\Forms\BlockIds;
 use App\Processes\Forms\BlockParts;
 use App\Processes\Forms\ChildrenPart;
 use App\Processes\Forms\CreatePart;
+use App\Processes\Forms\MailPart;
 use App\Processes\Forms\NotifyPart;
 use App\Processes\Forms\PartValues;
 use App\Processes\Forms\RejectPart;
@@ -54,10 +55,13 @@ final class RuleDocumentForm
     /** Aufgabe an … (`task.create`, B-142 P3.3). */
     public const string TASK = 'task';
 
+    /** E-Mail an … (`mail`, B-142 P4.1). */
+    public const string MAIL = 'mail';
+
     /** Arten je Phase, in der Reihenfolge der Auswahl. */
     public const array TYPES = [
         RuleFormat::BEFORE => [self::SET, self::REJECT],
-        RuleFormat::AFTER => [self::CREATE, self::UPDATE, self::CHILDREN, self::NOTIFY, self::TASK, self::START],
+        RuleFormat::AFTER => [self::CREATE, self::UPDATE, self::CHILDREN, self::NOTIFY, self::MAIL, self::TASK, self::START],
     ];
 
     /**
@@ -154,7 +158,7 @@ final class RuleDocumentForm
     public static function parts(string $phase): BlockParts
     {
         return $phase === RuleFormat::AFTER
-            ? new BlockParts(new CreatePart(unlessLinked: true), new ChildrenPart, new UpdatePart, new NotifyPart(['starter', RuleFormat::OWNER, 'role', 'user']), NotifyPart::task(), new StartPart)
+            ? new BlockParts(new CreatePart(unlessLinked: true), new ChildrenPart, new UpdatePart, new NotifyPart(['starter', RuleFormat::OWNER, 'role', 'user']), new MailPart, NotifyPart::task(), new StartPart)
             : new BlockParts(new SetPart, new RejectPart);
     }
 }

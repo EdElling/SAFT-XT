@@ -382,6 +382,7 @@ final class RuleValidator
             RuleFormat::UPDATE => RuleFormat::UPDATE_KEYS,
             RuleFormat::START => RuleFormat::START_KEYS,
             RuleFormat::TASK => RuleFormat::TASK_KEYS,
+            RuleFormat::MAIL => RuleFormat::MAIL_KEYS,
             default => RuleFormat::NOTIFY_KEYS,
         };
 
@@ -394,6 +395,7 @@ final class RuleValidator
             RuleFormat::UPDATE => isset($block['children']) ? $this->children($block, $at, $table, $scope, $moment, $appId) : $this->master($block, $at, $table, $scope, $moment, $appId),
             RuleFormat::START => $this->start($block, $at, $table, $scope, $moment, $appId),
             RuleFormat::TASK => $this->task($block, $at, $table, $scope, $moment, $appId),
+            RuleFormat::MAIL => $this->mail($block, $at, $table, $scope, $moment, $appId),
             default => $this->notify($block, $at, $table, $scope, $moment, $appId),
         };
     }
@@ -582,7 +584,7 @@ final class RuleValidator
     }
 
     /** @param  array<string, mixed>  $block */
-    private function notify(array $block, string $at, CustomTable $base, RuleScope $scope, CarbonImmutable $moment, int $appId, string $command = RuleFormat::NOTIFY): void
+    private function notify(array $block, string $at, CustomTable $base, RuleScope $scope, CarbonImmutable $moment, int $appId, string $command = RuleFormat::NOTIFY, string $titleKey = 'title'): void
     {
         $this->result->derive($command, null);
         $to = $block['to'] ?? null;
@@ -607,7 +609,7 @@ final class RuleValidator
             }
         }
 
-        foreach (['title' => true, 'text' => false] as $key => $required) {
+        foreach ([$titleKey => true, 'text' => false] as $key => $required) {
             $text = $block[$key] ?? null;
 
             if ($text === null && ! $required) {
@@ -636,6 +638,58 @@ final class RuleValidator
                     $this->error($path, 'invalid_value', ['message' => $e->getMessage()], 'processes');
                 }
             }
+        }
+    }
+
+    /**
+     * `mail` (B-142 P4.1, Nr. 91): Empfänger wie `notify` (`starter`, `role`, `user` als Benutzerfeld) und `address`
+     * (Text mit Platzhaltern), Betreff Pflicht, Text, Antwortadresse. Nicht in persönlichen Regeln (Obergrenze nach
+     * aussen 0, Nr. 51): Sie kennen nur ein `notify` an sich selbst (`personal_steps`).
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function mail(array $block, string $at, CustomTable $base, RuleScope $scope, CarbonImmutable $moment, int $appId): void
+    {
+        $to = $block['to'] ?? null;
+
+        $this->result->derive(RuleFormat::MAIL, null);
+
+        if (! is_array($to) || $to === [] || array_diff(array_keys($to), ProcessFormat::MAIL_TO) !== []) {
+            $this->error($at.'.to', 'mail_to', [], 'processes');
+        } else {
+            // Empfänger und Texte wie `notify`; nur eine Adresse ist kein Fehler (`starter` steht dann nur für die Prüfung).
+            $this->notify([...$block, 'to' => array_diff_key($to, ['address' => true]) ?: ['starter' => true]], $at, $base, $scope, $moment, $appId, RuleFormat::MAIL, 'subject');
+
+            foreach (['address' => $to['address'] ?? null] as $key => $address) {
+                if ($address !== null) {
+                    $this->placeholders($address, $at.'.to.'.$key, $scope, $moment, $appId);
+                }
+            }
+        }
+
+        if (isset($block['reply_to'])) {
+            $this->placeholders($block['reply_to'], $at.'.reply_to', $scope, $moment, $appId);
+        }
+    }
+
+    /** Einzelner Text mit Platzhaltern (Adresse), nicht je Sprache. */
+    private function placeholders(mixed $text, string $path, RuleScope $scope, CarbonImmutable $moment, int $appId): void
+    {
+        if (! is_string($text) || trim($text) === '') {
+            $this->error($path, 'text', [], 'processes');
+
+            return;
+        }
+
+        try {
+            $this->expressions->interpolate($text, $scope, $moment);
+            preg_match_all('/\{\{\s*(.+?)\s*\}\}/u', $text, $matches);
+
+            foreach ($matches[1] as $placeholder) {
+                $this->reads($placeholder, $scope, $moment, $appId, $path);
+            }
+        } catch (FormulaException $e) {
+            $this->error($path, 'invalid_value', ['message' => $e->getMessage()], 'processes');
         }
     }
 
@@ -754,7 +808,7 @@ final class RuleValidator
         foreach ($declared as $i => $entry) {
             $command = is_array($entry) ? ($entry['command'] ?? null) : null;
 
-            if (! in_array($command, [RuleFormat::CREATE, RuleFormat::UPDATE, RuleFormat::NOTIFY, RuleFormat::START, RuleFormat::TASK, ProcessFormat::READ], true)) {
+            if (! in_array($command, [RuleFormat::CREATE, RuleFormat::UPDATE, RuleFormat::NOTIFY, RuleFormat::MAIL, RuleFormat::START, RuleFormat::TASK, ProcessFormat::READ], true)) {
                 $this->error("effect[{$i}].command", 'effect_command', ['command' => is_string($command) ? $command : '?']);
             }
         }

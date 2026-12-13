@@ -9,7 +9,10 @@ use App\Filament\Forms\Components\FormulaEditor;
 use App\Processes\Forms\CreatePart;
 use App\Processes\Forms\DeletePart;
 use App\Processes\Forms\IfPart;
+use App\Processes\Forms\MailPart;
 use App\Processes\Forms\NotifyPart;
+use App\Processes\Forms\RejectPart;
+use App\Processes\Forms\SetPart;
 use App\Processes\Forms\UpdatePart;
 use Closure;
 use Filament\Forms\Components\Hidden;
@@ -78,6 +81,7 @@ final class StepFields
             ...($has(UpdatePart::TYPE, DeletePart::TYPE) ? TargetFields::make($host, self::is(UpdatePart::TYPE, DeletePart::TYPE)) : []),
             $has(NotifyPart::TYPE) ? NotifyFields::make($host, self::is(NotifyPart::TYPE)) : null,
             $has(NotifyPart::TASK_TYPE) ? NotifyFields::make($host, self::is(NotifyPart::TASK_TYPE), timeout: true) : null,
+            $has(MailPart::TYPE) ? MailFields::make($host, self::is(MailPart::TYPE)) : null,
             $has(UpdatePart::TYPE, CreatePart::TYPE) ? ValuesFields::make($host, self::is(UpdatePart::TYPE, CreatePart::TYPE)) : null,
             $has(IfPart::TYPE) ? Group::make([
                 FormulaEditor::make('condition')
@@ -100,23 +104,27 @@ final class StepFields
 
     /**
      * Beschriftung eines Schritts, auch eingeklappt lesbar: die Art und das Wesentliche (Tabelle und Felder, Bedingung,
-     * Titel der Nachricht).
+     * Titel der Nachricht, Betreff der E-Mail, Meldung beim Verhindern). Auch für die Aktionen der Regeln.
      *
      * @param  array<string, mixed>  $state
      */
-    private static function label(BlockHost $host, array $state): string
+    public static function label(BlockHost $host, array $state): string
     {
         if (! is_string($state['type'] ?? null)) {
             return $host->text('new_step');
         }
 
         $fields = implode(', ', array_filter(array_map(static fn (mixed $row): string => is_array($row) ? (string) ($row['field'] ?? '') : '', (array) ($state['values'] ?? [])), 'filled'));
-        $title = array_filter((array) ($state['title'] ?? []), 'filled');
+        $title = array_filter((array) ($state[match ($state['type']) {
+            MailPart::TYPE => 'subject',
+            RejectPart::TYPE => 'message',
+            default => 'title',
+        }] ?? []), 'filled');
         $detail = match ($state['type']) {
             CreatePart::TYPE => trim((string) (BlockTables::table($state['table'] ?? null)->label ?? '').($fields === '' ? '' : ' ('.$fields.')')),
-            UpdatePart::TYPE => $fields,
+            UpdatePart::TYPE, SetPart::TYPE => $fields,
             IfPart::TYPE => trim((string) ($state['condition'] ?? '')),
-            NotifyPart::TYPE, NotifyPart::TASK_TYPE => (string) ($title[app()->getLocale()] ?? reset($title) ?: ''),
+            NotifyPart::TYPE, NotifyPart::TASK_TYPE, MailPart::TYPE, RejectPart::TYPE => (string) ($title[app()->getLocale()] ?? reset($title) ?: ''),
             default => '',
         };
 

@@ -415,6 +415,13 @@ repetition. Subprocesses run after the save in the same request, schedules for p
 apps. Migration 161 adds `process_steps.attempt` and replaces the unique index of the table; with very large logs it
 takes correspondingly long. Undoing a process including its subprocesses is the work *Undo*. No `.env` variable.
 
+**Emails from runs, rules and processes:** The command "Email to …" and sending documents from runs use the mail
+server of the installation (row "Mail server" in the table above). The permission `mail.send` (*Emails: send*) comes
+with migration 163; after the update, grant it in the roles of the apps that should send emails. Sending happens in
+the same request or step of the work after the commit, without a queue worker. If sending fails, the error is in the
+log (`report()`), the saved data stays, and SAFT reports it in the bell; nothing is retried automatically. No `.env`
+variable.
+
 **Rule log:** The table `rule_runs` holds rejections and errors of rules, with "Detailed log" also every run and every
 condition that was not met; it then grows with every save of the table. The system task *Prune rule log* deletes
 entries older than 30 days daily at 03:35 (parameter `days`). Without cron the table stays and keeps growing. No `.env`

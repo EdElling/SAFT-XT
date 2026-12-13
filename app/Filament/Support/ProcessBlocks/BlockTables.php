@@ -71,6 +71,35 @@ final class BlockTables
         return $to === null ? [] : self::fieldOptions($from, static fn (CustomField $f): bool => $f->valueType() === FieldType::Relation && ($f->optionsArray()['table'] ?? null) === $to->name);
     }
 
+    /**
+     * Felder mit E-Mail-Adresse als Platzhalter => Bezeichnung (Abnahme P4.1): Textfelder mit der Prüfung „E-Mail“ oder
+     * „mail“ im Namen, direkt und über eine Verknüpfung eine Stufe weit, z. B. {{kontaktperson.email}}.
+     *
+     * @return array<string, string>
+     */
+    public static function mailFields(?CustomTable $table): array
+    {
+        if ($table === null) {
+            return [];
+        }
+
+        $isMail = static fn (CustomField $f): bool => $f->is_active && $f->valueType() === FieldType::String
+            && ((bool) (((array) $f->validation_rules)['email'] ?? false) || str_contains(mb_strtolower($f->name), 'mail'));
+        $options = [];
+
+        foreach ($table->fields->sortBy('sort_order') as $field) {
+            if ($isMail($field)) {
+                $options['{{'.$field->name.'}}'] = (string) $field->label;
+            } elseif ($field->is_active && $field->valueType() === FieldType::Relation && ($target = self::table($field->optionsArray()['table'] ?? null)) !== null) {
+                foreach ($target->fields->sortBy('sort_order')->filter($isMail) as $mail) {
+                    $options['{{'.$field->name.'.'.$mail->name.'}}'] = $field->label.' › '.$mail->label;
+                }
+            }
+        }
+
+        return $options;
+    }
+
     /** @return array<string, string> Felder, die ein Schritt setzen kann */
     public static function writable(?CustomTable $table): array
     {

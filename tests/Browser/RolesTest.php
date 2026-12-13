@@ -10,11 +10,13 @@ use App\Models\App;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\Menu;
+use App\Models\ProcessDefinition;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\DynamicSchemaService;
 use Facebook\WebDriver\WebDriverBy;
 use Laravel\Dusk\Browser;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\DuskTestCase;
 
@@ -302,6 +304,41 @@ class RolesTest extends DuskTestCase
                 ->assertVisible('[data-validation-error]');
             $this->assertSame('vertrieb', $role->fresh()->name);
         });
+    }
+
+    /** ROL-46: Funktionsrechte in zwei Gruppen, allgemeine und die der App, je mit eigenem Suchfeld (P4.1). */
+    public function test_permissions_are_split_into_general_and_app_rights(): void
+    {
+        $appId = (int) CustomTable::query()->where('name', 'kunden')->value('app_id');
+        $definition = ProcessDefinition::query()->create(['app_id' => $appId, 'key' => 'mahnlauf', 'kind' => 'run', 'name' => ['de' => 'Mahnlauf']]);
+        Permission::findOrCreate($definition->runPermission(), 'web');
+        $role = Role::create(['name' => 'buchhaltung', 'guard_name' => 'web', 'app_id' => $appId]);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $this->browse(function (Browser $browser) use ($role): void {
+            $general = '[data-role-permissions="general"]';
+            $app = '[data-role-permissions="app"]';
+            $this->login($browser, self::ADMIN)->visit("/admin/roles/{$role->id}/edit")
+                ->waitFor($app, 15)
+                ->assertSeeIn($general, 'Allgemeine Rechte')
+                ->assertSeeIn($general, 'E-Mails: versenden')
+                ->assertDontSeeIn($general, 'Lauf starten: Mahnlauf')
+                ->assertSeeIn($app, 'Rechte dieser App')
+                ->assertSeeIn($app, 'Lauf starten: Mahnlauf')
+                ->assertDontSeeIn($app, 'E-Mails: versenden');
+
+            // Das Suchfeld einer Gruppe filtert nur diese Gruppe.
+            $browser->type($general.' .fi-fo-checkbox-list-search-input-wrp input', 'E-Mails')->pause(800)
+                ->assertSeeIn($general, 'E-Mails: versenden')
+                ->assertDontSeeIn($general, 'Menüs: anzeigen')
+                ->assertSeeIn($app, 'Lauf starten: Mahnlauf');
+
+            $browser->script("[...document.querySelectorAll('{$app} label')].find(l => l.textContent.includes('Lauf starten: Mahnlauf'))?.querySelector('input')?.click()");
+            $browser->script("[...document.querySelectorAll('{$general} label')].find(l => l.textContent.includes('E-Mails: versenden'))?.querySelector('input')?.click()");
+            $browser->pause(400)->press('Speichern')->waitForText('Gespeichert', 15);
+        });
+
+        $this->assertSame(['mail.send', 'processes.run.mahnlauf'], $role->fresh()->permissions()->orderBy('name')->pluck('name')->all());
     }
 
     private function menuEntry(string $table): string

@@ -56,13 +56,15 @@ final class DocumentMailer
 
     /**
      * @param  array{to: list<string>|string, subject: string, body: string, reply_to?: ?string}  $mail
+     * @param  bool  $declared  Versand eines Laufs, Prozesses oder einer Regel mit deklarierter Wirkung (`document.send`)
      * @return list<string> Empfänger
      *
      * @throws BusinessRuleException ohne Recht oder ohne gültige Adresse
      */
-    public function send(DocumentTemplate $template, DynamicRecord $record, ?User $user, RenderedDocument $document, string $fileName, string $sha256, array $mail, bool $copyToMe = false): array
+    public function send(DocumentTemplate $template, DynamicRecord $record, ?User $user, RenderedDocument $document, string $fileName, string $sha256, array $mail, bool $copyToMe = false, bool $declared = false): array
     {
-        if (! self::canSend($user, $template)) {
+        // Deklarierte Wirkung (B-142 P4.1, Nr. 91): Das Recht hat die freigebende Person; $user ist nur Verursacher.
+        if (! $declared && ! self::canSend($user, $template)) {
             throw new BusinessRuleException(__('documents.mail.not_allowed'), 'documents.mail_not_allowed');
         }
 

@@ -58,7 +58,7 @@ class ProcessValidatorTest extends ProcessTestCase
         $document = $this->dunning();
         $document['steps'][1]['id'] = 'auswahl';
         $document['steps'][2]['do'][] = ['id' => 'warten', 'block' => 'wait'];
-        $document['steps'][2]['do'][] = ['id' => 'mail', 'block' => 'command', 'command' => 'mail'];
+        $document['steps'][2]['do'][] = ['id' => 'hook', 'block' => 'command', 'command' => 'webhook'];
         $document['steps'][] = ['id' => 'nochmal', 'block' => 'select', 'table' => 'rechnungen', 'as' => 'x'];
 
         $this->assertSame([

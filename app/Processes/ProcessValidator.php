@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Processes;
 
 use App\Commands\CommandRegistry;
+use App\Commands\CommandRisk;
 use App\Documents\DocumentGenerator;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Formula\FormulaException;
@@ -85,6 +86,7 @@ final class ProcessValidator
         private readonly DocumentGenerator $documents,
         private readonly RuleValidator $rules,
         private readonly RuleExpressions $ruleExpressions,
+        private readonly CommandRisk $risk,
     ) {}
 
     private bool $personal = false;
@@ -218,6 +220,10 @@ final class ProcessValidator
             $this->result->warning('steps', 'processes.no_marker', __('processes.validation.no_marker'));
         }
 
+        if (! $proposal && is_array($document['steps'] ?? null)) {
+            $this->runHoldPoint($document);
+        }
+
         return $this->result;
     }
 
@@ -294,6 +300,10 @@ final class ProcessValidator
             $this->effect($document['effect'] ?? []);
 
             // Schreibt der Prozess in die Tabelle, die ihn auslöst, kann er sich selbst erneut starten (Nr. 87): Hinweis.
+            if (is_array($document['steps'] ?? null) && array_is_list($document['steps'])) {
+                $this->holdPoints($document['steps'], 'steps', false, false, ! $starts && $record === null);
+            }
+
             if ($record !== null && $starts && $this->result->ok()) {
                 $events = (array) ($trigger['events'] ?? []);
                 $derived = $this->result->derivedEffect();
@@ -634,7 +644,7 @@ final class ProcessValidator
 
         foreach ($limits as $key => $value) {
             // expire_hours (B-223): Wartezeit, nach der eine wartende bzw. angehaltene Instanz verfällt, höchstens 30 Tage.
-            [$minimum, $maximum] = ['max_records' => [1, PHP_INT_MAX], 'max_notifications' => [0, PHP_INT_MAX], 'expire_hours' => [1, 720]][$key] ?? [null, null];
+            [$minimum, $maximum] = ['max_records' => [1, PHP_INT_MAX], 'max_notifications' => [0, PHP_INT_MAX], 'max_mails' => [0, PHP_INT_MAX], 'expire_hours' => [1, 720]][$key] ?? [null, null];
 
             if ($minimum === null || ! is_int($value) || $value < $minimum || $value > $maximum) {
                 $this->error("limits.{$key}", 'limits', []);
@@ -1125,6 +1135,12 @@ final class ProcessValidator
             return;
         }
 
+        if ($key === ProcessFormat::MAIL) {
+            $this->mail($block, $at, $scope, $hit);
+
+            return;
+        }
+
         if ($key === ProcessFormat::TASK) {
             $this->task($block, $at, $scope, $hit);
 
@@ -1339,6 +1355,22 @@ final class ProcessValidator
         if ($store === true) {
             $this->result->derive('record.update', $table->name);
         }
+
+        // Versand (B-142 P4.1, Nr. 91): an die Adresse der Vorlage; nicht in persönlichen Definitionen (Obergrenze nach
+        // aussen 0, Nr. 51) und nicht in Vorschlägen des Assistenten (P6a.2).
+        $send = $block['send'] ?? false;
+
+        if (! is_bool($send)) {
+            $this->error($at.'.send', 'document_send', []);
+        } elseif ($send && $this->proposal) {
+            $this->error($at.'.send', 'proposal_mail', []);
+        } elseif ($send && $this->personal) {
+            $this->error($at.'.send', 'personal_send', []);
+        } elseif ($send && blank($template->email_to)) {
+            $this->error($at.'.send', 'document_no_mail', ['template' => $template->name]);
+        } elseif ($send) {
+            $this->result->derive(ProcessFormat::DOCUMENT_SEND, $table->name);
+        }
     }
 
     /** `id = param(x)` gibt es nur in Auswahlen, die SAFT selbst prüft (B-229), nicht in record.update_where. */
@@ -1419,6 +1451,155 @@ final class ProcessValidator
     {
         $this->result->derive('notify', null);
         $this->addressed($block, $at, $scope, $hit, 'notify_to', 'personal_notify');
+    }
+
+    /**
+     * Befehl `mail` (B-142 P4.1, Nr. 91): Empfänger wie `notify` und Adressen (`to.address`, Text mit Platzhaltern),
+     * Betreff (Pflicht), Text und Antwortadresse mit Platzhaltern. In persönlichen Definitionen nur an die Eigentümerin
+     * (Obergrenze nach aussen 0, Nr. 51), in Vorschlägen des Assistenten gar nicht (P6a.2).
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function mail(array $block, string $at, ProcessScope $scope, ?CustomTable $hit): void
+    {
+        foreach (array_diff(array_keys($block), ProcessFormat::MAIL_KEYS) as $unknown) {
+            $this->error("{$at}.{$unknown}", 'unknown_key', ['key' => $unknown]);
+        }
+
+        if ($this->proposal) {
+            $this->error($at.'.command', 'proposal_mail', []);
+
+            return;
+        }
+
+        $this->result->derive(ProcessFormat::MAIL, null);
+        $to = $block['to'] ?? null;
+
+        if (! is_array($to) || $to === [] || array_diff(array_keys($to), ProcessFormat::MAIL_TO) !== []) {
+            $this->error($at.'.to', 'mail_to', []);
+        } elseif ($this->personal && $to !== ['starter' => true]) {
+            $this->error($at.'.to', 'personal_mail', []);
+        } else {
+            if (isset($to['role']) && ! Role::query()->where('name', $to['role'])->where(fn ($q) => $q->where('app_id', $this->appId)->orWhereNull('app_id'))->exists()) {
+                $this->error($at.'.to.role', 'unknown_role', ['role' => (string) $to['role']]);
+            }
+
+            if (isset($to['user'])) {
+                try {
+                    $this->expressions->simple((string) $to['user'], $hit, $scope);
+                } catch (FormulaException $e) {
+                    $this->error($at.'.to.user', 'invalid_value', ['message' => $e->getMessage()]);
+                }
+            }
+
+            if (array_key_exists('address', $to)) {
+                $this->texts(['address' => $to['address']], 'address', true, $at.'.to', $scope, $hit, false);
+            }
+        }
+
+        $this->texts($block, 'subject', true, $at, $scope, $hit);
+        $this->texts($block, 'text', false, $at, $scope, $hit);
+
+        if (array_key_exists('reply_to', $block)) {
+            $this->texts($block, 'reply_to', true, $at, $scope, $hit, false);
+        }
+    }
+
+    /**
+     * Text mit Platzhaltern, auf Wunsch je Sprache.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function texts(array $block, string $key, bool $required, string $at, ProcessScope $scope, ?CustomTable $hit, bool $translatable = true): void
+    {
+        $text = $block[$key] ?? null;
+
+        if ($text === null && ! $required) {
+            return;
+        }
+
+        $texts = is_string($text) && trim($text) !== '' ? [$text] : ($translatable && is_array($text) && $text !== [] && ! array_is_list($text) ? $text : null);
+
+        if ($texts === null) {
+            $this->error("{$at}.{$key}", 'text', []);
+
+            return;
+        }
+
+        foreach ($texts as $locale => $one) {
+            try {
+                $this->expressions->interpolate((string) $one, $hit, $scope);
+            } catch (FormulaException $e) {
+                $this->error("{$at}.{$key}".(is_string($locale) ? ".{$locale}" : ''), 'invalid_value', ['message' => $e->getMessage()]);
+            }
+        }
+    }
+
+    /**
+     * Haltepunkte (PROCESSES.md §6.5, B-142 P4.1, Nr. 91): ein heikler Befehl (CommandRisk) in einem Prozess, dem auf
+     * seinem Weg keine Freigabe durch einen Menschen (`human` der Art `approve`) vorausgeht, bekommt eine Warnung.
+     * Ausgenommen ist, was ein von Hand gestarteter Prozess vor seinem ersten Wartepunkt tut: Das hat die Person mit dem
+     * Start selbst ausgelöst. Eine Freigabe in einem Zweig gilt nur in diesem Zweig. SAFT fügt nichts selbst ein.
+     *
+     * @param  list<mixed>  $blocks
+     * @return array{0: bool, 1: bool} freigegeben, gewartet
+     */
+    private function holdPoints(array $blocks, string $path, bool $approved, bool $waited, bool $manual): array
+    {
+        foreach ($blocks as $i => $block) {
+            if (! is_array($block)) {
+                continue;
+            }
+
+            $at = "{$path}[{$i}]";
+            $type = $block['block'] ?? null;
+
+            if ($type === ProcessFormat::COMMAND && is_string($block['command'] ?? null) && $this->risk->sensitive($block['command'], $block)
+                && ! $approved && ! ($manual && ! $waited)) {
+                $this->result->warning($at, 'processes.hold_point', __('processes.validation.hold_point', ['command' => $block['command']]));
+            }
+
+            foreach (ProcessFormat::NESTED as $key) {
+                if (is_array($block[$key] ?? null) && array_is_list($block[$key])) {
+                    $this->holdPoints($block[$key], "{$at}.{$key}", $approved, $waited || $type === ProcessFormat::HUMAN, $manual);
+                }
+            }
+
+            if ($type === ProcessFormat::HUMAN) {
+                $waited = true;
+                $approved = $approved || ($block['kind'] ?? null) === 'approve';
+            } elseif ($type === ProcessFormat::WAIT || ($type === ProcessFormat::CALL && ($block['wait'] ?? false) === true)) {
+                $waited = true;
+            }
+        }
+
+        return [$approved, $waited];
+    }
+
+    /**
+     * Haltepunkt eines Laufs (Nr. 91): Die Vorschau ist der Haltepunkt. Ohne Block `preview` oder mit Zeitplan ohne
+     * Bestätigung (`schedule.preview: skip`) gehen heikle Befehle ohne Blick der Person hinaus: Warnung.
+     *
+     * @param  array<string, mixed>  $document
+     */
+    private function runHoldPoint(array $document): void
+    {
+        $steps = (array) ($document['steps'] ?? []);
+        $unattended = ! $this->previewSeen || (((array) ($document['schedule'] ?? []))['preview'] ?? null) === ProcessFormat::PREVIEW_SKIP;
+
+        if (! $unattended) {
+            return;
+        }
+
+        foreach ([ProcessFormat::MAIL, ProcessFormat::DOCUMENT] as $command) {
+            foreach (ProcessFormat::blocksOf($steps, $command) as $block) {
+                if ($this->risk->sensitive($command, $block)) {
+                    $this->result->warning('steps', 'processes.hold_point_run', __('processes.validation.hold_point_run'));
+
+                    return;
+                }
+            }
+        }
     }
 
     /**
@@ -1596,7 +1777,7 @@ final class ProcessValidator
         foreach ($declared as $i => $entry) {
             $command = is_array($entry) ? ($entry['command'] ?? null) : null;
 
-            if (! is_string($command) || ! in_array($command, [...ProcessFormat::COMMANDS, ProcessFormat::READ, ...($this->process ? [ProcessFormat::START] : [])], true)) {
+            if (! is_string($command) || ! in_array($command, [...ProcessFormat::COMMANDS, ProcessFormat::READ, ProcessFormat::DOCUMENT_SEND, ...($this->process ? [ProcessFormat::START] : [])], true)) {
                 $this->error("effect[{$i}].command", 'command_not_allowed', ['command' => is_string($command) ? $command : '?']);
             }
         }

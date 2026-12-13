@@ -58,7 +58,7 @@ A plugin is an ordinary **Composer package** with a plugin class and a service p
 | Kinds of scheduled tasks | classes implementing `App\Tasks\TaskType` |
 
 **What is guaranteed:** the programming interface for plugins (plugin API) has its **own version number**,
-independent of SAFT – currently **1.19**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
+independent of SAFT – currently **1.20**. Guaranteed are the classes `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, all classes under `App\Plugins\Api` (except
 `ApiManifest`), the test base `App\Plugins\Testing\PluginTestCase`, for kinds of scheduled tasks
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` and `App\Tasks\TaskSkipped`, for kinds of jobs `App\Work\WorkType`,
@@ -627,6 +627,16 @@ gets the same answer as for an unknown one (`commands.unknown_instance`):
 | `process.status` | `instance` | `table`, `status`, `hits`, `processed`, `failed`, `skipped`, `errors` (per error `code`, `field`, `count`; never values or messages) |
 | `process.pause` | `instance` | `status` – pauses a running instance before the next hit (permission as for cancelling); if it is not running, `processes.not_running` |
 
+Emails (since API 1.20): `mail` sends an email to people and addresses; the signed-in person needs the app permission
+*Emails: send* (`mail.send`). `document.generate` with `send: true` sends the document to the address of the template
+(permission *Documents: send*). Sending happens after the commit, not in a trial; the output only names the number of
+recipients (`recipients`, `sent`), never addresses. No valid address: `commands.mail_no_address`.
+
+```php
+Saft::command('mail', ['to' => ['role' => 'Buchhaltung', 'addresses' => ['revision@example.ch']],
+    'subject' => ['de' => 'Mahnlauf fertig', 'en' => 'Dunning run done'], 'text' => 'See SAFT.']);
+```
+
 Errors: unknown command `InvalidArgumentException`, missing permission `AuthorizationException`, otherwise
 `BusinessRuleException` with a code (`commands.invalid_input`, `commands.invalid_selection`, `commands.unknown_table`,
 `commands.unknown_field`, `commands.selection_not_translatable`, `commands.record_not_found`, `commands.no_trash`,
@@ -1185,7 +1195,7 @@ other entry.
 
 ## 18. API versions and change log
 
-The plugin API has its own version number **major.minor** (currently **1.19**). It is set in `config/saft.php`
+The plugin API has its own version number **major.minor** (currently **1.20**). It is set in `config/saft.php`
 (`api_versions`) and shown under **Documentation › About SAFT XT** and on the **Plugins** page.
 
 | Change | Version | Effect on plugins |
@@ -1214,6 +1224,7 @@ the guaranteed classes; `php artisan saft:plugins --check` checks this.
 | API | SAFT | Changes |
 |---|---|---|
 | **1.15** | 0.15.0 | **Commands** (B-142 P1a.1, no. 47): `Saft::command()` runs a command of the command catalogue as the signed-in person; reading commands `record.search`, `record.get`, `record.count`, `record.statistics` with a selection as a formula condition (chapter 9) |
+| **1.20** | 0.18.0 | **Emails** (B-142 P4.1, no. 91): `mail` (to people and addresses, permission *Emails: send*) and `document.generate` with `send` (to the address of the template) via `Saft::command()` (chapter 9) |
 | **1.19** | 0.16.0 | **Commands for runs** (B-051 P6a.1a, no. 47, 65): `process.status` (state, counts, errors as code) and `process.pause` (pause a running instance) via `Saft::command()` (chapter 9) |
 | **1.18** | 0.16.0 | **Commands on sets and documents** (B-142 P1b.2, no. 47, 52, 63): `record.update_where` and `document.generate` via `Saft::command()`; conditions may compare a link with a fixed key (`kunde = 7`) (chapter 9) |
 | **1.17** | 0.15.0 | **Personal data and model view** (B-051 A1b, B-215, no. 53, 62): `DataTable::isPersonal()` – the table is marked as personal data; a plugin that passes numbers to an AI model then reduces small counts and passes on no field values. Output schemas of commands know `x-count` (count of records) and `x-field-value` (value of a field); `record.count`, `record.search` and `record.statistics` also return `table` and `reads` (further tables the condition reads) |
@@ -2030,6 +2041,36 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   `ProcessInstanceMonitor` (`retryAction()`), "Attempt N" in `ProcessStepsTable`, `UndoProcessAction` with the texts
   for processes.
 - **Tests:** `ProcessControlTest`.
+
+**Emails, sending and sensitive commands (B-142 P4.1, no. 91).**
+
+- **Command `mail`:** `App\Commands\Messages\Mail` (effect `External`, trial `Describe`, undo `None`), mailable
+  `App\Mail\ProcessMail` (plain text). Recipients from `to.starter`, `to.role`, `to.users` and `to.addresses`
+  (checked with `TemplateRenderer::addresses()`), language per recipient via `AppLocale::forUser()` or
+  `AppLocale::default()`. Sending in `WriteContext::afterCommit()`, limit `ProcessBudget::MAILS`
+  (`limits.max_mails`). In the process format the recipient is `to.user` (formula) and `to.address` (text with
+  placeholders); `ProcessRunner::mailInput()` translates.
+- **Failure after the commit:** `App\Commands\Messages\MailFailures` reports it: in a run or process through the
+  callback from `CommandContext::withMailFailure()` (code `commands.mail_failed` on the log row, status stays done,
+  one notification per instance via `ProcessNotices::mailsFailed()`), otherwise to the person
+  (`ProcessNotices::mailsFailedForPerson()`).
+- **Sending documents:** `DocumentGenerate` with `send` uses `DocumentMailer::send(..., declared: true)`; the effect is
+  called `document.send` (`ProcessFormat::DOCUMENT_SEND`), checked in `ProcessApproval::missingRights()`.
+- **Sensitive in one place:** `App\Commands\CommandRisk::sensitive($key, $input)`. A plugin command with effect
+  `External` or `Structure` and undo `None` is therefore sensitive. `ProcessService::risky()`, `ProcessSummary`,
+  `RuleSummary` and the hold points of the `ProcessValidator` (`holdPoints()`, `runHoldPoint()`, warnings
+  `processes.hold_point` and `processes.hold_point_run`) ask there.
+- **Forms:** building block `App\Processes\Forms\MailPart` with `App\Filament\Support\ProcessBlocks\MailFields`
+  (in `RunDocumentForm`, `RuleDocumentForm`, `StepFields`); `BlockTables::mailFields()` returns the fields with an
+  email address, also through a link; `NotifyFields::userSelect()` is shared by message and email. `FormPart` is the
+  collapsed part with a short summary in "Steps" and "When … and … then"; `StepFields::label()` also labels the
+  actions of rules.
+- **Role dialog:** `RoleForm::permissionGroup()` shows two `CheckboxList`s on the same relation `permissions`;
+  `RoleForm::appSpecific()` separates them (permission per definition `processes.run.*`, permissions of plugins of
+  one app). On saving, Filament only removes permissions of its own query, so the groups leave each other untouched.
+- **Permission:** `mail.send` (migration 163, `RolesAndPermissionsSeeder`, `PermissionScopes::APP`, `RolesStep`).
+- **Tests:** `MailCommandTest`, `ProcessDocumentsTest`, `RuleAfterTest`, `RunDocumentFormTest`,
+  `RuleWhenThenFormTest`, `ProcessDefinitionResourceTest`.
 
 ## Appendix A – Step-by-step guides
 

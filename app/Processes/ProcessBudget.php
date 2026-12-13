@@ -7,7 +7,7 @@ namespace App\Processes;
 use App\Exceptions\BusinessRuleException;
 
 /**
- * Grenzen einer Instanz (PROCESSES.md §5.3, §6.1): höchstens so viele geschriebene Datensätze und Mitteilungen. Der
+ * Grenzen einer Instanz (PROCESSES.md §5.3, §6.1): höchstens so viele geschriebene Datensätze, Mitteilungen und E-Mails. Der
  * Ausführer zählt je Befehl; ist eine Grenze erreicht, wirft er und die Instanz geht auf „angehalten“. null = ohne
  * Grenze. Probeläufe zählen nicht.
  */
@@ -17,6 +17,9 @@ final class ProcessBudget
 
     public const string NOTIFICATIONS = 'notifications';
 
+    /** E-Mails nach aussen (B-142 P4.1, Nr. 91): gezählt je Adresse. */
+    public const string MAILS = 'mails';
+
     /**
      * @param  array<string, int|null>  $limits  Art => höchstens
      * @param  array<string, int>  $used  Art => bisher
@@ -24,7 +27,7 @@ final class ProcessBudget
     public function __construct(private readonly array $limits = [], private array $used = []) {}
 
     /**
-     * Aus den Grenzen der Definition (`limits`: max_records, max_notifications).
+     * Aus den Grenzen der Definition (`limits`: max_records, max_notifications, max_mails).
      *
      * @param  array<string, mixed>  $limits
      * @param  array<string, int>  $used
@@ -34,6 +37,7 @@ final class ProcessBudget
         return new self([
             self::RECORDS => isset($limits['max_records']) ? (int) $limits['max_records'] : null,
             self::NOTIFICATIONS => isset($limits['max_notifications']) ? (int) $limits['max_notifications'] : null,
+            self::MAILS => isset($limits['max_mails']) ? (int) $limits['max_mails'] : null,
         ], $used);
     }
 

@@ -36,6 +36,9 @@
         @if ($preview['notifications'] > 0)
             <li data-process-undo-notifications>{{ trans_choice('processes.undo.notifications_remain', $preview['notifications'], ['count' => $preview['notifications']]) }}</li>
         @endif
+        @if (($preview['mails'] ?? 0) > 0)
+            <li data-process-undo-mails>{{ trans_choice('processes.undo.mails_remain', $preview['mails'], ['count' => $preview['mails']]) }}</li>
+        @endif
         @if (($preview['documents'] ?? 0) > 0)
             <li data-process-undo-documents>{{ trans_choice('processes.undo.documents_remain', $preview['documents'], ['count' => $preview['documents']]) }}</li>
         @endif

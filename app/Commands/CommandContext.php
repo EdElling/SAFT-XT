@@ -53,12 +53,24 @@ final readonly class CommandContext
         public bool $rolledBack = false,
         /** @var array{id: int, key: string, version: int}|null Regel, deren Befehl läuft (ORIGIN_RULE) */
         public ?array $source = null,
+        /** @var Closure(int): void|null Versand nach dem Commit gescheitert (Anzahl Adressen); setzt der ProcessRunner je Schritt */
+        public ?Closure $mailFailed = null,
     ) {}
 
     /** @param  Closure(string, string): void  $collect  Dateiname und Inhalt eines erzeugten Dokuments */
     public function withCollector(?Closure $collect): self
     {
-        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $collect, $this->rolledBack, $this->source);
+        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $collect, $this->rolledBack, $this->source, $this->mailFailed);
+    }
+
+    /**
+     * Wohin ein Versand meldet, der nach dem Commit scheitert (B-142 P4.1, Nr. 91): die Protokollzeile des Schritts.
+     *
+     * @param  Closure(int): void  $mailFailed  Anzahl Adressen
+     */
+    public function withMailFailure(?Closure $mailFailed): self
+    {
+        return new self($this->user, $this->appId, $this->origin, $this->moment, $this->effect, $this->run, $this->trial, $this->budget, $this->collect, $this->rolledBack, $this->source, $mailFailed);
     }
 
     /** Im Namen der angemeldeten Person in ihrer aktuellen App. */

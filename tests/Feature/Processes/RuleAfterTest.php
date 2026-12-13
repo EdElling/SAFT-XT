@@ -6,11 +6,13 @@ namespace Tests\Feature\Processes;
 
 use App\DynamicData\Write\WriteOptions;
 use App\Exceptions\BusinessRuleException;
+use App\Mail\ProcessMail;
 use App\Models\DynamicRecord;
 use App\Models\RuleRun;
 use App\Processes\ProcessValidator;
 use App\Work\Types\UndoWork;
 use App\Work\WorkService;
+use Illuminate\Support\Facades\Mail;
 use RuntimeException;
 use Spatie\Activitylog\Models\Activity;
 
@@ -224,6 +226,31 @@ final class RuleAfterTest extends RuleTestCase
         $this->assertSame('rules.chain_depth', $e->errorCode);
         $this->assertSame('Gitarre', $this->record('kurse', $this->course)->titel);
         $this->assertSame(['rules.chain_depth', 1], [RuleRun::query()->sole()->message, RuleRun::query()->sole()->depth]);
+    }
+
+    public function test_a_mail_goes_out_after_the_commit_and_a_failure_reaches_the_saving_person(): void
+    {
+        $document = $this->rule('mailen', ['events' => ['created']], [
+            ['id' => 'mail', 'block' => 'command', 'command' => 'mail', 'to' => ['starter' => true, 'address' => 'kurs-{{kurs.titel}}@example.ch'],
+                'subject' => ['de' => 'Neue Anmeldung {{name}}', 'en' => 'New enrolment {{name}}'], 'text' => 'Kurs {{kurs.titel}}'],
+        ], phase: 'after');
+        $this->defineRule($document);
+
+        Mail::fake();
+        $this->enrol();
+
+        Mail::assertSent(ProcessMail::class, 2);
+        Mail::assertSent(ProcessMail::class, static fn (ProcessMail $mail): bool => $mail->hasTo('kurs-Gitarre@example.ch') && $mail->mailSubject === 'Neue Anmeldung Anna' && $mail->text === 'Kurs Gitarre');
+
+        Mail::shouldReceive('to')->andThrow(new RuntimeException('SMTP nicht erreichbar'));
+        $this->enrol(['name' => 'Ben']);
+
+        $this->assertNotNull($this->enrol(['name' => 'Cleo'])->id, 'Der Datensatz steht trotzdem.');
+        $this->assertSame([trans_choice('processes.notifications.mails_failed_person', 2, ['count' => 2]), trans_choice('processes.notifications.mails_failed_person', 2, ['count' => 2])],
+            $this->admin->notifications()->get()->map(static fn ($n): string => (string) $n->data['title'])->all());
+
+        $errors = array_column(app(ProcessValidator::class)->validate($document, (int) $this->rulesTable()->app_id, personal: true)->errors, 'code');
+        $this->assertContains('rules.personal_steps', $errors, 'Persönlich nur eine Mitteilung in der Glocke.');
     }
 
     public function test_validator_checks_commands_after_saving_and_derives_their_effect(): void

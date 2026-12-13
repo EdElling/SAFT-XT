@@ -18,6 +18,7 @@ return [
         'generate' => ['label' => 'Dokument erzeugen', 'describe' => 'Dokument aus der Vorlage „:template“ erzeugen'],
     ],
     'notify' => ['label' => 'Mitteilung senden', 'describe' => 'Mitteilung „:title“ senden'],
+    'mail' => ['label' => 'E-Mail senden', 'describe' => 'E-Mail „:subject“ senden'],
     'task_create' => ['label' => 'Aufgabe anlegen', 'describe' => 'Aufgabe „:title“ anlegen'],
     'process' => [
         'status' => ['label' => 'Zustand eines Laufs', 'describe' => 'Zustand und Zählungen eines Laufs lesen'],
@@ -47,6 +48,8 @@ return [
         'selection_not_translatable' => 'Kennzahlen gibt es nur für eine Auswahl, die sich ganz in der Datenbank filtern lässt. Nicht übersetzbar: :terms',
         'set_too_many' => 'Mehr als :max Datensätze in „:table“ auf einmal; grössere Mengen gehören in einen Lauf mit Auswahl und „Je Treffer“.',
         'unknown_template' => 'Die Dokumentvorlage „:template“ gibt es in dieser App nicht oder sie ist inaktiv.',
+        'mail_no_address' => 'Die E-Mail hat keine gültige Adresse.',
+        'mail_invalid_address' => 'Ungültige E-Mail-Adresse: :value',
     ],
     'schema' => [
         'type' => 'erwartet :type',

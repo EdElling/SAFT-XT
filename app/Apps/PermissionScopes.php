@@ -24,6 +24,7 @@ final class PermissionScopes
         'reports.',
         'report_links.',
         'documents.',
+        'mail.',
         'tasks.',
         'work.view_any',
         'work.cancel_any',

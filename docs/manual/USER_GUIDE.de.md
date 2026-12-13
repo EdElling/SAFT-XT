@@ -998,7 +998,8 @@ dem Befehl. **„Interne Vermerke ausblenden“** (Vorgabe an) blendet die Absch
 Seite zurück, was er geschrieben hat: Angelegte Datensätze gehen in den Papierkorb, geänderte bekommen ihre alten Werte
 aus dem Änderungsprotokoll, gelöschte kommen zurück. Die Bestätigung zeigt je Tabelle, wie viele Datensätze betroffen
 sind. Datensätze, die seither jemand geändert hat oder die die Prüfungen nicht bestehen, bleiben und werden gemeldet;
-versandte Mitteilungen und vergebene Nummern bleiben. Erzeugte Dokumente bleiben in der Sammeldatei; ein im Datensatz
+versandte Mitteilungen, E-Mails und vergebene Nummern bleiben; die Bestätigung nennt die Zahl der versandten
+E-Mails. Erzeugte Dokumente bleiben in der Sammeldatei; ein im Datensatz
 abgelegtes wird dort entfernt. Die Rücknahme läuft im Hintergrund; danach steht der Lauf auf
 *Zurückgenommen*, mit Zeitpunkt und Person. Blieben Datensätze stehen, lässt sie sich wiederholen. Zurücknehmen darf,
 wer den Lauf gestartet hat oder die Läufe der App verwaltet, einen persönlichen Lauf nur die Person, der er gehört.

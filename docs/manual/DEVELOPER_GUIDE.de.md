@@ -59,7 +59,7 @@ mitbringen:
 | Arten geplanter Aufgaben | Klassen, die `App\Tasks\TaskType` umsetzen |
 
 **Was zugesichert ist:** Die Programmierschnittstelle für Plugins (Plugin-API) hat eine **eigene Versionsnummer**,
-unabhängig von SAFT – derzeit **1.19**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
+unabhängig von SAFT – derzeit **1.20**. Zugesichert sind die Klassen `App\Plugins\SaftPlugin`,
 `App\Plugins\PluginServiceProvider`, `App\Plugins\MenuSuggestion`, alle Klassen unter `App\Plugins\Api` (ausser
 `ApiManifest`), die Test-Basis `App\Plugins\Testing\PluginTestCase`, für Arten geplanter Aufgaben
 `App\Tasks\TaskType`, `App\Tasks\TaskResult` und `App\Tasks\TaskSkipped`, für Arten von Arbeiten `App\Work\WorkType`,
@@ -640,6 +640,16 @@ darf, bekommt dieselbe Antwort wie bei einer unbekannten (`commands.unknown_inst
 | `process.status` | `instance` | `table`, `status`, `hits`, `processed`, `failed`, `skipped`, `errors` (je Fehler `code`, `field`, `count`; nie Werte oder Meldungen) |
 | `process.pause` | `instance` | `status` – hält eine laufende Instanz vor dem nächsten Treffer an (Recht wie Abbrechen); ist sie nicht am Laufen, `processes.not_running` |
 
+E-Mails (seit API 1.20): `mail` schickt eine E-Mail an Personen und Adressen; die angemeldete Person braucht das
+App-Recht *E-Mails: versenden* (`mail.send`). `document.generate` mit `send: true` schickt das Dokument an die Adresse
+der Vorlage (Recht *Dokumente: versenden*). Versandt wird nach dem Commit, im Probelauf nicht; die Ausgabe nennt nur
+die Zahl der Empfänger (`recipients`, `sent`), nie Adressen. Keine gültige Adresse: `commands.mail_no_address`.
+
+```php
+Saft::command('mail', ['to' => ['role' => 'Buchhaltung', 'addresses' => ['revision@example.ch']],
+    'subject' => ['de' => 'Mahnlauf fertig', 'en' => 'Dunning run done'], 'text' => 'Siehe SAFT.']);
+```
+
 Fehler: unbekannter Befehl `InvalidArgumentException`, fehlendes Recht `AuthorizationException`, sonst
 `BusinessRuleException` mit Code (`commands.invalid_input`, `commands.invalid_selection`, `commands.unknown_table`,
 `commands.unknown_field`, `commands.selection_not_translatable`, `commands.record_not_found`, `commands.no_trash`,
@@ -1206,7 +1216,7 @@ wie bei jeder anderen Erfassung.
 
 ## 18. API-Versionen und Änderungsprotokoll
 
-Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.19**). Sie steht in `config/saft.php`
+Die Plugin-API hat eine eigene Versionsnummer **Major.Minor** (derzeit **1.20**). Sie steht in `config/saft.php`
 (`api_versions`) und erscheint unter **Dokumentation › Über SAFT XT** sowie auf der Seite **Plugins**.
 
 | Änderung | Version | Wirkung für Plugins |
@@ -1236,6 +1246,7 @@ nicht bei jedem SAFT-Release. Verwenden Sie nur die zugesicherten Klassen; `php 
 | API | SAFT | Änderungen |
 |---|---|---|
 | **1.15** | 0.15.0 | **Befehle** (B-142 P1a.1, Nr. 47): `Saft::command()` führt einen Befehl des Befehlskatalogs als die angemeldete Person aus; lesende Befehle `record.search`, `record.get`, `record.count`, `record.statistics` mit einer Auswahl als Formelbedingung (Kapitel 9) |
+| **1.20** | 0.18.0 | **E-Mails** (B-142 P4.1, Nr. 91): `mail` (an Personen und Adressen, Recht *E-Mails: versenden*) und `document.generate` mit `send` (an die Adresse der Vorlage) über `Saft::command()` (Kapitel 9) |
 | **1.19** | 0.16.0 | **Befehle für Läufe** (B-051 P6a.1a, Nr. 47, 65): `process.status` (Zustand, Zählungen, Fehler als Code) und `process.pause` (laufende Instanz anhalten) über `Saft::command()` (Kapitel 9) |
 | **1.18** | 0.16.0 | **Befehle über Mengen und Belege** (B-142 P1b.2, Nr. 47, 52, 63): `record.update_where` und `document.generate` über `Saft::command()`; in Bedingungen darf eine Verknüpfung mit einem festen Schlüssel verglichen werden (`kunde = 7`) (Kapitel 9) |
 | **1.17** | 0.15.0 | **Personenbezogen und Modell-Sicht** (B-051 A1b, B-215, Nr. 53, 62): `DataTable::isPersonal()` – die Tabelle ist als personenbezogen gekennzeichnet; ein Plugin, das Zahlen an ein KI-Modell gibt, mindert dann kleine Anzahlen und gibt keine Feldwerte weiter. Ausgabeschemata der Befehle kennen `x-count` (Anzahl von Datensätzen) und `x-field-value` (Wert eines Felds); `record.count`, `record.search` und `record.statistics` liefern zusätzlich `table` und `reads` (weitere Tabellen, aus denen die Bedingung liest) |
@@ -2065,6 +2076,36 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
   `ProcessInstanceMonitor` (`retryAction()`), „Versuch N“ in `ProcessStepsTable`, `UndoProcessAction` mit den Texten
   für Prozesse.
 - **Tests:** `ProcessControlTest`.
+
+**E-Mails, Versand und heikle Befehle (B-142 P4.1, Nr. 91).**
+
+- **Befehl `mail`:** `App\Commands\Messages\Mail` (Wirkung `External`, Probelauf `Describe`, Rücknahme `None`),
+  Mailable `App\Mail\ProcessMail` (reiner Text). Empfänger aus `to.starter`, `to.role`, `to.users` und
+  `to.addresses` (geprüft mit `TemplateRenderer::addresses()`), Sprache je Empfängerin über `AppLocale::forUser()`
+  bzw. `AppLocale::default()`. Versand in `WriteContext::afterCommit()`, Grenze `ProcessBudget::MAILS`
+  (`limits.max_mails`). Im Prozessformat heisst der Empfänger `to.user` (Formel) und `to.address` (Text mit
+  Platzhaltern); `ProcessRunner::mailInput()` übersetzt.
+- **Fehlschlag nach dem Commit:** `App\Commands\Messages\MailFailures` meldet ihn: im Lauf bzw. Prozess über den
+  Rückruf aus `CommandContext::withMailFailure()` (Code `commands.mail_failed` an der Protokollzeile, Zustand bleibt
+  erledigt, eine Mitteilung je Instanz über `ProcessNotices::mailsFailed()`), sonst an die Person
+  (`ProcessNotices::mailsFailedForPerson()`).
+- **Dokumente versenden:** `DocumentGenerate` mit `send` nutzt `DocumentMailer::send(..., declared: true)`; die
+  Wirkung heisst `document.send` (`ProcessFormat::DOCUMENT_SEND`), geprüft in `ProcessApproval::missingRights()`.
+- **Heikel an einer Stelle:** `App\Commands\CommandRisk::sensitive($key, $input)`. Ein Plugin-Befehl mit Wirkung
+  `External` oder `Structure` und Rücknahme `None` ist damit heikel. `ProcessService::risky()`, `ProcessSummary`,
+  `RuleSummary` und die Haltepunkte des `ProcessValidator` (`holdPoints()`, `runHoldPoint()`, Warnungen
+  `processes.hold_point` und `processes.hold_point_run`) fragen dort.
+- **Formulare:** Baustein `App\Processes\Forms\MailPart` mit `App\Filament\Support\ProcessBlocks\MailFields`
+  (in `RunDocumentForm`, `RuleDocumentForm`, `StepFields`); `BlockTables::mailFields()` liefert die Felder mit
+  E-Mail-Adresse, auch über eine Verknüpfung; `NotifyFields::userSelect()` teilen sich Nachricht und E-Mail.
+  `FormPart` ist der eingeklappte Teil mit Kurzangabe in „Ablauf“ und „Wenn … und … dann“; `StepFields::label()`
+  beschriftet auch die Aktionen der Regeln.
+- **Rollen-Dialog:** `RoleForm::permissionGroup()` zeigt zwei `CheckboxList` auf derselben Relation `permissions`;
+  `RoleForm::appSpecific()` trennt (Recht je Definition `processes.run.*`, Rechte von Plugins einer App). Filament
+  entfernt beim Speichern nur Rechte der eigenen Abfrage, darum bleiben sich die Gruppen gegenseitig unberührt.
+- **Recht:** `mail.send` (Migration 163, `RolesAndPermissionsSeeder`, `PermissionScopes::APP`, `RolesStep`).
+- **Tests:** `MailCommandTest`, `ProcessDocumentsTest`, `RuleAfterTest`, `RunDocumentFormTest`,
+  `RuleWhenThenFormTest`, `ProcessDefinitionResourceTest`.
 
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 

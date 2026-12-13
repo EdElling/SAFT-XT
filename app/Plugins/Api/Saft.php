@@ -128,7 +128,9 @@ final class Saft
      * `notify` (Mitteilung in der Glocke, nach dem Commit). Seit API 1.18: `record.update_where` (feste Werte in allen
      * Datensätzen, die eine Bedingung erfüllen, höchstens `PROCESS_SET_MAX`) und `document.generate` (Dokument aus einer
      * Vorlage der aktuellen App, auf Wunsch im Dateifeld abgelegt). Seit API 1.19: `process.status` (Zustand, Zählungen und
-     * Fehlercodes einer Instanz, Eingabe `instance` = UUID) und `process.pause` (laufende Instanz anhalten).
+     * Fehlercodes einer Instanz, Eingabe `instance` = UUID) und `process.pause` (laufende Instanz anhalten). Seit API 1.20:
+     * `mail` (E-Mail an Personen, eine Rolle oder Adressen, nach dem Commit; App-Recht *E-Mails: versenden*) und
+     * `document.generate` mit `send` (Dokument an die Adresse der Vorlage; *Dokumente: versenden*).
      *
      * @param  string  $key  Schlüssel des Befehls, z. B. „record.search“
      * @param  array<string, mixed>  $input  Eingabe nach dem Eingabeschema des Befehls

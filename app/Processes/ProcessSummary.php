@@ -59,7 +59,7 @@ final class ProcessSummary
         $this->blocks((array) ($document['steps'] ?? []), 0, $recordTable, $lines);
         $limits = (array) ($document['limits'] ?? []);
 
-        foreach (['max_records' => 'records', 'max_notifications' => 'notifications', 'expire_hours' => 'expire'] as $key => $kind) {
+        foreach (['max_records' => 'records', 'max_notifications' => 'notifications', 'max_mails' => 'mails', 'expire_hours' => 'expire'] as $key => $kind) {
             if (isset($limits[$key]) && is_numeric($limits[$key])) {
                 $lines[] = ['depth' => 0, 'text' => __('processes.summary.limit.'.$kind, ['limit' => (int) $limits[$key]])];
             }
@@ -281,6 +281,7 @@ final class ProcessSummary
             ($to['starter'] ?? false) ? __('processes.summary.to.starter') : null,
             isset($to['role']) ? __('processes.summary.to.role', ['role' => (string) $to['role']]) : null,
             isset($to['user']) ? __('processes.summary.to.user', ['user' => (string) $to['user']]) : null,
+            isset($to['address']) ? __('processes.summary.to.address', ['address' => (string) $to['address']]) : null,
         ])) ?: '–';
     }
 
@@ -370,6 +371,14 @@ final class ProcessSummary
             return __('processes.summary.notify', ['to' => $this->recipients((array) ($block['to'] ?? []))]);
         }
 
+        // E-Mail nach aussen (B-142 P4.1, Nr. 91): heikel, darum mit Hinweis.
+        if ($command === ProcessFormat::MAIL) {
+            $subject = $block['subject'] ?? '';
+
+            return __('processes.summary.mail', ['to' => $this->recipients((array) ($block['to'] ?? [])), 'subject' => is_array($subject) ? Translations::pick($subject) : (string) $subject])
+                .' '.__('processes.summary.sensitive');
+        }
+
         // To-do in „Meine Aufgaben“ (B-142 P3.3).
         if ($command === ProcessFormat::TASK) {
             $title = $block['title'] ?? '';
@@ -433,6 +442,11 @@ final class ProcessSummary
 
         if (is_string($block['collect'] ?? null) && in_array($block['collect'], ProcessFormat::COLLECT, true)) {
             $text .= ' '.__('processes.summary.document.collect_'.$block['collect']);
+        }
+
+        // Versand an die Adresse der Vorlage (B-142 P4.1, Nr. 91): heikel.
+        if (($block['send'] ?? false) === true) {
+            $text .= ' '.__('processes.summary.document.send').' '.__('processes.summary.sensitive');
         }
 
         return $text;

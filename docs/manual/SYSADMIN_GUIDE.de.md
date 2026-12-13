@@ -421,6 +421,13 @@ Rollen der Apps. Migration 161 ergänzt `process_steps.attempt` (Versuch) und er
 bei sehr grossen Protokollen dauert sie entsprechend. Die Rücknahme eines Prozesses samt Unterprozessen ist die Arbeit
 *Zurücknehmen*. Keine `.env`-Variable.
 
+**E-Mails aus Läufen, Regeln und Prozessen:** Der Befehl „E-Mail an …“ und der Versand von Dokumenten aus Läufen
+nutzen den Mailserver der Installation (Zeile „Mailserver“ in der Tabelle oben). Das Recht `mail.send` (*E-Mails:
+versenden*) kommt mit Migration 163; nach dem Update vergeben Sie es in den Rollen der Apps, die E-Mails versenden
+sollen. Versandt wird im selben Request bzw. Schritt der Arbeit nach dem Commit, ohne Queue-Worker. Scheitert der
+Versand, steht der Fehler im Log (`report()`), die gespeicherten Daten bleiben, und SAFT meldet es in der Glocke;
+nichts wird automatisch wiederholt. Keine `.env`-Variable.
+
 **Regelprotokoll:** Die Tabelle `rule_runs` hält Ablehnungen und Fehler von Regeln, bei „Protokoll ausführlich“ auch
 jede Ausführung und jede nicht zutreffende Bedingung; sie wächst damit mit jedem Speichern der Tabelle. Die
 System-Aufgabe *Regelprotokoll kürzen* löscht täglich um 03:35 Einträge älter als 30 Tage (Parameter `days`). Ohne Cron

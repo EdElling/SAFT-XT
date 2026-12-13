@@ -11,8 +11,11 @@ use App\Filament\Forms\Components\FormulaEditor;
 use App\Filament\Resources\Rules\Concerns\SyncsRuleDocument;
 use App\Filament\Support\ProcessBlocks\BlockTables;
 use App\Filament\Support\ProcessBlocks\CreateFields;
+use App\Filament\Support\ProcessBlocks\FormPart;
+use App\Filament\Support\ProcessBlocks\MailFields;
 use App\Filament\Support\ProcessBlocks\NotifyFields;
 use App\Filament\Support\ProcessBlocks\StartFields;
+use App\Filament\Support\ProcessBlocks\StepFields;
 use App\Filament\Support\ProcessBlocks\TargetFields;
 use App\Filament\Support\ProcessBlocks\ValuesFields;
 use App\Filament\Support\TranslatableInputs;
@@ -36,6 +39,8 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Illuminate\Support\Str;
 
 /**
  * Formular „Wenn … und … dann“ einer Regel (B-142 P2.3, RULES.md §10.1, ARCHITECTURE Nr. 80) als zweiter Weg neben dem
@@ -65,98 +70,120 @@ final class RuleWhenThenForm
                     ->statePath('rule')
                     ->disabled(static fn (Get $get): bool => (bool) $get('../rule_locked'))
                     ->schema([
-                        Text::make(__('rules.ui.form.when'))->weight('bold'),
-                        Grid::make(2)->schema([
-                            Select::make('table')
-                                ->label(__('rules.ui.fields.table'))
-                                ->options(static fn (mixed $livewire): array => self::appTables($livewire))
-                                ->searchable()
-                                ->live()
-                                ->afterStateUpdated(self::sync()),
-                            ToggleButtons::make('phase')
-                                ->label(__('rules.ui.form.phase'))
-                                // Der Knopf läuft ohne Speichern, immer mit Befehlen (P2.4).
-                                ->disabled(static fn (Get $get): bool => in_array(RuleFormat::MANUAL, (array) $get('events'), true))
-                                ->options([RuleFormat::BEFORE => __('rules.ui.form.phases.before'), RuleFormat::AFTER => __('rules.ui.form.phases.after')])
-                                ->helperText(__('rules.ui.form.phase_help'))
-                                ->inline()
-                                ->default(RuleFormat::BEFORE)
-                                ->live()
-                                // Aktionen gehören zu einer Phase: Sind schon welche da, erst nachfragen (SyncsRuleDocument).
-                                ->afterStateUpdated(static function (?string $state, ?string $old, Get $get, Set $set, mixed $livewire): void {
-                                    if (array_filter((array) $get('steps')) !== [] && is_object($livewire) && method_exists($livewire, 'mountAction')) {
-                                        $set('phase', $old);
-                                        $livewire->mountAction('changeRulePhase', ['phase' => $state]);
-
-                                        return;
-                                    }
-
-                                    $set('steps', []);
-                                    self::sync()($livewire);
-                                }),
-                            CheckboxList::make('events')
-                                ->label(__('rules.ui.form.events'))
-                                ->options(collect(RuleFormat::EVENTS)->mapWithKeys(static fn (string $e): array => [$e => __('rules.ui.form.event_options.'.$e)])->all())
-                                ->helperText(__('rules.ui.form.manual_help'))
-                                ->columns(4)
-                                ->live()
-                                ->afterStateUpdated(static function (?array $state, ?array $old, Get $get, Set $set, mixed $livewire): void {
-                                    if (self::manualEvents(array_values((array) $state), array_values((array) $old), $get, $set, $livewire)) {
-                                        self::sync()($livewire);
-                                    }
-                                }),
-                            Select::make('fields')
-                                ->label(__('rules.ui.form.fields'))
-                                ->helperText(__('rules.ui.form.fields_help'))
-                                ->multiple()
-                                ->options(static fn (mixed $livewire): array => self::fieldOptions(self::base($livewire)))
-                                ->visible(static fn (Get $get): bool => in_array(RuleFormat::UPDATED, (array) $get('events'), true))
-                                ->live()
-                                ->afterStateUpdated(self::sync()),
-                        ]),
-                        Text::make(__('rules.ui.form.and'))->weight('bold'),
-                        FormulaEditor::make('when')
-                            ->label(static fn (Get $get): string => __(in_array(RuleFormat::MANUAL, (array) $get('events'), true) ? 'rules.ui.form.precondition' : 'rules.ui.form.condition'))
-                            ->placeholder("changed(status) and status = 'bestätigt'")
-                            ->rows(2)
-                            ->context(static fn (mixed $livewire): ?\App\DynamicData\Formula\FormulaContext => ($base = self::base($livewire)) === null ? null : RuleFormulaContexts::condition($base, self::events($livewire)))
-                            ->hintAction(self::switchesToAction())
-                            ->live(debounce: self::DEBOUNCE_MS)
-                            ->afterStateUpdated(self::sync()),
-                        Text::make(__('rules.ui.form.then'))->weight('bold'),
-                        Repeater::make('steps')
-                            ->hiddenLabel()
-                            ->addActionLabel(__('rules.ui.form.add_step'))
-                            ->itemLabel(static fn (array $state): string => isset($state['type']) ? __('rules.ui.form.types.'.$state['type']) : __('rules.ui.form.new_step'))
-                            ->collapsible()
-                            ->reorderable()
-                            ->defaultItems(0)
-                            ->live()
-                            ->afterStateUpdated(self::sync())
-                            ->schema([
-                                Hidden::make('id'),
-                                Select::make('type')
-                                    ->label(__('rules.ui.form.type'))
-                                    ->options(static fn (Get $get): array => collect(RuleDocumentForm::TYPES[$get('../../phase') === RuleFormat::AFTER ? RuleFormat::AFTER : RuleFormat::BEFORE])
-                                        ->mapWithKeys(static fn (string $type): array => [$type => __('rules.ui.form.types.'.$type)])->all())
-                                    ->helperText(static fn (Get $get): string => __($get('../../phase') === RuleFormat::AFTER ? 'rules.ui.form.more_before' : 'rules.ui.form.more_after'))
-                                    ->required()
+                        // Wenn, Und, Dann als eingeklappte Teile mit Kurzangabe wie der „Ablauf“ der Läufe (Abnahme P4.1).
+                        FormPart::make(__('rules.ui.form.when'), 'heroicon-o-bolt', static fn (Get $get, mixed $livewire): string => self::whenSummary($get, $livewire), [
+                            Grid::make(2)->schema([
+                                Select::make('table')
+                                    ->label(__('rules.ui.fields.table'))
+                                    ->options(static fn (mixed $livewire): array => self::appTables($livewire))
+                                    ->searchable()
                                     ->live()
                                     ->afterStateUpdated(self::sync()),
-                                ...self::reject(),
-                                // Anlegen, ändern und benachrichtigen sind die Bausteine, die auch die Läufe nutzen (B-261, Nr. 84).
-                                CreateFields::make($host, self::is(RuleDocumentForm::CREATE), [self::unlessLinked()]),
-                                ...TargetFields::make($host, self::is(RuleDocumentForm::UPDATE)),
-                                ...self::children(),
-                                NotifyFields::make($host, self::is(RuleDocumentForm::NOTIFY)),
-                                // Aufgabe an … (B-142 P3.3, Nr. 88): wie die Nachricht, dazu die Frist.
-                                NotifyFields::make($host, self::is(RuleDocumentForm::TASK), timeout: true),
-                                // Prozess starten (B-142 P3.2, Nr. 87): der Datensatz geht als @record mit.
-                                StartFields::make($host, self::is(RuleDocumentForm::START)),
-                                ValuesFields::make($host, self::is(RuleDocumentForm::SET, RuleDocumentForm::CREATE, RuleDocumentForm::UPDATE, RuleDocumentForm::CHILDREN)),
+                                ToggleButtons::make('phase')
+                                    ->label(__('rules.ui.form.phase'))
+                                    // Der Knopf läuft ohne Speichern, immer mit Befehlen (P2.4).
+                                    ->disabled(static fn (Get $get): bool => in_array(RuleFormat::MANUAL, (array) $get('events'), true))
+                                    ->options([RuleFormat::BEFORE => __('rules.ui.form.phases.before'), RuleFormat::AFTER => __('rules.ui.form.phases.after')])
+                                    ->helperText(__('rules.ui.form.phase_help'))
+                                    ->inline()
+                                    ->default(RuleFormat::BEFORE)
+                                    ->live()
+                                    // Aktionen gehören zu einer Phase: Sind schon welche da, erst nachfragen (SyncsRuleDocument).
+                                    ->afterStateUpdated(static function (?string $state, ?string $old, Get $get, Set $set, mixed $livewire): void {
+                                        if (array_filter((array) $get('steps')) !== [] && is_object($livewire) && method_exists($livewire, 'mountAction')) {
+                                            $set('phase', $old);
+                                            $livewire->mountAction('changeRulePhase', ['phase' => $state]);
+
+                                            return;
+                                        }
+
+                                        $set('steps', []);
+                                        self::sync()($livewire);
+                                    }),
+                                CheckboxList::make('events')
+                                    ->label(__('rules.ui.form.events'))
+                                    ->options(collect(RuleFormat::EVENTS)->mapWithKeys(static fn (string $e): array => [$e => __('rules.ui.form.event_options.'.$e)])->all())
+                                    ->helperText(__('rules.ui.form.manual_help'))
+                                    ->columns(4)
+                                    ->live()
+                                    ->afterStateUpdated(static function (?array $state, ?array $old, Get $get, Set $set, mixed $livewire): void {
+                                        if (self::manualEvents(array_values((array) $state), array_values((array) $old), $get, $set, $livewire)) {
+                                            self::sync()($livewire);
+                                        }
+                                    }),
+                                Select::make('fields')
+                                    ->label(__('rules.ui.form.fields'))
+                                    ->helperText(__('rules.ui.form.fields_help'))
+                                    ->multiple()
+                                    ->options(static fn (mixed $livewire): array => self::fieldOptions(self::base($livewire)))
+                                    ->visible(static fn (Get $get): bool => in_array(RuleFormat::UPDATED, (array) $get('events'), true))
+                                    ->live()
+                                    ->afterStateUpdated(self::sync()),
                             ]),
+                        ], ['data-rule-form-part' => 'when']),
+                        FormPart::make(__('rules.ui.form.and'), 'heroicon-o-funnel', static fn (Get $get): string => filled($get('when')) ? Str::limit(trim((string) $get('when')), 80) : (string) __('rules.ui.form.summary.always'), [
+                            FormulaEditor::make('when')
+                                ->label(static fn (Get $get): string => __(in_array(RuleFormat::MANUAL, (array) $get('events'), true) ? 'rules.ui.form.precondition' : 'rules.ui.form.condition'))
+                                ->placeholder("changed(status) and status = 'bestätigt'")
+                                ->rows(2)
+                                ->context(static fn (mixed $livewire): ?\App\DynamicData\Formula\FormulaContext => ($base = self::base($livewire)) === null ? null : RuleFormulaContexts::condition($base, self::events($livewire)))
+                                ->hintAction(self::switchesToAction())
+                                ->live(debounce: self::DEBOUNCE_MS)
+                                ->afterStateUpdated(self::sync()),
+                        ], ['data-rule-form-part' => 'and']),
+                        FormPart::make(__('rules.ui.form.then'), 'heroicon-o-play', static fn (Get $get): string => trans_choice('rules.ui.form.summary.steps', count(array_filter((array) $get('steps'), 'is_array'))), [
+                            Repeater::make('steps')
+                                ->hiddenLabel()
+                                ->addActionLabel(__('rules.ui.form.add_step'))
+                                // Wie die Schritte der Läufe: die Art und das Wesentliche, anfangs eingeklappt.
+                                ->itemLabel(static fn (array $state): string => StepFields::label($host, $state))
+                                ->collapsed(static fn (?Schema $item): bool => filled($item?->getRawState()['type'] ?? null))
+                                ->reorderable()
+                                ->defaultItems(0)
+                                ->live()
+                                ->afterStateUpdated(self::sync())
+                                ->schema([
+                                    Hidden::make('id'),
+                                    Select::make('type')
+                                        ->label(__('rules.ui.form.type'))
+                                        ->options(static fn (Get $get): array => collect(RuleDocumentForm::TYPES[$get('../../phase') === RuleFormat::AFTER ? RuleFormat::AFTER : RuleFormat::BEFORE])
+                                            ->mapWithKeys(static fn (string $type): array => [$type => __('rules.ui.form.types.'.$type)])->all())
+                                        ->helperText(static fn (Get $get): string => __($get('../../phase') === RuleFormat::AFTER ? 'rules.ui.form.more_before' : 'rules.ui.form.more_after'))
+                                        ->required()
+                                        ->live()
+                                        ->afterStateUpdated(self::sync()),
+                                    ...self::reject(),
+                                    // Anlegen, ändern und benachrichtigen sind die Bausteine, die auch die Läufe nutzen (B-261, Nr. 84).
+                                    CreateFields::make($host, self::is(RuleDocumentForm::CREATE), [self::unlessLinked()]),
+                                    ...TargetFields::make($host, self::is(RuleDocumentForm::UPDATE)),
+                                    ...self::children(),
+                                    NotifyFields::make($host, self::is(RuleDocumentForm::NOTIFY)),
+                                    // Aufgabe an … (B-142 P3.3, Nr. 88): wie die Nachricht, dazu die Frist.
+                                    NotifyFields::make($host, self::is(RuleDocumentForm::TASK), timeout: true),
+                                    // E-Mail an … (B-142 P4.1, Nr. 91).
+                                    MailFields::make($host, self::is(RuleDocumentForm::MAIL)),
+                                    // Prozess starten (B-142 P3.2, Nr. 87): der Datensatz geht als @record mit.
+                                    StartFields::make($host, self::is(RuleDocumentForm::START)),
+                                    ValuesFields::make($host, self::is(RuleDocumentForm::SET, RuleDocumentForm::CREATE, RuleDocumentForm::UPDATE, RuleDocumentForm::CHILDREN)),
+                                ]),
+                        ], ['data-rule-form-part' => 'then']),
                     ]),
             ]);
+    }
+
+    /** Kurzangabe zu „Wenn“: Tabelle, Zeitpunkt, Ereignisse. */
+    private static function whenSummary(Get $get, mixed $livewire): string
+    {
+        $table = self::base($livewire);
+
+        if ($table === null) {
+            return (string) __('rules.ui.form.summary.when_none');
+        }
+
+        $events = array_map(static fn (string $event): string => (string) __('rules.ui.form.event_options.'.$event), array_values(array_filter((array) $get('events'), 'is_string')));
+        $phase = in_array($get('phase'), [RuleFormat::BEFORE, RuleFormat::AFTER], true) ? (string) __('rules.ui.form.phases.'.$get('phase')) : null;
+
+        return implode(' · ', array_filter([(string) $table->label, implode(', ', $events), $phase], 'filled'));
     }
 
     /**

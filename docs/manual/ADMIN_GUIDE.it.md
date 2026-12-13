@@ -100,6 +100,9 @@ non hanno la scelta dell’app e hanno solo «Autorizzazioni».
 
 - **Autorizzazioni** – diritti sulle funzioni dell’applicazione, ad es. «Utenti: modificare», «Designer di tabelle:
   visualizzare» o i **widget della dashboard**.
+  La scheda li mostra in due gruppi, ciascuno con il proprio campo di ricerca: i **diritti generali** esistono in ogni
+  app (ad es. «Report: visualizzare», «E-mail: inviare»); i **diritti di questa app** esistono solo in questa app:
+  «Avviare l’elaborazione», «Esegui regola» e «Avviare il processo» per definizione e i diritti dei plugin dell’app.
 - **Diritti sulle tabelle** (diritti sui dati) – una matrice con tutte le tabelle del Designer di tabelle e le colonne **Visualizzare,
   Creare, Modificare, Eliminare, Esportare, Importare**. Le nuove tabelle vi compaiono automaticamente.
   **Importare** ha effetto solo insieme a **Creare** e se l’importazione è consentita per la tabella. **Esportare** ha effetto
@@ -2636,7 +2639,7 @@ filtro» o «2 passaggi»), così la struttura dell’elaborazione resta visibil
 - **Anteprima:** attiva o no, e le colonne.
 - **Per risultato:** i passaggi, ciascuno con il proprio modulo: *Modifica record*, *Crea record* (con «Come
   variabile» è disponibile per i passaggi successivi come `@nome`), *Elimina record*, *Messaggio a …* (persona che ha
-  avviato l’elaborazione, ruolo o persona da un campo), *Compito per …* (le stesse indicazioni e una scadenza) e
+  avviato l’elaborazione, ruolo o persona da un campo), *Compito per …* (le stesse indicazioni e una scadenza), *E-mail a …* (in più indirizzi, vedi [E-mail e passi delicati](#e-mail-e-passi-delicati)) e
   *Condizione* con «Allora» e «Altrimenti», che contengono a
   loro volta tali passaggi. «Quale record» per modifica ed eliminazione è il risultato, il suo record principale
   tramite una relazione o un record creato da un passaggio precedente. Sotto si trovano «In caso di errore» e
@@ -2931,6 +2934,11 @@ Sotto l’editor compaiono, come per le elaborazioni, il **risultato della verif
 
 Sopra il JSON c’è il modulo **«Se … e … allora»**. Compone la stessa regola come una frase; ogni modifica nel modulo
 riscrive il JSON, e una modifica nel JSON compila di nuovo il modulo. Viene sempre salvato il JSON.
+
+**Se**, **E** e **Allora** sono parti chiuse; accanto al titolo c’è un breve riepilogo (tabella, eventi e momento;
+la condizione; il numero di azioni) e si apre solo ciò su cui si lavora. Anche le azioni sono inizialmente chiuse e
+mostrano l’essenziale, come i campi, il titolo o l’oggetto. Dopo il salvataggio c’è anche *E-mail a …* (vedi
+[E-mail e passi delicati](#e-mail-e-passi-delicati)).
 
 - **Se:** **Tabella**, **Momento** (prima o dopo il salvataggio), **Evento** (creato, modificato, eliminato o pulsante)
   e, con «modificato», **Solo se cambiano questi campi**. «pulsante (a mano)» esclude gli altri eventi e imposta il
@@ -3555,6 +3563,35 @@ diritti.
   messaggio indica l’elaborazione o il processo, la versione e il numero di istanze. Attendete la loro fine o
   interrompetele.
 
+### E-mail e passi delicati
+
+- **Elemento «E-mail a …»:** nelle elaborazioni («Svolgimento», passo per risultato), nelle regole dopo il salvataggio
+  («Se … e … allora») e nei processi (JSON, comando `mail`). I destinatari sono la persona che ha avviato o salvato,
+  un ruolo dell’app, una persona da un campo di tipo persona e **indirizzi**. Le persone ricevono l’e-mail
+  all’indirizzo del loro account e nella loro lingua, gli indirizzi nella lingua predefinita dell’installazione.
+  Oggetto e testo si inseriscono per lingua, con segnaposto come `{{nummer}}`; l’indirizzo di risposta è facoltativo.
+- **Indirizzo da un campo:** chi non ha un accesso, come clienti o destinatari di fatture, riceve l’e-mail tramite
+  «Indirizzo» con un segnaposto, anche tramite un collegamento, ad es. `{{kontaktperson.email}}` per la persona di
+  contatto di una fattura. **Indirizzo da campo** propone i campi con un indirizzo e-mail (controllo «E-mail» o
+  «mail» nel nome) e inserisce il segnaposto. L’**aiuto sull’invio di e-mail**, espandibile, lo riassume.
+- **Quando parte:** solo dopo il salvataggio del passo o del record, mai in una prova. Se il salvataggio viene
+  annullato, non parte nulla. Il mittente è l’indirizzo delle impostazioni, il nome viene dalla carta intestata
+  dell’app. Ogni indirizzo conta per il limite **E-mail** (`limits.max_mails`); raggiunto il limite, l’elaborazione si
+  ferma.
+- **Inviare documenti:** `document.generate` con `"send": true` (nel JSON) invia ogni documento all’indirizzo del
+  modello, con il suo oggetto e testo. Il modello deve avere un indirizzo; l’effetto indica `document.send`.
+- **Diritti:** chi approva un’elaborazione, una regola o un processo con e-mail ha bisogno di **E-mail: inviare**, per i
+  documenti di **Documenti: inviare**. Le elaborazioni personali inviano e-mail solo alla proprietaria, le regole
+  personali nessuna; le proposte dell’assistente non ne contengono.
+- **Delicato:** ciò che esce e non si può annullare è delicato; il riepilogo lo dice («Esce da SAFT, non
+  annullabile»). Il controllo avverte in un processo quando nessuno approva prima di un passo delicato (passo per
+  persone «Approva»), tranne prima della prima attesa di un processo avviato a mano; per un’elaborazione, quando invia
+  senza anteprima o secondo un calendario senza conferma. La campanella non è delicata.
+- **Errore:** se l’invio non riesce (server di posta), le modifiche salvate restano e nulla viene reinviato. Il
+  protocollo dell’istanza segna il passo e la campanella lo segnala una volta alla persona che ha avviato e al
+  monitoraggio; per una regola alla persona che ha salvato.
+- **Revocare:** e-mail e documenti inviati restano; la conferma ne indica il numero.
+
 ## Allegato A – Panoramica dei diritti
 
 Tutti i diritti, raggruppati per tema, con l’etichetta mostrata modificando un [ruolo](#2-ruoli-e-diritti). Gli utenti
@@ -3589,6 +3626,7 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Assistente IA: Documenti | assistente IA nei modelli di documenti di un’app (diritto dell’app, vedi [capitolo 16](#16-documenti)) |
 | Assistente IA: lavorare con i dati | Assistente · Dati dietro il pulsante «?» in un’app (diritto dell’app, vedi [Assistente · Dati](#assistente--dati)) |
 | Documenti: inviare | inviare per e-mail i documenti creati (diritto dell’app, in più a *Documenti: generare*; assegnato a nessuno dopo l’installazione) |
+| E-mail: inviare | inviare e-mail da elaborazioni, regole e processi (comando «E-mail a …»); chi approva un’elaborazione, una regola o un processo con e-mail ne ha bisogno (diritto dell’app, vedi [capitolo 19](#19-processi-automazione), «E-mail e passi delicati») |
 | Documenti: generare | creare e scaricare documenti da modelli (diritto dell’app, più il diritto di lettura sulla tabella; il deposito in un campo file richiede in più il diritto di modifica, la rimozione di documenti creati il diritto di cancellazione) |
 | Processi: gestire | creare, modificare, approvare ed eliminare le elaborazioni e le regole di un’app, avviare le elaborazioni e gestirne tutte le istanze (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione) e [capitolo 18](#18-regole-automazione)) |
 | Processi: monitorare | vedere, sospendere, riprendere e interrompere le istanze delle elaborazioni e dei processi per tutti di un’app, ripetere un passo e revocarle; definizioni in sola lettura; elenco *Automazione › Monitoraggio* (diritto dell’app, vedi [capitolo 19](#19-processi-automazione), «Monitorare, ripetere e revocare») |

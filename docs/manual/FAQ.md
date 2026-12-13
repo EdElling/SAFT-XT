@@ -810,6 +810,21 @@ A run or process that is still running or waiting needs the field in the version
 current version no longer uses it. The message names it. Wait for the instances to end or cancel them
 (**Automation › Monitoring**), then delete the field.
 
+### How do I send an email to the invoice recipient with a run?
+
+In the "Steps" form, add the step **"Email to …"** under "Per hit". Invoice recipients usually have no login in SAFT;
+"Person from field" therefore stays empty, it only offers fields of type person. Enter the address under
+**"Address"** as a placeholder, also through a link, e.g. `{{kontaktperson.email}}`; **"Address from field"**
+suggests suitable fields. Whoever approves the run needs the permission "Emails: send". Emails go out after each hit
+is saved, not in a trial run, and an email cannot be undone. See
+[Administrator guide, chapter 19](ADMIN_GUIDE.md#emails-and-sensitive-steps).
+
+### The check warns that nobody approves before an email. Do I have to change something?
+
+No, it is a warning. An email goes outside and cannot be undone. In a process that waits or starts by itself, nobody
+looks at it before it goes out. If you want that, put a step for people "Approve" before it. For a run, the preview
+is the check; the warning appears when a run sends without a preview or on a schedule without confirmation.
+
 ## Backup and restore
 
 ### When saving, SAFT says the app is being backed up.
@@ -906,3 +921,9 @@ Open the role under *Roles* and choose “Add person” in the **Members** tab; 
 or e-mail. You need the permission “Roles: assign” in this app (plus “Roles: view”). Only central administration can
 create accounts. **People of the app** above the role list shows who has which role. See
 [Administrator guide, chapter 2](ADMIN_GUIDE.md#2-roles-and-permissions).
+
+### Where do I find the permission to start a run in a role?
+
+The **Permissions** tab has two groups: **General permissions**, which exist in every app, and **Permissions of this
+app** with "Start run", "Run rule" and "Start process" per definition and the permissions of the app's plugins. Each
+group has its own search field.

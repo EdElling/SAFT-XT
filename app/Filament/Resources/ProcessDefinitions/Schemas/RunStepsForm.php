@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Resources\ProcessDefinitions\Schemas;
 
 use App\Filament\Resources\ProcessDefinitions\Concerns\SyncsRunDocument;
+use App\Filament\Support\ProcessBlocks\FormPart;
 use App\Filament\Support\ProcessBlocks\ParamFields;
 use App\Filament\Support\ProcessBlocks\PreviewFields;
 use App\Filament\Support\ProcessBlocks\SelectFields;
@@ -90,22 +91,14 @@ final class RunStepsForm
     }
 
     /**
-     * Teil des Ablaufs als eigener, eingeklappter Abschnitt; die Kurzangabe steht neben dem Titel, auch eingeklappt.
+     * Teil des Ablaufs als eigener, eingeklappter Abschnitt (FormPart).
      *
      * @param  Closure  $summary  Kurzangabe aus dem Zustand (Get, Livewire)
      * @param  list<Component>  $schema
      */
     private static function part(string $key, string $icon, Closure $summary, array $schema): Section
     {
-        return Section::make(__('processes.ui.run_form.'.$key))
-            ->description($summary)
-            ->icon($icon)
-            ->collapsible()
-            ->collapsed()
-            ->compact()
-            ->secondary()
-            ->extraAttributes(['data-run-form-part' => $key])
-            ->schema($schema);
+        return FormPart::make(__('processes.ui.run_form.'.$key), $icon, $summary, $schema, ['data-run-form-part' => $key]);
     }
 
     /** @param  array<mixed>  $params */

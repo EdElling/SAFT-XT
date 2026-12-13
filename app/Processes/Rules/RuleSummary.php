@@ -112,16 +112,24 @@ final class RuleSummary
 
             case RuleFormat::NOTIFY:
             case RuleFormat::TASK:
+            case RuleFormat::MAIL:
                 $to = (array) ($block['to'] ?? []);
                 $who = array_filter([
                     ($to['starter'] ?? false) ? __('rules.summary.to_starter') : null,
                     ($to[RuleFormat::OWNER] ?? false) ? __('rules.summary.to_owner') : null,
                     isset($to['role']) && is_scalar($to['role']) ? __('rules.summary.to_role', ['role' => (string) $to['role']]) : null,
                     isset($to['user']) && is_string($to['user']) ? __('rules.summary.to_user', ['field' => $this->label($base, $to['user'])]) : null,
+                    isset($to['address']) && is_string($to['address']) ? __('rules.summary.to_address', ['address' => $to['address']]) : null,
                 ]);
-                $title = $block['title'] ?? '';
+                $title = $block[$block['command'] === RuleFormat::MAIL ? 'subject' : 'title'] ?? '';
+                $text = __(match ($block['command']) {
+                    RuleFormat::TASK => 'rules.summary.task',
+                    RuleFormat::MAIL => 'rules.summary.mail',
+                    default => 'rules.summary.notify',
+                }, ['to' => implode(', ', $who), 'title' => is_array($title) ? Translations::pick($title) : (string) $title]);
 
-                return __($block['command'] === RuleFormat::TASK ? 'rules.summary.task' : 'rules.summary.notify', ['to' => implode(', ', $who), 'title' => is_array($title) ? Translations::pick($title) : (string) $title]);
+                // E-Mail nach aussen (B-142 P4.1, Nr. 91): heikel, darum mit Hinweis.
+                return $block['command'] === RuleFormat::MAIL ? $text.' '.__('processes.summary.sensitive') : $text;
 
             case RuleFormat::START:
                 $key = is_string($block['process'] ?? null) ? $block['process'] : '';

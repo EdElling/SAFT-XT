@@ -98,6 +98,9 @@ App-Auswahl und nur „Berechtigungen“.
 
 - **Berechtigungen** – Rechte auf Funktionen der Anwendung, z. B. „Benutzer: bearbeiten“,
   „Table-Designer: anzeigen“ oder **Dashboard-Widgets**.
+  Der Reiter zeigt sie in zwei Gruppen, jede mit eigenem Suchfeld: **Allgemeine Rechte** gibt es in jeder App
+  (z. B. „Auswertungen: anzeigen“, „E-Mails: versenden“); **Rechte dieser App** sind die Rechte, die es nur in dieser
+  App gibt: „Lauf starten“, „Regel ausführen“ und „Prozess starten“ je Definition sowie Rechte der Plugins der App.
 - **Tabellenrechte** (Datenrechte) – eine Matrix mit allen Tabellen des Table-Designers und den Spalten **Anzeigen, Anlegen,
   Bearbeiten, Löschen, Exportieren, Importieren**. Neue Tabellen erscheinen hier automatisch. **Importieren** wirkt
   nur zusammen mit **Anlegen** und wenn der Import für die Tabelle freigegeben ist. **Exportieren** wirkt nur, wenn
@@ -2609,7 +2612,7 @@ Filter“ oder „2 Schritte“), so bleibt der Aufbau des Laufs auf einen Blick
 - **Vorschau:** ein oder aus, dazu die Spalten.
 - **Je Treffer:** die Schritte, je Art mit eigenem Formular: *Datensatz ändern*, *Datensatz anlegen* (mit „Als
   Variable“ steht er späteren Schritten als `@name` bereit), *Datensatz löschen*, *Nachricht an …* (Person, die den Lauf
-  gestartet hat, Rolle oder Person aus einem Feld), *Aufgabe an …* (dieselben Angaben und eine Frist) und *Bedingung* mit „Dann“ und „Sonst“, die wieder solche Schritte
+  gestartet hat, Rolle oder Person aus einem Feld), *Aufgabe an …* (dieselben Angaben und eine Frist), *E-Mail an …* (dazu Adressen, siehe [E-Mails und heikle Schritte](#e-mails-und-heikle-schritte)) und *Bedingung* mit „Dann“ und „Sonst“, die wieder solche Schritte
   enthalten. „Welcher Datensatz“ bei Ändern und Löschen ist der Treffer, sein Haupt-Datensatz über eine Verknüpfung
   oder ein Datensatz, den ein früherer Schritt angelegt hat. Darunter stehen „Bei einem Fehler“ und „Treffer als
   Variable“. Schritte und Parameter sind eingeklappt und nennen in der Überschrift das Wesentliche; ein neuer Schritt
@@ -2894,6 +2897,11 @@ Unter dem Editor stehen wie bei Läufen das **Prüfergebnis**, die **Zusammenfas
 
 Über dem JSON steht das Formular **„Wenn … und … dann“**. Es stellt dieselbe Regel als Satz zusammen; jede Änderung im
 Formular schreibt das JSON neu, und eine Änderung im JSON füllt das Formular neu. Gespeichert wird immer das JSON.
+
+**Wenn**, **Und** und **Dann** sind eingeklappte Teile; neben dem Titel steht eine Kurzangabe (Tabelle, Ereignisse
+und Zeitpunkt; die Bedingung; die Zahl der Aktionen), geöffnet wird nur, woran Sie arbeiten. Die Aktionen sind
+anfangs ebenfalls eingeklappt und zeigen das Wesentliche, etwa die Felder, den Titel oder den Betreff. Nach dem
+Speichern gibt es zusätzlich *E-Mail an …* (siehe [E-Mails und heikle Schritte](#e-mails-und-heikle-schritte)).
 
 - **Wenn:** **Tabelle**, **Zeitpunkt** (vor oder nach dem Speichern), **Ereignis** (angelegt, geändert, gelöscht oder
   Knopf) und, bei „geändert“, **Nur wenn sich diese Felder ändern**. „Knopf (von Hand)“ schliesst die anderen
@@ -3523,6 +3531,36 @@ startenden Person, und freigeben darf nur, wer *Prozesse: verwalten* in der App 
   Meldung nennt Lauf bzw. Prozess, Version und Zahl der Instanzen. Warten Sie ihr Ende ab oder brechen Sie sie ab.
 
 
+### E-Mails und heikle Schritte
+
+- **Baustein „E-Mail an …“:** In Läufen („Ablauf“, Schritt je Treffer), in Regeln nach dem Speichern („Wenn … und …
+  dann“) und in Prozessen (JSON, Befehl `mail`). Empfänger sind die startende bzw. speichernde Person, eine Rolle der
+  App, eine Person aus einem Feld vom Typ Person und **Adressen**. Personen bekommen die E-Mail an die Adresse ihres
+  Kontos und in ihrer Sprache, Adressen in der Vorgabesprache der Installation. Betreff und Text lassen sich je
+  Sprache erfassen, mit Platzhaltern wie `{{nummer}}`; die Antwortadresse ist optional.
+- **Adresse aus einem Feld:** Wer keine Anmeldung hat, etwa Kundinnen oder Rechnungsempfänger, bekommt die E-Mail
+  über „Adresse“ mit einem Platzhalter, auch über eine Verknüpfung, z. B. `{{kontaktperson.email}}` für die
+  Kontaktperson einer Rechnung. **Adresse aus Feld** bietet die Felder mit E-Mail-Adresse an (Prüfung „E-Mail“ oder
+  „mail“ im Namen) und fügt den Platzhalter ein. Die aufklappbare **Hilfe zum E-Mail-Versand** fasst das zusammen.
+- **Wann versandt wird:** erst nach dem Speichern des Schritts bzw. Datensatzes, im Probelauf nie. Wird das Speichern
+  zurückgerollt, geht nichts hinaus. Absender ist die Adresse aus den Einstellungen, der Name kommt aus dem
+  Briefpapier der App. Jede Adresse zählt gegen die Grenze **E-Mails** (`limits.max_mails`); ist sie erreicht, hält
+  der Lauf an.
+- **Dokumente versenden:** `document.generate` mit `"send": true` (im JSON) schickt jedes Dokument an die Adresse der
+  Vorlage, mit deren Betreff und Text. Die Vorlage braucht eine Adresse; die Wirkung nennt `document.send`.
+- **Rechte:** Wer einen Lauf, eine Regel oder einen Prozess mit E-Mails freigibt, braucht **E-Mails: versenden**, für
+  Dokumente **Dokumente: versenden**. Persönliche Läufe schicken E-Mails nur an die Eigentümerin, persönliche Regeln
+  gar keine; Vorschläge des Assistenten enthalten keine E-Mails.
+- **Heikel:** Was nach aussen geht und sich nicht zurücknehmen lässt, gilt als heikel; die Zusammenfassung sagt es
+  („Geht nach aussen, lässt sich nicht zurücknehmen“). Die Prüfung warnt in einem Prozess, wenn vor einem heiklen
+  Schritt niemand freigibt (Schritt für Menschen „Freigeben“), ausser bevor ein von Hand gestarteter Prozess zum
+  ersten Mal wartet; bei einem Lauf, wenn er ohne Vorschau oder nach Zeitplan ohne Bestätigung versendet. Die Glocke
+  ist nicht heikel.
+- **Fehlschlag:** Scheitert der Versand (Mailserver), bleiben die gespeicherten Änderungen, und nichts wird nochmals
+  versandt. Das Protokoll der Instanz markiert den Schritt, und die Glocke meldet es einmal der startenden Person
+  und der Überwachung; bei einer Regel der Person, die gespeichert hat.
+- **Zurücknehmen:** Versandte E-Mails und Dokumente bleiben; die Nachfrage nennt ihre Zahl.
+
 ## Anhang A – Rechte im Überblick
 
 Alle Rechte, nach Themen gruppiert, mit der Bezeichnung, wie sie beim Bearbeiten einer [Rolle](#2-rollen-und-rechte)
@@ -3557,6 +3595,7 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | KI-Assistent: Dokumente | KI-Assistent in den Dokumentvorlagen einer App (App-Recht, siehe [Kapitel 16](#16-dokumente)) |
 | KI-Assistent: Daten bearbeiten | Assistent · Daten hinter dem Knopf **?** in einer App (App-Recht, siehe [Assistent · Daten](#assistent--daten)) |
 | Dokumente: versenden | erstellte Dokumente per E-Mail senden (App-Recht, zusätzlich zu *Dokumente: erzeugen*; nach der Installation niemandem vergeben) |
+| E-Mails: versenden | E-Mails aus Läufen, Regeln und Prozessen versenden (Befehl „E-Mail an …“); wer einen Lauf, eine Regel oder einen Prozess mit E-Mails freigibt, braucht es (App-Recht, siehe [Kapitel 19](#19-prozesse-automatisierung), „E-Mails und heikle Schritte“) |
 | Dokumente: erzeugen | Dokumente aus Vorlagen erstellen und herunterladen (App-Recht, dazu Leserecht auf die Tabelle; Ablegen im Dateifeld braucht zusätzlich das Bearbeiten-Recht, erstellte Dokumente entfernen das Lösch-Recht) |
 | Prozesse: verwalten | Läufe und Regeln einer App anlegen, ändern, freigeben, löschen, Läufe starten und alle ihre Instanzen steuern (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung) und [Kapitel 18](#18-regeln-automatisierung)) |
 | Prozesse: überwachen | Instanzen der Läufe und Prozesse für alle einer App sehen, anhalten, fortsetzen, abbrechen, Schritt wiederholen und zurücknehmen; Definitionen nur lesen; Liste *Automatisierung › Überwachung* (App-Recht, siehe [Kapitel 19](#19-prozesse-automatisierung), „Überwachen, wiederholen und zurücknehmen“) |

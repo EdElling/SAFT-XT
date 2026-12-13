@@ -1054,7 +1054,8 @@ le filtre « État » montre p. ex. seulement les erreurs.
 défait ce qu’il a écrit : les enregistrements créés vont à la corbeille, les enregistrements modifiés retrouvent leurs
 anciennes valeurs depuis le journal des modifications, les enregistrements supprimés reviennent. La confirmation indique
 par table combien d’enregistrements sont concernés. Les enregistrements modifiés entre-temps ou qui ne passent pas les
-contrôles restent et sont signalés ; les messages envoyés et les numéros attribués restent. Les documents créés restent dans le fichier groupé ; un document
+contrôles restent et sont signalés ; les messages, les e-mails envoyés et les numéros attribués restent ; la confirmation indique le nombre
+d’e-mails envoyés. Les documents créés restent dans le fichier groupé ; un document
 déposé dans un enregistrement en est retiré. La révocation s’exécute en
 arrière-plan ; ensuite le traitement est *Révoqué*, avec date et personne. Si des enregistrements sont restés, elle peut
 être répétée. Peut révoquer qui a lancé le traitement ou gère les traitements de l’app ; un traitement personnel,

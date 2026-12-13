@@ -838,6 +838,22 @@ Un’elaborazione o un processo ancora in corso o in attesa ha bisogno del campo
 anche se la versione attuale non lo utilizza più. Il messaggio lo indica. Attendete la fine delle istanze o
 interrompetele (**Automazione › Monitoraggio**), poi eliminate il campo.
 
+### Come invio un’e-mail al destinatario della fattura con un’elaborazione?
+
+Nel modulo «Svolgimento» aggiungete sotto «Per risultato» il passo **«E-mail a …»**. I destinatari delle fatture
+di solito non hanno un accesso a SAFT; «Persona dal campo» resta quindi vuoto, propone solo campi di tipo persona.
+Inserite l’indirizzo sotto **«Indirizzo»** come segnaposto, anche tramite un collegamento, ad es.
+`{{kontaktperson.email}}`; **«Indirizzo da campo»** propone i campi adatti. Chi approva l’elaborazione ha bisogno del
+diritto «E-mail: inviare». L’invio avviene dopo il salvataggio di ogni risultato, non in una prova, e un’e-mail non si
+può annullare. Vedi [Manuale dell’amministratore, capitolo 19](ADMIN_GUIDE.it.md#e-mail-e-passi-delicati).
+
+### Il controllo avverte che nessuno approva prima di un’e-mail. Devo cambiare qualcosa?
+
+No, è un avvertimento. Un’e-mail esce da SAFT e non si può annullare. In un processo che attende o si avvia da solo,
+nessuno la guarda prima che parta. Se lo volete, mettete prima un passo per persone «Approva». Per un’elaborazione
+l’anteprima è il controllo; l’avvertimento appare quando un’elaborazione invia senza anteprima o secondo un calendario
+senza conferma.
+
 ## Backup e ripristino
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.
@@ -942,3 +958,9 @@ Aprite il ruolo in *Ruoli* e scegliete «Aggiungi persona» nella scheda **Membr
 attive, per nome o e-mail. Vi serve il diritto «Ruoli: assegnare» in questa app (oltre a «Ruoli: visualizzare»). Solo
 l’amministrazione centrale può creare account. **Persone dell’app** sopra l’elenco dei ruoli mostra chi ha quale ruolo.
 Vedi [Manuale di amministrazione, capitolo 2](ADMIN_GUIDE.it.md#2-ruoli-e-diritti).
+
+### Dove trovo in un ruolo il diritto di avviare un’elaborazione?
+
+La scheda **Autorizzazioni** ha due gruppi: i **diritti generali**, presenti in ogni app, e i **diritti di questa
+app** con «Avviare l’elaborazione», «Esegui regola» e «Avviare il processo» per definizione e i diritti dei plugin
+dell’app. Ogni gruppo ha il proprio campo di ricerca.

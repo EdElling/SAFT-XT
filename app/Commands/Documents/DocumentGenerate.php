@@ -10,10 +10,14 @@ use App\Commands\CommandContext;
 use App\Commands\CommandResult;
 use App\Commands\DataLevel;
 use App\Commands\Effect;
+use App\Commands\Messages\MailFailures;
 use App\Commands\TrialMode;
 use App\Commands\UndoMode;
 use App\Documents\DocumentGenerator;
+use App\Documents\DocumentMailer;
+use App\Documents\Templates\RenderedDocument;
 use App\DynamicData\DataAccess;
+use App\DynamicData\Write\WriteContext;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CustomTable;
 use App\Models\DocumentTemplate;
@@ -24,10 +28,16 @@ use Illuminate\Auth\Access\AuthorizationException;
 /**
  * `document.generate` (PROCESSES.md §5.2, §8.2, §8.3; B-142 P1b.2): ein Dokument aus einer Vorlage der App für einen
  * Datensatz ihrer Grundtabelle, auf Wunsch abgelegt im Dateifeld der Vorlage (wie „Dokument erstellen“, B-124 D1c).
- * Die Vorlage heisst wie in der App (Name je App eindeutig). Versand gibt es hier nicht (P4).
+ * Die Vorlage heisst wie in der App (Name je App eindeutig).
  *
- * Akteur Person: Recht *Dokumente: erzeugen*, Leserecht und für die Ablage das Recht zu bearbeiten. Akteur deklarierte
- * Wirkung: `document.generate` und für die Ablage `record.update` auf der Grundtabelle; gerendert ohne Person und ohne
+ * Versand (`send`, B-142 P4.1, Nr. 91): das Dokument als Anhang an die Adresse der Vorlage, mit Betreff und Text der
+ * Vorlage, erst nach dem Commit und im Verlauf des Datensatzes (DocumentMailer). Fehlt die Adresse für den Datensatz,
+ * scheitert der Treffer (commands.mail_no_address); scheitert der Versand nach dem Commit, meldet es MailFailures. Mit
+ * `send` ist der Befehl heikel (CommandRisk) und zählt je Adresse gegen die Grenze „E-Mails“.
+ *
+ * Akteur Person: Recht *Dokumente: erzeugen*, Leserecht, für die Ablage das Recht zu bearbeiten und für den Versand
+ * *Dokumente: versenden*. Akteur deklarierte Wirkung: `document.generate`, für die Ablage `record.update` und für den
+ * Versand `document.send` auf der Grundtabelle; gerendert ohne Person und ohne
  * Zeilenrechte (was die Vorlage erreichen kann, hat die freigebende Person lesen dürfen, ProcessApproval).
  *
  * Die Ablage ist eine Änderung des Datensatzes mit der Kennung des Aufrufers: Die Rücknahme löst sie (Nr. 50); das
@@ -38,7 +48,10 @@ final readonly class DocumentGenerate implements Command
 {
     public const string KEY = 'document.generate';
 
-    public function __construct(private DocumentGenerator $generator) {}
+    /** Eintrag der deklarierten Wirkung für den Versand (kein eigener Befehl). */
+    public const string SEND = 'document.send';
+
+    public function __construct(private DocumentGenerator $generator, private DocumentMailer $mailer) {}
 
     public function key(): string
     {
@@ -63,6 +76,7 @@ final readonly class DocumentGenerate implements Command
                 'template' => ['type' => 'string', 'minLength' => 1, 'description' => 'Name der Dokumentvorlage in der App'],
                 'id' => ['type' => ['integer', 'string'], 'description' => 'Schlüssel des Datensatzes der Grundtabelle'],
                 'store' => ['type' => 'boolean', 'default' => false, 'description' => 'im Dateifeld der Vorlage ablegen'],
+                'send' => ['type' => 'boolean', 'default' => false, 'description' => 'an die Adresse der Vorlage versenden'],
             ],
         ];
     }
@@ -77,6 +91,7 @@ final readonly class DocumentGenerate implements Command
                 'id' => ['type' => ['integer', 'string'], 'x-data-level' => 3],
                 'name' => ['type' => 'string', 'x-data-level' => 3, 'description' => 'Dateiname des Dokuments (kann Werte enthalten)'],
                 'stored' => ['type' => 'boolean', 'x-data-level' => 1, 'description' => 'im Dateifeld abgelegt'],
+                'sent' => ['type' => 'integer', 'x-data-level' => 1, 'description' => 'Anzahl Adressen, an die das Dokument geht (0 ohne Versand und im Probelauf)'],
             ],
         ];
     }
@@ -106,6 +121,7 @@ final readonly class DocumentGenerate implements Command
         $template = $this->template($input, $context);
         $table = $this->table($template);
         $store = (bool) ($input['store'] ?? false);
+        $send = (bool) ($input['send'] ?? false);
 
         if ($context->effect === null) {
             if (! $this->generator->templatesFor($table, $context->user)->contains('id', $template->id)) {
@@ -116,10 +132,14 @@ final readonly class DocumentGenerate implements Command
                 throw new AuthorizationException(__('documents.generate.store_not_allowed'));
             }
 
+            if ($send && ! DocumentMailer::canSend($context->user, $template)) {
+                throw new AuthorizationException(__('documents.mail.not_allowed'));
+            }
+
             return;
         }
 
-        foreach ([self::KEY, ...($store ? ['record.update'] : [])] as $command) {
+        foreach ([self::KEY, ...($store ? ['record.update'] : []), ...($send ? [self::SEND] : [])] as $command) {
             if (! $context->effect->covers($command, $table->name)) {
                 throw new AuthorizationException(__('commands.errors.not_declared', ['command' => $command, 'table' => $table->label]));
             }
@@ -136,13 +156,18 @@ final readonly class DocumentGenerate implements Command
         $table = $this->table($template);
         $record = $this->record($table, $input['id'], $context);
         $store = (bool) ($input['store'] ?? false);
+        $mail = ($input['send'] ?? false) ? $this->mail($template, $record, $context) : null;
 
         if ($context->trial) {
-            return new CommandResult(['template' => $template->name, 'table' => $table->name, 'id' => $record->getKey(), 'name' => '', 'stored' => false], self::card($table, $record));
+            return new CommandResult(['template' => $template->name, 'table' => $table->name, 'id' => $record->getKey(), 'name' => '', 'stored' => false, 'sent' => 0], self::card($table, $record));
         }
 
         if ($store) {
             $context->budget?->charge(ProcessBudget::RECORDS);
+        }
+
+        if ($mail !== null) {
+            $context->budget?->charge(ProcessBudget::MAILS, count($mail['to']));
         }
 
         $result = $this->generator->generate($template, $record, $context->user, $store, DocumentTemplate::FORMAT_PDF, $context->writeOptions(), $context->declared());
@@ -152,7 +177,52 @@ final readonly class DocumentGenerate implements Command
             ($context->collect)($name, $result['document']->content());
         }
 
-        return new CommandResult(['template' => $template->name, 'table' => $table->name, 'id' => $record->getKey(), 'name' => $name, 'stored' => $result['file'] !== null], self::card($table, $record));
+        if ($mail !== null) {
+            $this->send($template, $record, $context, $result, $name, $mail);
+        }
+
+        return new CommandResult(['template' => $template->name, 'table' => $table->name, 'id' => $record->getKey(), 'name' => $name, 'stored' => $result['file'] !== null, 'sent' => count($mail['to'] ?? [])], self::card($table, $record));
+    }
+
+    /**
+     * Adressen, Betreff und Text aus der Vorlage für den Datensatz; ohne gültige Adresse scheitert der Treffer.
+     *
+     * @return array{to: list<string>, invalid: list<string>, subject: string, body: string, reply_to: ?string}
+     *
+     * @throws BusinessRuleException mit Code commands.mail_no_address
+     */
+    private function mail(DocumentTemplate $template, DynamicRecord $record, CommandContext $context): array
+    {
+        $mail = $this->mailer->compose($template, $record, $context->user);
+
+        if ($mail === null || $mail['to'] === [] || $mail['invalid'] !== []) {
+            throw new BusinessRuleException(__('documents.mail.no_address', ['value' => implode(', ', $mail['invalid'] ?? [])]), 'commands.mail_no_address');
+        }
+
+        return $mail;
+    }
+
+    /**
+     * Versand nach dem Commit des Treffers (Nr. 91); ein Fehlschlag rollt nichts zurück.
+     *
+     * @param  array{document: RenderedDocument, sha256: string, file: mixed}  $result
+     * @param  array{to: list<string>, invalid: list<string>, subject: string, body: string, reply_to: ?string}  $mail
+     */
+    private function send(DocumentTemplate $template, DynamicRecord $record, CommandContext $context, array $result, string $name, array $mail): void
+    {
+        $mailer = $this->mailer;
+        $user = $context->user;
+        $declared = $context->declared();
+        $failures = MailFailures::for($context);
+
+        WriteContext::afterCommit(static function () use ($mailer, $template, $record, $user, $result, $name, $mail, $declared, $failures): void {
+            try {
+                $mailer->send($template, $record, $user, $result['document'], $name, $result['sha256'], $mail, declared: $declared);
+            } catch (\Throwable $exception) {
+                report($exception);
+                $failures->report(count($mail['to']));
+            }
+        });
     }
 
     /**

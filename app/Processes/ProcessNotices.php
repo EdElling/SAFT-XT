@@ -263,6 +263,44 @@ final class ProcessNotices
             ]));
     }
 
+    /**
+     * E-Mails einer Instanz sind nach dem Commit nicht hinausgegangen (B-142 P4.1, Nr. 91): einmal je Instanz an die
+     * startende Person (falls aktiv und nicht nur durch Speichern ausgelöst) und wer die Instanz verwaltet oder überwacht,
+     * mit Pfad-Link auf die Instanz (Nr. 64). Ohne Adressen und ohne Fehlermeldung des Mailservers (die steht im
+     * Fehlerprotokoll).
+     */
+    public static function mailsFailed(ProcessInstance $instance): void
+    {
+        $definition = $instance->process_definition;
+        $name = $definition?->displayName() ?? __('processes.notifications.adhoc');
+        $recipients = collect(array_filter([$instance->triggered() ? null : $instance->user]))
+            ->merge($definition === null ? [] : ProcessPermissions::overseers($definition));
+
+        foreach ($recipients->filter(static fn (User $user): bool => $user->is_active)->unique('id') as $user) {
+            self::send($user, static fn (): Notification => Notification::make()
+                ->title(__('processes.notifications.mails_failed', ['name' => $name]))
+                ->body(__('processes.notifications.mails_failed_body'))
+                ->danger()
+                ->actions([
+                    Action::make('open')->label(__('processes.notifications.open'))
+                        ->url(ProcessInstanceResource::getUrl('view', ['record' => $instance], panel: 'admin')),
+                ]));
+        }
+    }
+
+    /** E-Mails einer Regel oder eines Aufrufs sind nach dem Commit nicht hinausgegangen (Nr. 91): an die Person. */
+    public static function mailsFailedForPerson(User $user, int $count): void
+    {
+        if (! $user->is_active) {
+            return;
+        }
+
+        self::send($user, static fn (): Notification => Notification::make()
+            ->title(trans_choice('processes.notifications.mails_failed_person', $count, ['count' => $count]))
+            ->body(__('processes.notifications.mails_failed_person_body'))
+            ->danger());
+    }
+
     /** @return list<User> aktive Personen, die die Läufe der App verwalten */
     private static function managers(ProcessDefinition $definition): array
     {

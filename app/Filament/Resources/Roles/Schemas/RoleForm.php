@@ -42,7 +42,7 @@ class RoleForm
     /** Rechte der KI-Assistenten: einheitlich „KI-Assistent: …“, damit sie in der Liste beieinander stehen. */
     private const array AI_PERMISSIONS = ['assistant.data', 'assistant.design', 'assistant.formulas', 'processes.assistant', 'documents.assistant', 'custom_tables.assistant', 'reports.assistant', 'help.assistant', 'apps.design'];
 
-    public const array RESOURCES = ['users', 'roles', 'menus', 'activity_log', 'identity_providers', 'settings.auth', 'settings.app', 'widgets', 'custom_tables', 'database_connections', 'table_connector', 'reports', 'report_links', 'documents', 'tasks', 'work', 'plugins', 'apps', 'help', 'system_log', 'processes', 'assistant'];
+    public const array RESOURCES = ['users', 'roles', 'menus', 'activity_log', 'identity_providers', 'settings.auth', 'settings.app', 'widgets', 'custom_tables', 'database_connections', 'table_connector', 'reports', 'report_links', 'documents', 'mail', 'tasks', 'work', 'plugins', 'apps', 'help', 'system_log', 'processes', 'assistant'];
 
     /**
      * Rolle (mit App) oder Profil (ohne App, Nr. 35). Seit B-220 entscheidet nicht mehr die App-Auswahl, was entsteht:
@@ -84,26 +84,11 @@ class RoleForm
                             ->icon('heroicon-o-key')
                             ->schema([
                                 Text::make(__('roles.form.permissions_help'))->color('gray'),
-                                CheckboxList::make('permissions')
-                                    ->hiddenLabel()
-                                    ->relationship(
-                                        'permissions',
-                                        'name',
-                                        // Ohne data.*: Filament entfernt beim Speichern nur Rechte dieser
-                                        // Abfrage – die Datenrechte-Matrix bleibt so unberührt.
-                                        // Ohne Rechte von Plugins anderer Apps: diese bleiben ebenso unberührt (eigener Reiter).
-                                        modifyQueryUsing: fn (Builder $query, Get $get): Builder => $query
-                                            ->where('guard_name', 'web')
-                                            ->where('name', 'not like', DataPermissions::PREFIX.'%')
-                                            ->whereNotIn('name', self::hiddenPermissions(self::appId($get('app_id'))))
-                                            ->orderBy('name'),
-                                    )
-                                    // Nach der angezeigten Bezeichnung sortiert (nicht nach dem technischen Namen):
-                                    // die Rechte eines Bereichs stehen beieinander, spaltenweise von oben nach unten.
-                                    ->options(fn (Get $get): array => self::permissionOptions(self::appId($get('app_id'))))
-                                    ->columns(4)
-                                    ->bulkToggleable()
-                                    ->searchable(),
+                                // Zwei Gruppen (Abnahme P4.1, 13.12.2026): allgemeine Rechte, die es in jeder App gibt, und
+                                // Rechte, die nur eine App kennt (Läufe, Regeln, Prozesse, Plugins). Beide schreiben in die
+                                // Relation `permissions`; Filament entfernt beim Speichern nur Rechte der eigenen Abfrage.
+                                self::permissionGroup('permissions', false),
+                                self::permissionGroup('app_permissions', true),
                             ]),
                         Tab::make(__('roles.form.data_permissions'))
                             ->key('data-rights')
@@ -195,6 +180,59 @@ class RoleForm
     }
 
     /**
+     * Gruppe der Funktionsrechte (ohne data.*): allgemeine bzw. die einer einzelnen App ($appSpecific, appSpecific()).
+     * Ohne Rechte von Plugins anderer Apps: diese bleiben unberührt (eigener Reiter).
+     */
+    private static function permissionGroup(string $name, bool $appSpecific): Section
+    {
+        return Section::make(static fn (Get $get): string => __(match (true) {
+            ! $appSpecific => 'roles.form.general_permissions',
+            filled($get('app_id')) => 'roles.form.app_permissions',
+            default => 'roles.form.app_permissions_any',
+        }))
+            ->description(__($appSpecific ? 'roles.form.app_permissions_help' : 'roles.form.general_permissions_help'))
+            ->compact()
+            ->secondary()
+            ->extraAttributes(['data-role-permissions' => $appSpecific ? 'app' : 'general'])
+            ->visible(static fn (Get $get): bool => ! $appSpecific || self::permissionOptions(self::appId($get('app_id')), true) !== [])
+            ->schema([
+                CheckboxList::make($name)
+                    ->hiddenLabel()
+                    ->relationship(
+                        'permissions',
+                        'name',
+                        // Ohne data.*: Filament entfernt beim Speichern nur Rechte dieser Abfrage – die Datenrechte-Matrix
+                        // und die andere Gruppe bleiben so unberührt.
+                        modifyQueryUsing: static fn (Builder $query, Get $get): Builder => $query
+                            ->where('guard_name', 'web')
+                            ->whereIn('permissions.id', array_keys(self::permissionOptions(self::appId($get('app_id')), $appSpecific)))
+                            ->orderBy('name'),
+                    )
+                    // Nach der angezeigten Bezeichnung sortiert (nicht nach dem technischen Namen): die Rechte eines
+                    // Bereichs stehen beieinander, spaltenweise von oben nach unten.
+                    ->options(static fn (Get $get): array => self::permissionOptions(self::appId($get('app_id')), $appSpecific))
+                    ->columns(4)
+                    ->bulkToggleable()
+                    ->searchable(),
+            ]);
+    }
+
+    /**
+     * Recht, das es nur in einer App gibt: Lauf, Regel oder Prozess (processes.run.*) und Rechte von Plugins, die zu
+     * einer App gehören. Alles andere gibt es in jeder App bzw. app-übergreifend.
+     */
+    public static function appSpecific(string $permission): bool
+    {
+        if (str_starts_with($permission, ProcessDefinition::RUN_PERMISSION_PREFIX)) {
+            return true;
+        }
+
+        $plugin = app(PluginRegistry::class)->forPermission($permission);
+
+        return $plugin !== null && app(PluginApps::class)->appIdFor($plugin) !== null;
+    }
+
+    /**
      * App der Rolle (B-107): Pflicht, angeboten nur Apps mit „Rollen“ (B-187 A2); geprüft wird beim Speichern
      * (StoresInPermittedApp). Ein Profil entsteht nicht mehr über die Auswahl, sondern über „Als Profil kopieren“.
      */
@@ -258,17 +296,19 @@ class RoleForm
 
     /** Aktionen der Datenrechte (Spalten der Matrix). */
     /**
-     * Allgemeine Rechte (ohne data.*) als id => Bezeichnung, alphabetisch in der aktuellen Sprache.
+     * Funktionsrechte (ohne data.*) als id => Bezeichnung, alphabetisch in der aktuellen Sprache; $appSpecific wählt
+     * eine der beiden Gruppen (appSpecific()), null beide.
      *
      * @return array<int, string>
      */
-    public static function permissionOptions(?int $appId = null): array
+    public static function permissionOptions(?int $appId = null, ?bool $appSpecific = null): array
     {
         $options = Permission::query()
             ->where('guard_name', 'web')
             ->where('name', 'not like', DataPermissions::PREFIX.'%')
             ->whereNotIn('name', self::hiddenPermissions($appId))
             ->pluck('name', 'id')
+            ->filter(static fn (string $name): bool => $appSpecific === null || self::appSpecific($name) === $appSpecific)
             ->map(fn (string $name): string => self::label($name))
             ->all();
 

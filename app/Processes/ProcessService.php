@@ -7,6 +7,7 @@ namespace App\Processes;
 use App\Ai\Agent\AgentMode;
 use App\Apps\AppLock;
 use App\Apps\AppPermissions;
+use App\Commands\CommandRisk;
 use App\Commands\FieldRuleException;
 use App\DynamicData\Formula\FormulaAnalyzer;
 use App\DynamicData\Formula\FormulaException;
@@ -40,12 +41,17 @@ final class ProcessService
         private readonly WorkService $work,
         private readonly ProcessExpiry $expiry,
         private readonly ProcessWaits $waits,
+        private readonly CommandRisk $risk,
     ) {}
 
-    /** Befehle, die die Person bei der Freigabe eines Vorschlags einzeln bestätigt (heikle Schritte, PROCESSES.md §11). */
     /** So lange weckt eine Seite fällige Wartepunkte, wenn kein Cron läuft (B-142 P3.1); der Rest beim nächsten Öffnen. */
     public const float WAKE_ON_PAGE_SECONDS = 5.0;
 
+    /**
+     * Befehle, die die Person bei der Freigabe eines Vorschlags einzeln bestätigt (PROCESSES.md §11), zusätzlich zu allem,
+     * was CommandRisk heikel nennt (B-142 P4.1, Nr. 91): Löschen und Ändern über eine Menge lassen sich zwar zurücknehmen,
+     * treffen aber viel auf einmal.
+     */
     public const array RISKY = ['record.delete', ProcessFormat::UPDATE_WHERE];
 
     /**
@@ -231,9 +237,11 @@ final class ProcessService
     {
         $found = [];
 
-        foreach (self::RISKY as $command) {
+        foreach (array_unique([...self::RISKY, ...ProcessFormat::COMMANDS]) as $command) {
             foreach (ProcessFormat::blocksOf((array) ($document['steps'] ?? []), $command) as $block) {
-                $found[] = ['id' => (string) ($block['id'] ?? ''), 'command' => $command];
+                if (in_array($command, self::RISKY, true) || $this->risk->sensitive($command, $block)) {
+                    $found[] = ['id' => (string) ($block['id'] ?? ''), 'command' => $command];
+                }
             }
         }
 

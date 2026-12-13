@@ -44,6 +44,7 @@ use Tests\DuskTestCase;
  * B-225 (Nr. 83): Konto der freigebenden Person deaktiviert, Regel sofort abgeschaltet, Hinweis und Protokoll.
  * P3.2 (Nr. 87): Aktion „Prozess starten“ in Zusammenfassung und Formular, Start beim Speichern in der Datenansicht;
  * der Knopf einer Regel nennt den Grund, wenn er für keinen Datensatz lief.
+ * P4.1 (Nr. 91): Aktion „E-Mail an …“ mit Adresse aus Feld; „Wenn … und … dann“ in eingeklappten Teilen.
  */
 class RulesTest extends DuskTestCase
 {
@@ -311,9 +312,13 @@ class RulesTest extends DuskTestCase
             $this->login($browser, self::ADMIN)->visit('/admin/rules/'.$definition->uuid.'/edit')
                 ->waitForText('Wenn … und … dann', 15);
             // Eingeklappt seit B-258: erst aufklappen.
+            // Wenn, Und und Dann sind eingeklappte Teile mit Kurzangabe (P4.1).
             $this->expandSection($browser, 'data-rule-form-section')
-                ->waitForText('Felder dieses Datensatzes setzen', 15)
-                ->assertSee('Erfasst am');
+                ->waitForTextIn('[data-rule-form-part="then"]', '1 Aktion', 15)
+                ->assertSeeIn('[data-rule-form-part="and"]', 'isblank(erfasst_am)');
+            $this->expandSection($browser, 'data-rule-form-part="then"')
+                ->waitForTextIn('[data-rule-form-part="then"]', 'Felder dieses Datensatzes setzen: erfasst_am', 15);
+            $this->expandSection($browser, 'data-rule-form-part="and"');
             $this->clickVisibleButton($browser, 'Vorlage: Feld wechselt auf Wert')->waitForText('Die bisherige Bedingung wird ersetzt.', 15)->pause(400);
             // Native Auswahlen (nicht durchsuchbar).
             $browser->select('select[id="'.self::MODAL.'field"]', 'bezahlt')
@@ -526,9 +531,9 @@ class RulesTest extends DuskTestCase
             $this->login($browser, self::ADMIN)->visit('/admin/rules/'.$rule->uuid.'/edit')
                 ->waitFor('[data-process-summary]', 15)
                 ->assertSeeIn('[data-process-summary]', 'startet den Prozess „Erstattung überwachen“ für diesen Datensatz');
-            $this->expandSection($browser, 'data-rule-form-section')
-                ->waitForText('Freigegebene Prozesse dieser App, die für einen Datensatz dieser Tabelle laufen.', 15)
-                ->assertSee('Prozess starten');
+            $this->expandSection($browser, 'data-rule-form-section');
+            $this->expandSection($browser, 'data-rule-form-part="then"')
+                ->waitForTextIn('[data-rule-form-part="then"]', 'Prozess starten', 15);
 
             $browser->visit('/admin/data/spesen')->waitForText('Neuer Datensatz', 15);
             $this->newExpense($browser, 'Taxi', '40')->waitForText('Taxi', 15);
@@ -544,6 +549,40 @@ class RulesTest extends DuskTestCase
                 ->assertSee('Gestartet durch')
                 ->assertSee('eine Regel');
         });
+    }
+
+    /** REG-20: „E-Mail an …“ in der Regel: heikel in der Zusammenfassung, Adresse aus einem Feld, Teile mit Kurzangabe. */
+    public function test_a_mail_action_takes_its_address_from_a_field(): void
+    {
+        app(DynamicSchemaService::class)->addField($this->table(), ['name' => 'email', 'label' => 'E-Mail', 'type' => 'string']);
+        $rule = $this->rule('spesen_melden', 'Spesen melden', 'betrag > 500', [
+            ['id' => 'mail', 'block' => 'command', 'command' => 'mail', 'to' => ['starter' => true], 'subject' => ['de' => 'Neue Spese {{zweck}}']],
+        ], [['command' => 'mail']], approve: false, phase: 'after', events: ['created']);
+
+        $this->browse(function (Browser $browser) use ($rule): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/rules/'.$rule->uuid.'/edit')
+                ->waitFor('[data-process-summary]', 15)
+                ->assertSeeIn('[data-process-summary]', 'Geht nach aussen, lässt sich nicht zurücknehmen.');
+            $this->expandSection($browser, 'data-rule-form-section')
+                ->waitForTextIn('[data-rule-form-part="when"]', 'Spesen · angelegt · nach dem Speichern', 15)
+                ->assertSeeIn('[data-rule-form-part="and"]', 'betrag > 500')
+                ->assertSeeIn('[data-rule-form-part="then"]', '1 Aktion');
+            $this->expandSection($browser, 'data-rule-form-part="then"')
+                ->waitForTextIn('[data-rule-form-part="then"]', 'E-Mail an …: Neue Spese {{zweck}}', 15);
+            // Eintrag aufklappen: Klick auf den Kopf des eingeklappten Eintrags.
+            $browser->script("document.querySelector('[data-rule-form-part=\"then\"] .fi-fo-repeater-item-header').click()");
+            $browser->waitForText('Hilfe zum E-Mail-Versand', 15)->pause(400);
+            $field = (string) $browser->driver->executeScript("return document.querySelector('[data-rule-form-part=\"then\"] select[id$=\".address_field\"]')?.id ?? '';");
+            $this->assertNotSame('', $field);
+            $browser->select('select[id="'.$field.'"]', '{{email}}')->pause(1000);
+            $this->expandSection($browser, 'data-rule-json-section')
+                ->waitForText('"address": "{{email}}"', 15);
+            $this->clickVisibleButton($browser, 'Speichern')->waitForText('Gespeichert', 15);
+        });
+
+        $steps = $rule->refresh()->latestVersion()?->document()['steps'];
+        $this->assertSame('{{email}}', $steps[0]['to']['address'] ?? null);
+        $this->assertTrue($steps[0]['to']['starter'] ?? false);
     }
 
     /** REG-19: Lief der Knopf für keinen Datensatz, nennt die Meldung den Grund aus der Beschreibung der Regel. */

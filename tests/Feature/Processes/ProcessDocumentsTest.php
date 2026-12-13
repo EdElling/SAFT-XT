@@ -9,6 +9,7 @@ use App\Commands\CommandExecutor;
 use App\Documents\Templates\TemplateRenderer;
 use App\DynamicData\DataPermissions;
 use App\Exceptions\BusinessRuleException;
+use App\Mail\DocumentMail;
 use App\Models\CustomTable;
 use App\Models\DocumentTemplate;
 use App\Models\DynamicRecord;
@@ -32,6 +33,7 @@ use App\Work\Types\UndoWork;
 use App\Work\WorkService;
 use Database\Seeders\GitarrenshopDemoSeeder;
 use Filament\Support\Facades\FilamentView;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\RestrictsRows;
 use Tests\Feature\DynamicData\DynamicDataTestCase;
@@ -147,6 +149,30 @@ class ProcessDocumentsTest extends DynamicDataTestCase
         $this->assertFalse($cashier->can('download', $instance));
         $instance->hidden_hits = 0;
         $this->assertTrue($cashier->can('download', $instance));
+    }
+
+    public function test_a_run_sends_each_document_to_the_address_of_the_template_after_commit(): void
+    {
+        Mail::fake();
+        $document = $this->invoices(['send' => true]);
+        $document['effect'][] = ['command' => 'document.send', 'table' => 'gitarren_belege'];
+
+        $instance = $this->runInvoices($document);
+
+        $this->assertSame(ProcessInstance::DONE, $instance->status, (string) $instance->message);
+        Mail::assertSent(DocumentMail::class, 2);
+        Mail::assertSent(DocumentMail::class, static fn (DocumentMail $mail): bool => str_contains($mail->mailSubject, 'V-2025-001'));
+        $this->assertSame([1, 1], $this->outputs($instance, 'sent'));
+        $this->assertSame(2, (new ProcessUndo($instance))->mails());
+
+        // Validator: Versand braucht eine Adresse in der Vorlage und ist nicht persönlich.
+        $appId = (int) $this->receipts->app_id;
+        $codes = fn (array $document, bool $personal = false): array => array_column(app(ProcessValidator::class)->validate($document, $appId, $personal)->errors, 'code');
+        $this->assertSame([], $codes($document));
+        $this->assertContains('processes.effect_missing', $codes($this->invoices(['send' => true])));
+        $this->assertContains('processes.personal_send', $codes($document, personal: true));
+        DocumentTemplate::query()->where('uuid', GitarrenshopDemoSeeder::INVOICE_TEMPLATE)->update(['email_to' => null]);
+        $this->assertContains('processes.document_no_mail', $codes($document));
     }
 
     public function test_validator_approval_and_summary(): void

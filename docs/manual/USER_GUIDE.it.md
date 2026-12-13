@@ -997,8 +997,8 @@ filtro «Stato» mostra ad es. solo gli errori.
 **Revocare:** Quando un’elaborazione è terminata (conclusa, non riuscita o annullata), **«Revoca elaborazione»** sulla
 sua pagina annulla ciò che ha scritto: i record creati vanno nel cestino, quelli modificati riprendono i valori
 precedenti dal registro delle modifiche, quelli eliminati tornano. La conferma indica per tabella quanti record sono
-interessati. I record modificati nel frattempo o che non superano i controlli restano e vengono segnalati; i messaggi
-inviati e i numeri assegnati restano. I documenti creati restano nel file raccolto; uno depositato in un record ne
+interessati. I record modificati nel frattempo o che non superano i controlli restano e vengono segnalati; i messaggi,
+le e-mail inviate e i numeri assegnati restano; la conferma indica il numero di e-mail inviate. I documenti creati restano nel file raccolto; uno depositato in un record ne
 viene tolto. La revoca si svolge in background; poi l’elaborazione è *Revocato*, con data e
 persona. Se alcuni record sono rimasti, può essere ripetuta. Può revocare chi ha avviato l’elaborazione o gestisce le
 elaborazioni dell’app; un’elaborazione personale solo la persona a cui appartiene. Senza registro delle modifiche non c’è

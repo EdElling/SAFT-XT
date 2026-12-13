@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Processes;
 
 use App\Apps\AppPermissions;
+use App\Commands\Messages\Mail;
 use App\Documents\DocumentGenerator;
+use App\Documents\DocumentMailer;
 use App\Documents\Templates\TemplateFields;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataAccess;
@@ -179,6 +181,20 @@ final class ProcessApproval
         foreach ($effect->toArray() as $entry) {
             if ($entry['command'] === ProcessFormat::DOCUMENT) {
                 $missing = [...$missing, ...$this->missingForDocuments($user, (string) $entry['table'], $appId)];
+
+                continue;
+            }
+
+            // E-Mails (B-142 P4.1, Nr. 91): *E-Mails: versenden* bzw. für Dokumente *Dokumente: versenden* der App.
+            if (in_array($entry['command'], [ProcessFormat::MAIL, ProcessFormat::DOCUMENT_SEND], true)) {
+                $table = $entry['table'] === null ? null : $this->lookup->byName($entry['table']);
+                $allowed = $entry['command'] === ProcessFormat::MAIL
+                    ? AppPermissions::can($user, Mail::PERMISSION, $appId)
+                    : $table !== null && $table->app_id === $appId && AppPermissions::can($user, DocumentMailer::PERMISSION, $appId);
+
+                if (! $allowed) {
+                    $missing[] = $entry['command'].($entry['table'] === null ? '' : ': '.$entry['table']);
+                }
 
                 continue;
             }

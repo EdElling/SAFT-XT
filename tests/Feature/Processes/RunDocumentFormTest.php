@@ -43,6 +43,20 @@ final class RunDocumentFormTest extends ProcessTestCase
         $this->assertNull(RunDocumentForm::state(MusikschuleDemoSeeder::invoiceRun()));
     }
 
+    public function test_a_mail_survives_the_way_to_the_form_and_back(): void
+    {
+        $document = $this->dunning();
+        $document['effect'][] = ['command' => 'mail'];
+        $document['steps'][2]['do'][] = ['id' => 'mailen', 'block' => 'command', 'command' => 'mail',
+            'to' => ['starter' => true, 'role' => 'Buchhaltung', 'address' => 'rechnung-{{nummer}}@example.ch'],
+            'subject' => ['de' => 'Mahnung {{nummer}}', 'en' => 'Reminder {{nummer}}'], 'text' => ['de' => 'Bitte bezahlen.'], 'reply_to' => 'buchhaltung@example.ch'];
+        $state = RunDocumentForm::state($document);
+
+        $this->assertNotNull($state);
+        $this->assertSame(['update', 'if', 'mail'], array_column($state['steps'], 'type'));
+        $this->assertEquals($document, RunDocumentForm::document($state, $document));
+    }
+
     public function test_schedule_limits_and_effect_pass_through_untouched(): void
     {
         $document = $this->dunning(['schedule' => ['preview' => 'skip'], 'limits' => ['max_records' => 50], 'name' => ['de' => 'Mahnlauf']]);

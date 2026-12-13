@@ -1069,6 +1069,45 @@ class ProcessRunsTest extends DuskTestCase
         $this->assertContains(['command' => 'record.delete', 'table' => 'rechnungen'], $document['effect']);
     }
 
+    /** LAU-36: Schritt „E-Mail an …“ im Formular, Adresse aus einem Feld über eine Verknüpfung, Wirkung abgeleitet (P4.1). */
+    public function test_a_mail_step_takes_the_address_of_a_linked_contact(): void
+    {
+        $schema = app(DynamicSchemaService::class);
+        $schema->createTable(['name' => 'kontakte', 'label' => 'Kontakte'], [
+            ['name' => 'name', 'label' => 'Name', 'type' => 'string'],
+            ['name' => 'email', 'label' => 'E-Mail', 'type' => 'string'],
+        ]);
+        $schema->addField($this->table(), ['name' => 'kontakt', 'label' => 'Kontakt', 'type' => 'relation', 'options' => ['table' => 'kontakte', 'display_field' => 'name']]);
+        $definition = $this->define(approve: false);
+
+        $this->browse(function (Browser $browser) use ($definition): void {
+            $this->login($browser, self::ADMIN)->visit('/admin/process-definitions/'.$definition->uuid.'/edit')
+                ->waitForText('Ablauf', 15);
+            $this->expandSection($browser, 'data-run-form-section');
+            $this->expandSection($browser, 'data-run-form-part="each"')
+                ->waitForTextIn('[data-run-form-part="each"]', 'Schritt hinzufügen', 15);
+            $this->clickVisibleButton($browser, 'Schritt hinzufügen')
+                ->waitForTextIn('[data-run-form-part="each"]', 'Neuer Schritt', 15)->pause(600);
+            $type = (string) $browser->driver->executeScript("return [...document.querySelectorAll('[data-run-form-part=\"each\"] select[id$=\".type\"]')].find(s => s.value === '' && s.offsetParent !== null)?.id ?? '';");
+            $this->assertNotSame('', $type);
+            $browser->select('select[id="'.$type.'"]', 'mail')
+                ->waitForTextIn('[data-run-form-part="each"]', 'Die E-Mail geht nach aussen und lässt sich nicht zurücknehmen.', 15)
+                ->assertSeeIn('[data-run-form-part="each"]', 'Hilfe zum E-Mail-Versand');
+            $prefix = substr($type, 0, -strlen('type'));
+            $browser->select('select[id="'.$prefix.'address_field"]', '{{kontakt.email}}')->pause(1000)
+                ->assertInputValue('input[id="'.$prefix.'address"]', '{{kontakt.email}}')
+                ->type('input[id="'.$prefix.'subject.de"]', 'Mahnung {{nummer}}')
+                ->keys('input[id="'.$prefix.'subject.de"]', '{tab}')->pause(1200)
+                ->waitForTextIn('[data-run-form-part="each"]', 'E-Mail an …: Mahnung {{nummer}}', 15);
+            $this->clickVisibleButton($browser, 'Speichern')->waitForText('Gespeichert', 15);
+        });
+
+        $document = (array) $definition->refresh()->latestVersion()?->document();
+        $mail = $document['steps'][2]['do'][1];
+        $this->assertSame(['mail', '{{kontakt.email}}', 'Mahnung {{nummer}}'], [$mail['command'], $mail['to']['address'] ?? null, $mail['subject']['de'] ?? null]);
+        $this->assertContains('mail', array_column($document['effect'], 'command'));
+    }
+
     /** LAU-35: Was das Formular nicht darstellen kann, sperrt es; das JSON gilt. */
     public function test_a_run_beyond_the_form_locks_it_with_a_hint(): void
     {

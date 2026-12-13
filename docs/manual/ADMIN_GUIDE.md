@@ -97,6 +97,9 @@ app selection and only “Permissions”.
 
 - **Permissions**: permissions for functions of the application, e.g. "Users: edit", "Table designer: view" or
   **dashboard widgets**.
+  The tab shows them in two groups, each with its own search field: **General permissions** exist in every app
+  (e.g. "Reports: view", "Emails: send"); **Permissions of this app** exist only in this app: "Start run", "Run rule"
+  and "Start process" per definition and permissions of the app's plugins.
 - **Table permissions** (data permissions): a matrix with all tables of the table designer and the columns **View, Create, Edit,
   Delete, Export, Import**. New tables appear here automatically. **Import** only works together with **Create** and
   if import is allowed for the table. **Export** only takes effect if export is allowed for the
@@ -2519,7 +2522,7 @@ the structure of the run stays visible at a glance.
 - **Preview:** on or off, and the columns.
 - **Per hit:** the steps, each type with its own form: *Change record*, *Create record* (with "As variable" it is
   available to later steps as `@name`), *Delete record*, *Message to …* (person who started the run, role or person
-  from a field), *Task for …* (the same entries and a deadline) and *Condition* with "Then" and "Otherwise", which again contain such steps. "Which record" for change
+  from a field), *Task for …* (the same entries and a deadline), *Email to …* (plus addresses, see [Emails and sensitive steps](#emails-and-sensitive-steps)) and *Condition* with "Then" and "Otherwise", which again contain such steps. "Which record" for change
   and delete is the hit, its parent record via a relation, or a record created by an earlier step. Below are "On an
   error" and "Hit as variable". Steps and parameters are collapsed and name the essentials in their heading; a new
   step is open.
@@ -2792,6 +2795,11 @@ Below the editor, as for runs, you see the **validation result**, the **summary*
 
 Above the JSON is the **"When … and … then"** form. It puts the same rule together as a sentence; every change in the
 form rewrites the JSON, and a change in the JSON refills the form. What is saved is always the JSON.
+
+**When**, **And** and **Then** are collapsed parts; next to the title stands a short summary (table, events and
+timing; the condition; the number of actions), and you open only what you are working on. The actions are also
+collapsed at first and show the essentials, such as the fields, the title or the subject. After saving there is also
+*Email to …* (see [Emails and sensitive steps](#emails-and-sensitive-steps)).
 
 - **When:** **Table**, **Timing** (before or after saving), **Event** (created, changed, deleted or button) and, with
   "changed", **Only when these fields change**. "button (by hand)" excludes the other events and sets the timing to
@@ -3389,6 +3397,34 @@ and holds these rights personally may approve.
   the number of instances. Wait for them to end or cancel them.
 
 
+### Emails and sensitive steps
+
+- **Building block "Email to …":** In runs ("Steps", step per hit), in rules after saving ("When … and … then") and
+  in processes (JSON, command `mail`). Recipients are the person who started or saved, a role of the app, a person
+  from a field of type person and **addresses**. People receive the email at the address of their account and in
+  their language, addresses in the default language of the installation. Subject and text can be entered per
+  language, with placeholders such as `{{nummer}}`; the reply-to address is optional.
+- **Address from a field:** People without a login, such as customers or invoice recipients, receive the email via
+  "Address" with a placeholder, also through a link, e.g. `{{kontaktperson.email}}` for the contact person of an
+  invoice. **Address from field** offers the fields with an email address (check "Email" or "mail" in the name) and
+  inserts the placeholder. The collapsible **Help on sending emails** sums this up.
+- **When it is sent:** only after the step or record is saved, never in a trial run. If saving is rolled back,
+  nothing goes out. The sender is the address from the settings, the name comes from the letterhead of the app. Each
+  address counts against the **Emails** limit (`limits.max_mails`); when it is reached, the run pauses.
+- **Sending documents:** `document.generate` with `"send": true` (in the JSON) sends each document to the address of
+  the template, with its subject and text. The template needs an address; the effect names `document.send`.
+- **Permissions:** Whoever approves a run, rule or process with emails needs **Emails: send**, for documents
+  **Documents: send**. Personal runs send emails only to their owner, personal rules none at all; proposals of the
+  assistant contain no emails.
+- **Sensitive:** What goes outside and cannot be undone counts as sensitive; the summary says so ("Goes outside,
+  cannot be undone"). The check warns in a process when nobody approves before a sensitive step (step for people
+  "Approve"), except before a process started by hand waits for the first time; for a run, when it sends without a
+  preview or on a schedule without confirmation. The bell is not sensitive.
+- **Failure:** If sending fails (mail server), the saved changes stay and nothing is sent again. The log of the
+  instance marks the step, and the bell reports it once to the starting person and to monitoring; for a rule to the
+  person who saved.
+- **Undo:** Sent emails and documents remain; the confirmation names their number.
+
 ## Appendix A – Permissions at a glance
 
 All permissions, grouped by topic, with the label shown when editing a [role](#2-roles-and-permissions). Users receive
@@ -3423,6 +3459,7 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | AI assistant: Documents | AI assistant in the document templates of an app (app permission, see [chapter 16](#16-documents)) |
 | AI assistant: work with data | Assistant · Data behind the **?** button in an app (app permission, see [Assistant · Data](#assistant--data)) |
 | Documents: send | send created documents by email (app permission, in addition to *Documents: generate*; granted to nobody after installation) |
+| Emails: send | send emails from runs, rules and processes (command "Email to …"); whoever approves a run, rule or process with emails needs it (app permission, see [chapter 19](#19-processes-automation), "Emails and sensitive steps") |
 | Documents: generate | create and download documents from templates (app permission, plus read permission on the table; storing in a file field also needs the edit permission, removing created documents the delete permission) |
 | Processes: manage | create, change, approve and delete an app's runs and rules, start runs and control all their instances (app permission, see [chapter 17](#17-runs-automation) and [chapter 18](#18-rules-automation)) |
 | Processes: monitor | see, pause, resume and cancel the instances of an app's runs and processes for everyone, retry a step and undo them; read definitions only; list *Automation › Monitoring* (app permission, see [chapter 19](#19-processes-automation), "Monitoring, retrying and undoing") |

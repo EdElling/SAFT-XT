@@ -18,6 +18,7 @@ return [
         'generate' => ['label' => 'Generare documento', 'describe' => 'Generare un documento dal modello «:template»'],
     ],
     'notify' => ['label' => 'Inviare notifica', 'describe' => 'Inviare la notifica «:title»'],
+    'mail' => ['label' => 'Inviare e-mail', 'describe' => 'Inviare l’e-mail «:subject»'],
     'task_create' => ['label' => 'Creare un compito', 'describe' => 'Creare il compito «:title»'],
     'process' => [
         'status' => ['label' => 'Stato di un’elaborazione', 'describe' => 'Leggere lo stato e i conteggi di un’elaborazione'],
@@ -47,6 +48,8 @@ return [
         'selection_not_translatable' => 'Gli indicatori sono disponibili solo per una selezione che il database può filtrare completamente. Non traducibile: :terms',
         'set_too_many' => 'Più di :max record in «:table» in una volta; gli insiemi più grandi richiedono un\'esecuzione con selezione e «Per ogni risultato».',
         'unknown_template' => 'Il modello di documento «:template» non esiste in questa app o è inattivo.',
+        'mail_no_address' => 'L’e-mail non ha un indirizzo valido.',
+        'mail_invalid_address' => 'Indirizzo e-mail non valido: :value',
     ],
     'schema' => [
         'type' => 'atteso :type',

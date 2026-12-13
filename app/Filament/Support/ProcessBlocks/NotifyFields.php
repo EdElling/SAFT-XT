@@ -39,16 +39,7 @@ final class NotifyFields
                     ->visible($others)
                     ->live()
                     ->afterStateUpdated($host->sync()),
-                Select::make('user')
-                    ->label($host->text('to_user'))
-                    ->options(static function (?string $state, mixed $livewire) use ($host): array {
-                        $options = BlockTables::fieldOptions($host->base($livewire), static fn (CustomField $f): bool => $f->valueType() === FieldType::User);
-
-                        return filled($state) && ! isset($options[$state]) ? [...$options, $state => $state] : $options;
-                    })
-                    ->visible($others)
-                    ->live()
-                    ->afterStateUpdated($host->sync()),
+                self::userSelect($host, $others),
             ]),
             TranslatableInputs::tabs([
                 ['name' => 'title', 'label' => $host->text('notify_title'), 'maxLength' => 200, 'configure' => static fn ($input) => $input->live(onBlur: true)->afterStateUpdated($host->sync())],
@@ -63,5 +54,28 @@ final class NotifyFields
                 ->live(onBlur: true)
                 ->afterStateUpdated($host->sync()) : null,
         ])))->visible($visible);
+    }
+
+    /**
+     * Person aus einem Feld vom Typ Person. Hat die Tabelle keines, sagt die leere Auswahl das (Abnahme P4.1).
+     *
+     * @param  Closure(mixed): bool  $visible
+     */
+    public static function userSelect(BlockHost $host, Closure $visible): Select
+    {
+        $options = static fn (mixed $livewire): array => BlockTables::fieldOptions($host->base($livewire), static fn (CustomField $f): bool => $f->valueType() === FieldType::User);
+
+        return Select::make('user')
+            ->label($host->text('to_user'))
+            ->options(static function (?string $state, mixed $livewire) use ($options): array {
+                $found = $options($livewire);
+
+                return filled($state) && ! isset($found[$state]) ? [...$found, $state => $state] : $found;
+            })
+            ->placeholder(static fn (mixed $livewire): ?string => $options($livewire) === [] ? $host->text('to_user_none') : null)
+            ->disabled(static fn (?string $state, mixed $livewire): bool => blank($state) && $options($livewire) === [])
+            ->visible($visible)
+            ->live()
+            ->afterStateUpdated($host->sync());
     }
 }

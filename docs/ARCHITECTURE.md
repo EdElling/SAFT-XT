@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 13 December 2026 (B-142 P3.4b control of processes, permission *Processes: monitor*, retry step, undo including subprocesses, protection of running versions: no. 90, addendum to no. 50, 60, 83 and 86–89), 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 13 December 2026 (B-142 P4.1 emails as command `mail`, sending documents, sensitive commands in one place, hold points: no. 91, addendum to no. 50, 51, 53 and 84), 13 December 2026 (B-142 P3.4b control of processes, permission *Processes: monitor*, retry step, undo including subprocesses, protection of running versions: no. 90, addendum to no. 50, 60, 83 and 86–89), 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -2720,3 +2720,56 @@ no. n".
     exceptions for ad-hoc instances hang on `isAdHoc()` (guardrail 10). No new read site, no new model, no new
     `.env` variable; plugin API unchanged. Open: the general usages in the table designer (renaming follows, tab
     “Used in”) with P5; control by the agent via commands with P6a.2.
+
+91. **Emails as command `mail`, sending documents, sensitive commands in one place, hold points** (13.12.2026,
+    B-142 P4.1, EdElling/SAFT-XT-planung#268, PROCESSES.md §5.1, §5.2, §6.5, §15, questions 5, 9, 25; addendum to
+    no. 50, 51, 53 and 84). Decided and implemented on 13.12.2026:
+    1. **Command `mail`** (`App\Commands\Messages\Mail`, effect `external`, trial `describe`, undo `none`): to the
+       person who started or saved, a role of the app, people from a field of type person and addresses
+       (`to.address`, text with placeholders, several separated by commas, e.g. `{{kontaktperson.email}}`). Subject
+       and text as one text or per language; people get their language, addresses the default language of the
+       installation (`AppLocale::pick()`). Plain text (`App\Mail\ProcessMail`), sender from the settings, name from
+       the letterhead of the app, optional reply-to address. Sent after the commit (`WriteContext::afterCommit()`),
+       not in a trial. No valid address is an error of the hit (`commands.mail_no_address`). Output `recipients`
+       (level 1) and `sent` (level 0), no addresses.
+    2. **`document.generate` with `send: true`:** the document as an attachment to the address of the template, with
+       subject and text of the template, via `DocumentMailer` (no second sending path; with a declared effect without
+       the person check). If the template has no address, the validator rejects it (`document_no_mail`). Output
+       `sent`.
+    3. **Permissions:** new app permission *Emails: send* (`mail.send`, migration 163, seeder, role proposals of
+       “Design app”); for documents the existing *Documents: send*. Declared effect `mail` (no table) or
+       `document.send` (base table of the template); the approving person needs the permission
+       (`ProcessApproval::missingRights()`), otherwise the approval becomes invalid (no. 83).
+    4. **Limits:** `limits.max_mails` per instance counts addresses (`ProcessBudget::MAILS`); when reached, the
+       instance pauses. Personal runs and processes send `mail` only to their owner and send no documents (no. 51);
+       personal rules still know only one `notify`. Proposals of the assistant contain neither `mail` nor `send`
+       (`proposal_mail`) until P6a.2 brings the mandatory limit.
+    5. **Sensitive in one place:** `App\Commands\CommandRisk::sensitive()`: effect `external` or `structure` without
+       undo, except `notify` (stays in SAFT); `document.generate` only with `send`. From this follow the checkboxes in
+       proposals (`ProcessService::risky()`), the note “Goes outside, cannot be undone” in the summary and the hold
+       points.
+    6. **Hold points in the validator** (warnings, SAFT inserts nothing): in a process at a sensitive command not
+       preceded on its path by a `human` of kind `approve` (`processes.hold_point`), except before the first wait
+       point of a process started by hand; in a run that sends sensitively without a preview or on a schedule without
+       confirmation (`processes.hold_point_run`). Rules get no warning.
+    7. **Failure after the commit:** The records stand; nothing is sent again. In a run or process the log row gets
+       the code `commands.mail_failed` (its status stays done so that resuming does not send again), and the bell
+       reports it once per instance to the starting person and to monitoring (`ProcessNotices::mailsFailed()`). For a
+       rule the message goes to the person who saved (`MailFailures`, `ProcessNotices::mailsFailedForPerson()`).
+    8. **Undo** (rest of question 9, addendum to no. 50): Sent emails and documents do not block; they remain and are
+       counted in the confirmation and the result (`ProcessUndo::mails()`).
+    9. **Interface** (addendum to no. 84): building block “Email to …” (`MailPart`, `MailFields`) in “Flow” and
+       “When … and … then” with “Address from field” (fields with an email address, also through a link,
+       `BlockTables::mailFields()`) and collapsible help. “When … and … then” is divided like “Flow” into collapsed
+       parts with a short summary (`FormPart`). In the role dialog the function permissions stand in two groups:
+       general permissions and permissions of this app (runs, rules, processes, plugins of one app,
+       `RoleForm::appSpecific()`). `document.generate` with `send` stays in the JSON.
+    *Why:* What goes out cannot be fetched back; so one place decides what is sensitive, and all interfaces and checks
+    ask there. Sending after the commit prevents emails about changes that were never saved. A failure afterwards is
+    reported and not retried, because sending again to the other recipients would duplicate.
+    *Consequence:* `Mail`, `ProcessMail`, `MailFailures`, `CommandRisk`, `CommandContext::withMailFailure()`,
+    `ProcessFormat::MAIL`/`DOCUMENT_SEND`, `RuleFormat::MAIL`, `MailPart`, `MailFields`, `FormPart`; migration 163;
+    the permission in the `RolesAndPermissionsSeeder`. Plugin API 1.20 (`mail` and `document.generate` with `send`
+    via `Saft::command()`). No new read site, no new model, no new `.env` variable. Deviations from the plan: no
+    validator warning without a mail server (the failure is reported at run time), no row in `rule_runs` for rules.
+    Open: files and reports (P4.2), starting works (P4.3, question 25), structure commands (P4.4).

@@ -49,6 +49,7 @@ final readonly class RolesStep implements DesignStep
         'report_links.view',
         'documents.generate',
         'documents.send',
+        'mail.send',
         'processes.own',
         'widgets.reports',
         'help.assistant',

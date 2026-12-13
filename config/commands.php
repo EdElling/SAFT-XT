@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Commands\Documents\DocumentGenerate;
+use App\Commands\Messages\Mail;
 use App\Commands\Messages\Notify;
 use App\Commands\Processes\ProcessPause;
 use App\Commands\Processes\ProcessStatus;
@@ -35,6 +36,7 @@ return [
         RecordUpdateWhere::class,
         DocumentGenerate::class,
         Notify::class,
+        Mail::class,
         TaskCreate::class,
         ProcessStatus::class,
         ProcessPause::class,

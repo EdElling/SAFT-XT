@@ -7,6 +7,7 @@ namespace App\Processes;
 use App\Commands\CommandContext;
 use App\Commands\CommandExecutor;
 use App\Commands\FieldRuleException;
+use App\Commands\Messages\MailFailures;
 use App\Commands\Records\RecordUpdateWhere;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Formula\FormulaException;
@@ -659,6 +660,7 @@ final class ProcessRunner
 
         $input = match ($command) {
             'notify' => $this->notifyInput($block, $scope, $hitTable, $hit),
+            ProcessFormat::MAIL => $this->mailInput($block, $scope, $hitTable, $hit),
             ProcessFormat::TASK => $this->taskInput($block, $scope, $context, $hitTable, $hit),
             ProcessFormat::DOCUMENT => $this->documentInput($block, $scope, $hitTable, $hit),
             default => $this->recordInput($block, $scope, $context, $hitTable, $hit),
@@ -675,6 +677,13 @@ final class ProcessRunner
         if ($command === ProcessFormat::DOCUMENT && isset($block['collect'])) {
             $context = $context->withCollector(function (string $name, string $content) use ($instance, $block, $key): void {
                 $this->files->put($instance, (string) $block['id'], $key, $content);
+            });
+        }
+
+        // Versand, der nach dem Commit scheitert (B-142 P4.1, Nr. 91): Code an dieser Protokollzeile.
+        if ($command === ProcessFormat::MAIL || ($command === ProcessFormat::DOCUMENT && ($input['send'] ?? false))) {
+            $context = $context->withMailFailure(function (int $failed) use ($instance, $block, $key): void {
+                $this->mailFailed($instance, (string) $block['id'], $key);
             });
         }
 
@@ -834,7 +843,35 @@ final class ProcessRunner
             throw new BusinessRuleException(__('processes.validation.document_record'), 'processes.document_record');
         }
 
-        return ['template' => (string) $block['template'], 'id' => is_int($id) ? $id : (string) $id, 'store' => (bool) ($block['store'] ?? false)];
+        return ['template' => (string) $block['template'], 'id' => is_int($id) ? $id : (string) $id, 'store' => (bool) ($block['store'] ?? false), 'send' => (bool) ($block['send'] ?? false)];
+    }
+
+    /**
+     * Eingabe von `mail` (B-142 P4.1, Nr. 91): Empfänger wie `notify`, Adressen, Betreff, Text und Antwortadresse mit
+     * eingesetzten Platzhaltern. Eine leere Adresse (z. B. Feld ohne Wert) fällt weg; bleibt niemand, scheitert der Befehl.
+     *
+     * @param  array<string, mixed>  $block
+     * @return array<string, mixed>
+     *
+     * @throws FormulaException
+     */
+    private function mailInput(array $block, ProcessScope $scope, ?CustomTable $hitTable, ?DynamicRecord $hit): array
+    {
+        $input = $this->notifyInput([...$block, 'title' => $block['subject'] ?? ''], $scope, $hitTable, $hit);
+        $input['subject'] = $input['title'];
+        unset($input['title']);
+        $interpolate = fn (mixed $text): string => trim($this->expressions->interpolate((string) $text, $hitTable, $scope, $hit));
+        $address = isset($block['to']['address']) ? $interpolate($block['to']['address']) : '';
+
+        if ($address !== '') {
+            $input['to']['addresses'] = [$address];
+        }
+
+        if (isset($block['reply_to']) && ($replyTo = $interpolate($block['reply_to'])) !== '') {
+            $input['reply_to'] = $replyTo;
+        }
+
+        return $input;
     }
 
     /**
@@ -1000,6 +1037,21 @@ final class ProcessRunner
         return ProcessStep::query()->where('process_instance_id', $instance->id)->where('block', $block)->where('hit', $hit)->exists();
     }
 
+    /**
+     * Versand eines Schritts nach dem Commit gescheitert (Nr. 91): Die Zeile bleibt erledigt (sonst würde ein Fortsetzen
+     * noch einmal versenden) und bekommt den Code; beim ersten Fehlschlag der Instanz eine Mitteilung.
+     */
+    private function mailFailed(ProcessInstance $instance, string $block, string $hit): void
+    {
+        $steps = ProcessStep::query()->where('process_instance_id', $instance->id);
+        $first = ! (clone $steps)->where('error_code', MailFailures::CODE)->exists();
+        (clone $steps)->where('block', $block)->where('hit', $hit)->where('attempt', $instance->attempt())->update(['error_code' => MailFailures::CODE]);
+
+        if ($first) {
+            ProcessNotices::mailsFailed($instance);
+        }
+    }
+
     /** @param  array<string, mixed>|null  $output */
     private function journal(ProcessInstance $instance, string $block, string $hit, ?string $command, string $status, ?array $output, ?float $started = null, ?string $code = null, ?string $field = null): void
     {
@@ -1066,7 +1118,7 @@ final class ProcessRunner
     {
         $counters = $instance->counter();
 
-        return array_intersect_key($counters, array_flip([ProcessBudget::RECORDS, ProcessBudget::NOTIFICATIONS]));
+        return array_intersect_key($counters, array_flip([ProcessBudget::RECORDS, ProcessBudget::NOTIFICATIONS, ProcessBudget::MAILS]));
     }
 
     /**

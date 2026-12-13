@@ -74,16 +74,24 @@ final class RuleFormat
     public const string NOTIFY = 'notify';
 
     /**
+     * E-Mail nach aussen (B-142 P4.1, ARCHITECTURE Nr. 91): Empfänger wie `notify` (`user` ein Benutzerfeld) und eine
+     * Adresse als Text mit Platzhaltern (`to.address`), Betreff, Text und Antwortadresse; versandt nach dem Commit.
+     */
+    public const string MAIL = 'mail';
+
+    public const array MAIL_KEYS = ['id', 'block', 'command', 'to', 'subject', 'text', 'reply_to'];
+
+    /**
      * Einen Prozess für den auslösenden Datensatz starten (B-142 P3.2, ARCHITECTURE Nr. 87): nach dem Commit, mit
      * `process` (Schlüssel eines Prozesses derselben Tabelle) und optional `params` (Name => Formel).
      */
     public const string START = 'process.start';
 
     /**
-     * Befehle der Phase nachher (P2.2, dazu P3.2 `process.start`); `record.delete`, Mengen über Abfragen und Dokumente
-     * bewusst nicht (RULES.md §6).
+     * Befehle der Phase nachher (P2.2, dazu P3.2 `process.start`, P4.1 `mail`); `record.delete`, Mengen über Abfragen und
+     * Dokumente bewusst nicht (RULES.md §6).
      */
-    public const array COMMANDS = [self::CREATE, self::UPDATE, self::NOTIFY, self::START, self::TASK];
+    public const array COMMANDS = [self::CREATE, self::UPDATE, self::NOTIFY, self::MAIL, self::START, self::TASK];
 
     public const array START_KEYS = ['id', 'block', 'command', 'process', 'params'];
 

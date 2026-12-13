@@ -863,6 +863,23 @@ Un traitement ou un processus qui tourne ou attend encore a besoin du champ dans
 démarré, même si la version actuelle ne l’utilise plus. Le message le nomme. Attendez la fin des instances ou
 annulez-les (**Automatisation › Surveillance**), puis supprimez le champ.
 
+### Comment envoyer un e-mail au destinataire de la facture avec un traitement ?
+
+Dans le formulaire « Déroulement », ajoutez sous « Par résultat » l’étape **« E-mail à … »**. Les
+destinataires de factures n’ont généralement pas de compte dans SAFT ; « Personne du champ » reste donc vide,
+il ne propose que des champs de type personne. Saisissez l’adresse sous **« Adresse »** comme paramètre fictif, aussi
+via un lien, p. ex. `{{kontaktperson.email}}` ; **« Adresse depuis un champ »** propose les champs adaptés. Qui
+approuve le traitement a besoin du droit « E-mails : envoyer ». L’envoi a lieu après l’enregistrement de chaque
+résultat, pas en essai, et un e-mail ne peut pas être annulé. Voir
+[Guide d’administration, chapitre 19](ADMIN_GUIDE.fr.md#e-mails-et-étapes-sensibles).
+
+### Le contrôle avertit que personne n’approuve avant un e-mail. Dois-je changer quelque chose ?
+
+Non, c’est un avertissement. Un e-mail sort de SAFT et ne peut pas être annulé. Dans un processus qui attend ou se
+lance tout seul, personne ne le regarde avant qu’il parte. Si vous le souhaitez, placez avant lui une étape humaine
+« Approuver ». Pour un traitement, l’aperçu est le contrôle ; l’avertissement apparaît quand un traitement envoie sans
+aperçu ou selon un calendrier sans confirmation.
+
 ## Sauvegarde et restauration
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.
@@ -967,3 +984,9 @@ Ouvrez le rôle sous *Rôles* et choisissez « Ajouter une personne » dans l’
 toutes les personnes actives, par nom ou e-mail. Il vous faut le droit « Rôles : attribuer » dans cette app (en plus de
 « Rôles : afficher »). Seule l’administration centrale peut créer des comptes. **Personnes de l’app** au-dessus de la
 liste des rôles montre qui a quel rôle. Voir [Manuel d’administration, chapitre 2](ADMIN_GUIDE.fr.md#2-rôles-et-droits).
+
+### Où trouver dans un rôle le droit de lancer un traitement ?
+
+L’onglet **Autorisations** comporte deux groupes : les **droits généraux**, présents dans chaque app, et les **droits
+de cette app** avec « Lancer le traitement », « Exécuter la règle » et « Lancer le processus » par définition ainsi
+que les droits des plugins de l’app. Chaque groupe a son propre champ de recherche.

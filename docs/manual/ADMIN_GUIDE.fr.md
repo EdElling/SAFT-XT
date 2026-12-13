@@ -101,6 +101,10 @@ omis ; les profils n’ont pas de choix d’app et seulement « Autorisations »
 
 - **Autorisations** – droits sur les fonctions de l’application, p. ex. « Utilisateurs : modifier »,
   « Concepteur de tables : afficher » ou les **widgets du tableau de bord**.
+  L’onglet les présente en deux groupes, chacun avec son champ de recherche : les **droits généraux** existent dans
+  chaque app (p. ex. « Rapports : afficher », « E-mails : envoyer ») ; les **droits de cette app** n’existent que
+  dans cette app : « Lancer le traitement », « Exécuter la règle » et « Lancer le processus » par définition ainsi que
+  les droits des plugins de l’app.
 - **Droits sur les tables** (droits sur les données) – une matrice avec toutes les tables du Concepteur de tables et les colonnes
   **Afficher, Créer, Modifier, Supprimer, Exporter, Importer**. Les nouvelles tables y apparaissent automatiquement.
   **Importer** n’agit qu’avec **Créer** et si l’import est autorisé pour la table.
@@ -2721,7 +2725,7 @@ visible d’un coup d’œil.
 - **Par résultat :** les étapes, chacune avec son propre formulaire : *Modifier l’enregistrement*, *Créer un
   enregistrement* (avec « Comme variable », il est disponible pour les étapes suivantes sous `@nom`), *Supprimer
   l’enregistrement*, *Message à …* (personne qui a démarré le traitement, rôle ou personne d’un champ), *Tâche pour …* (les mêmes
-  indications et une échéance) et *Condition*
+  indications et une échéance), *E-mail à …* (en plus des adresses, voir [E-mails et étapes sensibles](#e-mails-et-étapes-sensibles)) et *Condition*
   avec « Alors » et « Sinon », qui contiennent à leur tour de telles étapes. « Quel enregistrement » pour modifier et
   supprimer est le résultat, son enregistrement principal via une relation ou un enregistrement créé par une étape
   précédente. En dessous figurent « En cas d’erreur » et « Résultat comme variable ». Les étapes et les paramètres sont
@@ -3031,6 +3035,11 @@ l’effet.
 Au-dessus du JSON se trouve le formulaire **« Si … et … alors »**. Il compose la même règle comme une phrase ; chaque
 modification dans le formulaire réécrit le JSON, et une modification du JSON remplit à nouveau le formulaire. C’est
 toujours le JSON qui est enregistré.
+
+**Si**, **Et** et **Alors** sont des parties repliées ; à côté du titre figure un bref résumé (table, événements et
+moment ; la condition ; le nombre d’actions), et vous n’ouvrez que ce sur quoi vous travaillez. Les actions sont
+d’abord repliées elles aussi et montrent l’essentiel, comme les champs, le titre ou l’objet. Après l’enregistrement,
+il existe en plus *E-mail à …* (voir [E-mails et étapes sensibles](#e-mails-et-étapes-sensibles)).
 
 - **Si :** **Table**, **Moment** (avant ou après l’enregistrement), **Événement** (créé, modifié, supprimé ou bouton)
   et, avec « modifié », **Seulement si ces champs changent**. « bouton (manuel) » exclut les autres événements et règle
@@ -3685,6 +3694,37 @@ droits peut approuver.
   ou annulez-les.
 
 
+### E-mails et étapes sensibles
+
+- **Élément « E-mail à … » :** dans les traitements (« Déroulement », étape par résultat), dans les règles après
+  l’enregistrement (« Si … et … alors ») et dans les processus (JSON, commande `mail`). Les destinataires sont la
+  personne qui a lancé ou enregistré, un rôle de l’app, une personne tirée d’un champ de type personne et des
+  **adresses**. Les personnes reçoivent l’e-mail à l’adresse de leur compte et dans leur langue, les adresses dans la
+  langue par défaut de l’installation. L’objet et le texte se saisissent par langue, avec des paramètres fictifs
+  comme `{{nummer}}` ; l’adresse de réponse est facultative.
+- **Adresse depuis un champ :** les personnes sans compte, comme des clientes ou des destinataires de factures,
+  reçoivent l’e-mail via « Adresse » avec un paramètre fictif, aussi via un lien, p. ex. `{{kontaktperson.email}}`
+  pour la personne de contact d’une facture. **Adresse depuis un champ** propose les champs contenant une adresse
+  e-mail (contrôle « E-mail » ou « mail » dans le nom) et insère le paramètre fictif. L’**aide sur l’envoi
+  d’e-mails**, dépliable, résume cela.
+- **Moment de l’envoi :** seulement après l’enregistrement de l’étape ou de l’enregistrement, jamais en essai. Si
+  l’enregistrement est annulé, rien ne part. L’expéditeur est l’adresse des paramètres, le nom vient du papier à
+  en-tête de l’app. Chaque adresse compte dans la limite **E-mails** (`limits.max_mails`) ; une fois atteinte,
+  le traitement s’interrompt.
+- **Envoyer des documents :** `document.generate` avec `"send": true` (dans le JSON) envoie chaque document à
+  l’adresse du modèle, avec son objet et son texte. Le modèle doit avoir une adresse ; l’effet nomme `document.send`.
+- **Droits :** qui approuve un traitement, une règle ou un processus avec des e-mails a besoin de **E-mails :
+  envoyer**, pour les documents de **Documents : envoyer**. Les traitements personnels n’envoient des e-mails qu’à
+  leur propriétaire, les règles personnelles aucun ; les propositions de l’assistant n’en contiennent pas.
+- **Sensible :** ce qui sort et ne peut pas être annulé est sensible ; le résumé l’indique (« Sort de SAFT,
+  irréversible »). Le contrôle avertit dans un processus quand personne n’approuve avant une étape sensible (étape
+  humaine « Approuver »), sauf avant la première attente d’un processus lancé à la main ; pour un traitement, quand
+  elle envoie sans aperçu ou selon un calendrier sans confirmation. La cloche n’est pas sensible.
+- **Échec :** si l’envoi échoue (serveur de messagerie), les modifications enregistrées restent et rien n’est
+  renvoyé. Le journal de l’instance marque l’étape, et la cloche le signale une fois à la personne qui a lancé et à
+  la surveillance ; pour une règle, à la personne qui a enregistré.
+- **Révoquer :** les e-mails et documents envoyés restent ; la confirmation indique leur nombre.
+
 ## Annexe A – Aperçu des droits
 
 Tous les droits, regroupés par thème, avec le libellé affiché lors de la modification d’un [rôle](#2-rôles-et-droits).
@@ -3720,6 +3760,7 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Assistant IA : Documents | assistant IA dans les modèles de documents d’une app (droit d’app, voir [chapitre 16](#16-documents)) |
 | Assistant IA : travailler avec les données | Assistant · Données derrière le bouton « ? » dans une app (droit d’app, voir [Assistant · Données](#assistant--données)) |
 | Documents: envoyer | envoyer par e-mail les documents créés (droit d’app, en plus de *Documents : générer* ; attribué à personne après l’installation) |
+| E-mails : envoyer | envoyer des e-mails depuis des traitements, des règles et des processus (commande « E-mail à … ») ; qui approuve un traitement, une règle ou un processus avec des e-mails en a besoin (droit d’app, voir [chapitre 19](#19-processus-automatisation), « E-mails et étapes sensibles ») |
 | Documents: générer | créer et télécharger des documents à partir de modèles (droit d’app, plus le droit de lecture sur la table ; le dépôt dans un champ de fichiers requiert en plus le droit de modification, le retrait de documents créés le droit de suppression) |
 | Processus: gérer | créer, modifier, approuver et supprimer les traitements et les règles d’une app, lancer les traitements et piloter toutes leurs instances (droit d’app, voir [chapitre 17](#17-traitements-automatisation) et [chapitre 18](#18-règles-automatisation)) |
 | Processus: surveiller | voir, suspendre, reprendre et annuler les instances des traitements et processus pour tous d’une app, répéter une étape et les révoquer ; définitions en lecture seule ; liste *Automatisation › Surveillance* (droit d’app, voir [chapitre 19](#19-processus-automatisation), « Surveiller, répéter et révoquer ») |
