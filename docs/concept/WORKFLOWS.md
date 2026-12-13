@@ -1,6 +1,6 @@
 # Konzept: Workflows für Anwender (Muster, Dashboard, Gruppen, benannte Ereignisse) in SAFT XT
 
-Stand: 13.12.2026 (erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
+Stand: 13.12.2026 (Verweis auf CONFIG_PERSPECTIVE.md in Abschnitt 5: Kacheln als Bausteine; erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
 (Entscheid 13.12.2026: Die laufende Umsetzung von PROCESSES.md bis P6 im Milestone v0.18.0 wird weder unterbrochen
 noch verlängert; v0.18.0 schliesst zuerst mit einem Release ab. Die Leitplanken in Abschnitt 9 gelten ab sofort für
 die übrigen Etappen), bewusst grob · Backlog: B-272 bis B-277 (EdElling/SAFT-XT-planung#257 bis #262) · Bezug:
@@ -150,6 +150,10 @@ B-273 (#258).
 
 Läufe und Prozesse stehen gemeinsam auf einer Seite, weil der Unterschied für Anwender technisch ist. Regeln sind
 keine Kacheln (man startet sie nicht); ihre Knöpfe gehören zum Datensatz.
+
+Kacheln, Gruppen und die Sicht „Starten“ entstehen als eigene Bausteine mit eigener Rechteprüfung, nicht als Teile
+dieser Seite, damit eine spätere Startseite je Rolle oder das Dashboard sie einbinden kann
+([CONFIG_PERSPECTIVE.md](CONFIG_PERSPECTIVE.md) Abschnitt 3 und Leitplanke 2, B-279).
 
 ```
 Automatisierung · Musikschule                  [Starten | Überwachen]
