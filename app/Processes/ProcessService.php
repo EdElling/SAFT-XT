@@ -519,7 +519,8 @@ final class ProcessService
         }
 
         // Eine Aufgabe für Menschen (B-142 P3.3, Nr. 88) lässt sich nicht überspringen: Die Verwaltung erledigt sie.
-        if (! $instance->waitsAtWaitPoint() || (! $manual && ! $instance->wakeDue()) || ($manual && $instance->waitsForTask())) {
+        // Ebenso wenig das Ende eines Unterprozesses (B-142 P3.4a): Er läuft für sich weiter.
+        if (! $instance->waitsAtWaitPoint() || (! $manual && ! $instance->wakeDue()) || ($manual && ($instance->waitsForTask() || $instance->waitsForCall()))) {
             return $manual ? throw new BusinessRuleException(__('processes.errors.not_waiting_time'), 'processes.not_waiting_time') : false;
         }
 
@@ -577,7 +578,7 @@ final class ProcessService
     /**
      * Wartende Instanz eines Prozesses öffnen und ihr nächstes Stück ausführen.
      *
-     * @param  'time'|'manual'|'record'|'task'  $woken
+     * @param  'time'|'manual'|'record'|'task'|'call'  $woken
      * @param  User|null  $user  wer das Stück auslöst (`causer`): die Person, die eine Aufgabe erledigt hat (Nr. 88)
      *
      * @throws BusinessRuleException nur mit $throw
@@ -655,13 +656,7 @@ final class ProcessService
             return $instance;
         }
 
-        $instance->update(['status' => ProcessInstance::CANCELLED, 'finished_at' => now(), 'wake_at' => null, 'message' => __('processes.messages.cancelled')]);
-        $this->waits->release($instance);
-        $item = $instance->work_item_id === null ? null : WorkItem::query()->find($instance->work_item_id);
-
-        if ($item !== null && $item->isOpen()) {
-            $this->work->cancel($item);
-        }
+        $this->stop($instance, (string) __('processes.messages.cancelled'));
 
         $definition = $instance->process_definition;
 
@@ -691,6 +686,77 @@ final class ProcessService
         $definition->update(['is_active' => false]);
         app(ProcessSchedule::class)->pause($definition);
         ProcessNotices::interventionToOwner($definition, $user, 'deactivated');
+    }
+
+    /**
+     * Instanz abbrechen, ohne Rechte zu prüfen: Zustand, Abonnements, laufende Arbeit. Wartet sie auf einen Unterprozess
+     * (B-142 P3.4a), wird dieser mit abgebrochen; Unterprozesse ohne Warten laufen weiter.
+     */
+    private function stop(ProcessInstance $instance, string $message): void
+    {
+        $callee = $instance->waitingCall();
+        $instance->update(['status' => ProcessInstance::CANCELLED, 'finished_at' => now(), 'wake_at' => null, 'message' => $message]);
+        $this->waits->release($instance);
+        $item = $instance->work_item_id === null ? null : WorkItem::query()->find($instance->work_item_id);
+
+        if ($item !== null && $item->isOpen()) {
+            $this->work->cancel($item);
+        }
+
+        if ($callee !== null && $callee->isOpen()) {
+            $this->stop($callee, (string) __('processes.messages.caller_cancelled'));
+        }
+    }
+
+    /**
+     * Erstes Stück eines Unterprozesses ausführen (B-142 P3.4a), nach dem Commit des Stücks, das ihn angelegt hat
+     * (ProcessCalls). Handelnde Person ist, wer das Stück des Aufrufers auslöste (nach einem Wartepunkt niemand). Lässt
+     * er sich nicht starten (App inzwischen gesperrt), endet er „fehlgeschlagen“, und ein wartender Aufrufer läuft weiter.
+     */
+    public function driveCalled(int $id): void
+    {
+        $instance = ProcessInstance::query()->find($id);
+
+        if ($instance === null || $instance->status !== ProcessInstance::RUNNING || $instance->work_item_id !== null) {
+            return;
+        }
+
+        $user = auth()->user();
+
+        try {
+            $item = $this->work->startAndAdvance(ProcessWork::KEY, ['instance' => $instance->id], $user instanceof User ? $user : null, $instance->app_id);
+            $instance->update(['work_item_id' => $item->id]);
+        } catch (Throwable $e) {
+            // Das Stück des Aufrufers ist committet; ein Fehler hier darf es nicht scheitern lassen.
+            if (! $e instanceof BusinessRuleException) {
+                report($e);
+            }
+
+            $instance->refresh();
+
+            if ($instance->isOpen()) {
+                $instance->update(['status' => ProcessInstance::FAILED, 'finished_at' => now(), 'message' => $e->getMessage()]);
+            }
+        }
+    }
+
+    /**
+     * Ein Unterprozess ist zu Ende (B-142 P3.4a): Wartet sein Aufrufer auf ihn, läuft das nächste Stück des Aufrufers
+     * sofort, ohne Person (wie nach jedem Wartepunkt, Nr. 86 Punkt 5). Ist die App gesperrt oder die Freigabe ungültig,
+     * bleibt der Aufrufer mit fälliger Weckzeit stehen und läuft danach von selbst weiter.
+     */
+    public function calledEnded(int $id): void
+    {
+        $callee = ProcessInstance::query()->find($id);
+        $caller = $callee?->caller_id === null ? null : ProcessInstance::query()->find($callee->caller_id);
+
+        if ($caller === null || ! $caller->waitsForCall() || (int) (((array) $caller->position)['instance'] ?? 0) !== $callee->id) {
+            return;
+        }
+
+        if (! $this->reopen($caller, 'call', false)) {
+            ProcessInstance::query()->whereKey($caller->id)->where('status', ProcessInstance::WAITING)->update(['wake_at' => now()]);
+        }
     }
 
     /** Startende Person oder wer die Läufe der App verwaltet (ProcessInstancePolicy). */

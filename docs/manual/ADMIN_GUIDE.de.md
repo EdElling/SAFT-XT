@@ -3219,8 +3219,9 @@ weiterläuft – für Wiedervorlagen und Fristen, etwa „Rechnung 10 Tage nach 
 meist einem Datensatz, den die startende Person als Parameter angibt, und darf mehrmals nebeneinander laufen. Wie
 Anwenderinnen und Anwender einen Prozess starten, steht im
 [Anwenderhandbuch 4.20](USER_GUIDE.de.md#420-prozesse-starten). Ein Prozess wartet auf **Zeit** oder auf einen
-**Datensatz**, auf einen **Menschen** (Freigabe oder Eingabe in „Meine Aufgaben“) und startet von Hand, beim
-Speichern oder aus einer Regel.
+**Datensatz**, auf einen **Menschen** (Freigabe oder Eingabe in „Meine Aufgaben“) oder auf einen **Unterprozess**; er
+kann Schritte wiederholen, Mengen abarbeiten und startet von Hand, beim Speichern, aus einer Regel oder nach
+Zeitplan.
 Prozesse gehören zu einer App, gehen aber nicht mit der App-Definition mit; die Musikschule-Demo legt „Rechnung
 nachfassen“ über den Demo-Seeder an.
 
@@ -3259,6 +3260,9 @@ folgt mit dem Blockeditor. Unter dem JSON stehen wie beim Lauf das **Prüfergebn
 | `if` | Bedingung als Formel mit den Zweigen `then` und `else`, in beliebiger Tiefe |
 | `wait` | Wartepunkt: `until` mit einer Formel, die ein Datum oder einen Zeitpunkt ergibt, oder `for` mit `{ "minutes": n }`, `{ "hours": n }` bzw. `{ "days": n }`, oder `when` mit einer Bedingung an einen Datensatz, dazu `timeout` und `on_timeout` (siehe „Prozess für einen Datensatz“) |
 | `human` | Schritt für Menschen: Freigabe oder Eingabe, an Personen oder eine Rolle, mit Frist (siehe „Schritte für Menschen“) |
+| `repeat` | wiederholt seine Schritte, bis eine Bedingung gilt (siehe „Wiederholen, Unterprozesse und Mengen“) |
+| `call` | startet einen anderen Prozess als Unterprozess, mit oder ohne Warten |
+| `select`, `foreach` | wählt eine Menge aus und arbeitet sie je Datensatz ab, wie im Lauf, aber ohne Vorschau |
 | `fail` | bricht mit der Meldung unter `message` (je Sprache) ab; die Instanz ist fehlgeschlagen |
 | `end` | beendet den Prozess vorzeitig als erledigt |
 
@@ -3269,8 +3273,8 @@ folgt mit dem Blockeditor. Unter dem JSON stehen wie beim Lauf das **Prüfergebn
   Zeitpunkt des jeweiligen Stücks, nicht den Start.
 - **Ein Stück, alles oder nichts:** Die Schritte von einem Wartepunkt bis zum nächsten laufen in einer Transaktion.
   Scheitert einer, ist das ganze Stück zurückgenommen und die Instanz fehlgeschlagen.
-- **Noch nicht möglich:** `select`, `foreach`, `preview`, `repeat`, `call`, ein Zeitplan
-  und persönliche Prozesse; der Prüfer lehnt sie mit einem Hinweis ab. Die Assistenten bauen keine Prozesse.
+- **Noch nicht möglich:** `preview` und persönliche Prozesse; der Prüfer lehnt sie mit einem Hinweis ab. Die
+  Assistenten bauen keine Prozesse.
 
 ### Prozess für einen Datensatz
 
@@ -3390,6 +3394,65 @@ Datensatz bzw. am Treffer. In der Wirkung steht `task.create` wie `notify`, im P
 zurücknehmen lässt sie sich nicht. Persönliche Läufe und Regeln legen Aufgaben nur für ihre Eigentümerin an. In den
 Formularen heisst die Aktion **„Aufgabe an …“**.
 
+### Wiederholen, Unterprozesse und Mengen
+
+**Wiederholen:** `repeat` führt seine `steps` aus und prüft danach `until`. Gilt die Bedingung nicht, folgt der nächste
+Durchgang, höchstens `max` Mal (Vorgabe 10, höchstens 100). Ist `max` erreicht, laufen die Blöcke unter `on_max` und
+danach der Rest des Prozesses; fehlt `on_max`, schlägt die Instanz fehl, und die Verwaltung erhält eine Mitteilung.
+Ein Durchgang darf warten; das Protokoll zeigt jeden Durchgang eigens. Nach jedem Befehl liest der Prozess die
+Datensätze neu, die er über `param(x)` oder `@name` liest; `until` sieht so, was der Durchgang geändert hat.
+
+```json
+{ "id": "mahnen", "block": "repeat", "until": "offen <= 0 or mahnstufe >= 3", "max": 3,
+  "steps": [
+    { "id": "erhoehen", "block": "command", "command": "record.update", "values": { "mahnstufe": "mahnstufe + 1" } },
+    { "id": "warten", "block": "wait", "for": { "days": 10 } } ],
+  "on_max": [ { "id": "melden", "block": "command", "command": "notify", "to": { "role": "Musikschule" },
+                "title": { "de": "Rechnung {{rechnungsnummer}} nach drei Mahnungen offen" } } ] }
+```
+
+**Unterprozesse:** `call` startet einen anderen Prozess derselben App, der für alle gespeichert und freigegeben ist.
+`process` nennt seinen Schlüssel, `params` seine Parameter als Formeln. Ein Prozess für einen Datensatz bekommt den
+Datensatz mit `record` oder, ohne Angabe, den Datensatz bzw. Treffer des Aufrufers derselben Tabelle.
+
+- **Warten:** Mit `"wait": true` (Vorgabe) wartet der Aufrufer, bis der Unterprozess endet, und läuft dann sofort
+  weiter. Die Instanzseite zeigt „Wartet auf Unterprozess“ mit **„Zum Unterprozess“**; „Jetzt fortsetzen“ gibt es
+  dort nicht. Mit `"wait": false` läuft der Aufrufer gleich weiter.
+- **Ergebnis:** Mit `as` stehen `@name.done` (beendet), `@name.status` (`done`, `failed`, `cancelled`) und
+  `@name.started` (gestartet) bereit. Werte tauschen die Prozesse über Datensätze aus.
+- **Fehler:** Endet ein abgewarteter Unterprozess nicht als beendet, schlägt auch der Aufrufer fehl; mit
+  `"on_error": "continue"` läuft er weiter und kann `@name.status` prüfen.
+- **Schon offen:** Läuft der Prozess für den Datensatz schon, startet `call` keinen zweiten; das Protokoll vermerkt
+  „Nicht gestartet: Für diesen Datensatz läuft der Prozess schon.“, `@name.started` ist falsch, und der Aufrufer
+  wartet nicht.
+- **Abbrechen:** Wer den Aufrufer abbricht, bricht auch den Unterprozess ab, auf den er wartet.
+- **Wirkung und Freigabe:** Der Unterprozess arbeitet mit seiner eigenen Wirkung und Freigabe. In der Wirkung des
+  Aufrufers steht „Prozess starten“; freigeben darf ihn darum nur, wer *Prozesse: verwalten* hat. Ruft ein Prozess
+  sich über andere wieder selbst auf, lehnt die Prüfung ihn ab; mehr als 5 Stufen ineinander scheitern.
+- **Instanzseite:** Unter Angaben steht beim Unterprozess **„Aufgerufen von“**, beim Aufrufer **„Unterprozesse“**,
+  jeweils mit Link.
+
+**Mengen:** `select` und direkt danach `foreach` arbeiten wie im Lauf eine Menge ab, ohne Vorschau. Jeder Treffer
+läuft in einer eigenen Transaktion; ein Fehler bei einem Treffer lässt die anderen bestehen (`on_error`: `continue`,
+`pause` oder `fail`). Die Instanzseite zeigt „Je Treffer: … verarbeitet · … mit Fehler“. In `do` stehen nur `command`, `if`
+und `call` ohne Warten; wer je Treffer warten will, ruft einen Prozess für einen Datensatz auf. In einer Wiederholung
+gibt es keine Menge. Das Beispiel **„Offene Rechnungen überwachen“** der Musikschule startet „Zahlung überwachen“ für
+jede versendete Rechnung mit offenem Betrag, die noch nicht überwacht wird:
+
+```json
+"steps": [
+  { "id": "offene", "block": "select", "table": "musikschule_rechnungen", "as": "offene",
+    "where": "status = 'versendet' and offen > 0", "order": ["faellig_am"] },
+  { "id": "je_rechnung", "block": "foreach", "in": "@offene", "do": [
+      { "id": "ueberwachen", "block": "call", "process": "zahlung_ueberwachen", "wait": false } ] }
+]
+```
+
+**Zeitplan:** Die Aufgabenart **Prozess starten** ([Kapitel 17](#17-läufe-automatisierung), „Zeitplan“) startet auch einen Prozess
+ohne Datensatz, mit den Vorgaben seiner Parameter und ohne Person. Sie überspringt, solange eine vom Zeitplan
+gestartete Instanz noch offen ist; von Hand gestartete zählen nicht. Die Seite eines Prozesses zeigt seine Zeitpläne.
+Prozesse für einen Datensatz lassen sich nicht planen.
+
 ### Freigeben und starten
 
 Freigabe, Versionen und die deklarierte Wirkung gelten wie bei den Läufen
@@ -3413,7 +3476,8 @@ startenden Person, und freigeben darf nur, wer *Prozesse: verwalten* in der App 
   der Seite eines Prozesses oder einer Instanz.
 - **Instanzseite:** Zustand „Wartet“ mit **„Wartet bis …“**, darunter das Protokoll je Schritt. **Jetzt fortsetzen**
   (nur mit *Prozesse: verwalten*) überspringt nach einer Nachfrage die restliche Wartezeit. „Abbrechen“ beendet die
-  Instanz; was sie getan hat, bleibt. „Zurücknehmen“ gibt es für Prozesse noch nicht.
+  Instanz; was sie getan hat, bleibt, und ein Unterprozess, auf den sie wartet, wird mit abgebrochen. „Zurücknehmen“
+  gibt es für Prozesse noch nicht.
 - **Kein Verfall:** Wartende und angehaltene Instanzen eines Prozesses verfallen nicht; die Wartezeit der Läufe
   (24 Stunden) gilt für sie nicht.
 - **Mitteilung:** Scheitert ein Stück nach einem Wartepunkt oder hält es an einer Grenze an, bekommen die startende

@@ -7,10 +7,12 @@ namespace App\Tasks\Types;
 use App\Apps\AppPermissions;
 use App\Exceptions\BusinessRuleException;
 use App\Models\ProcessDefinition;
+use App\Models\ProcessInstance;
 use App\Models\User;
 use App\Processes\ProcessFormat;
 use App\Processes\ProcessPermissions;
 use App\Processes\ProcessService;
+use App\Processes\ProcessTriggers;
 use App\Tasks\TaskResult;
 use App\Tasks\TaskSkipped;
 use App\Tasks\TaskType;
@@ -19,6 +21,8 @@ use Filament\Forms\Components\Select;
 /**
  * Aufgabe „Prozess starten“ (B-142 P1b.1, PROCESSES.md §8.5): startet einen Lauf mit den Vorgaben seiner Parameter. Ein
  * Lauf für alle startet ohne Person mit der deklarierten Wirkung, ein persönlicher als Arbeit seiner Eigentümerin.
+ * Seit B-142 P3.4a auch einen Prozess, der von Hand startet (nicht an einem Datensatz); übersprungen wird er, solange
+ * eine vom Zeitplan gestartete Instanz offen ist. Von Hand gestartete Instanzen zählen nicht (Nr. 86 Punkt 6).
  * Übersprungen wird, wenn der Lauf abgeschaltet ist, seine Eigentümerin ihn nicht mehr nutzen darf (Konto inaktiv, Recht
  * *Eigene Automatisierungen* verloren) oder schon eine Instanz offen ist. Die Arbeit treibt danach der Scheduler bzw.
  * der Web-Cron (Nr. 23); mit einer Vorschau wartet die Instanz oder läuft durch (`schedule.preview`).
@@ -60,10 +64,13 @@ final readonly class ProcessStartTask implements TaskType
                     $user = auth()->user();
                     $apps = $user instanceof User ? [...AppPermissions::appIds($user, 'tasks.create'), ...AppPermissions::appIds($user, 'tasks.update')] : null;
 
-                    return ProcessDefinition::query()->runs()->with('app')
+                    return ProcessDefinition::query()->whereIn('kind', [ProcessFormat::RUN, ProcessFormat::PROCESS])->with('app')
                         ->where(static fn ($query) => $query->whereNull('owner_id')->when($state !== null, static fn ($query) => $query->orWhere('uuid', $state)))
                         ->when($apps !== null, static fn ($query) => $query->whereIn('app_id', $apps))
                         ->get()
+                        // Ein Prozess an einem Datensatz startet beim Speichern bzw. aus einer Regel, nicht nach Zeitplan.
+                        ->reject(static fn (ProcessDefinition $definition): bool => $definition->isProcess() && $definition->uuid !== $state
+                            && ProcessTriggers::table($definition->latestVersion()?->document() ?? []) !== null)
                         ->groupBy(static fn (ProcessDefinition $definition): string => (string) ($definition->app?->displayName() ?? '–'))
                         ->sortKeys()
                         ->map(static fn ($definitions): array => $definitions->mapWithKeys(static fn (ProcessDefinition $definition): array => [$definition->uuid => self::definitionLabel($definition)])->sort()->all())
@@ -109,7 +116,16 @@ final readonly class ProcessStartTask implements TaskType
             }
         }
 
-        if (($open = $definition->openInstance()) !== null) {
+        if ($definition->isProcess() && ProcessTriggers::table($definition->currentVersion()?->document() ?? []) !== null) {
+            throw new TaskSkipped(__('tasks.results.process_record', ['name' => $name]));
+        }
+
+        // Ein Prozess läuft mehrfach nebeneinander; der Zeitplan stapelt aber keine Instanzen (B-142 P3.4a).
+        $open = $definition->isProcess()
+            ? $definition->instances()->whereIn('status', ProcessInstance::OPEN)->where('origin', ProcessInstance::SCHEDULE)->with('user')->latest('id')->first()
+            : $definition->openInstance();
+
+        if ($open !== null) {
             throw new TaskSkipped(__('tasks.results.process_open', ['name' => $name, 'open' => $open->startedBy()]));
         }
 
@@ -126,7 +142,7 @@ final readonly class ProcessStartTask implements TaskType
     {
         $uuid = $parameters[self::PARAMETER] ?? null;
 
-        return is_string($uuid) && $uuid !== '' ? ProcessDefinition::query()->runs()->where('uuid', $uuid)->first() : null;
+        return is_string($uuid) && $uuid !== '' ? ProcessDefinition::query()->whereIn('kind', [ProcessFormat::RUN, ProcessFormat::PROCESS])->where('uuid', $uuid)->first() : null;
     }
 
     private static function definitionLabel(ProcessDefinition $definition): string

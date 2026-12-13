@@ -63,8 +63,8 @@ class ProcessDefinitionInfolist
         ]);
     }
 
-    /** @return list<string> */
-    private static function schedule(ProcessDefinition $definition): array
+    /** @return list<string> Zeitplan einer Definition (auch Prozesse, B-142 P3.4a) */
+    public static function schedule(ProcessDefinition $definition): array
     {
         return app(ProcessSchedule::class)->tasksOf($definition)->map(static fn (ScheduledTask $task): string => $task->is_active
             ? __('processes.ui.schedule.line', ['schedule' => $task->schedule()->describe(), 'next' => AppLocale::dateTime($task->next_run_at) ?? '–'])

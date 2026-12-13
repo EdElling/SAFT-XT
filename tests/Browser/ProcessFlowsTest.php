@@ -7,6 +7,7 @@ namespace Tests\Browser;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Write\RecordWriter;
 use App\DynamicData\Write\WriteOptions;
+use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionInfolist;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\HumanTask;
@@ -14,11 +15,13 @@ use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
 use App\Models\ProcessVersion;
 use App\Models\Role;
+use App\Models\ScheduledTask;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Processes\ProcessApproval;
 use App\Processes\ProcessService;
 use App\Services\DynamicSchemaService;
+use App\Tasks\Types\ProcessStartTask;
 use App\Work\WorkService;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
@@ -30,6 +33,8 @@ use Tests\DuskTestCase;
  * P3.2 (Nr. 87): Prozess für einen Datensatz startet beim Speichern, „Wartet auf Datensatz“ mit Frist, läuft mit der
  * Änderung des Datensatzes weiter; ist die Frist um, läuft beim Öffnen der Seite der Zweig für die Frist.
  * P3.3 (Nr. 88): Freigabe und Eingabe in „Meine Aufgaben“, fremde Aufgaben „Nicht gefunden“, To-do aus `task.create`.
+ * P3.4a (Nr. 89): Warten auf einen Unterprozess mit Links in beide Richtungen; Menge je Treffer mit Zählern und
+ * Zeitplan auf der Seite des Prozesses.
  */
 class ProcessFlowsTest extends DuskTestCase
 {
@@ -330,6 +335,94 @@ class ProcessFlowsTest extends DuskTestCase
         });
 
         $this->assertSame(HumanTask::DONE, $task->refresh()->status);
+    }
+
+    /** PRZ-15: Ein Prozess wartet auf seinen Unterprozess: Zustand und Link „Zum Unterprozess“, dort „Aufgerufen von“; endet der Unterprozess, läuft der Aufrufer von selbst weiter. */
+    public function test_a_caller_waits_for_its_subprocess_and_continues_when_it_ends(): void
+    {
+        $this->defineHuman('pruefen', 'Rechnung prüfen', [
+            ['id' => 'warten', 'block' => 'wait', 'for' => ['days' => 3]],
+            ['id' => 'mahnen', 'block' => 'command', 'command' => 'record.update', 'table' => 'rechnungen', 'record' => 'param(rechnung)', 'values' => ['mahnstufe' => 'param(rechnung).mahnstufe + 1']],
+        ]);
+        $caller = $this->defineHuman('aufrufen', 'Rechnung bearbeiten', [
+            ['id' => 'pruefen', 'block' => 'call', 'process' => 'pruefen', 'params' => ['rechnung' => 'param(rechnung)'], 'as' => 'pruefung'],
+            ['id' => 'danach', 'block' => 'if', 'condition' => '@pruefung.done', 'then' => [
+                ['id' => 'fertig', 'block' => 'command', 'command' => 'record.update', 'table' => 'rechnungen', 'record' => 'param(rechnung)', 'values' => ['mahnstufe' => '5']],
+            ]],
+        ], [['command' => 'record.search', 'table' => 'rechnungen'], ['command' => 'record.update', 'table' => 'rechnungen'], ['command' => 'process.start', 'process' => 'pruefen']]);
+        $instance = $this->start($caller, $this->admin);
+        $callee = $instance->callees()->sole();
+        $this->assertSame(ProcessInstance::WAITING_CALL, $instance->displayStatus());
+
+        $this->browse(function (Browser $browser) use ($instance, $callee): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-wait-call]', 20)
+                ->assertSeeIn('[data-process-status]', 'Wartet auf Unterprozess')
+                ->assertSeeIn('[data-process-wait-call]', 'Wartet auf den Unterprozess „Rechnung prüfen“.')
+                ->assertMissing('[data-process-wake]')
+                ->assertSee('Unterprozesse')
+                ->assertPresent('a[href$="/admin/process-instances/'.$callee->uuid.'"]')
+                ->click('[data-process-call-link]')
+                ->waitForLocation('/admin/process-instances/'.$callee->uuid, 15)
+                ->waitForText('Aufgerufen von', 15)
+                ->assertSee('Rechnung bearbeiten');
+
+            // Die Wartezeit des Unterprozesses ist um; ohne Cron weckt das Öffnen seiner Seite, dann läuft der Aufrufer.
+            $callee->update(['wake_at' => now()->subMinute()]);
+
+            $browser->visit('/admin/process-instances/'.$callee->uuid)
+                ->waitFor('[data-process-monitor][data-status="done"]', 30)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-monitor][data-status="done"]', 30)
+                ->assertMissing('[data-process-wait-call]');
+        });
+
+        $this->assertSame(5, $this->level());
+    }
+
+    /** PRZ-16: Menge in einem Prozess: je Treffer eine Transaktion, Zähler auf der Seite der Instanz; der Zeitplan steht auf der Seite des Prozesses. */
+    public function test_a_process_works_through_a_set_and_shows_its_schedule(): void
+    {
+        app(RecordWriter::class)->create($this->table(), ['nummer' => 'R-2', 'mahnstufe' => 1]);
+        $definition = ProcessDefinition::query()->create(['app_id' => $this->table()->app_id, 'key' => 'alle', 'kind' => 'process', 'name' => ['de' => 'Alle mahnen']]);
+        $version = ProcessVersion::query()->create(['process_definition_id' => $definition->id, 'version' => 1, 'definition' => [
+            'format' => 'saft-process/1',
+            'kind' => 'process',
+            'key' => 'alle',
+            'trigger' => ['on' => 'manual'],
+            'effect' => [['command' => 'record.search', 'table' => 'rechnungen'], ['command' => 'record.update', 'table' => 'rechnungen']],
+            'steps' => [
+                ['id' => 'auswahl', 'block' => 'select', 'table' => 'rechnungen', 'as' => 'offene', 'where' => 'mahnstufe < 5'],
+                ['id' => 'je', 'block' => 'foreach', 'in' => '@offene', 'do' => [
+                    ['id' => 'mahnen', 'block' => 'command', 'command' => 'record.update', 'values' => ['mahnstufe' => 'mahnstufe + 1']],
+                ]],
+            ],
+        ]]);
+        app(ProcessApproval::class)->approve($version, $this->admin);
+        $definition->refresh();
+        ScheduledTask::query()->create(['type' => ProcessStartTask::KEY, 'parameters' => [ProcessStartTask::PARAMETER => $definition->uuid], 'frequency' => 'daily', 'at_time' => '06:00']);
+        $schedule = ProcessDefinitionInfolist::schedule($definition)[0];
+
+        $this->actingAs($this->admin);
+        $instance = app(ProcessService::class)->start($definition, [], $this->admin);
+        app(WorkService::class)->drive(WorkItem::query()->findOrFail($instance->refresh()->work_item_id));
+        $this->assertSame(ProcessInstance::DONE, $instance->refresh()->status, (string) $instance->message);
+
+        $this->browse(function (Browser $browser) use ($instance, $schedule, $definition): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-counters]', 20)
+                ->assertSeeIn('[data-process-counters]', 'Je Treffer: 2 verarbeitet · 0 mit Fehler')
+                ->visit('/admin/processes/'.$definition->uuid)
+                ->waitFor('[data-process-summary]', 15)
+                ->assertSee('Zeitplan')
+                ->assertSee($schedule)
+                ->visit('/admin/processes/'.$definition->uuid.'/edit')
+                ->waitForText('„call“ startet einen anderen Prozess', 15);
+        });
+
+        $this->assertSame(1, $this->level());
     }
 
     private function table(): CustomTable

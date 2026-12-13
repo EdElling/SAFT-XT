@@ -163,6 +163,35 @@ final class ProcessExpressions
     }
 
     /**
+     * Wert eines Parameters eines Unterprozesses (`call` mit `params`, B-142 P3.4a): Datum und Zahl als Formel über dem
+     * Treffer bzw. Datensatz des Prozesses und den festen Teilen; Text und „Datensatz“ als einfacher Wert. Ja/Nein ist
+     * eine Bedingung. Datum als `Y-m-d`.
+     *
+     * @throws FormulaException
+     */
+    public function param(string $formula, string $paramType, ?CustomTable $hitTable, ProcessScope $scope, CarbonImmutable $moment, ?DynamicRecord $hit = null): mixed
+    {
+        if ($paramType === 'boolean') {
+            return $this->condition($formula, $hitTable, $scope, $moment, $hit);
+        }
+
+        $type = ProcessFormat::formulaType($paramType);
+
+        if ($type === ProcessFormat::TEXT || $type === ProcessFormat::KEY) {
+            return $this->simple($formula, $hitTable, $scope, $hit);
+        }
+
+        ['ast' => $ast, 'type' => $result] = $this->compile($formula, $hitTable, $scope, $moment);
+        FormulaAnalyzer::assertResult($result, $type);
+
+        if ($scope->placeholders) {
+            return null;
+        }
+
+        return $this->evaluator->evaluateStrict($ast, $this->fields($hit, $ast), static fn (array $node): mixed => Recalculator::aggregate($node, $hit?->getKey()));
+    }
+
+    /**
      * Zeitpunkt eines Wartepunkts (`wait until`, B-142 P3.1): Formel mit Ergebnis Datum oder Datum mit Zeit, ohne
      * Felder eines Treffers. Ein Datum gilt ab 00:00 in der Zeitzone der Anwendung. Leer (z. B. ein leeres Feld eines
      * Parameter-Datensatzes) ergibt null: Es wird nicht gewartet.

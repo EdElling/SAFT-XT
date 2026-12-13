@@ -1257,6 +1257,14 @@ Datensatz die Bedingung erfüllt (hier: nichts mehr offen) oder die Frist erreic
 weiter. Je Datensatz läuft derselbe Prozess nur einmal; wird der Datensatz gelöscht, endet die Instanz als
 abgebrochen.
 
+**Prozesse mit Unterprozessen:** Ein Prozess kann andere Prozesse starten. In der Musikschule startet **„Offene
+Rechnungen überwachen“** für jede versendete Rechnung mit offenem Betrag den Prozess „Zahlung überwachen“; Rechnungen,
+die schon überwacht werden, überspringt er. Seine Seite zeigt danach **„Je Treffer: … verarbeitet · … mit Fehler“**
+und unter **„Unterprozesse“** die gestarteten Instanzen; deren Seite nennt unter **„Aufgerufen von“** den Prozess,
+der sie gestartet hat. Wartet ein Prozess auf einen Unterprozess, steht er auf **„Wartet auf Unterprozess“** mit einem
+Link **„Zum Unterprozess“** und läuft weiter, sobald dieser endet. Brechen Sie ihn ab, wird der Unterprozess, auf den
+er wartet, mit abgebrochen. Manche Prozesse startet die Administration auch zu festen Zeiten (Zeitplan).
+
 **Prozesse mit Aufgaben:** Ein Prozess kann auf Sie oder Ihre Kolleginnen und Kollegen warten, etwa auf eine Freigabe.
 In der Musikschule fragt **„Zahlungsaufschub“** zuerst Sie nach Grund und Anzahl Tagen und legt den Antrag dann der
 Rolle „Musikschule“ zur Freigabe vor. Die Instanz steht dabei auf **„Wartet auf Aufgabe“**, die Seite nennt die

@@ -1884,8 +1884,8 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
 
 - **Format:** `kind: process` (`ProcessFormat::PROCESS`) with the blocks `command`, `if`, `wait` (`until` or `for`),
   `fail`, `end` at any depth, `trigger.on: manual`. The `ProcessValidator` has a branch of its own for it; what later
-  stages bring (`select`, `foreach`, `preview`, `repeat`, `call`, `schedule`) it rejects with
-  `block_later`, `wait` outside processes with `block_process_only`.
+  stages bring it rejected with `block_later` (dropped since P3.4a; `preview` in a process is `process_preview`),
+  `wait` outside processes with `block_process_only`.
 - **`ProcessFlow::advance()`** executes one piece: from `position.path` (path in the tree, e.g. `[2, "else", 0]`) to
   the next `wait` or to the end, in **one** transaction through `RecordWriter::batch()`. Command blocks go to
   `ProcessRunner::runBlock()` (`@internal`); the actor is still created by the runner only. An error rolls the piece
@@ -1977,6 +1977,31 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   site `scope: person`), building block "Task for …" (`NotifyPart`/`NotifyFields` with kind `task`). Command
   `App\Commands\Tasks\TaskCreate` (`Effect::External`, not undoable, counts against `limits.max_notifications`).
 - **Tests:** `HumanBlockTest`, `TaskCreateTest`, `MyTasksPageTest`, `DemoSeedersTest` (process "Zahlungsaufschub").
+
+**Repeating, subprocesses, sets and schedule (B-142 P3.4a, no. 89).**
+
+- **Format:** `repeat` (`ProcessFormat::REPEAT`, `REPEAT_KEYS`, `REPEAT_MAX` 10, `REPEAT_LIMIT` 100) and `call`
+  (`CALL`, `CALL_KEYS`, `CALL_ON_ERROR`, result `CALL_RESULT` as a variable of the kind `task`) only in processes;
+  `select`/`foreach` in processes with `ProcessValidator::processForeach()` (directly after the `select`, `do` only
+  `command`, `if`, `call` without waiting; rejected inside `repeat` with `repeat_block`). `ProcessFormat::callsOf()`
+  collects the called keys; the validator detects cycles over the current versions (`call_cycle`) and derives
+  `process.start` into the effect. Only `ProcessDefinition::startTarget()` looks up the target of `call` and
+  `process.start` (WORKFLOWS.md §9 guardrail 11).
+- **Flow:** `ProcessFlow::piece()` returns `null` when a `select`/`foreach` follows; `segment()` runs them through
+  `ProcessRunner::selectInProcess()` (one transaction, hits in `hits`) and `foreachInProcess()` (one transaction per
+  hit, position `hit`, counters). `repeat` keeps passes in `position.loops`; the log carries them in
+  `process_steps.hit` (`ProcessFlow::passOf()`, e.g. `mahnen:2`). After each command `ProcessScope::forgetRecords()`.
+- **Subprocess:** `App\Processes\ProcessCalls::start()` checks effect, activity, approval and depth, looks for an open
+  instance for the record (then `call_running`) and creates the instance in the caller's transaction (origin `call`,
+  `caller_id`, migration 159); `ProcessService::driveCalled()` drives it after the commit. The `updated` hook of
+  `ProcessInstance` calls `ProcessService::calledEnded()`, which opens the waiting caller (`reopen(..., 'call')`) or
+  sets `wake_at`. `ProcessService::cancel()` cancels the subprocess waited for as well. `ProcessExpressions::param()`
+  evaluates parameters.
+- **Schedule:** `ProcessStartTask` takes runs and processes; for processes only an open instance with origin
+  `schedule` counts, processes for a record are skipped (`tasks.results.process_record`).
+- **Interface:** `ProcessInstance::WAITING_CALL`, `waitsForCall()`, `caller()`, `callees()`; monitor with `waitCall`
+  and counters, details "Called by"/"Subprocesses" in `ViewProcessInstance`, schedule in `ProcessInfolist`.
+- **Tests:** `ProcessRepeatCallTest`, `DemoSeedersTest` (process "Offene Rechnungen überwachen").
 
 ## Appendix A – Step-by-step guides
 

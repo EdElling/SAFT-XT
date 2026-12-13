@@ -14,6 +14,7 @@ use App\DynamicData\Validation\RecordChecker;
 use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DocumentTemplate;
+use App\Models\ProcessDefinition;
 use App\Models\Role;
 use App\Processes\Rules\RuleExpressions;
 use App\Processes\Rules\RuleFormat;
@@ -64,6 +65,15 @@ final class ProcessValidator
     private bool $previewSeen = false;
 
     private bool $foreachSeen = false;
+
+    /** Schlüssel des geprüften Prozesses (Kreise über `call`, B-142 P3.4a). */
+    private string $processKey = '';
+
+    /** Prüfung läuft in den Schritten eines `foreach` eines Prozesses (nur `command`, `if`, `call` ohne Warten). */
+    private bool $inForeach = false;
+
+    /** Tiefe der Wiederholungen (`repeat`) um den geprüften Block. */
+    private int $inRepeat = 0;
 
     public function __construct(
         private readonly CustomTableLookup $lookup,
@@ -222,6 +232,9 @@ final class ProcessValidator
     private function process(array $document): ProcessValidation
     {
         $this->process = true;
+        $this->processKey = is_string($document['key'] ?? null) ? $document['key'] : '';
+        $this->inForeach = false;
+        $this->inRepeat = 0;
 
         try {
             $trigger = $document['trigger'] ?? ['on' => 'manual'];
@@ -651,8 +664,24 @@ final class ProcessValidator
                 $this->ids[$id] = true;
             }
 
-            // Prozess (P3.1): eigene Blöcke; Auswahl, Vorschau und Schleife folgen mit P3.4.
+            // Prozess (P3.1): eigene Blöcke; seit P3.4a auch `repeat`, `call` und `select`/`foreach`. In den Schritten je
+            // Treffer nur Befehle, Entscheidungen und Unterprozesse ohne Warten (Frage 26, §7.4).
             if ($this->process) {
+                if ($this->inForeach && ! in_array($block['block'], [ProcessFormat::COMMAND, ProcessFormat::IF, ProcessFormat::CALL], true)) {
+                    $this->error($at.'.block', in_array($block['block'], ProcessFormat::PROCESS_BLOCKS, true) ? 'foreach_block' : 'block_unknown', ['block' => $block['block']]);
+
+                    continue;
+                }
+
+                // Auswahl und Schleife je Treffer protokollieren je Treffer einmal: nicht in einer Wiederholung.
+                if ($this->inRepeat > 0 && in_array($block['block'], [ProcessFormat::SELECT, ProcessFormat::FOREACH], true)) {
+                    $this->error($at.'.block', 'repeat_block', ['block' => $block['block']]);
+
+                    continue;
+                }
+
+                $previous = $i > 0 && is_array($blocks[$i - 1] ?? null) ? $blocks[$i - 1] : null;
+
                 match (true) {
                     $block['block'] === ProcessFormat::COMMAND => $this->command($block, $at, $scope, $hit),
                     $block['block'] === ProcessFormat::IF => $this->condition($block, $at, $scope, $hit),
@@ -660,7 +689,12 @@ final class ProcessValidator
                     $block['block'] === ProcessFormat::HUMAN => $this->human($block, $at, $scope, $hit),
                     $block['block'] === ProcessFormat::FAIL => $this->fail($block, $at, $scope, $hit),
                     $block['block'] === ProcessFormat::END => null,
-                    default => $this->error($at.'.block', in_array($block['block'], [...ProcessFormat::BLOCKS, ...ProcessFormat::LATER_BLOCKS], true) ? 'block_later' : 'block_unknown', ['block' => $block['block']]),
+                    $block['block'] === ProcessFormat::REPEAT => $this->repeat($block, $at, $scope, $hit),
+                    $block['block'] === ProcessFormat::CALL => $this->call($block, $at, $scope, $hit),
+                    $block['block'] === ProcessFormat::SELECT => $this->select($block, $at, $scope, true, true),
+                    $block['block'] === ProcessFormat::FOREACH => $this->processForeach($block, $at, $scope, $previous),
+                    $block['block'] === ProcessFormat::PREVIEW => $this->error($at.'.block', 'process_preview', []),
+                    default => $this->error($at.'.block', 'block_unknown', ['block' => $block['block']]),
                 };
 
                 continue;
@@ -678,15 +712,19 @@ final class ProcessValidator
                 ProcessFormat::FOREACH => $this->foreach($block, $at, $scope, $top),
                 ProcessFormat::COMMAND => $this->command($block, $at, $scope, $hit),
                 ProcessFormat::IF => $this->condition($block, $at, $scope, $hit),
-                default => $this->error($at.'.block', in_array($block['block'], ProcessFormat::LATER_BLOCKS, true) ? 'block_later' : 'block_unknown', ['block' => $block['block']]),
+                default => $this->error($at.'.block', 'block_unknown', ['block' => $block['block']]),
             };
         }
     }
 
-    /** @param  array<string, mixed>  $block */
-    private function select(array $block, string $at, ProcessScope $scope, bool $top): void
+    /**
+     * @param  array<string, mixed>  $block
+     * @param  bool  $process  in einem Prozess (P3.4a): an jeder Stelle ausser in `foreach`, mehrfach; die Menge gilt für
+     *                         das `foreach` direkt dahinter
+     */
+    private function select(array $block, string $at, ProcessScope $scope, bool $top, bool $process = false): void
     {
-        if (! $top || $this->selectTable !== null || $this->foreachSeen) {
+        if (! $process && (! $top || $this->selectTable !== null || $this->foreachSeen)) {
             $this->error($at, 'select_position', []);
 
             return;
@@ -805,6 +843,247 @@ final class ProcessValidator
         }
 
         $this->blocks($block['do'], $at.'.do', $hitScope, $this->selectTable, false);
+    }
+
+    /**
+     * `foreach` in einem Prozess (B-142 P3.4a, §7.4): direkt hinter seinem `select` in derselben Liste, über dessen Menge;
+     * je Treffer eine Transaktion. In `do` nur `command`, `if` und `call` ohne Warten (Frage 26).
+     *
+     * @param  array<string, mixed>  $block
+     * @param  array<string, mixed>|null  $previous  Block davor in derselben Liste
+     */
+    private function processForeach(array $block, string $at, ProcessScope $scope, ?array $previous): void
+    {
+        $table = ($previous['block'] ?? null) === ProcessFormat::SELECT && is_string($previous['as'] ?? null) ? $scope->tableOf($previous['as']) : null;
+
+        if ($table === null) {
+            $this->error($at, 'process_foreach_position', []);
+
+            return;
+        }
+
+        if (($block['in'] ?? null) !== '@'.$previous['as']) {
+            $this->error($at.'.in', 'variable_of_select', ['name' => '@'.$previous['as']]);
+        }
+
+        if (isset($block['on_error']) && ! in_array($block['on_error'], ProcessFormat::ON_ERROR, true)) {
+            $this->error($at.'.on_error', 'on_error', ['values' => implode(', ', ProcessFormat::ON_ERROR)]);
+        }
+
+        if (! is_array($block['do'] ?? null) || ! array_is_list($block['do']) || $block['do'] === []) {
+            $this->error($at.'.do', 'steps', []);
+
+            return;
+        }
+
+        $hitScope = $scope->fork();
+
+        if (isset($block['as'])) {
+            if (! is_string($block['as']) || preg_match(ProcessFormat::NAME_PATTERN, $block['as']) !== 1 || $block['as'] === ProcessFormat::RECORD_VARIABLE) {
+                $this->error($at.'.as', 'name', []);
+            } elseif ($scope->hasVariable($block['as']) || $scope->hasParam($block['as'])) {
+                $this->error($at.'.as', 'variable_duplicate', ['name' => '@'.$block['as']]);
+            } else {
+                $hitScope->withRecord($block['as'], $table, null);
+            }
+        }
+
+        $this->inForeach = true;
+
+        try {
+            $this->blocks($block['do'], $at.'.do', $hitScope, $table, false);
+        } finally {
+            $this->inForeach = false;
+        }
+    }
+
+    /**
+     * `repeat` (B-142 P3.4a): `steps` wiederholen, bis `until` gilt (geprüft nach jedem Durchgang), höchstens `max` Mal
+     * (Vorgabe 10, höchstens 100), danach `on_max` bzw. fehlgeschlagen. Variablen der Schritte sind in `until` und danach
+     * lesbar.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function repeat(array $block, string $at, ProcessScope $scope, ?CustomTable $hit): void
+    {
+        foreach (array_diff(array_keys($block), ProcessFormat::REPEAT_KEYS) as $unknown) {
+            $this->error("{$at}.{$unknown}", 'unknown_key', ['key' => $unknown]);
+        }
+
+        if (array_key_exists('max', $block) && (! is_int($block['max']) || $block['max'] < 1 || $block['max'] > ProcessFormat::REPEAT_LIMIT)) {
+            $this->error($at.'.max', 'repeat_max', ['max' => ProcessFormat::REPEAT_LIMIT]);
+        }
+
+        if (! is_array($block['steps'] ?? null) || ! array_is_list($block['steps']) || $block['steps'] === []) {
+            $this->error($at.'.steps', 'steps', []);
+        } else {
+            $this->inRepeat++;
+
+            try {
+                $this->blocks($block['steps'], $at.'.steps', $scope, $hit, false);
+            } finally {
+                $this->inRepeat--;
+            }
+        }
+
+        $until = is_string($block['until'] ?? null) ? trim($block['until']) : '';
+
+        if ($until === '') {
+            $this->error($at.'.until', 'repeat_until', []);
+        } else {
+            try {
+                $this->expressions->condition($until, $hit, $scope, $this->moment);
+            } catch (FormulaException $e) {
+                $this->error($at.'.until', 'invalid_condition', ['message' => $e->getMessage()]);
+            }
+        }
+
+        if (array_key_exists('on_max', $block)) {
+            $steps = $block['on_max'];
+
+            if (! is_array($steps) || ! array_is_list($steps) || $steps === []) {
+                $this->error($at.'.on_max', 'steps', []);
+            } else {
+                $this->blocks($steps, $at.'.on_max', $scope->fork(), $hit, false);
+            }
+        }
+    }
+
+    /**
+     * `call` (B-142 P3.4a): ein Prozess derselben App, für alle, mit aktueller Version. Hängt er an einem Datensatz,
+     * nennt `record` ihn (`@name`, `param(x)`); ohne Angabe der Treffer bzw. der Datensatz des Prozesses, wenn die
+     * Tabelle passt. `params` als Formeln über Treffer und Variablen; `wait` (Vorgabe wahr) ist in `foreach` verboten.
+     * Wirkung `process.start` mit dem Schlüssel (wie Nr. 87); ein Kreis über Aufrufe ist abgelehnt.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function call(array $block, string $at, ProcessScope $scope, ?CustomTable $hit): void
+    {
+        foreach (array_diff(array_keys($block), ProcessFormat::CALL_KEYS) as $unknown) {
+            $this->error("{$at}.{$unknown}", 'unknown_key', ['key' => $unknown]);
+        }
+
+        $wait = $block['wait'] ?? true;
+
+        if (! is_bool($wait)) {
+            $this->error($at.'.wait', 'call_wait', []);
+            $wait = true;
+        }
+
+        if ($wait && $this->inForeach) {
+            $this->error($at.'.wait', 'call_wait_foreach', []);
+        }
+
+        if (isset($block['on_error']) && ! in_array($block['on_error'], ProcessFormat::CALL_ON_ERROR, true)) {
+            $this->error($at.'.on_error', 'on_error', ['values' => implode(', ', ProcessFormat::CALL_ON_ERROR)]);
+        }
+
+        if (array_key_exists('as', $block)) {
+            $name = $block['as'];
+
+            if (! is_string($name) || preg_match(ProcessFormat::NAME_PATTERN, $name) !== 1 || $name === ProcessFormat::RECORD_VARIABLE) {
+                $this->error($at.'.as', 'name', []);
+            } elseif ($scope->hasVariable($name) || $scope->hasParam($name)) {
+                $this->error($at.'.as', 'variable_duplicate', ['name' => $name]);
+            } else {
+                $scope->withTask($name, ProcessFormat::CALL_RESULT);
+            }
+        }
+
+        $key = $block['process'] ?? null;
+        $callee = ProcessDefinition::startTarget($this->appId, $key);
+        $document = $callee?->currentVersion()?->document();
+
+        if ($callee === null || $document === null) {
+            $this->error($at.'.process', 'call_process', ['process' => is_scalar($key) ? (string) $key : '?']);
+
+            return;
+        }
+
+        if ($callee->key === $this->processKey || $this->callsBack($document, [$callee->key => true])) {
+            $this->error($at.'.process', 'call_cycle', ['process' => $callee->displayName()]);
+
+            return;
+        }
+
+        $this->result->derive(ProcessFormat::START, $callee->key);
+        $table = ProcessTriggers::table($document);
+
+        if ($table === null && array_key_exists('record', $block)) {
+            $this->error($at.'.record', 'call_record_manual', ['process' => $callee->displayName()]);
+        } elseif ($table !== null && array_key_exists('record', $block)) {
+            try {
+                [$name] = $this->expressions->recordOf(is_string($block['record']) ? $block['record'] : '', $scope);
+
+                if ($name !== $table) {
+                    $this->error($at.'.record', 'call_record_table', ['process' => $callee->displayName(), 'table' => $table]);
+                }
+            } catch (FormulaException $e) {
+                $this->error($at.'.record', 'invalid_value', ['message' => $e->getMessage()]);
+            }
+        } elseif ($table !== null && $hit?->name !== $table) {
+            $this->error($at.'.record', 'call_record_required', ['process' => $callee->displayName(), 'table' => $table]);
+        }
+
+        $given = $block['params'] ?? [];
+
+        if (! is_array($given) || ($given !== [] && array_is_list($given))) {
+            $this->error($at.'.params', 'start_params', []);
+
+            return;
+        }
+
+        $specs = collect((array) ($document['params'] ?? []))->filter(static fn (mixed $spec): bool => is_array($spec) && is_string($spec['name'] ?? null))->keyBy('name');
+
+        foreach ($given as $name => $expression) {
+            $spec = $specs->get($name);
+
+            if ($spec === null) {
+                $this->error("{$at}.params.{$name}", 'start_param_unknown', ['name' => (string) $name, 'process' => $callee->displayName()]);
+
+                continue;
+            }
+
+            try {
+                $this->expressions->param(is_string($expression) ? $expression : '', (string) ($spec['type'] ?? ''), $hit, $scope, $this->moment);
+            } catch (FormulaException $e) {
+                $this->error("{$at}.params.{$name}", 'invalid_value', ['message' => $e->getMessage()]);
+            }
+        }
+
+        foreach ($specs as $name => $spec) {
+            if (($spec['required'] ?? false) && ! isset($spec['default']) && ! array_key_exists($name, $given)) {
+                $this->error($at.'.params', 'start_param_required', ['name' => (string) $name, 'process' => $callee->displayName()]);
+            }
+        }
+    }
+
+    /**
+     * Ruft die Definition (über ihre aktuellen Versionen) diesen Prozess wieder auf?
+     *
+     * @param  array<string, mixed>  $document
+     * @param  array<string, true>  $seen
+     */
+    private function callsBack(array $document, array $seen): bool
+    {
+        foreach (ProcessFormat::callsOf((array) ($document['steps'] ?? [])) as $key) {
+            if ($key === $this->processKey) {
+                return true;
+            }
+
+            if (isset($seen[$key])) {
+                continue;
+            }
+
+            $seen[$key] = true;
+            $next = ProcessDefinition::startTarget($this->appId, $key)?->currentVersion()?->document();
+
+            if ($next !== null && $this->callsBack($next, $seen)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @param  array<string, mixed>  $block */
@@ -1317,7 +1596,7 @@ final class ProcessValidator
         foreach ($declared as $i => $entry) {
             $command = is_array($entry) ? ($entry['command'] ?? null) : null;
 
-            if (! is_string($command) || ! in_array($command, [...ProcessFormat::COMMANDS, ProcessFormat::READ], true)) {
+            if (! is_string($command) || ! in_array($command, [...ProcessFormat::COMMANDS, ProcessFormat::READ, ...($this->process ? [ProcessFormat::START] : [])], true)) {
                 $this->error("effect[{$i}].command", 'command_not_allowed', ['command' => is_string($command) ? $command : '?']);
             }
         }

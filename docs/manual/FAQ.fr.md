@@ -830,6 +830,18 @@ Vous ne voyez une tâche qu’en tant que membre actif de l’app et, si elle co
 pouvez voir cet enregistrement. Une tâche déjà effectuée n’apparaît sous « Effectuée » que chez la personne qui l’a
 effectuée. Sinon, demandez à la gestion de l’app quels sont vos rôles.
 
+### Mon processus indique « Attend le sous-processus ». Qu’est-ce que cela signifie ?
+
+Le processus a lancé un autre processus et attend qu’il se termine ; la page de l’instance y mène avec **« Ouvrir le
+sous-processus »**. Lorsque le sous-processus se termine, le processus continue aussitôt. « Poursuivre maintenant »
+n’existe pas ici ; si vous annulez le processus, le sous-processus est annulé aussi.
+
+### Un processus n’a pas lancé de sous-processus pour un enregistrement. Pourquoi ?
+
+Parce que le même processus tourne déjà pour cet enregistrement : un processus ne tourne qu’une fois par
+enregistrement. Le protocole de l’instance le note avec « Non démarré : le processus tourne déjà pour cet
+enregistrement. » Vous trouvez l’instance en cours dans la liste des instances du processus appelé.
+
 ## Sauvegarde et restauration
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.

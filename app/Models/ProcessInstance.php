@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\DynamicData\Write\WriteContext;
 use App\Models\Base\ProcessInstance as BaseProcessInstance;
 use App\Models\Concerns\HasStableKey;
 use App\Processes\HumanTasks;
 use App\Processes\ProcessBudget;
 use App\Processes\ProcessFormat;
+use App\Processes\ProcessService;
 use App\Support\AppLocale;
 use App\Support\Translations;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -84,12 +86,25 @@ class ProcessInstance extends BaseProcessInstance
     /** Nur zur Anzeige: wartet auf eine Aufgabe für Menschen (`human`, B-142 P3.3, Nr. 88). */
     public const string WAITING_TASK = 'waiting_task';
 
+    /** Herkunft: von einem anderen Prozess aufgerufen (`call`, B-142 P3.4a); der Aufrufer steht in `caller_id`. */
+    public const string CALL = 'call';
+
+    /** Nur zur Anzeige: wartet auf das Ende eines Unterprozesses (`call` mit `wait`, B-142 P3.4a). */
+    public const string WAITING_CALL = 'waiting_call';
+
     /** Endet die Instanz, sind ihre offenen Aufgaben für Menschen hinfällig (B-142 P3.3), gleich auf welchem Weg. */
     protected static function booted(): void
     {
         static::updated(static function (self $instance): void {
             if ($instance->wasChanged('status') && ! $instance->isOpen()) {
                 app(HumanTasks::class)->closeFor($instance);
+
+                // Ein Unterprozess ist zu Ende (B-142 P3.4a): Wartet sein Aufrufer auf ihn, läuft dieser nach dem Commit
+                // weiter; ein zurückgerolltes Ende weckt niemanden.
+                if ($instance->caller_id !== null) {
+                    $id = (int) $instance->id;
+                    WriteContext::afterCommit(static fn () => app(ProcessService::class)->calledEnded($id));
+                }
             }
         });
     }
@@ -142,10 +157,36 @@ class ProcessInstance extends BaseProcessInstance
         return $this->status === self::WAITING && (((array) $this->position)['wait'] ?? null) === 'task';
     }
 
-    /** Steht an einem Wartepunkt eines Prozesses (Zeit, Datensatz, Aufgabe), nicht vor der Vorschau eines Laufs. */
+    /** Wartet auf das Ende eines Unterprozesses (`call` mit `wait`, B-142 P3.4a). */
+    public function waitsForCall(): bool
+    {
+        return $this->status === self::WAITING && (((array) $this->position)['wait'] ?? null) === 'call';
+    }
+
+    /** Steht an einem Wartepunkt eines Prozesses (Zeit, Datensatz, Aufgabe, Unterprozess), nicht vor der Vorschau eines Laufs. */
     public function waitsAtWaitPoint(): bool
     {
-        return $this->waitsForTime() || $this->waitsForRecord() || $this->waitsForTask();
+        return $this->waitsForTime() || $this->waitsForRecord() || $this->waitsForTask() || $this->waitsForCall();
+    }
+
+    /** Unterprozess, auf dessen Ende die Instanz wartet. */
+    public function waitingCall(): ?self
+    {
+        $id = ((array) $this->position)['instance'] ?? null;
+
+        return $this->waitsForCall() && $id !== null ? self::query()->find((int) $id) : null;
+    }
+
+    /** @return BelongsTo<self, $this> Aufrufer eines Unterprozesses (B-142 P3.4a) */
+    public function caller(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'caller_id');
+    }
+
+    /** @return HasMany<self, $this> Unterprozesse, die diese Instanz aufgerufen hat */
+    public function callees(): HasMany
+    {
+        return $this->hasMany(self::class, 'caller_id')->orderBy('id');
     }
 
     /** Offene Aufgabe für Menschen, auf die die Instanz wartet. */
@@ -277,6 +318,7 @@ class ProcessInstance extends BaseProcessInstance
             $hold && $this->isHeld() => $this->status === self::WAITING ? self::HELD_WAITING : self::HELD,
             $this->waitsForRecord() => self::WAITING_RECORD,
             $this->waitsForTask() => self::WAITING_TASK,
+            $this->waitsForCall() => self::WAITING_CALL,
             $this->waitsForTime() => self::WAITING_TIME,
             default => $this->status,
         };

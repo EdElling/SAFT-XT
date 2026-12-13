@@ -125,7 +125,7 @@ final class RuleSummary
 
             case RuleFormat::START:
                 $key = is_string($block['process'] ?? null) ? $block['process'] : '';
-                $process = $key === '' ? null : ProcessDefinition::query()->processes()->where('app_id', $base->app_id)->whereNull('owner_id')->where('key', $key)->first();
+                $process = ProcessDefinition::startTarget($base->app_id, $key);
 
                 return __('rules.summary.start', ['process' => $process?->displayName() ?? $key]);
         }

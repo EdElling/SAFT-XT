@@ -60,14 +60,43 @@ final class ProcessFormat
      */
     public const string HUMAN = 'human';
 
-    /** Blöcke der Art „process“ (P3.1, dazu P3.3 `human`), in jeder Tiefe. */
-    public const array PROCESS_BLOCKS = [self::COMMAND, self::IF, self::WAIT, self::HUMAN, self::FAIL, self::END];
+    /**
+     * Schritte wiederholen, bis `until` gilt (B-142 P3.4a): geprüft nach jedem Durchgang, höchstens `max` Mal, danach
+     * `on_max` bzw. fehlgeschlagen. Nur in der Art „process“; Wartepunkte darin sind erlaubt.
+     */
+    public const string REPEAT = 'repeat';
+
+    /**
+     * Unterprozess (B-142 P3.4a): einen anderen Prozess derselben App starten und, mit `wait`, auf sein Ende warten. Nur
+     * in der Art „process“; in `foreach` nur ohne Warten (Frage 26).
+     */
+    public const string CALL = 'call';
+
+    /** Blöcke der Art „process“ (P3.1, dazu P3.3 `human`, P3.4a `repeat`, `call`, `select`, `foreach`), in jeder Tiefe. */
+    public const array PROCESS_BLOCKS = [self::COMMAND, self::IF, self::WAIT, self::HUMAN, self::FAIL, self::END, self::REPEAT, self::CALL, self::SELECT, self::FOREACH];
 
     /** Blöcke, die es nur in der Art „process“ gibt. */
-    public const array PROCESS_ONLY = [self::WAIT, self::HUMAN, self::FAIL, self::END];
+    public const array PROCESS_ONLY = [self::WAIT, self::HUMAN, self::FAIL, self::END, self::REPEAT, self::CALL];
 
     /** Blöcke späterer Etappen (Meldung statt „unbekannt“). */
-    public const array LATER_BLOCKS = ['repeat', 'call'];
+    public const array LATER_BLOCKS = [];
+
+    /** Schlüssel eines Blocks `repeat`. */
+    public const array REPEAT_KEYS = ['id', 'block', 'steps', 'until', 'max', 'on_max'];
+
+    /** Vorgabe und Obergrenze der Durchgänge eines Blocks `repeat`. */
+    public const int REPEAT_MAX = 10;
+
+    public const int REPEAT_LIMIT = 100;
+
+    /** Schlüssel eines Blocks `call`. */
+    public const array CALL_KEYS = ['id', 'block', 'process', 'params', 'record', 'wait', 'as', 'on_error'];
+
+    /** Fehlerverhalten eines Blocks `call` mit Warten: Scheitert das Kind, scheitert der Aufrufer (`fail`) oder nicht. */
+    public const array CALL_ON_ERROR = ['fail', 'continue'];
+
+    /** Ergebnis eines Unterprozesses als Variable (`@name.done`, `@name.status`, `@name.started`). */
+    public const array CALL_RESULT = ['done' => 'boolean', 'status' => 'text', 'started' => 'boolean'];
 
     /** Schlüssel eines Blocks `human`; `kind` ist `approve` oder `input` (dann mit `fields` wie `params`). */
     public const array HUMAN_KEYS = ['id', 'block', 'kind', 'to', 'title', 'text', 'fields', 'timeout', 'on_timeout', 'as'];
@@ -197,6 +226,7 @@ final class ProcessFormat
             $nested = match ($block['block'] ?? null) {
                 self::FOREACH => [$block['do'] ?? []],
                 self::IF => [$block['then'] ?? [], $block['else'] ?? []],
+                self::REPEAT => [$block['steps'] ?? [], $block['on_max'] ?? []],
                 self::WAIT, self::HUMAN => [$block['on_timeout'] ?? []],
                 default => [],
             };
@@ -211,6 +241,38 @@ final class ProcessFormat
         }
 
         return $found;
+    }
+
+    /** Listen von Blöcken innerhalb eines Blocks (Zweige, Schritte je Treffer, Wiederholung, Frist). */
+    public const array NESTED = ['then', 'else', 'do', 'steps', 'on_max', 'on_timeout'];
+
+    /**
+     * Schlüssel der Prozesse, die die Schritte mit `call` aufrufen, in jeder Tiefe (B-142 P3.4a).
+     *
+     * @param  array<mixed>  $steps
+     * @return list<string>
+     */
+    public static function callsOf(array $steps): array
+    {
+        $found = [];
+
+        foreach ($steps as $block) {
+            if (! is_array($block)) {
+                continue;
+            }
+
+            if (($block['block'] ?? null) === self::CALL && is_string($block['process'] ?? null)) {
+                $found[] = $block['process'];
+            }
+
+            foreach (self::NESTED as $key) {
+                if (is_array($block[$key] ?? null)) {
+                    $found = [...$found, ...self::callsOf($block[$key])];
+                }
+            }
+        }
+
+        return array_values(array_unique($found));
     }
 
     /** @param  array<mixed>  $steps */

@@ -808,6 +808,18 @@ Sie sehen eine Aufgabe nur als aktives Mitglied der App und, wenn sie zu einem D
 Datensatz sehen dürfen. Ist eine Aufgabe schon erledigt, steht sie unter „Erledigt“ nur bei der Person, die sie
 erledigt hat. Fragen Sie sonst die Verwaltung der App nach Ihren Rollen.
 
+### Mein Prozess steht auf „Wartet auf Unterprozess“. Was heisst das?
+
+Der Prozess hat einen anderen Prozess gestartet und wartet, bis dieser endet; die Seite der Instanz führt mit **„Zum
+Unterprozess“** dorthin. Endet der Unterprozess, läuft der Prozess sofort weiter. „Jetzt fortsetzen“ gibt es hier nicht;
+brechen Sie den Prozess ab, wird der Unterprozess mit abgebrochen.
+
+### Ein Prozess hat für einen Datensatz keinen Unterprozess gestartet. Warum?
+
+Weil für diesen Datensatz derselbe Prozess schon läuft: Je Datensatz läuft ein Prozess nur einmal. Das Protokoll der
+Instanz vermerkt es mit „Nicht gestartet: Für diesen Datensatz läuft der Prozess schon.“ Die laufende Instanz finden
+Sie in der Liste der Instanzen des aufgerufenen Prozesses.
+
 ## Sicherung und Wiederherstellung
 
 ### Beim Speichern meldet SAFT, die App werde gerade gesichert.

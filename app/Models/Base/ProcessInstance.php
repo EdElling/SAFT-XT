@@ -34,6 +34,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property array|null $definition
  * @property int|null $assistant_session_id
  * @property int|null $parent_id
+ * @property int|null $caller_id
  * @property array|null $proposal
  * @property int|null $app_id
  * @property int|null $record_table_id
@@ -87,6 +88,7 @@ class ProcessInstance extends Model
         'definition' => 'json',
         'assistant_session_id' => 'int',
         'parent_id' => 'int',
+        'caller_id' => 'int',
         'proposal' => 'json',
         'app_id' => 'int',
         'record_table_id' => 'int',
@@ -119,6 +121,7 @@ class ProcessInstance extends Model
         'definition',
         'assistant_session_id',
         'parent_id',
+        'caller_id',
         'proposal',
         'app_id',
         'record_table_id',

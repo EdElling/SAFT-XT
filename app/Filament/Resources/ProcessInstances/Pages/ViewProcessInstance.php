@@ -113,6 +113,16 @@ class ViewProcessInstance extends ViewRecord
                 TextEntry::make('trigger')->label(__('processes.flow.started_by'))
                     ->visible(fn (ProcessInstance $record): bool => $record->triggered())
                     ->state(fn (ProcessInstance $record): string => __('processes.flow.started_by_'.$record->origin)),
+                // Unterprozess (B-142 P3.4a): wer ihn aufgerufen hat, und welche diese Instanz aufgerufen hat.
+                TextEntry::make('caller')->label(__('processes.flow.called_by'))
+                    ->visible(fn (ProcessInstance $record): bool => $record->caller !== null)
+                    ->state(fn (ProcessInstance $record): string => __('processes.flow.instance_label', ['name' => $record->caller?->displayName() ?? '–', 'date' => AppLocale::dateTime($record->caller?->started_at) ?? '–']))
+                    ->url(fn (ProcessInstance $record): ?string => $record->caller !== null && (auth()->user()?->can('view', $record->caller) ?? false) ? ProcessInstanceResource::getUrl('view', ['record' => $record->caller]) : null),
+                TextEntry::make('callees')->label(__('processes.flow.callees'))->columnSpanFull()
+                    ->visible(fn (ProcessInstance $record): bool => $record->callees()->exists())
+                    ->state(fn (ProcessInstance $record): array => self::callees($record))
+                    ->html()
+                    ->listWithLineBreaks(),
                 TextEntry::make('process_version.version')->label(__('processes.ui.fields.version'))->placeholder('–')
                     ->visible(fn (ProcessInstance $record): bool => ! $record->isAdHoc()),
                 TextEntry::make('origin')->label(__('processes.ui.fields.origin'))
@@ -138,6 +148,28 @@ class ViewProcessInstance extends ViewRecord
                     ->badge(),
             ]),
         ]);
+    }
+
+    /**
+     * Unterprozesse mit Zustand, verlinkt für alle, die sie sehen (höchstens 50, die neuesten zuletzt).
+     *
+     * @return list<string>
+     */
+    private static function callees(ProcessInstance $record): array
+    {
+        return $record->callees()->with('process_definition')->limit(50)->get()->map(static function (ProcessInstance $callee): string {
+            $record = ProcessInstanceResource::recordLabel($callee);
+            $text = e(__($record === null ? 'processes.flow.callee_line' : 'processes.flow.callee_line_record', [
+                'name' => $callee->displayName(),
+                'record' => $record,
+                'date' => AppLocale::dateTime($callee->started_at) ?? '–',
+                'status' => __('processes.status.'.$callee->displayStatus()),
+            ]));
+
+            return auth()->user()?->can('view', $callee) ?? false
+                ? '<a href="'.e(ProcessInstanceResource::getUrl('view', ['record' => $callee])).'" class="text-primary-600 hover:underline">'.$text.'</a>'
+                : $text;
+        })->all();
     }
 
     /** Parameter mit ihrem Wert; ein Parameter „Datensatz“ mit der heutigen Bezeichnung, wenn die Person ihn sieht. */

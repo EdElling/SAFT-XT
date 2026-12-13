@@ -243,7 +243,12 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
             'color' => ProcessDefinitionsTable::color($instance->isHeld() ? ProcessInstance::HELD : ($instance->waitsAtWaitPoint() ? ProcessInstance::WAITING_TIME : $instance->status)),
             // Prozess (B-142 P3.1): Wartepunkt auf Zeit mit Weckzeit, „Jetzt fortsetzen“ für die Verwaltung, keine Zähler.
             'isProcess' => $instance->isProcess(),
-            'wakeAt' => $instance->waitsForTime() && ! $instance->waitsForRecord() && ! $instance->waitsForTask() ? AppLocale::dateTime($instance->wake_at) : null,
+            'wakeAt' => $instance->waitsForTime() && ! $instance->waitsForRecord() && ! $instance->waitsForTask() && ! $instance->waitsForCall() ? AppLocale::dateTime($instance->wake_at) : null,
+            // Unterprozess (B-142 P3.4a): auf welchen, mit Link für alle, die ihn sehen.
+            'waitCall' => ($callee = $instance->waitingCall()) === null ? null : [
+                'text' => __('processes.flow.waiting_call', ['name' => $callee->displayName()]),
+                'url' => $user instanceof User && $user->can('view', $callee) ? ProcessInstanceResource::getUrl('view', ['record' => $callee]) : null,
+            ],
             // Aufgabe für Menschen (B-142 P3.3): welche, an wen, bis wann; Link für alle, die sie sehen.
             'waitTask' => ($task = $instance->waitingTask()) === null ? null : [
                 'text' => __($task->due_at === null ? 'processes.flow.waiting_task' : 'processes.flow.waiting_task_until', [
@@ -257,7 +262,7 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
                 'record' => ProcessInstanceResource::waitLabel($instance) ?? '–',
                 'date' => AppLocale::dateTime($instance->wake_at) ?? '–',
             ]) : null,
-            'canWake' => $instance->waitsAtWaitPoint() && ! $instance->waitsForTask() && ! $instance->isHeld() && $user instanceof User && ProcessPermissions::canManage($user, $instance->app_id),
+            'canWake' => $instance->waitsAtWaitPoint() && ! $instance->waitsForTask() && ! $instance->waitsForCall() && ! $instance->isHeld() && $user instanceof User && ProcessPermissions::canManage($user, $instance->app_id),
             'held' => $instance->isHeld(),
             'canControl' => $canControl,
             'canCancel' => $user instanceof User && $user->can('cancel', $instance),

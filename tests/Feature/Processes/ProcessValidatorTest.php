@@ -52,8 +52,8 @@ class ProcessValidatorTest extends ProcessTestCase
     public function test_structure_errors_name_path_and_code(): void
     {
         $document = $this->dunning(['kind' => 'process']);
-        // Art „process“ gibt es seit P3.1; Auswahl, Vorschau und „je Treffer“ kommen dort mit einer späteren Etappe.
-        $this->assertSame(['steps[0].block processes.block_later', 'steps[1].block processes.block_later', 'steps[2].block processes.block_later'], self::errors($this->validate($document)));
+        // Art „process“ (seit P3.4a mit Auswahl und „je Treffer“): keine Vorschau, „foreach“ direkt hinter seinem „select“.
+        $this->assertSame(['steps[1].block processes.process_preview', 'steps[2] processes.process_foreach_position'], self::errors($this->validate($document)));
 
         $document = $this->dunning();
         $document['steps'][1]['id'] = 'auswahl';

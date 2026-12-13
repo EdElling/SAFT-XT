@@ -1182,6 +1182,14 @@ what for: **"Waiting for Invoices: R-2026-014, until … at the latest"**. As so
 (here: nothing open any more) or the deadline is reached, the process continues by itself. The same process runs only
 once per record; if the record is deleted, the instance ends as cancelled.
 
+**Processes with subprocesses:** a process can start other processes. In the music school **"Offene Rechnungen
+überwachen"** (watch open invoices) starts the process "Zahlung überwachen" for every sent invoice with an open amount;
+it skips invoices that are already watched. Its page then shows **"Per hit: … processed · … with errors"** and under
+**"Subprocesses"** the started instances; their page names under **"Called by"** the process that started them. If a
+process waits for a subprocess, it shows **"Waiting for subprocess"** with a link **"Open subprocess"** and continues
+as soon as the subprocess ends. If you cancel it, the subprocess it waits for is cancelled too. The administration can
+also start some processes at fixed times (schedule).
+
 **Processes with tasks:** a process can wait for you or your colleagues, for instance for an approval. In the music
 school **"Zahlungsaufschub"** (payment deferral) first asks you for the reason and the number of days and then submits
 the request to the role "Musikschule" for approval. The instance shows **"Waiting for task"**, and the page names the

@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -2704,3 +2704,61 @@ durch Nr. n“ markiert.
     „Zahlungsaufschub“ (Eingabe durch die startende Person, Freigabe durch die Rolle „Musikschule“ mit Frist) im
     Seeder der Musikschule. Neues persönliches Recht `widgets.my_tasks`, keine neue `.env`-Variable; Plugin-API
     unverändert. Offen: P3.4; Meldung „ist fertig“ an Wartepunkten (#254 B-270).
+89. **Prozesse wiederholen Schritte (`repeat`), rufen Unterprozesse auf (`call`), arbeiten Mengen ab
+    (`select`/`foreach`) und starten nach Zeitplan** (13.12.2026, B-142 P3.4a, EdElling/SAFT-XT-planung#256,
+    PROCESSES.md §6.2, §6.5, §7.2, §7.3, §7.4, §7.7, §15, Frage 28; Nachtrag zu Nr. 86 und 87). Entschieden und
+    umgesetzt am 13.12.2026:
+    1. **`repeat`** (nur in der Art `process`, beliebige Tiefe): `steps`, `until` (Bedingung, Pflicht), `max`
+       (Vorgabe 10, höchstens 100), `on_max`. `until` wird **nach** jedem Durchgang geprüft, es gibt also mindestens
+       einen. Ist `max` erreicht, läuft `on_max` und danach der Block hinter `repeat`; ohne `on_max` schlägt die
+       Instanz fehl (`processes.repeat_max`) mit Mitteilung nach Nr. 86 Punkt 6. Wartepunkte im Durchgang sind
+       erlaubt; der laufende Durchgang steht in der Position (`loops`). Jeder Durchgang protokolliert seine Blöcke
+       eigens: `process_steps.hit` trägt die Durchgänge der umgebenden Wiederholungen (`mahnen:2`); darum stehen
+       `select` und `foreach` nicht in einer Wiederholung (`processes.repeat_block`).
+    2. **Gelesene Datensätze nach einem Befehl neu lesen:** Nach jedem Befehl im Stück vergisst der `ProcessScope` die
+       gelesenen Datensätze von Parametern und Variablen (`forgetRecords()`); spätere Blöcke und `until` sehen den
+       neuen Stand wie bei `@record` (Nr. 87). Sonst sähe eine Wiederholung ohne Wartepunkt ihre eigenen Änderungen
+       nie.
+    3. **`call`:** startet einen für alle gespeicherten Prozess derselben App (`process`, Schlüssel), mit `params` als
+       Formeln wie `process.start` (Nr. 87) und bei einem Prozess für einen Datensatz mit `record` (ohne `record` der
+       Treffer bzw. Datensatz des Aufrufers derselben Tabelle). `wait` (Vorgabe wahr) lässt den Aufrufer warten, bis
+       der Unterprozess endet; `as` liefert `@name.done`, `@name.status` und `@name.started`, keine Variablen des
+       Unterprozesses. Endet ein abgewarteter Unterprozess nicht mit „beendet“, schlägt der Aufrufer fehl
+       (`processes.call_failed`), ausser mit `on_error: continue`. Der Prüfer verlangt die aufgerufene Definition mit
+       aktueller Version, lehnt Kreise über die aktuellen Versionen ab (`call_cycle`) und leitet `process.start` in
+       die Wirkung ab; die Freigabe braucht damit *Prozesse: verwalten* wie bei Regeln.
+    4. **Unterprozess als Instanz:** Herkunft `call`, `caller_id` (Migration 159), Tiefe des Aufrufers plus 1 mit der
+       Grenze aus Nr. 87 (`processes.start_depth`), Person des Aufrufers. Er wird in der Transaktion des Aufrufers
+       angelegt und läuft nach dem Commit (`ProcessService::driveCalled()`) mit **seiner** deklarierten Wirkung und
+       seinen Grenzen (Teil `call` von Frage 28; persönliche Prozesse gibt es noch nicht). Ein Fehler dort lässt das
+       Stück des Aufrufers bestehen. Endet der Unterprozess, weckt das Modell den wartenden Aufrufer sofort
+       (`calledEnded()`); kann er nicht laufen (App gesperrt, Freigabe ungültig), bekommt er eine fällige Weckzeit.
+       Läuft für den Datensatz schon eine offene Instanz, startet `call` keine zweite: Protokoll „läuft schon“
+       (`processes.call_running`), `started` falsch, kein Warten.
+    5. **Abbrechen:** Wer den Aufrufer abbricht, bricht den Unterprozess ab, auf den er wartet, mit dessen eigenen
+       Abonnements und Aufgaben (`processes.messages.caller_cancelled`). Nicht abgewartete Unterprozesse laufen
+       weiter. **Jetzt fortsetzen** gibt es am Warten auf einen Unterprozess nicht.
+    6. **`select`/`foreach` in Prozessen:** `foreach` steht direkt hinter seinem `select` in derselben Liste (sonst
+       `process_foreach_position`); in `do` nur `command`, `if` und `call` ohne Warten (Frage 26, `foreach_block`,
+       `call_wait_foreach`). Beide laufen als eigene Abschnitte ausserhalb der Transaktion des Stücks: `select`
+       speichert die Treffer in `hits`, `foreach` hat je Treffer eine Transaktion wie die Läufe (`on_error`,
+       Zähler „verarbeitet“/„fehlgeschlagen“, Fortsetzen nach Zeitgrenze an der Position `hit`). Keine Vorschau.
+    7. **Zeitplan:** Die Aufgabenart „Prozess starten“ startet auch Prozesse (Herkunft `schedule`, ohne Person).
+       Sie überspringt nur, solange eine vom Zeitplan gestartete Instanz offen ist; von Hand gestartete zählen nicht.
+       Prozesse für einen Datensatz haben keinen Zeitplan (`tasks.results.process_record`).
+    8. **Oberfläche:** Zustand „Wartet auf Unterprozess“ mit Link „Zum Unterprozess“; unter Angaben „Aufgerufen von“
+       bzw. „Unterprozesse“; die Zeile „Je Treffer: … verarbeitet · … mit Fehler“ nach einem `foreach`; der
+       Zeitplan auf der Seite eines Prozesses ohne Datensatz; die Zusammenfassung beschreibt `repeat` und `call`.
+    *Warum:* `until` nach dem Durchgang entspricht „nochmals, bis …“ in der Fachsprache und braucht keinen leeren
+    ersten Durchgang. Das Ergebnis eines Unterprozesses als Zustand hält die Grenze zwischen den Definitionen klar;
+    Werte tauschen beide über Datensätze. Der Unterprozess in der Transaktion des Aufrufers macht die Verbindung
+    beider atomar; sein erstes Stück nach dem Commit hält Fehler des einen vom anderen fern. Eine Transaktion je
+    Treffer wie bei den Läufen, damit ein Fehler nicht die ganze Menge zurückrollt.
+    *Folge:* `ProcessFormat::REPEAT`/`CALL`, `App\Processes\ProcessCalls`, `ProcessExpressions::param()`,
+    `ProcessScope::forgetRecords()`, `ProcessRunner::selectInProcess()`/`foreachInProcess()`, `ProcessFlow::segment()`;
+    `ProcessDefinition::startTarget()` als einzige Suche nach dem Ziel von `call` und `process.start` (WORKFLOWS.md §9
+    Leitplanke 11; ein Unterprozess für einen Datensatz trägt ihn mit, Leitplanke 4); `ProcessInstance::CALL`, `WAITING_CALL`, `caller()`, `callees()`; Migration 159. Beispiel „Offene Rechnungen
+    überwachen“ (Auswahl, je Rechnung „Zahlung überwachen“ ohne Warten) im Seeder der Musikschule. Keine neue
+    Lesestelle, kein neues Recht, keine neue `.env`-Variable; Plugin-API unverändert. Offen: P3.4b (*Prozesse:
+    überwachen*, Schritt wiederholen, Rücknahme für Prozesse samt Unterprozessen, Nutzungen der Versionen, Rest von
+    Frage 44).

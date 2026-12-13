@@ -119,6 +119,21 @@ final class ProcessScope
         return clone $this;
     }
 
+    /**
+     * Gelesene Datensätze von Parametern und Variablen vergessen (B-142 P3.4a): Nach einem Befehl im Prozess lesen
+     * spätere Blöcke und die Bedingung einer Wiederholung den neuen Stand.
+     */
+    public function forgetRecords(): void
+    {
+        $this->records->exchangeArray([]);
+
+        foreach ($this->variables as $name => $variable) {
+            if ($variable['kind'] === 'record' && ($variable['id'] ?? null) !== null) {
+                $this->variables[$name]['record'] = null;
+            }
+        }
+    }
+
     public function hasParam(string $name): bool
     {
         return isset($this->params[$name]);

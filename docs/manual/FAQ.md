@@ -778,6 +778,18 @@ You see a task only as an active member of the app and, if it belongs to a recor
 task that is already done appears under "Done" only for the person who completed it. Otherwise ask the management of
 the app about your roles.
 
+### My process shows "Waiting for subprocess". What does that mean?
+
+The process has started another process and waits until it ends; the instance page leads there with **"Open
+subprocess"**. When the subprocess ends, the process continues at once. "Continue now" does not exist here; if you
+cancel the process, the subprocess is cancelled too.
+
+### A process did not start a subprocess for a record. Why?
+
+Because the same process already runs for this record: a process runs only once per record. The log of the instance
+notes it with "Not started: the process already runs for this record." You find the running instance in the list of
+instances of the called process.
+
 ## Backup and restore
 
 ### When saving, SAFT says the app is being backed up.

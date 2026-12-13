@@ -3250,7 +3250,8 @@ un’[elaborazione](#17-elaborazioni-automazione), un processo non seleziona un 
 caso, di solito un record che la persona che lo avvia indica come parametro, e può essere in corso più volte in
 parallelo. Come le utenti e gli utenti avviano un processo è descritto nella
 [Guida dell’utente 4.20](USER_GUIDE.it.md#420-avviare-processi). Un processo attende il **tempo**, un **record** o una
-**persona** (approvazione o inserimento in «I miei compiti») e si avvia a mano, al salvataggio o da una regola. I
+**persona** (approvazione o inserimento in «I miei compiti») o un **sottoprocesso**; può ripetere passaggi, elaborare insiemi e si avvia a mano, al salvataggio, da una regola o
+secondo una pianificazione. I
 processi appartengono a un’app, ma non viaggiano con la definizione dell’app; la demo della scuola di musica crea
 «Rechnung nachfassen» tramite il seeder della demo.
 
@@ -3288,6 +3289,9 @@ l’editor a blocchi. Sotto il JSON si trovano, come per un’elaborazione, il *
 | `if` | condizione come formula con i rami `then` ed `else`, a qualsiasi profondità |
 | `wait` | punto di attesa: `until` con una formula che dà una data o un momento, oppure `for` con `{ "minutes": n }`, `{ "hours": n }` o `{ "days": n }`, oppure `when` con una condizione su un record, più `timeout` e `on_timeout` (vedi «Processo per un record») |
 | `human` | passaggio per le persone: approvazione o inserimento, a persone o a un ruolo, con scadenza (vedi «Passaggi per le persone») |
+| `repeat` | ripete i suoi passaggi finché vale una condizione (vedi «Ripetere, sottoprocessi e insiemi») |
+| `call` | avvia un altro processo come sottoprocesso, con o senza attesa |
+| `select`, `foreach` | seleziona un insieme e lo elabora per record, come in un’elaborazione ma senza anteprima |
 | `fail` | interrompe con il messaggio sotto `message` (per lingua); l’istanza non è riuscita |
 | `end` | termina il processo in anticipo come concluso |
 
@@ -3298,9 +3302,8 @@ l’editor a blocchi. Sotto il JSON si trovano, come per un’elaborazione, il *
   tratto in corso, non l’avvio.
 - **Un tratto, tutto o niente:** I passaggi da un punto di attesa al successivo vengono eseguiti in un’unica
   transazione. Se uno non riesce, l’intero tratto è annullato e l’istanza non è riuscita.
-- **Non ancora possibile:** `select`, `foreach`, `preview`, `repeat`, `call`, una pianificazione
-  e i processi personali; il controllo li rifiuta con un’indicazione. Gli assistenti non costruiscono
-  processi.
+- **Non ancora possibile:** `preview` e i processi personali; il controllo li rifiuta con un’indicazione. Gli
+  assistenti non costruiscono processi.
 
 ### Processo per un record
 
@@ -3422,6 +3425,64 @@ record salvato o al risultato. Nell’effetto `task.create` figura come `notify`
 non si può annullare. Elaborazioni e regole personali creano compiti solo per la loro proprietaria. Nei moduli l’azione
 si chiama **«Compito per …»**.
 
+### Ripetere, sottoprocessi e insiemi
+
+**Ripetere:** `repeat` esegue i suoi `steps` e poi verifica `until`. Se la condizione non vale, segue il passaggio
+successivo, al massimo `max` volte (predefinito 10, al massimo 100). Raggiunto `max`, vengono eseguiti i blocchi sotto
+`on_max` e poi il resto del processo; senza `on_max` l’istanza fallisce e l’amministrazione riceve una notifica. Un
+passaggio può attendere; il protocollo mostra ogni passaggio separatamente. Dopo ogni comando il processo rilegge i
+record che legge tramite `param(x)` o `@name`; così `until` vede ciò che il passaggio ha modificato.
+
+```json
+{ "id": "mahnen", "block": "repeat", "until": "offen <= 0 or mahnstufe >= 3", "max": 3,
+  "steps": [
+    { "id": "erhoehen", "block": "command", "command": "record.update", "values": { "mahnstufe": "mahnstufe + 1" } },
+    { "id": "warten", "block": "wait", "for": { "days": 10 } } ],
+  "on_max": [ { "id": "melden", "block": "command", "command": "notify", "to": { "role": "Musikschule" },
+                "title": { "it": "Fattura {{rechnungsnummer}} ancora aperta dopo tre solleciti" } } ] }
+```
+
+**Sottoprocessi:** `call` avvia un altro processo della stessa app, salvato per tutti e approvato. `process` indica la
+sua chiave, `params` i suoi parametri come formule. Un processo per un record riceve il record con `record` oppure,
+senza indicazione, il record o il risultato del chiamante della stessa tabella.
+
+- **Attendere:** Con `"wait": true` (predefinito) il chiamante attende la fine del sottoprocesso e poi prosegue
+  subito. La pagina dell’istanza mostra «Attende il sottoprocesso» con **«Apri il sottoprocesso»**; «Proseguire ora»
+  lì non esiste. Con `"wait": false` il chiamante prosegue subito.
+- **Risultato:** Con `as` sono disponibili `@name.done` (terminato), `@name.status` (`done`, `failed`, `cancelled`) e
+  `@name.started` (avviato). I processi scambiano valori tramite record.
+- **Errori:** Se un sottoprocesso atteso non termina come terminato, fallisce anche il chiamante; con
+  `"on_error": "continue"` prosegue e può verificare `@name.status`.
+- **Già aperto:** Se il processo è già in corso per il record, `call` non ne avvia un secondo; il protocollo annota
+  «Non avviato: il processo è già in corso per questo record.», `@name.started` è falso e il chiamante non attende.
+- **Interrompere:** Chi interrompe il chiamante interrompe anche il sottoprocesso che esso attende.
+- **Effetto e approvazione:** Il sottoprocesso lavora con il proprio effetto e la propria approvazione. L’effetto del
+  chiamante riporta «Avvia processo»; può quindi approvarlo solo chi ha *Processi: gestire*. Se un processo richiama sé
+  stesso attraverso altri, il controllo lo rifiuta; più di 5 livelli annidati falliscono.
+- **Pagina dell’istanza:** Sotto i dati il sottoprocesso mostra **«Chiamato da»**, il chiamante **«Sottoprocessi»**,
+  ciascuno con un link.
+
+**Insiemi:** `select` seguito direttamente da `foreach` elaborano un insieme come in un’elaborazione, senza anteprima.
+Ogni risultato viene eseguito in una propria transazione; un errore su un risultato lascia intatti gli altri
+(`on_error`: `continue`, `pause` o `fail`). La pagina dell’istanza mostra «Per risultato: … elaborati · … con errori».
+`do` contiene solo `command`, `if` e `call` senza attesa; per attendere per ogni risultato, chiami un processo per un
+record. Una ripetizione non contiene insiemi. L’esempio **«Offene Rechnungen überwachen»** della scuola di musica
+avvia «Zahlung überwachen» per ogni fattura inviata con un importo aperto non ancora sorvegliata:
+
+```json
+"steps": [
+  { "id": "offene", "block": "select", "table": "musikschule_rechnungen", "as": "offene",
+    "where": "status = 'versendet' and offen > 0", "order": ["faellig_am"] },
+  { "id": "je_rechnung", "block": "foreach", "in": "@offene", "do": [
+      { "id": "ueberwachen", "block": "call", "process": "zahlung_ueberwachen", "wait": false } ] }
+]
+```
+
+**Pianificazione:** Il tipo di attività **Avvia processo** ([capitolo 17](#17-elaborazioni-automazione),
+«Pianificazione») avvia anche un processo senza record, con i valori predefiniti dei suoi parametri e senza persona.
+Viene saltato finché un’istanza avviata dalla pianificazione è ancora aperta; quelle avviate a mano non contano. La
+pagina di un processo mostra le sue pianificazioni. I processi per un record non possono essere pianificati.
+
 ### Approvare e avviare
 
 Approvazione, versioni ed effetto dichiarato funzionano come per le elaborazioni
@@ -3448,7 +3509,8 @@ diritti.
   dell’elenco dei processi, della pagina di un processo o di un’istanza.
 - **Pagina dell’istanza:** stato «In attesa» con **«In attesa fino al …»**, sotto il protocollo per passaggio.
   **Proseguire ora** (solo con *Processi: gestire*) salta, dopo una conferma, il resto del tempo di attesa.
-  «Interrompi» termina l’istanza; ciò che ha fatto rimane. «Revoca elaborazione» non esiste ancora per i
+  «Interrompi» termina l’istanza; ciò che ha fatto rimane, e un sottoprocesso che essa attende viene interrotto con
+  lei. «Revoca elaborazione» non esiste ancora per i
   processi.
 - **Nessuna scadenza:** Le istanze in attesa e sospese di un processo non scadono; il tempo di attesa delle
   elaborazioni (24 ore) non vale per loro.

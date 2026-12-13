@@ -39,6 +39,13 @@
                         <x-filament::link :href="$waitTask['url']" size="sm" data-process-task-link>{{ __('processes.flow.open_task') }}</x-filament::link>
                     @endif
                 </p>
+            @elseif ($waitCall !== null)
+                <p data-process-wait-call>
+                    {{ $waitCall['text'] }}
+                    @if ($waitCall['url'] !== null)
+                        <x-filament::link :href="$waitCall['url']" size="sm" data-process-call-link>{{ __('processes.flow.open_call') }}</x-filament::link>
+                    @endif
+                </p>
             @elseif (filled($instance->message))
                 <p data-process-message>{{ $instance->message }}</p>
             @endif
@@ -59,6 +66,12 @@
 
             @if ($limitPaused)
                 <p style="color: var(--warning-600);" data-process-limit>{{ __('processes.ui.limit_paused') }}</p>
+            @endif
+
+            @if ($isProcess && (isset($counters['processed']) || isset($counters['failed'])))
+            <p style="color: var(--gray-500);" data-process-counters>
+                {{ __('processes.flow.counters', ['processed' => $counters['processed'] ?? 0, 'failed' => $counters['failed'] ?? 0]) }}
+            </p>
             @endif
 
             @if (! $isProcess)

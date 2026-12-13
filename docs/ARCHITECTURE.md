@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -2607,3 +2607,57 @@ no. n".
     approval by the role “Musikschule” with a deadline) in the seeder of the music school. New personal permission
     `widgets.my_tasks`, no new `.env` variable; plugin API unchanged. Open: P3.4; notice “is done” at wait points
     (#254 B-270).
+89. **Processes repeat steps (`repeat`), call subprocesses (`call`), work through sets (`select`/`foreach`) and start
+    on a schedule** (13 December 2026, B-142 P3.4a, EdElling/SAFT-XT-planung#256, PROCESSES.md §6.2, §6.5, §7.2,
+    §7.3, §7.4, §7.7, §15, question 28; addendum to no. 86 and 87). Decided and implemented on 13 December 2026:
+    1. **`repeat`** (only in the kind `process`, any depth): `steps`, `until` (condition, required), `max` (default
+       10, at most 100), `on_max`. `until` is checked **after** each pass, so there is at least one. When `max` is
+       reached, `on_max` runs and then the block after `repeat`; without `on_max` the instance fails
+       (`processes.repeat_max`) with a notice as in no. 86 item 6. Wait points inside a pass are allowed; the current
+       pass is kept in the position (`loops`). Each pass logs its blocks separately: `process_steps.hit` carries the
+       passes of the enclosing repetitions (`mahnen:2`); therefore `select` and `foreach` are not allowed inside a
+       repetition (`processes.repeat_block`).
+    2. **Read records again after a command:** After each command in a piece, the `ProcessScope` forgets the records
+       read for parameters and variables (`forgetRecords()`); later blocks and `until` see the new state, as with
+       `@record` (no. 87). Otherwise a repetition without a wait point would never see its own changes.
+    3. **`call`:** starts a process saved for everyone in the same app (`process`, key), with `params` as formulas as
+       in `process.start` (no. 87) and, for a process for a record, with `record` (without `record`, the caller's hit
+       or record of the same table). `wait` (default true) makes the caller wait until the subprocess ends; `as`
+       provides `@name.done`, `@name.status` and `@name.started`, no variables of the subprocess. If a subprocess
+       that is waited for does not end as “done”, the caller fails (`processes.call_failed`), unless
+       `on_error: continue`. The validator requires the called definition to have a current version, rejects cycles
+       over the current versions (`call_cycle`) and derives `process.start` into the effect; approval therefore needs
+       *Processes: manage*, as for rules.
+    4. **Subprocess as an instance:** origin `call`, `caller_id` (migration 159), the caller's depth plus 1 with the
+       limit from no. 87 (`processes.start_depth`), the caller's person. It is created in the caller's transaction and
+       runs after the commit (`ProcessService::driveCalled()`) with **its own** declared effect and limits (the `call`
+       part of question 28; personal processes do not exist yet). An error there leaves the caller's piece intact.
+       When the subprocess ends, the model wakes the waiting caller at once (`calledEnded()`); if it cannot run (app
+       locked, approval invalid), it gets a due wake time. If an open instance already runs for the record, `call`
+       starts no second one: log entry “already running” (`processes.call_running`), `started` false, no waiting.
+    5. **Cancelling:** Cancelling the caller cancels the subprocess it waits for, with its own subscriptions and tasks
+       (`processes.messages.caller_cancelled`). Subprocesses not waited for keep running. **Continue now** does not
+       exist while waiting for a subprocess.
+    6. **`select`/`foreach` in processes:** `foreach` stands directly after its `select` in the same list (otherwise
+       `process_foreach_position`); `do` contains only `command`, `if` and `call` without waiting (question 26,
+       `foreach_block`, `call_wait_foreach`). Both run as separate segments outside the piece's transaction: `select`
+       stores the hits in `hits`, `foreach` has one transaction per hit like runs (`on_error`, counters
+       “processed”/“failed”, resuming after a time limit at the position `hit`). No preview.
+    7. **Schedule:** The task type “Start process” also starts processes (origin `schedule`, without a person). It
+       skips only while an instance started by the schedule is open; manually started ones do not count. Processes for
+       a record have no schedule (`tasks.results.process_record`).
+    8. **Interface:** status “Waiting for subprocess” with the link “Open subprocess”; under details “Called by” or
+       “Subprocesses”; the line “Per hit: … processed · … with errors” after a `foreach`; the schedule on the page of a
+       process without a record; the summary describes `repeat` and `call`.
+    *Why:* `until` after the pass matches “again, until …” in business language and needs no empty first pass. The
+    result of a subprocess as a state keeps the boundary between definitions clear; both exchange values through
+    records. Creating the subprocess in the caller's transaction makes the link between them atomic; running its first
+    piece after the commit keeps errors of one away from the other. One transaction per hit as in runs, so that an
+    error does not roll back the whole set.
+    *Consequence:* `ProcessFormat::REPEAT`/`CALL`, `App\Processes\ProcessCalls`, `ProcessExpressions::param()`,
+    `ProcessScope::forgetRecords()`, `ProcessRunner::selectInProcess()`/`foreachInProcess()`, `ProcessFlow::segment()`;
+    `ProcessDefinition::startTarget()` as the only lookup of the target of `call` and `process.start` (WORKFLOWS.md §9
+    guardrail 11; a subprocess for a record carries it, guardrail 4); `ProcessInstance::CALL`, `WAITING_CALL`, `caller()`, `callees()`; migration 159. Example “Offene Rechnungen
+    überwachen” (selection, “Zahlung überwachen” per invoice without waiting) in the seeder of the music school. No new
+    read site, no new permission, no new `.env` variable; plugin API unchanged. Open: P3.4b (*Processes: monitor*,
+    retry step, undo for processes including subprocesses, usages of versions, rest of question 44).

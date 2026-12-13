@@ -67,6 +67,7 @@ final class ProcessRunner
         private readonly SelectionQuery $selections,
         private readonly ProcessFiles $files,
         private readonly ProcessFlow $flow,
+        private readonly ProcessCalls $calls,
     ) {}
 
     public function advance(ProcessInstance $instance, WorkStep $step): StepOutcome
@@ -114,13 +115,13 @@ final class ProcessRunner
                 return $this->stop($instance, ProcessInstance::CANCELLED, (string) __('processes.messages.record_gone'));
             }
 
-            $outcome = $this->flow->advance($this, $instance, $document, $scope, $context, $budget, $recordTable);
+            $outcome = $this->flow->advance($this, $instance, $document, $scope, $context, $budget, $recordTable, $step);
 
             // Neu abonniert (`wait when`, B-142 P3.2): Daten- und Hauptverbindung committen nacheinander. Ein
             // Schreibvorgang, der dazwischen an der Sperre des Datensatzes vorbeikam, sah das Abonnement noch nicht –
             // darum einmal nachprüfen; die Sperre des Stücks wartet auf seinen Commit.
             if ($this->flow->subscribed() && $this->reopen($instance)) {
-                $outcome = $this->flow->advance($this, $instance, $document, $this->scope($instance, $document), $context, $budget, $recordTable);
+                $outcome = $this->flow->advance($this, $instance, $document, $this->scope($instance, $document), $context, $budget, $recordTable, $step);
             }
 
             return $outcome;
@@ -275,6 +276,141 @@ final class ProcessRunner
             return;
         }
 
+        [$table, $hits] = $this->hits($instance, $block, $scope, $moment);
+        $visible = $this->countVisible($table, array_keys($hits));
+        $name = (string) $block['as'];
+        $variables = (array) ($instance->variables ?? []);
+        $variables[$name] = ['kind' => 'hits', 'table' => $table->name, 'count' => count($hits)];
+        $variables['_table'] = $table->name;
+
+        $this->writer->batch(function () use ($instance, $block, $hits, $visible, $variables): void {
+            $this->journal($instance, (string) $block['id'], '', null, ProcessStep::DONE, ['count' => count($hits), 'hidden' => count($hits) - $visible]);
+            $instance->update([
+                'hits' => $hits,
+                'hidden_hits' => count($hits) - $visible,
+                'variables' => $variables,
+                'counters' => [...$instance->counter(), 'hits' => count($hits)],
+            ]);
+        });
+        $scope->withHits($name, $table, count($hits));
+    }
+
+    /**
+     * Auswahl in einem Prozess (B-142 P3.4a, ProcessFlow): eine eigene Transaktion; die Menge ersetzt die vorige in `hits`
+     * und steht als Variable bereit, die Position rückt hinter den Block. Mit der deklarierten Wirkung ohne Zeilenrechte.
+     *
+     * @param  array<string, mixed>  $block
+     * @param  array<string, mixed>  $next  Position nach dem Block
+     *
+     * @throws BusinessRuleException
+     */
+    public function selectInProcess(ProcessInstance $instance, array $block, ProcessScope $scope, CarbonImmutable $moment, array $next): void
+    {
+        [$table, $hits] = $this->hits($instance, $block, $scope, $moment);
+        $name = (string) $block['as'];
+        $variables = (array) ($instance->variables ?? []);
+        $variables[$name] = ['kind' => 'hits', 'table' => $table->name, 'count' => count($hits)];
+
+        $this->writer->batch(function () use ($instance, $block, $hits, $variables, $next): void {
+            $this->journal($instance, (string) $block['id'], '', null, ProcessStep::DONE, ['count' => count($hits)]);
+            $instance->update(['hits' => $hits, 'deselected' => [], 'variables' => $variables, 'position' => $next]);
+        });
+        $scope->withHits($name, $table, count($hits));
+    }
+
+    /**
+     * Je Treffer der letzten Auswahl eine Transaktion (B-142 P3.4a, PROCESSES.md §7.4): die Schritte in `do` (Befehle,
+     * Entscheidungen, Unterprozesse ohne Warten), Fortschritt in `position.hit`, Anhalten und Abbrechen wirken vor dem
+     * nächsten Treffer. `on_error` wie bei Läufen; ein Fehler bei einem Treffer lässt die anderen bestehen. Null = alle
+     * Treffer verarbeitet, sonst das Ende dieses Arbeitsschritts.
+     *
+     * @param  array<string, mixed>  $block
+     * @param  array<string, mixed>  $position  Position am Block (mit `hit`)
+     */
+    public function foreachInProcess(ProcessInstance $instance, array $block, ProcessScope $scope, CommandContext $context, ProcessBudget $budget, ?WorkStep $step, array $position): ?StepOutcome
+    {
+        $variable = (array) (((array) $instance->variables)[ltrim((string) $block['in'], '@')] ?? []);
+        $table = $this->table((string) ($variable['table'] ?? ''));
+        $keys = array_keys($instance->hitVersions());
+        $onError = (string) ($block['on_error'] ?? 'continue');
+        $id = (string) $block['id'];
+
+        for ($i = (int) ($position['hit'] ?? 0); $i < count($keys); $i++) {
+            if ($step !== null && $step->remaining() < self::RESERVE) {
+                return StepOutcome::continue([]);
+            }
+
+            if (($status = ProcessInstance::query()->whereKey($instance->id)->value('status')) !== ProcessInstance::RUNNING) {
+                return StepOutcome::finished(__('processes.status.'.$status));
+            }
+
+            $key = (string) $keys[$i];
+            $next = [...$position, 'hit' => $i + 1];
+            $before = $budget->used();
+            $started = microtime(true);
+
+            try {
+                $this->writer->batch(function () use ($instance, $block, $scope, $context, $table, $key, $id, $next, $budget, $started): void {
+                    $record = $this->records($table, $instance->actsAsPerson())->find($key)
+                        ?? throw new BusinessRuleException(__('processes.errors.hit_missing'), 'processes.hit_missing');
+                    $hitScope = $scope->fork();
+
+                    if (is_string($block['as'] ?? null)) {
+                        $hitScope->withRecord($block['as'], $table, $record->getKey(), $record);
+                    }
+
+                    $this->blocks((array) $block['do'], $instance, $hitScope, $context, $table, $record, $key);
+                    $this->journal($instance, $id, $key, null, ProcessStep::DONE, null, $started);
+                    $instance->update(['position' => $next, 'counters' => [...self::count($instance, 'processed'), ...$budget->used()]]);
+                }, $context->writeOptions());
+            } catch (Throwable $e) {
+                $budget->reset($before);
+                $instance->refresh();
+                [$code, $field] = self::classify($e);
+
+                if ($code === 'processes.limit_reached') {
+                    $instance->update(['position' => [...$position, 'hit' => $i]]);
+                    $outcome = $this->stop($instance, ProcessInstance::PAUSED, $e->getMessage());
+                    $this->unattended($instance);
+
+                    return $outcome;
+                }
+
+                $this->writer->batch(function () use ($instance, $id, $key, $next, $code, $field, $started): void {
+                    $this->journal($instance, $id, $key, null, ProcessStep::FAILED, null, $started, $code, $field);
+                    $instance->update(['position' => $next, 'counters' => self::count($instance, 'failed')]);
+                });
+
+                if ($onError === 'pause' || $onError === 'fail') {
+                    $outcome = $this->stop($instance, $onError === 'pause' ? ProcessInstance::PAUSED : ProcessInstance::FAILED, __('processes.messages.hit_failed', ['message' => $e->getMessage()]));
+                    $this->unattended($instance);
+
+                    return $outcome;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** Ein Prozess bleibt stehen, ohne dass jemand zusieht: Mitteilung wie im ProcessFlow (Nr. 86 Punkt 6). */
+    private function unattended(ProcessInstance $instance): void
+    {
+        if (! auth()->check() || $instance->triggered() || $instance->origin === ProcessInstance::CALL) {
+            ProcessNotices::stoppedUnattended($instance);
+        }
+    }
+
+    /**
+     * Treffer einer Auswahl mit ihrer Version, sortiert; höchstens so viele wie eine Sammeländerung.
+     *
+     * @param  array<string, mixed>  $block
+     * @return array{0: CustomTable, 1: array<string, string>}
+     *
+     * @throws BusinessRuleException
+     */
+    private function hits(ProcessInstance $instance, array $block, ProcessScope $scope, CarbonImmutable $moment): array
+    {
         $table = $this->table((string) $block['table']);
         $where = trim((string) ($block['where'] ?? ''));
         $personal = $instance->actsAsPerson();
@@ -308,22 +444,7 @@ final class ProcessRunner
             }
         }
 
-        $visible = $this->countVisible($table, array_keys($hits));
-        $name = (string) $block['as'];
-        $variables = (array) ($instance->variables ?? []);
-        $variables[$name] = ['kind' => 'hits', 'table' => $table->name, 'count' => count($hits)];
-        $variables['_table'] = $table->name;
-
-        $this->writer->batch(function () use ($instance, $block, $hits, $visible, $variables): void {
-            $this->journal($instance, (string) $block['id'], '', null, ProcessStep::DONE, ['count' => count($hits), 'hidden' => count($hits) - $visible]);
-            $instance->update([
-                'hits' => $hits,
-                'hidden_hits' => count($hits) - $visible,
-                'variables' => $variables,
-                'counters' => [...$instance->counter(), 'hits' => count($hits)],
-            ]);
-        });
-        $scope->withHits($name, $table, count($hits));
+        return [$table, $hits];
     }
 
     /**
@@ -473,6 +594,15 @@ final class ProcessRunner
                 continue;
             }
 
+            // Unterprozess je Treffer, ohne Warten (B-142 P3.4a, Frage 26): startet nach dem Commit des Treffers.
+            if ($block['block'] === ProcessFormat::CALL) {
+                $started = microtime(true);
+                [$state, $callee] = $this->calls->start($block, $instance, $scope, $context, $hitTable, $hit);
+                $this->journal($instance, (string) $block['id'], $key, null, $state === 'started' ? ProcessStep::DONE : ProcessStep::SKIPPED, ['instance' => $callee?->uuid], $started, $state === 'started' ? null : ProcessCalls::RUNNING);
+
+                continue;
+            }
+
             $this->command($block, $instance, $scope, $context, $hitTable, $hit, $key);
         }
     }
@@ -486,9 +616,9 @@ final class ProcessRunner
      * @param  array<string, mixed>  $block
      * @return array<string, mixed>
      */
-    public function runBlock(array $block, ProcessInstance $instance, ProcessScope $scope, CommandContext $context, ?CustomTable $recordTable = null, ?DynamicRecord $record = null): array
+    public function runBlock(array $block, ProcessInstance $instance, ProcessScope $scope, CommandContext $context, ?CustomTable $recordTable = null, ?DynamicRecord $record = null, string $pass = ''): array
     {
-        return $this->command($block, $instance, $scope, $context, $recordTable, $record, '');
+        return $this->command($block, $instance, $scope, $context, $recordTable, $record, $pass);
     }
 
     /**

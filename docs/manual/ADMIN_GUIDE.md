@@ -3098,7 +3098,8 @@ for follow-ups and deadlines such as "follow up an invoice 10 days after its due
 [run](#17-runs-automation), a process selects no set and has no preview: it concerns one case, usually a record the
 starting person passes as a parameter, and may run several times side by side. How users start a process is described
 in the [User guide 4.20](USER_GUIDE.md#420-starting-processes). A process waits for **time** or for a **record** and
-for a **person** (approval or input in "My tasks") and starts by hand, on save or from a rule. Processes belong to an
+for a **person** (approval or input in "My tasks") or for a **subprocess**; it can repeat steps, work through sets
+and starts by hand, on save, from a rule or on a schedule. Processes belong to an
 app but do not travel with the app definition; the music school demo creates "Rechnung nachfassen" through the demo
 seeder.
 
@@ -3136,6 +3137,9 @@ block editor. Below the JSON you find, as for a run, the **check result**, the *
 | `if` | condition as a formula with the branches `then` and `else`, at any depth |
 | `wait` | wait point: `until` with a formula resulting in a date or a point in time, or `for` with `{ "minutes": n }`, `{ "hours": n }` or `{ "days": n }`, or `when` with a condition on a record, plus `timeout` and `on_timeout` (see "Process for a record") |
 | `human` | step for people: approval or input, to people or a role, with a deadline (see "Steps for people") |
+| `repeat` | repeats its steps until a condition holds (see "Repeating, subprocesses and sets") |
+| `call` | starts another process as a subprocess, with or without waiting |
+| `select`, `foreach` | selects a set and works through it per record, as in a run but without a preview |
 | `fail` | stops with the message under `message` (per language); the instance has failed |
 | `end` | ends the process early as done |
 
@@ -3146,8 +3150,8 @@ block editor. Below the JSON you find, as for a run, the **check result**, the *
   piece, not the start.
 - **One piece, all or nothing:** The steps from one wait point to the next run in one transaction. If one fails, the
   whole piece is rolled back and the instance has failed.
-- **Not possible yet:** `select`, `foreach`, `preview`, `repeat`, `call`, a schedule and
-  personal processes; the check rejects them with a hint. The assistants do not build processes.
+- **Not possible yet:** `preview` and personal processes; the check rejects them with a hint. The assistants do not
+  build processes.
 
 ### Process for a record
 
@@ -3262,6 +3266,64 @@ as a deadline: when it is reached, SAFT reminds once. The task is attached to th
 effect `task.create` appears like `notify`, a trial run creates no task, and it cannot be undone. Personal runs and
 rules create tasks only for their owner. In the forms the action is called **"Task for …"**.
 
+### Repeating, subprocesses and sets
+
+**Repeating:** `repeat` runs its `steps` and then checks `until`. If the condition does not hold, the next pass
+follows, at most `max` times (default 10, at most 100). When `max` is reached, the blocks under `on_max` run and then
+the rest of the process; without `on_max` the instance fails and the administration receives a notification. A pass
+may wait; the log shows each pass separately. After each command the process reads the records it reads through
+`param(x)` or `@name` again; `until` thus sees what the pass has changed.
+
+```json
+{ "id": "mahnen", "block": "repeat", "until": "offen <= 0 or mahnstufe >= 3", "max": 3,
+  "steps": [
+    { "id": "erhoehen", "block": "command", "command": "record.update", "values": { "mahnstufe": "mahnstufe + 1" } },
+    { "id": "warten", "block": "wait", "for": { "days": 10 } } ],
+  "on_max": [ { "id": "melden", "block": "command", "command": "notify", "to": { "role": "Musikschule" },
+                "title": { "en": "Invoice {{rechnungsnummer}} still open after three reminders" } } ] }
+```
+
+**Subprocesses:** `call` starts another process of the same app that is saved for everyone and approved. `process`
+names its key, `params` its parameters as formulas. A process for a record receives the record with `record` or,
+without it, the caller's record or hit of the same table.
+
+- **Waiting:** With `"wait": true` (default) the caller waits until the subprocess ends and then continues at once.
+  The instance page shows "Waiting for subprocess" with **"Open subprocess"**; "Continue now" does not exist there.
+  With `"wait": false` the caller continues immediately.
+- **Result:** With `as`, `@name.done` (ended as done), `@name.status` (`done`, `failed`, `cancelled`) and
+  `@name.started` (started) are available. Processes exchange values through records.
+- **Errors:** If a subprocess that is waited for does not end as done, the caller fails too; with
+  `"on_error": "continue"` it continues and can check `@name.status`.
+- **Already open:** If the process already runs for the record, `call` starts no second one; the log notes "Not
+  started: the process already runs for this record.", `@name.started` is false and the caller does not wait.
+- **Cancelling:** Cancelling the caller also cancels the subprocess it waits for.
+- **Effect and approval:** The subprocess works with its own effect and approval. The caller's effect lists "Start
+  process"; only someone with *Processes: manage* may therefore approve it. If a process calls itself again through
+  others, the check rejects it; more than 5 levels within each other fail.
+- **Instance page:** Under details the subprocess shows **"Called by"**, the caller **"Subprocesses"**, each with a
+  link.
+
+**Sets:** `select` and directly after it `foreach` work through a set as in a run, without a preview. Each hit runs
+in its own transaction; an error for one hit leaves the others intact (`on_error`: `continue`, `pause` or `fail`). The
+instance page shows "Per hit: … processed · … with errors". `do` contains only `command`, `if` and `call` without
+waiting; to wait per hit, call a process for a record. A repetition contains no set. The example **"Offene Rechnungen
+überwachen"** of the music school starts "Zahlung überwachen" for every sent invoice with an open amount that is not
+watched yet:
+
+```json
+"steps": [
+  { "id": "offene", "block": "select", "table": "musikschule_rechnungen", "as": "offene",
+    "where": "status = 'versendet' and offen > 0", "order": ["faellig_am"] },
+  { "id": "je_rechnung", "block": "foreach", "in": "@offene", "do": [
+      { "id": "ueberwachen", "block": "call", "process": "zahlung_ueberwachen", "wait": false } ] }
+]
+```
+
+**Schedule:** The task type **Start process** ([chapter 17](#17-runs-automation), "Schedule") also starts a process
+without a record, with the defaults of its parameters and without a person. It skips while an instance started by the
+schedule is still open; manually started ones do not count. The page of a process shows its schedules. Processes for a
+record cannot be scheduled.
+
 ### Approving and starting
 
 Approval, versions and the declared effect work as for runs ([chapter 17](#17-runs-automation)): a process works with
@@ -3285,7 +3347,7 @@ and holds these rights personally may approve.
   or an instance is opened.
 - **Instance page:** state "Waiting" with **"Waiting until …"**, below it the log per step. **Continue now** (only
   with *Processes: manage*) skips the remaining waiting time after a confirmation. "Cancel" ends the instance; what it
-  has done remains. There is no "Undo" for processes yet.
+  has done remains, and a subprocess it waits for is cancelled with it. There is no "Undo" for processes yet.
 - **No expiry:** Waiting and paused instances of a process do not expire; the waiting time of runs (24 hours) does not
   apply to them.
 - **Notification:** If a piece fails after a wait point or pauses at a limit, the starting person and everyone with

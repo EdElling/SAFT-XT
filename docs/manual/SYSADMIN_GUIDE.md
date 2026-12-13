@@ -403,6 +403,12 @@ database that bypass SAFT wake nothing. No `.env` variable.
 to people in `human_task_users`; both grow with use and are not cleaned up automatically. *Continue processes* works
 off deadlines and reminders every 5 minutes. Without cron and web cron, opening the list of processes or an instance
 page wakes only processes; reminders for tasks from rules and runs do not come then. Notices only go to the bell, no e-mail. No `.env` variable.
+Notices only go to the bell, no e-mail. No `.env` variable.
+
+**Subprocesses and schedules for processes:** a process can start other processes (`process_instances.caller_id`) and
+work through a set per record in separate transactions; the log `process_steps` grows per hit and per pass of a
+repetition. Subprocesses run after the save in the same request, schedules for processes through the scheduled task
+*Start process*. No `.env` variable.
 
 **Rule log:** The table `rule_runs` holds rejections and errors of rules, with "Detailed log" also every run and every
 condition that was not met; it then grows with every save of the table. The system task *Prune rule log* deletes

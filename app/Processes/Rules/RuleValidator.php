@@ -412,7 +412,7 @@ final class RuleValidator
         }
 
         $key = $block['process'] ?? null;
-        $process = is_string($key) && $key !== '' ? ProcessDefinition::query()->processes()->where('app_id', $appId)->whereNull('owner_id')->where('key', $key)->first() : null;
+        $process = ProcessDefinition::startTarget($appId, $key);
         $document = $process?->currentVersion()?->document();
 
         if ($process === null || $document === null) {

@@ -1,6 +1,6 @@
 # Konzept: Prozesse und Befehle (Prozess-Engine mit Regeln) in SAFT XT
 
-Stand: 13.12.2026 (Perspektive Workflows für Anwender: [WORKFLOWS.md](WORKFLOWS.md), B-272 bis B-277, nach v0.18.0; Leitplanken dort in Abschnitt 9 gelten für die übrigen Etappen; §5.5) · 13.12.2026 (#253 B-142 P3.3 umgesetzt: Block `human` mit Freigeben und Eingeben, Tabelle `human_tasks`, „Meine Aufgaben“ mit Widget und Glocke, Befehl `task.create`, ARCHITECTURE Nr. 88; §6.2, §6.4, §7.2, §7.3, §7.7, §10, §15, Fragen 26 und 34) · 12.12.2026 (#251 B-142 P3.2 umgesetzt: Prozess für einen Datensatz mit `trigger.on: record`, Start beim Speichern und aus einer Regel mit `process.start` nach dem Commit, `wait when` mit `timeout` und `on_timeout`, Tabelle `process_waits`, ARCHITECTURE Nr. 87; §6.2, §7.2, §7.3, §7.7, §15, Fragen 18 und 29) · 12.12.2026 (#250 B-142 P3.1 umgesetzt: Art `process` mit Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“, P3 in vier Etappen, ARCHITECTURE Nr. 86; §6.2, §6.5, §7.2, §7.3, §7.7, §12, §15, Fragen 34 und 44) · 12.12.2026 (#241 B-261 umgesetzt: Formular „Ablauf“ der Läufe als Ansicht des JSON, Bausteine je Blockart für Regeln, Läufe und den Blockeditor von P5, ARCHITECTURE Nr. 84; §12, §15) · 12.12.2026 (#180 B-225 umgesetzt: sofortige Prüfung der Freigabe nach Änderungen an Rollen, Rechten, Konten, Apps und Datenmodell, angehaltene Instanzen, ARCHITECTURE Nr. 83; §5.4, §15, Frage 17) · 12.12.2026 (B-142 P2.4 umgesetzt: Knopf einer Regel mit Auslöser `manual`, persönliche Regel „Nachricht an mich“, Frage 40 entschieden, ARCHITECTURE Nr. 82; §13, §15, §16) · 11.12.2026 (#236 B-258 Assistent auf der Seite einer Regel, ARCHITECTURE Nr. 81; §15), 11.12.2026 (B-142 P2.3 umgesetzt: Formular „Wenn … und … dann“, letzte Ausführungen, Import-Schalter, Pflichtfelder nach den Regeln, ARCHITECTURE Nr. 80; §15), 11.12.2026 (B-142 P2.2 umgesetzt: Regeln nachher, Ketten, Probelauf, ARCHITECTURE Nr. 79; §15, Fragen 27 und 28), 11.12.2026 (B-142 P2.1 umgesetzt: Regeln vorher mit `reject` und `set`, ARCHITECTURE Nr. 78; §15 mit P2 in vier Etappen, Fragen 17, 27, 28, 40), 10.12.2026 (B-051 P6b.1b umgesetzt: Schritte Auswertungen, Menüs, Rollen und Dokumentvorlagen auf der Seite „App gestalten“, ARCHITECTURE Nr. 71; §15, P6b.1 abgeschlossen, Schritt „Aktionen“ mit P6b.2), 10.12.2026 (B-051 P6b.1a umgesetzt: Seite „App gestalten“, Schritt Datenmodell mit Fachkonzept, ARCHITECTURE Nr. 70; §15, als Nächstes P6b.1b), 09.12.2026 (B-233 umgesetzt: Assistent auf den Seiten eines Laufs, Läufe im Editor bauen und ganz ändern, ARCHITECTURE Nr. 69; §11), 09.12.2026 (B-228 umgesetzt: beim Speichern feste Werte als Parameter vorschlagen, festes Datum relativ zum Start, Nachtrag zu ARCHITECTURE Nr. 51; §11), 09.12.2026 (B-234 umgesetzt: Feld eines Parameter-Datensatzes `param(x).feld`, auch über Verknüpfungen, Nachtrag zu ARCHITECTURE Nr. 63; §8.3, §11), 09.12.2026 (B-229 umgesetzt: der Datensatz selbst in der Auswahl mit `id = param(x)`, Nachträge zu ARCHITECTURE Nr. 63, 65, 66; §8.3, §11), 08.12.2026 (B-211 umgesetzt: Formular-Assistenten als Chat im Andockfenster, ARCHITECTURE Nr. 67; §15; P6a.1b umgesetzt: Auswahlkarte mit Parameter „Datensatz“, für mich speichern, Antrag für alle, ARCHITECTURE Nr. 66 und Nachträge zu Nr. 51, 53, 65; §11, §15; P6a.1a umgesetzt: Läufe des Assistenten, Vorschlag als Instanz ohne Definition, ARCHITECTURE Nr. 65; §7.1, §11, §15, Fragen 24, 35–37), 07.12.2026 (B-223 umgesetzt: wartende und angehaltene Instanzen verfallen; §8.4, §8.5, §15, Fragen 8 und 44; P1b.2 umgesetzt: Mengen und Belege, Rechnungslauf der Musikschule; §5.2, §8.3, §15, Fragen 9 und 25; P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
+Stand: 13.12.2026 (#256 B-142 P3.4a umgesetzt: `repeat`, `call`, `select`/`foreach` und Zeitplan in Prozessen, Spalte `caller_id`, ARCHITECTURE Nr. 89; §6.2, §6.5, §7.2, §7.3, §7.4, §7.7, §15, Frage 28; P3.4 in zwei Etappen) · 13.12.2026 (Perspektive Workflows für Anwender: [WORKFLOWS.md](WORKFLOWS.md), B-272 bis B-277, nach v0.18.0; Leitplanken dort in Abschnitt 9 gelten für die übrigen Etappen; §5.5) · 13.12.2026 (#253 B-142 P3.3 umgesetzt: Block `human` mit Freigeben und Eingeben, Tabelle `human_tasks`, „Meine Aufgaben“ mit Widget und Glocke, Befehl `task.create`, ARCHITECTURE Nr. 88; §6.2, §6.4, §7.2, §7.3, §7.7, §10, §15, Fragen 26 und 34) · 12.12.2026 (#251 B-142 P3.2 umgesetzt: Prozess für einen Datensatz mit `trigger.on: record`, Start beim Speichern und aus einer Regel mit `process.start` nach dem Commit, `wait when` mit `timeout` und `on_timeout`, Tabelle `process_waits`, ARCHITECTURE Nr. 87; §6.2, §7.2, §7.3, §7.7, §15, Fragen 18 und 29) · 12.12.2026 (#250 B-142 P3.1 umgesetzt: Art `process` mit Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“, P3 in vier Etappen, ARCHITECTURE Nr. 86; §6.2, §6.5, §7.2, §7.3, §7.7, §12, §15, Fragen 34 und 44) · 12.12.2026 (#241 B-261 umgesetzt: Formular „Ablauf“ der Läufe als Ansicht des JSON, Bausteine je Blockart für Regeln, Läufe und den Blockeditor von P5, ARCHITECTURE Nr. 84; §12, §15) · 12.12.2026 (#180 B-225 umgesetzt: sofortige Prüfung der Freigabe nach Änderungen an Rollen, Rechten, Konten, Apps und Datenmodell, angehaltene Instanzen, ARCHITECTURE Nr. 83; §5.4, §15, Frage 17) · 12.12.2026 (B-142 P2.4 umgesetzt: Knopf einer Regel mit Auslöser `manual`, persönliche Regel „Nachricht an mich“, Frage 40 entschieden, ARCHITECTURE Nr. 82; §13, §15, §16) · 11.12.2026 (#236 B-258 Assistent auf der Seite einer Regel, ARCHITECTURE Nr. 81; §15), 11.12.2026 (B-142 P2.3 umgesetzt: Formular „Wenn … und … dann“, letzte Ausführungen, Import-Schalter, Pflichtfelder nach den Regeln, ARCHITECTURE Nr. 80; §15), 11.12.2026 (B-142 P2.2 umgesetzt: Regeln nachher, Ketten, Probelauf, ARCHITECTURE Nr. 79; §15, Fragen 27 und 28), 11.12.2026 (B-142 P2.1 umgesetzt: Regeln vorher mit `reject` und `set`, ARCHITECTURE Nr. 78; §15 mit P2 in vier Etappen, Fragen 17, 27, 28, 40), 10.12.2026 (B-051 P6b.1b umgesetzt: Schritte Auswertungen, Menüs, Rollen und Dokumentvorlagen auf der Seite „App gestalten“, ARCHITECTURE Nr. 71; §15, P6b.1 abgeschlossen, Schritt „Aktionen“ mit P6b.2), 10.12.2026 (B-051 P6b.1a umgesetzt: Seite „App gestalten“, Schritt Datenmodell mit Fachkonzept, ARCHITECTURE Nr. 70; §15, als Nächstes P6b.1b), 09.12.2026 (B-233 umgesetzt: Assistent auf den Seiten eines Laufs, Läufe im Editor bauen und ganz ändern, ARCHITECTURE Nr. 69; §11), 09.12.2026 (B-228 umgesetzt: beim Speichern feste Werte als Parameter vorschlagen, festes Datum relativ zum Start, Nachtrag zu ARCHITECTURE Nr. 51; §11), 09.12.2026 (B-234 umgesetzt: Feld eines Parameter-Datensatzes `param(x).feld`, auch über Verknüpfungen, Nachtrag zu ARCHITECTURE Nr. 63; §8.3, §11), 09.12.2026 (B-229 umgesetzt: der Datensatz selbst in der Auswahl mit `id = param(x)`, Nachträge zu ARCHITECTURE Nr. 63, 65, 66; §8.3, §11), 08.12.2026 (B-211 umgesetzt: Formular-Assistenten als Chat im Andockfenster, ARCHITECTURE Nr. 67; §15; P6a.1b umgesetzt: Auswahlkarte mit Parameter „Datensatz“, für mich speichern, Antrag für alle, ARCHITECTURE Nr. 66 und Nachträge zu Nr. 51, 53, 65; §11, §15; P6a.1a umgesetzt: Läufe des Assistenten, Vorschlag als Instanz ohne Definition, ARCHITECTURE Nr. 65; §7.1, §11, §15, Fragen 24, 35–37), 07.12.2026 (B-223 umgesetzt: wartende und angehaltene Instanzen verfallen; §8.4, §8.5, §15, Fragen 8 und 44; P1b.2 umgesetzt: Mengen und Belege, Rechnungslauf der Musikschule; §5.2, §8.3, §15, Fragen 9 und 25; P1b.1 umgesetzt: Rücknahme, Protokoll im Klartext, persönliche Läufe, Zeitplan; §7.2, §7.6, §8.5, §15), 06.12.2026 (A1b umgesetzt, A1 abgeschlossen, §15; A1a umgesetzt, §15; P1a.2 Läufe umgesetzt: Engine, Oberfläche, Mahnlauf der Musikschule; §8.4, §15; P1a.1 umgesetzt: Teil 1 Auswahl, Teil 2 Befehle), 05.12.2026 (Zuteilung zu v0.15.0: P1a.1, P1a.2 und A1; §15), 04.12.2026 Fragen 10–18 entschieden; nach dem Review vom 04.12.2026 Profile und persönliche Definitionen (Nr. 51, Fragen 19–21), Auswahlsprache (Nr. 52, Frage 22), Sichten eines Ergebnisses (Nr. 53, Fragen 23 und 24), Reihenfolge der Etappen (Frage 38, P6b geteilt) und offene Fragen 25–43 · Status: **Zuschnitt abgestimmt** (#146, 04.12.2026); Etappen ohne Issues, bis ihre Umsetzung unmittelbar bevorsteht · Backlog: B-142
 (EdElling/SAFT-XT-planung#27), Abstimmung EdElling/SAFT-XT-planung#146 · Teile: [RULES.md](RULES.md) (Regeln:
 Auslöser, Bedingung, Phasen vorher und nachher) · Bezug: [AI_AGENTS.md](AI_AGENTS.md) (B-051),
 [FORMULA_SPEC.md](FORMULA_SPEC.md), [ROW_ACCESS.md](ROW_ACCESS.md), [BULK_EDIT.md](BULK_EDIT.md),
@@ -315,6 +315,19 @@ eigenes `on` gibt es nicht. Beispiel:
   "timeout": "add_days(today(), 5)", "as": "freigabe" }
 ```
 
+*Stand 13.12.2026 (P3.4a, #256, Nr. 89):* In der Art `process` gibt es jetzt auch `repeat` (`until` nach jedem
+Durchgang, `max` Vorgabe 10, höchstens 100, `on_max`; ohne `on_max` schlägt die Instanz fehl), `call` (`process`,
+`params`, `record`, `wait` Vorgabe wahr, `as` mit `@name.done`, `@name.status` und `@name.started`, `on_error: continue`)
+sowie `select` mit direkt folgendem `foreach` (in `do` nur `command`, `if` und `call` ohne Warten, keine Vorschau).
+`select` und `foreach` stehen nicht in einer Wiederholung. Beispiel aus der Musikschule:
+
+```json
+[ { "id": "offene", "block": "select", "table": "musikschule_rechnungen", "as": "offene",
+    "where": "status = 'versendet' and offen > 0" },
+  { "id": "je_rechnung", "block": "foreach", "in": "@offene", "do": [
+      { "id": "ueberwachen", "block": "call", "process": "zahlung_ueberwachen", "wait": false } ] } ]
+```
+
 Die Phase *vorher* einer Regel (`reject`, `set`) ist kein Block, sondern eine Eigenheit der Art `rule` (RULES.md §4.2).
 
 ### 6.3 Ausdrücke und Variablen
@@ -404,6 +417,11 @@ gespeichert, installiert, vorgeschlagen oder ausgeführt wird:
 - Vorschläge aus dem Modus Daten und persönliche Definitionen enthalten keine Befehle der Wirkungsklasse
   `structure` (ausser persönlichen Auswertungen) und keine deklarierte Wirkung (Nr. 51)
 
+*Stand 13.12.2026 (P3.4a, #256):* Der Prüfer verlangt für `call` einen für alle gespeicherten Prozess derselben App
+mit aktueller Version, lehnt Kreise über die aktuellen Versionen ab, prüft die Parameter wie bei `process.start` und
+verlangt bei einem Prozess für einen Datensatz einen passenden Datensatz. Er leitet `process.start` in die Wirkung ab.
+Zeitplan ist für Prozesse ohne Datensatz erlaubt.
+
 Derselbe Prüfer läuft in der Oberfläche, beim Installieren einer App und für Vorschläge der KI. Felder, die eine
 Definition nutzt, sind **Nutzungen** im Table-Designer: Umbenennen führt nach, Löschen wird verhindert.
 
@@ -456,6 +474,11 @@ Tabelle, Schlüssel und `touched_at` (vom Schreibweg markiert). `process_instanc
 `expired`, `cancelled`), Frist, Erinnerung, Ergebnis, erledigt durch und wann; Personen in `human_task_users`
 (Migration 156). Die Instanz wartet mit der Position `{"wait": "task", "task": <id>}`, ohne neue Spalte.
 
+*Stand 13.12.2026 (P3.4a, #256):* `process_instances.caller_id` (Migration 159) verweist auf den Aufrufer eines
+Unterprozesses, Herkunft `call`; ein Unterprozess für einen Datensatz trägt ihn wie jeder Prozess für einen Datensatz
+(`record_table_id`, `record_key`). Der Aufrufer wartet mit der Position `{"wait": "call", "instance": <id>}`; laufende
+Wiederholungen stehen als `loops` in der Position, die Treffer eines `select` in `hits`.
+
 ### 7.3 Stücke als Arbeiten
 
 Eine Instanz läuft in **Stücken** von Wartepunkt zu Wartepunkt. Jedes Stück ist eine Arbeit `ProcessWork`
@@ -489,6 +512,11 @@ startet das nächste Stück sofort, mit der deklarierten Wirkung und der erledig
 ist die App gesperrt, ist das Erledigen abgelehnt, ist die Freigabe ungültig, läuft die Instanz nach der neuen
 Freigabe von selbst weiter. Die Frist ist eine Weckzeit.
 
+*Stand 13.12.2026 (P3.4a, #256, Nr. 89):* Ein Unterprozess wird in der Transaktion des Aufrufers angelegt und läuft
+nach dem Commit mit seiner eigenen Wirkung. Endet er, läuft der wartende Aufrufer sofort weiter; kann er nicht laufen
+(App gesperrt, Freigabe ungültig), bekommt er eine fällige Weckzeit. Die Aufgabenart „Prozess starten“ startet auch
+Prozesse ohne Datensatz und überspringt nur, solange eine von ihr gestartete Instanz offen ist.
+
 ### 7.4 Transaktionen
 
 - Ein Stück ohne `foreach` läuft in **einer** Transaktion auf beiden Verbindungen.
@@ -496,6 +524,9 @@ Freigabe von selbst weiter. Die Frist ist eine Weckzeit.
   und steht im Protokoll (wie RULES.md §8.4). Ob ein Fehler die Instanz anhält oder weiterläuft, sagt die
   Definition (`on_error: continue | pause | fail`).
 - Wirkungen nach aussen mit dem Commit des Schritts bzw. Treffers.
+
+*Stand 13.12.2026 (P3.4a, #256):* In Prozessen laufen `select` und `foreach` als eigene Abschnitte ausserhalb der
+Transaktion des Stücks, `foreach` je Treffer in einer Transaktion mit Zählern und Fortsetzen nach einer Zeitgrenze.
 
 ### 7.5 Versionen
 
@@ -537,6 +568,10 @@ läuft weiter, als wäre die Bedingung erfüllt.
 
 *Stand 13.12.2026 (P3.3, #253):* An einer Aufgabe gibt es **Jetzt fortsetzen** nicht; die Verwaltung erledigt sie
 stattdessen. Endet eine Instanz, werden ihre offenen Aufgaben „abgebrochen“.
+
+*Stand 13.12.2026 (P3.4a, #256):* Wer einen Aufrufer abbricht, bricht den Unterprozess ab, auf den er wartet. Am Warten
+auf einen Unterprozess gibt es **Jetzt fortsetzen** nicht. Schritt wiederholen, Zurücknehmen und *Prozesse:
+überwachen* folgen mit P3.4b.
 
 ### 7.8 Ohne Queue-Worker
 
@@ -1143,6 +1178,23 @@ Titel. Mitgezogen: `notify` an `starter` erreicht nach einem
 Wartepunkt die startende Person (vorher niemanden). Plugin-API unverändert. Offen: Meldung „ist fertig“ an
 Wartepunkten (#254). **Als Nächstes P3.4.**
 
+**P3.4 in zwei Etappen** (Schnitt vom 13.12.2026): **P3.4a** Kontrollfluss und Start (`repeat`, `call`,
+`select`/`foreach` in Prozessen, Zeitplan) · **P3.4b** Kontrolle (*Prozesse: überwachen*, Schritt wiederholen,
+Rücknahme für Prozesse samt Unterprozessen, Nutzungen der Versionen nach §7.5, Rest von Frage 44).
+
+**Stand P3.4a** (13.12.2026, EdElling/SAFT-XT-planung#256, ARCHITECTURE Nr. 89): Prozesse wiederholen Schritte mit
+`repeat` (Bedingung nach jedem Durchgang, höchstens `max`, `on_max`, auch über Wartepunkte), rufen mit `call`
+Unterprozesse auf (mit oder ohne Warten, Ergebnis als Zustand, Fehler mit `on_error: continue` abfangbar, Abbrechen
+des Aufrufers bricht den abgewarteten Unterprozess ab, kein zweiter Start für denselben Datensatz) und arbeiten mit
+`select`/`foreach` Mengen ab (eine Transaktion je Treffer, in `do` nur `command`, `if` und `call` ohne Warten). Der
+Zeitplan startet Prozesse ohne Datensatz. Instanzseite mit „Wartet auf Unterprozess“, „Aufgerufen von“ und den
+aufgerufenen Instanzen; Migration 159 (`caller_id`); Beispiel „Offene Rechnungen überwachen“ in der Musikschule.
+Abweichungen vom Plan: Jeder Durchgang einer Wiederholung protokolliert seine Blöcke eigens, darum keine `select` und
+`foreach` in einer Wiederholung; nach jedem Befehl liest der Prozess Datensätze von Parametern und Variablen neu, damit
+`until` die eigenen Änderungen sieht. Leitplanken aus WORKFLOWS.md §9: Unterprozesse für einen Datensatz tragen ihn
+mit (4); das Ziel von `call` und `process.start` sucht eine Stelle über seinen Schlüssel
+(`ProcessDefinition::startTarget()`, 11). Kein neues Recht, Plugin-API unverändert. **Als Nächstes P3.4b.**
+
 | # | Etappe | Inhalt | Setzt voraus | Umfang | Ergebnis für Anwender |
 |---|---|---|---|---|---|
 | 1 | **P1a.1 Befehle und Auswahl** | Befehlsvertrag, Register, Ausführer; lesende Befehle `record.search/get/count/statistics`; Kontext „Auswahl“ mit Übersetzer, Klassen und Konformitätstest (Nr. 52), Filter „Auswahl“ der Datenansicht; Ausgabeschema mit Datenstufe je Eigenschaft samt Test, Karte Trefferliste (Nr. 53); `Saft::command()` (Plugin-API Minor, Frage 15) | – | gross | Sprunglink in die gefilterte Datenansicht; Grundlage für alles Weitere (auch B-213) |
@@ -1320,6 +1372,9 @@ der Sitzung der genannten Etappe entschieden.
     Zeilenrechte der Person (`WriteOptions::rule()` bzw. der Akteur „deklarierte Wirkung“); `verknüpfung.feld` lesen
     Läufe für alle ohne Zeilenrecht über die deklarierte Wirkung, persönliche Läufe und Vorschläge des Assistenten
     noch nicht (eigenes Issue). Der Teil zu `call` bleibt offen, bis es `call` gibt.
+    **Teil `call` entschieden 13.12.2026 (P3.4a, Nr. 89):** Ein Unterprozess handelt mit seiner eigenen deklarierten
+    Wirkung und seinen eigenen Grenzen; `call` erreicht nur für alle gespeicherte Prozesse. Persönliche Prozesse und
+    Ad-hoc-Instanzen rufen noch nichts auf (P6a.2).
 29. **Wartepunkte, Sperre und Wiederherstellen (P3):** `wait when` mit Feldern des Haupt-Datensatzes oder Aggregaten
     wird nicht geweckt, wenn sich nur der andere Datensatz ändert. Was geschieht mit laufenden Instanzen bei
     App-Sperre (Nr. 33), Wiederherstellen (Nr. 34), App-Sicherung und Aktualisieren einer App?

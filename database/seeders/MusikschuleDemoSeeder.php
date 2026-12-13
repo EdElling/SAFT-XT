@@ -71,6 +71,10 @@ use RuntimeException;
  * Prozess „Zahlungsaufschub“ (B-142 P3.3): Beispiel für Schritte mit Menschen. Wer ihn startet, gibt in „Meine Aufgaben“
  * Begründung und Tage ein; die Rolle „Musikschule“ gibt frei oder lehnt ab (Frist fünf Tage, danach eine Erinnerung).
  * Die startende Person erhält eine Mitteilung mit dem Ergebnis.
+ *
+ * Prozess „Offene Rechnungen überwachen“ (B-142 P3.4a): Beispiel für Auswahl und Unterprozesse. Er wählt die versendeten
+ * Rechnungen mit offenem Betrag und startet für jede „Zahlung überwachen“, ohne zu warten; Rechnungen, die schon
+ * überwacht werden, überspringt er.
  */
 class MusikschuleDemoSeeder extends Seeder
 {
@@ -98,6 +102,9 @@ class MusikschuleDemoSeeder extends Seeder
 
     /** Schlüssel des Demo-Prozesses „Zahlungsaufschub“ (B-142 P3.3): Eingabe und Freigabe durch Menschen. */
     public const string DEFERRAL_PROCESS = 'zahlungsaufschub';
+
+    /** Schlüssel des Demo-Prozesses „Offene Rechnungen überwachen“ (B-142 P3.4a): ruft „Zahlung überwachen“ je Rechnung. */
+    public const string WATCH_ALL_PROCESS = 'offene_rechnungen_ueberwachen';
 
     /** Rolle der Musikschul-Verwaltung aus der App-Definition, startet den Mahnlauf. */
     public const string OFFICE_ROLE = 'Musikschule';
@@ -167,6 +174,7 @@ class MusikschuleDemoSeeder extends Seeder
         $this->seedFollowUpProcess();
         $this->seedPaymentWatch();
         $this->seedDeferralProcess();
+        $this->seedWatchAllProcess();
         $this->seedDemoManual();
         // Zahlungsempfänger der QR-Rechnung (1.4), nur wo im Briefpapier noch nichts steht; Beispiel-IBAN von SIX.
         $this->demoQrCreditor('musikschule_rechnungen', [
@@ -606,6 +614,69 @@ class MusikschuleDemoSeeder extends Seeder
         }
 
         Role::query()->where('app_id', $app->id)->where('name', self::OFFICE_ROLE)->first()?->givePermissionTo($definition->runPermission());
+    }
+
+    /**
+     * Prozess „Offene Rechnungen überwachen“ der Demo (B-142 P3.4a): einmal anlegen, freigeben und der Rolle „Musikschule“
+     * zum Starten geben, nach „Zahlung überwachen“, den er aufruft. Eine vorhandene Definition bleibt unverändert.
+     */
+    private function seedWatchAllProcess(): void
+    {
+        $app = self::installedApp();
+
+        if ($app === null || ! ProcessDefinition::query()->where('key', self::PAYMENT_PROCESS)->exists()
+            || ProcessDefinition::query()->where('key', self::WATCH_ALL_PROCESS)->exists()) {
+            return;
+        }
+
+        $admin = $this->superAdmin();
+        $definition = ProcessDefinition::query()->create([
+            'app_id' => $app->id,
+            'key' => self::WATCH_ALL_PROCESS,
+            'kind' => ProcessFormat::PROCESS,
+            'name' => ['de' => 'Offene Rechnungen überwachen', 'en' => 'Watch open invoices', 'fr' => 'Surveiller les factures ouvertes', 'it' => 'Sorvegliare le fatture aperte'],
+            'description' => [
+                'de' => 'Startet „Zahlung überwachen“ für jede versendete Rechnung mit offenem Betrag, die noch nicht überwacht wird. Er wartet nicht auf die Zahlungen.',
+                'en' => 'Starts “Watch payment” for every sent invoice with an open amount that is not watched yet. It does not wait for the payments.',
+                'fr' => 'Démarre « Surveiller le paiement » pour chaque facture envoyée avec un montant ouvert qui n’est pas encore surveillée. Il n’attend pas les paiements.',
+                'it' => 'Avvia «Sorvegliare il pagamento» per ogni fattura inviata con un importo aperto non ancora sorvegliata. Non attende i pagamenti.',
+            ],
+            'is_active' => false,
+        ]);
+        $version = $definition->revise(self::watchAllProcess(), (int) $admin->id);
+
+        if ($version !== null) {
+            app(ProcessApproval::class)->approve($version, $admin);
+        }
+
+        Role::query()->where('app_id', $app->id)->where('name', self::OFFICE_ROLE)->first()?->givePermissionTo($definition->runPermission());
+    }
+
+    /**
+     * Die Definition des Prozesses „Offene Rechnungen überwachen“ (saft-process/1, Art process): Auswahl, dann je Treffer
+     * ein Unterprozess ohne Warten.
+     *
+     * @return array<string, mixed>
+     */
+    public static function watchAllProcess(): array
+    {
+        return [
+            'format' => ProcessFormat::FORMAT,
+            'kind' => ProcessFormat::PROCESS,
+            'key' => self::WATCH_ALL_PROCESS,
+            'trigger' => ['on' => 'manual'],
+            'effect' => [
+                ['command' => 'record.search', 'table' => 'musikschule_rechnungen'],
+                ['command' => ProcessFormat::START, 'process' => self::PAYMENT_PROCESS],
+            ],
+            'steps' => [
+                ['id' => 'offene', 'block' => ProcessFormat::SELECT, 'table' => 'musikschule_rechnungen', 'as' => 'offene',
+                    'where' => "status = 'versendet' and offen > 0", 'order' => ['faellig_am']],
+                ['id' => 'je_rechnung', 'block' => ProcessFormat::FOREACH, 'in' => '@offene', 'do' => [
+                    ['id' => 'ueberwachen', 'block' => ProcessFormat::CALL, 'process' => self::PAYMENT_PROCESS, 'wait' => false],
+                ]],
+            ],
+        ];
     }
 
     /**

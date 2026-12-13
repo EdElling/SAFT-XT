@@ -806,6 +806,18 @@ Vedete un compito solo come membro attivo dell’app e, se riguarda un record, s
 compito già svolto compare sotto «Svolto» solo presso la persona che l’ha svolto. Altrimenti chiedete alla gestione
 dell’app quali sono i vostri ruoli.
 
+### Il mio processo indica «Attende il sottoprocesso». Che cosa significa?
+
+Il processo ha avviato un altro processo e attende che termini; la pagina dell’istanza vi conduce con **«Apri il
+sottoprocesso»**. Quando il sottoprocesso termina, il processo prosegue subito. «Proseguire ora» qui non esiste; se
+interrompete il processo, viene interrotto anche il sottoprocesso.
+
+### Un processo non ha avviato un sottoprocesso per un record. Perché?
+
+Perché lo stesso processo è già in corso per questo record: un processo è in corso una sola volta per record. Il
+protocollo dell’istanza lo annota con «Non avviato: il processo è già in corso per questo record.» L’istanza in corso
+si trova nell’elenco delle istanze del processo chiamato.
+
 ## Backup e ripristino
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.

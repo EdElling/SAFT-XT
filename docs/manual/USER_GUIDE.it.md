@@ -1260,6 +1260,14 @@ al …»**. Non appena il record soddisfa la condizione (qui: più nulla di aper
 prosegue da solo. Lo stesso processo viene eseguito una sola volta per record; se il record viene eliminato,
 l’istanza termina come annullata.
 
+**Processi con sottoprocessi:** un processo può avviare altri processi. Nella scuola di musica **«Offene Rechnungen
+überwachen»** (sorvegliare le fatture aperte) avvia il processo «Zahlung überwachen» per ogni fattura inviata con un
+importo aperto; salta le fatture già sorvegliate. La sua pagina mostra poi **«Per risultato: … elaborati · … con
+errori»** e sotto **«Sottoprocessi»** le istanze avviate; la loro pagina indica sotto **«Chiamato da»** il processo che
+le ha avviate. Se un processo attende un sottoprocesso, mostra **«Attende il sottoprocesso»** con un link **«Apri il
+sottoprocesso»** e prosegue appena questo termina. Se lo interrompete, viene interrotto anche il sottoprocesso che
+attende. L’amministrazione può anche avviare alcuni processi a orari fissi (pianificazione).
+
 **Processi con compiti:** un processo può attendere voi o i vostri colleghi, per esempio un’approvazione. Nella scuola
 di musica **«Zahlungsaufschub»** (dilazione di pagamento) chiede prima a voi il motivo e il numero di giorni e poi
 sottopone la richiesta al ruolo «Musikschule» per l’approvazione. L’istanza mostra **«In attesa di un compito»**, e la

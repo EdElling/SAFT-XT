@@ -7,6 +7,7 @@ namespace App\Processes;
 use App\DynamicData\CustomTableLookup;
 use App\DynamicData\Schema\FieldType;
 use App\Models\CustomField;
+use App\Models\ProcessDefinition;
 use App\Support\Translations;
 
 /**
@@ -90,7 +91,7 @@ final class ProcessSummary
                     $hitTable = $block['table'];
                 }
 
-                foreach (['do', 'then', 'else', 'on_timeout'] as $branch) {
+                foreach (['do', 'then', 'else', 'on_timeout', 'steps', 'on_max'] as $branch) {
                     if (is_array($block[$branch] ?? null)) {
                         $walk($block[$branch], $hitTable);
                     }
@@ -121,7 +122,7 @@ final class ProcessSummary
                     $ids[] = $block['id'];
                 }
 
-                foreach (['do', 'then', 'else'] as $branch) {
+                foreach (['do', 'then', 'else', 'steps', 'on_max', 'on_timeout'] as $branch) {
                     if (is_array($block[$branch] ?? null)) {
                         $walk($block[$branch]);
                     }
@@ -190,6 +191,19 @@ final class ProcessSummary
                 }
             }
 
+            // Wiederholung (B-142 P3.4a): die Schritte eingerückt, danach was bei erreichter Höchstzahl geschieht.
+            if (($block['block'] ?? null) === ProcessFormat::REPEAT) {
+                $this->blocks((array) ($block['steps'] ?? []), $depth + 1, $hitTable, $lines);
+                $max = is_int($block['max'] ?? null) ? $block['max'] : ProcessFormat::REPEAT_MAX;
+
+                if (is_array($block['on_max'] ?? null) && $block['on_max'] !== []) {
+                    $lines[] = ['depth' => $depth, 'text' => trans_choice('processes.summary.on_max', $max, ['max' => $max])];
+                    $this->blocks($block['on_max'], $depth + 1, $hitTable, $lines);
+                } else {
+                    $lines[] = ['depth' => $depth, 'text' => trans_choice('processes.summary.repeat_fails', $max, ['max' => $max])];
+                }
+            }
+
             if (($block['block'] ?? null) === ProcessFormat::IF) {
                 $this->blocks((array) ($block['then'] ?? []), $depth + 1, $hitTable, $lines);
 
@@ -215,6 +229,9 @@ final class ProcessSummary
             ProcessFormat::HUMAN => $this->human($block),
             ProcessFormat::FAIL => (string) __('processes.summary.fail', ['message' => is_string($block['message'] ?? null) ? $block['message'] : '']),
             ProcessFormat::END => (string) __('processes.summary.end'),
+            // B-142 P3.4a.
+            ProcessFormat::REPEAT => (string) __('processes.summary.repeat', ['until' => (string) ($block['until'] ?? '')]),
+            ProcessFormat::CALL => $this->call($block),
             default => null,
         };
     }
@@ -239,6 +256,20 @@ final class ProcessSummary
         } elseif (is_array($timeout) && is_string($unit = array_key_first($timeout)) && isset(ProcessFormat::WAIT_UNITS[$unit]) && is_int($timeout[$unit])) {
             $text .= ' '.trans_choice('processes.summary.timeout_'.$unit, $timeout[$unit], ['count' => $timeout[$unit]]);
         }
+
+        return is_string($block['as'] ?? null) ? $text.' '.__('processes.summary.human_as', ['name' => '@'.$block['as']]) : $text;
+    }
+
+    /**
+     * „Startet den Prozess „Zahlung überwachen“ und wartet, bis er endet.“ (B-142 P3.4a); bei `as` mit dem Ergebnis.
+     *
+     * @param  array<mixed>  $block
+     */
+    private function call(array $block): string
+    {
+        $key = is_string($block['process'] ?? null) ? $block['process'] : '';
+        $name = $key === '' ? '–' : (ProcessDefinition::startTarget(null, $key)?->displayName() ?? $key);
+        $text = __(($block['wait'] ?? true) ? 'processes.summary.call_wait' : 'processes.summary.call', ['process' => $name]);
 
         return is_string($block['as'] ?? null) ? $text.' '.__('processes.summary.human_as', ['name' => '@'.$block['as']]) : $text;
     }

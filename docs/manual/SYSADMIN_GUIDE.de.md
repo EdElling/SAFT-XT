@@ -410,6 +410,11 @@ Prozesse und die Instanzseite beim Öffnen nur Prozesse; Erinnerungen an Aufgabe
 aus. Mitteilungen gehen nur in die Glocke, keine E-Mail.
 Keine `.env`-Variable.
 
+**Unterprozesse und Zeitplan für Prozesse:** Ein Prozess kann andere Prozesse starten (`process_instances.caller_id`)
+und eine Menge je Datensatz in eigenen Transaktionen abarbeiten; das Protokoll `process_steps` wächst dabei je Treffer
+und je Durchgang einer Wiederholung. Unterprozesse laufen nach dem Speichern im selben Request, Zeitpläne für Prozesse
+über die geplante Aufgabe *Prozess starten*. Keine `.env`-Variable.
+
 **Regelprotokoll:** Die Tabelle `rule_runs` hält Ablehnungen und Fehler von Regeln, bei „Protokoll ausführlich“ auch
 jede Ausführung und jede nicht zutreffende Bedingung; sie wächst damit mit jedem Speichern der Tabelle. Die
 System-Aufgabe *Regelprotokoll kürzen* löscht täglich um 03:35 Einträge älter als 30 Tage (Parameter `days`). Ohne Cron

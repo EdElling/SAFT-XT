@@ -3370,7 +3370,8 @@ d’ensemble et n’a pas d’aperçu : il concerne un cas, le plus souvent un e
 indique comme paramètre, et peut tourner plusieurs fois en parallèle. La façon dont les utilisatrices et utilisateurs
 lancent un processus est décrite dans le [Guide de l’utilisateur 4.20](USER_GUIDE.fr.md#420-lancer-des-processus).
 Un processus attend le **temps**, un **enregistrement** ou une **personne** (approbation ou saisie dans « Mes tâches »)
-et démarre à la main, à l’enregistrement ou depuis une règle. Les processus appartiennent à une app, mais
+ou un **sous-processus** ; il peut répéter des étapes, traiter des ensembles et démarre à la main, à
+l’enregistrement, depuis une règle ou selon une planification. Les processus appartiennent à une app, mais
 ne voyagent pas avec la définition de l’app ; la démo de l’école de musique crée « Rechnung nachfassen » par le seeder
 de démo.
 
@@ -3409,6 +3410,9 @@ comme pour les traitements ; il suivra avec l’éditeur de blocs. Sous le JSON 
 | `if` | condition sous forme de formule avec les branches `then` et `else`, à n’importe quelle profondeur |
 | `wait` | point d’attente : `until` avec une formule donnant une date ou un instant, ou `for` avec `{ "minutes": n }`, `{ "hours": n }` ou `{ "days": n }`, ou `when` avec une condition sur un enregistrement, plus `timeout` et `on_timeout` (voir « Processus pour un enregistrement ») |
 | `human` | étape pour des personnes : approbation ou saisie, à des personnes ou à un rôle, avec échéance (voir « Étapes pour des personnes ») |
+| `repeat` | répète ses étapes jusqu’à ce qu’une condition soit remplie (voir « Répéter, sous-processus et ensembles ») |
+| `call` | lance un autre processus comme sous-processus, avec ou sans attente |
+| `select`, `foreach` | sélectionne un ensemble et le traite par enregistrement, comme dans un traitement mais sans aperçu |
 | `fail` | arrête avec le message sous `message` (par langue) ; l’instance a échoué |
 | `end` | termine le processus prématurément comme terminé |
 
@@ -3419,9 +3423,8 @@ comme pour les traitements ; il suivra avec l’éditeur de blocs. Sous le JSON 
   tronçon concerné, pas le lancement.
 - **Un tronçon, tout ou rien :** Les étapes d’un point d’attente au suivant s’exécutent dans une seule transaction. Si
   l’une échoue, tout le tronçon est annulé et l’instance a échoué.
-- **Pas encore possible :** `select`, `foreach`, `preview`, `repeat`, `call`, une planification
-  et les processus personnels ; le contrôle les refuse avec une indication. Les assistants ne construisent pas
-  de processus.
+- **Pas encore possible :** `preview` et les processus personnels ; le contrôle les refuse avec une indication. Les
+  assistants ne construisent pas de processus.
 
 ### Processus pour un enregistrement
 
@@ -3545,6 +3548,67 @@ liée à l’enregistrement enregistré ou au résultat. Dans l’effet, `task.c
 pas de tâche, et elle ne peut pas être annulée. Les traitements et règles personnels ne créent des tâches que pour leur
 propriétaire. Dans les formulaires, l’action s’appelle **« Tâche pour … »**.
 
+### Répéter, sous-processus et ensembles
+
+**Répéter :** `repeat` exécute ses `steps` puis vérifie `until`. Si la condition n’est pas remplie, le passage suivant
+suit, au plus `max` fois (10 par défaut, au plus 100). Lorsque `max` est atteint, les blocs sous `on_max` s’exécutent,
+puis le reste du processus ; sans `on_max`, l’instance échoue et l’administration reçoit une notification. Un passage
+peut attendre ; le protocole montre chaque passage séparément. Après chaque commande, le processus relit les
+enregistrements qu’il lit par `param(x)` ou `@name` ; `until` voit ainsi ce que le passage a modifié.
+
+```json
+{ "id": "mahnen", "block": "repeat", "until": "offen <= 0 or mahnstufe >= 3", "max": 3,
+  "steps": [
+    { "id": "erhoehen", "block": "command", "command": "record.update", "values": { "mahnstufe": "mahnstufe + 1" } },
+    { "id": "warten", "block": "wait", "for": { "days": 10 } } ],
+  "on_max": [ { "id": "melden", "block": "command", "command": "notify", "to": { "role": "Musikschule" },
+                "title": { "fr": "Facture {{rechnungsnummer}} encore ouverte après trois rappels" } } ] }
+```
+
+**Sous-processus :** `call` lance un autre processus de la même app, enregistré pour tous et approuvé. `process`
+indique sa clé, `params` ses paramètres sous forme de formules. Un processus pour un enregistrement reçoit
+l’enregistrement avec `record` ou, sans indication, l’enregistrement ou le résultat de l’appelant de la même table.
+
+- **Attendre :** Avec `"wait": true` (par défaut), l’appelant attend la fin du sous-processus puis continue aussitôt.
+  La page de l’instance montre « Attend le sous-processus » avec **« Ouvrir le sous-processus »** ; « Poursuivre
+  maintenant » n’y existe pas. Avec `"wait": false`, l’appelant continue immédiatement.
+- **Résultat :** Avec `as`, `@name.done` (terminé), `@name.status` (`done`, `failed`, `cancelled`) et `@name.started`
+  (lancé) sont disponibles. Les processus échangent des valeurs par des enregistrements.
+- **Erreurs :** Si un sous-processus attendu ne se termine pas comme terminé, l’appelant échoue aussi ; avec
+  `"on_error": "continue"`, il continue et peut vérifier `@name.status`.
+- **Déjà ouvert :** Si le processus tourne déjà pour l’enregistrement, `call` n’en lance pas un deuxième ; le
+  protocole note « Non démarré : le processus tourne déjà pour cet enregistrement. », `@name.started` est faux et
+  l’appelant n’attend pas.
+- **Annuler :** Annuler l’appelant annule aussi le sous-processus qu’il attend.
+- **Effet et approbation :** Le sous-processus travaille avec son propre effet et sa propre approbation. L’effet de
+  l’appelant mentionne « Lancer un processus » ; seule une personne ayant *Processus: gérer* peut donc l’approuver. Si
+  un processus s’appelle lui-même à travers d’autres, le contrôle le refuse ; plus de 5 niveaux imbriqués échouent.
+- **Page de l’instance :** Sous les informations, le sous-processus indique **« Appelé par »**, l’appelant
+  **« Sous-processus »**, chacun avec un lien.
+
+**Ensembles :** `select` suivi directement de `foreach` traitent un ensemble comme dans un traitement, sans aperçu.
+Chaque résultat s’exécute dans sa propre transaction ; une erreur sur un résultat laisse les autres intacts
+(`on_error` : `continue`, `pause` ou `fail`). La page de l’instance affiche « Par résultat : … traités · … en erreur ».
+`do` ne contient que `command`, `if` et `call` sans attente ; pour attendre par résultat, appelez un processus pour un
+enregistrement. Une répétition ne contient pas d’ensemble. L’exemple **« Offene Rechnungen überwachen »** de l’école de
+musique lance « Zahlung überwachen » pour chaque facture envoyée avec un montant ouvert qui n’est pas encore
+surveillée :
+
+```json
+"steps": [
+  { "id": "offene", "block": "select", "table": "musikschule_rechnungen", "as": "offene",
+    "where": "status = 'versendet' and offen > 0", "order": ["faellig_am"] },
+  { "id": "je_rechnung", "block": "foreach", "in": "@offene", "do": [
+      { "id": "ueberwachen", "block": "call", "process": "zahlung_ueberwachen", "wait": false } ] }
+]
+```
+
+**Planification :** Le type de tâche **Lancer un processus** ([chapitre 17](#17-traitements-automatisation),
+« Planning ») lance aussi un processus sans enregistrement, avec les valeurs par défaut de ses paramètres et sans
+personne. Il est ignoré tant qu’une instance lancée par la planification est encore ouverte ; celles lancées à la main
+ne comptent pas. La page d’un processus montre ses planifications. Les processus pour un enregistrement ne peuvent pas
+être planifiés.
+
 ### Approuver et lancer
 
 L’approbation, les versions et l’effet déclaré fonctionnent comme pour les traitements
@@ -3571,7 +3635,8 @@ droits peut approuver.
   des processus, de la page d’un processus ou d’une instance.
 - **Page de l’instance :** état « En attente » avec **« En attente jusqu’au … »**, en dessous le protocole par étape.
   **Poursuivre maintenant** (uniquement avec *Processus: gérer*) ignore, après confirmation, le reste du délai.
-  « Annuler » met fin à l’instance ; ce qu’elle a fait est conservé. « Révoquer le traitement » n’existe pas encore
+  « Annuler » met fin à l’instance ; ce qu’elle a fait est conservé, et un sous-processus qu’elle attend est annulé
+  avec elle. « Révoquer le traitement » n’existe pas encore
   pour les processus.
 - **Pas d’expiration :** Les instances en attente et suspendues d’un processus n’expirent pas ; le délai d’attente des
   traitements (24 heures) ne s’applique pas à elles.

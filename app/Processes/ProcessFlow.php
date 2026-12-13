@@ -18,6 +18,7 @@ use App\Models\ProcessStep;
 use App\Support\AppLocale;
 use App\Support\Translations;
 use App\Work\StepOutcome;
+use App\Work\WorkStep;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
@@ -62,8 +63,17 @@ final class ProcessFlow
     /** Code der Protokollzeile: Der Datensatz des Prozesses bzw. des Wartepunkts ist nicht mehr vorhanden. */
     public const string RECORD_GONE = 'processes.record_gone';
 
+    /** Code der Protokollzeile einer Wiederholung, die ihre Höchstzahl an Durchgängen erreicht hat. */
+    public const string REPEAT_MAX = 'processes.repeat_max';
+
+    /** Code der Protokollzeile eines Unterprozesses, der nicht „fertig“ endete. */
+    public const string CALL_FAILED = 'processes.call_failed';
+
     /** Hat das letzte Stück einen Datensatz neu abonniert? Dann prüft der ProcessRunner gleich nach dem Commit nach. */
     private bool $subscribed = false;
+
+    /** Durchgänge der laufenden Wiederholungen für das Protokoll (passOf()). */
+    private string $pass = '';
 
     public function __construct(
         private readonly ProcessExpressions $expressions,
@@ -71,6 +81,7 @@ final class ProcessFlow
         private readonly ProcessWaits $waits,
         private readonly ProcessTriggers $triggers,
         private readonly CustomTableLookup $lookup,
+        private readonly ProcessCalls $calls,
     ) {}
 
     public function subscribed(): bool
@@ -82,18 +93,76 @@ final class ProcessFlow
      * @param  array<string, mixed>  $document
      * @param  CustomTable|null  $recordTable  Tabelle des Datensatzes des Prozesses (`trigger.on: record`)
      */
-    public function advance(ProcessRunner $runner, ProcessInstance $instance, array $document, ProcessScope $scope, CommandContext $context, ProcessBudget $budget, ?CustomTable $recordTable = null): StepOutcome
+    public function advance(ProcessRunner $runner, ProcessInstance $instance, array $document, ProcessScope $scope, CommandContext $context, ProcessBudget $budget, ?CustomTable $recordTable = null, ?WorkStep $step = null): StepOutcome
     {
         $this->subscribed = false;
 
         // Starts, die dieses Stück über Regeln auslöst, liegen eine Ebene tiefer (ProcessTriggers).
-        return $this->triggers->within((int) $instance->depth, fn (): StepOutcome => $this->piece($runner, $instance, $document, $scope, $context, $budget, $recordTable));
+        return $this->triggers->within((int) $instance->depth, function () use ($runner, $instance, $document, $scope, $context, $budget, $recordTable, $step): StepOutcome {
+            // `select` und `foreach` (B-142 P3.4a) unterbrechen den Gang: Das Stück bis dahin ist committet, die Menge bzw.
+            // jeder Treffer hat eine eigene Transaktion (§7.4); danach geht es mit einem neuen Stück weiter.
+            while (true) {
+                $outcome = $this->piece($runner, $instance, $document, $scope, $context, $budget, $recordTable);
+
+                if ($outcome !== null) {
+                    return $outcome;
+                }
+
+                $outcome = $this->segment($runner, $instance, $document, $scope, $context, $budget, $step);
+
+                if ($outcome !== null) {
+                    return $outcome;
+                }
+
+                if ($step !== null && $step->remaining() < 1.0) {
+                    return StepOutcome::continue([]);
+                }
+            }
+        });
     }
 
     /**
+     * `select` bzw. `foreach` an der Position ausführen (B-142 P3.4a): null, wenn der Block erledigt ist und die Position
+     * dahinter steht; sonst das Ende dieses Arbeitsschritts (Zeit um, angehalten, fehlgeschlagen).
+     *
      * @param  array<string, mixed>  $document
      */
-    private function piece(ProcessRunner $runner, ProcessInstance $instance, array $document, ProcessScope $scope, CommandContext $context, ProcessBudget $budget, ?CustomTable $recordTable): StepOutcome
+    private function segment(ProcessRunner $runner, ProcessInstance $instance, array $document, ProcessScope $scope, CommandContext $context, ProcessBudget $budget, ?WorkStep $step): ?StepOutcome
+    {
+        $this->pass = '';
+        $steps = array_values((array) ($document['steps'] ?? []));
+        $position = (array) $instance->position;
+        $path = array_values((array) ($position['path'] ?? [0]));
+        $block = (array) self::listAt($steps, $path)[(int) $path[count($path) - 1]];
+        $next = $position;
+        unset($next['hit']);
+        $next['path'][count($path) - 1]++;
+
+        try {
+            if ($block['block'] === ProcessFormat::SELECT) {
+                $runner->selectInProcess($instance, $block, $scope, CarbonImmutable::now(), $next);
+
+                return null;
+            }
+
+            $outcome = $runner->foreachInProcess($instance, $block, $scope, $context, $budget, $step, $position);
+
+            if ($outcome === null) {
+                $instance->update(['position' => $next]);
+            }
+
+            return $outcome;
+        } catch (Throwable $e) {
+            return $this->failed($instance, $e, $block);
+        }
+    }
+
+    /**
+     * Ein Stück: null, wenn es vor `select`/`foreach` endet (die Instanz läuft weiter, siehe segment()).
+     *
+     * @param  array<string, mixed>  $document
+     */
+    private function piece(ProcessRunner $runner, ProcessInstance $instance, array $document, ProcessScope $scope, CommandContext $context, ProcessBudget $budget, ?CustomTable $recordTable): ?StepOutcome
     {
         $steps = array_values((array) ($document['steps'] ?? []));
         $position = (array) $instance->position;
@@ -103,7 +172,7 @@ final class ProcessFlow
         $timedOut = false;
 
         try {
-            $outcome = $this->writer->batch(function () use ($runner, $instance, $steps, $position, $start, $scope, $context, $budget, $recordTable, &$current, &$timedOut): StepOutcome {
+            $outcome = $this->writer->batch(function () use ($runner, $instance, $steps, $position, $start, $scope, $context, $budget, $recordTable, &$current, &$timedOut): ?StepOutcome {
                 $path = $start;
                 $hit = $this->record($instance, $recordTable, $scope);
 
@@ -114,6 +183,9 @@ final class ProcessFlow
                 // Die Instanz wurde an diesem Wartepunkt geweckt: Er ist erledigt.
                 $woken = is_string($position['woken'] ?? null) ? $position['woken'] : null;
                 $variables = (array) ($instance->variables ?? []);
+                // Durchgang je laufender Wiederholung (`repeat`), über Wartepunkte hinweg.
+                $loops = array_map('intval', (array) ($position['loops'] ?? []));
+                $this->pass = self::passOf($loops);
                 $end = null;
                 $extra = [];
 
@@ -129,7 +201,44 @@ final class ProcessFlow
                             break;
                         }
 
-                        $path = array_slice($path, 0, -2);
+                        $outer = array_slice($path, 0, -2);
+                        $parent = (array) self::listAt($steps, $outer)[(int) $outer[count($outer) - 1]];
+
+                        // Ende eines Durchgangs einer Wiederholung: `until` prüfen, dann weiter, nochmals oder `on_max`.
+                        if (($parent['block'] ?? null) === ProcessFormat::REPEAT && $path[count($path) - 2] === 'steps') {
+                            $rid = (string) $parent['id'];
+                            $pass = $loops[$rid] ?? 1;
+                            $current = $parent;
+
+                            if ($this->expressions->condition((string) $parent['until'], $recordTable, $scope, $context->moment, $hit)) {
+                                unset($loops[$rid]);
+                                $this->pass = self::passOf($loops);
+                                $this->journal($instance, $rid, null, ProcessStep::DONE, ['passes' => $pass]);
+                            } elseif ($pass >= (int) ($parent['max'] ?? ProcessFormat::REPEAT_MAX)) {
+                                unset($loops[$rid]);
+                                $this->pass = self::passOf($loops);
+                                $this->journal($instance, $rid, null, ProcessStep::SKIPPED, ['passes' => $pass], null, self::REPEAT_MAX);
+
+                                if (((array) ($parent['on_max'] ?? [])) !== []) {
+                                    $path = [...$outer, 'on_max', 0];
+
+                                    continue;
+                                }
+
+                                $end = [ProcessInstance::FAILED, __('processes.messages.repeat_max', ['max' => $pass]), null];
+                                $timedOut = true;
+
+                                break;
+                            } else {
+                                $loops[$rid] = $pass + 1;
+                                $this->pass = self::passOf($loops);
+                                $path = [...$outer, 'steps', 0];
+
+                                continue;
+                            }
+                        }
+
+                        $path = $outer;
                         $path[count($path) - 1]++;
 
                         continue;
@@ -228,6 +337,39 @@ final class ProcessFlow
 
                             break;
 
+                        case ProcessFormat::REPEAT:
+                            $loops[$id] = 1;
+                            $this->pass = self::passOf($loops);
+                            $path = [...$path, 'steps', 0];
+
+                            continue 2;
+
+                        case ProcessFormat::SELECT:
+                        case ProcessFormat::FOREACH:
+                            // Eigene Transaktionen (segment()): das Stück bis hierher abschliessen.
+                            $end = [ProcessInstance::RUNNING, null, null];
+
+                            break 2;
+
+                        case ProcessFormat::CALL:
+                            [$result, $callee] = $this->call($instance, $block, $woken, $position, $scope, $context, $recordTable, $hit, $variables, $started);
+                            $woken = null;
+
+                            if ($result === 'wait') {
+                                $end = [ProcessInstance::WAITING, __('processes.messages.waiting_call', ['name' => $callee?->displayName() ?? '–']), null];
+                                $extra = ['wait' => 'call', 'instance' => $callee?->id];
+
+                                break 2;
+                            }
+
+                            if ($result === 'failed') {
+                                $end = [ProcessInstance::FAILED, __('processes.messages.call_failed', ['name' => $callee?->displayName() ?? '–', 'status' => __('processes.status.'.($callee->status ?? ProcessInstance::CANCELLED))]), null];
+
+                                break 2;
+                            }
+
+                            break;
+
                         case ProcessFormat::FAIL:
                             $message = $this->expressions->interpolate(Translations::pick(is_array($block['message']) || is_string($block['message']) ? $block['message'] : null), $recordTable, $scope, $hit);
                             $this->journal($instance, $id, null, ProcessStep::FAILED, null, $started, self::FAILED_BY_BLOCK);
@@ -242,14 +384,17 @@ final class ProcessFlow
                             break 2;
 
                         default:
-                            $output = $runner->runBlock($block, $instance, $scope, $context, $recordTable, $hit);
+                            $output = $runner->runBlock($block, $instance, $scope, $context, $recordTable, $hit, $this->pass);
 
                             // Ein angelegter Datensatz (`as`) bleibt über Wartepunkte als Variable erhalten.
                             if (isset($block['as'], $output['id'])) {
                                 $variables[(string) $block['as']] = ['kind' => 'record', 'table' => (string) $block['table'], 'id' => $output['id']];
                             }
 
-                            // Der Befehl kann den Datensatz des Prozesses geändert haben: spätere Blöcke sehen den neuen Stand.
+                            // Der Befehl kann den Datensatz des Prozesses und andere gelesene Datensätze geändert haben:
+                            // spätere Blöcke sehen den neuen Stand.
+                            $scope->forgetRecords();
+
                             if ($recordTable !== null) {
                                 $hit = $this->record($instance, $recordTable, $scope) ?? $hit;
                             }
@@ -260,6 +405,8 @@ final class ProcessFlow
 
                 [$status, $message, $wake] = $end;
                 $waiting = $status === ProcessInstance::WAITING;
+                $running = $status === ProcessInstance::RUNNING;
+                $keep = $loops === [] ? [] : ['loops' => $loops];
 
                 if (($extra['wait'] ?? null) !== 'record') {
                     $this->waits->release($instance);
@@ -268,51 +415,127 @@ final class ProcessFlow
                 $instance->update([
                     'status' => $status,
                     'message' => $message,
-                    'position' => $waiting ? ['path' => $path, 'wake' => $wake?->toIso8601String(), ...$extra] : ['path' => $path],
+                    'position' => $waiting ? ['path' => $path, 'wake' => $wake?->toIso8601String(), ...$keep, ...$extra] : ['path' => $path, ...$keep],
                     'wake_at' => $wake,
                     'variables' => $variables,
                     'counters' => [...$instance->counter(), ...$budget->used()],
-                    'finished_at' => $waiting ? null : now(),
+                    'finished_at' => $waiting || $running ? null : now(),
                     'expires_at' => null,
                 ]);
 
-                return StepOutcome::finished((string) $message);
+                return $running ? null : StepOutcome::finished((string) $message);
             }, $context->writeOptions());
 
-            // Frist ohne `on_timeout`: Die Instanz ist fehlgeschlagen, ohne dass ein Fehler flog. Niemand sieht zu.
-            if ($timedOut && (! auth()->check() || $instance->triggered())) {
+            // Frist ohne `on_timeout` bzw. Wiederholung ohne `on_max`: Die Instanz ist fehlgeschlagen, ohne dass ein Fehler
+            // flog. Niemand sieht zu.
+            if ($timedOut && self::unattended($instance)) {
                 ProcessNotices::stoppedUnattended($instance->refresh());
             }
 
             return $outcome;
         } catch (Throwable $e) {
-            // Das Stück ist zurückgerollt, das Model im Speicher nicht.
-            $instance->refresh();
-            [$code, $field] = self::classify($e);
-            $limit = $code === 'processes.limit_reached';
-            $block = is_array($current) ? (string) ($current['id'] ?? '') : '';
-
-            if ($block !== '' && ! ProcessStep::query()->where('process_instance_id', $instance->id)->where('block', $block)->where('hit', '')->exists()) {
-                $this->journal($instance, $block, is_array($current) ? ($current['command'] ?? null) : null, ProcessStep::FAILED, null, null, $code, $field);
-            }
-
-            $instance->update([
-                'status' => $limit ? ProcessInstance::PAUSED : ProcessInstance::FAILED,
-                'message' => $e->getMessage(),
-                'finished_at' => $limit ? null : now(),
-                'expires_at' => null,
-            ]);
-
-            $this->waits->release($instance);
-
-            // Niemand sieht zu (geweckt von der Aufgabe, die Arbeit läuft ohne Person) bzw. niemand hat die Instanz
-            // wissentlich gestartet (beim Speichern, aus einer Regel): Mitteilung in die Glocke.
-            if (! auth()->check() || $instance->triggered()) {
-                ProcessNotices::stoppedUnattended($instance);
-            }
-
-            return StepOutcome::finished($e->getMessage());
+            return $this->failed($instance, $e, $current);
         }
+    }
+
+    /**
+     * Das Stück bzw. die Auswahl ist gescheitert und zurückgerollt: Zustand „fehlgeschlagen“ (an einer Grenze
+     * „angehalten“), Protokollzeile, Mitteilung, wenn niemand zusieht.
+     *
+     * @throws Throwable unerwartete Fehler
+     */
+    private function failed(ProcessInstance $instance, Throwable $e, mixed $current): StepOutcome
+    {
+        // Das Stück ist zurückgerollt, das Model im Speicher nicht.
+        $instance->refresh();
+        [$code, $field] = self::classify($e);
+        $limit = $code === 'processes.limit_reached';
+        $block = is_array($current) ? (string) ($current['id'] ?? '') : '';
+
+        if ($block !== '') {
+            $this->journal($instance, $block, is_array($current) ? ($current['command'] ?? null) : null, ProcessStep::FAILED, null, null, $code, $field);
+        }
+
+        $instance->update([
+            'status' => $limit ? ProcessInstance::PAUSED : ProcessInstance::FAILED,
+            'message' => $e->getMessage(),
+            'finished_at' => $limit ? null : now(),
+            'expires_at' => null,
+        ]);
+
+        $this->waits->release($instance);
+
+        // Niemand sieht zu (geweckt von der Aufgabe, die Arbeit läuft ohne Person) bzw. niemand hat die Instanz
+        // wissentlich gestartet (beim Speichern, aus einer Regel, als Unterprozess): Mitteilung in die Glocke.
+        if (self::unattended($instance)) {
+            ProcessNotices::stoppedUnattended($instance);
+        }
+
+        return StepOutcome::finished($e->getMessage());
+    }
+
+    /** Sieht niemand zu, wenn die Instanz stehen bleibt? */
+    private static function unattended(ProcessInstance $instance): bool
+    {
+        return ! auth()->check() || $instance->triggered() || $instance->origin === ProcessInstance::CALL;
+    }
+
+    /**
+     * Block `call` (B-142 P3.4a): beim Erreichen den Unterprozess anlegen (ProcessCalls); mit `wait` warten, bis er endet.
+     * Zurück am Wartepunkt: Ergebnis als Variable (`as`), „fehlgeschlagen“, wenn er nicht fertig wurde und `on_error`
+     * nicht `continue` ist. Ist für den Datensatz schon eine Instanz offen, wartet der Aufrufer nicht.
+     *
+     * @param  array<string, mixed>  $block
+     * @param  array<string, mixed>  $position
+     * @param  array<string, mixed>  $variables
+     * @return array{0: 'continue'|'wait'|'failed', 1: ProcessInstance|null}
+     *
+     * @throws FormulaException|BusinessRuleException
+     */
+    private function call(ProcessInstance $instance, array $block, ?string $woken, array $position, ProcessScope $scope, CommandContext $context, ?CustomTable $recordTable, ?DynamicRecord $hit, array &$variables, float $started): array
+    {
+        $id = (string) $block['id'];
+        $remember = function (bool $done, string $status, bool $started) use ($block, $scope, &$variables): void {
+            if (isset($block['as'])) {
+                $values = ['done' => $done, 'status' => $status, 'started' => $started];
+                $variables[(string) $block['as']] = ['kind' => 'task', 'types' => ProcessFormat::CALL_RESULT, 'values' => $values];
+                $scope->withTask((string) $block['as'], ProcessFormat::CALL_RESULT, $values);
+            }
+        };
+
+        // Geweckt am Wartepunkt des Unterprozesses (dessen Ende, Weckzeit nach Sperre): Ist er zu Ende?
+        if ($woken !== null && isset($position['instance'])) {
+            $callee = ProcessInstance::query()->find((int) $position['instance']);
+
+            if ($callee !== null && $callee->isOpen()) {
+                return ['wait', $callee];
+            }
+
+            $status = $callee->status ?? ProcessInstance::CANCELLED;
+            $done = $status === ProcessInstance::DONE;
+            $remember($done, $status, true);
+            $this->journal($instance, $id, null, $done ? ProcessStep::DONE : ProcessStep::FAILED, ['woken' => 'call', 'instance' => $callee?->uuid, 'status' => $status], null, $done ? null : self::CALL_FAILED);
+
+            return [$done || ($block['on_error'] ?? 'fail') === 'continue' ? 'continue' : 'failed', $callee];
+        }
+
+        [$state, $callee] = $this->calls->start($block, $instance, $scope, $context, $recordTable, $hit);
+
+        if ($state === 'running') {
+            $remember(false, (string) ($callee->status ?? ProcessInstance::RUNNING), false);
+            $this->journal($instance, $id, null, ProcessStep::SKIPPED, ['instance' => $callee?->uuid], $started, ProcessCalls::RUNNING);
+
+            return ['continue', $callee];
+        }
+
+        if ($block['wait'] ?? true) {
+            return ['wait', $callee];
+        }
+
+        $remember(false, ProcessInstance::RUNNING, true);
+        $this->journal($instance, $id, null, ProcessStep::DONE, ['instance' => $callee?->uuid], $started);
+
+        return ['continue', $callee];
     }
 
     /**
@@ -588,12 +811,23 @@ final class ProcessFlow
     }
 
     /** @param  array<string, mixed>|null  $output */
+    /**
+     * Durchgänge der laufenden Wiederholungen als Kennung im Protokoll (`hit`), z. B. „mahnen:2“: Jeder Durchgang
+     * protokolliert seine Blöcke eigens.
+     *
+     * @param  array<string, int>  $loops
+     */
+    private static function passOf(array $loops): string
+    {
+        return mb_substr(implode(',', array_map(static fn (string $id, int $pass): string => $id.':'.$pass, array_keys($loops), $loops)), 0, 64);
+    }
+
     private function journal(ProcessInstance $instance, string $block, ?string $command, string $status, ?array $output, ?float $started = null, ?string $code = null, ?string $field = null): void
     {
         ProcessStep::query()->create([
             'process_instance_id' => $instance->id,
             'block' => $block,
-            'hit' => '',
+            'hit' => $this->pass,
             'command' => $command,
             'status' => $status,
             'output' => $output,

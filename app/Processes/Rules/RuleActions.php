@@ -212,7 +212,7 @@ final class RuleActions
             throw new BusinessRuleException(__('commands.errors.not_declared', ['command' => RuleFormat::START, 'table' => $key]), 'commands.not_declared');
         }
 
-        $process = ProcessDefinition::query()->processes()->where('app_id', $rule->app_id)->whereNull('owner_id')->where('key', $key)->first();
+        $process = ProcessDefinition::startTarget($rule->app_id, $key);
         $document = $process?->currentVersion()?->document();
 
         if ($process === null || $document === null || ! $process->is_active || ProcessTriggers::table($document) !== $scope->table->name) {

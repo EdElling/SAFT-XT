@@ -1325,6 +1325,15 @@ R-2026-014, au plus tard jusqu’au … »**. Dès que l’enregistrement rempli
 que l’échéance est atteinte, le processus continue de lui-même. Le même processus ne s’exécute qu’une fois par
 enregistrement ; si l’enregistrement est supprimé, l’instance se termine comme annulée.
 
+**Processus avec sous-processus :** un processus peut lancer d’autres processus. Dans l’école de musique,
+**« Offene Rechnungen überwachen »** (surveiller les factures ouvertes) lance le processus « Zahlung überwachen » pour
+chaque facture envoyée avec un montant ouvert ; il ignore les factures déjà surveillées. Sa page affiche ensuite
+**« Par résultat : … traités · … en erreur »** et, sous **« Sous-processus »**, les instances lancées ; leur page
+indique sous **« Appelé par »** le processus qui les a lancées. Si un processus attend un sous-processus, il affiche
+**« Attend le sous-processus »** avec un lien **« Ouvrir le sous-processus »** et continue dès que celui-ci se termine.
+Si vous l’annulez, le sous-processus qu’il attend est annulé aussi. L’administration peut aussi lancer certains
+processus à heures fixes (planification).
+
 **Processus avec tâches :** un processus peut attendre après vous ou vos collègues, par exemple une approbation. Dans
 l’école de musique, **« Zahlungsaufschub »** (report de paiement) vous demande d’abord le motif et le nombre de jours,
 puis soumet la demande au rôle « Musikschule » pour approbation. L’instance affiche **« Attend une tâche »**, et la

@@ -1920,8 +1920,8 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
 
 - **Format:** `kind: process` (`ProcessFormat::PROCESS`) mit den Blöcken `command`, `if`, `wait` (`until` oder `for`),
   `fail`, `end` in beliebiger Tiefe, `trigger.on: manual`. Der `ProcessValidator` hat dafür einen eigenen Zweig; was
-  spätere Etappen bringen (`select`, `foreach`, `preview`, `repeat`, `call`, `schedule`), lehnt
-  er mit `block_later` ab, `wait` ausserhalb von Prozessen mit `block_process_only`.
+  spätere Etappen bringen, lehnte er mit `block_later` ab (seit P3.4a entfallen; `preview` im Prozess ist
+  `process_preview`), `wait` ausserhalb von Prozessen mit `block_process_only`.
 - **`ProcessFlow::advance()`** führt ein Stück aus: von `position.path` (Pfad im Baum, z. B. `[2, "else", 0]`) bis zum
   nächsten `wait` oder zum Ende, in **einer** Transaktion über `RecordWriter::batch()`. Befehlsblöcke gehen an
   `ProcessRunner::runBlock()` (`@internal`); den Akteur erzeugt weiter nur der Runner. Ein Fehler rollt das Stück
@@ -2012,6 +2012,31 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
   Baustein „Aufgabe an …“ (`NotifyPart`/`NotifyFields` mit Art `task`). Befehl `App\Commands\Tasks\TaskCreate`
   (`Effect::External`, nicht zurücknehmbar, zählt gegen `limits.max_notifications`).
 - **Tests:** `HumanBlockTest`, `TaskCreateTest`, `MyTasksPageTest`, `DemoSeedersTest` (Prozess „Zahlungsaufschub“).
+
+**Wiederholen, Unterprozesse, Mengen und Zeitplan (B-142 P3.4a, Nr. 89).**
+
+- **Format:** `repeat` (`ProcessFormat::REPEAT`, `REPEAT_KEYS`, `REPEAT_MAX` 10, `REPEAT_LIMIT` 100) und `call`
+  (`CALL`, `CALL_KEYS`, `CALL_ON_ERROR`, Ergebnis `CALL_RESULT` als Variable der Art `task`) nur in Prozessen;
+  `select`/`foreach` in Prozessen mit `ProcessValidator::processForeach()` (direkt hinter dem `select`, in `do` nur
+  `command`, `if`, `call` ohne Warten; in `repeat` abgelehnt mit `repeat_block`). `ProcessFormat::callsOf()` sammelt
+  die aufgerufenen Schlüssel; der Prüfer erkennt Kreise über die aktuellen Versionen (`call_cycle`) und leitet
+  `process.start` in die Wirkung ab. Das Ziel von `call` und `process.start` sucht nur
+  `ProcessDefinition::startTarget()` (WORKFLOWS.md §9 Leitplanke 11).
+- **Ablauf:** `ProcessFlow::piece()` gibt `null` zurück, wenn ein `select`/`foreach` folgt; `segment()` führt sie über
+  `ProcessRunner::selectInProcess()` (eine Transaktion, Treffer in `hits`) und `foreachInProcess()` (eine Transaktion
+  je Treffer, Position `hit`, Zähler) aus. `repeat` hält Durchgänge in `position.loops`; das Protokoll trägt sie in
+  `process_steps.hit` (`ProcessFlow::passOf()`, z. B. `mahnen:2`). Nach jedem Befehl `ProcessScope::forgetRecords()`.
+- **Unterprozess:** `App\Processes\ProcessCalls::start()` prüft Wirkung, Aktivität, Freigabe und Tiefe, sucht eine
+  offene Instanz für den Datensatz (dann `call_running`) und legt die Instanz in der Transaktion des Aufrufers an
+  (Herkunft `call`, `caller_id`, Migration 159); `ProcessService::driveCalled()` treibt sie nach dem Commit. Der
+  `updated`-Hook von `ProcessInstance` ruft `ProcessService::calledEnded()`, das den wartenden Aufrufer öffnet
+  (`reopen(..., 'call')`) oder `wake_at` setzt. `ProcessService::cancel()` bricht den abgewarteten Unterprozess mit ab.
+  Parameter wertet `ProcessExpressions::param()` aus.
+- **Zeitplan:** `ProcessStartTask` nimmt Läufe und Prozesse; bei Prozessen zählt nur eine offene Instanz mit Herkunft
+  `schedule`, Prozesse für einen Datensatz werden übersprungen (`tasks.results.process_record`).
+- **Oberfläche:** `ProcessInstance::WAITING_CALL`, `waitsForCall()`, `caller()`, `callees()`; Monitor mit `waitCall`
+  und Zählern, Angaben „Aufgerufen von“/„Unterprozesse“ in `ViewProcessInstance`, Zeitplan in `ProcessInfolist`.
+- **Tests:** `ProcessRepeatCallTest`, `DemoSeedersTest` (Prozess „Offene Rechnungen überwachen“).
 
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 

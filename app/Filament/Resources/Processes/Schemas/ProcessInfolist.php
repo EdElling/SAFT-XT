@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Filament\Resources\Processes\Schemas;
 
 use App\Filament\Resources\ProcessDefinitions\Schemas\ApprovalProblemSection;
+use App\Filament\Resources\ProcessDefinitions\Schemas\ProcessDefinitionInfolist;
 use App\Models\ProcessDefinition;
 use App\Processes\ProcessSummary;
+use App\Processes\ProcessTriggers;
 use Filament\Infolists\Components\IconEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -29,6 +31,13 @@ class ProcessInfolist
                     ->placeholder('–')->columnSpanFull(),
                 IconEntry::make('is_active')->label(__('processes.ui.fields.is_active'))->boolean(),
                 TextEntry::make('current_version')->label(__('processes.ui.fields.approved_version'))->placeholder('–'),
+                // Zeitplan (B-142 P3.4a): geplante Aufgaben „Prozess starten“, nur bei Prozessen, die von Hand starten.
+                TextEntry::make('schedule')->label(__('processes.ui.fields.schedule'))
+                    ->state(static fn (ProcessDefinition $record): array => ProcessDefinitionInfolist::schedule($record))
+                    ->listWithLineBreaks()
+                    ->placeholder(__('processes.ui.schedule.none'))
+                    ->visible(static fn (ProcessDefinition $record): bool => ProcessTriggers::table($record->currentVersion()?->document() ?? []) === null)
+                    ->columnSpanFull(),
             ]),
             Section::make(__('processes.ui.sections.summary'))->schema([
                 View::make('filament.processes.summary')->viewData(static fn (ProcessDefinition $record): array => [

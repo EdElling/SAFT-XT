@@ -830,6 +830,41 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->assertStringContainsString('freigegeben', (string) json_encode($starter->notifications()->pluck('data')->all(), JSON_UNESCAPED_UNICODE));
     }
 
+    /** B-142 P3.4a: „Offene Rechnungen überwachen“ startet „Zahlung überwachen“ je offene Rechnung, ein zweites Mal keine. */
+    public function test_musikschule_watch_all_process_calls_the_payment_process_once_per_open_invoice(): void
+    {
+        $this->superAdmin();
+        $this->seed(MusikschuleDemoSeeder::class);
+        $this->seed(MusikschuleDemoSeeder::class);
+
+        $app = MusikschuleDemoSeeder::installedApp();
+        $definition = ProcessDefinition::query()->where('app_id', $app->id)->where('key', MusikschuleDemoSeeder::WATCH_ALL_PROCESS)->sole();
+        $payment = ProcessDefinition::query()->where('app_id', $app->id)->where('key', MusikschuleDemoSeeder::PAYMENT_PROCESS)->sole();
+        $this->assertSame([1, 1, true], [$definition->versions()->count(), $definition->current_version, $definition->is_active]);
+        $this->assertSame([], $definition->currentVersion()->validation['warnings'] ?? [], 'Der Prüfer hat keine Einwände.');
+        $starter = User::factory()->create()->assignRole(Role::query()->where('app_id', $app->id)->where('name', MusikschuleDemoSeeder::OFFICE_ROLE)->sole());
+        $open = DynamicRecord::forTableName('musikschule_rechnungen')->newQuery()->withoutRowAccess()->get()
+            ->filter(static fn (DynamicRecord $r): bool => $r->status === 'versendet' && (float) $r->offen > 0);
+        $this->assertNotEmpty($open);
+        $this->travelTo('2026-01-01 08:00:00');
+
+        $run = function () use ($definition, $starter): ProcessInstance {
+            $this->actingAs($starter);
+            $instance = app(ProcessService::class)->start($definition, [], $starter);
+            app(WorkService::class)->drive(WorkItem::query()->findOrFail($instance->refresh()->work_item_id));
+
+            return $instance->refresh();
+        };
+
+        $first = $run();
+        $this->assertSame(ProcessInstance::DONE, $first->status, (string) $first->message);
+        $this->assertEqualsCanonicalizing($open->pluck('id')->map(static fn (mixed $id): string => (string) $id)->all(), $payment->instances()->pluck('record_key')->all());
+        $this->assertSame([$first->id], $payment->instances()->pluck('caller_id')->unique()->values()->all());
+
+        $this->assertSame(ProcessInstance::DONE, $run()->status);
+        $this->assertSame($open->count(), $payment->instances()->count(), 'Überwachte Rechnungen bekommen keine zweite Instanz.');
+    }
+
     public function test_musikschule_invoice_run_bills_open_enrolments_of_a_semester_with_documents_and_is_undone(): void
     {
         Storage::fake('local');

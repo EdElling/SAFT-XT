@@ -116,6 +116,21 @@ class ProcessDefinition extends BaseProcessDefinition
     }
 
     /**
+     * Ziel von `process.start` und `call` (B-142 P3.2, P3.4a): ein für alle gespeicherter Prozess, gefunden über seinen
+     * Schlüssel. Heute nur in der App der aufrufenden Definition; die eine Stelle, an der ein späteres Ziel in einer
+     * anderen App dazukommt (WORKFLOWS.md §9 Leitplanke 11). Ohne App (Anzeige) gilt der Schlüssel allein.
+     */
+    public static function startTarget(?int $appId, mixed $key): ?self
+    {
+        if (! is_string($key) || $key === '') {
+            return null;
+        }
+
+        return self::query()->processes()->whereNull('owner_id')->where('key', $key)
+            ->when($appId !== null, static fn (Builder $query): Builder => $query->where('app_id', $appId))->first();
+    }
+
+    /**
      * @param  Builder<self>  $query
      * @return Builder<self>
      */
