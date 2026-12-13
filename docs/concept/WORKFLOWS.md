@@ -1,6 +1,6 @@
 # Konzept: Workflows für Anwender (Muster, Dashboard, Gruppen, benannte Ereignisse) in SAFT XT
 
-Stand: 13.12.2026 (erste Fassung aus der Diskussion vom 13.12.2026) · Status: **Perspektive, nach v0.18.0**
+Stand: 13.12.2026 (erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt) · Status: **Perspektive, nach v0.18.0**
 (Entscheid 13.12.2026: Die laufende Umsetzung von PROCESSES.md bis P6 im Milestone v0.18.0 wird weder unterbrochen
 noch verlängert; v0.18.0 schliesst zuerst mit einem Release ab. Die Leitplanken in Abschnitt 9 gelten ab sofort für
 die übrigen Etappen), bewusst grob · Backlog: B-272 bis B-277 (EdElling/SAFT-XT-planung#257 bis #262) · Bezug:
@@ -260,7 +260,8 @@ Regel vorher auf demselben Kriterium; eine Darstellung als Zustände eines Daten
 
 ## 8. Etappen und Aufwand
 
-Grobe Schätzung, nicht eingeplant. Keine Etappe gehört zu v0.18.0. Issues je Thema; Etappen-Issues entstehen erst,
+Grobe Schätzung. Keine Etappe gehört zu v0.18.0. **Entschieden 13.12.2026:** B-272 (W1, W2) und B-273 (W3, W4)
+sind dem Milestone v0.19.0 zugeteilt; die übrigen Themen sind nicht eingeplant. Issues je Thema; Etappen-Issues entstehen erst,
 wenn die Umsetzung unmittelbar bevorsteht.
 
 | Etappe | Inhalt | Issue | Aufwand | Braucht |
