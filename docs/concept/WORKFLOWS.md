@@ -1,0 +1,339 @@
+# Konzept: Workflows für Anwender (Muster, Dashboard, Gruppen, benannte Ereignisse) in SAFT XT
+
+Stand: 13.12.2026 (erste Fassung aus der Diskussion vom 13.12.2026) · Status: **Perspektive, nach v0.18.0**
+(Entscheid 13.12.2026: Die laufende Umsetzung von PROCESSES.md bis P6 im Milestone v0.18.0 wird weder unterbrochen
+noch verlängert; v0.18.0 schliesst zuerst mit einem Release ab. Die Leitplanken in Abschnitt 9 gelten ab sofort für
+die übrigen Etappen), bewusst grob · Backlog: B-272 bis B-277 (EdElling/SAFT-XT-planung#257 bis #262) · Bezug:
+[PROCESSES.md](PROCESSES.md) (B-142, Engine, Befehle, Läufe, Regeln, Menschen im Prozess), [RULES.md](RULES.md),
+[APP_ADMIN.md](APP_ADMIN.md) (Rechte je App, Nr. 60), [MASKS.md](MASKS.md) (Leitplanke 4: Parameter als Daten),
+[AI_AGENTS.md](AI_AGENTS.md) (flüchtige Definitionen, Antrag), [FORMULA_SPEC.md](FORMULA_SPEC.md)
+
+## Inhalt
+
+- [1. Frage und Kurzfassung](#1-frage-und-kurzfassung)
+- [2. Was heute trägt und was fehlt](#2-was-heute-trägt-und-was-fehlt)
+- [3. Der einmalige Anlass auf einem Standardmuster](#3-der-einmalige-anlass-auf-einem-standardmuster)
+- [4. Einmalig, für mich, für alle](#4-einmalig-für-mich-für-alle)
+- [5. Seite „Automatisierung“ je App](#5-seite-automatisierung-je-app)
+- [6. Rechte bei vielen Definitionen](#6-rechte-bei-vielen-definitionen)
+- [7. Wirkungen an beliebigen Orten, frei definierte Auslöser](#7-wirkungen-an-beliebigen-orten-frei-definierte-auslöser)
+- [8. Etappen und Aufwand](#8-etappen-und-aufwand)
+- [9. Leitplanken bis zur Umsetzung](#9-leitplanken-bis-zur-umsetzung)
+- [10. Offene Fragen](#10-offene-fragen)
+
+## 1. Frage und Kurzfassung
+
+Die Prozess-Engine (PROCESSES.md) kann seit P3.3 Abläufe mit Entscheidungen, Wartepunkten, Freigaben und Fristen. Vier
+Fragen standen am 13.12.2026 zur Diskussion:
+
+1. Wie definieren **normale Anwender** in einer App „Workflows“, und welche Werkzeuge fehlen dafür?
+2. Lassen sich **Ad-hoc-Workflows** („Wegwerf-Workflows“) von einer ständigen Sammlung unterscheiden?
+3. Wie sieht ein **Dashboard je App** aus, das Läufe und Prozesse gruppiert zeigt und starten lässt?
+4. Wie bleiben **Berechtigungen** bei vielen Läufen und Prozessen einfach und durchschaubar?
+
+Kurzfassung der Antworten:
+
+- Ein Workflow für Anwender ist zuerst der **einmalige Anlass auf einem Standardmuster**: „Diese Rechnung bitte von
+  Anna freigeben lassen, bis Freitag.“ Das Muster ist ein gewöhnlicher, freigegebener Prozess mit Parametern;
+  flüchtig ist nur die Instanz. Es fehlen der Start am Datensatz mit Dialog, die Parameterart „Person“, die Sicht am
+  Datensatz und mitgelieferte Muster (Abschnitt 3).
+- Die Unterscheidung **einmalig → für mich → für alle** gibt es schon; einmalig geht aber nur über den Assistenten
+  (Abschnitt 4).
+- Eine **Seite „Automatisierung“** je App zeigt Läufe und Prozesse als Kacheln in Gruppen. Dafür braucht eine
+  Definition eine **Gruppe** (Abschnitt 5).
+- Rechte bleiben bei den **Rollen der App**; die Gruppe trägt ein Startrecht, gepflegt wird von beiden Seiten, eine
+  Matrix zeigt, wer was darf (Abschnitt 6).
+- Perspektivisch treten Wirkungen **an beliebigen Orten** ein, und Auslöser werden als **benannte Ereignisse** frei
+  definiert: Kriterien über mehrere Tabellen, die wahr werden, ohne ausgewiesenes Statusfeld (Abschnitt 7).
+
+**Nicht Ziel:** ein zweites Format neben `saft-process/1`, ein zweites Rechtesystem neben den Rollen der App, eine
+BPMN-Oberfläche. Alles hier ist eine Ansicht auf, ein Start von oder ein Auslöser für Definitionen der bestehenden
+Engine.
+
+## 2. Was heute trägt und was fehlt
+
+| Baustein | Stand 13.12.2026 | Fehlt für Anwender |
+|---|---|---|
+| Prozess für einen Datensatz (`trigger.on: record`, `@record`, P3.2) | Start beim Speichern oder über `process.start` einer Regel; höchstens eine offene Instanz je Prozess und Datensatz | Start von Hand am Datensatz mit Dialog |
+| Regel-Knopf (`manual`, P2.4) | Parameter als Formeln über dem Datensatz | Abfrage beim Klick; zwei Definitionen (Regel und Prozess) für eine Absicht |
+| Parameter (`PARAM_TYPES`: `date`, `number`, `text`, `boolean`, `record`; `ParamInputs`) | Startdialog aus der Beschreibung (MASKS Leitplanke 4) | Art „Person“, Auswahlliste (B-236, #210) |
+| `human` (P3.3) | `approve`, `input`, an Person, Rolle, Personenfeld; wer zuerst erledigt, erledigt für alle | alle bzw. nacheinander, Vertretung, Weiterleiten |
+| Instanz am Datensatz (`record_table_id`, `record_key`) | Spalte „Datensatz“ in der Liste der Instanzen | Abschnitt am Datensatz selbst |
+| Bearbeiten eines Prozesses | JSON mit Prüfergebnis; Blockeditor mit P5, aus Worten mit P6a.2 und P6b.2 | Muster statt leerem Editor, Ablaufbild |
+| Flüchtige Definition (§8.7, Nr. 65) | nur Vorschlag des Assistenten, nur Art `run` | einmalig ohne KI, Aufbewahrung |
+| Listen „Läufe“, „Prozesse“, „Regeln“ | je Art eine Liste, Rechte je Definition (`processes.run.<key>`) | Ordnung nach Fachthema, Startseite, Rechte in Gruppen |
+| Auslöser | Schreibvorgang an einer Tabelle, Bedingung über den Datensatz und eine Ebene darüber | Kriterien über mehrere Tabellen, Übergang „wird wahr“, Zeit |
+| Wirkung | jede Tabelle der eigenen App (deklarierte Wirkung), Mengen mit P3.4 | andere Apps, Nachschlagen ohne Verknüpfung (Frage 42) |
+| Statusmodell (PROCESSES Frage 3) | zurückgestellt | siehe 7.2: geht in benannten Ereignissen auf |
+
+## 3. Der einmalige Anlass auf einem Standardmuster
+
+B-272 (EdElling/SAFT-XT-planung#257).
+
+### 3.1 Zielbild
+
+Die Anwenderin steht auf einem Datensatz (oder hat mehrere markiert) und wählt **„Workflow starten“**. Sie nimmt ein
+Muster, füllt wenige Felder aus (wer, bis wann, Bemerkung) und schickt ab. Danach sieht sie am Datensatz, wo es steht,
+und kann zurückziehen. Die zuständige Person findet die Aufgabe in „Meine Aufgaben“; das Ergebnis erreicht die
+startende Person über die Glocke (`notify` an `starter`).
+
+Dahinter liegt kein neuer Mechanismus: Ein **Muster** ist ein für alle freigegebener Prozess der Art `process` für
+einen Datensatz, ohne `events`, mit Parametern. Geprüft, freigegeben und mit deklarierter Wirkung versehen wird er
+einmal, von der Verwaltung der App. „Ad hoc“ ist der Anlass, nicht der Ablauf.
+
+### 3.2 Was dazukommt
+
+1. **Start von Hand am Datensatz mit Dialog.** Eine Eigenschaft des Auslösers (Arbeitsname `trigger.manual` am Prozess
+   für einen Datensatz: als Knopf in der Zeile, im Datensatz und als Sammelaktion), nicht eine Hilfsregel mit
+   `process.start`. Der Dialog entsteht aus den Parametern des Prozesses (`ParamInputs`).
+2. **Parameterart „Person“.** Auswahl unter den aktiven Mitgliedern der App, die den Datensatz lesen dürfen; sonst
+   entstünde eine Aufgabe, die niemand sieht. Dazu die Auswahlliste mit festen Werten.
+3. **Abschnitt „Workflows“ am Datensatz.** Laufende Instanzen mit Zustand („wartet auf Einkauf seit 2 Tagen“),
+   Zuständigen und Link zur Aufgabe, abgeschlossene mit Ergebnis. Er hängt an der Instanz (`record_table_id`,
+   `record_key`), nicht an einem Statusfeld.
+4. **Mitgelieferte Muster.** SAFT liefert Vorlagen mit, die Verwaltung schaltet sie je Tabelle ein (eine Kopie je
+   Tabelle aus der Vorlage); App-Pakete bringen eigene mit.
+
+| Muster | Ablauf |
+|---|---|
+| Freigabe einholen | `human approve` an Person oder Rolle mit Frist, Ergebnis an die startende Person |
+| Angabe einholen | `human input` mit einem Textfeld bzw. Feldern der Vorlage |
+| Wiedervorlage an mich | `wait until`, dann `notify` an `starter` (nahe an `task.create`) |
+| Zur Kenntnis mit Bestätigung | `human approve` ohne Ablehnen, an eine Rolle |
+
+### 3.3 Festlegungen für den Einstieg
+
+- **Eine Person oder Rolle entscheidet** (Entscheid 13.12.2026). Umläufe folgen mit 3.4.
+- **Kein Statusfeld vorausgesetzt.** Ein generisches Muster kennt die Tabelle nicht; das Ergebnis lebt in der Instanz
+  und in der Mitteilung. Ein Feld zu setzen ist eine Option der Kopie je Tabelle.
+- **Mehrere markierte Datensätze:** eine Instanz je Datensatz, mit Obergrenze.
+- **Recht:** „Workflows starten“ je Gruppe (Abschnitt 6) zusätzlich zum Leserecht auf den Datensatz, nicht ein Recht
+  je Muster und Tabelle.
+- **Tabellenübergreifende Muster** („für jede Tabelle der App“) wären ein neuer Auslöser und berühren Prüfer und
+  deklarierte Wirkung; erst bei Bedarf (Frage 1).
+
+### 3.4 Später: mehrere Zuständige, Vertretung
+
+B-277 (#262). „Alle müssen zustimmen“ und „nacheinander A, dann B“ als Modus am Block `human` (`to` bleibt ein Objekt
+und wird erweitert), mit einer Liste von Personen als Parameter; `human` in `foreach` bleibt verboten (PROCESSES
+Frage 26). Dazu Vertretung und Weiterleiten einer Aufgabe mit Protokoll und eine Aufgabe über eine Menge von
+Datensätzen.
+
+## 4. Einmalig, für mich, für alle
+
+B-275 (#260).
+
+| Stufe | Was es ist | Stand |
+|---|---|---|
+| Einmalig | flüchtige Definition, eingefroren in der Instanz (PROCESSES §8.7, Nr. 65) | nur über den Assistenten, nur Art `run` |
+| Für mich | persönliche Definition, läuft als Eigentümerin (Nr. 51) | vorhanden für Läufe und die persönliche Regel |
+| Für alle | Freigabe mit deklarierter Wirkung, aus Persönlichem über einen Antrag | vorhanden |
+
+Zwei Arten von „ad hoc“ sind zu trennen:
+
+- **Einmaliger Anlass:** ein ständiges Muster, einmal gestartet (Abschnitt 3). Das deckt die meisten Wünsche und
+  braucht weder KI noch eine neue Prüfung.
+- **Einmaliger Ablauf:** eine neue Definition, die nicht gespeichert wird. Dazu fehlen
+  - **„Einmal ausführen, nicht speichern“** aus dem Editor, ohne KI. Die Engine nimmt schon eine Definition statt
+    einer ID; es gelten der Prüfer im Vorschlagsmodus und die Pflichtgrenzen (PROCESSES §11).
+  - **Einmalige Prozesse mit Wartepunkten** (P6a.2). Dort ist Frage 34 zu entscheiden: wer nach einem Wartepunkt
+    handelt und was bei Rechteverlust gilt.
+  - **Aufbewahrung:** Flüchtige Instanzen sammeln sich in „Läufe des Assistenten“. Es braucht eine Frist, die zur
+    Rücknahme passt (`activity_prune`).
+
+Die **Geltung** (einmalig, für mich, für alle) wird ein sichtbares Merkmal in Listen und auf der Instanzseite. Sie ist
+unabhängig von der Herkunft: `assistant` heisst nicht „flüchtig“.
+
+## 5. Seite „Automatisierung“ je App
+
+B-273 (#258).
+
+Läufe und Prozesse stehen gemeinsam auf einer Seite, weil der Unterschied für Anwender technisch ist. Regeln sind
+keine Kacheln (man startet sie nicht); ihre Knöpfe gehören zum Datensatz.
+
+```
+Automatisierung · Musikschule                  [Starten | Überwachen]
+
+Braucht mich
+  2 Aufgaben offen · 1 Vorschau wartet (Mahnlauf, verfällt 14.12.)
+
+Fakturierung
+ ┌ Rechnungslauf ────────┐ ┌ Mahnlauf ─────────────┐ ┌ Zahlung überwachen ───┐
+ │ Lauf · zuletzt 01.12. │ │ Lauf · monatlich,     │ │ Prozess je Rechnung   │
+ │ 84 verarbeitet, 0 Feh.│ │ nächster 01.01.       │ │ 12 laufen, 3 warten   │
+ │ [Starten]             │ │ [Vorschau öffnen]     │ │ [Instanzen]           │
+ └───────────────────────┘ └───────────────────────┘ └───────────────────────┘
+
+Meine Automatisierungen
+ ┌ Erinnerung Vorspiel ──┐
+ │ persönlich · wöchentl.│
+ └───────────────────────┘
+```
+
+- **Gruppe:** kleine Tabelle je App (Name je Sprache, Reihenfolge), eine Definition gehört zu höchstens einer Gruppe;
+  Teil von `saft-app/1`. Ohne Gruppe steht eine Definition unter „Weitere“.
+- **Kachel:** Name, Beschreibung, Art, letzter Lauf mit Ergebnis, nächster Termin, offene Instanzen. Der Knopf hängt
+  vom Zustand ab: Starten (Parameterdialog), Vorschau öffnen, Instanzen. Prozesse für einen Datensatz haben keinen
+  Startknopf, sondern die Zahl der laufenden und wartenden Instanzen.
+- **Zwei Sichten:** „Starten“ zeigt, was die Person starten darf. „Überwachen“ ist für die Verwaltung: Fehler,
+  Angehaltenes, offene Anträge, ungültige Freigaben (Nr. 83), zuletzt fehlgeschlagene Regeln.
+- **Einordnung:** Startseite des Menüs „Automatisierung“; die Listen je Art bleiben. Dazu ein Widget fürs allgemeine
+  Dashboard.
+- **Ablaufbild** (später): Der Blockbaum als senkrechtes Diagramm, auf der Instanzseite mit markierter Position. Der
+  Baum ohne Sprünge (PROCESSES Frage 10) macht das ohne BPMN möglich.
+
+## 6. Rechte bei vielen Definitionen
+
+B-273 (#258). Heute beantworten drei Mechanismen drei verschiedene Fragen; das bleibt so:
+
+| Frage | Gesteuert über | Wie |
+|---|---|---|
+| Wer darf starten, verwalten, Eigenes anlegen? | Rollen der App (Nr. 60) | `processes.manage`, `processes.own`, je Definition `processes.run.<key>`, je Regel-Knopf ein Recht; „überwachen“ mit P3.4 |
+| Wer ist im Ablauf zuständig? | Daten der Definition | `human … to` (Rolle, Person, Feld) und Leserecht auf den Datensatz; Eigentümerin bei Persönlichem |
+| Was darf der Ablauf tun? | Freigabe | deklarierte Wirkung, unabhängig von der startenden Person (Nr. 49) |
+
+Ein Zugriffsmodell je Definition (Listen von Personen an der Definition) wäre ein zweites Rechtesystem und ist nicht
+vorgesehen. Für die Übersicht kommen dazu:
+
+1. **Startrecht je Gruppe** („Fakturierung: starten“). Die Definition erbt es; das Recht je Definition bleibt als
+   Ausnahme. Dieselben Gruppen wie in Abschnitt 5.
+2. **Von beiden Seiten pflegen.** Im Formular der Definition ein Feld „Starten dürfen: Rollen“, das dieselben Rechte
+   schreibt wie das Rollenformular.
+3. **Matrix „Wer darf was“:** Definitionen mal Rollen (Starten, Zuständigkeit in Aufgaben), daneben die deklarierte
+   Wirkung. Geprüft wird weiter über „Ansicht als Rolle“.
+4. **`has_role()` ist eine Entscheidung im Ablauf, kein Zugriffsschutz.** Als verstecktes Recht taucht es in keiner
+   Übersicht auf; der Prüfer weist darauf hin.
+
+## 7. Wirkungen an beliebigen Orten, frei definierte Auslöser
+
+Entscheid 13.12.2026: Auslöser ist für den Einstieg eine Tabelle bzw. ein einzelner Datensatz. Perspektivisch sollen
+Wirkungen an beliebigen Orten eintreten und Auslöser frei definiert werden, aus Kriterien über mehrere Tabellen bzw.
+aus „Ereignissen“ im Sinn von Zustandswechseln; ein Zustand muss dabei kein ausgewiesenes Statusfeld sein.
+
+### 7.1 Wirkungen
+
+Ein Prozess ist nur im Auslöser an seine Tabelle gebunden. Jeder `command` kann mit `table` in eine andere Tabelle der
+App schreiben, solange die deklarierte Wirkung sie nennt; Mengen (`select`, `foreach`, `call`) kommen mit P3.4. Drei
+Grenzen bleiben:
+
+- **Andere Apps** (B-276, #261): Geschrieben wird nur in der eigenen App (Nr. 60). Statt eines Schreibrechts über die
+  Grenze gibt die App, der die Daten gehören, einen **Prozess als Schnittstelle** frei, den andere per `call` starten.
+  Rechte, Prüfregeln und Wirkung bleiben bei ihr.
+- **Ausserhalb von SAFT:** `mail` (P4), `webhook` (P7).
+- **Datensätze ohne Verknüpfung:** Nachschlagen in einer Tabelle ohne Beziehung (PROCESSES Frage 42).
+
+### 7.2 Benannte Ereignisse
+
+B-274 (#259).
+
+Heute ist ein Auslöser ein Schreibvorgang. Gemeint ist ein anderer Begriff: Ein **Ereignis** ist der Moment, in dem
+eine Bedingung wahr wird, gleich welcher Schreibvorgang das bewirkt hat.
+
+- **Definition:** eigenes, benanntes Objekt der App mit Bezugstabelle („für welchen Datensatz tritt es ein“) und einer
+  Bedingung als Formel, auch mit Pfaden und Aggregaten.
+- **Auslösung:** beim Übergang von falsch nach wahr, genau einmal je Datensatz und Übergang.
+- **Verwendung:** Regeln, Prozesse und `wait` abonnieren das Ereignis (`trigger.on: event`), statt eine eigene
+  Bedingung zu tragen.
+- **Sichtbarkeit:** mit Namen auf der Seite „Automatisierung“ und am Datensatz („Auftrag wurde lieferbereit“).
+
+Unter denselben Begriff fallen als Quellen: Datensatz gespeichert (heute), Bedingung wird wahr, Zeitpunkt erreicht,
+Ereignisse der Engine (Aufgabe abgelehnt, Instanz fehlgeschlagen), von Hand, später Eingänge von aussen.
+
+**Was heute schon geht** (Umweg für Verwalter): Ein berechnetes Ja/Nein-Feld mit Aggregat über die Kinder ist als
+Spalte gespeichert und wird neu berechnet, wenn sich ein Kind ändert. `changed(feld) and feld = 1` ist der Übergang,
+`wait when` wird davon geweckt.
+
+**Harte Punkte**, vor einer Umsetzung zu klären:
+
+| Punkt | Richtung |
+|---|---|
+| Wer rechnet wann? | auf die Abhängigkeiten der berechneten Felder abstützen (verborgener, gespeicherter Wahrheitswert je Datensatz als Gedächtnis des Übergangs), kein zweiter Abhängigkeitsgraph |
+| Zeit ist kein Schreibvorgang (`today()` ist in berechneten Feldern gesperrt, B-184) | periodische Prüfung über „Prozesse fortsetzen“, eigene Klasse im Prüfer |
+| Kosten im Schreibweg | ohne Abonnement keine Abfrage (wie P3.2) |
+| Ketten und Kreise | Tiefengrenze der Regeln, Erkennung im Prüfer |
+| Lesen über mehrere Tabellen mit `scope: system` | Freigabe mit deklarierten Tabellen, Eintrag in `read-sites.json` |
+| Wiederherstellen, Import | Zustände neu berechnen, ohne nachzufeuern; Schalter beim Import wie bei Regeln |
+| Angebundene Tabellen | bleiben aussen vor (PROCESSES Frage 18) |
+
+**Statusmodell** (PROCESSES Frage 3): Benannte Ereignisse ersetzen es weitgehend. Erlaubte Übergänge sind dann eine
+Regel vorher auf demselben Kriterium; eine Darstellung als Zustände eines Datensatzes kann eine Ansicht darüber werden.
+
+## 8. Etappen und Aufwand
+
+Grobe Schätzung, nicht eingeplant. Keine Etappe gehört zu v0.18.0. Issues je Thema; Etappen-Issues entstehen erst,
+wenn die Umsetzung unmittelbar bevorsteht.
+
+| Etappe | Inhalt | Issue | Aufwand | Braucht |
+|---|---|---|---|---|
+| W1 | Start am Datensatz mit Dialog, Parameterart „Person“, Abschnitt „Workflows“ am Datensatz | B-272 (#257) | M | P3 |
+| W2 | Mitgelieferte Muster, Einschalten je Tabelle | B-272 (#257) | M | W1, P5 (Vorlagen in `saft-app/1`) |
+| W3 | Gruppen, Seite „Automatisierung“ mit Kacheln und zwei Sichten | B-273 (#258) | M–L | P3.4 (überwachen), P5 |
+| W4 | Startrecht je Gruppe, Pflege von beiden Seiten, Matrix | B-273 (#258) | M | W3 |
+| W5 | Einmal ausführen ohne KI, Geltung als Merkmal, Aufbewahrung | B-275 (#260) | M | P6a.2 |
+| W6 | Benannte Ereignisse (zuerst Konzept im Detail) | B-274 (#259) | XL | P3, P5 |
+| W7 | Prozess einer anderen App als Schnittstelle | B-276 (#261) | L | P3.4 (`call`) |
+| W8 | Mehrere Zuständige, Vertretung, Weiterleiten | B-277 (#262) | M–L | W1 |
+| – | Ablaufbild | B-273 (#258) | M | P5 |
+
+Empfohlene Reihenfolge: W1 → W2 → W3 → W4, danach W6; W5, W7 und W8 nach Bedarf. W1 nützt schon für sich, weil der
+Start am Datensatz auch für selbst gebaute Prozesse gilt. W3 vor W4, weil die Gruppe beides trägt.
+
+## 9. Leitplanken bis zur Umsetzung
+
+Für die übrigen Etappen von v0.18.0 (P3.4, P4, P6a.2, P5, P6b.2) und alles, was Läufe, Prozesse, Regeln und ihre
+Rechte berührt. Vor dem Detailplan einer solchen Etappe diesen Abschnitt lesen und im Plan nennen, was betroffen ist.
+Keine Leitplanke verlangt Mehrarbeit in v0.18.0; sie sagen, was offen bleiben soll.
+
+1. **Der Auslöser bleibt eine eigene, erweiterbare Angabe.** `trigger.on` kennt heute `record`, `manual`, `schedule`
+   (dazu `call`, `assistant`). Neue Stellen (Blockeditor in P5, Zusammenfassung in Sätzen, Entwurfswerkzeuge in P6a.2
+   und P6b.2, `saft-app/1`) behandeln den Auslöser als eigenen Baustein mit Arten, nicht als feste Fallunterscheidung
+   an vielen Orten. Später kommen `event` und der Start von Hand am Datensatz dazu.
+2. **Kein Start von Hand über Hilfsobjekte verfestigen.** Der Regel-Knopf mit `process.start` bleibt, wird aber nicht
+   zum einzigen vorgesehenen Weg ausgebaut (kein Dialog am Regel-Knopf als Ersatz für W1).
+3. **Parameterarten bleiben eine offene Liste an einer Stelle** (`ProcessFormat::PARAM_TYPES`, `ParamInputs`; MASKS
+   Leitplanke 4). Startdialog, Aufgabe und Zeitplan lesen dieselbe Beschreibung; keine zweite Stelle, die Parameter
+   rendert oder prüft.
+4. **Instanz und Datensatz.** `record_table_id` und `record_key` sind die Verbindung, über die „Workflows am
+   Datensatz“ später liest. Was in P3.4 Instanzen für einen Datensatz erzeugt (`call`, Unterprozess je Treffer),
+   trägt den Datensatz mit.
+5. **Kein Statusfeld voraussetzen, kein Statusmodell vorwegnehmen.** Beispiele, Vorlagen und Assistenten dürfen ein
+   Auswahlfeld „Status“ benutzen; die Engine bekommt keine Sonderbehandlung dafür, und es entsteht keine
+   Feldeigenschaft „Übergänge“ (PROCESSES Frage 3 wird mit 7.2 entschieden).
+6. **Bedingungen bleiben Formeln mit bekannten Abhängigkeiten.** Keine zweite Bedingungssprache, kein Auslöser, dessen
+   Bedingung SAFT nicht analysieren kann. Der Abonnement-Mechanismus (`process_waits`, „ohne Abonnement keine
+   Abfrage“) bleibt die eine Stelle im Schreibweg, die auf Datensätze wartet.
+7. **Rechte an einer Stelle prüfen.** Wer starten, sehen, steuern und überwachen darf, entscheidet
+   `ProcessPermissions` (neu in P3.4: überwachen), nicht die einzelne Seite oder das einzelne Werkzeug. So kommt das
+   Gruppenrecht später an einer Stelle dazu. Keine neuen Rechte je Definition über `processes.run.<key>` und das
+   Recht je Regel-Knopf hinaus.
+8. **Listen und Menüs nicht allein nach Art gliedern.** Neue Übersichten (P5, „App gestalten“ Schritt „Aktionen“)
+   lassen Platz für eine Gruppe; in `saft-app/1` sind Definitionen ein eigener Teil mit stabilen Schlüsseln, der um
+   ein Attribut „Gruppe“ und um die Objektarten „Gruppe“ und „Ereignis“ erweiterbar ist (MASKS Leitplanke 7).
+9. **Name und Beschreibung je Sprache an jeder Definition** bleiben Pflichtbestandteil der Bedienung, auch bei
+   Definitionen aus Worten (P6a.2, P6b.2): Kacheln, Muster und die Matrix leben davon.
+10. **Geltung und Herkunft getrennt halten.** „Flüchtig“ ist eine Eigenschaft der Instanz (eingefrorene Definition),
+    `assistant` eine Herkunft. Die Entscheidung zu Frage 34 (Akteur nach einem Wartepunkt in Ad-hoc-Instanzen, P6a.2)
+    gilt für jede flüchtige Instanz, nicht nur für die des Assistenten.
+11. **Keine Schreibrechte über die App-Grenze.** Befehle aus P4 und `call` aus P3.4 schreiben nur in der eigenen App;
+    `call` wird so gebaut, dass das Ziel später ein freigegebener Prozess einer anderen App sein kann (Verweis über
+    einen Schlüssel, nicht über eine Annahme „gleiche App“ an vielen Stellen).
+12. **`human … to` bleibt ein Objekt.** Zuweisung und Ergebnis (`@name.approved`, `@name.<feld>`) werden nicht so
+    verengt, dass ein Modus „alle“ oder „nacheinander“ das Format bräche.
+
+## 10. Offene Fragen
+
+1. **Muster über alle Tabellen:** Kopie je Tabelle aus einer Vorlage (Vorschlag für den Einstieg) oder ein Auslöser
+   „beliebige Tabelle der App“? Letzteres nur, solange das Muster liest und benachrichtigt?
+2. **Woher kommen Muster:** mit SAFT ausgeliefert, im App-Paket, beides? Wie werden ausgelieferte Muster aktualisiert,
+   wenn eine Kopie je Tabelle angepasst wurde?
+3. **Zurückziehen** durch die startende Person: Abbrechen der Instanz mit eigenem Recht, oder nur über die Verwaltung?
+4. **Gruppe:** eigene Tabelle (Vorschlag) oder die Menüstruktur der App? Gilt sie auch für Regeln (für die Matrix)?
+5. **Gruppenrecht und Recht je Definition:** additiv, oder kann die Definition das geerbte Recht entziehen?
+6. **Ereignis und berechnetes Feld:** Ist das Ereignis ein verborgenes berechnetes Feld, oder ein sichtbares Feld mit
+   der Eigenschaft „Ereignis“? Wie viele Ereignisse je Tabelle sind im Schreibweg vertretbar?
+7. **Zeit in Ereignissen:** Taktung der periodischen Prüfung, Obergrenze der geprüften Datensätze je Lauf.
+8. **Ereignisse der Engine** (Aufgabe abgelehnt, Instanz fehlgeschlagen): eigene Quelle oder Systemtabellen als
+   Bezugstabelle eines Ereignisses?
+9. **Schnittstellen-Prozess einer anderen App:** Akteur, Grenzen und Rücknahme über den Aufruf hinweg (PROCESSES
+   Frage 28), Abhängigkeit zwischen App-Paketen.
+10. **Aufbewahrung flüchtiger Instanzen:** Frist, und was bleibt im Protokoll, wenn die Instanz gelöscht ist?
