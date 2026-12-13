@@ -86,7 +86,12 @@ class HumanBlockTest extends ProcessTestCase
         $tasks->complete($task, $approver, ['approved' => true, 'comment' => 'passt']);
 
         $this->assertSame(ProcessInstance::DONE, $instance->refresh()->status);
-        $this->assertSame([HumanTask::DONE, $approver->id, ['approved' => true, 'comment' => 'passt']], [$task->refresh()->status, $task->completed_by, $task->result]);
+        $this->assertSame([HumanTask::DONE, $approver->id], [$task->refresh()->status, $task->completed_by]);
+        // MySQL ordnet die Schlüssel in JSON-Spalten um, darum Schlüssel für Schlüssel.
+        $this->assertSame(['approved' => true, 'comment' => 'passt'], [
+            'approved' => $task->result['approved'] ?? null,
+            'comment' => $task->result['comment'] ?? null,
+        ]);
         $this->assertSame(1, $this->value('R-1', 'mahnstufe'));
         // Nach dem Schritt handelt die Person, die erledigt hat, mit der deklarierten Wirkung.
         $this->assertSame($approver->id, $this->lastActivity('R-1')?->causer_id);

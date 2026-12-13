@@ -198,7 +198,8 @@ class ProcessRepeatCallTest extends ProcessTestCase
         // R-5 (Stufe 3) scheitert und wird zurückgerollt, die anderen bleiben erhöht; danach wartet der Prozess.
         $this->assertSame(ProcessInstance::WAITING, $instance->status, (string) $instance->message);
         $this->assertSame([1, 3, 1, 3], [$this->value('R-1', 'mahnstufe'), $this->value('R-2', 'mahnstufe'), $this->value('R-4', 'mahnstufe'), $this->value('R-5', 'mahnstufe')]);
-        $this->assertSame(['processed' => 3, 'failed' => 1], array_intersect_key((array) $instance->counters, ['processed' => true, 'failed' => true]));
+        // MySQL ordnet die Schlüssel in JSON-Spalten um, darum Schlüssel für Schlüssel.
+        $this->assertSame([3, 1], [$instance->counters['processed'] ?? null, $instance->counters['failed'] ?? null]);
     }
 
     public function test_the_schedule_starts_a_process_and_skips_only_while_its_own_instance_is_open(): void

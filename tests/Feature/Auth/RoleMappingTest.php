@@ -75,7 +75,8 @@ class RoleMappingTest extends TestCase
         $nav = app(MenuNavigationBuilder::class)->build(new NavigationBuilder, $user)->getNavigation();
         $labels = collect($nav)->flatMap(fn ($g) => collect($g->getItems())->map->getLabel())->all();
 
-        $this->assertSame(['Dashboard', 'Dokumentation'], $labels);
+        // „Meine Aufgaben“ ist ein Systemmenü ohne Recht (Nr. 88): jede Person sieht ihre eigenen Aufgaben.
+        $this->assertSame(['Dashboard', 'Meine Aufgaben', 'Dokumentation'], $labels);
         $this->actingAs($user)->get('/admin')->assertOk();
         $this->actingAs($user)->get('/admin/users')->assertForbidden();
     }
