@@ -1,6 +1,7 @@
 # Perspektive: App-Entwicklung durch Konfiguration – fehlende Bausteine und Leitplanken in SAFT XT
 
-Stand: 13.12.2026 (erste Fassung, Stand der Diskussion vom 13.12.2026) · Status: **Perspektive, kein Lösungskonzept**.
+Stand: 13.12.2026 (erste Fassung, Stand der Diskussion vom 13.12.2026; Abschnitt 5 um Beispiel, Abgrenzung
+und Einordnung „freiwillig je Tabelle“ ergänzt) · Status: **Perspektive, kein Lösungskonzept**.
 Dieses Dokument hält fest, welche Bausteine dem Ziel „Datenbankanwendungen so weit wie möglich konfigurieren“ noch
 fehlen, was vor einem Lösungskonzept zu klären ist und welche **Leitplanken** (Abschnitt 8) bis dahin für jede neue
 Entwicklung gelten, damit keine Umbauten nötig werden. Je Thema entsteht später ein eigenes Konzept ·
@@ -120,6 +121,37 @@ Zugehörigkeit durch alle Modelle.
 
 **Gewinn:** ein Ort statt drei, ein Zustandsbild, Knöpfe für Übergänge am Datensatz, ein Muster, das „App gestalten“
 vorschlagen kann. Berührung mit den benannten Ereignissen (B-274): Ein Übergang ist ein Ereignis.
+
+**Beispiel** (zur Veranschaulichung, kein Entwurf): eine gedachte Tabelle „Zahlungsaufschub“ mit den Zuständen
+beantragt, bewilligt, abgelehnt und erledigt; nicht der gleichnamige Beispielprozess der Musikschule.
+
+- Die Sachbearbeitung sieht am beantragten Datensatz die Knöpfe „Bewilligen“ und „Ablehnen“, die Lehrperson sieht
+  keinen.
+- „Bewilligen“ verlangt das Feld „Neue Fälligkeit“; fehlt es, kommt die übliche Meldung einer Regel „vorher“.
+- Nach dem Bewilligen sind Betrag und Schüler gesperrt.
+- Niemand stellt von „abgelehnt“ zurück auf „beantragt“, auch nicht per Import oder Sammeländerung, weil der
+  Schreibweg prüft.
+- Der Übergang nach „bewilligt“ startet als Ereignis einen Prozess, der die Familie benachrichtigt.
+
+**Abgrenzung:**
+
+- **Gegenüber Prozessen:** Ein Prozess beschreibt einen Ablauf mit Schritten, Warten und Aufgaben
+  ([PROCESSES.md](PROCESSES.md)). Das Zustandsmodell beschreibt, was an einem Datensatz jederzeit zulässig ist, egal
+  wer oder was ihn ändert. Beide ergänzen sich: Ein Prozess löst Übergänge aus, ein Übergang kann einen Prozess
+  starten.
+- **Eigener Begriff oder Muster** (offene Frage 4 in Abschnitt 9): Als reines Muster, das der Assistent aus Regel,
+  Recht und Maske anlegt, entfielen der eine Ort und das Zustandsbild weitgehend, weil die drei Teile danach wieder
+  einzeln gepflegt würden.
+- **Freiwillig je Tabelle:** Eine Tabelle ohne Zustandsmodell verhält sich wie heute. Es lohnt sich bei Vorgängen
+  (Rechnung, Antrag, Anmeldung, Auftrag), deren Datensätze Stationen durchlaufen. Stammdaten brauchen meist keines;
+  für „aktiv / inaktiv“ genügt ein Ja/Nein-Feld. Ausnahme sind Stammdaten mit Freigabe (Artikel „Entwurf →
+  freigegeben → ausgelaufen“, Lieferant „in Prüfung → zugelassen → gesperrt“). Nachschlagetabellen (Tarife, Fächer)
+  brauchen nie eines. Die Grenze ist fachlich: Ein Schüler „Interessent → angemeldet → ausgetreten“ ist ein Vorgang
+  an Stammdaten; ob daraus ein Zustandsmodell am Schüler oder eine eigene Tabelle „Anmeldung“ wird, entscheidet das
+  Datenmodell. Faustregel: Ein Modell lohnt sich erst, wenn nicht jeder Wechsel erlaubt ist, nicht jeder ihn auslösen
+  darf oder Felder sich je Zustand verschieden verhalten; sonst reicht ein Auswahlfeld. In einer typischen App
+  betrifft es darum eine Handvoll Tabellen, nicht alle.
+- **Bis zur Umsetzung** gilt Leitplanke 6 (Abschnitt 8): Neue Funktionen setzen kein bestimmtes Statusfeld voraus.
 
 **Stand:** interessant, Nutzen noch nicht abgeschätzt, nicht dringend. Ein Konzept erst, wenn Masken und B-274
 konkreter sind.
