@@ -1831,7 +1831,7 @@ no. n".
     §7.1.3; adds to nos. 54, 60 and 70). After the data model, the page **Design app** (no. 70) has the steps
     *Reports*, *Menus*, *Roles* and *Document templates*. Decided on 10 December 2026:
     1. **Order:** data model first; the other steps can be chosen freely once the app exists, also for installed or
-       hand-built apps (before a new app is created: “after creating”). Step 6 *Actions* (runs) follows with P6b.2 and
+       hand-built apps (before a new app is created: “after creating”). Step 6 *Actions* (runs) follows with P6b.3 (v0.19.0, part of P6b.2 until 13 Dec 2026) and
        is shown as “follows” on the page (`DesignSteps::LATER`).
     2. **A profile per step** (`DesignSteps::PROFILES`) with its own small tool list: `report_draft`/`report_remove`,
        `menu_set`/`menu_remove`, `role_set`/`role_remove`, `template_set`/`template_remove`, plus `design_check` and

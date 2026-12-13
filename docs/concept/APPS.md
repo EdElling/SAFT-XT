@@ -251,7 +251,8 @@ P6b.1b; die Schrittübersicht zeigt sie als „folgt“. Entschieden sind die Fr
 
 **Umgesetzt 10.12.2026 (P6b.1b, EdElling/SAFT-XT-planung#209, ARCHITECTURE Nr. 71):** Die Schritte 2 bis 5
 (Auswertungen, Menüs, Rollen, Dokumentvorlagen) auf derselben Seite, für jede bestehende App; Einzelheiten und
-Abweichungen vom Vorschlag in 7.1.3. Offen ist nur noch Schritt 6 „Aktionen“ (P6b.2).
+Abweichungen vom Vorschlag in 7.1.3. Offen ist nur noch Schritt 6 „Aktionen“ (P6b.3, v0.19.0; Entscheid 13.12.2026: aus P6b.2 herausgelöst, damit er
+Muster und Gruppen aus [WORKFLOWS.md](WORKFLOWS.md) vorschlagen kann).
 
 **Umgesetzt 11.12.2026 (B-241, EdElling/SAFT-XT-planung#215, ARCHITECTURE Nr. 75):** Schritt **Testdaten** nach
 den Dokumentvorlagen; Einzelheiten in 7.1.3.
@@ -259,7 +260,7 @@ den Dokumentvorlagen; Einzelheiten in 7.1.3.
 **Nachgeführt 04.12.2026 (ARCHITECTURE Nr. 51):** Der Assistent hat zwei Modi, Daten und Gestalten (AI_AGENTS.md
 §13). Der App-Designer in Schritten ist die **oberste Ebene des Modus Gestalten**: Er bearbeitet die Bereiche einer
 App nacheinander, zuerst das Datenmodell, und ruft je Schritt den passenden Assistenten als Werkzeug auf
-(PROCESSES.md P6b.1 für die Schritte 1 bis 5, P6b.2 für Schritt 6 „Aktionen“). Der Rahmen aus 7.1.5 (Sitzung je
+(PROCESSES.md P6b.1 für die Schritte 1 bis 5, P6b.3 für Schritt 6 „Aktionen“). Der Rahmen aus 7.1.5 (Sitzung je
 Schritt, Vertrag je Schritt, Entwurf) ist die Laufzeit des Assistenten aus A1, kein eigener Bau; die Anforderungen
 dazu stehen in AI_AGENTS.md §13.8. Die Formulare der einzelnen Assistenten bleiben daneben bestehen. Modell und Anbieter werden je
 Werkzeug gewählt; für die einzelnen Assistenten hat sich ein schlankes Modell bewährt, für den Entwurf einer ganzen App
@@ -314,7 +315,7 @@ getrennte Sitzungen die natürliche Form, und die Schritte gehen auch für insta
 | 3 Rollen | Rollen mit Rechten je Tabelle und ausgeblendeten Menüs | eine Fachrolle mit allen Rechten, automatisch | Rollen-Assistent: Schema, Prüfung, Vorschau als Differenz; weist nie Mitglieder zu. Nach B-020 (Zeilenrechte erweitern die Rolle) |
 | 4 Menüs | Gruppen und Reihenfolge, auch der Auswertungen | Menügruppen im Entwurf, Untermenü „Auswertungen“ | Assistent auf den bestehenden Menüs der App |
 | 5 Dokumentvorlagen | Vorlagen vorschlagen, erzeugen, Grundtabelle und Ablagefeld zuordnen | `TemplateAssistant` (B-124 D2a) | Vorschlagsliste und Zuordnung (B-139 geht hier auf) |
-| 6 Aktionen | Ereignisregeln und Läufe vorschlagen | – | nach B-142; dasselbe wie `propose_process` im Modus Gestalten (AI_AGENTS.md V2 und §13, PROCESSES.md P6b.2) |
+| 6 Aktionen | Ereignisregeln und Läufe vorschlagen | – | nach B-142; dasselbe wie `propose_process` im Modus Gestalten (AI_AGENTS.md V2 und §13, PROCESSES.md P6b.3, v0.19.0); schlägt zuerst Muster je Tabelle vor, ordnet Gruppen zu und schlägt Startrechte vor (WORKFLOWS.md) |
 | weitere | Beispieldaten zum Prüfen von Auswertungen und Vorlagen; Handbuch der App | Handbuch je App und Sprache | Beispieldaten: Schritt Testdaten (B-241, Nr. 75); Handbuch: eigener Schritt, später |
 
 Reihenfolge: Datenmodell zuerst, danach frei wählbar und wiederholbar. Menüs sinnvoll nach Auswertungen, weil diese
@@ -422,7 +423,7 @@ erst bauen, wenn feststeht, dass Administratoren ohne Entwickler die Zielgruppe 
 | 4 App-Definition | Format `saft-app/1`: aus dem aktuellen Stand erzeugen, exportieren, als neue App installieren, Ausgangsstand speichern; Diagramm aus einer Definition; Seite „Apps“ ersetzt „Konfiguration übertragen“. Beim Export **zuerst die App wählen**, dann ihre Objekte; System-Menüs (Dashboard, Dokumentation, Auswertungen, Administration) und Systemrollen werden nie angeboten. In zwei Teilen: **4a** Format, Export, Version, Datenmodell je App; **4b** Installieren (auch **als Kopie** mit neuen Schlüsseln und anderem Präfix; dieselbe App ein zweites Mal sonst abgelehnt), Ausgangsstand, eigene Rechte *Apps: exportieren* und *Apps: installieren*, „Konfiguration übertragen“ wird abgelöst (alte Pakete weiter einspielbar) | mittel |
 | 5 Schnittstellen | Freigabe von Tabellen/Feldern, Verweise aus anderen Apps nur darauf, Vertragsschutz, „Verwendet in“ über Apps | mittel |
 | 6 Änderungsplan | Vergleich, Einstufung, Konflikte, Vorschau, Ausführen; Aktualisieren einer installierten App aus einem Paket (löst B-001 ab) | gross |
-| 7 KI-App-Designer | siehe Abschnitt 7: **7a** Entwurf im Gespräch, Vorschau, Erzeugen (umgesetzt); **7c** Auswertungen (umgesetzt); **7b** Editor (zurückgestellt); **7.1** Fachkonzept und Schritte (Schritte 1 bis 5 umgesetzt mit P6b.1a/b, Schritt 6 „Aktionen“ mit P6b.2) | gross |
+| 7 KI-App-Designer | siehe Abschnitt 7: **7a** Entwurf im Gespräch, Vorschau, Erzeugen (umgesetzt); **7c** Auswertungen (umgesetzt); **7b** Editor (zurückgestellt); **7.1** Fachkonzept und Schritte (Schritte 1 bis 5 umgesetzt mit P6b.1a/b, Schritt 6 „Aktionen“ mit P6b.3) | gross |
 | 8 Plugins je App | Plugin-Zuordnung von Hand und Aktivierung je App, Plugin-API 1.9 (Plugin schlägt seine App vor). Bereits umgesetzt (in 0.4.0): App eines Plugins aus seinen Tabellen, Menüs, Rechte, Handbücher, Kacheln, Prüfregeln, Formelfunktionen und Aufgabenarten je App, KI-Kontext je App (Hilfe-, Tabellen- und Auswertungsassistent) | mittel |
 
 Jede Etappe ist für sich auslieferbar; ab Etappe 2 ist der Nutzen sichtbar. Etappe 1 legt mit den stabilen

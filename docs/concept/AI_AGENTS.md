@@ -950,7 +950,7 @@ fortsetzen, abbrechen und zurücknehmen tut die Person.
 - Mit ihrer Etappe werden sie zusätzlich Werkzeuge des Modus Gestalten. Der **App-Designer** wird dessen oberste
   Ebene und bearbeitet die Bereiche einer App nacheinander, zuerst das Datenmodell (APPS.md §7.1, B-178).
 - Der Modus Daten entsteht in **A1** (beratend), **P6a.1** (Ad-hoc-Läufe) und **P6a.2** (Prozesse aus Worten), der
-  Modus Gestalten in **P6b.1** (App in Schritten, nach P6a.1) und **P6b.2** (Automatisierung aus Worten, nach P5);
+  Modus Gestalten in **P6b.1** (App in Schritten, nach P6a.1) und **P6b.2** (Automatisierung aus Worten, nach P5) und **P6b.3** (Schritt „Aktionen“ in „App gestalten“, v0.19.0);
   Reihenfolge und Voraussetzungen in PROCESSES.md §15.
 - Ein Modus „System“ (Benutzer, Rollen, Sicherung; Frage 7) bleibt zurückgestellt.
 
@@ -1023,7 +1023,7 @@ allgemeinen Speicher, je Schritt eigene Werkzeuge (`report_draft`/`report_remove
 (Datenstufe 0). (4) Je Schritt ein Profil (`DesignStepProfile`) mit gecachtem Wissensblock aus App, Tabellen,
 Fachkonzept und Wissen des Schritts. (5) Die Karte Änderungsplan zeigt die geplanten Schritte, heikle markiert
 (Menüs verschieben). Modelle wählt die Einstellung des Zwecks „App-Designer“. P6b.1 ist damit abgeschlossen; der
-Schritt „Aktionen“ folgt mit P6b.2.
+Schritt „Aktionen“ folgt mit P6b.3 (v0.19.0, Entscheid 13.12.2026).
 
 Unabhängig von den Etappen und früher möglich: das Fachkonzept je App (Speichern, Fassungen, Ansehen) und der
 Entwicklerweg aus APPS.md §7.1.6 (b), also `saft-app/1` im Entwickler-Kontext und ein Konsolenbefehl zum Prüfen und

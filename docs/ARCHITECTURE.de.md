@@ -1901,7 +1901,7 @@ durch Nr. n“ markiert.
     Schritte *Auswertungen*, *Menüs*, *Rollen* und *Dokumentvorlagen*. Entschieden am 10.12.2026:
     1. **Reihenfolge:** Datenmodell zuerst; die übrigen Schritte sind frei wählbar, sobald die App besteht, auch bei
        installierten oder von Hand gebauten Apps (vor dem Erzeugen einer neuen App „nach dem Erzeugen“). Schritt 6
-       *Aktionen* (Läufe) folgt mit P6b.2 und steht als „folgt“ auf der Seite (`DesignSteps::LATER`).
+       *Aktionen* (Läufe) folgt mit P6b.3 (v0.19.0, bis 13.12.2026 Teil von P6b.2) und steht als „folgt“ auf der Seite (`DesignSteps::LATER`).
     2. **Profil je Schritt** (`DesignSteps::PROFILES`) mit eigener, kleiner Werkzeugliste: `report_draft`/
        `report_remove`, `menu_set`/`menu_remove`, `role_set`/`role_remove`, `template_set`/`template_remove`, dazu je
        `design_check` und `propose_design`. Gemeinsame Grundlage `DesignStepProfile`: Modus Gestalten, **Datenstufe 0**,

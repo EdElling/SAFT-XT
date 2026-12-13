@@ -52,7 +52,7 @@ Kurzfassung der Bewertung:
 | Auswertungen | Definition, Darstellungen (Kennzahl, Diagramm, Zeitstrahl), Dashboard | Schritt Auswertungen |
 | Menüs, Rollen, Zeilenrechte | vollständig als Daten | Schritte Menüs und Rollen |
 | Dokumente | Vorlagen je Tabelle | Schritt Vorlagen |
-| Abläufe | Befehlskatalog, Läufe; Regeln, Wartepunkte und Prozesse folgen in v0.18.0 | Lauf aus Worten; Schritt Aktionen (P6b.2) |
+| Abläufe | Befehlskatalog, Läufe; Regeln, Wartepunkte und Prozesse folgen in v0.18.0 | Lauf aus Worten; Schritt Aktionen (P6b.3) |
 | Paket | App-Definition `saft-app/1`: exportieren, installieren, Änderungsplan | – |
 | **Formular eines Datensatzes** | **nur: Feld im Formular ja/nein, Reihenfolge der Tabelle** | **–** |
 | **Fachmasken** | **nur als Plugin-Seite (PHP, Filament)** | **–** |

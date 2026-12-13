@@ -1156,7 +1156,8 @@ Wartepunkten (#254). **Als Nächstes P3.4.**
 | 9 | **P4 Ganze Fachanwendung** | Befehle für Auswertungen, Export, Import, Dokumente, Dateien, `mail`, `work.start` mit `DescribesParameters`, Strukturbefehle; Haltepunkte für heikle Befehle | P1b | mittel | Abläufe über Auswertungen, Import und Versand |
 | 10 | **P6a.2 Prozesse aus Worten** | `propose_process` für die Art `process` (Warten, Schritte für Menschen) und die Befehle aus P4 im Modus Daten | P6a.1, P3, P4 | mittel | Ad-hoc-Prozesse mit Freigaben und Fristen |
 | 11 | **P5 App-Definition und Editor** | Definitionen in `saft-app/1` (Export, Installieren, Aktualisieren, stabile Schlüssel), Blockeditor, Zusammenfassung in Sätzen für alle Arten, Nutzungen im Table-Designer | P3, **P6a.1**; i18n E3 #81 | mittel | Prozesse als Teil einer App |
-| 12 | **P6b.2 Automatisierung aus Worten** | Regeln, Läufe und Prozesse für alle aus Worten im Bereich „Automatisierung“, Anträge prüfen, Schritt „Aktionen“ des App-Designers (APPS.md §7.1.3) | P6b.1, P6a.2, P5; #77 | mittel | Regeln und Prozesse einer App im Gespräch |
+| 12 | **P6b.2 Automatisierung aus Worten** | Regeln, Läufe und Prozesse für alle aus Worten im Bereich „Automatisierung“, Anträge prüfen | P6b.1, P6a.2, P5; #77 | mittel | Regeln und Prozesse einer App im Gespräch |
+| 12a | **P6b.3 Schritt „Automatisierung“ in „App gestalten“** (v0.19.0, Entscheid 13.12.2026: aus P6b.2 herausgelöst) | Schritt 6 „Aktionen“ des App-Designers (APPS.md §7.1.3) nach dem Muster `DesignStep`: schlägt aus Fachkonzept und Stand der App zuerst Muster je Tabelle vor, dazu Regeln, Läufe und Prozesse, ordnet Gruppen zu und schlägt Startrechte je Rolle vor ([WORKFLOWS.md](WORKFLOWS.md) Abschnitte 3, 5 und 6); angelegt wird inaktiv und ohne Freigabe (Nr. 49) | P6b.2, P5; WORKFLOWS W1 bis W3 | mittel | Automatisierung als Teil des Gestaltens einer App |
 | 13 | **P7 Nach aussen** | MCP (`laravel/mcp`) und REST-API (B-023, #26) über den Katalog, `webhook` (B-060, #51), Befehle aus Plugins (`SaftPlugin::commands()`) | P4 bzw. P6a.2 | offen | externe Agenten und Systeme |
 
 **Warum diese Reihenfolge** (Frage 38): Der Agent ist der anspruchsvollste Abnehmer von Format und Prüfer; er soll
@@ -1174,11 +1175,11 @@ beide Modi trägt, gelten für ihren Detailplan die Anforderungen aus AI_AGENTS.
 Referenzanfragen (Frage 32) erzeugt hat. Bis dahin darf es sich ohne Migrationspfad ändern.
 
 **Wo „P1a“ und „P6a“ steht** (ARCHITECTURE Nr. 47 bis 53, übrige Abschnitte): P1a meint P1a.1 und P1a.2 zusammen,
-P6a meint A1, P6a.1 und P6a.2, P6b meint P6b.1 und P6b.2. Aus Nr. 52 und Nr. 53 gehören der Kontext „Auswahl“, das Ausgabeschema und die Karte
+P6a meint A1, P6a.1 und P6a.2, P6b meint P6b.1, P6b.2 und P6b.3. Aus Nr. 52 und Nr. 53 gehören der Kontext „Auswahl“, das Ausgabeschema und die Karte
 Trefferliste zu P1a.1, der Projektor und die Karten im Chat zu A1, die Auswahlkarte mit Rückfluss zu P6a.1.
 
 **Im Planungs-Repository:** P1 bis P5 und P7 sind Etappen von B-142 (EdElling/SAFT-XT-planung#27), A1, P6a.1, P6a.2,
-P6b.1 und P6b.2 Etappen von B-051 (#47). Ein Issue entsteht erst, wenn die Umsetzung der Etappe unmittelbar bevorsteht
+P6b.1, P6b.2 und P6b.3 Etappen von B-051 (#47). Ein Issue entsteht erst, wenn die Umsetzung der Etappe unmittelbar bevorsteht
 (Entscheid 05.12.2026), nicht schon mit der Zuteilung zu einem Milestone; bis dahin führt die Beschreibung des
 Milestones die Reihenfolge. Später und an keine P-Etappe gebunden: lokales Modell und Datenstufe 3 (AI_AGENTS A5, B-052), Dokumente lokal (A4).
 

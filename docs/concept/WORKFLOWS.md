@@ -1,6 +1,6 @@
 # Konzept: Workflows für Anwender (Muster, Dashboard, Gruppen, benannte Ereignisse) in SAFT XT
 
-Stand: 13.12.2026 (erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt) · Status: **Perspektive, nach v0.18.0**
+Stand: 13.12.2026 (erste Fassung aus der Diskussion vom 13.12.2026; B-272 und B-273 dem Milestone v0.19.0 zugeteilt; P6b.2 geteilt, der Schritt „Automatisierung“ in „App gestalten“ als P6b.3 nach v0.19.0, Abschnitt 8) · Status: **Perspektive, nach v0.18.0**
 (Entscheid 13.12.2026: Die laufende Umsetzung von PROCESSES.md bis P6 im Milestone v0.18.0 wird weder unterbrochen
 noch verlängert; v0.18.0 schliesst zuerst mit einem Release ab. Die Leitplanken in Abschnitt 9 gelten ab sofort für
 die übrigen Etappen), bewusst grob · Backlog: B-272 bis B-277 (EdElling/SAFT-XT-planung#257 bis #262) · Bezug:
@@ -276,12 +276,19 @@ wenn die Umsetzung unmittelbar bevorsteht.
 | W8 | Mehrere Zuständige, Vertretung, Weiterleiten | B-277 (#262) | M–L | W1 |
 | – | Ablaufbild | B-273 (#258) | M | P5 |
 
+**Entschieden 13.12.2026:** Der Schritt 6 „Aktionen“ von „App gestalten“ (APPS.md §7.1.3) wird aus P6b.2 herausgelöst
+und als **P6b.3** in v0.19.0 nach W3 gebaut (PROCESSES.md §15). Er schlägt aus Fachkonzept und Stand der App zuerst
+Muster je Tabelle vor, dazu Regeln, Läufe und Prozesse, ordnet Gruppen zu und schlägt Startrechte je Rolle vor. Er
+folgt dem Muster `DesignStep` mit Änderungsplan, braucht die Definitionen in `saft-app/1` (P5) und legt inaktiv und
+ohne Freigabe an; freigeben bleibt Sache eines Menschen (Nr. 49). „Aus Worten“ im Bereich Automatisierung und das
+Prüfen von Anträgen bleiben als P6b.2 in v0.18.0.
+
 Empfohlene Reihenfolge: W1 → W2 → W3 → W4, danach W6; W5, W7 und W8 nach Bedarf. W1 nützt schon für sich, weil der
 Start am Datensatz auch für selbst gebaute Prozesse gilt. W3 vor W4, weil die Gruppe beides trägt.
 
 ## 9. Leitplanken bis zur Umsetzung
 
-Für die übrigen Etappen von v0.18.0 (P3.4, P4, P6a.2, P5, P6b.2) und alles, was Läufe, Prozesse, Regeln und ihre
+Für die übrigen Etappen von v0.18.0 (P3.4, P4, P6a.2, P5, P6b.2), für P6b.3 und alles, was Läufe, Prozesse, Regeln und ihre
 Rechte berührt. Vor dem Detailplan einer solchen Etappe diesen Abschnitt lesen und im Plan nennen, was betroffen ist.
 Keine Leitplanke verlangt Mehrarbeit in v0.18.0; sie sagen, was offen bleiben soll.
 
