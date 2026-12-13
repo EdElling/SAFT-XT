@@ -15,6 +15,7 @@ use App\Commands\Records\RecordSearch;
 use App\Commands\Records\RecordStatistics;
 use App\Commands\Records\RecordUpdate;
 use App\Commands\Records\RecordUpdateWhere;
+use App\Commands\Tasks\TaskCreate;
 
 /*
 | Befehlskatalog (ARCHITECTURE Nr. 47, PROCESSES.md §5): was Regeln, Prozesse, der Assistent, Plugins und später REST
@@ -34,6 +35,7 @@ return [
         RecordUpdateWhere::class,
         DocumentGenerate::class,
         Notify::class,
+        TaskCreate::class,
         ProcessStatus::class,
         ProcessPause::class,
     ],

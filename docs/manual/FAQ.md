@@ -761,6 +761,23 @@ invoice. This happens right when the change is saved, even if only a calculated 
 deadline ("until … at the latest"), the process continues then at the latest and does what is intended for that case.
 If the record is deleted, the instance ends as cancelled.
 
+### Where do I see what I have to do in a process?
+
+Under **My tasks** in the menu, right after the dashboard, and in the widget of the same name. The bell also announces
+a new task. There you approve, reject, fill in or set "Done" (see [User guide 4.21](USER_GUIDE.md#421-my-tasks)).
+
+### My process shows "Waiting for task". Who has to do something?
+
+The person or role the task is assigned to; the instance page names them and leads there with **"Open task"**. As soon
+as someone completes the task, the process continues immediately. If it has been left lying, the management of the app
+can complete it themselves; "Continue now" does not exist at a task.
+
+### A task should be with me, but I do not see it.
+
+You see a task only as an active member of the app and, if it belongs to a record, only if you may see that record. A
+task that is already done appears under "Done" only for the person who completed it. Otherwise ask the management of
+the app about your roles.
+
 ## Backup and restore
 
 ### When saving, SAFT says the app is being backed up.

@@ -111,6 +111,7 @@ final class RuleSummary
                 return $target === null ? null : __('rules.summary.update_master', ['relation' => $this->label($base, (string) ($block['record'] ?? '')), 'table' => $target->label, 'fields' => $fields($target)]);
 
             case RuleFormat::NOTIFY:
+            case RuleFormat::TASK:
                 $to = (array) ($block['to'] ?? []);
                 $who = array_filter([
                     ($to['starter'] ?? false) ? __('rules.summary.to_starter') : null,
@@ -120,7 +121,7 @@ final class RuleSummary
                 ]);
                 $title = $block['title'] ?? '';
 
-                return __('rules.summary.notify', ['to' => implode(', ', $who), 'title' => is_array($title) ? Translations::pick($title) : (string) $title]);
+                return __($block['command'] === RuleFormat::TASK ? 'rules.summary.task' : 'rules.summary.notify', ['to' => implode(', ', $who), 'title' => is_array($title) ? Translations::pick($title) : (string) $title]);
 
             case RuleFormat::START:
                 $key = is_string($block['process'] ?? null) ? $block['process'] : '';

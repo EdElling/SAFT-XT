@@ -399,6 +399,11 @@ subscriptions is cached (key `process_waits.tables`), so that writing without a 
 and wakes instances whose deadline has been reached. Nothing needs to be done after `cache:clear`. Changes to the
 database that bypass SAFT wake nothing. No `.env` variable.
 
+**Tasks for people ("My tasks"):** tasks from processes, rules and runs are stored in `human_tasks`, their assignment
+to people in `human_task_users`; both grow with use and are not cleaned up automatically. *Continue processes* works
+off deadlines and reminders every 5 minutes. Without cron and web cron, opening the list of processes or an instance
+page wakes only processes; reminders for tasks from rules and runs do not come then. Notices only go to the bell, no e-mail. No `.env` variable.
+
 **Rule log:** The table `rule_runs` holds rejections and errors of rules, with "Detailed log" also every run and every
 condition that was not met; it then grows with every save of the table. The system task *Prune rule log* deletes
 entries older than 30 days daily at 03:35 (parameter `days`). Without cron the table stays and keeps growing. No `.env`

@@ -40,7 +40,7 @@ class RolesAndPermissionsSeeder extends Seeder
     ];
 
     /** Widgets mit ausschließlich eigenen Daten – standardmäßig für die Rolle "benutzer". */
-    public const array PERSONAL_WIDGETS = ['last_login', 'my_logins', 'my_changes', 'account_changes', 'reports'];
+    public const array PERSONAL_WIDGETS = ['last_login', 'my_logins', 'my_changes', 'account_changes', 'reports', 'my_tasks'];
 
     public function run(): void
     {

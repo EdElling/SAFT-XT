@@ -62,6 +62,7 @@ return [
         'cycle' => 'This rule can trigger itself again through other rules (:rules). This is allowed: the chain ends after at most :max levels, and the same rule runs only once per record.',
     ],
     'summary' => [
+        'task' => 'create the task “:title” for :to (My tasks; cannot be undone)',
         'trigger' => 'When a record in “:table” is :events',
         'events' => [
             'created' => 'created',
@@ -133,6 +134,7 @@ return [
         'deactivated' => 'Your personal rule “:name” was switched off',
     ],
     'trace' => [
+        'task_created' => 'would create a task in “My tasks” (not created in a trial run)',
         'runs' => 'Rule “:rule”: condition met',
         'condition_false' => 'Rule “:rule”: condition not met',
         'set' => ':field is set',
@@ -227,6 +229,7 @@ return [
                 'update' => 'Change linked record',
                 'children' => 'Change child records',
                 'notify' => 'Message to …',
+                'task' => 'Task for …',
                 'start' => 'Start process',
             ],
             'template' => [
@@ -257,6 +260,8 @@ return [
             'to_user' => 'Person from field',
             'notify_title' => 'Title',
             'notify_text' => 'Text',
+            'task_timeout' => 'Deadline (optional)',
+            'task_timeout_help' => 'Formula with a date result, e.g. add_days(today(), 7). The task appears in “My tasks”; when the deadline passes, SAFT reminds once.',
             'values' => 'Fields',
             'add_value' => 'Add field',
             'field' => 'Field',

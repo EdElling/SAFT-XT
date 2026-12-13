@@ -9,6 +9,7 @@ use App\DynamicData\Write\RecordWriter;
 use App\DynamicData\Write\WriteOptions;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Models\HumanTask;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
 use App\Models\ProcessVersion;
@@ -28,12 +29,15 @@ use Tests\DuskTestCase;
  * nur starten darf, sieht den Knopf nicht, und eine fällige Instanz läuft beim Öffnen der Seite von selbst weiter.
  * P3.2 (Nr. 87): Prozess für einen Datensatz startet beim Speichern, „Wartet auf Datensatz“ mit Frist, läuft mit der
  * Änderung des Datensatzes weiter; ist die Frist um, läuft beim Öffnen der Seite der Zweig für die Frist.
+ * P3.3 (Nr. 88): Freigabe und Eingabe in „Meine Aufgaben“, fremde Aufgaben „Nicht gefunden“, To-do aus `task.create`.
  */
 class ProcessFlowsTest extends DuskTestCase
 {
     private const string ADMIN = 'admin@example.com';
 
     private const string STARTER = 'sara@example.com';
+
+    private const string LEADER = 'lea@example.com';
 
     private User $admin;
 
@@ -71,8 +75,8 @@ class ProcessFlowsTest extends DuskTestCase
 
             $browser->script('window.scrollTo(0, 0);');
             $this->clickVisibleButton($browser, 'Version 1 freigeben')
-                ->waitForText('Datensätze ändern: Rechnungen (record.update)', 10)
-                ->assertSee('nach einem Wartepunkt handelt er ohne Person')
+                ->waitForText('nach einem Wartepunkt handelt er ohne Person', 10)
+                ->assertSee('Datensätze ändern: Rechnungen (record.update)')
                 ->pause(600);
             $this->clickVisibleButton($browser, 'Freigeben')
                 ->waitForText(__('processes.flow.approve_done', ['version' => 1]), 15);
@@ -214,6 +218,120 @@ class ProcessFlowsTest extends DuskTestCase
         $this->assertSame(7, $this->level(), 'Der Zweig für die Frist lief, nicht der Rest des Prozesses.');
     }
 
+    /** PRZ-10: Freigabe durch eine Rolle: Instanz „Wartet auf Aufgabe“ mit Link, Aufgabe in Menü, Widget und Liste, „Freigeben“ mit Bemerkung, der Prozess läuft sofort weiter. */
+    public function test_an_approval_task_appears_in_my_tasks_and_approving_continues_the_process(): void
+    {
+        $role = Role::query()->create(['name' => 'Leitung', 'guard_name' => 'web', 'app_id' => $this->table()->app_id]);
+        $definition = $this->defineHuman('freigabe', 'Rechnung freigeben', [
+            ['id' => 'freigabe', 'block' => 'human', 'kind' => 'approve', 'to' => ['role' => 'Leitung'], 'as' => 'entscheid',
+                'title' => ['de' => 'Rechnung {{param(rechnung).nummer}} freigeben'], 'text' => ['de' => 'Bitte prüfen']],
+            ['id' => 'pruefen', 'block' => 'if', 'condition' => '@entscheid.approved',
+                'then' => [['id' => 'ja', 'block' => 'command', 'command' => 'record.update', 'table' => 'rechnungen', 'record' => 'param(rechnung)', 'values' => ['mahnstufe' => '1']]],
+                'else' => [['id' => 'nein', 'block' => 'command', 'command' => 'record.update', 'table' => 'rechnungen', 'record' => 'param(rechnung)', 'values' => ['mahnstufe' => '2']]]],
+        ]);
+        $this->standardUser(self::LEADER)->assignRole($role);
+        $instance = $this->start($definition, $this->admin);
+        $task = HumanTask::query()->sole();
+
+        $this->browse(function (Browser $browser) use ($instance, $task): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-wait-task]', 20)
+                ->assertSeeIn('[data-process-status]', 'Wartet auf Aufgabe')
+                ->assertSeeIn('[data-process-wait-task]', 'Wartet auf die Aufgabe „Rechnung R-1 freigeben“')
+                ->assertPresent('[data-process-task-link]')
+                ->assertMissing('[data-process-wake]');
+            $browser->driver->manage()->deleteAllCookies();
+
+            $this->login($browser, self::LEADER)
+                ->assertSeeIn(self::SELECTOR_SIDEBAR, 'Meine Aufgaben')
+                ->waitForText('Meine Aufgaben (1 offen)', 15)
+                ->visit('/admin/my-tasks');
+            $this->clickRow($browser, 'Rechnung R-1 freigeben')
+                ->waitForText('Bitte prüfen', 15)
+                ->assertSee('Rolle „Leitung“');
+            $this->clickVisibleButton($browser, 'Freigeben')
+                ->waitFor('.fi-modal-window textarea', 10)
+                ->type('.fi-modal-window textarea', 'Passt so')
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Freigeben')
+                ->waitForText('Aufgabe erledigt', 15);
+
+            // Die Leitung darf die Instanz nicht öffnen (weder gestartet noch Verwaltung); sie lief sofort weiter.
+            $this->assertSame(HumanTask::DONE, $task->refresh()->status);
+            $this->assertSame(ProcessInstance::DONE, $instance->refresh()->status);
+        });
+
+        $this->assertSame(1, $this->level());
+        $this->assertSame(['approved' => true, 'comment' => 'Passt so'], $task->refresh()->result);
+    }
+
+    /** PRZ-11: Eingabe: „Ausfüllen“ zeigt die Felder der Beschreibung, der Wert steht dem nächsten Schritt bereit; wer nicht zugewiesen ist, bekommt „Nicht gefunden“. */
+    public function test_an_input_task_passes_its_values_on_and_stays_hidden_from_others(): void
+    {
+        $definition = $this->defineHuman('eingabe', 'Mahnstufe festlegen', [
+            ['id' => 'antrag', 'block' => 'human', 'kind' => 'input', 'to' => ['starter' => true], 'as' => 'antrag',
+                'title' => ['de' => 'Mahnstufe für {{param(rechnung).nummer}} festlegen'],
+                'fields' => [['name' => 'stufe', 'type' => 'number', 'required' => true, 'default' => '2', 'label' => ['de' => 'Stufe']]]],
+            ['id' => 'setzen', 'block' => 'command', 'command' => 'record.update', 'table' => 'rechnungen', 'record' => 'param(rechnung)', 'values' => ['mahnstufe' => '@antrag.stufe']],
+        ]);
+        $this->standardUser(self::STARTER);
+        $instance = $this->start($definition, $this->admin);
+        $task = HumanTask::query()->sole();
+
+        $this->browse(function (Browser $browser) use ($instance, $task): void {
+            $this->login($browser, self::STARTER)
+                ->visit('/admin/my-tasks/'.$task->uuid)
+                ->waitForText('Nicht gefunden', 15)
+                ->assertDontSee('Mahnstufe für R-1 festlegen');
+            $browser->driver->manage()->deleteAllCookies();
+
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/my-tasks/'.$task->uuid)
+                ->waitForText('Mahnstufe für R-1 festlegen', 15);
+            $this->clickVisibleButton($browser, 'Ausfüllen')
+                ->waitFor('.fi-modal-window input[id$=".stufe"]', 10)
+                ->assertInputValue('.fi-modal-window input[id$=".stufe"]', '2')
+                ->clear('.fi-modal-window input[id$=".stufe"]')
+                ->type('.fi-modal-window input[id$=".stufe"]', '4')
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Absenden')
+                ->waitForText('Aufgabe erledigt', 15);
+            $browser->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-monitor][data-status="done"]', 30)
+                ->assertSee('Eingegeben durch');
+        });
+
+        $this->assertSame(4, $this->level());
+    }
+
+    /** PRZ-12: To-do aus `task.create` ohne Warten: Art „Erledigen“, „Erledigt“ nach einer Nachfrage. */
+    public function test_a_todo_from_task_create_is_done_without_a_waiting_process(): void
+    {
+        $definition = $this->defineHuman('todo', 'Rechnung zustellen', [
+            ['id' => 'aufgabe', 'block' => 'command', 'command' => 'task.create', 'to' => ['starter' => true],
+                'title' => ['de' => 'Rechnung {{param(rechnung).nummer}} persönlich zustellen'], 'timeout' => ['days' => 2]],
+        ], [['command' => 'record.search', 'table' => 'rechnungen'], ['command' => 'task.create']]);
+        $instance = $this->start($definition, $this->admin);
+        $this->assertSame(ProcessInstance::DONE, $instance->status, 'Niemand wartet auf ein To-do.');
+        $task = HumanTask::query()->sole();
+
+        $this->browse(function (Browser $browser) use ($task): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/my-tasks/'.$task->uuid)
+                ->waitForText('Rechnung R-1 persönlich zustellen', 15)
+                ->assertSee('Erledigen')
+                ->assertMissing('[data-process-task-link]');
+            $this->clickVisibleButton($browser, 'Erledigt')
+                ->waitForText('Aufgabe als erledigt markieren', 10)
+                ->pause(300);
+            $this->clickVisibleButton($browser, 'Bestätigen')
+                ->waitForText('Aufgabe erledigt', 15);
+        });
+
+        $this->assertSame(HumanTask::DONE, $task->refresh()->status);
+    }
+
     private function table(): CustomTable
     {
         app(CustomTableLookup::class)->forget();
@@ -277,6 +395,29 @@ class ProcessFlowsTest extends DuskTestCase
                 ]],
                 ['id' => 'danke', 'block' => 'command', 'command' => 'record.update', 'values' => ['mahnstufe' => '3']],
             ],
+        ]]);
+        app(ProcessApproval::class)->approve($version, $this->admin);
+
+        return $definition->refresh();
+    }
+
+    /**
+     * Prozess mit Schritten für Menschen (B-142 P3.3), von Hand mit der Rechnung als Parameter.
+     *
+     * @param  list<array<string, mixed>>  $steps
+     * @param  list<array<string, mixed>>  $effect
+     */
+    private function defineHuman(string $key, string $name, array $steps, array $effect = [['command' => 'record.search', 'table' => 'rechnungen'], ['command' => 'record.update', 'table' => 'rechnungen']]): ProcessDefinition
+    {
+        $definition = ProcessDefinition::query()->create(['app_id' => $this->table()->app_id, 'key' => $key, 'kind' => 'process', 'name' => ['de' => $name]]);
+        $version = ProcessVersion::query()->create(['process_definition_id' => $definition->id, 'version' => 1, 'definition' => [
+            'format' => 'saft-process/1',
+            'kind' => 'process',
+            'key' => $key,
+            'trigger' => ['on' => 'manual'],
+            'params' => [['name' => 'rechnung', 'type' => 'record', 'table' => 'rechnungen', 'required' => true, 'label' => ['de' => 'Rechnung']]],
+            'effect' => $effect,
+            'steps' => $steps,
         ]]);
         app(ProcessApproval::class)->approve($version, $this->admin);
 

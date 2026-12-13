@@ -54,14 +54,37 @@ final class ProcessFormat
     /** Vorzeitiges Ende: Die Instanz endet „erledigt“. */
     public const string END = 'end';
 
-    /** Blöcke der Art „process“ (P3.1), in jeder Tiefe. */
-    public const array PROCESS_BLOCKS = [self::COMMAND, self::IF, self::WAIT, self::FAIL, self::END];
+    /**
+     * Aufgabe für Menschen (B-142 P3.3, ARCHITECTURE Nr. 88): Freigeben oder Eingeben; die Instanz wartet, bis jemand sie
+     * erledigt hat. Nur in der Art „process“, nicht in Regeln und Läufen (Frage 26).
+     */
+    public const string HUMAN = 'human';
+
+    /** Blöcke der Art „process“ (P3.1, dazu P3.3 `human`), in jeder Tiefe. */
+    public const array PROCESS_BLOCKS = [self::COMMAND, self::IF, self::WAIT, self::HUMAN, self::FAIL, self::END];
 
     /** Blöcke, die es nur in der Art „process“ gibt. */
-    public const array PROCESS_ONLY = [self::WAIT, self::FAIL, self::END];
+    public const array PROCESS_ONLY = [self::WAIT, self::HUMAN, self::FAIL, self::END];
 
     /** Blöcke späterer Etappen (Meldung statt „unbekannt“). */
-    public const array LATER_BLOCKS = ['human', 'repeat', 'call'];
+    public const array LATER_BLOCKS = ['repeat', 'call'];
+
+    /** Schlüssel eines Blocks `human`; `kind` ist `approve` oder `input` (dann mit `fields` wie `params`). */
+    public const array HUMAN_KEYS = ['id', 'block', 'kind', 'to', 'title', 'text', 'fields', 'timeout', 'on_timeout', 'as'];
+
+    public const array HUMAN_KINDS = ['approve', 'input'];
+
+    /** Ergebnis einer Freigabe als Variable (`@name.approved`, `@name.comment`). */
+    public const array APPROVE_RESULT = ['approved' => 'boolean', 'comment' => 'text'];
+
+    /**
+     * To-do für Menschen ohne Warten (B-142 P3.3, Frage 26): legt eine Aufgabe in „Meine Aufgaben“ an; in Regeln
+     * (nachher), Läufen und Prozessen.
+     */
+    public const string TASK = 'task.create';
+
+    /** Schlüssel eines Befehlsblocks `task.create`. */
+    public const array TASK_KEYS = ['id', 'block', 'command', 'to', 'title', 'text', 'timeout'];
 
     /** Einheiten von `wait for` mit ihrer Obergrenze (zusammen höchstens ein Jahr). */
     public const array WAIT_UNITS = ['minutes' => 525_600, 'hours' => 8_760, 'days' => 365];
@@ -100,13 +123,13 @@ final class ProcessFormat
     public const string DOCUMENT = 'document.generate';
 
     /** Befehle, die ein Lauf nutzen kann (P1a.2, dazu P1b.2: update_where, create_each und document.generate). */
-    public const array COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::CREATE_EACH, self::DOCUMENT, 'notify'];
+    public const array COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::CREATE_EACH, self::DOCUMENT, 'notify', self::TASK];
 
     /**
      * Befehle, die ein Prozess nutzen kann (P3.1): ohne `record.create_each` (nur je Treffer); `document.generate` ohne
      * Sammeldatei.
      */
-    public const array PROCESS_COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::DOCUMENT, 'notify'];
+    public const array PROCESS_COMMANDS = ['record.create', 'record.update', 'record.delete', 'record.restore', self::UPDATE_WHERE, self::DOCUMENT, 'notify', self::TASK];
 
     /** Sammeldatei eines Blocks document.generate (`collect`): ein PDF mit allen Dokumenten oder ein ZIP. */
     public const array COLLECT = ['pdf', 'zip'];
@@ -174,7 +197,7 @@ final class ProcessFormat
             $nested = match ($block['block'] ?? null) {
                 self::FOREACH => [$block['do'] ?? []],
                 self::IF => [$block['then'] ?? [], $block['else'] ?? []],
-                self::WAIT => [$block['on_timeout'] ?? []],
+                self::WAIT, self::HUMAN => [$block['on_timeout'] ?? []],
                 default => [],
             };
 

@@ -62,6 +62,7 @@ return [
         'cycle' => 'Cette règle peut se redéclencher par d’autres règles (:rules). C’est permis : la chaîne s’arrête après :max niveaux au plus, et une même règle ne s’exécute qu’une fois par enregistrement.',
     ],
     'summary' => [
+        'task' => 'crée la tâche « :title » pour :to (Mes tâches ; ne peut pas être annulé)',
         'trigger' => 'Quand un enregistrement de « :table » est :events',
         'events' => [
             'created' => 'créé',
@@ -133,6 +134,7 @@ return [
         'deactivated' => 'Votre règle personnelle « :name » a été désactivée',
     ],
     'trace' => [
+        'task_created' => 'créerait une tâche dans « Mes tâches » (pas créée lors d’un essai)',
         'runs' => 'Règle « :rule » : condition remplie',
         'condition_false' => 'Règle « :rule » : condition non remplie',
         'set' => ':field est renseigné',
@@ -227,6 +229,7 @@ return [
                 'update' => 'Modifier l’enregistrement lié',
                 'children' => 'Modifier les enregistrements enfants',
                 'notify' => 'Message à …',
+                'task' => 'Tâche pour …',
                 'start' => 'Démarrer un processus',
             ],
             'template' => [
@@ -257,6 +260,8 @@ return [
             'to_user' => 'Personne du champ',
             'notify_title' => 'Titre',
             'notify_text' => 'Texte',
+            'task_timeout' => 'Échéance (facultatif)',
+            'task_timeout_help' => 'Formule avec un résultat date, p. ex. add_days(today(), 7). La tâche apparaît dans « Mes tâches » ; à l’échéance, SAFT rappelle une fois.',
             'values' => 'Champs',
             'add_value' => 'Ajouter un champ',
             'field' => 'Champ',

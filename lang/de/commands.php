@@ -18,6 +18,7 @@ return [
         'generate' => ['label' => 'Dokument erzeugen', 'describe' => 'Dokument aus der Vorlage „:template“ erzeugen'],
     ],
     'notify' => ['label' => 'Mitteilung senden', 'describe' => 'Mitteilung „:title“ senden'],
+    'task_create' => ['label' => 'Aufgabe anlegen', 'describe' => 'Aufgabe „:title“ anlegen'],
     'process' => [
         'status' => ['label' => 'Zustand eines Laufs', 'describe' => 'Zustand und Zählungen eines Laufs lesen'],
         'pause' => ['label' => 'Lauf anhalten', 'describe' => 'Einen laufenden Lauf anhalten'],

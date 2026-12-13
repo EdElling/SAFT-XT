@@ -53,6 +53,7 @@ return [
         'last_login' => 'Il mio ultimo accesso',
         'my_logins' => 'I miei accessi',
         'my_changes' => 'Le mie ultime modifiche',
+        'my_tasks' => 'I miei compiti',
         'account_changes' => 'Modifiche al mio account',
         'recent_changes' => 'Ultime modifiche (intero sistema)',
         'idp_status' => 'Stato dei provider di identità',

@@ -2527,7 +2527,7 @@ fachlich tut. Ein Beispiel, der Mahnlauf der Musikschule (gekürzt):
   Person sieht. Er hat keine Vorgabe, in Formeln ist er der Schlüssel des Datensatzes (`semester = param(semester)`).
 - **`steps`:** genau ein **`select`** (Tabelle der App und Auswahl als Formelbedingung wie in der Sammeländerung, dazu
   `order`), höchstens eine **`preview`** mit den Spalten in `show`, genau ein **`foreach`** mit den Schritten je
-  Treffer: **`command`** (`record.create`, `record.update`, `record.delete`, `record.restore`, `notify`, dazu die
+  Treffer: **`command`** (`record.create`, `record.update`, `record.delete`, `record.restore`, `notify`, `task.create`, dazu die
   Befehle über Mengen und Belege im nächsten Abschnitt) und **`if`** mit `condition`, `then` und `else`. Jeder Block hat
   eine eindeutige `id`. Werte in `values` sind Formeln mit den Feldern des Treffers, `param(…)` und `@name.feld` (ein
   mit `as` angelegter Datensatz). `as` am `foreach` nennt den Treffer selbst (`@schueler`, `@schueler.rechnung_an`).
@@ -2609,7 +2609,7 @@ Filter“ oder „2 Schritte“), so bleibt der Aufbau des Laufs auf einen Blick
 - **Vorschau:** ein oder aus, dazu die Spalten.
 - **Je Treffer:** die Schritte, je Art mit eigenem Formular: *Datensatz ändern*, *Datensatz anlegen* (mit „Als
   Variable“ steht er späteren Schritten als `@name` bereit), *Datensatz löschen*, *Nachricht an …* (Person, die den Lauf
-  gestartet hat, Rolle oder Person aus einem Feld) und *Bedingung* mit „Dann“ und „Sonst“, die wieder solche Schritte
+  gestartet hat, Rolle oder Person aus einem Feld), *Aufgabe an …* (dieselben Angaben und eine Frist) und *Bedingung* mit „Dann“ und „Sonst“, die wieder solche Schritte
   enthalten. „Welcher Datensatz“ bei Ändern und Löschen ist der Treffer, sein Haupt-Datensatz über eine Verknüpfung
   oder ein Datensatz, den ein früherer Schritt angelegt hat. Darunter stehen „Bei einem Fehler“ und „Treffer als
   Variable“. Schritte und Parameter sind eingeklappt und nennen in der Überschrift das Wesentliche; ein neuer Schritt
@@ -2906,8 +2906,8 @@ Formular schreibt das JSON neu, und eine Änderung im JSON füllt das Formular n
 - **Dann:** die **Aktionen**, je Art mit eigenem Formular. Vor dem Speichern: *Felder dieses Datensatzes setzen* und
   *Speichern verhindern* (Meldung je Sprache). Nach dem Speichern: *Datensatz anlegen* (Tabelle, „Nur wenn noch keiner
   verknüpft ist“), *Verknüpften Datensatz ändern* (Verknüpfung), *Kind-Datensätze ändern* (Kind-Tabelle, Verknüpfung,
-  „Nur Kinder, wo“) und *Nachricht an …* (Person, die gespeichert hat, Rolle oder Person aus einem Feld; Titel und
-  Text). Eine Nachricht nur an sich selbst ist eine [persönliche Regel](#persönliche-regeln); darauf weist der Hinweis
+  „Nur Kinder, wo“), *Nachricht an …* (Person, die gespeichert hat, Rolle oder Person aus einem Feld; Titel und
+  Text) und *Aufgabe an …* (dieselben Angaben und eine Frist). Eine Nachricht nur an sich selbst ist eine [persönliche Regel](#persönliche-regeln); darauf weist der Hinweis
   bei „Person, die gespeichert hat“ hin. Beim Anlegen und Ändern bekommt jedes Feld der Zieltabelle eine Formel.
 
 Welche Aktionen es gibt, hängt vom Zeitpunkt ab; die Hinweise unter „Zeitpunkt“ und unter der Aktion nennen die
@@ -2986,6 +2986,7 @@ Scheitert eine Folgeaktion, wird **die ganze Änderung** nicht gespeichert. Ihre
 | `record.update` mit `record` | ändert den Haupt-Datensatz über ein Verknüpfungsfeld | `table`, `record` (das Verknüpfungsfeld), `values` |
 | `record.update` mit `children` | ändert Kind-Datensätze | `children` (Kind-Tabelle), `via` (deren Verknüpfung auf diese Tabelle), optional `where`, `values` |
 | `notify` | Mitteilung in die Glocke | `to` mit `"starter": true` (wer gespeichert hat), `role` oder `user` (ein Benutzer-Feld), `title`, `text` mit `{{feld}}` |
+| `task.create` | Aufgabe in „Meine Aufgaben“, am gespeicherten Datensatz | wie `notify`, dazu `timeout` (Frist; ist sie erreicht, erinnert SAFT einmal), siehe [Schritte für Menschen](#schritte-für-menschen) |
 
 Werte sind Formeln für den gespeicherten Datensatz, etwa `"bemerkungen": "'Rechnung storniert'"` oder
 `"plaetze": "kurs.plaetze + 1"`. Beispiel aus der Musikschule: Wird eine Rechnung storniert, bekommen ihre Positionen
@@ -3218,7 +3219,8 @@ weiterläuft – für Wiedervorlagen und Fristen, etwa „Rechnung 10 Tage nach 
 meist einem Datensatz, den die startende Person als Parameter angibt, und darf mehrmals nebeneinander laufen. Wie
 Anwenderinnen und Anwender einen Prozess starten, steht im
 [Anwenderhandbuch 4.20](USER_GUIDE.de.md#420-prozesse-starten). Ein Prozess wartet auf **Zeit** oder auf einen
-**Datensatz** und startet von Hand, beim Speichern oder aus einer Regel; Schritte für Menschen (Freigaben) folgen.
+**Datensatz**, auf einen **Menschen** (Freigabe oder Eingabe in „Meine Aufgaben“) und startet von Hand, beim
+Speichern oder aus einer Regel.
 Prozesse gehören zu einer App, gehen aber nicht mit der App-Definition mit; die Musikschule-Demo legt „Rechnung
 nachfassen“ über den Demo-Seeder an.
 
@@ -3253,9 +3255,10 @@ folgt mit dem Blockeditor. Unter dem JSON stehen wie beim Lauf das **Prüfergebn
 
 | Block | Bedeutung |
 |---|---|
-| `command` | ein Befehl wie im Lauf: `record.create`, `record.update`, `record.update_where`, `record.delete`, `record.restore`, `notify`, `document.generate` für einen Datensatz; `as` merkt sich einen angelegten Datensatz als `@name`, auch über Wartepunkte hinweg |
+| `command` | ein Befehl wie im Lauf: `record.create`, `record.update`, `record.update_where`, `record.delete`, `record.restore`, `notify`, `task.create`, `document.generate` für einen Datensatz; `as` merkt sich einen angelegten Datensatz als `@name`, auch über Wartepunkte hinweg |
 | `if` | Bedingung als Formel mit den Zweigen `then` und `else`, in beliebiger Tiefe |
 | `wait` | Wartepunkt: `until` mit einer Formel, die ein Datum oder einen Zeitpunkt ergibt, oder `for` mit `{ "minutes": n }`, `{ "hours": n }` bzw. `{ "days": n }`, oder `when` mit einer Bedingung an einen Datensatz, dazu `timeout` und `on_timeout` (siehe „Prozess für einen Datensatz“) |
+| `human` | Schritt für Menschen: Freigabe oder Eingabe, an Personen oder eine Rolle, mit Frist (siehe „Schritte für Menschen“) |
 | `fail` | bricht mit der Meldung unter `message` (je Sprache) ab; die Instanz ist fehlgeschlagen |
 | `end` | beendet den Prozess vorzeitig als erledigt |
 
@@ -3266,7 +3269,7 @@ folgt mit dem Blockeditor. Unter dem JSON stehen wie beim Lauf das **Prüfergebn
   Zeitpunkt des jeweiligen Stücks, nicht den Start.
 - **Ein Stück, alles oder nichts:** Die Schritte von einem Wartepunkt bis zum nächsten laufen in einer Transaktion.
   Scheitert einer, ist das ganze Stück zurückgenommen und die Instanz fehlgeschlagen.
-- **Noch nicht möglich:** `select`, `foreach`, `preview`, `human`, `repeat`, `call`, ein Zeitplan
+- **Noch nicht möglich:** `select`, `foreach`, `preview`, `repeat`, `call`, ein Zeitplan
   und persönliche Prozesse; der Prüfer lehnt sie mit einem Hinweis ab. Die Assistenten bauen keine Prozesse.
 
 ### Prozess für einen Datensatz
@@ -3323,6 +3326,70 @@ wartet auf ihre Zahlung:
 - **Ketten:** Ändert ein Prozess die Tabelle, an der er hängt, warnt die Prüfung. Lösen Prozesse und Regeln einander
   tiefer als 5 Stufen aus, scheitert das auslösende Speichern mit einer Meldung.
 
+### Schritte für Menschen
+
+Mit dem Block **`human`** wartet ein Prozess auf einen Menschen: eine **Freigabe** (`"kind": "approve"`, freigeben
+oder ablehnen mit Bemerkung) oder eine **Eingabe** (`"kind": "input"` mit `fields`). Die Aufgabe erscheint bei den
+Zugewiesenen unter **Meine Aufgaben** ([Anwenderhandbuch 4.21](USER_GUIDE.de.md#421-meine-aufgaben)), im
+gleichnamigen Widget und in der Glocke; ist sie erledigt, läuft der Prozess sofort weiter. Das Beispiel
+**„Zahlungsaufschub“** der Musikschule fragt die startende Person nach Grund und Tagen und legt den Antrag der Rolle
+„Musikschule“ vor:
+
+```json
+{
+  "format": "saft-process/1", "kind": "process", "key": "zahlungsaufschub",
+  "trigger": { "on": "manual" },
+  "params": [ { "name": "rechnung", "type": "record", "table": "musikschule_rechnungen", "display": ["rechnungsnummer"] } ],
+  "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
+  "steps": [
+    { "id": "antrag", "block": "human", "kind": "input", "to": { "starter": true }, "as": "antrag",
+      "title": { "de": "Zahlungsaufschub für Rechnung {{param(rechnung).rechnungsnummer}} begründen" },
+      "fields": [ { "name": "grund", "type": "text", "required": true, "label": { "de": "Begründung" } },
+                  { "name": "tage", "type": "number", "default": "30", "required": true, "label": { "de": "Tage Aufschub" } } ] },
+    { "id": "freigabe", "block": "human", "kind": "approve", "to": { "role": "Musikschule" }, "as": "freigabe",
+      "timeout": "add_days(today(), 5)",
+      "title": { "de": "Zahlungsaufschub für Rechnung {{param(rechnung).rechnungsnummer}} um {{@antrag.tage}} Tage" },
+      "text": { "de": "Begründung: {{@antrag.grund}}" } },
+    { "id": "ergebnis", "block": "if", "condition": "@freigabe.approved",
+      "then": [ { "id": "freigegeben", "block": "command", "command": "notify", "to": { "starter": true },
+                  "title": { "de": "Zahlungsaufschub freigegeben" } } ],
+      "else": [ { "id": "abgelehnt", "block": "command", "command": "notify", "to": { "starter": true },
+                  "title": { "de": "Zahlungsaufschub abgelehnt" }, "text": "{{@freigabe.comment}}" } ] }
+  ]
+}
+```
+
+- **`to`:** wie bei `notify`: `"starter": true` (wer gestartet hat), `role` (eine Rolle der App) und `user` (eine
+  Formel, die eine Person ergibt, etwa ein Feld vom Typ „Benutzer“ am Datensatz des Prozesses); mehrere Angaben
+  ergänzen sich. Eine Rolle gilt laufend: Wer sie später bekommt, sieht die Aufgabe auch. Findet sich niemand, der
+  die Aufgabe erledigen kann, schlägt die Instanz fehl.
+- **Wer sie sieht:** aktive Mitglieder der App unter den Zugewiesenen und, wenn die Aufgabe an einem Datensatz hängt
+  (Prozess für einen Datensatz), nur wer diesen Datensatz lesen darf. Wer *Prozesse: verwalten* hat, sieht und
+  erledigt jede offene Aufgabe der App. Wer zuerst erledigt, erledigt für alle.
+- **`title` und `text`:** je Sprache mit Platzhaltern (`{{feld}}`, `{{param(x).feld}}`, `{{@name.feld}}`), beim
+  Anlegen der Aufgabe eingesetzt.
+- **`fields`** (nur bei `input`): dieselbe Beschreibung wie `params` (Name, Art, Bezeichnung je Sprache, Pflicht,
+  Vorgabe, bei „Datensatz“ Tabelle und Anzeigefelder); das Formular der Aufgabe ist das des Startdialogs.
+- **`as`:** Das Ergebnis steht danach als Variable bereit: `@name.approved` (wahr/falsch) und `@name.comment` bei
+  einer Freigabe, `@name.<feld>` bei einer Eingabe – auch über spätere Wartepunkte hinweg.
+- **`timeout` und `on_timeout`:** wie bei `wait` mit `when`. Mit `on_timeout` steht die Aufgabe nach der Frist auf
+  „Abgelaufen“, und die Blöcke darunter laufen. Ohne `on_timeout` erinnert SAFT die Zugewiesenen und die Verwaltung
+  einmal in der Glocke; die Aufgabe bleibt offen, die Instanz wartet weiter.
+- **Wer handelt danach:** Das Stück nach dem Erledigen arbeitet mit der Wirkung des Prozesses; im Änderungsprotokoll
+  steht die Person, die erledigt hat. Nach dem nächsten Wartepunkt steht dort wieder niemand.
+- **Instanzseite:** Zustand „Wartet auf Aufgabe“ mit **„Wartet auf die Aufgabe …“** und **„Zur Aufgabe“**; das Protokoll
+  nennt, wer freigegeben, abgelehnt oder eingegeben hat, ohne die Werte. „Jetzt fortsetzen“ gibt es an einer Aufgabe
+  nicht – erledigen Sie sie als Verwaltung. Wird die Instanz abgebrochen oder schlägt sie fehl, werden ihre offenen
+  Aufgaben abgebrochen.
+- **Nicht in `foreach`:** `human` und `wait` stehen nie in einem `foreach`; Regeln und Läufe kennen `human` nicht.
+
+**Aufgaben ohne Warten:** Der Befehl **`task.create`** legt eine Aufgabe zum **Erledigen** an, ohne dass jemand darauf
+wartet – in Regeln nach dem Speichern, in Läufen je Treffer und in Prozessen. Angaben wie bei `notify` (`to`,
+`title`, `text`), dazu `timeout` als Frist: Ist sie erreicht, erinnert SAFT einmal. Die Aufgabe hängt am gespeicherten
+Datensatz bzw. am Treffer. In der Wirkung steht `task.create` wie `notify`, im Probelauf entsteht keine Aufgabe, und
+zurücknehmen lässt sie sich nicht. Persönliche Läufe und Regeln legen Aufgaben nur für ihre Eigentümerin an. In den
+Formularen heisst die Aktion **„Aufgabe an …“**.
+
 ### Freigeben und starten
 
 Freigabe, Versionen und die deklarierte Wirkung gelten wie bei den Läufen
@@ -3336,7 +3403,7 @@ startenden Person, und freigeben darf nur, wer *Prozesse: verwalten* in der App 
   zweimal angibt, startet zwei Instanzen.
 - **Nach dem Wartepunkt ohne Person:** Bis zum ersten Wartepunkt steht die startende Person im Änderungsprotokoll,
   danach niemand. Das gilt gleich, ob die Aufgabe, eine Seite oder „Jetzt fortsetzen“
-  geweckt hat.
+  geweckt hat. Nach einem Schritt für Menschen steht bis zum nächsten Wartepunkt die Person, die erledigt hat.
 - **Neue Version:** Wartende Instanzen laufen mit ihrer Version zu Ende; die neue Version gilt für neue Instanzen.
 
 ### Warten und fortsetzen
@@ -3448,6 +3515,7 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | Dashboard-Widget: Meine letzte Anmeldung | Kachel mit der eigenen Anmeldung vor der aktuellen und den fehlgeschlagenen Versuchen seither |
 | Dashboard-Widget: Meine Anmeldungen | Kachel mit den eigenen letzten Anmeldungen |
 | Dashboard-Widget: Meine letzten Änderungen | Kachel mit den eigenen letzten Änderungen an Daten |
+| Dashboard-Widget: Meine Aufgaben | Kachel mit den eigenen offenen Aufgaben aus Prozessen, Regeln und Läufen; ab Migration bei allen Rollen mit „Meine letzten Änderungen“ |
 | Dashboard-Widget: Änderungen an meinem Konto | Kachel mit Änderungen am eigenen Benutzerkonto |
 | Dashboard-Widget: Letzte Änderungen (systemweit) | Kachel mit allen letzten Änderungen; braucht zusätzlich *Änderungsprotokoll: anzeigen* |
 | Dashboard-Widget: Meine Auswertungen | angeheftete Auswertungen als Kacheln; braucht zusätzlich *Auswertungen: anzeigen* |

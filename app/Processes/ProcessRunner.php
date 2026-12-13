@@ -529,9 +529,17 @@ final class ProcessRunner
 
         $input = match ($command) {
             'notify' => $this->notifyInput($block, $scope, $hitTable, $hit),
+            ProcessFormat::TASK => $this->taskInput($block, $scope, $context, $hitTable, $hit),
             ProcessFormat::DOCUMENT => $this->documentInput($block, $scope, $hitTable, $hit),
             default => $this->recordInput($block, $scope, $context, $hitTable, $hit),
         };
+
+        // „starter“ ist die Person, die die Instanz gestartet hat (B-142 P3.3): Nach einem Wartepunkt handelt niemand
+        // bzw. die Person, die eine Aufgabe erledigt hat (Nr. 88) – die Mitteilung geht trotzdem an die startende.
+        if (($input['to']['starter'] ?? false) && $instance->user_id !== null && $context->user?->id !== $instance->user_id) {
+            unset($input['to']['starter']);
+            $input['to']['users'] = [...(array) ($input['to']['users'] ?? []), (int) $instance->user_id];
+        }
 
         // Sammeldatei (`collect`): das Dokument im Ordner der Instanz ablegen; zusammengefügt wird am Ende.
         if ($command === ProcessFormat::DOCUMENT && isset($block['collect'])) {
@@ -758,6 +766,30 @@ final class ProcessRunner
         return ['to' => $target, 'title' => $render($block['title']), ...(isset($block['text']) ? ['text' => $render($block['text'])] : [])];
     }
 
+    /**
+     * Eingabe von `task.create` (B-142 P3.3): Empfänger und Texte wie `notify`, Bezug zum Treffer bzw. zum Datensatz des
+     * Prozesses, Frist aus `timeout` (Formel oder Dauer ab jetzt).
+     *
+     * @param  array<string, mixed>  $block
+     * @return array<string, mixed>
+     *
+     * @throws FormulaException
+     */
+    private function taskInput(array $block, ProcessScope $scope, CommandContext $context, ?CustomTable $hitTable, ?DynamicRecord $hit): array
+    {
+        $input = $this->notifyInput($block, $scope, $hitTable, $hit);
+
+        if ($hitTable !== null && $hit !== null) {
+            $input['record'] = ['table' => $hitTable->name, 'id' => $hit->getKey()];
+        }
+
+        if (isset($block['timeout'])) {
+            $input['due'] = ProcessFlow::deadline($block['timeout'], $this->expressions, $scope, $context->moment, $hitTable, $hit)?->toIso8601String();
+        }
+
+        return array_filter($input, static fn (mixed $value): bool => $value !== null);
+    }
+
     /** @param  array<string, mixed>  $document */
     private function scope(ProcessInstance $instance, array $document): ProcessScope
     {
@@ -770,6 +802,13 @@ final class ProcessRunner
         }
 
         foreach ((array) ($instance->variables ?? []) as $name => $variable) {
+            // Ergebnis einer Aufgabe für Menschen (`human` mit `as`, B-142 P3.3): Werte ohne Tabelle.
+            if (is_array($variable) && ($variable['kind'] ?? null) === 'task') {
+                $scope->withTask((string) $name, (array) ($variable['types'] ?? []), (array) ($variable['values'] ?? []));
+
+                continue;
+            }
+
             $table = is_array($variable) && is_string($variable['table'] ?? null) ? $this->lookup->byName($variable['table']) : null;
 
             if ($table === null) {

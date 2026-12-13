@@ -14,6 +14,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\AssistantSession;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Models\HumanTask;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
 use App\Models\User;
@@ -517,11 +518,31 @@ final class ProcessService
             throw new AuthorizationException(__('processes.errors.control'));
         }
 
-        if (! $instance->waitsAtWaitPoint() || (! $manual && ! $instance->wakeDue())) {
+        // Eine Aufgabe für Menschen (B-142 P3.3, Nr. 88) lässt sich nicht überspringen: Die Verwaltung erledigt sie.
+        if (! $instance->waitsAtWaitPoint() || (! $manual && ! $instance->wakeDue()) || ($manual && $instance->waitsForTask())) {
             return $manual ? throw new BusinessRuleException(__('processes.errors.not_waiting_time'), 'processes.not_waiting_time') : false;
         }
 
         return $this->reopen($instance, $manual ? 'manual' : 'time', $manual);
+    }
+
+    /**
+     * Eine Aufgabe für Menschen ist erledigt (B-142 P3.3, ARCHITECTURE Nr. 88): Wartet die Instanz an ihr, läuft das
+     * nächste Stück sofort, mit der deklarierten Wirkung und der erledigenden Person als `causer` (Frage 34). Ist die App
+     * gesperrt oder die Freigabe ungültig, bleibt die Instanz mit fälliger Weckzeit stehen und läuft danach von selbst
+     * weiter (wakeDue()); das Ergebnis steht an der Aufgabe.
+     */
+    public function continueAfterTask(ProcessInstance $instance, HumanTask $task, User $user): void
+    {
+        $instance->refresh();
+
+        if (! $instance->waitsForTask() || (int) (((array) $instance->position)['task'] ?? 0) !== $task->id) {
+            return;
+        }
+
+        if (! $this->reopen($instance, 'task', false, $user)) {
+            ProcessInstance::query()->whereKey($instance->id)->where('status', ProcessInstance::WAITING)->update(['wake_at' => now()]);
+        }
     }
 
     /**
@@ -556,11 +577,12 @@ final class ProcessService
     /**
      * Wartende Instanz eines Prozesses öffnen und ihr nächstes Stück ausführen.
      *
-     * @param  'time'|'manual'|'record'  $woken
+     * @param  'time'|'manual'|'record'|'task'  $woken
+     * @param  User|null  $user  wer das Stück auslöst (`causer`): die Person, die eine Aufgabe erledigt hat (Nr. 88)
      *
      * @throws BusinessRuleException nur mit $throw
      */
-    private function reopen(ProcessInstance $instance, string $woken, bool $throw): bool
+    private function reopen(ProcessInstance $instance, string $woken, bool $throw, ?User $user = null): bool
     {
         try {
             app(AppLock::class)->assertUnlocked($instance->app_id);
@@ -581,7 +603,7 @@ final class ProcessService
         }
 
         // Ein Stück ist kurz (eine Transaktion): gleich hier ausführen, statt auf den nächsten Treiber zu warten.
-        $item = $this->work->startAndAdvance(ProcessWork::KEY, ['instance' => $instance->id], null, $instance->app_id);
+        $item = $this->work->startAndAdvance(ProcessWork::KEY, ['instance' => $instance->id], $user, $instance->app_id);
         $instance->update(['work_item_id' => $item->id]);
 
         return true;

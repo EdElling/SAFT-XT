@@ -34,13 +34,13 @@ final class RunDocumentForm
     /** Bausteine der Befehle in einem Zweig einer Bedingung. */
     public static function commands(): BlockParts
     {
-        return new BlockParts(new UpdatePart(targetOptional: true), new CreatePart(as: true), new DeletePart, new NotifyPart);
+        return new BlockParts(new UpdatePart(targetOptional: true), new CreatePart(as: true), new DeletePart, new NotifyPart, NotifyPart::task());
     }
 
     /** Bausteine je Treffer: die Befehle und die Bedingung (eine Ebene). */
     public static function each(): BlockParts
     {
-        return new BlockParts(new UpdatePart(targetOptional: true), new CreatePart(as: true), new DeletePart, new NotifyPart, new IfPart(self::commands()));
+        return new BlockParts(new UpdatePart(targetOptional: true), new CreatePart(as: true), new DeletePart, new NotifyPart, NotifyPart::task(), new IfPart(self::commands()));
     }
 
     /**

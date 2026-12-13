@@ -50,6 +50,7 @@ return [
     ],
     'system' => [
         'dashboard' => 'Tableau de bord',
+        'my_tasks' => 'Mes tâches',
         'documentation' => 'Documentation',
         'reports' => 'Rapports',
         'admin' => 'Administration',

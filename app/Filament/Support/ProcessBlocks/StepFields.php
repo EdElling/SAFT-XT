@@ -77,6 +77,7 @@ final class StepFields
             ]) : null,
             ...($has(UpdatePart::TYPE, DeletePart::TYPE) ? TargetFields::make($host, self::is(UpdatePart::TYPE, DeletePart::TYPE)) : []),
             $has(NotifyPart::TYPE) ? NotifyFields::make($host, self::is(NotifyPart::TYPE)) : null,
+            $has(NotifyPart::TASK_TYPE) ? NotifyFields::make($host, self::is(NotifyPart::TASK_TYPE), timeout: true) : null,
             $has(UpdatePart::TYPE, CreatePart::TYPE) ? ValuesFields::make($host, self::is(UpdatePart::TYPE, CreatePart::TYPE)) : null,
             $has(IfPart::TYPE) ? Group::make([
                 FormulaEditor::make('condition')
@@ -115,7 +116,7 @@ final class StepFields
             CreatePart::TYPE => trim((string) (BlockTables::table($state['table'] ?? null)->label ?? '').($fields === '' ? '' : ' ('.$fields.')')),
             UpdatePart::TYPE => $fields,
             IfPart::TYPE => trim((string) ($state['condition'] ?? '')),
-            NotifyPart::TYPE => (string) ($title[app()->getLocale()] ?? reset($title) ?: ''),
+            NotifyPart::TYPE, NotifyPart::TASK_TYPE => (string) ($title[app()->getLocale()] ?? reset($title) ?: ''),
             default => '',
         };
 

@@ -28,6 +28,9 @@ final class SystemMenus
 
     public const string DOCUMENTATION = 'documentation';
 
+    /** Meine Aufgaben (B-142 P3.3, Migration 157): für jede angemeldete Person, gleich nach dem Dashboard. */
+    public const string MY_TASKS = 'my_tasks';
+
     /** Hauptpunkt „Automatisierung“ (ohne App) mit „Läufe“ (B-142 P1a.2), später Regeln und Prozesse. */
     public const string AUTOMATION = 'automation';
 

@@ -83,9 +83,17 @@ final class RuleFormat
      * Befehle der Phase nachher (P2.2, dazu P3.2 `process.start`); `record.delete`, Mengen über Abfragen und Dokumente
      * bewusst nicht (RULES.md §6).
      */
-    public const array COMMANDS = [self::CREATE, self::UPDATE, self::NOTIFY, self::START];
+    public const array COMMANDS = [self::CREATE, self::UPDATE, self::NOTIFY, self::START, self::TASK];
 
     public const array START_KEYS = ['id', 'block', 'command', 'process', 'params'];
+
+    /**
+     * To-do in „Meine Aufgaben“ (B-142 P3.3, Frage 26, ARCHITECTURE Nr. 88): Empfänger und Texte wie `notify`, Bezug
+     * zum auslösenden Datensatz, Frist `timeout` als Formel (Datum) oder Dauer; nicht in persönlichen Regeln.
+     */
+    public const string TASK = 'task.create';
+
+    public const array TASK_KEYS = ['id', 'block', 'command', 'to', 'title', 'text', 'timeout'];
 
     /** Schlüssel der Blöcke vorher; eine eigene Bedingung je Block gibt es nicht (B-258: sonst wirkte sie unbemerkt nicht). */
     public const array REJECT_KEYS = ['id', 'block', 'message'];

@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -2535,3 +2535,75 @@ no. n".
     (scope system, `tests/Fixtures/read-sites.json`). Example “Zahlung überwachen” with a rule and button in the
     seeder of the music school. No new `.env` variable, no new permission; plugin API unchanged. Open: P3.3 and
     P3.4.
+88. **A process can wait for people: block `human` with a task in “My tasks”; afterwards the process acts with its
+    effect, `causer` is whoever completed it; to-dos without waiting through `task.create`** (13.12.2026, B-142 P3.3,
+    EdElling/SAFT-XT-planung#253, PROCESSES.md §6.2, §6.4, §7.2, §7.3, §7.7, §10, §15, questions 26 and 34; addendum
+    to nos. 51, 53, 64, 83 and 86). Decided on 12.12.2026, implemented on 13.12.2026:
+    1. **Block `human`** (only in kind `process`, any depth): `kind` `approve` (approve or reject with a comment) or
+       `input` (`fields` with the schema of `params`: name, type, label per language, required, default,
+       `table`/`display` for “record”). `to` as for `notify`: `starter`, `role` (a role of the app) and `user` (a
+       formula resulting in a person ID, for instance a field of type “user” on the process's record, no. 40);
+       `title` (required) and `text` per language with placeholders, filled in when the task is created. `timeout`
+       and `on_timeout` as for `wait when` (formula or duration, same validator); `due` from the first draft of §6.4
+       is dropped. Rules and runs still reject `human`.
+    2. **Result as a variable:** with `as`, `@name.approved` (true/false) and `@name.comment` are readable, for
+       `input` `@name.<field>` with the field's type (variable kind `task` in `ProcessScope`); it survives wait points
+       like `as` on commands.
+    3. **Assignment:** a role stays dynamic (whoever has it in the app sees the task, also someone who gets it later);
+       `starter` and `user` are resolved to people when the task is created (table `human_task_users`). Visible and
+       completable only for active members of the app (no. 60) and, if the task is attached to a record, only with
+       read access to it (table and row access through `RecordChoices::labelOf()`); a task that is not visible
+       answers with 404. The app's management (*Processes: manage*) sees and completes every open task. Whoever
+       completes first completes for everyone (row lock). If nobody is found, the piece fails (`tasks.no_assignee`)
+       with a notice per no. 86 item 6. A task carries a record only in a process for a record (no. 87); a “record”
+       parameter only appears in the text.
+    4. **Deadline:** stored as `wake_at` of the instance and `due_at` of the task. With `on_timeout` the task becomes
+       “expired”, the branch runs, then execution continues after the block. Without `on_timeout` the instance does
+       **not** fail: the assignees and the management (people with *Processes: manage*, not the super admin as such)
+       receive one reminder, the task stays open and shows as overdue in the list; the instance keeps waiting without
+       a deadline. Without `timeout` the validator does not warn.
+    5. **Who acts after the step (question 34, addendum to no. 86 item 5):** completing starts the next piece
+       immediately, with the declared effect of the process; `causer` is the person who completed it, as for a start
+       on save (no. 87 item 4). After the next wait point nobody acts again. The person decides through the input,
+       not through permissions; the result still does not depend on who wakes. If the management completes instead of
+       the assignees, it is the `causer`. `notify` with `to.starter` notifies the person who started the instance,
+       also when the piece runs without a person or through someone else (before, the notice after a wait point went
+       to nobody). For ad-hoc instances question 34 stays open until P6a.2.
+    6. **Question 26:** (a) `human` and `wait` stay forbidden in `foreach`; a wait point per hit would be a subprocess
+       (`call`, P3.4). (b) Command **`task.create`** without waiting: kind “to-do” (only “Done”), `to`, `title`, `text`
+       as for `notify`, reference to the hit or the process's record, `timeout` as a deadline (one reminder through
+       "Continue processes" when it is reached, `HumanTasks::remindDue()`). In rules (after phase only), runs (per hit)
+       and processes; declared in the effect like `notify`, counts against `limits.max_notifications`, nothing is
+       created in a trial run, not undoable; in personal definitions only to the owner (no. 51). The assistants do not
+       propose it yet (P6a.2).
+    7. **Control:** when an instance ends (cancelled, failed, finished), its open tasks become “cancelled”. **Continue
+       now** does not exist at a task; the management completes it instead. Completing in a locked app is rejected
+       (no. 33). If the approval is invalid (no. 83), completing stores the result, and the instance continues on its
+       own with a due wake time after the same version is approved again.
+    8. **Interface:** system menu **My tasks** after the dashboard (`my_tasks`, migration 157, no permission on the
+       entry, no counter, in `SystemObjects::routes()`), list across all apps with filter open/done, title, app,
+       record, deadline (overdue in red) and assignment; a page per task with text, record, process and the buttons
+       “Approve”/“Reject” with comment, the fields of the description or “Done”. `App\Filament\Support\ParamInputs`
+       builds the fields from the same description as the start dialog (MASKS.md §11 guard rail 4). **Widget “My
+       tasks”** (at most 10 open ones by deadline, count in the heading), personal permission `widgets.my_tasks`,
+       granted by migration 158 to all roles and profiles with `widgets.my_changes`. Instance page: status “Waiting
+       for task” (display only), “Waiting for: title, to …, deadline …” with link, log line “approved/rejected/entered
+       by …” without values (no. 53). In the form of rules and runs the building block “Task for …”.
+    9. **Bell (addendum to no. 64):** “New task” to everyone who could complete it at that moment, after the commit;
+       “Deadline reached” for the reminder; generic titles, the task's title appears in the body only when it carries
+       no record (the bell does not check row access); path link to the task's page. No notice on completion.
+    10. **Change log:** `HumanTask` with `LogsActivity`; the result is logged, it is the evidence of the decision; the
+        causer is the person who completes.
+    *Why:* one vocabulary for deadlines (`timeout`/`on_timeout`) keeps validator and form simple. A decision should
+    not be lost just because it comes late; hence a reminder instead of failure without `on_timeout`. With the
+    process's effect after the step, permissions stay predictable, and the `causer` still shows who decided.
+    `task.create` now, because table, page, widget and bell are the same, and example 3.1 from AI_AGENTS.md becomes
+    possible without an app table. 404 instead of 403, so that someone else's task does not reveal its existence.
+    *Consequence:* new tables `human_tasks` and `human_task_users` (migrations 155, 156), model `HumanTask` (base model
+    pattern), service `App\Processes\HumanTasks`, command `App\Commands\Tasks\TaskCreate`,
+    `App\Filament\Resources\MyTasks\*`, `App\Filament\Widgets\MyTasksWidget`, `ParamInputs` (extracted from
+    `StartProcessAction`, read site moved there); `ProcessInstance::WAITING_TASK`, `ProcessService::continueAfterTask()`,
+    `ProcessFlow::deadline()`; migrations 157 and 158. Example “Zahlungsaufschub” (input by the starting person,
+    approval by the role “Musikschule” with a deadline) in the seeder of the music school. New personal permission
+    `widgets.my_tasks`, no new `.env` variable; plugin API unchanged. Open: P3.4; notice “is done” at wait points
+    (#254 B-270).

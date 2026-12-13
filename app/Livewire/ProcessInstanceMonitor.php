@@ -10,6 +10,7 @@ use App\DynamicData\CustomTableLookup;
 use App\DynamicData\DataPermissions;
 use App\DynamicData\Ui\DynamicValueFormatter;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Resources\MyTasks\MyTaskResource;
 use App\Filament\Resources\ProcessDefinitions\Tables\ProcessDefinitionsTable;
 use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
 use App\Models\CustomField;
@@ -17,6 +18,7 @@ use App\Models\CustomTable;
 use App\Models\DynamicRecord;
 use App\Models\ProcessInstance;
 use App\Models\User;
+use App\Processes\HumanTasks;
 use App\Processes\ProcessExpiry;
 use App\Processes\ProcessFiles;
 use App\Processes\ProcessFormat;
@@ -241,13 +243,21 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
             'color' => ProcessDefinitionsTable::color($instance->isHeld() ? ProcessInstance::HELD : ($instance->waitsAtWaitPoint() ? ProcessInstance::WAITING_TIME : $instance->status)),
             // Prozess (B-142 P3.1): Wartepunkt auf Zeit mit Weckzeit, „Jetzt fortsetzen“ für die Verwaltung, keine Zähler.
             'isProcess' => $instance->isProcess(),
-            'wakeAt' => $instance->waitsForTime() && ! $instance->waitsForRecord() ? AppLocale::dateTime($instance->wake_at) : null,
+            'wakeAt' => $instance->waitsForTime() && ! $instance->waitsForRecord() && ! $instance->waitsForTask() ? AppLocale::dateTime($instance->wake_at) : null,
+            // Aufgabe für Menschen (B-142 P3.3): welche, an wen, bis wann; Link für alle, die sie sehen.
+            'waitTask' => ($task = $instance->waitingTask()) === null ? null : [
+                'text' => __($task->due_at === null ? 'processes.flow.waiting_task' : 'processes.flow.waiting_task_until', [
+                    'title' => $task->displayTitle(),
+                    'date' => AppLocale::dateTime($task->due_at) ?? '–',
+                ]),
+                'url' => $user instanceof User && app(HumanTasks::class)->canSee($user, $task) ? MyTaskResource::getUrl('view', ['record' => $task]) : null,
+            ],
             // Wartepunkt auf einen Datensatz (B-142 P3.2): worauf, und bis wann längstens.
             'waitRecord' => $instance->waitsForRecord() ? __($instance->wake_at === null ? 'processes.flow.waiting_record' : 'processes.flow.waiting_record_until', [
                 'record' => ProcessInstanceResource::waitLabel($instance) ?? '–',
                 'date' => AppLocale::dateTime($instance->wake_at) ?? '–',
             ]) : null,
-            'canWake' => $instance->waitsAtWaitPoint() && ! $instance->isHeld() && $user instanceof User && ProcessPermissions::canManage($user, $instance->app_id),
+            'canWake' => $instance->waitsAtWaitPoint() && ! $instance->waitsForTask() && ! $instance->isHeld() && $user instanceof User && ProcessPermissions::canManage($user, $instance->app_id),
             'held' => $instance->isHeld(),
             'canControl' => $canControl,
             'canCancel' => $user instanceof User && $user->can('cancel', $instance),

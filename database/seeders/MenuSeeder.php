@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Filament\Resources\MyTasks\MyTaskResource;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\Processes\ProcessResource;
 use App\Filament\Resources\Rules\RuleResource;
@@ -98,7 +99,7 @@ class MenuSeeder extends Seeder
      */
     public static function systemKeys(): array
     {
-        $keys = [SystemMenus::DASHBOARD, SystemMenus::DOCUMENTATION, SystemMenus::REPORTS, SystemMenus::ADMIN, SystemMenus::AUTOMATION];
+        $keys = [SystemMenus::DASHBOARD, SystemMenus::MY_TASKS, SystemMenus::DOCUMENTATION, SystemMenus::REPORTS, SystemMenus::ADMIN, SystemMenus::AUTOMATION];
 
         foreach (self::AUTOMATION_ENTRIES as $entry) {
             $keys[] = (string) $entry['system_key'];
@@ -126,6 +127,12 @@ class MenuSeeder extends Seeder
         Menu::updateOrCreate(
             ['parent_id' => null, 'route' => 'filament.admin.pages.dashboard'],
             ['system_key' => SystemMenus::DASHBOARD, 'label' => null, 'icon' => 'heroicon-o-home', 'sort_order' => 0, 'is_active' => true],
+        );
+
+        // Meine Aufgaben (B-142 P3.3, Migration 157): für alle, gleich nach dem Dashboard.
+        Menu::updateOrCreate(
+            ['parent_id' => null, 'route' => MyTaskResource::INDEX_ROUTE],
+            ['system_key' => SystemMenus::MY_TASKS, 'label' => null, 'icon' => 'heroicon-o-inbox-stack', 'sort_order' => 5, 'is_active' => true],
         );
 
         // Dokumentation (Online-Hilfe): für alle, direkt unter dem Dashboard.

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Processes;
 
 use App\DynamicData\RowAccess\RowFilterAnalyzer;
-use App\Filament\Resources\ProcessDefinitions\Actions\StartProcessAction;
 use App\Filament\Resources\ProcessDefinitions\Pages\ListProcessDefinitions;
+use App\Filament\Support\ParamInputs;
 use App\Models\ProcessInstance;
 use App\Models\Role;
 use App\Models\RowRestriction;
@@ -24,7 +24,7 @@ use Tests\Support\CoversReadSite;
  * Parameter „Datensatz“ (B-142 P1b.2, PROCESSES.md §6.3): ein Datensatz einer Tabelle der App, gewählt im Startdialog
  * aus den Datensätzen, die die startende Person sieht; ohne Vorgabe, darum nach Zeitplan übersprungen.
  */
-#[CoversReadSite('app/Filament/Resources/ProcessDefinitions/Actions/StartProcessAction.php')]
+#[CoversReadSite('app/Filament/Support/ParamInputs.php')]
 #[CoversReadSite('app/Processes/ProcessService.php')]
 class ProcessRecordParamTest extends ProcessTestCase
 {
@@ -48,7 +48,7 @@ class ProcessRecordParamTest extends ProcessTestCase
         $person = User::factory()->create()->assignRole($role);
         $this->actingAs($person);
 
-        $select = (new ReflectionMethod(StartProcessAction::class, 'recordSelect'))->invoke(null, $this->withRecordParam()['params'][2]);
+        $select = (new ReflectionMethod(ParamInputs::class, 'recordSelect'))->invoke(null, $this->withRecordParam()['params'][2]);
         $this->assertInstanceOf(Select::class, $select);
         $this->assertSame(['R-1', 'R-2', 'R-4', 'R-5'], array_values($select->getOptions()), 'R-3 ist bezahlt und für die Person nicht sichtbar.');
 

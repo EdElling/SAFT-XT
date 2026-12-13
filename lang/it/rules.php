@@ -62,6 +62,7 @@ return [
         'cycle' => 'Questa regola può riattivarsi tramite altre regole (:rules). È permesso: la catena termina dopo al massimo :max livelli e la stessa regola viene eseguita una sola volta per record.',
     ],
     'summary' => [
+        'task' => 'crea il compito «:title» per :to (I miei compiti; non annullabile)',
         'trigger' => 'Quando un record di «:table» viene :events',
         'events' => [
             'created' => 'creato',
@@ -133,6 +134,7 @@ return [
         'deactivated' => 'La sua regola personale «:name» è stata disattivata',
     ],
     'trace' => [
+        'task_created' => 'creerebbe un compito in «I miei compiti» (non creato nella prova)',
         'runs' => 'Regola «:rule»: condizione soddisfatta',
         'condition_false' => 'Regola «:rule»: condizione non soddisfatta',
         'set' => ':field viene impostato',
@@ -227,6 +229,7 @@ return [
                 'update' => 'Modificare il record collegato',
                 'children' => 'Modificare i record figli',
                 'notify' => 'Messaggio a …',
+                'task' => 'Compito per …',
                 'start' => 'Avvia processo',
             ],
             'template' => [
@@ -257,6 +260,8 @@ return [
             'to_user' => 'Persona dal campo',
             'notify_title' => 'Titolo',
             'notify_text' => 'Testo',
+            'task_timeout' => 'Scadenza (facoltativa)',
+            'task_timeout_help' => 'Formula con risultato data, ad es. add_days(today(), 7). Il compito appare in «I miei compiti»; alla scadenza SAFT ricorda una volta.',
             'values' => 'Campi',
             'add_value' => 'Aggiungere campo',
             'field' => 'Campo',

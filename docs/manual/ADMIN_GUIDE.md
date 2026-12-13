@@ -2436,7 +2436,7 @@ does in business terms. An example, the dunning run of the music school (shorten
   the run can see. It has no default; in formulas it is the record's key (`semester = param(semester)`).
 - **`steps`:** exactly one **`select`** (table of the app and the selection as a formula condition as in bulk edit,
   plus `order`), at most one **`preview`** with the columns in `show`, exactly one **`foreach`** with the steps per
-  hit: **`command`** (`record.create`, `record.update`, `record.delete`, `record.restore`, `notify`, plus the commands
+  hit: **`command`** (`record.create`, `record.update`, `record.delete`, `record.restore`, `notify`, `task.create`, plus the commands
   on sets and documents in the next section) and **`if`** with `condition`, `then` and `else`. Every block has a unique
   `id`. Values in `values` are formulas with the hit's fields, `param(…)` and `@name.field` (a record created with
   `as`). `as` on the `foreach` names the hit itself (`@schueler`, `@schueler.rechnung_an`). `on_error` on the
@@ -2519,7 +2519,7 @@ the structure of the run stays visible at a glance.
 - **Preview:** on or off, and the columns.
 - **Per hit:** the steps, each type with its own form: *Change record*, *Create record* (with "As variable" it is
   available to later steps as `@name`), *Delete record*, *Message to …* (person who started the run, role or person
-  from a field) and *Condition* with "Then" and "Otherwise", which again contain such steps. "Which record" for change
+  from a field), *Task for …* (the same entries and a deadline) and *Condition* with "Then" and "Otherwise", which again contain such steps. "Which record" for change
   and delete is the hit, its parent record via a relation, or a record created by an earlier step. Below are "On an
   error" and "Hit as variable". Steps and parameters are collapsed and name the essentials in their heading; a new
   step is open.
@@ -2802,8 +2802,8 @@ form rewrites the JSON, and a change in the JSON refills the form. What is saved
   events "created" and "changed" and the field; an existing condition is replaced.
 - **Then:** the **actions**, each kind with its own form. Before saving: *Set fields of this record* and *Prevent
   saving* (message per language). After saving: *Create record* (table, "Only if none is linked yet"), *Change linked
-  record* (link), *Change child records* (child table, link, "Only children where") and *Message to …* (person who
-  saved, role or person from a field; title and text). A message only to yourself is a [personal
+  record* (link), *Change child records* (child table, link, "Only children where"), *Message to …* (person who
+  saved, role or person from a field; title and text) and *Task for …* (the same entries and a deadline). A message only to yourself is a [personal
   rule](#personal-rules); the hint at "Person who saved" points this out. When creating and changing, each field of the
   target table gets a formula.
 
@@ -2879,6 +2879,7 @@ action fails, **the whole change** is not saved. Its blocks are commands (`"bloc
 | `record.update` with `record` | changes the master record via a relation field | `table`, `record` (the relation field), `values` |
 | `record.update` with `children` | changes child records | `children` (child table), `via` (its relation to this table), optionally `where`, `values` |
 | `notify` | notification in the bell | `to` with `"starter": true` (whoever saved), `role` or `user` (a user field), `title`, `text` with `{{field}}` |
+| `task.create` | task in "My tasks", attached to the saved record | as `notify`, plus `timeout` (deadline; when it is reached, SAFT reminds once), see [Steps for people](#steps-for-people) |
 
 Values are formulas for the saved record, such as `"bemerkungen": "'Rechnung storniert'"` or
 `"plaetze": "kurs.plaetze + 1"`. Example from the music school: when an invoice is cancelled, its items get a 100 %
@@ -3097,7 +3098,7 @@ for follow-ups and deadlines such as "follow up an invoice 10 days after its due
 [run](#17-runs-automation), a process selects no set and has no preview: it concerns one case, usually a record the
 starting person passes as a parameter, and may run several times side by side. How users start a process is described
 in the [User guide 4.20](USER_GUIDE.md#420-starting-processes). A process waits for **time** or for a **record** and
-starts by hand, on save or from a rule; steps for people (approvals) will follow. Processes belong to an
+for a **person** (approval or input in "My tasks") and starts by hand, on save or from a rule. Processes belong to an
 app but do not travel with the app definition; the music school demo creates "Rechnung nachfassen" through the demo
 seeder.
 
@@ -3131,9 +3132,10 @@ block editor. Below the JSON you find, as for a run, the **check result**, the *
 
 | Block | Meaning |
 |---|---|
-| `command` | a command as in a run: `record.create`, `record.update`, `record.update_where`, `record.delete`, `record.restore`, `notify`, `document.generate` for one record; `as` remembers a created record as `@name`, across wait points too |
+| `command` | a command as in a run: `record.create`, `record.update`, `record.update_where`, `record.delete`, `record.restore`, `notify`, `task.create`, `document.generate` for one record; `as` remembers a created record as `@name`, across wait points too |
 | `if` | condition as a formula with the branches `then` and `else`, at any depth |
 | `wait` | wait point: `until` with a formula resulting in a date or a point in time, or `for` with `{ "minutes": n }`, `{ "hours": n }` or `{ "days": n }`, or `when` with a condition on a record, plus `timeout` and `on_timeout` (see "Process for a record") |
+| `human` | step for people: approval or input, to people or a role, with a deadline (see "Steps for people") |
 | `fail` | stops with the message under `message` (per language); the instance has failed |
 | `end` | ends the process early as done |
 
@@ -3144,7 +3146,7 @@ block editor. Below the JSON you find, as for a run, the **check result**, the *
   piece, not the start.
 - **One piece, all or nothing:** The steps from one wait point to the next run in one transaction. If one fails, the
   whole piece is rolled back and the instance has failed.
-- **Not possible yet:** `select`, `foreach`, `preview`, `human`, `repeat`, `call`, a schedule and
+- **Not possible yet:** `select`, `foreach`, `preview`, `repeat`, `call`, a schedule and
   personal processes; the check rejects them with a hint. The assistants do not build processes.
 
 ### Process for a record
@@ -3199,6 +3201,67 @@ The example **"Zahlung überwachen"** of the music school starts when an invoice
 - **Chains:** if a process changes the table it is attached to, the check warns. If processes and rules trigger each
   other more than 5 levels deep, the triggering save fails with a message.
 
+### Steps for people
+
+With the block **`human`** a process waits for a person: an **approval** (`"kind": "approve"`, approve or reject with
+a remark) or an **input** (`"kind": "input"` with `fields`). The task appears for the assignees under **My tasks**
+([User guide 4.21](USER_GUIDE.md#421-my-tasks)), in the widget of the same name and in the bell; once it is done, the
+process continues immediately. The example **"Zahlungsaufschub"** (payment deferral) of the music school asks the
+starting person for reason and days and submits the request to the role "Musikschule":
+
+```json
+{
+  "format": "saft-process/1", "kind": "process", "key": "zahlungsaufschub",
+  "trigger": { "on": "manual" },
+  "params": [ { "name": "rechnung", "type": "record", "table": "musikschule_rechnungen", "display": ["rechnungsnummer"] } ],
+  "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
+  "steps": [
+    { "id": "antrag", "block": "human", "kind": "input", "to": { "starter": true }, "as": "antrag",
+      "title": { "en": "Give reasons for deferring invoice {{param(rechnung).rechnungsnummer}}" },
+      "fields": [ { "name": "grund", "type": "text", "required": true, "label": { "en": "Reason" } },
+                  { "name": "tage", "type": "number", "default": "30", "required": true, "label": { "en": "Days of deferral" } } ] },
+    { "id": "freigabe", "block": "human", "kind": "approve", "to": { "role": "Musikschule" }, "as": "freigabe",
+      "timeout": "add_days(today(), 5)",
+      "title": { "en": "Defer invoice {{param(rechnung).rechnungsnummer}} by {{@antrag.tage}} days" },
+      "text": { "en": "Reason: {{@antrag.grund}}" } },
+    { "id": "ergebnis", "block": "if", "condition": "@freigabe.approved",
+      "then": [ { "id": "freigegeben", "block": "command", "command": "notify", "to": { "starter": true },
+                  "title": { "en": "Deferral approved" } } ],
+      "else": [ { "id": "abgelehnt", "block": "command", "command": "notify", "to": { "starter": true },
+                  "title": { "en": "Deferral rejected" }, "text": "{{@freigabe.comment}}" } ] }
+  ]
+}
+```
+
+- **`to`:** as for `notify`: `"starter": true` (whoever started), `role` (a role of the app) and `user` (a formula that
+  yields a person, for instance a field of type "user" on the process's record); several entries add up. A role
+  applies continuously: whoever gets it later sees the task too. If nobody is found who can complete the task, the
+  instance fails.
+- **Who sees it:** active members of the app among the assignees and, if the task is attached to a record (process for
+  a record), only those who may read that record. Whoever has *Processes: manage* sees and completes every open task of
+  the app. Whoever completes first completes for everyone.
+- **`title` and `text`:** per language with placeholders (`{{field}}`, `{{param(x).field}}`, `{{@name.field}}`), filled
+  in when the task is created.
+- **`fields`** (only for `input`): the same description as `params` (name, type, label per language, required,
+  default, for "record" table and display fields); the task's form is that of the start dialog.
+- **`as`:** afterwards the result is available as a variable: `@name.approved` (true/false) and `@name.comment` for an
+  approval, `@name.<field>` for an input – across later wait points too.
+- **`timeout` and `on_timeout`:** as for `wait` with `when`. With `on_timeout` the task shows "Expired" after the
+  deadline and the blocks below run. Without `on_timeout` SAFT reminds the assignees and the management once in the
+  bell; the task stays open, the instance keeps waiting.
+- **Who acts afterwards:** the piece after completion works with the process's effect; the activity log shows the
+  person who completed it. After the next wait point it shows nobody again.
+- **Instance page:** status "Waiting for task" with **"Waiting for the task …"** and **"Open task"**; the log names who
+  approved, rejected or entered, without the values. "Continue now" does not exist at a task – complete it as the
+  management. If the instance is cancelled or fails, its open tasks are cancelled.
+- **Not in `foreach`:** `human` and `wait` never stand in a `foreach`; rules and runs do not know `human`.
+
+**Tasks without waiting:** the command **`task.create`** creates a task **to do** without anyone waiting for it – in
+rules after saving, in runs per hit and in processes. Entries as for `notify` (`to`, `title`, `text`), plus `timeout`
+as a deadline: when it is reached, SAFT reminds once. The task is attached to the saved record or the hit. In the
+effect `task.create` appears like `notify`, a trial run creates no task, and it cannot be undone. Personal runs and
+rules create tasks only for their owner. In the forms the action is called **"Task for …"**.
+
 ### Approving and starting
 
 Approval, versions and the declared effect work as for runs ([chapter 17](#17-runs-automation)): a process works with
@@ -3212,7 +3275,7 @@ and holds these rights personally may approve.
   two instances.
 - **Without a person after the wait point:** Up to the first wait point the starting person is in the activity log,
   afterwards nobody. This holds whether the task, a page or "Continue now" woke the
-  instance.
+  instance. After a step for people, the person who completed it appears until the next wait point.
 - **New version:** Waiting instances finish with their version; the new version applies to new instances.
 
 ### Waiting and continuing
@@ -3323,6 +3386,7 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Dashboard widget: My last sign-in | card with the own sign-in before the current one and failed attempts since |
 | Dashboard widget: My sign-ins | card with the own recent sign-ins |
 | Dashboard widget: My recent changes | card with the own recent changes to data |
+| Dashboard widget: My tasks | card with the own open tasks from processes, rules and runs; granted by migration to all roles with "My recent changes" |
 | Dashboard widget: Changes to my account | card with changes to the own user account |
 | Dashboard widget: Recent changes (system-wide) | card with all recent changes; also needs *Activity log: view* |
 | Dashboard widget: My reports | pinned reports as cards; also needs *Reports: view* |

@@ -170,6 +170,16 @@ final class ProcessSummary
                 $this->blocks((array) ($block['do'] ?? []), $depth + 1, $hitTable, $lines);
             }
 
+            // Aufgabe für Menschen (B-142 P3.3): bei Fristablauf der Zweig, ohne Zweig eine Erinnerung.
+            if (($block['block'] ?? null) === ProcessFormat::HUMAN && isset($block['timeout'])) {
+                if (is_array($block['on_timeout'] ?? null) && $block['on_timeout'] !== []) {
+                    $lines[] = ['depth' => $depth, 'text' => (string) __('processes.summary.on_timeout')];
+                    $this->blocks($block['on_timeout'], $depth + 1, $hitTable, $lines);
+                } else {
+                    $lines[] = ['depth' => $depth, 'text' => (string) __('processes.summary.human_reminder')];
+                }
+            }
+
             // Frist eines Wartepunkts auf einen Datensatz (B-142 P3.2): was dann geschieht, eingerückt darunter.
             if (($block['block'] ?? null) === ProcessFormat::WAIT && isset($block['when'])) {
                 if (is_array($block['on_timeout'] ?? null) && $block['on_timeout'] !== []) {
@@ -202,10 +212,45 @@ final class ProcessSummary
             ProcessFormat::COMMAND => $this->command($block, $hitTable),
             // Prozesse (B-142 P3.1).
             ProcessFormat::WAIT => $this->wait($block, $hitTable),
+            ProcessFormat::HUMAN => $this->human($block),
             ProcessFormat::FAIL => (string) __('processes.summary.fail', ['message' => is_string($block['message'] ?? null) ? $block['message'] : '']),
             ProcessFormat::END => (string) __('processes.summary.end'),
             default => null,
         };
+    }
+
+    /**
+     * „Wartet, bis Rolle „Einkauf“ freigibt (Aufgabe „…“), längstens bis …“ (B-142 P3.3); bei `as` mit dem Namen des
+     * Ergebnisses.
+     *
+     * @param  array<mixed>  $block
+     */
+    private function human(array $block): string
+    {
+        $title = $block['title'] ?? '';
+        $text = __('processes.summary.human_'.(($block['kind'] ?? null) === 'input' ? 'input' : 'approve'), [
+            'to' => $this->recipients((array) ($block['to'] ?? [])),
+            'title' => is_array($title) ? Translations::pick($title) : (string) $title,
+        ]);
+        $timeout = $block['timeout'] ?? null;
+
+        if (is_string($timeout)) {
+            $text .= ' '.__('processes.summary.timeout_until', ['until' => $timeout]);
+        } elseif (is_array($timeout) && is_string($unit = array_key_first($timeout)) && isset(ProcessFormat::WAIT_UNITS[$unit]) && is_int($timeout[$unit])) {
+            $text .= ' '.trans_choice('processes.summary.timeout_'.$unit, $timeout[$unit], ['count' => $timeout[$unit]]);
+        }
+
+        return is_string($block['as'] ?? null) ? $text.' '.__('processes.summary.human_as', ['name' => '@'.$block['as']]) : $text;
+    }
+
+    /** @param  array<mixed>  $to */
+    private function recipients(array $to): string
+    {
+        return implode(', ', array_filter([
+            ($to['starter'] ?? false) ? __('processes.summary.to.starter') : null,
+            isset($to['role']) ? __('processes.summary.to.role', ['role' => (string) $to['role']]) : null,
+            isset($to['user']) ? __('processes.summary.to.user', ['user' => (string) $to['user']]) : null,
+        ])) ?: '–';
     }
 
     /**
@@ -291,14 +336,14 @@ final class ProcessSummary
         }
 
         if ($command === 'notify') {
-            $to = (array) ($block['to'] ?? []);
-            $recipients = array_filter([
-                ($to['starter'] ?? false) ? __('processes.summary.to.starter') : null,
-                isset($to['role']) ? __('processes.summary.to.role', ['role' => (string) $to['role']]) : null,
-                isset($to['user']) ? __('processes.summary.to.user', ['user' => (string) $to['user']]) : null,
-            ]);
+            return __('processes.summary.notify', ['to' => $this->recipients((array) ($block['to'] ?? []))]);
+        }
 
-            return __('processes.summary.notify', ['to' => implode(', ', $recipients) ?: '–']);
+        // To-do in „Meine Aufgaben“ (B-142 P3.3).
+        if ($command === ProcessFormat::TASK) {
+            $title = $block['title'] ?? '';
+
+            return __('processes.summary.task', ['to' => $this->recipients((array) ($block['to'] ?? [])), 'title' => is_array($title) ? Translations::pick($title) : (string) $title]);
         }
 
         $table = is_string($block['table'] ?? null) ? $block['table'] : null;

@@ -381,6 +381,7 @@ final class RuleValidator
             RuleFormat::CREATE => RuleFormat::CREATE_KEYS,
             RuleFormat::UPDATE => RuleFormat::UPDATE_KEYS,
             RuleFormat::START => RuleFormat::START_KEYS,
+            RuleFormat::TASK => RuleFormat::TASK_KEYS,
             default => RuleFormat::NOTIFY_KEYS,
         };
 
@@ -392,6 +393,7 @@ final class RuleValidator
             RuleFormat::CREATE => $this->create($block, $at, $table, $scope, $moment, $appId),
             RuleFormat::UPDATE => isset($block['children']) ? $this->children($block, $at, $table, $scope, $moment, $appId) : $this->master($block, $at, $table, $scope, $moment, $appId),
             RuleFormat::START => $this->start($block, $at, $table, $scope, $moment, $appId),
+            RuleFormat::TASK => $this->task($block, $at, $table, $scope, $moment, $appId),
             default => $this->notify($block, $at, $table, $scope, $moment, $appId),
         };
     }
@@ -546,10 +548,43 @@ final class RuleValidator
         $this->values($block, $at, $children, $scope, $moment, $appId, creating: false);
     }
 
-    /** @param  array<string, mixed>  $block */
-    private function notify(array $block, string $at, CustomTable $base, RuleScope $scope, CarbonImmutable $moment, int $appId): void
+    /**
+     * `task.create` (B-142 P3.3): wie `notify`, dazu die Frist als Formel mit Ergebnis Datum oder als Dauer.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function task(array $block, string $at, CustomTable $base, RuleScope $scope, CarbonImmutable $moment, int $appId): void
     {
-        $this->result->derive(RuleFormat::NOTIFY, null);
+        $this->notify($block, $at, $base, $scope, $moment, $appId, RuleFormat::TASK);
+
+        if (! array_key_exists('timeout', $block)) {
+            return;
+        }
+
+        $timeout = $block['timeout'];
+
+        if (is_string($timeout)) {
+            try {
+                $this->expressions->param($timeout, 'date', $scope, $moment);
+            } catch (FormulaException $e) {
+                $this->error($at.'.timeout', 'invalid_value', ['message' => $e->getMessage()], 'processes');
+            }
+
+            return;
+        }
+
+        $unit = is_array($timeout) && count($timeout) === 1 ? array_key_first($timeout) : null;
+        $maximum = is_string($unit) ? (ProcessFormat::WAIT_UNITS[$unit] ?? null) : null;
+
+        if ($maximum === null || ! is_int($timeout[$unit]) || $timeout[$unit] < 1 || $timeout[$unit] > $maximum) {
+            $this->error($at.'.timeout', 'wait_for', [], 'processes');
+        }
+    }
+
+    /** @param  array<string, mixed>  $block */
+    private function notify(array $block, string $at, CustomTable $base, RuleScope $scope, CarbonImmutable $moment, int $appId, string $command = RuleFormat::NOTIFY): void
+    {
+        $this->result->derive($command, null);
         $to = $block['to'] ?? null;
 
         if ($this->personal) {
@@ -719,7 +754,7 @@ final class RuleValidator
         foreach ($declared as $i => $entry) {
             $command = is_array($entry) ? ($entry['command'] ?? null) : null;
 
-            if (! in_array($command, [RuleFormat::CREATE, RuleFormat::UPDATE, RuleFormat::NOTIFY, RuleFormat::START, ProcessFormat::READ], true)) {
+            if (! in_array($command, [RuleFormat::CREATE, RuleFormat::UPDATE, RuleFormat::NOTIFY, RuleFormat::START, RuleFormat::TASK, ProcessFormat::READ], true)) {
                 $this->error("effect[{$i}].command", 'effect_command', ['command' => is_string($command) ? $command : '?']);
             }
         }

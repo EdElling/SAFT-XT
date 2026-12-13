@@ -149,6 +149,8 @@ final class RuleWhenThenForm
                                 ...TargetFields::make($host, self::is(RuleDocumentForm::UPDATE)),
                                 ...self::children(),
                                 NotifyFields::make($host, self::is(RuleDocumentForm::NOTIFY)),
+                                // Aufgabe an … (B-142 P3.3, Nr. 88): wie die Nachricht, dazu die Frist.
+                                NotifyFields::make($host, self::is(RuleDocumentForm::TASK), timeout: true),
                                 // Prozess starten (B-142 P3.2, Nr. 87): der Datensatz geht als @record mit.
                                 StartFields::make($host, self::is(RuleDocumentForm::START)),
                                 ValuesFields::make($host, self::is(RuleDocumentForm::SET, RuleDocumentForm::CREATE, RuleDocumentForm::UPDATE, RuleDocumentForm::CHILDREN)),

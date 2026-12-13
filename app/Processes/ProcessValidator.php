@@ -534,16 +534,16 @@ final class ProcessValidator
         }
     }
 
-    private function params(mixed $params, ProcessScope $scope): void
+    private function params(mixed $params, ProcessScope $scope, string $at = 'params'): void
     {
         if (! is_array($params) || ! array_is_list($params)) {
-            $this->error('params', 'params', []);
+            $this->error($at, 'params', []);
 
             return;
         }
 
         foreach ($params as $i => $param) {
-            $path = "params[{$i}]";
+            $path = "{$at}[{$i}]";
             $name = is_array($param) ? ($param['name'] ?? null) : null;
             $type = is_array($param) ? ($param['type'] ?? null) : null;
 
@@ -657,6 +657,7 @@ final class ProcessValidator
                     $block['block'] === ProcessFormat::COMMAND => $this->command($block, $at, $scope, $hit),
                     $block['block'] === ProcessFormat::IF => $this->condition($block, $at, $scope, $hit),
                     $block['block'] === ProcessFormat::WAIT => $this->wait($block, $at, $scope, $hit),
+                    $block['block'] === ProcessFormat::HUMAN => $this->human($block, $at, $scope, $hit),
                     $block['block'] === ProcessFormat::FAIL => $this->fail($block, $at, $scope, $hit),
                     $block['block'] === ProcessFormat::END => null,
                     default => $this->error($at.'.block', in_array($block['block'], [...ProcessFormat::BLOCKS, ...ProcessFormat::LATER_BLOCKS], true) ? 'block_later' : 'block_unknown', ['block' => $block['block']]),
@@ -841,6 +842,12 @@ final class ProcessValidator
 
         if ($key === 'notify') {
             $this->notify($block, $at, $scope, $hit);
+
+            return;
+        }
+
+        if ($key === ProcessFormat::TASK) {
+            $this->task($block, $at, $scope, $hit);
 
             return;
         }
@@ -1132,13 +1139,134 @@ final class ProcessValidator
     private function notify(array $block, string $at, ProcessScope $scope, ?CustomTable $hit): void
     {
         $this->result->derive('notify', null);
+        $this->addressed($block, $at, $scope, $hit, 'notify_to', 'personal_notify');
+    }
+
+    /**
+     * Befehl `task.create` (B-142 P3.3, Frage 26): To-do in „Meine Aufgaben“, ohne zu warten; Empfänger und Texte wie
+     * `notify`, dazu eine Frist (`timeout`, nur Anzeige und Erinnerung).
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function task(array $block, string $at, ProcessScope $scope, ?CustomTable $hit): void
+    {
+        foreach (array_diff(array_keys($block), ProcessFormat::TASK_KEYS) as $unknown) {
+            $this->error("{$at}.{$unknown}", 'unknown_key', ['key' => $unknown]);
+        }
+
+        $this->result->derive(ProcessFormat::TASK, null);
+        $this->addressed($block, $at, $scope, $hit, 'task_to', 'personal_task');
+
+        if (array_key_exists('timeout', $block)) {
+            $this->timeout($block['timeout'], $at.'.timeout', $scope, $hit);
+        }
+    }
+
+    /**
+     * Block `human` (B-142 P3.3, ARCHITECTURE Nr. 88): Aufgabe für Menschen, auf die der Prozess wartet. `approve`
+     * (Ergebnis `@name.approved`, `@name.comment`) oder `input` mit `fields` wie `params`; Empfänger und Texte wie
+     * `notify`; `timeout` mit `on_timeout` wie `wait when`, ohne `on_timeout` erinnert SAFT einmal.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function human(array $block, string $at, ProcessScope $scope, ?CustomTable $hit): void
+    {
+        foreach (array_diff(array_keys($block), ProcessFormat::HUMAN_KEYS) as $unknown) {
+            $this->error("{$at}.{$unknown}", 'unknown_key', ['key' => $unknown]);
+        }
+
+        $kind = $block['kind'] ?? null;
+
+        if (! in_array($kind, ProcessFormat::HUMAN_KINDS, true)) {
+            $this->error($at.'.kind', 'human_kind', ['kinds' => implode(', ', ProcessFormat::HUMAN_KINDS)]);
+        }
+
+        $this->addressed($block, $at, $scope, $hit, 'human_to', 'human_to');
+        $types = [];
+
+        if ($kind === 'input') {
+            $fields = $block['fields'] ?? null;
+
+            if (! is_array($fields) || ! array_is_list($fields) || $fields === []) {
+                $this->error($at.'.fields', 'human_fields', []);
+            } else {
+                $inputs = new ProcessScope(placeholders: true);
+                $this->params($fields, $inputs, $at.'.fields');
+
+                foreach ($fields as $field) {
+                    if (is_array($field) && is_string($field['name'] ?? null) && in_array($field['type'] ?? null, ProcessFormat::PARAM_TYPES, true)) {
+                        $types[$field['name']] = (string) $field['type'];
+                    }
+                }
+            }
+        } elseif (array_key_exists('fields', $block)) {
+            $this->error($at.'.fields', 'human_fields_input', []);
+        }
+
+        if ($kind === 'approve') {
+            $types = ProcessFormat::APPROVE_RESULT;
+        }
+
+        if (array_key_exists('timeout', $block)) {
+            $this->timeout($block['timeout'], $at.'.timeout', $scope, $hit);
+
+            if (array_key_exists('on_timeout', $block)) {
+                $steps = $block['on_timeout'];
+
+                if (! is_array($steps) || ! array_is_list($steps) || $steps === []) {
+                    $this->error($at.'.on_timeout', 'steps', []);
+                } else {
+                    $this->blocks($steps, $at.'.on_timeout', $scope->fork(), $hit, false);
+                }
+            }
+        } elseif (array_key_exists('on_timeout', $block)) {
+            $this->error($at.'.on_timeout', 'wait_on_timeout', []);
+        }
+
+        if (array_key_exists('as', $block)) {
+            $name = $block['as'];
+
+            if (! is_string($name) || preg_match(ProcessFormat::NAME_PATTERN, $name) !== 1 || $name === ProcessFormat::RECORD_VARIABLE) {
+                $this->error($at.'.as', 'name', []);
+            } elseif ($scope->hasVariable($name) || $scope->hasParam($name)) {
+                $this->error($at.'.as', 'variable_duplicate', ['name' => $name]);
+            } else {
+                $scope->withTask($name, $types);
+            }
+        }
+    }
+
+    /** Frist (`timeout`): Formel mit Ergebnis Datum oder Zeitpunkt, oder eine Dauer wie bei `wait for`. */
+    private function timeout(mixed $timeout, string $at, ProcessScope $scope, ?CustomTable $hit): void
+    {
+        if (! is_string($timeout)) {
+            $this->duration($timeout, $at);
+
+            return;
+        }
+
+        try {
+            $this->expressions->moment($timeout, $scope, $this->moment, $hit);
+        } catch (FormulaException $e) {
+            $this->error($at, 'invalid_value', ['message' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Empfänger (`to`: `starter`, `role`, `user` als Formel) und Texte (`title` Pflicht, `text`) von `notify`,
+     * `task.create` und `human`.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function addressed(array $block, string $at, ProcessScope $scope, ?CustomTable $hit, string $toCode, string $personalCode): void
+    {
         $to = $block['to'] ?? null;
 
         if (! is_array($to) || array_diff(array_keys($to), ['starter', 'role', 'user']) !== [] || $to === []) {
-            $this->error($at.'.to', 'notify_to', []);
+            $this->error($at.'.to', $toCode, []);
         } elseif ($this->personal && $to !== ['starter' => true]) {
             // Mitteilungen nach aussen nur bis zur Obergrenze je App, Vorgabe 0 (Nr. 51): nur an die Eigentümerin.
-            $this->error($at.'.to', 'personal_notify', []);
+            $this->error($at.'.to', $personalCode, []);
         } else {
             if (isset($to['role']) && ! Role::query()->where('name', $to['role'])->where(fn ($q) => $q->where('app_id', $this->appId)->orWhereNull('app_id'))->exists()) {
                 $this->error($at.'.to.role', 'unknown_role', ['role' => (string) $to['role']]);

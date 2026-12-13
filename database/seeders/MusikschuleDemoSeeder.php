@@ -67,6 +67,10 @@ use RuntimeException;
  * eine Rechnung auf „Versendet“ wechselt, wartet auf den Datensatz, bis nichts mehr offen ist, längstens bis zehn Tage
  * nach der Fälligkeit, und meldet der Rolle „Musikschule“ den Zahlungseingang bzw. die überschrittene Frist. Die Regel
  * mit Knopf „Zahlung überwachen“ startet ihn für gewählte, schon versendete Rechnungen (`process.start`).
+ *
+ * Prozess „Zahlungsaufschub“ (B-142 P3.3): Beispiel für Schritte mit Menschen. Wer ihn startet, gibt in „Meine Aufgaben“
+ * Begründung und Tage ein; die Rolle „Musikschule“ gibt frei oder lehnt ab (Frist fünf Tage, danach eine Erinnerung).
+ * Die startende Person erhält eine Mitteilung mit dem Ergebnis.
  */
 class MusikschuleDemoSeeder extends Seeder
 {
@@ -91,6 +95,9 @@ class MusikschuleDemoSeeder extends Seeder
 
     /** Schlüssel der Demo-Regel mit Knopf, die „Zahlung überwachen“ für gewählte Rechnungen startet (B-142 P3.2). */
     public const string PAYMENT_RULE = 'zahlung_ueberwachen_starten';
+
+    /** Schlüssel des Demo-Prozesses „Zahlungsaufschub“ (B-142 P3.3): Eingabe und Freigabe durch Menschen. */
+    public const string DEFERRAL_PROCESS = 'zahlungsaufschub';
 
     /** Rolle der Musikschul-Verwaltung aus der App-Definition, startet den Mahnlauf. */
     public const string OFFICE_ROLE = 'Musikschule';
@@ -159,6 +166,7 @@ class MusikschuleDemoSeeder extends Seeder
         $this->seedInvoiceRun();
         $this->seedFollowUpProcess();
         $this->seedPaymentWatch();
+        $this->seedDeferralProcess();
         $this->seedDemoManual();
         // Zahlungsempfänger der QR-Rechnung (1.4), nur wo im Briefpapier noch nichts steht; Beispiel-IBAN von SIX.
         $this->demoQrCreditor('musikschule_rechnungen', [
@@ -560,6 +568,117 @@ class MusikschuleDemoSeeder extends Seeder
                 app(ProcessApproval::class)->approve($version, $admin);
             }
         }
+    }
+
+    /**
+     * Prozess „Zahlungsaufschub“ der Demo (B-142 P3.3): einmal anlegen, freigeben und der Rolle „Musikschule“ zum Starten
+     * geben. Eine vorhandene Definition bleibt unverändert.
+     */
+    private function seedDeferralProcess(): void
+    {
+        $app = self::installedApp();
+        $lookup = app(CustomTableLookup::class);
+        $lookup->forget();
+
+        if ($app === null || $lookup->byName('musikschule_rechnungen')?->fields->firstWhere('name', 'offen') === null
+            || ProcessDefinition::query()->where('key', self::DEFERRAL_PROCESS)->exists()) {
+            return;
+        }
+
+        $admin = $this->superAdmin();
+        $definition = ProcessDefinition::query()->create([
+            'app_id' => $app->id,
+            'key' => self::DEFERRAL_PROCESS,
+            'kind' => ProcessFormat::PROCESS,
+            'name' => ['de' => 'Zahlungsaufschub', 'en' => 'Payment deferral', 'fr' => 'Report de paiement', 'it' => 'Dilazione di pagamento'],
+            'description' => [
+                'de' => 'Beantragt einen Zahlungsaufschub für eine Rechnung: Sie geben in „Meine Aufgaben“ Begründung und Tage ein, die Musikschul-Verwaltung gibt frei oder lehnt ab. Sie erhalten eine Mitteilung mit dem Ergebnis.',
+                'en' => 'Requests a payment deferral for an invoice: you enter the reason and days in “My tasks”, the music school office approves or rejects. You receive a notification with the result.',
+                'fr' => 'Demande un report de paiement pour une facture : vous saisissez le motif et les jours dans « Mes tâches », l’administration de l’école de musique approuve ou refuse. Vous recevez une notification avec le résultat.',
+                'it' => 'Richiede una dilazione di pagamento per una fattura: inserisci motivo e giorni in «I miei compiti», l’amministrazione della scuola di musica approva o respinge. Ricevi una notifica con il risultato.',
+            ],
+            'is_active' => false,
+        ]);
+        $version = $definition->revise(self::deferralProcess(), (int) $admin->id);
+
+        if ($version !== null) {
+            app(ProcessApproval::class)->approve($version, $admin);
+        }
+
+        Role::query()->where('app_id', $app->id)->where('name', self::OFFICE_ROLE)->first()?->givePermissionTo($definition->runPermission());
+    }
+
+    /**
+     * Die Definition des Prozesses „Zahlungsaufschub“ (saft-process/1, Art process): eine Eingabe der startenden Person,
+     * eine Freigabe durch die Rolle „Musikschule“ mit Frist, danach eine Mitteilung je nach Ergebnis.
+     *
+     * @return array<string, mixed>
+     */
+    public static function deferralProcess(): array
+    {
+        $number = '{{param(rechnung).rechnungsnummer}}';
+
+        return [
+            'format' => ProcessFormat::FORMAT,
+            'kind' => ProcessFormat::PROCESS,
+            'key' => self::DEFERRAL_PROCESS,
+            'trigger' => ['on' => 'manual'],
+            'params' => [
+                ['name' => 'rechnung', 'type' => ProcessFormat::RECORD_PARAM, 'table' => 'musikschule_rechnungen', 'display' => ['rechnungsnummer'],
+                    'label' => ['de' => 'Rechnung', 'en' => 'Invoice', 'fr' => 'Facture', 'it' => 'Fattura']],
+            ],
+            'effect' => [
+                ['command' => 'record.search', 'table' => 'musikschule_rechnungen'],
+                ['command' => 'notify'],
+            ],
+            'steps' => [
+                ['id' => 'antrag', 'block' => ProcessFormat::HUMAN, 'kind' => 'input', 'to' => ['starter' => true], 'as' => 'antrag',
+                    'title' => [
+                        'de' => "Zahlungsaufschub für Rechnung {$number} begründen",
+                        'en' => "Give reasons for deferring invoice {$number}",
+                        'fr' => "Motiver le report de la facture {$number}",
+                        'it' => "Motivare la dilazione della fattura {$number}",
+                    ],
+                    'fields' => [
+                        ['name' => 'grund', 'type' => 'text', 'required' => true,
+                            'label' => ['de' => 'Begründung', 'en' => 'Reason', 'fr' => 'Motif', 'it' => 'Motivo']],
+                        ['name' => 'tage', 'type' => 'number', 'default' => '30', 'required' => true,
+                            'label' => ['de' => 'Tage Aufschub', 'en' => 'Days of deferral', 'fr' => 'Jours de report', 'it' => 'Giorni di dilazione']],
+                    ]],
+                ['id' => 'freigabe', 'block' => ProcessFormat::HUMAN, 'kind' => 'approve', 'to' => ['role' => self::OFFICE_ROLE], 'as' => 'freigabe',
+                    'timeout' => 'add_days(today(), 5)',
+                    'title' => [
+                        'de' => "Zahlungsaufschub für Rechnung {$number} um {{@antrag.tage}} Tage",
+                        'en' => "Defer invoice {$number} by {{@antrag.tage}} days",
+                        'fr' => "Reporter la facture {$number} de {{@antrag.tage}} jours",
+                        'it' => "Dilazionare la fattura {$number} di {{@antrag.tage}} giorni",
+                    ],
+                    'text' => [
+                        'de' => 'Begründung: {{@antrag.grund}}',
+                        'en' => 'Reason: {{@antrag.grund}}',
+                        'fr' => 'Motif : {{@antrag.grund}}',
+                        'it' => 'Motivo: {{@antrag.grund}}',
+                    ]],
+                ['id' => 'ergebnis', 'block' => 'if', 'condition' => '@freigabe.approved', 'then' => [
+                    ['id' => 'freigegeben', 'block' => 'command', 'command' => 'notify', 'to' => ['starter' => true],
+                        'title' => [
+                            'de' => "Zahlungsaufschub für Rechnung {$number} freigegeben",
+                            'en' => "Deferral of invoice {$number} approved",
+                            'fr' => "Report de la facture {$number} approuvé",
+                            'it' => "Dilazione della fattura {$number} approvata",
+                        ]],
+                ], 'else' => [
+                    ['id' => 'abgelehnt', 'block' => 'command', 'command' => 'notify', 'to' => ['starter' => true],
+                        'title' => [
+                            'de' => "Zahlungsaufschub für Rechnung {$number} abgelehnt",
+                            'en' => "Deferral of invoice {$number} rejected",
+                            'fr' => "Report de la facture {$number} refusé",
+                            'it' => "Dilazione della fattura {$number} respinta",
+                        ],
+                        'text' => '{{@freigabe.comment}}'],
+                ]],
+            ],
+        ];
     }
 
     /**

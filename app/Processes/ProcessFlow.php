@@ -12,6 +12,7 @@ use App\DynamicData\Write\RecordWriter;
 use App\Exceptions\BusinessRuleException;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Models\HumanTask;
 use App\Models\ProcessInstance;
 use App\Models\ProcessStep;
 use App\Support\AppLocale;
@@ -205,6 +206,28 @@ final class ProcessFlow
 
                             break 2;
 
+                        case ProcessFormat::HUMAN:
+                            [$result, $deadline, $task] = $this->human($instance, $block, $woken, $position, $scope, $context->moment, $recordTable, $hit, $variables, $started);
+                            $woken = null;
+
+                            if ($result === 'timeout') {
+                                $path = [...$path, 'on_timeout', 0];
+
+                                continue 2;
+                            }
+
+                            if ($result === 'wait') {
+                                $title = $task?->displayTitle() ?? '–';
+                                $end = [ProcessInstance::WAITING, $deadline === null
+                                    ? __('processes.messages.waiting_task', ['title' => $title])
+                                    : __('processes.messages.waiting_task_until', ['title' => $title, 'date' => AppLocale::dateTime($deadline) ?? '–']), $deadline];
+                                $extra = ['wait' => 'task', 'task' => $task?->id];
+
+                                break 2;
+                            }
+
+                            break;
+
                         case ProcessFormat::FAIL:
                             $message = $this->expressions->interpolate(Translations::pick(is_array($block['message']) || is_string($block['message']) ? $block['message'] : null), $recordTable, $scope, $hit);
                             $this->journal($instance, $id, null, ProcessStep::FAILED, null, $started, self::FAILED_BY_BLOCK);
@@ -238,7 +261,7 @@ final class ProcessFlow
                 [$status, $message, $wake] = $end;
                 $waiting = $status === ProcessInstance::WAITING;
 
-                if ($extra === []) {
+                if (($extra['wait'] ?? null) !== 'record') {
                     $this->waits->release($instance);
                 }
 
@@ -306,6 +329,132 @@ final class ProcessFlow
         }
 
         $for = (array) ($block[$for] ?? []);
+        $unit = (string) array_key_first($for);
+        $amount = (int) ($for[$unit] ?? 0);
+
+        return match ($unit) {
+            'minutes' => $moment->addMinutes($amount),
+            'hours' => $moment->addHours($amount),
+            'days' => $moment->addDays($amount),
+            default => throw new BusinessRuleException(__('processes.validation.wait_for'), 'processes.wait_for'),
+        };
+    }
+
+    /**
+     * Block `human` (B-142 P3.3, ARCHITECTURE Nr. 88): beim Erreichen die Aufgabe anlegen und warten; geweckt durch das
+     * Erledigen weiter mit dem Ergebnis (`as`), durch die Frist mit `on_timeout` (Aufgabe „abgelaufen“) bzw. ohne mit einer
+     * Erinnerung, die Aufgabe bleibt dann offen und die Instanz wartet ohne Frist weiter.
+     *
+     * @param  array<string, mixed>  $block
+     * @param  array<string, mixed>  $position
+     * @param  array<string, mixed>  $variables
+     * @return array{0: 'continue'|'timeout'|'wait', 1: CarbonImmutable|null, 2: HumanTask|null}
+     *
+     * @throws FormulaException|BusinessRuleException
+     */
+    private function human(ProcessInstance $instance, array $block, ?string $woken, array $position, ProcessScope $scope, CarbonImmutable $moment, ?CustomTable $recordTable, ?DynamicRecord $hit, array &$variables, float $started): array
+    {
+        $id = (string) $block['id'];
+        $task = $woken === null || ! isset($position['task']) ? null : HumanTask::query()->find((int) $position['task']);
+
+        if ($task === null) {
+            $deadline = isset($block['timeout']) ? self::deadline($block['timeout'], $this->expressions, $scope, $moment, $recordTable, $hit) : null;
+
+            return ['wait', $deadline, $this->openTask($instance, $block, $scope, $recordTable, $hit, $deadline)];
+        }
+
+        if ($task->status === HumanTask::DONE) {
+            $result = (array) ($task->result ?? []);
+            $outcome = $task->kind === HumanTask::APPROVE ? (($result['approved'] ?? false) ? 'approved' : 'rejected') : 'entered';
+            // Im Protokoll wer und wie, ohne Werte (Nr. 53).
+            $this->journal($instance, $id, null, ProcessStep::DONE, ['woken' => 'task', 'by' => $task->completed_by, 'outcome' => $outcome]);
+
+            if (isset($block['as'])) {
+                $types = $task->kind === HumanTask::APPROVE ? ProcessFormat::APPROVE_RESULT
+                    : collect((array) ($task->fields ?? []))->filter(static fn (mixed $field): bool => is_array($field))->mapWithKeys(static fn (array $field): array => [(string) $field['name'] => (string) $field['type']])->all();
+                $variables[(string) $block['as']] = ['kind' => 'task', 'types' => $types, 'values' => $result];
+                $scope->withTask((string) $block['as'], $types, $result);
+            }
+
+            return ['continue', null, $task];
+        }
+
+        if (! $task->isOpen()) {
+            throw new BusinessRuleException(__('human_tasks.errors.not_open'), 'tasks.not_open');
+        }
+
+        $deadline = is_string($position['wake'] ?? null) ? CarbonImmutable::parse($position['wake']) : null;
+
+        // Frist erreicht: mit `on_timeout` dessen Zweig, sonst einmal erinnern und ohne Frist weiter warten.
+        if ($woken === 'time' && $deadline !== null && ! $deadline->isFuture()) {
+            if (((array) ($block['on_timeout'] ?? [])) !== []) {
+                app(HumanTasks::class)->expire($task);
+                $this->journal($instance, $id, null, ProcessStep::SKIPPED, null, $started, self::WAIT_TIMEOUT);
+
+                return ['timeout', null, $task];
+            }
+
+            app(HumanTasks::class)->remind($task);
+
+            return ['wait', null, $task];
+        }
+
+        return ['wait', $deadline, $task];
+    }
+
+    /**
+     * Aufgabe eines Blocks `human` anlegen: Empfänger wie `notify` (`starter` ist die startende Person), Titel und Text je
+     * Sprache mit eingesetzten Platzhaltern, Bezug zum Datensatz des Prozesses.
+     *
+     * @param  array<string, mixed>  $block
+     *
+     * @throws FormulaException|BusinessRuleException
+     */
+    private function openTask(ProcessInstance $instance, array $block, ProcessScope $scope, ?CustomTable $recordTable, ?DynamicRecord $hit, ?CarbonImmutable $deadline): HumanTask
+    {
+        $to = (array) $block['to'];
+        $target = array_filter(['starter' => (bool) ($to['starter'] ?? false), 'role' => isset($to['role']) ? (string) $to['role'] : null]);
+
+        if (isset($to['user'])) {
+            $user = $this->expressions->simple((string) $to['user'], $recordTable, $scope, $hit);
+            $target['users'] = is_numeric($user) ? [(int) $user] : [];
+        }
+
+        $render = fn (mixed $text): array => is_array($text)
+            ? array_map(fn (mixed $one): string => $this->expressions->interpolate((string) $one, $recordTable, $scope, $hit), $text)
+            : [AppLocale::default() => $this->expressions->interpolate((string) $text, $recordTable, $scope, $hit)];
+        $tasks = app(HumanTasks::class);
+        [$roleId, $users] = $tasks->resolve($target, $instance->app_id, $instance->user_id);
+
+        return $tasks->open([
+            'app_id' => $instance->app_id,
+            'process_instance_id' => $instance->id,
+            'block' => (string) $block['id'],
+            'kind' => (string) $block['kind'],
+            'title' => $render($block['title']),
+            'text' => isset($block['text']) ? $render($block['text']) : null,
+            'fields' => $block['kind'] === HumanTask::INPUT ? array_values((array) ($block['fields'] ?? [])) : null,
+            'record_table_id' => $hit === null ? null : $recordTable?->id,
+            'record_key' => $hit === null ? null : (string) $hit->getKey(),
+            'due_at' => $deadline,
+        ], $roleId, $users);
+    }
+
+    /**
+     * Frist `timeout` (Block `human`, Befehl `task.create`): Formel mit Ergebnis Datum oder Zeitpunkt, oder Dauer
+     * `{ "minutes" | "hours" | "days": n }` ab $moment.
+     *
+     * @param  CustomTable|null  $table  Tabelle des Treffers bzw. Datensatzes des Prozesses
+     *
+     * @throws FormulaException|BusinessRuleException
+     */
+    public static function deadline(mixed $timeout, ProcessExpressions $expressions, ProcessScope $scope, CarbonImmutable $moment, ?CustomTable $table = null, ?DynamicRecord $hit = null): ?CarbonImmutable
+    {
+        if (is_string($timeout)) {
+            return $expressions->moment($timeout, $scope, $moment, $table, $hit);
+        }
+
+        $for = (array) $timeout;
         $unit = (string) array_key_first($for);
         $amount = (int) ($for[$unit] ?? 0);
 

@@ -69,7 +69,7 @@ class MenuTranslationTest extends TestCase
 
         app()->setLocale('fr');
         $this->assertSame(['Utilisateurs et accès', 'Base de données'], array_slice($this->navigation()['groups']['Administration'], 0, 2));
-        $this->assertSame(['Tableau de bord', 'Documentation', 'Rapports'], $this->navigation()['items']);
+        $this->assertSame(['Tableau de bord', 'Mes tâches', 'Documentation', 'Rapports'], $this->navigation()['items']);
 
         app()->setLocale('it');
         $this->assertArrayHasKey('Amministrazione', $this->navigation()['groups']);

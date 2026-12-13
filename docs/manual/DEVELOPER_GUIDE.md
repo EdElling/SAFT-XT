@@ -1884,7 +1884,7 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
 
 - **Format:** `kind: process` (`ProcessFormat::PROCESS`) with the blocks `command`, `if`, `wait` (`until` or `for`),
   `fail`, `end` at any depth, `trigger.on: manual`. The `ProcessValidator` has a branch of its own for it; what later
-  stages bring (`select`, `foreach`, `preview`, `human`, `repeat`, `call`, `schedule`) it rejects with
+  stages bring (`select`, `foreach`, `preview`, `repeat`, `call`, `schedule`) it rejects with
   `block_later`, `wait` outside processes with `block_process_only`.
 - **`ProcessFlow::advance()`** executes one piece: from `position.path` (path in the tree, e.g. `[2, "else", 0]`) to
   the next `wait` or to the end, in **one** transaction through `RecordWriter::batch()`. Command blocks go to
@@ -1947,6 +1947,36 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   `RuleButtonActions` reports with `rules.button.none` when the button ran for no record.
 - **Tests:** `ProcessRecordFlowTest`, `RuleManualTest`, `RuleDocumentFormTest`, `DemoSeedersTest` (process "Zahlung
   überwachen").
+
+**People in processes (B-142 P3.3, no. 88).**
+
+- **Format:** block `human` (`ProcessFormat::HUMAN`, `HUMAN_KEYS`, `HUMAN_KINDS` `approve`/`input`) only in processes
+  (`PROCESS_ONLY`); `ProcessValidator::params()` checks `fields` like `params`, `addressed()` checks `to` and texts as
+  for `notify`, `timeout`/`on_timeout` as for `wait when`. Command `task.create` (`ProcessFormat::TASK`, `TASK_KEYS`) in
+  rules (after), runs and processes; in personal definitions only `to: {"starter": true}` (`personal_task`).
+- **Data:** `human_tasks` (migration 155) and `human_task_users` (156), model `HumanTask` (base model pattern,
+  `HasAuditLog`, `HasStableKey`), states `open`, `done`, `expired`, `cancelled`, kinds `approve`, `input`, `todo`. The
+  instance waits with `position = {"wait": "task", "task": <id>}`; `ProcessInstance::waitsForTask()`, display
+  `WAITING_TASK`. When an instance ends, an `updated` hook closes its open tasks (`HumanTasks::closeFor()`).
+- **Service `App\Processes\HumanTasks`** (scoped singleton): `resolve()` (a role stays a role, `starter`/`user` become
+  people), `open()` (throws `tasks.no_assignee`, bell through `Bell` after the commit), `complete()` (row lock, app
+  lock, result through `ProcessService::params()`, then `ProcessService::continueAfterTask()`), `remind()`,
+  `remindDue()` (to-dos whose deadline is reached, from `ProcessResumeTask`), `visibleQuery()`/`canSee()`/
+  `canComplete()` (member of the app, role, person or *Processes: manage*, read access to the record through
+  `RecordChoices::labelOf()`).
+- **Flow:** `ProcessFlow::human()` creates the task when the block is first reached (`openTask()`, placeholders filled
+  in) and waits; woken with `woken = task` it writes the log line (`by`, `outcome`, without values) and, with `as`,
+  creates a variable of kind `task` (`ProcessScope::withTask()`, restored by the runner across wait points). Woken by
+  the deadline: with `on_timeout` `expire()` and the branch, otherwise `remind()` and keep waiting without a deadline.
+  `ProcessService::continueAfterTask()` starts the next piece with the completing person as causer
+  (`reopen(..., $user)`); if that fails (lock, approval) it sets `wake_at = now`. Manual `wake()` is blocked at a task.
+  `ProcessRunner::command()` resolves `to.starter` to the instance's person when the piece runs without them.
+- **Interface:** `App\Filament\Resources\MyTasks\*` (list, page; someone else's tasks 404), `MyTasksWidget`
+  (permission `widgets.my_tasks`, migration 158), system menu `my_tasks` (migration 157, `SystemMenus`,
+  `SystemObjects::routes()`), fields through `App\Filament\Support\ParamInputs` (shared with the start dialog, read
+  site `scope: person`), building block "Task for …" (`NotifyPart`/`NotifyFields` with kind `task`). Command
+  `App\Commands\Tasks\TaskCreate` (`Effect::External`, not undoable, counts against `limits.max_notifications`).
+- **Tests:** `HumanBlockTest`, `TaskCreateTest`, `MyTasksPageTest`, `DemoSeedersTest` (process "Zahlungsaufschub").
 
 ## Appendix A – Step-by-step guides
 

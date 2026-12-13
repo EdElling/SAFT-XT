@@ -31,7 +31,7 @@ class NavigationTest extends TestCase
     {
         $nav = $this->labels($this->userWithPermissions(['users.view']));
 
-        $this->assertSame(['Dashboard', 'Dokumentation'], $nav['items']);
+        $this->assertSame(['Dashboard', 'Meine Aufgaben', 'Dokumentation'], $nav['items']);
         $this->assertSame(['Administration' => ['Benutzer und Zugriff']], $nav['groups']);
     }
 
@@ -49,7 +49,7 @@ class NavigationTest extends TestCase
     {
         $nav = $this->labels($this->userWithPermissions());
 
-        $this->assertSame(['Dashboard', 'Dokumentation'], $nav['items']);
+        $this->assertSame(['Dashboard', 'Meine Aufgaben', 'Dokumentation'], $nav['items']);
         $this->assertSame([], $nav['groups']);
     }
 

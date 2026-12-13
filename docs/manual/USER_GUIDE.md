@@ -189,6 +189,7 @@ other people's or shared devices.
 | My last sign-in | Time, method and IP of your **previous** sign-in, plus failed sign-in attempts since then | everyone |
 | My sign-ins | Your recent sign-ins and sign-outs | everyone |
 | My recent changes | What you changed recently | everyone |
+| My tasks | open tasks, the next deadline first (at most 10), number in the heading; see [4.21](#421-my-tasks) | everyone |
 | Changes to my account | What others changed in your account, e.g. your roles | everyone |
 | Reports | one tile per pinned report (see [4.9](#49-reports)); charts and key figures half width at first, tables and timelines full width | everyone with the permission "Reports: view" |
 | Sign-in activity | Sign-ins of the last 7 days, failed attempts, signed-in users | admins |
@@ -208,7 +209,7 @@ If you work with several **apps** (business applications, e.g. “Shop” and �
 of the current app appears to the left of the search. It lists the apps you have access to; a click switches the app
 and opens its dashboard. The choice is kept after signing out.
 
-The current app determines what you see: the menus of that app (plus dashboard, documentation, reports and – depending
+The current app determines what you see: the menus of that app (plus dashboard, my tasks, documentation, reports and – depending
 on your permissions – the administration), the dashboard layout, the reports and, under **Documentation**, the app's
 manual if there is one. If you open a table or report of another app through a link or bookmark, SAFT switches there by
 itself. With access to only one app, no switcher appears. An app deactivated by the administration is not offered.
@@ -1180,6 +1181,33 @@ a rule (section 4.18). Such processes have no "Start". Their instance shows **"W
 what for: **"Waiting for Invoices: R-2026-014, until … at the latest"**. As soon as the record meets the condition
 (here: nothing open any more) or the deadline is reached, the process continues by itself. The same process runs only
 once per record; if the record is deleted, the instance ends as cancelled.
+
+**Processes with tasks:** a process can wait for you or your colleagues, for instance for an approval. In the music
+school **"Zahlungsaufschub"** (payment deferral) first asks you for the reason and the number of days and then submits
+the request to the role "Musikschule" for approval. The instance shows **"Waiting for task"**, and the page names the
+task with a link **"Open task"**. How to complete a task is described in the next section.
+
+### 4.21 My tasks
+
+**My tasks** (in the menu right after the dashboard) lists the tasks assigned to you or one of your roles, from all
+apps you have access to. Tasks come from processes (approve, fill in) and from rules and runs that give you something
+to do. The bell announces a new task with **"New task"**; the widget **"My tasks"** on the dashboard shows the open
+ones, the next deadline first, with their number in the heading.
+
+- **List:** task, app, record (with a link if you may see it), deadline (overdue in red), status and to whom it is
+  assigned. The filter shows open or done tasks; you see done tasks that you completed yourself.
+- **Page of a task:** a click opens it with description, record and process. Depending on the kind:
+  - **Approval:** **"Approve"** or **"Reject"**, each with a remark.
+  - **Input:** **"Fill in"** opens the fields the process needs (e.g. reason and number of days); **"Submit"** sends
+    them.
+  - **To-do:** **"Done"** once you have carried out the task.
+- **Who completes:** if a task goes to a role, everyone with that role sees it; whoever completes first completes for
+  everyone. The process then continues immediately. In the history of the records you appear as the person who
+  triggered it; the process, however, works with the rights the administration approved for it.
+- **Deadline:** when the deadline is reached, the bell reminds you once with **"Deadline reached"**; the task stays
+  open unless the process provides something else for this case (then it shows "Expired").
+- **No longer open:** if the process is cancelled, the task shows "Cancelled". A task for a record you may not see
+  does not appear for you.
 
 ---
 

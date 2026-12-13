@@ -206,6 +206,7 @@ l’administration l’a désactivée. Ne la cochez pas sur des appareils d’au
 | Ma dernière connexion | Date, méthode et IP de votre connexion **précédente**, ainsi que les tentatives de connexion échouées depuis | tous |
 | Mes connexions | Vos dernières connexions et déconnexions | tous |
 | Mes dernières modifications | Ce que vous avez modifié récemment | tous |
+| Mes tâches | tâches ouvertes, l’échéance la plus proche d’abord (10 au plus), nombre dans l’en-tête ; voir [4.21](#421-mes-tâches) | tous |
 | Modifications de mon compte | Ce que d’autres ont modifié dans votre compte, p. ex. vos rôles | tous |
 | Rapports | une tuile par rapport épinglé (voir [4.9](#49-rapports)) ; graphiques et indicateurs d’abord en demi-largeur, tableaux et frises chronologiques en pleine largeur | tous ceux qui ont le droit « Rapports : afficher » |
 | Activité de connexion | Connexions des 7 derniers jours, échecs, utilisateurs connectés | admins |
@@ -225,7 +226,7 @@ Si vous travaillez avec plusieurs **apps** (applications métier, p. ex. « Bout
 avec le nom de l’app actuelle apparaît à gauche de la recherche. Il liste les apps auxquelles vous avez accès ; un clic
 change d’app et ouvre son tableau de bord. Le choix est conservé après la déconnexion.
 
-L’app actuelle détermine ce que vous voyez : les menus de cette app (plus tableau de bord, documentation, rapports et –
+L’app actuelle détermine ce que vous voyez : les menus de cette app (plus tableau de bord, mes tâches, documentation, rapports et –
 selon vos droits – l’administration), la disposition du tableau de bord, les rapports et, sous **Documentation**, le
 manuel de l’app s’il en existe un. Si vous ouvrez une table ou un rapport d’une autre app via un lien ou un favori, SAFT
 y bascule de lui-même. Avec l’accès à une seule app, aucun sélecteur n’apparaît. Une app désactivée par l’administration n’est pas proposée.
@@ -1323,6 +1324,36 @@ qu’une facture passe à « Envoyée ») ou par le bouton d’une règle (secti
 R-2026-014, au plus tard jusqu’au … »**. Dès que l’enregistrement remplit la condition (ici : plus rien d’ouvert) ou
 que l’échéance est atteinte, le processus continue de lui-même. Le même processus ne s’exécute qu’une fois par
 enregistrement ; si l’enregistrement est supprimé, l’instance se termine comme annulée.
+
+**Processus avec tâches :** un processus peut attendre après vous ou vos collègues, par exemple une approbation. Dans
+l’école de musique, **« Zahlungsaufschub »** (report de paiement) vous demande d’abord le motif et le nombre de jours,
+puis soumet la demande au rôle « Musikschule » pour approbation. L’instance affiche **« Attend une tâche »**, et la
+page nomme la tâche avec un lien **« Ouvrir la tâche »**. La section suivante explique comment effectuer une tâche.
+
+### 4.21 Mes tâches
+
+**Mes tâches** (dans le menu juste après le tableau de bord) liste les tâches qui vous sont attribuées, à vous ou à
+l’un de vos rôles, dans toutes les apps auxquelles vous avez accès. Les tâches naissent dans les processus (approuver,
+remplir) et par des règles et des exécutions qui vous confient quelque chose. La cloche annonce une nouvelle tâche
+avec **« Nouvelle tâche »** ; le widget **« Mes tâches »** du tableau de bord montre les tâches ouvertes, l’échéance la
+plus proche d’abord, et leur nombre dans l’en-tête.
+
+- **Liste :** tâche, app, enregistrement (avec lien si vous pouvez le voir), échéance (en rouge si dépassée), état et
+  destinataire. Le filtre affiche les tâches ouvertes ou effectuées ; vous voyez les tâches effectuées si vous les
+  avez effectuées vous-même.
+- **Page d’une tâche :** un clic l’ouvre avec la description, l’enregistrement et le processus. Selon le type :
+  - **Approbation :** **« Approuver »** ou **« Refuser »**, chacun avec une remarque.
+  - **Saisie :** **« Remplir »** ouvre les champs dont le processus a besoin (p. ex. motif et nombre de jours) ;
+    **« Envoyer »** les transmet.
+  - **À faire :** **« Effectuée »** une fois la tâche accomplie.
+- **Qui effectue :** si une tâche est attribuée à un rôle, toutes les personnes ayant ce rôle la voient ; la première
+  qui l’effectue l’effectue pour tous. Le processus continue alors immédiatement. Dans l’historique des
+  enregistrements, vous apparaissez comme la personne qui l’a déclenché ; le processus travaille toutefois avec les
+  droits que l’administration lui a accordés.
+- **Échéance :** une fois l’échéance atteinte, la cloche vous le rappelle une fois avec **« Échéance atteinte »** ; la
+  tâche reste ouverte, sauf si le processus prévoit autre chose pour ce cas (elle est alors « Expirée »).
+- **Plus ouverte :** si le processus est annulé, la tâche est « Annulée ». Une tâche liée à un enregistrement que vous
+  ne pouvez pas voir n’apparaît pas chez vous.
 
 ---
 

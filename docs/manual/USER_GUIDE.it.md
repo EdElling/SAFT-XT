@@ -195,6 +195,7 @@ dispositivi altrui o condivisi.
 | Il mio ultimo accesso | Momento, metodo e IP del vostro accesso **precedente**, oltre ai tentativi di accesso falliti da allora | tutti |
 | I miei accessi | I vostri ultimi accessi e uscite | tutti |
 | Le mie ultime modifiche | Ciò che avete modificato di recente | tutti |
+| I miei compiti | compiti aperti, la scadenza più vicina per prima (al massimo 10), numero nell’intestazione; vedi [4.21](#421-i-miei-compiti) | tutti |
 | Modifiche al mio account | Ciò che altri hanno modificato nel vostro account, ad es. i vostri ruoli | tutti |
 | Report | un riquadro per ogni report fissato (vedere [4.9](#49-report)); grafici e indicatori inizialmente a mezza larghezza, tabelle e cronologie a tutta larghezza | tutti con il diritto «Report: visualizzare» |
 | Attività di accesso | Accessi degli ultimi 7 giorni, tentativi falliti, utenti connessi | admin |
@@ -214,7 +215,7 @@ Se lavorate con più **app** (applicazioni specialistiche, ad es. «Negozio» e 
 compare un **selettore** con il nome dell’app attuale. Elenca le app a cui avete accesso; un clic cambia app e ne apre
 la dashboard. La scelta resta anche dopo la disconnessione.
 
-L’app attuale determina ciò che vedete: i menu di quell’app (più dashboard, documentazione, report e – secondo i
+L’app attuale determina ciò che vedete: i menu di quell’app (più dashboard, i miei compiti, documentazione, report e – secondo i
 diritti – l’amministrazione), la disposizione della dashboard, i report e, sotto **Documentazione**, il manuale
 dell’app se esiste. Se aprite una tabella o un report di un’altra app tramite un link o un segnalibro, SAFT vi passa da
 sé. Con accesso a una sola app il selettore non compare. Un’app disattivata dall’amministrazione non viene proposta.
@@ -1258,6 +1259,34 @@ indica **«In attesa di un record»**, e la pagina dice di quale: **«In attesa 
 al …»**. Non appena il record soddisfa la condizione (qui: più nulla di aperto) o la scadenza è raggiunta, il processo
 prosegue da solo. Lo stesso processo viene eseguito una sola volta per record; se il record viene eliminato,
 l’istanza termina come annullata.
+
+**Processi con compiti:** un processo può attendere voi o i vostri colleghi, per esempio un’approvazione. Nella scuola
+di musica **«Zahlungsaufschub»** (dilazione di pagamento) chiede prima a voi il motivo e il numero di giorni e poi
+sottopone la richiesta al ruolo «Musikschule» per l’approvazione. L’istanza mostra **«In attesa di un compito»**, e la
+pagina nomina il compito con un link **«Apri il compito»**. Come svolgere un compito è spiegato nella sezione
+seguente.
+
+### 4.21 I miei compiti
+
+**I miei compiti** (nel menu subito dopo la dashboard) elenca i compiti assegnati a voi o a uno dei vostri ruoli, da
+tutte le app a cui avete accesso. I compiti nascono nei processi (approvare, compilare) e da regole ed esecuzioni che vi
+affidano qualcosa da fare. La campanella annuncia un nuovo compito con **«Nuovo compito»**; il widget **«I miei
+compiti»** della dashboard mostra quelli aperti, la scadenza più vicina per prima, e nell’intestazione il loro numero.
+
+- **Elenco:** compito, app, record (con link se potete vederlo), scadenza (in rosso se superata), stato e a chi è
+  assegnato. Il filtro mostra i compiti aperti o svolti; vedete i compiti svolti se li avete svolti voi.
+- **Pagina di un compito:** un clic la apre con descrizione, record e processo. A seconda del tipo:
+  - **Approvazione:** **«Approva»** o **«Respingi»**, ciascuno con un’osservazione.
+  - **Inserimento:** **«Compila»** apre i campi di cui il processo ha bisogno (p. es. motivo e numero di giorni);
+    **«Invia»** li trasmette.
+  - **Da fare:** **«Svolto»** quando avete eseguito il compito.
+- **Chi svolge:** se un compito va a un ruolo, lo vedono tutti coloro che hanno quel ruolo; chi lo svolge per primo lo
+  svolge per tutti. Il processo prosegue subito. Nella cronologia dei record comparite come persona che l’ha
+  avviato; il processo lavora però con i diritti che l’amministrazione gli ha approvato.
+- **Scadenza:** raggiunta la scadenza, la campanella ve lo ricorda una volta con **«Scadenza raggiunta»**; il compito
+  resta aperto, a meno che il processo preveda altro per questo caso (allora è «Scaduto»).
+- **Non più aperto:** se il processo viene annullato, il compito è «Annullato». Un compito per un record che non
+  potete vedere non vi compare.
 
 ---
 

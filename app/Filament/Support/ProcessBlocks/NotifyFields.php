@@ -9,6 +9,7 @@ use App\Filament\Support\TranslatableInputs;
 use App\Models\CustomField;
 use Closure;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
@@ -21,12 +22,15 @@ use Filament\Schemas\Components\Utilities\Get;
  */
 final class NotifyFields
 {
-    /** @param  Closure(Get): bool  $visible */
-    public static function make(BlockHost $host, Closure $visible): Group
+    /**
+     * @param  Closure(Get): bool  $visible
+     * @param  bool  $timeout  Baustein „Aufgabe an …“ (`task.create`, B-142 P3.3): dazu die Frist als Formel
+     */
+    public static function make(BlockHost $host, Closure $visible, bool $timeout = false): Group
     {
         $others = static fn (mixed $livewire): bool => ! $host->starterOnly($livewire);
 
-        return Group::make([
+        return Group::make(array_values(array_filter([
             Grid::make(3)->schema([
                 Toggle::make('starter')->label($host->text('to_starter'))->helperText(static fn (): ?string => $host->starterHelp())->inline(false)->live()->afterStateUpdated($host->sync()),
                 Select::make('role')
@@ -51,6 +55,13 @@ final class NotifyFields
                 ['name' => 'text', 'label' => $host->text('notify_text'), 'multiline' => true, 'maxLength' => 1000, 'configure' => static fn ($input) => $input->live(onBlur: true)->afterStateUpdated($host->sync())],
             ]),
             Text::make($host->text('placeholders_help'))->color('gray'),
-        ])->visible($visible);
+            $timeout ? TextInput::make('timeout')
+                ->label($host->text('task_timeout'))
+                ->helperText($host->text('task_timeout_help'))
+                ->placeholder('add_days(today(), 7)')
+                ->maxLength(500)
+                ->live(onBlur: true)
+                ->afterStateUpdated($host->sync()) : null,
+        ])))->visible($visible);
     }
 }

@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -2629,3 +2629,78 @@ durch Nr. n“ markiert.
     `ProcessInstance::WAITING_RECORD`, `RULE`, `RECORD`; Migrationen 153 und 154. Zwei Lesestellen in `ProcessFlow`
     (scope system, `tests/Fixtures/read-sites.json`). Beispiel „Zahlung überwachen“ mit Regel samt Knopf im Seeder
     der Musikschule. Keine neue `.env`-Variable, kein neues Recht; Plugin-API unverändert. Offen: P3.3 und P3.4.
+88. **Ein Prozess kann auf Menschen warten: Block `human` mit einer Aufgabe in „Meine Aufgaben“; danach handelt der
+    Prozess mit seiner Wirkung, `causer` ist, wer erledigt hat; To-dos ohne Warten über `task.create`** (13.12.2026,
+    B-142 P3.3, EdElling/SAFT-XT-planung#253, PROCESSES.md §6.2, §6.4, §7.2, §7.3, §7.7, §10, §15, Fragen 26 und 34;
+    Nachtrag zu Nr. 51, 53, 64, 83 und 86). Entschieden am 12.12.2026, umgesetzt am 13.12.2026:
+    1. **Block `human`** (nur in der Art `process`, beliebige Tiefe): `kind` `approve` (freigeben oder ablehnen mit
+       Kommentar) oder `input` (`fields` mit dem Schema von `params`: Name, Art, Bezeichnung je Sprache, Pflicht,
+       Vorgabe, `table`/`display` bei „Datensatz“). `to` wie bei `notify`: `starter`, `role` (Rolle der App) und
+       `user` (Formel mit Ergebnis Personen-ID, etwa ein Feld vom Typ „Benutzer“ am Datensatz des Prozesses, Nr. 40);
+       `title` (Pflicht) und `text` je Sprache mit Platzhaltern, beim Anlegen eingesetzt. `timeout` und `on_timeout`
+       wie bei `wait when` (Formel oder Dauer, derselbe Prüfer); `due` aus dem ersten Entwurf von §6.4 entfällt.
+       Regeln und Läufe lehnen `human` weiter ab.
+    2. **Ergebnis als Variable:** mit `as` sind `@name.approved` (wahr/falsch) und `@name.comment` lesbar, bei
+       `input` `@name.<feld>` mit der Art des Felds (Variablenart `task` im `ProcessScope`); sie bleibt über
+       Wartepunkte erhalten wie `as` bei Befehlen.
+    3. **Zuweisung:** Eine Rolle bleibt dynamisch (wer sie in der App hat, sieht die Aufgabe, auch wer sie später
+       bekommt); `starter` und `user` werden beim Anlegen zu Personen aufgelöst (Tabelle `human_task_users`).
+       Sichtbar und erledigbar nur für aktive Mitglieder der App (Nr. 60) und, wenn die Aufgabe an einem Datensatz
+       hängt, nur mit Leserecht darauf (Tabelle und Zeilenrecht über `RecordChoices::labelOf()`); eine nicht
+       sichtbare Aufgabe antwortet mit 404. Die Verwaltung der App (*Prozesse: verwalten*) sieht und erledigt jede
+       offene Aufgabe. Wer zuerst erledigt, erledigt für alle (Sperre der Zeile). Findet sich niemand, schlägt das
+       Stück fehl (`tasks.no_assignee`) mit Mitteilung nach Nr. 86 Punkt 6. Den Datensatz trägt eine Aufgabe nur in
+       einem Prozess für einen Datensatz (Nr. 87); ein Parameter „Datensatz“ steht nur im Text.
+    4. **Frist:** Gespeichert als `wake_at` der Instanz und `due_at` der Aufgabe. Mit `on_timeout` wird die Aufgabe
+       „abgelaufen“, der Zweig läuft, danach geht es hinter dem Block weiter. Ohne `on_timeout` schlägt die Instanz
+       **nicht** fehl: Die Zugewiesenen und die Verwaltung (Personen mit *Prozesse: verwalten*, nicht pauschal der
+       Super-Admin) erhalten einmal eine Erinnerung, die Aufgabe bleibt offen und steht als überfällig in der Liste;
+       die Instanz wartet ohne Frist weiter. Ohne `timeout` warnt der Prüfer nicht.
+    5. **Wer handelt nach dem Schritt (Frage 34, Nachtrag zu Nr. 86 Punkt 5):** Das Erledigen startet das nächste
+       Stück sofort, mit der deklarierten Wirkung des Prozesses; `causer` ist die Person, die erledigt hat, wie beim
+       Start aus dem Speichern (Nr. 87 Punkt 4). Nach dem nächsten Wartepunkt handelt wieder niemand. Die Person
+       bestimmt über die Eingabe, nicht über die Rechte; das Ergebnis hängt weiterhin nicht davon ab, wer weckt.
+       Erledigt die Verwaltung an Stelle der Zugewiesenen, ist sie `causer`. `notify` mit `to.starter` meldet an die
+       Person, die die Instanz gestartet hat, auch wenn das Stück ohne Person oder durch eine andere läuft (vorher ging
+       die Mitteilung nach einem Wartepunkt an niemanden). Für Ad-hoc-Instanzen bleibt Frage 34 bis P6a.2 offen.
+    6. **Frage 26:** (a) `human` und `wait` bleiben in `foreach` verboten; ein Wartepunkt je Treffer wäre ein
+       Unterprozess (`call`, P3.4). (b) Befehl **`task.create`** ohne Warten: Art „To-do“ (nur „Erledigt“), `to`,
+       `title`, `text` wie bei `notify`, Bezug zum Treffer bzw. Datensatz des Prozesses, `timeout` als Frist (bei
+       Erreichen einmal eine Erinnerung über „Prozesse fortsetzen“, `HumanTasks::remindDue()`). In Regeln (nur nachher),
+       Läufen (je Treffer) und Prozessen; in der Wirkung deklariert wie `notify`, zählt gegen
+       `limits.max_notifications`, im Probelauf entsteht nichts, nicht zurücknehmbar; in persönlichen Definitionen nur
+       an die Eigentümerin (Nr. 51). Die Assistenten schlagen ihn noch nicht vor (P6a.2).
+    7. **Kontrolle:** Endet eine Instanz (abgebrochen, fehlgeschlagen, beendet), werden ihre offenen Aufgaben
+       „abgebrochen“. **Jetzt fortsetzen** gibt es an einer Aufgabe nicht; die Verwaltung erledigt sie stattdessen.
+       Erledigen in einer gesperrten App ist abgelehnt (Nr. 33). Ist die Freigabe ungültig (Nr. 83), speichert das
+       Erledigen das Ergebnis, und die Instanz läuft nach der neuen Freigabe derselben Version mit fälliger Weckzeit
+       von selbst weiter.
+    8. **Oberfläche:** Systemmenü **Meine Aufgaben** nach dem Dashboard (`my_tasks`, Migration 157, ohne Recht am
+       Eintrag, ohne Zähler, in `SystemObjects::routes()`), Liste über alle Apps mit Filter offen/erledigt, Titel, App,
+       Datensatz, Frist (überfällig rot) und Zuweisung; Seite je Aufgabe mit Text, Datensatz, Prozess und den Knöpfen
+       „Freigeben“/„Ablehnen“ mit Kommentar, den Feldern der Beschreibung oder „Erledigt“. Die Felder baut
+       `App\Filament\Support\ParamInputs` aus derselben Beschreibung wie den Startdialog (MASKS.md §11 Leitplanke 4).
+       **Widget „Meine Aufgaben“** (höchstens 10 offene nach Frist, Anzahl im Kopf), persönliches Recht
+       `widgets.my_tasks`, per Migration 158 an alle Rollen und Profile mit `widgets.my_changes`. Instanzseite:
+       Zustand „Wartet auf Aufgabe“ (nur Anzeige), „Wartet auf: Titel, an …, Frist …“ mit Link, Protokollzeile
+       „freigegeben/abgelehnt/eingegeben durch …“ ohne Werte (Nr. 53). Im Formular der Regeln und Läufe der Baustein
+       „Aufgabe an …“.
+    9. **Glocke (Nachtrag Nr. 64):** „Neue Aufgabe“ an alle, die sie in dem Moment erledigen könnten, nach dem Commit;
+       „Frist erreicht“ bei der Erinnerung; Titel allgemein, der Titel der Aufgabe steht im Text nur, wenn sie keinen
+       Datensatz trägt (die Glocke prüft kein Zeilenrecht); Pfad-Link auf die Seite der Aufgabe. Beim Erledigen keine
+       Mitteilung.
+    10. **Änderungsprotokoll:** `HumanTask` mit `LogsActivity`; das Ergebnis wird mitprotokolliert, es ist der Beleg
+        der Entscheidung; Verursacher ist die erledigende Person.
+    *Warum:* Ein Wortschatz für Fristen (`timeout`/`on_timeout`) hält Prüfer und Formular einfach. Eine Entscheidung
+    soll nicht verloren gehen, nur weil sie spät kommt; deshalb ohne `on_timeout` eine Erinnerung statt Fehlschlag. Mit
+    der Wirkung des Prozesses nach dem Schritt bleiben die Rechte vorhersehbar, der `causer` zeigt trotzdem, wer
+    entschieden hat. `task.create` jetzt, weil Tabelle, Seite, Widget und Glocke dieselben sind und Beispiel 3.1 aus
+    AI_AGENTS.md ohne App-Tabelle möglich wird. 404 statt 403, damit eine fremde Aufgabe ihr Dasein nicht verrät.
+    *Folge:* Neue Tabellen `human_tasks` und `human_task_users` (Migrationen 155, 156), Modell `HumanTask`
+    (Base-Model-Muster), Dienst `App\Processes\HumanTasks`, Befehl `App\Commands\Tasks\TaskCreate`,
+    `App\Filament\Resources\MyTasks\*`, `App\Filament\Widgets\MyTasksWidget`, `ParamInputs` (aus
+    `StartProcessAction` herausgelöst, Lesestelle dorthin verschoben); `ProcessInstance::WAITING_TASK`,
+    `ProcessService::continueAfterTask()`, `ProcessFlow::deadline()`; Migrationen 157 und 158. Beispiel
+    „Zahlungsaufschub“ (Eingabe durch die startende Person, Freigabe durch die Rolle „Musikschule“ mit Frist) im
+    Seeder der Musikschule. Neues persönliches Recht `widgets.my_tasks`, keine neue `.env`-Variable; Plugin-API
+    unverändert. Offen: P3.4; Meldung „ist fertig“ an Wartepunkten (#254 B-270).

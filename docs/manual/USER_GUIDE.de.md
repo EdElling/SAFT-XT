@@ -197,6 +197,7 @@ Administration es abgeschaltet hat. Auf fremden oder gemeinsam genutzten Geräte
 | Meine letzte Anmeldung | Zeitpunkt, Methode und IP Ihrer **vorherigen** Anmeldung, dazu fehlgeschlagene Anmeldeversuche seither | alle |
 | Meine Anmeldungen | Ihre letzten An- und Abmeldungen | alle |
 | Meine letzten Änderungen | Was Sie zuletzt geändert haben | alle |
+| Meine Aufgaben | offene Aufgaben, die nächste Frist zuerst (höchstens 10), Anzahl im Kopf; siehe [4.21](#421-meine-aufgaben) | alle |
 | Änderungen an meinem Konto | Was andere an Ihrem Konto geändert haben, z. B. Ihre Rollen | alle |
 | Auswertungen | je angeheftete Auswertung eine eigene Kachel (siehe [4.9](#49-auswertungen)); Diagramme und Kennzahlen zunächst halb breit, Tabellen und Zeitstrahlen voll | alle mit Recht „Auswertungen: anzeigen“ |
 | Anmeldeaktivität | Anmeldungen der letzten 7 Tage, Fehlversuche, angemeldete Benutzer | Admins |
@@ -216,7 +217,7 @@ Arbeiten Sie mit mehreren **Apps** (Fachanwendungen, z. B. „Shop“ und „Lag
 **Umschalter** mit dem Namen der aktuellen App. Er listet die Apps, zu denen Sie Zugang haben; ein Klick wechselt die
 App und öffnet ihr Dashboard. Die Wahl bleibt auch nach dem Abmelden erhalten.
 
-Die aktuelle App bestimmt, was Sie sehen: die Menüs dieser App (dazu Dashboard, Dokumentation, Auswertungen und – je
+Die aktuelle App bestimmt, was Sie sehen: die Menüs dieser App (dazu Dashboard, Meine Aufgaben, Dokumentation, Auswertungen und – je
 nach Rechten – die Administration), die Anordnung des Dashboards, die Auswertungen und unter **Dokumentation** das
 Handbuch der App, sofern es eines gibt. Öffnen Sie über einen Link oder ein Lesezeichen eine Tabelle oder Auswertung
 einer anderen App, wechselt SAFT von selbst dorthin. Mit Zugang zu nur einer App erscheint kein Umschalter. Eine von der Administration deaktivierte App wird nicht angeboten.
@@ -1255,6 +1256,35 @@ auf Datensatz“**, und die Seite nennt, worauf: **„Wartet auf Rechnungen: R-2
 Datensatz die Bedingung erfüllt (hier: nichts mehr offen) oder die Frist erreicht ist, läuft der Prozess von selbst
 weiter. Je Datensatz läuft derselbe Prozess nur einmal; wird der Datensatz gelöscht, endet die Instanz als
 abgebrochen.
+
+**Prozesse mit Aufgaben:** Ein Prozess kann auf Sie oder Ihre Kolleginnen und Kollegen warten, etwa auf eine Freigabe.
+In der Musikschule fragt **„Zahlungsaufschub“** zuerst Sie nach Grund und Anzahl Tagen und legt den Antrag dann der
+Rolle „Musikschule“ zur Freigabe vor. Die Instanz steht dabei auf **„Wartet auf Aufgabe“**, die Seite nennt die
+Aufgabe mit einem Link **„Zur Aufgabe“**. Wie Sie eine Aufgabe erledigen, steht im nächsten Abschnitt.
+
+### 4.21 Meine Aufgaben
+
+Unter **Meine Aufgaben** (im Menü gleich nach dem Dashboard) stehen die Aufgaben, die Ihnen oder einer Ihrer Rollen
+zugewiesen sind, aus allen Apps, zu denen Sie Zugang haben. Aufgaben entstehen in Prozessen (Freigeben, Eingeben)
+und durch Regeln und Läufe, die Ihnen etwas zu erledigen geben. Eine neue Aufgabe meldet die Glocke mit **„Neue
+Aufgabe“**; das Widget **„Meine Aufgaben“** im Dashboard zeigt die offenen, die nächste Frist zuerst, und im Kopf ihre
+Anzahl.
+
+- **Liste:** Aufgabe, App, Datensatz (mit Link, wenn Sie ihn sehen dürfen), Frist (überfällig rot), Zustand und an
+  wen sie geht. Der Filter zeigt offene oder erledigte Aufgaben; erledigte sehen Sie, wenn Sie sie selbst erledigt
+  haben.
+- **Seite einer Aufgabe:** ein Klick öffnet sie mit Beschreibung, Datensatz und Prozess. Je nach Art:
+  - **Freigabe:** **„Freigeben“** oder **„Ablehnen“**, jeweils mit einer Bemerkung.
+  - **Eingabe:** **„Ausfüllen“** öffnet die Felder, die der Prozess braucht (z. B. Grund und Anzahl Tage);
+    **„Absenden“** schickt sie ab.
+  - **Erledigen:** **„Erledigt“**, wenn Sie die Aufgabe ausgeführt haben.
+- **Wer erledigt:** Geht eine Aufgabe an eine Rolle, sehen sie alle mit dieser Rolle; wer zuerst erledigt, erledigt
+  für alle. Danach läuft der Prozess sofort weiter. Im Verlauf der Datensätze stehen Sie als Person, die das
+  ausgelöst hat; der Prozess arbeitet aber mit den Rechten, die die Administration für ihn freigegeben hat.
+- **Frist:** Ist die Frist erreicht, erinnert die Glocke einmal mit **„Frist erreicht“**; die Aufgabe bleibt offen,
+  ausser der Prozess sieht für diesen Fall etwas anderes vor (dann steht sie auf „Abgelaufen“).
+- **Nicht mehr offen:** Wird der Prozess abgebrochen, steht die Aufgabe auf „Abgebrochen“. Eine Aufgabe zu einem
+  Datensatz, den Sie nicht sehen dürfen, erscheint bei Ihnen nicht.
 
 ---
 

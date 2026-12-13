@@ -812,6 +812,24 @@ sur une facture. Cela se produit dès l’enregistrement de la modification, mê
 la page indique une échéance (« au plus tard jusqu’au … »), le processus continue au plus tard à ce moment et fait ce
 qui est prévu pour ce cas. Si l’enregistrement est supprimé, l’instance se termine comme annulée.
 
+### Où vois-je ce que je dois faire dans un processus ?
+
+Sous **Mes tâches** dans le menu, juste après le tableau de bord, et dans le widget du même nom. La cloche annonce aussi
+une nouvelle tâche. Vous y approuvez, refusez, remplissez ou indiquez « Effectuée » (voir
+[Guide de l’utilisateur 4.21](USER_GUIDE.fr.md#421-mes-tâches)).
+
+### Mon processus indique « Attend une tâche ». Qui doit agir ?
+
+La personne ou le rôle à qui la tâche est attribuée ; la page de l’instance les nomme et y mène avec **« Ouvrir la
+tâche »**. Dès que quelqu’un effectue la tâche, le processus continue immédiatement. Si elle est restée en suspens, la
+gestion de l’app peut l’effectuer elle-même ; « Poursuivre maintenant » n’existe pas pour une tâche.
+
+### Une tâche devrait m’être attribuée, mais je ne la vois pas.
+
+Vous ne voyez une tâche qu’en tant que membre actif de l’app et, si elle concerne un enregistrement, seulement si vous
+pouvez voir cet enregistrement. Une tâche déjà effectuée n’apparaît sous « Effectuée » que chez la personne qui l’a
+effectuée. Sinon, demandez à la gestion de l’app quels sont vos rôles.
+
 ## Sauvegarde et restauration
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.

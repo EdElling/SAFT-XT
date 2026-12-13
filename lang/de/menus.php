@@ -51,6 +51,7 @@ return [
     /** Texte der Systemmenüs je Kennung (menus.system_key, Nr. 36); gespeicherte Bezeichnungen überschreiben sie. */
     'system' => [
         'dashboard' => 'Dashboard',
+        'my_tasks' => 'Meine Aufgaben',
         'documentation' => 'Dokumentation',
         'reports' => 'Auswertungen',
         'admin' => 'Administration',

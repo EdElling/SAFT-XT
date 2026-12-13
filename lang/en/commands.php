@@ -18,6 +18,7 @@ return [
         'generate' => ['label' => 'Generate document', 'describe' => 'Generate a document from the template “:template”'],
     ],
     'notify' => ['label' => 'Send notification', 'describe' => 'Send notification “:title”'],
+    'task_create' => ['label' => 'Create task', 'describe' => 'Create task “:title”'],
     'process' => [
         'status' => ['label' => 'State of a run', 'describe' => 'Read the state and counts of a run'],
         'pause' => ['label' => 'Pause run', 'describe' => 'Pause a running run'],

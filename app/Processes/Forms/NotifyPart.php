@@ -10,31 +10,50 @@ use App\Processes\ProcessFormat;
  * Baustein „Nachricht an …“ (`notify`), geteilt von Regeln und Läufen: Empfänger (`to`), Titel und Text je Sprache.
  * Welche Empfänger es gibt, sagt die Stelle: `starter`, `role`, `user`, in persönlichen Regeln `owner`. `user` ist in
  * Regeln ein Feld des Datensatzes, in Läufen ein einfacher Wert.
+ *
+ * Derselbe Baustein ist „Aufgabe an …“ (`task.create`, B-142 P3.3, task()): dazu die Frist `timeout` als Formel; eine
+ * Dauer als Objekt bleibt beim JSON.
  */
 final class NotifyPart implements BlockPart
 {
     public const string TYPE = 'notify';
 
+    /** Art des Bausteins „Aufgabe an …“. */
+    public const string TASK_TYPE = 'task';
+
     private const array FLAGS = ['starter', 'owner'];
 
     /** @param  list<string>  $recipients */
-    public function __construct(private readonly array $recipients = ['starter', 'role', 'user']) {}
+    public function __construct(
+        private readonly array $recipients = ['starter', 'role', 'user'],
+        private readonly string $command = 'notify',
+        private readonly string $type = self::TYPE,
+    ) {}
+
+    /** Baustein „Aufgabe an …“ (`task.create`). */
+    public static function task(): self
+    {
+        return new self(['starter', 'role', 'user'], ProcessFormat::TASK, self::TASK_TYPE);
+    }
 
     public function type(): string
     {
-        return self::TYPE;
+        return $this->type;
     }
 
     public function matches(array $block): bool
     {
-        return ($block['block'] ?? null) === ProcessFormat::COMMAND && ($block['command'] ?? null) === 'notify';
+        return ($block['block'] ?? null) === ProcessFormat::COMMAND && ($block['command'] ?? null) === $this->command;
     }
 
     public function state(array $block, BlockParts $parts): ?array
     {
         $to = $block['to'] ?? [];
+        $task = $this->command === ProcessFormat::TASK;
 
-        if (! PartValues::only($block, ['id', 'block', 'command', 'to', 'title', 'text']) || ! is_array($to) || array_diff(array_keys($to), $this->recipients) !== []
+        if (! PartValues::only($block, $task ? ['id', 'block', 'command', 'to', 'title', 'text', 'timeout'] : ['id', 'block', 'command', 'to', 'title', 'text'])
+            || ($task && ! PartValues::texts($block, ['timeout']))
+            || ! is_array($to) || array_diff(array_keys($to), $this->recipients) !== []
             || ! PartValues::texts($to, ['role', 'user'])
             || ! PartValues::translatable($block['title'] ?? '') || ! PartValues::translatable($block['text'] ?? '')) {
             return null;
@@ -58,6 +77,7 @@ final class NotifyPart implements BlockPart
             'user' => $to['user'] ?? null,
             'title' => PartValues::localized($block['title'] ?? ''),
             'text' => PartValues::localized($block['text'] ?? ''),
+            ...($task ? ['timeout' => $block['timeout'] ?? null] : []),
         ];
     }
 
@@ -73,10 +93,11 @@ final class NotifyPart implements BlockPart
 
         return array_filter([
             'block' => ProcessFormat::COMMAND,
-            'command' => 'notify',
+            'command' => $this->command,
             'to' => array_filter($to, static fn (mixed $v): bool => $v !== null),
             'title' => PartValues::cleanTexts($state['title'] ?? []),
             'text' => PartValues::cleanTexts($state['text'] ?? []) ?: null,
+            'timeout' => $this->command === ProcessFormat::TASK ? PartValues::filled($state['timeout'] ?? null) : null,
         ], static fn (mixed $v): bool => $v !== null);
     }
 }

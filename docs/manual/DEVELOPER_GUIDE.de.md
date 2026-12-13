@@ -1920,7 +1920,7 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
 
 - **Format:** `kind: process` (`ProcessFormat::PROCESS`) mit den Blöcken `command`, `if`, `wait` (`until` oder `for`),
   `fail`, `end` in beliebiger Tiefe, `trigger.on: manual`. Der `ProcessValidator` hat dafür einen eigenen Zweig; was
-  spätere Etappen bringen (`select`, `foreach`, `preview`, `human`, `repeat`, `call`, `schedule`), lehnt
+  spätere Etappen bringen (`select`, `foreach`, `preview`, `repeat`, `call`, `schedule`), lehnt
   er mit `block_later` ab, `wait` ausserhalb von Prozessen mit `block_process_only`.
 - **`ProcessFlow::advance()`** führt ein Stück aus: von `position.path` (Pfad im Baum, z. B. `[2, "else", 0]`) bis zum
   nächsten `wait` oder zum Ende, in **einer** Transaktion über `RecordWriter::batch()`. Befehlsblöcke gehen an
@@ -1981,6 +1981,37 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
   `RuleButtonActions` meldet mit `rules.button.none`, wenn der Knopf für keinen Datensatz lief.
 - **Tests:** `ProcessRecordFlowTest`, `RuleManualTest`, `RuleDocumentFormTest`, `DemoSeedersTest` (Prozess „Zahlung
   überwachen“).
+
+**Menschen im Prozess (B-142 P3.3, Nr. 88).**
+
+- **Format:** Block `human` (`ProcessFormat::HUMAN`, `HUMAN_KEYS`, `HUMAN_KINDS` `approve`/`input`) nur in Prozessen
+  (`PROCESS_ONLY`); `fields` prüft `ProcessValidator::params()` wie `params`, `to` und Texte `addressed()` wie bei
+  `notify`, `timeout`/`on_timeout` wie `wait when`. Befehl `task.create` (`ProcessFormat::TASK`, `TASK_KEYS`) in Regeln
+  nachher, Läufen und Prozessen; in persönlichen Definitionen nur `to: {"starter": true}` (`personal_task`).
+- **Daten:** `human_tasks` (Migration 155) und `human_task_users` (156), Modell `HumanTask` (Base-Model-Muster,
+  `HasAuditLog`, `HasStableKey`), Zustände `open`, `done`, `expired`, `cancelled`, Arten `approve`, `input`, `todo`.
+  Die Instanz wartet mit `position = {"wait": "task", "task": <id>}`; `ProcessInstance::waitsForTask()`, Anzeige
+  `WAITING_TASK`. Endet eine Instanz, schliesst ein `updated`-Hook ihre offenen Aufgaben (`HumanTasks::closeFor()`).
+- **Dienst `App\Processes\HumanTasks`** (scoped singleton): `resolve()` (Rolle bleibt Rolle, `starter`/`user` werden zu
+  Personen), `open()` (wirft `tasks.no_assignee`, Glocke über `Bell` nach dem Commit), `complete()` (Sperre der Zeile,
+  App-Sperre, Ergebnis über `ProcessService::params()`, dann `ProcessService::continueAfterTask()`), `remind()`,
+  `remindDue()` (To-dos mit erreichter Frist, aus `ProcessResumeTask`), `visibleQuery()`/`canSee()`/`canComplete()`
+  (Mitglied der App, Rolle, Person oder *Prozesse: verwalten*, Leserecht auf den Datensatz über
+  `RecordChoices::labelOf()`).
+- **Ablauf:** `ProcessFlow::human()` legt beim ersten Erreichen die Aufgabe an (`openTask()`, Platzhalter eingesetzt)
+  und wartet; geweckt mit `woken = task` schreibt es die Protokollzeile (`by`, `outcome`, ohne Werte) und legt mit `as`
+  eine Variable der Art `task` an (`ProcessScope::withTask()`, im Runner über Wartepunkte wiederhergestellt). Geweckt
+  durch die Frist: mit `on_timeout` `expire()` und der Zweig, sonst `remind()` und weiter warten ohne Frist.
+  `ProcessService::continueAfterTask()` startet das nächste Stück mit der erledigenden Person als Verursacher
+  (`reopen(..., $user)`); gelingt das nicht (Sperre, Freigabe), setzt es `wake_at = jetzt`. `wake()` von Hand ist an
+  einer Aufgabe gesperrt. `ProcessRunner::command()` löst `to.starter` auf die Person der Instanz auf, wenn das Stück
+  ohne sie läuft.
+- **Oberfläche:** `App\Filament\Resources\MyTasks\*` (Liste, Seite; fremde Aufgaben 404), `MyTasksWidget` (Recht
+  `widgets.my_tasks`, Migration 158), Systemmenü `my_tasks` (Migration 157, `SystemMenus`, `SystemObjects::routes()`),
+  Felder über `App\Filament\Support\ParamInputs` (gemeinsam mit dem Startdialog, Lesestelle `scope: person`),
+  Baustein „Aufgabe an …“ (`NotifyPart`/`NotifyFields` mit Art `task`). Befehl `App\Commands\Tasks\TaskCreate`
+  (`Effect::External`, nicht zurücknehmbar, zählt gegen `limits.max_notifications`).
+- **Tests:** `HumanBlockTest`, `TaskCreateTest`, `MyTasksPageTest`, `DemoSeedersTest` (Prozess „Zahlungsaufschub“).
 
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 

@@ -50,6 +50,9 @@ final class ProcessScope
     /** @var array<string, array{kind: string, table: CustomTable, id?: int|string|null, count?: int|null, record?: DynamicRecord|null}> */
     private array $variables = [];
 
+    /** @var array<string, array{types: array<string, string>, values: array<string, mixed>}> Ergebnisse von Aufgaben */
+    private array $tasks = [];
+
     /**
      * Tabellen, aus denen Felder von Parametern gelesen wurden, und die gelesenen Datensätze; geteilt mit den Kopien aus
      * fork(): Was ein Schritt je Treffer liest, zählt für den ganzen Lauf.
@@ -96,6 +99,20 @@ final class ProcessScope
         return $this;
     }
 
+    /**
+     * Ergebnis einer Aufgabe für Menschen (`human` mit `as`, B-142 P3.3): `@name.feld` mit der Art je Feld (Arten der
+     * Parameter); ohne Werte für den Prüfer.
+     *
+     * @param  array<string, string>  $types  Feld => Art (ProcessFormat::PARAM_TYPES)
+     * @param  array<string, mixed>  $values
+     */
+    public function withTask(string $name, array $types, array $values = []): self
+    {
+        $this->tasks[$name] = ['types' => $types, 'values' => $values];
+
+        return $this;
+    }
+
     /** Kopie für die Schritte eines Treffers: Variablen darin gelten nur für ihn. */
     public function fork(): self
     {
@@ -109,7 +126,7 @@ final class ProcessScope
 
     public function hasVariable(string $name): bool
     {
-        return isset($this->variables[$name]);
+        return isset($this->variables[$name]) || isset($this->tasks[$name]);
     }
 
     /**
@@ -379,6 +396,10 @@ final class ProcessScope
     /** @return array{0: string, 1: mixed} */
     private function variable(string $name, ?string $field, int $pos): array
     {
+        if (isset($this->tasks[$name])) {
+            return $this->taskValue($name, $field, $pos);
+        }
+
         $variable = $this->variables[$name] ?? throw FormulaException::at($pos, __('processes.errors.unknown_variable', ['name' => '@'.$name]));
 
         if ($variable['kind'] === 'hits') {
@@ -420,6 +441,31 @@ final class ProcessScope
         }
 
         return [$type, $value];
+    }
+
+    /**
+     * Feld eines Aufgabenergebnisses: Freigabe `approved` (1/0) und `comment`, Eingabe die Felder mit ihrer Art.
+     *
+     * @return array{0: string, 1: mixed}
+     */
+    private function taskValue(string $name, ?string $field, int $pos): array
+    {
+        $task = $this->tasks[$name];
+        $type = $field === null ? null : ($task['types'][$field] ?? null);
+
+        if ($type === null) {
+            throw FormulaException::at($pos, __('processes.errors.unknown_task_field', ['name' => '@'.$name, 'fields' => implode(', ', array_keys($task['types']))]));
+        }
+
+        $formulaType = ProcessFormat::formulaType($type);
+
+        if ($this->placeholders) {
+            return [$formulaType, self::PLACEHOLDERS[$formulaType]];
+        }
+
+        $value = $task['values'][$field] ?? null;
+
+        return [$formulaType, is_bool($value) ? (int) $value : $value];
     }
 
     /** @return array<string, mixed> */

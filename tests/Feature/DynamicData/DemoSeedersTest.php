@@ -23,6 +23,7 @@ use App\Models\CustomField;
 use App\Models\CustomTable;
 use App\Models\DocumentTemplate;
 use App\Models\DynamicRecord;
+use App\Models\HumanTask;
 use App\Models\Menu;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
@@ -32,6 +33,7 @@ use App\Models\Role;
 use App\Models\RowRestriction;
 use App\Models\User;
 use App\Models\WorkItem;
+use App\Processes\HumanTasks;
 use App\Processes\ProcessService;
 use App\Reports\ChartData;
 use App\Reports\ReportResult;
@@ -788,6 +790,44 @@ class DemoSeedersTest extends DynamicDataTestCase
         $this->assertSame(ProcessInstance::DONE, $instance->refresh()->status, (string) $instance->message);
         $this->assertSame($before + 1, $office->notifications()->count());
         $this->assertStringContainsString('ist bezahlt', (string) json_encode($office->notifications()->latest()->first()->data, JSON_UNESCAPED_UNICODE));
+    }
+
+    /** B-142 P3.3: „Zahlungsaufschub“ fragt die startende Person nach Begründung und die Musikschule nach der Freigabe. */
+    public function test_musikschule_deferral_process_asks_the_starter_and_the_office(): void
+    {
+        $this->superAdmin();
+        $this->seed(MusikschuleDemoSeeder::class);
+        $this->seed(MusikschuleDemoSeeder::class);
+
+        $app = MusikschuleDemoSeeder::installedApp();
+        $definition = ProcessDefinition::query()->where('app_id', $app->id)->where('key', MusikschuleDemoSeeder::DEFERRAL_PROCESS)->sole();
+        $this->assertSame([1, 1, true, 'process'], [$definition->versions()->count(), $definition->current_version, $definition->is_active, $definition->kind]);
+        $this->assertSame([], $definition->currentVersion()->validation['warnings'] ?? [], 'Der Prüfer hat keine Einwände.');
+        $role = Role::query()->where('app_id', $app->id)->where('name', MusikschuleDemoSeeder::OFFICE_ROLE)->sole();
+        $starter = User::factory()->create()->assignRole($role);
+        $approver = User::factory()->create()->assignRole($role);
+        $invoice = DynamicRecord::forTableName('musikschule_rechnungen')->newQuery()->withoutRowAccess()->orderBy('id')->firstOrFail();
+
+        $this->actingAs($starter);
+        $instance = app(ProcessService::class)->start($definition, ['rechnung' => $invoice->id], $starter);
+        app(WorkService::class)->drive(WorkItem::query()->findOrFail($instance->refresh()->work_item_id));
+        $tasks = app(HumanTasks::class);
+
+        $input = $instance->refresh()->waitingTask();
+        $this->assertSame([HumanTask::INPUT, [$starter->id]], [$input?->kind, $input?->users()->pluck('users.id')->map(static fn (mixed $id): int => (int) $id)->all()]);
+        $tasks->complete($input, $starter, ['grund' => 'Stipendium kommt später', 'tage' => '20']);
+
+        $approval = $instance->refresh()->waitingTask();
+        $this->assertSame(HumanTask::APPROVE, $approval?->kind);
+        $this->assertStringContainsString('20', $approval->displayTitle());
+        $this->assertSame('Begründung: Stipendium kommt später', $approval->displayText());
+        $this->assertNotNull($approval->due_at);
+
+        $this->actingAs($approver);
+        $tasks->complete($approval, $approver, ['approved' => true]);
+
+        $this->assertSame(ProcessInstance::DONE, $instance->refresh()->status, (string) $instance->message);
+        $this->assertStringContainsString('freigegeben', (string) json_encode($starter->notifications()->pluck('data')->all(), JSON_UNESCAPED_UNICODE));
     }
 
     public function test_musikschule_invoice_run_bills_open_enrolments_of_a_semester_with_documents_and_is_undone(): void

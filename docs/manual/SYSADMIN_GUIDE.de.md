@@ -403,6 +403,13 @@ keine Abfrage kostet. *Prozesse fortsetzen* gleicht diese Liste alle 5 Minuten m
 liegen gebliebene Markierungen nach und weckt Instanzen, deren Frist erreicht ist. Nach `cache:clear` ist nichts zu
 tun. Änderungen an der Datenbank an SAFT vorbei wecken nichts. Keine `.env`-Variable.
 
+**Aufgaben für Menschen („Meine Aufgaben“):** Aufgaben aus Prozessen, Regeln und Läufen stehen in `human_tasks`, ihre
+Zuweisung an Personen in `human_task_users`; beide wachsen mit der Nutzung und werden nicht automatisch aufgeräumt.
+Fristen und Erinnerungen arbeitet *Prozesse fortsetzen* alle 5 Minuten ab. Ohne Cron und Web-Cron wecken die Liste der
+Prozesse und die Instanzseite beim Öffnen nur Prozesse; Erinnerungen an Aufgaben aus Regeln und Läufen bleiben dann
+aus. Mitteilungen gehen nur in die Glocke, keine E-Mail.
+Keine `.env`-Variable.
+
 **Regelprotokoll:** Die Tabelle `rule_runs` hält Ablehnungen und Fehler von Regeln, bei „Protokoll ausführlich“ auch
 jede Ausführung und jede nicht zutreffende Bedingung; sie wächst damit mit jedem Speichern der Tabelle. Die
 System-Aufgabe *Regelprotokoll kürzen* löscht täglich um 03:35 Einträge älter als 30 Tage (Parameter `days`). Ohne Cron

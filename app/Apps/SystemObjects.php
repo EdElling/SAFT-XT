@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Apps;
 
+use App\Filament\Resources\MyTasks\MyTaskResource;
 use App\Models\User;
 use App\Settings\AuthSettings;
 use Database\Seeders\MenuSeeder;
@@ -18,7 +19,7 @@ final class SystemObjects
     /** @return list<string> Routen der System-Menüs */
     public static function routes(): array
     {
-        $routes = ['filament.admin.pages.dashboard', MenuSeeder::DOCUMENTATION_ROUTE, MenuSeeder::REPORTS_ROUTE];
+        $routes = ['filament.admin.pages.dashboard', MyTaskResource::INDEX_ROUTE, MenuSeeder::DOCUMENTATION_ROUTE, MenuSeeder::REPORTS_ROUTE];
 
         foreach (MenuSeeder::AUTOMATION_ENTRIES as $entry) {
             $routes[] = (string) $entry['route'];

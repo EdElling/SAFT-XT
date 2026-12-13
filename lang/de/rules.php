@@ -62,6 +62,7 @@ return [
         'cycle' => 'Diese Regel kann sich über andere Regeln selbst wieder auslösen (:rules). Das ist erlaubt: Die Kette endet nach höchstens :max Ebenen, und dieselbe Regel läuft je Datensatz nur einmal.',
     ],
     'summary' => [
+        'task' => 'lege für :to die Aufgabe „:title“ an (Meine Aufgaben; lässt sich nicht zurücknehmen)',
         'trigger' => 'Wenn in „:table“ ein Datensatz :events wird',
         'events' => [
             'created' => 'angelegt',
@@ -133,6 +134,7 @@ return [
         'deactivated' => 'Ihre persönliche Regel „:name“ wurde abgeschaltet',
     ],
     'trace' => [
+        'task_created' => 'würde eine Aufgabe in „Meine Aufgaben“ anlegen (im Probelauf nicht angelegt)',
         'runs' => 'Regel „:rule“: Bedingung erfüllt',
         'condition_false' => 'Regel „:rule“: Bedingung nicht erfüllt',
         'set' => ':field wird gesetzt',
@@ -227,6 +229,7 @@ return [
                 'update' => 'Verknüpften Datensatz ändern',
                 'children' => 'Kind-Datensätze ändern',
                 'notify' => 'Nachricht an …',
+                'task' => 'Aufgabe an …',
                 'start' => 'Prozess starten',
             ],
             'template' => [
@@ -257,6 +260,8 @@ return [
             'to_user' => 'Person aus Feld',
             'notify_title' => 'Titel',
             'notify_text' => 'Text',
+            'task_timeout' => 'Frist (optional)',
+            'task_timeout_help' => 'Formel mit Ergebnis Datum, z. B. add_days(today(), 7). Die Aufgabe steht in „Meine Aufgaben“; bei Fristablauf erinnert SAFT einmal.',
             'values' => 'Felder',
             'add_value' => 'Feld hinzufügen',
             'field' => 'Feld',

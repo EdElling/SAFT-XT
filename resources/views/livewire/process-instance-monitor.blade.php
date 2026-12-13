@@ -32,6 +32,13 @@
                 <p data-process-wake-at>{{ __('processes.flow.waiting_until', ['date' => $wakeAt]) }}</p>
             @elseif ($waitRecord !== null)
                 <p data-process-wait-record>{{ $waitRecord }}</p>
+            @elseif ($waitTask !== null)
+                <p data-process-wait-task>
+                    {{ $waitTask['text'] }}
+                    @if ($waitTask['url'] !== null)
+                        <x-filament::link :href="$waitTask['url']" size="sm" data-process-task-link>{{ __('processes.flow.open_task') }}</x-filament::link>
+                    @endif
+                </p>
             @elseif (filled($instance->message))
                 <p data-process-message>{{ $instance->message }}</p>
             @endif

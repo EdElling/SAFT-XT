@@ -18,6 +18,7 @@ return [
         'generate' => ['label' => 'Generare documento', 'describe' => 'Generare un documento dal modello «:template»'],
     ],
     'notify' => ['label' => 'Inviare notifica', 'describe' => 'Inviare la notifica «:title»'],
+    'task_create' => ['label' => 'Creare un compito', 'describe' => 'Creare il compito «:title»'],
     'process' => [
         'status' => ['label' => 'Stato di un’elaborazione', 'describe' => 'Leggere lo stato e i conteggi di un’elaborazione'],
         'pause' => ['label' => 'Sospendere l’elaborazione', 'describe' => 'Sospendere un’elaborazione in corso'],

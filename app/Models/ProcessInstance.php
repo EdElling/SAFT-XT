@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Models\Base\ProcessInstance as BaseProcessInstance;
 use App\Models\Concerns\HasStableKey;
+use App\Processes\HumanTasks;
 use App\Processes\ProcessBudget;
 use App\Processes\ProcessFormat;
 use App\Support\AppLocale;
@@ -80,6 +81,19 @@ class ProcessInstance extends BaseProcessInstance
     /** Herkunft: beim Speichern eines Datensatzes gestartet (`trigger.on: record` mit `events`). */
     public const string RECORD = 'record';
 
+    /** Nur zur Anzeige: wartet auf eine Aufgabe für Menschen (`human`, B-142 P3.3, Nr. 88). */
+    public const string WAITING_TASK = 'waiting_task';
+
+    /** Endet die Instanz, sind ihre offenen Aufgaben für Menschen hinfällig (B-142 P3.3), gleich auf welchem Weg. */
+    protected static function booted(): void
+    {
+        static::updated(static function (self $instance): void {
+            if ($instance->wasChanged('status') && ! $instance->isOpen()) {
+                app(HumanTasks::class)->closeFor($instance);
+            }
+        });
+    }
+
     /** Adressen der Oberfläche über die UUID (Resource mit recordRouteKeyName uuid), nicht über die fortlaufende ID. */
     public function getRouteKeyName(): string
     {
@@ -122,10 +136,24 @@ class ProcessInstance extends BaseProcessInstance
         return $this->status === self::WAITING && (((array) $this->position)['wait'] ?? null) === 'record';
     }
 
-    /** Steht an einem Wartepunkt eines Prozesses (Zeit oder Datensatz), nicht vor der Vorschau eines Laufs. */
+    /** Wartet auf eine Aufgabe für Menschen (`human`); `wake_at` ist dann die Frist, falls es eine gibt. */
+    public function waitsForTask(): bool
+    {
+        return $this->status === self::WAITING && (((array) $this->position)['wait'] ?? null) === 'task';
+    }
+
+    /** Steht an einem Wartepunkt eines Prozesses (Zeit, Datensatz, Aufgabe), nicht vor der Vorschau eines Laufs. */
     public function waitsAtWaitPoint(): bool
     {
-        return $this->waitsForTime() || $this->waitsForRecord();
+        return $this->waitsForTime() || $this->waitsForRecord() || $this->waitsForTask();
+    }
+
+    /** Offene Aufgabe für Menschen, auf die die Instanz wartet. */
+    public function waitingTask(): ?HumanTask
+    {
+        $id = ((array) $this->position)['task'] ?? null;
+
+        return $this->waitsForTask() && $id !== null ? HumanTask::query()->find((int) $id) : null;
     }
 
     /** Beim Speichern bzw. aus einer Regel gestartet: Niemand hat sie wissentlich gestartet. */
@@ -248,6 +276,7 @@ class ProcessInstance extends BaseProcessInstance
             $this->expired() => self::EXPIRED,
             $hold && $this->isHeld() => $this->status === self::WAITING ? self::HELD_WAITING : self::HELD,
             $this->waitsForRecord() => self::WAITING_RECORD,
+            $this->waitsForTask() => self::WAITING_TASK,
             $this->waitsForTime() => self::WAITING_TIME,
             default => $this->status,
         };

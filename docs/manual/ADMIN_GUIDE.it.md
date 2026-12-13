@@ -2553,7 +2553,7 @@ dal punto di vista professionale. Un esempio, i solleciti della scuola di musica
   vede. Non ha valore predefinito; nelle formule è la chiave del record (`semester = param(semester)`).
 - **`steps`:** esattamente un **`select`** (tabella dell’app e selezione come condizione di formula come nella modifica
   multipla, più `order`), al massimo un **`preview`** con le colonne in `show`, esattamente un **`foreach`** con i passi
-  per risultato: **`command`** (`record.create`, `record.update`, `record.delete`, `record.restore`, `notify`, più i
+  per risultato: **`command`** (`record.create`, `record.update`, `record.delete`, `record.restore`, `notify`, `task.create`, più i
   comandi su insiemi e documenti della sezione seguente) e **`if`** con `condition`, `then` ed `else`. Ogni blocco ha
   un `id` univoco. I valori in `values` sono formule con i campi del risultato, `param(…)` e `@nome.campo` (un record
   creato con `as`). `as` sul `foreach` nomina il risultato stesso (`@schueler`, `@schueler.rechnung_an`). `on_error`
@@ -2636,7 +2636,8 @@ filtro» o «2 passaggi»), così la struttura dell’elaborazione resta visibil
 - **Anteprima:** attiva o no, e le colonne.
 - **Per risultato:** i passaggi, ciascuno con il proprio modulo: *Modifica record*, *Crea record* (con «Come
   variabile» è disponibile per i passaggi successivi come `@nome`), *Elimina record*, *Messaggio a …* (persona che ha
-  avviato l’elaborazione, ruolo o persona da un campo) e *Condizione* con «Allora» e «Altrimenti», che contengono a
+  avviato l’elaborazione, ruolo o persona da un campo), *Compito per …* (le stesse indicazioni e una scadenza) e
+  *Condizione* con «Allora» e «Altrimenti», che contengono a
   loro volta tali passaggi. «Quale record» per modifica ed eliminazione è il risultato, il suo record principale
   tramite una relazione o un record creato da un passaggio precedente. Sotto si trovano «In caso di errore» e
   «Risultato come variabile». Passaggi e parametri sono compressi e indicano l’essenziale nel titolo; un nuovo
@@ -2942,8 +2943,8 @@ riscrive il JSON, e una modifica nel JSON compila di nuovo il modulo. Viene semp
 - **Allora:** le **azioni**, ogni tipo con il proprio modulo. Prima del salvataggio: *Impostare campi di questo record*
   e *Impedire il salvataggio* (messaggio per lingua). Dopo il salvataggio: *Creare un record* (tabella, «Solo se non ne
   è ancora collegato nessuno»), *Modificare il record collegato* (collegamento), *Modificare i record figli* (tabella
-  figlia, collegamento, «Solo figli dove») e *Messaggio a …* (persona che ha salvato, ruolo o persona da un campo;
-  titolo e testo). Un messaggio solo a sé stessi è una [regola personale](#regole-personali); lo segnala l’indicazione
+  figlia, collegamento, «Solo figli dove»), *Messaggio a …* (persona che ha salvato, ruolo o persona da un campo;
+  titolo e testo) e *Compito per …* (le stesse indicazioni e una scadenza). Un messaggio solo a sé stessi è una [regola personale](#regole-personali); lo segnala l’indicazione
   su «Persona che ha salvato». Per creare e modificare, ogni campo della tabella di destinazione riceve una formula.
 
 Le azioni disponibili dipendono dal momento; le indicazioni sotto «Momento» e sotto l’azione nominano le altre. Se si
@@ -3020,6 +3021,7 @@ un’azione successiva fallisce, **l’intera modifica** non viene salvata. I su
 | `record.update` con `record` | modifica il record principale tramite un campo di collegamento | `table`, `record` (il campo di collegamento), `values` |
 | `record.update` con `children` | modifica record figli | `children` (tabella figlia), `via` (il suo collegamento a questa tabella), `where` facoltativo, `values` |
 | `notify` | notifica nella campanella | `to` con `"starter": true` (chi ha salvato), `role` o `user` (un campo utente), `title`, `text` con `{{campo}}` |
+| `task.create` | compito in «I miei compiti», legato al record salvato | come `notify`, più `timeout` (scadenza; una volta raggiunta, SAFT ricorda una volta), vedi [Passaggi per le persone](#passaggi-per-le-persone) |
 
 I valori sono formule per il record salvato, p. es. `"bemerkungen": "'Rechnung storniert'"` o
 `"plaetze": "kurs.plaetze + 1"`. Esempio della scuola di musica: quando una fattura viene annullata, le sue posizioni
@@ -3247,8 +3249,8 @@ sola – per solleciti e scadenze, ad esempio «sollecitare una fattura 10 giorn
 un’[elaborazione](#17-elaborazioni-automazione), un processo non seleziona un insieme e non ha anteprima: riguarda un
 caso, di solito un record che la persona che lo avvia indica come parametro, e può essere in corso più volte in
 parallelo. Come le utenti e gli utenti avviano un processo è descritto nella
-[Guida dell’utente 4.20](USER_GUIDE.it.md#420-avviare-processi). Un processo attende il **tempo** o un **record** e si avvia
-a mano, al salvataggio o da una regola; i passaggi per le persone (approvazioni) seguiranno. I
+[Guida dell’utente 4.20](USER_GUIDE.it.md#420-avviare-processi). Un processo attende il **tempo**, un **record** o una
+**persona** (approvazione o inserimento in «I miei compiti») e si avvia a mano, al salvataggio o da una regola. I
 processi appartengono a un’app, ma non viaggiano con la definizione dell’app; la demo della scuola di musica crea
 «Rechnung nachfassen» tramite il seeder della demo.
 
@@ -3282,9 +3284,10 @@ l’editor a blocchi. Sotto il JSON si trovano, come per un’elaborazione, il *
 
 | Blocco | Significato |
 |---|---|
-| `command` | un comando come in un’elaborazione: `record.create`, `record.update`, `record.update_where`, `record.delete`, `record.restore`, `notify`, `document.generate` per un record; `as` ricorda un record creato come `@name`, anche oltre i punti di attesa |
+| `command` | un comando come in un’elaborazione: `record.create`, `record.update`, `record.update_where`, `record.delete`, `record.restore`, `notify`, `task.create`, `document.generate` per un record; `as` ricorda un record creato come `@name`, anche oltre i punti di attesa |
 | `if` | condizione come formula con i rami `then` ed `else`, a qualsiasi profondità |
 | `wait` | punto di attesa: `until` con una formula che dà una data o un momento, oppure `for` con `{ "minutes": n }`, `{ "hours": n }` o `{ "days": n }`, oppure `when` con una condizione su un record, più `timeout` e `on_timeout` (vedi «Processo per un record») |
+| `human` | passaggio per le persone: approvazione o inserimento, a persone o a un ruolo, con scadenza (vedi «Passaggi per le persone») |
 | `fail` | interrompe con il messaggio sotto `message` (per lingua); l’istanza non è riuscita |
 | `end` | termina il processo in anticipo come concluso |
 
@@ -3295,7 +3298,7 @@ l’editor a blocchi. Sotto il JSON si trovano, come per un’elaborazione, il *
   tratto in corso, non l’avvio.
 - **Un tratto, tutto o niente:** I passaggi da un punto di attesa al successivo vengono eseguiti in un’unica
   transazione. Se uno non riesce, l’intero tratto è annullato e l’istanza non è riuscita.
-- **Non ancora possibile:** `select`, `foreach`, `preview`, `human`, `repeat`, `call`, una pianificazione
+- **Non ancora possibile:** `select`, `foreach`, `preview`, `repeat`, `call`, una pianificazione
   e i processi personali; il controllo li rifiuta con un’indicazione. Gli assistenti non costruiscono
   processi.
 
@@ -3354,6 +3357,71 @@ inviata e ne attende il pagamento:
 - **Catene:** se un processo modifica la tabella a cui è collegato, il controllo avverte. Se processi e regole si
   attivano a vicenda per più di 5 livelli, il salvataggio che li attiva fallisce con un messaggio.
 
+### Passaggi per le persone
+
+Con il blocco **`human`** un processo attende una persona: un’**approvazione** (`"kind": "approve"`, approvare o
+respingere con un’osservazione) o un **inserimento** (`"kind": "input"` con `fields`). Il compito compare presso i
+destinatari sotto **I miei compiti** ([Guida dell’utente 4.21](USER_GUIDE.it.md#421-i-miei-compiti)), nel widget
+omonimo e nella campanella; una volta svolto, il processo prosegue subito. L’esempio **«Zahlungsaufschub»**
+(dilazione di pagamento) della scuola di musica chiede alla persona che avvia motivo e giorni e sottopone la richiesta
+al ruolo «Musikschule»:
+
+```json
+{
+  "format": "saft-process/1", "kind": "process", "key": "zahlungsaufschub",
+  "trigger": { "on": "manual" },
+  "params": [ { "name": "rechnung", "type": "record", "table": "musikschule_rechnungen", "display": ["rechnungsnummer"] } ],
+  "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
+  "steps": [
+    { "id": "antrag", "block": "human", "kind": "input", "to": { "starter": true }, "as": "antrag",
+      "title": { "it": "Motivare la dilazione della fattura {{param(rechnung).rechnungsnummer}}" },
+      "fields": [ { "name": "grund", "type": "text", "required": true, "label": { "it": "Motivo" } },
+                  { "name": "tage", "type": "number", "default": "30", "required": true, "label": { "it": "Giorni di dilazione" } } ] },
+    { "id": "freigabe", "block": "human", "kind": "approve", "to": { "role": "Musikschule" }, "as": "freigabe",
+      "timeout": "add_days(today(), 5)",
+      "title": { "it": "Dilazionare la fattura {{param(rechnung).rechnungsnummer}} di {{@antrag.tage}} giorni" },
+      "text": { "it": "Motivo: {{@antrag.grund}}" } },
+    { "id": "ergebnis", "block": "if", "condition": "@freigabe.approved",
+      "then": [ { "id": "freigegeben", "block": "command", "command": "notify", "to": { "starter": true },
+                  "title": { "it": "Dilazione approvata" } } ],
+      "else": [ { "id": "abgelehnt", "block": "command", "command": "notify", "to": { "starter": true },
+                  "title": { "it": "Dilazione respinta" }, "text": "{{@freigabe.comment}}" } ] }
+  ]
+}
+```
+
+- **`to`:** come per `notify`: `"starter": true` (chi ha avviato), `role` (un ruolo dell’app) e `user` (una formula che
+  dà una persona, per esempio un campo di tipo «Utente» del record del processo); più indicazioni si sommano. Un ruolo
+  vale in modo continuo: chi lo riceve più tardi vede anche il compito. Se non si trova nessuno che possa svolgere il
+  compito, l’istanza non riesce.
+- **Chi lo vede:** i membri attivi dell’app tra i destinatari e, se il compito è legato a un record (processo per un
+  record), solo chi può leggere quel record. Chi ha *Processi: gestire* vede e svolge ogni compito aperto dell’app. Chi
+  lo svolge per primo lo svolge per tutti.
+- **`title` e `text`:** per lingua con segnaposto (`{{campo}}`, `{{param(x).campo}}`, `{{@nome.campo}}`), inseriti alla
+  creazione del compito.
+- **`fields`** (solo per `input`): la stessa descrizione di `params` (nome, tipo, etichetta per lingua, obbligatorio,
+  valore predefinito, per «Record» tabella e campi visualizzati); il modulo del compito è quello della finestra di
+  avvio.
+- **`as`:** il risultato è poi disponibile come variabile: `@nome.approved` (vero/falso) e `@nome.comment` per
+  un’approvazione, `@nome.<campo>` per un inserimento – anche oltre i punti di attesa successivi.
+- **`timeout` e `on_timeout`:** come per `wait` con `when`. Con `on_timeout` il compito è «Scaduto» dopo la scadenza e
+  i blocchi sottostanti vengono eseguiti. Senza `on_timeout` SAFT ricorda una volta il compito ai destinatari e alla
+  gestione nella campanella; il compito resta aperto, l’istanza continua ad attendere.
+- **Chi agisce dopo:** il pezzo dopo lo svolgimento lavora con l’effetto del processo; il registro delle modifiche
+  indica la persona che ha svolto il compito. Dopo il punto di attesa successivo non indica di nuovo nessuno.
+- **Pagina dell’istanza:** stato «In attesa di un compito» con **«In attesa del compito …»** e **«Apri il compito»**;
+  il protocollo indica chi ha approvato, respinto o inserito, senza i valori. «Proseguire ora» non esiste per un
+  compito – svolgetelo come gestione. Se l’istanza viene annullata o non riesce, i suoi compiti aperti vengono
+  annullati.
+- **Non in `foreach`:** `human` e `wait` non stanno mai in un `foreach`; regole ed elaborazioni non conoscono `human`.
+
+**Compiti senza attesa:** il comando **`task.create`** crea un compito **da fare** senza che nessuno lo attenda – nelle
+regole dopo il salvataggio, nelle elaborazioni per risultato e nei processi. Indicazioni come per `notify` (`to`,
+`title`, `text`), più `timeout` come scadenza: una volta raggiunta, SAFT ricorda una volta. Il compito è legato al
+record salvato o al risultato. Nell’effetto `task.create` figura come `notify`; una prova non crea compiti, e il compito
+non si può annullare. Elaborazioni e regole personali creano compiti solo per la loro proprietaria. Nei moduli l’azione
+si chiama **«Compito per …»**.
+
 ### Approvare e avviare
 
 Approvazione, versioni ed effetto dichiarato funzionano come per le elaborazioni
@@ -3368,7 +3436,8 @@ diritti.
   record avvia due istanze.
 - **Senza persona dopo il punto di attesa:** Fino al primo punto di attesa nel registro delle modifiche figura la
   persona che ha avviato, poi nessuno. Vale sia che abbia risvegliato l’attività, una
-  pagina o «Proseguire ora».
+  pagina o «Proseguire ora». Dopo un passaggio per le persone figura, fino al punto di attesa successivo, la persona
+  che l’ha svolto.
 - **Nuova versione:** Le istanze in attesa terminano con la loro versione; la nuova versione vale per le nuove
   istanze.
 
@@ -3482,6 +3551,7 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Widget della dashboard: Il mio ultimo accesso | riquadro con il proprio accesso prima di quello attuale e i tentativi falliti da allora |
 | Widget della dashboard: I miei accessi | riquadro con i propri ultimi accessi |
 | Widget della dashboard: Le mie ultime modifiche | riquadro con le proprie ultime modifiche ai dati |
+| Widget della dashboard: I miei compiti | riquadro con i propri compiti aperti da processi, regole ed elaborazioni; assegnato tramite migrazione a tutti i ruoli con «Le mie ultime modifiche» |
 | Widget della dashboard: Modifiche al mio account | riquadro con le modifiche al proprio account |
 | Widget della dashboard: Ultime modifiche (intero sistema) | riquadro con tutte le ultime modifiche; richiede anche *Registro modifiche: visualizzare* |
 | Widget della dashboard: I miei report | report fissati come riquadri; richiede anche *Report: visualizzare* |

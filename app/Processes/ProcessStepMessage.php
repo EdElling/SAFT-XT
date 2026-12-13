@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Processes;
 
 use App\Models\CustomTable;
+use App\Models\User;
 use Illuminate\Support\Facades\Lang;
 
 /**
@@ -25,5 +26,21 @@ final class ProcessStepMessage
         $text = Lang::has($key) ? __($key) : __('processes.codes.other', ['code' => $code]);
 
         return $label === null ? $text : __('processes.codes.with_field', ['message' => $text, 'field' => $label]);
+    }
+
+    /**
+     * Zeile eines erledigten Schritts für Menschen (`human`, B-142 P3.3, Nr. 88): wer wie entschieden hat, ohne Werte.
+     *
+     * @param  array<string, mixed>  $output
+     */
+    public static function taskOutcome(array $output): ?string
+    {
+        if (($output['woken'] ?? null) !== 'task' || ! in_array($output['outcome'] ?? null, ['approved', 'rejected', 'entered'], true)) {
+            return null;
+        }
+
+        $user = isset($output['by']) ? User::query()->find((int) $output['by']) : null;
+
+        return __('processes.ui.steps.task_outcome.'.$output['outcome'], ['user' => $user === null ? '–' : $user->name]);
     }
 }

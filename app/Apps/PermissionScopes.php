@@ -61,6 +61,7 @@ final class PermissionScopes
         'widgets.last_login',
         'widgets.my_logins',
         'widgets.my_changes',
+        'widgets.my_tasks',
         'widgets.account_changes',
         'widgets.reports',
         'help.assistant',

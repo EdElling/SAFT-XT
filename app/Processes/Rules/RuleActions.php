@@ -59,6 +59,7 @@ final class RuleActions
             RuleFormat::UPDATE => isset($block['children']) ? $this->children($block, $scope, $context, $moment, $depth) : $this->master($block, $scope, $context, $moment, $depth),
             RuleFormat::NOTIFY => $this->notify($block, $scope, $context, $moment, $depth),
             RuleFormat::START => $this->start($block, $scope, $definition, $effect, $moment, $depth),
+            RuleFormat::TASK => $this->task($block, $scope, $context, $moment, $depth),
             default => throw new BusinessRuleException(__('rules.validation.command', ['command' => (string) ($block['command'] ?? '?'), 'commands' => implode(', ', RuleFormat::COMMANDS)]), 'rules.command'),
         };
     }
@@ -124,8 +125,55 @@ final class RuleActions
         self::trace($depth, __('rules.trace.children', ['table' => $children->label, 'count' => (int) ($result->output['count'] ?? 0), 'changed' => (int) ($result->output['changed'] ?? 0)]), 'success');
     }
 
+    /**
+     * `task.create` (B-142 P3.3): To-do zum auslösenden Datensatz, Empfänger und Texte wie `notify`.
+     *
+     * @param  array<string, mixed>  $block
+     */
+    private function task(array $block, RuleScope $scope, CommandContext $context, CarbonImmutable $moment, int $depth): void
+    {
+        $input = $this->message($block, $scope, $moment);
+        $key = $scope->record?->getKey();
+
+        if ($key !== null) {
+            $input['record'] = ['table' => $scope->table->name, 'id' => $key];
+        }
+
+        if (isset($block['timeout'])) {
+            $timeout = $block['timeout'];
+
+            if (is_string($timeout)) {
+                $due = $this->expressions->param($timeout, 'date', $scope, $moment);
+                $input['due'] = $due instanceof \DateTimeInterface ? $due->format('Y-m-d') : (is_string($due) && $due !== '' ? $due : null);
+            } else {
+                $unit = (string) array_key_first((array) $timeout);
+                $input['due'] = $moment->add($unit, (int) ((array) $timeout)[$unit])->toIso8601String();
+            }
+
+            $input = array_filter($input, static fn (mixed $value): bool => $value !== null);
+        }
+
+        $this->executor()->run(RuleFormat::TASK, $input, $context);
+        self::trace($depth, __('rules.trace.task_created'), 'success');
+    }
+
     /** @param  array<string, mixed>  $block */
     private function notify(array $block, RuleScope $scope, CommandContext $context, CarbonImmutable $moment, int $depth): void
+    {
+        $input = $this->message($block, $scope, $moment);
+        $result = $this->executor()->run('notify', $input, $context);
+        self::trace($depth, __('rules.trace.notified', ['count' => (int) ($result->output['recipients'] ?? 0)]), 'success');
+    }
+
+    /**
+     * Empfänger und Texte von `notify` und `task.create`.
+     *
+     * @param  array<string, mixed>  $block
+     * @return array<string, mixed>
+     *
+     * @throws FormulaException
+     */
+    private function message(array $block, RuleScope $scope, CarbonImmutable $moment): array
     {
         $to = (array) ($block['to'] ?? []);
         $target = [];
@@ -146,9 +194,8 @@ final class RuleActions
         $render = fn (mixed $text): mixed => is_array($text)
             ? array_map(fn (mixed $one): string => $this->expressions->interpolate((string) $one, $scope, $moment), $text)
             : $this->expressions->interpolate((string) $text, $scope, $moment);
-        $input = ['to' => $target, 'title' => $render($block['title'] ?? ''), ...(isset($block['text']) ? ['text' => $render($block['text'])] : [])];
-        $result = $this->executor()->run('notify', $input, $context);
-        self::trace($depth, __('rules.trace.notified', ['count' => (int) ($result->output['recipients'] ?? 0)]), 'success');
+
+        return ['to' => $target, 'title' => $render($block['title'] ?? ''), ...(isset($block['text']) ? ['text' => $render($block['text'])] : [])];
     }
 
     /**

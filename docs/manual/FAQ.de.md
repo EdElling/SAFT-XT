@@ -790,6 +790,24 @@ offen ist. Das geschieht gleich beim Speichern der Änderung, auch wenn sich nur
 Seite eine Frist („längstens bis …“), läuft der Prozess spätestens dann weiter und tut, was für diesen Fall vorgesehen
 ist. Wird der Datensatz gelöscht, endet die Instanz als abgebrochen.
 
+### Wo sehe ich, was ich in einem Prozess erledigen soll?
+
+Unter **Meine Aufgaben** im Menü, gleich nach dem Dashboard, und im gleichnamigen Widget. Eine neue Aufgabe meldet
+zudem die Glocke. Dort geben Sie frei, lehnen ab, füllen aus oder setzen „Erledigt“ (siehe
+[Anwenderhandbuch 4.21](USER_GUIDE.de.md#421-meine-aufgaben)).
+
+### Mein Prozess steht auf „Wartet auf Aufgabe“. Wer muss etwas tun?
+
+Die Person oder Rolle, an die die Aufgabe geht; die Seite der Instanz nennt sie und führt mit **„Zur Aufgabe“** dorthin.
+Sobald jemand die Aufgabe erledigt, läuft der Prozess sofort weiter. Ist sie liegengeblieben, kann die Verwaltung der
+App sie selbst erledigen; „Jetzt fortsetzen“ gibt es an einer Aufgabe nicht.
+
+### Eine Aufgabe sollte bei mir stehen, ich sehe sie aber nicht.
+
+Sie sehen eine Aufgabe nur als aktives Mitglied der App und, wenn sie zu einem Datensatz gehört, nur wenn Sie diesen
+Datensatz sehen dürfen. Ist eine Aufgabe schon erledigt, steht sie unter „Erledigt“ nur bei der Person, die sie
+erledigt hat. Fragen Sie sonst die Verwaltung der App nach Ihren Rollen.
+
 ## Sicherung und Wiederherstellung
 
 ### Beim Speichern meldet SAFT, die App werde gerade gesichert.

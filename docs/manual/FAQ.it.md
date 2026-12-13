@@ -788,6 +788,24 @@ nulla di aperto. Accade subito al salvataggio della modifica, anche se cambia so
 indica una scadenza («al più tardi fino al …»), il processo prosegue al più tardi allora e fa ciò che è previsto per
 quel caso. Se il record viene eliminato, l’istanza termina come annullata.
 
+### Dove vedo che cosa devo fare in un processo?
+
+Sotto **I miei compiti** nel menu, subito dopo la dashboard, e nel widget omonimo. Anche la campanella annuncia un
+nuovo compito. Lì approvate, respingete, compilate o indicate «Svolto» (vedi
+[Guida dell’utente 4.21](USER_GUIDE.it.md#421-i-miei-compiti)).
+
+### Il mio processo indica «In attesa di un compito». Chi deve fare qualcosa?
+
+La persona o il ruolo a cui è assegnato il compito; la pagina dell’istanza li indica e vi porta con **«Apri il
+compito»**. Non appena qualcuno svolge il compito, il processo prosegue subito. Se è rimasto in sospeso, la gestione
+dell’app può svolgerlo direttamente; «Proseguire ora» non esiste per un compito.
+
+### Un compito dovrebbe essere mio, ma non lo vedo.
+
+Vedete un compito solo come membro attivo dell’app e, se riguarda un record, solo se potete vedere quel record. Un
+compito già svolto compare sotto «Svolto» solo presso la persona che l’ha svolto. Altrimenti chiedete alla gestione
+dell’app quali sono i vostri ruoli.
+
 ## Backup e ripristino
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.

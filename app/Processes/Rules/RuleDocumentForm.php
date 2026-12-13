@@ -51,10 +51,13 @@ final class RuleDocumentForm
     /** Prozess starten (B-142 P3.2). */
     public const string START = 'start';
 
+    /** Aufgabe an … (`task.create`, B-142 P3.3). */
+    public const string TASK = 'task';
+
     /** Arten je Phase, in der Reihenfolge der Auswahl. */
     public const array TYPES = [
         RuleFormat::BEFORE => [self::SET, self::REJECT],
-        RuleFormat::AFTER => [self::CREATE, self::UPDATE, self::CHILDREN, self::NOTIFY, self::START],
+        RuleFormat::AFTER => [self::CREATE, self::UPDATE, self::CHILDREN, self::NOTIFY, self::TASK, self::START],
     ];
 
     /**
@@ -151,7 +154,7 @@ final class RuleDocumentForm
     public static function parts(string $phase): BlockParts
     {
         return $phase === RuleFormat::AFTER
-            ? new BlockParts(new CreatePart(unlessLinked: true), new ChildrenPart, new UpdatePart, new NotifyPart(['starter', RuleFormat::OWNER, 'role', 'user']), new StartPart)
+            ? new BlockParts(new CreatePart(unlessLinked: true), new ChildrenPart, new UpdatePart, new NotifyPart(['starter', RuleFormat::OWNER, 'role', 'user']), NotifyPart::task(), new StartPart)
             : new BlockParts(new SetPart, new RejectPart);
     }
 }

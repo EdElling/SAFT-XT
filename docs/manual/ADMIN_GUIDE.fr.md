@@ -2635,7 +2635,7 @@ traitement sur le plan métier. Un exemple, la relance de l’école de musique 
 - **`steps` :** exactement un **`select`** (table de l’app et sélection en condition de formule comme dans la
   modification groupée, plus `order`), au plus un **`preview`** avec les colonnes dans `show`, exactement un
   **`foreach`** avec les étapes par résultat : **`command`** (`record.create`, `record.update`, `record.delete`,
-  `record.restore`, `notify`, plus les commandes sur des ensembles et des documents de la section suivante) et
+  `record.restore`, `notify`, `task.create`, plus les commandes sur des ensembles et des documents de la section suivante) et
   **`if`** avec `condition`, `then` et `else`. Chaque bloc a un `id` unique. Les valeurs de `values` sont des formules
   avec les champs du résultat, `param(…)` et `@nom.champ` (un enregistrement créé avec `as`). `as` sur le `foreach`
   nomme le résultat lui-même (`@schueler`, `@schueler.rechnung_an`). `on_error` sur le `foreach` choisit ce qui se
@@ -2720,7 +2720,8 @@ visible d’un coup d’œil.
 - **Aperçu :** activé ou non, et les colonnes.
 - **Par résultat :** les étapes, chacune avec son propre formulaire : *Modifier l’enregistrement*, *Créer un
   enregistrement* (avec « Comme variable », il est disponible pour les étapes suivantes sous `@nom`), *Supprimer
-  l’enregistrement*, *Message à …* (personne qui a démarré le traitement, rôle ou personne d’un champ) et *Condition*
+  l’enregistrement*, *Message à …* (personne qui a démarré le traitement, rôle ou personne d’un champ), *Tâche pour …* (les mêmes
+  indications et une échéance) et *Condition*
   avec « Alors » et « Sinon », qui contiennent à leur tour de telles étapes. « Quel enregistrement » pour modifier et
   supprimer est le résultat, son enregistrement principal via une relation ou un enregistrement créé par une étape
   précédente. En dessous figurent « En cas d’erreur » et « Résultat comme variable ». Les étapes et les paramètres sont
@@ -3042,8 +3043,8 @@ toujours le JSON qui est enregistré.
 - **Alors :** les **actions**, chaque type avec son propre formulaire. Avant l’enregistrement : *Remplir des champs de
   cet enregistrement* et *Empêcher l’enregistrement* (message par langue). Après l’enregistrement : *Créer un
   enregistrement* (table, « Seulement si aucun n’est encore lié »), *Modifier l’enregistrement lié* (lien), *Modifier
-  les enregistrements enfants* (table enfant, lien, « Seulement les enfants où ») et *Message à …* (personne qui a
-  enregistré, rôle ou personne d’un champ ; titre et texte). Un message uniquement à soi-même est une [règle
+  les enregistrements enfants* (table enfant, lien, « Seulement les enfants où »), *Message à …* (personne qui a
+  enregistré, rôle ou personne d’un champ ; titre et texte) et *Tâche pour …* (les mêmes indications et une échéance). Un message uniquement à soi-même est une [règle
   personnelle](#règles-personnelles) ; l’indication sous « Personne qui a enregistré » le signale. Pour créer et
   modifier, chaque champ de la table cible reçoit une formule.
 
@@ -3127,6 +3128,7 @@ commandes (`"block": "command"`) :
 | `record.update` avec `record` | modifie l’enregistrement principal via un champ de liaison | `table`, `record` (le champ de liaison), `values` |
 | `record.update` avec `children` | modifie des enregistrements enfants | `children` (table enfant), `via` (sa liaison vers cette table), `where` facultatif, `values` |
 | `notify` | notification dans la cloche | `to` avec `"starter": true` (la personne qui a enregistré), `role` ou `user` (un champ utilisateur), `title`, `text` avec `{{champ}}` |
+| `task.create` | tâche dans « Mes tâches », liée à l’enregistrement enregistré | comme `notify`, plus `timeout` (échéance ; une fois atteinte, SAFT rappelle une fois), voir [Étapes pour des personnes](#étapes-pour-des-personnes) |
 
 Les valeurs sont des formules pour l’enregistrement sauvegardé, p. ex. `"bemerkungen": "'Rechnung storniert'"` ou
 `"plaetze": "kurs.plaetze + 1"`. Exemple de l’école de musique : quand une facture est annulée, ses positions reçoivent
@@ -3367,8 +3369,8 @@ l’échéance ». Contrairement à un [traitement](#17-traitements-automatisati
 d’ensemble et n’a pas d’aperçu : il concerne un cas, le plus souvent un enregistrement que la personne qui le lance
 indique comme paramètre, et peut tourner plusieurs fois en parallèle. La façon dont les utilisatrices et utilisateurs
 lancent un processus est décrite dans le [Guide de l’utilisateur 4.20](USER_GUIDE.fr.md#420-lancer-des-processus).
-Un processus attend le **temps** ou un **enregistrement** et démarre à la main, à l’enregistrement ou depuis une
-règle ; les étapes pour des personnes (approbations) suivront. Les processus appartiennent à une app, mais
+Un processus attend le **temps**, un **enregistrement** ou une **personne** (approbation ou saisie dans « Mes tâches »)
+et démarre à la main, à l’enregistrement ou depuis une règle. Les processus appartiennent à une app, mais
 ne voyagent pas avec la définition de l’app ; la démo de l’école de musique crée « Rechnung nachfassen » par le seeder
 de démo.
 
@@ -3403,9 +3405,10 @@ comme pour les traitements ; il suivra avec l’éditeur de blocs. Sous le JSON 
 
 | Bloc | Signification |
 |---|---|
-| `command` | une commande comme dans un traitement : `record.create`, `record.update`, `record.update_where`, `record.delete`, `record.restore`, `notify`, `document.generate` pour un enregistrement ; `as` retient un enregistrement créé sous `@name`, également au-delà des points d’attente |
+| `command` | une commande comme dans un traitement : `record.create`, `record.update`, `record.update_where`, `record.delete`, `record.restore`, `notify`, `task.create`, `document.generate` pour un enregistrement ; `as` retient un enregistrement créé sous `@name`, également au-delà des points d’attente |
 | `if` | condition sous forme de formule avec les branches `then` et `else`, à n’importe quelle profondeur |
 | `wait` | point d’attente : `until` avec une formule donnant une date ou un instant, ou `for` avec `{ "minutes": n }`, `{ "hours": n }` ou `{ "days": n }`, ou `when` avec une condition sur un enregistrement, plus `timeout` et `on_timeout` (voir « Processus pour un enregistrement ») |
+| `human` | étape pour des personnes : approbation ou saisie, à des personnes ou à un rôle, avec échéance (voir « Étapes pour des personnes ») |
 | `fail` | arrête avec le message sous `message` (par langue) ; l’instance a échoué |
 | `end` | termine le processus prématurément comme terminé |
 
@@ -3416,7 +3419,7 @@ comme pour les traitements ; il suivra avec l’éditeur de blocs. Sous le JSON 
   tronçon concerné, pas le lancement.
 - **Un tronçon, tout ou rien :** Les étapes d’un point d’attente au suivant s’exécutent dans une seule transaction. Si
   l’une échoue, tout le tronçon est annulé et l’instance a échoué.
-- **Pas encore possible :** `select`, `foreach`, `preview`, `human`, `repeat`, `call`, une planification
+- **Pas encore possible :** `select`, `foreach`, `preview`, `repeat`, `call`, une planification
   et les processus personnels ; le contrôle les refuse avec une indication. Les assistants ne construisent pas
   de processus.
 
@@ -3476,6 +3479,72 @@ et attend son paiement :
 - **Chaînes :** si un processus modifie la table à laquelle il est rattaché, le contrôle avertit. Si processus et
   règles se déclenchent sur plus de 5 niveaux, l’enregistrement déclencheur échoue avec un message.
 
+### Étapes pour des personnes
+
+Avec le bloc **`human`**, un processus attend une personne : une **approbation** (`"kind": "approve"`, approuver ou
+refuser avec une remarque) ou une **saisie** (`"kind": "input"` avec `fields`). La tâche apparaît chez les
+destinataires sous **Mes tâches** ([Guide de l’utilisateur 4.21](USER_GUIDE.fr.md#421-mes-tâches)), dans le widget du
+même nom et dans la cloche ; une fois effectuée, le processus continue immédiatement. L’exemple **« Zahlungsaufschub »**
+(report de paiement) de l’école de musique demande à la personne qui lance le motif et le nombre de jours et soumet la
+demande au rôle « Musikschule » :
+
+```json
+{
+  "format": "saft-process/1", "kind": "process", "key": "zahlungsaufschub",
+  "trigger": { "on": "manual" },
+  "params": [ { "name": "rechnung", "type": "record", "table": "musikschule_rechnungen", "display": ["rechnungsnummer"] } ],
+  "effect": [ { "command": "record.search", "table": "musikschule_rechnungen" }, { "command": "notify" } ],
+  "steps": [
+    { "id": "antrag", "block": "human", "kind": "input", "to": { "starter": true }, "as": "antrag",
+      "title": { "fr": "Motiver le report de la facture {{param(rechnung).rechnungsnummer}}" },
+      "fields": [ { "name": "grund", "type": "text", "required": true, "label": { "fr": "Motif" } },
+                  { "name": "tage", "type": "number", "default": "30", "required": true, "label": { "fr": "Jours de report" } } ] },
+    { "id": "freigabe", "block": "human", "kind": "approve", "to": { "role": "Musikschule" }, "as": "freigabe",
+      "timeout": "add_days(today(), 5)",
+      "title": { "fr": "Reporter la facture {{param(rechnung).rechnungsnummer}} de {{@antrag.tage}} jours" },
+      "text": { "fr": "Motif : {{@antrag.grund}}" } },
+    { "id": "ergebnis", "block": "if", "condition": "@freigabe.approved",
+      "then": [ { "id": "freigegeben", "block": "command", "command": "notify", "to": { "starter": true },
+                  "title": { "fr": "Report approuvé" } } ],
+      "else": [ { "id": "abgelehnt", "block": "command", "command": "notify", "to": { "starter": true },
+                  "title": { "fr": "Report refusé" }, "text": "{{@freigabe.comment}}" } ] }
+  ]
+}
+```
+
+- **`to` :** comme pour `notify` : `"starter": true` (la personne qui a lancé), `role` (un rôle de l’app) et `user`
+  (une formule qui donne une personne, par exemple un champ de type « Utilisateur » de l’enregistrement du processus) ;
+  plusieurs indications s’additionnent. Un rôle s’applique en continu : qui le reçoit plus tard voit aussi la tâche.
+  Si personne ne peut effectuer la tâche, l’instance échoue.
+- **Qui la voit :** les membres actifs de l’app parmi les destinataires et, si la tâche est liée à un enregistrement
+  (processus pour un enregistrement), seulement ceux qui peuvent lire cet enregistrement. Qui a *Processus: gérer* voit
+  et effectue toute tâche ouverte de l’app. La première personne qui effectue la tâche l’effectue pour tous.
+- **`title` et `text` :** par langue avec des espaces réservés (`{{champ}}`, `{{param(x).champ}}`, `{{@nom.champ}}`),
+  insérés à la création de la tâche.
+- **`fields`** (seulement pour `input`) : la même description que `params` (nom, type, libellé par langue,
+  obligatoire, valeur par défaut, pour « Enregistrement » table et champs affichés) ; le formulaire de la tâche est
+  celui de la boîte de lancement.
+- **`as` :** le résultat est ensuite disponible comme variable : `@nom.approved` (vrai/faux) et `@nom.comment` pour une
+  approbation, `@nom.<champ>` pour une saisie – aussi au-delà des points d’attente suivants.
+- **`timeout` et `on_timeout` :** comme pour `wait` avec `when`. Avec `on_timeout`, la tâche est « Expirée » après
+  l’échéance et les blocs en dessous s’exécutent. Sans `on_timeout`, SAFT rappelle une fois la tâche aux destinataires
+  et à la gestion dans la cloche ; la tâche reste ouverte, l’instance continue d’attendre.
+- **Qui agit ensuite :** le morceau après l’exécution travaille avec l’effet du processus ; le journal des
+  modifications indique la personne qui a effectué la tâche. Après le point d’attente suivant, il n’indique de nouveau
+  personne.
+- **Page de l’instance :** état « Attend une tâche » avec **« Attend la tâche … »** et **« Ouvrir la tâche »** ; le
+  journal nomme qui a approuvé, refusé ou saisi, sans les valeurs. « Poursuivre maintenant » n’existe pas pour une
+  tâche – effectuez-la en tant que gestion. Si l’instance est annulée ou échoue, ses tâches ouvertes sont annulées.
+- **Pas dans `foreach` :** `human` et `wait` ne figurent jamais dans un `foreach` ; les règles et les traitements ne
+  connaissent pas `human`.
+
+**Tâches sans attente :** la commande **`task.create`** crée une tâche **à faire** sans que personne ne l’attende – dans
+les règles après l’enregistrement, dans les traitements par résultat et dans les processus. Indications comme pour
+`notify` (`to`, `title`, `text`), plus `timeout` comme échéance : une fois atteinte, SAFT rappelle une fois. La tâche est
+liée à l’enregistrement enregistré ou au résultat. Dans l’effet, `task.create` figure comme `notify` ; un essai ne crée
+pas de tâche, et elle ne peut pas être annulée. Les traitements et règles personnels ne créent des tâches que pour leur
+propriétaire. Dans les formulaires, l’action s’appelle **« Tâche pour … »**.
+
 ### Approuver et lancer
 
 L’approbation, les versions et l’effet déclaré fonctionnent comme pour les traitements
@@ -3490,7 +3559,8 @@ droits peut approuver.
   fois le même enregistrement lance deux instances.
 - **Sans personne après le point d’attente :** Jusqu’au premier point d’attente, la personne qui a lancé figure dans
   le journal des modifications, ensuite personne. Cela vaut que la tâche, une page ou
-  « Poursuivre maintenant » ait réveillé l’instance.
+  « Poursuivre maintenant » ait réveillé l’instance. Après une étape pour des personnes, la personne qui l’a effectuée
+  figure jusqu’au point d’attente suivant.
 - **Nouvelle version :** Les instances en attente se terminent avec leur version ; la nouvelle version s’applique aux
   nouvelles instances.
 
@@ -3606,6 +3676,7 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Widget du tableau de bord: Ma dernière connexion | tuile avec sa propre connexion avant l’actuelle et les tentatives échouées depuis |
 | Widget du tableau de bord: Mes connexions | tuile avec ses dernières connexions |
 | Widget du tableau de bord: Mes dernières modifications | tuile avec ses dernières modifications de données |
+| Widget du tableau de bord: Mes tâches | tuile avec ses tâches ouvertes issues des processus, règles et traitements ; attribué par migration à tous les rôles ayant « Mes dernières modifications » |
 | Widget du tableau de bord: Modifications de mon compte | tuile avec les modifications de son propre compte |
 | Widget du tableau de bord: Dernières modifications (tout le système) | tuile avec toutes les dernières modifications ; nécessite aussi *Journal des modifications: afficher* |
 | Widget du tableau de bord: Mes rapports | rapports épinglés comme tuiles ; nécessite aussi *Rapports: afficher* |

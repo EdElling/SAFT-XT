@@ -252,7 +252,7 @@ class ProcessFlowTest extends ProcessTestCase
             'Zeitpunkt ist kein Datum' => [$steps(['id' => 'w', 'block' => 'wait', 'until' => 'param(rechnung).mahnstufe']), 'invalid_value', 'steps[0].until'],
             'Unbekannte Angabe am Wartepunkt' => [$steps(['id' => 'w', 'block' => 'wait', 'on' => 'x']), 'wait_later', 'steps[0].on'],
             'Auswahl im Prozess kommt später' => [$steps(['id' => 's', 'block' => 'select', 'table' => 'rechnungen', 'as' => 't']), 'block_later', 'steps[0].block'],
-            'Schritt für Menschen kommt später' => [$steps(['id' => 'h', 'block' => 'human']), 'block_later', 'steps[0].block'],
+            'Wiederholung kommt später' => [$steps(['id' => 'r', 'block' => 'repeat']), 'block_later', 'steps[0].block'],
             'Abbruch ohne Meldung' => [$steps(['id' => 'f', 'block' => 'fail']), 'text', 'steps[0].message'],
             'Zeitplan' => [['schedule' => ['preview' => 'skip']], 'process_schedule', 'schedule'],
             'Verfall' => [['limits' => ['expire_hours' => 5]], 'process_expire', 'limits.expire_hours'],

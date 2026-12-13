@@ -54,6 +54,7 @@ use App\Policies\UserPolicy;
 use App\Policies\WorkItemPolicy;
 use App\Processes\ApprovalTriggers;
 use App\Processes\ApprovalWatch;
+use App\Processes\HumanTasks;
 use App\Processes\ProcessTriggers;
 use App\Processes\ProcessWaits;
 use App\Processes\Rules\PersonalRuleNotifier;
@@ -142,6 +143,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(ProcessTriggers::class);
         $this->app->scoped(ProcessWaits::class);
         $this->app->scoped(StartableDefinitions::class);
+        // Sichtbare Aufgaben je Person einmal je Request (Liste, Widget; B-142 P3.3).
+        $this->app->scoped(HumanTasks::class);
         // Plugins melden sich in ihren ServiceProvidern an (die vor diesem laufen, daher singletonIf).
         $this->app->singletonIf(PluginRegistry::class);
         $this->app->singleton(PluginDependencies::class);
