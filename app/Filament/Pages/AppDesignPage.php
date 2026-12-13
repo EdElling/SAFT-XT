@@ -197,9 +197,20 @@ class AppDesignPage extends Page
             return;
         }
 
-        $this->assistantSessionId = $this->isPart()
-            ? $this->partAssistant()->latest($user, (int) $this->app, $this->step)?->id
-            : $this->modelAssistant()->latest($user, $this->app)?->id;
+        if ($this->isPart()) {
+            $this->assistantSessionId = $this->partAssistant()->latest($user, (int) $this->app, $this->step)?->id;
+        } elseif ($this->app === null) {
+            // Neue App: ein leeres Gespräch; frühere Entwürfe öffnet die Liste „Entwürfe“. Nur ein Entwurf, für den noch
+            // eine Antwort oder das Anwenden läuft, bleibt offen, damit der Fortschritt nach dem Neuladen sichtbar ist.
+            $latest = $this->modelAssistant()->latest($user, null);
+            $busy = $latest !== null && ($this->modelAssistant()->openWork($latest) !== null
+                || WorkItem::query()->where('type', AppModelApplyWork::KEY)->whereIn('status', WorkItem::OPEN)
+                    ->where('user_id', $user->id)->where('parameters->session_id', $latest->id)->exists());
+            $this->assistantSessionId = $busy ? $latest->id : null;
+        } else {
+            $this->assistantSessionId = $this->modelAssistant()->latest($user, $this->app)?->id;
+        }
+
         $this->assistantAwaitsAnswer = $this->lastKind() === AssistantMessage::QUESTION;
     }
 

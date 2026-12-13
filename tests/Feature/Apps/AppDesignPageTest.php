@@ -114,6 +114,25 @@ class AppDesignPageTest extends DynamicDataTestCase
             ->assertSeeHtml('data-design-diagram');
     }
 
+    /** „Neue App gestalten“ beginnt mit einem leeren Gespräch; ein früherer Entwurf bleibt in der Liste und lässt sich öffnen. */
+    public function test_a_new_app_starts_with_an_empty_chat_and_earlier_drafts_stay_in_the_list(): void
+    {
+        $this->fake->text('Welche Tabellen braucht der Verein?');
+        Livewire::test(AppDesignPage::class)
+            ->set('assistantPrompt', 'Entferne die Tabelle Personen wieder')
+            ->call('askAssistant');
+        $this->drive(WorkItem::query()->where('type', 'assistant_turn')->sole());
+        $draft = AssistantSession::query()->sole();
+
+        Livewire::test(AppDesignPage::class)
+            ->assertSet('assistantSessionId', null)
+            ->assertDontSee('Welche Tabellen braucht der Verein?')
+            ->assertSeeHtml('data-design-draft="'.$draft->id.'"')
+            ->call('openDraft', $draft->id)
+            ->assertSet('assistantSessionId', $draft->id)
+            ->assertSee('Welche Tabellen braucht der Verein?');
+    }
+
     public function test_the_concept_is_stored_in_versions_and_a_draft_is_deleted_with_it(): void
     {
         $page = Livewire::test(AppDesignPage::class)
