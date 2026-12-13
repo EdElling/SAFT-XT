@@ -1007,6 +1007,7 @@ final class ProcessRunner
             'process_instance_id' => $instance->id,
             'block' => $block,
             'hit' => $hit,
+            'attempt' => $instance->attempt(),
             'command' => $command,
             'status' => $status,
             'output' => $output,

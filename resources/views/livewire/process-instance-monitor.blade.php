@@ -25,6 +25,12 @@
                     {{ $this->cancelAction }}
                 </div>
             </x-slot>
+        @elseif ($canRetry)
+            <x-slot name="afterHeader">
+                <div style="display: flex; gap: .5rem;">
+                    {{ $this->retryAction }}
+                </div>
+            </x-slot>
         @endif
 
         <div style="font-size: .875rem; display: flex; flex-direction: column; gap: .5rem;">
@@ -48,6 +54,15 @@
                 </p>
             @elseif (filled($instance->message))
                 <p data-process-message>{{ $instance->message }}</p>
+            @endif
+
+            @if ($canRetry)
+                <p style="color: var(--gray-500);" data-process-retry-hint>{{ __('processes.flow.retry_hint') }}</p>
+            @elseif ($retryAtCaller !== null)
+                <p style="color: var(--gray-500);" data-process-retry-at-caller>
+                    {{ __('processes.flow.retry_at_caller') }}
+                    <x-filament::link :href="$retryAtCaller" size="sm">{{ __('processes.flow.open_caller') }}</x-filament::link>
+                </p>
             @endif
 
             @if ($expires !== null)

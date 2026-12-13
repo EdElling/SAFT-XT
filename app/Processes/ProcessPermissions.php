@@ -25,9 +25,148 @@ final class ProcessPermissions
     /** *Eigene Automatisierungen*: persönliche Läufe (Nr. 51). */
     public const string OWN = 'processes.own';
 
+    /**
+     * *Prozesse: überwachen* (B-142 P3.4b, Nr. 90, PROCESSES.md §7.7): Instanzen der Läufe und Prozesse für alle sehen
+     * und steuern, ohne die Definitionen zu ändern.
+     */
+    public const string MONITOR = 'processes.monitor';
+
     public static function canManage(User $user, ?int $appId): bool
     {
         return AppPermissions::can($user, self::MANAGE, $appId);
+    }
+
+    public static function canMonitor(User $user, ?int $appId): bool
+    {
+        return AppPermissions::can($user, self::MONITOR, $appId);
+    }
+
+    /**
+     * Hat die Person die Instanz wissentlich gestartet? Wer nur gespeichert hat (beim Speichern, aus einer Regel) oder
+     * wessen Stück einen Unterprozess aufrief, zählt nicht als startende Person (Nr. 87, Nr. 90).
+     */
+    public static function started(User $user, ProcessInstance $instance): bool
+    {
+        return $instance->user_id === $user->id && ! $instance->triggered() && $instance->origin !== ProcessInstance::CALL;
+    }
+
+    /** Überwacht die Person diese Instanz: nur Instanzen von Definitionen für alle, nie persönliche oder flüchtige. */
+    private static function monitors(User $user, ProcessInstance $instance): bool
+    {
+        return ! $instance->isAdHoc() && ! $instance->isPersonal() && self::canMonitor($user, $instance->app_id);
+    }
+
+    /** Instanz sehen: die Person an der Instanz, wer die Läufe der App verwaltet und wer sie überwacht. */
+    public static function canViewInstance(User $user, ProcessInstance $instance): bool
+    {
+        return $instance->user_id === $user->id || self::canManage($user, $instance->app_id) || self::monitors($user, $instance);
+    }
+
+    /**
+     * Instanz steuern (bestätigen, fortsetzen, §7.7): die startende Person, wer verwaltet und wer überwacht. Ein Lauf
+     * aus dem Assistenten (Nr. 65) nur die Person, die ihn freigab; ein persönlicher Lauf nur die Eigentümerin, weil das
+     * Stück danach als sie läuft (Entscheid 5 zu P1b.1).
+     */
+    public static function canControlInstance(User $user, ProcessInstance $instance): bool
+    {
+        if ($instance->isAdHoc()) {
+            return $instance->user_id === $user->id;
+        }
+
+        if ($instance->isPersonal()) {
+            return $instance->process_definition?->owner_id === $user->id;
+        }
+
+        return self::started($user, $instance) || self::canManage($user, $instance->app_id) || self::monitors($user, $instance);
+    }
+
+    /** Abbrechen und anhalten: wer steuern darf und, auch bei persönlichen und flüchtigen Läufen, wer verwaltet. */
+    public static function canCancelInstance(User $user, ProcessInstance $instance): bool
+    {
+        return self::canControlInstance($user, $instance) || self::canManage($user, $instance->app_id);
+    }
+
+    /** „Schritt wiederholen“ (Nr. 90): nur Prozesse, wer sie steuern darf. Ob der Stand es zulässt, sagt die Instanz. */
+    public static function canRetryInstance(User $user, ProcessInstance $instance): bool
+    {
+        return $instance->isProcess() && self::canControlInstance($user, $instance);
+    }
+
+    /**
+     * Zurücknehmen (Nr. 50, Nr. 90): wer die Instanz steuern darf; die Rücknahme handelt wie der Lauf. Eine Folge aus
+     * dem Assistenten nur als Ganzes am ersten Lauf, ein Prozess samt Unterprozessen nur an der obersten Instanz, ein
+     * persönlicher Lauf nur seine Eigentümerin mit ihren heutigen Rechten.
+     */
+    public static function canUndoInstance(User $user, ProcessInstance $instance): bool
+    {
+        if ($instance->isAdHoc()) {
+            return $instance->parent_id === null && $instance->user_id === $user->id;
+        }
+
+        if ($instance->caller_id !== null) {
+            return false;
+        }
+
+        $definition = $instance->process_definition;
+
+        return $definition !== null && $definition->isPersonal() ? self::owns($user, $definition) : self::canControlInstance($user, $instance);
+    }
+
+    /** Sieht die Person die Liste „Überwachung“: verwalten oder überwachen in mindestens einer App. */
+    public static function seesMonitoring(User $user): bool
+    {
+        return AppPermissions::anywhere($user, self::MANAGE) || AppPermissions::anywhere($user, self::MONITOR);
+    }
+
+    /**
+     * Apps der App-Auswahl über der Liste „Überwachung“: die Apps, in denen die Person verwaltet oder überwacht.
+     *
+     * @return list<int>|null Null: alle Apps
+     */
+    public static function monitoringAppIds(User $user): ?array
+    {
+        if (self::canManage($user, null) || self::canMonitor($user, null)) {
+            return null;
+        }
+
+        return array_values(array_unique([...AppPermissions::appIds($user, self::MANAGE), ...AppPermissions::appIds($user, self::MONITOR)]));
+    }
+
+    /**
+     * Instanzen, die die Person sieht: die eigenen, alle der Apps, die sie verwaltet, und die der Definitionen für alle
+     * in den Apps, die sie überwacht.
+     *
+     * @param  Builder<ProcessInstance>  $query
+     * @return Builder<ProcessInstance>
+     */
+    public static function instanceScope(Builder $query, User $user): Builder
+    {
+        if (self::canManage($user, null)) {
+            return $query;
+        }
+
+        $managed = AppPermissions::appIds($user, self::MANAGE);
+        $monitored = self::canMonitor($user, null) ? null : AppPermissions::appIds($user, self::MONITOR);
+
+        return $query->where(static fn (Builder $query): Builder => $query
+            ->where($query->qualifyColumn('user_id'), $user->id)
+            ->orWhereIn($query->qualifyColumn('app_id'), $managed)
+            ->orWhere(static fn (Builder $query): Builder => $query
+                ->when($monitored !== null, static fn (Builder $query): Builder => $query->whereIn($query->qualifyColumn('app_id'), $monitored))
+                ->whereHas('process_definition', static fn (Builder $definition): Builder => $definition->whereNull('owner_id'))));
+    }
+
+    /**
+     * Aktive Personen, die über ein stehen gebliebenes Stück der Definition zu benachrichtigen sind (Frage 44): wer die
+     * Läufe der App verwaltet oder überwacht.
+     *
+     * @return list<User>
+     */
+    public static function overseers(ProcessDefinition $definition): array
+    {
+        return User::query()->where('is_active', true)->get()
+            ->filter(static fn (User $user): bool => self::canManage($user, $definition->app_id)
+                || (! $definition->isPersonal() && self::canMonitor($user, $definition->app_id)))->values()->all();
     }
 
     public static function canOwn(User $user, ?int $appId): bool
@@ -68,7 +207,8 @@ final class ProcessPermissions
             return $definition->owner_id === $user->id || self::canManage($user, $definition->app_id);
         }
 
-        return self::canStart($user, $definition);
+        // Wer überwacht (Nr. 90), liest die Definitionen für alle, ohne sie zu ändern oder zu starten.
+        return self::canStart($user, $definition) || (! $definition->isRule() && self::canMonitor($user, $definition->app_id));
     }
 
     /**
@@ -92,7 +232,7 @@ final class ProcessPermissions
      */
     public static function seesList(User $user): bool
     {
-        return AppPermissions::anywhere($user, self::MANAGE) || AppPermissions::anywhere($user, self::OWN)
+        return AppPermissions::anywhere($user, self::MANAGE) || AppPermissions::anywhere($user, self::OWN) || AppPermissions::anywhere($user, self::MONITOR)
             || ProcessDefinition::query()->where('owner_id', $user->id)->exists() || self::startableIds($user) !== []
             || ProcessInstance::query()->where('user_id', $user->id)->where('origin', ProcessInstance::ASSISTANT)->exists();
     }
@@ -103,7 +243,8 @@ final class ProcessPermissions
      */
     public static function seesProcesses(User $user): bool
     {
-        return AppPermissions::anywhere($user, self::MANAGE) || self::startableIds($user, ProcessFormat::PROCESS) !== [];
+        return AppPermissions::anywhere($user, self::MANAGE) || AppPermissions::anywhere($user, self::MONITOR)
+            || self::startableIds($user, ProcessFormat::PROCESS) !== [];
     }
 
     /**
@@ -118,10 +259,14 @@ final class ProcessPermissions
 
         $apps = AppPermissions::appIds($user, self::MANAGE);
         $startable = self::startableIds($user, $kind);
+        // Wer überwacht (Nr. 90), liest die Definitionen für alle seiner Apps.
+        $monitored = self::canMonitor($user, null) ? null : AppPermissions::appIds($user, self::MONITOR);
 
         return $query->where(static fn (Builder $query): Builder => $query->whereIn($query->qualifyColumn('app_id'), $apps)
             ->orWhereIn($query->qualifyColumn('id'), $startable)
-            ->orWhere($query->qualifyColumn('owner_id'), $user->id));
+            ->orWhere($query->qualifyColumn('owner_id'), $user->id)
+            ->orWhere(static fn (Builder $query): Builder => $query->whereNull($query->qualifyColumn('owner_id'))
+                ->when($monitored !== null, static fn (Builder $query): Builder => $query->whereIn($query->qualifyColumn('app_id'), $monitored))));
     }
 
     /**
@@ -140,6 +285,7 @@ final class ProcessPermissions
         }
 
         return collect(AppPermissions::appIds($user, self::MANAGE))
+            ->merge(AppPermissions::appIds($user, self::MONITOR))
             ->merge($own ? AppPermissions::appIds($user, self::OWN) : [])
             ->merge($visible->whereNotNull($visible->qualifyColumn('app_id'))->distinct()->pluck($visible->qualifyColumn('app_id')))
             ->map(static fn (mixed $id): int => (int) $id)

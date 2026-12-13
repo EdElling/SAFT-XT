@@ -2038,6 +2038,34 @@ Definition `saft-app/1`, darum ein eigener Weg neben Änderungsplan und `ChangeE
   und Zählern, Angaben „Aufgerufen von“/„Unterprozesse“ in `ViewProcessInstance`, Zeitplan in `ProcessInfolist`.
 - **Tests:** `ProcessRepeatCallTest`, `DemoSeedersTest` (Prozess „Offene Rechnungen überwachen“).
 
+**Kontrolle: überwachen, Schritt wiederholen, Rücknahme, Nutzungen (B-142 P3.4b, Nr. 90).**
+
+- **Rechte an einer Stelle:** `ProcessPermissions::MONITOR` (`processes.monitor`, App-Recht) mit `canMonitor()`,
+  `canViewInstance()`, `canControlInstance()`, `canCancelInstance()`, `canRetryInstance()`, `canUndoInstance()`,
+  `instanceScope()`, `seesMonitoring()`, `monitoringAppIds()` und `overseers()`; `ProcessInstancePolicy` delegiert nur.
+  `started()` gilt nicht für Instanzen aus einem Auslöser und nicht für Unterprozesse. Die Policy hat bewusst kein
+  `viewAny`: Die Instanzseiten erreicht auch, wer nur startet; den Zugang zur Liste prüft
+  `ListProcessInstances::canAccess()`.
+- **Schritt wiederholen:** `ProcessService::retry()` prüft Recht, `ProcessInstance::retryProblem()` (`not_failed`,
+  `final` über `FINAL_ERRORS`, `at_caller`), App-Sperre und Freigabe, erhöht `counters.retries` und setzt die Instanz
+  mit bedingtem Update von `failed` auf `running`; ein gescheiterter `foreach`-Treffer beginnt neu
+  (`ProcessFormat::blockKind()`). Das Journal schreibt `process_steps.attempt` (`ProcessInstance::attempt()`); der
+  eindeutige Schlüssel ist Instanz, Block, Treffer, Versuch. Wer einen neuen endgültigen Fehlercode einführt, trägt
+  ihn in `FINAL_ERRORS` ein.
+- **Rücknahme:** `UndoSource::runs()` liefert mehrere Kennungen (bisher `run()`), `UndoLog::logged()` und
+  `ruleFollowUps()` nehmen eine Liste. `ProcessUndo` arbeitet über `ProcessInstance::treeIds()` (Instanz samt
+  Unterprozessen über `caller_id`) und meldet in `undo_result` zusätzlich `tasks`, `started` und `subprocesses`.
+- **Nutzungen der Versionen:** `ProcessVersionUsages::usingField()`/`usingTable()` nennen die erste Version mit
+  offenen Instanzen, die das Feld bzw. die Tabelle braucht: jetzt ungültig und gültig, wäre es aktiv
+  (`CustomTableLookup::pretending()`). `DynamicSchemaService::dropField()` und `dropTable()` lehnen dann mit
+  `tables.errors.used_by_open_instances` bzw. `table_used_by_open_instances` ab.
+- **Mitteilung:** `ProcessNotices::stoppedUnattended()` geht an `ProcessPermissions::overseers()` und an die
+  startende Person, sofern ihr Konto aktiv ist.
+- **Oberfläche:** `ListProcessInstances` (Systemmenü `automation.monitoring`, `HasAppTabs`), Knopf und Hinweise in
+  `ProcessInstanceMonitor` (`retryAction()`), „Versuch N“ in `ProcessStepsTable`, `UndoProcessAction` mit den Texten
+  für Prozesse.
+- **Tests:** `ProcessControlTest`.
+
 ## Anhang A – Schritt-für-Schritt-Anleitungen
 
 Die Kapitel 1–18 beschreiben jeden Baustein für sich. Dieser Anhang führt für die neun häufigsten Aufgaben von der

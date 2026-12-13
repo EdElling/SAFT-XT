@@ -32,7 +32,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'plugins' => ['view', 'manage'],
         'apps' => ['view', 'manage', 'export', 'install'],
         'documents' => ['manage', 'generate'],
-        'processes' => ['manage', 'own', 'assistant'],
+        'processes' => ['manage', 'own', 'monitor', 'assistant'],
         'help' => ['assistant'],
         'assistant' => ['data', 'design', 'formulas'],
         'system_log' => ['view'],

@@ -19,6 +19,7 @@ use App\Models\ScheduledTask;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Processes\ProcessApproval;
+use App\Processes\ProcessPermissions;
 use App\Processes\ProcessService;
 use App\Services\DynamicSchemaService;
 use App\Tasks\Types\ProcessStartTask;
@@ -35,6 +36,8 @@ use Tests\DuskTestCase;
  * P3.3 (Nr. 88): Freigabe und Eingabe in „Meine Aufgaben“, fremde Aufgaben „Nicht gefunden“, To-do aus `task.create`.
  * P3.4a (Nr. 89): Warten auf einen Unterprozess mit Links in beide Richtungen; Menge je Treffer mit Zählern und
  * Zeitplan auf der Seite des Prozesses.
+ * P3.4b (Nr. 90): Liste „Überwachung“ mit dem Recht „Prozesse: überwachen“, „Schritt wiederholen“ nach behobener
+ * Ursache mit „Versuch 2“ im Protokoll, Rücknahme eines Prozesses samt Unterprozess nur an der obersten Instanz.
  */
 class ProcessFlowsTest extends DuskTestCase
 {
@@ -423,6 +426,104 @@ class ProcessFlowsTest extends DuskTestCase
         });
 
         $this->assertSame(1, $this->level());
+    }
+
+    /** PRZ-20: Wer „Prozesse: überwachen“ hat, sieht die Liste „Überwachung“, öffnet fremde Instanzen und bricht ab, überspringt aber keine Wartezeit. */
+    public function test_a_monitoring_person_sees_the_list_and_controls_instances_of_others(): void
+    {
+        $instance = $this->start($this->define(), $this->admin);
+        $role = Role::query()->create(['name' => 'Aufsicht', 'guard_name' => 'web', 'app_id' => $this->table()->app_id]);
+        $role->givePermissionTo(ProcessPermissions::MONITOR);
+        $this->activeUser(self::LEADER)->assignRole($role);
+
+        $this->browse(function (Browser $browser) use ($instance): void {
+            $this->login($browser, self::LEADER)
+                ->assertSeeIn(self::SELECTOR_SIDEBAR, 'Überwachung')
+                ->visit('/admin/process-instances')
+                ->waitForText('Rechnung nachfassen', 20)
+                ->assertSee('Überwachung')
+                ->assertSee('Wartet')
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-wake-at]', 20)
+                ->assertMissing('[data-process-wake]')
+                ->click('[data-process-cancel]')
+                ->pause(600);
+            $this->clickVisibleButton($browser, 'Bestätigen')
+                ->waitFor('[data-process-monitor][data-status="cancelled"]', 30);
+        });
+
+        $this->assertSame(ProcessInstance::CANCELLED, $instance->refresh()->status);
+        $this->assertSame(0, $this->level());
+    }
+
+    /** PRZ-21: Ein an einem Fehler gescheiterter Schritt lässt sich nach behobener Ursache wiederholen; das Protokoll nennt „Versuch 2“. */
+    public function test_a_failed_step_is_retried_after_the_cause_is_fixed(): void
+    {
+        // Eindeutige Kennung: Solange die zweite Rechnung sie trägt, scheitert der zweite Schritt und das Stück rollt zurück.
+        app(DynamicSchemaService::class)->addField($this->table(), ['name' => 'kennung', 'label' => 'Kennung', 'type' => 'string', 'is_unique' => true]);
+        $other = (int) app(RecordWriter::class)->create($this->table(), ['nummer' => 'R-2', 'kennung' => 'K-1'])->id;
+        $instance = $this->start($this->defineHuman('kennzeichnen', 'Rechnung kennzeichnen', [
+            ['id' => 'stufe', 'block' => 'command', 'command' => 'record.update', 'table' => 'rechnungen', 'record' => 'param(rechnung)', 'values' => ['mahnstufe' => '4']],
+            ['id' => 'kennzeichnen', 'block' => 'command', 'command' => 'record.update', 'table' => 'rechnungen', 'record' => 'param(rechnung)', 'values' => ['kennung' => "'K-1'"]],
+        ]), $this->admin);
+        $this->assertSame(ProcessInstance::FAILED, $instance->status);
+        $this->assertSame(0, $this->level());
+
+        $this->browse(function (Browser $browser) use ($instance, $other): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/process-instances/'.$instance->uuid)
+                ->waitFor('[data-process-retry-hint]', 20)
+                ->assertSeeIn('[data-process-status]', 'Fehlgeschlagen')
+                ->assertSeeIn('[data-process-retry-hint]', 'Ist die Ursache des Fehlers behoben');
+
+            app(RecordWriter::class)->update(DynamicRecord::forTable($this->table())->newQuery()->withoutRowAccess()->findOrFail($other), ['kennung' => 'K-2']);
+
+            $browser->click('[data-process-retry]')
+                ->waitForText('Schritt wiederholen?', 10)
+                ->assertSee('Beheben Sie zuerst die Ursache')
+                ->pause(600);
+            $this->clickVisibleButton($browser, 'Bestätigen')
+                ->waitFor('[data-process-monitor][data-status="done"]', 30)
+                ->assertSeeIn('[data-process-status]', 'Fertig')
+                ->assertMissing('[data-process-retry-hint]')
+                ->waitForText('Versuch 2', 15);
+        });
+
+        $this->assertSame(4, $this->level());
+        $this->assertSame(1, $instance->refresh()->attempt());
+    }
+
+    /** PRZ-22: „Zurücknehmen“ an der obersten Instanz nimmt den Unterprozess mit zurück; am Unterprozess gibt es den Knopf nicht. */
+    public function test_a_process_is_undone_together_with_its_subprocess(): void
+    {
+        $this->defineHuman('pruefen', 'Rechnung prüfen', [
+            ['id' => 'stufe', 'block' => 'command', 'command' => 'record.update', 'table' => 'rechnungen', 'record' => 'param(rechnung)', 'values' => ['mahnstufe' => '4']],
+        ]);
+        $caller = $this->start($this->defineHuman('aufrufen', 'Rechnung bearbeiten', [
+            ['id' => 'status', 'block' => 'command', 'command' => 'record.update', 'table' => 'rechnungen', 'record' => 'param(rechnung)', 'values' => ['status' => "'geprüft'"]],
+            ['id' => 'pruefen', 'block' => 'call', 'process' => 'pruefen', 'params' => ['rechnung' => 'param(rechnung)']],
+        ], [['command' => 'record.search', 'table' => 'rechnungen'], ['command' => 'record.update', 'table' => 'rechnungen'], ['command' => 'process.start', 'process' => 'pruefen']]), $this->admin);
+        $callee = $caller->callees()->sole();
+        $this->assertSame([ProcessInstance::DONE, ProcessInstance::DONE, 4], [$caller->refresh()->status, $callee->status, $this->level()]);
+
+        $this->browse(function (Browser $browser) use ($caller, $callee): void {
+            $this->login($browser, self::ADMIN)
+                ->visit('/admin/process-instances/'.$callee->uuid)
+                ->waitFor('[data-process-monitor][data-status="done"]', 20)
+                ->assertDontSee('Zurücknehmen')
+                ->visit('/admin/process-instances/'.$caller->uuid)
+                ->waitFor('[data-process-monitor][data-status="done"]', 20);
+            $this->clickVisibleButton($browser, 'Zurücknehmen')
+                ->waitForText('Prozess zurücknehmen?', 10)
+                ->assertSeeIn('[data-process-undo-subprocesses]', 'Mit zurückgenommen wird 1 Unterprozess.')
+                ->pause(600);
+            $this->clickVisibleButton($browser, '1 Datensatz zurücknehmen')
+                ->waitFor('[data-process-monitor][data-status="undone"]', 30)
+                ->assertSeeIn('[data-process-status]', 'Zurückgenommen');
+        });
+
+        $this->assertSame(0, $this->level());
+        $this->assertSame(ProcessInstance::UNDONE, $callee->refresh()->status);
     }
 
     private function table(): CustomTable

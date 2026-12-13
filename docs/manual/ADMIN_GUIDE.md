@@ -3332,7 +3332,8 @@ and holds these rights personally may approve.
 
 - **Permissions:** *Processes: manage* for creating, changing, approving, deleting and starting; per process the app
   permission **Start process: <name>**, which is created with the process and granted in the role form. Whoever
-  starts sees and controls their own instances.
+  starts sees and controls their own instances. *Processes: monitor* sees and controls all instances without
+  changing or starting processes (see "Monitoring, retrying and undoing").
 - **Several instances:** "Start" is never locked; a process runs once per case. Passing the same record twice starts
   two instances.
 - **Without a person after the wait point:** Up to the first wait point the starting person is in the activity log,
@@ -3347,15 +3348,45 @@ and holds these rights personally may approve.
   or an instance is opened.
 - **Instance page:** state "Waiting" with **"Waiting until …"**, below it the log per step. **Continue now** (only
   with *Processes: manage*) skips the remaining waiting time after a confirmation. "Cancel" ends the instance; what it
-  has done remains, and a subprocess it waits for is cancelled with it. There is no "Undo" for processes yet.
+  has done remains, and a subprocess it waits for is cancelled with it. Retrying and undoing are described
+  in the next section.
 - **No expiry:** Waiting and paused instances of a process do not expire; the waiting time of runs (24 hours) does not
   apply to them.
 - **Notification:** If a piece fails after a wait point or pauses at a limit, the starting person and everyone with
-  *Processes: manage* in the app get a notification in the bell with a link to the instance.
+  *Processes: manage* or *Processes: monitor* in the app get a notification in the bell with a link to the instance.
+  If the starting person's account is deactivated, it only goes to managers and monitors.
 - **Approval invalid:** If a process loses its approval (chapter 17), waiting instances are not woken. If you approve
   the same version again, they continue by themselves once their time is over; if you approve another version, they
   are cancelled.
 - **Locked app:** During a backup or restore nothing is woken; the instances get their turn on the next pass.
+
+### Monitoring, retrying and undoing
+
+- **Permission *Processes: monitor*:** Whoever has it in an app sees the instances of all runs and processes for
+  everyone, pauses, resumes and cancels them, retries a step and undoes them. They see the definitions read-only:
+  changing, approving and starting stay with *Processes: manage* or the permission per run or process. Not included
+  are "Continue now" at a wait point, completing other people's tasks and downloading the collected file of a run.
+  Personal runs and assistant runs are only seen by their owner and by whoever manages the app.
+- **Automation › Monitoring:** the instances of the apps in which you manage or monitor, across runs, processes and
+  assistant runs. By default the filter "State" shows what is open or failed; further filters are "Kind", "Origin"
+  (manually, schedule, on save, from a rule, as subprocess, assistant) and "Person". A click opens the instance.
+- **Whoever only saved does not control:** If a process starts on save, from a rule or as a subprocess, the
+  triggering person sees the instance, but only managers and monitors can pause and cancel it.
+- **Retry step:** If a process failed because of an error in a step (a command, a formula, a rule refuses) or
+  because of a failed subprocess, the instance page shows **"Retry step"**. Fix the cause first. Then the failed
+  section runs again from the last wait point; what it had written in the first attempt was not saved. In a set it
+  starts at the failed hit. The log keeps the failed line and marks the new ones with "Attempt 2". The button is not
+  offered when the definition itself ended the process (block "fail", deadline without "on_timeout", repetition
+  without "on_max"), after a cancellation and after an undo. If a calling process waited for the instance, retry the
+  step there (link "Go to calling process"); it starts a new subprocess.
+- **Undo:** A finished, failed or cancelled process can be undone like a run
+  ([chapter 17](#17-runs-automation)) once all its subprocesses have ended too. The undo takes back the instance and
+  all subprocesses in one pass; the button therefore only exists at the topmost instance. The confirmation names the
+  number of subprocesses and what stays: notifications, documents, assigned numbers, tasks, and processes started
+  via "process.start".
+- **Deleting fields and tables:** A deactivated field or table cannot be deleted in the table designer while a
+  version with open instances uses it, even an older version. The message names the run or process, the version and
+  the number of instances. Wait for them to end or cancel them.
 
 
 ## Appendix A – Permissions at a glance
@@ -3394,6 +3425,7 @@ reserved for the super admin and cannot be granted to any role: **View as role**
 | Documents: send | send created documents by email (app permission, in addition to *Documents: generate*; granted to nobody after installation) |
 | Documents: generate | create and download documents from templates (app permission, plus read permission on the table; storing in a file field also needs the edit permission, removing created documents the delete permission) |
 | Processes: manage | create, change, approve and delete an app's runs and rules, start runs and control all their instances (app permission, see [chapter 17](#17-runs-automation) and [chapter 18](#18-rules-automation)) |
+| Processes: monitor | see, pause, resume and cancel the instances of an app's runs and processes for everyone, retry a step and undo them; read definitions only; list *Automation › Monitoring* (app permission, see [chapter 19](#19-processes-automation), "Monitoring, retrying and undoing") |
 | Processes: own automations | create, start, schedule and undo personal runs in the app; they run with one's own permissions; personal rules with "Then: message to me" (app permission, see [chapter 17](#17-runs-automation) and [Personal rules](#personal-rules)) |
 | AI assistant: Automation | assistant on the pages of a run and of a rule (app permission, in addition to *Processes: manage* or *Processes: own automations*; see [Assistant for runs](#assistant-for-runs) and [Assistant for rules](#assistant-for-rules)) |
 | AI assistant: Formulas | AI help in the formula editor: “Suggest” from a description and “Explain formula” (app permission; applies in the app of the table, for reports and row restrictions in the current app) |

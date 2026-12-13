@@ -42,6 +42,7 @@ return [
         'assistant' => 'use assistant',
         'manage' => 'manage',
         'own' => 'own automations',
+        'monitor' => 'monitor',
         'generate' => 'generate',
         'send' => 'send',
         'install' => 'install',

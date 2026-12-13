@@ -210,6 +210,8 @@ return [
         'used_in_aggregate' => '«:name» è aggregato nella formula di «:field». Modificare prima la formula.',
         'used_in_row_restriction' => 'Il campo «:name» è usato nella restrizione dei diritti sulle righe «:restriction». Modificare prima la restrizione del ruolo.',
         'table_used_in_row_restriction' => 'La tabella «:name» è usata nella restrizione dei diritti sulle righe «:restriction». Modificare prima la restrizione del ruolo.',
+        'used_by_open_instances' => '{1} Il campo «:name» non può essere eliminato: la versione :version di «:process» lo utilizza e ha ancora 1 istanza aperta. Attenda la sua fine o la interrompa.|[2,*] Il campo «:name» non può essere eliminato: la versione :version di «:process» lo utilizza e ha ancora :count istanze aperte. Attenda la loro fine o le interrompa.',
+        'table_used_by_open_instances' => '{1} La tabella «:name» non può essere eliminata: la versione :version di «:process» la utilizza e ha ancora 1 istanza aperta. Attenda la sua fine o la interrompa.|[2,*] La tabella «:name» non può essere eliminata: la versione :version di «:process» la utilizza e ha ancora :count istanze aperte. Attenda la loro fine o le interrompa.',
     ],
     'what' => [
         'field' => 'Campo',

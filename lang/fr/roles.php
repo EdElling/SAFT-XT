@@ -42,6 +42,7 @@ return [
         'assistant' => 'utiliser l’assistant',
         'manage' => 'gérer',
         'own' => 'automatisations personnelles',
+        'monitor' => 'surveiller',
         'generate' => 'générer',
         'send' => 'envoyer',
         'install' => 'installer',

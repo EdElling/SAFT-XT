@@ -818,6 +818,26 @@ Perché lo stesso processo è già in corso per questo record: un processo è in
 protocollo dell’istanza lo annota con «Non avviato: il processo è già in corso per questo record.» L’istanza in corso
 si trova nell’elenco delle istanze del processo chiamato.
 
+### Il mio processo è fallito. Devo riavviarlo?
+
+Di solito no. Se un passo è fallito per un errore, la pagina dell’istanza mostra **«Ripeti passo»**: risolvete la
+causa, poi la parte fallita viene eseguita di nuovo dall’ultimo punto di attesa. Del primo tentativo non è stato
+salvato nulla, quindi nulla viene creato due volte. Se il pulsante manca, il processo si è concluso da solo
+(messaggio, scadenza o numero massimo di ripetizioni), oppure non l’avete avviato voi; in tal caso aiuta
+l’amministrazione. Se è fallito un sottoprocesso, ripetete il passo nel processo chiamante.
+
+### Posso revocare un processo?
+
+Sì, quando è terminato (terminato, fallito o interrotto) e l’avete avviato voi oppure gestite o monitorate i processi
+dell’app. **«Revoca processo»** si trova all’istanza più alta e riprende anche tutti i sottoprocessi; finché uno di
+essi è ancora in corso o in attesa, non è possibile. Messaggi, documenti, numeri assegnati e compiti restano.
+
+### Un campo non può essere eliminato perché «istanze aperte» lo utilizzano.
+
+Un’elaborazione o un processo ancora in corso o in attesa ha bisogno del campo nella versione con cui è partito,
+anche se la versione attuale non lo utilizza più. Il messaggio lo indica. Attendete la fine delle istanze o
+interrompetele (**Automazione › Monitoraggio**), poi eliminate il campo.
+
 ## Backup e ripristino
 
 ### Al salvataggio SAFT segnala che è in corso il backup dell’app.

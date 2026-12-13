@@ -828,6 +828,7 @@ final class ProcessFlow
             'process_instance_id' => $instance->id,
             'block' => $block,
             'hit' => $this->pass,
+            'attempt' => $instance->attempt(),
             'command' => $command,
             'status' => $status,
             'output' => $output,

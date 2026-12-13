@@ -92,6 +92,9 @@ class ProcessInstance extends BaseProcessInstance
     /** Nur zur Anzeige: wartet auf das Ende eines Unterprozesses (`call` mit `wait`, B-142 P3.4a). */
     public const string WAITING_CALL = 'waiting_call';
 
+    /** Herkünfte einer Instanz (Filter „Herkunft“; neue Auslöser kommen hier dazu, WORKFLOWS.md §9 Leitplanke 1). */
+    public const array ORIGINS = [self::MANUAL, self::SCHEDULE, self::RECORD, self::RULE, self::CALL, self::ASSISTANT];
+
     /** Endet die Instanz, sind ihre offenen Aufgaben für Menschen hinfällig (B-142 P3.3), gleich auf welchem Weg. */
     protected static function booted(): void
     {
@@ -352,6 +355,80 @@ class ProcessInstance extends BaseProcessInstance
     public function counter(): array
     {
         return array_map('intval', (array) ($this->counters ?? []));
+    }
+
+    /** Zähler der Wiederholungen („Schritt wiederholen“, B-142 P3.4b). */
+    public const string RETRIES = 'retries';
+
+    /** Fehlercodes, nach denen ein Wiederholen nichts ändert: Die Definition selbst beendet den Prozess so. */
+    public const array FINAL_ERRORS = ['processes.failed_by_block'];
+
+    /** Nummer des laufenden Versuchs im Protokoll (process_steps.attempt): 0, solange kein Schritt wiederholt wurde. */
+    public function attempt(): int
+    {
+        return $this->counter()[self::RETRIES] ?? 0;
+    }
+
+    /**
+     * Grund, warum sich an dieser Instanz kein Schritt wiederholen lässt, als Code; null = möglich (B-142 P3.4b,
+     * ARCHITECTURE Nr. 90, PROCESSES.md §7.7). Wiederholen lässt sich ein Prozess, der an einem Fehler in einem Schritt
+     * oder an einem gescheiterten Unterprozess fehlgeschlagen ist – nicht einer, den die Definition so beendet hat
+     * (`fail`, Frist ohne `on_timeout`, Wiederholung ohne `on_max`), und nicht nach einer Rücknahme. Hat ein Aufrufer
+     * auf diese Instanz gewartet, wird an ihm wiederholt: Er hat das Scheitern schon verarbeitet.
+     */
+    public function retryProblem(): ?string
+    {
+        if (! $this->isProcess() || $this->status !== self::FAILED || $this->undone_at !== null) {
+            return 'not_failed';
+        }
+
+        $failed = ProcessStep::query()->where('process_instance_id', $this->id)->where('status', ProcessStep::FAILED)
+            ->where('attempt', $this->attempt())->orderByDesc('id')->first(['error_code']);
+
+        if ($failed === null || in_array($failed->error_code, self::FINAL_ERRORS, true)) {
+            return 'final';
+        }
+
+        return $this->caller_id !== null && $this->awaitedByCaller() ? 'at_caller' : null;
+    }
+
+    /** Hat der Aufrufer auf das Ende dieser Instanz gewartet (`call` mit `wait`) bzw. wartet er noch? */
+    public function awaitedByCaller(): bool
+    {
+        $caller = $this->caller;
+
+        if ($caller === null) {
+            return false;
+        }
+
+        if ($caller->waitsForCall() && (int) (((array) $caller->position)['instance'] ?? 0) === (int) $this->id) {
+            return true;
+        }
+
+        return ProcessStep::query()->where('process_instance_id', $caller->id)
+            ->where('output->woken', 'call')->where('output->instance', $this->uuid)->exists();
+    }
+
+    /**
+     * Diese Instanz und alle ihre Unterprozesse über alle Ebenen (`caller_id`, mit und ohne Warten), sie selbst zuerst.
+     * Die Tiefe ist durch die Starttiefe begrenzt (Nr. 87); die Schleife endet auch bei einem unerwarteten Kreis.
+     *
+     * @return list<int>
+     */
+    public function treeIds(): array
+    {
+        $ids = [(int) $this->id];
+        $level = $ids;
+
+        while ($level !== []) {
+            $level = array_values(array_diff(
+                self::query()->whereIn('caller_id', $level)->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all(),
+                $ids,
+            ));
+            $ids = [...$ids, ...$level];
+        }
+
+        return $ids;
     }
 
     /** Angehalten, weil eine Grenze ausgeschöpft ist: Fortsetzen hielte sofort wieder an (abbrechen, neu starten). */

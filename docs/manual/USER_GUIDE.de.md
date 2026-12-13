@@ -1245,9 +1245,17 @@ sehen Sie die Prozesse, die Sie starten dürfen.
    eine Bedingung genommen hat. Scheitert ein Schritt nach einer Wartezeit, erhalten Sie eine Mitteilung in der Glocke
    mit einem Link auf die Instanz.
 
-**„Abbrechen“** beendet die Instanz; was sie bisher getan hat, bleibt bestehen. Eine Vorschau und „Zurücknehmen“ wie
+**„Abbrechen“** beendet die Instanz; was sie bisher getan hat, bleibt bestehen. Eine Vorschau wie
 beim Lauf gibt es bei Prozessen nicht. Nach einer Wartezeit handelt der Prozess nicht mehr in Ihrem Namen, sondern mit
 den Rechten, die die Administration für ihn freigegeben hat; im Verlauf der Datensätze steht dann keine Person.
+
+**Schritt wiederholen und zurücknehmen:** Ist ein Prozess, den Sie gestartet haben, an einem Fehler in einem Schritt
+fehlgeschlagen, zeigt die Seite der Instanz **„Schritt wiederholen“**. Ist die Ursache behoben (zum Beispiel ein
+fehlender Wert im Datensatz), läuft der gescheiterte Abschnitt damit noch einmal; was er beim ersten Versuch
+geschrieben hatte, war nicht gespeichert. Den Knopf gibt es nicht, wenn der Prozess sich selbst mit einer Meldung
+beendet hat. **„Zurücknehmen“** stellt nach dem Ende wie beim Lauf (Abschnitt 4.12) die alten Werte wieder her, samt
+dem, was Unterprozesse geändert haben; Mitteilungen, Dokumente, vergebene Nummern und Aufgaben bleiben. Bei Prozessen,
+die von selbst gestartet sind, wiederholt und nimmt die Administration zurück.
 
 **Prozesse, die von selbst starten:** Manche Prozesse laufen **für einen Datensatz** und starten, ohne dass Sie etwas
 tun: beim Speichern (in der Musikschule **„Zahlung überwachen“**, sobald eine Rechnung auf „Versendet“ wechselt) oder

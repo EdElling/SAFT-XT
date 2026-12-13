@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $process_instance_id
  * @property string $block
  * @property string $hit
+ * @property int $attempt
  * @property string|null $command
  * @property string $status
  * @property array|null $output
@@ -37,6 +38,7 @@ class ProcessStep extends Model
 
     protected $casts = [
         'process_instance_id' => 'int',
+        'attempt' => 'int',
         'output' => 'json',
         'duration_ms' => 'int',
     ];
@@ -45,6 +47,7 @@ class ProcessStep extends Model
         'process_instance_id',
         'block',
         'hit',
+        'attempt',
         'command',
         'status',
         'output',

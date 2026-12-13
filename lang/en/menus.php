@@ -82,6 +82,7 @@ return [
         'automation.rules' => 'Rules',
         'automation.runs' => 'Runs',
         'automation.processes' => 'Processes',
+        'automation.monitoring' => 'Monitoring',
         'data.model' => 'Data model',
     ],
     'delete_children' => 'Child entries are deleted as well.',

@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](ARCHITECTURE.de.md)
 
-As of: 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
+As of: 13 December 2026 (B-142 P3.4b control of processes, permission *Processes: monitor*, retry step, undo including subprocesses, protection of running versions: no. 90, addendum to no. 50, 60, 83 and 86–89), 13 December 2026 (B-142 P3.4a repeating, subprocesses, sets and schedule in processes: no. 89, addendum to no. 86 and 87), 13 December 2026 (B-142 P3.3 people in processes, block `human`, "My tasks", `task.create`: no. 88, addendum to no. 51, 53, 64, 83 and 86), 12 December 2026 (B-142 P3.1 processes as the third kind, waiting for time, task type "Continue processes": no. 86, addendum to no. 48, 49 and 83), 12 December 2026 (B-261 forms from building blocks per block type, "Steps" form of runs: no. 84, addendum to no. 69 and 80), 12 December 2026 (B-225 immediate approval check, paused instances: no. 83, addendum to no. 49), 12 December 2026 (B-142 P2.4 button of a rule and personal rule: no. 82, addendum to no. 51, 78–81), 11 December 2026 (B-258 assistant for rules in the rule editor, stricter checker for reject/set: no. 81, addendum to no. 69, 78, 80), 11 December 2026 (B-020 Z4 person tables `me()` and `has_role()` in restrictions: no. 77, addendum to no. 38 and 40), 11 December 2026 (B-245 content of document templates from the template assistant in “Design app”: no. 76, addendum to no. 71), 11 December 2026 (B-241 test data step in “Design app”: no. 75, addendum to no. 71), 11 December 2026 (B-239 values of child records as a list in one column: no. 74), 11 December 2026 (B-242 empty values sort last: no. 73), 10 December 2026 (B-244 timeline in reports, rows link to their record: no. 72), 10 December 2026 (B-051 P6b.1b steps after the data model in design mode: no. 71, addendum to no. 70), 10 December 2026 (B-051 P6b.1a business concept and data model in design mode: no. 70, addenda to nos. 51, 53, 54, 57), 9 December 2026 (B-234 field of a parameter record, param(x).field: addendum to no. 63), 9 December 2026 (B-227 total and average in Assistant · Data: addenda to nos. 53, 62), 8 December 2026 (B-051 P6a.1a assistant runs: no. 65, addenda to nos. 50, 51, 53, 54, 57), 6 December 2026 (B-051 A1b Assistant · Data: addenda to nos. 53, 55, 57, 61, no. 62 “personal data” per table; B-215: no. 61; B-142 P1a.2 runs: addenda to no. 39, 47–49, 52, 53; decisions up to no. 62) · For: core development, plugin development, AI agents
 
 This document describes how SAFT XT is built and why. It names the layers, the two database connections, the single
 write path, the permission model, the extension points and background work, and ends with the architecture
@@ -2661,3 +2661,62 @@ no. n".
     überwachen” (selection, “Zahlung überwachen” per invoice without waiting) in the seeder of the music school. No new
     read site, no new permission, no new `.env` variable; plugin API unchanged. Open: P3.4b (*Processes: monitor*,
     retry step, undo for processes including subprocesses, usages of versions, rest of question 44).
+
+90. **Control of processes: permission *Processes: monitor*, retry step, undo including subprocesses, protection of
+    running versions** (13 December 2026, B-142 P3.4b, EdElling/SAFT-XT-planung#264, PROCESSES.md §7.5, §7.6, §7.7,
+    §12, §15, question 44; addendum to no. 50, 60, 83 and 86–89). Decided and implemented on 13 December 2026:
+    1. **Permission *Processes: monitor*** (`processes.monitor`, app permission, migration 160): whoever has it sees
+       the instances of all runs and processes for everyone in the app, pauses, resumes and cancels them, retries a
+       step and undoes them; they read the definitions without changing, approving or starting them. Not included:
+       **Continue now** at a wait point (skips what the definition demands; stays with *manage*), completing other
+       people's tasks, and the collected file of a run (documents without row access). Personal runs and assistant
+       runs stay with their owner and the managers.
+    2. **Permissions in one place** (WORKFLOWS.md §9 guardrail 7): viewing, controlling, cancelling, retrying and
+       undoing an instance is decided by `ProcessPermissions` (`canViewInstance()`, `canControlInstance()`,
+       `canCancelInstance()`, `canRetryInstance()`, `canUndoInstance()`, `instanceScope()`); `ProcessInstancePolicy`,
+       pages and services only ask there. The policy deliberately has no `viewAny`, so that the page of one's own
+       instance stays open to everyone who sees it.
+    3. **Whoever only saved does not control:** with the origin `record`, `rule` or `call` the triggering person does
+       not count as the starting person (`ProcessPermissions::started()`); they see the instance, managers and
+       monitors control it. The origins are a list on the model (`ProcessInstance::ORIGINS`, guardrail 1).
+    4. **List “Monitoring”** (*Automation › Monitoring*, system menu `automation.monitoring`, migration 162):
+       instances of the apps in which the person manages or monitors, with the app selection and the filters state
+       (default: open and failed), kind, origin and person; no tabs per kind (guardrail 8).
+    5. **Retry step** (`ProcessService::retry()`), kind `process` only: when the instance failed because of an error
+       in a step (command, formula, rule, database) or a failed subprocess. Not after `fail`
+       (`ProcessInstance::FINAL_ERRORS`), a deadline without `on_timeout`, a repetition without `on_max`, a deleted
+       record, a cancellation or an undo. The failed piece was rolled back; it runs again from the last wait point,
+       in a `foreach` from the failed hit. It acts with the declared effect, the `causer` is whoever retries (as in
+       question 34). App locked or approval invalid: refused. The failed log line stays; the new attempt logs under
+       `process_steps.attempt` (migration 161, part of the unique key; counter `retries` of the instance). If a
+       caller waited for the failed subprocess, the retry happens at the caller, which starts a new subprocess
+       (`processes.retry_at_caller`). Runs do not get the button: resuming after `on_error: pause` exists, and a new
+       start processes nothing twice.
+    6. **Undo for processes** (addendum to no. 50): at a finished, failed or cancelled instance, once all its
+       subprocesses have ended too. One pass undoes the instance and all subprocesses
+       (`ProcessInstance::treeIds()` via `caller_id`, all levels, with and without waiting), each with its own run
+       id (`UndoSource::runs()`, `UndoLog::logged()` with several ids), backwards in the order of writing. Offered
+       only at the topmost instance. The actor is the declared effect. What stays and is reported: notifications,
+       documents, assigned numbers, tasks and to-dos, processes started via `process.start` (instances of their own,
+       undoable on their own).
+    7. **Protection of running versions** (PROCESSES.md §7.5, `ProcessVersionUsages`): a field or table cannot be
+       deleted while a version with open instances uses it, even an older one than the current
+       (`tables.errors.used_by_open_instances`). Only deactivated things are deleted, and deactivating already
+       invalidates the approval (no. 83). So the check asks the `ProcessValidator`: the version is invalid now and
+       would be valid if the field or table were active (`CustomTableLookup::pretending()`, without saving).
+       Deactivating, changing the type and renaming stay with no. 83.
+    8. **Notification** (rest of question 44, addendum to no. 86 item 6): all active persons with *monitor* in the
+       app also learn about a piece that failed or paused unattended (`ProcessPermissions::overseers()`); if the
+       starting person is no longer active, only managers and monitors.
+    *Why:* whoever looks after flows in operation should be able to intervene without being allowed to change
+    definitions; the separation from *manage* keeps approval (no. 49) with few people. Retrying from the last wait
+    point is possible because a piece is one transaction: nothing happened halfway. The attempt in the key of the log
+    keeps the history of the error instead of overwriting it. Undoing at the topmost caller prevents a half state
+    between caller and subprocess. Deleting is not reversible, deactivating is; so only deleting is blocked.
+    *Consequence:* `ProcessPermissions::MONITOR`, `ProcessService::retry()`, `ProcessInstance::retryProblem()`,
+    `attempt()`, `awaitedByCaller()`, `treeIds()`, `ProcessFormat::blockKind()`, `ProcessUndo::runs()`,
+    `App\Processes\ProcessVersionUsages`, `ListProcessInstances`; migrations 160–162; the permission in the
+    `RolesAndPermissionsSeeder`, the entry in the `MenuSeeder`. The undo reads the app per instance (guardrail 11),
+    exceptions for ad-hoc instances hang on `isAdHoc()` (guardrail 10). No new read site, no new model, no new
+    `.env` variable; plugin API unchanged. Open: the general usages in the table designer (renaming follows, tab
+    “Used in”) with P5; control by the agent via commands with P6a.2.

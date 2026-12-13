@@ -7,6 +7,7 @@ namespace Database\Seeders;
 use App\Filament\Resources\MyTasks\MyTaskResource;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\Processes\ProcessResource;
+use App\Filament\Resources\ProcessInstances\ProcessInstanceResource;
 use App\Filament\Resources\Rules\RuleResource;
 use App\Models\Menu;
 use App\Navigation\SystemMenus;
@@ -90,6 +91,7 @@ class MenuSeeder extends Seeder
         ['system_key' => 'automation.rules', 'route' => RuleResource::INDEX_ROUTE, 'icon' => 'heroicon-o-bolt', 'permission_name' => null, 'sort_order' => 5],
         ['system_key' => 'automation.runs', 'route' => ProcessDefinitionResource::INDEX_ROUTE, 'icon' => 'heroicon-o-play-circle', 'permission_name' => null, 'sort_order' => 10],
         ['system_key' => 'automation.processes', 'route' => ProcessResource::INDEX_ROUTE, 'icon' => 'heroicon-o-arrow-path-rounded-square', 'permission_name' => null, 'sort_order' => 15],
+        ['system_key' => 'automation.monitoring', 'route' => ProcessInstanceResource::INDEX_ROUTE, 'icon' => 'heroicon-o-eye', 'permission_name' => null, 'sort_order' => 20],
     ];
 
     /**

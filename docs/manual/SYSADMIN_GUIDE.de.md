@@ -415,6 +415,12 @@ und eine Menge je Datensatz in eigenen Transaktionen abarbeiten; das Protokoll `
 und je Durchgang einer Wiederholung. Unterprozesse laufen nach dem Speichern im selben Request, Zeitpläne für Prozesse
 über die geplante Aufgabe *Prozess starten*. Keine `.env`-Variable.
 
+**Überwachung und Schritt wiederholen:** Das Recht `processes.monitor` (*Prozesse: überwachen*) und der Menüeintrag
+*Automatisierung › Überwachung* kommen mit den Migrationen 160 und 162; nach dem Update vergeben Sie das Recht in den
+Rollen der Apps. Migration 161 ergänzt `process_steps.attempt` (Versuch) und ersetzt den eindeutigen Index der Tabelle;
+bei sehr grossen Protokollen dauert sie entsprechend. Die Rücknahme eines Prozesses samt Unterprozessen ist die Arbeit
+*Zurücknehmen*. Keine `.env`-Variable.
+
 **Regelprotokoll:** Die Tabelle `rule_runs` hält Ablehnungen und Fehler von Regeln, bei „Protokoll ausführlich“ auch
 jede Ausführung und jede nicht zutreffende Bedingung; sie wächst damit mit jedem Speichern der Tabelle. Die
 System-Aufgabe *Regelprotokoll kürzen* löscht täglich um 03:35 Einträge älter als 30 Tage (Parameter `days`). Ohne Cron

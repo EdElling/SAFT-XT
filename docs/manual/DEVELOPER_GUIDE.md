@@ -2003,6 +2003,34 @@ the same page, one session per step `{assistant: app_design, step, subject}`:
   and counters, details "Called by"/"Subprocesses" in `ViewProcessInstance`, schedule in `ProcessInfolist`.
 - **Tests:** `ProcessRepeatCallTest`, `DemoSeedersTest` (process "Offene Rechnungen überwachen").
 
+**Control: monitoring, retrying a step, undo, usages (B-142 P3.4b, no. 90).**
+
+- **Permissions in one place:** `ProcessPermissions::MONITOR` (`processes.monitor`, app permission) with
+  `canMonitor()`, `canViewInstance()`, `canControlInstance()`, `canCancelInstance()`, `canRetryInstance()`,
+  `canUndoInstance()`, `instanceScope()`, `seesMonitoring()`, `monitoringAppIds()` and `overseers()`;
+  `ProcessInstancePolicy` only delegates. `started()` does not hold for instances from a trigger and not for
+  subprocesses. The policy deliberately has no `viewAny`: the instance pages are also reached by people who only
+  start; access to the list is checked by `ListProcessInstances::canAccess()`.
+- **Retrying a step:** `ProcessService::retry()` checks the permission, `ProcessInstance::retryProblem()`
+  (`not_failed`, `final` via `FINAL_ERRORS`, `at_caller`), the app lock and the approval, increments
+  `counters.retries` and moves the instance from `failed` to `running` with a conditional update; a failed `foreach`
+  hit starts again (`ProcessFormat::blockKind()`). The journal writes `process_steps.attempt`
+  (`ProcessInstance::attempt()`); the unique key is instance, block, hit, attempt. Whoever introduces a new final
+  error code adds it to `FINAL_ERRORS`.
+- **Undo:** `UndoSource::runs()` returns several identifiers (formerly `run()`), `UndoLog::logged()` and
+  `ruleFollowUps()` take a list. `ProcessUndo` works over `ProcessInstance::treeIds()` (instance including
+  subprocesses via `caller_id`) and additionally reports `tasks`, `started` and `subprocesses` in `undo_result`.
+- **Usages of versions:** `ProcessVersionUsages::usingField()`/`usingTable()` name the first version with open
+  instances that needs the field or table: invalid now and valid if it were active
+  (`CustomTableLookup::pretending()`). `DynamicSchemaService::dropField()` and `dropTable()` then refuse with
+  `tables.errors.used_by_open_instances` or `table_used_by_open_instances`.
+- **Notification:** `ProcessNotices::stoppedUnattended()` goes to `ProcessPermissions::overseers()` and to the
+  starting person if their account is active.
+- **User interface:** `ListProcessInstances` (system menu `automation.monitoring`, `HasAppTabs`), button and hints in
+  `ProcessInstanceMonitor` (`retryAction()`), "Attempt N" in `ProcessStepsTable`, `UndoProcessAction` with the texts
+  for processes.
+- **Tests:** `ProcessControlTest`.
+
 ## Appendix A – Step-by-step guides
 
 Chapters 1–18 describe each building block on its own. This appendix takes the nine most common tasks from an empty

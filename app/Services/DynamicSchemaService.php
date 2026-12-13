@@ -40,6 +40,7 @@ use App\Models\RecordFile;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Plugins\PluginDependencies;
+use App\Processes\ProcessVersionUsages;
 use App\Support\AppLocale;
 use App\Support\Translations;
 use App\Work\Types\RecomputeWork;
@@ -955,6 +956,11 @@ final class DynamicSchemaService
 
             $this->assertNotInRowRestriction($field);
 
+            // Version mit offenen Instanzen (B-142 P3.4b, Nr. 90, PROCESSES.md §7.5): Sie laufen mit ihr zu Ende.
+            if (($usage = app(ProcessVersionUsages::class)->usingField($field)) !== null) {
+                $this->fail(trans_choice('tables.errors.used_by_open_instances', $usage['instances'], ['name' => $field->name, 'process' => $usage['name'], 'version' => $usage['version'], 'count' => $usage['instances']]));
+            }
+
             if (($formula = $this->formulasUsing($table, $field->name)->first()) !== null) {
                 $this->fail(__('tables.errors.used_in_formula', ['name' => $field->name, 'field' => $formula->name]));
             }
@@ -1026,6 +1032,11 @@ final class DynamicSchemaService
             // Einschränkungen anderer Tabellen (exists, Pfade); die eigenen gehen mit der Tabelle (Fremdschlüssel).
             if (($restriction = app(RowRestrictionUsages::class)->usingTable($table)->first()) !== null) {
                 $this->fail(__('tables.errors.table_used_in_row_restriction', ['name' => $table->name, 'restriction' => RowRestrictionUsages::describe($restriction)]));
+            }
+
+            // Version mit offenen Instanzen (B-142 P3.4b, Nr. 90, PROCESSES.md §7.5).
+            if (($usage = app(ProcessVersionUsages::class)->usingTable($table)) !== null) {
+                $this->fail(trans_choice('tables.errors.table_used_by_open_instances', $usage['instances'], ['name' => $table->name, 'process' => $usage['name'], 'version' => $usage['version'], 'count' => $usage['instances']]));
             }
 
             $this->schema()->dropIfExists($this->namespace->qualify($table->name));

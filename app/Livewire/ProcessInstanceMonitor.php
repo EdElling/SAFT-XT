@@ -173,6 +173,26 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
             });
     }
 
+    /**
+     * „Schritt wiederholen“ (B-142 P3.4b, Nr. 90): an einem Prozess, der an einem Fehler in einem Schritt oder an einem
+     * gescheiterten Unterprozess fehlgeschlagen ist. Das gescheiterte Stück läuft ab dem letzten Wartepunkt noch einmal.
+     */
+    public function retryAction(): Action
+    {
+        return Action::make('retry')
+            ->label(__('processes.flow.retry'))
+            ->icon('heroicon-o-arrow-path')
+            ->color('primary')
+            ->size('sm')
+            ->requiresConfirmation()
+            ->modalHeading(__('processes.flow.retry_heading'))
+            ->modalDescription(__('processes.flow.retry_confirm'))
+            ->extraAttributes(['data-process-retry' => true])
+            ->action(function (ProcessService $service): void {
+                $this->control(fn (User $user): ProcessInstance => $service->retry($this->instance(), $user));
+            });
+    }
+
     public function rejectAction(): Action
     {
         return Action::make('reject')
@@ -231,6 +251,7 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
         $instance = $this->instance();
         $user = Auth::user();
         $canControl = $user instanceof User && $user->can('update', $instance);
+        $retry = $instance->retryProblem();
         $table = $instance->hitTable() === null ? null : app(CustomTableLookup::class)->byName($instance->hitTable());
         $proposed = $instance->isProposed();
         $preview = ($instance->status === ProcessInstance::WAITING || $proposed) && $table !== null ? $this->preview($instance, $table) : null;
@@ -264,6 +285,10 @@ class ProcessInstanceMonitor extends Component implements HasActions, HasSchemas
             ]) : null,
             'canWake' => $instance->waitsAtWaitPoint() && ! $instance->waitsForTask() && ! $instance->waitsForCall() && ! $instance->isHeld() && $user instanceof User && ProcessPermissions::canManage($user, $instance->app_id),
             'held' => $instance->isHeld(),
+            'canRetry' => $retry === null && $user instanceof User && $user->can('retry', $instance),
+            // Am Unterprozess, auf den der Aufrufer gewartet hat: Wiederholt wird am Aufrufer.
+            'retryAtCaller' => $retry === 'at_caller' && ($caller = $instance->caller) !== null && $user instanceof User && $user->can('view', $caller)
+                ? ProcessInstanceResource::getUrl('view', ['record' => $caller]) : null,
             'canControl' => $canControl,
             'canCancel' => $user instanceof User && $user->can('cancel', $instance),
             'canResume' => $canControl && $instance->status === ProcessInstance::PAUSED && ! $instance->stoppedByLimit() && ! $instance->isHeld(),

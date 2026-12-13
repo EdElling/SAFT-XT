@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.md) · **Deutsch**
 
-Stand: 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
+Stand: 13.12.2026 (B-142 P3.4b Kontrolle der Prozesse, Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen, Schutz laufender Versionen: Nr. 90, Nachtrag zu Nr. 50, 60, 83 und 86–89), 13.12.2026 (B-142 P3.4a Wiederholen, Unterprozesse, Mengen und Zeitplan in Prozessen: Nr. 89, Nachtrag zu Nr. 86 und 87), 13.12.2026 (B-142 P3.3 Menschen im Prozess, Block `human`, „Meine Aufgaben“, `task.create`: Nr. 88, Nachtrag zu Nr. 51, 53, 64, 83 und 86), 12.12.2026 (B-142 P3.1 Prozesse als dritte Art, Warten auf Zeit, Aufgabenart „Prozesse fortsetzen“: Nr. 86, Nachtrag zu Nr. 48, 49 und 83), 12.12.2026 (B-261 Formulare aus Bausteinen je Blockart, Formular „Ablauf“ der Läufe: Nr. 84, Nachtrag zu Nr. 69 und 80), 12.12.2026 (B-225 sofortige Prüfung der Freigabe, angehaltene Instanzen: Nr. 83, Nachtrag zu Nr. 49), 12.12.2026 (B-142 P2.4 Knopf einer Regel und persönliche Regel: Nr. 82, Nachtrag zu Nr. 51, 78–81), 11.12.2026 (B-258 Assistent für Regeln im Editor der Regel, Prüfer strenger bei reject/set: Nr. 81, Nachtrag zu Nr. 69, 78, 80), 11.12.2026 (B-020 Z4 Personen-Tabellen `me()` und `has_role()` in Einschränkungen: Nr. 77, Nachtrag zu Nr. 38 und 40), 11.12.2026 (B-245 Inhalt der Dokumentvorlagen vom Vorlagen-Assistenten in „App gestalten“: Nr. 76, Nachtrag zu Nr. 71), 11.12.2026 (B-241 Schritt Testdaten in „App gestalten“: Nr. 75, Nachtrag zu Nr. 71), 11.12.2026 (B-239 Werte der Kind-Datensätze als Liste in einer Spalte: Nr. 74), 11.12.2026 (B-242 leere Werte beim Sortieren zuletzt: Nr. 73), 10.12.2026 (B-244 Zeitstrahl in Auswertungen, Zeilen verlinken auf den Datensatz: Nr. 72), 10.12.2026 (B-051 P6b.1b Schritte nach dem Datenmodell im Modus Gestalten: Nr. 71, Nachtrag zu Nr. 70), 10.12.2026 (B-051 P6b.1a Fachkonzept und Datenmodell im Modus Gestalten: Nr. 70, Nachträge zu Nr. 51, 53, 54, 57), 09.12.2026 (B-234 Feld eines Parameter-Datensatzes, param(x).feld: Nachtrag zu Nr. 63), 09.12.2026 (B-227 Summe und Durchschnitt im Assistent · Daten: Nachträge zu Nr. 53, 62), 08.12.2026 (B-051 P6a.1a Läufe des Assistenten: Nr. 65, Nachträge zu Nr. 50, 51, 53, 54, 57), 06.12.2026 (B-051 A1b Assistent · Daten: Nachträge zu Nr. 53, 55, 57, 61, Nr. 62 „personenbezogen“ je Tabelle; B-215: Nr. 61; B-142 P1a.2 Läufe: Nachträge zu Nr. 39, 47–49, 52, 53; Entscheidungen bis Nr. 62) · Für: Entwicklung am Kern, Plugin-Entwicklung, KI-Agenten
 
 Dieses Dokument beschreibt, wie SAFT XT gebaut ist und warum. Es nennt die Schichten, die zwei Datenbankverbindungen,
 den einen Schreibweg, das Rechte-Modell, die Erweiterungspunkte und die Hintergrundarbeit, und hält am Ende die
@@ -2762,3 +2762,64 @@ durch Nr. n“ markiert.
     Lesestelle, kein neues Recht, keine neue `.env`-Variable; Plugin-API unverändert. Offen: P3.4b (*Prozesse:
     überwachen*, Schritt wiederholen, Rücknahme für Prozesse samt Unterprozessen, Nutzungen der Versionen, Rest von
     Frage 44).
+
+90. **Kontrolle der Prozesse: Recht *Prozesse: überwachen*, Schritt wiederholen, Rücknahme samt Unterprozessen,
+    Schutz laufender Versionen** (13.12.2026, B-142 P3.4b, EdElling/SAFT-XT-planung#264, PROCESSES.md §7.5, §7.6,
+    §7.7, §12, §15, Frage 44; Nachtrag zu Nr. 50, 60, 83 und 86–89). Entschieden und umgesetzt am 13.12.2026:
+    1. **Recht *Prozesse: überwachen*** (`processes.monitor`, App-Recht, Migration 160): Wer es hat, sieht in der App
+       die Instanzen aller Läufe und Prozesse für alle, hält sie an, setzt sie fort, bricht sie ab, wiederholt einen
+       Schritt und nimmt sie zurück; die Definitionen liest er, ohne sie zu ändern, freizugeben oder zu starten.
+       Nicht dazu gehören **Jetzt fortsetzen** an einem Wartepunkt (überspringt, was die Definition verlangt; bleibt
+       bei *verwalten*), das Erledigen fremder Aufgaben und die Sammeldatei eines Laufs (Dokumente ohne Zeilenrechte).
+       Persönliche Läufe und Läufe des Assistenten bleiben bei Eigentümerin und Verwaltung.
+    2. **Rechte an einer Stelle** (WORKFLOWS.md §9 Leitplanke 7): Sehen, Steuern, Abbrechen, Wiederholen und
+       Zurücknehmen einer Instanz entscheidet `ProcessPermissions` (`canViewInstance()`, `canControlInstance()`,
+       `canCancelInstance()`, `canRetryInstance()`, `canUndoInstance()`, `instanceScope()`); `ProcessInstancePolicy`,
+       Seiten und Dienste fragen nur dort. Die Policy bleibt bewusst ohne `viewAny`, damit die Seite der eigenen
+       Instanz allen offen steht, die sie sehen.
+    3. **Wer nur gespeichert hat, steuert nicht:** Bei der Herkunft `record`, `rule` oder `call` zählt die auslösende
+       Person nicht als startende Person (`ProcessPermissions::started()`); sie sieht die Instanz, steuern
+       Verwaltung und Überwachung. Die Herkünfte stehen als Liste am Modell (`ProcessInstance::ORIGINS`, Leitplanke 1).
+    4. **Liste „Überwachung“** (*Automatisierung › Überwachung*, Systemmenü `automation.monitoring`, Migration 162):
+       Instanzen der Apps, in denen die Person verwaltet oder überwacht, mit App-Auswahl und den Filtern Zustand
+       (Vorgabe: offen und fehlgeschlagen), Art, Herkunft und Person; keine Reiter je Art (Leitplanke 8).
+    5. **Schritt wiederholen** (`ProcessService::retry()`), nur Art `process`: wenn die Instanz an einem Fehler in
+       einem Schritt (Befehl, Formel, Regel, Datenbank) oder an einem gescheiterten Unterprozess fehlgeschlagen ist.
+       Nicht nach `fail` (`ProcessInstance::FINAL_ERRORS`), einer Frist ohne `on_timeout`, einer Wiederholung ohne
+       `on_max`, einem gelöschten Datensatz, einem Abbruch oder einer Rücknahme. Das gescheiterte Stück war
+       zurückgerollt; es läuft ab dem letzten Wartepunkt noch einmal, in einem `foreach` ab dem gescheiterten Treffer.
+       Es handelt mit der deklarierten Wirkung, `causer` ist, wer wiederholt (wie Frage 34). App gesperrt oder
+       Freigabe ungültig: abgelehnt. Die gescheiterte Protokollzeile bleibt; der neue Versuch protokolliert unter
+       `process_steps.attempt` (Migration 161, im eindeutigen Schlüssel; Zähler `retries` der Instanz). Hat ein
+       Aufrufer auf den gescheiterten Unterprozess gewartet, wird am Aufrufer wiederholt, der einen neuen
+       Unterprozess startet (`processes.retry_at_caller`). Läufe haben den Knopf nicht: Fortsetzen nach
+       `on_error: pause` gibt es, und ein neuer Start verarbeitet nichts doppelt.
+    6. **Rücknahme für Prozesse** (Nachtrag zu Nr. 50): an einer beendeten, fehlgeschlagenen oder abgebrochenen
+       Instanz, wenn auch alle ihre Unterprozesse zu Ende sind. Ein Gang nimmt die Instanz und alle Unterprozesse
+       zurück (`ProcessInstance::treeIds()` über `caller_id`, alle Ebenen, mit und ohne Warten), jede mit ihrer
+       Kennung (`UndoSource::runs()`, `UndoLog::logged()` mit mehreren Kennungen), rückwärts in der Reihenfolge des
+       Schreibens. Angeboten nur an der obersten Instanz. Akteur ist die deklarierte Wirkung. Stehen bleiben und
+       werden gemeldet: Mitteilungen, Dokumente, vergebene Nummern, Aufgaben und To-dos, über `process.start`
+       gestartete Prozesse (eigene Instanzen, selbst zurücknehmbar).
+    7. **Schutz laufender Versionen** (PROCESSES.md §7.5, `ProcessVersionUsages`): Ein Feld oder eine Tabelle lässt
+       sich nicht löschen, solange eine Version mit offenen Instanzen sie nutzt, auch eine ältere als die aktuelle
+       (`tables.errors.used_by_open_instances`). Gelöscht wird nur Deaktiviertes, und das Deaktivieren macht die
+       Freigabe schon ungültig (Nr. 83). Darum fragt die Prüfung den `ProcessValidator`: Die Version ist jetzt
+       ungültig und wäre gültig, wäre das Feld bzw. die Tabelle aktiv (`CustomTableLookup::pretending()`, ohne zu
+       speichern). Deaktivieren, Typwechsel und Umbenennen bleiben bei Nr. 83.
+    8. **Mitteilung** (Rest von Frage 44, Nachtrag zu Nr. 86 Punkt 6): Über ein unbeobachtet gescheitertes oder
+       angehaltenes Stück erfahren zusätzlich alle aktiven Personen mit *überwachen* in der App
+       (`ProcessPermissions::overseers()`); ist die startende Person nicht mehr aktiv, nur Verwaltung und Überwachung.
+    *Warum:* Wer Abläufe im Betrieb betreut, soll eingreifen können, ohne Definitionen ändern zu dürfen; die
+    Trennung von *verwalten* hält die Freigabe (Nr. 49) bei wenigen. Wiederholen ab dem letzten Wartepunkt ist
+    möglich, weil ein Stück eine Transaktion ist: Nichts ist halb geschehen. Der Versuch im Schlüssel des Protokolls
+    hält die Geschichte des Fehlers, statt sie zu überschreiben. Die Rücknahme am obersten Aufrufer verhindert einen
+    halben Stand zwischen Aufrufer und Unterprozess. Das Löschen ist nicht umkehrbar, das Deaktivieren schon; darum
+    sperrt nur das Löschen.
+    *Folge:* `ProcessPermissions::MONITOR`, `ProcessService::retry()`, `ProcessInstance::retryProblem()`,
+    `attempt()`, `awaitedByCaller()`, `treeIds()`, `ProcessFormat::blockKind()`, `ProcessUndo::runs()`,
+    `App\Processes\ProcessVersionUsages`, `ListProcessInstances`; Migrationen 160–162; das Recht im
+    `RolesAndPermissionsSeeder`, der Eintrag im `MenuSeeder`. Die Rücknahme liest die App je Instanz (Leitplanke 11),
+    Ausnahmen für flüchtige Instanzen hängen an `isAdHoc()` (Leitplanke 10). Keine neue Lesestelle, kein neues
+    Modell, keine neue `.env`-Variable; Plugin-API unverändert. Offen: die allgemeinen Nutzungen im Table-Designer
+    (Umbenennen führt nach, Reiter „Verwendet in“) mit P5; die Steuerung durch den Agenten über Befehle mit P6a.2.

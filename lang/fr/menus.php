@@ -82,6 +82,7 @@ return [
         'automation.rules' => 'Règles',
         'automation.runs' => 'Traitements',
         'automation.processes' => 'Processus',
+        'automation.monitoring' => 'Surveillance',
         'data.model' => 'Modèle de données',
     ],
     'delete_children' => 'Les entrées enfants seront également supprimées.',

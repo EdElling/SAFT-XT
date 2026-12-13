@@ -210,6 +210,8 @@ return [
         'used_in_aggregate' => '“:name” is summarised in the formula of “:field”. Please change the formula first.',
         'used_in_row_restriction' => 'The field “:name” is used in the row access restriction “:restriction”. Please change the restriction of the role first.',
         'table_used_in_row_restriction' => 'The table “:name” is used in the row access restriction “:restriction”. Please change the restriction of the role first.',
+        'used_by_open_instances' => '{1} The field “:name” cannot be deleted: version :version of “:process” uses it and still has 1 open instance. Wait for it to end or cancel it.|[2,*] The field “:name” cannot be deleted: version :version of “:process” uses it and still has :count open instances. Wait for them to end or cancel them.',
+        'table_used_by_open_instances' => '{1} The table “:name” cannot be deleted: version :version of “:process” uses it and still has 1 open instance. Wait for it to end or cancel it.|[2,*] The table “:name” cannot be deleted: version :version of “:process” uses it and still has :count open instances. Wait for them to end or cancel them.',
     ],
     'what' => [
         'field' => 'Field',

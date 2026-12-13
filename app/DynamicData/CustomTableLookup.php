@@ -63,6 +63,29 @@ final class CustomTableLookup
         return $this->remembered[$key];
     }
 
+    /**
+     * Für die Dauer von $work gilt $table als der Stand der Tabelle dieses Namens, ohne dass etwas gespeichert wird
+     * (B-142 P3.4b, ProcessVersionUsages: „wäre die Definition gültig, wenn das Feld aktiv wäre?“). Danach gilt wieder,
+     * was vorher gemerkt war.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $work
+     * @return T
+     */
+    public function pretending(CustomTable $table, callable $work): mixed
+    {
+        [$tables, $remembered] = [$this->tables, $this->remembered];
+        $this->tables[(string) $table->name] = $table;
+        $this->remembered = [];
+
+        try {
+            return $work();
+        } finally {
+            [$this->tables, $this->remembered] = [$tables, $remembered];
+        }
+    }
+
     /** Eine gemerkte Angabe verwerfen, z. B. nach dem Speichern der Spaltenauswahl. */
     public function forgetRemembered(string $key): void
     {

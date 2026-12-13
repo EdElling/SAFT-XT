@@ -160,6 +160,11 @@ final readonly class BulkUndo implements UndoSource
         };
     }
 
+    public function runs(): array
+    {
+        return [$this->run()];
+    }
+
     public function run(): string
     {
         return $this->head->run;

@@ -3461,7 +3461,8 @@ startenden Person, und freigeben darf nur, wer *Prozesse: verwalten* in der App 
 
 - **Rechte:** *Prozesse: verwalten* für Anlegen, Ändern, Freigeben, Löschen und Starten; je Prozess das App-Recht
   **Prozess starten: <Name>**, das mit dem Prozess entsteht und im Rollenformular vergeben wird. Wer startet, sieht
-  und steuert die eigenen Instanzen.
+  und steuert die eigenen Instanzen. *Prozesse: überwachen* sieht und steuert alle Instanzen, ohne Prozesse zu ändern
+  oder zu starten (siehe „Überwachen, wiederholen und zurücknehmen“).
 - **Mehrere Instanzen:** „Starten“ ist nie gesperrt; ein Prozess läuft je Vorgang einmal. Wer denselben Datensatz
   zweimal angibt, startet zwei Instanzen.
 - **Nach dem Wartepunkt ohne Person:** Bis zum ersten Wartepunkt steht die startende Person im Änderungsprotokoll,
@@ -3476,17 +3477,50 @@ startenden Person, und freigeben darf nur, wer *Prozesse: verwalten* in der App 
   der Seite eines Prozesses oder einer Instanz.
 - **Instanzseite:** Zustand „Wartet“ mit **„Wartet bis …“**, darunter das Protokoll je Schritt. **Jetzt fortsetzen**
   (nur mit *Prozesse: verwalten*) überspringt nach einer Nachfrage die restliche Wartezeit. „Abbrechen“ beendet die
-  Instanz; was sie getan hat, bleibt, und ein Unterprozess, auf den sie wartet, wird mit abgebrochen. „Zurücknehmen“
-  gibt es für Prozesse noch nicht.
+  Instanz; was sie getan hat, bleibt, und ein Unterprozess, auf den sie wartet, wird mit abgebrochen. Wiederholen und
+  Zurücknehmen stehen im nächsten Abschnitt.
 - **Kein Verfall:** Wartende und angehaltene Instanzen eines Prozesses verfallen nicht; die Wartezeit der Läufe
   (24 Stunden) gilt für sie nicht.
 - **Mitteilung:** Scheitert ein Stück nach einem Wartepunkt oder hält es an einer Grenze an, bekommen die startende
-  Person und alle mit *Prozesse: verwalten* in der App eine Mitteilung in der Glocke mit Link auf die Instanz.
+  Person und alle mit *Prozesse: verwalten* oder *Prozesse: überwachen* in der App eine Mitteilung in der Glocke mit
+  Link auf die Instanz. Ist das Konto der startenden Person deaktiviert, geht sie nur an Verwaltung und Überwachung.
 - **Freigabe ungültig:** Verliert ein Prozess seine Freigabe (Kapitel 17), werden wartende Instanzen nicht geweckt.
   Geben Sie dieselbe Version neu frei, laufen sie von selbst weiter, sobald ihre Zeit um ist; geben Sie eine andere
   Version frei, werden sie abgebrochen.
 - **Gesperrte App:** Während einer Sicherung oder Wiederherstellung wird nicht geweckt; die Instanzen kommen beim
   nächsten Durchgang an die Reihe.
+
+### Überwachen, wiederholen und zurücknehmen
+
+- **Recht *Prozesse: überwachen*:** Wer es in einer App hat, sieht die Instanzen aller Läufe und Prozesse für alle,
+  hält sie an, setzt sie fort, bricht sie ab, wiederholt einen Schritt und nimmt sie zurück. Die Definitionen sieht er
+  nur lesend: Ändern, Freigeben und Starten bleiben bei *Prozesse: verwalten* bzw. dem Recht je Lauf oder Prozess.
+  Nicht dazu gehören „Jetzt fortsetzen“ an einem Wartepunkt, das Erledigen fremder Aufgaben und das Herunterladen der
+  Sammeldatei eines Laufs. Persönliche Läufe und Läufe des Assistenten sieht nur, wer sie besitzt oder die App
+  verwaltet.
+- **Automatisierung › Überwachung:** die Instanzen der Apps, in denen Sie verwalten oder überwachen, über Läufe,
+  Prozesse und Läufe des Assistenten hinweg. Der Filter „Zustand“ zeigt als Vorgabe, was offen oder fehlgeschlagen
+  ist; weitere Filter sind „Art“, „Herkunft“ (von Hand, Zeitplan, beim Speichern, aus einer Regel, als Unterprozess,
+  Assistent) und „Person“. Ein Klick öffnet die Instanz.
+- **Wer nur gespeichert hat, steuert nicht:** Startet ein Prozess beim Speichern, aus einer Regel oder als
+  Unterprozess, sieht die auslösende Person die Instanz, anhalten und abbrechen können sie aber nur Verwaltung und
+  Überwachung.
+- **Schritt wiederholen:** Ist ein Prozess an einem Fehler in einem Schritt fehlgeschlagen (ein Befehl, eine Formel,
+  eine Regel lehnt ab) oder an einem gescheiterten Unterprozess, zeigt die Instanzseite **„Schritt wiederholen“**.
+  Beheben Sie zuerst die Ursache. Danach läuft der gescheiterte Abschnitt ab dem letzten Wartepunkt noch einmal; was er
+  beim ersten Versuch geschrieben hatte, war nicht gespeichert. In einer Menge beginnt er beim gescheiterten Treffer.
+  Das Protokoll behält die gescheiterte Zeile und nennt bei den neuen „Versuch 2“. Den Knopf gibt es nicht, wenn die
+  Definition den Prozess selbst beendet hat (Block „fail“, Frist ohne „on_timeout“, Wiederholung ohne „on_max“), nach
+  einem Abbruch und nach einer Rücknahme. Hat ein aufrufender Prozess auf die Instanz gewartet, wiederholen Sie den
+  Schritt dort (Link „Zum aufrufenden Prozess“); er startet einen neuen Unterprozess.
+- **Zurücknehmen:** Ein beendeter, fehlgeschlagener oder abgebrochener Prozess lässt sich wie ein Lauf
+  ([Kapitel 17](#17-läufe-automatisierung)) zurücknehmen, sobald auch alle seine Unterprozesse zu Ende sind. Die
+  Rücknahme nimmt die Instanz und alle Unterprozesse in einem Gang zurück; den Knopf gibt es deshalb nur an der
+  obersten Instanz. Die Nachfrage nennt die Zahl der Unterprozesse und was bleibt: Mitteilungen, Dokumente,
+  vergebene Nummern, Aufgaben und Prozesse, die über „process.start“ gestartet wurden.
+- **Felder und Tabellen löschen:** Ein deaktiviertes Feld oder eine deaktivierte Tabelle lässt sich im
+  Table-Designer nicht löschen, solange eine Version mit offenen Instanzen sie nutzt, auch eine ältere Version. Die
+  Meldung nennt Lauf bzw. Prozess, Version und Zahl der Instanzen. Warten Sie ihr Ende ab oder brechen Sie sie ab.
 
 
 ## Anhang A – Rechte im Überblick
@@ -3525,6 +3559,7 @@ entfernen**. „Anzeigen“ ist jeweils Voraussetzung für die übrigen Rechte e
 | Dokumente: versenden | erstellte Dokumente per E-Mail senden (App-Recht, zusätzlich zu *Dokumente: erzeugen*; nach der Installation niemandem vergeben) |
 | Dokumente: erzeugen | Dokumente aus Vorlagen erstellen und herunterladen (App-Recht, dazu Leserecht auf die Tabelle; Ablegen im Dateifeld braucht zusätzlich das Bearbeiten-Recht, erstellte Dokumente entfernen das Lösch-Recht) |
 | Prozesse: verwalten | Läufe und Regeln einer App anlegen, ändern, freigeben, löschen, Läufe starten und alle ihre Instanzen steuern (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung) und [Kapitel 18](#18-regeln-automatisierung)) |
+| Prozesse: überwachen | Instanzen der Läufe und Prozesse für alle einer App sehen, anhalten, fortsetzen, abbrechen, Schritt wiederholen und zurücknehmen; Definitionen nur lesen; Liste *Automatisierung › Überwachung* (App-Recht, siehe [Kapitel 19](#19-prozesse-automatisierung), „Überwachen, wiederholen und zurücknehmen“) |
 | Prozesse: eigene Automatisierungen | persönliche Läufe in der App anlegen, starten, planen und zurücknehmen; sie laufen mit den eigenen Rechten; persönliche Regeln mit „Nachricht an mich“ (App-Recht, siehe [Kapitel 17](#17-läufe-automatisierung) und [Persönliche Regeln](#persönliche-regeln)) |
 | KI-Assistent: Automatisierung | Assistent auf den Seiten eines Laufs und einer Regel (App-Recht, zusätzlich zu *Prozesse: verwalten* bzw. *Prozesse: eigene Automatisierungen*; siehe [Assistent für Läufe](#assistent-für-läufe) und [Assistent für Regeln](#assistent-für-regeln)) |
 | KI-Assistent: Formeln | KI-Hilfe im Formeleditor: „Vorschlagen“ aus einer Beschreibung und „Formel erklären“ (App-Recht; gilt in der App der Tabelle, bei Auswertungen und Zeilenrechten in der aktuellen App) |

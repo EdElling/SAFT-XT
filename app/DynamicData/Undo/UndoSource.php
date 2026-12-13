@@ -43,8 +43,13 @@ interface UndoSource
 
     public const string RESTORE = 'restore';
 
-    /** Kennung der zurückzunehmenden Änderungen im Änderungsprotokoll. */
-    public function run(): string;
+    /**
+     * Kennungen der zurückzunehmenden Änderungen im Änderungsprotokoll: eine, bei einem Prozess samt Unterprozessen eine
+     * je Instanz (B-142 P3.4b).
+     *
+     * @return list<string>
+     */
+    public function runs(): array;
 
     /**
      * Betroffene Datensätze in der Reihenfolge der Rücknahme.

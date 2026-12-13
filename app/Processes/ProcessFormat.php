@@ -275,6 +275,32 @@ final class ProcessFormat
         return array_values(array_unique($found));
     }
 
+    /**
+     * Art des Blocks mit dem Schlüssel $id (`command`, `foreach`, …), in jeder Tiefe; null, wenn es ihn nicht gibt.
+     *
+     * @param  array<mixed>  $document  Dokument oder Liste von Blöcken
+     */
+    public static function blockKind(array $document, string $id): ?string
+    {
+        foreach (array_is_list($document) ? $document : (array) ($document['steps'] ?? []) as $block) {
+            if (! is_array($block)) {
+                continue;
+            }
+
+            if ((string) ($block['id'] ?? '') === $id && $id !== '') {
+                return is_string($block['block'] ?? null) ? $block['block'] : null;
+            }
+
+            foreach (self::NESTED as $key) {
+                if (is_array($block[$key] ?? null) && ($kind = self::blockKind(array_values($block[$key]), $id)) !== null) {
+                    return $kind;
+                }
+            }
+        }
+
+        return null;
+    }
+
     /** @param  array<mixed>  $steps */
     public static function uses(array $steps, string $command): bool
     {

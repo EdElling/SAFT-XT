@@ -17,6 +17,7 @@ use App\Models\DynamicRecord;
 use App\Models\HumanTask;
 use App\Models\ProcessDefinition;
 use App\Models\ProcessInstance;
+use App\Models\ProcessStep;
 use App\Models\User;
 use App\Models\WorkItem;
 use App\Work\Types\ProcessWork;
@@ -636,6 +637,68 @@ final class ProcessService
         }
 
         return $woken;
+    }
+
+    /**
+     * „Schritt wiederholen“ (B-142 P3.4b, ARCHITECTURE Nr. 90, PROCESSES.md §7.7): Ein Prozess, der an einem Fehler in
+     * einem Schritt oder an einem gescheiterten Unterprozess fehlgeschlagen ist, läuft ab dem letzten Wartepunkt noch
+     * einmal – das gescheiterte Stück war zurückgerollt. In einem `foreach` beginnt er beim gescheiterten Treffer. Die
+     * gescheiterte Protokollzeile bleibt, der neue Versuch protokolliert unter der nächsten Nummer (`attempt`). Das
+     * Stück läuft mit der deklarierten Wirkung; `causer` ist, wer wiederholt (wie beim Erledigen einer Aufgabe,
+     * Frage 34). Nicht, solange die App gesperrt ist oder die Freigabe nicht gilt.
+     *
+     * @throws AuthorizationException|BusinessRuleException
+     */
+    public function retry(ProcessInstance $instance, User $user): ProcessInstance
+    {
+        if (! ProcessPermissions::canRetryInstance($user, $instance)) {
+            throw new AuthorizationException(__('processes.errors.control'));
+        }
+
+        $instance->refresh();
+
+        if (($problem = $instance->retryProblem()) !== null) {
+            throw new BusinessRuleException(__('processes.errors.retry_'.$problem), 'processes.retry_'.$problem);
+        }
+
+        app(AppLock::class)->assertUnlocked($instance->app_id);
+        $version = $instance->process_version;
+
+        if ($version !== null && ($invalid = $this->approval->problem($version)) !== null) {
+            throw new BusinessRuleException(__('processes.errors.approval_hold', ['reason' => __('processes.approval.'.$invalid)]), 'processes.approval_hold');
+        }
+
+        $position = (array) $instance->position;
+        $failed = ProcessStep::query()->where('process_instance_id', $instance->id)->where('status', ProcessStep::FAILED)
+            ->where('attempt', $instance->attempt())->orderByDesc('id')->value('block');
+
+        // Gescheiterter Treffer eines `foreach` (`on_error: fail`): Die Position steht schon dahinter.
+        if ((int) ($position['hit'] ?? 0) > 0 && ProcessFormat::blockKind($instance->document(), (string) $failed) === ProcessFormat::FOREACH) {
+            $position['hit'] = (int) $position['hit'] - 1;
+        }
+
+        $counters = $instance->counter();
+        $counters[ProcessInstance::RETRIES] = $instance->attempt() + 1;
+
+        $changed = ProcessInstance::query()->whereKey($instance->id)->where('status', ProcessInstance::FAILED)->whereNull('undone_at')->update([
+            'status' => ProcessInstance::RUNNING,
+            'message' => null,
+            'finished_at' => null,
+            'wake_at' => null,
+            'position' => json_encode($position),
+            'counters' => json_encode($counters),
+        ]);
+        $instance->refresh();
+
+        if ($changed === 0) {
+            throw new BusinessRuleException(__('processes.errors.retry_not_failed'), 'processes.retry_not_failed');
+        }
+
+        // Ein Stück ist kurz (eine Transaktion): gleich hier ausführen, wie nach einem Wartepunkt.
+        $item = $this->work->startAndAdvance(ProcessWork::KEY, ['instance' => $instance->id], $user, $instance->app_id);
+        $instance->update(['work_item_id' => $item->id]);
+
+        return $instance->refresh();
     }
 
     /**

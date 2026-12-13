@@ -1312,10 +1312,18 @@ vous les lancez sous **Automatisation › Processus**. Vous y voyez les processu
    branche prise par une condition. Si une étape échoue après un délai d’attente, vous recevez une notification dans
    la cloche avec un lien vers l’instance.
 
-**« Annuler »** met fin à l’instance ; ce qu’elle a fait jusque-là est conservé. Les processus n’ont ni aperçu ni
-« Révoquer le traitement » comme les traitements. Après un délai d’attente, le processus n’agit plus en votre nom,
+**« Annuler »** met fin à l’instance ; ce qu’elle a fait jusque-là est conservé. Les processus n’ont pas d’aperçu comme
+les traitements. Après un délai d’attente, le processus n’agit plus en votre nom,
 mais avec les droits que l’administration a approuvés pour lui ; l’historique des enregistrements n’indique alors
 aucune personne.
+
+**Répéter l’étape et révoquer :** Si un processus que vous avez lancé a échoué à cause d’une erreur dans une étape, la
+page de l’instance affiche **« Répéter l’étape »**. Une fois la cause corrigée (par exemple une valeur manquante dans
+l’enregistrement), la partie échouée s’exécute à nouveau ; ce qu’elle avait écrit à la première tentative n’était pas
+enregistré. Le bouton n’est pas proposé quand le processus s’est terminé lui-même avec un message. Après la fin,
+**« Révoquer le processus »** rétablit les anciennes valeurs comme pour un traitement (section 4.12), y compris ce que
+les sous-processus ont modifié ; les messages, documents, numéros attribués et tâches restent. Pour les processus qui
+démarrent d’eux-mêmes, c’est l’administration qui répète et révoque.
 
 **Processus qui démarrent d’eux-mêmes :** certains processus s’exécutent **pour un enregistrement** et démarrent
 sans que vous fassiez quoi que ce soit : à l’enregistrement (à l’école de musique **« Zahlung überwachen »**, dès

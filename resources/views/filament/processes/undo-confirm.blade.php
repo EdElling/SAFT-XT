@@ -28,6 +28,9 @@
             @endforeach
         </ul>
     @endif
+    @if (($preview['subprocesses'] ?? 0) > 0)
+        <p data-process-undo-subprocesses>{{ trans_choice('processes.undo.subprocesses', $preview['subprocesses'], ['count' => $preview['subprocesses']]) }}</p>
+    @endif
     <p>{{ __('processes.undo.explain') }}</p>
     <ul data-process-undo-hints>
         @if ($preview['notifications'] > 0)
@@ -36,9 +39,15 @@
         @if (($preview['documents'] ?? 0) > 0)
             <li data-process-undo-documents>{{ trans_choice('processes.undo.documents_remain', $preview['documents'], ['count' => $preview['documents']]) }}</li>
         @endif
+        @if (($preview['tasks'] ?? 0) > 0)
+            <li data-process-undo-tasks>{{ trans_choice('processes.undo.tasks_remain', $preview['tasks'], ['count' => $preview['tasks']]) }}</li>
+        @endif
+        @if (($preview['started'] ?? 0) > 0)
+            <li data-process-undo-started>{{ trans_choice('processes.undo.started_remain', $preview['started'], ['count' => $preview['started']]) }}</li>
+        @endif
         <li>{{ __('processes.undo.numbers') }}</li>
         @if ($again)
-            <li>{{ __('processes.undo.again') }}</li>
+            <li>{{ __(($process ?? false) ? 'processes.undo.again_process' : 'processes.undo.again') }}</li>
         @endif
     </ul>
 </div>

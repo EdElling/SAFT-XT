@@ -210,6 +210,8 @@ return [
         'used_in_aggregate' => '« :name » est agrégé dans la formule de « :field ». Veuillez d’abord modifier la formule.',
         'used_in_row_restriction' => 'Le champ « :name » est utilisé dans la restriction des droits sur les lignes « :restriction ». Veuillez d’abord modifier la restriction du rôle.',
         'table_used_in_row_restriction' => 'La table « :name » est utilisée dans la restriction des droits sur les lignes « :restriction ». Veuillez d’abord modifier la restriction du rôle.',
+        'used_by_open_instances' => '{1} Le champ « :name » ne peut pas être supprimé : la version :version de « :process » l’utilise et a encore 1 instance ouverte. Attendez sa fin ou annulez-la.|[2,*] Le champ « :name » ne peut pas être supprimé : la version :version de « :process » l’utilise et a encore :count instances ouvertes. Attendez leur fin ou annulez-les.',
+        'table_used_by_open_instances' => '{1} La table « :name » ne peut pas être supprimée : la version :version de « :process » l’utilise et a encore 1 instance ouverte. Attendez sa fin ou annulez-la.|[2,*] La table « :name » ne peut pas être supprimée : la version :version de « :process » l’utilise et a encore :count instances ouvertes. Attendez leur fin ou annulez-les.',
     ],
     'what' => [
         'field' => 'Champ',

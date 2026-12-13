@@ -82,7 +82,8 @@ class ProcessStepsTable extends Component implements HasActions, HasSchemas, Has
                         in_array($record->block, $loops, true) => __('processes.ui.steps.hit_done'),
                         default => ($texts[$record->block] ?? '') !== '' ? $texts[$record->block] : $record->block,
                     })
-                    ->description(static fn (ProcessStep $record): string => $record->block)
+                    // Nach „Schritt wiederholen“ (B-142 P3.4b) nennt die Zeile ihren Versuch.
+                    ->description(static fn (ProcessStep $record): string => $record->block.($record->attempt > 0 ? ' · '.__('processes.flow.attempt', ['number' => $record->attempt + 1]) : ''))
                     ->wrap(),
                 TextColumn::make('hit')
                     ->label(__('processes.ui.steps.record'))

@@ -790,6 +790,26 @@ Because the same process already runs for this record: a process runs only once 
 notes it with "Not started: the process already runs for this record." You find the running instance in the list of
 instances of the called process.
 
+### My process has failed. Do I have to start it again?
+
+Usually not. If a step failed because of an error, the instance page shows **"Retry step"**: fix the cause, then the
+failed section runs again from the last wait point. Nothing from the first attempt was saved, so nothing is created
+twice. If the button is missing, the process ended itself (message, deadline or maximum number of repetitions), or
+you did not start it yourself; then the administration helps. If a subprocess failed, retry the step at the calling
+process.
+
+### Can I undo a process?
+
+Yes, once it has ended (finished, failed or cancelled) and you started it or you manage or monitor the processes of
+the app. **"Undo"** is at the topmost instance and takes back all subprocesses as well; as long as one of them is
+still running or waiting, it is not possible. Notifications, documents, assigned numbers and tasks stay.
+
+### A field cannot be deleted because "open instances" use it.
+
+A run or process that is still running or waiting needs the field in the version it started with, even if the
+current version no longer uses it. The message names it. Wait for the instances to end or cancel them
+(**Automation › Monitoring**), then delete the field.
+
 ## Backup and restore
 
 ### When saving, SAFT says the app is being backed up.

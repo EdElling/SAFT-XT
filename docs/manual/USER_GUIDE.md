@@ -1171,9 +1171,16 @@ see the processes you may start.
    condition took. If a step fails after a waiting time, you get a notification in the bell with a link to the
    instance.
 
-**"Cancel"** ends the instance; what it has done so far remains. Processes have no preview and no "Undo" as runs do.
+**"Cancel"** ends the instance; what it has done so far remains. Processes have no preview as runs do.
 After a waiting time the process no longer acts in your name but with the rights the administration approved for it;
 the history of the records then shows no person.
+
+**Retrying a step and undoing:** If a process you started failed because of an error in a step, the instance page
+shows **"Retry step"**. Once the cause is fixed (for example a missing value in the record), the failed section runs
+again; what it had written in the first attempt was not saved. The button is not offered when the process ended
+itself with a message. After the end, **"Undo"** restores the old values as for a run (section 4.12), including what
+subprocesses changed; notifications, documents, assigned numbers and tasks stay. For processes that started by
+themselves, the administration retries and undoes.
 
 **Processes that start by themselves:** some processes run **for a record** and start without you doing anything:
 on save (in the music school **"Zahlung überwachen"** as soon as an invoice changes to "Sent") or through the button of

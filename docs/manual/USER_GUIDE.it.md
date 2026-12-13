@@ -1248,9 +1248,17 @@ processi sono predisposti dall’amministrazione (Guida dell’amministratore, c
    preso da una condizione. Se un passaggio non riesce dopo un tempo di attesa, ricevete una notifica nella campanella
    con un link all’istanza.
 
-**«Interrompi»** termina l’istanza; ciò che ha fatto finora rimane. I processi non hanno né anteprima né «Revoca
-elaborazione» come le elaborazioni. Dopo un tempo di attesa il processo non agisce più a vostro nome, ma con i diritti
+**«Interrompi»** termina l’istanza; ciò che ha fatto finora rimane. I processi non hanno un’anteprima come le
+elaborazioni. Dopo un tempo di attesa il processo non agisce più a vostro nome, ma con i diritti
 che l’amministrazione ha approvato per esso; la cronologia dei record non indica allora alcuna persona.
+
+**Ripetere il passo e revocare:** Se un processo che avete avviato è fallito per un errore in un passo, la pagina
+dell’istanza mostra **«Ripeti passo»**. Risolta la causa (ad esempio un valore mancante nel record), la parte fallita
+viene eseguita di nuovo; ciò che aveva scritto al primo tentativo non era stato salvato. Il pulsante non è offerto
+quando il processo si è concluso da solo con un messaggio. Dopo la fine, **«Revoca processo»** ripristina i vecchi
+valori come per un’elaborazione (sezione 4.12), compreso ciò che hanno modificato i sottoprocessi; messaggi,
+documenti, numeri assegnati e compiti restano. Per i processi che si avviano da soli, ripete e revoca
+l’amministrazione.
 
 **Processi che si avviano da soli:** alcuni processi vengono eseguiti **per un record** e si avviano senza che
 facciate nulla: al salvataggio (nella scuola di musica **«Zahlung überwachen»**, non appena una fattura passa a

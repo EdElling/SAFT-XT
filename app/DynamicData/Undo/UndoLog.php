@@ -20,15 +20,16 @@ final class UndoLog
 {
     /**
      * @param  list<int|string>  $ids
+     * @param  string|list<string>  $run  eine Kennung oder mehrere (Prozess samt Unterprozessen, B-142 P3.4b)
      * @return array<string, array{old: array<string, mixed>, new: array<string, mixed>, events: list<string>}>
      */
-    public static function logged(CustomTable $table, array $ids, string $run): array
+    public static function logged(CustomTable $table, array $ids, string|array $run): array
     {
         $entries = Activity::query()
             ->select(['id', 'subject_id', 'event', 'attribute_changes'])
             ->where('subject_type', DynamicRecord::MORPH_PREFIX.$table->name)
             ->whereIn('subject_id', $ids)
-            ->where('properties->run', $run)
+            ->whereIn('properties->run', (array) $run)
             ->orderBy('id')
             ->get();
         $logged = [];
@@ -49,14 +50,15 @@ final class UndoLog
      * Datensätze, die Regeln nachher unter der Kennung $run schrieben (B-142 P2.2, PROCESSES.md Frage 27), als Paare aus
      * Tabelle und Schlüssel, die zuletzt geschriebenen zuerst. Nur Tabellen des Table-Designers (Präfix der Morph-Art).
      *
+     * @param  string|list<string>  $run
      * @return array<string, array{0: string, 1: int|string}>
      */
-    public static function ruleFollowUps(string $run): array
+    public static function ruleFollowUps(string|array $run): array
     {
         $found = [];
         $entries = Activity::query()
             ->select(['id', 'subject_type', 'subject_id'])
-            ->where('properties->run', $run)
+            ->whereIn('properties->run', (array) $run)
             ->whereNotNull('properties->rule')
             ->where('subject_type', 'like', DynamicRecord::MORPH_PREFIX.'%')
             ->orderByDesc('id')

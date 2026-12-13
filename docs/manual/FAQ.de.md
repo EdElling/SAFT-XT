@@ -820,6 +820,27 @@ Weil für diesen Datensatz derselbe Prozess schon läuft: Je Datensatz läuft ei
 Instanz vermerkt es mit „Nicht gestartet: Für diesen Datensatz läuft der Prozess schon.“ Die laufende Instanz finden
 Sie in der Liste der Instanzen des aufgerufenen Prozesses.
 
+### Mein Prozess ist fehlgeschlagen. Muss ich ihn neu starten?
+
+Meist nicht. Ist ein Schritt an einem Fehler gescheitert, zeigt die Seite der Instanz **„Schritt wiederholen“**:
+Beheben Sie die Ursache, dann läuft der gescheiterte Abschnitt ab dem letzten Wartepunkt noch einmal. Vom ersten
+Versuch ist nichts gespeichert, es entsteht also nichts doppelt. Fehlt der Knopf, hat der Prozess sich selbst beendet
+(Meldung, Frist oder Höchstzahl der Wiederholungen), oder Sie haben ihn nicht selbst gestartet; dann hilft die
+Administration. Ist ein Unterprozess gescheitert, wiederholen Sie den Schritt beim aufrufenden Prozess.
+
+### Kann ich einen Prozess zurücknehmen?
+
+Ja, wenn er zu Ende ist (beendet, fehlgeschlagen oder abgebrochen) und Sie ihn gestartet haben oder die Prozesse der
+App verwalten oder überwachen. **„Zurücknehmen“** steht an der obersten Instanz und nimmt alle Unterprozesse mit
+zurück; solange einer davon noch läuft oder wartet, geht es nicht. Mitteilungen, Dokumente, vergebene Nummern und
+Aufgaben bleiben.
+
+### Ein Feld lässt sich nicht löschen, weil „offene Instanzen“ es nutzen.
+
+Ein Lauf oder Prozess, der noch läuft oder wartet, braucht das Feld in der Version, mit der er gestartet ist, auch
+wenn die aktuelle Version es nicht mehr nutzt. Die Meldung nennt ihn. Warten Sie das Ende der Instanzen ab oder
+brechen Sie sie ab (**Automatisierung › Überwachung**), dann löschen Sie das Feld.
+
 ## Sicherung und Wiederherstellung
 
 ### Beim Speichern meldet SAFT, die App werde gerade gesichert.

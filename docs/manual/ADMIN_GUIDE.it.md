@@ -3492,7 +3492,8 @@ diritti.
 
 - **Diritti:** *Processi: gestire* per creare, modificare, approvare, eliminare e avviare; per ogni processo il
   diritto dell’app **Avviare il processo: <nome>**, creato con il processo e assegnato nel modulo dei ruoli. Chi avvia
-  vede e gestisce le proprie istanze.
+  vede e gestisce le proprie istanze. *Processi: monitorare* vede e gestisce tutte le istanze, senza modificare né
+  avviare processi (vedi «Monitorare, ripetere e revocare»).
 - **Più istanze:** «Avvia» non è mai bloccato; un processo è in corso una volta per caso. Indicare due volte lo stesso
   record avvia due istanze.
 - **Senza persona dopo il punto di attesa:** Fino al primo punto di attesa nel registro delle modifiche figura la
@@ -3510,18 +3511,49 @@ diritti.
 - **Pagina dell’istanza:** stato «In attesa» con **«In attesa fino al …»**, sotto il protocollo per passaggio.
   **Proseguire ora** (solo con *Processi: gestire*) salta, dopo una conferma, il resto del tempo di attesa.
   «Interrompi» termina l’istanza; ciò che ha fatto rimane, e un sottoprocesso che essa attende viene interrotto con
-  lei. «Revoca elaborazione» non esiste ancora per i
-  processi.
+  lei. Ripetere e revocare sono descritti nella sezione successiva.
 - **Nessuna scadenza:** Le istanze in attesa e sospese di un processo non scadono; il tempo di attesa delle
   elaborazioni (24 ore) non vale per loro.
 - **Notifica:** Se un tratto non riesce dopo un punto di attesa o si ferma a un limite, la persona che ha avviato e
-  tutti coloro che hanno *Processi: gestire* nell’app ricevono una notifica nella campanella con un link all’istanza.
+  tutti coloro che hanno *Processi: gestire* o *Processi: monitorare* nell’app ricevono una notifica nella campanella
+  con un link all’istanza. Se l’account della persona che ha avviato è disattivato, va solo alla gestione e al
+  monitoraggio.
 - **Approvazione non valida:** Se un processo perde la sua approvazione (capitolo 17), le istanze in attesa non
   vengono risvegliate. Se approvate di nuovo la stessa versione, proseguono da sole non appena il loro tempo è
   trascorso; se approvate un’altra versione, vengono interrotte.
 - **App bloccata:** Durante un backup o un ripristino non viene risvegliato nulla; le istanze vengono trattate al
   passaggio successivo.
 
+### Monitorare, ripetere e revocare
+
+- **Diritto *Processi: monitorare*:** Chi lo ha in un’app vede le istanze di tutte le elaborazioni e di tutti i
+  processi per tutti, le sospende, le riprende, le interrompe, ripete un passo e le revoca. Vede le definizioni in
+  sola lettura: modificare, approvare e avviare restano a *Processi: gestire* o al diritto per elaborazione o
+  processo. Non ne fanno parte «Proseguire ora» a un punto di attesa, lo svolgimento dei compiti altrui e il download
+  del file raccolto di un’elaborazione. Le elaborazioni personali e quelle dell’assistente sono viste solo da chi le
+  possiede e da chi gestisce l’app.
+- **Automazione › Monitoraggio:** le istanze delle app in cui gestite o monitorate, per elaborazioni, processi ed
+  elaborazioni dell’assistente. Il filtro «Stato» mostra per impostazione predefinita ciò che è aperto o fallito;
+  gli altri filtri sono «Tipo», «Origine» (manualmente, pianificazione, al salvataggio, da una regola, come
+  sottoprocesso, assistente) e «Persona». Un clic apre l’istanza.
+- **Chi ha solo salvato non gestisce:** Se un processo parte al salvataggio, da una regola o come sottoprocesso, la
+  persona che lo ha innescato vede l’istanza, ma solo gestione e monitoraggio possono sospenderla e interromperla.
+- **Ripeti passo:** Se un processo è fallito per un errore in un passo (un comando, una formula, una regola rifiuta)
+  o per un sottoprocesso fallito, la pagina dell’istanza mostra **«Ripeti passo»**. Risolvete prima la causa. Poi la
+  parte fallita viene eseguita di nuovo dall’ultimo punto di attesa; ciò che aveva scritto al primo tentativo non era
+  stato salvato. In un insieme riparte dal risultato fallito. Il protocollo conserva la riga fallita e segna le nuove
+  con «Tentativo 2». Il pulsante non è offerto quando la definizione stessa ha terminato il processo (blocco «fail»,
+  scadenza senza «on_timeout», ripetizione senza «on_max»), dopo un’interruzione e dopo una revoca. Se un processo
+  chiamante ha atteso l’istanza, ripetete il passo lì (link «Al processo chiamante»); avvia un nuovo sottoprocesso.
+- **Revocare:** Un processo terminato, fallito o interrotto può essere revocato come un’elaborazione
+  ([capitolo 17](#17-elaborazioni-automazione)) non appena anche tutti i suoi sottoprocessi sono terminati. La revoca
+  riprende l’istanza e tutti i sottoprocessi in un solo passaggio; il pulsante («Revoca processo») esiste quindi solo
+  all’istanza più alta. La conferma indica il numero di sottoprocessi e ciò che resta: messaggi, documenti, numeri
+  assegnati, compiti e processi avviati con «process.start».
+- **Eliminare campi e tabelle:** Un campo disattivato o una tabella disattivata non può essere eliminato nel
+  designer delle tabelle finché una versione con istanze aperte lo utilizza, anche una versione precedente. Il
+  messaggio indica l’elaborazione o il processo, la versione e il numero di istanze. Attendete la loro fine o
+  interrompetele.
 
 ## Allegato A – Panoramica dei diritti
 
@@ -3559,6 +3591,7 @@ sono riservate e non si possono assegnare a nessun ruolo: **Visualizza come ruol
 | Documenti: inviare | inviare per e-mail i documenti creati (diritto dell’app, in più a *Documenti: generare*; assegnato a nessuno dopo l’installazione) |
 | Documenti: generare | creare e scaricare documenti da modelli (diritto dell’app, più il diritto di lettura sulla tabella; il deposito in un campo file richiede in più il diritto di modifica, la rimozione di documenti creati il diritto di cancellazione) |
 | Processi: gestire | creare, modificare, approvare ed eliminare le elaborazioni e le regole di un’app, avviare le elaborazioni e gestirne tutte le istanze (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione) e [capitolo 18](#18-regole-automazione)) |
+| Processi: monitorare | vedere, sospendere, riprendere e interrompere le istanze delle elaborazioni e dei processi per tutti di un’app, ripetere un passo e revocarle; definizioni in sola lettura; elenco *Automazione › Monitoraggio* (diritto dell’app, vedi [capitolo 19](#19-processi-automazione), «Monitorare, ripetere e revocare») |
 | Processi: automazioni personali | creare, avviare, pianificare e revocare elaborazioni personali nell’app; si svolgono con i propri diritti; regole personali con «Allora: messaggio a me» (diritto dell’app, vedi [capitolo 17](#17-elaborazioni-automazione) e [Regole personali](#regole-personali)) |
 | Assistente IA: Automazione | assistente sulle pagine di un’elaborazione e di una regola (diritto dell’app, oltre a *Processi: gestire* o *Processi: automazioni personali*; vedi [Assistente per le elaborazioni](#assistente-per-le-elaborazioni) e [Assistente per le regole](#assistente-per-le-regole)) |
 | Assistente IA: Formule | aiuto IA nell’editor di formule: «Proponi» da una descrizione e «Spiega la formula» (diritto dell’app; vale nell’app della tabella, per report e diritti sulle righe nell’app attuale) |

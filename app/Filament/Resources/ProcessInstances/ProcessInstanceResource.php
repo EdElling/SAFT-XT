@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Filament\Resources\ProcessInstances;
 
 use App\Ai\RecordChoices;
-use App\Apps\AppPermissions;
 use App\Filament\Resources\ProcessDefinitions\ProcessDefinitionResource;
 use App\Filament\Resources\Processes\ProcessResource;
 use App\Filament\Resources\ProcessInstances\Pages\ListAssistantRuns;
+use App\Filament\Resources\ProcessInstances\Pages\ListProcessInstances;
 use App\Filament\Resources\ProcessInstances\Pages\ViewProcessInstance;
 use App\Filament\Support\LocalizedTitleCase;
 use App\Models\ProcessDefinition;
@@ -38,6 +38,9 @@ class ProcessInstanceResource extends Resource
 
     protected static bool $shouldRegisterNavigation = false;
 
+    /** Ziel des Systemmenüs automation.monitoring (Migration 162, MenuSeeder::AUTOMATION_ENTRIES). */
+    public const string INDEX_ROUTE = 'filament.admin.resources.process-instances.index';
+
     public static function getModelLabel(): string
     {
         return __('processes.ui.instance');
@@ -53,29 +56,29 @@ class ProcessInstanceResource extends Resource
         return $record instanceof ProcessInstance ? $record->displayName() : '';
     }
 
-    /** Eigene Instanzen und die der Apps, deren Läufe die Person verwaltet (Nr. 60). */
+    /**
+     * Eigene Instanzen, die der Apps, deren Läufe die Person verwaltet (Nr. 60), und die sie überwacht (Nr. 90).
+     *
+     * @return Builder<ProcessInstance>
+     */
     public static function getEloquentQuery(): Builder
     {
         $user = auth()->user();
-        $query = parent::getEloquentQuery()->with(['process_definition', 'process_version', 'user']);
+        $query = ProcessInstance::query()->with(['process_definition', 'process_version', 'user']);
 
-        if (! $user instanceof User) {
-            return $query->whereKey([]);
-        }
-
-        if (AppPermissions::can($user, ProcessPermissions::MANAGE, null)) {
-            return $query;
-        }
-
-        $apps = AppPermissions::appIds($user, ProcessPermissions::MANAGE);
-
-        return $query->where(static fn (Builder $query): Builder => $query->where('user_id', $user->id)->orWhereIn('app_id', $apps));
+        return $user instanceof User ? ProcessPermissions::instanceScope($query, $user) : $query->whereKey([]);
     }
 
-    /** Ohne eigene Liste: Brotkrumen und „Zurück“ führen zu den Läufen. */
+    /**
+     * Brotkrumen und „Zurück“: zur Liste „Überwachung“ für alle, die sie sehen (Nr. 90), sonst zu den Läufen.
+     */
     public static function getIndexUrl(array $parameters = [], bool $isAbsolute = true, ?string $panel = null, ?Model $tenant = null, bool $shouldGuessMissingParameters = false): string
     {
-        return ProcessDefinitionResource::getUrl('index', isAbsolute: $isAbsolute, panel: $panel);
+        $user = auth()->user();
+
+        return $user instanceof User && ProcessPermissions::seesMonitoring($user)
+            ? static::getUrl('index', $parameters, $isAbsolute, $panel, $tenant)
+            : ProcessDefinitionResource::getUrl('index', isAbsolute: $isAbsolute, panel: $panel);
     }
 
     /**
@@ -120,6 +123,7 @@ class ProcessInstanceResource extends Resource
     public static function getPages(): array
     {
         return [
+            'index' => ListProcessInstances::route('/'),
             'assistant' => ListAssistantRuns::route('/assistant'),
             'view' => ViewProcessInstance::route('/{record}'),
         ];

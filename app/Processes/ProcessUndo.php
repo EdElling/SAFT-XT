@@ -10,6 +10,7 @@ use App\DynamicData\Undo\UndoSource;
 use App\DynamicData\Write\WriteOptions;
 use App\Models\CustomTable;
 use App\Models\DynamicRecord;
+use App\Models\HumanTask;
 use App\Models\ProcessInstance;
 use App\Models\ProcessStep;
 use App\Models\User;
@@ -26,6 +27,11 @@ use Illuminate\Support\Collection;
  *
  * Änderungen, die Regeln nachher unter der Kennung des Laufs schrieben (B-142 P2.2, PROCESSES.md Frage 27), gehen mit
  * zurück; die Rücknahme selbst führt keine Regeln aus.
+ *
+ * Prozesse (B-142 P3.4b, ARCHITECTURE Nr. 90): Ein Gang nimmt die Instanz und alle ihre Unterprozesse zurück (über
+ * `caller_id`, alle Ebenen, mit und ohne Warten), jede mit ihrer eigenen Kennung, rückwärts in der Reihenfolge des
+ * Schreibens. Angeboten wird er nur an der obersten Instanz, wenn der ganze Baum beendet ist. Aufgaben, To-dos und über
+ * `process.start` gestartete Prozesse bleiben und werden gemeldet.
  *
  * Akteur wie beim Lauf (Entscheid 1 zu P1b.1): ein Lauf für alle mit der deklarierten Wirkung (ohne Zeilenrechte, nur
  * die Datensätze, die dieser Lauf geschrieben hat), ein persönlicher Lauf als seine Eigentümerin mit ihren Rechten.
@@ -45,6 +51,17 @@ final readonly class ProcessUndo implements UndoSource
         return $this->instance->run();
     }
 
+    /** Eine Kennung je Instanz; eine Folge aus dem Assistenten teilt sich die Kennung ihres ersten Laufs (Nr. 65). */
+    public function runs(): array
+    {
+        if ($this->instance->isAdHoc()) {
+            return [$this->run()];
+        }
+
+        return ProcessInstance::query()->whereKey($this->instances())->orderBy('id')->get()
+            ->map(static fn (ProcessInstance $instance): string => $instance->run())->values()->all();
+    }
+
     /** Lauf für alle (deklarierte Wirkung) oder persönlicher Lauf (Eigentümerin). */
     public function declared(): bool
     {
@@ -52,14 +69,20 @@ final readonly class ProcessUndo implements UndoSource
     }
 
     /**
-     * Instanzen, deren Wirkung zurückgeht: die Instanz selbst, bei einer Folge aus dem Assistenten (Stufe B) der erste
-     * Lauf und alle freigegebenen Glieder unter derselben Kennung (Nr. 65).
+     * Instanzen, deren Wirkung zurückgeht: bei einer Folge aus dem Assistenten (Stufe B) der erste Lauf und alle
+     * freigegebenen Glieder unter derselben Kennung (Nr. 65), sonst die Instanz und alle ihre Unterprozesse (Nr. 90).
      *
      * @return list<int>
      */
-    private function instances(): array
+    public function instances(): array
     {
-        return $this->instance->isAdHoc() ? $this->instance->chainIds() : [$this->instance->id];
+        return $this->instance->isAdHoc() ? $this->instance->chainIds() : $this->instance->treeIds();
+    }
+
+    /** Zahl der Unterprozesse, die mit zurückgehen. */
+    public function subprocesses(): int
+    {
+        return $this->instance->isAdHoc() ? 0 : count($this->instances()) - 1;
     }
 
     /**
@@ -92,7 +115,7 @@ final readonly class ProcessUndo implements UndoSource
 
         // Folgeänderungen der Regeln unter dieser Kennung (B-142 P2.2, Frage 27) zuerst: Sie kamen nach ihrem Auslöser,
         // und ein angelegter Folgedatensatz verweist oft auf ihn (Löschsperre).
-        $ordered = [...UndoLog::ruleFollowUps($this->run()), ...$ordered];
+        $ordered = [...UndoLog::ruleFollowUps($this->runs()), ...$ordered];
 
         foreach ($ordered as [$table, $id]) {
             $byTable[$table][(string) $id] = $id;
@@ -197,7 +220,7 @@ final readonly class ProcessUndo implements UndoSource
             'status' => ProcessInstance::UNDONE,
             'undone_at' => now(),
             'undone_by' => $user instanceof User ? $user->id : null,
-            'undo_result' => [...$result, 'notifications' => $this->notifications(), 'documents' => $this->documents()],
+            'undo_result' => [...$result, 'notifications' => $this->notifications(), 'documents' => $this->documents(), 'tasks' => $this->tasks(), 'started' => $this->started(), 'subprocesses' => $this->subprocesses()],
         ])->save();
 
         // Glieder einer Folge gehen mit dem ersten Lauf zurück.
@@ -213,8 +236,13 @@ final readonly class ProcessUndo implements UndoSource
         $notifications = $this->notifications();
         $documents = $this->documents();
 
+        $tasks = $this->tasks();
+        $started = $this->started();
+
         return ($notifications === 0 ? '' : ' '.trans_choice('processes.undo.notifications_remain', $notifications, ['count' => $notifications]))
-            .($documents === 0 ? '' : ' '.trans_choice('processes.undo.documents_remain', $documents, ['count' => $documents]));
+            .($documents === 0 ? '' : ' '.trans_choice('processes.undo.documents_remain', $documents, ['count' => $documents]))
+            .($tasks === 0 ? '' : ' '.trans_choice('processes.undo.tasks_remain', $tasks, ['count' => $tasks]))
+            .($started === 0 ? '' : ' '.trans_choice('processes.undo.started_remain', $started, ['count' => $started]));
     }
 
     public function undoRun(): string
@@ -239,11 +267,24 @@ final readonly class ProcessUndo implements UndoSource
         return ProcessStep::query()->whereIn('process_instance_id', $this->instances())->where('status', ProcessStep::DONE)->where('command', ProcessFormat::DOCUMENT)->count();
     }
 
+    /** Aufgaben für Menschen und To-dos (`human`, `task.create`): bleiben, wie sie sind. */
+    public function tasks(): int
+    {
+        return HumanTask::query()->whereIn('process_instance_id', $this->instances())->count()
+            + ProcessStep::query()->whereIn('process_instance_id', $this->instances())->where('status', ProcessStep::DONE)->where('command', ProcessFormat::TASK)->count();
+    }
+
+    /** Über `process.start` gestartete Prozesse: eigene Instanzen, sie laufen weiter und lassen sich selbst zurücknehmen. */
+    public function started(): int
+    {
+        return ProcessStep::query()->whereIn('process_instance_id', $this->instances())->where('status', ProcessStep::DONE)->where('command', ProcessFormat::START)->count();
+    }
+
     /**
      * Vorschau für die Bestätigung: die ersten SCAN Datensätze einordnen, ohne zu schreiben; Zählungen je Einordnung
      * und je Tabelle.
      *
-     * @return array{counts: array<string, int>, tables: array<string, array{label: string, count: int}>, total: int, partial: bool, notifications: int, documents: int}
+     * @return array{counts: array<string, int>, tables: array<string, array{label: string, count: int}>, total: int, partial: bool, notifications: int, documents: int, tasks: int, started: int, subprocesses: int}
      */
     public function preview(): array
     {
@@ -266,7 +307,7 @@ final readonly class ProcessUndo implements UndoSource
             }
 
             $records = $this->load($table, $ids);
-            $logged = UndoLog::logged($table, $ids, $this->run());
+            $logged = UndoLog::logged($table, $ids, $this->runs());
             $tables[$name] = ['label' => $table->label, 'count' => 0];
 
             foreach ($ids as $id) {
@@ -279,7 +320,7 @@ final readonly class ProcessUndo implements UndoSource
             }
         }
 
-        return ['counts' => $counts, 'tables' => $tables, 'total' => count($items), 'partial' => count($items) > self::SCAN, 'notifications' => $this->notifications(), 'documents' => $this->documents()];
+        return ['counts' => $counts, 'tables' => $tables, 'total' => count($items), 'partial' => count($items) > self::SCAN, 'notifications' => $this->notifications(), 'documents' => $this->documents(), 'tasks' => $this->tasks(), 'started' => $this->started(), 'subprocesses' => $this->subprocesses()];
     }
 
     /** Wurde eine der Tabellen dieses Laufs nach seinem Ende wiederhergestellt (B-141 W2)? Dann gibt es den Stand nicht mehr. */

@@ -121,8 +121,9 @@ final class ProcessNotices
 
     /**
      * Ein Prozess ist nach einem Wartepunkt stehen geblieben (B-142 P3.1, Nr. 86, Frage 44): fehlgeschlagen oder an
-     * einer Grenze angehalten, ohne dass jemand zusieht. Die startende Person (falls aktiv) und die Verwaltung der App
-     * erfahren es, mit Pfad-Link auf die Instanz (Nr. 64).
+     * einer Grenze angehalten, ohne dass jemand zusieht. Die startende Person (falls aktiv), die Verwaltung der App und
+     * alle mit *Prozesse: überwachen* in der App (Rest von Frage 44, Nr. 90) erfahren es, mit Pfad-Link auf die Instanz
+     * (Nr. 64). Ist die startende Person nicht mehr aktiv, nur Verwaltung und Überwachung.
      */
     public static function stoppedUnattended(ProcessInstance $instance): void
     {
@@ -133,8 +134,8 @@ final class ProcessNotices
         }
 
         // Von einer Regel oder vom Speichern gestartet (Nr. 87): Die auslösende Person hat nur gespeichert, sie erfährt
-        // nichts von einem Prozess, den sie nicht kennt – nur die Verwaltung.
-        $recipients = collect(array_filter([$instance->triggered() ? null : $instance->user]))->merge(self::managers($definition));
+        // nichts von einem Prozess, den sie nicht kennt – nur Verwaltung und Überwachung.
+        $recipients = collect(array_filter([$instance->triggered() ? null : $instance->user]))->merge(ProcessPermissions::overseers($definition));
         $failed = $instance->status === ProcessInstance::FAILED;
 
         foreach ($recipients->filter(static fn (User $user): bool => $user->is_active)->unique('id') as $user) {

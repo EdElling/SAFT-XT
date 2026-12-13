@@ -842,6 +842,27 @@ Parce que le même processus tourne déjà pour cet enregistrement : un processu
 enregistrement. Le protocole de l’instance le note avec « Non démarré : le processus tourne déjà pour cet
 enregistrement. » Vous trouvez l’instance en cours dans la liste des instances du processus appelé.
 
+### Mon processus a échoué. Dois-je le relancer ?
+
+En général non. Si une étape a échoué à cause d’une erreur, la page de l’instance affiche **« Répéter l’étape »** :
+corrigez la cause, puis la partie échouée s’exécute à nouveau depuis le dernier point d’attente. Rien de la première
+tentative n’a été enregistré, rien n’est donc créé en double. Si le bouton manque, le processus s’est terminé
+lui-même (message, délai ou nombre maximal de répétitions), ou vous ne l’avez pas lancé vous-même ; l’administration
+vous aide alors. Si un sous-processus a échoué, répétez l’étape au processus appelant.
+
+### Puis-je révoquer un processus ?
+
+Oui, dès qu’il est terminé (terminé, échoué ou annulé) et que vous l’avez lancé ou que vous gérez ou surveillez les
+processus de l’app. **« Révoquer le processus »** se trouve à l’instance la plus haute et reprend aussi tous les
+sous-processus ; tant que l’un d’eux tourne ou attend encore, ce n’est pas possible. Les messages, documents, numéros
+attribués et tâches restent.
+
+### Un champ ne peut pas être supprimé parce que des « instances ouvertes » l’utilisent.
+
+Un traitement ou un processus qui tourne ou attend encore a besoin du champ dans la version avec laquelle il a
+démarré, même si la version actuelle ne l’utilise plus. Le message le nomme. Attendez la fin des instances ou
+annulez-les (**Automatisation › Surveillance**), puis supprimez le champ.
+
 ## Sauvegarde et restauration
 
 ### Lors de l’enregistrement, SAFT indique que l’app est en cours de sauvegarde.

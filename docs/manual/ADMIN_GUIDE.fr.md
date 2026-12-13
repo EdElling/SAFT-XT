@@ -3618,7 +3618,8 @@ droits peut approuver.
 
 - **Droits :** *Processus: gérer* pour créer, modifier, approuver, supprimer et lancer ; par processus le droit d’app
   **Lancer le processus : <nom>**, créé avec le processus et attribué dans le formulaire des rôles. La personne qui
-  lance voit et pilote ses propres instances.
+  lance voit et pilote ses propres instances. *Processus: surveiller* voit et pilote toutes les instances, sans
+  modifier ni lancer de processus (voir « Surveiller, répéter et révoquer »).
 - **Plusieurs instances :** « Lancer » n’est jamais verrouillé ; un processus tourne une fois par cas. Indiquer deux
   fois le même enregistrement lance deux instances.
 - **Sans personne après le point d’attente :** Jusqu’au premier point d’attente, la personne qui a lancé figure dans
@@ -3636,18 +3637,52 @@ droits peut approuver.
 - **Page de l’instance :** état « En attente » avec **« En attente jusqu’au … »**, en dessous le protocole par étape.
   **Poursuivre maintenant** (uniquement avec *Processus: gérer*) ignore, après confirmation, le reste du délai.
   « Annuler » met fin à l’instance ; ce qu’elle a fait est conservé, et un sous-processus qu’elle attend est annulé
-  avec elle. « Révoquer le traitement » n’existe pas encore
-  pour les processus.
+  avec elle. Répéter et révoquer sont décrits dans la
+  section suivante.
 - **Pas d’expiration :** Les instances en attente et suspendues d’un processus n’expirent pas ; le délai d’attente des
   traitements (24 heures) ne s’applique pas à elles.
 - **Notification :** Si un tronçon échoue après un point d’attente ou s’arrête à une limite, la personne qui a lancé
-  et toutes celles ayant *Processus: gérer* dans l’app reçoivent une notification dans la cloche avec un lien vers
-  l’instance.
+  et toutes celles ayant *Processus: gérer* ou *Processus: surveiller* dans l’app reçoivent une notification dans la
+  cloche avec un lien vers l’instance. Si le compte de la personne qui a lancé est désactivé, elle ne va qu’à la
+  gestion et à la surveillance.
 - **Approbation invalide :** Si un processus perd son approbation (chapitre 17), les instances en attente ne sont pas
   réveillées. Si vous approuvez à nouveau la même version, elles continuent d’elles-mêmes dès que leur délai est
   écoulé ; si vous approuvez une autre version, elles sont annulées.
 - **App verrouillée :** Pendant une sauvegarde ou une restauration, rien n’est réveillé ; les instances passent au
   prochain passage.
+
+### Surveiller, répéter et révoquer
+
+- **Droit *Processus: surveiller* :** Qui l’a dans une app voit les instances de tous les traitements et processus
+  pour tous, les suspend, les reprend, les annule, répète une étape et les révoque. Il voit les définitions en
+  lecture seule : modifier, approuver et lancer restent à *Processus: gérer* ou au droit par traitement ou processus.
+  N’en font pas partie « Poursuivre maintenant » à un point d’attente, le traitement des tâches d’autrui et le
+  téléchargement du fichier groupé d’un traitement. Les traitements personnels et ceux de l’assistant ne sont vus que
+  par leur propriétaire et par qui gère l’app.
+- **Automatisation › Surveillance :** les instances des apps dans lesquelles vous gérez ou surveillez, pour les
+  traitements, les processus et les traitements de l’assistant. Le filtre « État » montre par défaut ce qui est
+  ouvert ou échoué ; les autres filtres sont « Type », « Origine » (manuellement, planification, à l’enregistrement,
+  depuis une règle, comme sous-processus, assistant) et « Personne ». Un clic ouvre l’instance.
+- **Qui a seulement enregistré ne pilote pas :** Si un processus démarre à l’enregistrement, depuis une règle ou
+  comme sous-processus, la personne déclenchante voit l’instance, mais seules la gestion et la surveillance peuvent
+  la suspendre et l’annuler.
+- **Répéter l’étape :** Si un processus a échoué à cause d’une erreur dans une étape (une commande, une formule, une
+  règle refuse) ou d’un sous-processus échoué, la page de l’instance affiche **« Répéter l’étape »**. Corrigez
+  d’abord la cause. Ensuite, la partie échouée s’exécute à nouveau depuis le dernier point d’attente ; ce qu’elle
+  avait écrit à la première tentative n’était pas enregistré. Dans un ensemble, elle reprend au résultat échoué. Le
+  protocole conserve la ligne échouée et marque les nouvelles par « Tentative 2 ». Le bouton n’est pas proposé quand
+  la définition a elle-même terminé le processus (bloc « fail », délai sans « on_timeout », répétition sans
+  « on_max »), après une annulation et après une révocation. Si un processus appelant a attendu l’instance, répétez
+  l’étape là-bas (lien « Vers le processus appelant ») ; il démarre un nouveau sous-processus.
+- **Révoquer :** Un processus terminé, échoué ou annulé peut être révoqué comme un traitement
+  ([chapitre 17](#17-traitements-automatisation)) dès que tous ses sous-processus sont eux aussi terminés. La
+  révocation reprend l’instance et tous les sous-processus en un seul passage ; le bouton n’existe donc qu’à
+  l’instance la plus haute. La confirmation indique le nombre de sous-processus et ce qui reste : messages,
+  documents, numéros attribués, tâches et processus démarrés par « process.start ».
+- **Supprimer des champs et des tables :** Un champ désactivé ou une table désactivée ne peut pas être supprimé dans
+  le concepteur de tables tant qu’une version ayant des instances ouvertes l’utilise, même une version plus
+  ancienne. Le message indique le traitement ou le processus, la version et le nombre d’instances. Attendez leur fin
+  ou annulez-les.
 
 
 ## Annexe A – Aperçu des droits
@@ -3687,6 +3722,7 @@ entrée de menu). Dans un rôle avec app, les droits d’app n’agissent que da
 | Documents: envoyer | envoyer par e-mail les documents créés (droit d’app, en plus de *Documents : générer* ; attribué à personne après l’installation) |
 | Documents: générer | créer et télécharger des documents à partir de modèles (droit d’app, plus le droit de lecture sur la table ; le dépôt dans un champ de fichiers requiert en plus le droit de modification, le retrait de documents créés le droit de suppression) |
 | Processus: gérer | créer, modifier, approuver et supprimer les traitements et les règles d’une app, lancer les traitements et piloter toutes leurs instances (droit d’app, voir [chapitre 17](#17-traitements-automatisation) et [chapitre 18](#18-règles-automatisation)) |
+| Processus: surveiller | voir, suspendre, reprendre et annuler les instances des traitements et processus pour tous d’une app, répéter une étape et les révoquer ; définitions en lecture seule ; liste *Automatisation › Surveillance* (droit d’app, voir [chapitre 19](#19-processus-automatisation), « Surveiller, répéter et révoquer ») |
 | Processus: automatisations personnelles | créer, lancer, planifier et révoquer des traitements personnels dans l’app ; ils s’exécutent avec ses propres droits ; règles personnelles avec « Alors : message à moi » (droit d’app, voir [chapitre 17](#17-traitements-automatisation) et [Règles personnelles](#règles-personnelles)) |
 | Assistant IA : Automatisation | assistant sur les pages d’un traitement et d’une règle (droit d’app, en plus de *Processus: gérer* ou *Processus: automatisations personnelles* ; voir [Assistant pour les traitements](#assistant-pour-les-traitements) et [Assistant pour les règles](#assistant-pour-les-règles)) |
 | Assistant IA : Formules | aide IA dans l’éditeur de formules : « Proposer » à partir d’une description et « Expliquer la formule » (droit d’app ; vaut dans l’app de la table, pour les rapports et les droits sur les lignes dans l’app actuelle) |

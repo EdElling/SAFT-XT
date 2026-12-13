@@ -32,17 +32,18 @@ final class UndoProcessAction
         };
 
         return Action::make('undo')
-            ->label(__('processes.undo.action'))
+            ->label(__($instance->isProcess() ? 'processes.undo.action_process' : 'processes.undo.action'))
             ->icon('heroicon-o-arrow-uturn-left')
             ->color('warning')
             ->visible(static fn (): bool => (new ProcessUndo($instance->refresh()))->allows(self::user()))
             ->modalIcon('heroicon-o-arrow-uturn-left')
-            ->modalHeading(__('processes.undo.heading'))
+            ->modalHeading(__($instance->isProcess() ? 'processes.undo.heading_process' : 'processes.undo.heading'))
             ->modalWidth(Width::TwoExtraLarge)
             ->modalContent(static fn () => view('filament.processes.undo-confirm', [
                 'preview' => $preview(),
                 'scan' => ProcessUndo::SCAN,
                 'again' => $instance->undone_at !== null,
+                'process' => $instance->isProcess(),
             ]))
             ->modalSubmitActionLabel(static function () use ($preview): string {
                 $data = $preview();
@@ -60,7 +61,7 @@ final class UndoProcessAction
                 $problem = (new ProcessUndo($instance->refresh()))->problem($user);
 
                 if ($problem !== null) {
-                    Notification::make()->danger()->title(__('processes.undo.errors.'.$problem))->send();
+                    Notification::make()->danger()->title(__('processes.undo.'.($instance->isProcess() ? 'process_errors.' : 'errors.').$problem))->send();
 
                     return;
                 }

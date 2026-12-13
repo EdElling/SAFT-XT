@@ -198,7 +198,7 @@ final readonly class UndoWork implements CleansUp, DescribesProgress, ReportsPha
         $state = $step->state;
         [$table, $chunk] = $this->chunk($source, (int) $state['index']);
         $records = $source->load($table, $chunk);
-        $logged = UndoLog::logged($table, $chunk, $source->run());
+        $logged = UndoLog::logged($table, $chunk, $source->runs());
         $options = $source->writeOptions((string) $state['run']);
         $errors = (array) $state['errors'];
         $failed = (int) $state['failed'];
@@ -265,7 +265,7 @@ final readonly class UndoWork implements CleansUp, DescribesProgress, ReportsPha
         $block = self::block($state);
         [$table, $chunk] = $this->chunk($source, (int) $state['index']);
         $records = $source->load($table, $chunk);
-        $logged = UndoLog::logged($table, $chunk, $source->run());
+        $logged = UndoLog::logged($table, $chunk, $source->runs());
         $versions = self::readJson($step, "versions-{$block}.json");
         $options = $source->writeOptions((string) $state['run']);
         $counts = (array) ($state['counts'] ?? []);

@@ -42,6 +42,7 @@ return [
         'assistant' => 'Assistent nutzen',
         'manage' => 'verwalten',
         'own' => 'eigene Automatisierungen',
+        'monitor' => 'überwachen',
         'generate' => 'erzeugen',
         'send' => 'versenden',
         'install' => 'installieren',

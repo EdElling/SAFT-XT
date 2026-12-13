@@ -410,6 +410,11 @@ work through a set per record in separate transactions; the log `process_steps` 
 repetition. Subprocesses run after the save in the same request, schedules for processes through the scheduled task
 *Start process*. No `.env` variable.
 
+**Monitoring and retrying a step:** the permission `processes.monitor` (*Processes: monitor*) and the menu entry
+*Automation › Monitoring* come with migrations 160 and 162; after the update, grant the permission in the roles of the
+apps. Migration 161 adds `process_steps.attempt` and replaces the unique index of the table; with very large logs it
+takes correspondingly long. Undoing a process including its subprocesses is the work *Undo*. No `.env` variable.
+
 **Rule log:** The table `rule_runs` holds rejections and errors of rules, with "Detailed log" also every run and every
 condition that was not met; it then grows with every save of the table. The system task *Prune rule log* deletes
 entries older than 30 days daily at 03:35 (parameter `days`). Without cron the table stays and keeps growing. No `.env`
