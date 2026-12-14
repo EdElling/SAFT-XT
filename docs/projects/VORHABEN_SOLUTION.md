@@ -147,8 +147,9 @@ darunter noch deren Notizen.
 ## 5. Schritt Auswertungen
 
 Sechs geteilte Auswertungen in einem Vorschlag plus eine Kennzahl. **Standardspalten:** Nr., Titel, Art, Status,
-Must-do, Rang, Start, Ende, Frist, Verantwortlich, Auftraggeber (Liste aus `beteiligung › stelle › kuerzel`), Nächster
-Schritt.
+Must-do, Rang, Start, Ende, Frist, Verantwortlich, Stellen (Liste aus `beteiligung › stelle › kuerzel`), Nächster
+Schritt. Die Spalte «Stellen» nennt alle beteiligten Stellen, gleich in welcher Rolle, weil eine Liste aus
+Kind-Datensätzen keinen eigenen Filter hat; wer Auftraggeber ist, zeigt S-3.
 
 | Nr. | Name | Grundtabelle | Filter | Spalten | Sortierung |
 | --- | --- | --- | --- | --- | --- |
